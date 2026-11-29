@@ -298,6 +298,55 @@ def build_part(spec, mats):
         iterations = int(cfg.get("smooth_iterations", 5))
         if not .002 <= voxel <= .012 or not 5000 <= target <= 50000 or not 0 <= iterations <= 12:
             raise ValueError("invalid organic_fuse settings")
+        # Voxel remeshing intersecting disconnected shells directly can
+        # create interior islands. Union each closed source volume explicitly.
+        bm = bmesh.new()
+        shells = []
+        try:
+            bm.from_mesh(obj.data)
+            bm.verts.index_update()
+            remaining = set(bm.verts)
+            while remaining:
+                seed = min(remaining, key=lambda v: v.index)
+                remaining.remove(seed)
+                group = {seed}
+                todo = [seed]
+                while todo:
+                    v = todo.pop()
+                    for edge in v.link_edges:
+                        other = edge.other_vert(v)
+                        if other in remaining:
+                            remaining.remove(other)
+                            group.add(other)
+                            todo.append(other)
+                ordered = sorted(group, key=lambda v: v.index)
+                ids = {v:i for i,v in enumerate(ordered)}
+                faces = {face for v in ordered for face in v.link_faces}
+                shells.append(([tuple(v.co) for v in ordered],
+                               [[ids[v] for v in face.verts] for face in sorted(faces, key=lambda f:f.index)]))
+        finally:
+            bm.free()
+        if len(shells) > 1:
+            # Begin with largest shell (torso), attach each limb individually.
+            shells.sort(key=lambda item:len(item[0]), reverse=True)
+            previous = obj.data
+            data = bpy.data.meshes.new(obj.name + "_union_base")
+            data.from_pydata(*[shells[0][0], [], shells[0][1]])
+            data.update()
+            obj.data = data
+            if previous.users == 0:
+                bpy.data.meshes.remove(previous)
+            for index, (verts, faces) in enumerate(shells[1:]):
+                operand = mesh(obj.name + "_union_" + str(index), verts, faces)
+                operand.matrix_world = obj.matrix_world.copy()
+                bpy.context.view_layer.update()
+                mod = obj.modifiers.new("Organic volume union", 'BOOLEAN')
+                mod.operation = 'UNION'
+                mod.solver = 'EXACT'
+                mod.object = operand
+                apply_modifier(obj, mod)
+                bpy.data.objects.remove(operand, do_unlink=True)
+            print("Organic union source shells:", len(shells), flush=True)
         active(obj)
         obj.data.remesh_voxel_size = voxel
         obj.data.use_remesh_preserve_volume = True
@@ -327,7 +376,7 @@ def build_part(spec, mats):
                 visited.add(vert)
                 stack.extend(edge.other_vert(vert) for edge in vert.link_edges if edge.other_vert(vert) not in visited)
             if len(visited) != len(bm.verts):
-                raise ValueError("organic fusion left disconnected components")
+                raise ValueError(f"organic fusion left disconnected components: reached {len(visited)} of {len(bm.verts)} vertices")
             bm.to_mesh(obj.data)
         finally:
             bm.free()
