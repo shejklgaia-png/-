@@ -700,97 +700,91 @@ static func _create_legacy_model() -> Node3D:
     _make_arms(robot)
     return robot
 
-# V17.2 is the immutable painted Modesta/Texsta source. The GLB is imported
-# as a PackedScene by Godot; no network or runtime GLTF parsing is required.
-const V17_MODEL_PATH := "res://assets/crate/crate_v17_2.glb"
-# The source is +Z forward, 0.89853 m tall above its tread bottom.
-# Match the old roughly 2.02 m actor while keeping authored proportions.
+# Original Modesta/Texsta GLB. Keep every imported mesh, material, local
+# transform and parent exactly as authored; the only visual transform is
+# a single outer coordinate conversion shared by the entire model.
+const V17_SCENE := preload("res://assets/crate/crate_v17_2.glb")
 const V17_SCALE := 2.25
 const V17_BOTTOM := 0.00591582
 
-static func _v17_rest(node: Node3D, model: Node3D) -> Transform3D:
-    var result := node.transform
-    var cursor: Node = node
-    while cursor != model:
-        cursor = cursor.get_parent()
-        if cursor is Node3D:
-            result = (cursor as Node3D).transform * result
-    return result
-
-
-static func _v17_adapter(parent: Node3D, label: String, joint: Node3D,
-        rest: Transform3D, parent_rest: Vector3) -> Node3D:
-    # Identity axes on the legacy control node; the source joint retains
-    # its authored neutral transform in that coordinate system.
+static func _control(parent: Node3D, label: String) -> Node3D:
     var control := Node3D.new()
     control.name = label
-    control.position = rest.origin - parent_rest
     parent.add_child(control)
-    joint.get_parent().remove_child(joint)
-    control.add_child(joint)
-    joint.transform = Transform3D(rest.basis, Vector3.ZERO)
     return control
 
 
-static func _create_v17_model() -> Node3D:
-    var scene := load(V17_MODEL_PATH) as PackedScene
-    if scene == null:
-        return null
-    var model := scene.instantiate() as Node3D
-    if model == null:
-        return null
-    # Match actual physical sides in game space after the 180-degree
-    # source-to-game yaw conversion, not merely the source name suffix.
-    var head := model.find_child("NeckYaw", true, false) as Node3D
-    var left := model.find_child("ShoulderJointR", true, false) as Node3D
-    var right := model.find_child("ShoulderJointL", true, false) as Node3D
-    var lw := model.find_child("WristJointR", true, false) as Node3D
-    var rw := model.find_child("WristJointL", true, false) as Node3D
-    if head == null or left == null or right == null or lw == null or rw == null:
-        model.free()
-        return null
-    if not left.is_ancestor_of(lw) or not right.is_ancestor_of(rw):
-        model.free()
-        return null
-    var conversion := Transform3D(
-        Basis(Vector3.UP, PI).scaled(Vector3.ONE * V17_SCALE),
-        Vector3(0.0, -V17_BOTTOM * V17_SCALE, 0.0))
-    # Capture all transforms while the original hierarchy is intact.
-    var h_rest := conversion * _v17_rest(head, model)
-    var l_rest := conversion * _v17_rest(left, model)
-    var r_rest := conversion * _v17_rest(right, model)
-    var lw_rest := conversion * _v17_rest(lw, model)
-    var rw_rest := conversion * _v17_rest(rw, model)
+static func create_model() -> Node3D:
     var robot := Node3D.new()
     robot.name = "CRATE"
     robot.set_meta("sera_outline_role", "crate")
     robot.set_meta("sera_graphics_outline_category", "character")
     robot.set_meta("sera_crate_model_version", "V17.2")
-    # Detach distal assemblies first so the shoulder does not double-
-    # transform the hand. Existing animation owns the new control nodes.
-    var l_wrist := _v17_adapter(robot, "LeftWristAdapter", lw, lw_rest, Vector3.ZERO)
-    var r_wrist := _v17_adapter(robot, "RightWristAdapter", rw, rw_rest, Vector3.ZERO)
-    _v17_adapter(robot, "HeadPivot", head, h_rest, Vector3.ZERO)
-    var l_arm := _v17_adapter(robot, "LeftArmPivot", left, l_rest, Vector3.ZERO)
-    var r_arm := _v17_adapter(robot, "RightArmPivot", right, r_rest, Vector3.ZERO)
-    robot.remove_child(l_wrist)
-    l_arm.add_child(l_wrist)
-    l_wrist.name = "WristPivot"
-    l_wrist.position = lw_rest.origin - l_rest.origin
-    robot.remove_child(r_wrist)
-    r_arm.add_child(r_wrist)
-    r_wrist.name = "WristPivot"
-    r_wrist.position = rw_rest.origin - r_rest.origin
-    model.name = "AuthoredBody"
-    robot.add_child(model)
-    model.transform = conversion * model.transform
+    var visual := Node3D.new()
+    visual.name = "AuthoredVisual"
+    robot.add_child(visual)
+    visual.transform = Transform3D(
+        Basis(Vector3.UP, PI).scaled(Vector3.ONE * V17_SCALE),
+        Vector3(0.0, -V17_BOTTOM * V17_SCALE, 0.0))
+    var model := V17_SCENE.instantiate() as Node3D
+    visual.add_child(model)
+    # Explicitly opt out of common mesh/material rewriting; the portal uses
+    # the same native imported mesh surfaces, normals, UVs and materials.
+    for node in model.find_children("*", "MeshInstance3D", true, false):
+        node.set_meta("sera_preserve_imported_mesh", true)
+    if model is MeshInstance3D:
+        model.set_meta("sera_preserve_imported_mesh", true)
+    # Legacy controls are data-only siblings, never parents of model parts.
+    var head := _control(robot, "HeadPivot")
+    var left := _control(robot, "LeftArmPivot")
+    var right := _control(robot, "RightArmPivot")
+    var lw := _control(left, "WristPivot")
+    var rw := _control(right, "WristPivot")
+    var bindings: Dictionary = {}
+    for label in ["NeckYaw", "NeckPitch", "ShoulderJointR",
+            "ShoulderJointL", "WristJointR", "WristJointL"]:
+        var joint := model.find_child(label, true, false) as Node3D
+        if joint == null:
+            push_error("CRATE V17.2 missing joint: " + label)
+            continue
+        bindings[label] = {"node": joint, "rest": joint.basis}
+    robot.set_meta("sera_crate_joint_bindings", bindings)
+    # Never substitute the legacy silhouette if a joint is missing.
     return robot
 
 
-static func create_model() -> Node3D:
-    if ResourceLoader.exists(V17_MODEL_PATH):
-        var authored := _create_v17_model()
-        if authored != null:
-            return authored
-    push_warning("CRATE V17.2 could not be loaded; retaining legacy model.")
-    return _create_legacy_model()
+static func _drive_joint(bindings: Dictionary, label: String,
+        axis: Vector3, angle: float) -> void:
+    if not bindings.has(label):
+        return
+    var binding: Dictionary = bindings[label]
+    var joint := binding["node"] as Node3D
+    if is_instance_valid(joint):
+        var rest: Basis = binding["rest"]
+        joint.basis = rest * Basis(axis, angle)
+
+
+static func apply_work_pose(robot: Node3D) -> void:
+    if not is_instance_valid(robot) or not robot.has_meta("sera_crate_joint_bindings"):
+        return
+    var joints: Dictionary = robot.get_meta("sera_crate_joint_bindings")
+    var head := robot.get_node("HeadPivot") as Node3D
+    var left := robot.get_node("LeftArmPivot") as Node3D
+    var right := robot.get_node("RightArmPivot") as Node3D
+    var lw := left.get_node("WristPivot") as Node3D
+    var rw := right.get_node("WristPivot") as Node3D
+    # Blender authored Z yaw / X pitch / Y wrist become Godot Y/X/Z.
+    # Only rotate the original mechanical axes, using the source's
+    # documented sweep ranges. Ignore legacy unsupported head roll.
+    _drive_joint(joints, "NeckYaw", Vector3.UP,
+        clampf(head.rotation.y, -PI / 6.0, PI / 6.0))
+    _drive_joint(joints, "NeckPitch", Vector3.RIGHT,
+        clampf(-head.rotation.x, -deg_to_rad(25.0), deg_to_rad(25.0)))
+    _drive_joint(joints, "ShoulderJointR", Vector3.RIGHT,
+        clampf(-left.rotation.x, -PI / 4.0, PI / 4.0))
+    _drive_joint(joints, "ShoulderJointL", Vector3.RIGHT,
+        clampf(-right.rotation.x, -PI / 4.0, PI / 4.0))
+    _drive_joint(joints, "WristJointR", Vector3.FORWARD,
+        clampf(lw.rotation.z, -PI / 2.0, PI / 2.0))
+    _drive_joint(joints, "WristJointL", Vector3.FORWARD,
+        clampf(rw.rotation.z, -PI / 2.0, PI / 2.0))
