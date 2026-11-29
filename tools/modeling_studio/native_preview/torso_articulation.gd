@@ -10,6 +10,7 @@ var tongues: Array[Node3D] = []
 var lower: Array[Node3D] = []
 var upper: Array[Node3D] = []
 var armor: Array[MeshInstance3D] = []
+var inner_covers: Array[MeshInstance3D] = []
 var pitch_deg: float = 0.0
 var side_deg: float = 0.0
 var valid: bool = false
@@ -44,6 +45,8 @@ func setup(model: Node3D) -> bool:
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
         var label := String(mesh.name)
+        if label.begins_with("Core_Collar_") or label.begins_with("Core_Liner_"):
+            inner_covers.append(mesh)
         if not label.begins_with("Core_") and not label.begins_with("Spine_") and not label.begins_with("Guide_") and not label.begins_with("Slide_"):
             armor.append(mesh)
     valid = true
@@ -84,7 +87,7 @@ func apply() -> void:
 
 func add_controls(rows: VBoxContainer) -> void:
     var title := Label.new()
-    title.text = "R05 胴体屈曲 / 3関節"
+    title.text = "胴体屈曲 / 3関節"
     rows.add_child(title)
     var controls := HBoxContainer.new()
     rows.add_child(controls)
@@ -101,6 +104,14 @@ func add_controls(rows: VBoxContainer) -> void:
         for mesh in armor:
             mesh.visible = not on)
     controls.add_child(interior)
+    if not inner_covers.is_empty():
+        var cover_toggle := CheckButton.new()
+        cover_toggle.text = "内装カバー"
+        cover_toggle.button_pressed = true
+        cover_toggle.toggled.connect(func(on: bool):
+            for mesh in inner_covers:
+                mesh.visible = on)
+        controls.add_child(cover_toggle)
     var row := HBoxContainer.new()
     rows.add_child(row)
     _pose_button(row,"前屈",30,0)
