@@ -24,6 +24,10 @@ var side_text: Label
 var current_joint: int = -1
 var overlap_message: String = ""
 var shoulder_nodes: Array[Node3D] = []
+var sternum_slides: Array[Node3D] = []
+var sternum_rest: Array[Transform3D] = []
+const STERNUM_FOLLOW: float = 0.35
+const STERNUM_RIM: Array[Vector3] = [Vector3(-0.042,0.036,0.167),Vector3(-0.042,0.008,0.176),Vector3(-0.042,-0.069,0.183),Vector3(-0.042,-0.169,0.185),Vector3(-0.042,-0.204,0.181),Vector3(-0.033,0.036,0.162),Vector3(-0.014,0.008,0.171),Vector3(-0.007,-0.069,0.178),Vector3(-0.006,-0.169,0.18),Vector3(-0.03,-0.204,0.176),Vector3(-0.04152,0.032532,0.171),Vector3(-0.04152,0.005372,0.18),Vector3(-0.04152,-0.069318,0.187),Vector3(-0.04152,-0.166318,0.189),Vector3(-0.04152,-0.200268,0.185),Vector3(-0.03288,0.032532,0.166),Vector3(-0.01464,0.005372,0.175),Vector3(-0.00792,-0.069318,0.182),Vector3(-0.00696,-0.166318,0.184),Vector3(-0.03,-0.200268,0.18),Vector3(-0.042,0.036,0.159),Vector3(-0.042,0.008,0.168),Vector3(-0.042,-0.069,0.175),Vector3(-0.042,-0.169,0.177),Vector3(-0.042,-0.204,0.173),Vector3(-0.033,0.036,0.154),Vector3(-0.014,0.008,0.163),Vector3(-0.007,-0.069,0.17),Vector3(-0.006,-0.169,0.172),Vector3(-0.03,-0.204,0.168)]
 var oblique_split: Array[Node3D] = []
 var oblique_split_rest: Array[Basis] = []
 const OBLIQUE_FOLLOW: Array[float] = [1.0,0.65,0.30]
@@ -75,6 +79,13 @@ func setup(model: Node3D) -> bool:
                 oblique_split.append(part)
                 oblique_split_rest.append(part.basis)
     if not oblique_split.is_empty() and oblique_split.size() != 6:
+        return false
+    for suffix in ["R","L"]:
+        var slide := root.find_child("Sternum_Slide_"+suffix,true,false) as Node3D
+        if slide != null:
+            sternum_slides.append(slide)
+            sternum_rest.append(slide.transform)
+    if not sternum_slides.is_empty() and sternum_slides.size() != 2:
         return false
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
@@ -226,3 +237,15 @@ func set_shoulder(side: int, up: float, forward: float) -> void:
                 var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*w)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*0.7))
                 var j: int = i*3+k
                 oblique_split[j].basis = oblique_split_rest[j]*q
+
+        if sternum_slides.size() == 2:
+            var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*STERNUM_FOLLOW)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*STERNUM_FOLLOW))
+            var base: Transform3D = sternum_rest[i]
+            var basis: Basis = base.basis*q
+            var min_x: float = INF
+            for sample in STERNUM_RIM:
+                var local: Vector3 = Vector3(sample.x*sign_x,sample.y,sample.z)
+                min_x = minf(min_x,sign_x*(base.origin+basis*local).x)
+            var target: float = 0.006-0.004*shoulder_forward[i]/12.0
+            var pos: Vector3 = base.origin + Vector3(sign_x*(target-min_x),0,0)
+            sternum_slides[i].transform = Transform3D(basis,pos)
