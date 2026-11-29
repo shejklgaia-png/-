@@ -165,6 +165,7 @@ func set_section(section: String,dispatch: bool = true) -> void:
     crate_head.rotation = Vector3.ZERO
     crate_arm.rotation = Vector3.ZERO
     crate_left_arm.rotation = Vector3.ZERO
+    CrateModel.apply_work_pose(crate)
     crate.scale = Vector3.ONE
     match current_section:
         "LABO":
@@ -818,6 +819,11 @@ func _crate_idle(delta: float) -> void:
         idle_duration = idle_rng.randf_range(0.8,3.2)
 
 func _process(delta: float) -> void:
+    _update_worksite(delta)
+    CrateModel.apply_work_pose(crate)
+
+
+func _update_worksite(delta: float) -> void:
     clock += delta
     state_time += minf(delta,0.10) if work_state in ["watch_carrier","operate"] else delta
     rebuilt_scenes.animate(delta,clock,current_section)
