@@ -386,7 +386,7 @@ def aim(obj, target):
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
 
 
-def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None):
+def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None, selected_views=None):
     corners = [obj.matrix_world @ Vector(c) for obj in objects if obj.type=='MESH' for c in obj.bound_box]
     if not corners:
         raise ValueError("model contains no mesh")
@@ -445,6 +445,8 @@ def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part
     if not set(cameras) <= set(VIEWS):
         raise ValueError("camera overrides must name an existing review view")
     for name,direction in VIEWS.items():
+        if selected_views is not None and name not in selected_views:
+            continue
         cfg = cameras.get(name,{})
         target = Vector(cfg.get("target",center))
         direction = Vector(cfg.get("direction",direction))
@@ -589,6 +591,33 @@ def main():
     if not 128<=resolution<=2048:
         raise ValueError("review_resolution must be 128..2048")
     render_views(objects,out,resolution,spec.get("landmarks", {}),spec.get("review_cameras", {}),spec.get("camera_fits", {}), authoring.get("part_targets", {}) if authoring else {})
+    if spec.get("shoulder_review_poses"):
+        nodes = {obj.name:obj for obj in objects}
+        poses = out/"shoulder_poses"
+        poses.mkdir()
+        result = []
+        names = [f"Shoulder_{kind}_{side}" for kind in ("Girdle","Chest") for side in ("R","L")]
+        originals = {n:nodes[n].rotation_euler.copy() for n in names}
+        try:
+            for cfg in spec["shoulder_review_poses"]:
+                folder = poses/cfg["id"]
+                folder.mkdir()
+                for side in ("R","L"):
+                    sign = 1 if side=="R" else -1
+                    up,forward = cfg[side]
+                    for kind,weight in (("Girdle",1.0),("Chest",0.7)):
+                        name = f"Shoulder_{kind}_{side}"
+                        q = Quaternion((0,0,1),math.radians(-sign*forward*weight)) @ Quaternion((0,1,0),math.radians(-sign*up*weight))
+                        nodes[name].rotation_euler = (originals[name].to_quaternion() @ q).to_euler()
+                bpy.context.view_layer.update()
+                report_pose = mesh_interference(objects,spec.get("intentional_overlaps",[]))
+                result.append({"pose":cfg,"unreviewed_count":report_pose["unreviewed_count"],"candidates":report_pose["candidates"]})
+                render_views(objects,folder,min(resolution,512),{},spec.get("review_cameras",{}),{},selected_views=cfg["views"])
+        finally:
+            for name,rotation in originals.items():
+                nodes[name].rotation_euler = rotation
+            bpy.context.view_layer.update()
+        (out/"shoulder_pose_review.json").write_text(json.dumps({"poses":result,"limits":"Discrete authoring poses; candidates include intended contacts. Not continuous collision validation."},indent=2),encoding="utf-8")
     if spec.get("clay_review", False):
         # Render the identical geometry/cameras without palette or emission.
         # Material override is render-only; exported GLB/BLEND stay unchanged.
