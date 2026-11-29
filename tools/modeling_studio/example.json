@@ -16829,13 +16829,13 @@
       "vertices": [
         [
           -0.074,
-          -0.046,
-          0.055
+          -0.047,
+          0.059
         ],
         [
           -0.075,
-          -0.049,
-          0.069
+          -0.05,
+          0.073
         ],
         [
           -0.087,
@@ -16849,13 +16849,13 @@
         ],
         [
           0.075,
-          -0.049,
-          0.069
+          -0.05,
+          0.073
         ],
         [
           0.074,
-          -0.046,
-          0.055
+          -0.047,
+          0.059
         ],
         [
           -0.081,
@@ -16864,23 +16864,23 @@
         ],
         [
           -0.066,
-          -0.035,
-          0.066
+          -0.037,
+          0.07
         ],
         [
           -0.066,
-          -0.033,
-          0.055
+          -0.034,
+          0.059
         ],
         [
           0.066,
-          -0.033,
-          0.055
+          -0.034,
+          0.059
         ],
         [
           0.066,
-          -0.035,
-          0.066
+          -0.037,
+          0.07
         ],
         [
           0.081,
@@ -16909,63 +16909,63 @@
         ],
         [
           -0.068,
-          -0.055,
-          0.055
+          -0.057,
+          0.061
         ],
         [
           -0.066,
-          -0.053,
-          0.069
+          -0.057,
+          0.076
         ],
         [
           0.066,
-          -0.053,
-          0.069
+          -0.057,
+          0.076
         ],
         [
           0.068,
-          -0.055,
-          0.055
+          -0.057,
+          0.061
         ],
         [
           -0.059,
-          -0.041,
-          0.066
+          -0.045,
+          0.073
         ],
         [
           -0.06,
-          -0.042,
-          0.055
+          -0.045,
+          0.061
         ],
         [
           0.06,
-          -0.042,
-          0.055
+          -0.045,
+          0.061
         ],
         [
           0.059,
-          -0.041,
-          0.066
+          -0.045,
+          0.073
         ],
         [
           -0.074,
-          -0.037,
-          0.043
+          -0.042,
+          0.044
         ],
         [
           0.074,
-          -0.037,
-          0.043
+          -0.042,
+          0.044
         ],
         [
           -0.066,
-          -0.025,
-          0.043
+          -0.03,
+          0.044
         ],
         [
           0.066,
-          -0.025,
-          0.043
+          -0.03,
+          0.044
         ],
         [
           -0.089,
@@ -16989,23 +16989,23 @@
         ],
         [
           -0.052,
-          -0.056,
-          0.054
+          -0.059,
+          0.071
         ],
         [
           0.052,
-          -0.056,
-          0.054
+          -0.059,
+          0.071
         ],
         [
           -0.052,
-          -0.044,
-          0.054
+          -0.047,
+          0.071
         ],
         [
           0.052,
-          -0.044,
-          0.054
+          -0.047,
+          0.071
         ],
         [
           -0.076856701,
@@ -17049,42 +17049,42 @@
         ],
         [
           -0.051,
-          -0.027982937,
-          0.014
-        ],
-        [
-          0.051,
-          -0.027982937,
-          0.014
-        ],
-        [
-          -0.051316136,
-          -0.020149068,
-          0.014
-        ],
-        [
-          0.051316136,
-          -0.020149068,
-          0.014
-        ],
-        [
-          0,
           -0.032,
           0.014
         ],
         [
-          0,
-          -0.058,
-          0.054
+          0.051,
+          -0.032,
+          0.014
+        ],
+        [
+          -0.051316,
+          -0.02,
+          0.014
+        ],
+        [
+          0.051316,
+          -0.02,
+          0.014
         ],
         [
           0,
-          -0.046,
-          0.054
+          -0.038,
+          0.014
         ],
         [
           0,
-          -0.024371786,
+          -0.0645,
+          0.0605
+        ],
+        [
+          0,
+          -0.0525,
+          0.0605
+        ],
+        [
+          0,
+          -0.026,
           0.014
         ],
         [
@@ -17366,6 +17366,76 @@
           0,
           -0.04,
           -0.077
+        ],
+        [
+          -0.075,
+          -0.048,
+          0.031
+        ],
+        [
+          0.075,
+          -0.048,
+          0.031
+        ],
+        [
+          -0.068,
+          -0.036,
+          0.031
+        ],
+        [
+          0.068,
+          -0.036,
+          0.031
+        ],
+        [
+          -0.089331829,
+          0.022666326,
+          0.0265
+        ],
+        [
+          0.089331829,
+          0.022666326,
+          0.0265
+        ],
+        [
+          -0.083168354,
+          0.037596009,
+          0.0265
+        ],
+        [
+          0.083168355,
+          0.037596009,
+          0.0265
+        ],
+        [
+          -0.05,
+          -0.066,
+          0.042
+        ],
+        [
+          0.05,
+          -0.066,
+          0.042
+        ],
+        [
+          -0.05,
+          -0.054,
+          0.042
+        ],
+        [
+          0.05,
+          -0.054,
+          0.042
+        ],
+        [
+          0,
+          -0.072,
+          0.042
+        ],
+        [
+          0,
+          -0.06,
+          0.042
         ]
       ],
       "faces": [
@@ -17530,124 +17600,244 @@
           9
         ],
         [
-          36,
+          108,
           24,
           28
         ],
         [
+          36,
+          108,
+          112
+        ],
+        [
           29,
           25,
+          109
+        ],
+        [
+          113,
+          109,
           37
         ],
         [
           30,
           26,
+          110
+        ],
+        [
+          114,
+          110,
           38
         ],
         [
-          39,
+          111,
           27,
           31
         ],
         [
-          40,
-          36,
+          39,
+          111,
+          115
+        ],
+        [
+          112,
+          108,
           28
         ],
         [
+          40,
+          36,
+          112
+        ],
+        [
           29,
+          109,
+          113
+        ],
+        [
+          113,
           37,
           41
         ],
         [
           30,
+          110,
+          114
+        ],
+        [
+          114,
           38,
           42
         ],
         [
-          43,
-          39,
+          115,
+          111,
           31
         ],
         [
-          44,
+          43,
+          39,
+          115
+        ],
+        [
+          116,
           32,
           24
         ],
         [
+          44,
+          116,
+          108
+        ],
+        [
           25,
           33,
+          117
+        ],
+        [
+          109,
+          117,
           45
         ],
         [
           26,
           34,
+          118
+        ],
+        [
+          110,
+          118,
           46
         ],
         [
-          47,
+          119,
           35,
           27
         ],
         [
-          36,
-          44,
+          47,
+          119,
+          111
+        ],
+        [
+          108,
+          116,
           24
         ],
         [
+          36,
+          44,
+          108
+        ],
+        [
           25,
+          117,
+          109
+        ],
+        [
+          109,
           45,
           37
         ],
         [
           26,
+          118,
+          110
+        ],
+        [
+          110,
           46,
           38
         ],
         [
-          39,
-          47,
+          111,
+          119,
           27
         ],
         [
-          48,
+          39,
+          47,
+          111
+        ],
+        [
+          120,
           49,
           32
         ],
         [
+          48,
+          120,
+          116
+        ],
+        [
           33,
           49,
+          120
+        ],
+        [
+          117,
+          120,
           48
         ],
         [
           34,
           50,
+          121
+        ],
+        [
+          118,
+          121,
           51
         ],
         [
-          51,
+          121,
           50,
           35
         ],
         [
-          44,
-          48,
+          51,
+          121,
+          119
+        ],
+        [
+          116,
+          120,
           32
         ],
         [
+          44,
+          48,
+          116
+        ],
+        [
           33,
+          120,
+          117
+        ],
+        [
+          117,
           48,
           45
         ],
         [
           34,
+          121,
+          118
+        ],
+        [
+          118,
           51,
           46
         ],
         [
+          119,
+          121,
+          35
+        ],
+        [
           47,
           51,
-          35
+          119
         ],
         [
           52,
@@ -18211,15 +18401,27 @@
         ],
         [
           30,
-          42,
-          40,
+          114,
+          112,
           28
         ],
         [
+          114,
+          42,
+          40,
+          112
+        ],
+        [
           29,
+          113,
+          115,
+          31
+        ],
+        [
+          113,
           41,
           43,
-          31
+          115
         ],
         [
           50,
@@ -19229,7 +19431,7 @@
     "SERA_knowledge:2026-11-27-19-modeling-manual-grave-frame",
     "SERA_knowledge:2026-11-29-08-modeling-manual-jaw-armor"
   ],
-  "design_note": "GRAVE V17 broader protective mandible. User requests full lower jaw cover and fictional design study. V16 small Y-shaped piece replaced by broad faceted wraparound shell spanning width .270 vs .122, with optic notch open above z=.249, center stepped panel, tapered lower jaw and angular side returns reaching toward cheek rails; no rounded muzzle or white tooth. Independent lower undertray and three mounts connect to existing core/castings. Neck socket left behind tray. Preserve V16 visor, optic axis, 50 unrelated meshes exactly. Research 2026-11-29-08-modeling-manual-jaw-armor: abstract role-based protective geometry only, no direct copying. New shell/undertray input edge incidence/winding, nonzero area/volume verified; actual coverage, mounting, collisions, neck motion and appearance pending Modesta output. No image generation, no game integration. GRAVE V18: preserve .270 width, V17 silhouette, mounting, optical notch and all 54 other meshes. Local symmetric menton projection only: lower central exterior/interior vertices moved toward -Y with smooth lateral taper, maximum .022 at z=-.068; no X/Z changes, upper jaw and cheek junction unchanged. Input mesh incidence, winding, triangle area and symmetry verified; rendered appearance and collisions pending. Production only, not for main/game integration. GRAVE V19: stronger menton projection, max .060 from V17 (V18 .022). Central lower chin at z=-.033 projects .052, z=-.068 .060, and bottom .043, tapering smoothly to fixed lateral and upper edges. Front center of undertray extended .043 to follow the shell bottom; taper toward fixed rear and outer edge. All X/Z, mounting positions, upper armor, width .270 and remaining 53 meshes unchanged. Input topology, symmetry, nonzero area and normal orientation checked; actual joint contact, collisions and render pending. Production only. GRAVE V20: underside-view visor leading edge reconstructed as a symmetric parabola in XY, front and mid rows evenly spaced, vertical contour smoothed, underside follows with original .021 Z thickness and .005 Y offset; back attachment row fixed. 11 center meshes with asymmetric polygon diagonals were remeshed by clipping on X=0 and reflecting negative half with opposite winding; all authored mesh components and paired mesh faces now mirror exactly (vertex tolerance 1e-9). Closed oriented edges, nonzero area and volume sign checked; V19 chin width and projection retained. Polygon symmetry is not a guarantee of Blender triangulation or lighting symmetry; actual GLB, visual, contact and collision checks pending. Production only. GRAVE V21 narrow assembly: target envelope X 0.458 -> 0.3893 (85%); preserve all Y/Z coordinates, V20 visor arc profile and V19 menton depth, optical lens/housing/seat and neck socket unchanged. Relocate circular side bearings/axles/service insets without deforming them. Side cheek, rear shoulders and rear flanks retain 95% local X thickness with independently fitted inward positions. Rebuild core, frame, wide visor/crown, mounts and rear panels along X; central jaw/undertray/neck coupler/neck interface/optical processing block use symmetric inner-zone-preserving taper to protect aperture and connector. Refresh module locations; keep topology and materials. Based on 2026-11-29-08-modeling-manual-jaw-armor functional separation and V20 residual mounting/collision concerns. Source geometry only until Modesta BLEND/GLB, render and contact review. Production only, no game integration. GRAVE V22 cheek front rails: actual V21 front render shows ambiguous dark vertical face beside mono lens. Redefine ArmorCheekFrontRail_R/L as continuous optical-protection/support frame with clearly raised perimeter, two recessed longitudinal channel sections and transverse raised bridge, using structured front/back grid and closed side wall; use existing frame material for readable relief, no added loose greebles. Keep original outside perimeter interpolated, existing rear interface, lens, chin, visor, full 85% assembly envelope and all other parts. Exact mirror geometry/winding. Source topology closed oriented edge incidence checked; actual appearance, channel visibility at game scale and interference pending. References 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V23: separate black front cheek rails from ivory armor visually and structurally. Narrow and relocate each rail face inward to world X .078-.119, preserving V22 relief and Y/Z silhouette; taper rear inner leg toward optical processor, extend rear contact surface +Y .034-.046 toward internal cranio-mandibular casting; restore dark material. Independently retreat ivory cheek front edge smoothly by up to .016 in Y, preserving width-defining outer surfaces, rear edge and jaw/visor/lens. Keep mirrored geometry, topology, and existing hierarchy; classify rails as frame modules and add explicit optical/casting attachment checks. Projected lateral clearance is design intent, not verified 3D clearance. Existing V22 mount gaps and interference must be compared in Modesta output. Knowledge 2026-11-27-19-modeling-manual-grave-frame. No game integration. GRAVE V24: apply user-requested local patch for cheek armor burial and chin armor gap. Relieve cheek inner seam outward and rearward locally, retain outer silhouette. Expand chin upper shoulders laterally and rearward, extend undertray locally rearward for continuity. Coordinate convention Z up, Y depth: no vertical translation in this patch. Maintain all other parts, topology, materials, overall width, V23 front frame, lens and chin forward extent. Intended contact/gap correction pending actual Modesta render, collision and contact review. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V25: rebuild cheek assembly as cranio-mandibular internal casting, dedicated closed inset carrier and independent ivory shell with inner mounting plane X .1595, perimeter X>=.164, original exterior face/outer envelope preserved. Two relocated mounts per side connect casting and carrier. Carrier X .1545-.1595, intentional interface with shell. Local upper jaw relief toward X .0695 in rail height band, lower jaw forward extent preserved, undertray side backing widened up to .012 to reduce visible seam without adding ivory protrusions. New carrier pair mirrored, 57 mesh components. Attachment checks updated. V24 gap-widening rejected due to rail collisions. Source only, actual render/contact/interference pending. Knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V26: V25 rear and side images show dark triangular frame/fastener protrusions through white rear flank/shoulder and crown. Side-projection source sampling identified flank casting/lateral interface and flank mount, shoulder rear mount, crown mount as possible contributors; bearing grazes flank upper edge. Recess lower rear casting and lateral interface locally, preserve cheek support and main shell profile; lower rear flank upper edge locally by up to 10mm to clear bearing without changing bearing/axle. Replace three mirrored box-mount pairs with closed tapered support blocks fitted by inner armor surface ray intersections plus 0.5mm intentional contact allowance, not broad box penetration. Maintain attachment check IDs, outer width and V25 cheek assembly, optics, jaw. Source projection is not actual output proof. Validate real Modesta output for remaining protrusion, attachment and topology. Prior jaw zero-area remains outside this change. Knowledge 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V27: V26 actual interference report identifies 65 surface triangle pairs across six rear upper/shoulder/crown armor pairs (10+10+11+12+11+11). Rebuild shared beveled seam boundaries by three separating planes (crown-rear upper, rear upper-shoulder, shoulder-crown) with 1mm setback per side, 2mm total minimum plane separation. Move each matched shell inner/outer vertex pair together to preserve local thickness; central rear upper exact bilateral symmetry, mirrored left shells. Keep front crown vertices unchanged, shoulder widest edge unchanged, all other parts and mounts unchanged. Source-plane separation is verified, not actual render or attachment review. V26 degeneracies remain outside scope. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V28: apply local V28 design patch to canonical V27 source. Gray carrier moves outward 1.8mm per side, extends yz contour toward white cheek shell inner ring; front/upper contour extended locally. Black rails shift outward 2.5mm per side with small additional upper relief expansion; visible front casting band outward by up to 1.5mm. Keep white cheek and all rear shells unchanged. Mirrored geometry and module locations synchronized. Projected contour difference is a design metric, not clearance proof. Validate real model for shell penetration, rail/casting attachment and front opening width. Knowledge 2026-11-27-19-modeling-manual-grave-frame, 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V29: user directs black armor mounted behind white cheek armor. Preserve black rail relief pattern, shift front rail laterally outward 27mm per side, flare rear outer column to white cheek inner plane X .1595 with 0.2mm intentional seating allowance. At rear attachment column, use actual white cheek inner polygon section at corresponding Z to constrain Y within 3mm inset. Gray carrier rebuilt in world coordinates to follow white inner perimeter with 1.5mm inset outer ring, outer plane X .159 (0.5mm clearance), inner X .151. Keep white shell, jaw, optics, all rear and casting geometry unchanged. Replace obsolete optical/casting direct rail attachment checks with rail-to-white and rail-to-carrier checks per user-directed architecture; keep carrier mount checks. Four changed parts, exact mirror. Source checks only, actual surface contacts, optical opening and interference pending. Reference 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V30: align rear upper and lower side shell panels with adjacent crown, cheek and rear upper armor rather than isolated protruding blocks. Upper panel front top raised toward crown; outer ridge reduced from X .19465 to <=.189, rear edges tapered. Lower panel front contour extended toward cheek (minimum designed inner Y .083), ridge reduced and rear edge tapered toward rear contour; retain bearing opening and existing rear upper/crown separation planes (1mm shoulder setback). Move matched inner/outer vertices together preserving pair thickness. Refit both mirrored mount pairs by inner-surface ray intersection with 0.5mm seating. Eight changed parts, no change to V29 front/cheek/optic/crown/rear upper or axle. Actual interference, attachment, render and gap inspection pending. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V31: screenshot-guided user request, upper rear side armor above bearing only. Rebuild from 3-column to 5-column closed stepped tapered shell, short front lower-left edge parallel to upper-right cheek silhouette edge (cheek ring1 vertices 10/11) with 2.5mm perpendicular projected separation. Tip spans 60% of cheek edge; small forward section transitions via step to full rear armor. Retain crown/rear upper separating planes and bearing opening; projected conservative bearing disk clearance checked. Refit mirrored rear mounts to new inner surface, 0.5mm seating. White cheek, crown, lower rear side, face unchanged. Source-only metrics, actual render, attachment and interference pending. User explicitly prohibits AI image generation. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V32: reference mandibular side silhouette, not literal anatomy. Remodel anterior chin guard profile by height-dependent world-Y remapping: optical-adjacent upper lip Y -.232 at Z .294, recessed waist Y -.218 at Z .249, forward chin tip Y -.248 at Z .177, return bevel Y -.229 at Z .126. Keep rear geometry at Y>=-.171, X/Z and original topology, existing attachment components unchanged pending review. Remap anterior undertray to Y>=-.231 with rear unchanged. MonoLens axis is Y, front face Y -.251, chin/undertray foremost Y -.248, design setback 3mm; waist to chin protrusion 30mm. Preserve V31 rear upper armor, all other shell/optics, no AI image generation. Source vertex bounds only, actual silhouette, contact, triangle validity and interference pending. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V34: user rejected V33. Restore V32 as geometric baseline, do not retain V33 lateral wing-like upper chin. Extend central under-lens lip vertically to Z .264 (Y -.250), connect via existing V32 waist Z .224 Y -.224 to approved tip Y -.248 Z .177. Narrow side returns with max upper half-width .089m, overall jaw width <= V32; keep lower jaw and waist unchanged. Central tongue mount shortened and retracted; only lower black rail tips recessed progressively, retaining upper rail and white attachment. No wing shapes; aim for uninterrupted central armor face, not broad coverage of side rails. Source-only checks, actual appearance/occlusion/interference pending. Record rejection of V33 and do not adopt. No AI image generation, production only.",
+  "design_note": "GRAVE V17 broader protective mandible. User requests full lower jaw cover and fictional design study. V16 small Y-shaped piece replaced by broad faceted wraparound shell spanning width .270 vs .122, with optic notch open above z=.249, center stepped panel, tapered lower jaw and angular side returns reaching toward cheek rails; no rounded muzzle or white tooth. Independent lower undertray and three mounts connect to existing core/castings. Neck socket left behind tray. Preserve V16 visor, optic axis, 50 unrelated meshes exactly. Research 2026-11-29-08-modeling-manual-jaw-armor: abstract role-based protective geometry only, no direct copying. New shell/undertray input edge incidence/winding, nonzero area/volume verified; actual coverage, mounting, collisions, neck motion and appearance pending Modesta output. No image generation, no game integration. GRAVE V18: preserve .270 width, V17 silhouette, mounting, optical notch and all 54 other meshes. Local symmetric menton projection only: lower central exterior/interior vertices moved toward -Y with smooth lateral taper, maximum .022 at z=-.068; no X/Z changes, upper jaw and cheek junction unchanged. Input mesh incidence, winding, triangle area and symmetry verified; rendered appearance and collisions pending. Production only, not for main/game integration. GRAVE V19: stronger menton projection, max .060 from V17 (V18 .022). Central lower chin at z=-.033 projects .052, z=-.068 .060, and bottom .043, tapering smoothly to fixed lateral and upper edges. Front center of undertray extended .043 to follow the shell bottom; taper toward fixed rear and outer edge. All X/Z, mounting positions, upper armor, width .270 and remaining 53 meshes unchanged. Input topology, symmetry, nonzero area and normal orientation checked; actual joint contact, collisions and render pending. Production only. GRAVE V20: underside-view visor leading edge reconstructed as a symmetric parabola in XY, front and mid rows evenly spaced, vertical contour smoothed, underside follows with original .021 Z thickness and .005 Y offset; back attachment row fixed. 11 center meshes with asymmetric polygon diagonals were remeshed by clipping on X=0 and reflecting negative half with opposite winding; all authored mesh components and paired mesh faces now mirror exactly (vertex tolerance 1e-9). Closed oriented edges, nonzero area and volume sign checked; V19 chin width and projection retained. Polygon symmetry is not a guarantee of Blender triangulation or lighting symmetry; actual GLB, visual, contact and collision checks pending. Production only. GRAVE V21 narrow assembly: target envelope X 0.458 -> 0.3893 (85%); preserve all Y/Z coordinates, V20 visor arc profile and V19 menton depth, optical lens/housing/seat and neck socket unchanged. Relocate circular side bearings/axles/service insets without deforming them. Side cheek, rear shoulders and rear flanks retain 95% local X thickness with independently fitted inward positions. Rebuild core, frame, wide visor/crown, mounts and rear panels along X; central jaw/undertray/neck coupler/neck interface/optical processing block use symmetric inner-zone-preserving taper to protect aperture and connector. Refresh module locations; keep topology and materials. Based on 2026-11-29-08-modeling-manual-jaw-armor functional separation and V20 residual mounting/collision concerns. Source geometry only until Modesta BLEND/GLB, render and contact review. Production only, no game integration. GRAVE V22 cheek front rails: actual V21 front render shows ambiguous dark vertical face beside mono lens. Redefine ArmorCheekFrontRail_R/L as continuous optical-protection/support frame with clearly raised perimeter, two recessed longitudinal channel sections and transverse raised bridge, using structured front/back grid and closed side wall; use existing frame material for readable relief, no added loose greebles. Keep original outside perimeter interpolated, existing rear interface, lens, chin, visor, full 85% assembly envelope and all other parts. Exact mirror geometry/winding. Source topology closed oriented edge incidence checked; actual appearance, channel visibility at game scale and interference pending. References 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V23: separate black front cheek rails from ivory armor visually and structurally. Narrow and relocate each rail face inward to world X .078-.119, preserving V22 relief and Y/Z silhouette; taper rear inner leg toward optical processor, extend rear contact surface +Y .034-.046 toward internal cranio-mandibular casting; restore dark material. Independently retreat ivory cheek front edge smoothly by up to .016 in Y, preserving width-defining outer surfaces, rear edge and jaw/visor/lens. Keep mirrored geometry, topology, and existing hierarchy; classify rails as frame modules and add explicit optical/casting attachment checks. Projected lateral clearance is design intent, not verified 3D clearance. Existing V22 mount gaps and interference must be compared in Modesta output. Knowledge 2026-11-27-19-modeling-manual-grave-frame. No game integration. GRAVE V24: apply user-requested local patch for cheek armor burial and chin armor gap. Relieve cheek inner seam outward and rearward locally, retain outer silhouette. Expand chin upper shoulders laterally and rearward, extend undertray locally rearward for continuity. Coordinate convention Z up, Y depth: no vertical translation in this patch. Maintain all other parts, topology, materials, overall width, V23 front frame, lens and chin forward extent. Intended contact/gap correction pending actual Modesta render, collision and contact review. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V25: rebuild cheek assembly as cranio-mandibular internal casting, dedicated closed inset carrier and independent ivory shell with inner mounting plane X .1595, perimeter X>=.164, original exterior face/outer envelope preserved. Two relocated mounts per side connect casting and carrier. Carrier X .1545-.1595, intentional interface with shell. Local upper jaw relief toward X .0695 in rail height band, lower jaw forward extent preserved, undertray side backing widened up to .012 to reduce visible seam without adding ivory protrusions. New carrier pair mirrored, 57 mesh components. Attachment checks updated. V24 gap-widening rejected due to rail collisions. Source only, actual render/contact/interference pending. Knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V26: V25 rear and side images show dark triangular frame/fastener protrusions through white rear flank/shoulder and crown. Side-projection source sampling identified flank casting/lateral interface and flank mount, shoulder rear mount, crown mount as possible contributors; bearing grazes flank upper edge. Recess lower rear casting and lateral interface locally, preserve cheek support and main shell profile; lower rear flank upper edge locally by up to 10mm to clear bearing without changing bearing/axle. Replace three mirrored box-mount pairs with closed tapered support blocks fitted by inner armor surface ray intersections plus 0.5mm intentional contact allowance, not broad box penetration. Maintain attachment check IDs, outer width and V25 cheek assembly, optics, jaw. Source projection is not actual output proof. Validate real Modesta output for remaining protrusion, attachment and topology. Prior jaw zero-area remains outside this change. Knowledge 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V27: V26 actual interference report identifies 65 surface triangle pairs across six rear upper/shoulder/crown armor pairs (10+10+11+12+11+11). Rebuild shared beveled seam boundaries by three separating planes (crown-rear upper, rear upper-shoulder, shoulder-crown) with 1mm setback per side, 2mm total minimum plane separation. Move each matched shell inner/outer vertex pair together to preserve local thickness; central rear upper exact bilateral symmetry, mirrored left shells. Keep front crown vertices unchanged, shoulder widest edge unchanged, all other parts and mounts unchanged. Source-plane separation is verified, not actual render or attachment review. V26 degeneracies remain outside scope. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V28: apply local V28 design patch to canonical V27 source. Gray carrier moves outward 1.8mm per side, extends yz contour toward white cheek shell inner ring; front/upper contour extended locally. Black rails shift outward 2.5mm per side with small additional upper relief expansion; visible front casting band outward by up to 1.5mm. Keep white cheek and all rear shells unchanged. Mirrored geometry and module locations synchronized. Projected contour difference is a design metric, not clearance proof. Validate real model for shell penetration, rail/casting attachment and front opening width. Knowledge 2026-11-27-19-modeling-manual-grave-frame, 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V29: user directs black armor mounted behind white cheek armor. Preserve black rail relief pattern, shift front rail laterally outward 27mm per side, flare rear outer column to white cheek inner plane X .1595 with 0.2mm intentional seating allowance. At rear attachment column, use actual white cheek inner polygon section at corresponding Z to constrain Y within 3mm inset. Gray carrier rebuilt in world coordinates to follow white inner perimeter with 1.5mm inset outer ring, outer plane X .159 (0.5mm clearance), inner X .151. Keep white shell, jaw, optics, all rear and casting geometry unchanged. Replace obsolete optical/casting direct rail attachment checks with rail-to-white and rail-to-carrier checks per user-directed architecture; keep carrier mount checks. Four changed parts, exact mirror. Source checks only, actual surface contacts, optical opening and interference pending. Reference 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V30: align rear upper and lower side shell panels with adjacent crown, cheek and rear upper armor rather than isolated protruding blocks. Upper panel front top raised toward crown; outer ridge reduced from X .19465 to <=.189, rear edges tapered. Lower panel front contour extended toward cheek (minimum designed inner Y .083), ridge reduced and rear edge tapered toward rear contour; retain bearing opening and existing rear upper/crown separation planes (1mm shoulder setback). Move matched inner/outer vertices together preserving pair thickness. Refit both mirrored mount pairs by inner-surface ray intersection with 0.5mm seating. Eight changed parts, no change to V29 front/cheek/optic/crown/rear upper or axle. Actual interference, attachment, render and gap inspection pending. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V31: screenshot-guided user request, upper rear side armor above bearing only. Rebuild from 3-column to 5-column closed stepped tapered shell, short front lower-left edge parallel to upper-right cheek silhouette edge (cheek ring1 vertices 10/11) with 2.5mm perpendicular projected separation. Tip spans 60% of cheek edge; small forward section transitions via step to full rear armor. Retain crown/rear upper separating planes and bearing opening; projected conservative bearing disk clearance checked. Refit mirrored rear mounts to new inner surface, 0.5mm seating. White cheek, crown, lower rear side, face unchanged. Source-only metrics, actual render, attachment and interference pending. User explicitly prohibits AI image generation. Reference 2026-11-27-19-modeling-manual-grave-frame. Production only. GRAVE V32: reference mandibular side silhouette, not literal anatomy. Remodel anterior chin guard profile by height-dependent world-Y remapping: optical-adjacent upper lip Y -.232 at Z .294, recessed waist Y -.218 at Z .249, forward chin tip Y -.248 at Z .177, return bevel Y -.229 at Z .126. Keep rear geometry at Y>=-.171, X/Z and original topology, existing attachment components unchanged pending review. Remap anterior undertray to Y>=-.231 with rear unchanged. MonoLens axis is Y, front face Y -.251, chin/undertray foremost Y -.248, design setback 3mm; waist to chin protrusion 30mm. Preserve V31 rear upper armor, all other shell/optics, no AI image generation. Source vertex bounds only, actual silhouette, contact, triangle validity and interference pending. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V34: user rejected V33. Restore V32 as geometric baseline, do not retain V33 lateral wing-like upper chin. Extend central under-lens lip vertically to Z .264 (Y -.250), connect via existing V32 waist Z .224 Y -.224 to approved tip Y -.248 Z .177. Narrow side returns with max upper half-width .089m, overall jaw width <= V32; keep lower jaw and waist unchanged. Central tongue mount shortened and retracted; only lower black rail tips recessed progressively, retaining upper rail and white attachment. No wing shapes; aim for uninterrupted central armor face, not broad coverage of side rails. Source-only checks, actual appearance/occlusion/interference pending. Record rejection of V33 and do not adopt. No AI image generation, production only. GRAVE V35: extend the jaw mask to the lens lower rim and design a broad restrained nose rather than lateral wings. Central upper rim Y-.2565 Z.2705; shallow arced top shoulders X+/-.052 Z.281 Y-.251. Add 14 vertices in a complete intermediate strip to produce nose Y-.264 Z.252, broad adjacent facets Y-.258 at X+/-.050 (6mm ridge relief), inner surface offset 12mm; then waist Y-.230 Z.224, approved chin Y-.248 Z.177. Lower jaw vertices 52..107 unchanged, width unchanged. Existing rails/mounts/optics/rear armor unchanged. Check closed oriented topology and minimum fan triangle area, frontal 1mm sampled lens occlusion constrained to lower rim (<2.5%); actual renderer, contact and shape pending. No image generation. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only.",
   "clay_review": true,
   "attachment_checks": [
     {
