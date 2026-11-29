@@ -13139,23 +13139,39 @@
         [
           1,
           4,
+          3
+        ],
+        [
+          1,
           3,
           0
         ],
         [
           24,
           27,
+          28
+        ],
+        [
+          24,
           28,
           25
         ],
         [
           2,
           5,
+          1
+        ],
+        [
+          5,
           4,
           1
         ],
         [
           25,
+          28,
+          26
+        ],
+        [
           28,
           29,
           26
@@ -13163,23 +13179,39 @@
         [
           4,
           7,
+          3
+        ],
+        [
+          7,
           6,
           3
         ],
         [
           27,
           30,
+          31
+        ],
+        [
+          27,
           31,
           28
         ],
         [
           5,
           8,
+          7
+        ],
+        [
+          5,
           7,
           4
         ],
         [
           28,
+          31,
+          29
+        ],
+        [
           31,
           32,
           29
@@ -13187,17 +13219,29 @@
         [
           7,
           10,
+          9
+        ],
+        [
+          7,
           9,
           6
         ],
         [
           30,
           33,
+          34
+        ],
+        [
+          30,
           34,
           31
         ],
         [
           8,
+          11,
+          7
+        ],
+        [
           11,
           10,
           7
@@ -13205,29 +13249,49 @@
         [
           31,
           34,
+          35
+        ],
+        [
+          31,
           35,
           32
         ],
         [
           10,
           13,
+          12
+        ],
+        [
+          10,
           12,
           9
         ],
         [
           33,
           36,
+          37
+        ],
+        [
+          33,
           37,
           34
         ],
         [
           11,
           14,
+          13
+        ],
+        [
+          11,
           13,
           10
         ],
         [
           34,
+          37,
+          35
+        ],
+        [
           37,
           38,
           35
@@ -13235,11 +13299,19 @@
         [
           13,
           16,
+          15
+        ],
+        [
+          13,
           15,
           12
         ],
         [
           36,
+          39,
+          37
+        ],
+        [
           39,
           40,
           37
@@ -13247,29 +13319,49 @@
         [
           14,
           17,
+          16
+        ],
+        [
+          14,
           16,
           13
         ],
         [
           37,
           40,
+          41
+        ],
+        [
+          37,
           41,
           38
         ],
         [
           16,
           19,
+          18
+        ],
+        [
+          16,
           18,
           15
         ],
         [
           39,
           42,
+          43
+        ],
+        [
+          39,
           43,
           40
         ],
         [
           17,
+          20,
+          16
+        ],
+        [
           20,
           19,
           16
@@ -13277,23 +13369,39 @@
         [
           40,
           43,
+          44
+        ],
+        [
+          40,
           44,
           41
         ],
         [
           19,
           22,
+          21
+        ],
+        [
+          19,
           21,
           18
         ],
         [
           42,
           45,
+          46
+        ],
+        [
+          42,
           46,
           43
         ],
         [
           20,
+          23,
+          19
+        ],
+        [
           23,
           22,
           19
@@ -13301,35 +13409,59 @@
         [
           43,
           46,
+          47
+        ],
+        [
+          43,
           47,
           44
         ],
         [
           24,
           25,
+          1
+        ],
+        [
+          24,
           1,
           0
         ],
         [
           46,
           45,
+          21
+        ],
+        [
+          46,
           21,
           22
         ],
         [
           25,
           26,
+          2
+        ],
+        [
+          25,
           2,
           1
         ],
         [
           47,
           46,
+          22
+        ],
+        [
+          47,
           22,
           23
         ],
         [
           3,
+          27,
+          0
+        ],
+        [
           27,
           24,
           0
@@ -13337,17 +13469,29 @@
         [
           2,
           26,
+          29
+        ],
+        [
+          2,
           29,
           5
         ],
         [
           6,
           30,
+          27
+        ],
+        [
+          6,
           27,
           3
         ],
         [
           5,
+          29,
+          8
+        ],
+        [
           29,
           32,
           8
@@ -13355,23 +13499,39 @@
         [
           9,
           33,
+          6
+        ],
+        [
+          33,
           30,
           6
         ],
         [
           8,
           32,
+          35
+        ],
+        [
+          8,
           35,
           11
         ],
         [
           12,
           36,
+          33
+        ],
+        [
+          12,
           33,
           9
         ],
         [
           11,
+          35,
+          14
+        ],
+        [
           35,
           38,
           14
@@ -13379,17 +13539,29 @@
         [
           15,
           39,
+          12
+        ],
+        [
+          39,
           36,
           12
         ],
         [
           14,
           38,
+          41
+        ],
+        [
+          14,
           41,
           17
         ],
         [
           18,
+          42,
+          15
+        ],
+        [
           42,
           39,
           15
@@ -13397,18 +13569,30 @@
         [
           17,
           41,
+          20
+        ],
+        [
+          41,
           44,
           20
         ],
         [
           21,
           45,
+          42
+        ],
+        [
+          21,
           42,
           18
         ],
         [
           20,
           44,
+          47
+        ],
+        [
+          20,
           47,
           23
         ]
@@ -13668,280 +13852,464 @@
       ],
       "faces": [
         [
-          0,
-          3,
-          4,
-          1
-        ],
-        [
-          25,
-          28,
-          27,
-          24
-        ],
-        [
           1,
-          4,
-          5,
-          2
-        ],
-        [
-          26,
-          29,
-          28,
-          25
-        ],
-        [
           3,
-          6,
-          7,
           4
         ],
         [
-          28,
-          31,
-          30,
-          27
-        ],
-        [
-          4,
-          7,
-          8,
-          5
-        ],
-        [
-          29,
-          32,
-          31,
-          28
-        ],
-        [
-          6,
-          9,
-          10,
-          7
-        ],
-        [
-          31,
-          34,
-          33,
-          30
-        ],
-        [
-          7,
-          10,
-          11,
-          8
-        ],
-        [
-          32,
-          35,
-          34,
-          31
-        ],
-        [
-          9,
-          12,
-          13,
-          10
-        ],
-        [
-          34,
-          37,
-          36,
-          33
-        ],
-        [
-          10,
-          13,
-          14,
-          11
-        ],
-        [
-          35,
-          38,
-          37,
-          34
-        ],
-        [
-          12,
-          15,
-          16,
-          13
-        ],
-        [
-          37,
-          40,
-          39,
-          36
-        ],
-        [
-          13,
-          16,
-          17,
-          14
-        ],
-        [
-          38,
-          41,
-          40,
-          37
-        ],
-        [
-          15,
-          18,
-          19,
-          16
-        ],
-        [
-          40,
-          43,
-          42,
-          39
-        ],
-        [
-          16,
-          19,
-          20,
-          17
-        ],
-        [
-          41,
-          44,
-          43,
-          40
-        ],
-        [
-          18,
-          21,
-          22,
-          19
-        ],
-        [
-          43,
-          46,
-          45,
-          42
-        ],
-        [
-          19,
-          22,
-          23,
-          20
-        ],
-        [
-          44,
-          47,
-          46,
-          43
-        ],
-        [
-          0,
           1,
-          25,
-          24
-        ],
-        [
-          22,
-          21,
-          45,
-          46
-        ],
-        [
-          1,
-          2,
-          26,
-          25
-        ],
-        [
-          23,
-          22,
-          46,
-          47
-        ],
-        [
           0,
-          24,
-          27,
           3
         ],
         [
-          5,
-          29,
-          26,
-          2
+          24,
+          28,
+          27
         ],
         [
-          3,
-          27,
-          30,
-          6
+          24,
+          25,
+          28
         ],
         [
-          8,
-          32,
-          29,
+          2,
+          1,
           5
         ],
         [
-          6,
-          30,
-          33,
-          9
+          5,
+          1,
+          4
         ],
         [
-          11,
-          35,
-          32,
+          25,
+          26,
+          28
+        ],
+        [
+          28,
+          26,
+          29
+        ],
+        [
+          4,
+          3,
+          7
+        ],
+        [
+          7,
+          3,
+          6
+        ],
+        [
+          27,
+          31,
+          30
+        ],
+        [
+          27,
+          28,
+          31
+        ],
+        [
+          5,
+          7,
           8
         ],
         [
-          9,
-          33,
-          36,
-          12
+          5,
+          4,
+          7
         ],
         [
-          14,
-          38,
-          35,
+          28,
+          29,
+          31
+        ],
+        [
+          31,
+          29,
+          32
+        ],
+        [
+          7,
+          9,
+          10
+        ],
+        [
+          7,
+          6,
+          9
+        ],
+        [
+          30,
+          34,
+          33
+        ],
+        [
+          30,
+          31,
+          34
+        ],
+        [
+          8,
+          7,
           11
         ],
         [
-          12,
-          36,
-          39,
-          15
+          11,
+          7,
+          10
         ],
         [
-          17,
-          41,
-          38,
+          31,
+          35,
+          34
+        ],
+        [
+          31,
+          32,
+          35
+        ],
+        [
+          10,
+          12,
+          13
+        ],
+        [
+          10,
+          9,
+          12
+        ],
+        [
+          33,
+          37,
+          36
+        ],
+        [
+          33,
+          34,
+          37
+        ],
+        [
+          11,
+          13,
           14
         ],
         [
-          15,
-          39,
-          42,
-          18
+          11,
+          10,
+          13
         ],
         [
-          20,
-          44,
-          41,
+          34,
+          35,
+          37
+        ],
+        [
+          37,
+          35,
+          38
+        ],
+        [
+          13,
+          15,
+          16
+        ],
+        [
+          13,
+          12,
+          15
+        ],
+        [
+          36,
+          37,
+          39
+        ],
+        [
+          39,
+          37,
+          40
+        ],
+        [
+          14,
+          16,
           17
         ],
         [
+          14,
+          13,
+          16
+        ],
+        [
+          37,
+          41,
+          40
+        ],
+        [
+          37,
+          38,
+          41
+        ],
+        [
+          16,
           18,
-          42,
-          45,
+          19
+        ],
+        [
+          16,
+          15,
+          18
+        ],
+        [
+          39,
+          43,
+          42
+        ],
+        [
+          39,
+          40,
+          43
+        ],
+        [
+          17,
+          16,
+          20
+        ],
+        [
+          20,
+          16,
+          19
+        ],
+        [
+          40,
+          44,
+          43
+        ],
+        [
+          40,
+          41,
+          44
+        ],
+        [
+          19,
+          21,
+          22
+        ],
+        [
+          19,
+          18,
           21
         ],
         [
+          42,
+          46,
+          45
+        ],
+        [
+          42,
+          43,
+          46
+        ],
+        [
+          20,
+          19,
+          23
+        ],
+        [
           23,
+          19,
+          22
+        ],
+        [
+          43,
           47,
+          46
+        ],
+        [
+          43,
           44,
-          20
+          47
+        ],
+        [
+          24,
+          1,
+          25
+        ],
+        [
+          24,
+          0,
+          1
+        ],
+        [
+          46,
+          21,
+          45
+        ],
+        [
+          46,
+          22,
+          21
+        ],
+        [
+          25,
+          2,
+          26
+        ],
+        [
+          25,
+          1,
+          2
+        ],
+        [
+          47,
+          22,
+          46
+        ],
+        [
+          47,
+          23,
+          22
+        ],
+        [
+          3,
+          0,
+          27
+        ],
+        [
+          27,
+          0,
+          24
+        ],
+        [
+          2,
+          29,
+          26
+        ],
+        [
+          2,
+          5,
+          29
+        ],
+        [
+          6,
+          27,
+          30
+        ],
+        [
+          6,
+          3,
+          27
+        ],
+        [
+          5,
+          8,
+          29
+        ],
+        [
+          29,
+          8,
+          32
+        ],
+        [
+          9,
+          6,
+          33
+        ],
+        [
+          33,
+          6,
+          30
+        ],
+        [
+          8,
+          35,
+          32
+        ],
+        [
+          8,
+          11,
+          35
+        ],
+        [
+          12,
+          33,
+          36
+        ],
+        [
+          12,
+          9,
+          33
+        ],
+        [
+          11,
+          14,
+          35
+        ],
+        [
+          35,
+          14,
+          38
+        ],
+        [
+          15,
+          12,
+          39
+        ],
+        [
+          39,
+          12,
+          36
+        ],
+        [
+          14,
+          41,
+          38
+        ],
+        [
+          14,
+          17,
+          41
+        ],
+        [
+          18,
+          15,
+          42
+        ],
+        [
+          42,
+          15,
+          39
+        ],
+        [
+          17,
+          20,
+          41
+        ],
+        [
+          41,
+          20,
+          44
+        ],
+        [
+          21,
+          42,
+          45
+        ],
+        [
+          21,
+          18,
+          42
+        ],
+        [
+          20,
+          47,
+          44
+        ],
+        [
+          20,
+          23,
+          47
         ]
       ]
     }
@@ -15053,5 +15421,5 @@
     ],
     "source": "SERA-HT-GRAVE-DF-001 Rev.A, manually interpreted part silhouettes; fresh construction. No V35 mesh geometry reused."
   },
-  "design_note": "GRAVE V36B independent fresh assembly, source SERA-HT-GRAVE-DF-001 Rev.A modular component blueprint recovered from Library SERA GRAVE頭部ユニット設計図.png (2026-11-28). Parts 01/02 crown, 03 spine/brow, 04 rear upper shell, 05/06 cheek shells, 07 chin, 08 chassis, 09 optics, 10 cooling, 11 neck, 12 signal, 13/14 side interfaces, 15/16 bearing supports, 17 bearings, 18 axles, 19 cooling fins, 20-23 rear shells, A/B/C mounts mapped separately. Original source labels dimensions inconsistent between individual panels and assembly; use visual proportions and existing game neck scale, not calibrated CAD. All geometry created from fresh silhouette sections; reuse only material palette, review camera, lens/neck scale conventions. Nose/waist/chin updated per latest user request rather than literal small chin in reference. Latest workflow ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f: knowledge/records read; silhouette-first module shapes; assemble via reference; actual multi-angle render review and manual corrections pending. No AI image generation, no game merge. Initial construction candidate, not final. GRAVE V37B: V36A chin and dark undertray copied verbatim into V36B, shared optic coordinate system. Tongue support refit to B chassis; correct missing mirrored chin check names, add undertray and tongue checks. Left/right ivory crown connected in one closed manifold mesh via front 82mm bridge (Y -.286..-.204), no central part-ID boundary; inner rim raised at first two sections, rear crown geometry retained. Dark spine shortened to Y-.203. Exact ivory material, no central black stripe at tip; common outline unchanged. Rendered seam, contact, intersection and Godot appearance pending. References V36A 63bb9f85e497aa4f100814192ee5d4c63d2a4272, V36B f19ae6b89039e57fdd9a7dca9312e242d51fb90b, ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f, knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only, no image generation. GRAVE V38B-2: compare waist relaxation 50% of central recess depth relative to fixed nose-tip/chin-tip chord. Fixed nose vertices 120/121 and chin vertices 78/79, upper rim 49/50. Waist/front-middle displaced forward with height/lateral/depth falloffs; retain width, thickness pair intent, original topology. Common sharp lower side silhouette: lowest jaw rim slopes up rearward by up to 16mm; black undertray thickness 12→8mm, rear rise 9mm, planform unchanged. All other parts, common outline, camera unchanged. Source manifold/orientation/minimum area checked; actual intersections, contacts and multi-view render pending. Comparison only, no adoption, no game merge, no image generation. Reference 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V39B-2: lower the waist by 16 mm from V38B-2 (50% relaxation), keeping the recess depth relative to the fixed nose-chin chord 14.013mm. Piecewise monotone vertical remap with lateral and rear fade; depth adjusted along chord slope, nose, chin and lower rim anchors exactly preserved. Dark undertray and all other parts unchanged. Source topology and area verified, actual rendering/intersections/contact pending. Comparison only, no adoption, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V40B: user selected V39B-2 waist height -16mm and approved nose/chin protrusion. Maintain nose (Y-.264 Z.252), waist (Y-.2406 Z.208), chin (Y-.248 Z.177), lens rim and all lower silhouette anchors. Smooth the central recess using piecewise cubic zero-slope profiles between the three points. Insert two complete cross-section bands using shared split-edge topology, with depth displacement tapering laterally and paired inner/outer motion; refine nose shoulders and lower intermediate front station. Keep original rear returns, X width and sharp undertray unchanged. Source mesh topology/minimum area verified. Actual rendering/triangulation/contact/interference pending. Production only. No image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V41B-3: compare inverted-triangle frontal jaw shape using height-dependent bilateral X taper only. Nominal upper reduction 6mm per side at 90mm reference half-width; progressively add 4.5mm toward lower end. Preserve all Y/Z coordinates, nose/waist/chin center, side profile and undertray sharpness. Undertray anterior taper follows jaw, rear neck interface unchanged. Existing topology preserved, source closed-edge orientation and triangle area checked. Actual render/interference/contacts pending. Comparison only, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V42B: continuous cheek-inner gray armor and jaw silhouette, V41B-3 source retained. Rebuild the bilateral CheekCarrier front mating strips to share exact jaw outer/inner seam coordinates (9 paired stations, 8 matching quads per side), without fusing modular components. Jaw lateral envelope is linear from 100 mm half-width at Z279 mm to 73 mm at Z177 mm and continues toward the lower edge; all jaw Y/Z and midline nose/waist/chin anchors retained. Cheek upper and rear anchors, white cheek shells, visor, undertray and unrelated parts unchanged. Source closed-edge orientation and shared seam coordinates checked; actual Blender render, intersections, shading, undertray fit and portal deployment pending. Comparison only, no game merge. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V43B: user requested slightly wider mask. V42B source, width expands bilaterally by 6 mm each at upper Z279 mm, approximately 4 mm each mid-height, 2 mm each at Z177 mm, tapering to zero at Z142 mm. Shared cheek carrier seam stations follow identical mapping; other cheek anchors, all Y/Z, nose/chin center, white exterior, visor, undertray unchanged. Existing face topology maintained. Source seam and area checked, actual render/contacts/normals and earlier horizontal crease pending. Comparison only, no game merge. GRAVE V44B: refine oblique silhouette from user V43B screenshot. Maintain all X/Z coordinates and centerline anchors. Straighten lateral jaw seam depth in Y/Z (Y -200 mm at Z279 mm to -145 mm at Z177 mm, extend to lower return); transfer same displacement to matching internal vertices and both CheekCarrier seams. Refine intermediate front depth with bounded 7 mm cubic cross-section blending and preserved inner thickness per pair. Correct negative signed volume by reversing winding where needed: . Input edge orientation, face area, exact seams checked; actual triangular exposure, surface shading/intersections and Blender render pending. Comparison only. GRAVE V45B: user requested slightly fuller mask from underside/oblique view. Apply smooth bilateral convex bulge to intermediate front/lateral paired vertices only: nominal 4 mm outward X and 9 mm forward Y weighted by sin(pi*lateral fraction) and smooth vertical falloff. Preserve all seam, rim and midline anchors, outer edge, nose/chin, Z, white exterior and black undertray. Inner counterparts receive same displacement for thickness. Input topology and face area checked. Actual appearance, black triangle exposure, mounting and collisions pending; comparison only. GRAVE V46B: reject V45B aesthetic, rebuild jaw shell from ordered 11 cross sections and 7 columns per inner/outer surface; 154 vertices, 152 quads. Broad central facets, continuous sloping lateral facets and regular topology instead of irregular triangles. Preserve all nine bilateral cheek seam stations and lower outer anchors, central nose Y-264/Z252 and chin Y-248/Z177. Remove deep central waist by moving Z208 center Y-240.6 to -253 mm. Darken chin alloy to linear RGB .31/.34/.36 for visual unity with gray carriers. Inner terminal side Z adjusted to 137 mm to avoid reversed lower edge. Source closed-edge orientation, signed volume, minimum polygon area and seam coordinate match checked. Actual rendering, interference/black triangular exposure, mount contact and native appearance pending. Comparison only, no game merge, no AI image generation. GRAVE V47B: V46B ArmorChinGuard unchanged byte-for-byte. Adjust front lower CentralControlChassis ring, lower outer EyeHousing rim only, replace three internal chin mounts by fitted inner-shell sampled pads, rebuild black ArmorChinUndertray with 14 exact matching jaw bottom rim points and rear coverage. Source noncoplanar strict segment/triangle crossing counts (outer, inner) before {\"CentralControlChassis\":[0,33],\"EyeHousing\":[6,22],\"ArmorMountC_Chin_L\":[10,24],\"ArmorMountC_Chin_R\":[10,22],\"ArmorMountChinTongue\":[0,0],\"ArmorChinUndertray\":[10,34]} after {\"CentralControlChassis\":[0,0],\"EyeHousing\":[0,0],\"ArmorMountC_Chin_L\":[0,0],\"ArmorMountC_Chin_R\":[0,0],\"ArmorMountChinTongue\":[0,0],\"ArmorChinUndertray\":[0,20]}. This is a source geometry approximation, not proof of physical absence of intersections; actual Blender triangulation, coplanar/contained contacts, assembly attachment and visual review pending. No game merge. V47B second pass: undertray intermediate ring width 0.058 m, height 0.132 m, depth -0.095 m, strict source crossing candidates outer 0 inner 0; preserve exact rim. Prior provisional plate intermediate-ring geometry replaced. GRAVE V48B: add mirrored independent ArmorCheekBridge gap guards between gray jaw and ivory cheek, tapered six rows, three columns, 4mm shell thickness with 3mm central ridge, satin medium gray. All V47B original parts unchanged. Right source strict triangle crossing candidates zero in filtered mesh/box obstacle set, mirrored geometry; front clearance offset 0.01 m. Source edge closure and positive area checked. Carrier attachment, actual visibility, cylinder/coplanar/containment checks and Blender/Godot output pending. Comparison only, no game merge. V48B second pass: extend selected rear vertices toward CheekCarrier to reduce floating appearance while retaining zero strict source crossings. Sampled Y-direction carrier gaps mm [[18,2.72],[21,2.76],[24,1.64],[27,3.19],[30,29.88],[33,45.14],[19,6.31],[22,23.4],[25,34.84],[28,37.45],[31,68.54],[34,62.26]]. Actual contact/distance still pending. GRAVE V49B: replace outward silver guards with black inward mask-edge overlap guards, outer X capped 106mm instead of 121mm, inner X64–100mm, 8 stations x 5 columns, shell thickness 3mm plus 1.5mm ridge. Bilateral conservative row envelope offset 0.001m, lateral rearward slope 1. Both sides strict noncoplanar triangle crossing candidates zero against selected mesh/box obstacles. Existing V48B other parts unchanged. Attachment/actual surface gap, coplanar/containment, cylinders and actual visual review pending. No game merge. GRAVE V50B: clean V49B black guards by replacing uneven sampled surfaces with a coherent fitted plane and two shallow longitudinal facets, 7 rows x 3 columns each side, clipped tapered ends and straight central edge, 3mm nominal thickness and 1mm ridge. Preserve inward overlap, outer X <=106mm, existing black material and all other parts. Both side strict noncoplanar source crossings zero against selected mesh/box obstacles. Fitted plane sample mean rear-envelope gap 0.012381723085116605 m; actual mounting, full interference, Blender rendering and appearance pending. Comparison only. GRAVE V51B: elongate black cheek guards upward, top Z315mm (36mm above mask maximum Z279mm), bottom Z174mm with X65–71mm inside mask projection on both sides; 141mm height versus 96mm V50B. Tapered narrow lower end, outer X capped106mm, 8 rows/3 columns, planar two facets, nominal thickness3mm+ridge1mm, original black material and all other parts unchanged. Both sides strict noncoplanar crossing candidates zero against selected mesh/box obstacles. Sample mean front-envelope Y gap 0.013609752388691637 m. Actual surface contact, visual and GLB/Godot render pending. Comparison only. GRAVE V52B: user screenshot V51B shows uncovered triangular region outboard of lower black mask guards. Preserve top stations and narrow bottom tip; expand outboard lower flank at Z185/205/230mm from X77/89/99mm to X103/111/110mm, with coherent fold and edge transition, 3mm nominal thickness. Black material and original mask/white cheek/internal parts unchanged. Both sides strict noncoplanar source crossings zero against selected mesh/box obstacles. Bottom tip remains in bilateral mask front projection; actual coverage, attachment, coplanar/contained and Blender/Godot render unverified. Comparison only. V52B refinement: reduce front protrusion via bilateral crossing-constrained rearward adjustment of lower flank vertex pairs. Actual fixation and rendering pending."
+  "design_note": "GRAVE V36B independent fresh assembly, source SERA-HT-GRAVE-DF-001 Rev.A modular component blueprint recovered from Library SERA GRAVE頭部ユニット設計図.png (2026-11-28). Parts 01/02 crown, 03 spine/brow, 04 rear upper shell, 05/06 cheek shells, 07 chin, 08 chassis, 09 optics, 10 cooling, 11 neck, 12 signal, 13/14 side interfaces, 15/16 bearing supports, 17 bearings, 18 axles, 19 cooling fins, 20-23 rear shells, A/B/C mounts mapped separately. Original source labels dimensions inconsistent between individual panels and assembly; use visual proportions and existing game neck scale, not calibrated CAD. All geometry created from fresh silhouette sections; reuse only material palette, review camera, lens/neck scale conventions. Nose/waist/chin updated per latest user request rather than literal small chin in reference. Latest workflow ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f: knowledge/records read; silhouette-first module shapes; assemble via reference; actual multi-angle render review and manual corrections pending. No AI image generation, no game merge. Initial construction candidate, not final. GRAVE V37B: V36A chin and dark undertray copied verbatim into V36B, shared optic coordinate system. Tongue support refit to B chassis; correct missing mirrored chin check names, add undertray and tongue checks. Left/right ivory crown connected in one closed manifold mesh via front 82mm bridge (Y -.286..-.204), no central part-ID boundary; inner rim raised at first two sections, rear crown geometry retained. Dark spine shortened to Y-.203. Exact ivory material, no central black stripe at tip; common outline unchanged. Rendered seam, contact, intersection and Godot appearance pending. References V36A 63bb9f85e497aa4f100814192ee5d4c63d2a4272, V36B f19ae6b89039e57fdd9a7dca9312e242d51fb90b, ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f, knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only, no image generation. GRAVE V38B-2: compare waist relaxation 50% of central recess depth relative to fixed nose-tip/chin-tip chord. Fixed nose vertices 120/121 and chin vertices 78/79, upper rim 49/50. Waist/front-middle displaced forward with height/lateral/depth falloffs; retain width, thickness pair intent, original topology. Common sharp lower side silhouette: lowest jaw rim slopes up rearward by up to 16mm; black undertray thickness 12→8mm, rear rise 9mm, planform unchanged. All other parts, common outline, camera unchanged. Source manifold/orientation/minimum area checked; actual intersections, contacts and multi-view render pending. Comparison only, no adoption, no game merge, no image generation. Reference 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V39B-2: lower the waist by 16 mm from V38B-2 (50% relaxation), keeping the recess depth relative to the fixed nose-chin chord 14.013mm. Piecewise monotone vertical remap with lateral and rear fade; depth adjusted along chord slope, nose, chin and lower rim anchors exactly preserved. Dark undertray and all other parts unchanged. Source topology and area verified, actual rendering/intersections/contact pending. Comparison only, no adoption, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V40B: user selected V39B-2 waist height -16mm and approved nose/chin protrusion. Maintain nose (Y-.264 Z.252), waist (Y-.2406 Z.208), chin (Y-.248 Z.177), lens rim and all lower silhouette anchors. Smooth the central recess using piecewise cubic zero-slope profiles between the three points. Insert two complete cross-section bands using shared split-edge topology, with depth displacement tapering laterally and paired inner/outer motion; refine nose shoulders and lower intermediate front station. Keep original rear returns, X width and sharp undertray unchanged. Source mesh topology/minimum area verified. Actual rendering/triangulation/contact/interference pending. Production only. No image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V41B-3: compare inverted-triangle frontal jaw shape using height-dependent bilateral X taper only. Nominal upper reduction 6mm per side at 90mm reference half-width; progressively add 4.5mm toward lower end. Preserve all Y/Z coordinates, nose/waist/chin center, side profile and undertray sharpness. Undertray anterior taper follows jaw, rear neck interface unchanged. Existing topology preserved, source closed-edge orientation and triangle area checked. Actual render/interference/contacts pending. Comparison only, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V42B: continuous cheek-inner gray armor and jaw silhouette, V41B-3 source retained. Rebuild the bilateral CheekCarrier front mating strips to share exact jaw outer/inner seam coordinates (9 paired stations, 8 matching quads per side), without fusing modular components. Jaw lateral envelope is linear from 100 mm half-width at Z279 mm to 73 mm at Z177 mm and continues toward the lower edge; all jaw Y/Z and midline nose/waist/chin anchors retained. Cheek upper and rear anchors, white cheek shells, visor, undertray and unrelated parts unchanged. Source closed-edge orientation and shared seam coordinates checked; actual Blender render, intersections, shading, undertray fit and portal deployment pending. Comparison only, no game merge. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V43B: user requested slightly wider mask. V42B source, width expands bilaterally by 6 mm each at upper Z279 mm, approximately 4 mm each mid-height, 2 mm each at Z177 mm, tapering to zero at Z142 mm. Shared cheek carrier seam stations follow identical mapping; other cheek anchors, all Y/Z, nose/chin center, white exterior, visor, undertray unchanged. Existing face topology maintained. Source seam and area checked, actual render/contacts/normals and earlier horizontal crease pending. Comparison only, no game merge. GRAVE V44B: refine oblique silhouette from user V43B screenshot. Maintain all X/Z coordinates and centerline anchors. Straighten lateral jaw seam depth in Y/Z (Y -200 mm at Z279 mm to -145 mm at Z177 mm, extend to lower return); transfer same displacement to matching internal vertices and both CheekCarrier seams. Refine intermediate front depth with bounded 7 mm cubic cross-section blending and preserved inner thickness per pair. Correct negative signed volume by reversing winding where needed: . Input edge orientation, face area, exact seams checked; actual triangular exposure, surface shading/intersections and Blender render pending. Comparison only. GRAVE V45B: user requested slightly fuller mask from underside/oblique view. Apply smooth bilateral convex bulge to intermediate front/lateral paired vertices only: nominal 4 mm outward X and 9 mm forward Y weighted by sin(pi*lateral fraction) and smooth vertical falloff. Preserve all seam, rim and midline anchors, outer edge, nose/chin, Z, white exterior and black undertray. Inner counterparts receive same displacement for thickness. Input topology and face area checked. Actual appearance, black triangle exposure, mounting and collisions pending; comparison only. GRAVE V46B: reject V45B aesthetic, rebuild jaw shell from ordered 11 cross sections and 7 columns per inner/outer surface; 154 vertices, 152 quads. Broad central facets, continuous sloping lateral facets and regular topology instead of irregular triangles. Preserve all nine bilateral cheek seam stations and lower outer anchors, central nose Y-264/Z252 and chin Y-248/Z177. Remove deep central waist by moving Z208 center Y-240.6 to -253 mm. Darken chin alloy to linear RGB .31/.34/.36 for visual unity with gray carriers. Inner terminal side Z adjusted to 137 mm to avoid reversed lower edge. Source closed-edge orientation, signed volume, minimum polygon area and seam coordinate match checked. Actual rendering, interference/black triangular exposure, mount contact and native appearance pending. Comparison only, no game merge, no AI image generation. GRAVE V47B: V46B ArmorChinGuard unchanged byte-for-byte. Adjust front lower CentralControlChassis ring, lower outer EyeHousing rim only, replace three internal chin mounts by fitted inner-shell sampled pads, rebuild black ArmorChinUndertray with 14 exact matching jaw bottom rim points and rear coverage. Source noncoplanar strict segment/triangle crossing counts (outer, inner) before {\"CentralControlChassis\":[0,33],\"EyeHousing\":[6,22],\"ArmorMountC_Chin_L\":[10,24],\"ArmorMountC_Chin_R\":[10,22],\"ArmorMountChinTongue\":[0,0],\"ArmorChinUndertray\":[10,34]} after {\"CentralControlChassis\":[0,0],\"EyeHousing\":[0,0],\"ArmorMountC_Chin_L\":[0,0],\"ArmorMountC_Chin_R\":[0,0],\"ArmorMountChinTongue\":[0,0],\"ArmorChinUndertray\":[0,20]}. This is a source geometry approximation, not proof of physical absence of intersections; actual Blender triangulation, coplanar/contained contacts, assembly attachment and visual review pending. No game merge. V47B second pass: undertray intermediate ring width 0.058 m, height 0.132 m, depth -0.095 m, strict source crossing candidates outer 0 inner 0; preserve exact rim. Prior provisional plate intermediate-ring geometry replaced. GRAVE V48B: add mirrored independent ArmorCheekBridge gap guards between gray jaw and ivory cheek, tapered six rows, three columns, 4mm shell thickness with 3mm central ridge, satin medium gray. All V47B original parts unchanged. Right source strict triangle crossing candidates zero in filtered mesh/box obstacle set, mirrored geometry; front clearance offset 0.01 m. Source edge closure and positive area checked. Carrier attachment, actual visibility, cylinder/coplanar/containment checks and Blender/Godot output pending. Comparison only, no game merge. V48B second pass: extend selected rear vertices toward CheekCarrier to reduce floating appearance while retaining zero strict source crossings. Sampled Y-direction carrier gaps mm [[18,2.72],[21,2.76],[24,1.64],[27,3.19],[30,29.88],[33,45.14],[19,6.31],[22,23.4],[25,34.84],[28,37.45],[31,68.54],[34,62.26]]. Actual contact/distance still pending. GRAVE V49B: replace outward silver guards with black inward mask-edge overlap guards, outer X capped 106mm instead of 121mm, inner X64–100mm, 8 stations x 5 columns, shell thickness 3mm plus 1.5mm ridge. Bilateral conservative row envelope offset 0.001m, lateral rearward slope 1. Both sides strict noncoplanar triangle crossing candidates zero against selected mesh/box obstacles. Existing V48B other parts unchanged. Attachment/actual surface gap, coplanar/containment, cylinders and actual visual review pending. No game merge. GRAVE V50B: clean V49B black guards by replacing uneven sampled surfaces with a coherent fitted plane and two shallow longitudinal facets, 7 rows x 3 columns each side, clipped tapered ends and straight central edge, 3mm nominal thickness and 1mm ridge. Preserve inward overlap, outer X <=106mm, existing black material and all other parts. Both side strict noncoplanar source crossings zero against selected mesh/box obstacles. Fitted plane sample mean rear-envelope gap 0.012381723085116605 m; actual mounting, full interference, Blender rendering and appearance pending. Comparison only. GRAVE V51B: elongate black cheek guards upward, top Z315mm (36mm above mask maximum Z279mm), bottom Z174mm with X65–71mm inside mask projection on both sides; 141mm height versus 96mm V50B. Tapered narrow lower end, outer X capped106mm, 8 rows/3 columns, planar two facets, nominal thickness3mm+ridge1mm, original black material and all other parts unchanged. Both sides strict noncoplanar crossing candidates zero against selected mesh/box obstacles. Sample mean front-envelope Y gap 0.013609752388691637 m. Actual surface contact, visual and GLB/Godot render pending. Comparison only. GRAVE V52B: user screenshot V51B shows uncovered triangular region outboard of lower black mask guards. Preserve top stations and narrow bottom tip; expand outboard lower flank at Z185/205/230mm from X77/89/99mm to X103/111/110mm, with coherent fold and edge transition, 3mm nominal thickness. Black material and original mask/white cheek/internal parts unchanged. Both sides strict noncoplanar source crossings zero against selected mesh/box obstacles. Bottom tip remains in bilateral mask front projection; actual coverage, attachment, coplanar/contained and Blender/Godot render unverified. Comparison only. V52B refinement: reduce front protrusion via bilateral crossing-constrained rearward adjustment of lower flank vertex pairs. Actual fixation and rendering pending. V52B final: explicitly triangulate matching mirrored faces with the same diagonal, chosen by bilateral limited crossing and minimum triangle area; avoids nonplanar quad diagonal asymmetry. "
 }
