@@ -108,6 +108,9 @@ var customize_right_panel: Panel
 # The equipment list is persistent; only the stats and 3D viewer switch.
 # 0 = complete assembly, 1 = selected individual part.
 var customize_display_mode: int = 0
+const EquipmentPaintUI = preload("res://scripts/sera_equipment_paint_ui.gd")
+const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
+var equipment_paint_ui: Panel
 var customize_mode_bar: Panel
 var customize_mode_tabs: Array[Panel] = []
 var customize_mode_labels: Array[Label] = []
@@ -3797,7 +3800,7 @@ func _create_customize_mode_tabs() -> void:
         "panel", _menu_body_style())
     customize_mode_bar.visible = false
     hud.add_child(customize_mode_bar)
-    for label_text in ["全身表示", "単体表示"]:
+    for label_text in ["全身表示", "単体表示", "塗装"]:
         var tab := Panel.new()
         tab.name = "CustomizeMode_" + str(customize_mode_tabs.size())
         tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3835,7 +3838,7 @@ func _layout_customize_mode_tabs() -> void:
         clampf(view.y * 0.051, 51.0, 68.0))
     var padding: float = 5.0
     var gap: float = 8.0
-    var tab_width: float = (customize_mode_bar.size.x - padding * 2.0 - gap) * 0.5
+    var tab_width: float = (customize_mode_bar.size.x - padding * 2.0 - gap * 2.0) / 3.0
     for i in range(customize_mode_tabs.size()):
         var tab: Panel = customize_mode_tabs[i]
         tab.position = Vector2(padding + float(i) * (tab_width + gap), padding)
@@ -3851,10 +3854,28 @@ func _tap_customize_mode(point: Vector2) -> bool:
         return false
     for i in range(customize_mode_tabs.size()):
         if customize_mode_tabs[i].get_global_rect().has_point(point):
-            _set_customize_mode(i)
+            if i == 2:
+                _open_equipment_paint()
+            else:
+                if is_instance_valid(equipment_paint_ui):
+                    equipment_paint_ui.hide()
+                _set_customize_mode(i)
             break
     return true
 
+
+func _open_equipment_paint() -> void:
+    if in_transition or not is_instance_valid(sera_display_rig):
+        return
+    _set_customize_mode(0)
+    _clear_customization_part_glow()
+    if not is_instance_valid(equipment_paint_ui):
+        equipment_paint_ui = EquipmentPaintUI.new()
+        hud.add_child(equipment_paint_ui)
+    equipment_paint_ui.position = Vector2(hud.size.x * 0.49, hud.size.y * 0.28)
+    equipment_paint_ui.size = Vector2(hud.size.x * 0.48, hud.size.y * 0.61)
+    equipment_paint_ui.move_to_front()
+    equipment_paint_ui.call("open", sera_display_rig, SeraSave)
 
 func _set_customize_mode(mode: int) -> void:
     if mode < 0 or mode > 1:
@@ -5571,6 +5592,7 @@ func _apply_system_equipment() -> void:
         if not options.has(selected):
             selected = "A"
         sera_display_rig.call("set_equipment_selection", part, selected)
+    EquipmentPaint.apply_to_rig(sera_display_rig)
     _refresh_equipment_controls()
     _fit_nexus_arms_to_lower_body()
     _capture_sera_silhouette(sera_display_rig)
@@ -6708,6 +6730,8 @@ func _refresh_outline_debug(delta: float) -> void:
     ]
 
 func _layout_hud() -> void:
+    if is_instance_valid(equipment_paint_ui) and focused_target != "CUSTOMIZE":
+        equipment_paint_ui.hide()
     if hud == null:
         return
     _sync_placement_launchers()
@@ -7985,6 +8009,12 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
+    if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
+        if focused_target != "CUSTOMIZE":
+            equipment_paint_ui.hide()
+        elif not system_save_pending and not _mission_departing() and bool(equipment_paint_ui.call("route_input", event)):
+            get_viewport().set_input_as_handled()
+            return
     if system_save_pending:
         get_viewport().set_input_as_handled()
         return
