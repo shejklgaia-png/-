@@ -779,6 +779,29 @@ static func _instantiate_v17() -> Node3D:
     return _raw_v17()
 
 
+# The original V17.2 GLB defines the front optical sensor as LightBar,
+# separate from the black Visor, seals, and rear PackLight meshes.
+# Keep its geometry and native depth, but protect the emissive face from ink.
+static func _style_front_sensor(model: Node3D) -> void:
+    var sensor := model.find_child("LightBar", true, false) as MeshInstance3D
+    if sensor == null or sensor.mesh == null:
+        return
+    var mat := StandardMaterial3D.new()
+    mat.resource_name = "CRATE_FrontSensor_Cyan"
+    mat.albedo_color = Color("#62DCFF")
+    mat.emission_enabled = true
+    mat.emission = Color("#62DCFF")
+    mat.emission_energy_multiplier = 1.6
+    mat.metallic = 0.0
+    mat.roughness = 0.45
+    mat.no_depth_test = false
+    sensor.material_override = mat
+    # No outline ID of its own, but retain opaque depth as protected
+    # emission (role 7) so adjacent armor ink cannot cover the sensor.
+    sensor.set_meta("sera_skip_common_id_outline", true)
+    sensor.set_meta("sera_outline_emissive_protect", true)
+
+
 static func create_model() -> Node3D:
     var robot := Node3D.new()
     robot.name = "CRATE"
@@ -808,6 +831,7 @@ static func create_model() -> Node3D:
         node.set_meta("sera_preserve_imported_mesh", true)
     if model is MeshInstance3D:
         model.set_meta("sera_preserve_imported_mesh", true)
+    _style_front_sensor(model)
     # Legacy controls are data-only siblings, never parents of model parts.
     var head := _control(robot, "HeadPivot")
     var left := _control(robot, "LeftArmPivot")
