@@ -65,6 +65,10 @@ def main():
             needed.update(p+str(i) for p in ("Spine_Anchor_Lower_","Spine_Anchor_Upper_","Spine_Guide_","Spine_Slide_"))
         assert needed <= names, sorted(needed-names)
         req["articulation_nodes"]=sorted(needed)
+        if req.get("require_inner_closure"):
+            collars={f"Core_Collar_{kind}_{i}" for kind in ("Outer","Inner") for i in range(3)}
+            assert collars <= names, sorted(collars-names)
+            req["inner_closure_nodes"]=sorted(collars)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)

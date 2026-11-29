@@ -1,12 +1,13 @@
 {
   "format": "SERA_NATIVE_PREVIEW_REQUEST_V1",
   "project": "torso",
-  "model_version": "R05",
-  "preview_version": "R05-N1",
+  "model_version": "R06",
+  "preview_version": "R06-N1",
   "artifact_id": null,
-  "source_run_id": 46284288961,
-  "source_commit": "d4b7facb985920be644254a278b2ef9539faa0cc",
+  "source_run_id": 46289851799,
+  "source_commit": "71ba98b937130dacb764e0e7f1e12617c20dbd16",
   "source_model_sha256": null,
-  "output_branch": "native-preview-output/torso-r05-n1",
-  "require_articulation": true
+  "output_branch": "native-preview-output/torso-r06-n1",
+  "require_articulation": true,
+  "require_inner_closure": true
 }
