@@ -8,6 +8,6 @@
   "source_commit": "f5a98b1ba143bf8e41809b9b9dac120728a86e53",
   "source_model_path": "textured/model.glb",
   "source_model_sha256": "df464550fe81c96549f8fc4894208dda7e3a76a07d623be44267085a59b13310",
-  "output_branch": "native-preview-output/crate-v17-2-n1",
+  "output_branch": "native-preview-output/crate-v17-2-source-handoff",
   "require_articulation": false
 }
