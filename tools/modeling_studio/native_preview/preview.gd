@@ -4,7 +4,7 @@ extends Node3D
 const ViewEdges = preload("res://scripts/sera_view_edges.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
 const TorsoArticulation = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
-var articulation: RefCounted
+var articulation: TorsoArticulation
 var camera: Camera3D
 var orbit: Node3D
 var model_root: Node3D

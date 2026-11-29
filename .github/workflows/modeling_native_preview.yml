@@ -21,26 +21,7 @@ jobs:
       - name: Retrieve the original reviewed modeling artifact
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json,os,subprocess,zipfile,hashlib
-          from pathlib import Path
-          req=json.loads(Path('tools/modeling_studio/native_preview/request.json').read_text())
-          assert req['format']=='SERA_NATIVE_PREVIEW_REQUEST_V1'
-          api=f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{int(req['artifact_id'])}"
-          meta=json.loads(subprocess.check_output(['gh','api',api]))
-          assert not meta['expired'] and meta['workflow_run']['id']==req['source_run_id'] and meta['name']=='sera-modeling-review'
-          root=Path(os.environ['RUNNER_TEMP'])
-          with (root/'source.zip').open('wb') as f:
-              subprocess.run(['gh','api',api+'/zip'],stdout=f,check=True)
-          with zipfile.ZipFile(root/'source.zip') as z:
-              matches=[n for n in z.namelist() if Path(n).name=='model.glb']
-              assert len(matches)==1
-              data=z.read(matches[0])
-          assert data[:4]==b'glTF' and hashlib.sha256(data).hexdigest()==req['source_model_sha256']
-          (root/'source.glb').write_bytes(data)
-          PY
+        run: python3 tools/modeling_studio/native_preview/resolve_source.py
       - name: Install matching official Godot and Web export templates
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,9 +48,9 @@ jobs:
       - name: Export native Godot Web preview of unchanged GLB
         run: |
           set -euo pipefail
-          hash=$(jq -er .source_model_sha256 tools/modeling_studio/native_preview/request.json)
+          hash=$(jq -er .source_model_sha256 "$RUNNER_TEMP/resolved-request.json")
           python3 tools/modeling_studio/native_preview/build.py --glb "$RUNNER_TEMP/source.glb" --expected-sha256 "$hash" --stage "$RUNNER_TEMP/native-stage" --site "$RUNNER_TEMP/native-site" --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --export
-          cp tools/modeling_studio/native_preview/request.json "$RUNNER_TEMP/native-site/request.json"
+          cp "$RUNNER_TEMP/resolved-request.json" "$RUNNER_TEMP/native-site/request.json"
       - uses: actions/upload-artifact@v4
         with:
           name: sera-native-preview
