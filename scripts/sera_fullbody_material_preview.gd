@@ -403,6 +403,9 @@ static func _apply_native_flat(node: GeometryInstance3D) -> void:
                 mesh_node.set_surface_override_material(i, overrides[i])
 
 static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
+    # Imported CRATE surfaces must remain identical to the native preview.
+    if bool(node.get_meta("sera_preserve_imported_mesh", false)):
+        return 0
     var changed: int = 0
     if node is MeshInstance3D:
         var mesh: MeshInstance3D = node as MeshInstance3D
