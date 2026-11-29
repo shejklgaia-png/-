@@ -19,6 +19,9 @@ var mouse_drag: bool = false
 func open(target: Node3D, profile: Node) -> void:
     rig = target
     save = profile
+    drag_id = -1
+    drag_field = ""
+    mouse_drag = false
     if controls.is_empty():
         _build()
     visible = true
@@ -46,7 +49,7 @@ func _build() -> void:
         controls[id].text = "‹"
     for id in ["slot_next", "group_next"]:
         controls[id].text = "›"
-    controls["title"].text = "PAINT / 素材編集"
+    controls["title"].text = "PAINT / SAVEで保存"
     controls["reset"].text = "素材リセット"
     controls["close"].text = "閉じる"
     resized.connect(_layout)

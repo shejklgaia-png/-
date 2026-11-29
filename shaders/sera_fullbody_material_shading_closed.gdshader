@@ -115,11 +115,15 @@ void fragment() {
     if (paint_all.a > 0.0) { paint = paint_all; }
     if (finish_all.x >= 0.0) { finish.x = finish_all.x; }
     if (finish_all.y >= 0.0) { finish.y = finish_all.y; }
-    float mask = paint_use_mask ? texture(paint_mask, UV * texture_uv_scale + texture_uv_offset).r : 1.0;
+    float mask = 1.0;
+    float detail = 1.0;
+    if (paint.a > 0.0 || finish.x >= 0.0 || finish.y >= 0.0) {
+        mask = paint_use_mask ? texture(paint_mask, UV * texture_uv_scale + texture_uv_offset).r : 1.0;
+        detail = pow(clamp(max(original.r, max(original.g, original.b)), 0.0, 1.0), 0.55);
+        original = mix(original, paint.rgb * detail, paint.a * mask);
+    }
     // Preserve authored black details and relative tonal variation. Classify
     // above using ORIGINAL color; user paint cannot turn armor into a lens.
-    float detail = pow(clamp(max(original.r, max(original.g, original.b)), 0.0, 1.0), 0.55);
-    original = mix(original, paint.rgb * detail, paint.a * mask);
     vec3 shaded = original * multiplier;
     // Existing renderer is unshaded: explicit stylized highlight, not PBR.
     if (finish.x >= 0.0 || finish.y >= 0.0) {

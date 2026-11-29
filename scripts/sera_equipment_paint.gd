@@ -35,21 +35,23 @@ static func original(mesh: MeshInstance3D) -> Material:
     return mesh.material_override
 
 static func is_cel(mat: Material) -> bool:
-    return mat is ShaderMaterial and mat.shader != null and (
-        mat.shader.resource_path.begins_with("res://shaders/sera_fullbody_material_shading"))
+    var shader_mat: ShaderMaterial = mat as ShaderMaterial
+    return shader_mat != null and shader_mat.shader != null and (
+        shader_mat.shader.resource_path.begins_with("res://shaders/sera_fullbody_material_shading"))
 
 static func channels(mesh: MeshInstance3D, mat: Material) -> Array:
     if is_cel(mat):
+        var shader_mat: ShaderMaterial = mat as ShaderMaterial
         if mesh.has_meta("sera_paint_material_id"):
             return [0]
-        if bool(mat.get_shader_parameter("force_armor")):
+        if bool(shader_mat.get_shader_parameter("force_armor")):
             return [1]
         var kinds: Array = [1]
-        if bool(mat.get_shader_parameter("iris_palette")):
+        if bool(shader_mat.get_shader_parameter("iris_palette")):
             kinds.append_array([2, 3])
-        elif int(mat.get_shader_parameter("material_hint")) == 2:
+        elif int(shader_mat.get_shader_parameter("material_hint")) == 2:
             kinds.append(2)
-        elif int(mat.get_shader_parameter("material_hint")) == 3:
+        elif int(shader_mat.get_shader_parameter("material_hint")) == 3:
             kinds.append(3)
         return kinds
     # Transparent/animated effects are never inferred from color. Explicitly
@@ -102,7 +104,7 @@ static func apply_to_rig(rig: Node3D, only_slot: String = "") -> void:
         var set_id: String = str(raw_set)
         var parts: Dictionary = available[raw_set]
         for slot in SLOTS:
-            if not only_slot.is_empty() and (slot != only_slot or
+            if (not only_slot.is_empty() and slot != only_slot) or (
                     set_id != str(equipment.call("current_for", slot))):
                 continue
             for candidate in parts.get(slot, []):
@@ -133,24 +135,27 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh.material_override = base.duplicate() as Material
     var local: Material = mesh.material_override
     if is_cel(base) and local is ShaderMaterial:
+        var shaded: ShaderMaterial = local as ShaderMaterial
         for channel in range(CHANNELS.size()):
             var edit: Dictionary = edits.get(channel, {})
             var c: String = str(edit.get("color", ""))
             var tint: Color = Color(0, 0, 0, 0) if c.is_empty() else Color.html(c)
-            local.set_shader_parameter("paint_" + CHANNELS[channel], tint)
-            local.set_shader_parameter("finish_" + CHANNELS[channel], Vector2(
+            shaded.set_shader_parameter("paint_" + CHANNELS[channel], tint)
+            shaded.set_shader_parameter("finish_" + CHANNELS[channel], Vector2(
                 float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0))))
         var mask: Variant = mesh.get_meta("sera_paint_mask", false)
-        local.set_shader_parameter("paint_use_mask", mask is Texture2D)
+        shaded.set_shader_parameter("paint_use_mask", mask is Texture2D)
         if mask is Texture2D:
-            local.set_shader_parameter("paint_mask", mask)
+            shaded.set_shader_parameter("paint_mask", mask)
     elif local is StandardMaterial3D and base is StandardMaterial3D:
+        var native: StandardMaterial3D = local as StandardMaterial3D
+        var source: StandardMaterial3D = base as StandardMaterial3D
         var edit: Dictionary = edits.get(0, {})
         var c: String = str(edit.get("color", ""))
-        var tint: Color = base.albedo_color if c.is_empty() else Color.html(c)
-        tint.a = base.albedo_color.a
-        local.albedo_color = tint
-        local.roughness = base.roughness if float(edit.get("roughness", -1.0)) < 0.0 else float(edit["roughness"])
-        local.metallic = base.metallic if float(edit.get("metallic", -1.0)) < 0.0 else float(edit["metallic"])
-        if base.emission_enabled:
-            local.emission = base.emission if c.is_empty() else Color.html(c)
+        var tint: Color = source.albedo_color if c.is_empty() else Color.html(c)
+        tint.a = source.albedo_color.a
+        native.albedo_color = tint
+        native.roughness = source.roughness if float(edit.get("roughness", -1.0)) < 0.0 else float(edit["roughness"])
+        native.metallic = source.metallic if float(edit.get("metallic", -1.0)) < 0.0 else float(edit["metallic"])
+        if source.emission_enabled:
+            native.emission = source.emission if c.is_empty() else Color.html(c)

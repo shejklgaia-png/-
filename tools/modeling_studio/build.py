@@ -328,6 +328,9 @@ def build_part(spec, mats):
         mod.keep_sharp = True
         apply_modifier(obj, mod)
     obj.data.materials.append(mats[spec["material"]])
+    for key in ("sera_paint_region_id", "sera_paint_material_id"):
+        if key in spec:
+            obj[key] = spec[key]
     if spec.get("uv", True):
         active(obj)
         bpy.ops.object.mode_set(mode='EDIT')
@@ -337,6 +340,33 @@ def build_part(spec, mats):
         finally:
             bpy.ops.object.mode_set(mode='OBJECT')
     return obj
+
+
+def paint_handoff(spec):
+    """Mandatory metadata gate for declared player equipment jobs."""
+    if spec.get("asset_scope") != "player_equipment":
+        return None
+    rows = []
+    for part in spec["parts"]:
+        if part["shape"] == "pivot":
+            continue
+        region = part.get("sera_paint_region_id")
+        material_id = part.get("sera_paint_material_id")
+        if not isinstance(region, str) or not region.strip() or not isinstance(material_id, str) or not material_id.strip():
+            raise ValueError("player equipment requires stable paint region and material IDs: " + part["name"])
+        mat = spec["materials"][part["material"]]
+        mode = mat.get("paint_texture_mode")
+        if mode not in ("solid", "neutral_detail"):
+            raise ValueError("player equipment requires explicit paint_texture_mode: " + part["material"])
+        if mode == "neutral_detail" and not spec.get("texture_handoff"):
+            raise ValueError("neutral detail materials require a texture handoff")
+        rows.append({"node": part["name"], "region_id": region,
+                     "material_id": material_id, "material": part["material"],
+                     "texture_mode": mode})
+    if not rows:
+        raise ValueError("player equipment has no paintable mesh")
+    return {"format": "SERA_PAINT_HANDOFF_V1", "regions": rows,
+            "texture_review": "pending", "runtime_import_review": "pending"}
 
 
 def build(spec):
@@ -495,11 +525,12 @@ def export_grouped(objects, path):
     groups={}
     for obj in objects:
         if obj.type=="MESH":
-            key=(obj.parent.name if obj.parent else "",obj.data.materials[0].name)
+            key=(obj.parent.name if obj.parent else "",obj.data.materials[0].name,
+                 str(obj.get("sera_paint_region_id", "")), str(obj.get("sera_paint_material_id", "")))
             groups.setdefault(key,[]).append(obj)
     copies=[]
     try:
-        for (parent,mat),members in groups.items():
+        for (parent,mat,region,material_id),members in groups.items():
             dup=[]
             for obj in members:
                 copy=obj.copy()
@@ -511,13 +542,16 @@ def export_grouped(objects, path):
             for obj in dup: obj.select_set(True)
             bpy.context.view_layer.objects.active=dup[0]
             bpy.ops.object.join()
-            dup[0].name=parent+"_"+mat+"_export"
+            dup[0].name=parent+"_"+mat+"_export"+("_"+region+"_"+material_id if region else "")
+            if region:
+                dup[0]["sera_paint_region_id"] = region
+                dup[0]["sera_paint_material_id"] = material_id
         bpy.ops.object.select_all(action="DESELECT")
         for obj in bpy.context.scene.objects:
             if obj.type=="EMPTY" or (obj.type=="MESH" and obj not in objects):
                 obj.select_set(True)
         bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",
-                                  use_selection=True,export_yup=True,export_animations=False)
+                                  use_selection=True,export_yup=True,export_animations=False,export_extras=True)
     finally:
         for obj in list(bpy.context.scene.objects):
             if obj.type=="MESH" and obj not in objects:
@@ -548,6 +582,9 @@ def main():
         (out/'surface_authoring_report.json').write_text(json.dumps(surfaces,indent=2),encoding='utf-8')
     if mechanism is not None:
         (out/'mechanism_graph.json').write_text(json.dumps(mechanism,indent=2),encoding='utf-8')
+    paint_manifest = paint_handoff(spec)
+    if paint_manifest is not None:
+        (out/"paint_handoff.json").write_text(json.dumps(paint_manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     objects = build(spec)
     if spec.get('joint_checks'):
         joint_report = review_joints(objects,spec['joint_checks'])
@@ -580,7 +617,7 @@ def main():
     for obj in objects:
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/"model.glb"),export_format='GLB',
-                              use_selection=True,export_yup=True,export_animations=False)
+                              use_selection=True,export_yup=True,export_animations=False,export_extras=True)
     if spec.get("grouped_export"):
         n=export_grouped(objects,out/"model_grouped.glb")
         (out/"grouped_export.json").write_text(json.dumps({"mesh_groups":n,"source_meshes":len(report),"source_triangles":sum(row["triangles"] for row in report),"limits":"Material/pivot grouping only; triangle count and imported hierarchy require verification."},indent=2))

@@ -491,7 +491,10 @@ func get_equipment_visible_meshes(slot: String) -> Array:
 func set_equipment_selection(slot: String, set_id: String) -> bool:
     if equipment_handler == null:
         return false
-    return bool(equipment_handler.call("select_part", slot, set_id))
+    var changed: bool = bool(equipment_handler.call("select_part", slot, set_id))
+    if changed:
+        EquipmentPaint.apply_to_rig(self, slot)
+    return changed
 
 func set_exhibition_mode(enabled: bool) -> void:
     # Display in NEXUS uses camera-relative screen fitting, not the XZ
