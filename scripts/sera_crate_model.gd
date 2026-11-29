@@ -688,7 +688,7 @@ static func _make_arms(robot: Node3D) -> void:
         _emit(wrist, "LeftHand" if side < 0 else "RightHand", b)
 
 
-static func create_model() -> Node3D:
+static func _create_legacy_model() -> Node3D:
     var robot := Node3D.new()
     robot.name = "CRATE"
     # Character 4px outside/0px inside/2px mesh seam; no convex outlines.
@@ -699,3 +699,98 @@ static func create_model() -> Node3D:
     _make_head(robot)
     _make_arms(robot)
     return robot
+
+# V17.2 is the immutable painted Modesta/Texsta source. The GLB is imported
+# as a PackedScene by Godot; no network or runtime GLTF parsing is required.
+const V17_MODEL_PATH := "res://assets/crate/crate_v17_2.glb"
+# The source is +Z forward, 0.89853 m tall above its tread bottom.
+# Match the old roughly 2.02 m actor while keeping authored proportions.
+const V17_SCALE := 2.25
+const V17_BOTTOM := 0.00591582
+
+static func _v17_rest(node: Node3D, model: Node3D) -> Transform3D:
+    var result := node.transform
+    var cursor: Node = node
+    while cursor != model:
+        cursor = cursor.get_parent()
+        if cursor is Node3D:
+            result = (cursor as Node3D).transform * result
+    return result
+
+
+static func _v17_adapter(parent: Node3D, label: String, joint: Node3D,
+        rest: Transform3D, parent_rest: Vector3) -> Node3D:
+    # Identity axes on the legacy control node; the source joint retains
+    # its authored neutral transform in that coordinate system.
+    var control := Node3D.new()
+    control.name = label
+    control.position = rest.origin - parent_rest
+    parent.add_child(control)
+    joint.get_parent().remove_child(joint)
+    control.add_child(joint)
+    joint.transform = Transform3D(rest.basis, Vector3.ZERO)
+    return control
+
+
+static func _create_v17_model() -> Node3D:
+    var scene := load(V17_MODEL_PATH) as PackedScene
+    if scene == null:
+        return null
+    var model := scene.instantiate() as Node3D
+    if model == null:
+        return null
+    # Match actual physical sides in game space after the 180-degree
+    # source-to-game yaw conversion, not merely the source name suffix.
+    var head := model.find_child("NeckYaw", true, false) as Node3D
+    var left := model.find_child("ShoulderJointR", true, false) as Node3D
+    var right := model.find_child("ShoulderJointL", true, false) as Node3D
+    var lw := model.find_child("WristJointR", true, false) as Node3D
+    var rw := model.find_child("WristJointL", true, false) as Node3D
+    if head == null or left == null or right == null or lw == null or rw == null:
+        model.free()
+        return null
+    if not left.is_ancestor_of(lw) or not right.is_ancestor_of(rw):
+        model.free()
+        return null
+    var conversion := Transform3D(
+        Basis(Vector3.UP, PI).scaled(Vector3.ONE * V17_SCALE),
+        Vector3(0.0, -V17_BOTTOM * V17_SCALE, 0.0))
+    # Capture all transforms while the original hierarchy is intact.
+    var h_rest := conversion * _v17_rest(head, model)
+    var l_rest := conversion * _v17_rest(left, model)
+    var r_rest := conversion * _v17_rest(right, model)
+    var lw_rest := conversion * _v17_rest(lw, model)
+    var rw_rest := conversion * _v17_rest(rw, model)
+    var robot := Node3D.new()
+    robot.name = "CRATE"
+    robot.set_meta("sera_outline_role", "crate")
+    robot.set_meta("sera_graphics_outline_category", "character")
+    robot.set_meta("sera_crate_model_version", "V17.2")
+    # Detach distal assemblies first so the shoulder does not double-
+    # transform the hand. Existing animation owns the new control nodes.
+    var l_wrist := _v17_adapter(robot, "LeftWristAdapter", lw, lw_rest, Vector3.ZERO)
+    var r_wrist := _v17_adapter(robot, "RightWristAdapter", rw, rw_rest, Vector3.ZERO)
+    _v17_adapter(robot, "HeadPivot", head, h_rest, Vector3.ZERO)
+    var l_arm := _v17_adapter(robot, "LeftArmPivot", left, l_rest, Vector3.ZERO)
+    var r_arm := _v17_adapter(robot, "RightArmPivot", right, r_rest, Vector3.ZERO)
+    robot.remove_child(l_wrist)
+    l_arm.add_child(l_wrist)
+    l_wrist.name = "WristPivot"
+    l_wrist.position = lw_rest.origin - l_rest.origin
+    robot.remove_child(r_wrist)
+    r_arm.add_child(r_wrist)
+    r_wrist.name = "WristPivot"
+    r_wrist.position = rw_rest.origin - r_rest.origin
+    model.name = "AuthoredBody"
+    robot.add_child(model)
+    model.transform = conversion * model.transform
+    return robot
+
+
+static func create_model() -> Node3D:
+    if ResourceLoader.exists(V17_MODEL_PATH):
+        var authored := _create_v17_model()
+        if authored != null:
+            return authored
+    push_warning("CRATE V17.2 could not be loaded; retaining legacy model.")
+    return _create_legacy_model()
