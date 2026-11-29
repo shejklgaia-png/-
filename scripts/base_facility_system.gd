@@ -2526,11 +2526,13 @@ func _recovery_panel(parent: Control, accent: String = "#55798a", padding: int =
     var shell := PanelContainer.new()
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#101d28")
-    style.border_color = Color("#344d5b")
     style.set_border_width_all(1)
     style.border_width_left = 3
     style.border_color = Color(accent)
-    style.set_content_margin_all(float(padding))
+    style.content_margin_left = float(padding)
+    style.content_margin_right = float(padding)
+    style.content_margin_top = float(padding)
+    style.content_margin_bottom = float(padding)
     shell.add_theme_stylebox_override("panel", style)
     shell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     shell.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -2609,6 +2611,15 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _recovery_stat(stats, "基礎100換算", "%d" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
     _recovery_meter(overview, float(result["efficiency"]) * 100.0, "#73c5cc")
     _recovery_text(overview, "予測値 / 戦闘報酬は未接続", 15, "#a0b8c3")
+    var overview_actions := HBoxContainer.new()
+    overview.add_child(overview_actions)
+    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else "保存状態 / READY", 16, "#90b9c8")
+    save_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    save_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    save_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    var quick_save := _recovery_button(overview_actions, "SAVE / 保存", _recovery_save, false, 48.0)
+    quick_save.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    quick_save.custom_minimum_size.x = 156.0
 
     var process := _recovery_panel(modal_actions)
     var process_header := HBoxContainer.new()
@@ -2673,6 +2684,34 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         material_grid.add_child(col)
         _recovery_text(col, "%s  %.1f / %.0f" % [material[1], state[key], profile[key]], 18, "#d4e4e8")
         _recovery_meter(col, 100.0 * float(state[key]) / maxf(1.0, float(profile[key])), str(material[2]))
+    # A mass-balance strip visualizes the actual state, never an invented image.
+    var remaining: float = 0.0
+    for material in RECOVERY_MATERIALS:
+        remaining += float(state[material[0]])
+    var recovered: float = float(state["recovered"])
+    var fragments: float = float(state["fragments"])
+    var lost: float = maxf(0.0, 100.0 - remaining - recovered - fragments)
+    var strip := HBoxContainer.new()
+    strip.add_theme_constant_override("separation", 0)
+    strip.custom_minimum_size.y = 15.0
+    strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    state_panel.add_child(strip)
+    for segment in [[recovered, "#73c5cc"], [remaining, "#8296a5"], [fragments, "#e4b36d"], [lost, "#46525d"]]:
+        if float(segment[0]) <= 0.001:
+            continue
+        var block := ColorRect.new()
+        block.color = Color(str(segment[1]))
+        block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        block.size_flags_stretch_ratio = float(segment[0])
+        block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        strip.add_child(block)
+    var legend := GridContainer.new()
+    legend.columns = 2
+    state_panel.add_child(legend)
+    _recovery_text(legend, "回収済 %.1f" % recovered, 16, "#73c5cc")
+    _recovery_text(legend, "残存 %.1f" % remaining, 16, "#a1b6c4")
+    _recovery_text(legend, "破片 %.1f" % fragments, 16, "#e4b36d")
+    _recovery_text(legend, "損失 %.1f" % lost, 16, "#a0b8c3")
     _recovery_text(state_panel, "内部露出 %.0f%%   未選別破片 %.1f" % [float(state["exposure"]) * 100.0, state["fragments"]], 18)
     _recovery_meter(state_panel, float(state["exposure"]) * 100.0, "#73c5cc")
     var hazard_grid := GridContainer.new()
