@@ -69,6 +69,10 @@ def main():
             collars={f"Core_Collar_{kind}_{i}" for kind in ("Outer","Inner") for i in range(3)}
             assert collars <= names, sorted(collars-names)
             req["inner_closure_nodes"]=sorted(collars)
+        if req.get("require_floating_collars"):
+            floating={f"Collar_Float_{i}" for i in range(3)} | {f"Core_Collar_Middle_{i}" for i in range(3)}
+            assert floating <= names, sorted(floating-names)
+            req["floating_collar_nodes"]=sorted(floating)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
