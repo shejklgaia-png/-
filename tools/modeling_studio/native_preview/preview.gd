@@ -15,6 +15,7 @@ var touches: Dictionary = {}
 var materials: Dictionary = {}
 var drag: bool = false
 var extent: float = 1.0
+var diameter: float = 1.0
 
 func _ready() -> void:
     var env := Environment.new()
@@ -34,6 +35,7 @@ func _ready() -> void:
     add_child(sun)
     camera = Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.keep_aspect = Camera3D.KEEP_HEIGHT
     camera.near = 0.01
     camera.far = 40.0
     camera.position = Vector3(0, 0, 8)
@@ -60,29 +62,38 @@ func _ready() -> void:
         for i in range(mesh.mesh.get_surface_count()):
             originals.append(mesh.get_active_material(i))
         materials[mesh] = originals
+    if first:
+        push_error("No meshes in source GLB")
+        return
     if not first:
+        diameter = bounds.size.length()
         extent = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
         model_root.position -= bounds.get_center()
     model_root.set_meta("sera_graphics_outline_category", "part")
     ink = ViewEdges.new()
     model_root.add_child(ink)
     _ui()
+    get_viewport().size_changed.connect(_view)
     _view()
 
 func _view() -> void:
-    if not is_instance_valid(camera):
+    if not is_instance_valid(camera) or not is_instance_valid(model_root):
         return
     orbit.rotation_degrees = Vector3(pitch, yaw, 0)
     orbit.position = Vector3(pan.x, pan.y, 0)
-    camera.size = maxf(extent, 0.001) * 1.35 / zoom
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    var aspect: float = viewport_size.x / maxf(viewport_size.y, 1.0)
+    camera.size = maxf(extent * 1.35, diameter * 1.08 / maxf(0.1, minf(aspect, 1.0))) / zoom
 
 func _ui() -> void:
     var layer := CanvasLayer.new()
     layer.layer = 2
     add_child(layer)
+    var rows := VBoxContainer.new()
+    rows.position = Vector2(12, 12)
+    layer.add_child(rows)
     var bar := HBoxContainer.new()
-    bar.position = Vector2(12, 12)
-    layer.add_child(bar)
+    rows.add_child(bar)
     var outline := CheckButton.new()
     outline.text = "ゲーム枠線"
     outline.button_pressed = true
@@ -102,6 +113,32 @@ func _ui() -> void:
         pan = Vector2.ZERO
         _view())
     bar.add_child(reset)
+    var views := HBoxContainer.new()
+    rows.add_child(views)
+    _view_button(views, "正面", 0.0, 0.0)
+    _view_button(views, "右", -90.0, 0.0)
+    _view_button(views, "背面", 180.0, 0.0)
+    _view_button(views, "左", 90.0, 0.0)
+    _view_button(views, "上", 0.0, 90.0)
+    _view_button(views, "下", 0.0, -90.0)
+    _view_button(views, "斜め", -35.0, 18.0)
+
+func _view_button(row: HBoxContainer, title: String, angle: float, elevation: float) -> void:
+    var button := Button.new()
+    button.text = title
+    button.pressed.connect(func():
+        yaw = angle
+        pitch = elevation
+        pan = Vector2.ZERO
+        _view())
+    row.add_child(button)
+
+func _input(event: InputEvent) -> void:
+    # A release over a UI control must not leave a viewport drag captured.
+    if event is InputEventScreenTouch and not event.pressed:
+        touches.erase(event.index)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+        drag = false
 
 func _shade(on: bool) -> void:
     for mesh in materials:
@@ -116,11 +153,12 @@ func _shade(on: bool) -> void:
                 mesh.set_surface_override_material(i, neutral)
 
 func _unhandled_input(event: InputEvent) -> void:
-    if not is_instance_valid(orbit):
+    if not is_instance_valid(orbit) or not is_instance_valid(model_root):
         return
     if event is InputEventScreenTouch:
         if event.pressed:
-            touches[event.index] = event.position
+            if touches.size() < 2:
+                touches[event.index] = event.position
         else:
             touches.erase(event.index)
     elif event is InputEventScreenDrag and touches.has(event.index):
@@ -136,7 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
             var delta: Vector2 = event.position - old
             pan += Vector2(delta.x, -delta.y) * camera.size / maxf(1.0, get_viewport().get_visible_rect().size.y) * 0.5
         else:
-            yaw += event.relative.x * 0.4
+            yaw = fposmod(yaw + event.relative.x * 0.4, 360.0)
             pitch = clampf(pitch + event.relative.y * 0.4, -89.0, 89.0)
         touches[event.index] = event.position
         _view()
@@ -149,6 +187,6 @@ func _unhandled_input(event: InputEvent) -> void:
             zoom = clampf(zoom / 1.1, 0.25, 4.0)
         _view()
     elif event is InputEventMouseMotion and drag:
-        yaw += event.relative.x * 0.4
+        yaw = fposmod(yaw + event.relative.x * 0.4, 360.0)
         pitch = clampf(pitch + event.relative.y * 0.4, -89.0, 89.0)
         _view()
