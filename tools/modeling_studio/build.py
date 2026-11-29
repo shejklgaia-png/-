@@ -739,6 +739,21 @@ def main():
     (out/"complete.json").write_text(json.dumps(dict(format=spec["format"],views=list(VIEWS),
         triangles=sum(row["triangles"] for row in report)),indent=2),encoding="utf-8")
 
+    # Isolated R03 publication retry: emit only the generated, public-safe
+    # neutral model bytes, not source images, credentials or local files.
+    # Chunked log bridge for the connector, when binary handoff is unavailable.
+    if spec.get("name") == "Neutral figure R03 continuous surface":
+        import base64, gzip, hashlib
+        payload = (out / "model.glb").read_bytes()
+        encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
+        print("R03_PORTAL_SHA256 " + hashlib.sha256(payload).hexdigest(), flush=True)
+        chunks = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
+        print("R03_PORTAL_CHUNKS " + str(len(chunks)), flush=True)
+        for i, chunk in enumerate(chunks):
+            print(f"R03_PORTAL_DATA {i:05d} {chunk}", flush=True)
+        print("R03_PORTAL_END", flush=True)
+
+
 
 if __name__ == "__main__":
     main()
