@@ -41,7 +41,16 @@ def main():
     with (root/"source.zip").open("wb") as f:
         subprocess.run(["gh","api",path+"/zip"],stdout=f,check=True)
     with zipfile.ZipFile(root/"source.zip") as z:
-        matches=[n for n in z.namelist() if Path(n).name=="model.glb"]
+        level=req.get("polygon_level")
+        if level is not None:
+            assert level in ("p1","p2","p3","p4","p5")
+            matches=[n for n in z.namelist() if n=="polygon_series/"+level+"/model.glb"]
+            report=z.read("polygon_series/comparison.json")
+            assert hashlib.sha256(report).hexdigest()==req["comparison_sha256"]
+            row=next(r for r in json.loads(report)["levels"] if r["level"].lower()==level)
+            assert row["triangles"]==req["triangles"]
+        else:
+            matches=[n for n in z.namelist() if n=="model.glb"]
         assert len(matches)==1
         data=z.read(matches[0])
         reviews=[n for n in z.namelist() if Path(n).name=="review.json"]
@@ -49,7 +58,10 @@ def main():
         review=json.loads(z.read(reviews[0]))
     assert data[:4]==b"glTF"
     digest=hashlib.sha256(data).hexdigest()
-    assert digest==review["files"]["model.glb"]["sha256"]
+    if req.get("polygon_level"):
+        assert req.get("source_model_sha256") and digest==req["source_model_sha256"]
+    else:
+        assert digest==review["files"]["model.glb"]["sha256"]
     if req.get("source_model_sha256"):
         assert digest==req["source_model_sha256"]
     if req.get("source_commit"):
@@ -64,6 +76,10 @@ def main():
         for i in range(3):
             needed.update(p+str(i) for p in ("Spine_Anchor_Lower_","Spine_Anchor_Upper_","Spine_Guide_","Spine_Slide_"))
         assert needed <= names, sorted(needed-names)
+        if req.get("polygon_level"):
+            shields={f"Back_Gap_Shield_{part}_{side}" for part in ("Thorax","Middle","Lower","Pelvis") for side in ("L","R")}
+            assert shields <= names, sorted(shields-names)
+            req["rear_gap_shield_nodes"]=sorted(shields)
         req["articulation_nodes"]=sorted(needed)
         if req.get("require_inner_closure"):
             collars={f"Core_Collar_{kind}_{i}" for kind in ("Outer","Inner") for i in range(3)}
@@ -86,9 +102,13 @@ def main():
             assert oblique <= names, sorted(oblique-names)
             req["oblique_armor_nodes"]=sorted(oblique)
         if req.get("require_underlap"):
-            lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in range(4) for side in ("R","L")}
+            lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in (range(1,4) if req.get("require_rear_return_removed") else range(4)) for side in ("R","L")}
             assert lap <= names, sorted(lap-names)
             req["underlap_nodes"]=sorted(lap)
+        if req.get("require_rear_return_removed"):
+            removed={f"Rear_Lateral_Lap_0_{side}" for side in ("R","L")}
+            assert req.get("require_underlap") and not (removed & names), "Rear return still present"
+            req["removed_rear_return_nodes"]=sorted(removed)
         if req.get("require_upper_split"):
             split={f"Oblique_Upper_{kind}_{side}" for kind in ("Front","Middle","Rear") for side in ("R","L")} | {f"{prefix}_{kind}_{side}" for prefix in ("Flank_Upper","Oblique_0_Upper","Core_Liner_Oblique_Underlap_0") for kind in ("Middle","Rear") for side in ("R","L")}
             assert split <= names, sorted(split-names)
