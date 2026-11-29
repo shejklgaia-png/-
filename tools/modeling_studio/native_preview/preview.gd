@@ -17,6 +17,8 @@ var touches: Dictionary = {}
 var materials: Dictionary = {}
 var flat_materials: Dictionary = {}
 var flat_shader: Shader = Shader.new()
+var flat_shader_double: Shader = Shader.new()
+var flat_shader_front: Shader = Shader.new()
 var drag: bool = false
 var extent: float = 1.0
 var diameter: float = 1.0
@@ -78,6 +80,8 @@ void fragment() {
     SPECULAR = specular_strength;
 }
 """
+    flat_shader_double.code = flat_shader.code.replace("cull_back", "cull_disabled")
+    flat_shader_front.code = flat_shader.code.replace("cull_back", "cull_front")
     var is_torso := model_root.find_child("Frame_Thorax", true, false) != null
     var bounds := AABB()
     var first := true
@@ -268,12 +272,16 @@ func _input(event: InputEvent) -> void:
 
 func _flat_torso_material(source: StandardMaterial3D) -> Material:
     # R20 materials are opaque solid colors. Do not replace texture/effect materials.
-    if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or source.albedo_texture != null or source.normal_enabled or source.emission_enabled or source.metallic_texture != null or source.roughness_texture != null or source.vertex_color_use_as_albedo or source.cull_mode != BaseMaterial3D.CULL_BACK:
+    if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or source.albedo_texture != null or source.normal_enabled or source.emission_enabled or source.metallic_texture != null or source.roughness_texture != null or source.vertex_color_use_as_albedo:
         return source
     if flat_materials.has(source):
         return flat_materials[source]
     var mat := ShaderMaterial.new()
     mat.shader = flat_shader
+    if source.cull_mode == BaseMaterial3D.CULL_DISABLED:
+        mat.shader = flat_shader_double
+    elif source.cull_mode == BaseMaterial3D.CULL_FRONT:
+        mat.shader = flat_shader_front
     mat.set_shader_parameter("tint", source.albedo_color)
     mat.set_shader_parameter("metal", source.metallic)
     mat.set_shader_parameter("rough", source.roughness)
