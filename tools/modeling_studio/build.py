@@ -633,6 +633,7 @@ def main():
         poses = out/"shoulder_poses"
         poses.mkdir()
         result = []
+        sweep_results = []
         names = [f"Shoulder_{kind}_{side}" for kind in ("Girdle","Chest") for side in ("R","L")]
         torso_names = ["Frame_Lower","Frame_Middle","Frame_Thorax"] + [f"Collar_Float_{i}" for i in range(3)]
         torso_originals = {n:nodes[n].rotation_euler.copy() for n in torso_names if n in nodes}
@@ -650,9 +651,10 @@ def main():
         chest_inner_positions = {n:nodes[n].location.copy() for n in chest_inner_names}
         originals = {n:nodes[n].rotation_euler.copy() for n in names}
         try:
-            for cfg in spec["shoulder_review_poses"]:
+            for cfg in spec["shoulder_review_poses"] + spec.get("shoulder_sweep_poses", []):
                 folder = poses/cfg["id"]
-                folder.mkdir()
+                if cfg.get("views"):
+                    folder.mkdir()
                 for side in ("R","L"):
                     sign = 1 if side=="R" else -1
                     up,forward = cfg[side]
@@ -688,6 +690,8 @@ def main():
                 pitch, roll = cfg.get("torso", [0,0])
                 from mathutils import Matrix
                 for i, weight in enumerate((.30,.34,.36)):
+                    if "joint" in cfg:
+                        weight = 1.0 if cfg["joint"] == i else 0.0
                     name = torso_names[i]
                     if name not in torso_originals:
                         continue
@@ -716,8 +720,11 @@ def main():
                         nodes[f"Spine_{kind}_{i}"].matrix_world = mat
                 bpy.context.view_layer.update()
                 report_pose = mesh_interference(objects,spec.get("intentional_overlaps",[]))
-                result.append({"pose":cfg,"unreviewed_count":report_pose["unreviewed_count"],"candidates":report_pose["candidates"]})
-                render_views(objects,folder,min(resolution,512),{},spec.get("review_cameras",{}),{},selected_views=cfg["views"])
+                if cfg.get("views"):
+                    result.append({"pose":cfg,"unreviewed_count":report_pose["unreviewed_count"],"candidates":report_pose["candidates"]})
+                    render_views(objects,folder,min(resolution,512),{},spec.get("review_cameras",{}),{},selected_views=cfg["views"])
+                else:
+                    sweep_results.append({"pose":cfg,"unreviewed_count":report_pose["unreviewed_count"],"candidates":report_pose["candidates"]})
         finally:
             for name,rotation in originals.items():
                 nodes[name].rotation_euler = rotation
@@ -734,6 +741,8 @@ def main():
                 nodes[name].matrix_world = matrix
             bpy.context.view_layer.update()
         (out/"shoulder_pose_review.json").write_text(json.dumps({"poses":result,"limits":"Discrete authoring poses; candidates include intended contacts. Not continuous collision validation."},indent=2),encoding="utf-8")
+        if sweep_results:
+            (out/"shoulder_sweep_review.json").write_text(json.dumps({"poses":sweep_results,"limits":"Discrete combined global grid and individual joint samples; surface intersection candidates include intended contacts; no continuous clearance guarantee."},separators=(",",":")),encoding="utf-8")
     if spec.get("clay_review", False):
         # Render the identical geometry/cameras without palette or emission.
         # Material override is render-only; exported GLB/BLEND stay unchanged.
