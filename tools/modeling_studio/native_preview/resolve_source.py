@@ -89,6 +89,10 @@ def main():
             lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in range(4) for side in ("R","L")}
             assert lap <= names, sorted(lap-names)
             req["underlap_nodes"]=sorted(lap)
+        if req.get("require_upper_split"):
+            split={f"Oblique_Upper_{kind}_{side}" for kind in ("Front","Middle","Rear") for side in ("R","L")} | {f"{prefix}_{kind}_{side}" for prefix in ("Flank_Upper","Oblique_0_Upper","Core_Liner_Oblique_Underlap_0") for kind in ("Middle","Rear") for side in ("R","L")}
+            assert split <= names, sorted(split-names)
+            req["upper_split_nodes"]=sorted(split)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)

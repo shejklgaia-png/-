@@ -24,6 +24,9 @@ var side_text: Label
 var current_joint: int = -1
 var overlap_message: String = ""
 var shoulder_nodes: Array[Node3D] = []
+var oblique_split: Array[Node3D] = []
+var oblique_split_rest: Array[Basis] = []
+const OBLIQUE_FOLLOW: Array[float] = [1.0,0.65,0.30]
 var shoulder_rest: Array[Basis] = []
 var shoulder_up: Array[float] = [0.0, 0.0]
 var shoulder_forward: Array[float] = [0.0, 0.0]
@@ -64,6 +67,14 @@ func setup(model: Node3D) -> bool:
                 shoulder_nodes.append(node)
                 shoulder_rest.append(node.basis)
     if not shoulder_nodes.is_empty() and shoulder_nodes.size() != 4:
+        return false
+    for suffix in ["R","L"]:
+        for kind in ["Front","Middle","Rear"]:
+            var part := root.find_child("Oblique_Upper_"+kind+"_"+suffix,true,false) as Node3D
+            if part != null:
+                oblique_split.append(part)
+                oblique_split_rest.append(part.basis)
+    if not oblique_split.is_empty() and oblique_split.size() != 6:
         return false
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
@@ -209,3 +220,9 @@ func set_shoulder(side: int, up: float, forward: float) -> void:
             var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*w)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*w))
             var j: int = i*2+k
             shoulder_nodes[j].basis = shoulder_rest[j]*q
+        if oblique_split.size() == 6:
+            for k in range(3):
+                var w: float = OBLIQUE_FOLLOW[k]
+                var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*w)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*0.7))
+                var j: int = i*3+k
+                oblique_split[j].basis = oblique_split_rest[j]*q
