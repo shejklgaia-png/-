@@ -1,0 +1,89 @@
+name: Modeling Studio - native Web authoring export
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tools/modeling_studio/native_preview/**'
+      - '.github/workflows/modeling_native_preview.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  export:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'native-preview/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Retrieve the original reviewed modeling artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess,zipfile,hashlib
+          from pathlib import Path
+          req=json.loads(Path('tools/modeling_studio/native_preview/request.json').read_text())
+          assert req['format']=='SERA_NATIVE_PREVIEW_REQUEST_V1'
+          api=f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{int(req['artifact_id'])}"
+          meta=json.loads(subprocess.check_output(['gh','api',api]))
+          assert not meta['expired'] and meta['workflow_run']['id']==req['source_run_id'] and meta['name']=='sera-modeling-review'
+          root=Path(os.environ['RUNNER_TEMP'])
+          with (root/'source.zip').open('wb') as f:
+              subprocess.run(['gh','api',api+'/zip'],stdout=f,check=True)
+          with zipfile.ZipFile(root/'source.zip') as z:
+              matches=[n for n in z.namelist() if Path(n).name=='model.glb']
+              assert len(matches)==1
+              data=z.read(matches[0])
+          assert data[:4]==b'glTF' and hashlib.sha256(data).hexdigest()==req['source_model_sha256']
+          (root/'source.glb').write_bytes(data)
+          PY
+      - name: Install matching official Godot and Web export templates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          tag=4.7.2-stable
+          gh api "repos/godotengine/godot-builds/releases/tags/$tag" > godot-release.json
+          for name in Godot_v4.7.2-stable_linux.x86_64.zip Godot_v4.7.2-stable_export_templates.tpz; do
+            url=$(jq -er --arg name "$name" '.assets[] | select(.name==$name) | .browser_download_url' godot-release.json)
+            digest=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest // empty' godot-release.json)
+            curl -fL --retry 3 --connect-timeout 20 --max-time 480 "$url" -o "$name"
+            if [[ "$digest" == sha256:* ]]; then
+              printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum -c -
+            else
+              echo "::warning::Official release asset digest unavailable for $name"
+            fi
+          done
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q Godot_v4.7.2-stable_export_templates.tpz -d template-unpack
+          template_dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$template_dir"
+          cp -a template-unpack/templates/. "$template_dir/"
+      - name: Export native Godot Web preview of unchanged GLB
+        run: |
+          set -euo pipefail
+          hash=$(jq -er .source_model_sha256 tools/modeling_studio/native_preview/request.json)
+          python3 tools/modeling_studio/native_preview/build.py --glb "$RUNNER_TEMP/source.glb" --expected-sha256 "$hash" --stage "$RUNNER_TEMP/native-stage" --site "$RUNNER_TEMP/native-site" --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --export
+          cp tools/modeling_studio/native_preview/request.json "$RUNNER_TEMP/native-site/request.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sera-native-preview
+          path: ${{ runner.temp }}/native-site
+          if-no-files-found: error
+      - name: Transfer export through an isolated output branch (not game main)
+        run: |
+          set -euo pipefail
+          branch=$(jq -er .output_branch tools/modeling_studio/native_preview/request.json)
+          [[ "$branch" =~ ^native-preview-output/[a-z0-9-]+$ ]]
+          git worktree add --detach "$RUNNER_TEMP/native-publish" HEAD
+          cd "$RUNNER_TEMP/native-publish"
+          git switch --orphan "$branch"
+          cp -a "$RUNNER_TEMP/native-site/." .
+          git add --all
+          git -c user.name='SERA native preview authoring' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish isolated native Web preview export"
+          git push origin "HEAD:refs/heads/$branch"

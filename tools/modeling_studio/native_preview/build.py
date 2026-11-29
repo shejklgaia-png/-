@@ -20,11 +20,16 @@ def main():
     p.add_argument("--site", type=Path, required=True)
     p.add_argument("--godot", default="godot")
     p.add_argument("--export", action="store_true")
+    p.add_argument("--expected-sha256", help="Required source identity for a published version")
     a = p.parse_args()
     if a.stage.exists() or a.site.exists():
         raise SystemExit("Use fresh output directories")
-    if a.glb.read_bytes()[:4] != b"glTF":
+    source = a.glb.read_bytes()
+    if source[:4] != b"glTF":
         raise SystemExit("Expected actual GLB")
+    source_sha = hashlib.sha256(source).hexdigest()
+    if a.expected_sha256 and source_sha != a.expected_sha256.lower():
+        raise SystemExit("Source GLB SHA256 mismatch")
     a.stage.mkdir(parents=True)
     a.site.mkdir(parents=True)
     shutil.copy2(a.glb, a.stage / "model.glb")
@@ -76,10 +81,15 @@ html/canvas_resize_policy=2
 html/focus_canvas_on_start=true
 ''')
     source_files = {rel:hashlib.sha256((ROOT/rel).read_bytes()).hexdigest() for rel in sorted(seen) if (ROOT/rel).is_file()}
-    receipt = {"model_sha256":hashlib.sha256(a.glb.read_bytes()).hexdigest(),"renderer_sources":source_files,"exported":False,"android_parity_verified":False}
+    receipt = {"format":"SERA_NATIVE_PREVIEW_V2","model_sha256":source_sha,"renderer_sources":source_files,"preview_script_sha256":hashlib.sha256((HERE/"preview.gd").read_bytes()).hexdigest(),"exported":False,"android_parity_verified":False,"https_verified":False}
     if a.export:
+        receipt["engine_version"] = subprocess.check_output([a.godot,"--version"],text=True).strip()
         subprocess.run([a.godot,"--headless","--editor","--path",str(a.stage),"--import","--quit"],check=True)
         subprocess.run([a.godot,"--headless","--path",str(a.stage),"--export-release","Model Web",str((a.site/"index.html").resolve())],check=True)
+        required = ["index.html", "index.js", "index.wasm", "index.pck"]
+        if any(not (a.site/name).is_file() or not (a.site/name).stat().st_size for name in required):
+            raise SystemExit("Incomplete Godot Web export")
+        receipt["web_files"] = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(a.site.iterdir()) if f.is_file()}
         receipt["exported"] = True
     (a.site/"preview_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 if __name__ == "__main__":
