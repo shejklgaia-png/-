@@ -81,6 +81,10 @@ def main():
             core={"Core_Pelvis","Core_Lower","Core_Middle","Core_Thorax"} | {f"Core_Shoulder_{kind}_{side}" for kind in ("Arm","Rib") for side in ("R","L")}
             assert core <= names, sorted(core-names)
             req["linked_core_nodes"]=sorted(core)
+        if req.get("require_oblique_armor"):
+            oblique={f"Oblique_{i}_{kind}_{side}" for i in range(3) for kind in ("Upper","Main","Lower") for side in ("R","L")} | {f"Abdominal_{i}_Keel" for i in range(3)} | {f"Abdominal_{i}_Side_{side}" for i in range(3) for side in ("R","L")}
+            assert oblique <= names, sorted(oblique-names)
+            req["oblique_armor_nodes"]=sorted(oblique)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
