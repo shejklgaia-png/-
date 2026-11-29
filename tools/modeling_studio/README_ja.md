@@ -345,3 +345,6 @@ VEXER V1〜V10の反復で、メッシュ健全性・輪郭寸法・交差数だ
 - これらは造形の審美評価を自動化するものではない。新旧候補の実レンダー比較・AI監修・承認を別途必要とする。
 
 参考: https://studio.blender.org/tools/artist-guide/asset-creation/modeling / https://80.lv/articles/hard-surface-character-workflow-for-games / https://docs.blender.org/manual/en/latest/modeling/meshes/editing/mesh/normals.html / https://docs.blender.org/manual/en/4.5/modeling/modifiers/generate/bevel.html
+
+## 装備塗装対応の必須納品ゲート（2026-11-30）
+新規・改修プレイヤー装備は [共通塗装契約](../../docs/EQUIPMENT_PAINT_CONTRACT_ja.md) に従い、部位・設定素材の永続ID、独立色変更領域、無彩色ディテールと独立した質感情報を納品する。固定色のみのモデルは完成・採用不可。既存資産は順次移行。既存ゲームのCIやテストは変更・実行しない。

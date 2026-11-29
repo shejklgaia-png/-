@@ -5,6 +5,7 @@ const ARCHIVE_DIR: String = "user://sera_archive"
 const INDEX_PATH: String = ARCHIVE_DIR + "/index.json"
 const EQUIPMENT_SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 const SCHEMA_VERSION: int = 2
+const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
 const HANGER_LIMIT: int = 999
 const BaseMaterials = preload("res://scripts/sera_base_materials.gd")
 const ScrapRecovery = preload("res://scripts/sera_scrap_recovery.gd")
@@ -63,6 +64,7 @@ func _read_slot(slot: int) -> Dictionary:
     data["training_seconds"] = maxf(0.0, float(data["training_seconds"]))
     data["equipment"] = _sanitize_equipment(data["equipment"], stored_version == 1)
     data["schema_version"] = SCHEMA_VERSION
+    data["equipment_paint"] = EquipmentPaint.sanitize(data.get("equipment_paint", {}))
     # v171 profile compatibility: absent statistics are introduced as zeroes.
     data["play_seconds"] = maxf(float(data["training_seconds"]),
         float(data.get("play_seconds", 0.0)))
@@ -201,7 +203,7 @@ func _new_document(slot: int) -> Dictionary:
         "materials": BaseMaterials.starter_inventory(),
         "trial_materials_claimed": false,
         "crafted_items": [], "craft_serials": {},
-        "equipped_crafted": {}
+        "equipped_crafted": {}, "equipment_paint": {}
     }
 
 func get_slot(slot: int) -> Dictionary:
@@ -209,6 +211,23 @@ func get_slot(slot: int) -> Dictionary:
 
 func get_active_data() -> Dictionary:
     return active_data.duplicate(true)
+
+func get_equipment_paint() -> Dictionary:
+    return EquipmentPaint.sanitize(active_data.get("equipment_paint", {}))
+
+func set_equipment_paint(key: String, edit: Dictionary) -> bool:
+    if _manual_save_busy or active_slot == 0 or active_data.is_empty():
+        return false
+    var current: Dictionary = get_equipment_paint()
+    if edit.is_empty():
+        current.erase(key)
+    else:
+        var clean: Dictionary = EquipmentPaint.sanitize({key: edit})
+        if not clean.has(key) or (not current.has(key) and current.size() >= 4096):
+            return false
+        current[key] = clean[key]
+    active_data["equipment_paint"] = current
+    return true
 
 func get_working_equipment() -> Dictionary:
     return working_equipment.duplicate(true)
@@ -559,6 +578,7 @@ func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
     current["slot"] = slot
     current["updated_at"] = _timestamp()
     current["equipment"] = _sanitize_equipment(equipment)
+    current["equipment_paint"] = EquipmentPaint.sanitize(current.get("equipment_paint", {}))
     current["materials"] = BaseMaterials.sanitize_inventory(
         current.get("materials", {}))
     current["crafted_items"] = _sanitize_crafted_items(

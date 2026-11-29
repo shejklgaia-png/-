@@ -24,6 +24,17 @@ uniform bool use_vertex_color = false;
 // Only BASE NEXUS uses a raised face-brightness minimum; all other scenes
 // retain the existing physical/look grading without an added draw pass.
 uniform float scene_min_brightness : hint_range(0.0, 1.0) = 0.0;
+// Alpha zero = preserve original color; negative finish = original finish.
+uniform vec4 paint_all : source_color = vec4(0.0);
+uniform vec4 paint_armor : source_color = vec4(0.0);
+uniform vec4 paint_mechanism : source_color = vec4(0.0);
+uniform vec4 paint_lens : source_color = vec4(0.0);
+uniform vec2 finish_all = vec2(-1.0);
+uniform vec2 finish_armor = vec2(-1.0);
+uniform vec2 finish_mechanism = vec2(-1.0);
+uniform vec2 finish_lens = vec2(-1.0);
+uniform bool paint_use_mask = false;
+uniform sampler2D paint_mask : hint_default_white, filter_nearest, repeat_disable;
 
 float sera_band_brightness(int levels, float threshold, float lighting) {
     if (levels < 2) {
@@ -99,7 +110,26 @@ void fragment() {
         multiplier = mix(1.0, multiplier, 0.50);
     }
     multiplier = max(multiplier, scene_min_brightness);
+    vec4 paint = kind == 2 ? paint_lens : (kind == 1 ? paint_mechanism : paint_armor);
+    vec2 finish = kind == 2 ? finish_lens : (kind == 1 ? finish_mechanism : finish_armor);
+    if (paint_all.a > 0.0) { paint = paint_all; }
+    if (finish_all.x >= 0.0) { finish.x = finish_all.x; }
+    if (finish_all.y >= 0.0) { finish.y = finish_all.y; }
+    float mask = paint_use_mask ? texture(paint_mask, UV * texture_uv_scale + texture_uv_offset).r : 1.0;
+    // Preserve authored black details and relative tonal variation. Classify
+    // above using ORIGINAL color; user paint cannot turn armor into a lens.
+    float detail = pow(clamp(max(original.r, max(original.g, original.b)), 0.0, 1.0), 0.55);
+    original = mix(original, paint.rgb * detail, paint.a * mask);
     vec3 shaded = original * multiplier;
+    // Existing renderer is unshaded: explicit stylized highlight, not PBR.
+    if (finish.x >= 0.0 || finish.y >= 0.0) {
+        float roughness = finish.x < 0.0 ? 0.65 : finish.x;
+        float metal = max(finish.y, 0.0);
+        vec3 light_view = normalize((VIEW_MATRIX * vec4(normalize(vec3(-0.45, 0.65, 0.70)), 0.0)).xyz);
+        vec3 half_vector = normalize(light_view + normalize(VIEW));
+        float highlight = pow(max(dot(flat_normal, half_vector), 0.0), mix(64.0, 4.0, roughness));
+        shaded += mix(vec3(1.0), original, metal) * highlight * (1.0 - roughness) * (0.22 + metal * 0.25) * mask * detail;
+    }
     EMISSION = fx_emission;
     if (kind == 2 && lens_emissive) {
         // Not active for the user-supplied preset (lens_lit=false).
