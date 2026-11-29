@@ -597,6 +597,10 @@ def main():
         poses.mkdir()
         result = []
         names = [f"Shoulder_{kind}_{side}" for kind in ("Girdle","Chest") for side in ("R","L")]
+        torso_names = ["Frame_Lower","Frame_Middle","Frame_Thorax"] + [f"Collar_Float_{i}" for i in range(3)]
+        torso_originals = {n:nodes[n].rotation_euler.copy() for n in torso_names if n in nodes}
+        sliders = [f"Spine_{kind}_{i}" for i in range(3) for kind in ("Guide","Slide")]
+        slider_originals = {n:nodes[n].matrix_world.copy() for n in sliders if n in nodes}
         originals = {n:nodes[n].rotation_euler.copy() for n in names}
         try:
             for cfg in spec["shoulder_review_poses"]:
@@ -609,6 +613,35 @@ def main():
                         name = f"Shoulder_{kind}_{side}"
                         q = Quaternion((0,0,1),math.radians(-sign*forward*weight)) @ Quaternion((0,1,0),math.radians(-sign*up*weight))
                         nodes[name].rotation_euler = (originals[name].to_quaternion() @ q).to_euler()
+                pitch, roll = cfg.get("torso", [0,0])
+                from mathutils import Matrix
+                for i, weight in enumerate((.30,.34,.36)):
+                    name = torso_names[i]
+                    if name not in torso_originals:
+                        continue
+                    q = Quaternion((0,1,0),math.radians(roll*weight)) @ Quaternion((1,0,0),math.radians(pitch*weight))
+                    nodes[name].rotation_euler = (torso_originals[name].to_quaternion() @ q).to_euler()
+                    f = f"Collar_Float_{i}"
+                    if f in torso_originals:
+                        nodes[f].rotation_euler = (torso_originals[f].to_quaternion() @ Quaternion().slerp(q,.5)).to_euler()
+                bpy.context.view_layer.update()
+                for i in range(3):
+                    a = nodes.get(f"Spine_Anchor_Lower_{i}")
+                    b = nodes.get(f"Spine_Anchor_Upper_{i}")
+                    if not a or not b:
+                        continue
+                    v = b.matrix_world.translation-a.matrix_world.translation
+                    if v.length < 1e-6:
+                        continue
+                    z = v.normalized()
+                    x = a.matrix_world.to_3x3().col[0].normalized()
+                    x = (x-z*x.dot(z)).normalized()
+                    y = z.cross(x).normalized()
+                    basis = Matrix((x,y,z)).transposed().to_4x4()
+                    for kind,anchor in (("Guide",a),("Slide",b)):
+                        mat = basis.copy()
+                        mat.translation = anchor.matrix_world.translation
+                        nodes[f"Spine_{kind}_{i}"].matrix_world = mat
                 bpy.context.view_layer.update()
                 report_pose = mesh_interference(objects,spec.get("intentional_overlaps",[]))
                 result.append({"pose":cfg,"unreviewed_count":report_pose["unreviewed_count"],"candidates":report_pose["candidates"]})
@@ -616,6 +649,11 @@ def main():
         finally:
             for name,rotation in originals.items():
                 nodes[name].rotation_euler = rotation
+            for name,rotation in torso_originals.items():
+                nodes[name].rotation_euler = rotation
+            bpy.context.view_layer.update()
+            for name,matrix in slider_originals.items():
+                nodes[name].matrix_world = matrix
             bpy.context.view_layer.update()
         (out/"shoulder_pose_review.json").write_text(json.dumps({"poses":result,"limits":"Discrete authoring poses; candidates include intended contacts. Not continuous collision validation."},indent=2),encoding="utf-8")
     if spec.get("clay_review", False):
