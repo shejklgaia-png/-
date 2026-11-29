@@ -1654,12 +1654,12 @@
           -0.1915
         ],
         [
-          -0.00036465,
+          -0.00271856,
           0.099,
           -0.1615
         ],
         [
-          -0.00165325,
+          -0.0071786,
           0.202,
           -0.0855
         ],
@@ -1714,17 +1714,17 @@
           -0.1915
         ],
         [
-          0.03023535,
+          0.017310531,
           0.099,
           -0.1615
         ],
         [
-          0.02894675,
+          -0.0071786,
           0.202,
           -0.0855
         ],
         [
-          0.02228955,
+          0.021217981,
           0.223,
           0.0185
         ],
@@ -1779,12 +1779,12 @@
           -0.1085
         ],
         [
-          0.02478685,
+          -0.0071786,
           0.139,
           -0.0635
         ],
         [
-          0.01980755,
+          0.014900977,
           0.148,
           0.0105
         ],
@@ -1839,7 +1839,7 @@
           -0.1085
         ],
         [
-          -0.00581315,
+          -0.0071786,
           0.139,
           -0.0635
         ],
@@ -2197,12 +2197,12 @@
           -0.1915
         ],
         [
-          0.00036465,
+          0.00271856,
           0.099,
           -0.1615
         ],
         [
-          0.00165325,
+          0.0071786,
           0.202,
           -0.0855
         ],
@@ -2257,17 +2257,17 @@
           -0.1915
         ],
         [
-          -0.03023535,
+          -0.017310531,
           0.099,
           -0.1615
         ],
         [
-          -0.02894675,
+          0.0071786,
           0.202,
           -0.0855
         ],
         [
-          -0.02228955,
+          -0.021217981,
           0.223,
           0.0185
         ],
@@ -2322,12 +2322,12 @@
           -0.1085
         ],
         [
-          -0.02478685,
+          0.0071786,
           0.139,
           -0.0635
         ],
         [
-          -0.01980755,
+          -0.014900977,
           0.148,
           0.0105
         ],
@@ -2382,7 +2382,7 @@
           -0.1085
         ],
         [
-          0.00581315,
+          0.0071786,
           0.139,
           -0.0635
         ],
@@ -5876,12 +5876,12 @@
           -0.108864
         ],
         [
-          0.012767425,
+          0.007090968,
           0.13608,
           -0.065124
         ],
         [
-          0.007927525,
+          0.007761304,
           0.144828,
           0.006804
         ],
@@ -5936,12 +5936,12 @@
           -0.108864
         ],
         [
-          0.028917425,
+          0.00720578,
           0.13608,
           -0.065124
         ],
         [
-          0.024077525,
+          0.020851025,
           0.144828,
           0.006804
         ],
@@ -6291,12 +6291,12 @@
           -0.108864
         ],
         [
-          -0.012767425,
+          -0.007090968,
           0.13608,
           -0.065124
         ],
         [
-          -0.007927525,
+          -0.007761304,
           0.144828,
           0.006804
         ],
@@ -6351,12 +6351,12 @@
           -0.108864
         ],
         [
-          -0.028917425,
+          -0.00720578,
           0.13608,
           -0.065124
         ],
         [
-          -0.024077525,
+          -0.020851025,
           0.144828,
           0.006804
         ],
@@ -13865,7 +13865,7 @@
         [
           0.00285,
           -0.0655,
-          0.034
+          0.032911111
         ],
         [
           0.0228,
@@ -13880,7 +13880,7 @@
         [
           0.019,
           0.0275,
-          0.051
+          0.047
         ],
         [
           0.0399,
@@ -13925,7 +13925,7 @@
         [
           0.00095,
           0.0205,
-          0.051
+          0.044666667
         ],
         [
           0.02185,
@@ -14098,7 +14098,7 @@
         [
           -0.00285,
           -0.0655,
-          0.034
+          0.032911111
         ],
         [
           -0.0228,
@@ -14113,7 +14113,7 @@
         [
           -0.019,
           0.0275,
-          0.051
+          0.047
         ],
         [
           -0.0399,
@@ -14158,7 +14158,7 @@
         [
           -0.00095,
           0.0205,
-          0.051
+          0.044666667
         ],
         [
           -0.02185,
@@ -14357,50 +14357,275 @@
     {
       "name": "ArmorMountCrown_R",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        0.1088,
-        0.072,
-        0.543
+        0.105,
+        0.07,
+        0.533591987
       ],
-      "size": [
-        0.03825,
-        0.06,
-        0.076
+      "material": "bearing",
+      "vertices": [
+        [
+          -0.015,
+          -0.02,
+          -0.028591987
+        ],
+        [
+          -0.015,
+          -0.02,
+          0.03183995
+        ],
+        [
+          -0.015,
+          0.02,
+          -0.028591987
+        ],
+        [
+          -0.015,
+          0.02,
+          0.034993951
+        ],
+        [
+          0.015,
+          -0.02,
+          -0.028591987
+        ],
+        [
+          0.015,
+          -0.02,
+          0.02168627
+        ],
+        [
+          0.015,
+          0.02,
+          -0.028591987
+        ],
+        [
+          0.015,
+          0.02,
+          0.025847778
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          0,
+          1,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          7,
+          5
+        ],
+        [
+          0,
+          4,
+          5,
+          1
+        ],
+        [
+          2,
+          3,
+          7,
+          6
+        ],
+        [
+          0,
+          2,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          7,
+          3
+        ]
+      ]
     },
     {
       "name": "ArmorMountRear_R",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        0.1445,
-        0.178,
-        0.445
+        0.141688829,
+        0.175,
+        0.4325
       ],
-      "size": [
-        0.0663,
-        0.048,
-        0.047
+      "material": "bearing",
+      "vertices": [
+        [
+          -0.027688829,
+          -0.015,
+          -0.0125
+        ],
+        [
+          -0.027688829,
+          -0.015,
+          0.0125
+        ],
+        [
+          -0.027688829,
+          0.015,
+          -0.0125
+        ],
+        [
+          -0.027688829,
+          0.015,
+          0.0125
+        ],
+        [
+          0.030102979,
+          -0.015,
+          -0.0125
+        ],
+        [
+          0.022312754,
+          -0.015,
+          0.0125
+        ],
+        [
+          0.032778584,
+          0.015,
+          -0.0125
+        ],
+        [
+          0.025561,
+          0.015,
+          0.0125
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          0,
+          1,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          7,
+          5
+        ],
+        [
+          0,
+          4,
+          5,
+          1
+        ],
+        [
+          2,
+          3,
+          7,
+          6
+        ],
+        [
+          0,
+          2,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          7,
+          3
+        ]
+      ]
     },
     {
       "name": "ArmorMountFlank_R",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        0.1445,
-        0.202,
-        0.253
+        0.133861696,
+        0.2,
+        0.2515
       ],
-      "size": [
-        0.0544,
-        0.039,
-        0.05
+      "material": "bearing",
+      "vertices": [
+        [
+          -0.024861696,
+          -0.01,
+          -0.0115
+        ],
+        [
+          -0.024861696,
+          -0.01,
+          0.0115
+        ],
+        [
+          -0.024861696,
+          0.01,
+          -0.0115
+        ],
+        [
+          -0.024861696,
+          0.01,
+          0.0115
+        ],
+        [
+          0.02175708,
+          -0.01,
+          -0.0115
+        ],
+        [
+          0.024050564,
+          -0.01,
+          0.0115
+        ],
+        [
+          0.025091773,
+          0.01,
+          -0.0115
+        ],
+        [
+          0.028547366,
+          0.01,
+          0.0115
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          0,
+          1,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          7,
+          5
+        ],
+        [
+          0,
+          4,
+          5,
+          1
+        ],
+        [
+          2,
+          3,
+          7,
+          6
+        ],
+        [
+          0,
+          2,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          7,
+          3
+        ]
+      ]
     },
     {
       "name": "ArmorMountCheekFront_L",
@@ -14437,50 +14662,275 @@
     {
       "name": "ArmorMountCrown_L",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        -0.1088,
-        0.072,
-        0.543
+        -0.105,
+        0.07,
+        0.533591987
       ],
-      "size": [
-        0.03825,
-        0.06,
-        0.076
+      "material": "bearing",
+      "vertices": [
+        [
+          0.015,
+          -0.02,
+          -0.028591987
+        ],
+        [
+          0.015,
+          -0.02,
+          0.03183995
+        ],
+        [
+          0.015,
+          0.02,
+          -0.028591987
+        ],
+        [
+          0.015,
+          0.02,
+          0.034993951
+        ],
+        [
+          -0.015,
+          -0.02,
+          -0.028591987
+        ],
+        [
+          -0.015,
+          -0.02,
+          0.02168627
+        ],
+        [
+          -0.015,
+          0.02,
+          -0.028591987
+        ],
+        [
+          -0.015,
+          0.02,
+          0.025847778
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          2,
+          3,
+          1,
+          0
+        ],
+        [
+          5,
+          7,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          4,
+          0
+        ],
+        [
+          6,
+          7,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          2,
+          0
+        ],
+        [
+          3,
+          7,
+          5,
+          1
+        ]
+      ]
     },
     {
       "name": "ArmorMountRear_L",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        -0.1445,
-        0.178,
-        0.445
+        -0.141688829,
+        0.175,
+        0.4325
       ],
-      "size": [
-        0.0663,
-        0.048,
-        0.047
+      "material": "bearing",
+      "vertices": [
+        [
+          0.027688829,
+          -0.015,
+          -0.0125
+        ],
+        [
+          0.027688829,
+          -0.015,
+          0.0125
+        ],
+        [
+          0.027688829,
+          0.015,
+          -0.0125
+        ],
+        [
+          0.027688829,
+          0.015,
+          0.0125
+        ],
+        [
+          -0.030102979,
+          -0.015,
+          -0.0125
+        ],
+        [
+          -0.022312754,
+          -0.015,
+          0.0125
+        ],
+        [
+          -0.032778584,
+          0.015,
+          -0.0125
+        ],
+        [
+          -0.025561,
+          0.015,
+          0.0125
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          2,
+          3,
+          1,
+          0
+        ],
+        [
+          5,
+          7,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          4,
+          0
+        ],
+        [
+          6,
+          7,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          2,
+          0
+        ],
+        [
+          3,
+          7,
+          5,
+          1
+        ]
+      ]
     },
     {
       "name": "ArmorMountFlank_L",
       "parent": "Head",
-      "shape": "box",
+      "shape": "mesh",
       "location": [
-        -0.1445,
-        0.202,
-        0.253
+        -0.133861696,
+        0.2,
+        0.2515
       ],
-      "size": [
-        0.0544,
-        0.039,
-        0.05
+      "material": "bearing",
+      "vertices": [
+        [
+          0.024861696,
+          -0.01,
+          -0.0115
+        ],
+        [
+          0.024861696,
+          -0.01,
+          0.0115
+        ],
+        [
+          0.024861696,
+          0.01,
+          -0.0115
+        ],
+        [
+          0.024861696,
+          0.01,
+          0.0115
+        ],
+        [
+          -0.02175708,
+          -0.01,
+          -0.0115
+        ],
+        [
+          -0.024050564,
+          -0.01,
+          0.0115
+        ],
+        [
+          -0.025091773,
+          0.01,
+          -0.0115
+        ],
+        [
+          -0.028547366,
+          0.01,
+          0.0115
+        ]
       ],
-      "material": "bearing"
+      "faces": [
+        [
+          2,
+          3,
+          1,
+          0
+        ],
+        [
+          5,
+          7,
+          6,
+          4
+        ],
+        [
+          1,
+          5,
+          4,
+          0
+        ],
+        [
+          6,
+          7,
+          3,
+          2
+        ],
+        [
+          4,
+          6,
+          2,
+          0
+        ],
+        [
+          3,
+          7,
+          5,
+          1
+        ]
+      ]
     },
     {
       "name": "ArmorFrontVisor",
@@ -18451,7 +18901,7 @@
     "SERA_knowledge:2026-11-27-19-modeling-manual-grave-frame",
     "SERA_knowledge:2026-11-29-08-modeling-manual-jaw-armor"
   ],
-  "design_note": "GRAVE V17 broader protective mandible. User requests full lower jaw cover and fictional design study. V16 small Y-shaped piece replaced by broad faceted wraparound shell spanning width .270 vs .122, with optic notch open above z=.249, center stepped panel, tapered lower jaw and angular side returns reaching toward cheek rails; no rounded muzzle or white tooth. Independent lower undertray and three mounts connect to existing core/castings. Neck socket left behind tray. Preserve V16 visor, optic axis, 50 unrelated meshes exactly. Research 2026-11-29-08-modeling-manual-jaw-armor: abstract role-based protective geometry only, no direct copying. New shell/undertray input edge incidence/winding, nonzero area/volume verified; actual coverage, mounting, collisions, neck motion and appearance pending Modesta output. No image generation, no game integration. GRAVE V18: preserve .270 width, V17 silhouette, mounting, optical notch and all 54 other meshes. Local symmetric menton projection only: lower central exterior/interior vertices moved toward -Y with smooth lateral taper, maximum .022 at z=-.068; no X/Z changes, upper jaw and cheek junction unchanged. Input mesh incidence, winding, triangle area and symmetry verified; rendered appearance and collisions pending. Production only, not for main/game integration. GRAVE V19: stronger menton projection, max .060 from V17 (V18 .022). Central lower chin at z=-.033 projects .052, z=-.068 .060, and bottom .043, tapering smoothly to fixed lateral and upper edges. Front center of undertray extended .043 to follow the shell bottom; taper toward fixed rear and outer edge. All X/Z, mounting positions, upper armor, width .270 and remaining 53 meshes unchanged. Input topology, symmetry, nonzero area and normal orientation checked; actual joint contact, collisions and render pending. Production only. GRAVE V20: underside-view visor leading edge reconstructed as a symmetric parabola in XY, front and mid rows evenly spaced, vertical contour smoothed, underside follows with original .021 Z thickness and .005 Y offset; back attachment row fixed. 11 center meshes with asymmetric polygon diagonals were remeshed by clipping on X=0 and reflecting negative half with opposite winding; all authored mesh components and paired mesh faces now mirror exactly (vertex tolerance 1e-9). Closed oriented edges, nonzero area and volume sign checked; V19 chin width and projection retained. Polygon symmetry is not a guarantee of Blender triangulation or lighting symmetry; actual GLB, visual, contact and collision checks pending. Production only. GRAVE V21 narrow assembly: target envelope X 0.458 -> 0.3893 (85%); preserve all Y/Z coordinates, V20 visor arc profile and V19 menton depth, optical lens/housing/seat and neck socket unchanged. Relocate circular side bearings/axles/service insets without deforming them. Side cheek, rear shoulders and rear flanks retain 95% local X thickness with independently fitted inward positions. Rebuild core, frame, wide visor/crown, mounts and rear panels along X; central jaw/undertray/neck coupler/neck interface/optical processing block use symmetric inner-zone-preserving taper to protect aperture and connector. Refresh module locations; keep topology and materials. Based on 2026-11-29-08-modeling-manual-jaw-armor functional separation and V20 residual mounting/collision concerns. Source geometry only until Modesta BLEND/GLB, render and contact review. Production only, no game integration. GRAVE V22 cheek front rails: actual V21 front render shows ambiguous dark vertical face beside mono lens. Redefine ArmorCheekFrontRail_R/L as continuous optical-protection/support frame with clearly raised perimeter, two recessed longitudinal channel sections and transverse raised bridge, using structured front/back grid and closed side wall; use existing frame material for readable relief, no added loose greebles. Keep original outside perimeter interpolated, existing rear interface, lens, chin, visor, full 85% assembly envelope and all other parts. Exact mirror geometry/winding. Source topology closed oriented edge incidence checked; actual appearance, channel visibility at game scale and interference pending. References 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V23: separate black front cheek rails from ivory armor visually and structurally. Narrow and relocate each rail face inward to world X .078-.119, preserving V22 relief and Y/Z silhouette; taper rear inner leg toward optical processor, extend rear contact surface +Y .034-.046 toward internal cranio-mandibular casting; restore dark material. Independently retreat ivory cheek front edge smoothly by up to .016 in Y, preserving width-defining outer surfaces, rear edge and jaw/visor/lens. Keep mirrored geometry, topology, and existing hierarchy; classify rails as frame modules and add explicit optical/casting attachment checks. Projected lateral clearance is design intent, not verified 3D clearance. Existing V22 mount gaps and interference must be compared in Modesta output. Knowledge 2026-11-27-19-modeling-manual-grave-frame. No game integration. GRAVE V24: apply user-requested local patch for cheek armor burial and chin armor gap. Relieve cheek inner seam outward and rearward locally, retain outer silhouette. Expand chin upper shoulders laterally and rearward, extend undertray locally rearward for continuity. Coordinate convention Z up, Y depth: no vertical translation in this patch. Maintain all other parts, topology, materials, overall width, V23 front frame, lens and chin forward extent. Intended contact/gap correction pending actual Modesta render, collision and contact review. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V25: rebuild cheek assembly as cranio-mandibular internal casting, dedicated closed inset carrier and independent ivory shell with inner mounting plane X .1595, perimeter X>=.164, original exterior face/outer envelope preserved. Two relocated mounts per side connect casting and carrier. Carrier X .1545-.1595, intentional interface with shell. Local upper jaw relief toward X .0695 in rail height band, lower jaw forward extent preserved, undertray side backing widened up to .012 to reduce visible seam without adding ivory protrusions. New carrier pair mirrored, 57 mesh components. Attachment checks updated. V24 gap-widening rejected due to rail collisions. Source only, actual render/contact/interference pending. Knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only.",
+  "design_note": "GRAVE V17 broader protective mandible. User requests full lower jaw cover and fictional design study. V16 small Y-shaped piece replaced by broad faceted wraparound shell spanning width .270 vs .122, with optic notch open above z=.249, center stepped panel, tapered lower jaw and angular side returns reaching toward cheek rails; no rounded muzzle or white tooth. Independent lower undertray and three mounts connect to existing core/castings. Neck socket left behind tray. Preserve V16 visor, optic axis, 50 unrelated meshes exactly. Research 2026-11-29-08-modeling-manual-jaw-armor: abstract role-based protective geometry only, no direct copying. New shell/undertray input edge incidence/winding, nonzero area/volume verified; actual coverage, mounting, collisions, neck motion and appearance pending Modesta output. No image generation, no game integration. GRAVE V18: preserve .270 width, V17 silhouette, mounting, optical notch and all 54 other meshes. Local symmetric menton projection only: lower central exterior/interior vertices moved toward -Y with smooth lateral taper, maximum .022 at z=-.068; no X/Z changes, upper jaw and cheek junction unchanged. Input mesh incidence, winding, triangle area and symmetry verified; rendered appearance and collisions pending. Production only, not for main/game integration. GRAVE V19: stronger menton projection, max .060 from V17 (V18 .022). Central lower chin at z=-.033 projects .052, z=-.068 .060, and bottom .043, tapering smoothly to fixed lateral and upper edges. Front center of undertray extended .043 to follow the shell bottom; taper toward fixed rear and outer edge. All X/Z, mounting positions, upper armor, width .270 and remaining 53 meshes unchanged. Input topology, symmetry, nonzero area and normal orientation checked; actual joint contact, collisions and render pending. Production only. GRAVE V20: underside-view visor leading edge reconstructed as a symmetric parabola in XY, front and mid rows evenly spaced, vertical contour smoothed, underside follows with original .021 Z thickness and .005 Y offset; back attachment row fixed. 11 center meshes with asymmetric polygon diagonals were remeshed by clipping on X=0 and reflecting negative half with opposite winding; all authored mesh components and paired mesh faces now mirror exactly (vertex tolerance 1e-9). Closed oriented edges, nonzero area and volume sign checked; V19 chin width and projection retained. Polygon symmetry is not a guarantee of Blender triangulation or lighting symmetry; actual GLB, visual, contact and collision checks pending. Production only. GRAVE V21 narrow assembly: target envelope X 0.458 -> 0.3893 (85%); preserve all Y/Z coordinates, V20 visor arc profile and V19 menton depth, optical lens/housing/seat and neck socket unchanged. Relocate circular side bearings/axles/service insets without deforming them. Side cheek, rear shoulders and rear flanks retain 95% local X thickness with independently fitted inward positions. Rebuild core, frame, wide visor/crown, mounts and rear panels along X; central jaw/undertray/neck coupler/neck interface/optical processing block use symmetric inner-zone-preserving taper to protect aperture and connector. Refresh module locations; keep topology and materials. Based on 2026-11-29-08-modeling-manual-jaw-armor functional separation and V20 residual mounting/collision concerns. Source geometry only until Modesta BLEND/GLB, render and contact review. Production only, no game integration. GRAVE V22 cheek front rails: actual V21 front render shows ambiguous dark vertical face beside mono lens. Redefine ArmorCheekFrontRail_R/L as continuous optical-protection/support frame with clearly raised perimeter, two recessed longitudinal channel sections and transverse raised bridge, using structured front/back grid and closed side wall; use existing frame material for readable relief, no added loose greebles. Keep original outside perimeter interpolated, existing rear interface, lens, chin, visor, full 85% assembly envelope and all other parts. Exact mirror geometry/winding. Source topology closed oriented edge incidence checked; actual appearance, channel visibility at game scale and interference pending. References 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V23: separate black front cheek rails from ivory armor visually and structurally. Narrow and relocate each rail face inward to world X .078-.119, preserving V22 relief and Y/Z silhouette; taper rear inner leg toward optical processor, extend rear contact surface +Y .034-.046 toward internal cranio-mandibular casting; restore dark material. Independently retreat ivory cheek front edge smoothly by up to .016 in Y, preserving width-defining outer surfaces, rear edge and jaw/visor/lens. Keep mirrored geometry, topology, and existing hierarchy; classify rails as frame modules and add explicit optical/casting attachment checks. Projected lateral clearance is design intent, not verified 3D clearance. Existing V22 mount gaps and interference must be compared in Modesta output. Knowledge 2026-11-27-19-modeling-manual-grave-frame. No game integration. GRAVE V24: apply user-requested local patch for cheek armor burial and chin armor gap. Relieve cheek inner seam outward and rearward locally, retain outer silhouette. Expand chin upper shoulders laterally and rearward, extend undertray locally rearward for continuity. Coordinate convention Z up, Y depth: no vertical translation in this patch. Maintain all other parts, topology, materials, overall width, V23 front frame, lens and chin forward extent. Intended contact/gap correction pending actual Modesta render, collision and contact review. Reference 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V25: rebuild cheek assembly as cranio-mandibular internal casting, dedicated closed inset carrier and independent ivory shell with inner mounting plane X .1595, perimeter X>=.164, original exterior face/outer envelope preserved. Two relocated mounts per side connect casting and carrier. Carrier X .1545-.1595, intentional interface with shell. Local upper jaw relief toward X .0695 in rail height band, lower jaw forward extent preserved, undertray side backing widened up to .012 to reduce visible seam without adding ivory protrusions. New carrier pair mirrored, 57 mesh components. Attachment checks updated. V24 gap-widening rejected due to rail collisions. Source only, actual render/contact/interference pending. Knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only. GRAVE V26: V25 rear and side images show dark triangular frame/fastener protrusions through white rear flank/shoulder and crown. Side-projection source sampling identified flank casting/lateral interface and flank mount, shoulder rear mount, crown mount as possible contributors; bearing grazes flank upper edge. Recess lower rear casting and lateral interface locally, preserve cheek support and main shell profile; lower rear flank upper edge locally by up to 10mm to clear bearing without changing bearing/axle. Replace three mirrored box-mount pairs with closed tapered support blocks fitted by inner armor surface ray intersections plus 0.5mm intentional contact allowance, not broad box penetration. Maintain attachment check IDs, outer width and V25 cheek assembly, optics, jaw. Source projection is not actual output proof. Validate real Modesta output for remaining protrusion, attachment and topology. Prior jaw zero-area remains outside this change. Knowledge 2026-11-27-19-modeling-manual-grave-frame. Production only.",
   "clay_review": true,
   "attachment_checks": [
     {
@@ -19223,9 +19673,9 @@
         "name": "ArmorMountCrown_R",
         "group": "mount",
         "location": [
-          0.1088,
-          0.072,
-          0.543
+          0.105,
+          0.07,
+          0.533591987
         ],
         "rotation_deg": [
           0,
@@ -19238,9 +19688,9 @@
         "name": "ArmorMountRear_R",
         "group": "mount",
         "location": [
-          0.1445,
-          0.178,
-          0.445
+          0.141688829,
+          0.175,
+          0.4325
         ],
         "rotation_deg": [
           0,
@@ -19253,9 +19703,9 @@
         "name": "ArmorMountFlank_R",
         "group": "mount",
         "location": [
-          0.1445,
-          0.202,
-          0.253
+          0.133861696,
+          0.2,
+          0.2515
         ],
         "rotation_deg": [
           0,
@@ -19298,9 +19748,9 @@
         "name": "ArmorMountCrown_L",
         "group": "mount",
         "location": [
-          -0.1088,
-          0.072,
-          0.543
+          -0.105,
+          0.07,
+          0.533591987
         ],
         "rotation_deg": [
           0,
@@ -19313,9 +19763,9 @@
         "name": "ArmorMountRear_L",
         "group": "mount",
         "location": [
-          -0.1445,
-          0.178,
-          0.445
+          -0.141688829,
+          0.175,
+          0.4325
         ],
         "rotation_deg": [
           0,
@@ -19328,9 +19778,9 @@
         "name": "ArmorMountFlank_L",
         "group": "mount",
         "location": [
-          -0.1445,
-          0.202,
-          0.253
+          -0.133861696,
+          0.2,
+          0.2515
         ],
         "rotation_deg": [
           0,
