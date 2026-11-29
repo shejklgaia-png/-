@@ -2141,22 +2141,22 @@
         ],
         [
           -0.079648074,
-          -0.012972238,
+          -0.012924232,
           -0.000965347
         ],
         [
           0.079648074,
-          -0.012972238,
+          -0.012924232,
           -0.000965347
         ],
         [
           -0.07974969,
-          -0.003180947,
+          -0.003132941,
           -0.000612596
         ],
         [
           0.07974969,
-          -0.003180947,
+          -0.003132941,
           -0.000612596
         ],
         [
@@ -2181,32 +2181,32 @@
         ],
         [
           -0.049201579,
-          -0.040677198,
+          -0.040301594,
           -0.006035926
         ],
         [
           0.049201579,
-          -0.040677198,
+          -0.040301594,
           -0.006035926
         ],
         [
           -0.049217007,
-          -0.031241198,
+          -0.030865594,
           -0.006033201
         ],
         [
           0.049217007,
-          -0.031241198,
+          -0.030865594,
           -0.006033201
         ],
         [
           0,
-          -0.050693064,
+          -0.049462429,
           -0.008595745
         ],
         [
           0,
-          -0.041580564,
+          -0.040349929,
           -0.008595745
         ],
         [
@@ -2461,22 +2461,22 @@
         ],
         [
           -0.032,
-          -0.065278811,
+          -0.064972828,
           0.035762267
         ],
         [
           0.032,
-          -0.065278811,
+          -0.064972828,
           0.035762267
         ],
         [
           -0.032,
-          -0.054278811,
+          -0.053972828,
           0.035762267
         ],
         [
           0.032,
-          -0.054278811,
+          -0.053972828,
           0.035762267
         ],
         [
@@ -2488,6 +2488,266 @@
           0,
           -0.06,
           0.042
+        ],
+        [
+          -0.07592835,
+          -0.025567054,
+          0.017147692
+        ],
+        [
+          0.07592835,
+          -0.025567054,
+          0.017147692
+        ],
+        [
+          -0.072462969,
+          -0.015618877,
+          0.017097322
+        ],
+        [
+          0.07246297,
+          -0.015618877,
+          0.017097322
+        ],
+        [
+          -0.089497743,
+          0.025400927,
+          0.019350931
+        ],
+        [
+          0.089497744,
+          0.025400927,
+          0.019350931
+        ],
+        [
+          -0.084752531,
+          0.041752379,
+          0.020220163
+        ],
+        [
+          0.084752532,
+          0.041752379,
+          0.020220163
+        ],
+        [
+          -0.0415,
+          -0.051203822,
+          0.018711533
+        ],
+        [
+          0.0415,
+          -0.051203822,
+          0.018711533
+        ],
+        [
+          -0.041658,
+          -0.039672284,
+          0.018748009
+        ],
+        [
+          0.041658,
+          -0.039672284,
+          0.018748009
+        ],
+        [
+          0,
+          -0.0603,
+          0.02
+        ],
+        [
+          0,
+          -0.0483,
+          0.02
+        ],
+        [
+          -0.083094265,
+          0.00569764,
+          0.016443649
+        ],
+        [
+          0.083094265,
+          0.00569764,
+          0.016443649
+        ],
+        [
+          -0.080047146,
+          0.017441631,
+          0.017110558
+        ],
+        [
+          0.080047147,
+          0.017441631,
+          0.017110558
+        ],
+        [
+          -0.063,
+          -0.038746924,
+          0.014329132
+        ],
+        [
+          0.063,
+          -0.038746924,
+          0.014329132
+        ],
+        [
+          -0.059658,
+          -0.026942008,
+          0.014073802
+        ],
+        [
+          0.059658,
+          -0.026942008,
+          0.014073802
+        ],
+        [
+          -0.016,
+          -0.056786414,
+          0.016881134
+        ],
+        [
+          0.016,
+          -0.056786414,
+          0.016881134
+        ],
+        [
+          -0.016,
+          -0.045286414,
+          0.016881134
+        ],
+        [
+          0.016,
+          -0.045286414,
+          0.016881134
+        ],
+        [
+          -0.076861199,
+          -0.008844931,
+          -0.016982674
+        ],
+        [
+          0.076861199,
+          -0.008844931,
+          -0.016982674
+        ],
+        [
+          -0.076912007,
+          0.000965609,
+          -0.016806298
+        ],
+        [
+          0.076912007,
+          0.000965609,
+          -0.016806298
+        ],
+        [
+          -0.098595795,
+          0.0401559,
+          -0.014649684
+        ],
+        [
+          0.098595796,
+          0.0401559,
+          -0.014649684
+        ],
+        [
+          -0.092788227,
+          0.057890938,
+          -0.0145
+        ],
+        [
+          0.092788227,
+          0.057890938,
+          -0.0145
+        ],
+        [
+          -0.044600789,
+          -0.039258178,
+          -0.019517963
+        ],
+        [
+          0.04460079,
+          -0.039258178,
+          -0.019517963
+        ],
+        [
+          -0.044608503,
+          -0.029625285,
+          -0.019516601
+        ],
+        [
+          0.044608504,
+          -0.029625285,
+          -0.019516601
+        ],
+        [
+          0,
+          -0.053463032,
+          -0.020797873
+        ],
+        [
+          0,
+          -0.043991889,
+          -0.020797873
+        ],
+        [
+          -0.086610998,
+          0.014297826,
+          -0.014649684
+        ],
+        [
+          0.086610998,
+          0.014297826,
+          -0.014649684
+        ],
+        [
+          -0.084072011,
+          0.027947758,
+          -0.0145
+        ],
+        [
+          0.084072011,
+          0.027947758,
+          -0.0145
+        ],
+        [
+          -0.059824037,
+          -0.025453859,
+          -0.016982674
+        ],
+        [
+          0.059824037,
+          -0.025453859,
+          -0.016982674
+        ],
+        [
+          -0.059874845,
+          -0.01564332,
+          -0.016806298
+        ],
+        [
+          0.059874845,
+          -0.01564332,
+          -0.016806298
+        ],
+        [
+          -0.024600789,
+          -0.048657084,
+          -0.019517963
+        ],
+        [
+          0.02460079,
+          -0.048657084,
+          -0.019517963
+        ],
+        [
+          -0.024608503,
+          -0.039024191,
+          -0.019516601
+        ],
+        [
+          0.024608504,
+          -0.039024191,
+          -0.019516601
         ]
       ],
       "faces": [
@@ -2657,9 +2917,15 @@
           28
         ],
         [
-          36,
+          122,
           108,
-          112
+          112,
+          136
+        ],
+        [
+          36,
+          122,
+          136
         ],
         [
           29,
@@ -2669,7 +2935,13 @@
         [
           113,
           109,
-          37
+          123,
+          137
+        ],
+        [
+          123,
+          37,
+          137
         ],
         [
           30,
@@ -2679,7 +2951,13 @@
         [
           114,
           110,
-          38
+          124,
+          138
+        ],
+        [
+          124,
+          38,
+          138
         ],
         [
           111,
@@ -2687,9 +2965,15 @@
           31
         ],
         [
-          39,
+          125,
           111,
-          115
+          115,
+          139
+        ],
+        [
+          39,
+          125,
+          139
         ],
         [
           112,
@@ -2697,9 +2981,15 @@
           28
         ],
         [
+          136,
+          112,
+          126
+        ],
+        [
           40,
           36,
-          112
+          136,
+          126
         ],
         [
           29,
@@ -2708,8 +2998,14 @@
         ],
         [
           113,
+          137,
+          127
+        ],
+        [
+          137,
           37,
-          41
+          41,
+          127
         ],
         [
           30,
@@ -2718,8 +3014,14 @@
         ],
         [
           114,
+          138,
+          128
+        ],
+        [
+          138,
           38,
-          42
+          42,
+          128
         ],
         [
           115,
@@ -2727,9 +3029,15 @@
           31
         ],
         [
+          139,
+          115,
+          129
+        ],
+        [
           43,
           39,
-          115
+          139,
+          129
         ],
         [
           116,
@@ -2737,9 +3045,15 @@
           24
         ],
         [
-          44,
+          130,
           116,
-          108
+          108,
+          140
+        ],
+        [
+          44,
+          130,
+          140
         ],
         [
           25,
@@ -2749,7 +3063,13 @@
         [
           109,
           117,
-          45
+          131,
+          141
+        ],
+        [
+          131,
+          45,
+          141
         ],
         [
           26,
@@ -2759,7 +3079,13 @@
         [
           110,
           118,
-          46
+          132,
+          142
+        ],
+        [
+          132,
+          46,
+          142
         ],
         [
           119,
@@ -2767,9 +3093,15 @@
           27
         ],
         [
-          47,
+          133,
           119,
-          111
+          111,
+          143
+        ],
+        [
+          47,
+          133,
+          143
         ],
         [
           108,
@@ -2777,9 +3109,15 @@
           24
         ],
         [
+          140,
+          108,
+          122
+        ],
+        [
           36,
           44,
-          108
+          140,
+          122
         ],
         [
           25,
@@ -2788,8 +3126,14 @@
         ],
         [
           109,
+          141,
+          123
+        ],
+        [
+          141,
           45,
-          37
+          37,
+          123
         ],
         [
           26,
@@ -2798,8 +3142,14 @@
         ],
         [
           110,
+          142,
+          124
+        ],
+        [
+          142,
           46,
-          38
+          38,
+          124
         ],
         [
           111,
@@ -2807,9 +3157,15 @@
           27
         ],
         [
+          143,
+          111,
+          125
+        ],
+        [
           39,
           47,
-          111
+          143,
+          125
         ],
         [
           120,
@@ -2817,9 +3173,15 @@
           32
         ],
         [
-          48,
+          134,
           120,
-          116
+          116,
+          144
+        ],
+        [
+          48,
+          134,
+          144
         ],
         [
           33,
@@ -2829,7 +3191,13 @@
         [
           117,
           120,
-          48
+          134,
+          145
+        ],
+        [
+          134,
+          48,
+          145
         ],
         [
           34,
@@ -2839,7 +3207,13 @@
         [
           118,
           121,
-          51
+          135,
+          146
+        ],
+        [
+          135,
+          51,
+          146
         ],
         [
           121,
@@ -2847,9 +3221,15 @@
           35
         ],
         [
-          51,
+          135,
           121,
-          119
+          119,
+          147
+        ],
+        [
+          51,
+          135,
+          147
         ],
         [
           116,
@@ -2857,9 +3237,15 @@
           32
         ],
         [
+          144,
+          116,
+          130
+        ],
+        [
           44,
           48,
-          116
+          144,
+          130
         ],
         [
           33,
@@ -2868,8 +3254,14 @@
         ],
         [
           117,
+          145,
+          131
+        ],
+        [
+          145,
           48,
-          45
+          45,
+          131
         ],
         [
           34,
@@ -2878,8 +3270,14 @@
         ],
         [
           118,
+          146,
+          132
+        ],
+        [
+          146,
           51,
-          46
+          46,
+          132
         ],
         [
           119,
@@ -2887,9 +3285,15 @@
           35
         ],
         [
+          147,
+          119,
+          133
+        ],
+        [
           47,
           51,
-          119
+          147,
+          133
         ],
         [
           52,
@@ -3012,124 +3416,268 @@
           47
         ],
         [
-          66,
+          148,
           52,
-          56
+          56,
+          162
+        ],
+        [
+          66,
+          148,
+          162
         ],
         [
           57,
           53,
-          67
+          149,
+          163
+        ],
+        [
+          149,
+          67,
+          163
         ],
         [
           58,
           54,
-          68
+          150,
+          164
+        ],
+        [
+          150,
+          68,
+          164
+        ],
+        [
+          151,
+          55,
+          59,
+          165
         ],
         [
           69,
-          55,
-          59
+          151,
+          165
+        ],
+        [
+          162,
+          56,
+          152
         ],
         [
           70,
           66,
-          56
+          162,
+          152
         ],
         [
           57,
+          163,
+          153
+        ],
+        [
+          163,
           67,
-          71
+          71,
+          153
         ],
         [
           58,
+          164,
+          154
+        ],
+        [
+          164,
           68,
-          72
+          72,
+          154
+        ],
+        [
+          165,
+          59,
+          155
         ],
         [
           73,
           69,
-          59
+          165,
+          155
+        ],
+        [
+          156,
+          60,
+          52,
+          166
         ],
         [
           74,
-          60,
-          52
+          156,
+          166
         ],
         [
           53,
           61,
-          75
+          157,
+          167
+        ],
+        [
+          157,
+          75,
+          167
         ],
         [
           54,
           62,
-          76
+          158,
+          168
+        ],
+        [
+          158,
+          76,
+          168
+        ],
+        [
+          159,
+          63,
+          55,
+          169
         ],
         [
           77,
-          63,
-          55
+          159,
+          169
+        ],
+        [
+          166,
+          52,
+          148
         ],
         [
           66,
           74,
-          52
+          166,
+          148
         ],
         [
           53,
+          167,
+          149
+        ],
+        [
+          167,
           75,
-          67
+          67,
+          149
         ],
         [
           54,
+          168,
+          150
+        ],
+        [
+          168,
           76,
-          68
+          68,
+          150
+        ],
+        [
+          169,
+          55,
+          151
         ],
         [
           69,
           77,
-          55
+          169,
+          151
+        ],
+        [
+          160,
+          64,
+          60,
+          170
         ],
         [
           78,
-          64,
-          60
+          160,
+          170
         ],
         [
           61,
           64,
-          78
+          160,
+          171
+        ],
+        [
+          160,
+          78,
+          171
         ],
         [
           62,
           65,
-          79
+          161,
+          172
+        ],
+        [
+          161,
+          79,
+          172
+        ],
+        [
+          161,
+          65,
+          63,
+          173
         ],
         [
           79,
-          65,
-          63
+          161,
+          173
+        ],
+        [
+          170,
+          60,
+          156
         ],
         [
           74,
           78,
-          60
+          170,
+          156
         ],
         [
           61,
+          171,
+          157
+        ],
+        [
+          171,
           78,
-          75
+          75,
+          157
         ],
         [
           62,
+          172,
+          158
+        ],
+        [
+          172,
           79,
-          76
+          76,
+          158
+        ],
+        [
+          173,
+          63,
+          159
         ],
         [
           77,
           79,
-          63
+          173,
+          159
         ],
         [
           80,
@@ -3459,9 +4007,15 @@
         ],
         [
           114,
+          128,
+          126,
+          112
+        ],
+        [
+          128,
           42,
           40,
-          112
+          126
         ],
         [
           29,
@@ -3471,9 +4025,15 @@
         ],
         [
           113,
+          127,
+          129,
+          115
+        ],
+        [
+          127,
           41,
           43,
-          115
+          129
         ],
         [
           50,
@@ -3501,15 +4061,27 @@
         ],
         [
           58,
-          72,
-          70,
+          154,
+          152,
           56
         ],
         [
+          154,
+          72,
+          70,
+          152
+        ],
+        [
           57,
+          153,
+          155,
+          59
+        ],
+        [
+          153,
           71,
           73,
-          59
+          155
         ],
         [
           72,
@@ -13081,5 +13653,5 @@
     ],
     "source": "SERA-HT-GRAVE-DF-001 Rev.A, manually interpreted part silhouettes; fresh construction. No V35 mesh geometry reused."
   },
-  "design_note": "GRAVE V36B independent fresh assembly, source SERA-HT-GRAVE-DF-001 Rev.A modular component blueprint recovered from Library SERA GRAVE頭部ユニット設計図.png (2026-11-28). Parts 01/02 crown, 03 spine/brow, 04 rear upper shell, 05/06 cheek shells, 07 chin, 08 chassis, 09 optics, 10 cooling, 11 neck, 12 signal, 13/14 side interfaces, 15/16 bearing supports, 17 bearings, 18 axles, 19 cooling fins, 20-23 rear shells, A/B/C mounts mapped separately. Original source labels dimensions inconsistent between individual panels and assembly; use visual proportions and existing game neck scale, not calibrated CAD. All geometry created from fresh silhouette sections; reuse only material palette, review camera, lens/neck scale conventions. Nose/waist/chin updated per latest user request rather than literal small chin in reference. Latest workflow ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f: knowledge/records read; silhouette-first module shapes; assemble via reference; actual multi-angle render review and manual corrections pending. No AI image generation, no game merge. Initial construction candidate, not final. GRAVE V37B: V36A chin and dark undertray copied verbatim into V36B, shared optic coordinate system. Tongue support refit to B chassis; correct missing mirrored chin check names, add undertray and tongue checks. Left/right ivory crown connected in one closed manifold mesh via front 82mm bridge (Y -.286..-.204), no central part-ID boundary; inner rim raised at first two sections, rear crown geometry retained. Dark spine shortened to Y-.203. Exact ivory material, no central black stripe at tip; common outline unchanged. Rendered seam, contact, intersection and Godot appearance pending. References V36A 63bb9f85e497aa4f100814192ee5d4c63d2a4272, V36B f19ae6b89039e57fdd9a7dca9312e242d51fb90b, ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f, knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only, no image generation. GRAVE V38B-2: compare waist relaxation 50% of central recess depth relative to fixed nose-tip/chin-tip chord. Fixed nose vertices 120/121 and chin vertices 78/79, upper rim 49/50. Waist/front-middle displaced forward with height/lateral/depth falloffs; retain width, thickness pair intent, original topology. Common sharp lower side silhouette: lowest jaw rim slopes up rearward by up to 16mm; black undertray thickness 12→8mm, rear rise 9mm, planform unchanged. All other parts, common outline, camera unchanged. Source manifold/orientation/minimum area checked; actual intersections, contacts and multi-view render pending. Comparison only, no adoption, no game merge, no image generation. Reference 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V39B-2: lower the waist by 16 mm from V38B-2 (50% relaxation), keeping the recess depth relative to the fixed nose-chin chord 14.013mm. Piecewise monotone vertical remap with lateral and rear fade; depth adjusted along chord slope, nose, chin and lower rim anchors exactly preserved. Dark undertray and all other parts unchanged. Source topology and area verified, actual rendering/intersections/contact pending. Comparison only, no adoption, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor."
+  "design_note": "GRAVE V36B independent fresh assembly, source SERA-HT-GRAVE-DF-001 Rev.A modular component blueprint recovered from Library SERA GRAVE頭部ユニット設計図.png (2026-11-28). Parts 01/02 crown, 03 spine/brow, 04 rear upper shell, 05/06 cheek shells, 07 chin, 08 chassis, 09 optics, 10 cooling, 11 neck, 12 signal, 13/14 side interfaces, 15/16 bearing supports, 17 bearings, 18 axles, 19 cooling fins, 20-23 rear shells, A/B/C mounts mapped separately. Original source labels dimensions inconsistent between individual panels and assembly; use visual proportions and existing game neck scale, not calibrated CAD. All geometry created from fresh silhouette sections; reuse only material palette, review camera, lens/neck scale conventions. Nose/waist/chin updated per latest user request rather than literal small chin in reference. Latest workflow ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f: knowledge/records read; silhouette-first module shapes; assemble via reference; actual multi-angle render review and manual corrections pending. No AI image generation, no game merge. Initial construction candidate, not final. GRAVE V37B: V36A chin and dark undertray copied verbatim into V36B, shared optic coordinate system. Tongue support refit to B chassis; correct missing mirrored chin check names, add undertray and tongue checks. Left/right ivory crown connected in one closed manifold mesh via front 82mm bridge (Y -.286..-.204), no central part-ID boundary; inner rim raised at first two sections, rear crown geometry retained. Dark spine shortened to Y-.203. Exact ivory material, no central black stripe at tip; common outline unchanged. Rendered seam, contact, intersection and Godot appearance pending. References V36A 63bb9f85e497aa4f100814192ee5d4c63d2a4272, V36B f19ae6b89039e57fdd9a7dca9312e242d51fb90b, ledger 2ae65303-37e0-4dd6-9a3e-768cbb1df92f, knowledge 2026-11-27-19-modeling-manual-grave-frame and 2026-11-29-08-modeling-manual-jaw-armor. Production only, no image generation. GRAVE V38B-2: compare waist relaxation 50% of central recess depth relative to fixed nose-tip/chin-tip chord. Fixed nose vertices 120/121 and chin vertices 78/79, upper rim 49/50. Waist/front-middle displaced forward with height/lateral/depth falloffs; retain width, thickness pair intent, original topology. Common sharp lower side silhouette: lowest jaw rim slopes up rearward by up to 16mm; black undertray thickness 12→8mm, rear rise 9mm, planform unchanged. All other parts, common outline, camera unchanged. Source manifold/orientation/minimum area checked; actual intersections, contacts and multi-view render pending. Comparison only, no adoption, no game merge, no image generation. Reference 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V39B-2: lower the waist by 16 mm from V38B-2 (50% relaxation), keeping the recess depth relative to the fixed nose-chin chord 14.013mm. Piecewise monotone vertical remap with lateral and rear fade; depth adjusted along chord slope, nose, chin and lower rim anchors exactly preserved. Dark undertray and all other parts unchanged. Source topology and area verified, actual rendering/intersections/contact pending. Comparison only, no adoption, no game merge, no image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor. GRAVE V40B: user selected V39B-2 waist height -16mm and approved nose/chin protrusion. Maintain nose (Y-.264 Z.252), waist (Y-.2406 Z.208), chin (Y-.248 Z.177), lens rim and all lower silhouette anchors. Smooth the central recess using piecewise cubic zero-slope profiles between the three points. Insert two complete cross-section bands using shared split-edge topology, with depth displacement tapering laterally and paired inner/outer motion; refine nose shoulders and lower intermediate front station. Keep original rear returns, X width and sharp undertray unchanged. Source mesh topology/minimum area verified. Actual rendering/triangulation/contact/interference pending. Production only. No image generation. Knowledge 2026-11-29-08-modeling-manual-jaw-armor."
 }
