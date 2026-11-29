@@ -367,6 +367,39 @@ def build_part(spec, mats):
             bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
             if not bm.faces or any(not edge.is_manifold for edge in bm.edges):
                 raise ValueError("organic fusion did not produce a closed surface")
+            remaining = set(bm.verts)
+            groups = []
+            while remaining:
+                seed = remaining.pop()
+                group = {seed}
+                todo = [seed]
+                while todo:
+                    vert = todo.pop()
+                    for edge in vert.link_edges:
+                        other = edge.other_vert(vert)
+                        if other in remaining:
+                            remaining.remove(other)
+                            group.add(other)
+                            todo.append(other)
+                groups.append(group)
+            groups.sort(key=len, reverse=True)
+            if len(groups) > 1:
+                debris = set()
+                for group in groups[1:]:
+                    lo = [min(v.co[i] for v in group) for i in range(3)]
+                    hi = [max(v.co[i] for v in group) for i in range(3)]
+                    diag = math.sqrt(sum((b-a)**2 for a,b in zip(lo,hi)))
+                    print("Organic island:", len(group), "vertices; diagonal m:", diag, "bounds:", lo, hi, flush=True)
+                    # Only discard sub-centimetre remeshing debris, never a limb.
+                    if len(group) > 12 or diag > .010:
+                        raise ValueError("organic fusion left a significant disconnected component")
+                    debris.update(group)
+                if len(debris) > 24 or len(debris) / len(bm.verts) > .002:
+                    raise ValueError("organic fusion debris exceeds total budget")
+                bmesh.ops.delete(bm, geom=list(debris), context='VERTS')
+                print("Organic debris removed:", len(debris), flush=True)
+            if not bm.faces or any(not edge.is_manifold for edge in bm.edges):
+                raise ValueError("organic fusion cleanup produced non-manifold surface")
             visited = set()
             stack = [next(iter(bm.verts))]
             while stack:
@@ -376,7 +409,7 @@ def build_part(spec, mats):
                 visited.add(vert)
                 stack.extend(edge.other_vert(vert) for edge in vert.link_edges if edge.other_vert(vert) not in visited)
             if len(visited) != len(bm.verts):
-                raise ValueError(f"organic fusion left disconnected components: reached {len(visited)} of {len(bm.verts)} vertices")
+                raise ValueError("organic fusion still has disconnected components")
             bm.to_mesh(obj.data)
         finally:
             bm.free()
