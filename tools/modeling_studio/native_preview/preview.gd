@@ -18,6 +18,10 @@ var materials: Dictionary = {}
 var drag: bool = false
 var extent: float = 1.0
 var diameter: float = 1.0
+var web_callback: JavaScriptObject
+var web_window: JavaScriptObject
+var demo: bool = false
+var demo_time: float = 0.0
 
 func _ready() -> void:
     var env := Environment.new()
@@ -77,9 +81,75 @@ func _ready() -> void:
         articulation = rig
     ink = ViewEdges.new()
     model_root.add_child(ink)
-    _ui()
+    if OS.has_feature("web"):
+        web_window = JavaScriptBridge.get_interface("window")
+        web_callback = JavaScriptBridge.create_callback(_web_command)
+        web_window.seraNativeCommand = web_callback
+        web_window.seraNativeReady(articulation != null)
+    else:
+        _ui()
     get_viewport().size_changed.connect(_view)
     _view()
+
+func _process(delta: float) -> void:
+    if demo and articulation != null:
+        demo_time += delta
+        var t: float = fmod(demo_time, 12.0) / 12.0 * TAU
+        articulation._set_pose(sin(t)*24.0, sin(t*2.0)*20.0)
+        _web_state()
+
+func _web_state() -> void:
+    if web_window != null and articulation != null:
+        web_window.seraNativeState(articulation.pitch_deg, articulation.side_deg, articulation.overlap_message)
+
+func _web_command(args: Array) -> void:
+    if args.is_empty():
+        return
+    var op: String = str(args[0])
+    match op:
+        "pose":
+            if articulation != null and args.size() == 3:
+                demo = false
+                articulation._set_pose(clampf(float(args[1]),-24.0,30.0),clampf(float(args[2]),-24.0,24.0))
+        "joint":
+            if articulation != null and args.size() == 2:
+                demo = false
+                articulation.current_joint = clampi(int(args[1]),-1,2)
+                articulation._set_pose(0,0)
+        "interior":
+            if articulation != null and args.size() == 2:
+                for mesh in articulation.armor:
+                    mesh.visible = not bool(args[1])
+        "cover":
+            if articulation != null and args.size() == 2:
+                for mesh in articulation.inner_covers:
+                    mesh.visible = bool(args[1])
+        "outline":
+            if args.size() == 2:
+                ink.set_contour_enabled(bool(args[1]))
+        "shade":
+            if args.size() == 2:
+                _shade(bool(args[1]))
+        "view":
+            if args.size() == 3:
+                yaw = float(args[1])
+                pitch = float(args[2])
+                pan = Vector2.ZERO
+                _view()
+        "reset":
+            demo = false
+            yaw = 160.0
+            pitch = -18.0
+            zoom = 1.0
+            pan = Vector2.ZERO
+            if articulation != null:
+                articulation._set_pose(0,0)
+            _view()
+        "demo":
+            if articulation != null and args.size() == 2:
+                demo = bool(args[1])
+                demo_time = 0.0
+    _web_state()
 
 func _view() -> void:
     if not is_instance_valid(camera) or not is_instance_valid(model_root):
@@ -89,6 +159,7 @@ func _view() -> void:
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     var aspect: float = viewport_size.x / maxf(viewport_size.y, 1.0)
     camera.size = maxf(extent * 1.35, diameter * 1.08 / maxf(0.1, minf(aspect, 1.0))) / zoom
+    camera.v_offset = -camera.size * 0.15 if OS.has_feature("web") else 0.0
 
 func _ui() -> void:
     var layer := CanvasLayer.new()

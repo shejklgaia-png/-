@@ -86,6 +86,13 @@ html/focus_canvas_on_start=true
         receipt["engine_version"] = subprocess.check_output([a.godot,"--version"],text=True).strip()
         subprocess.run([a.godot,"--headless","--editor","--path",str(a.stage),"--import","--quit"],check=True)
         subprocess.run([a.godot,"--headless","--path",str(a.stage),"--export-release","Model Web",str((a.site/"index.html").resolve())],check=True)
+        html_path=a.site/"index.html"
+        html=html_path.read_text(encoding="utf-8")
+        controls=(HERE/"web_controls.html").read_text(encoding="utf-8")
+        if "</body>" not in html:
+            raise SystemExit("Missing Godot HTML body")
+        html_path.write_text(html.replace("</body>",controls+"\n</body>",1).replace('lang="en"','lang="ja"',1),encoding="utf-8")
+        receipt["web_controls_sha256"]=hashlib.sha256(controls.encode()).hexdigest()
         required = ["index.html", "index.js", "index.wasm", "index.pck"]
         if any(not (a.site/name).is_file() or not (a.site/name).stat().st_size for name in required):
             raise SystemExit("Incomplete Godot Web export")

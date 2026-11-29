@@ -20,6 +20,7 @@ var side_slider: HSlider
 var pitch_text: Label
 var side_text: Label
 var current_joint: int = -1
+var overlap_message: String = ""
 var weights: Array[float] = [0.30, 0.34, 0.36]
 
 func setup(model: Node3D) -> bool:
@@ -76,10 +77,11 @@ func apply() -> void:
         guides[i].global_transform = Transform3D(orient,a)
         tongues[i].global_transform = Transform3D(orient,b)
         var overlap: float = maxf(0.0, minf(SLIDE_LENGTH, gap)-maxf(0.0,gap-SLIDE_LENGTH))
-        var state: String = "" if gap >= SLIDE_LENGTH and overlap >= 0.008 else " ⚠"
+        var state: String = "" if gap >= SLIDE_LENGTH and overlap >= 0.008 else " !"
         overlaps.append("%d: %.1f mm%s" % [i+1,overlap*1000.0,state])
+    overlap_message = " / ".join(overlaps)
     if is_instance_valid(status):
-        status.text = "スライド重なり  "+" / ".join(overlaps)+"  (⚠:端部余裕不足)"
+        status.text = "スライド重なり  "+overlap_message+"  (⚠:端部余裕不足)"
     if is_instance_valid(pitch_text):
         pitch_text.text = "前後 %+.0f°" % pitch_deg
     if is_instance_valid(side_text):
