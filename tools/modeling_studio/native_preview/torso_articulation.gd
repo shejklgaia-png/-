@@ -11,6 +11,8 @@ var lower: Array[Node3D] = []
 var upper: Array[Node3D] = []
 var armor: Array[MeshInstance3D] = []
 var inner_covers: Array[MeshInstance3D] = []
+var floating_collars: Array[Node3D] = []
+var floating_rest: Array[Basis] = []
 var pitch_deg: float = 0.0
 var side_deg: float = 0.0
 var valid: bool = false
@@ -43,6 +45,13 @@ func setup(model: Node3D) -> bool:
         upper.append(b)
         guides.append(g)
         tongues.append(t)
+    for i in range(3):
+        var floating := root.find_child("Collar_Float_"+str(i),true,false) as Node3D
+        if floating != null:
+            floating_collars.append(floating)
+            floating_rest.append(floating.basis)
+    if not floating_collars.is_empty() and floating_collars.size() != 3:
+        return false
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
         var label := String(mesh.name)
@@ -60,6 +69,13 @@ func apply() -> void:
     for i in range(1,4):
         var w: float = weights[i-1] if current_joint == -1 else (1.0 if current_joint == i-1 else 0.0)
         frames[i].basis = rest[i] * Basis.from_euler(Vector3(deg_to_rad(pitch_deg*w),0,deg_to_rad(-side_deg*w)))
+    # The middle shell rotates by half of the adjacent frame's local bend.
+    # All three shells remain rigid and concentric at the shared joint pivot.
+    if floating_collars.size() == 3:
+        for i in range(3):
+            var relative: Basis = rest[i+1].inverse() * frames[i+1].basis
+            var half := Quaternion.IDENTITY.slerp(relative.get_rotation_quaternion(),0.5)
+            floating_collars[i].basis = floating_rest[i] * Basis(half)
     var overlaps: PackedStringArray = []
     for i in range(3):
         var a: Vector3 = lower[i].global_position
