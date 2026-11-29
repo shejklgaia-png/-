@@ -148,6 +148,8 @@ const RUN_TURN_LEAN_RETURN_SECONDS: float = 0.20
 var bones: Dictionary = {}                  # uuid -> Node3D
 var bind_positions: Dictionary = {}         # uuid -> Vector3
 var bind_rotations: Dictionary = {}
+# Cached [thigh, knee, thigh bind, knee bind, thigh long axis].
+var _leg_hinge_constraints: Array = []
 var bind_scales: Dictionary = {}         # uuid -> Quaternion
 var animations: Dictionary = {}             # name -> {length, tracks}
 var current_clip: String = WAIT_CLIP
@@ -269,6 +271,7 @@ func _ready() -> void:
     var data: Dictionary = parsed
     _build_model(data)
     _install_bird_model()
+    _cache_leg_hinge_constraints()
     _build_animations(data)
     COMBO_RECOVERY.install(self)
     _merge_authored_katana_second_clip()
@@ -2312,6 +2315,7 @@ func _process(delta: float) -> void:
     equipment_handler.call("restore_grounding_baseline")
     equipment_handler.call("restore_run_contact_foot_positions")
     _apply_adaptive_run_pose()
+    _enforce_leg_hinge_constraints()
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
         equipment_handler.call("clear_run_contact_height")
@@ -2345,6 +2349,7 @@ func _process(delta: float) -> void:
         equipment_handler.call("clear_run_contact_height")
         # Fade IK with the shared SLIDE/BOOST pose so the hips/feet never snap.
         equipment_handler.call("apply_slide_leg_ik", slide_blend_weight)
+        _enforce_leg_hinge_constraints()
         reset_foot_contacts()
     else:
         equipment_handler.call("clear_run_contact_height")
@@ -2358,6 +2363,7 @@ func _process(delta: float) -> void:
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
                 v107.apply_transition(self)
+                _enforce_leg_hinge_constraints()
                 _update_foot_contacts(delta)
             if was_braking and v107.transition == 0:
                 # Display terminal WAIT pose before returning to the normal idle loop.
@@ -2366,7 +2372,8 @@ func _process(delta: float) -> void:
             # The separate HEAD C proxy follows the final procedural head pose too.
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
-    # Last writer: after V111, start/stop IK, turn, grounding and head proxy.
+    # Enforce after all locomotion / IK writers, then update upper-body aim.
+    _enforce_leg_hinge_constraints()
     _apply_locomotion_head_lock()
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
@@ -2552,6 +2559,51 @@ func _face_locked_boss_with_waist(q: Quaternion,
         correction * clampf(blend_weight, 0.0, 1.0)) * q).normalized()
 
 
+
+# A/B/D share Standard pivots; C uses BirdLeg pivots. Both authored models
+# have identity bind rotations and a local X knee hinge. Use the actual
+# hip-to-knee bind link for the thigh swing/twist axis, not world UP.
+func _cache_leg_hinge_constraints() -> void:
+    _leg_hinge_constraints.clear()
+    var chains: Array = [
+        ["fb7eeab3-e819-4476-d6fc-164e20235528", "251412d1-08a8-f36c-d0bd-48cfa6355b1f"],
+        ["a5d943e1-db7a-1d7b-8273-9a46bf1ad981", "72fc68ce-31d7-e90a-b974-f839e892ed02"],
+        ["c658536e-634b-fcb1-f0ed-3ae39da0396a", "adf675e3-588d-25dc-1426-4e1dc2474086"],
+        ["299a3adb-d992-e236-33ee-0d5c3145c7ef", "3dd3280d-7a2d-b910-d177-960386e3a067"]
+    ]
+    for chain in chains:
+        var hip_id: String = chain[0]
+        var knee_id: String = chain[1]
+        if not bones.has(hip_id) or not bones.has(knee_id):
+            continue
+        var axis: Vector3 = bind_positions[knee_id]
+        if axis.length_squared() < 0.00000001:
+            continue
+        _leg_hinge_constraints.append([bones[hip_id], bones[knee_id],
+            bind_rotations[hip_id], bind_rotations[knee_id], axis.normalized()])
+
+# Project a normalized rotation onto its twist subgroup. At a
+# singular 180-degree swing the twist is undefined; choose identity.
+func _leg_axis_twist(q: Quaternion, axis: Vector3) -> Quaternion:
+    var projection: Vector3 = axis * Vector3(q.x, q.y, q.z).dot(axis)
+    var magnitude: float = projection.length_squared() + q.w * q.w
+    if magnitude < 0.000000000001:
+        return Quaternion.IDENTITY
+    return Quaternion(projection.x, projection.y, projection.z, q.w).normalized()
+
+func _enforce_leg_hinge_constraints() -> void:
+    for chain in _leg_hinge_constraints:
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        var axis: Vector3 = chain[4]
+        var thigh_delta: Quaternion = (thigh_bind.inverse() * thigh.quaternion).normalized()
+        var thigh_twist: Quaternion = _leg_axis_twist(thigh_delta, axis)
+        thigh.quaternion = (thigh_bind * thigh_delta * thigh_twist.inverse()).normalized()
+        var knee_delta: Quaternion = (knee_bind.inverse() * knee.quaternion).normalized()
+        knee.quaternion = (knee_bind * _leg_axis_twist(knee_delta, Vector3.RIGHT)).normalized()
+
 func _apply_animation(_delta: float) -> void:
     var clip: Dictionary = animations[current_clip]
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
@@ -2651,6 +2703,7 @@ func _apply_animation(_delta: float) -> void:
         bone.quaternion = q
         bone.position = (bind_positions[uid] as Vector3) + translation
         bone.scale = scale_value
+    _enforce_leg_hinge_constraints()
     if somersault_authored and current_clip == BACK_SOMERSAULT_CLIP \
             and t >= float(animations[BACK_SOMERSAULT_CLIP]["length"]) - 0.000001 \
             and blend_weight >= 0.999999:
