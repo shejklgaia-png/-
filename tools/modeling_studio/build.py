@@ -603,6 +603,10 @@ def main():
         slider_originals = {n:nodes[n].matrix_world.copy() for n in sliders if n in nodes}
         split_names = [f"Oblique_Upper_{kind}_{side}" for side in ("R","L") for kind in ("Front","Middle","Rear") if f"Oblique_Upper_{kind}_{side}" in nodes]
         names += split_names
+        sternum_names = [f"Sternum_Slide_{side}" for side in ("R","L") if f"Sternum_Slide_{side}" in nodes]
+        names += sternum_names
+        sternum_positions = {n:nodes[n].location.copy() for n in sternum_names}
+        sternum_rim = [[-0.042,-0.167,0.036],[-0.042,-0.176,0.008],[-0.042,-0.183,-0.069],[-0.042,-0.185,-0.169],[-0.042,-0.181,-0.204],[-0.033,-0.162,0.036],[-0.014,-0.171,0.008],[-0.007,-0.178,-0.069],[-0.006,-0.18,-0.169],[-0.03,-0.176,-0.204],[-0.04152,-0.171,0.032532],[-0.04152,-0.18,0.005372],[-0.04152,-0.187,-0.069318],[-0.04152,-0.189,-0.166318],[-0.04152,-0.185,-0.200268],[-0.03288,-0.166,0.032532],[-0.01464,-0.175,0.005372],[-0.00792,-0.182,-0.069318],[-0.00696,-0.184,-0.166318],[-0.03,-0.18,-0.200268],[-0.042,-0.159,0.036],[-0.042,-0.168,0.008],[-0.042,-0.175,-0.069],[-0.042,-0.177,-0.169],[-0.042,-0.173,-0.204],[-0.033,-0.154,0.036],[-0.014,-0.163,0.008],[-0.007,-0.17,-0.069],[-0.006,-0.172,-0.169],[-0.03,-0.168,-0.204]]
         originals = {n:nodes[n].rotation_euler.copy() for n in names}
         try:
             for cfg in spec["shoulder_review_poses"]:
@@ -620,6 +624,16 @@ def main():
                         if name in originals:
                             q = Quaternion((0,0,1),math.radians(-sign*forward*weight)) @ Quaternion((0,1,0),math.radians(-sign*up*.7))
                             nodes[name].rotation_euler = (originals[name].to_quaternion() @ q).to_euler()
+                    name = f"Sternum_Slide_{side}"
+                    if name in originals:
+                        from mathutils import Vector
+                        q = Quaternion((0,0,1),math.radians(-sign*forward*.35)) @ Quaternion((0,1,0),math.radians(-sign*up*.35))
+                        rot = originals[name].to_quaternion() @ q
+                        origin = sternum_positions[name]
+                        min_x = min(sign*(origin+rot@Vector((v[0]*sign,v[1],v[2]))).x for v in sternum_rim)
+                        target = .006-.004*forward/12
+                        nodes[name].rotation_euler = rot.to_euler()
+                        nodes[name].location = origin + Vector((sign*(target-min_x),0,0))
                 pitch, roll = cfg.get("torso", [0,0])
                 from mathutils import Matrix
                 for i, weight in enumerate((.30,.34,.36)):
@@ -656,6 +670,8 @@ def main():
         finally:
             for name,rotation in originals.items():
                 nodes[name].rotation_euler = rotation
+            for name,position in sternum_positions.items():
+                nodes[name].location = position
             for name,rotation in torso_originals.items():
                 nodes[name].rotation_euler = rotation
             bpy.context.view_layer.update()
