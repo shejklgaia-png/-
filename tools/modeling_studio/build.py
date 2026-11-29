@@ -289,6 +289,49 @@ def build_part(spec, mats):
         mod.object = cutter
         apply_modifier(obj, mod)
         bpy.data.objects.remove(cutter, do_unlink=True)
+    # Opt-in organic blockout only: fuse overlapping closed authoring volumes
+    # into one continuous surface before smoothing and triangle reduction.
+    if "organic_fuse" in spec:
+        cfg = spec["organic_fuse"]
+        voxel = float(cfg.get("voxel_m", .004))
+        target = int(cfg.get("target_triangles", 21000))
+        iterations = int(cfg.get("smooth_iterations", 5))
+        if not .002 <= voxel <= .012 or not 5000 <= target <= 50000 or not 0 <= iterations <= 12:
+            raise ValueError("invalid organic_fuse settings")
+        active(obj)
+        obj.data.remesh_voxel_size = voxel
+        obj.data.use_remesh_preserve_volume = True
+        bpy.ops.object.voxel_remesh()
+        if iterations:
+            mod = obj.modifiers.new("Organic seam relaxation", 'SMOOTH')
+            mod.factor = .6
+            mod.iterations = iterations
+            apply_modifier(obj, mod)
+        obj.data.calc_loop_triangles()
+        if len(obj.data.loop_triangles) > target:
+            mod = obj.modifiers.new("Organic triangle budget", 'DECIMATE')
+            mod.ratio = target / len(obj.data.loop_triangles)
+            apply_modifier(obj, mod)
+        bm = bmesh.new()
+        try:
+            bm.from_mesh(obj.data)
+            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+            if not bm.faces or any(not edge.is_manifold for edge in bm.edges):
+                raise ValueError("organic fusion did not produce a closed surface")
+            visited = set()
+            stack = [next(iter(bm.verts))]
+            while stack:
+                vert = stack.pop()
+                if vert in visited:
+                    continue
+                visited.add(vert)
+                stack.extend(edge.other_vert(vert) for edge in vert.link_edges if edge.other_vert(vert) not in visited)
+            if len(visited) != len(bm.verts):
+                raise ValueError("organic fusion left disconnected components")
+            bm.to_mesh(obj.data)
+        finally:
+            bm.free()
+        obj.data.update()
     width = spec.get("bevel", 0)
     if width > 0:
         mod = obj.modifiers.new("Edge finish", 'BEVEL')
