@@ -1,16 +1,17 @@
 {
   "format": "SERA_NATIVE_PREVIEW_REQUEST_V1",
   "project": "torso",
-  "model_version": "R10",
-  "preview_version": "R10-N1",
+  "model_version": "R11",
+  "preview_version": "R11-N1",
   "artifact_id": null,
-  "source_run_id": 46295797528,
-  "source_commit": "4acd0f566c1ca8c0c148448dd6b6e1d08ce37abc",
+  "source_run_id": 46297187627,
+  "source_commit": "06ef8cb868b8f0d66625c6ad58d4c3778907053b",
   "source_model_sha256": null,
-  "output_branch": "native-preview-output/torso-r10-n1",
+  "output_branch": "native-preview-output/torso-r11-n1",
   "require_articulation": true,
   "require_inner_closure": true,
   "require_floating_collars": true,
   "require_shoulders": true,
-  "require_linked_core": true
+  "require_linked_core": true,
+  "require_oblique_armor": true
 }
