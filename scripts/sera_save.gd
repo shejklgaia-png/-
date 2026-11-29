@@ -7,6 +7,7 @@ const EQUIPMENT_SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r",
 const SCHEMA_VERSION: int = 2
 const HANGER_LIMIT: int = 999
 const BaseMaterials = preload("res://scripts/sera_base_materials.gd")
+const ScrapRecovery = preload("res://scripts/sera_scrap_recovery.gd")
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const Affixes = preload("res://scripts/sera_craft_affixes.gd")
 
@@ -72,6 +73,7 @@ func _read_slot(slot: int) -> Dictionary:
     data["materials"] = BaseMaterials.sanitize_inventory(
         data.get("materials", {}))
     data["trial_materials_claimed"] = bool(data.get("trial_materials_claimed", false))
+    data["scrap_recovery_plans"] = ScrapRecovery.sanitize_plans(data.get("scrap_recovery_plans", {}))
     # Optional v511 crafted inventory: preserve legacy schema v2 and gear.
     data["crafted_items"] = _sanitize_crafted_items(
         data.get("crafted_items", []))
@@ -265,6 +267,28 @@ func convert_material(family: String, rank: int,
         return false
     active_data = updated
     return true
+
+func get_scrap_recovery_plan(boss: String) -> Array:
+    var plans: Dictionary = ScrapRecovery.sanitize_plans(active_data.get("scrap_recovery_plans", {}))
+    return plans.get(boss, []).duplicate()
+
+func set_scrap_recovery_plan(boss: String, plan: Array) -> bool:
+    if _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
+        return false
+    if not ScrapRecovery.BOSSES.has(boss) or ScrapRecovery.sanitize_plan(plan) != plan:
+        return false
+    var updated: Dictionary = active_data.duplicate(true)
+    var plans: Dictionary = ScrapRecovery.sanitize_plans(updated.get("scrap_recovery_plans", {}))
+    plans[boss] = plan.duplicate()
+    updated["scrap_recovery_plans"] = plans
+    updated["updated_at"] = _timestamp()
+    if not _write_json(_slot_path(active_slot), updated):
+        return false
+    active_data = updated
+    return true
+
+func preview_boss_scrap(base_amount: int, boss: String) -> int:
+    return ScrapRecovery.preview_scrap(base_amount, boss, get_scrap_recovery_plan(boss))
 
 func award_materials(rewards: Dictionary) -> bool:
     if _manual_save_busy:

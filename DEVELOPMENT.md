@@ -1,3 +1,8 @@
+## 2026-11-30 — Scrap recovery prototype
+- BASE collector opens a native boss-specific process planner with four slots, cost 9, live residual-state preview and per-profile saved plans.
+- Bittaran and two fictional profiles use provisional material values; estimated bonus is 0–50% on base scrap only. No inventory award or combat reward integration yet; existing economy remains unchanged.
+- Touch buttons add, move and remove steps. Direct drag, 3D disassembly and facility progression are deferred. No game/CI tests executed.
+
 ## 2026-11-30 — SERA下肢関節制約（全モーション共通規約の実行時反映）
 - Standard A/B/DとBird Cの正本UUIDに対応。腿はバインド時股-膝長軸のtwistを除去し、膝はローカルXヒンジ成分だけを保持。原本アニメーション、補間、速度適応、SLIDE IK、V107始停・旋回後に制約を適用する。正本キー・戦闘数値・CIは変更しない。
 - Create_Tool mainの共通Viewer 1.1.0、R47/S15/B02にも最終姿勢制約を追加。旧版保存。既存接地・装甲干渉・実機・実ブラウザは未確認。ボスは別骨格のヒンジ仕様確認・対応が残る。全キャラクターの適合完了とは扱わない。
