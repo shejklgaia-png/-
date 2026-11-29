@@ -22,6 +22,8 @@ var web_callback: JavaScriptObject
 var web_window: JavaScriptObject
 var demo: bool = false
 var demo_time: float = 0.0
+var shoulder_demo: bool = false
+var shoulder_demo_time: float = 0.0
 
 func _ready() -> void:
     var env := Environment.new()
@@ -86,6 +88,8 @@ func _ready() -> void:
         web_callback = JavaScriptBridge.create_callback(_web_command)
         web_window.seraNativeCommand = web_callback
         web_window.seraNativeReady(articulation != null)
+        web_window.seraShoulderReady(articulation != null and articulation.has_shoulders())
+        _web_state()
     else:
         _ui()
     get_viewport().size_changed.connect(_view)
@@ -97,10 +101,18 @@ func _process(delta: float) -> void:
         var t: float = fmod(demo_time, 12.0) / 12.0 * TAU
         articulation._set_pose(sin(t)*24.0, sin(t*2.0)*20.0)
         _web_state()
+    if shoulder_demo and articulation != null and articulation.has_shoulders():
+        shoulder_demo_time += delta
+        var t: float = fmod(shoulder_demo_time,8.0)/8.0*TAU
+        articulation.set_shoulder(0,10.0*sin(t),12.0*cos(t))
+        articulation.set_shoulder(1,10.0*sin(t+PI*0.65),12.0*cos(t+PI*0.65))
+        _web_state()
 
 func _web_state() -> void:
     if web_window != null and articulation != null:
         web_window.seraNativeState(articulation.pitch_deg, articulation.side_deg, articulation.overlap_message)
+        if articulation.has_shoulders():
+            web_window.seraShoulderState(articulation.shoulder_up[0],articulation.shoulder_forward[0],articulation.shoulder_up[1],articulation.shoulder_forward[1])
 
 func _web_command(args: Array) -> void:
     if args.is_empty():
@@ -116,6 +128,14 @@ func _web_command(args: Array) -> void:
                 demo = false
                 articulation.current_joint = clampi(int(args[1]),-1,2)
                 articulation._set_pose(0,0)
+        "shoulder":
+            if articulation != null and args.size() == 4:
+                shoulder_demo = false
+                articulation.set_shoulder(clampi(int(args[1]),-1,1),float(args[2]),float(args[3]))
+        "shoulder_demo":
+            if articulation != null and args.size() == 2:
+                shoulder_demo = bool(args[1])
+                shoulder_demo_time = 0.0
         "interior":
             if articulation != null and args.size() == 2:
                 for mesh in articulation.armor:
@@ -138,12 +158,14 @@ func _web_command(args: Array) -> void:
                 _view()
         "reset":
             demo = false
+            shoulder_demo = false
             yaw = 160.0
             pitch = -18.0
             zoom = 1.0
             pan = Vector2.ZERO
             if articulation != null:
                 articulation._set_pose(0,0)
+                articulation.set_shoulder(-1,0,0)
             _view()
         "demo":
             if articulation != null and args.size() == 2:
