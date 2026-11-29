@@ -764,6 +764,9 @@ def main():
             "aesthetic_review": "pending",
             "limitations": "Neutral render is evidence, not automatic approval."
         }, indent=2), encoding="utf-8")
+    if spec.get("polygon_reduction_series"):
+        from polygon_series import generate
+        generate(spec, out, report, build, mesh_report, render_views, mesh_interference)
     kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json"))
     (out/"complete.json").write_text(json.dumps(dict(format=spec["format"],views=list(VIEWS),
         triangles=sum(row["triangles"] for row in report)),indent=2),encoding="utf-8")
