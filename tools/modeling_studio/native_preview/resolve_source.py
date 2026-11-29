@@ -85,6 +85,10 @@ def main():
             oblique={f"Oblique_{i}_{kind}_{side}" for i in range(3) for kind in ("Upper","Main","Lower") for side in ("R","L")} | {f"Abdominal_{i}_Keel" for i in range(3)} | {f"Abdominal_{i}_Side_{side}" for i in range(3) for side in ("R","L")}
             assert oblique <= names, sorted(oblique-names)
             req["oblique_armor_nodes"]=sorted(oblique)
+        if req.get("require_underlap"):
+            lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in range(4) for side in ("R","L")}
+            assert lap <= names, sorted(lap-names)
+            req["underlap_nodes"]=sorted(lap)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
