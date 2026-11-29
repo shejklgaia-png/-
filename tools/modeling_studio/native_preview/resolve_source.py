@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Resolve the immutable authoring run to its actual GLB; never substitute geometry."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import time
+import zipfile
+
+def api(path):
+    return json.loads(subprocess.check_output(["gh","api",path]))
+
+def main():
+    req=json.loads(Path("tools/modeling_studio/native_preview/request.json").read_text())
+    assert req["format"]=="SERA_NATIVE_PREVIEW_REQUEST_V1"
+    repo=os.environ["GITHUB_REPOSITORY"]
+    root=Path(os.environ["RUNNER_TEMP"])
+    run_id=int(req["source_run_id"])
+    if req.get("artifact_id") is None:
+        for attempt in range(120):
+            run=api(f"repos/{repo}/actions/runs/{run_id}")
+            assert run["head_sha"]==req["source_commit"]
+            if run["status"]=="completed":
+                if run["conclusion"]!="success":
+                    raise SystemExit("Blender source production failed")
+                break
+            time.sleep(5)
+        else:
+            raise SystemExit("Source production did not complete in acquisition window")
+        artifacts=api(f"repos/{repo}/actions/runs/{run_id}/artifacts")["artifacts"]
+        matches=[x for x in artifacts if x["name"]=="sera-modeling-review" and not x["expired"]]
+        assert len(matches)==1
+        req["artifact_id"]=matches[0]["id"]
+    path=f"repos/{repo}/actions/artifacts/{int(req['artifact_id'])}"
+    meta=api(path)
+    assert not meta["expired"] and meta["workflow_run"]["id"]==run_id and meta["name"]=="sera-modeling-review"
+    if req.get("source_commit"):
+        assert meta["workflow_run"]["head_sha"]==req["source_commit"]
+    with (root/"source.zip").open("wb") as f:
+        subprocess.run(["gh","api",path+"/zip"],stdout=f,check=True)
+    with zipfile.ZipFile(root/"source.zip") as z:
+        matches=[n for n in z.namelist() if Path(n).name=="model.glb"]
+        assert len(matches)==1
+        data=z.read(matches[0])
+        reviews=[n for n in z.namelist() if Path(n).name=="review.json"]
+        assert len(reviews)==1
+        review=json.loads(z.read(reviews[0]))
+    assert data[:4]==b"glTF"
+    digest=hashlib.sha256(data).hexdigest()
+    assert digest==review["files"]["model.glb"]["sha256"]
+    if req.get("source_model_sha256"):
+        assert digest==req["source_model_sha256"]
+    if req.get("source_commit"):
+        assert review["source_sha"]==req["source_commit"]
+    req["source_model_sha256"]=digest
+    if req.get("require_articulation"):
+        n,kind=struct.unpack_from("<II",data,12)
+        assert kind==0x4e4f534a
+        gltf=json.loads(data[20:20+n])
+        names={x.get("name") for x in gltf["nodes"]}
+        needed={"Frame_Pelvis","Frame_Lower","Frame_Middle","Frame_Thorax"}
+        for i in range(3):
+            needed.update(p+str(i) for p in ("Spine_Anchor_Lower_","Spine_Anchor_Upper_","Spine_Guide_","Spine_Slide_"))
+        assert needed <= names, sorted(needed-names)
+        req["articulation_nodes"]=sorted(needed)
+    (root/"source.glb").write_bytes(data)
+    (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
+    print("Resolved production artifact",req["artifact_id"],digest)
+if __name__=="__main__":
+    main()

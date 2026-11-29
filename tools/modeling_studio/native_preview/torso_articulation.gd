@@ -1,0 +1,151 @@
+extends RefCounted
+## Rigid frame FK. Spine tongues and hollow guides are fixed-length Blender meshes.
+## Move and rotate their parent nodes only: no geometry scaling or browser approximation.
+const SLIDE_LENGTH: float = 0.046
+var root: Node3D
+var frames: Array[Node3D] = []
+var rest: Array[Basis] = []
+var guides: Array[Node3D] = []
+var tongues: Array[Node3D] = []
+var lower: Array[Node3D] = []
+var upper: Array[Node3D] = []
+var armor: Array[MeshInstance3D] = []
+var pitch_deg: float = 0.0
+var side_deg: float = 0.0
+var valid: bool = false
+var status: Label
+var pitch_slider: HSlider
+var side_slider: HSlider
+var pitch_text: Label
+var side_text: Label
+var current_joint: int = -1
+var weights: Array[float] = [0.30, 0.34, 0.36]
+
+func setup(model: Node3D) -> bool:
+    root = model
+    for n in ["Frame_Pelvis", "Frame_Lower", "Frame_Middle", "Frame_Thorax"]:
+        var frame := root.find_child(n, true, false) as Node3D
+        if frame == null:
+            return false
+        frames.append(frame)
+        rest.append(frame.basis)
+    for i in range(3):
+        var suffix := str(i)
+        var a := root.find_child("Spine_Anchor_Lower_"+suffix, true, false) as Node3D
+        var b := root.find_child("Spine_Anchor_Upper_"+suffix, true, false) as Node3D
+        var g := root.find_child("Spine_Guide_"+suffix, true, false) as Node3D
+        var t := root.find_child("Spine_Slide_"+suffix, true, false) as Node3D
+        if a == null or b == null or g == null or t == null:
+            return false
+        lower.append(a)
+        upper.append(b)
+        guides.append(g)
+        tongues.append(t)
+    for n in root.find_children("*", "MeshInstance3D", true, false):
+        var mesh := n as MeshInstance3D
+        var label := String(mesh.name)
+        if not label.begins_with("Core_") and not label.begins_with("Spine_") and not label.begins_with("Guide_") and not label.begins_with("Slide_"):
+            armor.append(mesh)
+    valid = true
+    apply()
+    return true
+
+func apply() -> void:
+    if not valid:
+        return
+    for i in range(1,4):
+        var w: float = weights[i-1] if current_joint == -1 else (1.0 if current_joint == i-1 else 0.0)
+        frames[i].basis = rest[i] * Basis.from_euler(Vector3(deg_to_rad(pitch_deg*w),0,deg_to_rad(-side_deg*w)))
+    var overlaps: PackedStringArray = []
+    for i in range(3):
+        var a: Vector3 = lower[i].global_position
+        var b: Vector3 = upper[i].global_position
+        var gap: float = a.distance_to(b)
+        if gap < 0.00001:
+            continue
+        var y: Vector3 = (b-a)/gap
+        var x: Vector3 = lower[i].global_basis.x.normalized()
+        x = (x-y*x.dot(y)).normalized()
+        if x.length_squared()<0.01:
+            x = lower[i].global_basis.z.cross(y).normalized()
+        var z: Vector3 = x.cross(y).normalized()
+        var orient := Basis(x,y,z)
+        guides[i].global_transform = Transform3D(orient,a)
+        tongues[i].global_transform = Transform3D(orient,b)
+        var overlap: float = maxf(0.0, minf(SLIDE_LENGTH, gap)-maxf(0.0,gap-SLIDE_LENGTH))
+        var state: String = "" if gap >= SLIDE_LENGTH and overlap >= 0.008 else " ⚠"
+        overlaps.append("%d: %.1f mm%s" % [i+1,overlap*1000.0,state])
+    if is_instance_valid(status):
+        status.text = "スライド重なり  "+" / ".join(overlaps)+"  (⚠:端部余裕不足)"
+    if is_instance_valid(pitch_text):
+        pitch_text.text = "前後 %+.0f°" % pitch_deg
+    if is_instance_valid(side_text):
+        side_text.text = "左右 %+.0f°" % side_deg
+
+func add_controls(rows: VBoxContainer) -> void:
+    var title := Label.new()
+    title.text = "R05 胴体屈曲 / 3関節"
+    rows.add_child(title)
+    var controls := HBoxContainer.new()
+    rows.add_child(controls)
+    var select := OptionButton.new()
+    for label in ["全関節", "腰-下腹", "下腹-上腹", "上腹-胸郭"]:
+        select.add_item(label)
+    select.item_selected.connect(func(i: int):
+        current_joint = i-1
+        _set_pose(0,0))
+    controls.add_child(select)
+    var interior := CheckButton.new()
+    interior.text = "内部のみ"
+    interior.toggled.connect(func(on: bool):
+        for mesh in armor:
+            mesh.visible = not on)
+    controls.add_child(interior)
+    var row := HBoxContainer.new()
+    rows.add_child(row)
+    _pose_button(row,"前屈",30,0)
+    _pose_button(row,"後屈",-24,0)
+    _pose_button(row,"左屈",0,-24)
+    _pose_button(row,"右屈",0,24)
+    _pose_button(row,"直立",0,0)
+    pitch_text = Label.new()
+    rows.add_child(pitch_text)
+    pitch_slider = HSlider.new()
+    pitch_slider.min_value = -24
+    pitch_slider.max_value = 30
+    pitch_slider.step = 1
+    pitch_slider.custom_minimum_size = Vector2(340,32)
+    pitch_slider.value_changed.connect(func(v: float):
+        pitch_deg = v
+        apply())
+    rows.add_child(pitch_slider)
+    side_text = Label.new()
+    rows.add_child(side_text)
+    side_slider = HSlider.new()
+    side_slider.min_value = -24
+    side_slider.max_value = 24
+    side_slider.step = 1
+    side_slider.custom_minimum_size = Vector2(340,32)
+    side_slider.value_changed.connect(func(v: float):
+        side_deg = v
+        apply())
+    rows.add_child(side_slider)
+    status = Label.new()
+    status.add_theme_font_size_override("font_size",14)
+    rows.add_child(status)
+    apply()
+
+func _pose_button(row: HBoxContainer, label: String, p: float, r: float) -> void:
+    var button := Button.new()
+    button.text = label
+    button.pressed.connect(func(): _set_pose(p,r))
+    row.add_child(button)
+
+func _set_pose(p: float, r: float) -> void:
+    pitch_deg = p
+    side_deg = r
+    if is_instance_valid(pitch_slider):
+        pitch_slider.set_value_no_signal(p)
+    if is_instance_valid(side_slider):
+        side_slider.set_value_no_signal(r)
+    apply()

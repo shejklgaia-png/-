@@ -3,6 +3,8 @@ extends Node3D
 ## The imported GLB stays the source; no browser-side triangulation.
 const ViewEdges = preload("res://scripts/sera_view_edges.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
+const TorsoArticulation = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
+var articulation: TorsoArticulation
 var camera: Camera3D
 var orbit: Node3D
 var model_root: Node3D
@@ -70,6 +72,9 @@ func _ready() -> void:
         extent = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
         model_root.position -= bounds.get_center()
     model_root.set_meta("sera_graphics_outline_category", "part")
+    var rig := TorsoArticulation.new()
+    if rig.setup(model_root):
+        articulation = rig
     ink = ViewEdges.new()
     model_root.add_child(ink)
     _ui()
@@ -122,6 +127,8 @@ func _ui() -> void:
     _view_button(views, "上", 0.0, 90.0)
     _view_button(views, "下", 0.0, -90.0)
     _view_button(views, "斜め", -35.0, 18.0)
+    if articulation != null:
+        articulation.add_controls(rows)
 
 func _view_button(row: HBoxContainer, title: String, angle: float, elevation: float) -> void:
     var button := Button.new()
