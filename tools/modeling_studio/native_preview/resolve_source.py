@@ -77,6 +77,10 @@ def main():
             shoulders={f"Shoulder_{kind}_{side}" for kind in ("Girdle","Chest") for side in ("R","L")}
             assert shoulders <= names, sorted(shoulders-names)
             req["shoulder_nodes"]=sorted(shoulders)
+        if req.get("require_linked_core"):
+            core={"Core_Pelvis","Core_Lower","Core_Middle","Core_Thorax"} | {f"Core_Shoulder_{kind}_{side}" for kind in ("Arm","Rib") for side in ("R","L")}
+            assert core <= names, sorted(core-names)
+            req["linked_core_nodes"]=sorted(core)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
