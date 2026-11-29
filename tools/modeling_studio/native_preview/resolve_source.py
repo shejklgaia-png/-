@@ -41,15 +41,22 @@ def main():
     with (root/"source.zip").open("wb") as f:
         subprocess.run(["gh","api",path+"/zip"],stdout=f,check=True)
     with zipfile.ZipFile(root/"source.zip") as z:
-        matches=[n for n in z.namelist() if Path(n).name=="model.glb"]
-        assert len(matches)==1
-        data=z.read(matches[0])
-        reviews=[n for n in z.namelist() if Path(n).name=="review.json"]
-        assert len(reviews)==1
-        review=json.loads(z.read(reviews[0]))
+        model_path=req.get("source_model_path","model.glb")
+        assert model_path in ("model.glb","textured/model.glb")
+        assert z.namelist().count(model_path)==1
+        data=z.read(model_path)
+        review=json.loads(z.read("review.json"))
+        if model_path=="textured/model.glb":
+            texture=json.loads(z.read("textured/texture_manifest.json"))
+            original_digest=hashlib.sha256(z.read("model.glb")).hexdigest()
+            assert original_digest==review["files"]["model.glb"]["sha256"]==texture["source_model_sha256"]
+            expected_digest=texture["painted_glb_sha256"]
+            assert req.get("source_model_sha256")==expected_digest
+        else:
+            expected_digest=review["files"]["model.glb"]["sha256"]
     assert data[:4]==b"glTF"
     digest=hashlib.sha256(data).hexdigest()
-    assert digest==review["files"]["model.glb"]["sha256"]
+    assert digest==expected_digest
     if req.get("source_model_sha256"):
         assert digest==req["source_model_sha256"]
     if req.get("source_commit"):

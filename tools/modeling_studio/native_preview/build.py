@@ -98,6 +98,7 @@ html/focus_canvas_on_start=true
             raise SystemExit("Incomplete Godot Web export")
         receipt["web_files"] = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(a.site.iterdir()) if f.is_file()}
         receipt["exported"] = True
+    shutil.copy2(a.glb, a.site / "source.glb")
     (a.site/"preview_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 if __name__ == "__main__":
     main()
