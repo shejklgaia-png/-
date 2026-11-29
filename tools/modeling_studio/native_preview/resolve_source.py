@@ -93,6 +93,10 @@ def main():
             split={f"Oblique_Upper_{kind}_{side}" for kind in ("Front","Middle","Rear") for side in ("R","L")} | {f"{prefix}_{kind}_{side}" for prefix in ("Flank_Upper","Oblique_0_Upper","Core_Liner_Oblique_Underlap_0") for kind in ("Middle","Rear") for side in ("R","L")}
             assert split <= names, sorted(split-names)
             req["upper_split_nodes"]=sorted(split)
+        if req.get("require_sternum_split"):
+            sternum={f"{prefix}_{side}" for prefix in ("Sternum_Slide","Sternum","Core_Liner_Sternum") for side in ("R","L")} | {"Core_Liner_Sternum_Receiver"}
+            assert sternum <= names, sorted(sternum-names)
+            req["sternum_split_nodes"]=sorted(sternum)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
