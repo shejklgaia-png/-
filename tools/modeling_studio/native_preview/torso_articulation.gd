@@ -23,6 +23,11 @@ var pitch_text: Label
 var side_text: Label
 var current_joint: int = -1
 var overlap_message: String = ""
+var shoulder_nodes: Array[Node3D] = []
+var shoulder_rest: Array[Basis] = []
+var shoulder_up: Array[float] = [0.0, 0.0]
+var shoulder_forward: Array[float] = [0.0, 0.0]
+const SHOULDER_CHEST_FOLLOW: float = 0.7
 var weights: Array[float] = [0.30, 0.34, 0.36]
 
 func setup(model: Node3D) -> bool:
@@ -51,6 +56,14 @@ func setup(model: Node3D) -> bool:
             floating_collars.append(floating)
             floating_rest.append(floating.basis)
     if not floating_collars.is_empty() and floating_collars.size() != 3:
+        return false
+    for suffix in ["R","L"]:
+        for kind in ["Girdle","Chest"]:
+            var node := root.find_child("Shoulder_"+kind+"_"+suffix,true,false) as Node3D
+            if node != null:
+                shoulder_nodes.append(node)
+                shoulder_rest.append(node.basis)
+    if not shoulder_nodes.is_empty() and shoulder_nodes.size() != 4:
         return false
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
@@ -178,3 +191,21 @@ func _set_pose(p: float, r: float) -> void:
     if is_instance_valid(side_slider):
         side_slider.set_value_no_signal(r)
     apply()
+
+func has_shoulders() -> bool:
+    return shoulder_nodes.size() == 4
+
+func set_shoulder(side: int, up: float, forward: float) -> void:
+    if not has_shoulders():
+        return
+    for i in range(2):
+        if side != -1 and side != i:
+            continue
+        shoulder_up[i] = clampf(up,-10.0,10.0)
+        shoulder_forward[i] = clampf(forward,-12.0,12.0)
+        var sign_x: float = 1.0 if i == 0 else -1.0
+        for k in range(2):
+            var w: float = 1.0 if k == 0 else SHOULDER_CHEST_FOLLOW
+            var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*w)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*w))
+            var j: int = i*2+k
+            shoulder_nodes[j].basis = shoulder_rest[j]*q

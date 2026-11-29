@@ -6,22 +6,40 @@
 <div class="head"><strong>胴体 / 可動確認</strong><button id="sera-collapse" type="button">操作を閉じる</button></div>
 <div id="sera-status" role="status">Godot起動中…</div>
 <div id="sera-body">
-<div class="row" id="sera-poses"><button data-pose="30,0">前屈</button><button data-pose="-24,0">後屈</button><button data-pose="0,-24">左屈</button><button data-pose="0,24">右屈</button><button data-pose="0,0">直立</button><button id="sera-demo">自動屈曲</button></div>
+<details id="sera-shoulders" hidden open><summary>肩関節・胸部装甲の追従</summary>
+<div class="row"><select id="sera-shoulder-side" aria-label="操作する肩"><option value="-1">両肩</option><option value="0">右肩</option><option value="1">左肩</option></select><button id="sera-shoulder-demo">肩の自動動作</button></div>
+<div class="row"><button data-shoulder="10,0">上げる</button><button data-shoulder="-10,0">下げる</button><button data-shoulder="0,12">前へ</button><button data-shoulder="0,-12">後ろへ</button><button data-shoulder="0,0">中立</button></div>
+<div class="slider"><output id="sera-su-label">上下 0°</output><input id="sera-su" aria-label="肩の上下" type="range" min="-10" max="10" step="1" value="0"></div>
+<div class="slider"><output id="sera-sf-label">前後 0°</output><input id="sera-sf" aria-label="肩の前後" type="range" min="-12" max="12" step="1" value="0"></div>
+<div id="sera-shoulder-state" aria-live="off">右 0° / 0°　左 0° / 0°</div>
+</details>
+<details id="sera-bends"><summary>胴体の屈曲</summary><div class="row" id="sera-poses"><button data-pose="30,0">前屈</button><button data-pose="-24,0">後屈</button><button data-pose="0,-24">左屈</button><button data-pose="0,24">右屈</button><button data-pose="0,0">直立</button><button id="sera-demo">自動屈曲</button></div>
 <div class="slider"><output id="sera-p-label">前後 0°</output><input id="sera-p" aria-label="前後屈曲" type="range" min="-24" max="30" step="1" value="0"></div>
 <div class="slider"><output id="sera-r-label">左右 0°</output><input id="sera-r" aria-label="左右屈曲" type="range" min="-24" max="24" step="1" value="0"></div>
 <div class="row"><select id="sera-joint" aria-label="関節"><option value="-1">全関節</option><option value="0">腰−下腹</option><option value="1">下腹−上腹</option><option value="2">上腹−胸郭</option></select><label><input id="sera-interior" type="checkbox">内部のみ</label><label><input id="sera-cover" type="checkbox" checked>内装カバー</label></div>
-<div class="row"><button data-view="0,0">正面</button><button data-view="-90,0">右</button><button data-view="180,0">背面</button><button data-view="90,0">左</button><button data-view="0,90">上</button><button data-view="0,-90">下</button><button data-view="-35,18">斜め</button></div>
+</details><div class="row"><button data-view="0,0">正面</button><button data-view="-90,0">右</button><button data-view="180,0">背面</button><button data-view="90,0">左</button><button data-view="0,90">上</button><button data-view="0,-90">下</button><button data-view="-35,18">斜め</button></div>
 <div class="row"><label><input id="sera-outline" type="checkbox" checked>枠線</label><label><input id="sera-shade" type="checkbox" checked>陰影</label><button id="sera-reset">リセット</button><span id="sera-state">重なり：--</span></div>
 </div></section>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),panel=$('sera-panel'),body=$('sera-body'),p=$('sera-p'),r=$('sera-r'),status=$('sera-status'),demo=$('sera-demo');
- let ready=false,articulated=false,running=false;
+ let ready=false,articulated=false,running=false,shoulderRunning=false,shoulderReady=false;
+ let shoulderValues=[[0,0],[0,0]];
+ const su=$('sera-su'),sf=$('sera-sf'),side=$('sera-shoulder-side'),sd=$('sera-shoulder-demo');
  const call=(...a)=>{if(!ready||typeof window.seraNativeCommand!=='function'){status.textContent='Godot未接続';return;}try{window.seraNativeCommand(...a);}catch(e){status.textContent='操作エラー: '+String(e.message||e);}};
  const stop=()=>{running=false;demo.textContent='自動屈曲';call('demo',false);};
  const pose=(a,b)=>{stop();call('pose',Number(a),Number(b));};
  for(const node of body.querySelectorAll('button,input,select'))node.disabled=true;
  window.seraNativeReady=(ok)=>{ready=true;articulated=!!ok;for(const node of body.querySelectorAll('button,input,select'))node.disabled=false;if(!articulated){for(const node of [...$('sera-poses').querySelectorAll('button'),p,r,$('sera-joint'),$('sera-interior'),$('sera-cover')])node.disabled=true;}status.textContent=articulated?'接続済み：4節・3関節':'エラー：可動ノードを認識できません';};
+ window.seraShoulderReady=ok=>{shoulderReady=!!ok;$('sera-shoulders').hidden=!shoulderReady;if(!shoulderReady)$('sera-bends').open=true;};
+ const syncShoulders=()=>{const i=Number(side.value),v=i<0?[(shoulderValues[0][0]+shoulderValues[1][0])/2,(shoulderValues[0][1]+shoulderValues[1][1])/2]:shoulderValues[i];su.value=Math.round(v[0]);sf.value=Math.round(v[1]);$('sera-su-label').textContent='上下 '+Math.round(v[0])+'°';$('sera-sf-label').textContent='前後 '+Math.round(v[1])+'°';};
+ window.seraShoulderState=(a,b,c,d)=>{shoulderValues=[[a,b],[c,d]];syncShoulders();$('sera-shoulder-state').textContent='右 '+Math.round(a)+'° / '+Math.round(b)+'°　左 '+Math.round(c)+'° / '+Math.round(d)+'°';};
+ const shoulderStop=()=>{shoulderRunning=false;sd.textContent='肩の自動動作';if(shoulderReady)call('shoulder_demo',false);};
+ const shoulderPose=(a,b)=>{if(!shoulderReady)return;shoulderStop();call('shoulder',Number(side.value),Number(a),Number(b));};
+ side.onchange=syncShoulders;
+ su.oninput=sf.oninput=()=>shoulderPose(su.value,sf.value);
+ panel.querySelectorAll('[data-shoulder]').forEach(x=>x.onclick=()=>shoulderPose(...x.dataset.shoulder.split(',')));
+ sd.onclick=()=>{shoulderRunning=!shoulderRunning;sd.textContent=shoulderRunning?'肩の自動停止':'肩の自動動作';call('shoulder_demo',shoulderRunning);};
  window.seraNativeState=(a,b,msg)=>{p.value=Math.round(a);r.value=Math.round(b);$('sera-p-label').textContent='前後 '+Math.round(a)+'°';$('sera-r-label').textContent='左右 '+Math.round(b)+'°';$('sera-state').textContent='重なり(mm)：'+msg;};
  panel.querySelectorAll('[data-pose]').forEach(x=>x.onclick=()=>pose(...x.dataset.pose.split(',')));
  panel.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>call('view',...x.dataset.view.split(',').map(Number)));
@@ -29,7 +47,7 @@
  $('sera-joint').onchange=e=>{stop();call('joint',Number(e.target.value));};
  for(const [id,op] of [['sera-interior','interior'],['sera-cover','cover'],['sera-outline','outline'],['sera-shade','shade']])$(id).onchange=e=>call(op,e.target.checked);
  demo.onclick=()=>{running=!running;demo.textContent=running?'自動停止':'自動屈曲';call('demo',running);};
- $('sera-reset').onclick=()=>{stop();call('reset');};
+ $('sera-reset').onclick=()=>{stop();shoulderStop();call('reset');};
  $('sera-collapse').onclick=()=>{body.hidden=!body.hidden;$('sera-collapse').textContent=body.hidden?'操作を開く':'操作を閉じる';};
  for(const event of ['pointerdown','pointerup','pointermove','touchstart','touchend','touchmove','mousedown','mouseup','mousemove','wheel','keydown','keyup'])panel.addEventListener(event,e=>e.stopPropagation(),{passive:true});
  setTimeout(()=>{if(!ready)status.textContent='Godot起動・接続未完了。再読み込みしてください。';},25000);
