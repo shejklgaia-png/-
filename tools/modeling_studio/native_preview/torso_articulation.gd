@@ -24,6 +24,8 @@ var side_text: Label
 var current_joint: int = -1
 var overlap_message: String = ""
 var shoulder_nodes: Array[Node3D] = []
+var chest_outer_slides: Array[Node3D] = []
+var chest_outer_rest: Array[Vector3] = []
 var sternum_slides: Array[Node3D] = []
 var sternum_rest: Array[Transform3D] = []
 const STERNUM_FOLLOW: float = 0.35
@@ -86,6 +88,13 @@ func setup(model: Node3D) -> bool:
             sternum_slides.append(slide)
             sternum_rest.append(slide.transform)
     if not sternum_slides.is_empty() and sternum_slides.size() != 2:
+        return false
+    for suffix in ["R","L"]:
+        var outer := root.find_child("Chest_Outer_Slide_"+suffix,true,false) as Node3D
+        if outer != null:
+            chest_outer_slides.append(outer)
+            chest_outer_rest.append(outer.position)
+    if not chest_outer_slides.is_empty() and chest_outer_slides.size() != 2:
         return false
     for n in root.find_children("*", "MeshInstance3D", true, false):
         var mesh := n as MeshInstance3D
@@ -238,6 +247,9 @@ func set_shoulder(side: int, up: float, forward: float) -> void:
                 var j: int = i*3+k
                 oblique_split[j].basis = oblique_split_rest[j]*q
 
+        if chest_outer_slides.size() == 2:
+            var travel: float = shoulder_forward[i]/12.0
+            chest_outer_slides[i].position = chest_outer_rest[i] + Vector3(-sign_x*0.008*travel,0,-0.004*travel)
         if sternum_slides.size() == 2:
             var q := Basis(Vector3.UP,deg_to_rad(-sign_x*shoulder_forward[i]*STERNUM_FOLLOW)) * Basis(Vector3.BACK,deg_to_rad(sign_x*shoulder_up[i]*STERNUM_FOLLOW))
             var base: Transform3D = sternum_rest[i]

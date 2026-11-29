@@ -97,6 +97,10 @@ def main():
             sternum={f"{prefix}_{side}" for prefix in ("Sternum_Slide","Sternum","Core_Liner_Sternum") for side in ("R","L")} | {"Core_Liner_Sternum_Receiver"}
             assert sternum <= names, sorted(sternum-names)
             req["sternum_split_nodes"]=sorted(sternum)
+        if req.get("require_pectoral_split"):
+            chest={f"{prefix}_{side}" for prefix in ("Chest_Inner_Pivot","Chest_Outer_Slide","Chest_Main_Inner","Chest_Main_Outer","Core_Liner_Chest_Lap","Core_Liner_Chest_Inner","Core_Liner_Chest_Outer") for side in ("R","L")} | {"Sternum","Core_Liner_Sternum"}
+            assert chest <= names, sorted(chest-names)
+            req["pectoral_split_nodes"]=sorted(chest)
     (root/"source.glb").write_bytes(data)
     (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
     print("Resolved production artifact",req["artifact_id"],digest)
