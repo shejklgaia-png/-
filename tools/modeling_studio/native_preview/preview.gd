@@ -15,6 +15,8 @@ var zoom: float = 1.0
 var pan: Vector2 = Vector2.ZERO
 var touches: Dictionary = {}
 var materials: Dictionary = {}
+var flat_materials: Dictionary = {}
+var flat_shader: Shader = Shader.new()
 var drag: bool = false
 var extent: float = 1.0
 var diameter: float = 1.0
@@ -57,6 +59,26 @@ func _ready() -> void:
         return
     model_root = packed.instantiate() as Node3D
     orbit.add_child(model_root)
+    flat_shader.code = """shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float metal = 0.0;
+uniform float rough = 0.5;
+uniform float specular_strength = 0.5;
+void fragment() {
+    vec3 face = cross(dFdx(VERTEX), dFdy(VERTEX));
+    float n2 = dot(face, face);
+    if (n2 > 1e-20) {
+        vec3 n = face * inversesqrt(n2);
+        NORMAL = dot(n, NORMAL) < 0.0 ? -n : n;
+    }
+    ALBEDO = tint.rgb;
+    METALLIC = metal;
+    ROUGHNESS = rough;
+    SPECULAR = specular_strength;
+}
+"""
+    var is_torso := model_root.find_child("Frame_Thorax", true, false) != null
     var bounds := AABB()
     var first := true
     for node in model_root.find_children("*", "MeshInstance3D", true, false):
@@ -68,7 +90,11 @@ func _ready() -> void:
         first = false
         var originals: Array = []
         for i in range(mesh.mesh.get_surface_count()):
-            originals.append(mesh.get_active_material(i))
+            var source_material: Material = mesh.get_active_material(i)
+            originals.append(source_material)
+            if is_torso and source_material is StandardMaterial3D:
+                var flat: Material = _flat_torso_material(source_material as StandardMaterial3D)
+                mesh.set_surface_override_material(i, flat)
         materials[mesh] = originals
     if first:
         push_error("No meshes in source GLB")
@@ -240,13 +266,28 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
         drag = false
 
+func _flat_torso_material(source: StandardMaterial3D) -> Material:
+    # R20 materials are opaque solid colors. Do not replace texture/effect materials.
+    if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or source.albedo_texture != null or source.normal_enabled or source.emission_enabled or source.metallic_texture != null or source.roughness_texture != null or source.vertex_color_use_as_albedo or source.cull_mode != BaseMaterial3D.CULL_BACK:
+        return source
+    if flat_materials.has(source):
+        return flat_materials[source]
+    var mat := ShaderMaterial.new()
+    mat.shader = flat_shader
+    mat.set_shader_parameter("tint", source.albedo_color)
+    mat.set_shader_parameter("metal", source.metallic)
+    mat.set_shader_parameter("rough", source.roughness)
+    mat.set_shader_parameter("specular_strength", source.metallic_specular)
+    flat_materials[source] = mat
+    return mat
+
 func _shade(on: bool) -> void:
     for mesh in materials:
         var originals: Array = materials[mesh]
         for i in range(originals.size()):
             var original: Material = originals[i]
             if on:
-                mesh.set_surface_override_material(i, original)
+                mesh.set_surface_override_material(i, flat_materials.get(original, original))
             elif original is BaseMaterial3D:
                 var neutral := original.duplicate() as BaseMaterial3D
                 neutral.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
