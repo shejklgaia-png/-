@@ -1,13 +1,13 @@
 {
   "format": "SERA_NATIVE_PREVIEW_REQUEST_V1",
   "project": "torso",
-  "model_version": "R14",
-  "preview_version": "R14-N1",
-  "artifact_id": null,
-  "source_run_id": 46301043546,
-  "source_commit": "da55a65c2b6c75c2ac88024a2bfba02934623279",
+  "model_version": "R18",
+  "preview_version": "R18-N1",
+  "artifact_id": 15328539741,
+  "source_run_id": 46309467428,
+  "source_commit": "748081cdcdd24b86078721ad42e0df151af26485",
   "source_model_sha256": null,
-  "output_branch": "native-preview-output/torso-r14-n1",
+  "output_branch": "native-preview-output/torso-r18-n1",
   "require_articulation": true,
   "require_inner_closure": true,
   "require_floating_collars": true,
@@ -16,5 +16,6 @@
   "require_oblique_armor": true,
   "require_underlap": true,
   "require_upper_split": true,
-  "require_sternum_split": true
+  "require_pectoral_split": true,
+  "require_pectoral_differential": true
 }
