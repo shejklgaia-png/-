@@ -15,6 +15,7 @@ def main():
     p.add_argument("--subframe-guard",action="store_true",help="V27 240Hz sampled floor and support path guard (requires trajectory review)")
     p.add_argument("--trajectory-review",choices=("heavy","medium","light"),help="V26 optional offline trajectory candidates; preserve source tracks")
     p.add_argument("--variant",choices=("extended","spear","chain","sweep","sweep_reverse","kick"),help="Choose FK candidate")
+    p.add_argument("--run-speed-m-s", type=float, help="Export shared RUN adaptation targets; does not retime or approve the source clip")
     a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     d=json.loads(a.design.read_text()); out=a.out.resolve()
     if d["format"]!="SERA_MOTION_LAB_V1": raise ValueError("format")
@@ -50,6 +51,10 @@ def main():
     end=int(d["end_frame"])
     if fps not in (30,60) or not 2<=end<=601: raise ValueError("fps/frame limit")
     out.mkdir(parents=True,exist_ok=False)
+    if a.run_speed_m_s is not None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from run_speed_policy import parameters
+        (out/"run_speed_policy.json").write_text(json.dumps(parameters(a.run_speed_m_s), indent=2), encoding="utf-8")
     kb.preflight('motion', ' '.join(filter(None, (a.design.stem, a.action, a.variant))), out)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene

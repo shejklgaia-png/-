@@ -4724,6 +4724,10 @@ func _physics_process(delta: float) -> void:
                 local_run_direction, movement_boost_active)
         player.velocity = applied_velocity
         player.move_and_slide()
+        if rig != null:
+            # Visual gait follows collision-resolved horizontal speed, never drives physics.
+            var actual: Vector3 = player.get_real_velocity()
+            rig.call("set_run_gait_speed", Vector3(actual.x, 0.0, actual.z).length())
     elif not stepping_this_frame and combat_state != CombatState.DASH \
             and combat_state != CombatState.BASH_TRACK and combat_state != CombatState.STRIKE_TRACK \
             and combat_state != CombatState.BACK_KICK_TRACK:
