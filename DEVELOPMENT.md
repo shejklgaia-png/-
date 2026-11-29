@@ -1,3 +1,7 @@
+## 2026-11-30 — Scrap recovery terminal UI
+- Native industrial terminal layout: target selection, live recovery summary, four explicit process slots, cost gauge, stage-selectable residual scan and two-column process library; save remains per profile and boss.
+- Material bars compare remaining and initial quantities; charge, heat and exposure show real simulation values. Preserve scroll on edit and in-session drafts when switching targets. No change to rewards or simulation coefficients; still prediction only. Tap controls, no drag or 3D preview. Existing game version retained for UI-only change. Runtime/CI tests not run.
+
 ## 2026-11-30 — Scrap recovery prototype
 - BASE collector opens a native boss-specific process planner with four slots, cost 9, live residual-state preview and per-profile saved plans.
 - Bittaran and two fictional profiles use provisional material values; estimated bonus is 0–50% on base scrap only. No inventory award or combat reward integration yet; existing economy remains unchanged.
