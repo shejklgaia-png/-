@@ -601,6 +601,8 @@ def main():
         torso_originals = {n:nodes[n].rotation_euler.copy() for n in torso_names if n in nodes}
         sliders = [f"Spine_{kind}_{i}" for i in range(3) for kind in ("Guide","Slide")]
         slider_originals = {n:nodes[n].matrix_world.copy() for n in sliders if n in nodes}
+        split_names = [f"Oblique_Upper_{kind}_{side}" for side in ("R","L") for kind in ("Front","Middle","Rear") if f"Oblique_Upper_{kind}_{side}" in nodes]
+        names += split_names
         originals = {n:nodes[n].rotation_euler.copy() for n in names}
         try:
             for cfg in spec["shoulder_review_poses"]:
@@ -613,6 +615,11 @@ def main():
                         name = f"Shoulder_{kind}_{side}"
                         q = Quaternion((0,0,1),math.radians(-sign*forward*weight)) @ Quaternion((0,1,0),math.radians(-sign*up*weight))
                         nodes[name].rotation_euler = (originals[name].to_quaternion() @ q).to_euler()
+                    for kind,weight in (("Front",1.0),("Middle",0.65),("Rear",0.30)):
+                        name = f"Oblique_Upper_{kind}_{side}"
+                        if name in originals:
+                            q = Quaternion((0,0,1),math.radians(-sign*forward*weight)) @ Quaternion((0,1,0),math.radians(-sign*up*.7))
+                            nodes[name].rotation_euler = (originals[name].to_quaternion() @ q).to_euler()
                 pitch, roll = cfg.get("torso", [0,0])
                 from mathutils import Matrix
                 for i, weight in enumerate((.30,.34,.36)):
