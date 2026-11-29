@@ -63,6 +63,7 @@ func _ready() -> void:
     if not first:
         extent = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
         model_root.position -= bounds.get_center()
+    model_root.set_meta("sera_graphics_outline_category", "part")
     ink = ViewEdges.new()
     model_root.add_child(ink)
     _ui()
