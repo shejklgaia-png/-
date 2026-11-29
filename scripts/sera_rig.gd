@@ -240,6 +240,9 @@ var attack_windup_end: float = 0.0
 var attack_windup_phase: float = 0.0
 var equipment_handler: RefCounted
 const V107Motion = preload("res://scripts/sera_v107_locomotion.gd")
+const RunSpeedPolicy = preload("res://scripts/sera_run_speed_policy.gd")
+var run_gait_target: float = 1.0
+var run_gait_ratio: float = 1.0
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
 var bird_authoring: Dictionary = {}
@@ -1470,6 +1473,70 @@ func _v107_allowed() -> bool:
 func _v107_run() -> bool:
     return _v107_allowed() and current_clip in RUN_CLIPS
 
+func set_run_gait_speed(speed: float) -> void:
+    run_gait_target = RunSpeedPolicy.ratio_for(speed)
+
+func _adaptive_run_active() -> bool:
+    return v107 != null and current_clip in RUN_CLIPS and not heavy_slide_run_enabled \
+        and not combat_playback and not step_playback and not jump_playback \
+        and not damage_playback and not guard_playback and not combat_paused \
+        and (not _v107_run() or v107.transition == 0)
+
+func _apply_adaptive_run_pose() -> void:
+    if not _adaptive_run_active() or not run_motion_initialized:
+        return
+    # Fade the correction in with the existing clip blend; exact identity at nominal speed.
+    var weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+    var stride_delta: float = (RunSpeedPolicy.stride(run_gait_ratio) - 1.0) * weight
+    var speed_delta: float = (run_gait_ratio - 1.0) * weight
+    if absf(stride_delta) < 0.001:
+        return
+    var local_dir := Vector3(run_direction_smoothed.x, 0.0, -run_direction_smoothed.y)
+    var direction: Vector3 = global_basis * local_dir
+    direction.y = 0.0
+    if direction.length_squared() < 0.0001:
+        return
+    direction = direction.normalized()
+    var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID) as Node3D
+    if waist == null or equipment_handler == null:
+        return
+    var bird: bool = str(equipment_handler.call("current_for", "legs")) == "C"
+    var chain: Array[Node3D] = []
+    if bird:
+        if bird_bone_ids.size() != 6:
+            return
+        for uid in bird_bone_ids:
+            chain.append(bones.get(uid) as Node3D)
+    else:
+        chain = v107._chains(self)
+    if chain.size() != 6:
+        return
+    for joint in chain:
+        if not is_instance_valid(joint):
+            return
+    # Store authored ankle goals before adding pelvis lean/bob. Only travel-axis
+    # excursion changes; lateral spacing, sole rotation and vertical ankle path stay.
+    var goals: Array[Transform3D] = []
+    for side in range(2):
+        var hip: Node3D = chain[side * 3]
+        var foot: Node3D = chain[side * 3 + 2]
+        var goal: Transform3D = foot.global_transform
+        var along: float = (goal.origin - hip.global_position).dot(direction)
+        goal.origin += direction * clampf(along * stride_delta, -0.22, 0.22)
+        goals.append(goal)
+    # Small visual-only pelvis response; preserve authored support/flight timing.
+    var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP, RUN_ROOT_BONE_UUID, 0.0)
+    var idle_offset: Vector3 = idle["position"]
+    var bind: Vector3 = bind_positions[RUN_ROOT_BONE_UUID]
+    var bob: float = waist.position.y - bind.y - idle_offset.y
+    waist.position.y += clampf(bob * speed_delta * (0.22 if bird else 0.14), -0.025, 0.025)
+    var axis: Vector3 = Vector3.UP.cross(direction).normalized()
+    waist.global_basis = Basis(Quaternion(axis, deg_to_rad(speed_delta * (5.0 if bird else 3.0)))) * waist.global_basis
+    # Existing rigid two-link solver clamps unreachable goals, retains knee plane
+    # and ankle orientation, and never stretches the bone/mesh.
+    for side in range(2):
+        v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
+
 func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pose: bool) -> Vector3:
     if not _v107_allowed() or boost_pose:
         cancel_v107_locomotion()
@@ -2173,8 +2240,14 @@ func _process(delta: float) -> void:
         var playback_rate: float = RUN_ANIMATION_SPEED if current_clip in RUN_CLIPS else (
             1.0 / equipment_damage_scale if current_clip == DAMAGE_CLIP else (
                 equipment_reaction_speed if current_clip == GUARD_REACTION_CLIP else 1.0))
-        if _v107_run():
+        if _adaptive_run_active():
+            run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.10))
+            playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
+        elif _v107_run():
+            # START/STOP retain the authored transition behavior.
             playback_rate *= 0.65 + 0.35 * v107.speed_ratio
+        else:
+            run_gait_ratio = 1.0
         if current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP,
                 KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP]:
             playback_rate *= equipment_melee_attack_speed_scale
@@ -2238,6 +2311,7 @@ func _process(delta: float) -> void:
     # strike/guard/step/boost/jump. Restore any legacy shoe translations first.
     equipment_handler.call("restore_grounding_baseline")
     equipment_handler.call("restore_run_contact_foot_positions")
+    _apply_adaptive_run_pose()
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
         equipment_handler.call("clear_run_contact_height")
