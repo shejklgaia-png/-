@@ -17,9 +17,11 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="SERA v558"
 run/main_scene="res://scenes/base_exploration.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-quit_on_go_back=false
+config/quit_on_go_back=false
 
 [autoload]
+
+SeraAndroidBackGuard="*res://scripts/sera_android_back_guard.gd"
 
 SeraSave="*res://scripts/sera_save.gd"
 SeraPlacementSync="*res://scripts/sera_placement_sync.gd"

@@ -703,7 +703,11 @@ static func _create_legacy_model() -> Node3D:
 # Original Modesta/Texsta GLB. Keep every imported mesh, material, local
 # transform and parent exactly as authored; the only visual transform is
 # a single outer coordinate conversion shared by the entire model.
-const V17_SCENE := preload("res://assets/crate/crate_v17_2.glb")
+const V17_MODEL_PATH := "res://assets/crate/crate_v17_2.glb"
+# The identical Git blob is also shipped as raw data for Android/editor
+# installations where the .glb import/remap is absent or incomplete.
+const V17_RAW_PATH := "res://assets/crate/crate_v17_2.bin"
+static var _v17_runtime_scene: PackedScene
 const V17_SCALE := 2.25
 const V17_BOTTOM := 0.00591582
 
@@ -712,6 +716,67 @@ static func _control(parent: Node3D, label: String) -> Node3D:
     control.name = label
     parent.add_child(control)
     return control
+
+
+static func _complete_v17(model: Node3D) -> bool:
+    if model == null:
+        return false
+    var count: int = 1 if model is MeshInstance3D else 0
+    count += model.find_children("*", "MeshInstance3D", true, false).size()
+    return count >= 183 and model.find_child("TrackL", true, false) != null and (
+        model.find_child("TrackR", true, false) != null)
+
+
+static func _own_descendants(root: Node, parent: Node) -> void:
+    for child in parent.get_children():
+        child.owner = root
+        _own_descendants(root, child)
+
+
+static func _raw_v17() -> Node3D:
+    if _v17_runtime_scene != null:
+        return _v17_runtime_scene.instantiate() as Node3D
+    if not FileAccess.file_exists(V17_RAW_PATH):
+        return null
+    var data := FileAccess.get_file_as_bytes(V17_RAW_PATH)
+    if data.is_empty():
+        return null
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    var err := doc.append_from_buffer(data, "res://assets/crate/", state)
+    if err != OK:
+        push_error("CRATE raw GLB decode: " + error_string(err))
+        return null
+    var node := doc.generate_scene(state) as Node3D
+    if not _complete_v17(node):
+        if node != null:
+            node.free()
+        return null
+    # Cache the generated hierarchy once per process; each actor still
+    # gets independent transforms while immutable mesh resources are shared.
+    _own_descendants(node, node)
+    var packed := PackedScene.new()
+    if packed.pack(node) == OK:
+        _v17_runtime_scene = packed
+    return node
+
+
+static func _instantiate_v17() -> Node3D:
+    # Android first uses the immutable raw payload, not a possibly stale
+    # editor-generated .import remap. Desktop normally uses native import.
+    if OS.has_feature("android"):
+        var raw := _raw_v17()
+        if raw != null:
+            return raw
+    if ResourceLoader.exists(V17_MODEL_PATH, "PackedScene"):
+        var scene := load(V17_MODEL_PATH) as PackedScene
+        if scene != null:
+            var imported := scene.instantiate() as Node3D
+            if _complete_v17(imported):
+                return imported
+            if imported != null:
+                imported.free()
+    return _raw_v17()
 
 
 static func create_model() -> Node3D:
@@ -726,7 +791,16 @@ static func create_model() -> Node3D:
     visual.transform = Transform3D(
         Basis(Vector3.UP, PI).scaled(Vector3.ONE * V17_SCALE),
         Vector3(0.0, -V17_BOTTOM * V17_SCALE, 0.0))
-    var model := V17_SCENE.instantiate() as Node3D
+    var model := _instantiate_v17()
+    if model == null:
+        push_error("CRATE V17.2 original asset unavailable; no substitute used")
+        # Preserve the controller contract even on a damaged installation.
+        model = Node3D.new()
+        var notice := Label3D.new()
+        notice.text = "CRATE / MODEL LOAD ERROR"
+        notice.position.y = 0.5
+        notice.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        model.add_child(notice)
     visual.add_child(model)
     # Explicitly opt out of common mesh/material rewriting; the portal uses
     # the same native imported mesh surfaces, normals, UVs and materials.
