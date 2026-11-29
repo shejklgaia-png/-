@@ -8,6 +8,8 @@ const ScrapRecovery = preload("res://scripts/sera_scrap_recovery.gd")
 var recovery_boss: String = "bittaran"
 var recovery_plan: Array = []
 var recovery_notice: String = ""
+var recovery_inspect_stage: int = -1
+var recovery_drafts: Dictionary = {}
 const BaseArchitecture = preload("res://scripts/sera_base_architecture.gd")
 const WorldMonitors = preload("res://scripts/sera_world_monitor_textures.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
@@ -2451,7 +2453,8 @@ func open_facility(key: String) -> void:
     _clear_actions()
     match key:
         "SCRAP_COLLECTOR":
-            _recovery_select_boss("bittaran")
+            recovery_drafts.clear()
+            _recovery_select_boss("bittaran", true)
         "SMELTER":
             _show_conversion(1)
         "RECYCLER":
@@ -2465,10 +2468,20 @@ func open_facility(key: String) -> void:
         _configure_page_scroll(0, true)
     _sync_section_tabs()
 
-func _recovery_select_boss(boss: String) -> void:
+# Recovery terminal: native portrait controls, no extra 3D viewport or polling.
+const RECOVERY_CODES: Dictionary = {"discharge": "DCH", "cool": "CLG", "cut": "CUT",
+    "joint": "JNT", "precision": "PRC", "crush": "CRS", "sort": "SRT"}
+const RECOVERY_MATERIALS: Array = [
+    ["armor", "装甲", "#a1b6c4"], ["joint", "関節", "#63aeb9"],
+    ["electronics", "電子", "#e4b36d"], ["composite", "複合", "#8c9fc6"]]
+
+func _recovery_select_boss(boss: String, opening: bool = false) -> void:
+    if not opening:
+        recovery_drafts[recovery_boss] = recovery_plan.duplicate()
     recovery_boss = boss
-    recovery_plan = SeraSave.get_scrap_recovery_plan(boss)
-    recovery_notice = ""
+    recovery_plan = ScrapRecovery.sanitize_plan(recovery_drafts.get(boss, SeraSave.get_scrap_recovery_plan(boss)))
+    recovery_inspect_stage = -1
+    recovery_notice = "未保存" if recovery_plan != SeraSave.get_scrap_recovery_plan(boss) else ""
     _render_recovery()
 
 func _recovery_change(id: String, index: int, shift: int) -> void:
@@ -2485,27 +2498,56 @@ func _recovery_change(id: String, index: int, shift: int) -> void:
             var old: Variant = recovery_plan[index]
             recovery_plan[index] = recovery_plan[index + shift]
             recovery_plan[index + shift] = old
+    recovery_inspect_stage = -1
     recovery_notice = "未保存"
-    _render_recovery()
+    _render_recovery(true)
 
 func _recovery_save() -> void:
     recovery_notice = ("保存しました" if SeraSave.set_scrap_recovery_plan(recovery_boss, recovery_plan)
         else "保存できません。セーブデータを確認してください。")
-    _render_recovery()
+    _render_recovery(true)
 
-func _recovery_label(value: String) -> void:
+func _recovery_inspect(index: int) -> void:
+    recovery_inspect_stage = index
+    _render_recovery(true)
+
+func _recovery_text(parent: Control, value: String, font_size: int = 20,
+        tint: String = "#c9e6ea", data_font: bool = false) -> Label:
     var label := Label.new()
     label.text = value
-    label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    label.add_theme_font_override("font", LaboSkin.ui_font())
-    label.add_theme_font_size_override("font_size", 21)
-    label.add_theme_color_override("font_color", Color("#c9e6ea"))
-    modal_actions.add_child(label)
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    label.add_theme_font_override("font", LaboSkin.tracked_data_font() if data_font else LaboSkin.ui_font())
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", Color(tint))
+    parent.add_child(label)
+    return label
 
-func _recovery_button(parent: Control, caption: String, action: Callable, disabled: bool = false) -> void:
+func _recovery_panel(parent: Control, accent: String = "#55798a", padding: int = 10) -> VBoxContainer:
+    var shell := PanelContainer.new()
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#101d28")
+    style.set_border_width_all(1)
+    style.border_width_left = 3
+    style.border_color = Color(accent)
+    style.content_margin_left = float(padding)
+    style.content_margin_right = float(padding)
+    style.content_margin_top = float(padding)
+    style.content_margin_bottom = float(padding)
+    shell.add_theme_stylebox_override("panel", style)
+    shell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    shell.mouse_filter = Control.MOUSE_FILTER_PASS
+    parent.add_child(shell)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 5)
+    column.mouse_filter = Control.MOUSE_FILTER_PASS
+    shell.add_child(column)
+    return column
+
+func _recovery_button(parent: Control, caption: String, action: Callable,
+        disabled: bool = false, height: float = 54.0) -> Button:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size.y = 58.0
+    button.custom_minimum_size.y = height
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 19)
     button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2513,71 +2555,208 @@ func _recovery_button(parent: Control, caption: String, action: Callable, disabl
     button.disabled = disabled
     button.pressed.connect(_invoke_scroll_action.bind(action, actions_scroll))
     parent.add_child(button)
+    return button
 
-func _render_recovery() -> void:
+func _recovery_meter(parent: Control, value: float, tint: String, height: float = 9.0) -> void:
+    var meter := ProgressBar.new()
+    meter.max_value = 100.0
+    meter.value = clampf(value, 0.0, 100.0)
+    meter.show_percentage = false
+    meter.custom_minimum_size.y = height
+    meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var background := StyleBoxFlat.new()
+    background.bg_color = Color("#263743")
+    var fill := StyleBoxFlat.new()
+    fill.bg_color = Color(tint)
+    meter.add_theme_stylebox_override("background", background)
+    meter.add_theme_stylebox_override("fill", fill)
+    parent.add_child(meter)
+
+func _recovery_stat(parent: Control, caption: String, value: String, tint: String) -> void:
+    var column := _recovery_panel(parent, "#344d5b", 8)
+    _recovery_text(column, caption, 15, "#a0b8c3")
+    _recovery_text(column, value, 30, tint, true)
+
+func _recovery_restore_scroll(value: int) -> void:
+    if page == "recovery" and active_key == "SCRAP_COLLECTOR":
+        actions_scroll.scroll_vertical = value
+
+func _render_recovery(preserve_scroll: bool = false) -> void:
+    var scroll_before: int = actions_scroll.scroll_vertical if preserve_scroll else 0
     _clear_actions()
     page = "recovery"
-    modal_title.text = "スクラップ回収 / 試作"
+    modal_title.text = "スクラップ回収"
     modal_body.visible = false
     _configure_page_scroll(0, true)
     var result: Dictionary = ScrapRecovery.evaluate(recovery_boss, recovery_plan)
     var profile: Dictionary = ScrapRecovery.BOSSES[recovery_boss]
-    var state: Dictionary = result["state"]
-    _recovery_label("TARGET / " + str(profile["name"]))
+    var final_state: Dictionary = result["state"]
+    var log: Array = result["log"]
+
+    var target := _recovery_panel(modal_actions)
+    _recovery_text(target, "01  /  TARGET SELECT", 15, "#90b9c8", true)
+    _recovery_text(target, str(profile["name"]), 24, "#e1edf0")
     var targets := HBoxContainer.new()
-    modal_actions.add_child(targets)
+    target.add_child(targets)
     _recovery_button(targets, "ビットタラン", _recovery_select_boss.bind("bittaran"), recovery_boss == "bittaran")
     _recovery_button(targets, "高出力型", _recovery_select_boss.bind("power_demo"), recovery_boss == "power_demo")
     _recovery_button(targets, "高熱複合型", _recovery_select_boss.bind("thermal_demo"), recovery_boss == "thermal_demo")
-    _recovery_label("装甲 %.0f / 関節 %.0f / 電子 %.0f / 複合 %.0f\n残留電力 %.0f%% / 残留熱 %.0f%%" % [
-        profile["armor"], profile["joint"], profile["electronics"], profile["composite"],
-        float(profile["charge"]) * 100.0, float(profile["heat"]) * 100.0])
-    _recovery_label("回収効率 %.1f%%   追加補正 +%.1f%%\n基礎100 → %d（予測・実報酬未接続）" % [
-        float(result["efficiency"]) * 100.0, float(result["bonus"]) * 100.0,
-        ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan)])
-    var meter := ProgressBar.new()
-    meter.max_value = 100.0
-    meter.value = float(result["efficiency"]) * 100.0
-    meter.show_percentage = false
-    meter.custom_minimum_size.y = 14.0
-    modal_actions.add_child(meter)
-    _recovery_label("PROCESS / %d/%d   COST %d/%d" % [
-        recovery_plan.size(), ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET])
-    for i in range(recovery_plan.size()):
-        var id: String = str(recovery_plan[i])
-        var entry: Dictionary = result["log"][i]
+
+    var overview := _recovery_panel(modal_actions, "#83cbd0")
+    _recovery_text(overview, "02  /  RECOVERY ESTIMATE", 15, "#90b9c8", true)
+    var stats := HBoxContainer.new()
+    overview.add_child(stats)
+    _recovery_stat(stats, "回収効率", "%.1f%%" % (float(result["efficiency"]) * 100.0), "#e1edf0")
+    _recovery_stat(stats, "追加補正", "+%.1f%%" % (float(result["bonus"]) * 100.0), "#90e0db")
+    _recovery_stat(stats, "基礎100換算", "%d" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
+    _recovery_meter(overview, float(result["efficiency"]) * 100.0, "#73c5cc")
+    _recovery_text(overview, "予測値 / 戦闘報酬は未接続", 15, "#a0b8c3")
+    var overview_actions := HBoxContainer.new()
+    overview.add_child(overview_actions)
+    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else "保存状態 / READY", 16, "#90b9c8")
+    save_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    save_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    save_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    var quick_save := _recovery_button(overview_actions, "SAVE / 保存", _recovery_save, false, 48.0)
+    quick_save.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    quick_save.custom_minimum_size.x = 156.0
+
+    var process := _recovery_panel(modal_actions)
+    var process_header := HBoxContainer.new()
+    process.add_child(process_header)
+    var heading := _recovery_text(process_header, "03  /  PROCESS LINE", 15, "#90b9c8", true)
+    heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _recovery_text(process_header, "%d/%d   COST %d/%d" % [recovery_plan.size(),
+        ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8", true)
+    _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
+    for i in range(ScrapRecovery.MAX_STEPS):
+        var occupied: bool = i < recovery_plan.size()
+        var selected: bool = occupied and recovery_inspect_stage == i
+        var stage := _recovery_panel(process, "#83cbd0" if selected else "#344d5b", 5)
         var row := HBoxContainer.new()
-        modal_actions.add_child(row)
-        var label := Label.new()
-        label.text = "%02d %s  +%.1f" % [i + 1, ScrapRecovery.STEPS[id]["name"], entry["gain"]]
-        label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        label.add_theme_font_override("font", LaboSkin.ui_font())
-        label.add_theme_font_size_override("font_size", 19)
-        row.add_child(label)
+        row.add_theme_constant_override("separation", 4)
+        stage.add_child(row)
+        var serial := _recovery_text(row, "%02d" % (i + 1), 22, "#90b9c8", true)
+        serial.custom_minimum_size.x = 40.0
+        serial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        if not occupied:
+            var empty := _recovery_text(row, "—  EMPTY SLOT", 19, "#78919e", true)
+            empty.custom_minimum_size.y = 50.0
+            empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+            continue
+        var id: String = str(recovery_plan[i])
+        var entry: Dictionary = log[i]
+        var caption: String = "%s  %s\nC%d   回収 +%.1f" % [
+            RECOVERY_CODES[id], ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"], entry["gain"]]
+        var inspect := _recovery_button(row, caption, _recovery_inspect.bind(i), false, 58.0)
+        inspect.alignment = HORIZONTAL_ALIGNMENT_LEFT
         for shift in [-1, 1, 0]:
-            var button := Button.new()
-            button.text = "↑" if shift == -1 else ("↓" if shift == 1 else "×")
-            button.custom_minimum_size = Vector2(62.0, 56.0)
-            _style_terminal_segment(button)
-            button.disabled = (shift != 0 and (i + shift < 0 or i + shift >= recovery_plan.size()))
-            button.pressed.connect(_invoke_scroll_action.bind(_recovery_change.bind(id, i, shift), actions_scroll))
-            row.add_child(button)
-    if recovery_plan.is_empty():
-        _recovery_label("下の工程を選択して編成してください。")
-    _recovery_label("処理後：内部露出 %.0f%% / 電力 %.0f%% / 熱 %.0f%% / 未選別破片 %.1f" % [
-        float(state["exposure"]) * 100.0, float(state["charge"]) * 100.0,
-        float(state["heat"]) * 100.0, state["fragments"]])
-    _recovery_label("ADD PROCESS")
+            var button := _recovery_button(row, "↑" if shift == -1 else ("↓" if shift == 1 else "×"),
+                _recovery_change.bind(id, i, shift),
+                shift != 0 and (i + shift < 0 or i + shift >= recovery_plan.size()), 58.0)
+            button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            button.custom_minimum_size.x = 54.0
+        if i < ScrapRecovery.MAX_STEPS - 1:
+            var arrow := _recovery_text(process, "↓", 14, "#78919e")
+            arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+    var state_panel := _recovery_panel(modal_actions)
+    var state_header := HBoxContainer.new()
+    state_panel.add_child(state_header)
+    var state_title := _recovery_text(state_header, "04  /  RESIDUAL SCAN", 15, "#90b9c8", true)
+    state_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var state: Dictionary = final_state
+    if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
+        state = log[recovery_inspect_stage]["state"]
+    _recovery_text(state_header, "FINAL" if recovery_inspect_stage < 0 else "STAGE %02d" % (recovery_inspect_stage + 1), 17, "#90e0db", true)
+    if recovery_inspect_stage >= 0:
+        _recovery_button(state_panel, "最終状態を表示", _recovery_inspect.bind(-1), false, 44.0)
+    var state_note := _recovery_text(state_panel, "残存量 / 初期量   ・   工程名をタップして途中状態を確認", 15, "#a0b8c3")
+    state_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var material_grid := GridContainer.new()
+    material_grid.columns = 2
+    material_grid.add_theme_constant_override("h_separation", 12)
+    state_panel.add_child(material_grid)
+    for material in RECOVERY_MATERIALS:
+        var key: String = str(material[0])
+        var col := VBoxContainer.new()
+        col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        material_grid.add_child(col)
+        _recovery_text(col, "%s  %.1f / %.0f" % [material[1], state[key], profile[key]], 18, "#d4e4e8")
+        _recovery_meter(col, 100.0 * float(state[key]) / maxf(1.0, float(profile[key])), str(material[2]))
+    # A mass-balance strip visualizes the actual state, never an invented image.
+    var remaining: float = 0.0
+    for material in RECOVERY_MATERIALS:
+        remaining += float(state[material[0]])
+    var recovered: float = float(state["recovered"])
+    var fragments: float = float(state["fragments"])
+    var lost: float = maxf(0.0, 100.0 - remaining - recovered - fragments)
+    var strip := HBoxContainer.new()
+    strip.add_theme_constant_override("separation", 0)
+    strip.custom_minimum_size.y = 15.0
+    strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    state_panel.add_child(strip)
+    for segment in [[recovered, "#73c5cc"], [remaining, "#8296a5"], [fragments, "#e4b36d"], [lost, "#46525d"]]:
+        if float(segment[0]) <= 0.001:
+            continue
+        var block := ColorRect.new()
+        block.color = Color(str(segment[1]))
+        block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        block.size_flags_stretch_ratio = float(segment[0])
+        block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        strip.add_child(block)
+    var legend := GridContainer.new()
+    legend.columns = 2
+    state_panel.add_child(legend)
+    _recovery_text(legend, "回収済 %.1f" % recovered, 16, "#73c5cc")
+    _recovery_text(legend, "残存 %.1f" % remaining, 16, "#a1b6c4")
+    _recovery_text(legend, "破片 %.1f" % fragments, 16, "#e4b36d")
+    _recovery_text(legend, "損失 %.1f" % lost, 16, "#a0b8c3")
+    _recovery_text(state_panel, "内部露出 %.0f%%   未選別破片 %.1f" % [float(state["exposure"]) * 100.0, state["fragments"]], 18)
+    _recovery_meter(state_panel, float(state["exposure"]) * 100.0, "#73c5cc")
+    var hazard_grid := GridContainer.new()
+    hazard_grid.columns = 2
+    hazard_grid.add_theme_constant_override("h_separation", 12)
+    state_panel.add_child(hazard_grid)
+    for hazard in ["charge", "heat"]:
+        var col := VBoxContainer.new()
+        col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        hazard_grid.add_child(col)
+        var amount: float = float(state[hazard]) * 100.0
+        _recovery_text(col, "%s %.0f%%" % ["残留電力" if hazard == "charge" else "残留熱", amount], 18, "#e4b36d")
+        _recovery_meter(col, amount, "#e4b36d")
+
+    var palette := _recovery_panel(modal_actions)
+    _recovery_text(palette, "05  /  PROCESS MODULES", 15, "#90b9c8", true)
+    var grid := GridContainer.new()
+    grid.columns = 2
+    grid.add_theme_constant_override("h_separation", 6)
+    grid.add_theme_constant_override("v_separation", 6)
+    palette.add_child(grid)
     for id in ScrapRecovery.STEPS:
         var spec: Dictionary = ScrapRecovery.STEPS[id]
-        var disabled: bool = recovery_plan.has(id) or recovery_plan.size() >= ScrapRecovery.MAX_STEPS or (
-            ScrapRecovery.cost(recovery_plan) + int(spec["cost"]) > ScrapRecovery.BUDGET)
-        _recovery_button(modal_actions, "%s / %d  —  %s" % [spec["name"], spec["cost"], spec["hint"]],
-            _recovery_change.bind(id, -1, 0), disabled)
-    _recovery_button(modal_actions, "工程を保存", _recovery_save)
-    _recovery_button(modal_actions, "素材一覧を表示", open_facility.bind("STORAGE"))
-    _add_terminal_notice(recovery_notice)
+        var used: bool = recovery_plan.has(id)
+        var no_slot: bool = recovery_plan.size() >= ScrapRecovery.MAX_STEPS
+        var over_budget: bool = ScrapRecovery.cost(recovery_plan) + int(spec["cost"]) > ScrapRecovery.BUDGET
+        var status: String = "設定済" if used else ("枠不足" if no_slot else ("コスト不足" if over_budget else str(spec["hint"])))
+        var button := _recovery_button(grid, "%s  %s  C%d\n%s" % [RECOVERY_CODES[id], spec["name"], spec["cost"], status],
+            _recovery_change.bind(id, -1, 0), used or no_slot or over_budget, 72.0)
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.add_theme_font_size_override("font_size", 18)
+    var footer := _recovery_panel(modal_actions, "#83cbd0")
+    var status_text: String = recovery_notice
+    if status_text.is_empty():
+        status_text = "保存済み工程を編集中" if not recovery_plan.is_empty() else "工程を追加して保存"
+    var notice := _recovery_text(footer, status_text, 17, "#90e0db")
+    notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _recovery_button(footer, "SAVE  /  工程を保存", _recovery_save, false, 66.0)
+    _recovery_button(footer, "素材一覧", open_facility.bind("STORAGE"), false, 48.0)
     _sync_section_tabs()
+    terminal_code.text = "RCV / 01"
+    module_caption.text = "SCRAP RECOVERY / PROCESS CONTROL"
+    module_status.text = "SIMULATION"
+    if preserve_scroll:
+        call_deferred("_recovery_restore_scroll", scroll_before)
 
 func _claim_trial_materials(return_to_catalog: bool = false) -> void:
     var granted: bool = SeraSave.claim_trial_materials()
