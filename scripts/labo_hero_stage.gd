@@ -201,8 +201,15 @@ func set_section(section: String,dispatch: bool = true) -> void:
     nav_dirty = true
     _restore_or_build_navigation()
     var spawn: Vector2i = dock_grid if dock_plan_ready else _nearest_free(_terminal_point(2.7))
-    nav_ready = nav.region.has_point(spawn) and not nav.is_point_solid(spawn)
-    crate.visible = nav_ready
+    if not _valid_spawn(spawn):
+        spawn = _nearest_free(_terminal_point(2.7), nav_bounds.size.length())
+    nav_ready = _valid_spawn(spawn)
+    # Display and path availability are independent. A parked CRATE must
+    # not disappear merely because the terminal has no legal route.
+    crate.visible = true
+    if not nav_ready:
+        crate.position = _nav_local(nav_bounds.get_center())
+        push_warning("CRATE has no clear spawn; stationary at deck center")
     if nav_ready:
         if dock_plan_ready:
             # A nearby reachable idle bay creates a visible approach after the
@@ -479,6 +486,10 @@ func _plan_console_dock() -> void:
     if best<INF:
         dock_plan_ready = _dock_candidate(terminal)
         terminal_fallback = dock_plan_ready
+
+func _valid_spawn(cell: Vector2i) -> bool:
+    return nav.region.has_point(cell) and not nav.is_point_solid(cell)
+
 
 func _nearest_free(p: Vector2, limit: float = 8.0) -> Vector2i:
     var center := _nav_cell(p)
@@ -831,8 +842,10 @@ func _update_worksite(delta: float) -> void:
         _build_navigation()
         nav_docked = false
         var safe := _nearest_free(_room_point(crate.global_position))
-        nav_ready = nav.region.has_point(safe) and not nav.is_point_solid(safe)
-        crate.visible = nav_ready
+        if not _valid_spawn(safe):
+            safe = _nearest_free(_room_point(crate.global_position), nav_bounds.size.length())
+        nav_ready = _valid_spawn(safe)
+        crate.visible = true
         if nav_ready:
             crate.position = _nav_local(_nav_position(safe))
         _enter("idle")
