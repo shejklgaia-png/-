@@ -6,10 +6,11 @@ const SLOT_NAMES={head:"頭部",torso:"胴体",arms:"腕部",legs:"下半身",bo
 const STAT_NAMES={weight_pct:"重量",hp:"HP",defense:"防御率",en_output_mult:"EN出力",lock_range:"ロック距離",tracking:"追従性能",attack_mult:"攻撃倍率",guard_defense_mult:"ガード防御倍率",guard_speed_mult:"ガード速度",guard_reaction:"ガード反動",run_speed:"歩行速度",boost_speed_mult:"ブースト速度倍率",damage_time_mult:"被弾硬直",damage_push_mult:"ノックバック",down_hits:"ダウン被弾回数",weight_class:"重量区分",run_motion:"移動モーション",boost_speed:"ブースト速度",energy_cost_mult:"EN消費倍率",step_speed_mult:"ステップ速度倍率",step_time_mult:"ステップ時間倍率",melee_boost_speed:"攻撃追尾速度",melee_boost_duration:"攻撃追尾時間",attack_damage:"近接攻撃力",break_damage:"部位破壊力",stagger_gain:"怯み蓄積",attack_energy:"攻撃EN消費",stagger_extend:"怯み延長",guard_cost_mult:"ガードEN消費",guard_transition:"ガード移行時間",bash_damage:"バッシュ攻撃力",bash_break:"バッシュ破壊力",charge_damage:"チャージ攻撃力",charge_break:"チャージ破壊力",charge_guard_mult:"チャージガード",energy_shield:"ENシールド"};
 const STAT_KEYS=[...new Set(Object.values(DB.profiles).flatMap(v=>Object.values(v).flatMap(spec=>Object.keys(spec))))].filter(x=>x!=="weight_class");
 const materials=[["scrap_low","汎用スクラップ"],["scrap_mid","応用スクラップ"],["scrap_high","高度スクラップ"],["alloy_low","基礎金属複合材"],["alloy_mid","精密金属複合材"],["alloy_high","高次金属複合材"],["electronics_low","汎用電子部品"],["electronics_mid","精密電子部品"],["electronics_high","高度電子部品"],["organic_low","微弱有機素材"],["organic_mid","活性有機素材"],["organic_high","旺盛有機素材"]];
-const choices={head:["A","B","C","D"],torso:["A","B"],arms:["A","B"],legs:["A","B","C","D"],booster:["A","B"],weapon_r:["A","B","K"],weapon_l:["A","B"]};
-const labels={head:{A:"A 標準頭部",B:"B 重装頭部",C:"C 頭部",D:"D アイリス"},legs:{A:"A 標準脚",B:"B 重量脚",C:"C 鳥脚",D:"D 重量脚"},weapon_r:{A:"A エッジブレード",B:"B ブレード",K:"K カタナ"}};
+const choices=Object.fromEntries(Object.entries(DB.parts).map(([s, variants])=>[s,Object.keys(variants).sort()]));
+const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,Object.fromEntries(Object.entries(variants).map(([v,p])=>[v,v+" "+p.name]))]));
 let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
+const partDrafts=new Map();
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
 let statsTicket=0, captureQueue=Promise.resolve();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -231,7 +232,29 @@ async function warmComparisonThumbnails(){
  });if(activeTab==="analysis"&&slot===targetSlot)drawCharts();
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
+function activePart(){return DB.parts[slot][selected[slot]];}
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart()});
+function rememberDraft(){
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
+}
+function resetDraftForPart(){
+ const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
+ $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
+ statPct={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
+ $("specialEffect").value="";scaleDelta=0;
+ for(const [key,x] of Object.entries(base)){
+  const y=value[key];
+  if(typeof x==="number"&&x!==0&&typeof y==="number")statPct[key]=y/x*100;
+  else if(Array.isArray(x)&&Array.isArray(y))x.forEach((v,i)=>{if(v!==0&&typeof y[i]==="number")statPct[key+"."+i]=y[i]/v*100});
+  else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
+ }
+ const saved=partDrafts.get(slot+"/"+selected[slot]);
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
+ renderStats();renderMaterials();renderSize();
+ window.SERA_INTAKE_RENDER?.refreshPreset?.();
+}
 function updateOutput(){
+ const source=activePart();
  const data={format:"SERA_EQUIPMENT_INTAKE_V1",version:1,
   handoff:{format:"SERA_EQUIPMENT_CHAT_HANDOFF_V1",repository:"https://github.com/shejklgaia-png/-",branch:"main",
    instruction:"この設定をSERAのGitHub mainにある正本モデルへ適用してください。モデルの出典/ハッシュを確認してからLABO製作、倉庫、NEXUS、セーブ、戦闘性能、アイコンとテストまで実装します。未承認の特殊効果や分類値は勝手に追加せず相談してください。",
@@ -241,8 +264,8 @@ function updateOutput(){
    background:{mode:"grid",solid:"#111e28",grid:"#55798A",grid_opacity:0.36,grid_divisions:8},
    ui_contract:"FULL BODY=NEXUS_pose+個別部位変更/サイズ、ICON=単体、STATS=単体小型+特殊効果、RECIPE=素材、ANALYSIS=X横/Y縦",
    model_ids_are_authoring_only:true,thumbnail_capture:"native_godot",capture_source:"scripts/sera_icon_background.gd"},
-  source:{repository_path:DB.source.path,sha256:DB.source.sha256,base_commit:DB.source.commit,
-    repository_url:"https://github.com/shejklgaia-png/-",model_path:DB.source.path},
+  source:{repository_path:source.path,sha256:source.sha256,base_commit:source.commit,
+    repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,
     standard:"Native Godot SeraRig / A bounding-box normalization for edited slot"},
@@ -250,7 +273,7 @@ function updateOutput(){
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
   special_effects:{description:$("specialEffect").value,approval_required:true,implementation_status:"PENDING_CHATGPT_DISCUSSION"},
-  render_preset_text:$("presetText").value,review_required:true};
+  render_preset_text:window.SERA_INTAKE_RENDER?.refreshPreset?.()??$("presetText").value,review_required:true};
  const content="SERA_EQUIPMENT_INTAKE_V1\n"+JSON.stringify(data,null,2);$("exportText").value=content;return content;
 }
 async function copy(){
@@ -273,7 +296,7 @@ function renderPickers(){
    const txt=document.createElement("span");txt.textContent=labels[key]?.[value]||key+" "+value;
    btn.append(img,txt);
    btn.addEventListener("click",async()=>{
-    selected[key]=value;picker.open=false;renderPickers();updateWeight();
+    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();renderPickers();updateWeight();
     if(activeTab==="stats")updateStatsPreview();else await renderActivePreview();
    });
    list.append(btn);
@@ -296,7 +319,7 @@ function renderPickers(){
 }
 function init(){
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
- $("slot").addEventListener("change",e=>{slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;statPct={};customClassifications={};renderStats();renderPickers();setTab(activeTab)});
+ $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
  $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,-300,300);renderSize()});
  $("sizeAspect").addEventListener("change",e=>{keepAspect=e.target.checked;renderSize()});
@@ -310,7 +333,7 @@ function init(){
  $("distX").addEventListener("change",drawDistribution);$("distY").addEventListener("change",drawDistribution);
  $("distSearch").addEventListener("input",drawCharts);
  $("slot").value=slot;
- renderStats();renderMaterials();renderPickers();renderSize();setTab("rig");
+ resetDraftForPart();renderPickers();setTab("rig");
 }
 window.SERA_INTAKE_REQUEST_REFRESH=renderActivePreview;
 window.addEventListener("DOMContentLoaded",init);

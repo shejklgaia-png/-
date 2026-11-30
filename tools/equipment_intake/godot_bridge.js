@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
-let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve();
+let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null;
 const pending=new Map();
 const open=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
 let lastRender={mode:"icon",selected:{head:"D",torso:"A",arms:"A",legs:"A",booster:"A",weapon_r:"A",weapon_l:"A"},size:1,keep_aspect:false,editing_slot:"head"};
@@ -40,10 +40,11 @@ function applyFields(){
  updateIconPreset();
 }
 function updateIconPreset(){
- const target=$("presetText");if(!target||document.activeElement===target)return;
- const source={repository_path:"models/storage/カメラアイ頭部.bbmodel",fingerprint:"e79a33f57e7873f313f1a803488202206d36b8785d4d5bf2951bec316ae90bff",fingerprint_algorithm:"SHA-256",name:"カメラアイ頭部",element_count:6};
+ const target=$("presetText"),ctx=window.SERA_INTAKE_CONTEXT?.();if(!ctx?.part)return;
+ const p=ctx.part;
+ const source={repository_path:p.path,fingerprint:p.sha256,fingerprint_algorithm:"SHA-256",name:p.model_name,element_count:p.element_count,...(p.runtime_mesh_sha256?{runtime_mesh_sha256:p.runtime_mesh_sha256,surface_transfer_sha256:p.surface_transfer_sha256}:{})};
  const preset={format:"SERA_ICON_PRESET_V1",version:1,source,
-  equipment:{blueprint_id:"H02",slot:lastRender.editing_slot,rig_set:String(lastRender.selected[lastRender.editing_slot]||"A")},
+  equipment:{blueprint_id:p.blueprint_id,slot:ctx.slot,rig_set:ctx.variant},
   render:{engine:"SERA Godot 4.7 GL Compatibility",camera:"orthographic_front",
     model_rotation_deg:{x:params.pitch,y:params.yaw,z:params.roll},
     model_scale:params.zoom,pan_clip:{x:params.panX,y:params.panY},
@@ -51,7 +52,9 @@ function updateIconPreset(){
       crease_degrees:80,color:"#17212F"},
     image:{width:512,height:512,background:"transparent",ui_frame_baked:false}},
   note:"SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."};
- target.value="SERA_ICON_PRESET_V1\n"+JSON.stringify(preset,null,2);
+ const text="SERA_ICON_PRESET_V1\n"+JSON.stringify(preset,null,2);
+ if(target&&document.activeElement!==target)target.value=text;
+ return text;
 }
 function response(seqExpected,type){
  return new Promise((resolve,reject)=>{
@@ -63,6 +66,7 @@ function runSerialized(data){
  // Prevent an out-of-order camera/mesh change from invalidating a PNG frame.
  const work=renderQueue.then(async()=>{
   await engineReady();
+  if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
   const id=++seq;
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
@@ -138,6 +142,7 @@ window.addEventListener("message",event=>{
  if(!data||typeof data.type!=="string")return;
  switch(data.type){
   case "SERA_PREVIEW_READY":
+   engineSlots=data.slots||null;
    if(!ready){ready=true;readyResolve();}
    status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
    break;
@@ -159,6 +164,6 @@ window.addEventListener("message",event=>{
    break;
  }
 });
-window.SERA_INTAKE_RENDER={render,snapshot,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady};
+window.SERA_INTAKE_RENDER={render,snapshot,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();
