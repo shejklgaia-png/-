@@ -10,6 +10,7 @@ const choices=Object.fromEntries(Object.entries(DB.parts).map(([s, variants])=>[
 const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,Object.fromEntries(Object.entries(variants).map(([v,p])=>[v,v+" "+p.name]))]));
 let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
+const partDrafts=new Map();
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
 let statsTicket=0, captureQueue=Promise.resolve();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -233,6 +234,9 @@ async function warmComparisonThumbnails(){
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
 window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart()});
+function rememberDraft(){
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
+}
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
@@ -244,6 +248,8 @@ function resetDraftForPart(){
   else if(Array.isArray(x)&&Array.isArray(y))x.forEach((v,i)=>{if(v!==0&&typeof y[i]==="number")statPct[key+"."+i]=y[i]/v*100});
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
+ const saved=partDrafts.get(slot+"/"+selected[slot]);
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
  renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
 }
@@ -290,7 +296,7 @@ function renderPickers(){
    const txt=document.createElement("span");txt.textContent=labels[key]?.[value]||key+" "+value;
    btn.append(img,txt);
    btn.addEventListener("click",async()=>{
-    const changed=selected[key]!==value;selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();renderPickers();updateWeight();
+    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();renderPickers();updateWeight();
     if(activeTab==="stats")updateStatsPreview();else await renderActivePreview();
    });
    list.append(btn);
@@ -313,7 +319,7 @@ function renderPickers(){
 }
 function init(){
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
- $("slot").addEventListener("change",e=>{slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
+ $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
  $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,-300,300);renderSize()});
  $("sizeAspect").addEventListener("change",e=>{keepAspect=e.target.checked;renderSize()});

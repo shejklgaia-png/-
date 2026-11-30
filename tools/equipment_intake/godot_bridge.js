@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
-let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve();
+let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null;
 const pending=new Map();
 const open=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
 let lastRender={mode:"icon",selected:{head:"D",torso:"A",arms:"A",legs:"A",booster:"A",weapon_r:"A",weapon_l:"A"},size:1,keep_aspect:false,editing_slot:"head"};
@@ -66,6 +66,7 @@ function runSerialized(data){
  // Prevent an out-of-order camera/mesh change from invalidating a PNG frame.
  const work=renderQueue.then(async()=>{
   await engineReady();
+  if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
   const id=++seq;
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
@@ -141,6 +142,7 @@ window.addEventListener("message",event=>{
  if(!data||typeof data.type!=="string")return;
  switch(data.type){
   case "SERA_PREVIEW_READY":
+   engineSlots=data.slots||null;
    if(!ready){ready=true;readyResolve();}
    status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
    break;
