@@ -13,7 +13,9 @@ var rest_rot: Dictionary = {}
 var clips: Dictionary = {}
 var sockets: Array[Node3D] = []
 var neck_socket: Node3D
-var fit_scale: float = 0.8125
+const BASE_FIT_SCALE: float = 0.8125
+var size_percent: float = 100.0
+var fit_scale: float = BASE_FIT_SCALE
 # Modesta chest faces +Z; the original Standard's feet/front face -Z.
 var axis_alignment: Basis = Basis(Vector3.UP,PI)
 var current: String = "Wait_motion"
@@ -304,3 +306,9 @@ func _relative(name: String) -> Basis:
         if bones[uid] == node:
             return Basis(rest_rot[uid]).inverse()*Basis(node.quaternion)
     return Basis.IDENTITY
+
+func set_size_percent(value: float) -> void:
+    size_percent = clampf(value,100.0,200.0)
+    fit_scale = BASE_FIT_SCALE * size_percent / 100.0
+    torso.transform = Transform3D(axis_alignment.scaled(Vector3.ONE*fit_scale),Vector3.ZERO)
+    apply(elapsed)
