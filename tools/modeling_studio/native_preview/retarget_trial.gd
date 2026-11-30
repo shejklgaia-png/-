@@ -14,8 +14,11 @@ var clips: Dictionary = {}
 var sockets: Array[Node3D] = []
 var neck_socket: Node3D
 const BASE_FIT_SCALE: float = 0.8125
-var size_percent: float = 100.0
-var fit_scale: float = BASE_FIT_SCALE
+const DEFAULT_SIZE_PERCENT: float = 161.0
+# Standard.bbmodel: chest rim y=24, neck pivot y=23, UNIT=0.065.
+const STANDARD_NECK_PIVOT_FROM_RIM: float = -1.0 * UNIT
+var size_percent: float = DEFAULT_SIZE_PERCENT
+var fit_scale: float = BASE_FIT_SCALE * DEFAULT_SIZE_PERCENT / 100.0
 # Modesta chest faces +Z; the original Standard's feet/front face -Z.
 var axis_alignment: Basis = Basis(Vector3.UP,PI)
 var current: String = "Wait_motion"
@@ -28,7 +31,7 @@ var original_parts: Array[MeshInstance3D] = []
 var body_parts: Array[MeshInstance3D] = []
 var material: StandardMaterial3D
 var arm_anchors: Array[Vector3] = [Vector3(0.249,-0.020,-0.010),Vector3(-0.249,-0.020,-0.010)]
-var neck_anchor: Vector3 = Vector3(0,0.370,0)
+var neck_rim_y: float = 0.0
 
 func setup(host: Node3D, model: Node3D, articulation) -> bool:
     var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://models/core/Standard.bbmodel"))
@@ -63,6 +66,8 @@ func setup(host: Node3D, model: Node3D, articulation) -> bool:
     neck_socket = torso.find_child("Neck_Collar",true,false) as Node3D
     if neck_socket == null:
         return false
+    if not _measure_neck_rim():
+        return false
     _build_animations(data)
     if not clips.has(current):
         return false
@@ -72,6 +77,24 @@ func setup(host: Node3D, model: Node3D, articulation) -> bool:
     for mesh in body_parts:
         mesh.hide()
     apply(0.0)
+    return true
+
+func _measure_neck_rim() -> bool:
+    # Measure the actual collar geometry in socket coordinates, not a scaled guessed anchor.
+    var candidates: Array[Node] = neck_socket.find_children("*","MeshInstance3D",true,false)
+    if neck_socket is MeshInstance3D:
+        candidates.append(neck_socket)
+    var top: float = -INF
+    for candidate in candidates:
+        var mesh := candidate as MeshInstance3D
+        if mesh == null or mesh.mesh == null:
+            continue
+        var local_box: AABB = neck_socket.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+        top = maxf(top, local_box.end.y)
+    if is_inf(top):
+        push_error("R24 neck collar has no measurable mesh")
+        return false
+    neck_rim_y = top
     return true
 
 func _add(entry: Variant, parent: Node3D, parent_origin: Vector3, groups: Dictionary, elements: Dictionary) -> void:
@@ -297,7 +320,7 @@ func apply(t: float) -> void:
         var shoulder_group: Node3D = by_name["Shoulder_"+suffix]
         shoulder_group.global_position += sockets[i].to_global(arm_anchors[i])-arm.global_position
     var neck: Node3D = by_name["Neck"]
-    neck.global_position = neck_socket.to_global(neck_anchor)
+    neck.global_position = neck_socket.to_global(Vector3(0,neck_rim_y,0)) + neck_socket.global_basis.y.normalized() * STANDARD_NECK_PIVOT_FROM_RIM
     metrics = "%s %.2fs | 腹部 %.1f° / %.1f° | 胸部 %.1f° / %.1f° | R %.1f° / %.1f° L %.1f° / %.1f°" % [current,sample,rad_to_deg(ab.x),rad_to_deg(ab.z),rad_to_deg(ch.x),rad_to_deg(ch.z),solver.shoulder_up[1],solver.shoulder_forward[1],solver.shoulder_up[0],solver.shoulder_forward[0]]
 
 func _relative(name: String) -> Basis:
