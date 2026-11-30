@@ -25,6 +25,7 @@ SCENE = Path("tools/equipment_intake/godot_preview.tscn")
 LIVE_MODELS = (
     "assets/sera_source.json",
     "tools/modeling_studio/torso_r24.json",
+    "tools/equipment_intake/r24_model.scn",
     "models/core/Equipment.bbmodel",
     "models/core/BirdLeg.bbmodel",
     "models/core/Katana.bbmodel",
@@ -163,6 +164,8 @@ def reference_database() -> dict:
     r24_path = "tools/modeling_studio/torso_r24.json"
     r24_raw = (ROOT / r24_path).read_bytes()
     r24_scene = (HERE / "r24_model.scn").read_bytes()
+    if hashlib.sha256(r24_raw).hexdigest() != "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91":
+        raise ValueError("R24 model source changed; refresh the native scene before publishing")
     if "C" in parts["torso"] or "T03" in catalog:
         raise ValueError("R24 candidate identity collides with live catalog")
     parts["torso"]["C"] = dict(blueprint_id="T03", name="R24-M2（登録候補）", path=r24_path,
