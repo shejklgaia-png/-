@@ -71,6 +71,7 @@ name="Model Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
+include_filter="*.bbmodel"
 export_path=""
 [preset.0.options]
 variant/extensions_support=false
