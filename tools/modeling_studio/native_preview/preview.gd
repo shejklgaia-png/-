@@ -121,7 +121,7 @@ void fragment() {
             trial.root.position = Vector3(0,-1.15,0)
             extent = 2.5
             diameter = 2.75
-            yaw = 0.0
+            yaw = 180.0
         else:
             push_error("Standard FK trial could not be initialized")
     ink = ViewEdges.new()
