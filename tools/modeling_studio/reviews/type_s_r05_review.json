@@ -45,5 +45,12 @@
     "visual": "Chest/back, shoulder and forearm main faces clearer and flatter; visor front central lower light patch and visible facet shading; crown sides triangulation-like shading and stepped profile; shin shows front notch but large block-like side; rear heel remains thick."
   },
   "visual": "All eight assembled renders and 27 isolated part images examined. Whole-body silhouette remains broadly unchanged; crown profile and visor shading and lower-leg volumes still diverge from reference. Do not accept as finished.",
-  "checks": "All review.json file hashes match. Actual saved BLEND face arity directly reported for nine isolated parts only; remaining mesh face arity not independently examined. Input all quads. No motion evaluation. Runner knowledge snapshot unavailable."
+  "checks": "All review.json file hashes match. All 61 actual saved BLEND Mesh records independently examined via SDNA and saved polygon offsets; 2034 faces of arity 4, no other face arity. Nine-part bpy report independently agrees for 344 faces. No motion evaluation. Runner knowledge snapshot unavailable.",
+  "blend_face_arity": {
+    "method": "64-bit little endian BLENDER-v405 block headers, SDNA Mesh fields, resolve poly_offset_indices pointer, validate first offset 0 and last totloop; count successive differences",
+    "meshes": 61,
+    "counts": {
+      "4": 2034
+    }
+  }
 }
