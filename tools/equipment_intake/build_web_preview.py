@@ -24,6 +24,8 @@ SCENE = Path("tools/equipment_intake/godot_preview.tscn")
 # resource dependency scanner. Include the exact canonical Blockbench assets.
 LIVE_MODELS = (
     "assets/sera_source.json",
+    "tools/modeling_studio/torso_r24.json",
+    "tools/equipment_intake/r24_model.scn",
     "models/core/Equipment.bbmodel",
     "models/core/BirdLeg.bbmodel",
     "models/core/Katana.bbmodel",
@@ -158,6 +160,20 @@ def reference_database() -> dict:
         if variant in parts.setdefault(slot, {}):
             raise ValueError(f"Duplicate authoring variant: {slot}/{variant}")
         parts[slot][variant] = entry
+    # Candidate for the official authoring form only; not a live gameplay item.
+    r24_path = "tools/modeling_studio/torso_r24.json"
+    r24_raw = (ROOT / r24_path).read_bytes()
+    r24_scene = (HERE / "r24_model.scn").read_bytes()
+    if hashlib.sha256(r24_raw).hexdigest() != "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91":
+        raise ValueError("R24 model source changed; refresh the native scene before publishing")
+    if "C" in parts["torso"] or "T03" in catalog:
+        raise ValueError("R24 candidate identity collides with live catalog")
+    parts["torso"]["C"] = dict(blueprint_id="T03", name="R24-M2（登録候補）", path=r24_path,
+        sha256=hashlib.sha256(r24_raw).hexdigest(), commit=commit, model_name="R24-M2",
+        element_count=len(json.loads(r24_raw)["parts"]), candidate=True,
+        preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
+        native_scene_sha256=hashlib.sha256(r24_scene).hexdigest())
+    profiles["torso"]["C"] = dict(profiles["torso"]["A"])
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
 
 
@@ -231,10 +247,10 @@ def webpage(site: Path) -> None:
         '<header><div class="title">SERA <span>EQUIPMENT INTAKE</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
         '<aside style="padding:10px 14px;border-bottom:1px solid #55798a">'
-        '<a href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html">新規胴体 R24-M2：装備登録・設定受付</a>'
+        '<a href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html">新規胴体 R24-M2：旧専用受付（予備）</a>'
         '<small>（本編未登録の候補）</small></aside>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout
-        + panels.group(0) + reference
+        + panels.group(0).replace('id="sizeEffective">100%</output></div>', 'id="sizeEffective">100%</output></div><div id="neckDepthField" hidden><div class="field"><label for="neckDepth">首の埋まり</label><input id="neckDepth" type="range" min="-100" max="300" step="5" value="120"><output id="neckDepthValue">120%</output></div><p class="helper">R24標準深さ100%・0%はリング上端・負値は上方向。初期120%。</p></div>') + reference
         + '<script src="./godot_bridge.js"></script>'
         + '<script src="./intake_ui.js"></script></body></html>'
     )

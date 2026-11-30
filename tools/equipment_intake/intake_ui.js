@@ -8,7 +8,7 @@ const STAT_KEYS=[...new Set(Object.values(DB.profiles).flatMap(v=>Object.values(
 const materials=[["scrap_low","汎用スクラップ"],["scrap_mid","応用スクラップ"],["scrap_high","高度スクラップ"],["alloy_low","基礎金属複合材"],["alloy_mid","精密金属複合材"],["alloy_high","高次金属複合材"],["electronics_low","汎用電子部品"],["electronics_mid","精密電子部品"],["electronics_high","高度電子部品"],["organic_low","微弱有機素材"],["organic_mid","活性有機素材"],["organic_high","旺盛有機素材"]];
 const choices=Object.fromEntries(Object.entries(DB.parts).map(([s, variants])=>[s,Object.keys(variants).sort()]));
 const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,Object.fromEntries(Object.entries(variants).map(([v,p])=>[v,v+" "+p.name]))]));
-let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
+let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true,neckDepth=120;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
 const partDrafts=new Map();
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
@@ -32,11 +32,13 @@ function effectiveWeight(){
  for(const s of weights){if(s==="weapon_l"&&selected.weapon_r==="K")continue;const w=s===slot?getDraft().weight_pct:profile(s,selected[s]).weight_pct||100;mass+=(DB.shares[s]||0)*w}
  return mass;
 }
+const isR24=()=>slot==="torso"&&selected.torso==="C";
+function r24Fit(){const saved=partDrafts.get("torso/C");return {r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120)};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
  return window.SERA_INTAKE_RENDER?.render(activePreviewMode(),selected,
-   sizeMultiplier(),keepAspect,slot).catch(console.warn) ?? Promise.resolve();
+   sizeMultiplier(),keepAspect,slot,r24Fit()).catch(console.warn) ?? Promise.resolve();
 }
 function withStagedPreview(operation){
  const panel=$("intake-viewer-card");
@@ -60,7 +62,7 @@ async function updateStatsPreview(){
  photo.alt="読み込み中："+SLOT_NAMES[slot]+" / "+selected[slot];
  try{
   await withStagedPreview(async()=>{
-   await window.SERA_INTAKE_RENDER.render("icon",selected,sizeMultiplier(),keepAspect,slot);
+   await window.SERA_INTAKE_RENDER.render("icon",selected,sizeMultiplier(),keepAspect,slot,r24Fit());
    const image=await window.SERA_INTAKE_RENDER.snapshot();
    if(ticket===statsTicket&&activeTab==="stats"){
     photo.src=image;
@@ -87,9 +89,14 @@ function setTab(name){
  if(name==="output")updateOutput();
 }
 function sizeMultiplier(){
+ if(isR24())return (100+scaleDelta)/100;
  return scaleDelta>=0?1+scaleDelta/100:1/(1-scaleDelta/100);
 }
 function renderSize(){
+ for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
+ $("sizeAspect").disabled=isR24();
+ $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
+ $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
  $("sizeAspect").checked=keepAspect;
@@ -233,15 +240,15 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart()});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...(isR24()?{fit:r24Fit()}: {})});
 function rememberDraft(){
- partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth});
 }
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=0;
+ $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;if(isR24())keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&x!==0&&typeof y==="number")statPct[key]=y/x*100;
@@ -249,7 +256,7 @@ function resetDraftForPart(){
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
  const saved=partDrafts.get(slot+"/"+selected[slot]);
- if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;}
  renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
 }
@@ -265,10 +272,10 @@ function updateOutput(){
    ui_contract:"FULL BODY=NEXUS_pose+個別部位変更/サイズ、ICON=単体、STATS=単体小型+特殊効果、RECIPE=素材、ANALYSIS=X横/Y縦",
    model_ids_are_authoring_only:true,thumbnail_capture:"native_godot",capture_source:"scripts/sera_icon_background.gd"},
   source:{repository_path:source.path,sha256:source.sha256,base_commit:source.commit,
-    repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
-  equipment:{blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
+    repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.candidate?{preview_glb_sha256:source.preview_glb_sha256,native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
+  equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,
-    standard:"Native Godot SeraRig / A bounding-box normalization for edited slot"},
+    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
@@ -321,7 +328,8 @@ function init(){
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
  $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
- $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,-300,300);renderSize()});
+ $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,isR24()?0:-300,isR24()?100:300);renderSize()});
+ $("neckDepth").addEventListener("input",e=>{neckDepth=clamp(Number(e.target.value),-100,300);renderSize()});
  $("sizeAspect").addEventListener("change",e=>{keepAspect=e.target.checked;renderSize()});
  $("addMaterial").addEventListener("click",()=>{materialEntries.push({id:"scrap_low",count:0});renderMaterials()});
  $("copyIntake").addEventListener("click",copy);
@@ -332,6 +340,7 @@ function init(){
  $("distX").value="weight_pct";$("distY").value="defense";
  $("distX").addEventListener("change",drawDistribution);$("distY").addEventListener("change",drawDistribution);
  $("distSearch").addEventListener("input",drawCharts);
+ if(new URLSearchParams(location.search).get("part")==="T03"){slot="torso";selected.torso="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
  $("slot").value=slot;
  resetDraftForPart();renderPickers();setTab("rig");
 }
