@@ -230,6 +230,9 @@ def webpage(site: Path) -> None:
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>EQUIPMENT INTAKE</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
+        '<aside style="padding:10px 14px;border-bottom:1px solid #55798a">'
+        '<a href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html">新規胴体 R24-M2：装備登録・設定受付</a>'
+        '<small>（本編未登録の候補）</small></aside>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout
         + panels.group(0) + reference
         + '<script src="./godot_bridge.js"></script>'
