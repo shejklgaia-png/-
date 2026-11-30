@@ -16,3 +16,6 @@ damage_stage と age_stage は独立（1〜5）。HPが減った瞬間にはサ�
 プレイヤーHP減少・初期化・KO回復、ビットタランの個別耐久減少・BODY HP・リスポーンを接続。共有セルシェーダー以外（訓練箱/ネイティブ照明施設/特殊材質）には自動適用しない。施設向け共通API apply_environment は明示呼出しで共有シェーダーの経年のみ指定できる。全既存資産の材質移行、Texstaマスク作成・GLB受け渡し、個別プレイヤー損傷、経年保存は未実装。Android/Godot実起動・視覚品質・性能未確認。現行CI禁止を維持。
 ## 根拠
 SERA_knowledge 2026-11-30-13-texture-manual-progressive-corrosion、GRAVE R8 portal PR74。Godot 4.5 Shading language のインスタンスuniform、GeometryInstance3DのAPI。現行projectは4.7 GL Compatibility。資料と実機確認は別。
+
+### 素材メタデータ（V1）
+`sera_wear_age`: 1〜5、`sera_wear_material`: 0=鉄系、1=非鉄、2=複合材、3=保護、`sera_wear_id`: 安定した部品識別子（省略時はノードパス）。共有セル材質変換時に明示メタデータを適用。AABBの角近傍・下部に損傷/経年腐食の確率を偏らせる近似を追加。これは真の面境界/曲率/排水路を示すマスクではない。腐食の拡大半径は経年段階のみを参照し、HP低下でサビ自体が広がらないようにする。
