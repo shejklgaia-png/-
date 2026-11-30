@@ -30,3 +30,6 @@
 `docs/SERA_HTML_ARTIFACT_DELIVERY_POLICY_ja.md`
 `tools/equipment_intake/preview_runtime_check.gd`
 `tools/equipment_intake/preview_tabs_contract_self_check.py`
+
+## 2026-11-30 装備カタログ同期
+Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `PROTOTYPES` と `PROFILES` から公開ビルド時に生成する。H05/head:E は `assets/grave_h05/mesh.json` と `mesh.bin`、`detail.png` の実ハッシュを出力し、H02の出典を流用しない。正式レシピ・特殊効果は別途承認。WASM/PCKとUIを同時に再公開し、旧Web版との混在を避ける。モデル追加時は設定サイトの公開更新も作業完了条件とする。

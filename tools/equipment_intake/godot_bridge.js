@@ -40,10 +40,11 @@ function applyFields(){
  updateIconPreset();
 }
 function updateIconPreset(){
- const target=$("presetText");if(!target||document.activeElement===target)return;
- const source={repository_path:"models/storage/カメラアイ頭部.bbmodel",fingerprint:"e79a33f57e7873f313f1a803488202206d36b8785d4d5bf2951bec316ae90bff",fingerprint_algorithm:"SHA-256",name:"カメラアイ頭部",element_count:6};
+ const target=$("presetText"),ctx=window.SERA_INTAKE_CONTEXT?.();if(!ctx?.part)return;
+ const p=ctx.part;
+ const source={repository_path:p.path,fingerprint:p.sha256,fingerprint_algorithm:"SHA-256",name:p.model_name,element_count:p.element_count,...(p.runtime_mesh_sha256?{runtime_mesh_sha256:p.runtime_mesh_sha256,surface_transfer_sha256:p.surface_transfer_sha256}:{})};
  const preset={format:"SERA_ICON_PRESET_V1",version:1,source,
-  equipment:{blueprint_id:"H02",slot:lastRender.editing_slot,rig_set:String(lastRender.selected[lastRender.editing_slot]||"A")},
+  equipment:{blueprint_id:p.blueprint_id,slot:ctx.slot,rig_set:ctx.variant},
   render:{engine:"SERA Godot 4.7 GL Compatibility",camera:"orthographic_front",
     model_rotation_deg:{x:params.pitch,y:params.yaw,z:params.roll},
     model_scale:params.zoom,pan_clip:{x:params.panX,y:params.panY},
@@ -51,7 +52,9 @@ function updateIconPreset(){
       crease_degrees:80,color:"#17212F"},
     image:{width:512,height:512,background:"transparent",ui_frame_baked:false}},
   note:"SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."};
- target.value="SERA_ICON_PRESET_V1\n"+JSON.stringify(preset,null,2);
+ const text="SERA_ICON_PRESET_V1\n"+JSON.stringify(preset,null,2);
+ if(target&&document.activeElement!==target)target.value=text;
+ return text;
 }
 function response(seqExpected,type){
  return new Promise((resolve,reject)=>{
@@ -159,6 +162,6 @@ window.addEventListener("message",event=>{
    break;
  }
 });
-window.SERA_INTAKE_RENDER={render,snapshot,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady};
+window.SERA_INTAKE_RENDER={render,snapshot,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();

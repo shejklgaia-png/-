@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import html
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 import re
 import shutil
@@ -28,6 +30,11 @@ LIVE_MODELS = (
     "models/storage/Head_C.bbmodel",
     "models/storage/LowerBody_D.bbmodel",
     "models/storage/カメラアイ頭部.bbmodel",
+    "assets/grave_h05/mesh.json",
+    "assets/grave_h05/mesh.bin",
+    "assets/grave_h05/detail.png",
+    "assets/grave_h05/fastener.png",
+    *(f"assets/grave_h05/wear_{stage}.png" for stage in range(6)),
 )
 PRELOAD_RE = re.compile(r'(?:preload|load)\(\s*"res://([^"]+)"\s*\)')
 
@@ -51,8 +58,10 @@ def slim_project(stage: Path) -> list[str]:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
         copied.add(relative)
-        if src.suffix in {".gd", ".tscn", ".tres"}:
+        if src.suffix in {".gd", ".tscn", ".tres", ".gdshader", ".gdshaderinc"}:
             content = src.read_text(encoding="utf-8")
+            for match in re.finditer(r'#include\s+"res://([^"]+)"', content):
+                pending.add(Path(match.group(1)))
             for match in PRELOAD_RE.finditer(content):
                 pending.add(Path(match.group(1)))
             for match in re.finditer(r'(?:path|script)\s*=\s*"?res://([^"\n]+)', content):
@@ -88,7 +97,7 @@ advanced_options=false
 dedicated_server=false
 custom_features=""
 export_filter="all_resources"
-include_filter="*.bbmodel,*.json"
+include_filter="*.bbmodel,*.json,assets/grave_h05/mesh.bin"
 exclude_filter=""
 export_path=""
 patches=PackedStringArray()
@@ -115,6 +124,43 @@ progressive_web_app/enabled=false
     return sorted(map(str, copied))
 
 
+def canonical_dictionary(path: str, name: str) -> dict:
+    """The live catalog and stats currently use JSON-compatible GDScript literals."""
+    source = (ROOT / path).read_text("utf-8")
+    match = re.search(r"(?ms)^const " + re.escape(name) + r"(?:\s*:\s*Dictionary)?\s*=\s*(\{.*?^\})", source)
+    if not match:
+        raise ValueError(f"Missing canonical dictionary: {path}:{name}")
+    literal = re.sub(r"(?m)^\s*#.*$", "", match.group(1))
+    return json.loads(re.sub(r",\s*([}\]])", r"\1", literal))
+
+
+def reference_database() -> dict:
+    catalog = canonical_dictionary("scripts/sera_prototype_catalog.gd", "PROTOTYPES")
+    profiles = canonical_dictionary("scripts/sera_part_stats.gd", "PROFILES")
+    shares = canonical_dictionary("scripts/sera_part_stats.gd", "WEIGHT_SHARES")
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    parts = {}
+    for blueprint, spec in catalog.items():
+        slot, variant = spec["slot"], spec["rig_set"]
+        path = spec["source_model"]
+        raw = (ROOT / path).read_bytes()
+        model = json.loads(raw)
+        entry = dict(blueprint_id=blueprint, name=spec["name"], path=path,
+                     sha256=hashlib.sha256(raw).hexdigest(), commit=commit,
+                     model_name=model.get("name", Path(path).stem),
+                     element_count=len(model.get("elements", model.get("parts", []))))
+        if path == "assets/grave_h05/mesh.json":
+            entry["model_name"] = "GRAVE R13"
+            entry["runtime_mesh_sha256"] = hashlib.sha256((ROOT / "assets/grave_h05/mesh.bin").read_bytes()).hexdigest()
+            entry["surface_transfer_sha256"] = hashlib.sha256((ROOT / "assets/grave_h05/detail.png").read_bytes()).hexdigest()
+        if variant not in profiles.get(slot, {}):
+            raise ValueError(f"Missing live stat profile: {blueprint}")
+        if variant in parts.setdefault(slot, {}):
+            raise ValueError(f"Duplicate authoring variant: {slot}/{variant}")
+        parts[slot][variant] = entry
+    return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
+
+
 def webpage(site: Path) -> None:
     """Retain SERA's existing UI rules, input panels and graphics settings."""
     source = (HERE / "dist" / "SERA_Equipment_Intake_IRIS.html").read_text("utf-8")
@@ -127,6 +173,7 @@ def webpage(site: Path) -> None:
     # Guard against the old giant per-model JSON pack being embedded again.
     assert "intake-model-packs" not in data.group(0)
     json.loads(data.group(1))
+    reference = '<script type="application/json" id="intake-reference-data">' + json.dumps(reference_database(), ensure_ascii=False).replace('<', '\\u003c') + '</script>'
     css = style.group(1)
     # Hiding the old HTML WebGL canvas is NOT enough: it must be removed.
     native_layout = """
@@ -184,7 +231,7 @@ def webpage(site: Path) -> None:
         '<header><div class="title">SERA <span>EQUIPMENT INTAKE</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout
-        + panels.group(0) + data.group(0)
+        + panels.group(0) + reference
         + '<script src="./godot_bridge.js"></script>'
         + '<script src="./intake_ui.js"></script></body></html>'
     )
