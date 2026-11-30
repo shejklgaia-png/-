@@ -1,0 +1,18 @@
+# GRAVE R13 — 本編頭部装備受入（未完了）
+ユーザー承認 2026-11-30、台帳 6b300157-392f-40fe-8745-224eeaec39b0。承認済み形状 V64A-L3-Q08、T5-R13 の見た目を維持する。新しい意匠・色・性能・特殊効果は創作しない。
+
+## 保存した実データ
+approved_preview.json は Create_Tool の承認時コミット d5a1251f242fdac494e952a33c00619001b4d9cf の10ファイルの内容と Git blob SHA を含む。再取得可能なプレビュー原本。形状59部品・描画2990三角。既存Q08作者面のメタデータは1135四角面と720三角面を含む。現行の四角面限定規約を満たす編集原本ではなく、三角面をそのまま新しい制作原本として採用しない。
+`python tools/texture_studio/grave_q08/r13_intake/restore_approved_preview.py /path/to/new/output`
+復元時に各blob、圧縮/展開テクスチャ、UVのハッシュを照合する。実行は未実施。R4までのマップとR13の表面処理を保全したが、R13の全効果を正式UVへベイクした成果物ではない。
+
+## 本編への接続予定（未実装）
+- 空きID H05、head:E を候補とする。現行カタログ H01〜H04 を保持。性能は独立値未承認。既存標準頭部Aの値を暫定参照する場合も独自性能と称さない。レシピは未確定。
+- モデスタの正式編集原本を整備し、輪郭・面法線・首接続をR13承認版と照合。既存Waist/Torso/Chest/Neck/Head配下へ接続、既存ボーン・アニメーションは変更しない。
+- テクスタ正規UVにR13の陰影極性、顎下暗色帯、締結部、0〜5摩耗を反映。中性色ディテール、部位/素材ID、粗さ・金属度・発光、摩耗・色変更を分離。既存共通摩耗V1は1〜5のため0の扱いをGRAVEで明示して整合させる。
+- 承認済み形状・材質で正式GLBまたは現行読込器に適合するモデルを作成。原本同梱Icon Studioを先行提供。既存共通撮影プリセットから正式アイコンを取得。
+- 原本・Android埋め込み・SeraRig装備ローダ・カタログ・LABO製作・倉庫UID/5追加性能・NEXUS・セーブまで同一PRで接続。カタログだけのダミー登録禁止。
+- 関連規約: docs/MODEL_PART_WORKFLOW_ja.md、docs/SERA_EQUIPMENT_MODEL_LAB_INTAKE_ja.md、docs/SERA_ICON_STUDIO_HANDOFF_POLICY_ja.md、docs/EQUIPMENT_PAINT_CONTRACT_ja.md、docs/SERA_SURFACE_WEAR_CONTRACT_ja.md。CI・画像生成禁止。
+
+## 今回の制約
+GitHub connectorはソースを取得・保存可能。コンテナでGitHub DNS解決不可、Blender/Godot実行ファイルなし。正式制作・Icon Studio・本編反映を確認済みとしない。ゲーム実行ファイル、装備カタログ、既存原本を変更していない。ナレッジ2026-11-30-16-texture-manual-fixed-step-reliefとR13承認台帳を引き継ぐ。
