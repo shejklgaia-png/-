@@ -319,14 +319,9 @@ def build_part(spec, mats):
             a,b,c=(obj.data.vertices[i].co for i in tri.vertices)
             if (b-a).cross(c-a).length<1e-12:
                 raise ValueError("cleanup left degenerate triangle: "+obj.name)
-    if "normal_finish" in spec:
-        apply_normal_finish(obj, spec["normal_finish"])
-    elif spec.get("weighted_normals", width > 0):
-        for face in obj.data.polygons:
-            face.use_smooth = True
-        mod = obj.modifiers.new("Weighted normals", 'WEIGHTED_NORMAL')
-        mod.keep_sharp = True
-        apply_modifier(obj, mod)
+    # SERA_FLAT_SHADING_V1: new/modified models use true face normals.
+    # Legacy design finish settings do not override the current user policy.
+    apply_normal_finish(obj, {"mode": "flat"})
     obj.data.materials.append(mats[spec["material"]])
     for key in ("sera_paint_region_id", "sera_paint_material_id"):
         if key in spec:
