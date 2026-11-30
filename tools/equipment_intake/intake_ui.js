@@ -95,6 +95,7 @@ function sizeMultiplier(){
 function renderSize(){
  for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
  $("sizeAspect").disabled=isR24();
+ $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
@@ -239,7 +240,7 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart()});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...(isR24()?{fit:r24Fit()}: {})});
 function rememberDraft(){
  partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth});
 }
