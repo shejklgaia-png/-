@@ -1,3 +1,6 @@
+## 2026-11-30 — SERA_SURFACE_WEAR_V1
+- GRAVE R8の5段階のピクセル摩耗を共通制作仕様化。戦闘損傷（残HP/耐久率80/60/40/20%）と経年劣化を分離。共通セルシェーダーの既存不透明パスへ固定ローカル座標の近似を追加し、プレイヤーHP・ビットタラン部位耐久/全体HP・復帰に接続。既存塗装/発光/輪郭/数値/衝突を保持。正式Texstaマスク、ネイティブ材質の移行、個別プレイヤーHP・経年保存、実機画質は未実装/未確認。CI・テスト・画像生成なし。詳細 docs/SERA_SURFACE_WEAR_CONTRACT_ja.md。
+
 ## 2026-11-30 — Scrap recovery terminal UI
 - Native industrial terminal layout: target selection, live recovery summary, four explicit process slots, cost gauge, stage-selectable residual scan and two-column process library; save remains per profile and boss.
 - Material bars compare remaining and initial quantities; charge, heat and exposure show real simulation values. Preserve scroll on edit and in-session drafts when switching targets. No change to rewards or simulation coefficients; still prediction only. Tap controls, no drag or 3D preview. Existing game version retained for UI-only change. Runtime/CI tests not run.

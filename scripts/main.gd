@@ -349,6 +349,7 @@ const SERA_SCRIPT = preload("res://scripts/sera_rig.gd")
 const PART_STATS = preload("res://scripts/sera_part_stats.gd")
 const TARGET_MOTION_SCRIPT = preload("res://scripts/training_target_motion.gd")
 const TARGET_PARTS_SCRIPT = preload("res://scripts/target_parts.gd")
+const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const OUTLINE_SCRIPT = preload("res://scripts/sera_view_edges.gd")
 # Shared screen projection and directional rules for new flick actions.
 const FLICK_DIRECTION_POLICY = preload("res://scripts/flick_direction_policy.gd")
@@ -767,6 +768,7 @@ func _load_part_stats() -> void:
     rig.call("set_heavy_slide_run_enabled", str(part_stats.get("run_motion", "run")) == "slide")
     rig.call("set_melee_attack_speed_scale", float(part_stats.get("attack_motion_speed_mult", 1.0)))
     player_hp = float(part_stats.get("max_hp", 800.0))
+    SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
     rig.call("set_equipment_motion_scales", float(part_stats.get("damage_time_mult", 1.0)),
         float(part_stats.get("guard_speed_mult", 1.0)),
         float(part_stats.get("guard_transition", 0.095)),
@@ -856,6 +858,7 @@ func _take_test_damage(raw: float) -> void:
     var final_damage: float = raw * (
         1.0 - clampf(float(part_stats.get("defense", 0.16)), 0.0, 0.90))
     player_hp = maxf(0.0, player_hp - final_damage)
+    SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
     _refresh_player_hp_bar()
     incoming_damage_remaining = 0.75
     if incoming_damage_label != null:
@@ -912,6 +915,7 @@ func _tick_training_ko(delta: float) -> void:
     if training_ko_remaining > 0.0:
         return
     player_hp = float(part_stats.get("max_hp", 800.0))
+    SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
     energy = TEST_EN_MAX
     shield = TEST_SH_MAX
     energy_exhausted = false
@@ -2229,6 +2233,8 @@ func _target_health_cap() -> int:
 
 func _refresh_hp_bar() -> void:
     var maximum: int = _target_health_cap()
+    if is_instance_valid(target_parts) and target_parts.has_method("set_body_wear"):
+        target_parts.call("set_body_wear", target_hp, maximum)
     NUMERIC_HUD.present_target_health(
         hp_label, hp_fill, target_hp, maximum, TARGET_HP_BAR_WIDTH)
     if clean_training_hud != null:

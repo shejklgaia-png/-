@@ -13,3 +13,6 @@
 - 保存はスロット内の装備set・領域・素材単位。個別のクラフトUID別塗装、全身一括プリセットは未実装。
 ## 根拠
 SERA_knowledge: 2026-11-30-05-texture-manual-paint-runtime, 2026-11-30-05-texture-manual-grave-finish, 2026-11-29-20-texture。実機未検証。
+
+## 共通摩耗（2026-11-30）
+- [SERA_SURFACE_WEAR_V1](SERA_SURFACE_WEAR_CONTRACT_ja.md) を新規・改修装備の必須契約とする。塗装色・摩耗マスク・素材別腐食・戦闘ダメージ段階を独立保持し、レンズ・発光とパネル線の可読性を保護。旧資産の暫定ランタイムと正式UVベイクを区別する。
