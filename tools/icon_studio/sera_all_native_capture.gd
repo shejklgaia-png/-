@@ -71,8 +71,8 @@ func _run() -> void:
         deg_to_rad(float(degrees.get("y", 0.0))),
         deg_to_rad(float(degrees.get("z", 0.0)))), EULER_ORDER_XYZ)
     var pan_clip := Vector3(float(pan.get("x", 0.0)), float(pan.get("y", 0.0)), 0.0)
-    if Catalog.PROTOTYPES.size() != 19:
-        _fail("Expected 19 actual equipment blueprints")
+    if Catalog.PROTOTYPES.size() != Catalog.ORDER.size():
+        _fail("Equipment blueprint catalog/order mismatch")
         return
     var rig: Node3D = RigScript.new()
     root.add_child(rig)
@@ -352,8 +352,8 @@ func _run() -> void:
         count += 1
         portrait.queue_free()
         await process_frame
-    if count != 19:
+    if count != Catalog.ORDER.size():
         _fail("Expected all nineteen live model captures")
         return
-    print("SERA_NATIVE_EQUIPMENT_BATCH_PASS count=19 profiles=3 images=57 NEXUS_pose=true approved_preset=true")
+    print("SERA_NATIVE_EQUIPMENT_BATCH_PASS count=%d profiles=3 images=%d NEXUS_pose=true approved_preset=true" % [count, count * 3])
     quit(0)

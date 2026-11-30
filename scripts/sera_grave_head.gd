@@ -147,7 +147,10 @@ static func apply_wear(piece: MeshInstance3D, damage_stage: int, age_stage: int 
         if age != int(piece.get_meta("sera_grave_age", 0)):
             var texture: Texture2D = _map("wear_" + str(age))
             if texture != null:
-                for candidate in [piece.material_override, piece.get_meta("sera_paint_original_material", null)]:
+                var candidates: Array = [piece.material_override]
+                if piece.has_meta("sera_paint_original_material"):
+                    candidates.append(piece.get_meta("sera_paint_original_material"))
+                for candidate in candidates:
                     if candidate is ShaderMaterial:
                         (candidate as ShaderMaterial).set_shader_parameter("age_tex", texture)
                 piece.set_meta("sera_grave_age", age)

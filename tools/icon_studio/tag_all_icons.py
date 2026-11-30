@@ -127,6 +127,14 @@ def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
         "outline": "NEXUS RGB ID + shaders/sera_icon_capture_visible_id_ink.gdshader + scripts/sera_base_facility_crease_geometry.gd + shaders/sera_icon_capture_convex_ink.gdshader",
         "lighting": "scripts/main.gd::_build_world",
     }
+    if id_ == "H05" and source_path == "assets/grave_h05/mesh.json":
+        if model.get("format") != "SERA_GRAVE_RUNTIME_ARRAY_V1" or len(model.get("parts", [])) != 59:
+            raise ValueError("Invalid GRAVE runtime source")
+        record["source"].update(
+            name="GRAVE R13", element_count=59,
+            runtime_mesh_sha256=hashlib.sha256((model_path.parent / "mesh.bin").read_bytes()).hexdigest(),
+            surface_transfer_sha256=hashlib.sha256((model_path.parent / "detail.png").read_bytes()).hexdigest(),
+        )
     # Every captured part uses the exact camera, framing, and outline preset.
     png = path.read_bytes()
     if not png.startswith(PNG_SIGNATURE) or png[12:16] != b"IHDR":

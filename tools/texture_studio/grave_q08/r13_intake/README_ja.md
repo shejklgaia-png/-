@@ -1,4 +1,4 @@
-# GRAVE R13 — 本編頭部装備受入（未完了）
+# GRAVE R13 — 本編頭部装備受入（履歴・実装記録）
 ユーザー承認 2026-11-30、台帳 6b300157-392f-40fe-8745-224eeaec39b0。承認済み形状 V64A-L3-Q08、T5-R13 の見た目を維持する。新しい意匠・色・性能・特殊効果は創作しない。
 
 ## 保存した実データ
@@ -42,3 +42,9 @@ GitHub connectorはソースを取得・保存可能。コンテナでGitHub DNS
 - runtime_geometry.json SHA256 e9ebc38b00e93936d0b0f70f1564aa57a2548462ad062e535320be83ca15c00e、runtime_uv.f32 SHA256 a0c32c272a291821433837d0a3c5e6959d3b3cedfac096bd4d0f95d4867d4a84。
 - build_runtime_glb.pyを実取得した転写データに対してローカル実行し、GRAVE_H05_R13.glb (1,036,312 bytes、SHA256 c5093be5d65a94a12993eb53f678f6801b37d14da1be0a7314031f86af910273)、59メッシュ・2990三角、winding調整0を生成。これは新規造形ではなく実成果物の形式変換。復元コマンド: python build_runtime_glb.py <artifact展開先>/r13_texture_transfer GRAVE_H05_R13.glb
 - 確認用GLBは整備済み0の標準色を埋め込む。独立色変更・経年摩耗・HP損傷のシェーダー統合には別マップを用いる。GLB本体はローカル出力でGitHubの本編アセットにはまだ転送していない。Godot実読込は編集原本のみ確認済み、軽量版は未確認。正式アイコン、装備接続、mainマージ未完。ゲームCI・画像生成なし。
+
+## 2026-11-30 本編接続・Godot実撮影
+- 実転写データから頂点・法線・UVを32-byte float配列化。assets/grave_h05 の10ファイルをSHA照合して945fa3174da916e17fb303fa6ac24b22f08127fbへ登録。確認用GLBの焼付色ではなく、中性色ディテールと独立マップを使用。59部品・2990三角。
+- d140491565e8a0f026e3fdb0831d712cb2dee90a: H05/HEAD Eを既存Headへ接続。標準頭部と同じ高さ0.39m、ボーン不変。塗装保存・粗さ/金属度・ボルト保護・経年0〜5/HP損傷独立。性能はA相当、製作は既存暫定無料経路（独自レシピ未指定）。Androidバイナリ/JSON export対象。
+- 専用撮影PR1543 run 46405548905 job 141802812870: Godot 4.7.2 GL Compatibilityで59 mesh、NEXUS_pose、既存共通プリセットの512/82/96px全3PNG実撮影成功。来歴付与が旧bbmodel限定パス検証で停止したためpartial artifact 15372150456を回収。512px実画像目視、全3PNGの透過・寸法・CRCを確認、元IDATを変えず来歴を補完。H05限定のパス/ID/ハッシュ検証を追加。撮影終了時の既存outline teardown警告も記録（ゲーム内影響未確認）。再撮影不要。
+- 2048px転写の中心サンプルなし5微細面、UV重複候補181、Android実機の性能/戦闘/換装・経年変化のUIは未検証。正式レシピ/固有性能/新規経年UIは未指定。ゲームCI・テスト・画像生成は実施しない。
