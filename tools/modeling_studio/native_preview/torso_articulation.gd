@@ -41,6 +41,7 @@ var shoulder_up: Array[float] = [0.0, 0.0]
 var shoulder_forward: Array[float] = [0.0, 0.0]
 const SHOULDER_CHEST_FOLLOW: float = 0.7
 var weights: Array[float] = [0.30, 0.34, 0.36]
+var retarget_rotations: Array[Vector3] = []
 
 func setup(model: Node3D) -> bool:
     root = model
@@ -125,6 +126,8 @@ func apply() -> void:
     for i in range(1,4):
         var w: float = weights[i-1] if current_joint == -1 else (1.0 if current_joint == i-1 else 0.0)
         frames[i].basis = rest[i] * Basis.from_euler(Vector3(deg_to_rad(pitch_deg*w),0,deg_to_rad(-side_deg*w)))
+        if retarget_rotations.size() == 3:
+            frames[i].basis = rest[i] * Basis.from_euler(retarget_rotations[i-1],EULER_ORDER_ZYX)
     # The middle shell rotates by half of the adjacent frame's local bend.
     # All three shells remain rigid and concentric at the shared joint pivot.
     if floating_collars.size() == 3:
@@ -133,21 +136,22 @@ func apply() -> void:
             var half := Quaternion.IDENTITY.slerp(relative.get_rotation_quaternion(),0.5)
             floating_collars[i].basis = floating_rest[i] * Basis(half)
     var overlaps: PackedStringArray = []
+    var root_inv: Transform3D = root.global_transform.affine_inverse()
     for i in range(3):
-        var a: Vector3 = lower[i].global_position
-        var b: Vector3 = upper[i].global_position
+        var a: Vector3 = root_inv * lower[i].global_position
+        var b: Vector3 = root_inv * upper[i].global_position
         var gap: float = a.distance_to(b)
         if gap < 0.00001:
             continue
         var y: Vector3 = (b-a)/gap
-        var x: Vector3 = lower[i].global_basis.x.normalized()
+        var x: Vector3 = (root_inv.basis * lower[i].global_basis.x).normalized()
         x = (x-y*x.dot(y)).normalized()
         if x.length_squared()<0.01:
-            x = lower[i].global_basis.z.cross(y).normalized()
+            x = (root_inv.basis * lower[i].global_basis.z).cross(y).normalized()
         var z: Vector3 = x.cross(y).normalized()
         var orient := Basis(x,y,z)
-        guides[i].global_transform = Transform3D(orient,a)
-        tongues[i].global_transform = Transform3D(orient,b)
+        guides[i].global_transform = root.global_transform * Transform3D(orient,a)
+        tongues[i].global_transform = root.global_transform * Transform3D(orient,b)
         var overlap: float = maxf(0.0, minf(SLIDE_LENGTH, gap)-maxf(0.0,gap-SLIDE_LENGTH))
         var state: String = "" if gap >= SLIDE_LENGTH and overlap >= 0.008 else " !"
         overlaps.append("%d: %.1f mm%s" % [i+1,overlap*1000.0,state])
@@ -278,3 +282,19 @@ func set_shoulder(side: int, up: float, forward: float) -> void:
             var target: float = 0.006-0.004*shoulder_forward[i]/12.0
             var pos: Vector3 = base.origin + Vector3(sign_x*(target-min_x),0,0)
             sternum_slides[i].transform = Transform3D(basis,pos)
+
+# Source local angle changes, expressed in the aligned bind axes.
+# Preserve independently authored torso and chest. Constrain combined magnitudes,
+# not just the signed sum (opposite bends may otherwise exceed clearance).
+func set_retarget_pose(ab: Vector3, ch: Vector3) -> void:
+    var px: float = absf(ab.x)+absf(ch.x)
+    var pmax: float = deg_to_rad(30.0 if ab.x+ch.x >= 0.0 else 24.0)
+    var pscale: float = minf(1.0,pmax/maxf(px,0.000001))
+    var rs: float = minf(1.0,deg_to_rad(24.0)/maxf(absf(ab.z)+absf(ch.z),0.000001))
+    var a := Vector3(ab.x*pscale,0.0,ab.z*rs)
+    var c := Vector3(ch.x*pscale,0.0,ch.z*rs)
+    retarget_rotations = [a*0.6,a*0.4,c]
+    pitch_deg = rad_to_deg(a.x+c.x)
+    side_deg = -rad_to_deg(a.z+c.z)
+    current_joint = -1
+    apply()

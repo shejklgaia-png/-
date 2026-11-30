@@ -86,9 +86,13 @@ def main():
             assert oblique <= names, sorted(oblique-names)
             req["oblique_armor_nodes"]=sorted(oblique)
         if req.get("require_underlap"):
-            lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in range(4) for side in ("R","L")}
+            lap={f"Core_Liner_Oblique_Underlap_{i}_{side}" for i in range(3) for side in ("R","L")} | {f"Rear_Lateral_Lap_{i}_{side}" for i in (range(1,4) if req.get("require_rear_return_removed") else range(4)) for side in ("R","L")}
             assert lap <= names, sorted(lap-names)
             req["underlap_nodes"]=sorted(lap)
+        if req.get("require_rear_return_removed"):
+            removed={f"Rear_Lateral_Lap_0_{side}" for side in ("R","L")}
+            assert req.get("require_underlap") and not (removed & names), "Rear return still present"
+            req["removed_rear_return_nodes"]=sorted(removed)
         if req.get("require_upper_split"):
             split={f"Oblique_Upper_{kind}_{side}" for kind in ("Front","Middle","Rear") for side in ("R","L")} | {f"{prefix}_{kind}_{side}" for prefix in ("Flank_Upper","Oblique_0_Upper","Core_Liner_Oblique_Underlap_0") for kind in ("Middle","Rear") for side in ("R","L")}
             assert split <= names, sorted(split-names)
