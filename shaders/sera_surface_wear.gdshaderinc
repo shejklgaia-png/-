@@ -2,6 +2,8 @@
 // x = combat damage stage, y = age stage, z = stable seed, w = pixel size.
 instance uniform vec4 sera_wear_state = vec4(1.0, 1.0, 0.0, 0.0022);
 instance uniform int sera_wear_material = 0; // steel, nonferrous, composite, protected
+instance uniform vec3 sera_wear_min = vec3(0.0);
+instance uniform vec3 sera_wear_max = vec3(0.0);
 varying vec3 sera_wear_position;
 varying vec3 sera_wear_normal;
 
@@ -36,7 +38,12 @@ vec4 sera_surface_wear(vec3 base) {
     float grain = sera_wear_hash(vec3(uv, seed + 3.0));
     float rough = 1.0;
     vec3 col = base;
-    float active = step(1.0 - 0.055 * severity, patch);
+    // Second-nearest AABB plane approximates exposed corners/edges, not curvature.
+    vec3 gap = max(min(sera_wear_position-sera_wear_min,sera_wear_max-sera_wear_position),vec3(0.0)) /
+        max(sera_wear_state.w,0.001);
+    float edge_distance = max(min(gap.x,gap.y),min(max(gap.x,gap.y),gap.z));
+    float edge_bias = 1.0-smoothstep(1.0,6.0,edge_distance);
+    float active = step(1.0 - (0.045+0.065*edge_bias) * severity, patch);
     vec2 center = vec2(3.0 + floor(sera_wear_hash(vec3(block, seed + 7.0)) * 7.0),
         3.0 + floor(sera_wear_hash(vec3(block, seed + 11.0)) * 7.0));
     float radius = 0.9 + severity * 0.85;
@@ -57,8 +64,10 @@ vec4 sera_surface_wear(vec3 base) {
     col = mix(col, substrate * 1.35, lip * 0.48 * step(center.y,f.y));
     rough *= 1.0 - 0.64 * max(chip,pit);
     if (age >= 2.0 && sera_wear_material != 2) {
-        float corrosion = step(1.0 - age*0.075, patch);
-        float bloom = corrosion * step(dist, radius * 1.48 + grain);
+        float lower = 1.0-clamp((sera_wear_position.y-sera_wear_min.y)/max(sera_wear_max.y-sera_wear_min.y,0.001),0.0,1.0);
+        float corrosion = step(1.0 - age*(0.055+0.035*edge_bias+0.025*lower), patch);
+        float age_radius = 0.9+age*0.85;
+        float bloom = corrosion * step(dist, age_radius * 1.48 + grain);
         vec3 oxide = sera_wear_material == 0 ? vec3(0.28,0.105,0.036) : vec3(0.53,0.55,0.52);
         vec3 old_oxide = sera_wear_material == 0 ? vec3(0.105,0.043,0.021) : vec3(0.28,0.30,0.29);
         // On Godot Y-up meshes the X/Y and Z/Y projections are vertical.
