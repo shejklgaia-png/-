@@ -5,6 +5,7 @@ const Solver = preload("res://tools/modeling_studio/native_preview/torso_articul
 var alignment: Basis = Basis(Vector3.UP, PI)
 const BASE_FIT: float = 0.8125
 const STANDARD_DEPTH: float = 0.065
+var rig_space: Node3D
 var model: Node3D
 var solver
 var nodes: Dictionary = {}
@@ -17,6 +18,7 @@ var meshes: Array = []
 var valid: bool = false
 
 func setup(rig: Node3D) -> bool:
+    rig_space = rig
     var bones: Dictionary = rig.get("bones")
     var bind: Dictionary = rig.get("bind_rotations")
     for uid in bones:
@@ -96,5 +98,5 @@ func apply_fit(size_pct: float, depth_pct: float, move_bones: bool) -> void:
     if move_bones:
         var neck: Node3D = nodes["Neck"]
         original_bone_transforms["Neck"] = neck.transform
-        neck.global_position = collar.to_global(Vector3(0,rim,0)) - collar.global_basis.y.normalized() * STANDARD_DEPTH * clampf(depth_pct,-100.0,300.0)/100.0
+        neck.global_position = collar.to_global(Vector3(0,rim,0)) - collar.global_basis.y.normalized() * (STANDARD_DEPTH * rig_space.global_basis.y.length()) * clampf(depth_pct,-100.0,300.0)/100.0
     model.show()
