@@ -35,3 +35,10 @@ GitHub connectorはソースを取得・保存可能。コンテナでGitHub DNS
 - 軽量ランタイム用 runtime_geometry.json は2990描画三角、部品ID、材質、頂点/法線/UVを保持。右頬内部のvertex22のみ承認済み制作修正と一致させ、修正面の法線を再計算。転写レポートに元と派生UVのSHA、修正箇所を記録する。
 - 本編用コード commit 229442b5c4697e1ef93ba55a4342c820789144bb、専用制作 head 7820d6b13ea71f7e1fb43f1b088422e4f4ccd65f、再制作 run 46387438861。結果未取得。実ゲーム用GLB/材質・アイコン・装備登録未完了。
 - 再発防止: 原本メッシュの微修正時は関連するUV面積と対応表を確認し、退化UVを見逃さない。元UVと派生UVを明確に区別し、不要な全展開は避ける。ローカルraw GitHub再取得はDNS解決不能、専用制作経路を使用。
+
+## 修正後の実転写成果物・軽量GLB
+- run 46387438861 success、artifact 15360764065 (7,856,631 bytes) を取得。ZIP 58件 CRC正常、3解像度×10枚全30マップとruntime geometry/UVの報告SHA256一致。
+- UV面積ゼロ0、実形状最小三角面積 6.2499975e-7 m²。解像度512/1024/2048の中心サンプルなし三角面数は178/9/5、重複候補19/43/181。2048を品質基準とし、残る微細5面の扱いと実見え方は未承認。重複候補は共有辺も含む。
+- runtime_geometry.json SHA256 e9ebc38b00e93936d0b0f70f1564aa57a2548462ad062e535320be83ca15c00e、runtime_uv.f32 SHA256 a0c32c272a291821433837d0a3c5e6959d3b3cedfac096bd4d0f95d4867d4a84。
+- build_runtime_glb.pyを実取得した転写データに対してローカル実行し、GRAVE_H05_R13.glb (1,036,312 bytes、SHA256 c5093be5d65a94a12993eb53f678f6801b37d14da1be0a7314031f86af910273)、59メッシュ・2990三角、winding調整0を生成。これは新規造形ではなく実成果物の形式変換。復元コマンド: python build_runtime_glb.py <artifact展開先>/r13_texture_transfer GRAVE_H05_R13.glb
+- 確認用GLBは整備済み0の標準色を埋め込む。独立色変更・経年摩耗・HP損傷のシェーダー統合には別マップを用いる。GLB本体はローカル出力でGitHubの本編アセットにはまだ転送していない。Godot実読込は編集原本のみ確認済み、軽量版は未確認。正式アイコン、装備接続、mainマージ未完。ゲームCI・画像生成なし。
