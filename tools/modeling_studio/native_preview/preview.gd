@@ -186,6 +186,9 @@ func _web_command(args: Array) -> void:
                 extent = maxf(2.5,2.5+(trial.size_percent-100.0)*0.007)
                 diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
                 _view()
+        "neck_depth":
+            if trial != null and args.size() == 2:
+                trial.set_neck_depth_percent(float(args[1]))
         "speed":
             if trial != null and args.size() == 2:
                 trial.speed = clampf(float(args[1]),0.1,2.0)
@@ -235,6 +238,7 @@ func _web_command(args: Array) -> void:
             pan = Vector2.ZERO
             if trial != null:
                 trial.elapsed = 0.0
+                trial.set_neck_depth_percent(RetargetTrial.DEFAULT_NECK_DEPTH_PERCENT)
                 trial.set_size_percent(RetargetTrial.DEFAULT_SIZE_PERCENT)
                 extent = maxf(2.5,2.5+(trial.size_percent-100.0)*0.007)
                 diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
