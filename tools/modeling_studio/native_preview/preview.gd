@@ -119,8 +119,8 @@ void fragment() {
         if candidate.setup(orbit,model_root,articulation):
             trial = candidate
             trial.root.position = Vector3(0,-1.15,0)
-            extent = 2.5
-            diameter = 2.75
+            extent = maxf(2.5,2.5+(trial.size_percent-100.0)*0.007)
+            diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
             yaw = 180.0
         else:
             push_error("Standard FK trial could not be initialized")
@@ -235,9 +235,9 @@ func _web_command(args: Array) -> void:
             pan = Vector2.ZERO
             if trial != null:
                 trial.elapsed = 0.0
-                trial.set_size_percent(100.0)
-                extent = 2.5
-                diameter = 2.75
+                trial.set_size_percent(RetargetTrial.DEFAULT_SIZE_PERCENT)
+                extent = maxf(2.5,2.5+(trial.size_percent-100.0)*0.007)
+                diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
             elif articulation != null:
                 articulation._set_pose(0,0)
                 articulation.set_shoulder(-1,0,0)
