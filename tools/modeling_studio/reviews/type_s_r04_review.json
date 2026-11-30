@@ -29,5 +29,12 @@
     ]
   },
   "visual": "Actual eight-view contact sheet examined. Visor wraps around but remains visibly faceted, forehead crown has a hollow/step impression. Shin silhouette now notched but side still bulky and geometry has excess breaks; shoulder/forearm and torso proportions remain unlike reference. Silhouette quality effectively unchanged. Not accepted.",
-  "checks": "All listed review artifact SHA256 hashes match. Godot import reports 61 meshes. Design JSON quad count verified, actual BLEND face arity not independently read. Interference candidates unclassified; motion not evaluated. Runner knowledge snapshot unavailable, preauthoring connector review performed."
+  "checks": "All listed review artifact SHA256 hashes match. Godot import reports 61 meshes. Actual BLEND independently inspected via embedded SDNA Mesh records and poly_offset_indices arrays: 61 meshes, 1978 faces with exactly four corners, no other face arity. Design JSON agrees. Interference candidates unclassified; motion not evaluated. Runner knowledge snapshot unavailable, preauthoring connector review performed.",
+  "blend_face_arity": {
+    "method": "Read 64-bit little endian BLENDER-v405 file block headers and SDNA Mesh fields; resolve saved poly_offset_indices pointer; validate first offset 0, last equals totloop; count successive differences for all 61 Mesh datablocks",
+    "counts": {
+      "4": 1978
+    },
+    "meshes": 61
+  }
 }
