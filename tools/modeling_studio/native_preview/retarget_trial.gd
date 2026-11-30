@@ -14,6 +14,8 @@ var clips: Dictionary = {}
 var sockets: Array[Node3D] = []
 var neck_socket: Node3D
 var fit_scale: float = 0.8125
+# Modesta chest faces +Z; the original Standard's feet/front face -Z.
+var axis_alignment: Basis = Basis(Vector3.UP,PI)
 var current: String = "Wait_motion"
 var elapsed: float = 0.0
 var playing: bool = true
@@ -64,7 +66,7 @@ func setup(host: Node3D, model: Node3D, articulation) -> bool:
         return false
     # Parent under the original moving pelvis; use a fixed uniform fit.
     torso.reparent(by_name["Waist"],false)
-    torso.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*fit_scale),Vector3.ZERO)
+    torso.transform = Transform3D(axis_alignment.scaled(Vector3.ONE*fit_scale),Vector3.ZERO)
     for mesh in body_parts:
         mesh.hide()
     apply(0.0)
@@ -101,7 +103,7 @@ func _add(entry: Variant, parent: Node3D, parent_origin: Vector3, groups: Dictio
         mesh.position = (_to_v3(e.get("origin",[0,0,0]))-parent_origin)*UNIT
         parent.add_child(mesh)
         original_parts.append(mesh)
-        if name in ["Torso_Mesh","Chest_Mesh","Shoulder_R_Mesh","Shoulder_L_Mesh"]:
+        if name in ["Torso_Mesh","Chest_Mesh"]:
             body_parts.append(mesh)
 
 func _mesh(e: Dictionary) -> MeshInstance3D:
@@ -255,7 +257,7 @@ func apply(t: float) -> void:
         return
     var clip: Dictionary = clips[current]
     var length: float = float(clip["length"])
-    var sample: float = fposmod(t,length+0.35) if length > 0.0 else 0.0
+    var sample: float = fposmod(t,length+(0.0 if bool(clip["looped"]) else 0.35)) if length > 0.0 else 0.0
     sample = minf(sample,length)
     var tracks: Dictionary = clip["tracks"]
     # Reconstruct authored pose from bind each frame, not the previous corrected pose.
@@ -271,28 +273,30 @@ func apply(t: float) -> void:
     for mesh in body_parts:
         mesh.visible = not linked
     if not linked:
+        metrics = current + " | 元モデル"
         return
-    var abdomen := _relative("Torso")
-    var chest := _relative("Chest")
+    var abdomen := axis_alignment.inverse()*_relative("Torso")*axis_alignment
+    var chest := axis_alignment.inverse()*_relative("Chest")*axis_alignment
     # Read source block angles in their parent coordinate systems; pitch/roll only.
     # 60/40 split for original Torso; source Chest owns the third joint.
     var ab := abdomen.get_euler(EULER_ORDER_ZYX)
     var ch := chest.get_euler(EULER_ORDER_ZYX)
-    var pitch: float = clampf(rad_to_deg(ab.x+ch.x),-24.0,30.0)
-    var side: float = clampf(-rad_to_deg(ab.z+ch.z),-24.0,24.0)
     solver.set_retarget_pose(ab,ch)
     for i in range(2):
-        var suffix: String = "R" if i == 0 else "L"
+        # With the 180-degree axis alignment, the source +X side
+        # corresponds to the target -X socket. Match spatial side, not label.
+        var suffix: String = "L" if i == 0 else "R"
         var sign_x: float = 1.0 if i == 0 else -1.0
-        var shoulder := _relative("Shoulder_"+suffix).get_euler(EULER_ORDER_YXZ)
+        var shoulder := (axis_alignment.inverse()*_relative("Shoulder_"+suffix)*axis_alignment).get_euler(EULER_ORDER_YXZ)
         solver.set_shoulder(i,rad_to_deg(shoulder.z)*sign_x,-rad_to_deg(shoulder.y)*sign_x)
-        # Preserve original arm orientation/forearm/weapon path orientation;
-        # translate upper-arm root to real socket outer face, no double rotation.
+        # Preserve the source shoulder-pad and arm alignment together.
+        # Translate their common parent until the upper-arm pivot meets the socket.
         var arm: Node3D = by_name["UpperArm_"+suffix]
-        arm.global_position = sockets[i].to_global(arm_anchors[i])
+        var shoulder_group: Node3D = by_name["Shoulder_"+suffix]
+        shoulder_group.global_position += sockets[i].to_global(arm_anchors[i])-arm.global_position
     var neck: Node3D = by_name["Neck"]
     neck.global_position = neck_socket.to_global(neck_anchor)
-    metrics = "%s %.2fs | 腹部 %.1f° / %.1f° | 胸部 %.1f° / %.1f° | R %.1f° / %.1f° L %.1f° / %.1f°" % [current,sample,rad_to_deg(ab.x),rad_to_deg(ab.z),rad_to_deg(ch.x),rad_to_deg(ch.z),solver.shoulder_up[0],solver.shoulder_forward[0],solver.shoulder_up[1],solver.shoulder_forward[1]]
+    metrics = "%s %.2fs | 腹部 %.1f° / %.1f° | 胸部 %.1f° / %.1f° | R %.1f° / %.1f° L %.1f° / %.1f°" % [current,sample,rad_to_deg(ab.x),rad_to_deg(ab.z),rad_to_deg(ch.x),rad_to_deg(ch.z),solver.shoulder_up[1],solver.shoulder_forward[1],solver.shoulder_up[0],solver.shoulder_forward[0]]
 
 func _relative(name: String) -> Basis:
     var node: Node3D = by_name[name]
