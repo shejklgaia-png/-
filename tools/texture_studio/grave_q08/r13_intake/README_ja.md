@@ -16,3 +16,9 @@ approved_preview.json は Create_Tool の承認時コミット d5a1251f242fdac49
 
 ## 今回の制約
 GitHub connectorはソースを取得・保存可能。コンテナでGitHub DNS解決不可、Blender/Godot実行ファイルなし。正式制作・Icon Studio・本編反映を確認済みとしない。ゲーム実行ファイル、装備カタログ、既存原本を変更していない。ナレッジ2026-11-30-16-texture-manual-fixed-step-reliefとR13承認台帳を引き継ぐ。
+
+## 2026-11-30 制作経路の復旧
+- 専用モデスタ制作PR #1540（https://github.com/shejklgaia-png/-/pull/1540）を開始。入力commit ca3215530aa3d8a7b61585ba2c06b22fe0327df3。
+- 承認R13の59部品・2990描画三角を同じ平面内で各3四角へ細分割し、共有辺の中点を共有する編集原本候補（8970四角面）。元頂点と部品変換を保持し、輪郭を意図的に変更しない。法線再構築・実レンダーは制作成果物で確認する必要がある。
+- 高密度編集原本はAndroidに直接採用しない。承認済み軽量2990三角描画参照、既存UV、R13表面処理はapproved_preview.jsonで保持。編集原本とランタイム派生メッシュを別管理する。
+- 制作run 46383507167 の起動を確認（queued）。BLEND/GLB・実画像・正式UVは未取得。PR1539は引き続きdraft、ゲーム側登録は未実施。専用制作PRをmainへマージしない。
