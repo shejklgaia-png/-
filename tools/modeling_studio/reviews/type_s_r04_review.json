@@ -1,0 +1,33 @@
+{
+  "format": "TYPE_S_R04_REVIEW_V1",
+  "run": 46413343282,
+  "artifact": 15375182613,
+  "source_commit": "95bae304f678a8832ad1c05f3d2d0b0c0e0dc659",
+  "model_sha256": "04699f58f54cb0fe577516127b4f38ce42f4f1d6bf6effd016c40901b82d3b36",
+  "parts": 61,
+  "design_quads": 1978,
+  "triangles": 3956,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "interference_candidates": 107,
+  "metric": {
+    "method": "Same normalized bounding-box silhouette approximation as R03 review; original resized 1408x1056, reference min RGB<210, actual render alpha>127, height 600",
+    "views": [
+      "front",
+      "right",
+      "back"
+    ],
+    "r03": [
+      81.66,
+      85.63,
+      83.54
+    ],
+    "r04": [
+      81.47,
+      85.39,
+      83.57
+    ]
+  },
+  "visual": "Actual eight-view contact sheet examined. Visor wraps around but remains visibly faceted, forehead crown has a hollow/step impression. Shin silhouette now notched but side still bulky and geometry has excess breaks; shoulder/forearm and torso proportions remain unlike reference. Silhouette quality effectively unchanged. Not accepted.",
+  "checks": "All listed review artifact SHA256 hashes match. Godot import reports 61 meshes. Design JSON quad count verified, actual BLEND face arity not independently read. Interference candidates unclassified; motion not evaluated. Runner knowledge snapshot unavailable, preauthoring connector review performed."
+}
