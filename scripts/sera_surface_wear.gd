@@ -1,5 +1,6 @@
 extends RefCounted
 ## Shared cosmetic-only wear state. No combat stats, timers or shared material mutation.
+const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const SLOTS = ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]
 const SHADER_PREFIX = "res://shaders/sera_fullbody_material_shading"
 
@@ -17,6 +18,9 @@ static func stage_from_hp(hp: float, maximum: float) -> int:
 
 static func set_mesh(mesh: MeshInstance3D, damage_stage: int, age_stage: int = -1) -> void:
     if not is_instance_valid(mesh) or mesh.mesh == null:
+        return
+    if bool(mesh.get_meta("sera_grave_r13", false)):
+        GRAVE_HEAD.apply_wear(mesh, damage_stage, age_stage)
         return
     if age_stage >= 0:
         mesh.set_meta("sera_wear_age", clampi(age_stage, 1, 5))

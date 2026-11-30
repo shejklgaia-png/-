@@ -6,6 +6,7 @@ const EMBEDDED_SOURCE = preload("res://assets/sera_equipment_data.gd")
 # Author-normalized standard legs use a dedicated source, not the C head's root index.
 const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
+const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
@@ -79,6 +80,7 @@ func setup(target_rig: Node3D) -> void:
     _install_alternative_sets(data)
     _install_head_c()
     _install_camera_eye_head()
+    _install_grave_head()
     # v205: Chest/BOOSTER is authored on A's original Chest, not the alternate torso.
     _install_back_booster_placeholder(data)
     _install_standard_lower_body_d()
@@ -738,6 +740,14 @@ func _install_camera_eye_head() -> void:
         imported.append(piece)
     for piece in imported:
         _add_mesh("D", "head", piece)
+
+
+func _install_grave_head() -> void:
+    var head: Node3D = rig.get_node_or_null("Waist/Torso/Chest/Neck/Head") as Node3D
+    if head == null:
+        return
+    for piece in GRAVE_HEAD.instantiate(head):
+        _add_mesh("E", "head", piece)
 
 
 func _install_alternative_sets(data: Dictionary) -> void:

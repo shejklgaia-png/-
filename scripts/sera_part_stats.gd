@@ -13,7 +13,9 @@ const PROFILES = {
         "C": {"weight_pct": 85.0, "hp": 40.0, "defense": 0.16, "lock_range": 24.0, "tracking": 1.0},
         # HEAD D / IRIS retains the currently playable A head performance.
         # Cosmetic head option; independent balance is not approved yet.
-        "D": {"weight_pct": 65.0, "hp": 40.0, "defense": 0.16, "lock_range": 24.0, "tracking": 1.0}
+        "D": {"weight_pct": 65.0, "hp": 40.0, "defense": 0.16, "lock_range": 24.0, "tracking": 1.0},
+        # HEAD E / GRAVE: existing A baseline until dedicated balance is authored.
+        "E": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "lock_range": 24.0, "tracking": 1.0}
     },
     "torso": {
         "A": {"weight_pct": 100.0, "hp": 160.0, "defense": 0.16, "en_output_mult": 1.0},

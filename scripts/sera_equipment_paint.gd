@@ -40,6 +40,8 @@ static func is_cel(mat: Material) -> bool:
         shader_mat.shader.resource_path.begins_with("res://shaders/sera_fullbody_material_shading"))
 
 static func channels(mesh: MeshInstance3D, mat: Material) -> Array:
+    if bool(mesh.get_meta("sera_grave_r13", false)) and mat is ShaderMaterial:
+        return [0]
     if is_cel(mat):
         var shader_mat: ShaderMaterial = mat as ShaderMaterial
         if mesh.has_meta("sera_paint_material_id"):
@@ -134,7 +136,13 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh.set_meta(BASE_META, base)
         mesh.material_override = base.duplicate() as Material
     var local: Material = mesh.material_override
-    if is_cel(base) and local is ShaderMaterial:
+    if bool(mesh.get_meta("sera_grave_r13", false)) and local is ShaderMaterial:
+        var grave: ShaderMaterial = local as ShaderMaterial
+        var edit: Dictionary = edits.get(0, {})
+        var color_text: String = str(edit.get("color", ""))
+        grave.set_shader_parameter("paint_all", Color(0, 0, 0, 0) if color_text.is_empty() else Color.html(color_text))
+        grave.set_shader_parameter("finish_all", Vector2(float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0))))
+    elif is_cel(base) and local is ShaderMaterial:
         var shaded: ShaderMaterial = local as ShaderMaterial
         for channel in range(CHANNELS.size()):
             var edit: Dictionary = edits.get(channel, {})
