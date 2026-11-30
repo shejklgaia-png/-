@@ -1,0 +1,47 @@
+{
+  "format": "TYPE_S_SILHOUETTE_REVIEW_V1",
+  "reference": "user original image resized from 1536x1152 to 1408x1056 to match manual trace coordinate system",
+  "method": "Threshold min RGB <210 for reference; render alpha>127; crop reference per view, align silhouette bbox height and horizontal center preserving aspect ratio. Approximate silhouette metric, not camera calibration or exact CAD.",
+  "views": [
+    "front",
+    "right",
+    "back"
+  ],
+  "r01": {
+    "run": 46403254688,
+    "artifact": 15371451958,
+    "source_commit": "dace1b5ac88b5d07d2da95d4f3a15e3d4c7133e5",
+    "model_sha256": "5dd78e5f5247ffbd69007504fc0ab8292f4142d333273a4bcf5a80ffbfa8677f",
+    "parts": 61,
+    "design_quads": 1822,
+    "triangles": 3644,
+    "non_manifold_edges": 0,
+    "zero_area_faces": 0,
+    "interference_candidates": 108,
+    "iou": [
+      0.8267890601886855,
+      0.8090712468193384,
+      0.8459151677896305
+    ],
+    "visual": "Visible dark artifacts at upper knees/waist, visor fold and boxy side."
+  },
+  "r02": {
+    "run": 46407903477,
+    "artifact": 15373651750,
+    "source_commit": "e63957a89c7a0793ed30cf452a56b5ea57a52102",
+    "model_sha256": "5dee63fb87b959c4b57590a48a732babbdfeb6aa3a7a10e37ba8334201118285",
+    "parts": 61,
+    "design_quads": 5100,
+    "triangles": 10200,
+    "non_manifold_edges": 0,
+    "zero_area_faces": 0,
+    "interference_candidates": 108,
+    "iou": [
+      0.8256011456737494,
+      0.8092236402702633,
+      0.8429777449425984
+    ],
+    "visual": "Black artifacts in upper knee and waist no longer visible in render; rear head triangulation-like shading, side bulk and visor not matching reference yet."
+  },
+  "review": "Both actual 8-view contact sheets inspected, all review file hashes checked. No motion samples; candidates not proven physical collisions. Design JSON quads checked; blend face sizes not independently read. R02 candidate not final; optimize topology locally and revise independent side contours. Knowledge runner snapshot unavailable in R01, prior connector read used instead."
+}
