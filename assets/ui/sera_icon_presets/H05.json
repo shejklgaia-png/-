@@ -1,0 +1,46 @@
+{
+  "format": "SERA_ICON_PRESET_V1",
+  "version": 1,
+  "source": {
+    "repository_path": "assets/grave_h05/mesh.json",
+    "fingerprint": "87c037a6c993d270bcd55e6e455c8f837645edb1085477345fc15b8daf28d9bc",
+    "fingerprint_algorithm": "SHA-256",
+    "name": "GRAVE R13",
+    "element_count": 59,
+    "runtime_mesh_sha256": "12e420b3b4e19cd09861ad6b8213de728c9f5a85a666ad168fd6db4a8815d0ae",
+    "surface_transfer_sha256": "8e5394466aa2ff6cc6ca59483a1313b689c7eb2b4effc2557cd8a658ededfa4b"
+  },
+  "equipment": {
+    "blueprint_id": "H05",
+    "slot": "head",
+    "rig_set": "E"
+  },
+  "render": {
+    "engine": "SERA Godot 4.7 GL Compatibility",
+    "camera": "orthographic_front",
+    "model_rotation_deg": {
+      "x": 5.3925537109375,
+      "y": 143.23642578125,
+      "z": 0
+    },
+    "model_scale": 1,
+    "pan_clip": {
+      "x": 0,
+      "y": 0
+    },
+    "auto_fit": 0.76,
+    "outline": {
+      "enabled": true,
+      "stroke_px_at_512": 3,
+      "crease_degrees": 80,
+      "color": "#17212F"
+    },
+    "image": {
+      "width": 512,
+      "height": 512,
+      "background": "transparent",
+      "ui_frame_baked": false
+    }
+  },
+  "note": "SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."
+}
