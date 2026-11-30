@@ -1,0 +1,2577 @@
+{
+  "reference": "Original user supplied three-view image, 1408x1056; blueprint is secondary. Manual landmarks; not exact CAD.",
+  "coordinate_system": {
+    "front_origin_px": [
+      269,
+      920
+    ],
+    "side_origin_px": [
+      700,
+      920
+    ],
+    "pixels_per_m": 486,
+    "front": "negative Y"
+  },
+  "stage": "part silhouette draft before assembly review; side depths inferred, no rendered verification",
+  "outlines": [
+    {
+      "name": "Head_Core",
+      "front_outline_px": [
+        [
+          180,
+          199
+        ],
+        [
+          214,
+          163
+        ],
+        [
+          324,
+          163
+        ],
+        [
+          358,
+          199
+        ],
+        [
+          359,
+          300
+        ],
+        [
+          333,
+          338
+        ],
+        [
+          302,
+          357
+        ],
+        [
+          237,
+          357
+        ],
+        [
+          204,
+          337
+        ],
+        [
+          181,
+          300
+        ]
+      ],
+      "side_depth_px": [
+        610,
+        825
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Visor",
+      "front_outline_px": [
+        [
+          181,
+          245
+        ],
+        [
+          204,
+          249
+        ],
+        [
+          237,
+          268
+        ],
+        [
+          300,
+          268
+        ],
+        [
+          335,
+          248
+        ],
+        [
+          356,
+          242
+        ],
+        [
+          347,
+          310
+        ],
+        [
+          326,
+          338
+        ],
+        [
+          302,
+          353
+        ],
+        [
+          236,
+          353
+        ],
+        [
+          210,
+          336
+        ],
+        [
+          190,
+          304
+        ]
+      ],
+      "side_depth_px": [
+        580,
+        675
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Crown",
+      "front_outline_px": [
+        [
+          176,
+          210
+        ],
+        [
+          197,
+          176
+        ],
+        [
+          216,
+          189
+        ],
+        [
+          233,
+          196
+        ],
+        [
+          305,
+          196
+        ],
+        [
+          324,
+          188
+        ],
+        [
+          342,
+          177
+        ],
+        [
+          360,
+          209
+        ],
+        [
+          350,
+          239
+        ],
+        [
+          302,
+          269
+        ],
+        [
+          236,
+          269
+        ],
+        [
+          188,
+          239
+        ]
+      ],
+      "side_depth_px": [
+        579,
+        755
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Ear_R",
+      "front_outline_px": [
+        [
+          150,
+          226
+        ],
+        [
+          169,
+          212
+        ],
+        [
+          184,
+          221
+        ],
+        [
+          187,
+          293
+        ],
+        [
+          177,
+          313
+        ],
+        [
+          153,
+          301
+        ]
+      ],
+      "side_depth_px": [
+        674,
+        787
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Ear_L",
+      "front_outline_px": [
+        [
+          388,
+          226
+        ],
+        [
+          369,
+          212
+        ],
+        [
+          354,
+          221
+        ],
+        [
+          351,
+          293
+        ],
+        [
+          361,
+          313
+        ],
+        [
+          385,
+          301
+        ]
+      ],
+      "side_depth_px": [
+        674,
+        787
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_EarInset_R",
+      "front_outline_px": [
+        [
+          164,
+          244
+        ],
+        [
+          181,
+          238
+        ],
+        [
+          184,
+          290
+        ],
+        [
+          177,
+          306
+        ],
+        [
+          164,
+          299
+        ],
+        [
+          162,
+          260
+        ]
+      ],
+      "side_depth_px": [
+        685,
+        778
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_EarInset_L",
+      "front_outline_px": [
+        [
+          374,
+          244
+        ],
+        [
+          357,
+          238
+        ],
+        [
+          354,
+          290
+        ],
+        [
+          361,
+          306
+        ],
+        [
+          374,
+          299
+        ],
+        [
+          376,
+          260
+        ]
+      ],
+      "side_depth_px": [
+        685,
+        778
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Horn_R",
+      "front_outline_px": [
+        [
+          179,
+          174
+        ],
+        [
+          190,
+          143
+        ],
+        [
+          215,
+          143
+        ],
+        [
+          224,
+          160
+        ],
+        [
+          213,
+          181
+        ],
+        [
+          191,
+          190
+        ]
+      ],
+      "side_depth_px": [
+        725,
+        810
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Horn_L",
+      "front_outline_px": [
+        [
+          359,
+          174
+        ],
+        [
+          348,
+          143
+        ],
+        [
+          323,
+          143
+        ],
+        [
+          314,
+          160
+        ],
+        [
+          325,
+          181
+        ],
+        [
+          347,
+          190
+        ]
+      ],
+      "side_depth_px": [
+        725,
+        810
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_RearTop",
+      "front_outline_px": [
+        [
+          225,
+          162
+        ],
+        [
+          309,
+          162
+        ],
+        [
+          314,
+          178
+        ],
+        [
+          311,
+          198
+        ],
+        [
+          224,
+          198
+        ],
+        [
+          221,
+          178
+        ]
+      ],
+      "side_depth_px": [
+        735,
+        813
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Head_Chin",
+      "front_outline_px": [
+        [
+          185,
+          300
+        ],
+        [
+          205,
+          321
+        ],
+        [
+          237,
+          344
+        ],
+        [
+          301,
+          344
+        ],
+        [
+          333,
+          321
+        ],
+        [
+          353,
+          300
+        ],
+        [
+          345,
+          329
+        ],
+        [
+          316,
+          355
+        ],
+        [
+          299,
+          361
+        ],
+        [
+          237,
+          361
+        ],
+        [
+          205,
+          352
+        ],
+        [
+          190,
+          330
+        ]
+      ],
+      "side_depth_px": [
+        611,
+        704
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Neck",
+      "front_outline_px": [
+        [
+          235,
+          345
+        ],
+        [
+          302,
+          345
+        ],
+        [
+          307,
+          374
+        ],
+        [
+          291,
+          388
+        ],
+        [
+          246,
+          388
+        ],
+        [
+          231,
+          373
+        ]
+      ],
+      "side_depth_px": [
+        663,
+        741
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Torso_Core",
+      "front_outline_px": [
+        [
+          193,
+          380
+        ],
+        [
+          218,
+          365
+        ],
+        [
+          320,
+          365
+        ],
+        [
+          345,
+          380
+        ],
+        [
+          356,
+          439
+        ],
+        [
+          338,
+          473
+        ],
+        [
+          312,
+          492
+        ],
+        [
+          225,
+          492
+        ],
+        [
+          198,
+          474
+        ],
+        [
+          181,
+          441
+        ]
+      ],
+      "side_depth_px": [
+        611,
+        773
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Chest_Plate",
+      "front_outline_px": [
+        [
+          217,
+          383
+        ],
+        [
+          319,
+          383
+        ],
+        [
+          328,
+          402
+        ],
+        [
+          325,
+          465
+        ],
+        [
+          309,
+          481
+        ],
+        [
+          228,
+          481
+        ],
+        [
+          211,
+          466
+        ],
+        [
+          209,
+          402
+        ]
+      ],
+      "side_depth_px": [
+        590,
+        649
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Chest_Indicator",
+      "front_outline_px": [
+        [
+          240,
+          444
+        ],
+        [
+          295,
+          444
+        ],
+        [
+          300,
+          450
+        ],
+        [
+          300,
+          461
+        ],
+        [
+          295,
+          465
+        ],
+        [
+          240,
+          465
+        ],
+        [
+          236,
+          461
+        ],
+        [
+          236,
+          450
+        ]
+      ],
+      "side_depth_px": [
+        584,
+        594
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Back_Plate",
+      "front_outline_px": [
+        [
+          217,
+          383
+        ],
+        [
+          319,
+          383
+        ],
+        [
+          328,
+          402
+        ],
+        [
+          325,
+          465
+        ],
+        [
+          309,
+          481
+        ],
+        [
+          228,
+          481
+        ],
+        [
+          211,
+          466
+        ],
+        [
+          209,
+          402
+        ]
+      ],
+      "side_depth_px": [
+        748,
+        782
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Back_Indicator",
+      "front_outline_px": [
+        [
+          240,
+          444
+        ],
+        [
+          295,
+          444
+        ],
+        [
+          300,
+          450
+        ],
+        [
+          300,
+          461
+        ],
+        [
+          295,
+          465
+        ],
+        [
+          240,
+          465
+        ],
+        [
+          236,
+          461
+        ],
+        [
+          236,
+          450
+        ]
+      ],
+      "side_depth_px": [
+        781,
+        789
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Chest_Side_R",
+      "front_outline_px": [
+        [
+          183,
+          381
+        ],
+        [
+          200,
+          361
+        ],
+        [
+          221,
+          362
+        ],
+        [
+          225,
+          386
+        ],
+        [
+          212,
+          437
+        ],
+        [
+          184,
+          439
+        ]
+      ],
+      "side_depth_px": [
+        628,
+        750
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Chest_Side_L",
+      "front_outline_px": [
+        [
+          355,
+          381
+        ],
+        [
+          338,
+          361
+        ],
+        [
+          317,
+          362
+        ],
+        [
+          313,
+          386
+        ],
+        [
+          326,
+          437
+        ],
+        [
+          354,
+          439
+        ]
+      ],
+      "side_depth_px": [
+        628,
+        750
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shoulder_R",
+      "front_outline_px": [
+        [
+          102,
+          373
+        ],
+        [
+          113,
+          355
+        ],
+        [
+          159,
+          356
+        ],
+        [
+          174,
+          367
+        ],
+        [
+          169,
+          422
+        ],
+        [
+          154,
+          435
+        ],
+        [
+          103,
+          427
+        ],
+        [
+          99,
+          412
+        ]
+      ],
+      "side_depth_px": [
+        668,
+        783
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shoulder_L",
+      "front_outline_px": [
+        [
+          436,
+          373
+        ],
+        [
+          425,
+          355
+        ],
+        [
+          379,
+          356
+        ],
+        [
+          364,
+          367
+        ],
+        [
+          369,
+          422
+        ],
+        [
+          384,
+          435
+        ],
+        [
+          435,
+          427
+        ],
+        [
+          439,
+          412
+        ]
+      ],
+      "side_depth_px": [
+        668,
+        783
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shoulder_Joint_R",
+      "front_outline_px": [
+        [
+          165,
+          389
+        ],
+        [
+          181,
+          387
+        ],
+        [
+          188,
+          409
+        ],
+        [
+          183,
+          431
+        ],
+        [
+          166,
+          432
+        ],
+        [
+          158,
+          410
+        ]
+      ],
+      "side_depth_px": [
+        664,
+        751
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shoulder_Joint_L",
+      "front_outline_px": [
+        [
+          373,
+          389
+        ],
+        [
+          357,
+          387
+        ],
+        [
+          350,
+          409
+        ],
+        [
+          355,
+          431
+        ],
+        [
+          372,
+          432
+        ],
+        [
+          380,
+          410
+        ]
+      ],
+      "side_depth_px": [
+        664,
+        751
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "UpperArm_R",
+      "front_outline_px": [
+        [
+          112,
+          422
+        ],
+        [
+          165,
+          431
+        ],
+        [
+          155,
+          462
+        ],
+        [
+          144,
+          489
+        ],
+        [
+          104,
+          479
+        ],
+        [
+          100,
+          458
+        ]
+      ],
+      "side_depth_px": [
+        682,
+        756
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "UpperArm_L",
+      "front_outline_px": [
+        [
+          426,
+          422
+        ],
+        [
+          373,
+          431
+        ],
+        [
+          383,
+          462
+        ],
+        [
+          394,
+          489
+        ],
+        [
+          434,
+          479
+        ],
+        [
+          438,
+          458
+        ]
+      ],
+      "side_depth_px": [
+        682,
+        756
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Elbow_R",
+      "front_outline_px": [
+        [
+          99,
+          468
+        ],
+        [
+          130,
+          461
+        ],
+        [
+          153,
+          475
+        ],
+        [
+          156,
+          495
+        ],
+        [
+          140,
+          517
+        ],
+        [
+          98,
+          511
+        ],
+        [
+          89,
+          498
+        ],
+        [
+          90,
+          482
+        ]
+      ],
+      "side_depth_px": [
+        674,
+        750
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Elbow_L",
+      "front_outline_px": [
+        [
+          439,
+          468
+        ],
+        [
+          408,
+          461
+        ],
+        [
+          385,
+          475
+        ],
+        [
+          382,
+          495
+        ],
+        [
+          398,
+          517
+        ],
+        [
+          440,
+          511
+        ],
+        [
+          449,
+          498
+        ],
+        [
+          448,
+          482
+        ]
+      ],
+      "side_depth_px": [
+        674,
+        750
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Core_R",
+      "front_outline_px": [
+        [
+          77,
+          488
+        ],
+        [
+          121,
+          491
+        ],
+        [
+          146,
+          513
+        ],
+        [
+          130,
+          585
+        ],
+        [
+          105,
+          603
+        ],
+        [
+          62,
+          583
+        ],
+        [
+          53,
+          556
+        ],
+        [
+          62,
+          514
+        ]
+      ],
+      "side_depth_px": [
+        662,
+        781
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Core_L",
+      "front_outline_px": [
+        [
+          461,
+          488
+        ],
+        [
+          417,
+          491
+        ],
+        [
+          392,
+          513
+        ],
+        [
+          408,
+          585
+        ],
+        [
+          433,
+          603
+        ],
+        [
+          476,
+          583
+        ],
+        [
+          485,
+          556
+        ],
+        [
+          476,
+          514
+        ]
+      ],
+      "side_depth_px": [
+        662,
+        781
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Plate_R",
+      "front_outline_px": [
+        [
+          70,
+          508
+        ],
+        [
+          145,
+          520
+        ],
+        [
+          150,
+          540
+        ],
+        [
+          135,
+          580
+        ],
+        [
+          115,
+          586
+        ],
+        [
+          61,
+          568
+        ],
+        [
+          57,
+          551
+        ],
+        [
+          61,
+          526
+        ]
+      ],
+      "side_depth_px": [
+        656,
+        768
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Plate_L",
+      "front_outline_px": [
+        [
+          468,
+          508
+        ],
+        [
+          393,
+          520
+        ],
+        [
+          388,
+          540
+        ],
+        [
+          403,
+          580
+        ],
+        [
+          423,
+          586
+        ],
+        [
+          477,
+          568
+        ],
+        [
+          481,
+          551
+        ],
+        [
+          477,
+          526
+        ]
+      ],
+      "side_depth_px": [
+        656,
+        768
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Outer_R",
+      "front_outline_px": [
+        [
+          72,
+          453
+        ],
+        [
+          95,
+          459
+        ],
+        [
+          89,
+          485
+        ],
+        [
+          65,
+          517
+        ],
+        [
+          54,
+          571
+        ],
+        [
+          53,
+          608
+        ],
+        [
+          41,
+          625
+        ],
+        [
+          27,
+          610
+        ],
+        [
+          20,
+          569
+        ],
+        [
+          35,
+          501
+        ]
+      ],
+      "side_depth_px": [
+        670,
+        786
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Forearm_Outer_L",
+      "front_outline_px": [
+        [
+          466,
+          453
+        ],
+        [
+          443,
+          459
+        ],
+        [
+          449,
+          485
+        ],
+        [
+          473,
+          517
+        ],
+        [
+          484,
+          571
+        ],
+        [
+          485,
+          608
+        ],
+        [
+          497,
+          625
+        ],
+        [
+          511,
+          610
+        ],
+        [
+          518,
+          569
+        ],
+        [
+          503,
+          501
+        ]
+      ],
+      "side_depth_px": [
+        670,
+        786
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Wrist_R",
+      "front_outline_px": [
+        [
+          61,
+          569
+        ],
+        [
+          111,
+          579
+        ],
+        [
+          125,
+          599
+        ],
+        [
+          116,
+          616
+        ],
+        [
+          70,
+          612
+        ],
+        [
+          53,
+          595
+        ]
+      ],
+      "side_depth_px": [
+        660,
+        752
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Wrist_L",
+      "front_outline_px": [
+        [
+          477,
+          569
+        ],
+        [
+          427,
+          579
+        ],
+        [
+          413,
+          599
+        ],
+        [
+          422,
+          616
+        ],
+        [
+          468,
+          612
+        ],
+        [
+          485,
+          595
+        ]
+      ],
+      "side_depth_px": [
+        660,
+        752
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Fist_R",
+      "front_outline_px": [
+        [
+          60,
+          589
+        ],
+        [
+          83,
+          584
+        ],
+        [
+          113,
+          601
+        ],
+        [
+          130,
+          618
+        ],
+        [
+          124,
+          640
+        ],
+        [
+          104,
+          651
+        ],
+        [
+          81,
+          657
+        ],
+        [
+          53,
+          643
+        ],
+        [
+          44,
+          624
+        ],
+        [
+          48,
+          603
+        ]
+      ],
+      "side_depth_px": [
+        642,
+        751
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Fist_L",
+      "front_outline_px": [
+        [
+          478,
+          589
+        ],
+        [
+          455,
+          584
+        ],
+        [
+          425,
+          601
+        ],
+        [
+          408,
+          618
+        ],
+        [
+          414,
+          640
+        ],
+        [
+          434,
+          651
+        ],
+        [
+          457,
+          657
+        ],
+        [
+          485,
+          643
+        ],
+        [
+          494,
+          624
+        ],
+        [
+          490,
+          603
+        ]
+      ],
+      "side_depth_px": [
+        642,
+        751
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Thumb_R",
+      "front_outline_px": [
+        [
+          110,
+          589
+        ],
+        [
+          124,
+          597
+        ],
+        [
+          136,
+          617
+        ],
+        [
+          131,
+          632
+        ],
+        [
+          116,
+          630
+        ],
+        [
+          107,
+          618
+        ]
+      ],
+      "side_depth_px": [
+        631,
+        675
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Thumb_L",
+      "front_outline_px": [
+        [
+          428,
+          589
+        ],
+        [
+          414,
+          597
+        ],
+        [
+          402,
+          617
+        ],
+        [
+          407,
+          632
+        ],
+        [
+          422,
+          630
+        ],
+        [
+          431,
+          618
+        ]
+      ],
+      "side_depth_px": [
+        631,
+        675
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Abdomen",
+      "front_outline_px": [
+        [
+          226,
+          478
+        ],
+        [
+          310,
+          478
+        ],
+        [
+          321,
+          500
+        ],
+        [
+          297,
+          540
+        ],
+        [
+          241,
+          540
+        ],
+        [
+          218,
+          500
+        ]
+      ],
+      "side_depth_px": [
+        637,
+        748
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Pelvis_Core",
+      "front_outline_px": [
+        [
+          179,
+          515
+        ],
+        [
+          205,
+          499
+        ],
+        [
+          334,
+          499
+        ],
+        [
+          359,
+          516
+        ],
+        [
+          374,
+          555
+        ],
+        [
+          348,
+          589
+        ],
+        [
+          307,
+          608
+        ],
+        [
+          231,
+          608
+        ],
+        [
+          190,
+          586
+        ],
+        [
+          164,
+          557
+        ]
+      ],
+      "side_depth_px": [
+        619,
+        758
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Pelvis_Front",
+      "front_outline_px": [
+        [
+          188,
+          502
+        ],
+        [
+          237,
+          499
+        ],
+        [
+          246,
+          532
+        ],
+        [
+          292,
+          532
+        ],
+        [
+          301,
+          499
+        ],
+        [
+          346,
+          503
+        ],
+        [
+          353,
+          537
+        ],
+        [
+          316,
+          544
+        ],
+        [
+          305,
+          588
+        ],
+        [
+          292,
+          603
+        ],
+        [
+          246,
+          603
+        ],
+        [
+          232,
+          588
+        ],
+        [
+          220,
+          544
+        ],
+        [
+          184,
+          537
+        ]
+      ],
+      "side_depth_px": [
+        603,
+        648
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Pelvis_Rear",
+      "front_outline_px": [
+        [
+          230,
+          501
+        ],
+        [
+          307,
+          501
+        ],
+        [
+          312,
+          516
+        ],
+        [
+          307,
+          566
+        ],
+        [
+          297,
+          582
+        ],
+        [
+          241,
+          582
+        ],
+        [
+          229,
+          563
+        ],
+        [
+          225,
+          516
+        ]
+      ],
+      "side_depth_px": [
+        741,
+        769
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Hip_Skirt_R",
+      "front_outline_px": [
+        [
+          171,
+          512
+        ],
+        [
+          189,
+          511
+        ],
+        [
+          200,
+          543
+        ],
+        [
+          187,
+          573
+        ],
+        [
+          167,
+          578
+        ],
+        [
+          156,
+          558
+        ]
+      ],
+      "side_depth_px": [
+        627,
+        748
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Hip_Skirt_L",
+      "front_outline_px": [
+        [
+          367,
+          512
+        ],
+        [
+          349,
+          511
+        ],
+        [
+          338,
+          543
+        ],
+        [
+          351,
+          573
+        ],
+        [
+          371,
+          578
+        ],
+        [
+          382,
+          558
+        ]
+      ],
+      "side_depth_px": [
+        627,
+        748
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Thigh_R",
+      "front_outline_px": [
+        [
+          190,
+          540
+        ],
+        [
+          228,
+          550
+        ],
+        [
+          243,
+          577
+        ],
+        [
+          234,
+          618
+        ],
+        [
+          208,
+          664
+        ],
+        [
+          152,
+          648
+        ],
+        [
+          153,
+          618
+        ],
+        [
+          169,
+          578
+        ]
+      ],
+      "side_depth_px": [
+        627,
+        729
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Thigh_L",
+      "front_outline_px": [
+        [
+          348,
+          540
+        ],
+        [
+          310,
+          550
+        ],
+        [
+          295,
+          577
+        ],
+        [
+          304,
+          618
+        ],
+        [
+          330,
+          664
+        ],
+        [
+          386,
+          648
+        ],
+        [
+          385,
+          618
+        ],
+        [
+          369,
+          578
+        ]
+      ],
+      "side_depth_px": [
+        627,
+        729
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Knee_R",
+      "front_outline_px": [
+        [
+          160,
+          615
+        ],
+        [
+          194,
+          619
+        ],
+        [
+          214,
+          638
+        ],
+        [
+          208,
+          675
+        ],
+        [
+          192,
+          702
+        ],
+        [
+          143,
+          694
+        ],
+        [
+          135,
+          670
+        ],
+        [
+          144,
+          632
+        ]
+      ],
+      "side_depth_px": [
+        626,
+        742
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Knee_L",
+      "front_outline_px": [
+        [
+          378,
+          615
+        ],
+        [
+          344,
+          619
+        ],
+        [
+          324,
+          638
+        ],
+        [
+          330,
+          675
+        ],
+        [
+          346,
+          702
+        ],
+        [
+          395,
+          694
+        ],
+        [
+          403,
+          670
+        ],
+        [
+          394,
+          632
+        ]
+      ],
+      "side_depth_px": [
+        626,
+        742
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Core_R",
+      "front_outline_px": [
+        [
+          126,
+          665
+        ],
+        [
+          177,
+          666
+        ],
+        [
+          218,
+          682
+        ],
+        [
+          228,
+          753
+        ],
+        [
+          217,
+          810
+        ],
+        [
+          181,
+          824
+        ],
+        [
+          106,
+          806
+        ],
+        [
+          90,
+          750
+        ]
+      ],
+      "side_depth_px": [
+        637,
+        791
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Core_L",
+      "front_outline_px": [
+        [
+          412,
+          665
+        ],
+        [
+          361,
+          666
+        ],
+        [
+          320,
+          682
+        ],
+        [
+          310,
+          753
+        ],
+        [
+          321,
+          810
+        ],
+        [
+          357,
+          824
+        ],
+        [
+          432,
+          806
+        ],
+        [
+          448,
+          750
+        ]
+      ],
+      "side_depth_px": [
+        637,
+        791
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Front_R",
+      "front_outline_px": [
+        [
+          123,
+          643
+        ],
+        [
+          142,
+          652
+        ],
+        [
+          136,
+          686
+        ],
+        [
+          153,
+          701
+        ],
+        [
+          205,
+          695
+        ],
+        [
+          222,
+          668
+        ],
+        [
+          241,
+          691
+        ],
+        [
+          243,
+          752
+        ],
+        [
+          222,
+          792
+        ],
+        [
+          205,
+          810
+        ],
+        [
+          188,
+          788
+        ],
+        [
+          120,
+          781
+        ],
+        [
+          104,
+          805
+        ],
+        [
+          83,
+          791
+        ],
+        [
+          73,
+          755
+        ],
+        [
+          91,
+          701
+        ]
+      ],
+      "side_depth_px": [
+        620,
+        785
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Front_L",
+      "front_outline_px": [
+        [
+          415,
+          643
+        ],
+        [
+          396,
+          652
+        ],
+        [
+          402,
+          686
+        ],
+        [
+          385,
+          701
+        ],
+        [
+          333,
+          695
+        ],
+        [
+          316,
+          668
+        ],
+        [
+          297,
+          691
+        ],
+        [
+          295,
+          752
+        ],
+        [
+          316,
+          792
+        ],
+        [
+          333,
+          810
+        ],
+        [
+          350,
+          788
+        ],
+        [
+          418,
+          781
+        ],
+        [
+          434,
+          805
+        ],
+        [
+          455,
+          791
+        ],
+        [
+          465,
+          755
+        ],
+        [
+          447,
+          701
+        ]
+      ],
+      "side_depth_px": [
+        620,
+        785
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Heel_R",
+      "front_outline_px": [
+        [
+          198,
+          749
+        ],
+        [
+          229,
+          747
+        ],
+        [
+          240,
+          768
+        ],
+        [
+          229,
+          795
+        ],
+        [
+          210,
+          812
+        ],
+        [
+          191,
+          797
+        ]
+      ],
+      "side_depth_px": [
+        756,
+        809
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Shin_Heel_L",
+      "front_outline_px": [
+        [
+          340,
+          749
+        ],
+        [
+          309,
+          747
+        ],
+        [
+          298,
+          768
+        ],
+        [
+          309,
+          795
+        ],
+        [
+          328,
+          812
+        ],
+        [
+          347,
+          797
+        ]
+      ],
+      "side_depth_px": [
+        756,
+        809
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Ankle_R",
+      "front_outline_px": [
+        [
+          118,
+          786
+        ],
+        [
+          182,
+          786
+        ],
+        [
+          204,
+          811
+        ],
+        [
+          190,
+          839
+        ],
+        [
+          109,
+          839
+        ],
+        [
+          99,
+          812
+        ]
+      ],
+      "side_depth_px": [
+        641,
+        780
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Ankle_L",
+      "front_outline_px": [
+        [
+          420,
+          786
+        ],
+        [
+          356,
+          786
+        ],
+        [
+          334,
+          811
+        ],
+        [
+          348,
+          839
+        ],
+        [
+          429,
+          839
+        ],
+        [
+          439,
+          812
+        ]
+      ],
+      "side_depth_px": [
+        641,
+        780
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Foot_Upper_R",
+      "front_outline_px": [
+        [
+          90,
+          810
+        ],
+        [
+          113,
+          803
+        ],
+        [
+          179,
+          803
+        ],
+        [
+          204,
+          813
+        ],
+        [
+          224,
+          845
+        ],
+        [
+          231,
+          872
+        ],
+        [
+          60,
+          872
+        ],
+        [
+          74,
+          834
+        ]
+      ],
+      "side_depth_px": [
+        578,
+        790
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Foot_Upper_L",
+      "front_outline_px": [
+        [
+          448,
+          810
+        ],
+        [
+          425,
+          803
+        ],
+        [
+          359,
+          803
+        ],
+        [
+          334,
+          813
+        ],
+        [
+          314,
+          845
+        ],
+        [
+          307,
+          872
+        ],
+        [
+          478,
+          872
+        ],
+        [
+          464,
+          834
+        ]
+      ],
+      "side_depth_px": [
+        578,
+        790
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Foot_Sole_R",
+      "front_outline_px": [
+        [
+          64,
+          858
+        ],
+        [
+          78,
+          853
+        ],
+        [
+          212,
+          853
+        ],
+        [
+          229,
+          862
+        ],
+        [
+          232,
+          906
+        ],
+        [
+          219,
+          921
+        ],
+        [
+          61,
+          918
+        ],
+        [
+          46,
+          910
+        ]
+      ],
+      "side_depth_px": [
+        560,
+        815
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    },
+    {
+      "name": "Foot_Sole_L",
+      "front_outline_px": [
+        [
+          474,
+          858
+        ],
+        [
+          460,
+          853
+        ],
+        [
+          326,
+          853
+        ],
+        [
+          309,
+          862
+        ],
+        [
+          306,
+          906
+        ],
+        [
+          319,
+          921
+        ],
+        [
+          477,
+          918
+        ],
+        [
+          492,
+          910
+        ]
+      ],
+      "side_depth_px": [
+        560,
+        815
+      ],
+      "source": "manual trace from supplied front and side; occluded depths inferred"
+    }
+  ],
+  "counts": {
+    "mesh_parts": 61,
+    "quad_faces": 1822,
+    "non_quad_faces": 0
+  }
+}
