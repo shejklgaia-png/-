@@ -1,8 +1,8 @@
 extends RefCounted
 ## Authoring only; actual R24 imported scene from accepted M2 pack.
-const Scene = preload("res://tools/equipment_intake/r24_model.scn")
+const SCENE_PATH: String = "res://tools/equipment_intake/r24_model.scn"
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
-const ALIGNMENT = Basis(Vector3.UP, PI)
+var alignment: Basis = Basis(Vector3.UP, PI)
 const BASE_FIT: float = 0.8125
 const STANDARD_DEPTH: float = 0.065
 var model: Node3D
@@ -27,7 +27,10 @@ func setup(rig: Node3D) -> bool:
             rest[key] = bind[uid]
     if nodes.size() != 8:
         return false
-    model = Scene.instantiate() as Node3D
+    var packed := ResourceLoader.load(SCENE_PATH,"PackedScene") as PackedScene
+    if packed == null:
+        return false
+    model = packed.instantiate() as Node3D
     if model == null:
         return false
     nodes["Waist"].add_child(model)
@@ -75,14 +78,14 @@ func relative(name: String) -> Basis:
 func apply_fit(size_pct: float, depth_pct: float, move_bones: bool) -> void:
     if not valid:
         return
-    model.transform = Transform3D(ALIGNMENT.scaled(Vector3.ONE * BASE_FIT * clampf(size_pct,100.0,200.0)/100.0),Vector3.ZERO)
-    var ab := (ALIGNMENT.inverse()*relative("Torso")*ALIGNMENT).get_euler(EULER_ORDER_ZYX)
-    var ch := (ALIGNMENT.inverse()*relative("Chest")*ALIGNMENT).get_euler(EULER_ORDER_ZYX)
+    model.transform = Transform3D(alignment.scaled(Vector3.ONE * BASE_FIT * clampf(size_pct,100.0,200.0)/100.0),Vector3.ZERO)
+    var ab := (alignment.inverse()*relative("Torso")*alignment).get_euler(EULER_ORDER_ZYX)
+    var ch := (alignment.inverse()*relative("Chest")*alignment).get_euler(EULER_ORDER_ZYX)
     solver.set_retarget_pose(ab,ch)
     for i in range(2):
         var suffix: String = "L" if i == 0 else "R"
         var sign_x: float = 1.0 if i == 0 else -1.0
-        var shoulder := (ALIGNMENT.inverse()*relative("Shoulder_"+suffix)*ALIGNMENT).get_euler(EULER_ORDER_YXZ)
+        var shoulder := (alignment.inverse()*relative("Shoulder_"+suffix)*alignment).get_euler(EULER_ORDER_YXZ)
         solver.set_shoulder(i,rad_to_deg(shoulder.z)*sign_x,-rad_to_deg(shoulder.y)*sign_x)
         if move_bones:
             var arm: Node3D = nodes["UpperArm_"+suffix]
