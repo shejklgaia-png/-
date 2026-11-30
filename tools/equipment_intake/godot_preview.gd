@@ -2,6 +2,10 @@ extends Node3D
 ## SERA equipment authoring viewer. Runs unchanged in Android GL Compatibility
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
+const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
+var r24: R24Candidate
+var r24_size: float = 143.0
+var r24_neck: float = 120.0
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
@@ -121,6 +125,9 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
+    r24 = R24Candidate.new()
+    if not r24.setup(rig):
+        push_warning("R24 candidate unavailable; do not advertise it")
     _apply_preview_standing_pose()
     _cache_native_transforms()
     _fit_full_body_clearance()
@@ -141,6 +148,8 @@ func _supported_options() -> Dictionary:
     var output: Dictionary = {}
     for slot in SLOT_ORDER:
         output[slot] = handler.call("options_for",slot)
+    if r24 != null and r24.valid:
+        output["torso"] = Array(output["torso"]) + ["C"]
     return output
 
 func _cache_native_transforms() -> void:
@@ -189,10 +198,14 @@ func _visible_mesh_bounds() -> AABB:
                 if piece is MeshInstance3D and piece.visible:
                     if view_mode == "body" or str(slot_key) == editing_slot:
                         parts.append(piece)
+    if r24 != null and r24.valid and r24.model.visible:
+        parts.append_array(r24.meshes)
     return _bounds_of(parts)
 
 func _apply_edit_size() -> void:
     _restore_transforms()
+    if editing_slot == "torso" and str(selected.get("torso")) == "C":
+        return
     if is_equal_approx(current_target_scale,1.0) and view_mode=="body":
         # The 100% editing target is still normalized to A's bounding box.
         pass
@@ -297,11 +310,17 @@ func _apply_equipment() -> void:
     if handler == null:
         return
     _restore_transforms()
+    if r24 != null:
+        r24.restore()
+    var candidate: bool = str(selected.get("torso")) == "C" and r24 != null and r24.valid
     # One authoritative, non-persistent equip operation per slot. This is
     # the exact game path including Katana two-hand occupancy and leg variants.
     for slot in SLOT_ORDER:
         var request: String = str(selected.get(slot,"A"))
         var options: Array = handler.call("options_for",slot)
+        if slot == "torso" and candidate:
+            handler.call("select_part",slot,"A",false)
+            continue
         if not options.has(request):
             request="A"
         handler.call("select_part",slot,request,false)
@@ -319,6 +338,11 @@ func _apply_equipment() -> void:
                             piece.visible=false
     _apply_edit_size()
     _fit_full_body_clearance()
+    if candidate and (view_mode == "body" or editing_slot == "torso"):
+        for piece in _mesh_in_slot("torso","A"):
+            if piece is MeshInstance3D:
+                piece.hide()
+        r24.apply_fit(r24_size,r24_neck,view_mode == "body")
     _apply_frame()
 
 func _apply_frame() -> void:
@@ -345,6 +369,8 @@ func _apply_command(data: Dictionary) -> void:
     if requested is Dictionary:
         for slot in SLOT_ORDER:
             selected[slot]=str(requested.get(slot,"A"))
+    r24_size = clampf(float(data.get("r24_size_percent",143.0)),100.0,200.0)
+    r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     current_target_scale=clampf(float(data.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
     background_mode = "solid" if str(data.get("background_mode","grid"))=="solid" else "grid"
     background_quad.visible = view_mode == "icon" and background_mode == "grid"
