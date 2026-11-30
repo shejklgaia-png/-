@@ -45,6 +45,7 @@ function updateIconPreset(){
  const source={repository_path:p.path,fingerprint:p.sha256,fingerprint_algorithm:"SHA-256",name:p.model_name,element_count:p.element_count,...(p.runtime_mesh_sha256?{runtime_mesh_sha256:p.runtime_mesh_sha256,surface_transfer_sha256:p.surface_transfer_sha256}:{})};
  const preset={format:"SERA_ICON_PRESET_V1",version:1,source,
   equipment:{blueprint_id:p.blueprint_id,slot:ctx.slot,rig_set:ctx.variant},
+  ...(ctx.fit?{model_fit:ctx.fit}:{}),
   render:{engine:"SERA Godot 4.7 GL Compatibility",camera:"orthographic_front",
     model_rotation_deg:{x:params.pitch,y:params.yaw,z:params.roll},
     model_scale:params.zoom,pan_clip:{x:params.panX,y:params.panY},
