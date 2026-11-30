@@ -1,4 +1,5 @@
 extends "res://scripts/target_parts.gd"
+const BOSS_SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const BALANCE = preload("res://scripts/bittaran_balance.gd")
 ## Bittaran lock/hit presentation: BODY + HEAD + four true shin bones.
 ## Reuses the game's existing break gauges, damage and manual/auto locking.
@@ -412,7 +413,7 @@ func _material_records(root: Node3D, descend: bool) -> Array[Dictionary]:
                 var original_color: Color = (
                     original_tint if original_tint is Color else Color.WHITE)
                 records.append({
-                    "material": shader_mat, "albedo": original_color,
+                    "mesh": mesh_node, "material": shader_mat, "albedo": original_color,
                     "emission_on": false, "emission": Color.BLACK, "energy": 0.0
                 })
         elif descend and child is Node3D and not child is Area3D:
@@ -961,7 +962,17 @@ func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictiona
     var attacked_part: String = str(result.get("part", ""))
     result["body_damage"] = maxi(1, roundi(
         float(result["body_damage"]) * BALANCE.hp_multiplier(attacked_part)))
+    if not attacked_part.is_empty() and parts.has(attacked_part):
+        _set_wear_stage(attacked_part, BOSS_SURFACE_WEAR.stage_from_hp(
+            float(parts[attacked_part]["integrity"]), float(parts[attacked_part]["max_integrity"])))
     return result
+
+func _set_wear_stage(id: String, stage: int) -> void:
+    for record in fx_meshes.get(id, []):
+        BOSS_SURFACE_WEAR.set_mesh(record.get("mesh") as MeshInstance3D, stage)
+
+func set_body_wear(hp: float, maximum: float) -> void:
+    _set_wear_stage("", BOSS_SURFACE_WEAR.stage_from_hp(hp, maximum))
 
 func trigger_part_hit_fx(id: String, duration: float) -> void:
     id = _normalize_boss_part(id)
@@ -1044,4 +1055,5 @@ func reset_parts() -> void:
     super.reset_parts()
     for id in fx_timers:
         fx_timers[id] = 0.0
+        _set_wear_stage(id, 1)
     advance_part_hit_fx(0.0)

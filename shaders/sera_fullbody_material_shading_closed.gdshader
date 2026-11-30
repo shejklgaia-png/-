@@ -46,6 +46,8 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
     return mix(0.55, 1.05, band / float(levels - 1));
 }
 
+#include "res://shaders/sera_surface_wear.gdshaderinc"
+
 void fragment() {
     vec3 pixel_color = texture(source_texture,
         UV * texture_uv_scale + texture_uv_offset).rgb;
@@ -124,6 +126,8 @@ void fragment() {
     }
     // Preserve authored black details and relative tonal variation. Classify
     // above using ORIGINAL color; user paint cannot turn armor into a lens.
+    vec4 wear_result = (kind == 2 || lens_emissive || material_hint == 3) ? vec4(original, 1.0) : sera_surface_wear(original);
+    original = wear_result.rgb;
     vec3 shaded = original * multiplier;
     // Existing renderer is unshaded: explicit stylized highlight, not PBR.
     if (finish.x >= 0.0 || finish.y >= 0.0) {
@@ -132,7 +136,7 @@ void fragment() {
         vec3 light_view = normalize((VIEW_MATRIX * vec4(normalize(vec3(-0.45, 0.65, 0.70)), 0.0)).xyz);
         vec3 half_vector = normalize(light_view + normalize(VIEW));
         float highlight = pow(max(dot(flat_normal, half_vector), 0.0), mix(64.0, 4.0, roughness));
-        shaded += mix(vec3(1.0), original, metal) * highlight * (1.0 - roughness) * (0.22 + metal * 0.25) * mask * detail;
+        shaded += mix(vec3(1.0), original, metal) * highlight * (1.0 - roughness) * (0.22 + metal * 0.25) * mask * detail * wear_result.a;
     }
     EMISSION = fx_emission;
     if (kind == 2 && lens_emissive) {
