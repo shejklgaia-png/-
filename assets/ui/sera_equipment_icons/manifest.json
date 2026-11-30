@@ -19,7 +19,7 @@
           "size": 82,
           "png_sha256": "52e3cf51d4ac948dc34c63ca356729a901f56988b09ea890dcc95c607692365c",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -30,10 +30,10 @@
           "size": 96,
           "png_sha256": "3c682eb4e70e2a44c7269ef3983d8a501c66835ae43bc699ccca476a2376caec",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -44,15 +44,15 @@
       "rig_set": "D",
       "source_model": "models/storage/カメラアイ頭部.bbmodel",
       "source_sha256": "8c60f62b2ec3ee814a136884092fcee18ab2e06faab84fdca5598f3fa25609de",
-      "png_sha256": "e0a371f424f109451250778911cd351bce89dd014495e31468fc2ae9dee74f75",
+      "png_sha256": "45cdb4fae7094069826efc272bee0610e94e0f6b03d8a5948e6446e825fa3c14",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H02.png",
           "size": 82,
-          "png_sha256": "2bcbde79646c4e3b10235c4a4ecb36fc3c863019dad4467470aca59bb68f6f8e",
+          "png_sha256": "b29c03611209e327aede824b5a276983a3bec56184a8fdd31591a7db0ecfed15",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -61,12 +61,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H02.png",
           "size": 96,
-          "png_sha256": "cdf18d2b8ce9a58450e7ea43967429a3e21e8313cc76413a9b56d6ecd7b1196d",
+          "png_sha256": "47bbc499fb7048206742d2a8ee08215a83b44a0acecd0fce7ce46214fcca2198",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -85,7 +85,7 @@
           "size": 82,
           "png_sha256": "4890a0d4b92ba1cc962d093ba31f6e0a97c6d9efd19c0232c159b733af5b50fd",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -96,10 +96,10 @@
           "size": 96,
           "png_sha256": "cfab2ccb728ceb3d0d35cc37ade23cf6dac829e2e62ea287e13bb9830baf3317",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -118,7 +118,7 @@
           "size": 82,
           "png_sha256": "5f80aae1ee5dce34ca0114dc245cae4e174349da872cf610776484af2466b5dc",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -129,10 +129,10 @@
           "size": 96,
           "png_sha256": "0b1df50e8aedc838e721730706553ec94b4fd80cd7d57971d7b19878ba50aeba",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -151,7 +151,7 @@
           "size": 82,
           "png_sha256": "333b902ee191b5a84bdaa38957f73c0f96506dc4c985d979f4a4bbfd36cae797",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -162,10 +162,10 @@
           "size": 96,
           "png_sha256": "384c6f411e86ac2a492339b03cf0f5e5e12105feabc734c930e44fe47c29372b",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -184,7 +184,7 @@
           "size": 82,
           "png_sha256": "8972ff780bc7b19827ce06ea20255286054ef4f09cb16a46234aad589ee0fb51",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -195,10 +195,10 @@
           "size": 96,
           "png_sha256": "b950810f9b643bbca7828f209d33595c00b2abceb5c5e2730e486c293455b985",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -209,7 +209,7 @@
       "rig_set": "A",
       "source_model": "models/core/Standard.bbmodel",
       "source_sha256": "0ad152fe5d7f81b11da28490fe8ecd47e4d70db42999fe1a84cdc6045755f03b",
-      "png_sha256": "340ce2b9146241e6eec0d2990573ffd47252305e44f97e116098d942a7aa6240",
+      "png_sha256": "6f69751934c2b3a21e299f5960afb8e39b5cf1ca0e1040a84725d5613f11ac21",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -217,7 +217,7 @@
           "size": 82,
           "png_sha256": "d58d6d1d9399f05853c4996fc660636a31f68c614fc2f86e59dd145fd9390bd3",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -226,12 +226,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A01.png",
           "size": 96,
-          "png_sha256": "8a020b6d5937872f492c601c7a506394f6d18255d88ca2c3ba7430ecc5bff36f",
+          "png_sha256": "2a1a7f39a8868369bb4f0ad8145ee1630ab0c81f6485d20eb25e823a40509e6a",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -242,7 +242,7 @@
       "rig_set": "B",
       "source_model": "models/core/Equipment.bbmodel",
       "source_sha256": "5ac4b9f0c7e8e16194f04e759f55aabe41e8e75166cc39d38dc0fba27f2e3bf0",
-      "png_sha256": "620de82421becb56d444f922c95353ebfe98d31afb1d382312a2af6affeee63d",
+      "png_sha256": "15cb5b7c0d0fb21986941e91ff746332253522cd998e0eaaefa0cd5d00be2cd2",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -250,7 +250,7 @@
           "size": 82,
           "png_sha256": "368486b4a02d2bf62f73eca4adef337d537f8b1629d36b5f53e2989db210d0fe",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -259,12 +259,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A02.png",
           "size": 96,
-          "png_sha256": "c6e167526322f2a754932b7afe2f39fd97d650810c3a98bb51065e4797422df4",
+          "png_sha256": "468425b32f649d2e82471ba53f1326846bbc43f75d6013f2c7f06d7c5d667cb5",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -275,15 +275,15 @@
       "rig_set": "A",
       "source_model": "models/core/Standard.bbmodel",
       "source_sha256": "0ad152fe5d7f81b11da28490fe8ecd47e4d70db42999fe1a84cdc6045755f03b",
-      "png_sha256": "398a70bb31038d1d621c4f21bcf29c7effb5e1716ab2795c1f5f2e2d98c89849",
+      "png_sha256": "3480903504c330092bcc3e73a8f948d6f537745895ba5cab35da904dc673b359",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L01.png",
           "size": 82,
-          "png_sha256": "249035f88602cd4c8fdf0b67f56d788d279a8d5eb90b777c4767142297b7adf6",
+          "png_sha256": "d7981cf4d359e6b3026947ae0897281aaa234e115437f45c9e942818a2001bb0",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -292,12 +292,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L01.png",
           "size": 96,
-          "png_sha256": "800ecd04f46731966adfd7522bdec24d763555c2e4dd917ed7e357d905b32edc",
+          "png_sha256": "ce1a7548cf12563f4251287bca11f3ad3e221ea45306cc01bcf1c5426b03ef9e",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -308,15 +308,15 @@
       "rig_set": "B",
       "source_model": "models/core/Equipment.bbmodel",
       "source_sha256": "5ac4b9f0c7e8e16194f04e759f55aabe41e8e75166cc39d38dc0fba27f2e3bf0",
-      "png_sha256": "66e5fa06b016301b3a6a24a3a86fff3ffa93cd83bf735e85a0e344de326feba5",
+      "png_sha256": "1ea5fe5741f808d3aa5817ca09db8fbdaede2704229a4e9dc77fe2292e6675e5",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L02.png",
           "size": 82,
-          "png_sha256": "6e5be45c2e65044040891512b5341b83f20766acab334d4d27818052f2b22278",
+          "png_sha256": "62441ae95fe8d889e96b30a05ae9ae5a4ce2be25128660baf48020db69d30998",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -325,12 +325,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L02.png",
           "size": 96,
-          "png_sha256": "0295c2a190eea9e2645462898395814c2ea58bc285b2116961c3cdd870b92819",
+          "png_sha256": "c7445035acc75ef716c45e90fce94b848a0026539552b4dfc2007e7b937f6e1a",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -340,16 +340,16 @@
       "slot": "legs",
       "rig_set": "C",
       "source_model": "models/core/BirdLeg.bbmodel",
-      "source_sha256": "00086fb46da6d0af8f66ded01cd98f2a4656e46b648d240638505b7af7675599",
-      "png_sha256": "f5106a7d7e28d322219aa45d79f46b9b55cd6af78fa01cd3bd4741ac79a81f05",
+      "source_sha256": "702aae0e28e1187beb49ea440b98c94c4865e4ae9cbf696860fd4f5363bd346a",
+      "png_sha256": "761468451e5971b62083f26b37eb62a785daf8af6b8aa5ca983364f21279bcba",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L03.png",
           "size": 82,
-          "png_sha256": "ec36603aa7c1bee575d1b907e65a4975cafa19ca1483cf3cdbbbec98bd4142b9",
+          "png_sha256": "928686f96f89a3d367a464c42465335d3ac7434d1458e27ea10b258beae71ef9",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -358,12 +358,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L03.png",
           "size": 96,
-          "png_sha256": "17588941352d389d7bfbde5904a2008db584adfe818cb61cc6d964d15d2bbeec",
+          "png_sha256": "cecd5d44da8ac11ee213ba2b3844b019f12367067daf63e64f0c699405b55768",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -374,15 +374,15 @@
       "rig_set": "D",
       "source_model": "models/storage/LowerBody_D.bbmodel",
       "source_sha256": "94a6f95d2c7dd0fe69e47b8b94e0087e9f21b02118038afeaa62002a344203c5",
-      "png_sha256": "df3278c88fea7962355b5a206ae600535418a2773e213fbdb323b420e360e8bc",
+      "png_sha256": "5fcc270835dc509dbe617f540ae5d88e4f047a7a577ae43434869a56b28a88a6",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L04.png",
           "size": 82,
-          "png_sha256": "bd7b71c4da3c7b2ff702e9b0cbf797a7ef23c2f6c9b80e5b292a9a01bcaa40c6",
+          "png_sha256": "ead5a7153f139bd508af452657565388fee01ca2556a087f0e7c1ccdeadee55f",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -391,12 +391,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L04.png",
           "size": 96,
-          "png_sha256": "0e31bcbb5f6d32658407b9b8c2278f390b7d9716ba643cd34e7c55938f9f6832",
+          "png_sha256": "4b9d024391da8eb52f163236c0d05a1a138178202bcde76aaa119e7b6a75897e",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -407,7 +407,7 @@
       "rig_set": "A",
       "source_model": "models/core/Equipment.bbmodel",
       "source_sha256": "5ac4b9f0c7e8e16194f04e759f55aabe41e8e75166cc39d38dc0fba27f2e3bf0",
-      "png_sha256": "18876a063013cb752750bfdda32b664c1410e520e51022a09d1776183c9a4059",
+      "png_sha256": "4eb850d037c1310de1f8718cdcc956b1626f35f9db6f3595b982503c4aa661e7",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -415,7 +415,7 @@
           "size": 82,
           "png_sha256": "93251005ce87029d1759434dd6a88f55926aa99006ac4526c3fc82c3a69229bb",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -424,12 +424,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B01.png",
           "size": 96,
-          "png_sha256": "c60e172c9c39faf70894b4d02a4df23ef1e542ea8a21571ccbefa250d59e2769",
+          "png_sha256": "ebdc7e4f0424396d4bd0c27403435ad1fbe84fba2038c63a4c62e8912a005c19",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -440,7 +440,7 @@
       "rig_set": "B",
       "source_model": "models/core/Equipment.bbmodel",
       "source_sha256": "5ac4b9f0c7e8e16194f04e759f55aabe41e8e75166cc39d38dc0fba27f2e3bf0",
-      "png_sha256": "893aaef3470b8b500edfd6c0396d3a6c88e0f6bade7259c3cf5eac8ee6072e6c",
+      "png_sha256": "1a8dad61bbb00a05ae1a249fb1a7ba5e21f4292cd2803095aeb294fd28ea0d6e",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -448,7 +448,7 @@
           "size": 82,
           "png_sha256": "c3a36469a9c9acd578d4c4e9b5180425013acc1c3b818070d9d194af7098082d",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -457,12 +457,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B02.png",
           "size": 96,
-          "png_sha256": "a032308fec31d04495e23abce0c99523de16b075831deffa98a6007817baf165",
+          "png_sha256": "29181564fc61d7261130bcc297d973674493885373c0d545d4937a8c2bfc6155",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -473,7 +473,7 @@
       "rig_set": "A",
       "source_model": "models/core/Standard.bbmodel",
       "source_sha256": "0ad152fe5d7f81b11da28490fe8ecd47e4d70db42999fe1a84cdc6045755f03b",
-      "png_sha256": "09d7a33b9c080434a932c299b6d2606b8d14a9e27a94aba7f7eb9574772275c5",
+      "png_sha256": "8130264504ca7627cc9247b87a0ae55913d48f9a01e01e7cd167fe99f1b5f4b9",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -481,7 +481,7 @@
           "size": 82,
           "png_sha256": "7293875141e28468b0d0c326b887bb475a5a056927f15ec204c7763259385cfb",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -490,12 +490,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR01.png",
           "size": 96,
-          "png_sha256": "e8cd0b951833b386b9a873972b3a4797b5c1f31dff1cac2facca434bedc7838d",
+          "png_sha256": "46109690b8766cb0e3a8a7bc326497e602fc35bbd04c5caab7be1bf47773a387",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -506,7 +506,7 @@
       "rig_set": "B",
       "source_model": "models/core/Equipment.bbmodel",
       "source_sha256": "5ac4b9f0c7e8e16194f04e759f55aabe41e8e75166cc39d38dc0fba27f2e3bf0",
-      "png_sha256": "b11fdeff97c27ab79eb6d0911a3a84eed7bd37d300750e5b01a304959c905f81",
+      "png_sha256": "5c3573e927b57269b91bad6e5cb7b92e4a76a3e9898c1cc12289281ce14b5eda",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -514,7 +514,7 @@
           "size": 82,
           "png_sha256": "bf1784ec0c7e9b1c6361f92e4860d847861f25829a9599b1642805df8e76aa42",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -523,12 +523,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR02.png",
           "size": 96,
-          "png_sha256": "70aaf2f556c8b2b758dd7f4cf98f3c635363a933726fa27eaba45128bd7115c3",
+          "png_sha256": "f75c56d80204754a534c6e0e32c43e1f3c4bb6b54a60f093df12813a85d17b48",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -539,7 +539,7 @@
       "rig_set": "K",
       "source_model": "models/core/Katana.bbmodel",
       "source_sha256": "62f323d4fe08e931071ac418026e26538a111719d2803253f709239f379ce843",
-      "png_sha256": "c53c905c3855c2b6654455ca80ae7148609d22af3ee8c20a0009e0bdc69a9ec3",
+      "png_sha256": "a72f7d4f7a6141453fb2fe928a199a7825aa488720680ef2f3f3c4afa8ed1952",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
@@ -547,7 +547,7 @@
           "size": 82,
           "png_sha256": "d05413645ad0938210172012b82097e318bad1700e344092c070d569551d11b9",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -556,12 +556,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR03.png",
           "size": 96,
-          "png_sha256": "c23455496db7db354a489cd76afe8ca033053405e863446393361a682cfc7241",
+          "png_sha256": "15c36e7975ef52edcc72568ec86b17c3cf2ce8367669c69451c3d6a48b2f64e3",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -580,7 +580,7 @@
           "size": 82,
           "png_sha256": "db546a794383c4f45c022ae43a929789464299879ee4498d2c018728e8db8ebf",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -591,10 +591,10 @@
           "size": 96,
           "png_sha256": "4eb25b43315967baa5959eeb3401a0f7b2fc7c2b81fe39290687e55c66b3adb1",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -613,7 +613,7 @@
           "size": 82,
           "png_sha256": "f2ffd8fcec6c7a5cd8ca7585702cc1d78abc744e553c05b4551ca244458be3c1",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -624,10 +624,10 @@
           "size": 96,
           "png_sha256": "81e8e7d13225a1c608acb5486824472b237886898d3afdbb7efd58e275954c93",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -638,15 +638,15 @@
       "rig_set": "E",
       "source_model": "assets/grave_h05/mesh.json",
       "source_sha256": "87c037a6c993d270bcd55e6e455c8f837645edb1085477345fc15b8daf28d9bc",
-      "png_sha256": "99d6de535b38f14cd1fe1f619e4f408fef66c9d9febc6f4e3784c63cc29e6d0a",
+      "png_sha256": "d680d1cd84c9b1577538da6ab24433e3f6fdbb79368008a5a9b13f1c28bc1b25",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H05.png",
           "size": 82,
-          "png_sha256": "8e9a3a98d113c51b4c2e038a9a1a07022753f479cea7a2c5b08ba7cc540060ed",
+          "png_sha256": "542d651b7411d90d57d45aae0fd74c4badd0ed0ffd13cc6d56e1439ec5fea7da",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -655,12 +655,12 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H05.png",
           "size": 96,
-          "png_sha256": "61d3f2e80d874bfa7c56af09a04fbd3677fbf3a57c1825f9f5d2f4d38fa7afc0",
+          "png_sha256": "ae37a68d79e3b5aed8253bce618dfb8c9c321a09e8b8b9ca221b1fd5ba1a7b49",
           "outline": {
-            "inner": 1,
+            "inner": 1.0,
             "outer": 1.5,
-            "convex": 1,
-            "seam": 1
+            "convex": 1.0,
+            "seam": 1.0
           }
         }
       }
@@ -671,24 +671,24 @@
   "display_profiles": {
     "full": {
       "pixels": 512,
-      "inner": 1,
-      "outer": 4,
-      "convex": 3,
-      "seam": 2
+      "inner": 1.0,
+      "outer": 4.0,
+      "convex": 3.0,
+      "seam": 2.0
     },
     "warehouse": {
       "pixels": 82,
-      "inner": 1,
+      "inner": 1.0,
       "outer": 1.25,
       "convex": 0.75,
       "seam": 0.75
     },
     "craft": {
       "pixels": 96,
-      "inner": 1,
+      "inner": 1.0,
       "outer": 1.5,
-      "convex": 1,
-      "seam": 1
+      "convex": 1.0,
+      "seam": 1.0
     }
   }
 }
