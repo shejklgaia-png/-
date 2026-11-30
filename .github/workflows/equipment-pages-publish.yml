@@ -1,0 +1,129 @@
+name: SERA Equipment Pages Publish
+
+# Production publishing only; no CI or game validation scripts.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/equipment-pages-publish.yml'
+      - 'tools/equipment_intake/**'
+      - 'scripts/sera_prototype_catalog.gd'
+      - 'scripts/sera_part_stats.gd'
+      - 'scripts/sera_equipment*.gd'
+      - 'scripts/sera_grave*.gd'
+      - 'scripts/sera_rig.gd'
+      - 'assets/grave_h05/**'
+      - 'models/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sera-equipment-godot-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact Godot 4.7.2 editor and templates
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fL --retry 3 --connect-timeout 20 --max-time 240 \
+            -o "$RUNNER_TEMP/godot-editor.zip" \
+            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot-editor.zip" -d "$RUNNER_TEMP/godot"
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$GODOT"
+          "$GODOT" --version
+          echo "GODOT_BIN=$GODOT" >> "$GITHUB_ENV"
+          curl -fL --retry 3 --connect-timeout 20 --max-time 600 \
+            -o "$RUNNER_TEMP/templates.tpz" \
+            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          python3 - <<'PY'
+          import pathlib, zipfile, os, shutil
+          package=pathlib.Path(os.environ['RUNNER_TEMP'])/'templates.tpz'
+          dest=pathlib.Path.home()/'.local/share/godot/export_templates/4.7.2.stable'
+          dest.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(package) as zp:
+              for name in ('web_nothreads_release.zip','web_nothreads_debug.zip'):
+                  matches=[x for x in zp.namelist() if x.endswith('/'+name)]
+                  assert len(matches)==1,(name,matches)
+                  with zp.open(matches[0]) as source,(dest/name).open('wb') as target:
+                      shutil.copyfileobj(source,target)
+                  print('GODOT_WEB_TEMPLATE',name,(dest/name).stat().st_size)
+          PY
+      - name: Assemble and export native Godot Web package
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/sera-web-project"
+          site="$RUNNER_TEMP/sera-equipment-site"
+          python3 tools/equipment_intake/build_web_preview.py --stage "$stage" --site "$site"
+          "$GODOT_BIN" --headless --editor --path "$stage" --import --quit
+          mkdir -p "$site/preview/$GITHUB_SHA"
+          "$GODOT_BIN" --headless --path "$stage" --export-release "SERA Equipment Web" "$site/preview/$GITHUB_SHA/preview.html"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          site = Path(os.environ["RUNNER_TEMP"]) / "sera-equipment-site"
+          sha = os.environ["GITHUB_SHA"]
+          p = site / "index.html"
+          html = p.read_text("utf-8")
+          html = html.replace('src="preview/preview.html"', f'src="preview/{sha}/preview.html"')
+          for js in ("godot_bridge.js", "intake_ui.js"):
+              html = html.replace(f'src="./{js}"', f'src="./{js}?v={sha}"')
+          html = html.replace("</head>", f'<meta name="sera-build" content="{sha}"></head>')
+          p.write_text(html, "utf-8")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SERA-Equipment-Publish
+          path: ${{ runner.temp }}/sera-equipment-site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-pages:
+    needs: export
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SERA-Equipment-Publish
+          path: _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Wait for Pages artifact registration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 15); do
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages")] | length' || echo 0)"
+            if [ "$count" = 1 ]; then
+              sleep 12
+              exit 0
+            fi
+            if [ "$count" -gt 1 ]; then
+              echo "::error::Multiple github-pages artifacts; use a fresh publish run."
+              exit 1
+            fi
+            sleep 4
+          done
+          echo "::error::Pages artifact not registered"
+          exit 1
+      - id: deploy
+        uses: actions/deploy-pages@v4
