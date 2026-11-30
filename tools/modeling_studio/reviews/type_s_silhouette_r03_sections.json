@@ -1,0 +1,902 @@
+{
+  "format": "TYPE_S_R03_SECTIONS_V1",
+  "source": "original user three-view, manual coordinates on 1408x1056",
+  "profiles": {
+    "Head_Core": {
+      "axis": "vertical",
+      "rows": [
+        [
+          166,
+          224,
+          314,
+          671,
+          778
+        ],
+        [
+          184,
+          199,
+          339,
+          643,
+          804
+        ],
+        [
+          219,
+          180,
+          358,
+          622,
+          822
+        ],
+        [
+          254,
+          180,
+          358,
+          636,
+          825
+        ],
+        [
+          299,
+          184,
+          354,
+          649,
+          819
+        ],
+        [
+          331,
+          201,
+          337,
+          661,
+          795
+        ],
+        [
+          354,
+          237,
+          301,
+          666,
+          759
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.21,
+      "depthCorner": 0.21,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Head_Visor": {
+      "axis": "vertical",
+      "rows": [
+        [
+          239,
+          184,
+          354,
+          596,
+          686,
+          0.23,
+          0.25
+        ],
+        [
+          263,
+          181,
+          357,
+          585,
+          690,
+          0.24,
+          0.27
+        ],
+        [
+          297,
+          191,
+          347,
+          594,
+          677,
+          0.24,
+          0.26
+        ],
+        [
+          328,
+          207,
+          331,
+          605,
+          663,
+          0.21,
+          0.23
+        ],
+        [
+          347,
+          237,
+          301,
+          620,
+          648,
+          0.19,
+          0.22
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.2,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Head_Crown": {
+      "axis": "vertical",
+      "rows": [
+        [
+          176,
+          215,
+          323,
+          681,
+          735
+        ],
+        [
+          191,
+          191,
+          347,
+          631,
+          747
+        ],
+        [
+          212,
+          177,
+          361,
+          608,
+          746
+        ],
+        [
+          239,
+          188,
+          350,
+          592,
+          716
+        ],
+        [
+          253,
+          210,
+          328,
+          580,
+          696
+        ],
+        [
+          269,
+          235,
+          303,
+          589,
+          652
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.15,
+      "depthCorner": 0.15,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Head_Chin": {
+      "axis": "vertical",
+      "rows": [
+        [
+          306,
+          188,
+          350,
+          624,
+          712
+        ],
+        [
+          325,
+          204,
+          334,
+          616,
+          711
+        ],
+        [
+          344,
+          225,
+          313,
+          624,
+          705
+        ],
+        [
+          356,
+          238,
+          300,
+          642,
+          690
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.17,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Head_RearTop": {
+      "axis": "vertical",
+      "rows": [
+        [
+          162,
+          225,
+          309,
+          740,
+          793
+        ],
+        [
+          177,
+          222,
+          315,
+          732,
+          806
+        ],
+        [
+          198,
+          225,
+          311,
+          744,
+          808
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.13,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Neck": {
+      "axis": "vertical",
+      "rows": [
+        [
+          345,
+          235,
+          302,
+          664,
+          738
+        ],
+        [
+          361,
+          233,
+          305,
+          658,
+          747
+        ],
+        [
+          378,
+          242,
+          296,
+          665,
+          742
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.14,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Torso_Core": {
+      "axis": "vertical",
+      "rows": [
+        [
+          367,
+          217,
+          321,
+          641,
+          752
+        ],
+        [
+          383,
+          193,
+          345,
+          622,
+          775
+        ],
+        [
+          415,
+          182,
+          356,
+          609,
+          778
+        ],
+        [
+          456,
+          190,
+          348,
+          615,
+          772
+        ],
+        [
+          478,
+          212,
+          326,
+          638,
+          755
+        ],
+        [
+          492,
+          228,
+          310,
+          657,
+          738
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.18,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Shoulder": {
+      "axis": "vertical",
+      "rows": [
+        [
+          355,
+          113,
+          159,
+          696,
+          758
+        ],
+        [
+          367,
+          103,
+          174,
+          678,
+          779
+        ],
+        [
+          400,
+          101,
+          171,
+          673,
+          783
+        ],
+        [
+          427,
+          107,
+          164,
+          682,
+          776
+        ],
+        [
+          435,
+          119,
+          152,
+          696,
+          752
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.13,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "UpperArm": {
+      "axis": "vertical",
+      "rows": [
+        [
+          422,
+          113,
+          165,
+          695,
+          751
+        ],
+        [
+          450,
+          105,
+          159,
+          686,
+          748
+        ],
+        [
+          482,
+          100,
+          145,
+          672,
+          732
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.14,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Forearm_Core": {
+      "axis": "vertical",
+      "rows": [
+        [
+          480,
+          88,
+          148,
+          696,
+          758
+        ],
+        [
+          510,
+          67,
+          147,
+          686,
+          770
+        ],
+        [
+          550,
+          54,
+          137,
+          679,
+          780
+        ],
+        [
+          580,
+          58,
+          123,
+          673,
+          769
+        ],
+        [
+          603,
+          73,
+          106,
+          677,
+          749
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.18,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Forearm_Outer": {
+      "axis": "vertical",
+      "rows": [
+        [
+          454,
+          72,
+          95,
+          705,
+          743
+        ],
+        [
+          471,
+          52,
+          94,
+          695,
+          766
+        ],
+        [
+          511,
+          35,
+          72,
+          684,
+          779
+        ],
+        [
+          553,
+          23,
+          65,
+          675,
+          784
+        ],
+        [
+          583,
+          25,
+          56,
+          668,
+          773
+        ],
+        [
+          609,
+          34,
+          53,
+          670,
+          753
+        ],
+        [
+          625,
+          41,
+          52,
+          680,
+          733
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.17,
+      "depthCorner": 0.12,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Fist": {
+      "axis": "vertical",
+      "rows": [
+        [
+          590,
+          63,
+          116,
+          671,
+          748
+        ],
+        [
+          611,
+          46,
+          130,
+          654,
+          751
+        ],
+        [
+          638,
+          47,
+          124,
+          649,
+          744
+        ],
+        [
+          656,
+          76,
+          102,
+          670,
+          720
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.22,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Abdomen": {
+      "axis": "vertical",
+      "rows": [
+        [
+          477,
+          226,
+          310,
+          641,
+          748
+        ],
+        [
+          499,
+          219,
+          320,
+          638,
+          742
+        ],
+        [
+          530,
+          239,
+          298,
+          644,
+          730
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.17,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Pelvis_Core": {
+      "axis": "vertical",
+      "rows": [
+        [
+          501,
+          205,
+          333,
+          625,
+          743
+        ],
+        [
+          520,
+          177,
+          361,
+          615,
+          753
+        ],
+        [
+          555,
+          164,
+          374,
+          615,
+          758
+        ],
+        [
+          586,
+          190,
+          348,
+          633,
+          744
+        ],
+        [
+          604,
+          231,
+          307,
+          651,
+          731
+        ]
+      ],
+      "mirror": false,
+      "corner": 0.19,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Thigh": {
+      "axis": "vertical",
+      "rows": [
+        [
+          540,
+          190,
+          228,
+          632,
+          725
+        ],
+        [
+          571,
+          167,
+          242,
+          633,
+          729
+        ],
+        [
+          615,
+          153,
+          234,
+          640,
+          729
+        ],
+        [
+          650,
+          146,
+          210,
+          632,
+          721
+        ],
+        [
+          670,
+          147,
+          198,
+          627,
+          709
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.16,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Knee": {
+      "axis": "vertical",
+      "rows": [
+        [
+          615,
+          160,
+          194,
+          630,
+          709
+        ],
+        [
+          638,
+          144,
+          214,
+          621,
+          721
+        ],
+        [
+          675,
+          135,
+          208,
+          624,
+          740
+        ],
+        [
+          701,
+          143,
+          192,
+          647,
+          738
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.15,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Shin_Core": {
+      "axis": "vertical",
+      "rows": [
+        [
+          666,
+          126,
+          177,
+          657,
+          735
+        ],
+        [
+          685,
+          110,
+          218,
+          646,
+          760
+        ],
+        [
+          730,
+          91,
+          230,
+          638,
+          780
+        ],
+        [
+          775,
+          94,
+          225,
+          642,
+          795
+        ],
+        [
+          811,
+          109,
+          181,
+          650,
+          790
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.16,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Shin_Front": {
+      "axis": "vertical",
+      "rows": [
+        [
+          644,
+          125,
+          143,
+          689,
+          743
+        ],
+        [
+          663,
+          114,
+          220,
+          677,
+          758
+        ],
+        [
+          692,
+          92,
+          241,
+          648,
+          777
+        ],
+        [
+          730,
+          79,
+          243,
+          624,
+          791
+        ],
+        [
+          758,
+          74,
+          237,
+          622,
+          801
+        ],
+        [
+          789,
+          87,
+          218,
+          639,
+          810
+        ],
+        [
+          808,
+          106,
+          205,
+          665,
+          792
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.14,
+      "depthCorner": 0.16,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Ankle": {
+      "axis": "vertical",
+      "rows": [
+        [
+          787,
+          118,
+          182,
+          657,
+          756
+        ],
+        [
+          812,
+          99,
+          204,
+          641,
+          780
+        ],
+        [
+          839,
+          109,
+          190,
+          630,
+          770
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.15,
+      "depthCorner": 0.2,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Foot_Upper": {
+      "axis": "vertical",
+      "rows": [
+        [
+          803,
+          113,
+          179,
+          678,
+          762
+        ],
+        [
+          817,
+          90,
+          204,
+          649,
+          776
+        ],
+        [
+          841,
+          72,
+          224,
+          610,
+          791
+        ],
+        [
+          859,
+          60,
+          231,
+          579,
+          806
+        ],
+        [
+          875,
+          60,
+          232,
+          571,
+          809
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.14,
+      "depthCorner": 0.15,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    },
+    "Foot_Sole": {
+      "axis": "vertical",
+      "rows": [
+        [
+          853,
+          78,
+          212,
+          582,
+          787
+        ],
+        [
+          862,
+          64,
+          229,
+          575,
+          813
+        ],
+        [
+          903,
+          47,
+          232,
+          562,
+          815
+        ],
+        [
+          918,
+          48,
+          230,
+          562,
+          814
+        ]
+      ],
+      "mirror": true,
+      "corner": 0.1,
+      "depthCorner": 0.1,
+      "source": "manual independent orthographic sections from original front and side image; unseen cross-section corner shape estimated"
+    }
+  },
+  "independentSectionParts": 33,
+  "convexRetained": 27,
+  "quadCount": 2004,
+  "limitations": "section interpolation and hidden depths are artistic estimates; no exact CAD. Render and approximate silhouette review required."
+}
