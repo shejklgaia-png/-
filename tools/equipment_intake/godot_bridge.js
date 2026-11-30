@@ -75,9 +75,9 @@ function runSerialized(data){
  renderQueue=work.catch(e=>{status(e.message,true)});
  return work;
 }
-async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null){
+async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
  lastRender={mode,selected:{...selected},size:Number(size)||1,keep_aspect:!!keep_aspect,
-   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head"};
+   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120};
  return runSerialized(lastRender);
 }
 async function snapshot(){
