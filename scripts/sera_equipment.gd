@@ -746,8 +746,42 @@ func _install_grave_head() -> void:
     var head: Node3D = rig.get_node_or_null("Waist/Torso/Chest/Neck/Head") as Node3D
     if head == null:
         return
-    for piece in GRAVE_HEAD.instantiate(head):
+    var grave_parts: Array[MeshInstance3D] = GRAVE_HEAD.instantiate(head)
+    for piece in grave_parts:
         _add_mesh("E", "head", piece)
+    if grave_parts.is_empty():
+        return
+    var standard_parts: Array = (available.get("A", {}) as Dictionary).get("head", [])
+    var ref_box: AABB = _head_local_bounds(head, standard_parts)
+    var source_box: AABB = _head_local_bounds(head, grave_parts)
+    if ref_box.size.x <= 0.0 or ref_box.size.y <= 0.0 or ref_box.size.z <= 0.0 or (
+            source_box.size.x <= 0.0 or source_box.size.y <= 0.0 or source_box.size.z <= 0.0):
+        push_warning("SERA H05: cannot normalize head bounds")
+        return
+    # H05 intake: uniform A-bounds normalization, then 135% about the shared centre.
+    var ratios: Vector3 = ref_box.size / source_box.size
+    var fit: float = minf(ratios.x, minf(ratios.y, ratios.z)) * 1.35
+    var pivot: Node3D = grave_parts[0].get_parent() as Node3D
+    pivot.scale = Vector3.ONE * fit
+    pivot.position = ref_box.get_center() - source_box.get_center() * fit
+
+
+func _head_local_bounds(head: Node3D, parts: Array) -> AABB:
+    var lo := Vector3(INF, INF, INF)
+    var hi := Vector3(-INF, -INF, -INF)
+    var inv: Transform3D = head.global_transform.affine_inverse()
+    for piece in parts:
+        if not piece is MeshInstance3D or piece.mesh == null:
+            continue
+        var local: Transform3D = inv * piece.global_transform
+        var bounds: AABB = piece.mesh.get_aabb()
+        for i in range(8):
+            var point: Vector3 = local * bounds.get_endpoint(i)
+            lo = lo.min(point)
+            hi = hi.max(point)
+    if is_inf(lo.x):
+        return AABB()
+    return AABB(lo, hi - lo)
 
 
 func _install_alternative_sets(data: Dictionary) -> void:

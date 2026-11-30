@@ -22,7 +22,7 @@ const PROTOTYPES = {
         "description": "実装済み頭部モデル"},
     "H05": {"name": "グレイブ", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
-        "description": "GRAVE R13 頭部モデル（標準頭部と同等の暫定性能）"},
+        "description": "GRAVE R13 頭部モデル（中量・耐久／索敵／追尾強化）"},
     "T01": {"name": "標準胴体", "slot": "torso",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み胴体モデル"},
