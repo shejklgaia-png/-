@@ -180,6 +180,12 @@ func _web_command(args: Array) -> void:
         "play":
             if trial != null and args.size() == 2:
                 trial.playing = bool(args[1])
+        "size":
+            if trial != null and args.size() == 2:
+                trial.set_size_percent(float(args[1]))
+                extent = maxf(2.5,2.5+(trial.size_percent-100.0)*0.007)
+                diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
+                _view()
         "speed":
             if trial != null and args.size() == 2:
                 trial.speed = clampf(float(args[1]),0.1,2.0)
@@ -229,6 +235,9 @@ func _web_command(args: Array) -> void:
             pan = Vector2.ZERO
             if trial != null:
                 trial.elapsed = 0.0
+                trial.set_size_percent(100.0)
+                extent = 2.5
+                diameter = 2.75
             elif articulation != null:
                 articulation._set_pose(0,0)
                 articulation.set_shoulder(-1,0,0)
