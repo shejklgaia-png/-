@@ -14,10 +14,10 @@ var clips: Dictionary = {}
 var sockets: Array[Node3D] = []
 var neck_socket: Node3D
 const BASE_FIT_SCALE: float = 0.8125
-const DEFAULT_SIZE_PERCENT: float = 161.0
+const DEFAULT_SIZE_PERCENT: float = 143.0
 # Standard.bbmodel: chest rim y=24, neck pivot y=23, UNIT=0.065.
 const STANDARD_NECK_PIVOT_FROM_RIM: float = -1.0 * UNIT
-const DEFAULT_NECK_DEPTH_PERCENT: float = 100.0
+const DEFAULT_NECK_DEPTH_PERCENT: float = 120.0
 const MIN_NECK_DEPTH_PERCENT: float = -100.0
 const MAX_NECK_DEPTH_PERCENT: float = 300.0
 var neck_depth_percent: float = DEFAULT_NECK_DEPTH_PERCENT
