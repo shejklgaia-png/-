@@ -1,0 +1,30 @@
+{
+  "format": "TYPE_S_R05_DESIGN_NOTES_V1",
+  "basis": "Original three views and R04 actual contact sheet",
+  "changed": [
+    "Head_Crown",
+    "Head_Visor",
+    "Head_RearTop",
+    "Shoulder_R",
+    "Shoulder_L",
+    "Forearm_Plate_R",
+    "Forearm_Plate_L",
+    "Chest_Plate",
+    "Back_Plate",
+    "Shin_Front_R",
+    "Shin_Front_L",
+    "Shin_Heel_R",
+    "Shin_Heel_L"
+  ],
+  "parts": 61,
+  "quad_faces": 2034,
+  "non_quad_faces": 0,
+  "method": "Manual front outline landmarks, lateral depth, broad main planes with narrow chamfer rings; local patches for visor and shin. Hidden rear depth inferred. Unchanged geometry preserved.",
+  "material": "Temporary neutral dark/white comparison colors, not texture stage",
+  "reference_knowledge": [
+    "2026-11-30-09-modeling-manual-quad-topology",
+    "2026-11-30-17-modeling-manual-silhouette",
+    "https://docs.blender.org/manual/en/5.3/modeling/meshes/editing/face/triangles_quads.html"
+  ],
+  "status": "input design only; separate part and assembled actual rendering needed"
+}
