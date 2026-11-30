@@ -4,6 +4,9 @@ extends Node3D
 const ViewEdges = preload("res://scripts/sera_view_edges.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
 const TorsoArticulation = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
+const RetargetTrial = preload("res://tools/modeling_studio/native_preview/retarget_trial.gd")
+var trial: RetargetTrial
+var trial_state_elapsed: float = 0.0
 var articulation: TorsoArticulation
 var camera: Camera3D
 var orbit: Node3D
@@ -111,14 +114,25 @@ void fragment() {
     var rig := TorsoArticulation.new()
     if rig.setup(model_root):
         articulation = rig
+    if articulation != null:
+        var candidate := RetargetTrial.new()
+        if candidate.setup(orbit,model_root,articulation):
+            trial = candidate
+            trial.root.position = Vector3(0,-1.15,0)
+            extent = 2.5
+            diameter = 2.75
+            yaw = 0.0
+        else:
+            push_error("Standard FK trial could not be initialized")
     ink = ViewEdges.new()
-    model_root.add_child(ink)
+    orbit.add_child(ink)
     if OS.has_feature("web"):
         web_window = JavaScriptBridge.get_interface("window")
         web_callback = JavaScriptBridge.create_callback(_web_command)
         web_window.seraNativeCommand = web_callback
         web_window.seraNativeReady(articulation != null)
         web_window.seraShoulderReady(articulation != null and articulation.has_shoulders())
+        web_window.seraTrialReady(trial != null)
         _web_state()
     else:
         _ui()
@@ -126,6 +140,14 @@ void fragment() {
     _view()
 
 func _process(delta: float) -> void:
+    if trial != null:
+        trial.tick(delta)
+        trial_state_elapsed += delta
+        if trial_state_elapsed >= 0.12:
+            trial_state_elapsed = 0.0
+            if web_window != null:
+                web_window.seraTrialState(trial.metrics)
+        return
     if demo and articulation != null:
         demo_time += delta
         var t: float = fmod(demo_time, 12.0) / 12.0 * TAU
@@ -149,6 +171,18 @@ func _web_command(args: Array) -> void:
         return
     var op: String = str(args[0])
     match op:
+        "clip":
+            if trial != null and args.size() == 2:
+                trial.set_clip(str(args[1]))
+        "linked":
+            if trial != null and args.size() == 2:
+                trial.linked = bool(args[1])
+        "play":
+            if trial != null and args.size() == 2:
+                trial.playing = bool(args[1])
+        "speed":
+            if trial != null and args.size() == 2:
+                trial.speed = clampf(float(args[1]),0.1,2.0)
         "pose":
             if articulation != null and args.size() == 3:
                 demo = false
@@ -193,7 +227,9 @@ func _web_command(args: Array) -> void:
             pitch = -18.0
             zoom = 1.0
             pan = Vector2.ZERO
-            if articulation != null:
+            if trial != null:
+                trial.elapsed = 0.0
+            elif articulation != null:
                 articulation._set_pose(0,0)
                 articulation.set_shoulder(-1,0,0)
             _view()
