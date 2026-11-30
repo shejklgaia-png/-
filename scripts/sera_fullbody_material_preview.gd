@@ -4,6 +4,7 @@ extends RefCounted
 ## Uses only solid original materials; FX, transparent surfaces and outlines
 ## keep their source passes and render order.
 const OPEN_SHADER = preload("res://shaders/sera_fullbody_material_shading.gdshader")
+const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const CLOSED_SHADER = preload("res://shaders/sera_fullbody_material_shading_closed.gdshader")
 const BACK_SHADER = preload("res://shaders/sera_fullbody_material_shading_back.gdshader")
 static var _white_texture: Texture2D
@@ -146,6 +147,7 @@ static func apply_to_rig(rig: Node3D) -> Dictionary:
                 if shaded == null:
                     continue
                 mesh.material_override = shaded
+                SURFACE_WEAR.set_mesh(mesh, 1)
                 applied_mesh_ids[mesh_id] = true
                 count += 1
                 result["total"] = int(result["total"]) + 1
@@ -414,6 +416,8 @@ static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
                 _part_material_hint(mesh, ""), preserve_per_object)
             if styled != null:
                 mesh.material_override = styled
+                if mesh.has_meta("sera_wear_age") or mesh.has_meta("sera_wear_material"):
+                    SURFACE_WEAR.set_mesh(mesh, 1)
                 changed += 1
     elif node is MultiMeshInstance3D:
         var batch: MultiMeshInstance3D = node as MultiMeshInstance3D
