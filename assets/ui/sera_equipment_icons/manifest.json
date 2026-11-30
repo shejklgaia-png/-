@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 19,
+  "count": 20,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -19,7 +19,7 @@
           "size": 82,
           "png_sha256": "52e3cf51d4ac948dc34c63ca356729a901f56988b09ea890dcc95c607692365c",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -30,10 +30,10 @@
           "size": 96,
           "png_sha256": "3c682eb4e70e2a44c7269ef3983d8a501c66835ae43bc699ccca476a2376caec",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -52,7 +52,7 @@
           "size": 82,
           "png_sha256": "2bcbde79646c4e3b10235c4a4ecb36fc3c863019dad4467470aca59bb68f6f8e",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -63,10 +63,10 @@
           "size": 96,
           "png_sha256": "cdf18d2b8ce9a58450e7ea43967429a3e21e8313cc76413a9b56d6ecd7b1196d",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -85,7 +85,7 @@
           "size": 82,
           "png_sha256": "4890a0d4b92ba1cc962d093ba31f6e0a97c6d9efd19c0232c159b733af5b50fd",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -96,10 +96,10 @@
           "size": 96,
           "png_sha256": "cfab2ccb728ceb3d0d35cc37ade23cf6dac829e2e62ea287e13bb9830baf3317",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -118,7 +118,7 @@
           "size": 82,
           "png_sha256": "5f80aae1ee5dce34ca0114dc245cae4e174349da872cf610776484af2466b5dc",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -129,10 +129,10 @@
           "size": 96,
           "png_sha256": "0b1df50e8aedc838e721730706553ec94b4fd80cd7d57971d7b19878ba50aeba",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -151,7 +151,7 @@
           "size": 82,
           "png_sha256": "333b902ee191b5a84bdaa38957f73c0f96506dc4c985d979f4a4bbfd36cae797",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -162,10 +162,10 @@
           "size": 96,
           "png_sha256": "384c6f411e86ac2a492339b03cf0f5e5e12105feabc734c930e44fe47c29372b",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -184,7 +184,7 @@
           "size": 82,
           "png_sha256": "8972ff780bc7b19827ce06ea20255286054ef4f09cb16a46234aad589ee0fb51",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -195,10 +195,10 @@
           "size": 96,
           "png_sha256": "b950810f9b643bbca7828f209d33595c00b2abceb5c5e2730e486c293455b985",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -217,7 +217,7 @@
           "size": 82,
           "png_sha256": "d58d6d1d9399f05853c4996fc660636a31f68c614fc2f86e59dd145fd9390bd3",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -228,10 +228,10 @@
           "size": 96,
           "png_sha256": "8a020b6d5937872f492c601c7a506394f6d18255d88ca2c3ba7430ecc5bff36f",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -250,7 +250,7 @@
           "size": 82,
           "png_sha256": "368486b4a02d2bf62f73eca4adef337d537f8b1629d36b5f53e2989db210d0fe",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -261,10 +261,10 @@
           "size": 96,
           "png_sha256": "c6e167526322f2a754932b7afe2f39fd97d650810c3a98bb51065e4797422df4",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -283,7 +283,7 @@
           "size": 82,
           "png_sha256": "249035f88602cd4c8fdf0b67f56d788d279a8d5eb90b777c4767142297b7adf6",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -294,10 +294,10 @@
           "size": 96,
           "png_sha256": "800ecd04f46731966adfd7522bdec24d763555c2e4dd917ed7e357d905b32edc",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -316,7 +316,7 @@
           "size": 82,
           "png_sha256": "6e5be45c2e65044040891512b5341b83f20766acab334d4d27818052f2b22278",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -327,10 +327,10 @@
           "size": 96,
           "png_sha256": "0295c2a190eea9e2645462898395814c2ea58bc285b2116961c3cdd870b92819",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -349,7 +349,7 @@
           "size": 82,
           "png_sha256": "ec36603aa7c1bee575d1b907e65a4975cafa19ca1483cf3cdbbbec98bd4142b9",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -360,10 +360,10 @@
           "size": 96,
           "png_sha256": "17588941352d389d7bfbde5904a2008db584adfe818cb61cc6d964d15d2bbeec",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -382,7 +382,7 @@
           "size": 82,
           "png_sha256": "bd7b71c4da3c7b2ff702e9b0cbf797a7ef23c2f6c9b80e5b292a9a01bcaa40c6",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -393,10 +393,10 @@
           "size": 96,
           "png_sha256": "0e31bcbb5f6d32658407b9b8c2278f390b7d9716ba643cd34e7c55938f9f6832",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -415,7 +415,7 @@
           "size": 82,
           "png_sha256": "93251005ce87029d1759434dd6a88f55926aa99006ac4526c3fc82c3a69229bb",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -426,10 +426,10 @@
           "size": 96,
           "png_sha256": "c60e172c9c39faf70894b4d02a4df23ef1e542ea8a21571ccbefa250d59e2769",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -448,7 +448,7 @@
           "size": 82,
           "png_sha256": "c3a36469a9c9acd578d4c4e9b5180425013acc1c3b818070d9d194af7098082d",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -459,10 +459,10 @@
           "size": 96,
           "png_sha256": "a032308fec31d04495e23abce0c99523de16b075831deffa98a6007817baf165",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -481,7 +481,7 @@
           "size": 82,
           "png_sha256": "7293875141e28468b0d0c326b887bb475a5a056927f15ec204c7763259385cfb",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -492,10 +492,10 @@
           "size": 96,
           "png_sha256": "e8cd0b951833b386b9a873972b3a4797b5c1f31dff1cac2facca434bedc7838d",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -514,7 +514,7 @@
           "size": 82,
           "png_sha256": "bf1784ec0c7e9b1c6361f92e4860d847861f25829a9599b1642805df8e76aa42",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -525,10 +525,10 @@
           "size": 96,
           "png_sha256": "70aaf2f556c8b2b758dd7f4cf98f3c635363a933726fa27eaba45128bd7115c3",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -547,7 +547,7 @@
           "size": 82,
           "png_sha256": "d05413645ad0938210172012b82097e318bad1700e344092c070d569551d11b9",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -558,10 +558,10 @@
           "size": 96,
           "png_sha256": "c23455496db7db354a489cd76afe8ca033053405e863446393361a682cfc7241",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -580,7 +580,7 @@
           "size": 82,
           "png_sha256": "db546a794383c4f45c022ae43a929789464299879ee4498d2c018728e8db8ebf",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -591,10 +591,10 @@
           "size": 96,
           "png_sha256": "4eb25b43315967baa5959eeb3401a0f7b2fc7c2b81fe39290687e55c66b3adb1",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -613,7 +613,7 @@
           "size": 82,
           "png_sha256": "f2ffd8fcec6c7a5cd8ca7585702cc1d78abc744e553c05b4551ca244458be3c1",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.25,
             "convex": 0.75,
             "seam": 0.75
@@ -624,10 +624,43 @@
           "size": 96,
           "png_sha256": "81e8e7d13225a1c608acb5486824472b237886898d3afdbb7efd58e275954c93",
           "outline": {
-            "inner": 1.0,
+            "inner": 1,
             "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "convex": 1,
+            "seam": 1
+          }
+        }
+      }
+    },
+    "H05": {
+      "name": "グレイブ",
+      "slot": "head",
+      "rig_set": "E",
+      "source_model": "assets/grave_h05/mesh.json",
+      "source_sha256": "87c037a6c993d270bcd55e6e455c8f837645edb1085477345fc15b8daf28d9bc",
+      "png_sha256": "99d6de535b38f14cd1fe1f619e4f408fef66c9d9febc6f4e3784c63cc29e6d0a",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H05.png",
+          "size": 82,
+          "png_sha256": "8e9a3a98d113c51b4c2e038a9a1a07022753f479cea7a2c5b08ba7cc540060ed",
+          "outline": {
+            "inner": 1,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H05.png",
+          "size": 96,
+          "png_sha256": "61d3f2e80d874bfa7c56af09a04fbd3677fbf3a57c1825f9f5d2f4d38fa7afc0",
+          "outline": {
+            "inner": 1,
+            "outer": 1.5,
+            "convex": 1,
+            "seam": 1
           }
         }
       }
@@ -638,24 +671,24 @@
   "display_profiles": {
     "full": {
       "pixels": 512,
-      "inner": 1.0,
-      "outer": 4.0,
-      "convex": 3.0,
-      "seam": 2.0
+      "inner": 1,
+      "outer": 4,
+      "convex": 3,
+      "seam": 2
     },
     "warehouse": {
       "pixels": 82,
-      "inner": 1.0,
+      "inner": 1,
       "outer": 1.25,
       "convex": 0.75,
       "seam": 0.75
     },
     "craft": {
       "pixels": 96,
-      "inner": 1.0,
+      "inner": 1,
       "outer": 1.5,
-      "convex": 1.0,
-      "seam": 1.0
+      "convex": 1,
+      "seam": 1
     }
   }
 }

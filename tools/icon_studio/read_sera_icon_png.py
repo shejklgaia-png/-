@@ -40,8 +40,18 @@ def read_png_metadata(path: Path) -> dict:
                 raise ValueError('SERA metadata has unexpected schema')
             source = result.get('source', {})
             path_value = source.get('repository_path', '')
-            if not path_value.startswith('models/') or '..' in path_value or not path_value.endswith('.bbmodel'):
-                raise ValueError('Missing/unsafe canonical Blockbench source path')
+            equipment = result.get('equipment', {})
+            if path_value == 'assets/grave_h05/mesh.json':
+                if (equipment.get('blueprint_id'), equipment.get('slot'), equipment.get('rig_set')) != ('H05', 'head', 'E'):
+                    raise ValueError('Invalid GRAVE equipment identity')
+                for key in ('fingerprint', 'runtime_mesh_sha256', 'surface_transfer_sha256'):
+                    value = source.get(key, '')
+                    if not isinstance(value, str) or len(value) != 64 or any(x not in '0123456789abcdef' for x in value):
+                        raise ValueError('Invalid GRAVE source fingerprint: ' + key)
+                if source.get('element_count') != 59:
+                    raise ValueError('Invalid GRAVE part count')
+            elif not path_value.startswith('models/') or '..' in path_value or not path_value.endswith('.bbmodel'):
+                raise ValueError('Missing/unsafe canonical model source path')
             if not source.get('fingerprint'):
                 raise ValueError('Missing source fingerprint')
             equipment = result.get('equipment', {})
