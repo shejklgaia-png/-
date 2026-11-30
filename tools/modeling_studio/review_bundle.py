@@ -148,6 +148,21 @@ def main():
     if (root/'visibility_review.json').is_file():
         paths.append('visibility_review.json')
     paths += compare_candidates(root)
+    design = json.loads((root / "design.json").read_text(encoding="utf-8"))
+    if design.get("name") == "GRAVE_H05_NATIVE_ICON_CAPTURE":
+        import os, subprocess, shutil
+        repo = Path(__file__).resolve().parents[2]
+        godot = Path(os.environ["RUNNER_TEMP"]) / "godot-model-review" / "Godot_v4.7.2-stable_linux.x86_64"
+        target = root / "grave_native_icons"
+        target.mkdir()
+        # Production import and offscreen native capture only; no game CI/tests.
+        subprocess.run([str(godot), "--headless", "--editor", "--path", str(repo), "--import"], check=True, timeout=360)
+        if shutil.which("xvfb-run") is None:
+            raise RuntimeError("Native capture needs Xvfb")
+        subprocess.run(["xvfb-run", "-a", str(godot), "--path", str(repo), "--rendering-method", "gl_compatibility",
+                        "--script", "res://tools/icon_studio/sera_grave_native_capture.gd", "--", str(target)], check=True, timeout=240)
+        subprocess.run([sys.executable, str(repo / "tools/icon_studio/tag_grave_native.py"), str(target)], check=True)
+        paths += [p.relative_to(root).as_posix() for p in sorted(target.rglob("*")) if p.is_file()]
     files = {p:{"bytes":(root/p).stat().st_size,"sha256":sha256_file(root/p)} for p in paths}
     if any(v["bytes"]==0 for v in files.values()):
         raise ValueError("empty artifact")
