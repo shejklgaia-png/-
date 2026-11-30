@@ -1,0 +1,23 @@
+{
+  "format": "TYPE_S_R04_DESIGN_NOTES_V1",
+  "based_on": "R03 actual eight-view review and original user three-view",
+  "changes": [
+    "Head_Visor",
+    "Head_Crown",
+    "Head_Chin",
+    "Shoulder_R",
+    "Shoulder_L",
+    "Shin_Front_R",
+    "Shin_Front_L",
+    "Head_Core",
+    "Shoulder_Joint_R",
+    "Shoulder_Joint_L",
+    "Shin_Core_R",
+    "Shin_Core_L"
+  ],
+  "parts": 61,
+  "quad_faces": 1978,
+  "non_quad_faces": 0,
+  "method": "Closed independent front/back quad shell grids with original front landmarks and side depth, preserve unmodified R03 parts. Slightly slim selected buried cores. Hidden depth inferred.",
+  "status": "unreviewed design; real render and interference inspection required"
+}
