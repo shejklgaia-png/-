@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "T01", "T02", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "WR01", "WR02", "WR03", "WL01", "WL02"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
     "H01": {"name": "標準頭部", "slot": "head",
@@ -20,6 +20,9 @@ const PROTOTYPES = {
     "H04": {"name": "軽量頭部", "slot": "head",
         "rig_set": "C", "source_model": "models/storage/Head_C.bbmodel",
         "description": "実装済み頭部モデル"},
+    "H05": {"name": "グレイブ", "slot": "head",
+        "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
+        "description": "GRAVE R13 頭部モデル（標準頭部と同等の暫定性能）"},
     "T01": {"name": "標準胴体", "slot": "torso",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み胴体モデル"},
