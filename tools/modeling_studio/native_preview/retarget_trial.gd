@@ -17,6 +17,10 @@ const BASE_FIT_SCALE: float = 0.8125
 const DEFAULT_SIZE_PERCENT: float = 161.0
 # Standard.bbmodel: chest rim y=24, neck pivot y=23, UNIT=0.065.
 const STANDARD_NECK_PIVOT_FROM_RIM: float = -1.0 * UNIT
+const DEFAULT_NECK_DEPTH_PERCENT: float = 100.0
+const MIN_NECK_DEPTH_PERCENT: float = -100.0
+const MAX_NECK_DEPTH_PERCENT: float = 300.0
+var neck_depth_percent: float = DEFAULT_NECK_DEPTH_PERCENT
 var size_percent: float = DEFAULT_SIZE_PERCENT
 var fit_scale: float = BASE_FIT_SCALE * DEFAULT_SIZE_PERCENT / 100.0
 # Modesta chest faces +Z; the original Standard's feet/front face -Z.
@@ -320,7 +324,7 @@ func apply(t: float) -> void:
         var shoulder_group: Node3D = by_name["Shoulder_"+suffix]
         shoulder_group.global_position += sockets[i].to_global(arm_anchors[i])-arm.global_position
     var neck: Node3D = by_name["Neck"]
-    neck.global_position = neck_socket.to_global(Vector3(0,neck_rim_y,0)) + neck_socket.global_basis.y.normalized() * STANDARD_NECK_PIVOT_FROM_RIM
+    neck.global_position = neck_socket.to_global(Vector3(0,neck_rim_y,0)) + neck_socket.global_basis.y.normalized() * (STANDARD_NECK_PIVOT_FROM_RIM * neck_depth_percent / 100.0)
     metrics = "%s %.2fs | 腹部 %.1f° / %.1f° | 胸部 %.1f° / %.1f° | R %.1f° / %.1f° L %.1f° / %.1f°" % [current,sample,rad_to_deg(ab.x),rad_to_deg(ab.z),rad_to_deg(ch.x),rad_to_deg(ch.z),solver.shoulder_up[1],solver.shoulder_forward[1],solver.shoulder_up[0],solver.shoulder_forward[0]]
 
 func _relative(name: String) -> Basis:
@@ -334,4 +338,8 @@ func set_size_percent(value: float) -> void:
     size_percent = clampf(value,100.0,200.0)
     fit_scale = BASE_FIT_SCALE * size_percent / 100.0
     torso.transform = Transform3D(axis_alignment.scaled(Vector3.ONE*fit_scale),Vector3.ZERO)
+    apply(elapsed)
+
+func set_neck_depth_percent(value: float) -> void:
+    neck_depth_percent = clampf(value,MIN_NECK_DEPTH_PERCENT,MAX_NECK_DEPTH_PERCENT)
     apply(elapsed)
