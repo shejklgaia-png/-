@@ -1,0 +1,37 @@
+{
+  "format": "TYPE_S_R03_REVIEW_V1",
+  "run": 46409288909,
+  "artifact": 15372069154,
+  "source_commit": "4b6b8c192ea498903df812f211025c6bd7510e72",
+  "model_sha256": "4c380c327f6f98d69a43480aea088930820cc35425bd63562533ad41e97891bd",
+  "parts": 61,
+  "design_quads": 2004,
+  "triangles": 4008,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "interference_candidates": 114,
+  "metric": {
+    "method": "original 1536x1152 resized to 1408x1056, crop x=0:520,540:855,880:1408; reference min RGB<210, render alpha>127; tight bbox and resize to 600px high, center in 900px canvas, nearest neighbor; approximate only; same recalculation for all versions",
+    "views": [
+      "front",
+      "right",
+      "back"
+    ],
+    "r01": [
+      82.62,
+      80.92,
+      84.64
+    ],
+    "r02": [
+      82.46,
+      80.88,
+      84.45
+    ],
+    "r03": [
+      81.66,
+      85.63,
+      83.54
+    ]
+  },
+  "visual": "Actual eight-view contact sheet reviewed. Side profile less rectangular; head/front visor and shin still bulky faceted; shoulders flatter than reference, front/back loss. No acceptance. Source JSON all quad; BLEND face arity not independently read; all review file hashes match. Static candidate count 114 vs 108; not classified as intentional or collision. Runner knowledge snapshot unavailable."
+}
