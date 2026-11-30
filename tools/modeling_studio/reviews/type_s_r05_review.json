@@ -1,0 +1,49 @@
+{
+  "format": "TYPE_S_R05_REVIEW_V1",
+  "run": 46519123515,
+  "artifact": 15426154664,
+  "source_commit": "f0bc9d2b96ae1f3ae8afa9b8a691dac166921a0e",
+  "model_sha256": "3dfcfa092e690c1a04c0dfce337b48d2af0c0666ac956dd499104a74f95014ee",
+  "parts": 61,
+  "design_quads": 2034,
+  "triangles": 4068,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "interference_candidates": 105,
+  "metric": {
+    "method": "Reference resized 1408x1056; min RGB<210; crops x=0:520,540:855,880:1408; render alpha>127; tight bounding boxes normalized to 600px height and centered on 900px canvas; approximate mask IoU",
+    "views": [
+      "front",
+      "right",
+      "back"
+    ],
+    "r04": [
+      81.47,
+      85.39,
+      83.57
+    ],
+    "r05": [
+      81.31,
+      85.63,
+      83.36
+    ]
+  },
+  "part_review": {
+    "actual_saved_blend_report": {
+      "Head_Crown": 40,
+      "Head_Visor": 70,
+      "Head_RearTop": 30,
+      "Shoulder_R": 30,
+      "Forearm_Plate_R": 30,
+      "Chest_Plate": 30,
+      "Back_Plate": 30,
+      "Shin_Front_R": 54,
+      "Shin_Heel_R": 30
+    },
+    "quad_faces": 344,
+    "images": 27,
+    "visual": "Chest/back, shoulder and forearm main faces clearer and flatter; visor front central lower light patch and visible facet shading; crown sides triangulation-like shading and stepped profile; shin shows front notch but large block-like side; rear heel remains thick."
+  },
+  "visual": "All eight assembled renders and 27 isolated part images examined. Whole-body silhouette remains broadly unchanged; crown profile and visor shading and lower-leg volumes still diverge from reference. Do not accept as finished.",
+  "checks": "All review.json file hashes match. Actual saved BLEND face arity directly reported for nine isolated parts only; remaining mesh face arity not independently examined. Input all quads. No motion evaluation. Runner knowledge snapshot unavailable."
+}
