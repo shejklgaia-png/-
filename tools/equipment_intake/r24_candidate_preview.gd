@@ -1,6 +1,7 @@
 extends RefCounted
 ## Authoring only; actual R24 imported scene from accepted M2 pack.
 const SCENE_PATH: String = "res://tools/equipment_intake/r24_model.scn"
+const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
 var alignment: Basis = Basis(Vector3.UP, PI)
 const BASE_FIT: float = 0.8125
@@ -62,6 +63,8 @@ func setup(rig: Node3D) -> bool:
     if is_inf(rim):
         return false
     meshes = model.find_children("*","MeshInstance3D",true,false)
+    if not FlatArmor.new().apply_opaque_armor(model):
+        return false
     valid = true
     return true
 
