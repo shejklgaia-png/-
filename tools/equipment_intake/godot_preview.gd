@@ -26,6 +26,9 @@ var r24_motion_visible: bool = true
 var r24_motion_hold: float = 0.0
 var r24_motion_report_clock: float = 0.0
 var r24_motion_generation: int = 0
+var move_direction_deg: float = 0.0
+var move_sweep: bool = false
+var move_speed: float = 4.0625
 var motion_frame_valid: bool = false
 var motion_frame_bounds: AABB
 const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "Boost_front", "melee1", "Melee2", "Melee3", "Guard", "Damageknock", "Step_R", "Jump"]
@@ -149,6 +152,8 @@ func _ready() -> void:
     for slot in SLOT_ORDER:
         selected[slot] = "A"
     attachments.setup(rig,handler)
+    # Use the same embedded 360-degree locomotion bank as gameplay.
+    rig.call("enable_v107_locomotion")
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
     if r24 == null or not r24.valid:
         push_warning("R24 candidate unavailable; do not advertise it")
@@ -162,7 +167,7 @@ func _ready() -> void:
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":2})
+        "slots":_supported_options(), "version":1, "attachment_points_version":2,"full_body_motion_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -309,32 +314,54 @@ func _apply_preview_standing_pose() -> void:
 
 
 func _sample_r24_motion() -> bool:
-    if view_mode != "body" or str(selected.get("torso")) != "C":
-        return false
-    if not R24_MOTION_CLIPS.has(r24_motion_clip):
+    if view_mode != "body" or not R24_MOTION_CLIPS.has(r24_motion_clip):
         return false
     var animations: Dictionary = rig.get("animations")
-    if not animations.has(r24_motion_clip):
+    var legs: String = str(selected.get("legs", "A"))
+    var heavy: bool = legs in ["B","D"]
+    var moving: bool = r24_motion_clip == "run_front_original"
+    var sliding: bool = moving and heavy
+    var directional_boost: bool = sliding or r24_motion_clip == "Boost_front"
+    var wanted: String = "Boost_front" if sliding else r24_motion_clip
+    if not animations.has(wanted):
         return false
-    var clip: Dictionary = animations[r24_motion_clip]
-    rig.set("current_clip", r24_motion_clip)
-    # For looped clips, 100% means the last sample before wrap.
+    rig.call("set_heavy_slide_run_enabled", heavy)
+    rig.call("_set_slide_blend_target", 1.0 if sliding else 0.0, true)
+    var radians: float = deg_to_rad(move_direction_deg)
+    var direction := Vector2(sin(radians), cos(radians))
+    if moving and not sliding:
+        # Initialize the exact game heading and retreat blend at this angle.
+        rig.set("run_motion_initialized", false)
+        rig.call("_set_run_motion_direction", direction)
+        rig.call("set_run_gait_speed", move_speed)
+        rig.set("run_gait_ratio", rig.get("run_gait_target"))
+    elif directional_boost:
+        rig.set("boost_direction_initialized", false)
+        rig.call("_set_boost_motion_direction", direction)
+    rig.set("current_clip", wanted)
+    var clip: Dictionary = animations[wanted]
     var phase: float = minf(r24_motion_phase, 0.999999) if bool(clip.get("looped", false)) else r24_motion_phase
-    rig.set("clip_time", phase * float(clip.get("length", 0.0)))
+    # The native bank indexes a normalized gait cycle; bird uses authored time.
+    var bank: bool = moving and not sliding and bool(rig.call("_v107_run"))
+    rig.set("clip_time", phase if bank else phase * float(clip.get("length", 0.0)))
     rig.set("blending_for", 1.0)
     rig.set("blend_duration", 0.0)
-    rig.call("_apply_animation", 0.0)
-    active_full_body_pose = r24_motion_clip
+    rig.call("_apply_animation", 0.0, true)
+    if moving and not sliding:
+        rig.call("_apply_adaptive_run_pose")
+    elif sliding:
+        handler.call("apply_slide_leg_ik", 1.0)
+    rig.call("_enforce_leg_hinge_constraints")
+    handler.call("refresh_r24_motion")
+    active_full_body_pose = wanted
     return true
 
 func _motion_ready() -> bool:
-    return ready_for_commands and view_mode == "body" and str(selected.get("torso")) == "C" \
-        and r24 != null and r24.valid and R24_MOTION_CLIPS.has(r24_motion_clip) \
-        and bool(handler.get("r24_motion_active"))
+    return ready_for_commands and view_mode == "body" and R24_MOTION_CLIPS.has(r24_motion_clip)
 
 func _report_motion() -> void:
     _post({"type":"SERA_PREVIEW_MOTION","generation":r24_motion_generation,
-        "clip":r24_motion_clip,"phase":r24_motion_phase,"playing":r24_motion_playing})
+        "clip":r24_motion_clip,"phase":r24_motion_phase,"playing":r24_motion_playing,"direction_deg":move_direction_deg})
 
 func _process(delta: float) -> void:
     if not r24_motion_playing or not r24_motion_visible or not _motion_ready():
@@ -346,9 +373,16 @@ func _process(delta: float) -> void:
         return
     var clip: Dictionary = animations[r24_motion_clip]
     var duration: float = maxf(float(clip.get("length", 0.0)), 0.001)
+    var moving: bool = r24_motion_clip == "run_front_original"
+    if moving and str(selected.get("legs","A")) == "A":
+        duration = 1.0 / RigScript.RUN_ANIMATION_SPEED
+    elif moving and str(selected.get("legs","A")) == "C":
+        duration /= RigScript.RUN_ANIMATION_SPEED
     # Advance in the renderer, not by re-equipping or posting a SET per frame.
     # Bound the first resumed frame after mobile browser suspension.
     var elapsed: float = minf(maxf(delta, 0.0), 0.1) * r24_motion_speed
+    if move_sweep and (moving or r24_motion_clip == "Boost_front"):
+        move_direction_deg = fposmod(move_direction_deg + elapsed * 45.0, 360.0)
     if r24_motion_phase >= 1.0:
         # Non-looped authored motions display their terminal pose briefly
         # before replay; no invented interpolation across the cut.
@@ -363,7 +397,7 @@ func _process(delta: float) -> void:
             if not r24_motion_loop:
                 r24_motion_phase = 1.0
                 r24_motion_playing = false
-            elif bool(clip.get("looped", false)):
+            elif moving or bool(clip.get("looped", false)):
                 r24_motion_phase = fposmod(r24_motion_phase, 1.0)
             else:
                 r24_motion_phase = 1.0
@@ -444,7 +478,7 @@ func _apply_frame() -> void:
     if rig == null or orbit == null or camera == null:
         return
     var aabb: AABB
-    if view_mode == "body" and not r24_motion_clip.is_empty() and str(selected.get("torso")) == "C":
+    if view_mode == "body" and not r24_motion_clip.is_empty():
         if not motion_frame_valid:
             motion_frame_bounds = _visible_mesh_bounds()
             motion_frame_valid = true
@@ -484,6 +518,9 @@ func _apply_command(data: Dictionary) -> void:
     bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
+    move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
+    move_sweep = bool(data.get("move_sweep",false))
+    move_speed = clampf(float(data.get("move_speed",4.0625)),0.1,30.0)
     r24_motion_phase = clampf(float(data.get("r24_motion_phase", 0.0)), 0.0, 1.0)
     r24_motion_generation = int(data.get("r24_motion_generation", 0))
     r24_motion_playing = view_mode == "body" and bool(data.get("r24_motion_playing", false))
