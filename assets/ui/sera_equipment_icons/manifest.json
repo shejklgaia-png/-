@@ -638,13 +638,14 @@
       "rig_set": "E",
       "source_model": "assets/grave_h05/mesh.json",
       "source_sha256": "87c037a6c993d270bcd55e6e455c8f837645edb1085477345fc15b8daf28d9bc",
-      "png_sha256": "d680d1cd84c9b1577538da6ab24433e3f6fdbb79368008a5a9b13f1c28bc1b25",
+      "png_sha256": "9e19acf5e8a9cfde6715dfbd024b5174a915455070b59e2a2d815ac28bbd467b",
+      "capture_preset": "assets/ui/sera_icon_presets/H05.json",
       "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H05.png",
           "size": 82,
-          "png_sha256": "542d651b7411d90d57d45aae0fd74c4badd0ed0ffd13cc6d56e1439ec5fea7da",
+          "png_sha256": "8bd64d2ee08f9ba16dc7649fa9ce84574f71658dff88e52128ace9df90a2ad58",
           "outline": {
             "inner": 1.0,
             "outer": 1.25,
@@ -655,7 +656,7 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H05.png",
           "size": 96,
-          "png_sha256": "ae37a68d79e3b5aed8253bce618dfb8c9c321a09e8b8b9ca221b1fd5ba1a7b49",
+          "png_sha256": "18a33031522c8d57490e20ad152752d5b0441798ebc50726c57d28f4200f22de",
           "outline": {
             "inner": 1.0,
             "outer": 1.5,
