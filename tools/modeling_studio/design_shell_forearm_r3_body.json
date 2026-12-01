@@ -1,0 +1,433 @@
+{
+  "format": "SERA_MODELING_STUDIO_V1",
+  "name": "Modesta V4.2 forearm R3 - supported volume and continuous seam study",
+  "quad_authoring": {
+    "format": "SERA_QUAD_AUTHORING_V1",
+    "asset_id": "v42-forearm-r3-proxy-study",
+    "stage": "silhouette"
+  },
+  "materials": {
+    "armor": {
+      "rgb": [
+        0.52,
+        0.54,
+        0.56
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "cap": {
+      "rgb": [
+        0.26,
+        0.28,
+        0.3
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "frame": {
+      "rgb": [
+        0.105,
+        0.115,
+        0.13
+      ],
+      "metallic": 0,
+      "roughness": 0.68
+    },
+    "support": {
+      "rgb": [
+        0.18,
+        0.2,
+        0.22
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    }
+  },
+  "parts": [],
+  "clay_review": true,
+  "review_resolution": 512,
+  "review_cameras": {
+    "front": {
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "back": {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "left": {
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "right": {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "top": {
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "bottom": {
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "front_3q": {
+      "direction": [
+        1,
+        -1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "back_3q": {
+      "direction": [
+        -1,
+        1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    }
+  },
+  "design_shell": {
+    "format": "SERA_ARMOR_BODY_V42",
+    "purpose": "前腕外装の主面・独立側面・前後異厚・連続断面・支持構造の研究。実腕ではなく寸法仮定のフレームを使用。",
+    "frame_basis": "proxy",
+    "envelope_m": [
+      [
+        -0.07,
+        0.07
+      ],
+      [
+        -0.12,
+        0.12
+      ],
+      [
+        -0.04,
+        0.065
+      ]
+    ],
+    "frame": {
+      "name": "ProxyFrame",
+      "material": "frame",
+      "bounds_m": [
+        [
+          -0.032,
+          0.032
+        ],
+        [
+          -0.115,
+          0.115
+        ],
+        [
+          -0.035,
+          -0.018
+        ]
+      ]
+    },
+    "shells": [
+      {
+        "name": "ProximalArmor",
+        "material": "armor",
+        "sections": [
+          {
+            "y": -0.11,
+            "left": -0.043,
+            "right": 0.043,
+            "roof": 0.025,
+            "bottom": -0.002,
+            "left_chamfer": 0.012,
+            "right_chamfer": 0.01,
+            "roof_wall": 0.006,
+            "side_wall": 0.006
+          },
+          {
+            "y": -0.09,
+            "left": -0.062,
+            "right": 0.062,
+            "roof": 0.035,
+            "bottom": -0.012,
+            "left_chamfer": 0.018,
+            "right_chamfer": 0.014,
+            "roof_wall": 0.005,
+            "side_wall": 0.007
+          },
+          {
+            "y": -0.028,
+            "left": -0.059,
+            "right": 0.059,
+            "roof": 0.035,
+            "bottom": -0.01,
+            "left_chamfer": 0.018,
+            "right_chamfer": 0.014,
+            "roof_wall": 0.005,
+            "side_wall": 0.007
+          },
+          {
+            "y": -0.002,
+            "left": -0.054,
+            "right": 0.054,
+            "roof": 0.035,
+            "bottom": -0.007,
+            "left_chamfer": 0.016,
+            "right_chamfer": 0.012,
+            "roof_wall": 0.005,
+            "side_wall": 0.006
+          }
+        ]
+      },
+      {
+        "name": "DistalArmor",
+        "material": "armor",
+        "sections": [
+          {
+            "y": 0.002,
+            "left": -0.054,
+            "right": 0.054,
+            "roof": 0.035,
+            "bottom": -0.007,
+            "left_chamfer": 0.016,
+            "right_chamfer": 0.012,
+            "roof_wall": 0.005,
+            "side_wall": 0.006
+          },
+          {
+            "y": 0.045,
+            "left": -0.049,
+            "right": 0.047,
+            "roof": 0.035,
+            "bottom": -0.005,
+            "left_chamfer": 0.014,
+            "right_chamfer": 0.011,
+            "roof_wall": 0.005,
+            "side_wall": 0.005
+          },
+          {
+            "y": 0.07,
+            "left": -0.042,
+            "right": 0.044,
+            "roof": 0.029,
+            "bottom": -0.003,
+            "left_chamfer": 0.012,
+            "right_chamfer": 0.01,
+            "roof_wall": 0.004,
+            "side_wall": 0.004
+          },
+          {
+            "y": 0.11,
+            "left": -0.028,
+            "right": 0.031,
+            "roof": 0.022,
+            "bottom": 0.004,
+            "left_chamfer": 0.009,
+            "right_chamfer": 0.007,
+            "roof_wall": 0.003,
+            "side_wall": 0.003
+          }
+        ]
+      },
+      {
+        "name": "RaisedImpactCap",
+        "material": "cap",
+        "sections": [
+          {
+            "y": -0.081,
+            "left": -0.031,
+            "right": 0.031,
+            "roof": 0.056,
+            "bottom": 0.043,
+            "left_chamfer": 0.007,
+            "right_chamfer": 0.007,
+            "roof_wall": 0.004,
+            "side_wall": 0.004
+          },
+          {
+            "y": -0.069,
+            "left": -0.037,
+            "right": 0.037,
+            "roof": 0.06,
+            "bottom": 0.043,
+            "left_chamfer": 0.009,
+            "right_chamfer": 0.009,
+            "roof_wall": 0.004,
+            "side_wall": 0.004
+          },
+          {
+            "y": -0.047,
+            "left": -0.032,
+            "right": 0.032,
+            "roof": 0.06,
+            "bottom": 0.043,
+            "left_chamfer": 0.008,
+            "right_chamfer": 0.008,
+            "roof_wall": 0.004,
+            "side_wall": 0.004
+          },
+          {
+            "y": -0.036,
+            "left": -0.023,
+            "right": 0.023,
+            "roof": 0.054,
+            "bottom": 0.043,
+            "left_chamfer": 0.004,
+            "right_chamfer": 0.004,
+            "roof_wall": 0.003,
+            "side_wall": 0.003
+          }
+        ]
+      }
+    ],
+    "seams": [
+      {
+        "from": "ProximalArmor",
+        "to": "DistalArmor"
+      }
+    ],
+    "supports": [
+      {
+        "name": "ElbowSaddle",
+        "material": "support",
+        "lower": "ProxyFrame",
+        "upper": "ProximalArmor",
+        "bounds_m": [
+          [
+            -0.017,
+            0.017
+          ],
+          [
+            -0.082,
+            -0.069
+          ],
+          [
+            -0.018,
+            0.03
+          ]
+        ]
+      },
+      {
+        "name": "WristSaddle",
+        "material": "support",
+        "lower": "ProxyFrame",
+        "upper": "DistalArmor",
+        "bounds_m": [
+          [
+            -0.015,
+            0.015
+          ],
+          [
+            0.012,
+            0.037
+          ],
+          [
+            -0.018,
+            0.03
+          ]
+        ]
+      },
+      {
+        "name": "CapMountA",
+        "material": "support",
+        "lower": "ProximalArmor",
+        "upper": "RaisedImpactCap",
+        "bounds_m": [
+          [
+            -0.019,
+            -0.006
+          ],
+          [
+            -0.065,
+            -0.051
+          ],
+          [
+            0.035,
+            0.056
+          ]
+        ]
+      },
+      {
+        "name": "CapMountB",
+        "material": "support",
+        "lower": "ProximalArmor",
+        "upper": "RaisedImpactCap",
+        "bounds_m": [
+          [
+            0.006,
+            0.019
+          ],
+          [
+            -0.065,
+            -0.051
+          ],
+          [
+            0.035,
+            0.056
+          ]
+        ]
+      }
+    ]
+  }
+}
