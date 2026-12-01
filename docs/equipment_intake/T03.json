@@ -1,0 +1,96 @@
+{
+  "format": "SERA_EQUIPMENT_INTAKE_V1",
+  "version": 1,
+  "handoff": {
+    "format": "SERA_EQUIPMENT_CHAT_HANDOFF_V1",
+    "repository": "https://github.com/shejklgaia-png/-",
+    "branch": "main",
+    "instruction": "この設定をSERAのGitHub mainにある正本モデルへ適用してください。モデルの出典/ハッシュを確認してからLABO製作、倉庫、NEXUS、セーブ、戦闘性能、アイコンとテストまで実装します。未承認の特殊効果や分類値は勝手に追加せず相談してください。",
+    "guide": "docs/SERA_EQUIPMENT_CROSS_CHAT_HANDOFF_ja.md",
+    "editor": "tools/equipment_intake/dist/SERA_Equipment_Intake_IRIS.html",
+    "live_preview": "https://shejklgaia-png.github.io/-/",
+    "background": {
+      "mode": "grid",
+      "solid": "#111e28",
+      "grid": "#55798A",
+      "grid_opacity": 0.36,
+      "grid_divisions": 8
+    },
+    "ui_contract": "FULL BODY=NEXUS_pose+個別部位変更/サイズ、ICON=単体、STATS=単体小型+特殊効果、RECIPE=素材、ANALYSIS=X横/Y縦",
+    "model_ids_are_authoring_only": true,
+    "thumbnail_capture": "native_godot",
+    "capture_source": "scripts/sera_icon_background.gd"
+  },
+  "source": {
+    "repository_path": "tools/modeling_studio/torso_r24.json",
+    "sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+    "base_commit": "7954b1d51187fe7f8f1fe330441fc1d8b2bc9309",
+    "repository_url": "https://github.com/shejklgaia-png/-",
+    "model_path": "tools/modeling_studio/torso_r24.json",
+    "preview_glb_sha256": "820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
+    "native_scene_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2"
+  },
+  "equipment": {
+    "candidate": true,
+    "blueprint_id": "T03",
+    "name": "R24-M2（登録候補）",
+    "slot": "torso",
+    "rig_set": "C",
+    "rig_selection": {
+      "head": "E",
+      "torso": "C",
+      "arms": "A",
+      "legs": "A",
+      "booster": "A",
+      "weapon_r": "A",
+      "weapon_l": "A"
+    }
+  },
+  "model": {
+    "size_delta_percent": 43,
+    "effective_scale_percent": 143,
+    "keep_aspect": true,
+    "standard": "R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065",
+    "preview_fit_percent": 143,
+    "neck_depth_percent": 120,
+    "uniform_scale": 1.161875,
+    "neck_pivot_offset_from_rim": -0.07800000000000001,
+    "shoulder_offset_mm": {
+      "x": 100,
+      "y": 0,
+      "z": -44
+    },
+    "waist_offset_mm": {
+      "x": 0,
+      "y": 4,
+      "z": 34
+    },
+    "attachment_offset_convention": "rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"
+  },
+  "stats": {
+    "a_relative_percent": {
+      "weight_pct": 100,
+      "hp": 100,
+      "defense": 100,
+      "en_output_mult": 100
+    },
+    "absolute": {
+      "weight_pct": 100,
+      "hp": 160,
+      "defense": 0.16,
+      "en_output_mult": 1
+    },
+    "part_weight_class": "medium",
+    "whole_weight_pct": 103,
+    "whole_weight_class": "medium",
+    "unapproved_classifications": {}
+  },
+  "recipe": [],
+  "special_effects": {
+    "description": "",
+    "approval_required": true,
+    "implementation_status": "PENDING_CHATGPT_DISCUSSION"
+  },
+  "review_required": true,
+  "render_preset_text": "SERA_ICON_PRESET_V1\n{\n  \"format\": \"SERA_ICON_PRESET_V1\",\n  \"version\": 1,\n  \"source\": {\n    \"repository_path\": \"tools/modeling_studio/torso_r24.json\",\n    \"fingerprint\": \"fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91\",\n    \"fingerprint_algorithm\": \"SHA-256\",\n    \"name\": \"R24-M2\",\n    \"element_count\": 196\n  },\n  \"equipment\": {\n    \"blueprint_id\": \"T03\",\n    \"slot\": \"torso\",\n    \"rig_set\": \"C\"\n  },\n  \"model_fit\": {\n    \"r24_size_percent\": 143,\n    \"neck_depth_percent\": 120,\n    \"shoulder_offset_mm\": {\n      \"x\": 100,\n      \"y\": 0,\n      \"z\": -44\n    },\n    \"waist_offset_mm\": {\n      \"x\": 0,\n      \"y\": 4,\n      \"z\": 34\n    }\n  },\n  \"render\": {\n    \"engine\": \"SERA Godot 4.7 GL Compatibility\",\n    \"camera\": \"orthographic_front\",\n    \"model_rotation_deg\": {\n      \"x\": 7.69607543945305,\n      \"y\": 144.802621459959,\n      \"z\": 0\n    },\n    \"model_scale\": 1.14729688199658,\n    \"pan_clip\": {\n      \"x\": 0.131207585334778,\n      \"y\": 0.0219011306762695\n    },\n    \"auto_fit\": 0.76,\n    \"outline\": {\n      \"enabled\": true,\n      \"stroke_px_at_512\": 3,\n      \"crease_degrees\": 80,\n      \"color\": \"#17212F\"\n    },\n    \"image\": {\n      \"width\": 512,\n      \"height\": 512,\n      \"background\": \"transparent\",\n      \"ui_frame_baked\": false\n    }\n  },\n  \"note\": \"SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval.\"\n}"
+}
