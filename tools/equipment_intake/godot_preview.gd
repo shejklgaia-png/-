@@ -8,6 +8,9 @@ var r24_size: float = 143.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm: Vector3 = Vector3.ZERO
 var r24_waist_mm: Vector3 = Vector3.ZERO
+var r24_motion_clip: String = ""
+var r24_motion_phase: float = 0.0
+const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "Boost_front", "melee1", "Melee2", "Melee3", "Guard", "Damageknock", "Step_R", "Jump"]
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
@@ -290,6 +293,25 @@ func _apply_preview_standing_pose() -> void:
     active_full_body_pose = "NEXUS_fallback"
 
 
+func _sample_r24_motion() -> bool:
+    if view_mode != "body" or str(selected.get("torso")) != "C":
+        return false
+    if not R24_MOTION_CLIPS.has(r24_motion_clip):
+        return false
+    var animations: Dictionary = rig.get("animations")
+    if not animations.has(r24_motion_clip):
+        return false
+    var clip: Dictionary = animations[r24_motion_clip]
+    rig.set("current_clip", r24_motion_clip)
+    # For looped clips, 100% means the last sample before wrap.
+    var phase: float = minf(r24_motion_phase, 0.999999) if bool(clip.get("looped", false)) else r24_motion_phase
+    rig.set("clip_time", phase * float(clip.get("length", 0.0)))
+    rig.set("blending_for", 1.0)
+    rig.set("blend_duration", 0.0)
+    rig.call("_apply_animation", 0.0)
+    active_full_body_pose = r24_motion_clip
+    return true
+
 func _fit_full_body_clearance() -> void:
     if view_mode != "body" or rig == null:
         return
@@ -331,6 +353,7 @@ func _apply_equipment() -> void:
     # Sample the NEXUS stand after every equip operation, before mesh size,
     # bounds normalization and camera framing; restores on BODY/ICON switches.
     _apply_preview_standing_pose()
+    var motion_sampled: bool = _sample_r24_motion()
     if view_mode=="icon":
         var available: Dictionary = handler.get("available")
         for set_data in available.values():
@@ -340,7 +363,8 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_edit_size()
-    _fit_full_body_clearance()
+    if not motion_sampled:
+        _fit_full_body_clearance()
     if candidate and view_mode == "body":
         # Same controller and final-pose hooks as the staged game runtime.
         handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
@@ -385,6 +409,8 @@ func _apply_command(data: Dictionary) -> void:
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
+    r24_motion_clip = str(data.get("r24_motion_clip", ""))
+    r24_motion_phase = clampf(float(data.get("r24_motion_phase", 0.0)), 0.0, 1.0)
     current_target_scale=clampf(float(data.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
     background_mode = "solid" if str(data.get("background_mode","grid"))=="solid" else "grid"
     background_quad.visible = view_mode == "icon" and background_mode == "grid"
