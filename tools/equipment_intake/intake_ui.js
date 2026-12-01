@@ -148,9 +148,12 @@ async function updateStatsPreview(){
 function setTab(name){
  if(!["setup","rig","icon","stats","materials","analysis","output","batch"].includes(name))return;
  activeTab=name;
+ document.body.dataset.intakeTab=name;
+ refreshPartContext();
  document.body.classList.toggle("intake-rig-workspace",name==="rig");
  document.querySelectorAll("[data-section]").forEach(n=>n.hidden=n.dataset.section!==name);
- document.querySelectorAll("#intakeTabs [data-nav]").forEach(n=>n.classList.toggle("active",n.dataset.nav===name));
+ document.querySelectorAll("#intakeTabs [data-nav]").forEach(n=>{const current=n.dataset.nav===name;n.classList.toggle("active",current);if(current)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});
+ if(name!=="rig")window.scrollTo(0,0);
  $("intake-controls").hidden=name!=="icon";
  $("intake-picker").hidden=name!=="rig";
  $("intake-viewer-card").hidden=name!=="rig"&&name!=="icon";
@@ -190,9 +193,9 @@ function numericRow(key,base,index=null){
  const id=key+(index==null?"":"."+index), val=percentValue(key,index),number=base*val/100;
  const box=document.createElement("div");box.className="statrow";
  const name=document.createElement("span");name.textContent=(STAT_NAMES[key]||key)+(index!=null?" "+(index+1)+"段目":"");
- if(base===0){const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.value=zeroStats[id]??0;input.setAttribute("aria-label",name.textContent+" 絶対値");input.addEventListener("change",()=>{const n=Number(input.value);if(input.value!==""&&Number.isFinite(n)&&n>=0)zeroStats[id]=n;input.value=zeroStats[id]??0;updateWeight()});box.append(name,input,document.createTextNode("絶対値（A=0）"));return box;}
+ if(base===0){box.classList.add("zeroStat");const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.value=zeroStats[id]??0;input.setAttribute("aria-label",name.textContent+" 絶対値");input.addEventListener("change",()=>{const n=Number(input.value);if(input.value!==""&&Number.isFinite(n)&&n>=0)zeroStats[id]=n;input.value=zeroStats[id]??0;updateWeight()});box.append(name,input,document.createTextNode("絶対値（A=0）"));return box;}
  const slide=document.createElement("input");slide.type="range";slide.min=0;slide.max=400;slide.step=1;slide.value=val;
- const numberInput=document.createElement("input");numberInput.type="number";numberInput.min=0;numberInput.max=400;numberInput.step=1;numberInput.value=val;numberInput.className="ratioNumber";numberInput.setAttribute("aria-label",name.textContent+" A比 %");
+ const numberInput=document.createElement("input");numberInput.type="number";numberInput.min=0;numberInput.max=400;numberInput.step=1;numberInput.value=val;numberInput.className="ratioNumber";numberInput.setAttribute("aria-label",name.textContent+" A比 %");numberInput.title="標準Aに対する割合（%）";
  const absolute=document.createElement("output");absolute.textContent=metric(key,number);
  function sync(e){const n=clamp(Number(e.target.value)||0,0,400);statPct[id]=n;slide.value=n;numberInput.value=n;absolute.textContent=metric(key,base*n/100);updateWeight();if(activeTab==="analysis")drawCharts();}
  slide.addEventListener("input",sync);numberInput.addEventListener("input",sync);
@@ -240,7 +243,7 @@ function renderMaterials(){
  });
 }
 function chartCanvas(id,fn){
- const can=$(id),width=Math.min(630,Math.max(300,can.parentElement.clientWidth-24));can.width=width*2;can.height=width*2;can.style.width=width+"px";can.style.height=width+"px";const c=can.getContext("2d");c.scale(2,2);fn(c,width);
+ const can=$(id),width=Math.min(630,Math.max(180,can.parentElement.clientWidth-30));can.width=width*2;can.height=width*2;can.style.width=width+"px";can.style.height=width+"px";const c=can.getContext("2d");c.scale(2,2);fn(c,width);
 }
 function drawRadar(){
  const base=DB.profiles[slot].A,draft=getDraft();
@@ -345,6 +348,7 @@ function resetDraftForPart(){
  if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};boosterOffset={...(saved.booster??zeroOffset())};}
  if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
+ refreshPartContext();
 }
 function buildOutputData(includeRender=true){
  const source=activePart();
@@ -374,7 +378,7 @@ function updateOutput(){
  const content="SERA_EQUIPMENT_INTAKE_V1\n"+JSON.stringify(data,null,2);$("exportText").value=content;return content;
 }
 async function copy(){
- const txt=updateOutput();try{await navigator.clipboard.writeText(txt);$("intakeMessage").textContent="コピーしました。ChatGPTへ貼り付けて送信してください。"}catch{$("exportText").focus();$("exportText").select();$("intakeMessage").textContent="手動で選択中のテキストをコピーしてください。"}
+ const txt=updateOutput();try{await navigator.clipboard.writeText(txt);$("intakeMessage").textContent="コピーしました。ChatGPTへ貼り付けて送信してください。"}catch{if($("intakeReview"))$("intakeReview").open=true;$("exportText").focus();$("exportText").select();$("intakeMessage").textContent="手動で選択中のテキストをコピーしてください。"}
 }
 function renderPickers(){
  const root=$("partChoices");root.replaceChildren();
@@ -482,19 +486,24 @@ function renderBatch(){
  const root=$("batchList");if(!root)return;
  const term=batchFilter.trim().toLowerCase();root.replaceChildren();
  const visible=batchParts.filter(({s,p})=>!term||[p.name,p.blueprint_id,SLOT_NAMES[s]].join(" ").toLowerCase().includes(term));
+ let lastSlot="";
  for(const item of visible){
   const {s,p}=item,id=p.blueprint_id,record=batchQueue.get(id);
-  const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;border-bottom:1px solid #55798a;padding:6px 0";
+  if(s!==lastSlot){const title=document.createElement("div");title.className="batchGroupTitle";title.textContent=SLOT_NAMES[s];root.append(title);lastSlot=s;}
+  const row=document.createElement("div");row.className="batchRow"+(batchSelected.has(id)?" is-selected":"");
   const mark=document.createElement("input");mark.type="checkbox";mark.checked=batchSelected.has(id);mark.setAttribute("aria-label",id+" 一括対象");mark.onchange=()=>{if(mark.checked)batchSelected.add(id);else batchSelected.delete(id);renderBatch();};
-  const label=document.createElement("span");label.style.flex="1";label.textContent=id+" "+p.name+" / "+SLOT_NAMES[s]+(record?" ／ 変更 "+Object.keys(record.changes).length+"件":"");
+  const checkLabel=document.createElement("label");checkLabel.className="batchCheck";checkLabel.append(mark);
+  const label=document.createElement("div");label.className="batchIdentity";const name=document.createElement("strong");name.textContent=p.name;const meta=document.createElement("small");meta.textContent=id+" / "+SLOT_NAMES[s];label.append(name,meta);if(record){const changed=document.createElement("em");changed.textContent="変更 "+Object.keys(record.changes).length+"項目";label.append(changed);}
   const edit=document.createElement("button");edit.type="button";edit.textContent="編集";edit.onclick=()=>openBatchPart(item);
-  row.append(mark,label,edit);
-  if(record){const remove=document.createElement("button");remove.type="button";remove.textContent="除外";remove.onclick=()=>{batchQueue.delete(id);batchStatus=id+" の変更を共有対象から除外しました。";renderBatch()};row.append(remove);}
+  row.append(checkLabel,label,edit);
+  if(record){const remove=document.createElement("button");remove.type="button";remove.className="batchRemove";remove.textContent="変更を共有対象から除外";remove.onclick=()=>{batchQueue.delete(id);batchStatus=id+" の変更を共有対象から除外しました。";renderBatch()};row.append(remove);}
   root.append(row);
  }
  $("batchCount").textContent="選択 "+batchSelected.size+" / 登録済み "+batchParts.length+" ｜ 共有する変更 "+batchQueue.size+"パーツ";
  $("batchMessage").textContent=batchStatus;
  $("batchText").value=batchQueue.size?batchPayload():"";
+ const review=$("batchSummary");if(review){review.replaceChildren();for(const item of batchQueue.values()){const p=document.createElement("p");p.textContent=item.equipment.blueprint_id+"：変更 "+Object.keys(item.changes).length+"項目";review.append(p);}}
+ const nav=document.querySelector('[data-nav="batch"]');if(nav)nav.textContent="一括修正"+(batchQueue.size?" "+batchQueue.size:"");
  $("batchCopy").disabled=$("batchShare").disabled=$("batchDownload").disabled=!batchQueue.size;
 }
 function applyCommonStat(){
@@ -518,10 +527,10 @@ function initBatch(){
  const nav=document.createElement("button");nav.type="button";nav.dataset.nav="batch";nav.textContent="既存・一括修正";$("intakeTabs").append(nav);
  const panel=document.createElement("section");panel.className="card intakePanel";panel.dataset.section="batch";panel.hidden=true;
  // Static markup only; all catalog values are rendered using textContent.
- panel.innerHTML='<h2>既存パーツ / 一括修正</h2><p class="helper">登録済み装備を編集し、EXPORTの「一括変更に追加」で蓄積します。共通の性能値はチェックした複数装備へ同時設定できます。変更のみ共有し、ゲームへ直接書き込みません。</p><input id="batchSearch" placeholder="ID・装備名・部位で絞り込み" aria-label="パーツ検索"><div class="two"><button type="button" id="batchAll">表示中を全選択</button><button type="button" id="batchNone">選択解除</button></div><p id="batchCount" role="status"></p><div id="batchList"></div><h3>選択パーツへ共通性能を設定</h3><p class="helper">絶対値（防御率は0〜1、HPは本編の値）。対応しない項目はスキップします。</p><select id="batchStat" aria-label="共通性能"></select><input type="number" step="any" min="0" id="batchValue" placeholder="絶対値" aria-label="共通性能の絶対値"><button type="button" id="batchApply">選択パーツに適用</button><h3>ChatGPTへ一括共有</h3><p id="batchMessage" role="status"></p><textarea id="batchText" readonly rows="9" aria-label="一括変更JSON"></textarea><div class="two"><button type="button" class="primary" id="batchCopy">一括コピー</button><button type="button" id="batchShare">共有</button></div><button type="button" id="batchDownload">JSONを保存</button>';
+ panel.innerHTML='<h2>既存パーツの一括修正</h2><p class="helper">一覧で選択し、共通性能を変更するか、個別編集で設定を追加します。</p><section class="batchSection"><h3>変更内容を共有</h3><p id="batchCount" role="status"></p><div id="batchSummary"></div><div class="two"><button type="button" class="primary" id="batchShare">ChatGPTへ共有</button><button type="button" id="batchCopy">一括コピー</button></div><button type="button" id="batchDownload">JSONを保存</button><p id="batchMessage" role="status"></p><details id="batchReview"><summary>共有データの全文</summary><textarea id="batchText" readonly rows="9" aria-label="一括変更JSON"></textarea></details></section><section class="batchSection"><h3>共通性能を一括変更</h3><p class="helper">選択したパーツに適用します。防御率は0〜1、HPは本編の絶対値です。</p><select id="batchStat" aria-label="共通性能"></select><input type="number" step="any" min="0" id="batchValue" placeholder="絶対値" aria-label="共通性能の絶対値"><button type="button" class="primary" id="batchApply">選択パーツに適用</button></section><h3>登録済みパーツ</h3><input id="batchSearch" type="search" placeholder="ID・装備名・部位で絞り込み" aria-label="パーツ検索"><div class="two"><button type="button" id="batchAll">表示中を全選択</button><button type="button" id="batchNone">選択解除</button></div><div id="batchList"></div>';
  $("intake-main").append(panel);
  const output=document.querySelector('[data-section="output"]');
- const group=document.createElement("div");group.style.cssText="margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+ const group=document.createElement("div");group.className="stageActions";group.style.margin="10px 0";
  const mark=document.createElement("input");mark.type="checkbox";const label=document.createElement("label");label.append(mark," アイコン撮影設定も更新する");
  const recipeMark=document.createElement("input");recipeMark.type="checkbox";const recipeLabel=document.createElement("label");recipeLabel.append(recipeMark," 空のレシピも明示適用");
  const effectMark=document.createElement("input");effectMark.type="checkbox";const effectLabel=document.createElement("label");effectLabel.append(effectMark," 空の特殊効果も変更提案");
@@ -531,11 +540,44 @@ function initBatch(){
  $("batchNone").onclick=()=>{batchSelected.clear();renderBatch();};
  for(const k of STAT_KEYS)if(Object.values(DB.profiles).some(v=>typeof v.A?.[k]==="number"))$("batchStat").add(new Option(STAT_NAMES[k]||k,k));
  $("batchApply").onclick=applyCommonStat;
- const copyBatch=async()=>{try{await navigator.clipboard.writeText(batchPayload());batchStatus="コピーしました。ChatGPTへ貼り付けて送信してください。";renderBatch();}catch{$("batchText").focus();$("batchText").select();$("batchMessage").textContent="選択中のテキストを手動でコピーしてください。";}};
+ const copyBatch=async()=>{try{await navigator.clipboard.writeText(batchPayload());batchStatus="コピーしました。ChatGPTへ貼り付けて送信してください。";renderBatch();}catch{$("batchReview").open=true;$("batchText").focus();$("batchText").select();$("batchMessage").textContent="選択中のテキストを手動でコピーしてください。";}};
  $("batchCopy").onclick=copyBatch;
  $("batchShare").onclick=async()=>{if(!navigator.share){await copyBatch();return;}try{await navigator.share({title:"SERA 既存装備一括変更",text:batchPayload()});}catch(e){if(e.name!=="AbortError")await copyBatch();}};
  $("batchDownload").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(batchPayload().split("\n").slice(1).join("\n")),null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="SERA_Equipment_Batch_Update.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);};
  renderBatch();
+}
+
+
+const NAV_LABELS={setup:"基本情報",rig:"全身・接続",icon:"アイコン",stats:"性能・効果",materials:"必要素材",analysis:"性能比較",output:"登録・共有",batch:"一括修正"};
+function refreshPartContext(){
+ const picker=$("activePartSelect");if(!picker)return;
+ picker.value=slot+"/"+selected[slot];
+}
+function initMobileWorkspace(){
+ const nav=$("intakeTabs");
+ for(const button of nav.querySelectorAll("[data-nav]"))button.textContent=NAV_LABELS[button.dataset.nav]||button.textContent;
+ // Always expose the actual editing target, separate from the full-body combination.
+ const context=document.createElement("div");context.id="partContext";
+ const label=document.createElement("label");label.htmlFor="activePartSelect";label.textContent="編集中";
+ const picker=document.createElement("select");picker.id="activePartSelect";picker.setAttribute("aria-label","編集対象パーツ");
+ for(const [s,variants] of Object.entries(DB.parts)){
+  const group=document.createElement("optgroup");group.label=SLOT_NAMES[s];
+  for(const [v,p] of Object.entries(variants))group.append(new Option(p.blueprint_id+" "+p.name,s+"/"+v));
+  picker.append(group);
+ }
+ picker.addEventListener("change",()=>{const [s,v]=picker.value.split("/");if(!DB.parts[s]?.[v])return;rememberDraft();slot=s;selected[s]=v;$("slot").value=s;attachmentReport={};resetDraftForPart();renderPickers();setTab(activeTab);});
+ context.append(label,picker);nav.before(context);refreshPartContext();
+ const titles={setup:"基本情報",rig:"全身サイズ・接続位置",stats:"性能・特殊効果",materials:"必要素材",analysis:"性能比較",output:"登録・ChatGPT共有"};
+ for(const [name,title] of Object.entries(titles)){const h=document.querySelector('[data-section="'+name+'"] h2');if(h)h.textContent=title;}
+ const setup=document.querySelector('[data-section="setup"] .loaded-note');if(setup)setup.textContent="装備名称・設計図ID・部位を設定します。登録済み装備を変更する場合はIDを維持し、登録・共有から一括変更に追加してください。";
+ const rig=document.querySelector('[data-section="rig"]');
+ if(rig){const sub=rig.querySelector(".subhead");if(sub)sub.textContent="サイズ調整";const picker=$("intake-picker");if(picker){const h=picker.querySelector(".subhead");if(h)h.textContent="全身の装備構成";}}
+ const info=document.querySelector('[data-section="stats"] .loaded-note');if(info)info.textContent="各項目の右上が絶対値、右下が標準Aに対する割合（%）です。A=0の項目は絶対値で入力します。";
+ const fx=document.querySelector('[data-section="stats"] .subhead:not(#statSlot)');if(fx)fx.textContent="特殊効果（要承認）";
+ const icon=document.querySelector("#intake-controls h2");if(icon)icon.textContent="アイコン撮影設定";
+ const data=$("exportText");if(data){const details=document.createElement("details");details.id="intakeReview";const summary=document.createElement("summary");summary.textContent="単体登録データの全文";data.before(details);details.append(summary,data);}
+ const msg=$("intakeMessage");if(msg)msg.textContent="新規登録は単体データを共有。既存パーツは一括変更に追加できます。";
+ const old=document.createElement("a");old.href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html";old.textContent="R24-M2 旧専用受付（予備）";const extra=document.createElement("p");extra.className="helper";extra.append(old);document.querySelector('[data-section="setup"]')?.append(extra);
 }
 
 function init(){
@@ -592,6 +634,7 @@ function init(){
   initAttachmentPanel(rigPanel);
  }
  initBatch();
+ initMobileWorkspace();
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
  $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;attachmentReport={};window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
@@ -612,7 +655,7 @@ function init(){
  if(new URLSearchParams(location.search).get("part")==="T03"){slot="torso";selected.torso="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
  if(new URLSearchParams(location.search).get("part")==="B03"&&DB.parts.booster?.C){slot="booster";selected.booster="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
  $("slot").value=slot;
- resetDraftForPart();renderPickers();setTab("rig");
+ resetDraftForPart();renderPickers();setTab(new URLSearchParams(location.search).has("part")?"rig":"batch");
 }
 window.SERA_INTAKE_REQUEST_REFRESH=renderActivePreview;
 window.addEventListener("DOMContentLoaded",init);
