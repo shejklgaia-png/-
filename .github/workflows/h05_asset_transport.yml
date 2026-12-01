@@ -1,0 +1,41 @@
+name: H05 production asset transport
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/h05_asset_transport.yml'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  transfer:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'equipment/h05-icon-transfer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Relay verified original icon bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/15434355481/zip" > "$RUNNER_TEMP/h05.zip"
+          python3 - <<'PY'
+          import os, zipfile, hashlib, base64
+          from pathlib import Path
+          expected = {
+              'H05.png': '9e19acf5e8a9cfde6715dfbd024b5174a915455070b59e2a2d815ac28bbd467b',
+              'craft/H05.png': '18a33031522c8d57490e20ad152752d5b0441798ebc50726c57d28f4200f22de',
+              'warehouse/H05.png': '8bd64d2ee08f9ba16dc7649fa9ce84574f71658dff88e52128ace9df90a2ad58'
+          }
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP']) / 'h05.zip') as z:
+              for name, digest in expected.items():
+                  data = z.read('grave_native_icons/' + name)
+                  if hashlib.sha256(data).hexdigest() != digest:
+                      raise ValueError('Artifact mismatch: ' + name)
+                  encoded = base64.b64encode(data).decode('ascii')
+                  chunks = [encoded[i:i+2048] for i in range(0, len(encoded), 2048)]
+                  for index, chunk in enumerate(chunks):
+                      print(f'H05_TRANSFER {name} {index}/{len(chunks)} {chunk}')
+          PY
