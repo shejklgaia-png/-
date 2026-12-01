@@ -577,10 +577,14 @@ def main():
         (out/'surface_authoring_report.json').write_text(json.dumps(surfaces,indent=2),encoding='utf-8')
     if mechanism is not None:
         (out/'mechanism_graph.json').write_text(json.dumps(mechanism,indent=2),encoding='utf-8')
+    from quad_authoring import compile_quad, geometry_gate, seal
+    spec = compile_quad(spec, source)
     paint_manifest = paint_handoff(spec)
     if paint_manifest is not None:
         (out/"paint_handoff.json").write_text(json.dumps(paint_manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     objects = build(spec)
+    if spec.get('quad_authoring') is not None:
+        geometry_gate(objects, out)
     if spec.get('joint_checks'):
         joint_report = review_joints(objects,spec['joint_checks'])
         (out/'joint_hierarchy_review.json').write_text(json.dumps(joint_report,indent=2),encoding='utf-8')
@@ -762,6 +766,7 @@ def main():
     if spec.get("polygon_reduction_series"):
         from polygon_series import generate
         generate(spec, out, report, build, mesh_report, render_views, mesh_interference)
+    seal(spec, out)
     kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json"))
     (out/"complete.json").write_text(json.dumps(dict(format=spec["format"],views=list(VIEWS),
         triangles=sum(row["triangles"] for row in report)),indent=2),encoding="utf-8")
