@@ -1218,5 +1218,46 @@
         }
       }
     ]
+  },
+  "review_cameras": {
+    "front": {
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        -0.091875
+      ],
+      "ortho_scale": 0.25
+    },
+    "right": {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        -0.091875
+      ],
+      "ortho_scale": 0.25
+    },
+    "back": {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        -0.091875
+      ],
+      "ortho_scale": 0.25
+    }
   }
 }
