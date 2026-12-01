@@ -35,8 +35,8 @@ const B_SET_TINT: Color = Color(1.0, 0.18, 0.18, 1.0)
 var rig: Node3D
 var available: Dictionary = {}  # set letter -> slot -> Array[MeshInstance3D]
 var selected: Dictionary = {}
-# T03 is still a registration candidate. Explicit nonpersistent motion preview
-# only; do not advertise it as a craftable/owned equipment option yet.
+# T03 uses the same native controller as Equipment Intake.
+# The saved selection remains the ordinary torso/C key.
 var r24_motion: R24Motion
 var r24_motion_active: bool = false
 var r24_size: float = 143.0
@@ -90,6 +90,7 @@ func setup(target_rig: Node3D) -> void:
     _install_head_c()
     _install_camera_eye_head()
     _install_grave_head()
+    _install_r24_torso()
     # v205: Chest/BOOSTER is authored on A's original Chest, not the alternate torso.
     _install_back_booster_placeholder(data)
     _install_standard_lower_body_d()
@@ -109,23 +110,32 @@ func get_r24_motion_controller() -> R24Motion:
             push_warning("SERA T03: articulation model unavailable")
     return r24_motion
 
+func _install_r24_torso() -> void:
+    var controller := get_r24_motion_controller()
+    if not controller.valid:
+        return
+    for raw in controller.meshes:
+        var piece := raw as MeshInstance3D
+        if piece == null or piece.mesh == null:
+            continue
+        piece.set_meta("sera_equipment_set", "C")
+        piece.set_meta("sera_paint_region_id", String(controller.model.get_path_to(piece)))
+        piece.set_meta("sera_r24_torso", true)
+        piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        _add_mesh("C", "torso", piece)
+
+# Nonpersistent preview fit override. The real selection is C in both paths.
 func set_r24_motion_candidate(enabled: bool, size_pct: float = 143.0,
         depth_pct: float = 120.0, shoulder_mm: Vector3 = Vector3(100, 0, -44),
         waist_mm: Vector3 = Vector3(0, 4, 34)) -> bool:
-    if r24_motion != null:
-        r24_motion.restore()
-    r24_motion_active = false
-    if enabled:
-        var controller := get_r24_motion_controller()
-        if not controller.valid:
-            _apply_part_visibility()
-            return false
-        r24_motion_active = true
-        r24_size = size_pct
-        r24_neck = depth_pct
-        r24_shoulder_mm = shoulder_mm
-        r24_waist_mm = waist_mm
-    _apply_part_visibility()
+    if enabled and not select_part("torso", "C", false):
+        return false
+    if not enabled:
+        return select_part("torso", "A", false)
+    r24_size = size_pct
+    r24_neck = depth_pct
+    r24_shoulder_mm = shoulder_mm
+    r24_waist_mm = waist_mm
     refresh_r24_motion()
     return true
 
@@ -181,8 +191,6 @@ func visible_meshes_for(slot: String) -> Array:
     var pieces: Array = []
     if not SLOTS.has(slot) or not two_handed_blocker(slot).is_empty():
         return pieces
-    if slot == "torso" and r24_motion_active:
-        return r24_motion.meshes.duplicate()
     var set_parts: Dictionary = available.get(str(selected.get(slot, "A")), {})
     for candidate in set_parts.get(slot, []):
         if candidate is MeshInstance3D:
@@ -200,11 +208,19 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # saved state invisibly without breaking the visible two-hand weapon.
     if persist and not two_handed_blocker(slot).is_empty():
         return false
-    if slot == "torso" and r24_motion_active:
-        r24_motion.restore()
-        r24_motion_active = false
+    if slot == "torso":
+        if r24_motion != null:
+            r24_motion.restore()
+        r24_motion_active = set_id == "C" and r24_motion != null and r24_motion.valid
+        # Equip/restore always starts from the approved, immutable fit.
+        r24_size = 143.0
+        r24_neck = 120.0
+        r24_shoulder_mm = Vector3(100, 0, -44)
+        r24_waist_mm = Vector3(0, 4, 34)
     selected[slot] = set_id
     _apply_part_visibility()
+    if slot == "torso":
+        refresh_r24_motion()
     if slot == "legs":
         _apply_legs_grounding(set_id)
         rig.call("reset_foot_contacts")
@@ -228,8 +244,7 @@ func _apply_part_visibility() -> void:
                 # A normal LEFT WEAPON shield was still rendered over the
                 # Katana saya on Forearm_L. Two-handed occupancy suppresses
                 # ALL regular opposite-hand meshes, not just the UI option.
-                piece.visible = not reserved and not (slot == "torso" and r24_motion_active) \
-                    and set_id == str(selected.get(slot, "A"))
+                piece.visible = not reserved and set_id == str(selected.get(slot, "A"))
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
 
 
