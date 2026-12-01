@@ -150,6 +150,10 @@ def seal(spec, out):
     if cfg is None:
         return
     files=["model.blend","model.glb","mesh_report.json","projections.json","quad_geometry.json"]+[v+".png" for v in VIEWS]
+    if (out/"design_shell_source.json").is_file():
+        require((out/"design_shell_actual.json").is_file(),"missing shell verification")
+        require(json.loads((out/"design_shell_actual.json").read_text(encoding="utf-8"))["passed"],"shell verification failed")
+        files.extend(["design_shell_source.json","design_shell_report.json","design_shell_actual.json"])
     if spec.get("edit_session") is not None:
         files.extend(["edit_checkpoint.json","edit_resume_design.json","edit_actual_mesh.json"])
         if (out/"edit_constraints.json").is_file():
