@@ -1,0 +1,58 @@
+{
+  "format": "SERA_ICON_PRESET_V1",
+  "version": 1,
+  "source": {
+    "repository_path": "tools/modeling_studio/torso_r24.json",
+    "fingerprint": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+    "fingerprint_algorithm": "SHA-256",
+    "name": "R24-M2",
+    "element_count": 196
+  },
+  "equipment": {
+    "blueprint_id": "T03",
+    "slot": "torso",
+    "rig_set": "C"
+  },
+  "model_fit": {
+    "r24_size_percent": 143,
+    "neck_depth_percent": 120,
+    "shoulder_offset_mm": {
+      "x": 100,
+      "y": 0,
+      "z": -44
+    },
+    "waist_offset_mm": {
+      "x": 0,
+      "y": 4,
+      "z": 34
+    }
+  },
+  "render": {
+    "engine": "SERA Godot 4.7 GL Compatibility",
+    "camera": "orthographic_front",
+    "model_rotation_deg": {
+      "x": 7.69607543945305,
+      "y": 144.802621459959,
+      "z": 0
+    },
+    "model_scale": 1.14729688199658,
+    "pan_clip": {
+      "x": 0.131207585334778,
+      "y": 0.0219011306762695
+    },
+    "auto_fit": 0.76,
+    "outline": {
+      "enabled": true,
+      "stroke_px_at_512": 3,
+      "crease_degrees": 80,
+      "color": "#17212F"
+    },
+    "image": {
+      "width": 512,
+      "height": 512,
+      "background": "transparent",
+      "ui_frame_baked": false
+    }
+  },
+  "note": "SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."
+}

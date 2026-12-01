@@ -1,7 +1,7 @@
 extends RefCounted
-## Shared R24 fit and articulation controller for authoring and staged runtime.
+## Shared R24 fit and articulation controller for gameplay and authoring.
 ## Only position corrections are reversible; source animation rotations remain authoritative.
-const SCENE_PATH: String = "res://tools/equipment_intake/r24_model.scn"
+const R24_SCENE = preload("res://tools/equipment_intake/r24_model.scn")
 const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
 var alignment: Basis = Basis(Vector3.UP, PI)
@@ -31,14 +31,11 @@ func setup(rig: Node3D) -> bool:
             rest[key] = bind[uid]
     if nodes.size() != 8:
         return false
-    var packed := ResourceLoader.load(SCENE_PATH,"PackedScene") as PackedScene
-    if packed == null:
-        return false
-    model = packed.instantiate() as Node3D
+    model = R24_SCENE.instantiate() as Node3D
     if model == null:
         return false
     nodes["Waist"].add_child(model)
-    model.name = "R24IntakeCandidate"
+    model.name = "R24_M2"
     model.set_meta("sera_graphics_outline_category","part")
     model.hide()
     solver = Solver.new()
@@ -66,6 +63,22 @@ func setup(rig: Node3D) -> bool:
     meshes = model.find_children("*","MeshInstance3D",true,false)
     if not FlatArmor.new().apply_opaque_armor(model):
         return false
+    for raw in meshes:
+        var piece := raw as MeshInstance3D
+        if piece == null or piece.mesh == null:
+            continue
+        # FlatArmor has captured the effective materials per surface.
+        # Remove any node-level override that could mask these surfaces.
+        piece.material_override = null
+        var base_materials: Array[Material] = []
+        var material_ids: Array[String] = []
+        for surface in range(piece.mesh.get_surface_count()):
+            base_materials.append(piece.get_surface_override_material(surface))
+            var original: Material = piece.mesh.surface_get_material(surface)
+            var label: String = original.resource_name if original != null else ""
+            material_ids.append(("surface" if label.is_empty() else label) + "_" + str(surface))
+        piece.set_meta("sera_r24_base_surfaces", base_materials)
+        piece.set_meta("sera_r24_material_ids", material_ids)
     valid = true
     return true
 

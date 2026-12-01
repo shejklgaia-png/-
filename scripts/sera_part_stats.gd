@@ -19,7 +19,9 @@ const PROFILES = {
     },
     "torso": {
         "A": {"weight_pct": 100.0, "hp": 160.0, "defense": 0.16, "en_output_mult": 1.0},
-        "B": {"weight_pct": 170.0, "hp": 208.0, "defense": 0.34, "en_output_mult": 1.15}
+        "B": {"weight_pct": 170.0, "hp": 208.0, "defense": 0.34, "en_output_mult": 1.15},
+        # T03 R24-M2: user intake values, no additional special effect.
+        "C": {"weight_pct": 100.0, "hp": 160.0, "defense": 0.16, "en_output_mult": 1.0}
     },
     "arms": {
         "A": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "attack_mult": 1.0,
