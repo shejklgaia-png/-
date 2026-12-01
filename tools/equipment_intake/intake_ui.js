@@ -8,7 +8,7 @@ const STAT_KEYS=[...new Set(Object.values(DB.profiles).flatMap(v=>Object.values(
 const materials=[["scrap_low","汎用スクラップ"],["scrap_mid","応用スクラップ"],["scrap_high","高度スクラップ"],["alloy_low","基礎金属複合材"],["alloy_mid","精密金属複合材"],["alloy_high","高次金属複合材"],["electronics_low","汎用電子部品"],["electronics_mid","精密電子部品"],["electronics_high","高度電子部品"],["organic_low","微弱有機素材"],["organic_mid","活性有機素材"],["organic_high","旺盛有機素材"]];
 const choices=Object.fromEntries(Object.entries(DB.parts).map(([s, variants])=>[s,Object.keys(variants).sort()]));
 const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,Object.fromEntries(Object.entries(variants).map(([v,p])=>[v,v+" "+p.name]))]));
-let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true,neckDepth=120;
+let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
 const partDrafts=new Map();
 const batchQueue=new Map(), batchBaselines=new Map();
@@ -108,14 +108,13 @@ const r24DefaultShoulder=()=>({... (DB.parts.torso?.C?.model_fit?.shoulder??{x:1
 const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z:34})});
 const bstDefaultOffset=()=>({... (DB.parts.booster?.C?.model_fit?.offset??{x:0,y:156,z:68})});
 const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
-let shoulderOffset=zeroOffset(),waistOffset=zeroOffset(),boosterOffset=bstDefaultOffset();
-const BST_OFFSET_LIMIT=500;
+// Registered connection offsets are immutable preview baselines; only attachment points are editable.
 const isBst=()=>slot==="booster"&&selected.booster==="C";
-function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:{...(isBst()?boosterOffset:(saved?.booster??bstDefaultOffset()))}};}
+function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
+function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -335,15 +334,15 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),fit:{...r24Fit(),...attachmentFit()}});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),fit:{...(slot==="torso"||isBst()?r24Fit():{}),...attachmentFit()}});
 function rememberDraft(){
- partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},zeroStats:{...zeroStats},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset},booster:{...boosterOffset}});
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},zeroStats:{...zeroStats},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
 }
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};zeroStats={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?43:isBst()?bstDefaultSize()-100:0;neckDepth=120;shoulderOffset=isR24()?r24DefaultShoulder():zeroOffset();waistOffset=isR24()?r24DefaultWaist():zeroOffset();boosterOffset=bstDefaultOffset();keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?43:isBst()?bstDefaultSize()-100:0;keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&typeof y==="number"){if(x!==0)statPct[key]=y/x*100;else zeroStats[key]=y;}
@@ -353,7 +352,7 @@ function resetDraftForPart(){
  const key=slot+"/"+selected[slot];
  if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(baseline.model.attachment_points){for(const k of Object.keys(baseline.model.attachment_points.offsets_mm))baseline.model.attachment_points.offsets_mm[k]={x:0,y:0,z:0};}batchBaselines.set(key,baseline);}
  const saved=partDrafts.get(key);
- if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};boosterOffset={...(saved.booster??zeroOffset())};}
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
  if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
  refreshPartContext();
@@ -373,7 +372,7 @@ function buildOutputData(includeRender=true){
     repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.preview_glb_sha256?{preview_glb_sha256:source.preview_glb_sha256}:{}),...(source.native_scene_sha256?{native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,...attachmentFit(),
-    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100,shoulder_offset_mm:{...shoulderOffset},waist_offset_mm:{...waistOffset},attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
+    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*(DB.parts.torso?.C?.model_fit?.neck??120)/100,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist(),attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
