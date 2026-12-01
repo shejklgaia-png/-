@@ -348,3 +348,12 @@ VEXER V1〜V10の反復で、メッシュ健全性・輪郭寸法・交差数だ
 
 ## 装備塗装対応の必須納品ゲート（2026-11-30）
 新規・改修プレイヤー装備は [共通塗装契約](../../docs/EQUIPMENT_PAINT_CONTRACT_ja.md) に従い、部位・設定素材の永続ID、独立色変更領域、無彩色ディテールと独立した質感情報を納品する。固定色のみのモデルは完成・採用不可。既存資産は順次移行。既存ゲームのCIやテストは変更・実行しない。
+
+## クアッド造形基盤 V1（2026-12-01）
+新方式の設計は quad_authoring（format: SERA_QUAD_AUTHORING_V1、asset_id、stage）を指定する。旧設計は自動移行しない。全quad規則は維持するが、新ゲートの強制は明示指定した制作のみ。
+- shape: quad_loft、rings: 対応順のXYZ断面。端面は平面・厳密凸・偶数頂点に限定しクアッドで閉じる。凹形状は既存surface_authoringの明示quad面を使う。
+- vertex_edits: [{"select":"edge","indices":[8,9],"delta":[0,-0.003,0]}]。vertex/edge/faceのインデックス選択で共有頂点を移動。トポロジー変更は明示meshのfacesを編集する。GUIではない。
+- 工程: silhouette → volume → planes → frame → armor → detail。出力先は毎回新規。quad_geometry.jsonはBlender上の最終原本の非quad、smooth、非多様体、退化面、孤立頂点、体積、寸法を検査し不合格時はGLB出力前に停止。自己交差・可動干渉・美観は別途確認する。
+- quad_evidence.jsonはBLEND、GLB、mesh_report、projections、quad_geometry、8方向PNGのSHA256を保持。visual_reviewはpending。後続工程は設計相対のprior_reviewを指定。審査JSONは decision=accepted_for_next_stage、reviewer、observation、correction_history（文字列）、evidence（審査JSON相対のquad_evidence.json）、evidence_sha256。前工程・同一asset_id・実ファイルハッシュを照合する。審査者の実在・独立性は証明しない。
+- 既存の実レンダー、reference_review、部品輪郭比較、干渉検査を併用。目視で欠け・過剰・面構成・構造的理由を確認して差し戻す。独立AI起動は未接続。
+- 最初の課題は quad_armor_study.json（合成設計、未実レンダー・未承認）。既存CLIで新規出力先へ制作する。合格後に曲面装甲、関節、複数装甲、各部位、全身へ進む。全身制作を先行しない。ゲームCI・画像生成禁止、ポータル規則を維持。
