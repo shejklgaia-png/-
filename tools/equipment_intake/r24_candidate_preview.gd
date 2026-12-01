@@ -63,6 +63,22 @@ func setup(rig: Node3D) -> bool:
     meshes = model.find_children("*","MeshInstance3D",true,false)
     if not FlatArmor.new().apply_opaque_armor(model):
         return false
+    for raw in meshes:
+        var piece := raw as MeshInstance3D
+        if piece == null or piece.mesh == null:
+            continue
+        # FlatArmor has captured the effective materials per surface.
+        # Remove any node-level override that could mask these surfaces.
+        piece.material_override = null
+        var base_materials: Array[Material] = []
+        var material_ids: Array[String] = []
+        for surface in range(piece.mesh.get_surface_count()):
+            base_materials.append(piece.get_surface_override_material(surface))
+            var original: Material = piece.mesh.surface_get_material(surface)
+            var label: String = original.resource_name if original != null else ""
+            material_ids.append(("surface" if label.is_empty() else label) + "_" + str(surface))
+        piece.set_meta("sera_r24_base_surfaces", base_materials)
+        piece.set_meta("sera_r24_material_ids", material_ids)
     valid = true
     return true
 
