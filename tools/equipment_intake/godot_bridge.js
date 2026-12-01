@@ -5,15 +5,16 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
-let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0,fullBodyMotionVersion=0,attachmentLiveVersion=0;
+let ready=false,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0,fullBodyMotionVersion=0,attachmentLiveVersion=0;
+let bootPromise=null,bootResolve=null,bootReject=null,bootTimer=0,pingTimer=0,bootGeneration=0,bootFailed=false,renderEpoch=0;
 let queuedAttachment=null,attachmentBusy=false;
 const pending=new Map();
-const open=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
+
 let lastRender={mode:"icon",selected:{head:"D",torso:"A",arms:"A",legs:"A",booster:"A",weapon_r:"A",weapon_l:"A"},size:1,keep_aspect:false,editing_slot:"head"};
 const MAX_MESSAGE_LENGTH=3_000_000;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const csrfOrigin=location.origin;
-function status(message,failed=false){const el=$("status");if(!el)return;el.textContent=message;el.className=failed?"error":""}
+function status(message,failed=false){const el=$("status");if(el){el.textContent=message;el.className=failed?"error":""}const retry=$("retryGodotPreview");if(retry)retry.hidden=!failed;}
 function frame(){
  const iframe=$("godotPreview");
  return iframe?.contentWindow;
@@ -23,10 +24,36 @@ function post(type,payload={}){
  if(!windowFrame)throw Error("Godot iframe is not mounted");
  windowFrame.postMessage(JSON.stringify({namespace:NAMESPACE,type,...payload}),csrfOrigin);
 }
+function stopBootTimers(){clearTimeout(bootTimer);clearInterval(pingTimer);bootTimer=pingTimer=0;}
+function failBoot(message){
+ stopBootTimers();bootFailed=true;ready=false;status(message,true);
+ const reject=bootReject;bootResolve=bootReject=null;bootPromise=null;if(reject)reject(Error(message));
+}
+function pingEngine(){try{post("PING",{boot_generation:bootGeneration})}catch{}}
 async function engineReady(){
  if(ready)return;
- const timeout=new Promise((_,reject)=>setTimeout(()=>reject(Error("Godotプレビューを起動できませんでした。HTTPS環境とWebGL 2.0を確認してください。")),45000));
- await Promise.race([open,timeout]);
+ if(bootFailed)throw Error("3Dプレビューの起動に失敗しました。再起動ボタンを押してください。");
+ if(bootPromise)return bootPromise;
+ const iframe=$("godotPreview");if(!iframe)throw Error("3Dプレビューの表示領域がありません。");
+ const card=$("intake-viewer-card");if(card?.hidden)throw Error("3D表示を開いてから再試行してください。");
+ const generation=++bootGeneration;
+ status("Godotエンジン起動中（最大60秒）");
+ bootPromise=new Promise((resolve,reject)=>{bootResolve=resolve;bootReject=reject});
+ const url=new URL(iframe.dataset.src,location.href);url.searchParams.set("boot",String(Date.now())+"-"+generation);
+ iframe.src=url.href;
+ pingTimer=setInterval(pingEngine,750);
+ bootTimer=setTimeout(()=>{if(!ready&&generation===bootGeneration)failBoot("Godotから起動応答がありません。再起動してください（60秒タイムアウト）。")},60000);
+ return bootPromise;
+}
+function restartPreview(){
+ ++renderEpoch;stopBootTimers();
+ if(bootReject)bootReject(Error("3Dプレビューを再起動します。"));
+ bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;queuedAttachment=null;attachmentBusy=false;
+ for(const item of pending.values())item.reject(Error("3Dプレビュー再起動"));pending.clear();
+ renderQueue=Promise.resolve();
+ const iframe=$("godotPreview");if(iframe)iframe.src="about:blank";
+ if(window.SERA_INTAKE_REQUEST_REFRESH)window.SERA_INTAKE_REQUEST_REFRESH();
+ else engineReady().catch(e=>status(e.message,true));
 }
 function cameraState(){
  return {yaw:params.yaw,pitch:params.pitch,roll:params.roll,zoom:params.zoom,panX:params.panX,panY:params.panY,outlinePx:params.outlinePx};
@@ -61,13 +88,16 @@ function updateIconPreset(){
 function response(seqExpected,type){
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{pending.delete(seqExpected);reject(Error("Godot rendering response timed out ("+type+")"));},18000);
-  pending.set(seqExpected,{type,resolve:value=>{clearTimeout(timer);resolve(value)},reject});
+  pending.set(seqExpected,{type,resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}});
  });
 }
 function runSerialized(data){
  // Prevent an out-of-order camera/mesh change from invalidating a PNG frame.
+ const epoch=renderEpoch;
  const work=renderQueue.then(async()=>{
+  if(epoch!==renderEpoch)return;
   await engineReady();
+  if(epoch!==renderEpoch)return;
   if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
   if(data.mode==="body"&&data.attachment_points&&attachmentVersion!==3)throw Error("接続点編集には最新Godot公開版が必要です。");
   if(data.mode==="body"&&data.r24_motion_clip&&fullBodyMotionVersion!==1)throw Error("全身モーションには最新Godot公開版が必要です。");
@@ -75,8 +105,9 @@ function runSerialized(data){
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
   await wait;
+  if(epoch===renderEpoch)status("Godot GL Compatibility / 装備設定反映済み");
  });
- renderQueue=work.catch(e=>{status(e.message,true)});
+ renderQueue=work.catch(e=>{if(epoch===renderEpoch)status(e.message,true)});
  return work;
 }
 async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
@@ -95,17 +126,19 @@ function updateAttachments(points,selected,generation){
 function flushAttachments(){
  if(attachmentBusy||!queuedAttachment)return;
  attachmentBusy=true;
- const request=queuedAttachment;queuedAttachment=null;
+ const request=queuedAttachment;queuedAttachment=null;const epoch=renderEpoch;
  const work=renderQueue.then(async()=>{
+  if(epoch!==renderEpoch)return;
   await engineReady();
+  if(epoch!==renderEpoch)return;
   if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
   if(attachmentLiveVersion!==2)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
   const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
   post("ATTACHMENTS",{seq:id,attachment_points:request.points,selected:request.selected,generation:request.generation});
   await wait;
  });
- renderQueue=work.catch(e=>status(e.message,true));
- renderQueue.finally(()=>{attachmentBusy=false;if(queuedAttachment)flushAttachments()});
+ renderQueue=work.catch(e=>{if(epoch===renderEpoch)status(e.message,true)});
+ renderQueue.finally(()=>{if(epoch!==renderEpoch)return;attachmentBusy=false;if(queuedAttachment)flushAttachments()});
 }
 async function snapshot(){
  await renderQueue;
@@ -131,6 +164,7 @@ function parsePreset(text){
    outlinePx:r.outline?.stroke_px_at_512};
 }
 function initPreset(){
+ $("retryGodotPreview")?.addEventListener("click",restartPreview);
  for(const key of Object.keys(DEFAULT_CAMERA)){
   const input=$(key);if(!input)continue;
   input.addEventListener("input",()=>{const n=Number(input.value);if(Number.isFinite(n)){params[key]=n;cameraUpdate()}});
@@ -170,9 +204,13 @@ window.addEventListener("message",event=>{
  switch(data.type){
   case "SERA_PREVIEW_READY":
    engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;attachmentLiveVersion=Number(data.attachment_live_version)||0;
-   if(!ready){ready=true;readyResolve();}
+   if(!bootPromise&&!ready)return;
+   if(!ready){
+    if(attachmentVersion!==3||attachmentLiveVersion!==2||fullBodyMotionVersion!==1||Number(data.bootstrap_version)!==1){failBoot("Godot公開版とUIのバージョンが一致しません。再起動してください。");return;}
+    ready=true;bootFailed=false;stopBootTimers();const resolve=bootResolve;bootPromise=bootResolve=bootReject=null;if(resolve)resolve();
+   }
    motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
-   status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
+   status("Godot起動完了 / モデル描画中");
    break;
   case "SERA_PREVIEW_RENDERED":
   case "SERA_PREVIEW_ATTACHMENTS":
@@ -201,12 +239,13 @@ window.addEventListener("message",event=>{
    applyFields();
    break;
   case "SERA_PREVIEW_ERROR":
+   if(!ready&&bootPromise){failBoot("Godot起動エラー: "+String(data.message||"unknown"));break;}
    status("Godotエラー: "+String(data.message||"unknown"),true);
    {const result=pending.get(data.seq);if(result){pending.delete(data.seq);result.reject(Error(data.message))}}
    break;
  }
 });
 function motionVisible(visible){if(ready)post("MOTION_VISIBLE",{visible:!!visible});}
-window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
+window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,restart:restartPreview,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();

@@ -208,11 +208,12 @@ def webpage(site: Path) -> None:
  <small id="modelTitle">SERA NATIVE EQUIPMENT</small></div>
  <div class="viewer" id="viewer">
   <iframe id="godotPreview" title="SERA Godot 装備プレビュー"
-   src="preview/preview.html" allow="fullscreen" scrolling="no"></iframe>
+   data-src="preview/preview.html" allow="fullscreen" scrolling="no"></iframe>
   <div id="frame" class="hidden"></div>
   <div class="viewer-caption" id="hint">1本指：回転 / 2本指：平行移動・ピンチ</div>
  </div>
- <div id="status" role="status">Godot WebGL2プレビューを読み込んでいます…</div>
+ <div id="status" role="status" aria-live="polite">3Dプレビューは表示時に起動します</div>
+ <button id="retryGodotPreview" type="button" hidden>3Dプレビュー再起動</button>
  <div class="sample-row">
  <span id="bundleTag">SERA Rig / REAL GAME MATERIALS</span>
  <button id="reset" type="button">カメラ初期化</button></div>
@@ -261,7 +262,9 @@ body.intake-rig-workspace #intake-viewer-card .viewer-top{width:100%;padding:0;f
 body.intake-rig-workspace #intake-viewer-card h2{margin:0;padding:0;border:0;font-size:11px}
 body.intake-rig-workspace #intake-viewer-card .viewer{flex:0 0 auto;margin:0 auto;width:min(100%,600px,max(1px,calc(100cqh - 62px)));height:auto;aspect-ratio:1;max-width:100%}
 body.intake-rig-workspace #viewer iframe{height:100%;width:100%;aspect-ratio:1}
-body.intake-rig-workspace #intake-viewer-card #status{margin:0;min-height:0;font-size:10px;line-height:1.2;max-height:2.4em;overflow:auto;width:100%}
+body.intake-rig-workspace #intake-viewer-card #status{margin:0;min-height:0;font-size:10px;line-height:1.2;max-height:4.8em;overflow:auto;width:100%}
+#retryGodotPreview{min-height:32px;padding:4px 8px;font-size:12px;flex:0 0 auto}
+#retryGodotPreview[hidden]{display:none!important}
 body.intake-rig-workspace #intake-viewer-card>.sample-row{padding:0;width:100%}
 body.intake-rig-workspace #intake-viewer-card #reset{min-height:30px;padding:3px 8px;font-size:11px}
 body.intake-rig-workspace #intake-viewer-card #bundleTag,
@@ -436,7 +439,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>装備登録・編集</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
-        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/preview.html?v={revision}').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3 / {revision}')
+        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/preview.html?v={revision}').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3.1 / {revision}')
         + panels.group(0) + reference
         + f'<script src="./godot_bridge.js?v={revision}"></script>'
         + f'<script src="./intake_ui.js?v={revision}"></script></body></html>'

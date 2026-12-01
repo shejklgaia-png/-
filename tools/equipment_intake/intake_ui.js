@@ -8,7 +8,7 @@ const STAT_KEYS=[...new Set(Object.values(DB.profiles).flatMap(v=>Object.values(
 const materials=[["scrap_low","汎用スクラップ"],["scrap_mid","応用スクラップ"],["scrap_high","高度スクラップ"],["alloy_low","基礎金属複合材"],["alloy_mid","精密金属複合材"],["alloy_high","高次金属複合材"],["electronics_low","汎用電子部品"],["electronics_mid","精密電子部品"],["electronics_high","高度電子部品"],["organic_low","微弱有機素材"],["organic_mid","活性有機素材"],["organic_high","旺盛有機素材"]];
 const choices=Object.fromEntries(Object.entries(DB.parts).map(([s, variants])=>[s,Object.keys(variants).sort()]));
 const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,Object.fromEntries(Object.entries(variants).map(([v,p])=>[v,v+" "+p.name]))]));
-let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
+let activeTab="batch",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
 const partDrafts=new Map();
 const batchQueue=new Map(), batchBaselines=new Map();
@@ -118,7 +118,7 @@ const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
 // Registered connection offsets are immutable preview baselines; only attachment points are editable.
 const isBst=()=>slot==="booster"&&selected.booster==="C";
 function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
-let r24MotionClip="run_front_original",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
+let r24MotionClip="Wait_motion",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
 function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
@@ -658,11 +658,11 @@ function init(){
  $("distX").value="weight_pct";$("distY").value="defense";
  $("distX").addEventListener("change",drawDistribution);$("distY").addEventListener("change",drawDistribution);
  $("distSearch").addEventListener("input",drawCharts);
- if(new URLSearchParams(location.search).get("part")==="T03"){slot="torso";selected.torso="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
- if(new URLSearchParams(location.search).get("part")==="B03"&&DB.parts.booster?.C){slot="booster";selected.booster="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
+ const requestedPart=new URLSearchParams(location.search).get("part");
+ for(const [s,variants] of Object.entries(DB.parts))for(const [v,p] of Object.entries(variants))if(p.blueprint_id===requestedPart){slot=s;selected[s]=v;window.SERA_INTAKE_ACTIVE_SLOT=slot;}
  $("slot").value=slot;
  resetDraftForPart();renderPickers();setTab(new URLSearchParams(location.search).has("part")?"rig":"batch");
 }
 window.SERA_INTAKE_REQUEST_REFRESH=renderActivePreview;
-window.addEventListener("DOMContentLoaded",init);
+window.addEventListener("DOMContentLoaded",()=>{try{init()}catch(error){console.error(error);const message=document.createElement("p");message.setAttribute("role","alert");message.textContent="装備設定UIの初期化に失敗しました: "+error.message;document.querySelector("header")?.after(message);const status=$("status");if(status)status.textContent=message.textContent;}});
 })();
