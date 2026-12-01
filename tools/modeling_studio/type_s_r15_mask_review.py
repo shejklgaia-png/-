@@ -26,6 +26,8 @@ for view,poly in meta["manual_armor_masks"].items():
     extra=ImageChops.subtract(actual,ref)
     count=lambda m:m.histogram()[255]
     b0,b1=ref.getbbox(),actual.getbbox()
+    if b1 is None or b1[0]<=0 or b1[1]<=0 or b1[2]>=n or b1[3]>=n:
+        raise ValueError(view+': clipped or empty render; silhouette comparison invalid')
     ratio=lambda b:(b[2]-b[0])/(b[3]-b[1])
     report[view]={"iou":count(common)/count(union),"target_bbox":b0,"render_bbox":b1,"width_height_relative_error":abs(ratio(b1)/ratio(b0)-1),"missing_pixels":count(missing),"extra_pixels":count(extra),"feature_points":"not yet evaluated; manual review required"}
     rgb=Image.merge("RGB",(ImageChops.lighter(common,missing),common,ImageChops.lighter(common,extra)))
