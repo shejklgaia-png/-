@@ -59,7 +59,7 @@ def endpoint(candidate):
     target=Vector((-.070,-.009,-.084))
     return len(hits), (tip-target).length, tuple(tip)
 trials=[]
-for a,b,c,d in product((70,80,90,100,110,115),(0,8,16,24),(0,12,24),(0,12,24)):
+for a,b,c,d in product((70,80,90,100,110,115),(4,8,16,24),(4,12,24),(4,12,24)):
     candidate=dict(pose)
     candidate.update(Thumb_Opposition_R=[a,0,0],Thumb_CMC_R=[-38,b,0],Thumb_MCP_R=[0,c,0],Thumb_IP_R=[0,d,0])
     n,dist,tip=endpoint(candidate)
@@ -126,7 +126,7 @@ ranges=[]
 for ch in merged["channels"]:
     a=g["accessors"][merged["samplers"][ch["sampler"]]["input"]]
     ranges.append((a.get("min",[None])[0],a.get("max",[None])[0]))
-if any(lo is None or hi is None or abs(hi-lo-2)>1e-4 for lo,hi in ranges):
+if any(lo is None or hi is None or abs(hi-lo-2)>1e-4 or abs(lo-ranges[0][0])>1e-4 or abs(hi-ranges[0][1])>1e-4 for lo,hi in ranges):
     raise RuntimeError("unsynchronized duration: "+str(ranges))
 g["animations"]=[merged]
 j=json.dumps(g,separators=(",",":"),ensure_ascii=False).encode()
