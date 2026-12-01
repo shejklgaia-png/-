@@ -1,0 +1,40 @@
+{
+  "format": "TYPE_S_R10_REVIEW_V1",
+  "run": 46616075859,
+  "artifact": 15470616806,
+  "source_commit": "ec72133f918a1e8fbbcc6bc1e3110eb6be4b20a2",
+  "model_sha256": "8c8c2abbfee505f38ecdadcf798228a464bd0f5220b0f26421b95c5b8ca8974a",
+  "meshes": 80,
+  "armor_meshes": 0,
+  "actual_blend_face_arity": {
+    "4": 3570
+  },
+  "triangles": 7140,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "axis_probes": {
+    "passed": 31,
+    "total": 31
+  },
+  "rest_candidates": 139,
+  "poses": {
+    "guard": {
+      "candidates": 141,
+      "new_pairs": 2
+    },
+    "stride": {
+      "candidates": 139,
+      "new_pairs": 0
+    },
+    "crouch": {
+      "candidates": 140,
+      "new_pairs": 1
+    },
+    "turn": {
+      "candidates": 165,
+      "new_pairs": 26
+    }
+  },
+  "visual": "Actual eight-view sheet and ten pose/separation renders examined. No armor, frame-only. Leg and elbow flexion signs corrected, crouch soles horizontal in side view; stride is an illustrative pose, not grounded animation. Head and chest frames are thin in sagittal direction, shoulder and pelvic crossmembers look overly bar-like. Turn poses bring forearm near pelvis with 26 new candidate pairs. No approval or armor additions.",
+  "verification": "Archive digest and all 20 listed review file SHA256 hashes match. Saved BLEND report all 3570 faces are quads and 31 axes pass. Godot importer 80 meshes. Contact candidates include intentional structural connections, not verified collisions; no continuous clearance or real device validation. Runner knowledge snapshot unavailable; preauthoring connector read performed."
+}
