@@ -83,6 +83,9 @@ def edit_mesh(part, edits):
 def check_prior(cfg, source):
     stage=cfg["stage"]
     require(stage in STAGES,"unknown stage")
+    from shape_hierarchy_review import POLICY, require_approval
+    policy=cfg.get("shape_hierarchy")
+    require(policy is None or policy==POLICY,"unknown shape hierarchy policy")
     if stage==STAGES[0]:
         return
     prior=Path(source).parent / cfg["prior_review"]
@@ -101,6 +104,10 @@ def check_prior(cfg, source):
         path=Path(name)
         require(not path.is_absolute() and ".." not in path.parts,"invalid evidence path")
         require(digest(evidence_path.parent/path)==value,"prior artifact changed: "+name)
+    # A hierarchy-enabled chain cannot silently opt out after its first stage.
+    if policy==POLICY or evidence.get("shape_hierarchy")==POLICY:
+        require(policy==POLICY,"shape hierarchy must continue through later stages")
+        require_approval(review,evidence_path)
 
 def compile_quad(spec, source):
     cfg=spec.get("quad_authoring")
@@ -110,6 +117,9 @@ def compile_quad(spec, source):
     require(isinstance(cfg.get("asset_id"),str) and cfg["asset_id"].strip(),"asset ID required")
     check_prior(cfg,source)
     result=deepcopy(spec)
+    if cfg.get("shape_hierarchy") is not None:
+        # Neutral render is additional review evidence; exported material is unchanged.
+        result["clay_review"]=True
     for part in result["parts"]:
         if part["shape"]=="quad_loft":
             part["vertices"],part["faces"]=quad_loft(part.pop("rings"))
@@ -161,6 +171,16 @@ def seal(spec, out):
             require(json.loads((out/"edit_constraints_actual.json").read_text(encoding="utf-8"))["passed"],"actual constraints failed")
             files.extend(["edit_constraints.json","edit_constraints_actual.json"])
         files.extend(str(p.relative_to(out)) for p in sorted((out/"edit_views").glob("*")) if p.is_file())
+    from shape_hierarchy_review import POLICY, TECH_REPORTS, OPTIONAL_REPORTS, template
+    hierarchy=cfg.get("shape_hierarchy")==POLICY
+    if hierarchy:
+        files.extend(n for n in (*TECH_REPORTS, *OPTIONAL_REPORTS) if n not in files and (out/n).is_file())
+        files.extend("clay/"+v+".png" for v in VIEWS)
     evidence={"format":"SERA_QUAD_EVIDENCE_V1","asset_id":cfg["asset_id"],"stage":cfg["stage"],
               "geometry_gate":"passed","visual_review":"pending","files":{n:digest(out/n) for n in files}}
-    (out/"quad_evidence.json").write_text(json.dumps(evidence,indent=2),encoding="utf-8")
+    if hierarchy:
+        evidence["shape_hierarchy"]=POLICY
+    path=out/"quad_evidence.json"
+    path.write_text(json.dumps(evidence,indent=2),encoding="utf-8")
+    if hierarchy:
+        (out/"shape_hierarchy_review.json").write_text(json.dumps(template(path),ensure_ascii=False,indent=2),encoding="utf-8")

@@ -391,3 +391,11 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 - design_shell_forearm_study.json は幅130mm・長さ220mm・Z板厚4mmの前腕背側装甲の単体研究。対象の実腕と取付機構は未照合。完成装備ではない。
 - shell_exploration.py plan BASE OUT は6つの独立した設計を同じ条件で生成し、構造署名とハッシュを登録。各設計は既存build.pyで別出力先へ制作する。自動Blender起動はしない。compare OUT DIR1 DIR2 ... は実成果物ハッシュ・撮影条件・目的・寸法条件を照合して比較。review PACKET DECISIONS OUT は全候補の実証拠に紐づく観察・採否候補・評価項目を記録。配点は暫定案、未評価はnull、全項目が揃わない限り総合点なし。自動採用なし。全身調和・ゲーム視認性は実証拠がなければ未評価。独立AIは未接続。
 - 今回はコード実装と設計サンプルのみ。実制作・目視、実測、公開、正式採用は別途必要。ゲームCI・画像生成禁止。
+
+
+## 形状階層・二重審査ゲート V1（2026-12-02）
+- 新規の段階別Quad造形では `quad_authoring.shape_hierarchy: "SERA_SHAPE_HIERARCHY_V1"` を明示して開始する。既存設計・承認済み成果物は自動移行しない。開始済みV1チェーンは旧契約のまま維持可能。新規階層チェーンの後工程は同ポリシー必須、旧証拠を階層証拠として扱わない。
+- 既存工程順 silhouette/volume=L1、planes=L2、frame=L3、armor=L2/L3、detail=L4。外装は骨格の後に設計する従来順を維持。技術ゲートを通過しても造形承認はpending。通常8方向と無彩色8方向、技術レポートをquad_evidenceにハッシュで追加。BLEND/GLBの材質は変更しない。
+- build.pyは `shape_hierarchy_review.json` を未審査の状態で生成する。審査者が実レンダーとレポートを確認して、別々のtechnical_reviewと全実メッシュ部品のcriteriaに観察内容・合否を記入。各部品に異なる2方向以上（斜め1方向・clay1枚以上）の実画像名を記録する。見えない部品は承認せず、単独制作・撮影を優先。却下時は修正指示と維持条件を記録し、planes等の必要な前工程から新規出力先に再制作。実戦サイズ相当の判読性はdetailの目視項目で、実機描画確認とは異なる。
+- `python3 tools/modeling_studio/shape_hierarchy_review.py OUTPUT/shape_hierarchy_review.json` は記入済み審査と原本・証拠ハッシュを照合し、未審査・不合格・欠落のblockersと部品別のreworkを返す。合格を自動生成しない。後工程はこの審査JSONを既存prior_reviewに指定する。detailの承認も同コマンドで確認し、別の正式納品ゲートは維持。complete.jsonは制作出力完了のみで、造形承認を意味しない。
+- ナレッジ `2026-12-02-02-modeling` に基づく。技術審査と美観審査を分離するだけで、自動造形・美観判定・独立審査の実在証明は行わない。実行時のゲーム負荷は追加しない。V4の稜線・薄板外殻生成とは別責務。ソース段階で、実制作による検証は未実施。
