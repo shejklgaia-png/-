@@ -1,0 +1,64 @@
+{
+  "format": "SERA_EQUIPMENT_CANDIDATE_V1",
+  "source": {
+    "repository": "https://github.com/shejklgaia-png/-",
+    "repository_path": "tools/modeling_studio/lower_original_r01.json",
+    "git_blob_sha": "e2301fd97f5caa2743bcf2dc8ea13b9f31c4de1b",
+    "sha256": "8e7cdb8e6ff676678a0b96ab21c3412e4de4daee3c3b279622a51d441570eb91",
+    "glb_sha256": "fd227bc28c75d92e798bc4286910e0f9ec25b0469c576991181f1bb1c688abc8",
+    "source_run_id": 46615341863,
+    "artifact_id": 15470890459,
+    "source_commit": "ac9f161dc5e5238ff4a260b2f253da7e29381fca",
+    "model_version": "R01",
+    "preview_version": "R01-N1",
+    "native_export_commit": "e550578c3be36a3114e21a692133b69be1861e7a",
+    "preview_url": "https://shejklgaia-png.github.io/Create_Tool/?open=lower-original"
+  },
+  "equipment": {
+    "slot": "legs",
+    "proposed_blueprint_id": "L05",
+    "proposed_rig_set": "E",
+    "name": null
+  },
+  "model": {
+    "size_delta_percent": 0,
+    "keep_aspect": true,
+    "fit_reference": "Standard bind origin provisional; actual in-game fit and motion unverified"
+  },
+  "stats": {
+    "a_relative_percent": {},
+    "absolute": {},
+    "reference_A": {
+      "weight_pct": 100,
+      "hp": 40,
+      "defense": 0.16,
+      "run_speed": 4.0625,
+      "boost_speed_mult": 1,
+      "damage_time_mult": 1,
+      "damage_push_mult": 1,
+      "down_hits": 3
+    }
+  },
+  "recipe": {
+    "confirmed": false,
+    "materials": []
+  },
+  "special_effects": {
+    "description": "",
+    "approval_required": true
+  },
+  "unapproved_classifications": {
+    "weight_class": null,
+    "run_motion": null
+  },
+  "status": "PENDING_EQUIPMENT_SETTINGS_AND_RUNTIME_INTEGRATION",
+  "review_required": true,
+  "review": {
+    "geometry_accepted_by_user": true,
+    "static_intersection_candidates": 49,
+    "max_sampled_intersection_candidates": 52,
+    "game_fit_verified": false,
+    "icon_approved": false
+  },
+  "handoff_instruction": "LOWER-R01の原本SHAとGLBを照合し、既存Standardの脚関節に正しく接続。未指定性能・素材・分類・特殊効果を推測確定せず、実モデル・カラー契約・LABO・倉庫・NEXUS・セーブ・アイコンを統合。ゲームCI・テストは実行しない。"
+}
