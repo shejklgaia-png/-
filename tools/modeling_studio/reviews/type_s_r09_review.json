@@ -1,0 +1,26 @@
+{
+  "format": "TYPE_S_R09_REVIEW_V1",
+  "run": 46609823443,
+  "artifact": 15467363416,
+  "source_commit": "1afa68ba0a8a9046b0a9c3693fdb93e3480db8ae",
+  "model_sha256": "5462d773f9f05aba73166256e0a7b38d7390a0daec13f19df88529b22a266d4e",
+  "meshes": 69,
+  "actual_blend_face_arity": {
+    "4": 3326
+  },
+  "triangles": 6652,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "joint_checks": {
+    "passed": 15,
+    "total": 15
+  },
+  "bearing_max_error_m": 0,
+  "splay_deg": 7.031329883489376,
+  "conservative_leg_gap_m": 0.17776000499725342,
+  "opposite_leg_candidates": [],
+  "static_candidates_total": 73,
+  "baseline_static_candidates": 128,
+  "visual": "Eight-view actual contact sheet examined: substantially smaller shin and clean forearm silhouette; head visor visible only as central dark triangular region and crown appears partially hidden by head core, likely due to shell/core intersection; chest plate also appears clipped, joint gaps overly exposed. Not accepted as final. Review visible surfaces and core recess next.",
+  "verification": "Artifact archive SHA256 and all 20 review file hashes match. Saved BLEND report all quads and 15 axis checks pass. Godot importer 69 meshes. Dynamic clearance and browser/Android operation not verified; runner knowledge snapshot unavailable, prior connector read recorded."
+}
