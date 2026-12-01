@@ -411,7 +411,7 @@ def aim(obj, target):
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
 
 
-def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None, selected_views=None):
+def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None, selected_views=None, edit_report=None):
     corners = [obj.matrix_world @ Vector(c) for obj in objects if obj.type=='MESH' for c in obj.bound_box]
     if not corners:
         raise ValueError("model contains no mesh")
@@ -508,6 +508,9 @@ def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part
         projections[name] = {"landmarks": points, "part_bounds_px":part_bounds, "resolution": resolution,
                              "ortho_scale": camera_data.ortho_scale, "camera_location": list(camera.location),
                              "camera_rotation": list(camera.rotation_euler), "target": list(target)}
+        if edit_report is not None:
+            from mesh_edit_review import project
+            project(objects, edit_report, scene, camera, resolution, out, name)
         scene.render.filepath = str(out/(name+".png"))
         bpy.ops.render.render(write_still=True)
     (out/"projections.json").write_text(json.dumps(projections, indent=2), encoding="utf-8")
@@ -579,12 +582,18 @@ def main():
         (out/'mechanism_graph.json').write_text(json.dumps(mechanism,indent=2),encoding='utf-8')
     from quad_authoring import compile_quad, geometry_gate, seal
     spec = compile_quad(spec, source)
+    from mesh_edit_session import compile_session
+    spec, edit_states = compile_session(spec, out)
     paint_manifest = paint_handoff(spec)
     if paint_manifest is not None:
         (out/"paint_handoff.json").write_text(json.dumps(paint_manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     objects = build(spec)
     if spec.get('quad_authoring') is not None:
         geometry_gate(objects, out)
+    edit_report = None
+    if edit_states is not None:
+        from mesh_edit_review import bind
+        edit_report = bind(objects, edit_states, out)
     if spec.get('joint_checks'):
         joint_report = review_joints(objects,spec['joint_checks'])
         (out/'joint_hierarchy_review.json').write_text(json.dumps(joint_report,indent=2),encoding='utf-8')
@@ -626,7 +635,7 @@ def main():
     resolution = int(spec.get("review_resolution",768))
     if not 128<=resolution<=2048:
         raise ValueError("review_resolution must be 128..2048")
-    render_views(objects,out,resolution,spec.get("landmarks", {}),spec.get("review_cameras", {}),spec.get("camera_fits", {}), authoring.get("part_targets", {}) if authoring else {})
+    render_views(objects,out,resolution,spec.get("landmarks", {}),spec.get("review_cameras", {}),spec.get("camera_fits", {}), authoring.get("part_targets", {}) if authoring else {}, edit_report=edit_report)
     if spec.get("shoulder_review_poses"):
         nodes = {obj.name:obj for obj in objects}
         poses = out/"shoulder_poses"
