@@ -73,7 +73,7 @@ function refreshAttachmentPanel(){
  const saved=confirmedAttachment()[attachmentFocus],dirty=attachmentDirty();
  $("attachmentConfirm").disabled=!dirty;
  $("attachmentCancel").disabled=!dirty;
- $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":attachmentAppliedRevision===attachmentRevision?"確定値を装着中":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
+ $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":attachmentAppliedRevision===attachmentRevision?"確定値を装着中":Number.isFinite(attachmentReport[attachmentFocus]?.error_mm)&&attachmentReport[attachmentFocus].error_mm>0.5?"確定済み・接続誤差あり":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
  $("attachmentReference").textContent="確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
@@ -120,7 +120,7 @@ function initAttachmentPanel(rigPanel){
  const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  buttons.append(confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
- window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentAppliedRevision=e.detail.confirmed_revision;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
+ window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentReport=e.detail.points||{};const point=attachmentReport[attachmentFocus];attachmentAppliedRevision=Number.isFinite(point?.error_mm)&&point.error_mm<=0.5?e.detail.confirmed_revision:-1;refreshAttachmentPanel()});
 }
 
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
