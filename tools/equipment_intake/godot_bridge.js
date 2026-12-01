@@ -138,7 +138,7 @@ function flushAttachments(){
   await engineReady();
   if(epoch!==renderEpoch)return;
   if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
-  if(attachmentLiveVersion!==2)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
+  if(attachmentLiveVersion!==3)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
   const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
   post("ATTACHMENTS",{seq:id,attachment_points:request.points,selected:request.selected,generation:request.generation});
   await wait;
@@ -212,7 +212,7 @@ window.addEventListener("message",event=>{
    engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;attachmentLiveVersion=Number(data.attachment_live_version)||0;
    if(!bootPromise&&!ready)return;
    if(!ready){
-    if(attachmentVersion!==3||attachmentLiveVersion!==2||fullBodyMotionVersion!==1||Number(data.bootstrap_version)!==1){failBoot("Godot公開版とUIのバージョンが一致しません。再起動してください。");return;}
+    if(attachmentVersion!==3||attachmentLiveVersion!==3||fullBodyMotionVersion!==1||Number(data.bootstrap_version)!==1){failBoot("Godot公開版とUIのバージョンが一致しません。再起動してください。");return;}
     ready=true;bootFailed=false;stopBootTimers();const resolve=bootResolve;bootPromise=bootResolve=bootReject=null;if(resolve)resolve();
    }
    motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
