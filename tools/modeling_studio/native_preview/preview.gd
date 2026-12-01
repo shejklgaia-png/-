@@ -31,6 +31,11 @@ var demo: bool = false
 var demo_time: float = 0.0
 var shoulder_demo: bool = false
 var shoulder_demo_time: float = 0.0
+var f1_nodes: Dictionary = {}
+var f1_bases: Dictionary = {}
+var f1_values: Array[float] = [0.0,0.0,0.0,0.0,0.0,0.0]
+var f1_demo: bool = false
+var f1_time: float = 0.0
 
 func _ready() -> void:
     var env := Environment.new()
@@ -112,7 +117,7 @@ void fragment() {
         model_root.position -= bounds.get_center()
     model_root.set_meta("sera_graphics_outline_category", "part")
     var rig := TorsoArticulation.new()
-    if is_torso and rig.setup(model_root):
+    if rig.setup(model_root):
         articulation = rig
     if articulation != null:
         var candidate := RetargetTrial.new()
@@ -123,12 +128,8 @@ void fragment() {
             diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
             yaw = 180.0
         else:
-            if is_instance_valid(candidate.root):
-                candidate.root.queue_free()
-            push_warning("Optional torso FK trial unavailable; static preview retained")
-    if trial == null:
-        yaw = 20.0
-        pitch = -12.0
+            push_error("Standard FK trial could not be initialized")
+    _f1_setup()
     ink = ViewEdges.new()
     orbit.add_child(ink)
     if OS.has_feature("web"):
@@ -138,6 +139,7 @@ void fragment() {
         web_window.seraNativeReady(articulation != null)
         web_window.seraShoulderReady(articulation != null and articulation.has_shoulders())
         web_window.seraTrialReady(trial != null)
+        web_window.seraF1Ready(not f1_nodes.is_empty())
         _web_state()
     else:
         _ui()
@@ -145,6 +147,10 @@ void fragment() {
     _view()
 
 func _process(delta: float) -> void:
+    if f1_demo and not f1_nodes.is_empty():
+        f1_time += delta
+        var phase: float = f1_time * 0.8
+        _f1_pose([35.0*sin(phase),25.0*sin(phase*0.7),25.0*sin(phase*0.9),55.0-50.0*cos(phase),65.0*sin(phase*0.8),20.0*sin(phase*1.2)])
     if trial != null:
         trial.tick(delta)
         trial_state_elapsed += delta
@@ -176,6 +182,20 @@ func _web_command(args: Array) -> void:
         return
     var op: String = str(args[0])
     match op:
+        "f1_pose":
+            if not f1_nodes.is_empty() and args.size() == 7:
+                f1_demo = false
+                _f1_pose(args.slice(1,7))
+        "f1_demo":
+            if not f1_nodes.is_empty() and args.size() == 2:
+                f1_demo = bool(args[1])
+                f1_time = 0.0
+        "f1_shell":
+            if not f1_nodes.is_empty() and args.size() == 2:
+                for n in model_root.find_children("*", "MeshInstance3D", true, false):
+                    var part_name: String = str(n.name)
+                    if part_name.begins_with("Shoulder_deltoid") or part_name.begins_with("Upper_biceps") or part_name.begins_with("Upper_triceps") or part_name.begins_with("Forearm_wrap") or part_name.begins_with("Fist_dorsal_plate"):
+                        n.visible = bool(args[1])
         "clip":
             if trial != null and args.size() == 2:
                 trial.set_clip(str(args[1]))
@@ -235,10 +255,13 @@ func _web_command(args: Array) -> void:
                 pan = Vector2.ZERO
                 _view()
         "reset":
+            f1_demo = false
+            if not f1_nodes.is_empty():
+                _f1_pose([0.0,0.0,0.0,0.0,0.0,0.0])
             demo = false
             shoulder_demo = false
-            yaw = 160.0 if trial != null else 20.0
-            pitch = -18.0 if trial != null else -12.0
+            yaw = 160.0
+            pitch = -18.0
             zoom = 1.0
             pan = Vector2.ZERO
             if trial != null:
@@ -393,3 +416,37 @@ func _unhandled_input(event: InputEvent) -> void:
         yaw = fposmod(yaw + event.relative.x * 0.4, 360.0)
         pitch = clampf(pitch + event.relative.y * 0.4, -89.0, 89.0)
         _view()
+
+
+# F1 prototype only: rigid FK, GLB Y-up. Blender X->X, Y->-Z, Z->Y.
+func _f1_setup() -> void:
+    var names: Array[String] = ["Shoulder_R","ShoulderSwing_R","UpperArm_R","Forearm_R","WristTwist_R","Hand_R"]
+    for key in names:
+        var n := model_root.find_child(key,true,false) as Node3D
+        if n == null:
+            f1_nodes.clear()
+            f1_bases.clear()
+            return
+        f1_nodes[key] = n
+        f1_bases[key] = n.basis
+
+func _f1_pose(values: Array) -> void:
+    if f1_nodes.is_empty() or values.size() != 6:
+        return
+    var limits: Array[Vector2] = [Vector2(-45,65),Vector2(-45,60),Vector2(-45,45),Vector2(0,110),Vector2(-90,90),Vector2(-30,30)]
+    for i in range(6):
+        f1_values[i] = clampf(float(values[i]),limits[i].x,limits[i].y)
+    var shoulder := f1_nodes["Shoulder_R"] as Node3D
+    var base: Basis = f1_bases["Shoulder_R"]
+    shoulder.basis = base * Basis(Vector3.RIGHT,deg_to_rad(f1_values[0]))
+    var swing := f1_nodes["ShoulderSwing_R"] as Node3D
+    var swing_base: Basis = f1_bases["ShoulderSwing_R"]
+    swing.basis = swing_base * Basis(Vector3.BACK,deg_to_rad(f1_values[1]))
+    var keys: Array[String] = ["UpperArm_R","Forearm_R","WristTwist_R","Hand_R"]
+    var axes: Array[Vector3] = [Vector3.UP,Vector3.RIGHT,Vector3.UP,Vector3.RIGHT]
+    for i in range(4):
+        var n := f1_nodes[keys[i]] as Node3D
+        var rest: Basis = f1_bases[keys[i]]
+        n.basis = rest * Basis(axes[i],deg_to_rad(f1_values[i+2]))
+    if web_window != null:
+        web_window.seraF1State(f1_values[0],f1_values[1],f1_values[2],f1_values[3],f1_values[4],f1_values[5])
