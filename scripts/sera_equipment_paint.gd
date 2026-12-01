@@ -82,6 +82,12 @@ static func groups_for(rig: Node3D, slot: String) -> Array:
         var mesh: MeshInstance3D = candidate as MeshInstance3D
         if not is_instance_valid(mesh):
             continue
+        if bool(mesh.get_meta("sera_r24_torso", false)):
+            var labels: Array = mesh.get_meta("sera_r24_material_ids", [])
+            for surface in range(labels.size()):
+                var key: String = _r24_surface_key(mesh, surface)
+                groups[key] = {"key": key, "label": str(mesh.name) + " / " + str(labels[surface])}
+            continue
         for channel in channels(mesh, original(mesh)):
             var key: String = key_for(rig, slot, set_id, mesh, int(channel))
             if not groups.has(key):
@@ -118,6 +124,9 @@ static func apply_to_rig(rig: Node3D, only_slot: String = "") -> void:
 
 static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh: MeshInstance3D, settings: Dictionary) -> void:
+    if bool(mesh.get_meta("sera_r24_torso", false)):
+        _apply_r24_surfaces(mesh, settings)
+        return
     var base: Material = original(mesh)
     var allowed: Array = channels(mesh, base)
     if allowed.is_empty():
@@ -167,3 +176,35 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         native.metallic = source.metallic if float(edit.get("metallic", -1.0)) < 0.0 else float(edit["metallic"])
         if source.emission_enabled:
             native.emission = source.emission if c.is_empty() else Color.html(c)
+
+
+# R24 uses per-surface flat armor shaders rather than the palette shader.
+# Preserve the original shared shader material; duplicate only painted surfaces.
+static func _r24_surface_key(mesh: MeshInstance3D, surface: int) -> String:
+    var labels: Array = mesh.get_meta("sera_r24_material_ids", [])
+    return "torso/C/%s/%s" % [str(mesh.get_meta("sera_paint_region_id", mesh.name)), str(labels[surface])]
+
+static func _apply_r24_surfaces(mesh: MeshInstance3D, settings: Dictionary) -> void:
+    var bases: Array = mesh.get_meta("sera_r24_base_surfaces", [])
+    var labels: Array = mesh.get_meta("sera_r24_material_ids", [])
+    for surface in range(mini(bases.size(), labels.size())):
+        var base := bases[surface] as ShaderMaterial
+        if base == null:
+            continue
+        var edit: Dictionary = settings.get(_r24_surface_key(mesh, surface), {})
+        if edit.is_empty():
+            mesh.set_surface_override_material(surface, base)
+            continue
+        var local := base.duplicate() as ShaderMaterial
+        var c: String = str(edit.get("color", ""))
+        var tint: Color = base.get_shader_parameter("tint")
+        if not c.is_empty():
+            var alpha: float = tint.a
+            tint = Color.html(c)
+            tint.a = alpha
+        local.set_shader_parameter("tint", tint)
+        var rough: float = float(edit.get("roughness", -1.0))
+        var metal: float = float(edit.get("metallic", -1.0))
+        local.set_shader_parameter("rough", base.get_shader_parameter("rough") if rough < 0.0 else rough)
+        local.set_shader_parameter("metal", base.get_shader_parameter("metal") if metal < 0.0 else metal)
+        mesh.set_surface_override_material(surface, local)
