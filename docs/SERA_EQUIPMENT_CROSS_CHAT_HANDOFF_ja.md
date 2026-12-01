@@ -33,3 +33,8 @@
 
 ## 2026-11-30 装備カタログ同期
 Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `PROTOTYPES` と `PROFILES` から公開ビルド時に生成する。H05/head:E は `assets/grave_h05/mesh.json` と `mesh.bin`、`detail.png` の実ハッシュを出力し、H02の出典を流用しない。正式レシピ・特殊効果は別途承認。WASM/PCKとUIを同時に再公開し、旧Web版との混在を避ける。モデル追加時は設定サイトの公開更新も作業完了条件とする。
+
+## R24-M2 胴体装着位置（2026-12-01）
+- R24候補 T03/torso:C の model.preview_fit_percent（100〜200、既定143）、neck_depth_percent（−100〜300、既定120）、shoulder_offset_mm と waist_offset_mm を個別に保持し、EXPORT と icon preset の model_fit に含める。位置値は各軸 −100〜100 mm（1 mm刻み、既定0）。
+- shoulder_offset_mm.x は片側の外向き移動量（左右対称）、y は上、z は前（−Z）。waist_offset_mm.x はモデル＋X、y は上、z は前。腰は脚の接続位置を固定して胴体・首・腕の組立位置を移動する。寸法はカメラ倍率・胴体倍率に依存しないリグ座標mm。首の埋まりと既存フラット描画は維持する。
+- 本編統合時は同じ接続計算・オフセットを使用し、各姿勢の干渉を確認する。未確認のプレビューを本編反映済みとみなさない。
