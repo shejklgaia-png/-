@@ -13,42 +13,52 @@ let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0
 const partDrafts=new Map();
 const batchQueue=new Map(), batchBaselines=new Map();
 let zeroStats={};
-// Native fitted mount is the default, with an independent draft per torso.
+// Native fitted mount is the default; independent drafts per slot and model variant.
 const ATTACHMENT_LABELS={torso:"胴体（腰接続）",arms_l:"左腕（肩）",arms_r:"右腕（肩）",legs:"下半身（腰）",booster:"ブースター（背面）",head:"頭部（首）",weapon_r:"右手武器",weapon_l:"左手武器"};
 const ATTACHMENT_KEYS=Object.keys(ATTACHMENT_LABELS);
 const ATTACHMENT_LIMIT=500;
 const attachmentDrafts=new Map();
 let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0;
-function torsoAttachmentDraft(){
- const key=selected.torso;
- if(!attachmentDrafts.has(key))attachmentDrafts.set(key,Object.fromEntries(ATTACHMENT_KEYS.map(k=>[k,{x:0,y:0,z:0}])));
+const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
+function partAttachmentDraft(s=slot,v=selected[s]){
+ const key=s+"/"+v;
+ if(!attachmentDrafts.has(key))attachmentDrafts.set(key,Object.fromEntries(PART_POINTS[s].map(k=>[k,{x:0,y:0,z:0}])));
  return attachmentDrafts.get(key);
 }
 function attachmentFit(){
- if(slot!=="torso")return {};
- return {attachment_points:{format:"SERA_TORSO_ATTACHMENTS_V1",version:1,torso_set:selected.torso,
-  reference:"native_equipped_mount_after_registered_fit",units:"mm",axes:"+X model right, +Y up, +Z forward (-Z)",offsets_mm:Object.fromEntries(Object.entries(torsoAttachmentDraft()).map(([k,v])=>[k,{...v}])),
-  focus:attachmentFocus,show_markers:attachmentMarkers}};
+ return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V2",version:2,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
+  reference:"native_equipped_mount_after_registered_fit",units:"mm",axes:"+X model right, +Y up, +Z forward (-Z)",offsets_mm:Object.fromEntries(Object.entries(partAttachmentDraft()).map(([k,v])=>[k,{...v}]))}};
+}
+function assemblyAttachmentFit(){
+ const offsets=Object.fromEntries(ATTACHMENT_KEYS.map(k=>[k,{x:0,y:0,z:0}]));
+ for(const s of Object.keys(PART_POINTS)){
+  for(const [k,value] of Object.entries(partAttachmentDraft(s,selected[s])))for(const axis of ["x","y","z"])offsets[k][axis]+=value[axis];
+ }
+ return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V2",version:2,owner_slot:slot,owner_variant:selected[slot],offsets_mm:offsets,focus:attachmentFocus,show_markers:attachmentMarkers}};
 }
 function refreshAttachmentPanel(){
  const panel=$("torsoAttachmentPoints");if(!panel)return;
- panel.hidden=slot!=="torso";if(panel.hidden)return;
- $("attachmentTarget").value=attachmentFocus;
- const point=torsoAttachmentDraft()[attachmentFocus];
- for(const axis of ["x","y","z"]){$("attachment_"+axis).value=point[axis];$("attachment_"+axis+"Number").value=point[axis];}
+ panel.hidden=false;
+ const allowed=PART_POINTS[slot],picker=$("attachmentTarget");
+ if(!allowed.includes(attachmentFocus))attachmentFocus=allowed[0];
+ const key=allowed.join("|");
+ if(picker.dataset.keys!==key){picker.replaceChildren();for(const k of allowed)picker.add(new Option(ATTACHMENT_LABELS[k],k));picker.dataset.keys=key;}
+ picker.value=attachmentFocus;
+ const point=partAttachmentDraft()[attachmentFocus];
+ for(const axis of ["x","y","z"]){const slide=$("attachment_"+axis),number=$("attachment_"+axis+"Number");if(document.activeElement!==slide)slide.value=point[axis];if(document.activeElement!==number)number.value=point[axis];}
  $("attachmentMarkers").checked=attachmentMarkers;
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
- $("attachmentReference").textContent="基準点（表示姿勢）: "+coord(report?.reference_mm)+" ｜ 調整後: "+coord(report?.position_mm);
+ $("attachmentReference").textContent="登録済み基準点: "+coord(report?.reference_mm)+" ｜ 全身での調整後: "+coord(report?.position_mm);
 }
 function scheduleAttachmentPreview(){
  clearTimeout(attachmentTimer);
- attachmentTimer=setTimeout(()=>{if(activeTab==="rig"&&slot==="torso")renderActivePreview();},100);
+ attachmentTimer=setTimeout(()=>{if(activeTab==="rig")renderActivePreview();},100);
 }
 function initAttachmentPanel(rigPanel){
  const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
- const title=document.createElement("div");title.className="subhead";title.textContent="全身アタッチポイント";
- const help=document.createElement("p");help.className="helper";help.textContent="既存リグと登録済み装着位置から初期配置。0mmは接続済みの基準位置です。各軸±500mm／1mm刻み。胴体を動かすと上半身全体、腕を動かすとその手の武器も追従します。";
+ const title=document.createElement("div");title.className="subhead";title.textContent="アタッチポイント";
+ const help=document.createElement("p");help.className="helper";help.textContent="0mmは登録済み接続位置。各軸±500mm／1mm刻み。編集対象ごとに保存し、胴体側と各パーツ側の補正は合算します。腕に付く武器も追従します。";
  const picker=document.createElement("select");picker.id="attachmentTarget";picker.setAttribute("aria-label","調整する接続点");for(const [key,label] of Object.entries(ATTACHMENT_LABELS))picker.add(new Option(label,key));
  picker.addEventListener("change",()=>{attachmentFocus=picker.value;refreshAttachmentPanel();scheduleAttachmentPreview();});
  const markLabel=document.createElement("label"),mark=document.createElement("input");mark.type="checkbox";mark.id="attachmentMarkers";mark.checked=true;markLabel.append(mark," 接続点を3D表示");
@@ -60,16 +70,16 @@ function initAttachmentPanel(rigPanel){
   const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
   const slide=document.createElement("input");slide.type="range";slide.id="attachment_"+axis;slide.min=-ATTACHMENT_LIMIT;slide.max=ATTACHMENT_LIMIT;slide.step=1;
   const number=document.createElement("input");number.type="number";number.id=slide.id+"Number";number.className="ratioNumber";number.min=slide.min;number.max=slide.max;number.step=1;number.setAttribute("aria-label",label+" mm");
-  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);torsoAttachmentDraft()[attachmentFocus][axis]=n;slide.value=number.value=n;scheduleAttachmentPreview();};
+  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);partAttachmentDraft()[attachmentFocus][axis]=n;slide.value=number.value=n;scheduleAttachmentPreview();};
   slide.addEventListener("input",()=>change(Number(slide.value)));
   number.addEventListener("change",()=>{if(number.value===""){refreshAttachmentPanel();return}change(Number(number.value))});
   row.append(labelNode,slide,number);panel.append(row);
  }
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
- const one=document.createElement("button");one.type="button";one.textContent="選択点を初期化";one.addEventListener("click",()=>{torsoAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
- const all=document.createElement("button");all.type="button";all.textContent="全接続点を初期化";all.addEventListener("click",()=>{attachmentDrafts.delete(selected.torso);refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const one=document.createElement("button");one.type="button";one.textContent="選択点を初期化";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const all=document.createElement("button");all.type="button";all.textContent="全接続点を初期化";all.addEventListener("click",()=>{attachmentDrafts.delete(slot+"/"+selected[slot]);refreshAttachmentPanel();scheduleAttachmentPreview()});
  buttons.append(one,all);panel.append(buttons);rigPanel.prepend(panel);
- window.addEventListener("sera-attachment-points",e=>{if(slot!=="torso"||e.detail.torso_set!==selected.torso)return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
+ window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot])return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
 }
 
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
@@ -105,7 +115,7 @@ function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_p
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...attachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
+function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -176,12 +186,10 @@ function renderSize(){
  for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
  $("sizeAspect").disabled=isR24()||isBst();if(isBst())keepAspect=true;
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
- $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
- $("r24AttachmentField").hidden=!isR24();
- const bstField=$("bstAttachmentField");if(bstField){bstField.hidden=!isBst();for(const axis of ["x","y","z"]){$("bst_"+axis).value=boosterOffset[axis];$("bst_"+axis+"Number").value=boosterOffset[axis];$("bst_"+axis+"Value").textContent=boosterOffset[axis]+" mm";}}
+ 
  if($("r24MotionField"))$("r24MotionField").hidden=selected.torso!=="C";
  syncMotionVisibility();
- for(const [kind,values] of [["shoulder",shoulderOffset],["waist",waistOffset]])for(const axis of ["x","y","z"]){const id=kind+"_"+axis;$(id).value=values[axis];$(id+"Value").textContent=values[axis]+" mm";}
+ 
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
  $("sizeAspect").checked=keepAspect;
@@ -327,7 +335,7 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...((slot==="torso"||isBst())?{fit:r24Fit()}: {})});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),fit:{...r24Fit(),...attachmentFit()}});
 function rememberDraft(){
  partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},zeroStats:{...zeroStats},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset},booster:{...boosterOffset}});
 }
@@ -343,7 +351,7 @@ function resetDraftForPart(){
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
  const key=slot+"/"+selected[slot];
- if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(slot==="torso"&&baseline.model.attachment_points){for(const k of ATTACHMENT_KEYS)baseline.model.attachment_points.offsets_mm[k]={x:0,y:0,z:0};}batchBaselines.set(key,baseline);}
+ if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(baseline.model.attachment_points){for(const k of Object.keys(baseline.model.attachment_points.offsets_mm))baseline.model.attachment_points.offsets_mm[k]={x:0,y:0,z:0};}batchBaselines.set(key,baseline);}
  const saved=partDrafts.get(key);
  if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};boosterOffset={...(saved.booster??zeroOffset())};}
  if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
@@ -397,7 +405,7 @@ function renderPickers(){
    const txt=document.createElement("span");txt.textContent=labels[key]?.[value]||key+" "+value;
    btn.append(img,txt);
    btn.addEventListener("click",async()=>{
-    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();refreshPartContext();if(changed&&key==="torso"){attachmentReport={};refreshAttachmentPanel();}renderPickers();updateWeight();
+    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();refreshPartContext();if(changed){attachmentReport={};refreshAttachmentPanel();}renderPickers();updateWeight();
     if(activeTab==="stats")updateStatsPreview();else await renderActivePreview();
    });
    list.append(btn);
@@ -451,7 +459,7 @@ function stageCurrent(includeIcon=false,replaceRecipe=false,replaceEffect=false)
  for(const [k,value] of Object.entries(now.model)){
   if(["standard","uniform_scale","neck_pivot_offset_from_rim","attachment_offset_convention","rear_opening_role","lower_thruster_count","lower_thruster_aft_tilt_deg"].includes(k))continue;
   if(k==="attachment_points"){
-   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes});
+   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes,owner_slot:value.owner_slot,owner_variant:value.owner_variant,format:value.format});
   }else if(Object.hasOwn(baseline.model,k))batchPut(record,"model."+k,baseline.model[k],value,{before_kind:"editor_initial_value"});
  }
  // Existing recipe/effects are not supplied by the catalog. Empty initial values are not authoritative.
@@ -613,23 +621,6 @@ function init(){
   document.addEventListener("visibilitychange",syncMotionVisibility);
   controls.append(play,restart,speed,loopLabel);sync();
   motionField.append(title,picker,controls,phase,value);rigPanel.prepend(motionField);
-  const bstField=document.createElement("div");bstField.id="bstAttachmentField";bstField.hidden=true;
-  const bstTitle=document.createElement("div");bstTitle.className="subhead";bstTitle.textContent="BST-S01 背面接続位置";
-  const bstHelp=document.createElement("p");bstHelp.className="helper";bstHelp.textContent="標準胸部マウント基準。左右＋はChestの＋X、上下＋は上、前後＋は前。各軸±500mm、数値入力は1mm刻み。性能初期値は標準Aの編集用仮値です。";
-  bstField.append(bstTitle,bstHelp);
-  for(const [axis,label] of [["x","左右"],["y","上下"],["z","前後"]]){
-   const row=document.createElement("div");row.className="field";
-   const lbl=document.createElement("label");lbl.htmlFor="bst_"+axis;lbl.textContent=label;
-   const input=document.createElement("input");input.id="bst_"+axis;input.type="range";input.min=-BST_OFFSET_LIMIT;input.max=BST_OFFSET_LIMIT;input.step=1;input.value=0;
-   const numeric=document.createElement("input");numeric.id=input.id+"Number";numeric.type="number";numeric.min=-BST_OFFSET_LIMIT;numeric.max=BST_OFFSET_LIMIT;numeric.step=1;numeric.value=0;numeric.style.cssText="width:84px;min-width:64px";numeric.setAttribute("aria-label",label+"位置 mm");
-   const out=document.createElement("output");out.id=input.id+"Value";out.textContent="0 mm";
-   input.addEventListener("input",()=>{boosterOffset[axis]=Number(input.value);numeric.value=input.value;out.textContent=input.value+" mm";});
-   input.addEventListener("change",renderSize);
-   numeric.addEventListener("change",()=>{const raw=Number(numeric.value);boosterOffset[axis]=Number.isFinite(raw)&&numeric.value!==""?clamp(Math.round(raw),-BST_OFFSET_LIMIT,BST_OFFSET_LIMIT):boosterOffset[axis];renderSize();});
-   row.append(lbl,input,numeric,out);bstField.append(row);
-  }
-  const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置を登録値に戻す";resetBst.addEventListener("click",()=>{boosterOffset=bstDefaultOffset();renderSize()});bstField.append(resetBst);
-  rigPanel.prepend(bstField);
   rigPanel.append($("intake-picker"));
   initAttachmentPanel(rigPanel);
  }
@@ -639,9 +630,6 @@ function init(){
  $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;attachmentReport={};window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
  $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,isR24()?0:-300,isR24()?100:300);renderSize()});
- $("neckDepth").addEventListener("input",e=>{neckDepth=clamp(Number(e.target.value),-100,300);renderSize()});
- for(const [kind,values] of [["shoulder",()=>shoulderOffset],["waist",()=>waistOffset]])for(const axis of ["x","y","z"]){$(kind+"_"+axis).addEventListener("input",e=>{values()[axis]=clamp(Number(e.target.value),-100,100);renderSize()});}
- $("r24AttachmentReset").addEventListener("click",()=>{shoulderOffset=r24DefaultShoulder();waistOffset=r24DefaultWaist();renderSize()});
  $("sizeAspect").addEventListener("change",e=>{keepAspect=e.target.checked;renderSize()});
  $("addMaterial").addEventListener("click",()=>{materialEntries.push({id:"scrap_low",count:0});renderMaterials()});
  $("copyIntake").addEventListener("click",copy);
