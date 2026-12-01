@@ -148,12 +148,12 @@ func _ready() -> void:
     handler = rig.get("equipment_handler") as RefCounted
     if handler == null:
         push_error("SERA_INTAKE_PREVIEW: equipment handler missing")
+        _post({"type":"SERA_PREVIEW_ERROR","message":"SERA equipment handler missing"})
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
     attachments.setup(rig,handler)
-    # Use the same embedded 360-degree locomotion bank as gameplay.
-    rig.call("enable_v107_locomotion")
+    # Defer the motion bank until a motion is requested; startup remains a standing pose.
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
     if r24 == null or not r24.valid:
         push_warning("R24 candidate unavailable; do not advertise it")
@@ -166,8 +166,11 @@ func _ready() -> void:
         _js_callback = JavaScriptBridge.create_callback(_on_browser_message)
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
+    _announce_ready()
+
+func _announce_ready() -> void:
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":2})
+        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":2,"bootstrap_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -330,6 +333,8 @@ func _sample_r24_motion() -> bool:
     var radians: float = deg_to_rad(move_direction_deg)
     var direction := Vector2(sin(radians), cos(radians))
     if moving and not sliding:
+        if rig.get("v107") == null:
+            rig.call("enable_v107_locomotion")
         # Initialize the exact game heading and retreat blend at this angle.
         rig.set("run_motion_initialized", false)
         rig.call("_set_run_motion_direction", direction)
@@ -554,7 +559,8 @@ func _apply_command(data: Dictionary) -> void:
     _report_motion()
     var seq: int = int(data.get("seq",-1))
     _last_request_seq=seq
-    await RenderingServer.frame_post_draw
+    # SET acknowledges the applied scene state. A hidden/throttled WebGL
+    # surface might never emit frame_post_draw; only PNG capture needs it.
     _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode,
         "attachment_points":_attachment_report()})
 
@@ -600,6 +606,8 @@ func _on_browser_message(args: Array) -> void:
     if not data is Dictionary or str(data.get("namespace",""))!="SERA_EQUIPMENT_GODOT_V1":
         return
     match str(data.get("type","")):
+        "PING":
+            _announce_ready()
         "SET":
             _apply_command.call_deferred(data)
         "ATTACHMENTS":
