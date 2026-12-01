@@ -3293,6 +3293,9 @@ func _fit_nexus_arms_to_lower_body() -> void:
         return
     # Exactly the same solver as Equipment Intake's FULL BODY viewer.
     NexusArmClearance.new().fit(sera_display_rig, nexus_arm_rest_rotations)
+    var handler: RefCounted = sera_display_rig.get("equipment_handler")
+    if handler != null:
+        handler.call("refresh_r24_motion")
 
 
 func _apply_nexus_pose(rig: Node3D) -> bool:
@@ -4559,7 +4562,7 @@ func _choose_customization_part(choice: String) -> void:
     _refresh_equipment_controls()
     _refresh_single_part_preview(slot)
     _sync_customization_part_glow()
-    if slot == "legs" or slot == "arms":
+    if slot == "legs" or slot == "arms" or slot == "torso":
         _fit_nexus_arms_to_lower_body()
     _capture_sera_silhouette(sera_display_rig)
     _update_projected_silhouettes()
