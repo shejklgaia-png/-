@@ -1,0 +1,35 @@
+name: PARTS FACTORY - F1 MECHANICAL production kickoff
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - '.github/workflows/pf_f1_mechanical_kickoff.yml'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'production/parts-factory/pf-f1-mechanical-r03'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Initialize real F1 production job and pin knowledge brief
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p f1_output/concept
+          python3 tools/parts_factory/factory.py init f1_output/work PF-F1-MECHANICAL arms --review-mode supervised_self_review
+          python3 tools/parts_factory/design_knowledge.py brief arms "メカニカル 腕 肩 肘 手首 中空関節 シルエット クアッド 装甲 干渉" f1_output/concept/design_brief.json
+          python3 tools/parts_factory/factory.py handoff f1_output/work > f1_output/handoff.json
+      - name: Preserve F1 actual production state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pf-f1-mechanical-kickoff
+          path: f1_output/
+          if-no-files-found: error
+          retention-days: 90
