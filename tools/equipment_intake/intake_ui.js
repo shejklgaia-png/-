@@ -18,7 +18,7 @@ const ATTACHMENT_LABELS={torso:"胴体（腰接続）",arms_l:"左腕（肩）",
 const ATTACHMENT_KEYS=Object.keys(ATTACHMENT_LABELS);
 const ATTACHMENT_LIMIT=500;
 const attachmentDrafts=new Map();
-let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0;
+let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentPreviewMode="point";
 const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
 function partAttachmentDraft(s=slot,v=selected[s]){
  const key=s+"/"+v;
@@ -26,15 +26,12 @@ function partAttachmentDraft(s=slot,v=selected[s]){
  return attachmentDrafts.get(key);
 }
 function attachmentFit(){
- return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V2",version:2,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
-  reference:"native_equipped_mount_after_registered_fit",units:"mm",axes:"+X model right, +Y up, +Z forward (-Z)",offsets_mm:Object.fromEntries(Object.entries(partAttachmentDraft()).map(([k,v])=>[k,{...v}]))}};
+ return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
+  reference:"native_mount_relative_to_owner_frame_after_registered_fit",units:"mm",axes:"owner frame +X right, +Y up, +Z forward (-Z); fitted dimensions",semantics:"local_connector_not_mesh_translation",offsets_mm:Object.fromEntries(Object.entries(partAttachmentDraft()).map(([k,v])=>[k,{...v}]))}};
 }
 function assemblyAttachmentFit(){
- const offsets=Object.fromEntries(ATTACHMENT_KEYS.map(k=>[k,{x:0,y:0,z:0}]));
- for(const s of Object.keys(PART_POINTS)){
-  for(const [k,value] of Object.entries(partAttachmentDraft(s,selected[s])))for(const axis of ["x","y","z"])offsets[k][axis]+=value[axis];
- }
- return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V2",version:2,owner_slot:slot,owner_variant:selected[slot],offsets_mm:offsets,focus:attachmentFocus,show_markers:attachmentMarkers}};
+ const owners=Object.fromEntries(Object.keys(PART_POINTS).map(s=>[s,Object.fromEntries(Object.entries(partAttachmentDraft(s,selected[s])).map(([k,v])=>[k,{...v}]))]));
+ return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:attachmentPreviewMode}};
 }
 function refreshAttachmentPanel(){
  const panel=$("torsoAttachmentPoints");if(!panel)return;
@@ -47,9 +44,10 @@ function refreshAttachmentPanel(){
  const point=partAttachmentDraft()[attachmentFocus];
  for(const axis of ["x","y","z"]){const slide=$("attachment_"+axis),number=$("attachment_"+axis+"Number");if(document.activeElement!==slide)slide.value=point[axis];if(document.activeElement!==number)number.value=point[axis];}
  $("attachmentMarkers").checked=attachmentMarkers;
+ $("attachmentPreviewMode").value=attachmentPreviewMode;
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
- $("attachmentReference").textContent="登録済み基準点: "+coord(report?.reference_mm)+" ｜ 全身での調整後: "+coord(report?.position_mm);
+ $("attachmentReference").textContent="基準点（表示座標）: "+coord(report?.reference_mm)+" ｜ 編集点（表示座標）: "+coord(report?.position_mm);
 }
 function scheduleAttachmentPreview(){
  // Coalesce touch events to one update per animation frame, without re-equipping.
@@ -65,13 +63,14 @@ function scheduleAttachmentPreview(){
 function initAttachmentPanel(rigPanel){
  const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
  const title=document.createElement("div");title.className="subhead";title.textContent="アタッチポイント";
- const help=document.createElement("p");help.className="helper";help.textContent="0mmは登録済み接続位置。各軸±500mm／1mm刻み。編集対象ごとに保存し、胴体側と各パーツ側の補正は合算します。腕に付く武器も追従します。";
+ const help=document.createElement("p");help.className="helper";help.textContent="0mmは登録済み接続位置。各軸±500mm／1mm刻み。接続点編集ではモデルを移動せず、パーツに対する点だけを変更。装着確認では双方の点が一致する位置へ移動します。";
  const picker=document.createElement("select");picker.id="attachmentTarget";picker.setAttribute("aria-label","調整する接続点");for(const [key,label] of Object.entries(ATTACHMENT_LABELS))picker.add(new Option(label,key));
  picker.addEventListener("change",()=>{attachmentFocus=picker.value;refreshAttachmentPanel();scheduleAttachmentPreview();});
  const markLabel=document.createElement("label"),mark=document.createElement("input");mark.type="checkbox";mark.id="attachmentMarkers";mark.checked=true;markLabel.append(mark," 接続点を3D表示");
  mark.addEventListener("change",()=>{attachmentMarkers=mark.checked;scheduleAttachmentPreview()});
  const coords=document.createElement("p");coords.id="attachmentReference";coords.className="helper";
- panel.append(title,help,picker,markLabel,coords);
+ const mode=document.createElement("select");mode.id="attachmentPreviewMode";mode.setAttribute("aria-label","接続点プレビュー方式");mode.add(new Option("接続点編集（モデル固定）","point"));mode.add(new Option("装着確認（接続点を合わせる）","assembled"));mode.addEventListener("change",()=>{attachmentPreviewMode=mode.value;attachmentReport={};refreshAttachmentPanel();scheduleAttachmentPreview()});
+ panel.append(title,help,mode,picker,markLabel,coords);
  for(const [axis,label] of [["x","左右 X"],["y","上下 Y"],["z","前後 Z"]]){
   const row=document.createElement("div");row.className="field";
   const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
@@ -466,7 +465,7 @@ function stageCurrent(includeIcon=false,replaceRecipe=false,replaceEffect=false)
  for(const [k,value] of Object.entries(now.model)){
   if(["standard","uniform_scale","neck_pivot_offset_from_rim","attachment_offset_convention","rear_opening_role","lower_thruster_count","lower_thruster_aft_tilt_deg"].includes(k))continue;
   if(k==="attachment_points"){
-   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes,owner_slot:value.owner_slot,owner_variant:value.owner_variant,format:value.format});
+   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes,owner_slot:value.owner_slot,owner_variant:value.owner_variant,format:value.format,semantics:value.semantics});
   }else if(Object.hasOwn(baseline.model,k))batchPut(record,"model."+k,baseline.model[k],value,{before_kind:"editor_initial_value"});
  }
  // Existing recipe/effects are not supplied by the catalog. Empty initial values are not authoritative.
