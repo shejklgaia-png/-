@@ -397,7 +397,7 @@ function renderPickers(){
    const txt=document.createElement("span");txt.textContent=labels[key]?.[value]||key+" "+value;
    btn.append(img,txt);
    btn.addEventListener("click",async()=>{
-    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();if(changed&&key==="torso"){attachmentReport={};refreshAttachmentPanel();}renderPickers();updateWeight();
+    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();refreshPartContext();if(changed&&key==="torso"){attachmentReport={};refreshAttachmentPanel();}renderPickers();updateWeight();
     if(activeTab==="stats")updateStatsPreview();else await renderActivePreview();
    });
    list.append(btn);
@@ -491,7 +491,7 @@ function renderBatch(){
   const {s,p}=item,id=p.blueprint_id,record=batchQueue.get(id);
   if(s!==lastSlot){const title=document.createElement("div");title.className="batchGroupTitle";title.textContent=SLOT_NAMES[s];root.append(title);lastSlot=s;}
   const row=document.createElement("div");row.className="batchRow"+(batchSelected.has(id)?" is-selected":"");
-  const mark=document.createElement("input");mark.type="checkbox";mark.checked=batchSelected.has(id);mark.setAttribute("aria-label",id+" 一括対象");mark.onchange=()=>{if(mark.checked)batchSelected.add(id);else batchSelected.delete(id);renderBatch();};
+  const mark=document.createElement("input");mark.type="checkbox";mark.checked=batchSelected.has(id);mark.setAttribute("aria-label",id+" 一括対象");mark.onchange=()=>{if(mark.checked)batchSelected.add(id);else batchSelected.delete(id);row.classList.toggle("is-selected",mark.checked);$("batchCount").textContent="選択 "+batchSelected.size+" / 登録済み "+batchParts.length+" ｜ 共有する変更 "+batchQueue.size+"パーツ";};
   const checkLabel=document.createElement("label");checkLabel.className="batchCheck";checkLabel.append(mark);
   const label=document.createElement("div");label.className="batchIdentity";const name=document.createElement("strong");name.textContent=p.name;const meta=document.createElement("small");meta.textContent=id+" / "+SLOT_NAMES[s];label.append(name,meta);if(record){const changed=document.createElement("em");changed.textContent="変更 "+Object.keys(record.changes).length+"項目";label.append(changed);}
   const edit=document.createElement("button");edit.type="button";edit.textContent="編集";edit.onclick=()=>openBatchPart(item);
@@ -502,7 +502,7 @@ function renderBatch(){
  $("batchCount").textContent="選択 "+batchSelected.size+" / 登録済み "+batchParts.length+" ｜ 共有する変更 "+batchQueue.size+"パーツ";
  $("batchMessage").textContent=batchStatus;
  $("batchText").value=batchQueue.size?batchPayload():"";
- const review=$("batchSummary");if(review){review.replaceChildren();for(const item of batchQueue.values()){const p=document.createElement("p");p.textContent=item.equipment.blueprint_id+"：変更 "+Object.keys(item.changes).length+"項目";review.append(p);}}
+ const review=$("batchSummary");if(review){review.replaceChildren();for(const item of batchQueue.values()){const p=document.createElement("p");const part=batchParts.find(x=>x.p.blueprint_id===item.equipment.blueprint_id);p.textContent=item.equipment.blueprint_id+" "+(part?.p.name??"")+"：変更 "+Object.keys(item.changes).length+"項目";review.append(p);}}
  const nav=document.querySelector('[data-nav="batch"]');if(nav)nav.textContent="一括修正"+(batchQueue.size?" "+batchQueue.size:"");
  $("batchCopy").disabled=$("batchShare").disabled=$("batchDownload").disabled=!batchQueue.size;
 }
@@ -571,7 +571,7 @@ function initMobileWorkspace(){
  for(const [name,title] of Object.entries(titles)){const h=document.querySelector('[data-section="'+name+'"] h2');if(h)h.textContent=title;}
  const setup=document.querySelector('[data-section="setup"] .loaded-note');if(setup)setup.textContent="装備名称・設計図ID・部位を設定します。登録済み装備を変更する場合はIDを維持し、登録・共有から一括変更に追加してください。";
  const rig=document.querySelector('[data-section="rig"]');
- if(rig){const sub=rig.querySelector(".subhead");if(sub)sub.textContent="サイズ調整";const picker=$("intake-picker");if(picker){const h=picker.querySelector(".subhead");if(h)h.textContent="全身の装備構成";}}
+ if(rig){const sub=[...rig.querySelectorAll(".subhead")].find(n=>n.textContent.startsWith("SIZE /"));if(sub)sub.textContent="サイズ調整";const picker=$("intake-picker");if(picker){const h=picker.querySelector(".subhead");if(h)h.textContent="全身の装備構成";}}
  const info=document.querySelector('[data-section="stats"] .loaded-note');if(info)info.textContent="各項目の右上が絶対値、右下が標準Aに対する割合（%）です。A=0の項目は絶対値で入力します。";
  const fx=document.querySelector('[data-section="stats"] .subhead:not(#statSlot)');if(fx)fx.textContent="特殊効果（要承認）";
  const icon=document.querySelector("#intake-controls h2");if(icon)icon.textContent="アイコン撮影設定";
