@@ -163,7 +163,7 @@ def compile_session(spec,out):
     require(spec["quad_authoring"]["stage"]=="silhouette","V2 standalone checkpoint currently supports silhouette stage only")
     require(not any(k in spec for k in ("surface_authoring","mechanism_graph","hard_surface")),"V2 resume supports explicit standalone designs only")
     result=deepcopy(spec)
-    states={}; history=[]
+    states={}; history=[]; constraints={}
     parts={p["name"]:p for p in result["parts"]}
     for name,job in cfg["parts"].items():
         part=parts[name]
@@ -177,10 +177,18 @@ def compile_session(spec,out):
                     [[list(s["vertices"]).index(i) for i in f] for f in s["faces"].values()]==part["faces"],"checkpoint does not match source mesh")
         elif "base_sha256" in job:
             require(job["base_sha256"]==fingerprint(s),"source mesh hash mismatch")
-        for op in job.get("operations",[]):
-            before=fingerprint(s)
-            apply(s,op)
-            history.append({"part":name,"operation":op,"before":before,"after":fingerprint(s)})
+        if "constraints" in job:
+            from constrained_edit import transaction
+            s,receipt=transaction(s,job.get("operations",[]),job["constraints"],apply,validate,fingerprint)
+            constraints[name]=receipt
+            (out/"edit_constraints.json").write_text(json.dumps({"parts":constraints},indent=2),encoding="utf-8")
+            history.append({"part":name,"operation":{"op":"constrained_transaction"},"before":receipt["before_sha256"],"after":receipt["after_sha256"],"decision":receipt["decision"]})
+            require(receipt["decision"]=="committed","constraint edit rolled back: "+receipt.get("reason",""))
+        else:
+            for op in job.get("operations",[]):
+                before=fingerprint(s)
+                apply(s,op)
+                history.append({"part":name,"operation":op,"before":before,"after":fingerprint(s)})
         ids=list(s["vertices"])
         part["vertices"]=list(s["vertices"].values())
         part["faces"]=[[ids.index(i) for i in f] for f in s["faces"].values()]

@@ -371,3 +371,12 @@ quad_authoring付きの単独シルエット設計で edit_session.format=SERA_M
 - edit_candidates.py plan BASE CONFIG OUT: BASEはedit_resume_design.json、CONFIGは全8方向の固定review_cameras（direction/target/ortho_scale）、review_resolution、variants（labelとparts→操作配列）。recessed_panel/raised_panel/planar_main_face/support_loopの操作テンプレートは recipe と parameters（操作ごとの明示値）で展開。厚み・押し出し方向は作者が指定。異なる候補をBlenderで別出力先に生成する（自動実行しない）。
 - edit_candidates.py compare OUT_JSON DIR1 DIR2 ...: 実成果物のハッシュ、asset/stage、撮影条件・部品集合一致を検査し、面数・平面ずれ・辺長比・面積・鋭角辺数を比較。自動採用しない。同一条件でも目的と形状の目視比較は必須。
 - quad_edit_exercise.json はR01を保持した新規操作確認用設計で、完成装甲でもR02採用案でもない。コード段階、実制作・目視・公開は未確認。ゲームCI禁止、画像生成禁止、ポータル規則を維持。
+
+## V3.1 共有頂点制約・平面性回帰ゲート
+edit_session.parts.<part>.constraints.format = SERA_CONSTRAINED_EDIT_V1 で明示的に有効化。既存制作は従来どおり。
+- movable_vertices は移動許可頂点。その他は固定。fixed_vertices と fixed_edges（両端を固定）の重複指定は移動許可と矛盾すると拒否。座標編集のみ（move / planarize / mirror_pairs）、面接続とID不変。操作配列が空でも平面性修復を実行できる。
+- 共有頂点に対する隣接面の補正を同一反復で平均し、すべての影響面を評価。修復対象は既定で全影響面。repair_faces 指定で限定可能。修復対象の tolerance_m 既定0.0001m。その他は許容値または元残差＋regression_slack_m（既定0.0000001m）以内。微小許容内の増加は拒否しない。
+- max_solver_adjustment_m、max_total_displacement_m、max_edge_ratio_growth、min_edge_m、max_normal_change_deg、iterations、relaxation を指定可能。固定頂点違反、反復後残差、極端な辺長変化、局所凹/折れ、面向き、変位予算を検査。不成立時は取引全体をロールバックし、edit_constraints.json に理由とハッシュを保存して制作停止。原本と以前の成果物は上書きしない。設定不正は即時停止。
+- 局所平均投影ヒューリスティック（Shape-Upの完全実装ではない）。収束や解の存在は保証しない。自己交差、全体的な美観、厚み、稜線角度の完全保存は別途検査。固定辺は両端の位置を固定する方式。
+- Blender実メッシュのID照合後、同じNewell平面残差を再計測し edit_constraints_actual.json に保存。float座標再計測の余裕を明示。両制約記録はquad_evidenceでハッシュ照合。8方向の *_planarity.svg は0.1mm超を黄、0.5mm超を赤で強調（X線診断、遮蔽未判定）。従来の画像とID資料も保存。
+- quad_edit_constrained_e03.json はE02の実チェックポイント指紋を指定し、V8–V23のみを修復対象として上下端を保持する候補。目標0.1mm、最大変位6mm。コード・設計のみ、実Blenderによる収束、実レンダー、ポータル公開は未確認。造形合否は別。

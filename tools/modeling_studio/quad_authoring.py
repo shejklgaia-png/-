@@ -152,6 +152,10 @@ def seal(spec, out):
     files=["model.blend","model.glb","mesh_report.json","projections.json","quad_geometry.json"]+[v+".png" for v in VIEWS]
     if spec.get("edit_session") is not None:
         files.extend(["edit_checkpoint.json","edit_resume_design.json","edit_actual_mesh.json"])
+        if (out/"edit_constraints.json").is_file():
+            require((out/"edit_constraints_actual.json").is_file(),"missing actual constraint receipt")
+            require(json.loads((out/"edit_constraints_actual.json").read_text(encoding="utf-8"))["passed"],"actual constraints failed")
+            files.extend(["edit_constraints.json","edit_constraints_actual.json"])
         files.extend(str(p.relative_to(out)) for p in sorted((out/"edit_views").glob("*")) if p.is_file())
     evidence={"format":"SERA_QUAD_EVIDENCE_V1","asset_id":cfg["asset_id"],"stage":cfg["stage"],
               "geometry_gate":"passed","visual_review":"pending","files":{n:digest(out/n) for n in files}}

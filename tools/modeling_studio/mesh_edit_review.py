@@ -10,6 +10,9 @@ def bind(objects,states,out):
     from mathutils.kdtree import KDTree
     nodes={o.name:o for o in objects}
     report={}
+    constraint_path=out/"edit_constraints.json"
+    constraints=json.loads(constraint_path.read_text(encoding="utf-8"))["parts"] if constraint_path.exists() else {}
+    actual_constraints={}
     for name,s in states.items():
         obj=nodes[name]; data=obj.data
         require(len(data.vertices)==len(s["vertices"]) and len(data.polygons)==len(s["faces"]),"actual topology changed: "+name)
@@ -49,9 +52,17 @@ def bind(objects,states,out):
                 angle=math.degrees(data.polygons[attached[0]].normal.angle(data.polygons[attached[1]].normal))
             angles.append({"id":eids[e.index],"length_m":(data.vertices[a].co-data.vertices[b].co).length,"dihedral_deg":angle,
                            "faces":[fids[i] for i in attached]})
+        if name in constraints:
+            from constrained_edit import verify_actual
+            actual_state={"vertices":{mapped[v.index]:list(v.co) for v in data.vertices},"faces":s["faces"]}
+            actual_constraints[name]=verify_actual(actual_state,constraints[name])
         report[name]={"state_sha256":fingerprint(s),"vertices":mapped,"faces":fids,"edges":eids,
                       "face_metrics":rows,"edge_metrics":angles}
     (out/"edit_actual_mesh.json").write_text(json.dumps({"format":"SERA_EDIT_ACTUAL_V3","parts":report,"limits":"Local coordinates, no aesthetic or collision approval."},indent=2),encoding="utf-8")
+    if constraints:
+        passed=set(actual_constraints)==set(constraints) and all(r["passed"] for r in actual_constraints.values())
+        (out/"edit_constraints_actual.json").write_text(json.dumps({"passed":passed,"parts":actual_constraints},indent=2),encoding="utf-8")
+        require(passed,"actual Blender constraint gate failed")
     return report
 
 def project(objects,report,scene,camera,resolution,out,view):
@@ -70,6 +81,24 @@ def project(objects,report,scene,camera,resolution,out,view):
             "face":{meta["faces"][p.index]:point(p.center) for p in data.polygons}}
     folder=out/"edit_views";folder.mkdir(exist_ok=True)
     (folder/(view+".json")).write_text(json.dumps(records,indent=2),encoding="utf-8")
+    # Highlight measured warped quads, regardless of whether constraints are enabled.
+    # This is an x-ray diagnostic overlay; hidden surfaces are not occlusion-tested.
+    heat=[f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {resolution} {resolution}">',f'<image xlink:href="../{view}.png" width="{resolution}" height="{resolution}"/>']
+    for name,meta in report.items():
+        obj=nodes[name]; data=obj.data
+        metrics={f["id"]:f["plane_residual_m"] for f in meta["face_metrics"]}
+        for p in data.polygons:
+            ident=meta["faces"][p.index]; residual=metrics[ident]
+            if residual<=.0001: continue
+            coords=[world_to_camera_view(scene,camera,obj.matrix_world@data.vertices[i].co) for i in p.vertices]
+            if any(q.z<=0 for q in coords): continue
+            xy=" ".join(f"{q.x*resolution:.2f},{(1-q.y)*resolution:.2f}" for q in coords)
+            x,y,z=records[name]["face"][ident]
+            color="#ff6548" if residual>.0005 else "#ffcf66"
+            heat.append(f'<polygon points="{xy}" fill="{color}" fill-opacity=".27" stroke="{color}" stroke-width="1.5"/>')
+            heat.append(f'<text x="{x:.2f}" y="{y:.2f}" font-size="11" fill="white" stroke="#101b24" stroke-width="2" paint-order="stroke">{escape(name+" "+ident)} {residual*1000:.3f}mm</text>')
+    heat.append("</svg>")
+    (folder/(view+"_planarity.svg")).write_text("\\n".join(heat),encoding="utf-8")
     # Separate layers keep vertex, edge and face labels readable. Occlusion is
     # intentionally not inferred; hidden elements can overlap visible labels.
     for kind in ("vertex","edge","face"):
