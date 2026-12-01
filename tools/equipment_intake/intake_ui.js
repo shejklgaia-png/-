@@ -76,6 +76,7 @@ async function updateStatsPreview(){
 function setTab(name){
  if(!["setup","rig","icon","stats","materials","analysis","output"].includes(name))return;
  activeTab=name;
+ document.body.classList.toggle("intake-rig-workspace",name==="rig");
  document.querySelectorAll("[data-section]").forEach(n=>n.hidden=n.dataset.section!==name);
  document.querySelectorAll("#intakeTabs [data-nav]").forEach(n=>n.classList.toggle("active",n.dataset.nav===name));
  $("intake-controls").hidden=name!=="icon";
@@ -329,6 +330,9 @@ function renderPickers(){
  }
 }
 function init(){
+ // Move only controls; the live Godot iframe stays mounted in its original card.
+ const rigPanel=document.querySelector('[data-section="rig"]');
+ if(rigPanel)rigPanel.append($("intake-picker"));
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
  $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
