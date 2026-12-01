@@ -5,7 +5,8 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
-let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0,fullBodyMotionVersion=0;
+let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0,fullBodyMotionVersion=0,attachmentLiveVersion=0;
+let queuedAttachment=null,attachmentBusy=false;
 const pending=new Map();
 const open=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
 let lastRender={mode:"icon",selected:{head:"D",torso:"A",arms:"A",legs:"A",booster:"A",weapon_r:"A",weapon_l:"A"},size:1,keep_aspect:false,editing_slot:"head"};
@@ -83,6 +84,29 @@ async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=nul
    editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",attachment_points:fit.attachment_points??null,booster_offset_mm:fit.booster_offset_mm??{x:0,y:156,z:68},booster_size_percent:fit.booster_size_percent??172,r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:100,y:0,z:-44},waist_offset_mm:fit.waist_offset_mm??{x:0,y:4,z:34},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0,move_direction_deg:fit.move_direction_deg??0,move_sweep:mode==="body"&&!!fit.move_sweep,move_speed:fit.move_speed??1};
  return runSerialized(lastRender);
 }
+function updateAttachments(points,selected,generation){
+ if(lastRender.mode!=="body"||lastRender.r24_motion_generation!==generation||
+    lastRender.editing_slot!==points.owner_slot||Object.keys(selected).some(k=>lastRender.selected[k]!==selected[k]))return;
+ // Keep camera-triggered redraws and future SETs on the latest draft.
+ lastRender={...lastRender,attachment_points:points};
+ queuedAttachment={points,selected:{...selected},generation};
+ flushAttachments();
+}
+function flushAttachments(){
+ if(attachmentBusy||!queuedAttachment)return;
+ attachmentBusy=true;
+ const request=queuedAttachment;queuedAttachment=null;
+ const work=renderQueue.then(async()=>{
+  await engineReady();
+  if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
+  if(attachmentLiveVersion!==1)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
+  const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
+  post("ATTACHMENTS",{seq:id,attachment_points:request.points,selected:request.selected,generation:request.generation});
+  await wait;
+ });
+ renderQueue=work.catch(e=>status(e.message,true));
+ renderQueue.finally(()=>{attachmentBusy=false;if(queuedAttachment)flushAttachments()});
+}
 async function snapshot(){
  await renderQueue;
  await engineReady();
@@ -145,21 +169,27 @@ window.addEventListener("message",event=>{
  if(!data||typeof data.type!=="string")return;
  switch(data.type){
   case "SERA_PREVIEW_READY":
-   engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;
+   engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;attachmentLiveVersion=Number(data.attachment_live_version)||0;
    if(!ready){ready=true;readyResolve();}
    motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
    status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
    break;
   case "SERA_PREVIEW_RENDERED":
+  case "SERA_PREVIEW_ATTACHMENTS":
   case "SERA_PREVIEW_SNAPSHOT": {
-    if(data.type==="SERA_PREVIEW_RENDERED"&&data.attachment_points)window.dispatchEvent(new CustomEvent("sera-attachment-points",{detail:data.attachment_points}));
+    if(data.attachment_points&&data.attachment_points.generation===lastRender.r24_motion_generation)window.dispatchEvent(new CustomEvent("sera-attachment-points",{detail:data.attachment_points}));
     const result=pending.get(data.seq);
     if(result&&result.type===data.type){pending.delete(data.seq);result.resolve(data)}
     break;
   }
+  case "SERA_PREVIEW_ATTACHMENT_POSE":
+   if(lastRender.mode==="body"&&data.attachment_points?.generation===lastRender.r24_motion_generation)
+    window.dispatchEvent(new CustomEvent("sera-attachment-points",{detail:data.attachment_points}));
+   break;
   case "SERA_PREVIEW_MOTION":
    if(lastRender.mode==="body"&&data.generation===lastRender.r24_motion_generation&&data.clip===lastRender.r24_motion_clip){
     if(Number.isFinite(data.phase))lastRender.r24_motion_phase=data.phase;
+    if(Number.isFinite(data.direction_deg))lastRender.move_direction_deg=data.direction_deg;
     lastRender.r24_motion_playing=!!data.playing;
     window.dispatchEvent(new CustomEvent("sera-r24-motion",{detail:data}));
    }
@@ -177,6 +207,6 @@ window.addEventListener("message",event=>{
  }
 });
 function motionVisible(visible){if(ready)post("MOTION_VISIBLE",{visible:!!visible});}
-window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
+window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();

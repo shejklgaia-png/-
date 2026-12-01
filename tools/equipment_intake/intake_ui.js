@@ -52,8 +52,15 @@ function refreshAttachmentPanel(){
  $("attachmentReference").textContent="登録済み基準点: "+coord(report?.reference_mm)+" ｜ 全身での調整後: "+coord(report?.position_mm);
 }
 function scheduleAttachmentPreview(){
- clearTimeout(attachmentTimer);
- attachmentTimer=setTimeout(()=>{if(activeTab==="rig")renderActivePreview();},100);
+ // Coalesce touch events to one update per animation frame, without re-equipping.
+ if(attachmentTimer)return;
+ attachmentTimer=requestAnimationFrame(()=>{
+  attachmentTimer=0;
+  if(activeTab!=="rig")return;
+  const bridge=window.SERA_INTAKE_RENDER;
+  if(!bridge?.updateAttachments)return;
+  bridge.updateAttachments(assemblyAttachmentFit().attachment_points,selected,r24MotionGeneration);
+ });
 }
 function initAttachmentPanel(rigPanel){
  const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
@@ -72,14 +79,15 @@ function initAttachmentPanel(rigPanel){
   const number=document.createElement("input");number.type="number";number.id=slide.id+"Number";number.className="ratioNumber";number.min=slide.min;number.max=slide.max;number.step=1;number.setAttribute("aria-label",label+" mm");
   const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);partAttachmentDraft()[attachmentFocus][axis]=n;slide.value=number.value=n;scheduleAttachmentPreview();};
   slide.addEventListener("input",()=>change(Number(slide.value)));
-  number.addEventListener("change",()=>{if(number.value===""){refreshAttachmentPanel();return}change(Number(number.value))});
+  number.addEventListener("input",()=>{if(number.value!==""&&Number.isFinite(Number(number.value))&&Number(number.value)>=-ATTACHMENT_LIMIT&&Number(number.value)<=ATTACHMENT_LIMIT){const n=Math.round(Number(number.value));partAttachmentDraft()[attachmentFocus][axis]=n;slide.value=n;scheduleAttachmentPreview()}});
+  number.addEventListener("change",()=>{if(number.value===""){number.value=partAttachmentDraft()[attachmentFocus][axis];return}change(Number(number.value))});
   row.append(labelNode,slide,number);panel.append(row);
  }
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
  const one=document.createElement("button");one.type="button";one.textContent="選択点を初期化";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  const all=document.createElement("button");all.type="button";all.textContent="全接続点を初期化";all.addEventListener("click",()=>{attachmentDrafts.delete(slot+"/"+selected[slot]);refreshAttachmentPanel();scheduleAttachmentPreview()});
  buttons.append(one,all);panel.append(buttons);rigPanel.prepend(panel);
- window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot])return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
+ window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
 }
 
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();

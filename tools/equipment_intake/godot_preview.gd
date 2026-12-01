@@ -167,7 +167,7 @@ func _ready() -> void:
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":2,"full_body_motion_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":2,"full_body_motion_version":1,"attachment_live_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -408,6 +408,7 @@ func _process(delta: float) -> void:
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
         r24_motion_report_clock = 0.0
         _report_motion()
+        _post({"type":"SERA_PREVIEW_ATTACHMENT_POSE","attachment_points":_attachment_report()})
 
 func _fit_full_body_clearance() -> void:
     if view_mode != "body" or rig == null:
@@ -471,14 +472,15 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    attachments.apply()
+    # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()
+    attachments.apply()
 
 func _apply_frame() -> void:
     if rig == null or orbit == null or camera == null:
         return
     var aabb: AABB
-    if view_mode == "body" and not r24_motion_clip.is_empty():
+    if view_mode == "body":
         if not motion_frame_valid:
             motion_frame_bounds = _visible_mesh_bounds()
             motion_frame_valid = true
@@ -554,7 +556,35 @@ func _apply_command(data: Dictionary) -> void:
     _last_request_seq=seq
     await RenderingServer.frame_post_draw
     _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode,
-        "attachment_points":{"torso_set":str(selected.get("torso","A")),"owner_slot":editing_slot,"owner_variant":str(selected.get(editing_slot,"A")),"points":attachments.report()}})
+        "attachment_points":_attachment_report()})
+
+func _attachment_report() -> Dictionary:
+    return {"torso_set":str(selected.get("torso","A")), "owner_slot":editing_slot,
+        "owner_variant":str(selected.get(editing_slot,"A")), "generation":r24_motion_generation,
+        "points":attachments.report()}
+
+func _apply_live_attachments(data: Dictionary) -> void:
+    var seq: int = int(data.get("seq",-1))
+    var raw: Variant = data.get("attachment_points",null)
+    var requested: Variant = data.get("selected",{})
+    var valid: bool = view_mode == "body" and int(data.get("generation",-1)) == r24_motion_generation \
+        and raw is Dictionary and requested is Dictionary
+    if valid:
+        valid = str(raw.get("owner_slot","")) == editing_slot \
+            and str(raw.get("owner_variant","")) == str(selected.get(editing_slot,"A"))
+    if valid:
+        for key in SLOT_ORDER:
+            if str(requested.get(key,"")) != str(selected.get(key,"")):
+                valid = false
+                break
+    if valid:
+        # No model reselection, pose restart, or camera framing.
+        attachments.configure(raw,true)
+        attachments.apply()
+    var result := {"type":"SERA_PREVIEW_ATTACHMENTS","seq":seq}
+    if valid:
+        result["attachment_points"] = _attachment_report()
+    _post(result)
 
 func _on_browser_message(args: Array) -> void:
     if args.is_empty() or not ready_for_commands:
@@ -572,6 +602,8 @@ func _on_browser_message(args: Array) -> void:
     match str(data.get("type","")):
         "SET":
             _apply_command.call_deferred(data)
+        "ATTACHMENTS":
+            _apply_live_attachments.call_deferred(data)
         "SNAPSHOT":
             _snapshot.call_deferred(int(data.get("seq",-1)))
         "MOTION_VISIBLE":
