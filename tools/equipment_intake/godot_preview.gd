@@ -167,7 +167,7 @@ func _ready() -> void:
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":2,"full_body_motion_version":1,"attachment_live_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":2})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
