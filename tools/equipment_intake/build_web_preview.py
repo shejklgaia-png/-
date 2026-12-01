@@ -389,7 +389,7 @@ body.intake-rig-workspace [data-section="rig"] h2{font-size:16px}
 body.intake-rig-workspace [data-section="rig"] .helper,body.intake-rig-workspace #r24AttachmentField>.helper{font-size:12px}
 body.intake-rig-workspace #intake-main #intake-viewer-card{padding:6px}
 body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,600px,max(1px,calc(100cqh - 100px)))}
-@media(max-width:800px){
+@media(max-width:1000px){
  body:not(.intake-rig-workspace){padding-bottom:calc(var(--ui-nav-height) + env(safe-area-inset-bottom))}
  body>header{padding:9px 12px}
  header .tag{display:none}
@@ -406,13 +406,15 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
  #partContext{padding:6px 8px;gap:6px}
  #partContext select{font-size:14px;min-height:40px}
  body.intake-rig-workspace{padding-bottom:calc(var(--ui-nav-height) + env(safe-area-inset-bottom))}
- body.intake-rig-workspace #intake-main{padding:6px;gap:6px}
+ body.intake-rig-workspace #intake-main{display:grid;padding:6px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 82px)))}
 }
-@media(max-width:800px) and (orientation:portrait){
- body.intake-rig-workspace #intake-main{grid-template-rows:minmax(0,44%) minmax(0,1fr)}
+@media(max-width:1000px) and (orientation:portrait){
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
+ body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
 }
-@media(max-width:800px) and (orientation:landscape){
+@media(max-width:1000px) and (orientation:landscape){
  :root{--ui-nav-height:56px}
  body>#intakeTabs,body.intake-rig-workspace>#intakeTabs{grid-template-columns:repeat(8,minmax(0,1fr))}
  body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 65px)))}
