@@ -1,0 +1,283 @@
+{
+  "format": "TYPE_S_R07_LEG_ALIGNMENT_V1",
+  "source_model": "R06",
+  "source_sha": "8a4c5617d2fb87ea6f1b0929b4a415c641bcc59e",
+  "reference": "User request: straight slightly outward from hip through knee to ankle, no thigh kick-out; retain separate joints and flat sole",
+  "coordinate_system": "Z up, front -Y, meters; front-view X-Z line, sagittal Y unchanged",
+  "hip_x_m": 0.155,
+  "knee_x_m": 0.1805313,
+  "ankle_x_m": 0.22,
+  "splay_deg": 7.031330271081056,
+  "source_thigh_section_centers": [
+    [
+      0.573,
+      0.19855964999999998
+    ],
+    [
+      0.5954616,
+      0.1872428
+    ],
+    [
+      0.6347692,
+      0.15534979999999998
+    ],
+    [
+      0.6841846,
+      0.13271604999999997
+    ],
+    [
+      0.719,
+      0.12345674999999998
+    ]
+  ],
+  "source_shin_section_centers": [
+    [
+      0.25,
+      0.25195475
+    ],
+    [
+      0.3167862,
+      0.2251029
+    ],
+    [
+      0.400269,
+      0.223251
+    ],
+    [
+      0.4837518,
+      0.2167696
+    ],
+    [
+      0.519,
+      0.2399177
+    ]
+  ],
+  "mesh_changes": [
+    {
+      "name": "Thigh_R",
+      "minimum_abs_x_m": 0.0856325,
+      "bounds_x_m": [
+        -0.2522991,
+        -0.0856325
+      ]
+    },
+    {
+      "name": "Thigh_L",
+      "minimum_abs_x_m": 0.0856325,
+      "bounds_x_m": [
+        0.0856325,
+        0.2522991
+      ]
+    },
+    {
+      "name": "Shin_Core_R",
+      "minimum_abs_x_m": 0.0691853,
+      "bounds_x_m": [
+        -0.3294821,
+        -0.0691853
+      ]
+    },
+    {
+      "name": "Shin_Core_L",
+      "minimum_abs_x_m": 0.0691853,
+      "bounds_x_m": [
+        0.0691853,
+        0.3294821
+      ]
+    },
+    {
+      "name": "Shin_Front_R",
+      "minimum_abs_x_m": 0.0311728,
+      "bounds_x_m": [
+        -0.3733853,
+        -0.0311728
+      ]
+    },
+    {
+      "name": "Shin_Front_L",
+      "minimum_abs_x_m": 0.0311728,
+      "bounds_x_m": [
+        0.0311728,
+        0.3733853
+      ]
+    },
+    {
+      "name": "Shin_Heel_R",
+      "minimum_abs_x_m": 0.0376163,
+      "bounds_x_m": [
+        -0.1292634,
+        -0.0376163
+      ]
+    },
+    {
+      "name": "Shin_Heel_L",
+      "minimum_abs_x_m": 0.0376163,
+      "bounds_x_m": [
+        0.0376163,
+        0.1292634
+      ]
+    },
+    {
+      "name": "Foot_Upper_R",
+      "minimum_abs_x_m": 0.0296708,
+      "bounds_x_m": [
+        -0.3835803,
+        -0.0296708
+      ]
+    },
+    {
+      "name": "Foot_Upper_L",
+      "minimum_abs_x_m": 0.0296708,
+      "bounds_x_m": [
+        0.0296708,
+        0.3835803
+      ]
+    },
+    {
+      "name": "Foot_Sole_R",
+      "minimum_abs_x_m": 0.0296708,
+      "bounds_x_m": [
+        -0.4103292,
+        -0.0296708
+      ]
+    },
+    {
+      "name": "Foot_Sole_L",
+      "minimum_abs_x_m": 0.0296708,
+      "bounds_x_m": [
+        0.0296708,
+        0.4103292
+      ]
+    },
+    {
+      "name": "Knee_R",
+      "minimum_abs_x_m": 0.1166913,
+      "bounds_x_m": [
+        -0.2443713,
+        -0.1166913
+      ]
+    },
+    {
+      "name": "Ankle_R",
+      "minimum_abs_x_m": 0.16414,
+      "bounds_x_m": [
+        -0.27586,
+        -0.16414
+      ]
+    },
+    {
+      "name": "Knee_L",
+      "minimum_abs_x_m": 0.1166913,
+      "bounds_x_m": [
+        0.1166913,
+        0.2443713
+      ]
+    },
+    {
+      "name": "Ankle_L",
+      "minimum_abs_x_m": 0.16414,
+      "bounds_x_m": [
+        0.16414,
+        0.27586
+      ]
+    },
+    {
+      "name": "Knee_Pivot_R_Socket",
+      "minimum_abs_x_m": 0.11781130000000001
+    },
+    {
+      "name": "Ankle_Pivot_R_Socket",
+      "minimum_abs_x_m": 0.16512
+    },
+    {
+      "name": "Knee_Pivot_L_Socket",
+      "minimum_abs_x_m": 0.11781130000000001
+    },
+    {
+      "name": "Ankle_Pivot_L_Socket",
+      "minimum_abs_x_m": 0.16512
+    }
+  ],
+  "original_ground_z_m": 0.004115200000000041,
+  "verification_scope": "Static geometry design; dynamic contact not guaranteed. Lower-leg sagittal pose and R06 flexion sign issues not modified.",
+  "conservative_between_leg_gap_m": 0.0593416,
+  "quad_faces": 3830,
+  "mesh_count": 80,
+  "joint_center_alignment": [
+    {
+      "joint": "Waist_Joint",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Chest_Joint",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Neck_Joint",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Shoulder_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Elbow_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Wrist_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Hip_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Knee_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Ankle_Pivot_R",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Shoulder_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Elbow_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Wrist_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Hip_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Knee_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    },
+    {
+      "joint": "Ankle_Pivot_L",
+      "socket_center_error_m": 0,
+      "rotor_center_error_m": 0
+    }
+  ]
+}
