@@ -4,6 +4,56 @@ extends Node3D
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 var r24: R24Candidate
+var bst_anchor: Node3D
+var bst_meshes: Array = []
+var bst_mount_position: Vector3 = Vector3.ZERO
+var bst_offset_mm: Vector3 = Vector3.ZERO
+var bst_size_percent: float = 100.0
+const BST_MODEL = "res://tools/equipment_intake/bst_s01_r03.glb"
+
+func _setup_bst_candidate() -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null or not ResourceLoader.exists(BST_MODEL):
+        return
+    var standard_mount := chest.get_node_or_null("BOOSTER_A") as Node3D
+    if standard_mount == null:
+        push_warning("BST-S01: standard chest mount not found")
+        return
+    var packed := load(BST_MODEL) as PackedScene
+    if packed == null:
+        return
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        return
+    bst_anchor = Node3D.new()
+    bst_anchor.name = "BST_S01_Candidate"
+    bst_mount_position = standard_mount.position
+    chest.add_child(bst_anchor)
+    bst_anchor.add_child(model)
+    # Blender +Y rear becomes GLTF -Z; SERA Chest rear is +Z.
+    model.rotation.y = PI
+    model.set_meta("sera_graphics_outline_category", "part")
+    bst_meshes = model.find_children("*", "MeshInstance3D", true, false)
+    if bst_meshes.is_empty():
+        bst_anchor.queue_free()
+        bst_anchor = null
+        return
+    bst_anchor.hide()
+
+func _apply_bst_candidate() -> void:
+    if not is_instance_valid(bst_anchor):
+        return
+    var show_model: bool = str(selected.get("booster", "A")) == "C" and (view_mode == "body" or editing_slot == "booster")
+    bst_anchor.visible = show_model
+    if str(selected.get("booster", "A")) != "C":
+        return
+    for piece in _mesh_in_slot("booster", "A"):
+        if piece is MeshInstance3D:
+            piece.hide()
+    # Unscaled Chest-local millimetres, +X, +Y up, +Z input forward (-Z).
+    bst_anchor.position = bst_mount_position + Vector3(bst_offset_mm.x, bst_offset_mm.y, -bst_offset_mm.z) / 1000.0
+    bst_anchor.scale = Vector3.ONE * bst_size_percent / 100.0
+
 var r24_size: float = 143.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm: Vector3 = Vector3.ZERO
@@ -142,6 +192,7 @@ func _ready() -> void:
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
     if r24 == null or not r24.valid:
         push_warning("R24 candidate unavailable; do not advertise it")
+    _setup_bst_candidate()
     _apply_preview_standing_pose()
     _cache_native_transforms()
     _fit_full_body_clearance()
@@ -162,6 +213,8 @@ func _supported_options() -> Dictionary:
     var output: Dictionary = {}
     for slot in SLOT_ORDER:
         output[slot] = handler.call("options_for",slot)
+    if is_instance_valid(bst_anchor):
+        output["booster"] = ["A", "B", "C"]
     return output
 
 func _cache_native_transforms() -> void:
@@ -210,11 +263,15 @@ func _visible_mesh_bounds() -> AABB:
                 if piece is MeshInstance3D and piece.visible:
                     if view_mode == "body" or str(slot_key) == editing_slot:
                         parts.append(piece)
+    if is_instance_valid(bst_anchor) and bst_anchor.visible:
+        for piece in bst_meshes:
+            if piece is MeshInstance3D and piece.is_visible_in_tree():
+                parts.append(piece)
     return _bounds_of(parts)
 
 func _apply_edit_size() -> void:
     _restore_transforms()
-    if editing_slot == "torso" and str(selected.get("torso")) == "C":
+    if (editing_slot == "torso" and str(selected.get("torso")) == "C") or (editing_slot == "booster" and str(selected.get("booster")) == "C"):
         return
     if is_equal_approx(current_target_scale,1.0) and view_mode=="body":
         # The 100% editing target is still normalized to A's bounding box.
@@ -395,7 +452,7 @@ func _apply_equipment() -> void:
     for slot in SLOT_ORDER:
         var request: String = str(selected.get(slot,"A"))
         var options: Array = handler.call("options_for",slot)
-        if slot == "torso" and candidate:
+        if (slot == "torso" and candidate) or (slot == "booster" and request == "C" and is_instance_valid(bst_anchor)):
             handler.call("select_part",slot,"A",false)
             continue
         if not options.has(request):
@@ -423,6 +480,7 @@ func _apply_equipment() -> void:
                     for piece in (set_data as Dictionary)[slot_key]:
                         if piece is MeshInstance3D:
                             piece.visible=false
+    _apply_bst_candidate()
     _apply_frame()
 
 func _apply_frame() -> void:
@@ -465,6 +523,8 @@ func _apply_command(data: Dictionary) -> void:
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
+    bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{}))
+    bst_size_percent = clampf(float(data.get("booster_size_percent",100.0)),25.0,400.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     r24_motion_phase = clampf(float(data.get("r24_motion_phase", 0.0)), 0.0, 1.0)
     r24_motion_generation = int(data.get("r24_motion_generation", 0))
