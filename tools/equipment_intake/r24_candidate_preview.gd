@@ -1,7 +1,7 @@
 extends RefCounted
-## Shared R24 fit and articulation controller for authoring and staged runtime.
+## Shared R24 fit and articulation controller for gameplay and authoring.
 ## Only position corrections are reversible; source animation rotations remain authoritative.
-const SCENE_PATH: String = "res://tools/equipment_intake/r24_model.scn"
+const R24_SCENE = preload("res://tools/equipment_intake/r24_model.scn")
 const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
 var alignment: Basis = Basis(Vector3.UP, PI)
@@ -31,14 +31,11 @@ func setup(rig: Node3D) -> bool:
             rest[key] = bind[uid]
     if nodes.size() != 8:
         return false
-    var packed := ResourceLoader.load(SCENE_PATH,"PackedScene") as PackedScene
-    if packed == null:
-        return false
-    model = packed.instantiate() as Node3D
+    model = R24_SCENE.instantiate() as Node3D
     if model == null:
         return false
     nodes["Waist"].add_child(model)
-    model.name = "R24IntakeCandidate"
+    model.name = "R24_M2"
     model.set_meta("sera_graphics_outline_category","part")
     model.hide()
     solver = Solver.new()
