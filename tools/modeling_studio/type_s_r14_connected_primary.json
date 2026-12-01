@@ -1,0 +1,5738 @@
+{
+  "format": "SERA_MODELING_STUDIO_V1",
+  "review_resolution": 768,
+  "materials": {
+    "armor": {
+      "rgb": [
+        0.57,
+        0.59,
+        0.62
+      ],
+      "roughness": 0.56,
+      "metallic": 0.35
+    },
+    "visor": {
+      "rgb": [
+        0.018,
+        0.022,
+        0.028
+      ],
+      "roughness": 0.3
+    },
+    "trim": {
+      "rgb": [
+        0.18,
+        0.2,
+        0.23
+      ],
+      "roughness": 0.55
+    }
+  },
+  "parts": [
+    {
+      "name": "Root",
+      "shape": "pivot",
+      "location": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Pelvis_Block",
+      "shape": "pivot",
+      "parent": "Root",
+      "location": [
+        0,
+        -0.025,
+        0.75
+      ]
+    },
+    {
+      "name": "Waist_Joint",
+      "shape": "pivot",
+      "parent": "Pelvis_Block",
+      "location": [
+        0,
+        0.003,
+        0.07
+      ]
+    },
+    {
+      "name": "Chest_Joint",
+      "shape": "pivot",
+      "parent": "Waist_Joint",
+      "location": [
+        0,
+        0.002,
+        0.095
+      ]
+    },
+    {
+      "name": "Neck_Joint",
+      "shape": "pivot",
+      "parent": "Chest_Joint",
+      "location": [
+        0,
+        0.025,
+        0.24
+      ]
+    },
+    {
+      "name": "Shoulder_Pivot_R",
+      "shape": "pivot",
+      "parent": "Chest_Joint",
+      "location": [
+        -0.247,
+        0.056,
+        0.148
+      ]
+    },
+    {
+      "name": "Elbow_Pivot_R",
+      "shape": "pivot",
+      "parent": "Shoulder_Pivot_R",
+      "location": [
+        -0.045,
+        -0.011,
+        -0.175
+      ]
+    },
+    {
+      "name": "Wrist_Pivot_R",
+      "shape": "pivot",
+      "parent": "Elbow_Pivot_R",
+      "location": [
+        -0.042,
+        -0.012,
+        -0.219
+      ]
+    },
+    {
+      "name": "Hip_Pivot_R",
+      "shape": "pivot",
+      "parent": "Pelvis_Block",
+      "location": [
+        -0.155,
+        -0.01,
+        -0.002
+      ]
+    },
+    {
+      "name": "Knee_Pivot_R",
+      "shape": "pivot",
+      "parent": "Hip_Pivot_R",
+      "location": [
+        -0.0255313,
+        -0.009,
+        -0.207
+      ]
+    },
+    {
+      "name": "Ankle_Pivot_R",
+      "shape": "pivot",
+      "parent": "Knee_Pivot_R",
+      "location": [
+        -0.0394687,
+        0.056,
+        -0.32
+      ]
+    },
+    {
+      "name": "Shoulder_Pivot_L",
+      "shape": "pivot",
+      "parent": "Chest_Joint",
+      "location": [
+        0.247,
+        0.056,
+        0.148
+      ]
+    },
+    {
+      "name": "Elbow_Pivot_L",
+      "shape": "pivot",
+      "parent": "Shoulder_Pivot_L",
+      "location": [
+        0.045,
+        -0.011,
+        -0.175
+      ]
+    },
+    {
+      "name": "Wrist_Pivot_L",
+      "shape": "pivot",
+      "parent": "Elbow_Pivot_L",
+      "location": [
+        0.042,
+        -0.012,
+        -0.219
+      ]
+    },
+    {
+      "name": "Hip_Pivot_L",
+      "shape": "pivot",
+      "parent": "Pelvis_Block",
+      "location": [
+        0.155,
+        -0.01,
+        -0.002
+      ]
+    },
+    {
+      "name": "Knee_Pivot_L",
+      "shape": "pivot",
+      "parent": "Hip_Pivot_L",
+      "location": [
+        0.0255313,
+        -0.009,
+        -0.207
+      ]
+    },
+    {
+      "name": "Ankle_Pivot_L",
+      "shape": "pivot",
+      "parent": "Knee_Pivot_L",
+      "location": [
+        0.0394687,
+        0.056,
+        -0.32
+      ]
+    }
+  ],
+  "clay_review": true,
+  "surface_authoring": {
+    "format": "SERA_SURFACE_AUTHORING_V1",
+    "stage": "primary",
+    "reference": "TYPE-S concept 03 SHA256 cb9fcaaa81d1ecbea065135a32f62a05847fa4b3a89eb0ba5b048a8d1129497f; R13 trace reinterpreted as connected boundaries",
+    "views": [
+      "front",
+      "right",
+      "back"
+    ],
+    "vertices": {
+      "Head_Connected_Helmet_v0_0": [
+        -0.057,
+        -0.048,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_0_i": [
+        -0.0529687,
+        -0.0435561,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_1": [
+        -0.033,
+        -0.069,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_1_i": [
+        -0.0308023,
+        -0.063417,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_1": [
+        -0.066,
+        -0.115,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_1_i": [
+        -0.0632503,
+        -0.1096672,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_0": [
+        -0.113,
+        -0.089,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_0_i": [
+        -0.1085461,
+        -0.0849797,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_2": [
+        0.033,
+        -0.069,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_2_i": [
+        0.0308023,
+        -0.063417,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_2": [
+        0.066,
+        -0.115,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_2_i": [
+        0.0632503,
+        -0.1096672,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_3": [
+        0.057,
+        -0.048,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_3_i": [
+        0.0529687,
+        -0.0435561,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_3": [
+        0.113,
+        -0.089,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_3_i": [
+        0.1085461,
+        -0.0849797,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_4": [
+        0.074,
+        -0.018,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_4_i": [
+        0.0685156,
+        -0.0155666,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_4": [
+        0.139,
+        -0.034,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_4_i": [
+        0.1333161,
+        -0.0320781,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_5": [
+        0.073,
+        0.049,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_5_i": [
+        0.0675658,
+        0.0464566,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_5": [
+        0.136,
+        0.071,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_5_i": [
+        0.1304809,
+        0.0686463,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_6": [
+        0.052,
+        0.083,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_6_i": [
+        0.0483609,
+        0.0782296,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_6": [
+        0.105,
+        0.115,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_6_i": [
+        0.1006963,
+        0.1108193,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_7": [
+        0.03,
+        0.092,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_7_i": [
+        0.0278259,
+        0.0864077,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_7": [
+        0.065,
+        0.13,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_7_i": [
+        0.0620861,
+        0.1247551,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_8": [
+        -0.03,
+        0.092,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_8_i": [
+        -0.0278259,
+        0.0864077,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_8": [
+        -0.065,
+        0.13,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_8_i": [
+        -0.0620861,
+        0.1247551,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_9": [
+        -0.052,
+        0.083,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_9_i": [
+        -0.0483609,
+        0.0782296,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_9": [
+        -0.105,
+        0.115,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_9_i": [
+        -0.1006963,
+        0.1108193,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_10": [
+        -0.073,
+        0.049,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_10_i": [
+        -0.0675658,
+        0.0464566,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_10": [
+        -0.136,
+        0.071,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_10_i": [
+        -0.1304809,
+        0.0686463,
+        0.1
+      ],
+      "Head_Connected_Helmet_v0_11": [
+        -0.074,
+        -0.018,
+        0.046
+      ],
+      "Head_Connected_Helmet_v0_11_i": [
+        -0.0685156,
+        -0.0155666,
+        0.046
+      ],
+      "Head_Connected_Helmet_v1_11": [
+        -0.139,
+        -0.034,
+        0.1
+      ],
+      "Head_Connected_Helmet_v1_11_i": [
+        -0.1333161,
+        -0.0320781,
+        0.1
+      ],
+      "Head_Connected_Helmet_v2_4": [
+        0.158,
+        -0.047,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_4_i": [
+        0.1523224,
+        -0.0450596,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_3": [
+        0.133,
+        -0.107,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_3_i": [
+        0.1284445,
+        -0.1030953,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_5": [
+        0.153,
+        0.074,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_5_i": [
+        0.1475039,
+        0.0715932,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_6": [
+        0.119,
+        0.124,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_6_i": [
+        0.1147216,
+        0.1197935,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_7": [
+        0.069,
+        0.144,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_7_i": [
+        0.0663011,
+        0.1386413,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_8": [
+        -0.069,
+        0.144,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_8_i": [
+        -0.0663011,
+        0.1386413,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_9": [
+        -0.119,
+        0.124,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_9_i": [
+        -0.1147216,
+        0.1197935,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_10": [
+        -0.153,
+        0.074,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_10_i": [
+        -0.1475039,
+        0.0715932,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_11": [
+        -0.158,
+        -0.047,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_11_i": [
+        -0.1523224,
+        -0.0450596,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_0": [
+        -0.133,
+        -0.107,
+        0.155
+      ],
+      "Head_Connected_Helmet_v2_0_i": [
+        -0.1284445,
+        -0.1030953,
+        0.155
+      ],
+      "Head_Connected_Helmet_v3_4": [
+        0.161,
+        -0.047,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_4_i": [
+        0.1552956,
+        -0.0451399,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_3": [
+        0.139,
+        -0.118,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_3_i": [
+        0.1345147,
+        -0.1140148,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_5": [
+        0.153,
+        0.08,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_5_i": [
+        0.1476055,
+        0.0773733,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_6": [
+        0.117,
+        0.128,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_6_i": [
+        0.1128559,
+        0.1236611,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_7": [
+        0.068,
+        0.143,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_7_i": [
+        0.0653402,
+        0.1376218,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_8": [
+        -0.068,
+        0.143,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_8_i": [
+        -0.0653402,
+        0.1376218,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_9": [
+        -0.117,
+        0.128,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_9_i": [
+        -0.1128559,
+        0.1236611,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_10": [
+        -0.153,
+        0.08,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_10_i": [
+        -0.1476055,
+        0.0773733,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_11": [
+        -0.161,
+        -0.047,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_11_i": [
+        -0.1552956,
+        -0.0451399,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_0": [
+        -0.139,
+        -0.118,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_0_i": [
+        -0.1345147,
+        -0.1140148,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_1": [
+        -0.088,
+        -0.153,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_1_i": [
+        -0.0850875,
+        -0.1477543,
+        0.226
+      ],
+      "Head_Connected_Helmet_v4_1": [
+        -0.07,
+        -0.098,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_1_i": [
+        -0.0669674,
+        -0.0928228,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_0": [
+        -0.121,
+        -0.078,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_0_i": [
+        -0.1163657,
+        -0.0741891,
+        0.3
+      ],
+      "Head_Connected_Helmet_v3_2": [
+        0.088,
+        -0.153,
+        0.226
+      ],
+      "Head_Connected_Helmet_v3_2_i": [
+        0.0850875,
+        -0.1477543,
+        0.226
+      ],
+      "Head_Connected_Helmet_v4_2": [
+        0.07,
+        -0.098,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_2_i": [
+        0.0669674,
+        -0.0928228,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_3": [
+        0.121,
+        -0.078,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_3_i": [
+        0.1163657,
+        -0.0741891,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_4": [
+        0.143,
+        -0.024,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_4_i": [
+        0.1372824,
+        -0.0221808,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_5": [
+        0.141,
+        0.08,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_5_i": [
+        0.1354581,
+        0.0777007,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_6": [
+        0.105,
+        0.119,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_6_i": [
+        0.1006032,
+        0.1149173,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_7": [
+        0.063,
+        0.13,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_7_i": [
+        0.0599872,
+        0.1248113,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_8": [
+        -0.063,
+        0.13,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_8_i": [
+        -0.0599872,
+        0.1248113,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_9": [
+        -0.105,
+        0.119,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_9_i": [
+        -0.1006032,
+        0.1149173,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_10": [
+        -0.141,
+        0.08,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_10_i": [
+        -0.1354581,
+        0.0777007,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_11": [
+        -0.143,
+        -0.024,
+        0.3
+      ],
+      "Head_Connected_Helmet_v4_11_i": [
+        -0.1372824,
+        -0.0221808,
+        0.3
+      ],
+      "Head_Connected_Helmet_v5_1": [
+        -0.045,
+        -0.061,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_1_i": [
+        -0.0421579,
+        -0.0557158,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_0": [
+        -0.075,
+        -0.042,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_0_i": [
+        -0.0704559,
+        -0.038082,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_2": [
+        0.045,
+        -0.061,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_2_i": [
+        0.0421579,
+        -0.0557158,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_3": [
+        0.075,
+        -0.042,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_3_i": [
+        0.0704559,
+        -0.038082,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_4": [
+        0.087,
+        -0.002,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_4_i": [
+        0.0812275,
+        -0.0003634,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_5": [
+        0.09,
+        0.057,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_5_i": [
+        0.0843941,
+        0.0548614,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_6": [
+        0.064,
+        0.085,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_6_i": [
+        0.0597018,
+        0.0808137,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_7": [
+        0.039,
+        0.099,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_7_i": [
+        0.0362702,
+        0.093657,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_8": [
+        -0.039,
+        0.099,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_8_i": [
+        -0.0362702,
+        0.093657,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_9": [
+        -0.064,
+        0.085,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_9_i": [
+        -0.0597018,
+        0.0808137,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_10": [
+        -0.09,
+        0.057,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_10_i": [
+        -0.0843941,
+        0.0548614,
+        0.3461
+      ],
+      "Head_Connected_Helmet_v5_11": [
+        -0.087,
+        -0.002,
+        0.35
+      ],
+      "Head_Connected_Helmet_v5_11_i": [
+        -0.0812275,
+        -0.0003634,
+        0.3461
+      ],
+      "Head_Connected_Helmet_top": [
+        0,
+        0.0226667,
+        0.353
+      ],
+      "Head_Connected_Helmet_top_i": [
+        0,
+        0.0226667,
+        0.347
+      ],
+      "Head_Visor_Front_v1_0": [
+        -0.113,
+        -0.0875,
+        0.1
+      ],
+      "Head_Visor_Front_v1_0_i": [
+        -0.113,
+        -0.0835,
+        0.1
+      ],
+      "Head_Visor_Front_v1_1": [
+        -0.066,
+        -0.1135,
+        0.1
+      ],
+      "Head_Visor_Front_v1_1_i": [
+        -0.066,
+        -0.1095,
+        0.1
+      ],
+      "Head_Visor_Front_v2_1": [
+        -0.085,
+        -0.1445,
+        0.155
+      ],
+      "Head_Visor_Front_v2_1_i": [
+        -0.085,
+        -0.1405,
+        0.155
+      ],
+      "Head_Visor_Front_v2_0": [
+        -0.133,
+        -0.1055,
+        0.155
+      ],
+      "Head_Visor_Front_v2_0_i": [
+        -0.133,
+        -0.1015,
+        0.155
+      ],
+      "Head_Visor_Front_v1_2": [
+        0.066,
+        -0.1135,
+        0.1
+      ],
+      "Head_Visor_Front_v1_2_i": [
+        0.066,
+        -0.1095,
+        0.1
+      ],
+      "Head_Visor_Front_v2_2": [
+        0.085,
+        -0.1445,
+        0.155
+      ],
+      "Head_Visor_Front_v2_2_i": [
+        0.085,
+        -0.1405,
+        0.155
+      ],
+      "Head_Visor_Front_v1_3": [
+        0.113,
+        -0.0875,
+        0.1
+      ],
+      "Head_Visor_Front_v1_3_i": [
+        0.113,
+        -0.0835,
+        0.1
+      ],
+      "Head_Visor_Front_v2_3": [
+        0.133,
+        -0.1055,
+        0.155
+      ],
+      "Head_Visor_Front_v2_3_i": [
+        0.133,
+        -0.1015,
+        0.155
+      ],
+      "Head_Visor_Front_v3_1": [
+        -0.088,
+        -0.1515,
+        0.226
+      ],
+      "Head_Visor_Front_v3_1_i": [
+        -0.088,
+        -0.1475,
+        0.226
+      ],
+      "Head_Visor_Front_v3_0": [
+        -0.139,
+        -0.1165,
+        0.226
+      ],
+      "Head_Visor_Front_v3_0_i": [
+        -0.139,
+        -0.1125,
+        0.226
+      ],
+      "Head_Visor_Front_v3_2": [
+        0.088,
+        -0.1515,
+        0.226
+      ],
+      "Head_Visor_Front_v3_2_i": [
+        0.088,
+        -0.1475,
+        0.226
+      ],
+      "Head_Visor_Front_v3_3": [
+        0.139,
+        -0.1165,
+        0.226
+      ],
+      "Head_Visor_Front_v3_3_i": [
+        0.139,
+        -0.1125,
+        0.226
+      ],
+      "Thorax_Connected_Shell_v0_0": [
+        -0.091,
+        -0.071,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_0_i": [
+        -0.0857665,
+        -0.0663512,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_1": [
+        -0.044,
+        -0.09,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_1_i": [
+        -0.0411769,
+        -0.0835945,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_1": [
+        -0.066,
+        -0.139,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_1_i": [
+        -0.0631782,
+        -0.132594,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_0": [
+        -0.148,
+        -0.103,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_0_i": [
+        -0.1424514,
+        -0.0987323,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_2": [
+        0.044,
+        -0.09,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_2_i": [
+        0.0411769,
+        -0.0835945,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_2": [
+        0.066,
+        -0.139,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_2_i": [
+        0.0631782,
+        -0.132594,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_3": [
+        0.091,
+        -0.071,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_3_i": [
+        0.0857665,
+        -0.0663512,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_3": [
+        0.148,
+        -0.103,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_3_i": [
+        0.1424514,
+        -0.0987323,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_4": [
+        0.116,
+        -0.027,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_4_i": [
+        0.1093283,
+        -0.0248815,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_4": [
+        0.177,
+        -0.038,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_4_i": [
+        0.1702521,
+        -0.0361383,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_5": [
+        0.116,
+        0.055,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_5_i": [
+        0.109477,
+        0.0524602,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_5": [
+        0.177,
+        0.079,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_5_i": [
+        0.1704677,
+        0.0764843,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_6": [
+        0.093,
+        0.087,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_6_i": [
+        0.087613,
+        0.0825301,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_6": [
+        0.139,
+        0.124,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_6_i": [
+        0.1335716,
+        0.1195805,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_7": [
+        0.046,
+        0.105,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_7_i": [
+        0.0429537,
+        0.0986976,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_7": [
+        0.07,
+        0.142,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_7_i": [
+        0.0667043,
+        0.1358244,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_8": [
+        -0.046,
+        0.105,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_8_i": [
+        -0.0429537,
+        0.0986976,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_8": [
+        -0.07,
+        0.142,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_8_i": [
+        -0.0667043,
+        0.1358244,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_9": [
+        -0.093,
+        0.087,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_9_i": [
+        -0.087613,
+        0.0825301,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_9": [
+        -0.139,
+        0.124,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_9_i": [
+        -0.1335716,
+        0.1195805,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_10": [
+        -0.116,
+        0.055,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_10_i": [
+        -0.109477,
+        0.0524602,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_10": [
+        -0.177,
+        0.079,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_10_i": [
+        -0.1704677,
+        0.0764843,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v0_11": [
+        -0.116,
+        -0.027,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v0_11_i": [
+        -0.1093283,
+        -0.0248815,
+        0.009
+      ],
+      "Thorax_Connected_Shell_v1_11": [
+        -0.177,
+        -0.038,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v1_11_i": [
+        -0.1702521,
+        -0.0361383,
+        0.068
+      ],
+      "Thorax_Connected_Shell_v2_1": [
+        -0.075,
+        -0.147,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_1_i": [
+        -0.0720789,
+        -0.1406386,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_0": [
+        -0.191,
+        -0.11,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_0_i": [
+        -0.1851616,
+        -0.1061383,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_2": [
+        0.075,
+        -0.147,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_2_i": [
+        0.0720789,
+        -0.1406386,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_3": [
+        0.191,
+        -0.11,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_3_i": [
+        0.1851616,
+        -0.1061383,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_4": [
+        0.223,
+        -0.029,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_4_i": [
+        0.2161403,
+        -0.0276055,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_5": [
+        0.223,
+        0.098,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_5_i": [
+        0.2164269,
+        0.0955928,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_6": [
+        0.179,
+        0.136,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_6_i": [
+        0.1731807,
+        0.1321096,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_7": [
+        0.083,
+        0.15,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_7_i": [
+        0.0793074,
+        0.1440532,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_8": [
+        -0.083,
+        0.15,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_8_i": [
+        -0.0793074,
+        0.1440532,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_9": [
+        -0.179,
+        0.136,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_9_i": [
+        -0.1731807,
+        0.1321096,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_10": [
+        -0.223,
+        0.098,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_10_i": [
+        -0.2164269,
+        0.0955928,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_11": [
+        -0.223,
+        -0.029,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v2_11_i": [
+        -0.2161403,
+        -0.0276055,
+        0.129
+      ],
+      "Thorax_Connected_Shell_v3_1": [
+        -0.08,
+        -0.12,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_1_i": [
+        -0.0765884,
+        -0.1138876,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_0": [
+        -0.192,
+        -0.091,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_0_i": [
+        -0.1859856,
+        -0.0874185,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_2": [
+        0.08,
+        -0.12,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_2_i": [
+        0.0765884,
+        -0.1138876,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_3": [
+        0.192,
+        -0.091,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_3_i": [
+        0.1859856,
+        -0.0874185,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_4": [
+        0.216,
+        -0.021,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_4_i": [
+        0.2091429,
+        -0.0195926,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_6": [
+        0.176,
+        0.13,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_6_i": [
+        0.1700136,
+        0.1263719,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_5": [
+        0.216,
+        0.1,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_5_i": [
+        0.2094032,
+        0.0976585,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_7": [
+        0.08,
+        0.142,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_7_i": [
+        0.0760871,
+        0.1361958,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_8": [
+        -0.08,
+        0.142,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_8_i": [
+        -0.0760871,
+        0.1361958,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_9": [
+        -0.176,
+        0.13,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_9_i": [
+        -0.1700136,
+        0.1263719,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_10": [
+        -0.216,
+        0.1,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_10_i": [
+        -0.2094032,
+        0.0976585,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_11": [
+        -0.216,
+        -0.021,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v3_11_i": [
+        -0.2091429,
+        -0.0195926,
+        0.184
+      ],
+      "Thorax_Connected_Shell_v4_1": [
+        -0.053,
+        -0.077,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_1_i": [
+        -0.049648,
+        -0.0708547,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_0": [
+        -0.1,
+        -0.066,
+        0.214
+      ],
+      "Thorax_Connected_Shell_v4_0_i": [
+        -0.0946971,
+        -0.0614306,
+        0.214
+      ],
+      "Thorax_Connected_Shell_v4_2": [
+        0.053,
+        -0.077,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_2_i": [
+        0.049648,
+        -0.0708547,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_3": [
+        0.1,
+        -0.066,
+        0.214
+      ],
+      "Thorax_Connected_Shell_v4_3_i": [
+        0.0946971,
+        -0.0614306,
+        0.214
+      ],
+      "Thorax_Connected_Shell_v4_4": [
+        0.144,
+        -0.021,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_4_i": [
+        0.1372696,
+        -0.0190759,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_5": [
+        0.144,
+        0.079,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_5_i": [
+        0.13752,
+        0.0763525,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_6": [
+        0.1,
+        0.099,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_6_i": [
+        0.0945028,
+        0.0946664,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_7": [
+        0.052,
+        0.107,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_7_i": [
+        0.0484036,
+        0.1009945,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_8": [
+        -0.052,
+        0.107,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_8_i": [
+        -0.0484036,
+        0.1009945,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_9": [
+        -0.1,
+        0.099,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_9_i": [
+        -0.0945028,
+        0.0946664,
+        0.222
+      ],
+      "Thorax_Connected_Shell_v4_10": [
+        -0.144,
+        0.079,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_10_i": [
+        -0.13752,
+        0.0763525,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_11": [
+        -0.144,
+        -0.021,
+        0.208
+      ],
+      "Thorax_Connected_Shell_v4_11_i": [
+        -0.1372696,
+        -0.0190759,
+        0.208
+      ],
+      "Forearm_Connected_R_v0_0": [
+        -0.073,
+        -0.041,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_0_i": [
+        -0.0699373,
+        -0.0370478,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_1": [
+        -0.021,
+        -0.041,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_1_i": [
+        -0.0243389,
+        -0.0372782,
+        -0.191
+      ],
+      "Forearm_Connected_R_v1_1": [
+        -0.001,
+        -0.053,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_1_i": [
+        -0.0041756,
+        -0.049138,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_0": [
+        -0.07,
+        -0.053,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_0_i": [
+        -0.0672597,
+        -0.0488178,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_2": [
+        -0.003,
+        -0.023,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_2_i": [
+        -0.007808,
+        -0.0216278,
+        -0.191
+      ],
+      "Forearm_Connected_R_v1_2": [
+        0.025,
+        -0.03,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_2_i": [
+        0.0203077,
+        -0.0282732,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_3": [
+        -0.006,
+        0.012,
+        -0.181
+      ],
+      "Forearm_Connected_R_v0_3_i": [
+        -0.0104533,
+        0.0097266,
+        -0.181
+      ],
+      "Forearm_Connected_R_v1_3": [
+        0.023,
+        0.026,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_3_i": [
+        0.0185596,
+        0.0237015,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_4": [
+        -0.018,
+        0.025,
+        -0.174
+      ],
+      "Forearm_Connected_R_v0_4_i": [
+        -0.0213145,
+        0.0212565,
+        -0.174
+      ],
+      "Forearm_Connected_R_v1_4": [
+        0.004,
+        0.044,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_4_i": [
+        0.0007337,
+        0.0402144,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_5": [
+        -0.056,
+        0.025,
+        -0.174
+      ],
+      "Forearm_Connected_R_v0_5_i": [
+        -0.0550032,
+        0.0201004,
+        -0.174
+      ],
+      "Forearm_Connected_R_v1_5": [
+        -0.05,
+        0.046,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_5_i": [
+        -0.0490068,
+        0.0410996,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_6": [
+        -0.071,
+        0.013,
+        -0.181
+      ],
+      "Forearm_Connected_R_v0_6_i": [
+        -0.0675279,
+        0.0094022,
+        -0.181
+      ],
+      "Forearm_Connected_R_v1_6": [
+        -0.075,
+        0.028,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_6_i": [
+        -0.0713993,
+        0.0245308,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_7": [
+        -0.08,
+        -0.005,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_7_i": [
+        -0.0750609,
+        -0.0057782,
+        -0.191
+      ],
+      "Forearm_Connected_R_v1_7": [
+        -0.086,
+        0.006,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_7_i": [
+        -0.0811656,
+        0.004724,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_8": [
+        -0.081,
+        -0.027,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_8_i": [
+        -0.0765871,
+        -0.0246492,
+        -0.191
+      ],
+      "Forearm_Connected_R_v1_8": [
+        -0.085,
+        -0.031,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_8_i": [
+        -0.0806035,
+        -0.0286186,
+        -0.145
+      ],
+      "Forearm_Connected_R_v0_9": [
+        -0.08,
+        -0.037,
+        -0.191
+      ],
+      "Forearm_Connected_R_v0_9_i": [
+        -0.0762304,
+        -0.0337152,
+        -0.191
+      ],
+      "Forearm_Connected_R_v1_9": [
+        -0.079,
+        -0.046,
+        -0.145
+      ],
+      "Forearm_Connected_R_v1_9_i": [
+        -0.0754689,
+        -0.04246,
+        -0.145
+      ],
+      "Forearm_Connected_R_v2_1": [
+        0.019,
+        -0.058,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_1_i": [
+        0.0158187,
+        -0.0541426,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_0": [
+        -0.056,
+        -0.058,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_0_i": [
+        -0.0535602,
+        -0.0536357,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_2": [
+        0.043,
+        -0.027,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_2_i": [
+        0.0382628,
+        -0.0254003,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_3": [
+        0.04,
+        0.033,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_3_i": [
+        0.0356377,
+        0.0305566,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_4": [
+        0.018,
+        0.053,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_4_i": [
+        0.0149511,
+        0.0490371,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_5": [
+        -0.038,
+        0.054,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_5_i": [
+        -0.0369593,
+        0.0491095,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_6": [
+        -0.063,
+        0.033,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_6_i": [
+        -0.0594407,
+        0.0294884,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_7": [
+        -0.078,
+        0.006,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_7_i": [
+        -0.0730855,
+        0.0050791,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_8": [
+        -0.076,
+        -0.027,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_8_i": [
+        -0.0714597,
+        -0.0249059,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_9": [
+        -0.066,
+        -0.047,
+        -0.084
+      ],
+      "Forearm_Connected_R_v2_9_i": [
+        -0.0625893,
+        -0.0433439,
+        -0.084
+      ],
+      "Forearm_Connected_R_v3_1": [
+        0.024,
+        -0.04,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_1_i": [
+        0.0206278,
+        -0.0363084,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_0": [
+        -0.037,
+        -0.04,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_0_i": [
+        -0.0343087,
+        -0.0357861,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_2": [
+        0.043,
+        -0.019,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_2_i": [
+        0.0382566,
+        -0.0174189,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_3": [
+        0.042,
+        0.027,
+        -0.053
+      ],
+      "Forearm_Connected_R_v3_3_i": [
+        0.0375529,
+        0.0247146,
+        -0.053
+      ],
+      "Forearm_Connected_R_v3_4": [
+        0.026,
+        0.041,
+        -0.066
+      ],
+      "Forearm_Connected_R_v3_4_i": [
+        0.0226371,
+        0.0372999,
+        -0.066
+      ],
+      "Forearm_Connected_R_v3_5": [
+        -0.026,
+        0.043,
+        -0.066
+      ],
+      "Forearm_Connected_R_v3_5_i": [
+        -0.0244647,
+        0.0382416,
+        -0.066
+      ],
+      "Forearm_Connected_R_v3_6": [
+        -0.043,
+        0.025,
+        -0.053
+      ],
+      "Forearm_Connected_R_v3_6_i": [
+        -0.0391457,
+        0.021815,
+        -0.053
+      ],
+      "Forearm_Connected_R_v3_7": [
+        -0.052,
+        0.006,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_7_i": [
+        -0.0470684,
+        0.005176,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_8": [
+        -0.05,
+        -0.018,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_8_i": [
+        -0.0454473,
+        -0.0159328,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_9": [
+        -0.046,
+        -0.032,
+        -0.028
+      ],
+      "Forearm_Connected_R_v3_9_i": [
+        -0.0423165,
+        -0.0286189,
+        -0.028
+      ],
+      "Forearm_Connected_L_v0_0": [
+        0.073,
+        -0.041,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_0_i": [
+        0.0699373,
+        -0.0370478,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_1": [
+        0.021,
+        -0.041,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_1_i": [
+        0.0243389,
+        -0.0372782,
+        -0.191
+      ],
+      "Forearm_Connected_L_v1_1": [
+        0.001,
+        -0.053,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_1_i": [
+        0.0041756,
+        -0.049138,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_0": [
+        0.07,
+        -0.053,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_0_i": [
+        0.0672597,
+        -0.0488178,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_2": [
+        0.003,
+        -0.023,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_2_i": [
+        0.007808,
+        -0.0216278,
+        -0.191
+      ],
+      "Forearm_Connected_L_v1_2": [
+        -0.025,
+        -0.03,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_2_i": [
+        -0.0203077,
+        -0.0282732,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_3": [
+        0.006,
+        0.012,
+        -0.181
+      ],
+      "Forearm_Connected_L_v0_3_i": [
+        0.0104533,
+        0.0097266,
+        -0.181
+      ],
+      "Forearm_Connected_L_v1_3": [
+        -0.023,
+        0.026,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_3_i": [
+        -0.0185596,
+        0.0237015,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_4": [
+        0.018,
+        0.025,
+        -0.174
+      ],
+      "Forearm_Connected_L_v0_4_i": [
+        0.0213145,
+        0.0212565,
+        -0.174
+      ],
+      "Forearm_Connected_L_v1_4": [
+        -0.004,
+        0.044,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_4_i": [
+        -0.0007337,
+        0.0402144,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_5": [
+        0.056,
+        0.025,
+        -0.174
+      ],
+      "Forearm_Connected_L_v0_5_i": [
+        0.0550032,
+        0.0201004,
+        -0.174
+      ],
+      "Forearm_Connected_L_v1_5": [
+        0.05,
+        0.046,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_5_i": [
+        0.0490068,
+        0.0410996,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_6": [
+        0.071,
+        0.013,
+        -0.181
+      ],
+      "Forearm_Connected_L_v0_6_i": [
+        0.0675279,
+        0.0094022,
+        -0.181
+      ],
+      "Forearm_Connected_L_v1_6": [
+        0.075,
+        0.028,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_6_i": [
+        0.0713993,
+        0.0245308,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_7": [
+        0.08,
+        -0.005,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_7_i": [
+        0.0750609,
+        -0.0057782,
+        -0.191
+      ],
+      "Forearm_Connected_L_v1_7": [
+        0.086,
+        0.006,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_7_i": [
+        0.0811656,
+        0.004724,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_8": [
+        0.081,
+        -0.027,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_8_i": [
+        0.0765871,
+        -0.0246492,
+        -0.191
+      ],
+      "Forearm_Connected_L_v1_8": [
+        0.085,
+        -0.031,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_8_i": [
+        0.0806035,
+        -0.0286186,
+        -0.145
+      ],
+      "Forearm_Connected_L_v0_9": [
+        0.08,
+        -0.037,
+        -0.191
+      ],
+      "Forearm_Connected_L_v0_9_i": [
+        0.0762304,
+        -0.0337152,
+        -0.191
+      ],
+      "Forearm_Connected_L_v1_9": [
+        0.079,
+        -0.046,
+        -0.145
+      ],
+      "Forearm_Connected_L_v1_9_i": [
+        0.0754689,
+        -0.04246,
+        -0.145
+      ],
+      "Forearm_Connected_L_v2_1": [
+        -0.019,
+        -0.058,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_1_i": [
+        -0.0158187,
+        -0.0541426,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_0": [
+        0.056,
+        -0.058,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_0_i": [
+        0.0535602,
+        -0.0536357,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_2": [
+        -0.043,
+        -0.027,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_2_i": [
+        -0.0382628,
+        -0.0254003,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_3": [
+        -0.04,
+        0.033,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_3_i": [
+        -0.0356377,
+        0.0305566,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_4": [
+        -0.018,
+        0.053,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_4_i": [
+        -0.0149511,
+        0.0490371,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_5": [
+        0.038,
+        0.054,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_5_i": [
+        0.0369593,
+        0.0491095,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_6": [
+        0.063,
+        0.033,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_6_i": [
+        0.0594407,
+        0.0294884,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_7": [
+        0.078,
+        0.006,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_7_i": [
+        0.0730855,
+        0.0050791,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_8": [
+        0.076,
+        -0.027,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_8_i": [
+        0.0714597,
+        -0.0249059,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_9": [
+        0.066,
+        -0.047,
+        -0.084
+      ],
+      "Forearm_Connected_L_v2_9_i": [
+        0.0625893,
+        -0.0433439,
+        -0.084
+      ],
+      "Forearm_Connected_L_v3_1": [
+        -0.024,
+        -0.04,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_1_i": [
+        -0.0206278,
+        -0.0363084,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_0": [
+        0.037,
+        -0.04,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_0_i": [
+        0.0343087,
+        -0.0357861,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_2": [
+        -0.043,
+        -0.019,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_2_i": [
+        -0.0382566,
+        -0.0174189,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_3": [
+        -0.042,
+        0.027,
+        -0.053
+      ],
+      "Forearm_Connected_L_v3_3_i": [
+        -0.0375529,
+        0.0247146,
+        -0.053
+      ],
+      "Forearm_Connected_L_v3_4": [
+        -0.026,
+        0.041,
+        -0.066
+      ],
+      "Forearm_Connected_L_v3_4_i": [
+        -0.0226371,
+        0.0372999,
+        -0.066
+      ],
+      "Forearm_Connected_L_v3_5": [
+        0.026,
+        0.043,
+        -0.066
+      ],
+      "Forearm_Connected_L_v3_5_i": [
+        0.0244647,
+        0.0382416,
+        -0.066
+      ],
+      "Forearm_Connected_L_v3_6": [
+        0.043,
+        0.025,
+        -0.053
+      ],
+      "Forearm_Connected_L_v3_6_i": [
+        0.0391457,
+        0.021815,
+        -0.053
+      ],
+      "Forearm_Connected_L_v3_7": [
+        0.052,
+        0.006,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_7_i": [
+        0.0470684,
+        0.005176,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_8": [
+        0.05,
+        -0.018,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_8_i": [
+        0.0454473,
+        -0.0159328,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_9": [
+        0.046,
+        -0.032,
+        -0.028
+      ],
+      "Forearm_Connected_L_v3_9_i": [
+        0.0423165,
+        -0.0286189,
+        -0.028
+      ],
+      "Shin_Connected_R_v0_0": [
+        -0.066,
+        0.017,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_0_i": [
+        -0.062439,
+        0.0211916,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_1": [
+        -0.051,
+        0.004,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_1_i": [
+        -0.0492505,
+        0.0092143,
+        -0.28
+      ],
+      "Shin_Connected_R_v1_1": [
+        -0.045,
+        -0.025,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_1_i": [
+        -0.0435233,
+        -0.019702,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_0": [
+        -0.066,
+        -0.011,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_0_i": [
+        -0.0627328,
+        -0.0065756,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_2": [
+        -0.017,
+        0.004,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_2_i": [
+        -0.0187495,
+        0.0092143,
+        -0.28
+      ],
+      "Shin_Connected_R_v1_2": [
+        -0.007,
+        -0.025,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_2_i": [
+        -0.0084767,
+        -0.019702,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_3": [
+        -0.002,
+        0.017,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_3_i": [
+        -0.005561,
+        0.0211916,
+        -0.28
+      ],
+      "Shin_Connected_R_v1_3": [
+        0.014,
+        -0.011,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_3_i": [
+        0.0107328,
+        -0.0065756,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_4": [
+        0.01,
+        0.039,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_4_i": [
+        0.0048186,
+        0.0408449,
+        -0.28
+      ],
+      "Shin_Connected_R_v1_4": [
+        0.026,
+        0.021,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_4_i": [
+        0.0209405,
+        0.0231568,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_5": [
+        0.005,
+        0.078,
+        -0.254
+      ],
+      "Shin_Connected_R_v0_5_i": [
+        0.0002802,
+        0.0751762,
+        -0.254
+      ],
+      "Shin_Connected_R_v1_5": [
+        0.022,
+        0.075,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_5_i": [
+        0.0174164,
+        0.0719602,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_6": [
+        -0.007,
+        0.091,
+        -0.245
+      ],
+      "Shin_Connected_R_v0_6_i": [
+        -0.0102805,
+        0.0865855,
+        -0.245
+      ],
+      "Shin_Connected_R_v1_6": [
+        0.007,
+        0.096,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_6_i": [
+        0.0040863,
+        0.0913352,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_7": [
+        -0.018,
+        0.099,
+        -0.24
+      ],
+      "Shin_Connected_R_v0_7_i": [
+        -0.0198671,
+        0.0938266,
+        -0.24
+      ],
+      "Shin_Connected_R_v1_7": [
+        -0.008,
+        0.103,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_7_i": [
+        -0.0095845,
+        0.0977332,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_8": [
+        -0.05,
+        0.099,
+        -0.24
+      ],
+      "Shin_Connected_R_v0_8_i": [
+        -0.0481329,
+        0.0938266,
+        -0.24
+      ],
+      "Shin_Connected_R_v1_8": [
+        -0.044,
+        0.103,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_8_i": [
+        -0.0424155,
+        0.0977332,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_9": [
+        -0.061,
+        0.091,
+        -0.245
+      ],
+      "Shin_Connected_R_v0_9_i": [
+        -0.0577195,
+        0.0865855,
+        -0.245
+      ],
+      "Shin_Connected_R_v1_9": [
+        -0.059,
+        0.096,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_9_i": [
+        -0.0560863,
+        0.0913352,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_10": [
+        -0.073,
+        0.078,
+        -0.254
+      ],
+      "Shin_Connected_R_v0_10_i": [
+        -0.0682802,
+        0.0751762,
+        -0.254
+      ],
+      "Shin_Connected_R_v1_10": [
+        -0.074,
+        0.075,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_10_i": [
+        -0.0694164,
+        0.0719602,
+        -0.214
+      ],
+      "Shin_Connected_R_v0_11": [
+        -0.078,
+        0.039,
+        -0.28
+      ],
+      "Shin_Connected_R_v0_11_i": [
+        -0.0728186,
+        0.0408449,
+        -0.28
+      ],
+      "Shin_Connected_R_v1_11": [
+        -0.078,
+        0.021,
+        -0.214
+      ],
+      "Shin_Connected_R_v1_11_i": [
+        -0.0729405,
+        0.0231568,
+        -0.214
+      ],
+      "Shin_Connected_R_v2_1": [
+        -0.037,
+        -0.048,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_1_i": [
+        -0.0354763,
+        -0.0427153,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_0": [
+        -0.061,
+        -0.033,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_0_i": [
+        -0.0576225,
+        -0.0286592,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_2": [
+        0.005,
+        -0.048,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_2_i": [
+        0.0034763,
+        -0.0427153,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_3": [
+        0.029,
+        -0.033,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_3_i": [
+        0.0256225,
+        -0.0286592,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_4": [
+        0.041,
+        0.002,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_4_i": [
+        0.0358944,
+        0.0040452,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_5": [
+        0.035,
+        0.058,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_5_i": [
+        0.0303892,
+        0.0550015,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_6": [
+        0.019,
+        0.081,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_6_i": [
+        0.0160912,
+        0.0763321,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_7": [
+        0.004,
+        0.089,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_7_i": [
+        0.0023634,
+        0.0837491,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_8": [
+        -0.036,
+        0.089,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_8_i": [
+        -0.0343634,
+        0.0837491,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_9": [
+        -0.051,
+        0.081,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_9_i": [
+        -0.0480912,
+        0.0763321,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_10": [
+        -0.067,
+        0.058,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_10_i": [
+        -0.0623892,
+        0.0550015,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_11": [
+        -0.073,
+        0.002,
+        -0.127
+      ],
+      "Shin_Connected_R_v2_11_i": [
+        -0.0678944,
+        0.0040452,
+        -0.127
+      ],
+      "Shin_Connected_R_v3_1": [
+        -0.029,
+        -0.051,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_1_i": [
+        -0.0270871,
+        -0.0458434,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_0": [
+        -0.05,
+        -0.037,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_0_i": [
+        -0.0462835,
+        -0.0329457,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_2": [
+        0.017,
+        -0.051,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_2_i": [
+        0.0150871,
+        -0.0458434,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_3": [
+        0.038,
+        -0.037,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_3_i": [
+        0.0342835,
+        -0.0329457,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_4": [
+        0.049,
+        -0.009,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_4_i": [
+        0.0438311,
+        -0.0071204,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_5": [
+        0.044,
+        0.041,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_5_i": [
+        0.0392838,
+        0.0381703,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_6": [
+        0.028,
+        0.057,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_6_i": [
+        0.0247308,
+        0.052577,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_7": [
+        0.011,
+        0.065,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_7_i": [
+        0.0093484,
+        0.0597538,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_8": [
+        -0.023,
+        0.065,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_8_i": [
+        -0.0213484,
+        0.0597538,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_9": [
+        -0.04,
+        0.057,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_9_i": [
+        -0.0367308,
+        0.052577,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_10": [
+        -0.056,
+        0.041,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_10_i": [
+        -0.0512838,
+        0.0381703,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_11": [
+        -0.061,
+        -0.009,
+        -0.064
+      ],
+      "Shin_Connected_R_v3_11_i": [
+        -0.0558311,
+        -0.0071204,
+        -0.064
+      ],
+      "Shin_Connected_R_v4_1": [
+        -0.018,
+        -0.049,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_1_i": [
+        -0.0161642,
+        -0.0438154,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_0": [
+        -0.035,
+        -0.036,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_0_i": [
+        -0.031265,
+        -0.0319627,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_2": [
+        0.018,
+        -0.049,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_2_i": [
+        0.0161642,
+        -0.0438154,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_3": [
+        0.035,
+        -0.036,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_3_i": [
+        0.031265,
+        -0.0319627,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_4": [
+        0.046,
+        -0.014,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_4_i": [
+        0.0407994,
+        -0.01221,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_5": [
+        0.044,
+        0.027,
+        -0.052
+      ],
+      "Shin_Connected_R_v4_5_i": [
+        0.0392258,
+        0.0242693,
+        -0.052
+      ],
+      "Shin_Connected_R_v4_6": [
+        0.03,
+        0.038,
+        -0.071
+      ],
+      "Shin_Connected_R_v4_6_i": [
+        0.0264886,
+        0.0337668,
+        -0.071
+      ],
+      "Shin_Connected_R_v4_7": [
+        0.017,
+        0.045,
+        -0.075
+      ],
+      "Shin_Connected_R_v4_7_i": [
+        0.0149846,
+        0.0398825,
+        -0.075
+      ],
+      "Shin_Connected_R_v4_8": [
+        -0.017,
+        0.045,
+        -0.075
+      ],
+      "Shin_Connected_R_v4_8_i": [
+        -0.0149846,
+        0.0398825,
+        -0.075
+      ],
+      "Shin_Connected_R_v4_9": [
+        -0.03,
+        0.038,
+        -0.071
+      ],
+      "Shin_Connected_R_v4_9_i": [
+        -0.0264886,
+        0.0337668,
+        -0.071
+      ],
+      "Shin_Connected_R_v4_10": [
+        -0.044,
+        0.027,
+        -0.052
+      ],
+      "Shin_Connected_R_v4_10_i": [
+        -0.0392258,
+        0.0242693,
+        -0.052
+      ],
+      "Shin_Connected_R_v4_11": [
+        -0.046,
+        -0.014,
+        -0.025
+      ],
+      "Shin_Connected_R_v4_11_i": [
+        -0.0407994,
+        -0.01221,
+        -0.025
+      ],
+      "Shin_Connected_L_v0_0": [
+        0.066,
+        0.017,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_0_i": [
+        0.062439,
+        0.0211916,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_1": [
+        0.051,
+        0.004,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_1_i": [
+        0.0492505,
+        0.0092143,
+        -0.28
+      ],
+      "Shin_Connected_L_v1_1": [
+        0.045,
+        -0.025,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_1_i": [
+        0.0435233,
+        -0.019702,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_0": [
+        0.066,
+        -0.011,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_0_i": [
+        0.0627328,
+        -0.0065756,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_2": [
+        0.017,
+        0.004,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_2_i": [
+        0.0187495,
+        0.0092143,
+        -0.28
+      ],
+      "Shin_Connected_L_v1_2": [
+        0.007,
+        -0.025,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_2_i": [
+        0.0084767,
+        -0.019702,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_3": [
+        0.002,
+        0.017,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_3_i": [
+        0.005561,
+        0.0211916,
+        -0.28
+      ],
+      "Shin_Connected_L_v1_3": [
+        -0.014,
+        -0.011,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_3_i": [
+        -0.0107328,
+        -0.0065756,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_4": [
+        -0.01,
+        0.039,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_4_i": [
+        -0.0048186,
+        0.0408449,
+        -0.28
+      ],
+      "Shin_Connected_L_v1_4": [
+        -0.026,
+        0.021,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_4_i": [
+        -0.0209405,
+        0.0231568,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_5": [
+        -0.005,
+        0.078,
+        -0.254
+      ],
+      "Shin_Connected_L_v0_5_i": [
+        -0.0002802,
+        0.0751762,
+        -0.254
+      ],
+      "Shin_Connected_L_v1_5": [
+        -0.022,
+        0.075,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_5_i": [
+        -0.0174164,
+        0.0719602,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_6": [
+        0.007,
+        0.091,
+        -0.245
+      ],
+      "Shin_Connected_L_v0_6_i": [
+        0.0102805,
+        0.0865855,
+        -0.245
+      ],
+      "Shin_Connected_L_v1_6": [
+        -0.007,
+        0.096,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_6_i": [
+        -0.0040863,
+        0.0913352,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_7": [
+        0.018,
+        0.099,
+        -0.24
+      ],
+      "Shin_Connected_L_v0_7_i": [
+        0.0198671,
+        0.0938266,
+        -0.24
+      ],
+      "Shin_Connected_L_v1_7": [
+        0.008,
+        0.103,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_7_i": [
+        0.0095845,
+        0.0977332,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_8": [
+        0.05,
+        0.099,
+        -0.24
+      ],
+      "Shin_Connected_L_v0_8_i": [
+        0.0481329,
+        0.0938266,
+        -0.24
+      ],
+      "Shin_Connected_L_v1_8": [
+        0.044,
+        0.103,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_8_i": [
+        0.0424155,
+        0.0977332,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_9": [
+        0.061,
+        0.091,
+        -0.245
+      ],
+      "Shin_Connected_L_v0_9_i": [
+        0.0577195,
+        0.0865855,
+        -0.245
+      ],
+      "Shin_Connected_L_v1_9": [
+        0.059,
+        0.096,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_9_i": [
+        0.0560863,
+        0.0913352,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_10": [
+        0.073,
+        0.078,
+        -0.254
+      ],
+      "Shin_Connected_L_v0_10_i": [
+        0.0682802,
+        0.0751762,
+        -0.254
+      ],
+      "Shin_Connected_L_v1_10": [
+        0.074,
+        0.075,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_10_i": [
+        0.0694164,
+        0.0719602,
+        -0.214
+      ],
+      "Shin_Connected_L_v0_11": [
+        0.078,
+        0.039,
+        -0.28
+      ],
+      "Shin_Connected_L_v0_11_i": [
+        0.0728186,
+        0.0408449,
+        -0.28
+      ],
+      "Shin_Connected_L_v1_11": [
+        0.078,
+        0.021,
+        -0.214
+      ],
+      "Shin_Connected_L_v1_11_i": [
+        0.0729405,
+        0.0231568,
+        -0.214
+      ],
+      "Shin_Connected_L_v2_1": [
+        0.037,
+        -0.048,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_1_i": [
+        0.0354763,
+        -0.0427153,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_0": [
+        0.061,
+        -0.033,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_0_i": [
+        0.0576225,
+        -0.0286592,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_2": [
+        -0.005,
+        -0.048,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_2_i": [
+        -0.0034763,
+        -0.0427153,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_3": [
+        -0.029,
+        -0.033,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_3_i": [
+        -0.0256225,
+        -0.0286592,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_4": [
+        -0.041,
+        0.002,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_4_i": [
+        -0.0358944,
+        0.0040452,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_5": [
+        -0.035,
+        0.058,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_5_i": [
+        -0.0303892,
+        0.0550015,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_6": [
+        -0.019,
+        0.081,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_6_i": [
+        -0.0160912,
+        0.0763321,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_7": [
+        -0.004,
+        0.089,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_7_i": [
+        -0.0023634,
+        0.0837491,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_8": [
+        0.036,
+        0.089,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_8_i": [
+        0.0343634,
+        0.0837491,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_9": [
+        0.051,
+        0.081,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_9_i": [
+        0.0480912,
+        0.0763321,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_10": [
+        0.067,
+        0.058,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_10_i": [
+        0.0623892,
+        0.0550015,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_11": [
+        0.073,
+        0.002,
+        -0.127
+      ],
+      "Shin_Connected_L_v2_11_i": [
+        0.0678944,
+        0.0040452,
+        -0.127
+      ],
+      "Shin_Connected_L_v3_1": [
+        0.029,
+        -0.051,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_1_i": [
+        0.0270871,
+        -0.0458434,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_0": [
+        0.05,
+        -0.037,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_0_i": [
+        0.0462835,
+        -0.0329457,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_2": [
+        -0.017,
+        -0.051,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_2_i": [
+        -0.0150871,
+        -0.0458434,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_3": [
+        -0.038,
+        -0.037,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_3_i": [
+        -0.0342835,
+        -0.0329457,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_4": [
+        -0.049,
+        -0.009,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_4_i": [
+        -0.0438311,
+        -0.0071204,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_5": [
+        -0.044,
+        0.041,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_5_i": [
+        -0.0392838,
+        0.0381703,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_6": [
+        -0.028,
+        0.057,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_6_i": [
+        -0.0247308,
+        0.052577,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_7": [
+        -0.011,
+        0.065,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_7_i": [
+        -0.0093484,
+        0.0597538,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_8": [
+        0.023,
+        0.065,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_8_i": [
+        0.0213484,
+        0.0597538,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_9": [
+        0.04,
+        0.057,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_9_i": [
+        0.0367308,
+        0.052577,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_10": [
+        0.056,
+        0.041,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_10_i": [
+        0.0512838,
+        0.0381703,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_11": [
+        0.061,
+        -0.009,
+        -0.064
+      ],
+      "Shin_Connected_L_v3_11_i": [
+        0.0558311,
+        -0.0071204,
+        -0.064
+      ],
+      "Shin_Connected_L_v4_1": [
+        0.018,
+        -0.049,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_1_i": [
+        0.0161642,
+        -0.0438154,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_0": [
+        0.035,
+        -0.036,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_0_i": [
+        0.031265,
+        -0.0319627,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_2": [
+        -0.018,
+        -0.049,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_2_i": [
+        -0.0161642,
+        -0.0438154,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_3": [
+        -0.035,
+        -0.036,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_3_i": [
+        -0.031265,
+        -0.0319627,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_4": [
+        -0.046,
+        -0.014,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_4_i": [
+        -0.0407994,
+        -0.01221,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_5": [
+        -0.044,
+        0.027,
+        -0.052
+      ],
+      "Shin_Connected_L_v4_5_i": [
+        -0.0392258,
+        0.0242693,
+        -0.052
+      ],
+      "Shin_Connected_L_v4_6": [
+        -0.03,
+        0.038,
+        -0.071
+      ],
+      "Shin_Connected_L_v4_6_i": [
+        -0.0264886,
+        0.0337668,
+        -0.071
+      ],
+      "Shin_Connected_L_v4_7": [
+        -0.017,
+        0.045,
+        -0.075
+      ],
+      "Shin_Connected_L_v4_7_i": [
+        -0.0149846,
+        0.0398825,
+        -0.075
+      ],
+      "Shin_Connected_L_v4_8": [
+        0.017,
+        0.045,
+        -0.075
+      ],
+      "Shin_Connected_L_v4_8_i": [
+        0.0149846,
+        0.0398825,
+        -0.075
+      ],
+      "Shin_Connected_L_v4_9": [
+        0.03,
+        0.038,
+        -0.071
+      ],
+      "Shin_Connected_L_v4_9_i": [
+        0.0264886,
+        0.0337668,
+        -0.071
+      ],
+      "Shin_Connected_L_v4_10": [
+        0.044,
+        0.027,
+        -0.052
+      ],
+      "Shin_Connected_L_v4_10_i": [
+        0.0392258,
+        0.0242693,
+        -0.052
+      ],
+      "Shin_Connected_L_v4_11": [
+        0.046,
+        -0.014,
+        -0.025
+      ],
+      "Shin_Connected_L_v4_11_i": [
+        0.0407994,
+        -0.01221,
+        -0.025
+      ]
+    },
+    "patches": [
+      {
+        "name": "Head_Connected_Helmet",
+        "parent": "Neck_Joint",
+        "material": "armor",
+        "reason": "Connected jaw, cheek, sides, rear and crown with dedicated front window",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Head_Connected_Helmet_v0_0",
+            "Head_Connected_Helmet_v0_1",
+            "Head_Connected_Helmet_v1_1",
+            "Head_Connected_Helmet_v1_0"
+          ],
+          [
+            "Head_Connected_Helmet_v0_1",
+            "Head_Connected_Helmet_v0_2",
+            "Head_Connected_Helmet_v1_2",
+            "Head_Connected_Helmet_v1_1"
+          ],
+          [
+            "Head_Connected_Helmet_v0_2",
+            "Head_Connected_Helmet_v0_3",
+            "Head_Connected_Helmet_v1_3",
+            "Head_Connected_Helmet_v1_2"
+          ],
+          [
+            "Head_Connected_Helmet_v0_3",
+            "Head_Connected_Helmet_v0_4",
+            "Head_Connected_Helmet_v1_4",
+            "Head_Connected_Helmet_v1_3"
+          ],
+          [
+            "Head_Connected_Helmet_v0_4",
+            "Head_Connected_Helmet_v0_5",
+            "Head_Connected_Helmet_v1_5",
+            "Head_Connected_Helmet_v1_4"
+          ],
+          [
+            "Head_Connected_Helmet_v0_5",
+            "Head_Connected_Helmet_v0_6",
+            "Head_Connected_Helmet_v1_6",
+            "Head_Connected_Helmet_v1_5"
+          ],
+          [
+            "Head_Connected_Helmet_v0_6",
+            "Head_Connected_Helmet_v0_7",
+            "Head_Connected_Helmet_v1_7",
+            "Head_Connected_Helmet_v1_6"
+          ],
+          [
+            "Head_Connected_Helmet_v0_7",
+            "Head_Connected_Helmet_v0_8",
+            "Head_Connected_Helmet_v1_8",
+            "Head_Connected_Helmet_v1_7"
+          ],
+          [
+            "Head_Connected_Helmet_v0_8",
+            "Head_Connected_Helmet_v0_9",
+            "Head_Connected_Helmet_v1_9",
+            "Head_Connected_Helmet_v1_8"
+          ],
+          [
+            "Head_Connected_Helmet_v0_9",
+            "Head_Connected_Helmet_v0_10",
+            "Head_Connected_Helmet_v1_10",
+            "Head_Connected_Helmet_v1_9"
+          ],
+          [
+            "Head_Connected_Helmet_v0_10",
+            "Head_Connected_Helmet_v0_11",
+            "Head_Connected_Helmet_v1_11",
+            "Head_Connected_Helmet_v1_10"
+          ],
+          [
+            "Head_Connected_Helmet_v0_11",
+            "Head_Connected_Helmet_v0_0",
+            "Head_Connected_Helmet_v1_0",
+            "Head_Connected_Helmet_v1_11"
+          ],
+          [
+            "Head_Connected_Helmet_v1_3",
+            "Head_Connected_Helmet_v1_4",
+            "Head_Connected_Helmet_v2_4",
+            "Head_Connected_Helmet_v2_3"
+          ],
+          [
+            "Head_Connected_Helmet_v1_4",
+            "Head_Connected_Helmet_v1_5",
+            "Head_Connected_Helmet_v2_5",
+            "Head_Connected_Helmet_v2_4"
+          ],
+          [
+            "Head_Connected_Helmet_v1_5",
+            "Head_Connected_Helmet_v1_6",
+            "Head_Connected_Helmet_v2_6",
+            "Head_Connected_Helmet_v2_5"
+          ],
+          [
+            "Head_Connected_Helmet_v1_6",
+            "Head_Connected_Helmet_v1_7",
+            "Head_Connected_Helmet_v2_7",
+            "Head_Connected_Helmet_v2_6"
+          ],
+          [
+            "Head_Connected_Helmet_v1_7",
+            "Head_Connected_Helmet_v1_8",
+            "Head_Connected_Helmet_v2_8",
+            "Head_Connected_Helmet_v2_7"
+          ],
+          [
+            "Head_Connected_Helmet_v1_8",
+            "Head_Connected_Helmet_v1_9",
+            "Head_Connected_Helmet_v2_9",
+            "Head_Connected_Helmet_v2_8"
+          ],
+          [
+            "Head_Connected_Helmet_v1_9",
+            "Head_Connected_Helmet_v1_10",
+            "Head_Connected_Helmet_v2_10",
+            "Head_Connected_Helmet_v2_9"
+          ],
+          [
+            "Head_Connected_Helmet_v1_10",
+            "Head_Connected_Helmet_v1_11",
+            "Head_Connected_Helmet_v2_11",
+            "Head_Connected_Helmet_v2_10"
+          ],
+          [
+            "Head_Connected_Helmet_v1_11",
+            "Head_Connected_Helmet_v1_0",
+            "Head_Connected_Helmet_v2_0",
+            "Head_Connected_Helmet_v2_11"
+          ],
+          [
+            "Head_Connected_Helmet_v2_3",
+            "Head_Connected_Helmet_v2_4",
+            "Head_Connected_Helmet_v3_4",
+            "Head_Connected_Helmet_v3_3"
+          ],
+          [
+            "Head_Connected_Helmet_v2_4",
+            "Head_Connected_Helmet_v2_5",
+            "Head_Connected_Helmet_v3_5",
+            "Head_Connected_Helmet_v3_4"
+          ],
+          [
+            "Head_Connected_Helmet_v2_5",
+            "Head_Connected_Helmet_v2_6",
+            "Head_Connected_Helmet_v3_6",
+            "Head_Connected_Helmet_v3_5"
+          ],
+          [
+            "Head_Connected_Helmet_v2_6",
+            "Head_Connected_Helmet_v2_7",
+            "Head_Connected_Helmet_v3_7",
+            "Head_Connected_Helmet_v3_6"
+          ],
+          [
+            "Head_Connected_Helmet_v2_7",
+            "Head_Connected_Helmet_v2_8",
+            "Head_Connected_Helmet_v3_8",
+            "Head_Connected_Helmet_v3_7"
+          ],
+          [
+            "Head_Connected_Helmet_v2_8",
+            "Head_Connected_Helmet_v2_9",
+            "Head_Connected_Helmet_v3_9",
+            "Head_Connected_Helmet_v3_8"
+          ],
+          [
+            "Head_Connected_Helmet_v2_9",
+            "Head_Connected_Helmet_v2_10",
+            "Head_Connected_Helmet_v3_10",
+            "Head_Connected_Helmet_v3_9"
+          ],
+          [
+            "Head_Connected_Helmet_v2_10",
+            "Head_Connected_Helmet_v2_11",
+            "Head_Connected_Helmet_v3_11",
+            "Head_Connected_Helmet_v3_10"
+          ],
+          [
+            "Head_Connected_Helmet_v2_11",
+            "Head_Connected_Helmet_v2_0",
+            "Head_Connected_Helmet_v3_0",
+            "Head_Connected_Helmet_v3_11"
+          ],
+          [
+            "Head_Connected_Helmet_v3_0",
+            "Head_Connected_Helmet_v3_1",
+            "Head_Connected_Helmet_v4_1",
+            "Head_Connected_Helmet_v4_0"
+          ],
+          [
+            "Head_Connected_Helmet_v3_1",
+            "Head_Connected_Helmet_v3_2",
+            "Head_Connected_Helmet_v4_2",
+            "Head_Connected_Helmet_v4_1"
+          ],
+          [
+            "Head_Connected_Helmet_v3_2",
+            "Head_Connected_Helmet_v3_3",
+            "Head_Connected_Helmet_v4_3",
+            "Head_Connected_Helmet_v4_2"
+          ],
+          [
+            "Head_Connected_Helmet_v3_3",
+            "Head_Connected_Helmet_v3_4",
+            "Head_Connected_Helmet_v4_4",
+            "Head_Connected_Helmet_v4_3"
+          ],
+          [
+            "Head_Connected_Helmet_v3_4",
+            "Head_Connected_Helmet_v3_5",
+            "Head_Connected_Helmet_v4_5",
+            "Head_Connected_Helmet_v4_4"
+          ],
+          [
+            "Head_Connected_Helmet_v3_5",
+            "Head_Connected_Helmet_v3_6",
+            "Head_Connected_Helmet_v4_6",
+            "Head_Connected_Helmet_v4_5"
+          ],
+          [
+            "Head_Connected_Helmet_v3_6",
+            "Head_Connected_Helmet_v3_7",
+            "Head_Connected_Helmet_v4_7",
+            "Head_Connected_Helmet_v4_6"
+          ],
+          [
+            "Head_Connected_Helmet_v3_7",
+            "Head_Connected_Helmet_v3_8",
+            "Head_Connected_Helmet_v4_8",
+            "Head_Connected_Helmet_v4_7"
+          ],
+          [
+            "Head_Connected_Helmet_v3_8",
+            "Head_Connected_Helmet_v3_9",
+            "Head_Connected_Helmet_v4_9",
+            "Head_Connected_Helmet_v4_8"
+          ],
+          [
+            "Head_Connected_Helmet_v3_9",
+            "Head_Connected_Helmet_v3_10",
+            "Head_Connected_Helmet_v4_10",
+            "Head_Connected_Helmet_v4_9"
+          ],
+          [
+            "Head_Connected_Helmet_v3_10",
+            "Head_Connected_Helmet_v3_11",
+            "Head_Connected_Helmet_v4_11",
+            "Head_Connected_Helmet_v4_10"
+          ],
+          [
+            "Head_Connected_Helmet_v3_11",
+            "Head_Connected_Helmet_v3_0",
+            "Head_Connected_Helmet_v4_0",
+            "Head_Connected_Helmet_v4_11"
+          ],
+          [
+            "Head_Connected_Helmet_v4_0",
+            "Head_Connected_Helmet_v4_1",
+            "Head_Connected_Helmet_v5_1",
+            "Head_Connected_Helmet_v5_0"
+          ],
+          [
+            "Head_Connected_Helmet_v4_1",
+            "Head_Connected_Helmet_v4_2",
+            "Head_Connected_Helmet_v5_2",
+            "Head_Connected_Helmet_v5_1"
+          ],
+          [
+            "Head_Connected_Helmet_v4_2",
+            "Head_Connected_Helmet_v4_3",
+            "Head_Connected_Helmet_v5_3",
+            "Head_Connected_Helmet_v5_2"
+          ],
+          [
+            "Head_Connected_Helmet_v4_3",
+            "Head_Connected_Helmet_v4_4",
+            "Head_Connected_Helmet_v5_4",
+            "Head_Connected_Helmet_v5_3"
+          ],
+          [
+            "Head_Connected_Helmet_v4_4",
+            "Head_Connected_Helmet_v4_5",
+            "Head_Connected_Helmet_v5_5",
+            "Head_Connected_Helmet_v5_4"
+          ],
+          [
+            "Head_Connected_Helmet_v4_5",
+            "Head_Connected_Helmet_v4_6",
+            "Head_Connected_Helmet_v5_6",
+            "Head_Connected_Helmet_v5_5"
+          ],
+          [
+            "Head_Connected_Helmet_v4_6",
+            "Head_Connected_Helmet_v4_7",
+            "Head_Connected_Helmet_v5_7",
+            "Head_Connected_Helmet_v5_6"
+          ],
+          [
+            "Head_Connected_Helmet_v4_7",
+            "Head_Connected_Helmet_v4_8",
+            "Head_Connected_Helmet_v5_8",
+            "Head_Connected_Helmet_v5_7"
+          ],
+          [
+            "Head_Connected_Helmet_v4_8",
+            "Head_Connected_Helmet_v4_9",
+            "Head_Connected_Helmet_v5_9",
+            "Head_Connected_Helmet_v5_8"
+          ],
+          [
+            "Head_Connected_Helmet_v4_9",
+            "Head_Connected_Helmet_v4_10",
+            "Head_Connected_Helmet_v5_10",
+            "Head_Connected_Helmet_v5_9"
+          ],
+          [
+            "Head_Connected_Helmet_v4_10",
+            "Head_Connected_Helmet_v4_11",
+            "Head_Connected_Helmet_v5_11",
+            "Head_Connected_Helmet_v5_10"
+          ],
+          [
+            "Head_Connected_Helmet_v4_11",
+            "Head_Connected_Helmet_v4_0",
+            "Head_Connected_Helmet_v5_0",
+            "Head_Connected_Helmet_v5_11"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_0",
+            "Head_Connected_Helmet_v5_1",
+            "Head_Connected_Helmet_v5_2"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_2",
+            "Head_Connected_Helmet_v5_3",
+            "Head_Connected_Helmet_v5_4"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_4",
+            "Head_Connected_Helmet_v5_5",
+            "Head_Connected_Helmet_v5_6"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_6",
+            "Head_Connected_Helmet_v5_7",
+            "Head_Connected_Helmet_v5_8"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_8",
+            "Head_Connected_Helmet_v5_9",
+            "Head_Connected_Helmet_v5_10"
+          ],
+          [
+            "Head_Connected_Helmet_top",
+            "Head_Connected_Helmet_v5_10",
+            "Head_Connected_Helmet_v5_11",
+            "Head_Connected_Helmet_v5_0"
+          ]
+        ],
+        "inner": {
+          "Head_Connected_Helmet_v0_0": "Head_Connected_Helmet_v0_0_i",
+          "Head_Connected_Helmet_v0_1": "Head_Connected_Helmet_v0_1_i",
+          "Head_Connected_Helmet_v1_1": "Head_Connected_Helmet_v1_1_i",
+          "Head_Connected_Helmet_v1_0": "Head_Connected_Helmet_v1_0_i",
+          "Head_Connected_Helmet_v0_2": "Head_Connected_Helmet_v0_2_i",
+          "Head_Connected_Helmet_v1_2": "Head_Connected_Helmet_v1_2_i",
+          "Head_Connected_Helmet_v0_3": "Head_Connected_Helmet_v0_3_i",
+          "Head_Connected_Helmet_v1_3": "Head_Connected_Helmet_v1_3_i",
+          "Head_Connected_Helmet_v0_4": "Head_Connected_Helmet_v0_4_i",
+          "Head_Connected_Helmet_v1_4": "Head_Connected_Helmet_v1_4_i",
+          "Head_Connected_Helmet_v0_5": "Head_Connected_Helmet_v0_5_i",
+          "Head_Connected_Helmet_v1_5": "Head_Connected_Helmet_v1_5_i",
+          "Head_Connected_Helmet_v0_6": "Head_Connected_Helmet_v0_6_i",
+          "Head_Connected_Helmet_v1_6": "Head_Connected_Helmet_v1_6_i",
+          "Head_Connected_Helmet_v0_7": "Head_Connected_Helmet_v0_7_i",
+          "Head_Connected_Helmet_v1_7": "Head_Connected_Helmet_v1_7_i",
+          "Head_Connected_Helmet_v0_8": "Head_Connected_Helmet_v0_8_i",
+          "Head_Connected_Helmet_v1_8": "Head_Connected_Helmet_v1_8_i",
+          "Head_Connected_Helmet_v0_9": "Head_Connected_Helmet_v0_9_i",
+          "Head_Connected_Helmet_v1_9": "Head_Connected_Helmet_v1_9_i",
+          "Head_Connected_Helmet_v0_10": "Head_Connected_Helmet_v0_10_i",
+          "Head_Connected_Helmet_v1_10": "Head_Connected_Helmet_v1_10_i",
+          "Head_Connected_Helmet_v0_11": "Head_Connected_Helmet_v0_11_i",
+          "Head_Connected_Helmet_v1_11": "Head_Connected_Helmet_v1_11_i",
+          "Head_Connected_Helmet_v2_4": "Head_Connected_Helmet_v2_4_i",
+          "Head_Connected_Helmet_v2_3": "Head_Connected_Helmet_v2_3_i",
+          "Head_Connected_Helmet_v2_5": "Head_Connected_Helmet_v2_5_i",
+          "Head_Connected_Helmet_v2_6": "Head_Connected_Helmet_v2_6_i",
+          "Head_Connected_Helmet_v2_7": "Head_Connected_Helmet_v2_7_i",
+          "Head_Connected_Helmet_v2_8": "Head_Connected_Helmet_v2_8_i",
+          "Head_Connected_Helmet_v2_9": "Head_Connected_Helmet_v2_9_i",
+          "Head_Connected_Helmet_v2_10": "Head_Connected_Helmet_v2_10_i",
+          "Head_Connected_Helmet_v2_11": "Head_Connected_Helmet_v2_11_i",
+          "Head_Connected_Helmet_v2_0": "Head_Connected_Helmet_v2_0_i",
+          "Head_Connected_Helmet_v3_4": "Head_Connected_Helmet_v3_4_i",
+          "Head_Connected_Helmet_v3_3": "Head_Connected_Helmet_v3_3_i",
+          "Head_Connected_Helmet_v3_5": "Head_Connected_Helmet_v3_5_i",
+          "Head_Connected_Helmet_v3_6": "Head_Connected_Helmet_v3_6_i",
+          "Head_Connected_Helmet_v3_7": "Head_Connected_Helmet_v3_7_i",
+          "Head_Connected_Helmet_v3_8": "Head_Connected_Helmet_v3_8_i",
+          "Head_Connected_Helmet_v3_9": "Head_Connected_Helmet_v3_9_i",
+          "Head_Connected_Helmet_v3_10": "Head_Connected_Helmet_v3_10_i",
+          "Head_Connected_Helmet_v3_11": "Head_Connected_Helmet_v3_11_i",
+          "Head_Connected_Helmet_v3_0": "Head_Connected_Helmet_v3_0_i",
+          "Head_Connected_Helmet_v3_1": "Head_Connected_Helmet_v3_1_i",
+          "Head_Connected_Helmet_v4_1": "Head_Connected_Helmet_v4_1_i",
+          "Head_Connected_Helmet_v4_0": "Head_Connected_Helmet_v4_0_i",
+          "Head_Connected_Helmet_v3_2": "Head_Connected_Helmet_v3_2_i",
+          "Head_Connected_Helmet_v4_2": "Head_Connected_Helmet_v4_2_i",
+          "Head_Connected_Helmet_v4_3": "Head_Connected_Helmet_v4_3_i",
+          "Head_Connected_Helmet_v4_4": "Head_Connected_Helmet_v4_4_i",
+          "Head_Connected_Helmet_v4_5": "Head_Connected_Helmet_v4_5_i",
+          "Head_Connected_Helmet_v4_6": "Head_Connected_Helmet_v4_6_i",
+          "Head_Connected_Helmet_v4_7": "Head_Connected_Helmet_v4_7_i",
+          "Head_Connected_Helmet_v4_8": "Head_Connected_Helmet_v4_8_i",
+          "Head_Connected_Helmet_v4_9": "Head_Connected_Helmet_v4_9_i",
+          "Head_Connected_Helmet_v4_10": "Head_Connected_Helmet_v4_10_i",
+          "Head_Connected_Helmet_v4_11": "Head_Connected_Helmet_v4_11_i",
+          "Head_Connected_Helmet_v5_1": "Head_Connected_Helmet_v5_1_i",
+          "Head_Connected_Helmet_v5_0": "Head_Connected_Helmet_v5_0_i",
+          "Head_Connected_Helmet_v5_2": "Head_Connected_Helmet_v5_2_i",
+          "Head_Connected_Helmet_v5_3": "Head_Connected_Helmet_v5_3_i",
+          "Head_Connected_Helmet_v5_4": "Head_Connected_Helmet_v5_4_i",
+          "Head_Connected_Helmet_v5_5": "Head_Connected_Helmet_v5_5_i",
+          "Head_Connected_Helmet_v5_6": "Head_Connected_Helmet_v5_6_i",
+          "Head_Connected_Helmet_v5_7": "Head_Connected_Helmet_v5_7_i",
+          "Head_Connected_Helmet_v5_8": "Head_Connected_Helmet_v5_8_i",
+          "Head_Connected_Helmet_v5_9": "Head_Connected_Helmet_v5_9_i",
+          "Head_Connected_Helmet_v5_10": "Head_Connected_Helmet_v5_10_i",
+          "Head_Connected_Helmet_v5_11": "Head_Connected_Helmet_v5_11_i",
+          "Head_Connected_Helmet_top": "Head_Connected_Helmet_top_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Head_Visor_Front",
+        "parent": "Neck_Joint",
+        "material": "visor",
+        "reason": "Inset visor spans only the front window; shared boundary correspondence with helmet",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Head_Visor_Front_v1_0",
+            "Head_Visor_Front_v1_1",
+            "Head_Visor_Front_v2_1",
+            "Head_Visor_Front_v2_0"
+          ],
+          [
+            "Head_Visor_Front_v1_1",
+            "Head_Visor_Front_v1_2",
+            "Head_Visor_Front_v2_2",
+            "Head_Visor_Front_v2_1"
+          ],
+          [
+            "Head_Visor_Front_v1_2",
+            "Head_Visor_Front_v1_3",
+            "Head_Visor_Front_v2_3",
+            "Head_Visor_Front_v2_2"
+          ],
+          [
+            "Head_Visor_Front_v2_0",
+            "Head_Visor_Front_v2_1",
+            "Head_Visor_Front_v3_1",
+            "Head_Visor_Front_v3_0"
+          ],
+          [
+            "Head_Visor_Front_v2_1",
+            "Head_Visor_Front_v2_2",
+            "Head_Visor_Front_v3_2",
+            "Head_Visor_Front_v3_1"
+          ],
+          [
+            "Head_Visor_Front_v2_2",
+            "Head_Visor_Front_v2_3",
+            "Head_Visor_Front_v3_3",
+            "Head_Visor_Front_v3_2"
+          ]
+        ],
+        "inner": {
+          "Head_Visor_Front_v1_0": "Head_Visor_Front_v1_0_i",
+          "Head_Visor_Front_v1_1": "Head_Visor_Front_v1_1_i",
+          "Head_Visor_Front_v2_1": "Head_Visor_Front_v2_1_i",
+          "Head_Visor_Front_v2_0": "Head_Visor_Front_v2_0_i",
+          "Head_Visor_Front_v1_2": "Head_Visor_Front_v1_2_i",
+          "Head_Visor_Front_v2_2": "Head_Visor_Front_v2_2_i",
+          "Head_Visor_Front_v1_3": "Head_Visor_Front_v1_3_i",
+          "Head_Visor_Front_v2_3": "Head_Visor_Front_v2_3_i",
+          "Head_Visor_Front_v3_1": "Head_Visor_Front_v3_1_i",
+          "Head_Visor_Front_v3_0": "Head_Visor_Front_v3_0_i",
+          "Head_Visor_Front_v3_2": "Head_Visor_Front_v3_2_i",
+          "Head_Visor_Front_v3_3": "Head_Visor_Front_v3_3_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Thorax_Connected_Shell",
+        "parent": "Chest_Joint",
+        "material": "armor",
+        "reason": "Single front-to-back thorax, shoulder apertures, neck and waist openings; no disconnected flank",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Thorax_Connected_Shell_v0_0",
+            "Thorax_Connected_Shell_v0_1",
+            "Thorax_Connected_Shell_v1_1",
+            "Thorax_Connected_Shell_v1_0"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_1",
+            "Thorax_Connected_Shell_v0_2",
+            "Thorax_Connected_Shell_v1_2",
+            "Thorax_Connected_Shell_v1_1"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_2",
+            "Thorax_Connected_Shell_v0_3",
+            "Thorax_Connected_Shell_v1_3",
+            "Thorax_Connected_Shell_v1_2"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_3",
+            "Thorax_Connected_Shell_v0_4",
+            "Thorax_Connected_Shell_v1_4",
+            "Thorax_Connected_Shell_v1_3"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_4",
+            "Thorax_Connected_Shell_v0_5",
+            "Thorax_Connected_Shell_v1_5",
+            "Thorax_Connected_Shell_v1_4"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_5",
+            "Thorax_Connected_Shell_v0_6",
+            "Thorax_Connected_Shell_v1_6",
+            "Thorax_Connected_Shell_v1_5"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_6",
+            "Thorax_Connected_Shell_v0_7",
+            "Thorax_Connected_Shell_v1_7",
+            "Thorax_Connected_Shell_v1_6"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_7",
+            "Thorax_Connected_Shell_v0_8",
+            "Thorax_Connected_Shell_v1_8",
+            "Thorax_Connected_Shell_v1_7"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_8",
+            "Thorax_Connected_Shell_v0_9",
+            "Thorax_Connected_Shell_v1_9",
+            "Thorax_Connected_Shell_v1_8"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_9",
+            "Thorax_Connected_Shell_v0_10",
+            "Thorax_Connected_Shell_v1_10",
+            "Thorax_Connected_Shell_v1_9"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_10",
+            "Thorax_Connected_Shell_v0_11",
+            "Thorax_Connected_Shell_v1_11",
+            "Thorax_Connected_Shell_v1_10"
+          ],
+          [
+            "Thorax_Connected_Shell_v0_11",
+            "Thorax_Connected_Shell_v0_0",
+            "Thorax_Connected_Shell_v1_0",
+            "Thorax_Connected_Shell_v1_11"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_0",
+            "Thorax_Connected_Shell_v1_1",
+            "Thorax_Connected_Shell_v2_1",
+            "Thorax_Connected_Shell_v2_0"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_1",
+            "Thorax_Connected_Shell_v1_2",
+            "Thorax_Connected_Shell_v2_2",
+            "Thorax_Connected_Shell_v2_1"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_2",
+            "Thorax_Connected_Shell_v1_3",
+            "Thorax_Connected_Shell_v2_3",
+            "Thorax_Connected_Shell_v2_2"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_3",
+            "Thorax_Connected_Shell_v1_4",
+            "Thorax_Connected_Shell_v2_4",
+            "Thorax_Connected_Shell_v2_3"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_4",
+            "Thorax_Connected_Shell_v1_5",
+            "Thorax_Connected_Shell_v2_5",
+            "Thorax_Connected_Shell_v2_4"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_5",
+            "Thorax_Connected_Shell_v1_6",
+            "Thorax_Connected_Shell_v2_6",
+            "Thorax_Connected_Shell_v2_5"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_6",
+            "Thorax_Connected_Shell_v1_7",
+            "Thorax_Connected_Shell_v2_7",
+            "Thorax_Connected_Shell_v2_6"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_7",
+            "Thorax_Connected_Shell_v1_8",
+            "Thorax_Connected_Shell_v2_8",
+            "Thorax_Connected_Shell_v2_7"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_8",
+            "Thorax_Connected_Shell_v1_9",
+            "Thorax_Connected_Shell_v2_9",
+            "Thorax_Connected_Shell_v2_8"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_9",
+            "Thorax_Connected_Shell_v1_10",
+            "Thorax_Connected_Shell_v2_10",
+            "Thorax_Connected_Shell_v2_9"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_10",
+            "Thorax_Connected_Shell_v1_11",
+            "Thorax_Connected_Shell_v2_11",
+            "Thorax_Connected_Shell_v2_10"
+          ],
+          [
+            "Thorax_Connected_Shell_v1_11",
+            "Thorax_Connected_Shell_v1_0",
+            "Thorax_Connected_Shell_v2_0",
+            "Thorax_Connected_Shell_v2_11"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_0",
+            "Thorax_Connected_Shell_v2_1",
+            "Thorax_Connected_Shell_v3_1",
+            "Thorax_Connected_Shell_v3_0"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_1",
+            "Thorax_Connected_Shell_v2_2",
+            "Thorax_Connected_Shell_v3_2",
+            "Thorax_Connected_Shell_v3_1"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_2",
+            "Thorax_Connected_Shell_v2_3",
+            "Thorax_Connected_Shell_v3_3",
+            "Thorax_Connected_Shell_v3_2"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_3",
+            "Thorax_Connected_Shell_v2_4",
+            "Thorax_Connected_Shell_v3_4",
+            "Thorax_Connected_Shell_v3_3"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_5",
+            "Thorax_Connected_Shell_v2_6",
+            "Thorax_Connected_Shell_v3_6",
+            "Thorax_Connected_Shell_v3_5"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_6",
+            "Thorax_Connected_Shell_v2_7",
+            "Thorax_Connected_Shell_v3_7",
+            "Thorax_Connected_Shell_v3_6"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_7",
+            "Thorax_Connected_Shell_v2_8",
+            "Thorax_Connected_Shell_v3_8",
+            "Thorax_Connected_Shell_v3_7"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_8",
+            "Thorax_Connected_Shell_v2_9",
+            "Thorax_Connected_Shell_v3_9",
+            "Thorax_Connected_Shell_v3_8"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_9",
+            "Thorax_Connected_Shell_v2_10",
+            "Thorax_Connected_Shell_v3_10",
+            "Thorax_Connected_Shell_v3_9"
+          ],
+          [
+            "Thorax_Connected_Shell_v2_11",
+            "Thorax_Connected_Shell_v2_0",
+            "Thorax_Connected_Shell_v3_0",
+            "Thorax_Connected_Shell_v3_11"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_0",
+            "Thorax_Connected_Shell_v3_1",
+            "Thorax_Connected_Shell_v4_1",
+            "Thorax_Connected_Shell_v4_0"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_1",
+            "Thorax_Connected_Shell_v3_2",
+            "Thorax_Connected_Shell_v4_2",
+            "Thorax_Connected_Shell_v4_1"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_2",
+            "Thorax_Connected_Shell_v3_3",
+            "Thorax_Connected_Shell_v4_3",
+            "Thorax_Connected_Shell_v4_2"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_3",
+            "Thorax_Connected_Shell_v3_4",
+            "Thorax_Connected_Shell_v4_4",
+            "Thorax_Connected_Shell_v4_3"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_4",
+            "Thorax_Connected_Shell_v3_5",
+            "Thorax_Connected_Shell_v4_5",
+            "Thorax_Connected_Shell_v4_4"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_5",
+            "Thorax_Connected_Shell_v3_6",
+            "Thorax_Connected_Shell_v4_6",
+            "Thorax_Connected_Shell_v4_5"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_6",
+            "Thorax_Connected_Shell_v3_7",
+            "Thorax_Connected_Shell_v4_7",
+            "Thorax_Connected_Shell_v4_6"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_7",
+            "Thorax_Connected_Shell_v3_8",
+            "Thorax_Connected_Shell_v4_8",
+            "Thorax_Connected_Shell_v4_7"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_8",
+            "Thorax_Connected_Shell_v3_9",
+            "Thorax_Connected_Shell_v4_9",
+            "Thorax_Connected_Shell_v4_8"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_9",
+            "Thorax_Connected_Shell_v3_10",
+            "Thorax_Connected_Shell_v4_10",
+            "Thorax_Connected_Shell_v4_9"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_10",
+            "Thorax_Connected_Shell_v3_11",
+            "Thorax_Connected_Shell_v4_11",
+            "Thorax_Connected_Shell_v4_10"
+          ],
+          [
+            "Thorax_Connected_Shell_v3_11",
+            "Thorax_Connected_Shell_v3_0",
+            "Thorax_Connected_Shell_v4_0",
+            "Thorax_Connected_Shell_v4_11"
+          ]
+        ],
+        "inner": {
+          "Thorax_Connected_Shell_v0_0": "Thorax_Connected_Shell_v0_0_i",
+          "Thorax_Connected_Shell_v0_1": "Thorax_Connected_Shell_v0_1_i",
+          "Thorax_Connected_Shell_v1_1": "Thorax_Connected_Shell_v1_1_i",
+          "Thorax_Connected_Shell_v1_0": "Thorax_Connected_Shell_v1_0_i",
+          "Thorax_Connected_Shell_v0_2": "Thorax_Connected_Shell_v0_2_i",
+          "Thorax_Connected_Shell_v1_2": "Thorax_Connected_Shell_v1_2_i",
+          "Thorax_Connected_Shell_v0_3": "Thorax_Connected_Shell_v0_3_i",
+          "Thorax_Connected_Shell_v1_3": "Thorax_Connected_Shell_v1_3_i",
+          "Thorax_Connected_Shell_v0_4": "Thorax_Connected_Shell_v0_4_i",
+          "Thorax_Connected_Shell_v1_4": "Thorax_Connected_Shell_v1_4_i",
+          "Thorax_Connected_Shell_v0_5": "Thorax_Connected_Shell_v0_5_i",
+          "Thorax_Connected_Shell_v1_5": "Thorax_Connected_Shell_v1_5_i",
+          "Thorax_Connected_Shell_v0_6": "Thorax_Connected_Shell_v0_6_i",
+          "Thorax_Connected_Shell_v1_6": "Thorax_Connected_Shell_v1_6_i",
+          "Thorax_Connected_Shell_v0_7": "Thorax_Connected_Shell_v0_7_i",
+          "Thorax_Connected_Shell_v1_7": "Thorax_Connected_Shell_v1_7_i",
+          "Thorax_Connected_Shell_v0_8": "Thorax_Connected_Shell_v0_8_i",
+          "Thorax_Connected_Shell_v1_8": "Thorax_Connected_Shell_v1_8_i",
+          "Thorax_Connected_Shell_v0_9": "Thorax_Connected_Shell_v0_9_i",
+          "Thorax_Connected_Shell_v1_9": "Thorax_Connected_Shell_v1_9_i",
+          "Thorax_Connected_Shell_v0_10": "Thorax_Connected_Shell_v0_10_i",
+          "Thorax_Connected_Shell_v1_10": "Thorax_Connected_Shell_v1_10_i",
+          "Thorax_Connected_Shell_v0_11": "Thorax_Connected_Shell_v0_11_i",
+          "Thorax_Connected_Shell_v1_11": "Thorax_Connected_Shell_v1_11_i",
+          "Thorax_Connected_Shell_v2_1": "Thorax_Connected_Shell_v2_1_i",
+          "Thorax_Connected_Shell_v2_0": "Thorax_Connected_Shell_v2_0_i",
+          "Thorax_Connected_Shell_v2_2": "Thorax_Connected_Shell_v2_2_i",
+          "Thorax_Connected_Shell_v2_3": "Thorax_Connected_Shell_v2_3_i",
+          "Thorax_Connected_Shell_v2_4": "Thorax_Connected_Shell_v2_4_i",
+          "Thorax_Connected_Shell_v2_5": "Thorax_Connected_Shell_v2_5_i",
+          "Thorax_Connected_Shell_v2_6": "Thorax_Connected_Shell_v2_6_i",
+          "Thorax_Connected_Shell_v2_7": "Thorax_Connected_Shell_v2_7_i",
+          "Thorax_Connected_Shell_v2_8": "Thorax_Connected_Shell_v2_8_i",
+          "Thorax_Connected_Shell_v2_9": "Thorax_Connected_Shell_v2_9_i",
+          "Thorax_Connected_Shell_v2_10": "Thorax_Connected_Shell_v2_10_i",
+          "Thorax_Connected_Shell_v2_11": "Thorax_Connected_Shell_v2_11_i",
+          "Thorax_Connected_Shell_v3_1": "Thorax_Connected_Shell_v3_1_i",
+          "Thorax_Connected_Shell_v3_0": "Thorax_Connected_Shell_v3_0_i",
+          "Thorax_Connected_Shell_v3_2": "Thorax_Connected_Shell_v3_2_i",
+          "Thorax_Connected_Shell_v3_3": "Thorax_Connected_Shell_v3_3_i",
+          "Thorax_Connected_Shell_v3_4": "Thorax_Connected_Shell_v3_4_i",
+          "Thorax_Connected_Shell_v3_6": "Thorax_Connected_Shell_v3_6_i",
+          "Thorax_Connected_Shell_v3_5": "Thorax_Connected_Shell_v3_5_i",
+          "Thorax_Connected_Shell_v3_7": "Thorax_Connected_Shell_v3_7_i",
+          "Thorax_Connected_Shell_v3_8": "Thorax_Connected_Shell_v3_8_i",
+          "Thorax_Connected_Shell_v3_9": "Thorax_Connected_Shell_v3_9_i",
+          "Thorax_Connected_Shell_v3_10": "Thorax_Connected_Shell_v3_10_i",
+          "Thorax_Connected_Shell_v3_11": "Thorax_Connected_Shell_v3_11_i",
+          "Thorax_Connected_Shell_v4_1": "Thorax_Connected_Shell_v4_1_i",
+          "Thorax_Connected_Shell_v4_0": "Thorax_Connected_Shell_v4_0_i",
+          "Thorax_Connected_Shell_v4_2": "Thorax_Connected_Shell_v4_2_i",
+          "Thorax_Connected_Shell_v4_3": "Thorax_Connected_Shell_v4_3_i",
+          "Thorax_Connected_Shell_v4_4": "Thorax_Connected_Shell_v4_4_i",
+          "Thorax_Connected_Shell_v4_5": "Thorax_Connected_Shell_v4_5_i",
+          "Thorax_Connected_Shell_v4_6": "Thorax_Connected_Shell_v4_6_i",
+          "Thorax_Connected_Shell_v4_7": "Thorax_Connected_Shell_v4_7_i",
+          "Thorax_Connected_Shell_v4_8": "Thorax_Connected_Shell_v4_8_i",
+          "Thorax_Connected_Shell_v4_9": "Thorax_Connected_Shell_v4_9_i",
+          "Thorax_Connected_Shell_v4_10": "Thorax_Connected_Shell_v4_10_i",
+          "Thorax_Connected_Shell_v4_11": "Thorax_Connected_Shell_v4_11_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Forearm_Connected_R",
+        "parent": "Elbow_Pivot_R",
+        "material": "armor",
+        "reason": "Connected unequal front and rear facets; open wrist and scalloped elbow rim",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Forearm_Connected_R_v0_0",
+            "Forearm_Connected_R_v0_1",
+            "Forearm_Connected_R_v1_1",
+            "Forearm_Connected_R_v1_0"
+          ],
+          [
+            "Forearm_Connected_R_v0_1",
+            "Forearm_Connected_R_v0_2",
+            "Forearm_Connected_R_v1_2",
+            "Forearm_Connected_R_v1_1"
+          ],
+          [
+            "Forearm_Connected_R_v0_2",
+            "Forearm_Connected_R_v0_3",
+            "Forearm_Connected_R_v1_3",
+            "Forearm_Connected_R_v1_2"
+          ],
+          [
+            "Forearm_Connected_R_v0_3",
+            "Forearm_Connected_R_v0_4",
+            "Forearm_Connected_R_v1_4",
+            "Forearm_Connected_R_v1_3"
+          ],
+          [
+            "Forearm_Connected_R_v0_4",
+            "Forearm_Connected_R_v0_5",
+            "Forearm_Connected_R_v1_5",
+            "Forearm_Connected_R_v1_4"
+          ],
+          [
+            "Forearm_Connected_R_v0_5",
+            "Forearm_Connected_R_v0_6",
+            "Forearm_Connected_R_v1_6",
+            "Forearm_Connected_R_v1_5"
+          ],
+          [
+            "Forearm_Connected_R_v0_6",
+            "Forearm_Connected_R_v0_7",
+            "Forearm_Connected_R_v1_7",
+            "Forearm_Connected_R_v1_6"
+          ],
+          [
+            "Forearm_Connected_R_v0_7",
+            "Forearm_Connected_R_v0_8",
+            "Forearm_Connected_R_v1_8",
+            "Forearm_Connected_R_v1_7"
+          ],
+          [
+            "Forearm_Connected_R_v0_8",
+            "Forearm_Connected_R_v0_9",
+            "Forearm_Connected_R_v1_9",
+            "Forearm_Connected_R_v1_8"
+          ],
+          [
+            "Forearm_Connected_R_v0_9",
+            "Forearm_Connected_R_v0_0",
+            "Forearm_Connected_R_v1_0",
+            "Forearm_Connected_R_v1_9"
+          ],
+          [
+            "Forearm_Connected_R_v1_0",
+            "Forearm_Connected_R_v1_1",
+            "Forearm_Connected_R_v2_1",
+            "Forearm_Connected_R_v2_0"
+          ],
+          [
+            "Forearm_Connected_R_v1_1",
+            "Forearm_Connected_R_v1_2",
+            "Forearm_Connected_R_v2_2",
+            "Forearm_Connected_R_v2_1"
+          ],
+          [
+            "Forearm_Connected_R_v1_2",
+            "Forearm_Connected_R_v1_3",
+            "Forearm_Connected_R_v2_3",
+            "Forearm_Connected_R_v2_2"
+          ],
+          [
+            "Forearm_Connected_R_v1_3",
+            "Forearm_Connected_R_v1_4",
+            "Forearm_Connected_R_v2_4",
+            "Forearm_Connected_R_v2_3"
+          ],
+          [
+            "Forearm_Connected_R_v1_4",
+            "Forearm_Connected_R_v1_5",
+            "Forearm_Connected_R_v2_5",
+            "Forearm_Connected_R_v2_4"
+          ],
+          [
+            "Forearm_Connected_R_v1_5",
+            "Forearm_Connected_R_v1_6",
+            "Forearm_Connected_R_v2_6",
+            "Forearm_Connected_R_v2_5"
+          ],
+          [
+            "Forearm_Connected_R_v1_6",
+            "Forearm_Connected_R_v1_7",
+            "Forearm_Connected_R_v2_7",
+            "Forearm_Connected_R_v2_6"
+          ],
+          [
+            "Forearm_Connected_R_v1_7",
+            "Forearm_Connected_R_v1_8",
+            "Forearm_Connected_R_v2_8",
+            "Forearm_Connected_R_v2_7"
+          ],
+          [
+            "Forearm_Connected_R_v1_8",
+            "Forearm_Connected_R_v1_9",
+            "Forearm_Connected_R_v2_9",
+            "Forearm_Connected_R_v2_8"
+          ],
+          [
+            "Forearm_Connected_R_v1_9",
+            "Forearm_Connected_R_v1_0",
+            "Forearm_Connected_R_v2_0",
+            "Forearm_Connected_R_v2_9"
+          ],
+          [
+            "Forearm_Connected_R_v2_0",
+            "Forearm_Connected_R_v2_1",
+            "Forearm_Connected_R_v3_1",
+            "Forearm_Connected_R_v3_0"
+          ],
+          [
+            "Forearm_Connected_R_v2_1",
+            "Forearm_Connected_R_v2_2",
+            "Forearm_Connected_R_v3_2",
+            "Forearm_Connected_R_v3_1"
+          ],
+          [
+            "Forearm_Connected_R_v2_2",
+            "Forearm_Connected_R_v2_3",
+            "Forearm_Connected_R_v3_3",
+            "Forearm_Connected_R_v3_2"
+          ],
+          [
+            "Forearm_Connected_R_v2_3",
+            "Forearm_Connected_R_v2_4",
+            "Forearm_Connected_R_v3_4",
+            "Forearm_Connected_R_v3_3"
+          ],
+          [
+            "Forearm_Connected_R_v2_4",
+            "Forearm_Connected_R_v2_5",
+            "Forearm_Connected_R_v3_5",
+            "Forearm_Connected_R_v3_4"
+          ],
+          [
+            "Forearm_Connected_R_v2_5",
+            "Forearm_Connected_R_v2_6",
+            "Forearm_Connected_R_v3_6",
+            "Forearm_Connected_R_v3_5"
+          ],
+          [
+            "Forearm_Connected_R_v2_6",
+            "Forearm_Connected_R_v2_7",
+            "Forearm_Connected_R_v3_7",
+            "Forearm_Connected_R_v3_6"
+          ],
+          [
+            "Forearm_Connected_R_v2_7",
+            "Forearm_Connected_R_v2_8",
+            "Forearm_Connected_R_v3_8",
+            "Forearm_Connected_R_v3_7"
+          ],
+          [
+            "Forearm_Connected_R_v2_8",
+            "Forearm_Connected_R_v2_9",
+            "Forearm_Connected_R_v3_9",
+            "Forearm_Connected_R_v3_8"
+          ],
+          [
+            "Forearm_Connected_R_v2_9",
+            "Forearm_Connected_R_v2_0",
+            "Forearm_Connected_R_v3_0",
+            "Forearm_Connected_R_v3_9"
+          ]
+        ],
+        "inner": {
+          "Forearm_Connected_R_v0_0": "Forearm_Connected_R_v0_0_i",
+          "Forearm_Connected_R_v0_1": "Forearm_Connected_R_v0_1_i",
+          "Forearm_Connected_R_v1_1": "Forearm_Connected_R_v1_1_i",
+          "Forearm_Connected_R_v1_0": "Forearm_Connected_R_v1_0_i",
+          "Forearm_Connected_R_v0_2": "Forearm_Connected_R_v0_2_i",
+          "Forearm_Connected_R_v1_2": "Forearm_Connected_R_v1_2_i",
+          "Forearm_Connected_R_v0_3": "Forearm_Connected_R_v0_3_i",
+          "Forearm_Connected_R_v1_3": "Forearm_Connected_R_v1_3_i",
+          "Forearm_Connected_R_v0_4": "Forearm_Connected_R_v0_4_i",
+          "Forearm_Connected_R_v1_4": "Forearm_Connected_R_v1_4_i",
+          "Forearm_Connected_R_v0_5": "Forearm_Connected_R_v0_5_i",
+          "Forearm_Connected_R_v1_5": "Forearm_Connected_R_v1_5_i",
+          "Forearm_Connected_R_v0_6": "Forearm_Connected_R_v0_6_i",
+          "Forearm_Connected_R_v1_6": "Forearm_Connected_R_v1_6_i",
+          "Forearm_Connected_R_v0_7": "Forearm_Connected_R_v0_7_i",
+          "Forearm_Connected_R_v1_7": "Forearm_Connected_R_v1_7_i",
+          "Forearm_Connected_R_v0_8": "Forearm_Connected_R_v0_8_i",
+          "Forearm_Connected_R_v1_8": "Forearm_Connected_R_v1_8_i",
+          "Forearm_Connected_R_v0_9": "Forearm_Connected_R_v0_9_i",
+          "Forearm_Connected_R_v1_9": "Forearm_Connected_R_v1_9_i",
+          "Forearm_Connected_R_v2_1": "Forearm_Connected_R_v2_1_i",
+          "Forearm_Connected_R_v2_0": "Forearm_Connected_R_v2_0_i",
+          "Forearm_Connected_R_v2_2": "Forearm_Connected_R_v2_2_i",
+          "Forearm_Connected_R_v2_3": "Forearm_Connected_R_v2_3_i",
+          "Forearm_Connected_R_v2_4": "Forearm_Connected_R_v2_4_i",
+          "Forearm_Connected_R_v2_5": "Forearm_Connected_R_v2_5_i",
+          "Forearm_Connected_R_v2_6": "Forearm_Connected_R_v2_6_i",
+          "Forearm_Connected_R_v2_7": "Forearm_Connected_R_v2_7_i",
+          "Forearm_Connected_R_v2_8": "Forearm_Connected_R_v2_8_i",
+          "Forearm_Connected_R_v2_9": "Forearm_Connected_R_v2_9_i",
+          "Forearm_Connected_R_v3_1": "Forearm_Connected_R_v3_1_i",
+          "Forearm_Connected_R_v3_0": "Forearm_Connected_R_v3_0_i",
+          "Forearm_Connected_R_v3_2": "Forearm_Connected_R_v3_2_i",
+          "Forearm_Connected_R_v3_3": "Forearm_Connected_R_v3_3_i",
+          "Forearm_Connected_R_v3_4": "Forearm_Connected_R_v3_4_i",
+          "Forearm_Connected_R_v3_5": "Forearm_Connected_R_v3_5_i",
+          "Forearm_Connected_R_v3_6": "Forearm_Connected_R_v3_6_i",
+          "Forearm_Connected_R_v3_7": "Forearm_Connected_R_v3_7_i",
+          "Forearm_Connected_R_v3_8": "Forearm_Connected_R_v3_8_i",
+          "Forearm_Connected_R_v3_9": "Forearm_Connected_R_v3_9_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Forearm_Connected_L",
+        "parent": "Elbow_Pivot_L",
+        "material": "armor",
+        "reason": "Connected unequal front and rear facets; open wrist and scalloped elbow rim",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Forearm_Connected_L_v1_0",
+            "Forearm_Connected_L_v1_1",
+            "Forearm_Connected_L_v0_1",
+            "Forearm_Connected_L_v0_0"
+          ],
+          [
+            "Forearm_Connected_L_v1_1",
+            "Forearm_Connected_L_v1_2",
+            "Forearm_Connected_L_v0_2",
+            "Forearm_Connected_L_v0_1"
+          ],
+          [
+            "Forearm_Connected_L_v1_2",
+            "Forearm_Connected_L_v1_3",
+            "Forearm_Connected_L_v0_3",
+            "Forearm_Connected_L_v0_2"
+          ],
+          [
+            "Forearm_Connected_L_v1_3",
+            "Forearm_Connected_L_v1_4",
+            "Forearm_Connected_L_v0_4",
+            "Forearm_Connected_L_v0_3"
+          ],
+          [
+            "Forearm_Connected_L_v1_4",
+            "Forearm_Connected_L_v1_5",
+            "Forearm_Connected_L_v0_5",
+            "Forearm_Connected_L_v0_4"
+          ],
+          [
+            "Forearm_Connected_L_v1_5",
+            "Forearm_Connected_L_v1_6",
+            "Forearm_Connected_L_v0_6",
+            "Forearm_Connected_L_v0_5"
+          ],
+          [
+            "Forearm_Connected_L_v1_6",
+            "Forearm_Connected_L_v1_7",
+            "Forearm_Connected_L_v0_7",
+            "Forearm_Connected_L_v0_6"
+          ],
+          [
+            "Forearm_Connected_L_v1_7",
+            "Forearm_Connected_L_v1_8",
+            "Forearm_Connected_L_v0_8",
+            "Forearm_Connected_L_v0_7"
+          ],
+          [
+            "Forearm_Connected_L_v1_8",
+            "Forearm_Connected_L_v1_9",
+            "Forearm_Connected_L_v0_9",
+            "Forearm_Connected_L_v0_8"
+          ],
+          [
+            "Forearm_Connected_L_v1_9",
+            "Forearm_Connected_L_v1_0",
+            "Forearm_Connected_L_v0_0",
+            "Forearm_Connected_L_v0_9"
+          ],
+          [
+            "Forearm_Connected_L_v2_0",
+            "Forearm_Connected_L_v2_1",
+            "Forearm_Connected_L_v1_1",
+            "Forearm_Connected_L_v1_0"
+          ],
+          [
+            "Forearm_Connected_L_v2_1",
+            "Forearm_Connected_L_v2_2",
+            "Forearm_Connected_L_v1_2",
+            "Forearm_Connected_L_v1_1"
+          ],
+          [
+            "Forearm_Connected_L_v2_2",
+            "Forearm_Connected_L_v2_3",
+            "Forearm_Connected_L_v1_3",
+            "Forearm_Connected_L_v1_2"
+          ],
+          [
+            "Forearm_Connected_L_v2_3",
+            "Forearm_Connected_L_v2_4",
+            "Forearm_Connected_L_v1_4",
+            "Forearm_Connected_L_v1_3"
+          ],
+          [
+            "Forearm_Connected_L_v2_4",
+            "Forearm_Connected_L_v2_5",
+            "Forearm_Connected_L_v1_5",
+            "Forearm_Connected_L_v1_4"
+          ],
+          [
+            "Forearm_Connected_L_v2_5",
+            "Forearm_Connected_L_v2_6",
+            "Forearm_Connected_L_v1_6",
+            "Forearm_Connected_L_v1_5"
+          ],
+          [
+            "Forearm_Connected_L_v2_6",
+            "Forearm_Connected_L_v2_7",
+            "Forearm_Connected_L_v1_7",
+            "Forearm_Connected_L_v1_6"
+          ],
+          [
+            "Forearm_Connected_L_v2_7",
+            "Forearm_Connected_L_v2_8",
+            "Forearm_Connected_L_v1_8",
+            "Forearm_Connected_L_v1_7"
+          ],
+          [
+            "Forearm_Connected_L_v2_8",
+            "Forearm_Connected_L_v2_9",
+            "Forearm_Connected_L_v1_9",
+            "Forearm_Connected_L_v1_8"
+          ],
+          [
+            "Forearm_Connected_L_v2_9",
+            "Forearm_Connected_L_v2_0",
+            "Forearm_Connected_L_v1_0",
+            "Forearm_Connected_L_v1_9"
+          ],
+          [
+            "Forearm_Connected_L_v3_0",
+            "Forearm_Connected_L_v3_1",
+            "Forearm_Connected_L_v2_1",
+            "Forearm_Connected_L_v2_0"
+          ],
+          [
+            "Forearm_Connected_L_v3_1",
+            "Forearm_Connected_L_v3_2",
+            "Forearm_Connected_L_v2_2",
+            "Forearm_Connected_L_v2_1"
+          ],
+          [
+            "Forearm_Connected_L_v3_2",
+            "Forearm_Connected_L_v3_3",
+            "Forearm_Connected_L_v2_3",
+            "Forearm_Connected_L_v2_2"
+          ],
+          [
+            "Forearm_Connected_L_v3_3",
+            "Forearm_Connected_L_v3_4",
+            "Forearm_Connected_L_v2_4",
+            "Forearm_Connected_L_v2_3"
+          ],
+          [
+            "Forearm_Connected_L_v3_4",
+            "Forearm_Connected_L_v3_5",
+            "Forearm_Connected_L_v2_5",
+            "Forearm_Connected_L_v2_4"
+          ],
+          [
+            "Forearm_Connected_L_v3_5",
+            "Forearm_Connected_L_v3_6",
+            "Forearm_Connected_L_v2_6",
+            "Forearm_Connected_L_v2_5"
+          ],
+          [
+            "Forearm_Connected_L_v3_6",
+            "Forearm_Connected_L_v3_7",
+            "Forearm_Connected_L_v2_7",
+            "Forearm_Connected_L_v2_6"
+          ],
+          [
+            "Forearm_Connected_L_v3_7",
+            "Forearm_Connected_L_v3_8",
+            "Forearm_Connected_L_v2_8",
+            "Forearm_Connected_L_v2_7"
+          ],
+          [
+            "Forearm_Connected_L_v3_8",
+            "Forearm_Connected_L_v3_9",
+            "Forearm_Connected_L_v2_9",
+            "Forearm_Connected_L_v2_8"
+          ],
+          [
+            "Forearm_Connected_L_v3_9",
+            "Forearm_Connected_L_v3_0",
+            "Forearm_Connected_L_v2_0",
+            "Forearm_Connected_L_v2_9"
+          ]
+        ],
+        "inner": {
+          "Forearm_Connected_L_v0_0": "Forearm_Connected_L_v0_0_i",
+          "Forearm_Connected_L_v0_1": "Forearm_Connected_L_v0_1_i",
+          "Forearm_Connected_L_v1_1": "Forearm_Connected_L_v1_1_i",
+          "Forearm_Connected_L_v1_0": "Forearm_Connected_L_v1_0_i",
+          "Forearm_Connected_L_v0_2": "Forearm_Connected_L_v0_2_i",
+          "Forearm_Connected_L_v1_2": "Forearm_Connected_L_v1_2_i",
+          "Forearm_Connected_L_v0_3": "Forearm_Connected_L_v0_3_i",
+          "Forearm_Connected_L_v1_3": "Forearm_Connected_L_v1_3_i",
+          "Forearm_Connected_L_v0_4": "Forearm_Connected_L_v0_4_i",
+          "Forearm_Connected_L_v1_4": "Forearm_Connected_L_v1_4_i",
+          "Forearm_Connected_L_v0_5": "Forearm_Connected_L_v0_5_i",
+          "Forearm_Connected_L_v1_5": "Forearm_Connected_L_v1_5_i",
+          "Forearm_Connected_L_v0_6": "Forearm_Connected_L_v0_6_i",
+          "Forearm_Connected_L_v1_6": "Forearm_Connected_L_v1_6_i",
+          "Forearm_Connected_L_v0_7": "Forearm_Connected_L_v0_7_i",
+          "Forearm_Connected_L_v1_7": "Forearm_Connected_L_v1_7_i",
+          "Forearm_Connected_L_v0_8": "Forearm_Connected_L_v0_8_i",
+          "Forearm_Connected_L_v1_8": "Forearm_Connected_L_v1_8_i",
+          "Forearm_Connected_L_v0_9": "Forearm_Connected_L_v0_9_i",
+          "Forearm_Connected_L_v1_9": "Forearm_Connected_L_v1_9_i",
+          "Forearm_Connected_L_v2_1": "Forearm_Connected_L_v2_1_i",
+          "Forearm_Connected_L_v2_0": "Forearm_Connected_L_v2_0_i",
+          "Forearm_Connected_L_v2_2": "Forearm_Connected_L_v2_2_i",
+          "Forearm_Connected_L_v2_3": "Forearm_Connected_L_v2_3_i",
+          "Forearm_Connected_L_v2_4": "Forearm_Connected_L_v2_4_i",
+          "Forearm_Connected_L_v2_5": "Forearm_Connected_L_v2_5_i",
+          "Forearm_Connected_L_v2_6": "Forearm_Connected_L_v2_6_i",
+          "Forearm_Connected_L_v2_7": "Forearm_Connected_L_v2_7_i",
+          "Forearm_Connected_L_v2_8": "Forearm_Connected_L_v2_8_i",
+          "Forearm_Connected_L_v2_9": "Forearm_Connected_L_v2_9_i",
+          "Forearm_Connected_L_v3_1": "Forearm_Connected_L_v3_1_i",
+          "Forearm_Connected_L_v3_0": "Forearm_Connected_L_v3_0_i",
+          "Forearm_Connected_L_v3_2": "Forearm_Connected_L_v3_2_i",
+          "Forearm_Connected_L_v3_3": "Forearm_Connected_L_v3_3_i",
+          "Forearm_Connected_L_v3_4": "Forearm_Connected_L_v3_4_i",
+          "Forearm_Connected_L_v3_5": "Forearm_Connected_L_v3_5_i",
+          "Forearm_Connected_L_v3_6": "Forearm_Connected_L_v3_6_i",
+          "Forearm_Connected_L_v3_7": "Forearm_Connected_L_v3_7_i",
+          "Forearm_Connected_L_v3_8": "Forearm_Connected_L_v3_8_i",
+          "Forearm_Connected_L_v3_9": "Forearm_Connected_L_v3_9_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Shin_Connected_R",
+        "parent": "Knee_Pivot_R",
+        "material": "armor",
+        "reason": "Connected slender shin with anterior ridge, shorter rear rim and ankle relief",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Shin_Connected_R_v0_0",
+            "Shin_Connected_R_v0_1",
+            "Shin_Connected_R_v1_1",
+            "Shin_Connected_R_v1_0"
+          ],
+          [
+            "Shin_Connected_R_v0_1",
+            "Shin_Connected_R_v0_2",
+            "Shin_Connected_R_v1_2",
+            "Shin_Connected_R_v1_1"
+          ],
+          [
+            "Shin_Connected_R_v0_2",
+            "Shin_Connected_R_v0_3",
+            "Shin_Connected_R_v1_3",
+            "Shin_Connected_R_v1_2"
+          ],
+          [
+            "Shin_Connected_R_v0_3",
+            "Shin_Connected_R_v0_4",
+            "Shin_Connected_R_v1_4",
+            "Shin_Connected_R_v1_3"
+          ],
+          [
+            "Shin_Connected_R_v0_4",
+            "Shin_Connected_R_v0_5",
+            "Shin_Connected_R_v1_5",
+            "Shin_Connected_R_v1_4"
+          ],
+          [
+            "Shin_Connected_R_v0_5",
+            "Shin_Connected_R_v0_6",
+            "Shin_Connected_R_v1_6",
+            "Shin_Connected_R_v1_5"
+          ],
+          [
+            "Shin_Connected_R_v0_6",
+            "Shin_Connected_R_v0_7",
+            "Shin_Connected_R_v1_7",
+            "Shin_Connected_R_v1_6"
+          ],
+          [
+            "Shin_Connected_R_v0_7",
+            "Shin_Connected_R_v0_8",
+            "Shin_Connected_R_v1_8",
+            "Shin_Connected_R_v1_7"
+          ],
+          [
+            "Shin_Connected_R_v0_8",
+            "Shin_Connected_R_v0_9",
+            "Shin_Connected_R_v1_9",
+            "Shin_Connected_R_v1_8"
+          ],
+          [
+            "Shin_Connected_R_v0_9",
+            "Shin_Connected_R_v0_10",
+            "Shin_Connected_R_v1_10",
+            "Shin_Connected_R_v1_9"
+          ],
+          [
+            "Shin_Connected_R_v0_10",
+            "Shin_Connected_R_v0_11",
+            "Shin_Connected_R_v1_11",
+            "Shin_Connected_R_v1_10"
+          ],
+          [
+            "Shin_Connected_R_v0_11",
+            "Shin_Connected_R_v0_0",
+            "Shin_Connected_R_v1_0",
+            "Shin_Connected_R_v1_11"
+          ],
+          [
+            "Shin_Connected_R_v1_0",
+            "Shin_Connected_R_v1_1",
+            "Shin_Connected_R_v2_1",
+            "Shin_Connected_R_v2_0"
+          ],
+          [
+            "Shin_Connected_R_v1_1",
+            "Shin_Connected_R_v1_2",
+            "Shin_Connected_R_v2_2",
+            "Shin_Connected_R_v2_1"
+          ],
+          [
+            "Shin_Connected_R_v1_2",
+            "Shin_Connected_R_v1_3",
+            "Shin_Connected_R_v2_3",
+            "Shin_Connected_R_v2_2"
+          ],
+          [
+            "Shin_Connected_R_v1_3",
+            "Shin_Connected_R_v1_4",
+            "Shin_Connected_R_v2_4",
+            "Shin_Connected_R_v2_3"
+          ],
+          [
+            "Shin_Connected_R_v1_4",
+            "Shin_Connected_R_v1_5",
+            "Shin_Connected_R_v2_5",
+            "Shin_Connected_R_v2_4"
+          ],
+          [
+            "Shin_Connected_R_v1_5",
+            "Shin_Connected_R_v1_6",
+            "Shin_Connected_R_v2_6",
+            "Shin_Connected_R_v2_5"
+          ],
+          [
+            "Shin_Connected_R_v1_6",
+            "Shin_Connected_R_v1_7",
+            "Shin_Connected_R_v2_7",
+            "Shin_Connected_R_v2_6"
+          ],
+          [
+            "Shin_Connected_R_v1_7",
+            "Shin_Connected_R_v1_8",
+            "Shin_Connected_R_v2_8",
+            "Shin_Connected_R_v2_7"
+          ],
+          [
+            "Shin_Connected_R_v1_8",
+            "Shin_Connected_R_v1_9",
+            "Shin_Connected_R_v2_9",
+            "Shin_Connected_R_v2_8"
+          ],
+          [
+            "Shin_Connected_R_v1_9",
+            "Shin_Connected_R_v1_10",
+            "Shin_Connected_R_v2_10",
+            "Shin_Connected_R_v2_9"
+          ],
+          [
+            "Shin_Connected_R_v1_10",
+            "Shin_Connected_R_v1_11",
+            "Shin_Connected_R_v2_11",
+            "Shin_Connected_R_v2_10"
+          ],
+          [
+            "Shin_Connected_R_v1_11",
+            "Shin_Connected_R_v1_0",
+            "Shin_Connected_R_v2_0",
+            "Shin_Connected_R_v2_11"
+          ],
+          [
+            "Shin_Connected_R_v2_0",
+            "Shin_Connected_R_v2_1",
+            "Shin_Connected_R_v3_1",
+            "Shin_Connected_R_v3_0"
+          ],
+          [
+            "Shin_Connected_R_v2_1",
+            "Shin_Connected_R_v2_2",
+            "Shin_Connected_R_v3_2",
+            "Shin_Connected_R_v3_1"
+          ],
+          [
+            "Shin_Connected_R_v2_2",
+            "Shin_Connected_R_v2_3",
+            "Shin_Connected_R_v3_3",
+            "Shin_Connected_R_v3_2"
+          ],
+          [
+            "Shin_Connected_R_v2_3",
+            "Shin_Connected_R_v2_4",
+            "Shin_Connected_R_v3_4",
+            "Shin_Connected_R_v3_3"
+          ],
+          [
+            "Shin_Connected_R_v2_4",
+            "Shin_Connected_R_v2_5",
+            "Shin_Connected_R_v3_5",
+            "Shin_Connected_R_v3_4"
+          ],
+          [
+            "Shin_Connected_R_v2_5",
+            "Shin_Connected_R_v2_6",
+            "Shin_Connected_R_v3_6",
+            "Shin_Connected_R_v3_5"
+          ],
+          [
+            "Shin_Connected_R_v2_6",
+            "Shin_Connected_R_v2_7",
+            "Shin_Connected_R_v3_7",
+            "Shin_Connected_R_v3_6"
+          ],
+          [
+            "Shin_Connected_R_v2_7",
+            "Shin_Connected_R_v2_8",
+            "Shin_Connected_R_v3_8",
+            "Shin_Connected_R_v3_7"
+          ],
+          [
+            "Shin_Connected_R_v2_8",
+            "Shin_Connected_R_v2_9",
+            "Shin_Connected_R_v3_9",
+            "Shin_Connected_R_v3_8"
+          ],
+          [
+            "Shin_Connected_R_v2_9",
+            "Shin_Connected_R_v2_10",
+            "Shin_Connected_R_v3_10",
+            "Shin_Connected_R_v3_9"
+          ],
+          [
+            "Shin_Connected_R_v2_10",
+            "Shin_Connected_R_v2_11",
+            "Shin_Connected_R_v3_11",
+            "Shin_Connected_R_v3_10"
+          ],
+          [
+            "Shin_Connected_R_v2_11",
+            "Shin_Connected_R_v2_0",
+            "Shin_Connected_R_v3_0",
+            "Shin_Connected_R_v3_11"
+          ],
+          [
+            "Shin_Connected_R_v3_0",
+            "Shin_Connected_R_v3_1",
+            "Shin_Connected_R_v4_1",
+            "Shin_Connected_R_v4_0"
+          ],
+          [
+            "Shin_Connected_R_v3_1",
+            "Shin_Connected_R_v3_2",
+            "Shin_Connected_R_v4_2",
+            "Shin_Connected_R_v4_1"
+          ],
+          [
+            "Shin_Connected_R_v3_2",
+            "Shin_Connected_R_v3_3",
+            "Shin_Connected_R_v4_3",
+            "Shin_Connected_R_v4_2"
+          ],
+          [
+            "Shin_Connected_R_v3_3",
+            "Shin_Connected_R_v3_4",
+            "Shin_Connected_R_v4_4",
+            "Shin_Connected_R_v4_3"
+          ],
+          [
+            "Shin_Connected_R_v3_4",
+            "Shin_Connected_R_v3_5",
+            "Shin_Connected_R_v4_5",
+            "Shin_Connected_R_v4_4"
+          ],
+          [
+            "Shin_Connected_R_v3_5",
+            "Shin_Connected_R_v3_6",
+            "Shin_Connected_R_v4_6",
+            "Shin_Connected_R_v4_5"
+          ],
+          [
+            "Shin_Connected_R_v3_6",
+            "Shin_Connected_R_v3_7",
+            "Shin_Connected_R_v4_7",
+            "Shin_Connected_R_v4_6"
+          ],
+          [
+            "Shin_Connected_R_v3_7",
+            "Shin_Connected_R_v3_8",
+            "Shin_Connected_R_v4_8",
+            "Shin_Connected_R_v4_7"
+          ],
+          [
+            "Shin_Connected_R_v3_8",
+            "Shin_Connected_R_v3_9",
+            "Shin_Connected_R_v4_9",
+            "Shin_Connected_R_v4_8"
+          ],
+          [
+            "Shin_Connected_R_v3_9",
+            "Shin_Connected_R_v3_10",
+            "Shin_Connected_R_v4_10",
+            "Shin_Connected_R_v4_9"
+          ],
+          [
+            "Shin_Connected_R_v3_10",
+            "Shin_Connected_R_v3_11",
+            "Shin_Connected_R_v4_11",
+            "Shin_Connected_R_v4_10"
+          ],
+          [
+            "Shin_Connected_R_v3_11",
+            "Shin_Connected_R_v3_0",
+            "Shin_Connected_R_v4_0",
+            "Shin_Connected_R_v4_11"
+          ]
+        ],
+        "inner": {
+          "Shin_Connected_R_v0_0": "Shin_Connected_R_v0_0_i",
+          "Shin_Connected_R_v0_1": "Shin_Connected_R_v0_1_i",
+          "Shin_Connected_R_v1_1": "Shin_Connected_R_v1_1_i",
+          "Shin_Connected_R_v1_0": "Shin_Connected_R_v1_0_i",
+          "Shin_Connected_R_v0_2": "Shin_Connected_R_v0_2_i",
+          "Shin_Connected_R_v1_2": "Shin_Connected_R_v1_2_i",
+          "Shin_Connected_R_v0_3": "Shin_Connected_R_v0_3_i",
+          "Shin_Connected_R_v1_3": "Shin_Connected_R_v1_3_i",
+          "Shin_Connected_R_v0_4": "Shin_Connected_R_v0_4_i",
+          "Shin_Connected_R_v1_4": "Shin_Connected_R_v1_4_i",
+          "Shin_Connected_R_v0_5": "Shin_Connected_R_v0_5_i",
+          "Shin_Connected_R_v1_5": "Shin_Connected_R_v1_5_i",
+          "Shin_Connected_R_v0_6": "Shin_Connected_R_v0_6_i",
+          "Shin_Connected_R_v1_6": "Shin_Connected_R_v1_6_i",
+          "Shin_Connected_R_v0_7": "Shin_Connected_R_v0_7_i",
+          "Shin_Connected_R_v1_7": "Shin_Connected_R_v1_7_i",
+          "Shin_Connected_R_v0_8": "Shin_Connected_R_v0_8_i",
+          "Shin_Connected_R_v1_8": "Shin_Connected_R_v1_8_i",
+          "Shin_Connected_R_v0_9": "Shin_Connected_R_v0_9_i",
+          "Shin_Connected_R_v1_9": "Shin_Connected_R_v1_9_i",
+          "Shin_Connected_R_v0_10": "Shin_Connected_R_v0_10_i",
+          "Shin_Connected_R_v1_10": "Shin_Connected_R_v1_10_i",
+          "Shin_Connected_R_v0_11": "Shin_Connected_R_v0_11_i",
+          "Shin_Connected_R_v1_11": "Shin_Connected_R_v1_11_i",
+          "Shin_Connected_R_v2_1": "Shin_Connected_R_v2_1_i",
+          "Shin_Connected_R_v2_0": "Shin_Connected_R_v2_0_i",
+          "Shin_Connected_R_v2_2": "Shin_Connected_R_v2_2_i",
+          "Shin_Connected_R_v2_3": "Shin_Connected_R_v2_3_i",
+          "Shin_Connected_R_v2_4": "Shin_Connected_R_v2_4_i",
+          "Shin_Connected_R_v2_5": "Shin_Connected_R_v2_5_i",
+          "Shin_Connected_R_v2_6": "Shin_Connected_R_v2_6_i",
+          "Shin_Connected_R_v2_7": "Shin_Connected_R_v2_7_i",
+          "Shin_Connected_R_v2_8": "Shin_Connected_R_v2_8_i",
+          "Shin_Connected_R_v2_9": "Shin_Connected_R_v2_9_i",
+          "Shin_Connected_R_v2_10": "Shin_Connected_R_v2_10_i",
+          "Shin_Connected_R_v2_11": "Shin_Connected_R_v2_11_i",
+          "Shin_Connected_R_v3_1": "Shin_Connected_R_v3_1_i",
+          "Shin_Connected_R_v3_0": "Shin_Connected_R_v3_0_i",
+          "Shin_Connected_R_v3_2": "Shin_Connected_R_v3_2_i",
+          "Shin_Connected_R_v3_3": "Shin_Connected_R_v3_3_i",
+          "Shin_Connected_R_v3_4": "Shin_Connected_R_v3_4_i",
+          "Shin_Connected_R_v3_5": "Shin_Connected_R_v3_5_i",
+          "Shin_Connected_R_v3_6": "Shin_Connected_R_v3_6_i",
+          "Shin_Connected_R_v3_7": "Shin_Connected_R_v3_7_i",
+          "Shin_Connected_R_v3_8": "Shin_Connected_R_v3_8_i",
+          "Shin_Connected_R_v3_9": "Shin_Connected_R_v3_9_i",
+          "Shin_Connected_R_v3_10": "Shin_Connected_R_v3_10_i",
+          "Shin_Connected_R_v3_11": "Shin_Connected_R_v3_11_i",
+          "Shin_Connected_R_v4_1": "Shin_Connected_R_v4_1_i",
+          "Shin_Connected_R_v4_0": "Shin_Connected_R_v4_0_i",
+          "Shin_Connected_R_v4_2": "Shin_Connected_R_v4_2_i",
+          "Shin_Connected_R_v4_3": "Shin_Connected_R_v4_3_i",
+          "Shin_Connected_R_v4_4": "Shin_Connected_R_v4_4_i",
+          "Shin_Connected_R_v4_5": "Shin_Connected_R_v4_5_i",
+          "Shin_Connected_R_v4_6": "Shin_Connected_R_v4_6_i",
+          "Shin_Connected_R_v4_7": "Shin_Connected_R_v4_7_i",
+          "Shin_Connected_R_v4_8": "Shin_Connected_R_v4_8_i",
+          "Shin_Connected_R_v4_9": "Shin_Connected_R_v4_9_i",
+          "Shin_Connected_R_v4_10": "Shin_Connected_R_v4_10_i",
+          "Shin_Connected_R_v4_11": "Shin_Connected_R_v4_11_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      },
+      {
+        "name": "Shin_Connected_L",
+        "parent": "Knee_Pivot_L",
+        "material": "armor",
+        "reason": "Connected slender shin with anterior ridge, shorter rear rim and ankle relief",
+        "evidence": [
+          "front",
+          "right",
+          "back"
+        ],
+        "mode": "shell",
+        "faces": [
+          [
+            "Shin_Connected_L_v1_0",
+            "Shin_Connected_L_v1_1",
+            "Shin_Connected_L_v0_1",
+            "Shin_Connected_L_v0_0"
+          ],
+          [
+            "Shin_Connected_L_v1_1",
+            "Shin_Connected_L_v1_2",
+            "Shin_Connected_L_v0_2",
+            "Shin_Connected_L_v0_1"
+          ],
+          [
+            "Shin_Connected_L_v1_2",
+            "Shin_Connected_L_v1_3",
+            "Shin_Connected_L_v0_3",
+            "Shin_Connected_L_v0_2"
+          ],
+          [
+            "Shin_Connected_L_v1_3",
+            "Shin_Connected_L_v1_4",
+            "Shin_Connected_L_v0_4",
+            "Shin_Connected_L_v0_3"
+          ],
+          [
+            "Shin_Connected_L_v1_4",
+            "Shin_Connected_L_v1_5",
+            "Shin_Connected_L_v0_5",
+            "Shin_Connected_L_v0_4"
+          ],
+          [
+            "Shin_Connected_L_v1_5",
+            "Shin_Connected_L_v1_6",
+            "Shin_Connected_L_v0_6",
+            "Shin_Connected_L_v0_5"
+          ],
+          [
+            "Shin_Connected_L_v1_6",
+            "Shin_Connected_L_v1_7",
+            "Shin_Connected_L_v0_7",
+            "Shin_Connected_L_v0_6"
+          ],
+          [
+            "Shin_Connected_L_v1_7",
+            "Shin_Connected_L_v1_8",
+            "Shin_Connected_L_v0_8",
+            "Shin_Connected_L_v0_7"
+          ],
+          [
+            "Shin_Connected_L_v1_8",
+            "Shin_Connected_L_v1_9",
+            "Shin_Connected_L_v0_9",
+            "Shin_Connected_L_v0_8"
+          ],
+          [
+            "Shin_Connected_L_v1_9",
+            "Shin_Connected_L_v1_10",
+            "Shin_Connected_L_v0_10",
+            "Shin_Connected_L_v0_9"
+          ],
+          [
+            "Shin_Connected_L_v1_10",
+            "Shin_Connected_L_v1_11",
+            "Shin_Connected_L_v0_11",
+            "Shin_Connected_L_v0_10"
+          ],
+          [
+            "Shin_Connected_L_v1_11",
+            "Shin_Connected_L_v1_0",
+            "Shin_Connected_L_v0_0",
+            "Shin_Connected_L_v0_11"
+          ],
+          [
+            "Shin_Connected_L_v2_0",
+            "Shin_Connected_L_v2_1",
+            "Shin_Connected_L_v1_1",
+            "Shin_Connected_L_v1_0"
+          ],
+          [
+            "Shin_Connected_L_v2_1",
+            "Shin_Connected_L_v2_2",
+            "Shin_Connected_L_v1_2",
+            "Shin_Connected_L_v1_1"
+          ],
+          [
+            "Shin_Connected_L_v2_2",
+            "Shin_Connected_L_v2_3",
+            "Shin_Connected_L_v1_3",
+            "Shin_Connected_L_v1_2"
+          ],
+          [
+            "Shin_Connected_L_v2_3",
+            "Shin_Connected_L_v2_4",
+            "Shin_Connected_L_v1_4",
+            "Shin_Connected_L_v1_3"
+          ],
+          [
+            "Shin_Connected_L_v2_4",
+            "Shin_Connected_L_v2_5",
+            "Shin_Connected_L_v1_5",
+            "Shin_Connected_L_v1_4"
+          ],
+          [
+            "Shin_Connected_L_v2_5",
+            "Shin_Connected_L_v2_6",
+            "Shin_Connected_L_v1_6",
+            "Shin_Connected_L_v1_5"
+          ],
+          [
+            "Shin_Connected_L_v2_6",
+            "Shin_Connected_L_v2_7",
+            "Shin_Connected_L_v1_7",
+            "Shin_Connected_L_v1_6"
+          ],
+          [
+            "Shin_Connected_L_v2_7",
+            "Shin_Connected_L_v2_8",
+            "Shin_Connected_L_v1_8",
+            "Shin_Connected_L_v1_7"
+          ],
+          [
+            "Shin_Connected_L_v2_8",
+            "Shin_Connected_L_v2_9",
+            "Shin_Connected_L_v1_9",
+            "Shin_Connected_L_v1_8"
+          ],
+          [
+            "Shin_Connected_L_v2_9",
+            "Shin_Connected_L_v2_10",
+            "Shin_Connected_L_v1_10",
+            "Shin_Connected_L_v1_9"
+          ],
+          [
+            "Shin_Connected_L_v2_10",
+            "Shin_Connected_L_v2_11",
+            "Shin_Connected_L_v1_11",
+            "Shin_Connected_L_v1_10"
+          ],
+          [
+            "Shin_Connected_L_v2_11",
+            "Shin_Connected_L_v2_0",
+            "Shin_Connected_L_v1_0",
+            "Shin_Connected_L_v1_11"
+          ],
+          [
+            "Shin_Connected_L_v3_0",
+            "Shin_Connected_L_v3_1",
+            "Shin_Connected_L_v2_1",
+            "Shin_Connected_L_v2_0"
+          ],
+          [
+            "Shin_Connected_L_v3_1",
+            "Shin_Connected_L_v3_2",
+            "Shin_Connected_L_v2_2",
+            "Shin_Connected_L_v2_1"
+          ],
+          [
+            "Shin_Connected_L_v3_2",
+            "Shin_Connected_L_v3_3",
+            "Shin_Connected_L_v2_3",
+            "Shin_Connected_L_v2_2"
+          ],
+          [
+            "Shin_Connected_L_v3_3",
+            "Shin_Connected_L_v3_4",
+            "Shin_Connected_L_v2_4",
+            "Shin_Connected_L_v2_3"
+          ],
+          [
+            "Shin_Connected_L_v3_4",
+            "Shin_Connected_L_v3_5",
+            "Shin_Connected_L_v2_5",
+            "Shin_Connected_L_v2_4"
+          ],
+          [
+            "Shin_Connected_L_v3_5",
+            "Shin_Connected_L_v3_6",
+            "Shin_Connected_L_v2_6",
+            "Shin_Connected_L_v2_5"
+          ],
+          [
+            "Shin_Connected_L_v3_6",
+            "Shin_Connected_L_v3_7",
+            "Shin_Connected_L_v2_7",
+            "Shin_Connected_L_v2_6"
+          ],
+          [
+            "Shin_Connected_L_v3_7",
+            "Shin_Connected_L_v3_8",
+            "Shin_Connected_L_v2_8",
+            "Shin_Connected_L_v2_7"
+          ],
+          [
+            "Shin_Connected_L_v3_8",
+            "Shin_Connected_L_v3_9",
+            "Shin_Connected_L_v2_9",
+            "Shin_Connected_L_v2_8"
+          ],
+          [
+            "Shin_Connected_L_v3_9",
+            "Shin_Connected_L_v3_10",
+            "Shin_Connected_L_v2_10",
+            "Shin_Connected_L_v2_9"
+          ],
+          [
+            "Shin_Connected_L_v3_10",
+            "Shin_Connected_L_v3_11",
+            "Shin_Connected_L_v2_11",
+            "Shin_Connected_L_v2_10"
+          ],
+          [
+            "Shin_Connected_L_v3_11",
+            "Shin_Connected_L_v3_0",
+            "Shin_Connected_L_v2_0",
+            "Shin_Connected_L_v2_11"
+          ],
+          [
+            "Shin_Connected_L_v4_0",
+            "Shin_Connected_L_v4_1",
+            "Shin_Connected_L_v3_1",
+            "Shin_Connected_L_v3_0"
+          ],
+          [
+            "Shin_Connected_L_v4_1",
+            "Shin_Connected_L_v4_2",
+            "Shin_Connected_L_v3_2",
+            "Shin_Connected_L_v3_1"
+          ],
+          [
+            "Shin_Connected_L_v4_2",
+            "Shin_Connected_L_v4_3",
+            "Shin_Connected_L_v3_3",
+            "Shin_Connected_L_v3_2"
+          ],
+          [
+            "Shin_Connected_L_v4_3",
+            "Shin_Connected_L_v4_4",
+            "Shin_Connected_L_v3_4",
+            "Shin_Connected_L_v3_3"
+          ],
+          [
+            "Shin_Connected_L_v4_4",
+            "Shin_Connected_L_v4_5",
+            "Shin_Connected_L_v3_5",
+            "Shin_Connected_L_v3_4"
+          ],
+          [
+            "Shin_Connected_L_v4_5",
+            "Shin_Connected_L_v4_6",
+            "Shin_Connected_L_v3_6",
+            "Shin_Connected_L_v3_5"
+          ],
+          [
+            "Shin_Connected_L_v4_6",
+            "Shin_Connected_L_v4_7",
+            "Shin_Connected_L_v3_7",
+            "Shin_Connected_L_v3_6"
+          ],
+          [
+            "Shin_Connected_L_v4_7",
+            "Shin_Connected_L_v4_8",
+            "Shin_Connected_L_v3_8",
+            "Shin_Connected_L_v3_7"
+          ],
+          [
+            "Shin_Connected_L_v4_8",
+            "Shin_Connected_L_v4_9",
+            "Shin_Connected_L_v3_9",
+            "Shin_Connected_L_v3_8"
+          ],
+          [
+            "Shin_Connected_L_v4_9",
+            "Shin_Connected_L_v4_10",
+            "Shin_Connected_L_v3_10",
+            "Shin_Connected_L_v3_9"
+          ],
+          [
+            "Shin_Connected_L_v4_10",
+            "Shin_Connected_L_v4_11",
+            "Shin_Connected_L_v3_11",
+            "Shin_Connected_L_v3_10"
+          ],
+          [
+            "Shin_Connected_L_v4_11",
+            "Shin_Connected_L_v4_0",
+            "Shin_Connected_L_v3_0",
+            "Shin_Connected_L_v3_11"
+          ]
+        ],
+        "inner": {
+          "Shin_Connected_L_v0_0": "Shin_Connected_L_v0_0_i",
+          "Shin_Connected_L_v0_1": "Shin_Connected_L_v0_1_i",
+          "Shin_Connected_L_v1_1": "Shin_Connected_L_v1_1_i",
+          "Shin_Connected_L_v1_0": "Shin_Connected_L_v1_0_i",
+          "Shin_Connected_L_v0_2": "Shin_Connected_L_v0_2_i",
+          "Shin_Connected_L_v1_2": "Shin_Connected_L_v1_2_i",
+          "Shin_Connected_L_v0_3": "Shin_Connected_L_v0_3_i",
+          "Shin_Connected_L_v1_3": "Shin_Connected_L_v1_3_i",
+          "Shin_Connected_L_v0_4": "Shin_Connected_L_v0_4_i",
+          "Shin_Connected_L_v1_4": "Shin_Connected_L_v1_4_i",
+          "Shin_Connected_L_v0_5": "Shin_Connected_L_v0_5_i",
+          "Shin_Connected_L_v1_5": "Shin_Connected_L_v1_5_i",
+          "Shin_Connected_L_v0_6": "Shin_Connected_L_v0_6_i",
+          "Shin_Connected_L_v1_6": "Shin_Connected_L_v1_6_i",
+          "Shin_Connected_L_v0_7": "Shin_Connected_L_v0_7_i",
+          "Shin_Connected_L_v1_7": "Shin_Connected_L_v1_7_i",
+          "Shin_Connected_L_v0_8": "Shin_Connected_L_v0_8_i",
+          "Shin_Connected_L_v1_8": "Shin_Connected_L_v1_8_i",
+          "Shin_Connected_L_v0_9": "Shin_Connected_L_v0_9_i",
+          "Shin_Connected_L_v1_9": "Shin_Connected_L_v1_9_i",
+          "Shin_Connected_L_v0_10": "Shin_Connected_L_v0_10_i",
+          "Shin_Connected_L_v1_10": "Shin_Connected_L_v1_10_i",
+          "Shin_Connected_L_v0_11": "Shin_Connected_L_v0_11_i",
+          "Shin_Connected_L_v1_11": "Shin_Connected_L_v1_11_i",
+          "Shin_Connected_L_v2_1": "Shin_Connected_L_v2_1_i",
+          "Shin_Connected_L_v2_0": "Shin_Connected_L_v2_0_i",
+          "Shin_Connected_L_v2_2": "Shin_Connected_L_v2_2_i",
+          "Shin_Connected_L_v2_3": "Shin_Connected_L_v2_3_i",
+          "Shin_Connected_L_v2_4": "Shin_Connected_L_v2_4_i",
+          "Shin_Connected_L_v2_5": "Shin_Connected_L_v2_5_i",
+          "Shin_Connected_L_v2_6": "Shin_Connected_L_v2_6_i",
+          "Shin_Connected_L_v2_7": "Shin_Connected_L_v2_7_i",
+          "Shin_Connected_L_v2_8": "Shin_Connected_L_v2_8_i",
+          "Shin_Connected_L_v2_9": "Shin_Connected_L_v2_9_i",
+          "Shin_Connected_L_v2_10": "Shin_Connected_L_v2_10_i",
+          "Shin_Connected_L_v2_11": "Shin_Connected_L_v2_11_i",
+          "Shin_Connected_L_v3_1": "Shin_Connected_L_v3_1_i",
+          "Shin_Connected_L_v3_0": "Shin_Connected_L_v3_0_i",
+          "Shin_Connected_L_v3_2": "Shin_Connected_L_v3_2_i",
+          "Shin_Connected_L_v3_3": "Shin_Connected_L_v3_3_i",
+          "Shin_Connected_L_v3_4": "Shin_Connected_L_v3_4_i",
+          "Shin_Connected_L_v3_5": "Shin_Connected_L_v3_5_i",
+          "Shin_Connected_L_v3_6": "Shin_Connected_L_v3_6_i",
+          "Shin_Connected_L_v3_7": "Shin_Connected_L_v3_7_i",
+          "Shin_Connected_L_v3_8": "Shin_Connected_L_v3_8_i",
+          "Shin_Connected_L_v3_9": "Shin_Connected_L_v3_9_i",
+          "Shin_Connected_L_v3_10": "Shin_Connected_L_v3_10_i",
+          "Shin_Connected_L_v3_11": "Shin_Connected_L_v3_11_i",
+          "Shin_Connected_L_v4_1": "Shin_Connected_L_v4_1_i",
+          "Shin_Connected_L_v4_0": "Shin_Connected_L_v4_0_i",
+          "Shin_Connected_L_v4_2": "Shin_Connected_L_v4_2_i",
+          "Shin_Connected_L_v4_3": "Shin_Connected_L_v4_3_i",
+          "Shin_Connected_L_v4_4": "Shin_Connected_L_v4_4_i",
+          "Shin_Connected_L_v4_5": "Shin_Connected_L_v4_5_i",
+          "Shin_Connected_L_v4_6": "Shin_Connected_L_v4_6_i",
+          "Shin_Connected_L_v4_7": "Shin_Connected_L_v4_7_i",
+          "Shin_Connected_L_v4_8": "Shin_Connected_L_v4_8_i",
+          "Shin_Connected_L_v4_9": "Shin_Connected_L_v4_9_i",
+          "Shin_Connected_L_v4_10": "Shin_Connected_L_v4_10_i",
+          "Shin_Connected_L_v4_11": "Shin_Connected_L_v4_11_i"
+        },
+        "finish": {
+          "mode": "flat",
+          "bevel_m": 0
+        }
+      }
+    ]
+  }
+}
