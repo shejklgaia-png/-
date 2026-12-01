@@ -35,11 +35,13 @@ function effectiveWeight(){
 const zeroOffset=()=>({x:0,y:0,z:0});
 const r24DefaultShoulder=()=>({... (DB.parts.torso?.C?.model_fit?.shoulder??{x:100,y:0,z:-44})});
 const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z:34})});
-let shoulderOffset=zeroOffset(),waistOffset=zeroOffset();
+let shoulderOffset=zeroOffset(),waistOffset=zeroOffset(),boosterOffset=zeroOffset();
+const isBst=()=>slot==="booster"&&selected.booster==="C";
+function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):100),booster_offset_mm:{...(isBst()?boosterOffset:(saved?.booster??zeroOffset()))}};}
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
+function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -104,10 +106,11 @@ function sizeMultiplier(){
 }
 function renderSize(){
  for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
- $("sizeAspect").disabled=isR24();
+ $("sizeAspect").disabled=isR24()||isBst();if(isBst())keepAspect=true;
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
  $("r24AttachmentField").hidden=!isR24();
+ const bstField=$("bstAttachmentField");if(bstField){bstField.hidden=!isBst();for(const axis of ["x","y","z"]){$("bst_"+axis).value=boosterOffset[axis];$("bst_"+axis+"Value").textContent=boosterOffset[axis]+" mm";}}
  if($("r24MotionField"))$("r24MotionField").hidden=selected.torso!=="C";
  syncMotionVisibility();
  for(const [kind,values] of [["shoulder",shoulderOffset],["waist",waistOffset]])for(const axis of ["x","y","z"]){const id=kind+"_"+axis;$(id).value=values[axis];$(id+"Value").textContent=values[axis]+" mm";}
@@ -254,15 +257,15 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...(isR24()?{fit:r24Fit()}: {})});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...((isR24()||isBst())?{fit:r24Fit()}: {})});
 function rememberDraft(){
- partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset}});
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset},booster:{...boosterOffset}});
 }
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;shoulderOffset=isR24()?r24DefaultShoulder():zeroOffset();waistOffset=isR24()?r24DefaultWaist():zeroOffset();if(isR24())keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;shoulderOffset=isR24()?r24DefaultShoulder():zeroOffset();waistOffset=isR24()?r24DefaultWaist():zeroOffset();boosterOffset=zeroOffset();if(isR24()||isBst())keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&x!==0&&typeof y==="number")statPct[key]=y/x*100;
@@ -270,7 +273,7 @@ function resetDraftForPart(){
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
  const saved=partDrafts.get(slot+"/"+selected[slot]);
- if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};}
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};boosterOffset={...(saved.booster??zeroOffset())};}
  renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
 }
@@ -286,10 +289,10 @@ function updateOutput(){
    ui_contract:"FULL BODY=NEXUS_pose+個別部位変更/サイズ、ICON=単体、STATS=単体小型+特殊効果、RECIPE=素材、ANALYSIS=X横/Y縦",
    model_ids_are_authoring_only:true,thumbnail_capture:"native_godot",capture_source:"scripts/sera_icon_background.gd"},
   source:{repository_path:source.path,sha256:source.sha256,base_commit:source.commit,
-    repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.native_scene_sha256?{preview_glb_sha256:source.preview_glb_sha256,native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
+    repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.preview_glb_sha256?{preview_glb_sha256:source.preview_glb_sha256}:{}),...(source.native_scene_sha256?{native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,
-    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100,shoulder_offset_mm:{...shoulderOffset},waist_offset_mm:{...waistOffset},attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
+    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100,shoulder_offset_mm:{...shoulderOffset},waist_offset_mm:{...waistOffset},attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
@@ -371,6 +374,21 @@ function init(){
   document.addEventListener("visibilitychange",syncMotionVisibility);
   controls.append(play,restart,speed,loopLabel);sync();
   motionField.append(title,picker,controls,phase,value);rigPanel.prepend(motionField);
+  const bstField=document.createElement("div");bstField.id="bstAttachmentField";bstField.hidden=true;
+  const bstTitle=document.createElement("div");bstTitle.className="subhead";bstTitle.textContent="BST-S01 背面接続位置";
+  const bstHelp=document.createElement("p");bstHelp.className="helper";bstHelp.textContent="標準胸部マウント基準。左右＋はChestの＋X、上下＋は上、前後＋は前。1mm刻み。性能初期値は標準Aの編集用仮値です。";
+  bstField.append(bstTitle,bstHelp);
+  for(const [axis,label] of [["x","左右"],["y","上下"],["z","前後"]]){
+   const row=document.createElement("div");row.className="field";
+   const lbl=document.createElement("label");lbl.htmlFor="bst_"+axis;lbl.textContent=label;
+   const input=document.createElement("input");input.id="bst_"+axis;input.type="range";input.min=-100;input.max=100;input.step=1;input.value=0;
+   const out=document.createElement("output");out.id=input.id+"Value";out.textContent="0 mm";
+   input.addEventListener("input",()=>{boosterOffset[axis]=Number(input.value);out.textContent=input.value+" mm";});
+   input.addEventListener("change",renderSize);
+   row.append(lbl,input,out);bstField.append(row);
+  }
+  const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置をリセット";resetBst.addEventListener("click",()=>{boosterOffset=zeroOffset();renderSize()});bstField.append(resetBst);
+  rigPanel.prepend(bstField);
   rigPanel.append($("intake-picker"));
  }
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
@@ -391,6 +409,7 @@ function init(){
  $("distX").addEventListener("change",drawDistribution);$("distY").addEventListener("change",drawDistribution);
  $("distSearch").addEventListener("input",drawCharts);
  if(new URLSearchParams(location.search).get("part")==="T03"){slot="torso";selected.torso="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
+ if(new URLSearchParams(location.search).get("part")==="B03"&&DB.parts.booster?.C){slot="booster";selected.booster="C";window.SERA_INTAKE_ACTIVE_SLOT=slot;}
  $("slot").value=slot;
  resetDraftForPart();renderPickers();setTab("rig");
 }

@@ -1,0 +1,42 @@
+name: BST-S01 reviewed model materialization (authoring only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/bst_s01_intake_materialize.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  materialize:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'equipment/bst-s01-native-intake-20261201'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Copy immutable reviewed R03 GLB into the authoring source branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15491926590" > "$RUNNER_TEMP/bst-meta.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15491926590/zip" > "$RUNNER_TEMP/bst.zip"
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          temp=Path(os.environ["RUNNER_TEMP"])
+          meta=json.loads((temp/"bst-meta.json").read_text())
+          assert meta["workflow_run"]["id"]==46654048827 and meta["workflow_run"]["head_sha"]=="23399f38f87ce47191e6d582148f984d9f986e7b"
+          assert hashlib.sha256((temp/"bst.zip").read_bytes()).hexdigest()=="a874906d993a9727628cbf0179e343878016580225fcf838e7119ab03ae56200"
+          with zipfile.ZipFile(temp/"bst.zip") as z:
+              data=z.read("model.glb")
+              design=z.read("design.json")
+          assert data[:4]==b"glTF" and hashlib.sha256(data).hexdigest()=="e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955"
+          assert design==Path("tools/modeling_studio/type_s_booster_r03.json").read_bytes()
+          Path("tools/equipment_intake/bst_s01_r03.glb").write_bytes(data)
+          PY
+          git add -f tools/equipment_intake/bst_s01_r03.glb
+          git rm .github/workflows/bst_s01_intake_materialize.yml
+          git -c user.name='SERA model authoring' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Persist exact reviewed BST-S01 R03 GLB; remove one-shot transfer route'
+          git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"

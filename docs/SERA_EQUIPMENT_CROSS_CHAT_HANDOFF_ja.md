@@ -38,3 +38,8 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - R24候補 T03/torso:C の model.preview_fit_percent（100〜200、既定143）、neck_depth_percent（−100〜300、既定120）、shoulder_offset_mm と waist_offset_mm を個別に保持し、EXPORT と icon preset の model_fit に含める。位置値は各軸 −100〜100 mm（1 mm刻み、既定0）。
 - shoulder_offset_mm.x は片側の外向き移動量（左右対称）、y は上、z は前（−Z）。waist_offset_mm.x はモデル＋X、y は上、z は前。腰は脚の接続位置を固定して胴体・首・腕の組立位置を移動する。寸法はカメラ倍率・胴体倍率に依存しないリグ座標mm。首の埋まりと既存フラット描画は維持する。
 - 本編統合時は同じ接続計算・オフセットを使用し、各姿勢の干渉を確認する。未確認のプレビューを本編反映済みとみなさない。
+
+## BST-S01 R03 背面装着候補
+- B03/booster:C は正式ゲームカタログ未登録の設定候補。正本 `tools/modeling_studio/type_s_booster_r03.json` と実GLB `tools/equipment_intake/bst_s01_r03.glb` を照合する。初期性能は標準Aを100%とする編集用仮値で、ゲーム本体は変更しない。
+- `model.booster_offset_mm` と `booster_size_percent` をEXPORTとアイコン設定で保持する。Chest/BOOSTER_A位置基準、非拡大mm、+X、+Y上、+Z入力は前(-Z)。範囲各軸±100mm。R03ネイティブ寸法を100%とする均一倍率。プレビュー確認は本編装着の確定を示さない。
+- 既存後端の水色開口は排気口、推進FXは左右下面スラスターへ。FX、性能、レシピ、正式カラーリング・アイコン・実装着干渉はユーザー設定後に扱う。
