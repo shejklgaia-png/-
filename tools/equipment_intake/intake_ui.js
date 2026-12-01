@@ -613,10 +613,11 @@ function init(){
   directionRow.append(directionLabel,direction,degree);
   const sweepLabel=document.createElement("label"),sweep=document.createElement("input");sweep.type="checkbox";sweepLabel.append(sweep," 全方向を自動巡回");
   const moveHelp=document.createElement("p");moveHelp.className="helper";moveHelp.textContent="0°前進・90°右・180°後退・270°左。選択した下半身の本編モーションを使用します。";
-  const sync=()=>{const directional=["run_front_original","Boost_front"].includes(r24MotionClip);directionRow.hidden=sweepLabel.hidden=moveHelp.hidden=!directional;direction.disabled=moveSweep;degree.textContent=moveDirection+"°";direction.value=moveDirection;play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip;phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
+  let directionSeeking=false;
+  const sync=()=>{const directional=["run_front_original","Boost_front"].includes(r24MotionClip);directionRow.hidden=sweepLabel.hidden=moveHelp.hidden=!directional;direction.disabled=moveSweep;degree.textContent=moveDirection+"°";if(!directionSeeking)direction.value=moveDirection;play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip;phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
   const refresh=()=>{sync();renderActivePreview()};
-  direction.addEventListener("input",()=>{moveDirection=Number(direction.value);degree.textContent=moveDirection+"°"});
-  direction.addEventListener("change",refresh);
+  direction.addEventListener("input",()=>{directionSeeking=true;moveDirection=Number(direction.value);degree.textContent=moveDirection+"°"});
+  direction.addEventListener("change",()=>{directionSeeking=false;moveDirection=Number(direction.value);refresh()});
   sweep.addEventListener("change",()=>{moveSweep=sweep.checked;refresh()});
   picker.addEventListener("change",()=>{r24MotionClip=picker.value;r24MotionPhase=0;r24MotionPlaying=!!r24MotionClip;refresh()});
   play.addEventListener("click",()=>{r24MotionPlaying=!r24MotionPlaying;if(r24MotionPlaying&&r24MotionPhase>=1)r24MotionPhase=0;refresh()});
@@ -626,7 +627,7 @@ function init(){
   let seeking=false;
   phase.addEventListener("input",()=>{seeking=true;r24MotionPlaying=false;r24MotionPhase=Number(phase.value)/100;value.textContent=phase.value+"%"});
   phase.addEventListener("change",()=>{seeking=false;refresh()});
-  window.addEventListener("sera-r24-motion",e=>{const d=e.detail;if(seeking||activeTab!=="rig"||d.generation!==r24MotionGeneration||d.clip!==r24MotionClip)return;r24MotionPhase=clamp(Number(d.phase)||0,0,1);r24MotionPlaying=!!d.playing;if(moveSweep&&Number.isFinite(d.direction_deg))moveDirection=Math.round(d.direction_deg)%360;sync()});
+  window.addEventListener("sera-r24-motion",e=>{const d=e.detail;if(seeking||activeTab!=="rig"||d.generation!==r24MotionGeneration||d.clip!==r24MotionClip)return;r24MotionPhase=clamp(Number(d.phase)||0,0,1);r24MotionPlaying=!!d.playing;if(!directionSeeking&&moveSweep&&Number.isFinite(d.direction_deg))moveDirection=Math.round(d.direction_deg)%360;sync()});
   document.addEventListener("visibilitychange",syncMotionVisibility);
   controls.append(play,restart,speed,loopLabel);sync();
   motionField.append(title,picker,controls,phase,value,directionRow,sweepLabel,moveHelp);rigPanel.prepend(motionField);
