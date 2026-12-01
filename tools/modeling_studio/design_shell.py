@@ -202,6 +202,9 @@ def grammar(kind,p):
 def compile_shells(spec,out):
     cfg=spec.get("design_shell")
     if cfg is None: return spec,None
+    if cfg.get("format")=="SERA_ARMOR_BODY_V42":
+        from armor_body import compile_body
+        return compile_body(spec,out)
     require(cfg.get("format")=="SERA_DESIGN_SHELL_V4","invalid design shell format")
     require(spec.get("quad_authoring",{}).get("stage")=="silhouette","initial design studies only")
     require(not spec.get("parts") and not spec.get("edit_session"),"standalone shell design required")
@@ -237,6 +240,9 @@ def compile_shells(spec,out):
     return result,packet
 
 def verify_actual(objects,edit_report,packet,out):
+    if packet.get("format")=="SERA_ARMOR_BODY_REPORT_V42":
+        from armor_body import verify_body
+        return verify_body(objects,edit_report,packet,out)
     nodes={o.name:o for o in objects};rows={};limits=packet["envelope_m"]
     for name,plan in packet["parts"].items():
         obj=nodes[name];meta=edit_report[name];v={meta["vertices"][p.index]:list(p.co) for p in obj.data.vertices}
