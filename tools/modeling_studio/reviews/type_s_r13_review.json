@@ -1,0 +1,63 @@
+{
+  "format": "TYPE_S_R13_REVIEW_V1",
+  "run": 46663024033,
+  "artifact": 15494443697,
+  "source_commit": "b2ab6f0034b9b47aff457d360737249822891c51",
+  "model_sha256": "78157eed794373ff27d6533b6c59b1269052658c9a11efe9f474c149889a2ab1",
+  "meshes": 120,
+  "armor_meshes": 40,
+  "actual_blend_face_arity": {
+    "4": 5586
+  },
+  "triangles": 11172,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "axis_probes": {
+    "passed": 31,
+    "total": 31
+  },
+  "rest_candidates": 223,
+  "rest_class": {
+    "frame_frame": {
+      "surface": 134,
+      "containment": 0
+    },
+    "armor_frame": {
+      "surface": 72,
+      "containment": 2
+    },
+    "armor_armor": {
+      "surface": 15,
+      "containment": 0
+    }
+  },
+  "poses": {
+    "guard": {
+      "candidates": 227,
+      "new_pairs": 4
+    },
+    "stride": {
+      "candidates": 223,
+      "new_pairs": 2
+    },
+    "crouch": {
+      "candidates": 230,
+      "new_pairs": 11
+    },
+    "turn": {
+      "candidates": 303,
+      "new_pairs": 86
+    }
+  },
+  "legs": {
+    "joint_horizontal_axis_error_m": 0,
+    "foot_yaw_deg_R": -7.9999998394819425,
+    "foot_yaw_deg_L": 7.999998734158193,
+    "foot_min_z_m": 0.004120016470551491,
+    "rail_end_height_difference_m": 0,
+    "gap_m": 0.13837039470672607,
+    "opposite_leg_candidates": []
+  },
+  "visual": "Actual eight full views, eighteen isolated armor/frame/group views and ten pose/separation images examined. Visor has continuous broad dark face unlike R09; limb covers restrained and straight. Torso resembles stacked separate disks, abdominal gap excessive, generic repeated box-shaped limbs, ankle gaps pronounced. Shoulder/hip and foot core intersections require individual review, turn adds 86 candidates. Not accepted as final.",
+  "verification": "ZIP digest and 20 review-listed file hashes match, saved BLEND 5586 quads and 31/31 axis probes, Godot imports 120 meshes. Runner knowledge snapshot unavailable; preauthoring connector read recorded. Candidate pairs are not proof of penetration; continuous motion and browser/Android not checked. Source PR1614 conflicted; identical four source files merged through PR1619 without workflow edits."
+}
