@@ -160,20 +160,18 @@ def reference_database() -> dict:
         if variant in parts.setdefault(slot, {}):
             raise ValueError(f"Duplicate authoring variant: {slot}/{variant}")
         parts[slot][variant] = entry
-    # Candidate for the official authoring form only; not a live gameplay item.
-    r24_path = "tools/modeling_studio/torso_r24.json"
-    r24_raw = (ROOT / r24_path).read_bytes()
+    # T03 is now in the live catalog; preserve source/native provenance.
+    r24 = parts["torso"]["C"]
     r24_scene = (HERE / "r24_model.scn").read_bytes()
-    if hashlib.sha256(r24_raw).hexdigest() != "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91":
+    if r24["sha256"] != "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91":
         raise ValueError("R24 model source changed; refresh the native scene before publishing")
-    if "C" in parts["torso"] or "T03" in catalog:
-        raise ValueError("R24 candidate identity collides with live catalog")
-    parts["torso"]["C"] = dict(blueprint_id="T03", name="R24-M2（登録候補）", path=r24_path,
-        sha256=hashlib.sha256(r24_raw).hexdigest(), commit=commit, model_name="R24-M2",
-        element_count=len(json.loads(r24_raw)["parts"]), candidate=True,
+    scene_sha = hashlib.sha256(r24_scene).hexdigest()
+    if scene_sha != "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2":
+        raise ValueError("R24 runtime scene changed; refresh accepted provenance")
+    r24.update(model_name="R24-M2", candidate=False,
         preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
-        native_scene_sha256=hashlib.sha256(r24_scene).hexdigest())
-    profiles["torso"]["C"] = dict(profiles["torso"]["A"])
+        native_scene_sha256=scene_sha,
+        model_fit={"size":143,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
 
 
