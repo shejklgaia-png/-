@@ -7,6 +7,7 @@ const EMBEDDED_SOURCE = preload("res://assets/sera_equipment_data.gd")
 const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
+const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
@@ -34,6 +35,14 @@ const B_SET_TINT: Color = Color(1.0, 0.18, 0.18, 1.0)
 var rig: Node3D
 var available: Dictionary = {}  # set letter -> slot -> Array[MeshInstance3D]
 var selected: Dictionary = {}
+# T03 is still a registration candidate. Explicit nonpersistent motion preview
+# only; do not advertise it as a craftable/owned equipment option yet.
+var r24_motion: R24Motion
+var r24_motion_active: bool = false
+var r24_size: float = 143.0
+var r24_neck: float = 120.0
+var r24_shoulder_mm := Vector3(100, 0, -44)
+var r24_waist_mm := Vector3(0, 4, 34)
 # Katana is right-weapon set K: sheath left, exposed blade right.
 var katana_saya_meshes: Array[MeshInstance3D] = []
 # Only the two meshes UNDER Katana_r_saya depict a blade in the sheath.
@@ -92,6 +101,47 @@ func setup(target_rig: Node3D) -> void:
     _apply_part_visibility()
     _apply_legs_grounding(str(selected.get("legs", "A")))
 
+func get_r24_motion_controller() -> R24Motion:
+    if r24_motion == null:
+        r24_motion = R24Motion.new()
+        if not r24_motion.setup(rig):
+            r24_motion.restore()
+            push_warning("SERA T03: articulation model unavailable")
+    return r24_motion
+
+func set_r24_motion_candidate(enabled: bool, size_pct: float = 143.0,
+        depth_pct: float = 120.0, shoulder_mm: Vector3 = Vector3(100, 0, -44),
+        waist_mm: Vector3 = Vector3(0, 4, 34)) -> bool:
+    if r24_motion != null:
+        r24_motion.restore()
+    r24_motion_active = false
+    if enabled:
+        var controller := get_r24_motion_controller()
+        if not controller.valid:
+            _apply_part_visibility()
+            return false
+        r24_motion_active = true
+        r24_size = size_pct
+        r24_neck = depth_pct
+        r24_shoulder_mm = shoulder_mm
+        r24_waist_mm = waist_mm
+    _apply_part_visibility()
+    refresh_r24_motion()
+    return true
+
+func restore_r24_pose_offsets() -> void:
+    if r24_motion_active:
+        r24_motion.restore_pose_offsets()
+
+func r24_source_position(bone: Node3D) -> Vector3:
+    if r24_motion_active:
+        return r24_motion.source_position(bone)
+    return bone.position
+
+func refresh_r24_motion() -> void:
+    if r24_motion_active:
+        r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm)
+
 func options_for(slot: String) -> Array:
     if not SLOTS.has(slot):
         return []
@@ -131,6 +181,8 @@ func visible_meshes_for(slot: String) -> Array:
     var pieces: Array = []
     if not SLOTS.has(slot) or not two_handed_blocker(slot).is_empty():
         return pieces
+    if slot == "torso" and r24_motion_active:
+        return r24_motion.meshes.duplicate()
     var set_parts: Dictionary = available.get(str(selected.get(slot, "A")), {})
     for candidate in set_parts.get(slot, []):
         if candidate is MeshInstance3D:
@@ -148,6 +200,9 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # saved state invisibly without breaking the visible two-hand weapon.
     if persist and not two_handed_blocker(slot).is_empty():
         return false
+    if slot == "torso" and r24_motion_active:
+        r24_motion.restore()
+        r24_motion_active = false
     selected[slot] = set_id
     _apply_part_visibility()
     if slot == "legs":
@@ -173,7 +228,8 @@ func _apply_part_visibility() -> void:
                 # A normal LEFT WEAPON shield was still rendered over the
                 # Katana saya on Forearm_L. Two-handed occupancy suppresses
                 # ALL regular opposite-hand meshes, not just the UI option.
-                piece.visible = not reserved and set_id == str(selected.get(slot, "A"))
+                piece.visible = not reserved and not (slot == "torso" and r24_motion_active) \
+                    and set_id == str(selected.get(slot, "A"))
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
 
 
