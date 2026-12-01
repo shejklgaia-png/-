@@ -182,6 +182,10 @@ window.addEventListener("message",event=>{
     if(result&&result.type===data.type){pending.delete(data.seq);result.resolve(data)}
     break;
   }
+  case "SERA_PREVIEW_ATTACHMENT_POSE":
+   if(lastRender.mode==="body"&&data.attachment_points?.generation===lastRender.r24_motion_generation)
+    window.dispatchEvent(new CustomEvent("sera-attachment-points",{detail:data.attachment_points}));
+   break;
   case "SERA_PREVIEW_MOTION":
    if(lastRender.mode==="body"&&data.generation===lastRender.r24_motion_generation&&data.clip===lastRender.r24_motion_clip){
     if(Number.isFinite(data.phase))lastRender.r24_motion_phase=data.phase;
