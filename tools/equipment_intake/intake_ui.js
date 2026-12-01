@@ -33,8 +33,8 @@ function effectiveWeight(){
  return mass;
 }
 const zeroOffset=()=>({x:0,y:0,z:0});
-const r24DefaultShoulder=()=>({...DB.parts.torso.C.model_fit?.shoulder??{x:100,y:0,z:-44}});
-const r24DefaultWaist=()=>({...DB.parts.torso.C.model_fit?.waist??{x:0,y:4,z:34}});
+const r24DefaultShoulder=()=>({... (DB.parts.torso?.C?.model_fit?.shoulder??{x:100,y:0,z:-44})});
+const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z:34})});
 let shoulderOffset=zeroOffset(),waistOffset=zeroOffset();
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
