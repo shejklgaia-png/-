@@ -34,13 +34,14 @@ function effectiveWeight(){
 }
 const zeroOffset=()=>({x:0,y:0,z:0});
 let shoulderOffset=zeroOffset(),waistOffset=zeroOffset();
+let r24MotionClip="",r24MotionPhase=0;
 const isR24=()=>slot==="torso"&&selected.torso==="C";
 function r24Fit(){const saved=partDrafts.get("torso/C");return {r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??zeroOffset()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??zeroOffset()))}};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
  return window.SERA_INTAKE_RENDER?.render(activePreviewMode(),selected,
-   sizeMultiplier(),keepAspect,slot,r24Fit()).catch(console.warn) ?? Promise.resolve();
+   sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:r24MotionClip,r24_motion_phase:r24MotionPhase}).catch(console.warn) ?? Promise.resolve();
 }
 function withStagedPreview(operation){
  const panel=$("intake-viewer-card");
@@ -101,6 +102,7 @@ function renderSize(){
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
  $("r24AttachmentField").hidden=!isR24();
+ if($("r24MotionField"))$("r24MotionField").hidden=selected.torso!=="C";
  for(const [kind,values] of [["shoulder",shoulderOffset],["waist",waistOffset]])for(const axis of ["x","y","z"]){const id=kind+"_"+axis;$(id).value=values[axis];$(id+"Value").textContent=values[axis]+" mm";}
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
@@ -332,7 +334,21 @@ function renderPickers(){
 function init(){
  // Move only controls; the live Godot iframe stays mounted in its original card.
  const rigPanel=document.querySelector('[data-section="rig"]');
- if(rigPanel)rigPanel.append($("intake-picker"));
+ if(rigPanel){
+  const motionField=document.createElement("div");motionField.id="r24MotionField";motionField.hidden=true;
+  const title=document.createElement("div");title.className="subhead";title.textContent="R24 可動連動（実モーション）";
+  const picker=document.createElement("select");picker.setAttribute("aria-label","可動連動モーション");
+  for(const [key,label] of [["","NEXUS 立ち姿"],["Wait_motion","待機"],["run_front_original","前走り"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
+   const o=document.createElement("option");o.value=key;o.textContent=label;picker.append(o);
+  }
+  const phase=document.createElement("input");phase.type="range";phase.min=0;phase.max=100;phase.step=1;phase.value=0;phase.disabled=true;phase.setAttribute("aria-label","モーションの進行位置");
+  const value=document.createElement("output");value.textContent="0%";
+  picker.addEventListener("change",()=>{r24MotionClip=picker.value;phase.disabled=!r24MotionClip;renderActivePreview()});
+  phase.addEventListener("input",()=>{r24MotionPhase=Number(phase.value)/100;value.textContent=phase.value+"%"});
+  phase.addEventListener("change",()=>renderActivePreview());
+  motionField.append(title,picker,phase,value);rigPanel.prepend(motionField);
+  rigPanel.append($("intake-picker"));
+ }
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
  $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
