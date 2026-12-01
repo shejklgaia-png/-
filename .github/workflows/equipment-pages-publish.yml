@@ -13,6 +13,9 @@ on:
       - 'scripts/sera_equipment*.gd'
       - 'scripts/sera_grave*.gd'
       - 'scripts/sera_rig.gd'
+      - 'scripts/sera_flat_armor_shader.gd'
+      - 'tools/modeling_studio/native_preview/torso_articulation.gd'
+      - 'tools/modeling_studio/torso_r24.json'
       - 'assets/grave_h05/**'
       - 'models/**'
 
@@ -78,6 +81,8 @@ jobs:
               html = html.replace(f'src="./{js}"', f'src="./{js}?v={sha}"')
           html = html.replace("</head>", f'<meta name="sera-build" content="{sha}"></head>')
           p.write_text(html, "utf-8")
+          (site / "build-version.json").write_text(__import__("json").dumps({"commit": sha, "site": "SERA equipment intake"}) + "\n", "utf-8")
+          print("SERA_EQUIPMENT_PUBLISH_COMMIT", sha)
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -92,6 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -112,7 +118,10 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 15); do
-            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages")] | length' || echo 0)"
+            if ! count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages")] | length')"; then
+              echo "::error::Cannot read Pages artifact index; check Actions read permission"
+              exit 1
+            fi
             if [ "$count" = 1 ]; then
               sleep 12
               exit 0
@@ -127,3 +136,11 @@ jobs:
           exit 1
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Record deployed revision
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          echo "### SERA equipment publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Page: $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Version: ${PAGE_URL%/}/build-version.json" >> "$GITHUB_STEP_SUMMARY"
