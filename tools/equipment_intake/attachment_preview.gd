@@ -19,6 +19,7 @@ var owner_offsets: Dictionary = {}
 var owner_slot: String = "head"
 var point_mode: bool = true
 var confirmed_mode: bool = false
+var confirmed_revision: int = -1
 var draft_offset: Vector3 = Vector3.ZERO
 var local_contract: bool = false
 var fit_shifts: Dictionary = {}
@@ -44,6 +45,7 @@ func configure(raw: Variant, enabled: bool) -> void:
     fit_shifts.clear()
     point_mode = true
     confirmed_mode = false
+    confirmed_revision = -1
     draft_offset = Vector3.ZERO
     input_limit = 1000.0 if active and int(raw.get("version",0)) == 2 else 500.0
     offsets.clear()
@@ -60,6 +62,8 @@ func configure(raw: Variant, enabled: bool) -> void:
                 owner_slot = "head"
             var mode: String = str(raw.get("preview_mode","point"))
             confirmed_mode = mode == "confirmed"
+            if confirmed_mode:
+                confirmed_revision = int(raw.get("confirmed_revision",-1))
             point_mode = mode == "point"
             var draft: Variant = raw.get("draft_offset_mm",{})
             if confirmed_mode and draft is Dictionary:
