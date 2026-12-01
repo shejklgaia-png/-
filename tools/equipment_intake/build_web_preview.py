@@ -288,16 +288,152 @@ body.intake-rig-workspace #intake-picker{border-top:1px solid #55798a;margin-top
 }
 
 """
+    extra_css += """
+
+/* Mobile-first equipment workspace — shared color tokens, readable touch targets. */
+:root{color-scheme:dark;--ui-bg:#0c151d;--ui-panel:#152631;--ui-input:#101f29;--ui-line:#55798a;--ui-text:#eef6f8;--ui-muted:#b1c9d4;--ui-accent:#9be4f4;--ui-nav-height:108px}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--ui-bg);-webkit-text-size-adjust:100%}
+body{background:var(--ui-bg);color:var(--ui-text);font-size:14px;line-height:1.5}
+body>header{padding:12px 16px;border-bottom:1px solid var(--ui-line);background:#101e28;min-width:0}
+header .title{font-size:21px;letter-spacing:1px;line-height:1.25}
+header .title span{font-size:13px;letter-spacing:0;color:var(--ui-muted)}
+header .tag{font-size:10px;white-space:nowrap}
+#intake-main{width:min(100%,1120px);min-width:0;padding:12px;gap:12px}
+#intake-main .card{background:var(--ui-panel);border:1px solid #385363;border-radius:10px;min-width:0;box-shadow:none;padding:14px;clip-path:none}
+#intake-main h2{display:block;font-size:17px;letter-spacing:.2px;color:var(--ui-text);margin:0 0 14px;padding:0 0 9px;border-bottom:1px solid var(--ui-line)}
+#intake-main h3{font-size:15px;color:var(--ui-text);margin:18px 0 8px}
+#intake-main .subhead{font-size:14px;color:var(--ui-accent);letter-spacing:0;margin:18px 0 7px}
+#intake-main .helper,#intake-main .notice,#intake-main .loaded-note{font-size:13px;line-height:1.6;color:var(--ui-muted);overflow-wrap:anywhere}
+#intake-main .loaded-note{background:#10212b;border-left:2px solid var(--ui-line);padding:9px 10px;margin:10px 0}
+#intake-main button,#intakeTabs button,#partContext select{font:inherit;letter-spacing:0;clip-path:none;border-radius:7px;min-height:44px;padding:8px 12px;line-height:1.3}
+#intake-main button{background:#233e4d;border:1px solid #5b7e8e;color:var(--ui-text)}
+#intake-main button.primary{background:#8bd5e8;color:#10212c;border-color:#8bd5e8;font-weight:750}
+#intake-main button:disabled{opacity:.45;cursor:default}
+#intake-main input:not([type=range]):not([type=checkbox]):not([type=radio]),#intake-main select,#intake-main textarea,#partContext select{background:var(--ui-input);color:var(--ui-text);border:1px solid #527184;border-radius:7px;padding:9px;min-height:44px;font-size:16px;min-width:0;max-width:100%}
+#intake-main input[type=checkbox],#intake-main input[type=radio]{width:22px;height:22px;flex:0 0 22px;vertical-align:middle;margin:0 4px;accent-color:#8bd5e8}
+#intake-main input[type=range]{min-height:44px;accent-color:#8bd5e8}
+#intake-main label{color:var(--ui-text);font-size:14px}
+#intake-main :focus-visible,#intakeTabs :focus-visible,#partContext :focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+#intake-main .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#intake-main .actions{gap:8px}
+#intake-main .field{grid-template-columns:minmax(80px,1fr) minmax(0,1.7fr) minmax(60px,.7fr);gap:8px;margin:8px 0;min-height:48px}
+#intake-main .field output{font-size:13px;overflow-wrap:anywhere;color:var(--ui-accent)}
+#intake-main .ratioNumber{width:100%;max-width:100%;text-align:right}
+#intake-main .formItem{grid-template-columns:100px minmax(0,1fr);margin:12px 0}
+#intake-main .formItem input,#intake-main .formItem select{width:100%}
+#intakeTabs{width:min(100%,1120px);max-width:none;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:8px 12px}
+#intakeTabs button{color:var(--ui-muted);background:#162a36;border:1px solid #385363;font-size:13px;white-space:normal;min-width:0}
+#intakeTabs button.active{color:#10212c;background:var(--ui-accent);border-color:var(--ui-accent);font-weight:750}
+#partContext{display:flex;align-items:center;gap:10px;max-width:1120px;width:100%;margin:0 auto;padding:7px 12px;background:#101e28;border-bottom:1px solid #385363;min-width:0}
+#partContext label{font-size:12px;color:var(--ui-muted);white-space:nowrap}
+#partContext select{flex:1;max-width:100%;width:0;min-height:40px}
+#intake-main #intake-viewer-card{min-width:0}
+#intake-main #intake-viewer-card .viewer-top{gap:7px;min-width:0}
+#intake-main #intake-viewer-card .viewer-top h2{margin:0;border:0;font-size:14px;padding:0}
+#intake-main #modelTitle{font-size:12px;color:var(--ui-muted);overflow-wrap:anywhere}
+#intake-main .viewer{border-radius:6px;overflow:hidden}
+#intake-main #status{font-size:12px;line-height:1.4}
+#intake-main #statRows{max-height:none;overflow:visible}
+#intake-main .statHead{display:none}
+#intake-main #statRows .statrow{grid-template-columns:minmax(0,1fr) minmax(76px,auto);gap:3px 12px;min-height:66px;padding:8px 0;border-bottom:1px solid #385363}
+#statRows .statrow:not(.classrow):not(.zeroStat)>span{grid-column:1;grid-row:1;font-weight:600;color:var(--ui-text)}
+#statRows .statrow:not(.classrow):not(.zeroStat)>output{grid-column:2;grid-row:1;font-size:15px;font-weight:700;color:var(--ui-accent)}
+#statRows .statrow:not(.classrow):not(.zeroStat)>input[type=range]{grid-column:1;grid-row:2}
+#statRows .statrow:not(.classrow):not(.zeroStat)>input[type=number]{grid-column:2;grid-row:2;width:84px;justify-self:end}
+#intake-main #statRows .statrow.classrow,#intake-main #statRows .statrow.zeroStat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#intake-main #statRows .statrow.classrow .wide{grid-column:1/-1}
+#intake-main #statRows .statrow.disabled{display:none}
+#intake-main .massReadout{font-size:14px;background:#10212b;padding:10px;border-radius:7px}
+#intake-main #specialEffect{min-height:110px;font-size:16px}
+#intake-main .materialRow{grid-template-columns:minmax(0,1fr) 76px 60px;gap:6px}
+#intake-main #addMaterial{width:100%}
+#intake-main .pickRow{grid-template-columns:80px minmax(0,1fr);padding:5px 0}
+#intake-main .pickDropdown summary{min-height:44px;border-radius:7px;font-size:14px}
+#intake-main .pickerMenu{max-height:240px}
+#intake-main .pickerMenu button{white-space:normal}
+#intake-main #radar,#intake-main #distribution{width:100%!important;height:auto!important;max-width:100%;border-radius:7px}
+#intake-main #distLegend{grid-template-columns:repeat(2,minmax(0,1fr))}
+#intake-main .distLegendRow{font-size:12px}
+#intake-main #batchSearch{width:100%;margin:4px 0 8px}
+#batchCount{background:#10212b;border-radius:7px;padding:9px;font-weight:600;color:var(--ui-accent)}
+#batchList{display:grid;gap:6px;margin:8px 0 14px}
+#batchList .batchRow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid #3f5c6b;border-radius:8px;padding:7px;background:#11232e}
+#batchList .batchRow.is-selected{border-color:#8bd5e8;background:#1a3542}
+#batchList .batchCheck{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+#batchList .batchIdentity{display:grid;gap:2px;min-width:0}
+#batchList .batchIdentity strong{font-size:15px;overflow-wrap:anywhere}
+#batchList .batchIdentity small{color:var(--ui-muted);font-size:12px}
+#batchList .batchIdentity em{font-size:12px;font-style:normal;color:var(--ui-accent)}
+#batchList .batchRow button{padding:6px 10px}
+#batchList .batchRow .batchRemove{grid-column:2/-1;justify-self:end;min-height:44px}
+.batchSection{border:1px solid #385363;border-radius:9px;padding:12px;background:#10212b;margin:12px 0}
+#intake-main .batchSection h3{margin:0 0 8px}
+#batchStat,#batchValue,#batchApply,#batchDownload{width:100%;margin-top:6px}
+#batchReview,#intakeReview{margin:10px 0;min-width:0}
+#batchReview summary,#intakeReview summary{cursor:pointer;padding:12px 4px;color:var(--ui-muted);min-height:44px}
+#batchText,#exportText,#presetText{height:180px;max-width:100%;font-size:12px!important;white-space:pre;overflow:auto}
+#intake-main .stageActions{display:grid!important;grid-template-columns:1fr;gap:8px!important;background:#10212b;border:1px solid #55798a;border-radius:9px;padding:12px}
+#intake-main .stageActions button{width:100%;grid-row:1}
+#intake-main .stageActions label{display:flex;align-items:center;gap:7px;min-height:44px}
+#intake-main .batchGroupTitle{margin:8px 0 3px;font-size:13px;color:var(--ui-muted);font-weight:700}
+body.intake-rig-workspace>header{padding:6px 12px}
+body.intake-rig-workspace #partContext{flex:0 0 auto;padding-block:4px}
+body.intake-rig-workspace #intake-main>[data-section="rig"]{padding:10px}
+body.intake-rig-workspace [data-section="rig"] .field{min-height:48px;margin:4px 0;grid-template-columns:minmax(72px,1fr) minmax(0,1.5fr) minmax(56px,.65fr)}
+body.intake-rig-workspace [data-section="rig"] .field:has(>input:nth-of-type(2)):has(>output){grid-template-columns:minmax(72px,1fr) minmax(0,1.5fr) 76px}
+body.intake-rig-workspace [data-section="rig"] .field:has(>input:nth-of-type(2)):has(>output)>output{display:none}
+body.intake-rig-workspace [data-section="rig"] .field input[type=range]{min-height:44px}
+body.intake-rig-workspace [data-section="rig"] .ratioNumber{min-height:44px;width:100%}
+body.intake-rig-workspace [data-section="rig"] h2{font-size:16px}
+body.intake-rig-workspace [data-section="rig"] .helper,body.intake-rig-workspace #r24AttachmentField>.helper{font-size:12px}
+body.intake-rig-workspace #intake-main #intake-viewer-card{padding:6px}
+body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,600px,max(1px,calc(100cqh - 100px)))}
+@media(max-width:1000px){
+ body:not(.intake-rig-workspace){padding-bottom:calc(var(--ui-nav-height) + env(safe-area-inset-bottom))}
+ body>header{padding:9px 12px}
+ header .tag{display:none}
+ body>#intakeTabs,body.intake-rig-workspace>#intakeTabs{position:fixed;bottom:0;left:0;right:0;top:auto;z-index:20;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#0d1b25;border-top:1px solid var(--ui-line);overflow:visible}
+ body>#intakeTabs button,body.intake-rig-workspace>#intakeTabs button{font-size:12px;min-height:44px;padding:5px 2px;white-space:normal}
+ #intake-main{display:flex;flex-direction:column;padding:8px;gap:8px}
+ #intake-main>.card{width:100%}
+ #intake-main .card{padding:12px}
+ #intake-main #intake-viewer-card{position:relative;top:auto}
+ #intake-main .viewer{width:min(100%,48dvh);max-width:100%}
+ #intake-main #intake-controls{width:100%}
+ #intake-main .statsPreviewHeader{gap:10px}
+ #intake-main #statsPartPreview{width:88px;height:88px;flex-basis:88px}
+ #partContext{padding:6px 8px;gap:6px}
+ #partContext select{font-size:14px;min-height:40px}
+ body.intake-rig-workspace{padding-bottom:calc(var(--ui-nav-height) + env(safe-area-inset-bottom))}
+ body.intake-rig-workspace #intake-main{display:grid;padding:6px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 82px)))}
+}
+@media(max-width:1000px) and (orientation:portrait){
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
+ body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
+}
+@media(max-width:1000px) and (orientation:landscape){
+ :root{--ui-nav-height:56px}
+ body>#intakeTabs,body.intake-rig-workspace>#intakeTabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 65px)))}
+}
+@media(max-width:360px){
+ #intake-main .formItem{grid-template-columns:1fr;gap:4px}
+ #intake-main .materialRow{grid-template-columns:minmax(0,1fr) 64px 54px}
+ #intake-main .materialRow button{padding:4px}
+ #intake-main .field{grid-template-columns:72px minmax(0,1fr) 60px;gap:5px}
+}
+
+"""
     html_document = (
         '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<title>SERA | GODOT EQUIPMENT INTAKE</title>'
         '<style>' + css + extra_css + '</style></head><body>'
-        '<header><div class="title">SERA <span>EQUIPMENT INTAKE</span></div>'
+        '<header><div class="title">SERA <span>装備登録・編集</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
-        '<aside style="padding:10px 14px;border-bottom:1px solid #55798a">'
-        '<a href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html">新規胴体 R24-M2：旧専用受付（予備）</a>'
-        '<small>（本編未登録の候補）</small></aside>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout
         + panels.group(0).replace('id="sizeEffective">100%</output></div>', 'id="sizeEffective">100%</output></div><div id="neckDepthField" hidden><div class="field"><label for="neckDepth">首の埋まり</label><input id="neckDepth" type="range" min="-100" max="300" step="5" value="120"><output id="neckDepthValue">120%</output></div><p class="helper">R24標準深さ100%・0%はリング上端・負値は上方向。初期120%。</p></div><div id="r24AttachmentField" hidden><div class="subhead">肩・腰の接続位置</div><p class="helper">肩（左右対称）</p><div class="field"><label for="shoulder_x">肩幅（片側）</label><input id="shoulder_x" type="range" min="-100" max="100" step="1" value="0"><output id="shoulder_xValue">0 mm</output></div><div class="field"><label for="shoulder_y">肩の上下</label><input id="shoulder_y" type="range" min="-100" max="100" step="1" value="0"><output id="shoulder_yValue">0 mm</output></div><div class="field"><label for="shoulder_z">肩の前後</label><input id="shoulder_z" type="range" min="-100" max="100" step="1" value="0"><output id="shoulder_zValue">0 mm</output></div><p class="helper">腰（胴体の接続位置）</p><div class="field"><label for="waist_x">腰の左右</label><input id="waist_x" type="range" min="-100" max="100" step="1" value="0"><output id="waist_xValue">0 mm</output></div><div class="field"><label for="waist_y">腰の上下</label><input id="waist_y" type="range" min="-100" max="100" step="1" value="0"><output id="waist_yValue">0 mm</output></div><div class="field"><label for="waist_z">腰の前後</label><input id="waist_z" type="range" min="-100" max="100" step="1" value="0"><output id="waist_zValue">0 mm</output></div><p class="helper">肩幅＋は外側、上下＋は上、前後＋は前。腰の左右＋はモデルの＋X方向。腰は脚を固定して胴体・頭・腕を移動。全身で確認してください。</p><button type="button" id="r24AttachmentReset">肩・腰の位置をリセット</button></div>') + reference
         + '<script src="./godot_bridge.js"></script>'
