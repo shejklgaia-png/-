@@ -127,8 +127,8 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
-    r24 = R24Candidate.new()
-    if not r24.setup(rig):
+    r24 = handler.call("get_r24_motion_controller") as R24Candidate
+    if r24 == null or not r24.valid:
         push_warning("R24 candidate unavailable; do not advertise it")
     _apply_preview_standing_pose()
     _cache_native_transforms()
@@ -311,6 +311,7 @@ func _fit_full_body_clearance() -> void:
 func _apply_equipment() -> void:
     if handler == null:
         return
+    handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
     if r24 != null:
         r24.restore()
@@ -340,11 +341,15 @@ func _apply_equipment() -> void:
                             piece.visible=false
     _apply_edit_size()
     _fit_full_body_clearance()
-    if candidate and (view_mode == "body" or editing_slot == "torso"):
+    if candidate and view_mode == "body":
+        # Same controller and final-pose hooks as the staged game runtime.
+        handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
+            r24_shoulder_mm, r24_waist_mm)
+    elif candidate and editing_slot == "torso":
         for piece in _mesh_in_slot("torso","A"):
             if piece is MeshInstance3D:
                 piece.hide()
-        r24.apply_fit(r24_size,r24_neck,view_mode == "body",r24_shoulder_mm,r24_waist_mm)
+        r24.apply_fit(r24_size,r24_neck,false,r24_shoulder_mm,r24_waist_mm)
     _apply_frame()
 
 func _apply_frame() -> void:
