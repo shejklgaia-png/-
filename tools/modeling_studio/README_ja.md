@@ -399,3 +399,11 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 - build.pyは `shape_hierarchy_review.json` を未審査の状態で生成する。審査者が実レンダーとレポートを確認して、別々のtechnical_reviewと全実メッシュ部品のcriteriaに観察内容・合否を記入。各部品に異なる2方向以上（斜め1方向・clay1枚以上）の実画像名を記録する。見えない部品は承認せず、単独制作・撮影を優先。却下時は修正指示と維持条件を記録し、planes等の必要な前工程から新規出力先に再制作。実戦サイズ相当の判読性はdetailの目視項目で、実機描画確認とは異なる。
 - `python3 tools/modeling_studio/shape_hierarchy_review.py OUTPUT/shape_hierarchy_review.json` は記入済み審査と原本・証拠ハッシュを照合し、未審査・不合格・欠落のblockersと部品別のreworkを返す。合格を自動生成しない。後工程はこの審査JSONを既存prior_reviewに指定する。detailの承認も同コマンドで確認し、別の正式納品ゲートは維持。complete.jsonは制作出力完了のみで、造形承認を意味しない。
 - ナレッジ `2026-12-02-02-modeling` に基づく。技術審査と美観審査を分離するだけで、自動造形・美観判定・独立審査の実在証明は行わない。実行時のゲーム負荷は追加しない。V4の稜線・薄板外殻生成とは別責務。ソース段階で、実制作による検証は未実施。
+
+
+## 造形差し戻し→具体編集 V1（2026-12-02）
+- `shape_repair.py packet REVIEW OUT_JSON` は形状階層の rejected 審査と封印済みquad_evidence/実Blender ID/編集チェックポイントを照合し、部品・項目別の観察/修正指示/保持条件と対象頂点座標・面/辺ID・計測値を提示。レビューには実画像（斜め・clayを含む2方向以上）が必要。自由文から座標や対象IDを推測しない。
+- packetを複製して修正対象findingsを選び、operationsと固定頂点/辺、最大変位mを明示する。通常メッシュ: move_vertices(ids,delta_m)、move_ridge(ids=辺ID,delta_m)、flatten_face(ids=面ID,origin_m,normal)、scale_section(ids=頂点ID,axis,center_m,scale)。各operationにrecipeを指定。修正対象のみ動かし、その他を固定、既存制約トランザクションで平面性・辺比・面向き・変位を事前評価し不成立時は候補生成停止。
+- V4薄板は直接編集へ流さず、元のsheets（grammarは明示展開）から ridge_height(section,value_m)、rail_position(section,rail,value_m)、fold_angle(band=[隣接rail名2個],angle_deg) で再生成。固定頂点IDと最大変位m必須。板厚・開口・外形範囲・離隔・面接続を維持し、既存V4実メッシュ検査も再制作時に使用する。変更対象の形状によっては不成立となる。
+- `shape_repair.py plan REVIEW EDITED_PACKET OUT_DIR` は新規出力先にcandidate.jsonとrepair_manifest.jsonを保存。旧原本・レビューは変更しない。実際の制作は従来のbuild.py経由で別出力先へ。修正対象/未対応指摘/ハッシュ/事前評価を残し、実レンダー後に同じカメラ条件で再審査する。自動承認・自動採用なし。
+- 初期シルエット段階の単独ID付きチェックポイントのみ対応。後段、パーファク、IDなし、固定カメラなしは拒否し、個別再設計を必要とする。操作選択と寸法は監修者の判断。既存ナレッジ2026-12-02-02-modeling、2026-12-02-manual-shared-quad-planarityに基づく。実制作・実行検証未実施。
