@@ -18,7 +18,7 @@ const ATTACHMENT_LABELS={torso:"胴体（腰接続）",arms_l:"左腕（肩）",
 const ATTACHMENT_KEYS=Object.keys(ATTACHMENT_LABELS);
 const ATTACHMENT_LIMIT=500;
 const attachmentDrafts=new Map(),confirmedAttachments=new Map();
-let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0;
+let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentRevision=0,attachmentAppliedRevision=-1;
 const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
 function confirmedAttachment(s=slot,v=selected[s]){
  const key=s+"/"+v;
@@ -33,7 +33,10 @@ function partAttachmentDraft(s=slot,v=selected[s]){
 function attachmentDirty(k=attachmentFocus){const a=partAttachmentDraft()[k],b=confirmedAttachment()[k];return !!a&&!!b&&["x","y","z"].some(axis=>a[axis]!==b[axis]);}
 function confirmAttachment(){
  const point=attachmentFocus;
+ if(!attachmentDirty(point))return;
  confirmedAttachment()[point]={...partAttachmentDraft()[point]};
+ attachmentRevision++;
+ attachmentReport={};
  // A previously staged batch entry must not retain the former connector value.
  const source=activePart(),record=batchQueue.get(source.blueprint_id),baseline=batchBaselines.get(slot+"/"+selected[slot]);
  if(record&&baseline){
@@ -52,8 +55,9 @@ function attachmentFit(){
 }
 function assemblyAttachmentFit(){
  const owners=Object.fromEntries(Object.keys(PART_POINTS).map(s=>[s,Object.fromEntries(Object.entries(confirmedAttachment(s,selected[s])).map(([k,v])=>[k,{...v}]))]));
+ if(!PART_POINTS[slot].includes(attachmentFocus))attachmentFocus=PART_POINTS[slot][0];
  const draft={...partAttachmentDraft()[attachmentFocus]};
- return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft}};
+ return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft,confirmed_revision:attachmentRevision}};
 }
 function refreshAttachmentPanel(){
  const panel=$("torsoAttachmentPoints");if(!panel)return;
@@ -69,7 +73,7 @@ function refreshAttachmentPanel(){
  const saved=confirmedAttachment()[attachmentFocus],dirty=attachmentDirty();
  $("attachmentConfirm").disabled=!dirty;
  $("attachmentCancel").disabled=!dirty;
- $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":"確定値を使用中")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
+ $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":attachmentAppliedRevision===attachmentRevision?"確定値を装着中":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
  $("attachmentReference").textContent="確定点（表示座標）: "+coord(report?.reference_mm)+" ｜ 編集点（表示座標）: "+coord(report?.position_mm);
@@ -113,7 +117,7 @@ function initAttachmentPanel(rigPanel){
  const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  buttons.append(confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
- window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
+ window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentAppliedRevision=e.detail.confirmed_revision;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
 }
 
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
