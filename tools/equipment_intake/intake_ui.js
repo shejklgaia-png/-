@@ -343,7 +343,7 @@ function resetDraftForPart(){
  if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(slot==="torso"&&baseline.model.attachment_points){for(const k of ATTACHMENT_KEYS)baseline.model.attachment_points.offsets_mm[k]={x:0,y:0,z:0};}batchBaselines.set(key,baseline);}
  const saved=partDrafts.get(key);
  if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};boosterOffset={...(saved.booster??zeroOffset())};}
- applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
+ if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
 }
 function buildOutputData(includeRender=true){
@@ -431,7 +431,7 @@ function batchStore(record){
  const id=record.equipment.blueprint_id;
  if(Object.keys(record.changes).length)batchQueue.set(id,record);else batchQueue.delete(id);
 }
-function stageCurrent(includeIcon=false){
+function stageCurrent(includeIcon=false,replaceRecipe=false,replaceEffect=false){
  const source=activePart(),key=slot+"/"+selected[slot];
  if(source.candidate||$("blueprint").value.trim()!==source.blueprint_id){batchStatus="既存パーツのIDを保持してください。新規登録は通常のEXPORTを使用します。";renderBatch();return false;}
  if(!$("equipName").value.trim()){batchStatus="装備名を入力してください。";renderBatch();return false;}
@@ -451,10 +451,10 @@ function stageCurrent(includeIcon=false){
   }else if(Object.hasOwn(baseline.model,k))batchPut(record,"model."+k,baseline.model[k],value,{before_kind:"editor_initial_value"});
  }
  // Existing recipe/effects are not supplied by the catalog. Empty initial values are not authoritative.
- if(now.recipe.length)record.changes.recipe={before:null,after:now.recipe,before_kind:"verify_main",operation:"replace_explicit"};
- else delete record.changes.recipe;
- if(now.special_effects.description.trim())record.changes.special_effects={before:null,after:now.special_effects,before_kind:"verify_main",approval_required:true};
- else delete record.changes.special_effects;
+ if(now.recipe.length||replaceRecipe)record.changes.recipe={before:null,after:now.recipe,before_kind:"verify_main",operation:"replace_explicit"};
+ else if(!record.changes.recipe||record.changes.recipe.after.length)delete record.changes.recipe;
+ if(now.special_effects.description.trim()||replaceEffect)record.changes.special_effects={before:null,after:now.special_effects,before_kind:"verify_main",approval_required:true};
+ else if(!record.changes.special_effects||record.changes.special_effects.after.description.trim())delete record.changes.special_effects;
  if(includeIcon&&now.render_preset_text)record.changes.render_preset_text={before:null,after:now.render_preset_text,before_kind:"verify_main",operation:"request_capture"};
  batchStore(record);rememberDraft();
  batchStatus=source.blueprint_id+"：変更 "+Object.keys(record.changes).length+"項目を反映しました。";
@@ -473,7 +473,7 @@ function applyQueuedStats(s,v){
 }
 function openBatchPart(item){
  rememberDraft();slot=item.s;selected[slot]=item.v;$("slot").value=slot;attachmentReport={};
- resetDraftForPart();applyQueuedStats(item.s,item.v);renderStats();renderPickers();setTab("setup");
+ resetDraftForPart();renderPickers();setTab("setup");
 }
 function batchPayload(){
  return "SERA_EQUIPMENT_BATCH_UPDATE_V1\n"+JSON.stringify({format:"SERA_EQUIPMENT_BATCH_UPDATE_V1",version:1,handoff:{repository:"https://github.com/shejklgaia-png/-",branch:"main",guide:"docs/SERA_EQUIPMENT_CROSS_CHAT_HANDOFF_ja.md",instruction:"既存装備の変更項目だけを一括反映。最新mainのID・原本SHA・変更前値を照合し、競合は報告。未承認分類・効果は確定しない。既存ID・UID・モデル・セーブを維持。ゲームCI・テスト禁止を遵守。"},updates:[...batchQueue.values()]},null,2);
@@ -523,7 +523,9 @@ function initBatch(){
  const output=document.querySelector('[data-section="output"]');
  const group=document.createElement("div");group.style.cssText="margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center";
  const mark=document.createElement("input");mark.type="checkbox";const label=document.createElement("label");label.append(mark," アイコン撮影設定も更新する");
- const stage=document.createElement("button");stage.type="button";stage.className="primary";stage.textContent="既存パーツの変更を一括リストに追加";stage.onclick=()=>{if(stageCurrent(mark.checked)){mark.checked=false;setTab("batch");}else $("intakeMessage").textContent=batchStatus;};group.append(stage,label);output.prepend(group);
+ const recipeMark=document.createElement("input");recipeMark.type="checkbox";const recipeLabel=document.createElement("label");recipeLabel.append(recipeMark," 空のレシピも明示適用");
+ const effectMark=document.createElement("input");effectMark.type="checkbox";const effectLabel=document.createElement("label");effectLabel.append(effectMark," 空の特殊効果も変更提案");
+ const stage=document.createElement("button");stage.type="button";stage.className="primary";stage.textContent="既存パーツの変更を一括リストに追加";stage.onclick=()=>{if(stageCurrent(mark.checked,recipeMark.checked,effectMark.checked)){mark.checked=recipeMark.checked=effectMark.checked=false;setTab("batch");}else $("intakeMessage").textContent=batchStatus;};group.append(stage,label,recipeLabel,effectLabel);output.prepend(group);
  $("batchSearch").oninput=e=>{batchFilter=e.target.value;renderBatch();};
  $("batchAll").onclick=()=>{const term=batchFilter.trim().toLowerCase();for(const {s,p} of batchParts)if(!term||[p.name,p.blueprint_id,SLOT_NAMES[s]].join(" ").toLowerCase().includes(term))batchSelected.add(p.blueprint_id);renderBatch();};
  $("batchNone").onclick=()=>{batchSelected.clear();renderBatch();};
