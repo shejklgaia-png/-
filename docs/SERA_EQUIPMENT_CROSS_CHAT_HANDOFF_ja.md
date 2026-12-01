@@ -41,5 +41,5 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 
 ## BST-S01 R03 背面装着候補
 - B03/booster:C は正式ゲームカタログ未登録の設定候補。正本 `tools/modeling_studio/type_s_booster_r03.json` と実GLB `tools/equipment_intake/bst_s01_r03.glb` を照合する。初期性能は標準Aを100%とする編集用仮値で、ゲーム本体は変更しない。
-- `model.booster_offset_mm` と `booster_size_percent` をEXPORTとアイコン設定で保持する。Chest/BOOSTER_A位置基準、非拡大mm、+X、+Y上、+Z入力は前(-Z)。範囲各軸±100mm。R03ネイティブ寸法を100%とする均一倍率。プレビュー確認は本編装着の確定を示さない。
+- `model.booster_offset_mm` と `booster_size_percent` をEXPORTとアイコン設定で保持する。Chest/BOOSTER_A位置基準、非拡大mm、+X、+Y上、+Z入力は前(-Z)。範囲各軸±500mm（1mm刻み・数値直接入力可）。R03ネイティブ寸法を100%とする均一倍率。プレビュー確認は本編装着の確定を示さない。
 - 既存後端の水色開口は排気口、推進FXは左右下面スラスターへ。FX、性能、レシピ、正式カラーリング・アイコン・実装着干渉はユーザー設定後に扱う。

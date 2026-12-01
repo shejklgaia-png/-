@@ -502,10 +502,10 @@ func _apply_frame() -> void:
         maxf(size_max,0.00001)*camera_zoom)
     orbit.position=Vector3(camera_pan.x,camera_pan.y,0.0)
 
-func _fit_offset_mm(raw: Variant) -> Vector3:
+func _fit_offset_mm(raw: Variant, limit: float = 100.0) -> Vector3:
     if not raw is Dictionary:
         return Vector3.ZERO
-    return Vector3(clampf(float(raw.get("x",0)),-100.0,100.0),clampf(float(raw.get("y",0)),-100.0,100.0),clampf(float(raw.get("z",0)),-100.0,100.0))
+    return Vector3(clampf(float(raw.get("x",0)),-limit,limit),clampf(float(raw.get("y",0)),-limit,limit),clampf(float(raw.get("z",0)),-limit,limit))
 
 func _apply_command(data: Dictionary) -> void:
     if not ready_for_commands:
@@ -523,7 +523,7 @@ func _apply_command(data: Dictionary) -> void:
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
-    bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{}))
+    bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",100.0)),25.0,400.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     r24_motion_phase = clampf(float(data.get("r24_motion_phase", 0.0)), 0.0, 1.0)

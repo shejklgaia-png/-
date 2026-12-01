@@ -36,6 +36,7 @@ const zeroOffset=()=>({x:0,y:0,z:0});
 const r24DefaultShoulder=()=>({... (DB.parts.torso?.C?.model_fit?.shoulder??{x:100,y:0,z:-44})});
 const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z:34})});
 let shoulderOffset=zeroOffset(),waistOffset=zeroOffset(),boosterOffset=zeroOffset();
+const BST_OFFSET_LIMIT=500;
 const isBst=()=>slot==="booster"&&selected.booster==="C";
 function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):100),booster_offset_mm:{...(isBst()?boosterOffset:(saved?.booster??zeroOffset()))}};}
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
@@ -110,7 +111,7 @@ function renderSize(){
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
  $("r24AttachmentField").hidden=!isR24();
- const bstField=$("bstAttachmentField");if(bstField){bstField.hidden=!isBst();for(const axis of ["x","y","z"]){$("bst_"+axis).value=boosterOffset[axis];$("bst_"+axis+"Value").textContent=boosterOffset[axis]+" mm";}}
+ const bstField=$("bstAttachmentField");if(bstField){bstField.hidden=!isBst();for(const axis of ["x","y","z"]){$("bst_"+axis).value=boosterOffset[axis];$("bst_"+axis+"Number").value=boosterOffset[axis];$("bst_"+axis+"Value").textContent=boosterOffset[axis]+" mm";}}
  if($("r24MotionField"))$("r24MotionField").hidden=selected.torso!=="C";
  syncMotionVisibility();
  for(const [kind,values] of [["shoulder",shoulderOffset],["waist",waistOffset]])for(const axis of ["x","y","z"]){const id=kind+"_"+axis;$(id).value=values[axis];$(id+"Value").textContent=values[axis]+" mm";}
@@ -376,16 +377,18 @@ function init(){
   motionField.append(title,picker,controls,phase,value);rigPanel.prepend(motionField);
   const bstField=document.createElement("div");bstField.id="bstAttachmentField";bstField.hidden=true;
   const bstTitle=document.createElement("div");bstTitle.className="subhead";bstTitle.textContent="BST-S01 背面接続位置";
-  const bstHelp=document.createElement("p");bstHelp.className="helper";bstHelp.textContent="標準胸部マウント基準。左右＋はChestの＋X、上下＋は上、前後＋は前。1mm刻み。性能初期値は標準Aの編集用仮値です。";
+  const bstHelp=document.createElement("p");bstHelp.className="helper";bstHelp.textContent="標準胸部マウント基準。左右＋はChestの＋X、上下＋は上、前後＋は前。各軸±500mm、数値入力は1mm刻み。性能初期値は標準Aの編集用仮値です。";
   bstField.append(bstTitle,bstHelp);
   for(const [axis,label] of [["x","左右"],["y","上下"],["z","前後"]]){
    const row=document.createElement("div");row.className="field";
    const lbl=document.createElement("label");lbl.htmlFor="bst_"+axis;lbl.textContent=label;
-   const input=document.createElement("input");input.id="bst_"+axis;input.type="range";input.min=-100;input.max=100;input.step=1;input.value=0;
+   const input=document.createElement("input");input.id="bst_"+axis;input.type="range";input.min=-BST_OFFSET_LIMIT;input.max=BST_OFFSET_LIMIT;input.step=1;input.value=0;
+   const numeric=document.createElement("input");numeric.id=input.id+"Number";numeric.type="number";numeric.min=-BST_OFFSET_LIMIT;numeric.max=BST_OFFSET_LIMIT;numeric.step=1;numeric.value=0;numeric.style.cssText="width:84px;min-width:64px";numeric.setAttribute("aria-label",label+"位置 mm");
    const out=document.createElement("output");out.id=input.id+"Value";out.textContent="0 mm";
-   input.addEventListener("input",()=>{boosterOffset[axis]=Number(input.value);out.textContent=input.value+" mm";});
+   input.addEventListener("input",()=>{boosterOffset[axis]=Number(input.value);numeric.value=input.value;out.textContent=input.value+" mm";});
    input.addEventListener("change",renderSize);
-   row.append(lbl,input,out);bstField.append(row);
+   numeric.addEventListener("change",()=>{const raw=Number(numeric.value);boosterOffset[axis]=Number.isFinite(raw)&&numeric.value!==""?clamp(Math.round(raw),-BST_OFFSET_LIMIT,BST_OFFSET_LIMIT):boosterOffset[axis];renderSize();});
+   row.append(lbl,input,numeric,out);bstField.append(row);
   }
   const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置をリセット";resetBst.addEventListener("click",()=>{boosterOffset=zeroOffset();renderSize()});bstField.append(resetBst);
   rigPanel.prepend(bstField);
