@@ -266,6 +266,9 @@ body.intake-rig-workspace #viewer iframe{height:100%;width:100%;aspect-ratio:1}
 body.intake-rig-workspace #intake-viewer-card #status{margin:0;min-height:0;font-size:10px;line-height:1.2;max-height:4.8em;overflow:auto;width:100%}
 #retryGodotPreview{min-height:32px;padding:4px 8px;font-size:12px;flex:0 0 auto}
 #retryGodotPreview[hidden]{display:none!important}
+#attachmentConfirm{background:#145565;border:1px solid #68c6d9;color:#f3fbff;font-weight:700;flex:1 1 100%;min-height:44px}
+#attachmentConfirm:disabled{opacity:.46}
+#attachmentCommitState{font-weight:600;color:#b8e8f2}
 body.intake-rig-workspace #intake-viewer-card>.sample-row{padding:0;width:100%}
 body.intake-rig-workspace #intake-viewer-card #reset{min-height:30px;padding:3px 8px;font-size:11px}
 body.intake-rig-workspace #intake-viewer-card #bundleTag,
@@ -440,7 +443,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>装備登録・編集</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
-        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/{full_revision}/preview.html').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3.2 / {revision}')
+        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/{full_revision}/preview.html').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3.3 / {revision}')
         + panels.group(0) + reference
         + f'<script src="./godot_bridge.js?v={revision}"></script>'
         + f'<script src="./intake_ui.js?v={revision}"></script></body></html>'

@@ -170,7 +170,7 @@ func _ready() -> void:
 
 func _announce_ready() -> void:
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":2,"bootstrap_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":3,"bootstrap_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -567,6 +567,7 @@ func _apply_command(data: Dictionary) -> void:
 func _attachment_report() -> Dictionary:
     return {"torso_set":str(selected.get("torso","A")), "owner_slot":editing_slot,
         "owner_variant":str(selected.get(editing_slot,"A")), "generation":r24_motion_generation,
+        "confirmed_revision":attachments.confirmed_revision,
         "points":attachments.report()}
 
 func _apply_live_attachments(data: Dictionary) -> void:

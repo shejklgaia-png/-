@@ -1,6 +1,6 @@
 extends RefCounted
-## V3: part-relative connector coordinates. Edit mode moves markers only;
-## assembly mode mates sockets and plugs with opposite-sign mesh translation.
+## V3: part-relative connector coordinates. Confirmed mode fits meshes using
+## committed offsets, while the selected draft point moves independently.
 ## Never write animation bones, source meshes or save profiles.
 const KEYS = ["torso", "arms_l", "arms_r", "legs", "booster", "head", "weapon_r", "weapon_l"]
 const LABELS = {"torso":"T", "arms_l":"L ARM", "arms_r":"R ARM",
@@ -18,6 +18,9 @@ var offsets: Dictionary = {}
 var owner_offsets: Dictionary = {}
 var owner_slot: String = "head"
 var point_mode: bool = true
+var confirmed_mode: bool = false
+var confirmed_revision: int = -1
+var draft_offset: Vector3 = Vector3.ZERO
 var local_contract: bool = false
 var fit_shifts: Dictionary = {}
 const PART_KEYS = {"torso":KEYS,"head":["head"],"arms":["arms_l","arms_r"],"legs":["legs"],"booster":["booster"],"weapon_r":["weapon_r"],"weapon_l":["weapon_l"]}
@@ -41,6 +44,9 @@ func configure(raw: Variant, enabled: bool) -> void:
     owner_offsets.clear()
     fit_shifts.clear()
     point_mode = true
+    confirmed_mode = false
+    confirmed_revision = -1
+    draft_offset = Vector3.ZERO
     input_limit = 1000.0 if active and int(raw.get("version",0)) == 2 else 500.0
     offsets.clear()
     if active:
@@ -54,7 +60,14 @@ func configure(raw: Variant, enabled: bool) -> void:
             owner_slot = str(raw.get("owner_slot","head"))
             if not PART_KEYS.has(owner_slot):
                 owner_slot = "head"
-            point_mode = str(raw.get("preview_mode","point")) != "assembled"
+            var mode: String = str(raw.get("preview_mode","point"))
+            confirmed_mode = mode == "confirmed"
+            if confirmed_mode:
+                confirmed_revision = int(raw.get("confirmed_revision",-1))
+            point_mode = mode == "point"
+            var draft: Variant = raw.get("draft_offset_mm",{})
+            if confirmed_mode and draft is Dictionary:
+                draft_offset = Vector3(_axis(draft.get("x",0)),_axis(draft.get("y",0)),-_axis(draft.get("z",0))) / 1000.0
             var owners: Variant = raw.get("owner_offsets_mm",{})
             if owners is Dictionary:
                 for owner in PART_KEYS:
@@ -255,7 +268,16 @@ func apply() -> void:
         if local_contract:
             var owner: String = _marker_owner(key)
             base += _marker_owner_shift(owner,key)
-            marker_report[key] = {"base":base,"position":base + _owner_delta(owner,key)}
+            var committed_point: Vector3 = base + _owner_delta(owner,key)
+            if confirmed_mode:
+                # Keep the confirmed assembly fixed while the selected point is
+                # being edited. Only its draft marker moves on the fitted owner.
+                var edited_point: Vector3 = committed_point
+                if key == focus and PART_KEYS[owner_slot].has(key):
+                    edited_point = base + _owner_basis(owner,key) * draft_offset
+                marker_report[key] = {"base":committed_point,"position":edited_point}
+            else:
+                marker_report[key] = {"base":base,"position":committed_point}
         else:
             marker_report[key] = {"base":base,"position":base + _total(key)}
     # Apply parent meshes before descendant meshes, using the precomputed world positions.
@@ -284,7 +306,7 @@ func _update_markers() -> void:
             if not is_instance_valid(reference_marker):
                 reference_marker = Label3D.new()
                 reference_marker.name = "AttachmentReference"
-                reference_marker.text = "○ 0"
+                reference_marker.text = "○"
                 reference_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
                 reference_marker.no_depth_test = true
                 reference_marker.font_size = 26
@@ -293,6 +315,7 @@ func _update_markers() -> void:
                 reference_marker.modulate = Color("#ffcc66")
                 reference_marker.set_meta("sera_no_view_edges",true)
                 rig.add_child(reference_marker)
+            reference_marker.text = "○ 確定" if confirmed_mode else "○ 0"
             reference_marker.position = entry["base"]
             reference_marker.show()
 
