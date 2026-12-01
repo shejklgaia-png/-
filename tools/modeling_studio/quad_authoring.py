@@ -97,8 +97,10 @@ def check_prior(cfg, source):
     require(evidence.get("geometry_gate")=="passed","prior geometry failed")
     expected={"model.blend","model.glb","mesh_report.json","projections.json","quad_geometry.json",*(v+".png" for v in VIEWS)}
     require(expected<=set(evidence["files"]),"missing evidence")
-    for name in expected:
-        require(digest(evidence_path.parent/name)==evidence["files"][name],"prior artifact changed: "+name)
+    for name,value in evidence["files"].items():
+        path=Path(name)
+        require(not path.is_absolute() and ".." not in path.parts,"invalid evidence path")
+        require(digest(evidence_path.parent/path)==value,"prior artifact changed: "+name)
 
 def compile_quad(spec, source):
     cfg=spec.get("quad_authoring")
@@ -148,6 +150,9 @@ def seal(spec, out):
     if cfg is None:
         return
     files=["model.blend","model.glb","mesh_report.json","projections.json","quad_geometry.json"]+[v+".png" for v in VIEWS]
+    if spec.get("edit_session") is not None:
+        files.extend(["edit_checkpoint.json","edit_resume_design.json","edit_actual_mesh.json"])
+        files.extend(str(p.relative_to(out)) for p in sorted((out/"edit_views").glob("*")) if p.is_file())
     evidence={"format":"SERA_QUAD_EVIDENCE_V1","asset_id":cfg["asset_id"],"stage":cfg["stage"],
               "geometry_gate":"passed","visual_review":"pending","files":{n:digest(out/n) for n in files}}
     (out/"quad_evidence.json").write_text(json.dumps(evidence,indent=2),encoding="utf-8")
