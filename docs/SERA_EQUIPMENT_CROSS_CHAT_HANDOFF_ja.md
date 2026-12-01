@@ -84,3 +84,9 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - 接続点は装備スロット・バリアント・点ごとに編集値と確定値を独立保持する。編集中のモデルは既に確定した全接続点に従って装着され、選択中の未確定マーカーだけが移動する。「接続点を確定」は選択点の編集値を確定し、親ソケット−子プラグの差分で組立を即時更新する。確定済みの他の点は維持する。取消は確定値に戻し、0へ戻す操作も確定するまで装着を変更しない。
 - SERA_ASSEMBLY_ATTACHMENTS_V3のpreview_mode=confirmed、owner_offsets_mmは全装備の確定値、draft_offset_mmは選択点の未確定値、confirmed_revisionは反映照合用。応答で同一世代・所有者・確定revisionを照合する。Godot attachment_live_version=3を要求する。旧point/assembledモードは互換用のみ。公開版AP V3.3。
 - SERA_PART_ATTACHMENTS_V3の出力形式は維持し、offsets_mmに確定値のみを格納する。一括変更に既に追加された装備は確定点の差分を更新する。確定は当該ブラウザセッション内の設定であり、ゲーム本編やGitHub原本の直接変更ではない。再読込を越える永続化は別途必要。
+
+## AP V4 — 独立接続ノード（2026-12-02）
+- V3.3実機H05の視点違い3枚でマーカー/モデルの整合性が疑わしい。Neck原点、Head基底、GraveHeadE、境界中心サイズ補正を混用していた。V4はプラグ・受側ソケットを別々のNode3Dとして装備メッシュのローカル座標に保持し、同一のフィット変換を適用。H05はGraveHeadE、Head Cは専用プロキシを使用、その他の固有点未定義部位は既存リグ装着点を暫定基準として明示。メッシュ近傍の代表ノードに固定し、原本を変更しない。
+- 確定時は実際の親ソケットと子プラグの座標差を階層順で解き、モーションサンプルごとに再適用。適用後に両方の独立ノードから距離を計測し、error_mm、socket_mm、plug_mm、source_kindを報告。0.5mm超を成功と表示しない。球体とXYZ軸の実点を可視化、文字ラベルは補助。初期は静止NEXUS姿勢。回転/拡縮の親変換は共通。
+- SERA_PART_ATTACHMENTS_V4 / version=4 / reference=fitted_model_connector_frame_v4 / semantics=independent_parent_socket_and_child_plug。V3とは原点が異なるため自動変換禁止。SERA_ASSEMBLY_ATTACHMENTS_V4は既存確定/未確定分離を継承し、rendererのattachment_points_version=4、attachment_live_version=4を照合する。保存済み本編データへの適用は別途、実モデル固有点の確定と骨格・判定・FXへの統合が必要。
+- この版は位置合わせを行うプレビューであり、回転オフセットの編集や正式な本編骨格リターゲットは対象外。暫定ソケットの幾何学的適切性や実機描画は別途確認する。
