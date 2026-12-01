@@ -22,6 +22,7 @@ var confirmed_mode: bool = false
 var confirmed_revision: int = -1
 var draft_offset: Vector3 = Vector3.ZERO
 var local_contract: bool = false
+var actual_contract: bool = false
 var fit_shifts: Dictionary = {}
 const PART_KEYS = {"torso":KEYS,"head":["head"],"arms":["arms_l","arms_r"],"legs":["legs"],"booster":["booster"],"weapon_r":["weapon_r"],"weapon_l":["weapon_l"]}
 var markers: Dictionary = {}
@@ -46,8 +47,9 @@ func setup(target: Node3D, equipment: RefCounted) -> void:
 
 func configure(raw: Variant, enabled: bool) -> void:
     restore()
-    active = enabled and raw is Dictionary and int(raw.get("version",0)) in [1,2,3]
-    local_contract = active and int(raw.get("version",0)) == 3
+    active = enabled and raw is Dictionary and int(raw.get("version",0)) in [1,2,3,4]
+    local_contract = active and int(raw.get("version",0)) in [3,4]
+    actual_contract = active and int(raw.get("version",0)) == 4
     owner_offsets.clear()
     fit_shifts.clear()
     point_mode = true
@@ -159,7 +161,7 @@ func capture_frames(edited_slot: String, fit: Transform3D) -> void:
             raw.free()
     connector_frames.clear()
     connector_kinds.clear()
-    if not active or not local_contract:
+    if not active or not actual_contract:
         return
     for key in KEYS:
         if _reserved(key):
@@ -380,6 +382,89 @@ func _hide_markers() -> void:
             label.hide()
     if is_instance_valid(reference_marker):
         reference_marker.hide()
+    for raw in point_visuals.values():
+        if is_instance_valid(raw):
+            raw.hide()
+    if is_instance_valid(socket_visual):
+        socket_visual.hide()
+    if is_instance_valid(draft_axes):
+        draft_axes.hide()
+
+func _visual_material(color: Color) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_color = color
+    return mat
+
+func _visual_sphere(node_name: String, color: Color, radius: float) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = node_name
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh.radial_segments = 12
+    mesh.rings = 6
+    node.mesh = mesh
+    node.material_override = _visual_material(color)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    node.set_meta("sera_no_view_edges",true)
+    rig.add_child(node)
+    return node
+
+func _axis_visual() -> Node3D:
+    var axes := Node3D.new()
+    axes.name = "AP_ExactAxes"
+    rig.add_child(axes)
+    for i in range(3):
+        var node := MeshInstance3D.new()
+        var box := BoxMesh.new()
+        var dimensions := Vector3.ONE * 0.004
+        dimensions[i] = 0.065
+        box.size = dimensions
+        node.mesh = box
+        var colors: Array[Color] = [Color("#ff6666"),Color("#60eb8e"),Color("#649bff")]
+        node.material_override = _visual_material(colors[i])
+        var p := Vector3.ZERO
+        p[i] = -0.0325 if i == 2 else 0.0325
+        node.position = p
+        node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        node.set_meta("sera_no_view_edges",true)
+        axes.add_child(node)
+    return axes
+
+func _update_actual_visuals() -> void:
+    _hide_markers()
+    if not show_markers:
+        return
+    for key in KEYS:
+        if not marker_report.has(key):
+            continue
+        var entry: Dictionary = marker_report[key]
+        if not point_visuals.has(key):
+            point_visuals[key] = _visual_sphere("AP_Exact_" + key,Color.WHITE,0.012)
+        var sphere: MeshInstance3D = point_visuals[key]
+        sphere.position = entry["position"]
+        sphere.scale = Vector3.ONE * (1.3 if key == focus else 0.75)
+        var mat := sphere.material_override as StandardMaterial3D
+        mat.albedo_color = Color("#54efff") if key == focus else Color("#a9b8c6")
+        sphere.show()
+        if key != focus:
+            continue
+        if not is_instance_valid(draft_axes):
+            draft_axes = _axis_visual()
+        draft_axes.transform = Transform3D(entry["basis"],entry["position"])
+        draft_axes.show()
+        if not is_instance_valid(socket_visual):
+            socket_visual = _visual_sphere("AP_MatingSocket",Color("#ffcc66"),0.014)
+        socket_visual.position = entry["socket"]
+        socket_visual.visible = (entry["socket"] as Vector3).distance_to(entry["position"]) > 0.0005
+        var label := _marker(key)
+        label.no_depth_test = false
+        label.position = (entry["position"] as Vector3) + Vector3(0,0.05,0)
+        label.text = str(LABELS[key])
+        label.modulate = Color("#54efff")
+        label.font_size = 22
+        label.show()
 
 func _marker(key: String) -> Label3D:
     if not markers.has(key):
@@ -403,7 +488,7 @@ func apply() -> void:
     if not active:
         _hide_markers()
         return
-    var actual: bool = local_contract and confirmed_mode
+    var actual: bool = actual_contract and confirmed_mode
     if actual:
         _solve_actual_fit()
     elif local_contract:
@@ -464,6 +549,9 @@ func apply() -> void:
     _update_markers()
 
 func _update_markers() -> void:
+    if actual_contract and confirmed_mode:
+        _update_actual_visuals()
+        return
     if is_instance_valid(reference_marker):
         reference_marker.hide()
     for key in KEYS:
