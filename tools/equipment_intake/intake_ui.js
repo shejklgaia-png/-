@@ -32,8 +32,10 @@ function effectiveWeight(){
  for(const s of weights){if(s==="weapon_l"&&selected.weapon_r==="K")continue;const w=s===slot?getDraft().weight_pct:profile(s,selected[s]).weight_pct||100;mass+=(DB.shares[s]||0)*w}
  return mass;
 }
+const zeroOffset=()=>({x:0,y:0,z:0});
+let shoulderOffset=zeroOffset(),waistOffset=zeroOffset();
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120)};}
+function r24Fit(){const saved=partDrafts.get("torso/C");return {r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??zeroOffset()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??zeroOffset()))}};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -97,6 +99,8 @@ function renderSize(){
  $("sizeAspect").disabled=isR24();
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  $("neckDepthField").hidden=!isR24();$("neckDepth").value=neckDepth;$("neckDepthValue").textContent=neckDepth+"%";
+ $("r24AttachmentField").hidden=!isR24();
+ for(const [kind,values] of [["shoulder",shoulderOffset],["waist",waistOffset]])for(const axis of ["x","y","z"]){const id=kind+"_"+axis;$(id).value=values[axis];$(id+"Value").textContent=values[axis]+" mm";}
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
  $("sizeAspect").checked=keepAspect;
@@ -242,13 +246,13 @@ async function warmComparisonThumbnails(){
 function activePart(){return DB.parts[slot][selected[slot]];}
 window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...(isR24()?{fit:r24Fit()}: {})});
 function rememberDraft(){
- partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth});
+ partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset}});
 }
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;if(isR24())keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;shoulderOffset=zeroOffset();waistOffset=zeroOffset();if(isR24())keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&x!==0&&typeof y==="number")statPct[key]=y/x*100;
@@ -256,7 +260,7 @@ function resetDraftForPart(){
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
  const saved=partDrafts.get(slot+"/"+selected[slot]);
- if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;}
+ if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;neckDepth=saved.neck??120;shoulderOffset={...(saved.shoulder??zeroOffset())};waistOffset={...(saved.waist??zeroOffset())};}
  renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
 }
@@ -275,7 +279,7 @@ function updateOutput(){
     repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.candidate?{preview_glb_sha256:source.preview_glb_sha256,native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,
-    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100}:{})},
+    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100,shoulder_offset_mm:{...shoulderOffset},waist_offset_mm:{...waistOffset},attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
@@ -330,6 +334,8 @@ function init(){
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
  $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,isR24()?0:-300,isR24()?100:300);renderSize()});
  $("neckDepth").addEventListener("input",e=>{neckDepth=clamp(Number(e.target.value),-100,300);renderSize()});
+ for(const [kind,values] of [["shoulder",()=>shoulderOffset],["waist",()=>waistOffset]])for(const axis of ["x","y","z"]){$(kind+"_"+axis).addEventListener("input",e=>{values()[axis]=clamp(Number(e.target.value),-100,100);renderSize()});}
+ $("r24AttachmentReset").addEventListener("click",()=>{shoulderOffset=zeroOffset();waistOffset=zeroOffset();renderSize()});
  $("sizeAspect").addEventListener("change",e=>{keepAspect=e.target.checked;renderSize()});
  $("addMaterial").addEventListener("click",()=>{materialEntries.push({id:"scrap_low",count:0});renderMaterials()});
  $("copyIntake").addEventListener("click",copy);
