@@ -1040,12 +1040,105 @@
           0.16414,
           0.27586
         ]
+      },
+      {
+        "name": "Knee_Pivot_R_Socket",
+        "minimum_abs_x_m": 0.11781130000000001
+      },
+      {
+        "name": "Ankle_Pivot_R_Socket",
+        "minimum_abs_x_m": 0.16512
+      },
+      {
+        "name": "Knee_Pivot_L_Socket",
+        "minimum_abs_x_m": 0.11781130000000001
+      },
+      {
+        "name": "Ankle_Pivot_L_Socket",
+        "minimum_abs_x_m": 0.16512
       }
     ],
     "original_ground_z_m": 0.004115200000000041,
     "verification_scope": "Static geometry design; dynamic contact not guaranteed. Lower-leg sagittal pose and R06 flexion sign issues not modified.",
     "conservative_between_leg_gap_m": 0.0593416,
     "quad_faces": 3830,
-    "mesh_count": 80
+    "mesh_count": 80,
+    "joint_center_alignment": [
+      {
+        "joint": "Waist_Joint",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Chest_Joint",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Neck_Joint",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Shoulder_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Elbow_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Wrist_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Hip_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Knee_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Ankle_Pivot_R",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Shoulder_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Elbow_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Wrist_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Hip_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Knee_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      },
+      {
+        "joint": "Ankle_Pivot_L",
+        "socket_center_error_m": 0,
+        "rotor_center_error_m": 0
+      }
+    ]
   }
 }
