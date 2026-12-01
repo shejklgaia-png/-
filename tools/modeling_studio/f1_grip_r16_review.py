@@ -1,0 +1,160 @@
+"""F1 R16 dedicated modeling review: animate the real open-hand master."""
+import bpy, json, math, sys, struct
+from itertools import product
+from pathlib import Path
+from mathutils import Vector, Euler
+from mathutils.bvhtree import BVHTree
+from itertools import combinations
+
+out=Path(sys.argv[sys.argv.index("--")+1]).resolve()
+spec=json.loads((out/"design.json").read_text())
+pose=spec["reference_notes"]["grip_pose_degrees"]
+nodes={n:bpy.data.objects[n] for n in pose}
+start={n:tuple(o.rotation_euler) for n,o in nodes.items()}
+scene=bpy.context.scene
+def smooth(t):
+    t=max(0,min(1,t));return t*t*(3-2*t)
+def fraction(n,t):
+    if n.startswith("Thumb_"): return smooth((t-.35)/.65)
+    if "_PIP_" in n: return smooth(t/.85)
+    if "_DIP_" in n: return smooth((t-.08)/.82)
+    return smooth((t-.12)/.88)
+scene.frame_start=1; scene.frame_end=61; scene.render.fps=30
+hand=bpy.data.objects["Hand_R"]
+def descendant(o,p):
+    while o:
+        if o==p:return True
+        o=o.parent
+    return False
+meshes=[o for o in scene.objects if o.type=="MESH" and descendant(o,hand)]
+def tree(o):
+    return BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons],all_triangles=False)
+def sample(frame):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    trees={o.name:tree(o) for o in meshes}
+    pairs=[]
+    for a,b in combinations(meshes,2):
+        if trees[a.name].overlap(trees[b.name]):pairs.append(tuple(sorted((a.name,b.name))))
+    return sorted(pairs)
+# Evaluate the real authored meshes before baking. Preserve all four-finger targets.
+def apply_direct(t, candidate):
+    for n,o in nodes.items():
+        a=fraction(n,t)
+        o.rotation_euler=tuple(s+(math.radians(v)-s)*a for s,v in zip(start[n],candidate[n]))
+    bpy.context.view_layer.update()
+thumb_meshes=[o for o in meshes if o.name.startswith("Thumb_") and "fixed" not in o.name]
+thumb_names={o.name for o in thumb_meshes}
+fixed_meshes=[o for o in meshes if o.name not in thumb_names]
+def thumb_hits():
+    trees={o.name:tree(o) for o in meshes}
+    return {tuple(sorted((a.name,b.name))) for a,b in combinations(meshes,2)
+            if (a.name in thumb_names or b.name in thumb_names) and trees[a.name].overlap(trees[b.name])}
+apply_direct(0,pose)
+base_thumb=thumb_hits()
+def endpoint(candidate):
+    apply_direct(1,candidate)
+    hits=thumb_hits()-base_thumb
+    tip=hand.matrix_world.inverted()@(nodes["Thumb_IP_R"].matrix_world@Vector((0,0,-.022)))
+    # The thumb pad should lie outside the curled fingers rather than inside the fist.
+    target=Vector((-.070,-.009,-.084))
+    return len(hits), (tip-target).length, tuple(tip)
+trials=[]
+for a,b,c,d in product((70,80,90,100,110,115),(4,8,16,24),(4,12,24),(4,12,24)):
+    candidate=dict(pose)
+    candidate.update(Thumb_Opposition_R=[a,0,0],Thumb_CMC_R=[-38,b,0],Thumb_MCP_R=[0,c,0],Thumb_IP_R=[0,d,0])
+    n,dist,tip=endpoint(candidate)
+    trials.append((n,dist,a,b,c,d,tip,candidate))
+trials.sort(key=lambda x:(x[0],x[1]))
+ranked=[]
+for n,dist,a,b,c,d,tip,candidate in trials[:24]:
+    counts=[];union=set()
+    for i in range(1,13):
+        apply_direct(i/12,candidate);hits=thumb_hits()-base_thumb;counts.append(len(hits));union.update(hits)
+    ranked.append((max(counts),len(union),sum(counts),n,dist,a,b,c,d,tip,candidate))
+ranked.sort(key=lambda x:x[:5])
+best=ranked[0]
+pose=best[-1]
+(out/"grip_selected_pose.json").write_text(json.dumps({"searched":len(trials),"trajectory_shortlist":len(ranked),"selected_pose":pose,"max_new_thumb_pairs_coarse":best[0],"union_new_thumb_pairs_coarse":best[1],"closed_tip_hand_local":best[-2],"distance_to_target_m":best[4],"limits":"surface intersections, not penetration volume or proof of containment; 12 coarse poses for ranking then 61 for final audit"},indent=2))
+apply_direct(0,pose)
+
+for frame in range(1,62):
+    t=(frame-1)/60
+    for n,o in nodes.items():
+        a=fraction(n,t)
+        o.rotation_euler=tuple(s+(math.radians(v)-s)*a for s,v in zip(start[n],pose[n]))
+        o.keyframe_insert(data_path="rotation_euler",frame=frame,group="Grip")
+
+baseline=set(sample(1));samples=[]
+for frame in range(1,62):
+    hits=set(sample(frame))
+    samples.append({"frame":frame,"fraction":(frame-1)/60,"overlap_pairs":sorted(hits),"new_vs_open":sorted(hits-baseline)})
+(out/"grip_motion_review.json").write_text(json.dumps({"method":"61 discrete sampled poses, world-space surface BVH; contacts and penetrations not classified, containment and continuous collisions not proven","open_pair_count":len(baseline),"samples":samples,"new_union":sorted(set(tuple(p) for s in samples for p in s["new_vs_open"]))},indent=2))
+scene.frame_set(1)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/"grip_animated.blend"))
+bpy.ops.object.select_all(action="DESELECT")
+for o in scene.objects:
+    if o.type in {"MESH","EMPTY"}:o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=str(out/"grip_animated.glb"),export_format="GLB",use_selection=True,export_yup=True,export_animations=True,export_animation_mode="SCENE",export_extras=True)
+
+# Merge independently exported synchronized channels without altering any mesh/accessor/BIN data.
+# Verify each animated pivot has one rotation channel and common two-second range.
+path=out/"grip_animated.glb"
+raw=path.read_bytes()
+magic,version,total=struct.unpack_from("<4sII",raw)
+assert magic==b"glTF" and version==2 and total==len(raw)
+chunks=[];offset=12
+while offset<len(raw):
+    size,kind=struct.unpack_from("<II",raw,offset);offset+=8
+    chunks.append((kind,raw[offset:offset+size]));offset+=size
+assert chunks[0][0]==0x4E4F534A
+g=json.loads(chunks[0][1])
+original=g.get("animations",[])
+merged={"name":"Grip","samplers":[],"channels":[]}
+seen=set()
+for anim in original:
+    shift=len(merged["samplers"])
+    merged["samplers"].extend(anim["samplers"])
+    for channel in anim["channels"]:
+        target=channel["target"];key=(target["node"],target["path"])
+        if key in seen:raise RuntimeError("duplicate animation channel: "+str(key))
+        seen.add(key)
+        ch=dict(channel);ch["sampler"]+=shift;merged["channels"].append(ch)
+animated={g["nodes"][i].get("name") for i,p in seen if p=="rotation"}
+missing=set(nodes)-animated
+if missing:raise RuntimeError("missing pivot animation: "+str(missing))
+ranges=[]
+for ch in merged["channels"]:
+    a=g["accessors"][merged["samplers"][ch["sampler"]]["input"]]
+    ranges.append((a.get("min",[None])[0],a.get("max",[None])[0]))
+if any(lo is None or hi is None or abs(hi-lo-2)>1e-4 or abs(lo-ranges[0][0])>1e-4 or abs(hi-ranges[0][1])>1e-4 for lo,hi in ranges):
+    raise RuntimeError("unsynchronized duration: "+str(ranges))
+g["animations"]=[merged]
+j=json.dumps(g,separators=(",",":"),ensure_ascii=False).encode()
+j+=b" "*((-len(j))%4)
+chunks[0]=(0x4E4F534A,j)
+body=b"".join(struct.pack("<II",len(data),kind)+data for kind,data in chunks)
+path.write_bytes(struct.pack("<4sII",b"glTF",2,12+len(body))+body)
+(out/"grip_clip_review.json").write_text(json.dumps({"source_animations":len(original),"final_animations":1,"name":"Grip","animated_pivots":sorted(animated),"channels":len(merged["channels"]),"time_ranges":ranges,"binary_chunks_unchanged":True},indent=2))
+
+# Same geometry and neutral framing at all sampled poses. Camera follows hand coordinates only.
+scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=20
+scene.render.resolution_x=scene.render.resolution_y=640;scene.render.resolution_percentage=100
+scene.render.image_settings.file_format="PNG";scene.render.image_settings.color_mode="RGBA";scene.render.film_transparent=True
+scene.world=bpy.data.worlds.new("Grip Review World");scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.65
+cam=bpy.data.objects.new("Grip Camera",bpy.data.cameras.new("Grip Camera"));scene.collection.objects.link(cam);scene.camera=cam
+cam.data.type="ORTHO";cam.data.ortho_scale=.29;cam.data.clip_start=.001
+target=hand.matrix_world@Vector((-.012,0,-.12))
+def aim(o,t):o.rotation_euler=(t-o.location).to_track_quat("-Z","Y").to_euler()
+for i,direction in enumerate(((2,-3,4),(-3,1,2),(1,3,-2))):
+    l=bpy.data.lights.new("Grip Light "+str(i),"AREA");l.energy=35;l.shape="DISK";l.size=.4
+    o=bpy.data.objects.new(l.name,l);scene.collection.objects.link(o);o.location=target+Vector(direction)*.18;aim(o,target)
+views={"palm":(-1,-.3,.12),"dorsal":(1,.35,.12),"side":(.1,-1,.05)}
+for frame in (1,16,31,46,61):
+    scene.frame_set(frame)
+    for label,vec in views.items():
+        if frame not in (1,61) and label!="palm":continue
+        cam.location=target+hand.matrix_world.to_3x3()@Vector(vec).normalized()*.65;aim(cam,target)
+        scene.render.filepath=str(out/("grip_%02d_%s.png"%(frame,label)))
+        bpy.ops.render.render(write_still=True)
+scene.frame_set(1)
