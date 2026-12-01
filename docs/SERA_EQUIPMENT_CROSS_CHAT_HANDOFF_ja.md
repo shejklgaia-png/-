@@ -60,3 +60,9 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - changes のキーは明示された項目のみ。equipment.name、stats.absolute.<key>、model.<key>、model.attachment_points.offsets_mm.<point>、recipe、special_effects、render_preset_text。未知のキーは拒否し、未記載項目・ID・UID・モデル原本・セーブ・分類を変更しない。数値・配列は現行プロファイルと before を照合し、after の型・単位・範囲を確認。防御率は0〜1、A=0の項目は絶対値を使用。特殊効果・分類は承認必須。
 - before_kind=editor_initial_value は表示初期値であって本編の保存値とは限らない。before_kind=verify_main は未取得の既存値（before=null）であり、空の値を意味しない。これらは現行実装・受付記録を確認し、意図や衝突が判定できない場合は保留。レシピは明示置換時だけ、アイコンは撮影指定時だけ変更する。変更後のサイズ/接続計算・依存値を本編の既存規約に従い整合させる。
 - 変更対象すべてを照合後、可能な変更を同一PRで実装し、競合・未承認・未確認は個別報告する。既存LABO・倉庫・NEXUS・セーブ経路を維持し、公開カタログと同期する。ゲームCI・テスト禁止を優先し、未実施の動作確認を成功扱いしない。
+
+
+## 全パーツ共通アタッチポイント V2（2026-12-02、旧接続調整UIを置換）
+- 編集対象の slot/variant/blueprint ごとに独立した `model.attachment_points`（SERA_PART_ATTACHMENTS_V2、version=2）を保持。胴体は8点、腕は左右肩、頭は首、脚は腰、ブースターは背面、武器は対応手。各軸±500mm、1mm刻み。0は現在の登録済み装着位置。旧首埋まり・肩腰・BST背面の専用調整UIは廃止し、既存登録値は変更不能の基準として維持する。サイズ調整は独立して維持。
+- プレビューでは選択中の全パーツの補正を合算し、SERA_ASSEMBLY_ATTACHMENTS_V2でGodotへ渡す。胴体側・各パーツ側は加算し、胴体移動は上半身、腕移動はその手の武器へ伝播。両手武器の占有規則維持。単体アイコンには組立補正を適用しない。旧版WASMを最新UIと組み合わせない。
+- EXPORT・アイコンの model_fit は編集対象の所有点だけを引き継ぐ。BATCHの model.attachment_points.offsets_mm.<point> は owner_slot/owner_variant/format を照合し、パーツごとの補正として扱う。他パーツの補正・旧登録基準を上書きしない。既存V1の胴体設定は胴体所有の補正として読み替え可能。本編への実装時は座標変換・可動・衝突・FXの接続を別途反映し、プレビューのみで本編反映済みとしない。

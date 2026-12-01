@@ -19,6 +19,7 @@ var original_positions: Dictionary = {}
 var active: bool = false
 var show_markers: bool = true
 var focus: String = "torso"
+var input_limit: float = 500.0
 
 func setup(target: Node3D, equipment: RefCounted) -> void:
     rig = target
@@ -26,7 +27,8 @@ func setup(target: Node3D, equipment: RefCounted) -> void:
 
 func configure(raw: Variant, enabled: bool) -> void:
     restore()
-    active = enabled and raw is Dictionary and int(raw.get("version",0)) == 1
+    active = enabled and raw is Dictionary and int(raw.get("version",0)) in [1,2]
+    input_limit = 1000.0 if active and int(raw.get("version",0)) == 2 else 500.0
     offsets.clear()
     if active:
         var values: Variant = raw.get("offsets_mm",{})
@@ -42,7 +44,7 @@ func configure(raw: Variant, enabled: bool) -> void:
 func _axis(value: Variant) -> float:
     if not (value is float or value is int) or not is_finite(float(value)):
         return 0.0
-    return clampf(float(value),-500.0,500.0)
+    return clampf(float(value),-input_limit,input_limit)
 
 func _offset(key: String) -> Vector3:
     return offsets.get(key,Vector3.ZERO)

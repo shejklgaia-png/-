@@ -68,7 +68,7 @@ function runSerialized(data){
  const work=renderQueue.then(async()=>{
   await engineReady();
   if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
-  if(data.mode==="body"&&data.editing_slot==="torso"&&data.attachment_points&&attachmentVersion!==1)throw Error("接続点編集には最新Godot公開版が必要です。");
+  if(data.mode==="body"&&data.attachment_points&&attachmentVersion!==2)throw Error("接続点編集には最新Godot公開版が必要です。");
   const id=++seq;
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
