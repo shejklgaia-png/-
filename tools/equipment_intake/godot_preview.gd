@@ -6,6 +6,8 @@ const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview
 var r24: R24Candidate
 var r24_size: float = 143.0
 var r24_neck: float = 120.0
+var r24_shoulder_mm: Vector3 = Vector3.ZERO
+var r24_waist_mm: Vector3 = Vector3.ZERO
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
@@ -342,7 +344,7 @@ func _apply_equipment() -> void:
         for piece in _mesh_in_slot("torso","A"):
             if piece is MeshInstance3D:
                 piece.hide()
-        r24.apply_fit(r24_size,r24_neck,view_mode == "body")
+        r24.apply_fit(r24_size,r24_neck,view_mode == "body",r24_shoulder_mm,r24_waist_mm)
     _apply_frame()
 
 func _apply_frame() -> void:
@@ -356,6 +358,11 @@ func _apply_frame() -> void:
     orbit.scale=Vector3.ONE * (PORTRAIT_SIZE*0.76 /
         maxf(size_max,0.00001)*camera_zoom)
     orbit.position=Vector3(camera_pan.x,camera_pan.y,0.0)
+
+func _fit_offset_mm(raw: Variant) -> Vector3:
+    if not raw is Dictionary:
+        return Vector3.ZERO
+    return Vector3(clampf(float(raw.get("x",0)),-100.0,100.0),clampf(float(raw.get("y",0)),-100.0,100.0),clampf(float(raw.get("z",0)),-100.0,100.0))
 
 func _apply_command(data: Dictionary) -> void:
     if not ready_for_commands:
@@ -371,6 +378,8 @@ func _apply_command(data: Dictionary) -> void:
             selected[slot]=str(requested.get(slot,"A"))
     r24_size = clampf(float(data.get("r24_size_percent",143.0)),100.0,200.0)
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
+    r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
+    r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     current_target_scale=clampf(float(data.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
     background_mode = "solid" if str(data.get("background_mode","grid"))=="solid" else "grid"
     background_quad.visible = view_mode == "icon" and background_mode == "grid"
