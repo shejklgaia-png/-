@@ -1,0 +1,80 @@
+{
+  "format": "TYPE_S_R14_CONNECTED_PRIMARY_V1",
+  "source_sha256": "cb9fcaaa81d1ecbea065135a32f62a05847fa4b3a89eb0ba5b048a8d1129497f",
+  "source_r13_trace_blob": "3dc969dca212c5b605780bb93f7255dd40d3e091",
+  "r11_frame_blob": "7f38cab2ca92d2882a26651de10d252691849d22",
+  "groups": {
+    "Head": [
+      "Head_Connected_Helmet",
+      "Head_Visor_Front"
+    ],
+    "Thorax": [
+      "Thorax_Connected_Shell"
+    ],
+    "Forearm_R": [
+      "Forearm_Connected_R"
+    ],
+    "Shin_R": [
+      "Shin_Connected_R"
+    ]
+  },
+  "audit": [
+    {
+      "name": "Head_Connected_Helmet",
+      "outer_quad": 60,
+      "compiled_quad": 142,
+      "signed_volume_m3": 0.0014744775380124964,
+      "boundary_edges": 22
+    },
+    {
+      "name": "Head_Visor_Front",
+      "outer_quad": 6,
+      "compiled_quad": 22,
+      "signed_volume_m3": 0.00013136799999999987,
+      "boundary_edges": 10
+    },
+    {
+      "name": "Thorax_Connected_Shell",
+      "outer_quad": 46,
+      "compiled_quad": 124,
+      "signed_volume_m3": 0.001330329925823699,
+      "boundary_edges": 32
+    },
+    {
+      "name": "Forearm_Connected_R",
+      "outer_quad": 30,
+      "compiled_quad": 80,
+      "signed_volume_m3": 0.00022074656361421491,
+      "boundary_edges": 20
+    },
+    {
+      "name": "Forearm_Connected_L",
+      "outer_quad": 30,
+      "compiled_quad": 80,
+      "signed_volume_m3": 0.0002129414901806484,
+      "boundary_edges": 20
+    },
+    {
+      "name": "Shin_Connected_R",
+      "outer_quad": 48,
+      "compiled_quad": 120,
+      "signed_volume_m3": 0.00042055611529541134,
+      "boundary_edges": 24
+    },
+    {
+      "name": "Shin_Connected_L",
+      "outer_quad": 48,
+      "compiled_quad": 120,
+      "signed_volume_m3": 0.00040221462976207823,
+      "boundary_edges": 24
+    }
+  ],
+  "notes": [
+    "R13 pixel traces reviewed; new 3D boundary network hand-authored, not exact inverse projection",
+    "Primary shell topology only; opening rims and thickness provisional; no assembled R11 frame; shoulder aperture and limb clearances not measured against animation",
+    "Preserve R11 pivots; chest width/height adapted to R11 chassis instead of independently resizing drawing",
+    "Head visor and helmet have matching front opening boundary; separate meshes, inset 1.5mm",
+    "No R12/R13 mesh reuse; shared boundary indices within each hull, distinct profiles and explicit notches",
+    "Corrected shin rear penultimate row before rendering to avoid reversal of knee notch stations; no claim of actual self-intersection-free geometry."
+  ]
+}
