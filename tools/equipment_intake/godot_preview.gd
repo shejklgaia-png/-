@@ -3,6 +3,8 @@ extends Node3D
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
+const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
+var attachments := AttachmentPreview.new()
 var r24: R24Candidate
 var bst_offset_mm: Vector3 = Vector3(0, 156, 68)
 var bst_size_percent: float = 172.0
@@ -146,6 +148,7 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
+    attachments.setup(rig,handler)
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
     if r24 == null or not r24.valid:
         push_warning("R24 candidate unavailable; do not advertise it")
@@ -159,7 +162,7 @@ func _ready() -> void:
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -364,7 +367,9 @@ func _process(delta: float) -> void:
                 r24_motion_phase = fposmod(r24_motion_phase, 1.0)
             else:
                 r24_motion_phase = 1.0
+    attachments.restore()
     _sample_r24_motion()
+    attachments.apply()
     r24_motion_report_clock += delta
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
         r24_motion_report_clock = 0.0
@@ -391,6 +396,7 @@ func _fit_full_body_clearance() -> void:
 func _apply_equipment() -> void:
     if handler == null:
         return
+    attachments.restore()
     motion_frame_valid = false
     handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
@@ -431,6 +437,7 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
+    attachments.apply()
     _apply_frame()
 
 func _apply_frame() -> void:
@@ -469,6 +476,7 @@ func _apply_command(data: Dictionary) -> void:
     if requested is Dictionary:
         for slot in SLOT_ORDER:
             selected[slot]=str(requested.get(slot,"A"))
+    attachments.configure(data.get("attachment_points",null), view_mode == "body" and editing_slot == "torso")
     r24_size = clampf(float(data.get("r24_size_percent",143.0)),100.0,200.0)
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
@@ -508,7 +516,8 @@ func _apply_command(data: Dictionary) -> void:
     var seq: int = int(data.get("seq",-1))
     _last_request_seq=seq
     await RenderingServer.frame_post_draw
-    _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode})
+    _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode,
+        "attachment_points":{"torso_set":str(selected.get("torso","A")),"points":attachments.report()}})
 
 func _on_browser_message(args: Array) -> void:
     if args.is_empty() or not ready_for_commands:

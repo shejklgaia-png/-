@@ -11,6 +11,65 @@ const labels=Object.fromEntries(Object.entries(DB.parts).map(([s,variants])=>[s,
 let activeTab="rig",slot="head",selected=Object.fromEntries(Object.keys(choices).map(x=>[x,x==="head"?"D":"A"])),scaleDelta=0,keepAspect=true,neckDepth=120;
 let statPct={},customClassifications={},materialEntries=[{id:"scrap_low",count:0}],showAll=true;
 const partDrafts=new Map();
+// Native fitted mount is the default, with an independent draft per torso.
+const ATTACHMENT_LABELS={torso:"胴体（腰接続）",arms_l:"左腕（肩）",arms_r:"右腕（肩）",legs:"下半身（腰）",booster:"ブースター（背面）",head:"頭部（首）",weapon_r:"右手武器",weapon_l:"左手武器"};
+const ATTACHMENT_KEYS=Object.keys(ATTACHMENT_LABELS);
+const ATTACHMENT_LIMIT=500;
+const attachmentDrafts=new Map();
+let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0;
+function torsoAttachmentDraft(){
+ const key=selected.torso;
+ if(!attachmentDrafts.has(key))attachmentDrafts.set(key,Object.fromEntries(ATTACHMENT_KEYS.map(k=>[k,{x:0,y:0,z:0}])));
+ return attachmentDrafts.get(key);
+}
+function attachmentFit(){
+ if(slot!=="torso")return {};
+ return {attachment_points:{format:"SERA_TORSO_ATTACHMENTS_V1",version:1,torso_set:selected.torso,
+  reference:"native_equipped_mount_after_registered_fit",units:"mm",axes:"+X model right, +Y up, +Z forward (-Z)",offsets_mm:Object.fromEntries(Object.entries(torsoAttachmentDraft()).map(([k,v])=>[k,{...v}])),
+  focus:attachmentFocus,show_markers:attachmentMarkers}};
+}
+function refreshAttachmentPanel(){
+ const panel=$("torsoAttachmentPoints");if(!panel)return;
+ panel.hidden=slot!=="torso";if(panel.hidden)return;
+ $("attachmentTarget").value=attachmentFocus;
+ const point=torsoAttachmentDraft()[attachmentFocus];
+ for(const axis of ["x","y","z"]){$("attachment_"+axis).value=point[axis];$("attachment_"+axis+"Number").value=point[axis];}
+ $("attachmentMarkers").checked=attachmentMarkers;
+ const report=attachmentReport[attachmentFocus];
+ const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
+ $("attachmentReference").textContent="基準点（表示姿勢）: "+coord(report?.reference_mm)+" ｜ 調整後: "+coord(report?.position_mm);
+}
+function scheduleAttachmentPreview(){
+ clearTimeout(attachmentTimer);
+ attachmentTimer=setTimeout(()=>{if(activeTab==="rig"&&slot==="torso")renderActivePreview();},100);
+}
+function initAttachmentPanel(rigPanel){
+ const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
+ const title=document.createElement("div");title.className="subhead";title.textContent="全身アタッチポイント";
+ const help=document.createElement("p");help.className="helper";help.textContent="既存リグと登録済み装着位置から初期配置。0mmは接続済みの基準位置です。各軸±500mm／1mm刻み。胴体を動かすと上半身全体、腕を動かすとその手の武器も追従します。";
+ const picker=document.createElement("select");picker.id="attachmentTarget";picker.setAttribute("aria-label","調整する接続点");for(const [key,label] of Object.entries(ATTACHMENT_LABELS))picker.add(new Option(label,key));
+ picker.addEventListener("change",()=>{attachmentFocus=picker.value;refreshAttachmentPanel();scheduleAttachmentPreview();});
+ const markLabel=document.createElement("label"),mark=document.createElement("input");mark.type="checkbox";mark.id="attachmentMarkers";mark.checked=true;markLabel.append(mark," 接続点を3D表示");
+ mark.addEventListener("change",()=>{attachmentMarkers=mark.checked;scheduleAttachmentPreview()});
+ const coords=document.createElement("p");coords.id="attachmentReference";coords.className="helper";
+ panel.append(title,help,picker,markLabel,coords);
+ for(const [axis,label] of [["x","左右 X"],["y","上下 Y"],["z","前後 Z"]]){
+  const row=document.createElement("div");row.className="field";
+  const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
+  const slide=document.createElement("input");slide.type="range";slide.id="attachment_"+axis;slide.min=-ATTACHMENT_LIMIT;slide.max=ATTACHMENT_LIMIT;slide.step=1;
+  const number=document.createElement("input");number.type="number";number.id=slide.id+"Number";number.className="ratioNumber";number.min=slide.min;number.max=slide.max;number.step=1;number.setAttribute("aria-label",label+" mm");
+  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);torsoAttachmentDraft()[attachmentFocus][axis]=n;slide.value=number.value=n;scheduleAttachmentPreview();};
+  slide.addEventListener("input",()=>change(Number(slide.value)));
+  number.addEventListener("change",()=>{if(number.value===""){refreshAttachmentPanel();return}change(Number(number.value))});
+  row.append(labelNode,slide,number);panel.append(row);
+ }
+ const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
+ const one=document.createElement("button");one.type="button";one.textContent="選択点を初期化";one.addEventListener("click",()=>{torsoAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const all=document.createElement("button");all.type="button";all.textContent="全接続点を初期化";all.addEventListener("click",()=>{attachmentDrafts.delete(selected.torso);refreshAttachmentPanel();scheduleAttachmentPreview()});
+ buttons.append(one,all);panel.append(buttons);rigPanel.prepend(panel);
+ window.addEventListener("sera-attachment-points",e=>{if(slot!=="torso"||e.detail.torso_set!==selected.torso)return;attachmentReport=e.detail.points||{};refreshAttachmentPanel()});
+}
+
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
 let statsTicket=0, captureQueue=Promise.resolve();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -44,7 +103,7 @@ function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_p
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
+function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...attachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:isR24()?neckDepth:(saved?.neck??120),shoulder_offset_mm:{...(isR24()?shoulderOffset:(saved?.shoulder??r24DefaultShoulder()))},waist_offset_mm:{...(isR24()?waistOffset:(saved?.waist??r24DefaultWaist()))}};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -97,7 +156,7 @@ function setTab(name){
  if($("iris"))$("iris").hidden=name!=="icon";
  $("rigHint").textContent="他部位はそれぞれの基準モデルを初期表示します。英数字は制作時のモデル識別子であり、一括装備セットではありません。";
  window.SERA_INTAKE_ACTIVE_SLOT=slot;
- syncMotionVisibility();
+ syncMotionVisibility();refreshAttachmentPanel();
  if(name==="rig"||name==="icon")renderActivePreview();
  if(name==="stats")updateStatsPreview();
  if(name==="analysis"){drawCharts();warmComparisonThumbnails();}
@@ -120,6 +179,7 @@ function renderSize(){
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
  $("sizeEffective").textContent=(sizeMultiplier()*100).toFixed(1)+"%";
  $("sizeAspect").checked=keepAspect;
+ refreshAttachmentPanel();
  if(activeTab==="rig"||activeTab==="icon")renderActivePreview();
   if(activeTab==="stats")updateStatsPreview();
 }
@@ -260,7 +320,7 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...((isR24()||isBst())?{fit:r24Fit()}: {})});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),...((slot==="torso"||isBst())?{fit:r24Fit()}: {})});
 function rememberDraft(){
  partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect,neck:neckDepth,shoulder:{...shoulderOffset},waist:{...waistOffset},booster:{...boosterOffset}});
 }
@@ -294,7 +354,7 @@ function updateOutput(){
   source:{repository_path:source.path,sha256:source.sha256,base_commit:source.commit,
     repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.preview_glb_sha256?{preview_glb_sha256:source.preview_glb_sha256}:{}),...(source.native_scene_sha256?{native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
-  model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,
+  model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,...attachmentFit(),
     standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:neckDepth,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*neckDepth/100,shoulder_offset_mm:{...shoulderOffset},waist_offset_mm:{...waistOffset},attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
@@ -323,7 +383,7 @@ function renderPickers(){
    const txt=document.createElement("span");txt.textContent=labels[key]?.[value]||key+" "+value;
    btn.append(img,txt);
    btn.addEventListener("click",async()=>{
-    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();renderPickers();updateWeight();
+    const changed=selected[key]!==value;if(changed&&key===slot)rememberDraft();selected[key]=value;picker.open=false;if(changed&&key===slot)resetDraftForPart();if(changed&&key==="torso"){attachmentReport={};refreshAttachmentPanel();}renderPickers();updateWeight();
     if(activeTab==="stats")updateStatsPreview();else await renderActivePreview();
    });
    list.append(btn);
@@ -395,9 +455,10 @@ function init(){
   const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置を登録値に戻す";resetBst.addEventListener("click",()=>{boosterOffset=bstDefaultOffset();renderSize()});bstField.append(resetBst);
   rigPanel.prepend(bstField);
   rigPanel.append($("intake-picker"));
+  initAttachmentPanel(rigPanel);
  }
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
- $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
+ $("slot").addEventListener("change",e=>{rememberDraft();slot=e.target.value;attachmentReport={};window.SERA_INTAKE_ACTIVE_SLOT=slot;resetDraftForPart();renderPickers();setTab(activeTab)});
  $("sizeDelta").addEventListener("input",e=>{scaleDelta=Number(e.target.value);renderSize()});
  $("sizeNumber").addEventListener("input",e=>{scaleDelta=clamp(Number(e.target.value)||0,isR24()?0:-300,isR24()?100:300);renderSize()});
  $("neckDepth").addEventListener("input",e=>{neckDepth=clamp(Number(e.target.value),-100,300);renderSize()});
