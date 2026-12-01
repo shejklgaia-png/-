@@ -7,3 +7,8 @@
 - Trigger: existing production-only `equipment-pages-publish.yml` on main changes under `tools/equipment_intake/**`.
 - Publication receipt: deployed `build-version.json` and Pages deployment result. A request is not evidence of successful publication.
 - No game CI/test execution or AI image generation requested.
+
+## 2026-12-01 JST — torso attachment editor republication
+- Explicit publication request for PR #1641, merged source `9c2a28949f8d18e8a190faaef9057e037413f58c`.
+- Publish latest main, including eight torso attachment points, per-axis offsets, native markers and EXPORT schema. Rebuild shell and native WASM/PCK together.
+- Trigger existing production-only workflow; no game CI or tests. Verify deployed revision separately via build-version.json.
