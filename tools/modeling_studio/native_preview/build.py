@@ -90,9 +90,21 @@ html/focus_canvas_on_start=true
         html_path=a.site/"index.html"
         html=html_path.read_text(encoding="utf-8")
         controls=(HERE/"web_controls.html").read_text(encoding="utf-8")
-        if "</body>" not in html:
-            raise SystemExit("Missing Godot HTML body")
-        html_path.write_text(html.replace("</body>",controls+"\n</body>",1).replace('lang="en"','lang="ja"',1),encoding="utf-8")
+        # Install the UI callbacks before the engine can invoke them, including
+        # a bounded startup monitor. Keep the native Godot renderer unchanged.
+        script_marker = '<script src="index.js"></script>'
+        if script_marker not in html:
+            raise SystemExit("Missing Godot bootstrap script")
+        html = html.replace(script_marker, controls+"\n"+script_marker, 1)
+        progress_marker = "'onProgress': function (current, total) {"
+        started_marker = "setStatusMode('hidden');"
+        error_marker = "function displayFailureNotice(err) {"
+        if any(marker not in html for marker in (progress_marker, started_marker, error_marker)):
+            raise SystemExit("Unknown Godot startup template")
+        html = html.replace(progress_marker, progress_marker+"\n                window.seraBoot.progress(current, total);", 1)
+        html = html.replace(started_marker, "window.seraBoot.started();\n            "+started_marker, 1)
+        html = html.replace(error_marker, error_marker+"\n        window.seraBoot.fail(err instanceof Error ? err.message : String(err));", 1)
+        html_path.write_text(html.replace('lang="en"','lang="ja"',1),encoding="utf-8")
         receipt["web_controls_sha256"]=hashlib.sha256(controls.encode()).hexdigest()
         required = ["index.html", "index.js", "index.wasm", "index.pck"]
         if any(not (a.site/name).is_file() or not (a.site/name).stat().st_size for name in required):
