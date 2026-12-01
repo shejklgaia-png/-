@@ -1,14 +1,16 @@
-name: PARTS FACTORY - F1 MECHANICAL production kickoff
+name: PARTS FACTORY - F1 MECHANICAL concept production
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [main]
     paths:
       - '.github/workflows/pf_f1_mechanical_kickoff.yml'
+      - 'tools/parts_factory/continuations/f1/**'
 permissions:
   contents: read
+  actions: read
 jobs:
-  prepare:
+  concept:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'production/parts-factory/pf-f1-mechanical-r03'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -17,19 +19,25 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - name: Initialize real F1 production job and pin knowledge brief
-        shell: bash
+      - name: Restore exact kickoff artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p f1_output/concept
-          python3 tools/parts_factory/factory.py init f1_output/work PF-F1-MECHANICAL arms --review-mode supervised_self_review
-          python3 tools/parts_factory/design_knowledge.py brief arms "メカニカル 腕 肩 肘 手首 中空関節 シルエット クアッド 装甲 干渉" f1_output/concept/design_brief.json
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/15478437779/zip > /tmp/f1-kickoff.zip
+          echo "255f6870af850c5f954bfcda16b88bf1745fd7e6e6bbab78c57c27c9517edc02  /tmp/f1-kickoff.zip" | sha256sum -c -
+          unzip -q /tmp/f1-kickoff.zip -d f1_output
+          python3 tools/parts_factory/factory.py status f1_output/work
+      - name: Author, reconstruct and accept actual F1 concept
+        run: |
+          set -euo pipefail
+          python3 tools/parts_factory/continuations/f1/concept_authoring.py
           python3 tools/parts_factory/factory.py handoff f1_output/work > f1_output/handoff.json
-      - name: Preserve F1 actual production state
+      - name: Preserve F1 concept production state
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pf-f1-mechanical-kickoff
+          name: pf-f1-mechanical-concept
           path: f1_output/
           if-no-files-found: error
           retention-days: 90
