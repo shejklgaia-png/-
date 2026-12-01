@@ -34,6 +34,8 @@ def edges(faces):
 
 def validate(s):
     v,f=s["vertices"],s["faces"]
+    for keys,prefix,counter in ((v,"V","next_vertex"),(f,"F","next_face")):
+        require(type(s[counter]) is int and s[counter]>=0 and all(isinstance(k,str) and k.startswith(prefix) and k[1:].isdigit() and k==prefix+str(int(k[1:])) and int(k[1:])<s[counter] for k in keys),"invalid persistent ID/counter")
     require(bool(v) and bool(f),"empty edit mesh")
     for p in v.values(): xyz(p)
     require(all(len(q)==4 and len(set(q))==4 and set(q)<=v.keys() for q in f.values()),"quad faces required")
@@ -158,6 +160,8 @@ def compile_session(spec,out):
     if cfg is None: return spec,None
     require(spec.get("quad_authoring") is not None,"requires V1 quad geometry gate")
     require(cfg.get("format")=="SERA_MESH_EDIT_V2","unknown edit session")
+    require(spec["quad_authoring"]["stage"]=="silhouette","V2 standalone checkpoint currently supports silhouette stage only")
+    require(not any(k in spec for k in ("surface_authoring","mechanism_graph","hard_surface")),"V2 resume supports explicit standalone designs only")
     result=deepcopy(spec)
     states={}; history=[]
     parts={p["name"]:p for p in result["parts"]}
