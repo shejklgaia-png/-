@@ -112,7 +112,7 @@ void fragment() {
         model_root.position -= bounds.get_center()
     model_root.set_meta("sera_graphics_outline_category", "part")
     var rig := TorsoArticulation.new()
-    if rig.setup(model_root):
+    if is_torso and rig.setup(model_root):
         articulation = rig
     if articulation != null:
         var candidate := RetargetTrial.new()
@@ -123,7 +123,12 @@ void fragment() {
             diameter = maxf(2.75,2.75+(trial.size_percent-100.0)*0.007)
             yaw = 180.0
         else:
-            push_error("Standard FK trial could not be initialized")
+            if is_instance_valid(candidate.root):
+                candidate.root.queue_free()
+            push_warning("Optional torso FK trial unavailable; static preview retained")
+    if trial == null:
+        yaw = 20.0
+        pitch = -12.0
     ink = ViewEdges.new()
     orbit.add_child(ink)
     if OS.has_feature("web"):
@@ -232,8 +237,8 @@ func _web_command(args: Array) -> void:
         "reset":
             demo = false
             shoulder_demo = false
-            yaw = 160.0
-            pitch = -18.0
+            yaw = 160.0 if trial != null else 20.0
+            pitch = -18.0 if trial != null else -12.0
             zoom = 1.0
             pan = Vector2.ZERO
             if trial != null:
