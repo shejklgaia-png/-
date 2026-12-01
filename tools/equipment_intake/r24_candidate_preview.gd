@@ -80,10 +80,14 @@ func relative(name: String) -> Basis:
     var node: Node3D = nodes[name]
     return Basis(rest[name]).inverse() * Basis(node.quaternion)
 
-func apply_fit(size_pct: float, depth_pct: float, move_bones: bool) -> void:
+func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm: Vector3 = Vector3.ZERO, waist_mm: Vector3 = Vector3.ZERO) -> void:
     if not valid:
         return
-    model.transform = Transform3D(alignment.scaled(Vector3.ONE * BASE_FIT * clampf(size_pct,100.0,200.0)/100.0),Vector3.ZERO)
+    # Offsets are in unscaled rig-space mm; camera zoom and torso size must not amplify them.
+    var waist_node: Node3D = nodes["Waist"]
+    var waist_shift: Vector3 = rig_space.global_basis * Vector3(waist_mm.x,waist_mm.y,-waist_mm.z) / 1000.0 if move_bones else Vector3.ZERO
+    var waist_local: Vector3 = waist_node.global_basis.inverse() * waist_shift
+    model.transform = Transform3D(alignment.scaled(Vector3.ONE * BASE_FIT * clampf(size_pct,100.0,200.0)/100.0),waist_local)
     var ab := (alignment.inverse()*relative("Torso")*alignment).get_euler(EULER_ORDER_ZYX)
     var ch := (alignment.inverse()*relative("Chest")*alignment).get_euler(EULER_ORDER_ZYX)
     solver.set_retarget_pose(ab,ch)
@@ -97,7 +101,9 @@ func apply_fit(size_pct: float, depth_pct: float, move_bones: bool) -> void:
             var group: Node3D = nodes["Shoulder_"+suffix]
             original_bone_transforms["Shoulder_"+suffix] = group.transform
             var anchor := Vector3(0.249*sign_x,-0.020,-0.010)
-            group.global_position += sockets[i].to_global(anchor)-arm.global_position
+            # Positive width moves each arm outward; positive Y up, positive depth forward (-Z).
+            var offset: Vector3 = rig_space.global_basis * Vector3(-sign_x*shoulder_mm.x,shoulder_mm.y,-shoulder_mm.z) / 1000.0
+            group.global_position += sockets[i].to_global(anchor)-arm.global_position+offset
     if move_bones:
         var neck: Node3D = nodes["Neck"]
         original_bone_transforms["Neck"] = neck.transform
