@@ -2577,10 +2577,10 @@ func _face_locked_boss_with_waist(q: Quaternion,
 func _cache_leg_hinge_constraints() -> void:
     _leg_hinge_constraints.clear()
     var chains: Array = [
-        ["fb7eeab3-e819-4476-d6fc-164e20235528", "251412d1-08a8-f36c-d0bd-48cfa6355b1f"],
-        ["a5d943e1-db7a-1d7b-8273-9a46bf1ad981", "72fc68ce-31d7-e90a-b974-f839e892ed02"],
-        ["c658536e-634b-fcb1-f0ed-3ae39da0396a", "adf675e3-588d-25dc-1426-4e1dc2474086"],
-        ["299a3adb-d992-e236-33ee-0d5c3145c7ef", "3dd3280d-7a2d-b910-d177-960386e3a067"]
+        ["fb7eeab3-e819-4476-d6fc-164e20235528", "251412d1-08a8-f36c-d0bd-48cfa6355b1f", "0c3eaba5-a458-69e8-82a2-953db329f62a", false],
+        ["a5d943e1-db7a-1d7b-8273-9a46bf1ad981", "72fc68ce-31d7-e90a-b974-f839e892ed02", "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb", false],
+        ["c658536e-634b-fcb1-f0ed-3ae39da0396a", "adf675e3-588d-25dc-1426-4e1dc2474086", "f8574612-379f-1960-c735-fe543c392396", true],
+        ["299a3adb-d992-e236-33ee-0d5c3145c7ef", "3dd3280d-7a2d-b910-d177-960386e3a067", "9a5f9df5-84a5-88d7-0c18-463d0733e138", true]
     ]
     for chain in chains:
         var hip_id: String = chain[0]
@@ -2591,7 +2591,8 @@ func _cache_leg_hinge_constraints() -> void:
         if axis.length_squared() < 0.00000001:
             continue
         _leg_hinge_constraints.append([bones[hip_id], bones[knee_id],
-            bind_rotations[hip_id], bind_rotations[knee_id], axis.normalized()])
+            bind_rotations[hip_id], bind_rotations[knee_id], axis.normalized(),
+            bones.get(chain[2]) as Node3D, bool(chain[3])])
 
 # Project a normalized rotation onto its twist subgroup. At a
 # singular 180-degree swing the twist is undefined; choose identity.
@@ -2602,18 +2603,120 @@ func _leg_axis_twist(q: Quaternion, axis: Vector3) -> Quaternion:
         return Quaternion.IDENTITY
     return Quaternion(projection.x, projection.y, projection.z, q.w).normalized()
 
+# Preserve locomotion ankle targets instead of projecting the solved IK pose
+# and letting its downstream joints move. Both constraints are imposed in the
+# same local-space solve; no limb translations or link stretching are added.
 func _enforce_leg_hinge_constraints() -> void:
+    var locomotion: bool = (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP
+        or current_clip == BOOST_CLIP) and not step_playback and not combat_playback \
+        and not guard_playback and not jump_playback and not damage_playback
+    var bird_active: bool = equipment_handler != null \
+        and str(equipment_handler.call("current_for", "legs")) == "C"
     for chain in _leg_hinge_constraints:
         var thigh: Node3D = chain[0]
         var knee: Node3D = chain[1]
         var thigh_bind: Quaternion = chain[2]
         var knee_bind: Quaternion = chain[3]
         var axis: Vector3 = chain[4]
+        var foot: Node3D = chain[5]
+        var preserve_goal: bool = locomotion and bool(chain[6]) == bird_active and is_instance_valid(foot)
+        var goal: Transform3D = Transform3D.IDENTITY
+        if preserve_goal:
+            goal = foot.global_transform
         var thigh_delta: Quaternion = (thigh_bind.inverse() * thigh.quaternion).normalized()
         var thigh_twist: Quaternion = _leg_axis_twist(thigh_delta, axis)
-        thigh.quaternion = (thigh_bind * thigh_delta * thigh_twist.inverse()).normalized()
+        var thigh_swing: Quaternion = (thigh_delta * thigh_twist.inverse()).normalized()
         var knee_delta: Quaternion = (knee_bind.inverse() * knee.quaternion).normalized()
-        knee.quaternion = (knee_bind * _leg_axis_twist(knee_delta, Vector3.RIGHT)).normalized()
+        var knee_twist: Quaternion = _leg_axis_twist(knee_delta, Vector3.RIGHT)
+        # Already legal poses need no new IK. Still remove rounding residuals.
+        var changed: bool = Vector3(thigh_twist.x, thigh_twist.y, thigh_twist.z).length_squared() > 0.0000000001 \
+            or Vector2(knee_delta.y, knee_delta.z).length_squared() > 0.0000000001
+        thigh.quaternion = (thigh_bind * thigh_swing).normalized()
+        knee.quaternion = (knee_bind * knee_twist).normalized()
+        if preserve_goal and changed:
+            _fit_hinge_ankle_goal(chain, goal, thigh_swing, knee_twist)
+            # Preserve the pre-constraint shoe orientation, including the
+            # authored toe angle or the slide solver's leveled outsole.
+            foot.global_basis = goal.basis
+
+
+# Solve the knee angle from the desired hip-ankle distance. Unlike the old
+# free-rotation IK followed by projection, this uses the hinge geometry
+# itself. Then find a pure swing mapping the local endpoint to the target.
+func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternion,
+        knee_reference: Quaternion) -> void:
+    var thigh: Node3D = chain[0]
+    var knee: Node3D = chain[1]
+    var thigh_bind: Quaternion = chain[2]
+    var knee_bind: Quaternion = chain[3]
+    var twist_axis: Vector3 = chain[4]
+    var foot: Node3D = chain[5]
+    var parent: Node3D = thigh.get_parent_node_3d()
+    if parent == null or knee.get_parent() != thigh or foot.get_parent() != knee:
+        return
+    # Rigid links use unit (or uniform positive) thigh scale. Keep constraints
+    # on unexpected nonuniform animation scales instead of distorting joints.
+    var uniform_scale: float = thigh.scale.x
+    if uniform_scale <= 0.000001 or absf(thigh.scale.y - uniform_scale) > 0.00001 \
+            or absf(thigh.scale.z - uniform_scale) > 0.00001:
+        return
+    if absf(parent.global_basis.determinant()) < 0.000001:
+        return
+    var target: Vector3 = thigh_bind.inverse() * (parent.global_basis.inverse() \
+        * (goal.origin - thigh.global_position)) / uniform_scale
+    var upper: Vector3 = knee.position
+    var lower: Vector3 = foot.position * knee.scale
+    if target.length_squared() < 0.000001 or upper.length_squared() < 0.000001 \
+            or lower.length_squared() < 0.000001:
+        return
+    var upper_in_hinge: Vector3 = knee_bind.inverse() * upper
+    var parallel: Vector3 = Vector3.RIGHT * lower.x
+    var radial: Vector3 = lower - parallel
+    var tangent: Vector3 = Vector3.RIGHT.cross(radial)
+    var c: float = upper_in_hinge.dot(radial)
+    var d: float = upper_in_hinge.dot(tangent)
+    var amplitude: float = sqrt(c * c + d * d)
+    if amplitude < 0.00000001:
+        return
+    var fixed: float = upper.length_squared() + lower.length_squared() \
+        + 2.0 * upper_in_hinge.dot(parallel)
+    var phase: float = atan2(d, c)
+    # Clamp impossible reaches to the rigid hinge's reachable distance.
+    var arc: float = acos(clampf((target.length_squared() - fixed) / (2.0 * amplitude), -1.0, 1.0))
+    var current: float = wrapf(2.0 * atan2(knee_reference.x, knee_reference.w), -PI, PI)
+    var plus: float = wrapf(phase + arc - current, -PI, PI)
+    var minus: float = wrapf(phase - arc - current, -PI, PI)
+    # Keep the source bend branch rather than inventing a new knee direction.
+    var angle: float = current + (plus if absf(plus) <= absf(minus) else minus)
+    var hinge := Quaternion(Vector3.RIGHT, angle)
+    var endpoint: Vector3 = upper + knee_bind * (hinge * lower)
+    if endpoint.length_squared() < 0.000001:
+        return
+    var direction: Vector3 = target.normalized()
+    var q0 := Quaternion(endpoint.normalized(), direction)
+    # All rotations mapping endpoint to direction lie on this quaternion
+    # circle. Choose the combination whose vector part is orthogonal to the
+    # thigh long axis (exactly zero added thigh twist).
+    var q1: Quaternion = Quaternion(direction.x, direction.y, direction.z, 0.0) * q0
+    var p: float = Vector3(q0.x, q0.y, q0.z).dot(twist_axis)
+    var q: float = Vector3(q1.x, q1.y, q1.z).dot(twist_axis)
+    var alpha: float = q
+    var beta: float = -p
+    if alpha * alpha + beta * beta < 0.000000000001:
+        # At the underdetermined swing singularity use the closest source
+        # orientation in the solution circle, not an arbitrary 180-degree roll.
+        alpha = q0.dot(reference)
+        beta = q1.dot(reference)
+        if alpha * alpha + beta * beta < 0.000000000001:
+            alpha = 1.0
+            beta = 0.0
+    var swing := Quaternion(q0.x * alpha + q1.x * beta, q0.y * alpha + q1.y * beta,
+        q0.z * alpha + q1.z * beta, q0.w * alpha + q1.w * beta).normalized()
+    # Numerical cleanup also keeps the singular branch strictly swing-only.
+    swing = (swing * _leg_axis_twist(swing, twist_axis).inverse()).normalized()
+    thigh.quaternion = (thigh_bind * swing).normalized()
+    knee.quaternion = (knee_bind * hinge).normalized()
+
 
 func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     if equipment_handler != null:
