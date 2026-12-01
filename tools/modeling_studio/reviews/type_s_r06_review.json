@@ -1,0 +1,42 @@
+{
+  "format": "TYPE_S_R06_REVIEW_V1",
+  "run": 46532942316,
+  "artifact": 15432731985,
+  "source_commit": "a9bc18528396339fd15cb2cf35038e61626c686d",
+  "model_sha256": "c923514ed79e5837edaa0ea14138eb78c79d3744b6789c46d57544d0b2489d4a",
+  "meshes": 80,
+  "actual_blend_face_arity": {
+    "4": 3830
+  },
+  "triangles": 7660,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "axis_probes": {
+    "passed": 31,
+    "total": 31,
+    "max_fixed_matrix_error": 0,
+    "max_moving_matrix_error": 1.4901161193847656e-8,
+    "max_pivot_drift_m": 0
+  },
+  "rest_candidates": 124,
+  "poses": {
+    "guard": {
+      "candidates": 128,
+      "new_pairs": 4
+    },
+    "stride": {
+      "candidates": 125,
+      "new_pairs": 2
+    },
+    "crouch": {
+      "candidates": 140,
+      "new_pairs": 17
+    },
+    "turn": {
+      "candidates": 168,
+      "new_pairs": 47
+    }
+  },
+  "visual": "Actual assembled 8 directions and 10 additional pose/separated views examined. Distinct exposed joints and detachable subtrees visible. Guard arms fold backwards; stride/crouch show soles toward front and feet lifted, not a natural weight-bearing pose. Need correct flexion sign convention and pelvis/foot placement, then assess joint-specific clearance. Turn introduces multiple new candidate pairs, including abdomen/forearm and chest/upper arm. Do not accept as final motion.",
+  "verification": "All hashes listed in review.json match. Godot import reports 80 meshes and named hierarchy. Saved BLEND bpy review reports all faces arity 4 and correct authored hierarchy. Separation preview displaces five pivot subtrees; no gameplay detach implementation. Candidate counts include intended mechanical contacts, not confirmed physical penetration. No continuous clearance, runtime limits, Android/browser validation. Runner knowledge snapshot unavailable; prior connector knowledge read."
+}
