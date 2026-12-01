@@ -42,7 +42,7 @@ function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
  return window.SERA_INTAKE_RENDER?.render(activePreviewMode(),selected,
-   sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:r24MotionClip,r24_motion_phase:r24MotionPhase,
+   sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:selected.torso==="C"?r24MotionClip:"",r24_motion_phase:r24MotionPhase,
     r24_motion_playing:r24MotionPlaying&&selected.torso==="C",r24_motion_loop:r24MotionLoop,r24_motion_speed:r24MotionSpeed,
     r24_motion_generation:++r24MotionGeneration}).catch(console.warn) ?? Promise.resolve();
 }
