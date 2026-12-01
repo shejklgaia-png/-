@@ -57,6 +57,7 @@ var active_full_body_pose: String = ""
 var editing_slot: String = "head"
 var selected: Dictionary = {}
 var rig_base_transforms: Dictionary = {}
+var edit_fit_transform: Transform3D = Transform3D.IDENTITY
 var camera_yaw: float = 160.0
 var camera_pitch: float = -18.0
 var camera_roll: float = 0.0
@@ -170,7 +171,7 @@ func _ready() -> void:
 
 func _announce_ready() -> void:
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":3,"full_body_motion_version":1,"attachment_live_version":3,"bootstrap_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":4,"full_body_motion_version":1,"attachment_live_version":4,"bootstrap_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -231,6 +232,7 @@ func _visible_mesh_bounds() -> AABB:
     return _bounds_of(parts)
 
 func _apply_edit_size() -> void:
+    edit_fit_transform = Transform3D.IDENTITY
     _restore_transforms()
     if (editing_slot == "torso" and str(selected.get("torso")) == "C") or (editing_slot == "booster" and str(selected.get("booster")) == "C"):
         return
@@ -258,6 +260,7 @@ func _apply_edit_size() -> void:
     # preserving the real Godot mesh materials, UVs, topology and joints.
     var translation: Vector3 = standard_center-scale_basis*source_center
     var fit_transform := Transform3D(scale_basis,translation)
+    edit_fit_transform = fit_transform
     for piece in target:
         if piece is MeshInstance3D:
             var before: Transform3D = inv * piece.global_transform
@@ -477,6 +480,7 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
+    attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()
     attachments.apply()
