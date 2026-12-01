@@ -95,9 +95,9 @@ function updateAttachments(points,selected,generation){
 function flushAttachments(){
  if(attachmentBusy||!queuedAttachment)return;
  attachmentBusy=true;
+ const request=queuedAttachment;queuedAttachment=null;
  const work=renderQueue.then(async()=>{
   await engineReady();
-  const request=queuedAttachment;queuedAttachment=null;
   if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
   if(attachmentLiveVersion!==1)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
   const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
