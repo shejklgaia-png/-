@@ -52,3 +52,11 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - FULL BODYで胴体を編集する場合、実装着リグの既存接続点を初期値として胴体・腰（下半身）・首・左右肩・背面・左右手の8点を提供する。R24/B03の登録済み位置補正は初期状態に含め、上書きしない。3Dラベル、点別選択、各軸±500mm/1mm、選択点/全点リセットを提供する。
 - EXPORTの `model.attachment_points` とアイコン設定の `model_fit.attachment_points` は `SERA_TORSO_ATTACHMENTS_V1`、`torso_set`、`reference=native_equipped_mount_after_registered_fit`、`offsets_mm` を保持。値はカメラ倍率・パーツ倍率に依存しないリグ軸の追加オフセット（+Xモデル右、+Y上、+Z前=-Z）。0は実装着基準。胴体オフセットは上半身へ、左右腕は各側武器へ伝播、下半身は独立。両手武器の占有は既存規則に従う。
 - 編集時は原本・骨格・ゲームセーブを変更せず、既存姿勢をサンプルした後に表示メッシュへ補正し、次姿勢前に復元する。位置のみのプレビューであり本編の関節・当たり判定・FXの移植は別途必要。ICONでは接続点ラベルと全身組立補正を適用しない。表示座標はサンプル姿勢での値。公開WASMとUIを同時更新し、旧版では機能を実装済みと表示しない。
+
+
+## 既存装備一括変更 SERA_EQUIPMENT_BATCH_UPDATE_V1（2026-12-01）
+- 正規Godot設定サイトの「既存・一括修正」は公開ビルド時の本編カタログに登録済みの装備のみを対象とする。検索・複数選択・共通数値の絶対値指定、個別編集→EXPORT→一括変更に追加、変更対象の除外、全件コピー・共有・JSON保存を提供。新規登録のV1出力は維持する。
+- 受領時は format/version と handoff.repository/branch を検証し、updates の各 operation=update_existing の blueprint_id/slot/rig_set を最新mainのPROTOTYPESに照合する。重複ID、欠落、候補、原本SHA不一致、競合は報告し、曖昧な変更は適用しない。sourceの補助SHAも該当する正本と照合する。
+- changes のキーは明示された項目のみ。equipment.name、stats.absolute.<key>、model.<key>、model.attachment_points.offsets_mm.<point>、recipe、special_effects、render_preset_text。未知のキーは拒否し、未記載項目・ID・UID・モデル原本・セーブ・分類を変更しない。数値・配列は現行プロファイルと before を照合し、after の型・単位・範囲を確認。防御率は0〜1、A=0の項目は絶対値を使用。特殊効果・分類は承認必須。
+- before_kind=editor_initial_value は表示初期値であって本編の保存値とは限らない。before_kind=verify_main は未取得の既存値（before=null）であり、空の値を意味しない。これらは現行実装・受付記録を確認し、意図や衝突が判定できない場合は保留。レシピは明示置換時だけ、アイコンは撮影指定時だけ変更する。変更後のサイズ/接続計算・依存値を本編の既存規約に従い整合させる。
+- 変更対象すべてを照合後、可能な変更を同一PRで実装し、競合・未承認・未確認は個別報告する。既存LABO・倉庫・NEXUS・セーブ経路を維持し、公開カタログと同期する。ゲームCI・テスト禁止を優先し、未実施の動作確認を成功扱いしない。
