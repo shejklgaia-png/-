@@ -69,7 +69,7 @@ function runSerialized(data){
  const work=renderQueue.then(async()=>{
   await engineReady();
   if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
-  if(data.mode==="body"&&data.attachment_points&&attachmentVersion!==2)throw Error("接続点編集には最新Godot公開版が必要です。");
+  if(data.mode==="body"&&data.attachment_points&&attachmentVersion!==3)throw Error("接続点編集には最新Godot公開版が必要です。");
   if(data.mode==="body"&&data.r24_motion_clip&&fullBodyMotionVersion!==1)throw Error("全身モーションには最新Godot公開版が必要です。");
   const id=++seq;
   const wait=response(id,"SERA_PREVIEW_RENDERED");
@@ -99,7 +99,7 @@ function flushAttachments(){
  const work=renderQueue.then(async()=>{
   await engineReady();
   if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
-  if(attachmentLiveVersion!==1)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
+  if(attachmentLiveVersion!==2)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
   const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
   post("ATTACHMENTS",{seq:id,attachment_points:request.points,selected:request.selected,generation:request.generation});
   await wait;
