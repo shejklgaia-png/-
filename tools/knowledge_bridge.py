@@ -31,47 +31,67 @@ def git(args, cwd=None, timeout=20):
     return subprocess.check_output(["git", "-c", "credential.helper=", *args],
                                    cwd=cwd, env=env, stderr=subprocess.PIPE, timeout=timeout)
 
+def read_snapshot(tmp):
+    commit=git(["rev-parse", "HEAD"], tmp).decode().strip()
+    rules={}
+    for path in ("README.md","AGENTS.md"):
+        raw=git(["show",commit+":"+path],tmp)
+        rules[path]={"sha256":sha(raw),"body":raw.decode("utf-8-sig")}
+    paths=git(["ls-tree","-r","--name-only","-z",commit],tmp).decode().split("\0")
+    rows=[]; warnings=[]
+    for path in paths:
+        if not path.startswith(PREFIXES) or not path.endswith(".md") or Path(path).name.lower()=="readme.md":
+            continue
+        try:
+            raw=git(["show",commit+":"+path],tmp)
+            if len(raw)>512_000:
+                warnings.append("oversize skipped: "+path);continue
+            text=raw.decode("utf-8-sig")
+            meta={}
+            if text.startswith("---\n") and "\n---\n" in text[4:]:
+                header,body=text[4:].split("\n---\n",1)
+                for line in header.splitlines():
+                    k,sep,v=line.partition(":")
+                    if sep:meta[k.strip()]=v.strip().strip("\"'")
+            else:body=text
+            title=next((x[2:].strip() for x in body.splitlines() if x.startswith("# ")),Path(path).stem)
+            rows.append({"id":meta.get("id",Path(path).stem),"path":path,
+                         "title":title,"status":meta.get("status","unknown"),
+                         "category":meta.get("category",""),"tags":meta.get("tags",""),
+                         "sha256":sha(raw),"body":body,
+                         "url":"https://github.com/shejklgaia-png/SERA_knowledge/blob/"+commit+"/"+path})
+        except (OSError,UnicodeError,subprocess.SubprocessError) as exc:
+            warnings.append(path+": "+type(exc).__name__)
+    ids=[row["id"] for row in rows]
+    if len(ids)!=len(set(ids)):warnings.append("duplicate IDs; distinguish by path and SHA")
+    return commit,rules,rows,warnings
+
 @functools.lru_cache(maxsize=1)
 def snapshot():
     if os.environ.get("SERA_KNOWLEDGE_OFFLINE") == "1":
         raise RuntimeError("offline explicitly selected")
-    # No user query or design file leaves the production environment.
+    local=os.environ.get("SERA_KNOWLEDGE_CHECKOUT")
+    if local:
+        # Private documents and full receipts must not enter a public Actions run.
+        if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY","").casefold()!="shejklgaia-png/sera_knowledge":
+            raise RuntimeError("local knowledge checkout is restricted to private knowledge production")
+        root=Path(local).resolve(strict=True)
+        if Path(git(["rev-parse","--show-toplevel"],root).decode().strip()).resolve()!=root:
+            raise RuntimeError("checkout must be a repository root")
+        origin=git(["remote","get-url","origin"],root).decode().strip()
+        if origin.rstrip("/").removesuffix(".git").casefold()!=REMOTE.removesuffix(".git").casefold():
+            raise RuntimeError("unexpected knowledge origin")
+        head=git(["rev-parse","HEAD"],root).decode().strip()
+        main=git(["rev-parse","refs/remotes/origin/main"],root).decode().strip()
+        if head!=main:
+            raise RuntimeError("checkout must be the fetched origin/main")
+        return read_snapshot(root)
+    # Anonymous fallback only; no query, design or credential leaves the environment.
     with tempfile.TemporaryDirectory(prefix="sera-knowledge-") as tmp:
         git(["clone", "--quiet", "--depth=1", "--no-tags", "--single-branch",
              "--branch", "main", "--no-checkout", REMOTE, tmp], timeout=30)
-        commit=git(["rev-parse", "HEAD"], tmp).decode().strip()
-        rules={}
-        for path in ("README.md","AGENTS.md"):
-            raw=git(["show",commit+":"+path],tmp)
-            rules[path]={"sha256":sha(raw),"body":raw.decode("utf-8-sig")}
-        paths=git(["ls-tree","-r","--name-only","-z",commit],tmp).decode().split("\0")
-        rows=[]; warnings=[]
-        for path in paths:
-            if not path.startswith(PREFIXES) or not path.endswith(".md") or Path(path).name.lower()=="readme.md":
-                continue
-            try:
-                raw=git(["show",commit+":"+path],tmp)
-                if len(raw)>512_000:
-                    warnings.append("oversize skipped: "+path);continue
-                text=raw.decode("utf-8-sig")
-                meta={}
-                if text.startswith("---\n") and "\n---\n" in text[4:]:
-                    header,body=text[4:].split("\n---\n",1)
-                    for line in header.splitlines():
-                        k,sep,v=line.partition(":")
-                        if sep:meta[k.strip()]=v.strip().strip("\"'")
-                else:body=text
-                title=next((x[2:].strip() for x in body.splitlines() if x.startswith("# ")),Path(path).stem)
-                rows.append({"id":meta.get("id",Path(path).stem),"path":path,
-                             "title":title,"status":meta.get("status","unknown"),
-                             "category":meta.get("category",""),"tags":meta.get("tags",""),
-                             "sha256":sha(raw),"body":body,
-                             "url":"https://github.com/shejklgaia-png/SERA_knowledge/blob/"+commit+"/"+path})
-            except (OSError,UnicodeError,subprocess.SubprocessError) as exc:
-                warnings.append(path+": "+type(exc).__name__)
-        ids=[row["id"] for row in rows]
-        if len(ids)!=len(set(ids)):warnings.append("duplicate IDs; distinguish by path and SHA")
-        return commit,rules,rows,warnings
+        return read_snapshot(tmp)
+
 
 def ranking_profile(kind):
     path=os.environ.get("SERA_KNOWLEDGE_PROFILE")
@@ -135,9 +155,13 @@ def retrieve(kind, query="", limit=8):
         result.update(ranking_profile_status=profile_status,failure_warnings=failure_warnings,
                       failure_warning_status="advisory_author_review_required")
         result.update(commit=commit,rules=rules,matches=hits,scanned=len(rows),warnings=warnings,
+                      source_mode="local_main_checkout" if os.environ.get("SERA_KNOWLEDGE_CHECKOUT") else "anonymous_clone",
                       status="partial" if warnings else ("retrieved" if hits else "no_match"))
     except (OSError,UnicodeError,RuntimeError,subprocess.SubprocessError) as exc:
-        result["reason"]=type(exc).__name__+": public knowledge snapshot not obtained"
+        result["reason"]=type(exc).__name__+": knowledge snapshot not obtained"
+        result["source_mode"]="local_main_checkout" if os.environ.get("SERA_KNOWLEDGE_CHECKOUT") else "anonymous_clone"
+        if isinstance(exc,subprocess.CalledProcessError):result["git_exit_code"]=exc.returncode
+        if isinstance(exc,RuntimeError):result["diagnostic"]=str(exc)
     return result
 
 def write(path, value):
@@ -148,6 +172,8 @@ def preflight(kind, query, out):
     packet=retrieve(kind,query)
     write(Path(out)/"knowledge_snapshot.json",packet)
     print("SERA knowledge:",packet["status"],packet.get("commit",""),flush=True)
+    if os.environ.get("SERA_KNOWLEDGE_REQUIRED")=="1" and packet["status"]!="retrieved":
+        raise RuntimeError("required knowledge snapshot was not fully retrieved")
     for row in packet.get("failure_warnings",[]):
         print("SERA failure advisory:",row["id"],row["title"],flush=True)
     return packet
