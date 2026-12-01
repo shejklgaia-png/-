@@ -572,6 +572,8 @@ def main():
     # Refuse reuse, avoiding stale images or overwriting existing assets.
     out.mkdir(parents=True,exist_ok=False)
     kb.preflight('modeling', str(spec.get('name', source.stem)), out)
+    from design_shell import compile_shells, verify_actual as verify_shells
+    spec, shell_plan = compile_shells(spec, out)
     spec, mechanism = compile_graph(spec)
     spec, authoring = compile_design(spec)
     from surface_authoring import compile_surfaces
@@ -594,6 +596,8 @@ def main():
     if edit_states is not None:
         from mesh_edit_review import bind
         edit_report = bind(objects, edit_states, out)
+    if shell_plan is not None:
+        verify_shells(objects, edit_report, shell_plan, out)
     if spec.get('joint_checks'):
         joint_report = review_joints(objects,spec['joint_checks'])
         (out/'joint_hierarchy_review.json').write_text(json.dumps(joint_report,indent=2),encoding='utf-8')
