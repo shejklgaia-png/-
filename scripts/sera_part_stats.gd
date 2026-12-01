@@ -58,7 +58,10 @@ const PROFILES = {
         "B": {"weight_pct": 145.0, "hp": 52.0, "defense": 0.25, "boost_speed": 6.45,
             "energy_cost_mult": 1.40, "step_speed_mult": 0.88,
             "step_time_mult": 1.10, "melee_boost_speed": 9.5,
-            "melee_boost_duration": 0.6}
+            "melee_boost_duration": 0.6},
+        "C": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "boost_speed": 7.3125,
+            "energy_cost_mult": 1.2, "step_speed_mult": 4.0, "step_time_mult": 0.75,
+            "melee_boost_speed": 15.525, "melee_boost_duration": 0.4}
     },
     "weapon_r": {
         "A": {"weight_pct": 100.0, "attack_damage": [12, 12, 26], "break_damage": [14, 14, 32],

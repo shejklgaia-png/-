@@ -35,10 +35,12 @@ function effectiveWeight(){
 const zeroOffset=()=>({x:0,y:0,z:0});
 const r24DefaultShoulder=()=>({... (DB.parts.torso?.C?.model_fit?.shoulder??{x:100,y:0,z:-44})});
 const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z:34})});
-let shoulderOffset=zeroOffset(),waistOffset=zeroOffset(),boosterOffset=zeroOffset();
+const bstDefaultOffset=()=>({... (DB.parts.booster?.C?.model_fit?.offset??{x:0,y:156,z:68})});
+const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
+let shoulderOffset=zeroOffset(),waistOffset=zeroOffset(),boosterOffset=bstDefaultOffset();
 const BST_OFFSET_LIMIT=500;
 const isBst=()=>slot==="booster"&&selected.booster==="C";
-function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):100),booster_offset_mm:{...(isBst()?boosterOffset:(saved?.booster??zeroOffset()))}};}
+function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:{...(isBst()?boosterOffset:(saved?.booster??bstDefaultOffset()))}};}
 let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
@@ -266,7 +268,7 @@ function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?43:0;neckDepth=120;shoulderOffset=isR24()?r24DefaultShoulder():zeroOffset();waistOffset=isR24()?r24DefaultWaist():zeroOffset();boosterOffset=zeroOffset();if(isR24()||isBst())keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?43:isBst()?bstDefaultSize()-100:0;neckDepth=120;shoulderOffset=isR24()?r24DefaultShoulder():zeroOffset();waistOffset=isR24()?r24DefaultWaist():zeroOffset();boosterOffset=bstDefaultOffset();if(isR24()||isBst())keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&x!==0&&typeof y==="number")statPct[key]=y/x*100;
@@ -390,7 +392,7 @@ function init(){
    numeric.addEventListener("change",()=>{const raw=Number(numeric.value);boosterOffset[axis]=Number.isFinite(raw)&&numeric.value!==""?clamp(Math.round(raw),-BST_OFFSET_LIMIT,BST_OFFSET_LIMIT):boosterOffset[axis];renderSize();});
    row.append(lbl,input,numeric,out);bstField.append(row);
   }
-  const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置をリセット";resetBst.addEventListener("click",()=>{boosterOffset=zeroOffset();renderSize()});bstField.append(resetBst);
+  const resetBst=document.createElement("button");resetBst.type="button";resetBst.textContent="背面接続位置を登録値に戻す";resetBst.addEventListener("click",()=>{boosterOffset=bstDefaultOffset();renderSize()});bstField.append(resetBst);
   rigPanel.prepend(bstField);
   rigPanel.append($("intake-picker"));
  }

@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WR03", "WL01", "WL02"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
     "H01": {"name": "標準頭部", "slot": "head",
@@ -56,6 +56,9 @@ const PROTOTYPES = {
     "B02": {"name": "重装ブースター", "slot": "booster",
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み推進器モデル"},
+    "B03": {"name": "BST-S01", "slot": "booster",
+        "rig_set": "C", "source_model": "tools/modeling_studio/type_s_booster_r03.json",
+        "description": "R03 背面推進器・左右下面スラスター"},
     "WR01": {"name": "標準ブレード", "slot": "weapon_r",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み右手武器モデル"},

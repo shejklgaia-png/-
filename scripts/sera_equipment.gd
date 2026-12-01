@@ -18,6 +18,9 @@ const CAMERA_EYE_HEAD_EMBEDDED = preload("res://assets/sera_camera_eye_head_data
 const CAMERA_EYE_HEAD_SCALE: float = 0.66
 const CAMERA_EYE_AUTHOR_CENTER: Vector3 = Vector3(0.0, 5.1, 1.0)
 const CAMERA_EYE_TARGET_CENTER: Vector3 = Vector3(0.0, 28.0, 0.0)
+const BST_MODEL = preload("res://tools/equipment_intake/bst_s01_r03.glb")
+const BST_SIZE_PERCENT: float = 172.0
+const BST_OFFSET_MM := Vector3(0, 156, 68)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
 const SAVE_PATH: String = "user://sera_equipment.cfg"
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
@@ -51,6 +54,8 @@ var katana_sheathed_blade_meshes: Array[MeshInstance3D] = []
 var katana_drawn_meshes: Array[MeshInstance3D] = []
 # Both selectable booster sets have their own two nozzle effects.
 var back_thruster_effects: Dictionary = {}
+var bst_anchor: Node3D
+var bst_mount_position: Vector3 = Vector3.ZERO
 # Per-set bind-pose feet. The base reference is measured once with no motion
 # to avoid raising/lowering the body at each step (which would erase the gait).
 var foot_meshes: Dictionary = {}
@@ -93,6 +98,7 @@ func setup(target_rig: Node3D) -> void:
     _install_r24_torso()
     # v205: Chest/BOOSTER is authored on A's original Chest, not the alternate torso.
     _install_back_booster_placeholder(data)
+    _install_bst_booster()
     _install_standard_lower_body_d()
     _cache_bind_foot_geometry()
     _cache_slide_leg_chains()
@@ -155,8 +161,6 @@ func refresh_r24_motion() -> void:
 func options_for(slot: String) -> Array:
     if not SLOTS.has(slot):
         return []
-    if slot == "booster":
-        return ["A", "B"]
     var options: Array = []
     for set_id in available.keys():
         if (available[set_id] as Dictionary).get(slot, []).size() > 0:
@@ -945,6 +949,69 @@ func _install_back_booster_placeholder(data: Dictionary) -> void:
     for set_id in ["A", "B"]:
         _attach_back_booster_group(booster_entry, chest_bone,
             chest_origin, groups, elements, set_id)
+
+# B03 shares the accepted GLB and Chest-local fit with Equipment Intake.
+func _install_bst_booster() -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var mount := chest.get_node_or_null("BOOSTER_A") as Node3D
+    if mount == null:
+        return
+    var model := BST_MODEL.instantiate() as Node3D
+    if model == null:
+        return
+    bst_anchor = Node3D.new()
+    bst_anchor.name = "BST_S01"
+    bst_mount_position = mount.position
+    chest.add_child(bst_anchor)
+    bst_anchor.add_child(model)
+    # Match the original R03 intake: Blender rear maps to Godot -Z.
+    model.rotation.y = PI
+    model.set_meta("sera_graphics_outline_category", "part")
+    set_bst_fit(BST_SIZE_PERCENT, BST_OFFSET_MM)
+    for raw in model.find_children("*", "MeshInstance3D", true, false):
+        var piece := raw as MeshInstance3D
+        if piece == null or piece.mesh == null:
+            continue
+        piece.set_meta("sera_equipment_slot", "booster")
+        piece.set_meta("sera_equipment_set", "C")
+        piece.set_meta("sera_graphics_outline_category", "part")
+        piece.set_meta("sera_paint_region_id", String(model.get_path_to(piece)))
+        # R03 GLB has one material surface per authored element.
+        if piece.mesh.get_surface_count() == 1:
+            var material := piece.get_active_material(0)
+            if material is StandardMaterial3D:
+                piece.material_override = material
+                piece.set_meta("sera_paint_material_id", "native")
+        piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        piece.visible = false
+        _add_mesh("C", "booster", piece)
+    # The rear openings are not propulsion FX emitters. Reuse the standard
+    # visual exhaust only at the two lower rims. A separate FX hinge avoids
+    # rotating the authored fixed mesh when the standard effect steers.
+    for side in ["L", "R"]:
+        var nozzle := model.find_child("Lower_Thruster_" + side, true, false) as Node3D
+        if nozzle == null:
+            continue
+        var pivot := Node3D.new()
+        pivot.name = "BST_Thruster_" + side + "_FXPivot"
+        bst_anchor.add_child(pivot)
+        # R03 housing extends to local Blender z=-0.051 (glTF y=-0.051).
+        pivot.position = bst_anchor.to_local(nozzle.to_global(Vector3(0, -0.052, 0)))
+        var fx: Node3D = BACK_THRUSTER_FX.new()
+        fx.name = "ExhaustFX"
+        pivot.add_child(fx)
+        if not back_thruster_effects.has("C"):
+            back_thruster_effects["C"] = []
+        (back_thruster_effects["C"] as Array).append(fx)
+
+func set_bst_fit(size_percent: float, offset_mm: Vector3) -> void:
+    if not is_instance_valid(bst_anchor):
+        return
+    # Translation is not multiplied by the part's uniform size.
+    bst_anchor.position = bst_mount_position + Vector3(offset_mm.x, offset_mm.y, -offset_mm.z) / 1000.0
+    bst_anchor.scale = Vector3.ONE * clampf(size_percent, 25.0, 400.0) / 100.0
 
 func _attach_back_booster_group(entry: Dictionary, parent: Node3D, parent_origin: Vector3,
         groups: Dictionary, elements: Dictionary, set_id: String) -> void:
