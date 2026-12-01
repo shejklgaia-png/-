@@ -55,8 +55,8 @@ def collect(folder):
     require(actual["passed"] and report["source_sha256"]==fingerprint(src),"shell evidence mismatch")
     cams=read(root/"projections.json")
     # Camera distance may differ for orthographic renders; target, rotation and
-    # scale must match. Round only the floating point rotation noise.
-    views={k:{"target":v["target"],"rotation":[round(x,6) for x in v["camera_rotation"]],
+    # scale must match within measured floating-point noise; retain raw angles.
+    views={k:{"target":v["target"],"rotation":v["camera_rotation"],
               "scale":v["ortho_scale"],"resolution":v["resolution"]} for k,v in cams.items()}
     return {"grammar":report["grammar"],"asset":e["asset_id"],"stage":e["stage"],
             "purpose":report["purpose"],"envelope":report["envelope_m"],"cameras":views,
@@ -68,8 +68,19 @@ def compare(folders,out):
     rows=[collect(f) for f in folders]
     require(len(rows)>=2 and len({r["grammar"] for r in rows})==len(rows),"distinct rendered grammars required")
     base=rows[0]
-    keys=("asset","stage","purpose","envelope","cameras","source_parameters")
-    require(all(all(r[k]==base[k] for k in keys) for r in rows),"comparison conditions differ")
+    keys=("asset","stage","purpose","envelope","source_parameters")
+    def same_camera(a,b):
+        if set(a)!=set(b): return False
+        for k in a:
+            x,y=a[k],b[k]
+            if x["resolution"]!=y["resolution"]: return False
+            if not math.isclose(x["scale"],y["scale"],rel_tol=0,abs_tol=1e-7): return False
+            for key,tol in (("target",1e-7),("rotation",2e-6)):
+                if len(x[key])!=len(y[key]) or not all(math.isclose(i,j,rel_tol=0,abs_tol=tol) for i,j in zip(x[key],y[key])): return False
+        return True
+    for r in rows:
+        require(all(r[k]==base[k] for k in keys),"comparison conditions differ: "+r["grammar"])
+        require(same_camera(r["cameras"],base["cameras"]),"comparison camera conditions differ: "+r["grammar"])
     write(out,{"format":"SERA_SHELL_REVIEW_V1","rubric":RUBRIC,"candidates":rows,
                "decision":"pending_visual_review","selected":None,
                "note":"Whole-body fit and game readability require actual corresponding evidence. Missing ratings are not zero and no automatic selection."})
