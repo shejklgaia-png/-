@@ -40,13 +40,19 @@ async function engineReady(){
  status("Godotエンジン起動中（最大60秒）");
  bootPromise=new Promise((resolve,reject)=>{bootResolve=resolve;bootReject=reject});
  const url=new URL(iframe.dataset.src,location.href);url.searchParams.set("boot",String(Date.now())+"-"+generation);
- iframe.src=url.href;
- pingTimer=setInterval(pingEngine,750);
  bootTimer=setTimeout(()=>{if(!ready&&generation===bootGeneration)failBoot("Godotから起動応答がありません。再起動してください（60秒タイムアウト）。")},60000);
+ // Detect a missing published renderer before putting a 404 in the iframe.
+ // No unversioned fallback: an older PCK may interpret connector edits incorrectly.
+ fetch(url.href,{method:"HEAD",cache:"no-store"}).then(result=>{
+  if(generation!==bootGeneration||bootFailed||!bootPromise)return;
+  if(!result.ok){failBoot("Godot公開ファイルを取得できません（HTTP "+result.status+"）: "+url.pathname);return;}
+  iframe.src=url.href;
+  pingTimer=setInterval(pingEngine,750);
+ }).catch(error=>{if(generation===bootGeneration&&!bootFailed&&bootPromise)failBoot("Godot公開ファイルへの接続に失敗しました: "+error.message)});
  return bootPromise;
 }
 function restartPreview(){
- ++renderEpoch;stopBootTimers();
+ ++renderEpoch;++bootGeneration;stopBootTimers();
  if(bootReject)bootReject(Error("3Dプレビューを再起動します。"));
  bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;queuedAttachment=null;attachmentBusy=false;
  for(const item of pending.values())item.reject(Error("3Dプレビュー再起動"));pending.clear();

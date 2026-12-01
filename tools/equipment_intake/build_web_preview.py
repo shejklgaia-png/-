@@ -198,7 +198,8 @@ def webpage(site: Path) -> None:
     assert "intake-model-packs" not in data.group(0)
     json.loads(data.group(1))
     database = reference_database()
-    revision = database["source"]["commit"][:12]
+    full_revision = database["source"]["commit"]
+    revision = full_revision[:12]
     reference = '<script type="application/json" id="intake-reference-data">' + json.dumps(database, ensure_ascii=False).replace('<', '\\u003c') + '</script>'
     css = style.group(1)
     # Hiding the old HTML WebGL canvas is NOT enough: it must be removed.
@@ -439,7 +440,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>装備登録・編集</span></div>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
-        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/preview.html?v={revision}').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3.1 / {revision}')
+        + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/{full_revision}/preview.html').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V3.2 / {revision}')
         + panels.group(0) + reference
         + f'<script src="./godot_bridge.js?v={revision}"></script>'
         + f'<script src="./intake_ui.js?v={revision}"></script></body></html>'
