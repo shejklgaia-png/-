@@ -120,6 +120,9 @@ def packet(review_path):
                               "edges": sorted(edges(state["faces"])),
                               "face_metrics": actual[part]["face_metrics"],
                               "edge_metrics": actual[part]["edge_metrics"]}
+            row["targets"]["visible_image_maps"] = [
+                {"view": v, "image": v+".png", "map": "edit_views/"+v+"_visible.json"}
+                for v in VIEWS if "edit_views/"+v+"_visible.json" in e["files"]]
             row["fixed_vertices"] = []
             row["max_displacement_m"] = None
             if source is not None:

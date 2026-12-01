@@ -65,7 +65,7 @@ def bind(objects,states,out):
         require(passed,"actual Blender constraint gate failed")
     return report
 
-def project(objects,report,scene,camera,resolution,out,view):
+def project(objects,report,scene,camera,resolution,out,view,visible=False):
     from mathutils import Vector
     from bpy_extras.object_utils import world_to_camera_view
     nodes={o.name:o for o in objects}
@@ -81,6 +81,9 @@ def project(objects,report,scene,camera,resolution,out,view):
             "face":{meta["faces"][p.index]:point(p.center) for p in data.polygons}}
     folder=out/"edit_views";folder.mkdir(exist_ok=True)
     (folder/(view+".json")).write_text(json.dumps(records,indent=2),encoding="utf-8")
+    if visible:
+        from visible_edit_map import render_map
+        render_map(objects,report,scene,camera,resolution,out,view,records)
     # Highlight measured warped quads, regardless of whether constraints are enabled.
     # This is an x-ray diagnostic overlay; hidden surfaces are not occlusion-tested.
     heat=[f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {resolution} {resolution}">',f'<image xlink:href="../{view}.png" width="{resolution}" height="{resolution}"/>']

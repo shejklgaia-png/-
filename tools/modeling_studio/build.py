@@ -411,7 +411,7 @@ def aim(obj, target):
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
 
 
-def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None, selected_views=None, edit_report=None):
+def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part_targets=None, selected_views=None, edit_report=None, visible_edit_map=False):
     corners = [obj.matrix_world @ Vector(c) for obj in objects if obj.type=='MESH' for c in obj.bound_box]
     if not corners:
         raise ValueError("model contains no mesh")
@@ -510,7 +510,7 @@ def render_views(objects, out, resolution, landmarks, cameras, camera_fits, part
                              "camera_rotation": list(camera.rotation_euler), "target": list(target)}
         if edit_report is not None:
             from mesh_edit_review import project
-            project(objects, edit_report, scene, camera, resolution, out, name)
+            project(objects, edit_report, scene, camera, resolution, out, name, visible=visible_edit_map)
         scene.render.filepath = str(out/(name+".png"))
         bpy.ops.render.render(write_still=True)
     (out/"projections.json").write_text(json.dumps(projections, indent=2), encoding="utf-8")
@@ -639,7 +639,7 @@ def main():
     resolution = int(spec.get("review_resolution",768))
     if not 128<=resolution<=2048:
         raise ValueError("review_resolution must be 128..2048")
-    render_views(objects,out,resolution,spec.get("landmarks", {}),spec.get("review_cameras", {}),spec.get("camera_fits", {}), authoring.get("part_targets", {}) if authoring else {}, edit_report=edit_report)
+    render_views(objects,out,resolution,spec.get("landmarks", {}),spec.get("review_cameras", {}),spec.get("camera_fits", {}), authoring.get("part_targets", {}) if authoring else {}, edit_report=edit_report, visible_edit_map=bool((spec.get('quad_authoring') or {}).get('shape_hierarchy')))
     if spec.get("shoulder_review_poses"):
         nodes = {obj.name:obj for obj in objects}
         poses = out/"shoulder_poses"

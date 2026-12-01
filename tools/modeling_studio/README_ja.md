@@ -407,3 +407,10 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 - V4薄板は直接編集へ流さず、元のsheets（grammarは明示展開）から ridge_height(section,value_m)、rail_position(section,rail,value_m)、fold_angle(band=[隣接rail名2個],angle_deg) で再生成。固定頂点IDと最大変位m必須。板厚・開口・外形範囲・離隔・面接続を維持し、既存V4実メッシュ検査も再制作時に使用する。変更対象の形状によっては不成立となる。
 - `shape_repair.py plan REVIEW EDITED_PACKET OUT_DIR` は新規出力先にcandidate.jsonとrepair_manifest.jsonを保存。旧原本・レビューは変更しない。実際の制作は従来のbuild.py経由で別出力先へ。修正対象/未対応指摘/ハッシュ/事前評価を残し、実レンダー後に同じカメラ条件で再審査する。自動承認・自動採用なし。
 - 初期シルエット段階の単独ID付きチェックポイントのみ対応。後段、パーファク、IDなし、固定カメラなしは拒否し、個別再設計を必要とする。操作選択と寸法は監修者の判断。既存ナレッジ2026-12-02-02-modeling、2026-12-02-manual-shared-quad-planarityに基づく。実制作・実行検証未実施。
+
+
+## 画像領域→実メッシュID V1（2026-12-02）
+- 形状階層を有効化しedit_session付きの新規制作で、通常8方向の実撮影カメラを共有するedit_views/<view>_visible.jsonを出力。既存X線投影は別資料として維持。全可視メッシュをBVHへ入れ、非編集部品も遮蔽物にする。編集対象の評価メッシュと原本の頂点・面対応が変われば停止。元モデル・材質・ゲーム処理は変更しない。
+- 512以下の格子中心光線の最前面IDを行RLEで記録。頂点と辺5点は投影深度と隣接面へのヒットを照合し、遮蔽されていない標本だけ候補にする。画素単位の完全一致、透過・AA・同位置面・連続辺の可視性は未保証。薄い形状や輪郭では候補を取りこぼす場合がある。全ファイルは既存quad_evidenceのハッシュ対象。
+- `python3 tools/modeling_studio/visible_edit_map.py OUTPUT front_3q 120 80 240 200 --part ArmorStudy --delta-px 5 -3 --out selection.json` は元画像の左上原点矩形から可視面・辺・頂点ID、実成果物ハッシュと画面平面内移動量のローカルXYZ候補を取得（数値は例）。座標は元PNGのピクセル、深さ方向は不定。shape_repairのpacketにも対応マップの参照を追加。監修者が複数方向を確認し、対象ID・寸法・固定条件を指定する。自動修正・自動承認なし。
+- 旧成果物にマップは自動生成しない。実Blender制作・画像比較・動作検証は未実施。CI・AI画像生成なし。ナレッジ2026-12-02-manual-modesta-id-edit、2026-12-02-02-modelingを補強。
