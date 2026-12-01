@@ -50,14 +50,14 @@ function confirmAttachment(){
  scheduleAttachmentPreview();
 }
 function attachmentFit(){
- return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
-  reference:"native_mount_relative_to_owner_frame_after_registered_fit",units:"mm",axes:"owner frame +X right, +Y up, +Z forward (-Z); fitted dimensions",semantics:"local_connector_not_mesh_translation",offsets_mm:Object.fromEntries(Object.entries(confirmedAttachment()).map(([k,v])=>[k,{...v}]))}};
+ return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
+  reference:"fitted_model_connector_frame_v4",units:"mm",axes:"fitted connector frame +X right, +Y up, +Z forward (-Z); mm",semantics:"independent_parent_socket_and_child_plug",offsets_mm:Object.fromEntries(Object.entries(confirmedAttachment()).map(([k,v])=>[k,{...v}]))}};
 }
 function assemblyAttachmentFit(){
  const owners=Object.fromEntries(Object.keys(PART_POINTS).map(s=>[s,Object.fromEntries(Object.entries(confirmedAttachment(s,selected[s])).map(([k,v])=>[k,{...v}]))]));
  if(!PART_POINTS[slot].includes(attachmentFocus))attachmentFocus=PART_POINTS[slot][0];
  const draft={...partAttachmentDraft()[attachmentFocus]};
- return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V3",version:3,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft,confirmed_revision:attachmentRevision}};
+ return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft,confirmed_revision:attachmentRevision}};
 }
 function refreshAttachmentPanel(){
  const panel=$("torsoAttachmentPoints");if(!panel)return;
@@ -76,7 +76,8 @@ function refreshAttachmentPanel(){
  $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":attachmentAppliedRevision===attachmentRevision?"確定値を装着中":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
- $("attachmentReference").textContent="確定点（表示座標）: "+coord(report?.reference_mm)+" ｜ 編集点（表示座標）: "+coord(report?.position_mm);
+ $("attachmentReference").textContent="確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
+ $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+(report.source_kind==="model_socket"?"モデル原点":"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
 }
 function scheduleAttachmentPreview(){
  // Coalesce touch events to one update per animation frame, without re-equipping.
@@ -99,7 +100,9 @@ function initAttachmentPanel(rigPanel){
  mark.addEventListener("change",()=>{attachmentMarkers=mark.checked;scheduleAttachmentPreview()});
  const coords=document.createElement("p");coords.id="attachmentReference";coords.className="helper";
  const state=document.createElement("p");state.id="attachmentCommitState";state.className="helper";state.setAttribute("aria-live","polite");
- panel.append(title,help,picker,markLabel,coords,state);
+ const error=document.createElement("p");error.id="attachmentError";error.className="helper";
+ const freeze=document.createElement("button");freeze.type="button";freeze.textContent="静止姿勢で接続確認";freeze.onclick=()=>{r24MotionClip="";r24MotionPhase=0;r24MotionPlaying=false;const motion=document.querySelector("#r24MotionField select");if(motion){motion.value="";motion.dispatchEvent(new Event("change"));}else renderActivePreview();};
+ panel.append(title,help,picker,markLabel,freeze,coords,error,state);
  for(const [axis,label] of [["x","左右 X"],["y","上下 Y"],["z","前後 Z"]]){
   const row=document.createElement("div");row.className="field";
   const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
@@ -149,7 +152,7 @@ const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
 // Registered connection offsets are immutable preview baselines; only attachment points are editable.
 const isBst=()=>slot==="booster"&&selected.booster==="C";
 function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
-let r24MotionClip="Wait_motion",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
+let r24MotionClip="",r24MotionPhase=0,r24MotionPlaying=false,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
 function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
