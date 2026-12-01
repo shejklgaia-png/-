@@ -79,3 +79,8 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - EXPORTは SERA_PART_ATTACHMENTS_V3 / version=3 / reference=native_mount_relative_to_owner_frame_after_registered_fit / semantics=local_connector_not_mesh_translation。owner_slot/owner_variant/blueprint_id、offsets_mmを保存し、BATCHにも同形式を明示する。V1/V2はリグ座標の組立移動量であり、V3と符号・基準が異なるので自動変換・混用禁止。
 - 組立確認は SERA_ASSEMBLY_ATTACHMENTS_V3、owner_offsets_mm（所有スロット別）、preview_mode=assembled。胴体の根本点は固定リグ基準に合わせて胴体を逆方向へ移動。子パーツは親移動量＋親ソケット変位−子プラグ変位で接続。胴体所有の武器接続点は旧契約を維持し手フレームを経由する。全身組立確認は表示メッシュだけで、既存リグ/FX/当たり判定/セーブを変更しない。正式ゲーム統合時は個々の原本と装着基準を照合し、V3を同じ符号・所有フレームで実装する。
 - 接続点編集モードでモデルを移動させないこと、装着確認モードと別であることを恒久仕様とする。公開HTMLにAP V3とビルドSHAを表示し、UI/iframe URLに版を付け、Godot応答attachment_points_version=3 / attachment_live_version=2を要求する。旧公開版を最新と誤認しない。
+
+## AP V3.3 接続点の確定（2026-12-02）
+- 接続点は装備スロット・バリアント・点ごとに編集値と確定値を独立保持する。編集中のモデルは既に確定した全接続点に従って装着され、選択中の未確定マーカーだけが移動する。「接続点を確定」は選択点の編集値を確定し、親ソケット−子プラグの差分で組立を即時更新する。確定済みの他の点は維持する。取消は確定値に戻し、0へ戻す操作も確定するまで装着を変更しない。
+- SERA_ASSEMBLY_ATTACHMENTS_V3のpreview_mode=confirmed、owner_offsets_mmは全装備の確定値、draft_offset_mmは選択点の未確定値、confirmed_revisionは反映照合用。応答で同一世代・所有者・確定revisionを照合する。Godot attachment_live_version=3を要求する。旧point/assembledモードは互換用のみ。公開版AP V3.3。
+- SERA_PART_ATTACHMENTS_V3の出力形式は維持し、offsets_mmに確定値のみを格納する。一括変更に既に追加された装備は確定点の差分を更新する。確定は当該ブラウザセッション内の設定であり、ゲーム本編やGitHub原本の直接変更ではない。再読込を越える永続化は別途必要。
