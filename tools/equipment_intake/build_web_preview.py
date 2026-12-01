@@ -238,6 +238,47 @@ def webpage(site: Path) -> None:
 #intake-main .viewer-caption{pointer-events:none}
 #intake-main #intake-viewer-card{position:sticky;top:0;z-index:2}
 @media(max-width:800px){#intake-main #intake-viewer-card{position:relative}}
+/* FULL BODY: the entire Godot canvas stays visible while the independent
+   control pane scrolls. Do not reparent/reload the live iframe. */
+body.intake-rig-workspace{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body.intake-rig-workspace>header{flex:0 0 auto;padding-block:6px}
+body.intake-rig-workspace>aside{display:none}
+body.intake-rig-workspace>#intakeTabs{flex:0 0 auto;width:100%;display:flex;overflow-x:auto;gap:3px;padding:3px 8px}
+body.intake-rig-workspace>#intakeTabs button{flex:1 0 auto;padding:5px 9px;min-height:34px;white-space:nowrap}
+body.intake-rig-workspace #intake-main{flex:1 1 0;min-height:0;width:100%;margin:0 auto;padding:6px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1;position:relative;top:auto;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px;overflow:hidden;container-type:size}
+body.intake-rig-workspace #intake-viewer-card .viewer-top{width:100%;padding:0;flex:0 0 auto}
+body.intake-rig-workspace #intake-viewer-card h2{margin:0;padding:0;border:0;font-size:11px}
+body.intake-rig-workspace #intake-viewer-card .viewer{flex:0 0 auto;margin:0 auto;width:min(100%,600px,max(1px,calc(100cqh - 62px)));height:auto;aspect-ratio:1;max-width:100%}
+body.intake-rig-workspace #viewer iframe{height:100%;width:100%;aspect-ratio:1}
+body.intake-rig-workspace #intake-viewer-card #status{margin:0;min-height:0;font-size:10px;line-height:1.2;max-height:2.4em;overflow:auto;width:100%}
+body.intake-rig-workspace #intake-viewer-card>.sample-row{padding:0;width:100%}
+body.intake-rig-workspace #intake-viewer-card #reset{min-height:30px;padding:3px 8px;font-size:11px}
+body.intake-rig-workspace #intake-viewer-card #bundleTag,
+body.intake-rig-workspace #intake-viewer-card>.loaded-note,
+body.intake-rig-workspace #intake-viewer-card>.actions,
+body.intake-rig-workspace #intake-viewer-card .viewer-caption{display:none}
+body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:2;grid-row:1;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:8px;touch-action:pan-y}
+body.intake-rig-workspace [data-section="rig"]>.loaded-note{display:none}
+body.intake-rig-workspace [data-section="rig"] h2{margin:0 0 4px;padding-bottom:4px;font-size:13px}
+body.intake-rig-workspace [data-section="rig"] .subhead{margin:6px 0 2px}
+body.intake-rig-workspace [data-section="rig"] .field{grid-template-columns:82px minmax(0,1fr) 64px;gap:5px;margin:0;min-height:33px}
+body.intake-rig-workspace [data-section="rig"] .field input[type=range]{min-height:32px}
+body.intake-rig-workspace [data-section="rig"] .ratioNumber{min-height:32px;width:64px}
+body.intake-rig-workspace [data-section="rig"] .helper{margin:3px 0}
+body.intake-rig-workspace #r24AttachmentField>.helper{font-size:10px}
+body.intake-rig-workspace #r24AttachmentReset{width:100%;min-height:34px;padding:4px}
+body.intake-rig-workspace #intake-picker{border-top:1px solid #55798a;margin-top:8px;padding-top:5px}
+@media(max-width:800px) and (orientation:portrait){
+ body.intake-rig-workspace>header .tag{display:none}
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
+ body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
+}
+@media(max-width:800px) and (orientation:landscape){
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
 """
     html_document = (
         '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
