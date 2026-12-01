@@ -22,6 +22,15 @@
       "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
       "runtime_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2",
       "source": "tools/modeling_studio/torso_r24.json"
+    },
+    "booster_BST_S01": {
+      "blueprint": "B03",
+      "slot": "booster",
+      "rig_set": "C",
+      "runtime": "tools/equipment_intake/bst_s01_r03.glb",
+      "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+      "runtime_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
+      "source": "tools/modeling_studio/type_s_booster_r03.json"
     }
   },
   "bosses": {
