@@ -567,6 +567,7 @@ func _apply_command(data: Dictionary) -> void:
 func _attachment_report() -> Dictionary:
     return {"torso_set":str(selected.get("torso","A")), "owner_slot":editing_slot,
         "owner_variant":str(selected.get(editing_slot,"A")), "generation":r24_motion_generation,
+        "confirmed_revision":attachments.confirmed_revision,
         "points":attachments.report()}
 
 func _apply_live_attachments(data: Dictionary) -> void:
