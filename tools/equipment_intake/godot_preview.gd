@@ -162,8 +162,6 @@ func _supported_options() -> Dictionary:
     var output: Dictionary = {}
     for slot in SLOT_ORDER:
         output[slot] = handler.call("options_for",slot)
-    if r24 != null and r24.valid:
-        output["torso"] = Array(output["torso"]) + ["C"]
     return output
 
 func _cache_native_transforms() -> void:
@@ -212,8 +210,6 @@ func _visible_mesh_bounds() -> AABB:
                 if piece is MeshInstance3D and piece.visible:
                     if view_mode == "body" or str(slot_key) == editing_slot:
                         parts.append(piece)
-    if r24 != null and r24.valid and r24.model.visible:
-        parts.append_array(r24.meshes)
     return _bounds_of(parts)
 
 func _apply_edit_size() -> void:
@@ -410,6 +406,15 @@ func _apply_equipment() -> void:
     # bounds normalization and camera framing; restores on BODY/ICON switches.
     _apply_preview_standing_pose()
     var motion_sampled: bool = _sample_r24_motion()
+    _apply_edit_size()
+    if not motion_sampled:
+        _fit_full_body_clearance()
+    if candidate and (view_mode == "body" or editing_slot == "torso"):
+        # Actual C selection; authoring fit is local to this nonpersistent rig.
+        handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
+            r24_shoulder_mm, r24_waist_mm)
+        if view_mode == "icon":
+            r24.apply_fit(r24_size,r24_neck,false,r24_shoulder_mm,r24_waist_mm)
     if view_mode=="icon":
         var available: Dictionary = handler.get("available")
         for set_data in available.values():
@@ -418,18 +423,6 @@ func _apply_equipment() -> void:
                     for piece in (set_data as Dictionary)[slot_key]:
                         if piece is MeshInstance3D:
                             piece.visible=false
-    _apply_edit_size()
-    if not motion_sampled:
-        _fit_full_body_clearance()
-    if candidate and view_mode == "body":
-        # Same controller and final-pose hooks as the staged game runtime.
-        handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
-            r24_shoulder_mm, r24_waist_mm)
-    elif candidate and editing_slot == "torso":
-        for piece in _mesh_in_slot("torso","A"):
-            if piece is MeshInstance3D:
-                piece.hide()
-        r24.apply_fit(r24_size,r24_neck,false,r24_shoulder_mm,r24_waist_mm)
     _apply_frame()
 
 func _apply_frame() -> void:
