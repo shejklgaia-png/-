@@ -10,6 +10,15 @@ var r24_shoulder_mm: Vector3 = Vector3.ZERO
 var r24_waist_mm: Vector3 = Vector3.ZERO
 var r24_motion_clip: String = ""
 var r24_motion_phase: float = 0.0
+var r24_motion_playing: bool = false
+var r24_motion_loop: bool = true
+var r24_motion_speed: float = 1.0
+var r24_motion_visible: bool = true
+var r24_motion_hold: float = 0.0
+var r24_motion_report_clock: float = 0.0
+var r24_motion_generation: int = 0
+var motion_frame_valid: bool = false
+var motion_frame_bounds: AABB
 const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "Boost_front", "melee1", "Melee2", "Melee3", "Guard", "Damageknock", "Step_R", "Jump"]
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
@@ -312,6 +321,52 @@ func _sample_r24_motion() -> bool:
     active_full_body_pose = r24_motion_clip
     return true
 
+func _motion_ready() -> bool:
+    return ready_for_commands and view_mode == "body" and str(selected.get("torso")) == "C" \
+        and r24 != null and r24.valid and R24_MOTION_CLIPS.has(r24_motion_clip) \
+        and bool(handler.get("r24_motion_active"))
+
+func _report_motion() -> void:
+    _post({"type":"SERA_PREVIEW_MOTION","generation":r24_motion_generation,
+        "clip":r24_motion_clip,"phase":r24_motion_phase,"playing":r24_motion_playing})
+
+func _process(delta: float) -> void:
+    if not r24_motion_playing or not r24_motion_visible or not _motion_ready():
+        return
+    var animations: Dictionary = rig.get("animations")
+    if not animations.has(r24_motion_clip):
+        r24_motion_playing = false
+        _report_motion()
+        return
+    var clip: Dictionary = animations[r24_motion_clip]
+    var duration: float = maxf(float(clip.get("length", 0.0)), 0.001)
+    # Advance in the renderer, not by re-equipping or posting a SET per frame.
+    # Bound the first resumed frame after mobile browser suspension.
+    var elapsed: float = minf(maxf(delta, 0.0), 0.1) * r24_motion_speed
+    if r24_motion_phase >= 1.0:
+        # Non-looped authored motions display their terminal pose briefly
+        # before replay; no invented interpolation across the cut.
+        r24_motion_hold += elapsed
+        if r24_motion_hold < 0.2:
+            return
+        r24_motion_hold = 0.0
+        r24_motion_phase = 0.0
+    else:
+        r24_motion_phase += elapsed / duration
+        if r24_motion_phase >= 1.0:
+            if not r24_motion_loop:
+                r24_motion_phase = 1.0
+                r24_motion_playing = false
+            elif bool(clip.get("looped", false)):
+                r24_motion_phase = fposmod(r24_motion_phase, 1.0)
+            else:
+                r24_motion_phase = 1.0
+    _sample_r24_motion()
+    r24_motion_report_clock += delta
+    if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
+        r24_motion_report_clock = 0.0
+        _report_motion()
+
 func _fit_full_body_clearance() -> void:
     if view_mode != "body" or rig == null:
         return
@@ -333,6 +388,7 @@ func _fit_full_body_clearance() -> void:
 func _apply_equipment() -> void:
     if handler == null:
         return
+    motion_frame_valid = false
     handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
     if r24 != null:
@@ -379,7 +435,14 @@ func _apply_equipment() -> void:
 func _apply_frame() -> void:
     if rig == null or orbit == null or camera == null:
         return
-    var aabb: AABB = _visible_mesh_bounds()
+    var aabb: AABB
+    if view_mode == "body" and not r24_motion_clip.is_empty() and str(selected.get("torso")) == "C":
+        if not motion_frame_valid:
+            motion_frame_bounds = _visible_mesh_bounds()
+            motion_frame_valid = true
+        aabb = motion_frame_bounds
+    else:
+        aabb = _visible_mesh_bounds()
     center.position=-aabb.get_center()
     var size_max: float = maxf(aabb.size.x,maxf(aabb.size.y,aabb.size.z))
     orbit.basis=Basis.from_euler(Vector3(deg_to_rad(camera_pitch),
@@ -411,6 +474,12 @@ func _apply_command(data: Dictionary) -> void:
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     r24_motion_phase = clampf(float(data.get("r24_motion_phase", 0.0)), 0.0, 1.0)
+    r24_motion_generation = int(data.get("r24_motion_generation", 0))
+    r24_motion_playing = view_mode == "body" and bool(data.get("r24_motion_playing", false))
+    r24_motion_loop = bool(data.get("r24_motion_loop", true))
+    r24_motion_speed = clampf(float(data.get("r24_motion_speed", 1.0)), 0.25, 2.0)
+    r24_motion_hold = 0.0
+    r24_motion_report_clock = 0.0
     current_target_scale=clampf(float(data.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
     background_mode = "solid" if str(data.get("background_mode","grid"))=="solid" else "grid"
     background_quad.visible = view_mode == "icon" and background_mode == "grid"
@@ -430,6 +499,9 @@ func _apply_command(data: Dictionary) -> void:
             ink.call("set_stroke_px",
                 clampf(float(view.get("outlinePx", 3.0)), 1.0, 3.0))
     _apply_equipment()
+    if not _motion_ready():
+        r24_motion_playing = false
+    _report_motion()
     var seq: int = int(data.get("seq",-1))
     _last_request_seq=seq
     await RenderingServer.frame_post_draw
@@ -453,6 +525,8 @@ func _on_browser_message(args: Array) -> void:
             _apply_command.call_deferred(data)
         "SNAPSHOT":
             _snapshot.call_deferred(int(data.get("seq",-1)))
+        "MOTION_VISIBLE":
+            r24_motion_visible = bool(data.get("visible", false))
         "RESET_CAMERA":
             camera_yaw=160.0
             camera_pitch=-18.0

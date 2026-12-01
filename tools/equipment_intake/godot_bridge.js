@@ -78,7 +78,7 @@ function runSerialized(data){
 }
 async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
  lastRender={mode,selected:{...selected},size:Number(size)||1,keep_aspect:!!keep_aspect,
-   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:0,y:0,z:0},waist_offset_mm:fit.waist_offset_mm??{x:0,y:0,z:0},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0};
+   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:0,y:0,z:0},waist_offset_mm:fit.waist_offset_mm??{x:0,y:0,z:0},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0};
  return runSerialized(lastRender);
 }
 async function snapshot(){
@@ -145,6 +145,7 @@ window.addEventListener("message",event=>{
   case "SERA_PREVIEW_READY":
    engineSlots=data.slots||null;
    if(!ready){ready=true;readyResolve();}
+   motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
    status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
    break;
   case "SERA_PREVIEW_RENDERED":
@@ -153,6 +154,13 @@ window.addEventListener("message",event=>{
     if(result&&result.type===data.type){pending.delete(data.seq);result.resolve(data)}
     break;
   }
+  case "SERA_PREVIEW_MOTION":
+   if(lastRender.mode==="body"&&data.generation===lastRender.r24_motion_generation&&data.clip===lastRender.r24_motion_clip){
+    if(Number.isFinite(data.phase))lastRender.r24_motion_phase=data.phase;
+    lastRender.r24_motion_playing=!!data.playing;
+    window.dispatchEvent(new CustomEvent("sera-r24-motion",{detail:data}));
+   }
+   break;
   case "SERA_PREVIEW_CAMERA":
    for(const [key,value] of Object.entries(data.camera||{})){
     if(Object.prototype.hasOwnProperty.call(DEFAULT_CAMERA,key)&&Number.isFinite(value))params[key]=value;
@@ -165,6 +173,7 @@ window.addEventListener("message",event=>{
    break;
  }
 });
-window.SERA_INTAKE_RENDER={render,snapshot,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
+function motionVisible(visible){if(ready)post("MOTION_VISIBLE",{visible:!!visible});}
+window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();
