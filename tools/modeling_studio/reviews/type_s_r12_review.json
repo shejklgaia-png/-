@@ -1,0 +1,59 @@
+{
+  "format": "TYPE_S_R12_REVIEW_V1",
+  "run": 46652550965,
+  "artifact": 15490341701,
+  "source_commit": "47b344857c9e82483d506f3282c6c14a1cde776e",
+  "model_sha256": "53fffd26bd13779c92f838b1c79da740de6aa7e3c504be6eb5d9789a22182e06",
+  "meshes": 80,
+  "armor_meshes": 0,
+  "actual_blend_face_arity": {
+    "4": 3618
+  },
+  "triangles": 7236,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "axis_probes": {
+    "passed": 31,
+    "total": 31
+  },
+  "rest_candidates": 134,
+  "poses": {
+    "guard": {
+      "candidates": 136,
+      "new_pairs": 2
+    },
+    "stride": {
+      "candidates": 135,
+      "new_pairs": 1
+    },
+    "crouch": {
+      "candidates": 137,
+      "new_pairs": 3
+    },
+    "turn": {
+      "candidates": 166,
+      "new_pairs": 32
+    }
+  },
+  "projected_foreground_pixels": {
+    "r11": {
+      "front": 69043,
+      "right": 34068
+    },
+    "r12": {
+      "front": 73041,
+      "right": 37641
+    }
+  },
+  "legs": {
+    "joint_horizontal_axis_error_m": 0,
+    "foot_yaw_deg_R": -7.9999998394819425,
+    "foot_yaw_deg_L": 7.999998734158193,
+    "foot_min_z_m": 0.004120016470551491,
+    "rail_end_height_difference_m": 0,
+    "gap_m": 0.17776000499725342,
+    "opposite_leg_candidates": []
+  },
+  "visual": "Actual R11/R12 frontal and lateral renders, R12 three-quarter and isolated front legs, ten pose/separation images examined. Vertical leg axis visibly improved; fuller chest, abdomen and thighs. Distal shin forks and foot post still slender, giving open skeletal appearance. No armor. Crouch feet appear flat in side view; stride is illustrative, not grounded motion. Turn has more new candidate pairs. No final approval.",
+  "verification": "Archive SHA256 and all 20 review.json listed file hashes match. Saved BLEND report 3618 quads, 31/31 probes. Godot importer 80 meshes. Leg alignment report verifies equal X/Y centers, sole heights and rail angle; not continuous clearance. Candidate pairs include intended contacts. Runner knowledge snapshot unavailable; preauthoring connector read performed. Authoring PR1601 conflicted; identical four source files integrated by PR1605 without workflow edits."
+}
