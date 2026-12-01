@@ -1,0 +1,782 @@
+{
+  "format": "TYPE_S_R13_ARTICULATION_V1",
+  "source_model": "R12",
+  "source_sha": "fbbd14be74df751434bfed756d624693794bd702",
+  "coordinate_system": "Blender Z up, front -Y",
+  "joints": [
+    {
+      "node": "Waist_Joint",
+      "parent": "Pelvis_Block",
+      "pivot_world_m": [
+        0,
+        -0.022,
+        0.82
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "range_deg": [
+        -30,
+        30
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "range_deg": [
+            -15,
+            20
+          ]
+        },
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -12,
+            12
+          ]
+        }
+      ],
+      "rotor": "Waist_Joint_Rotor",
+      "socket": "Waist_Joint_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Chest_Joint",
+      "parent": "Waist_Joint",
+      "pivot_world_m": [
+        0,
+        -0.02,
+        0.915
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -25,
+        30
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -20,
+            20
+          ]
+        },
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -15,
+            15
+          ]
+        }
+      ],
+      "rotor": "Chest_Joint_Rotor",
+      "socket": "Chest_Joint_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Neck_Joint",
+      "parent": "Chest_Joint",
+      "pivot_world_m": [
+        0,
+        0.005,
+        1.155
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "range_deg": [
+        -70,
+        70
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "range_deg": [
+            -25,
+            35
+          ]
+        },
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -12,
+            12
+          ]
+        }
+      ],
+      "rotor": "Neck",
+      "socket": "Neck_Joint_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Shoulder_Pivot_R",
+      "parent": "Chest_Joint",
+      "pivot_world_m": [
+        -0.247,
+        0.036,
+        1.063
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -110,
+        110
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -70,
+            70
+          ]
+        },
+        {
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -50,
+            50
+          ]
+        }
+      ],
+      "rotor": "Shoulder_Joint_R",
+      "socket": "Shoulder_Pivot_R_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Elbow_Pivot_R",
+      "parent": "Shoulder_Pivot_R",
+      "pivot_world_m": [
+        -0.292,
+        0.025,
+        0.888
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -125,
+        0
+      ],
+      "additional_axes": [],
+      "rotor": "Elbow_R",
+      "socket": "Elbow_Pivot_R_Socket",
+      "probe_deg": -20
+    },
+    {
+      "node": "Wrist_Pivot_R",
+      "parent": "Elbow_Pivot_R",
+      "pivot_world_m": [
+        -0.334,
+        0.013,
+        0.669
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -50,
+        50
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -25,
+            25
+          ]
+        }
+      ],
+      "rotor": "Wrist_R",
+      "socket": "Wrist_Pivot_R_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Hip_Pivot_R",
+      "parent": "Pelvis_Block",
+      "pivot_world_m": [
+        -0.155,
+        -0.035,
+        0.748
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -100,
+        45
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -40,
+            40
+          ]
+        }
+      ],
+      "rotor": "Hip_Pivot_R_Rotor",
+      "socket": "Hip_Pivot_R_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Knee_Pivot_R",
+      "parent": "Hip_Pivot_R",
+      "pivot_world_m": [
+        -0.155,
+        -0.035,
+        0.541
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        0,
+        125
+      ],
+      "additional_axes": [],
+      "rotor": "Knee_R",
+      "socket": "Knee_Pivot_R_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Ankle_Pivot_R",
+      "parent": "Knee_Pivot_R",
+      "pivot_world_m": [
+        -0.155,
+        -0.035,
+        0.221
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -35,
+        40
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -20,
+            20
+          ]
+        }
+      ],
+      "rotor": "Ankle_R",
+      "socket": "Ankle_Pivot_R_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Shoulder_Pivot_L",
+      "parent": "Chest_Joint",
+      "pivot_world_m": [
+        0.247,
+        0.036,
+        1.063
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -110,
+        110
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -70,
+            70
+          ]
+        },
+        {
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "range_deg": [
+            -50,
+            50
+          ]
+        }
+      ],
+      "rotor": "Shoulder_Joint_L",
+      "socket": "Shoulder_Pivot_L_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Elbow_Pivot_L",
+      "parent": "Shoulder_Pivot_L",
+      "pivot_world_m": [
+        0.292,
+        0.025,
+        0.888
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -125,
+        0
+      ],
+      "additional_axes": [],
+      "rotor": "Elbow_L",
+      "socket": "Elbow_Pivot_L_Socket",
+      "probe_deg": -20
+    },
+    {
+      "node": "Wrist_Pivot_L",
+      "parent": "Elbow_Pivot_L",
+      "pivot_world_m": [
+        0.334,
+        0.013,
+        0.669
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -50,
+        50
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -25,
+            25
+          ]
+        }
+      ],
+      "rotor": "Wrist_L",
+      "socket": "Wrist_Pivot_L_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Hip_Pivot_L",
+      "parent": "Pelvis_Block",
+      "pivot_world_m": [
+        0.155,
+        -0.035,
+        0.748
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -100,
+        45
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -40,
+            40
+          ]
+        }
+      ],
+      "rotor": "Hip_Pivot_L_Rotor",
+      "socket": "Hip_Pivot_L_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Knee_Pivot_L",
+      "parent": "Hip_Pivot_L",
+      "pivot_world_m": [
+        0.155,
+        -0.035,
+        0.541
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        0,
+        125
+      ],
+      "additional_axes": [],
+      "rotor": "Knee_L",
+      "socket": "Knee_Pivot_L_Socket",
+      "probe_deg": 20
+    },
+    {
+      "node": "Ankle_Pivot_L",
+      "parent": "Knee_Pivot_L",
+      "pivot_world_m": [
+        0.155,
+        -0.035,
+        0.221
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range_deg": [
+        -35,
+        40
+      ],
+      "additional_axes": [
+        {
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "range_deg": [
+            -20,
+            20
+          ]
+        }
+      ],
+      "rotor": "Ankle_L",
+      "socket": "Ankle_Pivot_L_Socket",
+      "probe_deg": 20
+    }
+  ],
+  "armor_pivots": [
+    {
+      "name": "Shoulder_Cover_Pivot_R",
+      "parent": "Shoulder_Pivot_R",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "range_deg": [
+        -25,
+        25
+      ]
+    },
+    {
+      "name": "Shoulder_Cover_Pivot_L",
+      "parent": "Shoulder_Pivot_L",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "range_deg": [
+        -25,
+        25
+      ]
+    }
+  ],
+  "mesh_ownership": {
+    "Waist_Joint_Rotor": "Waist_Joint",
+    "Waist_Joint_Socket": "Pelvis_Block",
+    "Chest_Joint_Rotor": "Chest_Joint",
+    "Chest_Joint_Socket": "Waist_Joint",
+    "Neck": "Neck_Joint",
+    "Neck_Joint_Socket": "Chest_Joint",
+    "Shoulder_Joint_R": "Shoulder_Pivot_R",
+    "Shoulder_Pivot_R_Socket": "Chest_Joint",
+    "Elbow_R": "Elbow_Pivot_R",
+    "Elbow_Pivot_R_Socket": "Shoulder_Pivot_R",
+    "Wrist_R": "Wrist_Pivot_R",
+    "Wrist_Pivot_R_Socket": "Elbow_Pivot_R",
+    "Hip_Pivot_R_Rotor": "Hip_Pivot_R",
+    "Hip_Pivot_R_Socket": "Pelvis_Block",
+    "Knee_R": "Knee_Pivot_R",
+    "Knee_Pivot_R_Socket": "Hip_Pivot_R",
+    "Ankle_R": "Ankle_Pivot_R",
+    "Ankle_Pivot_R_Socket": "Knee_Pivot_R",
+    "Shoulder_Joint_L": "Shoulder_Pivot_L",
+    "Shoulder_Pivot_L_Socket": "Chest_Joint",
+    "Elbow_L": "Elbow_Pivot_L",
+    "Elbow_Pivot_L_Socket": "Shoulder_Pivot_L",
+    "Wrist_L": "Wrist_Pivot_L",
+    "Wrist_Pivot_L_Socket": "Elbow_Pivot_L",
+    "Hip_Pivot_L_Rotor": "Hip_Pivot_L",
+    "Hip_Pivot_L_Socket": "Pelvis_Block",
+    "Knee_L": "Knee_Pivot_L",
+    "Knee_Pivot_L_Socket": "Hip_Pivot_L",
+    "Ankle_L": "Ankle_Pivot_L",
+    "Ankle_Pivot_L_Socket": "Knee_Pivot_L",
+    "UpperArm_Fork_R_A": "Shoulder_Pivot_R",
+    "UpperArm_Fork_R_B": "Shoulder_Pivot_R",
+    "Forearm_Fork_R_A": "Elbow_Pivot_R",
+    "Forearm_Fork_R_B": "Elbow_Pivot_R",
+    "Thigh_Fork_R_A": "Hip_Pivot_R",
+    "Thigh_Fork_R_B": "Hip_Pivot_R",
+    "Shin_Fork_R_A": "Knee_Pivot_R",
+    "Shin_Fork_R_B": "Knee_Pivot_R",
+    "Palm_Frame_R": "Wrist_Pivot_R",
+    "Palm_Grip_R_0": "Wrist_Pivot_R",
+    "Palm_Grip_R_1": "Wrist_Pivot_R",
+    "Foot_Post_R": "Ankle_Pivot_R",
+    "Foot_Rail_R_A": "Ankle_Pivot_R",
+    "Foot_Rail_R_B": "Ankle_Pivot_R",
+    "Foot_Crossmember_R": "Ankle_Pivot_R",
+    "UpperArm_Fork_L_A": "Shoulder_Pivot_L",
+    "UpperArm_Fork_L_B": "Shoulder_Pivot_L",
+    "Forearm_Fork_L_A": "Elbow_Pivot_L",
+    "Forearm_Fork_L_B": "Elbow_Pivot_L",
+    "Thigh_Fork_L_A": "Hip_Pivot_L",
+    "Thigh_Fork_L_B": "Hip_Pivot_L",
+    "Shin_Fork_L_A": "Knee_Pivot_L",
+    "Shin_Fork_L_B": "Knee_Pivot_L",
+    "Palm_Frame_L": "Wrist_Pivot_L",
+    "Palm_Grip_L_0": "Wrist_Pivot_L",
+    "Palm_Grip_L_1": "Wrist_Pivot_L",
+    "Foot_Post_L": "Ankle_Pivot_L",
+    "Foot_Rail_L_A": "Ankle_Pivot_L",
+    "Foot_Rail_L_B": "Ankle_Pivot_L",
+    "Foot_Crossmember_L": "Ankle_Pivot_L",
+    "Head_Processor_Chassis": "Neck_Joint",
+    "Head_Sensor_Carrier_R": "Neck_Joint",
+    "Head_Sensor_Carrier_L": "Neck_Joint",
+    "Thorax_Core_Chassis": "Chest_Joint",
+    "Shoulder_Motor_Bridge_R": "Chest_Joint",
+    "Shoulder_Motor_Bridge_L": "Chest_Joint",
+    "Abdomen_Actuator_Block": "Waist_Joint",
+    "Pelvis_Drive_Chassis": "Pelvis_Block",
+    "Hip_Motor_Bridge_R": "Pelvis_Block",
+    "Hip_Motor_Bridge_L": "Pelvis_Block",
+    "UpperArm_Spine_R": "Shoulder_Pivot_R",
+    "Forearm_Spine_R": "Elbow_Pivot_R",
+    "Thigh_Spine_R": "Hip_Pivot_R",
+    "Shin_Spine_R": "Knee_Pivot_R",
+    "UpperArm_Spine_L": "Shoulder_Pivot_L",
+    "Forearm_Spine_L": "Elbow_Pivot_L",
+    "Thigh_Spine_L": "Hip_Pivot_L",
+    "Shin_Spine_L": "Knee_Pivot_L",
+    "Foot_Load_Block_R": "Ankle_Pivot_R",
+    "Foot_Load_Block_L": "Ankle_Pivot_L",
+    "Helmet_Rear": "Neck_Joint",
+    "Helmet_Chin": "Neck_Joint",
+    "Helmet_Visor": "Neck_Joint",
+    "Helmet_Brow": "Neck_Joint",
+    "Helmet_Top": "Neck_Joint",
+    "Chest_Armor_Front": "Chest_Joint",
+    "Chest_Armor_Rear": "Chest_Joint",
+    "Chest_Indicator": "Chest_Joint",
+    "Abdomen_Armor_Front": "Waist_Joint",
+    "Abdomen_Armor_Rear": "Waist_Joint",
+    "Pelvis_Armor_Front": "Pelvis_Block",
+    "Pelvis_Armor_Rear": "Pelvis_Block",
+    "Shoulder_Armor_R_Front": "Shoulder_Cover_Pivot_R",
+    "Shoulder_Armor_R_Rear": "Shoulder_Cover_Pivot_R",
+    "UpperArm_Armor_R_Front": "Shoulder_Pivot_R",
+    "UpperArm_Armor_R_Rear": "Shoulder_Pivot_R",
+    "Forearm_Armor_R_Front": "Elbow_Pivot_R",
+    "Forearm_Armor_R_Rear": "Elbow_Pivot_R",
+    "Hand_Armor_R_Front": "Wrist_Pivot_R",
+    "Hand_Armor_R_Rear": "Wrist_Pivot_R",
+    "Thigh_Armor_R_Front": "Hip_Pivot_R",
+    "Thigh_Armor_R_Rear": "Hip_Pivot_R",
+    "Shin_Armor_R_Front": "Knee_Pivot_R",
+    "Shin_Armor_R_Rear": "Knee_Pivot_R",
+    "Foot_Armor_R_Front": "Ankle_Pivot_R",
+    "Foot_Armor_R_Rear": "Ankle_Pivot_R",
+    "Shoulder_Armor_L_Front": "Shoulder_Cover_Pivot_L",
+    "Shoulder_Armor_L_Rear": "Shoulder_Cover_Pivot_L",
+    "UpperArm_Armor_L_Front": "Shoulder_Pivot_L",
+    "UpperArm_Armor_L_Rear": "Shoulder_Pivot_L",
+    "Forearm_Armor_L_Front": "Elbow_Pivot_L",
+    "Forearm_Armor_L_Rear": "Elbow_Pivot_L",
+    "Hand_Armor_L_Front": "Wrist_Pivot_L",
+    "Hand_Armor_L_Rear": "Wrist_Pivot_L",
+    "Thigh_Armor_L_Front": "Hip_Pivot_L",
+    "Thigh_Armor_L_Rear": "Hip_Pivot_L",
+    "Shin_Armor_L_Front": "Knee_Pivot_L",
+    "Shin_Armor_L_Rear": "Knee_Pivot_L",
+    "Foot_Armor_L_Front": "Ankle_Pivot_L",
+    "Foot_Armor_L_Rear": "Ankle_Pivot_L"
+  },
+  "connections": [
+    {
+      "segment": "UpperArm_R",
+      "proximal": "Shoulder_Pivot_R",
+      "distal": "Elbow_Pivot_R",
+      "distal_socket": "Elbow_Pivot_R_Socket",
+      "fork_end_offset_m": 0.051430399999999994
+    },
+    {
+      "segment": "Forearm_R",
+      "proximal": "Elbow_Pivot_R",
+      "distal": "Wrist_Pivot_R",
+      "distal_socket": "Wrist_Pivot_R_Socket",
+      "fork_end_offset_m": 0.0353584
+    },
+    {
+      "segment": "Thigh_R",
+      "proximal": "Hip_Pivot_R",
+      "distal": "Knee_Pivot_R",
+      "distal_socket": "Knee_Pivot_R_Socket",
+      "fork_end_offset_m": 0.042172928
+    },
+    {
+      "segment": "Shin_R",
+      "proximal": "Knee_Pivot_R",
+      "distal": "Ankle_Pivot_R",
+      "distal_socket": "Ankle_Pivot_R_Socket",
+      "fork_end_offset_m": 0.036901312
+    },
+    {
+      "segment": "UpperArm_L",
+      "proximal": "Shoulder_Pivot_L",
+      "distal": "Elbow_Pivot_L",
+      "distal_socket": "Elbow_Pivot_L_Socket",
+      "fork_end_offset_m": 0.051430399999999994
+    },
+    {
+      "segment": "Forearm_L",
+      "proximal": "Elbow_Pivot_L",
+      "distal": "Wrist_Pivot_L",
+      "distal_socket": "Wrist_Pivot_L_Socket",
+      "fork_end_offset_m": 0.0353584
+    },
+    {
+      "segment": "Thigh_L",
+      "proximal": "Hip_Pivot_L",
+      "distal": "Knee_Pivot_L",
+      "distal_socket": "Knee_Pivot_L_Socket",
+      "fork_end_offset_m": 0.042172928
+    },
+    {
+      "segment": "Shin_L",
+      "proximal": "Knee_Pivot_L",
+      "distal": "Ankle_Pivot_L",
+      "distal_socket": "Ankle_Pivot_L_Socket",
+      "fork_end_offset_m": 0.036901312
+    }
+  ],
+  "limits": "Vertical leg axes in 3D; foot geometry alone toe-out; all joint centers retained except knees and ankles. Provisional ranges; no dynamic clearance guarantee.",
+  "leg_axis": {
+    "x_abs_m": 0.155,
+    "y_m": -0.035,
+    "foot_yaw_deg": 8,
+    "coordinate_system": "Z up, front -Y"
+  },
+  "armor_meshes": [
+    "Helmet_Rear",
+    "Helmet_Chin",
+    "Helmet_Visor",
+    "Helmet_Brow",
+    "Helmet_Top",
+    "Chest_Armor_Front",
+    "Chest_Armor_Rear",
+    "Chest_Indicator",
+    "Abdomen_Armor_Front",
+    "Abdomen_Armor_Rear",
+    "Pelvis_Armor_Front",
+    "Pelvis_Armor_Rear",
+    "Shoulder_Armor_R_Front",
+    "Shoulder_Armor_R_Rear",
+    "UpperArm_Armor_R_Front",
+    "UpperArm_Armor_R_Rear",
+    "Forearm_Armor_R_Front",
+    "Forearm_Armor_R_Rear",
+    "Hand_Armor_R_Front",
+    "Hand_Armor_R_Rear",
+    "Thigh_Armor_R_Front",
+    "Thigh_Armor_R_Rear",
+    "Shin_Armor_R_Front",
+    "Shin_Armor_R_Rear",
+    "Foot_Armor_R_Front",
+    "Foot_Armor_R_Rear",
+    "Shoulder_Armor_L_Front",
+    "Shoulder_Armor_L_Rear",
+    "UpperArm_Armor_L_Front",
+    "UpperArm_Armor_L_Rear",
+    "Forearm_Armor_L_Front",
+    "Forearm_Armor_L_Rear",
+    "Hand_Armor_L_Front",
+    "Hand_Armor_L_Rear",
+    "Thigh_Armor_L_Front",
+    "Thigh_Armor_L_Rear",
+    "Shin_Armor_L_Front",
+    "Shin_Armor_L_Rear",
+    "Foot_Armor_L_Front",
+    "Foot_Armor_L_Rear"
+  ]
+}
