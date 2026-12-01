@@ -357,3 +357,17 @@ VEXER V1〜V10の反復で、メッシュ健全性・輪郭寸法・交差数だ
 - quad_evidence.jsonはBLEND、GLB、mesh_report、projections、quad_geometry、8方向PNGのSHA256を保持。visual_reviewはpending。後続工程は設計相対のprior_reviewを指定。審査JSONは decision=accepted_for_next_stage、reviewer、observation、correction_history（文字列）、evidence（審査JSON相対のquad_evidence.json）、evidence_sha256。前工程・同一asset_id・実ファイルハッシュを照合する。審査者の実在・独立性は証明しない。
 - 既存の実レンダー、reference_review、部品輪郭比較、干渉検査を併用。目視で欠け・過剰・面構成・構造的理由を確認して差し戻す。独立AI起動は未接続。
 - 最初の課題は quad_armor_study.json（合成設計、未実レンダー・未承認）。既存CLIで新規出力先へ制作する。合格後に曲面装甲、関節、複数装甲、各部位、全身へ進む。全身制作を先行しない。ゲームCI・画像生成禁止、ポータル規則を維持。
+
+## モデスタ V2/V3：永続ID編集と実メッシュ診断（2026-12-02 JST）
+quad_authoring付きの単独シルエット設計で edit_session.format=SERA_MESH_EDIT_V2 を指定し、partsに対象部品とoperationsを列挙。既存のquad_loft/meshからIDを割り当て、閉じた全quadと一貫した辺方向を各操作後に検査する。既存モデルは無断移行しない。
+- move: select=vertex/edge/face, ids=[識別子...], delta=[X,Y,Z]（m）
+- planarize: 同じ選択、originとnormalで指定する平面への投影
+- mirror_pairs: axis=0/1/2、offset、pairs=[[元頂点ID,先頂点ID],...]。自動対応探索ではない。
+- inset: face=F番号、scale=0〜1未満の中心相似縮小（等距離インセットではない）
+- extrude: face、scale（既定1）、delta。単一四角面のみ。中心面IDは維持し側面に新ID。
+- loop_cut: edge=V番号:V番号（文字列順）、fraction=.5のみ。閉じた対向辺ストリップを一括分割する。
+- edit_checkpoint.json と edit_resume_design.json は編集済み状態と操作前後SHAを保持。再開時はoperationsへ追記する。古い出力先は上書き不可。新規編集後も既存V1ゲートを通す。面の反転・自己交差・美観は別途目視と検査が必要。任意ベベル、開いた面からの厚み、一般リトポロジー、既存BLENDへの直接適用、UV保持は未実装。V2は単独silhouette段階のみ、後工程への再開は未対応。
+- mesh_edit_review.py: Blenderの実頂点をKDTreeで一対一照合、面は頂点集合で照合。曖昧なら停止。BLEND内INT属性 modesta_vertex_id / modesta_face_id、辺IDは両端IDから決定。edit_actual_mesh.json は実面積、平面ずれ、辺長比、隣接面角度を保持。edit_views/には既存8方向の投影JSONと頂点・辺・面別のSVG（内部レビュー用）を出力。隠れ面判定は未実装、SVGは最多500ラベル、全件JSONは別。ゲーム同等プレビューではない。
+- edit_candidates.py plan BASE CONFIG OUT: BASEはedit_resume_design.json、CONFIGは全8方向の固定review_cameras（direction/target/ortho_scale）、review_resolution、variants（labelとparts→操作配列）。recessed_panel/raised_panel/planar_main_face/support_loopの操作テンプレートは recipe と parameters（操作ごとの明示値）で展開。厚み・押し出し方向は作者が指定。異なる候補をBlenderで別出力先に生成する（自動実行しない）。
+- edit_candidates.py compare OUT_JSON DIR1 DIR2 ...: 実成果物のハッシュ、asset/stage、撮影条件・部品集合一致を検査し、面数・平面ずれ・辺長比・面積・鋭角辺数を比較。自動採用しない。同一条件でも目的と形状の目視比較は必須。
+- quad_edit_exercise.json はR01を保持した新規操作確認用設計で、完成装甲でもR02採用案でもない。コード段階、実制作・目視・公開は未確認。ゲームCI禁止、画像生成禁止、ポータル規則を維持。
