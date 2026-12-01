@@ -380,3 +380,14 @@ edit_session.parts.<part>.constraints.format = SERA_CONSTRAINED_EDIT_V1 で明�
 - 局所平均投影ヒューリスティック（Shape-Upの完全実装ではない）。収束や解の存在は保証しない。自己交差、全体的な美観、厚み、稜線角度の完全保存は別途検査。固定辺は両端の位置を固定する方式。
 - Blender実メッシュのID照合後、同じNewell平面残差を再計測し edit_constraints_actual.json に保存。float座標再計測の余裕を明示。両制約記録はquad_evidenceでハッシュ照合。8方向の *_planarity.svg は0.1mm超を黄、0.5mm超を赤で強調（X線診断、遮蔽未判定）。従来の画像とID資料も保存。
 - quad_edit_constrained_e03.json はE02の実チェックポイント指紋を指定し、V8–V23のみを修復対象として上下端を保持する候補。目標0.1mm、最大変位6mm。コード・設計のみ、実Blenderによる収束、実レンダー、ポータル公開は未確認。造形合否は別。
+
+## V4.0–V4.3 設計主導・薄板外殻・造形文法（2026-12-02 JST）
+design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空のpartsを指定する単独研究用の生成器。既存の部品・装備・承認済み造形には自動適用しない。
+- purpose、envelope_m（XYZ各[min,max]）、min_clearance_mを必須または既定で指定。Zを板厚方向、Yを長手方向とする。
+- 明示設計 sheets: 各name/material/rails（順序付き名称）、ridge（基準稜線名）、band_angles_deg（横断面角度、帯ごとに一定）、sections（昇順y、昇順x配列、ridge_z）、thickness_m、min_normal_thickness_m、open_cells（省略するセルの行・列番号）。断面ごとに稜線高さと幅を指定し、隣接断面を同じ横断面勾配で結ぶため、帯のquadは数学的に平面となる。厚さはZ方向の一定オフセットで、斜面垂直方向の厚さとは区別。両面・境界・開口縁を全quadで閉じる。面接続、凹折れ、境界のピンチ、最低板厚を検査。
+- grammar + parameters: wedge / faceted / split / vented / layered / ribbed の6構成。幅・長さ・稜線高さ・厚さ・間隔を指定。splitは別部品の分割、ventedは貫通穴、layeredはZ方向に分離した浮き装甲の形状研究。リブは断面の立ち上がりで構築。支持具・取付機構や汎用ベベル、任意法線方向の厚さ、自由曲面・CAD拘束ソルバーは未実装。
+- 全構成の原本をquad/flatに統一。意図した外形範囲・独立外殻の保守的AABB離隔を検査し、Blender生成後に実メッシュの平面残差・Z板厚・局所面直交厚・範囲・離隔を再計測。重なるAABBの複雑な配置は不合格となる。物理構造・関節干渉・一般自己交差・ゲーム適合性の保証ではない。
+- design_shell_source.json、design_shell_report.json、design_shell_actual.jsonを保存し、quad_evidenceに含める。V2/V3の頂点面IDと画像診断も自動で出力。パラメータで再生成する場合は新出力先・同じ構造のみIDの順序が安定。文法変更や開口変更ではID互換性を保証しない。edit_resume_designは明示メッシュへの展開済み状態で、後からV2/V3で編集可能だが、その編集にV4板厚契約は自動継承しない。
+- design_shell_forearm_study.json は幅130mm・長さ220mm・Z板厚4mmの前腕背側装甲の単体研究。対象の実腕と取付機構は未照合。完成装備ではない。
+- shell_exploration.py plan BASE OUT は6つの独立した設計を同じ条件で生成し、構造署名とハッシュを登録。各設計は既存build.pyで別出力先へ制作する。自動Blender起動はしない。compare OUT DIR1 DIR2 ... は実成果物ハッシュ・撮影条件・目的・寸法条件を照合して比較。review PACKET DECISIONS OUT は全候補の実証拠に紐づく観察・採否候補・評価項目を記録。配点は暫定案、未評価はnull、全項目が揃わない限り総合点なし。自動採用なし。全身調和・ゲーム視認性は実証拠がなければ未評価。独立AIは未接続。
+- 今回はコード実装と設計サンプルのみ。実制作・目視、実測、公開、正式採用は別途必要。ゲームCI・画像生成禁止。
