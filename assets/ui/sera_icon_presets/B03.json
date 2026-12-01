@@ -1,0 +1,64 @@
+{
+  "format": "SERA_ICON_PRESET_V1",
+  "version": 1,
+  "source": {
+    "repository_path": "tools/modeling_studio/type_s_booster_r03.json",
+    "fingerprint": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+    "fingerprint_algorithm": "SHA-256",
+    "name": "BST-S01 R03",
+    "element_count": 35
+  },
+  "equipment": {
+    "blueprint_id": "B03",
+    "slot": "booster",
+    "rig_set": "C"
+  },
+  "model_fit": {
+    "booster_size_percent": 172,
+    "booster_offset_mm": {
+      "x": 0,
+      "y": 156,
+      "z": 68
+    },
+    "r24_size_percent": 143,
+    "neck_depth_percent": 120,
+    "shoulder_offset_mm": {
+      "x": 100,
+      "y": 0,
+      "z": -44
+    },
+    "waist_offset_mm": {
+      "x": 0,
+      "y": 4,
+      "z": 34
+    }
+  },
+  "render": {
+    "engine": "SERA Godot 4.7 GL Compatibility",
+    "camera": "orthographic_front",
+    "model_rotation_deg": {
+      "x": 1.83012084960939,
+      "y": 150.088088226318,
+      "z": 0
+    },
+    "model_scale": 1.29874412452369,
+    "pan_clip": {
+      "x": -0.197885036468506,
+      "y": -0.187199234962463
+    },
+    "auto_fit": 0.76,
+    "outline": {
+      "enabled": true,
+      "stroke_px_at_512": 3,
+      "crease_degrees": 80,
+      "color": "#17212F"
+    },
+    "image": {
+      "width": 512,
+      "height": 512,
+      "background": "transparent",
+      "ui_frame_baked": false
+    }
+  },
+  "note": "SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."
+}
