@@ -87,7 +87,7 @@ pad_tree=tree(thenar)
 near=pad_tree.find_nearest(root_world)
 root_signed=(root_world-near[0]).dot(near[1])
 index_shell=byname["Finger_Index_MCP_R_shell"]
-pad_v=verts(thenar);idx_v=verts(index_shell)
+pad_v=verts(thenar);idx_v=verts(index_shell)+verts(byname["Finger_Index_MCP_R_pin"])
 # Distal separation of projected outlines along local Z (positive = empty space).
 web_gap=min(v.z for v in pad_v)-max(v.z for v in idx_v)
 root_contact=bool(pad_tree.overlap(tree(byname["Thumb_CMC_pin"])))
