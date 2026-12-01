@@ -39,7 +39,7 @@ async function engineReady(){
  const generation=++bootGeneration;
  status("Godotエンジン起動中（最大60秒）");
  bootPromise=new Promise((resolve,reject)=>{bootResolve=resolve;bootReject=reject});
- const url=new URL(iframe.dataset.src,location.href);url.searchParams.set("boot",String(generation));
+ const url=new URL(iframe.dataset.src,location.href);url.searchParams.set("boot",String(Date.now())+"-"+generation);
  iframe.src=url.href;
  pingTimer=setInterval(pingEngine,750);
  bootTimer=setTimeout(()=>{if(!ready&&generation===bootGeneration)failBoot("Godotから起動応答がありません。再起動してください（60秒タイムアウト）。")},60000);
@@ -48,7 +48,7 @@ async function engineReady(){
 function restartPreview(){
  ++renderEpoch;stopBootTimers();
  if(bootReject)bootReject(Error("3Dプレビューを再起動します。"));
- bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;queuedAttachment=null;
+ bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;queuedAttachment=null;attachmentBusy=false;
  for(const item of pending.values())item.reject(Error("3Dプレビュー再起動"));pending.clear();
  renderQueue=Promise.resolve();
  const iframe=$("godotPreview");if(iframe)iframe.src="about:blank";
@@ -105,7 +105,7 @@ function runSerialized(data){
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
   await wait;
-  if(epoch===renderEpoch)status("Godot GL Compatibility / 描画準備完了");
+  if(epoch===renderEpoch)status("Godot GL Compatibility / 装備設定反映済み");
  });
  renderQueue=work.catch(e=>{if(epoch===renderEpoch)status(e.message,true)});
  return work;
@@ -126,17 +126,19 @@ function updateAttachments(points,selected,generation){
 function flushAttachments(){
  if(attachmentBusy||!queuedAttachment)return;
  attachmentBusy=true;
- const request=queuedAttachment;queuedAttachment=null;
+ const request=queuedAttachment;queuedAttachment=null;const epoch=renderEpoch;
  const work=renderQueue.then(async()=>{
+  if(epoch!==renderEpoch)return;
   await engineReady();
+  if(epoch!==renderEpoch)return;
   if(!request||lastRender.mode!=="body"||lastRender.r24_motion_generation!==request.generation)return;
   if(attachmentLiveVersion!==2)throw Error("接続点のリアルタイム更新には最新Godot公開版が必要です。");
   const id=++seq,wait=response(id,"SERA_PREVIEW_ATTACHMENTS");
   post("ATTACHMENTS",{seq:id,attachment_points:request.points,selected:request.selected,generation:request.generation});
   await wait;
  });
- renderQueue=work.catch(e=>status(e.message,true));
- renderQueue.finally(()=>{attachmentBusy=false;if(queuedAttachment)flushAttachments()});
+ renderQueue=work.catch(e=>{if(epoch===renderEpoch)status(e.message,true)});
+ renderQueue.finally(()=>{if(epoch!==renderEpoch)return;attachmentBusy=false;if(queuedAttachment)flushAttachments()});
 }
 async function snapshot(){
  await renderQueue;
