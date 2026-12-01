@@ -117,6 +117,61 @@ def grammar(kind,p):
                 "band_angles_deg":angles,"thickness_m":t,"min_normal_thickness_m":t*.25,
                 "sections":[{"y":y*l,"x":[x*w for x in row],"ridge_z":z} for y,row,z in zip(ys,profiles,zs)],
                 "open_cells":opens or []}
+    # Opt-in R2: each armor function has its own primary outline and fold
+    # hierarchy. The historical shared-taper study remains reproducible.
+    profile_id=p.get("shape_profile","legacy")
+    require(profile_id in ("legacy","forearm_r2"),"unknown shape profile")
+    if profile_id=="forearm_r2":
+        def rows(fractions,scales,offsets=None):
+            shifts=offsets or [0]*len(scales)
+            return [[a*s+c for a in fractions] for s,c in zip(scales,shifts)]
+        if kind=="wedge":
+            # Broad elbow shoulder, long narrowing wrist, offset load ridge.
+            return [panel("DorsalShell",["left_edge","shoulder_fold","main_ridge","right_edge"],
+                          [48,6,-25],[-.5,-.39,-.12,.31,.5],
+                          rows([-.5,-.34,-.08,.5],[.82,1,.96,.66,.43],[0,0,.015,.035,.045]),
+                          [h*.76,h,h*.98,h*.70,h*.51])]
+        if kind=="faceted":
+            # Wide primary face framed by two narrow, steep shoulder facets.
+            return [panel("DorsalShell",["left_edge","left_chamfer","main_ridge","right_chamfer","right_edge"],
+                          [57,5,-5,-57],[-.5,-.40,-.22,.27,.42,.5],
+                          rows([-.5,-.38,0,.38,.5],[.58,.88,1,.94,.78,.58]),
+                          [h*.64,h*.89,h,h*.92,h*.77,h*.62])]
+        if kind=="split":
+            # Independent rails with a longitudinal opening that widens toward wrist.
+            g=clearance/(2*w)
+            require(g<.08,"split gap too wide for R2")
+            ys=[-.5,-.38,-.10,.30,.5]
+            outer=[.35,.49,.50,.43,.30]
+            inner=[g,g,g*1.5,g*2.0,g*2.5]
+            z=[h*.62,h*.95,h,h*.85,h*.65]
+            return [panel("LeftShell",["left_edge","left_ridge","inner_edge"],[45,-7],ys,
+                          [[-a,-a*.62,-b] for a,b in zip(outer,inner)],z),
+                    panel("RightShell",["inner_edge","right_ridge","right_edge"],[7,-45],ys,
+                          [[b,a*.62,a] for a,b in zip(outer,inner)],z)]
+        if kind=="vented":
+            # Two separated real through-openings in a recessed central band.
+            ys=[-.5,-.39,-.27,-.08,.04,.24,.37,.5]
+            return [panel("DorsalShell",["left_edge","left_fold","vent_left","vent_right","right_fold","right_edge"],
+                          [49,-4,0,4,-49],ys,
+                          rows([-.5,-.36,-.13,.13,.36,.5],[.67,.95,1,.94,.88,.80,.64,.52]),
+                          [h*.69,h*.95,h,h*.93,h*.89,h*.82,h*.68,h*.54],[[2,2],[4,2]])]
+        if kind=="layered":
+            # Broad base and compact raised cap. Still a separated shell study;
+            # mounting hardware is deliberately not implied.
+            base=panel("BaseShell",["left_edge","main_ridge","right_edge"],[26,-26],
+                       [-.5,-.35,.14,.40,.5],rows([-.5,0,.5],[.66,1,.94,.74,.55]),
+                       [h*.67,h,h*.94,h*.72,h*.57])
+            cap=panel("FloatingPlate",["left_edge","left_fold","main_ridge","right_fold","right_edge"],
+                      [26,4,-4,-26],[-.32,-.22,.10,.24],
+                      rows([-.29,-.19,0,.19,.29],[.72,1,.83,.52]),
+                      [h+clearance+t+w*.13]*4)
+            return [base,cap]
+        # Narrow longitudinal spine, broad flat shoulders, short wrist relief.
+        return [panel("DorsalShell",["left_edge","left_fold","rib_left","rib_peak","rib_right","right_fold","right_edge"],
+                      [48,2,55,-55,-2,-48],[-.5,-.42,-.15,.20,.36,.5],
+                      rows([-.5,-.38,-.075,0,.075,.38,.5],[.65,.90,1,.92,.76,.45]),
+                      [h*.58,h*.87,h,h*.98,h*.72,h*.51])]
     y=[-.5,-.32,.32,.5]
     taper=[.60,1,.92,.70]
     z=[h*.7,h,h*.92,h*.60]
