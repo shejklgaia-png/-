@@ -111,17 +111,17 @@ const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
 // Registered connection offsets are immutable preview baselines; only attachment points are editable.
 const isBst=()=>slot==="booster"&&selected.booster==="C";
 function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
-let r24MotionClip="melee1",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0;
-function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden&&selected.torso==="C");}
+let r24MotionClip="run_front_original",r24MotionPhase=0,r24MotionPlaying=true,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
+function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
 function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
  return window.SERA_INTAKE_RENDER?.render(activePreviewMode(),selected,
-   sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:selected.torso==="C"?r24MotionClip:"",r24_motion_phase:r24MotionPhase,
-    r24_motion_playing:r24MotionPlaying&&selected.torso==="C",r24_motion_loop:r24MotionLoop,r24_motion_speed:r24MotionSpeed,
-    r24_motion_generation:++r24MotionGeneration}).catch(console.warn) ?? Promise.resolve();
+   sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:r24MotionClip,r24_motion_phase:r24MotionPhase,
+    r24_motion_playing:r24MotionPlaying,r24_motion_loop:r24MotionLoop,r24_motion_speed:r24MotionSpeed,
+    r24_motion_generation:++r24MotionGeneration,move_direction_deg:moveDirection,move_sweep:moveSweep,move_speed:Number(profile("legs",selected.legs).run_speed)||1}).catch(console.warn) ?? Promise.resolve();
 }
 function withStagedPreview(operation){
  const panel=$("intake-viewer-card");
@@ -186,7 +186,7 @@ function renderSize(){
  $("sizeAspect").disabled=isR24()||isBst();if(isBst())keepAspect=true;
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  
- if($("r24MotionField"))$("r24MotionField").hidden=selected.torso!=="C";
+ if($("r24MotionField"))$("r24MotionField").hidden=false;
  syncMotionVisibility();
  
  $("sizeDelta").value=scaleDelta;$("sizeNumber").value=scaleDelta;
@@ -592,9 +592,9 @@ function init(){
  const rigPanel=document.querySelector('[data-section="rig"]');
  if(rigPanel){
   const motionField=document.createElement("div");motionField.id="r24MotionField";motionField.hidden=true;
-  const title=document.createElement("div");title.className="subhead";title.textContent="R24 可動プレビュー（動画再生）";
+  const title=document.createElement("div");title.className="subhead";title.textContent="全身モーション";
   const picker=document.createElement("select");picker.setAttribute("aria-label","可動連動モーション");
-  for(const [key,label] of [["","NEXUS 立ち姿"],["Wait_motion","待機"],["run_front_original","前走り"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
+  for(const [key,label] of [["","NEXUS 立ち姿"],["Wait_motion","待機"],["run_front_original","移動（360°）"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
    const o=document.createElement("option");o.value=key;o.textContent=label;picker.append(o);
   }
   picker.value=r24MotionClip;
@@ -606,8 +606,18 @@ function init(){
   const speed=document.createElement("select");speed.setAttribute("aria-label","再生速度");
   for(const n of [0.25,0.5,1,1.5,2]){const o=document.createElement("option");o.value=n;o.textContent=n+"倍速";speed.append(o)}speed.value="1";
   const loopLabel=document.createElement("label");const loop=document.createElement("input");loop.type="checkbox";loop.checked=true;loopLabel.append(loop," ループ");
-  const sync=()=>{play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip;phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
+  const directionRow=document.createElement("div");directionRow.className="field";
+  const directionLabel=document.createElement("label");directionLabel.htmlFor="moveDirection";directionLabel.textContent="移動方向";
+  const direction=document.createElement("input");direction.id="moveDirection";direction.type="range";direction.min=0;direction.max=359;direction.step=1;direction.value=0;
+  const degree=document.createElement("output");degree.textContent="0°";
+  directionRow.append(directionLabel,direction,degree);
+  const sweepLabel=document.createElement("label"),sweep=document.createElement("input");sweep.type="checkbox";sweepLabel.append(sweep," 全方向を自動巡回");
+  const moveHelp=document.createElement("p");moveHelp.className="helper";moveHelp.textContent="0°前進・90°右・180°後退・270°左。選択した下半身の本編モーションを使用します。";
+  const sync=()=>{const directional=["run_front_original","Boost_front"].includes(r24MotionClip);directionRow.hidden=sweepLabel.hidden=moveHelp.hidden=!directional;direction.disabled=moveSweep;degree.textContent=moveDirection+"°";direction.value=moveDirection;play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip;phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
   const refresh=()=>{sync();renderActivePreview()};
+  direction.addEventListener("input",()=>{moveDirection=Number(direction.value);degree.textContent=moveDirection+"°"});
+  direction.addEventListener("change",refresh);
+  sweep.addEventListener("change",()=>{moveSweep=sweep.checked;refresh()});
   picker.addEventListener("change",()=>{r24MotionClip=picker.value;r24MotionPhase=0;r24MotionPlaying=!!r24MotionClip;refresh()});
   play.addEventListener("click",()=>{r24MotionPlaying=!r24MotionPlaying;if(r24MotionPlaying&&r24MotionPhase>=1)r24MotionPhase=0;refresh()});
   restart.addEventListener("click",()=>{r24MotionPhase=0;r24MotionPlaying=true;refresh()});
@@ -616,12 +626,13 @@ function init(){
   let seeking=false;
   phase.addEventListener("input",()=>{seeking=true;r24MotionPlaying=false;r24MotionPhase=Number(phase.value)/100;value.textContent=phase.value+"%"});
   phase.addEventListener("change",()=>{seeking=false;refresh()});
-  window.addEventListener("sera-r24-motion",e=>{const d=e.detail;if(seeking||activeTab!=="rig"||d.generation!==r24MotionGeneration||d.clip!==r24MotionClip)return;r24MotionPhase=clamp(Number(d.phase)||0,0,1);r24MotionPlaying=!!d.playing;sync()});
+  window.addEventListener("sera-r24-motion",e=>{const d=e.detail;if(seeking||activeTab!=="rig"||d.generation!==r24MotionGeneration||d.clip!==r24MotionClip)return;r24MotionPhase=clamp(Number(d.phase)||0,0,1);r24MotionPlaying=!!d.playing;if(moveSweep&&Number.isFinite(d.direction_deg))moveDirection=Math.round(d.direction_deg)%360;sync()});
   document.addEventListener("visibilitychange",syncMotionVisibility);
   controls.append(play,restart,speed,loopLabel);sync();
-  motionField.append(title,picker,controls,phase,value);rigPanel.prepend(motionField);
+  motionField.append(title,picker,controls,phase,value,directionRow,sweepLabel,moveHelp);rigPanel.prepend(motionField);
   rigPanel.append($("intake-picker"));
   initAttachmentPanel(rigPanel);
+  rigPanel.prepend(motionField);
  }
  initBatch();
  initMobileWorkspace();
