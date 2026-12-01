@@ -78,7 +78,7 @@ function runSerialized(data){
 }
 async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
  lastRender={mode,selected:{...selected},size:Number(size)||1,keep_aspect:!!keep_aspect,
-   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:0,y:0,z:0},waist_offset_mm:fit.waist_offset_mm??{x:0,y:0,z:0}};
+   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:0,y:0,z:0},waist_offset_mm:fit.waist_offset_mm??{x:0,y:0,z:0},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0};
  return runSerialized(lastRender);
 }
 async function snapshot(){

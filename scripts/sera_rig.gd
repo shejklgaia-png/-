@@ -1272,10 +1272,14 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     prior_rotations.clear()
     prior_offsets.clear()
     prior_scales.clear()
+    var r24_active: bool = equipment_handler != null and bool(equipment_handler.get("r24_motion_active"))
     for uid in bones.keys():
         var pivot: Node3D = bones[uid]
         prior_rotations[uid] = pivot.quaternion
-        prior_offsets[uid] = pivot.position - bind_positions[uid]
+        var source_position: Vector3 = pivot.position
+        if r24_active:
+            source_position = equipment_handler.call("r24_source_position", pivot)
+        prior_offsets[uid] = source_position - bind_positions[uid]
         prior_scales[uid] = pivot.scale
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
@@ -2312,7 +2316,7 @@ func _process(delta: float) -> void:
         _advance_slide_blend(delta)
     if v107 != null and (not _v107_allowed() or current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP):
         cancel_v107_locomotion()
-    _apply_animation(delta)
+    _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
     # the original static equip-height baseline; no added contact logic for
@@ -2379,6 +2383,8 @@ func _process(delta: float) -> void:
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
     # Enforce after all locomotion / IK writers, then update upper-body aim.
     _enforce_leg_hinge_constraints()
+    if equipment_handler != null:
+        equipment_handler.call("refresh_r24_motion")
     _apply_locomotion_head_lock()
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
@@ -2609,7 +2615,9 @@ func _enforce_leg_hinge_constraints() -> void:
         var knee_delta: Quaternion = (knee_bind.inverse() * knee.quaternion).normalized()
         knee.quaternion = (knee_bind * _leg_axis_twist(knee_delta, Vector3.RIGHT)).normalized()
 
-func _apply_animation(_delta: float) -> void:
+func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
+    if equipment_handler != null:
+        equipment_handler.call("restore_r24_pose_offsets")
     var clip: Dictionary = animations[current_clip]
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
     # 'once' clips MUST NOT wrap. A boost is frozen on its final authored
@@ -2717,6 +2725,8 @@ func _apply_animation(_delta: float) -> void:
         somersault_final_pose_sampled = true
     if equipment_handler != null:
         equipment_handler.call("update_katana_visibility", current_clip, t)
+        if not defer_r24_fit:
+            equipment_handler.call("refresh_r24_motion")
     if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
         var standard_head: Node3D = bones[RUN_HEAD_BONE_UUID]
         head_c_proxy.quaternion = standard_head.quaternion
