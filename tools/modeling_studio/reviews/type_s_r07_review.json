@@ -1,0 +1,27 @@
+{
+  "format": "TYPE_S_R07_REVIEW_V1",
+  "run": 46566883124,
+  "artifact": 15448376583,
+  "source_commit": "cf0437ee614efb1784bbfda5b1ca5364b5271104",
+  "model_sha256": "90a6af34b8dafe29eb62bbbced41cd4df23062f52bcd71dcd1cedc97b370dfd6",
+  "meshes": 80,
+  "actual_blend_face_arity": {
+    "4": 3830
+  },
+  "triangles": 7660,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "splay_deg": 7.031329883489376,
+  "knee_front_line_error_m": 1.8031902415671652e-8,
+  "conservative_leg_gap_m": 0.05934157967567444,
+  "opposite_leg_candidates": [],
+  "static_candidates_total": 126,
+  "bearing_max_error_m": 0,
+  "joint_checks": {
+    "passed": 15,
+    "total": 15
+  },
+  "visual": "Actual assembled eight-view sheet and isolated frontal legs reviewed. Frontal stance narrower and straight joint axis; thigh shell still bulges around its center. Soles remain level. No dynamic motion approval.",
+  "verification": "All review.json file hashes match. Actual saved BLEND leg_alignment_review reports all 3830 faces arity 4, no opposite leg candidates, zero bearing error. Godot import 80 meshes. Runner knowledge snapshot unavailable, preauthoring knowledge read via connector.",
+  "limits": "Static front-view alignment only; sagittal Y unchanged, intra-leg or body intersections not eliminated, continuous motion not evaluated."
+}
