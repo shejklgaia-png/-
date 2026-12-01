@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
-let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null;
+let ready=false,readyResolve,readyReject,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0;
 const pending=new Map();
 const open=new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
 let lastRender={mode:"icon",selected:{head:"D",torso:"A",arms:"A",legs:"A",booster:"A",weapon_r:"A",weapon_l:"A"},size:1,keep_aspect:false,editing_slot:"head"};
@@ -68,6 +68,7 @@ function runSerialized(data){
  const work=renderQueue.then(async()=>{
   await engineReady();
   if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
+  if(data.mode==="body"&&data.editing_slot==="torso"&&data.attachment_points&&attachmentVersion!==1)throw Error("接続点編集には最新Godot公開版が必要です。");
   const id=++seq;
   const wait=response(id,"SERA_PREVIEW_RENDERED");
   post("SET",{...data,seq:id,camera:cameraState()});
@@ -78,7 +79,7 @@ function runSerialized(data){
 }
 async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
  lastRender={mode,selected:{...selected},size:Number(size)||1,keep_aspect:!!keep_aspect,
-   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",booster_offset_mm:fit.booster_offset_mm??{x:0,y:0,z:0},booster_size_percent:fit.booster_size_percent??100,r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:0,y:0,z:0},waist_offset_mm:fit.waist_offset_mm??{x:0,y:0,z:0},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0};
+   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",attachment_points:fit.attachment_points??null,booster_offset_mm:fit.booster_offset_mm??{x:0,y:156,z:68},booster_size_percent:fit.booster_size_percent??172,r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:100,y:0,z:-44},waist_offset_mm:fit.waist_offset_mm??{x:0,y:4,z:34},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0};
  return runSerialized(lastRender);
 }
 async function snapshot(){
@@ -143,13 +144,14 @@ window.addEventListener("message",event=>{
  if(!data||typeof data.type!=="string")return;
  switch(data.type){
   case "SERA_PREVIEW_READY":
-   engineSlots=data.slots||null;
+   engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;
    if(!ready){ready=true;readyResolve();}
    motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
    status("Godot GL Compatibility / 実装済のSeraRigとゲーム内素材で描画中");
    break;
   case "SERA_PREVIEW_RENDERED":
   case "SERA_PREVIEW_SNAPSHOT": {
+    if(data.type==="SERA_PREVIEW_RENDERED"&&data.attachment_points)window.dispatchEvent(new CustomEvent("sera-attachment-points",{detail:data.attachment_points}));
     const result=pending.get(data.seq);
     if(result&&result.type===data.type){pending.delete(data.seq);result.resolve(data)}
     break;
