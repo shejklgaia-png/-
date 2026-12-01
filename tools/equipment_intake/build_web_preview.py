@@ -174,21 +174,14 @@ def reference_database() -> dict:
         preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
         native_scene_sha256=scene_sha,
         model_fit={"size":143,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
-    # Candidate only: keep production catalog untouched until user exports the settings.
-    bst_path = "tools/modeling_studio/type_s_booster_r03.json"
-    bst_raw = (ROOT / bst_path).read_bytes()
-    bst_sha = hashlib.sha256(bst_raw).hexdigest()
+    # B03 is now a production catalog entry. Preserve the accepted pair.
+    bst = parts["booster"]["C"]
     bst_glb_sha = hashlib.sha256((HERE / "bst_s01_r03.glb").read_bytes()).hexdigest()
-    if bst_sha != "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373" or bst_glb_sha != "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955":
+    if bst["sha256"] != "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373" or bst_glb_sha != "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955":
         raise ValueError("BST-S01 R03 provenance changed")
-    if "C" in parts["booster"] or "C" in profiles["booster"] or "B03" in catalog:
-        raise ValueError("BST-S01 candidate conflicts with the live catalog; migrate explicitly")
-    parts["booster"]["C"] = dict(blueprint_id="B03", name="BST-S01（登録候補）",
-        path=bst_path, sha256=bst_sha, commit=commit, model_name="BST-S01 R03",
-        element_count=len(json.loads(bst_raw)["parts"]), candidate=True,
-        preview_glb_sha256=bst_glb_sha, model_fit={"size":100,"offset":{"x":0,"y":0,"z":0}})
-    # A values are editable draft defaults, not an accepted combat profile.
-    profiles["booster"]["C"] = dict(profiles["booster"]["A"])
+    bst.update(model_name="BST-S01 R03", candidate=False,
+        preview_glb_sha256=bst_glb_sha,
+        model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
 
 
