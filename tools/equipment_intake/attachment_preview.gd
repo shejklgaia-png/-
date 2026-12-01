@@ -1,6 +1,7 @@
 extends RefCounted
-## Editor-only assembly offsets applied to the real equipped meshes AFTER pose
-## and model fit. Never write animation bones, source meshes or save profiles.
+## V3: part-relative connector coordinates. Edit mode moves markers only;
+## assembly mode mates sockets and plugs with opposite-sign mesh translation.
+## Never write animation bones, source meshes or save profiles.
 const KEYS = ["torso", "arms_l", "arms_r", "legs", "booster", "head", "weapon_r", "weapon_l"]
 const LABELS = {"torso":"T", "arms_l":"L ARM", "arms_r":"R ARM",
     "legs":"HIP", "booster":"BST", "head":"HEAD", "weapon_r":"R WPN", "weapon_l":"L WPN"}
@@ -14,6 +15,12 @@ const BONE_PATHS = {
 var rig: Node3D
 var handler: RefCounted
 var offsets: Dictionary = {}
+var owner_offsets: Dictionary = {}
+var owner_slot: String = "head"
+var point_mode: bool = true
+var local_contract: bool = false
+var fit_shifts: Dictionary = {}
+const PART_KEYS = {"torso":KEYS,"head":["head"],"arms":["arms_l","arms_r"],"legs":["legs"],"booster":["booster"],"weapon_r":["weapon_r"],"weapon_l":["weapon_l"]}
 var markers: Dictionary = {}
 var reference_marker: Label3D
 var marker_report: Dictionary = {}
@@ -29,7 +36,11 @@ func setup(target: Node3D, equipment: RefCounted) -> void:
 
 func configure(raw: Variant, enabled: bool) -> void:
     restore()
-    active = enabled and raw is Dictionary and int(raw.get("version",0)) in [1,2]
+    active = enabled and raw is Dictionary and int(raw.get("version",0)) in [1,2,3]
+    local_contract = active and int(raw.get("version",0)) == 3
+    owner_offsets.clear()
+    fit_shifts.clear()
+    point_mode = true
     input_limit = 1000.0 if active and int(raw.get("version",0)) == 2 else 500.0
     offsets.clear()
     if active:
@@ -39,6 +50,22 @@ func configure(raw: Variant, enabled: bool) -> void:
                 var value: Variant = values.get(key,{})
                 if value is Dictionary:
                     offsets[key] = Vector3(_axis(value.get("x",0)),_axis(value.get("y",0)),-_axis(value.get("z",0))) / 1000.0
+        if local_contract:
+            owner_slot = str(raw.get("owner_slot","head"))
+            if not PART_KEYS.has(owner_slot):
+                owner_slot = "head"
+            point_mode = str(raw.get("preview_mode","point")) != "assembled"
+            var owners: Variant = raw.get("owner_offsets_mm",{})
+            if owners is Dictionary:
+                for owner in PART_KEYS:
+                    var entries: Variant = owners.get(owner,{})
+                    var parsed: Dictionary = {}
+                    if entries is Dictionary:
+                        for key in PART_KEYS[owner]:
+                            var value: Variant = entries.get(key,{})
+                            if value is Dictionary:
+                                parsed[key] = Vector3(_axis(value.get("x",0)),_axis(value.get("y",0)),-_axis(value.get("z",0))) / 1000.0
+                    owner_offsets[owner] = parsed
         focus = str(raw.get("focus","torso"))
         show_markers = bool(raw.get("show_markers",true))
     marker_report.clear()
@@ -53,6 +80,8 @@ func _offset(key: String) -> Vector3:
     return offsets.get(key,Vector3.ZERO)
 
 func _total(key: String, side: String = "") -> Vector3:
+    if local_contract:
+        return Vector3.ZERO if point_mode else fit_shifts.get(key,Vector3.ZERO)
     if key == "legs":
         return _offset("legs")
     var delta: Vector3 = _offset("torso")
@@ -61,6 +90,62 @@ func _total(key: String, side: String = "") -> Vector3:
     if key == "weapon_r" or key == "weapon_l":
         delta += _offset("arms_" + (side if not side.is_empty() else key.right(1)))
     return delta + _offset(key)
+
+func _part_owner(key: String) -> String:
+    return "arms" if key.begins_with("arms_") else key
+
+func _owner_basis(owner: String, key: String) -> Basis:
+    var node: Node3D = _anchor(key)
+    if owner == "torso":
+        # Torso owns its root plug and sockets; routed weapon sockets follow
+        # the hand frame of the corresponding arm, not a stationary torso.
+        if key == "torso" or key == "legs":
+            node = rig.get_node_or_null("Waist/Torso") as Node3D
+        elif not key.begins_with("weapon_"):
+            node = rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    elif owner == "head":
+        var head: Node3D = rig.get_node_or_null("Waist/Torso/Chest/Neck/Head") as Node3D
+        if str(handler.call("current_for","head")) == "C":
+            var proxy := rig.get("head_c_proxy") as Node3D
+            if is_instance_valid(proxy):
+                head = proxy
+        if is_instance_valid(head):
+            node = head
+    if not is_instance_valid(node):
+        return Basis.IDENTITY
+    # Cancel orbit/camera scaling; mm refer to the fitted owner, not screen pixels.
+    return (rig.global_basis.inverse() * node.global_basis).orthonormalized()
+
+func _owner_delta(owner: String, key: String) -> Vector3:
+    var values: Dictionary = owner_offsets.get(owner,{})
+    var local: Vector3 = values.get(key,Vector3.ZERO)
+    return _owner_basis(owner,key) * local
+
+func _calculate_fit() -> void:
+    fit_shifts.clear()
+    # The root mount remains fixed. A positive plug shift moves its mesh in
+    # the opposite direction; a positive socket shift moves its child with it.
+    var torso_shift: Vector3 = -_owner_delta("torso","torso")
+    fit_shifts["torso"] = torso_shift
+    for key in ["legs","head","arms_l","arms_r","booster"]:
+        fit_shifts[key] = torso_shift + _owner_delta("torso",key) - _owner_delta(_part_owner(key),key)
+    for key in ["weapon_l","weapon_r"]:
+        var arm: String = "arms_" + key.right(1)
+        fit_shifts[key] = (fit_shifts[arm] as Vector3) + _owner_delta("torso",key) - _owner_delta(key,key)
+
+func _marker_owner(key: String) -> String:
+    if key == "torso" or owner_slot == "torso":
+        return "torso"
+    return _part_owner(key)
+
+func _marker_owner_shift(owner: String, key: String) -> Vector3:
+    if point_mode:
+        return Vector3.ZERO
+    if owner == "torso":
+        if key.begins_with("weapon_"):
+            return fit_shifts.get("arms_" + key.right(1),Vector3.ZERO)
+        return fit_shifts.get("torso",Vector3.ZERO)
+    return fit_shifts.get(key,Vector3.ZERO)
 
 func _side(piece: Node) -> String:
     var node: Node = piece
@@ -136,6 +221,8 @@ func apply() -> void:
     if not active:
         _hide_markers()
         return
+    if local_contract:
+        _calculate_fit()
     var available: Dictionary = handler.get("available")
     var desired: Dictionary = {}
     for slot in ["torso","arms","legs","booster","head","weapon_r","weapon_l"]:
@@ -165,7 +252,12 @@ func apply() -> void:
         if anchor == null or _reserved(key):
             continue
         var base: Vector3 = rig.to_local(anchor.global_position)
-        marker_report[key] = {"base":base,"position":base + _total(key)}
+        if local_contract:
+            var owner: String = _marker_owner(key)
+            base += _marker_owner_shift(owner,key)
+            marker_report[key] = {"base":base,"position":base + _owner_delta(owner,key)}
+        else:
+            marker_report[key] = {"base":base,"position":base + _total(key)}
     # Apply parent meshes before descendant meshes, using the precomputed world positions.
     var pieces: Array = desired.keys()
     pieces.sort_custom(func(a,b): return a.get_path().get_name_count() < b.get_path().get_name_count())
