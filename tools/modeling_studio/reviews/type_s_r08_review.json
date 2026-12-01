@@ -1,0 +1,27 @@
+{
+  "format": "TYPE_S_R08_REVIEW_V1",
+  "run": 46579847635,
+  "artifact": 15454082869,
+  "source_commit": "2a36b9e83c33f82bc84eafe8b5fc7468558fb330",
+  "model_sha256": "831827baef30e5b94fae0d20beeed5322cd4e383046dabaef852e73cd8207307",
+  "meshes": 80,
+  "actual_blend_face_arity": {
+    "4": 3830
+  },
+  "triangles": 7660,
+  "non_manifold_edges": 0,
+  "zero_area_faces": 0,
+  "joint_checks": {
+    "passed": 15,
+    "total": 15
+  },
+  "bearing_max_error_m": 0,
+  "splay_deg": 7.031329883489376,
+  "knee_front_line_error_m": 1.8031902415671652e-8,
+  "conservative_leg_gap_m": 0.05934157967567444,
+  "opposite_leg_candidates": [],
+  "static_candidates_total": 128,
+  "baseline_static_candidates": 126,
+  "visual": "Actual R07 and R08 eight-view sheets compared. R08 arms sit nearer torso and forearm lateral guards are less prominent; thighs are slimmer, lower-leg armor retains its bulky silhouette. Static stance only. Whole-body candidate count rises by 2; individual new/removed pair comparison not available because prior local report not present.",
+  "verification": "All review.json file hashes checked and match; saved BLEND review reports 3830 quads, 15/15 hierarchy probes, Godot imports 80 meshes. No runtime or continuous collision evaluation. Runner knowledge snapshot unavailable; prior connector read performed. Published view is static."
+}
