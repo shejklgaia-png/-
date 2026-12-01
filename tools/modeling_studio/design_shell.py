@@ -157,7 +157,7 @@ def compile_shells(spec,out):
     require(isinstance(sheets,list) and 1<=len(sheets)<=8,"sheet count")
     env=cfg["envelope_m"]
     require(len(env)==3 and all(len(r)==2 and all(type(x) in (int,float) and math.isfinite(x) for x in r) and r[0]<r[1] for r in env),"invalid envelope")
-    clearance=number(cfg.get("min_clearance_m",.001),0,.1,"clearance")
+    clearance=number(cfg.get("min_clearance_m",.001),.0001,.1,"clearance")
     parts=[]; report={}; ids={}
     for s in sheets:
         name=s["name"]
@@ -188,7 +188,6 @@ def verify_actual(objects,edit_report,packet,out):
         bb=bounds(list(v.values()))
         max_res=max(p["plane_residual_m"] for p in meta["face_metrics"])
         pair_error=max(math.dist(sub(v[a],v[b]),[0,0,plan["thickness_m"]]) for a,b in plan["pairs"])
-        outer=meta["face_metrics"][:plan["outer_count"]]
         # Use ID rather than polygon order for actual outer-face normal check.
         outer_ids={"F"+str(i) for i in range(plan["outer_count"])}
         min_wall=min(plan["thickness_m"]*p["normal_local"][2] for p in meta["face_metrics"] if p["id"] in outer_ids)
