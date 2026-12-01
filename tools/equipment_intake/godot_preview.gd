@@ -162,7 +162,7 @@ func _ready() -> void:
         var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
         window.addEventListener("message", _js_callback)
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":2})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
@@ -476,7 +476,7 @@ func _apply_command(data: Dictionary) -> void:
     if requested is Dictionary:
         for slot in SLOT_ORDER:
             selected[slot]=str(requested.get(slot,"A"))
-    attachments.configure(data.get("attachment_points",null), view_mode == "body" and editing_slot == "torso")
+    attachments.configure(data.get("attachment_points",null), view_mode == "body")
     r24_size = clampf(float(data.get("r24_size_percent",143.0)),100.0,200.0)
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
@@ -517,7 +517,7 @@ func _apply_command(data: Dictionary) -> void:
     _last_request_seq=seq
     await RenderingServer.frame_post_draw
     _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode,
-        "attachment_points":{"torso_set":str(selected.get("torso","A")),"points":attachments.report()}})
+        "attachment_points":{"torso_set":str(selected.get("torso","A")),"owner_slot":editing_slot,"owner_variant":str(selected.get(editing_slot,"A")),"points":attachments.report()}})
 
 func _on_browser_message(args: Array) -> void:
     if args.is_empty() or not ready_for_commands:
