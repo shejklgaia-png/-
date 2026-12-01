@@ -439,6 +439,7 @@
     "Manual armor polygons derived from source pixels; hidden surfaces and rim depth inferred; masks not machine-ground-truth",
     "Source shows dark end fittings, omitted from armor-only target; visible through hollow shell in later fit stage",
     "Independent local vertical axis; no R11 frame assembly",
-    "No secondary geometry or old mesh reuse"
+    "No secondary geometry or old mesh reuse",
+    "R15 axis fix: image y increases downward; recompute z=-(y-top)*meters_per_pixel then apply original rim offsets and clamp; validated longitudinal station order. Prior run 46665177636 cropped outside camera; invalid comparison. Signed volume authored 0.00010296425394413825; bounds [[-0.042875,0.0441],[-0.04165,0.04165],[-0.18375,0]]"
   ]
 }
