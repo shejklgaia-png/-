@@ -1,0 +1,158 @@
+{
+  "format": "SERA_MODELING_STUDIO_V1",
+  "name": "V4.1 forearm dorsal armor R2 structural study",
+  "quad_authoring": {
+    "format": "SERA_QUAD_AUTHORING_V1",
+    "asset_id": "v4-forearm-dorsal-armor-study",
+    "stage": "silhouette"
+  },
+  "materials": {
+    "neutral": {
+      "rgb": [
+        0.35,
+        0.35,
+        0.35
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    }
+  },
+  "parts": [],
+  "clay_review": true,
+  "review_resolution": 512,
+  "review_cameras": {
+    "front": {
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "back": {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "left": {
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "right": {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "top": {
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "bottom": {
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "front_3q": {
+      "direction": [
+        1,
+        -1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    },
+    "back_3q": {
+      "direction": [
+        -1,
+        1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0.02
+      ],
+      "ortho_scale": 0.32
+    }
+  },
+  "design_shell": {
+    "format": "SERA_DESIGN_SHELL_V4",
+    "purpose": "前腕背側を覆う薄板装甲。実腕・取付機構・可動域は未照合の単体形状研究。",
+    "grammar": "faceted",
+    "parameters": {
+      "width_m": 0.13,
+      "length_m": 0.22,
+      "ridge_height_m": 0.035,
+      "thickness_m": 0.004,
+      "clearance_m": 0.002,
+      "material": "neutral",
+      "shape_profile": "forearm_r2"
+    },
+    "envelope_m": [
+      [
+        -0.07,
+        0.07
+      ],
+      [
+        -0.12,
+        0.12
+      ],
+      [
+        -0.04,
+        0.065
+      ]
+    ],
+    "min_clearance_m": 0.001
+  }
+}
