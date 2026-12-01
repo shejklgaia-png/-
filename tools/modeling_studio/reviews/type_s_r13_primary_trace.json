@@ -1,0 +1,2337 @@
+{
+  "format": "TYPE_S_R13_PRIMARY_TRACE_V1",
+  "source": "third generated sheet, manually read source pixel coordinates (not calibrated CAD)",
+  "r11_source_blob": "7f38cab2ca92d2882a26651de10d252691849d22",
+  "groups": {
+    "Head": [
+      "Head_Crown_Front",
+      "Head_Crown_Back",
+      "Head_Visor",
+      "Head_Jaw",
+      "Head_Side_Fin_R",
+      "Head_Side_Fin_L"
+    ],
+    "Thorax": [
+      "Thorax_Pectoral_R",
+      "Thorax_Lower_Flank_R",
+      "Thorax_Back_Plate_R",
+      "Thorax_Pectoral_L",
+      "Thorax_Lower_Flank_L",
+      "Thorax_Back_Plate_L",
+      "Thorax_Sternum",
+      "Thorax_Back_Spine"
+    ],
+    "Forearm_R": [
+      "Forearm_Front_R",
+      "Forearm_Back_R",
+      "Forearm_Outer_Facet_R"
+    ],
+    "Shin_R": [
+      "Shin_Front_R",
+      "Shin_Back_R",
+      "Shin_Lateral_Facet_R"
+    ]
+  },
+  "refs": [
+    {
+      "name": "Head_Crown_Front",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            150,
+            273,
+            116
+          ],
+          [
+            163,
+            262,
+            116
+          ],
+          [
+            186,
+            262,
+            116
+          ],
+          [
+            199,
+            273,
+            116
+          ]
+        ],
+        [
+          [
+            147,
+            282,
+            97
+          ],
+          [
+            162,
+            275,
+            91
+          ],
+          [
+            186,
+            275,
+            91
+          ],
+          [
+            202,
+            282,
+            97
+          ]
+        ],
+        [
+          [
+            157,
+            300,
+            85
+          ],
+          [
+            166,
+            292,
+            85
+          ],
+          [
+            182,
+            292,
+            85
+          ],
+          [
+            192,
+            300,
+            85
+          ]
+        ],
+        [
+          [
+            159,
+            309,
+            86
+          ],
+          [
+            167,
+            310,
+            85
+          ],
+          [
+            181,
+            310,
+            85
+          ],
+          [
+            190,
+            309,
+            86
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Crown top facets, front brow and roof ridge"
+    },
+    {
+      "name": "Head_Crown_Back",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            390,
+            326,
+            123
+          ],
+          [
+            404,
+            337,
+            123
+          ],
+          [
+            442,
+            337,
+            123
+          ],
+          [
+            455,
+            326,
+            123
+          ]
+        ],
+        [
+          [
+            391,
+            325,
+            102
+          ],
+          [
+            403,
+            338,
+            96
+          ],
+          [
+            441,
+            338,
+            96
+          ],
+          [
+            454,
+            325,
+            102
+          ]
+        ],
+        [
+          [
+            405,
+            310,
+            85
+          ],
+          [
+            413,
+            320,
+            85
+          ],
+          [
+            433,
+            320,
+            85
+          ],
+          [
+            442,
+            310,
+            85
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 423,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear cover distinct from visor"
+    },
+    {
+      "name": "Head_Visor",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            152,
+            273,
+            146
+          ],
+          [
+            161,
+            261,
+            149
+          ],
+          [
+            186,
+            261,
+            149
+          ],
+          [
+            197,
+            273,
+            146
+          ]
+        ],
+        [
+          [
+            147,
+            273,
+            130
+          ],
+          [
+            160,
+            258,
+            133
+          ],
+          [
+            188,
+            258,
+            133
+          ],
+          [
+            202,
+            273,
+            130
+          ]
+        ],
+        [
+          [
+            147,
+            275,
+            118
+          ],
+          [
+            159,
+            259,
+            119
+          ],
+          [
+            188,
+            259,
+            119
+          ],
+          [
+            201,
+            275,
+            118
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Front-only dark faceplate, stops at side rim"
+    },
+    {
+      "name": "Head_Jaw",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            164,
+            289,
+            160
+          ],
+          [
+            169,
+            277,
+            164
+          ],
+          [
+            180,
+            277,
+            164
+          ],
+          [
+            186,
+            289,
+            160
+          ]
+        ],
+        [
+          [
+            153,
+            291,
+            150
+          ],
+          [
+            165,
+            273,
+            151
+          ],
+          [
+            183,
+            273,
+            151
+          ],
+          [
+            196,
+            291,
+            150
+          ]
+        ],
+        [
+          [
+            143,
+            293,
+            131
+          ],
+          [
+            151,
+            280,
+            138
+          ],
+          [
+            197,
+            280,
+            138
+          ],
+          [
+            205,
+            293,
+            131
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Independent jaw rim with angular cheek flare"
+    },
+    {
+      "name": "Head_Side_Fin_R",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            143,
+            293,
+            141
+          ],
+          [
+            147,
+            310,
+            148
+          ],
+          [
+            149,
+            322,
+            140
+          ]
+        ],
+        [
+          [
+            137,
+            286,
+            117
+          ],
+          [
+            142,
+            302,
+            126
+          ],
+          [
+            149,
+            324,
+            120
+          ]
+        ],
+        [
+          [
+            135,
+            300,
+            83
+          ],
+          [
+            139,
+            318,
+            86
+          ],
+          [
+            144,
+            332,
+            100
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Narrow side fin distinct from crown"
+    },
+    {
+      "name": "Head_Side_Fin_L",
+      "group": "Head",
+      "source_pixel_rows": [
+        [
+          [
+            143,
+            293,
+            141
+          ],
+          [
+            147,
+            310,
+            148
+          ],
+          [
+            149,
+            322,
+            140
+          ]
+        ],
+        [
+          [
+            137,
+            286,
+            117
+          ],
+          [
+            142,
+            302,
+            126
+          ],
+          [
+            149,
+            324,
+            120
+          ]
+        ],
+        [
+          [
+            135,
+            300,
+            83
+          ],
+          [
+            139,
+            318,
+            86
+          ],
+          [
+            144,
+            332,
+            100
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 299,
+        "z0": 83,
+        "s": 0.00385,
+        "dx": 0,
+        "dy": 0,
+        "zt": 0.346
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Narrow side fin distinct from crown"
+    },
+    {
+      "name": "Thorax_Pectoral_R",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            134,
+            280,
+            375
+          ],
+          [
+            149,
+            260,
+            382
+          ],
+          [
+            170,
+            254,
+            379
+          ]
+        ],
+        [
+          [
+            125,
+            264,
+            355
+          ],
+          [
+            146,
+            251,
+            364
+          ],
+          [
+            170,
+            246,
+            362
+          ]
+        ],
+        [
+          [
+            130,
+            281,
+            339
+          ],
+          [
+            148,
+            263,
+            330
+          ],
+          [
+            166,
+            261,
+            340
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Angular front pectoral plate with sloped upper edge and central seam"
+    },
+    {
+      "name": "Thorax_Lower_Flank_R",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            149,
+            289,
+            396
+          ],
+          [
+            158,
+            270,
+            409
+          ],
+          [
+            166,
+            263,
+            407
+          ]
+        ],
+        [
+          [
+            136,
+            282,
+            382
+          ],
+          [
+            150,
+            263,
+            393
+          ],
+          [
+            166,
+            253,
+            383
+          ]
+        ],
+        [
+          [
+            133,
+            275,
+            373
+          ],
+          [
+            150,
+            258,
+            382
+          ],
+          [
+            167,
+            253,
+            379
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Tapered lower side front, abdomen opening"
+    },
+    {
+      "name": "Thorax_Back_Plate_R",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            392,
+            328,
+            382
+          ],
+          [
+            407,
+            342,
+            394
+          ],
+          [
+            416,
+            343,
+            390
+          ]
+        ],
+        [
+          [
+            382,
+            323,
+            350
+          ],
+          [
+            398,
+            345,
+            356
+          ],
+          [
+            416,
+            347,
+            365
+          ]
+        ],
+        [
+          [
+            390,
+            319,
+            339
+          ],
+          [
+            408,
+            335,
+            331
+          ],
+          [
+            416,
+            337,
+            338
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 428,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear flank separate from front and shoulder socket"
+    },
+    {
+      "name": "Thorax_Pectoral_L",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            134,
+            280,
+            375
+          ],
+          [
+            149,
+            260,
+            382
+          ],
+          [
+            170,
+            254,
+            379
+          ]
+        ],
+        [
+          [
+            125,
+            264,
+            355
+          ],
+          [
+            146,
+            251,
+            364
+          ],
+          [
+            170,
+            246,
+            362
+          ]
+        ],
+        [
+          [
+            130,
+            281,
+            339
+          ],
+          [
+            148,
+            263,
+            330
+          ],
+          [
+            166,
+            261,
+            340
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Angular front pectoral plate with sloped upper edge and central seam"
+    },
+    {
+      "name": "Thorax_Lower_Flank_L",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            149,
+            289,
+            396
+          ],
+          [
+            158,
+            270,
+            409
+          ],
+          [
+            166,
+            263,
+            407
+          ]
+        ],
+        [
+          [
+            136,
+            282,
+            382
+          ],
+          [
+            150,
+            263,
+            393
+          ],
+          [
+            166,
+            253,
+            383
+          ]
+        ],
+        [
+          [
+            133,
+            275,
+            373
+          ],
+          [
+            150,
+            258,
+            382
+          ],
+          [
+            167,
+            253,
+            379
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Tapered lower side front, abdomen opening"
+    },
+    {
+      "name": "Thorax_Back_Plate_L",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            392,
+            328,
+            382
+          ],
+          [
+            407,
+            342,
+            394
+          ],
+          [
+            416,
+            343,
+            390
+          ]
+        ],
+        [
+          [
+            382,
+            323,
+            350
+          ],
+          [
+            398,
+            345,
+            356
+          ],
+          [
+            416,
+            347,
+            365
+          ]
+        ],
+        [
+          [
+            390,
+            319,
+            339
+          ],
+          [
+            408,
+            335,
+            331
+          ],
+          [
+            416,
+            337,
+            338
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 428,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear flank separate from front and shoulder socket"
+    },
+    {
+      "name": "Thorax_Sternum",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            160,
+            269,
+            415
+          ],
+          [
+            174,
+            259,
+            420
+          ],
+          [
+            188,
+            269,
+            415
+          ]
+        ],
+        [
+          [
+            157,
+            263,
+            390
+          ],
+          [
+            174,
+            250,
+            391
+          ],
+          [
+            191,
+            263,
+            390
+          ]
+        ],
+        [
+          [
+            169,
+            251,
+            379
+          ],
+          [
+            174,
+            247,
+            380
+          ],
+          [
+            179,
+            251,
+            379
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 174,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Central sternum, lower taper"
+    },
+    {
+      "name": "Thorax_Back_Spine",
+      "group": "Thorax",
+      "source_pixel_rows": [
+        [
+          [
+            417,
+            330,
+            410
+          ],
+          [
+            428,
+            339,
+            419
+          ],
+          [
+            440,
+            330,
+            410
+          ]
+        ],
+        [
+          [
+            415,
+            335,
+            387
+          ],
+          [
+            428,
+            348,
+            389
+          ],
+          [
+            442,
+            335,
+            387
+          ]
+        ],
+        [
+          [
+            417,
+            334,
+            343
+          ],
+          [
+            428,
+            347,
+            343
+          ],
+          [
+            439,
+            334,
+            343
+          ]
+        ],
+        [
+          [
+            419,
+            320,
+            326
+          ],
+          [
+            428,
+            330,
+            324
+          ],
+          [
+            437,
+            320,
+            326
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 428,
+        "y0": 301,
+        "z0": 323,
+        "s": 0.00415,
+        "dx": 0,
+        "dy": 0.008,
+        "zt": 0.229
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear central raised cover"
+    },
+    {
+      "name": "Forearm_Front_R",
+      "group": "Forearm_R",
+      "source_pixel_rows": [
+        [
+          [
+            671,
+            795,
+            640
+          ],
+          [
+            676,
+            789,
+            642
+          ],
+          [
+            687,
+            789,
+            642
+          ],
+          [
+            692,
+            795,
+            640
+          ]
+        ],
+        [
+          [
+            668,
+            793,
+            622
+          ],
+          [
+            674,
+            785,
+            622
+          ],
+          [
+            689,
+            785,
+            622
+          ],
+          [
+            695,
+            793,
+            622
+          ]
+        ],
+        [
+          [
+            665,
+            796,
+            598
+          ],
+          [
+            673,
+            784,
+            599
+          ],
+          [
+            690,
+            784,
+            599
+          ],
+          [
+            698,
+            796,
+            598
+          ]
+        ],
+        [
+          [
+            669,
+            804,
+            569
+          ],
+          [
+            675,
+            794,
+            569
+          ],
+          [
+            687,
+            794,
+            569
+          ],
+          [
+            694,
+            804,
+            569
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 681,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Tapered wrist, broad central front face, diagonal side profile"
+    },
+    {
+      "name": "Forearm_Back_R",
+      "group": "Forearm_R",
+      "source_pixel_rows": [
+        [
+          [
+            910,
+            809,
+            637
+          ],
+          [
+            915,
+            813,
+            639
+          ],
+          [
+            925,
+            813,
+            639
+          ],
+          [
+            930,
+            809,
+            637
+          ]
+        ],
+        [
+          [
+            906,
+            808,
+            619
+          ],
+          [
+            913,
+            817,
+            619
+          ],
+          [
+            928,
+            817,
+            619
+          ],
+          [
+            934,
+            808,
+            619
+          ]
+        ],
+        [
+          [
+            904,
+            809,
+            596
+          ],
+          [
+            912,
+            818,
+            596
+          ],
+          [
+            929,
+            818,
+            596
+          ],
+          [
+            937,
+            809,
+            596
+          ]
+        ],
+        [
+          [
+            909,
+            805,
+            571
+          ],
+          [
+            915,
+            815,
+            569
+          ],
+          [
+            925,
+            815,
+            569
+          ],
+          [
+            931,
+            805,
+            571
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 920,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear recessed elbow/wrist edges, distinct from front"
+    },
+    {
+      "name": "Forearm_Outer_Facet_R",
+      "group": "Forearm_R",
+      "source_pixel_rows": [
+        [
+          [
+            671,
+            795,
+            637
+          ],
+          [
+            668,
+            800,
+            626
+          ],
+          [
+            670,
+            808,
+            627
+          ]
+        ],
+        [
+          [
+            665,
+            796,
+            598
+          ],
+          [
+            662,
+            802,
+            598
+          ],
+          [
+            665,
+            812,
+            599
+          ]
+        ],
+        [
+          [
+            669,
+            804,
+            570
+          ],
+          [
+            666,
+            809,
+            573
+          ],
+          [
+            669,
+            815,
+            582
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 681,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Independent lateral facet with slanted upper break"
+    },
+    {
+      "name": "Forearm_Front_L",
+      "group": "Forearm_L",
+      "source_pixel_rows": [
+        [
+          [
+            671,
+            795,
+            640
+          ],
+          [
+            676,
+            789,
+            642
+          ],
+          [
+            687,
+            789,
+            642
+          ],
+          [
+            692,
+            795,
+            640
+          ]
+        ],
+        [
+          [
+            668,
+            793,
+            622
+          ],
+          [
+            674,
+            785,
+            622
+          ],
+          [
+            689,
+            785,
+            622
+          ],
+          [
+            695,
+            793,
+            622
+          ]
+        ],
+        [
+          [
+            665,
+            796,
+            598
+          ],
+          [
+            673,
+            784,
+            599
+          ],
+          [
+            690,
+            784,
+            599
+          ],
+          [
+            698,
+            796,
+            598
+          ]
+        ],
+        [
+          [
+            669,
+            804,
+            569
+          ],
+          [
+            675,
+            794,
+            569
+          ],
+          [
+            687,
+            794,
+            569
+          ],
+          [
+            694,
+            804,
+            569
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 681,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Tapered wrist, broad central front face, diagonal side profile"
+    },
+    {
+      "name": "Forearm_Back_L",
+      "group": "Forearm_L",
+      "source_pixel_rows": [
+        [
+          [
+            910,
+            809,
+            637
+          ],
+          [
+            915,
+            813,
+            639
+          ],
+          [
+            925,
+            813,
+            639
+          ],
+          [
+            930,
+            809,
+            637
+          ]
+        ],
+        [
+          [
+            906,
+            808,
+            619
+          ],
+          [
+            913,
+            817,
+            619
+          ],
+          [
+            928,
+            817,
+            619
+          ],
+          [
+            934,
+            808,
+            619
+          ]
+        ],
+        [
+          [
+            904,
+            809,
+            596
+          ],
+          [
+            912,
+            818,
+            596
+          ],
+          [
+            929,
+            818,
+            596
+          ],
+          [
+            937,
+            809,
+            596
+          ]
+        ],
+        [
+          [
+            909,
+            805,
+            571
+          ],
+          [
+            915,
+            815,
+            569
+          ],
+          [
+            925,
+            815,
+            569
+          ],
+          [
+            931,
+            805,
+            571
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 920,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Rear recessed elbow/wrist edges, distinct from front"
+    },
+    {
+      "name": "Forearm_Outer_Facet_L",
+      "group": "Forearm_L",
+      "source_pixel_rows": [
+        [
+          [
+            671,
+            795,
+            637
+          ],
+          [
+            668,
+            800,
+            626
+          ],
+          [
+            670,
+            808,
+            627
+          ]
+        ],
+        [
+          [
+            665,
+            796,
+            598
+          ],
+          [
+            662,
+            802,
+            598
+          ],
+          [
+            665,
+            812,
+            599
+          ]
+        ],
+        [
+          [
+            669,
+            804,
+            570
+          ],
+          [
+            666,
+            809,
+            573
+          ],
+          [
+            669,
+            815,
+            582
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 681,
+        "y0": 800,
+        "z0": 569,
+        "s": 0.00275,
+        "dx": -0.02,
+        "dy": 0,
+        "zt": -0.037
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Independent lateral facet with slanted upper break"
+    },
+    {
+      "name": "Shin_Front_R",
+      "group": "Shin_R",
+      "source_pixel_rows": [
+        [
+          [
+            1188,
+            1316,
+            620
+          ],
+          [
+            1190,
+            1311,
+            624
+          ],
+          [
+            1198,
+            1311,
+            624
+          ],
+          [
+            1201,
+            1316,
+            620
+          ]
+        ],
+        [
+          [
+            1185,
+            1312,
+            601
+          ],
+          [
+            1189,
+            1308,
+            603
+          ],
+          [
+            1199,
+            1308,
+            603
+          ],
+          [
+            1203,
+            1312,
+            601
+          ]
+        ],
+        [
+          [
+            1180,
+            1312,
+            568
+          ],
+          [
+            1187,
+            1305,
+            570
+          ],
+          [
+            1201,
+            1305,
+            570
+          ],
+          [
+            1208,
+            1312,
+            568
+          ]
+        ],
+        [
+          [
+            1184,
+            1321,
+            546
+          ],
+          [
+            1189,
+            1313,
+            545
+          ],
+          [
+            1199,
+            1313,
+            545
+          ],
+          [
+            1204,
+            1321,
+            546
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1194,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Narrow anterior shin, tapered ankle and knee opening"
+    },
+    {
+      "name": "Shin_Back_R",
+      "group": "Shin_R",
+      "source_pixel_rows": [
+        [
+          [
+            1438,
+            1326,
+            615
+          ],
+          [
+            1441,
+            1330,
+            617
+          ],
+          [
+            1448,
+            1330,
+            617
+          ],
+          [
+            1451,
+            1326,
+            615
+          ]
+        ],
+        [
+          [
+            1436,
+            1327,
+            596
+          ],
+          [
+            1440,
+            1334,
+            597
+          ],
+          [
+            1449,
+            1334,
+            597
+          ],
+          [
+            1453,
+            1327,
+            596
+          ]
+        ],
+        [
+          [
+            1431,
+            1325,
+            566
+          ],
+          [
+            1438,
+            1337,
+            567
+          ],
+          [
+            1450,
+            1337,
+            567
+          ],
+          [
+            1459,
+            1325,
+            566
+          ]
+        ],
+        [
+          [
+            1435,
+            1323,
+            547
+          ],
+          [
+            1440,
+            1335,
+            545
+          ],
+          [
+            1448,
+            1335,
+            545
+          ],
+          [
+            1454,
+            1323,
+            547
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1444,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Independent rear calf cover, ankle clearance"
+    },
+    {
+      "name": "Shin_Lateral_Facet_R",
+      "group": "Shin_R",
+      "source_pixel_rows": [
+        [
+          [
+            1188,
+            1316,
+            612
+          ],
+          [
+            1186,
+            1322,
+            605
+          ],
+          [
+            1189,
+            1327,
+            604
+          ]
+        ],
+        [
+          [
+            1180,
+            1312,
+            568
+          ],
+          [
+            1177,
+            1319,
+            568
+          ],
+          [
+            1181,
+            1330,
+            570
+          ]
+        ],
+        [
+          [
+            1184,
+            1321,
+            547
+          ],
+          [
+            1181,
+            1327,
+            548
+          ],
+          [
+            1185,
+            1334,
+            552
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1194,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": false,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Lateral break, tapered lower clearance"
+    },
+    {
+      "name": "Shin_Front_L",
+      "group": "Shin_L",
+      "source_pixel_rows": [
+        [
+          [
+            1188,
+            1316,
+            620
+          ],
+          [
+            1190,
+            1311,
+            624
+          ],
+          [
+            1198,
+            1311,
+            624
+          ],
+          [
+            1201,
+            1316,
+            620
+          ]
+        ],
+        [
+          [
+            1185,
+            1312,
+            601
+          ],
+          [
+            1189,
+            1308,
+            603
+          ],
+          [
+            1199,
+            1308,
+            603
+          ],
+          [
+            1203,
+            1312,
+            601
+          ]
+        ],
+        [
+          [
+            1180,
+            1312,
+            568
+          ],
+          [
+            1187,
+            1305,
+            570
+          ],
+          [
+            1201,
+            1305,
+            570
+          ],
+          [
+            1208,
+            1312,
+            568
+          ]
+        ],
+        [
+          [
+            1184,
+            1321,
+            546
+          ],
+          [
+            1189,
+            1313,
+            545
+          ],
+          [
+            1199,
+            1313,
+            545
+          ],
+          [
+            1204,
+            1321,
+            546
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1194,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Narrow anterior shin, tapered ankle and knee opening"
+    },
+    {
+      "name": "Shin_Back_L",
+      "group": "Shin_L",
+      "source_pixel_rows": [
+        [
+          [
+            1438,
+            1326,
+            615
+          ],
+          [
+            1441,
+            1330,
+            617
+          ],
+          [
+            1448,
+            1330,
+            617
+          ],
+          [
+            1451,
+            1326,
+            615
+          ]
+        ],
+        [
+          [
+            1436,
+            1327,
+            596
+          ],
+          [
+            1440,
+            1334,
+            597
+          ],
+          [
+            1449,
+            1334,
+            597
+          ],
+          [
+            1453,
+            1327,
+            596
+          ]
+        ],
+        [
+          [
+            1431,
+            1325,
+            566
+          ],
+          [
+            1438,
+            1337,
+            567
+          ],
+          [
+            1450,
+            1337,
+            567
+          ],
+          [
+            1459,
+            1325,
+            566
+          ]
+        ],
+        [
+          [
+            1435,
+            1323,
+            547
+          ],
+          [
+            1440,
+            1335,
+            545
+          ],
+          [
+            1448,
+            1335,
+            545
+          ],
+          [
+            1454,
+            1323,
+            547
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1444,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "back",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Independent rear calf cover, ankle clearance"
+    },
+    {
+      "name": "Shin_Lateral_Facet_L",
+      "group": "Shin_L",
+      "source_pixel_rows": [
+        [
+          [
+            1188,
+            1316,
+            612
+          ],
+          [
+            1186,
+            1322,
+            605
+          ],
+          [
+            1189,
+            1327,
+            604
+          ]
+        ],
+        [
+          [
+            1180,
+            1312,
+            568
+          ],
+          [
+            1177,
+            1319,
+            568
+          ],
+          [
+            1181,
+            1330,
+            570
+          ]
+        ],
+        [
+          [
+            1184,
+            1321,
+            547
+          ],
+          [
+            1181,
+            1327,
+            548
+          ],
+          [
+            1185,
+            1334,
+            552
+          ]
+        ]
+      ],
+      "calibration": {
+        "x0": 1194,
+        "y0": 1321,
+        "z0": 545,
+        "s": 0.0033,
+        "dx": -0.016,
+        "dy": 0.014,
+        "zt": -0.036
+      },
+      "evidence": [
+        "front",
+        "right"
+      ],
+      "mirror": true,
+      "depth_status": "right-view feature correspondence manually estimated; occluded coordinates inferred",
+      "reason": "Lateral break, tapered lower clearance"
+    }
+  ],
+  "notes": [
+    "four priority modules only; mirrored limbs remain separate; no full-body fit",
+    "inner offsets are provisional manufacturing scaffolding for surface_authoring shell; actual thickness acceptance later",
+    "front/side pixel scale approximated; generated diagram conflicts not forced into exact match",
+    "no R12 mesh reuse"
+  ],
+  "source_sha256": "cb9fcaaa81d1ecbea065135a32f62a05847fa4b3a89eb0ba5b048a8d1129497f"
+}
