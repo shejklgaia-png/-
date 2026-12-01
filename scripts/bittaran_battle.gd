@@ -171,6 +171,7 @@ var head_look_initialized: bool = false
 var boss_downed_escaping: bool = false
 var bittaran_attacks: RefCounted
 var bittaran_attack_frame: Dictionary = {}
+var bittaran_attack_cue: Label
 var bittaran_attack_body_yaw: float = 0.0
 var bittaran_shockwave: MeshInstance3D
 var shockwave_elapsed: float = -1.0
@@ -245,6 +246,7 @@ func _ready() -> void:
     boss_name_label = _make_boss_label(layer, NAME_TEXT, 186.0, 20)
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
+    _build_bittaran_attack_cue(layer)
     _build_debug_leg_buttons()
     _build_fps_label(layer)
     _update_bittaran_lock_permissions()
@@ -533,6 +535,73 @@ func _make_boss_label(parent: CanvasLayer, caption: String,
     label.add_theme_color_override("font_color", Color("#c8ebff"))
     parent.add_child(label)
     return label
+
+# Display-only melee phase cue. No predicted hit area, input target,
+# or timing changes. The existing victory row is reused while alive.
+func _build_bittaran_attack_cue(layer: CanvasLayer) -> void:
+    bittaran_attack_cue = Label.new()
+    bittaran_attack_cue.name = "BittaranAttackPhaseCue"
+    bittaran_attack_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bittaran_attack_cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    bittaran_attack_cue.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    bittaran_attack_cue.add_theme_font_override("font", LaboTypography.control_font())
+    bittaran_attack_cue.add_theme_font_size_override("font_size", 24)
+    bittaran_attack_cue.add_theme_color_override("font_color", Color("#e8f4ff"))
+    bittaran_attack_cue.add_theme_color_override("font_outline_color", Color("#102029"))
+    bittaran_attack_cue.add_theme_constant_override("outline_size", 5)
+    layer.add_child(bittaran_attack_cue)
+    bittaran_attack_cue.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+    bittaran_attack_cue.offset_left = 14.0
+    bittaran_attack_cue.offset_right = -14.0
+    bittaran_attack_cue.offset_top = 230.0
+    bittaran_attack_cue.offset_bottom = 264.0
+    bittaran_attack_cue.hide()
+
+
+func _refresh_bittaran_attack_cue() -> void:
+    if not is_instance_valid(bittaran_attack_cue):
+        return
+    if _mission_entry_pending or _returning_to_nexus or target_hp <= 0.0 or (
+            player_hp <= 0.0 or training_ko_remaining > 0.0 or
+            _bittaran_weapons_downed() or bittaran_attack_frame.is_empty()):
+        bittaran_attack_cue.hide()
+        return
+    var frame: Dictionary = bittaran_attack_frame
+    var kind: String = str(frame.get("kind", ""))
+    var attack_name: String = str({
+        "stomp": "踏みつけ", "kick": "弾き", "sweep": "なぎ払い"
+    }.get(kind, ""))
+    if attack_name.is_empty():
+        bittaran_attack_cue.hide()
+        return
+    var phase: String = str(frame.get("phase", ""))
+    var aim_state: String = str(frame.get("presentation_aim_state", ""))
+    var caption: String = "準備"
+    var active_hit: bool = bool(frame.get("hit_window", false))
+    if kind == "stomp":
+        # Stomp damage follows the measured descending toe, not source hit_window.
+        active_hit = (phase == "entry" or phase == "windup" or phase == "strike") and (
+            stomp_follow_apex_passed and not stomp_follow_landed)
+    if bool(frame.get("stance_prepare", false)):
+        caption = "準備"
+    elif active_hit:
+        caption = "！ 攻撃動作"
+    elif phase == "recovery":
+        caption = "復帰動作"
+    elif phase == "hold":
+        caption = "保持"
+    elif aim_state == "tracking":
+        caption = "↻ 照準追従"
+    elif aim_state == "fixed":
+        # The sweep is source-locked; no claim about an exact safe area.
+        caption = "◆ 軌道固定" if kind == "sweep" else "◆ 照準追従終了"
+    elif phase == "strike":
+        caption = "攻撃動作"
+    var message: String = attack_name + "  /  " + caption
+    if bittaran_attack_cue.text != message:
+        bittaran_attack_cue.text = message
+    bittaran_attack_cue.show()
+
 
 func _target_health_cap() -> int:
     return BALANCE.BOSS_MAX_HP
@@ -2791,3 +2860,4 @@ func _process(delta: float) -> void:
         boss_name_label.visible = target_hp > 0
     if victory_label != null:
         victory_label.visible = target_hp <= 0
+    _refresh_bittaran_attack_cue()

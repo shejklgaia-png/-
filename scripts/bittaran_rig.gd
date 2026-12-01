@@ -1584,6 +1584,7 @@ func apply_source_attack_aim(
     var kind: String = str(frame.get("kind", ""))
     if kind == "sweep":
         # The approved torso/shoulder arc owns the entire sweep.
+        frame["presentation_aim_state"] = "fixed"
         source_aim_body_yaw = 0.0
         source_aim_shoulder_yaw = 0.0
         source_aim_body_offset = Vector3.ZERO
@@ -1648,6 +1649,9 @@ func apply_source_attack_aim(
         tracking = tracking and source_t < (
             BittaranAttackTimings.KICK_EXTENSION_START_KEY_SECONDS)
 
+    # Publish the actual steering gate for display only. Do not derive it
+    # from the generic source director tracking flag (always false).
+    frame["presentation_aim_state"] = "tracking" if tracking else "fixed"
     if tracking:
         var hip_corner: Vector3 = (
             shoulder.global_position - body.global_position)
