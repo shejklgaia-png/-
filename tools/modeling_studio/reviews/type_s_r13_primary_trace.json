@@ -1,7 +1,6 @@
 {
   "format": "TYPE_S_R13_PRIMARY_TRACE_V1",
   "source": "third generated sheet, manually read source pixel coordinates (not calibrated CAD)",
-  "source_sha_status": "image available locally; exact image hash not computed in connector",
   "r11_source_blob": "7f38cab2ca92d2882a26651de10d252691849d22",
   "groups": {
     "Head": [
@@ -2333,5 +2332,6 @@
     "inner offsets are provisional manufacturing scaffolding for surface_authoring shell; actual thickness acceptance later",
     "front/side pixel scale approximated; generated diagram conflicts not forced into exact match",
     "no R12 mesh reuse"
-  ]
+  ],
+  "source_sha256": "cb9fcaaa81d1ecbea065135a32f62a05847fa4b3a89eb0ba5b048a8d1129497f"
 }
