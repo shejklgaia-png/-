@@ -184,7 +184,7 @@ def reference_database() -> dict:
     r24.update(model_name="R24-M2", candidate=False,
         preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
         native_scene_sha256=scene_sha,
-        model_fit={"size":143,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
+        model_fit={"size":105,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
     # B03 is now a production catalog entry. Preserve the accepted pair.
     bst = parts["booster"]["C"]
     bst_glb_sha = hashlib.sha256((HERE / "bst_s01_r03.glb").read_bytes()).hexdigest()
