@@ -2247,6 +2247,11 @@ func _diag_update() -> void:
         + "icon source: " + IconAtlas.atlas_status())
 
 func _clear_actions() -> void:
+    _recovery_drag_reset()
+    recovery_drag_sources.clear()
+    recovery_drop_slots.clear()
+    recovery_drop_tray = null
+    actions_scroll.set("pointer_route", Callable())
     _set_warehouse_header_marks()
     # Warehouse navigation is non-scrollable; restore scrolling for all other
     # LABO pages before rebuilding their native action controls.
@@ -2741,10 +2746,227 @@ func _recovery_structure(parent: Control, profile: Dictionary, before: Dictionar
         _recovery_blocks(cell, float(state[key]) * 100.0, "#e4b36d")
 
 
+
+# Exclusive pointer capture via LABO scroll: works with raw Android touch
+# (mouse emulation disabled) and desktop mouse, without triggering a scroll.
+var recovery_drag_sources: Array[Dictionary] = []
+var recovery_drop_slots: Array[Button] = []
+var recovery_drop_tray: Control
+var recovery_drag_source: Dictionary = {}
+var recovery_drag_finger: int = -2 # -2 idle, -1 mouse, >=0 touch
+var recovery_drag_origin := Vector2.ZERO
+var recovery_drag_point := Vector2.ZERO
+var recovery_drag_ghost: PanelContainer
+var recovery_drag_moved: bool = false
+var recovery_drag_scroll_fraction: float = 0.0
+
+func _recovery_drag_register(button: Button, id: String, index: int) -> void:
+    recovery_drag_sources.append({"button": button, "id": id, "index": index})
+
+func _recovery_drag_reset() -> void:
+    if not recovery_drag_source.is_empty():
+        var source: Button = recovery_drag_source.get("button") as Button
+        if is_instance_valid(source):
+            source.modulate = Color.WHITE
+    for slot in recovery_drop_slots:
+        if is_instance_valid(slot):
+            slot.modulate = Color.WHITE
+    if is_instance_valid(recovery_drop_tray):
+        recovery_drop_tray.modulate = Color.WHITE
+    if is_instance_valid(recovery_drag_ghost):
+        recovery_drag_ghost.hide()
+        recovery_drag_ghost.queue_free()
+    recovery_drag_ghost = null
+    recovery_drag_source = {}
+    recovery_drag_finger = -2
+    recovery_drag_moved = false
+    recovery_drag_scroll_fraction = 0.0
+
+func _recovery_drag_hit(control: Control, point: Vector2) -> bool:
+    return is_instance_valid(control) and control.is_visible_in_tree() and actions_scroll.get_global_rect().has_point(point) and control.get_global_rect().has_point(point)
+
+func _recovery_drag_candidate(id: String, from: int, to: int) -> Array:
+    var candidate: Array = recovery_plan.duplicate()
+    if from >= 0:
+        if from >= candidate.size() or candidate[from] != id:
+            return []
+        candidate.remove_at(from)
+    elif candidate.has(id):
+        return []
+    if to < 0: # explicit return tray; palette pieces cannot be removed
+        return candidate if from >= 0 else []
+    candidate.insert(clampi(to, 0, candidate.size()), id)
+    return candidate
+
+func _recovery_drag_valid(id: String, from: int, to: int, candidate: Array) -> bool:
+    if from >= 0 and (from >= recovery_plan.size() or recovery_plan[from] != id):
+        return false
+    if from < 0 and (to < 0 or recovery_plan.has(id)):
+        return false
+    var expected: int = recovery_plan.size() + (1 if from < 0 else (-1 if to < 0 else 0))
+    return candidate.size() == expected and ScrapRecovery.sanitize_plan(candidate) == candidate
+
+func _recovery_drag_target(point: Vector2) -> int:
+    for i in range(recovery_drop_slots.size()):
+        if _recovery_drag_hit(recovery_drop_slots[i], point):
+            return i
+    if _recovery_drag_hit(recovery_drop_tray, point):
+        return -1
+    return -2
+
+func _recovery_drag_start_ghost() -> void:
+    var id: String = str(recovery_drag_source["id"])
+    recovery_drag_ghost = PanelContainer.new()
+    recovery_drag_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    recovery_drag_ghost.z_index = 50
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#203c4b")
+    style.border_color = Color("#9cf0ed")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(5)
+    style.content_margin_left = 10.0
+    style.content_margin_right = 10.0
+    style.content_margin_top = 5.0
+    style.content_margin_bottom = 5.0
+    recovery_drag_ghost.add_theme_stylebox_override("panel", style)
+    modal.add_child(recovery_drag_ghost)
+    recovery_drag_ghost.custom_minimum_size = Vector2(190, 64)
+    var row := HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    recovery_drag_ghost.add_child(row)
+    var icon := TextureRect.new()
+    icon.texture = _recovery_piece_icon(id)
+    icon.custom_minimum_size = Vector2(42, 42)
+    icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_child(icon)
+    _recovery_text(row, str(ScrapRecovery.STEPS[id]["name"]), 19, "#e1edf0")
+    var source: Button = recovery_drag_source["button"] as Button
+    source.modulate = Color(0.55, 0.65, 0.7, 0.65)
+
+func _recovery_drag_feedback() -> void:
+    if not is_instance_valid(recovery_drag_ghost):
+        return
+    var local_point: Vector2 = modal.get_global_transform_with_canvas().affine_inverse() * recovery_drag_point
+    recovery_drag_ghost.position = local_point - Vector2(recovery_drag_ghost.size.x * 0.5, recovery_drag_ghost.size.y + 12.0)
+    recovery_drag_ghost.position.x = clampf(recovery_drag_ghost.position.x, 0.0, maxf(0.0, modal.size.x - recovery_drag_ghost.size.x))
+    recovery_drag_ghost.position.y = maxf(0.0, recovery_drag_ghost.position.y)
+    var id: String = str(recovery_drag_source["id"])
+    var from: int = int(recovery_drag_source["index"])
+    var target: int = _recovery_drag_target(recovery_drag_point)
+    for i in range(recovery_drop_slots.size()):
+        var slot: Button = recovery_drop_slots[i]
+        if not is_instance_valid(slot):
+            continue
+        var legal: bool = _recovery_drag_valid(id, from, i, _recovery_drag_candidate(id, from, i))
+        slot.modulate = Color("#b0fff0") if legal and target == i else (Color("#f1a29a") if target == i else (Color("#d4f5f0") if legal else Color.WHITE))
+    if is_instance_valid(recovery_drop_tray):
+        recovery_drop_tray.modulate = Color("#ffd1a8") if target == -1 and from >= 0 else Color.WHITE
+    var valid: bool = target != -2 and _recovery_drag_valid(id, from, target, _recovery_drag_candidate(id, from, target))
+    recovery_drag_ghost.modulate = Color.WHITE if valid else Color("#c5ccd2")
+
+func _recovery_drag_input(event: InputEvent) -> bool:
+    if page != "recovery" or active_key != "SCRAP_COLLECTOR" or not is_menu_open():
+        return false
+    var finger: int = -2
+    var point := Vector2.ZERO
+    var down: bool = false
+    var release: bool = false
+    var canceled: bool = false
+    if event is InputEventScreenTouch:
+        finger = event.index
+        point = event.position
+        down = event.pressed
+        release = not event.pressed
+        canceled = event.canceled
+    elif event is InputEventScreenDrag:
+        finger = event.index
+        point = event.position
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        finger = -1
+        point = event.position
+        down = event.pressed
+        release = not event.pressed
+    elif event is InputEventMouseMotion:
+        finger = -1
+        point = event.position
+    else:
+        return false
+    if recovery_drag_finger == -2:
+        if not down or canceled:
+            return false
+        for entry in recovery_drag_sources:
+            var button: Button = entry["button"] as Button
+            if _recovery_drag_hit(button, point):
+                recovery_drag_source = entry
+                recovery_drag_finger = finger
+                recovery_drag_origin = point
+                recovery_drag_point = point
+                recovery_drag_moved = false
+                return true
+        return false
+    if finger != recovery_drag_finger:
+        return true
+    recovery_drag_point = point
+    if canceled:
+        _recovery_drag_reset()
+        return true
+    if release:
+        var id: String = str(recovery_drag_source["id"])
+        var from: int = int(recovery_drag_source["index"])
+        var target: int = _recovery_drag_target(point)
+        var moved: bool = recovery_drag_moved
+        _recovery_drag_reset()
+        if not moved:
+            if from >= 0:
+                _recovery_inspect(from)
+            return true
+        if target == -2:
+            return true
+        var candidate: Array = _recovery_drag_candidate(id, from, target)
+        if not _recovery_drag_valid(id, from, target, candidate):
+            return true
+        if candidate != recovery_plan:
+            recovery_plan = candidate
+            recovery_notice = "未保存"
+            recovery_inspect_stage = mini(from, candidate.size() - 1) if target < 0 else mini(target, candidate.size() - 1)
+            _render_recovery(true)
+        return true
+    if not recovery_drag_moved and recovery_drag_origin.distance_to(point) >= 10.0:
+        recovery_drag_moved = true
+        _recovery_drag_start_ghost()
+    if recovery_drag_moved:
+        _recovery_drag_feedback()
+    return true
+
+func _recovery_drag_tick(delta: float) -> void:
+    if not recovery_drag_moved or not is_instance_valid(recovery_drag_ghost):
+        return
+    if not is_menu_open() or page != "recovery":
+        _recovery_drag_reset()
+        return
+    var rect: Rect2 = actions_scroll.get_global_rect()
+    var edge: float = 72.0
+    var velocity: float = 0.0
+    if recovery_drag_point.y < rect.position.y + edge:
+        velocity = -420.0 * clampf((rect.position.y + edge - recovery_drag_point.y) / edge, 0.0, 1.0)
+    elif recovery_drag_point.y > rect.end.y - edge:
+        velocity = 420.0 * clampf((recovery_drag_point.y - rect.end.y + edge) / edge, 0.0, 1.0)
+    recovery_drag_scroll_fraction += velocity * delta
+    var step: int = int(recovery_drag_scroll_fraction)
+    if step != 0:
+        recovery_drag_scroll_fraction -= float(step)
+        var bar: VScrollBar = actions_scroll.get_v_scroll_bar()
+        actions_scroll.scroll_vertical = clampi(actions_scroll.scroll_vertical + step, 0, maxi(0, floori(bar.max_value - bar.page)))
+    _recovery_drag_feedback()
+
+
 func _render_recovery(preserve_scroll: bool = false) -> void:
     var scroll_before: int = actions_scroll.scroll_vertical if preserve_scroll else 0
     _clear_actions()
     page = "recovery"
+    actions_scroll.set("pointer_route", _recovery_drag_input)
     modal_title.text = "スクラップ回収"
     modal_body.visible = false
     _configure_page_scroll(0, true)
@@ -2831,7 +3053,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _recovery_text(process_header, "%d/%d 枠   作業量 %d/%d" % [recovery_plan.size(),
         ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8")
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
-    var guide := _recovery_text(process, "① → ② → ③ → ④ の順。作業量は工程を組む制限で、EPや素材の消費ではありません。", 16, "#a0b8c3")
+    var guide := _recovery_text(process, "① → ② → ③ → ④ の順。下のピースをドラッグして配置・並べ替え。背景をなぞるとスクロール。", 16, "#a0b8c3")
     guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var lane := GridContainer.new()
     lane.columns = 2
@@ -2842,7 +3064,8 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var occupied: bool = i < recovery_plan.size()
         var selected: bool = occupied and recovery_inspect_stage == i
         if not occupied:
-            _recovery_piece(lane, "empty", "%02d  空き枠\n%s" % [i + 1, "ピースを追加" if i == recovery_plan.size() else "—"], _recovery_inspect.bind(-1), true)
+            var empty := _recovery_piece(lane, "empty", "%02d  空き枠\nここにドロップ" % (i + 1), _recovery_inspect.bind(-1), true)
+            recovery_drop_slots.append(empty)
             continue
         var id: String = str(recovery_plan[i])
         var entry: Dictionary = log[i]
@@ -2850,31 +3073,17 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var stage_reward: int = ScrapRecovery.preview_scrap(base,recovery_boss,stage_plan)
         var tile := _recovery_piece(lane, id, "%02d  %s\n報酬 %d個まで" % [i + 1, ScrapRecovery.STEPS[id]["name"],stage_reward], _recovery_inspect.bind(i), false, selected)
         tile.tooltip_text = str(RECOVERY_PIECE_EFFECT[id])
-    if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
-        var index: int = recovery_inspect_stage
-        var id: String = str(recovery_plan[index])
-        var detail := _recovery_panel(process, "#83cbd0", 6)
-        _recovery_text(detail, "%02d  %s  /  コスト%d" % [index + 1, ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"]], 18, "#90e0db")
-        _recovery_text(detail, "累計回収 %.1f / 100   内部露出 %.0f%%" % [state["recovered"], float(state["exposure"]) * 100.0], 16, "#d4e4e8")
-        _recovery_meter(detail, float(state["recovered"]), "#73c5cc")
-        var deltas := HBoxContainer.new()
-        detail.add_child(deltas)
-        for material in RECOVERY_MATERIALS:
-            var key: String = str(material[0])
-            var removed: float = maxf(0.0, float(before_state[key]) - float(state[key]))
-            var chip := _recovery_panel(deltas, str(material[2]) if removed > 0.001 else "#344d5b", 4)
-            _recovery_text(chip, str(material[1]), 15, str(material[2]))
-            _recovery_text(chip, "−%.1f" % removed, 16, "#e1edf0")
-        var controls := HBoxContainer.new()
-        detail.add_child(controls)
-        _recovery_button(controls, "← 前へ", _recovery_change.bind(id, index, -1), index == 0, 54.0)
-        _recovery_button(controls, "後へ →", _recovery_change.bind(id, index, 1), index == recovery_plan.size() - 1, 54.0)
-        _recovery_button(controls, "× 外す", _recovery_change.bind(id, index, 0), false, 54.0)
-        _recovery_button(detail, "全工程の結果を表示", _recovery_inspect.bind(-1), false, 44.0)
+        recovery_drop_slots.append(tile)
+        _recovery_drag_register(tile, id, i)
+    recovery_drop_tray = _recovery_panel(process, "#926c58", 7)
+    var tray_text := _recovery_text(recovery_drop_tray, "↩  ここへ戻すと工程を取り外す", 18, "#e4b36d")
+    tray_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tray_text.custom_minimum_size.y = 40.0
+    tray_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
     var palette := _recovery_panel(modal_actions)
     _recovery_text(palette, "04  解体ピースを選択", 18, "#90b9c8")
-    var add_guide := _recovery_text(palette, "選んだ工程を末尾に追加。報酬が増えない工程も、後の解体を助けます。", 15, "#a0b8c3")
+    var add_guide := _recovery_text(palette, "上の枠へドラッグ。既存ピースの位置に挿入も可能。表示報酬は末尾に追加した場合。", 15, "#a0b8c3")
     add_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var grid := GridContainer.new()
     grid.columns = 2
@@ -2894,8 +3103,27 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             candidate.append(id)
             var next_reward: int = ScrapRecovery.preview_scrap(base,recovery_boss,candidate)
             status = "%s\n報酬 %d→%d個" % [_recovery_hint(id,final_state),predicted,next_reward]
-        var button := _recovery_piece(grid, id, "%s\n%s" % [label, status], _recovery_change.bind(id, -1, 0), not available, false, 88.0)
+        var button := _recovery_piece(grid, id, "%s\n%s" % [label, status], Callable(), not available, false, 88.0)
         button.tooltip_text = str(spec["hint"])
+        if available:
+            _recovery_drag_register(button, id, -1)
+
+    if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
+        var index: int = recovery_inspect_stage
+        var id: String = str(recovery_plan[index])
+        var detail := _recovery_panel(process, "#83cbd0", 6)
+        _recovery_text(detail, "%02d  %s  /  コスト%d" % [index + 1, ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"]], 18, "#90e0db")
+        _recovery_text(detail, "累計回収 %.1f / 100   内部露出 %.0f%%" % [state["recovered"], float(state["exposure"]) * 100.0], 16, "#d4e4e8")
+        _recovery_meter(detail, float(state["recovered"]), "#73c5cc")
+        var deltas := HBoxContainer.new()
+        detail.add_child(deltas)
+        for material in RECOVERY_MATERIALS:
+            var key: String = str(material[0])
+            var removed: float = maxf(0.0, float(before_state[key]) - float(state[key]))
+            var chip := _recovery_panel(deltas, str(material[2]) if removed > 0.001 else "#344d5b", 4)
+            _recovery_text(chip, str(material[1]), 15, str(material[2]))
+            _recovery_text(chip, "−%.1f" % removed, 16, "#e1edf0")
+        _recovery_button(detail, "全工程の結果を表示", _recovery_inspect.bind(-1), false, 44.0)
 
     _recovery_structure(modal_actions, profile, before_state, state, stage_name)
     var state_panel := _recovery_panel(modal_actions)
@@ -4042,6 +4270,9 @@ func navigate_back() -> void:
             close_menu()
 
 func close_menu() -> void:
+    _recovery_drag_reset()
+    if is_instance_valid(actions_scroll):
+        actions_scroll.set("pointer_route", Callable())
     if warehouse_detail_popup != null:
         warehouse_detail_popup.close_item()
     _dismiss_confirmation()
@@ -4098,6 +4329,7 @@ func _on_shade_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+    _recovery_drag_tick(delta)
     if diagnostic_readout != null and diagnostic_readout.visible:
         diag_update_timer += delta
         if diag_update_timer >= 0.35:
