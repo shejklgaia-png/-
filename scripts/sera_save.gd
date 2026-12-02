@@ -206,7 +206,11 @@ func _write_json(path: String, data: Dictionary) -> bool:
     # less formatting allocation and write volume for large hangars.
     file.store_string(JSON.stringify(data) + "\n")
     file.flush()
+    var write_error: Error = file.get_error()
     file.close()
+    if write_error != OK:
+        push_warning("SERA: incomplete save write (%d): %s" % [write_error,path])
+        return false
     var result: Error = DirAccess.rename_absolute(
         ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path))
     if result != OK:
@@ -771,12 +775,26 @@ func validation_craft_text(blueprint: String) -> String:
     lines.append("EP  %.2f / %d" % [float(get_validation_state().get("ep",0.0)),int(recipe["ep"])])
     return "\n".join(lines)
 
-func record_validation_victory(broken: Array) -> bool:
-    if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
-        return false
+# Prepare one immutable economic result per victory. A retry never rolls or
+# calculates a second reward after a successful commit.
+func prepare_validation_victory(broken: Array) -> Dictionary:
+    if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty():
+        return {}
     var state: Dictionary = get_validation_state()
     var result: Dictionary = ValidationEconomy.settle_starter(state,broken,preview_boss_scrap(5,"bittaran"))
     if result.is_empty():
+        return {}
+    result["slot"] = active_slot
+    result["previous_wins"] = int(state.get("wins",0))
+    return result
+
+func commit_validation_victory(result: Dictionary) -> bool:
+    if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty() or result.is_empty():
+        return false
+    if int(result.get("slot",0)) != active_slot:
+        return false
+    var state: Dictionary = get_validation_state()
+    if int(state.get("wins",0)) != int(result.get("previous_wins",-1)):
         return false
     var stock: Dictionary = get_material_inventory()
     for material_id in result["materials"]:
@@ -786,12 +804,15 @@ func record_validation_victory(broken: Array) -> bool:
         stock[material_id] = int(stock.get(material_id,0)) + count
     var updated: Dictionary = active_data.duplicate(true)
     updated["materials"] = stock
-    updated["validation"] = result["state"]
+    updated["validation"] = result["state"].duplicate(true)
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot),updated):
         return false
     active_data = updated
     return true
+
+func record_validation_victory(broken: Array) -> bool:
+    return commit_validation_victory(prepare_validation_victory(broken))
 
 func _commit_validation(state: Dictionary, stock: Dictionary) -> bool:
     if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
