@@ -497,7 +497,7 @@ func _apply_equipment() -> void:
     if candidate and (view_mode == "body" or editing_slot == "torso"):
         # Actual C selection; authoring fit is local to this nonpersistent rig.
         handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
-            r24_shoulder_mm, r24_waist_mm)
+            r24_shoulder_mm, r24_waist_mm, attachments.owner_offsets.get("torso", {}) if view_mode == "body" and attachments.actual_contract and attachments.confirmed_mode else null)
         if view_mode == "icon":
             r24.apply_fit(r24_size,r24_neck,false,r24_shoulder_mm,r24_waist_mm)
     if view_mode=="icon":
@@ -622,6 +622,8 @@ func _apply_live_attachments(data: Dictionary) -> void:
     if valid:
         # No model reselection, pose restart, or camera framing.
         attachments.configure(raw,true)
+        if bool(handler.get("r24_motion_active")) and attachments.actual_contract and attachments.confirmed_mode:
+            handler.call("set_r24_preview_attachment_offsets", attachments.owner_offsets.get("torso", {}))
         attachments.apply()
     var result := {"type":"SERA_PREVIEW_ATTACHMENTS","seq":seq}
     if valid:

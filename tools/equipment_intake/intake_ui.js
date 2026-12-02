@@ -40,9 +40,10 @@ function attachmentEditPoints(){return symmetricPending()?["arms_l","arms_r"]:[a
 function cancelAttachmentDraft(){for(const k of attachmentEditPoints())partAttachmentDraft()[k]={...confirmedAttachment()[k]};if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
 let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentRevision=0,attachmentAppliedRevision=-1;
 const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
+function registeredAttachment(s,v){const values=DB.parts[s]?.[v]?.registered_attachment_mm??{};return Object.fromEntries(PART_POINTS[s].map(k=>[k,{...(values[k]??{x:0,y:0,z:0})}]));}
 function confirmedAttachment(s=slot,v=selected[s]){
  const key=s+"/"+v;
- if(!confirmedAttachments.has(key))confirmedAttachments.set(key,Object.fromEntries(PART_POINTS[s].map(k=>[k,{x:0,y:0,z:0}])));
+ if(!confirmedAttachments.has(key))confirmedAttachments.set(key,registeredAttachment(s,v));
  return confirmedAttachments.get(key);
 }
 function partAttachmentDraft(s=slot,v=selected[s]){
@@ -64,7 +65,7 @@ function confirmAttachment(){
  const source=activePart(),record=batchQueue.get(source.blueprint_id),baseline=batchBaselines.get(slot+"/"+selected[slot]);
  if(record&&baseline){
   const data=attachmentFit().attachment_points;
-  for(const point of points)batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],data.offsets_mm[point],{reference:data.reference,units:data.units,axes:data.axes,owner_slot:data.owner_slot,owner_variant:data.owner_variant,format:data.format,semantics:data.semantics});
+  for(const point of points)batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],data.offsets_mm[point],{reference:data.reference,units:data.units,axes:data.axes,owner_slot:data.owner_slot,owner_variant:data.owner_variant,format:data.format,semantics:data.semantics,...(data.frame_revision?{frame_revision:data.frame_revision}:{})});
   // Refresh any requested icon capture preset with the confirmed fit.
   if(record.changes.render_preset_text)record.changes.render_preset_text.after=window.SERA_INTAKE_RENDER?.refreshPreset?.()??record.changes.render_preset_text.after;
   batchStore(record);
@@ -74,7 +75,7 @@ function confirmAttachment(){
 }
 function attachmentFit(){
  return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
-  reference:"fitted_model_connector_frame_v4",units:"mm",axes:"fitted connector frame +X right, +Y up, +Z forward (-Z); mm",semantics:"independent_parent_socket_and_child_plug",offsets_mm:Object.fromEntries(Object.entries(confirmedAttachment()).map(([k,v])=>[k,{...v}]))}};
+  reference:"fitted_model_connector_frame_v4",...(activePart().attachment_frame_revision?{frame_revision:activePart().attachment_frame_revision}:{}),units:"mm",axes:"fitted connector frame +X right, +Y up, +Z forward (-Z); mm",semantics:"independent_parent_socket_and_child_plug",offsets_mm:Object.fromEntries(Object.entries(confirmedAttachment()).map(([k,v])=>[k,{...v}]))}};
 }
 function assemblyAttachmentFit(){
  const owners=Object.fromEntries(Object.keys(PART_POINTS).map(s=>[s,Object.fromEntries(Object.entries(confirmedAttachment(s,selected[s])).map(([k,v])=>[k,{...v}]))]));
@@ -420,7 +421,7 @@ function resetDraftForPart(){
   else if(typeof x==="string"||typeof x==="boolean")customClassifications[key]=y??x;
  }
  const key=slot+"/"+selected[slot];
- if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(baseline.model.attachment_points){for(const k of Object.keys(baseline.model.attachment_points.offsets_mm))baseline.model.attachment_points.offsets_mm[k]={x:0,y:0,z:0};}batchBaselines.set(key,baseline);}
+ if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(baseline.model.attachment_points)baseline.model.attachment_points.offsets_mm=registeredAttachment(slot,selected[slot]);batchBaselines.set(key,baseline);}
  const saved=partDrafts.get(key);
  if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
  if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
@@ -528,7 +529,7 @@ function stageCurrent(includeIcon=false,replaceRecipe=false,replaceEffect=false)
  for(const [k,value] of Object.entries(now.model)){
   if(["standard","uniform_scale","neck_pivot_offset_from_rim","attachment_offset_convention","rear_opening_role","lower_thruster_count","lower_thruster_aft_tilt_deg"].includes(k))continue;
   if(k==="attachment_points"){
-   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes,owner_slot:value.owner_slot,owner_variant:value.owner_variant,format:value.format,semantics:value.semantics});
+   for(const [point,offset] of Object.entries(value.offsets_mm))batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],offset,{reference:value.reference,units:value.units,axes:value.axes,owner_slot:value.owner_slot,owner_variant:value.owner_variant,format:value.format,semantics:value.semantics,...(value.frame_revision?{frame_revision:value.frame_revision}:{})});
   }else if(Object.hasOwn(baseline.model,k))batchPut(record,"model."+k,baseline.model[k],value,{before_kind:"editor_initial_value"});
  }
  // Existing recipe/effects are not supplied by the catalog. Empty initial values are not authoritative.
