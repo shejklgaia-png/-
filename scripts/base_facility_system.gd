@@ -3408,13 +3408,17 @@ func _confirm_selected_prototype() -> void:
     var spec: Dictionary = PrototypeCatalog.spec(selected_prototype)
     if spec.is_empty():
         return
-    _request_confirmation("", "",
-        _craft_selected_prototype, selected_prototype)
+    if SeraSave.validation_mode:
+        _request_confirmation("検証モード / 製作", SeraSave.validation_craft_text(selected_prototype),
+            _craft_selected_prototype, selected_prototype)
+    else:
+        _request_confirmation("", "",
+            _craft_selected_prototype, selected_prototype)
 
 func _craft_selected_prototype() -> void:
     var uid: String = SeraSave.craft_prototype(selected_prototype)
     if uid.is_empty():
-        prototype_notice = "製作できません。セーブデータとハンガー容量（上限999）を確認してください。"
+        prototype_notice = ("製作できません。素材・EP・ハンガー容量を確認してください。" if SeraSave.validation_mode else "製作できません。セーブデータとハンガー容量（上限999）を確認してください。")
     else:
         prototype_notice = "保管庫に登録：%s" % PrototypeCatalog.display_instance(uid)
     _show_prototype_catalog()
@@ -3428,6 +3432,8 @@ func _render_prototype_detail() -> void:
     modal_title.text = str(spec["name"])
     modal_body.text = "%s\n対象スロット：%s\n試作のため素材消費なし。" % [
         spec["description"], spec["slot"]]
+    if SeraSave.validation_mode:
+        modal_body.text = "%s\n%s" % [spec["description"],SeraSave.validation_craft_text(selected_prototype)]
     # Every field in the real authored PartStats profile is shown here;
     # zero-valued stats are deliberately hidden.
     modal_body.text += "\n" + LaboStats.complete_profile_text(selected_prototype)
@@ -3439,7 +3445,7 @@ func _render_prototype_detail() -> void:
     make.text = "製作して倉庫に登録"
     make.custom_minimum_size.y = 88.0
     make.add_theme_font_size_override("font_size", 21)
-    make.disabled = SeraSave.active_slot == 0
+    make.disabled = SeraSave.active_slot == 0 or (SeraSave.validation_mode and not SeraSave.can_validation_craft(selected_prototype))
     _style_terminal_segment(make)
     make.pressed.connect(_invoke_scroll_action.bind(
         _confirm_selected_prototype, actions_scroll))
