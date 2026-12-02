@@ -1,5 +1,5 @@
 extends RefCounted
-## Intake-only candidate. Never persisted by the game catalog.
+## Shared A03 runtime and equipment-intake articulation adapter.
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
 var rig: Node3D
 var equipment: RefCounted
@@ -9,7 +9,7 @@ var rest: Dictionary = {}
 var bones: Dictionary = {}
 var meshes: Array = []
 var valid: bool = false
-var scale_percent: float = 1.0
+var scale_percent: float = 1.20
 # Source is Z-up and front -Y; game is Y-up and front -Z.
 # The proper basis changes handed side labels, so use the opposite source
 # half on each game bone, not a negative scale or a second mesh reflection.
@@ -30,6 +30,9 @@ func setup(target: Node3D, handler: RefCounted) -> void:
     equipment = handler
     if not FileAccess.file_exists(SOURCE):
         push_warning("A03 bundled source missing: " + SOURCE)
+        return
+    if FileAccess.get_sha256(SOURCE) != "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309":
+        push_error("A03 source fingerprint mismatch")
         return
     var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
     if not data is Dictionary:
@@ -75,6 +78,9 @@ func setup(target: Node3D, handler: RefCounted) -> void:
             mesh.mesh = surface.commit()
             mesh.material_override = mats.get(p.get("material","frame"))
             mesh.visible = false
+            mesh.set_meta("sera_equipment_set", "C")
+            mesh.set_meta("sera_paint_region_id", id)
+            mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             node = mesh
             meshes.append(mesh)
         else:

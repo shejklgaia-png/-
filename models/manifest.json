@@ -31,6 +31,16 @@
       "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
       "runtime_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
       "source": "tools/modeling_studio/type_s_booster_r03.json"
+    },
+    "arms_F1_R31": {
+      "blueprint": "A03",
+      "slot": "arms",
+      "rig_set": "C",
+      "runtime": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+      "runtime_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+      "source": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "adapter": "tools/equipment_intake/f1_candidate_preview.gd"
     }
   },
   "bosses": {

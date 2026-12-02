@@ -7,6 +7,8 @@ const EMBEDDED_SOURCE = preload("res://assets/sera_equipment_data.gd")
 const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
+const F1Arms = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
+const F1_SIZE: float = 1.20
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
@@ -102,6 +104,7 @@ func setup(target_rig: Node3D) -> void:
     _install_camera_eye_head()
     _install_grave_head()
     _install_r24_torso()
+    _install_f1_arms()
     # v205: Chest/BOOSTER is authored on A's original Chest, not the alternate torso.
     _install_back_booster_placeholder(data)
     _install_bst_booster()
@@ -113,6 +116,16 @@ func setup(target_rig: Node3D) -> void:
     _restore_saved()
     _apply_part_visibility()
     _apply_legs_grounding(str(selected.get("legs", "A")))
+
+func _install_f1_arms() -> void:
+    var controller := F1Arms.new()
+    controller.scale_percent = F1_SIZE
+    controller.setup(rig, self)
+    if not controller.valid:
+        push_warning("SERA A03: native arm source unavailable")
+
+func get_f1_arm_controller() -> RefCounted:
+    return preview_arm_adapter
 
 func get_r24_motion_controller() -> R24Motion:
     if r24_motion == null:

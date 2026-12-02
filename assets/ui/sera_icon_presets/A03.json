@@ -1,0 +1,70 @@
+{
+  "format": "SERA_ICON_PRESET_V1",
+  "version": 1,
+  "source": {
+    "repository_path": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+    "fingerprint": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+    "fingerprint_algorithm": "SHA-256",
+    "name": "F1 MECHANICAL R31 PAIR — A03 candidate",
+    "element_count": 263
+  },
+  "equipment": {
+    "blueprint_id": "A03",
+    "slot": "arms",
+    "rig_set": "C"
+  },
+  "model_fit": {
+    "attachment_points": {
+      "format": "SERA_PART_ATTACHMENTS_V4",
+      "version": 4,
+      "owner_slot": "arms",
+      "owner_variant": "C",
+      "blueprint_id": "A03",
+      "reference": "fitted_model_connector_frame_v4",
+      "units": "mm",
+      "axes": "fitted connector frame +X right, +Y up, +Z forward (-Z); mm",
+      "semantics": "independent_parent_socket_and_child_plug",
+      "offsets_mm": {
+        "arms_l": {
+          "x": 38,
+          "y": 0,
+          "z": 0
+        },
+        "arms_r": {
+          "x": -38,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    "effective_scale_percent": 120
+  },
+  "render": {
+    "engine": "SERA Godot 4.7 GL Compatibility",
+    "camera": "orthographic_front",
+    "model_rotation_deg": {
+      "x": 11.31982421875,
+      "y": -127.409130859373,
+      "z": 0
+    },
+    "model_scale": 1.20524138954807,
+    "pan_clip": {
+      "x": -0.115232586860657,
+      "y": -0.238330066204071
+    },
+    "auto_fit": 0.76,
+    "outline": {
+      "enabled": true,
+      "stroke_px_at_512": 3,
+      "crease_degrees": 80,
+      "color": "#17212F"
+    },
+    "image": {
+      "width": 512,
+      "height": 512,
+      "background": "transparent",
+      "ui_frame_baked": false
+    }
+  },
+  "note": "SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."
+}
