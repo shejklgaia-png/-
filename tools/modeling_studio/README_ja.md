@@ -423,3 +423,8 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 
 ## 制作・審査・公開の標準運用 V1
 [PRODUCTION_POLICY_ja.md](PRODUCTION_POLICY_ja.md) を必須とする。新規形状階層V1制作は build.py が production_review.json のpendingテンプレートを生成。既存成果物は `python3 tools/modeling_studio/production_gate.py init OUTPUT` で別途開始可能。最終確認は `python3 tools/modeling_studio/production_gate.py audit OUTPUT --publication-root PORTAL_DOCS --require-ready`。技術、美観、公開、実機、ナレッジの結果を独立記録。試作公開と最終承認は別。後処理で再封印した場合は最終sealに結び付けた新レビューを作る。既存階層ゲート・ユーザー採用承認を置き換えない。V4.4〜V8はロードマップであって実装済みとは扱わない。
+
+## V4.4 連続特徴線・複数面一体造形（R5試作）
+`continuous_feature_edit.py BASE_DIR RECIPE_JSON NEW_DESIGN_JSON` は封印済み実原本のチェックポイントとGLBを照合し、明示した閉じた四角面帯の対応辺を2か所で分割する。辺ごとに切断比を指定し、分割点を隣接面で共有する。中間帯の連続領域を一括で外向き移動し、外周だけを四角側壁で閉じる。旧頂点座標と全旧面IDを保持し、平面性、凸性、閉じた一貫した巻き順、外形・面数予算を検査。面の一部を個別に押し出すV4.3とは異なり内部の共有辺に不要な壁を作らない。
+- R5レシピはR4の肘側12面を分割し、左右肩面と主面の3面の帯を連続突出。新規出力の形状階層はsilhouetteから再審査、通常・clay同一カメラ比較、旧R4保持。上限252Quad。実制作後にIDと幾何検査を行う。
+- 対象は単純閉鎖四角面帯、内部頂点を持たない単一境界の領域、全選択面に対して外向きの共通移動のみ。任意切断線、凹部・開口、内側に頂点を持つ一般領域、自己交差・動的干渉保証、美観判断は未対応。既存の制作・承認・公開ゲートを維持する。
