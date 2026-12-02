@@ -71,7 +71,7 @@ function confirmAttachment(){
   batchStore(record);
  }
  refreshAttachmentPanel();window.SERA_INTAKE_RENDER?.refreshPreset?.();
- scheduleAttachmentPreview();
+ persistAutosave();scheduleAttachmentPreview();
 }
 function attachmentFit(){
  return {attachment_points:{format:"SERA_PART_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],blueprint_id:activePart().blueprint_id,
@@ -664,6 +664,73 @@ function initMobileWorkspace(){
  const old=document.createElement("a");old.href="https://shejklgaia-png.github.io/Create_Tool/previews/modeling/torso/r24-intake.html";old.textContent="R24-M2 旧専用受付（予備）";const extra=document.createElement("p");extra.className="helper";extra.append(old);document.querySelector('[data-section="setup"]')?.append(extra);
 }
 
+ // Local authoring storage: never writes the published catalog or registers equipment.
+ const AUTOSAVE_KEY="SERA_EQUIPMENT_INTAKE_AUTOSAVE_V1";
+ let autosaveReady=false,autosaveRaw=null,autosaveArchive=[],autosaveNotice="",autosaveBlocked=false;
+ function storageIdentity(s,v){
+  const p=DB.parts[s]?.[v];if(!p)return null;
+  return JSON.stringify([p.blueprint_id,p.path,p.sha256,p.preview_glb_sha256,p.native_scene_sha256,p.runtime_mesh_sha256,p.surface_transfer_sha256,p.attachment_frame_revision,p.model_fit,registeredAttachment(s,v),profile(s,"A"),profile(s,v)]);
+ }
+ function saveLabel(message,failed=false){
+  const el=$("intakeAutosaveState");if(el){el.textContent=message;el.style.color=failed?"#e7a7a5":"#a8dbc5";}
+ }
+ function validAttachmentMap(s,m){
+  return m&&typeof m==="object"&&PART_POINTS[s].every(k=>apInBounds(m[k]));
+ }
+ function restoreAutosave(){
+  const el=document.createElement("p");el.id="intakeAutosaveState";el.setAttribute("role","status");el.style.cssText="margin:5px 14px;font-size:12px;color:#a8dbc5";document.querySelector("header")?.after(el);
+  try{
+   autosaveRaw=localStorage.getItem(AUTOSAVE_KEY);
+   if(!autosaveRaw){saveLabel("自動保存：この端末・ブラウザ");return;}
+   const data=JSON.parse(autosaveRaw);
+   if(data.version!==1||!Array.isArray(data.parts))throw Error("保存形式を読み込めません");
+   for(const record of data.parts){
+    const {s,v,identity}=record;
+    if(!DB.parts[s]?.[v]||identity!==storageIdentity(s,v)){autosaveArchive.push(record);continue;}
+    const key=s+"/"+v,d=record.draft;
+    if(d&&typeof d.name==="string"&&typeof d.id==="string"&&d.stats&&d.zeroStats&&d.classes&&Array.isArray(d.recipe)&&typeof d.effect==="string"&&Number.isFinite(d.size)&&typeof d.aspect==="boolean")partDrafts.set(key,d);
+    if(validAttachmentMap(s,record.confirmed))confirmedAttachments.set(key,record.confirmed);
+    if(validAttachmentMap(s,record.pending))attachmentDrafts.set(key,record.pending);
+    if(record.symmetric&&["torso","arms"].includes(s))symmetricDraftPairs.add(key);
+    const p=DB.parts[s][v],q=record.batch;
+    if(!p.candidate&&q?.equipment?.blueprint_id===p.blueprint_id&&q.equipment.slot===s&&q.equipment.rig_set===v&&q.source?.sha256===p.sha256&&q.changes&&typeof q.changes==="object")batchQueue.set(p.blueprint_id,q);
+   }
+   for(const [s,v] of Object.entries(data.selected||{}))if(DB.parts[s]?.[v])selected[s]=v;
+   if(DB.parts[data.slot]?.[selected[data.slot]])slot=data.slot;
+   if(["setup","rig","icon","stats","materials","analysis","output","batch"].includes(data.tab))activeTab=data.tab;
+   for(const id of data.batchSelected||[])if(batchParts.some(x=>x.p.blueprint_id===id))batchSelected.add(id);
+   if(typeof data.showFrame==="boolean"&&$("showFrame"))$("showFrame").checked=data.showFrame;
+   window.SERA_INTAKE_RENDER?.restoreCamera?.(data.camera);
+   autosaveNotice=autosaveArchive.length?" ／ 原本・基準変更 "+autosaveArchive.length+"件は旧版として保留":"";
+   saveLabel("自動保存：復元済み"+autosaveNotice);
+  }catch(e){autosaveBlocked=true;saveLabel("自動保存データを読み込めません。既存データを保護するため保存停止："+e.message,true);}
+ }
+ function persistAutosave(){
+  if(!autosaveReady||autosaveBlocked)return;
+  try{
+   rememberDraft();
+   const records=[...autosaveArchive];
+   for(const [s,variants] of Object.entries(DB.parts))for(const [v,p] of Object.entries(variants)){
+    const key=s+"/"+v,draft=partDrafts.get(key),confirmed=confirmedAttachments.get(key),pending=attachmentDrafts.get(key),batch=batchQueue.get(p.blueprint_id);
+    if(!draft&&!confirmed&&!pending&&!batch)continue;
+    records.push({s,v,identity:storageIdentity(s,v),draft,confirmed,pending,symmetric:symmetricDraftPairs.has(key),batch});
+   }
+   const raw=JSON.stringify({version:1,parts:records,slot,selected,tab:activeTab,batchSelected:[...batchSelected],camera:window.SERA_INTAKE_RENDER?.camera?.(),showFrame:$("showFrame")?.checked});
+   if(raw===autosaveRaw)return;
+   if(localStorage.getItem(AUTOSAVE_KEY)!==autosaveRaw){autosaveBlocked=true;saveLabel("別タブで設定が更新されました。上書き防止のため保存停止。再読込してください。",true);return;}
+   localStorage.setItem(AUTOSAVE_KEY,raw);autosaveRaw=raw;
+   saveLabel("自動保存済み "+new Date().toLocaleTimeString("ja-JP")+autosaveNotice);
+  }catch(e){saveLabel("自動保存失敗："+e.message+" ／ EXPORTで設定を保全してください。",true);}
+ }
+ function initAutosaveEvents(){
+  autosaveReady=true;
+  for(const type of ["input","change","click"])document.addEventListener(type,e=>{
+   const path=e.composedPath();if(path.includes($("intake-main"))||path.includes($("intakeTabs")))persistAutosave();
+  });
+  window.addEventListener("sera-intake-camera-changed",persistAutosave);
+  window.addEventListener("pagehide",persistAutosave);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)persistAutosave();});
+ }
 function init(){
  const version=document.createElement("small");version.textContent="登録済み A03 / UI "+String(DB.release?.commit||DB.source?.commit||"unknown").slice(0,12);version.style.cssText="display:block;font-size:11px;color:#abc0cb";document.querySelector("header")?.append(version);
  // Move only controls; the live Godot iframe stays mounted in its original card.
@@ -713,6 +780,7 @@ function init(){
   initAttachmentPanel(rigPanel);
   rigPanel.prepend(motionField);
  }
+ restoreAutosave();
  initBatch();
  initMobileWorkspace();
  document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.nav)));
@@ -734,7 +802,8 @@ function init(){
  for(const [s,variants] of Object.entries(DB.parts))for(const [v,p] of Object.entries(variants))if(p.blueprint_id===requestedPart){slot=s;selected[s]=v;window.SERA_INTAKE_ACTIVE_SLOT=slot;foundRequested=true;}
  if(requestedPart&&!foundRequested){const warning=document.createElement("p");warning.setAttribute("role","alert");warning.textContent="指定パーツ "+requestedPart+" が未収録です。別パーツの設定は行いません。";document.querySelector("header")?.after(warning);document.querySelector("#intake-main")?.setAttribute("inert","");document.querySelector("#intakeTabs")?.setAttribute("inert","");return;}
  $("slot").value=slot;
- resetDraftForPart();renderPickers();setTab(new URLSearchParams(location.search).has("part")?"rig":"batch");
+ resetDraftForPart();renderPickers();setTab(requestedPart?"rig":activeTab);
+ initAutosaveEvents();
 }
 window.SERA_INTAKE_REQUEST_REFRESH=renderActivePreview;
 window.addEventListener("DOMContentLoaded",()=>{try{init()}catch(error){console.error(error);const message=document.createElement("p");message.setAttribute("role","alert");message.textContent="装備設定UIの初期化に失敗しました: "+error.message;document.querySelector("header")?.after(message);const status=$("status");if(status)status.textContent=message.textContent;}});
