@@ -182,7 +182,9 @@ def reference_database() -> dict:
     bst.update(model_name="BST-S01 R03", candidate=False,
         preview_glb_sha256=bst_glb_sha,
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
-    return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
+    return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"],
+                external_catalog_fallback=json.loads((HERE / "external_catalog_fallback.json").read_text("utf-8")),
+                release={"commit": commit, "external_candidate_version": 1, "catalog_resilience_version": 2})
 
 
 def webpage(site: Path) -> None:
@@ -457,6 +459,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
     shutil.copy2(HERE / "intake_ui.js", site / "intake_ui.js")
     (site / "preview").mkdir(exist_ok=True)
     (site / ".nojekyll").write_text("", "utf-8")
+    (site / "intake-release.json").write_text(json.dumps(database["release"], ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
