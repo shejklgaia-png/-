@@ -2591,7 +2591,7 @@ func _recovery_restore_scroll(value: int) -> void:
 const RECOVERY_PIECE_ART: Dictionary = {
     "discharge": ["#e4b36d", '<path d="M25 5L11 25H23L19 43L37 19H25Z"/>'],
     "cool": ["#8bd8f0", '<path d="M24 5V43M8 14L40 34M8 34L40 14M18 9L24 15L30 9M18 39L24 33L30 39M8 20L16 19L13 11M40 28L32 29L35 37M8 28L16 29L13 37M40 20L32 19L35 11"/>'],
-    "cut": ["#b8cbd5", '<path d="M8 11H38V37H8Z M13 11V37M33 11V37M27 5L19 43" stroke-dasharray="0"/>'],
+    "cut": ["#b8cbd5", '<path d="M8 11H38V37H8Z M13 11V37M33 11V37M27 5L19 43"/>'],
     "joint": ["#63aeb9", '<circle cx="24" cy="24" r="8"/><path d="M8 8L18 18M30 30L40 40M5 14L14 5M34 43L43 34"/>'],
     "precision": ["#a5b6f0", '<rect x="13" y="13" width="22" height="22" rx="2"/><rect x="19" y="19" width="10" height="10"/><path d="M18 5V13M30 5V13M18 35V43M30 35V43M5 18H13M5 30H13M35 18H43M35 30H43"/>'],
     "crush": ["#e79a83", '<path d="M7 8H41V15H7Z M7 33H41V40H7Z M24 17V23M19 20L24 25L29 20M24 31V25M19 28L24 23L29 28"/>'],
@@ -2627,7 +2627,7 @@ func _recovery_piece(parent: Control, key: String, caption: String, action: Call
     button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
     button.alignment = HORIZONTAL_ALIGNMENT_LEFT
     button.add_theme_constant_override("h_separation", 6)
-    button.add_theme_font_size_override("font_size", 17)
+    button.add_theme_font_size_override("font_size", 15 if get_viewport().get_visible_rect().size.x < 540.0 else 17)
     var art: Array = RECOVERY_PIECE_ART.get(key, RECOVERY_PIECE_ART["empty"])
     var tint := Color(str(art[0]))
     var style := StyleBoxFlat.new()
@@ -2661,7 +2661,8 @@ func _recovery_blocks(parent: Control, value: float, tint: String) -> void:
 func _recovery_structure(parent: Control, profile: Dictionary, before: Dictionary,
         state: Dictionary, stage_name: String) -> void:
     var panel := _recovery_panel(parent, "#55798a")
-    _recovery_text(panel, "素材構造  /  " + stage_name, 18, "#90b9c8")
+    var title := _recovery_text(panel, "素材構造  /  " + stage_name, 18, "#90b9c8")
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var legend := _recovery_text(panel, "残存ブロック：色が消えるほど解体済み", 15, "#a0b8c3")
     legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var grid := GridContainer.new()
@@ -2691,7 +2692,8 @@ func _recovery_structure(parent: Control, profile: Dictionary, before: Dictionar
     panel.add_child(hazards)
     for hazard in [["charge", "discharge", "電力"], ["heat", "cool", "熱"]]:
         var key: String = str(hazard[0])
-        var cell := _recovery_panel(hazards, "#344d5b", 5)
+        var changed: bool = absf(float(before[key]) - float(state[key])) > 0.001
+        var cell := _recovery_panel(hazards, "#e4b36d" if changed else "#344d5b", 5)
         var row := HBoxContainer.new()
         cell.add_child(row)
         var icon := TextureRect.new()
@@ -2701,7 +2703,12 @@ func _recovery_structure(parent: Control, profile: Dictionary, before: Dictionar
         icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
         row.add_child(icon)
-        _recovery_text(row, "%s %.0f%%" % [hazard[2], float(state[key]) * 100.0], 17, "#e4b36d")
+        var hazard_text: String = "%s %.0f%%" % [hazard[2], float(state[key]) * 100.0]
+        if changed:
+            hazard_text = "%s %.0f→%.0f%%" % [hazard[2], float(before[key]) * 100.0, float(state[key]) * 100.0]
+        var hazard_label := _recovery_text(row, hazard_text, 16, "#e4b36d")
+        hazard_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        hazard_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         _recovery_blocks(cell, float(state[key]) * 100.0, "#e4b36d")
 
 
@@ -2766,8 +2773,8 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     process.add_child(process_header)
     var heading := _recovery_text(process_header, "03  解体する順番", 18, "#90b9c8")
     heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _recovery_text(process_header, "工程 %d/%d   コスト %d/%d" % [recovery_plan.size(),
-        ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8", true)
+    _recovery_text(process_header, "%d/%d 枠   C%d/%d" % [recovery_plan.size(),
+        ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8")
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
     var guide := _recovery_text(process, "① → ② → ③ → ④ の順に解体。ピースをタップして選択。", 16, "#a0b8c3")
     guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2780,7 +2787,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var occupied: bool = i < recovery_plan.size()
         var selected: bool = occupied and recovery_inspect_stage == i
         if not occupied:
-            _recovery_piece(lane, "empty", "%02d  空き枠\n%s" % [i + 1, "下のピースを選択" if i == recovery_plan.size() else "—"], _recovery_inspect.bind(-1), true)
+            _recovery_piece(lane, "empty", "%02d  空き枠\n%s" % [i + 1, "ピースを追加" if i == recovery_plan.size() else "—"], _recovery_inspect.bind(-1), true)
             continue
         var id: String = str(recovery_plan[i])
         var entry: Dictionary = log[i]
@@ -2793,6 +2800,14 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(detail, "%02d  %s  /  コスト%d" % [index + 1, ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"]], 18, "#90e0db")
         _recovery_text(detail, "累計回収 %.1f / 100   内部露出 %.0f%%" % [state["recovered"], float(state["exposure"]) * 100.0], 16, "#d4e4e8")
         _recovery_meter(detail, float(state["recovered"]), "#73c5cc")
+        var deltas := HBoxContainer.new()
+        detail.add_child(deltas)
+        for material in RECOVERY_MATERIALS:
+            var key: String = str(material[0])
+            var removed: float = maxf(0.0, float(before_state[key]) - float(state[key]))
+            var chip := _recovery_panel(deltas, str(material[2]) if removed > 0.001 else "#344d5b", 4)
+            _recovery_text(chip, str(material[1]), 15, str(material[2]))
+            _recovery_text(chip, "−%.1f" % removed, 16, "#e1edf0")
         var controls := HBoxContainer.new()
         detail.add_child(controls)
         _recovery_button(controls, "← 前へ", _recovery_change.bind(id, index, -1), index == 0, 54.0)
@@ -2822,8 +2837,8 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             candidate.append(id)
             var estimate: Dictionary = ScrapRecovery.evaluate(recovery_boss, candidate)
             var gain: float = (float(estimate["efficiency"]) - float(result["efficiency"])) * 100.0
-            status = "回収 +%.1f  /  %s" % [gain, RECOVERY_PIECE_EFFECT[id]]
-        var button := _recovery_piece(grid, id, "%s\n%s" % [label, status], _recovery_change.bind(id, -1, 0), not available)
+            status = "%s\n回収 +%.1f" % [RECOVERY_PIECE_EFFECT[id], gain]
+        var button := _recovery_piece(grid, id, "%s\n%s" % [label, status], _recovery_change.bind(id, -1, 0), not available, false, 88.0)
         button.tooltip_text = str(spec["hint"])
 
     var state_panel := _recovery_panel(modal_actions)
