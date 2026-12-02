@@ -14,6 +14,9 @@ func _v(raw: Array) -> Vector3:
 
 func setup(target: Node3D, handler: RefCounted) -> void:
     rig = target
+    if not FileAccess.file_exists(SOURCE):
+        push_warning("A03 bundled source missing: " + SOURCE)
+        return
     var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
     if not data is Dictionary:
         return
@@ -22,6 +25,11 @@ func setup(target: Node3D, handler: RefCounted) -> void:
     for side in ["R","L"]:
         if not bones.has("UpperArm_" + side) or not bones.has("Forearm_" + side):
             return
+    var available: Dictionary = handler.get("available")
+    var set_c: Dictionary = available.get("C",{})
+    if not (set_c.get("arms",[]) as Array).is_empty():
+        push_error("F1 intake: arms/C already occupied")
+        return
     var mats: Dictionary = {}
     for key in data["materials"]:
         var spec: Dictionary = data["materials"][key]
@@ -73,11 +81,6 @@ func setup(target: Node3D, handler: RefCounted) -> void:
         nodes[id] = node
         rest[id] = node.basis
     if meshes.is_empty():
-        return
-    var available: Dictionary = handler.get("available")
-    var set_c: Dictionary = available.get("C",{})
-    if not (set_c.get("arms",[]) as Array).is_empty():
-        push_error("F1 intake: arms/C already occupied")
         return
     set_c["arms"] = meshes
     available["C"] = set_c
