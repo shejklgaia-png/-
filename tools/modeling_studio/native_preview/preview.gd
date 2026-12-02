@@ -31,6 +31,21 @@ var demo: bool = false
 var demo_time: float = 0.0
 var shoulder_demo: bool = false
 var shoulder_demo_time: float = 0.0
+var grip_player: AnimationPlayer
+var grip_clip: StringName = &""
+var grip_fraction: float = 0.0
+var grip_loop: bool = false
+var grip_elapsed: float = 0.0
+var grip_hand: Node3D
+var grip_focus: bool = false
+var elbow_node: Node3D
+var elbow_guard_node: Node3D
+var elbow_guard_rest: Quaternion = Quaternion.IDENTITY
+var elbow_rest: Quaternion = Quaternion.IDENTITY
+var elbow_deg: float = 0.0
+var elbow_loop: bool = false
+var elbow_time: float = 0.0
+var elbow_focus: bool = false
 
 func _ready() -> void:
     var env := Environment.new()
@@ -64,6 +79,26 @@ func _ready() -> void:
         return
     model_root = packed.instantiate() as Node3D
     orbit.add_child(model_root)
+    grip_hand = model_root.find_child("Hand_R",true,false) as Node3D
+    if model_root.find_child("Elbow_guard_rear_plate",true,false) != null:
+        elbow_node = model_root.find_child("Forearm_R",true,false) as Node3D
+        if elbow_node != null:
+            elbow_rest = elbow_node.quaternion
+            elbow_guard_node = model_root.find_child("Elbow_guard_follow_pivot",true,false) as Node3D
+            if elbow_guard_node != null:
+                elbow_guard_rest = elbow_guard_node.quaternion
+    if grip_hand != null:
+        for node in model_root.find_children("*","AnimationPlayer",true,false):
+            var player := node as AnimationPlayer
+            for clip in player.get_animation_list():
+                if String(clip).get_file() == "Grip":
+                    grip_player = player
+                    grip_clip = clip
+                    break
+            if grip_player != null:
+                break
+        if grip_player != null:
+            _set_grip(0.0)
     flat_shader.code = """shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -138,13 +173,45 @@ void fragment() {
         web_window.seraNativeReady(articulation != null)
         web_window.seraShoulderReady(articulation != null and articulation.has_shoulders())
         web_window.seraTrialReady(trial != null)
+        web_window.seraGripReady(grip_player != null)
+        web_window.seraElbowReady(elbow_node != null)
         _web_state()
     else:
         _ui()
     get_viewport().size_changed.connect(_view)
     _view()
 
+func _set_grip(value: float) -> void:
+    if grip_player == null:
+        return
+    grip_fraction = clampf(value,0.0,1.0)
+    grip_player.play(grip_clip)
+    grip_player.seek(grip_fraction * grip_player.get_animation(grip_clip).length,true)
+    grip_player.pause()
+    if web_window != null:
+        web_window.seraGripState(grip_fraction)
+
+func _set_elbow(value: float) -> void:
+    if elbow_node == null:
+        return
+    elbow_deg = clampf(value,0.0,110.0)
+    elbow_node.quaternion = elbow_rest * Quaternion(Vector3.RIGHT,deg_to_rad(-elbow_deg))
+    if elbow_guard_node != null:
+        elbow_guard_node.quaternion = elbow_guard_rest * Quaternion(Vector3.RIGHT,deg_to_rad(-elbow_deg * 0.5))
+    if web_window != null:
+        web_window.seraElbowState(elbow_deg)
+    if grip_focus:
+        _view()
+
 func _process(delta: float) -> void:
+    if elbow_loop and elbow_node != null:
+        elbow_time += delta
+        var e := fmod(elbow_time,4.0)
+        _set_elbow(110.0 * (e/2.0 if e <= 2.0 else (4.0-e)/2.0))
+    if grip_loop and grip_player != null:
+        grip_elapsed += delta
+        var t := fmod(grip_elapsed,4.0)
+        _set_grip(t/2.0 if t <= 2.0 else (4.0-t)/2.0)
     if trial != null:
         trial.tick(delta)
         trial_state_elapsed += delta
@@ -176,6 +243,36 @@ func _web_command(args: Array) -> void:
         return
     var op: String = str(args[0])
     match op:
+        "elbow":
+            if elbow_node != null and args.size() == 2:
+                elbow_loop = false
+                _set_elbow(float(args[1]))
+        "elbow_loop":
+            if elbow_node != null and args.size() == 2:
+                elbow_loop = bool(args[1])
+                elbow_time = elbow_deg / 55.0
+        "elbow_focus":
+            if elbow_node != null and args.size() == 2:
+                elbow_focus = bool(args[1])
+                grip_focus = false
+                zoom = 2.4 if elbow_focus else 1.0
+                pan = Vector2.ZERO
+                _view()
+        "grip":
+            if grip_player != null and args.size() == 2:
+                grip_loop = false
+                _set_grip(float(args[1]))
+        "grip_loop":
+            if grip_player != null and args.size() == 2:
+                grip_loop = bool(args[1])
+                grip_elapsed = grip_fraction * 2.0
+        "grip_focus":
+            if grip_hand != null and args.size() == 2:
+                grip_focus = bool(args[1])
+                elbow_focus = false
+                zoom = 2.8 if grip_focus else 1.0
+                pan = Vector2.ZERO
+                _view()
         "clip":
             if trial != null and args.size() == 2:
                 trial.set_clip(str(args[1]))
@@ -235,6 +332,12 @@ func _web_command(args: Array) -> void:
                 pan = Vector2.ZERO
                 _view()
         "reset":
+            grip_loop = false
+            grip_focus = false
+            elbow_loop = false
+            elbow_focus = false
+            _set_elbow(0.0)
+            _set_grip(0.0)
             demo = false
             shoulder_demo = false
             yaw = 160.0 if trial != null else 20.0
@@ -262,6 +365,14 @@ func _view() -> void:
         return
     orbit.rotation_degrees = Vector3(pitch, yaw, 0)
     orbit.position = Vector3(pan.x, pan.y, 0)
+    if elbow_focus and elbow_node != null:
+        var elbow_center := orbit.to_local(elbow_node.global_position)
+        var elbow_displacement := orbit.basis * elbow_center
+        orbit.position -= Vector3(elbow_displacement.x,elbow_displacement.y,0)
+    elif grip_focus and grip_hand != null:
+        var center := orbit.to_local(grip_hand.global_position) + Vector3(0,-0.065,0)
+        var displacement := orbit.basis * center
+        orbit.position -= Vector3(displacement.x,displacement.y,0)
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     var aspect: float = viewport_size.x / maxf(viewport_size.y, 1.0)
     camera.size = maxf(extent * 1.35, diameter * 1.08 / maxf(0.1, minf(aspect, 1.0))) / zoom
