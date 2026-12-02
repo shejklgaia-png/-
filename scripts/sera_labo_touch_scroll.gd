@@ -11,6 +11,8 @@ var _finger_origin: Vector2 = Vector2.ZERO
 var _start_scroll: float = 0.0
 var _drag_consumed: bool = false
 var touch_scroll_enabled: bool = true
+# Optional exclusive pointer owner (scrap puzzle only). Other pages use normal scrolling.
+var pointer_route: Callable
 
 
 func set_touch_scroll_enabled(enabled: bool) -> void:
@@ -34,6 +36,11 @@ func touch_drag_consumed() -> bool:
 func _input(event: InputEvent) -> void:
     if not touch_scroll_enabled or not is_visible_in_tree():
         _finger_index = -1
+        return
+    if pointer_route.is_valid() and bool(pointer_route.call(event)):
+        _finger_index = -1
+        _drag_consumed = true
+        get_viewport().set_input_as_handled()
         return
     if event is InputEventScreenTouch:
         if event.pressed:
