@@ -98,6 +98,17 @@ func setup_arms(nodes: Dictionary, fit: float) -> bool:
 
 # Material override arrays may contain live flat shader or paint state.
 # Keep them across size changes. A03's original node overrides are retained.
+func _restore_originals(fit: float) -> void:
+    for binding in bindings:
+        var piece: MeshInstance3D = binding["piece"]
+        if not is_instance_valid(piece):
+            continue
+        piece.mesh = binding["original"]
+        piece.remove_meta("sera_common_connector_revision")
+        piece.remove_meta("sera_common_connector_spec")
+    active = false
+    last_fit = fit
+
 func update_fit(fit: float) -> bool:
     if bindings.is_empty() or fit <= 0.0:
         return false
@@ -109,7 +120,8 @@ func update_fit(fit: float) -> bool:
         var far: float = float(row["far"])
         if (far-near)*(far-near/fit) <= 0.000001:
             # Extremely small authoring sizes cannot fit the fixed connector.
-            # Keep the last valid geometry; do not publish a degenerate mesh.
+            # Restore the original meshes as one group, not a partial swap.
+            _restore_originals(fit)
             return false
         var piece: MeshInstance3D = binding["piece"]
         if not is_instance_valid(piece):
