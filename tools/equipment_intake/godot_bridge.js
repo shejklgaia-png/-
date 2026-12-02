@@ -75,15 +75,15 @@ function applyFields(){
 }
 function updateIconPreset(){
  const target=$("presetText"),ctx=window.SERA_INTAKE_CONTEXT?.();if(!ctx?.part)return;
- const p=ctx.part;
+ const p=ctx.part,camera=ctx.iconCamera??params;
  const source={repository_path:p.path,fingerprint:p.sha256,fingerprint_algorithm:"SHA-256",name:p.model_name,element_count:p.element_count,...(p.runtime_mesh_sha256?{runtime_mesh_sha256:p.runtime_mesh_sha256,surface_transfer_sha256:p.surface_transfer_sha256}:{})};
  const preset={format:"SERA_ICON_PRESET_V1",version:1,source,
   equipment:{blueprint_id:p.blueprint_id,slot:ctx.slot,rig_set:ctx.variant},
   ...(ctx.fit?{model_fit:ctx.fit}:{}),
   render:{engine:"SERA Godot 4.7 GL Compatibility",camera:"orthographic_front",
-    model_rotation_deg:{x:params.pitch,y:params.yaw,z:params.roll},
-    model_scale:params.zoom,pan_clip:{x:params.panX,y:params.panY},
-    auto_fit:0.76,outline:{enabled:params.outlinePx>0,stroke_px_at_512:params.outlinePx,
+    model_rotation_deg:{x:camera.pitch,y:camera.yaw,z:camera.roll},
+    model_scale:camera.zoom,pan_clip:{x:camera.panX,y:camera.panY},
+    auto_fit:0.76,outline:{enabled:camera.outlinePx>0,stroke_px_at_512:camera.outlinePx,
       crease_degrees:80,color:"#17212F"},
     image:{width:512,height:512,background:"transparent",ui_frame_baked:false}},
   note:"SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."};
@@ -155,10 +155,16 @@ async function snapshot(){
  if(!payload.data_uri?.startsWith("data:image/png;base64,"))throw Error("Godot PNG capture failed");
  return payload.data_uri;
 }
+function restoreCamera(saved,reset=false){
+ if(reset)Object.assign(params,DEFAULT_CAMERA);
+ if(saved&&typeof saved==="object")for(const key of Object.keys(DEFAULT_CAMERA))if(Number.isFinite(saved[key]))params[key]=saved[key];
+ applyFields();
+}
+function notifyCameraChanged(){window.dispatchEvent(new Event("sera-intake-camera-changed"));}
 function cameraUpdate(){
  // Keep appearance consistent with both the standalone portrait and NEXUS.
  runSerialized(lastRender).catch(e=>status(e.message,true));
- applyFields();
+ applyFields();notifyCameraChanged();
 }
 function parsePreset(text){
  const start=text.indexOf("{");
@@ -177,7 +183,7 @@ function initPreset(){
   input.addEventListener(isPan?"change":"input",()=>{const n=Number(input.value);if(input.value!==""&&Number.isFinite(n)){params[key]=n;cameraUpdate()}else if(isPan){input.value=String(params[key])}});
  }
  $("showFrame")?.addEventListener("change",applyFields);
- $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);for(const k of ["panX","panY"]){if($(k))$(k).value="0";}post("RESET_CAMERA");applyFields()});
+ $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);for(const k of ["panX","panY"]){if($(k))$(k).value="0";}if(ready)post("RESET_CAMERA");applyFields();notifyCameraChanged()});
  $("copy")?.addEventListener("click",async()=>{updateIconPreset();const txt=$("presetText").value;
   try{await navigator.clipboard.writeText(txt);status("アイコン設定をコピーしました")}catch{$("presetText").select();status("設定を選択しました。手動でコピーしてください。")}
  });
@@ -243,7 +249,7 @@ window.addEventListener("message",event=>{
    for(const [key,value] of Object.entries(data.camera||{})){
     if(Object.prototype.hasOwnProperty.call(DEFAULT_CAMERA,key)&&Number.isFinite(value))params[key]=value;
    }
-   applyFields();
+   applyFields();notifyCameraChanged();
    break;
   case "SERA_PREVIEW_ERROR":
    if(!ready&&bootPromise){failBoot("Godot起動エラー: "+String(data.message||"unknown"));break;}
@@ -253,6 +259,6 @@ window.addEventListener("message",event=>{
  }
 });
 function motionVisible(visible){if(ready)post("MOTION_VISIBLE",{visible:!!visible});}
-window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,restart:restartPreview,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
+window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,restart:restartPreview,camera:cameraState,restoreCamera,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();
