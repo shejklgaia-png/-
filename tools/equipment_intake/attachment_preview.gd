@@ -1,7 +1,8 @@
 extends RefCounted
 ## V3: part-relative connector coordinates. Confirmed mode fits meshes using
 ## committed offsets, while the selected draft point moves independently.
-## Never write animation bones, source meshes or save profiles.
+## Generic preview shifts remain mesh-only; T03 registered shoulder fit is applied by the shared game controller.
+const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const KEYS = ["torso", "arms_l", "arms_r", "legs", "booster", "head", "weapon_r", "weapon_l"]
 const LABELS = {"torso":"T", "arms_l":"L ARM", "arms_r":"R ARM",
     "legs":"HIP", "booster":"BST", "head":"HEAD", "weapon_r":"R WPN", "weapon_l":"L WPN"}
@@ -202,6 +203,19 @@ func capture_frames(edited_slot: String, fit: Transform3D) -> void:
             var parent_mesh: MeshInstance3D = _witness(parent_slot,parent_side,parent_t.origin)
             _make_frame(_frame_id("parent",key),parent_mesh,parent_t,"native_mount")
 
+# Refresh the shared shoulder socket frames after each pose / confirmed edit.
+# Their witness still follows generic preview-only torso mesh shifts, if any.
+func _sync_shared_shoulder_frames() -> void:
+    if not bool(handler.get("r24_motion_active")):
+        return
+    for key in ["arms_l", "arms_r"]:
+        var frame: Node3D = _frame("parent", key)
+        if not is_instance_valid(frame):
+            continue
+        var fitted: Transform3D = handler.call("get_r24_shoulder_frame", key)
+        frame.global_transform = rig.global_transform * fitted
+        connector_kinds[_frame_id("parent", key)] = "model_socket"
+
 func _frame(side: String,key: String) -> Node3D:
     return connector_frames.get(_frame_id(side,key)) as Node3D
 
@@ -232,6 +246,7 @@ func _position_of(point: Node3D) -> Vector3:
 
 func _solve_actual_fit() -> void:
     fit_shifts.clear()
+    _sync_shared_shoulder_frames()
     _set_frame_points()
     # Solve from root to children using independently transformed sockets.
     for key in ["torso","legs","head","arms_l","arms_r","booster","weapon_l","weapon_r"]:
@@ -244,7 +259,7 @@ func _solve_actual_fit() -> void:
             inherited = fit_shifts.get("arms_" + key.right(1),Vector3.ZERO)
         elif key != "torso":
             inherited = fit_shifts.get("torso",Vector3.ZERO)
-        fit_shifts[key] = inherited + _position_of(parent_point) - _position_of(child_point)
+        fit_shifts[key] = AttachmentFit.translation(_position_of(parent_point), _position_of(child_point), inherited)
 
 func _report_actual_points() -> void:
     marker_report.clear()
@@ -269,7 +284,7 @@ func _report_actual_points() -> void:
         marker_report[key] = {"base":committed,"position":edited,"socket":socket,"plug":plug,
             "error_mm":socket.distance_to(plug)*1000.0,"basis":Basis.IDENTITY,
             "edit_frame_world":{"origin":world_origin,"basis":basis},
-            "source_kind":str(connector_kinds.get(_frame_id("child",key),"unknown"))}
+            "source_kind":str(connector_kinds.get(_frame_id(owner_side,key),"unknown"))}
 
 func _axis(value: Variant) -> float:
     if not (value is float or value is int) or not is_finite(float(value)):

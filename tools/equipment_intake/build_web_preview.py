@@ -143,6 +143,7 @@ def reference_database() -> dict:
     catalog = canonical_dictionary("scripts/sera_prototype_catalog.gd", "PROTOTYPES")
     profiles = canonical_dictionary("scripts/sera_part_stats.gd", "PROFILES")
     shares = canonical_dictionary("scripts/sera_part_stats.gd", "WEIGHT_SHARES")
+    registered_ap = canonical_dictionary("scripts/sera_attachment_fit.gd", "REGISTERED_MM")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     parts = {}
     for blueprint, spec in catalog.items():
@@ -164,6 +165,7 @@ def reference_database() -> dict:
                      sha256=hashlib.sha256(raw).hexdigest(), commit=commit,
                      model_name=model.get("name", Path(path).stem),
                      element_count=len(model.get("elements", model.get("parts", []))))
+        entry["registered_attachment_mm"] = registered_ap.get(slot, {}).get(variant, {})
         if path == "assets/grave_h05/mesh.json":
             entry["model_name"] = "GRAVE R13"
             entry["runtime_mesh_sha256"] = hashlib.sha256((ROOT / "assets/grave_h05/mesh.bin").read_bytes()).hexdigest()
@@ -185,6 +187,7 @@ def reference_database() -> dict:
         preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
         native_scene_sha256=scene_sha,
         model_fit={"size":105,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
+    r24["attachment_frame_revision"] = "r24_shoulder_socket_v1"
     # B03 is now a production catalog entry. Preserve the accepted pair.
     bst = parts["booster"]["C"]
     bst_glb_sha = hashlib.sha256((HERE / "bst_s01_r03.glb").read_bytes()).hexdigest()

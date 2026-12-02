@@ -8,6 +8,7 @@ const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
+const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
@@ -46,6 +47,7 @@ var r24_size: float = 105.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm := Vector3(100, 0, -44)
 var r24_waist_mm := Vector3(0, 4, 34)
+var r24_attachment_offsets: Dictionary = AttachmentFit.registered_local("torso", "C")
 # Katana is right-weapon set K: sheath left, exposed blade right.
 var katana_saya_meshes: Array[MeshInstance3D] = []
 # Only the two meshes UNDER Katana_r_saya depict a blade in the sheath.
@@ -133,7 +135,7 @@ func _install_r24_torso() -> void:
 # Nonpersistent preview fit override. The real selection is C in both paths.
 func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
         depth_pct: float = 120.0, shoulder_mm: Vector3 = Vector3(100, 0, -44),
-        waist_mm: Vector3 = Vector3(0, 4, 34)) -> bool:
+        waist_mm: Vector3 = Vector3(0, 4, 34), attachment_offsets: Variant = null) -> bool:
     if enabled and not select_part("torso", "C", false):
         return false
     if not enabled:
@@ -142,6 +144,8 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
     r24_neck = depth_pct
     r24_shoulder_mm = shoulder_mm
     r24_waist_mm = waist_mm
+    if attachment_offsets is Dictionary:
+        r24_attachment_offsets = attachment_offsets.duplicate(true)
     refresh_r24_motion()
     return true
 
@@ -154,9 +158,18 @@ func r24_source_position(bone: Node3D) -> Vector3:
         return r24_motion.source_position(bone)
     return bone.position
 
+# Nonpersistent authoring override; the registered game profile is never mutated.
+func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
+    if r24_motion_active:
+        r24_attachment_offsets = values.duplicate(true)
+        refresh_r24_motion()
+
+func get_r24_shoulder_frame(key: String) -> Transform3D:
+    return r24_motion.shoulder_frame(key, r24_shoulder_mm)
+
 func refresh_r24_motion() -> void:
     if r24_motion_active:
-        r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm)
+        r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
 
 func options_for(slot: String) -> Array:
     if not SLOTS.has(slot):
@@ -221,6 +234,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_neck = 120.0
         r24_shoulder_mm = Vector3(100, 0, -44)
         r24_waist_mm = Vector3(0, 4, 34)
+        r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
     selected[slot] = set_id
     _apply_part_visibility()
     if slot == "torso":

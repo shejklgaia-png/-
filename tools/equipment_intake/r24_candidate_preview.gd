@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared R24 fit and articulation controller for gameplay and authoring.
 ## Only position corrections are reversible; source animation rotations remain authoritative.
 const R24_SCENE = preload("res://tools/equipment_intake/r24_model.scn")
+const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
 var alignment: Basis = Basis(Vector3.UP, PI)
@@ -106,7 +107,21 @@ func relative(name: String) -> Basis:
     var node: Node3D = nodes[name]
     return Basis(rest[name]).inverse() * Basis(node.quaternion)
 
-func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm: Vector3 = Vector3.ZERO, waist_mm: Vector3 = Vector3.ZERO) -> void:
+# Fitted shoulder socket frame: the legacy fitted anchor remains the origin.
+# Axes follow shoulder articulation, not the animated upper-arm swing or camera.
+# Bind orientation is immutable; a motion sample never redefines the AP axes.
+func shoulder_frame(key: String, shoulder_mm: Vector3) -> Transform3D:
+    var suffix: String = "L" if key == "arms_l" else "R"
+    var i: int = 0 if suffix == "L" else 1
+    var sign_x: float = 1.0 if i == 0 else -1.0
+    var group: Node3D = nodes["Shoulder_" + suffix]
+    var anchor := Vector3(0.249 * sign_x, -0.020, -0.010)
+    var legacy: Vector3 = rig_space.global_basis * Vector3(-sign_x * shoulder_mm.x, shoulder_mm.y, -shoulder_mm.z) / 1000.0
+    var origin: Vector3 = sockets[i].to_global(anchor) + legacy
+    var axes: Basis = group.global_basis * Basis(rest["UpperArm_" + suffix])
+    return AttachmentFit.fitted_frame(rig_space, origin, axes)
+
+func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm: Vector3 = Vector3.ZERO, waist_mm: Vector3 = Vector3.ZERO, attachment_offsets: Dictionary = {}) -> void:
     if not valid:
         return
     restore_pose_offsets()
@@ -133,10 +148,14 @@ func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm:
             var arm: Node3D = nodes["UpperArm_"+suffix]
             var group: Node3D = nodes["Shoulder_"+suffix]
             original_bone_positions["Shoulder_"+suffix] = group.position
-            var anchor := Vector3(0.249*sign_x,-0.020,-0.010)
-            # Positive width moves each arm outward; positive Y up, positive depth forward (-Z).
-            var offset: Vector3 = rig_space.global_basis * Vector3(-sign_x*shoulder_mm.x,shoulder_mm.y,-shoulder_mm.z) / 1000.0
-            group.global_position += sockets[i].to_global(anchor)-arm.global_position+offset
+            var key: String = "arms_" + suffix.to_lower()
+            var frame: Transform3D = shoulder_frame(key, shoulder_mm)
+            var local_offset: Vector3 = attachment_offsets.get(key, Vector3.ZERO)
+            var socket_point: Vector3 = AttachmentFit.point(frame, local_offset)
+            var plug_point: Vector3 = rig_space.to_local(arm.global_position)
+            # Move the actual shoulder hierarchy: hand, weapon and its bone-driven
+            # hit/FX consumers follow. Restoring the animation pose prevents drift.
+            group.global_position += rig_space.global_basis * AttachmentFit.translation(socket_point, plug_point)
     if move_bones:
         var neck: Node3D = nodes["Neck"]
         original_bone_positions["Neck"] = neck.position
