@@ -435,3 +435,6 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 
 ## V4.6 機構先行・外装包絡設計（R7独立試作）
 `mechanism_first.py CONFIG DESIGN` は機構の役割、軸、断面、支持接触、理由を明示した設計から中空軸受・非均一断面駆動体・レールを全Quad化。接続グラフ、包絡範囲、非許可AABB体積重複、正体積、平面性・凸性を検査。機構の区間包絡からクリアランス・軸方向肉厚を加味した外装断面案を算出し、各区間で機構の包絡を収め、静的関節禁止領域を侵さないことを確認。外装案はレポートに保持し、実GLBに含めない。verify_frameは封印と実Blender IDを照合。機構の形状階層審査・実接触・装着支持構造を承認するまで外装制作を保留。R7は独立した代理機構で既存腕・R6を変更しない。関節軸・寸法・範囲は仮定、実腕適合、連続可動、支持強度、配線連通、任意曲面の自動外装化は未対応。ゲームCI・画像生成なし。
+
+## V5 三面図からの原本Quad復元・実レンダー比較
+`orthographic_v5.py prepare REFERENCE_JSON TEMPLATE_JSON OUTPUT_JSON` は正面・右・上の校正座標、明示対応点とQuad面、共有座標・固定座標、観測重みから形状を復元。全座標の根拠・再投影誤差・特徴線の実辺対応・平面性・凸性・閉鎖性・正体積を記録。任意の未観測軸を推測しない。既存wireframe_guidesは維持。\n`benchmark R7_DIR REFERENCE_JSON` は封印済みR7の実Blender投影点から制御入力を作る（隠れ頂点の対応・面構成・共有座標群が既知。XYZそのものを入力せず、1μmグリッドを使う）。`review REFERENCE_JSON R7_DIR OUTPUT_DIR RECEIPT_JSON` は実GLB/原本ID照合、同カメラ実画像のalpha輪郭IoU・欠落/過剰画素・頂点再投影誤差・特徴辺の角度誤差を測定し、未入力の斜め背面も比較。閾値は制御実験専用（IoU≥.98、最大点誤差≤.1px、最大辺角度差≤.25°）。実設定画・透視図・自動部品認識・不可視面推定・美観合格を保証しない。新規階層審査と旧版保持を維持。
