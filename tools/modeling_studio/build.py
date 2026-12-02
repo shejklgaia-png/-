@@ -51,15 +51,26 @@ def material(name, spec):
     return mat
 
 
-def mesh(name, verts, faces):
+def mesh(name, verts, faces, preserve_winding=False):
     data = bpy.data.meshes.new(name)
     data.from_pydata(verts, [], faces)
     data.update()
     bm = bmesh.new()
     try:
         bm.from_mesh(data)
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        bm.to_mesh(data)
+        if preserve_winding:
+            # Explicit, closed, already-oriented authored quads must not be
+            # flipped by the heuristic normal recalculation on concave shells.
+            bm.normal_update()
+            if (not bm.faces or any(len(f.verts) != 4 or f.calc_area() <= 1e-12 for f in bm.faces)
+                    or any(not e.is_manifold or not e.is_contiguous for e in bm.edges)
+                    or any(not v.link_faces for v in bm.verts)
+                    or bm.calc_volume(signed=True) <= 0):
+                raise ValueError("invalid authored winding: " + name)
+            # Keep the original from_pydata face order and coordinates intact.
+        else:
+            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+            bm.to_mesh(data)
     finally:
         bm.free()
     data.update()
@@ -234,7 +245,7 @@ def shape(name, spec):
         verts, faces, guide = solve_wireframe(spec)
         obj = wireframe_surface(name, verts, faces)
     elif kind == "mesh":
-        obj = mesh(name, spec["vertices"], spec["faces"])
+        obj = mesh(name, spec["vertices"], spec["faces"], preserve_winding=spec.get("preserve_authored_winding") is True)
     else:
         raise ValueError("unknown shape: "+kind)
     obj.location = spec.get("location", (0,0,0))
