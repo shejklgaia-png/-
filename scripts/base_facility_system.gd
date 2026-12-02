@@ -5,6 +5,8 @@ const PlacementStore = preload("res://scripts/sera_placement_store.gd")
 signal power_board_requested
 const BaseMaterials = preload("res://scripts/sera_base_materials.gd")
 const ScrapRecovery = preload("res://scripts/sera_scrap_recovery.gd")
+const RecoveryEconomy = preload("res://scripts/sera_validation_economy.gd")
+var recovery_goal_bonus: int = 2
 var recovery_boss: String = "bittaran"
 var recovery_plan: Array = []
 var recovery_notice: String = ""
@@ -2508,9 +2510,36 @@ func _recovery_change(id: String, index: int, shift: int) -> void:
     _render_recovery(true)
 
 func _recovery_save() -> void:
-    recovery_notice = ("保存しました" if SeraSave.set_scrap_recovery_plan(recovery_boss, recovery_plan)
+    recovery_notice = ("回収工程を保存しました" if SeraSave.set_scrap_recovery_plan(recovery_boss, recovery_plan)
         else "保存できません。セーブデータを確認してください。")
     _render_recovery(true)
+
+func _recovery_set_goal(bonus: int) -> void:
+    recovery_goal_bonus = clampi(bonus,1,2)
+    _render_recovery(true)
+
+func _recovery_reward_base() -> int:
+    # V8 direct victory scrap, excluding part-break, first-win and GRID.
+    # For normal mode or virtual targets this is an explicitly marked example.
+    return int(RecoveryEconomy.BASE_REWARD[0])
+
+func _recovery_hint(id: String, state: Dictionary) -> String:
+    match id:
+        "discharge":
+            return "精密解体の電力損失を防ぐ" if float(state["charge"]) > 0.0 and float(state["electronics"]) > 0.0 else "残留電力なし・効果小"
+        "cool":
+            return "精密解体・圧壊の熱損失を防ぐ" if float(state["heat"]) > 0.0 and float(state["composite"]) > 0.0 else "残留熱なし・効果小"
+        "cut":
+            return "装甲を回収・内部を全開放"
+        "joint":
+            return "先に装甲切断で関節を露出" if float(state["exposure"]) < 0.99 else "露出した関節を回収"
+        "precision":
+            return "先に装甲切断で内部を露出" if float(state["exposure"]) < 0.99 else "関節・電子・複合材を回収"
+        "crush":
+            return "全体を破砕・一部を損失"
+        "sort":
+            return "破片を回収" if float(state["fragments"]) > 0.001 else "破片がないため効果なし"
+    return ""
 
 func _recovery_inspect(index: int) -> void:
     recovery_inspect_stage = index
@@ -2748,35 +2777,61 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             choice.add_theme_color_override("font_disabled_color", Color("#e3eff3"))
 
     var overview := _recovery_panel(modal_actions, "#83cbd0")
-    _recovery_text(overview, "02  回収結果の予測", 18, "#90b9c8")
+    var base: int = _recovery_reward_base()
+    var predicted: int = ScrapRecovery.preview_scrap(base,recovery_boss,recovery_plan)
+    var saved: int = ScrapRecovery.preview_scrap(base,recovery_boss,SeraSave.get_scrap_recovery_plan(recovery_boss))
+    var goal: int = base + recovery_goal_bonus
+    var live: bool = SeraSave.validation_mode and recovery_boss == "bittaran"
+    _recovery_text(overview, "02  目的：汎用スクラップを増やす", 20, "#90b9c8")
+    var intro := _recovery_text(overview, "次の討伐の基礎報酬に加算。他の素材や固有素材は変化しません。", 16, "#a0b8c3")
+    intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    if not live:
+        var sample := _recovery_text(overview, "参考計算：基礎%d個の場合（この対象・モードの報酬には未反映）" % base,16,"#e4b36d")
+        sample.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var stock: Dictionary = SeraSave.get_material_inventory()
+    _recovery_text(overview,"倉庫所持  %d個" % int(stock.get("scrap_low",0)),18,"#a0b8c3")
     var stats := HBoxContainer.new()
     overview.add_child(stats)
-    _recovery_stat(stats, "回収効率", "%.1f%%" % (float(result["efficiency"]) * 100.0), "#e1edf0")
-    _recovery_stat(stats, "報酬増加率", "+%.1f%%" % (float(result["bonus"]) * 100.0), "#90e0db")
-    _recovery_stat(stats, "100個の場合", "%d個" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
-    _recovery_meter(overview, float(result["efficiency"]) * 100.0, "#73c5cc")
-    _recovery_text(overview, "シミュレーション中（戦闘報酬には未反映）", 15, "#a0b8c3")
+    _recovery_stat(stats,"基礎報酬","%d個" % base,"#e1edf0")
+    _recovery_stat(stats,"回収加算","+%d個" % (predicted-base),"#90e0db")
+    _recovery_stat(stats,"合計予測","%d個" % predicted,"#90e0db")
+    var goal_row := HBoxContainer.new()
+    overview.add_child(goal_row)
+    for bonus in [1,2]:
+        var target_button := _recovery_button(goal_row,"目標 %d個 (+%d)" % [base+bonus,bonus],_recovery_set_goal.bind(bonus),bonus==recovery_goal_bonus)
+        if bonus == recovery_goal_bonus:
+            target_button.add_theme_stylebox_override("disabled",LaboSkin.terminal_segment_style("selected"))
+            target_button.add_theme_color_override("font_disabled_color",Color("#e3eff3"))
+    var needed: float = float(recovery_goal_bonus) / (float(base) * ScrapRecovery.MAX_BONUS) * 100.0
+    var efficiency: float = float(result["efficiency"]) * 100.0
+    var goal_text := _recovery_text(overview,"目標達成" if predicted >= goal else "目標まであと %d個（回収率 %.0f%% が必要）" % [goal-predicted,needed],18,"#90e0db" if predicted>=goal else "#e4b36d")
+    goal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _recovery_meter(overview,efficiency / needed * 100.0,"#73c5cc",12)
+    var threshold := _recovery_text(overview,"回収率 %.1f%%  /  目標 %.0f%%" % [efficiency,needed],15,"#a0b8c3")
+    threshold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var current := _recovery_text(overview,("次の討伐に適用：%d個" if live else "保存済み構成の参考値：%d個") % saved,18,"#e1edf0")
+    current.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var saved_note := _recovery_text(overview,"部位破壊・初回・GRID報酬は別枠。工程を保存すると予測を適用。" if live else "工程保存は可能。現在は参考計算のみ。",15,"#a0b8c3")
+    saved_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var overview_actions := HBoxContainer.new()
     overview.add_child(overview_actions)
-    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else "工程を編集・保存できます", 16, "#90b9c8")
+    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else ("編集中・未保存" if recovery_plan != SeraSave.get_scrap_recovery_plan(recovery_boss) else "保存済み"), 16, "#90b9c8")
     save_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     save_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     save_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    var quick_save := _recovery_button(overview_actions, "工程を保存", _recovery_save, false, 48.0)
+    var quick_save := _recovery_button(overview_actions,"工程を保存",_recovery_save,false,54.0)
     quick_save.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     quick_save.custom_minimum_size.x = 156.0
-
-    _recovery_structure(modal_actions, profile, before_state, state, stage_name)
 
     var process := _recovery_panel(modal_actions)
     var process_header := HBoxContainer.new()
     process.add_child(process_header)
     var heading := _recovery_text(process_header, "03  解体する順番", 18, "#90b9c8")
     heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _recovery_text(process_header, "%d/%d 枠   C%d/%d" % [recovery_plan.size(),
+    _recovery_text(process_header, "%d/%d 枠   作業量 %d/%d" % [recovery_plan.size(),
         ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8")
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
-    var guide := _recovery_text(process, "① → ② → ③ → ④ の順に解体。ピースをタップして選択。", 16, "#a0b8c3")
+    var guide := _recovery_text(process, "① → ② → ③ → ④ の順。作業量は工程を組む制限で、EPや素材の消費ではありません。", 16, "#a0b8c3")
     guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var lane := GridContainer.new()
     lane.columns = 2
@@ -2791,7 +2846,9 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             continue
         var id: String = str(recovery_plan[i])
         var entry: Dictionary = log[i]
-        var tile := _recovery_piece(lane, id, "%02d  %s\n回収 +%.1f" % [i + 1, ScrapRecovery.STEPS[id]["name"], entry["gain"]], _recovery_inspect.bind(i), false, selected)
+        var stage_plan: Array = recovery_plan.slice(0,i+1)
+        var stage_reward: int = ScrapRecovery.preview_scrap(base,recovery_boss,stage_plan)
+        var tile := _recovery_piece(lane, id, "%02d  %s\n報酬 %d個まで" % [i + 1, ScrapRecovery.STEPS[id]["name"],stage_reward], _recovery_inspect.bind(i), false, selected)
         tile.tooltip_text = str(RECOVERY_PIECE_EFFECT[id])
     if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
         var index: int = recovery_inspect_stage
@@ -2817,7 +2874,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
 
     var palette := _recovery_panel(modal_actions)
     _recovery_text(palette, "04  解体ピースを選択", 18, "#90b9c8")
-    var add_guide := _recovery_text(palette, "ピースをタップして空き枠にはめる。回収＋は追加時の予測。", 15, "#a0b8c3")
+    var add_guide := _recovery_text(palette, "選んだ工程を末尾に追加。報酬が増えない工程も、後の解体を助けます。", 15, "#a0b8c3")
     add_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var grid := GridContainer.new()
     grid.columns = 2
@@ -2832,15 +2889,15 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var status: String = "装着済" if used else ("空き枠なし" if no_slot else ("コスト不足" if over_budget else str(RECOVERY_PIECE_EFFECT[id])))
         var available: bool = not used and not no_slot and not over_budget
         var label: String = "%s  C%d" % [spec["name"], spec["cost"]]
-        if available and id not in ["discharge", "cool"]:
+        if available:
             var candidate: Array = recovery_plan.duplicate()
             candidate.append(id)
-            var estimate: Dictionary = ScrapRecovery.evaluate(recovery_boss, candidate)
-            var gain: float = (float(estimate["efficiency"]) - float(result["efficiency"])) * 100.0
-            status = "%s\n回収 +%.1f" % [RECOVERY_PIECE_EFFECT[id], gain]
+            var next_reward: int = ScrapRecovery.preview_scrap(base,recovery_boss,candidate)
+            status = "%s\n報酬 %d→%d個" % [_recovery_hint(id,final_state),predicted,next_reward]
         var button := _recovery_piece(grid, id, "%s\n%s" % [label, status], _recovery_change.bind(id, -1, 0), not available, false, 88.0)
         button.tooltip_text = str(spec["hint"])
 
+    _recovery_structure(modal_actions, profile, before_state, state, stage_name)
     var state_panel := _recovery_panel(modal_actions)
     var state_header := HBoxContainer.new()
     state_panel.add_child(state_header)
@@ -2888,7 +2945,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _sync_section_tabs()
     terminal_code.text = "RCV / 01"
     module_caption.text = "解体工程設定 / SCRAP RECOVERY"
-    module_status.text = "SIMULATION"
+    module_status.text = "REWARD LINKED" if live else "SIMULATION"
     if preserve_scroll:
         call_deferred("_recovery_restore_scroll", scroll_before)
 
