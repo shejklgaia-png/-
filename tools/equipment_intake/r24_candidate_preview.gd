@@ -109,28 +109,33 @@ func relative(name: String) -> Basis:
     var node: Node3D = nodes[name]
     return Basis(rest[name]).inverse() * Basis(node.quaternion)
 
-# Fitted shoulder socket frame: the legacy fitted anchor remains the origin.
-# Axes follow shoulder articulation, not the animated upper-arm swing or camera.
-# Bind orientation is immutable; a motion sample never redefines the AP axes.
+# The physical socket is the authoritative moving frame. Calibrate against
+# the neutral rig once mathematically, not against the current upper-arm pose.
+# V4 offsets retain their neutral axes and millimetres across all motions.
+func _socket_pose_delta(i: int) -> Basis:
+    var neutral: Basis = Basis(rest["Waist"]) * alignment * socket_bind_bases[i]
+    var current: Basis = (rig_space.global_basis.inverse() * sockets[i].global_basis).orthonormalized()
+    return (current * neutral.inverse()).orthonormalized()
+
 func shoulder_frame(key: String, shoulder_mm: Vector3) -> Transform3D:
     var suffix: String = "L" if key == "arms_l" else "R"
     var i: int = 0 if suffix == "L" else 1
     var sign_x: float = 1.0 if i == 0 else -1.0
-    var group: Node3D = nodes["Shoulder_" + suffix]
     var anchor := Vector3(0.249 * sign_x, -0.020, -0.010)
-    var legacy: Vector3 = rig_space.global_basis * Vector3(-sign_x * shoulder_mm.x, shoulder_mm.y, -shoulder_mm.z) / 1000.0
-    var origin: Vector3 = sockets[i].to_global(anchor) + legacy
-    var axes: Basis = group.global_basis * Basis(rest["UpperArm_" + suffix])
-    return AttachmentFit.fitted_frame(rig_space, origin, axes)
+    var delta: Basis = _socket_pose_delta(i)
+    # The legacy fit displacement is calibrated in neutral rig axes. Rotate
+    # it with the actual girdle, without scaling its fitted millimetres.
+    var legacy := Vector3(-sign_x * shoulder_mm.x, shoulder_mm.y, -shoulder_mm.z) / 1000.0
+    var origin: Vector3 = sockets[i].to_global(anchor) + rig_space.global_basis * (delta * legacy)
+    var neutral_axes: Basis = Basis(rest["Waist"]) * Basis(rest["Torso"]) * Basis(rest["Chest"]) * Basis(rest["Shoulder_" + suffix]) * Basis(rest["UpperArm_" + suffix])
+    return Transform3D((delta * neutral_axes).orthonormalized(), rig_space.to_local(origin))
 
-# Actual moving girdle orientation, relative to the neutral game frame.
-# Keep the registered AP V4 position frame separate for existing saved offsets.
+# A03's stationary mating ring uses the same physical socket pose delta.
 func shoulder_rotation(key: String) -> Basis:
     var i: int = 0 if key == "arms_l" else 1
     if not valid or socket_bind_bases.size() != 2:
         return Basis.IDENTITY
-    var current: Basis = (rig_space.global_basis.inverse() * sockets[i].global_basis).orthonormalized()
-    return (current * socket_bind_bases[i].inverse() * alignment.inverse()).orthonormalized()
+    return (_socket_pose_delta(i) * Basis(rest["Waist"])).orthonormalized()
 
 func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm: Vector3 = Vector3.ZERO, waist_mm: Vector3 = Vector3.ZERO, attachment_offsets: Dictionary = {}) -> void:
     if not valid:
