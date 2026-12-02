@@ -9,7 +9,7 @@ function mountCandidate(p){
  const title=document.createElement("div");title.textContent="新規登録候補 / "+p.blueprint_id+" "+p.name;
  const back=document.createElement("a");back.href=location.pathname;back.textContent="共通装備設定に戻る";
  header.replaceChildren(title,back);
- for(const el of [...document.body.children])if(el!==header&&el.tagName!=="SCRIPT")el.hidden=true;
+ for(const el of [...document.body.children])if(el!==header&&el.tagName!=="SCRIPT"){el.hidden=true;el.style.setProperty("display","none","important");}
  const section=document.createElement("section");section.style.cssText="width:100%;max-width:100%;margin:0;display:flex;flex-direction:column;height:calc(100dvh - 60px);";
  const notice=document.createElement("p");notice.style.cssText="margin:4px 12px;font-size:12px;color:#abc0cb";notice.textContent="新規登録前・両腕専用プレビュー（Godot全身未対応）";
  const direct=document.createElement("a");direct.href=p.url;direct.textContent="専用設定を直接開く";direct.style.cssText="margin:2px 12px;font-size:12px";
