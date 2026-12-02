@@ -359,7 +359,7 @@ func _apply_preview_standing_pose() -> void:
     active_full_body_pose = "NEXUS_fallback"
 
 
-func _sample_r24_motion() -> bool:
+func _sample_r24_motion(defer_attachment_fit: bool = false) -> bool:
     if view_mode != "body" or not R24_MOTION_CLIPS.has(r24_motion_clip):
         return false
     var animations: Dictionary = rig.get("animations")
@@ -400,7 +400,8 @@ func _sample_r24_motion() -> bool:
     elif sliding:
         handler.call("apply_slide_leg_ik", 1.0)
     rig.call("_enforce_leg_hinge_constraints")
-    handler.call("refresh_r24_motion")
+    if not defer_attachment_fit:
+        handler.call("refresh_r24_motion")
     active_full_body_pose = wanted
     return true
 
@@ -450,8 +451,10 @@ func _process(delta: float) -> void:
             else:
                 r24_motion_phase = 1.0
     attachments.restore()
-    _sample_r24_motion()
-    f1.sample_pose(str(selected.get("arms")) == "C")
+    # Native AP application samples the fitted torso and A03 exactly once,
+    # after all animation, adaptive motion and hinge constraints are resolved.
+    var native_fit: bool = attachments.active and attachments.actual_contract and attachments.confirmed_mode and handler.has_method("set_preview_attachment_owners")
+    _sample_r24_motion(native_fit)
     attachments.apply()
     r24_motion_report_clock += delta
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
@@ -533,7 +536,7 @@ func _apply_equipment() -> void:
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Keep body framing unchanged when only editing_slot changes. Motion
     # scrubbing does not make the entire character appear to change scale.
-    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm,f1_size,r24_motion_clip,attachments.owner_offsets.duplicate(true)]
+    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm,f1_size]
     if view_mode != "body" or signature != body_frame_signature or assembly_sizes.is_empty():
         motion_frame_valid = false
     body_frame_signature = signature
