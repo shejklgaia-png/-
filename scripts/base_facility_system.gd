@@ -2598,6 +2598,72 @@ func _recovery_hint(id: String, state: Dictionary) -> String:
             return "破片を回収" if float(state["fragments"]) > 0.001 else "破片がないため効果なし"
     return ""
 
+# Read the actual before/after states from the same evaluator that pays rewards.
+# Percentages describe the simulated wreck, not inventory item counts.
+func _recovery_state_percent(state: Dictionary, key: String) -> int:
+    return roundi(float(state.get(key,0.0))*100.0)
+
+func _recovery_remaining_percent(state: Dictionary, keys: Array) -> int:
+    var profile: Dictionary = ScrapRecovery.BOSSES[recovery_boss]
+    var total: float = 0.0
+    var remaining: float = 0.0
+    for key in keys:
+        total += float(profile.get(key,0.0))
+        remaining += float(state.get(key,0.0))
+    return roundi(100.0*remaining/total) if total>0.0 else 0
+
+func _recovery_step_effect(id: String, before: Dictionary, after: Dictionary) -> String:
+    match id:
+        "discharge":
+            return "電力%d→%d%%" % [_recovery_state_percent(before,"charge"),_recovery_state_percent(after,"charge")]
+        "cool":
+            return "熱%d→%d%%" % [_recovery_state_percent(before,"heat"),_recovery_state_percent(after,"heat")]
+        "cut":
+            return "露出%d→%d%%" % [_recovery_state_percent(before,"exposure"),_recovery_state_percent(after,"exposure")]
+        "joint":
+            return "関節残%d→%d%%" % [_recovery_remaining_percent(before,["joint"]),_recovery_remaining_percent(after,["joint"])]
+        "precision":
+            return "内部残%d→%d%%" % [_recovery_remaining_percent(before,["joint","electronics","composite"]),_recovery_remaining_percent(after,["joint","electronics","composite"])]
+        "crush","sort":
+            var gain: float = float(after["recovered_by"]["scrap"])-float(before["recovered_by"]["scrap"])
+            return "廃材回収+%.1fpt" % gain if gain>0.001 else "回収なし"
+    return ""
+
+func _recovery_step_reason(id: String, before: Dictionary, after: Dictionary) -> String:
+    match id:
+        "discharge":
+            if float(before["electronics"])<=0.001:
+                return "電子部品が残っていないため保護対象なし"
+            return "精密解体前に放電すると電子の損失を防げる"
+        "cool":
+            if float(before["composite"])<=0.001:
+                return "複合材が残っていないため保護対象なし"
+            return "精密解体前に冷却すると有機材の損失を防げる"
+        "cut":
+            return "装甲を回収し、関節・内部材を取り出しやすくする"
+        "joint":
+            if float(before["joint"])<=0.001:
+                return "回収できる関節が残っていない"
+            return "先に装甲切断すると回収できる関節が増える" if float(before["exposure"])<0.99 else "露出した関節を金属として回収する"
+        "precision":
+            if float(before["joint"])+float(before["electronics"])+float(before["composite"])<=0.001:
+                return "内部材が残っていないため回収できない"
+            if float(before["exposure"])<0.99:
+                return "先に装甲切断すると内部材の回収量が増える"
+            if recovery_family=="electronics" and float(before["charge"])>0.0 and float(before["electronics"])>0.0:
+                return "先に放電すると電子の損失を減らせる"
+            if recovery_family=="organic" and float(before["heat"])>0.0 and float(before["composite"])>0.0:
+                return "先に冷却すると有機材の損失を減らせる"
+            return "露出した関節・電子・有機材を回収する"
+        "crush":
+            return "残りの部材を廃材化。精密回収はできなくなる" if float(before["armor"])+float(before["joint"])+float(before["electronics"])+float(before["composite"])>0.001 else "破砕できる部材が残っていない"
+        "sort":
+            return "破片を廃材として回収する" if float(before["fragments"])>0.001 else "先に切断や圧壊で破片を作る必要がある"
+    return ""
+
+func _recovery_result_score(result: Dictionary) -> float:
+    return (ScrapRecovery.goal_score(recovery_boss,recovery_family,result) if SeraSave.validation_mode else float(result["efficiency"]))*100.0
+
 func _recovery_inspect(index: int) -> void:
     recovery_inspect_stage = index
     _render_recovery(true)
@@ -2831,6 +2897,9 @@ var recovery_drag_origin := Vector2.ZERO
 var recovery_drag_point := Vector2.ZERO
 var recovery_drag_ghost: PanelContainer
 var recovery_drag_reward_label: Label
+var recovery_drag_effect_label: Label
+var recovery_drag_reason_label: Label
+var recovery_drag_preview_target: int = -999
 var recovery_drag_moved: bool = false
 var recovery_drag_scroll_fraction: float = 0.0
 
@@ -2852,6 +2921,9 @@ func _recovery_drag_reset() -> void:
         recovery_drag_ghost.queue_free()
     recovery_drag_ghost = null
     recovery_drag_reward_label = null
+    recovery_drag_effect_label = null
+    recovery_drag_reason_label = null
+    recovery_drag_preview_target = -999
     recovery_drag_source = {}
     recovery_drag_finger = -2
     recovery_drag_moved = false
@@ -2905,7 +2977,7 @@ func _recovery_drag_start_ghost() -> void:
     style.content_margin_bottom = 5.0
     recovery_drag_ghost.add_theme_stylebox_override("panel", style)
     modal.add_child(recovery_drag_ghost)
-    recovery_drag_ghost.custom_minimum_size = Vector2(190, 64)
+    recovery_drag_ghost.custom_minimum_size = Vector2(minf(390.0,modal.size.x-20.0), 104)
     var row := HBoxContainer.new()
     row.mouse_filter = Control.MOUSE_FILTER_IGNORE
     recovery_drag_ghost.add_child(row)
@@ -2918,9 +2990,13 @@ func _recovery_drag_start_ghost() -> void:
     row.add_child(icon)
     var ghost_text := VBoxContainer.new()
     ghost_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    ghost_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(ghost_text)
     _recovery_text(ghost_text, str(ScrapRecovery.STEPS[id]["name"]), 19, "#e1edf0")
     recovery_drag_reward_label = _recovery_text(ghost_text,"配置先を選択",17,"#90e0db")
+    recovery_drag_effect_label = _recovery_text(ghost_text,"",17,"#e1edf0")
+    recovery_drag_reason_label = _recovery_text(ghost_text,"",15,"#a0b8c3")
+    recovery_drag_preview_target = -999
     var source: Button = recovery_drag_source["button"] as Button
     source.modulate = Color(0.55, 0.65, 0.7, 0.65)
 
@@ -2944,12 +3020,26 @@ func _recovery_drag_feedback() -> void:
         recovery_drop_tray.modulate = Color("#ffd1a8") if target == -1 and source_index >= 0 else Color.WHITE
     var valid: bool = target != -2 and _recovery_drag_valid(id, source_index, target, _recovery_drag_candidate(id, source_index, target))
     recovery_drag_ghost.modulate = Color.WHITE if valid else Color("#c5ccd2")
-    if is_instance_valid(recovery_drag_reward_label):
+    if is_instance_valid(recovery_drag_reward_label) and recovery_drag_preview_target!=target:
+        recovery_drag_preview_target = target
         if valid:
             var candidate: Array = _recovery_drag_candidate(id,source_index,target)
-            recovery_drag_reward_label.text = "報酬 %d → %d個" % [_recovery_preview(recovery_plan),_recovery_preview(candidate)]
+            var current: Dictionary = ScrapRecovery.evaluate(recovery_boss,recovery_plan)
+            var preview: Dictionary = ScrapRecovery.evaluate(recovery_boss,candidate)
+            recovery_drag_reward_label.text = "報酬 %d→%d個 / 回収 %.0f→%.0f%%" % [_recovery_preview(recovery_plan),_recovery_preview(candidate),_recovery_result_score(current),_recovery_result_score(preview)]
+            if target>=0:
+                var index: int = candidate.find(id)
+                var before: Dictionary = ScrapRecovery.evaluate(recovery_boss,candidate.slice(0,index))["state"]
+                var after: Dictionary = preview["log"][index]["state"]
+                recovery_drag_effect_label.text = _recovery_step_effect(id,before,after)
+                recovery_drag_reason_label.text = _recovery_step_reason(id,before,after)
+            else:
+                recovery_drag_effect_label.text = "工程を取り外す"
+                recovery_drag_reason_label.text = "残りの工程で報酬を再計算"
         else:
-            recovery_drag_reward_label.text = "配置先を選択"
+            recovery_drag_reward_label.text = "配置先を選択" if target==-2 else "配置不可"
+            recovery_drag_effect_label.text = ""
+            recovery_drag_reason_label.text = ""
 
 func _recovery_drag_input(event: InputEvent) -> bool:
     if page != "recovery" or active_key != "SCRAP_COLLECTOR" or not is_menu_open():
@@ -3278,6 +3368,10 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(overview,saved_line,16,"#e4b36d" if dirty or not live else "#90e0db")
         var process := _recovery_panel(modal_actions,"#55798a",7)
         _recovery_text(process,"02  解体順   %d/4   作業 %d/9" % [recovery_plan.size(),ScrapRecovery.cost(recovery_plan)],19,"#90b9c8")
+        var final_state: Dictionary = result["state"]
+        _recovery_text(process,"露出%d%% / 電力%d%% / 熱%d%% / 破片%.1f" % [_recovery_state_percent(final_state,"exposure"),_recovery_state_percent(final_state,"charge"),_recovery_state_percent(final_state,"heat"),float(final_state["fragments"])],16,"#a0b8c3")
+        var initial_state: Dictionary = ScrapRecovery.evaluate(recovery_boss,[])["state"]
+        var stage_log: Array = result["log"]
         # One vertical column: top-to-bottom is the actual execution order.
         var lane := _recovery_grid(process,1)
         var lane_width: float = minf(420.0,get_viewport().get_visible_rect().size.x * 0.72)
@@ -3291,10 +3385,18 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 continue
             var id: String = str(recovery_plan[i])
             var stage_reward: int = _recovery_preview(recovery_plan.slice(0,i+1))-base
-            var tile := _recovery_piece(lane,id,"%d  %s   +%d" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,52.0,true)
+            var stage_before: Dictionary = initial_state if i==0 else stage_log[i-1]["state"]
+            var stage_after: Dictionary = stage_log[i]["state"]
+            var effect: String = _recovery_step_effect(id,stage_before,stage_after)
+            var tile := _recovery_piece(lane,id,"%d %s  +%d\n%s" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward,effect],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,52.0,true)
+            tile.tooltip_text = _recovery_step_reason(id,stage_before,stage_after)
             recovery_drop_slots.append(tile)
             _recovery_drag_register(tile,id,i)
         var selected_stage: bool = recovery_inspect_stage>=0 and recovery_inspect_stage<recovery_plan.size()
+        if selected_stage:
+            var before: Dictionary = initial_state if recovery_inspect_stage==0 else stage_log[recovery_inspect_stage-1]["state"]
+            var after: Dictionary = stage_log[recovery_inspect_stage]["state"]
+            _recovery_text(process,_recovery_step_reason(str(recovery_plan[recovery_inspect_stage]),before,after),16,"#90e0db")
         var tray := _recovery_button(process,"選択を外す / ここへ戻す" if selected_stage else "ここへ戻すと取り外し",_recovery_remove_selected,false,38.0)
         recovery_drop_tray = tray
         tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -3314,19 +3416,24 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             var used: bool = recovery_plan.has(id)
             var available: bool = not used and recovery_plan.size()<ScrapRecovery.MAX_STEPS and ScrapRecovery.cost(recovery_plan)+int(spec["cost"])<=ScrapRecovery.BUDGET
             var detail_text: String = "配置済" if used else ("配置不可" if not available else "")
+            var caption: String = "%s C%d" % [spec["name"],spec["cost"]]
+            var reason: String = str(spec["hint"])
             if available:
                 var candidate: Array = recovery_plan.duplicate()
                 candidate.append(id)
+                var next: Dictionary = ScrapRecovery.evaluate(recovery_boss,candidate)
                 var next_bonus: int = _recovery_preview(candidate)-base
-                detail_text = "%s +%d" % [RECOVERY_SHORT_HINTS[id],next_bonus]
-            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,60.0,true)
+                detail_text = _recovery_step_effect(id,final_state,next["state"])
+                caption += " +%d" % next_bonus
+                reason = _recovery_step_reason(id,final_state,next["state"])
+            var tile := _recovery_piece(pieces,id,"%s\n%s" % [caption,detail_text],Callable(),not available,false,60.0,true)
             tile.add_theme_constant_override("icon_max_width",30)
             tile.add_theme_font_size_override("font_size",18 if viewport_width >= 540.0 else 16)
-            tile.tooltip_text = str(spec["hint"])
+            tile.tooltip_text = reason
             recovery_palette_tiles.append(tile)
             if available:
                 _recovery_drag_register(tile,id,-1)
-        _recovery_text(palette,"+数値：追加後の回収個数",15,"#a0b8c3")
+        _recovery_text(palette,"C：作業量 / +：配置後の追加報酬 / pt：回収指標の変化",15,"#a0b8c3")
     _sync_section_tabs()
     terminal_code.text = "RCV / 01"
     module_caption.text = "SCRAP RECOVERY"
