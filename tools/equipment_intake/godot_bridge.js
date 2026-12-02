@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id);
 const NAMESPACE="SERA_EQUIPMENT_GODOT_V1";
 const DEFAULT_CAMERA={yaw:160,pitch:-18,roll:0,zoom:1,panX:0,panY:0,outlinePx:3};
 const params={...DEFAULT_CAMERA};
+let externalVersion=0;
+const modelCache=new Map();
+const loadedCandidates=new Map();
 let ready=false,seq=0,renderQueue=Promise.resolve(),engineSlots=null,attachmentVersion=0,fullBodyMotionVersion=0,attachmentLiveVersion=0;
 let bootPromise=null,bootResolve=null,bootReject=null,bootTimer=0,pingTimer=0,bootGeneration=0,bootFailed=false,renderEpoch=0;
 let queuedAttachment=null,attachmentBusy=false;
@@ -54,7 +57,7 @@ async function engineReady(){
 function restartPreview(){
  ++renderEpoch;++bootGeneration;stopBootTimers();
  if(bootReject)bootReject(Error("3Dプレビューを再起動します。"));
- bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;queuedAttachment=null;attachmentBusy=false;
+ bootPromise=bootResolve=bootReject=null;ready=false;bootFailed=false;engineSlots=null;externalVersion=0;loadedCandidates.clear();queuedAttachment=null;attachmentBusy=false;
  for(const item of pending.values())item.reject(Error("3Dプレビュー再起動"));pending.clear();
  renderQueue=Promise.resolve();
  const iframe=$("godotPreview");if(iframe)iframe.src="about:blank";
@@ -97,12 +100,33 @@ function response(seqExpected,type){
   pending.set(seqExpected,{type,resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}});
  });
 }
+async function ensureCandidate(slot,variant){
+ const key=slot+"/"+variant,p=window.SERA_INTAKE_EXTERNAL?.get(key);
+ if(!p)return;
+ if(externalVersion!==1)throw Error("外部候補の読込には新しいGodot基盤が必要です");
+ if(loadedCandidates.get(key)===p.sha256)return;
+ let raw=modelCache.get(p.sha256);
+ if(!raw){
+  const response=await fetch(p.url,{cache:"force-cache"});
+  if(!response.ok)throw Error("モデル取得失敗 HTTP "+response.status);
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength>5000000)throw Error("外部モデル容量超過");
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
+  if(actual!==p.sha256)throw Error("外部モデルSHA-256不一致");
+  raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);modelCache.set(p.sha256,raw);
+ }
+ const id=++seq,wait=response(id,"SERA_PREVIEW_CANDIDATE_LOADED");
+ post("LOAD_CANDIDATE",{seq:id,entry:p,model:raw});
+ const result=await wait;engineSlots=result.slots||engineSlots;loadedCandidates.set(key,p.sha256);
+}
 function runSerialized(data){
  // Prevent an out-of-order camera/mesh change from invalidating a PNG frame.
  const epoch=renderEpoch;
  const work=renderQueue.then(async()=>{
   if(epoch!==renderEpoch)return;
   await engineReady();
+  if(epoch!==renderEpoch)return;
+  for(const [slot,variant] of Object.entries(data.selected||{}))await ensureCandidate(slot,variant);
   if(epoch!==renderEpoch)return;
   if(engineSlots){for(const [slot,variant] of Object.entries(data.selected||{})){if(!engineSlots[slot]?.includes(variant))throw Error("Godot Web版のモデル未収録: "+slot+"/"+variant+"。最新の公開版が必要です。");}}
   if(data.mode==="body"&&data.attachment_points&&attachmentVersion!==4)throw Error("接続点編集には最新Godot公開版が必要です。");
@@ -118,7 +142,7 @@ function runSerialized(data){
 }
 async function render(mode,selected={},size=1,keep_aspect=false,editing_slot=null,fit={}){
  lastRender={mode,selected:{...selected},size:Number(size)||1,keep_aspect:!!keep_aspect,
-   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",attachment_points:fit.attachment_points??null,f1_size:fit.f1_size??1,booster_offset_mm:fit.booster_offset_mm??{x:0,y:156,z:68},booster_size_percent:fit.booster_size_percent??172,r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:100,y:0,z:-44},waist_offset_mm:fit.waist_offset_mm??{x:0,y:4,z:34},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0,move_direction_deg:fit.move_direction_deg??0,move_sweep:mode==="body"&&!!fit.move_sweep,move_speed:fit.move_speed??1};
+   editing_slot:editing_slot||window.SERA_INTAKE_ACTIVE_SLOT||"head",attachment_points:fit.attachment_points??null,candidate_sizes:fit.candidate_sizes??{},booster_offset_mm:fit.booster_offset_mm??{x:0,y:156,z:68},booster_size_percent:fit.booster_size_percent??172,r24_size_percent:fit.r24_size_percent??143,neck_depth_percent:fit.neck_depth_percent??120,shoulder_offset_mm:fit.shoulder_offset_mm??{x:100,y:0,z:-44},waist_offset_mm:fit.waist_offset_mm??{x:0,y:4,z:34},r24_motion_clip:mode==="body"?(fit.r24_motion_clip??""):"",r24_motion_phase:mode==="body"?(fit.r24_motion_phase??0):0,r24_motion_playing:mode==="body"&&!!fit.r24_motion_playing,r24_motion_loop:fit.r24_motion_loop!==false,r24_motion_speed:fit.r24_motion_speed??1,r24_motion_generation:fit.r24_motion_generation??0,move_direction_deg:fit.move_direction_deg??0,move_sweep:mode==="body"&&!!fit.move_sweep,move_speed:fit.move_speed??1};
  return runSerialized(lastRender);
 }
 function updateAttachments(points,selected,generation){
@@ -209,7 +233,7 @@ window.addEventListener("message",event=>{
  if(!data||typeof data.type!=="string")return;
  switch(data.type){
   case "SERA_PREVIEW_READY":
-   engineSlots=data.slots||null;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;attachmentLiveVersion=Number(data.attachment_live_version)||0;
+   engineSlots=data.slots||null;externalVersion=Number(data.external_candidate_version)||0;attachmentVersion=Number(data.attachment_points_version)||0;fullBodyMotionVersion=Number(data.full_body_motion_version)||0;attachmentLiveVersion=Number(data.attachment_live_version)||0;
    if(!bootPromise&&!ready)return;
    if(!ready){
     if(attachmentVersion!==4||attachmentLiveVersion!==4||fullBodyMotionVersion!==1||Number(data.bootstrap_version)!==1){failBoot("Godot公開版とUIのバージョンが一致しません。再起動してください。");return;}
@@ -218,6 +242,7 @@ window.addEventListener("message",event=>{
    motionVisible(!document.hidden&&document.body.classList.contains("intake-rig-workspace"));
    status("Godot起動完了 / モデル描画中");
    break;
+  case "SERA_PREVIEW_CANDIDATE_LOADED":
   case "SERA_PREVIEW_RENDERED":
   case "SERA_PREVIEW_ATTACHMENTS":
   case "SERA_PREVIEW_SNAPSHOT": {
