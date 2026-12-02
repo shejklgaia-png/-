@@ -2,9 +2,9 @@ extends Node3D
 ## SERA equipment authoring viewer. Runs unchanged in Android GL Compatibility
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
-const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
-var f1 := F1Candidate.new()
-var f1_size: float = 1.0
+const ExternalCandidate = preload("res://tools/equipment_intake/external_candidate_preview.gd")
+var external_candidates: Dictionary = {}
+var candidate_sizes: Dictionary = {}
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
 var attachments := AttachmentPreview.new()
@@ -156,7 +156,6 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
-    f1.setup(rig,handler)
     attachments.setup(rig,handler)
     # Defer the motion bank until a motion is requested; startup remains a standing pose.
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
@@ -175,11 +174,59 @@ func _ready() -> void:
 
 func _announce_ready() -> void:
     _post({"type":"SERA_PREVIEW_READY","renderer":"Godot 4.7 GL Compatibility",
-        "slots":_supported_options(), "version":1, "attachment_points_version":4,"full_body_motion_version":1,"attachment_live_version":4,"bootstrap_version":1})
+        "slots":_supported_options(), "version":1, "attachment_points_version":4,"full_body_motion_version":1,"attachment_live_version":4,"bootstrap_version":1,"external_candidate_version":1})
 
 func _exit_tree() -> void:
     if OS.has_feature("web") and _js_callback != null:
         JavaScriptBridge.get_interface("window").removeEventListener("message",_js_callback)
+
+func _load_external_candidate(data: Dictionary) -> void:
+    var seq: int = int(data.get("seq",-1))
+    var entry: Variant = data.get("entry")
+    var raw: Variant = data.get("model")
+    if not entry is Dictionary or not raw is String or raw.length() > 5_000_000:
+        _post({"type":"SERA_PREVIEW_ERROR","seq":seq,"message":"External candidate payload invalid"})
+        return
+    var slot: String = str(entry.get("slot",""))
+    var variant: String = str(entry.get("rig_set",""))
+    var key: String = slot+"/"+variant
+    var allowed_variant := RegEx.new()
+    allowed_variant.compile("^[A-Z][A-Z0-9]{0,7}$")
+    if slot not in SLOT_ORDER or allowed_variant.search(variant) == null or not bool(entry.get("candidate",false)):
+        _post({"type":"SERA_PREVIEW_ERROR","seq":seq,"message":"External candidate slot invalid"})
+        return
+    if external_candidates.has(key):
+        if external_candidates[key].digest == str(entry.get("sha256","")):
+            _post({"type":"SERA_PREVIEW_CANDIDATE_LOADED","seq":seq,"slots":_supported_options()})
+        else:
+            _post({"type":"SERA_PREVIEW_ERROR","seq":seq,"message":"Candidate version changed; reload the page"})
+        return
+    if external_candidates.size() >= 16 or (handler.call("options_for",slot) as Array).has(variant):
+        _post({"type":"SERA_PREVIEW_ERROR","seq":seq,"message":"Candidate slot occupied or session limit reached"})
+        return
+    var candidate := ExternalCandidate.new()
+    if not candidate.setup(rig,entry,raw):
+        candidate.dispose()
+        _post({"type":"SERA_PREVIEW_ERROR","seq":seq,"message":"Candidate hash, mesh or mount definition rejected"})
+        return
+    var available: Dictionary = handler.get("available")
+    var set_data: Dictionary = available.get(variant,{})
+    set_data[slot] = candidate.meshes
+    available[variant] = set_data
+    external_candidates[key] = candidate
+    _cache_native_transforms()
+    _post({"type":"SERA_PREVIEW_CANDIDATE_LOADED","seq":seq,"slots":_supported_options()})
+
+func _size_external_candidates() -> void:
+    for key in external_candidates:
+        var candidate = external_candidates[key]
+        if str(selected.get(candidate.slot,"A")) == candidate.variant:
+            candidate.set_size(current_target_scale if editing_slot == candidate.slot else float(candidate_sizes.get(key,1.0)))
+
+func _sample_external_candidates() -> void:
+    for candidate in external_candidates.values():
+        if str(selected.get(candidate.slot,"A")) == candidate.variant:
+            candidate.sample_pose()
 
 func _supported_options() -> Dictionary:
     var output: Dictionary = {}
@@ -238,7 +285,7 @@ func _visible_mesh_bounds() -> AABB:
 func _apply_edit_size() -> void:
     edit_fit_transform = Transform3D.IDENTITY
     _restore_transforms()
-    if editing_slot == "arms" and str(selected.get("arms")) == "C":
+    if external_candidates.has(editing_slot+"/"+str(selected.get(editing_slot,"A"))):
         return
     if (editing_slot == "torso" and str(selected.get("torso")) == "C") or (editing_slot == "booster" and str(selected.get("booster")) == "C"):
         return
@@ -417,7 +464,7 @@ func _process(delta: float) -> void:
                 r24_motion_phase = 1.0
     attachments.restore()
     _sample_r24_motion()
-    f1.sample_pose(str(selected.get("arms")) == "C")
+    _sample_external_candidates()
     attachments.apply()
     r24_motion_report_clock += delta
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
@@ -487,8 +534,8 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    f1.set_size(current_target_scale if editing_slot == "arms" else f1_size)
-    f1.sample_pose(str(selected.get("arms")) == "C")
+    _size_external_candidates()
+    _sample_external_candidates()
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()
@@ -537,7 +584,8 @@ func _apply_command(data: Dictionary) -> void:
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
-    f1_size = clampf(float(data.get("f1_size",1.0)),0.25,4.0)
+    var raw_sizes: Variant = data.get("candidate_sizes",{})
+    candidate_sizes = raw_sizes if raw_sizes is Dictionary else {}
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
     move_sweep = bool(data.get("move_sweep",false))
@@ -615,12 +663,16 @@ func _on_browser_message(args: Array) -> void:
     if str(evt.origin)!=str(window.location.origin):
         return
     var raw: String = str(evt.data)
-    if raw.length()>16000:
+    if raw.length()>6_000_000:
         return
     var data: Variant = JSON.parse_string(raw)
     if not data is Dictionary or str(data.get("namespace",""))!="SERA_EQUIPMENT_GODOT_V1":
         return
+    if raw.length()>16000 and str(data.get("type","")) != "LOAD_CANDIDATE":
+        return
     match str(data.get("type","")):
+        "LOAD_CANDIDATE":
+            _load_external_candidate.call_deferred(data)
         "PING":
             _announce_ready()
         "SET":
