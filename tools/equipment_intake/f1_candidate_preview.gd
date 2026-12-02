@@ -1,6 +1,8 @@
 extends RefCounted
 ## Shared A03 runtime and equipment-intake articulation adapter.
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
+const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
+var common_connector := CommonConnector.new()
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
@@ -118,6 +120,8 @@ func setup(target: Node3D, handler: RefCounted) -> void:
         root.add_child(plug)
         plug.position = Vector3(0.137 if side == "R" else -0.137,0,0)
         plugs[side] = plug
+    if not common_connector.setup_arms(nodes,scale_percent):
+        push_warning("A03 R02: original rings retained")
     valid = true
     handler.set("preview_arm_adapter",self)
 
@@ -173,6 +177,7 @@ func set_size(value: float) -> void:
 func sample_pose(active: bool) -> void:
     if not valid or not active:
         return
+    common_connector.update_fit(scale_percent)
     for side in ["R","L"]:
         var prefix: String = _source_side(side) + "__"
         var root: Node3D = nodes[prefix+"F1_Root"]
