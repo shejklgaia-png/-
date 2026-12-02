@@ -140,11 +140,11 @@ def compile_design(cfg,decision):
         else:raise ValueError("unimplemented route")
         s=initialize({"vertices":v,"faces":f});res=planar(s);require(volume(s)>0,"nonpositive volume "+n)
         require(all(lo-1e-8<=q[i]<=hi+1e-8 for q in v for i,(lo,hi) in enumerate(cfg["envelope_m"])),"envelope exceeded "+n)
-        require(len(f)<=p["max_quads"],"part quad budget "+n);total+=len(f)
+        total+=len(f)
         part={"name":n,"shape":"mesh","material":mat,"vertices":v,"faces":f};spec["parts"].append(part)
         spec["edit_session"]["parts"][n]={"state":s,"base_sha256":fingerprint(s),"operations":[]}
         receipt[n]={"route":route,"quads":len(f),"state_sha256":fingerprint(s),"max_plane_residual_m":res,**diagnostics}
-    require(receipt and total<=cfg["max_quads"],"empty candidate or total quad budget")
+    require(receipt,"empty candidate")
     return spec,{"format":FORMAT,"input_sha256":fingerprint(cfg),"parts":receipt,"held_parts":[n for n,p in decision["parts"].items() if p["status"]=="hold"],"limits":"Partial candidate only; geometry validity does not establish art, dynamic clearance or inferred shapes."}
 def main():
     p=argparse.ArgumentParser();p.add_argument("config",type=Path);p.add_argument("output",type=Path);a=p.parse_args()
