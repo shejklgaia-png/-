@@ -118,12 +118,68 @@ static func expansion_recipe(side: int) -> Dictionary:
     var row: Array = EXPANSIONS[side]
     return {"materials":material_requirements(row[0],row[1],row[2]),"ep":row[3]}
 
+# Representative V7.2 routed layouts. This is a bounded economic profile,
+# not a runtime graph solver. Only the explicitly budgeted configurations
+# can settle; the ordinary 3D draft cannot affect experimental income.
+const LAYOUTS = {
+    10:{"wire":12,"pipe":13,"cross":4,"gen":2,"bat":0,"aux":[],"support":[],"nodes":["S1","A1","E1","O1"],"allocation":[4,4,3,1],"bank_limit":[16]},
+    12:{"wire":25,"pipe":28,"cross":7,"gen":2,"bat":0,"aux":[],"support":["BREAK","EN"],"nodes":["S1","A1","E1","O1","S2","A2"],"allocation":[0,0,2,2,4,4],"bank_limit":[16,20]},
+    14:{"wire":37,"pipe":37,"cross":8,"gen":3,"bat":1,"aux":["AMP","YIELD","SAVE"],"support":["BREAK","EN","HP"],"nodes":["S1","A1","E1","O1","S2","A2","E2","O2"],"allocation":[0,0,0,0,4,4,3,1],"bank_limit":[16,32],"yield":"S2","save":"S1"},
+    16:{"wire":51,"pipe":43,"cross":11,"gen":4,"bat":1,"aux":["AMP","YIELD","SAVE"],"support":["BREAK","EN","HP"],"nodes":["S1","A1","E1","O1","S2","A2","S3","A3","E3","O3"],"allocation":[0,0,0,0,0,0,4,4,3,1],"bank_limit":[32,32],"yield":"S3","save":"A3"},
+    18:{"wire":58,"pipe":67,"cross":14,"gen":3,"bat":1,"aux":["AMP","YIELD","SAVE"],"support":["ATK","BREAK","HP","DEF","SPD","EN"],"nodes":["S1","A1","E1","O1","S2","A2","E2","O2","S3","A3","E3","O3"],"allocation":[0,0,0,0,0,0,0,0,4,4,3,1],"bank_limit":[16,32,32],"yield":"S3","save":"A3"}
+}
 static func initial_state() -> Dictionary:
-    return {"version":8,"wins":0,"ep":0.0,"raw":0,"side":10,
-        "owned":STARTER_OWNED.duplicate(true),"allocation":[4,4,3,1],"last_reward":{}}
+    return {"version":8,"wins":0,"ep":0.0,"raw":0,"side":10,"profile":10,
+        "owned":STARTER_OWNED.duplicate(true),"allocation":[4,4,3,1],
+        "carry":{},"support":[],"pending":false,"last_reward":{}}
 
-# Explicitly a fixed starter-layout settlement, NOT a general routing simulator.
-# All 16 powered cells are charged; no time-based production.
+static func active_profile(state: Dictionary) -> Dictionary:
+    return LAYOUTS.get(int(state.get("profile",10)),LAYOUTS[10])
+
+static func layout_requirements(side: int) -> Dictionary:
+    if not LAYOUTS.has(side):
+        return {}
+    var p: Dictionary = LAYOUTS[side]
+    var result: Dictionary = {"WIRE":p["wire"],"PIPE":p["pipe"],"CROSS":p["cross"],"GEN":p["gen"],"BAT":p["bat"]}
+    for code in p["nodes"] + p["aux"] + p["support"]:
+        result[code] = 1
+    return result
+
+static func layout_missing_cost(side: int, owned: Dictionary) -> Dictionary:
+    var requirement: Dictionary = layout_requirements(side)
+    var materials: Dictionary = {}
+    var counts: Dictionary = {}
+    var ep: int = 0
+    for code in requirement:
+        var needed: int = maxi(0,int(requirement[code])-int(owned.get(code,0)))
+        if needed == 0:
+            continue
+        var recipe: Dictionary = device_recipe(code)
+        var batches: int = ceili(float(needed)/float(recipe["count"]))
+        counts[code] = batches * int(recipe["count"])
+        ep += batches * int(recipe["ep"])
+        for id in recipe["materials"]:
+            materials[id] = int(materials.get(id,0)) + batches * int(recipe["materials"][id])
+    return {"materials":materials,"ep":ep,"counts":counts}
+
+static func storage_capacity(state: Dictionary) -> int:
+    return INITIAL_CAPACITY + int(active_profile(state)["bat"]) * BAT_CAPACITY
+
+static func valid_allocation(state: Dictionary, quotas: Array) -> bool:
+    var p: Dictionary = active_profile(state)
+    var nodes: Array = p["nodes"]
+    if quotas.size() != nodes.size():
+        return false
+    var total: int = 0
+    for i in range(nodes.size()):
+        var n: int = int(quotas[i])
+        var tier: int = int(str(nodes[i]).right(1))-1
+        if n < 0 or n > PROCESS_CAP[tier]:
+            return false
+        total += n
+    # Bittaran workload only; never infer arbitrary post-boss routing.
+    return total <= RAW_REWARD
+
 static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) -> Dictionary:
     var next: Dictionary = state.duplicate(true)
     var first: bool = int(next.get("wins",0)) == 0
@@ -137,21 +193,52 @@ static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) ->
         for i in range(4):
             reward[i] += FIRST_REWARD[i]
     var raw: int = maxi(0,int(next.get("raw",0))) + RAW_REWARD
-    var allocation: Array = [4,4,4,0] if first else [4,4,3,1]
-    var generated: Array = [0,0,0,0]
-    var cost: float = 16 * WIRE_MAINTENANCE
-    for i in range(4):
+    var profile: Dictionary = active_profile(next)
+    var nodes: Array = profile["nodes"]
+    var allocation: Array = next.get("allocation",profile["allocation"]).duplicate()
+    if first and int(next.get("profile",10)) == 10:
+        allocation = [4,4,4,0]
+    if not valid_allocation(next,allocation):
+        allocation = profile["allocation"].duplicate()
+    var generated: Dictionary = {}
+    var carry: Dictionary = next.get("carry",{}).duplicate(true)
+    var maintenance: float = (int(profile["wire"]) + int(profile["cross"])) * WIRE_MAINTENANCE
+    var cost: float = maintenance
+    var balance: float = maxf(0.0,float(next.get("ep",0.0))) + EXTERNAL_EP
+    for i in range(nodes.size()):
+        var code: String = str(nodes[i])
+        var tier: int = int(code.right(1))-1
+        var family: int = "SAEO".find(code.left(1))
         var count: int = mini(raw,int(allocation[i]))
-        generated[i] = count
+        var processing: float = count * PROCESS_EP[tier]
+        if str(profile.get("save","")) == code:
+            processing -= minf(processing * SAVE_BONUS,SAVE_MAX_EP)
+        while count > 0 and cost + processing > balance:
+            count -= 1
+            processing = count * PROCESS_EP[tier]
+            if str(profile.get("save","")) == code:
+                processing -= minf(processing * SAVE_BONUS,SAVE_MAX_EP)
+        if count <= 0:
+            continue
+        var output: float = count * OUTPUT_PER_RAW[tier]
+        if str(profile.get("yield","")) == code:
+            output += minf(output * YIELD_BONUS,float(YIELD_MAX_LOW_EQUIVALENT)/pow(2,tier))
+        var id: String = FAMILIES[family] + "_" + ["low","mid","high"][tier]
+        var value: float = output + float(carry.get(id,0.0))
+        var whole: int = floori(value + 0.0000001)
+        carry[id] = maxf(0.0,value-whole)
+        generated[id] = int(generated.get(id,0)) + whole
         raw -= count
-        cost += count * PROCESS_EP[0]
-    var ep_before: float = maxf(0.0,float(next.get("ep",0.0)))
+        cost += processing
     var gain: float = EXTERNAL_EP - cost
-    var balance: float = ep_before + gain
-    next["ep"] = minf(INITIAL_CAPACITY,balance)
+    next["ep"] = maxf(0.0,balance-cost)
+    next["pending"] = true
     next["raw"] = raw
+    next["carry"] = carry
     next["wins"] = int(next.get("wins",0)) + 1
-    next["last_reward"] = {"direct":reward.duplicate(),"grid":generated.duplicate(),"ep_gain":gain,"overflow":maxf(0.0,balance-INITIAL_CAPACITY)}
-    for i in range(4):
-        reward[i] += generated[i]
-    return {"state":next,"materials":material_requirements(reward,[0,0,0,0])}
+    next["last_reward"] = {"direct":reward.duplicate(),"grid":generated.duplicate(),"ep_gain":gain,
+        "overflow":maxf(0.0,float(next["ep"])-storage_capacity(next))}
+    var materials: Dictionary = material_requirements(reward,[0,0,0,0])
+    for id in generated:
+        materials[id] = int(materials.get(id,0)) + int(generated[id])
+    return {"state":next,"materials":materials}
