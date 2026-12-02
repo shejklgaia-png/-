@@ -11,6 +11,9 @@ const PATHS = {
 }
 var originals: Dictionary = {}
 var frames: Dictionary = {}
+# Nonpersistent size witness bindings, captured in the neutral pose before
+# authoring mesh scaling. Runtime game rigs leave this dictionary empty.
+var geometry_bindings: Dictionary = {}
 # Resolved uniform lower-body translation in rig space for visual grounding.
 var leg_shift: Vector3 = Vector3.ZERO
 
@@ -52,6 +55,73 @@ func _owner(key: String) -> String:
 func _offset(owners: Dictionary, owner: String, key: String) -> Vector3:
     var values: Dictionary = owners.get(owner,{})
     return values.get(key,Vector3.ZERO)
+
+# Select one neutral-geometry witness per connector side. The original local
+# mesh transform is retained, so the affine size deformation can be carried
+# through its animated parent without treating animation as a new size edit.
+func _bind_geometry(handler: RefCounted, selection: Dictionary, id: String, slot: String, anchor: Node3D, scope: Node3D = null) -> void:
+    if not is_instance_valid(anchor):
+        return
+    var variant: String = str(selection.get(slot,"A"))
+    if variant == "C" and slot in ["torso","arms","booster"]:
+        return # Dedicated actual model socket/plug controllers own these fits.
+    var available: Dictionary = handler.get("available")
+    var best: MeshInstance3D
+    var distance: float = INF
+    for raw in (available.get(variant,{}) as Dictionary).get(slot,[]):
+        var mesh := raw as MeshInstance3D
+        if not is_instance_valid(mesh) or mesh.mesh == null:
+            continue
+        if is_instance_valid(scope) and not scope.is_ancestor_of(mesh):
+            continue
+        var d: float = mesh.to_global(mesh.mesh.get_aabb().get_center()).distance_squared_to(anchor.global_position)
+        if d < distance:
+            best = mesh
+            distance = d
+    if is_instance_valid(best):
+        geometry_bindings[id] = {"mesh":best,"before":best.transform}
+
+func capture_geometry(rig: Node3D, handler: RefCounted, selection: Dictionary) -> void:
+    geometry_bindings.clear()
+    for key in KEYS:
+        var anchor := _anchor(rig,handler,key)
+        if not is_instance_valid(anchor):
+            continue
+        if key == "weapon_r" and str(selection.get(key,"A")) == "K":
+            var drawn := rig.get("katana_drawn_bone") as Node3D
+            var sheath := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L/Katana_l")
+            var left_fore := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L")
+            for side in ["l","r"]:
+                var root: Node3D = drawn if side == "r" else sheath
+                var carrier: Node3D = anchor if side == "r" else left_fore
+                _bind_geometry(handler,selection,"child/katana_"+side,key,root,root)
+                _bind_geometry(handler,selection,"parent/katana_"+side,"arms",root,carrier)
+            continue
+        var side_scope: Node3D = anchor.get_parent_node_3d() if key.begins_with("arms_") else null
+        _bind_geometry(handler,selection,"child/"+key,_owner(key),anchor,side_scope)
+        if key != "torso":
+            var parent_slot: String = "arms" if key.begins_with("weapon_") else "torso"
+            var parent_scope: Node3D = anchor.get_parent_node_3d() if key.begins_with("weapon_") else null
+            _bind_geometry(handler,selection,"parent/"+key,parent_slot,anchor,parent_scope)
+
+func _geometry_frame(rig: Node3D, id: String, frame: Transform3D) -> Transform3D:
+    if not geometry_bindings.has(id):
+        return frame
+    var binding: Dictionary = geometry_bindings[id]
+    var mesh := binding["mesh"] as MeshInstance3D
+    if not is_instance_valid(mesh):
+        return frame
+    var before: Transform3D = binding["before"]
+    if mesh.transform.is_equal_approx(before):
+        return frame
+    var parent := mesh.get_parent_node_3d()
+    if not is_instance_valid(parent) or is_zero_approx(before.basis.determinant()):
+        return frame
+    var parent_in_rig: Transform3D = rig.global_transform.affine_inverse() * parent.global_transform
+    var deformation: Transform3D = parent_in_rig * mesh.transform * before.affine_inverse() * parent_in_rig.affine_inverse()
+    var moved: Transform3D = deformation * frame
+    # AP V4 is fitted millimetres, not a scaled authoring-unit vector.
+    return Transform3D(moved.basis.orthonormalized(),moved.origin)
 
 func _targets(rig: Node3D, handler: RefCounted, key: String, anchor: Node3D) -> Array[Node3D]:
     var result: Array[Node3D] = []
@@ -128,8 +198,12 @@ func _resolve_katana(rig: Node3D, handler: RefCounted, owners: Dictionary,
         var root: Node3D = drawn if side == "r" else sheath
         var mount: Node3D = right_hand if side == "r" else left_forearm
         var inherited: Vector3 = shifts.get("arms_" + side,Vector3.ZERO)
-        var socket := Fit.fitted_frame(rig,root.global_position,mount.global_basis)
-        var plug := Fit.fitted_frame(rig,root.global_position,root.global_basis)
+        var socket_basis: Basis = mount.global_basis
+        var arm_adapter: RefCounted = handler.get("preview_arm_adapter")
+        if side == "l" and str(handler.call("current_for","arms")) == "C" and arm_adapter != null:
+            socket_basis = arm_adapter.call("forearm_mount_basis","L")
+        var socket := _geometry_frame(rig,"parent/katana_"+side,Fit.fitted_frame(rig,root.global_position,socket_basis))
+        var plug := _geometry_frame(rig,"child/katana_"+side,Fit.fitted_frame(rig,root.global_position,root.global_basis))
         var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
         # Both roots are always corrected, even when the blade mesh is hidden.
         # The stowed blade stays under the sheath and follows its correction.
@@ -194,8 +268,10 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             # R24 has already applied its registered torso socket correction.
             # Compare against that actual fitted socket; never add it twice.
             socket = handler.call("get_r24_shoulder_frame",key)
+        socket = _geometry_frame(rig,"parent/"+key,socket)
+        plug = _geometry_frame(rig,"child/"+key,plug)
         var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
-        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx() and not is_instance_valid(actual_arm_plug):
+        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx() and not is_instance_valid(actual_arm_plug) and not geometry_bindings.has("child/"+key):
             # Preserve the existing approved shoulder pose exactly.
             delta = inherited
         var targets: Array[Node3D] = []
