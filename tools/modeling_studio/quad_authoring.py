@@ -97,6 +97,7 @@ def check_prior(cfg, source):
     require(digest(evidence_path)==review["evidence_sha256"],"prior evidence hash mismatch")
     evidence=json.loads(evidence_path.read_text(encoding="utf-8"))
     require(evidence["stage"]==STAGES[STAGES.index(stage)-1] and evidence["asset_id"]==cfg["asset_id"],"prior stage or asset mismatch")
+    require(not evidence.get("blueprint_candidate"),"private candidate cannot authorize next stage")
     require(evidence.get("geometry_gate")=="passed","prior geometry failed")
     expected={"model.blend","model.glb","mesh_report.json","projections.json","quad_geometry.json",*(v+".png" for v in VIEWS)}
     require(expected<=set(evidence["files"]),"missing evidence")
@@ -186,6 +187,9 @@ def seal(spec, out):
         files.extend("clay/"+v+".png" for v in VIEWS)
     evidence={"format":"SERA_QUAD_EVIDENCE_V1","asset_id":cfg["asset_id"],"stage":cfg["stage"],
               "geometry_gate":"passed","visual_review":"pending","files":{n:digest(out/n) for n in files}}
+    if (spec.get("blueprint_lock") or {}).get("mode")=="private_candidate":
+        evidence["blueprint_candidate"]=True
+        evidence["shape_approval"]="pending"
     if hierarchy:
         evidence["shape_hierarchy"]=POLICY
     path=out/"quad_evidence.json"
