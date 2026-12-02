@@ -56233,7 +56233,10 @@
           "Forearm_wrap_inner | Upper_triceps_armor",
           "Forearm_wrap_outer | Upper_triceps_armor"
         ],
-        "proximal85_new": "central bridge vs upper triceps mount"
+        "proximal85_new": "central bridge vs upper triceps mount",
+        "linked_samples": 145,
+        "linked_new_pairs": 0,
+        "proximal81_distal63_new": "central bridge vs upper triceps mount"
       },
       "limitations": "Sampled comparison, not a collision-free certification; baseline 17 surface candidates remain."
     }
