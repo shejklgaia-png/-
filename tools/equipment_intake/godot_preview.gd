@@ -303,6 +303,7 @@ func _restore_bind_geometry_pose() -> void:
         bone.scale = bind_scales.get(uid,Vector3.ONE)
 
 func _apply_t_pose() -> void:
+    handler.call("restore_r24_pose_offsets")
     _restore_bind_geometry_pose()
     r24_motion_playing = false
     active_full_body_pose = "T_POSE"
@@ -470,6 +471,7 @@ func _apply_equipment() -> void:
     if handler == null:
         return
     attachments.restore()
+    handler.call("clear_preview_attachment_geometry")
     handler.call("set_preview_attachment_owners",null)
     handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
@@ -492,6 +494,8 @@ func _apply_equipment() -> void:
     # bounds normalization and camera framing; restores on BODY/ICON switches.
     handler.call("restore_r24_pose_offsets")
     _restore_bind_geometry_pose()
+    if view_mode == "body":
+        handler.call("capture_preview_attachment_geometry",selected)
     _apply_assembly_sizes()
     var t_pose: bool = view_mode == "body" and r24_motion_clip == "T_POSE"
     if t_pose:
