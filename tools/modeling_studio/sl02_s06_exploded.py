@@ -104,7 +104,7 @@ def prepare(dest):
     joint("Ankle",[66,10,86],24,29,"ankle",False)
     loft("AnkleUpperYoke","dark",[[86,47,85,-8,24,5],[108,45,87,-10,23,5],[123,48,84,-6,21,4]],"ankle","upper ankle connector")
     loft("AnkleLowerYoke","dark",[[22,44,88,-18,27,6],[52,45,87,-15,27,6],[79,49,83,-7,23,5]],"ankle","lower ankle yoke")
-    rot("AnkleYawSleeve","metal",[66,10,49],[[0,15],[4,15],[4,21],[8,21],[8,15]],"ankle","vertical mounting sleeve",True,"Z",True)
+    rot("AnkleYawSleeve","metal",[66,10,49],[[0,15],[0,19],[4,21],[8,21],[8,15]],"ankle","vertical mounting sleeve",True,"Z",True)
     # Foot unit 06: distinct flat sole, white toe/instep and rear wedge.
     # Longitudinal section rings in x-z; constant slope chamfers.
     def foot(name,mat,rs,feature):
