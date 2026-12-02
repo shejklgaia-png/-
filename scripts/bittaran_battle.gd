@@ -151,6 +151,7 @@ const ValidationResult = preload("res://scripts/sera_bittaran_result.gd")
 var _validation_failed: bool = false
 var _validation_supports: Array = []
 const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
+var debug_defeat_button: Button
 var debug_leg_panel: Panel
 var debug_leg_buttons: Dictionary = {}
 # Local render-FPS readout for the Bittaran battle only.
@@ -261,6 +262,7 @@ func _ready() -> void:
     _build_bittaran_attack_cue(layer)
     if not SeraSave.validation_mode:
         _build_debug_leg_buttons()
+    _build_debug_defeat_button(layer)
     _build_fps_label(layer)
     _update_bittaran_lock_permissions()
 
@@ -448,6 +450,11 @@ func _input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
         return
     if event is InputEventScreenTouch and event.pressed:
+        if _debug_defeat_at(event.position):
+            step_hud_touch = event.index
+            get_viewport().set_input_as_handled()
+            _debug_defeat_bittaran()
+            return
         var id: String = _debug_leg_button_at(event.position)
         if not id.is_empty():
             step_hud_touch = event.index
@@ -457,6 +464,11 @@ func _input(event: InputEvent) -> void:
     elif not OS.has_feature("mobile") and (
             event is InputEventMouseButton and event.pressed and
             event.button_index == MOUSE_BUTTON_LEFT):
+        if _debug_defeat_at(event.position):
+            step_hud_mouse_press = true
+            get_viewport().set_input_as_handled()
+            _debug_defeat_bittaran()
+            return
         var id: String = _debug_leg_button_at(event.position)
         if not id.is_empty():
             step_hud_mouse_press = true
@@ -2728,23 +2740,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     if SeraSave.validation_mode and alive_before and bool(result.get("broken",false)) and not _validation_broken_parts.has(hit_id):
         _validation_broken_parts.append(hit_id)
     if alive_before and target_hp == 0:
-        if SeraSave.validation_mode and not _validation_failed and not _validation_victory_awarded:
-            _validation_receipt = SeraSave.prepare_validation_victory(_validation_broken_parts)
-            _try_validation_reward_save()
-        if bittaran_attacks != null:
-            bittaran_attacks.call("cancel")
-        bittaran_attack_frame.clear()
-        if bittaran_foot_ik != null:
-            bittaran_foot_ik.call("clear_attack_pose")
-        if bittaran_rig != null:
-            bittaran_rig.call("clear_stomp_down_windup")
-        if bittaran_foot_ik != null:
-            bittaran_foot_ik.call("clear_attack_down_windup")
-        if active_at_hit and bittaran_rig != null and not bool(
-                result.get("broken", false)):
-            bittaran_rig.call("cancel_authored_attack_for_down")
-        target_respawn_remaining = BOSS_DEATH_RESPAWN_SECONDS
-        _start_boss_death_fx()
+        _finish_bittaran_defeat(active_at_hit, bool(result.get("broken", false)))
     return result
 
 
@@ -2898,6 +2894,8 @@ func _process(delta: float) -> void:
         boss_name_label.visible = target_hp > 0
     if victory_label != null:
         victory_label.visible = target_hp <= 0
+    if is_instance_valid(debug_defeat_button):
+        debug_defeat_button.visible = target_hp > 0 and player_hp > 0 and training_ko_remaining <= 0.0 and not _returning_to_nexus
     _refresh_bittaran_attack_cue()
 
 func _load_part_stats() -> void:
@@ -2970,3 +2968,54 @@ func _request_return_to_nexus() -> void:
     if SeraSave.validation_mode and target_hp <= 0 and not _validation_failed and not _validation_return_approved:
         return
     super._request_return_to_nexus()
+
+
+func _finish_bittaran_defeat(active_at_hit: bool, broke_on_hit: bool) -> void:
+    if SeraSave.validation_mode and not _validation_failed and not _validation_victory_awarded:
+        _validation_receipt = SeraSave.prepare_validation_victory(_validation_broken_parts)
+        _try_validation_reward_save()
+    if bittaran_attacks != null:
+        bittaran_attacks.call("cancel")
+    bittaran_attack_frame.clear()
+    if bittaran_foot_ik != null:
+        bittaran_foot_ik.call("clear_attack_pose")
+    if bittaran_rig != null:
+        bittaran_rig.call("clear_stomp_down_windup")
+    if bittaran_foot_ik != null:
+        bittaran_foot_ik.call("clear_attack_down_windup")
+    if active_at_hit and bittaran_rig != null and not broke_on_hit:
+        bittaran_rig.call("cancel_authored_attack_for_down")
+    target_respawn_remaining = BOSS_DEATH_RESPAWN_SECONDS
+    _start_boss_death_fx()
+
+func _build_debug_defeat_button(layer: CanvasLayer) -> void:
+    debug_defeat_button = Button.new()
+    debug_defeat_button.name = "DebugInstantDefeat"
+    debug_defeat_button.text = "DEBUG / 即死"
+    debug_defeat_button.theme = LaboTypography.common_theme()
+    debug_defeat_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    debug_defeat_button.focus_mode = Control.FOCUS_NONE
+    debug_defeat_button.add_theme_font_override("font", LaboTypography.control_font())
+    debug_defeat_button.add_theme_font_size_override("font_size", 20)
+    debug_defeat_button.add_theme_stylebox_override("normal", LaboTypography.terminal_segment_style("normal"))
+    debug_defeat_button.add_theme_stylebox_override("hover", LaboTypography.terminal_segment_style("hover"))
+    debug_defeat_button.add_theme_color_override("font_color", Color("#ffb58e"))
+    layer.add_child(debug_defeat_button)
+    debug_defeat_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    debug_defeat_button.offset_left = -218.0
+    debug_defeat_button.offset_right = -14.0
+    debug_defeat_button.offset_top = 276.0 if SeraSave.validation_mode else 376.0
+    debug_defeat_button.offset_bottom = debug_defeat_button.offset_top + 54.0
+
+func _debug_defeat_at(position: Vector2) -> bool:
+    return is_instance_valid(debug_defeat_button) and debug_defeat_button.is_visible_in_tree() and debug_defeat_button.get_global_rect().has_point(position)
+
+func _debug_defeat_bittaran() -> void:
+    if target_hp <= 0 or player_hp <= 0 or training_ko_remaining > 0.0 or _mission_entry_pending or _returning_to_nexus or _validation_failed:
+        return
+    # Do not fabricate part breaks or combat hit statistics. Existing actual
+    # breaks and the normal victory settlement remain intact.
+    target_hp = 0
+    _refresh_hp_bar()
+    debug_defeat_button.hide()
+    _finish_bittaran_defeat(true, false)
