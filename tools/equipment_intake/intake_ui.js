@@ -104,7 +104,7 @@ function refreshAttachmentPanel(){
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
  $("attachmentReference").textContent="ワールド確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
- $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+(report.source_kind==="model_socket"?"モデル原点":"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
+ $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+({model_socket:"モデル原点",native_mount_v1:"本編共通装着基準",katana_drawn_v1:"刀：右手・抜刀",katana_sheathed_v1:"刀：左前腕・納刀"}[report.source_kind]??"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
 }
 function scheduleAttachmentPreview(){
  // Coalesce touch events to one update per animation frame, without re-equipping.
@@ -666,7 +666,7 @@ function init(){
   const motionField=document.createElement("div");motionField.id="r24MotionField";motionField.hidden=true;
   const title=document.createElement("div");title.className="subhead";title.textContent="全身モーション";
   const picker=document.createElement("select");picker.setAttribute("aria-label","可動連動モーション");
-  for(const [key,label] of [["","NEXUS 立ち姿"],["T_POSE","Tポーズ（静止）"],["Wait_motion","待機"],["run_front_original","移動（360°）"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
+  for(const [key,label] of [["","NEXUS 立ち姿"],["T_POSE","Tポーズ（静止）"],["Wait_motion","待機"],["run_front_original","移動（360°）"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Melee_katana","刀：抜刀・攻撃1"],["Melee_katana2","刀：攻撃2"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
    const o=document.createElement("option");o.value=key;o.textContent=label;picker.append(o);
   }
   picker.value=r24MotionClip;

@@ -166,7 +166,7 @@ def reference_database() -> dict:
                      model_name=model.get("name", Path(path).stem),
                      element_count=len(model.get("elements", model.get("parts", []))))
         entry["registered_attachment_mm"] = registered_ap.get(slot, {}).get(variant, {})
-        entry["attachment_frame_revision"] = "native_mount_v1"
+        entry["attachment_frame_revision"] = "katana_dual_mount_v1" if slot == "weapon_r" and variant == "K" else "native_mount_v1"
         if path == "assets/grave_h05/mesh.json":
             entry["model_name"] = "GRAVE R13"
             entry["runtime_mesh_sha256"] = hashlib.sha256((ROOT / "assets/grave_h05/mesh.bin").read_bytes()).hexdigest()

@@ -34,7 +34,7 @@ var move_sweep: bool = false
 var move_speed: float = 4.0625
 var motion_frame_valid: bool = false
 var motion_frame_bounds: AABB
-const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "Boost_front", "melee1", "Melee2", "Melee3", "Guard", "Damageknock", "Step_R", "Jump"]
+const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "Boost_front", "melee1", "Melee2", "Melee3", "Melee_katana", "Melee_katana2", "Guard", "Damageknock", "Step_R", "Jump"]
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
