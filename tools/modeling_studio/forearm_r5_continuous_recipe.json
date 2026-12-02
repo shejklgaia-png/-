@@ -1,0 +1,162 @@
+{
+  "format": "SERA_CONTINUOUS_FEATURE_V44",
+  "name": "Modesta V4.4 R5 - connected outer armor ridge study",
+  "asset_id": "v44-forearm-r5-proxy-study",
+  "base_asset_id": "v43-forearm-r4-proxy-study",
+  "base_glb_sha256": "e1207cac074af51b95a885b895fde6360f2431e7f6e82404b8dd72642ce442ce",
+  "base_state_sha256": {
+    "ProximalArmor": "1606d08a769c77c8574b1159c0e595cb950139412769081422463c3bed0505f4",
+    "DistalArmor": "f1705eaaaf29ccc3c3e994064096301b7ec8f194ae00ade09e5b57809f61fec6",
+    "RaisedImpactCap": "2294f670511e675799b076364d762554ba54365477fa6b46c61e3c2c1534305f",
+    "ProxyFrame": "8db9d16955350bbd92c0466d894a424bfda8d9d6b02682a1e1807a0c55770428",
+    "ElbowSaddle": "f4095b7c413c5c1e8679eeb224315e84ba05bd5a68529dbf3b4b45ad6f7d1324",
+    "WristSaddle": "b154217a9e0bb67c1c14866ec4c84d3c5698eefc5bb515957fe089c1bf82ff68",
+    "CapMountA": "21bb98c8782ed81c64758104cfe2175b449a051dda4c12b60e44bbccd89d6324",
+    "CapMountB": "776bbc3d6324911755e1c206c98f6807c8fb5795b5298fd8bfe1741301e0cb89"
+  },
+  "envelope_m": [
+    [
+      -0.07,
+      0.07
+    ],
+    [
+      -0.12,
+      0.12
+    ],
+    [
+      -0.04,
+      0.065
+    ]
+  ],
+  "max_quads": 252,
+  "operations": [
+    {
+      "part": "ProximalArmor",
+      "purpose": "肘側の傾斜面・左右肩面を貫く連続した装甲補強帯。既存のフレーム・接合端・全原本頂点保持。",
+      "rails": [
+        [
+          "V0",
+          "V12"
+        ],
+        [
+          "V1",
+          "V13"
+        ],
+        [
+          "V2",
+          "V14"
+        ],
+        [
+          "V3",
+          "V15"
+        ],
+        [
+          "V4",
+          "V16"
+        ],
+        [
+          "V5",
+          "V17"
+        ],
+        [
+          "V6",
+          "V18"
+        ],
+        [
+          "V7",
+          "V19"
+        ],
+        [
+          "V8",
+          "V20"
+        ],
+        [
+          "V9",
+          "V21"
+        ],
+        [
+          "V10",
+          "V22"
+        ],
+        [
+          "V11",
+          "V23"
+        ]
+      ],
+      "strip_faces": [
+        "F0",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "F10",
+        "F11"
+      ],
+      "fractions": [
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.22,
+          0.7
+        ],
+        [
+          0.18,
+          0.68
+        ],
+        [
+          0.3,
+          0.8
+        ],
+        [
+          0.25,
+          0.72
+        ],
+        [
+          0.24,
+          0.7
+        ],
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.25,
+          0.65
+        ],
+        [
+          0.25,
+          0.65
+        ]
+      ],
+      "relief_face_indices": [
+        1,
+        2,
+        3
+      ],
+      "delta_m": [
+        0,
+        -0.0015,
+        0.004
+      ]
+    }
+  ]
+}
