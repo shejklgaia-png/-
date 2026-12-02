@@ -781,6 +781,10 @@ def main():
         generate(spec, out, report, build, mesh_report, render_views, mesh_interference)
     seal(spec, out)
     kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json"))
+    # A production receipt begins pending; it never grants visual approval.
+    if (spec.get("quad_authoring") or {}).get("shape_hierarchy") == "SERA_SHAPE_HIERARCHY_V1":
+        from production_gate import initialize
+        initialize(out)
     (out/"complete.json").write_text(json.dumps(dict(format=spec["format"],views=list(VIEWS),
         triangles=sum(row["triangles"] for row in report)),indent=2),encoding="utf-8")
 
