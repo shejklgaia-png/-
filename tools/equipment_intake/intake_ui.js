@@ -21,10 +21,21 @@ const attachmentDrafts=new Map(),confirmedAttachments=new Map(),symmetricDraftPa
 const shoulderPairKey=()=>slot+"/"+selected[slot];
 const canMirrorShoulder=()=>["torso","arms"].includes(slot)&&["arms_l","arms_r"].includes(attachmentFocus);
 const oppositeShoulder=k=>k==="arms_l"?"arms_r":"arms_l";
-const mirrorOffset=p=>({x:-p.x||0,y:p.y,z:p.z});
+// World is the game rig frame, not the orbit/camera or a rotating connector.
+// Local AP V4 offsets remain the persisted canonical representation.
+const apAxes=["x","y","z"];
+const worldFrame=k=>attachmentReport[k]?.edit_frame_world;
+const validWorldFrame=k=>{const f=worldFrame(k);return !!f&&Array.isArray(f.columns)&&f.columns.length===3&&f.columns.every(c=>apAxes.every(a=>Number.isFinite(c[a])))&&apAxes.every(a=>Number.isFinite(f.origin_mm?.[a]));};
+function worldOffset(k,p){const c=worldFrame(k)?.columns;if(!validWorldFrame(k))return null;return Object.fromEntries(apAxes.map(a=>[a,apAxes.reduce((sum,b,i)=>sum+c[i][a]*p[b],0)]));}
+function localOffset(k,w){if(!validWorldFrame(k))return null;const c=worldFrame(k).columns;return Object.fromEntries(apAxes.map((a,i)=>[a,Math.round(apAxes.reduce((sum,b)=>sum+c[i][b]*w[b],0)*1000)/1000]));}
+function worldPoint(k,p){const w=worldOffset(k,p),o=worldFrame(k)?.origin_mm;return w?Object.fromEntries(apAxes.map(a=>[a,o[a]+w[a]])):null;}
+function mirrorOffset(from,to,p){const w=worldPoint(from,p),o=worldFrame(to)?.origin_mm;if(!w||!o)return null;return localOffset(to,{x:-w.x-o.x,y:w.y-o.y,z:w.z-o.z});}
+const apInBounds=p=>p&&apAxes.every(a=>Number.isFinite(p[a])&&Math.abs(p[a])<=ATTACHMENT_LIMIT+0.00001);
+let attachmentWorldNotice="";
+function setWorldAxis(axis,value){if(!validWorldFrame(attachmentFocus))return false;const w=worldOffset(attachmentFocus,partAttachmentDraft()[attachmentFocus]);w[axis]=value;const p=localOffset(attachmentFocus,w);if(!apInBounds(p)){attachmentWorldNotice="接続点の保存範囲（各ローカル軸±500mm）を超えます。";return false;}const previous=partAttachmentDraft()[attachmentFocus];partAttachmentDraft()[attachmentFocus]=p;if(!syncShoulderDraft()){partAttachmentDraft()[attachmentFocus]=previous;return false;}attachmentWorldNotice="";return true;}
 const symmetricPending=()=>canMirrorShoulder()&&symmetricDraftPairs.has(shoulderPairKey());
-function mirrorShoulderDraft(){if(!canMirrorShoulder())return;partAttachmentDraft()[oppositeShoulder(attachmentFocus)]=mirrorOffset(partAttachmentDraft()[attachmentFocus]);symmetricDraftPairs.add(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
-function syncShoulderDraft(){if(symmetricPending())partAttachmentDraft()[oppositeShoulder(attachmentFocus)]=mirrorOffset(partAttachmentDraft()[attachmentFocus]);}
+function mirrorShoulderDraft(){if(!canMirrorShoulder())return;const other=oppositeShoulder(attachmentFocus),p=mirrorOffset(attachmentFocus,other,partAttachmentDraft()[attachmentFocus]);if(!apInBounds(p)){attachmentWorldNotice="左右のワールド基準未取得、または反対側の保存範囲を超えています。";refreshAttachmentPanel();return;}partAttachmentDraft()[other]=p;symmetricDraftPairs.add(shoulderPairKey());attachmentWorldNotice="";refreshAttachmentPanel();scheduleAttachmentPreview();}
+function syncShoulderDraft(){if(!symmetricPending())return true;const other=oppositeShoulder(attachmentFocus),p=mirrorOffset(attachmentFocus,other,partAttachmentDraft()[attachmentFocus]);if(!apInBounds(p)){attachmentWorldNotice="反対側のワールド基準未取得、または保存範囲超過。";return false;}partAttachmentDraft()[other]=p;return true;}
 function attachmentEditPoints(){return symmetricPending()?["arms_l","arms_r"]:[attachmentFocus];}
 function cancelAttachmentDraft(){for(const k of attachmentEditPoints())partAttachmentDraft()[k]={...confirmedAttachment()[k]};if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
 let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentRevision=0,attachmentAppliedRevision=-1;
@@ -42,7 +53,7 @@ function partAttachmentDraft(s=slot,v=selected[s]){
 function attachmentDirty(k=attachmentFocus){const a=partAttachmentDraft()[k],b=confirmedAttachment()[k];return !!a&&!!b&&["x","y","z"].some(axis=>a[axis]!==b[axis]);}
 function confirmAttachment(){
  const points=attachmentEditPoints().filter(k=>attachmentDirty(k));
- if(!points.length)return;
+ if(!points.length||points.some(k=>!validWorldFrame(k)))return;
  for(const point of points)confirmedAttachment()[point]={...partAttachmentDraft()[point]};
  if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());
  attachmentAppliedRevision=-1;
@@ -78,19 +89,19 @@ function refreshAttachmentPanel(){
  const key=allowed.join("|");
  if(picker.dataset.keys!==key){picker.replaceChildren();for(const k of allowed)picker.add(new Option(ATTACHMENT_LABELS[k],k));picker.dataset.keys=key;}
  picker.value=attachmentFocus;
- const point=partAttachmentDraft()[attachmentFocus];
- for(const axis of ["x","y","z"]){const slide=$("attachment_"+axis),number=$("attachment_"+axis+"Number");if(document.activeElement!==slide)slide.value=point[axis];if(document.activeElement!==number)number.value=point[axis];}
+ const point=worldOffset(attachmentFocus,partAttachmentDraft()[attachmentFocus]),worldReady=!!point;
+ for(const axis of apAxes){const slide=$("attachment_"+axis),number=$("attachment_"+axis+"Number");slide.disabled=number.disabled=!worldReady;if(document.activeElement!==slide)slide.value=worldReady?Math.round(point[axis]):0;if(document.activeElement!==number)number.value=worldReady?Math.round(point[axis]):"";}
  $("attachmentMarkers").checked=attachmentMarkers;
- const saved=confirmedAttachment()[attachmentFocus],dirty=attachmentEditPoints().some(k=>attachmentDirty(k));
- const mirror=$("attachmentMirror");mirror.hidden=!canMirrorShoulder();mirror.textContent=canMirrorShoulder()?((slot==="torso"?"胴体側肩":"腕側付け根")+"："+(attachmentFocus==="arms_l"?"左 → 右":"右 → 左")+" 対称化"):"左右対称化";
+ const saved=worldOffset(attachmentFocus,confirmedAttachment()[attachmentFocus]),dirty=attachmentEditPoints().some(k=>attachmentDirty(k));
+ const mirror=$("attachmentMirror");mirror.hidden=!canMirrorShoulder();mirror.disabled=!worldReady||!validWorldFrame(oppositeShoulder(attachmentFocus));mirror.textContent=canMirrorShoulder()?((slot==="torso"?"胴体側肩":"腕側付け根")+"："+(attachmentFocus==="arms_l"?"左 → 右":"右 → 左")+" 対称化"):"左右対称化";
  $("attachmentConfirm").textContent=symmetricPending()?"左右の接続点を確定":"接続点を確定";
  $("attachmentCancel").textContent=symmetricPending()?"左右の未確定変更を取消":"未確定変更を取消";
- $("attachmentConfirm").disabled=!dirty;
+ $("attachmentConfirm").disabled=!dirty||!worldReady||(symmetricPending()&&!validWorldFrame(oppositeShoulder(attachmentFocus)));
  $("attachmentCancel").disabled=!dirty;
- $("attachmentCommitState").textContent=(dirty?(symmetricPending()?"左右対称の未確定変更あり":"未確定の変更あり"):attachmentAppliedRevision===attachmentRevision?"確定値を装着中":Number.isFinite(attachmentReport[attachmentFocus]?.error_mm)&&attachmentReport[attachmentFocus].error_mm>0.5?"確定済み・接続誤差あり":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
+ $("attachmentCommitState").textContent=(dirty?(symmetricPending()?"左右対称の未確定変更あり":"未確定の変更あり"):attachmentAppliedRevision===attachmentRevision?"確定値を装着中":Number.isFinite(attachmentReport[attachmentFocus]?.error_mm)&&attachmentReport[attachmentFocus].error_mm>0.5?"確定済み・接続誤差あり":"確定済み・3D反映待ち")+(saved?" ｜ 確定ワールド移動量 X "+Math.round(saved.x)+" / Y "+Math.round(saved.y)+" / Z "+Math.round(saved.z)+" mm":" ｜ ワールド座標取得待ち")+(attachmentWorldNotice?" ｜ "+attachmentWorldNotice:"");
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
- $("attachmentReference").textContent="確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
+ $("attachmentReference").textContent="ワールド確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
  $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+(report.source_kind==="model_socket"?"モデル原点":"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
 }
 function scheduleAttachmentPreview(){
@@ -107,7 +118,7 @@ function scheduleAttachmentPreview(){
 function initAttachmentPanel(rigPanel){
  const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
  const title=document.createElement("div");title.className="subhead";title.textContent="アタッチポイント";
- const help=document.createElement("p");help.className="helper";help.textContent="編集中は現在の装着位置を保持し、マーカーだけ移動します。「接続点を確定」で選択点の値を適用し、双方の接続点を合わせて再装着します。各軸±500mm／1mm刻み。腕・胴体の左右肩は編集中の値を対称化し、左右まとめて確定できます（X反転、Y/Z同値）。登録・共有は確定値のみ。";
+ const help=document.createElement("p");help.className="helper";help.textContent="編集中は現在の装着位置を保持し、マーカーだけ移動します。「接続点を確定」で選択点の値を適用し、双方の接続点を合わせて再装着します。操作軸はゲームのワールドXYZ（カメラ・モデル回転非依存）、表示値は各接続点の基準からのワールド移動量mmです。左右対称化はワールド原点のX=0を中心に絶対座標を反転。登録・共有は既存AP V4の確定ローカル値へ変換します。";
  const picker=document.createElement("select");picker.id="attachmentTarget";picker.setAttribute("aria-label","調整する接続点");for(const [key,label] of Object.entries(ATTACHMENT_LABELS))picker.add(new Option(label,key));
  picker.addEventListener("change",()=>{attachmentFocus=picker.value;refreshAttachmentPanel();scheduleAttachmentPreview();});
  const markLabel=document.createElement("label"),mark=document.createElement("input");mark.type="checkbox";mark.id="attachmentMarkers";mark.checked=true;markLabel.append(mark," 接続点を3D表示");
@@ -117,22 +128,22 @@ function initAttachmentPanel(rigPanel){
  const error=document.createElement("p");error.id="attachmentError";error.className="helper";
  const freeze=document.createElement("button");freeze.type="button";freeze.textContent="静止姿勢で接続確認";freeze.onclick=()=>{r24MotionClip="";r24MotionPhase=0;r24MotionPlaying=false;const motion=document.querySelector("#r24MotionField select");if(motion){motion.value="";motion.dispatchEvent(new Event("change"));}else renderActivePreview();};
  panel.append(title,help,picker,markLabel,freeze,coords,error,state);
- for(const [axis,label] of [["x","左右 X"],["y","上下 Y"],["z","前後 Z"]]){
+ for(const [axis,label] of [["x","World 左右 X"],["y","World 上下 Y"],["z","World 前後 Z"]]){
   const row=document.createElement("div");row.className="field";
   const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
-  const slide=document.createElement("input");slide.type="range";slide.id="attachment_"+axis;slide.min=-ATTACHMENT_LIMIT;slide.max=ATTACHMENT_LIMIT;slide.step=1;
+  const slide=document.createElement("input");slide.type="range";slide.id="attachment_"+axis;slide.min=-Math.ceil(Math.sqrt(3)*ATTACHMENT_LIMIT);slide.max=Math.ceil(Math.sqrt(3)*ATTACHMENT_LIMIT);slide.step=1;
   const number=document.createElement("input");number.type="number";number.id=slide.id+"Number";number.className="ratioNumber";number.min=slide.min;number.max=slide.max;number.step=1;number.setAttribute("aria-label",label+" mm");
-  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);partAttachmentDraft()[attachmentFocus][axis]=n;syncShoulderDraft();slide.value=number.value=n;refreshAttachmentPanel();scheduleAttachmentPreview();};
+  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),Number(slide.min),Number(slide.max));if(setWorldAxis(axis,n)){slide.value=number.value=n;scheduleAttachmentPreview();}else{const w=worldOffset(attachmentFocus,partAttachmentDraft()[attachmentFocus]);slide.value=number.value=w?Math.round(w[axis]):0;}refreshAttachmentPanel();};
   slide.addEventListener("input",()=>change(Number(slide.value)));
-  number.addEventListener("input",()=>{if(number.value!==""&&Number.isFinite(Number(number.value))&&Number(number.value)>=-ATTACHMENT_LIMIT&&Number(number.value)<=ATTACHMENT_LIMIT){const n=Math.round(Number(number.value));partAttachmentDraft()[attachmentFocus][axis]=n;syncShoulderDraft();slide.value=n;refreshAttachmentPanel();scheduleAttachmentPreview()}});
-  number.addEventListener("change",()=>{if(number.value===""){number.value=partAttachmentDraft()[attachmentFocus][axis];return}change(Number(number.value))});
+  number.addEventListener("input",()=>{if(number.value!==""&&Number.isFinite(Number(number.value))&&Number(number.value)>=Number(slide.min)&&Number(number.value)<=Number(slide.max)){const n=Math.round(Number(number.value));if(setWorldAxis(axis,n)){slide.value=n;scheduleAttachmentPreview();}refreshAttachmentPanel();}});
+  number.addEventListener("change",()=>{if(number.value===""){const w=worldOffset(attachmentFocus,partAttachmentDraft()[attachmentFocus]);number.value=w?Math.round(w[axis]):"";return}change(Number(number.value))});
   row.append(labelNode,slide,number);panel.append(row);
  }
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
  const confirm=document.createElement("button");confirm.type="button";confirm.id="attachmentConfirm";confirm.className="attachmentConfirmPrimary";confirm.textContent="接続点を確定";confirm.addEventListener("click",confirmAttachment);
  const cancel=document.createElement("button");cancel.type="button";cancel.id="attachmentCancel";cancel.textContent="未確定変更を取消";cancel.addEventListener("click",cancelAttachmentDraft);
- const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};syncShoulderDraft();refreshAttachmentPanel();scheduleAttachmentPreview()});
- const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{const previous=partAttachmentDraft()[attachmentFocus];partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};if(!syncShoulderDraft())partAttachmentDraft()[attachmentFocus]=previous;refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{symmetricDraftPairs.delete(shoulderPairKey());for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  const mirror=document.createElement("button");mirror.type="button";mirror.id="attachmentMirror";mirror.hidden=true;mirror.style.cssText="flex:1 1 100%;min-height:44px";mirror.textContent="左右対称化";mirror.addEventListener("click",mirrorShoulderDraft);
  buttons.append(mirror,confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
  window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentReport=e.detail.points||{};const point=attachmentReport[attachmentFocus];attachmentAppliedRevision=Number.isFinite(point?.error_mm)&&point.error_mm<=0.5?e.detail.confirmed_revision:-1;refreshAttachmentPanel()});
