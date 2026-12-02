@@ -44,7 +44,10 @@ func _validate(data: Dictionary, fit: Dictionary) -> bool:
             return false
         var id: String = str(r["node"])
         var key: String = str(r.get("attachment_key",""))
-        if root_ids.has(id) or root_keys.has(key) or key not in ["torso","head","arms_l","arms_r","legs","booster","weapon_r","weapon_l"]:
+        var allowed_keys: Array = ["arms_l","arms_r"] if slot == "arms" else [slot]
+        if not allowed_keys.has(key):
+            return false
+        if root_ids.has(id) or root_keys.has(key):
             return false
         var basis: Variant = r.get("basis")
         if not basis is Array or basis.size() != 3 or not _vec_ok(r.get("position",[0,0,0])):
@@ -57,6 +60,8 @@ func _validate(data: Dictionary, fit: Dictionary) -> bool:
             return false
         root_ids[id] = true
         root_keys[key] = true
+    if slot == "arms" and (not root_keys.has("arms_l") or not root_keys.has("arms_r")):
+        return false
     for spec in materials.values():
         if not spec is Dictionary or not _vec_ok(spec.get("rgb")):
             return false
