@@ -12,6 +12,7 @@ const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 var attachment_runtime := AttachmentRuntime.new()
 var preview_attachment_owners: Variant = null
+var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
@@ -171,6 +172,14 @@ func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
 func get_r24_shoulder_frame(key: String) -> Transform3D:
     return r24_motion.shoulder_frame(key, r24_shoulder_mm)
 
+func get_r24_shoulder_rotation(key: String) -> Basis:
+    return r24_motion.shoulder_rotation(key) if r24_motion_active else Basis.IDENTITY
+
+func preview_arm_plug(key: String) -> Node3D:
+    if current_for("arms") != "C" or preview_arm_adapter == null:
+        return null
+    return preview_arm_adapter.call("plug_for",key) as Node3D
+
 # Shared runtime and authoring path. Overrides are instance-local and never saved.
 func set_preview_attachment_owners(values: Variant) -> void:
     attachment_runtime.restore()
@@ -193,6 +202,10 @@ func refresh_r24_motion() -> void:
         owners = owners.duplicate(true)
         owners["torso"] = r24_attachment_offsets
         r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
+    # Update the articulated preview arm only after the actual torso girdle
+    # is sampled, and before the shared AP solver measures its mating face.
+    if preview_arm_adapter != null and current_for("arms") == "C":
+        preview_arm_adapter.call("sample_pose",true)
     var needs_fit: bool = preview_attachment_owners is Dictionary
     for owner in owners:
         for key in (owners[owner] as Dictionary):

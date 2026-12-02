@@ -2,6 +2,8 @@ extends RefCounted
 ## Intake-only candidate. Never persisted by the game catalog.
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
 var rig: Node3D
+var equipment: RefCounted
+var plugs: Dictionary = {}
 var nodes: Dictionary = {}
 var rest: Dictionary = {}
 var bones: Dictionary = {}
@@ -25,6 +27,7 @@ func _v(raw: Array) -> Vector3:
 
 func setup(target: Node3D, handler: RefCounted) -> void:
     rig = target
+    equipment = handler
     if not FileAccess.file_exists(SOURCE):
         push_warning("A03 bundled source missing: " + SOURCE)
         return
@@ -97,7 +100,21 @@ func setup(target: Node3D, handler: RefCounted) -> void:
         return
     set_c["arms"] = meshes
     available["C"] = set_c
+    # Mating plane of the source shoulder socket lip: x=-137 mm for
+    # source R and +137 mm for its reflected half. Keep the model intact.
+    for side in ["R","L"]:
+        var prefix: String = _source_side(side) + "__"
+        var root: Node3D = nodes[prefix+"F1_Root"]
+        var plug := Node3D.new()
+        plug.name = "A03_MatingFace_" + side
+        root.add_child(plug)
+        plug.position = Vector3(0.137 if side == "R" else -0.137,0,0)
+        plugs[side] = plug
     valid = true
+    handler.set("preview_arm_adapter",self)
+
+func plug_for(key: String) -> Node3D:
+    return plugs.get(key.right(1).to_upper()) as Node3D
 
 func set_size(value: float) -> void:
     scale_percent = clampf(value,0.25,4.0)
@@ -113,15 +130,29 @@ func sample_pose(active: bool) -> void:
         var shoulder: Node3D = nodes[prefix+"Shoulder_R"]
         var stock_upper: Node3D = bones["UpperArm_" + side]
         var stock_fore: Node3D = bones["Forearm_" + side]
-        var upper_basis: Basis = stock_upper.basis.orthonormalized()
-        # Cancel only the upper-arm local rotation for the stationary socket.
-        # Its descendants recover the exact game upper-arm orientation via
-        # the articulated shoulder pivot. Both transformations are proper.
-        root.basis = (upper_basis.inverse() * MOUNT_BASIS).scaled(Vector3.ONE*scale_percent)
-        shoulder.basis = MOUNT_BASIS.inverse() * upper_basis * _arm_basis(side)
+        var upper_basis: Basis = (rig.global_basis.inverse() * stock_upper.global_basis).orthonormalized()
+        var parent: Node3D = stock_upper.get_parent_node_3d()
+        var mount_rotation: Basis = (rig.global_basis.inverse() * parent.global_basis).orthonormalized()
+        if bool(equipment.get("r24_motion_active")):
+            mount_rotation = equipment.call("get_r24_shoulder_rotation","arms_"+side.to_lower())
+        var mount_basis: Basis = mount_rotation * MOUNT_BASIS
+        # Rigid mounting ring follows the actual torso socket. The plug at
+        # the lip end, not the internal shoulder pivot, mates with the socket.
+        root.basis = (upper_basis.inverse() * mount_basis).scaled(Vector3.ONE*scale_percent)
+        var plug: Node3D = plugs[side]
+        root.position = -(root.basis * plug.position)
+        # Resolve the animated upper arm into the authored mechanical chain:
+        # pitch about the fixed shaft X, swing about Y, then axial roll Z.
+        var target: Basis = mount_basis.inverse() * upper_basis * _arm_basis(side)
+        var angles: Vector3 = target.orthonormalized().get_euler(EULER_ORDER_XYZ)
+        var swing: Node3D = nodes[prefix+"ShoulderSwing_R"]
+        var upper: Node3D = nodes[prefix+"UpperArm_R"]
+        shoulder.basis = Basis(Vector3.RIGHT,angles.x)
+        swing.basis = Basis(Vector3.UP,angles.y)
+        upper.basis = Basis(Vector3.BACK,angles.z)
         var sign_x: float = 1.0 if side == "R" else -1.0
         var direction: Vector3 = stock_fore.global_basis.orthonormalized() * Vector3(sign_x,0,0)
-        var local_dir: Vector3 = shoulder.global_basis.orthonormalized().inverse() * direction
+        var local_dir: Vector3 = upper.global_basis.orthonormalized().inverse() * direction
         # The authored elbow folds toward source -Y (game forward); retain
         # the accepted 80/64 split and the central-link armor.
         var flex: float = clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0)

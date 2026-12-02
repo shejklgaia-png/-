@@ -15,6 +15,7 @@ var nodes: Dictionary = {}
 var rest: Dictionary = {}
 var collar: Node3D
 var sockets: Array[Node3D] = []
+var socket_bind_bases: Array[Basis] = []
 var rim: float = 0.0
 var original_bone_positions: Dictionary = {}
 var meshes: Array = []
@@ -48,6 +49,7 @@ func setup(rig: Node3D) -> bool:
         if socket == null:
             return false
         sockets.append(socket)
+        socket_bind_bases.append((model.global_basis.inverse() * socket.global_basis).orthonormalized())
     if collar == null:
         return false
     var candidates: Array[Node] = collar.find_children("*","MeshInstance3D",true,false)
@@ -120,6 +122,15 @@ func shoulder_frame(key: String, shoulder_mm: Vector3) -> Transform3D:
     var origin: Vector3 = sockets[i].to_global(anchor) + legacy
     var axes: Basis = group.global_basis * Basis(rest["UpperArm_" + suffix])
     return AttachmentFit.fitted_frame(rig_space, origin, axes)
+
+# Actual moving girdle orientation, relative to the neutral game frame.
+# Keep the registered AP V4 position frame separate for existing saved offsets.
+func shoulder_rotation(key: String) -> Basis:
+    var i: int = 0 if key == "arms_l" else 1
+    if not valid or socket_bind_bases.size() != 2:
+        return Basis.IDENTITY
+    var current: Basis = (rig_space.global_basis.inverse() * sockets[i].global_basis).orthonormalized()
+    return (current * socket_bind_bases[i].inverse() * alignment.inverse()).orthonormalized()
 
 func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm: Vector3 = Vector3.ZERO, waist_mm: Vector3 = Vector3.ZERO, attachment_offsets: Dictionary = {}) -> void:
     if not valid:
