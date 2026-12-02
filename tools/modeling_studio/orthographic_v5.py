@@ -18,7 +18,7 @@ def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+"\n")
 def solve(part,views,grid_m=0):
     points=part["points"];ids=list(points);faces=part["faces"]
     require(4<=len(ids)<=10000 and all(len(f)==4 and len(set(f))==4 and set(f)<=points.keys() for f in faces),"explicit quad topology required")
-    require(set(views)==set(AXES),"front/right/top calibration required")
+    require({"front","right"}<=set(views)<=set(AXES),"front/right calibration required; top optional")
     parent={(v,a):(v,a) for v in ids for a in range(3)}
     def root(x):
         while parent[x]!=x:
