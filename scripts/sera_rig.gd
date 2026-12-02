@@ -2385,6 +2385,12 @@ func _process(delta: float) -> void:
     _enforce_leg_hinge_constraints()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
+        # Contact height was solved before the AP adapter moved the leg roots.
+        # Retain the existing WAIT/RUN/landing/slide contact policy, including
+        # V107's cached floor. Do not feed the AP correction into that cache.
+        var contact_pose: bool = (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or (current_clip == BOOST_CLIP and heavy_slide_run_enabled and slide_blend_weight > 0.00001)) and not step_playback and not combat_playback and not guard_playback and not jump_playback and not damage_playback
+        if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
+            equipment_handler.call("preserve_attachment_grounding")
     _apply_locomotion_head_lock()
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
