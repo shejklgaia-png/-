@@ -103,16 +103,25 @@ function response(seqExpected,type){
 async function ensureCandidate(slot,variant){
  const key=slot+"/"+variant,p=window.SERA_INTAKE_EXTERNAL?.get(key);
  if(!p)return;
- if(externalVersion!==1)throw Error("外部候補の読込には新しいGodot基盤が必要です");
+ if(externalVersion!==1)throw Error("公開Godot版が旧版です（外部候補対応 "+externalVersion+" / 必須1）。モデルの問題ではありません。");
  if(loadedCandidates.get(key)===p.sha256)return;
  let raw=modelCache.get(p.sha256);
  if(!raw){
-  const response=await fetch(p.url,{cache:"force-cache"});
-  if(!response.ok)throw Error("モデル取得失敗 HTTP "+response.status);
-  const bytes=await response.arrayBuffer();
-  if(bytes.byteLength>5000000)throw Error("外部モデル容量超過");
-  const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
-  if(actual!==p.sha256)throw Error("外部モデルSHA-256不一致");
+  const paths=[p.url,"https://raw.githubusercontent.com/shejklgaia-png/-/"+p.commit+"/"+p.path];
+  let bytes=null;const errors=[];
+  for(const url of paths){
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+   try{
+    const response=await fetch(url,{cache:"force-cache",signal:ctrl.signal});
+    if(!response.ok)throw Error("HTTP "+response.status);
+    const data=await response.arrayBuffer();
+    if(data.byteLength>5000000)throw Error("容量超過");
+    const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),v=>v.toString(16).padStart(2,"0")).join("");
+    if(actual!==p.sha256)throw Error("SHA-256不一致");
+    bytes=data;break;
+   }catch(e){errors.push(new URL(url).hostname+": "+e.message)}finally{clearTimeout(timer);}
+  }
+  if(!bytes)throw Error("モデル取得失敗: "+errors.join(" / "));
   raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);modelCache.set(p.sha256,raw);
  }
  const id=++seq,wait=response(id,"SERA_PREVIEW_CANDIDATE_LOADED");
