@@ -175,6 +175,9 @@ def seal(spec, out):
         for n in ("blueprint_lock_design.json","blueprint_lock_actual.json"):
             require(json.loads((out/n).read_text(encoding="utf-8"))["passed"],"blueprint lock failed: "+n)
         files.extend(["blueprint_lock_source.json","blueprint_lock_design.json","blueprint_lock_actual.json"])
+        if spec["blueprint_lock"]["geometry"].get("hierarchy") is not None:
+            require(json.loads((out/"blueprint_hierarchy_actual.json").read_text(encoding="utf-8"))["passed"],"hierarchy failed")
+            files.append("blueprint_hierarchy_actual.json")
         files.extend(str(p.relative_to(out)) for p in sorted((out/"blueprint_inputs").rglob("*")) if p.is_file())
     from shape_hierarchy_review import POLICY, TECH_REPORTS, OPTIONAL_REPORTS, template
     hierarchy=cfg.get("shape_hierarchy")==POLICY
