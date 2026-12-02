@@ -146,7 +146,7 @@ func _sanitize_crafted_items(raw: Variant) -> Array:
             continue
         var blueprint: String = str(item.get("blueprint", ""))
         var uid: String = str(item.get("uid", ""))
-        if not PrototypeCatalog.valid_uid(uid, blueprint) or found.has(uid):
+        if (not validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint)) or not PrototypeCatalog.valid_uid(uid, blueprint) or found.has(uid):
             continue
         found[uid] = true
         var cleaned: Dictionary = {"uid": uid, "blueprint": blueprint,
@@ -161,7 +161,7 @@ func _sanitize_crafted_items(raw: Variant) -> Array:
 
 func _sanitize_craft_serials(raw: Variant, items: Array) -> Dictionary:
     var serials: Dictionary = {}
-    for blueprint in PrototypeCatalog.ORDER:
+    for blueprint in PrototypeCatalog.order_for_mode(validation_mode):
         serials[blueprint] = maxi(0, int(raw.get(blueprint, 0))) \
             if raw is Dictionary else 0
     for item in items:
@@ -465,6 +465,8 @@ func craft_prototype(blueprint: String) -> String:
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not PrototypeCatalog.valid(blueprint)):
         return ""
+    if not validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint):
+        return ""
     var paid_stock: Dictionary = {}
     var paid_state: Dictionary = {}
     if validation_mode:
@@ -476,6 +478,10 @@ func craft_prototype(blueprint: String) -> String:
             paid_stock[material_id] -= int(recipe["materials"][material_id])
         paid_state = get_validation_state()
         paid_state["ep"] = float(paid_state["ep"]) - float(recipe["ep"])
+        var special: Dictionary = ValidationEconomy.special_inventory(paid_state.get("special",{}))
+        for id in recipe["special"]:
+            special[id] -= int(recipe["special"][id])
+        paid_state["special"] = special
     var items: Array = get_owned_prototypes()
     var slot_name: String = str(PrototypeCatalog.spec(blueprint)["slot"])
     var hanger_count: int = 0
@@ -731,7 +737,25 @@ func can_validation_craft(blueprint: String) -> bool:
     if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty():
         return false
     var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
-    return not recipe.is_empty() and BaseMaterials.meets_requirements(get_material_inventory(),recipe["materials"]) and float(get_validation_state().get("ep",0.0)) >= float(recipe["ep"])
+    if recipe.is_empty() or not BaseMaterials.meets_requirements(get_material_inventory(),recipe["materials"]) or float(get_validation_state().get("ep",0.0)) < float(recipe["ep"]):
+        return false
+    var special: Dictionary = get_validation_special_inventory()
+    for id in recipe["special"]:
+        if int(special.get(id,0)) < int(recipe["special"][id]):
+            return false
+    return true
+
+func get_validation_special_inventory() -> Dictionary:
+    return ValidationEconomy.special_inventory(get_validation_state().get("special",{})) if validation_mode else {}
+
+func validation_special_text() -> String:
+    if not validation_mode:
+        return ""
+    var inventory: Dictionary = get_validation_special_inventory()
+    var lines: PackedStringArray = ["ボス固有素材"]
+    for id in ValidationEconomy.SPECIAL_NAMES:
+        lines.append("%s  ×%d" % [ValidationEconomy.SPECIAL_NAMES[id],int(inventory[id])])
+    return "\n".join(lines)
 
 func validation_craft_text(blueprint: String) -> String:
     var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
@@ -741,6 +765,9 @@ func validation_craft_text(blueprint: String) -> String:
     var lines: PackedStringArray = ["検証モード V8 / 必要素材"]
     for material_id in recipe["materials"]:
         lines.append("%s  %d / %d" % [BaseMaterials.display_name(material_id),int(stock.get(material_id,0)),int(recipe["materials"][material_id])])
+    var special: Dictionary = get_validation_special_inventory()
+    for id in recipe["special"]:
+        lines.append("%s  %d / %d" % [ValidationEconomy.SPECIAL_NAMES[id],int(special.get(id,0)),int(recipe["special"][id])])
     lines.append("EP  %.2f / %d" % [float(get_validation_state().get("ep",0.0)),int(recipe["ep"])])
     return "\n".join(lines)
 
@@ -749,6 +776,8 @@ func record_validation_victory(broken: Array) -> bool:
         return false
     var state: Dictionary = get_validation_state()
     var result: Dictionary = ValidationEconomy.settle_starter(state,broken,preview_boss_scrap(5,"bittaran"))
+    if result.is_empty():
+        return false
     var stock: Dictionary = get_material_inventory()
     for material_id in result["materials"]:
         var count: int = int(result["materials"][material_id])
