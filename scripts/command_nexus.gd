@@ -3457,6 +3457,92 @@ func _nexus_set_room_mark_visible(value: bool) -> void:
 
 # Outline geometry is derived from the actual visible 3D display/model meshes,
 # not approximate hand-authored screen-space hexagons or extra GPU geometry.
+
+var nexus_diag_button: Panel
+var nexus_diag_panel: Panel
+var nexus_diag_text: Label
+var nexus_diag_copy: Panel
+var nexus_diag_close: Panel
+
+func _install_nexus_diag() -> void:
+    nexus_diag_button = _placement_launcher_panel("診断 / DIAG", "NexusDiagnostic")
+    nexus_diag_button.z_index = 20
+    nexus_diag_panel = Panel.new()
+    nexus_diag_panel.z_index = 21
+    nexus_diag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    nexus_diag_panel.add_theme_stylebox_override("panel", _menu_body_style())
+    hud.add_child(nexus_diag_panel)
+    nexus_diag_text = Label.new()
+    nexus_diag_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    nexus_diag_text.add_theme_font_size_override("font_size", 16)
+    nexus_diag_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    nexus_diag_panel.add_child(nexus_diag_text)
+    nexus_diag_copy = _placement_launcher_panel("コピー / COPY", "NexusDiagCopy")
+    nexus_diag_close = _placement_launcher_panel("閉じる / CLOSE", "NexusDiagClose")
+    nexus_diag_copy.z_index = 22
+    nexus_diag_close.z_index = 22
+    _set_nexus_diag_visible(false)
+    _layout_nexus_diag()
+
+func _set_nexus_diag_visible(active: bool) -> void:
+    nexus_diag_panel.visible = active
+    nexus_diag_copy.visible = active
+    nexus_diag_close.visible = active
+
+func _layout_nexus_diag() -> void:
+    if not is_instance_valid(nexus_diag_button):
+        return
+    var view: Vector2 = hud.size
+    nexus_diag_button.size = Vector2(116, 44)
+    nexus_diag_button.position = Vector2(view.x - 132, 42)
+    nexus_diag_panel.position = Vector2(16, view.y * 0.12)
+    nexus_diag_panel.size = Vector2(view.x - 32, view.y * 0.72)
+    nexus_diag_text.position = Vector2(12, 12)
+    nexus_diag_text.size = nexus_diag_panel.size - Vector2(24, 78)
+    nexus_diag_copy.position = nexus_diag_panel.position + Vector2(12, nexus_diag_panel.size.y - 58)
+    nexus_diag_close.position = nexus_diag_panel.position + Vector2(nexus_diag_panel.size.x * 0.5, nexus_diag_panel.size.y - 58)
+    nexus_diag_copy.size = Vector2(nexus_diag_panel.size.x * 0.45, 46)
+    nexus_diag_close.size = nexus_diag_copy.size
+
+func _nexus_diag_report() -> String:
+    var lines: PackedStringArray = ["NEXUS / EQUIPMENT DIAG", "Rig: " + str(is_instance_valid(sera_display_rig))]
+    if is_instance_valid(sera_display_rig):
+        var rig: Node3D = sera_display_rig
+        lines.append("Stage: " + str(rig.get_meta("equipment_init_stage", "before equipment")))
+        lines.append("Bones: " + str((rig.get("bones") as Dictionary).size()))
+        lines.append("Ready: " + str(rig.get("equipment_display_ready")))
+        lines.append("Handler: " + str(is_instance_valid(rig.get("equipment_handler"))))
+        for slot in ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]:
+            lines.append(slot + ": " + str(rig.call("get_equipment_options", slot)))
+    for path in ["sera_equipment", "sera_attachment_runtime", "sera_attachment_fit"]:
+        var resource: Script = load("res://scripts/" + path + ".gd") as Script
+        lines.append(path + ": " + ("OK" if resource != null and resource.can_instantiate() else "INVALID"))
+    return "\n".join(lines)
+
+func _route_nexus_diag(event: InputEvent) -> bool:
+    if not is_instance_valid(nexus_diag_button):
+        return false
+    var pressed: bool = false
+    var point: Vector2 = Vector2.ZERO
+    if event is InputEventScreenTouch:
+        pressed = event.pressed
+        point = event.position
+    elif event is InputEventMouseButton:
+        pressed = event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+        point = event.position
+    if nexus_diag_panel.visible:
+        if pressed and nexus_diag_close.get_global_rect().has_point(point):
+            _set_nexus_diag_visible(false)
+        elif pressed and nexus_diag_copy.get_global_rect().has_point(point):
+            DisplayServer.clipboard_set(nexus_diag_text.text)
+        return true
+    if pressed and nexus_diag_button.get_global_rect().has_point(point):
+        nexus_diag_text.text = _nexus_diag_report()
+        _set_nexus_diag_visible(true)
+        return true
+    return false
+
+
 func _hud() -> void:
     var canvas := CanvasLayer.new()
     canvas.name = "NexusInteractiveHUD"
@@ -3500,6 +3586,7 @@ func _hud() -> void:
     explore_label.size = explore_panel.size
     explore_panel.visible = true
     VersionIndicator.attach(hud)
+    _install_nexus_diag()
     # The launchers use precisely the same Panel HUD and raw hit-test as EXIT.
     # Bilingual fallback keeps the entry legible if a Japanese glyph is absent.
     placement_entry_button = _placement_launcher_panel(
@@ -6741,6 +6828,7 @@ func _refresh_outline_debug(delta: float) -> void:
     ]
 
 func _layout_hud() -> void:
+    _layout_nexus_diag()
     if is_instance_valid(equipment_paint_ui) and focused_target != "CUSTOMIZE":
         equipment_paint_ui.hide()
     if hud == null:
@@ -8020,6 +8108,9 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
+    if _route_nexus_diag(event):
+        get_viewport().set_input_as_handled()
+        return
     if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
         if focused_target != "CUSTOMIZE":
             equipment_paint_ui.hide()
