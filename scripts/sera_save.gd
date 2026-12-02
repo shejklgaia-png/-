@@ -107,6 +107,8 @@ func _read_slot(slot: int) -> Dictionary:
         data.get("materials", {}))
     data["trial_materials_claimed"] = bool(data.get("trial_materials_claimed", false))
     data["scrap_recovery_plans"] = ScrapRecovery.sanitize_plans(data.get("scrap_recovery_plans", {}))
+    if validation_mode:
+        data["scrap_recovery_targets"] = _sanitize_recovery_targets(data.get("scrap_recovery_targets",{}))
     # Optional v511 crafted inventory: preserve legacy schema v2 and gear.
     data["crafted_items"] = _sanitize_crafted_items(
         data.get("crafted_items", []))
@@ -242,6 +244,7 @@ func _new_document(slot: int) -> Dictionary:
     }
     if validation_mode:
         document["validation"] = ValidationEconomy.initial_state()
+        document["scrap_recovery_targets"] = {"bittaran":{"family":"scrap","gear":""}}
     return document
 
 func get_slot(slot: int) -> Dictionary:
@@ -332,7 +335,7 @@ func get_scrap_recovery_plan(boss: String) -> Array:
     var plans: Dictionary = ScrapRecovery.sanitize_plans(active_data.get("scrap_recovery_plans", {}))
     return plans.get(boss, []).duplicate()
 
-func set_scrap_recovery_plan(boss: String, plan: Array) -> bool:
+func set_scrap_recovery_plan(boss: String, plan: Array, goal: String = "", gear: String = "") -> bool:
     if _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
         return false
     if not ScrapRecovery.BOSSES.has(boss) or ScrapRecovery.sanitize_plan(plan) != plan:
@@ -341,11 +344,36 @@ func set_scrap_recovery_plan(boss: String, plan: Array) -> bool:
     var plans: Dictionary = ScrapRecovery.sanitize_plans(updated.get("scrap_recovery_plans", {}))
     plans[boss] = plan.duplicate()
     updated["scrap_recovery_plans"] = plans
+    if validation_mode and ScrapRecovery.GOALS.has(goal):
+        var targets: Dictionary = _sanitize_recovery_targets(updated.get("scrap_recovery_targets",{}))
+        targets[boss] = {"family":goal,"gear":gear if ValidationEconomy.GEAR.has(gear) else ""}
+        updated["scrap_recovery_targets"] = targets
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot), updated):
         return false
     active_data = updated
     return true
+
+func _sanitize_recovery_targets(raw: Variant) -> Dictionary:
+    var targets: Dictionary = {}
+    if raw is Dictionary:
+        for boss in ScrapRecovery.BOSSES:
+            var entry: Variant = raw.get(boss,{})
+            if entry is Dictionary and ScrapRecovery.GOALS.has(entry.get("family","")):
+                var gear: String = str(entry.get("gear",""))
+                targets[boss] = {"family":entry["family"],"gear":gear if ValidationEconomy.GEAR.has(gear) else ""}
+    return targets
+
+func get_scrap_recovery_target(boss: String) -> Dictionary:
+    if not validation_mode:
+        return {}
+    return _sanitize_recovery_targets(active_data.get("scrap_recovery_targets",{})).get(boss,{})
+
+func preview_saved_recovery(boss: String) -> Dictionary:
+    var target: Dictionary = get_scrap_recovery_target(boss)
+    if target.is_empty():
+        return {"family":"scrap","count":preview_boss_scrap(int(ValidationEconomy.BASE_REWARD[0]),boss)-int(ValidationEconomy.BASE_REWARD[0]),"version":1}
+    return ScrapRecovery.targeted_preview(boss,str(target["family"]),get_scrap_recovery_plan(boss))
 
 func preview_boss_scrap(base_amount: int, boss: String) -> int:
     return ScrapRecovery.preview_scrap(base_amount, boss, get_scrap_recovery_plan(boss))
@@ -781,7 +809,7 @@ func prepare_validation_victory(broken: Array) -> Dictionary:
     if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty():
         return {}
     var state: Dictionary = get_validation_state()
-    var result: Dictionary = ValidationEconomy.settle_starter(state,broken,preview_boss_scrap(5,"bittaran"))
+    var result: Dictionary = ValidationEconomy.settle_starter(state,broken,preview_saved_recovery("bittaran"))
     if result.is_empty():
         return {}
     result["slot"] = active_slot
