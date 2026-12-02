@@ -82,6 +82,8 @@ def assess(root, review, publication_root=None):
     if set(checks) != set(CRITERIA):
         raise ValueError("criteria missing or unexpected")
     names = {r["part"] for r in rows}
+    if len(names) != len(rows):
+        raise ValueError("duplicate mesh part names")
     blockers, corrections, accepted = [], [], []
     if not str(review.get("reviewer", "")).strip() or not str(review.get("intent", "")).strip():
         blockers.append("reviewer/design intent missing")
@@ -104,6 +106,9 @@ def assess(root, review, publication_root=None):
                 blockers.append(key + ": part coverage / image evidence missing")
                 continue
             if key in BROWSER:
+                if not any(n.endswith(".png") for n in evidence) or not any(n.endswith(".json") for n in evidence):
+                    blockers.append(key + ": screenshot and browser/render receipt required")
+                    continue
                 # Explicit observation of the exact model AND published viewer files.
                 pub = review["publication"]
                 if (item.get("model_sha256") != review["model_sha256"]
@@ -125,6 +130,8 @@ def assess(root, review, publication_root=None):
         try:
             if not pub.get("files") or pub["path"] not in pub["files"]:
                 raise ValueError("published entry missing")
+            if pub["kind"] == "native" and not all(any(n.endswith(ext) for n in pub["files"]) for ext in (".wasm", ".pck", ".js", ".html")):
+                raise ValueError("native export file inventory incomplete")
             verified(publication_root, pub["files"])
             mp = safe(publication_root, pub["manifest"])
             if sha(mp) != pub["manifest_sha256"]:
