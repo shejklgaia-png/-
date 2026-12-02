@@ -1,0 +1,97 @@
+{
+  "format": "SERA_COMMON_CONNECTOR_NATIVE_SHOULDER_CANDIDATE_V1",
+  "source_files": [
+    {
+      "path": "tools/modeling_studio/torso_r24.json",
+      "blob": "d1ebba5871f0d4efb0a3bb0baaa876b9fe6560d9"
+    },
+    {
+      "path": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "blob": "02f08ab3e69c7c5dfda30ed5f066bbd9577f197b"
+    },
+    {
+      "path": "tools/modeling_studio/common_connector_v1/standard_pilot_r02_geometry.json",
+      "blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c"
+    }
+  ],
+  "scale": {
+    "torso": 0.853125,
+    "arms": 1.2,
+    "connector": 1
+  },
+  "sides": [
+    {
+      "side": "R",
+      "source_torso_parent": "Shoulder_Girdle_R",
+      "source_arm_parent": "R__F1_Root",
+      "torso_local_plane_m": [
+        0.212428125,
+        0.00853125,
+        -0.0170625
+      ],
+      "common_plane_m": [
+        0.25081875,
+        0.00853125,
+        0.40950000000000003
+      ],
+      "arm_local_plane_m": [
+        -0.16440000000000002,
+        0,
+        0
+      ],
+      "arm_root_world_m": [
+        0.41521874999999997,
+        0.00853125,
+        0.40950000000000003
+      ],
+      "torso_support_original_span_mm": 58.01250000000001,
+      "torso_support_retained_span_mm": 28.01250000000001,
+      "arm_support_span_mm": 21.600000000000016,
+      "status": "static candidate; no AP offsets"
+    },
+    {
+      "side": "L",
+      "source_torso_parent": "Shoulder_Girdle_L",
+      "source_arm_parent": "L__F1_Root",
+      "torso_local_plane_m": [
+        -0.212428125,
+        0.00853125,
+        -0.0170625
+      ],
+      "common_plane_m": [
+        -0.25081875,
+        0.00853125,
+        0.40950000000000003
+      ],
+      "arm_local_plane_m": [
+        0.16440000000000002,
+        0,
+        0
+      ],
+      "arm_root_world_m": [
+        -0.41521874999999997,
+        0.00853125,
+        0.40950000000000003
+      ],
+      "torso_support_original_span_mm": 58.01250000000001,
+      "torso_support_retained_span_mm": 28.01250000000001,
+      "arm_support_span_mm": 21.600000000000016,
+      "status": "static candidate; no AP offsets"
+    }
+  ],
+  "removed": [
+    "R__Shoulder_socket_lip",
+    "L__Shoulder_socket_lip"
+  ],
+  "modified": [
+    "Shoulder_Socket_R",
+    "Shoulder_Socket_L",
+    "R__Shoulder_socket_10",
+    "L__Shoulder_socket_10"
+  ],
+  "limits": [
+    "Native static source frame, not current game AP registration or actual runtime pose. Current T03 source/runtime manifest SHA not reverified against SCN.",
+    "Socket remains on girdle; plug on fixed F1 root, not swing/upper arm. Runtime invariant and continuous motion not verified.",
+    "T03 neck/waist, heads B-E, other connector standards not addressed."
+  ]
+}
