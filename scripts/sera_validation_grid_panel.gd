@@ -131,6 +131,7 @@ func _refresh() -> void:
         support_inputs[code] = check
     if not support_inputs.is_empty():
         _button("戦闘支援を保存",_save_support)
+    _line(SeraSave.validation_special_text())
     var last: Dictionary = state.get("last_reward",{})
     if not last.is_empty():
         _line("前回報酬：直接 %s / GRID %s\n帰還純増 %.2f EP" % [str(last.get("direct",[])),str(last.get("grid",{})),float(last.get("ep_gain",0.0))])
