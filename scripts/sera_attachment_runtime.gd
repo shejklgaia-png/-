@@ -165,7 +165,12 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             parent_axis = anchor
         if not is_instance_valid(parent_axis):
             continue
+        var actual_arm_plug: Node3D = null
+        if key.begins_with("arms_") and handler.has_method("preview_arm_plug"):
+            actual_arm_plug = handler.call("preview_arm_plug",key) as Node3D
         var plug := Fit.fitted_frame(rig,anchor.global_position,anchor.global_basis)
+        if is_instance_valid(actual_arm_plug):
+            plug = Fit.fitted_frame(rig,actual_arm_plug.global_position,actual_arm_plug.global_basis)
         var socket := Fit.fitted_frame(rig,anchor.global_position,parent_axis.global_basis)
         var parent_offset: Vector3 = Vector3.ZERO if key == "torso" else _offset(owners,"torso",key)
         var child_offset := _offset(owners,_owner(key),key)
@@ -174,7 +179,7 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             # Compare against that actual fitted socket; never add it twice.
             socket = handler.call("get_r24_shoulder_frame",key)
         var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
-        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx():
+        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx() and not is_instance_valid(actual_arm_plug):
             # Preserve the existing approved shoulder pose exactly.
             delta = inherited
         var targets: Array[Node3D] = []
@@ -186,7 +191,8 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         shifts[key] = delta
         if report_frames and not targets.is_empty():
             measurements[key] = {"socket":socket,"plug":plug,"parent_offset":parent_offset,"child_offset":child_offset,
-                "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position)}
+                "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position),
+                "source_kind":"model_socket" if is_instance_valid(actual_arm_plug) else "native_mount_v1"}
         for target in targets:
             if not is_instance_valid(target):
                 continue
