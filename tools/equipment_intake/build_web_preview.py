@@ -203,6 +203,11 @@ def reference_database() -> dict:
         raise ValueError("A03 source provenance changed")
     f1.update(candidate=False, preview_kind="native_registered",
         model_fit={"size":120}, attachment_frame_revision="native_mount_v1")
+    # Source provenance stays on the original assets. The R02 mesh adapter is shared
+    # by the running game and native Web build, not an independent preview mesh.
+    for slot, variants in parts.items():
+        for variant, entry in variants.items():
+            entry["common_connector"] = {"revision": "V1_R02", "state": "adapter" if (slot, variant) in (("torso", "C"), ("arms", "C")) else "pending", "source_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c"}
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"],
                 release={"commit": commit, "candidate_mode": "bundled_a03", "registered_blueprint": "A03"})
 
