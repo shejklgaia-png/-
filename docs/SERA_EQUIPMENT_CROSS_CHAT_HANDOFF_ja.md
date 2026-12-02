@@ -90,3 +90,8 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - 確定時は実際の親ソケットと子プラグの座標差を階層順で解き、モーションサンプルごとに再適用。適用後に両方の独立ノードから距離を計測し、error_mm、socket_mm、plug_mm、source_kindを報告。0.5mm超を成功と表示しない。球体とXYZ軸の実点を可視化、文字ラベルは補助。初期は静止NEXUS姿勢。回転/拡縮の親変換は共通。
 - SERA_PART_ATTACHMENTS_V4 / version=4 / reference=fitted_model_connector_frame_v4 / semantics=independent_parent_socket_and_child_plug。V3とは原点が異なるため自動変換禁止。SERA_ASSEMBLY_ATTACHMENTS_V4は既存確定/未確定分離を継承し、rendererのattachment_points_version=4、attachment_live_version=4を照合する。保存済み本編データへの適用は別途、実モデル固有点の確定と骨格・判定・FXへの統合が必要。
 - この版は位置合わせを行うプレビューであり、回転オフセットの編集や正式な本編骨格リターゲットは対象外。暫定ソケットの幾何学的適切性や実機描画は別途確認する。
+
+
+## A03 / F1 MECHANICAL R31 両腕の新規登録候補
+- 正本 `tools/modeling_studio/f1_mechanical_r31_bilateral.json`。A03 / arms:C は本編未登録候補で、共通装備設定の新規登録候補から専用受付を表示する。既存装備一覧・一括変更・実ゲームGodotリグの選択には混入させない。
+- `?part=A03` は候補専用受付ルート。両腕の二重関節80°+64°、原本SHA256、肩AP V4確定値、性能・素材・特殊効果のV1 EXPORTを使用。候補ビューはWebGLのみ。正式なGodot全身装着・接続点照合・アイコン撮影・本編実装は未完了。共通サイトの公開ビルド後に入口が有効になる。
