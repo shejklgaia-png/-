@@ -8,6 +8,17 @@ var bones: Dictionary = {}
 var meshes: Array = []
 var valid: bool = false
 var scale_percent: float = 1.0
+# Source is Z-up and front -Y; game is Y-up and front -Z.
+# The proper basis changes handed side labels, so use the opposite source
+# half on each game bone, not a negative scale or a second mesh reflection.
+const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+
+func _source_side(game_side: String) -> String:
+    return "L" if game_side == "R" else "R"
+
+func _arm_basis(game_side: String) -> Basis:
+    var sign_x: float = 1.0 if game_side == "R" else -1.0
+    return Basis(Vector3(0,-sign_x,0),Vector3.BACK,Vector3(-sign_x,0,0))
 
 func _v(raw: Array) -> Vector3:
     return Vector3(float(raw[0]),float(raw[1]),float(raw[2]))
@@ -44,7 +55,8 @@ func setup(target: Node3D, handler: RefCounted) -> void:
         var id: String = p["name"]
         if id == "F1_Pair_Root":
             continue
-        var side: String = id.left(1)
+        var source_side: String = id.left(1)
+        var side: String = _source_side(source_side)
         var node: Node3D
         if p.get("shape") == "mesh":
             var surface := SurfaceTool.new()
@@ -66,11 +78,12 @@ func setup(target: Node3D, handler: RefCounted) -> void:
             node = Node3D.new()
         node.name = id
         if id.ends_with("__F1_Root"):
-            (bones["UpperArm_" + side] as Node3D).add_child(node)
-            # Map native arm -Z to the stock bind arm direction (±X).
-            # Native +Y maps to game +Z, preserving the mirrored handedness.
-            var sign_x: float = 1.0 if side == "R" else -1.0
-            node.basis = Basis(Vector3(0,-sign_x,0),Vector3(0,0,1),Vector3(-sign_x,0,0))
+            var upper: Node3D = bones["UpperArm_" + side]
+            # Keep the actual socket at the game shoulder pivot, with its
+            # inward axis facing the torso rather than rolling with the arm.
+            node.name = side + "__F1_Root"
+            upper.add_child(node)
+            node.basis = upper.basis.orthonormalized().inverse() * MOUNT_BASIS
         else:
             var parent: Node3D = nodes.get(p["parent"])
             if parent == null:
@@ -88,27 +101,31 @@ func setup(target: Node3D, handler: RefCounted) -> void:
 
 func set_size(value: float) -> void:
     scale_percent = clampf(value,0.25,4.0)
-    if not valid:
-        return
-    for side in ["R","L"]:
-        var root: Node3D = nodes[side+"__F1_Root"]
-        root.basis = (rest[side+"__F1_Root"] as Basis).scaled(Vector3.ONE*scale_percent)
+    if valid:
+        sample_pose(true)
 
 func sample_pose(active: bool) -> void:
     if not valid or not active:
         return
     for side in ["R","L"]:
-        var root: Node3D = nodes[side+"__F1_Root"]
+        var prefix: String = _source_side(side) + "__"
+        var root: Node3D = nodes[prefix+"F1_Root"]
+        var shoulder: Node3D = nodes[prefix+"Shoulder_R"]
         var stock_upper: Node3D = bones["UpperArm_" + side]
         var stock_fore: Node3D = bones["Forearm_" + side]
+        var upper_basis: Basis = stock_upper.basis.orthonormalized()
+        # Cancel only the upper-arm local rotation for the stationary socket.
+        # Its descendants recover the exact game upper-arm orientation via
+        # the articulated shoulder pivot. Both transformations are proper.
+        root.basis = (upper_basis.inverse() * MOUNT_BASIS).scaled(Vector3.ONE*scale_percent)
+        shoulder.basis = MOUNT_BASIS.inverse() * upper_basis * _arm_basis(side)
         var sign_x: float = 1.0 if side == "R" else -1.0
         var direction: Vector3 = stock_fore.global_basis.orthonormalized() * Vector3(sign_x,0,0)
-        var local_dir: Vector3 = root.global_basis.orthonormalized().inverse() * direction
-        # Extract the flexion in the authored hinge plane; other forearm
-        # axes and hand/weapon retargeting are not certified by this preview.
+        var local_dir: Vector3 = shoulder.global_basis.orthonormalized().inverse() * direction
+        # The authored elbow folds toward source -Y (game forward); retain
+        # the accepted 80/64 split and the central-link armor.
         var flex: float = clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0)
-        var proximal: Node3D = nodes[side+"__Elbow_central_link_R"]
-        var distal: Node3D = nodes[side+"__Forearm_R"]
-        proximal.basis = (rest[side+"__Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
-        distal.basis = (rest[side+"__Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*64.0/144.0))
-
+        var proximal: Node3D = nodes[prefix+"Elbow_central_link_R"]
+        var distal: Node3D = nodes[prefix+"Forearm_R"]
+        proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
+        distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*64.0/144.0))
