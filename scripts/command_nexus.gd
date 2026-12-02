@@ -3232,6 +3232,7 @@ func _sera_display() -> void:
     add_child(stand)
     var rig: Node3D = SeraRig.new()
     rig.name = "SeraDisplay"
+    rig.set_meta("sera_static_equipment_display", true)
     rig.set_meta("sera_graphics_outline_category", "character")
     rig.scale = Vector3.ONE * 1.35
     rig.rotation.y = PI
@@ -4223,12 +4224,16 @@ func _refresh_equipment_controls() -> void:
         if not customize_equipment_rows.has(slot):
             continue
         var button: Button = customize_equipment_rows[slot]["panel"]
-        var selected_model: String = "A"
+        var selected_model: String = ""
         var blocker: Dictionary = {}
         if sera_display_rig != null and bool(sera_display_rig.get("equipment_display_ready")):
             selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
+        if selected_model.is_empty():
+            button.text = "装備読込エラー"
+            _layout_equipment_name_underline(slot)
+            continue
         if not blocker.is_empty():
             button.text = str(blocker.get("name", "TWO-HANDED"))
             button.modulate = Color(0.52, 0.57, 0.61, 1.0)
@@ -4548,6 +4553,8 @@ func _choose_customization_part(choice: String) -> void:
         return
     var model: String = str(spec.get("rig_set", "A"))
     if not bool(sera_display_rig.call("set_equipment_selection", slot, model)):
+        customize_part_picker_title.text = "装備読込エラー / " + slot + " / " + model
+        push_warning("NEXUS unavailable equipment: " + slot + "/" + model)
         return
     var saved: bool = false
     if not uid.is_empty():

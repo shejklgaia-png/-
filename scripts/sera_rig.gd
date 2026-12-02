@@ -274,6 +274,10 @@ func _ready() -> void:
     _build_model(data)
     _install_bird_model()
     _cache_leg_hinge_constraints()
+    if bool(get_meta("sera_static_equipment_display", false)):
+        _initialize_equipment_display()
+        set_process(false)
+        return
     _build_animations(data)
     COMBO_RECOVERY.install(self)
     _merge_authored_katana_second_clip()
@@ -285,18 +289,7 @@ func _ready() -> void:
     _restore_dedicated_side_kicks()
     _restore_embedded_side_kicks()
     _merge_bird_animation_tracks()
-    # Mesh alternatives reuse the original animated pivots/UUIDs unchanged.
-    equipment_handler = EQUIPMENT_SCRIPT.new()
-    equipment_handler.call("setup", self)
-    # The SAME material classification is used in combat, NEXUS, LAB and
-    # equipment/warehouse viewers. All selectable sets are shaded on build.
-    MaterialShading.apply_to_rig(self)
-    EquipmentPaint.apply_to_rig(self)
-    equipment_display_ready = bones.size() > 0
-    for slot in ["head", "torso", "arms", "legs"]:
-        if equipment_handler.call("options_for", slot).is_empty():
-            equipment_display_ready = false
-            push_warning("SERA equipment display missing slot: " + slot)
+    _initialize_equipment_display()
     loading_ok = (bones.size() > 0 and animations.has(WAIT_CLIP)
         and animations.has(RUN_CLIP) and animations.has(RUN_BACK_CLIP)
         and animations.has(RUN_RIGHT_CLIP) and animations.has(RUN_LEFT_CLIP)
@@ -325,6 +318,20 @@ func _ready() -> void:
     # Must update the authored blade transforms before main.gd tests contact.
     process_priority = -1
     set_process(true)
+
+func _initialize_equipment_display() -> void:
+    # Mesh alternatives reuse the original animated pivots/UUIDs unchanged.
+    equipment_handler = EQUIPMENT_SCRIPT.new()
+    equipment_handler.call("setup", self)
+    # The SAME material classification is used in combat, NEXUS, LAB and
+    # equipment/warehouse viewers. All selectable sets are shaded on build.
+    MaterialShading.apply_to_rig(self)
+    EquipmentPaint.apply_to_rig(self)
+    equipment_display_ready = bones.size() > 0
+    for slot in ["head", "torso", "arms", "legs"]:
+        if equipment_handler.call("options_for", slot).is_empty():
+            equipment_display_ready = false
+            push_warning("SERA equipment display missing slot: " + slot)
 
 func set_equipment_motion_scales(damage_scale: float, guard_speed: float,
         transition: float, reaction_type: String) -> void:
@@ -478,7 +485,7 @@ func update_back_thruster_fx(active: bool, exhaust_world: Vector3,
 
 ## Equipment categories are intentionally independent of animation clips.
 func get_equipment_options(slot: String) -> Array:
-    return equipment_handler.call("options_for", slot) if equipment_handler != null else ["A"]
+    return equipment_handler.call("options_for", slot) if equipment_handler != null else []
 
 func get_equipment_selection(slot: String) -> String:
     return str(equipment_handler.call("current_for", slot)) if equipment_handler != null else "A"
