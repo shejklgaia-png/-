@@ -17,6 +17,61 @@ def main():
     assert req["format"]=="SERA_NATIVE_PREVIEW_REQUEST_V1"
     repo=os.environ["GITHUB_REPOSITORY"]
     root=Path(os.environ["RUNNER_TEMP"])
+    # Explicitly unapproved local candidate; isolated viewing only.
+    if req.get("source_kind") == "local_candidate_glb":
+        if req.get("approval_state") != "pending" or req.get("project") != "gf01" or req.get("model_version") != "A14":
+            raise SystemExit("Invalid candidate request")
+        if req.get("source_model_sha256") != "3cd614d98fb7f9a4282944d1a2b609c01f008014ce8b87b6d5a80fcb5da00243" or req.get("source_file") != "tools/modeling_studio/native_preview/intake/GF01_BP01_A14.glb":
+            raise SystemExit("Candidate identity mismatch")
+        if any(k.startswith("require_") and v for k,v in req.items()):
+            raise SystemExit("Articulation claims not permitted")
+        src=Path(req["source_file"])
+        if src.is_symlink():
+            raise SystemExit("Symlink is not an accepted source")
+        if src.is_file():
+            data=src.read_bytes()
+        else:
+            import base64, gzip
+            hashes=["1f0e59303f22d155f3cdd313f749feb52540f85f","e02236e57cf93f560ef47d924fb243e458b95699","4e713db42fc08fa678bc2d6c585ef6948f150bf8","e76690429065e3b0689f7834b97fdd7bc37b4c16","b5cb91e4a168bc3a7ae5f8f2d06906688446c559","27c1529fddafb9eee7b156d00a8da52fa6b54945","e296d8221ee0d2aa3a0cdd83e06626c248d1234e","4a16bba1e073557fd3f2710ab673c67f66ae64df","dd20c31058736c51f5db57d40ee43df8ce040025","b2b0ba80bf42ce58b582e0baad70d2e49397e6b7","4aaffebba2bbcbaa85d6cc93c0e8605e23f6d03f","b148de33d9032c9e9364968ea6f985a22fc6590d","13fc302b9efa58b6fb06e2093c6f607d7d513182"]
+            chunks=[]
+            folder=src.parent/"chunks"
+            expected={f"{i:02d}.b64" for i in range(1,len(hashes)+1)}
+            if {p.name for p in folder.iterdir()} != expected:
+                raise SystemExit("Incomplete transfer chunk set")
+            for i,digest in enumerate(hashes,1):
+                p=folder/f"{i:02d}.b64"
+                if not p.is_file() or p.is_symlink():
+                    raise SystemExit("Invalid transfer chunk")
+                b=p.read_bytes()
+                if len(b)!=(262400 if i<13 else 248431) or hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()!=digest:
+                    raise SystemExit(f"Transfer chunk {i} mismatch")
+                chunks.append(b)
+            encoded=b"".join(chunks).replace(b"\n",b"")
+            compressed=base64.b64decode(encoded,validate=True)
+            import io
+            with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
+                data=stream.read(9447893)
+            req["transfer_method"]="verified-gzip-base64-13-chunks"
+            req["transfer_blob_sha1"]=hashes
+        if len(data)!=9447892 or hashlib.sha256(data).hexdigest()!=req["source_model_sha256"]:
+            raise SystemExit("Candidate length or SHA256 mismatch")
+        magic,version,length=struct.unpack_from("<4sII",data)
+        if magic!=b"glTF" or version!=2 or length!=len(data):
+            raise SystemExit("Invalid GLB header")
+        n,kind=struct.unpack_from("<II",data,12)
+        if kind!=0x4e4f534a:
+            raise SystemExit("Invalid GLB JSON")
+        gltf=json.loads(data[20:20+n])
+        if len(gltf.get("meshes",[]))!=230 or len(gltf.get("nodes",[]))!=252:
+            raise SystemExit("Candidate structure mismatch")
+        if any("uri" in b for b in gltf.get("buffers",[])) or any("uri" in i for i in gltf.get("images",[])):
+            raise SystemExit("External dependencies not accepted")
+        req["source_commit"]=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+        req["candidate_status"]="UNAPPROVED-REVIEW-ONLY"
+        (root/"source.glb").write_bytes(data)
+        (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
+        print("Resolved exact unapproved candidate GLB",req["source_model_sha256"])
+        return
     run_id=int(req["source_run_id"])
     if req.get("artifact_id") is None:
         for attempt in range(120):

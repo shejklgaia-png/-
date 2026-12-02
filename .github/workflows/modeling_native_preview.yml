@@ -1,5 +1,8 @@
 name: Modeling Studio - native Web authoring export
 on:
+  push:
+    branches: ['native-preview/gf01-a14-intake-20261202']
+    paths: ['tools/modeling_studio/native_preview/intake/GF01_BP01_A14.glb', 'tools/modeling_studio/native_preview/intake/chunks/**']
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -11,7 +14,7 @@ permissions:
   contents: write
 jobs:
   export:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'native-preview/'))
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'native-preview/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
