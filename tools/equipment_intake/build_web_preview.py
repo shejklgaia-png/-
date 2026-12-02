@@ -146,6 +146,16 @@ def reference_database() -> dict:
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     parts = {}
     for blueprint, spec in catalog.items():
+        # Economic-validation proxy items share a real equipment mesh slot.
+        # They are not independently authorable parts. Keep the production
+        # blueprint as the only editor entry; reject inconsistent aliases.
+        proxy = spec.get("proxy_blueprint")
+        if proxy is not None:
+            target = catalog.get(proxy)
+            if (not target or target.get("proxy_blueprint") is not None
+                    or any(spec.get(key) != target.get(key) for key in ("slot", "rig_set", "source_model"))):
+                raise ValueError(f"Invalid equipment validation proxy: {blueprint} -> {proxy}")
+            continue
         slot, variant = spec["slot"], spec["rig_set"]
         path = spec["source_model"]
         raw = (ROOT / path).read_bytes()
