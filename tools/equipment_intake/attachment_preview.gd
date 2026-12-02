@@ -265,8 +265,10 @@ func _report_actual_points() -> void:
         var socket: Vector3 = _position_of(parent_point)
         var plug: Vector3 = _position_of(child_point)
         var basis: Basis = (rig.global_basis.inverse() * frame.global_basis).orthonormalized()
+        var world_origin: Vector3 = rig.to_local(frame.global_position)
         marker_report[key] = {"base":committed,"position":edited,"socket":socket,"plug":plug,
-            "error_mm":socket.distance_to(plug)*1000.0,"basis":basis,
+            "error_mm":socket.distance_to(plug)*1000.0,"basis":Basis.IDENTITY,
+            "edit_frame_world":{"origin":world_origin,"basis":basis},
             "source_kind":str(connector_kinds.get(_frame_id("child",key),"unknown"))}
 
 func _axis(value: Variant) -> float:
@@ -610,6 +612,13 @@ func report() -> Dictionary:
             result[key]["plug_mm"] = _to_input_mm(entry["plug"])
             result[key]["error_mm"] = snappedf(float(entry["error_mm"]),0.01)
             result[key]["source_kind"] = entry["source_kind"]
+            if entry.has("edit_frame_world"):
+                var ef: Dictionary = entry["edit_frame_world"]
+                var b: Basis = ef["basis"]
+                var o: Vector3 = ef["origin"]
+                # Input convention has +Z forward (-Godot Z), both ends.
+                result[key]["edit_frame_world"] = {"origin_mm":{"x":o.x*1000.0,"y":o.y*1000.0,"z":-o.z*1000.0},
+                    "columns":[{"x":b.x.x,"y":b.x.y,"z":-b.x.z},{"x":b.y.x,"y":b.y.y,"z":-b.y.z},{"x":-b.z.x,"y":-b.z.y,"z":b.z.z}]}
     return result
 
 func _to_input_mm(v: Vector3) -> Dictionary:
