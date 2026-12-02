@@ -168,13 +168,36 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
 
 func restore_r24_pose_offsets() -> void:
     attachment_runtime.restore()
+    if preview_arm_adapter != null:
+        preview_arm_adapter.call("restore_weapon_mounts")
     if r24_motion_active:
         r24_motion.restore_pose_offsets()
 
 func r24_source_position(bone: Node3D) -> Vector3:
     if r24_motion_active and r24_motion.original_bone_positions.has(str(bone.name)):
         return r24_motion.source_position(bone)
+    if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
+        var source: Transform3D = preview_arm_adapter.call("source_transform",bone)
+        return source.origin
     return attachment_runtime.source_position(bone)
+
+func attachment_source_rotation(bone: Node3D) -> Quaternion:
+    if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
+        var source: Transform3D = preview_arm_adapter.call("source_transform",bone)
+        return source.basis.orthonormalized().get_rotation_quaternion()
+    return bone.quaternion
+
+func attachment_source_scale(bone: Node3D) -> Vector3:
+    if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
+        var source: Transform3D = preview_arm_adapter.call("source_transform",bone)
+        return source.basis.get_scale()
+    return bone.scale
+
+func capture_preview_attachment_geometry(selection: Dictionary) -> void:
+    attachment_runtime.capture_geometry(rig,self,selection)
+
+func clear_preview_attachment_geometry() -> void:
+    attachment_runtime.geometry_bindings.clear()
 
 # Nonpersistent authoring override; the registered game profile is never mutated.
 func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
@@ -219,6 +242,8 @@ func preserve_attachment_grounding() -> void:
 
 func refresh_r24_motion() -> void:
     attachment_runtime.restore()
+    if preview_arm_adapter != null:
+        preview_arm_adapter.call("restore_weapon_mounts")
     var owners: Dictionary = {}
     for slot in SLOTS:
         owners[slot] = AttachmentFit.registered_local(slot,current_for(slot))
@@ -232,6 +257,7 @@ func refresh_r24_motion() -> void:
     # is sampled, and before the shared AP solver measures its mating face.
     if preview_arm_adapter != null and current_for("arms") == "C":
         preview_arm_adapter.call("sample_pose",true)
+        preview_arm_adapter.call("align_weapon_mounts")
     var needs_fit: bool = preview_attachment_owners is Dictionary
     for owner in owners:
         for key in (owners[owner] as Dictionary):
@@ -298,6 +324,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     if persist and not two_handed_blocker(slot).is_empty():
         return false
     attachment_runtime.restore()
+    if preview_arm_adapter != null:
+        preview_arm_adapter.call("restore_weapon_mounts")
     if slot == "torso":
         if r24_motion != null:
             r24_motion.restore()
