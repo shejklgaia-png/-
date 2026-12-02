@@ -763,3 +763,104 @@ func record_validation_victory(broken: Array) -> bool:
         return false
     active_data = updated
     return true
+
+func _commit_validation(state: Dictionary, stock: Dictionary) -> bool:
+    if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
+        return false
+    var updated: Dictionary = active_data.duplicate(true)
+    updated["validation"] = state
+    updated["materials"] = stock
+    updated["updated_at"] = _timestamp()
+    if not _write_json(_slot_path(active_slot),updated):
+        return false
+    active_data = updated
+    return true
+
+func _validation_can_pay(recipe: Dictionary, state: Dictionary, stock: Dictionary) -> bool:
+    return not recipe.is_empty() and BaseMaterials.meets_requirements(stock,recipe["materials"]) and float(state.get("ep",0.0)) >= float(recipe["ep"])
+
+func _validation_pay(recipe: Dictionary, state: Dictionary, stock: Dictionary) -> void:
+    for id in recipe["materials"]:
+        stock[id] = int(stock[id]) - int(recipe["materials"][id])
+    state["ep"] = float(state["ep"]) - float(recipe["ep"])
+
+func validation_expand() -> bool:
+    var state: Dictionary = get_validation_state()
+    var stock: Dictionary = get_material_inventory()
+    var side: int = int(state.get("side",10)) + 2
+    var recipe: Dictionary = ValidationEconomy.expansion_recipe(side)
+    if not _validation_can_pay(recipe,state,stock):
+        return false
+    _validation_pay(recipe,state,stock)
+    state["side"] = side
+    return _commit_validation(state,stock)
+
+func validation_activate_profile(side: int) -> bool:
+    var state: Dictionary = get_validation_state()
+    if not ValidationEconomy.LAYOUTS.has(side) or side > int(state.get("side",10)):
+        return false
+    var stock: Dictionary = get_material_inventory()
+    var owned: Dictionary = state.get("owned",{}).duplicate(true)
+    var recipe: Dictionary = ValidationEconomy.layout_missing_cost(side,owned)
+    if not _validation_can_pay(recipe,state,stock):
+        return false
+    _validation_pay(recipe,state,stock)
+    for code in recipe["counts"]:
+        owned[code] = int(owned.get(code,0)) + int(recipe["counts"][code])
+    state["owned"] = owned
+    state["profile"] = side
+    state["allocation"] = ValidationEconomy.LAYOUTS[side]["allocation"].duplicate()
+    var selected: Array = []
+    for code in state.get("support",[]):
+        if ValidationEconomy.LAYOUTS[side]["support"].has(code):
+            selected.append(code)
+    state["support"] = selected
+    if not bool(state.get("pending",false)):
+        state["ep"] = minf(float(state["ep"]),ValidationEconomy.storage_capacity(state))
+    return _commit_validation(state,stock)
+
+func validation_set_allocation(quotas: Array) -> bool:
+    var state: Dictionary = get_validation_state()
+    if not ValidationEconomy.valid_allocation(state,quotas):
+        return false
+    state["allocation"] = quotas.duplicate()
+    return _commit_validation(state,get_material_inventory())
+
+func validation_set_support(selected: Array) -> bool:
+    var state: Dictionary = get_validation_state()
+    var allowed: Array = ValidationEconomy.active_profile(state)["support"]
+    var unique: Array = []
+    for code in selected:
+        if not allowed.has(code) or unique.has(code):
+            return false
+        unique.append(code)
+    if unique.size() > ValidationEconomy.SUPPORT_LIMIT:
+        return false
+    state["support"] = unique
+    return _commit_validation(state,get_material_inventory())
+
+func validation_finish_settlement() -> bool:
+    var state: Dictionary = get_validation_state()
+    if state.is_empty():
+        return false
+    state["ep"] = minf(float(state.get("ep",0.0)),ValidationEconomy.storage_capacity(state))
+    state["pending"] = false
+    return _commit_validation(state,get_material_inventory())
+
+func validation_begin_sortie() -> Array:
+    if not validation_mode:
+        return []
+    var state: Dictionary = get_validation_state()
+    state["ep"] = minf(float(state.get("ep",0.0)),ValidationEconomy.storage_capacity(state))
+    state["pending"] = false
+    var support: Array = []
+    var allowed: Array = ValidationEconomy.active_profile(state)["support"]
+    for code in state.get("support",[]):
+        if allowed.has(code) and not support.has(code) and support.size() < ValidationEconomy.SUPPORT_LIMIT:
+            var cost: int = int(ValidationEconomy.SUPPORT_EP[code])
+            if float(state["ep"]) >= cost:
+                state["ep"] = float(state["ep"]) - cost
+                support.append(code)
+    if not _commit_validation(state,get_material_inventory()):
+        return []
+    return support
