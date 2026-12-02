@@ -68,6 +68,8 @@ var camera_zoom: float = 1.0
 var camera_pan: Vector2 = Vector2.ZERO
 var current_target_scale: float = 1.0
 var keep_aspect: bool = false
+var assembly_sizes: Dictionary = {}
+var body_frame_signature: Array = []
 var _listeners: Array = []
 var _touches: Dictionary = {}
 var _gesture_anchor: Dictionary = {}
@@ -237,42 +239,53 @@ func _visible_mesh_bounds() -> AABB:
                         parts.append(piece)
     return _bounds_of(parts)
 
-func _apply_edit_size() -> void:
+func _size_state(slot: String) -> Dictionary:
+    var value: Variant = assembly_sizes.get(slot,{})
+    if value is Dictionary and str(value.get("variant","")) == str(selected.get(slot,"A")):
+        return value
+    # Legacy requests (comparison thumbnails) contain only the target size.
+    return {"size":current_target_scale if slot == editing_slot else 1.0,
+        "keep_aspect":keep_aspect if slot == editing_slot else true}
+
+func _apply_assembly_sizes() -> void:
     edit_fit_transform = Transform3D.IDENTITY
     _restore_transforms()
-    if editing_slot == "arms" and str(selected.get("arms")) == "C":
-        return
-    if (editing_slot == "torso" and str(selected.get("torso")) == "C") or (editing_slot == "booster" and str(selected.get("booster")) == "C"):
-        return
-    if is_equal_approx(current_target_scale,1.0) and view_mode=="body":
-        # The 100% editing target is still normalized to A's bounding box.
-        pass
-    var target: Array = _mesh_in_slot(editing_slot,str(selected.get(editing_slot,"A")))
-    var standard: Array = _mesh_in_slot(editing_slot,"A")
-    if target.is_empty() or standard.is_empty():
-        return
-    var ref_box: AABB = _bounds_of(standard)
-    var model_box: AABB = _bounds_of(target)
-    var ratios := Vector3(
-        ref_box.size.x / maxf(model_box.size.x,0.00001),
-        ref_box.size.y / maxf(model_box.size.y,0.00001),
-        ref_box.size.z / maxf(model_box.size.z,0.00001))
-    if keep_aspect:
-        ratios = Vector3.ONE * minf(ratios.x,minf(ratios.y,ratios.z))
-    ratios *= clampf(current_target_scale,MIN_ZOOM,MAX_ZOOM)
-    var source_center: Vector3 = model_box.get_center()
-    var standard_center: Vector3 = ref_box.get_center()
+    # All bounding boxes are measured in the same neutral bind pose BEFORE
+    # any mesh is changed. Local mesh transforms then follow animation bones.
+    var fits: Dictionary = {}
     var inv: Transform3D = rig.global_transform.affine_inverse()
-    var scale_basis := Basis.IDENTITY.scaled(ratios)
-    # Scale the complete target assembly around its shared bounds center,
-    # preserving the real Godot mesh materials, UVs, topology and joints.
-    var translation: Vector3 = standard_center-scale_basis*source_center
-    var fit_transform := Transform3D(scale_basis,translation)
-    edit_fit_transform = fit_transform
-    for piece in target:
-        if piece is MeshInstance3D:
-            var before: Transform3D = inv * piece.global_transform
-            piece.global_transform = rig.global_transform * fit_transform * before
+    for slot in SLOT_ORDER:
+        if view_mode == "icon" and slot != editing_slot:
+            continue
+        var variant: String = str(selected.get(slot,"A"))
+        if variant == "C" and slot in ["arms","torso","booster"]:
+            continue # Dedicated model fitting owns these three scales.
+        var target: Array = _mesh_in_slot(slot,variant)
+        var standard: Array = _mesh_in_slot(slot,"A")
+        if target.is_empty() or standard.is_empty():
+            continue
+        var ref_box: AABB = _bounds_of(standard)
+        var model_box: AABB = _bounds_of(target)
+        var state: Dictionary = _size_state(slot)
+        var ratios := Vector3(
+            ref_box.size.x / maxf(model_box.size.x,0.00001),
+            ref_box.size.y / maxf(model_box.size.y,0.00001),
+            ref_box.size.z / maxf(model_box.size.z,0.00001))
+        if bool(state.get("keep_aspect",true)):
+            ratios = Vector3.ONE * minf(ratios.x,minf(ratios.y,ratios.z))
+        ratios *= clampf(float(state.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
+        var scale_basis := Basis.IDENTITY.scaled(ratios)
+        var fit_transform := Transform3D(scale_basis,ref_box.get_center()-scale_basis*model_box.get_center())
+        if slot == editing_slot:
+            edit_fit_transform = fit_transform
+        for piece in target:
+            if piece is MeshInstance3D and not fits.has(piece):
+                fits[piece] = rig.global_transform * fit_transform * inv * piece.global_transform
+    # Apply parent first so a descendant retains the precomputed global goal.
+    var pieces: Array = fits.keys()
+    pieces.sort_custom(func(x,y): return x.get_path().get_name_count() < y.get_path().get_name_count())
+    for piece in pieces:
+        piece.global_transform = fits[piece]
 
 
 func _sync_preview_backdrop_aspect() -> void:
@@ -289,8 +302,8 @@ func _sync_preview_backdrop_aspect() -> void:
     if backdrop_material != null:
         backdrop_material.uv1_scale = Vector3(aspect, 1.0, 1.0)
 
-func _apply_t_pose() -> void:
-    # Restore the actual authoring bind pose instead of guessing joint angles.
+func _restore_bind_geometry_pose() -> void:
+    # Stable per-slot fit reference, independent of the selected motion.
     var bones: Dictionary = rig.get("bones")
     var bind_positions: Dictionary = rig.get("bind_positions")
     var bind_rotations: Dictionary = rig.get("bind_rotations")
@@ -300,6 +313,9 @@ func _apply_t_pose() -> void:
         bone.position = bind_positions[uid]
         bone.quaternion = bind_rotations[uid]
         bone.scale = bind_scales.get(uid,Vector3.ONE)
+
+func _apply_t_pose() -> void:
+    _restore_bind_geometry_pose()
     r24_motion_playing = false
     active_full_body_pose = "T_POSE"
 
@@ -464,7 +480,6 @@ func _apply_equipment() -> void:
         return
     attachments.restore()
     handler.call("set_preview_attachment_owners",null)
-    motion_frame_valid = false
     handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
     if r24 != null:
@@ -484,14 +499,16 @@ func _apply_equipment() -> void:
         selected[slot]=request
     # Sample the NEXUS stand after every equip operation, before mesh size,
     # bounds normalization and camera framing; restores on BODY/ICON switches.
+    handler.call("restore_r24_pose_offsets")
+    _restore_bind_geometry_pose()
+    _apply_assembly_sizes()
     var t_pose: bool = view_mode == "body" and r24_motion_clip == "T_POSE"
     if t_pose:
         _apply_t_pose()
     else:
         _apply_preview_standing_pose()
     var motion_sampled: bool = false if t_pose else _sample_r24_motion()
-    _apply_edit_size()
-    f1.set_size(current_target_scale if editing_slot == "arms" else f1_size)
+    f1.set_size(float(_size_state("arms").get("size",f1_size)) if assembly_sizes.has("arms") and str(selected.get("arms")) == "C" else (current_target_scale if editing_slot == "arms" else f1_size))
     f1.sample_pose(str(selected.get("arms")) == "C")
     if not motion_sampled and not t_pose:
         _fit_full_body_clearance()
@@ -512,7 +529,12 @@ func _apply_equipment() -> void:
     _apply_bst_candidate()
     f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.capture_frames(editing_slot,edit_fit_transform)
-    # Frame on the registered assembly, not on the moved attachment bounds.
+    # Keep body framing unchanged when only editing_slot changes. Motion
+    # scrubbing does not make the entire character appear to change scale.
+    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm,f1_size,r24_motion_clip,attachments.owner_offsets.duplicate(true)]
+    if view_mode != "body" or signature != body_frame_signature or assembly_sizes.is_empty():
+        motion_frame_valid = false
+    body_frame_signature = signature
     _apply_frame()
     attachments.apply()
 
@@ -572,6 +594,8 @@ func _apply_command(data: Dictionary) -> void:
     r24_motion_hold = 0.0
     r24_motion_report_clock = 0.0
     current_target_scale=clampf(float(data.get("size",1.0)),MIN_ZOOM,MAX_ZOOM)
+    var raw_sizes: Variant = data.get("assembly_sizes")
+    assembly_sizes = raw_sizes if raw_sizes is Dictionary else {}
     background_mode = "solid" if str(data.get("background_mode","grid"))=="solid" else "grid"
     background_quad.visible = view_mode == "icon" and background_mode == "grid"
     keep_aspect=bool(data.get("keep_aspect",false))
