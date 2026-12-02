@@ -327,6 +327,9 @@ func _ready() -> void:
 func _initialize_equipment_display() -> void:
     # Mesh alternatives reuse the original animated pivots/UUIDs unchanged.
     set_meta("equipment_init_stage", "handler new")
+    if not EQUIPMENT_SCRIPT.can_instantiate():
+        set_meta("equipment_init_stage", "handler script invalid")
+        return
     equipment_handler = EQUIPMENT_SCRIPT.new()
     if equipment_handler == null:
         return
