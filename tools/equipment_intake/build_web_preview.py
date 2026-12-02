@@ -25,6 +25,7 @@ SCENE = Path("tools/equipment_intake/godot_preview.tscn")
 LIVE_MODELS = (
     "assets/sera_source.json",
     "tools/modeling_studio/torso_r24.json",
+    "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
     "tools/equipment_intake/r24_model.scn",
     "tools/modeling_studio/type_s_booster_r03.json",
     "tools/equipment_intake/bst_s01_r03.glb",
@@ -182,15 +183,15 @@ def reference_database() -> dict:
     bst.update(model_name="BST-S01 R03", candidate=False,
         preview_glb_sha256=bst_glb_sha,
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
-    # Candidate routes are separate from the native renderer and live catalog.
+    # A03 is native intake-only; do not register it in the production catalog.
     f1_path = "tools/modeling_studio/f1_mechanical_r31_bilateral.json"
     f1_raw = (ROOT / f1_path).read_bytes()
     f1 = json.loads(f1_raw)
-    candidates = [{"blueprint_id": "A03", "name": "F1 MECHANICAL R31", "slot": "arms",
-                   "rig_set": "C", "path": f1_path, "sha256": hashlib.sha256(f1_raw).hexdigest(),
-                   "element_count": len(f1["parts"]), "candidate": True,
-                   "preview_kind": "bilateral_webgl_only", "url": "https://shejklgaia-png.github.io/Create_Tool/previews/modeling/f1-mechanical/a03-intake.html"}]
-    return dict(profiles=profiles, shares=shares, parts=parts, candidates=candidates, source=parts["head"]["D"])
+    parts["arms"]["C"] = dict(blueprint_id="A03", name="F1 MECHANICAL R31", path=f1_path,
+        sha256=hashlib.sha256(f1_raw).hexdigest(), commit=commit, model_name=f1["name"],
+        element_count=len(f1["parts"]), candidate=True, preview_kind="native_candidate")
+    profiles["arms"]["C"] = dict(profiles["arms"]["A"])
+    return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
 
 
 def webpage(site: Path) -> None:

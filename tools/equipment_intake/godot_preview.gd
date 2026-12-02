@@ -2,6 +2,9 @@ extends Node3D
 ## SERA equipment authoring viewer. Runs unchanged in Android GL Compatibility
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
+const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
+var f1 := F1Candidate.new()
+var f1_size: float = 1.0
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
 var attachments := AttachmentPreview.new()
@@ -153,6 +156,7 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
+    f1.setup(rig,handler)
     attachments.setup(rig,handler)
     # Defer the motion bank until a motion is requested; startup remains a standing pose.
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
@@ -234,6 +238,8 @@ func _visible_mesh_bounds() -> AABB:
 func _apply_edit_size() -> void:
     edit_fit_transform = Transform3D.IDENTITY
     _restore_transforms()
+    if editing_slot == "arms" and str(selected.get("arms")) == "C":
+        return
     if (editing_slot == "torso" and str(selected.get("torso")) == "C") or (editing_slot == "booster" and str(selected.get("booster")) == "C"):
         return
     if is_equal_approx(current_target_scale,1.0) and view_mode=="body":
@@ -411,6 +417,7 @@ func _process(delta: float) -> void:
                 r24_motion_phase = 1.0
     attachments.restore()
     _sample_r24_motion()
+    f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.apply()
     r24_motion_report_clock += delta
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
@@ -480,6 +487,8 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
+    f1.set_size(current_target_scale if editing_slot == "arms" else f1_size)
+    f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()
@@ -528,6 +537,7 @@ func _apply_command(data: Dictionary) -> void:
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
+    f1_size = clampf(float(data.get("f1_size",1.0)),0.25,4.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
     move_sweep = bool(data.get("move_sweep",false))
