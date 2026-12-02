@@ -201,6 +201,63 @@
     "Source dimensions only; runtime scaling/AP fit not applied",
     "Internal sliding collars not equipment mating rings; preserved",
     "New collar depth/radius may leave support gaps; evaluate static and motion evidence",
-    "No runtime SCN replaced"
-  ]
+    "No runtime SCN replaced",
+    "Added 4 narrower recessed supports, collision and visual contact pending; focused sample, not full motion verification."
+  ],
+  "supports": [
+    {
+      "name": "R02_RecessedSupport_Neck_Collar",
+      "parent": "Frame_Thorax",
+      "source": "Neck_Collar",
+      "axis_span_m": [
+        0.33,
+        0.346
+      ],
+      "radial_factor": 0.6,
+      "face_count": 40,
+      "role": "recessed backing only; not mating ring; visually and collision review pending"
+    },
+    {
+      "name": "R02_RecessedSupport_Shoulder_Socket_R",
+      "parent": "Shoulder_Girdle_R",
+      "source": "Shoulder_Socket_R",
+      "axis_span_m": [
+        0.181,
+        0.219
+      ],
+      "radial_factor": 0.8,
+      "face_count": 40,
+      "role": "recessed backing only; not mating ring; visually and collision review pending"
+    },
+    {
+      "name": "R02_RecessedSupport_Shoulder_Socket_L",
+      "parent": "Shoulder_Girdle_L",
+      "source": "Shoulder_Socket_L",
+      "axis_span_m": [
+        0.181,
+        0.219
+      ],
+      "radial_factor": 0.8,
+      "face_count": 40,
+      "role": "recessed backing only; not mating ring; visually and collision review pending"
+    },
+    {
+      "name": "R02_RecessedSupport_Waist_Link",
+      "parent": "Frame_Pelvis",
+      "source": "Waist_Link",
+      "axis_span_m": [
+        0.018,
+        0.042
+      ],
+      "radial_factor": 0.68,
+      "face_count": 40,
+      "role": "recessed backing only; not mating ring; visually and collision review pending"
+    }
+  ],
+  "pose_sampling": {
+    "rendered": 5,
+    "discrete": 28,
+    "original_rendered": 29,
+    "original_discrete": 810
+  }
 }
