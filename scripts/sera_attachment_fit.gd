@@ -7,6 +7,12 @@ const REGISTERED_MM: Dictionary = {
             "arms_l": {"x": 58, "y": -97, "z": 10},
             "arms_r": {"x": -34, "y": -126, "z": -7}
         }
+    },
+    "arms": {
+        "C": {
+            "arms_l": {"x": 38, "y": 0, "z": 0},
+            "arms_r": {"x": -38, "y": 0, "z": 0}
+        }
     }
 }
 const R24_FRAME_REVISION = "r24_shoulder_socket_v1"

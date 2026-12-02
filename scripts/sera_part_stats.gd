@@ -27,7 +27,10 @@ const PROFILES = {
         "A": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "attack_mult": 1.0,
             "guard_defense_mult": 1.0, "guard_reaction": "medium", "guard_speed_mult": 1.0},
         "B": {"weight_pct": 145.0, "hp": 52.0, "defense": 0.30, "attack_mult": 1.12,
-            "guard_defense_mult": 1.35, "guard_reaction": "small", "guard_speed_mult": 0.85}
+            "guard_defense_mult": 1.35, "guard_reaction": "small", "guard_speed_mult": 0.85},
+        # A03 uses the existing A reaction fallback; no new reaction classification approved.
+        "C": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "attack_mult": 1.0,
+            "guard_defense_mult": 1.0, "guard_speed_mult": 1.0}
     },
     "legs": {
         "A": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "run_speed": 4.0625,

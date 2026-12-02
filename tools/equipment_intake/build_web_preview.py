@@ -197,16 +197,14 @@ def reference_database() -> dict:
     bst.update(model_name="BST-S01 R03", candidate=False,
         preview_glb_sha256=bst_glb_sha,
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
-    # A03 is native intake-only; do not register it in the production catalog.
-    f1_path = "tools/modeling_studio/f1_mechanical_r31_bilateral.json"
-    f1_raw = (ROOT / f1_path).read_bytes()
-    f1 = json.loads(f1_raw)
-    parts["arms"]["C"] = dict(blueprint_id="A03", name="F1 MECHANICAL R31", path=f1_path,
-        sha256=hashlib.sha256(f1_raw).hexdigest(), commit=commit, model_name=f1["name"],
-        element_count=len(f1["parts"]), candidate=True, preview_kind="native_candidate")
-    profiles["arms"]["C"] = dict(profiles["arms"]["A"])
+    # A03 is now a production blueprint using the shared native adapter.
+    f1 = parts["arms"]["C"]
+    if f1["sha256"] != "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309" or f1["element_count"] != 263:
+        raise ValueError("A03 source provenance changed")
+    f1.update(candidate=False, preview_kind="native_registered",
+        model_fit={"size":120}, attachment_frame_revision="native_mount_v1")
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"],
-                release={"commit": commit, "candidate_mode": "bundled_a03", "candidate_blueprint": "A03"})
+                release={"commit": commit, "candidate_mode": "bundled_a03", "registered_blueprint": "A03"})
 
 
 def webpage(site: Path) -> None:
@@ -475,7 +473,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
         '<title>SERA | GODOT EQUIPMENT INTAKE</title>'
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>装備登録・編集</span></div>'
-        '<a href="?part=A03" class="candidate-entry" aria-label="新規登録候補 A03">A03 新規登録</a>'
+        '<a href="?part=A03" class="candidate-entry" aria-label="登録済み装備 A03">A03 装備設定</a>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/{full_revision}/preview.html').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V4 / {revision}')
         + panels.group(0) + reference

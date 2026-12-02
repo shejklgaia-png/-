@@ -251,7 +251,7 @@ function setTab(name){
 function partSizeState(s,v,live=true){
  const special=v==="C"&&["torso","arms","booster"].includes(s);
  const current=live&&s===slot&&v===selected[s],saved=live?partDrafts.get(s+"/"+v):null;
- const base=s==="torso"&&v==="C"?(DB.parts.torso?.C?.model_fit?.size??105)-100:s==="booster"&&v==="C"?bstDefaultSize()-100:0;
+ const base=s==="torso"&&v==="C"?(DB.parts.torso?.C?.model_fit?.size??105)-100:s==="booster"&&v==="C"?bstDefaultSize()-100:s==="arms"&&v==="C"?(DB.parts.arms?.C?.model_fit?.size??120)-100:0;
  const delta=current?scaleDelta:(saved?.size??base);
  const size=s==="torso"&&v==="C"?(100+delta)/100:delta>=0?1+delta/100:1/(1-delta/100);
  return {size,keep_aspect:special?true:(current?keepAspect:saved?.aspect??true)};
@@ -419,7 +419,7 @@ function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};zeroStats={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?(DB.parts.torso?.C?.model_fit?.size??105)-100:isBst()?bstDefaultSize()-100:0;keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?(DB.parts.torso?.C?.model_fit?.size??105)-100:isBst()?bstDefaultSize()-100:isF1()?(DB.parts.arms?.C?.model_fit?.size??120)-100:0;keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&typeof y==="number"){if(x!==0)statPct[key]=y/x*100;else zeroStats[key]=y;}
@@ -665,7 +665,7 @@ function initMobileWorkspace(){
 }
 
 function init(){
- const version=document.createElement("small");version.textContent="内蔵候補 A03 / UI "+String(DB.release?.commit||DB.source?.commit||"unknown").slice(0,12);version.style.cssText="display:block;font-size:11px;color:#abc0cb";document.querySelector("header")?.append(version);
+ const version=document.createElement("small");version.textContent="登録済み A03 / UI "+String(DB.release?.commit||DB.source?.commit||"unknown").slice(0,12);version.style.cssText="display:block;font-size:11px;color:#abc0cb";document.querySelector("header")?.append(version);
  // Move only controls; the live Godot iframe stays mounted in its original card.
  const rigPanel=document.querySelector('[data-section="rig"]');
  if(rigPanel){

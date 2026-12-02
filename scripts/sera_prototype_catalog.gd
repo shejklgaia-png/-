@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "A03", "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WR03", "WL01", "WL02"]
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
@@ -39,6 +39,9 @@ const PROTOTYPES = {
     "A02": {"name": "重装腕部", "slot": "arms",
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み腕部モデル"},
+    "A03": {"name": "F1 MECHANICAL R31", "slot": "arms",
+        "rig_set": "C", "source_model": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+        "description": "左右腕・二重肘関節可動モデル"},
     "L01": {"name": "標準脚部", "slot": "legs",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み脚部モデル"},

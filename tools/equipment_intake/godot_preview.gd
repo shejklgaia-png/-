@@ -3,8 +3,8 @@ extends Node3D
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
 const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
-var f1 := F1Candidate.new()
-var f1_size: float = 1.0
+var f1: F1Candidate
+var f1_size: float = 1.20
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
 var attachments := AttachmentPreview.new()
@@ -158,9 +158,11 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
-    f1.setup(rig,handler)
-    if not f1.valid:
+    f1 = handler.call("get_f1_arm_controller") as F1Candidate
+    if f1 == null or not f1.valid:
         push_warning("A03 bundled model unavailable; other equipment remains available")
+        # Invalid no-op controller keeps non-A03 preview paths functional.
+        f1 = F1Candidate.new()
     attachments.setup(rig,handler)
     # Defer the motion bank until a motion is requested; startup remains a standing pose.
     r24 = handler.call("get_r24_motion_controller") as R24Candidate
@@ -581,7 +583,7 @@ func _apply_command(data: Dictionary) -> void:
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
-    f1_size = clampf(float(data.get("f1_size",1.0)),0.25,4.0)
+    f1_size = clampf(float(data.get("f1_size",1.20)),0.25,4.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
     move_sweep = bool(data.get("move_sweep",false))
