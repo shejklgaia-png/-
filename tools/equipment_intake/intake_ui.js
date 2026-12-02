@@ -18,7 +18,7 @@ async function getCatalog(url,ms){
  try{const response=await fetch(url,{cache:"no-store",signal:ctrl.signal});if(!response.ok)throw Error("HTTP "+response.status);const c=await response.json();if(!validCatalog(c))throw Error("形式不正");return c;}finally{clearTimeout(timer);}
 }
 for(const [i,url] of catalogUrls.entries()){
- try{catalog=await getCatalog(url,i===0?3500:4500);catalogSource=i===0?"Pages":"GitHub正本";break;}catch(e){errors.push((i===0?"Pages":"GitHub")+": "+e.message);}
+ try{const next=await getCatalog(url,i===0?3500:4500);catalog=next;catalogSource=i===0?"Pages":"GitHub正本";if(i===0&&requested&&!next.entries.some(p=>p?.blueprint_id===requested)){errors.push("Pagesに指定候補なし");continue;}break;}catch(e){errors.push((i===0?"Pages":"GitHub")+": "+e.message);}
 }
 if(catalog){try{localStorage.setItem(CATALOG_CACHE,JSON.stringify(catalog))}catch{}}
 else{
@@ -37,11 +37,10 @@ if(catalog){
 
  // A requested fallback candidate must remain visible even when a stale remote
  // list omits it; do not overwrite an authoritative existing slot/ID.
- if(requested&&validCatalog(fallback)&&!ids.has(requested)){
-  const p=fallback.entries.find(x=>x.blueprint_id===requested);
-  if(p&&p.candidate===true&&!Object.hasOwn(DB.parts[p.slot]||{},p.rig_set)){
+ if(validCatalog(fallback))for(const p of fallback.entries){
+  if(!ids.has(p.blueprint_id)&&p.candidate===true&&!Object.hasOwn(DB.parts[p.slot]||{},p.rig_set)){
    const entry={...p,url:new URL(p.asset,EXTERNAL_BASE).href,preview_kind:"external_native_v1"};
-   DB.parts[p.slot][p.rig_set]=entry;DB.profiles[p.slot][p.rig_set]={...DB.profiles[p.slot].A,...p.profile};external.set(p.slot+"/"+p.rig_set,entry);catalogSource+=" + 内蔵復旧";
+   DB.parts[p.slot][p.rig_set]=entry;DB.profiles[p.slot][p.rig_set]={...DB.profiles[p.slot].A,...p.profile};external.set(p.slot+"/"+p.rig_set,entry);ids.add(p.blueprint_id);catalogSource+=" + 内蔵復旧";
   }
  }
  externalNotice="外部候補 "+external.size+"件 / "+String(catalog.revision||"")+" / "+catalogSource;
