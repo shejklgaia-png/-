@@ -3114,6 +3114,8 @@ func _show_inventory(section: String = "equipment") -> void:
     modal_title.text = "倉庫"
     modal_body.text = ("MATERIAL ARCHIVE   /   12種類の素材" if section == "materials"
         else "EQUIPMENT ARCHIVE   /   装備と追加特性")
+    if SeraSave.validation_mode and section == "materials":
+        modal_body.text = "MATERIAL ARCHIVE / 基本12種・固有3種（アイコンは仮）"
     var switcher := HBoxContainer.new()
     switcher.name = "WarehouseCategoryTabs"
     modal_actions.add_child(switcher)
@@ -3146,6 +3148,11 @@ func _show_inventory(section: String = "equipment") -> void:
                 var id: String = str(family) + "_" + str(tier)
                 entries.append({"id": id, "name": BaseMaterials.display_name(id),
                     "count": int(stock[id])})
+        if SeraSave.validation_mode:
+            var special: Dictionary = SeraSave.get_validation_special_inventory()
+            for id in ["bittaran_core","bittaran_optic","bittaran_actuator"]:
+                var names: Dictionary = {"bittaran_core":"BT・中枢機構","bittaran_optic":"BT・複眼素子","bittaran_actuator":"BT・関節駆動体"}
+                entries.append({"id":id,"name":names[id],"count":int(special.get(id,0)),"special":true})
         grid.name = "WarehouseMaterials"
         grid.call("configure", entries, 2, "materials")
     else:
@@ -3399,7 +3406,7 @@ func _select_craft_slot(slot: String) -> void:
     _show_prototype_catalog()
 
 func _select_prototype(blueprint: String) -> void:
-    if not PrototypeCatalog.valid(blueprint):
+    if not PrototypeCatalog.valid(blueprint) or (not SeraSave.validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint)):
         return
     selected_prototype = blueprint
     _confirm_selected_prototype()
@@ -3526,7 +3533,7 @@ func _show_resident_craft_grid(slot_id: String) -> Control:
     if cached != null:
         return cached
     var grid := _new_grid("PrototypeGrid", 1)
-    for bp in PrototypeCatalog.ORDER:
+    for bp in PrototypeCatalog.order_for_mode(SeraSave.validation_mode):
         var id: String = str(bp)
         var entry: Dictionary = PrototypeCatalog.spec(id)
         if str(entry.get("slot", "")) != slot_id:
@@ -3596,7 +3603,7 @@ func _show_resident_material_grid(inventory: Dictionary) -> Control:
 func _prewarm_card_pages(budget: Variant) -> void:
     # Hidden BASE boot only. No page selection, save writes or craft actions.
     var atlas_enabled: bool = preload("res://scripts/sera_graphics_settings.gd").get_enabled("compact_ui_atlas")
-    await IconAtlas.prewarm_card_icons(PrototypeCatalog.ORDER, budget, atlas_enabled)
+    await IconAtlas.prewarm_card_icons(PrototypeCatalog.order_for_mode(SeraSave.validation_mode), budget, atlas_enabled)
     for slot in SeraSave.EQUIPMENT_SLOTS:
         _park_card_page(_show_resident_craft_grid(str(slot)))
         await budget.checkpoint("craft UI " + str(slot))
