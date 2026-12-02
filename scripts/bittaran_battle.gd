@@ -143,6 +143,11 @@ var boss_name_label: Label
 var victory_label: Label
 var _validation_broken_parts: Array = []
 var _validation_victory_awarded: bool = false
+var _validation_receipt: Dictionary = {}
+var _validation_result: Control
+var _validation_return_approved: bool = false
+var _validation_result_busy: bool = false
+const ValidationResult = preload("res://scripts/sera_bittaran_result.gd")
 var _validation_failed: bool = false
 var _validation_supports: Array = []
 const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
@@ -435,6 +440,10 @@ func _debug_break_leg(id: String) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+    if SeraSave.validation_mode and target_hp <= 0 and not _validation_return_approved:
+        if _validation_result == null or bool(_validation_result.call("handle_action_pointer",event)):
+            get_viewport().set_input_as_handled()
+        return
     if _mission_entry_pending or _returning_to_nexus:
         get_viewport().set_input_as_handled()
         return
@@ -2301,6 +2310,9 @@ func _target_fully_in_frame() -> bool:
 func _physics_process(delta: float) -> void:
     if _mission_entry_pending:
         return
+    if SeraSave.validation_mode and target_hp <= 0:
+        _tick_target_respawn(delta)
+        return
     # Provide the policy *before* base AUTO/MANUAL selection, then refresh
     # after IK finishes its fall/recovery tick. Do not allow a one-frame leak.
     _update_bittaran_lock_permissions()
@@ -2717,9 +2729,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         _validation_broken_parts.append(hit_id)
     if alive_before and target_hp == 0:
         if SeraSave.validation_mode and not _validation_failed and not _validation_victory_awarded:
-            _validation_victory_awarded = SeraSave.record_validation_victory(_validation_broken_parts)
-            if not _validation_victory_awarded:
-                push_warning("SERA validation: victory reward could not be saved")
+            _validation_receipt = SeraSave.prepare_validation_victory(_validation_broken_parts)
+            _try_validation_reward_save()
         if bittaran_attacks != null:
             bittaran_attacks.call("cancel")
         bittaran_attack_frame.clear()
@@ -2790,10 +2801,10 @@ func _handle_bittaran_leg_break(hit_id: String, result: Dictionary,
 
 func _tick_target_respawn(delta: float) -> void:
     if SeraSave.validation_mode and target_hp <= 0:
-        if not _returning_to_nexus:
+        if not _returning_to_nexus and _validation_result == null:
             target_respawn_remaining = maxf(0.0,target_respawn_remaining-delta)
-            if target_respawn_remaining <= 0.0:
-                _request_return_to_nexus()
+            if target_respawn_remaining <= BOSS_DEATH_RESPAWN_SECONDS - 0.8:
+                _show_validation_result()
         return
     # Shared countdown resets BODY and all parts together after combo finishes.
     super._tick_target_respawn(delta)
@@ -2869,7 +2880,7 @@ func _reset_target_after_respawn() -> void:
     _sync_debug_leg_buttons()
 
 func _process(delta: float) -> void:
-    if _mission_entry_pending:
+    if _mission_entry_pending or _validation_result != null:
         return
     super._process(delta)
     # Engine FPS is the rendered frame rate, not the physics tick rate.
@@ -2901,6 +2912,8 @@ func _load_part_stats() -> void:
         part_stats["en_recovery_per_second"] = float(part_stats.get("en_recovery_per_second",24.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["EN"])
 
 func _take_test_damage(raw: float) -> void:
+    if SeraSave.validation_mode and target_hp <= 0:
+        return
     if _validation_supports.has("DEF"):
         raw *= 1.0 - ValidationEconomy.SUPPORT_EFFECT["DEF"]
     super._take_test_damage(raw)
@@ -2917,3 +2930,43 @@ func _tick_training_ko(delta: float) -> void:
             _request_return_to_nexus()
         return
     super._tick_training_ko(delta)
+
+func _try_validation_reward_save() -> void:
+    if _validation_victory_awarded or _validation_failed:
+        return
+    if _validation_receipt.is_empty():
+        _validation_receipt = SeraSave.prepare_validation_victory(_validation_broken_parts)
+    _validation_victory_awarded = SeraSave.commit_validation_victory(_validation_receipt)
+    if not _validation_victory_awarded:
+        push_warning("SERA validation: victory reward could not be saved")
+
+func _show_validation_result() -> void:
+    if _validation_result != null or _validation_failed:
+        return
+    var layer := CanvasLayer.new()
+    layer.name = "ValidationResultLayer"
+    layer.layer = 90
+    add_child(layer)
+    _validation_result = ValidationResult.new()
+    layer.add_child(_validation_result)
+    _validation_result.connect("action_requested",_on_validation_result_action)
+    _validation_result.call("present",_validation_receipt,_validation_victory_awarded)
+
+func _on_validation_result_action() -> void:
+    if _validation_result_busy or _returning_to_nexus:
+        return
+    _validation_result_busy = true
+    if _validation_victory_awarded:
+        _validation_return_approved = true
+        _request_return_to_nexus()
+    else:
+        _try_validation_reward_save()
+        _validation_result.call("present",_validation_receipt,_validation_victory_awarded)
+    _validation_result_busy = false
+
+func _request_return_to_nexus() -> void:
+    # Never abandon a won encounter with an unsaved reward through another HUD
+    # or platform back route. A saved result still waits for confirmation.
+    if SeraSave.validation_mode and target_hp <= 0 and not _validation_failed and not _validation_return_approved:
+        return
+    super._request_return_to_nexus()
