@@ -3461,6 +3461,7 @@ func _nexus_set_room_mark_visible(value: bool) -> void:
 var nexus_diag_button: Panel
 var nexus_diag_panel: Panel
 var nexus_diag_text: Label
+var nexus_diag_full_report: String = ""
 var nexus_diag_copy: Panel
 var nexus_diag_close: Panel
 
@@ -3514,9 +3515,39 @@ func _nexus_diag_report() -> String:
         lines.append("Handler: " + str(is_instance_valid(rig.get("equipment_handler"))))
         for slot in ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]:
             lines.append(slot + ": " + str(rig.call("get_equipment_options", slot)))
-    for path in ["sera_equipment", "sera_attachment_runtime", "sera_attachment_fit"]:
-        var resource: Script = load("res://scripts/" + path + ".gd") as Script
-        lines.append(path + ": " + ("OK" if resource != null and resource.can_instantiate() else "INVALID"))
+    for path in [
+        "scripts/sera_equipment.gd", "scripts/sera_attachment_runtime.gd",
+        "scripts/sera_attachment_fit.gd", "scripts/sera_grave_head.gd",
+        "tools/equipment_intake/f1_candidate_preview.gd",
+        "tools/equipment_intake/r24_candidate_preview.gd",
+        "scripts/sera_flat_armor_shader.gd",
+        "tools/modeling_studio/native_preview/torso_articulation.gd",
+        "scripts/back_thruster_fx.gd", "assets/sera_equipment_data.gd",
+        "assets/sera_lower_body_d_data.gd", "assets/sera_head_c_data.gd",
+        "assets/sera_camera_eye_head_data.gd",
+        "tools/equipment_intake/bst_s01_r03.glb",
+        "tools/equipment_intake/r24_model.scn",
+        "shaders/sera_grave_r13.gdshader"]:
+        var full_path: String = "res://" + path
+        var resource: Resource = ResourceLoader.load(full_path)
+        var status: String = "MISSING/LOAD FAILED" if resource == null else "OK"
+        if resource is Script and not resource.can_instantiate():
+            status = "INVALID"
+        lines.append(path.get_file() + ": " + status)
+    lines.append("--- ENGINE LOG (local) ---")
+    var log_file: FileAccess = FileAccess.open("user://logs/godot.log", FileAccess.READ)
+    if log_file == null:
+        lines.append("Log unavailable: " + str(FileAccess.get_open_error()))
+    else:
+        # Keep the report bounded; preserve the first errors as well as the tail.
+        var length: int = log_file.get_length()
+        var head_size: int = mini(length, 65536)
+        lines.append(log_file.get_buffer(head_size).get_string_from_utf8())
+        if length > head_size:
+            log_file.seek(maxi(head_size, length - 65536))
+            lines.append("--- LOG TAIL ---")
+            lines.append(log_file.get_buffer(mini(65536, length - log_file.get_position())).get_string_from_utf8())
+        log_file.close()
     return "\n".join(lines)
 
 func _route_nexus_diag(event: InputEvent) -> bool:
@@ -3534,10 +3565,11 @@ func _route_nexus_diag(event: InputEvent) -> bool:
         if pressed and nexus_diag_close.get_global_rect().has_point(point):
             _set_nexus_diag_visible(false)
         elif pressed and nexus_diag_copy.get_global_rect().has_point(point):
-            DisplayServer.clipboard_set(nexus_diag_text.text)
+            DisplayServer.clipboard_set(nexus_diag_full_report)
         return true
     if pressed and nexus_diag_button.get_global_rect().has_point(point):
-        nexus_diag_text.text = _nexus_diag_report()
+        nexus_diag_full_report = _nexus_diag_report()
+        nexus_diag_text.text = nexus_diag_full_report.split("--- ENGINE LOG (local) ---")[0] + "\nCOPY: full engine log"
         _set_nexus_diag_visible(true)
         return true
     return false
