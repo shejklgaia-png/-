@@ -31,7 +31,7 @@ func _ready() -> void:
         button.pressed.connect(_choose.bind(mode))
         box.add_child(button)
         var explanation := Label.new()
-        explanation.text = "専用セーブ・素材報酬・製作費を適用\nGRIDは初期固定構成の精算のみ" if mode else "従来のプレイ・セーブデータを維持"
+        explanation.text = "専用セーブ・素材報酬・製作費を適用\nGRIDは5段階の固定構成による経済検証" if mode else "従来のプレイ・セーブデータを維持"
         explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         explanation.add_theme_font_size_override("font_size",20)
         box.add_child(explanation)
