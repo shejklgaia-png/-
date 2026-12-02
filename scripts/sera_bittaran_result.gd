@@ -114,7 +114,8 @@ func present(receipt: Dictionary, saved: bool) -> void:
     var direct_values: Array = last["direct"]
     for i in range(4):
         _row(direct,Materials.display_name(Economy.FAMILIES[i]+"_low"),"× %d" % int(direct_values[i]))
-    var notes: String = "BASE回収 +%d" % int(last.get("base_bonus",0))
+    var recovery_id: String = str(last.get("recovery_family","scrap")) + "_low"
+    var notes: String = "BASE回収：%s +%d" % [Materials.display_name(recovery_id),int(last.get("base_bonus",0))]
     if bool(last.get("first",false)):
         notes += "   /   初回討伐追加を含む"
     _label(direct,notes,18,MUTED)

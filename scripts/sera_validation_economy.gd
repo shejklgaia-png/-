@@ -205,11 +205,17 @@ static func valid_allocation(state: Dictionary, quotas: Array) -> bool:
     # Bittaran workload only; never infer arbitrary post-boss routing.
     return total <= RAW_REWARD
 
-static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) -> Dictionary:
+static func settle_starter(state: Dictionary, broken: Array, recovery: Dictionary) -> Dictionary:
     var next: Dictionary = state.duplicate(true)
     var first: bool = int(next.get("wins",0)) == 0
     var reward: Array = BASE_REWARD.duplicate()
-    reward[0] = base_scrap
+    var recovery_family: String = str(recovery.get("family","scrap"))
+    var recovery_index: int = FAMILIES.find(recovery_family)
+    if recovery_index < 0:
+        recovery_index = 0
+        recovery_family = "scrap"
+    var recovery_count: int = clampi(int(recovery.get("count",0)),0,2)
+    reward[recovery_index] += recovery_count
     for part in BREAK_REWARDS:
         if broken.has(part):
             for i in range(4):
@@ -266,7 +272,8 @@ static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) ->
         "raw_received":RAW_REWARD,"raw_processed":maxi(0,int(state.get("raw",0)))+RAW_REWARD-raw,
         "raw_remaining":raw,"external_ep":EXTERNAL_EP,"processing_ep":cost-maintenance,
         "maintenance_ep":maintenance,"ep_balance":next["ep"],"capacity":storage_capacity(next),
-        "first":first,"base_bonus":base_scrap-int(BASE_REWARD[0]),"broken":broken.duplicate()}
+        "first":first,"base_bonus":recovery_count,"recovery_family":recovery_family,
+        "recovery_version":int(recovery.get("version",1)),"broken":broken.duplicate()}
     var awarded: Dictionary = special_reward(broken)
     var special: Dictionary = special_inventory(next.get("special",{}))
     for id in awarded:

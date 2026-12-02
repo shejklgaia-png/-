@@ -3,6 +3,8 @@ extends RefCounted
 const MAX_STEPS: int = 4
 const BUDGET: int = 9
 const MAX_BONUS: float = 0.5
+const GOALS = ["scrap","alloy","electronics","organic"]
+const THRESHOLDS = {"scrap":[0.30,0.60],"alloy":[0.60,0.93],"electronics":[0.50,0.95],"organic":[0.50,0.95]}
 const BOSSES: Dictionary = {
     "bittaran": {"name": "BITTARAN / ビットタラン", "armor": 28.0, "joint": 45.0, "electronics": 8.0, "composite": 19.0, "charge": 0.15, "heat": 0.15},
     "power_demo": {"name": "高出力型 / 仮想", "armor": 20.0, "joint": 10.0, "electronics": 55.0, "composite": 15.0, "charge": 0.95, "heat": 0.20},
@@ -49,6 +51,8 @@ static func _take(state: Dictionary, key: String, fraction: float, yield_rate: f
     var recovered: float = amount * clampf(yield_rate, 0.0, 1.0)
     state[key] = float(state[key]) - amount
     state["recovered"] = float(state["recovered"]) + recovered
+    var family: String = "scrap" if bool(state.get("crushing",false)) else ("alloy" if key in ["armor","joint"] else ("electronics" if key == "electronics" else "organic"))
+    state["recovered_by"][family] = float(state["recovered_by"][family]) + recovered
     state["fragments"] = float(state["fragments"]) + (amount - recovered) * clampf(fragment_rate, 0.0, 1.0)
 
 static func evaluate(boss: String, raw: Variant) -> Dictionary:
@@ -58,6 +62,8 @@ static func evaluate(boss: String, raw: Variant) -> Dictionary:
     s["exposure"] = 0.20
     s["recovered"] = 0.0
     s["fragments"] = 0.0
+    s["recovered_by"] = {"scrap":0.0,"alloy":0.0,"electronics":0.0,"organic":0.0}
+    s["crushing"] = false
     var log: Array = []
     for id in sanitize_plan(raw):
         var before: float = float(s["recovered"])
@@ -79,12 +85,15 @@ static func evaluate(boss: String, raw: Variant) -> Dictionary:
                 _take(s, "electronics", exposure, 0.98 * (1.0 - 0.8 * charge), 0.2)
                 _take(s, "composite", exposure, 0.96 * (1.0 - 0.8 * heat), 0.2)
             "crush":
+                s["crushing"] = true
                 _take(s, "armor", 1.0, 0.78, 0.9)
                 _take(s, "joint", 1.0, 0.55, 0.7)
                 _take(s, "electronics", 1.0, 0.08, 0.1)
                 _take(s, "composite", 1.0, 0.48 * (1.0 - 0.6 * heat), 0.5)
+                s["crushing"] = false
                 s["exposure"] = 1.0
             "sort":
+                s["recovered_by"]["scrap"] = float(s["recovered_by"]["scrap"]) + float(s["fragments"]) * 0.85
                 s["recovered"] = float(s["recovered"]) + float(s["fragments"]) * 0.85
                 s["fragments"] = float(s["fragments"]) * 0.15
         log.append({"id": id, "gain": float(s["recovered"]) - before, "state": s.duplicate(true)})
@@ -96,3 +105,28 @@ static func preview_scrap(base_amount: int, boss: String, raw: Variant) -> int:
     var base: int = clampi(base_amount, 0, 2147483647)
     var bonus: float = float(evaluate(boss, raw)["bonus"])
     return mini(2147483647, base + floori(float(base) * bonus))
+
+# Score and payout use the same partition of the original recovered mass.
+static func goal_score(boss: String, goal: String, result: Dictionary) -> float:
+    if not BOSSES.has(boss) or not GOALS.has(goal):
+        return 0.0
+    var profile: Dictionary = BOSSES[boss]
+    var denom: float = 100.0
+    match goal:
+        "alloy": denom = float(profile["armor"]) + float(profile["joint"])
+        "electronics": denom = float(profile["electronics"])
+        "organic": denom = float(profile["composite"])
+    var state: Dictionary = result.get("state",{})
+    var recovered: Dictionary = state.get("recovered_by",{})
+    return clampf(float(recovered.get(goal,0.0))/denom,0.0,1.0) if denom > 0.0 else 0.0
+
+static func goal_bonus(boss: String, goal: String, result: Dictionary) -> int:
+    if not THRESHOLDS.has(goal):
+        return 0
+    var score: float = goal_score(boss,goal,result)
+    var levels: Array = THRESHOLDS[goal]
+    return 2 if score + 0.0000001 >= float(levels[1]) else (1 if score + 0.0000001 >= float(levels[0]) else 0)
+
+static func targeted_preview(boss: String, goal: String, plan: Array) -> Dictionary:
+    var result: Dictionary = evaluate(boss,plan)
+    return {"family":goal,"count":goal_bonus(boss,goal,result),"score":goal_score(boss,goal,result),"version":2}
