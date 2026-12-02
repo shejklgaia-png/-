@@ -144,9 +144,13 @@ func sample_pose(active: bool) -> void:
         var mount_basis: Basis = mount_rotation * MOUNT_BASIS
         # Rigid mounting ring follows the actual torso socket. The plug at
         # the lip end, not the internal shoulder pivot, mates with the socket.
-        root.basis = (upper_basis.inverse() * mount_basis).scaled(Vector3.ONE*scale_percent)
+        # Solve the full parent-relative transform, including any animated
+        # parent scale. The authored mating plane stays at the native pivot.
+        var upper_in_rig: Transform3D = rig.global_transform.affine_inverse() * stock_upper.global_transform
+        var root_in_rig := Transform3D(mount_basis.scaled(Vector3.ONE * scale_percent), upper_in_rig.origin)
         var plug: Node3D = plugs[side]
-        root.position = -(root.basis * plug.position)
+        root_in_rig.origin -= root_in_rig.basis * plug.position
+        root.transform = upper_in_rig.affine_inverse() * root_in_rig
         # Resolve the animated upper arm into the authored mechanical chain:
         # pitch about the fixed shaft X, swing about Y, then axial roll Z.
         var target: Basis = mount_basis.inverse() * upper_basis * _arm_basis(side)
