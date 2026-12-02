@@ -6,6 +6,7 @@ external decision, not an authenticated signature. Geometry uses world metres.
 import argparse
 import json
 import math
+import shutil
 from copy import deepcopy
 from pathlib import Path
 
@@ -83,6 +84,7 @@ def prepare(geometry_path, approval_path, template_path, output_path):
     g, a = read(geometry_path), read(approval_path)
     lock = {"format": FORMAT, "geometry": g, "approval": a}
     check_evidence(lock, approval_path.parent)
+    require(output_path.parent.resolve() == approval_path.parent.resolve(), "output must share the approval evidence directory")
     spec = read(template_path)
     require(not spec.get("parts") and not spec.get("edit_session"), "empty explicit template required")
     spec["blueprint_lock"] = lock
@@ -161,6 +163,25 @@ def inspect(lock, states, parts):
             "assembly_ten_view_bounds_drift_m":global_delta,"connections":links,"thickness":thickness,
             "visual_approval":"pending","motion_approval":"pending",
             "limits":"Projected extrema and declared anchor pairs, not pixel silhouette IoU, full shell thickness or swept collision. No automatic aesthetic approval."}
+
+def preflight(spec, source, out):
+    lock=spec.get("blueprint_lock")
+    if lock is None: return
+    explicit(spec)
+    require(spec.get("quad_authoring",{}).get("asset_id")==lock["geometry"]["asset_id"],"blueprint asset mismatch")
+    # Resume files retain the same relative evidence paths under blueprint_inputs.
+    root=source.parent / "blueprint_inputs" if source.name=="edit_resume_design.json" else source.parent
+    check_evidence(lock,root)
+    target=out/"blueprint_inputs"
+    target.mkdir()
+    for row in lock["approval"]["evidence"].values():
+        path=safe(root,row["path"]); dest=safe(target,row["path"])
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        if dest.exists():
+            require(sha(dest)==row["sha256"],"duplicate evidence path conflict")
+        else:
+            shutil.copyfile(path,dest)
+        require(sha(dest)==row["sha256"],"copied evidence mismatch")
 
 def verify_design(spec, states, out):
     lock=spec.get("blueprint_lock")
