@@ -203,6 +203,11 @@ def reference_database() -> dict:
         raise ValueError("A03 source provenance changed")
     f1.update(candidate=False, preview_kind="native_registered",
         model_fit={"size":120}, attachment_frame_revision="native_mount_v1")
+    # Source provenance stays on the original assets. The R02 mesh adapter is shared
+    # by the running game and native Web build, not an independent preview mesh.
+    for slot, variants in parts.items():
+        for variant, entry in variants.items():
+            entry["common_connector"] = {"revision": "V1_R02", "state": "adapter" if (slot, variant) in (("torso", "C"), ("arms", "C")) else "pending", "source_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c"}
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"],
                 release={"commit": commit, "candidate_mode": "bundled_a03", "registered_blueprint": "A03"})
 
@@ -359,7 +364,8 @@ header .tag{font-size:10px;white-space:nowrap}
 #intakeTabs button.active{color:#10212c;background:var(--ui-accent);border-color:var(--ui-accent);font-weight:750}
 #partContext{display:flex;align-items:center;gap:10px;max-width:1120px;width:100%;margin:0 auto;padding:7px 12px;background:#101e28;border-bottom:1px solid #385363;min-width:0}
 #partContext label{font-size:12px;color:var(--ui-muted);white-space:nowrap}
-#partContext select{flex:1;max-width:100%;width:0;min-height:40px}
+#partContext select{flex:1 1 0;max-width:100%;width:0;min-height:40px}
+#partContext{flex-wrap:wrap}#commonConnectorStatus{flex:0 0 100%;font-size:10px;line-height:1.25;color:var(--ui-muted);margin:0;overflow-wrap:anywhere}
 #intake-main #intake-viewer-card{min-width:0}
 #intake-main #intake-viewer-card .viewer-top{gap:7px;min-width:0}
 #intake-main #intake-viewer-card .viewer-top h2{margin:0;border:0;font-size:14px;padding:0}

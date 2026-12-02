@@ -5,6 +5,8 @@ const R24_SCENE = preload("res://tools/equipment_intake/r24_model.scn")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
 const Solver = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
+const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
+var common_connector := CommonConnector.new()
 var alignment: Basis = Basis(Vector3.UP, PI)
 const BASE_FIT: float = 0.8125
 const STANDARD_DEPTH: float = 0.065
@@ -43,6 +45,10 @@ func setup(rig: Node3D) -> bool:
     solver = Solver.new()
     if not solver.setup(model):
         return false
+    # R25-C replacement keeps the named physical frame, and original animation.
+    # A source-frame mismatch falls back atomically to all four original rings.
+    if not common_connector.setup_torso(model,BASE_FIT * 1.05):
+        push_warning("T03 R02: original rings retained")
     collar = model.find_child("Neck_Collar",true,false) as Node3D
     for label in ["Shoulder_Socket_R","Shoulder_Socket_L"]:
         var socket := model.find_child(label,true,false) as Node3D
@@ -145,7 +151,9 @@ func apply_fit(size_pct: float, depth_pct: float, move_bones: bool, shoulder_mm:
     var waist_node: Node3D = nodes["Waist"]
     var waist_shift: Vector3 = rig_space.global_basis * Vector3(waist_mm.x,waist_mm.y,-waist_mm.z) / 1000.0 if move_bones else Vector3.ZERO
     var waist_local: Vector3 = waist_node.global_basis.inverse() * waist_shift
-    model.transform = Transform3D(alignment.scaled(Vector3.ONE * BASE_FIT * clampf(size_pct,100.0,200.0)/100.0),waist_local)
+    var fitted_scale: float = BASE_FIT * clampf(size_pct,100.0,200.0)/100.0
+    common_connector.update_fit(fitted_scale)
+    model.transform = Transform3D(alignment.scaled(Vector3.ONE * fitted_scale),waist_local)
     if move_bones:
         # Translate the upper-body assembly, including the back booster.
         # The Waist and all lower-body joints remain where animation put them.

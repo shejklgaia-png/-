@@ -620,8 +620,21 @@ func _apply_command(data: Dictionary) -> void:
     _post({"type":"SERA_PREVIEW_RENDERED","seq":seq,"mode":view_mode,
         "attachment_points":_attachment_report()})
 
+func _common_connector_report() -> Dictionary:
+    var report: Dictionary = {}
+    var all_sets: Dictionary = handler.get("available")
+    for slot in SLOT_ORDER:
+        var variant: String = str(selected.get(slot,"A"))
+        var rows: Array = (all_sets.get(variant,{}) as Dictionary).get(slot,[])
+        var replaced: int = 0
+        for piece in rows:
+            if is_instance_valid(piece) and piece.get_meta("sera_common_connector_revision","") == "V1_R02":
+                replaced += 1
+        report[slot] = {"variant":variant,"mesh_count":replaced,"revision":"V1_R02" if replaced > 0 else ""}
+    return report
+
 func _attachment_report() -> Dictionary:
-    return {"torso_set":str(selected.get("torso","A")), "owner_slot":editing_slot,
+    return {"common_connectors":_common_connector_report(), "torso_set":str(selected.get("torso","A")), "owner_slot":editing_slot,
         "owner_variant":str(selected.get(editing_slot,"A")), "generation":r24_motion_generation,
         "confirmed_revision":attachments.confirmed_revision,
         "points":attachments.report()}

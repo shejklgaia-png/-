@@ -45,5 +45,37 @@
   },
   "bosses": {
     "bittaran": "models/bosses/Bittaran.bbmodel"
+  },
+  "common_connector_runtime": {
+    "revision": "V1_R02",
+    "canonical_geometry": "tools/modeling_studio/common_connector_v1/standard_pilot_r02_geometry.json",
+    "canonical_geometry_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c",
+    "runtime_data": "assets/sera_common_connector_data.gd",
+    "adapter": "scripts/sera_common_connector_runtime.gd",
+    "scope": {
+      "torso": {
+        "C": {
+          "connectors": [
+            "neck",
+            "shoulder_l",
+            "shoulder_r",
+            "waist"
+          ],
+          "state": "conditional_runtime_replacement"
+        }
+      },
+      "arms": {
+        "C": {
+          "connectors": [
+            "shoulder_l",
+            "shoulder_r"
+          ],
+          "state": "conditional_runtime_replacement"
+        }
+      }
+    },
+    "remaining": "All other native variant mounts, BACK/WEAPON draft dimensions and internal articulation pending. Do not substitute static flattened catalog into game. Runtime source-frame and fit gates retain original meshes on mismatch.",
+    "preserves": "Existing source files, rig bones, AP values, saved IDs, animation, equipment stats and recipes.",
+    "verification": "Code review only; game execution prohibited by policy; native Web publication to be confirmed separately."
   }
 }
