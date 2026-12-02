@@ -1,0 +1,2 @@
+# GF-01 A10 candidate intake (未承認・閲覧専用)
+Upload only GF01_BP01_A10.glb to this directory on the isolated branch. Expected SHA-256: c500b78d13551ca46be026a9c08448667fd0c81dd1ef910f36cc1d8263f5ebe6; 8524528 bytes. Do not upload reference art, design ZIP, private knowledge or other files. Native authoring export checks the exact bytes before producing Godot Web output. This is not approval, equipment registration or game CI. Do not merge this branch into game main. Portal import and real HTTPS verification remain separate.

@@ -17,6 +17,37 @@ def main():
     assert req["format"]=="SERA_NATIVE_PREVIEW_REQUEST_V1"
     repo=os.environ["GITHUB_REPOSITORY"]
     root=Path(os.environ["RUNNER_TEMP"])
+    # Explicitly unapproved local candidate; isolated viewing only.
+    if req.get("source_kind") == "local_candidate_glb":
+        if req.get("approval_state") != "pending" or req.get("project") != "gf01" or req.get("model_version") != "A10":
+            raise SystemExit("Invalid candidate request")
+        if req.get("source_model_sha256") != "c500b78d13551ca46be026a9c08448667fd0c81dd1ef910f36cc1d8263f5ebe6" or req.get("source_file") != "tools/modeling_studio/native_preview/intake/GF01_BP01_A10.glb":
+            raise SystemExit("Candidate identity mismatch")
+        if any(k.startswith("require_") and v for k,v in req.items()):
+            raise SystemExit("Articulation claims not permitted")
+        src=Path(req["source_file"])
+        if not src.is_file() or src.is_symlink():
+            raise SystemExit("Upload exact candidate first")
+        data=src.read_bytes()
+        if len(data)!=8524528 or hashlib.sha256(data).hexdigest()!=req["source_model_sha256"]:
+            raise SystemExit("Candidate length or SHA256 mismatch")
+        magic,version,length=struct.unpack_from("<4sII",data)
+        if magic!=b"glTF" or version!=2 or length!=len(data):
+            raise SystemExit("Invalid GLB header")
+        n,kind=struct.unpack_from("<II",data,12)
+        if kind!=0x4e4f534a:
+            raise SystemExit("Invalid GLB JSON")
+        gltf=json.loads(data[20:20+n])
+        if len(gltf.get("meshes",[]))!=227 or len(gltf.get("nodes",[]))!=249:
+            raise SystemExit("Candidate structure mismatch")
+        if any("uri" in b for b in gltf.get("buffers",[])) or any("uri" in i for i in gltf.get("images",[])):
+            raise SystemExit("External dependencies not accepted")
+        req["source_commit"]=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+        req["candidate_status"]="UNAPPROVED-REVIEW-ONLY"
+        (root/"source.glb").write_bytes(data)
+        (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
+        print("Resolved exact unapproved candidate GLB",req["source_model_sha256"])
+        return
     run_id=int(req["source_run_id"])
     if req.get("artifact_id") is None:
         for attempt in range(120):
