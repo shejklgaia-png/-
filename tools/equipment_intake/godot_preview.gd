@@ -605,8 +605,9 @@ func _apply_command(data: Dictionary) -> void:
         camera_pitch=clampf(float(view.get("pitch",camera_pitch)),-89.0,89.0)
         camera_roll=clampf(float(view.get("roll",camera_roll)),-180.0,180.0)
         camera_zoom=clampf(float(view.get("zoom",camera_zoom)),MIN_ZOOM,MAX_ZOOM)
-        camera_pan=Vector2(clampf(float(view.get("panX",camera_pan.x)),-0.7,0.7),
-            clampf(float(view.get("panY",camera_pan.y)),-0.7,0.7))
+        var next_pan := Vector2(float(view.get("panX",camera_pan.x)),float(view.get("panY",camera_pan.y)))
+        if next_pan.is_finite():
+            camera_pan = next_pan
         var ink: Node3D = rig.get_node_or_null("ViewEdges")
         if ink != null:
             # The old inverted-hull materials have been replaced by the
@@ -747,8 +748,7 @@ func _on_preview_drag(index: int, position: Vector2) -> void:
         # Normalize by viewport width, not by raw physical pixels.
         var width: float = maxf(float(get_viewport().get_visible_rect().size.x), 100.0)
         var movement: Vector2 = next_center - last_center
-        if movement.length() < width * 0.18:
-            camera_pan += Vector2(movement.x, -movement.y) * (2.0 / width)
+        camera_pan += Vector2(movement.x, -movement.y) * (2.0 / width)
         if last_distance > 24.0 and next_distance > 24.0:
             var relative: float = clampf(next_distance / last_distance, 0.88, 1.12)
             camera_zoom = clampf(camera_zoom * relative, MIN_ZOOM, MAX_ZOOM)
@@ -761,7 +761,6 @@ func _on_preview_drag(index: int, position: Vector2) -> void:
         if delta.length() < width * 0.18:
             camera_yaw = wrapf(camera_yaw + delta.x * 0.4, -180.0, 180.0)
             camera_pitch = clampf(camera_pitch + delta.y * 0.4, -89.0, 89.0)
-    camera_pan = camera_pan.clamp(Vector2(-0.7, -0.7), Vector2(0.7, 0.7))
     _apply_frame()
     _announce_camera()
 

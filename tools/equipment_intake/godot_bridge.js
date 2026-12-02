@@ -66,7 +66,7 @@ function cameraState(){
 }
 function applyFields(){
  for(const k of Object.keys(DEFAULT_CAMERA)){
-  const field=$(k);if(field)field.value=String(params[k]);
+  const field=$(k);if(field&&(!["panX","panY"].includes(k)||document.activeElement!==field))field.value=String(params[k]);
   const value=$(k+"Val");
   if(value)value.textContent=k==="zoom"?Math.round(params[k]*100)+"%":k==="outlinePx"?params[k]+"px":k==="yaw"||k==="pitch"||k==="roll"?Math.round(params[k])+"°":Number(params[k]).toFixed(3);
  }
@@ -173,10 +173,11 @@ function initPreset(){
  $("retryGodotPreview")?.addEventListener("click",restartPreview);
  for(const key of Object.keys(DEFAULT_CAMERA)){
   const input=$(key);if(!input)continue;
-  input.addEventListener("input",()=>{const n=Number(input.value);if(Number.isFinite(n)){params[key]=n;cameraUpdate()}});
+  const isPan=key==="panX"||key==="panY";
+  input.addEventListener(isPan?"change":"input",()=>{const n=Number(input.value);if(input.value!==""&&Number.isFinite(n)){params[key]=n;cameraUpdate()}else if(isPan){input.value=String(params[key])}});
  }
  $("showFrame")?.addEventListener("change",applyFields);
- $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);post("RESET_CAMERA");applyFields()});
+ $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);for(const k of ["panX","panY"]){if($(k))$(k).value="0";}post("RESET_CAMERA");applyFields()});
  $("copy")?.addEventListener("click",async()=>{updateIconPreset();const txt=$("presetText").value;
   try{await navigator.clipboard.writeText(txt);status("アイコン設定をコピーしました")}catch{$("presetText").select();status("設定を選択しました。手動でコピーしてください。")}
  });
