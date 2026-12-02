@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector, Quaternion, Euler
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from external_mesh_build import sha
+from external_texture_transfer import preserve_atlas
 
 # Standard/Godot Y-up, -Z front -> V8 Blender Z-up, +glTF Z front.
 C=Matrix(((-1,0,0),(0,0,1),(0,1,0)))
@@ -93,9 +94,16 @@ def fingerprint(o):
         h.update(struct.pack("<I",len(f.vertices)));h.update(struct.pack("<"+"I"*len(f.vertices),*f.vertices))
     return h.hexdigest()
 
-def build(blend,rig_report,standard,bank,out):
+def build(blend,rig_report,standard,bank,out,texture_report=None):
     report=json.loads(rig_report.read_text())
-    if report["format"]!="SERA_EXTERNAL_RIGID_HIERARCHY_V8" or report["registration"]!="blocked" or report["output_sha256"]["rigid_candidate.blend"]!=sha(blend):raise ValueError("V8 provenance")
+    if report["format"]!="SERA_EXTERNAL_RIGID_HIERARCHY_V8" or report["registration"]!="blocked":raise ValueError("V8 provenance")
+    jpeg=None
+    if texture_report:
+        tex=json.loads(texture_report.read_text())
+        jpg=texture_report.parent/"source_basecolor.jpg"
+        if tex["format"]!="SERA_EXTERNAL_TEXTURE_TRANSFER_V13" or tex["registration"]!="blocked" or tex["source_blend_sha256"]!=report["output_sha256"]["rigid_candidate.blend"] or tex["source_rig_report_sha256"]!=sha(rig_report) or tex["output_sha256"]["textured_candidate.blend"]!=sha(blend) or tex["output_sha256"]["source_basecolor.jpg"]!=sha(jpg):raise ValueError("V13 texture provenance")
+        jpeg=jpg.read_bytes()
+    elif report["output_sha256"]["rigid_candidate.blend"]!=sha(blend):raise ValueError("V8 blend provenance")
     g,names,clips,authored,run,uuids=load_standard(standard,bank)
     rows={x["name"].removeprefix("PIVOT_"):x for x in report["pivots"]}
     if set(rows)!=set(MAPPING) or report["mesh_count"]!=33:raise ValueError("V8 role coverage")
@@ -189,11 +197,12 @@ def build(blend,rig_report,standard,bank,out):
         scene.frame_set(1);bpy.context.view_layer.update()
         path=out/(label+".glb")
         bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_animations=True,export_animation_mode="SCENE",export_anim_scene_split_object=False,export_anim_slide_to_zero=True,export_frame_range=True,export_force_sampling=True)
+        if jpeg is not None:preserve_atlas(path,jpeg)
         files[path.name]=sha(path)
         if label=="wait":
             bp=out/"wait_review.blend";bpy.ops.wm.save_as_mainfile(filepath=str(bp));files[bp.name]=sha(bp)
         results.append({"clip":label,"frames":count+1,"fps":FPS,"duration_s":count/FPS,"initial_floor_shift_m":floor_shift,"min_sole_z_m":min(min(s["sole_z_m"].values()) for s in samples),"min_body_z_m":min(s["body_min_z_m"] for s in samples),"samples":samples,"surface_overlap_samples":overlap})
-    result={"format":"SERA_EXTERNAL_MOTION_REVIEW_V12","registration":"blocked","source_blend_sha256":sha(blend),"source_rig_report_sha256":sha(rig_report),"standard_sha256":sha(standard),"bank_sha256":sha(bank),"mesh_count":len(geom),"unchanged_geometry_sha256":geom,"pivot_count":len(order),"mapping":MAPPING,"coordinate_policy":"Standard -Z front -> V8 +Z front via proper 180deg yaw and Y-up to Z-up conversion; signs swap; semantic front/sides are provisional","calibrations":calibrations,"clips":results,"output_sha256":files,"limitations":["Mesh unchanged; V9-V11 not used","Bind-axis calibration, not copying raw local angles; combined torso/chest and neck/head at target pivots; no new mesh pivots","V116 raw sampled bank, no runtime blend, IK, head lock, afterimage, weapon or game solver","Root translation relative to authored idle; fixed first-frame sole adjustment per clip, not foot planting","Scale/non-root translation omitted to preserve rigid segment lengths; source phase timing is diagnostic, not game speed","Sparse non-adjacent surface overlap only, excludes intended joints/R02; no continuous collision or approved limits","Private unapproved preview, no runtime or formal equipment registration"]}
+    result={"format":"SERA_EXTERNAL_MOTION_REVIEW_V12","registration":"blocked","source_blend_sha256":sha(blend),"texture_report_sha256":sha(texture_report) if texture_report else None,"source_rig_report_sha256":sha(rig_report),"standard_sha256":sha(standard),"bank_sha256":sha(bank),"mesh_count":len(geom),"unchanged_geometry_sha256":geom,"pivot_count":len(order),"mapping":MAPPING,"coordinate_policy":"Standard -Z front -> V8 +Z front via proper 180deg yaw and Y-up to Z-up conversion; signs swap; semantic front/sides are provisional","calibrations":calibrations,"clips":results,"output_sha256":files,"limitations":["Mesh unchanged; V9-V11 not used","Bind-axis calibration, not copying raw local angles; combined torso/chest and neck/head at target pivots; no new mesh pivots","V116 raw sampled bank, no runtime blend, IK, head lock, afterimage, weapon or game solver","Root translation relative to authored idle; fixed first-frame sole adjustment per clip, not foot planting","Scale/non-root translation omitted to preserve rigid segment lengths; source phase timing is diagnostic, not game speed","Sparse non-adjacent surface overlap only, excludes intended joints/R02; no continuous collision or approved limits","Private unapproved preview, no runtime or formal equipment registration"]}
     (out/"motion_review.json").write_text(json.dumps(result,indent=2))
 if __name__=="__main__":
     build(*(Path(x).resolve() for x in sys.argv[sys.argv.index("--")+1:]))
