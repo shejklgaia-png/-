@@ -650,7 +650,7 @@ function refreshPartContext(){
  const meta=DB.parts[slot]?.[selected[slot]]?.common_connector;
  const actual=commonConnectorReport[slot];
  const count=actual?.variant===selected[slot]?Number(actual.mesh_count)||0:0;
- badge.textContent=count>0?"共通関節 R02："+count+"メッシュ反映中":meta?.state==="adapter"?"共通関節 R02：組込対象・実描画確認待ち":"共通関節：移行待ち（既存形状）";
+ badge.textContent=count>0?"共通関節 R02："+count+"メッシュ反映中":meta?.state==="adapter"?(actual?.variant===selected[slot]?"共通関節 R02：旧形状を保持（適合条件未達）":"共通関節 R02：組込対象・実描画確認待ち"):"共通関節：移行待ち（既存形状）";
 }
 function initMobileWorkspace(){
  const nav=$("intakeTabs");
