@@ -44,8 +44,8 @@
         0.00853125,
         0.40950000000000003
       ],
-      "torso_support_original_span_mm": 58012.5,
-      "torso_support_retained_span_mm": 57982.5,
+      "torso_support_original_span_mm": 58.01250000000001,
+      "torso_support_retained_span_mm": 28.01250000000001,
       "arm_support_span_mm": 21.600000000000016,
       "status": "static candidate; no AP offsets"
     },
@@ -73,8 +73,8 @@
         0.00853125,
         0.40950000000000003
       ],
-      "torso_support_original_span_mm": 58012.5,
-      "torso_support_retained_span_mm": 57982.5,
+      "torso_support_original_span_mm": 58.01250000000001,
+      "torso_support_retained_span_mm": 28.01250000000001,
       "arm_support_span_mm": 21.600000000000016,
       "status": "static candidate; no AP offsets"
     }
