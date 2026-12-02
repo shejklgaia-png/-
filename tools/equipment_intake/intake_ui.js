@@ -180,11 +180,11 @@ const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
 // Registered connection offsets are immutable preview baselines; only attachment points are editable.
 const isF1=()=>slot==="arms"&&selected.arms==="C";
 const isBst=()=>slot==="booster"&&selected.booster==="C";
-function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
+function bstFit(){return {booster_size_percent:partSizeState("booster","C").size*100,booster_offset_mm:bstDefaultOffset()};}
 let r24MotionClip="",r24MotionPhase=0,r24MotionPlaying=false,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C"),f1Saved=partDrafts.get("arms/C");return {...bstFit(),f1_size:isF1()?sizeMultiplier():(f1Saved?(f1Saved.size>=0?1+f1Saved.size/100:1/(1-f1Saved.size/100)):1),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:(DB.parts.torso?.C?.model_fit?.size??105)),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
+function r24Fit(){return {...bstFit(),assembly_sizes:assemblySizes(),f1_size:partSizeState("arms","C").size,...assemblyAttachmentFit(),r24_size_percent:partSizeState("torso","C").size*100,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -248,10 +248,16 @@ function setTab(name){
  if(name==="output")updateOutput();
  if(name==="batch")renderBatch();
 }
-function sizeMultiplier(){
- if(isR24())return (100+scaleDelta)/100;
- return scaleDelta>=0?1+scaleDelta/100:1/(1-scaleDelta/100);
+function partSizeState(s,v,live=true){
+ const special=v==="C"&&["torso","arms","booster"].includes(s);
+ const current=live&&s===slot&&v===selected[s],saved=live?partDrafts.get(s+"/"+v):null;
+ const base=s==="torso"&&v==="C"?(DB.parts.torso?.C?.model_fit?.size??105)-100:s==="booster"&&v==="C"?bstDefaultSize()-100:0;
+ const delta=current?scaleDelta:(saved?.size??base);
+ const size=s==="torso"&&v==="C"?(100+delta)/100:delta>=0?1+delta/100:1/(1-delta/100);
+ return {size,keep_aspect:special?true:(current?keepAspect:saved?.aspect??true)};
 }
+function assemblySizes(selection=selected,live=true){return Object.fromEntries(Object.entries(selection).map(([s,v])=>[s,{variant:v,...partSizeState(s,v,live)}]));}
+function sizeMultiplier(){return partSizeState(slot,selected[slot]).size;}
 function renderSize(){
  for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
  $("sizeAspect").disabled=isR24()||isBst()||isF1();if(isBst()||isF1())keepAspect=true;
@@ -443,7 +449,7 @@ function buildOutputData(includeRender=true){
     repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.preview_glb_sha256?{preview_glb_sha256:source.preview_glb_sha256}:{}),...(source.native_scene_sha256?{native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,...attachmentFit(),
-    standard:isF1()?"F1 R31 bilateral native dimensions; shoulder mount; elbow 80+64 degrees":isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*(DB.parts.torso?.C?.model_fit?.neck??120)/100,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist(),attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
+    standard:isF1()?"F1 R31 bilateral native dimensions; shoulder mount; elbow 80+64 degrees":isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / bind-pose A bounding-box normalization per equipped slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*(DB.parts.torso?.C?.model_fit?.neck??120)/100,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist(),attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
