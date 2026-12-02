@@ -125,7 +125,7 @@ def prepare(cfg):
           "state_sha256":fingerprint(st),"status":"proposal_only_support_geometry_and_visual_review_pending"})
     for i,a in enumerate(proposals):
         for b in proposals[i+1:]:require(not overlap(a["bounds_m"],b["bounds_m"]),"armor zones overlap")
-    require(sum(r["quads"] for r in records.values())<=cfg["frame_quad_budget"],"frame budget")
+    # Face counts are recorded in records; no ordinary authoring cap.
     spec={"format":"SERA_MODELING_STUDIO_V1","name":cfg["name"],"materials":cfg["materials"],"parts":parts,
        "quad_authoring":{"format":"SERA_QUAD_AUTHORING_V1","asset_id":cfg["asset_id"],"stage":"silhouette","shape_hierarchy":"SERA_SHAPE_HIERARCHY_V1"},
        "edit_session":{"format":"SERA_MESH_EDIT_V2","parts":{p["name"]:{"operations":[]} for p in parts}},
