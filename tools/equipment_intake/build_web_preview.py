@@ -182,7 +182,15 @@ def reference_database() -> dict:
     bst.update(model_name="BST-S01 R03", candidate=False,
         preview_glb_sha256=bst_glb_sha,
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
-    return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"])
+    # Candidate routes are separate from the native renderer and live catalog.
+    f1_path = "tools/modeling_studio/f1_mechanical_r31_bilateral.json"
+    f1_raw = (ROOT / f1_path).read_bytes()
+    f1 = json.loads(f1_raw)
+    candidates = [{"blueprint_id": "A03", "name": "F1 MECHANICAL R31", "slot": "arms",
+                   "rig_set": "C", "path": f1_path, "sha256": hashlib.sha256(f1_raw).hexdigest(),
+                   "element_count": len(f1["parts"]), "candidate": True,
+                   "preview_kind": "bilateral_webgl_only", "url": "https://shejklgaia-png.github.io/Create_Tool/previews/modeling/f1-mechanical/a03-intake.html"}]
+    return dict(profiles=profiles, shares=shares, parts=parts, candidates=candidates, source=parts["head"]["D"])
 
 
 def webpage(site: Path) -> None:
@@ -443,6 +451,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
         '<title>SERA | GODOT EQUIPMENT INTAKE</title>'
         '<style>' + css + extra_css + '</style></head><body>'
         '<header><div class="title">SERA <span>装備登録・編集</span></div>'
+        '<a href="?part=A03" class="candidate-entry" aria-label="新規登録候補 A03">A03 新規登録</a>'
         '<span class="tag">GODOT / GAME MATERIALS</span></header>'
         + tabs.group(0) + '<main id="intake-main">' + native_layout.replace('preview/preview.html', f'preview/{full_revision}/preview.html').replace('SERA NATIVE EQUIPMENT', f'SERA / AP V4 / {revision}')
         + panels.group(0) + reference
