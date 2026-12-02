@@ -21,6 +21,7 @@ def main():
     p.add_argument("--godot", default="godot")
     p.add_argument("--export", action="store_true")
     p.add_argument("--expected-sha256", help="Required source identity for a published version")
+    p.add_argument("--lower-body-motion", action="store_true", help="Opt-in standard lower-body source motion trial")
     a = p.parse_args()
     if a.stage.exists() or a.site.exists():
         raise SystemExit("Use fresh output directories")
@@ -35,6 +36,43 @@ def main():
     shutil.copy2(a.glb, a.stage / "model.glb")
     shutil.copy2(HERE / "preview.gd", a.stage / "preview.gd")
     pending = list(re.findall(r'res://([^"\s]+)', (HERE / "preview.gd").read_text()))
+    preview_entry = "preview.gd"
+    motion_sources = {}
+    if a.lower_body_motion:
+        import struct
+        gltf = json.loads(source[20:20+struct.unpack_from("<I", source, 12)[0]])
+        nodes = {n["name"]: n for n in gltf["nodes"]}
+        joints = ["Waist","Thigh_R","LowerLeg_R","Foot_R","Thigh_L","LowerLeg_L","Foot_L"]
+        if any(n not in nodes or "mesh" in nodes[n] or "rotation" in nodes[n] or "matrix" in nodes[n] for n in joints):
+            raise SystemExit("Lower-body rigid rest hierarchy required")
+        source_path = ROOT / "models/core/Standard.bbmodel"
+        raw = json.loads(source_path.read_text(encoding="utf-8"))
+        groups = {g["name"]:g for g in raw["groups"]}
+        # Standard faces -Z; candidate faces +Z; 180deg proper rotation swaps spatial sides.
+        mapping = {n:groups[n if n=="Waist" else n[:-1]+("L" if n.endswith("R") else "R")]["uuid"] for n in joints}
+        if any(groups[n if n=="Waist" else n[:-1]+("L" if n.endswith("R") else "R")].get("rotation",[0,0,0]) != [0,0,0] for n in joints):
+            raise SystemExit("Source bind rotation changed: review retarget mapping")
+        if not (nodes["Thigh_R"]["translation"][0]>0 and groups["Thigh_L"]["origin"][0]<0):
+            raise SystemExit("Source/candidate side mapping changed")
+        import math
+        source_leg_length = (math.dist(groups["Thigh_R"]["origin"],groups["LowerLeg_R"]["origin"])+math.dist(groups["LowerLeg_R"]["origin"],groups["Foot_R"]["origin"]))*0.065
+        allowed = {"Wait_motion","Guard","Guard_REACTION","Boost_front","Boost_back","Boost_right","Boost_Left","melee1","Melee2","Melee3","Jump","Step_R","Step_L","Frontstep","Backstep","Damageknock","Bash"}
+        clips = []
+        for clip in raw["animations"]:
+            if clip["name"] in allowed:
+                clips.append({"name":clip["name"],"length":clip.get("length",0),"animators":{k:v for k,v in clip["animators"].items() if k in mapping.values()}})
+        if {c["name"] for c in clips} != allowed:
+            raise SystemExit("Missing source lower-body clips")
+        motion = {"target_source_ids":mapping,"source_leg_length_m":source_leg_length,"animations":clips}
+        motion_path = a.stage/"lower_motion.json"
+        motion_path.write_text(json.dumps(motion,separators=(",",":")),encoding="utf-8")
+        for rel in ["models/core/Standard.bbmodel","assets/sera_v116_motion_data.gd","scripts/sera_v107_locomotion.gd"]:
+            motion_sources[rel] = hashlib.sha256((ROOT/rel).read_bytes()).hexdigest()
+        motion_sources["lower_motion.json"] = hashlib.sha256(motion_path.read_bytes()).hexdigest()
+        motion_sources["lower_body_preview.gd"] = hashlib.sha256((HERE/"lower_body_preview.gd").read_bytes()).hexdigest()
+        preview_entry = "lower_body_preview.gd"
+        shutil.copy2(HERE / preview_entry,a.stage / preview_entry)
+        pending.extend(re.findall(r'res://([^"\s]+)',(HERE/preview_entry).read_text()))
     seen = set()
     while pending:
         rel = pending.pop()
@@ -49,7 +87,7 @@ def main():
         shutil.copy2(src, dst)
         if src.suffix in (".gd", ".gdshader", ".gdshaderinc", ".tres", ".tscn"):
             pending.extend(re.findall(r'res://([^"\s]+)', src.read_text(encoding="utf-8")))
-    (a.stage / "preview.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://preview.gd" id="1"]\n[node name="Preview" type="Node3D"]\nscript = ExtResource("1")\n')
+    (a.stage / "preview.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://'+preview_entry+'" id="1"]\n[node name="Preview" type="Node3D"]\nscript = ExtResource("1")\n')
     (a.stage / "project.godot").write_text('''config_version=5
 [application]
 config/name="SERA Native Model Preview"
@@ -71,7 +109,7 @@ name="Model Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
-include_filter="*.bbmodel"
+include_filter="*.bbmodel,*.json"
 export_path=""
 [preset.0.options]
 variant/extensions_support=false
@@ -89,13 +127,16 @@ html/focus_canvas_on_start=true
     if missing:
         raise SystemExit("Missing canonical game renderer resources: " + ", ".join(sorted(missing)))
     receipt = {"format":"SERA_NATIVE_PREVIEW_V2","model_sha256":source_sha,"renderer_sources":source_files,"render_policy":"SERA_GAME_NATIVE_RENDER_REQUIRED_V1","same_source_not_pixel_parity":True,"preview_script_sha256":hashlib.sha256((HERE/"preview.gd").read_bytes()).hexdigest(),"exported":False,"android_parity_verified":False,"https_verified":False}
+    if a.lower_body_motion:
+        receipt["lower_body_motion_sources"] = motion_sources
+        receipt["motion_parity_verified"] = False
     if a.export:
         receipt["engine_version"] = subprocess.check_output([a.godot,"--version"],text=True).strip()
         subprocess.run([a.godot,"--headless","--editor","--path",str(a.stage),"--import","--quit"],check=True)
         subprocess.run([a.godot,"--headless","--path",str(a.stage),"--export-release","Model Web",str((a.site/"index.html").resolve())],check=True)
         html_path=a.site/"index.html"
         html=html_path.read_text(encoding="utf-8")
-        controls=(HERE/"web_controls.html").read_text(encoding="utf-8")
+        controls=(HERE/("lower_body_controls.html" if a.lower_body_motion else "web_controls.html")).read_text(encoding="utf-8")
         # Install the UI callbacks before the engine can invoke them, including
         # a bounded startup monitor. Keep the native Godot renderer unchanged.
         script_marker = '<script src="index.js"></script>'
