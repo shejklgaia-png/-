@@ -63,7 +63,12 @@ def main():
                 clips.append({"name":clip["name"],"length":clip.get("length",0),"animators":{k:v for k,v in clip["animators"].items() if k in mapping.values()}})
         if {c["name"] for c in clips} != allowed:
             raise SystemExit("Missing source lower-body clips")
-        motion = {"target_source_ids":mapping,"source_leg_length_m":source_leg_length,"animations":clips}
+        source_links = {}
+        for side in ("R","L"):
+            source_side = "L" if side=="R" else "R"
+            origins = [groups[n+"_"+source_side]["origin"] for n in ("Thigh","LowerLeg","Foot")]
+            source_links[side] = [[(b-a)*0.065 for a,b in zip(origins[i],origins[i+1])] for i in range(2)]
+        motion = {"target_source_ids":mapping,"source_leg_length_m":source_leg_length,"source_links_m":source_links,"animations":clips}
         motion_path = a.stage/"lower_motion.json"
         motion_path.write_text(json.dumps(motion,separators=(",",":")),encoding="utf-8")
         for rel in ["models/core/Standard.bbmodel","assets/sera_v116_motion_data.gd","scripts/sera_v107_locomotion.gd"]:
@@ -133,6 +138,13 @@ html/focus_canvas_on_start=true
     if a.export:
         receipt["engine_version"] = subprocess.check_output([a.godot,"--version"],text=True).strip()
         subprocess.run([a.godot,"--headless","--editor","--path",str(a.stage),"--import","--quit"],check=True)
+        if a.lower_body_motion:
+            audit_path = a.site/"lower_run_audit.json"
+            subprocess.run([a.godot,"--headless","--path",str(a.stage),"--","--audit-lower-run",str(audit_path.resolve())],check=True,timeout=120)
+            audit = json.loads(audit_path.read_text())
+            if not audit.get("passed") or audit.get("samples")!=768:
+                raise SystemExit("Native lower-body pose audit failed")
+            receipt["lower_run_audit_sha256"] = hashlib.sha256(audit_path.read_bytes()).hexdigest()
         subprocess.run([a.godot,"--headless","--path",str(a.stage),"--export-release","Model Web",str((a.site/"index.html").resolve())],check=True)
         html_path=a.site/"index.html"
         html=html_path.read_text(encoding="utf-8")
