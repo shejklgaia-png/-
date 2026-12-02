@@ -6,13 +6,26 @@ const EXTERNAL_BASE=new URL("/Create_Tool/equipment-data/",location.origin);
 const external=new Map();
 window.SERA_INTAKE_EXTERNAL=external;
 let externalNotice="";
-try{
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5000);
- try{
- const response=await fetch(new URL("catalog.json",EXTERNAL_BASE),{cache:"no-store",signal:ctrl.signal});
- if(!response.ok)throw Error("HTTP "+response.status);
- const catalog=await response.json();
- if(catalog.schema!=="SERA_EQUIPMENT_EXTERNAL_CATALOG_V1"||!Array.isArray(catalog.entries)||catalog.entries.length>100)throw Error("カタログ形式が不正");
+const CATALOG_CACHE="sera.intake.external.catalog.v1";
+const validCatalog=c=>c?.schema==="SERA_EQUIPMENT_EXTERNAL_CATALOG_V1"&&Array.isArray(c.entries)&&c.entries.length<=100;
+const fallback=DB.external_catalog_fallback;
+const errors=[];
+let catalog=null,catalogSource="";
+const requested=new URLSearchParams(location.search).get("part");
+const catalogUrls=[new URL("catalog.json",EXTERNAL_BASE).href,"https://raw.githubusercontent.com/shejklgaia-png/Create_Tool/main/docs/equipment-data/catalog.json"];
+async function getCatalog(url,ms){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);
+ try{const response=await fetch(url,{cache:"no-store",signal:ctrl.signal});if(!response.ok)throw Error("HTTP "+response.status);const c=await response.json();if(!validCatalog(c))throw Error("形式不正");return c;}finally{clearTimeout(timer);}
+}
+for(const [i,url] of catalogUrls.entries()){
+ try{catalog=await getCatalog(url,i===0?3500:4500);catalogSource=i===0?"Pages":"GitHub正本";break;}catch(e){errors.push((i===0?"Pages":"GitHub")+": "+e.message);}
+}
+if(catalog){try{localStorage.setItem(CATALOG_CACHE,JSON.stringify(catalog))}catch{}}
+else{
+ try{const cached=JSON.parse(localStorage.getItem(CATALOG_CACHE)||"null");if(validCatalog(cached)){catalog=cached;catalogSource="端末キャッシュ";}}catch{}
+ if(!catalog&&validCatalog(fallback)){catalog=fallback;catalogSource="内蔵復旧一覧";}
+}
+if(catalog){
  const ids=new Set(Object.values(DB.parts).flatMap(v=>Object.values(v).map(p=>p.blueprint_id)));
  for(const p of catalog.entries){
   if(!p||p.schema!=="SERA_MESH_CANDIDATE_V1"||p.candidate!==true||!Object.hasOwn(DB.parts,p.slot)||!(/^[A-Z][A-Z0-9]{0,7}$/).test(p.rig_set)||!(/^[A-Z][A-Z0-9]{1,15}$/).test(p.blueprint_id)||ids.has(p.blueprint_id)||Object.hasOwn(DB.parts[p.slot],p.rig_set)||!(/^[a-f0-9]{64}$/).test(p.sha256)||p.asset!=="models/"+p.sha256+".json"||!p.fit||!Array.isArray(p.fit.roots)||!p.path?.startsWith("tools/modeling_studio/")||!(/^[a-f0-9]{40}$/).test(p.commit))continue;
@@ -21,9 +34,20 @@ try{
   const entry={...p,url:new URL(p.asset,EXTERNAL_BASE).href,preview_kind:"external_native_v1"};
   DB.parts[p.slot][p.rig_set]=entry;DB.profiles[p.slot][p.rig_set]=profile;external.set(p.slot+"/"+p.rig_set,entry);ids.add(p.blueprint_id);
  }
- externalNotice="外部候補 "+external.size+"件 / "+String(catalog.revision||"");
- }finally{clearTimeout(timer)}
-}catch(e){externalNotice="外部候補一覧未取得（既存装備は利用可能）："+e.message}
+
+ // A requested fallback candidate must remain visible even when a stale remote
+ // list omits it; do not overwrite an authoritative existing slot/ID.
+ if(requested&&validCatalog(fallback)&&!ids.has(requested)){
+  const p=fallback.entries.find(x=>x.blueprint_id===requested);
+  if(p&&p.candidate===true&&!Object.hasOwn(DB.parts[p.slot]||{},p.rig_set)){
+   const entry={...p,url:new URL(p.asset,EXTERNAL_BASE).href,preview_kind:"external_native_v1"};
+   DB.parts[p.slot][p.rig_set]=entry;DB.profiles[p.slot][p.rig_set]={...DB.profiles[p.slot].A,...p.profile};external.set(p.slot+"/"+p.rig_set,entry);catalogSource+=" + 内蔵復旧";
+  }
+ }
+ externalNotice="外部候補 "+external.size+"件 / "+String(catalog.revision||"")+" / "+catalogSource;
+}else externalNotice="外部候補一覧を取得できません";
+if(errors.length)externalNotice+=" ｜ "+errors.join(" ｜ ");
+externalNotice+=" ｜ UI "+String(DB.release?.commit||DB.source?.commit||"unknown").slice(0,12);
 
 const SLOT_NAMES={head:"頭部",torso:"胴体",arms:"腕部",legs:"下半身",booster:"ブースター",weapon_r:"右手武器",weapon_l:"左手武器"};
 const STAT_NAMES={weight_pct:"重量",hp:"HP",defense:"防御率",en_output_mult:"EN出力",lock_range:"ロック距離",tracking:"追従性能",attack_mult:"攻撃倍率",guard_defense_mult:"ガード防御倍率",guard_speed_mult:"ガード速度",guard_reaction:"ガード反動",run_speed:"歩行速度",boost_speed_mult:"ブースト速度倍率",damage_time_mult:"被弾硬直",damage_push_mult:"ノックバック",down_hits:"ダウン被弾回数",weight_class:"重量区分",run_motion:"移動モーション",boost_speed:"ブースト速度",energy_cost_mult:"EN消費倍率",step_speed_mult:"ステップ速度倍率",step_time_mult:"ステップ時間倍率",melee_boost_speed:"攻撃追尾速度",melee_boost_duration:"攻撃追尾時間",attack_damage:"近接攻撃力",break_damage:"部位破壊力",stagger_gain:"怯み蓄積",attack_energy:"攻撃EN消費",stagger_extend:"怯み延長",guard_cost_mult:"ガードEN消費",guard_transition:"ガード移行時間",bash_damage:"バッシュ攻撃力",bash_break:"バッシュ破壊力",charge_damage:"チャージ攻撃力",charge_break:"チャージ破壊力",charge_guard_mult:"チャージガード",energy_shield:"ENシールド"};
@@ -719,7 +743,9 @@ function init(){
  $("distX").addEventListener("change",drawDistribution);$("distY").addEventListener("change",drawDistribution);
  $("distSearch").addEventListener("input",drawCharts);
  const requestedPart=new URLSearchParams(location.search).get("part");
- for(const [s,variants] of Object.entries(DB.parts))for(const [v,p] of Object.entries(variants))if(p.blueprint_id===requestedPart){slot=s;selected[s]=v;window.SERA_INTAKE_ACTIVE_SLOT=slot;}
+ let foundRequested=false;
+ for(const [s,variants] of Object.entries(DB.parts))for(const [v,p] of Object.entries(variants))if(p.blueprint_id===requestedPart){slot=s;selected[s]=v;window.SERA_INTAKE_ACTIVE_SLOT=slot;foundRequested=true;}
+ if(requestedPart&&!foundRequested){const warning=document.createElement("p");warning.setAttribute("role","alert");warning.textContent="指定パーツ "+requestedPart+" が未取得です。別パーツの設定は行わず、再読込してください。";document.querySelector("header")?.after(warning);document.querySelector("#intake-main")?.setAttribute("inert","");document.querySelector("#intakeTabs")?.setAttribute("inert","");return;}
  $("slot").value=slot;
  resetDraftForPart();renderPickers();setTab(new URLSearchParams(location.search).has("part")?"rig":"batch");
 }
