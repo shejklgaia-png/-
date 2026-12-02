@@ -26,7 +26,7 @@ def read_archive(path):
     need(path.is_file() and 0<path.stat().st_size<=MAX,"archive size")
     return path.read_bytes()
 
-def extract(archive, expected, dest):
+def extract(archive, expected, dest, candidate=False):
     data=read_archive(archive)
     need(sha(data)==expected,"archive SHA mismatch")
     with zipfile.ZipFile(archive) as z:
@@ -38,13 +38,15 @@ def extract(archive, expected, dest):
             need(not p.is_absolute() and len(p.parts)==1 and p.name==i.filename and "\\" not in i.filename and ":" not in i.filename and i.filename not in (".",".."),"flat safe archive entries required")
             need(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) and i.filename not in names,"duplicate or unsafe archive entry")
             names.add(i.filename)
-        need({"geometry.json","approval.json","template.json"}<=names,"reviewed geometry, approval and template required")
+        approval_name="approval_pending.json" if candidate else "approval.json"
+        need({"geometry.json",approval_name,"template.json"}<=names,"geometry, approval record and template required")
+        if candidate: need("approval.json" not in names,"candidate cannot carry accepted approval")
         need("design.json" not in names,"archive cannot override compiled design")
         dest.mkdir(parents=True,exist_ok=False)
         for i in entries:
             with (dest/i.filename).open("xb") as f: f.write(z.read(i))
     from blueprint_lock import prepare
-    prepare(dest/"geometry.json",dest/"approval.json",dest/"template.json",dest/"design.json")
+    prepare(dest/"geometry.json",dest/approval_name,dest/"template.json",dest/"design.json",candidate=candidate)
     return dest/"design.json"
 
 def gh(args, body=None):
@@ -95,7 +97,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest="cmd",required=True)
     a=sub.add_parser("submit");a.add_argument("archive",type=Path)
     a=sub.add_parser("receive");a.add_argument("root",type=Path);a.add_argument("request",type=Path);a.add_argument("dest",type=Path)
+    c=sub.add_parser("candidate");c.add_argument("archive",type=Path);c.add_argument("digest");c.add_argument("dest",type=Path)
     args=p.parse_args()
     if args.cmd=="submit":submit(args.archive)
+    elif args.cmd=="candidate":
+        need(re.fullmatch("[0-9a-f]{64}",args.digest) and args.archive.name==args.digest+".zip","candidate hash filename required")
+        extract(args.archive,args.digest,args.dest,candidate=True)
     else:from_request(args.root,args.request,args.dest)
 if __name__=="__main__":main()
