@@ -257,8 +257,8 @@ def webpage(site: Path) -> None:
  <div class="field"><label for="pitch">上下回転</label><input id="pitch" type="range" min="-89" max="89" value="-18"><output id="pitchVal">-18°</output></div>
  <div class="field"><label for="roll">傾き</label><input id="roll" type="range" min="-180" max="180" value="0"><output id="rollVal">0°</output></div>
  <div class="field"><label for="zoom">拡大</label><input id="zoom" type="range" min="0.25" max="4" step="0.01" value="1"><output id="zoomVal">100%</output></div>
- <div class="field"><label for="panX">左右移動</label><input id="panX" type="range" min="-0.7" max="0.7" step="0.005" value="0"><output id="panXVal">0</output></div>
- <div class="field"><label for="panY">上下移動</label><input id="panY" type="range" min="-0.7" max="0.7" step="0.005" value="0"><output id="panYVal">0</output></div>
+ <div class="field"><label for="panX">左右移動</label><input id="panX" type="number" step="0.005" value="0" inputmode="decimal"><output id="panXVal">0</output></div>
+ <div class="field"><label for="panY">上下移動</label><input id="panY" type="number" step="0.005" value="0" inputmode="decimal"><output id="panYVal">0</output></div>
  <div class="field"><label for="outlinePx">輪郭線幅（本体シェーダー）</label><input id="outlinePx" type="range" min="0" max="6" step="0.5" value="3"><output id="outlinePxVal">3px</output></div>
  <div class="sample-row"><label><input id="showFrame" type="checkbox"> 撮影用ガイドを表示（PNGには含めない）</label></div>
  <div class="two"><button id="copy" class="primary">アイコン設定をコピー</button><button id="savePreset">この端末に保存</button></div>
@@ -313,7 +313,7 @@ body.intake-rig-workspace #r24AttachmentReset{width:100%;min-height:34px;padding
 body.intake-rig-workspace #intake-picker{border-top:1px solid #55798a;margin-top:8px;padding-top:5px}
 @media(max-width:800px) and (orientation:portrait){
  body.intake-rig-workspace>header .tag{display:none}
- body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,76%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,65%) minmax(0,1fr)}
  body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
  body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
 }
@@ -434,7 +434,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
  #intake-main>.card{width:100%}
  #intake-main .card{padding:12px}
  #intake-main #intake-viewer-card{position:relative;top:auto}
- #intake-main .viewer{width:min(100%,95dvh);max-width:100%}
+ #intake-main .viewer{width:min(100%,85dvh);max-width:100%}
  #intake-main #intake-controls{width:100%}
  #intake-main .statsPreviewHeader{gap:10px}
  #intake-main #statsPartPreview{width:88px;height:88px;flex-basis:88px}
@@ -445,16 +445,16 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
  body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 82px)))}
 }
 @media(max-width:1000px) and (orientation:portrait){
- body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,76%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,65%) minmax(0,1fr)}
  body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
  body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
  body.intake-rig-workspace #intake-main #intake-viewer-card{padding:4px;gap:2px}
- body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 76px)));max-width:none}
+ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,88vw,max(1px,calc(100cqh - 76px)));max-width:none}
  body.intake-rig-workspace #intake-viewer-card #reset{min-height:30px;padding:4px 8px}
  body.intake-rig-workspace #intake-viewer-card #status{max-height:2.4em}
 }
 @media(max-width:1000px) and (orientation:portrait) and (max-height:560px){
- body.intake-rig-workspace #intake-main{grid-template-rows:minmax(0,64%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main{grid-template-rows:minmax(0,58%) minmax(0,1fr)}
 }
 @media(max-width:1000px) and (orientation:landscape){
  :root{--ui-nav-height:56px}
