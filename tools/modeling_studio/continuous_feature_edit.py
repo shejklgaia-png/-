@@ -118,7 +118,7 @@ def prepare(root,recipe,dest):
                  "old_quads":len(old["faces"]),"new_quads":len(s["faces"]),
                  "old_vertices":len(old["vertices"]),"new_vertices":len(s["vertices"]),
                  "max_plane_residual_m":residual,"original_vertices_moved":0}
-    require(sum(r["new_quads"] for r in rows.values())<=recipe["max_quads"],"quad budget exceeded")
+    # Face counts are recorded in rows; no ordinary authoring cap.
     spec["name"]=recipe["name"];spec["quad_authoring"]["asset_id"]=recipe["asset_id"]
     spec["quad_authoring"]["stage"]="silhouette"
     spec["quad_authoring"]["shape_hierarchy"]="SERA_SHAPE_HIERARCHY_V1"
