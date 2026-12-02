@@ -6,6 +6,7 @@ extends RefCounted
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
 const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
     "H01": {"name": "標準頭部", "slot": "head",
@@ -73,8 +74,26 @@ const PROTOTYPES = {
         "description": "実装済み左手武器モデル"},
     "WL02": {"name": "強化シールド", "slot": "weapon_l",
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
-        "description": "実装済み左手武器モデル"}
+        "description": "実装済み左手武器モデル"},
+    "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
+        "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
+        "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},
+    "LBT01": {"name": "ビットタラン・多脚駆動脚（仮）", "slot": "legs",
+        "rig_set": "D", "source_model": "models/storage/LowerBody_D.bbmodel",
+        "proxy_blueprint": "L04", "description": "固有装備の経済検証用。重装脚部Dの外観・性能を仮使用。多脚造形は未実装。"},
+    "WRBT01": {"name": "ビットタラン・破砕ブレード（仮）", "slot": "weapon_r",
+        "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
+        "proxy_blueprint": "WR02", "description": "固有装備の経済検証用。重装ブレードの外観・性能を仮使用。"}
 }
+
+static func order_for_mode(validation: bool) -> Array:
+    var result: Array = ORDER.duplicate()
+    if validation:
+        result.append_array(VALIDATION_EXCLUSIVE_ORDER)
+    return result
+
+static func is_validation_exclusive(id: String) -> bool:
+    return VALIDATION_EXCLUSIVE_ORDER.has(id)
 
 static func valid(id: String) -> bool:
     return PROTOTYPES.has(id)
