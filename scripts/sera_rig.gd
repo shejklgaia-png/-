@@ -274,17 +274,6 @@ func _ready() -> void:
     _build_model(data)
     _install_bird_model()
     _cache_leg_hinge_constraints()
-    _build_animations(data)
-    COMBO_RECOVERY.install(self)
-    _merge_authored_katana_second_clip()
-    _build_katana_second_strike()
-    _merge_authored_side_kick_clips()
-    # A dedicated, small Godot script resource is independent of both the
-    # live JSON and the large generated whole-model GDScript. It also maps
-    # authored UUIDs to runtime joint names if an older file changed UUIDs.
-    _restore_dedicated_side_kicks()
-    _restore_embedded_side_kicks()
-    _merge_bird_animation_tracks()
     # Mesh alternatives reuse the original animated pivots/UUIDs unchanged.
     equipment_handler = EQUIPMENT_SCRIPT.new()
     equipment_handler.call("setup", self)
@@ -297,6 +286,20 @@ func _ready() -> void:
         if equipment_handler.call("options_for", slot).is_empty():
             equipment_display_ready = false
             push_warning("SERA equipment display missing slot: " + slot)
+    if bool(get_meta("sera_static_equipment_display", false)):
+        set_process(false)
+        return
+    _build_animations(data)
+    COMBO_RECOVERY.install(self)
+    _merge_authored_katana_second_clip()
+    _build_katana_second_strike()
+    _merge_authored_side_kick_clips()
+    # A dedicated, small Godot script resource is independent of both the
+    # live JSON and the large generated whole-model GDScript. It also maps
+    # authored UUIDs to runtime joint names if an older file changed UUIDs.
+    _restore_dedicated_side_kicks()
+    _restore_embedded_side_kicks()
+    _merge_bird_animation_tracks()
     loading_ok = (bones.size() > 0 and animations.has(WAIT_CLIP)
         and animations.has(RUN_CLIP) and animations.has(RUN_BACK_CLIP)
         and animations.has(RUN_RIGHT_CLIP) and animations.has(RUN_LEFT_CLIP)
@@ -478,7 +481,7 @@ func update_back_thruster_fx(active: bool, exhaust_world: Vector3,
 
 ## Equipment categories are intentionally independent of animation clips.
 func get_equipment_options(slot: String) -> Array:
-    return equipment_handler.call("options_for", slot) if equipment_handler != null else ["A"]
+    return equipment_handler.call("options_for", slot) if equipment_handler != null else []
 
 func get_equipment_selection(slot: String) -> String:
     return str(equipment_handler.call("current_for", slot)) if equipment_handler != null else "A"
