@@ -261,6 +261,25 @@ func _solve_actual_fit() -> void:
             inherited = fit_shifts.get("torso",Vector3.ZERO)
         fit_shifts[key] = AttachmentFit.translation(_position_of(parent_point), _position_of(child_point), inherited)
 
+func _report_native_frames() -> void:
+    marker_report.clear()
+    var native: Dictionary = handler.call("attachment_frames")
+    for key in native:
+        var entry: Dictionary = native[key]
+        var side: String = "parent" if owner_slot == "torso" and key != "torso" else "child"
+        var frame: Transform3D = entry[side]
+        var committed: Vector3 = entry["socket"] if side == "parent" else entry["plug"]
+        var edited: Vector3 = committed
+        if paired_draft_offsets.has(key):
+            edited = AttachmentFit.point(frame,paired_draft_offsets[key])
+        elif key == focus and PART_KEYS[owner_slot].has(key):
+            edited = AttachmentFit.point(frame,draft_offset)
+        var socket: Vector3 = entry["socket"]
+        var plug: Vector3 = entry["plug"]
+        marker_report[key] = {"base":committed,"position":edited,"socket":socket,"plug":plug,
+            "error_mm":socket.distance_to(plug)*1000.0,"basis":Basis.IDENTITY,
+            "edit_frame_world":{"origin":frame.origin,"basis":frame.basis},"source_kind":entry["source_kind"]}
+
 func _report_actual_points() -> void:
     marker_report.clear()
     for key in KEYS:
@@ -521,6 +540,11 @@ func apply() -> void:
         _hide_markers()
         return
     var actual: bool = actual_contract and confirmed_mode
+    if actual and handler.has_method("set_preview_attachment_owners"):
+        handler.call("set_preview_attachment_owners",owner_offsets)
+        _report_native_frames()
+        _update_markers()
+        return
     if actual:
         _solve_actual_fit()
     elif local_contract:

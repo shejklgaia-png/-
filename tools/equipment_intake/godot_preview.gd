@@ -463,6 +463,7 @@ func _apply_equipment() -> void:
     if handler == null:
         return
     attachments.restore()
+    handler.call("set_preview_attachment_owners",null)
     motion_frame_valid = false
     handler.call("set_r24_motion_candidate", false)
     _restore_transforms()
@@ -622,8 +623,6 @@ func _apply_live_attachments(data: Dictionary) -> void:
     if valid:
         # No model reselection, pose restart, or camera framing.
         attachments.configure(raw,true)
-        if bool(handler.get("r24_motion_active")) and attachments.actual_contract and attachments.confirmed_mode:
-            handler.call("set_r24_preview_attachment_offsets", attachments.owner_offsets.get("torso", {}))
         attachments.apply()
     var result := {"type":"SERA_PREVIEW_ATTACHMENTS","seq":seq}
     if valid:

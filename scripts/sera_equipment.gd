@@ -9,6 +9,9 @@ const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
+const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
+var attachment_runtime := AttachmentRuntime.new()
+var preview_attachment_owners: Variant = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
@@ -150,13 +153,14 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
     return true
 
 func restore_r24_pose_offsets() -> void:
+    attachment_runtime.restore()
     if r24_motion_active:
         r24_motion.restore_pose_offsets()
 
 func r24_source_position(bone: Node3D) -> Vector3:
-    if r24_motion_active:
+    if r24_motion_active and r24_motion.original_bone_positions.has(str(bone.name)):
         return r24_motion.source_position(bone)
-    return bone.position
+    return attachment_runtime.source_position(bone)
 
 # Nonpersistent authoring override; the registered game profile is never mutated.
 func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
@@ -167,9 +171,38 @@ func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
 func get_r24_shoulder_frame(key: String) -> Transform3D:
     return r24_motion.shoulder_frame(key, r24_shoulder_mm)
 
-func refresh_r24_motion() -> void:
+# Shared runtime and authoring path. Overrides are instance-local and never saved.
+func set_preview_attachment_owners(values: Variant) -> void:
+    attachment_runtime.restore()
+    preview_attachment_owners = values.duplicate(true) if values is Dictionary else null
     if r24_motion_active:
+        r24_attachment_offsets = preview_attachment_owners.get("torso",{}) if preview_attachment_owners is Dictionary else AttachmentFit.registered_local("torso","C")
+    refresh_r24_motion()
+
+func attachment_frames() -> Dictionary:
+    return attachment_runtime.frames
+
+func refresh_r24_motion() -> void:
+    attachment_runtime.restore()
+    var owners: Dictionary = {}
+    for slot in SLOTS:
+        owners[slot] = AttachmentFit.registered_local(slot,current_for(slot))
+    if preview_attachment_owners is Dictionary:
+        owners = preview_attachment_owners
+    if r24_motion_active:
+        owners = owners.duplicate(true)
+        owners["torso"] = r24_attachment_offsets
         r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
+    var needs_fit: bool = preview_attachment_owners is Dictionary
+    for owner in owners:
+        for key in (owners[owner] as Dictionary):
+            if r24_motion_active and owner == "torso" and key in ["arms_l","arms_r"]:
+                continue # Already resolved by the R24 controller.
+            var value: Variant = owners[owner][key]
+            if value is Vector3 and not value.is_zero_approx():
+                needs_fit = true
+    if needs_fit:
+        attachment_runtime.apply(rig,self,owners,preview_attachment_owners is Dictionary)
 
 func options_for(slot: String) -> Array:
     if not SLOTS.has(slot):
@@ -225,6 +258,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # saved state invisibly without breaking the visible two-hand weapon.
     if persist and not two_handed_blocker(slot).is_empty():
         return false
+    attachment_runtime.restore()
     if slot == "torso":
         if r24_motion != null:
             r24_motion.restore()
@@ -237,8 +271,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
     selected[slot] = set_id
     _apply_part_visibility()
-    if slot == "torso":
-        refresh_r24_motion()
+    refresh_r24_motion()
     if slot == "legs":
         _apply_legs_grounding(set_id)
         rig.call("reset_foot_contacts")
