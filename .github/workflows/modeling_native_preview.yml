@@ -2,7 +2,7 @@ name: Modeling Studio - native Web authoring export
 on:
   push:
     branches: ['native-preview/gf01-a10-intake-20261202']
-    paths: ['tools/modeling_studio/native_preview/intake/GF01_BP01_A10.glb']
+    paths: ['tools/modeling_studio/native_preview/intake/GF01_BP01_A10.glb', 'tools/modeling_studio/native_preview/intake/chunks/**']
   pull_request:
     types: [opened, synchronize, reopened]
     paths:

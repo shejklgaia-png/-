@@ -26,9 +26,33 @@ def main():
         if any(k.startswith("require_") and v for k,v in req.items()):
             raise SystemExit("Articulation claims not permitted")
         src=Path(req["source_file"])
-        if not src.is_file() or src.is_symlink():
-            raise SystemExit("Upload exact candidate first")
-        data=src.read_bytes()
+        if src.is_symlink():
+            raise SystemExit("Symlink is not an accepted source")
+        if src.is_file():
+            data=src.read_bytes()
+        else:
+            import base64, gzip
+            hashes=["37033b6d0d8c9c08810e56c064795686950dbe1a","fec340e5471df0c30ad8ac52cca7d7d56d1fde41","d662fea99756e3705376b2bbc4aa0e3cc6a99f97","aa8cb1c8417092b9d86e69e7eb306568e156599f","1b17deb029558b03e3ab4da4b1d9e440bbdbb3ea","7615d69d9adb4678157eafe9cdfa8641250b8deb","a3fc930fb05ce8ca6c5849681ac577cf2ae8bec5","a5562b9f67a8456af2e810dce46ad70ee53b2409","b740d098761497d6cd8a90a46ddee3dbb44d64d0","79691e48b5a74471d652466191728594d0b90df4","75298ee029740037c07fddc02117c1dc04f71abd","997ef61bc09282479a1b9659e6002823c5be43dd"]
+            chunks=[]
+            folder=src.parent/"chunks"
+            expected={f"{i:02d}.b64" for i in range(1,len(hashes)+1)}
+            if {p.name for p in folder.iterdir()} != expected:
+                raise SystemExit("Incomplete transfer chunk set")
+            for i,digest in enumerate(hashes,1):
+                p=folder/f"{i:02d}.b64"
+                if not p.is_file() or p.is_symlink():
+                    raise SystemExit("Invalid transfer chunk")
+                b=p.read_bytes()
+                if len(b)!=(262400 if i<12 else 166903) or hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()!=digest:
+                    raise SystemExit(f"Transfer chunk {i} mismatch")
+                chunks.append(b)
+            encoded=b"".join(chunks).replace(b"\n",b"")
+            compressed=base64.b64decode(encoded,validate=True)
+            import io
+            with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
+                data=stream.read(8524529)
+            req["transfer_method"]="verified-gzip-base64-12-chunks"
+            req["transfer_blob_sha1"]=hashes
         if len(data)!=8524528 or hashlib.sha256(data).hexdigest()!=req["source_model_sha256"]:
             raise SystemExit("Candidate length or SHA256 mismatch")
         magic,version,length=struct.unpack_from("<4sII",data)
