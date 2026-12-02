@@ -52,6 +52,7 @@ function partAttachmentDraft(s=slot,v=selected[s]){
 }
 function attachmentDirty(k=attachmentFocus){const a=partAttachmentDraft()[k],b=confirmedAttachment()[k];return !!a&&!!b&&["x","y","z"].some(axis=>a[axis]!==b[axis]);}
 function confirmAttachment(){
+ if(symmetricPending()&&!syncShoulderDraft()){refreshAttachmentPanel();return;}
  const points=attachmentEditPoints().filter(k=>attachmentDirty(k));
  if(!points.length||points.some(k=>!validWorldFrame(k)))return;
  for(const point of points)confirmedAttachment()[point]={...partAttachmentDraft()[point]};
@@ -126,7 +127,7 @@ function initAttachmentPanel(rigPanel){
  const coords=document.createElement("p");coords.id="attachmentReference";coords.className="helper";
  const state=document.createElement("p");state.id="attachmentCommitState";state.className="helper";state.setAttribute("aria-live","polite");
  const error=document.createElement("p");error.id="attachmentError";error.className="helper";
- const freeze=document.createElement("button");freeze.type="button";freeze.textContent="静止姿勢で接続確認";freeze.onclick=()=>{r24MotionClip="";r24MotionPhase=0;r24MotionPlaying=false;const motion=document.querySelector("#r24MotionField select");if(motion){motion.value="";motion.dispatchEvent(new Event("change"));}else renderActivePreview();};
+ const freeze=document.createElement("button");freeze.type="button";freeze.textContent="Tポーズで接続確認";freeze.onclick=()=>{r24MotionClip="T_POSE";r24MotionPhase=0;r24MotionPlaying=false;const motion=document.querySelector("#r24MotionField select");if(motion){motion.value="T_POSE";motion.dispatchEvent(new Event("change"));}else renderActivePreview();};
  panel.append(title,help,picker,markLabel,freeze,coords,error,state);
  for(const [axis,label] of [["x","World 左右 X"],["y","World 上下 Y"],["z","World 前後 Z"]]){
   const row=document.createElement("div");row.className="field";
@@ -186,6 +187,7 @@ function r24Fit(){const saved=partDrafts.get("torso/C"),f1Saved=partDrafts.get("
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
+ if(activeTab==="rig"){attachmentReport={};attachmentAppliedRevision=-1;refreshAttachmentPanel();}
  return window.SERA_INTAKE_RENDER?.render(activePreviewMode(),selected,
    sizeMultiplier(),keepAspect,slot,{...r24Fit(),r24_motion_clip:r24MotionClip,r24_motion_phase:r24MotionPhase,
     r24_motion_playing:r24MotionPlaying,r24_motion_loop:r24MotionLoop,r24_motion_speed:r24MotionSpeed,
