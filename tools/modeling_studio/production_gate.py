@@ -85,6 +85,8 @@ def assess(root, review, publication_root=None):
     if len(names) != len(rows):
         raise ValueError("duplicate mesh part names")
     blockers, corrections, accepted = [], [], []
+    if e.get("blueprint_candidate"):
+        blockers.append("private blueprint candidate: accepted blueprint rebuild required")
     if not str(review.get("reviewer", "")).strip() or not str(review.get("intent", "")).strip():
         blockers.append("reviewer/design intent missing")
     if not review.get("knowledge_ids"):
