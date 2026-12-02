@@ -17,7 +17,16 @@ let zeroStats={};
 const ATTACHMENT_LABELS={torso:"胴体（腰接続）",arms_l:"左腕（肩）",arms_r:"右腕（肩）",legs:"下半身（腰）",booster:"ブースター（背面）",head:"頭部（首）",weapon_r:"右手武器",weapon_l:"左手武器"};
 const ATTACHMENT_KEYS=Object.keys(ATTACHMENT_LABELS);
 const ATTACHMENT_LIMIT=500;
-const attachmentDrafts=new Map(),confirmedAttachments=new Map();
+const attachmentDrafts=new Map(),confirmedAttachments=new Map(),symmetricDraftPairs=new Set();
+const shoulderPairKey=()=>slot+"/"+selected[slot];
+const canMirrorShoulder=()=>["torso","arms"].includes(slot)&&["arms_l","arms_r"].includes(attachmentFocus);
+const oppositeShoulder=k=>k==="arms_l"?"arms_r":"arms_l";
+const mirrorOffset=p=>({x:-p.x||0,y:p.y,z:p.z});
+const symmetricPending=()=>canMirrorShoulder()&&symmetricDraftPairs.has(shoulderPairKey());
+function mirrorShoulderDraft(){if(!canMirrorShoulder())return;partAttachmentDraft()[oppositeShoulder(attachmentFocus)]=mirrorOffset(partAttachmentDraft()[attachmentFocus]);symmetricDraftPairs.add(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
+function syncShoulderDraft(){if(symmetricPending())partAttachmentDraft()[oppositeShoulder(attachmentFocus)]=mirrorOffset(partAttachmentDraft()[attachmentFocus]);}
+function attachmentEditPoints(){return symmetricPending()?["arms_l","arms_r"]:[attachmentFocus];}
+function cancelAttachmentDraft(){for(const k of attachmentEditPoints())partAttachmentDraft()[k]={...confirmedAttachment()[k]};if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
 let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentRevision=0,attachmentAppliedRevision=-1;
 const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
 function confirmedAttachment(s=slot,v=selected[s]){
@@ -32,16 +41,18 @@ function partAttachmentDraft(s=slot,v=selected[s]){
 }
 function attachmentDirty(k=attachmentFocus){const a=partAttachmentDraft()[k],b=confirmedAttachment()[k];return !!a&&!!b&&["x","y","z"].some(axis=>a[axis]!==b[axis]);}
 function confirmAttachment(){
- const point=attachmentFocus;
- if(!attachmentDirty(point))return;
- confirmedAttachment()[point]={...partAttachmentDraft()[point]};
+ const points=attachmentEditPoints().filter(k=>attachmentDirty(k));
+ if(!points.length)return;
+ for(const point of points)confirmedAttachment()[point]={...partAttachmentDraft()[point]};
+ if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());
+ attachmentAppliedRevision=-1;
  attachmentRevision++;
  attachmentReport={};
  // A previously staged batch entry must not retain the former connector value.
  const source=activePart(),record=batchQueue.get(source.blueprint_id),baseline=batchBaselines.get(slot+"/"+selected[slot]);
  if(record&&baseline){
   const data=attachmentFit().attachment_points;
-  batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],data.offsets_mm[point],{reference:data.reference,units:data.units,axes:data.axes,owner_slot:data.owner_slot,owner_variant:data.owner_variant,format:data.format,semantics:data.semantics});
+  for(const point of points)batchPut(record,"model.attachment_points.offsets_mm."+point,baseline.model.attachment_points.offsets_mm[point],data.offsets_mm[point],{reference:data.reference,units:data.units,axes:data.axes,owner_slot:data.owner_slot,owner_variant:data.owner_variant,format:data.format,semantics:data.semantics});
   // Refresh any requested icon capture preset with the confirmed fit.
   if(record.changes.render_preset_text)record.changes.render_preset_text.after=window.SERA_INTAKE_RENDER?.refreshPreset?.()??record.changes.render_preset_text.after;
   batchStore(record);
@@ -57,7 +68,7 @@ function assemblyAttachmentFit(){
  const owners=Object.fromEntries(Object.keys(PART_POINTS).map(s=>[s,Object.fromEntries(Object.entries(confirmedAttachment(s,selected[s])).map(([k,v])=>[k,{...v}]))]));
  if(!PART_POINTS[slot].includes(attachmentFocus))attachmentFocus=PART_POINTS[slot][0];
  const draft={...partAttachmentDraft()[attachmentFocus]};
- return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft,confirmed_revision:attachmentRevision}};
+ return {attachment_points:{format:"SERA_ASSEMBLY_ATTACHMENTS_V4",version:4,owner_slot:slot,owner_variant:selected[slot],owner_offsets_mm:owners,focus:attachmentFocus,show_markers:attachmentMarkers,preview_mode:"confirmed",draft_offset_mm:draft,draft_offsets_mm:symmetricPending()?Object.fromEntries(["arms_l","arms_r"].map(k=>[k,{...partAttachmentDraft()[k]}])):{[attachmentFocus]:draft},confirmed_revision:attachmentRevision}};
 }
 function refreshAttachmentPanel(){
  const panel=$("torsoAttachmentPoints");if(!panel)return;
@@ -70,10 +81,13 @@ function refreshAttachmentPanel(){
  const point=partAttachmentDraft()[attachmentFocus];
  for(const axis of ["x","y","z"]){const slide=$("attachment_"+axis),number=$("attachment_"+axis+"Number");if(document.activeElement!==slide)slide.value=point[axis];if(document.activeElement!==number)number.value=point[axis];}
  $("attachmentMarkers").checked=attachmentMarkers;
- const saved=confirmedAttachment()[attachmentFocus],dirty=attachmentDirty();
+ const saved=confirmedAttachment()[attachmentFocus],dirty=attachmentEditPoints().some(k=>attachmentDirty(k));
+ const mirror=$("attachmentMirror");mirror.hidden=!canMirrorShoulder();mirror.textContent=canMirrorShoulder()?((slot==="torso"?"胴体側肩":"腕側付け根")+"："+(attachmentFocus==="arms_l"?"左 → 右":"右 → 左")+" 対称化"):"左右対称化";
+ $("attachmentConfirm").textContent=symmetricPending()?"左右の接続点を確定":"接続点を確定";
+ $("attachmentCancel").textContent=symmetricPending()?"左右の未確定変更を取消":"未確定変更を取消";
  $("attachmentConfirm").disabled=!dirty;
  $("attachmentCancel").disabled=!dirty;
- $("attachmentCommitState").textContent=(dirty?"未確定の変更あり":attachmentAppliedRevision===attachmentRevision?"確定値を装着中":Number.isFinite(attachmentReport[attachmentFocus]?.error_mm)&&attachmentReport[attachmentFocus].error_mm>0.5?"確定済み・接続誤差あり":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
+ $("attachmentCommitState").textContent=(dirty?(symmetricPending()?"左右対称の未確定変更あり":"未確定の変更あり"):attachmentAppliedRevision===attachmentRevision?"確定値を装着中":Number.isFinite(attachmentReport[attachmentFocus]?.error_mm)&&attachmentReport[attachmentFocus].error_mm>0.5?"確定済み・接続誤差あり":"確定済み・3D反映待ち")+" ｜ 確定値 X "+saved.x+" / Y "+saved.y+" / Z "+saved.z+" mm";
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
  $("attachmentReference").textContent="確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
@@ -93,7 +107,7 @@ function scheduleAttachmentPreview(){
 function initAttachmentPanel(rigPanel){
  const panel=document.createElement("section");panel.id="torsoAttachmentPoints";panel.hidden=true;
  const title=document.createElement("div");title.className="subhead";title.textContent="アタッチポイント";
- const help=document.createElement("p");help.className="helper";help.textContent="編集中は現在の装着位置を保持し、マーカーだけ移動します。「接続点を確定」で選択点の値を適用し、双方の接続点を合わせて再装着します。各軸±500mm／1mm刻み。登録・共有は確定値のみ。";
+ const help=document.createElement("p");help.className="helper";help.textContent="編集中は現在の装着位置を保持し、マーカーだけ移動します。「接続点を確定」で選択点の値を適用し、双方の接続点を合わせて再装着します。各軸±500mm／1mm刻み。腕・胴体の左右肩は編集中の値を対称化し、左右まとめて確定できます（X反転、Y/Z同値）。登録・共有は確定値のみ。";
  const picker=document.createElement("select");picker.id="attachmentTarget";picker.setAttribute("aria-label","調整する接続点");for(const [key,label] of Object.entries(ATTACHMENT_LABELS))picker.add(new Option(label,key));
  picker.addEventListener("change",()=>{attachmentFocus=picker.value;refreshAttachmentPanel();scheduleAttachmentPreview();});
  const markLabel=document.createElement("label"),mark=document.createElement("input");mark.type="checkbox";mark.id="attachmentMarkers";mark.checked=true;markLabel.append(mark," 接続点を3D表示");
@@ -108,18 +122,19 @@ function initAttachmentPanel(rigPanel){
   const labelNode=document.createElement("label");labelNode.htmlFor="attachment_"+axis;labelNode.textContent=label;
   const slide=document.createElement("input");slide.type="range";slide.id="attachment_"+axis;slide.min=-ATTACHMENT_LIMIT;slide.max=ATTACHMENT_LIMIT;slide.step=1;
   const number=document.createElement("input");number.type="number";number.id=slide.id+"Number";number.className="ratioNumber";number.min=slide.min;number.max=slide.max;number.step=1;number.setAttribute("aria-label",label+" mm");
-  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);partAttachmentDraft()[attachmentFocus][axis]=n;slide.value=number.value=n;refreshAttachmentPanel();scheduleAttachmentPreview();};
+  const change=value=>{if(!Number.isFinite(value))return;const n=clamp(Math.round(value),-ATTACHMENT_LIMIT,ATTACHMENT_LIMIT);partAttachmentDraft()[attachmentFocus][axis]=n;syncShoulderDraft();slide.value=number.value=n;refreshAttachmentPanel();scheduleAttachmentPreview();};
   slide.addEventListener("input",()=>change(Number(slide.value)));
-  number.addEventListener("input",()=>{if(number.value!==""&&Number.isFinite(Number(number.value))&&Number(number.value)>=-ATTACHMENT_LIMIT&&Number(number.value)<=ATTACHMENT_LIMIT){const n=Math.round(Number(number.value));partAttachmentDraft()[attachmentFocus][axis]=n;slide.value=n;refreshAttachmentPanel();scheduleAttachmentPreview()}});
+  number.addEventListener("input",()=>{if(number.value!==""&&Number.isFinite(Number(number.value))&&Number(number.value)>=-ATTACHMENT_LIMIT&&Number(number.value)<=ATTACHMENT_LIMIT){const n=Math.round(Number(number.value));partAttachmentDraft()[attachmentFocus][axis]=n;syncShoulderDraft();slide.value=n;refreshAttachmentPanel();scheduleAttachmentPreview()}});
   number.addEventListener("change",()=>{if(number.value===""){number.value=partAttachmentDraft()[attachmentFocus][axis];return}change(Number(number.value))});
   row.append(labelNode,slide,number);panel.append(row);
  }
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
  const confirm=document.createElement("button");confirm.type="button";confirm.id="attachmentConfirm";confirm.className="attachmentConfirmPrimary";confirm.textContent="接続点を確定";confirm.addEventListener("click",confirmAttachment);
- const cancel=document.createElement("button");cancel.type="button";cancel.id="attachmentCancel";cancel.textContent="未確定変更を取消";cancel.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={...confirmedAttachment()[attachmentFocus]};refreshAttachmentPanel();scheduleAttachmentPreview()});
- const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
+ const cancel=document.createElement("button");cancel.type="button";cancel.id="attachmentCancel";cancel.textContent="未確定変更を取消";cancel.addEventListener("click",cancelAttachmentDraft);
+ const one=document.createElement("button");one.type="button";one.textContent="選択点を0に戻す";one.addEventListener("click",()=>{partAttachmentDraft()[attachmentFocus]={x:0,y:0,z:0};syncShoulderDraft();refreshAttachmentPanel();scheduleAttachmentPreview()});
  const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
- buttons.append(confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
+ const mirror=document.createElement("button");mirror.type="button";mirror.id="attachmentMirror";mirror.hidden=true;mirror.style.cssText="flex:1 1 100%;min-height:44px";mirror.textContent="左右対称化";mirror.addEventListener("click",mirrorShoulderDraft);
+ buttons.append(mirror,confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
  window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentReport=e.detail.points||{};const point=attachmentReport[attachmentFocus];attachmentAppliedRevision=Number.isFinite(point?.error_mm)&&point.error_mm<=0.5?e.detail.confirmed_revision:-1;refreshAttachmentPanel()});
 }
 
@@ -637,7 +652,7 @@ function init(){
   const motionField=document.createElement("div");motionField.id="r24MotionField";motionField.hidden=true;
   const title=document.createElement("div");title.className="subhead";title.textContent="全身モーション";
   const picker=document.createElement("select");picker.setAttribute("aria-label","可動連動モーション");
-  for(const [key,label] of [["","NEXUS 立ち姿"],["Wait_motion","待機"],["run_front_original","移動（360°）"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
+  for(const [key,label] of [["","NEXUS 立ち姿"],["T_POSE","Tポーズ（静止）"],["Wait_motion","待機"],["run_front_original","移動（360°）"],["Boost_front","ブースト"],["melee1","攻撃1"],["Melee2","攻撃2"],["Melee3","攻撃3"],["Guard","ガード"],["Damageknock","被弾"],["Step_R","右ステップ"],["Jump","ジャンプ"]]){
    const o=document.createElement("option");o.value=key;o.textContent=label;picker.append(o);
   }
   picker.value=r24MotionClip;
@@ -657,12 +672,12 @@ function init(){
   const sweepLabel=document.createElement("label"),sweep=document.createElement("input");sweep.type="checkbox";sweepLabel.append(sweep," 全方向を自動巡回");
   const moveHelp=document.createElement("p");moveHelp.className="helper";moveHelp.textContent="0°前進・90°右・180°後退・270°左。選択した下半身の本編モーションを使用します。";
   let directionSeeking=false;
-  const sync=()=>{const directional=["run_front_original","Boost_front"].includes(r24MotionClip);directionRow.hidden=sweepLabel.hidden=moveHelp.hidden=!directional;direction.disabled=moveSweep;degree.textContent=moveDirection+"°";if(!directionSeeking)direction.value=moveDirection;play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip;phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
+  const sync=()=>{const directional=["run_front_original","Boost_front"].includes(r24MotionClip);directionRow.hidden=sweepLabel.hidden=moveHelp.hidden=!directional;direction.disabled=moveSweep;degree.textContent=moveDirection+"°";if(!directionSeeking)direction.value=moveDirection;play.textContent=r24MotionPlaying?"⏸ 一時停止":"▶ 再生";phase.disabled=play.disabled=restart.disabled=speed.disabled=loop.disabled=!r24MotionClip||r24MotionClip==="T_POSE";phase.value=Math.round(r24MotionPhase*100);value.textContent=phase.value+"%"};
   const refresh=()=>{sync();renderActivePreview()};
   direction.addEventListener("input",()=>{directionSeeking=true;moveDirection=Number(direction.value);degree.textContent=moveDirection+"°"});
   direction.addEventListener("change",()=>{directionSeeking=false;moveDirection=Number(direction.value);refresh()});
   sweep.addEventListener("change",()=>{moveSweep=sweep.checked;refresh()});
-  picker.addEventListener("change",()=>{r24MotionClip=picker.value;r24MotionPhase=0;r24MotionPlaying=!!r24MotionClip;refresh()});
+  picker.addEventListener("change",()=>{r24MotionClip=picker.value;r24MotionPhase=0;r24MotionPlaying=!!r24MotionClip&&r24MotionClip!=="T_POSE";refresh()});
   play.addEventListener("click",()=>{r24MotionPlaying=!r24MotionPlaying;if(r24MotionPlaying&&r24MotionPhase>=1)r24MotionPhase=0;refresh()});
   restart.addEventListener("click",()=>{r24MotionPhase=0;r24MotionPlaying=true;refresh()});
   speed.addEventListener("change",()=>{r24MotionSpeed=Number(speed.value);refresh()});
