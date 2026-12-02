@@ -107,7 +107,7 @@ func _ensure_visual_bindings(key: String) -> void:
     if key in ["SYSTEM", "TRAINING"]:
         for root_name in ["NexusProceduralArchitecture",
                 "NexusComplexMachining", "NexusSculptedFittings"]:
-            var root := host.get_node_or_null(root_name)
+            var root: Node = host.get_node_or_null(root_name)
             if root == null:
                 continue
             for node in root.get_children():
