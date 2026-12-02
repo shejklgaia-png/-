@@ -1,0 +1,360 @@
+{
+  "format": "SERA_COMMON_CONNECTOR_EXISTING_MIGRATION_V1",
+  "source_geometry_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c",
+  "source_models": [
+    {
+      "path": "models/core/Standard.bbmodel",
+      "sha": "183f134326a972bd3b510b21846aba46e5984623"
+    },
+    {
+      "path": "models/core/Equipment.bbmodel",
+      "sha": "7f5ef75a148e8b772993404ba7957df03f61659a"
+    }
+  ],
+  "units_m": 0.065,
+  "conversion": "Blender x,-z,y from BB",
+  "joint_candidates": [
+    {
+      "set": "A",
+      "joint": "waist",
+      "standard": "WAIST",
+      "plane_bb": [
+        0,
+        18,
+        -0.5
+      ],
+      "normal_bb": [
+        0,
+        1,
+        0
+      ],
+      "source_socket_group": "Waist",
+      "source_plug_group": "Torso",
+      "source_mesh_edits": [
+        {
+          "uuid": "2cc2fe0b-9bbb-d862-938c-29abcd2f85c4",
+          "i": 1,
+          "end": 18,
+          "target": 17.56923076923077,
+          "selected": [
+            "oQol",
+            "6isr",
+            "2xYV",
+            "bEPi"
+          ],
+          "role": "socket",
+          "joint": "waist"
+        },
+        {
+          "uuid": "902942ea-4810-c5fc-4587-8ce2b8e0474c",
+          "i": 1,
+          "end": 18,
+          "target": 18.276923076923076,
+          "selected": [
+            "haJu",
+            "8DFS",
+            "hBJy",
+            "1XfA"
+          ],
+          "role": "plug",
+          "joint": "waist"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "A",
+      "joint": "shoulder_l",
+      "standard": "SHOULDER",
+      "plane_bb": [
+        -7,
+        23,
+        0
+      ],
+      "normal_bb": [
+        -1,
+        0,
+        0
+      ],
+      "source_socket_group": "Shoulder_L",
+      "source_plug_group": "UpperArm_L",
+      "source_mesh_edits": [
+        {
+          "uuid": "0094edb2-aaf2-a6fb-4858-94b652ddd7e7",
+          "i": 0,
+          "end": -7,
+          "target": -6.538461538461538,
+          "selected": [
+            "HgOg",
+            "PKXR",
+            "r4Np",
+            "brcU"
+          ],
+          "role": "socket",
+          "joint": "shoulder_l"
+        },
+        {
+          "uuid": "fa5d95da-c25a-68b0-19e1-af49fcf46b97",
+          "i": 0,
+          "end": -7,
+          "target": -7.276923076923077,
+          "selected": [
+            "J4Jz",
+            "fUy6",
+            "6M94",
+            "dKnj"
+          ],
+          "role": "plug",
+          "joint": "shoulder_l"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "A",
+      "joint": "shoulder_r",
+      "standard": "SHOULDER",
+      "plane_bb": [
+        7,
+        23,
+        0
+      ],
+      "normal_bb": [
+        1,
+        0,
+        0
+      ],
+      "source_socket_group": "Shoulder_R",
+      "source_plug_group": "UpperArm_R",
+      "source_mesh_edits": [
+        {
+          "uuid": "f3d1f600-ac63-840e-c55a-e67543a2c9f1",
+          "i": 0,
+          "end": 7,
+          "target": 6.538461538461538,
+          "selected": [
+            "HgOg",
+            "PKXR",
+            "r4Np",
+            "brcU"
+          ],
+          "role": "socket",
+          "joint": "shoulder_r"
+        },
+        {
+          "uuid": "3b078f8d-9927-8a2b-fc48-895adbb419e9",
+          "i": 0,
+          "end": 7,
+          "target": 7.276923076923077,
+          "selected": [
+            "J4Jz",
+            "fUy6",
+            "6M94",
+            "dKnj"
+          ],
+          "role": "plug",
+          "joint": "shoulder_r"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "A",
+      "joint": "neck",
+      "standard": "NECK",
+      "plane_bb": [
+        0,
+        25,
+        -0.04362
+      ],
+      "normal_bb": [
+        0,
+        1,
+        0
+      ],
+      "source_socket_group": "Neck",
+      "source_plug_group": "Head",
+      "source_mesh_edits": [
+        {
+          "uuid": "742de4de-feb3-2e1f-d739-de6643b26efb",
+          "i": 1,
+          "end": 25.99905,
+          "target": 24.630769230769232,
+          "selected": [
+            "oQol",
+            "6isr",
+            "2xYV",
+            "bEPi"
+          ],
+          "role": "socket",
+          "joint": "neck"
+        },
+        {
+          "uuid": "2bbb41ec-b702-09b2-9d70-4b50b5f55bd7",
+          "i": 1,
+          "end": 25,
+          "target": 25.23076923076923,
+          "selected": [
+            "6M94",
+            "dKnj",
+            "r4Np",
+            "brcU"
+          ],
+          "role": "plug",
+          "joint": "neck"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "B",
+      "joint": "waist",
+      "standard": "WAIST",
+      "plane_bb": [
+        0,
+        18,
+        -0.5
+      ],
+      "normal_bb": [
+        0,
+        1,
+        0
+      ],
+      "source_socket_group": "Waist2",
+      "source_plug_group": "Torso2",
+      "source_mesh_edits": [
+        {
+          "uuid": "0a4f88af-5d76-e56e-9579-5d1bb14742cd",
+          "i": 1,
+          "end": 18,
+          "target": 17.56923076923077,
+          "selected": [
+            "oQol",
+            "6isr",
+            "2xYV",
+            "bEPi"
+          ],
+          "role": "socket",
+          "joint": "waist"
+        },
+        {
+          "uuid": "a790cf88-5e05-09c4-5bb8-3b851ef4cd6e",
+          "i": 1,
+          "end": 18,
+          "target": 18.276923076923076,
+          "selected": [
+            "haJu",
+            "8DFS",
+            "hBJy",
+            "1XfA"
+          ],
+          "role": "plug",
+          "joint": "waist"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "B",
+      "joint": "shoulder_l",
+      "standard": "SHOULDER",
+      "plane_bb": [
+        -7,
+        23,
+        0
+      ],
+      "normal_bb": [
+        -1,
+        0,
+        0
+      ],
+      "source_socket_group": "Shoulder_L2",
+      "source_plug_group": "UpperArm_L2",
+      "source_mesh_edits": [
+        {
+          "uuid": "a590fdc1-c309-61ec-f3d6-a8532f366c3b",
+          "i": 0,
+          "end": -7,
+          "target": -6.538461538461538,
+          "selected": [
+            "HgOg",
+            "PKXR",
+            "r4Np",
+            "brcU"
+          ],
+          "role": "socket",
+          "joint": "shoulder_l"
+        },
+        {
+          "uuid": "e62e6ab5-99f9-1ab1-3804-dde19e8923bd",
+          "i": 0,
+          "end": -7,
+          "target": -7.276923076923077,
+          "selected": [
+            "J4Jz",
+            "fUy6",
+            "6M94",
+            "dKnj"
+          ],
+          "role": "plug",
+          "joint": "shoulder_l"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    },
+    {
+      "set": "B",
+      "joint": "shoulder_r",
+      "standard": "SHOULDER",
+      "plane_bb": [
+        7,
+        23,
+        0
+      ],
+      "normal_bb": [
+        1,
+        0,
+        0
+      ],
+      "source_socket_group": "Shoulder_R2",
+      "source_plug_group": "UpperArm_R2",
+      "source_mesh_edits": [
+        {
+          "uuid": "7ed20366-4463-482a-90b1-faf2a649e026",
+          "i": 0,
+          "end": 7,
+          "target": 6.538461538461538,
+          "selected": [
+            "HgOg",
+            "PKXR",
+            "r4Np",
+            "brcU"
+          ],
+          "role": "socket",
+          "joint": "shoulder_r"
+        },
+        {
+          "uuid": "86ed40ef-45bc-91b3-affb-d04d715f0a17",
+          "i": 0,
+          "end": 7,
+          "target": 7.276923076923077,
+          "selected": [
+            "J4Jz",
+            "fUy6",
+            "6M94",
+            "dKnj"
+          ],
+          "role": "plug",
+          "joint": "shoulder_r"
+        }
+      ],
+      "status": "static_candidate_not_motion_approved"
+    }
+  ],
+  "limitations": [
+    "A/B neutral geometry only; no game model/animation replaced",
+    "B neck and all native parts need separate measured socket adaptation",
+    "No back, wrist, weapon, knee, ankle, elbow or hip R02 standard yet",
+    "No motion or attachment correction verified"
+  ]
+}
