@@ -3506,7 +3506,7 @@ func _layout_nexus_diag() -> void:
 
 func _nexus_diag_report() -> String:
     var lines: PackedStringArray = ["NEXUS / EQUIPMENT DIAG", "Rig: " + str(is_instance_valid(sera_display_rig))]
-    if is_instance_valid(sera_display_rig):
+    if is_instance_valid(sera_display_rig) and sera_display_rig.has_method("get_equipment_options"):
         var rig: Node3D = sera_display_rig
         lines.append("Stage: " + str(rig.get_meta("equipment_init_stage", "before equipment")))
         lines.append("Bones: " + str((rig.get("bones") as Dictionary).size()))
@@ -8073,6 +8073,9 @@ func _polygon_area(poly: PackedVector2Array) -> float:
 # Raw touch support intentionally does not change the training scene's global
 # Input.emulate_mouse_from_touch=false setting. PC mouse taps also work.
 func _on_android_back() -> void:
+    if is_instance_valid(nexus_diag_panel) and nexus_diag_panel.visible:
+        _set_nexus_diag_visible(false)
+        return
     if _mission_departing():
         return
     if get_tree().root.get_node_or_null("NexusEntryTransition") != null or get_tree().root.get_node_or_null("NexusExitTransition") != null:
@@ -8108,9 +8111,6 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
-    if _route_nexus_diag(event):
-        get_viewport().set_input_as_handled()
-        return
     if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
         if focused_target != "CUSTOMIZE":
             equipment_paint_ui.hide()
@@ -8140,6 +8140,9 @@ func _input(event: InputEvent) -> void:
         if bool(placement_editor.call("route_input", event)):
             get_viewport().set_input_as_handled()
             return
+    if _route_nexus_diag(event):
+        get_viewport().set_input_as_handled()
+        return
     # EXIT and both placement launchers use identical manual hit-testing on
     # _input, independent of the GUI/Panel delivery path in a SubViewport.
     # Always honor the exit area, including a camera tween that has not
