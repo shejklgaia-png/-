@@ -141,6 +141,8 @@ var bittaran_motion: String = "Idle"
 # Safety/attack-recovery locks still apply; no gait-step quota.
 var boss_name_label: Label
 var victory_label: Label
+var _validation_broken_parts: Array = []
+var _validation_victory_awarded: bool = false
 var debug_leg_panel: Panel
 var debug_leg_buttons: Dictionary = {}
 # Local render-FPS readout for the Bittaran battle only.
@@ -247,7 +249,8 @@ func _ready() -> void:
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
     _build_bittaran_attack_cue(layer)
-    _build_debug_leg_buttons()
+    if not SeraSave.validation_mode:
+        _build_debug_leg_buttons()
     _build_fps_label(layer)
     _update_bittaran_lock_permissions()
 
@@ -386,6 +389,8 @@ func _debug_leg_button_at(position: Vector2) -> String:
 ## boss HP, predictive SP, player guard and recorded sword hit counters.
 ## Delegate the resulting collapse to exactly the real combat down handler.
 func _debug_break_leg(id: String) -> bool:
+    if SeraSave.validation_mode:
+        return false
     if not DEBUG_LEG_BUTTONS_ENABLED or (
             not DEBUG_LEG_ORDER.has(id)) or (
             target_parts == null or bittaran_foot_ik == null) or (
@@ -2699,7 +2704,13 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     _handle_bittaran_leg_break(
         hit_id, result, active_at_hit, attacking_leg_at_hit)
     _sync_debug_leg_buttons()
+    if SeraSave.validation_mode and alive_before and bool(result.get("broken",false)) and not _validation_broken_parts.has(hit_id):
+        _validation_broken_parts.append(hit_id)
     if alive_before and target_hp == 0:
+        if SeraSave.validation_mode and not _validation_victory_awarded:
+            _validation_victory_awarded = SeraSave.record_validation_victory(_validation_broken_parts)
+            if not _validation_victory_awarded:
+                push_warning("SERA validation: victory reward could not be saved")
         if bittaran_attacks != null:
             bittaran_attacks.call("cancel")
         bittaran_attack_frame.clear()
@@ -2773,6 +2784,7 @@ func _tick_target_respawn(delta: float) -> void:
     super._tick_target_respawn(delta)
 
 func _reset_target_after_respawn() -> void:
+    _validation_broken_parts.clear()
     # A player KO or boss revival starts a full-health encounter.
     super._reset_target_after_respawn()
     # Main's KO path moves the training dummy to -8m before this callback;
