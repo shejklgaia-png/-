@@ -2597,9 +2597,13 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _recovery_text(target, "01  回収する敵を選択", 18, "#90b9c8")
     var targets := HBoxContainer.new()
     target.add_child(targets)
-    _recovery_button(targets, "ビットタラン", _recovery_select_boss.bind("bittaran"), recovery_boss == "bittaran")
-    _recovery_button(targets, "高出力型", _recovery_select_boss.bind("power_demo"), recovery_boss == "power_demo")
-    _recovery_button(targets, "高熱複合型", _recovery_select_boss.bind("thermal_demo"), recovery_boss == "thermal_demo")
+    for item in [["bittaran", "ビットタラン"], ["power_demo", "高出力型（仮）"], ["thermal_demo", "高熱型（仮）"]]:
+        var boss_id: String = str(item[0])
+        var is_current: bool = recovery_boss == boss_id
+        var choice := _recovery_button(targets, str(item[1]), _recovery_select_boss.bind(boss_id), is_current)
+        if is_current:
+            choice.add_theme_stylebox_override("disabled", LaboSkin.terminal_segment_style("selected"))
+            choice.add_theme_color_override("font_disabled_color", Color("#e3eff3"))
 
     var overview := _recovery_panel(modal_actions, "#83cbd0")
     _recovery_text(overview, "02  回収結果の予測", 18, "#90b9c8")
@@ -2607,7 +2611,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     overview.add_child(stats)
     _recovery_stat(stats, "回収効率", "%.1f%%" % (float(result["efficiency"]) * 100.0), "#e1edf0")
     _recovery_stat(stats, "報酬増加率", "+%.1f%%" % (float(result["bonus"]) * 100.0), "#90e0db")
-    _recovery_stat(stats, "100個の場合", "100 → %d" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
+    _recovery_stat(stats, "100個の場合", "%d個" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
     _recovery_meter(overview, float(result["efficiency"]) * 100.0, "#73c5cc")
     _recovery_text(overview, "シミュレーション中（戦闘報酬には未反映）", 15, "#a0b8c3")
     var overview_actions := HBoxContainer.new()
@@ -2628,7 +2632,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _recovery_text(process_header, "工程 %d/%d   コスト %d/%d" % [recovery_plan.size(),
         ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8", true)
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
-    var guide := _recovery_text(process, "上から順に処理  /  ↑↓ 並べ替え  /  × 削除", 16, "#a0b8c3")
+    var guide := _recovery_text(process, "上から順に解体  /  ↑↓ 並べ替え  /  × 削除\n工程名をタップで詳細。水色のバーは累計回収量。", 16, "#a0b8c3")
     guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     for i in range(ScrapRecovery.MAX_STEPS):
         var occupied: bool = i < recovery_plan.size()
@@ -2659,15 +2663,17 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 shift != 0 and (i + shift < 0 or i + shift >= recovery_plan.size()), 58.0)
             button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
             button.custom_minimum_size.x = 54.0
+        var stage_state: Dictionary = entry["state"]
+        _recovery_meter(stage, float(stage_state["recovered"]), "#73c5cc", 7.0)
         if selected:
-            var selected_state: Dictionary = entry["state"]
+            var selected_state: Dictionary = stage_state
             var detail := _recovery_text(stage, "ここまでの回収 %.1f / 100   残留電力 %.0f%%   熱 %.0f%%" % [selected_state["recovered"], float(selected_state["charge"]) * 100.0, float(selected_state["heat"]) * 100.0], 16, "#90e0db")
             detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-            _recovery_meter(stage, float(selected_state["recovered"]), "#73c5cc")
+            _recovery_text(stage, "内部露出 %.0f%%" % (float(selected_state["exposure"]) * 100.0), 16, "#90e0db")
 
     var palette := _recovery_panel(modal_actions)
     _recovery_text(palette, "04  解体工程を追加", 18, "#90b9c8")
-    var add_guide := _recovery_text(palette, "タップで末尾に追加。回収増分は現在の順番での予測です。", 15, "#a0b8c3")
+    var add_guide := _recovery_text(palette, "タップで末尾に追加。回収＋は追加した場合の増分（100換算）。", 15, "#a0b8c3")
     add_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var grid := GridContainer.new()
     grid.columns = 2
@@ -2681,13 +2687,18 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var over_budget: bool = ScrapRecovery.cost(recovery_plan) + int(spec["cost"]) > ScrapRecovery.BUDGET
         var status: String = "設定済" if used else ("枠不足" if no_slot else ("コスト不足" if over_budget else str(spec["hint"])))
         var available: bool = not used and not no_slot and not over_budget
-        var label: String = "%s  /  コスト%d" % [spec["name"], spec["cost"]]
+        var label: String = "%s  C%d" % [spec["name"], spec["cost"]]
         if available:
             var candidate: Array = recovery_plan.duplicate()
             candidate.append(id)
             var estimate: Dictionary = ScrapRecovery.evaluate(recovery_boss, candidate)
             var gain: float = (float(estimate["efficiency"]) - float(result["efficiency"])) * 100.0
-            label += "  +%.1f" % gain
+            if id == "discharge":
+                status = "残留電力を除去"
+            elif id == "cool":
+                status = "残留熱を除去"
+            else:
+                label += "  +%.1f" % gain
         var button := _recovery_button(grid, "%s\n%s" % [label, status],
             _recovery_change.bind(id, -1, 0), not available, 62.0)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
