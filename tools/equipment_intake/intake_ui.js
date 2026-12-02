@@ -228,6 +228,7 @@ async function updateStatsPreview(){
 function setTab(name){
  if(!["setup","rig","icon","stats","materials","analysis","output","batch"].includes(name))return;
  activeTab=name;
+ if(name==="icon")restorePartCamera();
  document.body.dataset.intakeTab=name;
  refreshPartContext();
  document.body.classList.toggle("intake-rig-workspace",name==="rig");
@@ -412,8 +413,16 @@ async function warmComparisonThumbnails(){
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
 window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),fit:{...(slot==="torso"||isBst()?r24Fit():{}),...attachmentFit()}});
+function restorePartCamera(){
+ const saved=partDrafts.get(slot+"/"+selected[slot]);
+ window.SERA_INTAKE_RENDER?.restoreCamera?.(saved?.iconCamera,true);
+ if($("showFrame")){$("showFrame").checked=saved?.iconFrame??true;window.SERA_INTAKE_RENDER?.restoreCamera?.(saved?.iconCamera,true);}
+}
 function rememberDraft(){
- partDrafts.set(slot+"/"+selected[slot],{name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},zeroStats:{...zeroStats},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
+ const previous=partDrafts.get(slot+"/"+selected[slot]);
+ const iconCamera=activeTab==="icon"?window.SERA_INTAKE_RENDER?.camera?.():previous?.iconCamera;
+ const iconFrame=activeTab==="icon"?$("showFrame")?.checked:previous?.iconFrame;
+ partDrafts.set(slot+"/"+selected[slot],{iconCamera,iconFrame,name:$("equipName").value,id:$("blueprint").value,stats:{...statPct},zeroStats:{...zeroStats},classes:{...customClassifications},recipe:materialEntries.map(x=>({...x})),effect:$("specialEffect").value,size:scaleDelta,aspect:keepAspect});
 }
 function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
@@ -430,7 +439,7 @@ function resetDraftForPart(){
  if(!batchBaselines.has(key)){const baseline=buildOutputData(false);if(baseline.model.attachment_points)baseline.model.attachment_points.offsets_mm=registeredAttachment(slot,selected[slot]);batchBaselines.set(key,baseline);}
  const saved=partDrafts.get(key);
  if(saved){$("equipName").value=saved.name;$("blueprint").value=saved.id;statPct={...saved.stats};zeroStats={...saved.zeroStats};customClassifications={...saved.classes};materialEntries=saved.recipe.map(x=>({...x}));$("specialEffect").value=saved.effect;scaleDelta=saved.size;keepAspect=saved.aspect;}
- if(!saved)applyQueuedStats(slot,selected[slot]);renderStats();renderMaterials();renderSize();
+ if(!saved)applyQueuedStats(slot,selected[slot]);if(activeTab==="icon")restorePartCamera();renderStats();renderMaterials();renderSize();
  window.SERA_INTAKE_RENDER?.refreshPreset?.();
  refreshPartContext();
 }
@@ -725,7 +734,7 @@ function initMobileWorkspace(){
  function initAutosaveEvents(){
   autosaveReady=true;
   for(const type of ["input","change","click"])document.addEventListener(type,e=>{
-   const path=e.composedPath();if(path.includes($("intake-main"))||path.includes($("intakeTabs")))persistAutosave();
+   const path=e.composedPath();if(path.includes($("intake-main"))||path.includes($("intakeTabs"))||path.includes($("partContext")))persistAutosave();
   });
   window.addEventListener("sera-intake-camera-changed",persistAutosave);
   window.addEventListener("pagehide",persistAutosave);
