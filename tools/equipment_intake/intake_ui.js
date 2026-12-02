@@ -156,7 +156,7 @@ function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_p
 let r24MotionClip="",r24MotionPhase=0,r24MotionPlaying=false,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C"),f1Saved=partDrafts.get("arms/C");return {...bstFit(),f1_size:isF1()?sizeMultiplier():(f1Saved?(f1Saved.size>=0?1+f1Saved.size/100:1/(1-f1Saved.size/100)):1),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
+function r24Fit(){const saved=partDrafts.get("torso/C"),f1Saved=partDrafts.get("arms/C");return {...bstFit(),f1_size:isF1()?sizeMultiplier():(f1Saved?(f1Saved.size>=0?1+f1Saved.size/100:1/(1-f1Saved.size/100)):1),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:(DB.parts.torso?.C?.model_fit?.size??105)),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -384,7 +384,7 @@ function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};zeroStats={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
- $("specialEffect").value="";scaleDelta=isR24()?43:isBst()?bstDefaultSize()-100:0;keepAspect=true;
+ $("specialEffect").value="";scaleDelta=isR24()?(DB.parts.torso?.C?.model_fit?.size??105)-100:isBst()?bstDefaultSize()-100:0;keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
   if(typeof x==="number"&&typeof y==="number"){if(x!==0)statPct[key]=y/x*100;else zeroStats[key]=y;}

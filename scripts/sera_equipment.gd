@@ -42,7 +42,7 @@ var selected: Dictionary = {}
 # The saved selection remains the ordinary torso/C key.
 var r24_motion: R24Motion
 var r24_motion_active: bool = false
-var r24_size: float = 143.0
+var r24_size: float = 105.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm := Vector3(100, 0, -44)
 var r24_waist_mm := Vector3(0, 4, 34)
@@ -131,7 +131,7 @@ func _install_r24_torso() -> void:
         _add_mesh("C", "torso", piece)
 
 # Nonpersistent preview fit override. The real selection is C in both paths.
-func set_r24_motion_candidate(enabled: bool, size_pct: float = 143.0,
+func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
         depth_pct: float = 120.0, shoulder_mm: Vector3 = Vector3(100, 0, -44),
         waist_mm: Vector3 = Vector3(0, 4, 34)) -> bool:
     if enabled and not select_part("torso", "C", false):
@@ -217,7 +217,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
             r24_motion.restore()
         r24_motion_active = set_id == "C" and r24_motion != null and r24_motion.valid
         # Equip/restore always starts from the approved, immutable fit.
-        r24_size = 143.0
+        r24_size = 105.0
         r24_neck = 120.0
         r24_shoulder_mm = Vector3(100, 0, -44)
         r24_waist_mm = Vector3(0, 4, 34)

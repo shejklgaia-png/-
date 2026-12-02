@@ -16,7 +16,7 @@ func _apply_bst_candidate() -> void:
     if str(selected.get("booster", "A")) == "C":
         handler.call("set_bst_fit", bst_size_percent, bst_offset_mm)
 
-var r24_size: float = 143.0
+var r24_size: float = 105.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm: Vector3 = Vector3.ZERO
 var r24_waist_mm: Vector3 = Vector3.ZERO
@@ -534,7 +534,7 @@ func _apply_command(data: Dictionary) -> void:
         for slot in SLOT_ORDER:
             selected[slot]=str(requested.get(slot,"A"))
     attachments.configure(data.get("attachment_points",null), view_mode == "body")
-    r24_size = clampf(float(data.get("r24_size_percent",143.0)),100.0,200.0)
+    r24_size = clampf(float(data.get("r24_size_percent",105.0)),100.0,200.0)
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
