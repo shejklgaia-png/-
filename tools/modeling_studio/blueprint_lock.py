@@ -47,6 +47,10 @@ def contract(lock):
     for name, p in g["parts"].items():
         require(isinstance(name, str) and name and p["material"], "part identity/material")
         validate(p["state"])
+    from blueprint_hierarchy import plan
+    plan(g)
+    if g.get("hierarchy") is not None:
+        require(not a["new_parts"],"hierarchy inventory additions require a new approved revision")
     require(set(a["edits"]) <= g["parts"].keys(), "unknown edit target")
     require(len(set(a["new_parts"])) == len(a["new_parts"]) and not set(a["new_parts"]) & g["parts"].keys(), "new part contract")
     for name, edit in a["edits"].items():
@@ -94,6 +98,8 @@ def prepare(geometry_path, approval_path, template_path, output_path):
     spec["edit_session"] = {"format":"SERA_MESH_EDIT_V2","parts":{
         n:{"state":p["state"],"base_sha256":fingerprint(p["state"]),"operations":[]}
         for n,p in g["parts"].items()}}
+    if g.get("hierarchy") is not None:
+        spec["motion_sweeps"] = deepcopy(g["hierarchy"].get("motion_sweeps",[]))
     explicit(spec)
     write(output_path, spec)
 
@@ -172,6 +178,8 @@ def preflight(spec, source, out):
     # Resume files retain the same relative evidence paths under blueprint_inputs.
     root=source.parent / "blueprint_inputs" if source.name=="edit_resume_design.json" else source.parent
     check_evidence(lock,root)
+    if lock["geometry"].get("hierarchy") is not None:
+        require(spec.get("motion_sweeps",[])==lock["geometry"]["hierarchy"].get("motion_sweeps",[]),"unapproved motion sweep changes")
     target=out/"blueprint_inputs"
     target.mkdir()
     for row in lock["approval"]["evidence"].values():
