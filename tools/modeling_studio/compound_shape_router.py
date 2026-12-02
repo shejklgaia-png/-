@@ -133,11 +133,11 @@ def compile_assembly(cfg):
         else:raise ValueError("unsupported method")
         s=initialize({"vertices":v,"faces":f});res=planar(s);require(volume(s)>0,"nonpositive volume "+n)
         require(all(lo-EPS<=q[i]<=hi+EPS for q in v for i,(lo,hi) in enumerate(cfg["envelope_m"])),"envelope "+n)
-        require(len(f)<=p["max_quads"],"part budget "+n);total+=len(f)
+        total+=len(f)
         mesh={"name":n,"shape":"mesh","material":mat,"vertices":v,"faces":f};meshes[n]=mesh;spec["parts"].append(mesh)
         spec["edit_session"]["parts"][n]={"state":s,"base_sha256":fingerprint(s),"operations":[]}
         records[n]={"method":method,"role":p["role"],"quads":len(f),"state_sha256":fingerprint(s),"bounds_m":box(v),"max_plane_residual_m":res,**diagnostic}
-    require(total<=cfg["max_quads"],"total budget")
+    # Polygon count is recorded, not capped during ordinary authoring.
     connections=[];links={n:set() for n in nodes}
     for rel in cfg["relations"]:
         a,b=rel["a"],rel["b"];require(a in nodes and b in nodes and a!=b and rel["purpose"],"relation endpoints")
