@@ -262,7 +262,11 @@ static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) ->
     next["carry"] = carry
     next["wins"] = int(next.get("wins",0)) + 1
     next["last_reward"] = {"direct":reward.duplicate(),"grid":generated.duplicate(),"ep_gain":gain,
-        "overflow":maxf(0.0,float(next["ep"])-storage_capacity(next))}
+        "overflow":maxf(0.0,float(next["ep"])-storage_capacity(next)),
+        "raw_received":RAW_REWARD,"raw_processed":maxi(0,int(state.get("raw",0)))+RAW_REWARD-raw,
+        "raw_remaining":raw,"external_ep":EXTERNAL_EP,"processing_ep":cost-maintenance,
+        "maintenance_ep":maintenance,"ep_balance":next["ep"],"capacity":storage_capacity(next),
+        "first":first,"base_bonus":base_scrap-int(BASE_REWARD[0]),"broken":broken.duplicate()}
     var awarded: Dictionary = special_reward(broken)
     var special: Dictionary = special_inventory(next.get("special",{}))
     for id in awarded:
