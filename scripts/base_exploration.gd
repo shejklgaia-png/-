@@ -1953,6 +1953,10 @@ func _power_view_ortho_size(for_view: Vector2 = Vector2.ZERO) -> float:
 func _enter_power_board() -> void:
     if scene_changing or power_view_active or cam == null:
         return
+    if SeraSave.validation_mode:
+        scene_changing = true
+        get_tree().change_scene_to_file.call_deferred("res://scenes/sera_validation_grid.tscn")
+        return
     power_view_active = true
     power_transition_busy = true
     grid_iso_rotation = cam.rotation

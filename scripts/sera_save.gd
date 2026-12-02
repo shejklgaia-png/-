@@ -3,6 +3,10 @@ extends Node
 const SLOT_COUNT: int = 3
 const ARCHIVE_DIR: String = "user://sera_archive"
 const INDEX_PATH: String = ARCHIVE_DIR + "/index.json"
+const VALIDATION_ARCHIVE_DIR: String = "user://sera_archive_validation_v8"
+const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
+var validation_mode: bool = false
+var _archive_dir: String = ARCHIVE_DIR
 const EQUIPMENT_SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 const SCHEMA_VERSION: int = 2
 const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
@@ -22,12 +26,37 @@ var _manual_save_busy: bool = false
 var requested_nexus_target: String = ""
 
 func _ready() -> void:
+    _restore_archive()
+
+func select_startup_mode(validation: bool) -> bool:
+    if _manual_save_busy:
+        return false
+    validation_mode = validation
+    _archive_dir = VALIDATION_ARCHIVE_DIR if validation else ARCHIVE_DIR
+    active_slot = 0
+    active_data = {}
+    working_equipment = {}
+    unsaved_equipment_paint.clear()
+    requested_nexus_target = ""
+    if not _restore_archive():
+        return false
+    if validation_mode and active_slot == 0:
+        for slot in range(1,SLOT_COUNT + 1):
+            if not _read_slot(slot).is_empty():
+                return load_data(slot)
+        for slot in range(1,SLOT_COUNT + 1):
+            if not FileAccess.file_exists(_slot_path(slot)):
+                return create_data(slot)
+        return false
+    return true
+
+func _restore_archive() -> bool:
     var err: Error = DirAccess.make_dir_recursive_absolute(
-        ProjectSettings.globalize_path(ARCHIVE_DIR))
+        ProjectSettings.globalize_path(_archive_dir))
     if err != OK:
         push_error("SERA: cannot create save directory (%d)" % err)
-        return
-    var index: Dictionary = _read_json(INDEX_PATH)
+        return false
+    var index: Dictionary = _read_json(_archive_dir + "/index.json")
     var requested_slot: int = int(index.get("active_slot", 0))
     if _valid_slot(requested_slot):
         var restored: Dictionary = _read_slot(requested_slot)
@@ -35,12 +64,13 @@ func _ready() -> void:
             active_slot = requested_slot
             active_data = restored
             working_equipment = _sanitize_equipment(restored.get("equipment", {}))
+    return true
 
 func _valid_slot(slot: int) -> bool:
     return slot >= 1 and slot <= SLOT_COUNT
 
 func _slot_path(slot: int) -> String:
-    return "%s/slot_%02d.json" % [ARCHIVE_DIR, slot]
+    return "%s/slot_%02d.json" % [_archive_dir, slot]
 
 func _read_json(path: String) -> Dictionary:
     if not FileAccess.file_exists(path):
@@ -185,7 +215,7 @@ func _write_json(path: String, data: Dictionary) -> bool:
     return true
 
 func _write_index(slot: int) -> bool:
-    return _write_json(INDEX_PATH, {"active_slot": slot})
+    return _write_json(_archive_dir + "/index.json", {"active_slot": slot})
 
 func _timestamp() -> String:
     return Time.get_datetime_string_from_system(false, true)
@@ -195,7 +225,7 @@ func _new_document(slot: int) -> Dictionary:
     var gear: Dictionary = {}
     for part in EQUIPMENT_SLOTS:
         gear[part] = "A"
-    return {
+    var document: Dictionary = {
         "schema_version": SCHEMA_VERSION, "slot": slot,
         "created_at": now, "updated_at": now, "training_seconds": 0.0,
         "last_location": "NEXUS", "tutorial_completed": false,
@@ -206,6 +236,9 @@ func _new_document(slot: int) -> Dictionary:
         "crafted_items": [], "craft_serials": {},
         "equipped_crafted": {}, "equipment_paint": {}
     }
+    if validation_mode:
+        document["validation"] = ValidationEconomy.initial_state()
+    return document
 
 func get_slot(slot: int) -> Dictionary:
     return _read_slot(slot).duplicate(true)
@@ -242,7 +275,7 @@ func get_material_inventory() -> Dictionary:
 
 
 func claim_trial_materials() -> bool:
-    if _manual_save_busy:
+    if validation_mode or _manual_save_busy:
         return false
     # Optional, explicit one-time test stock for exercising refinement UI.
     # Separate from real boss drops, and never repeated within this profile.
@@ -432,6 +465,17 @@ func craft_prototype(blueprint: String) -> String:
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not PrototypeCatalog.valid(blueprint)):
         return ""
+    var paid_stock: Dictionary = {}
+    var paid_state: Dictionary = {}
+    if validation_mode:
+        var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
+        if recipe.is_empty() or not can_validation_craft(blueprint):
+            return ""
+        paid_stock = get_material_inventory()
+        for material_id in recipe["materials"]:
+            paid_stock[material_id] -= int(recipe["materials"][material_id])
+        paid_state = get_validation_state()
+        paid_state["ep"] = float(paid_state["ep"]) - float(recipe["ep"])
     var items: Array = get_owned_prototypes()
     var slot_name: String = str(PrototypeCatalog.spec(blueprint)["slot"])
     var hanger_count: int = 0
@@ -458,6 +502,9 @@ func craft_prototype(blueprint: String) -> String:
     var updated: Dictionary = active_data.duplicate(true)
     updated["crafted_items"] = items
     updated["craft_serials"] = serials
+    if validation_mode:
+        updated["materials"] = paid_stock
+        updated["validation"] = paid_state
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot), updated):
         return ""
@@ -670,3 +717,150 @@ func delete_data(slot: int) -> bool:
         unsaved_equipment_paint.clear()
         _write_index(0)
     return true
+
+# Validation mode uses the same atomic JSON transaction as ordinary crafting.
+func get_validation_state() -> Dictionary:
+    if not validation_mode:
+        return {}
+    var state: Variant = active_data.get("validation", {})
+    if state is Dictionary and int(state.get("version",0)) == 8:
+        return state.duplicate(true)
+    return ValidationEconomy.initial_state()
+
+func can_validation_craft(blueprint: String) -> bool:
+    if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty():
+        return false
+    var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
+    return not recipe.is_empty() and BaseMaterials.meets_requirements(get_material_inventory(),recipe["materials"]) and float(get_validation_state().get("ep",0.0)) >= float(recipe["ep"])
+
+func validation_craft_text(blueprint: String) -> String:
+    var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
+    if recipe.is_empty():
+        return "レシピ未設定"
+    var stock: Dictionary = get_material_inventory()
+    var lines: PackedStringArray = ["検証モード V8 / 必要素材"]
+    for material_id in recipe["materials"]:
+        lines.append("%s  %d / %d" % [BaseMaterials.display_name(material_id),int(stock.get(material_id,0)),int(recipe["materials"][material_id])])
+    lines.append("EP  %.2f / %d" % [float(get_validation_state().get("ep",0.0)),int(recipe["ep"])])
+    return "\n".join(lines)
+
+func record_validation_victory(broken: Array) -> bool:
+    if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
+        return false
+    var state: Dictionary = get_validation_state()
+    var result: Dictionary = ValidationEconomy.settle_starter(state,broken,preview_boss_scrap(5,"bittaran"))
+    var stock: Dictionary = get_material_inventory()
+    for material_id in result["materials"]:
+        var count: int = int(result["materials"][material_id])
+        if count < 0 or int(stock.get(material_id,0)) > 2147483647 - count:
+            return false
+        stock[material_id] = int(stock.get(material_id,0)) + count
+    var updated: Dictionary = active_data.duplicate(true)
+    updated["materials"] = stock
+    updated["validation"] = result["state"]
+    updated["updated_at"] = _timestamp()
+    if not _write_json(_slot_path(active_slot),updated):
+        return false
+    active_data = updated
+    return true
+
+func _commit_validation(state: Dictionary, stock: Dictionary) -> bool:
+    if not validation_mode or _manual_save_busy or not _valid_slot(active_slot) or active_data.is_empty():
+        return false
+    var updated: Dictionary = active_data.duplicate(true)
+    updated["validation"] = state
+    updated["materials"] = stock
+    updated["updated_at"] = _timestamp()
+    if not _write_json(_slot_path(active_slot),updated):
+        return false
+    active_data = updated
+    return true
+
+func _validation_can_pay(recipe: Dictionary, state: Dictionary, stock: Dictionary) -> bool:
+    return not recipe.is_empty() and BaseMaterials.meets_requirements(stock,recipe["materials"]) and float(state.get("ep",0.0)) >= float(recipe["ep"])
+
+func _validation_pay(recipe: Dictionary, state: Dictionary, stock: Dictionary) -> void:
+    for id in recipe["materials"]:
+        stock[id] = int(stock[id]) - int(recipe["materials"][id])
+    state["ep"] = float(state["ep"]) - float(recipe["ep"])
+
+func validation_expand() -> bool:
+    var state: Dictionary = get_validation_state()
+    var stock: Dictionary = get_material_inventory()
+    var side: int = int(state.get("side",10)) + 2
+    var recipe: Dictionary = ValidationEconomy.expansion_recipe(side)
+    if not _validation_can_pay(recipe,state,stock):
+        return false
+    _validation_pay(recipe,state,stock)
+    state["side"] = side
+    return _commit_validation(state,stock)
+
+func validation_activate_profile(side: int) -> bool:
+    var state: Dictionary = get_validation_state()
+    if not ValidationEconomy.LAYOUTS.has(side) or side > int(state.get("side",10)):
+        return false
+    var stock: Dictionary = get_material_inventory()
+    var owned: Dictionary = state.get("owned",{}).duplicate(true)
+    var recipe: Dictionary = ValidationEconomy.layout_missing_cost(side,owned)
+    if not _validation_can_pay(recipe,state,stock):
+        return false
+    _validation_pay(recipe,state,stock)
+    for code in recipe["counts"]:
+        owned[code] = int(owned.get(code,0)) + int(recipe["counts"][code])
+    state["owned"] = owned
+    state["profile"] = side
+    state["allocation"] = ValidationEconomy.LAYOUTS[side]["allocation"].duplicate()
+    var selected: Array = []
+    for code in state.get("support",[]):
+        if ValidationEconomy.LAYOUTS[side]["support"].has(code):
+            selected.append(code)
+    state["support"] = selected
+    if not bool(state.get("pending",false)):
+        state["ep"] = minf(float(state["ep"]),ValidationEconomy.storage_capacity(state))
+    return _commit_validation(state,stock)
+
+func validation_set_allocation(quotas: Array) -> bool:
+    var state: Dictionary = get_validation_state()
+    if not ValidationEconomy.valid_allocation(state,quotas):
+        return false
+    state["allocation"] = quotas.duplicate()
+    return _commit_validation(state,get_material_inventory())
+
+func validation_set_support(selected: Array) -> bool:
+    var state: Dictionary = get_validation_state()
+    var allowed: Array = ValidationEconomy.active_profile(state)["support"]
+    var unique: Array = []
+    for code in selected:
+        if not allowed.has(code) or unique.has(code):
+            return false
+        unique.append(code)
+    if unique.size() > ValidationEconomy.SUPPORT_LIMIT:
+        return false
+    state["support"] = unique
+    return _commit_validation(state,get_material_inventory())
+
+func validation_finish_settlement() -> bool:
+    var state: Dictionary = get_validation_state()
+    if state.is_empty():
+        return false
+    state["ep"] = minf(float(state.get("ep",0.0)),ValidationEconomy.storage_capacity(state))
+    state["pending"] = false
+    return _commit_validation(state,get_material_inventory())
+
+func validation_begin_sortie() -> Array:
+    if not validation_mode:
+        return []
+    var state: Dictionary = get_validation_state()
+    state["ep"] = minf(float(state.get("ep",0.0)),ValidationEconomy.storage_capacity(state))
+    state["pending"] = false
+    var support: Array = []
+    var allowed: Array = ValidationEconomy.active_profile(state)["support"]
+    for code in state.get("support",[]):
+        if allowed.has(code) and not support.has(code) and support.size() < ValidationEconomy.SUPPORT_LIMIT:
+            var cost: int = int(ValidationEconomy.SUPPORT_EP[code])
+            if float(state["ep"]) >= cost:
+                state["ep"] = float(state["ep"]) - cost
+                support.append(code)
+    if not _commit_validation(state,get_material_inventory()):
+        return []
+    return support

@@ -1,0 +1,53 @@
+extends Control
+var busy: bool = false
+var status: Label
+func _ready() -> void:
+    var background := ColorRect.new()
+    background.color = Color("#10191f")
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(background)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(center)
+    var box := VBoxContainer.new()
+    box.custom_minimum_size.x = 480
+    box.add_theme_constant_override("separation",20)
+    center.add_child(box)
+    var title := Label.new()
+    title.text = "SERA"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",56)
+    box.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "SELECT MODE / 起動モード"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size",24)
+    box.add_child(subtitle)
+    for mode in [false,true]:
+        var button := Button.new()
+        button.text = "検証モード V8" if mode else "通常モード"
+        button.custom_minimum_size.y = 94
+        button.add_theme_font_size_override("font_size",30)
+        button.pressed.connect(_choose.bind(mode))
+        box.add_child(button)
+        var explanation := Label.new()
+        explanation.text = "専用セーブ・素材報酬・製作費を適用\nGRIDは5段階の固定構成による経済検証" if mode else "従来のプレイ・セーブデータを維持"
+        explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        explanation.add_theme_font_size_override("font_size",20)
+        box.add_child(explanation)
+    status = Label.new()
+    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(status)
+
+func _choose(validation: bool) -> void:
+    if busy:
+        return
+    busy = true
+    if not SeraSave.select_startup_mode(validation):
+        status.text = "セーブ領域を開けませんでした"
+        busy = false
+        return
+    var err: Error = get_tree().change_scene_to_file("res://scenes/base_exploration.tscn")
+    if err != OK:
+        status.text = "BASEを開けませんでした"
+        busy = false
