@@ -171,7 +171,20 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         var plug := Fit.fitted_frame(rig,anchor.global_position,anchor.global_basis)
         if is_instance_valid(actual_arm_plug):
             plug = Fit.fitted_frame(rig,actual_arm_plug.global_position,actual_arm_plug.global_basis)
-        var socket := Fit.fitted_frame(rig,anchor.global_position,parent_axis.global_basis)
+        var socket_basis: Basis = parent_axis.global_basis
+        if key.begins_with("arms_") and not r24:
+            # The native shoulder carrier is the socket's moving parent.
+            # Preserve the neutral chest axes used by V4 offsets while
+            # following the shoulder's own articulation in every pose.
+            var shoulder := anchor.get_parent_node_3d()
+            if is_instance_valid(shoulder):
+                var bones: Dictionary = rig.get("bones")
+                var bind: Dictionary = rig.get("bind_rotations")
+                for uid in bones:
+                    if bones[uid] == shoulder and bind.has(uid):
+                        socket_basis = shoulder.global_basis * Basis(bind[uid]).inverse()
+                        break
+        var socket := Fit.fitted_frame(rig,anchor.global_position,socket_basis)
         var parent_offset: Vector3 = Vector3.ZERO if key == "torso" else _offset(owners,"torso",key)
         var child_offset := _offset(owners,_owner(key),key)
         if r24 and key.begins_with("arms_"):
