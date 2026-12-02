@@ -4553,7 +4553,7 @@ func _choose_customization_part(choice: String) -> void:
         return
     var model: String = str(spec.get("rig_set", "A"))
     if not bool(sera_display_rig.call("set_equipment_selection", slot, model)):
-        customize_part_picker_title.text = "装備読込エラー / " + slot + " / " + model
+        customize_part_picker_title.text = "ERROR / " + slot + "/" + model + " / " + str(sera_display_rig.get_meta("equipment_init_stage", "before equipment"))
         push_warning("NEXUS unavailable equipment: " + slot + "/" + model)
         return
     var saved: bool = false
