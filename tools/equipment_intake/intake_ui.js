@@ -412,11 +412,11 @@ async function warmComparisonThumbnails(){
  }catch(e){console.warn("Comparison thumbnails:",e);}
 }
 function activePart(){return DB.parts[slot][selected[slot]];}
-window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),fit:{...(slot==="torso"||isBst()?r24Fit():{}),...attachmentFit()}});
+window.SERA_INTAKE_CONTEXT=()=>({slot,variant:selected[slot],part:activePart(),iconCamera:activeTab==="icon"?null:partDrafts.get(slot+"/"+selected[slot])?.iconCamera,fit:{...(slot==="torso"||isBst()?r24Fit():{}),...attachmentFit()}});
 function restorePartCamera(){
  const saved=partDrafts.get(slot+"/"+selected[slot]);
+ if($("showFrame"))$("showFrame").checked=saved?.iconFrame??true;
  window.SERA_INTAKE_RENDER?.restoreCamera?.(saved?.iconCamera,true);
- if($("showFrame")){$("showFrame").checked=saved?.iconFrame??true;window.SERA_INTAKE_RENDER?.restoreCamera?.(saved?.iconCamera,true);}
 }
 function rememberDraft(){
  const previous=partDrafts.get(slot+"/"+selected[slot]);
