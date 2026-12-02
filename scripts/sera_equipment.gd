@@ -97,25 +97,27 @@ var slide_leg_chains: Dictionary = {}
 func setup(target_rig: Node3D) -> void:
     rig = target_rig
     rig_original_y = rig.position.y
-    _collect_original_meshes(rig)
-    var data: Dictionary = _read_model()
-    _install_alternative_sets(data)
-    _install_head_c()
-    _install_camera_eye_head()
-    _install_grave_head()
-    _install_r24_torso()
-    _install_f1_arms()
-    # v205: Chest/BOOSTER is authored on A's original Chest, not the alternate torso.
-    _install_back_booster_placeholder(data)
-    _install_bst_booster()
-    _install_standard_lower_body_d()
-    _cache_bind_foot_geometry()
-    _cache_slide_leg_chains()
+    grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
         selected[slot] = "A"
-    _restore_saved()
-    _apply_part_visibility()
-    _apply_legs_grounding(str(selected.get("legs", "A")))
+    _collect_original_meshes(rig)
+    var data: Dictionary = _read_model()
+    # Dynamic calls isolate optional installer failures from subsequent slots.
+    call("_install_alternative_sets", data)
+    for stage in ["_install_head_c", "_install_camera_eye_head", "_install_grave_head",
+            "_install_r24_torso", "_install_f1_arms"]:
+        call(stage)
+    call("_install_back_booster_placeholder", data)
+    call("_install_bst_booster")
+    call("_install_standard_lower_body_d")
+    call("_cache_bind_foot_geometry")
+    call("_cache_slide_leg_chains")
+    call("_restore_saved")
+    call("_apply_part_visibility")
+    call("_apply_legs_grounding", str(selected.get("legs", "A")))
+    for slot in SLOTS:
+        print("SERA equipment ", slot, ": ", options_for(slot))
+
 
 func _install_f1_arms() -> void:
     var controller := F1Arms.new()

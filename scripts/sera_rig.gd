@@ -325,13 +325,13 @@ func _initialize_equipment_display() -> void:
     equipment_handler.call("setup", self)
     # The SAME material classification is used in combat, NEXUS, LAB and
     # equipment/warehouse viewers. All selectable sets are shaded on build.
-    MaterialShading.apply_to_rig(self)
-    EquipmentPaint.apply_to_rig(self)
     equipment_display_ready = bones.size() > 0
     for slot in ["head", "torso", "arms", "legs"]:
         if equipment_handler.call("options_for", slot).is_empty():
             equipment_display_ready = false
             push_warning("SERA equipment display missing slot: " + slot)
+    MaterialShading.apply_to_rig(self)
+    EquipmentPaint.apply_to_rig(self)
 
 func set_equipment_motion_scales(damage_scale: float, guard_speed: float,
         transition: float, reaction_type: String) -> void:
@@ -488,7 +488,7 @@ func get_equipment_options(slot: String) -> Array:
     return equipment_handler.call("options_for", slot) if equipment_handler != null else []
 
 func get_equipment_selection(slot: String) -> String:
-    return str(equipment_handler.call("current_for", slot)) if equipment_handler != null else "A"
+    return str(equipment_handler.call("current_for", slot)) if equipment_handler != null else ""
 
 
 func get_equipment_two_handed_blocker(slot: String) -> Dictionary:
