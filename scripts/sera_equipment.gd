@@ -204,6 +204,19 @@ func set_preview_attachment_owners(values: Variant) -> void:
 func attachment_frames() -> Dictionary:
     return attachment_runtime.frames
 
+# The locomotion contact solver measures the unmounted pose. Apply only the
+# final AP-induced vertical displacement to its visual height, never to the
+# CharacterBody3D, the collision shape or the cached contact height.
+# Called once after the final fit in the gameplay frame; the next frame
+# restores its normal grounding baseline before solving contacts again.
+func preserve_attachment_grounding() -> void:
+    if not grounding_enabled or not is_instance_valid(rig):
+        return
+    var wearer := rig.get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05:
+        return
+    rig.position.y -= (rig.transform.basis * attachment_runtime.leg_shift).y
+
 func refresh_r24_motion() -> void:
     attachment_runtime.restore()
     var owners: Dictionary = {}
