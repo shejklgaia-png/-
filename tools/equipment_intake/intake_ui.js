@@ -2,20 +2,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
 const DB=JSON.parse($("intake-reference-data").textContent);
-const candidates=Array.isArray(DB.candidates)?DB.candidates:[];
-const requestedCandidate=candidates.find(p=>p.blueprint_id===new URLSearchParams(location.search).get("part"));
-function mountCandidate(p){
- const header=document.querySelector("header");
- const title=document.createElement("div");title.textContent="新規登録候補 / "+p.blueprint_id+" "+p.name;
- const back=document.createElement("a");back.href=location.pathname;back.textContent="共通装備設定に戻る";
- header.replaceChildren(title,back);
- for(const el of [...document.body.children])if(el!==header&&el.tagName!=="SCRIPT"){el.hidden=true;el.style.setProperty("display","none","important");}
- const section=document.createElement("section");section.style.cssText="width:100%;max-width:100%;margin:0;display:flex;flex-direction:column;height:calc(100dvh - 60px);";
- const notice=document.createElement("p");notice.style.cssText="margin:4px 12px;font-size:12px;color:#abc0cb";notice.textContent="新規登録前・両腕専用プレビュー（Godot全身未対応）";
- const direct=document.createElement("a");direct.href=p.url;direct.textContent="専用設定を直接開く";direct.style.cssText="margin:2px 12px;font-size:12px";
- const iframe=document.createElement("iframe");iframe.title=p.name+" 装備設定";iframe.src=p.url;iframe.allow="clipboard-write; fullscreen";iframe.style.cssText="border:0;width:100%;min-height:0;flex:1";
- section.append(notice,direct,iframe);header.after(section);
-}
 const SLOT_NAMES={head:"頭部",torso:"胴体",arms:"腕部",legs:"下半身",booster:"ブースター",weapon_r:"右手武器",weapon_l:"左手武器"};
 const STAT_NAMES={weight_pct:"重量",hp:"HP",defense:"防御率",en_output_mult:"EN出力",lock_range:"ロック距離",tracking:"追従性能",attack_mult:"攻撃倍率",guard_defense_mult:"ガード防御倍率",guard_speed_mult:"ガード速度",guard_reaction:"ガード反動",run_speed:"歩行速度",boost_speed_mult:"ブースト速度倍率",damage_time_mult:"被弾硬直",damage_push_mult:"ノックバック",down_hits:"ダウン被弾回数",weight_class:"重量区分",run_motion:"移動モーション",boost_speed:"ブースト速度",energy_cost_mult:"EN消費倍率",step_speed_mult:"ステップ速度倍率",step_time_mult:"ステップ時間倍率",melee_boost_speed:"攻撃追尾速度",melee_boost_duration:"攻撃追尾時間",attack_damage:"近接攻撃力",break_damage:"部位破壊力",stagger_gain:"怯み蓄積",attack_energy:"攻撃EN消費",stagger_extend:"怯み延長",guard_cost_mult:"ガードEN消費",guard_transition:"ガード移行時間",bash_damage:"バッシュ攻撃力",bash_break:"バッシュ破壊力",charge_damage:"チャージ攻撃力",charge_break:"チャージ破壊力",charge_guard_mult:"チャージガード",energy_shield:"ENシールド"};
 const STAT_KEYS=[...new Set(Object.values(DB.profiles).flatMap(v=>Object.values(v).flatMap(spec=>Object.keys(spec))))].filter(x=>x!=="weight_class");
@@ -164,12 +150,13 @@ const r24DefaultWaist=()=>({... (DB.parts.torso?.C?.model_fit?.waist??{x:0,y:4,z
 const bstDefaultOffset=()=>({... (DB.parts.booster?.C?.model_fit?.offset??{x:0,y:156,z:68})});
 const bstDefaultSize=()=>DB.parts.booster?.C?.model_fit?.size??172;
 // Registered connection offsets are immutable preview baselines; only attachment points are editable.
+const isF1=()=>slot==="arms"&&selected.arms==="C";
 const isBst=()=>slot==="booster"&&selected.booster==="C";
 function bstFit(){const saved=partDrafts.get("booster/C");return {booster_size_percent:isBst()?sizeMultiplier()*100:(saved? (saved.size>=0?100+saved.size:100/(1-saved.size/100)):bstDefaultSize()),booster_offset_mm:bstDefaultOffset()};}
 let r24MotionClip="",r24MotionPhase=0,r24MotionPlaying=false,r24MotionLoop=true,r24MotionSpeed=1,r24MotionGeneration=0,moveDirection=0,moveSweep=false;
 function syncMotionVisibility(){window.SERA_INTAKE_RENDER?.motionVisible(activeTab==="rig"&&!document.hidden);}
 const isR24=()=>slot==="torso"&&selected.torso==="C";
-function r24Fit(){const saved=partDrafts.get("torso/C");return {...bstFit(),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
+function r24Fit(){const saved=partDrafts.get("torso/C"),f1Saved=partDrafts.get("arms/C");return {...bstFit(),f1_size:isF1()?sizeMultiplier():(f1Saved?(f1Saved.size>=0?1+f1Saved.size/100:1/(1-f1Saved.size/100)):1),...assemblyAttachmentFit(),r24_size_percent:isR24()?100+scaleDelta:(saved?100+saved.size:143),neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist()};}
 function activePreviewMode(){return activeTab==="rig"?"body":"icon";}
 function renderActivePreview(){
  if(activeTab!=="rig"&&activeTab!=="icon")return Promise.resolve();
@@ -238,7 +225,7 @@ function sizeMultiplier(){
 }
 function renderSize(){
  for(const id of ["sizeDelta","sizeNumber"]){$(id).min=isR24()?0:-300;$(id).max=isR24()?100:300;}
- $("sizeAspect").disabled=isR24()||isBst();if(isBst())keepAspect=true;
+ $("sizeAspect").disabled=isR24()||isBst()||isF1();if(isBst()||isF1())keepAspect=true;
  $("sizeDelta").setAttribute("aria-label",isR24()?"R24-M1基準の胴体サイズ差分":"大きさ差分");
  
  if($("r24MotionField"))$("r24MotionField").hidden=false;
@@ -427,7 +414,7 @@ function buildOutputData(includeRender=true){
     repository_url:"https://github.com/shejklgaia-png/-",model_path:source.path,...(source.preview_glb_sha256?{preview_glb_sha256:source.preview_glb_sha256}:{}),...(source.native_scene_sha256?{native_scene_sha256:source.native_scene_sha256}:{}),...(source.runtime_mesh_sha256?{runtime_mesh_sha256:source.runtime_mesh_sha256,surface_transfer_sha256:source.surface_transfer_sha256}:{})},
   equipment:{candidate:!!source.candidate,blueprint_id:$("blueprint").value.trim(),name:$("equipName").value.trim(),slot,rig_set:selected[slot],rig_selection:{...selected}},
   model:{size_delta_percent:scaleDelta,effective_scale_percent:sizeMultiplier()*100,keep_aspect:keepAspect,...attachmentFit(),
-    standard:isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*(DB.parts.torso?.C?.model_fit?.neck??120)/100,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist(),attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
+    standard:isF1()?"F1 R31 bilateral native dimensions; shoulder mount; elbow 80+64 degrees":isR24()?"R24-M1 fit baseline 0.8125; uniform scale; standard depth 0.065":isBst()?"BST-S01 R03 native dimensions; Chest/BOOSTER_A mount":"Native Godot SeraRig / A bounding-box normalization for edited slot",...(isBst()?{...bstFit(),attachment_offset_convention:"Chest local +X, +Y up, +Z input forward (-Z); unscaled mm",rear_opening_role:"exhaust",lower_thruster_count:2,lower_thruster_aft_tilt_deg:20}:{}),...(isR24()?{preview_fit_percent:100+scaleDelta,neck_depth_percent:DB.parts.torso?.C?.model_fit?.neck??120,uniform_scale:0.8125*(100+scaleDelta)/100,neck_pivot_offset_from_rim:-0.065*(DB.parts.torso?.C?.model_fit?.neck??120)/100,shoulder_offset_mm:r24DefaultShoulder(),waist_offset_mm:r24DefaultWaist(),attachment_offset_convention:"rig axes: shoulder x outward per side; waist x +X; y up; z forward (-Z); unscaled mm; waist shifts torso/head/arms relative to lower body"}:{})},
   stats:{a_relative_percent:{...statPct},absolute:getDraft(),part_weight_class:weightClass(getDraft().weight_pct||100),
     whole_weight_pct:effectiveWeight(),whole_weight_class:weightClass(effectiveWeight()),unapproved_classifications:{...customClassifications}},
   recipe:materialEntries.filter(x=>x.count>0).map(x=>({...x})),
@@ -627,8 +614,7 @@ function initMobileWorkspace(){
   for(const [v,p] of Object.entries(variants))group.append(new Option(p.blueprint_id+" "+p.name,s+"/"+v));
   picker.append(group);
  }
- if(candidates.length){const group=document.createElement("optgroup");group.label="新規登録候補";for(const p of candidates)group.append(new Option(p.blueprint_id+" "+p.name,"candidate/"+p.blueprint_id));picker.append(group);}
- picker.addEventListener("change",()=>{if(picker.value.startsWith("candidate/")){const id=picker.value.split("/")[1];const url=new URL(location.href);url.search="?part="+encodeURIComponent(id);location.assign(url);return;}const [s,v]=picker.value.split("/");if(!DB.parts[s]?.[v])return;rememberDraft();slot=s;selected[s]=v;$("slot").value=s;attachmentReport={};resetDraftForPart();renderPickers();setTab(activeTab);});
+ picker.addEventListener("change",()=>{const [s,v]=picker.value.split("/");if(!DB.parts[s]?.[v])return;rememberDraft();slot=s;selected[s]=v;$("slot").value=s;attachmentReport={};resetDraftForPart();renderPickers();setTab(activeTab);});
  context.append(label,picker);nav.before(context);refreshPartContext();
  const titles={setup:"基本情報",rig:"全身サイズ・接続位置",stats:"性能・特殊効果",materials:"必要素材",analysis:"性能比較",output:"登録・ChatGPT共有"};
  for(const [name,title] of Object.entries(titles)){const h=document.querySelector('[data-section="'+name+'"] h2');if(h)h.textContent=title;}
@@ -713,5 +699,5 @@ function init(){
  resetDraftForPart();renderPickers();setTab(new URLSearchParams(location.search).has("part")?"rig":"batch");
 }
 window.SERA_INTAKE_REQUEST_REFRESH=renderActivePreview;
-window.addEventListener("DOMContentLoaded",()=>{try{if(requestedCandidate){mountCandidate(requestedCandidate);return;}init()}catch(error){console.error(error);const message=document.createElement("p");message.setAttribute("role","alert");message.textContent="装備設定UIの初期化に失敗しました: "+error.message;document.querySelector("header")?.after(message);const status=$("status");if(status)status.textContent=message.textContent;}});
+window.addEventListener("DOMContentLoaded",()=>{try{init()}catch(error){console.error(error);const message=document.createElement("p");message.setAttribute("role","alert");message.textContent="装備設定UIの初期化に失敗しました: "+error.message;document.querySelector("header")?.after(message);const status=$("status");if(status)status.textContent=message.textContent;}});
 })();
