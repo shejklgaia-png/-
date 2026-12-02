@@ -315,11 +315,22 @@ func _set_katana_mesh_display(piece: MeshInstance3D, display: bool) -> bool:
     return changed
 
 
-func update_katana_visibility(clip_name: String, t: float) -> void:
-    var equipped: bool = str(selected.get("weapon_r", "A")) == "K"
-    var drawn: bool = equipped and (
+func _katana_drawn_at(clip_name: String, t: float) -> bool:
+    return str(selected.get("weapon_r", "A")) == "K" and (
         clip_name == "Melee_katana2"
         or (clip_name == "Melee_katana" and t >= 3.0 / 24.0 - 0.00001))
+
+func is_katana_drawn() -> bool:
+    # Use the same visibility state the animation sampler just applied.
+    # This also handles looping/clamped clip time without another sampler.
+    for piece in katana_drawn_meshes:
+        if is_instance_valid(piece) and piece.visible:
+            return true
+    return false
+
+func update_katana_visibility(clip_name: String, t: float) -> void:
+    var equipped: bool = str(selected.get("weapon_r", "A")) == "K"
+    var drawn: bool = _katana_drawn_at(clip_name,t)
     var changed: bool = false
     for piece in katana_saya_meshes:
         var is_stowed_blade: bool = katana_sheathed_blade_meshes.has(piece)

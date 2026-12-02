@@ -82,7 +82,7 @@ func _targets(rig: Node3D, handler: RefCounted, key: String, anchor: Node3D) -> 
             result.append(shoulder)
     elif key.begins_with("weapon_"):
         # The actual weapon subtree (not the entire hand) includes authored FX.
-        # Katana has a separate opposite-arm sheath; direct AP is not enabled.
+        # The special two-root Katana adapter is resolved separately.
         for raw in handler.call("visible_meshes_for",key):
             var root := raw as Node3D
             while is_instance_valid(root) and root.get_parent() != anchor and anchor.is_ancestor_of(root):
@@ -103,6 +103,41 @@ func _targets(rig: Node3D, handler: RefCounted, key: String, anchor: Node3D) -> 
         result.append(anchor)
     return result
 
+# The single weapon_r registration is applied in each authored attachment
+# frame, not copied as a world-space translation between opposite arms.
+# Preserve the original grip and sheath positions at zero offset.
+func _resolve_katana(rig: Node3D, handler: RefCounted, owners: Dictionary,
+        shifts: Dictionary, desired: Dictionary, measurements: Dictionary, report_frames: bool) -> void:
+    var drawn := rig.get("katana_drawn_bone") as Node3D
+    var sheath := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L/Katana_l")
+    var right_hand := _node(rig,PATHS["weapon_r"])
+    var left_forearm := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L")
+    # Do not partially apply an unrecognized weapon hierarchy.
+    if not is_instance_valid(drawn) or not is_instance_valid(sheath) \
+            or not is_instance_valid(right_hand) or not is_instance_valid(left_forearm):
+        return
+    if drawn.get_parent() != right_hand or sheath.get_parent() != left_forearm:
+        return
+    var parent_offset := _offset(owners,"torso","weapon_r")
+    var child_offset := _offset(owners,"weapon_r","weapon_r")
+    var show_drawn: bool = bool(handler.call("is_katana_drawn"))
+    for side in ["l","r"]:
+        var root: Node3D = drawn if side == "r" else sheath
+        var mount: Node3D = right_hand if side == "r" else left_forearm
+        var inherited: Vector3 = shifts.get("arms_" + side,Vector3.ZERO)
+        var socket := Fit.fitted_frame(rig,root.global_position,mount.global_basis)
+        var plug := Fit.fitted_frame(rig,root.global_position,root.global_basis)
+        var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
+        # Both roots are always corrected, even when the blade mesh is hidden.
+        # The stowed blade stays under the sheath and follows its correction.
+        if not delta.is_zero_approx() or not inherited.is_zero_approx():
+            desired[root] = root.global_position + rig.global_basis * delta
+        if report_frames and ((side == "r") == show_drawn):
+            measurements["weapon_r"] = {"socket":socket,"plug":plug,
+                "parent_offset":parent_offset,"child_offset":child_offset,"inherited":inherited,
+                "target":root,"before":rig.to_local(root.global_position),
+                "source_kind":"katana_drawn_v1" if show_drawn else "katana_sheathed_v1"}
+
 func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: bool = false) -> void:
     restore()
     var shifts: Dictionary = {}
@@ -110,6 +145,9 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
     var measurements: Dictionary = {}
     var r24: bool = bool(handler.get("r24_motion_active"))
     for key in KEYS:
+        if key == "weapon_r" and str(handler.call("current_for",key)) == "K":
+            _resolve_katana(rig,handler,owners,shifts,desired,measurements,report_frames)
+            continue
         var anchor := _anchor(rig,handler,key)
         if not is_instance_valid(anchor):
             continue
@@ -142,16 +180,11 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         var targets: Array[Node3D] = []
         if not delta.is_zero_approx() or not inherited.is_zero_approx() or report_frames:
             targets = _targets(rig,handler,key,anchor)
-        # Two-handed Katana requires a distinct drawn/sheath contract.
-        var unsupported: bool = key.begins_with("weapon_") and str(handler.call("current_for",key)) == "K"
-        if unsupported:
-            delta = inherited
-            targets.clear()
-        if targets.is_empty() and not delta.is_zero_approx() and not unsupported:
+        if targets.is_empty() and not delta.is_zero_approx():
             # No physical binding: do not pretend a correction was applied.
             delta = inherited if key.begins_with("weapon_") else Vector3.ZERO
         shifts[key] = delta
-        if report_frames and not unsupported and not targets.is_empty():
+        if report_frames and not targets.is_empty():
             measurements[key] = {"socket":socket,"plug":plug,"parent_offset":parent_offset,"child_offset":child_offset,
                 "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position)}
         for target in targets:
@@ -175,4 +208,4 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         var target: Node3D = m["target"]
         plug.origin += rig.to_local(target.global_position) - (m["before"] as Vector3)
         frames[key] = {"parent":socket,"child":plug,"socket":Fit.point(socket,m["parent_offset"]),
-            "plug":Fit.point(plug,m["child_offset"]),"source_kind":"native_mount_v1"}
+            "plug":Fit.point(plug,m["child_offset"]),"source_kind":m.get("source_kind","native_mount_v1")}
