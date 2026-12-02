@@ -417,3 +417,6 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 
 ## V4.2 立体外装（初期研究）
 `design_shell.format=SERA_ARMOR_BODY_V42` を指定し、`design_shell_forearm_r3_body.json` を参照。各Y断面で左右端、屋根高さ、側壁下端、左右45°肩面、屋根/側面軸方向肉厚を指定する。対応する平行辺を四角面で接続し、内外面・端面を閉じる。seams は断面一致と1–8mmの離隔、supports は上下の平坦接触面とフレームまでの支持経路を要求。例外は明示接触のみで他のAABB重複は拒否。実Blenderの全Quad・ID・平面残差・寸法・原本証拠を既存ゲートで確認する。旧V4/V4.1は変更しない。代理フレーム専用の初期造形研究であり実腕適合、法線方向肉厚、一般衝突、強度、可動、美観、正規装備採用は別途検証。従来の6候補比較CLIはV4.2非対応。
+
+## V4.3 原本ID局所造形（R4試作）
+実制作済み成果物のquad_evidence、GLB、checkpoint、resume designを照合してから、`local_feature_edit.py BASE_DIR RECIPE_JSON NEW_DESIGN_JSON` で新規設計を準備する。各辺別のインセット距離と法線方向突出量のリングを指定し、外周の頂点IDと中央面IDを保存しながら四角面だけを追加。linked_movesで関連部品の明示頂点IDを同一変位で移動。旧頂点/面ID、非移動点、平面残差、凸性、外形上限を検査し、既存build.pyで実モデル・証拠を生成する。R4はR3から9面の局所造形と上部装甲/支持部の5mm連動移動。凸平面四角面の外向き突出のみ、任意特徴線・凹部・一般衝突・実腕適合・美観は未保証。旧版保存。ゲームCI/画像生成なし。
