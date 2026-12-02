@@ -346,7 +346,7 @@ func _bind_card(card: Button, index: int) -> void:
                 clampi(int(_card_width / 16.0), 16, 19))
             effects.position = Vector2(text_left, 82.0)
             effects.size = Vector2(text_width, 26.0)
-        meta.text = "MATERIAL / GRADE %02d" % (tier + 1)
+        meta.text = "BOSS MATERIAL" if bool(entry.get("special",false)) else "MATERIAL / GRADE %02d" % (tier + 1)
         title.text = str(entry.get("name", ""))
         effects.text = "所持  %d" % int(entry.get("count", 0))
         effects.add_theme_font_size_override("font_size", 16)

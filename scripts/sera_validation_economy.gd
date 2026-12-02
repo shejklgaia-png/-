@@ -4,6 +4,12 @@ const FAMILIES = ["scrap", "alloy", "electronics", "organic"]
 const BASE_REWARD = [5, 2, 1, 1]
 const FIRST_REWARD = [6, 3, 2, 1]
 const BREAK_REWARDS = {"head":[0,0,3,1],"leg_fl":[1,3,0,0],"leg_fr":[1,3,0,0],"leg_rl":[1,2,0,1],"leg_rr":[1,2,0,1]}
+const SPECIAL_NAMES = {"bittaran_core":"ビットタラン中枢機構","bittaran_optic":"ビットタラン複眼素子","bittaran_actuator":"ビットタラン関節駆動体"}
+const SPECIAL_COSTS = {
+    "HBT01":{"bittaran_core":3,"bittaran_optic":2},
+    "LBT01":{"bittaran_core":4,"bittaran_actuator":4},
+    "WRBT01":{"bittaran_core":3,"bittaran_actuator":3}
+}
 const RAW_REWARD = 12
 const EXTERNAL_EP = 180
 const INITIAL_CAPACITY = 500
@@ -52,7 +58,10 @@ const GEAR = {
     "WR02":[[14,9,2,1],[1,2,0,0],120],
     "WR03":[[8,6,1,0],[0,0,0,0],60],
     "WL01":[[8,5,1,0],[0,0,0,0],60],
-    "WL02":[[12,7,4,1],[1,1,1,0],120]
+    "WL02":[[12,7,4,1],[1,1,1,0],120],
+    "HBT01":[[6,0,0,4],[0,4,5,0],260],
+    "LBT01":[[8,0,4,0],[0,6,0,5],300],
+    "WRBT01":[[0,0,5,4],[5,6,0,0],280]
 }
 const DEVICES = {
     "GEN":[[5,3,3,0],[0,0,0,0],60,1],
@@ -89,7 +98,22 @@ static func gear_recipe(code: String) -> Dictionary:
     if not GEAR.has(code):
         return {}
     var row: Array = GEAR[code]
-    return {"materials":material_requirements(row[0],row[1]),"ep":row[2]}
+    return {"materials":material_requirements(row[0],row[1]),"ep":row[2],
+        "special":SPECIAL_COSTS.get(code,{}).duplicate(true)}
+
+static func special_inventory(raw: Variant) -> Dictionary:
+    var result: Dictionary = {}
+    for id in SPECIAL_NAMES:
+        var count: Variant = raw.get(id,0) if raw is Dictionary else 0
+        result[id] = clampi(int(count),0,2147483647) if count is int or count is float else 0
+    return result
+
+static func special_reward(broken: Array) -> Dictionary:
+    var result: Dictionary = {"bittaran_core":1,"bittaran_optic":1 if broken.has("head") else 0,"bittaran_actuator":0}
+    for id in ["leg_fl","leg_fr","leg_rl","leg_rr"]:
+        if broken.has(id):
+            result["bittaran_actuator"] += 1
+    return result
 
 static func device_recipe(code: String) -> Dictionary:
     if DEVICES.has(code):
@@ -131,7 +155,8 @@ const LAYOUTS = {
 static func initial_state() -> Dictionary:
     return {"version":8,"wins":0,"ep":0.0,"raw":0,"side":10,"profile":10,
         "owned":STARTER_OWNED.duplicate(true),"allocation":[4,4,3,1],
-        "carry":{},"support":[],"pending":false,"last_reward":{}}
+        "carry":{},"support":[],"pending":false,"last_reward":{},
+        "special":special_inventory({})}
 
 static func active_profile(state: Dictionary) -> Dictionary:
     return LAYOUTS.get(int(state.get("profile",10)),LAYOUTS[10])
@@ -238,6 +263,15 @@ static func settle_starter(state: Dictionary, broken: Array, base_scrap: int) ->
     next["wins"] = int(next.get("wins",0)) + 1
     next["last_reward"] = {"direct":reward.duplicate(),"grid":generated.duplicate(),"ep_gain":gain,
         "overflow":maxf(0.0,float(next["ep"])-storage_capacity(next))}
+    var awarded: Dictionary = special_reward(broken)
+    var special: Dictionary = special_inventory(next.get("special",{}))
+    for id in awarded:
+        # Never silently discard a unique drop at the integer limit.
+        if int(special[id]) > 2147483647 - int(awarded[id]):
+            return {}
+        special[id] += int(awarded[id])
+    next["special"] = special
+    next["last_reward"]["special"] = awarded
     var materials: Dictionary = material_requirements(reward,[0,0,0,0])
     for id in generated:
         materials[id] = int(materials.get(id,0)) + int(generated[id])

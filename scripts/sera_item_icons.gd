@@ -144,7 +144,11 @@ static func _material_frame(index: int) -> Texture2D:
     _material_frame_cache[index] = icon
     return icon
 
+const VALIDATION_MATERIAL_ICON_PROXIES = {"bittaran_core":"electronics_high","bittaran_optic":"electronics_mid","bittaran_actuator":"alloy_high"}
+const VALIDATION_GEAR_ICON_PROXIES = {"HBT01":"H05","LBT01":"L04","WRBT01":"WR02"}
+
 static func material_icon(material_id: String) -> Texture2D:
+    material_id = str(VALIDATION_MATERIAL_ICON_PROXIES.get(material_id,material_id))
     if not MATERIAL_INDICES.has(material_id):
         return null
     return _material_frame(int(MATERIAL_INDICES[material_id]))
@@ -234,13 +238,14 @@ static func equipment_icon(blueprint_id: String,
     var cache_key: String = blueprint_id + ":" + selected_profile
     if _presented_equipment_cache.has(cache_key):
         return _presented_equipment_cache[cache_key] as Texture2D
+    var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id,blueprint_id))
     var source: Texture2D = _native_equipment_icon(
-        blueprint_id, selected_profile)
+        source_id, selected_profile)
     if source == null and selected_profile != "full":
         # Compatibility while clients synchronize the newly captured images.
-        source = _native_equipment_icon(blueprint_id)
-    if source == null and blueprint_id == "H02":
-        source = _approved_equipment_icon(blueprint_id)
+        source = _native_equipment_icon(source_id)
+    if source == null and source_id == "H02":
+        source = _approved_equipment_icon(source_id)
     if source == null:
         return null
     var presented: Texture2D = IconBackground.composite(source)
@@ -328,6 +333,7 @@ static func material_has_icon(material_id: String) -> bool:
     return MATERIAL_INDICES.has(material_id)
 
 static func equipment_has_icon(blueprint_id: String) -> bool:
+    blueprint_id = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id,blueprint_id))
     var path: String = NATIVE_EQUIPMENT_DIRECTORY + "/" + blueprint_id + ".png"
     # Exported Android packs can retain the imported texture without a
     # raw PNG file; detect both resource and source representations.
