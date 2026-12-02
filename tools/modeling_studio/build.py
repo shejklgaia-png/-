@@ -599,7 +599,14 @@ def main():
     if edit_states is not None:
         from mesh_edit_review import bind
         edit_report = bind(objects, edit_states, out)
+    lock = spec.get("blueprint_lock")
+    pivots = []
+    if lock and lock["geometry"].get("hierarchy") is not None:
+        from blueprint_hierarchy import attach, verify
+        pivots = attach(lock["geometry"], objects)
+        blueprint_lock.write(out/"blueprint_hierarchy_actual.json", verify(lock["geometry"],objects,pivots))
     blueprint_lock.verify_actual(spec, edit_states, objects, edit_report, out)
+    objects.extend(pivots)
     if shell_plan is not None:
         verify_shells(objects, edit_report, shell_plan, out)
     if spec.get('joint_checks'):
