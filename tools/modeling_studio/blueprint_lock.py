@@ -6,6 +6,7 @@ external decision, not an authenticated signature. Geometry uses world metres.
 import argparse
 import json
 import math
+import os
 import shutil
 from copy import deepcopy
 from pathlib import Path
@@ -40,7 +41,13 @@ def contract(lock):
     require(g["units"] == "m" and g["axes"] == "Blender_X_right_Y_back_Z_up", "common world axes required")
     require(isinstance(g["parts"], dict) and bool(g["parts"]), "blueprint parts")
     require(bool(g["asset_id"]) and bool(g["revision"]), "blueprint revision identity")
-    require(a["decision"] == "accepted" and a["reviewer"] and a["reference"], "recorded external shape approval required")
+    if lock.get("mode") == "private_candidate":
+        require(os.environ.get("SERA_PRIVATE_BLUEPRINT_CANDIDATE") == "1", "private candidate runner only")
+        require(a["decision"]=="pending" and not a["reviewer"] and not a["reference"],"candidate must remain unapproved")
+        require(not a["edits"] and not a["new_parts"] and a["envelope_tolerance_m"]==0,"candidate geometry must remain frozen")
+    else:
+        require(lock.get("mode") is None,"unknown blueprint mode")
+        require(a["decision"] == "accepted" and a["reviewer"] and a["reference"], "recorded external shape approval required")
     require(a["geometry_sha256"] == fingerprint(g), "approval/geometry mismatch")
     require(a["asset_id"] == g["asset_id"] and a["revision"] == g["revision"], "approval revision mismatch")
     require(g["observations"] and "inferences" in g, "observations and hidden geometry assumptions required")
@@ -84,12 +91,16 @@ def explicit(spec):
                 "explicit common-world mesh only: "+p["name"])
     return parts
 
-def prepare(geometry_path, approval_path, template_path, output_path):
+def prepare(geometry_path, approval_path, template_path, output_path, candidate=False):
     g, a = read(geometry_path), read(approval_path)
     lock = {"format": FORMAT, "geometry": g, "approval": a}
+    if candidate: lock["mode"]="private_candidate"
     check_evidence(lock, approval_path.parent)
     require(output_path.parent.resolve() == approval_path.parent.resolve(), "output must share the approval evidence directory")
     spec = read(template_path)
+    if candidate:
+        require(set(spec)<= {"format","name","materials","parts","design_intent","review_resolution","motion_sweeps"},"candidate template fields restricted")
+        require(spec.get("format")=="SERA_MODELING_STUDIO_V1","candidate template format")
     require(not spec.get("parts") and not spec.get("edit_session"), "empty explicit template required")
     spec["blueprint_lock"] = lock
     spec["parts"] = [state_part(n,p) for n,p in g["parts"].items()]
@@ -167,6 +178,7 @@ def inspect(lock, states, parts):
             "geometry_sha256":fingerprint(g),"approval_sha256":fingerprint(a),
             "passed":not failures,"failures":failures,"parts":measurements,
             "assembly_ten_view_bounds_drift_m":global_delta,"connections":links,"thickness":thickness,
+            "shape_approval":a["decision"],"mode":lock.get("mode","approved"),
             "visual_approval":"pending","motion_approval":"pending",
             "limits":"Projected extrema and declared anchor pairs, not pixel silhouette IoU, full shell thickness or swept collision. No automatic aesthetic approval."}
 
@@ -174,6 +186,8 @@ def preflight(spec, source, out):
     lock=spec.get("blueprint_lock")
     if lock is None: return
     explicit(spec)
+    if lock.get("mode")=="private_candidate":
+        require(spec["quad_authoring"]["stage"]=="silhouette","candidate cannot advance stage")
     require(spec.get("quad_authoring",{}).get("asset_id")==lock["geometry"]["asset_id"],"blueprint asset mismatch")
     # Resume files retain the same relative evidence paths under blueprint_inputs.
     root=source.parent / "blueprint_inputs" if source.name=="edit_resume_design.json" else source.parent
