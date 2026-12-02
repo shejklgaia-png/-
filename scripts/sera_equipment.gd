@@ -25,7 +25,7 @@ const CAMERA_EYE_HEAD_EMBEDDED = preload("res://assets/sera_camera_eye_head_data
 const CAMERA_EYE_HEAD_SCALE: float = 0.66
 const CAMERA_EYE_AUTHOR_CENTER: Vector3 = Vector3(0.0, 5.1, 1.0)
 const CAMERA_EYE_TARGET_CENTER: Vector3 = Vector3(0.0, 28.0, 0.0)
-const BST_MODEL = preload("res://tools/equipment_intake/bst_s01_r03.glb")
+const BST_MODEL_PATH: String = "res://tools/equipment_intake/bst_s01_r03.glb"
 const BST_SIZE_PERCENT: float = 172.0
 const BST_OFFSET_MM := Vector3(0, 156, 68)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
@@ -1085,7 +1085,19 @@ func _install_bst_booster() -> void:
     var mount := chest.get_node_or_null("BOOSTER_A") as Node3D
     if mount == null:
         return
-    var model := BST_MODEL.instantiate() as Node3D
+    var model: Node3D = null
+    if ResourceLoader.exists(BST_MODEL_PATH, "PackedScene"):
+        var packed: PackedScene = ResourceLoader.load(BST_MODEL_PATH, "PackedScene") as PackedScene
+        if packed != null:
+            model = packed.instantiate() as Node3D
+    if model == null and FileAccess.file_exists(BST_MODEL_PATH):
+        var document: GLTFDocument = GLTFDocument.new()
+        var state: GLTFState = GLTFState.new()
+        var result: Error = document.append_from_file(BST_MODEL_PATH, state)
+        if result == OK:
+            model = document.generate_scene(state) as Node3D
+    if model == null:
+        push_warning("SERA BST: optional booster model unavailable; other equipment remains enabled")
     if model == null:
         return
     bst_anchor = Node3D.new()
