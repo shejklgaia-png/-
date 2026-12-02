@@ -21,6 +21,7 @@ var point_mode: bool = true
 var confirmed_mode: bool = false
 var confirmed_revision: int = -1
 var draft_offset: Vector3 = Vector3.ZERO
+var paired_draft_offsets: Dictionary = {}
 var local_contract: bool = false
 var actual_contract: bool = false
 var fit_shifts: Dictionary = {}
@@ -56,6 +57,7 @@ func configure(raw: Variant, enabled: bool) -> void:
     confirmed_mode = false
     confirmed_revision = -1
     draft_offset = Vector3.ZERO
+    paired_draft_offsets.clear()
     input_limit = 1000.0 if active and int(raw.get("version",0)) == 2 else 500.0
     offsets.clear()
     if active:
@@ -77,6 +79,12 @@ func configure(raw: Variant, enabled: bool) -> void:
             var draft: Variant = raw.get("draft_offset_mm",{})
             if confirmed_mode and draft is Dictionary:
                 draft_offset = Vector3(_axis(draft.get("x",0)),_axis(draft.get("y",0)),-_axis(draft.get("z",0))) / 1000.0
+            var drafts: Variant = raw.get("draft_offsets_mm",{})
+            if confirmed_mode and drafts is Dictionary and owner_slot in ["torso","arms"]:
+                for key in ["arms_l","arms_r"]:
+                    var value: Variant = drafts.get(key)
+                    if value is Dictionary:
+                        paired_draft_offsets[key] = Vector3(_axis(value.get("x",0)),_axis(value.get("y",0)),-_axis(value.get("z",0))) / 1000.0
             var owners: Variant = raw.get("owner_offsets_mm",{})
             if owners is Dictionary:
                 for owner in PART_KEYS:
@@ -250,7 +258,9 @@ func _report_actual_points() -> void:
         var point: Node3D = _frame_point(owner_side,key)
         var committed: Vector3 = _position_of(point)
         var edited: Vector3 = committed
-        if confirmed_mode and key == focus and PART_KEYS[owner_slot].has(key):
+        if confirmed_mode and paired_draft_offsets.has(key):
+            edited = rig.to_local(frame.to_global(paired_draft_offsets[key]))
+        elif confirmed_mode and key == focus and PART_KEYS[owner_slot].has(key):
             edited = rig.to_local(frame.to_global(draft_offset))
         var socket: Vector3 = _position_of(parent_point)
         var plug: Vector3 = _position_of(child_point)
@@ -448,9 +458,10 @@ func _update_actual_visuals() -> void:
             point_visuals[key] = _visual_sphere("AP_Exact_" + key,Color.WHITE,0.012)
         var sphere: MeshInstance3D = point_visuals[key]
         sphere.position = entry["position"]
-        sphere.scale = Vector3.ONE * (1.3 if key == focus else 0.75)
+        var editing: bool = key == focus or paired_draft_offsets.has(key)
+        sphere.scale = Vector3.ONE * (1.3 if editing else 0.75)
         var mat := sphere.material_override as StandardMaterial3D
-        mat.albedo_color = Color("#54efff") if key == focus else Color("#a9b8c6")
+        mat.albedo_color = Color("#54efff") if editing else Color("#a9b8c6")
         sphere.show()
         if key != focus:
             continue
