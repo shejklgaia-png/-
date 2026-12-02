@@ -143,6 +143,9 @@ var boss_name_label: Label
 var victory_label: Label
 var _validation_broken_parts: Array = []
 var _validation_victory_awarded: bool = false
+var _validation_failed: bool = false
+var _validation_supports: Array = []
+const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
 var debug_leg_panel: Panel
 var debug_leg_buttons: Dictionary = {}
 # Local render-FPS readout for the Bittaran battle only.
@@ -229,6 +232,8 @@ func _ready() -> void:
     # Only this battle opts into depth-resolved per-mesh visible-ID contacts;
     # no topological convex/hard-angle ribbons are drawn here.
     set_meta("sera_bittaran_id_outline", true)
+    if SeraSave.validation_mode:
+        _validation_supports = SeraSave.validation_begin_sortie()
     super._ready()
     _mission_entry_pending = get_tree().root.get_node_or_null("NexusMissionTransition") != null
     _prepare_neural_flow_bgm()
@@ -2686,6 +2691,10 @@ func _current_lock_aim_world() -> Vector3:
 
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
+    if _validation_supports.has("ATK") and kind == "melee":
+        raw_attack = roundi(float(raw_attack) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["ATK"]))
+    if _validation_supports.has("BREAK"):
+        raw_break *= 1.0 + ValidationEconomy.SUPPORT_EFFECT["BREAK"]
     var hit_id: String = locked_target_part_id
     var attacking_leg_at_hit: String = (str(
         bittaran_rig.get("authored_leg_id")) if bittaran_rig != null else "")
@@ -2707,7 +2716,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     if SeraSave.validation_mode and alive_before and bool(result.get("broken",false)) and not _validation_broken_parts.has(hit_id):
         _validation_broken_parts.append(hit_id)
     if alive_before and target_hp == 0:
-        if SeraSave.validation_mode and not _validation_victory_awarded:
+        if SeraSave.validation_mode and not _validation_failed and not _validation_victory_awarded:
             _validation_victory_awarded = SeraSave.record_validation_victory(_validation_broken_parts)
             if not _validation_victory_awarded:
                 push_warning("SERA validation: victory reward could not be saved")
@@ -2780,6 +2789,12 @@ func _handle_bittaran_leg_break(hit_id: String, result: Dictionary,
         target_parts.call("set_down_lock_enabled", true)
 
 func _tick_target_respawn(delta: float) -> void:
+    if SeraSave.validation_mode and target_hp <= 0:
+        if not _returning_to_nexus:
+            target_respawn_remaining = maxf(0.0,target_respawn_remaining-delta)
+            if target_respawn_remaining <= 0.0:
+                _request_return_to_nexus()
+        return
     # Shared countdown resets BODY and all parts together after combo finishes.
     super._tick_target_respawn(delta)
 
@@ -2873,3 +2888,32 @@ func _process(delta: float) -> void:
     if victory_label != null:
         victory_label.visible = target_hp <= 0
     _refresh_bittaran_attack_cue()
+
+func _load_part_stats() -> void:
+    super._load_part_stats()
+    if _validation_supports.has("HP"):
+        part_stats["max_hp"] = float(part_stats.get("max_hp",800.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["HP"])
+        player_hp = float(part_stats["max_hp"])
+    if _validation_supports.has("SPD"):
+        part_stats["run_speed"] = float(part_stats.get("run_speed",4.0625)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
+        part_stats["boost_speed"] = float(part_stats.get("boost_speed",6.09375)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
+    if _validation_supports.has("EN"):
+        part_stats["en_recovery_per_second"] = float(part_stats.get("en_recovery_per_second",24.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["EN"])
+
+func _take_test_damage(raw: float) -> void:
+    if _validation_supports.has("DEF"):
+        raw *= 1.0 - ValidationEconomy.SUPPORT_EFFECT["DEF"]
+    super._take_test_damage(raw)
+
+func _begin_training_ko() -> void:
+    if SeraSave.validation_mode:
+        _validation_failed = true
+    super._begin_training_ko()
+
+func _tick_training_ko(delta: float) -> void:
+    if SeraSave.validation_mode and _validation_failed:
+        training_ko_remaining = maxf(0.0,training_ko_remaining-delta)
+        if training_ko_remaining <= 0.0 and not _returning_to_nexus:
+            _request_return_to_nexus()
+        return
+    super._tick_training_ko(delta)
