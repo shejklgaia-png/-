@@ -49,3 +49,6 @@ V5で採択島0の場合のみV4の実面由来を再照合し、Standard.bbmode
 
 ## V7 材質分離候補
 V6の実BLENDハッシュ照合後に33メッシュ名・材質構成を検査。外装17をarmor候補、旧接続3をdark_mechanism候補、R02正本8は既存frame/steelを維持して機構役割を記録、残り5を未分類。元GLBは単一材質のためレンズ・発光面の根拠なし。空の役割は報告し創作しない。色と材質役割を分離、頂点・面・変換のハッシュを加工前後照合。既存関節の二重表示は診断用のまま。最終塗装・面単位分類・UV・本編登録・全Quad・嵌合承認は保留。参照知見2026-11-30-05-texture-manual-recolor / paint-runtime、H02材質キー。出力material_candidate.blend/glbとmaterial_report.json。
+
+## V8 剛体ピボット階層候補
+V7 BLEND・材質report・V6嵌合reportのSHAと33メッシュ指紋を照合。既存ゲームのNode3D型FKを参考に、骨盤→胴体→頭、左右符号の肩→上腕→肘→手首、股→膝→足首の17空ノードを作り、各メッシュを1つのピボットの子に固定。座標はV6 R02暫定接合面、既存関節候補のAABB中心、前腕/手・脛/足のAABB重複中心から得る。解剖学的左右と実ヒンジ軸は未承認。旧両側肩接続は胴、股/腰旧接続は骨盤に固定し、R02受け側/棒側を親/子に分けるが正式嵌合ではない。全ローカル頂点・面を保持しrest行列・全頂点の復元誤差を検査。各非rootピボットの5度X回転は剛体親子追従と非子孫不動だけを検査してrestに戻す診断で、膝ヒンジ・腿ねじり・可動域・既存モーション適合の承認ではない。出力rigid_candidate.blend/glb、rigid_report.json。ゲーム本体、AP、既存モーション、正式登録は変更なし。参照: 2026-12-01-08-modeling-manual-rigid-joints / 2026-11-30-manual-rigid-articulation-retarget。
