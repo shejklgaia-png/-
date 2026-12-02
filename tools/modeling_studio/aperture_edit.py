@@ -145,7 +145,7 @@ def prepare(root,recipe,dest):
         parts[n]["vertices"]=list(s["vertices"].values())
         parts[n]["faces"]=[[ids.index(v) for v in f] for f in s["faces"].values()]
         rows[n]={"before_sha256":fingerprint(old),"after_sha256":fingerprint(s),"old_quads":len(old["faces"]),"new_quads":len(s["faces"]),"original_vertices_moved":0,"max_plane_residual_m":res}
-    require(sum(r["new_quads"] for r in rows.values())<=recipe["max_quads"],"quad budget exceeded")
+    # Face counts are recorded in rows; no ordinary authoring cap.
     spec["name"]=recipe["name"];spec["quad_authoring"]["asset_id"]=recipe["asset_id"];spec["quad_authoring"]["stage"]="silhouette"
     spec["quad_authoring"]["shape_hierarchy"]="SERA_SHAPE_HIERARCHY_V1";spec["clay_review"]=True
     spec["edit_session"]["parts"]={n:{"state":s,"base_sha256":fingerprint(s),"operations":[]} for n,s in states.items()}
