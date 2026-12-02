@@ -1,0 +1,206 @@
+{
+  "format": "SERA_T03_CONNECTOR_REPLACEMENT_V1",
+  "source_path": "tools/modeling_studio/torso_r24.json",
+  "source_blob": "d1ebba5871f0d4efb0a3bb0baaa876b9fe6560d9",
+  "canonical_path": "tools/modeling_studio/common_connector_v1/standard_pilot_r02_geometry.json",
+  "canonical_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c",
+  "revision": "R25-C",
+  "parts": [
+    {
+      "name": "Neck_Collar",
+      "module": "NECK",
+      "role": "socket",
+      "origin": [
+        0,
+        0,
+        0.37
+      ],
+      "axis": "+Z",
+      "parent": "Frame_Thorax",
+      "old": {
+        "v": 40,
+        "f": 40
+      },
+      "vertices": 62,
+      "faces": 60,
+      "geometry_id": "NECK_socket",
+      "original_bounds": [
+        [
+          -0.086,
+          0.086
+        ],
+        [
+          -0.08179086,
+          0.08179086
+        ],
+        [
+          0.33,
+          0.37
+        ]
+      ],
+      "new_bounds": [
+        [
+          -0.05706339,
+          0.05706339
+        ],
+        [
+          -0.06,
+          0.06
+        ],
+        [
+          0.346,
+          0.37
+        ]
+      ]
+    },
+    {
+      "name": "Shoulder_Socket_R",
+      "module": "SHOULDER",
+      "role": "socket",
+      "origin": [
+        0.249,
+        0.01,
+        -0.02
+      ],
+      "axis": "+X",
+      "parent": "Shoulder_Girdle_R",
+      "old": {
+        "v": 40,
+        "f": 40
+      },
+      "vertices": 62,
+      "faces": 60,
+      "geometry_id": "SHOULDER_socket",
+      "original_bounds": [
+        [
+          0.181,
+          0.249
+        ],
+        [
+          -0.084,
+          0.104
+        ],
+        [
+          -0.109399,
+          0.069399
+        ]
+      ],
+      "new_bounds": [
+        [
+          0.219,
+          0.249
+        ],
+        [
+          -0.08,
+          0.09999999999999999
+        ],
+        [
+          -0.10559509,
+          0.06559509
+        ]
+      ]
+    },
+    {
+      "name": "Shoulder_Socket_L",
+      "module": "SHOULDER",
+      "role": "socket",
+      "origin": [
+        -0.249,
+        0.01,
+        -0.02
+      ],
+      "axis": "-X",
+      "parent": "Shoulder_Girdle_L",
+      "old": {
+        "v": 40,
+        "f": 40
+      },
+      "vertices": 62,
+      "faces": 60,
+      "geometry_id": "SHOULDER_socket",
+      "original_bounds": [
+        [
+          -0.249,
+          -0.181
+        ],
+        [
+          -0.084,
+          0.104
+        ],
+        [
+          -0.109399,
+          0.069399
+        ]
+      ],
+      "new_bounds": [
+        [
+          -0.249,
+          -0.219
+        ],
+        [
+          -0.08,
+          0.09999999999999999
+        ],
+        [
+          -0.10559509,
+          0.06559509
+        ]
+      ]
+    },
+    {
+      "name": "Waist_Link",
+      "module": "WAIST",
+      "role": "plug",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axis": "+Z",
+      "parent": "Frame_Pelvis",
+      "old": {
+        "v": 40,
+        "f": 40
+      },
+      "vertices": 62,
+      "faces": 60,
+      "geometry_id": "WAIST_plug",
+      "original_bounds": [
+        [
+          -0.105,
+          0.105
+        ],
+        [
+          -0.09986093,
+          0.09986093
+        ],
+        [
+          0,
+          0.042
+        ]
+      ],
+      "new_bounds": [
+        [
+          -0.0808398,
+          0.0808398
+        ],
+        [
+          -0.085,
+          0.085
+        ],
+        [
+          -0.022,
+          0.018
+        ]
+      ]
+    }
+  ],
+  "unchanged_parts": 192,
+  "preserved_names": true,
+  "limits": [
+    "Source dimensions only; runtime scaling/AP fit not applied",
+    "Internal sliding collars not equipment mating rings; preserved",
+    "New collar depth/radius may leave support gaps; evaluate static and motion evidence",
+    "No runtime SCN replaced"
+  ]
+}
