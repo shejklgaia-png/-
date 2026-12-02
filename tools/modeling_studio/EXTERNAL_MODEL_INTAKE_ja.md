@@ -21,3 +21,13 @@ assignment.json は source_sha256 と groups（部品名からcomponent ID配列
 6. 最新本編と共通のGodotネイティブ描画による確認、BLEND・GLB・品質証拠取得、形状承認。正式装備登録は別工程。未計測・未承認は blocked。
  
 V1は受入CLIのみ。自動切断・修復、Quad再構築、R02嵌合、材質分離、リグ、正式プレビュー、登録は未実装/未実行。既存ゲーム、CI、既存モデルは変更しない。
+
+
+## V2 分割・平面Quad候補
+```sh
+python tools/modeling_studio/external_mesh_plan.py input.glb assignment.json /private/plan.json
+blender --background --factory-startup --python-exit-code 1 --python tools/modeling_studio/external_mesh_build.py -- input.glb /private/plan.json /private/new_output
+```
+V2は単一メッシュ・UV/頂点色なしの形状候補専用。原本SHAと面の全数対応を記録する。planは外部入力と同様に非公開保全し、信頼できる解析者が生成したものだけ使用する。X符号は解剖学的左右を意味しない。各部位は接続グループ単位の分離であり、融合形状の自動切断は未対応。元の頂点位置は維持する。
+隣接三角面の法線差1度以下・平面誤差包絡対角長の1e-5以下・凸四角形・2面共有辺のみを結合候補にする。候補は原画照合で修正する。全Quad化とは区別する。Blender出力は split_exact / quad_candidate のBLEND・GLBと各部位の境界・面数・非多様体・ゼロ面積診断、出力SHA。既存ファイルを上書きしない。自動穴埋め・全体溶接・材質移植・関節嵌合・リグ・ネイティブ描画は未対応。GLBは三角化される。候補は正式登録不可。
+制作専用Blender経路で実行する。ローカル解析だけを実モデル加工済みとしない。今回の試行では専用実行と実成果物は未取得。
