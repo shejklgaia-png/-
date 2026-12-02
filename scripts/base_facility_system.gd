@@ -3239,12 +3239,12 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         lane.add_theme_constant_override("v_separation",3)
         for i in range(ScrapRecovery.MAX_STEPS):
             if i >= recovery_plan.size():
-                var empty := _recovery_piece(lane,"empty","%d  空き枠" % (i+1),Callable(),true,false,42.0,true)
+                var empty := _recovery_piece(lane,"empty","%d  空き枠" % (i+1),Callable(),true,false,52.0,true)
                 recovery_drop_slots.append(empty)
                 continue
             var id: String = str(recovery_plan[i])
             var stage_reward: int = _recovery_preview(recovery_plan.slice(0,i+1))-base
-            var tile := _recovery_piece(lane,id,"%d  %s   +%d" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,42.0,true)
+            var tile := _recovery_piece(lane,id,"%d  %s   +%d" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,52.0,true)
             recovery_drop_slots.append(tile)
             _recovery_drag_register(tile,id,i)
         var selected_stage: bool = recovery_inspect_stage>=0 and recovery_inspect_stage<recovery_plan.size()
