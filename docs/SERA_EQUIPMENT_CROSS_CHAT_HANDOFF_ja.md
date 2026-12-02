@@ -149,6 +149,9 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - Katana direct weapon offsets and candidate-only models need individual binding review; absent native bindings are not a successful match. Native mounts are not model-authored connector geometry. Non-default size normalization, actual hitboxes, foot grounding and motion contact accuracy require device review; collision volumes are not redesigned. No game CI or tests run.
 
 
+## AP編集中の最前面表示
+選択中のAP球・XYZガイド・名称、および左右対称化の編集中両点を深度遮蔽なしの前面描画とする。非編集点と相手側の参照ソケットは通常深度表示を維持。選択解除時に描画属性を戻す。実接続点・ワールド座標・確定値を移動させない。実機表示は別途確認。
+
 ## Katana dual mount (2026-12-02)
 - `weapon_r/K` keeps the single existing AP key and uses `katana_dual_mount_v1`. The same registered local-mm parent/plug offsets are evaluated independently in each authored mount frame: right Hand_R / Katana_r_nukimi, left Forearm_L / Katana_l (including Katana_r_saya). These are local component values, not identical world-space shifts. Left hand weapon remains reserved; torso weapon_r socket values apply to both Katana mounts. No new numeric settings, IDs or animation tracks.
 - Apply both roots regardless of visibility. Right blade segment already uses katana_drawn_bone.to_global, so direct attachment translation reaches the existing blade contact calculation. Preview reports the currently visible state's frame and offers Melee_katana / Melee_katana2. The 3/24-second visibility boundary and original weapon occupancy stay unchanged. Unrecognized hierarchy is not adjusted or reported as fitted.

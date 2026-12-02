@@ -446,6 +446,14 @@ func _visual_material(color: Color) -> StandardMaterial3D:
     mat.albedo_color = color
     return mat
 
+# Transparent pass + explicit priority ensures an edited point stays visible
+# even through opaque armor. Never move its real 3D position toward the camera.
+func _set_foreground(mat: StandardMaterial3D, enabled: bool, priority: int = 110) -> void:
+    mat.no_depth_test = enabled
+    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if enabled else BaseMaterial3D.TRANSPARENCY_DISABLED
+    mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED if enabled else BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+    mat.render_priority = priority if enabled else 0
+
 func _visual_sphere(node_name: String, color: Color, radius: float) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     node.name = node_name
@@ -473,7 +481,9 @@ func _axis_visual() -> Node3D:
         box.size = dimensions
         node.mesh = box
         var colors: Array[Color] = [Color("#ff6666"),Color("#60eb8e"),Color("#649bff")]
-        node.material_override = _visual_material(colors[i])
+        var material := _visual_material(colors[i])
+        _set_foreground(material,true,111)
+        node.material_override = material
         var p := Vector3.ZERO
         p[i] = -0.0325 if i == 2 else 0.0325
         node.position = p
@@ -498,7 +508,18 @@ func _update_actual_visuals() -> void:
         sphere.scale = Vector3.ONE * (1.3 if editing else 0.75)
         var mat := sphere.material_override as StandardMaterial3D
         mat.albedo_color = Color("#54efff") if editing else Color("#a9b8c6")
+        _set_foreground(mat,editing,112)
         sphere.show()
+        if editing:
+            var label := _marker(key)
+            label.no_depth_test = true
+            label.render_priority = 113
+            label.outline_render_priority = 114
+            label.position = (entry["position"] as Vector3) + Vector3(0,0.05,0)
+            label.text = str(LABELS[key])
+            label.modulate = Color("#54efff")
+            label.font_size = 22
+            label.show()
         if key != focus:
             continue
         if not is_instance_valid(draft_axes):
@@ -509,13 +530,7 @@ func _update_actual_visuals() -> void:
             socket_visual = _visual_sphere("AP_MatingSocket",Color("#ffcc66"),0.014)
         socket_visual.position = entry["socket"]
         socket_visual.visible = (entry["socket"] as Vector3).distance_to(entry["position"]) > 0.0005
-        var label := _marker(key)
-        label.no_depth_test = false
-        label.position = (entry["position"] as Vector3) + Vector3(0,0.05,0)
-        label.text = str(LABELS[key])
-        label.modulate = Color("#54efff")
-        label.font_size = 22
-        label.show()
+
 
 func _marker(key: String) -> Label3D:
     if not markers.has(key):
