@@ -82,7 +82,13 @@ html/canvas_resize_policy=2
 html/focus_canvas_on_start=true
 ''')
     source_files = {rel:hashlib.sha256((ROOT/rel).read_bytes()).hexdigest() for rel in sorted(seen) if (ROOT/rel).is_file()}
-    receipt = {"format":"SERA_NATIVE_PREVIEW_V2","model_sha256":source_sha,"renderer_sources":source_files,"preview_script_sha256":hashlib.sha256((HERE/"preview.gd").read_bytes()).hexdigest(),"exported":False,"android_parity_verified":False,"https_verified":False}
+    required_renderer = {"scripts/sera_view_edges.gd", "scripts/sera_scene_id_outlines.gd",
+                         "scripts/sera_outline_standard.gd", "scripts/sera_part_preview_lighting.gd",
+                         "shaders/sera_visible_mesh_id_outline_core.gdshaderinc"}
+    missing = required_renderer - source_files.keys()
+    if missing:
+        raise SystemExit("Missing canonical game renderer resources: " + ", ".join(sorted(missing)))
+    receipt = {"format":"SERA_NATIVE_PREVIEW_V2","model_sha256":source_sha,"renderer_sources":source_files,"render_policy":"SERA_GAME_NATIVE_RENDER_REQUIRED_V1","same_source_not_pixel_parity":True,"preview_script_sha256":hashlib.sha256((HERE/"preview.gd").read_bytes()).hexdigest(),"exported":False,"android_parity_verified":False,"https_verified":False}
     if a.export:
         receipt["engine_version"] = subprocess.check_output([a.godot,"--version"],text=True).strip()
         subprocess.run([a.godot,"--headless","--editor","--path",str(a.stage),"--import","--quit"],check=True)

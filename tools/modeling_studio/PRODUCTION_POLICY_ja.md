@@ -54,3 +54,8 @@ V5.4は承認設計図・実メッシュ統合を優先し、不可視仮説の�
 
 ## V5.4.1 承認済み関節階層
 geometry.json に任意 hierarchy={format:SERA_BLUEPRINT_HIERARCHY_V1,pivots:{ID:{center_m:[x,y,z],parent:IDまたはnull}},part_parents:{全メッシュ名:PivotID},motion_sweeps:[{node,axis,degrees,samples}]} を含められる。単一root・閉路なし・全メッシュ割当・共通世界座標を要求し、階層もgeometryハッシュで固定する。既存V2編集メッシュのローカル座標を変えず、Blenderのparent inverseで静止形状を保つ。実pivot中心・親・全メッシュ世界座標を照合し、証拠をseal。指定範囲の離散motion reviewを利用。無指定の軸・角度・割当は推測しない。追加部品には新規承認版が必要。静止保持は可動干渉合格ではない。実制作未確認。
+
+## 本編同一描画の恒久必須規約（2026-12-02 ユーザー指示）
+- 今後のモデスタ・パーファク・モーラボ等の正規3D確認ビューは、最新mainの本編と同じGodot GL Compatibility、共有可視RGB12-ID枠線、部品カテゴリ、深度判定、発光保護、最終表示px換算を使用する。キャラクター/装備は現行外4・内0・境界1px、凸凹角なし。数値を別実装へ転記せず `scripts/sera_outline_standard.gd` と `sera_view_edges.gd`、共有コンポジタ/シェーダーを直接再利用する。将来の本編変更も追従する。
+- 装備単体の照明・背景は本編装備プレビューと共通の `scripts/sera_part_preview_lighting.gd` を使用する。原本の材質・フラット面法線・発光を維持し、ゲーム側材質未登録/未ベイクの候補は明示する。カメラ操作・比較用clay/照明OFFは通常表示とは区別する。通常表示の枠線は初期ON。
+- 正規ポータルに新規登録する確認ビューは実Godotネイティブ出力を必須とし、独自WebGL/Canvas・Blender画像をゲーム同等表示として公開しない。既存版は保存する。原本GLBと描画ソースのハッシュを記録し、公開実起動・端末での実描画・本編との比較が未確認ならその旨を明示する。描画の量子化、プレビューカメラ、未登録材質は物理px・見た目の完全一致保証ではない。ゲームCI禁止は維持。

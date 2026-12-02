@@ -3,6 +3,7 @@ extends Node3D
 ## The imported GLB stays the source; no browser-side triangulation.
 const ViewEdges = preload("res://scripts/sera_view_edges.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
+const PreviewLighting = preload("res://scripts/sera_part_preview_lighting.gd")
 const TorsoArticulation = preload("res://tools/modeling_studio/native_preview/torso_articulation.gd")
 const RetargetTrial = preload("res://tools/modeling_studio/native_preview/retarget_trial.gd")
 var trial: RetargetTrial
@@ -33,21 +34,7 @@ var shoulder_demo: bool = false
 var shoulder_demo_time: float = 0.0
 
 func _ready() -> void:
-    var env := Environment.new()
-    env.background_mode = Environment.BG_COLOR
-    env.background_color = IconBackdrop.SOLID_COLOR
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#bbc9e1")
-    env.ambient_light_energy = 0.60
-    var world := WorldEnvironment.new()
-    world.environment = env
-    add_child(world)
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-52.0, -24.0, 0.0)
-    sun.light_color = Color("#e3ecff")
-    sun.light_energy = 1.7
-    sun.shadow_enabled = false
-    add_child(sun)
+    PreviewLighting.install(self)
     camera = Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.keep_aspect = Camera3D.KEEP_HEIGHT

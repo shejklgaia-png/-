@@ -38,6 +38,7 @@ const R24_MOTION_CLIPS: Array[String] = ["Wait_motion", "run_front_original", "B
 const RigScript = preload("res://scripts/sera_rig.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
+const PreviewLighting = preload("res://scripts/sera_part_preview_lighting.gd")
 const NexusArmClearance = preload("res://scripts/sera_nexus_arm_clearance.gd")
 const SLOT_ORDER = [
     "head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"
@@ -82,22 +83,7 @@ var _last_request_seq: int = -1
 
 func _ready() -> void:
     # Reuse the gameplay rig lighting while applying the brighter preview-only backdrop.
-    var env := Environment.new()
-    env.background_mode = Environment.BG_COLOR
-    env.background_color = (
-        Color("#afc4d1") if nexus_brighter_backdrop else IconBackdrop.SOLID_COLOR)
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#bbc9e1")
-    env.ambient_light_energy = 0.60
-    var world_env := WorldEnvironment.new()
-    world_env.environment = env
-    add_child(world_env)
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-52.0, -24.0, 0.0)
-    sun.light_color = Color("#e3ecff")
-    sun.light_energy = 1.7
-    sun.shadow_enabled = false
-    add_child(sun)
+    PreviewLighting.install(self, nexus_brighter_backdrop)
 
     camera = Camera3D.new()
     camera.name = "SeraIntakeOrthoCamera"
