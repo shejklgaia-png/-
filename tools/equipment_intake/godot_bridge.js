@@ -75,15 +75,15 @@ function applyFields(){
 }
 function updateIconPreset(){
  const target=$("presetText"),ctx=window.SERA_INTAKE_CONTEXT?.();if(!ctx?.part)return;
- const p=ctx.part;
+ const p=ctx.part,camera=ctx.iconCamera??params;
  const source={repository_path:p.path,fingerprint:p.sha256,fingerprint_algorithm:"SHA-256",name:p.model_name,element_count:p.element_count,...(p.runtime_mesh_sha256?{runtime_mesh_sha256:p.runtime_mesh_sha256,surface_transfer_sha256:p.surface_transfer_sha256}:{})};
  const preset={format:"SERA_ICON_PRESET_V1",version:1,source,
   equipment:{blueprint_id:p.blueprint_id,slot:ctx.slot,rig_set:ctx.variant},
   ...(ctx.fit?{model_fit:ctx.fit}:{}),
   render:{engine:"SERA Godot 4.7 GL Compatibility",camera:"orthographic_front",
-    model_rotation_deg:{x:params.pitch,y:params.yaw,z:params.roll},
-    model_scale:params.zoom,pan_clip:{x:params.panX,y:params.panY},
-    auto_fit:0.76,outline:{enabled:params.outlinePx>0,stroke_px_at_512:params.outlinePx,
+    model_rotation_deg:{x:camera.pitch,y:camera.yaw,z:camera.roll},
+    model_scale:camera.zoom,pan_clip:{x:camera.panX,y:camera.panY},
+    auto_fit:0.76,outline:{enabled:camera.outlinePx>0,stroke_px_at_512:camera.outlinePx,
       crease_degrees:80,color:"#17212F"},
     image:{width:512,height:512,background:"transparent",ui_frame_baked:false}},
   note:"SERA actual Godot SeraRig / Equipment / ViewEdges. New classifications and effects require ChatGPT approval."};
@@ -155,7 +155,8 @@ async function snapshot(){
  if(!payload.data_uri?.startsWith("data:image/png;base64,"))throw Error("Godot PNG capture failed");
  return payload.data_uri;
 }
-function restoreCamera(saved){
+function restoreCamera(saved,reset=false){
+ if(reset)Object.assign(params,DEFAULT_CAMERA);
  if(saved&&typeof saved==="object")for(const key of Object.keys(DEFAULT_CAMERA))if(Number.isFinite(saved[key]))params[key]=saved[key];
  applyFields();
 }
