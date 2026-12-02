@@ -214,7 +214,8 @@ func _load_external_candidate(data: Dictionary) -> void:
     set_data[slot] = candidate.meshes
     available[variant] = set_data
     external_candidates[key] = candidate
-    _cache_native_transforms()
+    for piece in candidate.meshes:
+        rig_base_transforms[piece.get_instance_id()] = piece.transform
     _post({"type":"SERA_PREVIEW_CANDIDATE_LOADED","seq":seq,"slots":_supported_options()})
 
 func _size_external_candidates() -> void:
@@ -517,6 +518,8 @@ func _apply_equipment() -> void:
     _apply_preview_standing_pose()
     var motion_sampled: bool = _sample_r24_motion()
     _apply_edit_size()
+    _size_external_candidates()
+    _sample_external_candidates()
     if not motion_sampled:
         _fit_full_body_clearance()
     if candidate and (view_mode == "body" or editing_slot == "torso"):
@@ -534,7 +537,6 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    _size_external_candidates()
     _sample_external_candidates()
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
