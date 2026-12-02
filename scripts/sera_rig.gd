@@ -272,12 +272,17 @@ func _ready() -> void:
         return
     var data: Dictionary = parsed
     _build_model(data)
-    _install_bird_model()
-    _cache_leg_hinge_constraints()
     if bool(get_meta("sera_static_equipment_display", false)):
-        _initialize_equipment_display()
+        set_meta("equipment_init_stage", "bird")
+        call("_install_bird_model")
+        set_meta("equipment_init_stage", "equipment")
+        call("_initialize_equipment_display")
+        call("_build_animations", data)
+        call("_merge_bird_animation_tracks")
         set_process(false)
         return
+    _install_bird_model()
+    _cache_leg_hinge_constraints()
     _build_animations(data)
     COMBO_RECOVERY.install(self)
     _merge_authored_katana_second_clip()
@@ -321,8 +326,13 @@ func _ready() -> void:
 
 func _initialize_equipment_display() -> void:
     # Mesh alternatives reuse the original animated pivots/UUIDs unchanged.
+    set_meta("equipment_init_stage", "handler new")
     equipment_handler = EQUIPMENT_SCRIPT.new()
+    if equipment_handler == null:
+        return
+    set_meta("equipment_init_stage", "handler setup")
     equipment_handler.call("setup", self)
+    set_meta("equipment_init_stage", "slot validation")
     # The SAME material classification is used in combat, NEXUS, LAB and
     # equipment/warehouse viewers. All selectable sets are shaded on build.
     equipment_display_ready = bones.size() > 0
@@ -332,6 +342,7 @@ func _initialize_equipment_display() -> void:
             push_warning("SERA equipment display missing slot: " + slot)
     MaterialShading.apply_to_rig(self)
     EquipmentPaint.apply_to_rig(self)
+    set_meta("equipment_init_stage", "complete")
 
 func set_equipment_motion_scales(damage_scale: float, guard_speed: float,
         transition: float, reaction_type: String) -> void:
