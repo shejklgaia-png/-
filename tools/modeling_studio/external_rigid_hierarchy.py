@@ -32,6 +32,7 @@ def build(blend,material_report,fit_report,out):
     bpy.context.view_layer.update()
     rows={r["mesh"]:r for r in mat["rows"]}
     if set(rows)!=set(objects) or any(digest(o)!=rows[n]["geometry_sha256"] for n,o in objects.items()):raise ValueError("source geometry fingerprint")
+    local={n:([tuple(v.co) for v in o.data.vertices],[tuple(f.vertices) for f in o.data.polygons]) for n,o in objects.items()}
     rest={n:o.matrix_world.copy() for n,o in objects.items()}
     pts={n:world_vertices(o) for n,o in objects.items()}
     joints={x["joint"]:gltf_to_blender(x["plane_m"]) for x in fit["joints"]}
@@ -70,7 +71,7 @@ def build(blend,material_report,fit_report,out):
         o["rig_candidate_owner"]=owners[n]
     bpy.context.view_layer.update()
     max_rest=max(matrix_error(o.matrix_world,rest[n]) for n,o in objects.items())
-    if max_rest>1e-6 or any(digest(o)!=rows[n]["geometry_sha256"] and matrix_error(o.matrix_world,rest[n])==0 for n,o in objects.items()):raise ValueError("rest transform changed")
+    if max_rest>1e-6 or any(([tuple(v.co) for v in o.data.vertices],[tuple(f.vertices) for f in o.data.polygons])!=local[n] for n,o in objects.items()):raise ValueError("rest transform changed")
     def is_descendant(owner,joint):
         while owner is not None:
             if owner==joint:return True
