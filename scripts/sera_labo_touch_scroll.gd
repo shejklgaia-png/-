@@ -46,13 +46,15 @@ func _input(event: InputEvent) -> void:
         if event.pressed:
             if _finger_index != -1 or not get_global_rect().has_point(event.position):
                 return
+            # A fresh tap must clear the previous drag even when the compact
+            # workbench fits and has no scroll range.
+            _drag_consumed = false
             var scrollbar: VScrollBar = get_v_scroll_bar()
             if scrollbar.max_value <= scrollbar.page + 0.5:
                 return
             _finger_index = event.index
             _finger_origin = event.position
             _start_scroll = float(scroll_vertical)
-            _drag_consumed = false
         elif event.index == _finger_index:
             _finger_index = -1
         return
