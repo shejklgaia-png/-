@@ -1276,11 +1276,13 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     for uid in bones.keys():
         var pivot: Node3D = bones[uid]
         prior_rotations[uid] = pivot.quaternion
+        prior_scales[uid] = pivot.scale
         var source_position: Vector3 = pivot.position
         if r24_active:
             source_position = equipment_handler.call("r24_source_position", pivot)
+            prior_rotations[uid] = equipment_handler.call("attachment_source_rotation",pivot)
+            prior_scales[uid] = equipment_handler.call("attachment_source_scale",pivot)
         prior_offsets[uid] = source_position - bind_positions[uid]
-        prior_scales[uid] = pivot.scale
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
         var visual_yaw := Quaternion(Vector3.UP, rotation.y)
