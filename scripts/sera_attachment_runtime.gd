@@ -11,6 +11,8 @@ const PATHS = {
 }
 var originals: Dictionary = {}
 var frames: Dictionary = {}
+# Resolved uniform lower-body translation in rig space for visual grounding.
+var leg_shift: Vector3 = Vector3.ZERO
 
 func restore() -> void:
     for node in originals:
@@ -18,6 +20,7 @@ func restore() -> void:
             node.position = originals[node]
     originals.clear()
     frames.clear()
+    leg_shift = Vector3.ZERO
 
 func source_position(node: Node3D) -> Vector3:
     return originals.get(node,node.position)
@@ -202,6 +205,8 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             # No physical binding: do not pretend a correction was applied.
             delta = inherited if key.begins_with("weapon_") else Vector3.ZERO
         shifts[key] = delta
+        if key == "legs" and not targets.is_empty():
+            leg_shift = delta
         if report_frames and not targets.is_empty():
             measurements[key] = {"socket":socket,"plug":plug,"parent_offset":parent_offset,"child_offset":child_offset,
                 "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position),
