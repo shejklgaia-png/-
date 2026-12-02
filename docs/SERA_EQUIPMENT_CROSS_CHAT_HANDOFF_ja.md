@@ -147,3 +147,7 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 - `scripts/sera_attachment_runtime.gd` is the shared position-only mount adapter for gameplay and confirmed V4 preview. Native frames use fitted rig mounts rather than nearest mesh witnesses; frame_revision is native_mount_v1 (T03 retains its registered R24 shoulder frame). Old mesh-frame values cannot be assumed equivalent; retain before/source checks and request confirmation for old exports with unknown frames.
 - Seven slots / eight points: torso moves its branch, legs move thigh branches and waist-only armour without moving the waist root, head moves Neck, arms move Shoulder, booster moves its root with FX, ordinary weapons move the hand's weapon subtree. Torso-owned hand offsets retain existing contract. Restore local positions before animation and capture uncorrected transitions. Zero offsets preserve authored placement. No new registered numeric values; T03 values remain unchanged.
 - Katana direct weapon offsets and candidate-only models need individual binding review; absent native bindings are not a successful match. Native mounts are not model-authored connector geometry. Non-default size normalization, actual hitboxes, foot grounding and motion contact accuracy require device review; collision volumes are not redesigned. No game CI or tests run.
+
+
+## AP編集中の最前面表示
+選択中のAP球・XYZガイド・名称、および左右対称化の編集中両点を深度遮蔽なしの前面描画とする。非編集点と相手側の参照ソケットは通常深度表示を維持。選択解除時に描画属性を戻す。実接続点・ワールド座標・確定値を移動させない。実機表示は別途確認。
