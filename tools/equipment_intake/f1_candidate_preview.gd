@@ -4,6 +4,8 @@ const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
+# Reversible weapon-carrier pose; the stock arm remains the motion driver.
+var weapon_mount_originals: Dictionary = {}
 var nodes: Dictionary = {}
 var rest: Dictionary = {}
 var bones: Dictionary = {}
@@ -121,6 +123,47 @@ func setup(target: Node3D, handler: RefCounted) -> void:
 
 func plug_for(key: String) -> Node3D:
     return plugs.get(key.right(1).to_upper()) as Node3D
+
+func restore_weapon_mounts() -> void:
+    for node in weapon_mount_originals:
+        if is_instance_valid(node):
+            node.transform = weapon_mount_originals[node]
+    weapon_mount_originals.clear()
+
+func source_transform(node: Node3D) -> Transform3D:
+    return weapon_mount_originals.get(node,node.transform)
+
+func forearm_mount_basis(side: String) -> Basis:
+    var actual: Node3D = nodes.get(_source_side(side)+"__Forearm_R")
+    if not is_instance_valid(actual):
+        return (bones["Forearm_"+side] as Node3D).global_basis.orthonormalized()
+    return actual.global_basis.orthonormalized() * _arm_basis(side).inverse()
+
+# Align the stock weapon carrier to the actual A03 wrist. Do not move the
+# upper/forearm driver or scale the weapon; its own AP is solved afterwards.
+# The original stock grip-to-weapon and sheath-to-forearm transforms survive.
+func align_weapon_mounts() -> void:
+    restore_weapon_mounts()
+    if not valid:
+        return
+    for side in ["L","R"]:
+        var prefix: String = _source_side(side)+"__"
+        var hand: Node3D = bones.get("Hand_"+side)
+        var actual: Node3D = nodes.get(prefix+"Hand_R")
+        var fore: Node3D = bones.get("Forearm_"+side)
+        var actual_fore: Node3D = nodes.get(prefix+"Forearm_R")
+        if not is_instance_valid(hand) or not is_instance_valid(actual) or not is_instance_valid(fore) or not is_instance_valid(actual_fore):
+            continue
+        var actual_basis: Basis = actual.global_basis.orthonormalized() * _arm_basis(side).inverse()
+        weapon_mount_originals[hand] = hand.transform
+        hand.global_transform = Transform3D(actual_basis.scaled(hand.global_basis.get_scale()),actual.global_position)
+        if side == "L" and str(equipment.call("current_for","weapon_r")) == "K":
+            var sheath := fore.get_node_or_null("Katana_l") as Node3D
+            if is_instance_valid(sheath):
+                var stock_frame := Transform3D(fore.global_basis.orthonormalized(),fore.global_position)
+                var real_frame := Transform3D(forearm_mount_basis(side),actual_fore.global_position)
+                weapon_mount_originals[sheath] = sheath.transform
+                sheath.global_transform = real_frame * stock_frame.affine_inverse() * sheath.global_transform
 
 func set_size(value: float) -> void:
     scale_percent = clampf(value,0.25,4.0)
