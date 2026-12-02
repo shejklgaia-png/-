@@ -3145,7 +3145,16 @@ func _recovery_drag_tick(delta: float) -> void:
 # Portrait workbench: short labels, no prose in the drag area, and settings /
 # diagnostics are separate views. All three use the existing native scroll.
 const RECOVERY_SHORT_NAMES = {"scrap":"スクラップ","alloy":"金属","electronics":"電子部品","organic":"有機素材"}
-const RECOVERY_SHORT_HINTS = {"discharge":"電子保護","cool":"有機保護","cut":"内部露出","joint":"関節回収","precision":"内部回収","crush":"廃材化","sort":"破片回収"}
+# Always-visible effects, independent of the current reward or availability.
+const RECOVERY_SHORT_HINTS = {
+    "discharge":"精密解体の電子保護",
+    "cool":"熱から有機材を保護",
+    "cut":"装甲回収・内部露出",
+    "joint":"関節から金属回収",
+    "precision":"金属/電子/有機回収",
+    "crush":"廃材化・精密材消失",
+    "sort":"破片をスクラップ化"
+}
 
 func _recovery_view_open(view: String) -> void:
     recovery_view = view
@@ -3221,7 +3230,7 @@ func _recovery_fit_touch_targets() -> void:
     var slots: int = recovery_drop_slots.size()
     # Preserve touchable minimums. A very short screen can still scroll.
     var slot_height: float = 52.0
-    var palette_height: float = 60.0
+    var palette_height: float = 76.0
     var extra: float = maxf(0.0,available-slot_height*slots-palette_height*row_count)
     var palette_first: float = minf(12.0,floorf(extra/float(row_count)))
     palette_height += palette_first
@@ -3406,7 +3415,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(palette,"03  工程を追加   /   タップ・ドラッグ",19,"#90b9c8")
         # Three columns give the drag source more finger room than four.
         var viewport_width: float = get_viewport().get_visible_rect().size.x
-        recovery_palette_columns = 3 if viewport_width >= 540.0 else 2
+        recovery_palette_columns = 3 if viewport_width >= 680.0 else 2
         var pieces := _recovery_grid(palette,recovery_palette_columns)
         pieces.add_theme_constant_override("h_separation",4)
         pieces.add_theme_constant_override("v_separation",4)
@@ -3426,14 +3435,18 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 detail_text = _recovery_step_effect(id,final_state,next["state"])
                 caption += " +%d" % next_bonus
                 reason = _recovery_step_reason(id,final_state,next["state"])
-            var tile := _recovery_piece(pieces,id,"%s\n%s" % [caption,detail_text],Callable(),not available,false,60.0,true)
-            tile.add_theme_constant_override("icon_max_width",30)
-            tile.add_theme_font_size_override("font_size",18 if viewport_width >= 540.0 else 16)
+            # Effect is permanent, not a tooltip or a replacement for the
+            # live numerical preview. Disabled cards keep their explanation.
+            var effect: String = str(RECOVERY_SHORT_HINTS[id])
+            var tile := _recovery_piece(pieces,id,"%s\n%s\n%s" % [caption,effect,detail_text],Callable(),not available,false,76.0,true)
+            tile.add_theme_constant_override("icon_max_width",24)
+            tile.add_theme_font_size_override("font_size",17 if viewport_width >= 680.0 else 16)
+            tile.add_theme_color_override("font_disabled_color",Color("#a0b8c3"))
             tile.tooltip_text = reason
             recovery_palette_tiles.append(tile)
             if available:
                 _recovery_drag_register(tile,id,-1)
-        _recovery_text(palette,"C：作業量 / +：配置後の追加報酬 / pt：回収指標の変化",15,"#a0b8c3")
+        _recovery_text(palette,"C：作業量 / +：追加報酬 / pt：廃材回収量",15,"#a0b8c3")
     _sync_section_tabs()
     terminal_code.text = "RCV / 01"
     module_caption.text = "SCRAP RECOVERY"
