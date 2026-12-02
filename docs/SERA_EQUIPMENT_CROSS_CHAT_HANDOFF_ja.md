@@ -100,3 +100,11 @@ Web版の選択肢・表示名・設計図ID・初期性能・出典は本編 `P
 ## A03 正規Godot受付直接統合
 - A03/arms:C を本編カタログから独立した正規設定候補として公開データに追加し、暫定WebGL iframeルートを廃止。正本両腕JSONをGodotで直接メッシュ化し、実UpperArm骨へ接続、既存Forearm姿勢からヒンジ面の屈曲角を抽出して80:64へ分配。共通サイズ、AP V4、性能、素材、EXPORTを使用する。性能初期値は標準腕Aの編集用仮値。実機・武器手位置・他軸リターゲットは未検証。正式ゲーム登録はEXPORT後。
 - 今後は新規パーツを既存正規設定に直接統合し、不要な専用暫定サイトや細分化PRを増やさない。公開サイトで実際に利用できることを確認して完了とする。CI禁止を維持し、配信確認不能は未確認と明示する。
+
+
+## 外部候補データ配信 V1（2026-12-02）
+- 共通Godot装備設定は起動時 `https://shejklgaia-png.github.io/Create_Tool/equipment-data/catalog.json` をno-storeで取得し、既存カタログを上書きしない新規候補のみ追加する。既存装備の一括変更には混ぜない。外部取得失敗時は既存装備を使用し、候補を取得できないことを表示する。
+- `SERA_EQUIPMENT_EXTERNAL_CATALOG_V1` entries は設計図ID、slot、rig_set、name、正本path/commit、sha256、`asset=models/<sha256>.json`、`candidate=true`、`schema=SERA_MESH_CANDIDATE_V1`、初期profile、任意recipe、fitを持つ。モデル選択時だけ取得し、ブラウザとGodotの双方で原本SHA256を照合。原本のバイト列を変更しない。キャッシュはハッシュ単位、一覧はページ再読込時更新。
+- fitはrootの原本node、実ゲームbone、attachment_key、正規直交basis列、position、ignore_nodes、hinges（root、driver_bone、driver_vector、max_deg、chainのnode/axis/ratio、比率総和1）から構成する。Godotは固体色の剛体メッシュ（3/4角面）を作り、共通AP V4と既存モーションへ接続。A03両腕を初期候補とする。任意スクリプトやシーンは読み込まない。最大100候補一覧、16ロード/セッション、1モデル最大1000部品/60000面/5MB原本（メッセージ上限6MB）。
+- 初回は新しいGodot基盤の公開が必要。その後、対応形式の追加・形状、材質、可動比、性能、レシピ更新はCreate_Toolの公開データだけを変更する。新しい骨格、特殊シェーダー、テクスチャ、スキン、複雑なIK等は基盤更新が必要。武器の追従、非ヒンジ軸、実機描画・当たり判定は未検証。正式ゲーム実装・正式装備カタログは従来の手順で別途更新する。
+- 公開時はSERA main正本を確定し、Create_Toolの `docs/equipment-data/models/<sha256>.json` に同じバイト列、`docs/equipment-data/catalog.json` に該当エントリを同じPRで追加/置換する。旧ハッシュファイルは公開済み受付との整合性のため保持。公開配信の確認はソースマージと区別。SERA CI禁止を維持する。
