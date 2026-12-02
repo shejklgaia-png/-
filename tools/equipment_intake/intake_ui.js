@@ -1,4 +1,4 @@
-/* SERA Equipment Intake — no network, never auto-register unapproved values. */
+/* SERA Equipment Intake — versioned candidate data only; never auto-register unapproved values. */
 (async()=>{"use strict";
 const $=id=>document.getElementById(id);
 const DB=JSON.parse($("intake-reference-data").textContent);
@@ -407,6 +407,7 @@ function resetDraftForPart(){
  const part=activePart(),base=profile(slot,"A"),value=profile(slot,selected[slot]);
  $("blueprint").value=part.blueprint_id;$("equipName").value=part.name;
  statPct={};zeroStats={};customClassifications={};materialEntries=[{id:"scrap_low",count:0}];
+ if(part.candidate&&Array.isArray(part.recipe)){const valid=part.recipe.filter(x=>x&&materials.some(m=>m[0]===x.id)&&Number.isInteger(x.count)&&x.count>0).map(x=>({id:x.id,count:x.count}));if(valid.length)materialEntries=valid;}
  $("specialEffect").value="";scaleDelta=isR24()?43:isBst()?bstDefaultSize()-100:0;keepAspect=true;
  for(const [key,x] of Object.entries(base)){
   const y=value[key];
