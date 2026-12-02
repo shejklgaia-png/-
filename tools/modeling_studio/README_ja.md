@@ -447,3 +447,6 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 ## V5.3R2 複合構造ルーター
 `compound_shape_router.py compile CONFIG OUTPUT` は可視特徴・推定事項・必要役割・部品別方法・接続関係の明示契約を、段付き回転体、閉じた径方向断面リング、主面ネットワークshell、支持loftにコンパイルする。軸・面・原本Quad・正体積・外形・面数制約、同軸静的隙間と対向面の包含、接続グラフを検査。未知・欠落・未接続を拒否。単一手法の旧routerは原始形状技術検証に保持する。
 `baseline CONFIG SEALED_ORIGINAL_DIR OUTPUT` は旧実原本の対象部品を照合して抽出し、固定カメラを設定。 `compare CONFIG BASELINE_DIR CANDIDATE_DIR RECEIPT` は実Blender出力を照合し局所トレースとのIoU・不足過剰を比較する。候補の実ID、基準、観測・推定、技術検査と美観判定を分離。S-L02膝のR2は9構造の独立試作。設定画の自動意味認識、関節可動・実荷重・接触以外の全体干渉、不可視形状確定、実腕適合は未対応。既存原本は変更しない。
+
+## 制作時の面数上限撤廃（2026-12-02）
+今後の通常造形は部品別・全体の固定ポリゴン上限なし。過去の面数予算は履歴・比較条件としてのみ保持する。面数を計測・報告し、全Quad・flat・形状品質・原本保護は維持する。ゲーム採用時の性能評価は別工程。
