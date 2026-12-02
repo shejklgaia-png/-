@@ -39,6 +39,7 @@ function syncShoulderDraft(){if(!symmetricPending())return true;const other=oppo
 function attachmentEditPoints(){return symmetricPending()?["arms_l","arms_r"]:[attachmentFocus];}
 function cancelAttachmentDraft(){for(const k of attachmentEditPoints())partAttachmentDraft()[k]={...confirmedAttachment()[k]};if(symmetricPending())symmetricDraftPairs.delete(shoulderPairKey());refreshAttachmentPanel();scheduleAttachmentPreview();}
 let attachmentFocus="torso",attachmentMarkers=true,attachmentReport={},attachmentTimer=0,attachmentRevision=0,attachmentAppliedRevision=-1;
+let commonConnectorReport={};
 const PART_POINTS={torso:ATTACHMENT_KEYS,head:["head"],arms:["arms_l","arms_r"],legs:["legs"],booster:["booster"],weapon_r:["weapon_r"],weapon_l:["weapon_l"]};
 function registeredAttachment(s,v){const values=DB.parts[s]?.[v]?.registered_attachment_mm??{};return Object.fromEntries(PART_POINTS[s].map(k=>[k,{...(values[k]??{x:0,y:0,z:0})}]));}
 function confirmedAttachment(s=slot,v=selected[s]){
@@ -148,7 +149,7 @@ function initAttachmentPanel(rigPanel){
  const all=document.createElement("button");all.type="button";all.textContent="全接続点を0に戻す（未確定）";all.addEventListener("click",()=>{symmetricDraftPairs.delete(shoulderPairKey());for(const key of PART_POINTS[slot])partAttachmentDraft()[key]={x:0,y:0,z:0};refreshAttachmentPanel();scheduleAttachmentPreview()});
  const mirror=document.createElement("button");mirror.type="button";mirror.id="attachmentMirror";mirror.hidden=true;mirror.style.cssText="flex:1 1 100%;min-height:44px";mirror.textContent="左右対称化";mirror.addEventListener("click",mirrorShoulderDraft);
  buttons.append(mirror,confirm,cancel,one,all);panel.append(buttons);rigPanel.prepend(panel);
- window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentReport=e.detail.points||{};const point=attachmentReport[attachmentFocus];attachmentAppliedRevision=Number.isFinite(point?.error_mm)&&point.error_mm<=0.5?e.detail.confirmed_revision:-1;refreshAttachmentPanel()});
+ window.addEventListener("sera-attachment-points",e=>{if(e.detail.owner_slot!==slot||e.detail.owner_variant!==selected[slot]||e.detail.generation!==r24MotionGeneration)return;if(e.detail.confirmed_revision!==attachmentRevision)return;attachmentReport=e.detail.points||{};commonConnectorReport=e.detail.common_connectors||{};refreshPartContext();const point=attachmentReport[attachmentFocus];attachmentAppliedRevision=Number.isFinite(point?.error_mm)&&point.error_mm<=0.5?e.detail.confirmed_revision:-1;refreshAttachmentPanel()});
 }
 
 let radarNear="", thumbnailCache={}, imageCache=new Map(), hiddenVariants=new Set();
@@ -645,6 +646,11 @@ const NAV_LABELS={setup:"基本情報",rig:"全身・接続",icon:"アイコン"
 function refreshPartContext(){
  const picker=$("activePartSelect");if(!picker)return;
  picker.value=slot+"/"+selected[slot];
+ const badge=$("commonConnectorStatus");if(!badge)return;
+ const meta=DB.parts[slot]?.[selected[slot]]?.common_connector;
+ const actual=commonConnectorReport[slot];
+ const count=actual?.variant===selected[slot]?Number(actual.mesh_count)||0:0;
+ badge.textContent=count>0?"共通関節 R02："+count+"メッシュ反映中":meta?.state==="adapter"?"共通関節 R02：組込対象・実描画確認待ち":"共通関節：移行待ち（既存形状）";
 }
 function initMobileWorkspace(){
  const nav=$("intakeTabs");
@@ -659,7 +665,8 @@ function initMobileWorkspace(){
   picker.append(group);
  }
  picker.addEventListener("change",()=>{const [s,v]=picker.value.split("/");if(!DB.parts[s]?.[v])return;rememberDraft();slot=s;selected[s]=v;$("slot").value=s;attachmentReport={};resetDraftForPart();renderPickers();setTab(activeTab);});
- context.append(label,picker);nav.before(context);refreshPartContext();
+ const connector=document.createElement("small");connector.id="commonConnectorStatus";connector.className="helper";connector.setAttribute("aria-live","polite");
+ context.append(label,picker,connector);nav.before(context);refreshPartContext();
  const titles={setup:"基本情報",rig:"全身サイズ・接続位置",stats:"性能・特殊効果",materials:"必要素材",analysis:"性能比較",output:"登録・ChatGPT共有"};
  for(const [name,title] of Object.entries(titles)){const h=document.querySelector('[data-section="'+name+'"] h2');if(h)h.textContent=title;}
  const setup=document.querySelector('[data-section="setup"] .loaded-note');if(setup)setup.textContent="装備名称・設計図ID・部位を設定します。登録済み装備を変更する場合はIDを維持し、登録・共有から一括変更に追加してください。";
