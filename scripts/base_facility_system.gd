@@ -3410,7 +3410,7 @@ func _confirm_selected_prototype() -> void:
         return
     if SeraSave.validation_mode:
         _request_confirmation("検証モード / 製作", SeraSave.validation_craft_text(selected_prototype),
-            _craft_selected_prototype, selected_prototype)
+            _craft_selected_prototype)
     else:
         _request_confirmation("", "",
             _craft_selected_prototype, selected_prototype)
