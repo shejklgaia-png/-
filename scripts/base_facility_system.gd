@@ -2594,41 +2594,46 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     var log: Array = result["log"]
 
     var target := _recovery_panel(modal_actions)
-    _recovery_text(target, "01  /  TARGET SELECT", 15, "#90b9c8", true)
-    _recovery_text(target, str(profile["name"]), 24, "#e1edf0")
+    _recovery_text(target, "01  回収する敵を選択", 18, "#90b9c8")
     var targets := HBoxContainer.new()
     target.add_child(targets)
-    _recovery_button(targets, "ビットタラン", _recovery_select_boss.bind("bittaran"), recovery_boss == "bittaran")
-    _recovery_button(targets, "高出力型", _recovery_select_boss.bind("power_demo"), recovery_boss == "power_demo")
-    _recovery_button(targets, "高熱複合型", _recovery_select_boss.bind("thermal_demo"), recovery_boss == "thermal_demo")
+    for item in [["bittaran", "ビットタラン"], ["power_demo", "高出力型（仮）"], ["thermal_demo", "高熱型（仮）"]]:
+        var boss_id: String = str(item[0])
+        var is_current: bool = recovery_boss == boss_id
+        var choice := _recovery_button(targets, str(item[1]), _recovery_select_boss.bind(boss_id), is_current)
+        if is_current:
+            choice.add_theme_stylebox_override("disabled", LaboSkin.terminal_segment_style("selected"))
+            choice.add_theme_color_override("font_disabled_color", Color("#e3eff3"))
 
     var overview := _recovery_panel(modal_actions, "#83cbd0")
-    _recovery_text(overview, "02  /  RECOVERY ESTIMATE", 15, "#90b9c8", true)
+    _recovery_text(overview, "02  回収結果の予測", 18, "#90b9c8")
     var stats := HBoxContainer.new()
     overview.add_child(stats)
     _recovery_stat(stats, "回収効率", "%.1f%%" % (float(result["efficiency"]) * 100.0), "#e1edf0")
-    _recovery_stat(stats, "追加補正", "+%.1f%%" % (float(result["bonus"]) * 100.0), "#90e0db")
-    _recovery_stat(stats, "基礎100換算", "%d" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
+    _recovery_stat(stats, "報酬増加率", "+%.1f%%" % (float(result["bonus"]) * 100.0), "#90e0db")
+    _recovery_stat(stats, "100個の場合", "%d個" % ScrapRecovery.preview_scrap(100, recovery_boss, recovery_plan), "#e1edf0")
     _recovery_meter(overview, float(result["efficiency"]) * 100.0, "#73c5cc")
-    _recovery_text(overview, "予測値 / 戦闘報酬は未接続", 15, "#a0b8c3")
+    _recovery_text(overview, "シミュレーション中（戦闘報酬には未反映）", 15, "#a0b8c3")
     var overview_actions := HBoxContainer.new()
     overview.add_child(overview_actions)
-    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else "保存状態 / READY", 16, "#90b9c8")
+    var save_status := _recovery_text(overview_actions, recovery_notice if not recovery_notice.is_empty() else "工程を編集・保存できます", 16, "#90b9c8")
     save_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     save_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     save_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    var quick_save := _recovery_button(overview_actions, "SAVE / 保存", _recovery_save, false, 48.0)
+    var quick_save := _recovery_button(overview_actions, "工程を保存", _recovery_save, false, 48.0)
     quick_save.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     quick_save.custom_minimum_size.x = 156.0
 
     var process := _recovery_panel(modal_actions)
     var process_header := HBoxContainer.new()
     process.add_child(process_header)
-    var heading := _recovery_text(process_header, "03  /  PROCESS LINE", 15, "#90b9c8", true)
+    var heading := _recovery_text(process_header, "03  解体する順番", 18, "#90b9c8")
     heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _recovery_text(process_header, "%d/%d   COST %d/%d" % [recovery_plan.size(),
+    _recovery_text(process_header, "工程 %d/%d   コスト %d/%d" % [recovery_plan.size(),
         ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8", true)
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
+    var guide := _recovery_text(process, "上から順に解体  /  ↑↓ 並べ替え  /  × 削除\n工程名をタップで詳細。水色のバーは累計回収量。", 16, "#a0b8c3")
+    guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     for i in range(ScrapRecovery.MAX_STEPS):
         var occupied: bool = i < recovery_plan.size()
         var selected: bool = occupied and recovery_inspect_stage == i
@@ -2640,38 +2645,79 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         serial.custom_minimum_size.x = 40.0
         serial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         if not occupied:
-            var empty := _recovery_text(row, "—  EMPTY SLOT", 19, "#78919e", true)
-            empty.custom_minimum_size.y = 50.0
+            var empty := _recovery_text(row, "＋ 下の工程を選んで追加" if i == recovery_plan.size() else "—  空き枠", 19, "#78919e")
+            empty.custom_minimum_size.y = 42.0
             empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
             continue
         var id: String = str(recovery_plan[i])
         var entry: Dictionary = log[i]
-        var caption: String = "%s  %s\nC%d   回収 +%.1f" % [
-            RECOVERY_CODES[id], ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"], entry["gain"]]
+        var caption: String = "%s  /  コスト%d\n回収 +%.1f" % [
+            ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"], entry["gain"]]
         var inspect := _recovery_button(row, caption, _recovery_inspect.bind(i), false, 58.0)
         inspect.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        if selected:
+            inspect.add_theme_stylebox_override("normal", LaboSkin.terminal_segment_style("selected"))
         for shift in [-1, 1, 0]:
             var button := _recovery_button(row, "↑" if shift == -1 else ("↓" if shift == 1 else "×"),
                 _recovery_change.bind(id, i, shift),
                 shift != 0 and (i + shift < 0 or i + shift >= recovery_plan.size()), 58.0)
             button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
             button.custom_minimum_size.x = 54.0
-        if i < ScrapRecovery.MAX_STEPS - 1:
-            var arrow := _recovery_text(process, "↓", 14, "#78919e")
-            arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        var stage_state: Dictionary = entry["state"]
+        _recovery_meter(stage, float(stage_state["recovered"]), "#73c5cc", 7.0)
+        if selected:
+            var selected_state: Dictionary = stage_state
+            var detail := _recovery_text(stage, "ここまでの回収 %.1f / 100   残留電力 %.0f%%   熱 %.0f%%" % [selected_state["recovered"], float(selected_state["charge"]) * 100.0, float(selected_state["heat"]) * 100.0], 16, "#90e0db")
+            detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            _recovery_text(stage, "内部露出 %.0f%%" % (float(selected_state["exposure"]) * 100.0), 16, "#90e0db")
+
+    var palette := _recovery_panel(modal_actions)
+    _recovery_text(palette, "04  解体工程を追加", 18, "#90b9c8")
+    var add_guide := _recovery_text(palette, "タップで末尾に追加。回収＋は追加した場合の増分（100換算）。", 15, "#a0b8c3")
+    add_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var grid := GridContainer.new()
+    grid.columns = 2
+    grid.add_theme_constant_override("h_separation", 6)
+    grid.add_theme_constant_override("v_separation", 6)
+    palette.add_child(grid)
+    for id in ScrapRecovery.STEPS:
+        var spec: Dictionary = ScrapRecovery.STEPS[id]
+        var used: bool = recovery_plan.has(id)
+        var no_slot: bool = recovery_plan.size() >= ScrapRecovery.MAX_STEPS
+        var over_budget: bool = ScrapRecovery.cost(recovery_plan) + int(spec["cost"]) > ScrapRecovery.BUDGET
+        var status: String = "設定済" if used else ("枠不足" if no_slot else ("コスト不足" if over_budget else str(spec["hint"])))
+        var available: bool = not used and not no_slot and not over_budget
+        var label: String = "%s  C%d" % [spec["name"], spec["cost"]]
+        if available:
+            var candidate: Array = recovery_plan.duplicate()
+            candidate.append(id)
+            var estimate: Dictionary = ScrapRecovery.evaluate(recovery_boss, candidate)
+            var gain: float = (float(estimate["efficiency"]) - float(result["efficiency"])) * 100.0
+            if id == "discharge":
+                status = "残留電力を除去"
+            elif id == "cool":
+                status = "残留熱を除去"
+            else:
+                label += "  +%.1f" % gain
+        var button := _recovery_button(grid, "%s\n%s" % [label, status],
+            _recovery_change.bind(id, -1, 0), not available, 62.0)
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.add_theme_font_size_override("font_size", 18)
+        button.tooltip_text = str(spec["hint"])
+        button.custom_minimum_size.x = 0.0
 
     var state_panel := _recovery_panel(modal_actions)
     var state_header := HBoxContainer.new()
     state_panel.add_child(state_header)
-    var state_title := _recovery_text(state_header, "04  /  RESIDUAL SCAN", 15, "#90b9c8", true)
+    var state_title := _recovery_text(state_header, "05  解体後の残存量", 18, "#90b9c8")
     state_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var state: Dictionary = final_state
     if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
         state = log[recovery_inspect_stage]["state"]
-    _recovery_text(state_header, "FINAL" if recovery_inspect_stage < 0 else "STAGE %02d" % (recovery_inspect_stage + 1), 17, "#90e0db", true)
+    _recovery_text(state_header, "最終結果" if recovery_inspect_stage < 0 else "工程 %02d 後" % (recovery_inspect_stage + 1), 17, "#90e0db")
     if recovery_inspect_stage >= 0:
         _recovery_button(state_panel, "最終状態を表示", _recovery_inspect.bind(-1), false, 44.0)
-    var state_note := _recovery_text(state_panel, "残存量 / 初期量   ・   工程名をタップして途中状態を確認", 15, "#a0b8c3")
+    var state_note := _recovery_text(state_panel, "残存量 / 初期量  ・  工程名をタップすると途中経過を表示", 15, "#a0b8c3")
     state_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var material_grid := GridContainer.new()
     material_grid.columns = 2
@@ -2726,34 +2772,17 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(col, "%s %.0f%%" % ["残留電力" if hazard == "charge" else "残留熱", amount], 18, "#e4b36d")
         _recovery_meter(col, amount, "#e4b36d")
 
-    var palette := _recovery_panel(modal_actions)
-    _recovery_text(palette, "05  /  PROCESS MODULES", 15, "#90b9c8", true)
-    var grid := GridContainer.new()
-    grid.columns = 2
-    grid.add_theme_constant_override("h_separation", 6)
-    grid.add_theme_constant_override("v_separation", 6)
-    palette.add_child(grid)
-    for id in ScrapRecovery.STEPS:
-        var spec: Dictionary = ScrapRecovery.STEPS[id]
-        var used: bool = recovery_plan.has(id)
-        var no_slot: bool = recovery_plan.size() >= ScrapRecovery.MAX_STEPS
-        var over_budget: bool = ScrapRecovery.cost(recovery_plan) + int(spec["cost"]) > ScrapRecovery.BUDGET
-        var status: String = "設定済" if used else ("枠不足" if no_slot else ("コスト不足" if over_budget else str(spec["hint"])))
-        var button := _recovery_button(grid, "%s  %s  C%d\n%s" % [RECOVERY_CODES[id], spec["name"], spec["cost"], status],
-            _recovery_change.bind(id, -1, 0), used or no_slot or over_budget, 72.0)
-        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.add_theme_font_size_override("font_size", 18)
     var footer := _recovery_panel(modal_actions, "#83cbd0")
     var status_text: String = recovery_notice
     if status_text.is_empty():
         status_text = "保存済み工程を編集中" if not recovery_plan.is_empty() else "工程を追加して保存"
     var notice := _recovery_text(footer, status_text, 17, "#90e0db")
     notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _recovery_button(footer, "SAVE  /  工程を保存", _recovery_save, false, 66.0)
+    _recovery_button(footer, "工程を保存", _recovery_save, false, 66.0)
     _recovery_button(footer, "素材一覧", open_facility.bind("STORAGE"), false, 48.0)
     _sync_section_tabs()
     terminal_code.text = "RCV / 01"
-    module_caption.text = "SCRAP RECOVERY / PROCESS CONTROL"
+    module_caption.text = "解体工程設定 / SCRAP RECOVERY"
     module_status.text = "SIMULATION"
     if preserve_scroll:
         call_deferred("_recovery_restore_scroll", scroll_before)
