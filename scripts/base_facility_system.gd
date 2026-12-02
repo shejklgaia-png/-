@@ -2785,25 +2785,25 @@ func _recovery_drag_reset() -> void:
 func _recovery_drag_hit(control: Control, point: Vector2) -> bool:
     return is_instance_valid(control) and control.is_visible_in_tree() and actions_scroll.get_global_rect().has_point(point) and control.get_global_rect().has_point(point)
 
-func _recovery_drag_candidate(id: String, from: int, to: int) -> Array:
+func _recovery_drag_candidate(id: String, source_index: int, to: int) -> Array:
     var candidate: Array = recovery_plan.duplicate()
-    if from >= 0:
-        if from >= candidate.size() or candidate[from] != id:
+    if source_index >= 0:
+        if source_index >= candidate.size() or candidate[source_index] != id:
             return []
-        candidate.remove_at(from)
+        candidate.remove_at(source_index)
     elif candidate.has(id):
         return []
     if to < 0: # explicit return tray; palette pieces cannot be removed
-        return candidate if from >= 0 else []
+        return candidate if source_index >= 0 else []
     candidate.insert(clampi(to, 0, candidate.size()), id)
     return candidate
 
-func _recovery_drag_valid(id: String, from: int, to: int, candidate: Array) -> bool:
-    if from >= 0 and (from >= recovery_plan.size() or recovery_plan[from] != id):
+func _recovery_drag_valid(id: String, source_index: int, to: int, candidate: Array) -> bool:
+    if source_index >= 0 and (source_index >= recovery_plan.size() or recovery_plan[source_index] != id):
         return false
-    if from < 0 and (to < 0 or recovery_plan.has(id)):
+    if source_index < 0 and (to < 0 or recovery_plan.has(id)):
         return false
-    var expected: int = recovery_plan.size() + (1 if from < 0 else (-1 if to < 0 else 0))
+    var expected: int = recovery_plan.size() + (1 if source_index < 0 else (-1 if to < 0 else 0))
     return candidate.size() == expected and ScrapRecovery.sanitize_plan(candidate) == candidate
 
 func _recovery_drag_target(point: Vector2) -> int:
@@ -2853,17 +2853,17 @@ func _recovery_drag_feedback() -> void:
     recovery_drag_ghost.position.x = clampf(recovery_drag_ghost.position.x, 0.0, maxf(0.0, modal.size.x - recovery_drag_ghost.size.x))
     recovery_drag_ghost.position.y = maxf(0.0, recovery_drag_ghost.position.y)
     var id: String = str(recovery_drag_source["id"])
-    var from: int = int(recovery_drag_source["index"])
+    var source_index: int = int(recovery_drag_source["index"])
     var target: int = _recovery_drag_target(recovery_drag_point)
     for i in range(recovery_drop_slots.size()):
         var slot: Button = recovery_drop_slots[i]
         if not is_instance_valid(slot):
             continue
-        var legal: bool = _recovery_drag_valid(id, from, i, _recovery_drag_candidate(id, from, i))
+        var legal: bool = _recovery_drag_valid(id, source_index, i, _recovery_drag_candidate(id, source_index, i))
         slot.modulate = Color("#b0fff0") if legal and target == i else (Color("#f1a29a") if target == i else (Color("#d4f5f0") if legal else Color.WHITE))
     if is_instance_valid(recovery_drop_tray):
-        recovery_drop_tray.modulate = Color("#ffd1a8") if target == -1 and from >= 0 else Color.WHITE
-    var valid: bool = target != -2 and _recovery_drag_valid(id, from, target, _recovery_drag_candidate(id, from, target))
+        recovery_drop_tray.modulate = Color("#ffd1a8") if target == -1 and source_index >= 0 else Color.WHITE
+    var valid: bool = target != -2 and _recovery_drag_valid(id, source_index, target, _recovery_drag_candidate(id, source_index, target))
     recovery_drag_ghost.modulate = Color.WHITE if valid else Color("#c5ccd2")
 
 func _recovery_drag_input(event: InputEvent) -> bool:
@@ -2908,29 +2908,32 @@ func _recovery_drag_input(event: InputEvent) -> bool:
         return false
     if finger != recovery_drag_finger:
         return true
+    if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+        _recovery_drag_reset()
+        return true
     recovery_drag_point = point
     if canceled:
         _recovery_drag_reset()
         return true
     if release:
         var id: String = str(recovery_drag_source["id"])
-        var from: int = int(recovery_drag_source["index"])
+        var source_index: int = int(recovery_drag_source["index"])
         var target: int = _recovery_drag_target(point)
         var moved: bool = recovery_drag_moved
         _recovery_drag_reset()
         if not moved:
-            if from >= 0:
-                _recovery_inspect(from)
+            if source_index >= 0:
+                _recovery_inspect(source_index)
             return true
         if target == -2:
             return true
-        var candidate: Array = _recovery_drag_candidate(id, from, target)
-        if not _recovery_drag_valid(id, from, target, candidate):
+        var candidate: Array = _recovery_drag_candidate(id, source_index, target)
+        if not _recovery_drag_valid(id, source_index, target, candidate):
             return true
         if candidate != recovery_plan:
             recovery_plan = candidate
             recovery_notice = "未保存"
-            recovery_inspect_stage = mini(from, candidate.size() - 1) if target < 0 else mini(target, candidate.size() - 1)
+            recovery_inspect_stage = mini(source_index, candidate.size() - 1) if target < 0 else mini(target, candidate.size() - 1)
             _render_recovery(true)
         return true
     if not recovery_drag_moved and recovery_drag_origin.distance_to(point) >= 10.0:
@@ -3053,7 +3056,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     _recovery_text(process_header, "%d/%d 枠   作業量 %d/%d" % [recovery_plan.size(),
         ScrapRecovery.MAX_STEPS, ScrapRecovery.cost(recovery_plan), ScrapRecovery.BUDGET], 18, "#d4e4e8")
     _recovery_meter(process, 100.0 * float(ScrapRecovery.cost(recovery_plan)) / float(ScrapRecovery.BUDGET), "#e4b36d")
-    var guide := _recovery_text(process, "① → ② → ③ → ④ の順。下のピースをドラッグして配置・並べ替え。背景をなぞるとスクロール。", 16, "#a0b8c3")
+    var guide := _recovery_text(process, "① → ② → ③ → ④ の順。ドラッグで配置・並べ替え。背景でスクロール。作業量は配置上限で、素材消費なし。", 16, "#a0b8c3")
     guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var lane := GridContainer.new()
     lane.columns = 2
@@ -3068,7 +3071,6 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
             recovery_drop_slots.append(empty)
             continue
         var id: String = str(recovery_plan[i])
-        var entry: Dictionary = log[i]
         var stage_plan: Array = recovery_plan.slice(0,i+1)
         var stage_reward: int = ScrapRecovery.preview_scrap(base,recovery_boss,stage_plan)
         var tile := _recovery_piece(lane, id, "%02d  %s\n報酬 %d個まで" % [i + 1, ScrapRecovery.STEPS[id]["name"],stage_reward], _recovery_inspect.bind(i), false, selected)
@@ -3083,7 +3085,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
 
     var palette := _recovery_panel(modal_actions)
     _recovery_text(palette, "04  解体ピースを選択", 18, "#90b9c8")
-    var add_guide := _recovery_text(palette, "上の枠へドラッグ。既存ピースの位置に挿入も可能。表示報酬は末尾に追加した場合。", 15, "#a0b8c3")
+    var add_guide := _recovery_text(palette, "上の枠へドラッグ。既存枠は挿入、空き枠は末尾へ配置。表示報酬は末尾追加時。", 15, "#a0b8c3")
     add_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var grid := GridContainer.new()
     grid.columns = 2
@@ -3111,7 +3113,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     if recovery_inspect_stage >= 0 and recovery_inspect_stage < log.size():
         var index: int = recovery_inspect_stage
         var id: String = str(recovery_plan[index])
-        var detail := _recovery_panel(process, "#83cbd0", 6)
+        var detail := _recovery_panel(modal_actions, "#83cbd0", 6)
         _recovery_text(detail, "%02d  %s  /  コスト%d" % [index + 1, ScrapRecovery.STEPS[id]["name"], ScrapRecovery.STEPS[id]["cost"]], 18, "#90e0db")
         _recovery_text(detail, "累計回収 %.1f / 100   内部露出 %.0f%%" % [state["recovered"], float(state["exposure"]) * 100.0], 16, "#d4e4e8")
         _recovery_meter(detail, float(state["recovered"]), "#73c5cc")
