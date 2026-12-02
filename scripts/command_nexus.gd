@@ -3249,8 +3249,9 @@ func _sera_display() -> void:
     sera_original_transform = rig.transform
     rig.set_process(false)
     rig.set_physics_process(false)
-    if not bool(rig.get("loading_ok")):
-        push_warning("SERA display model failed to initialize")
+    if not bool(rig.get("equipment_display_ready")):
+        push_warning("SERA display equipment failed to initialize")
+        _capture_sera_silhouette(rig)
         return
     var bones: Dictionary = rig.get("bones")
     var bind_positions: Dictionary = rig.get("bind_positions")
@@ -4224,7 +4225,7 @@ func _refresh_equipment_controls() -> void:
         var button: Button = customize_equipment_rows[slot]["panel"]
         var selected_model: String = "A"
         var blocker: Dictionary = {}
-        if sera_display_rig != null and bool(sera_display_rig.get("loading_ok")):
+        if sera_display_rig != null and bool(sera_display_rig.get("equipment_display_ready")):
             selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
@@ -4957,7 +4958,7 @@ func _sync_customization_part_glow() -> void:
     if (CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED and not customize_preview_active
             ) or focused_target != "CUSTOMIZE" or (
             customize_display_mode != 0) or (
-            sera_display_rig == null or not bool(sera_display_rig.get("loading_ok"))):
+            sera_display_rig == null or not bool(sera_display_rig.get("equipment_display_ready"))):
         return
     if customize_selection_material == null:
         var material := StandardMaterial3D.new()
@@ -6958,7 +6959,7 @@ func _capture_customize_body_markers() -> void:
 func _show_customization_preview() -> void:
     if customize_preview_active or cam == null or sera_display_rig == null:
         return
-    if not bool(sera_display_rig.get("loading_ok")):
+    if not bool(sera_display_rig.get("equipment_display_ready")):
         return
     # The same rig starts on its original exhibit stand. Calculate the fitted
     # destination on this frame, then restore its start transform before draw.
