@@ -246,7 +246,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out/"grip_animated.blend"))
 bpy.ops.object.select_all(action="DESELECT")
 for o in scene.objects:
     if o.type in {"MESH","EMPTY"}:o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"grip_animated.glb"),export_format="GLB",use_selection=True,export_yup=True,export_animations=True,export_animation_mode="SCENE",export_extras=True)
+bpy.ops.export_scene.gltf(filepath=str(out/"grip_animated.glb"),export_format="GLB",use_selection=True,export_yup=True,export_animations=True,export_animation_mode="SCENE",export_optimize_animation_size=False,export_extras=True)
 
 # Merge independently exported synchronized channels without altering any mesh/accessor/BIN data.
 # Verify each animated pivot has one rotation channel and common two-second range.
@@ -273,7 +273,34 @@ for anim in original:
         ch=dict(channel);ch["sampler"]+=shift;merged["channels"].append(ch)
 animated={g["nodes"][i].get("name") for i,p in seen if p=="rotation"}
 missing=set(nodes)-animated
-if missing:raise RuntimeError("missing pivot animation: "+str(missing))
+# Constant animated pivots may be omitted by the exporter. Only allow this if
+# the selected target equals its authored neutral value AND the exported node exists.
+# Add an exact constant quaternion channel (from that exported node, in glTF coordinates)
+# using the existing common time accessor; preserve all original mesh/accessor data.
+constant_restored=[]
+if missing:
+    bin_index=next(i for i,(k,_) in enumerate(chunks) if k==0x004E4942)
+    data=bytearray(chunks[bin_index][1])
+    time_acc=merged["samplers"][0]["input"]
+    count=g["accessors"][time_acc]["count"]
+    for name in sorted(missing):
+        if any(abs(math.radians(v)-q)>1e-6 for v,q in zip(pose[name],start[name])):
+            raise RuntimeError("missing nonconstant pivot animation: "+name)
+        matches=[i for i,node in enumerate(g["nodes"]) if node.get("name")==name]
+        if len(matches)!=1:raise RuntimeError("missing/ambiguous exported pivot: "+name)
+        ni=matches[0];node=g["nodes"][ni]
+        if "matrix" in node:raise RuntimeError("constant node matrix cannot be used with TRS animation")
+        quat=node.get("rotation",[0,0,0,1])
+        data.extend(b"\0"*((-len(data))%4))
+        offset=len(data);data.extend(struct.pack("<4f",*quat)*count)
+        vi=len(g["bufferViews"]);g["bufferViews"].append({"buffer":0,"byteOffset":offset,"byteLength":count*16})
+        ai=len(g["accessors"]);g["accessors"].append({"bufferView":vi,"componentType":5126,"count":count,"type":"VEC4"})
+        si=len(merged["samplers"]);merged["samplers"].append({"input":time_acc,"output":ai,"interpolation":"LINEAR"})
+        merged["channels"].append({"sampler":si,"target":{"node":ni,"path":"rotation"}})
+        animated.add(name);constant_restored.append(name)
+    g["buffers"][0]["byteLength"]=len(data)
+    chunks[bin_index]=(0x004E4942,bytes(data))
+if set(nodes)-animated:raise RuntimeError("missing required pivot after constant restoration")
 ranges=[]
 for ch in merged["channels"]:
     a=g["accessors"][merged["samplers"][ch["sampler"]]["input"]]
@@ -286,7 +313,7 @@ j+=b" "*((-len(j))%4)
 chunks[0]=(0x4E4F534A,j)
 body=b"".join(struct.pack("<II",len(data),kind)+data for kind,data in chunks)
 path.write_bytes(struct.pack("<4sII",b"glTF",2,12+len(body))+body)
-(out/"grip_clip_review.json").write_text(json.dumps({"source_animations":len(original),"final_animations":1,"name":"Grip","animated_pivots":sorted(animated),"channels":len(merged["channels"]),"time_ranges":ranges,"binary_chunks_unchanged":True},indent=2))
+(out/"grip_clip_review.json").write_text(json.dumps({"source_animations":len(original),"final_animations":1,"name":"Grip","animated_pivots":sorted(animated),"channels":len(merged["channels"]),"time_ranges":ranges,"binary_chunks_unchanged":not constant_restored,"constant_rotation_channels_restored":constant_restored,"existing_binary_data_unchanged":True},indent=2))
 
 # Same geometry and neutral framing at all sampled poses. Camera follows hand coordinates only.
 scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=20
