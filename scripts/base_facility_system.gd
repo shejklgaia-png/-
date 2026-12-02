@@ -3130,8 +3130,8 @@ func _recovery_fit_touch_targets() -> void:
     var available: float = maxf(0.0,actions_scroll.size.y-fixed_height-12.0)
     var slots: int = recovery_drop_slots.size()
     # Preserve touchable minimums. A very short screen can still scroll.
-    var slot_height: float = 48.0
-    var palette_height: float = 56.0
+    var slot_height: float = 52.0
+    var palette_height: float = 60.0
     var extra: float = maxf(0.0,available-slot_height*slots-palette_height*row_count)
     var palette_first: float = minf(12.0,floorf(extra/float(row_count)))
     palette_height += palette_first
@@ -3319,7 +3319,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 candidate.append(id)
                 var next_bonus: int = _recovery_preview(candidate)-base
                 detail_text = "%s +%d" % [RECOVERY_SHORT_HINTS[id],next_bonus]
-            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,56.0,true)
+            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,60.0,true)
             tile.add_theme_constant_override("icon_max_width",30)
             tile.add_theme_font_size_override("font_size",18 if viewport_width >= 540.0 else 16)
             tile.tooltip_text = str(spec["hint"])
