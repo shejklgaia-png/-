@@ -4226,12 +4226,12 @@ func _refresh_equipment_controls() -> void:
         var button: Button = customize_equipment_rows[slot]["panel"]
         var selected_model: String = ""
         var blocker: Dictionary = {}
-        if sera_display_rig != null and bool(sera_display_rig.get("equipment_display_ready")):
+        if sera_display_rig != null and not (sera_display_rig.call("get_equipment_options", slot) as Array).is_empty():
             selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
         if selected_model.is_empty():
-            button.text = "装備読込エラー"
+            button.text = "装備読込エラー / " + slot
             _layout_equipment_name_underline(slot)
             continue
         if not blocker.is_empty():
