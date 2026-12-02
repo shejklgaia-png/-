@@ -123,11 +123,10 @@ func _mount(key: String) -> Node3D:
     return _anchor(key)
 
 func _source_mount(key: String) -> Node3D:
-    var owner: String = _part_owner(key)
-    var variant: String = str(handler.call("current_for",owner))
-    var external_root := rig.find_child("Candidate_"+owner+"_"+variant+"_"+key,true,false) as Node3D
-    if is_instance_valid(external_root):
-        return external_root
+    if key.begins_with("arms_") and str(handler.call("current_for","arms")) == "C":
+        var f1_root := rig.find_child(key.right(1).to_upper() + "__F1_Root",true,false) as Node3D
+        if is_instance_valid(f1_root):
+            return f1_root
     if key == "head":
         var set_id: String = str(handler.call("current_for","head"))
         if set_id == "E":
