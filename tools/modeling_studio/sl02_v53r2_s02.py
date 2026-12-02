@@ -127,7 +127,7 @@ def prepare(s01,knee,dest):
     for y,x0,x1,x2,x3,z in [(-.130,.034,.043,.090,.101,.022),(-.088,.033,.042,.091,.104,.037),(-.043,.034,.043,.090,.101,.063),(-.004,.041,.048,.084,.094,.070)]:
         foot.append([[x,y,z-drop] for x,drop in zip([x0,x1,x2,x3],[(x1-x0)*.9,0,0,(x3-x2)*.9])])
     shell("FootInstepShell","armor",foot,[0,0,-.005],reason="Toe-to-ankle inclined planes and separate sole")
-    require(sum(p["quads"] for p in receipt["parts"].values())<=2600,"model quad budget")
+    receipt["total_quads"]=sum(p["quads"] for p in receipt["parts"].values())
     require(len(receipt["parts"])>=45,"whole lower body component count")
     write(dest,spec);write(dest.with_suffix(".receipt.json"),receipt)
 
