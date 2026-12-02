@@ -223,6 +223,7 @@ var prior_rotations: Dictionary = {}
 var prior_scales: Dictionary = {}        # uuid -> Quaternion
 var prior_offsets: Dictionary = {}          # uuid -> Vector3
 var loading_ok: bool = false
+var equipment_display_ready: bool = false
 var equipment_guard_transition: float = 0.095
 var equipment_reaction_speed: float = 1.0
 var equipment_damage_scale: float = 1.0
@@ -291,6 +292,11 @@ func _ready() -> void:
     # equipment/warehouse viewers. All selectable sets are shaded on build.
     MaterialShading.apply_to_rig(self)
     EquipmentPaint.apply_to_rig(self)
+    equipment_display_ready = bones.size() > 0
+    for slot in ["head", "torso", "arms", "legs"]:
+        if equipment_handler.call("options_for", slot).is_empty():
+            equipment_display_ready = false
+            push_warning("SERA equipment display missing slot: " + slot)
     loading_ok = (bones.size() > 0 and animations.has(WAIT_CLIP)
         and animations.has(RUN_CLIP) and animations.has(RUN_BACK_CLIP)
         and animations.has(RUN_RIGHT_CLIP) and animations.has(RUN_LEFT_CLIP)
@@ -305,7 +311,7 @@ func _ready() -> void:
         and animations.has(GUARD_CLIP)
         and animations.has(GUARD_REACTION_CLIP) and animations.has(BASH_CLIP))
     if not loading_ok:
-        push_error("Sera hierarchy or animation missing")
+        push_error("Sera hierarchy or animation missing; equipment display ready: " + str(equipment_display_ready))
         return
     _apply_animation(0.0)
     # First frame must already contact the visual floor (no one-frame float).
