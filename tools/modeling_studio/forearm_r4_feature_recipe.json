@@ -1,0 +1,286 @@
+{
+  "name": "Modesta V4.3 R4 - local feature and coupled mounting study",
+  "asset_id": "v43-forearm-r4-proxy-study",
+  "base_asset_id": "v42-forearm-r3-proxy-study",
+  "base_glb_sha256": "6c4345709c7dd2ad6477aea3fcc0da16dbc1994a5f473321c6031464541d5dc8",
+  "base_state_sha256": {
+    "ProximalArmor": "6c041b7fa1e35fe6876169d39dd63be5d05f4da0f4a39a3ea422a483741b2bcc",
+    "DistalArmor": "a9844731d43cde3581f422def1643a8207133e94c665d1ee8f711e9c8ff6325a",
+    "RaisedImpactCap": "2bf2c5b6df35f8c3bcabf5df9e1e359e7fe4d80369e5db5dd5650c8eca6be95b",
+    "ProxyFrame": "9471d1e96b9025f7e4b10ff399cc4097d69a060179c1d5a902ce484ee6484744",
+    "ElbowSaddle": "f4095b7c413c5c1e8679eeb224315e84ba05bd5a68529dbf3b4b45ad6f7d1324",
+    "WristSaddle": "b154217a9e0bb67c1c14866ec4c84d3c5698eefc5bb515957fe089c1bf82ff68",
+    "CapMountA": "6e9edfa87de3d3c851c62737e0d1a661ab060e5d465f0e75227ecf43437cd534",
+    "CapMountB": "13960dffa6de4aa738966b42a9001e88fe16d8aa849e94725f856b11d54a51b3"
+  },
+  "envelope_m": [
+    [
+      -0.07,
+      0.07
+    ],
+    [
+      -0.12,
+      0.12
+    ],
+    [
+      -0.04,
+      0.065
+    ]
+  ],
+  "linked_moves": [
+    {
+      "purpose": "Reduce cap stand-off while retaining the two support upper contact planes",
+      "delta_m": [
+        0,
+        0,
+        -0.005
+      ],
+      "parts": {
+        "RaisedImpactCap": [
+          "V0",
+          "V1",
+          "V2",
+          "V3",
+          "V4",
+          "V5",
+          "V6",
+          "V7",
+          "V8",
+          "V9",
+          "V10",
+          "V11",
+          "V12",
+          "V13",
+          "V14",
+          "V15",
+          "V16",
+          "V17",
+          "V18",
+          "V19",
+          "V20",
+          "V21",
+          "V22",
+          "V23",
+          "V24",
+          "V25",
+          "V26",
+          "V27",
+          "V28",
+          "V29",
+          "V30",
+          "V31",
+          "V32",
+          "V33",
+          "V34",
+          "V35",
+          "V36",
+          "V37",
+          "V38",
+          "V39",
+          "V40",
+          "V41",
+          "V42",
+          "V43",
+          "V44",
+          "V45",
+          "V46",
+          "V47"
+        ],
+        "CapMountA": [
+          "V1",
+          "V2",
+          "V5",
+          "V6"
+        ],
+        "CapMountB": [
+          "V1",
+          "V2",
+          "V5",
+          "V6"
+        ]
+      }
+    }
+  ],
+  "features": [
+    {
+      "part": "ProximalArmor",
+      "face": "F12",
+      "purpose": "左側面の長手方向補強稜線",
+      "rings": [
+        {
+          "offset_m": [
+            0.006,
+            0.007,
+            0.006,
+            0.009
+          ],
+          "rise_m": 0.0035
+        },
+        {
+          "offset_m": [
+            0.002,
+            0.002,
+            0.002,
+            0.002
+          ],
+          "rise_m": 0.001
+        }
+      ]
+    },
+    {
+      "part": "ProximalArmor",
+      "face": "F16",
+      "purpose": "右側面の長手方向補強稜線",
+      "rings": [
+        {
+          "offset_m": [
+            0.006,
+            0.008,
+            0.006,
+            0.007
+          ],
+          "rise_m": 0.0035
+        },
+        {
+          "offset_m": [
+            0.002,
+            0.002,
+            0.002,
+            0.002
+          ],
+          "rise_m": 0.001
+        }
+      ]
+    },
+    {
+      "part": "DistalArmor",
+      "face": "F2",
+      "purpose": "主面の偏心した幅広稜線",
+      "rings": [
+        {
+          "offset_m": [
+            0.005,
+            0.024,
+            0.005,
+            0.028
+          ],
+          "rise_m": 0.004
+        },
+        {
+          "offset_m": [
+            0.002,
+            0.004,
+            0.002,
+            0.004
+          ],
+          "rise_m": 0.002
+        }
+      ]
+    },
+    {
+      "part": "DistalArmor",
+      "face": "F26",
+      "purpose": "手首側へ絞る独立主面補強",
+      "rings": [
+        {
+          "offset_m": [
+            0.005,
+            0.011,
+            0.005,
+            0.012
+          ],
+          "rise_m": 0.003
+        },
+        {
+          "offset_m": [
+            0.0015,
+            0.002,
+            0.0015,
+            0.002
+          ],
+          "rise_m": 0.001
+        }
+      ]
+    },
+    {
+      "part": "DistalArmor",
+      "face": "F12",
+      "purpose": "左側面の局所段差",
+      "rings": [
+        {
+          "offset_m": [
+            0.004,
+            0.004,
+            0.004,
+            0.004
+          ],
+          "rise_m": 0.003
+        }
+      ]
+    },
+    {
+      "part": "DistalArmor",
+      "face": "F16",
+      "purpose": "右側面の局所段差",
+      "rings": [
+        {
+          "offset_m": [
+            0.004,
+            0.004,
+            0.004,
+            0.004
+          ],
+          "rise_m": 0.003
+        }
+      ]
+    },
+    {
+      "part": "RaisedImpactCap",
+      "face": "F14",
+      "purpose": "低い衝撃保護板の主面稜線",
+      "rings": [
+        {
+          "offset_m": [
+            0.003,
+            0.009,
+            0.003,
+            0.012
+          ],
+          "rise_m": 0.003
+        }
+      ]
+    },
+    {
+      "part": "ProxyFrame",
+      "face": "F1",
+      "purpose": "内部フレーム長手補強リブ",
+      "rings": [
+        {
+          "offset_m": [
+            0.03,
+            0.003,
+            0.03,
+            0.003
+          ],
+          "rise_m": 0.003
+        }
+      ]
+    },
+    {
+      "part": "ProxyFrame",
+      "face": "F3",
+      "purpose": "内部フレーム長手補強リブ",
+      "rings": [
+        {
+          "offset_m": [
+            0.03,
+            0.003,
+            0.03,
+            0.003
+          ],
+          "rise_m": 0.003
+        }
+      ]
+    }
+  ]
+}
