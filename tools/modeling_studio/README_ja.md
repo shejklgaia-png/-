@@ -420,3 +420,6 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 
 ## V4.3 原本ID局所造形（R4試作）
 実制作済み成果物のquad_evidence、GLB、checkpoint、resume designを照合してから、`local_feature_edit.py BASE_DIR RECIPE_JSON NEW_DESIGN_JSON` で新規設計を準備する。各辺別のインセット距離と法線方向突出量のリングを指定し、外周の頂点IDと中央面IDを保存しながら四角面だけを追加。linked_movesで関連部品の明示頂点IDを同一変位で移動。旧頂点/面ID、非移動点、平面残差、凸性、外形上限を検査し、既存build.pyで実モデル・証拠を生成する。R4はR3から9面の局所造形と上部装甲/支持部の5mm連動移動。凸平面四角面の外向き突出のみ、任意特徴線・凹部・一般衝突・実腕適合・美観は未保証。旧版保存。ゲームCI/画像生成なし。
+
+## 制作・審査・公開の標準運用 V1
+[PRODUCTION_POLICY_ja.md](PRODUCTION_POLICY_ja.md) を必須とする。新規形状階層V1制作は build.py が production_review.json のpendingテンプレートを生成。既存成果物は `python3 tools/modeling_studio/production_gate.py init OUTPUT` で別途開始可能。最終確認は `python3 tools/modeling_studio/production_gate.py audit OUTPUT --publication-root PORTAL_DOCS --require-ready`。技術、美観、公開、実機、ナレッジの結果を独立記録。試作公開と最終承認は別。後処理で再封印した場合は最終sealに結び付けた新レビューを作る。既存階層ゲート・ユーザー採用承認を置き換えない。V4.4〜V8はロードマップであって実装済みとは扱わない。
