@@ -364,7 +364,8 @@ header .tag{font-size:10px;white-space:nowrap}
 #intakeTabs button.active{color:#10212c;background:var(--ui-accent);border-color:var(--ui-accent);font-weight:750}
 #partContext{display:flex;align-items:center;gap:10px;max-width:1120px;width:100%;margin:0 auto;padding:7px 12px;background:#101e28;border-bottom:1px solid #385363;min-width:0}
 #partContext label{font-size:12px;color:var(--ui-muted);white-space:nowrap}
-#partContext select{flex:1;max-width:100%;width:0;min-height:40px}
+#partContext select{flex:1 1 0;max-width:100%;width:0;min-height:40px}
+#partContext{flex-wrap:wrap}#commonConnectorStatus{flex:0 0 100%;font-size:10px;line-height:1.25;color:var(--ui-muted);margin:0;overflow-wrap:anywhere}
 #intake-main #intake-viewer-card{min-width:0}
 #intake-main #intake-viewer-card .viewer-top{gap:7px;min-width:0}
 #intake-main #intake-viewer-card .viewer-top h2{margin:0;border:0;font-size:14px;padding:0}
