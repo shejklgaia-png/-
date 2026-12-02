@@ -1,0 +1,705 @@
+{
+  "format": "SERA_SHAPE_ROUTER_V53",
+  "source_sha256": "9095855e33fe13e3f5271084b8b6382ac666f08a47be4f67e37d8ca68081a9b6",
+  "reference_kind": "manual_concept_trace",
+  "pixel_scale_m": 0.001,
+  "asset_id": "modesta-v53-sl02-method-study",
+  "name": "V5.3 method router - three selected S-L02 parts",
+  "knowledge_ids": [
+    "2026-12-01-21-modeling-manual-feature-patch",
+    "2026-12-02-manual-calibrated-three-view",
+    "2026-12-02-manual-geometry-cue-routing"
+  ],
+  "cue_basis": "Selected numeric measurements from the actual source image with OpenCV 4.13.0; not a full scan receipt. No image copied.",
+  "materials": {
+    "armor": {
+      "rgb": [
+        0.72,
+        0.75,
+        0.79
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "mechanism": {
+      "rgb": [
+        0.105,
+        0.12,
+        0.14
+      ],
+      "metallic": 0,
+      "roughness": 0.68
+    }
+  },
+  "envelope_m": [
+    [
+      -0.15,
+      0.15
+    ],
+    [
+      -0.16,
+      0.1
+    ],
+    [
+      -0.005,
+      0.68
+    ]
+  ],
+  "max_quads": 100,
+  "review_cameras": {
+    "front": {
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "back": {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "left": {
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "right": {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "top": {
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "bottom": {
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "front_3q": {
+      "direction": [
+        1,
+        -1,
+        0.65
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    },
+    "back_3q": {
+      "direction": [
+        -1,
+        1,
+        0.65
+      ],
+      "target": [
+        0.065,
+        0,
+        0.32
+      ],
+      "ortho_scale": 0.75
+    }
+  },
+  "cues": [
+    {
+      "id": "knee-side",
+      "view": "right",
+      "bbox_px": [
+        716,
+        390,
+        790,
+        460
+      ],
+      "lines": [
+        {
+          "points_px": [
+            [
+              747,
+              400
+            ],
+            [
+              768,
+              413
+            ]
+          ],
+          "length_px": 24.698178070456937
+        },
+        {
+          "points_px": [
+            [
+              736,
+              423
+            ],
+            [
+              752,
+              407
+            ]
+          ],
+          "length_px": 22.627416997969522
+        }
+      ],
+      "circles": [
+        {
+          "center_px": [
+            754.5,
+            425.5
+          ],
+          "radius_px": 15.8,
+          "edge_support": 1
+        }
+      ]
+    },
+    {
+      "id": "thigh-front",
+      "view": "front",
+      "bbox_px": [
+        432,
+        190,
+        541,
+        379
+      ],
+      "lines": [
+        {
+          "points_px": [
+            [
+              512,
+              362
+            ],
+            [
+              538,
+              248
+            ]
+          ],
+          "length_px": 116.92732785794773
+        },
+        {
+          "points_px": [
+            [
+              513,
+              367
+            ],
+            [
+              539,
+              261
+            ]
+          ],
+          "length_px": 109.14210919713801
+        },
+        {
+          "points_px": [
+            [
+              438,
+              302
+            ],
+            [
+              452,
+              376
+            ]
+          ],
+          "length_px": 75.31268153505091
+        },
+        {
+          "points_px": [
+            [
+              462,
+              234
+            ],
+            [
+              512,
+              195
+            ]
+          ],
+          "length_px": 63.411355449950754
+        }
+      ],
+      "circles": [
+        {
+          "center_px": [
+            506.5,
+            301.5
+          ],
+          "radius_px": 22.7,
+          "edge_support": 0.639
+        },
+        {
+          "center_px": [
+            482.5,
+            324.5
+          ],
+          "radius_px": 40.2,
+          "edge_support": 0.514
+        }
+      ]
+    },
+    {
+      "id": "foot-side",
+      "view": "right",
+      "bbox_px": [
+        620,
+        678,
+        813,
+        752
+      ],
+      "lines": [
+        {
+          "points_px": [
+            [
+              653,
+              717
+            ],
+            [
+              694,
+              685
+            ]
+          ],
+          "length_px": 52.009614495783374
+        },
+        {
+          "points_px": [
+            [
+              630,
+              750
+            ],
+            [
+              680,
+              750
+            ]
+          ],
+          "length_px": 50
+        },
+        {
+          "points_px": [
+            [
+              763,
+              709
+            ],
+            [
+              801,
+              682
+            ]
+          ],
+          "length_px": 46.61544808322666
+        },
+        {
+          "points_px": [
+            [
+              755,
+              750
+            ],
+            [
+              801,
+              750
+            ]
+          ],
+          "length_px": 46
+        }
+      ],
+      "circles": [
+        {
+          "center_px": [
+            696.5,
+            718.5
+          ],
+          "radius_px": 32.1,
+          "edge_support": 0.542
+        }
+      ]
+    },
+    {
+      "id": "hip-side",
+      "view": "right",
+      "bbox_px": [
+        723,
+        158,
+        803,
+        241
+      ],
+      "lines": [
+        {
+          "points_px": [
+            [
+              731,
+              203
+            ],
+            [
+              753,
+              226
+            ]
+          ],
+          "length_px": 31.827660925679098
+        },
+        {
+          "points_px": [
+            [
+              759,
+              182
+            ],
+            [
+              784,
+              187
+            ]
+          ],
+          "length_px": 25.495097567963924
+        }
+      ],
+      "circles": [
+        {
+          "center_px": [
+            761.5,
+            200.5
+          ],
+          "radius_px": 23.4,
+          "edge_support": 0.986
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "name": "KneeRotaryStudy",
+      "role": "joint",
+      "material": "mechanism",
+      "observed": [
+        {
+          "view": "right",
+          "detail": "円形の発光境界と外側軸受輪。検出半径15.8pxは内側発光境界であり穴ではない。外輪半径約30pxは目視推定。"
+        },
+        {
+          "view": "front",
+          "detail": "右膝の軸方向幅約79px、左右突起。"
+        }
+      ],
+      "inferred": [
+        "軸X、中心X=.065m、外半径.030m、軸方向幅.079m、12角形。内部穴は確認できないので貫通させない。"
+      ],
+      "cue_regions": [
+        "knee-side"
+      ],
+      "bore_confirmed": false,
+      "geometry": {
+        "axis": "X",
+        "center_m": [
+          0.065,
+          -0.0055,
+          0.3255
+        ],
+        "outer_radius_m": 0.03,
+        "depth_m": 0.079,
+        "sides": 12
+      },
+      "max_quads": 30
+    },
+    {
+      "name": "ThighPlaneStudy",
+      "role": "panel",
+      "material": "armor",
+      "observed": [
+        {
+          "view": "front",
+          "detail": "大腿前装甲の長い外縁・斜め上端、白色主面と側面境界。"
+        },
+        {
+          "view": "right",
+          "detail": "前方に張り出した独立装甲。奥行きと稜線の対応は不確定。"
+        }
+      ],
+      "inferred": [
+        "6頂点の2面構成、奥行き面方向、4mmのY方向厚さは暫定推定。輪郭全体や実接合の再現ではない。"
+      ],
+      "cue_regions": [
+        "thigh-front"
+      ],
+      "feature_lines": [
+        {
+          "id": "outer-slope",
+          "view": "front",
+          "kind": "silhouette_edge",
+          "basis": "manual_visible_trace",
+          "points_px": [
+            [
+              512,
+              362
+            ],
+            [
+              538,
+              248
+            ]
+          ]
+        }
+      ],
+      "geometry": {
+        "outer_vertices_m": {
+          "A": [
+            0.016,
+            -0.078,
+            0.497
+          ],
+          "F": [
+            0.042,
+            -0.078,
+            0.38
+          ],
+          "E": [
+            0.079,
+            -0.078,
+            0.393
+          ],
+          "B": [
+            0.059,
+            -0.078,
+            0.53
+          ],
+          "D": [
+            0.117,
+            -0.05367372262773722,
+            0.503
+          ],
+          "C": [
+            0.095,
+            -0.06009197080291971,
+            0.556
+          ]
+        },
+        "inner_vertices_m": {
+          "A": [
+            0.016,
+            -0.074,
+            0.497
+          ],
+          "F": [
+            0.042,
+            -0.074,
+            0.38
+          ],
+          "E": [
+            0.079,
+            -0.074,
+            0.393
+          ],
+          "B": [
+            0.059,
+            -0.074,
+            0.53
+          ],
+          "D": [
+            0.117,
+            -0.04967372262773723,
+            0.503
+          ],
+          "C": [
+            0.095,
+            -0.05609197080291971,
+            0.556
+          ]
+        },
+        "faces": [
+          [
+            "A",
+            "F",
+            "E",
+            "B"
+          ],
+          [
+            "B",
+            "E",
+            "D",
+            "C"
+          ]
+        ],
+        "feature_edges": [
+          [
+            "B",
+            "E"
+          ]
+        ]
+      },
+      "later_features": [
+        "connected_relief",
+        "blind_pocket"
+      ],
+      "max_quads": 20
+    },
+    {
+      "name": "FootHousingStudy",
+      "role": "housing",
+      "material": "mechanism",
+      "observed": [
+        {
+          "view": "right",
+          "detail": "地面に近い直線足底と前後長。"
+        },
+        {
+          "view": "front",
+          "detail": "足底外幅と高さ。"
+        }
+      ],
+      "inferred": [
+        "底部の3断面と奥行き・左右の隠れ形状は推定。爪先/踵の実構造は未解決。"
+      ],
+      "cue_regions": [
+        "foot-side"
+      ],
+      "feature_lines": [
+        {
+          "id": "sole",
+          "view": "right",
+          "kind": "silhouette_edge",
+          "basis": "manual_visible_trace",
+          "points_px": [
+            [
+              630,
+              750
+            ],
+            [
+              680,
+              750
+            ]
+          ]
+        }
+      ],
+      "geometry": {
+        "rings_m": [
+          [
+            [
+              0.031,
+              -0.137,
+              0.001
+            ],
+            [
+              0.108,
+              -0.137,
+              0.001
+            ],
+            [
+              0.108,
+              0.045,
+              0.001
+            ],
+            [
+              0.031,
+              0.045,
+              0.001
+            ]
+          ],
+          [
+            [
+              0.031,
+              -0.13,
+              0.02
+            ],
+            [
+              0.108,
+              -0.13,
+              0.02
+            ],
+            [
+              0.108,
+              0.049,
+              0.02
+            ],
+            [
+              0.031,
+              0.049,
+              0.02
+            ]
+          ],
+          [
+            [
+              0.037,
+              -0.118,
+              0.034
+            ],
+            [
+              0.101,
+              -0.118,
+              0.034
+            ],
+            [
+              0.101,
+              0.04,
+              0.034
+            ],
+            [
+              0.037,
+              0.04,
+              0.034
+            ]
+          ]
+        ]
+      },
+      "max_quads": 20
+    },
+    {
+      "name": "HipUnresolved",
+      "role": "joint",
+      "material": "mechanism",
+      "observed": [
+        {
+          "view": "right",
+          "detail": "股関節の円形候補のみ。対応する前方部品境界の帰属未確定。"
+        }
+      ],
+      "inferred": [
+        "軸・寸法未確定"
+      ],
+      "cue_regions": [
+        "hip-side"
+      ],
+      "bore_confirmed": false,
+      "geometry": {},
+      "max_quads": 30
+    }
+  ]
+}
