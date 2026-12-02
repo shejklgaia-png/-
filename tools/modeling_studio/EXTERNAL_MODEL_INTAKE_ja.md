@@ -1,0 +1,23 @@
+# 外部3D素材の受入・加工 V1（Tripo等）
+ 
+外部生成のGLBは完成装備ではなく隔離された形状素材とする。ユーザー承認済み原画・元ファイル・編集用OBJ/FBX（存在する場合）を非公開で保全。公開SERAへ素材を無断転送しない。Tripoを利用する場合は正背左右を同一姿勢・縮尺で準備し、Quadを選べる場合は指定する。GLBは三角化されるので元Quadの証明にはしない。
+ 
+## 受入（実装V1）
+Python環境に numpy / trimesh / scipy を用意し、リポジトリルートから実行する。Blenderなしで行えるのは読取・分析だけ。
+ 
+```sh
+python tools/modeling_studio/external_glb_intake.py input.glb /private/intake/report.json
+python tools/modeling_studio/external_glb_intake.py input.glb /private/intake/assigned.json --assignment /private/intake/assignment.json
+```
+ 
+assignment.json は source_sha256 と groups（部品名からcomponent ID配列への対応）を含む。source SHAを固定し、全IDを重複なく割り当てる。報告は頂点、三角面、境界、非多様体、ゼロ面積、各頂点接続グループの元面ID・包絡を記録。元面IDは同じtrimesh版・取込条件の配列に限定し、Blenderの面番号と同一と仮定しない。V1は1メッシュノード限定。穴は開口部の場合もあるため一括で埋めない。接続グループは物理部品と等価ではない。
+ 
+## 加工・審査（既存モデスタへ引継ぎ、未自動化）
+1. 部位候補の割当と原画・多方向比較。部位をまたぐ接続グループは切断候補、独立機構と外装を区別。全身の向き・単位・左右と既存リグを照合。
+2. 正規Blender制作経路で元形状を保持した分割・修復・Quad再構築。GLBの三角面からの無条件ペア化は禁止。原本保全、形状差・法線・境界・面構成をレビュー。パーファク承認ゲートを迂回しない。
+3. R02正本 common_connector_v1/standard_pilot_r02_geometry.json を規格ID・版・ハッシュ付きで参照。首・肩・腰の規格寸法を維持、装甲側でfit。未整備規格は正式登録保留。旧関節の二重描画禁止。
+4. armor / dark_mechanism / lens / emission の素材分離。元画像の色は推定として記録、flat法線・色変更・テクスタ仕様を守る。
+5. 既存AP V4・リグ・可動域・接地・干渉に適合。元リグの生角度を異なる体型へ無条件転用しない。
+6. 最新本編と共通のGodotネイティブ描画による確認、BLEND・GLB・品質証拠取得、形状承認。正式装備登録は別工程。未計測・未承認は blocked。
+ 
+V1は受入CLIのみ。自動切断・修復、Quad再構築、R02嵌合、材質分離、リグ、正式プレビュー、登録は未実装/未実行。既存ゲーム、CI、既存モデルは変更しない。
