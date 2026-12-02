@@ -1272,7 +1272,7 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     prior_rotations.clear()
     prior_offsets.clear()
     prior_scales.clear()
-    var r24_active: bool = equipment_handler != null and bool(equipment_handler.get("r24_motion_active"))
+    var r24_active: bool = equipment_handler != null
     for uid in bones.keys():
         var pivot: Node3D = bones[uid]
         prior_rotations[uid] = pivot.quaternion
