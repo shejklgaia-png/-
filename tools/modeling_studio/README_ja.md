@@ -453,3 +453,8 @@ design_shell.format=SERA_DESIGN_SHELL_V4、quad_authoring.stage=silhouette、空
 
 ## 造形設計図標準 V1（S-L02 Rev.E方式）
 設定画準拠の新規造形では詳細モデリング前に [制作・審査・公開の標準運用](PRODUCTION_POLICY_ja.md) の造形設計図標準 V1 を適用する。原画三面比較と10方向図を同じ編集可能な3D座標から生成し、必要箇所だけを直接修正する。画像生成AI・独立した見せかけの2D図は不可。設計図承認は完成モデル承認と別。
+
+## V5.4 承認設計図ロック（明示Quad経路）
+`python tools/modeling_studio/blueprint_lock.py prepare geometry.json approval.json template.json design.json` を使い、出力と承認JSONを同じ証拠フォルダに置く。テンプレートは SERA_MODELING_STUDIO_V1 の name/materials/review_cameras 等を持ち、partsは空、edit_sessionなし。geometry.json は format=SERA_BLUEPRINT_GEOMETRY_V1, asset_id, revision, units=m, axes=Blender_X_right_Y_back_Z_up, observations, inferences, parts（部品名→material,state。stateは mesh_edit_session.initialize と同形式の頂点V/面F ID・next_vertex/next_face）、任意 connections（a,b=[部品名,頂点ID], tolerance_m）、thickness（a,b,minimum_m）。座標はメートルの共通世界座標。Rev.Eの元JSONは明示的にこの形式へ変換する。開いた面は閉じたQuadへ設計し直し、その版を承認する。
+approval.json: decision=accepted, reviewer, reference（実承認の根拠）, asset_id, revision, geometry_sha256（mesh_edit_session.fingerprintによる正規化JSON SHA256）, edits（部品名→vertices: [V...], faces: [F...], topology: bool）、new_parts（許可済み追加名リスト）、envelope_tolerance_m（0〜0.005）、evidence（source/traces/comparison/multiview/geometry→path,sha256。pathは承認JSONからの相対パス、sha256はファイル実バイト）。承認は外部記録であり署名認証ではない。承認済み実データがない場合はこの経路で完成扱い不可。設計修正は既存edit_session操作へ接続。追加部品も明示meshとID状態を用意。無指定部位は固定。作図原本と承認記録は保存する。
+通常のbuild.pyは blueprint_lock を検出した場合だけ、入力証拠照合→編集後形状拘束→実Blender ID/世界座標照合を実施し、失敗時は停止する。出力は blueprint_inputs/ と blueprint_lock_source/design/actual.json を封印。edit_resume_design.json は同じ出力フォルダで再開できる。既存ジョブに自動適用しない。原画のIoU、全面肉厚、連続可動干渉、美観は別審査。許容値は設計承認ごとに指定し、自動緩和しない。実行・実制作は未検証。
