@@ -47,7 +47,7 @@ def classify(v,polys,origin,scale):
 def separate(v0,polys):
     """Preserve every position and face; only split vertex indices at distinct fans."""
     e=edges(polys); fans=defaultdict(set); incident=defaultdict(set)
-    n=[normal(v0,p) for p in polys]; decisions=[]
+    n=[normal(v0,p) for p in polys]; decisions=[]; targets=set()
     for i,p in enumerate(polys):
         for a in p:incident[a].add(i)
     for key,fs in sorted(e.items()):
@@ -58,7 +58,8 @@ def separate(v0,polys):
             opts=sorted([(n[i].dot(n[j]),i,j) for i,a in fs for j,b in fs if i<j and a!=b],reverse=True)
             best=opts[0] if opts else None
             confident=bool(best and best[0]>=.85 and (len(opts)==1 or best[0]-opts[1][0]>=.12))
-            if confident: pairs=[(best[1],best[2])]
+            if confident:
+                pairs=[(best[1],best[2])];targets.update(key)
             else: pairs=[(fs[0][0],f[0]) for f in fs[1:]]
             decisions.append({"edge":list(key),"incident_faces":[x[0] for x in fs],
                 "candidates":[list(x) for x in opts],"decision":"separate_candidate" if confident else "ambiguous_preserve"})
@@ -66,6 +67,9 @@ def separate(v0,polys):
             for i,j in pairs:connect(fans,(a,i),(a,j))
     v=list(v0); origin=list(range(len(v))); lookup={}
     for a,fs in sorted(incident.items()):
+        if a not in targets:
+            for i in fs:lookup[(a,i)]=a
+            continue
         for k,g in enumerate(groups(fans,[(a,i) for i in fs])):
             idx=a if k==0 else len(v)
             if k: v.append(v0[a].copy());origin.append(a)
@@ -73,8 +77,8 @@ def separate(v0,polys):
     out=[[lookup[(a,i)] for a in p] for i,p in enumerate(polys)]
     # Each source edge can split into multiple index edges, never combine.
     before=diagnosis(polys);after=diagnosis(out)
-    if len(after["nonmanifold_edges"])>len(before["nonmanifold_edges"]) or len(after["winding_conflicts"])>len(before["winding_conflicts"]):
-        return list(v0),list(range(len(v0))),[list(p) for p in polys],decisions,"rejected_regression"
+    if len(after["nonmanifold_edges"])>=len(before["nonmanifold_edges"]) or len(after["winding_conflicts"])>len(before["winding_conflicts"]):
+        return list(v0),list(range(len(v0))),[list(p) for p in polys],decisions,"preserved_no_improvement"
     if any([origin[j] for j in q]!=p for p,q in zip(polys,out)):
         raise ValueError("source polygon mismatch")
     return v,origin,out,decisions,"candidate"
