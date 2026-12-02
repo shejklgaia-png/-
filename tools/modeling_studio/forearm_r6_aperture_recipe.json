@@ -1,0 +1,64 @@
+{
+  "format": "SERA_APERTURE_EDIT_V45",
+  "name": "Modesta V4.5 R6 - real aperture and blind recess study",
+  "asset_id": "v45-forearm-r6-proxy-study",
+  "base_asset_id": "v44-forearm-r5-proxy-study",
+  "base_glb_sha256": "6953959d4e9c8542fc4b3e9b6a7cba64137b62d343e8ef762be555468f8e206b",
+  "base_state_sha256": {
+    "ProximalArmor": "2d3002690c2d0219a22d03f8e4b75c5f9d75c646e63ec6e8dfc34b7d0c3f8262",
+    "DistalArmor": "f1705eaaaf29ccc3c3e994064096301b7ec8f194ae00ade09e5b57809f61fec6",
+    "RaisedImpactCap": "2294f670511e675799b076364d762554ba54365477fa6b46c61e3c2c1534305f",
+    "ProxyFrame": "8db9d16955350bbd92c0466d894a424bfda8d9d6b02682a1e1807a0c55770428",
+    "ElbowSaddle": "f4095b7c413c5c1e8679eeb224315e84ba05bd5a68529dbf3b4b45ad6f7d1324",
+    "WristSaddle": "b154217a9e0bb67c1c14866ec4c84d3c5698eefc5bb515957fe089c1bf82ff68",
+    "CapMountA": "21bb98c8782ed81c64758104cfe2175b449a051dda4c12b60e44bbccd89d6324",
+    "CapMountB": "776bbc3d6324911755e1c206c98f6807c8fb5795b5298fd8bfe1741301e0cb89"
+  },
+  "envelope_m": [
+    [
+      -0.07,
+      0.07
+    ],
+    [
+      -0.12,
+      0.12
+    ],
+    [
+      -0.04,
+      0.065
+    ]
+  ],
+  "max_quads": 270,
+  "operations": [
+    {
+      "kind": "through",
+      "part": "DistalArmor",
+      "outer_face": "F26",
+      "backing_face": "F32",
+      "rectangle_xy_m": [
+        -0.004,
+        0.008,
+        0.084,
+        0.096
+      ],
+      "min_margin_m": 0.0015,
+      "purpose": "手首側の実貫通開口。支持部と接合輪郭を保持し内部空間へ開く。"
+    },
+    {
+      "kind": "pocket",
+      "part": "DistalArmor",
+      "outer_face": "F14",
+      "backing_face": "F20",
+      "rectangle_xy_m": [
+        -0.02,
+        0.02,
+        0.05,
+        0.057
+      ],
+      "min_margin_m": 0.003,
+      "depth_z_m": 0.0015,
+      "min_remaining_wall_m": 0.0025,
+      "purpose": "横長の凹部を主面へ形成し残存肉厚を保持する。"
+    }
+  ]
+}
