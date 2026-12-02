@@ -2464,6 +2464,7 @@ func open_facility(key: String) -> void:
     match key:
         "SCRAP_COLLECTOR":
             recovery_drafts.clear()
+            recovery_target_drafts.clear()
             _recovery_select_boss("bittaran", true)
         "SMELTER":
             _show_conversion(1)
@@ -2496,7 +2497,7 @@ func _recovery_select_boss(boss: String, opening: bool = false) -> void:
     recovery_gear_goal = str(draft.get("gear","")) if SeraSave.validation_mode else ""
     recovery_plan = ScrapRecovery.sanitize_plan(recovery_drafts.get(boss, SeraSave.get_scrap_recovery_plan(boss)))
     recovery_inspect_stage = -1
-    recovery_notice = "未保存" if recovery_plan != SeraSave.get_scrap_recovery_plan(boss) else ""
+    recovery_notice = "未保存" if recovery_plan != SeraSave.get_scrap_recovery_plan(boss) or (SeraSave.validation_mode and draft != saved_target) else ""
     _render_recovery()
 
 func _recovery_change(id: String, index: int, shift: int) -> void:
@@ -2801,6 +2802,7 @@ var recovery_drag_finger: int = -2 # -2 idle, -1 mouse, >=0 touch
 var recovery_drag_origin := Vector2.ZERO
 var recovery_drag_point := Vector2.ZERO
 var recovery_drag_ghost: PanelContainer
+var recovery_drag_reward_label: Label
 var recovery_drag_moved: bool = false
 var recovery_drag_scroll_fraction: float = 0.0
 
@@ -2821,6 +2823,7 @@ func _recovery_drag_reset() -> void:
         recovery_drag_ghost.hide()
         recovery_drag_ghost.queue_free()
     recovery_drag_ghost = null
+    recovery_drag_reward_label = null
     recovery_drag_source = {}
     recovery_drag_finger = -2
     recovery_drag_moved = false
@@ -2885,7 +2888,11 @@ func _recovery_drag_start_ghost() -> void:
     icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
     row.add_child(icon)
-    _recovery_text(row, str(ScrapRecovery.STEPS[id]["name"]), 19, "#e1edf0")
+    var ghost_text := VBoxContainer.new()
+    ghost_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_child(ghost_text)
+    _recovery_text(ghost_text, str(ScrapRecovery.STEPS[id]["name"]), 19, "#e1edf0")
+    recovery_drag_reward_label = _recovery_text(ghost_text,"配置先を選択",17,"#90e0db")
     var source: Button = recovery_drag_source["button"] as Button
     source.modulate = Color(0.55, 0.65, 0.7, 0.65)
 
@@ -2909,6 +2916,12 @@ func _recovery_drag_feedback() -> void:
         recovery_drop_tray.modulate = Color("#ffd1a8") if target == -1 and source_index >= 0 else Color.WHITE
     var valid: bool = target != -2 and _recovery_drag_valid(id, source_index, target, _recovery_drag_candidate(id, source_index, target))
     recovery_drag_ghost.modulate = Color.WHITE if valid else Color("#c5ccd2")
+    if is_instance_valid(recovery_drag_reward_label):
+        if valid:
+            var candidate: Array = _recovery_drag_candidate(id,source_index,target)
+            recovery_drag_reward_label.text = "報酬 %d → %d個" % [_recovery_preview(recovery_plan),_recovery_preview(candidate)]
+        else:
+            recovery_drag_reward_label.text = "配置先を選択"
 
 func _recovery_drag_input(event: InputEvent) -> bool:
     if page != "recovery" or active_key != "SCRAP_COLLECTOR" or not is_menu_open():
@@ -3083,7 +3096,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 _recovery_text(deficit_grid,"%s 不足%d" % [BaseMaterials.display_name(family_id+"_low"),deficit],16,"#e4b36d" if deficit>0 else "#90e0db")
             var deficit_note := _recovery_text(overview,"不足数は精製2:1の下位換算。固有素材・EP・実際の製作可否はLABOで確認。",15,"#a0b8c3")
             deficit_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    var intro := _recovery_text(overview, "次の討伐の基礎報酬に加算。他の素材や固有素材は変化しません。", 16, "#a0b8c3")
+    var intro := _recovery_text(overview, "選んだ1系統のみ最大2個追加。通常報酬・固有素材は減りません。" if SeraSave.validation_mode else "基礎報酬に加算する参考計算。他の素材や固有素材は変化しません。", 16, "#a0b8c3")
     intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     if not live:
         var sample := _recovery_text(overview, "参考計算：基礎%d個の場合（この対象・モードの報酬には未反映）" % base,16,"#e4b36d")
@@ -3107,7 +3120,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
     var goal_text := _recovery_text(overview,"目標達成" if predicted >= goal else "目標まであと %d個（回収率 %.0f%% が必要）" % [goal-predicted,needed],18,"#90e0db" if predicted>=goal else "#e4b36d")
     goal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _recovery_meter(overview,efficiency / needed * 100.0,"#73c5cc",12)
-    var threshold := _recovery_text(overview,"回収率 %.1f%%  /  目標 %.0f%%" % [efficiency,needed],15,"#a0b8c3")
+    var threshold := _recovery_text(overview,"目的素材の回収指標 %.1f%% / 目標 %.0f%%" % [efficiency,needed],15,"#a0b8c3")
     threshold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var current := _recovery_text(overview,("次の討伐に適用：%s %d個 (+%d)" if live else "保存済み参考値：%s %d個 (+%d)") % [BaseMaterials.display_name(saved_family+"_low"),saved,int(saved_receipt["count"])],18,"#e1edf0")
     if SeraSave.validation_mode and int(saved_receipt.get("version",1))==1:
