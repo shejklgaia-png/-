@@ -2710,7 +2710,7 @@ func _recovery_piece_icon(key: String) -> Texture2D:
     return texture
 
 func _recovery_piece(parent: Control, key: String, caption: String, action: Callable,
-        disabled: bool = false, selected: bool = false, height: float = 82.0) -> Button:
+        disabled: bool = false, selected: bool = false, height: float = 82.0, compact: bool = false) -> Button:
     var button := _recovery_button(parent, caption, action, disabled, height)
     button.icon = _recovery_piece_icon(key)
     button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -2732,6 +2732,17 @@ func _recovery_piece(parent: Control, key: String, caption: String, action: Call
     style.content_margin_top = 5.0
     style.content_margin_bottom = 5.0
     button.add_theme_stylebox_override("disabled" if disabled else "normal", style)
+    if compact:
+        button.add_theme_constant_override("h_separation",3)
+        button.add_theme_constant_override("icon_max_width",24)
+        button.add_theme_font_size_override("font_size",16 if get_viewport().get_visible_rect().size.x < 540.0 else 17)
+        for state_name in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+            var compact_style := button.get_theme_stylebox(state_name).duplicate() as StyleBox
+            compact_style.content_margin_left = 5.0
+            compact_style.content_margin_right = 3.0
+            compact_style.content_margin_top = 2.0
+            compact_style.content_margin_bottom = 2.0
+            button.add_theme_stylebox_override(state_name,compact_style)
     return button
 
 func _recovery_blocks(parent: Control, value: float, tint: String) -> void:
@@ -3039,7 +3050,7 @@ func _recovery_drag_tick(delta: float) -> void:
 # Portrait workbench: short labels, no prose in the drag area, and settings /
 # diagnostics are separate views. All three use the existing native scroll.
 const RECOVERY_SHORT_NAMES = {"scrap":"スクラップ","alloy":"金属","electronics":"電子部品","organic":"有機素材"}
-const RECOVERY_SHORT_HINTS = {"discharge":"電子を保護","cool":"有機を保護","cut":"内部を露出","joint":"関節を回収","precision":"内部材を回収","crush":"廃材にする","sort":"破片を回収"}
+const RECOVERY_SHORT_HINTS = {"discharge":"電子保護","cool":"有機保護","cut":"内部露出","joint":"関節回収","precision":"内部回収","crush":"廃材化","sort":"破片回収"}
 
 func _recovery_view_open(view: String) -> void:
     recovery_view = view
@@ -3220,41 +3231,54 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(overview,saved_line,16,"#e4b36d" if dirty or not live else "#90e0db")
         var process := _recovery_panel(modal_actions,"#55798a",7)
         _recovery_text(process,"02  解体順   %d/4   作業 %d/9" % [recovery_plan.size(),ScrapRecovery.cost(recovery_plan)],19,"#90b9c8")
-        var lane := _recovery_grid(process)
+        # One vertical column: top-to-bottom is the actual execution order.
+        var lane := _recovery_grid(process,1)
+        var lane_width: float = minf(300.0,get_viewport().get_visible_rect().size.x * 0.72)
+        lane.custom_minimum_size.x = lane_width
+        lane.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        lane.add_theme_constant_override("v_separation",3)
         for i in range(ScrapRecovery.MAX_STEPS):
             if i >= recovery_plan.size():
-                var empty := _recovery_piece(lane,"empty","%d  空き枠" % (i+1),Callable(),true,false,60.0)
+                var empty := _recovery_piece(lane,"empty","%d  空き枠" % (i+1),Callable(),true,false,42.0,true)
                 recovery_drop_slots.append(empty)
                 continue
             var id: String = str(recovery_plan[i])
             var stage_reward: int = _recovery_preview(recovery_plan.slice(0,i+1))-base
-            var tile := _recovery_piece(lane,id,"%d  %s\n追加 +%d" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,60.0)
+            var tile := _recovery_piece(lane,id,"%d  %s   +%d" % [i+1,ScrapRecovery.STEPS[id]["name"],stage_reward],_recovery_inspect.bind(i),false,recovery_inspect_stage==i,42.0,true)
             recovery_drop_slots.append(tile)
             _recovery_drag_register(tile,id,i)
         var selected_stage: bool = recovery_inspect_stage>=0 and recovery_inspect_stage<recovery_plan.size()
         var tray := _recovery_button(process,"選択を外す / ここへ戻す" if selected_stage else "ここへ戻すと取り外し",_recovery_remove_selected,false,38.0)
         recovery_drop_tray = tray
+        tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        tray.custom_minimum_size.x = lane_width
         tray.add_theme_font_size_override("font_size",16)
         var palette := _recovery_panel(modal_actions,"#55798a",7)
         _recovery_text(palette,"03  工程を追加",19,"#90b9c8")
         _recovery_text(palette,"タップで追加・ドラッグで並べ替え",16,"#a0b8c3")
-        var pieces := _recovery_grid(palette)
+        # Seven compact pieces fit in two rows at the 720px design width.
+        # On narrower viewports reduce columns instead of clipping captions.
+        var viewport_width: float = get_viewport().get_visible_rect().size.x
+        var palette_columns: int = 4 if viewport_width >= 680.0 else (3 if viewport_width >= 460.0 else 2)
+        var pieces := _recovery_grid(palette,palette_columns)
+        pieces.add_theme_constant_override("h_separation",4)
+        pieces.add_theme_constant_override("v_separation",4)
         for step in ScrapRecovery.STEPS:
             var id: String = str(step)
             var spec: Dictionary = ScrapRecovery.STEPS[id]
             var used: bool = recovery_plan.has(id)
             var available: bool = not used and recovery_plan.size()<ScrapRecovery.MAX_STEPS and ScrapRecovery.cost(recovery_plan)+int(spec["cost"])<=ScrapRecovery.BUDGET
-            var detail_text: String = "配置済" if used else ("枠・作業量不足" if not available else "")
+            var detail_text: String = "配置済" if used else ("配置不可" if not available else "")
             if available:
                 var candidate: Array = recovery_plan.duplicate()
                 candidate.append(id)
                 var next_bonus: int = _recovery_preview(candidate)-base
                 detail_text = "%s +%d" % [RECOVERY_SHORT_HINTS[id],next_bonus]
-            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,64.0)
+            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,56.0,true)
             tile.tooltip_text = str(spec["hint"])
             if available:
                 _recovery_drag_register(tile,id,-1)
-        _recovery_text(palette,"右の数値は追加後の回収個数。",15,"#a0b8c3")
+        _recovery_text(palette,"+数値：追加後の回収個数",15,"#a0b8c3")
     _sync_section_tabs()
     terminal_code.text = "RCV / 01"
     module_caption.text = "SCRAP RECOVERY"
