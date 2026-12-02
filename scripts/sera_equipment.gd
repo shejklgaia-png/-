@@ -195,7 +195,10 @@ func refresh_r24_motion() -> void:
         r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
     var needs_fit: bool = preview_attachment_owners is Dictionary
     for owner in owners:
-        for value in (owners[owner] as Dictionary).values():
+        for key in (owners[owner] as Dictionary):
+            if r24_motion_active and owner == "torso" and key in ["arms_l","arms_r"]:
+                continue # Already resolved by the R24 controller.
+            var value: Variant = owners[owner][key]
             if value is Vector3 and not value.is_zero_approx():
                 needs_fit = true
     if needs_fit:

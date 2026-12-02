@@ -37,7 +37,7 @@ func _node(rig: Node3D, path: String) -> Node3D:
 
 func _anchor(rig: Node3D, handler: RefCounted, key: String) -> Node3D:
     if key == "booster":
-        var variant: String = handler.current_for(key)
+        var variant: String = str(handler.call("current_for",key))
         if variant == "C":
             return handler.get("bst_anchor") as Node3D
         return rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + variant) as Node3D
@@ -67,7 +67,7 @@ func _targets(rig: Node3D, handler: RefCounted, key: String, anchor: Node3D) -> 
                 var thigh := _node(rig,"Waist/" + prefix + side)
                 if is_instance_valid(thigh):
                     result.append(thigh)
-        for raw in handler.visible_meshes_for("legs"):
+        for raw in handler.call("visible_meshes_for","legs"):
             var piece := raw as Node3D
             var covered := false
             for root in result:
@@ -83,7 +83,7 @@ func _targets(rig: Node3D, handler: RefCounted, key: String, anchor: Node3D) -> 
     elif key.begins_with("weapon_"):
         # The actual weapon subtree (not the entire hand) includes authored FX.
         # Katana has a separate opposite-arm sheath; direct AP is not enabled.
-        for raw in handler.visible_meshes_for(key):
+        for raw in handler.call("visible_meshes_for",key):
             var root := raw as Node3D
             while is_instance_valid(root) and root.get_parent() != anchor and anchor.is_ancestor_of(root):
                 root = root.get_parent_node_3d()
@@ -113,7 +113,7 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         var anchor := _anchor(rig,handler,key)
         if not is_instance_valid(anchor):
             continue
-        if key.begins_with("weapon_") and not handler.two_handed_blocker(key).is_empty():
+        if key.begins_with("weapon_") and not (handler.call("two_handed_blocker",key) as Dictionary).is_empty():
             continue
         var inherited: Vector3 = Vector3.ZERO
         if key.begins_with("weapon_"):
@@ -134,16 +134,16 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         if r24 and key.begins_with("arms_"):
             # R24 has already applied its registered torso socket correction.
             # Compare against that actual fitted socket; never add it twice.
-            socket = handler.get_r24_shoulder_frame(key)
+            socket = handler.call("get_r24_shoulder_frame",key)
         var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
         if r24 and key.begins_with("arms_") and child_offset.is_zero_approx():
             # Preserve the existing approved shoulder pose exactly.
             delta = inherited
         var targets: Array[Node3D] = []
-        if not delta.is_zero_approx() or report_frames:
+        if not delta.is_zero_approx() or not inherited.is_zero_approx() or report_frames:
             targets = _targets(rig,handler,key,anchor)
         # Two-handed Katana requires a distinct drawn/sheath contract.
-        var unsupported: bool = key.begins_with("weapon_") and handler.current_for(key) == "K"
+        var unsupported: bool = key.begins_with("weapon_") and str(handler.call("current_for",key)) == "K"
         if unsupported:
             delta = inherited
             targets.clear()
