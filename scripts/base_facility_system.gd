@@ -3147,10 +3147,10 @@ func _recovery_drag_tick(delta: float) -> void:
 const RECOVERY_SHORT_NAMES = {"scrap":"スクラップ","alloy":"金属","electronics":"電子部品","organic":"有機素材"}
 # Always-visible effects, independent of the current reward or availability.
 const RECOVERY_SHORT_HINTS = {
-    "discharge":"電子の電力損失減",
-    "cool":"有機の熱損失軽減",
-    "cut":"金属回収・内部露出",
-    "joint":"露出関節を金属回収",
+    "discharge":"精密解体の電子保護",
+    "cool":"熱から有機材を保護",
+    "cut":"装甲回収・内部露出",
+    "joint":"関節から金属回収",
     "precision":"金属/電子/有機回収",
     "crush":"廃材化・精密材消失",
     "sort":"破片をスクラップ化"
