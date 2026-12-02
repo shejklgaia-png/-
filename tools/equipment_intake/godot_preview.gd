@@ -507,7 +507,8 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    handler.call("refresh_r24_motion")
+    if view_mode == "body":
+        handler.call("refresh_r24_motion")
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()
