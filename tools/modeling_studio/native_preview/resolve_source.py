@@ -15,6 +15,20 @@ def api(path):
 def main():
     req=json.loads(Path("tools/modeling_studio/native_preview/request.json").read_text())
     assert req["format"]=="SERA_NATIVE_PREVIEW_REQUEST_V1"
+    if req.get("source_kind")=="local_candidate_glb":
+        import gzip
+        assert req["publication_authorized"] is True and req["approval_state"]=="pending" and req["candidate_status"]=="UNAPPROVED-REVIEW-ONLY"
+        assert req["project"]=="tripo-sera" and req["model_version"]=="V6-1" and req["preview_version"]=="V6-1-N1"
+        path=Path("tools/modeling_studio/native_preview/inputs/tripo-v61-overlay.glb.gz")
+        packed=path.read_bytes()
+        assert hashlib.sha256(packed).hexdigest()==req["source_compressed_sha256"]
+        data=gzip.decompress(packed)
+        assert data[:4]==b"glTF" and hashlib.sha256(data).hexdigest()==req["source_model_sha256"]
+        root=Path(os.environ["RUNNER_TEMP"])
+        (root/"source.glb").write_bytes(data)
+        (root/"resolved-request.json").write_text(json.dumps(req,indent=2)+"\n")
+        print("Resolved explicitly authorized diagnostic GLB",req["source_model_sha256"])
+        return
     repo=os.environ["GITHUB_REPOSITORY"]
     root=Path(os.environ["RUNNER_TEMP"])
     run_id=int(req["source_run_id"])
