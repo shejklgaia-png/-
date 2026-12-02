@@ -1,5 +1,6 @@
 extends RefCounted
-## Intake-only candidate. Never persisted by the game catalog.
+## Shared native F1 arm articulation. Equipment handler owns activation;
+## candidate-only rigs are never persisted to game saves.
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
 var rig: Node3D
 var nodes: Dictionary = {}
@@ -25,6 +26,8 @@ func _v(raw: Array) -> Vector3:
 
 func setup(target: Node3D, handler: RefCounted) -> void:
     rig = target
+    if valid:
+        return
     if not FileAccess.file_exists(SOURCE):
         push_warning("A03 bundled source missing: " + SOURCE)
         return
@@ -72,6 +75,12 @@ func setup(target: Node3D, handler: RefCounted) -> void:
             mesh.mesh = surface.commit()
             mesh.material_override = mats.get(p.get("material","frame"))
             mesh.visible = false
+            mesh.set_meta("sera_equipment_slot","arms")
+            mesh.set_meta("sera_equipment_set","C")
+            mesh.set_meta("sera_paint_region_id",id)
+            mesh.set_meta("sera_paint_material_id",str(p.get("material","frame")))
+            mesh.set_meta("sera_graphics_outline_category","part")
+            mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             node = mesh
             meshes.append(mesh)
         else:
@@ -98,6 +107,11 @@ func setup(target: Node3D, handler: RefCounted) -> void:
     set_c["arms"] = meshes
     available["C"] = set_c
     valid = true
+
+func connector(side: String) -> Node3D:
+    if not valid or side not in ["L","R"]:
+        return null
+    return nodes.get(_source_side(side) + "__F1_Root") as Node3D
 
 func set_size(value: float) -> void:
     scale_percent = clampf(value,0.25,4.0)

@@ -197,14 +197,16 @@ def reference_database() -> dict:
     bst.update(model_name="BST-S01 R03", candidate=False,
         preview_glb_sha256=bst_glb_sha,
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
-    # A03 is native intake-only; do not register it in the production catalog.
+    # A03 remains candidate-only until its production catalog entry is approved.
     f1_path = "tools/modeling_studio/f1_mechanical_r31_bilateral.json"
     f1_raw = (ROOT / f1_path).read_bytes()
     f1 = json.loads(f1_raw)
-    parts["arms"]["C"] = dict(blueprint_id="A03", name="F1 MECHANICAL R31", path=f1_path,
-        sha256=hashlib.sha256(f1_raw).hexdigest(), commit=commit, model_name=f1["name"],
-        element_count=len(f1["parts"]), candidate=True, preview_kind="native_candidate")
-    profiles["arms"]["C"] = dict(profiles["arms"]["A"])
+    if "C" not in parts["arms"]:
+        parts["arms"]["C"] = dict(blueprint_id="A03", name="F1 MECHANICAL R31", path=f1_path,
+            sha256=hashlib.sha256(f1_raw).hexdigest(), commit=commit, model_name=f1["name"],
+            element_count=len(f1["parts"]), candidate=True, preview_kind="native_candidate")
+        profiles["arms"]["C"] = dict(profiles["arms"]["A"])
+    parts["arms"]["C"]["attachment_frame_revision"] = "f1_socket_v1"
     return dict(profiles=profiles, shares=shares, parts=parts, source=parts["head"]["D"],
                 release={"commit": commit, "candidate_mode": "bundled_a03", "candidate_blueprint": "A03"})
 

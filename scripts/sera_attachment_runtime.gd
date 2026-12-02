@@ -167,6 +167,14 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             continue
         var plug := Fit.fitted_frame(rig,anchor.global_position,anchor.global_basis)
         var socket := Fit.fitted_frame(rig,anchor.global_position,parent_axis.global_basis)
+        var source_kind: String = "native_mount_v1"
+        if key.begins_with("arms_"):
+            var f1_root := handler.call("get_f1_connector",key) as Node3D
+            if is_instance_valid(f1_root):
+                # Use the real fitted F1 root for its child AP; shoulder bone
+                # remains the movable root, so both arm and weapon inherit.
+                plug = Fit.fitted_frame(rig,f1_root.global_position,f1_root.global_basis)
+                source_kind = "f1_socket_v1"
         var parent_offset: Vector3 = Vector3.ZERO if key == "torso" else _offset(owners,"torso",key)
         var child_offset := _offset(owners,_owner(key),key)
         if r24 and key.begins_with("arms_"):
@@ -186,7 +194,7 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
         shifts[key] = delta
         if report_frames and not targets.is_empty():
             measurements[key] = {"socket":socket,"plug":plug,"parent_offset":parent_offset,"child_offset":child_offset,
-                "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position)}
+                "inherited":inherited,"target":targets[0],"before":rig.to_local(targets[0].global_position),"source_kind":source_kind}
         for target in targets:
             if not is_instance_valid(target):
                 continue

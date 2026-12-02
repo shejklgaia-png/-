@@ -104,7 +104,7 @@ function refreshAttachmentPanel(){
  const report=attachmentReport[attachmentFocus];
  const coord=v=>v?"X "+v.x+" / Y "+v.y+" / Z "+v.z+" mm":"未取得";
  $("attachmentReference").textContent="ワールド確定点: "+coord(report?.reference_mm)+" ｜ 編集点: "+coord(report?.position_mm);
- $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+({model_socket:"モデル原点",native_mount_v1:"本編共通装着基準",katana_drawn_v1:"刀：右手・抜刀",katana_sheathed_v1:"刀：左前腕・納刀"}[report.source_kind]??"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
+ $("attachmentError").textContent=Number.isFinite(report?.error_mm)?("装着誤差 "+report.error_mm.toFixed(2)+" mm ｜ "+({model_socket:"モデル原点",native_mount_v1:"本編共通装着基準",f1_socket_v1:"F1実肩接続基準",katana_drawn_v1:"刀：右手・抜刀",katana_sheathed_v1:"刀：左前腕・納刀"}[report.source_kind]??"標準装着基準（暫定）")+" ｜ 受側 "+coord(report.socket_mm)+" / パーツ側 "+coord(report.plug_mm)):"接続点の照合未取得";
 }
 function scheduleAttachmentPreview(){
  // Coalesce touch events to one update per animation frame, without re-equipping.

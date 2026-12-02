@@ -2,8 +2,6 @@ extends Node3D
 ## SERA equipment authoring viewer. Runs unchanged in Android GL Compatibility
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
-const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
-var f1 := F1Candidate.new()
 var f1_size: float = 1.0
 const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
@@ -137,6 +135,7 @@ func _ready() -> void:
     orbit.add_child(center)
     rig = RigScript.new()
     rig.name = "SeraRig"
+    rig.set_meta("sera_intake_candidates",true)
     center.add_child(rig)
     await get_tree().process_frame
     if not bool(rig.get("loading_ok")):
@@ -156,8 +155,8 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = "A"
-    f1.setup(rig,handler)
-    if not f1.valid:
+    var f1: RefCounted = handler.call("get_f1_motion_controller")
+    if f1 == null or not bool(f1.get("valid")):
         push_warning("A03 bundled model unavailable; other equipment remains available")
     attachments.setup(rig,handler)
     # Defer the motion bank until a motion is requested; startup remains a standing pose.
@@ -433,7 +432,6 @@ func _process(delta: float) -> void:
                 r24_motion_phase = 1.0
     attachments.restore()
     _sample_r24_motion()
-    f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.apply()
     r24_motion_report_clock += delta
     if r24_motion_report_clock >= 0.125 or not r24_motion_playing or r24_motion_phase >= 1.0:
@@ -491,8 +489,7 @@ func _apply_equipment() -> void:
         _apply_preview_standing_pose()
     var motion_sampled: bool = false if t_pose else _sample_r24_motion()
     _apply_edit_size()
-    f1.set_size(current_target_scale if editing_slot == "arms" else f1_size)
-    f1.sample_pose(str(selected.get("arms")) == "C")
+    handler.call("set_f1_preview_size",current_target_scale if editing_slot == "arms" else f1_size)
     if not motion_sampled and not t_pose:
         _fit_full_body_clearance()
     if candidate and (view_mode == "body" or editing_slot == "torso"):
@@ -510,7 +507,7 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    f1.sample_pose(str(selected.get("arms")) == "C")
+    handler.call("refresh_r24_motion")
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # Frame on the registered assembly, not on the moved attachment bounds.
     _apply_frame()

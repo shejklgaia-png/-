@@ -10,6 +10,10 @@ const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
+const F1Motion = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
+var f1_motion: F1Motion
+var intake_candidates: bool = false
 var attachment_runtime := AttachmentRuntime.new()
 var preview_attachment_owners: Variant = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
@@ -105,13 +109,41 @@ func setup(target_rig: Node3D) -> void:
     _install_back_booster_placeholder(data)
     _install_bst_booster()
     _install_standard_lower_body_d()
+    intake_candidates = bool(rig.get_meta("sera_intake_candidates",false))
+    _install_f1_arms()
     _cache_bind_foot_geometry()
     _cache_slide_leg_chains()
     for slot in SLOTS:
         selected[slot] = "A"
-    _restore_saved()
+    if not intake_candidates:
+        _restore_saved()
     _apply_part_visibility()
     _apply_legs_grounding(str(selected.get("legs", "A")))
+
+func _install_f1_arms() -> void:
+    # Candidate data is opt-in for authoring. A future approved production
+    # catalog entry automatically enables this SAME controller.
+    var spec: Dictionary = PrototypeCatalog.PROTOTYPES.get("A03",{})
+    var approved: bool = spec.get("slot","") == "arms" and spec.get("rig_set","") == "C" \
+        and spec.get("source_model","") == F1Motion.SOURCE
+    if not intake_candidates and not approved:
+        return
+    f1_motion = F1Motion.new()
+    f1_motion.setup(rig,self)
+
+func get_f1_motion_controller() -> F1Motion:
+    return f1_motion
+
+func get_f1_connector(key: String) -> Node3D:
+    if f1_motion == null or not f1_motion.valid or current_for("arms") != "C":
+        return null
+    return f1_motion.connector(key.right(1).to_upper())
+
+func set_f1_preview_size(value: float) -> void:
+    if not intake_candidates or f1_motion == null or not f1_motion.valid:
+        return
+    f1_motion.set_size(value)
+    refresh_r24_motion()
 
 func get_r24_motion_controller() -> R24Motion:
     if r24_motion == null:
@@ -193,6 +225,8 @@ func refresh_r24_motion() -> void:
         owners = owners.duplicate(true)
         owners["torso"] = r24_attachment_offsets
         r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
+    if f1_motion != null and f1_motion.valid:
+        f1_motion.sample_pose(current_for("arms") == "C")
     var needs_fit: bool = preview_attachment_owners is Dictionary
     for owner in owners:
         for key in (owners[owner] as Dictionary):
@@ -276,7 +310,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         _apply_legs_grounding(set_id)
         rig.call("reset_foot_contacts")
     _sync_afterimage_visibility()
-    if persist:
+    if persist and not intake_candidates:
         _save_selection()
     return true
 
