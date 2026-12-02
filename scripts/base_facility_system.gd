@@ -818,6 +818,7 @@ func attach_hud(hud: Control) -> void:
     actions_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
     actions_area.add_child(actions_scroll)
     actions_scroll.add_child(modal_actions)
+    actions_scroll.resized.connect(_recovery_schedule_fit)
     # The *same* VBoxContainer renders the known-working header tabs and
     # native item cards. No full-screen overlay, no manual pixel coordinates,
     # no nested scroll clipping. The container owns the sizing on Android.
@@ -2254,6 +2255,7 @@ func _clear_actions() -> void:
     _recovery_drag_reset()
     recovery_drag_sources.clear()
     recovery_drop_slots.clear()
+    recovery_palette_tiles.clear()
     recovery_drop_tray = null
     actions_scroll.set("pointer_route", Callable())
     _set_warehouse_header_marks()
@@ -2819,6 +2821,9 @@ func _recovery_structure(parent: Control, profile: Dictionary, before: Dictionar
 # (mouse emulation disabled) and desktop mouse, without triggering a scroll.
 var recovery_drag_sources: Array[Dictionary] = []
 var recovery_drop_slots: Array[Button] = []
+var recovery_palette_tiles: Array[Button] = []
+var recovery_palette_columns: int = 3
+var recovery_fit_pending: bool = false
 var recovery_drop_tray: Control
 var recovery_drag_source: Dictionary = {}
 var recovery_drag_finger: int = -2 # -2 idle, -1 mouse, >=0 touch
@@ -3097,6 +3102,47 @@ func _recovery_finish_layout(scroll_before: int) -> void:
     modal_panel.offset_bottom = 0.0
     actions_scroll.scroll_horizontal = 0
     _recovery_restore_scroll(scroll_before)
+    _recovery_schedule_fit()
+
+func _recovery_schedule_fit() -> void:
+    if recovery_fit_pending or page != "recovery" or recovery_view != "workbench" or not is_menu_open():
+        return
+    recovery_fit_pending = true
+    call_deferred("_recovery_fit_touch_targets")
+
+func _recovery_fit_touch_targets() -> void:
+    recovery_fit_pending = false
+    if page != "recovery" or recovery_view != "workbench" or not is_menu_open() or recovery_drop_slots.is_empty() or recovery_palette_tiles.is_empty():
+        return
+    # Reserve the actual fixed UI minimum, then share remaining viewport height.
+    var row_minimum: float = 0.0
+    for slot in recovery_drop_slots:
+        row_minimum += slot.get_combined_minimum_size().y
+    var row_count: int = ceili(float(recovery_palette_tiles.size())/float(recovery_palette_columns))
+    for row_index in range(row_count):
+        var row_height: float = 0.0
+        for col in range(recovery_palette_columns):
+            var index: int = row_index * recovery_palette_columns + col
+            if index < recovery_palette_tiles.size():
+                row_height = maxf(row_height,recovery_palette_tiles[index].get_combined_minimum_size().y)
+        row_minimum += row_height
+    var fixed_height: float = maxf(0.0,modal_actions.get_combined_minimum_size().y-row_minimum)
+    var available: float = maxf(0.0,actions_scroll.size.y-fixed_height-12.0)
+    var slots: int = recovery_drop_slots.size()
+    # Preserve touchable minimums. A very short screen can still scroll.
+    var slot_height: float = 52.0
+    var palette_height: float = 60.0
+    var extra: float = maxf(0.0,available-slot_height*slots-palette_height*row_count)
+    var palette_first: float = minf(12.0,floorf(extra/float(row_count)))
+    palette_height += palette_first
+    extra -= palette_first*row_count
+    var shared: float = minf(26.0,floorf(extra/float(slots+row_count)))
+    slot_height += shared
+    palette_height += shared
+    for slot in recovery_drop_slots:
+        slot.custom_minimum_size.y = slot_height
+    for tile in recovery_palette_tiles:
+        tile.custom_minimum_size.y = palette_height
 
 func _render_recovery(preserve_scroll: bool = false) -> void:
     var scroll_before: int = actions_scroll.scroll_vertical if preserve_scroll else 0
@@ -3203,7 +3249,8 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         var overview := _recovery_panel(modal_actions,"#83cbd0",7)
         _recovery_text(overview,"01  欲しい素材",19,"#90b9c8")
         if SeraSave.validation_mode:
-            var families := _recovery_grid(overview)
+            # Recover one row of vertical space on the standard portrait width.
+            var families := _recovery_grid(overview,4 if get_viewport().get_visible_rect().size.x >= 680.0 else 2)
             for family in ScrapRecovery.GOALS:
                 var id: String = str(family)
                 _recovery_selected_style(_recovery_button(families,str(RECOVERY_SHORT_NAMES[id]),_recovery_set_family.bind(id),id==recovery_family,47.0),id==recovery_family)
@@ -3233,7 +3280,7 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_text(process,"02  解体順   %d/4   作業 %d/9" % [recovery_plan.size(),ScrapRecovery.cost(recovery_plan)],19,"#90b9c8")
         # One vertical column: top-to-bottom is the actual execution order.
         var lane := _recovery_grid(process,1)
-        var lane_width: float = minf(300.0,get_viewport().get_visible_rect().size.x * 0.72)
+        var lane_width: float = minf(420.0,get_viewport().get_visible_rect().size.x * 0.72)
         lane.custom_minimum_size.x = lane_width
         lane.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         lane.add_theme_constant_override("v_separation",3)
@@ -3254,13 +3301,11 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         tray.custom_minimum_size.x = lane_width
         tray.add_theme_font_size_override("font_size",16)
         var palette := _recovery_panel(modal_actions,"#55798a",7)
-        _recovery_text(palette,"03  工程を追加",19,"#90b9c8")
-        _recovery_text(palette,"タップで追加・ドラッグで並べ替え",16,"#a0b8c3")
-        # Seven compact pieces fit in two rows at the 720px design width.
-        # On narrower viewports reduce columns instead of clipping captions.
+        _recovery_text(palette,"03  工程を追加   /   タップ・ドラッグ",19,"#90b9c8")
+        # Three columns give the drag source more finger room than four.
         var viewport_width: float = get_viewport().get_visible_rect().size.x
-        var palette_columns: int = 4 if viewport_width >= 680.0 else (3 if viewport_width >= 460.0 else 2)
-        var pieces := _recovery_grid(palette,palette_columns)
+        recovery_palette_columns = 3 if viewport_width >= 540.0 else 2
+        var pieces := _recovery_grid(palette,recovery_palette_columns)
         pieces.add_theme_constant_override("h_separation",4)
         pieces.add_theme_constant_override("v_separation",4)
         for step in ScrapRecovery.STEPS:
@@ -3274,8 +3319,11 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
                 candidate.append(id)
                 var next_bonus: int = _recovery_preview(candidate)-base
                 detail_text = "%s +%d" % [RECOVERY_SHORT_HINTS[id],next_bonus]
-            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,56.0,true)
+            var tile := _recovery_piece(pieces,id,"%s %d\n%s" % [spec["name"],spec["cost"],detail_text],Callable(),not available,false,60.0,true)
+            tile.add_theme_constant_override("icon_max_width",30)
+            tile.add_theme_font_size_override("font_size",18 if viewport_width >= 540.0 else 16)
             tile.tooltip_text = str(spec["hint"])
+            recovery_palette_tiles.append(tile)
             if available:
                 _recovery_drag_register(tile,id,-1)
         _recovery_text(palette,"+数値：追加後の回収個数",15,"#a0b8c3")
