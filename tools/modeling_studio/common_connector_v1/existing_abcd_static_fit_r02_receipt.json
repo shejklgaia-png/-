@@ -1,0 +1,57 @@
+{
+  "format": "SERA_COMMON_CONNECTOR_EXISTING_MIGRATION_V1",
+  "revision": "R02",
+  "source_geometry_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c",
+  "previous": "existing_ab_static_fit_receipt.json",
+  "new_candidates": [
+    {
+      "set": "C",
+      "source": "models/core/BirdLeg.bbmodel",
+      "source_blob": "71f1b284657f529ce3edbf8b187aefc660dbe2af",
+      "edited_uuid": "cacec494-6e2e-9964-4deb-cc45c6be7524",
+      "old_top_bb": 18,
+      "new_top_bb": 17.56923076923077,
+      "vertex_ids": [
+        "oQol",
+        "6isr",
+        "2xYV",
+        "bEPi"
+      ],
+      "plane_bb": [
+        0,
+        18,
+        -0.5
+      ],
+      "source_geometry": "R02 WAIST",
+      "upper_body": "A reference",
+      "status": "static_candidate_only"
+    },
+    {
+      "set": "D",
+      "source": "models/storage/LowerBody_D.bbmodel",
+      "source_blob": "d851a6ad6f83cc47de8ce9ba61f35a9c6ebf56a8",
+      "edited_uuid": "c1910000-1910-4000-8000-000000000001",
+      "old_top_bb": 16.740000000000002,
+      "new_top_bb": 17.56923076923077,
+      "vertex_ids": [
+        "Jtsn",
+        "JSGw",
+        "Jckk",
+        "UtBL"
+      ],
+      "plane_bb": [
+        0,
+        18,
+        -0.5
+      ],
+      "source_geometry": "R02 WAIST",
+      "upper_body": "A reference",
+      "status": "static_candidate_only"
+    }
+  ],
+  "limits": [
+    "Only lower body C/D waist fit, A/B unchanged except layout; B head, C/D/E heads, T03/A03/B03, other connector standards remain unresolved.",
+    "D upper waist is extended to candidate back face; may alter local appearance; unapproved.",
+    "No change to game models, AP or saves."
+  ]
+}
