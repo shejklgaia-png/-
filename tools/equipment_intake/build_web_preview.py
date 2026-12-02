@@ -266,7 +266,7 @@ def webpage(site: Path) -> None:
     extra_css = """
 #godotPreview{width:100%;height:100%;border:0;display:block;background:#101c26;touch-action:none}
 #viewer{touch-action:none}#viewer iframe{aspect-ratio:1;width:100%;height:auto}
-#intake-main .viewer{width:min(100%,600px);aspect-ratio:1;max-width:100%}
+#intake-main .viewer{width:min(100%,840px);aspect-ratio:1;max-width:100%}
 #intake-main .viewer-caption{pointer-events:none}
 #intake-main #intake-viewer-card{position:sticky;top:0;z-index:2}
 @media(max-width:800px){#intake-main #intake-viewer-card{position:relative}}
@@ -277,11 +277,11 @@ body.intake-rig-workspace>header{flex:0 0 auto;padding-block:6px}
 body.intake-rig-workspace>aside{display:none}
 body.intake-rig-workspace>#intakeTabs{flex:0 0 auto;width:100%;display:flex;overflow-x:auto;gap:3px;padding:3px 8px}
 body.intake-rig-workspace>#intakeTabs button{flex:1 0 auto;padding:5px 9px;min-height:34px;white-space:nowrap}
-body.intake-rig-workspace #intake-main{flex:1 1 0;min-height:0;width:100%;margin:0 auto;padding:6px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+body.intake-rig-workspace #intake-main{flex:1 1 0;min-height:0;width:100%;max-width:1400px;margin:0 auto;padding:6px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden;padding-bottom:max(6px,env(safe-area-inset-bottom))}
 body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1;position:relative;top:auto;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px;overflow:hidden;container-type:size}
 body.intake-rig-workspace #intake-viewer-card .viewer-top{width:100%;padding:0;flex:0 0 auto}
 body.intake-rig-workspace #intake-viewer-card h2{margin:0;padding:0;border:0;font-size:11px}
-body.intake-rig-workspace #intake-viewer-card .viewer{flex:0 0 auto;margin:0 auto;width:min(100%,600px,max(1px,calc(100cqh - 62px)));height:auto;aspect-ratio:1;max-width:100%}
+body.intake-rig-workspace #intake-viewer-card .viewer{flex:0 0 auto;margin:0 auto;width:min(100%,840px,max(1px,calc(100cqh - 62px)));height:auto;aspect-ratio:1;max-width:100%}
 body.intake-rig-workspace #viewer iframe{height:100%;width:100%;aspect-ratio:1}
 body.intake-rig-workspace #intake-viewer-card #status{margin:0;min-height:0;font-size:10px;line-height:1.2;max-height:4.8em;overflow:auto;width:100%}
 #retryGodotPreview{min-height:32px;padding:4px 8px;font-size:12px;flex:0 0 auto}
@@ -309,7 +309,7 @@ body.intake-rig-workspace #r24AttachmentReset{width:100%;min-height:34px;padding
 body.intake-rig-workspace #intake-picker{border-top:1px solid #55798a;margin-top:8px;padding-top:5px}
 @media(max-width:800px) and (orientation:portrait){
  body.intake-rig-workspace>header .tag{display:none}
- body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,64%) minmax(0,1fr)}
  body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
  body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
 }
@@ -409,6 +409,7 @@ header .tag{font-size:10px;white-space:nowrap}
 #intake-main .batchGroupTitle{margin:8px 0 3px;font-size:13px;color:var(--ui-muted);font-weight:700}
 body.intake-rig-workspace>header{padding:6px 12px}
 body.intake-rig-workspace #partContext{flex:0 0 auto;padding-block:4px}
+body.intake-rig-workspace #intake-main{width:min(100%,1400px);max-width:1400px}
 body.intake-rig-workspace #intake-main>[data-section="rig"]{padding:10px}
 body.intake-rig-workspace [data-section="rig"] .field{min-height:48px;margin:4px 0;grid-template-columns:minmax(72px,1fr) minmax(0,1.5fr) minmax(56px,.65fr)}
 body.intake-rig-workspace [data-section="rig"] .field:has(>input:nth-of-type(2)):has(>output){grid-template-columns:minmax(72px,1fr) minmax(0,1.5fr) 76px}
@@ -418,7 +419,7 @@ body.intake-rig-workspace [data-section="rig"] .ratioNumber{min-height:44px;widt
 body.intake-rig-workspace [data-section="rig"] h2{font-size:16px}
 body.intake-rig-workspace [data-section="rig"] .helper,body.intake-rig-workspace #r24AttachmentField>.helper{font-size:12px}
 body.intake-rig-workspace #intake-main #intake-viewer-card{padding:6px}
-body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,600px,max(1px,calc(100cqh - 100px)))}
+body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,840px,max(1px,calc(100cqh - 100px)))}
 @media(max-width:1000px){
  body:not(.intake-rig-workspace){padding-bottom:calc(var(--ui-nav-height) + env(safe-area-inset-bottom))}
  body>header{padding:9px 12px}
@@ -429,7 +430,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
  #intake-main>.card{width:100%}
  #intake-main .card{padding:12px}
  #intake-main #intake-viewer-card{position:relative;top:auto}
- #intake-main .viewer{width:min(100%,48dvh);max-width:100%}
+ #intake-main .viewer{width:min(100%,70dvh);max-width:100%}
  #intake-main #intake-controls{width:100%}
  #intake-main .statsPreviewHeader{gap:10px}
  #intake-main #statsPartPreview{width:88px;height:88px;flex-basis:88px}
@@ -440,7 +441,7 @@ body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100
  body.intake-rig-workspace #intake-main #intake-viewer-card .viewer{width:min(100%,max(1px,calc(100cqh - 82px)))}
 }
 @media(max-width:1000px) and (orientation:portrait){
- body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,1fr)}
+ body.intake-rig-workspace #intake-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,64%) minmax(0,1fr)}
  body.intake-rig-workspace #intake-main>#intake-viewer-card{grid-column:1;grid-row:1}
  body.intake-rig-workspace #intake-main>[data-section="rig"]{grid-column:1;grid-row:2}
 }
