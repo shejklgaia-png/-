@@ -12,7 +12,7 @@ const F1_SIZE: float = 1.20
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
-var attachment_runtime := AttachmentRuntime.new()
+var attachment_runtime: AttachmentRuntime
 var preview_attachment_owners: Variant = null
 var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
@@ -53,7 +53,7 @@ var r24_size: float = 105.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm := Vector3(100, 0, -44)
 var r24_waist_mm := Vector3(0, 4, 34)
-var r24_attachment_offsets: Dictionary = AttachmentFit.registered_local("torso", "C")
+var r24_attachment_offsets: Dictionary = {}
 # Katana is right-weapon set K: sheath left, exposed blade right.
 var katana_saya_meshes: Array[MeshInstance3D] = []
 # Only the two meshes UNDER Katana_r_saya depict a blade in the sheath.
@@ -96,6 +96,13 @@ var slide_leg_chains: Dictionary = {}
 
 func setup(target_rig: Node3D) -> void:
     rig = target_rig
+    rig.set_meta("equipment_init_stage", "attachment runtime new")
+    attachment_runtime = AttachmentRuntime.new()
+    if attachment_runtime == null:
+        return
+    rig.set_meta("equipment_init_stage", "attachment offsets")
+    r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
+    rig.set_meta("equipment_init_stage", "mesh registration")
     rig_original_y = rig.position.y
     grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
