@@ -572,6 +572,8 @@ def main():
     # Refuse reuse, avoiding stale images or overwriting existing assets.
     out.mkdir(parents=True,exist_ok=False)
     kb.preflight('modeling', str(spec.get('name', source.stem)), out)
+    import blueprint_lock
+    blueprint_lock.preflight(spec, source, out)
     from design_shell import compile_shells, verify_actual as verify_shells
     spec, shell_plan = compile_shells(spec, out)
     spec, mechanism = compile_graph(spec)
@@ -586,6 +588,7 @@ def main():
     spec = compile_quad(spec, source)
     from mesh_edit_session import compile_session
     spec, edit_states = compile_session(spec, out)
+    blueprint_lock.verify_design(spec, edit_states, out)
     paint_manifest = paint_handoff(spec)
     if paint_manifest is not None:
         (out/"paint_handoff.json").write_text(json.dumps(paint_manifest,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -596,6 +599,7 @@ def main():
     if edit_states is not None:
         from mesh_edit_review import bind
         edit_report = bind(objects, edit_states, out)
+    blueprint_lock.verify_actual(spec, edit_states, objects, edit_report, out)
     if shell_plan is not None:
         verify_shells(objects, edit_report, shell_plan, out)
     if spec.get('joint_checks'):
