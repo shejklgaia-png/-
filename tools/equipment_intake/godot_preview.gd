@@ -289,6 +289,20 @@ func _sync_preview_backdrop_aspect() -> void:
     if backdrop_material != null:
         backdrop_material.uv1_scale = Vector3(aspect, 1.0, 1.0)
 
+func _apply_t_pose() -> void:
+    # Restore the actual authoring bind pose instead of guessing joint angles.
+    var bones: Dictionary = rig.get("bones")
+    var bind_positions: Dictionary = rig.get("bind_positions")
+    var bind_rotations: Dictionary = rig.get("bind_rotations")
+    var bind_scales: Dictionary = rig.get("bind_scales")
+    for uid in bones:
+        var bone: Node3D = bones[uid]
+        bone.position = bind_positions[uid]
+        bone.quaternion = bind_rotations[uid]
+        bone.scale = bind_scales.get(uid,Vector3.ONE)
+    r24_motion_playing = false
+    active_full_body_pose = "T_POSE"
+
 func _apply_preview_standing_pose() -> void:
     if rig == null:
         return
@@ -469,12 +483,16 @@ func _apply_equipment() -> void:
         selected[slot]=request
     # Sample the NEXUS stand after every equip operation, before mesh size,
     # bounds normalization and camera framing; restores on BODY/ICON switches.
-    _apply_preview_standing_pose()
-    var motion_sampled: bool = _sample_r24_motion()
+    var t_pose: bool = view_mode == "body" and r24_motion_clip == "T_POSE"
+    if t_pose:
+        _apply_t_pose()
+    else:
+        _apply_preview_standing_pose()
+    var motion_sampled: bool = false if t_pose else _sample_r24_motion()
     _apply_edit_size()
     f1.set_size(current_target_scale if editing_slot == "arms" else f1_size)
     f1.sample_pose(str(selected.get("arms")) == "C")
-    if not motion_sampled:
+    if not motion_sampled and not t_pose:
         _fit_full_body_clearance()
     if candidate and (view_mode == "body" or editing_slot == "torso"):
         # Actual C selection; authoring fit is local to this nonpersistent rig.
