@@ -155,10 +155,15 @@ async function snapshot(){
  if(!payload.data_uri?.startsWith("data:image/png;base64,"))throw Error("Godot PNG capture failed");
  return payload.data_uri;
 }
+function restoreCamera(saved){
+ if(saved&&typeof saved==="object")for(const key of Object.keys(DEFAULT_CAMERA))if(Number.isFinite(saved[key]))params[key]=saved[key];
+ applyFields();
+}
+function notifyCameraChanged(){window.dispatchEvent(new Event("sera-intake-camera-changed"));}
 function cameraUpdate(){
  // Keep appearance consistent with both the standalone portrait and NEXUS.
  runSerialized(lastRender).catch(e=>status(e.message,true));
- applyFields();
+ applyFields();notifyCameraChanged();
 }
 function parsePreset(text){
  const start=text.indexOf("{");
@@ -177,7 +182,7 @@ function initPreset(){
   input.addEventListener(isPan?"change":"input",()=>{const n=Number(input.value);if(input.value!==""&&Number.isFinite(n)){params[key]=n;cameraUpdate()}else if(isPan){input.value=String(params[key])}});
  }
  $("showFrame")?.addEventListener("change",applyFields);
- $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);for(const k of ["panX","panY"]){if($(k))$(k).value="0";}post("RESET_CAMERA");applyFields()});
+ $("reset")?.addEventListener("click",()=>{Object.assign(params,DEFAULT_CAMERA);for(const k of ["panX","panY"]){if($(k))$(k).value="0";}if(ready)post("RESET_CAMERA");applyFields();notifyCameraChanged()});
  $("copy")?.addEventListener("click",async()=>{updateIconPreset();const txt=$("presetText").value;
   try{await navigator.clipboard.writeText(txt);status("アイコン設定をコピーしました")}catch{$("presetText").select();status("設定を選択しました。手動でコピーしてください。")}
  });
@@ -243,7 +248,7 @@ window.addEventListener("message",event=>{
    for(const [key,value] of Object.entries(data.camera||{})){
     if(Object.prototype.hasOwnProperty.call(DEFAULT_CAMERA,key)&&Number.isFinite(value))params[key]=value;
    }
-   applyFields();
+   applyFields();notifyCameraChanged();
    break;
   case "SERA_PREVIEW_ERROR":
    if(!ready&&bootPromise){failBoot("Godot起動エラー: "+String(data.message||"unknown"));break;}
@@ -253,6 +258,6 @@ window.addEventListener("message",event=>{
  }
 });
 function motionVisible(visible){if(ready)post("MOTION_VISIBLE",{visible:!!visible});}
-window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,restart:restartPreview,camera:cameraState,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
+window.SERA_INTAKE_RENDER={render,snapshot,motionVisible,updateAttachments,restart:restartPreview,camera:cameraState,restoreCamera,previewKind:()=>lastRender.mode,ready:engineReady,refreshPreset:updateIconPreset};
 window.addEventListener("DOMContentLoaded",initPreset);
 })();
