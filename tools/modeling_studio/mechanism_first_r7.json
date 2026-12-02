@@ -1,0 +1,495 @@
+{
+  "format": "SERA_MECHANISM_FIRST_V46",
+  "basis": "proxy",
+  "asset_id": "v46-forearm-r7-mechanism-study",
+  "name": "Modesta V4.6 R7 - mechanism-first frame study",
+  "envelope_m": [
+    [
+      -0.07,
+      0.07
+    ],
+    [
+      -0.12,
+      0.12
+    ],
+    [
+      -0.055,
+      0.065
+    ]
+  ],
+  "root": "ProximalDrive",
+  "frame_quad_budget": 180,
+  "materials": {
+    "drive": {
+      "rgb": [
+        0.16,
+        0.18,
+        0.2
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "bearing": {
+      "rgb": [
+        0.43,
+        0.46,
+        0.49
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "rail": {
+      "rgb": [
+        0.27,
+        0.29,
+        0.31
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    },
+    "armor": {
+      "rgb": [
+        0.73,
+        0.75,
+        0.77
+      ],
+      "metallic": 0,
+      "roughness": 0.65
+    }
+  },
+  "nodes": [
+    {
+      "name": "ElbowBearing",
+      "kind": "annulus",
+      "role": "joint",
+      "axis": "Y",
+      "center_m": [
+        0,
+        -0.09,
+        0
+      ],
+      "outer_radius_m": 0.032,
+      "inner_radius_m": 0.014,
+      "depth_m": 0.018,
+      "sides": 12,
+      "joint_clearance_m": 0.004,
+      "range_deg": [
+        -90,
+        0
+      ],
+      "material": "bearing",
+      "reason": "中空軸の概念を露出。実腕寸法・回転軸は暫定。"
+    },
+    {
+      "name": "ProximalDrive",
+      "kind": "loft",
+      "role": "drive",
+      "rings": [
+        [
+          [
+            -0.03,
+            -0.081,
+            -0.021
+          ],
+          [
+            -0.03,
+            -0.081,
+            0.024
+          ],
+          [
+            0.03,
+            -0.081,
+            0.024
+          ],
+          [
+            0.03,
+            -0.081,
+            -0.021
+          ]
+        ],
+        [
+          [
+            -0.034,
+            -0.065,
+            -0.021
+          ],
+          [
+            -0.034,
+            -0.065,
+            0.024
+          ],
+          [
+            0.034,
+            -0.065,
+            0.024
+          ],
+          [
+            0.034,
+            -0.065,
+            -0.021
+          ]
+        ],
+        [
+          [
+            -0.034,
+            -0.03,
+            -0.021
+          ],
+          [
+            -0.034,
+            -0.03,
+            0.024
+          ],
+          [
+            0.034,
+            -0.03,
+            0.024
+          ],
+          [
+            0.034,
+            -0.03,
+            -0.021
+          ]
+        ],
+        [
+          [
+            -0.029,
+            0,
+            -0.018
+          ],
+          [
+            -0.029,
+            0,
+            0.024
+          ],
+          [
+            0.029,
+            0,
+            0.024
+          ],
+          [
+            0.029,
+            0,
+            -0.018
+          ]
+        ]
+      ],
+      "material": "drive",
+      "reason": "肘から中央へ駆動・支持体を連結する非均一断面。"
+    },
+    {
+      "name": "DistalDrive",
+      "kind": "loft",
+      "role": "drive",
+      "rings": [
+        [
+          [
+            -0.026,
+            0,
+            -0.016
+          ],
+          [
+            -0.026,
+            0,
+            0.018
+          ],
+          [
+            0.026,
+            0,
+            0.018
+          ],
+          [
+            0.026,
+            0,
+            -0.016
+          ]
+        ],
+        [
+          [
+            -0.023,
+            0.045,
+            -0.016
+          ],
+          [
+            -0.023,
+            0.045,
+            0.018
+          ],
+          [
+            0.023,
+            0.045,
+            0.018
+          ],
+          [
+            0.023,
+            0.045,
+            -0.016
+          ]
+        ],
+        [
+          [
+            -0.02,
+            0.081,
+            -0.015
+          ],
+          [
+            -0.02,
+            0.081,
+            0.018
+          ],
+          [
+            0.02,
+            0.081,
+            0.018
+          ],
+          [
+            0.02,
+            0.081,
+            -0.015
+          ]
+        ]
+      ],
+      "material": "drive",
+      "reason": "手首側への絞りと駆動ハウジング。"
+    },
+    {
+      "name": "WristBearing",
+      "kind": "annulus",
+      "role": "joint",
+      "axis": "Y",
+      "center_m": [
+        0,
+        0.09,
+        0
+      ],
+      "outer_radius_m": 0.024,
+      "inner_radius_m": 0.01,
+      "depth_m": 0.018,
+      "sides": 12,
+      "joint_clearance_m": 0.004,
+      "range_deg": [
+        -45,
+        45
+      ],
+      "material": "bearing",
+      "reason": "手首側の小径中空支持輪。"
+    },
+    {
+      "name": "LeftGuide",
+      "kind": "box",
+      "role": "support",
+      "bounds_m": [
+        [
+          -0.041,
+          -0.034
+        ],
+        [
+          -0.061,
+          -0.035
+        ],
+        [
+          -0.013,
+          0.011
+        ]
+      ],
+      "material": "rail",
+      "reason": "中央駆動体側面の案内・取付候補。"
+    },
+    {
+      "name": "RightGuide",
+      "kind": "box",
+      "role": "support",
+      "bounds_m": [
+        [
+          0.034,
+          0.041
+        ],
+        [
+          -0.061,
+          -0.035
+        ],
+        [
+          -0.013,
+          0.011
+        ]
+      ],
+      "material": "rail",
+      "reason": "対側の案内・取付候補。"
+    }
+  ],
+  "contacts": [
+    {
+      "a": "ElbowBearing",
+      "b": "ProximalDrive",
+      "axis": 1
+    },
+    {
+      "a": "ProximalDrive",
+      "b": "DistalDrive",
+      "axis": 1
+    },
+    {
+      "a": "DistalDrive",
+      "b": "WristBearing",
+      "axis": 1
+    },
+    {
+      "a": "ProximalDrive",
+      "b": "LeftGuide",
+      "axis": 0
+    },
+    {
+      "a": "ProximalDrive",
+      "b": "RightGuide",
+      "axis": 0
+    }
+  ],
+  "armor_zones": [
+    {
+      "name": "ProximalGuard",
+      "material": "armor",
+      "y_range_m": [
+        -0.071,
+        -0.006
+      ],
+      "stations_m": [
+        -0.071,
+        -0.046,
+        -0.006
+      ],
+      "station_window_m": 0.065,
+      "clearance_m": 0.004,
+      "wall_m": 0.004,
+      "supports": [
+        "ProximalDrive",
+        "LeftGuide",
+        "RightGuide"
+      ]
+    },
+    {
+      "name": "DistalGuard",
+      "material": "armor",
+      "y_range_m": [
+        0.006,
+        0.071
+      ],
+      "stations_m": [
+        0.006,
+        0.04,
+        0.071
+      ],
+      "station_window_m": 0.065,
+      "clearance_m": 0.004,
+      "wall_m": 0.004,
+      "supports": [
+        "DistalDrive"
+      ]
+    }
+  ],
+  "review_cameras": {
+    "front": {
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "back": {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "left": {
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "right": {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "top": {
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "bottom": {
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "front_3q": {
+      "direction": [
+        1,
+        -1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    },
+    "back_3q": {
+      "direction": [
+        -1,
+        1,
+        0.65
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "ortho_scale": 0.29
+    }
+  }
+}
