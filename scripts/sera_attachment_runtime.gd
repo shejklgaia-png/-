@@ -269,9 +269,10 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
             # Compare against that actual fitted socket; never add it twice.
             socket = handler.call("get_r24_shoulder_frame",key)
         socket = _geometry_frame(rig,"parent/"+key,socket)
+        var native_plug: Transform3D = plug
         plug = _geometry_frame(rig,"child/"+key,plug)
         var delta := Fit.translation(Fit.point(socket,parent_offset),Fit.point(plug,child_offset),inherited)
-        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx() and not is_instance_valid(actual_arm_plug) and not geometry_bindings.has("child/"+key):
+        if r24 and key.begins_with("arms_") and child_offset.is_zero_approx() and not is_instance_valid(actual_arm_plug) and plug.is_equal_approx(native_plug):
             # Preserve the existing approved shoulder pose exactly.
             delta = inherited
         var targets: Array[Node3D] = []
