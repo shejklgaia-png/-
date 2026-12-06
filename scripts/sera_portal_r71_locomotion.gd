@@ -69,11 +69,18 @@ func phase_rate(angle: float) -> float:
         cadence = lerpf(0.9,1.0,(ratio-0.8)/0.2)
     elif ratio < 1.2:
         cadence = lerpf(1.0,1.05,(ratio-1.0)/0.2)
+    elif ratio < 1.4:
+        cadence = lerpf(1.05,1.1,(ratio-1.2)/0.2)
     else:
-        cadence = lerpf(1.05,1.15,(ratio-1.2)/0.4)
+        cadence = lerpf(1.1,1.15,(ratio-1.4)/0.2)
     var stride: float = ratio/cadence
     var cycle: float = _direction_value(Bird.CYCLES,angle) if mode == "C" else 4.0625*0.5333333333
-    return speed/maxf(cycle*stride,0.001)
+    var rate: float = speed/maxf(cycle*stride,0.001)
+    if mode == "A":
+        var rear: float = smoothstep(115.0,155.0,absf(rad_to_deg(wrapf(angle,-PI,PI))))
+        var rear_cycle: float = 0.90+0.75*smoothstep(0.0,4.0625,speed)
+        rate = lerpf(rate,speed/rear_cycle,rear)
+    return rate
 
 func _frame(s: int, d: int, p: int) -> int:
     return ((s*DIRECTIONS+posmod(d,DIRECTIONS))*PHASES+posmod(p,PHASES))*FRAME_BYTES
