@@ -801,6 +801,8 @@ def main():
     if spec.get("polygon_reduction_series"):
         from polygon_series import generate
         generate(spec, out, report, build, mesh_report, render_views, mesh_interference)
+    from oss_production import run as oss_run
+    oss_run("model", out/"model.glb", out/"oss_model")
     seal(spec, out)
     kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json"))
     # A production receipt begins pending; it never grants visual approval.
