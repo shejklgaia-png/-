@@ -457,7 +457,11 @@ func _plan_step() -> void:
     turn_share = 0.68
     if portal.active():
         var arc: float = absf(rad_to_deg(_wrap(goal_yaw-base_yaw)))
-        turn_share = clampf(0.68-arc/110.0*0.18,0.50,0.68)
+        turn_share = 0.50 if arc > 75.0 else 0.68
+        if turn_stage == 1:
+            duration = (0.19+minf(75.0,arc)*0.0012+maxf(0.0,arc-75.0)*0.28/75.0)*turn_share/0.68
+        else:
+            duration = 0.19*maxf(1.0,arc/75.0)*(1.0-turn_share)/0.32
     stage_yaw = heading
 
 func _advance_turn(dt: float, target: float) -> void:
