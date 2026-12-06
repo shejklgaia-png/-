@@ -202,3 +202,8 @@
 ## OSS制作補助基盤 V2（2026-12-06）
 - 制作前に `tools/oss_bridge.py catalog` および [OSS制作環境 V2](tools/OSS_PRODUCTION_V2_ja.md) を参照。対象の候補を選び、実行環境・ライセンス・版を確認する。未導入を実行済みとしない。
 - `tools/texture_studio/xatlas_proposal.py` はパーファクの原本面handoff用の補助UV提案。既存手動面UV審査・原本保持・本編同一描画・関節制約を維持し、自動承認しない。既存ゲームCI・画像生成ルールは維持。
+
+
+## OSS制作統合 V5（2026-12-06）
+- [OSS制作統合V5](tools/OSS_PRODUCTION_V5_ja.md) の制作入口を利用する。レビュー済み独立Python環境を `SERA_OSS_PYTHON` で指定し、OSS sidecarの状態・入力SHA・実処理を確認する。環境が無い場合も既存制作を壊さず未実行を明示する。
+- 数値診断・UV候補は実モデル目視・既存承認・四角面・関節制約の代替ではない。ゲームCI・画像生成禁止を維持する。
