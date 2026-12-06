@@ -38,8 +38,7 @@ var previous_target: float = 0.0
 var target_ready: bool = false
 var target_rate: float = 0.0
 
-# V111's steady gait bank is unchanged. These presentation states restore
-# the missing authored start/brake timing independently of physical velocity.
+# R71's stabilized C bank is unchanged. Start/brake are separate from steady RUN.
 const START_SECONDS: float = 0.35
 const STOP_SECONDS: float = 0.62
 const START_LOAD: float = 0.105
@@ -65,13 +64,17 @@ func _s5(u: float) -> float:
     return x*x*x*(10.0+x*(-15.0+6.0*x))
 
 func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
-    last_fit.clear()
+    last_fit.assign([chain[0].quaternion,chain[1].quaternion,chain[3].quaternion,chain[4].quaternion])
     action_feet.assign([chain[2].global_transform, chain[5].global_transform])
     action_pose.clear()
     var bones: Dictionary = rig.get("bones")
+    var equipment: RefCounted = rig.get("equipment_handler")
     for uid in Bank.UUIDS:
         var node: Node3D = bones[uid]
-        action_pose[uid] = Transform3D(node.basis, node.position)
+        var q: Quaternion = equipment.call("attachment_source_rotation",node)
+        var pos: Vector3 = equipment.call("r24_source_position",node)
+        var scale_value: Vector3 = equipment.call("attachment_source_scale",node)
+        action_pose[uid] = Transform3D(Basis(q).scaled_local(scale_value),pos)
     transition_time = 0.0
 
 # Local rigid-chain FK, using the same UUIDs, bind positions and sampled
@@ -299,6 +302,7 @@ func cancel() -> void:
     cooldown = 0.0
     twist = Vector3.ZERO
     target_ready = false
+    target_rate = 0.0
     current_feet.clear()
     transition = 0
     transition_time = 0.0
@@ -339,7 +343,7 @@ func _start_turn(rig: Node3D, target: float, chain: Array[Node3D]) -> void:
     goal_yaw = base_yaw + clampf(_wrap(target-base_yaw), -deg_to_rad(110.0), deg_to_rad(110.0))
     origin = rig.global_position
     floor_y = rig.position.y
-    last_fit.clear()
+    last_fit.assign([chain[0].quaternion,chain[1].quaternion,chain[3].quaternion,chain[4].quaternion])
     # Plan toward the actual authored idle stance, not a rotated arbitrary
     # last frame of a crossfade. Start from the displayed contacts.
     rest.assign([rig.global_transform*_foot_local(rig, 0, 0.0, 0.0, true),
@@ -419,7 +423,6 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
     rig.rotation.y = _wrap(heading-target_yaw)
     var was_turning: bool = turn_stage != 0
     if is_run and turn_stage == 0:
-        turn_stage = 0
         over = 0.0
         var limit: float = 1.6 if velocity.length() < 1.4 else 3.2
         if transition != 2:
