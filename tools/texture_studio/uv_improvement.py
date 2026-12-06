@@ -73,7 +73,7 @@ def improve(handoff,out):
     before={p.name:sha(p) for p in (gpath,hpath)}
     g=json.loads(gpath.read_text(encoding="utf-8"))
     # Bounded attempts; original UV layout, if any, is not replaced.
-    settings=[(8,1.0),(4,1.0),(12,0.75),(8,0.5)]
+    settings=[(8,1.0),(4,1.0),(8,0.5),(12,0.35)]
     rows=[]; eligible=[]
     for i,(padding,scale) in enumerate(settings):
         path=out/f"uv_candidate_{i+1}.json"
