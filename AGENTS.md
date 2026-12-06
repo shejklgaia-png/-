@@ -220,3 +220,6 @@
 ## GPUなし制作 V8（2026-12-07 ユーザー指示）
 - GPU環境を前提にしない。Create_Toolの docs/OSS_CPU_ONLY_ja.md、[CPU PBRベイク](tools/texture_studio/CPU_PBR_BAKE_ja.md) を優先。外部GPU契約・ユーザーPC接続・GPU依存モデル自動取得なし。一般OSS起動設定は明示CPU deviceが必須。制限付きOSSは専用CPU経路または既存制作へ迂回し、同等機能と偽らない。
 - TripoSR CPUは三角面参考候補のみ。既存四角面正本、手動UV、機械関節、実Godot描画、目視審査、ゲームCI禁止を維持する。GPU用起動コードを通常制作に使わない。
+
+## OSS CPU制作統合 V8
+- [CPU制作統合V8](tools/OSS_CPU_PIPELINE_V8_ja.md) を利用し、既存制作入口の `cpu_pipeline.json` と候補SHA・未実行/拒否理由を確認する。候補生成・数値選択を正式承認と混同しない。必要な作者プランとレビュー済みCPU環境を明示し、GPU・自動原本編集・ゲームCI・画像生成なし。
