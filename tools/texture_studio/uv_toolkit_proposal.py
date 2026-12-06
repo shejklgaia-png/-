@@ -23,6 +23,29 @@ def repack(handoff,layout_path,packer_path,out):
     import sys
     spec=importlib.util.spec_from_file_location("sera_reviewed_uvtk_packer",packer_path)
     mod=importlib.util.module_from_spec(spec);sys.modules[spec.name]=mod;spec.loader.exec_module(mod)
+    class CheckedPacker(mod.MaxRectsPacker):
+        """Retain upstream BSSF scoring/order, correct free rectangle bookkeeping."""
+        def __init__(self,**kw):
+            super().__init__(**kw);self.placed=[]
+        def _split_free_rect(self,free_rect,placed):
+            # Upstream caller removes the chosen rect after this hook. Split
+            # every intersecting free rectangle, not only the chosen one.
+            updated=[free_rect]
+            for r in self.free_rects:
+                if r is free_rect:
+                    updated.extend(self._split_free_rect_result(r,placed))
+                elif r.intersects(placed):
+                    updated.extend(self._split_free_rect_result(r,placed))
+                else:updated.append(r)
+            self.free_rects=updated;self.placed.append(placed)
+        def _prune_contained(self):
+            unique={}
+            for r in self.free_rects:
+                if r.w>1e-12 and r.h>1e-12:
+                    unique.setdefault((r.x,r.y,r.w,r.h),r)
+            self.free_rects=list(unique.values())
+            super()._prune_contained()
+
     groups={}
     for f in g["faces"]:
         r=base["faces"][str(f["id"])]
@@ -34,17 +57,20 @@ def repack(handoff,layout_path,packer_path,out):
     arrays=[np.concatenate([np.asarray(base["faces"][fid]["uv"],float) for fid in groups[k]]) for k in keys]
     out.mkdir(parents=True,exist_ok=False)
     rows=[];eligible=[]
-    # Upstream returns normalized placements but not its scale; use only translation
-    # plus our explicit uniform input scaling. Reject any overlap or out-of-bin result.
-    for i,scale in enumerate((1.0,.8,.6,.4,.25)):
+    # Undo upstream position-only normalization using actual placed rectangles.
+    # Never accept its origin fallback for an unplaced island.
+    for i,scale in enumerate((1.0,.8,.6,.4,.25,.15)):
         row={"id":i+1,"uniform_scale":scale,"status":"rejected"}
         try:
             mins=[a.min(axis=0) for a in arrays]
             dims=[(a.max(axis=0)-m)*scale for a,m in zip(arrays,mins)]
             margin=4/1024
             islands=[SimpleNamespace(bbox=(0,0,float(d[0]),float(d[1]))) for d in dims]
-            positions=mod.MaxRectsPacker(margin=margin).pack(islands,rotate_step=90)
-            if len(positions)!=len(keys):raise ValueError("Incomplete placement")
+            packer=CheckedPacker(margin=margin)
+            positions=packer.pack(islands,rotate_step=90)
+            if len(positions)!=len(keys) or len(packer.placed)!=len(keys):raise ValueError("Incomplete placement")
+            extent=max(max(r.x2,r.y2) for r in packer.placed)
+            positions=[(x*extent,y*extent,rot) for x,y,rot in positions]
             p=copy.deepcopy(base)
             p.update(format="SERA_PF_UVTK_PROPOSAL_V1",method="UV_TOOLKIT_PROPOSAL",review="pending",quality_approved=False)
             p["resolution"]=[1024,1024]
@@ -78,7 +104,7 @@ def repack(handoff,layout_path,packer_path,out):
         rows.append(row)
     if before!={str(p):sha(p) for p in (gp,hp,layout_path,packer_path)}:raise RuntimeError("Inputs changed")
     selected=max(eligible,key=lambda x:x[0]["metrics"]["occupancy"]) if eligible else None
-    report={"format":"SERA_UVTK_COMPARISON_V1","inputs_sha256":before,"baseline":baseline,"attempts":rows,
+    report={"format":"SERA_UVTK_COMPARISON_V1","packer_adapter":"all_intersecting_free_rects_and_raw_placement_extent","inputs_sha256":before,"baseline":baseline,"attempts":rows,
             "parts":len({k[0] for k in keys}),"charts":len(keys),"selected_id":selected[0]["id"] if selected else None,
             "quality_approved":False,"status":"numeric_candidate_pending_visual" if selected else "no_valid_candidate",
             "limits":["Repacking only; no new chart cuts or automatic manual UV approval","8px gap/4px outer margin provisional; mip and rendered appearance separate","Density absolute scale and occupancy may decrease; not a claim of improvement"]}
