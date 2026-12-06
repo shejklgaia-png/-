@@ -1378,6 +1378,8 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
             prior_rotations[RUN_ROOT_BONE_UUID] = (visual_yaw * (prior_rotations[RUN_ROOT_BONE_UUID] as Quaternion)).normalized()
             prior_offsets[RUN_ROOT_BONE_UUID] = visual_yaw * (prior_offsets[RUN_ROOT_BONE_UUID] as Vector3)
         cancel_v107_locomotion()
+    if equipment_handler != null and wanted in RUN_CLIPS and current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
+        equipment_handler.call("reset_bird_run_grounding")
     attack_windup_active = false
     current_clip = wanted
     # Reset RUN's cached travel heading at the transition, not later in
@@ -1687,13 +1689,16 @@ func _apply_native_r71_ankle_correction() -> void:
         goal.basis = Basis(goal.basis.get_rotation_quaternion().slerp(
             flat.get_rotation_quaternion(),slow).normalized())
         original_bases.append(foot.global_basis)
-        foot.global_basis = goal.basis
+        if slow >= 0.0001:
+            foot.global_basis = goal.basis
         goals.append(goal)
     # Measure actual equipped soles after the rotation. Preserve the lower
     # sole and damp only airborne excursion; never move mesh children.
-    var rotated: Dictionary = equipment_handler.call("get_active_foot_heights")
-    for side in range(2):
-        chain[side*3+2].global_basis = original_bases[side]
+    var rotated: Dictionary = heights
+    if slow >= 0.0001:
+        rotated = equipment_handler.call("get_active_foot_heights")
+        for side in range(2):
+            chain[side*3+2].global_basis = original_bases[side]
     if not rotated.has("L") or not rotated.has("R"):
         return
     for side in range(2):
