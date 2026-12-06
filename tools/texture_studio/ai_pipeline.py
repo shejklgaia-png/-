@@ -117,6 +117,11 @@ def bake(d,plan,out):
     a,b=seam(base),seam(final); use=b['rms'] is not None and b['rms']<=a['rms']; chosen=final if use else base
     for name,im in [('albedo',chosen),('position',pos),('normal_world',normal),('face_part_id',ids)]:Image.fromarray(im).save(out/(name+'.png'))
     report={'geometry_sha256':digest,'triangles':len(p),'quad_faces':sum(quads),'charts':len(set(c)),'raster_collision_samples':overlap,'padding_2d':a,'padding_neighbor':b,'neighbor_selected':bool(use),'covered_samples_changed':0,'resolution':H,'visual_approval':'pending','limitations':['raster collisions include shared-edge samples; not exact polygon overlap','fixed directional light; not physical AO','projected surface strokes are not geodesics','material assignments are authored']}
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from oss_production import run as oss_run
+    oss=oss_run('texture',out/'albedo.png',out/'oss_texture')
+    report['oss_diagnostic_status']=oss['status']
     (out/'report.json').write_text(json.dumps(report,indent=2));(out/'plan.json').write_text(json.dumps(plan,indent=2));return report
 
 

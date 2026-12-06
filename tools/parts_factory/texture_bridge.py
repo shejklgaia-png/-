@@ -18,6 +18,8 @@ def prepare(work,out,blender):
     f.write(out/"handoff.json",{"format":"SERA_PF_TEXTURE_HANDOFF_V4","id":d["id"],"geometry_key":d["stages"]["geometry"]["key"],
         "source_glb_sha256":d["stages"]["model"]["files"]["model.glb"],"source_blend_sha256":g["source_blend_sha256"],
         "face_geometry_sha256":f.digest(out/"face_geometry.json"),"geometry_sha256":g["geometry_sha256"]})
+    from oss_production import run as oss_run
+    oss_run("uv",out,out/"oss_uv")
 
 def validate(handoff,layout,out):
     import numpy as np
