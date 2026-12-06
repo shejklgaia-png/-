@@ -26,6 +26,7 @@ def read_mask(path):
 def bake(planpath,basepath,out):
     planpath,basepath,out=map(lambda p:Path(p).resolve(),(planpath,basepath,out))
     if planpath.suffix.lower()!=".json" or out.exists():raise ValueError("New output directory required")
+    before={str(p):sha(p) for p in (planpath,basepath)}
     plan=json.loads(planpath.read_text(encoding="utf-8"))
     if plan.get("format")!="SERA_TEXSTA_MATERIAL_MAPS_V1":
         raise ValueError("Unknown material plan")
@@ -45,12 +46,13 @@ def bake(planpath,basepath,out):
         maskpath=(planpath.parent/rel).resolve()
         if rel.is_absolute() or not maskpath.is_relative_to(planpath.parent):raise ValueError("Mask path outside plan directory")
         source_paths.append(maskpath)
+        before.setdefault(str(maskpath),sha(maskpath))
         mask=read_mask(maskpath)
         if np.any(mask&occupied) or not np.any(mask):raise ValueError("Overlapping or empty authored material mask: "+name)
         occupied|=mask
         for c in channels:maps[c][mask]=scalar(row[c])
         counts.append({"name":name,"pixels":int(mask.sum())})
-    before={str(p):sha(p) for p in source_paths}
+    if before!={str(p):sha(p) for p in source_paths}:raise RuntimeError("Source changed during preparation")
     out.mkdir(parents=True,exist_ok=False)
     Image.fromarray(base).save(out/"albedo.png")
     for c,a in maps.items():Image.fromarray(a).save(out/(c+".png"))
