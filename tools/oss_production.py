@@ -132,6 +132,9 @@ def worker(kind,source,out):
         for module in ROUTES[kind]:
             data["engine_versions"][module]=version(DISTS.get(module,module))
         data["metrics"]=globals()[kind](source,out)
+        from oss_quality_review import assess
+        write(out/"quality_review.json",assess(kind,data["metrics"]))
+        data["quality_review_sha256"]=sha(out/"quality_review.json")
         data["status"]="candidate_ready"
     except Exception as e:
         data["error"]=type(e).__name__+": "+str(e)
