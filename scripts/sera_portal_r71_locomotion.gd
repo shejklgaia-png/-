@@ -60,6 +60,9 @@ func direction_factor(angle: float) -> float:
         return 1.0
     return reference(angle)/float(Bird.REFERENCES[0])*(1.0-0.15*pow(sin(angle),4.0))
 
+func base_cycle(angle: float) -> float:
+    return _direction_value(Bird.CYCLES,angle) if mode == "C" else 4.0625*0.5333333333
+
 func phase_rate(angle: float) -> float:
     var ratio: float = clampf(speed/reference(angle),0.5,1.6)
     var cadence: float = 1.0
@@ -74,7 +77,7 @@ func phase_rate(angle: float) -> float:
     else:
         cadence = lerpf(1.1,1.15,(ratio-1.4)/0.2)
     var stride: float = ratio/cadence
-    var cycle: float = _direction_value(Bird.CYCLES,angle) if mode == "C" else 4.0625*0.5333333333
+    var cycle: float = base_cycle(angle)
     var rate: float = speed/maxf(cycle*stride,0.001)
     if mode == "A":
         var rear: float = smoothstep(115.0,155.0,absf(rad_to_deg(wrapf(angle,-PI,PI))))
