@@ -248,6 +248,69 @@ const RunSpeedPolicy = preload("res://scripts/sera_run_speed_policy.gd")
 var run_gait_target: float = 1.0
 var run_gait_ratio: float = 1.0
 var native_run_speed: float = 0.0
+var native_run_speed_smoothed: float = 0.0
+var native_correction_gain: float = 0.0
+var native_correction_set: String = ""
+var native_delta_history: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var native_rotation_history: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var native_correction_alpha: float = 1.0
+
+# Smooth only the additive correction, never the underlying authored gait.
+# Local rig coordinates prevent world movement/target yaw from feeding back.
+func _update_native_correction(delta: float) -> void:
+    var dt: float = clampf(delta,0.0,0.10)
+    native_correction_alpha = 1.0-exp(-dt/0.045)
+    var legs: String = str(equipment_handler.call("current_for","legs")) if equipment_handler != null else ""
+    var running: bool = _adaptive_run_active() and run_motion_initialized and legs in ["A","C"]
+    if not running or legs != native_correction_set:
+        native_correction_gain = 0.0
+        native_run_speed_smoothed = native_run_speed if running else 0.0
+        native_delta_history.assign([Vector3.ZERO,Vector3.ZERO])
+        native_rotation_history.assign([Quaternion.IDENTITY,Quaternion.IDENTITY])
+        native_correction_set = legs if running else ""
+    if running:
+        native_run_speed_smoothed = lerpf(native_run_speed_smoothed,native_run_speed,1.0-exp(-dt/0.09))
+        native_correction_gain = lerpf(native_correction_gain,1.0,1.0-exp(-dt/0.10))
+
+func _native_correction_idle() -> bool:
+    for side in range(2):
+        if native_delta_history[side].length_squared() > 0.00000001 \
+                or absf(native_rotation_history[side].w) < 0.999999:
+            return false
+    return true
+
+func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> void:
+    var source: Transform3D = foot.global_transform
+    var frame: Basis = global_basis.orthonormalized()
+    var local_delta: Vector3 = frame.inverse()*(goal.origin-source.origin)
+    native_delta_history[side] = native_delta_history[side].lerp(local_delta,native_correction_alpha)
+    var source_q: Quaternion = source.basis.get_rotation_quaternion()
+    var local_source: Quaternion = (frame.inverse()*source.basis).get_rotation_quaternion()
+    var local_goal: Quaternion = (frame.inverse()*goal.basis).get_rotation_quaternion()
+    var local_rotation: Quaternion = (local_goal*local_source.inverse()).normalized()
+    native_rotation_history[side] = native_rotation_history[side].slerp(local_rotation,native_correction_alpha).normalized()
+    var world_delta: Quaternion = frame.get_rotation_quaternion()*native_rotation_history[side]*frame.get_rotation_quaternion().inverse()
+    goal.origin = source.origin+frame*native_delta_history[side]
+    goal.basis = Basis((world_delta*source_q).normalized())
+    # Use the same hinge-constrained solve as the native rig, with the
+    # current authored knee branch as reference, instead of free IK then
+    # projecting it back to the hinge (which could change the branch).
+    for chain in _leg_hinge_constraints:
+        if chain[5] != foot:
+            continue
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        var axis: Vector3 = chain[4]
+        var q: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
+        var reference: Quaternion = (q*_leg_axis_twist(q,axis).inverse()).normalized()
+        var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        if native_delta_history[side].length_squared() > 0.00000001:
+            _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
+        foot.global_basis = goal.basis
+        return
+
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
 var bird_authoring: Dictionary = {}
@@ -1315,6 +1378,8 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
             prior_rotations[RUN_ROOT_BONE_UUID] = (visual_yaw * (prior_rotations[RUN_ROOT_BONE_UUID] as Quaternion)).normalized()
             prior_offsets[RUN_ROOT_BONE_UUID] = visual_yaw * (prior_offsets[RUN_ROOT_BONE_UUID] as Vector3)
         cancel_v107_locomotion()
+    if equipment_handler != null and wanted in RUN_CLIPS and current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
+        equipment_handler.call("reset_bird_run_grounding")
     attack_windup_active = false
     current_clip = wanted
     # Reset RUN's cached travel heading at the transition, not later in
@@ -1586,10 +1651,10 @@ func _apply_native_r71_ankle_correction() -> void:
             or str(equipment_handler.call("current_for","legs")) != "A":
         return
     var blend: float = clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
-    var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed))*blend
+    var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
     var angle: float = absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
-    var rear: float = smoothstep(115.0,155.0,angle)*blend
-    if slow < 0.0001 and rear < 0.0001:
+    var rear: float = smoothstep(115.0,155.0,angle)*blend*native_correction_gain
+    if slow < 0.0001 and rear < 0.0001 and _native_correction_idle():
         return
     var chain: Array[Node3D] = v107._chains(self)
     if chain.size() != 6:
@@ -1610,6 +1675,7 @@ func _apply_native_r71_ankle_correction() -> void:
         return
     right = right.normalized()
     var goals: Array[Transform3D] = []
+    var original_bases: Array[Basis] = []
     for side in range(2):
         var foot: Node3D = chain[side*3+2]
         var goal: Transform3D = foot.global_transform
@@ -1622,11 +1688,17 @@ func _apply_native_r71_ankle_correction() -> void:
         var flat: Basis = frame*Basis(Vector3.UP,yaw)
         goal.basis = Basis(goal.basis.get_rotation_quaternion().slerp(
             flat.get_rotation_quaternion(),slow).normalized())
-        foot.global_basis = goal.basis
+        original_bases.append(foot.global_basis)
+        if slow >= 0.0001:
+            foot.global_basis = goal.basis
         goals.append(goal)
     # Measure actual equipped soles after the rotation. Preserve the lower
     # sole and damp only airborne excursion; never move mesh children.
-    var rotated: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var rotated: Dictionary = heights
+    if slow >= 0.0001:
+        rotated = equipment_handler.call("get_active_foot_heights")
+        for side in range(2):
+            chain[side*3+2].global_basis = original_bases[side]
     if not rotated.has("L") or not rotated.has("R"):
         return
     for side in range(2):
@@ -1635,7 +1707,7 @@ func _apply_native_r71_ankle_correction() -> void:
         var gap: float = maxf(0.0,float(heights[key])-ground)
         var low_gap: float = 0.009*(1.0-exp(-gap/0.009))
         var target_y: float = ground+lerpf(gap,low_gap,slow)
-        goal.origin.y += target_y-float(rotated[key])
+        goal.origin.y += clampf(target_y-float(rotated[key]),-0.045,0.045)
         # Rear-only, reduce overly wide stance without crossing the feet.
         # Limit the per-pose displacement to 3 cm per side.
         var lateral: float = (goal.origin-waist.global_position).dot(right)
@@ -1644,7 +1716,7 @@ func _apply_native_r71_ankle_correction() -> void:
             goal.origin += right*clampf(rail-lateral,-0.03,0.03)*rear
         goals[side] = goal
     for side in range(2):
-        v107._solve(chain[side*3],chain[side*3+1],chain[side*3+2],goals[side])
+        _solve_native_correction(side,chain[side*3+2],goals[side])
     # The existing native hinge projection and attachment correction follow.
 
 # R51 lateral support/recovery timing on the real C skeleton. Preserve the
@@ -1659,9 +1731,9 @@ func _apply_native_r51_bird_lateral() -> void:
         return
     var heading_local: Vector2 = run_direction_smoothed.normalized()
     var lateral: float = smoothstep(0.62,0.98,absf(heading_local.x))
-    var weight: float = lateral*smoothstep(0.0,0.55,native_run_speed) \
-        *clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
-    if weight < 0.0001:
+    var weight: float = lateral*smoothstep(0.0,0.55,native_run_speed_smoothed) \
+        *clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)*native_correction_gain
+    if weight < 0.0001 and _native_correction_idle():
         return
     var direction: Vector3 = global_basis*Vector3(heading_local.x,0.0,-heading_local.y)
     direction.y = 0.0
@@ -1680,14 +1752,14 @@ func _apply_native_r51_bird_lateral() -> void:
     var ground: float = minf(float(heights["L"]),float(heights["R"]))
     if is_nan(ground) or is_inf(ground):
         return
-    var phase: float = fposmod(clip_time,1.0)
+    var cycle: float = maxf(float(animations[current_clip].get("length",1.0)),0.001)
+    var phase: float = fposmod(clip_time,cycle)/cycle
     var stance: float = 0.205
     var travel: float = clampf(0.49*RunSpeedPolicy.stride(run_gait_ratio),0.33,0.54)
     var half: float = fposmod(phase*2.0,1.0)
-    var flight: float = sin(PI*(half-0.41)/0.59) if half > 0.41 else 0.0
+    var flight: float = pow(sin(PI*(half-0.41)/0.59),2.0) if half > 0.41 else 0.0
     for side in range(2):
         var hip: Node3D = chain[side*3]
-        var knee: Node3D = chain[side*3+1]
         var foot: Node3D = chain[side*3+2]
         var goal: Transform3D = foot.global_transform
         var p: float = fposmod(phase+0.5*side,1.0)
@@ -1697,12 +1769,12 @@ func _apply_native_r51_bird_lateral() -> void:
         var reach: float
         var lift: float
         if p < stance:
-            reach = front-travel*p/stance
+            reach = lerpf(front,rear,smoothstep(0.0,1.0,p/stance))
             lift = 0.002
         else:
             var u: float = (p-stance)/(1.0-stance)
             reach = lerpf(rear,front,smoothstep(0.0,1.0,u))
-            lift = 0.255*pow(maxf(0.0,sin(PI*u)),1.15)
+            lift = 0.002+0.253*pow(maxf(0.0,sin(PI*u)),2.0)
         lift = maxf(lift,0.175*flight)
         var key: String = "L" if side == 0 else "R"
         var gap: float = maxf(0.0,float(heights[key])-ground)
@@ -1711,7 +1783,7 @@ func _apply_native_r51_bird_lateral() -> void:
         # actual equipment geometry and knee branch. Native hinge follows.
         goal.origin += direction*clampf(reach-along,-0.10,0.10)*weight
         goal.origin.y += clampf(lift-gap,-0.08,0.08)*weight
-        v107._solve(hip,knee,foot,goal)
+        _solve_native_correction(side,foot,goal)
 
 # R46: use the equipment's current forward speed, not the portal's
 # absolute preview speed. Apply only to bird C's ordinary locomotion.
@@ -2500,9 +2572,10 @@ func _process(delta: float) -> void:
     equipment_handler.call("restore_grounding_baseline")
     equipment_handler.call("restore_run_contact_foot_positions")
     _apply_adaptive_run_pose()
+    _enforce_leg_hinge_constraints()
+    _update_native_correction(delta)
     _apply_native_r71_ankle_correction()
     _apply_native_r51_bird_lateral()
-    _enforce_leg_hinge_constraints()
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
         equipment_handler.call("clear_run_contact_height")
@@ -2522,10 +2595,12 @@ func _process(delta: float) -> void:
             # lowest-foot position only at the next foot_contact sound event.
             if _v107_run():
                 position.y = v107_floor_y
-            else:
+            elif str(equipment_handler.call("current_for","legs")) != "C":
                 equipment_handler.call("restore_run_contact_height")
             if not _v107_run() or v107.transition == 0:
                 _update_foot_contacts(delta)
+            if str(equipment_handler.call("current_for","legs")) == "C":
+                equipment_handler.call("restore_run_contact_height",delta)
         else:
             equipment_handler.call("clear_run_contact_height")
             reset_foot_contacts()
