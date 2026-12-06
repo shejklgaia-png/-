@@ -130,11 +130,21 @@ def worker(kind,source,out):
     data["inputs_sha256"]=before
     try:
         for module in ROUTES[kind]:
-            data["engine_versions"][module]=version(DISTS.get(module,module))
+            if module=="cv2":
+                from importlib.metadata import PackageNotFoundError
+                for dist in ("opencv-python-headless","opencv-contrib-python-headless","opencv-python","opencv-contrib-python"):
+                    try:data["engine_versions"][module]=version(dist);break
+                    except PackageNotFoundError:continue
+                else:raise ValueError("OpenCV distribution not found")
+            else:data["engine_versions"][module]=version(DISTS.get(module,module))
         data["metrics"]=globals()[kind](source,out)
         from oss_quality_review import assess
         write(out/"quality_review.json",assess(kind,data["metrics"]))
         data["quality_review_sha256"]=sha(out/"quality_review.json")
+        from oss_cpu_pipeline import integrate
+        report=integrate(kind,source,out,data["metrics"])
+        data["cpu_pipeline_status"]=report["status"]
+        data["cpu_pipeline_sha256"]=sha(out/"cpu_pipeline.json")
         data["status"]="candidate_ready"
     except Exception as e:
         data["error"]=type(e).__name__+": "+str(e)
@@ -160,8 +170,9 @@ def run(kind,source,output):
             if strict:raise RuntimeError(data["reason"])
             return data
     try:
+        env=os.environ.copy();env.update(CUDA_VISIBLE_DEVICES="",HIP_VISIBLE_DEVICES="",ROCR_VISIBLE_DEVICES="")
         proc=subprocess.run([python,str(Path(__file__).resolve()),"worker",kind,str(source),str(out)],
-                            capture_output=True,text=True,timeout=180)
+                            capture_output=True,text=True,timeout=420,env=env)
         if proc.returncode or not (out/"receipt.json").is_file():
             raise RuntimeError("OSS worker failed: "+proc.stderr[-2000:])
         data=json.loads((out/"receipt.json").read_text())
