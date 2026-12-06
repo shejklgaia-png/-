@@ -260,6 +260,7 @@ var bird_r71_ratio: float = 1.0
 var bird_r71_angle: float = 0.0
 var bird_r71_max: float = 4.0625
 var bird_r71_started: bool = false
+var bird_r71_filtered_rate: float = 0.0
 
 func _ensure_bird_r71() -> void:
     if bird_r71_attempted or v107 == null or equipment_handler == null \
@@ -294,6 +295,7 @@ func _advance_bird_r71(delta: float) -> void:
     if not _bird_r71_run():
         bird_r71_started = false
         bird_r71_speed = 0.0
+        bird_r71_filtered_rate = 0.0
         return
     if combat_paused:
         return
@@ -318,7 +320,9 @@ func _advance_bird_r71(delta: float) -> void:
                 bird_r71_phase = p
     bird_r71_speed = lerpf(bird_r71_speed,native_run_speed,1.0-exp(-dt/0.075))
     bird_r71_ratio = lerpf(bird_r71_ratio,clampf(bird_r71_speed/ref_speed,0.5,1.6),1.0-exp(-dt/0.10))
-    bird_r71_phase = fposmod(bird_r71_phase+dt*float(bird_r71.call("phase_rate",bird_r71_angle,bird_r71_speed,bird_r71_ratio)),1.0)
+    var wanted_rate: float = float(bird_r71.call("phase_rate",bird_r71_angle,bird_r71_speed,bird_r71_ratio))
+    bird_r71_filtered_rate = lerpf(bird_r71_filtered_rate,wanted_rate,1.0-exp(-dt/0.055))
+    bird_r71_phase = fposmod(bird_r71_phase+dt*bird_r71_filtered_rate,1.0)
 
 var native_run_speed_smoothed: float = 0.0
 var native_correction_gain: float = 0.0
@@ -333,7 +337,7 @@ func _update_native_correction(delta: float) -> void:
     var dt: float = clampf(delta,0.0,0.10)
     native_correction_alpha = 1.0-exp(-dt/0.045)
     var legs: String = str(equipment_handler.call("current_for","legs")) if equipment_handler != null else ""
-    var running: bool = _adaptive_run_active() and run_motion_initialized and legs in ["A","C"]
+    var running: bool = _adaptive_run_active() and run_motion_initialized and legs == "A"
     if not running or legs != native_correction_set:
         native_correction_gain = 0.0
         native_run_speed_smoothed = native_run_speed if running else 0.0
@@ -2978,6 +2982,28 @@ func _enforce_leg_hinge_constraints() -> void:
         var knee_bind: Quaternion = chain[3]
         var axis: Vector3 = chain[4]
         var foot: Node3D = chain[5]
+        # R71 C is already a hinge-constrained, continuity-filtered source.
+        # Do not solve the same ankle target again: the two-bone branch can
+        # select a drastically different swing from quantization or blending.
+        if bool(chain[6]) and _bird_r71_run():
+            var source_thigh: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
+            var swing_only: Quaternion = (source_thigh*_leg_axis_twist(source_thigh,axis).inverse()).normalized()
+            if swing_only.w < 0.0:
+                swing_only = -swing_only
+            var angle: float = swing_only.get_angle()
+            if angle > 0.000001:
+                var rv: Vector3 = swing_only.get_axis()*angle
+                rv.x = clampf(rv.x,deg_to_rad(-48.0),deg_to_rad(115.0))
+                rv.z = clampf(rv.z,deg_to_rad(-38.0),deg_to_rad(38.0))
+                rv -= axis*rv.dot(axis)
+                swing_only = Quaternion(rv.normalized(),rv.length()) if rv.length_squared() > 0.00000001 else Quaternion.IDENTITY
+            else:
+                swing_only = Quaternion.IDENTITY
+            var source_knee: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+            var bend: float = clampf(wrapf(2.0*atan2(source_knee.x,source_knee.w),-PI,PI),deg_to_rad(-112.0),deg_to_rad(-2.0))
+            thigh.quaternion = (thigh_bind*swing_only).normalized()
+            knee.quaternion = (knee_bind*Quaternion(Vector3.RIGHT,bend)).normalized()
+            continue
         var preserve_goal: bool = locomotion and bool(chain[6]) == bird_active and is_instance_valid(foot)
         var goal: Transform3D = Transform3D.IDENTITY
         if preserve_goal:
