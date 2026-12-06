@@ -250,6 +250,9 @@ var run_gait_ratio: float = 1.0
 var native_run_speed: float = 0.0
 # Dedicated R71 C bank; load only for gameplay C. A's V116 remains untouched.
 const BirdR71Motion = preload("res://scripts/sera_bird_r71_motion.gd")
+const BirdTransitions = preload("res://scripts/sera_bird_r71_transitions.gd")
+var bird_transitions: BirdTransitions
+var bird_dynamic_written: bool = false
 var bird_r71: RefCounted
 var bird_r71_sampled: bool = false
 var bird_r71_logged: bool = false
@@ -270,12 +273,20 @@ func _ensure_bird_r71() -> void:
     var candidate: RefCounted = BirdR71Motion.new()
     if bool(candidate.call("valid",bones)):
         bird_r71 = candidate
+        bird_transitions = BirdTransitions.new()
+        bird_transitions.sampler = bird_r71
         print("SERA BIRD C R71: bank ready / 2304 frames / 19 joints")
         return
     push_error("SERA BIRD C R71: bank size or skeleton mismatch; legacy RUN prohibited")
 
 func _bird_r71_selected() -> bool:
     return v107 != null and equipment_handler != null and str(equipment_handler.call("current_for","legs")) == "C"
+
+func _bird_dynamic_allowed() -> bool:
+    return bird_transitions != null and _bird_r71_selected() and loading_ok \
+        and not heavy_slide_run_enabled and not training_ko_active \
+        and not combat_playback and not step_playback and not jump_playback \
+        and not damage_playback and not guard_playback
 
 func _bird_r71_run() -> bool:
     return bird_r71 != null and _bird_r71_selected() and current_clip in RUN_CLIPS
@@ -285,6 +296,13 @@ func get_bird_r71_status() -> String:
         return ""
     if bird_r71 == null:
         return "BIRD C / R71 ERROR"
+    if bird_transitions != null:
+        if bird_transitions.turn_stage != 0:
+            return "BIRD C / R71 TURN"
+        if bird_transitions.transition == 1:
+            return "BIRD C / R71 START"
+        if bird_transitions.transition == 2:
+            return "BIRD C / R71 STOP"
     if bird_r71_sampled and current_clip in RUN_CLIPS:
         return "BIRD C / R71 RUN"
     if current_clip == BOOST_CLIP:
@@ -322,7 +340,10 @@ func _advance_bird_r71(delta: float) -> void:
     bird_r71_ratio = lerpf(bird_r71_ratio,clampf(bird_r71_speed/ref_speed,0.5,1.6),1.0-exp(-dt/0.10))
     var wanted_rate: float = float(bird_r71.call("phase_rate",bird_r71_angle,bird_r71_speed,bird_r71_ratio))
     bird_r71_filtered_rate = lerpf(bird_r71_filtered_rate,wanted_rate,1.0-exp(-dt/0.055))
-    bird_r71_phase = fposmod(bird_r71_phase+dt*bird_r71_filtered_rate,1.0)
+    if bird_transitions != null and bird_transitions.transition == 1:
+        bird_r71_phase = bird_transitions.start_phase()
+    else:
+        bird_r71_phase = fposmod(bird_r71_phase+dt*bird_r71_filtered_rate,1.0)
 
 var native_run_speed_smoothed: float = 0.0
 var native_correction_gain: float = 0.0
@@ -1882,13 +1903,27 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
                 wanted *= float(bird_r71.call("direction_factor",angle))
             else:
                 wanted *= 1.0-0.15*pow(sin(angle),4.0)
+    if _bird_dynamic_allowed() and not boost_pose:
+        v107.cancel()
+        bird_r71_max = maxf(0.001,maximum)
+        bird_transitions.sample_ratio = bird_r71_ratio
+        var travel: Vector3 = wanted if wanted.length_squared() > 0.0001 else bird_transitions.velocity
+        var local_travel: Vector3 = global_basis.orthonormalized().inverse()*travel
+        var travel_angle: float = atan2(local_travel.x,-local_travel.z)
+        bird_transitions.action_rate = float(bird_r71.call("phase_rate",travel_angle,bird_r71_max*float(bird_r71.call("direction_factor",travel_angle)),1.0))
+        bird_transitions.prepare_transition(self,wanted,current_clip in RUN_CLIPS,current_clip == WAIT_CLIP,maximum,delta)
+        return bird_transitions.motion_velocity(wanted,maximum,delta)
     if not _v107_allowed() or boost_pose:
         cancel_v107_locomotion()
         return wanted
+    if bird_transitions != null and bird_transitions.initialized:
+        bird_transitions.cancel()
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
     return v107.motion_velocity(wanted, maximum, delta)
 
 func v107_visual_forward(fallback: Vector3) -> Vector3:
+    if _bird_dynamic_allowed() and bird_transitions.initialized:
+        return Basis(Vector3.UP,bird_transitions.heading)*Vector3.FORWARD
     if _v107_allowed() and v107.initialized:
         return Basis(Vector3.UP, v107.heading) * Vector3.FORWARD
     return fallback
@@ -1896,7 +1931,10 @@ func v107_visual_forward(fallback: Vector3) -> Vector3:
 func cancel_v107_locomotion() -> void:
     if v107 != null:
         v107.cancel()
-        rotation.y = 0.0
+    if bird_transitions != null:
+        bird_transitions.cancel()
+    bird_dynamic_written = false
+    rotation.y = 0.0
 
 func set_moving(moving: bool, boosting: bool = false,
         local_direction: Vector2 = Vector2(0.0, 1.0),
@@ -1908,6 +1946,11 @@ func set_moving(moving: bool, boosting: bool = false,
     if current_clip in COMBO_RECOVERY.CLIPS and not moving:
         locomotion_mode = "idle"
         return
+    if _bird_dynamic_allowed() and not boosting:
+        if bird_transitions.turn_stage != 0:
+            moving = false
+        elif bird_transitions.transition != 0:
+            moving = true
     if _v107_allowed() and not boosting and v107.transition != 0:
         # STOP remains visually active after physical velocity reaches zero.
         # A resumed input selects START; all combat/boost paths still override.
@@ -2603,6 +2646,8 @@ func _process(delta: float) -> void:
     if guard_reaction_playing() and clip_time >= float(animations[GUARD_REACTION_CLIP]["length"]):
         # The authored clip is tagged loop, but each guarded hit plays once.
         _switch_clip(GUARD_CLIP, 0.075)
+    if _bird_dynamic_allowed() and current_clip in RUN_CLIPS and not combat_paused:
+        bird_transitions.advance_transition(delta)
     if _v107_run() and not combat_paused:
         v107.advance_transition(delta)
         if v107.transition == 1:
@@ -2648,8 +2693,9 @@ func _process(delta: float) -> void:
             boost_direction_initialized = false
     if current_clip == BOOST_CLIP and not combat_paused:
         _advance_slide_blend(delta)
-    if v107 != null and (not _v107_allowed() or current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP):
+    if v107 != null and ((not _v107_allowed() and not _bird_dynamic_allowed()) or (current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP)):
         cancel_v107_locomotion()
+    bird_dynamic_written = false
     _advance_bird_r71(delta)
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
@@ -2722,6 +2768,22 @@ func _process(delta: float) -> void:
                 _switch_clip(WAIT_CLIP, 0.0)
                 reset_foot_contacts()
             # The separate HEAD C proxy follows the final procedural head pose too.
+            if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
+                head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
+    if _bird_dynamic_allowed() and (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP) and not combat_paused:
+        var wearer: Node3D = get_parent_node_3d()
+        if wearer != null:
+            var forward: Vector3 = -wearer.global_basis.z
+            var target_yaw: float = atan2(-forward.x,-forward.z)
+            bird_transitions.sample_ratio = bird_r71_ratio
+            bird_transitions.present(self,delta,current_clip in RUN_CLIPS,target_yaw)
+            var was_braking: bool = bird_transitions.transition == 2
+            if current_clip in RUN_CLIPS and bird_transitions.transition != 0:
+                bird_transitions.apply_transition(self)
+            bird_dynamic_written = bird_transitions.dynamic_written
+            if was_braking and bird_transitions.transition == 0:
+                _switch_clip(WAIT_CLIP,0.08)
+                reset_foot_contacts()
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
     # Enforce after all locomotion / IK writers, then update upper-body aim.
@@ -2985,6 +3047,8 @@ func _enforce_leg_hinge_constraints() -> void:
         # R71 C is already a hinge-constrained, continuity-filtered source.
         # Do not solve the same ankle target again: the two-bone branch can
         # select a drastically different swing from quantization or blending.
+        if bool(chain[6]) and bird_dynamic_written:
+            continue
         if bool(chain[6]) and _bird_r71_run():
             var source_thigh: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
             var swing_only: Quaternion = (source_thigh*_leg_axis_twist(source_thigh,axis).inverse()).normalized()
@@ -3028,6 +3092,47 @@ func _enforce_leg_hinge_constraints() -> void:
 # Solve the knee angle from the desired hip-ankle distance. Unlike the old
 # free-rotation IK followed by projection, this uses the hinge geometry
 # itself. Then find a pure swing mapping the local endpoint to the target.
+# Single bounded C solve for planted turn/start/stop goals. Use the negative
+# knee branch, with rate-limited local swing and no axial thigh rotation.
+func _fit_bird_dynamic_goal(foot: Node3D, goal: Transform3D, previous: Array[Quaternion], delta: float) -> Array:
+    for chain in _leg_hinge_constraints:
+        if not bool(chain[6]) or chain[5] != foot:
+            continue
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        var axis: Vector3 = chain[4]
+        var start_thigh: Quaternion = previous[0] if previous.size() == 2 else thigh.quaternion
+        var start_knee: Quaternion = previous[1] if previous.size() == 2 else knee.quaternion
+        var source: Quaternion = (thigh_bind.inverse()*start_thigh).normalized()
+        source = (source*_leg_axis_twist(source,axis).inverse()).normalized()
+        # Negative branch reference ensures a reverse joint, even close to straight.
+        _fit_hinge_ankle_goal(chain,goal,source,Quaternion(Vector3.RIGHT,deg_to_rad(-75.0)))
+        var swing: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
+        swing = (swing*_leg_axis_twist(swing,axis).inverse()).normalized()
+        if swing.w < 0.0:
+            swing = -swing
+        var angle: float = swing.get_angle()
+        var rv: Vector3 = swing.get_axis()*angle if angle > 0.000001 else Vector3.ZERO
+        rv.x = clampf(rv.x,deg_to_rad(-48.0),deg_to_rad(115.0))
+        rv.z = clampf(rv.z,deg_to_rad(-38.0),deg_to_rad(38.0))
+        rv -= axis*rv.dot(axis)
+        swing = Quaternion(rv.normalized(),rv.length()) if rv.length_squared() > 0.00000001 else Quaternion.IDENTITY
+        var bend: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        var knee_angle: float = clampf(wrapf(2.0*atan2(bend.x,bend.w),-PI,PI),deg_to_rad(-112.0),deg_to_rad(-2.0))
+        var old_bend: Quaternion = _leg_axis_twist((knee_bind.inverse()*start_knee).normalized(),Vector3.RIGHT)
+        var old_angle: float = clampf(wrapf(2.0*atan2(old_bend.x,old_bend.w),-PI,PI),deg_to_rad(-112.0),deg_to_rad(-2.0))
+        var max_step: float = deg_to_rad(540.0)*clampf(delta,0.0,0.10)
+        var amount: float = minf(1.0,max_step/maxf(source.angle_to(swing),0.00001))
+        var stable: Quaternion = source.slerp(swing,amount).normalized()
+        stable = (stable*_leg_axis_twist(stable,axis).inverse()).normalized()
+        thigh.quaternion = (thigh_bind*stable).normalized()
+        knee.quaternion = (knee_bind*Quaternion(Vector3.RIGHT,move_toward(old_angle,knee_angle,max_step))).normalized()
+        foot.global_basis = goal.basis.orthonormalized()
+        return [thigh.quaternion,knee.quaternion]
+    return []
+
 func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternion,
         knee_reference: Quaternion) -> void:
     var thigh: Node3D = chain[0]
