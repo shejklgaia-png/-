@@ -1,14 +1,9 @@
-# Portal R71 — native gameplay locomotion
+# R71 portal corrections — native gameplay recovery
 
-Source: Create_Tool commit 843fe681670b3c353aee472bebdaac6f975b7224,
-docs/previews/motion/birdleg/r71.html (blob eff9bd85571b2a56a345e3ad1143c48828736454).
-R37 underlying provider and R71 patches, standard bank and shared rigid-leg solver
-from that same commit. Source: https://shejklgaia-png.github.io/Create_Tool/previews/motion/birdleg/r71.html
+Original source: Create_Tool commit 843fe681670b3c353aee472bebdaac6f975b7224, docs/previews/motion/birdleg/r71.html. The earlier full-body bake in PR #1856 was rejected by the user after a prototype-like regression. Its exact on-device cause has not been established. Restore the pre-#1856 native V116 controller byte-for-byte and preserve the existing rig, authored BirdLeg tracks, scene, equipment and attachment/grounding paths. Remove the three new preview bank scripts from the game project; original commit retains historical data.
 
-- Standard A: 24 directions, 32 phases, four speed levels (0.75, 2.03125, 4.0625, 6.5 m/s).
-- Bird C: 24 directions, 32 phases, three directional reference speed ratios (0.5, 1.0, 1.6).
-- 19 joints, signed 16-bit quaternion components, three signed 16-bit millimetre root offsets; 158 bytes/frame. Speed-major, direction-major, phase-major. Source poses are converted into local gameplay joint rotations.
-- Source bake applies speed adaptation, R51 bird lateral hop, R52 articulation, R71 standard low-speed swing/rear corrections and the source rigid-leg solver. Finite sample counts A 3072 / C 2304; source solver reported knee-axis error zero, thigh-twist residual below 2e-16 and no negative minimum sole height. These are source bake diagnostics, not native runtime results.
-- Native runtime interpolates cyclic phase, direction and speed, clamps outside the sampled range, and blends to WAIT at low speed. Native V107 start/stop, foot placement, target following and equipment attachment/hinge correction remain active. R71 turn threshold/cap/timing and rear cadence are ported. Bird directional speed envelope is relative to equipment forward speed, including the portal's additional lateral 85% factor.
-- The original HTML's frame-history ankle cap and dynamic transition solver are not reproduced exactly; no browser, Godot runtime or Android validation is asserted. Native meshes/attachments and sampled interpolation can differ from the portal. Verify visually before declaring motion parity.
-- B/D and other leg types retain existing paths; non-locomotion clips, equipment parameters and boss animation are not modified.
+Selected native corrections only:
+- A: R71 bounded transverse-axis ankle heading, low-speed sole clearance reduction, and restrained rear ankle rail adjustment. Existing native IK, hinge constraints, transition control and actual equipped sole measurement retained.
+- C: R46 lateral speed factor (85% at pure side input, relative to equipped forward speed), R51 lateral support/recovery timing as a bounded additive ankle-target correction, using native bird joints and native solver. Existing upper body and authored forward/back poses retained; this is not an exact R71 full-body replay.
+- No change to B/D, combat, guard, boost, step, startup scene, save, camera, or equipment data. No new preloaded script or data bank.
+- Native runtime, editor import, Android display and exact motion parity are not verified. No CI or tests executed per project policy. Device regression still requires user observation; do not claim confirmed resolution from GitHub alone.

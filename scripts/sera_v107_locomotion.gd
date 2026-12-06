@@ -1,10 +1,6 @@
 extends RefCounted
 ## V116 sampled RUN playback; retain V107 native target tracking and planted turn controller.
 const Bank = preload("res://assets/sera_v116_motion_data.gd")
-const PortalMotion = preload("res://scripts/sera_portal_r71_locomotion.gd")
-var portal: PortalMotion = PortalMotion.new()
-var portal_max: float = 4.0625
-var turn_share: float = 0.68
 const FRAME_BYTES: int = 158
 const FLOOR_OFFSET: float = -0.03556323
 var data: PackedByteArray = Marshalls.base64_to_raw(Bank.DATA)
@@ -68,7 +64,7 @@ func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
     action_feet.assign([chain[2].global_transform, chain[5].global_transform])
     action_pose.clear()
     var bones: Dictionary = rig.get("bones")
-    for uid in active_ids():
+    for uid in Bank.UUIDS:
         var node: Node3D = bones[uid]
         action_pose[uid] = Transform3D(node.basis, node.position)
     transition_time = 0.0
@@ -79,7 +75,7 @@ func _foot_local(rig: Node3D, side: int, angle: float, phase: float, idle: bool)
     var bind: Dictionary = rig.get("bind_positions")
     var f := Transform3D.IDENTITY
     for i in [0, 13+side*3, 14+side*3, 15+side*3]:
-        var uid: String = active_ids()[i]
+        var uid: String = Bank.UUIDS[i]
         var p: Dictionary
         if idle:
             p = rig.call("_sample_step_clip_pose", WAIT_NAME, uid, 0.0)
@@ -95,7 +91,7 @@ func _choose_start(rig: Node3D, direction: Vector3) -> float:
     var angle: float = atan2(local.x, -local.z)
     var best: float = -INF
     var result: float = 95.0/120.0 if action_lead == 0 else 35.0/120.0
-    if local.z < -0.68 and not portal.active():
+    if local.z < -0.68:
         return result
     for i in range(Bank.PHASES):
         var phase: float = float(i)/float(Bank.PHASES)
@@ -175,11 +171,7 @@ func advance_transition(delta: float) -> void:
             transition_time+maxf(0.0, delta))
 
 func start_phase() -> float:
-    var rate: float = 1.875
-    if portal.active():
-        var local: Vector3 = Basis(Vector3.UP,heading).inverse()*action_direction
-        rate = portal_max/maxf(portal.base_cycle(atan2(local.x,-local.z)),0.001)
-    return fposmod(action_match-(START_SECONDS-transition_time)*rate, 1.0)
+    return fposmod(action_match-(START_SECONDS-transition_time)*1.875, 1.0)
 
 func _step_target(a: Transform3D, b: Transform3D, u: float, lift: float) -> Transform3D:
     var x: float = clampf(u, 0.0, 1.0)
@@ -237,7 +229,7 @@ func apply_transition(rig: Node3D) -> void:
             goal.append(end_frame*_foot_local(rig, i, 0.0, 0.0, true))
     var blend: float = _s5((t-START_LOAD)/(START_SECONDS-START_LOAD)) if starting else _ease(t/0.55)
     var join: float = _s5((t-0.253)/(START_SECONDS-0.253)) if starting else _ease((t-0.52)/0.10)
-    for uid in active_ids():
+    for uid in Bank.UUIDS:
         if not action_pose.has(uid):
             continue
         var node: Node3D = bones[uid]
@@ -300,17 +292,8 @@ func _init() -> void:
 func valid() -> bool:
     return data.size() == Bank.DIRECTIONS * Bank.PHASES * FRAME_BYTES
 
-func select_legs(legs: String) -> bool:
-    if portal.select(legs):
-        cancel()
-        return true
-    return false
-
-func active_ids() -> Array:
-    return portal.ids() if portal.active() else Bank.UUIDS
-
 func has_bone(uid: String) -> bool:
-    return portal.has_bone(uid) if portal.active() else indices.has(uid)
+    return indices.has(uid)
 
 func _frame(d: int, p: int) -> int:
     return (posmod(d, Bank.DIRECTIONS) * Bank.PHASES + posmod(p, Bank.PHASES)) * FRAME_BYTES
@@ -324,8 +307,6 @@ func _root(offset: int) -> Vector3:
         data.decode_s16(offset + 156)) * 0.001
 
 func sample(uid: String, angle: float, phase: float) -> Dictionary:
-    if portal.active():
-        return portal.sample(uid, angle, phase)
     var d: float = fposmod(angle / TAU, 1.0) * Bank.DIRECTIONS
     var p: float = fposmod(phase, 1.0) * Bank.PHASES
     var di: int = floori(d)
@@ -345,8 +326,6 @@ func sample(uid: String, angle: float, phase: float) -> Dictionary:
     return {"rotation": q, "position": pos, "scale": Vector3.ONE}
 
 func cancel() -> void:
-    portal.speed = 0.0
-    portal_max = 4.0625
     initialized = false
     velocity = Vector3.ZERO
     running = false
@@ -386,14 +365,6 @@ func _rotate_foot(t: Transform3D, angle: float) -> Transform3D:
 
 func _chains(rig: Node3D) -> Array[Node3D]:
     var out: Array[Node3D] = []
-    if portal.mode == "C":
-        var bones: Dictionary = rig.get("bones")
-        for i in range(13,19):
-            var node: Node3D = bones.get(active_ids()[i]) as Node3D
-            if node == null:
-                return []
-            out.append(node)
-        return out
     for side in ["L", "R"]:
         var hip: Node3D = rig.get_node_or_null("Waist/Thigh_" + side) as Node3D
         if hip == null:
@@ -441,7 +412,7 @@ func _start_turn(rig: Node3D, target: float, chain: Array[Node3D]) -> void:
     plans = 0
     plan_timer = 0.0
     base_yaw = heading
-    goal_yaw = base_yaw + clampf(_wrap(target-base_yaw), -deg_to_rad(110.0 if portal.active() else 75.0), deg_to_rad(110.0 if portal.active() else 75.0))
+    goal_yaw = base_yaw + clampf(_wrap(target-base_yaw), -deg_to_rad(75.0), deg_to_rad(75.0))
     origin = rig.global_position
     # Plan toward the actual authored idle stance, not a rotated arbitrary
     # last frame of a crossfade. Start from the displayed contacts.
@@ -458,14 +429,6 @@ func _plan_step() -> void:
     foot_goal = planted.duplicate()
     foot_goal[swing] = _rotate_foot(rest[swing], goal_yaw - base_yaw)
     duration = 0.19 + absf(rad_to_deg(_wrap(goal_yaw - heading))) * 0.0012 if turn_stage == 1 else 0.19
-    turn_share = 0.68
-    if portal.active():
-        var arc: float = absf(rad_to_deg(_wrap(goal_yaw-base_yaw)))
-        turn_share = 0.50 if arc > 75.0 else 0.68
-        if turn_stage == 1:
-            duration = (0.19+minf(75.0,arc)*0.0012+maxf(0.0,arc-75.0)*0.28/75.0)*turn_share/0.68
-        else:
-            duration = 0.19*maxf(1.0,arc/75.0)*(1.0-turn_share)/0.32
     stage_yaw = heading
 
 func _advance_turn(dt: float, target: float) -> void:
@@ -474,7 +437,7 @@ func _advance_turn(dt: float, target: float) -> void:
     plan_timer += dt
     var u: float = clampf((timer - 0.025) / duration, 0.0, 1.0)
     if turn_stage == 1 and plans < 2 and plan_timer > 0.075 and u < 0.84:
-        var requested: float = base_yaw + clampf(_wrap(target-base_yaw), -deg_to_rad(110.0 if portal.active() else 75.0), deg_to_rad(110.0 if portal.active() else 75.0))
+        var requested: float = base_yaw + clampf(_wrap(target-base_yaw), -deg_to_rad(75.0), deg_to_rad(75.0))
         var flip: bool = (requested-base_yaw)*(goal_yaw-base_yaw) < 0.0
         if absf(_wrap(requested-goal_yaw)) > deg_to_rad(12.0 if flip else 15.0) and (flip or u < 0.55):
             goal_yaw = requested
@@ -492,7 +455,7 @@ func _advance_turn(dt: float, target: float) -> void:
     foot_pose.basis = foot_start[swing].basis.slerp(foot_goal[swing].basis, toe_alpha)
     foot_pose.origin.y += 0.075 * sin(PI*u)
     current_feet[swing] = foot_pose
-    var goal_heading: float = lerpf(base_yaw, goal_yaw, turn_share) if turn_stage == 1 else goal_yaw
+    var goal_heading: float = lerpf(base_yaw, goal_yaw, 0.68) if turn_stage == 1 else goal_yaw
     heading = lerpf(stage_yaw, goal_heading, alpha)
     if u >= 1.0:
         planted[swing] = foot_goal[swing]
@@ -533,7 +496,7 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
             heading += clampf(err*7.0, -limit, limit)*dt
     elif chain.size() == 6:
         if turn_stage == 0 and not requested and float(rig.get("blending_for")) >= float(rig.get("blend_duration")):
-            over = over+dt if absf(err) > deg_to_rad(75.0 if portal.active() else 55.0) else 0.0
+            over = over+dt if absf(err) > deg_to_rad(55.0) else 0.0
             if over >= 0.045 and cooldown <= 0.0:
                 var turn_target: float = predicted if _wrap(predicted-heading)*err > 0.0 else target_yaw
                 _start_turn(rig, turn_target, chain)
