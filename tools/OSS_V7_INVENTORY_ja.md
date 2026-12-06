@@ -17,8 +17,8 @@
 |FreeMoCap|One Euro/速度gateのみ、合成120frame60fps2点、異常1件保持。run47710775264|
 |Godot Motion Matching|KDTree検索のみ、合成360frame6次元20query、総当たり一致。GDExtension未導入。run47710775264|
 |3DOM mesh-optimizer|CGAL6.1リメッシュ段のみ。球体320→1280tri、誤差0.119%、立方体12→1536tri、1.867%で拒否。全工程未導入。run47713858560|
+|Blender MCP|固定上流読み取り関数のみ、Blender4.5.3合成立方体8頂点12辺6面・world AABB一致。初回HTTP403、公式ミラー再試行run47714051258成功。MCP通信・サーバー未導入。|
 ## 部分接続・未実行（別扱い）
-- Blender MCP: 固定上流読み取り関数のみのBlender CLI。サーバー・任意コード実行API未導入。初回公式配布HTTP403、公式ミラー再試行run47714051258。最新実行ログを照合。
 - Material Painter: 0.1.8のlocalhost書出専用MCPアダプター。実機未接続。
 - Material Maker: 1.8/1.6 CPU Vulkanでsegfault139。本体未解決。別経路Mat-BakerとマスクPBR生成を利用。
 - PartUV: CUDA必須、公式Apache2.0本体に非商用研究教育限定PartFieldを含む。Windows fork arch80/89/90。実行なし。既存作者パーツxatlas/UV Toolkitは別方式。
