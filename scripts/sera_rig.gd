@@ -249,7 +249,10 @@ var run_gait_target: float = 1.0
 var run_gait_ratio: float = 1.0
 var native_run_speed: float = 0.0
 # Dedicated R71 C bank; load only for gameplay C. A's V116 remains untouched.
+const BirdR71Motion = preload("res://scripts/sera_bird_r71_motion.gd")
 var bird_r71: RefCounted
+var bird_r71_sampled: bool = false
+var bird_r71_logged: bool = false
 var bird_r71_attempted: bool = false
 var bird_r71_phase: float = 0.0
 var bird_r71_speed: float = 0.0
@@ -263,20 +266,29 @@ func _ensure_bird_r71() -> void:
             or str(equipment_handler.call("current_for","legs")) != "C":
         return
     bird_r71_attempted = true
-    var motion_script = load("res://scripts/sera_bird_r71_motion.gd")
-    if motion_script != null and motion_script.can_instantiate():
-        var candidate: RefCounted = motion_script.new()
-        if bool(candidate.call("valid",bones)):
-            bird_r71 = candidate
-            return
-    push_error("SERA Bird C R71 data unavailable or skeleton mismatch; retaining legacy emergency fallback")
+    var candidate: RefCounted = BirdR71Motion.new()
+    if bool(candidate.call("valid",bones)):
+        bird_r71 = candidate
+        print("SERA BIRD C R71: bank ready / 2304 frames / 19 joints")
+        return
+    push_error("SERA BIRD C R71: bank size or skeleton mismatch; legacy RUN prohibited")
+
+func _bird_r71_selected() -> bool:
+    return v107 != null and equipment_handler != null and str(equipment_handler.call("current_for","legs")) == "C"
 
 func _bird_r71_run() -> bool:
-    return bird_r71 != null and v107 != null and equipment_handler != null \
-        and current_clip in RUN_CLIPS and run_motion_initialized \
-        and str(equipment_handler.call("current_for","legs")) == "C" \
-        and not heavy_slide_run_enabled and not combat_playback and not step_playback \
-        and not jump_playback and not damage_playback and not guard_playback and not training_ko_active
+    return bird_r71 != null and _bird_r71_selected() and current_clip in RUN_CLIPS
+
+func get_bird_r71_status() -> String:
+    if not _bird_r71_selected():
+        return ""
+    if bird_r71 == null:
+        return "BIRD C / R71 ERROR"
+    if bird_r71_sampled and current_clip in RUN_CLIPS:
+        return "BIRD C / R71 RUN"
+    if current_clip == BOOST_CLIP:
+        return "BIRD C / BOOST"
+    return "BIRD C / R71 READY"
 
 func _advance_bird_r71(delta: float) -> void:
     if not _bird_r71_run():
@@ -287,7 +299,7 @@ func _advance_bird_r71(delta: float) -> void:
         return
     var dt: float = clampf(delta,0.0,0.10)
     bird_r71_angle = atan2(run_direction_smoothed.x,run_direction_smoothed.y)
-    var ref_speed: float = maxf(0.001,bird_r71_max*float(bird_r71.call("reference",bird_r71_angle))/float(bird_r71.call("reference",0.0)))
+    var ref_speed: float = maxf(0.001,bird_r71_max*float(bird_r71.call("direction_reference_speed",bird_r71_angle))/float(bird_r71.call("direction_reference_speed",0.0)))
     if not bird_r71_started:
         bird_r71_started = true
         bird_r71_speed = native_run_speed
@@ -1567,6 +1579,8 @@ func _smooth_visual_direction(current: Vector2, target: Vector2,
         "turn_sign": updated_sign}
 
 func get_run_dominant_clip() -> String:
+    if _bird_r71_selected():
+        return "R71_BIRD_C" if bird_r71_sampled else "R71_BIRD_C_NOT_SAMPLED"
     return RUN_BACK_CLIP if run_retreat_mode else RUN_CLIP
 
 # Four authored BOOST poses are static Blockbench keyframes. Blend the two
@@ -1649,7 +1663,7 @@ func _adaptive_run_active() -> bool:
         and (not _v107_run() or v107.transition == 0)
 
 func _apply_adaptive_run_pose() -> void:
-    if _bird_r71_run() or not _adaptive_run_active() or not run_motion_initialized:
+    if _bird_r71_selected() or not _adaptive_run_active() or not run_motion_initialized:
         return
     # Fade the correction in with the existing clip blend; exact identity at nominal speed.
     var weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
@@ -1783,7 +1797,7 @@ func _apply_native_r71_ankle_correction() -> void:
 # R51 lateral support/recovery timing on the real C skeleton. Preserve the
 # native upper body, hip joints, authored forward/back clips and root position.
 func _apply_native_r51_bird_lateral() -> void:
-    if _bird_r71_run() or v107 == null or equipment_handler == null or current_clip not in RUN_CLIPS \
+    if _bird_r71_selected() or v107 == null or equipment_handler == null or current_clip not in RUN_CLIPS \
             or not run_motion_initialized or heavy_slide_run_enabled or combat_paused \
             or combat_playback or step_playback or jump_playback or damage_playback \
             or guard_playback or training_ko_active \
@@ -1932,7 +1946,7 @@ func set_moving(moving: bool, boosting: bool = false,
             return
         wait_to_run_landing_active = false
     if current_clip == WAIT_CLIP and wanted == RUN_CLIP and not _v107_allowed() \
-            and not (bird_r71 != null and equipment_handler != null and str(equipment_handler.call("current_for","legs")) == "C") \
+            and not _bird_r71_selected() \
             and not jump_playback and not combat_playback and not step_playback:
         wait_to_run_landing_elapsed = 0.0
         _switch_clip(JUMP_CLIP, 0.0)  # ENTRY: no interpolation
@@ -2806,11 +2820,17 @@ func _stabilize_run_head_rotation(t: float, authored_head: Quaternion) -> Quater
     return (parent_orientation.inverse() * stabilized).normalized()
 
 func _blended_run_pose(uid: String, t: float, stabilize_head: bool = true) -> Dictionary:
-    if _bird_r71_run():
+    if _bird_r71_selected():
         var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP,uid,0.0)
-        if not bool(bird_r71.call("has_bone",uid)):
+        # No legacy/prototype RUN on C, even if bank validation fails.
+        if bird_r71 == null or not bool(bird_r71.call("has_bone",uid)):
             return idle
         var sample: Dictionary = bird_r71.call("sample",uid,bird_r71_angle,bird_r71_phase,bird_r71_ratio)
+        if uid == RUN_ROOT_BONE_UUID:
+            bird_r71_sampled = true
+            if not bird_r71_logged:
+                bird_r71_logged = true
+                print("SERA BIRD C R71: first RUN pose sampled")
         var weight: float = smoothstep(0.0,0.55,bird_r71_speed)
         return {"rotation":(idle["rotation"] as Quaternion).slerp(sample["rotation"],weight).normalized(),
             "position":(idle["position"] as Vector3).lerp(sample["position"],weight),"scale":Vector3.ONE}
@@ -3075,6 +3095,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         # Cubic easing avoids a hard acceleration change at either endpoint.
         blend_weight = blend_weight * blend_weight * (3.0 - 2.0 * blend_weight)
     var running_pose: bool = current_clip in RUN_CLIPS
+    bird_r71_sampled = false
     for uid in bones.keys():
         var bone: Node3D = bones[uid]
         var q: Quaternion = Quaternion.IDENTITY
