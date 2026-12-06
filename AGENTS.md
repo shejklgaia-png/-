@@ -215,3 +215,8 @@
 
 ## テクスタCPU材質マップ（2026-12-07）
 - Material Makerの実行不可時に追加PBRデータマップが必要なら [材質マップ制作](tools/texture_studio/MATERIAL_MAPS_ja.md) の明示入力方式を使用可能。アルベド原本、作者のマスク、既存承認を保持。Material Makerのノード評価や実AOベイクと混同しない。
+
+
+## GPUなし制作 V8（2026-12-07 ユーザー指示）
+- GPU環境を前提にしない。Create_Toolの docs/OSS_CPU_ONLY_ja.md、[CPU PBRベイク](tools/texture_studio/CPU_PBR_BAKE_ja.md) を優先。外部GPU契約・ユーザーPC接続・GPU依存モデル自動取得なし。一般OSS起動設定は明示CPU deviceが必須。制限付きOSSは専用CPU経路または既存制作へ迂回し、同等機能と偽らない。
+- TripoSR CPUは三角面参考候補のみ。既存四角面正本、手動UV、機械関節、実Godot描画、目視審査、ゲームCI禁止を維持する。GPU用起動コードを通常制作に使わない。

@@ -18,11 +18,12 @@
 |Godot Motion Matching|KDTree検索のみ、合成360frame6次元20query、総当たり一致。GDExtension未導入。run47710775264|
 |3DOM mesh-optimizer|CGAL6.1リメッシュ段のみ。球体320→1280tri、誤差0.119%、立方体12→1536tri、1.867%で拒否。全工程未導入。run47713858560|
 |Blender MCP|固定上流読み取り関数のみ、Blender4.5.3合成立方体8頂点12辺6面・world AABB一致。初回HTTP403、公式ミラー再試行run47714051258成功。MCP通信・サーバー未導入。|
-## 部分接続・未実行（別扱い）
-- Material Painter: 0.1.8のlocalhost書出専用MCPアダプター。実機未接続。
-- Material Maker: 1.8/1.6 CPU Vulkanでsegfault139。本体未解決。別経路Mat-BakerとマスクPBR生成を利用。
+|Material Painter|0.1.8公式Linux版、CPU Mesa lavapipe/localhost MCP、既定Material Ballの1024px Albedo/ORM/Normal 8bit、Height 16bitの4PNG出力・state照合成功。run47715830484。実SERA塗装未検証。|
+|TripoSR|CPU PyTorch2.6.0、公式MIT重み、scikit-image表面抽出。公式robot例64grid、3048頂点6100tri、閉じた正体積、13.51秒（モデル初期化からメッシュ生成、環境準備を除く）。run47715830484。参考候補のみ。|
+## CPU方針で保留・代替（別扱い）
+- Material Maker: 1.8/1.6 CPU Vulkanでsegfault139。本体未解決。別経路Mat-Baker、マスクPBR、Cycles CPU既存UV実ジオメトリAO・roughness/metallic/ORMを利用。run47715461870の合成1024px 4PNG実行成功。
 - PartUV: CUDA必須、公式Apache2.0本体に非商用研究教育限定PartFieldを含む。Windows fork arch80/89/90。実行なし。既存作者パーツxatlas/UV Toolkitは別方式。
-## GPU候補（5種類）
-TripoSRは固定コード・ローカル重みhash・CUDA空き6GiB条件の起動CLIあり、実推論未実行。TRELLIS.2 24GB以上、Hunyuan3D2.1 shape10/texture21/両方29GB、HY-Motion Lite24/標準26GB、MDMは個別計測。Tencent系は独自地域制限、重み/成果物の利用条件を別審査。GPU契約・登録・自動ダウンロードなし。
+## GPU不要方針（V8、2026-12-07）
+ユーザーはGPU環境を用意できない。TRELLIS.2、Hunyuan3D2.1、HY-MotionはCPUのみで実用的に動く経路が未確立、保留。MDMはCPU device経路あり、依存データ/重み・ライセンス審査と実推論未完了。モースタ作者モーション・IK/FK・検索/フィルタを使用し、文章生成の同等代替とは扱わない。TripoSR GPUランチャーは通常利用しない。一般外部起動はdevice=cpu必須、制限エンジン拒否、CUDA/HIP/ROCR可視性設定（GPU隔離そのものではない）。GPU契約・登録・GPU依存重み自動ダウンロードなし。詳細 Create_Tool docs/OSS_CPU_ONLY_ja.md。
 ## 利用
 詳細な固定版・CLIは Create_Tool の docs/OSS_*.md とSERA tools/texture_studioの文書。制作ジョブ・入力SHA・結果・失敗理由を照合。候補は既存正本へ上書きしない。各OSSの全機能導入を意味しない。ライセンス、依存、実描画、原本quad、UV、機構、固定リンク、膝ヒンジ、腿長軸ねじり禁止を維持。画像生成禁止。
