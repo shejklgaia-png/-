@@ -236,6 +236,8 @@ def main():
         for f in capture:
             scene.frame_set(f); scene.render.filepath=str(out/f"{name}_{f:04}.png")
             bpy.ops.render.render(write_still=True)
+    from oss_production import run as oss_run
+    oss_run("motion", out/"motion.glb", out/"oss_motion")
     kb.receipt(out, ("motion.glb", "motion_report.json", "clip_report.json", "spatial_report.json"))
     (out/"blender_complete.json").write_text(json.dumps({"source":str(a.design.name),"frames":end,"fps":fps}))
 if __name__=="__main__": main()
