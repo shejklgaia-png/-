@@ -211,3 +211,7 @@
 
 ## OSS品質改善 V6（2026-12-06）
 - [OSS品質改善V6](tools/OSS_QUALITY_V6_ja.md) に従い、制作診断後の quality_review.json とUV比較・採否・失敗理由を確認。数値候補と既存承認済み原本を区別し、実描画と手動審査を省略しない。
+
+
+## テクスタCPU材質マップ（2026-12-07）
+- Material Makerの実行不可時に追加PBRデータマップが必要なら [材質マップ制作](tools/texture_studio/MATERIAL_MAPS_ja.md) の明示入力方式を使用可能。アルベド原本、作者のマスク、既存承認を保持。Material Makerのノード評価や実AOベイクと混同しない。
