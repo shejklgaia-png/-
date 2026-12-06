@@ -1502,9 +1502,19 @@ func enable_v107_locomotion() -> void:
     v107_floor_y = position.y
 
 func _v107_allowed() -> bool:
-    return v107 != null and v107.enabled and loading_ok and equipment_handler != null \
-        and str(equipment_handler.call("current_for", "legs")) != "C" \
-        and not heavy_slide_run_enabled and not training_ko_active \
+    if v107 == null or not v107.enabled or not loading_ok or equipment_handler == null:
+        return false
+    var legs: String = str(equipment_handler.call("current_for", "legs"))
+    if v107.select_legs(legs):
+        rotation.y = 0.0
+        v107_floor_y = position.y
+    if legs == "C":
+        if v107.portal.mode != "C":
+            return false
+        for uid in v107.active_ids():
+            if not bones.has(uid) or not bind_positions.has(uid):
+                return false
+    return not heavy_slide_run_enabled and not training_ko_active \
         and not combat_playback and not step_playback and not jump_playback \
         and not damage_playback and not guard_playback
 
@@ -1513,8 +1523,12 @@ func _v107_run() -> bool:
 
 func set_run_gait_speed(speed: float) -> void:
     run_gait_target = RunSpeedPolicy.ratio_for(speed)
+    if v107 != null:
+        v107.portal.speed = maxf(0.0,speed)
 
 func _adaptive_run_active() -> bool:
+    if _v107_run() and v107.portal.active():
+        return false
     return v107 != null and current_clip in RUN_CLIPS and not heavy_slide_run_enabled \
         and not combat_playback and not step_playback and not jump_playback \
         and not damage_playback and not guard_playback and not combat_paused \
@@ -1579,6 +1593,17 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
     if not _v107_allowed() or boost_pose:
         cancel_v107_locomotion()
         return wanted
+    if v107.portal.active():
+        if wanted.length_squared() > 0.0001:
+            var parent: Node3D = get_parent() as Node3D
+            if parent != null:
+                var local: Vector3 = parent.global_basis.orthonormalized().inverse()*wanted
+                var factor: float = v107.portal.direction_factor(atan2(local.x,-local.z))
+                wanted *= factor
+                maximum *= factor
+            v107.portal_max = maximum
+        else:
+            maximum = v107.portal_max
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
     return v107.motion_velocity(wanted, maximum, delta)
 
@@ -2278,7 +2303,10 @@ func _process(delta: float) -> void:
         var playback_rate: float = RUN_ANIMATION_SPEED if current_clip in RUN_CLIPS else (
             1.0 / equipment_damage_scale if current_clip == DAMAGE_CLIP else (
                 equipment_reaction_speed if current_clip == GUARD_REACTION_CLIP else 1.0))
-        if _adaptive_run_active():
+        if _v107_run() and v107.portal.active():
+            playback_rate = v107.portal.phase_rate(atan2(run_direction_smoothed.x,run_direction_smoothed.y))
+            run_gait_ratio = run_gait_target
+        elif _adaptive_run_active():
             run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.10))
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
         elif _v107_run():
@@ -2762,6 +2790,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var t: float = clip_time if (step_playback and directional_step_active) else (
         clip_time if training_ko_active and current_clip == DAMAGE_CLIP else (
         fposmod(clip_time, clip_length) if bool(clip["looped"]) else minf(clip_time, clip_length)))
+    if _v107_run() and v107.portal.active():
+        t = fposmod(clip_time,1.0)
     var tracks: Dictionary = clip["tracks"]
     var blend_weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
     if boost_to_run_crossfade or (step_playback and directional_step_active):
