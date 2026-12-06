@@ -31,11 +31,11 @@ func _direction_value(values: Array, angle: float) -> float:
     var i: int = floori(d)
     return lerpf(float(values[i]),float(values[(i+1)%DIRECTIONS]),d-i)
 
-func reference(angle: float) -> float:
+func direction_reference_speed(angle: float) -> float:
     return _direction_value(Bank.REFERENCES,angle)
 
 func direction_factor(angle: float) -> float:
-    return reference(angle)/float(Bank.REFERENCES[0])*(1.0-0.15*pow(sin(angle),4.0))
+    return direction_reference_speed(angle)/float(Bank.REFERENCES[0])*(1.0-0.15*pow(sin(angle),4.0))
 
 func phase_rate(angle: float, speed: float, ratio: float) -> float:
     var cadence: float = 1.0

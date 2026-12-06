@@ -479,6 +479,7 @@ var camera_player_render_position: Vector3 = Vector3.ZERO
 var camera_target_render_position: Vector3 = Vector3.ZERO
 var left_handed: bool = false
 var step_status_label: Label
+var bird_motion_source_label: Label
 var step_detail_label: Label
 var step_hud_touch: int = -1
 var step_hud_mouse_press: bool = false
@@ -1379,6 +1380,22 @@ func _build_overlay() -> void:
     touch_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _build_lock_switch_buttons(layer)
     _layout_lock_control_buttons()
+    # Temporary, read-only source indicator for the reported C regression.
+    bird_motion_source_label = Label.new()
+    bird_motion_source_label.name = "BirdMotionSource"
+    bird_motion_source_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bird_motion_source_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    bird_motion_source_label.add_theme_font_size_override("font_size", 14)
+    bird_motion_source_label.add_theme_color_override("font_color", Color("#dbeef5"))
+    bird_motion_source_label.add_theme_color_override("font_outline_color", Color("#101820"))
+    bird_motion_source_label.add_theme_constant_override("outline_size", 4)
+    layer.add_child(bird_motion_source_label)
+    bird_motion_source_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+    bird_motion_source_label.offset_left = -140.0
+    bird_motion_source_label.offset_right = 140.0
+    bird_motion_source_label.offset_top = 5.0
+    bird_motion_source_label.offset_bottom = 25.0
+    bird_motion_source_label.hide()
     _update_melee_lock_marker()  # Initial state before the first physics frame.
 
     hud_panel = HUD_LAYOUT.build_panel(layer)
@@ -5000,6 +5017,11 @@ func _refresh_combat_state_hud(running: bool, stepping_this_frame: bool,
                     state_label.text = "WAIT  |  Wait_motion"
 
 func _process(delta: float) -> void:
+    if bird_motion_source_label != null and rig != null:
+        var motion_source: String = str(rig.call("get_bird_r71_status"))
+        bird_motion_source_label.visible = not motion_source.is_empty()
+        if bird_motion_source_label.text != motion_source:
+            bird_motion_source_label.text = motion_source
     # At 90-120Hz render vs 60Hz physics, current tick positions alternate
     # between stale and new values. Follow what the interpolated actors show.
     camera_player_render_position = player.get_global_transform_interpolated().origin
