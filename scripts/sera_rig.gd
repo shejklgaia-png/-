@@ -247,6 +247,7 @@ const V107Motion = preload("res://scripts/sera_v107_locomotion.gd")
 const RunSpeedPolicy = preload("res://scripts/sera_run_speed_policy.gd")
 var run_gait_target: float = 1.0
 var run_gait_ratio: float = 1.0
+var native_run_speed: float = 0.0
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
 var bird_authoring: Dictionary = {}
@@ -1495,26 +1496,16 @@ func _blended_boost_pose(uid: String) -> Dictionary:
         "scale": fore_aft_scale.lerp(lateral_scale, lateral_weight)
     }
 
-# Only the gameplay rig opts in. A/C use portal banks; exhibition and heavy SLIDE remain unchanged.
+# Only the gameplay rig opts in. Keep exhibition, bird C and heavy SLIDE unchanged.
 func enable_v107_locomotion() -> void:
     v107 = V107Motion.new()
     v107.enabled = v107.valid()
     v107_floor_y = position.y
 
 func _v107_allowed() -> bool:
-    if v107 == null or not v107.enabled or not loading_ok or equipment_handler == null:
-        return false
-    var legs: String = str(equipment_handler.call("current_for", "legs"))
-    if v107.select_legs(legs):
-        rotation.y = 0.0
-        v107_floor_y = position.y
-    if legs == "C":
-        if v107.portal.mode != "C":
-            return false
-        for uid in v107.active_ids():
-            if not bones.has(uid) or not bind_positions.has(uid):
-                return false
-    return not heavy_slide_run_enabled and not training_ko_active \
+    return v107 != null and v107.enabled and loading_ok and equipment_handler != null \
+        and str(equipment_handler.call("current_for", "legs")) != "C" \
+        and not heavy_slide_run_enabled and not training_ko_active \
         and not combat_playback and not step_playback and not jump_playback \
         and not damage_playback and not guard_playback
 
@@ -1522,13 +1513,10 @@ func _v107_run() -> bool:
     return _v107_allowed() and current_clip in RUN_CLIPS
 
 func set_run_gait_speed(speed: float) -> void:
+    native_run_speed = maxf(0.0, speed)
     run_gait_target = RunSpeedPolicy.ratio_for(speed)
-    if v107 != null:
-        v107.portal.speed = maxf(0.0,speed)
 
 func _adaptive_run_active() -> bool:
-    if _v107_run() and v107.portal.active():
-        return false
     return v107 != null and current_clip in RUN_CLIPS and not heavy_slide_run_enabled \
         and not combat_playback and not step_playback and not jump_playback \
         and not damage_playback and not guard_playback and not combat_paused \
@@ -1589,21 +1577,92 @@ func _apply_adaptive_run_pose() -> void:
     for side in range(2):
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
+# R46: use the equipment's current forward speed, not the portal's
+# absolute preview speed. Apply only to bird C's ordinary locomotion.
+func _apply_native_r71_ankle_correction() -> void:
+    # Port the low-speed R71 ankle heading rule and rear spacing as bounded
+    # corrections on the live Standard skeleton, not a preview pose bank.
+    # Do not touch A's native transition solver, C's authored clip, or B/D.
+    if v107 == null or not _v107_run() or v107.transition != 0 or v107.turn_stage != 0 \
+            or combat_paused or not run_motion_initialized or equipment_handler == null \
+            or str(equipment_handler.call("current_for","legs")) != "A":
+        return
+    var blend: float = clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
+    var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed))*blend
+    var angle: float = absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
+    var rear: float = smoothstep(115.0,155.0,angle)*blend
+    if slow < 0.0001 and rear < 0.0001:
+        return
+    var chain: Array[Node3D] = v107._chains(self)
+    if chain.size() != 6:
+        return
+    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not heights.has("L") or not heights.has("R"):
+        return
+    var ground: float = minf(float(heights["L"]),float(heights["R"]))
+    if is_nan(ground) or is_inf(ground):
+        return
+    var frame: Basis = global_basis.orthonormalized()
+    var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID) as Node3D
+    if waist == null:
+        return
+    var right: Vector3 = frame.x
+    right.y = 0.0
+    if right.length_squared() < 0.000001:
+        return
+    right = right.normalized()
+    var goals: Array[Transform3D] = []
+    for side in range(2):
+        var foot: Node3D = chain[side*3+2]
+        var goal: Transform3D = foot.global_transform
+        var local_basis: Basis = frame.inverse()*goal.basis.orthonormalized()
+        # R71: the transverse axis remains bounded even if the forward
+        # foot axis becomes vertical. Avoid atan2 on a vanishing projection.
+        var side_sign: float = -1.0 if side == 0 else 1.0
+        var yaw: float = clampf(asin(clampf(-local_basis.x.z,-0.65,0.65))*0.72 \
+            +side_sign*deg_to_rad(3.0),-deg_to_rad(32.0),deg_to_rad(32.0))
+        var flat: Basis = frame*Basis(Vector3.UP,yaw)
+        goal.basis = Basis(goal.basis.get_rotation_quaternion().slerp(
+            flat.get_rotation_quaternion(),slow).normalized())
+        foot.global_basis = goal.basis
+        goals.append(goal)
+    # Measure actual equipped soles after the rotation. Preserve the lower
+    # sole and damp only airborne excursion; never move mesh children.
+    var rotated: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not rotated.has("L") or not rotated.has("R"):
+        return
+    for side in range(2):
+        var key: String = "L" if side == 0 else "R"
+        var goal: Transform3D = goals[side]
+        var gap: float = maxf(0.0,float(heights[key])-ground)
+        var low_gap: float = 0.009*(1.0-exp(-gap/0.009))
+        var target_y: float = ground+lerpf(gap,low_gap,slow)
+        goal.origin.y += target_y-float(rotated[key])
+        # Rear-only, reduce overly wide stance without crossing the feet.
+        # Limit the per-pose displacement to 3 cm per side.
+        var lateral: float = (goal.origin-waist.global_position).dot(right)
+        var rail: float = -0.165 if side == 0 else 0.165
+        if lateral*rail > 0.0 and absf(lateral) > absf(rail):
+            goal.origin += right*clampf(rail-lateral,-0.03,0.03)*rear
+        goals[side] = goal
+    for side in range(2):
+        v107._solve(chain[side*3],chain[side*3+1],chain[side*3+2],goals[side])
+    # The existing native hinge projection and attachment correction follow.
+
 func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pose: bool) -> Vector3:
+    if v107 != null and equipment_handler != null and not boost_pose \
+            and not heavy_slide_run_enabled and str(equipment_handler.call("current_for","legs")) == "C" \
+            and not combat_playback and not step_playback and not jump_playback \
+            and not damage_playback and not guard_playback and not training_ko_active \
+            and wanted.length_squared() > 0.0001:
+        var wearer: Node3D = get_parent() as Node3D
+        if wearer != null:
+            var local_move: Vector3 = wearer.global_basis.orthonormalized().inverse() * wanted
+            var angle: float = atan2(local_move.x,-local_move.z)
+            wanted *= 1.0-0.15*pow(sin(angle),4.0)
     if not _v107_allowed() or boost_pose:
         cancel_v107_locomotion()
         return wanted
-    if v107.portal.active():
-        if wanted.length_squared() > 0.0001:
-            var parent: Node3D = get_parent() as Node3D
-            if parent != null:
-                var local: Vector3 = parent.global_basis.orthonormalized().inverse()*wanted
-                var factor: float = v107.portal.direction_factor(atan2(local.x,-local.z))
-                wanted *= factor
-                maximum *= factor
-            v107.portal_max = maximum
-        else:
-            maximum = v107.portal_max
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
     return v107.motion_velocity(wanted, maximum, delta)
 
@@ -2303,10 +2362,7 @@ func _process(delta: float) -> void:
         var playback_rate: float = RUN_ANIMATION_SPEED if current_clip in RUN_CLIPS else (
             1.0 / equipment_damage_scale if current_clip == DAMAGE_CLIP else (
                 equipment_reaction_speed if current_clip == GUARD_REACTION_CLIP else 1.0))
-        if _v107_run() and v107.portal.active():
-            playback_rate = v107.portal.phase_rate(atan2(run_direction_smoothed.x,run_direction_smoothed.y))
-            run_gait_ratio = run_gait_target
-        elif _adaptive_run_active():
+        if _adaptive_run_active():
             run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.10))
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
         elif _v107_run():
@@ -2378,6 +2434,7 @@ func _process(delta: float) -> void:
     equipment_handler.call("restore_grounding_baseline")
     equipment_handler.call("restore_run_contact_foot_positions")
     _apply_adaptive_run_pose()
+    _apply_native_r71_ankle_correction()
     _enforce_leg_hinge_constraints()
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
@@ -2537,13 +2594,7 @@ func _stabilize_run_head_rotation(t: float, authored_head: Quaternion) -> Quater
 func _blended_run_pose(uid: String, t: float, stabilize_head: bool = true) -> Dictionary:
     if _v107_run():
         if v107.has_bone(uid):
-            var pose: Dictionary = v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
-            if v107.portal.active() and v107.transition == 0 and v107.portal.speed < 0.55:
-                var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP,uid,0.0)
-                var weight: float = smoothstep(0.0,0.55,v107.portal.speed)
-                pose["rotation"] = (idle["rotation"] as Quaternion).slerp(pose["rotation"],weight).normalized()
-                pose["position"] = (idle["position"] as Vector3).lerp(pose["position"],weight)
-            return pose
+            return v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
         # V107 moves equipped items through their existing hand parents.
         var idle_tracks: Dictionary = animations[WAIT_CLIP]["tracks"].get(uid, {})
         var idle_rotations: Array = idle_tracks.get("rotation", [])
@@ -2796,8 +2847,6 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var t: float = clip_time if (step_playback and directional_step_active) else (
         clip_time if training_ko_active and current_clip == DAMAGE_CLIP else (
         fposmod(clip_time, clip_length) if bool(clip["looped"]) else minf(clip_time, clip_length)))
-    if _v107_run() and v107.portal.active():
-        t = fposmod(clip_time,1.0)
     var tracks: Dictionary = clip["tracks"]
     var blend_weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
     if boost_to_run_crossfade or (step_playback and directional_step_active):
