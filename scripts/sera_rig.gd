@@ -272,6 +272,13 @@ func _update_native_correction(delta: float) -> void:
         native_run_speed_smoothed = lerpf(native_run_speed_smoothed,native_run_speed,1.0-exp(-dt/0.09))
         native_correction_gain = lerpf(native_correction_gain,1.0,1.0-exp(-dt/0.10))
 
+func _native_correction_idle() -> bool:
+    for side in range(2):
+        if native_delta_history[side].length_squared() > 0.00000001 \
+                or absf(native_rotation_history[side].w) < 0.999999:
+            return false
+    return true
+
 func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> void:
     var source: Transform3D = foot.global_transform
     var frame: Basis = global_basis.orthonormalized()
@@ -1645,6 +1652,8 @@ func _apply_native_r71_ankle_correction() -> void:
     var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
     var angle: float = absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
     var rear: float = smoothstep(115.0,155.0,angle)*blend*native_correction_gain
+    if slow < 0.0001 and rear < 0.0001 and _native_correction_idle():
+        return
     var chain: Array[Node3D] = v107._chains(self)
     if chain.size() != 6:
         return
@@ -1719,6 +1728,8 @@ func _apply_native_r51_bird_lateral() -> void:
     var lateral: float = smoothstep(0.62,0.98,absf(heading_local.x))
     var weight: float = lateral*smoothstep(0.0,0.55,native_run_speed_smoothed) \
         *clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)*native_correction_gain
+    if weight < 0.0001 and _native_correction_idle():
+        return
     var direction: Vector3 = global_basis*Vector3(heading_local.x,0.0,-heading_local.y)
     direction.y = 0.0
     if direction.length_squared() < 0.000001:
@@ -1736,14 +1747,14 @@ func _apply_native_r51_bird_lateral() -> void:
     var ground: float = minf(float(heights["L"]),float(heights["R"]))
     if is_nan(ground) or is_inf(ground):
         return
-    var phase: float = fposmod(clip_time,1.0)
+    var cycle: float = maxf(float(animations[current_clip].get("length",1.0)),0.001)
+    var phase: float = fposmod(clip_time,cycle)/cycle
     var stance: float = 0.205
     var travel: float = clampf(0.49*RunSpeedPolicy.stride(run_gait_ratio),0.33,0.54)
     var half: float = fposmod(phase*2.0,1.0)
-    var flight: float = sin(PI*(half-0.41)/0.59) if half > 0.41 else 0.0
+    var flight: float = pow(sin(PI*(half-0.41)/0.59),2.0) if half > 0.41 else 0.0
     for side in range(2):
         var hip: Node3D = chain[side*3]
-        var knee: Node3D = chain[side*3+1]
         var foot: Node3D = chain[side*3+2]
         var goal: Transform3D = foot.global_transform
         var p: float = fposmod(phase+0.5*side,1.0)
