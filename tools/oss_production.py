@@ -12,7 +12,7 @@ import sys
 
 TOOLS=Path(__file__).resolve().parent
 ROUTES={"model":("igl","numpy"),"motion":("scipy","numpy"),
-        "texture":("cv2","PIL","numpy"),"uv":("xatlas","numpy")}
+        "texture":("cv2","PIL","numpy"),"uv":("xatlas","numpy","shapely")}
 DISTS={"igl":"libigl","cv2":"opencv-python-headless","PIL":"Pillow"}
 def sha(path):
     with Path(path).open("rb") as f:
@@ -117,9 +117,12 @@ def texture(source,out):
 
 def uv(source,out):
     sys.path.insert(0,str(TOOLS/"texture_studio"))
-    from xatlas_proposal import propose
-    p=propose(source,out/"uv_proposal.json")
-    return {"faces":len(p["faces"]),"resolution":p["resolution"],"limits":"Manual face review and original validate gate required"}
+    from uv_improvement import improve
+    r=improve(source,out)
+    return {"selected_id":r["selected_id"],"attempts":len(r["attempts"]),
+            "improvement_over_first_eligible":r["improvement_over_first_eligible"],
+            "comparison_sha256":sha(out/"uv_comparison.json"),
+            "limits":"Manual face review and original validate gate required"}
 
 def worker(kind,source,out):
     data={"kind":kind,"quality_approved":False,"status":"blocked","engine_versions":{}}
