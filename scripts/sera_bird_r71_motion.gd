@@ -5,6 +5,9 @@ const Bank = preload("res://assets/sera_portal_r71_bird.gd")
 const DIRECTIONS: int = 24
 const PHASES: int = 32
 const FRAME_BYTES: int = 158
+# Lowest support sole across the source cycle, recalculated in native BirdLeg
+# mesh coordinates including the -22.5 degree foot element rotation.
+const SUPPORT_SOLE = [0.011,0.011,0.015,0.012,0.011,0.013,0.013,0.013,0.011,0.012,0.016,0.013,0.011,0.015,0.017,0.012,0.011,0.013,0.013,0.013,0.012,0.012,0.014,0.014,0.011,0.011,0.015,0.012,0.012,0.013,0.013,0.013,0.011,0.012,0.016,0.013,0.011,0.015,0.018,0.012,0.012,0.013,0.013,0.013,0.012,0.012,0.014,0.013,0.012,0.012,0.019,0.014,0.011,0.013,0.013,0.013,0.011,0.012,0.016,0.012,0.011,0.015,0.018,0.012,0.011,0.013,0.013,0.013,0.012,0.012,0.014,0.013]
 var data: PackedByteArray
 var indices: Dictionary = {}
 func _init() -> void:
@@ -89,3 +92,16 @@ func sample(uid: String, angle: float, phase: float, speed_ratio: float) -> Dict
     var b: Dictionary = _plane(hi,di,pi,d-di,p-pi,offset)
     return {"rotation":(a["rotation"] as Quaternion).slerp(b["rotation"] as Quaternion,alpha).normalized(),
         "position":(a["position"] as Vector3).lerp(b["position"] as Vector3,alpha),"scale":Vector3.ONE}
+
+# Constant cycle floor by speed/direction, preserving the authored root bob
+# and lateral airborne interval rather than pinning both feet every frame.
+func support_sole(angle: float, ratio: float) -> float:
+    var r: float = clampf(ratio,float(Bank.SPEEDS[0]),float(Bank.SPEEDS[2]))
+    var hi: int = 1 if r <= float(Bank.SPEEDS[1]) else 2
+    var lo: int = hi-1
+    var t: float = (r-float(Bank.SPEEDS[lo]))/(float(Bank.SPEEDS[hi])-float(Bank.SPEEDS[lo]))
+    var d: float = fposmod(angle/TAU,1.0)*DIRECTIONS
+    var i: int = floori(d)
+    var a: float = lerpf(float(SUPPORT_SOLE[lo*DIRECTIONS+i]),float(SUPPORT_SOLE[lo*DIRECTIONS+(i+1)%DIRECTIONS]),d-i)
+    var b: float = lerpf(float(SUPPORT_SOLE[hi*DIRECTIONS+i]),float(SUPPORT_SOLE[hi*DIRECTIONS+(i+1)%DIRECTIONS]),d-i)
+    return lerpf(a,b,t)
