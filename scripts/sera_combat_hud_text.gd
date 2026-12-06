@@ -57,13 +57,5 @@ static func strike_track_label(stage_index: int, elapsed: float,
     return "MELEE %d WINDUP  %.2f / %.2fs" % [stage_index + 1, elapsed, limit]
 
 
-static func boost_label(clip: String) -> String:
-    return "BOOST  x1.5  |  %s" % clip
-
-
-static func boost_hold_label(clip: String) -> String:
-    return "RUN  |  BOOST POSE HOLD  |  %s" % clip
-
-
 static func run_label(clip: String) -> String:
     return "RUN  x1.0  |  %s" % clip

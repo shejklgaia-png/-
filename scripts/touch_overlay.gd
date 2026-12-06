@@ -27,10 +27,8 @@ const LaboTypography = preload("res://scripts/sera_labo_round_skin.gd")
 
 ## v61: Deepen the bottom operation-area fade to neutral charcoal gray (72% max opacity).
 var dragging: bool = false
-var movement_boost_active: bool = false
 var anchor_point: Vector2 = Vector2.ZERO
 var radius: float = 105.0
-var boost_base_radius: float = 157.5
 var analog_direction: Vector2 = Vector2.ZERO
 # v331: visual sectors follow SERA's projected body facing (not screen UP).
 # During an eligible combo flick the input axis is frozen; the guide uses
@@ -75,9 +73,8 @@ const LOCK_RING_WIDTH_MELEE: float = 5.0
 # 4 arcs are centered exactly on the horizontal/vertical axes at rest.
 const LOCK_ARC_SWEEP: float = 0.70
 
-# v248: RUN 105px, BOOST entry 157.5*1.10=173.25px.
+# RUN control radius.
 const CONTROLLER_RUN_RADIUS: float = 105.0
-const CONTROLLER_BOOST_START_RADIUS_RATIO: float = 1.10
 const CONTROLLER_HUB_RADIUS_RATIO: float = 0.24
 const FLICK_SECTOR_COUNT: int = 4
 const FLICK_SECTOR_HALF_ARC: float = PI * 0.25
@@ -90,14 +87,6 @@ const FLICK_SECTOR_SIDE_COLOR: Color = Color(1.0, 0.81, 0.19, 0.26)
 const FLICK_SECTOR_BACK_COLOR: Color = Color(0.37, 0.55, 0.66, 0.14)
 const COMBO_ICON_COLOR: Color = Color(0.79, 0.96, 1.0, 0.88)
 const COMBO_ICON_DIM_COLOR: Color = Color(0.65, 0.79, 0.87, 0.44)
-# v160: visual-only propulsion shell OUTSIDE the original BOOST boundary.
-const BOOST_SHELL_RADIUS_RATIO: float = 1.19
-const BOOST_SHELL_SEGMENT_HALF_ARC: float = 0.17
-const BOOST_SHELL_SEGMENT_WIDTH: float = 4.6875
-const BOOST_CHEVRON_INNER_RATIO: float = 1.25
-const BOOST_CHEVRON_OUTER_RATIO: float = 1.35
-const BOOST_CHEVRON_HALF_WIDTH: float = 8.4375
-const BOOST_SHELL_INACTIVE_ALPHA_SCALE: float = 0.55
 # v169: 2D-only, non-glowing cyan waves, centered on the released tap.
 const ATTACK_RIPPLE_DURATION: float = 0.46
 const ATTACK_RIPPLE_RING_COUNT: int = 3
@@ -280,8 +269,8 @@ func flick_sector_direction(sector: int) -> Vector2:
     return flick_sector_forward.rotated(float(posmod(sector, FLICK_SECTOR_COUNT)) * PI * 0.5)
 
 
-func show_drag(origin: Vector2, _pos: Vector2, max_radius: float) -> void:
-    # New touch immediately restores the familiar RUN/BOOST ring.
+func show_drag(origin: Vector2, _pos: Vector2, _max_radius: float) -> void:
+    # New touch restores the RUN ring.
     cancel_gesture_effects()
     # Spawn only once per touch. The center is never dragged or reanchored.
     if dragging:
@@ -290,7 +279,6 @@ func show_drag(origin: Vector2, _pos: Vector2, max_radius: float) -> void:
     flick_sector_initialized = false
     anchor_point = origin
     radius = CONTROLLER_RUN_RADIUS
-    boost_base_radius = max_radius
     analog_direction = Vector2.ZERO
     queue_redraw()
 
@@ -303,15 +291,9 @@ func set_analog_direction(value: Vector2) -> void:
 
 func hide_drag() -> void:
     dragging = false
-    movement_boost_active = false
     analog_direction = Vector2.ZERO
     queue_redraw()
 
-func set_movement_boost(value: bool) -> void:
-    if movement_boost_active == value:
-        return
-    movement_boost_active = value
-    queue_redraw()
 
 func _draw() -> void:
     # v247: No permanent right-bottom frame, fill, or gradient.
@@ -495,17 +477,11 @@ func _draw_combo_sword_icon() -> void:
 
 
 func _draw_analog_controller(accent: Color, low: Color) -> void:
-    # The RUN disc stays fixed at the initial touch point; its radius is
-    # shorter, while BOOST begins at the v248 173.25px boundary.
+    # The RUN disc stays fixed at the initial touch point.
     draw_circle(anchor_point, radius, Color(0.15, 0.60, 0.68, 0.08))
     _draw_flick_direction_sectors()
-    var rim_color: Color = accent if movement_boost_active else low
+    var rim_color: Color = low
     draw_arc(anchor_point, radius, 0.0, TAU, 96, rim_color, 2.8125, true)
-    var boost_guide: Color = Color(0.21, 0.85, 0.93, 0.60) if movement_boost_active else Color(0.21, 0.85, 0.93, 0.15)
-    draw_arc(anchor_point, boost_base_radius * CONTROLLER_BOOST_START_RADIUS_RATIO,
-        0.0, TAU, 96, boost_guide, 1.875, true)
-    # Fixed propulsion shell follows the 173.25px BOOST entry ring.
-    _draw_boost_outer_shell(accent)
     draw_circle(anchor_point, radius * CONTROLLER_HUB_RADIUS_RATIO,
         Color(0.13, 0.54, 0.61, 0.22))
     draw_arc(anchor_point, radius * CONTROLLER_HUB_RADIUS_RATIO,
@@ -534,40 +510,14 @@ func _draw_analog_controller(accent: Color, low: Color) -> void:
     _draw_move_mode_indicator(accent, rim_color)
 
 
-func _draw_boost_outer_shell(accent: Color) -> void:
-    # Eight fixed armor arcs and outward thrust arrows; no finger tracking.
-    # v248: all geometry follows the 157.5px BOOST baseline, 150% of v247.
-    # Shell/chevron proportions remain aligned with the actual input radius.
-    var alpha_scale: float = 1.0 if movement_boost_active else BOOST_SHELL_INACTIVE_ALPHA_SCALE
-    var shell_color: Color = Color(accent.r, accent.g, accent.b, 0.34 * alpha_scale)
-    var arrow_color: Color = Color(accent.r, accent.g, accent.b, 0.28 * alpha_scale)
-    var shell_radius: float = boost_base_radius * BOOST_SHELL_RADIUS_RATIO
-    for segment in range(8):
-        var angle: float = TAU * float(segment) / 8.0
-        # Segmented industrial outer housing, distinct from the 125% guide.
-        draw_arc(anchor_point, shell_radius,
-            angle - BOOST_SHELL_SEGMENT_HALF_ARC,
-            angle + BOOST_SHELL_SEGMENT_HALF_ARC,
-            14, shell_color, BOOST_SHELL_SEGMENT_WIDTH, true)
-        var outward: Vector2 = Vector2.RIGHT.rotated(angle)
-        var sideways: Vector2 = Vector2(-outward.y, outward.x)
-        var tip: Vector2 = anchor_point + outward * (boost_base_radius * BOOST_CHEVRON_OUTER_RATIO)
-        var base: Vector2 = anchor_point + outward * (boost_base_radius * BOOST_CHEVRON_INNER_RATIO)
-        draw_colored_polygon(PackedVector2Array([
-            tip,
-            base + sideways * BOOST_CHEVRON_HALF_WIDTH,
-            base - sideways * BOOST_CHEVRON_HALF_WIDTH
-        ]), arrow_color)
 
 
 func _draw_move_mode_indicator(accent: Color, rim_color: Color) -> void:
-    # Keep the RUN/BOOST label above the NEW outermost arrows; otherwise the
-    # label at the 173.25px rim would overlap the 212.625px thrust tips.
-    var mode_label: String = "BOOST  1.5x" if movement_boost_active else "RUN  1.0x"
+    var mode_label: String = "RUN"
     var label_width: float = 155.625
     var label_height: float = 31.875
     var rect := Rect2(anchor_point.x - label_width * 0.5,
-        anchor_point.y - boost_base_radius * BOOST_CHEVRON_OUTER_RATIO - label_height - 15.0,
+        anchor_point.y - radius - label_height - 15.0,
         label_width, label_height)
     draw_rect(rect, Color(0.13, 0.54, 0.61, 0.45), true)
     draw_rect(rect, rim_color, false, 1.875, true)

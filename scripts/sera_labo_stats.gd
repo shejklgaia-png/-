@@ -43,8 +43,8 @@ static func baseline(blueprint: String) -> String:
         "head": ["hp", "defense", "lock_range"],
         "torso": ["hp", "defense", "en_output_mult"],
         "arms": ["hp", "defense", "attack_mult"],
-        "legs": ["hp", "run_speed", "boost_speed_mult"],
-        "booster": ["hp", "boost_speed", "energy_cost_mult"],
+        "legs": ["hp", "run_speed", "defense"],
+        "booster": ["hp", "step_speed_mult", "energy_cost_mult"],
         "weapon_r": ["attack_damage", "break_damage", "stagger_extend"],
         "weapon_l": ["bash_damage", "bash_break", "guard_cost_mult"]
     }
@@ -136,7 +136,7 @@ static func complete_profile_text(blueprint: String) -> String:
     for key in profile.keys():
         # Legacy shield CHARGE fields have no combat consumer. Keep their
         # serialized source data; do not advertise an unavailable attack.
-        if key in ["charge_damage", "charge_break", "charge_guard_mult"]:
+        if key in ["charge_damage", "charge_break", "charge_guard_mult", "boost_speed", "boost_speed_mult"]:
             continue
         var raw: Variant = profile[key]
         var printed: String = ""
