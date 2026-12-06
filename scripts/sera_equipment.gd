@@ -562,8 +562,15 @@ func restore_run_contact_foot_positions() -> void:
 
 # Hold the last verified RUN contact height between footstep events. This
 # preserves the root/legs hierarchy and avoids one-frame shoe-only movement.
-func restore_run_contact_height() -> void:
-    if grounding_enabled and rig != null and not is_inf(run_contact_visual_y) and not is_nan(run_contact_visual_y):
+func restore_run_contact_height(delta: float = 0.0) -> void:
+    if not grounding_enabled or rig == null:
+        return
+    if str(selected.get("legs","A")) == "C" and delta > 0.0:
+        if not is_inf(run_contact_visual_y) and not is_nan(run_contact_visual_y):
+            bird_grounding_render_y = lerpf(bird_grounding_render_y,run_contact_visual_y,
+                1.0-exp(-clampf(delta,0.0,0.10)/0.075))
+        rig.position.y = bird_grounding_render_y
+    elif not is_inf(run_contact_visual_y) and not is_nan(run_contact_visual_y):
         rig.position.y = run_contact_visual_y
 
 
@@ -587,9 +594,10 @@ func snap_run_contact_foot_to_floor(side: String) -> void:
     if is_inf(lowest) or is_nan(lowest):
         return
     run_contact_visual_y = TRAINING_VISIBLE_FLOOR_Y - lowest - wearer.global_position.y
-    rig.position.y = run_contact_visual_y
-    if str(selected.get("legs", "A")) == "C":
-        bird_grounding_render_y = run_contact_visual_y
+    # Bird C consumes this target in restore_run_contact_height(delta);
+    # the touchdown event itself must not teleport the whole visible rig.
+    if str(selected.get("legs", "A")) != "C":
+        rig.position.y = run_contact_visual_y
 
 
 func get_grounding_height_offset() -> float:
