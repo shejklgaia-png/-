@@ -80,7 +80,7 @@ def propose(handoff, output, padding=8, density_scale=1.0):
             raise ValueError("Invalid atlas UV")
         # Use xatlas's actual chart IDs. Output-index connectivity can split a
         # chart along duplicated render vertices, falsely reporting zero gaps.
-        atlas_ids, chart_ids = atlas.get_mesh_vertex_assignement(i)
+        atlas_ids, chart_ids = atlas.get_mesh_vertex_assignment(i)
         atlas_ids=np.asarray(atlas_ids).reshape(-1)
         chart_ids=np.asarray(chart_ids).reshape(-1)
         if len(atlas_ids)!=len(coords) or len(chart_ids)!=len(coords):
