@@ -263,9 +263,9 @@ func _ensure_bird_r71() -> void:
             or str(equipment_handler.call("current_for","legs")) != "C":
         return
     bird_r71_attempted = true
-    var script = load("res://scripts/sera_bird_r71_motion.gd")
-    if script != null and script.can_instantiate():
-        var candidate: RefCounted = script.new()
+    var motion_script = load("res://scripts/sera_bird_r71_motion.gd")
+    if motion_script != null and motion_script.can_instantiate():
+        var candidate: RefCounted = motion_script.new()
         if bool(candidate.call("valid",bones)):
             bird_r71 = candidate
             return
@@ -1626,6 +1626,7 @@ func enable_v107_locomotion() -> void:
     v107 = V107Motion.new()
     v107.enabled = v107.valid()
     v107_floor_y = position.y
+    _ensure_bird_r71()
 
 func _v107_allowed() -> bool:
     return v107 != null and v107.enabled and loading_ok and equipment_handler != null \
@@ -1884,6 +1885,7 @@ func set_moving(moving: bool, boosting: bool = false,
         boost_input_active: bool = false) -> void:
     if not loading_ok or combat_playback or step_playback or jump_playback or damage_playback or guard_playback:
         return
+    _ensure_bird_r71()
     # A purely visual recovery never locks movement or any other action.
     if current_clip in COMBO_RECOVERY.CLIPS and not moving:
         locomotion_mode = "idle"
