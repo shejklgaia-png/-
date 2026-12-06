@@ -1910,7 +1910,8 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
         var travel: Vector3 = wanted if wanted.length_squared() > 0.0001 else bird_transitions.velocity
         var local_travel: Vector3 = global_basis.orthonormalized().inverse()*travel
         var travel_angle: float = atan2(local_travel.x,-local_travel.z)
-        bird_transitions.action_rate = float(bird_r71.call("phase_rate",travel_angle,bird_r71_max*float(bird_r71.call("direction_factor",travel_angle)),1.0))
+        if bird_transitions.transition != 1:
+            bird_transitions.action_rate = float(bird_r71.call("phase_rate",travel_angle,bird_r71_max*float(bird_r71.call("direction_factor",travel_angle)),1.0))
         bird_transitions.prepare_transition(self,wanted,current_clip in RUN_CLIPS,current_clip == WAIT_CLIP,maximum,delta)
         return bird_transitions.motion_velocity(wanted,maximum,delta)
     if not _v107_allowed() or boost_pose:
