@@ -35,8 +35,6 @@ static func from_stats(stats: Dictionary,
     _add(candidates, "body", "耐久力", float(stats.get("max_hp", 0.0)))
     _add(candidates, "body", "防御", float(stats.get("defense", 0.0)) * 100.0, "%")
     _add(candidates, "body", "走行速度", float(stats.get("run_speed", 0.0)), "m/s")
-    _add(candidates, "body", "ブースト速度", float(stats.get("boost_speed", 0.0)) *
-        float(stats.get("boost_speed_mult", 1.0)), "m/s")
     _add(candidates, "body", "ステップ速度",
         float(stats.get("step_speed_mult", 0.0)), "×")
     _add(candidates, "body", "ロック距離", float(stats.get("lock_range", 0.0)), "m")

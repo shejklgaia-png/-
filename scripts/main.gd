@@ -11,7 +11,6 @@ const CAMERA_MATH = preload("res://scripts/sera_camera_math.gd")
 const CAMERA_FRAMING = preload("res://scripts/sera_camera_framing.gd")
 const INPUT_GESTURES = preload("res://scripts/sera_input_gestures.gd")
 const MOVEMENT_MATH = preload("res://scripts/sera_movement_math.gd")
-const BOOST_STATE = preload("res://scripts/sera_boost_state.gd")
 const RESOURCE_RULES = preload("res://scripts/sera_resource_rules.gd")
 const LOCK_MANAGEMENT = preload("res://scripts/sera_lock_management.gd")
 const COMBAT_FLOW = preload("res://scripts/sera_combat_flow.gd")
@@ -67,23 +66,7 @@ func _record_sera_save(method: String, arguments: Array = []) -> void:
 
 const MOVE_SPEED: float = 3.25
 const GROUND_MOVE_SPEED_SCALE: float = 1.25  # v148: speed up ground RUN and BOOST; debug airborne control unchanged.
-const MOVEMENT_BOOST_MULTIPLIER: float = 1.5
-# RUN uses a continuously varying analog vector within a 70px radius.
-# BOOST remains based on distance from the initial touch point.
-# v161: bring BOOST entry 25.2px closer; retain 15% radial hysteresis.
-const BOOST_START_RADIUS_RATIO: float = 1.10
-const BOOST_EXIT_RADIUS_RATIO: float = 0.90
-const BOOST_CONFIRM_SECONDS: float = 0.10
-# v163: RUN <-> BOOST speed uses a 0.20s smoothstep transition.
-# Changes of direction of the transition start at the CURRENT multiplier.
-const BOOST_SPEED_BLEND_SECONDS: float = 0.20
-# v159: avoid RUN/WAIT clips interrupting quick BOOST direction changes.
-# This is VISUAL ONLY: physics speed and BOOST input thresholds stay unchanged.
-# v162: hold the authored BOOST pose for 0.50s after BOOST input ends.
-# The rig then crossfades to RUN over 0.20s independently of move speed.
-const BOOST_POSE_GRACE_SECONDS: float = 0.50
-# v248: RUN, deadzone and BOOST dimensions are 150% of v247.
-# BOOST entry/exit percentages and 0.10s confirmation stay unchanged.
+# Analog RUN is the sole free-movement mode; outer drag clamps to full RUN.
 const RUN_CONTROL_RADIUS: float = 105.0
 const RUN_INPUT_DEADZONE_PIXELS: float = 16.875
 # A side step is classified only when the finger is RELEASED.  In particular,
@@ -286,7 +269,6 @@ enum CombatState { IDLE, MELEE_APPROACH, DASH, STRIKE, BASH, BASH_TRACK, STRIKE_
 const FrameRateSettings = preload("res://scripts/sera_frame_rate_settings.gd")
 const HANDEDNESS_SETTINGS_FILE: String = "user://sera_settings.cfg"
 const NEXUS_SCENE: String = "res://scenes/command_nexus.tscn"
-const DRAG_RADIUS: float = 157.5  # v248: 150% of v247; same BOOST entry/exit ratios.
 const CAMERA_FOLLOW_RATE: float = 1.65
 const CAMERA_IDLE_RECENTER_RATE: float = 1.05  # How quickly the player eases toward a clear centered resting position.
 const CAMERA_MOVING_YAW_SCALE: float = 0.55  # Softer rotation during drag to preserve left/right movement.
@@ -294,10 +276,6 @@ const CAMERA_MOVING_YAW_SCALE: float = 0.55  # Softer rotation during drag to pr
 const CAMERA_EDGE_GUARD_RATIO: float = 0.008
 const CAMERA_EDGE_MAX_CORRECTION_DEGREES_PER_SECOND: float = 240.0
 const CAMERA_FIT_RADIUS_RESERVE: float = 0.12
-# v230: close-range BOOST uses zoom framing instead of competing yaw
-# correction. Keep a fitted minimum until closer zoom is safely possible.
-const CAMERA_CLOSE_BOOST_ENTER_DISTANCE: float = 6.0
-const CAMERA_CLOSE_BOOST_EXIT_DISTANCE: float = 7.5
 const CAMERA_FIT_RELAX_SPEED: float = 1.25
 const CAMERA_ZOOM_RECOVERY_RATE: float = 3.0
 const TARGET_CAMERA_BOB_ENVELOPE: float = 0.07
@@ -490,16 +468,7 @@ var touch_lock_origin_initialized: bool = false
 var pointer_location: Vector2 = Vector2.ZERO
 # Analog 360-degree input is continuous; no 45-degree quantization.
 var direction_input: Vector2 = Vector2.ZERO
-var movement_boost_active: bool = false
-var boost_confirm_elapsed: float = 0.0
-var boost_has_activated_this_gesture: bool = false
-var boost_speed_multiplier: float = 1.0
-var boost_speed_transition_start: float = 1.0
-var boost_speed_transition_target: float = 1.0
-var boost_speed_transition_elapsed: float = BOOST_SPEED_BLEND_SECONDS
-var boost_pose_grace_remaining: float = 0.0
-# One persistent helper owns the last commanded nozzle direction and
-# backstroke/left-sector values during visual BOOST hold.
+# Persistent nozzle presentation shared by STEP and combat.
 var thruster_presentation = THRUSTER_PRESENTATION.new()
 var thruster_audio: Node
 var gesture_active: bool = false
@@ -593,7 +562,6 @@ var camera_last_separation: float = -1.0
 var camera_filtered_closing_speed: float = 0.0
 var camera_dolly_in_speed: float = 0.0
 var camera_near_dolly_weight: float = 0.0
-var close_boost_camera_active: bool = false
 var player_screen_side: int = 1  # Last observed side relative to TARGET screen X.
 var camera_shoulder_mirror: float = 1.0  # Smooth +1(right) to -1(left).
 var was_running: bool = false
@@ -794,8 +762,7 @@ func _tick_energy_empty_flash(delta: float) -> void:
         rig.call("set_energy_flash_active", red_phase)
 
 func _spend_energy(amount: float) -> bool:
-    # Preserve free actions, the global positive-cost EN lock, and the
-    # special insufficient-BOOST-tick exhaustion path in _physics_process.
+    # Preserve free actions and the global positive-cost EN lock.
     if amount <= 0.0:
         return true
     var state: Dictionary = RESOURCE_RULES.energy_spend(
@@ -892,15 +859,12 @@ func _begin_training_ko() -> void:
     if rig != null:
         rig.call("set_training_ko", true)
     direction_input = Vector2.ZERO
-    movement_boost_active = false
-    boost_pose_grace_remaining = 0.0
     gesture_active = false
     en_empty_flash_remaining = 0.0
     rig.call("set_energy_flash_active", false)
     player.velocity = Vector3.ZERO
     if touch_ui != null:
         touch_ui.call("hide_drag")
-        touch_ui.call("set_movement_boost", false)
     if enemy_shooter != null:
         enemy_shooter.set("can_fire", false)
     if is_instance_valid(enemy_shooter) and enemy_shooter.has_method("clear_live_attacks"):
@@ -1354,7 +1318,6 @@ func _build_camera() -> void:
     camera_radius = CAMERA_BASE_RADIUS * CAMERA_DISTANCE_SCALE
     camera_follow_radius = CAMERA_BASE_RADIUS * CAMERA_DISTANCE_SCALE
     camera_fit_radius_floor = 0.0
-    close_boost_camera_active = false
     camera_combat_hold_remaining = 0.0
     player_screen_side = 1
     camera_shoulder_mirror = 1.0
@@ -2064,7 +2027,7 @@ func _sample_diagnostics(delta: float) -> void:
         "step": step_traveled_distance,
         "drag_x": direction_input.x,
         "drag_y": direction_input.y,
-        "boost": movement_boost_active,
+        "boost": false, # Legacy diagnostic field; free-movement BOOST removed.
         "energy": energy,
     })
 
@@ -2797,13 +2760,7 @@ func _set_guard(active: bool) -> void:
         bash_loop_window_remaining = 0.0
         direction_input = Vector2.ZERO
         player.velocity = Vector3.ZERO
-        movement_boost_active = false
-        boost_confirm_elapsed = 0.0
-        boost_has_activated_this_gesture = false
-        _reset_boost_speed_transition()
-        boost_pose_grace_remaining = 0.0
         if touch_ui != null:
-            touch_ui.call("set_movement_boost", false)
             touch_ui.call("set_analog_direction", Vector2.ZERO)
             touch_ui.call("hide_drag")
         rig.call("start_guard")
@@ -2867,15 +2824,9 @@ func _begin_drag(pos: Vector2) -> void:
     pointer_origin = pos
     pointer_location = pos
     direction_input = Vector2.ZERO
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
-    boost_has_activated_this_gesture = false
-    _reset_boost_speed_transition()
-    boost_pose_grace_remaining = 0.0
-    touch_ui.call("set_movement_boost", false)
     touch_ui.call("set_analog_direction", Vector2.ZERO)
     if not guard_active:
-        touch_ui.call("show_drag", pointer_origin, pointer_location, DRAG_RADIUS)
+        touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
         touch_ui.call("set_flick_sector_forward", gesture_screen_forward, 0.0, true)
 
 func _analog_stick_direction(pos: Vector2) -> Vector2:
@@ -2912,17 +2863,15 @@ func _change_drag(pos: Vector2) -> void:
             bash_flick_candidate = false
     # Keep the post-finisher kick reservation through intermediate diagonal
     # thumb movement. Only the RELEASE direction chooses kick vs other STEP.
-    # Expired/long gestures still fall back to ordinary RUN/BOOST handling.
+    # Expired/long gestures fall back to ordinary RUN.
     if side_kick_flick_candidate and (
             float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0 > BASH_FLICK_MAX_SECONDS):
         side_kick_flick_candidate = false
     # Reserve short lateral release before interpreting RUN.
     direction_input = Vector2.ZERO if (bash_flick_candidate or side_kick_flick_candidate) else _analog_stick_direction(pos)
     touch_ui.call("set_analog_direction", direction_input)
-    # BOOST uses the existing 110% entry and 90% exit ratios at half-size.
-    _update_boost_gesture(0.0)
-    # A RUN/BOOST drag cancels the post-finisher links immediately.
-    if direction_input.length_squared() > 0.000001 or movement_boost_active:
+    # RUN cancels post-finisher links immediately.
+    if direction_input.length_squared() > 0.000001:
         _cancel_combo_followup_windows_for_movement()
     if gesture_max_travel > TAP_MAX_TRAVEL:
         if step_active and not jump_active:
@@ -2930,31 +2879,8 @@ func _change_drag(pos: Vector2) -> void:
         if combat_state != CombatState.IDLE and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
     # The compact RUN ring rotates its indicator without moving its anchor.
-    touch_ui.call("show_drag", pointer_origin, pointer_location, DRAG_RADIUS)
+    touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
 
-func _update_boost_gesture(delta: float) -> void:
-    # Eligibility and all scene/UI side effects remain owned by main.gd.
-    # A held thumb can restart BOOST as soon as EN becomes available again.
-    if not gesture_active or guard_active or damage_reaction_active \
-            or energy_exhausted or bash_flick_candidate or side_kick_flick_candidate \
-            or jump_active or landing_active or back_somersault_active:
-        boost_confirm_elapsed = 0.0
-        if movement_boost_active:
-            movement_boost_active = false
-            touch_ui.call("set_movement_boost", false)
-        return
-    var finger_distance: float = pointer_location.distance_to(pointer_origin)
-    var previous_active: bool = movement_boost_active
-    var state: Dictionary = BOOST_STATE.next_gesture_state(
-        movement_boost_active, boost_confirm_elapsed, finger_distance, delta,
-        DRAG_RADIUS, BOOST_START_RADIUS_RATIO, BOOST_EXIT_RADIUS_RATIO,
-        BOOST_CONFIRM_SECONDS)
-    movement_boost_active = bool(state["active"])
-    boost_confirm_elapsed = float(state["confirmation_elapsed"])
-    if movement_boost_active and not previous_active:
-        boost_has_activated_this_gesture = true
-    if movement_boost_active != previous_active:
-        touch_ui.call("set_movement_boost", movement_boost_active)
 
 func _end_drag(release_pos: Vector2) -> void:
     if not gesture_active:
@@ -2978,13 +2904,7 @@ func _end_drag(release_pos: Vector2) -> void:
         gesture_suppressed_from_damage = false
         gesture_suppressed_from_landing = false
         direction_input = Vector2.ZERO
-        movement_boost_active = false
-        boost_confirm_elapsed = 0.0
-        boost_has_activated_this_gesture = false
-        _reset_boost_speed_transition()
-        boost_pose_grace_remaining = 0.0
         jump_flick_samples.clear()
-        touch_ui.call("set_movement_boost", false)
         touch_ui.call("hide_drag")
         if not keyboard_guard_held:
             _set_guard(false)
@@ -3001,17 +2921,14 @@ func _end_drag(release_pos: Vector2) -> void:
     var was_tap: bool = (gesture_max_travel <= TAP_MAX_TRAVEL
         and press_duration <= TAP_MAX_DURATION)
     var bash_requested: bool = (bash_flick_candidate
-        and not boost_has_activated_this_gesture
         and _is_character_forward_flick(release_pos - pointer_origin, press_duration)
         and gesture_max_travel <= (release_pos - pointer_origin).length() * BASH_FLICK_REVERSAL_RATIO)
-    var side_kick_requested: bool = (side_kick_flick_candidate
-        and not boost_has_activated_this_gesture)
+    var side_kick_requested: bool = side_kick_flick_candidate
     var kick_started_eligible: bool = kick_touch_started_in_window
     kick_touch_started_in_window = false
     bash_flick_candidate = false
     side_kick_flick_candidate = false
-    # A completed BOOST gesture is never reinterpreted as a release flick;
-    # a quick flick BEFORE BOOST confirmation still causes a STEP as before.
+    # Release flicks retain their original duration and travel gates.
     # v100: no normal UP flick launches a jump. The v99 recognizers remain
     # available for a future design revision when the debug flag is enabled.
     var jump_from_initial_flick: bool = JUMP_TOUCH_INPUT_ENABLED \
@@ -3019,9 +2936,7 @@ func _end_drag(release_pos: Vector2) -> void:
         and gesture_max_travel <= (release_pos - pointer_origin).length() * 1.20
     var jump_requested: bool = JUMP_TOUCH_INPUT_ENABLED \
         and (jump_from_initial_flick or _classify_recent_upward_flick())
-    # Only a deliberate UP flick may exit BOOST into JUMP; existing release
-    # gestures may not become sideways or backwards steps after a boost.
-    var suppress_flick: bool = boost_has_activated_this_gesture or jump_requested
+    var suppress_flick: bool = jump_requested
     var flick_direction: Vector2 = Vector2.ZERO if suppress_flick else _classify_step_flick(
         release_pos - pointer_origin, press_duration)
     # Melee3 reserves a valid flick until 0.1s after the final swing;
@@ -3034,13 +2949,7 @@ func _end_drag(release_pos: Vector2) -> void:
     gesture_suppressed_from_damage = false
     gesture_suppressed_from_landing = false
     direction_input = Vector2.ZERO
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
-    boost_has_activated_this_gesture = false
-    _reset_boost_speed_transition()
-    boost_pose_grace_remaining = 0.0
     jump_flick_samples.clear()
-    touch_ui.call("set_movement_boost", false)
     touch_ui.call("hide_drag")
     # A valid 360-degree STEP cancels *any* landing frame, including its
     # first rendered transition key. Other input stays suppressed.
@@ -3064,7 +2973,7 @@ func _end_drag(release_pos: Vector2) -> void:
         return
     if kick_started_eligible and screen_sector in [1, 2, 3]:
         if not side_kick_requested:
-            _record_kick_debug("HOLD >0.42s / BOOST")
+            _record_kick_debug("HOLD >0.42s")
         elif kick_flick_direction.length_squared() < 0.000001:
             _record_kick_debug("TOO SHORT / SLOW")
         else:
@@ -3144,12 +3053,6 @@ func _start_jump(inherited_velocity: Vector3) -> void:
     jump_fall_duration = 0.0
     landing_elapsed = 0.0
     jump_horizontal_velocity = Vector3(inherited_velocity.x, 0.0, inherited_velocity.z) * JUMP_TAKEOFF_HORIZONTAL_FACTOR
-    # BOOST never modifies airborne control or inherits a held boost gesture.
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
-    _reset_boost_speed_transition()
-    if touch_ui != null:
-        touch_ui.call("set_movement_boost", false)
     rig.call("start_jump")
     rig.call("set_jump_progress", 0.0)
 
@@ -3229,12 +3132,8 @@ func _begin_landing(from_back_somersault: bool = false) -> void:
     landing_active = true
     landing_elapsed = 0.0
     player.velocity = Vector3.ZERO
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
     if gesture_active:
         gesture_suppressed_from_landing = true
-    if touch_ui != null:
-        touch_ui.call("set_movement_boost", false)
     rig.call("start_landing", from_back_somersault)
 
 func _advance_landing(delta: float) -> void:
@@ -3400,9 +3299,6 @@ func _start_back_kick_track() -> bool:
     combat_state = CombatState.BACK_KICK_TRACK
     back_kick_track_elapsed = 0.0
     direction_input = Vector2.ZERO
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
-    _reset_boost_speed_transition()
     _cancel_combo_followup_windows_for_movement()
     rig.call("start_melee_approach")
     return true
@@ -3446,12 +3342,6 @@ func _start_back_somersault() -> bool:
     # homing movement; the initial fallback is kept for animation setup.
     _capture_back_somersault_retreat_direction()
     direction_input = Vector2.ZERO
-    movement_boost_active = false
-    boost_confirm_elapsed = 0.0
-    _reset_boost_speed_transition()
-    boost_pose_grace_remaining = 0.0
-    if touch_ui != null:
-        touch_ui.call("set_movement_boost", false)
     return true
 
 
@@ -4520,30 +4410,9 @@ func _screen_drag_to_ground(screen_drag: Vector2) -> Vector3:
         screen_drag, camera.global_transform.basis)
 
 
-func _reset_boost_speed_transition() -> void:
-    # Explicit interruptions reset the four coupled scalars together.
-    var state: Dictionary = BOOST_STATE.reset_speed_state(BOOST_SPEED_BLEND_SECONDS)
-    boost_speed_multiplier = float(state["multiplier"])
-    boost_speed_transition_start = float(state["start"])
-    boost_speed_transition_target = float(state["target"])
-    boost_speed_transition_elapsed = float(state["elapsed"])
-
-
-func _update_boost_speed(delta: float) -> void:
-    var wanted: float = (float(part_stats.get("boost_speed", 6.09375)) *
-        float(part_stats.get("boost_speed_mult", 1.0)) /
-        maxf(0.1, float(part_stats.get("run_speed", 4.0625)))) if movement_boost_active else 1.0
-    var state: Dictionary = BOOST_STATE.next_speed_state(
-        boost_speed_multiplier, boost_speed_transition_start,
-        boost_speed_transition_target, boost_speed_transition_elapsed,
-        wanted, delta, BOOST_SPEED_BLEND_SECONDS)
-    boost_speed_multiplier = float(state["multiplier"])
-    boost_speed_transition_start = float(state["start"])
-    boost_speed_transition_target = float(state["target"])
-    boost_speed_transition_elapsed = float(state["elapsed"])
 
 func _tick_combo_window_timers(delta: float) -> void:
-    # The queued-input windows advance before guard, BOOST and attack input.
+    # The queued-input windows advance before guard and attack input.
     bash_followup_window_remaining = COMBAT_TIMERS.remaining_after_delta(
         bash_followup_window_remaining, delta)
     bash_loop_window_remaining = COMBAT_TIMERS.remaining_after_delta(
@@ -4566,12 +4435,6 @@ func _tick_target_recovery_timers(delta: float) -> void:
         stagger_value, stagger_remaining, delta, 8.0)
 
 
-func _tick_boost_pose_grace(delta: float) -> void:
-    boost_pose_grace_remaining = PHYSICS_FRAME.next_boost_pose_grace(
-        boost_pose_grace_remaining, delta, BOOST_POSE_GRACE_SECONDS,
-        gesture_active, guard_active, damage_reaction_active,
-        jump_active, landing_active, step_active, back_somersault_active,
-        combat_state == CombatState.IDLE, movement_boost_active)
 
 
 # Gravity only applies while no committed aerial/melee animation owns Y.
@@ -4626,41 +4489,13 @@ func _physics_process(delta: float) -> void:
     _finalize_target_pose(delta)
     _tick_combo_window_timers(delta)
     _update_guard_hold()
-    # Sample the outer-ring hold independently of touch event frequency.
-    _update_boost_gesture(delta)
-    if movement_boost_active:
-        var boost_energy_ok: bool = _spend_energy(
-            20.0 * delta * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0))))
-        if not boost_energy_ok or energy_exhausted:
-            # A final BOOST tick can cost more than the tiny remaining EN.
-            # Count that as depletion, then require 60% regeneration before
-            # ANY positive-cost EN action is available again.
-            if not boost_energy_ok and not energy_exhausted:
-                energy = 0.0
-                energy_recovery_pause = 0.25
-                _enter_energy_exhaustion()
-            # Keep the held touch valid; no inward-thumb reset is needed.
-            boost_confirm_elapsed = 0.0
-            movement_boost_active = false
-            if touch_ui != null:
-                touch_ui.call("set_movement_boost", false)
     if guard_active and bool(part_stats.get("energy_shield", false)):
         if energy_exhausted or not _spend_energy(6.0 * delta):
             # Energy-backed guards must not become free while EN is locked.
             _set_guard(false)
-    var was_energy_exhausted: bool = energy_exhausted
     _tick_resources(delta)
     _tick_energy_empty_flash(delta)
-    if was_energy_exhausted and not energy_exhausted:
-        # After 60% unlock, resume on the existing held outer-ring drag.
-        _update_boost_gesture(BOOST_CONFIRM_SECONDS)
     _tick_target_recovery_timers(delta)
-    # v163: symmetric eased 0.20s RUN <-> BOOST speed transitions.
-    # This is independent of the 0.50s BOOST pose hold and 0.20s pose fade.
-    _update_boost_speed(delta)
-    # The 0.50s BOOST pose hold is a visual rule, independent of actual
-    # RUN/BOOST speed, input confirmation and energy spending.
-    _tick_boost_pose_grace(delta)
     # When the training cube is at zero HP, suspend its firing cycle.
     _update_enemy_fire_eligibility()
     # The authored 0.16667s reaction runs while the body moves. Only regain
@@ -4730,21 +4565,17 @@ func _physics_process(delta: float) -> void:
         # Keep v9 camera-relative input and choose animation relative to the
         # target-facing character, not to the camera or the screen.
         var world_move: Vector3 = _screen_drag_to_ground(direction_input) if running else Vector3.ZERO
-        var maximum: float = float(part_stats.get("run_speed", 4.0625)) * boost_speed_multiplier
+        var maximum: float = float(part_stats.get("run_speed", 4.0625))
         var wanted_velocity: Vector3 = world_move * maximum
         var applied_velocity: Vector3 = wanted_velocity
         if rig != null:
             var target_forward: Vector3 = _locked_target_facing_direction()
-            var show_boost_pose: bool = (
-                movement_boost_active or boost_pose_grace_remaining > 0.0)
-            applied_velocity = rig.call("v107_move_velocity", wanted_velocity, maximum, delta, show_boost_pose)
-            var pose_forward: Vector3 = target_forward if show_boost_pose else rig.call("v107_visual_forward", target_forward)
+            applied_velocity = rig.call("v107_move_velocity", wanted_velocity, maximum, delta, false)
+            var pose_forward: Vector3 = rig.call("v107_visual_forward", target_forward)
             var local_run_direction: Vector2 = MOTION_DIRECTION.local_run_direction(
                 applied_velocity, pose_forward, -player.global_transform.basis.z)
-            var show_moving_pose: bool = applied_velocity.length_squared() > 0.0025 or (
-                show_boost_pose and gesture_active)
-            rig.call("set_moving", show_moving_pose, show_boost_pose,
-                local_run_direction, movement_boost_active)
+            var show_moving_pose: bool = applied_velocity.length_squared() > 0.0025
+            rig.call("set_moving", show_moving_pose, false, local_run_direction, false)
         player.velocity = applied_velocity
         player.move_and_slide()
         if rig != null:
@@ -4772,10 +4603,8 @@ func _physics_process(delta: float) -> void:
     if player_floor_mark != null:
         player_floor_mark.position = Vector3(player.position.x, -0.026, player.position.z)
     blur_step_this_physics_frame = stepping_this_frame and not damage_reaction_active
-    # Keep effects tied to the confirmed BOOST action, not the rig animation.
-    blur_active_this_physics_frame = (not damage_reaction_active and (
-        blur_step_this_physics_frame or (combat_state == CombatState.IDLE
-        and movement_boost_active and running)))
+    # Free RUN never emits propulsion afterimages; STEP retains them.
+    blur_active_this_physics_frame = blur_step_this_physics_frame
     # The paired SERA->BODY rays still determine AUTO candidates. Lock
     # selection never depends on the SERA body's displayed facing.
     # Keep a locked ID across the whole combo and its input windows.
@@ -4826,15 +4655,9 @@ func _physics_process(delta: float) -> void:
             step_linear_offset.x, 0.0, step_linear_offset.y)
         rig.call("update_omni_step_direction", _step_motion_direction(
             committed_world_step, step_flick_this_frame), delta)
-    # Real BOOST provides movement speed and costs EN. During a direction
-    # change the rig keeps displaying BOOST for 0.50s and crossfades to RUN
-    # over 0.20s; keep the nozzle flames present for that *visible* motion
-    # even across a neutral-thumb frame. Heavy SLIDE by itself never fires.
-    var boost_exhaust: bool = movement_boost_active and running \
-        and combat_state == CombatState.IDLE
-    var boost_pose_exhaust: bool = (
-        gesture_active and boost_has_activated_this_gesture and rig != null
-        and bool(rig.call("is_boost_exhaust_pose_visible")))
+    # The shared FX contracts still accept boost flags; free movement never sets them.
+    var boost_exhaust: bool = false
+    var boost_pose_exhaust: bool = false
     var tracking_exhaust: bool = (
         combat_state == CombatState.DASH
         or combat_state == CombatState.BASH_TRACK
@@ -4887,8 +4710,6 @@ func _physics_process(delta: float) -> void:
     thruster_accel_previous_somersault = somersault_this_frame and back_somersault_launched
     thruster_accel_previous_tracking_state = tracking_accel_state
     var requested_boost: Vector3 = Vector3.ZERO
-    if boost_pose_exhaust and running:
-        requested_boost = _screen_drag_to_ground(direction_input)
     var direction_of_exhaust: Vector3 = MOTION_DIRECTION.exhaust_direction(
         blur_velocity, boost_pose_exhaust, running, requested_boost,
         thruster_presentation.held_boost_exhaust_direction, somersault_this_frame,
@@ -4897,11 +4718,7 @@ func _physics_process(delta: float) -> void:
         player.global_transform.basis.z)
     # Preserve the actor-relative backward priority and the camera-left
     # down/right fan, including its diagonal blend back toward world DOWN.
-    # Camera conversion, BOOST pose cache and actual nozzle animation remain
-    # scene-owned. As before, project BOOST intent even if RUN is neutral.
     var intended_boost: Vector3 = Vector3.ZERO
-    if boost_exhaust or boost_pose_exhaust:
-        intended_boost = _screen_drag_to_ground(direction_input)
     var backstroke_weight: float = NOZZLE_STEERING.backstroke_weight(
         stepping_this_frame, step_linear_fallback, step_linear_offset,
         step_flick_this_frame, step_side_this_frame, STEP_BACK,
@@ -4920,7 +4737,7 @@ func _physics_process(delta: float) -> void:
         direction_of_exhaust, delta, backstroke_weight, left_sector_world,
         acceleration_burst, normal_attack_exhaust,
         boost_pose_exhaust, running, boost_exhaust)
-    # Keep 01 continuous across BOOST, full STEP and all homing attacks.
+    # Keep 01 continuous across full STEP and all homing attacks.
     # Only the existing one-frame acceleration flare triggers 13-1,
     # including STEP, melee pursuit, bash and follow-up pursuit.
     if thruster_audio != null:
@@ -5004,13 +4821,7 @@ func _refresh_combat_state_hud(running: bool, stepping_this_frame: bool,
             CombatState.BASH:
                 state_label.text = "SHIELD BASH  |  Bash"
             _:
-                if running and movement_boost_active:
-                    state_label.text = COMBAT_HUD_TEXT.boost_label(
-                        str(rig.call("get_boost_dominant_clip")))
-                elif boost_pose_grace_remaining > 0.0 and gesture_active:
-                    state_label.text = COMBAT_HUD_TEXT.boost_hold_label(
-                        str(rig.call("get_boost_dominant_clip")))
-                elif running:
+                if running:
                     state_label.text = COMBAT_HUD_TEXT.run_label(
                         str(rig.call("get_run_dominant_clip")))
                 else:
@@ -5090,18 +4901,7 @@ func _process(delta: float) -> void:
     # a wider close-up than v51). Never crop
     # the rectangular boss: _fit_full_frame() tests all eight outer corners.
     # At longer distances, retain the original standard composition.
-    # Close BOOST moves fast enough for edge yaw correction and its subsequent
-    # zoom fit to fight each other, especially for screen-left/rear movement.
-    # Hysteresis prevents mode chatter near the distance boundary. The close
-    # STEP camera has its own independent angular limit.
-    var active_boost_travel: bool = (movement_boost_active and running
-        and combat_state == CombatState.IDLE and not step_active)
-    if close_boost_camera_active:
-        close_boost_camera_active = (
-            (active_boost_travel or (gesture_active and boost_pose_grace_remaining > 0.0))
-            and separation < CAMERA_CLOSE_BOOST_EXIT_DISTANCE)
-    elif active_boost_travel and separation <= CAMERA_CLOSE_BOOST_ENTER_DISTANCE:
-        close_boost_camera_active = true
+    # The close STEP camera retains its own independent angular limit.
 
     # A combo or committed kick uses a stable combat zoom target while
     # still recovering excess distance from earlier frame-fit expansion.
@@ -5200,13 +5000,9 @@ func _process(delta: float) -> void:
 
     var protect_close_step: bool = (close_step_camera_this_frame
         or (close_step_camera_recovery_remaining > 0.0 and not gesture_active))
-    # Boost stays screen-direction aligned. During combos and all side-kick
+    # During combos and all side-kick
     # animations DO NOT change camera yaw at all, even during the orbit.
     # Normal 360deg STEP also retains its committed screen camera basis.
-    var boost_edge_frame_guard: bool = (gesture_active and not protect_close_step
-        and not hold_attack_camera and combat_state == CombatState.IDLE
-        and not step_active and
-        (movement_boost_active or boost_pose_grace_remaining > 0.0))
     if hold_attack_camera or step_active or close_step_camera_this_frame:
         # Dodge starts with a short fade out of angular response, then the
         # same camera recovers after a brief beat. Combo kicks retain
@@ -5222,8 +5018,7 @@ func _process(delta: float) -> void:
     elif running:
         camera_yaw = _adaptive_camera_yaw(bearing, delta)
         _place_camera()
-        if not close_boost_camera_active and not boost_edge_frame_guard \
-                and not camera_step_recovery_active \
+        if not camera_step_recovery_active \
                 and separation > CAMERA_COMBAT_VISIBILITY_DISTANCE \
                 and absf(camera_shoulder_mirror) >= 0.95:
             _enforce_screen_edge(bearing, delta)
@@ -5238,21 +5033,15 @@ func _process(delta: float) -> void:
             else:
                 camera_yaw = _adaptive_camera_yaw(bearing, delta)
         _place_camera()
-        if not close_boost_camera_active and not boost_edge_frame_guard \
-                and not camera_step_recovery_active \
+        if not camera_step_recovery_active \
                 and separation > CAMERA_COMBAT_VISIBILITY_DISTANCE \
                 and absf(camera_shoulder_mirror) >= 0.95:
             _enforce_screen_edge(bearing, delta)
 
     # Frame protection applies in BOTH modes, but never enforces the gap
     # during drag. This maintains full left-to-right control.
-    if boost_edge_frame_guard:
-        # No iterative per-frame bisection on outward left/right BOOST:
-        # solve the minimum perspective radius directly from the silhouettes.
-        _fit_boost_frame_analytically(delta)
-    else:
-        _fit_full_frame()
-        _relax_camera_fit_radius(delta)
+    _fit_full_frame()
+    _relax_camera_fit_radius(delta)
     _place_camera()
 
     # Do NOT override depth testing or render priority for the target.
@@ -5377,7 +5166,7 @@ func _update_controller_flick_guide(delta: float) -> void:
     # never disagrees with the eventual flick direction.
     # Combo/Guard swipes are deliberately frozen until finger release:
     # moving the camera must not switch Bash into a lateral Kick mid-input.
-    var live_locomotion: bool = gesture_active and not guard_active         and not damage_reaction_active and not bash_flick_candidate         and not side_kick_flick_candidate and not step_active         and (movement_boost_active or direction_input.length_squared() > 0.000001)
+    var live_locomotion: bool = gesture_active and not guard_active         and not damage_reaction_active and not bash_flick_candidate         and not side_kick_flick_candidate and not step_active         and direction_input.length_squared() > 0.000001
     if live_locomotion:
         gesture_screen_forward = _touch_to_lock_forward(pointer_origin)
     var forward: Vector2 = gesture_screen_forward
