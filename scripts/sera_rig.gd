@@ -1495,7 +1495,7 @@ func _blended_boost_pose(uid: String) -> Dictionary:
         "scale": fore_aft_scale.lerp(lateral_scale, lateral_weight)
     }
 
-# Only the gameplay rig opts in. Keep exhibition, bird C and heavy SLIDE unchanged.
+# Only the gameplay rig opts in. A/C use portal banks; exhibition and heavy SLIDE remain unchanged.
 func enable_v107_locomotion() -> void:
     v107 = V107Motion.new()
     v107.enabled = v107.valid()
@@ -2537,7 +2537,13 @@ func _stabilize_run_head_rotation(t: float, authored_head: Quaternion) -> Quater
 func _blended_run_pose(uid: String, t: float, stabilize_head: bool = true) -> Dictionary:
     if _v107_run():
         if v107.has_bone(uid):
-            return v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
+            var pose: Dictionary = v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
+            if v107.portal.active() and v107.transition == 0 and v107.portal.speed < 0.55:
+                var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP,uid,0.0)
+                var weight: float = smoothstep(0.0,0.55,v107.portal.speed)
+                pose["rotation"] = (idle["rotation"] as Quaternion).slerp(pose["rotation"],weight).normalized()
+                pose["position"] = (idle["position"] as Vector3).lerp(pose["position"],weight)
+            return pose
         # V107 moves equipped items through their existing hand parents.
         var idle_tracks: Dictionary = animations[WAIT_CLIP]["tracks"].get(uid, {})
         var idle_rotations: Array = idle_tracks.get("rotation", [])
