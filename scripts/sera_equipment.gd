@@ -574,6 +574,25 @@ func restore_run_contact_height(delta: float = 0.0) -> void:
         rig.position.y = run_contact_visual_y
 
 
+# R71 cycle support plane: the sampled root already includes hop and bob.
+# Only move the visual rig baseline; never snap the airborne phase to ground.
+func apply_bird_r71_grounding(support: float, run_mix: float, delta: float) -> void:
+    if not grounding_enabled or not is_instance_valid(rig):
+        return
+    var wearer: Node3D = rig.get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05:
+        return
+    var floor_y: float = TRAINING_VISIBLE_FLOOR_Y-wearer.global_position.y
+    var target: float = floor_y-support
+    if run_mix < 0.999:
+        var heights: Dictionary = get_active_foot_heights()
+        if heights.has("L") and heights.has("R"):
+            var low: float = minf(float(heights["L"]),float(heights["R"]))
+            if not is_nan(low) and not is_inf(low):
+                target = lerpf(floor_y-low,target,run_mix)
+    bird_grounding_render_y = lerpf(bird_grounding_render_y,target,1.0-exp(-clampf(delta,0.0,0.10)/0.075))
+    rig.position.y = bird_grounding_render_y
+
 func reset_bird_run_grounding() -> void:
     if grounding_enabled and rig != null and str(selected.get("legs","A")) == "C":
         run_contact_visual_y = NAN
