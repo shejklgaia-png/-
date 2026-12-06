@@ -248,6 +248,66 @@ const RunSpeedPolicy = preload("res://scripts/sera_run_speed_policy.gd")
 var run_gait_target: float = 1.0
 var run_gait_ratio: float = 1.0
 var native_run_speed: float = 0.0
+# Dedicated R71 C bank; load only for gameplay C. A's V116 remains untouched.
+var bird_r71: RefCounted
+var bird_r71_attempted: bool = false
+var bird_r71_phase: float = 0.0
+var bird_r71_speed: float = 0.0
+var bird_r71_ratio: float = 1.0
+var bird_r71_angle: float = 0.0
+var bird_r71_max: float = 4.0625
+var bird_r71_started: bool = false
+
+func _ensure_bird_r71() -> void:
+    if bird_r71_attempted or v107 == null or equipment_handler == null \
+            or str(equipment_handler.call("current_for","legs")) != "C":
+        return
+    bird_r71_attempted = true
+    var script: Script = load("res://scripts/sera_bird_r71_motion.gd") as Script
+    if script != null and script.can_instantiate():
+        var candidate: RefCounted = script.new()
+        if bool(candidate.call("valid",bones)):
+            bird_r71 = candidate
+            return
+    push_error("SERA Bird C R71 data unavailable or skeleton mismatch; retaining legacy emergency fallback")
+
+func _bird_r71_run() -> bool:
+    return bird_r71 != null and v107 != null and equipment_handler != null \
+        and current_clip in RUN_CLIPS and run_motion_initialized \
+        and str(equipment_handler.call("current_for","legs")) == "C" \
+        and not heavy_slide_run_enabled and not combat_playback and not step_playback \
+        and not jump_playback and not damage_playback and not guard_playback and not training_ko_active
+
+func _advance_bird_r71(delta: float) -> void:
+    if not _bird_r71_run():
+        bird_r71_started = false
+        bird_r71_speed = 0.0
+        return
+    if combat_paused:
+        return
+    var dt: float = clampf(delta,0.0,0.10)
+    bird_r71_angle = atan2(run_direction_smoothed.x,run_direction_smoothed.y)
+    var ref_speed: float = maxf(0.001,bird_r71_max*float(bird_r71.call("reference",bird_r71_angle))/float(bird_r71.call("reference",0.0)))
+    if not bird_r71_started:
+        bird_r71_started = true
+        bird_r71_speed = native_run_speed
+        bird_r71_ratio = clampf(bird_r71_speed/ref_speed,0.5,1.6)
+        # Enter the closest cyclic pose instead of forcing an arbitrary foot.
+        var best: float = INF
+        for i in range(16):
+            var p: float = float(i)/16.0
+            var error: float = 0.0
+            for uid in bird_bone_ids:
+                var sample: Dictionary = bird_r71.call("sample",uid,bird_r71_angle,p,bird_r71_ratio)
+                var previous: Quaternion = prior_rotations.get(uid,(bones[uid] as Node3D).quaternion)
+                error += 1.0-absf(previous.dot(sample["rotation"]))
+            if error < best:
+                best = error
+                bird_r71_phase = p
+    bird_r71_speed = lerpf(bird_r71_speed,native_run_speed,1.0-exp(-dt/0.075))
+    bird_r71_ratio = lerpf(bird_r71_ratio,clampf(bird_r71_speed/ref_speed,0.5,1.6),1.0-exp(-dt/0.10))
+    bird_r71_phase = fposmod(bird_r71_phase+dt*float(bird_r71.call("phase_rate",bird_r71_angle,bird_r71_speed,bird_r71_ratio)),1.0)
+
 var native_run_speed_smoothed: float = 0.0
 var native_correction_gain: float = 0.0
 var native_correction_set: String = ""
@@ -781,7 +841,7 @@ func _update_foot_contacts(delta: float) -> void:
                 foot_contact_elapsed = 0.0
                 # On an actual touchdown, use the lowest mesh vertex of
                 # BOTH feet to align the visual rig. This also includes bird C.
-                if not _v107_run():
+                if not _v107_run() and not _bird_r71_run():
                     equipment_handler.call("snap_run_contact_foot_to_floor", side)
                 foot_contact.emit(side)
     foot_contact_initialized = true
@@ -1588,7 +1648,7 @@ func _adaptive_run_active() -> bool:
         and (not _v107_run() or v107.transition == 0)
 
 func _apply_adaptive_run_pose() -> void:
-    if not _adaptive_run_active() or not run_motion_initialized:
+    if _bird_r71_run() or not _adaptive_run_active() or not run_motion_initialized:
         return
     # Fade the correction in with the existing clip blend; exact identity at nominal speed.
     var weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
@@ -1722,7 +1782,7 @@ func _apply_native_r71_ankle_correction() -> void:
 # R51 lateral support/recovery timing on the real C skeleton. Preserve the
 # native upper body, hip joints, authored forward/back clips and root position.
 func _apply_native_r51_bird_lateral() -> void:
-    if v107 == null or equipment_handler == null or current_clip not in RUN_CLIPS \
+    if _bird_r71_run() or v107 == null or equipment_handler == null or current_clip not in RUN_CLIPS \
             or not run_motion_initialized or heavy_slide_run_enabled or combat_paused \
             or combat_playback or step_playback or jump_playback or damage_playback \
             or guard_playback or training_ko_active \
@@ -1788,6 +1848,7 @@ func _apply_native_r51_bird_lateral() -> void:
 # R46: use the equipment's current forward speed, not the portal's
 # absolute preview speed. Apply only to bird C's ordinary locomotion.
 func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pose: bool) -> Vector3:
+    _ensure_bird_r71()
     if v107 != null and equipment_handler != null and not boost_pose \
             and not heavy_slide_run_enabled and str(equipment_handler.call("current_for","legs")) == "C" \
             and not combat_playback and not step_playback and not jump_playback \
@@ -1797,7 +1858,11 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
         if wearer != null:
             var local_move: Vector3 = wearer.global_basis.orthonormalized().inverse() * wanted
             var angle: float = atan2(local_move.x,-local_move.z)
-            wanted *= 1.0-0.15*pow(sin(angle),4.0)
+            if bird_r71 != null:
+                bird_r71_max = maxf(0.001,maximum)
+                wanted *= float(bird_r71.call("direction_factor",angle))
+            else:
+                wanted *= 1.0-0.15*pow(sin(angle),4.0)
     if not _v107_allowed() or boost_pose:
         cancel_v107_locomotion()
         return wanted
@@ -1865,6 +1930,7 @@ func set_moving(moving: bool, boosting: bool = false,
             return
         wait_to_run_landing_active = false
     if current_clip == WAIT_CLIP and wanted == RUN_CLIP and not _v107_allowed() \
+            and not (bird_r71 != null and equipment_handler != null and str(equipment_handler.call("current_for","legs")) == "C") \
             and not jump_playback and not combat_playback and not step_playback:
         wait_to_run_landing_elapsed = 0.0
         _switch_clip(JUMP_CLIP, 0.0)  # ENTRY: no interpolation
@@ -2564,6 +2630,7 @@ func _process(delta: float) -> void:
         _advance_slide_blend(delta)
     if v107 != null and (not _v107_allowed() or current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP):
         cancel_v107_locomotion()
+    _advance_bird_r71(delta)
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -2599,7 +2666,10 @@ func _process(delta: float) -> void:
                 equipment_handler.call("restore_run_contact_height")
             if not _v107_run() or v107.transition == 0:
                 _update_foot_contacts(delta)
-            if str(equipment_handler.call("current_for","legs")) == "C":
+            if _bird_r71_run():
+                var run_mix: float = smoothstep(0.0,0.55,bird_r71_speed)*smoothstep(0.0,1.0,clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0))
+                equipment_handler.call("apply_bird_r71_grounding",float(bird_r71.call("support_sole",bird_r71_angle,bird_r71_ratio)),run_mix,delta)
+            elif str(equipment_handler.call("current_for","legs")) == "C":
                 equipment_handler.call("restore_run_contact_height",delta)
         else:
             equipment_handler.call("clear_run_contact_height")
@@ -2734,6 +2804,14 @@ func _stabilize_run_head_rotation(t: float, authored_head: Quaternion) -> Quater
     return (parent_orientation.inverse() * stabilized).normalized()
 
 func _blended_run_pose(uid: String, t: float, stabilize_head: bool = true) -> Dictionary:
+    if _bird_r71_run():
+        var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP,uid,0.0)
+        if not bool(bird_r71.call("has_bone",uid)):
+            return idle
+        var sample: Dictionary = bird_r71.call("sample",uid,bird_r71_angle,bird_r71_phase,bird_r71_ratio)
+        var weight: float = smoothstep(0.0,0.55,bird_r71_speed)
+        return {"rotation":(idle["rotation"] as Quaternion).slerp(sample["rotation"],weight).normalized(),
+            "position":(idle["position"] as Vector3).lerp(sample["position"],weight),"scale":Vector3.ONE}
     if _v107_run():
         if v107.has_bone(uid):
             return v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
