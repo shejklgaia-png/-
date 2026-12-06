@@ -263,7 +263,7 @@ func _ensure_bird_r71() -> void:
             or str(equipment_handler.call("current_for","legs")) != "C":
         return
     bird_r71_attempted = true
-    var script: Script = load("res://scripts/sera_bird_r71_motion.gd") as Script
+    var script = load("res://scripts/sera_bird_r71_motion.gd")
     if script != null and script.can_instantiate():
         var candidate: RefCounted = script.new()
         if bool(candidate.call("valid",bones)):
