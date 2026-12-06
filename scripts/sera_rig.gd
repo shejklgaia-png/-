@@ -1577,8 +1577,6 @@ func _apply_adaptive_run_pose() -> void:
     for side in range(2):
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
-# R46: use the equipment's current forward speed, not the portal's
-# absolute preview speed. Apply only to bird C's ordinary locomotion.
 func _apply_native_r71_ankle_correction() -> void:
     # Port the low-speed R71 ankle heading rule and rear spacing as bounded
     # corrections on the live Standard skeleton, not a preview pose bank.
@@ -1649,6 +1647,74 @@ func _apply_native_r71_ankle_correction() -> void:
         v107._solve(chain[side*3],chain[side*3+1],chain[side*3+2],goals[side])
     # The existing native hinge projection and attachment correction follow.
 
+# R51 lateral support/recovery timing on the real C skeleton. Preserve the
+# native upper body, hip joints, authored forward/back clips and root position.
+func _apply_native_r51_bird_lateral() -> void:
+    if v107 == null or equipment_handler == null or current_clip not in RUN_CLIPS \
+            or not run_motion_initialized or heavy_slide_run_enabled or combat_paused \
+            or combat_playback or step_playback or jump_playback or damage_playback \
+            or guard_playback or training_ko_active \
+            or str(equipment_handler.call("current_for","legs")) != "C" \
+            or bird_bone_ids.size() != 6:
+        return
+    var heading_local: Vector2 = run_direction_smoothed.normalized()
+    var lateral: float = smoothstep(0.62,0.98,absf(heading_local.x))
+    var weight: float = lateral*smoothstep(0.0,0.55,native_run_speed) \
+        *clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
+    if weight < 0.0001:
+        return
+    var direction: Vector3 = global_basis*Vector3(heading_local.x,0.0,-heading_local.y)
+    direction.y = 0.0
+    if direction.length_squared() < 0.000001:
+        return
+    direction = direction.normalized()
+    var chain: Array[Node3D] = []
+    for uid in bird_bone_ids:
+        var joint: Node3D = bones.get(uid) as Node3D
+        if not is_instance_valid(joint):
+            return
+        chain.append(joint)
+    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not heights.has("L") or not heights.has("R"):
+        return
+    var ground: float = minf(float(heights["L"]),float(heights["R"]))
+    if is_nan(ground) or is_inf(ground):
+        return
+    var phase: float = fposmod(clip_time,1.0)
+    var stance: float = 0.205
+    var travel: float = clampf(0.49*RunSpeedPolicy.stride(run_gait_ratio),0.33,0.54)
+    var half: float = fposmod(phase*2.0,1.0)
+    var flight: float = sin(PI*(half-0.41)/0.59) if half > 0.41 else 0.0
+    for side in range(2):
+        var hip: Node3D = chain[side*3]
+        var knee: Node3D = chain[side*3+1]
+        var foot: Node3D = chain[side*3+2]
+        var goal: Transform3D = foot.global_transform
+        var p: float = fposmod(phase+0.5*side,1.0)
+        var role: float = (-1.0 if side == 0 else 1.0)*signf(heading_local.x)
+        var front: float = 0.23+0.15*role
+        var rear: float = front-travel
+        var reach: float
+        var lift: float
+        if p < stance:
+            reach = front-travel*p/stance
+            lift = 0.002
+        else:
+            var u: float = (p-stance)/(1.0-stance)
+            reach = lerpf(rear,front,smoothstep(0.0,1.0,u))
+            lift = 0.255*pow(maxf(0.0,sin(PI*u)),1.15)
+        lift = maxf(lift,0.175*flight)
+        var key: String = "L" if side == 0 else "R"
+        var gap: float = maxf(0.0,float(heights[key])-ground)
+        var along: float = (goal.origin-hip.global_position).dot(direction)
+        # Bounded delta, not a replacement ankle transform: keep C's
+        # actual equipment geometry and knee branch. Native hinge follows.
+        goal.origin += direction*clampf(reach-along,-0.10,0.10)*weight
+        goal.origin.y += clampf(lift-gap,-0.08,0.08)*weight
+        v107._solve(hip,knee,foot,goal)
+
+# R46: use the equipment's current forward speed, not the portal's
+# absolute preview speed. Apply only to bird C's ordinary locomotion.
 func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pose: bool) -> Vector3:
     if v107 != null and equipment_handler != null and not boost_pose \
             and not heavy_slide_run_enabled and str(equipment_handler.call("current_for","legs")) == "C" \
@@ -2435,6 +2501,7 @@ func _process(delta: float) -> void:
     equipment_handler.call("restore_run_contact_foot_positions")
     _apply_adaptive_run_pose()
     _apply_native_r71_ankle_correction()
+    _apply_native_r51_bird_lateral()
     _enforce_leg_hinge_constraints()
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
