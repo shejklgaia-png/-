@@ -175,7 +175,11 @@ func advance_transition(delta: float) -> void:
             transition_time+maxf(0.0, delta))
 
 func start_phase() -> float:
-    return fposmod(action_match-(START_SECONDS-transition_time)*1.875, 1.0)
+    var rate: float = 1.875
+    if portal.active():
+        var local: Vector3 = Basis(Vector3.UP,heading).inverse()*action_direction
+        rate = portal_max/maxf(portal.base_cycle(atan2(local.x,-local.z)),0.001)
+    return fposmod(action_match-(START_SECONDS-transition_time)*rate, 1.0)
 
 func _step_target(a: Transform3D, b: Transform3D, u: float, lift: float) -> Transform3D:
     var x: float = clampf(u, 0.0, 1.0)
