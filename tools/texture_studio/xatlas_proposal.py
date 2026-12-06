@@ -10,7 +10,7 @@ from importlib.metadata import version
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-def propose(handoff, output, padding=8):
+def propose(handoff, output, padding=8, density_scale=1.0):
     import numpy as np
     import xatlas
     gpath = handoff / "face_geometry.json"
@@ -58,6 +58,14 @@ def propose(handoff, output, padding=8):
     pack = xatlas.PackOptions()
     pack.resolution = 1024
     pack.padding = padding
+    # Explicit density from surface area, so the requested resolution is a real cap.
+    area=0.0
+    for tri in g['triangles']:
+        p=np.asarray(faces[tri['face']]['positions'],dtype=float)[tri['corners']]
+        area+=float(np.linalg.norm(np.cross(p[1]-p[0],p[2]-p[0])))*0.5
+    if not 0 < area or not 0.1 <= density_scale <= 1.0:
+        raise ValueError('Invalid area/density scale')
+    pack.texels_per_unit=float(1024*np.sqrt(0.45/area)*density_scale)
     atlas.generate(pack_options=pack)
     if atlas.atlas_count != 1 or max(atlas.width, atlas.height) > 1024:
         raise ValueError("Multiple atlases or resolution over 1024; adjust candidate")
@@ -97,7 +105,9 @@ def propose(handoff, output, padding=8):
                 raise ValueError("Original polygon split across charts")
             for j,corner in enumerate(corners):
                 u,v = map(float,coords[indices[t,j]])
-                uv = [u,v]
+                # xatlas UVs are normalized by the packed width/height.
+                # Place the chart in a square 1024 atlas without anisotropic stretching.
+                uv = [u*atlas.width/1024,v*atlas.height/1024]
                 prev = row["uv"][corner]
                 if prev is not None and max(abs(a-b) for a,b in zip(prev,uv)) > 2e-6:
                     raise ValueError("Original polygon corner split")
@@ -109,7 +119,7 @@ def propose(handoff, output, padding=8):
     proposal = {"format":"SERA_PF_XATLAS_PROPOSAL_V1", "method":"XATLAS_PROPOSAL",
         "geometry_sha256":g["geometry_sha256"], "faces":result,
         "review":"pending", "resolution":[atlas.width,atlas.height],
-        "padding_px_requested":padding, "xatlas_version":version("xatlas"),
+        "padding_px_requested":padding, "density_scale":density_scale, "xatlas_version":version("xatlas"),
         "limitations":["UV orientation must be reviewed against Blender export",
                        "Actual padding, overlap, texel density and appearance not approved"]}
     with output.open("x",encoding="utf-8") as stream:
