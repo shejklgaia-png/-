@@ -574,6 +574,11 @@ func restore_run_contact_height(delta: float = 0.0) -> void:
         rig.position.y = run_contact_visual_y
 
 
+func reset_bird_run_grounding() -> void:
+    if grounding_enabled and rig != null and str(selected.get("legs","A")) == "C":
+        run_contact_visual_y = NAN
+        bird_grounding_render_y = rig_original_y+grounding_height_offset
+
 func clear_run_contact_height() -> void:
     run_contact_visual_y = NAN
 
