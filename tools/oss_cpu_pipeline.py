@@ -138,7 +138,9 @@ def model(source,out,base,cfg):
                 if ok and (winner is None or (r["triangles"],r["bytes"])<(winner["triangles"],winner["bytes"])):winner=r
             except Exception as e:results.append(row("meshoptimizer","blocked",ratio=ratio,reason=type(e).__name__+": "+str(e)))
         if sha(script)!=script_digest:raise RuntimeError("LOD adapter changed")
-    except Exception as e:results.append(row("meshoptimizer","blocked",reason=type(e).__name__+": "+str(e)))
+    except Exception as e:
+        winner=None
+        results.append(row("meshoptimizer","blocked",reason=type(e).__name__+": "+str(e)))
     return {"status":"candidate_pending_visual" if winner else "retained_original",
             "selected_engine":"meshoptimizer" if winner else None,"selected_artifact":winner["artifact"] if winner else None,
             "selected_sha256":winner["sha256"] if winner else None,"attempts":results,
