@@ -30,3 +30,6 @@ face_editor.htmlをローカルブラウザで開き、SWM・SFM・regions JSON�
 CPU z-bufferで可視面ID、法線、深度、ID境界、差分PNG、面/外周IoU、境界距離を出力。保護ビューが閾値未達ならmodeling_spec出力なし。投影は画素中心近似、ゲーム描画と同一ではない。実BLENDの頂点・面向き・SHAを照合した後に同じ方法で検査。美観・干渉・自己交差・正式採用は既存制作審査で別確認。面IDの欠落を手動修正して新規版を作る。自動承認なし。
 任意CADは閉じたQuad面をOCCT/CadQuery STEPに変換（m→mm）。非平面や無効固体は失敗。CADの穴/フィレット自動生成はまだ実装しない。任意Gmshは4辺の平面1枚をtransfiniteでQuad分割した候補のみ。隣接辺の節点共有と全体閉殻への統合は次工程。libiglは公開Python API planarize_quad_mesh を使い、既存Quadの平面化候補と最大変位・平面残差を独立出力する。無拘束なので自動適用しない。GPL系は外部制作用途の配布条件を確認。モバイルの実行時依存なし。
 ナレッジ: 2026-12-07-manual-semantic-face-constraints-oss。現時点はコード追加、実制作と品質実証は未完了。
+
+## 正式Modesta Actions接続（SFM専用）
+ローカルの直接通信が利用できない場合も、接続済みGitHub経由で制作できる。原本と許可済み観測ファイルを `tools/modeling_studio/semantic_face/jobs/<id>/` に配置し、同一リポジトリの `modeling/sfm-production-<id>` ブランチからPR、または既存Modeling Studio workflow_dispatchのsfm_job入力を使用する。<id>は小文字英数字・ハイフン・アンダースコア（先頭小文字、2〜64文字）。SFMコンパイル→正規build.py→実BLENDから面ID等を抽出→SFM review→既存Godot import→ZIP回収。実行失敗時は差分・途中出力を別artifactとして取得する。元画像等を公開可能と確認するまではリポジトリへ追加しない。ローカルネットワーク設定や認証は変更しない。接続確認用id `connection-probe-20261207` は数学的な直方体の観測図を作図するだけで、LB-01Rや美観の検証ではない。SFMの非線形最適化・複雑な装甲・任意OSS候補・実機は別審査。

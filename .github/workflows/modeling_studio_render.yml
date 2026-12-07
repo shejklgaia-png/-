@@ -7,6 +7,11 @@ on:
         default: tools/modeling_studio/example.json
         required: true
         type: string
+      sfm_job:
+        description: Optional SFM job ID under semantic_face/jobs (empty uses normal design)
+        required: false
+        type: string
+        default: ''
       iteration_mode:
         description: Run ten guarded CRATE V10 iterations (overrides design)
         required: false
@@ -79,6 +84,8 @@ jobs:
       BUDGET_REPAIR_MODE: ${{ startsWith(github.head_ref, 'modeling/crate-blockout-loop-v8-') || (inputs.iteration_mode == true && inputs.budget_repair_mode == true) }}
       ATTACHMENT_MODE: ${{ startsWith(github.head_ref, 'modeling/crate-blockout-attachment-') }}
       REFERENCE_MANIFEST: ${{ inputs.reference_manifest || '' }}
+      SFM_MODE: ${{ startsWith(github.head_ref, 'modeling/sfm-production-') || inputs.sfm_job != '' && inputs.sfm_job != null }}
+      SFM_JOB: ${{ inputs.sfm_job || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,6 +128,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$SFM_MODE" == true ]]; then
+            [[ "$ATTACHMENT_MODE" != true && "$BUDGET_REPAIR_MODE" != true && "$ASSEMBLY_REPAIR_MODE" != true && "$SHOULDER_TRACK_MODE" != true && "$ARM_SEARCH_MODE" != true && "$INDUSTRIAL_DESIGN_MODE" != true && "$REFERENCE_DESIGN_MODE" != true && "$STRUCTURAL_MODE" != true ]]
+            id="$SFM_JOB"
+            if [[ "${GITHUB_HEAD_REF:-}" == modeling/sfm-production-* ]]; then
+              id="${GITHUB_HEAD_REF#modeling/sfm-production-}"
+            fi
+            [[ "$id" =~ ^[a-z][a-z0-9_-]{1,63}$ ]]
+            py="$RUNNER_TEMP/review-venv/bin/python"
+            "$py" -m pip install --disable-pip-version-check numpy==2.2.6 scipy==1.15.3 shapely==2.1.1 opencv-python-headless==4.12.0.88
+            if [[ "$id" == connection-probe-20261207 ]]; then
+              "$py" tools/modeling_studio/semantic_face/connection_probe.py "$RUNNER_TEMP/sfm-probe"
+              source="$RUNNER_TEMP/sfm-probe/sfm.json"
+            else
+              jobs=$(realpath tools/modeling_studio/semantic_face/jobs)
+              source=$(realpath -- "$jobs/$id/sfm.json")
+              [[ "$source" == "$jobs/"*/sfm.json && -f "$source" ]]
+            fi
+            printf '%s\n' "$source" > "$RUNNER_TEMP/sfm-source-path.txt"
+            "$py" tools/modeling_studio/semantic_face/sfm.py compile "$source" "$RUNNER_TEMP/sfm-compiled"
+            blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/modeling_studio/build.py -- "$RUNNER_TEMP/sfm-compiled/modeling_spec.json" "$RUNNER_TEMP/sera-model"
+            cp "$RUNNER_TEMP/sfm-compiled/modeling_spec.json" "$RUNNER_TEMP/sera-model/design.json"
+            git rev-parse HEAD > "$RUNNER_TEMP/sera-model/sfm_source_commit.txt"
+            exit 0
+          fi
           if [[ "${GITHUB_HEAD_REF:-}" == modeling/parts-factory/* ]]; then
             id="${GITHUB_HEAD_REF#modeling/parts-factory/}"
             [[ "$id" =~ ^[a-z][a-z0-9_-]{1,39}$ ]]
@@ -163,6 +194,19 @@ jobs:
           fi
           blender --background --factory-startup --python-exit-code 1 --python tools/modeling_studio/build.py -- "$design" "$RUNNER_TEMP/sera-model"
           cp "$design" "$RUNNER_TEMP/sera-model/design.json"
+      - name: Capture and review actual SFM BLEND
+        if: env.SFM_MODE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/sera-model"
+          source=$(cat "$RUNNER_TEMP/sfm-source-path.txt")
+          py="$RUNNER_TEMP/review-venv/bin/python"
+          blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/modeling_studio/semantic_wireframe/capture_actual.py -- "$root/model.blend" "$RUNNER_TEMP/sfm_actual.json"
+          "$py" tools/modeling_studio/semantic_face/sfm.py review "$source" "$RUNNER_TEMP/sfm-actual-review" --actual "$RUNNER_TEMP/sfm_actual.json" --blend "$root/model.blend"
+          cp -r "$RUNNER_TEMP/sfm-compiled" "$root/sfm-design-review"
+          cp -r "$RUNNER_TEMP/sfm-actual-review" "$root/sfm-actual-review"
+          cp "$RUNNER_TEMP/sfm_actual.json" "$root/sfm_actual.json"
       - name: Render independent Type-S R05 armor parts
         if: github.head_ref == 'modeling/type-s-silhouette-r05-20261201'
         run: blender --background --factory-startup --python-exit-code 1 --python tools/modeling_studio/type_s_part_review.py -- "$RUNNER_TEMP/sera-model"
@@ -369,6 +413,17 @@ jobs:
           path: ${{ runner.temp }}/sera-iterations/
           if-no-files-found: warn
           retention-days: 14
+      - name: Upload SFM diagnostics on failure
+        if: failure() && env.SFM_MODE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sera-sfm-diagnostics
+          path: |
+            ${{ runner.temp }}/sfm-compiled/
+            ${{ runner.temp }}/sfm-actual-review/
+            ${{ runner.temp }}/sfm_actual.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload partial results on failure
         if: failure()
         uses: actions/upload-artifact@v4
