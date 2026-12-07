@@ -27,6 +27,7 @@ def build(doc,swm,coords,solution,mapping):
             require(ln>1e-12 and float(n@plane["normal"])/ln>.999,"face normal conflicts with authored plane")
         p["preserve_authored_winding"]=True
         p["face_materials"]=[p["material"] if tag.startswith("@") else doc["faces"][tag]["material"] for tag in tags]
+        p["sfm_face_ids"]=tags
         labels[name]=tags
     return spec,labels,lineage,report
 
@@ -47,5 +48,7 @@ def actual_parts(spec,labels,actual):
         require(Counter(keys)==Counter(canonical(f) for f in q["faces"]),"actual face topology/winding mismatch")
         material_lookup={canonical(f):m for f,m in zip(q["faces"],q["face_materials"])}
         require(p.get("face_materials")==[material_lookup[k] for k in keys],"actual face material mismatch")
-        actual_labels[p["name"]]=[look[k] for k in keys];out.append(p)
+        actual_labels[p["name"]]=[look[k] for k in keys]
+        require(p.get("sfm_face_ids")==actual_labels[p["name"]],"actual face ID mismatch")
+        out.append(p)
     return out,actual_labels

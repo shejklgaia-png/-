@@ -7,13 +7,17 @@ from quad_patch import build,actual_parts
 from face_projection import review
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="command",required=True)
-    for name in ("extract","match","solve","compile","review","cad","gmsh"):
+    for name in ("extract","match","solve","compile","review","cad","gmsh","libigl"):
         c=s.add_parser(name);c.add_argument("source",type=Path);c.add_argument("output",type=Path)
         if name=="extract":c.add_argument("--step",type=int,default=24)
         if name=="review":c.add_argument("--actual",type=Path,required=True);c.add_argument("--blend",type=Path,required=True)
+        if name=="libigl":c.add_argument("--iterations",type=int,default=50);c.add_argument("--threshold",type=float,default=1e-5)
         if name=="gmsh":c.add_argument("--face",required=True);c.add_argument("--divisions",type=int,default=4)
     a=p.parse_args()
     if a.command=="extract":extract(a.source,a.output,a.step);return
+    if a.command=="libigl":
+        from oss_adapters import libigl_candidate
+        libigl_candidate(a.source,a.output,a.iterations,a.threshold);return
     doc,swm,members,mapping,records,adjacency=load(a.source)
     if a.command=="match":write(a.output,match(doc,swm,records));return
     coords,solution=solve(doc,swm,members)

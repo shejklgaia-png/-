@@ -348,6 +348,15 @@ def build_part(spec, mats):
                 obj.data.materials.append(mats[n])
         for poly,n in zip(obj.data.polygons,names):
             poly.material_index=slots[n]
+    if "sfm_face_ids" in spec:
+        ids=spec["sfm_face_ids"]
+        if ("face_materials" not in spec or len(ids)!=len(obj.data.polygons)
+                or any(not isinstance(v,str) or not v for v in ids)):
+            raise ValueError("invalid SFM logical face IDs: "+obj.name)
+        labels=sorted(set(ids));lookup={v:i+1 for i,v in enumerate(labels)}
+        attr=obj.data.attributes.new(name="sfm_face_id",type="INT",domain="FACE")
+        for i,v in enumerate(ids):attr.data[i].value=lookup[v]
+        obj["sfm_face_id_table"]=json.dumps(labels,ensure_ascii=False)
     for key in ("sera_paint_region_id", "sera_paint_material_id"):
         if key in spec:
             obj[key] = spec[key]
