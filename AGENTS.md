@@ -223,3 +223,6 @@
 
 ## OSS CPU制作統合 V8
 - [CPU制作統合V8](tools/OSS_CPU_PIPELINE_V8_ja.md) を利用し、既存制作入口の `cpu_pipeline.json` と候補SHA・未実行/拒否理由を確認する。候補生成・数値選択を正式承認と混同しない。必要な作者プランとレビュー済みCPU環境を明示し、GPU・自動原本編集・ゲームCI・画像生成なし。
+
+## CPU制作参照連鎖 V9
+- [CPU参照連鎖V9](tools/OSS_CPU_CHAIN_V9_ja.md) の明示入力を用いてTripoSR/Open Painter/FreeMoCap/Cycles/V4 UVの独立候補を既存制作へ接続する。chain_receipt.jsonと各原本SHAを照合。三角参照BLENDとヒンジ参考角を正式原本・承認済みアニメと混同しない。GPU、画像生成、ゲームCI、原本自動上書きなし。
