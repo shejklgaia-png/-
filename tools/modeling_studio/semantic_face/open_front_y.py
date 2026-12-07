@@ -8,7 +8,7 @@ from pathlib import Path
 from collections import defaultdict
 import numpy as np
 from PIL import Image,ImageDraw
-from shapely.geometry import Polygon,box
+from shapely.geometry import Polygon,box,LineString,Point
 from shapely.ops import unary_union
 from shapely import set_precision
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"semantic_wireframe"))
@@ -50,8 +50,27 @@ def model(out):
         t=r-foldrow(x)
         return [1,min(0,t),max(0,t)]
     def across(x,r):return TRANS*abs(x-64)+BEVEL*max(0,abs(x-64)-(64-seam(r)))
-    a=np.array([feature(x,r) for (x,r),_,_ in MATCH]);b=np.array([y-across(x,r) for (x,r),(y,_),_ in MATCH])
-    coeff,*_=np.linalg.lstsq(a,b,rcond=None)
+    # R03: include a subset of the independently traced side leading edge.
+    # For these convex depth slopes the leading ray intersects the available
+    # front domain nearest its centerline. Treat this as an envelope hypothesis,
+    # NOT a confirmed same-vertex observation. Odd trace knots are held out.
+    envelope=[]
+    for j,(y,r) in enumerate(SIDE_EDGE):
+        if j%2:continue
+        g=shape.intersection(LineString([(0,r),(120,r)]))
+        parts=list(g.geoms) if hasattr(g,"geoms") else [g]
+        candidates=[]
+        for seg in parts:
+            if seg.is_empty:continue
+            p=seg if seg.geom_type=="Point" else seg.interpolate(seg.project(Point(64,r)))
+            candidates.append((p.x,p.y))
+        if not candidates:continue
+        q=min(candidates,key=lambda q:abs(q[0]-64))
+        envelope.append((q,(y,r),1.0))
+    fit=[(q,v,.2*w) for q,v,w in MATCH]+envelope
+    a=np.array([feature(x,r) for (x,r),_,_ in fit]);b=np.array([y-across(x,r) for (x,r),(y,_),_ in fit])
+    weights=np.sqrt(np.array([w for _,_,w in fit]))
+    coeff,*_=np.linalg.lstsq(a*weights[:,None],b*weights,rcond=None)
     # Regions split along center ridge and upper/lower transition; bevel boundary
     # independently read from the front image and represented as straight seams.
     # Exact shared seams: x_left(183)=49.0, upper slope .14706, lower .065.
@@ -102,6 +121,19 @@ def model(out):
         members[fid]=loop
         face_rows[fid]={"normal":n,"offset_m":None,"role":"return" if "return" in fid else "primary","origin":"inferred normals, measured front region"}
     for q,k in verts.items():allpts[k]=list(q)
+    mesh_ids=set(allpts)
+    # Add temporary observation-only points to the appropriate logical plane(s).
+    # They never enter the preview mesh topology.
+    solve_members={f:list(ps) for f,ps in members.items()}
+    helper=[]
+    for i,(q,v,w) in enumerate(envelope):
+        pid_=next((p for p,z in allpts.items() if math.dist(z,q)<1e-6),None)
+        if pid_ is None:
+            pid_="C%03d"%i;allpts[pid_]=list(q)
+            fs=[f for f,p,_ in regions if p.distance(Point(q))<3e-6]
+            require(bool(fs),"envelope helper outside authored regions")
+            for f in fs:solve_members[f].append(pid_)
+        helper.append((pid_,q,v,w))
     lines={};points={}
     # Each trace polygon vertex is a protected front observation. The side
     # matches are diagnostic and soft, never falsely promoted to hard evidence.
@@ -113,11 +145,18 @@ def model(out):
         require(q in verts,"observed landmark missing: "+str(q))
         pid_=verts[q];key="S."+str(i)
         lines[key]={"pixels":[list(local(s,"right")),list(local(s,"right"))],"view":"right","locked":False,"kind":"unknown","state":"candidate"}
-        points[pid_]["observations"].append({"line":key,"index":0,"weight":w})
+        points[pid_]["observations"].append({"line":key,"index":0,"weight":.2*w})
         matched.append({"id":pid_,"front":q,"right":s,"confidence":"hypothesis; occluded depth cannot be directly verified"})
+    for i,(pid_,q,v,w) in enumerate(helper):
+        key="ENV."+str(i)
+        lines[key]={"pixels":[list(local(v,"right")),list(local(v,"right"))],"view":"right","locked":False,"kind":"unknown","state":"candidate"}
+        points[pid_]["observations"].append({"line":key,"index":0,"weight":w})
+        matched.append({"id":pid_,"front":q,"right":v,"confidence":"leading-envelope hypothesis, observation-only if not a mesh vertex"})
     swm={"points":points,"lines":lines,"views":VIEWS,"edges":{},"max_error_px":2.0}
     doc={"faces":face_rows}
-    coords,report=solve(doc,swm,members)
+    solved,report=solve(doc,swm,solve_members)
+    coords={p:v for p,v in solved.items() if p in mesh_ids}
+    report["observation_only_points"]={p:v for p,v in solved.items() if p not in mesh_ids}
     # Check coherent oriented topology. Shared interior edges twice opposite,
     # boundary edges once (intentionally open). Reject duplicate/internal cracks.
     use=defaultdict(list)
@@ -133,7 +172,7 @@ def model(out):
         visited.add(p);todo.extend(adj[p]-visited)
     require(visited==set(coords),"disconnected surface")
     # Stable face and vertex IDs: stage preview, not final closed quad mesh.
-    design={"format":"SERA_SFM_OPEN_SURFACE_PREVIEW_V1","asset_id":"LB01R-FrontY","revision":"SURFACE02","vertices":coords,"faces":members,"planes":report["planes"],"source_observations":swm,"matches":matched,"fit_coeff":coeff.tolist(),"normal_prior":{"main_transverse_slope":TRANS,"return_additional_slope":BEVEL,"fold_diagonal":DIAGONAL},"reference":{"front_outline":OUT,"right_leading_edge":SIDE_EDGE},"thickness_m":0,"approved":False}
+    design={"format":"SERA_SFM_OPEN_SURFACE_PREVIEW_V1","asset_id":"LB01R-FrontY","revision":"SURFACE03","vertices":coords,"faces":members,"planes":report["planes"],"source_observations":swm,"matches":matched,"side_fit_knots":[list(v) for _,v,_ in envelope],"side_holdout_knots":[list(q) for j,q in enumerate(SIDE_EDGE) if j%2],"fit_coeff":coeff.tolist(),"normal_prior":{"main_transverse_slope":TRANS,"return_additional_slope":BEVEL,"fold_diagonal":DIAGONAL},"reference":{"front_outline":OUT,"right_leading_edge":SIDE_EDGE},"thickness_m":0,"approved":False}
     write(out/"open_surface.json",design);write(out/"solve_report.json",report)
     # Reference/face/vertex diagrams from manually defined observations, not
     # from the model. Original raster is intentionally not transferred.
@@ -185,6 +224,9 @@ def review(out):
         row=maps["right"][y-141];hit=np.flatnonzero(row)
         if len(hit):vals.append({"row":y,"observed_x":expected,"actual_x":float(hit.min()+375),"abs_error_px":abs(float(hit.min()+375)-expected)})
     side={"rows":len(vals),"expected_rows":90,"mean_abs_error_px":float(np.mean([v["abs_error_px"] for v in vals])) if vals else None,"p95_abs_error_px":float(np.percentile([v["abs_error_px"] for v in vals],95)) if vals else None,"samples":vals}
+    held=[v["abs_error_px"] for v in vals if any(abs(v["row"]-q[1])<1e-6 for q in design.get("side_holdout_knots",[]))]
+    side["holdout_knots_mae_px"]=float(np.mean(held)) if held else None
+    side["holdout_knots_count"]=len(held)
     report={"stage":"open_surface_only","geometry":"actual Blender, no thickness","front_outline":front,"front_face_regions":rows,"right_leading_edge":side,"planarity_max_m":max(abs(float(np.dot(v[ids.index(p)],design["planes"][f]["normal"])-design["planes"][f]["offset_m"])) for f,ps in faces.items() for p in ps),"blend_sha256":actual["blend_sha256"],"technical_candidate_only":True,"approved":False,"limits":"Front face regions are manually interpreted; same front trace used for construction. Side edge is only a partial independent observation; correspondence and depth remain uncertain. No closed-mesh test or final model approval."}
     write(out/"actual_review.json",report)
 if __name__=="__main__":
