@@ -26,6 +26,6 @@ def main():
     target=out/"reference.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(target))
     if sha(source)!=before:raise RuntimeError("Source changed")
-    r={"format":"SERA_MODESTA_REFERENCE_V9","source_sha256":before,"blend_sha256":sha(target),"mesh_count":len(meshes),"face_arity_counts":counts,"reference_only":True,"quality_approved":False}
+    r={"format":"SERA_MODESTA_REFERENCE_V9","source_sha256":before,"blend_sha256":sha(target),"mesh_count":len(meshes),"face_arity_counts":counts,"reference_only":True,"quality_approved":False,"status":"reference_pending_visual"}
     (out/"receipt.json").write_text(json.dumps(r,indent=2));print(json.dumps(r))
 if __name__=="__main__":main()
