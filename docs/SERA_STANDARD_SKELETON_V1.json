@@ -1,0 +1,872 @@
+{
+  "schema": "SERA_STANDARD_SKELETON_V1",
+  "source": {
+    "repository": "shejklgaia-png/-",
+    "ref": "main",
+    "path": "models/core/Standard.bbmodel",
+    "git_blob_sha": "183f134326a972bd3b510b21846aba46e5984623"
+  },
+  "coordinate_system": {
+    "unit": "Blockbench model unit; not metres",
+    "up": "+Y",
+    "front": "-Z (inferred from foot extension)",
+    "pose": "original rest T-pose; no animation applied",
+    "origin_model_xyz": "absolute group pivot",
+    "offset_from_parent_xyz": "rest difference of group pivots, not Godot imported bone transform"
+  },
+  "body_bounds": {
+    "min": [
+      -19,
+      0,
+      -6
+    ],
+    "max": [
+      19.00476,
+      31,
+      3
+    ],
+    "height": 31,
+    "head_height": 6,
+    "head_ratio": 5.166666666666667
+  },
+  "body_joints": [
+    {
+      "name": "Waist",
+      "parent": null,
+      "origin_model_xyz": [
+        0,
+        17,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        17,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": null
+    },
+    {
+      "name": "Torso",
+      "parent": "Waist",
+      "origin_model_xyz": [
+        0,
+        18,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        1,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 1
+    },
+    {
+      "name": "Chest",
+      "parent": "Torso",
+      "origin_model_xyz": [
+        0,
+        20,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        2,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2
+    },
+    {
+      "name": "Neck",
+      "parent": "Chest",
+      "origin_model_xyz": [
+        0,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        3,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 3
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "origin_model_xyz": [
+        0,
+        25,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        2,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2
+    },
+    {
+      "name": "Shoulder_L",
+      "parent": "Chest",
+      "origin_model_xyz": [
+        -3,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        -3,
+        3,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4.24264069
+    },
+    {
+      "name": "UpperArm_L",
+      "parent": "Shoulder_L",
+      "origin_model_xyz": [
+        -5,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        -2,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2
+    },
+    {
+      "name": "Forearm_L",
+      "parent": "UpperArm_L",
+      "origin_model_xyz": [
+        -9,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        -4,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4
+    },
+    {
+      "name": "Hand_L",
+      "parent": "Forearm_L",
+      "origin_model_xyz": [
+        -15,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        -6,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 6
+    },
+    {
+      "name": "Shoulder_R",
+      "parent": "Chest",
+      "origin_model_xyz": [
+        3,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        3,
+        3,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4.24264069
+    },
+    {
+      "name": "UpperArm_R",
+      "parent": "Shoulder_R",
+      "origin_model_xyz": [
+        5,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        2,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2
+    },
+    {
+      "name": "Forearm_R",
+      "parent": "UpperArm_R",
+      "origin_model_xyz": [
+        10,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        5,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 5
+    },
+    {
+      "name": "Hand_R",
+      "parent": "Forearm_R",
+      "origin_model_xyz": [
+        15.00476,
+        23,
+        1.2181
+      ],
+      "offset_from_parent_xyz": [
+        5.00476,
+        0,
+        1.2181
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 5.15086306
+    },
+    {
+      "name": "Thigh_L",
+      "parent": "Waist",
+      "origin_model_xyz": [
+        -1,
+        15,
+        -1
+      ],
+      "offset_from_parent_xyz": [
+        -1,
+        -2,
+        -1
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2.44948974
+    },
+    {
+      "name": "LowerLeg_L",
+      "parent": "Thigh_L",
+      "origin_model_xyz": [
+        -2,
+        11,
+        -1
+      ],
+      "offset_from_parent_xyz": [
+        -1,
+        -4,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4.12310563
+    },
+    {
+      "name": "Foot_L",
+      "parent": "LowerLeg_L",
+      "origin_model_xyz": [
+        -2,
+        4,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        -7,
+        1
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 7.07106781
+    },
+    {
+      "name": "Thigh_R",
+      "parent": "Waist",
+      "origin_model_xyz": [
+        1,
+        15,
+        -1
+      ],
+      "offset_from_parent_xyz": [
+        1,
+        -2,
+        -1
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2.44948974
+    },
+    {
+      "name": "LowerLeg_R",
+      "parent": "Thigh_R",
+      "origin_model_xyz": [
+        2,
+        11,
+        -1
+      ],
+      "offset_from_parent_xyz": [
+        1,
+        -4,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4.12310563
+    },
+    {
+      "name": "Foot_R",
+      "parent": "LowerLeg_R",
+      "origin_model_xyz": [
+        2,
+        4,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        -7,
+        1
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 7.07106781
+    }
+  ],
+  "auxiliary_groups": [
+    {
+      "name": "Shield",
+      "parent": "Hand_L",
+      "origin_model_xyz": [
+        -15,
+        21,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        -2,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 2
+    },
+    {
+      "name": "Katana_l",
+      "parent": "Forearm_L",
+      "origin_model_xyz": [
+        -15,
+        23,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        -6,
+        0,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 6
+    },
+    {
+      "name": "Katana_l2",
+      "parent": "Katana_l",
+      "origin_model_xyz": [
+        -11.7,
+        23,
+        4.6
+      ],
+      "offset_from_parent_xyz": [
+        3.3,
+        0,
+        4.6
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 5.66127194
+    },
+    {
+      "name": "Katana_l3",
+      "parent": "Katana_l2",
+      "origin_model_xyz": [
+        -11.59524,
+        19.2,
+        7.1181
+      ],
+      "offset_from_parent_xyz": [
+        0.10476,
+        -3.8,
+        2.5181
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 4.55980288
+    },
+    {
+      "name": "Katana_r_saya",
+      "parent": "Katana_l3",
+      "origin_model_xyz": [
+        -24.29524,
+        23,
+        5.5181
+      ],
+      "offset_from_parent_xyz": [
+        -12.7,
+        3.8,
+        -1.6
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        -90,
+        0
+      ],
+      "source_visible": false,
+      "parent_distance": 13.35252785
+    },
+    {
+      "name": "Sword",
+      "parent": "Hand_R",
+      "origin_model_xyz": [
+        17,
+        19,
+        -14
+      ],
+      "offset_from_parent_xyz": [
+        1.99524,
+        -4,
+        -15.2181
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 15.86100723
+    },
+    {
+      "name": "Katana_r_nukimi",
+      "parent": "Hand_R",
+      "origin_model_xyz": [
+        16.60476,
+        23,
+        0.2181
+      ],
+      "offset_from_parent_xyz": [
+        1.6,
+        0,
+        -1
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": 1.88679623
+    },
+    {
+      "name": "Swordeffect",
+      "parent": null,
+      "origin_model_xyz": [
+        0,
+        36.4,
+        0
+      ],
+      "offset_from_parent_xyz": [
+        0,
+        36.4,
+        0
+      ],
+      "rest_rotation_deg_xyz": [
+        0,
+        0,
+        0
+      ],
+      "source_visible": true,
+      "parent_distance": null
+    }
+  ],
+  "mesh_aabb_model_xyz": [
+    {
+      "name": "Head_Mesh",
+      "min": [
+        -3,
+        25,
+        -3
+      ],
+      "max": [
+        3,
+        31,
+        3
+      ]
+    },
+    {
+      "name": "Chest_Mesh",
+      "min": [
+        -3,
+        20,
+        -4
+      ],
+      "max": [
+        3,
+        24,
+        3
+      ]
+    },
+    {
+      "name": "Waist_Mesh",
+      "min": [
+        -3,
+        16,
+        -3
+      ],
+      "max": [
+        3,
+        18,
+        2
+      ]
+    },
+    {
+      "name": "Neck_Mesh",
+      "min": [
+        -1,
+        21.99905,
+        -1.04362
+      ],
+      "max": [
+        1,
+        25.99905,
+        0.95638
+      ]
+    },
+    {
+      "name": "Waist_Secondary_Mesh",
+      "min": [
+        -1,
+        14,
+        -4
+      ],
+      "max": [
+        1,
+        17,
+        2
+      ]
+    },
+    {
+      "name": "Torso_Mesh",
+      "min": [
+        -2,
+        18,
+        -2
+      ],
+      "max": [
+        2,
+        20,
+        1
+      ]
+    },
+    {
+      "name": "Shoulder_L_Mesh",
+      "min": [
+        -7,
+        21,
+        -2
+      ],
+      "max": [
+        -3,
+        25,
+        2
+      ]
+    },
+    {
+      "name": "Forearm_R_Mesh",
+      "min": [
+        9.00476,
+        21,
+        -1.7819
+      ],
+      "max": [
+        15.00476,
+        25,
+        2.2181
+      ]
+    },
+    {
+      "name": "Hand_R_Mesh",
+      "min": [
+        15.00476,
+        21,
+        -1.7819
+      ],
+      "max": [
+        19.00476,
+        25,
+        2.2181
+      ]
+    },
+    {
+      "name": "Foot_R_Mesh",
+      "min": [
+        0,
+        0,
+        -6
+      ],
+      "max": [
+        4,
+        4,
+        2
+      ]
+    },
+    {
+      "name": "Hand_L_Mesh",
+      "min": [
+        -19,
+        21,
+        -2
+      ],
+      "max": [
+        -15,
+        25,
+        2
+      ]
+    },
+    {
+      "name": "Shoulder_R_Mesh",
+      "min": [
+        3,
+        21,
+        -2
+      ],
+      "max": [
+        7,
+        25,
+        2
+      ]
+    },
+    {
+      "name": "Thigh_L_Mesh",
+      "min": [
+        -3,
+        10,
+        -2
+      ],
+      "max": [
+        -1,
+        16,
+        0
+      ]
+    },
+    {
+      "name": "UpperArm_R_Mesh",
+      "min": [
+        7,
+        22,
+        -1
+      ],
+      "max": [
+        11,
+        24,
+        1
+      ]
+    },
+    {
+      "name": "LowerLeg_L_Mesh",
+      "min": [
+        -4,
+        3,
+        -3
+      ],
+      "max": [
+        0,
+        11,
+        1
+      ]
+    },
+    {
+      "name": "Foot_L_Mesh",
+      "min": [
+        -4,
+        0,
+        -6
+      ],
+      "max": [
+        0,
+        4,
+        2
+      ]
+    },
+    {
+      "name": "LowerLeg_R_Mesh",
+      "min": [
+        0,
+        3,
+        -3
+      ],
+      "max": [
+        4,
+        11,
+        1
+      ]
+    },
+    {
+      "name": "UpperArm_L_Mesh",
+      "min": [
+        -11,
+        22,
+        -1
+      ],
+      "max": [
+        -7,
+        24,
+        1
+      ]
+    },
+    {
+      "name": "Forearm_L_Mesh",
+      "min": [
+        -15,
+        21,
+        -2
+      ],
+      "max": [
+        -9,
+        25,
+        2
+      ]
+    },
+    {
+      "name": "Thigh_R_Mesh",
+      "min": [
+        1,
+        10,
+        -2
+      ],
+      "max": [
+        3,
+        16,
+        0
+      ]
+    }
+  ],
+  "rules_ja": [
+    "関節名・階層・回転中心・レスト回転・親相対オフセットを保持する。",
+    "左右非対称の原本値を無断で補正しない。",
+    "外装形状の変更は許容するが可動時の干渉、足裏接地、武器接続を別途確認する。",
+    "Godot側の変換・実行時アタッチポイントは別途照合する。",
+    "外接枠は設計参照であり装甲の必須外形や干渉保証ではない。"
+  ]
+}
