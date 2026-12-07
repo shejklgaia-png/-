@@ -52,6 +52,12 @@ def execute(plan,out):
         p=absolute(d[k])
         if p.is_file():paths[str(p)]=sha(p)
         return p
+    def executable(k):
+        # Preserve a venv interpreter symlink path so pyvenv.cfg remains effective.
+        p=Path(d[k])
+        if not p.is_absolute() or not p.is_file() or not os.access(p,os.X_OK):raise ValueError("Reviewed executable path required")
+        paths[str(p)]=sha(p)
+        return p
     if out.exists():raise ValueError("New output required")
     out.mkdir(parents=True,exist_ok=False)
     report={"format":"SERA_CPU_REFERENCE_RECEIPT_V9","kind":kind,"device":"cpu","quality_approved":False,"automatic_source_edit":False,"status":"blocked"}
@@ -59,7 +65,7 @@ def execute(plan,out):
         if kind in ADAPTERS:
             base=inp("create_tool");rel,digest=ADAPTERS[kind];script=(base/rel).resolve(strict=True)
             if not script.is_relative_to(base) or blob(script)!=digest:raise ValueError("Unreviewed adapter blob")
-            paths[str(script)]=sha(script);python=inp("python");checkout=inp("upstream")
+            paths[str(script)]=sha(script);python=executable("python");checkout=inp("upstream")
         if kind=="model":
             source=inp("image");weights=inp("weights");dino=inp("dino_config")
             resolution=int(d.get("resolution",64))
@@ -73,8 +79,10 @@ def execute(plan,out):
             if sha(p)!=r["candidate_sha256"] or not r["positive_volume_verified"]:raise ValueError("Invalid reference mesh")
             diag=diagnose("model",p,out/"oss_model")
             if any(x["degenerate_triangles"] or not x["finite_normals"] for x in diag["metrics"]["primitives"]):raise ValueError("Reference geometry invalid")
-            blender=inp("blender")
+            blender=executable("blender")
             invoke([blender,"--background","--factory-startup","--disable-autoexec","--python-exit-code","1","--python",TOOLS/"modeling_studio"/"reference_intake.py","--",p,out/"modesta_reference"],out/"blender.log",180)
+            br=check_receipt(out/"modesta_reference"/"receipt.json",{"reference_pending_visual"})
+            if br["source_sha256"]!=sha(p) or br["blend_sha256"]!=sha(out/"modesta_reference"/"reference.blend"):raise ValueError("Modesta reference hash mismatch")
             report.update(status="reference_pending_visual",artifact="modesta_reference/reference.blend",reference_sha256=sha(p),triangles=r["triangles"],model_diagnostic_sha256=sha(out/"oss_model"/"receipt.json"),limits=["Imported triangle reference, not authoring quad source","Unseen geometry inferred; part boundaries, joint design, authoring and approval separate"])
         elif kind=="paint":
             source=inp("albedo");paintplan=inp("paint_plan");p=read(paintplan)
@@ -95,7 +103,7 @@ def execute(plan,out):
             target=convert(folder,mapping,out/"motion_reference.json")
             report.update(status="reference_pending_visual",artifact="motion_reference.json",frames=r["frames"],held_samples=r["held_samples"],hinges=target["hinges"],limits=["Explicit planar hinge reference only","No rig write, contact solve, or motion acceptance"])
         elif kind=="pbr":
-            source=inp("blend");blender=inp("blender")
+            source=inp("blend");blender=executable("blender")
             args=[blender,"--background","--disable-autoexec",source,"--python-exit-code","1","--python",TOOLS/"texture_studio"/"cpu_pbr_bake.py","--","--object",d["object"],"--output",out/"maps","--size",1024]
             for name in d.get("occluders",[]):args+=["--occluder",name]
             invoke(args,out/"adapter.log",300)
