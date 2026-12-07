@@ -40,9 +40,17 @@ def model(out):
     # Fit side-dependent upper/lower plane slopes to multi-view corresponding
     # landmarks. Main transverse slope .20 is an explicit unobserved shape prior.
     # No individual vertex depth is fixed.
+    # R02: visible fold runs diagonally from each wing toward the central V.
+    # Keep the bevel seam continuous across that fold and include the return
+    # in the correspondence model, not just the main plane.
+    TRANS=.28; DIAGONAL=.22; BEVEL=.86; K=.095
+    def foldrow(x):return 185.2-DIAGONAL*abs(x-64)
+    def seam(r):return 49+K*(r-183)
     def feature(x,r):
-        return [1,min(0,r-183),max(0,r-183)]
-    a=np.array([feature(x,r) for (x,r),_,_ in MATCH]);b=np.array([y-.20*abs(x-64) for (x,r),(y,_),_ in MATCH])
+        t=r-foldrow(x)
+        return [1,min(0,t),max(0,t)]
+    def across(x,r):return TRANS*abs(x-64)+BEVEL*max(0,abs(x-64)-(64-seam(r)))
+    a=np.array([feature(x,r) for (x,r),_,_ in MATCH]);b=np.array([y-across(x,r) for (x,r),(y,_),_ in MATCH])
     coeff,*_=np.linalg.lstsq(a,b,rcond=None)
     # Regions split along center ridge and upper/lower transition; bevel boundary
     # independently read from the front image and represented as straight seams.
@@ -50,13 +58,12 @@ def model(out):
     regions=[];pg=set_precision(shape,1e-6)
     for side in (-1,1):
         for upper in (True,False):
-            r0,r1=(141,183) if upper else (183,245)
-            k=5/34 if upper else .065
-            def seam(r):return 49+k*(r-183)
+            r0,r1=141,245
+            xmin,xmax=(0,64) if side==-1 else (64,120)
+            cut=Polygon([(xmin,r0),(xmax,r0),(xmax,foldrow(xmax)),(xmin,foldrow(xmin))]) if upper else Polygon([(xmin,foldrow(xmin)),(xmax,foldrow(xmax)),(xmax,r1),(xmin,r1)])
+            area=pg.intersection(cut)
             xx=[seam(r0),seam(r1)]
             if side==1:xx=[128-v for v in xx]
-            half=box(0 if side==-1 else 64,r0,64 if side==-1 else 120,r1)
-            area=pg.intersection(half)
             outer=Polygon([(0,r0),(xx[0],r0),(xx[1],r1),(0,r1)]) if side==-1 else Polygon([(xx[0],r0),(120,r0),(120,r1),(xx[1],r1)])
             for bevel in (False,True):
                 clipped=area.intersection(outer) if bevel else area.difference(outer)
@@ -64,10 +71,10 @@ def model(out):
                     if p.area<.02:continue
                     # Pixel-space plane Y=aX+bR+c. The outer return is a
                     # deliberately inferred slope, joined continuously at the seam.
-                    ax=.20*side;br=float(coeff[1 if upper else 2])
+                    br=float(coeff[1 if upper else 2]);ax=(TRANS+DIAGONAL*br)*side
                     if bevel:
-                        ax+=.90*side
-                        br+=.90*k
+                        ax+=BEVEL*side
+                        br+=BEVEL*K
                     normal=np.array([ax,-1,-br]);normal/=np.linalg.norm(normal)
                     fid=("L" if side==-1 else "R")+("_upper" if upper else "_lower")+("_return" if bevel else "_main")+"_"+str(j)
                     regions.append((fid,p,normal.tolist()))
@@ -126,7 +133,7 @@ def model(out):
         visited.add(p);todo.extend(adj[p]-visited)
     require(visited==set(coords),"disconnected surface")
     # Stable face and vertex IDs: stage preview, not final closed quad mesh.
-    design={"format":"SERA_SFM_OPEN_SURFACE_PREVIEW_V1","asset_id":"LB01R-FrontY","revision":"SURFACE01","vertices":coords,"faces":members,"planes":report["planes"],"source_observations":swm,"matches":matched,"fit_coeff":coeff.tolist(),"normal_prior":{"main_transverse_slope":.2,"return_additional_slope":.9},"reference":{"front_outline":OUT,"right_leading_edge":SIDE_EDGE},"thickness_m":0,"approved":False}
+    design={"format":"SERA_SFM_OPEN_SURFACE_PREVIEW_V1","asset_id":"LB01R-FrontY","revision":"SURFACE02","vertices":coords,"faces":members,"planes":report["planes"],"source_observations":swm,"matches":matched,"fit_coeff":coeff.tolist(),"normal_prior":{"main_transverse_slope":TRANS,"return_additional_slope":BEVEL,"fold_diagonal":DIAGONAL},"reference":{"front_outline":OUT,"right_leading_edge":SIDE_EDGE},"thickness_m":0,"approved":False}
     write(out/"open_surface.json",design);write(out/"solve_report.json",report)
     # Reference/face/vertex diagrams from manually defined observations, not
     # from the model. Original raster is intentionally not transferred.
