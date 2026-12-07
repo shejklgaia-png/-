@@ -65,13 +65,13 @@ def main(out):
             if np.dot(n,v.mean(0)-center)<0:p=p[::-1]
             planes.append((f"F{j}_{k}",k,p))
     # Clip authored planar panels by independent region traces; no shading sampling.
-    V=[];index={};tri=[]
+    V=[];index={};tri=[];plane_def={}
     def vid(v):
         key=tuple(np.round(v,9))
         if key not in index:index[key]=len(V);V.append(np.array(key))
         return index[key]
     for fid,k,p in planes:
-        v=np.array([world(q) for q in p]);n=unit(np.cross(v[1]-v[0],v[2]-v[0]))
+        v=np.array([world(q) for q in p]);n=unit(np.cross(v[1]-v[0],v[2]-v[0]));plane_def[fid]=(n,float(n@v[0]))
         if k in (0,1,7):
             uv=p[:,[0,2]];white=Polygon(WHITE["front"]);yellow=None
         elif k in (3,4,5):
@@ -121,6 +121,16 @@ def main(out):
         c=vid(arr[f].mean(0))
         for a,b in zip(boundary,boundary[1:]+boundary[:1]):
             if a!=b and np.linalg.norm(np.cross(V[b]-V[a],V[c]-V[a]))>1e-12:rows.append((fid,mat,[a,b,c],n))
+    # Every shared corner is projected onto the intersection of its authored principal planes.
+    # Small sliver normals must never redefine a logical plane.
+    incident_planes=defaultdict(set)
+    for fid,mat,f,n in rows:
+        for v in f:incident_planes[v].add(fid)
+    for v,fs in incident_planes.items():
+        a=np.array([plane_def[k][0] for k in sorted(fs)]);d=np.array([plane_def[k][1] for k in sorted(fs)])
+        correction=np.linalg.lstsq(a,d-a@V[v],rcond=1e-10)[0]
+        if np.linalg.norm(correction)>3e-6 or np.max(np.abs(a@(V[v]+correction)-d))>1e-8:raise ValueError("inconsistent authored planes at "+str(v))
+        V[v]=V[v]+correction
     # Build adjacency, repair point-only contacts between independently traced armor regions.
     incidence=defaultdict(set);edgeuses=defaultdict(list);adj=defaultdict(set);vertex_adj=defaultdict(lambda:defaultdict(set))
     for i,(_,_,f,_) in enumerate(rows):
@@ -169,7 +179,8 @@ def main(out):
         edge=set()
         for i,(loop,(tag,mat)) in enumerate(zip(loops,meta)):
             r="r"+str(i);ps=[ids[j] for j in loop];v=np.array([verts[j] for j in loop])
-            n=unit(np.cross(v[1]-v[0],v[2]-v[0]));d=float(n@v[0])
+            n,d=plane_def[tag] if mode=="shell" else (unit(np.cross(v[1]-v[0],v[2]-v[0])),None)
+            if d is None:d=float(n@v[0])
             if np.max(np.abs(v@n-d))>1e-7:raise ValueError("nonplanar patch "+name+"/"+r)
             patch["faces"].append({"id":r,"vertices":ps,"state":"confirmed","reason":"Explicit principal plane region; subdivision is planar"})
             # Group exact plane AND material. Plane labels are deliberately stable and remain in BLEND.
