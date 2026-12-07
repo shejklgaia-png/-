@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modesta SWM V1 — 構造線編集</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#141a20;color:#dce4ed;font:14px system-ui}header,aside,main{padding:14px}header{border-bottom:1px solid #40505e}h1{font-size:18px;margin:0 0 8px}label{display:block;margin:8px 0}button,input,select,textarea{font:inherit;color:inherit;background:#232d35;border:1px solid #596a78;padding:7px;border-radius:4px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.45}section{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:12px}aside{border-right:1px solid #40505e;min-width:0}main{min-width:0}#drawing{width:100%;max-height:72vh;background:#26313b;touch-action:manipulation}textarea{width:100%;min-height:100px;font:12px monospace}#status{white-space:pre-wrap;overflow-wrap:anywhere}#line{width:100%}small{color:#b0bbc4}svg polyline,svg polygon{fill:none;stroke-width:1.3;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:stroke}svg .selected{stroke:#fff!important;stroke-width:3!important}svg .model{stroke:#7affc2;stroke-dasharray:5 3;pointer-events:none}@media(max-width:780px){section{grid-template-columns:1fr}aside{border-right:0}}
+</style>
+<header><h1>SWM V1 / 構造線属性・対応編集</h1><small>観測原本は変更不可。属性・対応の編集専用。ローカルファイルのみ。保存後にCLIで再計算・検査します。</small></header>
+<section><aside>
+<label>設計JSON <input type="file" id="file" accept=".json"></label>
+<label>投影方向 <select id="view"></select></label>
+<label>当該方向の原画（任意） <input type="file" id="image" accept="image/*"></label>
+<label>計算結果 solved.json（任意） <input type="file" id="solved" accept=".json"></label>
+<label>線検索 <input id="search" placeholder="ID、属性、部品"></label>
+<label>観測線 <select id="line" size="7"></select></label>
+<label>属性 <select id="kind"></select></label>
+<label>状態 <select id="state"><option>candidate</option><option>confirmed</option><option>deferred</option></select></label>
+<label>所属パーツID <input id="part"></label>
+<label>判定根拠 <textarea id="reason"></textarea></label>
+<label>追加属性（JSON） <textarea id="attrs"></textarea></label>
+<button id="apply" disabled>線属性を適用</button>
+<details><summary>点・辺・平面・面の編集</summary><p><small>観測IDと画素番号を参照。座標計算はCLIで実施。形状確認なしで確定しないこと。</small></p><textarea id="graph"></textarea><button id="applygraph" disabled>対応・面を適用</button></details>
+<p><button id="save" disabled>編集JSONを保存</button></p><p id="status" role="status">設計JSONを選択してください。</p></aside>
+<main><svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="原画と構造線"></svg><p><small>実線：観測線　緑点線：読み込んだ復元結果（編集すると無効）　白：選択線</small></p></main></section>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const colors={unknown:"#9ea9b3",silhouette:"#d5dce3",convex:"#ff6666",concave:"#559dff",panel_seam:"#48d385",bevel:"#ffa640",step:"#faadcf",joint:"#c18cff",opening:"#3be7e7",material:"#ffe15e",shading:"#77828d",occlusion:"#a9988c"};
+let doc=null,solved=null,images={},selected=null;
+function status(s){$("status").textContent=s}
+function option(parent,value,text){const o=document.createElement("option");o.value=value;o.textContent=text;parent.append(o)}
+function graphText(){return JSON.stringify({points:doc.points,edges:doc.edges,planes:doc.planes,patches:doc.patches,equal_coordinates:doc.equal_coordinates||[]},null,2)}
+function refresh(){
+ const view=$("view").value;const q=$("search").value.toLowerCase();$("line").replaceChildren();
+ const lines=Object.entries(doc.lines).filter(([k,l])=>l.view===view&&[k,l.kind,l.part||""].join(" ").toLowerCase().includes(q));
+ for(const [k,l] of lines)option($("line"),k,k+" · "+l.kind+" · "+l.state);
+ if(!lines.some(([k])=>k===selected))selected=lines[0]?.[0]||null;
+ $("line").value=selected||"";form();draw();
+}
+function form(){
+ const l=doc?.lines[selected];for(const k of ["kind","state","part","reason","attrs","apply"])$(k).disabled=!l||!!l.locked;
+ if(!l)return;$("kind").value=l.kind;$("state").value=l.state;$("part").value=l.part||"";$("reason").value=l.reason||"";$("attrs").value=JSON.stringify(l.attributes||{},null,2);
+}
+function node(tag,attrs){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
+function draw(){
+ const svg=$("drawing");svg.replaceChildren();if(!doc)return;
+ const view=$("view").value,v=doc.views[view];if(!v)return;
+ svg.setAttribute("viewBox","0 0 "+v.size.join(" "));svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+ if(images[view])svg.append(node("image",{href:images[view],x:0,y:0,width:v.size[0],height:v.size[1]}));
+ for(const [k,l] of Object.entries(doc.lines)){
+  if(l.view!==view)continue;
+  const e=node(l.closed?"polygon":"polyline",{points:l.pixels.map(p=>p.join(",")).join(" "),stroke:colors[l.kind]||colors.unknown,opacity:l.state==="deferred"?0.35:0.85,class:k===selected?"selected":""});
+  e.addEventListener("click",()=>{selected=k;$("search").value="";refresh()});svg.append(e);
+ }
+ if(solved?.edge_review)for(const r of Object.values(solved.edge_review))for(const o of r.observations||[])if(o.view===view&&Array.isArray(o.projected_px))svg.append(node("polyline",{points:o.projected_px.map(p=>p.join(",")).join(" "),class:"model"}));
+}
+async function jsonFile(el){const f=el.files[0];if(!f)throw Error("ファイルなし");return JSON.parse(await f.text())}
+$("file").onchange=async()=>{try{
+ const d=await jsonFile($("file"));if(d.format!=="SERA_SWM_V1"||!d.lines||!d.views)throw Error("SWM形式ではありません");
+ for(const url of Object.values(images))URL.revokeObjectURL(url);images={};doc=d;solved=null;selected=null;$("view").replaceChildren();for(const k of Object.keys(doc.views))option($("view"),k,k);
+ $("graph").value=graphText();$("applygraph").disabled=$("save").disabled=false;refresh();status("読み込み済み。観測のハッシュ検査はCLIで行います。");
+ }catch(e){status(e.message)}};
+$("view").onchange=()=>{selected=null;refresh()};$("search").oninput=()=>{if(doc)refresh()};$("line").onchange=()=>{selected=$("line").value;form();draw()};
+$("image").onchange=()=>{if(!doc||!$("image").files[0])return;const view=$("view").value;if(images[view])URL.revokeObjectURL(images[view]);images[view]=URL.createObjectURL($("image").files[0]);draw();status("原画は確認用表示のみ。元ファイルとの照合はCLIで行います。")};
+$("solved").onchange=async()=>{try{solved=await jsonFile($("solved"));draw();status("外部計算結果を参考表示。対象版の一致はCLIで確認してください。")}catch(e){status(e.message)}};
+for(const k of Object.keys(colors))option($("kind"),k,k);
+$("apply").onclick=()=>{try{
+ const l=doc.lines[selected];if(l.locked)throw Error("固定外周は変更できません");
+ const kind=$("kind").value,state=$("state").value,reason=$("reason").value.trim(),part=$("part").value.trim();
+ if(state==="confirmed"&&!reason)throw Error("確定の根拠を入力してください");
+ if(part&&!/^[A-Za-z0-9_.-]{1,96}$/.test(part))throw Error("部品IDが不正です");
+ const attributes=JSON.parse($("attrs").value);if(!attributes||typeof attributes!=="object"||Array.isArray(attributes))throw Error("属性はJSONオブジェクトで指定");
+ Object.assign(l,{kind,state,reason,part:part||null,attributes});solved=null;refresh();status("属性を更新しました。再計算が必要です。");
+ }catch(e){status(e.message)}};
+$("applygraph").onclick=()=>{try{const g=JSON.parse($("graph").value);for(const k of ["points","edges","planes","patches","equal_coordinates"]){if(!(k in g))throw Error(k+" が必要です");}for(const k of ["points","edges","planes","patches","equal_coordinates"])doc[k]=g[k];solved=null;draw();status("対応・面を更新しました。再計算・検査が必要です。")}catch(e){status(e.message)}};
+$("save").onclick=()=>{const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:"application/json"}));a.href=url;a.download="swm_edited.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status("保存したJSONを元の観測ロック・原画と同じフォルダに置いてCLIで検査してください。")};
+</script></html>
