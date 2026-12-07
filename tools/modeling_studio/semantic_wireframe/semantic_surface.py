@@ -95,19 +95,37 @@ def compile_parts(doc,coords):
         segs=structural_segments(doc,part);loops=patch["faces"]
         require(1<=len(loops)<=10000,"face count")
         tol=number(patch.get("planarity_m",.0002));require(0<tol<=.005,"planarity limit")
-        face_ids=set();uses=defaultdict(list);face_loops=[]
+        face_ids=set();uses=defaultdict(list);face_loops=[];normals={};face_by_edge=defaultdict(list)
         for row in loops:
             fid=ident(row["id"]);ids=row["vertices"]
             require(fid not in face_ids and row["state"]=="confirmed" and row.get("reason"),"face confirmation required")
             require(3<=len(ids)<=64 and len(set(ids))==len(ids) and set(ids)<=coords.keys(),"face vertex IDs")
             plane_for_loop(ids,coords,tol)
+            a0=coords[ids[0]];area=[0.,0.,0.]
+            for b0,c0 in zip(ids[1:-1],ids[2:]):
+                cr=cross(sub(coords[b0],a0),sub(coords[c0],a0));area=[x+y for x,y in zip(area,cr)]
+            normals[fid]=norm(area)
             for a,b in zip(ids,ids[1:]+ids[:1]):
                 require(key(a,b) in segs or key(a,b) in {key(*x) for x in patch.get("authored_support_edges",[])},"face boundary not confirmed or explicit support edge")
-                uses[key(a,b)].append((a,b))
+                uses[key(a,b)].append((a,b));face_by_edge[key(a,b)].append(fid)
                 if key(a,b) in segs:covered.add((part,key(a,b)))
             face_ids.add(fid);face_loops.append((fid,ids))
         require(all(len(u)<=2 for u in uses.values()),"nonmanifold input surface")
         require(all(len(u)!=2 or u[0]==u[1][::-1] for u in uses.values()),"inconsistent face winding")
+        semantic_checks=[]
+        for k,u in uses.items():
+            if k not in segs:continue
+            eid=segs[k];kind=doc["edges"][eid]["kind"]
+            if kind in ("convex","concave"):
+                require(len(u)==2,"convex/concave edge needs two adjacent authored faces: "+eid)
+                n1,n2=(normals[fid] for fid in face_by_edge[k]);a,b=u[0]
+                tangent=norm(sub(coords[b],coords[a]))
+                angle=math.degrees(math.atan2(dot(cross(n1,n2),tangent),dot(n1,n2)))
+                require(angle>0.1 if kind=="convex" else angle<-.1,"dihedral sign contradicts edge attribute: "+eid)
+                semantic_checks.append({"edge":eid,"kind":kind,"signed_dihedral_deg":angle})
+            elif kind=="opening" and patch["mode"]=="shell":
+                require(len(u)==1,"opening must be outer shell boundary: "+eid)
+                semantic_checks.append({"edge":eid,"kind":kind,"boundary":True})
         outer=list(dict.fromkeys(v for _,ids in face_loops for v in ids))
         local={v:list(coords[v]) for v in outer}
         # Keep a native quad network unchanged; if one nonquad occurs, subdivide every
@@ -150,7 +168,7 @@ def compile_parts(doc,coords):
                "faces":[[prefix+v for v in f] for f in new_faces],"finish":{"mode":"flat"}}
         if inner:entry["inner"]={prefix+k:prefix+v for k,v in inner.items()}
         spec["surface_authoring"]["patches"].append(entry)
-        lineage[name]={"part":part,"points":{v:local[v] for v in outer},"feature_paths":[{"edge":segs[k],"vertices":[local[v] for v in path]} for k,path in edge_paths.items() if k in segs],"face_ids":sorted(face_ids),"subdivided":subdivide}
+        lineage[name]={"part":part,"points":{v:local[v] for v in outer},"feature_paths":[{"edge":segs[k],"vertices":[local[v] for v in path]} for k,path in edge_paths.items() if k in segs],"face_ids":sorted(face_ids),"subdivided":subdivide,"semantic_checks":semantic_checks}
     needed={(part,k) for part in {p["part"] for p in doc["patches"]} for k in structural_segments(doc,part)}
     require(needed<=covered,"confirmed physical line not represented in a patch")
     compiled,report=compile_surfaces(spec)

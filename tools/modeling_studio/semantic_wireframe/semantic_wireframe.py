@@ -1,7 +1,8 @@
 """SWM V1: immutable image observations, semantic edges, calibrated reconstruction.
 CPU only. No automatic approval, no image synthesis, no game runtime dependency."""
-import argparse, copy, hashlib, json, math, re
+import argparse, hashlib, json, math, re, sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 
 FORMAT="SERA_SWM_V1"
 # Blender world metres, camera horizontal direction; image vertical is down.
@@ -69,7 +70,7 @@ def validate(doc,root):
         if l["state"]=="confirmed":
             require(bool(l.get("reason")),"confirmed attribute needs reason")
         if l.get("locked"):
-            require(l["kind"]=="silhouette","only silhouette observation lock")
+            require(l["kind"]=="silhouette" and l["state"]=="confirmed","locked silhouette cannot be relabelled")
     # The immutable observations are stored independently from editable labels.
     lock=source_file(root,doc["observation_lock"])
     original=read(lock)
@@ -240,7 +241,8 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__);sub=ap.add_subparsers(dest="cmd",required=True)
     for cmd in ("intake","candidates","solve","loops","compile","review"):
         p=sub.add_parser(cmd);p.add_argument("source",type=Path);p.add_argument("output",type=Path)
-        if cmd=="review":p.add_argument("--actual",type=Path,required=True)
+        if cmd=="review":
+            p.add_argument("--actual",type=Path,required=True);p.add_argument("--blend",type=Path,required=True)
     a=ap.parse_args()
     if a.cmd=="intake":intake(a.source,a.output);return
     doc=validate(read(a.source),a.source.parent)
@@ -250,5 +252,7 @@ def main():
     from semantic_surface import propose_loops,compile_project,review_mesh
     if a.cmd=="loops":write(a.output,propose_loops(doc,coords));return
     if a.cmd=="compile":compile_project(doc,coords,r,er,a.source,a.output);return
-    review_mesh(doc,coords,read(a.actual),a.source.parent,a.output)
+    actual=read(a.actual)
+    require(sha(a.blend)==actual["blend_sha256"],"actual mesh capture does not match BLEND SHA")
+    review_mesh(doc,coords,actual,a.source.parent,a.output)
 if __name__=="__main__":main()
