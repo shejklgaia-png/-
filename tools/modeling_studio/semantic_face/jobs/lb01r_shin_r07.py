@@ -40,7 +40,7 @@ def main(out):
         if name=="right":d.polygon(local(REAR),fill=(215,215,208));d.polygon(local(YELLOW),fill=(244,164,12))
         im.save(out/(name+".png"))
         views[name]={"image":name+".png","mask":name+"_mask.png","origin_px":[ORIG[name]-x0,242-y0],"px_per_m":1/S,"role":"diagnostic" if name=="back" else "protected","min_iou":.99}
-    write(out/"intake.json",{"asset_id":"LB01R-shin","revision":"SFM-R07","views":views,"materials":MATS})
+    write(out/"intake.json",{"asset_id":"LB01R-shin","revision":"SFM-R08","views":views,"materials":MATS})
     intake(out/"intake.json",out/"swm_intake.json");swm=read(out/"swm_intake.json")
     swm["points"]={};swm["edges"]={};swm["patches"]=[];faces={};regions={};plans={}
     def panel(name,uv,embed,outward,inward,material,role,region=None,accent=None):
@@ -102,33 +102,70 @@ def main(out):
     # Central main plate, V-cut upper edge and lower socket notch. No transverse divisions.
     panel("FrontY",[(55,183),(70,184),(78,199),(74,215),(73,238),(69,238),(69,235),(59,235),(59,238),(49,238),(50,215),(49,199)],lambda x,r:xyz(x,F(r),r),(0,-1,0),(0,2.6,0),"ivory","primary",("front",[(55,185),(70,186),(75,199),(71,231),(52,231),(52,200)]))
     # Two planar returns meet the central main plane along authored sloping seams.
-    panel("FrontWingL",[(44,149),(48,149),(54.7,182.8),(48.7,198.7),(40,188),(32.5,175),(35,163),(39,154)],lambda x,r:xyz(x,F(r)+1.08*(55-.375*(r-183)-x),r),(-1,-1,0),(0,2.4,0),"ivory","bevel")
-    panel("FrontWingR",[(85,151),(91,151),(95,161),(96.5,174),(94,185),(88,195),(78.3,198.7),(70.3,183.8)],lambda x,r:xyz(x,F(r)+1.08*(x-70-(8/15)*(r-184)),r),(1,-1,0),(0,2.4,0),"ivory","bevel")
+    panel("FrontWingL",[(44,149),(48,149),(55,183),(49,199),(40,188),(32.5,175),(35,163),(39,154)],lambda x,r:xyz(x,F(r)+1.08*(55-.375*(r-183)-x),r),(-1,-1,0),(0,2.4,0),"ivory","bevel")
+    panel("FrontWingR",[(85,151),(91,151),(95,161),(96.5,174),(94,185),(88,195),(78,199),(70,184)],lambda x,r:xyz(x,F(r)+1.08*(x-70-(8/15)*(r-184)),r),(1,-1,0),(0,2.4,0),"ivory","bevel")
     # Main side shield. The yellow marking is cut in the same logical plane.
-    side=[(408,149),(435,168),(435,193),(416,214),(407,210),(407,192),(399,181)]
-    sideX=lambda y,r:91+.14*(y-420)-.17*(r-175)
+    side=[(408,149),(435,168),(435,193),(416,214),(406,213),(395,216),(386,191),(384,183),(392,176),(398,160)]
+    sideX=lambda y,r:93+.42*(y-435)-.15*(r-175)
     for side_name,sgn in (("R",1),("L",-1)):
         panel("SideShield"+side_name,side,lambda y,r,s=sgn:xyz(64+s*(sideX(y,r)-64),y,r),(sgn,0,0),(-sgn*2.6,0,0),"ivory","primary",accent=[(410,192),(433,171),(433,176),(410,198)])
         # Lower narrow side return below the main shield, no extra ring lines.
-        panel("LowerReturn"+side_name,[(397,211),(406,213),(415,218),(415,237.5),(398,237.5)],lambda y,r,s=sgn:xyz(64+s*(76-.11*(r-215)-64),y,r),(sgn,0,0),(-sgn*2.1,0,0),"ivory","return")
+        panel("LowerReturn"+side_name,[(395,216),(406,213),(415,218),(415,238.5),(397,238.5)],lambda y,r,s=sgn:xyz(64+s*(73.6-.06*(r-215)-64),y,r),(sgn,0,0),(-sgn*2.1,0,0),"ivory","return")
+        panel("RearCap"+side_name,[(427,145.5),(438,149),(449,158),(456.5,174),(453,183),(435,168),(427,162)],lambda y,r,s=sgn:xyz(64+s*(89+.16*(y-430)-.1*(r-175)-64),y,r),(sgn,0,0),(-sgn*2.4,0,0),"ivory","return")
         # Black structural side plate visible between the separate white shields.
         panel("SideFrame"+side_name,[(432,150),(447,158),(456,174),(453,185),(443,203),(431,215),(424,218),(422,238),(417,238),(418,216),(432,198),(439,175)],lambda y,r,s=sgn:xyz(64+s*(86+.11*(y-430)-.18*(r-175)-64),y,r),(sgn,0,0),(-sgn*6,0,0),"graphite","frame")
     # Back horseshoe split into upper bridge and two long, independently thickened cheeks.
     back=lambda u:751-u
-    Ytop=lambda r:436+.69*(r-149)
+    Ytop=lambda r:454+.69*(r-175)
     Ylow=lambda r:454-.44*(r-175)
-    panel("RearUpperBridge",[(670,149),(678,149),(679,167),(700,167),(704,149),(711,149),(717,160),(723,174),(653.5,174),(657,164)],lambda u,r:xyz(back(u),Ytop(r),r),(0,1,0),(0,-2.8,0),"ivory","primary")
-    panel("RearCrossbar",[(654,174.4),(723,174.4),(720,185),(701,190),(697,187),(678,187),(674,191),(659,187)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.8,0),"ivory","primary")
-    panel("RearCheekL",[(659,187.6),(674,191.4),(674,216),(668,216),(662,207),(658,195)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.6,0),"ivory","return")
-    panel("RearCheekR",[(701.4,190.4),(720,185.6),(714,202),(708,215),(700,217)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.6,0),"ivory","return")
+    panel("RearUpperBridge",[(670,149),(678,149),(679,167),(700,167),(704,149),(711,149),(717,160),(723,175),(653.5,175),(657,164)],lambda u,r:xyz(back(u),Ytop(r),r),(0,1,0),(0,-2.8,0),"ivory","primary")
+    panel("RearCrossbar",[(653.5,175),(723,175),(720,185),(701,190),(697,187),(678,187),(674,191),(659,187)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.8,0),"ivory","primary")
+    panel("RearCheekL",[(659,187),(674,191),(674,216),(668,216),(662,207),(658,195)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.6,0),"ivory","return")
+    panel("RearCheekR",[(701,190),(720,185),(714,202),(708,215),(700,217)],lambda u,r:xyz(back(u),Ylow(r),r),(0,1,0),(0,-2.6,0),"ivory","return")
     # Actual internal support separate from the armor. Single tapered planar front
     # profile thickened backward; top/bottom/edge walls close the core.
     panel("CentralFrame",[(53,147),(75,147),(77,169),(74,183),(72,202),(70,239),(54,239),(52,205),(54,183),(51,165)],lambda x,r:xyz(x,409+.03*(r-147),r),(0,-1,0),(0,11,0),"graphite","frame")
     # Rear open-window visible black spine. It is not a white-painted shell.
     panel("RearSpine",[(678,148),(700,148),(700,167),(699,185),(698,214),(698,239),(675,239),(675,214),(677,185)],lambda u,r:xyz(back(u),432-.13*(r-175),r),(0,1,0),(0,-4,0),"graphite","frame")
+    # Each logical armor is a connected folded sheet, not an assembly of disconnected
+    # plane objects. Shared seam endpoints are welded and inner positions solved
+    # against all incident principal planes. Subdivision remains inside each plane.
+    def fold(name,parts):
+        selected=[p for p in swm["patches"] if p["id"] in parts]
+        assert len(selected)==len(parts)
+        old_to_new={};xyzs=[];index={};oldfaces={};loops=[];edges=set();inc={}
+        for p in selected:
+            for pid in p["inner_xyz"]:
+                v=np.array([swm["points"][pid]["fixed"][a] for a in "xyz"])
+                key=tuple(np.round(v,9))
+                if key not in index:index[key]=len(xyzs);xyzs.append(v)
+                old_to_new[pid]=name+".p"+str(index[key])
+            for row in p["faces"]:
+                oldfaces[p["id"]+"/"+row["id"]]=name+"/r"+str(len(loops))
+                q=[old_to_new[k] for k in row["vertices"]]
+                loops.append({"id":"r"+str(len(loops)),"vertices":q,"state":"confirmed","reason":"Connected folded armor plane"})
+                edges.update(tuple(sorted((a,b))) for a,b in zip(q,q[1:]+q[:1]))
+        byrow={name+"/"+r["id"]:r for r in loops}
+        for fid,f in faces.items():
+            if f["part"] not in parts:continue
+            f["part"]=name;f["patch_faces"]=[oldfaces[k] for k in f["patch_faces"]]
+            for k in f["patch_faces"]:
+                for p in byrow[k]["vertices"]:inc.setdefault(p,[]).append(f["normal"])
+        for p in old_to_new:del swm["points"][p]
+        inner={}
+        for i,v in enumerate(xyzs):
+            pid=name+".p"+str(i);ns=np.unique(np.round(inc[pid],10),axis=0)
+            d=np.linalg.lstsq(ns,np.full(len(ns),-.007),rcond=1e-10)[0]
+            assert np.max(np.abs(ns@d+.007))<1e-7 and np.linalg.norm(d)<.026,(name,"incompatible fold thickness")
+            swm["points"][pid]={"fixed":dict(zip("xyz",map(float,v))),"fixed_reason":"Shared fold intersection of authored panel planes"}
+            inner[pid]=(v+d).tolist()
+        swm["patches"]=[p for p in swm["patches"] if p["id"] not in parts]+[{"id":name,"part":name,"state":"confirmed","reason":"One physical connected folded armor","material":"ivory","evidence":["front","right","back"],"mode":"shell","faces":loops,"authored_support_edges":[list(e) for e in sorted(edges)],"inner_xyz":inner,"thickness_reason":"Inner vertex solved on incident inward offset planes","min_thickness_m":.0069}]
+        plans[name]={"folded_from":parts,"thickness_normal_m":.007,"shared_vertices":len(xyzs),"principle":"Single welded armor, distinct logical planes retained"}
+    fold("FrontArmor",["FrontY","FrontWingL","FrontWingR"])
+    fold("RearArmor",["RearUpperBridge","RearCrossbar","RearCheekL","RearCheekR"])
     swm["review_resolution"]=768
     write(out/"swm.json",swm)
     write(out/"regions.json",{"format":"SERA_SFM_REGIONS_V1","swm_sha256":sha(out/"swm.json"),"regions":regions})
     write(out/"sfm.json",{"format":"SERA_SFM_V1","swm":{"path":"swm.json","sha256":sha(out/"swm.json")},"regions":{"path":"regions.json","sha256":sha(out/"regions.json")},"faces":faces})
-    write(out/"panel_design.json",{"parts":plans,"no_exterior_loft":True,"notes":"Manual armor plates, one main plane per part, separate rear/side/core structure. Reference polygons reused for same-condition outline review. Partial observed regions not scored as full faces. Diagnostic only."})
+    write(out/"panel_design.json",{"parts":plans,"no_exterior_loft":True,"notes":"Physical folded front and rear armor, separate side shields and rear caps, shared fold vertices, separate core structure. Reference polygons reused for same-condition outline review. Partial observed regions not scored as full faces. Diagnostic only."})
 if __name__=="__main__":main(Path(sys.argv[1]))
