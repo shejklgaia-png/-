@@ -33,3 +33,6 @@ CPU z-bufferで可視面ID、法線、深度、ID境界、差分PNG、面/外周
 
 ## 正式Modesta Actions接続（SFM専用）
 ローカルの直接通信が利用できない場合も、接続済みGitHub経由で制作できる。原本と許可済み観測ファイルを `tools/modeling_studio/semantic_face/jobs/<id>/` に配置し、同一リポジトリの `modeling/sfm-production-<id>` ブランチからPR、または既存Modeling Studio workflow_dispatchのsfm_job入力を使用する。<id>は小文字英数字・ハイフン・アンダースコア（先頭小文字、2〜64文字）。SFMコンパイル→正規build.py→実BLENDから面ID等を抽出→SFM review→既存Godot import→ZIP回収。実行失敗時は差分・途中出力を別artifactとして取得する。元画像等を公開可能と確認するまではリポジトリへ追加しない。ローカルネットワーク設定や認証は変更しない。接続確認用id `connection-probe-20261207` は数学的な直方体の観測図を作図するだけで、LB-01Rや美観の検証ではない。SFMの非線形最適化・複雑な装甲・任意OSS候補・実機は別審査。
+
+### LB01R R06診断制作
+同一repoの `modeling/sfm-production-lb01r-shin-r06-20261207` に限り、手動トレース座標から独立した観測図を作成し、主要面・実厚みの候補を正規Blenderで描画する。SFM `--candidate` は失敗した保護投影値を改変せず candidate_spec.json のみを出力する。正式採用・合格・ポータル公開ではない。原画そのものはリポジトリへ転送しない。面領域の全対応が未確定なら個別面IoUを計測済みと扱わない。
