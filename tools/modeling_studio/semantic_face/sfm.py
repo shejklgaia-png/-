@@ -11,6 +11,7 @@ def main():
         c=s.add_parser(name);c.add_argument("source",type=Path);c.add_argument("output",type=Path)
         if name=="extract":c.add_argument("--step",type=int,default=24)
         if name=="review":c.add_argument("--actual",type=Path,required=True);c.add_argument("--blend",type=Path,required=True)
+        if name in ("compile","review"):c.add_argument("--candidate",action="store_true",help="Unapproved diagnostic rendering; retain gate result")
         if name=="libigl":c.add_argument("--iterations",type=int,default=50);c.add_argument("--threshold",type=float,default=1e-5)
         if name=="gmsh":c.add_argument("--face",required=True);c.add_argument("--divisions",type=int,default=4)
     a=p.parse_args()
@@ -36,7 +37,14 @@ def main():
     result=review(doc,swm,records,parts,labels,a.source.parent,a.output)
     result.update({"project_sha256":sha(a.source),"stage":"actual_blend" if a.command=="review" else "design","solution":solution,"adjacency":adjacency,"face_labels":labels,"lineage":lineage,"surface_report":report})
     if a.command=="review":result["blend_sha256"]=sha(a.blend)
+    result["diagnostic_candidate"]=bool(a.candidate)
+    result["production_approved"]=False
     write(a.output/"sfm_report.json",result)
+    if a.candidate:
+        if a.command=="compile":
+            spec["name"]+=" UNAPPROVED CANDIDATE"
+            write(a.output/"candidate_spec.json",spec)
+        return
     require(result["passed"],"protected face or silhouette mismatch; inspect review images")
     if a.command=="compile":write(a.output/"modeling_spec.json",spec)
 if __name__=="__main__":main()
