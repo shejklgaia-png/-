@@ -25,9 +25,8 @@ def build(doc,swm,coords,solution,mapping):
             require(float(np.max(np.abs(v@plane["normal"]-plane["offset_m"])))<=1e-7,"quad left logical plane")
             n=np.cross(v[1]-v[0],v[2]-v[0]);ln=np.linalg.norm(n)
             require(ln>1e-12 and float(n@plane["normal"])/ln>.999,"face normal conflicts with authored plane")
-        # Materials are passed to the existing model path as one material per closed patch;
-        # per-face material declarations remain review metadata; reject mismatches rather than silently drop them.
-        require(all(doc["faces"][tag]["material"]==p["material"] for tag in tags if not tag.startswith("@")),"mixed face materials require separate patches in V1")
+        p["preserve_authored_winding"]=True
+        p["face_materials"]=[p["material"] if tag.startswith("@") else doc["faces"][tag]["material"] for tag in tags]
         labels[name]=tags
     return spec,labels,lineage,report
 
@@ -46,5 +45,7 @@ def actual_parts(spec,labels,actual):
         look={canonical(f):tag for f,tag in zip(q["faces"],labels[p["name"]])}
         keys=[canonical([int(idx[i]) for i in f]) for f in p["faces"]]
         require(Counter(keys)==Counter(canonical(f) for f in q["faces"]),"actual face topology/winding mismatch")
+        material_lookup={canonical(f):m for f,m in zip(q["faces"],q["face_materials"])}
+        require(p.get("face_materials")==[material_lookup[k] for k in keys],"actual face material mismatch")
         actual_labels[p["name"]]=[look[k] for k in keys];out.append(p)
     return out,actual_labels

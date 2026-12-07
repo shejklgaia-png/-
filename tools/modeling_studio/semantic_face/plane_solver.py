@@ -13,6 +13,7 @@ def solve(doc,swm,members):
     ix={p:3*i for i,p in enumerate(ids)};di={f:3*len(ids)+i for i,f in enumerate(offsets)}
     E=[];b=[];A=[];y=[];obs=[];tags=[]
     def row(terms):
+        require((len(E)+len(A)+1)*dim<=24000000 and len(E)+len(A)<30000,"solver matrix budget")
         v=np.zeros(dim)
         for i,x in terms:v[i]+=x
         return v
@@ -84,10 +85,32 @@ def solve(doc,swm,members):
     coords={p:x[ix[p]:ix[p]+3].tolist() for p in ids}
     lim=number(swm.get("max_error_px",2));require(0<=lim<=10,"point tolerance")
     errors=[]
+    # Find an alternative feasible solution within the hard-equality nullspace
+    # when unconstrained least squares violates protected projection disks.
+    protected=[(p,v,xy) for p,v,xy in obs if swm["views"][v]["role"]=="protected"]
+    if z.shape[1] and any(math.dist(project(x[ix[p]:ix[p]+3],v,swm["views"][v]),xy)>lim+1e-7 for p,v,xy in protected):
+        from scipy.optimize import minimize
+        # Work in displacement variables scaled to millimetres for numerical conditioning.
+        matrices=[];targets=[]
+        for p,v,xy in protected:
+            view=swm["views"][v];(ox,oy),scale=calibrate(view);ax,sign=AXES[v]
+            m=np.vstack((sign*scale*z[ix[p]+ax],-scale*z[ix[p]+2]))*.001
+            matrices.append(m);targets.append(np.asarray(project(x[ix[p]:ix[p]+3],v,view))-xy)
+        m=np.asarray(matrices);t=np.asarray(targets);az=(a@z)*.001;res=a@x-yy
+        def fun(q):rr=res+az@q;return float(rr@rr)
+        def jac(q):return 2*az.T@(res+az@q)
+        def cons(q):rr=t+np.einsum("ijk,k->ij",m,q);return lim*lim-np.sum(rr*rr,axis=1)
+        def cj(q):rr=t+np.einsum("ijk,k->ij",m,q);return -2*np.einsum("ij,ijk->ik",rr,m)
+        require(m.size<=24000000,"projection constraint budget")
+        opt=minimize(fun,np.zeros(z.shape[1]),jac=jac,method="SLSQP",constraints=[{"type":"ineq","fun":cons,"jac":cj}],options={"maxiter":200,"ftol":1e-9})
+        require(opt.success and np.min(cons(opt.x))>=-1e-7,"no feasible protected projection found")
+        x=x+z@opt.x*.001
+        require(not len(E) or np.max(np.abs(e@x-bb))<=1e-8,"protected optimization drift")
+        coords={p:x[ix[p]:ix[p]+3].tolist() for p in ids}
     for p,v,xy in obs:
         error=math.dist(project(coords[p],v,swm["views"][v]),xy)
         errors.append({"point":p,"view":v,"error_px":error})
-        if swm["views"][v]["role"]=="protected":require(error<=lim,"protected point projection: "+p+"/"+v)
+        if swm["views"][v]["role"]=="protected":require(error<=lim+1e-7,"protected point projection: "+p+"/"+v)
     solved={f:{"normal":faces[f]["normal"],"offset_m":float(x[di[f]]) if f in di else number(faces[f]["offset_m"])} for f in faces}
     # Optional inequalities are gates, not soft corrections that silently distort original.
     for c in doc.get("clearances",[]):
@@ -103,4 +126,4 @@ def solve(doc,swm,members):
         intersections.append({"faces":[fa,fb],"origin":p0.tolist(),"direction":(direction/length).tolist()})
     edge= edge_review(swm,coords)
     return coords,{"planes":solved,"rank":int(rank),"variables":dim,"hard_residual_m":float(np.max(np.abs(e@x-bb))) if len(E) else 0,
-        "point_errors":errors,"edge_review":edge,"intersections":intersections,"limits":"Fixed normals; fit offsets/vertices jointly. Rank deficiency and infeasibility rejected. No free-normal iteration."}
+        "point_errors":errors,"edge_review":edge,"intersections":intersections,"limits":"Fixed normals; fit offsets/vertices jointly. Rank deficiency and infeasibility rejected. Protected point projection disks optionally searched using SLSQP. No free-normal iteration."}

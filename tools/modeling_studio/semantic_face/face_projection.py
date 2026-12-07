@@ -13,7 +13,7 @@ def raster(parts,labels,view,v,ids):
         pts=np.asarray(part["vertices"]);xy=np.asarray([project(p,view,v) for p in pts]);depth=sign*pts[:,depth_axis]
         for f,tag in zip(part["faces"],labels[part["name"]]):
             for i in range(1,len(f)-1):
-                tri=[f[0],f[i],f[i+1]];a,b,c=xy[tri];den=np.cross(b-a,c-a)
+                tri=[f[0],f[i],f[i+1]];a,b,c=xy[tri];den=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
                 if abs(den)<1e-10:continue
                 x0=max(0,int(np.floor(min(a[0],b[0],c[0]))));x1=min(w-1,int(np.ceil(max(a[0],b[0],c[0]))))
                 y0=max(0,int(np.floor(min(a[1],b[1],c[1]))));y1=min(h-1,int(np.ceil(max(a[1],b[1],c[1]))))

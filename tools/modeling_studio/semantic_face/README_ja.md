@@ -20,9 +20,12 @@ python tools/modeling_studio/semantic_face/sfm.py gmsh job/sfm.json job/quad_can
 sfm.json: format=SERA_SFM_V1, swm={path,sha256}, regions={path,sha256}, faces辞書。
 各faces[ID]: state=confirmed, reason, part, role=primary/bevel/return/end/recess/frame/joint/detail/hidden, surface=plane, material, origin=observed/inferred/mixed, patch_faces=["SWMパッチID/面ID",...], normal=[単位XYZ], offset_m=平面距離またはnull(未知オフセット), plane_reason, regions=[観測領域ID,...], min_iou=任意（.9）。観測済み面は領域必須。隣接は共有辺から導出。全外面を論理面に所属させる。
 regions.json: format=SERA_SFM_REGIONS_V1, swm_sha256=実SWM SHA, regions辞書。各領域はview, polygon=[[u,v],...], holes=[任意の穴ポリゴン], state=confirmed, kind=physical/ignore, reason。領域と同一の物理面を前後左右で手動対応。候補は高さ重なりで絞り込み、奥行きや意味を自動確定しない。SHAは実ファイルを計算し、編集後は新規SFM版として参照を更新する。
-線形拘束はSWMのfixed/equal_coordinates/observationsを引き継ぐ。protectedのlocked観測またはhard指定は正確に固定。任意normalとoffsetを用い全論理面の共有点を同時に解く。offset=nullは未知数。linear_constraints配列: symmetry {axis:0/1/2,points:[a,b],center_m,reason}; collinear {origin,direction:単位XYZ,points,reason}; plane_distance {faces:[a,b],distance_m,reason} (同方向平行平面の距離a-b)。clearances配列は {points:[a,b],direction:単位XYZ,min_m,reason}。intersection_pairsは [[faceA,faceB],...]。交線計算・硬拘束矛盾・ランク不足の拒否。自由法線の反復最適化や一般不等式探索は未実装。clearanceは解の検査であり自動修復ではない。
+線形拘束はSWMのfixed/equal_coordinates/observationsを引き継ぐ。protectedのlocked観測またはhard指定は正確に固定。任意normalとoffsetを用い全論理面の共有点を同時に解く。offset=nullは未知数。linear_constraints配列: symmetry {axis:0/1/2,points:[a,b],center_m,reason}; collinear {origin,direction:単位XYZ,points,reason}; plane_distance {faces:[a,b],distance_m,reason} (同方向平行平面の距離a-b)。clearances配列は {points:[a,b],direction:単位XYZ,min_m,reason}。intersection_pairsは [[faceA,faceB],...]。交線計算・硬拘束矛盾・ランク不足の拒否。protectedの点投影誤差を超える場合はSciPy SLSQPで厳密等式の零空間内の実行可能解を探索する。自由法線の反復最適化や一般不等式探索は未実装。clearanceは解の検査であり自動修復ではない。
+## 手動エディター
+face_editor.htmlをローカルブラウザで開き、SWM・SFM・regions JSONとビュー原画を読み込む。原画をクリックして領域の頂点をトレース、面IDに関連付け、属性/法線/offsetを編集する。領域の修正・結合/穴などはJSON欄からも変更可。新規regionsとSFM JSONを同じフォルダに保存し、SHAを再計算する。CLIで再検証するまでは未確認。画像やJSONはネット送信しない。
+
 ## 面・Quad・検査
-同一論理面のすべての頂点を一つの平面方程式で拘束し、SWMの明示面/肉厚付き閉殻/共有辺分割を利用。面IDは生成Quadに継承。四角面の法線と平面残差を検査。異材質は別閉殻パッチに分割。曲面・自動ベベル・非凸面自動分割・厚みの自動生成は未実装。厚みはSWMの明示内面を利用。
+同一論理面のすべての頂点を一つの平面方程式で拘束し、SWMの明示面/肉厚付き閉殻/共有辺分割を利用。面IDは生成Quadに継承。四角面の法線と平面残差を検査。面ごとの材質は明示Quad・向き保持の場合のみModestaに渡し、実BLENDで材質名と面接続を照合する。曲面・自動ベベル・非凸面自動分割・厚みの自動生成は未実装。厚みはSWMの明示内面を利用。
 CPU z-bufferで可視面ID、法線、深度、ID境界、差分PNG、面/外周IoU、境界距離を出力。保護ビューが閾値未達ならmodeling_spec出力なし。投影は画素中心近似、ゲーム描画と同一ではない。実BLENDの頂点・面向き・SHAを照合した後に同じ方法で検査。美観・干渉・自己交差・正式採用は既存制作審査で別確認。面IDの欠落を手動修正して新規版を作る。自動承認なし。
 任意CADは閉じたQuad面をOCCT/CadQuery STEPに変換（m→mm）。非平面や無効固体は失敗。CADの穴/フィレット自動生成はまだ実装しない。任意Gmshは4辺の平面1枚をtransfiniteでQuad分割した候補のみ。隣接辺の節点共有と全体閉殻への統合は次工程。GPL系は外部制作用途の配布条件を確認。モバイルの実行時依存なし。
 ナレッジ: 2026-12-07-manual-semantic-face-constraints-oss。現時点はコード追加、実制作と品質実証は未完了。

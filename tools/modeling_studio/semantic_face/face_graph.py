@@ -43,12 +43,13 @@ def load(path):
     # A physical face may have several disconnected visible regions, but each pixel has one owner.
     regions=read(source_file(root,doc["regions"]));require(regions["format"]=="SERA_SFM_REGIONS_V1","region format")
     require(regions["swm_sha256"]==doc["swm"]["sha256"],"region source differs from SWM revision")
-    masks={};owners={};records={};used=set()
+    masks={};owners={};records={};used=set();pixel_budget=0
     from PIL import ImageDraw
     for rid,r in regions["regions"].items():
         ident(rid);name=r["view"];v=swm["views"][name];w,h=v["size"]
         require(r["state"]=="confirmed" and r.get("reason"),"region must be manually confirmed")
         require(r["kind"] in ("physical","ignore"),"region kind")
+        pixel_budget+=w*h;require(pixel_budget<=64000000,"region raster budget; use cropped part-level views")
         poly=[point(p,2) for p in r["polygon"]];holes=[[point(p,2) for p in hole] for hole in r.get("holes",[])]
         require(len(poly)>=3 and all(0<=x<w and 0<=y<h for loop in [poly]+holes for x,y in loop),"region bounds")
         geom=Polygon(poly,holes);require(geom.is_valid and geom.area>0,"invalid region polygon")
@@ -97,6 +98,7 @@ def extract(swm_path,out,step=24):
                 box=(slice(y,min(y+step,h)),slice(x,min(x+step,w)))
                 ok=fg[box];a=np.where(ok,g[box],np.inf)
                 if not ok.any():continue
+                require(count<30000,"too many region seeds")
                 yy,xx=np.unravel_index(a.argmin(),a.shape);markers[y+yy,x+xx]=count;count+=1
         require(count<=30000,"too many region seeds")
         labels=cv2.watershed(im,markers);labels[(labels<2)|~fg]=0
