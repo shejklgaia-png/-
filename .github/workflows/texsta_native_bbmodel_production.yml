@@ -1,0 +1,56 @@
+name: Texsta native BBMODEL production
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - tools/texsta-bbmodel-native-20261208
+    paths:
+      - tools/texture_studio/native_bbmodel_job.json
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated native production runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/texsta-godot"
+          mkdir -p "$dir"
+          archive=Godot_v4.7.2-stable_linux.x86_64.zip
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 240 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$archive" -o "$dir/$archive"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $dir/$archive" | sha256sum -c -
+          unzip -q "$dir/$archive" -d "$dir"
+          python -m pip install numpy pillow 'shapely>=2,<3'
+      - name: Package verified native runtime for disconnected production environments
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/texsta-runtime/tools/texture_studio" "$RUNNER_TEMP/texsta-runtime/scripts"
+          cp "$RUNNER_TEMP/texsta-godot/Godot_v4.7.2-stable_linux.x86_64.zip" "$RUNNER_TEMP/texsta-runtime/"
+          cp tools/texture_studio/native_bbmodel_{uv.gd,bridge.py} "$RUNNER_TEMP/texsta-runtime/tools/texture_studio/"
+          cp scripts/sera_texture_uv.gd "$RUNNER_TEMP/texsta-runtime/scripts/"
+          cd "$RUNNER_TEMP/texsta-runtime"
+          sha256sum Godot*.zip tools/texture_studio/* scripts/* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: texsta-native-runtime
+          path: ${{ runner.temp }}/texsta-runtime/
+          compression-level: 0
+          retention-days: 7
+      - name: Produce native Texsta UV and atlas from existing Standard model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/texsta-output"
+          python tools/texture_studio/native_bbmodel_bridge.py models/core/Standard.bbmodel "$RUNNER_TEMP/texsta-output/Standard_texsta.bbmodel" --work "$RUNNER_TEMP/texsta-output/receipt" --godot "$RUNNER_TEMP/texsta-godot/Godot_v4.7.2-stable_linux.x86_64" --density 12 --allow-partial
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: texsta-native-bbmodel-production
+          path: ${{ runner.temp }}/texsta-output/
+          if-no-files-found: warn
+          retention-days: 7
