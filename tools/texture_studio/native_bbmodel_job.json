@@ -1,0 +1,7 @@
+{
+  "format": "SERA_TEXSTA_NATIVE_PRODUCTION_REQUEST_V1",
+  "source": "models/core/Standard.bbmodel",
+  "density": 12,
+  "mode": "flat_face_colors",
+  "scope": "native connection production, not game CI"
+}
