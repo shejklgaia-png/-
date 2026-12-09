@@ -46,11 +46,14 @@ def main():
         for i,cmd in enumerate(commands):
             cmd=list(map(str,cmd))
             with (out/("step_%d.log"%i)).open("w",encoding="utf-8") as log:
-                result=subprocess.run(cmd,cwd=out,stdout=log,stderr=subprocess.STDOUT,timeout=a.timeout,check=False)
+                result=subprocess.run(cmd,cwd=root,stdout=log,stderr=subprocess.STDOUT,timeout=a.timeout,check=False)
             receipt["steps"].append(dict(command=cmd,returncode=result.returncode,binary_sha256=sha(Path(cmd[0]))))
             if result.returncode:
                 raise RuntimeError("QuadWild step failed: "+str(i))
+        receipt["config_workdir"]=str(root)
         receipt["outputs"]=[dict(file=x.name,sha256=sha(x)) for x in sorted(out.glob("*.obj")) if x!=inp]
+        if not any(x["file"] not in ("mesh_rem.obj","mesh_rem_p0.obj") for x in receipt["outputs"]):
+            raise RuntimeError("No final OBJ candidate detected")
         receipt["status"]="outputs_need_selection_and_review"
     except Exception as exc:
         receipt["error"]=str(exc)
