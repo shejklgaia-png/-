@@ -33,3 +33,19 @@ pyquadwild/QRemeshifyはQuadWildの別UI/バインディングなので重複を
 未塗装・未ウェイトの静止形状に対して、inspectionのsource_sha256とobjectを指定し、remove_faces（元面ID）、move_vertices（内部頂点IDと座標）、new_vertices（new:で始まるキーと座標）、quads（4頂点の巡回順）をJSONで明示する。--patch PLAN.json を使用。境界頂点の移動、外部接続、材質境界、保護内部稜線、境界の向き変更、非凸・非平面面を拒否。自己交差・新規穴・UV/属性再構築は完全には検査しない。
 report.jsonには実BMesh三角化座標・面ID・世界行列を追加。python review.py report.json NEW_REVIEW_DIR --size 768 で七方向同一投影、可視面ID配列、十分広い面の数字ラベル、原本と候補の輪郭IoU・欠損/過剰画像を生成する。CPU診断表示でありゲーム等価ではない。NumPy/Pillowが必要。
 QuadWild設定ファイルが内部相対パスで別設定を読むためcwdを上流checkoutへ修正。絶対入力・出力を使用、最終候補OBJがない場合は失敗とする。再実行結果は別記録。
+
+
+## 外部造形支援OSS（2026-12-09）
+`prepare_modeling_oss.py` は3件のMIT上流を完全SHA固定で外部ディレクトリに取得する。既存checkoutのURL・HEAD・作業ツリー・LICENSEを照合し、異なる場合は停止。既存プロジェクトや原本モデルを上書きしない。
+```sh
+python tools/modeling_studio/retopo_agent/prepare_modeling_oss.py /absolute/external/sera-modeling-oss
+# ソース・依存・実行環境の審査後、隔離venvに必要なパッケージを導入
+python tools/modeling_studio/retopo_agent/prepare_modeling_oss.py /absolute/external/sera-modeling-oss --tool mesh-workbench --install-packages
+python tools/modeling_studio/retopo_agent/prepare_modeling_oss.py /absolute/external/sera-modeling-oss --tool polylidar --install-packages
+```
+- blender-modeler: 上流SKILL.mdの仕様→粗形状→寸法検査→固定視点批評→局所修正をSERA制作工程に適用する。上流のベベル・スムーズ・プリミティブ既定値や全面再生成を無条件適用しない。Blender 4.2以上。必要なスクリプトを読んでから、隔離された候補の検査・補助に使う。
+- mesh-workbench: Python 3.11以上、Blender別途必要。JSONの明示頂点/面操作、rebuild_patchを候補比較に使う。上流 docs/reference/OPERATIONS.md の引数を確認し、既存agent.pyの原本ハッシュ・四角面・形状偏差ゲートに戻す。任意の全Quadリトポは未対応。上流0.1.0。
+- Polylidar3D: 三角メッシュの平面領域・外周・穴の検出を設計資料に使い、装甲の四隅と接続を作者が確定する。出力ポリゴンをそのまま正規面に採用しない。C++ビルド・Python ABI・推移依存を事前確認。導入時には上流submodule固定コミットも取得する。実際の装甲スケールに合わせて距離・角度閾値を検討する。
+- blender-skills はライセンス原文未取得につき参照のみ。MeshPolygonization は学術利用限定のため除外。
+工程は原本ハッシュ→対象部品/寸法/特徴線/保護境界の明示→平面・外周候補→手動四角面配置→局所編集→同一投影の実描画・形状偏差・面品質の検査→採否。既存Modesta・SERA_knowledge必須ゲート・正規ビュー・原本保護を維持する。外部コードのインストールはソース/依存審査後の明示オプションに限る。スクリプトのJSONは準備結果であり、Blender実行・品質承認ではない。外部コードの自動実行やゲームCI変更は行わない。
+現時点では上流README・対象コミット・3件のMIT LICENSEを確認したのみ。現在のChatGPT環境はGitHub直接DNS解決失敗、Blenderなし。導入コードの反映と実環境の取得・ビルド・実制作は別状態とする。
