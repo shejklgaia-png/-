@@ -35,6 +35,18 @@ def stats(bm):
                 degenerate_faces=sum(f.calc_area() <= 1e-12 for f in bm.faces),
                 inconsistent_edges=sum(e.is_manifold and not e.is_contiguous for e in bm.edges))
 
+def uv_continuous(bm, edge):
+    if not edge.is_manifold or not edge.is_contiguous:
+        return False
+    f,g=edge.link_faces
+    for layer in bm.loops.layers.uv.values():
+        for v in edge.verts:
+            a=next(l for l in f.loops if l.vert==v)
+            b=next(l for l in g.loops if l.vert==v)
+            if (a[layer].uv-b[layer].uv).length>1e-7:
+                return False
+    return True
+
 def report(bm):
     bm.faces.index_update()
     bm.edges.index_update()
@@ -46,7 +58,7 @@ def report(bm):
         dict(id=e.index, vertices=[v.index for v in e.verts],
              faces=[f.index for f in e.link_faces],
              angle_deg=math.degrees(e.calc_face_angle(0.0)) if e.is_manifold else None,
-             seam=e.seam, sharp=not e.smooth)
+             seam=e.seam, sharp=not e.smooth, uv_continuous=uv_continuous(bm,e))
         for e in bm.edges])
 
 def from_obj(obj):

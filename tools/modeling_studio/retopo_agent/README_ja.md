@@ -25,3 +25,6 @@ https://github.com/CurioCrafter/CurioMesh のGitHub add-onとagent skills（GPLv
 ## 4. 次工程と限界
 pyquadwild/QRemeshifyはQuadWildの別UI/バインディングなので重複を避け保留。NetworkX最適マッチング、Gmshの任意パッチ連結、面IDレンダリング、6方向の実シルエット比較は今後の拡張。既存SFMの投影機能も利用する。候補は既存Modestaの制作/形状審査/公開ゲートを通す。全Quadであっても自動採用禁止。原本の重要稜線・接続点・装甲分離・材質・UV・フラット陰影を人/AIが実描画で確認する。
 実装時点: ソース追加のみ。外部依存準備・Blender動作・実モデルの形状比較・ポータル公開は未確認。GPUを必要としない設計だが処理時間は未測定。
+
+## NetworkXによる結合候補 V2
+新版agent.pyで取得した未編集のreport.json（UV連続性を含む）を対象に `python matching.py report.json plan.json` を実行する。NetworkX 3系が必要。凸性・平面性・角度・対辺比・材質・UV境界を考慮し、連結成分ごとの最大数・最大重みの非重複ペアを提案する。planは未承認。目視で不要なペアを削除してからagent.pyに渡す。全Quadへの到達、形状や実行時間は未検証。
