@@ -260,3 +260,6 @@
 
 ## 2026-12-09 Retopo Agent V3
 - QuadWildの相対設定解決を上流cwdに修正。明示局所四角面パッチ・保護境界・実三角化面ID・7方向CPU輪郭比較を追加。原本非上書き、未塗装参照限定、ゲーム/CI不変。実制作・目視は別途確認。
+
+## 2026-12-09 Modesta external modeling OSS
+- blender-modeler / mesh-workbench / Polylidar3D のMIT確認済み固定版の隔離取得スクリプト、選択パッケージ用venv導入オプション、SERA制作工程を追加。原本とゲーム/CI変更なし。直接DNS障害・Blender未配置のため実取得/ビルド/実制作未確認。
