@@ -50,7 +50,7 @@ def uv_continuous(bm, edge):
 def report(bm):
     bm.faces.index_update()
     bm.edges.index_update()
-    return dict(stats=stats(bm), faces=[
+    return dict(stats=stats(bm), triangles=[dict(face=tri[0].face.index,xyz=[list(l.vert.co) for l in tri]) for tri in bm.calc_loop_triangles()], faces=[
         dict(id=f.index, vertices=[v.index for v in f.verts],
              xyz=[list(v.co) for v in f.verts], normal=list(f.normal),
              area=f.calc_area(), material=f.material_index)
@@ -153,6 +153,7 @@ def main():
     p.add_argument("object")
     p.add_argument("output",type=Path)
     p.add_argument("--pairs",type=Path)
+    p.add_argument("--patch",type=Path)
     p.add_argument("--candidate-object")
     p.add_argument("--max-angle",type=float,default=3.0)
     p.add_argument("--max-error",type=float,default=0.001)
@@ -161,7 +162,7 @@ def main():
         raise ValueError("Source must be an existing BLEND")
     if not 0<=args.max_angle<=30 or not 0<args.max_error<=0.05:
         raise ValueError("Invalid thresholds")
-    if args.pairs and args.candidate_object:
+    if sum(bool(x) for x in (args.pairs,args.patch,args.candidate_object))>1:
         raise ValueError("Choose local edit or comparison")
     args.output.mkdir(parents=True,exist_ok=False)
     digest=sha(args.source)
@@ -169,25 +170,31 @@ def main():
     obj=mesh(args.object)
     original=from_obj(obj)
     result=dict(format="SERA_RETOPO_AGENT_V1",source_sha256=digest,object=obj.name,
-                approved=False,reference=report(original))
+                approved=False,reference=report(original),reference_matrix=[list(row) for row in obj.matrix_world])
     def save_report():
         (args.output/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     try:
-        if not args.pairs and not args.candidate_object:
+        if not args.pairs and not args.patch and not args.candidate_object:
             result["status"]="inspected"
             return
-        if args.pairs:
-            plan=json.loads(args.pairs.read_text(encoding="utf-8"))
+        if args.pairs or args.patch:
+            plan=json.loads((args.pairs or args.patch).read_text(encoding="utf-8"))
             if plan["source_sha256"]!=digest or plan["object"]!=obj.name:
                 raise ValueError("Plan is not bound to this source and object")
             candidate=original.copy()
-            join_pairs(candidate,plan["pairs"],args.max_angle)
+            if args.patch:
+                sys.path.insert(0,str(Path(__file__).resolve().parent))
+                from patch_edit import rebuild
+                rebuild(candidate,plan)
+            else:
+                join_pairs(candidate,plan["pairs"],args.max_angle)
             matrix=obj.matrix_world
         else:
             other=mesh(args.candidate_object)
             candidate=from_obj(other)
             matrix=other.matrix_world
         result["candidate"]=report(candidate)
+        result["candidate_matrix"]=[list(row) for row in matrix]
         result["deviation"]=deviation(original,candidate,obj.matrix_world,matrix)
         before,after=result["reference"]["stats"],result["candidate"]["stats"]
         failures=[]
@@ -198,7 +205,7 @@ def main():
         if result["deviation"]["normalized_max"]>args.max_error: failures.append("sampled_shape_error")
         result["failures"]=failures
         result["status"]="rejected" if failures else "candidate_needs_visual_review"
-        if args.pairs:
+        if args.pairs or args.patch:
             # Keep the original object and data; create a separate candidate in a new file.
             duplicate=obj.copy()
             duplicate.data=obj.data.copy()

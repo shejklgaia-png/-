@@ -28,3 +28,8 @@ pyquadwild/QRemeshifyはQuadWildの別UI/バインディングなので重複を
 
 ## NetworkXによる結合候補 V2
 新版agent.pyで取得した未編集のreport.json（UV連続性を含む）を対象に `python matching.py report.json plan.json` を実行する。NetworkX 3系が必要。凸性・平面性・角度・対辺比・材質・UV境界を考慮し、連結成分ごとの最大数・最大重みの非重複ペアを提案する。planは未承認。目視で不要なペアを削除してからagent.pyに渡す。全Quadへの到達、形状や実行時間は未検証。
+
+## V3 局所パッチ直接編集・七方向比較
+未塗装・未ウェイトの静止形状に対して、inspectionのsource_sha256とobjectを指定し、remove_faces（元面ID）、move_vertices（内部頂点IDと座標）、new_vertices（new:で始まるキーと座標）、quads（4頂点の巡回順）をJSONで明示する。--patch PLAN.json を使用。境界頂点の移動、外部接続、材質境界、保護内部稜線、境界の向き変更、非凸・非平面面を拒否。自己交差・新規穴・UV/属性再構築は完全には検査しない。
+report.jsonには実BMesh三角化座標・面ID・世界行列を追加。python review.py report.json NEW_REVIEW_DIR --size 768 で七方向同一投影、可視面ID配列、十分広い面の数字ラベル、原本と候補の輪郭IoU・欠損/過剰画像を生成する。CPU診断表示でありゲーム等価ではない。NumPy/Pillowが必要。
+QuadWild設定ファイルが内部相対パスで別設定を読むためcwdを上流checkoutへ修正。絶対入力・出力を使用、最終候補OBJがない場合は失敗とする。再実行結果は別記録。
