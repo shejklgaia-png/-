@@ -263,3 +263,7 @@
 
 ## 2026-12-09 Modesta external modeling OSS
 - blender-modeler / mesh-workbench / Polylidar3D のMIT確認済み固定版の隔離取得スクリプト、選択パッケージ用venv導入オプション、SERA制作工程を追加。原本とゲーム/CI変更なし。直接DNS障害・Blender未配置のため実取得/ビルド/実制作未確認。
+
+
+## 2026-12-11 Sculta固定版導入経路
+- Modesta補助の公式v0.4.6固定版取得・ZIP SHA256照合・CLI起動記録・専用サンプル造形経路を追加。既存モデル・ゲーム・既存CIは不変。実行結果未確認の段階で導入成功としない。関連ナレッジ: 2026-12-09-17-modeling-manual-pinned-oss、2026-12-11-06-modeling。
