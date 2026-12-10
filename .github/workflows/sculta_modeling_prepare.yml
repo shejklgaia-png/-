@@ -1,0 +1,40 @@
+name: Sculta dedicated modeling preparation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sculta_modeling_prepare.yml'
+      - 'tools/modeling_studio/sculta/prepare.py'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install official pinned native engine
+        run: |
+          python3 tools/modeling_studio/sculta/prepare.py --dest "$RUNNER_TEMP/sculta"
+      - name: Produce non-production geometry sample and render
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sculta-output"
+          cd "$RUNNER_TEMP/sculta-output"
+          cp "$RUNNER_TEMP/sculta/receipt.json" .
+          printf '%s\n' 'plate = box(4, 2, 0.4) | cut(cyl(0.5, 1))' > sample.forma
+          "$RUNNER_TEMP/sculta/forma" eval --strict --out sample.glb --render sample.png sample.forma | tee eval.txt
+          "$RUNNER_TEMP/sculta/forma" inspect sample.glb | tee inspect.txt
+          test -s sample.glb
+          test -s sample.png
+      - name: Preserve modeling receipts and sample outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sculta-v046-modeling-receipt
+          path: ${{ runner.temp }}/sculta-output
+          if-no-files-found: error
+          retention-days: 14

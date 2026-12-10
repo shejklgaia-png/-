@@ -468,3 +468,7 @@ geometry.json に任意 hierarchy={format:SERA_BLUEPRINT_HIERARCHY_V1,pivots:{ID
 
 ## 外部3D素材（Tripo等）の受入 V1
 [外部素材受入・加工手順](EXTERNAL_MODEL_INTAKE_ja.md) を参照。`external_glb_intake.py` で原本ハッシュと頂点接続グループ・面割当を記録する。外部素材は未承認候補であり、既存のQuad・R02・制作・審査・登録ゲートを維持する。
+
+
+## Sculta / Forma（補助造形エンジン）
+固定版導入と使用法: [Sculta導入](sculta/README_ja.md)。候補造形・レンダリング・形状検査用。Modesta/Blenderの正式四角面・原本比較工程を置換しない。
