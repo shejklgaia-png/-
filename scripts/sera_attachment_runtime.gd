@@ -25,6 +25,15 @@ func restore() -> void:
     frames.clear()
     leg_shift = Vector3.ZERO
 
+# Keep model-specific fitting in the same restore pass as other attachments.
+func translate_local(node: Node3D, delta: Vector3) -> void:
+    if delta.is_zero_approx():
+        return
+    if not originals.has(node):
+        originals[node] = node.position
+    node.position += delta
+
+
 func source_position(node: Node3D) -> Vector3:
     return originals.get(node,node.position)
 

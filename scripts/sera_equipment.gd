@@ -14,6 +14,9 @@ const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 var attachment_runtime := AttachmentRuntime.new()
+var modular_shield: Node3D
+var modular_left_forearm: Node3D
+var modular_left_hand: Node3D
 var preview_attachment_owners: Variant = null
 var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
@@ -272,6 +275,48 @@ func refresh_r24_motion() -> void:
                 needs_fit = true
     if needs_fit:
         attachment_runtime.apply(rig,self,owners,preview_attachment_owners is Dictionary)
+
+    _fit_modular_weapons()
+
+
+func _fit_modular_weapons() -> void:
+    var arms := current_for("arms")
+    if not ModularArmor.is_modular(arms):
+        return
+    var held_root: Node3D = rig.get("sword_bone") as Node3D
+    # The right grip reference is from the straight handle meshes in
+    # Standard.bbmodel. B shares A's socket. The drawn katana has its own.
+    var grip := Vector3(0.0, 4.0, 16.0) * MODEL_UNIT
+    if current_for("weapon_r") == "K":
+        held_root = rig.get("katana_drawn_bone") as Node3D
+        grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
+    if is_instance_valid(held_root):
+        var grip_before_attachments := attachment_runtime.source_position(held_root) + held_root.basis * grip
+        attachment_runtime.translate_local(held_root, ModularArmor.RIGHT_GRIP - grip_before_attachments)
+    if not is_instance_valid(modular_shield) or not two_handed_blocker("weapon_l").is_empty():
+        return
+    if not is_instance_valid(modular_left_forearm) or not is_instance_valid(modular_left_hand):
+        return
+    # Preserve the independently animated shield orientation. Bring its
+    # inside face (Standard shield local Y=3) onto the near gauntlet face.
+    var shield_bind := modular_shield.transform
+    shield_bind.origin = attachment_runtime.source_position(modular_shield)
+    var shield_inverse := (modular_left_hand.global_transform * shield_bind).affine_inverse()
+    var from_hand := shield_inverse * modular_left_hand.global_transform
+    var from_forearm := shield_inverse * modular_left_forearm.global_transform
+    var outer := -INF
+    for point in ModularArmor.shield_contacts(arms, "Hand_L"):
+        outer = maxf(outer, (from_hand * point).y)
+    for point in ModularArmor.shield_contacts(arms, "Forearm_L"):
+        var candidate := from_forearm * point
+        # Don't let boss-facing animation turn a distant thumb or panel
+        # outside the shield footprint into a contact.
+        if absf(candidate.x) <= 6.0 * MODEL_UNIT and absf(candidate.z) <= 4.0 * MODEL_UNIT:
+            outer = maxf(outer, candidate.y)
+    if not is_inf(outer):
+        var clearance := outer + 0.002 - 3.0 * MODEL_UNIT
+        attachment_runtime.translate_local(modular_shield, modular_shield.transform.basis.y * clearance)
+
 
 func options_for(slot: String) -> Array:
     if not SLOTS.has(slot):
@@ -1182,6 +1227,10 @@ func _install_bst_booster() -> void:
 func _install_modular_armor() -> void:
     if ModularArmor.install(rig, _add_mesh):
         _install_aria_exhaust()
+    modular_left_hand = rig.get_node_or_null(AttachmentRuntime.PATHS["weapon_l"]) as Node3D
+    if modular_left_hand != null:
+        modular_left_forearm = modular_left_hand.get_parent_node_3d()
+        modular_shield = modular_left_hand.get_node_or_null("Shield") as Node3D
 
 
 # The twin rear housings carry the same boost effect and timing as A.
