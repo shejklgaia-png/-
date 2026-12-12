@@ -2,6 +2,8 @@ extends RefCounted
 ## Single NEXUS_pose arm/leg clearance implementation shared by in-game NEXUS
 ## and Equipment Intake FULL BODY. Display-only: never edits authored clips,
 ## original meshes, a save profile, or combat physics.
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+
 const NEXUS_ARM_STEP_DEGREES: float = 1.5
 const NEXUS_SHOULDER_STEP_DEGREES: float = 0.2
 const NEXUS_SHOULDER_MAX_DEGREES: float = 3.2
@@ -129,8 +131,57 @@ func _nexus_boxes_overlap(a: Dictionary, b: Dictionary) -> bool:
             return false
     return true
 
+func _mesh_faces_in_rig(piece: MeshInstance3D) -> PackedVector3Array:
+    var faces := piece.mesh.get_faces()
+    var pose := sera_display_rig.global_transform.affine_inverse() * piece.global_transform
+    for i in range(faces.size()):
+        faces[i] = pose * faces[i]
+    return faces
+
+
+func _triangle_bounds(a: Vector3, b: Vector3, c: Vector3) -> AABB:
+    # Keep edge-on faces in the broad phase.
+    return AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.00001)
+
+
+func _region_faces(faces: PackedVector3Array, region: AABB) -> PackedInt32Array:
+    var candidates := PackedInt32Array()
+    for i in range(0, faces.size(), 3):
+        if region.intersects(_triangle_bounds(faces[i], faces[i + 1], faces[i + 2])):
+            candidates.append(i)
+    return candidates
+
+
+func _edges_hit_face(a: Vector3, b: Vector3, c: Vector3,
+        x: Vector3, y: Vector3, z: Vector3) -> bool:
+    return Geometry3D.segment_intersects_triangle(a, b, x, y, z) != null \
+        or Geometry3D.segment_intersects_triangle(b, c, x, y, z) != null \
+        or Geometry3D.segment_intersects_triangle(c, a, x, y, z) != null
+
+
+func _surfaces_cross(a: PackedVector3Array, b: PackedVector3Array, region: AABB) -> bool:
+    var lower_faces := _region_faces(b, region)
+    if lower_faces.is_empty():
+        return false
+    for i in _region_faces(a, region):
+        var a0 := a[i]
+        var a1 := a[i + 1]
+        var a2 := a[i + 2]
+        var bounds := _triangle_bounds(a0, a1, a2)
+        for j in lower_faces:
+            var b0 := b[j]
+            var b1 := b[j + 1]
+            var b2 := b[j + 2]
+            if not bounds.intersects(_triangle_bounds(b0, b1, b2)):
+                continue
+            if _edges_hit_face(a0, a1, a2, b0, b1, b2) \
+                    or _edges_hit_face(b0, b1, b2, a0, a1, a2):
+                return true
+    return false
+
+
 func _nexus_side_overlap_count(side: String, arms: Array,
-        leg_boxes: Array[Dictionary]) -> int:
+        leg_boxes: Array[Dictionary], refine_contact: bool) -> int:
     # Use a fast axis-aligned broadphase and an oriented narrowphase.
     var overlaps: int = 0
     for raw_piece in arms:
@@ -141,15 +192,27 @@ func _nexus_side_overlap_count(side: String, arms: Array,
             continue
         if not _nexus_arm_piece_on_side(piece, side):
             continue
-        var arm_box: AABB = _nexus_mesh_bounds_in_rig(piece).grow(NEXUS_ARM_CLEARANCE)
+        var arm_box: AABB = _nexus_mesh_bounds_in_rig(piece)
+        if not refine_contact:
+            arm_box = arm_box.grow(NEXUS_ARM_CLEARANCE)
+        var arm_faces := PackedVector3Array()
         var arm_obb: Dictionary = {}
         for leg_data in leg_boxes:
             if not arm_box.intersects(leg_data["aabb"]):
                 continue
             if arm_obb.is_empty():
                 arm_obb = _nexus_mesh_obb_in_rig(piece)
-            if _nexus_boxes_overlap(arm_obb, leg_data["obb"]):
-                overlaps += 1
+            if not _nexus_boxes_overlap(arm_obb, leg_data["obb"]):
+                continue
+            if refine_contact:
+                if arm_faces.is_empty():
+                    arm_faces = _mesh_faces_in_rig(piece)
+                if not leg_data.has("faces"):
+                    leg_data["faces"] = _mesh_faces_in_rig(leg_data["piece"])
+                var region := arm_box.intersection(leg_data["aabb"])
+                if not _surfaces_cross(arm_faces, leg_data["faces"], region):
+                    continue
+            overlaps += 1
     return overlaps
 
 func _fit_nexus_arms_to_lower_body() -> void:
@@ -165,6 +228,10 @@ func _fit_nexus_arms_to_lower_body() -> void:
     var selected_arms: String = str(sera_display_rig.call("get_equipment_selection", "arms"))
     var legs: Array = (choices.get(selected_legs, {}) as Dictionary).get("legs", [])
     var arms: Array = (choices.get(selected_arms, {}) as Dictionary).get("arms", [])
+    # A material batch on the modular armor can enclose two separate skirt
+    # plates with empty space between them. Count actual crossings before
+    # raising the arm for these meshes.
+    var refine_contact := ModularArmor.is_modular(selected_arms) or ModularArmor.is_modular(selected_legs)
     var leg_boxes: Array[Dictionary] = []
     for raw_piece in legs:
         if not raw_piece is MeshInstance3D:
@@ -172,13 +239,14 @@ func _fit_nexus_arms_to_lower_body() -> void:
         var piece: MeshInstance3D = raw_piece
         if piece.mesh != null and piece.is_visible_in_tree():
             leg_boxes.append({
+                "piece": piece,
                 "aabb": _nexus_mesh_bounds_in_rig(piece),
                 "obb": _nexus_mesh_obb_in_rig(piece)
             })
     if leg_boxes.is_empty():
         return
     for side in ["L", "R"]:
-        var original_contacts: int = _nexus_side_overlap_count(side, arms, leg_boxes)
+        var original_contacts: int = _nexus_side_overlap_count(side, arms, leg_boxes, refine_contact)
         if original_contacts == 0:
             continue # Keep EXACT original NEXUSpose on clear side.
         var best_contacts: int = original_contacts
@@ -192,7 +260,7 @@ func _fit_nexus_arms_to_lower_body() -> void:
                 float(step) * NEXUS_SHOULDER_STEP_DEGREES)
             var upper: float = float(step) * NEXUS_ARM_STEP_DEGREES
             _set_nexus_side_raise(side, shoulder, upper)
-            var contacts: int = _nexus_side_overlap_count(side, arms, leg_boxes)
+            var contacts: int = _nexus_side_overlap_count(side, arms, leg_boxes, refine_contact)
             if contacts < best_contacts:
                 best_contacts = contacts
                 best_step = step
