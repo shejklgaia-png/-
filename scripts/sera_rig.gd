@@ -677,8 +677,10 @@ func get_equipment_visible_meshes(slot: String) -> Array:
 
 
 func apply_armor_bind(slot: String, modular: bool) -> void:
-    var fitted: Dictionary = ModularArmor.HEAD_BIND if slot == "head" else ModularArmor.ARM_BIND
+    var fitted: Dictionary = ModularArmor.SLOT_BIND.get(slot, {})
     _set_equipment_bind_positions(fitted, modular)
+    if slot == "legs" and not _leg_hinge_constraints.is_empty():
+        _cache_leg_hinge_constraints()
 
 
 func apply_modular_shoulder_bind(fitted: bool) -> void:

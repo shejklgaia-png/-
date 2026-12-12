@@ -12,30 +12,53 @@ const REQUIRED := {
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
-# Local bind positions (metres) of the pre-fitted GLBs. Both shells use
-# the same neck/head joint and symmetrical arm lengths.
-const HEAD_BIND := {"Head": Vector3(0.0, 0.050, 0.0)}
-const ARM_BIND := {
-    "Forearm_L": Vector3(-0.255, 0.0, 0.0),
-    "Hand_L": Vector3(-0.278, 0.0, 0.0),
-    "Forearm_R": Vector3(0.255, 0.0, 0.0),
-    "Hand_R": Vector3(0.278, 0.0, 0.0),
+# Metres in the immediate parent frame, measured from H06/T04/A04/L05
+# and H07/T05/A05/L06/B04. These nine masters have identical mating pivots.
+# The game merges the authored elbow extension and the knee with the
+# adjacent articulated links. The mesh positions use the same roots.
+const HEAD_BIND := {
+    "Head": Vector3(0.0, 0.03640613, 0.0),
 }
-# Chest-local sockets for the White/ARIA torso and arm pairing. Keep the
-# articulated shoulder and the upper arm on the same rotational center.
+const TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.0, 0.24059701, 0.0316575),
+}
+const ARM_BIND := {
+    "Forearm_L": Vector3(-0.2443326, 0.0, 0.0),
+    "Hand_L": Vector3(-0.26908876, 0.0, 0.0),
+    "Forearm_R": Vector3(0.2443326, 0.0, 0.0),
+    "Hand_R": Vector3(0.26908876, 0.0, 0.0),
+}
+const LEG_BIND := {
+    "Waist": Vector3(0.0, 1.05102907, 0.0),
+    "Thigh_L": Vector3(-0.17411626, -0.00474863, 0.0),
+    "LowerLeg_L": Vector3(0.0, -0.24376277, 0.03482325),
+    "Foot_L": Vector3(0.0, -0.56825216, 0.03324038),
+    "Thigh_R": Vector3(0.17411626, -0.00474863, 0.0),
+    "LowerLeg_R": Vector3(0.0, -0.24376277, 0.03482325),
+    "Foot_R": Vector3(0.0, -0.56825216, 0.03324038),
+}
 const SHOULDER_BIND := {
-    "Shoulder_L": Vector3(-0.284, 0.160, 0.035),
-    "Shoulder_R": Vector3(0.284, 0.160, 0.035),
+    "Shoulder_L": Vector3(-0.26434014, 0.15037313, 0.075978),
     "UpperArm_L": Vector3.ZERO,
+    "Shoulder_R": Vector3(0.26434014, 0.15037313, 0.075978),
     "UpperArm_R": Vector3.ZERO,
 }
-# The GLBs store shoulder armor in the Standard clavicle's local frame,
-# with the shell center 110 mm outboard of that pivot. Undo that bake
-# when moving the pivot to the center of the modular shoulder.
-const SHOULDER_MESH_REBASE := {
-    "Shoulder_L": Vector3(0.110, 0.0, 0.0),
-    "Shoulder_R": Vector3(-0.110, 0.0, 0.0),
+const BACK_SOCKET := Vector3(0.0, 0.09180675, 0.20893951)
+# A modular arm on a standard torso keeps the standard hanger and clearance.
+const LEGACY_SHOULDER_MESH_OFFSET := {
+    "Shoulder_L": Vector3(-0.110, 0.0, 0.0),
+    "Shoulder_R": Vector3(0.110, 0.0, 0.0),
 }
+# Front mating faces of the legacy packs and the contact plane of the
+# original ARIA mount. A/B share the same authored BoosterBody geometry.
+const STOCK_BOOSTER_FIT_SCALE := 0.70
+const STOCK_BOOSTER_FACE := Vector3(0.0, 0.00655, 0.2587)
+const BST_STANDARD_FACE := Vector3(0.0, 0.156, 0.192)
+const BACK_CONTACT := Vector3(0.0, BACK_SOCKET.y, 0.143)
+
+const SLOT_BIND := {"head": HEAD_BIND, "torso": TORSO_BIND, "arms": ARM_BIND, "legs": LEG_BIND}
 static var _templates: Dictionary = {}
 static var _shield_contacts: Dictionary = {}
 
@@ -53,8 +76,28 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
         var parts: Dictionary = available.get(set_id, {})
         for piece: MeshInstance3D in parts.get("arms", []):
             var joint := String(piece.get_parent().name)
-            if SHOULDER_MESH_REBASE.has(joint):
-                piece.position = SHOULDER_MESH_REBASE[joint] if fitted else Vector3.ZERO
+            if LEGACY_SHOULDER_MESH_OFFSET.has(joint):
+                piece.position = Vector3.ZERO if fitted else LEGACY_SHOULDER_MESH_OFFSET[joint]
+                piece.basis = Basis.IDENTITY
+
+
+static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
+    # The covers sit over the common pivot, but the inherited legacy yaw
+    # swings their rear edges into the backpack. Follow lift and roll only.
+    var wide_collar := arms == "WHT" and torso == "ARIA"
+    var clearance := 0.036 if wide_collar else 0.020
+    var depth := -0.020 if wide_collar else 0.0
+    for piece: MeshInstance3D in parts:
+        var shoulder := piece.get_parent_node_3d()
+        var joint := String(shoulder.name)
+        if not LEGACY_SHOULDER_MESH_OFFSET.has(joint):
+            continue
+        var angles := shoulder.quaternion.get_euler()
+        angles.y = 0.0
+        var from_chest := shoulder.basis.inverse()
+        var side := -1.0 if joint.ends_with("_L") else 1.0
+        piece.position = from_chest * Vector3(side * clearance, 0.0, depth)
+        piece.basis = from_chest * Basis.from_euler(angles)
 
 
 static func shield_contacts(set_id: String, joint: String) -> PackedVector3Array:
@@ -140,11 +183,18 @@ static func install(rig: Node3D, register: Callable) -> bool:
         if not all_present:
             push_warning("SERA armor: Standard mount missing for " + set_id)
             continue
+        var rear: Node3D
+        if set_id == "ARIA":
+            rear = Node3D.new()
+            rear.name = "BOOSTER_ARIA"
+            rear.position = BACK_SOCKET
+            (bones["Chest"] as Node3D).add_child(rear)
         for part: Dictionary in parts:
-            var pivot: Node3D = bones[part["joint"]]
+            var pivot: Node3D = rear if part["slot"] == "booster" else bones[part["joint"]]
             var piece := MeshInstance3D.new()
             piece.name = set_id + "_" + part["label"]
             piece.mesh = part["geometry"]
+            piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
             piece.material_override = part["material"]
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)

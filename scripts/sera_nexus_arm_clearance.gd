@@ -4,6 +4,8 @@ extends RefCounted
 ## original meshes, a save profile, or combat physics.
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
+const POSE_JOINTS := ["Shoulder_L", "Shoulder_R", "UpperArm_L", "UpperArm_R", "Hand_R"]
+
 const NEXUS_ARM_STEP_DEGREES: float = 1.5
 const NEXUS_SHOULDER_STEP_DEGREES: float = 0.2
 const NEXUS_SHOULDER_MAX_DEGREES: float = 3.2
@@ -15,7 +17,7 @@ var nexus_arm_bones: Dictionary = {}
 var nexus_arm_rest_rotations: Dictionary = {}
 
 func fit(display_rig: Node3D, authored_rotations: Dictionary) -> void:
-    if display_rig == null or authored_rotations.size() != 4:
+    if display_rig == null or authored_rotations.size() != POSE_JOINTS.size():
         return
     sera_display_rig = display_rig
     nexus_arm_rest_rotations = authored_rotations.duplicate()
@@ -25,9 +27,29 @@ func fit(display_rig: Node3D, authored_rotations: Dictionary) -> void:
         var bone: Node3D = raw_bone
         if nexus_arm_rest_rotations.has(str(bone.name)):
             nexus_arm_bones[str(bone.name)] = bone
-    if nexus_arm_bones.size() != 4:
+    if nexus_arm_bones.size() != POSE_JOINTS.size():
         return
     _fit_nexus_arms_to_lower_body()
+    _fit_blade_to_modular_legs()
+
+func _fit_blade_to_modular_legs() -> void:
+    var arms: String = sera_display_rig.call("get_equipment_selection", "arms")
+    var legs: String = sera_display_rig.call("get_equipment_selection", "legs")
+    var weapon: String = sera_display_rig.call("get_equipment_selection", "weapon_r")
+    if not ModularArmor.is_modular(arms) or not ModularArmor.is_modular(legs) or weapon not in ["A", "B", "AMB"]:
+        return
+    # The authored modular hip sits farther out than the Standard hip. Swing
+    # the blade clear from the wrist so its grip and the shoulders
+    # stay on their sockets. This correction belongs to the exhibition pose.
+    var hand: Node3D = nexus_arm_bones["Hand_R"]
+    var frame := hand.get_parent_node_3d().global_basis.orthonormalized().inverse() \
+        * sera_display_rig.global_basis.orthonormalized()
+    var yaw := -5.0 if weapon == "AMB" else -15.0
+    var correction := Quaternion(Vector3.BACK, deg_to_rad(10.0)) \
+        * Quaternion(Vector3.UP, deg_to_rad(yaw))
+    var local_correction := (frame * Basis(correction) * frame.inverse()).get_rotation_quaternion()
+    hand.quaternion = (local_correction * (nexus_arm_rest_rotations["Hand_R"] as Quaternion)).normalized()
+
 
 func _restore_nexus_arm_pose() -> void:
     for name in nexus_arm_rest_rotations.keys():
@@ -216,7 +238,7 @@ func _nexus_side_overlap_count(side: String, arms: Array,
     return overlaps
 
 func _fit_nexus_arms_to_lower_body() -> void:
-    if sera_display_rig == null or nexus_arm_rest_rotations.size() != 4:
+    if sera_display_rig == null or nexus_arm_rest_rotations.size() != POSE_JOINTS.size():
         return
     # Always begin from the untouched NEXUSpose; no accumulated offsets.
     _restore_nexus_arm_pose()
