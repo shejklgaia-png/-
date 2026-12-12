@@ -10,11 +10,39 @@ const REQUIRED := {
     "WHT": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
 }
+# Measured from the authored closed right fist in the White/ARIA viewer.
+const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
 static var _templates: Dictionary = {}
+static var _shield_contacts: Dictionary = {}
 
 
 static func uses_standard_legs(set_id: String) -> bool:
     return set_id == "A" or SOURCES.has(set_id)
+
+
+static func is_modular(set_id: String) -> bool:
+    return SOURCES.has(set_id)
+
+
+static func shield_contacts(set_id: String, joint: String) -> PackedVector3Array:
+    if not _shield_contacts.has(set_id):
+        var by_joint: Dictionary = {}
+        for name in ["Hand_L", "Forearm_L"]:
+            var unique: Dictionary = {}
+            for part: Dictionary in _templates.get(set_id, []):
+                if part["joint"] != name:
+                    continue
+                var geometry: ArrayMesh = part["geometry"] as ArrayMesh
+                if geometry == null:
+                    continue
+                var surface := geometry.surface_get_arrays(0)
+                for vertex: Vector3 in surface[Mesh.ARRAY_VERTEX]:
+                    # Limit support to the hand and the distal forearm.
+                    if name == "Hand_L" or vertex.x <= -0.18:
+                        unique[vertex] = true
+            by_joint[name] = PackedVector3Array(unique.keys())
+        _shield_contacts[set_id] = by_joint
+    return _shield_contacts[set_id].get(joint, PackedVector3Array())
 
 
 static func _load_scene(path: String) -> Node3D:
