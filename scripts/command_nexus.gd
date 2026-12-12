@@ -3198,7 +3198,7 @@ func _pad_center() -> void:
     deck_material.metallic = 0.08
     deck_material.roughness = 0.82
     _pad_cylinder("NexusMaintenancePadBase", 1.85, 1.91, 0.15,
-        STAGE_RING_Y - 0.002, _mat(1))
+        STAGE_RING_Y - 0.010, _mat(1))
     _pad_cylinder("NexusMaintenancePadCenter", 1.36, 1.48, 0.30,
         STAGE_PAD_TOP, deck_material)
 
@@ -3229,10 +3229,16 @@ func _pad_center() -> void:
     light_ring.name = "NexusMaintenancePadLightRing"
     light_ring.mesh = annulus
     light_ring.position = SERA_STAGE_ORIGIN + Vector3.UP * STAGE_RING_Y
-    light_ring.material_override = _mat(5)
+    # The diffuser has a uniform color, with no reflected spot highlights.
+    var diffuser := StandardMaterial3D.new()
+    diffuser.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    diffuser.albedo_color = Color("#76dfe9")
+    light_ring.material_override = diffuser
     light_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     light_ring.set_meta("sera_preserve_authored_material", true)
-    light_ring.set_meta("sera_outline_role", "facility")
+    # Retain depth in the existing visible-ID pass without inking the lamp.
+    light_ring.set_meta("sera_outline_occluder_only", true)
+    light_ring.set_meta("sera_outline_emissive_protect", true)
     add_child(light_ring)
 
 
