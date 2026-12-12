@@ -900,6 +900,11 @@ func _update_foot_contacts(delta: float) -> void:
     # This tracks authored stride motion even if its root bob floats above
     # A's bind-pose floor; height correction itself still uses A's static sole.
     var effective_ground: float = minf(float(heights["L"]), float(heights["R"]))
+    if _v107_run() and v107.run176.active and v107.transition == 0:
+        # The four neighboring rotations can interpolate slightly below
+        # the baked sole. Lift only the visual rig, preserving flight.
+        var floor_y := EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+        position.y += maxf(0.0, floor_y - global_position.y - effective_ground)
     for side in ["L", "R"]:
         var gap: float = float(heights[side]) - effective_ground
         if not foot_contact_initialized:
@@ -1776,6 +1781,32 @@ func _apply_adaptive_run_pose() -> void:
     for side in range(2):
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
+func _plant_r176_support() -> void:
+    var heading := fposmod(rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y)), 360.0)
+    if heading <= 229.0 or heading >= 270.0 or v107.transition != 0 or combat_paused \
+            or blending_for < blend_duration or v107.speed_ratio < 0.80:
+        v107.run176.release()
+        return
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var hip: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot):
+            continue
+        var side := 0 if foot.name == &"Foot_L" else 1
+        var goal := v107.run176.anchor(side, heading, clip_time, foot.global_transform)
+        if goal.is_equal_approx(foot.global_transform):
+            continue
+        # Keep the current knee branch and shoe attitude. The native hinge
+        # solver bounds reach, without changing bone lengths or actor travel.
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        _fit_hinge_ankle_goal(chain, goal, (thigh_bind.inverse()*hip.quaternion).normalized(),
+            (knee_bind.inverse()*knee.quaternion).normalized())
+        foot.global_basis = goal.basis
+
 func _apply_native_r71_ankle_correction() -> void:
     # Port the low-speed R71 ankle heading rule and rear spacing as bounded
     # corrections on the live Standard skeleton, not a preview pose bank.
@@ -1787,7 +1818,9 @@ func _apply_native_r71_ankle_correction() -> void:
     var blend: float = clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
     var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
     var angle: float = absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
-    var rear: float = smoothstep(115.0,155.0,angle)*blend*native_correction_gain
+    # Rear spacing is already fitted per shoe in R17.6. Keep the
+    # independent low-speed clearance correction for partial input.
+    var rear: float = 0.0 if v107.run176.active else smoothstep(115.0,155.0,angle)*blend*native_correction_gain
     if slow < 0.0001 and rear < 0.0001 and _native_correction_idle():
         return
     var chain: Array[Node3D] = v107._chains(self)
@@ -1953,6 +1986,10 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
         return wanted
     if bird_transitions != null and bird_transitions.initialized:
         bird_transitions.cancel()
+    # Select before choosing the lead foot. Reach planning, playback and
+    # the exact START endpoint must read the very same equipped bank.
+    v107.run176.select_legs(str(equipment_handler.call("current_for", "legs")),
+        EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - v107_floor_y)
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
     return v107.motion_velocity(wanted, maximum, delta)
 
@@ -2666,6 +2703,9 @@ func _process(delta: float) -> void:
                 equipment_reaction_speed if current_clip == GUARD_REACTION_CLIP else 1.0))
         if _adaptive_run_active():
             run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.10))
+            if _v107_run() and v107.run176.active:
+                var degrees := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
+                playback_rate = RunSpeedPolicy.REFERENCE_SPEED / V107Motion.Run176.cycle_length(degrees)
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
         elif _v107_run():
             # START/STOP retain the authored transition behavior.
@@ -2765,7 +2805,7 @@ func _process(delta: float) -> void:
                 position.y = v107_floor_y
             elif str(equipment_handler.call("current_for","legs")) != "C":
                 equipment_handler.call("restore_run_contact_height")
-            if not _v107_run() or v107.transition == 0:
+            if not _v107_run() or (v107.transition == 0 and not v107.run176.active):
                 _update_foot_contacts(delta)
             if _bird_r71_run():
                 var run_mix: float = smoothstep(0.0,0.55,bird_r71_speed)*smoothstep(0.0,1.0,clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0))
@@ -2793,6 +2833,13 @@ func _process(delta: float) -> void:
             var target_forward: Vector3 = -player_node.global_basis.z
             var target_yaw: float = atan2(-target_forward.x, -target_forward.z)
             v107.present(self, delta, current_clip in RUN_CLIPS, target_yaw)
+            if current_clip in RUN_CLIPS and v107.run176.active:
+                # Use the final visual yaw, then emit contacts only once.
+                _plant_r176_support()
+                if v107.transition == 0:
+                    _update_foot_contacts(delta)
+            else:
+                v107.run176.release()
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
                 v107.apply_transition(self)
@@ -2937,7 +2984,10 @@ func _blended_run_pose(uid: String, t: float, stabilize_head: bool = true) -> Di
             "position":(idle["position"] as Vector3).lerp(sample["position"],weight),"scale":Vector3.ONE}
     if _v107_run():
         if v107.has_bone(uid):
-            return v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), t)
+            # Match the normalized phase used for the live contact anchor,
+            # independent of the duration of the legacy source track.
+            var phase_176 := clip_time if v107.run176.active else t
+            return v107.sample(uid, atan2(run_direction_smoothed.x, run_direction_smoothed.y), phase_176)
         # V107 moves equipped items through their existing hand parents.
         var idle_tracks: Dictionary = animations[WAIT_CLIP]["tracks"].get(uid, {})
         var idle_rotations: Array = idle_tracks.get("rotation", [])
