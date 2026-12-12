@@ -1,6 +1,8 @@
 extends RefCounted
 ## V116 sampled RUN playback; retain V107 native target tracking and planted turn controller.
 const Bank = preload("res://assets/sera_v116_motion_data.gd")
+const Run176 = preload("res://scripts/sera_r176_run.gd")
+var run176 := Run176.new()
 const FRAME_BYTES: int = 158
 const FLOOR_OFFSET: float = -0.03556323
 var data: PackedByteArray = Marshalls.base64_to_raw(Bank.DATA)
@@ -307,6 +309,8 @@ func _root(offset: int) -> Vector3:
         data.decode_s16(offset + 156)) * 0.001
 
 func sample(uid: String, angle: float, phase: float) -> Dictionary:
+    if run176.active:
+        return run176.sample(int(indices[uid]), angle, phase)
     var d: float = fposmod(angle / TAU, 1.0) * Bank.DIRECTIONS
     var p: float = fposmod(phase, 1.0) * Bank.PHASES
     var di: int = floori(d)
@@ -326,6 +330,7 @@ func sample(uid: String, angle: float, phase: float) -> Dictionary:
     return {"rotation": q, "position": pos, "scale": Vector3.ONE}
 
 func cancel() -> void:
+    run176.release()
     initialized = false
     velocity = Vector3.ZERO
     running = false
@@ -539,7 +544,7 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
         if bone != null:
             bone.quaternion = (Quaternion(Vector3.UP,deg_to_rad(twist[i]))*bone.quaternion).normalized()
 
-    # RUN already includes V111's approved sword-arm poses in the bank.
+    # RUN already includes its sword-arm pose in the selected bank.
     # On WAIT, the native turn still uses the authored idle arm chain:
     # reproduce V111's wrist extension in rig space after target twist.
     if not is_run:
