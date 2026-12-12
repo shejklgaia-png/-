@@ -387,7 +387,12 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
     if slot in ["head", "arms"] and current_for(slot) != set_id:
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id))
+    var previous_modular_mount := _uses_modular_shoulder_mount()
     selected[slot] = set_id
+    var fitted_modular_mount := _uses_modular_shoulder_mount()
+    if previous_modular_mount != fitted_modular_mount:
+        rig.call("apply_modular_shoulder_bind", fitted_modular_mount)
+        ModularArmor.set_shoulder_mesh_centers(available, fitted_modular_mount)
     _apply_part_visibility()
     refresh_r24_motion()
     if slot == "legs":
@@ -397,6 +402,10 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     if persist:
         _save_selection()
     return true
+
+func _uses_modular_shoulder_mount() -> bool:
+    return ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms"))
+
 
 func _apply_part_visibility() -> void:
     var left_reserved: bool = not two_handed_blocker("weapon_l").is_empty()

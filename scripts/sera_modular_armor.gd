@@ -21,6 +21,21 @@ const ARM_BIND := {
     "Forearm_R": Vector3(0.255, 0.0, 0.0),
     "Hand_R": Vector3(0.278, 0.0, 0.0),
 }
+# Chest-local sockets for the White/ARIA torso and arm pairing. Keep the
+# articulated shoulder and the upper arm on the same rotational center.
+const SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.284, 0.160, 0.035),
+    "Shoulder_R": Vector3(0.284, 0.160, 0.035),
+    "UpperArm_L": Vector3.ZERO,
+    "UpperArm_R": Vector3.ZERO,
+}
+# The GLBs store shoulder armor in the Standard clavicle's local frame,
+# with the shell center 110 mm outboard of that pivot. Undo that bake
+# when moving the pivot to the center of the modular shoulder.
+const SHOULDER_MESH_REBASE := {
+    "Shoulder_L": Vector3(0.110, 0.0, 0.0),
+    "Shoulder_R": Vector3(-0.110, 0.0, 0.0),
+}
 static var _templates: Dictionary = {}
 static var _shield_contacts: Dictionary = {}
 
@@ -31,6 +46,15 @@ static func uses_standard_legs(set_id: String) -> bool:
 
 static func is_modular(set_id: String) -> bool:
     return SOURCES.has(set_id)
+
+
+static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> void:
+    for set_id in SOURCES:
+        var parts: Dictionary = available.get(set_id, {})
+        for piece: MeshInstance3D in parts.get("arms", []):
+            var joint := String(piece.get_parent().name)
+            if SHOULDER_MESH_REBASE.has(joint):
+                piece.position = SHOULDER_MESH_REBASE[joint] if fitted else Vector3.ZERO
 
 
 static func shield_contacts(set_id: String, joint: String) -> PackedVector3Array:
