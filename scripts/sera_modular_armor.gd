@@ -158,3 +158,55 @@ static func install(rig: Node3D, register: Callable) -> bool:
         if set_id == "ARIA":
             aria_installed = true
     return aria_installed
+
+
+# Keep the handheld variants separate from SOURCES (arm/leg fit IDs).
+# Distances are in the animated Standard Sword / Shield frames.
+# Rear rails touch just beyond the A/B palm. Centre the shorter grip on
+# the Standard fist centre (z = 0.2181), relative to the Sword pivot (-14).
+const SHIELD_CONTACT := 0.262
+const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
+static var _hand_meshes: Dictionary = {}
+
+
+static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:
+    _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
+    _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
+
+
+static func _install_hand_part(pivot: Node3D, slot: String, label: String, register: Callable) -> void:
+    if pivot == null:
+        push_warning("Missing SERA hand mount: " + slot)
+        return
+    if not _hand_meshes.has(label):
+        var scene := _load_scene("res://models/modular/" + label + ".glb")
+        if scene == null:
+            push_warning("Missing SERA equipment: " + label)
+            return
+        var nodes := scene.find_children("*", "MeshInstance3D", true, false)
+        var source := nodes.front() as MeshInstance3D if not nodes.is_empty() else null
+        if source != null and source.mesh != null:
+            _hand_meshes[label] = source.mesh
+        scene.free()
+        if not _hand_meshes.has(label):
+            push_warning("Missing SERA equipment mesh: " + label)
+            return
+    var part := MeshInstance3D.new()
+    part.name = label
+    part.mesh = _hand_meshes[label]
+    # Keep the emissive materials on the imported mesh, including WR04 Edge_Light.
+    if slot == "weapon_r":
+        # White bevel (+X) leads the three strikes. Keep local -Y pointing toward the tip.
+        part.basis = Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled(Vector3.ONE * 1.62)
+        part.position = AMBER_GRIP
+    else:
+        part.basis = Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+        part.position.y = SHIELD_CONTACT - part.mesh.get_aabb().position.z
+    part.set_meta("sera_preserve_imported_mesh", true)
+    part.set_meta("sera_equipment_slot", slot)
+    part.set_meta("sera_equipment_set", "AMB")
+    part.set_meta("sera_graphics_outline_category", "part")
+    part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    part.visible = false
+    pivot.add_child(part)
+    register.call("AMB", slot, part)

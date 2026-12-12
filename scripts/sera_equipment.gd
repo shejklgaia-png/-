@@ -115,6 +115,7 @@ func setup(target_rig: Node3D) -> void:
     call("_install_bst_booster")
     call("_install_standard_lower_body_d")
     call("_install_modular_armor")
+    ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
     call("_restore_saved")
@@ -281,13 +282,29 @@ func refresh_r24_motion() -> void:
 
 func _fit_modular_weapons() -> void:
     var arms := current_for("arms")
+    if arms == "C" and preview_arm_adapter != null and preview_arm_adapter.get("valid"):
+        # F1 has a shallower palm. Keep these adjustments on the animated
+        # mount and restore them on every pose update / change of equipment.
+        if current_for("weapon_r") == "AMB":
+            var carrier := rig.get("sword_bone") as Node3D
+            if carrier != null:
+                var target := Vector3(0.125, -0.041, -0.015)
+                var grip_pos := attachment_runtime.source_position(carrier) + carrier.basis * ModularArmor.AMBER_GRIP
+                attachment_runtime.translate_local(carrier, target - grip_pos)
+        if current_for("weapon_l") == "AMB" and modular_shield != null and (
+                two_handed_blocker("weapon_l").is_empty()):
+            # F1 outer forearm rail reaches Y 0.2116 in the shield frame.
+            var shift := modular_shield.basis.y * (0.214 - ModularArmor.SHIELD_CONTACT)
+            attachment_runtime.translate_local(modular_shield, shift)
     if not ModularArmor.is_modular(arms):
         return
     var held_root: Node3D = rig.get("sword_bone") as Node3D
     # The right grip reference is from the straight handle meshes in
     # Standard.bbmodel. B shares A's socket. The drawn katana has its own.
     var grip := Vector3(0.0, 4.0, 16.0) * MODEL_UNIT
-    if current_for("weapon_r") == "K":
+    if current_for("weapon_r") == "AMB":
+        grip = ModularArmor.AMBER_GRIP
+    elif current_for("weapon_r") == "K":
         held_root = rig.get("katana_drawn_bone") as Node3D
         grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
     if is_instance_valid(held_root):
@@ -304,6 +321,8 @@ func _fit_modular_weapons() -> void:
     var shield_inverse := (modular_left_hand.global_transform * shield_bind).affine_inverse()
     var from_hand := shield_inverse * modular_left_hand.global_transform
     var from_forearm := shield_inverse * modular_left_forearm.global_transform
+    var amber := current_for("weapon_l") == "AMB"
+    # Distinguish the two raised pads from the recessed shell between them.
     var outer := -INF
     for point in ModularArmor.shield_contacts(arms, "Hand_L"):
         outer = maxf(outer, (from_hand * point).y)
@@ -311,10 +330,15 @@ func _fit_modular_weapons() -> void:
         var candidate := from_forearm * point
         # Don't let boss-facing animation turn a distant thumb or panel
         # outside the shield footprint into a contact.
-        if absf(candidate.x) <= 6.0 * MODEL_UNIT and absf(candidate.z) <= 4.0 * MODEL_UNIT:
+        if amber:
+            if absf(candidate.x) <= 0.43 and absf(candidate.z) <= 0.269:
+                var on_pad := absf(absf(candidate.x) - 0.123) <= 0.05 and absf(candidate.z) <= 0.17
+                outer = maxf(outer, candidate.y - (0.0 if on_pad else 0.045))
+        elif absf(candidate.x) <= 6.0 * MODEL_UNIT and absf(candidate.z) <= 4.0 * MODEL_UNIT:
             outer = maxf(outer, candidate.y)
     if not is_inf(outer):
-        var clearance := outer + 0.002 - 3.0 * MODEL_UNIT
+        var contact_y := ModularArmor.SHIELD_CONTACT if amber else 3.0 * MODEL_UNIT
+        var clearance := outer + 0.002 - contact_y
         attachment_runtime.translate_local(modular_shield, modular_shield.transform.basis.y * clearance)
 
 

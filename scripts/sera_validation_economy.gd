@@ -39,6 +39,7 @@ const STARTER_OWNED = {"GEN":2,"S1":1,"A1":1,"E1":1,"O1":1,"WIRE":12,"PIPE":13,"
 const STANDARD_RECIPE_VARIANTS = {
     "H06":"H01", "H07":"H01", "T04":"T01", "T05":"T01", "A04":"A01",
     "A05":"A01", "L05":"L01", "L06":"L01", "B04":"B01",
+    "WR04":"WR01", "WL03":"WL01",
 }
 # Four low counts, four mid counts, EP. Exact grades, not low-equivalent.
 const GEAR = {
