@@ -2601,7 +2601,7 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
     elif allow_combo_recovery and not resume_moving and not jump_playback \
             and equipment_handler != null \
             and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))) \
-            and str(equipment_handler.call("current_for", "weapon_r")) == "A" \
+            and str(equipment_handler.call("current_for", "weapon_r")) in ["A", "AMB"] \
             and absf((get_parent() as Node3D).global_position.y) <= 0.05:
         var index: int = [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP].find(current_clip)
         if index >= 0 and animations.has(COMBO_RECOVERY.CLIPS[index]):

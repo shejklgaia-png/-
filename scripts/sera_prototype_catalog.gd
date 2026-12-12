@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "T01", "T02", "T03", "T04", "T05", "A01", "A02", "A03", "A04", "A05", "L01", "L02", "L03", "L04", "L05", "L06", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "T01", "T02", "T03", "T04", "T05", "A01", "A02", "A03", "A04", "A05", "L01", "L02", "L03", "L04", "L05", "L06", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
@@ -72,12 +72,18 @@ const PROTOTYPES = {
     "WR03": {"name": "カタナ", "slot": "weapon_r",
         "rig_set": "K", "source_model": "models/core/Katana.bbmodel",
         "description": "実装済み右手武器モデル"},
+    "WR04": {"name": "メカニカルソード", "slot": "weapon_r",
+        "rig_set": "AMB", "source_model": "models/modular/WR04.bbmodel",
+        "description": "白い外装と琥珀色の発光部を持つソード。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
     "WL02": {"name": "強化シールド", "slot": "weapon_l",
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み左手武器モデル"},
+    "WL03": {"name": "メカニカルシールド", "slot": "weapon_l",
+        "rig_set": "AMB", "source_model": "models/modular/WL03.bbmodel",
+        "description": "白い外装と琥珀色の発光部を持つシールド。基礎性能は標準型と共通。"},
     "H06": {"name": "セラホワイト 頭部", "slot": "head",
         "rig_set": "WHT", "source_model": "models/modular/H06.bbmodel",
         "description": "標準骨格対応。部位単位で換装可能。"},

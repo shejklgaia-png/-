@@ -131,6 +131,26 @@
       "source_sha256": "33311fecd3289da861ed44f0644ef5dbc3ac1218d842e90ee03742c12c1c8886",
       "runtime_sha256": "9682c92956b1ed441f72449cf7496ce04b620d9c525a518ba61d95d7a13e7009",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR04": {
+      "blueprint": "WR04",
+      "slot": "weapon_r",
+      "rig_set": "AMB",
+      "source": "models/modular/WR04.bbmodel",
+      "runtime": "models/modular/SERA_Sword_1000T.glb",
+      "source_sha256": "07a2f5f21eb8195d75cf96b2cebee16ac2c57a5c248bf34d8875d6c58806f55c",
+      "runtime_sha256": "c59c305b8172baa826b8063ec6141247e36920c67f1ae97ab5dd59fe30030106",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WL03": {
+      "blueprint": "WL03",
+      "slot": "weapon_l",
+      "rig_set": "AMB",
+      "source": "models/modular/WL03.bbmodel",
+      "runtime": "models/modular/SERA_Shield_1000T.glb",
+      "source_sha256": "c12490dc04244386d523fd9d609ba2d20e47c2ad791b782f61f187cf46f8bf84",
+      "runtime_sha256": "815c4bfc1131a33dec894ed67044ceddc8607e0f5531e95140c94bc2d5701fda",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {
