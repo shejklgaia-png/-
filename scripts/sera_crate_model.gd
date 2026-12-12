@@ -700,16 +700,20 @@ static func _create_legacy_model() -> Node3D:
     _make_arms(robot)
     return robot
 
-# Original Modesta/Texsta GLB. Keep every imported mesh, material, local
-# transform and parent exactly as authored; the only visual transform is
-# a single outer coordinate conversion shared by the entire model.
-const V17_MODEL_PATH := "res://assets/crate/crate_v17_2.glb"
-# The identical Git blob is also shipped as raw data for Android/editor
-# installations where the .glb import/remap is absent or incomplete.
-const V17_RAW_PATH := "res://assets/crate/crate_v17_2.bin"
-static var _v17_runtime_scene: PackedScene
-const V17_SCALE := 2.25
-const V17_BOTTOM := 0.00591582
+# The runtime GLB ships as raw data on all platforms. This keeps Android's
+# GitSync setup independent of desktop import caches and uses one payload.
+const R2_RAW_PATH := "res://assets/crate/crate_r2.bin"
+const R2_SCALE := 2.25
+# R2 tread pitch-line loop (661.09 design units at 0.89852548 m / 416).
+const R2_TREAD_LOOP_METERS := 1.42789653
+const R2_JOINTS := [
+    "NeckYaw", "NeckPitch", "ShoulderJointL", "ShoulderJointR",
+    "ElbowJointL", "ElbowJointR", "WristJointL", "WristJointR",
+    "ClawUpperAL", "ClawUpperBL", "ClawLowerL",
+    "ClawUpperAR", "ClawUpperBR", "ClawLowerR",
+]
+static var _r2_runtime_scene: PackedScene
+
 
 static func _control(parent: Node3D, label: String) -> Node3D:
     var control := Node3D.new()
@@ -718,86 +722,55 @@ static func _control(parent: Node3D, label: String) -> Node3D:
     return control
 
 
-static func _complete_v17(model: Node3D) -> bool:
-    if model == null:
-        return false
-    var count: int = 1 if model is MeshInstance3D else 0
-    count += model.find_children("*", "MeshInstance3D", true, false).size()
-    return count >= 183 and model.find_child("TrackL", true, false) != null and (
-        model.find_child("TrackR", true, false) != null)
-
-
 static func _own_descendants(root: Node, parent: Node) -> void:
     for child in parent.get_children():
         child.owner = root
         _own_descendants(root, child)
 
 
-static func _raw_v17() -> Node3D:
-    if _v17_runtime_scene != null:
-        return _v17_runtime_scene.instantiate() as Node3D
-    if not FileAccess.file_exists(V17_RAW_PATH):
-        return null
-    var data := FileAccess.get_file_as_bytes(V17_RAW_PATH)
+static func _instantiate_r2() -> Node3D:
+    if _r2_runtime_scene != null:
+        return _r2_runtime_scene.instantiate() as Node3D
+    var data := FileAccess.get_file_as_bytes(R2_RAW_PATH)
     if data.is_empty():
         return null
-    var doc := GLTFDocument.new()
+    var document := GLTFDocument.new()
     var state := GLTFState.new()
-    var err := doc.append_from_buffer(data, "res://assets/crate/", state)
+    var err := document.append_from_buffer(data, "res://assets/crate/", state)
     if err != OK:
-        push_error("CRATE raw GLB decode: " + error_string(err))
+        push_error("CRATE R2 raw GLB decode: " + error_string(err))
         return null
-    var node := doc.generate_scene(state) as Node3D
-    if not _complete_v17(node):
-        if node != null:
-            node.free()
+    var model := document.generate_scene(state) as Node3D
+    if model == null:
         return null
-    # Cache the generated hierarchy once per process; each actor still
-    # gets independent transforms while immutable mesh resources are shared.
-    _own_descendants(node, node)
+    var rig := model.find_child("Skeleton3D", true, false) as Skeleton3D
+    var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+    var sensor := model.find_child("LightBar", true, false) as MeshInstance3D
+    if rig == null or player == null or sensor == null or not player.has_animation(&"Drive"):
+        model.free()
+        return null
+    for label: String in R2_JOINTS:
+        if rig.find_bone(label) < 0:
+            push_error("CRATE R2 missing joint: " + label)
+            model.free()
+            return null
+    _own_descendants(model, model)
     var packed := PackedScene.new()
-    if packed.pack(node) == OK:
-        _v17_runtime_scene = packed
-    return node
+    if packed.pack(model) == OK:
+        _r2_runtime_scene = packed
+    return model
 
 
-static func _instantiate_v17() -> Node3D:
-    # Android first uses the immutable raw payload, not a possibly stale
-    # editor-generated .import remap. Desktop normally uses native import.
-    if OS.has_feature("android"):
-        var raw := _raw_v17()
-        if raw != null:
-            return raw
-    if ResourceLoader.exists(V17_MODEL_PATH, "PackedScene"):
-        var scene := load(V17_MODEL_PATH) as PackedScene
-        if scene != null:
-            var imported := scene.instantiate() as Node3D
-            if _complete_v17(imported):
-                return imported
-            if imported != null:
-                imported.free()
-    return _raw_v17()
-
-
-# The original V17.2 GLB defines the front optical sensor as LightBar,
-# separate from the black Visor, seals, and rear PackLight meshes.
-# Keep its geometry and native depth, but protect the emissive face from ink.
 static func _style_front_sensor(model: Node3D) -> void:
     var sensor := model.find_child("LightBar", true, false) as MeshInstance3D
-    if sensor == null or sensor.mesh == null:
-        return
     var mat := StandardMaterial3D.new()
     mat.resource_name = "CRATE_FrontSensor_Cyan"
     mat.albedo_color = Color("#62DCFF")
     mat.emission_enabled = true
     mat.emission = Color("#62DCFF")
     mat.emission_energy_multiplier = 1.6
-    mat.metallic = 0.0
     mat.roughness = 0.45
-    mat.no_depth_test = false
     sensor.material_override = mat
-    # No outline ID of its own, but retain opaque depth as protected
-    # emission (role 7) so adjacent armor ink cannot cover the sensor.
     sensor.set_meta("sera_skip_common_id_outline", true)
     sensor.set_meta("sera_outline_emissive_protect", true)
 
@@ -807,82 +780,103 @@ static func create_model() -> Node3D:
     robot.name = "CRATE"
     robot.set_meta("sera_outline_role", "crate")
     robot.set_meta("sera_graphics_outline_category", "character")
-    robot.set_meta("sera_crate_model_version", "V17.2")
+    robot.set_meta("sera_crate_model_version", "R2")
+    # These controls are consumed by the existing facility gestures.
+    _control(robot, "HeadPivot")
+    var left := _control(robot, "LeftArmPivot")
+    var right := _control(robot, "RightArmPivot")
+    _control(left, "WristPivot")
+    _control(right, "WristPivot")
+
     var visual := Node3D.new()
     visual.name = "AuthoredVisual"
+    visual.rotation.y = PI
+    visual.scale = Vector3.ONE * R2_SCALE
     robot.add_child(visual)
-    visual.transform = Transform3D(
-        Basis(Vector3.UP, PI).scaled(Vector3.ONE * V17_SCALE),
-        Vector3(0.0, -V17_BOTTOM * V17_SCALE, 0.0))
-    var model := _instantiate_v17()
+    var model := _instantiate_r2()
     if model == null:
-        push_error("CRATE V17.2 original asset unavailable; no substitute used")
-        # Preserve the controller contract even on a damaged installation.
-        model = Node3D.new()
+        push_error("CRATE R2 original asset unavailable")
         var notice := Label3D.new()
         notice.text = "CRATE / MODEL LOAD ERROR"
         notice.position.y = 0.5
         notice.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        model.add_child(notice)
+        robot.add_child(notice)
+        return robot
     visual.add_child(model)
-    # Explicitly opt out of common mesh/material rewriting; the portal uses
-    # the same native imported mesh surfaces, normals, UVs and materials.
-    for node in model.find_children("*", "MeshInstance3D", true, false):
-        node.set_meta("sera_preserve_imported_mesh", true)
-    if model is MeshInstance3D:
-        model.set_meta("sera_preserve_imported_mesh", true)
+    for mesh in model.find_children("*", "MeshInstance3D", true, false):
+        mesh.set_meta("sera_preserve_imported_mesh", true)
+        mesh.set_meta("sera_outline_share_skin", true)
     _style_front_sensor(model)
-    # Legacy controls are data-only siblings, never parents of model parts.
-    var head := _control(robot, "HeadPivot")
-    var left := _control(robot, "LeftArmPivot")
-    var right := _control(robot, "RightArmPivot")
-    var lw := _control(left, "WristPivot")
-    var rw := _control(right, "WristPivot")
-    var bindings: Dictionary = {}
-    for label in ["NeckYaw", "NeckPitch", "ShoulderJointR",
-            "ShoulderJointL", "WristJointR", "WristJointL"]:
-        var joint := model.find_child(label, true, false) as Node3D
-        if joint == null:
-            push_error("CRATE V17.2 missing joint: " + label)
-            continue
-        bindings[label] = {"node": joint, "rest": joint.basis}
-    robot.set_meta("sera_crate_joint_bindings", bindings)
-    # Never substitute the legacy silhouette if a joint is missing.
+
+    var rig := model.find_child("Skeleton3D", true, false) as Skeleton3D
+    var joints := {}
+    for label: String in R2_JOINTS:
+        joints[label] = rig.find_bone(label)
+    robot.set_meta("sera_crate_rig", rig)
+    robot.set_meta("sera_crate_joint_bindings", joints)
+    var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+    player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    robot.set_meta("sera_crate_tread_player", player)
+    robot.set_meta("sera_crate_tread_phase", 0.0)
+    apply_work_pose(robot)
+    for side in ["L", "R"]:
+        _drive_joint(rig, joints, "ClawUpperA" + side, Vector3.RIGHT, 3.0)
+        _drive_joint(rig, joints, "ClawUpperB" + side, Vector3.RIGHT, 3.0)
+        _drive_joint(rig, joints, "ClawLower" + side, Vector3.RIGHT, -3.48)
     return robot
 
 
-static func _drive_joint(bindings: Dictionary, label: String,
-        axis: Vector3, angle: float) -> void:
-    if not bindings.has(label):
-        return
-    var binding: Dictionary = bindings[label]
-    var joint := binding["node"] as Node3D
-    if is_instance_valid(joint):
-        var rest: Basis = binding["rest"]
-        joint.basis = rest * Basis(axis, angle)
+static func _drive_joint(rig: Skeleton3D, joints: Dictionary, label: String,
+        axis: Vector3, degrees: float) -> void:
+    var bone: int = joints[label]
+    var rest := rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+    rig.set_bone_pose_rotation(bone, rest * Quaternion(axis, deg_to_rad(degrees)))
 
 
 static func apply_work_pose(robot: Node3D) -> void:
-    if not is_instance_valid(robot) or not robot.has_meta("sera_crate_joint_bindings"):
+    if not is_instance_valid(robot) or not robot.has_meta("sera_crate_rig"):
         return
+    var rig := robot.get_meta("sera_crate_rig") as Skeleton3D
     var joints: Dictionary = robot.get_meta("sera_crate_joint_bindings")
     var head := robot.get_node("HeadPivot") as Node3D
     var left := robot.get_node("LeftArmPivot") as Node3D
     var right := robot.get_node("RightArmPivot") as Node3D
-    var lw := left.get_node("WristPivot") as Node3D
-    var rw := right.get_node("WristPivot") as Node3D
-    # Blender authored Z yaw / X pitch / Y wrist become Godot Y/X/Z.
-    # Only rotate the original mechanical axes, using the source's
-    # documented sweep ranges. Ignore legacy unsupported head roll.
-    _drive_joint(joints, "NeckYaw", Vector3.UP,
-        clampf(head.rotation.y, -PI / 6.0, PI / 6.0))
-    _drive_joint(joints, "NeckPitch", Vector3.RIGHT,
-        clampf(-head.rotation.x, -deg_to_rad(25.0), deg_to_rad(25.0)))
-    _drive_joint(joints, "ShoulderJointR", Vector3.RIGHT,
-        clampf(-left.rotation.x, -PI / 4.0, PI / 4.0))
-    _drive_joint(joints, "ShoulderJointL", Vector3.RIGHT,
-        clampf(-right.rotation.x, -PI / 4.0, PI / 4.0))
-    _drive_joint(joints, "WristJointR", Vector3.FORWARD,
-        clampf(lw.rotation.z, -PI / 2.0, PI / 2.0))
-    _drive_joint(joints, "WristJointL", Vector3.FORWARD,
-        clampf(rw.rotation.z, -PI / 2.0, PI / 2.0))
+    _drive_joint(rig, joints, "NeckYaw", Vector3.UP,
+        clampf(rad_to_deg(head.rotation.y), -30.0, 30.0))
+    _drive_joint(rig, joints, "NeckPitch", Vector3.RIGHT,
+        clampf(rad_to_deg(-head.rotation.x), -9.0, 9.0))
+    # The 180-degree visual conversion maps game left to source R.
+    _pose_arm(rig, joints, left, "R", -8.0)
+    _pose_arm(rig, joints, right, "L", 8.0)
+
+
+static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
+        side: String, rest_wrist: float) -> void:
+    var shoulder := clampf(2.0 - rad_to_deg(control.rotation.x), -12.0, 10.0)
+    var elbow := maxf(-9.0, -22.0 - shoulder)
+    var wrist := control.get_node("WristPivot") as Node3D
+    _drive_joint(rig, joints, "ShoulderJoint" + side, Vector3.RIGHT, shoulder)
+    _drive_joint(rig, joints, "ElbowJoint" + side, Vector3.RIGHT, elbow)
+    _drive_joint(rig, joints, "WristJoint" + side, Vector3.BACK,
+        clampf(rest_wrist - rad_to_deg(wrist.rotation.z), -90.0, 90.0))
+
+
+static func advance_treads(robot: Node3D, motion: Vector3) -> void:
+    if motion.is_zero_approx() or not robot.has_meta("sera_crate_tread_player"):
+        return
+    var player := robot.get_meta("sera_crate_tread_player") as AnimationPlayer
+    # Position deltas are in the route's coordinates, like the actor basis.
+    # Reverse when backing away from a work terminal and stop with the actor.
+    var forward := -robot.transform.basis.z.normalized()
+    var distance := Vector2(motion.x, motion.z).length()
+    if motion.dot(forward) < 0.0:
+        distance = -distance
+    var circumference := R2_TREAD_LOOP_METERS * R2_SCALE * absf(robot.scale.x)
+    if circumference <= 0.0:
+        return
+    var phase := fposmod(float(robot.get_meta("sera_crate_tread_phase")) +
+        distance / circumference, 1.0)
+    robot.set_meta("sera_crate_tread_phase", phase)
+    if not player.is_playing():
+        player.play(&"Drive")
+    player.seek(phase * player.current_animation_length, true, true)
