@@ -298,9 +298,6 @@ var nexus_room_motion
 var sera_display_stand: Node3D
 var sera_display_rig: Node3D
 var sera_original_transform: Transform3D
-# Exhibition-only NEXUSpose correction, not a modification to authored clips.
-var nexus_arm_bones: Dictionary = {}
-var nexus_arm_rest_rotations: Dictionary = {}
 var customize_glow_quad: MeshInstance3D
 var customize_entrance_tween: Tween # Shared by forward and reverse exhibit motions.
 var customize_transition_start_camera_pose: Transform3D = Transform3D.IDENTITY
@@ -346,17 +343,8 @@ const CUSTOMIZE_ENTRANCE_SECONDS: float = 0.14
 const CUSTOMIZE_RETRACTION_SECONDS: float = 0.14
 const CUSTOMIZE_BOTTOM_GAP_PIXELS: float = 10.0
 const CUSTOMIZE_PREVIEW_ROTATION_SAMPLES: int = 16
-const NexusArmClearance = preload("res://scripts/sera_nexus_arm_clearance.gd")
+const NexusExhibitPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
 const NEXUS_POSE_NAMES: Array[String] = ["NEXUS_pose", "NEXUSpose"]
-# Search outward/upward in small discrete increments, stopping at the first
-# actual visible-mesh clearance. Shoulder motion is deliberately much smaller.
-const NEXUS_ARM_STEP_DEGREES: float = 1.5
-const NEXUS_SHOULDER_STEP_DEGREES: float = 0.2
-const NEXUS_SHOULDER_MAX_DEGREES: float = 3.2
-const NEXUS_ARM_MAX_STEPS: int = 16 # max upper-arm lift is 24 degrees
-const NEXUS_ARM_CLEARANCE: float = 0.018
-# NEXUSpose lives inside the already-loaded canonical SERA rig.
-# No independent file search is necessary; exported builds use its embedded snapshot.
 const CUSTOMIZE_DRAG_FULL_TURN: float = TAU
 
 const CAMERA_TRANSITION_SECONDS: float = 0.18
@@ -3274,33 +3262,35 @@ func _sera_display() -> void:
             if arm_angles.has(bone.name):
                 bone.quaternion = bone.quaternion * Quaternion(
                     Vector3.BACK, deg_to_rad(float(arm_angles[bone.name])))
-    _remember_nexus_arm_rest_pose(rig)
-    _fit_nexus_arms_to_lower_body()
+    _apply_baked_nexus_pose()
     _capture_sera_silhouette(rig)
     # No depth-hull, GPU ribbon or stencil comparison meshes are created:
     # they would be a second outline pipeline beside the canonical RGB ID.
 
-func _remember_nexus_arm_rest_pose(rig: Node3D) -> void:
-    # Called only once, immediately AFTER applying the authored NEXUSpose.
-    # Its original rotations remain the reference for every equipment swap.
-    nexus_arm_bones.clear()
-    nexus_arm_rest_rotations.clear()
-    var arm_names := NexusArmClearance.POSE_JOINTS
-    var bones: Dictionary = rig.get("bones")
-    for raw_bone in bones.values():
-        var bone: Node3D = raw_bone
-        if arm_names.has(str(bone.name)):
-            nexus_arm_bones[str(bone.name)] = bone
-            nexus_arm_rest_rotations[str(bone.name)] = bone.quaternion
-
-func _fit_nexus_arms_to_lower_body() -> void:
-    if sera_display_rig == null or nexus_arm_rest_rotations.size() != NexusArmClearance.POSE_JOINTS.size():
+func _apply_baked_nexus_pose() -> void:
+    var rig := sera_display_rig
+    if not is_instance_valid(rig):
         return
-    # Exactly the same solver as Equipment Intake's FULL BODY viewer.
-    NexusArmClearance.new().fit(sera_display_rig, nexus_arm_rest_rotations)
-    var handler: RefCounted = sera_display_rig.get("equipment_handler")
-    if handler != null:
-        handler.call("refresh_r24_motion")
+    var handler: RefCounted = rig.get("equipment_handler")
+    var leg_set: String = rig.call("get_equipment_selection", "legs")
+    if handler == null or not NexusExhibitPose.LEGS.has(leg_set):
+        return
+    var baked: Dictionary = NexusExhibitPose.LEGS[leg_set]
+    var rotation_by_leg: Dictionary = baked["rotations"]
+    handler.get("attachment_runtime").call("restore")
+    var arm_adapter: RefCounted = handler.get("preview_arm_adapter")
+    if arm_adapter != null:
+        arm_adapter.call("restore_weapon_mounts")
+    var bones: Dictionary = rig.get("bones")
+    for bone: Node3D in bones.values():
+        var joint_name := String(bone.name)
+        if rotation_by_leg.has(joint_name):
+            bone.quaternion = rotation_by_leg[joint_name]
+        elif NexusExhibitPose.UPPER.has(joint_name):
+            bone.quaternion = NexusExhibitPose.UPPER[joint_name]
+    rig.position.y = baked["stand_offset_y"]
+    sera_original_transform.origin.y = rig.position.y
+    handler.call("refresh_r24_motion")
 
 
 func _apply_nexus_pose(rig: Node3D) -> bool:
@@ -4692,8 +4682,7 @@ func _choose_customization_part(choice: String) -> void:
     _refresh_equipment_controls()
     _refresh_single_part_preview(slot)
     _sync_customization_part_glow()
-    if slot == "legs" or slot == "arms" or slot == "torso":
-        _fit_nexus_arms_to_lower_body()
+    _apply_baked_nexus_pose()
     _capture_sera_silhouette(sera_display_rig)
     _update_projected_silhouettes()
     outline.queue_redraw()
@@ -5727,7 +5716,7 @@ func _apply_system_equipment() -> void:
         sera_display_rig.call("set_equipment_selection", part, selected)
     EquipmentPaint.apply_to_rig(sera_display_rig)
     _refresh_equipment_controls()
-    _fit_nexus_arms_to_lower_body()
+    _apply_baked_nexus_pose()
     _capture_sera_silhouette(sera_display_rig)
     _update_projected_silhouettes()
     outline.queue_redraw()

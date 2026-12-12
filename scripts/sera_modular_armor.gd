@@ -60,7 +60,6 @@ const BACK_CONTACT := Vector3(0.0, BACK_SOCKET.y, 0.143)
 
 const SLOT_BIND := {"head": HEAD_BIND, "torso": TORSO_BIND, "arms": ARM_BIND, "legs": LEG_BIND}
 static var _templates: Dictionary = {}
-static var _shield_contacts: Dictionary = {}
 
 
 static func uses_standard_legs(set_id: String) -> bool:
@@ -98,27 +97,6 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> vo
         var side := -1.0 if joint.ends_with("_L") else 1.0
         piece.position = from_chest * Vector3(side * clearance, 0.0, depth)
         piece.basis = from_chest * Basis.from_euler(angles)
-
-
-static func shield_contacts(set_id: String, joint: String) -> PackedVector3Array:
-    if not _shield_contacts.has(set_id):
-        var by_joint: Dictionary = {}
-        for name in ["Hand_L", "Forearm_L"]:
-            var unique: Dictionary = {}
-            for part: Dictionary in _templates.get(set_id, []):
-                if part["joint"] != name:
-                    continue
-                var geometry: ArrayMesh = part["geometry"] as ArrayMesh
-                if geometry == null:
-                    continue
-                var surface := geometry.surface_get_arrays(0)
-                for vertex: Vector3 in surface[Mesh.ARRAY_VERTEX]:
-                    # Limit support to the hand and the distal forearm.
-                    if name == "Hand_L" or vertex.x <= -0.18:
-                        unique[vertex] = true
-            by_joint[name] = PackedVector3Array(unique.keys())
-        _shield_contacts[set_id] = by_joint
-    return _shield_contacts[set_id].get(joint, PackedVector3Array())
 
 
 static func _load_scene(path: String) -> Node3D:
