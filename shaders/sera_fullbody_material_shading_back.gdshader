@@ -6,6 +6,7 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 
 uniform sampler2D source_texture : source_color, filter_nearest, repeat_disable;
 uniform vec4 source_tint : source_color = vec4(1.0);
+uniform bool character_cel = false;
 uniform int material_hint = 0; // 1 external shell, 2 joint/mechanism
 uniform bool iris_palette = false; // HEAD D's authored 16x16 multicolor atlas
 uniform bool force_armor = false; // any single-color source is armor ONLY
@@ -47,6 +48,7 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
 }
 
 #include "res://shaders/sera_surface_wear.gdshaderinc"
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 
 void fragment() {
     vec3 pixel_color = texture(source_texture,
@@ -129,6 +131,11 @@ void fragment() {
     vec4 wear_result = (kind == 2 || lens_emissive || material_hint == 3) ? vec4(original, 1.0) : sera_surface_wear(original);
     original = wear_result.rgb;
     vec3 shaded = original * multiplier;
+    if (character_cel && kind != 2 && levels >= 2) {
+        float alloy = mix(0.32, max(finish.y, 0.0), finish.y >= 0.0 ? mask : 0.0);
+        float gloss = mix(1.0, 1.65 * (1.0 - finish.x), finish.x >= 0.0 ? mask : 0.0);
+        shaded = sera_armor_cel(original, flat_normal, alloy, gloss, wear_result.a, baked_palette);
+    }
     // Existing renderer is unshaded: explicit stylized highlight, not PBR.
     if (finish.x >= 0.0 || finish.y >= 0.0) {
         float roughness = finish.x < 0.0 ? 0.65 : finish.x;
