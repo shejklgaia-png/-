@@ -60,6 +60,11 @@ const GATE_SCALE: float = 1.35
 const SYSTEM_CONSOLE_ORIGIN: Vector3 = Vector3(-1.70, 0.0, 2.00)
 const TRAINING_CONSOLE_ORIGIN: Vector3 = Vector3(1.75, 0.0, 2.00)
 const SERA_STAGE_ORIGIN: Vector3 = Vector3(0.0, 0.0, -4.75)
+const STAGE_PAD_TOP: float = 0.41
+const STAGE_RING_Y: float = 0.312
+const STAGE_RING_INNER: float = 1.58
+const STAGE_RING_OUTER: float = 1.76
+const STAGE_RADIAL_SEGMENTS: int = 96
 
 var batch_data: Dictionary = {}
 var _nexus_batch_roles: Dictionary = {}
@@ -446,7 +451,6 @@ func _ready() -> void:
     _load_nexus_ambience()
     _environment()
     _module("hangar_shell", Vector3.ZERO)
-    _module("maintenance_pad", Vector3(0.0, 0.0, -4.75))
     _module("maintenance_canopy", Vector3(0.0, 8.0, -8.95))
     _module("deployment_gate", GATE_ORIGIN, _gate_facing_yaw(), GATE_SCALE)
     _module("archive_mezzanine", Vector3(-4.95, 0.0, -9.90))
@@ -1555,14 +1559,11 @@ func _nexus_practical_lights() -> void:
             _nexus_fixture_spot(rotor, "CanopyOptic", local_at + Vector3(0, -0.10, 0),
                 Vector3(-local_at.x * 0.35, -1.0, -local_at.z * 0.35),
                 cyan, 0.95, 7.5, 62.0)
-    for part in Modules.MODULES["maintenance_pad"]:
-        if str(part[0]) not in ["Maintenance luminous blue outer perimeter 0",
-                "Maintenance luminous blue outer perimeter 6"]:
-            continue
-        var offset := _nexus_fixture_center(part)
-        _nexus_fixture_spot(fixtures, "StageRing", SERA_STAGE_ORIGIN + offset + Vector3(0, 0.09, 0),
-            Vector3(-offset.x * 0.5, 1.0, -offset.z * 0.5),
-            cyan, 0.60, 3.0, 63.0)
+    for side in [-1.0, 1.0]:
+        var ring_radius := (STAGE_RING_INNER + STAGE_RING_OUTER) * 0.5
+        var offset := Vector3(0.0, STAGE_RING_Y + 0.09, side * ring_radius)
+        _nexus_fixture_spot(fixtures, "StageRing", SERA_STAGE_ORIGIN + offset,
+            Vector3(0.0, 1.0, -offset.z * 0.5), cyan, 0.60, 3.0, 63.0)
     for part in Modules.MODULES["archive_mezzanine"]:
         if str(part[0]) not in ["Archive stair navigation seam 1",
                 "Archive stair navigation seam 4"]:
@@ -1745,12 +1746,8 @@ func _module(name: String, at: Vector3, yaw: float = 0.0, scale_factor: float = 
         if name == "hangar_shell" and NexusBulkheadRefit.suppresses_authored_part(
                 str(part[0])):
             continue
-        # Replace the old rectangular armor with the radial machined castings.
-        # Preserve the original lamps and center deck (light source coordinates).
         var part_label: String = str(part[0])
         if name == "maintenance_canopy" and (part_label.begins_with("Overhead twelve-panel working armature ") or part_label.begins_with("Underhang tool nozzle ")):
-            continue
-        if name == "maintenance_pad" and (part_label.begins_with("Maintenance bevel armor ") or part_label.begins_with("Maintenance hydraulic locking shoe ")):
             continue
         # The actual cyan optics now rotate left as a shared group.
         if name == "maintenance_canopy" and str(part[0]).begins_with(
@@ -3196,30 +3193,72 @@ func _nexus_grade_casting_node(node: Node) -> void:
 
 
 func _pad_center() -> void:
-    var surface := MeshInstance3D.new()
+    var deck_material := _mat(2)
+    deck_material.albedo_color = Color("#718697")
+    deck_material.metallic = 0.08
+    deck_material.roughness = 0.82
+    _pad_cylinder("NexusMaintenancePadBase", 1.85, 1.91, 0.15,
+        STAGE_RING_Y - 0.002, _mat(1))
+    _pad_cylinder("NexusMaintenancePadCenter", 1.36, 1.48, 0.30,
+        STAGE_PAD_TOP, deck_material)
+
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    for i in range(STAGE_RADIAL_SEGMENTS):
+        var angle := TAU * float(i) / STAGE_RADIAL_SEGMENTS
+        var radial := Vector3(cos(angle), 0.0, sin(angle))
+        vertices.append(radial * STAGE_RING_OUTER)
+        vertices.append(radial * STAGE_RING_INNER)
+        normals.append(Vector3.UP)
+        normals.append(Vector3.UP)
+        var outer := i * 2
+        var next_outer := ((i + 1) % STAGE_RADIAL_SEGMENTS) * 2
+        indices.append_array(PackedInt32Array([
+            outer, next_outer, outer + 1,
+            outer + 1, next_outer, next_outer + 1,
+        ]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var annulus := ArrayMesh.new()
+    annulus.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var light_ring := MeshInstance3D.new()
+    light_ring.name = "NexusMaintenancePadLightRing"
+    light_ring.mesh = annulus
+    light_ring.position = SERA_STAGE_ORIGIN + Vector3.UP * STAGE_RING_Y
+    light_ring.material_override = _mat(5)
+    light_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    light_ring.set_meta("sera_preserve_authored_material", true)
+    light_ring.set_meta("sera_outline_role", "facility")
+    add_child(light_ring)
+
+
+func _pad_cylinder(label: String, top_radius: float, bottom_radius: float,
+        bottom_y: float, top_y: float, material: StandardMaterial3D) -> void:
     var cylinder := CylinderMesh.new()
-    cylinder.top_radius = 1.29
-    cylinder.bottom_radius = 1.37
-    cylinder.height = 0.16
-    cylinder.radial_segments = 12
-    surface.name = "NexusMaintenancePadCenter"
+    cylinder.top_radius = top_radius
+    cylinder.bottom_radius = bottom_radius
+    cylinder.height = top_y - bottom_y
+    cylinder.radial_segments = STAGE_RADIAL_SEGMENTS
+    var surface := MeshInstance3D.new()
+    surface.name = label
     surface.mesh = cylinder
-    surface.position = Vector3(0.0, 0.33, -4.75)
-    var pad_material: StandardMaterial3D = _mat(2)
-    pad_material.albedo_color = Color("#718697")
-    pad_material.metallic = 0.08
-    pad_material.roughness = 0.82
-    surface.material_override = pad_material
+    surface.position = SERA_STAGE_ORIGIN + Vector3.UP * ((bottom_y + top_y) * 0.5)
+    surface.material_override = material
     surface.set_meta("sera_preserve_authored_material", true)
     surface.set_meta("sera_outline_role", "facility")
     add_child(surface)
+
 
 func _sera_display() -> void:
     # Do not alter the authored combat animations. The base uses a neutral
     # exhibition pose rather than Wait_motion's crouched combat stance.
     var stand := Node3D.new()
     stand.name = "DisplayStand"
-    stand.position = Vector3(0.0, 0.40, -4.75)
+    stand.position = SERA_STAGE_ORIGIN + Vector3.UP * (STAGE_PAD_TOP - 0.01)
     add_child(stand)
     var rig: Node3D = SeraRig.new()
     rig.name = "SeraDisplay"
