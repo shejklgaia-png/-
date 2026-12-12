@@ -678,6 +678,14 @@ func get_equipment_visible_meshes(slot: String) -> Array:
 
 func apply_armor_bind(slot: String, modular: bool) -> void:
     var fitted: Dictionary = ModularArmor.HEAD_BIND if slot == "head" else ModularArmor.ARM_BIND
+    _set_equipment_bind_positions(fitted, modular)
+
+
+func apply_modular_shoulder_bind(fitted: bool) -> void:
+    _set_equipment_bind_positions(ModularArmor.SHOULDER_BIND, fitted)
+
+
+func _set_equipment_bind_positions(fitted: Dictionary, modular: bool) -> void:
     for uid in bones:
         var joint: Node3D = bones[uid]
         var joint_name := String(joint.name)
