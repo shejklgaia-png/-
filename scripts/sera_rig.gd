@@ -24,6 +24,7 @@ const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
 # Independently versioned 39KB authored kick-only resource. Mandatory for
 # v272: do not rely solely on a potentially stale source/whole-model embed.
 const KICK_PACK = preload("res://assets/sera_kick_clips.gd")
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const EQUIPMENT_SCRIPT = preload("res://scripts/sera_equipment.gd")
 const OUTLINE_SCRIPT = preload("res://scripts/sera_view_edges.gd")
 const MaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
@@ -358,7 +359,7 @@ func _update_native_correction(delta: float) -> void:
     var dt: float = clampf(delta,0.0,0.10)
     native_correction_alpha = 1.0-exp(-dt/0.045)
     var legs: String = str(equipment_handler.call("current_for","legs")) if equipment_handler != null else ""
-    var running: bool = _adaptive_run_active() and run_motion_initialized and legs == "A"
+    var running: bool = _adaptive_run_active() and run_motion_initialized and ModularArmor.uses_standard_legs(legs)
     if not running or legs != native_correction_set:
         native_correction_gain = 0.0
         native_run_speed_smoothed = native_run_speed if running else 0.0
@@ -1748,7 +1749,7 @@ func _apply_native_r71_ankle_correction() -> void:
     # Do not touch A's native transition solver, C's authored clip, or B/D.
     if v107 == null or not _v107_run() or v107.transition != 0 or v107.turn_stage != 0 \
             or combat_paused or not run_motion_initialized or equipment_handler == null \
-            or str(equipment_handler.call("current_for","legs")) != "A":
+            or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
         return
     var blend: float = clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
     var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
@@ -2568,7 +2569,7 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         resume_jump_fall()
     elif allow_combo_recovery and not resume_moving and not jump_playback \
             and equipment_handler != null \
-            and str(equipment_handler.call("current_for", "legs")) == "A" \
+            and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))) \
             and str(equipment_handler.call("current_for", "weapon_r")) == "A" \
             and absf((get_parent() as Node3D).global_position.y) <= 0.05:
         var index: int = [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP].find(current_clip)
