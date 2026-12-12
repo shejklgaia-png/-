@@ -533,13 +533,16 @@ func _relax_arms(delta: float) -> void:
     crate_right_wrist.rotation = crate_right_wrist.rotation.lerp(Vector3.ZERO,minf(1.0,delta*5.0))
 
 func _move_to(goal: Vector3, delta: float, turn: bool = true) -> bool:
-    var diff: Vector3 = goal - crate.position
+    var start: Vector3 = crate.position
+    var diff: Vector3 = goal - start
     if diff.length() <= 0.025:
         crate.position = goal
+        CrateModel.advance_treads(crate, diff)
         return true
     if turn:
         _face_point(goal,delta)
-    crate.position = crate.position.move_toward(goal,minf(1.8*delta,0.20))
+    crate.position = start.move_toward(goal,minf(1.8*delta,0.20))
+    CrateModel.advance_treads(crate, crate.position - start)
     _relax_arms(delta)
     return false
 
@@ -624,7 +627,9 @@ func _walk_route(destination: Vector2, delta: float) -> bool:
     for i in range(nav_index,nav_path.size()-1):
         remaining += nav_path[i].distance_to(nav_path[i+1])
     if remaining<=0.008:
+        var start: Vector3 = crate.position
         crate.position = _nav_local(nav_path[-1])
+        CrateModel.advance_treads(crate, crate.position - start)
         nav_index = nav_path.size()
         nav_speed = 0.0
         return true
@@ -653,7 +658,9 @@ func _walk_route(destination: Vector2, delta: float) -> bool:
             lead -= d
             look = nav_path[j]
         _face_point(_nav_local(look),delta)
+    var previous: Vector3 = crate.position
     crate.position = _nav_local(here)
+    CrateModel.advance_treads(crate, crate.position - previous)
     _relax_arms(delta)
     if nav_index>=nav_path.size():
         nav_speed = 0.0

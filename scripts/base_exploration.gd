@@ -828,6 +828,7 @@ func _update_crate(delta: float) -> void:
         current.y + direction.y * step)
     crate.rotation.y = lerp_angle(crate.rotation.y,
         atan2(-direction.x, -direction.y), minf(1.0, delta * 7.0))
+    CrateModel.advance_treads(crate, Vector3(direction.x, 0.0, direction.y) * step)
 
 func _nexus_screen_rect() -> Rect2:
     if cam == null or nexus_building == null:

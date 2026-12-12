@@ -1379,7 +1379,14 @@ func _rescan() -> bool:
         var clone: GeometryInstance3D = null
         if source is MeshInstance3D:
             var mesh_copy := MeshInstance3D.new()
-            mesh_copy.mesh = (source as MeshInstance3D).mesh
+            var source_mesh := source as MeshInstance3D
+            mesh_copy.mesh = source_mesh.mesh
+            if bool(source_mesh.get_meta("sera_outline_share_skin", false)):
+                var skeleton := source_mesh.get_node_or_null(source_mesh.skeleton) as Skeleton3D
+                if skeleton != null and source_mesh.skin != null:
+                    # Resolve the original pose from the sibling ID viewport.
+                    mesh_copy.skin = source_mesh.skin
+                    mesh_copy.skeleton = skeleton.get_path()
             clone = mesh_copy
         elif source is MultiMeshInstance3D:
             var batch_copy := MultiMeshInstance3D.new()
