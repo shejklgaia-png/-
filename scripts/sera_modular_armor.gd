@@ -192,7 +192,14 @@ static func install(rig: Node3D, register: Callable) -> bool:
 # Distances are in the animated Standard Sword / Shield frames.
 # Rear rails touch just beyond the A/B palm. Centre the shorter grip on
 # the Standard fist centre (z = 0.2181), relative to the Sword pivot (-14).
+# WL03's inner supports sit on the hand and distal forearm, measured
+# from their original meshes at the neutral exhibit wrist angle.
 const SHIELD_CONTACT := 0.262
+const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+const SHIELD_MOUNTS := {
+    "WHT": Vector2(13.6, 0.212),
+    "ARIA": Vector2(2.9, 0.184),
+}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 static var _hand_meshes: Dictionary = {}
 
@@ -228,8 +235,7 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
         part.basis = Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled(Vector3.ONE * 1.62)
         part.position = AMBER_GRIP
     else:
-        part.basis = Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
-        part.position.y = SHIELD_CONTACT - part.mesh.get_aabb().position.z
+        seat_mechanical_shield(part, "A")
     part.set_meta("sera_preserve_imported_mesh", true)
     part.set_meta("sera_equipment_slot", slot)
     part.set_meta("sera_equipment_set", "AMB")
@@ -238,3 +244,12 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
     part.visible = false
     pivot.add_child(part)
     register.call("AMB", slot, part)
+
+
+static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
+    # Apply this only to the shield mesh. The carrier and wrist keep their pose.
+    var mount: Vector2 = SHIELD_MOUNTS.get(arms, Vector2(0.0, SHIELD_CONTACT))
+    var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
+    part.basis = tilt * SHIELD_BASIS
+    var depth := -part.mesh.get_aabb().position.z
+    part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)

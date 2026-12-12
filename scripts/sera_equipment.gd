@@ -439,6 +439,9 @@ func _apply_part_visibility() -> void:
                 # Katana saya on Forearm_L. Two-handed occupancy suppresses
                 # ALL regular opposite-hand meshes, not just the UI option.
                 piece.visible = not reserved and set_id == str(selected.get(slot, "A"))
+    var mechanical: Dictionary = available.get("AMB", {})
+    for shield: MeshInstance3D in mechanical.get("weapon_l", []):
+        ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
 
 
