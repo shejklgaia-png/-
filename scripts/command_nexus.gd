@@ -3255,7 +3255,7 @@ func _pad_cylinder(label: String, top_radius: float, bottom_radius: float,
     surface.position = SERA_STAGE_ORIGIN + Vector3.UP * ((bottom_y + top_y) * 0.5)
     surface.material_override = material
     surface.set_meta("sera_preserve_authored_material", true)
-    surface.set_meta("sera_outline_role", "facility")
+    surface.set_meta("sera_outline_occluder_only", true)
     add_child(surface)
 
 
