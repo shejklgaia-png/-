@@ -111,6 +111,7 @@ func setup(target_rig: Node3D) -> void:
     call("_install_back_booster_placeholder", data)
     call("_install_bst_booster")
     call("_install_standard_lower_body_d")
+    call("_install_modular_armor")
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
     call("_restore_saved")
@@ -1177,6 +1178,11 @@ func _install_bst_booster() -> void:
         if not back_thruster_effects.has("C"):
             back_thruster_effects["C"] = []
         (back_thruster_effects["C"] as Array).append(fx)
+
+func _install_modular_armor() -> void:
+    if ModularArmor.install(rig, _add_mesh):
+        _install_aria_exhaust()
+
 
 # The twin rear housings carry the same boost effect and timing as A.
 func _install_aria_exhaust() -> void:
