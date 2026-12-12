@@ -35,6 +35,11 @@ const SUPPORT_EP = {"ATK":25,"BREAK":20,"HP":15,"DEF":20,"SPD":18,"EN":18}
 const SUPPORT_EFFECT = {"ATK":0.06,"BREAK":0.10,"HP":0.08,"DEF":0.06,"SPD":0.05,"EN":0.10}
 const SUPPORT_LIMIT = 3
 const STARTER_OWNED = {"GEN":2,"S1":1,"A1":1,"E1":1,"O1":1,"WIRE":12,"PIPE":13,"CROSS":4}
+# Cosmetic variants use the corresponding Standard recipe and cost.
+const STANDARD_RECIPE_VARIANTS = {
+    "H06":"H01", "H07":"H01", "T04":"T01", "T05":"T01", "A04":"A01",
+    "A05":"A01", "L05":"L01", "L06":"L01", "B04":"B01",
+}
 # Four low counts, four mid counts, EP. Exact grades, not low-equivalent.
 const GEAR = {
     "H01":[[8,3,4,0],[0,0,0,0],60],
@@ -95,9 +100,10 @@ static func material_requirements(low: Array, mid: Array, high: Array = [0,0,0,0
     return result
 
 static func gear_recipe(code: String) -> Dictionary:
-    if not GEAR.has(code):
+    var recipe_code := String(STANDARD_RECIPE_VARIANTS.get(code, code))
+    if not GEAR.has(recipe_code):
         return {}
-    var row: Array = GEAR[code]
+    var row: Array = GEAR[recipe_code]
     return {"materials":material_requirements(row[0],row[1]),"ep":row[2],
         "special":SPECIAL_COSTS.get(code,{}).duplicate(true)}
 

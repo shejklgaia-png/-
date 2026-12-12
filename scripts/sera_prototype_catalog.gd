@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "T01", "T02", "T03", "A01", "A02", "A03", "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WR03", "WL01", "WL02"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "T01", "T02", "T03", "T04", "T05", "A01", "A02", "A03", "A04", "A05", "L01", "L02", "L03", "L04", "L05", "L06", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WL01", "WL02"]
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
@@ -78,6 +78,33 @@ const PROTOTYPES = {
     "WL02": {"name": "強化シールド", "slot": "weapon_l",
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み左手武器モデル"},
+    "H06": {"name": "セラホワイト 頭部", "slot": "head",
+        "rig_set": "WHT", "source_model": "models/modular/H06.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "T04": {"name": "セラホワイト 胴体", "slot": "torso",
+        "rig_set": "WHT", "source_model": "models/modular/T04.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "A04": {"name": "セラホワイト 腕部", "slot": "arms",
+        "rig_set": "WHT", "source_model": "models/modular/A04.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "L05": {"name": "セラホワイト 腰・脚", "slot": "legs",
+        "rig_set": "WHT", "source_model": "models/modular/L05.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "H07": {"name": "ARIA 頭部", "slot": "head",
+        "rig_set": "ARIA", "source_model": "models/modular/H07.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "T05": {"name": "ARIA 胴体", "slot": "torso",
+        "rig_set": "ARIA", "source_model": "models/modular/T05.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "A05": {"name": "ARIA 腕部", "slot": "arms",
+        "rig_set": "ARIA", "source_model": "models/modular/A05.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "L06": {"name": "ARIA 腰・脚", "slot": "legs",
+        "rig_set": "ARIA", "source_model": "models/modular/L06.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
+    "B04": {"name": "ARIA 背面ユニット", "slot": "booster",
+        "rig_set": "ARIA", "source_model": "models/modular/B04.bbmodel",
+        "description": "標準骨格対応。部位単位で換装可能。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},

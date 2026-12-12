@@ -1,4 +1,5 @@
 extends RefCounted
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 ## Seven interchangeable Blockbench equipment slots driven by the existing animated A rig.
 ## The authored model stays in one .bbmodel: first character root=A, next=B/C/etc.
 const LIVE_SOURCE: String = "res://models/core/Equipment.bbmodel"
@@ -1176,6 +1177,21 @@ func _install_bst_booster() -> void:
         if not back_thruster_effects.has("C"):
             back_thruster_effects["C"] = []
         (back_thruster_effects["C"] as Array).append(fx)
+
+# The twin rear housings carry the same boost effect and timing as A.
+func _install_aria_exhaust() -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var emitters: Array = []
+    for side in [-1.0, 1.0]:
+        var fx: Node3D = BACK_THRUSTER_FX.new()
+        fx.name = "ARIA_Exhaust_L" if side < 0.0 else "ARIA_Exhaust_R"
+        fx.position = Vector3(side * 0.21, 0.30, 0.40)
+        chest.add_child(fx)
+        emitters.append(fx)
+    back_thruster_effects["ARIA"] = emitters
+
 
 func set_bst_fit(size_percent: float, offset_mm: Vector3) -> void:
     if not is_instance_valid(bst_anchor):

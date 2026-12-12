@@ -14,8 +14,8 @@ static func base_values(blueprint: String) -> Dictionary:
     if spec.is_empty():
         return stats
     var slot: String = str(spec.get("slot", ""))
-    var profile: Dictionary = PartStats.PROFILES.get(slot, {}).get(
-        str(spec.get("rig_set", "A")), {})
+    var profiles: Dictionary = PartStats.PROFILES.get(slot, {})
+    var profile: Dictionary = profiles.get(str(spec.get("rig_set", "A")), profiles.get("A", {}))
     if profile.has("hp"):
         stats["hp"] = float(profile["hp"])
     if profile.has("defense"):
@@ -129,7 +129,8 @@ static func complete_profile_text(blueprint: String) -> String:
         return ""
     var slot: String = str(spec.get("slot", ""))
     var rig_set: String = str(spec.get("rig_set", ""))
-    var profile: Dictionary = PartStats.PROFILES.get(slot, {}).get(rig_set, {})
+    var profiles: Dictionary = PartStats.PROFILES.get(slot, {})
+    var profile: Dictionary = profiles.get(rig_set, profiles.get("A", {}))
     if profile.is_empty():
         return "性能登録エラー：モデル参照先がありません"
     var lines: PackedStringArray = ["基礎ステータス"]

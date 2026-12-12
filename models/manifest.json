@@ -41,6 +41,96 @@
       "runtime_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
       "source": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
       "adapter": "tools/equipment_intake/f1_candidate_preview.gd"
+    },
+    "H06": {
+      "blueprint": "H06",
+      "slot": "head",
+      "rig_set": "WHT",
+      "source": "models/modular/H06.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "9c00e407e6809486b5aa4dde6d41c2f70ec166d6e461fb002189c0b7420af313",
+      "runtime_sha256": "b91a9fc684275c202be8e47d1987c2a22c62587c8c8e00cce496a198bc5c981b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T04": {
+      "blueprint": "T04",
+      "slot": "torso",
+      "rig_set": "WHT",
+      "source": "models/modular/T04.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "7010eeab2c3ab9f9affe9760519e0827047a86a79a4433b2e32f6aded8d24603",
+      "runtime_sha256": "b91a9fc684275c202be8e47d1987c2a22c62587c8c8e00cce496a198bc5c981b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A04": {
+      "blueprint": "A04",
+      "slot": "arms",
+      "rig_set": "WHT",
+      "source": "models/modular/A04.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "da0e891a4dd3c9c44b8cb73851bc2e936804eeea6ab41f979fe2874db2287a15",
+      "runtime_sha256": "b91a9fc684275c202be8e47d1987c2a22c62587c8c8e00cce496a198bc5c981b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L05": {
+      "blueprint": "L05",
+      "slot": "legs",
+      "rig_set": "WHT",
+      "source": "models/modular/L05.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "6c74494e4f785df61bc9769aad1f2abc9af2be893a2da52774a27d3c8a55d41c",
+      "runtime_sha256": "b91a9fc684275c202be8e47d1987c2a22c62587c8c8e00cce496a198bc5c981b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H07": {
+      "blueprint": "H07",
+      "slot": "head",
+      "rig_set": "ARIA",
+      "source": "models/modular/H07.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "2d500fca6f209fe701f7f45499371ac44f56d0c6dac5d35602372330639a9184",
+      "runtime_sha256": "80e10ed5fbfd9ed0ba3b5053f140b12d375d52aaa5299cbff9aa81b77d3c787e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T05": {
+      "blueprint": "T05",
+      "slot": "torso",
+      "rig_set": "ARIA",
+      "source": "models/modular/T05.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "30c89e513f335d894ea4bdd090f3d6afb88fe4aed3c90e9364b41fdecd5a31f8",
+      "runtime_sha256": "80e10ed5fbfd9ed0ba3b5053f140b12d375d52aaa5299cbff9aa81b77d3c787e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A05": {
+      "blueprint": "A05",
+      "slot": "arms",
+      "rig_set": "ARIA",
+      "source": "models/modular/A05.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "5b7b179f18b5f06ff29a1e1f89a1f173c790c952b3f3d72b5a7d2b3208cbfdd3",
+      "runtime_sha256": "80e10ed5fbfd9ed0ba3b5053f140b12d375d52aaa5299cbff9aa81b77d3c787e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L06": {
+      "blueprint": "L06",
+      "slot": "legs",
+      "rig_set": "ARIA",
+      "source": "models/modular/L06.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "c5801c92b28d9ef4c42ab2f41a32ba28da7a9a124468f2f9adc61b11c28a85dd",
+      "runtime_sha256": "80e10ed5fbfd9ed0ba3b5053f140b12d375d52aaa5299cbff9aa81b77d3c787e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B04": {
+      "blueprint": "B04",
+      "slot": "booster",
+      "rig_set": "ARIA",
+      "source": "models/modular/B04.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "33311fecd3289da861ed44f0644ef5dbc3ac1218d842e90ee03742c12c1c8886",
+      "runtime_sha256": "80e10ed5fbfd9ed0ba3b5053f140b12d375d52aaa5299cbff9aa81b77d3c787e",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

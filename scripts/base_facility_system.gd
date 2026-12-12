@@ -2562,7 +2562,7 @@ func _recovery_set_family(family: String) -> void:
 
 func _recovery_cycle_gear(delta: int) -> void:
     var choices: Array = [""]
-    choices.append_array(RecoveryEconomy.GEAR.keys())
+    choices.append_array(PrototypeCatalog.order_for_mode(true))
     var index: int = choices.find(recovery_gear_goal)
     recovery_gear_goal = str(choices[posmod(index+delta,choices.size())])
     recovery_notice = "未保存"
