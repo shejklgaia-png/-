@@ -3285,7 +3285,7 @@ func _remember_nexus_arm_rest_pose(rig: Node3D) -> void:
     # Its original rotations remain the reference for every equipment swap.
     nexus_arm_bones.clear()
     nexus_arm_rest_rotations.clear()
-    var arm_names := ["Shoulder_L", "Shoulder_R", "UpperArm_L", "UpperArm_R"]
+    var arm_names := NexusArmClearance.POSE_JOINTS
     var bones: Dictionary = rig.get("bones")
     for raw_bone in bones.values():
         var bone: Node3D = raw_bone
@@ -3294,7 +3294,7 @@ func _remember_nexus_arm_rest_pose(rig: Node3D) -> void:
             nexus_arm_rest_rotations[str(bone.name)] = bone.quaternion
 
 func _fit_nexus_arms_to_lower_body() -> void:
-    if sera_display_rig == null or nexus_arm_rest_rotations.size() != 4:
+    if sera_display_rig == null or nexus_arm_rest_rotations.size() != NexusArmClearance.POSE_JOINTS.size():
         return
     # Exactly the same solver as Equipment Intake's FULL BODY viewer.
     NexusArmClearance.new().fit(sera_display_rig, nexus_arm_rest_rotations)

@@ -456,13 +456,13 @@ func _fit_full_body_clearance() -> void:
     # size. Capture fresh NEXUS_pose quaternions AFTER sampling the authored
     # clip; otherwise consecutive size/part edits would accumulate rotation.
     var rest: Dictionary = {}
-    var names: Array[String] = ["Shoulder_L", "Shoulder_R", "UpperArm_L", "UpperArm_R"]
+    var names := NexusArmClearance.POSE_JOINTS
     var bones: Dictionary = rig.get("bones")
     for raw_bone in bones.values():
         var bone: Node3D = raw_bone
         if names.has(str(bone.name)):
             rest[str(bone.name)] = bone.quaternion
-    if rest.size() != 4:
+    if rest.size() != names.size():
         return
     NexusArmClearance.new().fit(rig, rest)
 

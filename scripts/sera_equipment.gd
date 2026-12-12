@@ -277,7 +277,25 @@ func refresh_r24_motion() -> void:
     if needs_fit:
         attachment_runtime.apply(rig,self,owners,preview_attachment_owners is Dictionary)
 
+    var torso := current_for("torso")
+    var arms := current_for("arms")
+    if ModularArmor.is_modular(torso):
+        if ModularArmor.is_modular(arms):
+            ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
+        _fit_modular_back()
     _fit_modular_weapons()
+
+
+func _fit_modular_back() -> void:
+    var booster := current_for("booster")
+    if booster == "C" and is_instance_valid(bst_anchor):
+        attachment_runtime.translate_local(bst_anchor, ModularArmor.BACK_CONTACT - ModularArmor.BST_STANDARD_FACE)
+    elif booster in ["A", "B"]:
+        var anchor := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D
+        if anchor != null:
+            var origin := attachment_runtime.source_position(anchor)
+            var face := origin + (ModularArmor.STOCK_BOOSTER_FACE - origin) * anchor.scale.x
+            attachment_runtime.translate_local(anchor, ModularArmor.BACK_CONTACT - face)
 
 
 func _fit_modular_weapons() -> void:
@@ -409,7 +427,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_shoulder_mm = Vector3(100, 0, -44)
         r24_waist_mm = Vector3(0, 4, 34)
         r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
-    if slot in ["head", "arms"] and current_for(slot) != set_id:
+        _fit_stock_booster_size(ModularArmor.is_modular(set_id))
+    if ModularArmor.SLOT_BIND.has(slot) and ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id):
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id))
     var previous_modular_mount := _uses_modular_shoulder_mount()
     selected[slot] = set_id
@@ -426,6 +445,16 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     if persist:
         _save_selection()
     return true
+
+func _fit_stock_booster_size(modular_torso: bool) -> void:
+    # The wider stock packs need space around the modular hips and pauldrons.
+    # Scale at the mount; _fit_modular_back restores the front contact point.
+    var size := ModularArmor.STOCK_BOOSTER_FIT_SCALE if modular_torso else 1.0
+    for booster in ["A", "B"]:
+        var anchor := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D
+        if anchor != null:
+            anchor.scale = Vector3.ONE * size
+
 
 func _uses_modular_shoulder_mount() -> bool:
     return ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms"))
@@ -545,8 +574,13 @@ func _cache_bind_foot_geometry() -> void:
     foot_vertex_cache.clear()
     contact_foot_bind_positions.clear()
     bind_sole_heights.clear()
+    var using_modular_legs := false
     for set_key in available.keys():
         var set_id: String = str(set_key)
+        var fitted := ModularArmor.is_modular(set_id)
+        if fitted != using_modular_legs:
+            rig.call("apply_armor_bind", "legs", fitted)
+            using_modular_legs = fitted
         var side_meshes: Dictionary = {"L": [], "R": []}
         var sole_y: float = INF
         for part in (available[set_id] as Dictionary).get("legs", []):
@@ -560,6 +594,8 @@ func _cache_bind_foot_geometry() -> void:
         if sole_y < INF and not (side_meshes["L"] as Array).is_empty() and not (side_meshes["R"] as Array).is_empty():
             foot_meshes[set_id] = side_meshes
             bind_sole_heights[set_id] = sole_y
+    if using_modular_legs:
+        rig.call("apply_armor_bind", "legs", false)
     standard_sole_y = float(bind_sole_heights.get("A", 0.0))
 
 func _apply_legs_grounding(set_id: String) -> void:
@@ -1270,15 +1306,20 @@ func _install_modular_armor() -> void:
 
 # The twin rear housings carry the same boost effect and timing as A.
 func _install_aria_exhaust() -> void:
-    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
-    if chest == null:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_ARIA") as Node3D
+    if rear == null:
         return
     var emitters: Array = []
     for side in [-1.0, 1.0]:
+        # Exhaust steers its parent nozzle, so give each side an FX pivot.
+        # The rear equipment's mating frame must keep its authored basis.
+        var nozzle := Node3D.new()
+        nozzle.name = "ARIA_Nozzle_L" if side < 0.0 else "ARIA_Nozzle_R"
+        nozzle.position = Vector3(side * 0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET
+        rear.add_child(nozzle)
         var fx: Node3D = BACK_THRUSTER_FX.new()
-        fx.name = "ARIA_Exhaust_L" if side < 0.0 else "ARIA_Exhaust_R"
-        fx.position = Vector3(side * 0.21, 0.30, 0.40)
-        chest.add_child(fx)
+        fx.name = "ExhaustFX"
+        nozzle.add_child(fx)
         emitters.append(fx)
     back_thruster_effects["ARIA"] = emitters
 
