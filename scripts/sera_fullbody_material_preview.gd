@@ -143,7 +143,7 @@ static func apply_to_rig(rig: Node3D) -> Dictionary:
                 if applied_mesh_ids.has(mesh_id):
                     continue
                 var shaded: ShaderMaterial = _make_shaded_material(
-                    mesh, _part_material_hint(mesh, slot), false)
+                    mesh, _part_material_hint(mesh, slot), false, true)
                 if shaded == null:
                     continue
                 mesh.material_override = shaded
@@ -168,7 +168,7 @@ static func _white() -> Texture2D:
 
 
 static func _make_shaded_material(geometry: GeometryInstance3D,
-        hint: int, preserve_per_object: bool) -> ShaderMaterial:
+        hint: int, preserve_per_object: bool, character_cel: bool = false) -> ShaderMaterial:
     var source: StandardMaterial3D = geometry.material_override as StandardMaterial3D
     if source == null or source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or (
             source.albedo_color.a < 0.999):
@@ -199,7 +199,7 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         source.emission.to_html(true) if source.emission_enabled else "none",
         source.emission_energy_multiplier if source.emission_enabled else 0.0,
         source.vertex_color_use_as_albedo, source.uv1_scale, source.uv1_offset,
-        scene_min_brightness
+        scene_min_brightness, character_cel
     ])
     var shaded: ShaderMaterial = _shared_materials.get(key) as ShaderMaterial
     if shaded == null or preserve_per_object:
@@ -212,6 +212,7 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         shaded.set_shader_parameter("force_armor", armor_only)
         shaded.set_shader_parameter("baked_palette", baked_palette)
         shaded.set_shader_parameter("material_hint", hint)
+        shaded.set_shader_parameter("character_cel", character_cel)
         shaded.set_shader_parameter("armor_levels", ARMOR_STEPS)
         shaded.set_shader_parameter("armor_threshold", ARMOR_THRESHOLD)
         shaded.set_shader_parameter("dark_levels", MECHANISM_STEPS)
@@ -404,7 +405,8 @@ static func _apply_native_flat(node: GeometryInstance3D) -> void:
             for i in range(overrides.size()):
                 mesh_node.set_surface_override_material(i, overrides[i])
 
-static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
+static func _apply_subtree_node(node: Node, preserve_per_object: bool,
+        character_cel: bool = false) -> int:
     # Imported CRATE surfaces must remain identical to the native preview.
     if bool(node.get_meta("sera_preserve_imported_mesh", false)):
         return 0
@@ -413,7 +415,7 @@ static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
         var mesh: MeshInstance3D = node as MeshInstance3D
         if _is_display_piece(mesh):
             var styled: ShaderMaterial = _make_shaded_material(mesh,
-                _part_material_hint(mesh, ""), preserve_per_object)
+                _part_material_hint(mesh, ""), preserve_per_object, character_cel)
             if styled != null:
                 mesh.material_override = styled
                 if mesh.has_meta("sera_wear_age") or mesh.has_meta("sera_wear_material"):
@@ -431,7 +433,7 @@ static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
             var src: StandardMaterial3D = batch.material_override as StandardMaterial3D
             if src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
                 var batch_material: ShaderMaterial = _make_shaded_material(
-                    batch, _part_material_hint_batch(batch), false)
+                    batch, _part_material_hint_batch(batch), false, character_cel)
                 if batch_material != null:
                     batch.material_override = batch_material
                     changed += 1
@@ -440,14 +442,15 @@ static func _apply_subtree_node(node: Node, preserve_per_object: bool) -> int:
     return changed
 
 
-static func apply_to_subtree(root: Node3D, preserve_per_object: bool = false) -> int:
+static func apply_to_subtree(root: Node3D, preserve_per_object: bool = false,
+        character_cel: bool = false) -> int:
     if not is_instance_valid(root):
         return 0
     var changed: int = 0
     var pending: Array[Node] = [root]
     while not pending.is_empty():
         var node: Node = pending.pop_back()
-        changed += _apply_subtree_node(node, preserve_per_object)
+        changed += _apply_subtree_node(node, preserve_per_object, character_cel)
         for child in node.get_children():
             if child is Node3D and child.name not in ["ViewEdges", "SeraEdgeInk"]:
                 pending.append(child)

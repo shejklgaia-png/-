@@ -743,8 +743,8 @@ func _build_target() -> void:
     # weapons need the same material classification after construction.
     # Animated charge bars, muzzle emission and projectiles remain native.
     if bittaran_railgun != null:
-        SharedMaterialShading.apply_to_subtree(bittaran_railgun)
-    SharedMaterialShading.apply_to_subtree(bittaran_leg_turrets)
+        SharedMaterialShading.apply_to_subtree(bittaran_railgun, false, true)
+    SharedMaterialShading.apply_to_subtree(bittaran_leg_turrets, false, true)
     var turret_edges := SeraViewEdges.new()
     turret_edges.name = "ViewEdges"
     bittaran_leg_turrets.add_child(turret_edges)

@@ -1,0 +1,46 @@
+// ARIA R7, expressed in GL Compatibility display colour. Use view space so
+// the key and reflected strips read from both the chase and preview cameras.
+// The supplied geometric normal keeps each facet flat, including mirrored parts.
+// No scene textures, depth reads, extra lights or additional draw passes.
+vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
+        float gloss, float highlight_mask, bool baked) {
+    vec3 n = normal_view.z < 0.0 ? -normal_view : normal_view;
+    float key = dot(n, normalize(vec3(-0.71, 0.73, 0.44)));
+    float low_band = smoothstep(-0.27, -0.18, key);
+    float mid_band = smoothstep(0.095, 0.18, key);
+    float high_band = smoothstep(0.55, 0.61, key);
+    float shade = 0.492 + 0.115 * low_band + 0.223 * mid_band
+        + 0.182 * high_band + 0.064 * key;
+    // Keep the direction-painted 96x32 atlas from receiving full shadow twice.
+    if (baked) {
+        shade = mix(1.0, shade, 0.58);
+    }
+    float lum = dot(pigment, vec3(0.30, 0.60, 0.10));
+    float pale = smoothstep(0.47, 0.69, lum);
+    float chroma = max(pigment.r, max(pigment.g, pigment.b))
+        - min(pigment.r, min(pigment.g, pigment.b));
+    // Temper the grey shell, but keep player-selected paints and insignia.
+    vec3 base = mix(vec3(lum), pigment, 0.65 + 0.35 * smoothstep(0.06, 0.26, chroma));
+    vec3 dark = vec3(0.024, 0.020, 0.034) + base * (shade * 0.85 + 0.056);
+    vec3 ivory = base * shade + vec3(0.038, 0.024, 0.039) * (1.0 - high_band);
+    vec3 paint = mix(dark, ivory, pale);
+    float silk = smoothstep(0.55, 0.88, dot(n, normalize(vec3(0.83, 0.61, 0.12))));
+    float graze = clamp(1.0 - n.z, 0.0, 1.0);
+    vec3 ray = reflect(vec3(0.0, 0.0, -1.0), n);
+    float strip = smoothstep(0.944, 0.979, dot(ray, normalize(vec3(-0.92, 0.49, -0.20))));
+    float sheen = smoothstep(0.91, 0.96, dot(ray, normalize(vec3(-0.70, 0.81, 0.25))));
+    vec3 edge = vec3(0.062, 0.079, 0.098)
+        * (silk + 0.72 * graze * graze * graze) * (0.67 + pale * 0.62);
+    edge += vec3(0.037, 0.041, 0.050)
+        * smoothstep(0.68, 0.94, dot(n, normalize(vec3(0.70, 0.65, -0.10)))) * (0.6 + 0.4 * pale);
+    vec3 shine = vec3(0.158, 0.167, 0.178) * strip * (0.58 + metalness)
+        + vec3(0.075, 0.074, 0.079) * sheen * (0.48 + metalness + 0.22 * pale);
+    paint += (edge + shine * gloss) * highlight_mask;
+    paint += smoothstep(0.37, 0.95, key) * vec3(0.036, 0.024, 0.013) * (0.56 + metalness);
+    paint += vec3(0.012, 0.018, 0.026) * smoothstep(-0.84, -0.20, key) * (1.0 - high_band);
+    if (pigment.r > 1.5 * pigment.g) {
+        paint = mix(base, pigment, 0.62) * (0.71 + 0.28 * shade);
+    }
+    // Ink and near-black vents should never flash white at grazing angles.
+    return mix(pigment * shade, paint, smoothstep(0.012, 0.085, lum));
+}

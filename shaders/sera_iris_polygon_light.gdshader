@@ -16,6 +16,8 @@ uniform bool lens_emissive = false;
 uniform int flash_material = -1;
 uniform float flash_power : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://shaders/sera_armor_cel.gdshaderinc"
+
 float shade_brightness(int levels, float threshold, float illumination) {
     if (levels < 2) {
         return 1.0;
@@ -54,6 +56,14 @@ void fragment() {
     float brightness = shade_brightness(levels, threshold, illumination);
     float bias = levels >= 2 ? (1.0 + panel_bias) : 1.0;
     vec3 shaded = clamp(base * brightness * bias, vec3(0.0), vec3(1.0));
+    // Match the equipped head at the stock preset. User-defined steps
+    // and thresholds still drive the dedicated IRIS editor independently.
+    bool stock = is_armor ? (levels == 8 && abs(threshold - 0.65) < 0.0001)
+        : (levels == 2 && abs(threshold - 0.70) < 0.0001);
+    if (!is_cyan && stock) {
+        shaded = clamp(sera_armor_cel(base, normalize(NORMAL), 0.32, 1.0, 1.0, false)
+            * bias, vec3(0.0), vec3(1.0));
+    }
     if (is_cyan && lens_emissive) {
         // Preview-only bright cyan. Not applied to gameplay or other parts.
         shaded = mix(base, vec3(0.30, 0.82, 1.0), 0.67);

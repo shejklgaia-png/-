@@ -1461,7 +1461,10 @@ func _nexus_apply_practical_shading(node: Node, enable: bool, exhibit: bool = fa
                 geometry.remove_meta("nexus_unlit_original")
         elif current != null and current.shader != null:
             var source_shader: Shader = current.shader
-            if source_shader.resource_path.get_file().begins_with("sera_fullbody_material_shading"):
+            # The view-space cel key already shades the exhibited armor.
+            # A second Lambert pass would dim it when leaving CUSTOMIZE.
+            if source_shader.resource_path.get_file().begins_with("sera_fullbody_material_shading") and not (
+                    exhibit and bool(current.get_shader_parameter("character_cel"))):
                 var shader_key: String = "%s:%s" % [source_shader.get_instance_id(), exhibit]
                 var lit_shader := _nexus_lighting_shaders.get(shader_key) as Shader
                 if lit_shader == null:

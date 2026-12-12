@@ -2,7 +2,8 @@ extends RefCounted
 ## Shared opaque, untextured armor flat-lighting path. No geometry or UV changes.
 ## Textured/effect materials need their own material-preserving face-normal path.
 const CODE = """shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
+render_mode unshaded, cull_back, depth_draw_opaque;
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float metal = 0.0;
 uniform float rough = 0.5;
@@ -14,10 +15,9 @@ void fragment() {
         vec3 n = face * inversesqrt(n2);
         NORMAL = dot(n, NORMAL) < 0.0 ? -n : n;
     }
-    ALBEDO = tint.rgb;
-    METALLIC = metal;
-    ROUGHNESS = rough;
-    SPECULAR = specular_strength;
+    float gloss = (1.0 - rough) * (1.0 + specular_strength);
+    ALBEDO = clamp(sera_armor_cel(tint.rgb, normalize(NORMAL), metal, gloss, 1.0, false),
+        vec3(0.0), vec3(1.0));
 }
 """
 var shaders: Dictionary = {}

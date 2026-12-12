@@ -214,9 +214,9 @@ func _ready() -> void:
     if bones.has(head_uid):
         (bones[head_uid] as Node3D).quaternion = _authored_key_rotation(
             "Wait", "Head", 0.0)
-    # Boss visual solids use the same material steps/thresholds as SERA.
+    # Boss armor uses the same cel lighting as SERA.
     # Preserve per-mesh ShaderMaterial instances for damage/break FX.
-    MaterialShading.apply_to_subtree(self, true)
+    MaterialShading.apply_to_subtree(self, true, true)
     # Mesh-local ink inherits each articulated leg/head transform and visibility.
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
