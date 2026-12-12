@@ -12,6 +12,15 @@ const REQUIRED := {
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
+# Local bind positions (metres) of the pre-fitted GLBs. Both shells use
+# the same neck/head joint and symmetrical arm lengths.
+const HEAD_BIND := {"Head": Vector3(0.0, 0.050, 0.0)}
+const ARM_BIND := {
+    "Forearm_L": Vector3(-0.255, 0.0, 0.0),
+    "Hand_L": Vector3(-0.278, 0.0, 0.0),
+    "Forearm_R": Vector3(0.255, 0.0, 0.0),
+    "Hand_R": Vector3(0.278, 0.0, 0.0),
+}
 static var _templates: Dictionary = {}
 static var _shield_contacts: Dictionary = {}
 

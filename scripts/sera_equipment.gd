@@ -385,6 +385,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_shoulder_mm = Vector3(100, 0, -44)
         r24_waist_mm = Vector3(0, 4, 34)
         r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
+    if slot in ["head", "arms"] and current_for(slot) != set_id:
+        rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id))
     selected[slot] = set_id
     _apply_part_visibility()
     refresh_r24_motion()

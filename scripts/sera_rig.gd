@@ -149,6 +149,8 @@ const RUN_TURN_LEAN_RETURN_SECONDS: float = 0.20
 
 var bones: Dictionary = {}                  # uuid -> Node3D
 var bind_positions: Dictionary = {}         # uuid -> Vector3
+# Original bind positions for joints that use equipment-dependent proportions.
+var _original_armor_binds: Dictionary = {}
 var bind_rotations: Dictionary = {}
 # Cached [thigh, knee, thigh bind, knee bind, thigh long axis].
 var _leg_hinge_constraints: Array = []
@@ -672,6 +674,27 @@ func get_equipment_two_handed_blocker(slot: String) -> Dictionary:
 func get_equipment_visible_meshes(slot: String) -> Array:
     return (equipment_handler.call("visible_meshes_for", slot)
         if equipment_handler != null else [])
+
+
+func apply_armor_bind(slot: String, modular: bool) -> void:
+    var fitted: Dictionary = ModularArmor.HEAD_BIND if slot == "head" else ModularArmor.ARM_BIND
+    for uid in bones:
+        var joint: Node3D = bones[uid]
+        var joint_name := String(joint.name)
+        if not fitted.has(joint_name):
+            continue
+        var current: Vector3 = bind_positions[uid]
+        if not modular and not _original_armor_binds.has(uid):
+            continue
+        if not _original_armor_binds.has(uid):
+            _original_armor_binds[uid] = current
+        var next: Vector3 = fitted[joint_name] if modular else _original_armor_binds[uid]
+        # Preserve the already sampled animation offset when swapping in
+        # NEXUS. Future samples read the same bind from bind_positions.
+        joint.position += next - current
+        bind_positions[uid] = next
+        if not modular:
+            _original_armor_binds.erase(uid)
 
 
 func set_equipment_selection(slot: String, set_id: String) -> bool:
