@@ -1,6 +1,8 @@
 extends "res://scripts/main.gd"
-## Dedicated Bittaran battle. Reuse proven SERA controls/combat/camera/HP,
-## but replace the red training dummy with the authored quadruped.
+## The training controller (main.gd) owns SERA's actions in both modes.
+## Keep gesture capture, guide refresh, combo/guard/step gating and movement
+## there. This scene supplies the locked part's world point and boss geometry,
+## not a second input axis or a second action clock.
 const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
@@ -16,7 +18,6 @@ const BittaranSweepLoopData = preload("res://assets/bittaran_sweep_loop_data.gd"
 const BittaranRailgun = preload("res://scripts/bittaran_railgun.gd")
 const BittaranSweepFXTrack = preload("res://scripts/bittaran_sweep_fx_track.gd")
 const DOWN_CLEARANCE = preload("res://scripts/bittaran_down_clearance.gd")
-const CONTROLLER_AXIS = preload("res://scripts/bittaran_controller_axis.gd")
 const NAME_TEXT: String = "BITTARAN  /  ビットタラン"
 # Developer-only controls scoped to this boss scene.
 const DEBUG_LEG_BUTTONS_ENABLED: bool = true
@@ -68,8 +69,6 @@ const ATTACK_CHEST_CORNER_DEGREES: Dictionary = {
     "leg_fl": 34.4, "leg_fr": -33.8,
     "leg_rl": 145.8, "leg_rr": -146.0,
 }
-const BOSS_FAR_SIDE_ENTER_METERS: float = 0.65
-const BOSS_FAR_SIDE_EXIT_METERS: float = -0.25
 const DOWN_ESCAPE_SPEED_MPS: float = 15.0
 const HEAD_TRACK_MAX_YAW_DEGREES: float = 90.0
 # The returned/neutral FRONT ARM pivots form a mechanical head-look
@@ -161,8 +160,6 @@ var fps_label: Label
 var fps_update_remaining: float = 0.0
 var boss_death_particles: CPUParticles3D
 var boss_death_elapsed: float = -1.0
-var boss_far_side_screen_axis: bool = false
-var boss_last_controller_axis: Vector2 = Vector2.UP
 var bittaran_head: Node3D
 var boss_head_yaw: float = 0.0
 var head_arm_return_yaw_limit_degrees: float = 65.0
@@ -1429,45 +1426,6 @@ func _start_boss_death_fx() -> void:
         boss_death_particles.global_position = body_bounds.get_center()
         boss_death_particles.emitting = true
         boss_death_particles.restart()
-
-func _touch_to_lock_forward(_origin_screen: Vector2) -> Vector2:
-    # Both input and HUD use exactly ONE depth-safe projected direction.
-    # Projecting elevated HEAD straight to the screen can invert its Y
-    # relative to the ground direction when SERA is beyond the lock.
-    # Never return Vector2.UP solely because of camera near-plane failure.
-    if camera == null or player == null or target == null:
-        return boss_last_controller_axis
-    var aim: Vector3 = _current_lock_aim_world()
-    var actor_center: Vector3 = player.global_position + (
-        Vector3.UP * PLAYER_COLLISION_HEIGHT * 0.5)
-    var camera_forward: Vector3 = -camera.global_transform.basis.z
-    camera_forward.y = 0.0
-    if camera_forward.length_squared() > 0.000001:
-        camera_forward = camera_forward.normalized()
-        var relative: Vector3 = player.global_position - aim
-        relative.y = 0.0
-        var depth: float = relative.dot(camera_forward)
-        if boss_far_side_screen_axis:
-            if depth < BOSS_FAR_SIDE_EXIT_METERS:
-                boss_far_side_screen_axis = false
-        elif depth > BOSS_FAR_SIDE_ENTER_METERS:
-            boss_far_side_screen_axis = true
-    boss_last_controller_axis = CONTROLLER_AXIS.heading(
-        camera, actor_center, aim, boss_last_controller_axis)
-    return boss_last_controller_axis
-
-
-func _update_controller_flick_guide(delta: float) -> void:
-    # While an ordinary touch is held, the target can move or the camera
-    # can orbit without any finger movement. Refresh the uncommitted
-    # controller every render, not only when RUN/BOOST is already moving.
-    # Guard, committed combo flicks and STEP retain their captured axis.
-    if gesture_active and not guard_active and not bash_flick_candidate \
-            and not side_kick_flick_candidate and not step_active \
-            and not damage_reaction_active and not _combo_lock_retention_active():
-        gesture_screen_forward = _touch_to_lock_forward(pointer_origin)
-    super._update_controller_flick_guide(delta)
-
 
 
 ## Compute the head's independent rotational ceiling from the ACTUAL
@@ -2876,8 +2834,6 @@ func _reset_target_after_respawn() -> void:
     if target_floor_mark != null:
         target_floor_mark.position.z = -BOSS_START_DISTANCE_METERS
     boss_death_elapsed = -1.0
-    boss_far_side_screen_axis = false
-    boss_last_controller_axis = Vector2.UP
     boss_head_yaw = 0.0
     if bittaran_rig != null:
         bittaran_rig.call("clear_stomp_down_windup")
