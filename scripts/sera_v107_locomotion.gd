@@ -75,9 +75,19 @@ func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
     action_feet.assign([chain[2].global_transform, chain[5].global_transform])
     action_pose.clear()
     var bones: Dictionary = rig.get("bones")
+    var equipment: RefCounted = rig.get("equipment_handler")
     for uid in Bank.UUIDS:
         var node: Node3D = bones[uid]
-        action_pose[uid] = Transform3D(node.basis, node.position)
+        # Attachment offsets will be applied again after animation. Capture
+        # the source bone pose, not the already fitted local position.
+        var pos: Vector3 = node.position
+        var rot: Quaternion = node.quaternion
+        var scale_value: Vector3 = node.scale
+        if equipment != null:
+            pos = equipment.call("r24_source_position",node)
+            rot = equipment.call("attachment_source_rotation",node)
+            scale_value = equipment.call("attachment_source_scale",node)
+        action_pose[uid] = Transform3D(Basis(rot).scaled_local(scale_value),pos)
     transition_time = 0.0
 
 # Local rigid-chain FK, using the same UUIDs, bind positions and sampled
@@ -153,9 +163,17 @@ func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: boo
                 var left: float = float(heights.get("L", action_feet[0].origin.y))
                 var right: float = float(heights.get("R", action_feet[1].origin.y))
                 var front_low: bool = (left <= right+0.035) if front == 0 else (right <= left+0.035)
+                var floor_targets: Array = rig.call("_standard_brake_ankle_y")
+                if floor_targets.size() == 2:
+                    brake_ankle_y.assign(floor_targets)
+                    brake_initial_contact = rig.get("standard_ankle_contact_weights")
+                    # The lower toe is not necessarily a support foot.
+                    front_low = brake_initial_contact[front] >= 0.9
                 action_lead = 1-front if front_low else front
                 var lead_low: bool = (left <= right+0.035) if action_lead == 0 else (right <= left+0.035)
-                action_lift = 0.085 if lead_low else 0.015
+                if brake_ankle_y.size() == 2:
+                    lead_low = brake_initial_contact[action_lead] >= 0.9
+                action_lift = (0.035 if lead_low else 0.0) if brake_ankle_y.size() == 2 else (0.085 if lead_low else 0.015)
                 action_reach = 0.145 if front_low else 0.10
                 # Match the discrete move_toward deceleration integral.
                 # Keep the brake foot target fixed even if collision changes
@@ -173,10 +191,7 @@ func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: boo
                 # A/WHT/ARIA: the old target inherited the displayed root
                 # height plus the WAIT ankle offset, not the actual floor.
                 # Correct Y only; horizontal placement and brake timing stay.
-                var floor_targets: Array = rig.call("_standard_brake_ankle_y")
-                if floor_targets.size() == 2:
-                    brake_ankle_y.assign(floor_targets)
-                    brake_initial_contact = rig.get("standard_ankle_contact_weights")
+                if brake_ankle_y.size() == 2:
                     action_brake_goal.origin.y = brake_ankle_y[action_lead]
                 action_settled = false
                 transition = 2
@@ -291,11 +306,19 @@ func apply_transition(rig: Node3D) -> void:
             action_settled = true
         var end_frame: Transform3D = rig.global_transform
         end_frame.origin = action_end
+        var idle_root_y: float = -INF
         for i in range(2):
             var idle_goal: Transform3D = end_frame*_foot_local(rig,i,0.0,0.0,true)
             if has_standard_brake_contact():
+                idle_root_y = maxf(idle_root_y,brake_ankle_y[i]-(idle_goal.origin.y-end_frame.origin.y))
                 idle_goal.origin.y = brake_ankle_y[i]
             goal.append(idle_goal)
+        # Match the next WAIT's flat-sole baseline BEFORE solving the
+        # final world-space foot targets. No one-frame root-height jump
+        # when STOP finishes and WAIT re-evaluates its authored pose.
+        if has_standard_brake_contact() and not is_inf(idle_root_y):
+            var idle_join: float = _s5((t-BRAKE_RETURN_END)/(STOP_SECONDS-BRAKE_RETURN_END))
+            rig.position.y += (idle_root_y-rig.global_position.y)*idle_join
     var blend: float = _s5((t-START_LOAD)/(START_SECONDS-START_LOAD)) if starting else _ease(t/0.55)
     var join: float = _s5((t-0.253)/(START_SECONDS-0.253)) if starting else _ease((t-0.52)/0.10)
     for uid in Bank.UUIDS:
