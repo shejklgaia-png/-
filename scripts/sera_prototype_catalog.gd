@@ -5,8 +5,10 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "T01", "T02", "T03", "T04", "T05", "T06", "A01", "A02", "A03", "A04", "A05", "A06", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "B01", "B02", "B03", "B04", "B05", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
+const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
+const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
@@ -124,6 +126,21 @@ const PROTOTYPES = {
     "L07": {"name": "セラホワイト破損 腰・脚", "slot": "legs",
         "rig_set": "D02", "source_model": "models/modular/white_d02.glb",
         "description": "装甲に亀裂と摩耗が残る腰・脚。"},
+    "H09": {"name": "ベスパ 頭部", "slot": "head",
+        "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
+        "description": "一対の長いアンテナと琥珀色のバイザーを備えた頭部。"},
+    "T07": {"name": "ベスパ 胴体", "slot": "torso",
+        "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
+        "description": "白い胸部装甲と細い腹部フレームを備えた胴体。"},
+    "A07": {"name": "ベスパアーム（武器腕）", "slot": "arms",
+        "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
+        "description": "巨大な前腕でボクシングの構えを取る。左右の武器は装備不可。現在は攻撃できない。"},
+    "L08": {"name": "ベスパ 腰・脚", "slot": "legs",
+        "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
+        "description": "膝と足首に関節を備えた標準走行脚。"},
+    "B05": {"name": "ベスパ 背面ユニット", "slot": "booster",
+        "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
+        "description": "背面に並ぶ一対のブースター。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},

@@ -1,16 +1,18 @@
 extends RefCounted
-## Rigid White R9 / ARIA R8 armor, converted into Standard bone-local
+## Rigid White R9 / ARIA R8 / VESPA R10 armor, converted into Standard bone-local
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
 const SOURCES := {
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
+    "VSP": "res://models/modular/vespa_r10.glb",
 }
 const REQUIRED := {
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
+    "VSP": ["head", "torso", "arms", "legs", "booster"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
@@ -164,9 +166,9 @@ static func install(rig: Node3D, register: Callable) -> bool:
             push_warning("SERA armor: Standard mount missing for " + set_id)
             continue
         var rear: Node3D
-        if set_id == "ARIA":
+        if "booster" in REQUIRED[set_id]:
             rear = Node3D.new()
-            rear.name = "BOOSTER_ARIA"
+            rear.name = "BOOSTER_" + set_id
             rear.position = BACK_SOCKET
             (bones["Chest"] as Node3D).add_child(rear)
         for part: Dictionary in parts:

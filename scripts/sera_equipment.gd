@@ -283,10 +283,11 @@ func refresh_r24_motion() -> void:
     var torso := current_for("torso")
     var arms := current_for("arms")
     if ModularArmor.is_modular(torso):
-        if ModularArmor.is_modular(arms):
+        if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
-    _fit_modular_weapons()
+    if arms != HandRules.VESPA_ARMS:
+        _fit_modular_weapons()
 
 
 func _fit_modular_back() -> void:
@@ -348,6 +349,8 @@ func current_for(slot: String) -> String:
 func two_handed_blocker(slot: String) -> Dictionary:
     if slot != "weapon_l" and slot != "weapon_r":
         return {}
+    if HandRules.is_weapon_arm(selected):
+        return {"owner": "arms", "set": HandRules.VESPA_ARMS, "name": "武器腕 / 装備・攻撃不可"}
     if slot == "weapon_l" and not HandRules.left_hand_available(selected):
         return {"owner": "arms", "set": HandRules.DAMAGED_ARMS, "name": "左腕欠損 / 使用不可"}
     var other_slot: String = "weapon_r" if slot == "weapon_l" else "weapon_l"
@@ -399,13 +402,18 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         r24_waist_mm = Vector3(0, 4, 34)
         r24_attachment_offsets = AttachmentFit.registered_local("torso", "C")
         _fit_stock_booster_size(ModularArmor.is_modular(set_id))
-    if ModularArmor.SLOT_BIND.has(slot) and ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id):
-        rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id))
+    # VESPA has different shoulder, elbow and wrist pivots even within
+    # the modular family. Rebind when entering or leaving that arm set.
+    var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
+        set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected))
+    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or
+            ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id)):
+        rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
     var previous_modular_mount := _uses_modular_shoulder_mount()
     selected[slot] = set_id
     var fitted_modular_mount := _uses_modular_shoulder_mount()
-    if previous_modular_mount != fitted_modular_mount:
-        rig.call("apply_modular_shoulder_bind", fitted_modular_mount)
+    if change_arm_fit or previous_modular_mount != fitted_modular_mount:
+        rig.call("apply_modular_shoulder_bind", fitted_modular_mount, current_for("arms"))
         ModularArmor.set_shoulder_mesh_centers(available, fitted_modular_mount)
     _apply_part_visibility()
     refresh_r24_motion()
@@ -428,7 +436,8 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms"))
+    return HandRules.is_weapon_arm(selected) or (
+        ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
 func _apply_part_visibility() -> void:
@@ -1286,15 +1295,16 @@ func _install_bst_booster() -> void:
 
 func _install_modular_armor() -> void:
     if ModularArmor.install(rig, _add_mesh):
-        _install_aria_exhaust()
+        _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
+    _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
     var modular_left_hand := rig.get_node_or_null(AttachmentRuntime.PATHS["weapon_l"]) as Node3D
     if modular_left_hand != null:
         modular_shield = modular_left_hand.get_node_or_null("Shield") as Node3D
 
 
 # The twin rear housings carry the same boost effect and timing as A.
-func _install_aria_exhaust() -> void:
-    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_ARIA") as Node3D
+func _install_modular_exhaust(set_id: String, offset: Vector3) -> void:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + set_id) as Node3D
     if rear == null:
         return
     var emitters: Array = []
@@ -1302,14 +1312,14 @@ func _install_aria_exhaust() -> void:
         # Exhaust steers its parent nozzle, so give each side an FX pivot.
         # The rear equipment's mating frame must keep its authored basis.
         var nozzle := Node3D.new()
-        nozzle.name = "ARIA_Nozzle_L" if side < 0.0 else "ARIA_Nozzle_R"
-        nozzle.position = Vector3(side * 0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET
+        nozzle.name = set_id + ("_Nozzle_L" if side < 0.0 else "_Nozzle_R")
+        nozzle.position = Vector3(side * offset.x, offset.y, offset.z)
         rear.add_child(nozzle)
         var fx: Node3D = BACK_THRUSTER_FX.new()
         fx.name = "ExhaustFX"
         nozzle.add_child(fx)
         emitters.append(fx)
-    back_thruster_effects["ARIA"] = emitters
+    back_thruster_effects[set_id] = emitters
 
 
 func set_bst_fit(size_percent: float, offset_mm: Vector3) -> void:

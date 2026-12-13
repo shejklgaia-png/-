@@ -25,6 +25,7 @@ const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_prev
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const TrainingDefaults = preload("res://scripts/training_defaults.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
+const VespaPose = preload("res://scripts/sera_vespa_pose.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -3322,11 +3323,13 @@ func _apply_baked_nexus_pose() -> void:
         return
     var handler: RefCounted = rig.get("equipment_handler")
     var leg_set: String = rig.call("get_equipment_selection", "legs")
-    if leg_set == HandRules.DAMAGED_ARMS:
+    # D02 and VESPA have the WHT leg bind and flat sole offset.
+    if leg_set in ["D02", "VSP"]:
         leg_set = "WHT"
     if handler == null or not NexusExhibitPose.LEGS.has(leg_set):
         return
     var baked: Dictionary = NexusExhibitPose.LEGS[leg_set]
+    var vespa_arms: bool = rig.call("get_equipment_selection", "arms") == HandRules.VESPA_ARMS
     var rotation_by_leg: Dictionary = baked["rotations"]
     handler.get("attachment_runtime").call("restore")
     var arm_adapter: RefCounted = handler.get("preview_arm_adapter")
@@ -3337,6 +3340,8 @@ func _apply_baked_nexus_pose() -> void:
         var joint_name := String(bone.name)
         if rotation_by_leg.has(joint_name):
             bone.quaternion = rotation_by_leg[joint_name]
+        elif vespa_arms and VespaPose.EXHIBIT.has(joint_name):
+            bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
     rig.position.y = baked["stand_offset_y"]
@@ -4576,6 +4581,9 @@ func _layout_customization_part_picker() -> void:
 func _show_customization_part_picker(slot: String) -> void:
     if customize_part_picker == null:
         return
+    if slot in ["weapon_l", "weapon_r"] and is_instance_valid(sera_display_rig) and (
+            sera_display_rig.call("get_equipment_selection", "arms") == HandRules.VESPA_ARMS):
+        return
     # Keep the inspected model and status in sync when the right-side button
     # opens selection; the name region itself never calls this function.
     _inspect_customization_part(slot)
@@ -4591,7 +4599,7 @@ func _show_customization_part_picker(slot: String) -> void:
         customize_part_picker_title.text += " / 片手武器のみ"
     for id in PrototypeCatalog.ORDER:
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
-        if str(spec.get("slot", "")) != slot or PrototypeCatalog.FIELD_ISSUE_D02.has(id):
+        if str(spec.get("slot", "")) != slot or PrototypeCatalog.FIELD_ISSUE.has(id):
             continue
         if not HandRules.can_equip(hand_fit, slot, str(spec.get("rig_set", "A"))):
             continue
@@ -5734,7 +5742,13 @@ func _tap_system_control(point: Vector2) -> void:
                 system_save_pending = true
                 system_message = "SAVE / SLOT %02d WRITING" % slot
                 _refresh_system_controls()
-                success = await SeraSave.save_data_async(slot, _current_system_equipment())
+                var snapshot := _current_system_equipment()
+                # NONE is the effective combat mount, never a saved weapon ID.
+                if HandRules.is_weapon_arm(snapshot):
+                    var stored: Dictionary = SeraSave.get_working_equipment()
+                    for hand in ["weapon_l", "weapon_r"]:
+                        snapshot[hand] = stored.get(hand, "A")
+                success = await SeraSave.save_data_async(slot, snapshot)
                 system_save_pending = false
             "LOAD":
                 success = SeraSave.load_data(slot)
@@ -5771,7 +5785,13 @@ func _apply_system_equipment() -> void:
         var options: Array = sera_display_rig.call("get_equipment_options", part)
         if not options.has(selected):
             selected = "A"
-        sera_display_rig.call("set_equipment_selection", part, selected)
+        if HandRules.is_weapon_arm(saved) and part in ["weapon_l", "weapon_r"]:
+            # Restore the cached item without treating it as an equip action.
+            var handler: RefCounted = sera_display_rig.get("equipment_handler")
+            handler.call("select_part", part, selected, false)
+            SeraSave.update_working_equipment(part, selected)
+        else:
+            sera_display_rig.call("set_equipment_selection", part, selected)
     EquipmentPaint.apply_to_rig(sera_display_rig)
     _refresh_equipment_controls()
     _apply_baked_nexus_pose()

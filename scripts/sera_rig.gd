@@ -24,6 +24,8 @@ const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
 # Independently versioned 39KB authored kick-only resource. Mandatory for
 # v272: do not rely solely on a potentially stale source/whole-model embed.
 const KICK_PACK = preload("res://assets/sera_kick_clips.gd")
+const VespaPose = preload("res://scripts/sera_vespa_pose.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const EQUIPMENT_SCRIPT = preload("res://scripts/sera_equipment.gd")
 const OUTLINE_SCRIPT = preload("res://scripts/sera_view_edges.gd")
@@ -755,15 +757,38 @@ func get_equipment_visible_meshes(slot: String) -> Array:
         if equipment_handler != null else [])
 
 
-func apply_armor_bind(slot: String, modular: bool) -> void:
+# Indexed once per arm change. The locomotion planner and visible rig
+# must sample the same destination when braking into the lowered stance.
+var _vespa_upper: Dictionary = {}
+var _vespa_stance: Dictionary = {}
+var _vespa_exhibit: Dictionary = {}
+
+
+func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
     var fitted: Dictionary = ModularArmor.SLOT_BIND.get(slot, {})
+    if slot == "arms":
+        _vespa_upper.clear()
+        _vespa_stance.clear()
+        _vespa_exhibit.clear()
+        if set_id == HandRules.VESPA_ARMS:
+            fitted = VespaPose.ARM_BIND
+            for uid in bones:
+                var joint_name := String((bones[uid] as Node3D).name)
+                if VespaPose.EXHIBIT.has(joint_name):
+                    _vespa_exhibit[uid] = VespaPose.EXHIBIT[joint_name]
+                if VespaPose.UPPER.has(joint_name):
+                    _vespa_upper[uid] = VespaPose.UPPER[joint_name]
+                elif VespaPose.STANCE.has(joint_name):
+                    _vespa_stance[uid] = VespaPose.STANCE[joint_name]
     _set_equipment_bind_positions(fitted, modular)
     if slot == "legs" and not _leg_hinge_constraints.is_empty():
         _cache_leg_hinge_constraints()
 
 
-func apply_modular_shoulder_bind(fitted: bool) -> void:
-    _set_equipment_bind_positions(ModularArmor.SHOULDER_BIND, fitted)
+func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
+    var mount: Dictionary = (VespaPose.SHOULDER_BIND if arms == HandRules.VESPA_ARMS
+        else ModularArmor.SHOULDER_BIND)
+    _set_equipment_bind_positions(mount, fitted)
 
 
 func _set_equipment_bind_positions(fitted: Dictionary, modular: bool) -> void:
@@ -2176,7 +2201,23 @@ func set_moving(moving: bool, boosting: bool = false,
     else:
         _set_slide_blend_target(0.0, true)
 
+func _vespa_standard_stance() -> bool:
+    return not _vespa_upper.is_empty() and ModularArmor.uses_standard_legs(
+        get_equipment_selection("legs"))
+
+
+func _vespa_idle_offset(uid: String) -> Vector3:
+    if uid == RUN_ROOT_BONE_UUID:
+        return Vector3.UP * (VespaPose.WAIST_HEIGHT - (bind_positions[uid] as Vector3).y)
+    return Vector3.ZERO
+
+
 func _sample_step_clip_pose(clip_name: String, uid: String, elapsed: float) -> Dictionary:
+    if clip_name == WAIT_CLIP and not _vespa_upper.is_empty():
+        if _vespa_upper.has(uid):
+            return {"rotation": _vespa_upper[uid], "position": Vector3.ZERO, "scale": Vector3.ONE}
+        if _vespa_stance.has(uid) and _vespa_standard_stance():
+            return {"rotation": _vespa_stance[uid], "position": _vespa_idle_offset(uid), "scale": Vector3.ONE}
     var sample_t: float = minf(maxf(0.0, elapsed), float(animations[clip_name]["length"]))
     var tracks: Dictionary = animations[clip_name]["tracks"]
     var joint: Dictionary = tracks.get(uid, {})
@@ -3009,6 +3050,8 @@ func _process(delta: float) -> void:
             v107_floor_y = position.y
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
+    if not _vespa_upper.is_empty():
+        _present_vespa_guard()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3028,6 +3071,45 @@ func _process(delta: float) -> void:
         # _switch_clip captures that pose for a smooth 0.11s EXIT blend.
         wait_to_run_landing_active = false
         _switch_clip(RUN_CLIP, WAIT_RUN_EXIT_BLEND_SECONDS)
+
+# The standard RUN bank and START / STOP planner also write sword-arm
+# rotations. Restore the authored local chain after those writers and
+# before attachment fitting and the independent head lock. Retain waist
+# travel and the turn controller's tracking, including during backpedals.
+func _present_vespa_guard() -> void:
+    if step_playback or combat_playback or guard_playback or jump_playback or damage_playback:
+        return
+    var standard := _vespa_standard_stance()
+    if current_clip != WAIT_CLIP and not (standard and current_clip in RUN_CLIPS):
+        return
+    var weight := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+    if boost_to_run_crossfade:
+        weight = smoothstep(0.0, 1.0, weight)
+    var tracking := Vector3.ZERO
+    if _v107_allowed() and v107.initialized:
+        tracking = v107.twist
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    for uid in _vespa_upper:
+        var joint: Node3D = bones[uid]
+        var target: Quaternion = _vespa_upper[uid]
+        if uid == RUN_TORSO_BONE_UUID:
+            var turn := Quaternion(Vector3.UP, deg_to_rad(tracking.x + tracking.y))
+            if standard:
+                var stance: Quaternion = VespaPose.STANCE["Waist"]
+                target = (waist.quaternion.inverse() * turn * stance * target).normalized()
+            else:
+                target = (turn * target).normalized()
+        elif uid == RUN_HEAD_BONE_UUID:
+            target = (Quaternion(Vector3.UP, deg_to_rad(tracking.z)) * target).normalized()
+        var offset := Vector3.ZERO
+        if weight < 1.0 and prior_rotations.has(uid):
+            target = (prior_rotations[uid] as Quaternion).slerp(target, weight)
+            offset = (prior_offsets[uid] as Vector3).lerp(Vector3.ZERO, weight)
+        joint.quaternion = target
+        joint.position = (bind_positions[uid] as Vector3) + offset
+    if is_instance_valid(head_c_proxy):
+        head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
+
 
 func _run_heading_from_weights() -> Vector2:
     # Kept for v109 banking compatibility; now uses smoothed travel direction.
@@ -3783,6 +3865,9 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         # Cubic easing avoids a hard acceleration change at either endpoint.
         blend_weight = blend_weight * blend_weight * (3.0 - 2.0 * blend_weight)
     var running_pose: bool = current_clip in RUN_CLIPS
+    var vespa_idle := current_clip == WAIT_CLIP and not _vespa_upper.is_empty()
+    var vespa_legs := vespa_idle and _vespa_standard_stance()
+    var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
     bird_r71_sampled = false
     for uid in bones.keys():
         var bone: Node3D = bones[uid]
@@ -3844,6 +3929,15 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
                         (t - loop_return_start) / (clip_length - loop_return_start),
                         0.0, 1.0)
                     q = q.slerp(rotation_values[0]["quaternion"], loop_alpha).normalized()
+        if vespa_idle and _vespa_upper.has(uid):
+            q = _vespa_upper[uid]
+            translation = Vector3.ZERO
+        elif vespa_legs and _vespa_stance.has(uid):
+            q = _vespa_stance[uid]
+            translation = _vespa_idle_offset(uid)
+        elif vespa_display and _vespa_exhibit.has(uid):
+            q = _vespa_exhibit[uid]
+            translation = Vector3.ZERO
         if blend_weight < 1.0 and prior_rotations.has(uid):
             q = (prior_rotations[uid] as Quaternion).slerp(q, blend_weight)
             translation = (prior_offsets[uid] as Vector3).lerp(translation, blend_weight)
