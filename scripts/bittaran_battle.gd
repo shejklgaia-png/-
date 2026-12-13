@@ -259,6 +259,11 @@ func _ready() -> void:
     add_child(layer)
     # Below the locked-part meter (151 + 8 + 7), with room for both titles.
     boss_name_label = _make_boss_label(layer, NAME_TEXT, 186.0, 20)
+    # Device-side witness: labels the ACTUALLY attached renderer, not just
+    # the repository version. Absence means the pre-R5 scene is still open.
+    boss_name_label.text = NAME_TEXT + ("  [R5]" if bittaran_visual_r5 != null
+        else "  [R5 読込エラー]")
+    print("SERA_BITTARAN_RENDERER: ", "R5" if bittaran_visual_r5 != null else "fallback")
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
     _build_bittaran_attack_cue(layer)
