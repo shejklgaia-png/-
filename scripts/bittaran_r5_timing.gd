@@ -8,9 +8,12 @@ const CLIPS := {
     "leg_rl": {"stomp": "後足踏みつけ_L", "sweep": "後足なぎ払い_L"},
     "leg_rr": {"stomp": "後足踏みつけ_R", "sweep": "後足なぎ払い_R"},
 }
-const ENTER := 0.24
-const ANTICIPATION_RATE := 1.10
-const RECOVERY_RATE := 1.25
+const ENTER := 0.33
+const ANTICIPATION_RATE := 0.91
+const RECOVERY_RATE := 1.02
+const STRIKE_RATE := 0.96
+const SWEEP_RATE := 0.88
+const TAIL_RATE_RATIO := 0.90
 
 static func cues(kind: String, leg: String) -> Dictionary:
     var rear: bool = leg.begins_with("leg_r")
@@ -31,6 +34,7 @@ static func cues(kind: String, leg: String) -> Dictionary:
                 "hit_end": 1.532, "hold_key": 1.866, "end": 3.2909091}
         _:
             return {}
+    data["strike_rate"] = SWEEP_RATE if kind == "sweep" else STRIKE_RATE
     data["clip"] = (CLIPS.get(leg, {}) as Dictionary).get(kind, "")
     # Stomp and flick retain the authored moment of weight after contact.
     # The sweep instead flows straight into its return without a pause.
@@ -38,24 +42,55 @@ static func cues(kind: String, leg: String) -> Dictionary:
     return data
 
 static func durations(c: Dictionary) -> Vector3:
+    var rate: float = float(c["strike_rate"])
+    var brake: float = float(c["hit_end"])
     var active: float = float(c["lock"]) / ANTICIPATION_RATE + (
-        float(c["hold_key"]) - float(c["lock"]))
+        (brake - float(c["lock"])) / rate) + (
+        (float(c["hold_key"]) - brake) / (rate * TAIL_RATE_RATIO))
     var recover: float = (float(c["end"]) - float(c["hold_key"])) / RECOVERY_RATE
     return Vector3(active, float(c["hold"]), recover)
+
+# Cubic Hermite time in [0,1]. Endpoint velocities are explicit, so
+# release keeps its snap without a rate step at the anticipation boundary.
+static func _time_curve(u: float, start_speed: float, end_speed: float) -> float:
+    u = clampf(u, 0.0, 1.0)
+    var u2: float = u * u
+    var u3: float = u2 * u
+    return (u3 - 2.0 * u2 + u) * start_speed + (
+        -2.0 * u3 + 3.0 * u2) + (u3 - u2) * end_speed
+
 
 static func state(c: Dictionary, phase: String, phase_age: float) -> Dictionary:
     var authored: float = 0.0
     var lock: float = float(c["lock"])
     var hold_key: float = float(c["hold_key"])
+    var strike_rate: float = float(c["strike_rate"])
     if phase == "strike":
         var early: float = lock / ANTICIPATION_RATE
-        authored = (phase_age * ANTICIPATION_RATE if phase_age <= early
-            else lock + phase_age - early)
-        authored = minf(authored, hold_key)
+        if phase_age <= early:
+            authored = lock * _time_curve(phase_age / early,
+                0.45, strike_rate / ANTICIPATION_RATE)
+        else:
+            # Do not soften the impact frame or the flick's rapid release.
+            # Brake only after the last effective portion of the stroke.
+            var brake: float = float(c["hit_end"])
+            var advancing: float = lock + (phase_age - early) * strike_rate
+            if advancing < brake:
+                authored = advancing
+            else:
+                var tail: float = maxf(hold_key - brake, 0.001)
+                authored = brake + tail * _time_curve(
+                    (advancing - brake) * TAIL_RATE_RATIO / tail,
+                    1.0 / TAIL_RATE_RATIO, 0.28 if float(c["hold"]) > 0.0 else 0.74)
     elif phase == "hold":
         authored = hold_key
     elif phase == "recovery":
-        authored = minf(float(c["end"]), hold_key + phase_age * RECOVERY_RATE)
+        var distance: float = float(c["end"]) - hold_key
+        authored = hold_key + distance * _time_curve(
+            phase_age * RECOVERY_RATE / maxf(distance, 0.001),
+            0.75 if float(c["hold"]) > 0.0 else (
+                0.74 * TAIL_RATE_RATIO * strike_rate / RECOVERY_RATE),
+            0.78)
     return {"clip": str(c["clip"]), "t": authored,
         "track": phase == "entry" or (phase == "strike" and authored < lock),
         "hit": phase == "strike" and authored + 0.00001 >= float(c["hit"])

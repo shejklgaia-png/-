@@ -710,6 +710,7 @@ func _build_target() -> void:
         head_vertical_offset_world = 0.0
         head_visual_clearance_lift_world = 0.0
     bittaran_ai = BittaranAI.new()
+    bittaran_ai.set("use_r5_motion_pace", bittaran_visual_r5 != null)
     bittaran_ai.call("reset")
     bittaran_foot_ik = BittaranFootIK.new()
     if not bool(bittaran_foot_ik.call("setup", bittaran_rig,
@@ -2156,7 +2157,9 @@ func _advance_target_motion(delta: float) -> void:
             var desired_yaw: float = atan2(toward.x, toward.z)
             var yaw_error: float = wrapf(
                 desired_yaw - target.rotation.y, -PI, PI)
-            var yaw_limit: float = deg_to_rad(BittaranAI.STATIONARY_TURN_DEG_PER_SEC) * maxf(delta, 0.0)
+            var turn_rate: float = (BittaranAI.R5_TURN_DEG_PER_SEC if bittaran_visual_r5 != null
+                else BittaranAI.STATIONARY_TURN_DEG_PER_SEC)
+            var yaw_limit: float = deg_to_rad(turn_rate) * maxf(delta, 0.0)
             var upright_yaw: float = target.rotation.y + clampf(
                 yaw_error, -yaw_limit, yaw_limit)
             if str(result["motion"]) == "Approach":
