@@ -196,7 +196,8 @@ func _fit_action(rig: Node3D, chain: Array[Node3D], goals: Array[Transform3D], s
     var lower: float = minf(0.0, d.y+sqrt(maxf(0.0, reach*reach-flat)))
     waist.position.y += maxf(-0.18, lower)
     for i in range(2):
-        _solve(chain[i*3], chain[i*3+1], chain[i*3+2], goals[i])
+        if not bool(rig.call("_solve_v107_standard_foot", chain[i*3+2], goals[i])):
+            _solve(chain[i*3], chain[i*3+1], chain[i*3+2], goals[i])
 
 # Called AFTER target-facing yaw and the normal RUN sample are applied.
 # Capture/release blends use local rotations, while support goals are world
@@ -324,6 +325,10 @@ func sample(uid: String, angle: float, phase: float) -> Dictionary:
     var e: int = _frame(di + 1, pi + 1)
     var q: Quaternion = _quat(a + offset).slerp(_quat(b + offset), pa).slerp(
         _quat(c + offset).slerp(_quat(e + offset), pa), da).normalized()
+    # The R17.6-selected standard sets may fall back to V116 if loading
+    # fails. Keep the same ankle contract on that fallback path.
+    if run176.leg_offset >= 0 and (offset == 15 * 8 or offset == 18 * 8):
+        q = Run176.ankle_pitch_only(q)
     var pos: Vector3 = Vector3.ZERO
     if offset == 0:
         pos = _root(a).lerp(_root(b), pa).lerp(_root(c).lerp(_root(e), pa), da)
@@ -526,7 +531,7 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
                 lift = minf(lift, v.y+sqrt(maxf(0.0,reach*reach-flat)))
             waist.position.y += maxf(0.0,lift)
         for i in range(2):
-            if not bool(rig.call("_solve_v107_turn_foot", chain[i*3+2], current_feet[i])):
+            if not bool(rig.call("_solve_v107_standard_foot", chain[i*3+2], current_feet[i])):
                 _solve(chain[i*3], chain[i*3+1], chain[i*3+2], current_feet[i])
     var e: float = clampf(rad_to_deg(_wrap(target_yaw-heading)), -60.0, 60.0)
     var m: float = absf(e)
