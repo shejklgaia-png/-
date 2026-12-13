@@ -7,12 +7,14 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
+    "R07": "res://models/modular/r07_fit.glb",
 }
 const REQUIRED := {
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
     "VSP": ["head", "torso", "arms", "legs", "booster"],
+    "R07": ["head", "torso", "arms", "legs"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
@@ -139,7 +141,7 @@ static func _read_templates(set_id: String) -> Array:
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id == "VSP" and material.emission_enabled and (
+        if set_id in ["VSP", "R07"] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -188,7 +190,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.mesh = part["geometry"]
             piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
             piece.material_override = part["material"]
-            if set_id == "VSP" and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", "R07"] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -218,6 +220,7 @@ const SHIELD_MOUNTS := {
     "WHT": Vector2(13.6, 0.212),
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
+    "R07": Vector2(0.0, 0.271),
 }
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 static var _hand_meshes: Dictionary = {}

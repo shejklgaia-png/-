@@ -14,6 +14,50 @@
   },
   "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
   "native_parts": {
+    "H10": {
+      "blueprint": "H10",
+      "slot": "head",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "T08": {
+      "blueprint": "T08",
+      "slot": "torso",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "A08": {
+      "blueprint": "A08",
+      "slot": "arms",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "L09": {
+      "blueprint": "L09",
+      "slot": "legs",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
     "H09": {
       "blueprint": "H09",
       "slot": "head",

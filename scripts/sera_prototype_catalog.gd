@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "B01", "B02", "B03", "B04", "B05", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "B01", "B02", "B03", "B04", "B05", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
 const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
@@ -141,6 +141,18 @@ const PROTOTYPES = {
     "B05": {"name": "ベスパ 背面ユニット", "slot": "booster",
         "rig_set": "VSP", "source_model": "models/modular/vespa_r10.glb",
         "description": "背面に並ぶ一対のブースター。"},
+    "H10": {"name": "R07 Fit 頭部", "slot": "head",
+        "rig_set": "R07", "source_model": "models/modular/r07_fit.glb",
+        "description": "頬装甲と黒いバイザーを備えた頭部。"},
+    "T08": {"name": "R07 Fit 胴体", "slot": "torso",
+        "rig_set": "R07", "source_model": "models/modular/r07_fit.glb",
+        "description": "横幅を82%に調整した重量級の胴体。"},
+    "A08": {"name": "R07 Fit 両腕", "slot": "arms",
+        "rig_set": "R07", "source_model": "models/modular/r07_fit.glb",
+        "description": "大型肩装甲と五指の把持部。片手剣・メカニカルシールドを装備可能。"},
+    "L09": {"name": "R07 Fit 腰・脚", "slot": "legs",
+        "rig_set": "R07", "source_model": "models/modular/r07_fit.glb",
+        "description": "独立換装可能な腰・脚の重装部位。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},
