@@ -429,9 +429,7 @@ func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> voi
 
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
-# Residual visual-only floor correction. Never feed it into the gait's
-# sampled floor bias or the neutral WAIT baseline.
-var standard_ankle_floor_lift: float = 0.0
+# Reset rendered contact history when the equipped standard legs change.
 var standard_ankle_floor_set: String = ""
 # Last rendered contact envelope, captured on release of movement input.
 var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
@@ -1891,7 +1889,10 @@ func _apply_native_r71_ankle_correction() -> void:
             or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
         return
     var blend: float = clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0)
-    var slow: float = (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
+    # The R17.6 ankle paths already include their clearance. The legacy
+    # low-speed suppressor pulls the moving shoe toward the other foot and
+    # changes its vertical path. Retain it only for the V116 fallback.
+    var slow: float = 0.0 if v107.run176.active else (1.0-smoothstep(1.0,4.0625,native_run_speed_smoothed))*blend*native_correction_gain
     var angle: float = absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
     # Rear spacing is already fitted per shoe in R17.6. Keep the
     # independent low-speed clearance correction for partial input.
@@ -2840,7 +2841,6 @@ func _process(delta: float) -> void:
     var standard_contact_policy: bool = _standard_ankle_contact_enabled()
     var contact_set: String = str(equipment_handler.call("current_for","legs")) if standard_contact_policy else ""
     if contact_set != standard_ankle_floor_set:
-        standard_ankle_floor_lift = 0.0
         standard_ankle_floor_set = contact_set
         standard_ankle_contact_weights = Vector2.ZERO
     var standard_turning: bool = false
@@ -2922,13 +2922,10 @@ func _process(delta: float) -> void:
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
                 if standard_contact_policy and v107.has_standard_brake_contact():
-                    # Decay the prior run's residual root lift BEFORE the
-                    # world-space STOP foot IK. Applying it after IK would
-                    # raise the newly planted foot off the floor again.
+                    # The brake planner owns the vertical foot trajectory.
+                    # The final ankle pass may orient a sole but never add
+                    # a running root-height correction after the plant.
                     brake_contact = v107.standard_brake_contact_weights()
-                    var brake_dt: float = clampf(delta,0.0,0.1)
-                    standard_ankle_floor_lift = move_toward(standard_ankle_floor_lift,0.0,0.55*brake_dt)
-                    position.y += standard_ankle_floor_lift
                 v107.apply_transition(self)
                 _enforce_leg_hinge_constraints()
                 _lock_standard_locomotion_ankles()
@@ -2965,11 +2962,11 @@ func _process(delta: float) -> void:
     _enforce_leg_hinge_constraints()
     if standard_contact_policy:
         var idle_plant: bool = (current_clip == WAIT_CLIP and not standard_turning) or standard_finish_brake
-        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,delta,brake_contact)
+        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,brake_contact)
         if current_clip in RUN_CLIPS:
             _update_foot_contacts(delta,sole_heights,true)
         elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
-            v107_floor_y = position.y-standard_ankle_floor_lift
+            v107_floor_y = position.y
         if standard_finish_brake:
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
@@ -3331,54 +3328,119 @@ func _align_standard_idle_baseline() -> bool:
     position.y += EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-lowest
     return true
 
-# A small height correction must not choose a completely different knee
-# branch or thigh swing. Interpolate between two already legal local poses,
-# with bounded angular changes and a continuous onset at zero displacement.
-# Slerping swing-only thigh quaternions and single-axis knee quaternions
-# preserves the existing joint constraints and fixed link lengths.
-func _fit_standard_contact_height(foot: Node3D, correction: float) -> void:
-    if absf(correction) < 0.00005:
-        return
+# Evaluate a fixed-length Standard leg in its legal local parameter space:
+# a thigh swing vector perpendicular to the bind link, and one knee angle.
+# This is pure FK; no live joint is written during derivative evaluation.
+func _standard_clearance_fk(chain: Array, swing_vector: Vector3, knee_angle: float) -> Vector3:
+    var thigh: Node3D = chain[0]
+    var knee: Node3D = chain[1]
+    var thigh_bind: Quaternion = chain[2]
+    var knee_bind: Quaternion = chain[3]
+    var foot: Node3D = chain[5]
+    var parent: Node3D = thigh.get_parent_node_3d()
+    var swing: Quaternion = Quaternion.IDENTITY
+    if swing_vector.length_squared() > 0.0000000001:
+        swing = Quaternion(swing_vector.normalized(),swing_vector.length())
+    var bend: Quaternion = knee_bind*Quaternion(Vector3.RIGHT,knee_angle)
+    var endpoint: Vector3 = knee.position+bend*(knee.scale*foot.position)
+    return thigh.global_position+parent.global_basis*((thigh_bind*swing)*(thigh.scale*endpoint))
+
+# Only remove residual penetration, or align a deliberately stationary
+# idle shoe. Use a small damped local correction about the existing pose,
+# not another exact inverse-kinematic branch selection. Keep the XZ target,
+# knee branch, zero thigh twist and original bone lengths.
+func _fit_standard_contact_height(foot: Node3D, correction: float) -> bool:
+    if absf(correction) < 0.0005:
+        return false
     for chain in _leg_hinge_constraints:
         if bool(chain[6]) or chain[5] != foot:
             continue
         var thigh: Node3D = chain[0]
         var knee: Node3D = chain[1]
-        var thigh_source: Quaternion = thigh.quaternion
-        var knee_source: Quaternion = knee.quaternion
-        var goal: Transform3D = foot.global_transform
-        goal.origin.y += correction
-        if not _solve_v107_standard_foot(foot,goal):
-            return
-        var thigh_target: Quaternion = thigh.quaternion
-        var knee_target: Quaternion = knee.quaternion
-        var thigh_angle: float = thigh_source.angle_to(thigh_target)
-        var knee_angle: float = knee_source.angle_to(knee_target)
-        var amount: float = minf(1.0,minf(deg_to_rad(8.0)/maxf(thigh_angle,0.00001),deg_to_rad(12.0)/maxf(knee_angle,0.00001)))
-        amount *= smoothstep(0.0,0.008,absf(correction))
-        thigh.quaternion = thigh_source.slerp(thigh_target,amount).normalized()
-        knee.quaternion = knee_source.slerp(knee_target,amount).normalized()
-        return
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        var axis: Vector3 = chain[4]
+        if thigh.get_parent_node_3d() == null or knee.get_parent() != thigh or foot.get_parent() != knee:
+            return false
+        var q: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
+        q = (q*_leg_axis_twist(q,axis).inverse()).normalized()
+        if q.w < 0.0:
+            q = -q
+        var swing_vector := Vector3.ZERO
+        if q.get_angle() > 0.00001:
+            swing_vector = q.get_axis()*q.get_angle()
+        swing_vector -= axis*swing_vector.dot(axis)
+        var knee_q: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        var knee_angle: float = wrapf(2.0*atan2(knee_q.x,knee_q.w),-PI,PI)
+        var source_swing: Vector3 = swing_vector
+        var source_knee: float = knee_angle
+        var tangent: Vector3 = axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.FORWARD).normalized()
+        var bitangent: Vector3 = axis.cross(tangent).normalized()
+        # The maximum-extension angle separates the two hinge branches.
+        var lower: Vector3 = knee.scale*foot.position
+        var radial: Vector3 = lower-Vector3.RIGHT*lower.x
+        var upper: Vector3 = knee_bind.inverse()*knee.position
+        var extension: float = atan2(upper.dot(Vector3.RIGHT.cross(radial)),upper.dot(radial))
+        extension = source_knee+wrapf(extension-source_knee,-PI,PI)
+        var branch_sign: float = signf(source_knee-extension)
+        var source_pos: Vector3 = _standard_clearance_fk(chain,swing_vector,knee_angle)
+        var target: Vector3 = source_pos+Vector3.UP*correction
+        const EPS: float = 0.001
+        const DAMP: float = 0.0049
+        # Two bounded DLS updates. They remain continuous even for a nearly
+        # straight knee and never select the other inverse solution.
+        for iteration in range(2):
+            var base: Vector3 = _standard_clearance_fk(chain,swing_vector,knee_angle)
+            var error: Vector3 = target-base
+            if error.length_squared() < 0.00000025:
+                break
+            var j0: Vector3 = (_standard_clearance_fk(chain,swing_vector+tangent*EPS,knee_angle)-base)/EPS
+            var j1: Vector3 = (_standard_clearance_fk(chain,swing_vector+bitangent*EPS,knee_angle)-base)/EPS
+            var j2: Vector3 = (_standard_clearance_fk(chain,swing_vector,knee_angle+EPS)-base)/EPS
+            var jac := Basis(j0,j1,j2)
+            var normal: Basis = jac*jac.transposed()
+            normal.x += Vector3(DAMP,0.0,0.0)
+            normal.y += Vector3(0.0,DAMP,0.0)
+            normal.z += Vector3(0.0,0.0,DAMP)
+            if absf(normal.determinant()) < 0.00000001:
+                break
+            var step: Vector3 = jac.transposed()*(normal.inverse()*error)
+            var next_swing: Vector3 = source_swing+(swing_vector+tangent*step.x+bitangent*step.y-source_swing).limit_length(deg_to_rad(6.0))
+            next_swing -= axis*next_swing.dot(axis)
+            var next_knee: float = source_knee+clampf(knee_angle+step.z-source_knee,-deg_to_rad(9.0),deg_to_rad(9.0))
+            if branch_sign != 0.0 and (next_knee-extension)*branch_sign < 0.0:
+                next_knee = extension
+            var next_pos: Vector3 = _standard_clearance_fk(chain,next_swing,next_knee)
+            if next_pos.distance_squared_to(target) >= error.length_squared():
+                break
+            swing_vector = next_swing
+            knee_angle = next_knee
+        if (swing_vector-source_swing).length_squared() < 0.0000000001 and absf(knee_angle-source_knee) < 0.00001:
+            return false
+        var final_swing := Quaternion.IDENTITY
+        if swing_vector.length_squared() > 0.0000000001:
+            final_swing = Quaternion(swing_vector.normalized(),swing_vector.length())
+        thigh.quaternion = (thigh_bind*final_swing).normalized()
+        knee.quaternion = (knee_bind*Quaternion(Vector3.RIGHT,knee_angle)).normalized()
+        return true
+    return false
 
-# The gait bank's ankle-pivot path is baked for a horizontal sole. Use that
-# immutable pre-contact candidate to derive the contact envelope, never the
-# tilted swing toe and never a pose already moved by this solver. In flight
-# the ankle is at bind. A continuous 5..65 mm approach/release envelope
-# allows leveling near touchdown without a hard IK/rotation mode switch.
-# Measure once after provisional leveling, correct each leg at most once,
-# then measure the final sole. No second contact promotion or root snap.
-func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float,
+# Foot-height authority belongs to the sampled gait or planned START/STOP/
+# turn targets. This final pass changes the ankle attitude, not the planned
+# height: no pull-down of a swing shoe, no second exact leg IK, and no
+# reactive whole-rig lift. Correct only actual residual floor penetration
+# using the bounded local clearance solve. A stationary idle is the sole
+# exception, since both feet are intentionally on the ground.
+func _apply_standard_ankle_contact_pose(force_idle: bool,
         brake_contact: Vector2 = Vector2(-1.0,-1.0)) -> Dictionary:
     _lock_standard_locomotion_ankles()
     var planned_brake: bool = brake_contact.x >= 0.0 and brake_contact.y >= 0.0
     standard_ankle_contact_weights = Vector2.ZERO
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
-        standard_ankle_floor_lift = 0.0
         return {}
     var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
     if not offsets.has("L") or not offsets.has("R"):
-        standard_ankle_floor_lift = 0.0
         return equipment_handler.call("get_active_foot_heights")
     var feet: Dictionary = {}
     for chain in _leg_hinge_constraints:
@@ -3388,10 +3450,8 @@ func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float,
         if is_instance_valid(foot):
             feet["L" if foot.name == &"Foot_L" else "R"] = foot
     if feet.size() != 2:
-        standard_ankle_floor_lift = 0.0
         return {}
     var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
-    var weights: Dictionary = {}
     for side in ["L", "R"]:
         var foot: Node3D = feet[side]
         var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
@@ -3399,45 +3459,28 @@ func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float,
         var index: int = 0 if side == "L" else 1
         if planned_brake and not force_idle:
             weight = clampf(brake_contact[index],0.0,1.0)
-        weights[side] = weight
         standard_ankle_contact_weights[index] = weight
         _standard_level_ankle(foot,weight)
-    var provisional: Dictionary = equipment_handler.call("get_active_foot_heights")
-    if not provisional.has("L") or not provisional.has("R"):
-        standard_ankle_floor_lift = 0.0
-        return provisional
+    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not heights.has("L") or not heights.has("R"):
+        return heights
+    var corrected: bool = false
     for side in ["L", "R"]:
-        var foot: Node3D = feet[side]
-        var gap: float = global_position.y+float(provisional[side])-floor_y
+        var gap: float = global_position.y+float(heights[side])-floor_y
         if is_inf(gap) or is_nan(gap):
             continue
-        var weight: float = float(weights[side])
-        # A swing shoe may need clearance because its toe is tilted down,
-        # but that is NOT a support event and does not rotate its ankle.
-        # Only the contact envelope may pull an elevated shoe toward floor.
-        var pull: float = smoothstep(0.8,1.0,weight) if planned_brake else weight
-        var correction: float = clampf(maxf(0.0,-gap)-maxf(0.0,gap)*pull,-0.06,0.12)
-        _fit_standard_contact_height(foot,correction)
-        _standard_level_ankle(foot,weight)
-    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
-    if planned_brake:
-        # STOP already solved absolute foot targets after the carried lift
-        # was applied. Do not move the entire rig again after the plant.
-        return heights
-    var target_lift: float = 0.0
-    if heights.has("L") and heights.has("R"):
-        var lowest: float = minf(float(heights["L"]),float(heights["R"]))
-        if not is_inf(lowest) and not is_nan(lowest):
-            target_lift = clampf(floor_y-global_position.y-lowest,0.0,0.045)
-    # One visual-only residual height adjustment, with continuous rise and
-    # release. The regular gait/turn root and the floor-bias cache remain
-    # independent. The footstep detector must not perform a second lift.
-    var dt: float = clampf(delta,0.0,0.1)
-    var alpha: float = 1.0-exp(-dt/0.045)
-    standard_ankle_floor_lift = move_toward(standard_ankle_floor_lift,
-        lerpf(standard_ankle_floor_lift,target_lift,alpha),0.55*dt)
-    position.y += standard_ankle_floor_lift
-    return heights
+        # Do not alter a planned planted brake target or drag down an
+        # airborne foot. A lowered toe is a clearance error, not contact.
+        var correction: float = maxf(0.0,-gap-0.001)
+        if force_idle and not planned_brake:
+            correction = -gap
+        correction = clampf(correction,-0.025,0.06)
+        var foot: Node3D = feet[side]
+        if _fit_standard_contact_height(foot,correction):
+            var index: int = 0 if side == "L" else 1
+            _standard_level_ankle(foot,standard_ankle_contact_weights[index])
+            corrected = true
+    return equipment_handler.call("get_active_foot_heights") if corrected else heights
 
 
 # Preserve locomotion ankle targets instead of projecting the solved IK pose
@@ -3490,8 +3533,14 @@ func _enforce_leg_hinge_constraints() -> void:
         var knee_delta: Quaternion = (knee_bind.inverse() * knee.quaternion).normalized()
         var knee_twist: Quaternion = _leg_axis_twist(knee_delta, Vector3.RIGHT)
         # Already legal poses need no new IK. Still remove rounding residuals.
-        var changed: bool = Vector3(thigh_twist.x, thigh_twist.y, thigh_twist.z).length_squared() > 0.0000000001 \
-            or Vector2(knee_delta.y, knee_delta.z).length_squared() > 0.0000000001
+        # A quantized/interpolated Standard key can have a tiny illegal
+        # component. Project it out, but do not run inverse IK just to
+        # compensate sub-degree rounding noise (especially near extension).
+        var solve_threshold: float = 0.0000000001
+        if locomotion and not bool(chain[6]) and _standard_ankle_contact_enabled():
+            solve_threshold = 0.00000076 # approximately 0.1 degree
+        var changed: bool = Vector3(thigh_twist.x, thigh_twist.y, thigh_twist.z).length_squared() > solve_threshold \
+            or Vector2(knee_delta.y, knee_delta.z).length_squared() > solve_threshold
         thigh.quaternion = (thigh_bind * thigh_swing).normalized()
         knee.quaternion = (knee_bind * knee_twist).normalized()
         if preserve_goal and changed:
