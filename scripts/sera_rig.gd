@@ -3291,21 +3291,32 @@ func _lock_standard_locomotion_ankles() -> void:
         if is_instance_valid(foot):
             foot.quaternion = _standard_ankle_bind(foot)
 
-# Only bend the ankle about its bind-local transverse hinge. The
-# closest level pitch does not require a world-space yaw/roll solution.
-# A swing foot is exactly bind; residual roll from the shin is handled
-# by the existing bounded sole-clearance pass, not ankle twisting.
+# A planted shoe must cancel BOTH pitch and roll of the shin so its
+# sole stays horizontal. The previous X-only correction left the sole
+# tilted in a wide stance. Use the bind-foot transverse axis for heading;
+# never use movement direction or a stored world yaw. Swing stays bind
+# because a zero contact weight returns before the leveling correction.
 func _standard_level_ankle(foot: Node3D, weight: float) -> void:
     var bind: Quaternion = _standard_ankle_bind(foot)
     foot.quaternion = bind
     if weight <= 0.0:
         return
     var neutral: Basis = foot.global_basis.orthonormalized()
-    var up_in_pitch_plane: Vector2 = Vector2(neutral.y.y,neutral.z.y)
-    if up_in_pitch_plane.length_squared() < 0.000001:
+    var lateral: Vector3 = neutral.x
+    lateral.y = 0.0
+    if lateral.length_squared() < 0.000001:
+        var forward: Vector3 = -neutral.z
+        forward.y = 0.0
+        lateral = forward.cross(Vector3.UP)
+    if lateral.length_squared() < 0.000001:
         return
-    var pitch: float = atan2(up_in_pitch_plane.y,up_in_pitch_plane.x)
-    foot.quaternion = (bind*Quaternion(Vector3.RIGHT,pitch*clampf(weight,0.0,1.0))).normalized()
+    lateral = lateral.normalized()
+    var flat := Basis(lateral, Vector3.UP, lateral.cross(Vector3.UP))
+    var parent: Node3D = foot.get_parent_node_3d()
+    if parent == null:
+        return
+    var local: Quaternion = (parent.global_basis.orthonormalized().inverse()*flat).get_rotation_quaternion()
+    foot.quaternion = bind.slerp(local,weight).normalized()
 
 # WAIT and the turn planner use a common baseline: the original ankle
 # pivot plus its flat sole offset. Do not first ground the tilted bind
