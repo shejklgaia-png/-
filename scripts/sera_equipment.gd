@@ -1,4 +1,5 @@
 extends RefCounted
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
@@ -108,18 +109,26 @@ func setup(target_rig: Node3D) -> void:
     rig_original_y = rig.position.y
     grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
-        selected[slot] = "A"
+        selected[slot] = PrototypeCatalog.live_rig_set(slot, "A")
     _collect_original_meshes(rig)
     var data: Dictionary = _read_model()
     # Dynamic calls isolate optional installer failures from subsequent slots.
     call("_install_alternative_sets", data)
-    for stage in ["_install_head_c", "_install_camera_eye_head", "_install_grave_head",
+    for stage in ["_install_camera_eye_head", "_install_grave_head",
             "_install_r24_torso", "_install_f1_arms"]:
         call(stage)
-    call("_install_back_booster_placeholder", data)
     call("_install_bst_booster")
     call("_install_standard_lower_body_d")
     call("_install_modular_armor")
+    # If an optional GLB is unavailable, prefer another installed real part.
+    # Do not resurrect retired visual placeholders.
+    for slot in ["head", "booster"]:
+        var choices := options_for(slot)
+        if slot == "booster":
+            # C changes STEP speed to 4x. Never substitute it automatically.
+            choices.erase("C")
+        if not choices.is_empty() and not choices.has(selected[slot]):
+            selected[slot] = choices[0]
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
@@ -284,7 +293,8 @@ func refresh_r24_motion() -> void:
 
     var torso := current_for("torso")
     var arms := current_for("arms")
-    r07_fit.apply(rig, available, torso, arms, current_for("head"), attachment_runtime)
+    r07_fit.apply(rig, available, torso, arms, current_for("head"),
+        current_for("booster"), attachment_runtime)
     if ModularArmor.is_modular(torso):
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
@@ -340,7 +350,8 @@ func options_for(slot: String) -> Array:
         return []
     var options: Array = []
     for set_id in available.keys():
-        if (available[set_id] as Dictionary).get(slot, []).size() > 0:
+        if not PrototypeCatalog.is_retired_set(slot, str(set_id)) and (
+                (available[set_id] as Dictionary).get(slot, []).size() > 0):
             options.append(str(set_id))
     options.sort()
     return options
@@ -386,6 +397,8 @@ func visible_meshes_for(slot: String) -> Array:
 
 
 func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
+    if not persist:
+        set_id = PrototypeCatalog.live_rig_set(slot, set_id)
     if not options_for(slot).has(set_id):
         return false
     # A user tap/programmatic equip cannot fill a two-hand occupant's
@@ -1236,9 +1249,6 @@ func _install_bst_booster() -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
-    var mount := chest.get_node_or_null("BOOSTER_A") as Node3D
-    if mount == null:
-        return
     var model: Node3D = null
     if ResourceLoader.exists(BST_MODEL_PATH, "PackedScene"):
         var packed: PackedScene = ResourceLoader.load(BST_MODEL_PATH, "PackedScene") as PackedScene
@@ -1256,7 +1266,9 @@ func _install_bst_booster() -> void:
         return
     bst_anchor = Node3D.new()
     bst_anchor.name = "BST_S01"
-    bst_mount_position = mount.position
+    # Authored chest-local socket: ([0,20,4] - [0,20,0]) * MODEL_UNIT.
+    # It must exist independently of the retired A/B pack meshes.
+    bst_mount_position = Vector3(0.0, 0.0, 4.0 * MODEL_UNIT)
     chest.add_child(bst_anchor)
     bst_anchor.add_child(model)
     # Match the original R03 intake: Blender rear maps to Godot -Z.

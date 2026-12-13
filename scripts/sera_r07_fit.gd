@@ -4,7 +4,7 @@ extends RefCounted
 ## the movement controller, hit volumes or saved equipment IDs.
 const MaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const SET := "R07"
-const SOURCE_VARIANTS := "res://models/modular/r07_fit_variants.glb"
+const SOURCE_VARIANTS := "res://models/modular/r07_fit_split_variants.glb"
 const SOURCE_ADAPTER := "res://models/modular/r07_adapter_05.glb"
 const WHITE_HEAD_LIFT := 0.090
 # Eighteen percent of the approved modular shoulder socket height-independent width.
@@ -104,14 +104,17 @@ func _swap(parts: Array, joint: String, variant: String) -> void:
             piece.mesh = _mesh_variants[variant]
 
 
-func _update_visuals(available: Dictionary, torso: String, arms: String, head: String) -> void:
-    var key := torso + "/" + arms + "/" + head
+func _update_visuals(available: Dictionary, torso: String, arms: String,
+        head: String, booster: String) -> void:
+    var key := torso + "/" + arms + "/" + head + "/" + booster
     if _last_visual_fit == key:
         return
     _last_visual_fit = key
     _restore_visuals()
     if torso == SET and head in ["WHT","ARIA"]:
         _swap(available.get(SET,{}).get("torso",[]), "Chest", "Chest_"+head)
+        if booster == SET:
+            _swap(available.get(SET,{}).get("booster",[]), "BOOSTER_R07", "Backpack_"+head)
         if head == "WHT":
             var neck := _chest.get_node_or_null("Neck") as Node3D
             for raw in available.get("WHT",{}).get("head",[]):
@@ -135,10 +138,10 @@ func _update_visuals(available: Dictionary, torso: String, arms: String, head: S
 
 
 func apply(rig: Node3D, available: Dictionary, torso: String, arms: String,
-        head: String, attachment_runtime: RefCounted) -> void:
+        head: String, booster: String, attachment_runtime: RefCounted) -> void:
     if not is_instance_valid(_chest):
         return
-    _update_visuals(available, torso, arms, head)
+    _update_visuals(available, torso, arms, head, booster)
     if torso == SET and head == "WHT":
         var bone := _chest.get_node_or_null("Neck/Head") as Node3D
         if bone != null:
