@@ -1,0 +1,44 @@
+name: PARTS FACTORY - F1 MECHANICAL art intake
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - 'tools/parts_factory/continuations/f1/F1_R05_art_intake.zip'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  art-intake:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'production/parts-factory/pf-f1-mechanical-r03'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Restore accepted F1 concept and verify original transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/15478688787/zip > /tmp/f1-concept.zip
+          echo "a6b44815a41f8bcaea20cc4f1105ab3f92176c4e994066a34d5664bef5766c85  /tmp/f1-concept.zip" | sha256sum -c -
+          unzip -q /tmp/f1-concept.zip -d f1_output
+          echo "7947d0fcbc8ec08394176607b46d3d5c3929d394cdcdf53b0796e8f59e7dd066  tools/parts_factory/continuations/f1/F1_R05_art_intake.zip" | sha256sum -c -
+          python3 tools/parts_factory/factory.py status f1_output/work
+      - name: Quarantine unreviewed original concept images
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/f1-art"
+          "$RUNNER_TEMP/f1-art/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/f1-art/bin/python" tools/parts_factory/image_intake.py f1_output/work tools/parts_factory/continuations/f1/F1_R05_art_intake.zip f1_output/art_quarantine
+          python3 tools/parts_factory/factory.py handoff f1_output/work > f1_output/handoff.json
+      - name: Preserve actual quarantine and original job
+        uses: actions/upload-artifact@v4
+        with:
+          name: pf-f1-mechanical-art-quarantine
+          path: f1_output/
+          if-no-files-found: error
+          retention-days: 90
