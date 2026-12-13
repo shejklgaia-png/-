@@ -4064,14 +4064,14 @@ func _launch_bash_after_tracking() -> void:
     rig.call("release_attack_windup")
     bash_prev_time = float(rig.call("get_clip_time"))
 
-func _advance_homing_toward_target(delta: float, reach: float) -> bool:
+func _advance_homing_toward_target(delta: float, reach: float, consume_energy: bool = true) -> bool:
     # Uses live target coordinates on every physics tick. True means homing
     # was allowed (or is already in range), not that an attack connected.
     if _distance_to_attack_target_surface(player.position) <= reach:
         return true
     if delta <= 0.0:
         return true
-    if not _spend_energy(16.0 * delta * float(part_stats.get("energy_cost_mult", 1.0))):
+    if consume_energy and not _spend_energy(16.0 * delta * float(part_stats.get("energy_cost_mult", 1.0))):
         return false
     var pursuit_point: Vector3 = target.position
     if _locked_part_hit_volume_available():
@@ -4355,7 +4355,11 @@ func _advance_attack(delta: float) -> void:
             # confirmed (or the authored clip finishes). This is separate
             # from the pre-strike time cap and avoids misses on moving bosses.
             if not strike_did_hit:
-                _advance_homing_toward_target(delta, MELEE_SURFACE_REACH)
+                var hold_distance := _distance_to_attack_target_surface(player.position)
+                var correct_position := COMBAT_FLOW.normal_followup_reposition(
+                    strike_index, _katana_equipped(), hold_distance, MELEE_SURFACE_REACH)
+                var stop_distance: float = COMBAT_FLOW.FOLLOWUP_CLOSE_STOP if correct_position else MELEE_SURFACE_REACH
+                _advance_homing_toward_target(delta, stop_distance, not correct_position)
             # Stage 3 alone can cancel into a RESERVED flick 0.05s after
             # its authored 15/24s swing-through. Do not unlock ordinary
             # Melee1 here: without a flick, the full 0.83333s clip runs.

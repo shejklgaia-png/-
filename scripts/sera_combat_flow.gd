@@ -66,3 +66,13 @@ static func tracking_slice(delta: float, elapsed: float, limit_seconds: float) -
     # never move for negative delta or after the window expires.
     return minf(maxf(0.0, delta),
         maxf(0.0, limit_seconds - elapsed))
+
+
+## Normal second/third strike may close further during the swing. Inside
+## ordinary reach this is positioning, not the pursuit boost. The caller keeps
+## the standard collision sweep and stops on hit or clip exit.
+const FOLLOWUP_CLOSE_STOP: float = 1.05
+
+static func normal_followup_reposition(stage: int, katana: bool,
+        surface_distance: float, strike_reach: float) -> bool:
+    return not katana and stage in [1, 2] and surface_distance <= strike_reach
