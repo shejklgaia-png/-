@@ -1,4 +1,5 @@
 extends RefCounted
+const CharacterCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 ## CRATE — reference silhouette and mechanical armor refinement (2026-11-25).
 ## Shared production geometry for BASE and all three LABO backgrounds.
 ## Forward is -Z.  Keep HeadPivot/LeftArmPivot/RightArmPivot animation API.
@@ -807,6 +808,9 @@ static func create_model() -> Node3D:
         mesh.set_meta("sera_preserve_imported_mesh", true)
         mesh.set_meta("sera_outline_share_skin", true)
     _style_front_sensor(model)
+    # Keep the original skinned GLB and LightBar; override opaque surfaces only.
+    for mesh in model.find_children("*", "MeshInstance3D", true, false):
+        CharacterCelShading.apply_imported_character_surfaces(mesh as MeshInstance3D)
 
     var rig := model.find_child("Skeleton3D", true, false) as Skeleton3D
     var joints := {}

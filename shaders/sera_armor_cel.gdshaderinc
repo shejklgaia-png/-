@@ -44,3 +44,22 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
     // Ink and near-black vents should never flash white at grazing angles.
     return mix(pigment * shade, paint, smoothstep(0.012, 0.085, lum));
 }
+
+// World-fixed palette grade for architecture and terrain. No view direction,
+// light sampling, screen reads or new pass. Native-lit callers still receive
+// their existing directional/spot lighting after this low-contrast grade.
+vec3 sera_world_cel(vec3 pigment, vec3 world_normal, float strength, float gloss) {
+    vec3 n = normalize(world_normal);
+    float key = dot(n, normalize(vec3(-0.45, 0.65, 0.70)));
+    float low = smoothstep(-0.28, -0.18, key);
+    float mid = smoothstep(0.08, 0.18, key);
+    float high = smoothstep(0.52, 0.62, key);
+    float shade = 0.76 + 0.12 * low + 0.10 * mid + 0.06 * high;
+    float bounce = (1.0 - mid) * smoothstep(-0.7, 0.3,
+        dot(n, normalize(vec3(0.75, 0.35, -0.45))));
+    vec3 tint = mix(vec3(1.0), vec3(0.95, 0.99, 1.07), bounce * 0.50);
+    float edge = smoothstep(0.72, 0.92,
+        dot(n, normalize(vec3(0.80, 0.58, 0.12))));
+    vec3 graded = pigment * (shade * tint + vec3(0.07, 0.08, 0.10) * edge * gloss);
+    return mix(pigment, graded, clamp(strength, 0.0, 1.0));
+}

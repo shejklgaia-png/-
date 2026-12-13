@@ -2334,6 +2334,7 @@ func _render_batches() -> void:
             material.roughness = 0.88
             material.metallic_specular = 0.0
             draw.set_meta("sera_preserve_authored_material", true)
+            draw.set_meta("sera_environment_cel_strength", 0.20 if batch_key >= 2002000 else 0.40)
         elif featured:
             var family: int = base_key - index
             var armor_colors: Dictionary = {
@@ -2662,6 +2663,7 @@ func _nexus_tone_background_node(node: Node, is_deck: bool) -> void:
             toned.clearcoat_enabled = false
             geometry.material_override = toned
             geometry.set_meta("sera_preserve_authored_material", true)
+            geometry.set_meta("sera_environment_cel_strength", 0.20 if is_deck else 0.40)
     for child in node.get_children():
         _nexus_tone_background_node(child, is_deck)
 
@@ -3188,6 +3190,7 @@ func _nexus_grade_casting_node(node: Node) -> void:
             graded.metallic_specular = 0.12
             geometry.material_override = graded
             geometry.set_meta("sera_preserve_authored_material", true)
+            geometry.set_meta("sera_environment_cel_strength", 0.60)
     for child in node.get_children():
         _nexus_grade_casting_node(child)
 

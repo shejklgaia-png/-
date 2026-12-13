@@ -16,6 +16,7 @@ var context_root: Node3D
 var context_models: Dictionary = {}
 var context_poses: Dictionary = {}
 const IndustrialSurface = preload("res://shaders/sera_labo_industrial_surface.gdshader")
+const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const FurnaceFlame = preload("res://scripts/sera_furnace_baked_flame.gd")
 const StackInk = preload("res://shaders/sera_refinery_stack_ink.gdshader")
 const EQUIPMENT_SCALE := 1.30
@@ -185,7 +186,8 @@ func _finish(b) -> void:
                 tint = Color("#485b6c")
         elif tint.get_luminance() < 0.26 and tint != Color(Architecture.COLORS["void"]):
             tint = tint.lerp(Color("#627382"),0.28)
-        var cache_key: String = str(texture.get_instance_id()) + "/" + tint.to_html() + "/" + str(source.roughness)
+        var strength: float = WorldCelShading.environment_strength(draw)
+        var cache_key: String = str(texture.get_instance_id()) + "/" + tint.to_html() + "/" + str(source.roughness) + "/" + str(strength)
         var mat: ShaderMaterial = surface_cache.get(cache_key) as ShaderMaterial
         if mat == null:
             mat = ShaderMaterial.new()
@@ -193,6 +195,7 @@ func _finish(b) -> void:
             mat.set_shader_parameter("surface_map",texture)
             mat.set_shader_parameter("paint",tint)
             mat.set_shader_parameter("roughness_value",source.roughness)
+            mat.set_shader_parameter("environment_cel_strength",strength)
             surface_cache[cache_key] = mat
         draw.material_override = mat
 

@@ -7,6 +7,9 @@ const OPEN_SHADER = preload("res://shaders/sera_fullbody_material_shading.gdshad
 const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const CLOSED_SHADER = preload("res://shaders/sera_fullbody_material_shading_closed.gdshader")
 const BACK_SHADER = preload("res://shaders/sera_fullbody_material_shading_back.gdshader")
+const NATIVE_ENV_SHADER = preload("res://shaders/sera_environment_native_cel.gdshader")
+static var _native_env_shaders: Dictionary = {}
+static var _native_env_materials: Dictionary = {}
 static var _white_texture: Texture2D
 static var _shared_materials: Dictionary = {}
 static var _monochrome_texture_cache: Dictionary = {}
@@ -93,11 +96,8 @@ static func _part_material_hint(mesh: MeshInstance3D, slot: String) -> int:
     return 1
 
 
-static func _is_display_piece(mesh: MeshInstance3D) -> bool:
-    if not is_instance_valid(mesh) or mesh.mesh == null or (
-            mesh.mesh is QuadMesh or mesh.mesh is PlaneMesh):
-        return false
-    var cursor: Node = mesh
+static func _is_cel_visual(node: Node, environment: bool = false) -> bool:
+    var cursor: Node = node
     while cursor != null:
         var label: String = str(cursor.name).to_lower()
         if label.contains("swordeffect") or label.contains("afterimage") or (
@@ -105,14 +105,23 @@ static func _is_display_piece(mesh: MeshInstance3D) -> bool:
                 label.contains("exhaust")) or label.contains("flame") or (
                 label.contains("particle")) or label.contains("smoke") or (
                 label.contains("spark") ) or label.contains("laser") or (
-                label.contains("beam") ) or label.contains("trail") or (
+                (label.contains("beam") and not environment) or label.contains("laserbeam") or (
+                label.contains("energybeam")) ) or label.contains("trail") or (
                 label.contains("shockwave") ) or label.contains("gridbackdrop") or (
                 label.contains("edgeink") ) or label.contains("overlay"):
             return false
         if bool(cursor.get_meta("sera_no_view_edges", false)) or (
-                bool(cursor.get_meta("FX_NO_OUTLINE", false))):
+                bool(cursor.get_meta("FX_NO_OUTLINE", false))) or (
+                bool(cursor.get_meta("sera_outline_emissive_protect", false))):
             return false
         cursor = cursor.get_parent()
+    return true
+
+
+static func _is_display_piece(mesh: MeshInstance3D) -> bool:
+    if not is_instance_valid(mesh) or mesh.mesh == null or (
+            mesh.mesh is QuadMesh or mesh.mesh is PlaneMesh) or not _is_cel_visual(mesh):
+        return false
     var material: Material = mesh.material_override
     if not (material is StandardMaterial3D):
         return false
@@ -135,12 +144,19 @@ static func apply_to_rig(rig: Node3D) -> Dictionary:
             var count: int = 0
             for candidate in selection.get(slot, []):
                 var mesh: MeshInstance3D = candidate as MeshInstance3D
-                if not _is_display_piece(mesh):
-                    if is_instance_valid(mesh):
-                        _apply_native_flat(mesh)
+                if not is_instance_valid(mesh):
                     continue
                 var mesh_id: int = mesh.get_instance_id()
                 if applied_mesh_ids.has(mesh_id):
+                    continue
+                if bool(mesh.get_meta("sera_preserve_imported_mesh", false)):
+                    if apply_imported_character_surfaces(mesh) > 0:
+                        applied_mesh_ids[mesh_id] = true
+                        count += 1
+                        result["total"] = int(result["total"]) + 1
+                    continue
+                if not _is_display_piece(mesh):
+                    _apply_native_flat(mesh)
                     continue
                 var shaded: ShaderMaterial = _make_shaded_material(
                     mesh, _part_material_hint(mesh, slot), false, true)
@@ -159,6 +175,169 @@ static func apply_to_rig(rig: Node3D) -> Dictionary:
     return result
 
 
+# Explicit scene metadata wins over names. Classify geometry, never its colour.
+static func environment_strength(node: Node) -> float:
+    var cursor: Node = node
+    var labels: String = ""
+    var background: bool = false
+    while cursor != null:
+        if cursor.has_meta("sera_environment_cel_strength"):
+            return clampf(float(cursor.get_meta("sera_environment_cel_strength")), 0.0, 1.0)
+        labels += " " + String(cursor.name).to_lower()
+        background = background or String(cursor.get_meta("nexus_ink_class", "")) == "nexus_background"
+        cursor = cursor.get_parent()
+    for word in ["rock", "rubble", "debris", "boulder", "gravel", "瓦礫"]:
+        if labels.contains(word):
+            return 0.30
+    for word in ["ground", "floor", "terrain", "deck", "地面", "床"]:
+        if labels.contains(word):
+            return 0.20
+    if background:
+        return 0.40
+    for word in ["background", "bulkhead", "ceiling", "wall", "背景"]:
+        if labels.contains(word):
+            return 0.40
+    return 0.60
+
+
+static func _environment_gloss(strength: float) -> float:
+    if strength >= 0.50:
+        return 0.24
+    if strength >= 0.35:
+        return 0.10
+    if strength >= 0.25:
+        return 0.03
+    return 0.0
+
+
+# Imported GLB equipment/CRATE: style existing opaque surfaces individually.
+# Preserve mesh, skin, UV, original materials and all emissive/glass surfaces.
+static func apply_imported_character_surfaces(mesh: MeshInstance3D) -> int:
+    if not is_instance_valid(mesh) or mesh.mesh == null or not _is_cel_visual(mesh):
+        return 0
+    if mesh.material_override != null:
+        var source := mesh.material_override as StandardMaterial3D
+        if not _plain_imported_surface(source):
+            return 0
+        var styled := _make_shaded_material(mesh, 1, false, true, source)
+        if styled != null:
+            mesh.material_override = styled
+            return 1
+        return 0
+    var changed: int = 0
+    for i in range(mesh.mesh.get_surface_count()):
+        var source := mesh.get_active_material(i) as StandardMaterial3D
+        if not _plain_imported_surface(source):
+            continue
+        var styled := _make_shaded_material(mesh, 1, false, true, source)
+        if styled != null:
+            mesh.set_surface_override_material(i, styled)
+            changed += 1
+    return changed
+
+
+static func _plain_imported_surface(source: StandardMaterial3D) -> bool:
+    return source != null and not source.emission_enabled and (
+        source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED) and (
+        source.albedo_color.a >= 0.999) and not source.normal_enabled and (
+        not source.refraction_enabled)
+
+
+# Preserve actual work lights. Convert only native materials whose features
+# are represented by the new shader; fixed unshaded colours and special maps
+# are intentionally left alone.
+static func _native_environment_material(source: StandardMaterial3D,
+        strength: float) -> Material:
+    if not _plain_imported_surface(source) or strength <= 0.0 or (
+            source.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL) or (
+            source.no_depth_test or int(source.depth_draw_mode) != 0 or int(source.billboard_mode) != 0):
+        return source
+    if source.roughness_texture != null or source.metallic_texture != null or (
+            source.ao_enabled or source.rim_enabled or source.clearcoat_enabled or (
+            source.anisotropy_enabled or source.heightmap_enabled or source.detail_enabled) or (
+            source.uv1_triplanar or source.uv2_triplanar) or (
+            source.subsurf_scatter_enabled or source.backlight_enabled) or (
+            source.proximity_fade_enabled or int(source.distance_fade_mode) != 0) or source.grow):
+        return source
+    var per_source: Dictionary = _native_env_materials.get(source, {})
+    if per_source.has(strength):
+        return per_source[strength] as Material
+    var culls: Array[String] = ["cull_back", "cull_front", "cull_disabled"]
+    var filters: Array[String] = ["filter_nearest", "filter_linear",
+        "filter_nearest_mipmap", "filter_linear_mipmap",
+        "filter_nearest_mipmap_anisotropic", "filter_linear_mipmap_anisotropic"]
+    var diffuse: Array[String] = ["diffuse_burley", "diffuse_lambert",
+        "diffuse_lambert_wrap", "diffuse_toon"]
+    var specular: Array[String] = ["specular_schlick_ggx", "specular_toon", "specular_disabled"]
+    var modes: String = "%s, %s, %s" % [
+        diffuse[clampi(int(source.diffuse_mode), 0, diffuse.size() - 1)],
+        specular[clampi(int(source.specular_mode), 0, specular.size() - 1)],
+        culls[clampi(int(source.cull_mode), 0, culls.size() - 1)]]
+    var sampling: String = "%s, %s" % [
+        filters[clampi(int(source.texture_filter), 0, filters.size() - 1)],
+        "repeat_enable" if source.texture_repeat else "repeat_disable"]
+    var shader_key: String = modes + "/" + sampling
+    var shader: Shader = _native_env_shaders.get(shader_key) as Shader
+    if shader == null:
+        shader = Shader.new()
+        shader.code = NATIVE_ENV_SHADER.code.replace(
+            "diffuse_burley, specular_schlick_ggx, cull_back", modes).replace(
+            "filter_linear_mipmap, repeat_enable", sampling)
+        _native_env_shaders[shader_key] = shader
+    var styled := ShaderMaterial.new()
+    styled.shader = shader
+    styled.set_shader_parameter("source_texture",
+        source.albedo_texture if source.albedo_texture != null else _white())
+    styled.set_shader_parameter("source_tint", source.albedo_color)
+    styled.set_shader_parameter("texture_uv_scale", Vector2(source.uv1_scale.x, source.uv1_scale.y))
+    styled.set_shader_parameter("texture_uv_offset", Vector2(source.uv1_offset.x, source.uv1_offset.y))
+    styled.set_shader_parameter("use_vertex_color", source.vertex_color_use_as_albedo)
+    styled.set_shader_parameter("source_roughness", source.roughness)
+    styled.set_shader_parameter("source_metallic", source.metallic)
+    styled.set_shader_parameter("source_specular", source.metallic_specular)
+    styled.set_shader_parameter("environment_cel_strength", strength)
+    styled.set_shader_parameter("environment_cel_gloss", _environment_gloss(strength))
+    styled.next_pass = source.next_pass
+    styled.render_priority = source.render_priority
+    per_source[strength] = styled
+    if _native_env_materials.size() >= 1024:
+        _native_env_materials.clear()
+    _native_env_materials[source] = per_source
+    return styled
+
+
+static func apply_environment_to_geometry(geometry: GeometryInstance3D,
+        strength: float = -1.0) -> int:
+    if not is_instance_valid(geometry) or not _is_cel_visual(geometry, true) or (
+            bool(geometry.get_meta("sera_preserve_imported_mesh", false))):
+        return 0
+    var amount: float = environment_strength(geometry) if strength < 0.0 else strength
+    if geometry.material_override != null:
+        var source := geometry.material_override as StandardMaterial3D
+        if source == null:
+            return 0
+        var styled: Material = _native_environment_material(source, amount)
+        if styled == source:
+            return 0
+        geometry.material_override = styled
+        if geometry.has_meta("sera_base_authored_material"):
+            geometry.set_meta("sera_base_cel_material", styled)
+        return 1
+    var mesh := geometry as MeshInstance3D
+    if mesh == null or mesh.mesh == null:
+        return 0
+    var changed: int = 0
+    for i in range(mesh.mesh.get_surface_count()):
+        var source := mesh.get_active_material(i) as StandardMaterial3D
+        if source == null:
+            continue
+        var styled: Material = _native_environment_material(source, amount)
+        if styled != source:
+            mesh.set_surface_override_material(i, styled)
+            changed += 1
+    return changed
+
+
 static func _white() -> Texture2D:
     if not is_instance_valid(_white_texture):
         var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
@@ -168,8 +347,10 @@ static func _white() -> Texture2D:
 
 
 static func _make_shaded_material(geometry: GeometryInstance3D,
-        hint: int, preserve_per_object: bool, character_cel: bool = false) -> ShaderMaterial:
-    var source: StandardMaterial3D = geometry.material_override as StandardMaterial3D
+        hint: int, preserve_per_object: bool, character_cel: bool = false,
+        source_override: StandardMaterial3D = null) -> ShaderMaterial:
+    var source: StandardMaterial3D = source_override if source_override != null else (
+        geometry.material_override as StandardMaterial3D)
     if source == null or source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or (
             source.albedo_color.a < 0.999):
         return null
@@ -193,13 +374,14 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         geometry.get_meta("sera_scene_min_brightness", 0.0)), 0.0, 1.0)
     var next_id: int = (source.next_pass.get_instance_id()
         if source.next_pass != null else 0)
+    var strength: float = 0.0 if character_cel else environment_strength(geometry)
     var key: String = str([
         texture.get_instance_id(), source.albedo_color.to_html(true),
         hint, cull, int(iris_atlas), int(armor_only), int(baked_palette), next_id,
         source.emission.to_html(true) if source.emission_enabled else "none",
         source.emission_energy_multiplier if source.emission_enabled else 0.0,
         source.vertex_color_use_as_albedo, source.uv1_scale, source.uv1_offset,
-        scene_min_brightness, character_cel
+        scene_min_brightness, character_cel, strength
     ])
     var shaded: ShaderMaterial = _shared_materials.get(key) as ShaderMaterial
     if shaded == null or preserve_per_object:
@@ -213,6 +395,8 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         shaded.set_shader_parameter("baked_palette", baked_palette)
         shaded.set_shader_parameter("material_hint", hint)
         shaded.set_shader_parameter("character_cel", character_cel)
+        shaded.set_shader_parameter("environment_cel_strength", strength)
+        shaded.set_shader_parameter("environment_cel_gloss", _environment_gloss(strength))
         shaded.set_shader_parameter("armor_levels", ARMOR_STEPS)
         shaded.set_shader_parameter("armor_threshold", ARMOR_THRESHOLD)
         shaded.set_shader_parameter("dark_levels", MECHANISM_STEPS)
@@ -407,9 +591,15 @@ static func _apply_native_flat(node: GeometryInstance3D) -> void:
 
 static func _apply_subtree_node(node: Node, preserve_per_object: bool,
         character_cel: bool = false) -> int:
-    # Imported CRATE surfaces must remain identical to the native preview.
+    # Imported character surfaces are explicitly styled in the rig/CRATE factory.
     if bool(node.get_meta("sera_preserve_imported_mesh", false)):
         return 0
+    if node is GeometryInstance3D and not _is_cel_visual(node, not character_cel):
+        return 0
+    if not character_cel and node is GeometryInstance3D and (
+            bool(node.get_meta("sera_preserve_authored_material", false))):
+        _apply_native_flat(node as GeometryInstance3D)
+        return apply_environment_to_geometry(node as GeometryInstance3D)
     var changed: int = 0
     if node is MeshInstance3D:
         var mesh: MeshInstance3D = node as MeshInstance3D
@@ -439,6 +629,8 @@ static func _apply_subtree_node(node: Node, preserve_per_object: bool,
                     changed += 1
     if node is MeshInstance3D or node is MultiMeshInstance3D:
         _apply_native_flat(node as GeometryInstance3D)
+        if not character_cel and changed == 0:
+            changed += apply_environment_to_geometry(node as GeometryInstance3D)
     return changed
 
 
