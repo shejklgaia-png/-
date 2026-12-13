@@ -679,6 +679,7 @@ func _build_target() -> void:
         if is_finite(sole):
             bittaran_visual_r5.position.y -= sole / maxf(
                 absf(target.global_basis.get_scale().y), 0.001)
+        bittaran_r5_pose.prime_root(target)
         bittaran_rig.hide()
         SharedMaterialShading.apply_to_subtree(bittaran_visual_r5, true, true)
         var ink := preload("res://scripts/sera_view_edges.gd").new()
@@ -2885,6 +2886,8 @@ func _reset_target_after_respawn() -> void:
         bittaran_shockwave.visible = false
     if target != null:
         target.rotation.y = 0.0
+        if bittaran_visual_r5 != null:
+            bittaran_r5_pose.prime_root(target)
     if bittaran_foot_ik != null:
         bittaran_foot_ik.call("reset")
     _update_bittaran_lock_permissions()
