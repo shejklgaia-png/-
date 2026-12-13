@@ -3,6 +3,8 @@ extends RefCounted
 ## The gameplay controller still owns actual velocity, turns, START and STOP.
 const Bank = preload("res://assets/sera_r176_motion_data.gd")
 const PHASES := 32
+const TORSO_INDEX := 1
+const CHEST_INDEX := 2
 const UPPER_BYTES := 13 * 8
 const LEG_BYTES := 6 + 6 * 8
 const FRAME := UPPER_BYTES + 3 * LEG_BYTES
@@ -35,7 +37,6 @@ var reorient := false
 var left_support_drop := 0.0
 var yaw := Quaternion.IDENTITY
 var torso_adjust := Quaternion.IDENTITY
-var chest_adjust := Quaternion.IDENTITY
 var previous_local: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var planted := [false, false]
 var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -111,13 +112,10 @@ func _window(angle: float, phase: float) -> void:
     c = (hi * PHASES + p) * FRAME
     d = (hi * PHASES + q) * FRAME
     if reorient:
-        # Split the inverse yaw in rig space around the tilted torso.
-        # Chest, head and hands retain the sampled world orientation.
-        var half_turn := Quaternion.IDENTITY.slerp(yaw.inverse(), 0.5)
+        # Undo all added travel yaw at the abdomen, in the tilted
+        # waist's local frame. The legs keep their full travel angle.
         var waist := _sample_rotation(0)
-        var torso := (waist * _sample_rotation(8)).normalized()
-        torso_adjust = waist.inverse() * half_turn * waist
-        chest_adjust = torso.inverse() * half_turn * torso
+        torso_adjust = (waist.inverse() * yaw.inverse() * waist).normalized()
 
 func _sample_rotation(i: int) -> Quaternion:
     var first := _rotation(a+i).slerp(_rotation(b+i), along)
@@ -136,7 +134,9 @@ func _waist(i: int) -> Vector3:
 # supplies a shoe rotation: contact leveling is solved from the live floor
 # after the final leg pose; a transported foot stays at its initial angle.
 func sample(index: int, angle: float, phase: float) -> Dictionary:
-    if index == 15 or index == 18:
+    # The standard abdomen and chest have aligned bind axes. Carry their
+    # composed orientation at Torso and keep the chest socket at bind.
+    if index == CHEST_INDEX or index == 15 or index == 18:
         return {"rotation": Quaternion.IDENTITY, "position": Vector3.ZERO, "scale": Vector3.ONE}
     _window(angle, phase)
     var root := UPPER_BYTES + leg_offset * LEG_BYTES
@@ -150,10 +150,10 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
             rot = (yaw * rot).normalized()
             offset = yaw * offset
         offset.y += floor_bias
-    elif reorient and index == 1:
-        rot = (torso_adjust * rot).normalized()
-    elif reorient and index == 2:
-        rot = (chest_adjust * rot).normalized()
+    elif index == TORSO_INDEX:
+        rot = (rot * _sample_rotation(CHEST_INDEX * 8)).normalized()
+        if reorient:
+            rot = (torso_adjust * rot).normalized()
     return {"rotation": rot, "position": offset, "scale": Vector3.ONE}
 
 # Hold the contact point, never a world shoe orientation. Use the actual

@@ -766,7 +766,14 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
         var bones: Dictionary = rig.get("bones")
         var bone: Node3D = bones.get(uid) as Node3D
         if bone != null:
-            bone.quaternion = (Quaternion(Vector3.UP,deg_to_rad(twist[i]))*bone.quaternion).normalized()
+            var turn := Quaternion(Vector3.UP, deg_to_rad(twist[i]))
+            if is_run and run176.active and uid == Bank.UUIDS[Run176.CHEST_INDEX]:
+                # Apply the chest's local tracking turn at the end of the
+                # abdomen rotation so tracking cannot separate the pair.
+                var abdomen := bone.get_parent_node_3d()
+                abdomen.quaternion = (abdomen.quaternion * turn).normalized()
+            else:
+                bone.quaternion = (turn * bone.quaternion).normalized()
 
     # RUN already includes its sword-arm pose in the selected bank.
     # On WAIT, the native turn still uses the authored idle arm chain:
