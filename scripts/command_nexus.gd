@@ -5495,7 +5495,7 @@ func _refresh_fps_option_controls() -> void:
             value.text = "%d FPS  >" % FrameRateSettings.get_limit(scope)
     if system_fps_note != null:
         var help: Array[String] = [
-            "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は別設定です。",
+            "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
             "各行をタップしてFPS上限を変更。\n設定はこの端末に保存されます。",
             "各行をタップしてON/OFFを変更。\n設定はこの端末に保存されます。",
         ]
