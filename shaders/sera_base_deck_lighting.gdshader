@@ -11,6 +11,7 @@ uniform vec2 texture_uv_offset = vec2(0.0);
 uniform float top_edge_darkness : hint_range(0.0, 0.50, 0.01) = 0.40;
 uniform float lower_corner_darkness : hint_range(0.0, 0.50, 0.01) = 0.40;
 varying vec2 floor_world_xz;
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 
 void vertex() {
     // MODEL_MATRIX includes each MultiMesh instance transform, so pools
@@ -73,7 +74,8 @@ void fragment() {
     float corner_fade = max(left_corner, right_corner);
     float screen_vignette = clamp(top_edge_darkness * top_fade +
         lower_corner_darkness * corner_fade, 0.0, 0.50);
-    ALBEDO = clamp(authored * directional_band *
+    vec3 deck_color = sera_world_cel(authored * directional_band, world_normal, 0.20, 0.0);
+    ALBEDO = clamp(deck_color *
         light_variation * temperature * (1.0 - screen_vignette),
         vec3(0.0), vec3(1.0));
 }
