@@ -416,9 +416,15 @@ func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> voi
         var q: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
         var reference: Quaternion = (q*_leg_axis_twist(q,axis).inverse()).normalized()
         var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        var ankle: Quaternion = foot.quaternion
         if native_delta_history[side].length_squared() > 0.00000001:
             _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
-        foot.global_basis = goal.basis
+        if not bool(chain[6]):
+            # Standard low-speed correction is position-only. Keep the
+            # local flexion rather than counter-rotating against the shin.
+            foot.quaternion = ankle
+        else:
+            foot.global_basis = goal.basis
         return
 
 var v107: V107Motion
@@ -1848,6 +1854,8 @@ func _apply_adaptive_run_pose() -> void:
     # Existing rigid two-link solver clamps unreachable goals, retains knee plane
     # and ankle orientation, and never stretches the bone/mesh.
     for side in range(2):
+        if not bird and _solve_v107_standard_foot(chain[side * 3 + 2], goals[side]):
+            continue
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
 func _plant_r176_support() -> void:
@@ -1859,27 +1867,19 @@ func _plant_r176_support() -> void:
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
-        var hip: Node3D = chain[0]
-        var knee: Node3D = chain[1]
         var foot: Node3D = chain[5]
         if not is_instance_valid(foot):
             continue
         var side := 0 if foot.name == &"Foot_L" else 1
         var goal := v107.run176.anchor(side, heading, clip_time, foot.global_transform)
-        if goal.is_equal_approx(foot.global_transform):
+        if goal.origin.is_equal_approx(foot.global_position):
             continue
-        # Keep the current knee branch and shoe attitude. The native hinge
-        # solver bounds reach, without changing bone lengths or actor travel.
-        var thigh_bind: Quaternion = chain[2]
-        var knee_bind: Quaternion = chain[3]
-        _fit_hinge_ankle_goal(chain, goal, (thigh_bind.inverse()*hip.quaternion).normalized(),
-            (knee_bind.inverse()*knee.quaternion).normalized())
-        foot.global_basis = goal.basis
+        _solve_v107_standard_foot(foot, goal)
 
 func _apply_native_r71_ankle_correction() -> void:
-    # Port the low-speed R71 ankle heading rule and rear spacing as bounded
-    # corrections on the live Standard skeleton, not a preview pose bank.
-    # Do not touch A's native transition solver, C's authored clip, or B/D.
+    # Retain the existing low-speed clearance and rear spacing correction.
+    # Do not derive any ankle orientation from movement/rig heading.
+    # Do not touch C's authored clip or B/D.
     if v107 == null or not _v107_run() or v107.transition != 0 or v107.turn_stage != 0 \
             or combat_paused or not run_motion_initialized or equipment_handler == null \
             or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
@@ -1911,39 +1911,18 @@ func _apply_native_r71_ankle_correction() -> void:
         return
     right = right.normalized()
     var goals: Array[Transform3D] = []
-    var original_bases: Array[Basis] = []
     for side in range(2):
         var foot: Node3D = chain[side*3+2]
-        var goal: Transform3D = foot.global_transform
-        var local_basis: Basis = frame.inverse()*goal.basis.orthonormalized()
-        # R71: the transverse axis remains bounded even if the forward
-        # foot axis becomes vertical. Avoid atan2 on a vanishing projection.
-        var side_sign: float = -1.0 if side == 0 else 1.0
-        var yaw: float = clampf(asin(clampf(-local_basis.x.z,-0.65,0.65))*0.72 \
-            +side_sign*deg_to_rad(3.0),-deg_to_rad(32.0),deg_to_rad(32.0))
-        var flat: Basis = frame*Basis(Vector3.UP,yaw)
-        goal.basis = Basis(goal.basis.get_rotation_quaternion().slerp(
-            flat.get_rotation_quaternion(),slow).normalized())
-        original_bases.append(foot.global_basis)
-        if slow >= 0.0001:
-            foot.global_basis = goal.basis
-        goals.append(goal)
-    # Measure actual equipped soles after the rotation. Preserve the lower
-    # sole and damp only airborne excursion; never move mesh children.
-    var rotated: Dictionary = heights
-    if slow >= 0.0001:
-        rotated = equipment_handler.call("get_active_foot_heights")
-        for side in range(2):
-            chain[side*3+2].global_basis = original_bases[side]
-    if not rotated.has("L") or not rotated.has("R"):
-        return
+        goals.append(foot.global_transform)
+    # The shoe attitude is not changed here; the existing measured sole
+    # gaps are the reference for the position-only clearance correction.
     for side in range(2):
         var key: String = "L" if side == 0 else "R"
         var goal: Transform3D = goals[side]
         var gap: float = maxf(0.0,float(heights[key])-ground)
         var low_gap: float = 0.009*(1.0-exp(-gap/0.009))
         var target_y: float = ground+lerpf(gap,low_gap,slow)
-        goal.origin.y += clampf(target_y-float(rotated[key]),-0.045,0.045)
+        goal.origin.y += clampf(target_y-float(heights[key]),-0.045,0.045)
         # Rear-only, reduce overly wide stance without crossing the feet.
         # Limit the per-pose displacement to 3 cm per side.
         var lateral: float = (goal.origin-waist.global_position).dot(right)
@@ -2852,6 +2831,7 @@ func _process(delta: float) -> void:
     equipment_handler.call("restore_run_contact_foot_positions")
     _apply_adaptive_run_pose()
     _enforce_leg_hinge_constraints()
+    _lock_standard_locomotion_ankles()
     _update_native_correction(delta)
     _apply_native_r71_ankle_correction()
     _apply_native_r51_bird_lateral()
@@ -2903,7 +2883,14 @@ func _process(delta: float) -> void:
         if player_node != null:
             var target_forward: Vector3 = -player_node.global_basis.z
             var target_yaw: float = atan2(-target_forward.x, -target_forward.z)
+            var was_turning: bool = v107.turn_stage != 0
             v107.present(self, delta, current_clip in RUN_CLIPS, target_yaw)
+            _lock_standard_locomotion_ankles()
+            if current_clip == WAIT_CLIP and (was_turning or v107.turn_stage != 0) \
+                    and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
+                # Re-evaluate the actual sole after the positional turn IK;
+                # do not modify the cached neutral WAIT floor height.
+                equipment_handler.call("snap_grounded_sole_to_floor")
             if current_clip in RUN_CLIPS and v107.run176.active:
                 # Use the final visual yaw, then emit contacts only once.
                 _plant_r176_support()
@@ -2915,6 +2902,7 @@ func _process(delta: float) -> void:
             if current_clip in RUN_CLIPS and v107.transition != 0:
                 v107.apply_transition(self)
                 _enforce_leg_hinge_constraints()
+                _lock_standard_locomotion_ankles()
                 _update_foot_contacts(delta)
             if was_braking and v107.transition == 0:
                 # Display terminal WAIT pose before returning to the normal idle loop.
@@ -2941,7 +2929,7 @@ func _process(delta: float) -> void:
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
     # Enforce after all locomotion / IK writers, then update upper-body aim.
     _enforce_leg_hinge_constraints()
-    _limit_standard_locomotion_ankle_twist()
+    _lock_standard_locomotion_ankles()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3185,11 +3173,20 @@ func _leg_axis_twist(q: Quaternion, axis: Vector3) -> Quaternion:
         return Quaternion.IDENTITY
     return Quaternion(projection.x, projection.y, projection.z, q.w).normalized()
 
-# The stationary turn already plans world-space ankle goals. Solve each
-# standard leg directly within the legal knee hinge/thigh swing, instead of
-# generating a free IK pose and then selecting a hinge branch from that pose.
-func _solve_v107_turn_foot(foot: Node3D, goal: Transform3D) -> bool:
-    if equipment_handler == null or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
+# All ordinary Standard locomotion uses the same local ankle contract.
+# Bind-relative Y/Z rotations are zero; only the X flexion hinge moves.
+# The shoe points along the shin's sagittal plane, never travel heading.
+func _standard_ankle_pitch(foot: Node3D) -> Quaternion:
+    var uid: String = "0c3eaba5-a458-69e8-82a2-953db329f62a" if foot.name == &"Foot_L" else "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"
+    var bind: Quaternion = bind_rotations.get(uid, Quaternion.IDENTITY)
+    var relative: Quaternion = (bind.inverse()*foot.quaternion).normalized()
+    return (bind*V107Motion.Run176.ankle_pitch_only(relative)).normalized()
+
+# For standard legs the IK goal is an ankle POSITION, never a world-space
+# shoe orientation. Preserve the sampled local pitch through the hinge solve.
+# Native start/stop/turn, adaptive stride and R17.6 support all use this.
+func _solve_v107_standard_foot(foot: Node3D, goal: Transform3D) -> bool:
+    if not _v107_allowed() or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
         return false
     for chain in _leg_hinge_constraints:
         if bool(chain[6]) or chain[5] != foot:
@@ -3202,50 +3199,26 @@ func _solve_v107_turn_foot(foot: Node3D, goal: Transform3D) -> bool:
         var source: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
         var reference: Quaternion = (source*_leg_axis_twist(source,axis).inverse()).normalized()
         var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        var ankle: Quaternion = _standard_ankle_pitch(foot)
         _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
-        foot.global_basis = goal.basis
+        foot.quaternion = ankle
         return true
     return false
 
-# R17.6's right-rear samples carry excessive ankle-local axial rotation.
-# Limit only twist around the bind-local shoe up axis, retaining the swing
-# (hence the sole normal), ankle pivot, authored heel/toe roll and fixed links.
-# A smooth knee in the limit and in the heading mask avoids sector pops.
-# The same limit catches excess twist when a turn keeps its support foot
-# facing the old world heading. Authored idle is below the onset.
-func _limit_standard_locomotion_ankle_twist() -> void:
-    if not _v107_allowed() or combat_paused or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
+# Cover clip blending and any later writer. WAIT uses the same constraint
+# in gameplay so entering/leaving a stationary turn cannot restore ankle yaw.
+# Equipment display, attack, dodge, boost, bird and slide are not included.
+func _lock_standard_locomotion_ankles() -> void:
+    if not _v107_allowed() or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
         return
-    var weight: float = 1.0
-    if current_clip in RUN_CLIPS:
-        if not v107.run176.active or not run_motion_initialized:
-            return
-        var heading: float = fposmod(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)),360.0)
-        weight = smoothstep(90.0,115.0,heading)*(1.0-smoothstep(155.0,180.0,heading))
-        if weight <= 0.0001:
-            return
-    elif current_clip != WAIT_CLIP:
+    if current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
         return
-    # Provisional visual envelope, not a measured mechanical travel limit.
-    var onset: float = deg_to_rad(40.0)
-    var room: float = deg_to_rad(15.0)
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
         var foot: Node3D = chain[5]
-        if not is_instance_valid(foot):
-            continue
-        var uid: String = "0c3eaba5-a458-69e8-82a2-953db329f62a" if foot.name == &"Foot_L" else "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"
-        var bind: Quaternion = bind_rotations.get(uid,Quaternion.IDENTITY)
-        var local: Quaternion = (bind.inverse()*foot.quaternion).normalized()
-        var twist: Quaternion = _leg_axis_twist(local,Vector3.UP)
-        var angle: float = wrapf(2.0*atan2(twist.y,twist.w),-PI,PI)
-        var excess: float = absf(angle)-onset
-        if excess <= 0.0:
-            continue
-        var limited: float = signf(angle)*(onset+room*(1.0-exp(-excess/room)))
-        var swing: Quaternion = (local*twist.inverse()).normalized()
-        foot.quaternion = (bind*swing*Quaternion(Vector3.UP,lerpf(angle,limited,weight))).normalized()
+        if is_instance_valid(foot):
+            foot.quaternion = _standard_ankle_pitch(foot)
 
 
 # Preserve locomotion ankle targets instead of projecting the solved IK pose

@@ -23,7 +23,7 @@ var d := 0
 var across := 0.0
 var along := 0.0
 var planted := [false, false]
-var anchors: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 func select_legs(legs: String, floor_y: float) -> void:
     # The WAIT grounding cache can vary by loadout. Undo its offset once
@@ -77,12 +77,21 @@ func _rotation(i: int) -> Quaternion:
 func _waist(i: int) -> Vector3:
     return Vector3(data.decode_s16(i), data.decode_s16(i+2), data.decode_s16(i+4)) * 0.0001
 
+# Standard ankles are flexion hinges during ordinary locomotion. Extract
+# only the toe's elevation in the shin frame; neither an authored heading
+# nor a backward-facing quaternion can turn the shoe around the shin.
+static func ankle_pitch_only(rotation: Quaternion) -> Quaternion:
+    var toe: Vector3 = rotation * Vector3.FORWARD
+    return Quaternion(Vector3.RIGHT, asin(clampf(toe.y, -1.0, 1.0)))
+
 func sample(index: int, angle: float, phase: float) -> Dictionary:
     _window(angle, phase)
     var root := UPPER_BYTES + leg_offset * LEG_BYTES
     var i := index * 8 if index < 13 else root + 6 + (index-13) * 8
     var rot := _rotation(a+i).slerp(_rotation(b+i), along).slerp(
         _rotation(c+i).slerp(_rotation(d+i), along), across).normalized()
+    if index == 15 or index == 18:
+        rot = ankle_pitch_only(rot)
     var offset := Vector3.ZERO
     if index == 0:
         offset = _waist(a+root).lerp(_waist(b+root), along).lerp(
@@ -103,12 +112,11 @@ func anchor(side: int, heading: float, phase: float, current: Transform3D) -> Tr
     if not planted[side]:
         if gap >= 0.13:
             return current
-        anchors[side] = current
+        anchors[side] = current.origin
         planted[side] = true
     var weight := smoothstep(0.23, 0.97, sector) * (1.0 - smoothstep(0.143, 0.315, gap))
-    var shift := anchors[side].origin - current.origin
+    var shift := anchors[side] - current.origin
     shift.y = 0.0
-    var correction := wrapf(atan2(current.basis.x.z, current.basis.x.x)
-        - atan2(anchors[side].basis.x.z, anchors[side].basis.x.x), -PI, PI)
-    var yaw := correction * weight * (1.0 - smoothstep(0.055, 0.16, shift.length()))
-    return Transform3D(Basis(Vector3.UP, yaw) * current.basis, current.origin + shift.limit_length(0.115) * weight)
+    # A planted ankle has a position target only. Its heading follows the
+    # constrained leg, not a world-space orientation captured on contact.
+    return Transform3D(current.basis, current.origin + shift.limit_length(0.115) * weight)
