@@ -429,6 +429,10 @@ func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> voi
 
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
+# Residual visual-only floor correction. Never feed it into the gait's
+# sampled floor bias or the neutral WAIT baseline.
+var standard_ankle_floor_lift: float = 0.0
+var standard_ankle_floor_set: String = ""
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -956,7 +960,7 @@ func reset_foot_contacts() -> void:
     foot_lifted["R"] = false
     foot_contact_elapsed = 1.0
 
-func _update_foot_contacts(delta: float, measured_heights: Dictionary = {}) -> void:
+func _update_foot_contacts(delta: float, measured_heights: Dictionary = {}, absolute_floor: bool = false) -> void:
     foot_contact_elapsed += maxf(delta, 0.0)
     if equipment_handler == null or current_clip not in RUN_CLIPS:
         reset_foot_contacts()
@@ -974,8 +978,8 @@ func _update_foot_contacts(delta: float, measured_heights: Dictionary = {}) -> v
     # rendered soles as the planted reference for each grounded RUN frame.
     # This tracks authored stride motion even if its root bob floats above
     # A's bind-pose floor; height correction itself still uses A's static sole.
-    var effective_ground: float = minf(float(heights["L"]), float(heights["R"]))
-    if _v107_run() and v107.run176.active and v107.transition == 0:
+    var effective_ground: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-global_position.y if absolute_floor else minf(float(heights["L"]), float(heights["R"]))
+    if not absolute_floor and _v107_run() and v107.run176.active and v107.transition == 0:
         # The four neighboring rotations can interpolate slightly below
         # the baked sole. Lift only the visual rig, preserving flight.
         var floor_y := EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
@@ -1895,7 +1899,16 @@ func _apply_native_r71_ankle_correction() -> void:
     var chain: Array[Node3D] = v107._chains(self)
     if chain.size() != 6:
         return
-    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    # Evaluate clearance using the horizontal-sole candidate heights, not
+    # the neutral swing shoe's lowered toe. The final contact solve is the
+    # only place that reacts to actual sole penetration.
+    var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    var heights: Dictionary = {}
+    if offsets.has("L") and offsets.has("R"):
+        heights["L"] = to_local(chain[2].global_position).y+float(offsets["L"])
+        heights["R"] = to_local(chain[5].global_position).y+float(offsets["R"])
+    else:
+        heights = equipment_handler.call("get_active_foot_heights")
     if not heights.has("L") or not heights.has("R"):
         return
     var ground: float = minf(float(heights["L"]),float(heights["R"]))
@@ -2823,6 +2836,10 @@ func _process(delta: float) -> void:
     bird_dynamic_written = false
     _advance_bird_r71(delta)
     var standard_contact_policy: bool = _standard_ankle_contact_enabled()
+    var contact_set: String = str(equipment_handler.call("current_for","legs")) if standard_contact_policy else ""
+    if contact_set != standard_ankle_floor_set:
+        standard_ankle_floor_lift = 0.0
+        standard_ankle_floor_set = contact_set
     var standard_turning: bool = false
     var standard_finish_brake: bool = false
     _apply_animation(delta, true)
@@ -2841,7 +2858,8 @@ func _process(delta: float) -> void:
     if (current_clip == WAIT_CLIP and not step_playback and not combat_playback
             and not guard_playback and not jump_playback and not damage_playback):
         equipment_handler.call("clear_run_contact_height")
-        equipment_handler.call("snap_grounded_sole_to_floor")
+        if not standard_contact_policy or not _align_standard_idle_baseline():
+            equipment_handler.call("snap_grounded_sole_to_floor")
         if not standard_contact_policy and _v107_allowed() and blending_for >= blend_duration and v107.turn_stage == 0:
             v107_floor_y = position.y
     elif (landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP:
@@ -2935,11 +2953,11 @@ func _process(delta: float) -> void:
     _enforce_leg_hinge_constraints()
     if standard_contact_policy:
         var idle_plant: bool = (current_clip == WAIT_CLIP and not standard_turning) or standard_finish_brake
-        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant)
+        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,delta)
         if current_clip in RUN_CLIPS:
-            _update_foot_contacts(delta,sole_heights)
+            _update_foot_contacts(delta,sole_heights,true)
         elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
-            v107_floor_y = position.y
+            v107_floor_y = position.y-standard_ankle_floor_lift
         if standard_finish_brake:
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
@@ -3259,22 +3277,76 @@ func _standard_level_ankle(foot: Node3D, weight: float) -> void:
     var local: Quaternion = (parent.global_basis.orthonormalized().inverse()*flat).get_rotation_quaternion()
     foot.quaternion = bind.slerp(local,weight).normalized()
 
-# Contact detection uses absolute floor clearance, not the lower of two
-# feet: both feet may be in flight. A flat shoe's cached bind minimum Y
-# gives its candidate sole height, while the neutral pose's actual mesh
-# catches toe/heel contact. Only the last 6..25 mm blend into leveling.
-# Solve grounded ankle Y with the existing rigid, hinge-constrained IK.
-# If a target is unreachable, do not stretch a link or force an air phase
-# down; lift only residual floor penetration as in the existing RUN path.
-func _apply_standard_ankle_contact_pose(force_idle: bool) -> Dictionary:
+# WAIT and the turn planner use a common baseline: the original ankle
+# pivot plus its flat sole offset. Do not first ground the tilted bind
+# shoe and then move the entire rig again for the leveled shoe.
+func _align_standard_idle_baseline() -> bool:
+    var wearer: Node3D = get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05:
+        return false
+    var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    if not offsets.has("L") or not offsets.has("R"):
+        return false
+    var lowest: float = INF
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot):
+            continue
+        var side: String = "L" if foot.name == &"Foot_L" else "R"
+        lowest = minf(lowest,foot.global_position.y+float(offsets[side]))
+    if is_inf(lowest) or is_nan(lowest):
+        return false
+    position.y += EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-lowest
+    return true
+
+# A small height correction must not choose a completely different knee
+# branch or thigh swing. Interpolate between two already legal local poses,
+# with bounded angular changes and a continuous onset at zero displacement.
+# Slerping swing-only thigh quaternions and single-axis knee quaternions
+# preserves the existing joint constraints and fixed link lengths.
+func _fit_standard_contact_height(foot: Node3D, correction: float) -> void:
+    if absf(correction) < 0.00005:
+        return
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]) or chain[5] != foot:
+            continue
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var thigh_source: Quaternion = thigh.quaternion
+        var knee_source: Quaternion = knee.quaternion
+        var goal: Transform3D = foot.global_transform
+        goal.origin.y += correction
+        if not _solve_v107_standard_foot(foot,goal):
+            return
+        var thigh_target: Quaternion = thigh.quaternion
+        var knee_target: Quaternion = knee.quaternion
+        var thigh_angle: float = thigh_source.angle_to(thigh_target)
+        var knee_angle: float = knee_source.angle_to(knee_target)
+        var amount: float = minf(1.0,minf(deg_to_rad(8.0)/maxf(thigh_angle,0.00001),deg_to_rad(12.0)/maxf(knee_angle,0.00001)))
+        amount *= smoothstep(0.0,0.008,absf(correction))
+        thigh.quaternion = thigh_source.slerp(thigh_target,amount).normalized()
+        knee.quaternion = knee_source.slerp(knee_target,amount).normalized()
+        return
+
+# The gait bank's ankle-pivot path is baked for a horizontal sole. Use that
+# immutable pre-contact candidate to derive the contact envelope, never the
+# tilted swing toe and never a pose already moved by this solver. In flight
+# the ankle is at bind. A continuous 5..65 mm approach/release envelope
+# allows leveling near touchdown without a hard IK/rotation mode switch.
+# Measure once after provisional leveling, correct each leg at most once,
+# then measure the final sole. No second contact promotion or root snap.
+func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float) -> Dictionary:
     _lock_standard_locomotion_ankles()
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
+        standard_ankle_floor_lift = 0.0
         return {}
     var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
-    var neutral_heights: Dictionary = equipment_handler.call("get_active_foot_heights")
-    if not offsets.has("L") or not offsets.has("R") or not neutral_heights.has("L") or not neutral_heights.has("R"):
-        return neutral_heights
+    if not offsets.has("L") or not offsets.has("R"):
+        standard_ankle_floor_lift = 0.0
+        return equipment_handler.call("get_active_foot_heights")
     var feet: Dictionary = {}
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
@@ -3283,52 +3355,46 @@ func _apply_standard_ankle_contact_pose(force_idle: bool) -> Dictionary:
         if is_instance_valid(foot):
             feet["L" if foot.name == &"Foot_L" else "R"] = foot
     if feet.size() != 2:
-        return neutral_heights
+        standard_ankle_floor_lift = 0.0
+        return {}
     var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
-    var flat_gaps: Dictionary = {}
-    for side in ["L", "R"]:
-        var foot: Node3D = feet[side]
-        flat_gaps[side] = foot.global_position.y + float(offsets[side]) - floor_y
-    # Idle has two intentional contacts. Establish the lower flat sole's
-    # height without carrying the running/turn pose's floor offset forward.
-    var idle_shift: float = -minf(float(flat_gaps["L"]),float(flat_gaps["R"])) if force_idle else 0.0
-    position.y += idle_shift
     var weights: Dictionary = {}
     for side in ["L", "R"]:
         var foot: Node3D = feet[side]
-        var flat_gap: float = float(flat_gaps[side])+idle_shift
-        var neutral_gap: float = global_position.y + float(neutral_heights[side]) - floor_y
-        var gap: float = minf(flat_gap,neutral_gap)
-        var weight: float = 1.0 if force_idle else 1.0-smoothstep(0.006,0.025,gap)
+        var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
+        var weight: float = 1.0 if force_idle else 1.0-smoothstep(0.005,0.065,flat_gap)
         weights[side] = weight
-        if weight >= 0.99999:
-            var goal: Transform3D = foot.global_transform
-            goal.origin.y -= clampf(flat_gap,-0.12,0.12)
-            if absf(flat_gap) > 0.0001:
-                _solve_v107_standard_foot(foot,goal)
+        _standard_level_ankle(foot,weight)
+    var provisional: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not provisional.has("L") or not provisional.has("R"):
+        standard_ankle_floor_lift = 0.0
+        return provisional
+    for side in ["L", "R"]:
+        var foot: Node3D = feet[side]
+        var gap: float = global_position.y+float(provisional[side])-floor_y
+        if is_inf(gap) or is_nan(gap):
+            continue
+        var weight: float = float(weights[side])
+        # A swing shoe may need clearance because its toe is tilted down,
+        # but that is NOT a support event and does not rotate its ankle.
+        # Only the contact envelope may pull an elevated shoe toward floor.
+        var correction: float = clampf(maxf(0.0,-gap)-maxf(0.0,gap)*weight,-0.06,0.12)
+        _fit_standard_contact_height(foot,correction)
         _standard_level_ankle(foot,weight)
     var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
-    if not heights.has("L") or not heights.has("R"):
-        return heights
-    # An interpolated sole can touch earlier than either endpoint. Enforce
-    # full contact then as well, before the footstep detector reads heights.
-    var refit: bool = false
-    for side in ["L", "R"]:
-        if float(weights[side]) >= 0.99999 or global_position.y+float(heights[side])-floor_y > 0.0005:
-            continue
-        var foot: Node3D = feet[side]
-        var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
-        var goal: Transform3D = foot.global_transform
-        goal.origin.y -= clampf(flat_gap,-0.12,0.12)
-        _solve_v107_standard_foot(foot,goal)
-        _standard_level_ankle(foot,1.0)
-        refit = true
-    if refit:
-        heights = equipment_handler.call("get_active_foot_heights")
+    var target_lift: float = 0.0
     if heights.has("L") and heights.has("R"):
         var lowest: float = minf(float(heights["L"]),float(heights["R"]))
         if not is_inf(lowest) and not is_nan(lowest):
-            position.y += maxf(0.0,floor_y-global_position.y-lowest)
+            target_lift = clampf(floor_y-global_position.y-lowest,0.0,0.045)
+    # One visual-only residual height adjustment, with continuous rise and
+    # release. The regular gait/turn root and the floor-bias cache remain
+    # independent. The footstep detector must not perform a second lift.
+    var dt: float = clampf(delta,0.0,0.1)
+    var alpha: float = 1.0-exp(-dt/0.045)
+    standard_ankle_floor_lift = move_toward(standard_ankle_floor_lift,
+        lerpf(standard_ankle_floor_lift,target_lift,alpha),0.55*dt)
+    position.y += standard_ankle_floor_lift
     return heights
 
 
