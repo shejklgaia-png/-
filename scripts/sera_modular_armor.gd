@@ -4,10 +4,12 @@ extends RefCounted
 ## shading on the same paths as the other swappable equipment.
 const SOURCES := {
     "WHT": "res://models/modular/white_r9.glb",
+    "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
 }
 const REQUIRED := {
     "WHT": ["head", "torso", "arms", "legs"],
+    "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
@@ -83,7 +85,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    var wide_collar := arms == "WHT" and torso == "ARIA"
+    var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
     var depth := -0.020 if wide_collar else 0.0
     for piece: MeshInstance3D in parts:
@@ -198,6 +200,7 @@ const SHIELD_CONTACT := 0.262
 const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
 const SHIELD_MOUNTS := {
     "WHT": Vector2(13.6, 0.212),
+    "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
 }
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065

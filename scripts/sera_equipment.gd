@@ -1,4 +1,5 @@
 extends RefCounted
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 ## Seven interchangeable Blockbench equipment slots driven by the existing animated A rig.
 ## The authored model stays in one .bbmodel: first character root=A, next=B/C/etc.
@@ -36,7 +37,7 @@ const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l
 # v291: weapon occupation is a SHARED rule for both hands. A future
 # left-hand two-handed set disables RIGHT WEAPON in exactly the same way.
 # Add any new two-handed weapon IDs here; no UI-specific Katana branching.
-const TWO_HANDED_WEAPON_LABELS: Dictionary = {"K": "KATANA"}
+const TWO_HANDED_WEAPON_LABELS: Dictionary = HandRules.TWO_HANDED
 const MODEL_UNIT: float = 0.065
 # Training's visible grid is at -0.038 with 0.009 thickness: top = -0.0335.
 # This is visual only; the logical Player still moves on its Y=0 XZ plane.
@@ -338,7 +339,7 @@ func options_for(slot: String) -> Array:
     return options
 
 func current_for(slot: String) -> String:
-    return str(selected.get(slot, "A"))
+    return HandRules.effective(selected, slot)
 
 
 # Returns a named occupant when the OTHER hand holds a two-handed
@@ -347,8 +348,10 @@ func current_for(slot: String) -> String:
 func two_handed_blocker(slot: String) -> Dictionary:
     if slot != "weapon_l" and slot != "weapon_r":
         return {}
+    if slot == "weapon_l" and not HandRules.left_hand_available(selected):
+        return {"owner": "arms", "set": HandRules.DAMAGED_ARMS, "name": "左腕欠損 / 使用不可"}
     var other_slot: String = "weapon_r" if slot == "weapon_l" else "weapon_l"
-    var other_id: String = str(selected.get(other_slot, "A"))
+    var other_id: String = current_for(other_slot)
     if TWO_HANDED_WEAPON_LABELS.has(other_id):
         return {
             "owner": other_slot,
@@ -364,7 +367,7 @@ func visible_meshes_for(slot: String) -> Array:
     var pieces: Array = []
     if not SLOTS.has(slot) or not two_handed_blocker(slot).is_empty():
         return pieces
-    var set_parts: Dictionary = available.get(str(selected.get(slot, "A")), {})
+    var set_parts: Dictionary = available.get(current_for(slot), {})
     for candidate in set_parts.get(slot, []):
         if candidate is MeshInstance3D:
             var piece: MeshInstance3D = candidate as MeshInstance3D
@@ -379,7 +382,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # A user tap/programmatic equip cannot fill a two-hand occupant's
     # reserved off-hand. Non-persistent restore may recover the offhand
     # saved state invisibly without breaking the visible two-hand weapon.
-    if persist and not two_handed_blocker(slot).is_empty():
+    if persist and (not two_handed_blocker(slot).is_empty() or (
+            not HandRules.can_equip(selected, slot, set_id))):
         return false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -442,7 +446,7 @@ func _apply_part_visibility() -> void:
                 # A normal LEFT WEAPON shield was still rendered over the
                 # Katana saya on Forearm_L. Two-handed occupancy suppresses
                 # ALL regular opposite-hand meshes, not just the UI option.
-                piece.visible = not reserved and set_id == str(selected.get(slot, "A"))
+                piece.visible = not reserved and set_id == current_for(slot)
     var mechanical: Dictionary = available.get("AMB", {})
     for shield: MeshInstance3D in mechanical.get("weapon_l", []):
         ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
@@ -466,7 +470,7 @@ func _set_katana_mesh_display(piece: MeshInstance3D, display: bool) -> bool:
 
 
 func _katana_drawn_at(clip_name: String, t: float) -> bool:
-    return str(selected.get("weapon_r", "A")) == "K" and (
+    return current_for("weapon_r") == "K" and (
         clip_name == "Melee_katana2"
         or (clip_name == "Melee_katana" and t >= 3.0 / 24.0 - 0.00001))
 
@@ -479,7 +483,7 @@ func is_katana_drawn() -> bool:
     return false
 
 func update_katana_visibility(clip_name: String, t: float) -> void:
-    var equipped: bool = str(selected.get("weapon_r", "A")) == "K"
+    var equipped: bool = current_for("weapon_r") == "K"
     var drawn: bool = _katana_drawn_at(clip_name,t)
     var changed: bool = false
     for piece in katana_saya_meshes:

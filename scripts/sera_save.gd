@@ -13,6 +13,7 @@ const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
 const HANGER_LIMIT: int = 999
 const BaseMaterials = preload("res://scripts/sera_base_materials.gd")
 const ScrapRecovery = preload("res://scripts/sera_scrap_recovery.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const Affixes = preload("res://scripts/sera_craft_affixes.gd")
 
@@ -114,6 +115,7 @@ func _read_slot(slot: int) -> Dictionary:
         data.get("crafted_items", []))
     data["craft_serials"] = _sanitize_craft_serials(
         data.get("craft_serials", {}), data["crafted_items"])
+    _issue_d02_inventory(data)
     data["equipped_crafted"] = _sanitize_crafted_selection(
         data.get("equipped_crafted", {}), data["crafted_items"])
     return data
@@ -172,6 +174,40 @@ func _sanitize_craft_serials(raw: Variant, items: Array) -> Dictionary:
         serials[bp] = maxi(int(serials[bp]),
             int(uid.substr(bp.length() + 1)))
     return serials
+
+# One field-issued copy per profile (legacy and new). Respect a full
+# category without deleting gear; the pending piece is issued on a later load.
+# Flag issuance per blueprint, so salvaging an issued item never remints it.
+func _issue_d02_inventory(data: Dictionary) -> void:
+    var issued: Dictionary = {}
+    var saved: Variant = data.get("d02_inventory_issued", {})
+    var items: Array = data.get("crafted_items", [])
+    var serials: Dictionary = _sanitize_craft_serials(
+        data.get("craft_serials", {}), items)
+    for raw_id in PrototypeCatalog.FIELD_ISSUE_D02:
+        var id: String = str(raw_id)
+        if saved is Dictionary and bool(saved.get(id, false)):
+            issued[id] = true
+            continue
+        if int(serials.get(id, 0)) > 0:
+            issued[id] = true
+            continue
+        var slot: String = str(PrototypeCatalog.spec(id)["slot"])
+        var owned_in_slot: int = 0
+        for item in items:
+            if str(item["slot"]) == slot:
+                owned_in_slot += 1
+        if owned_in_slot >= HANGER_LIMIT:
+            continue
+        items.append({"uid": PrototypeCatalog.uid_for(id, 1),
+            "blueprint": id, "slot": slot, "affixes": [],
+            "favorite": false, "junk": false})
+        serials[id] = 1
+        issued[id] = true
+    data["crafted_items"] = items
+    data["craft_serials"] = serials
+    data["d02_inventory_issued"] = issued
+
 
 func _sanitize_crafted_selection(raw: Variant, items: Array) -> Dictionary:
     var selected: Dictionary = {}
@@ -242,6 +278,7 @@ func _new_document(slot: int) -> Dictionary:
         "crafted_items": [], "craft_serials": {},
         "equipped_crafted": {}, "equipment_paint": {}
     }
+    _issue_d02_inventory(document)
     if validation_mode:
         document["validation"] = ValidationEconomy.initial_state()
         document["scrap_recovery_targets"] = {"bittaran":{"family":"scrap","gear":""}}
@@ -487,7 +524,9 @@ func get_equipped_prototype(slot: String) -> String:
         return ""
     var chosen: Dictionary = _sanitize_crafted_selection(
         active_data.get("equipped_crafted", {}), get_owned_prototypes())
-    return str(chosen.get(slot, ""))
+    var uid: String = str(chosen.get(slot, ""))
+    var set_id: String = str(PrototypeCatalog.spec(uid.get_slice("-", 0)).get("rig_set", "A"))
+    return uid if HandRules.can_equip(working_equipment, slot, set_id) else ""
 
 func craft_prototype(blueprint: String) -> String:
     if _manual_save_busy:
@@ -496,6 +535,8 @@ func craft_prototype(blueprint: String) -> String:
     # never grants materials or invents permanent economic recipes.
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not PrototypeCatalog.valid(blueprint)):
+        return ""
+    if PrototypeCatalog.FIELD_ISSUE_D02.has(blueprint):
         return ""
     if not validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint):
         return ""
@@ -559,15 +600,16 @@ func equip_prototype(slot: String, uid: String) -> bool:
     if not owned.any(func(item: Dictionary) -> bool:
             return str(item["uid"]) == uid):
         return false
+    var blueprint: String = uid.get_slice("-", 0)
+    var rig_set: String = str(PrototypeCatalog.spec(blueprint).get("rig_set", "A"))
+    if not HandRules.can_equip(working_equipment, slot, rig_set):
+        return false
     var updated: Dictionary = active_data.duplicate(true)
     var equipped: Dictionary = _sanitize_crafted_selection(
         updated.get("equipped_crafted", {}), get_owned_prototypes())
     equipped[slot] = uid
     updated["equipped_crafted"] = equipped
-    # Until a unique authored 3D part exists, use its declared real rig set.
-    # Persist the same selection for NEXUS and for the playable SERA rig.
-    var blueprint: String = uid.get_slice("-", 0)
-    var rig_set: String = str(PrototypeCatalog.spec(blueprint).get("rig_set", "A"))
+    # Persist the rig set independently of the owned item's UID.
     var gear: Dictionary = _sanitize_equipment(updated.get("equipment", {}))
     gear[slot] = rig_set
     updated["equipment"] = gear
@@ -675,6 +717,7 @@ func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
         current.get("crafted_items", []))
     current["craft_serials"] = _sanitize_craft_serials(
         current.get("craft_serials", {}), current["crafted_items"])
+    _issue_d02_inventory(current)
     current["equipped_crafted"] = _sanitize_crafted_selection(
         current.get("equipped_crafted", {}), current["crafted_items"])
     return current

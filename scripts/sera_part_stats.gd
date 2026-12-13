@@ -4,6 +4,7 @@ extends RefCounted
 ## v182: melee boost speed remains A=11.5/B=9.5; pre-strike tracking time A=0.4s/B=0.6s.
 ## v204: B and D are heavy legs; ordinary RUN reuses the BOOST pose as SLIDE.
 ## Other trial stats remain unchanged; no animation or mesh is replaced.
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const BODY_SLOTS = ["head", "torso", "arms", "legs", "booster"]
 const PROFILES = {
     "head": {
@@ -133,9 +134,11 @@ static func weight_percent_for(selected: Dictionary) -> float:
     var total: float = 0.0
     for slot in WEIGHT_SHARES:
         # K occupies both hands: the regular left-hand shield is not worn.
-        if slot == "weapon_l" and str(selected.get("weapon_r", "A")) == "K":
+        if slot == "weapon_l" and (
+                not HandRules.left_hand_available(selected) or
+                HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))):
             continue
-        var set_id: String = str(selected.get(slot, "A"))
+        var set_id: String = HandRules.effective(selected, slot)
         var profiles: Dictionary = PROFILES[slot]
         var profile: Dictionary = profiles.get(set_id, profiles["A"])
         total += float(WEIGHT_SHARES[slot]) * float(profile.get("weight_pct", 100.0))
@@ -151,7 +154,15 @@ static func build(selected: Dictionary) -> Dictionary:
     var hp_total: float = 0.0
     var defense_total: float = 0.0
     for slot in PROFILES.keys():
-        var set_id: String = str(selected.get(slot, "A"))
+        if slot == "weapon_l" and not HandRules.left_hand_available(selected):
+            # No shield stats or weapon benefits while the left mount is absent.
+            stats["energy_shield"] = false
+            stats["bash_damage"] = 0
+            stats["bash_break"] = 0
+            stats["charge_damage"] = 0
+            stats["charge_break"] = 0
+            continue
+        var set_id: String = HandRules.effective(selected, slot)
         var options: Dictionary = PROFILES[slot]
         var part: Dictionary = options.get(set_id, options["A"])
         if BODY_SLOTS.has(slot):

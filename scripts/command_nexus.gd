@@ -25,6 +25,7 @@ const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_prev
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const TrainingDefaults = preload("res://scripts/training_defaults.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const EquipmentStatRows = preload("res://scripts/sera_nexus_stat_rows.gd")
@@ -3321,6 +3322,8 @@ func _apply_baked_nexus_pose() -> void:
         return
     var handler: RefCounted = rig.get("equipment_handler")
     var leg_set: String = rig.call("get_equipment_selection", "legs")
+    if leg_set == HandRules.DAMAGED_ARMS:
+        leg_set = "WHT"
     if handler == null or not NexusExhibitPose.LEGS.has(leg_set):
         return
     var baked: Dictionary = NexusExhibitPose.LEGS[leg_set]
@@ -4583,18 +4586,25 @@ func _show_customization_part_picker(slot: String) -> void:
     customize_part_picker_cells.clear()
     # Every installed mesh is selectable, plus each independently owned
     # crafted UID. Only owned copies carry their five randomized affixes.
+    var hand_fit := {"arms": str(sera_display_rig.call("get_equipment_selection", "arms"))}
+    if slot == "weapon_r" and not HandRules.left_hand_available(hand_fit):
+        customize_part_picker_title.text += " / 片手武器のみ"
     for id in PrototypeCatalog.ORDER:
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
-        if str(spec.get("slot", "")) != slot:
+        if str(spec.get("slot", "")) != slot or PrototypeCatalog.FIELD_ISSUE_D02.has(id):
+            continue
+        if not HandRules.can_equip(hand_fit, slot, str(spec.get("rig_set", "A"))):
             continue
         _append_customization_choice("model:" + str(id),
             str(spec.get("name", "")), str(id), "")
     for item in SeraSave.get_owned_prototypes(slot):
         var uid: String = str(item.get("uid", ""))
         var blueprint: String = str(item.get("blueprint", ""))
-        if PrototypeCatalog.spec(blueprint).is_empty():
+        var item_spec: Dictionary = PrototypeCatalog.spec(blueprint)
+        if item_spec.is_empty() or not HandRules.can_equip(
+                hand_fit, slot, str(item_spec.get("rig_set", "A"))):
             continue
-        var part_name: String = str(PrototypeCatalog.spec(blueprint)["name"])
+        var part_name: String = str(item_spec["name"])
         _append_customization_choice("crafted:" + uid, part_name,
             blueprint, uid)
     _layout_customization_part_picker()
