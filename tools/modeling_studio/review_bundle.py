@@ -148,6 +148,14 @@ def main():
     if (root/'visibility_review.json').is_file():
         paths.append('visibility_review.json')
     paths += compare_candidates(root)
+    # Scoped to the approved GRAVE production job, never the ordinary game CI.
+    design = json.loads((root / "design.json").read_text(encoding="utf-8"))
+    if design.get("name") == "GRAVE_R13_QUAD_MASTER_INTAKE":
+        import subprocess
+        intake = Path(__file__).resolve().parents[1] / "texture_studio" / "grave_q08" / "r13_intake"
+        target = root / "r13_texture_transfer"
+        subprocess.run(["node", str(intake / "bake_approved_r13.cjs"), str(intake / "approved_preview.json"), str(target)], check=True)
+        paths += [p.relative_to(root).as_posix() for p in sorted(target.rglob("*")) if p.is_file()]
     files = {p:{"bytes":(root/p).stat().st_size,"sha256":sha256_file(root/p)} for p in paths}
     if any(v["bytes"]==0 for v in files.values()):
         raise ValueError("empty artifact")
