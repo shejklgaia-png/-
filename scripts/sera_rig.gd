@@ -431,8 +431,10 @@ var v107: V107Motion
 var v107_floor_y: float = -0.03556323
 # Reset rendered contact history when the equipped standard legs change.
 var standard_ankle_floor_set: String = ""
-# Last rendered contact envelope, captured on release of movement input.
+# Last rendered contact envelope, captured on START and STOP.
 var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
+# Last presented root before the per-frame attachment compensation.
+var standard_visual_root_y: float = INF
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -2843,9 +2845,12 @@ func _process(delta: float) -> void:
     if contact_set != standard_ankle_floor_set:
         standard_ankle_floor_set = contact_set
         standard_ankle_contact_weights = Vector2.ZERO
+        standard_visual_root_y = INF
     var standard_turning: bool = false
     var standard_finish_brake: bool = false
-    var brake_contact: Vector2 = Vector2(-1.0,-1.0)
+    var planned_contact: Vector2 = Vector2(-1.0,-1.0)
+    var planned_contact_mix: Vector2 = Vector2.ONE
+    var brake_idle_join: float = 0.0
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -2879,6 +2884,8 @@ func _process(delta: float) -> void:
             # lowest-foot position only at the next foot_contact sound event.
             if _v107_run():
                 position.y = v107_floor_y
+                if standard_contact_policy and v107.has_standard_start_contact():
+                    position.y = lerpf(v107.start_root_y,v107_floor_y,v107.standard_start_root_blend())
             elif str(equipment_handler.call("current_for","legs")) != "C":
                 equipment_handler.call("restore_run_contact_height")
             if not standard_contact_policy and (not _v107_run() or (v107.transition == 0 and not v107.run176.active)):
@@ -2921,11 +2928,13 @@ func _process(delta: float) -> void:
                 v107.run176.release()
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
-                if standard_contact_policy and v107.has_standard_brake_contact():
-                    # The brake planner owns the vertical foot trajectory.
-                    # The final ankle pass may orient a sole but never add
-                    # a running root-height correction after the plant.
-                    brake_contact = v107.standard_brake_contact_weights()
+                if standard_contact_policy:
+                    if v107.has_standard_start_contact():
+                        planned_contact = v107.standard_start_contact_weights()
+                        planned_contact_mix = v107.standard_start_contact_mix()
+                    elif v107.has_standard_brake_contact():
+                        planned_contact = v107.standard_brake_contact_weights()
+                        brake_idle_join = v107.standard_brake_idle_join()
                 v107.apply_transition(self)
                 _enforce_leg_hinge_constraints()
                 _lock_standard_locomotion_ankles()
@@ -2962,12 +2971,16 @@ func _process(delta: float) -> void:
     _enforce_leg_hinge_constraints()
     if standard_contact_policy:
         var idle_plant: bool = (current_clip == WAIT_CLIP and not standard_turning) or standard_finish_brake
-        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,brake_contact)
+        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,planned_contact,planned_contact_mix,brake_idle_join)
+        standard_visual_root_y = position.y
         if current_clip in RUN_CLIPS:
             _update_foot_contacts(delta,sole_heights,true)
         elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
             v107_floor_y = position.y
         if standard_finish_brake:
+            # Preserve the unmounted terminal root for immediate re-input,
+            # even when no WAIT frame is rendered before the next START.
+            v107_floor_y = position.y
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
     if equipment_handler != null:
@@ -3278,36 +3291,26 @@ func _lock_standard_locomotion_ankles() -> void:
         if is_instance_valid(foot):
             foot.quaternion = _standard_ankle_bind(foot)
 
-# A contact sole is horizontal, with heading obtained ONLY from the shin's
-# bind-foot transverse axis projected onto the ground. No travel heading,
-# stored world yaw or ankle spin is used. The fallback avoids a singular
-# projection when the shin's transverse axis is nearly vertical.
+# Only bend the ankle about its bind-local transverse hinge. The
+# closest level pitch does not require a world-space yaw/roll solution.
+# A swing foot is exactly bind; residual roll from the shin is handled
+# by the existing bounded sole-clearance pass, not ankle twisting.
 func _standard_level_ankle(foot: Node3D, weight: float) -> void:
     var bind: Quaternion = _standard_ankle_bind(foot)
     foot.quaternion = bind
     if weight <= 0.0:
         return
     var neutral: Basis = foot.global_basis.orthonormalized()
-    var lateral: Vector3 = neutral.x
-    lateral.y = 0.0
-    if lateral.length_squared() < 0.000001:
-        var forward: Vector3 = -neutral.z
-        forward.y = 0.0
-        lateral = forward.cross(Vector3.UP)
-    if lateral.length_squared() < 0.000001:
+    var up_in_pitch_plane: Vector2 = Vector2(neutral.y.y,neutral.z.y)
+    if up_in_pitch_plane.length_squared() < 0.000001:
         return
-    lateral = lateral.normalized()
-    var flat := Basis(lateral, Vector3.UP, lateral.cross(Vector3.UP))
-    var parent: Node3D = foot.get_parent_node_3d()
-    if parent == null:
-        return
-    var local: Quaternion = (parent.global_basis.orthonormalized().inverse()*flat).get_rotation_quaternion()
-    foot.quaternion = bind.slerp(local,weight).normalized()
+    var pitch: float = atan2(up_in_pitch_plane.y,up_in_pitch_plane.x)
+    foot.quaternion = (bind*Quaternion(Vector3.RIGHT,pitch*clampf(weight,0.0,1.0))).normalized()
 
 # WAIT and the turn planner use a common baseline: the original ankle
 # pivot plus its flat sole offset. Do not first ground the tilted bind
 # shoe and then move the entire rig again for the leveled shoe.
-func _align_standard_idle_baseline() -> bool:
+func _align_standard_idle_baseline(weight: float = 1.0) -> bool:
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
         return false
@@ -3325,7 +3328,7 @@ func _align_standard_idle_baseline() -> bool:
         lowest = minf(lowest,foot.global_position.y+float(offsets[side]))
     if is_inf(lowest) or is_nan(lowest):
         return false
-    position.y += EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-lowest
+    position.y += (EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-lowest)*clampf(weight,0.0,1.0)
     return true
 
 # Evaluate a fixed-length Standard leg in its legal local parameter space:
@@ -3432,9 +3435,11 @@ func _fit_standard_contact_height(foot: Node3D, correction: float) -> bool:
 # using the bounded local clearance solve. A stationary idle is the sole
 # exception, since both feet are intentionally on the ground.
 func _apply_standard_ankle_contact_pose(force_idle: bool,
-        brake_contact: Vector2 = Vector2(-1.0,-1.0)) -> Dictionary:
+        planned_contact: Vector2 = Vector2(-1.0,-1.0),
+        planned_mix: Vector2 = Vector2.ONE, idle_join: float = 0.0) -> Dictionary:
     _lock_standard_locomotion_ankles()
-    var planned_brake: bool = brake_contact.x >= 0.0 and brake_contact.y >= 0.0
+    var has_plan: bool = planned_contact.x >= 0.0 and planned_contact.y >= 0.0
+    var idle_weight: float = 1.0 if force_idle else clampf(idle_join,0.0,1.0)
     standard_ankle_contact_weights = Vector2.ZERO
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
@@ -3457,8 +3462,8 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
         var weight: float = 1.0 if force_idle else 1.0-smoothstep(0.005,0.065,flat_gap)
         var index: int = 0 if side == "L" else 1
-        if planned_brake and not force_idle:
-            weight = clampf(brake_contact[index],0.0,1.0)
+        if has_plan and not force_idle:
+            weight = lerpf(weight,clampf(planned_contact[index],0.0,1.0),clampf(planned_mix[index],0.0,1.0))
         standard_ankle_contact_weights[index] = weight
         _standard_level_ankle(foot,weight)
     var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
@@ -3469,11 +3474,10 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         var gap: float = global_position.y+float(heights[side])-floor_y
         if is_inf(gap) or is_nan(gap):
             continue
-        # Do not alter a planned planted brake target or drag down an
-        # airborne foot. A lowered toe is a clearance error, not contact.
-        var correction: float = maxf(0.0,-gap-0.001)
-        if force_idle and not planned_brake:
-            correction = -gap
+        # No pull-down during a swing. Introduce the stationary WAIT
+        # correction only during STOP's terminal pose handoff, so the
+        # very next idle frame cannot suddenly enable a new Y correction.
+        var correction: float = lerpf(maxf(0.0,-gap-0.001),-gap,idle_weight)
         correction = clampf(correction,-0.025,0.06)
         var foot: Node3D = feet[side]
         if _fit_standard_contact_height(foot,correction):

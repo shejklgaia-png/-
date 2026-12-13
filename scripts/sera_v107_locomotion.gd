@@ -61,6 +61,15 @@ var action_brake_goal: Transform3D = Transform3D.IDENTITY
 # These are world-space ankle heights for horizontal soles on the floor.
 var brake_ankle_y: Array[float] = []
 var brake_initial_contact: Vector2 = Vector2.ZERO
+# START shares its contact envelope with the actual takeoff schedule.
+var standard_start_planned: bool = false
+var start_initial_contact: Vector2 = Vector2.ZERO
+var start_root_y: float = INF
+const START_LEAD_BEGIN: float = 0.025
+const START_LEAD_END: float = 0.260
+const START_OTHER_END: float = 0.290
+const START_RELEASE: float = 0.035
+const START_CONTACT_JOIN: float = 0.020
 const BRAKE_OTHER_PLANT: float = 0.28
 const BRAKE_RETURN_END: float = 0.52
 const BRAKE_CONTACT_PREP: float = 0.055
@@ -72,6 +81,9 @@ func _s5(u: float) -> float:
 func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
     brake_ankle_y.clear()
     brake_initial_contact = Vector2.ZERO
+    standard_start_planned = false
+    start_initial_contact = Vector2.ZERO
+    start_root_y = INF
     action_feet.assign([chain[2].global_transform, chain[5].global_transform])
     action_pose.clear()
     var bones: Dictionary = rig.get("bones")
@@ -146,6 +158,13 @@ func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: boo
         if chain.size() == 6:
             action_direction = wanted.normalized()
             _capture_action(rig, chain)
+            var floor_targets: Array = rig.call("_standard_brake_ankle_y")
+            if floor_targets.size() == 2:
+                standard_start_planned = true
+                start_initial_contact = rig.get("standard_ankle_contact_weights")
+                start_root_y = float(rig.get("standard_visual_root_y"))
+                if is_inf(start_root_y) or is_nan(start_root_y):
+                    start_root_y = float(rig.get("v107_floor_y"))
             action_lead = 0 if (action_feet[0].origin-action_feet[1].origin).dot(action_direction) > 0.0 else 1
             action_match = _choose_start(rig, action_direction)
             action_load = 1.0-clampf(speed_ratio, 0.0, 1.0)
@@ -217,6 +236,33 @@ func _step_target(a: Transform3D, b: Transform3D, u: float, lift: float) -> Tran
 # A single time schedule drives the planned foot path and its contact
 # attitude. Prepare the sole before the landing key; preserve an initial
 # support until its own step starts. No distance-based reclassification.
+func has_standard_start_contact() -> bool:
+    return transition == 1 and standard_start_planned
+
+func standard_start_root_blend() -> float:
+    return _s5(transition_time/START_SECONDS)
+
+func standard_start_contact_weights() -> Vector2:
+    var result := Vector2.ZERO
+    for i in range(2):
+        var begin: float = START_LEAD_BEGIN if i == action_lead else START_TOE_OFF
+        var release_begin: float = maxf(0.0,begin-START_RELEASE)
+        result[i] = start_initial_contact[i]*(1.0-_s5((transition_time-release_begin)/(begin-release_begin)))
+    return result
+
+# Only allow the live gait's distance-based contact envelope back during
+# each foot's terminal handoff. Never re-level a departing swing foot.
+func standard_start_contact_mix() -> Vector2:
+    var result := Vector2.ONE
+    for i in range(2):
+        var finish: float = START_LEAD_END if i == action_lead else START_OTHER_END
+        var begin: float = finish-START_CONTACT_JOIN
+        result[i] = 1.0-_s5((transition_time-begin)/(finish-begin))
+    return result
+
+func standard_brake_idle_join() -> float:
+    return _ease((transition_time-BRAKE_RETURN_END)/(STOP_SECONDS-BRAKE_RETURN_END))
+
 func has_standard_brake_contact() -> bool:
     return transition == 2 and brake_ankle_y.size() == 2
 
@@ -285,6 +331,9 @@ func _fit_action(rig: Node3D, chain: Array[Node3D], goals: Array[Transform3D], s
         # both continuous trajectories before either leg is fitted.
         lower = minf(_support_lower(chain,goals[0],0,true),
             _support_lower(chain,goals[1],1,true))*_s5(transition_time/0.04)
+    if has_standard_start_contact():
+        # The captured pose owns frame zero; the live gait owns the last.
+        lower *= _s5(transition_time/START_LEAD_BEGIN)*(1.0-_s5((transition_time-0.253)/(START_SECONDS-0.253)))
     waist.position.y += maxf(-0.18,lower)
     for i in range(2):
         if not bool(rig.call("_solve_v107_standard_foot", chain[i*3+2], goals[i])):
@@ -319,19 +368,13 @@ func apply_transition(rig: Node3D) -> void:
             action_settled = true
         var end_frame: Transform3D = rig.global_transform
         end_frame.origin = action_end
-        var idle_root_y: float = -INF
         for i in range(2):
             var idle_goal: Transform3D = end_frame*_foot_local(rig,i,0.0,0.0,true)
             if has_standard_brake_contact():
-                idle_root_y = maxf(idle_root_y,brake_ankle_y[i]-(idle_goal.origin.y-end_frame.origin.y))
                 idle_goal.origin.y = brake_ankle_y[i]
             goal.append(idle_goal)
-        # Match the next WAIT's flat-sole baseline BEFORE solving the
-        # final world-space foot targets. No one-frame root-height jump
-        # when STOP finishes and WAIT re-evaluates its authored pose.
-        if has_standard_brake_contact() and not is_inf(idle_root_y):
-            var idle_join: float = _s5((t-BRAKE_RETURN_END)/(STOP_SECONDS-BRAKE_RETURN_END))
-            rig.position.y += (idle_root_y-rig.global_position.y)*idle_join
+        # The idle baseline is computed from the actual constrained WAIT
+        # pose below, not a second approximate FK of the unadapted bank.
     var blend: float = _s5((t-START_LOAD)/(START_SECONDS-START_LOAD)) if starting else _ease(t/0.55)
     var join: float = _s5((t-0.253)/(START_SECONDS-0.253)) if starting else _ease((t-0.52)/0.10)
     for uid in Bank.UUIDS:
@@ -351,7 +394,10 @@ func apply_transition(rig: Node3D) -> void:
         else:
             var p: Dictionary = rig.call("_sample_step_clip_pose", WAIT_NAME, uid, 0.0)
             var idle_q: Quaternion = p["rotation"]
-            target = Transform3D(Basis(idle_q), (bind[uid] as Vector3)+(p["position"] as Vector3))
+            var idle_basis: Basis = Basis(idle_q)
+            if has_standard_brake_contact():
+                idle_basis = idle_basis.scaled_local(p["scale"] as Vector3)
+            target = Transform3D(idle_basis, (bind[uid] as Vector3)+(p["position"] as Vector3))
         node.transform = initial.interpolate_with(target, blend)
     var waist: Node3D = bones[Bank.UUIDS[0]]
     var load: float = _ease(t/START_LOAD)*(1.0-_s5((t-START_LOAD)/(START_SECONDS-START_LOAD))) if starting else \
@@ -368,8 +414,13 @@ func apply_transition(rig: Node3D) -> void:
     if starting:
         # Rear support stays in world space through toe-off; both feet
         # converge to the actual chosen RUN sample, not phase zero.
-        targets[k] = _step_target(action_feet[k], goal[k], (t-0.025)/0.235, 0.075)
-        targets[o] = _step_target(action_feet[o], goal[o], (t-START_TOE_OFF)/(0.29-START_TOE_OFF), 0.06)
+        if has_standard_start_contact():
+            # Zero vertical speed at the held-foot / swing boundary.
+            targets[k] = _brake_step_target(action_feet[k],goal[k],(t-START_LEAD_BEGIN)/(START_LEAD_END-START_LEAD_BEGIN),0.075)
+            targets[o] = _brake_step_target(action_feet[o],goal[o],(t-START_TOE_OFF)/(START_OTHER_END-START_TOE_OFF),0.06)
+        else:
+            targets[k] = _step_target(action_feet[k], goal[k], (t-0.025)/0.235, 0.075)
+            targets[o] = _step_target(action_feet[o], goal[o], (t-START_TOE_OFF)/(0.29-START_TOE_OFF), 0.06)
         for i in range(2):
             targets[i] = targets[i].interpolate_with(live_feet[i], join)
     else:
@@ -392,15 +443,33 @@ func apply_transition(rig: Node3D) -> void:
             targets[o] = _step_target(action_feet[o], goal[o], (t-minf(action_reach, 0.06))/(0.28-minf(action_reach, 0.06)), 0.075)
         for i in range(2):
             targets[i] = targets[i].interpolate_with(goal[i], join)
-    if u < 0.99999 or has_standard_brake_contact():
+    # During the final 100ms, crossfade the solved lower-body pose back
+    # to the exact constrained WAIT sample. Do not finish with an IK pose
+    # that the next WAIT frame would discard, or a different root baseline.
+    var idle_tail: float = standard_brake_idle_join() if has_standard_brake_contact() else 0.0
+    var idle_nodes: Array[Node3D] = []
+    var idle_poses: Array[Transform3D] = []
+    if idle_tail > 0.0:
+        rig.call("_enforce_leg_hinge_constraints")
+        rig.call("_lock_standard_locomotion_ankles")
+        rig.call("_align_standard_idle_baseline",idle_tail)
+        idle_nodes.assign([waist,chain[0],chain[1],chain[3],chain[4]])
+        for node in idle_nodes:
+            idle_poses.append(node.transform)
+    if u < 0.99999:
         _fit_action(rig, chain, targets, o if starting and t < START_TOE_OFF else (k if not starting and t >= action_reach and t < 0.28 else o))
-    # At the STOP endpoint the standard path has also solved both floor
-    # targets. Other paths retain the original authored endpoint behavior.
+        for i in range(idle_nodes.size()):
+            idle_nodes[i].transform = idle_nodes[i].transform.interpolate_with(idle_poses[i],idle_tail)
+    # The terminal standard STOP is now the exact WAIT pose, with the same
+    # baseline and final contact pass. Other paths keep their authored end.
     if u >= 0.99999:
         transition = 0
         action_pose.clear()
         action_feet.clear()
         brake_ankle_y.clear()
+        standard_start_planned = false
+        start_initial_contact = Vector2.ZERO
+        start_root_y = INF
 
 
 func _init() -> void:
@@ -468,6 +537,9 @@ func cancel() -> void:
     action_pose.clear()
     brake_ankle_y.clear()
     brake_initial_contact = Vector2.ZERO
+    standard_start_planned = false
+    start_initial_contact = Vector2.ZERO
+    start_root_y = INF
 
 func motion_velocity(wanted: Vector3, max_speed: float, delta: float) -> Vector3:
     if turn_stage != 0:
