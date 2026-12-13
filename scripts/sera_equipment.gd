@@ -74,6 +74,10 @@ var foot_vertex_cache: Dictionary = {}
 # Cache original mesh-local positions for contact-only RUN foot placement.
 var contact_foot_bind_positions: Dictionary = {}
 var bind_sole_heights: Dictionary = {}
+# Bind soles of the Standard A/WHT/ARIA shoes, relative to each ankle pivot.
+# All three have horizontal bind soles; a flat shoe's minimum Y is invariant
+# under heading, so no per-frame mesh scan is needed to predict its height.
+var flat_sole_offsets: Dictionary = {}
 var standard_sole_y: float = 0.0
 var rig_original_y: float = 0.0
 var grounding_height_offset: float = 0.0
@@ -540,6 +544,7 @@ func _cache_bind_foot_geometry() -> void:
     foot_vertex_cache.clear()
     contact_foot_bind_positions.clear()
     bind_sole_heights.clear()
+    flat_sole_offsets.clear()
     var using_modular_legs := false
     for set_key in available.keys():
         var set_id: String = str(set_key)
@@ -548,6 +553,7 @@ func _cache_bind_foot_geometry() -> void:
             rig.call("apply_armor_bind", "legs", fitted)
             using_modular_legs = fitted
         var side_meshes: Dictionary = {"L": [], "R": []}
+        var side_min: Dictionary = {"L": INF, "R": INF}
         var sole_y: float = INF
         for part in (available[set_id] as Dictionary).get("legs", []):
             var piece: MeshInstance3D = part
@@ -556,10 +562,20 @@ func _cache_bind_foot_geometry() -> void:
                 continue
             (side_meshes[side] as Array).append(piece)
             contact_foot_bind_positions[piece.get_instance_id()] = piece.position
-            sole_y = minf(sole_y, _mesh_lowest_y(piece))
+            var mesh_low: float = _mesh_lowest_y(piece)
+            side_min[side] = minf(float(side_min[side]), mesh_low)
+            sole_y = minf(sole_y, mesh_low)
         if sole_y < INF and not (side_meshes["L"] as Array).is_empty() and not (side_meshes["R"] as Array).is_empty():
             foot_meshes[set_id] = side_meshes
             bind_sole_heights[set_id] = sole_y
+            if ModularArmor.uses_standard_legs(set_id):
+                var offsets: Dictionary = {}
+                for side in ["L", "R"]:
+                    var ankle := rig.get_node_or_null("Waist/Thigh_"+side+"/LowerLeg_"+side+"/Foot_"+side) as Node3D
+                    if ankle != null and not is_inf(float(side_min[side])):
+                        offsets[side] = float(side_min[side]) - rig.to_local(ankle.global_position).y
+                if offsets.size() == 2:
+                    flat_sole_offsets[set_id] = offsets
     if using_modular_legs:
         rig.call("apply_armor_bind", "legs", false)
     standard_sole_y = float(bind_sole_heights.get("A", 0.0))
@@ -713,6 +729,9 @@ func get_grounding_height_offset() -> float:
 
 func get_standard_sole_y() -> float:
     return standard_sole_y
+
+func get_active_flat_sole_offsets() -> Dictionary:
+    return flat_sole_offsets.get(str(selected.get("legs", "A")), {})
 
 func get_active_foot_heights() -> Dictionary:
     var feet: Dictionary = foot_meshes.get(str(selected.get("legs", "A")), {})
