@@ -1,6 +1,8 @@
 extends RefCounted
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const R07Fit = preload("res://scripts/sera_r07_fit.gd")
+var r07_fit := R07Fit.new()
 ## Seven interchangeable Blockbench equipment slots driven by the existing animated A rig.
 ## The authored model stays in one .bbmodel: first character root=A, next=B/C/etc.
 const LIVE_SOURCE: String = "res://models/core/Equipment.bbmodel"
@@ -282,6 +284,7 @@ func refresh_r24_motion() -> void:
 
     var torso := current_for("torso")
     var arms := current_for("arms")
+    r07_fit.apply(rig, available, torso, arms, current_for("head"), attachment_runtime)
     if ModularArmor.is_modular(torso):
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
@@ -326,7 +329,10 @@ func _fit_modular_weapons() -> void:
         grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
     if is_instance_valid(held_root):
         var grip_before_attachments := attachment_runtime.source_position(held_root) + held_root.basis * grip
-        attachment_runtime.translate_local(held_root, ModularArmor.RIGHT_GRIP - grip_before_attachments)
+        # Match the actual closed R07 fist for one-handed handles.
+        # The two-handed katana has its own draw and pose rig.
+        var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
+        attachment_runtime.translate_local(held_root, grip_target - grip_before_attachments)
 
 
 func options_for(slot: String) -> Array:
@@ -1294,7 +1300,10 @@ func _install_bst_booster() -> void:
         (back_thruster_effects["C"] as Array).append(fx)
 
 func _install_modular_armor() -> void:
-    if ModularArmor.install(rig, _add_mesh):
+    var aria_installed := ModularArmor.install(rig, _add_mesh)
+    if available.has(R07Fit.SET):
+        r07_fit.setup(rig, func(path): return ModularArmor._load_scene(path))
+    if aria_installed:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
     var modular_left_hand := rig.get_node_or_null(AttachmentRuntime.PATHS["weapon_l"]) as Node3D
