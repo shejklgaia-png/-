@@ -3,6 +3,7 @@
 ## v99: Authored jump landing pose, hold 0.60s after landing before standing.
 extends Node3D
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
+const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const CombatReturnTransition = preload("res://scripts/sera_combat_return_transition.gd")
 const LaboTypography = preload("res://scripts/sera_labo_round_skin.gd")
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
@@ -1006,6 +1007,8 @@ func _build_world() -> void:
     floor_instance.material_override = floor_mat
     floor_instance.position.y = -0.105
     floor_stage.add_child(floor_instance)
+    # Preserve grid markers and ground shadows; only the physical floor tint.
+    WorldCelShading.apply_environment_to_geometry(floor_instance, 0.20)
 
     var grid_mat := StandardMaterial3D.new()
     grid_mat.albedo_color = Color("111821")  # v37: higher-contrast dark grid
