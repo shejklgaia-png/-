@@ -257,7 +257,7 @@ func standard_start_contact_mix() -> Vector2:
     for i in range(2):
         var finish: float = START_LEAD_END if i == action_lead else START_OTHER_END
         var begin: float = finish-START_CONTACT_JOIN
-        result[i] = 1.0-_s5((transition_time-begin)/(START_SECONDS-begin))
+        result[i] = 1.0-_s5((transition_time-begin)/(finish-begin))
     return result
 
 func standard_brake_idle_join() -> float:
