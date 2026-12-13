@@ -1422,7 +1422,7 @@ func _cycle_nexus_material_probe() -> void:
             skipped_emissive += 1
             continue
         if nexus_material_probe_mode == 0:
-            draw.material_override = authored
+            draw.material_override = draw.get_meta("sera_base_cel_material", authored) as Material
         else:
             var diagnostic: StandardMaterial3D = (
                 authored.duplicate() as StandardMaterial3D)
