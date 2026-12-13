@@ -1,0 +1,8 @@
+# GRAVE Q08 TEXSTA R1 — 実制作記録
+## 実行
+ユーザー添付ZIPのGit blob 85700696c926521bbe5121077aae44628afe82fd、ai_pipeline.py 9b144b4c0820a7f02cbb39fd65a8684276dd963f、入力全ファイルハッシュ照合・CRC正常。ローカル実行。CI・画像生成なし。ナレッジ取得CLIはオフライン unavailable、手動GitHub本文参照は別途済み。
+## 成果
+T1〜T6、各2048pxのdetail/roughness/metallic/wear 4パス。初回24、第二24、第三対象4成功（第三初回4は既存receiptファイルで例外、別出力先で再実行）。最終24マップのreceiptと各ファイルSHA256照合済み。2990三角・59部品・1855原面、幾何digest b9fdcf681e032bf056d44a2eb27268c58dd525b8b5885afb4f8db337b6bb29d1。原形状blob 65fe23c42748ffe78f4558a99efd162164c5cbb4。UV 1813島を面積配分で再配置。頬の主面約38→270px。7方向×6の実ベイク画像をCPU 3Dで目視、装飾V線撤去、番号を左右07に修正、研磨線細密化・摩耗不均一化、再ベイク・再目視。パス2/3ラスタ共有辺重複候補206（同一材質、厳密内部重複0、異島0）、微細6三角でサンプルなし、最大境界RMS19.3534。採用候補のみ。
+## 成果物
+GRAVE_Q08_TEXSTA_R1.zip 21900113 bytes, SHA256 af249f4bce040dcc60239d0243e757ef00a77585f9b66381cd1423c38a54ccd6（ChatGPT添付として配布、GitHub本体未格納）。
+GRAVE_Q08_TEXSTA_R1_viewer.zip 1123348 bytes, SHA256 3b8e87bc514719b9a9fed49decd763c18602d44c397e86df1c3c217bdb81d192。manifest SHA256 28ef4e374cb8fb0710b3318063bc9948073669ed9cc967318dd12d56c1a097f0、UV SHA256 50432f0f292f040fdf01f7ee6b20222de4d7ffec3a72fde04617cec7a3f48ecb。実24マップをRGBAに無損失格納。ポータルPR56の端末ZIP読込方式。GPU WebGL実起動、Android/Godot/GLB、正式採用未検証。実装前記録・関連知識: 2026-11-30-06-texture-manual-grave-industrial-finish。GitHub直接ネットワーク障害は残存、ユーザー添付で回避。

@@ -1,0 +1,9 @@
+# GRAVE T5 R2 実制作記録（比較候補）
+旧R1.4のユーザー実機で表示成功、GPU版も意匠不足との指摘。旧T1〜T6の意匠を不採用候補として、T5母体をゼロから再構成。Q08形状59部品2990三角、既存UV1813島を変更しない。新規ハッチ意匠5箇所（左右頬・天面・顎下・後部）、左右主装甲境界、下部境界、識別07、ラッチ・固定座・支持リング・冷却カバー。開閉機構や実凹みメッシュではない。
+- 参照：台帳 aee8c1ca-a690-49d0-be8f-1cfefb645d1d、ナレッジ2026-11-30-06-texture-manual-grave-industrial-finish、2026-11-30-08-texture-manual-grave-service-panels（登録commit ae4ca2ba9dfa2622d0e1b2874695e3b8691d05e1）。CLI取得はオフライン、AIによる最新本文参照済み。
+- 正規 ai_pipeline.py を4パスずつ2回実行。初回目視で識別番号とハッチが重なり、下部線が二重に見えたため、位置・線幅・形状を手動修正。2回目の実ベイクを3Dに適用し斜め、側面、上面、左側の描画を目視確認。旧意匠を継承していない。最終 detail54、roughness29、metallic5、wear0レイヤー（試作機のため摩耗なし）。固定照明なし、色変更契約維持。
+- 4パス各2048px。geometry digest b9fdcf681e032bf056d44a2eb27268c58dd525b8b5885afb4f8db337b6bb29d1。全パスのラスタ重複候補206（既存UVと同一、前R1で共有辺と確認）、covered samples changed 0。detail境界RMS20.341163、roughness6.184691、metallic7.919573、wear0。UV改修なし、既存微細6面の画素課題を引き継ぐ。
+- レシピ GRAVE_T5_R2_RECIPE.zlib.b64 は実レシピのzlib/base64。展開UTF8のSHA256 6c6779921dd25304196c5b92f717f5011f6981bd8c632e497a0bc58e658d4dc8、圧縮blob b27b1a929c6107d5c08327c37a40e5a5d3ef59e3。元の適応UVメッシュを用い、commonとpassesの各レイヤー/palette及びmesh.face_materialを結合して各入力を復元する。元データ・マップ・実行記録は配布ZIPに保全。
+- 原本RGBA圧縮SHA256 f1b5a71063e31c461969efd916fd0c88251af4648631a4ca9bc218ea17006fb4。原本ファイル直接転送は環境制約により不成功。実ベイクの有効画素から近傍4pxパディング・1024px縮小・3/3/2bit階調量子化した比較用マップをGitHubに実転送。比較用データは代替意匠の生成ではないが原本と完全同一画質ではない。
+- ポータル PR65 https://github.com/shejklgaia-png/Create_Tool/pull/65 squash cb3a5b571dafeef08ad77778a1c9cdb8786fd965。main HTML blob 598e3d3ef3f2a05c82448fa907a933c263c1e53c、preview blob 7df18ace7091a99223c6ed010a44d64825d29935・7201bytes。CPUのみ新意匠、旧GPU版は別の旧意匠。公開Pages実描画未確認。ユーザーの意匠承認後に他5種を展開。ゲーム本体未採用、CI/画像生成なし。
+- GRAVE_T5_R2_Texsta_source.zip 4729493 bytes SHA256 bfe8b4694f8788c6ae88dc963bc35870714b0258483f225afe4131fe018d1a3a、50ファイルCRC正常。制作原本、レシピ、実ベイク、描画、各reportを収録。
