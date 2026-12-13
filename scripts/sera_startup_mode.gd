@@ -1,7 +1,12 @@
 extends Control
 var busy: bool = false
 var status: Label
+var _previous_mouse_emulation: bool = false
+
 func _ready() -> void:
+    # Only the startup menu needs mouse emulation for Android GUI buttons.
+    _previous_mouse_emulation = Input.emulate_mouse_from_touch
+    Input.emulate_mouse_from_touch = true
     var background := ColorRect.new()
     background.color = Color("#10191f")
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -35,11 +40,25 @@ func _ready() -> void:
         explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         explanation.add_theme_font_size_override("font_size",20)
         box.add_child(explanation)
+    var training_button := Button.new()
+    training_button.text = "トレーニング直通"
+    training_button.custom_minimum_size.y = 94
+    training_button.add_theme_font_size_override("font_size",30)
+    training_button.pressed.connect(_choose.bind(false, true))
+    box.add_child(training_button)
+    var training_explanation := Label.new()
+    training_explanation.text = "通常セーブの装備で直接トレーニングへ"
+    training_explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    training_explanation.add_theme_font_size_override("font_size",20)
+    box.add_child(training_explanation)
     status = Label.new()
     status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     box.add_child(status)
 
-func _choose(validation: bool) -> void:
+func _exit_tree() -> void:
+    Input.emulate_mouse_from_touch = _previous_mouse_emulation
+
+func _choose(validation: bool, training_direct: bool = false) -> void:
     if busy:
         return
     busy = true
@@ -47,7 +66,8 @@ func _choose(validation: bool) -> void:
         status.text = "セーブ領域を開けませんでした"
         busy = false
         return
-    var err: Error = get_tree().change_scene_to_file("res://scenes/base_exploration.tscn")
+    var scene_path: String = "res://scenes/main.tscn" if training_direct else "res://scenes/base_exploration.tscn"
+    var err: Error = get_tree().change_scene_to_file(scene_path)
     if err != OK:
-        status.text = "BASEを開けませんでした"
+        status.text = "トレーニングを開けませんでした" if training_direct else "BASEを開けませんでした"
         busy = false
