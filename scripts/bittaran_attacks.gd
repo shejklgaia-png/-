@@ -1,6 +1,8 @@
 extends RefCounted
 ## Bittaran's twelve combinations: each real leg can STOMP, KICK or SWEEP.
 ## Timings are in physics seconds, independent of the authored locomotion clip.
+const R5Timing = preload("res://scripts/bittaran_r5_timing.gd")
+var use_r5: bool = false
 const LEG_IDS: Array[String] = ["leg_fl", "leg_fr", "leg_rl", "leg_rr"]
 const ATTACK_KINDS: Array[String] = ["stomp", "kick", "sweep"]
 # Three confirmed SERA hits against Bittaran reserve the NEXT boss attack.
@@ -297,7 +299,7 @@ func force_start_with_stance(id: String, attack_kind: String) -> bool:
 ## Rear KICK has no Blockbench source and must never be fabricated.
 static func _leg_can_reach(attack_kind: String, id: String,
         player_position: Vector3, foot_position: Vector3,
-        boss_yaw: float) -> bool:
+        boss_yaw: float, r5: bool = false) -> bool:
     if not LEG_IDS.has(id):
         return false
     var to_player: Vector2 = Vector2(
@@ -307,11 +309,18 @@ static func _leg_can_reach(attack_kind: String, id: String,
     if distance > START_RANGE_METERS:
         return false
     if attack_kind == "stomp":
+        if r5:
+            return distance <= STOMP_RANGE_METERS
         if id.begins_with("leg_f"):
             return distance <= FRONT_STOMP_RANGE_METERS
         return distance <= STOMP_RANGE_METERS
     var angle_degrees: float = absf(rad_to_deg(wrapf(
         atan2(to_player.x, to_player.y) - boss_yaw, -PI, PI)))
+    if r5:
+        if attack_kind == "kick":
+            return id.begins_with("leg_f") and distance <= 5.0 and angle_degrees <= 30.0
+        if attack_kind == "sweep":
+            return distance > STOMP_RANGE_METERS and angle_degrees <= 100.0
     if attack_kind == "kick":
         return id.begins_with("leg_f") and (
             distance >= KICK_MIN_RANGE_METERS and
@@ -341,7 +350,7 @@ func _choose_leg(player_position: Vector3, feet: Dictionary,
             continue
         var foot: Vector3 = feet[id]
         if not _leg_can_reach(attack_kind, id, player_position,
-                foot, boss_yaw):
+                foot, boss_yaw, use_r5):
             continue
         # Select the real closest legal foot, with only a centimetre-
         # scale tie-break to distribute repeated symmetric actions.
@@ -593,10 +602,15 @@ func _advance_original_only(delta: float, player_position: Vector3,
     if length <= 0.0:
         cancel()
         return {}
-    var entry_end: float = source_entry_seconds(kind)
-    var play_end: float = entry_end + source_play_seconds(kind, leg_id)
-    var hold_end: float = play_end + source_hold_seconds(kind)
-    var total: float = hold_end + source_return_seconds(kind)
+    var r5: Dictionary = R5Timing.cues(kind, leg_id) if use_r5 else {}
+    var r5_durations: Vector3 = R5Timing.durations(r5) if not r5.is_empty() else Vector3.ZERO
+    var entry_end: float = R5Timing.ENTER if use_r5 else source_entry_seconds(kind)
+    var strike_duration: float = r5_durations.x if use_r5 else source_play_seconds(kind, leg_id)
+    var hold_duration: float = r5_durations.y if use_r5 else source_hold_seconds(kind)
+    var recovery_duration: float = r5_durations.z if use_r5 else source_return_seconds(kind)
+    var play_end: float = entry_end + strike_duration
+    var hold_end: float = play_end + hold_duration
+    var total: float = hold_end + recovery_duration
     elapsed = minf(total, elapsed + maxf(delta, 0.0))
     var phase: String = "entry"
     var clip_time: float = 0.0
@@ -660,6 +674,22 @@ func _advance_original_only(delta: float, player_position: Vector3,
         "hit_start_seconds": source_hit_start_seconds(kind, leg_id),
         "impact": false
     }
+    if use_r5:
+        var pose: Dictionary = R5Timing.state(r5, phase, phase_elapsed)
+        frame["r5"] = pose
+        frame["windup"] = entry_end
+        frame["strike"] = strike_duration
+        frame["hold"] = hold_duration
+        frame["recovery"] = recovery_duration
+        frame["tracking"] = pose["track"]
+        frame["hit_window"] = pose["hit"]
+        frame["sweep_fx_window"] = kind == "sweep" and bool(pose["hit"])
+        frame["r5_release_fx"] = phase == "strike" and kind == "kick" and (
+            float(pose["t"]) >= float(r5["lock"]) and float(pose["t"]) <= 0.865)
+        # The old rig is kept only as the existing down/AI support proxy.
+        # Its clip follows the new phase without driving R5 mesh damage.
+        if phase == "strike":
+            frame["authored_time"] = length * phase_elapsed / maxf(strike_duration, 0.001)
     # Return the exact terminal frame once (source->Wait at weight 1),
     # then begin cooldown. No premature gait resampling at the boundary.
     if elapsed >= total - 0.000001:
