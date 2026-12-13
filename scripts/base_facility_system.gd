@@ -109,6 +109,11 @@ var confirmation_stat_rows: Array[Dictionary] = []
 var confirmation_accept_button: Button
 var craft_slot: String = "head"
 var warehouse_notice: String = ""
+var warehouse_bulk_selecting: bool = false
+var warehouse_bulk_selection: Dictionary = {}
+var warehouse_bulk_button: Button
+var warehouse_bulk_cancel: Button
+var warehouse_visible_count: int = 0
 var warehouse_section: String = "materials"
 var warehouse_slot: String = "head"
 var owned_blueprint: String = ""
@@ -2252,6 +2257,10 @@ func _diag_update() -> void:
         + "icon source: " + IconAtlas.atlas_status())
 
 func _clear_actions() -> void:
+    warehouse_bulk_selecting = false
+    warehouse_bulk_selection.clear()
+    warehouse_bulk_button = null
+    warehouse_bulk_cancel = null
     _recovery_drag_reset()
     recovery_drag_sources.clear()
     recovery_drop_slots.clear()
@@ -3893,21 +3902,28 @@ func _show_inventory(section: String = "equipment") -> void:
             tab.pressed.connect(_invoke_scroll_action.bind(
                 _select_warehouse_slot.bind(slot_index), actions_scroll))
             hanger.add_child(tab)
-        var junk_button := Button.new()
-        junk_button.name = "BulkDeleteJunk"
-        var junk_count: int = SeraSave.count_junk_prototypes(warehouse_slot)
-        junk_button.text = "不用品を一括廃棄 (%d)" % junk_count
-        junk_button.custom_minimum_size.y = 56
-        junk_button.add_theme_font_size_override("font_size", 20)
-        junk_button.disabled = junk_count == 0
-        _style_terminal_segment(junk_button)
-        junk_button.add_theme_stylebox_override(
+        var bulk_bar := HBoxContainer.new()
+        bulk_bar.name = "WarehouseDiscardBar"
+        item_layer.add_child(bulk_bar)
+        warehouse_bulk_button = Button.new()
+        warehouse_bulk_button.name = "BulkDeleteJunk"
+        warehouse_bulk_button.custom_minimum_size.y = 56
+        warehouse_bulk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        warehouse_bulk_button.add_theme_font_size_override("font_size", 20)
+        _style_terminal_segment(warehouse_bulk_button)
+        warehouse_bulk_button.add_theme_stylebox_override(
             "normal", LaboSkin.terminal_segment_style("destructive"))
-        _add_labo_mark_icon(junk_button, "junk")
-        # The purge action belongs with the cards, not inside the compact
-        # action-tab area. Both navigation rows stay in place and fully visible.
-        junk_button.pressed.connect(_confirm_bulk_junk_deletion)
-        item_layer.add_child(junk_button)
+        _add_labo_mark_icon(warehouse_bulk_button, "junk")
+        warehouse_bulk_button.pressed.connect(_confirm_bulk_junk_deletion)
+        bulk_bar.add_child(warehouse_bulk_button)
+        warehouse_bulk_cancel = Button.new()
+        warehouse_bulk_cancel.name = "CancelBulkSelection"
+        warehouse_bulk_cancel.text = "選択解除"
+        warehouse_bulk_cancel.custom_minimum_size.y = 56
+        warehouse_bulk_cancel.add_theme_font_size_override("font_size", 17)
+        _style_terminal_segment(warehouse_bulk_cancel)
+        warehouse_bulk_cancel.pressed.connect(_cancel_warehouse_bulk_selection)
+        bulk_bar.add_child(warehouse_bulk_cancel)
         item_layer.move_child(grid, item_layer.get_child_count() - 1)
         # WarehouseGrid._ready sets its default node name. Assign the stable
         # search identity only AFTER entering the tree, as in the old layout.
@@ -3926,6 +3942,7 @@ func _resident_warehouse_grid(section: String) -> Control:
         item_layer.add_child(grid)
         if section == "equipment":
             grid.connect("entry_pressed", _on_warehouse_entry_pressed)
+            grid.connect("entry_held", _on_warehouse_entry_held)
         resident_warehouse_grids[section] = grid
     elif grid.get_parent() != item_layer:
         grid.reparent(item_layer, false)
@@ -3981,16 +3998,59 @@ func _show_warehouse_equipment(grid: Control = null) -> void:
             "affixes": item.get("affixes", []),
             "favorite": bool(item.get("favorite", false)),
             "junk": bool(item.get("junk", false))})
+    warehouse_visible_count = owned.size()
+    grid.call("configure", entries, 2, "equipment")
+    _sync_warehouse_bulk_controls()
+
+func _sync_warehouse_bulk_controls() -> void:
+    if not is_instance_valid(warehouse_bulk_button):
+        return
+    var grid := item_layer.find_child("WarehouseEquipment", false, false)
+    if grid != null:
+        grid.call("show_discard_selection", warehouse_bulk_selection)
+    var count: int = (warehouse_bulk_selection.size() if warehouse_bulk_selecting else
+        SeraSave.count_junk_prototypes(warehouse_slot))
+    warehouse_bulk_button.text = ("選択分を一括廃棄 (%d)" if warehouse_bulk_selecting else
+        "不用品を一括廃棄 (%d)") % count
+    warehouse_bulk_button.disabled = count == 0
+    warehouse_bulk_cancel.visible = warehouse_bulk_selecting
     modal_body.text = "%s ハンガー  %d / 999" % [
-        _warehouse_slot_name(warehouse_slot), owned.size()]
+        _warehouse_slot_name(warehouse_slot), warehouse_visible_count]
+    modal_body.text += ("\nタップで選択・解除" if warehouse_bulk_selecting else
+        "\nパーツ長押しで複数選択")
     if not warehouse_notice.is_empty():
         modal_body.text += "\n" + warehouse_notice
-    grid.call("configure", entries, 2, "equipment")
+
+func _cancel_warehouse_bulk_selection() -> void:
+    warehouse_bulk_selecting = false
+    warehouse_bulk_selection.clear()
+    warehouse_notice = ""
+    _sync_warehouse_bulk_controls()
+
+func _toggle_warehouse_discard(entry: Dictionary) -> void:
+    var uid: String = str(entry.get("uid", ""))
+    if warehouse_bulk_selection.has(uid):
+        warehouse_bulk_selection.erase(uid)
+        warehouse_notice = ""
+    elif SeraSave.warehouse_discard_candidates(warehouse_slot).has(uid):
+        warehouse_bulk_selecting = true
+        warehouse_bulk_selection[uid] = true
+        warehouse_notice = ""
+    else:
+        warehouse_notice = "お気に入りと装備中の個体は選択できません。"
+    _sync_warehouse_bulk_controls()
+
+func _on_warehouse_entry_held(item: Dictionary) -> void:
+    if page == "inventory" and warehouse_section == "equipment":
+        _toggle_warehouse_discard(item)
 
 func _on_warehouse_entry_pressed(item: Dictionary) -> void:
-    if warehouse_section != "equipment":
+    if page != "inventory" or warehouse_section != "equipment":
         return
-    _show_warehouse_item_detail(str(item.get("uid", "")))
+    if warehouse_bulk_selecting:
+        _toggle_warehouse_discard(item)
+    else:
+        _show_warehouse_item_detail(str(item.get("uid", "")))
 
 func _show_warehouse_item_detail(uid: String) -> void:
     # Window overlays STORAGE without replacing its fast virtual list.
@@ -4004,6 +4064,7 @@ func _show_warehouse_item_detail(uid: String) -> void:
         if PrototypeCatalog.spec(blueprint).is_empty():
             return
         page = "warehouse_item"
+        _set_labo_scroll_input_enabled(false)
         warehouse_detail_popup.open_item(entry)
         return
 
@@ -4012,6 +4073,8 @@ func _on_warehouse_detail_closed() -> void:
     # Close returns to the exact hanger position; no list reconstruction.
     if page == "warehouse_item":
         page = "inventory"
+        _set_labo_scroll_input_enabled(true)
+        _sync_warehouse_bulk_controls()
 
 func _mark_warehouse_item(uid: String, mark: String, enabled: bool) -> void:
     # Success is already represented instantly by the heading icon and
@@ -4021,19 +4084,37 @@ func _mark_warehouse_item(uid: String, mark: String, enabled: bool) -> void:
     _show_warehouse_item_detail(uid)
 
 func _confirm_bulk_junk_deletion() -> void:
-    var count: int = SeraSave.count_junk_prototypes(warehouse_slot)
-    if count <= 0:
+    var slot: String = warehouse_slot
+    var junk_only: bool = not warehouse_bulk_selecting
+    var eligible: Dictionary = SeraSave.warehouse_discard_candidates(slot, junk_only)
+    var confirmed: Dictionary = {}
+    if junk_only:
+        confirmed = eligible
+    else:
+        # Freeze the exact UIDs displayed at confirmation, not mutable card indices.
+        for uid in warehouse_bulk_selection.keys():
+            if eligible.has(uid):
+                confirmed[uid] = true
+            else:
+                warehouse_bulk_selection.erase(uid)
+        _sync_warehouse_bulk_controls()
+    if confirmed.is_empty():
         return
     _request_confirmation("不用品の廃棄確認",
-        "%sの不用品 %d 件を削除します。\nお気に入りと装備中の個体は削除しません。\nこの操作は取り消せません。" % [
-            _warehouse_slot_name(warehouse_slot), count],
-        _delete_warehouse_junk)
+        "%sの%s %d 件を削除します。\nお気に入りと装備中の個体は削除しません。\nこの操作は取り消せません。" % [
+            _warehouse_slot_name(slot), "不用品" if junk_only else "選択分", confirmed.size()],
+        _delete_warehouse_junk.bind(slot, confirmed, SeraSave.active_slot, junk_only))
 
-func _delete_warehouse_junk() -> void:
-    var count: int = SeraSave.delete_junk_prototypes(warehouse_slot)
-    warehouse_notice = ("%d 件を削除しました。" % count if count > 0
-        else "削除対象なし、または保存に失敗しました。")
-    _show_inventory("equipment")
+func _delete_warehouse_junk(slot: String, confirmed: Dictionary,
+        expected_save_slot: int, junk_only: bool) -> void:
+    var count: int = SeraSave.delete_warehouse_prototypes(
+        slot, confirmed, expected_save_slot, junk_only)
+    if count > 0:
+        warehouse_notice = "%d 件を削除しました。" % count
+        _show_inventory("equipment")
+    else:
+        warehouse_notice = "削除対象なし、または保存に失敗しました。"
+        _sync_warehouse_bulk_controls()
 
 func _show_prototype_catalog() -> void:
     page = "prototypes"

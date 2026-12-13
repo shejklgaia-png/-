@@ -3,6 +3,7 @@ extends "res://scripts/sera_labo_touch_scroll.gd"
 ## A reusable textured StyleBox gives the clipped four-corner rectangle,
 ## including blank cells, without custom PanelContainer rendering on Android.
 signal entry_pressed(entry: Dictionary)
+signal entry_held(entry: Dictionary)
 const Icons = preload("res://scripts/sera_item_icons.gd")
 const Affixes = preload("res://scripts/sera_craft_affixes.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -20,6 +21,16 @@ var canvas: Control
 var _row_pitch: float = 188.0
 var _card_width: float = 200.0
 var _first_row: int = -1
+const HOLD_SECONDS: float = 0.5
+const NO_POINTER: int = -1
+const MOUSE_POINTER: int = -2
+var _hold_timer: Timer
+var _pointer: int = NO_POINTER
+var _hold_origin: Vector2
+var _hold_card: Button
+var _hold_uid: String = ""
+var _suppress_card_press: bool = false
+var _discard_selection: Dictionary = {}
 var _font: Font
 static var _skin_cache: Dictionary = {}
 
@@ -37,11 +48,17 @@ func _ready() -> void:
     canvas.name = "VirtualCanvas"
     canvas.mouse_filter = Control.MOUSE_FILTER_PASS
     add_child(canvas)
+    _hold_timer = Timer.new()
+    _hold_timer.one_shot = true
+    _hold_timer.timeout.connect(_finish_hold)
+    add_child(_hold_timer)
+    visibility_changed.connect(_reset_card_pointer)
     get_v_scroll_bar().value_changed.connect(_on_scroll)
     resized.connect(_on_resized)
     call_deferred("_relayout")
 
 func configure(data: Array, new_columns: int, new_mode: String) -> void:
+    _reset_card_pointer()
     entries = data.duplicate(true)
     columns = 3 if new_columns == 3 else 2
     mode = "materials" if new_mode == "materials" else "equipment"
@@ -69,7 +86,127 @@ func _on_resized() -> void:
         _relayout()
 
 func _on_scroll(_value: float) -> void:
+    _cancel_card_hold()
     _refresh_visible()
+
+func reset_touch_state() -> void:
+    super.reset_touch_state()
+    _reset_card_pointer()
+
+func set_touch_scroll_enabled(enabled: bool) -> void:
+    super.set_touch_scroll_enabled(enabled)
+    if not enabled:
+        _reset_card_pointer()
+
+func _reset_card_pointer() -> void:
+    _cancel_card_hold()
+    _pointer = NO_POINTER
+    _suppress_card_press = false
+
+func _cancel_card_hold() -> void:
+    if _pointer != NO_POINTER:
+        _suppress_card_press = true
+    if is_instance_valid(_hold_timer):
+        _hold_timer.stop()
+    _hold_card = null
+    _hold_uid = ""
+
+func _equipment_card_at(point: Vector2) -> Button:
+    if not get_global_rect().has_point(point) or (
+            get_v_scroll_bar().is_visible_in_tree() and
+            get_v_scroll_bar().get_global_rect().has_point(point)):
+        return null
+    for node in pool:
+        var card: Button = node as Button
+        if card.is_visible_in_tree() and not card.disabled and card.get_global_rect().has_point(point):
+            return card
+    return null
+
+func _start_card_hold(point: Vector2, pointer: int) -> void:
+    if _pointer != NO_POINTER:
+        return
+    var card := _equipment_card_at(point)
+    if card == null:
+        return
+    var entry: Dictionary = card.get_meta("entry", {})
+    var uid: String = str(entry.get("uid", ""))
+    if uid.is_empty():
+        return
+    _hold_origin = point
+    _pointer = pointer
+    _hold_card = card
+    _hold_uid = uid
+    _hold_timer.start(HOLD_SECONDS)
+
+func _card_gesture_entry() -> Dictionary:
+    if not is_instance_valid(_hold_card) or not _hold_card.is_visible_in_tree():
+        return {}
+    var entry: Dictionary = _hold_card.get_meta("entry", {})
+    return entry if str(entry.get("uid", "")) == _hold_uid else {}
+
+func _finish_hold() -> void:
+    if not touch_scroll_enabled or not is_visible_in_tree():
+        _reset_card_pointer()
+        return
+    var entry := _card_gesture_entry()
+    # Keep the pointer until release, so long-press cannot also open details.
+    _cancel_card_hold()
+    if not entry.is_empty():
+        entry_held.emit(entry)
+
+func _input(event: InputEvent) -> void:
+    if mode != "equipment" or not touch_scroll_enabled or not is_visible_in_tree():
+        super._input(event)
+        return
+    # The native Button must receive the release to clear its pressed state.
+    # Filter its action, not the event, after a hold or a drag.
+    if event is InputEventScreenTouch:
+        if event.pressed and _pointer == NO_POINTER:
+            _suppress_card_press = false
+            _start_card_hold(event.position, event.index)
+        elif not event.pressed and event.index == _pointer:
+            if event.canceled or event.position.distance_to(_hold_origin) >= DRAG_DEADZONE or (
+                    _equipment_card_at(event.position) != _hold_card):
+                _suppress_card_press = true
+            _pointer = NO_POINTER
+            _cancel_card_hold()
+    elif event is InputEventScreenDrag and event.index == _pointer:
+        if event.position.distance_to(_hold_origin) >= DRAG_DEADZONE:
+            _cancel_card_hold()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed and _pointer == NO_POINTER:
+            _suppress_card_press = false
+            _start_card_hold(event.position, MOUSE_POINTER)
+        elif not event.pressed and _pointer == MOUSE_POINTER:
+            if event.position.distance_to(_hold_origin) >= DRAG_DEADZONE or (
+                    _equipment_card_at(event.position) != _hold_card):
+                _suppress_card_press = true
+            _pointer = NO_POINTER
+            _cancel_card_hold()
+    elif event is InputEventMouseMotion and _pointer == MOUSE_POINTER:
+        if event.position.distance_to(_hold_origin) >= DRAG_DEADZONE:
+            _cancel_card_hold()
+    super._input(event)
+
+func show_discard_selection(selection: Dictionary) -> void:
+    _discard_selection = selection.duplicate()
+    for node in pool:
+        var card: Button = node as Button
+        _refresh_discard_mark(card, card.get_meta("entry", {}))
+
+func _refresh_discard_mark(card: Button, entry: Dictionary) -> void:
+    var badge := card.get_node("DiscardSelection") as Label
+    var selected: bool = mode == "equipment" and _discard_selection.has(
+        str(entry.get("uid", "")))
+    badge.visible = selected
+    if selected:
+        badge.position = Vector2(10.0, 72.0)
+        badge.size = Vector2(minf(70.0, _card_width - 16.0), 24.0)
+        (card.get_node("TierMarker") as ColorRect).color = Color("#ffc376")
+        (card.get_node("TopTrace") as ColorRect).color = Color("#ffc376")
+    elif mode == "equipment" and not entry.is_empty():
+        (card.get_node("TierMarker") as ColorRect).color = Color("#68bec8")
+        (card.get_node("TopTrace") as ColorRect).color = Color("#a2e3e7")
 
 func _relayout() -> void:
     if canvas == null or not is_inside_tree() or size.x <= 0.0:
@@ -206,12 +343,23 @@ func _make_card() -> Button:
         mark_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
         mark_icon.visible = false
         card.add_child(mark_icon)
+    var discard_badge := Label.new()
+    discard_badge.name = "DiscardSelection"
+    discard_badge.text = "選択中"
+    discard_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    discard_badge.add_theme_font_override("font", LaboSkin.control_font())
+    discard_badge.add_theme_font_size_override("font_size", 15)
+    discard_badge.add_theme_color_override("font_color", Color("#ffc376"))
+    discard_badge.add_theme_color_override("font_outline_color", Color("#111b22"))
+    discard_badge.add_theme_constant_override("outline_size", 4)
+    discard_badge.hide()
+    card.add_child(discard_badge)
     card.pressed.connect(_card_pressed.bind(card))
     pool.append(card)
     return card
 
 func _card_pressed(card: Button) -> void:
-    if touch_drag_consumed():
+    if touch_drag_consumed() or _suppress_card_press:
         return
     if card.disabled:
         return
@@ -248,7 +396,10 @@ func _refresh_visible(force: bool = false) -> void:
 func _bind_card(card: Button, index: int) -> void:
     var blank: bool = index >= entries.size()
     var entry: Dictionary = {} if blank else entries[index]
+    if card == _hold_card and str(entry.get("uid", "")) != _hold_uid:
+        _cancel_card_hold()
     card.set_meta("entry", entry)
+    (card.get_node("DiscardSelection") as Label).hide()
     card.disabled = blank or mode == "materials"
     card.name = ("WarehouseEmpty_%d" % index if blank else
         "MaterialIcon_" + str(entry.get("id", "")) if mode == "materials" else
@@ -442,5 +593,6 @@ func _bind_card(card: Button, index: int) -> void:
             # Legacy items have no rolled effects; do not truncate that
             # single fallback label into half of the card.
             effects.size.x = maxf(32.0, _card_width - 35.0)
+    _refresh_discard_mark(card, entry)
     # One recycled bar follows each newly bound name; blank cards stay clean.
     LaboSkin.refresh_name_underline(title)
