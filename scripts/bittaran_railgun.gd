@@ -135,22 +135,42 @@ var charge_entry_pose_offset: Quaternion = Quaternion.IDENTITY
 # Bind reference ignores animation/IK/recoil Body tilt. It is used ONLY
 # to decide angular slew speed, never for visible gun position/damage.
 var tracking_anchor_rig_local: Vector3 = Vector3.ZERO
+var visual_r5: Node3D
+var visual_socket: Node3D
+var visual_saddle: Node3D
+var visual_bind: Transform3D
+var saddle_bind: Transform3D
+var muzzle_local_z: float = MUZZLE_LOCAL_Z
+const R5_MOTOR_LOCAL := Vector3(0.0, 1.0822, 0.0)
+const R5_FACE_LOCAL_Z := 2.2308
 
-func setup(rig: Node3D) -> bool:
-    var body: Node3D = rig.find_child("Body", true, false) as Node3D
+func setup(rig: Node3D, model_r5: Node3D = null) -> bool:
+    visual_r5 = model_r5
+    var body: Node3D = (visual_r5.call("marker", "body") if visual_r5 != null
+        else rig.find_child("Body", true, false)) as Node3D
     if body == null or get_parent() != body:
         push_error("Bittaran railgun must be a child of the animated Body bone")
         return false
     mount_body = body
     mount_rig = rig
     var model_meshes: Dictionary = rig.get("mesh_nodes_by_uuid")
-    for uid in RAIL_MESH_UUIDS:
-        if not model_meshes.has(uid) or not is_instance_valid(model_meshes[uid]):
-            push_error("Bittaran railgun: authored barrel is missing: " + uid)
+    if visual_r5 == null:
+        for uid in RAIL_MESH_UUIDS:
+            if not model_meshes.has(uid) or not is_instance_valid(model_meshes[uid]):
+                push_error("Bittaran railgun: authored barrel is missing: " + uid)
+                return false
+    else:
+        visual_socket = visual_r5.call("marker", "dorsal")
+        if visual_socket == null:
             return false
+        visual_bind = visual_socket.transform
+        visual_saddle = visual_socket.get_node_or_null("Dorsal__R4Saddle") as Node3D
+        if visual_saddle != null:
+            saddle_bind = visual_saddle.transform
+        muzzle_local_z = -R5_FACE_LOCAL_Z
     # Pivot is the measured neutral center of the two imported long rails.
     # The rig's Body origin is [0.3,3.7,-1.4] in Blockbench coordinates.
-    position = MOUNT_LOCAL_OFFSET
+    position = visual_bind * R5_MOTOR_LOCAL if visual_socket != null else MOUNT_LOCAL_OFFSET
     tracking_anchor_rig_local = rig.to_local(global_position)
     # A child under the turning chassis can inherit yaw between physics
     # updates even when its tracked WORLD yaw is compensated every tick.
@@ -167,39 +187,42 @@ func setup(rig: Node3D) -> bool:
     # Its pivot stays attached to the authored Body position, but faces only
     # the boss chassis' horizontal heading, even during Body pitch/roll.
     # This prevents aim_yaw from twisting the shaft away from the chassis.
-    var mesh_bind_positions: Dictionary = rig.get("mesh_base_positions_by_uuid")
-    var shaft: MeshInstance3D = model_meshes.get(
-        CHASSIS_AXIS_MESH_UUID) as MeshInstance3D
-    if shaft == null or shaft.get_parent() != mount_body:
-        push_error("Bittaran railgun: upper connection shaft is missing")
-        return false
-    chassis_axis = Node3D.new()
-    chassis_axis.name = "RailgunChassisAxis"
-    chassis_axis.physics_interpolation_mode = (
-        Node.PHYSICS_INTERPOLATION_MODE_ON)
-    chassis_axis.position = shaft.position
-    mount_body.add_child(chassis_axis)
-    shaft.reparent(chassis_axis, false)
-    shaft.position = Vector3.ZERO
-    shaft.quaternion = Quaternion.IDENTITY
-    mesh_bind_positions[CHASSIS_AXIS_MESH_UUID] = shaft.position
+    if visual_socket == null:
+        var mesh_bind_positions: Dictionary = rig.get("mesh_base_positions_by_uuid")
+        var shaft: MeshInstance3D = model_meshes.get(
+            CHASSIS_AXIS_MESH_UUID) as MeshInstance3D
+        if shaft == null or shaft.get_parent() != mount_body:
+            push_error("Bittaran railgun: upper connection shaft is missing")
+            return false
+        chassis_axis = Node3D.new()
+        chassis_axis.name = "RailgunChassisAxis"
+        chassis_axis.physics_interpolation_mode = (
+            Node.PHYSICS_INTERPOLATION_MODE_ON)
+        chassis_axis.position = shaft.position
+        mount_body.add_child(chassis_axis)
+        shaft.reparent(chassis_axis, false)
+        shaft.position = Vector3.ZERO
+        shaft.quaternion = Quaternion.IDENTITY
+        mesh_bind_positions[CHASSIS_AXIS_MESH_UUID] = shaft.position
 
-    # Preserve both actual rail meshes' WORLD transforms when reparenting:
-    # only the twin barrels pitch and aim; the shaft tracks the chassis.
-    for uid in RAIL_MESH_UUIDS:
-        var rail: MeshInstance3D = model_meshes[uid] as MeshInstance3D
-        rail.reparent(elevation, true)
-        # Diagnostic and skeleton regression checks measure neutral LOCAL
-        # placement against this runtime parent, not the historical Body.
-        mesh_bind_positions[uid] = rail.position
-    rig.set("mesh_base_positions_by_uuid", mesh_bind_positions)
-    _build_charge_boxes()
+        # Preserve both actual rail meshes' WORLD transforms when reparenting:
+        # only the twin barrels pitch and aim; the shaft tracks the chassis.
+        for uid in RAIL_MESH_UUIDS:
+            var rail: MeshInstance3D = model_meshes[uid] as MeshInstance3D
+            rail.reparent(elevation, true)
+            # Diagnostic and skeleton regression checks measure neutral LOCAL
+            # placement against this runtime parent, not the historical Body.
+            mesh_bind_positions[uid] = rail.position
+        rig.set("mesh_base_positions_by_uuid", mesh_bind_positions)
+        _build_charge_boxes()
+    else:
+        _build_r5_charge_strips()
     _build_beam()
     _build_muzzle_flash()
     energy_fx = RailgunFX.new()
     energy_fx.name = "RailgunEnergyFX"
     elevation.add_child(energy_fx)
-    energy_fx.call("setup", MUZZLE_LOCAL_Z, beam_local_length)
+    energy_fx.call("setup", muzzle_local_z, beam_local_length)
     _build_railgun_audio()
     reset()
     ready_to_fire = true
@@ -238,6 +261,21 @@ func _build_charge_boxes() -> void:
                 Vector3(0.018, 0.062, 0.16),
                 Vector3(float(side) * 0.406, 0.055,
                     0.0 - float(segment) * 0.23), glow)
+
+func _build_r5_charge_strips() -> void:
+    # Flush emissive overlays at the existing pale barrel side marks.
+    for side in [-1, 1]:
+        for i in range(3):
+            var glow := StandardMaterial3D.new()
+            glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+            glow.emission_enabled = true
+            glow.render_priority = RENDER_ORDER.DEPTH_TESTED_EMISSIVE
+            charge_materials.append(glow)
+            _metal_box(elevation, "R5ChargeStrip_%d_%d" % [side, i],
+                Vector3(0.012, 0.055, 0.13),
+                Vector3(float(side) * 0.416, 0.019, -0.59 - float(i) * 0.22),
+                glow)
+
 
 func _beam_material(color: Color, energy: float) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -281,7 +319,7 @@ func _build_beam() -> void:
     beam_local_length = local_length
     for part in [outer_beam, inner_beam]:
         part.scale = Vector3(1.0, local_length, 1.0)
-        part.position.z = MUZZLE_LOCAL_Z - local_length * 0.5
+        part.position.z = muzzle_local_z - local_length * 0.5
 
 func _build_muzzle_flash() -> void:
     var sphere := SphereMesh.new()
@@ -292,7 +330,7 @@ func _build_muzzle_flash() -> void:
     muzzle_flash = MeshInstance3D.new()
     muzzle_flash.name = "RailgunMuzzleFlash"
     muzzle_flash.mesh = sphere
-    muzzle_flash.position.z = MUZZLE_LOCAL_Z
+    muzzle_flash.position.z = muzzle_local_z
     muzzle_flash.material_override = _beam_material(
         Color(0.79, 0.96, 1.0, 0.90), 4.5)
     muzzle_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -418,6 +456,7 @@ func reset() -> void:
     if energy_fx != null:
         energy_fx.call("reset_fx")
     _level_mount()
+    _update_r5_presentation()
 
 func _phase_at(t: float) -> int:
     if t < FLASH_START:
@@ -454,7 +493,8 @@ func _sync_mount_position() -> void:
     # sampling the last frame's pivot creates a phantom chassis-dependent
     # aim correction even when the motor itself is world-locked.
     if mount_body != null:
-        global_position = mount_body.to_global(MOUNT_LOCAL_OFFSET)
+        var offset: Vector3 = visual_bind * R5_MOTOR_LOCAL if visual_socket != null else MOUNT_LOCAL_OFFSET
+        global_position = mount_body.to_global(offset)
 
 
 func _level_mount() -> void:
@@ -484,7 +524,7 @@ func _level_mount() -> void:
         # the chassis' horizontal heading. Blend only after return, when
         # independent world-yaw reacquisition is already completed.
         var body_pose: Quaternion = (
-            mount_body.global_basis.orthonormalized().get_rotation_quaternion())
+            (_park_pose()).get_rotation_quaternion())
         pose = stabilized.slerp(body_pose, idle_pose_blend)
     elif phase == Phase.FLASH and (
             elapsed < FLASH_START + TRACK_BLEND_SECONDS):
@@ -499,6 +539,41 @@ func _level_mount() -> void:
         pose = (stabilized * pitch_basis * charge_entry_pose_offset.slerp(
             Quaternion.IDENTITY, eased) * pitch_basis.inverse()).normalized()
     global_basis = Basis(pose.normalized()).scaled(scale_world)
+
+
+func _park_pose() -> Basis:
+    var base: Basis = mount_body.global_basis.orthonormalized()
+    # Legacy beam VFX faces local -Z; the R5 authored mesh faces local +Z.
+    return base * Basis(Vector3.UP, PI) if visual_socket != null else base
+
+
+func _update_r5_presentation() -> void:
+    if visual_socket == null or elevation == null:
+        return
+    var phase: int = _phase_at(elapsed)
+    var weight: float = 0.0
+    if phase == Phase.FLASH:
+        weight = smoothstep(0.0, 1.0, (elapsed - FLASH_START) / TRACK_BLEND_SECONDS)
+    elif phase == Phase.BEAM:
+        weight = 1.0
+    elif phase == Phase.RETURN:
+        weight = 1.0 - smoothstep(0.0, 1.0, (elapsed - BEAM_END) / RETURN_SECONDS)
+    visual_r5.call("set_cover_preview", weight)
+    # Move only the barrel around its modelled cradle. The saddle itself
+    # retains its body pose; no second parent yaw is added to the motor.
+    var forward_basis: Basis = elevation.global_basis * Basis(Vector3.UP, PI)
+    visual_socket.global_transform = Transform3D(forward_basis,
+        global_position - forward_basis * R5_MOTOR_LOCAL)
+    if visual_saddle != null:
+        visual_saddle.global_transform = mount_body.global_transform * visual_bind * saddle_bind
+    var cover: Node3D = visual_r5.call("marker", "cover")
+    var slide: float = cover.position.z if cover != null else 0.0
+    var updated_muzzle: float = -R5_FACE_LOCAL_Z - slide
+    var shift: float = updated_muzzle - muzzle_local_z
+    muzzle_local_z = updated_muzzle
+    for node in [outer_beam, inner_beam, muzzle_flash, energy_fx]:
+        if node != null:
+            node.position.z += shift
 
 
 func _desired_player_world_angles(player_world: Vector3) -> Vector2:
@@ -574,7 +649,7 @@ func _ground_ray_gap(player_world: Vector3) -> float:
         if mount_rig != null else Vector3.ONE)
     var origin: Vector3 = (
         _tracking_speed_anchor_world() +
-        yaw_basis.scaled(root_scale) * Vector3(0.0, 0.0, MUZZLE_LOCAL_Z))
+        yaw_basis.scaled(root_scale) * Vector3(0.0, 0.0, muzzle_local_z))
     var yaw_forward: Vector3 = -yaw_basis.z.normalized()
     var ground_forward := Vector2(yaw_forward.x, yaw_forward.z)
     var ground_to_player := Vector2(
@@ -694,7 +769,7 @@ func _show_charge(progress: float) -> void:
 
 func _beam_overlaps_player(player_world: Vector3) -> bool:
     var origin: Vector3 = elevation.to_global(
-        Vector3(0.0, 0.0, MUZZLE_LOCAL_Z))
+        Vector3(0.0, 0.0, muzzle_local_z))
     var forward: Vector3 = -elevation.global_basis.z.normalized()
     var toward: Vector3 = player_world + Vector3.UP * 0.92 - origin
     var along: float = toward.dot(forward)
@@ -819,6 +894,7 @@ func advance(delta: float, player_world: Vector3, active: bool,
     _show_charge(clampf(elapsed / WAIT_SECONDS, 0.0, 1.0)
         if phase == Phase.WAIT or phase == Phase.FLASH else 0.0)
     _level_mount()
+    _update_r5_presentation()
     var firing: bool = phase == Phase.BEAM
     outer_beam.visible = firing
     inner_beam.visible = firing

@@ -3,7 +3,8 @@ extends "res://scripts/main.gd"
 ## but replace the red training dummy with the authored quadruped.
 const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
-const SeraViewEdges = preload("res://scripts/sera_view_edges.gd")
+const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
+const BittaranR5Pose = preload("res://scripts/bittaran_r5_pose_controller.gd")
 const BittaranAI = preload("res://scripts/bittaran_ai.gd")
 const BittaranFootIK = preload("res://scripts/bittaran_foot_ik.gd")
 const BittaranParts = preload("res://scripts/bittaran_parts.gd")
@@ -13,7 +14,6 @@ const BittaranDirtFX = preload("res://scripts/bittaran_dirt_fx.gd")
 const BittaranSoundData = preload("res://assets/bittaran_sfx_data.gd")
 const BittaranSweepLoopData = preload("res://assets/bittaran_sweep_loop_data.gd")
 const BittaranRailgun = preload("res://scripts/bittaran_railgun.gd")
-const BittaranLegTurrets = preload("res://scripts/bittaran_leg_turrets.gd")
 const BittaranSweepFXTrack = preload("res://scripts/bittaran_sweep_fx_track.gd")
 const DOWN_CLEARANCE = preload("res://scripts/bittaran_down_clearance.gd")
 const CONTROLLER_AXIS = preload("res://scripts/bittaran_controller_axis.gd")
@@ -133,7 +133,8 @@ const HEAD_TRACK_COLLISION_RELEASE_HOLD_SECONDS: float = 0.12
 
 var bittaran_rig: Node3D
 var bittaran_railgun: Node3D
-var bittaran_leg_turrets: Node3D
+var bittaran_visual_r5: Node3D
+var bittaran_r5_pose := BittaranR5Pose.new()
 var bittaran_ai: RefCounted
 var bittaran_foot_ik: RefCounted
 var bittaran_motion: String = "Idle"
@@ -232,6 +233,7 @@ var sweep_shake_interval_remaining: float = 0.0
 var footfall_prev_stepping: Array[bool] = [false, false, false, false]
 var last_attack_contact: Vector3 = Vector3.ZERO
 var attack_contact_initialized: bool = false
+var last_r5_fx_time: float = -1.0
 
 func _ready() -> void:
     # Set before main._ready constructs player, boss and turret ViewEdges.
@@ -661,16 +663,36 @@ func _build_target() -> void:
         0.0 if BLOCKBENCH_SOURCE_REPLAY_ONLY or (
             BLOCKBENCH_GAIT_SUPPORT_IK) else -1.12)
     target.add_child(bittaran_rig)
-    # The authored rails become independent azimuth/elevation children of
-    # Body; neither leg replay, support IK nor HEAD owns their transform.
-    var railgun_body: Node3D = bittaran_rig.find_child(
-        "Body", true, false) as Node3D
+    bittaran_visual_r5 = BittaranR5Visual.new()
+    bittaran_visual_r5.name = "BittaranVisualR5"
+    target.add_child(bittaran_visual_r5)
+    if bool(bittaran_visual_r5.call("setup")):
+        bittaran_visual_r5.call("show_pose", "Wait", 0.0)
+        var sole: float = INF
+        for leg in ["fl", "fr", "rl", "rr"]:
+            var bound: AABB = bittaran_visual_r5.call("render_world_box", "foot_" + leg)
+            if bound.has_volume():
+                sole = minf(sole, bound.position.y)
+        if is_finite(sole):
+            bittaran_visual_r5.position.y -= sole / maxf(
+                absf(target.global_basis.get_scale().y), 0.001)
+        bittaran_rig.hide()
+        SharedMaterialShading.apply_to_subtree(bittaran_visual_r5, true, true)
+        var ink := preload("res://scripts/sera_view_edges.gd").new()
+        ink.name = "ViewEdges"
+        bittaran_visual_r5.add_child(ink)
+    else:
+        push_error("Bittaran R5 visual unavailable; preserving the source rig")
+        bittaran_visual_r5.queue_free()
+        bittaran_visual_r5 = null
+    var model: Node3D = bittaran_visual_r5 if bittaran_visual_r5 != null else bittaran_rig
+    var railgun_body := model.find_child("Body", true, false) as Node3D
     if railgun_body != null:
         bittaran_railgun = BittaranRailgun.new()
         bittaran_railgun.name = "IndependentDorsalRailgun"
         railgun_body.add_child(bittaran_railgun)
-        if not bool(bittaran_railgun.call("setup", bittaran_rig)):
-            push_error("Bittaran: railgun setup failed")
+        if not bool(bittaran_railgun.call("setup", bittaran_rig, bittaran_visual_r5)):
+            push_error("Bittaran: dorsal presentation setup failed")
     bittaran_head = bittaran_rig.find_child("Head", true, false) as Node3D
     if bittaran_head != null:
         boss_head_default_rotation = bittaran_head.quaternion
@@ -721,7 +743,7 @@ func _build_target() -> void:
     target_parts = BittaranParts.new()
     target_parts.name = "BittaranTargetParts"
     target_mesh.add_child(target_parts)
-    if not bool(target_parts.call("setup_bittaran", bittaran_rig, target_collider)):
+    if not bool(target_parts.call("setup_bittaran", model, target_collider)):
         push_error("Bittaran: six-part lock adapter failed")
     # The shared physical HEAD/leg AABBs form a self-contact constraint
     # on down. Godot cannot collide sibling shapes on one AnimatableBody3D.
@@ -732,22 +754,9 @@ func _build_target() -> void:
     if bittaran_railgun != null:
         bittaran_railgun.call("_level_mount")
     bittaran_attacks = BittaranAttacks.new()
-    # Mount the new small weapons to the actual animated upper-leg joints.
-    # No authored Blockbench mesh, pivot, foot IK or railgun is replaced.
-    bittaran_leg_turrets = BittaranLegTurrets.new()
-    bittaran_leg_turrets.name = "BellyMainCannon"
-    add_child(bittaran_leg_turrets)
-    if not bool(bittaran_leg_turrets.call("setup", bittaran_rig)):
-        push_error("Bittaran: four leg cannon setup failed")
-    # The rig shell was shaded in BittaranRig._ready; these independent
-    # weapons need the same material classification after construction.
-    # Animated charge bars, muzzle emission and projectiles remain native.
+    bittaran_attacks.set("use_r5", bittaran_visual_r5 != null)
     if bittaran_railgun != null:
         SharedMaterialShading.apply_to_subtree(bittaran_railgun, false, true)
-    SharedMaterialShading.apply_to_subtree(bittaran_leg_turrets, false, true)
-    var turret_edges := SeraViewEdges.new()
-    turret_edges.name = "ViewEdges"
-    bittaran_leg_turrets.add_child(turret_edges)
     _build_bittaran_shockwave()
     _build_boss_death_particles()
 
@@ -1141,6 +1150,9 @@ func _update_bittaran_stomp_follow() -> void:
         "original_attack_only", false))
     var clip_time: float = float(bittaran_attack_frame.get(
         "authored_time", 0.0))
+    var r5: Dictionary = bittaran_attack_frame.get("r5", {})
+    if not r5.is_empty():
+        clip_time = float(r5["t"])
     var mesh_box: AABB = _bittaran_attack_foot_bounds(leg_id)
     var foot_box: AABB = _bittaran_stomp_follow_box(leg_id)
     if not foot_box.has_volume() or not mesh_box.has_volume():
@@ -1161,8 +1173,8 @@ func _update_bittaran_stomp_follow() -> void:
         stomp_follow_apex_y = maxf(stomp_follow_apex_y, height)
         var rose_enough: bool = (
             stomp_follow_apex_y >= stomp_follow_initial_y + 0.25)
-        var source_ready: bool = (not original or clip_time >= (
-            0.40 if leg_id.begins_with("leg_r") else 0.75))
+        var source_ready: bool = (clip_time >= float(r5["lock"]) if not r5.is_empty()
+            else (not original or clip_time >= (0.40 if leg_id.begins_with("leg_r") else 0.75)))
         if rose_enough and source_ready and (
                 stomp_follow_apex_y - height >= 0.06):
             stomp_follow_apex_passed = true
@@ -1189,8 +1201,8 @@ func _update_bittaran_stomp_follow() -> void:
 
     # Ground FX remains a ONE-SHOT even if SERA was already struck
     # by the descending foot. Never spawn particles from the apex.
-    var descent_key: float = (
-        0.93 if leg_id.begins_with("leg_r") else 1.375)
+    var descent_key: float = (float(r5["contact"]) - 0.025 if not r5.is_empty()
+        else (0.93 if leg_id.begins_with("leg_r") else 1.375))
     var landing_possible: bool = (
         (phase == "strike" and (
             not original or clip_time >= descent_key))
@@ -1310,6 +1322,13 @@ func _check_bittaran_attack_hit() -> void:
     # torso, head, broad shin lock box or shockwave radius can deal damage.
     var struck: bool = false
     var boxes: Array = target_parts.call("get_leg_attack_mesh_boxes", leg_id)
+    if bittaran_visual_r5 != null:
+        boxes = []
+        for tag in ["shin_", "hock_", "foot_"]:
+            var world: AABB = bittaran_visual_r5.call(
+                "render_world_box", tag + leg_id.right(2))
+            if world.has_volume():
+                boxes.append(world)
     for raw in boxes:
         var box: AABB = raw
         if box.has_volume() and _bittaran_player_overlap(box.grow(0.08)):
@@ -1338,6 +1357,13 @@ func _check_bittaran_attack_hit() -> void:
 
 func _bittaran_attack_candidates() -> Dictionary:
     var candidates: Dictionary = {}
+    if bittaran_visual_r5 != null:
+        for leg_id in BittaranFootIK.LEG_PART_IDS:
+            var world: AABB = _bittaran_attack_foot_bounds(leg_id)
+            if world.has_volume():
+                var center: Vector3 = world.get_center()
+                candidates[leg_id] = Vector3(center.x, world.position.y, center.z)
+        return candidates
     if bittaran_foot_ik == null or target_parts == null or (
             not bool(bittaran_foot_ik.get("ready"))):
         return candidates
@@ -2003,9 +2029,9 @@ func _advance_target_motion(delta: float) -> void:
         and not bool(bittaran_attacks.call("is_active"))
         and not str(bittaran_foot_ik.get(
             "source_ik_attacking_id")).is_empty())
-    var postattack_replanting: bool = source_return_pending or (
+    var postattack_replanting: bool = bittaran_visual_r5 == null and (source_return_pending or (
         bittaran_foot_ik != null and bool(bittaran_foot_ik.call(
-            "source_postattack_replant_active")))
+            "source_postattack_replant_active"))))
     # A valid real toe-to-SERA range authorizes a new attack on THIS
     # frame. The attack director owns the exact foot/sector test; do
     # not delay it for walking, and never interrupt an active strike.
@@ -2211,6 +2237,13 @@ func _bittaran_model_world_bounds() -> AABB:
     if bittaran_rig == null:
         return AABB()
     var meshes: Dictionary = bittaran_rig.get("mesh_nodes_by_uuid")
+    if bittaran_visual_r5 != null:
+        meshes = {}
+        for raw in bittaran_visual_r5.find_children("*", "MeshInstance3D", true, false):
+            var visual: MeshInstance3D = raw
+            if bittaran_railgun == null or not bittaran_railgun.is_ancestor_of(visual):
+                if not str(visual.name).begins_with("View"):
+                    meshes[visual.get_instance_id()] = visual
     var found: bool = false
     var result := AABB()
     # These are all 18 imported source meshes, including the mobile
@@ -2336,7 +2369,6 @@ func _physics_process(delta: float) -> void:
         passive_fall_velocity = 0.0
     _tick_bittaran_shockwave(delta)
     _tick_bittaran_railgun(delta)
-    _tick_bittaran_leg_turrets(delta)
     _tick_bittaran_footfalls()
     _tick_bittaran_sweep_shake(delta)
     _tick_bittaran_sweep_loop_audio(delta)
@@ -2348,28 +2380,6 @@ func _bittaran_weapons_downed() -> bool:
     # Do not permit a single charged beam frame on the break-hit tick.
     return bittaran_foot_ik != null and bool(
         bittaran_foot_ik.call("break_reaction_active"))
-
-func _tick_bittaran_leg_turrets(delta: float) -> void:
-    if bittaran_leg_turrets == null or player == null:
-        return
-    # A single attack locks ALL four secondary guns (including stance
-    # preparation); fallen/KO states immediately cancel in-flight bolts.
-    var attack_playing: bool = not bittaran_attack_frame.is_empty() or (
-        bittaran_attacks != null and bool(bittaran_attacks.call("is_active")))
-    var active: bool = (
-        target_hp > 0.0 and player_hp > 0.0 and
-        training_ko_remaining <= 0.0 and not attack_playing and
-        not _bittaran_weapons_downed())
-    var impacts: Array[Vector3] = bittaran_leg_turrets.call(
-        "advance", delta, player.global_position, active)
-    if not active:
-        return
-    for direction in impacts:
-        if player_hp <= 0.0:
-            break
-        # Apply existing guard, shield, hit reaction and knockback rules.
-        _on_enemy_projectile_hit(player.global_position,
-            direction, true, 0, false, BALANCE.BELLY_DAMAGE_MULTIPLIER)
 
 func _tick_bittaran_railgun(delta: float) -> void:
     if bittaran_railgun == null or player == null:
@@ -2401,6 +2411,8 @@ func _tick_bittaran_railgun(delta: float) -> void:
 ## Read the actual world-space striking-foot mesh after source replay + IK.
 ## The legacy procedural attack_pose stays empty during source replay.
 func _bittaran_attack_foot_bounds(leg_id: String) -> AABB:
+    if bittaran_visual_r5 != null:
+        return bittaran_visual_r5.call("render_world_box", "foot_" + leg_id.right(2))
     if bittaran_foot_ik == null:
         return AABB()
     var index: int = BittaranFootIK.LEG_PART_IDS.find(leg_id)
@@ -2446,6 +2458,10 @@ func _bittaran_original_attack_contact(leg_id: String) -> Vector3:
 ## Unlike collision, this changes only the visual emitter position.
 ## It works for each mirrored leg after source playback and live IK.
 func _bittaran_ground_fx_contact(leg_id: String) -> Vector3:
+    if bittaran_visual_r5 != null:
+        var toe: Node3D = bittaran_visual_r5.call("marker", "toe_" + leg_id.right(2))
+        if toe != null:
+            return Vector3(toe.global_position.x, 0.025, toe.global_position.z)
     var bounds: AABB = _bittaran_attack_foot_bounds(leg_id)
     if not bounds.has_volume() or bittaran_foot_ik == null:
         return _bittaran_original_attack_contact(leg_id)
@@ -2518,7 +2534,7 @@ func _finalize_target_pose(delta: float) -> void:
                     "original_attack_only", false))):
             bittaran_rig.call("apply_original_attack_only",
                 bittaran_attack_frame)
-            if player != null:
+            if player != null and bittaran_visual_r5 == null:
                 # Apply bounded BODY hip-corner and shoulder aim AFTER
                 # authored clip replay, BEFORE all three support IK solves.
                 # The authored rotations remain immutable source data.
@@ -2597,6 +2613,25 @@ func _finalize_target_pose(delta: float) -> void:
             bittaran_foot_ik.call("set_attack_pose", attack_frame)
             bittaran_foot_ik.call("advance_ik", delta, bittaran_motion)
         _aim_bittaran_head(delta)
+    if bittaran_visual_r5 != null:
+        var down_clip := ""
+        var down_time := 0.0
+        if bittaran_foot_ik != null and bool(bittaran_foot_ik.call("break_reaction_active")):
+            down_clip = str(bittaran_foot_ik.get("authored_down_clip"))
+            var down_length: float = bittaran_visual_r5.call("clip_length", down_clip)
+            if down_length > 0.0:
+                var rise: float = bittaran_foot_ik.call("standup_pose_fraction")
+                down_time = minf(float(bittaran_foot_ik.call("authored_down_motion_time")),
+                    down_length * 0.70)
+                if rise > 0.0:
+                    down_time = lerpf(down_length * 0.70, down_length, rise)
+            else:
+                down_clip = ""
+        var look_at_player: Vector3 = (
+            player.global_position + Vector3.UP * 1.25 if player != null
+            else target.global_position + target.global_basis.z.normalized() * 4.0)
+        bittaran_r5_pose.update(bittaran_visual_r5, target, bittaran_attack_frame,
+            bittaran_motion, down_clip, down_time, look_at_player, delta)
     # No mesh is individually moved in either branch. v433's intact
     # parent-child hierarchy is kept unchanged.
     if target_parts != null:
@@ -2612,7 +2647,7 @@ func _finalize_target_pose(delta: float) -> void:
         # the FIRST SWEEP ENTRY (before any dust is ever emitted).
         # The renderer then reads a fixed time->position table; it
         # never chases IK foot jitter during the first ground scrape.
-        if not bittaran_sweep_fx_baked and original and (
+        if bittaran_visual_r5 == null and not bittaran_sweep_fx_baked and original and (
                 str(bittaran_attack_frame.get("kind", "")) == "sweep"
                 and str(bittaran_attack_frame.get(
                     "phase", "")) == "entry"):
@@ -2630,6 +2665,13 @@ func _finalize_target_pose(delta: float) -> void:
             attack_contact_initialized = false
         else:
             var leg_id: String = str(bittaran_attack_frame.get("id", ""))
+            if bittaran_visual_r5 != null:
+                var fx_time: float = float(bittaran_attack_frame.get("time", 0.0))
+                if last_r5_fx_time >= 0.0 and fx_time < last_r5_fx_time:
+                    bittaran_dirt_fx.call("advance_attack", {}, Vector3.ZERO,
+                        Vector3.ZERO, 0.0, false)
+                    attack_contact_initialized = false
+                last_r5_fx_time = fx_time
             # Use the visible foot's real mesh bounds AFTER authored replay
             # and IK, not the procedural floor target or attack timer.
             # VFX-only tolerance: animated toes may hover a few
@@ -2640,6 +2682,14 @@ func _finalize_target_pose(delta: float) -> void:
                 var fx_box: AABB = _bittaran_attack_foot_bounds(leg_id)
                 grounded = fx_box.has_volume() and (
                     fx_box.position.y <= 0.12 and fx_box.end.y >= -0.05)
+            # R5 flick releases above the floor; transfer the visual-only
+            # grit impulse to the arena beneath the real toe. Do not alter
+            # any hit volume or attach particles to the airborne shoe.
+            if bittaran_visual_r5 != null and str(bittaran_attack_frame.get("kind")) == "kick":
+                grounded = bool(bittaran_attack_frame.get("r5_release_fx", false))
+            if bittaran_visual_r5 != null and str(bittaran_attack_frame.get("kind")) == "sweep":
+                var shoe: AABB = _bittaran_attack_foot_bounds(leg_id)
+                grounded = shoe.has_volume() and shoe.position.y <= 0.60
             var contact: Vector3 = (
                 _bittaran_ground_fx_contact(leg_id) if original
                 else bittaran_foot_ik.call("attack_contact_world"))
@@ -2654,7 +2704,7 @@ func _finalize_target_pose(delta: float) -> void:
             var player_dir: Vector3 = (
                 player.global_position - contact
                 if player != null else Vector3.ZERO)
-            if original and bittaran_rig != null and str(
+            if bittaran_visual_r5 == null and original and bittaran_rig != null and str(
                     bittaran_attack_frame.get("kind", "")) == "sweep":
                 # Reorient the baked source sweep ARC to its actual
                 # frozen BODY+shoulder yaw. It cannot keep following
@@ -2823,8 +2873,7 @@ func _reset_target_after_respawn() -> void:
         bittaran_rig.call("clear_stomp_down_windup")
     if bittaran_railgun != null:
         bittaran_railgun.call("reset")
-    if bittaran_leg_turrets != null:
-        bittaran_leg_turrets.call("reset")
+    bittaran_r5_pose.reset()
     boss_head_pitch = 0.0
     head_look_filtered_pitch = 0.0
     boss_head_windup_start_yaw = 0.0
