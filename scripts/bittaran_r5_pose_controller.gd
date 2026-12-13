@@ -38,10 +38,15 @@ func _save_pose(driver: Node3D) -> Dictionary:
             saved[key] = n.transform
     return saved
 
+func _ease_transition(x: float) -> float:
+    x = clampf(x, 0.0, 1.0)
+    return x * x * x * (x * (6.0 * x - 15.0) + 10.0)
+
+
 func _blend_pose(driver: Node3D, q: float) -> void:
     if source_pose.is_empty() or q >= 1.0:
         return
-    q = smoothstep(0.0, 1.0, clampf(q, 0.0, 1.0))
+    q = _ease_transition(q)
     for key in source_pose:
         var n: Node3D = driver.call("marker", key)
         if is_instance_valid(n):
@@ -73,8 +78,9 @@ func _look(driver: Node3D, at: Vector3, step: float, allowed: bool) -> void:
     var pitch: float = clampf(
         -atan2(local.y, maxf(0.001, Vector2(local.x, local.z).length())),
         -PI/9, PI/9) if allowed else 0.0
-    head_yaw = move_toward(head_yaw, yaw, step * 2.8)
-    head_pitch = move_toward(head_pitch, pitch, step * 2.0)
+    var response: float = 1.0 - exp(-8.5 * step)
+    head_yaw = lerpf(head_yaw, yaw, response)
+    head_pitch = lerpf(head_pitch, pitch, response)
     h.quaternion *= Quaternion(Vector3.UP, head_yaw) * Quaternion(Vector3.RIGHT, head_pitch)
 
 func _support_anchors(driver: Node3D, striker: String) -> Dictionary:
@@ -175,7 +181,8 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
     transition_seconds += step
     driver.call("show_pose", clip, t)
     # Blend only on entry; an in-progress strike never mixes with gait.
-    var blend: float = float(frame.get("entry_seconds", 0.24)) if phase == "entry" else 0.18
+    var blend: float = (float(frame.get("entry_seconds", 0.33))
+        if phase == "entry" else (0.34 if clip == "Idle" else 0.28))
     if pose.is_empty():
         _blend_pose(driver, transition_seconds / blend)
     var body: Node3D = driver.call("marker", "body")
@@ -186,23 +193,28 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
             var facing := Quaternion(Vector3.UP, aim_body)
             var target_yaw: float = clampf(_yaw_between(hip_offset,
                 player_pos - body.global_position), -PI/6, PI/6)
-            aim_body = move_toward(aim_body, target_yaw, 2.5 * step)
+            # Fade tracking velocity towards the authored lock, rather
+            # than snapping from full rotation/shift to a frozen angle.
+            var time_to_lock: float = (float(pose["lock"]) - t) / maxf(float(pose["lock"]), 0.001)
+            var release_ease: float = smoothstep(0.0, 0.16, time_to_lock)
+            var response: float = (1.0 - exp(-7.5 * step)) * release_ease
+            aim_body = lerpf(aim_body, target_yaw, response)
             facing = Quaternion(Vector3.UP, aim_body)
             var hip_predicted: Vector3 = body.global_position + facing * hip_offset
             var toward_stroke: Vector3 = facing * (actor_xform.basis * key_path)
             var hip_target: float = clampf(_yaw_between(toward_stroke,
                 player_pos - hip_predicted), -PI/6, PI/6)
-            aim_hip = move_toward(aim_hip, hip_target, 3.4 * step)
+            aim_hip = lerpf(aim_hip, hip_target, response)
             var target_shift: Vector3 = player_pos - (hip_predicted
                 + Quaternion(Vector3.UP, aim_hip) * toward_stroke)
             target_shift.y = 0.0
-            aim_shift = aim_shift.move_toward(target_shift.limit_length(
-                1.0 if kind == "stomp" else 0.45), 3.2 * step)
+            aim_shift = aim_shift.lerp(target_shift.limit_length(
+                1.0 if kind == "stomp" else 0.45), response)
         var weight: float = 1.0
         if phase == "entry":
-            weight = smoothstep(0.0, 1.0, transition_seconds / blend)
+            weight = _ease_transition(transition_seconds / blend)
         elif phase == "recovery":
-            weight = 1.0 - smoothstep(0.0, 1.0, float(frame["phase_elapsed"])
+            weight = 1.0 - _ease_transition(float(frame["phase_elapsed"])
                 / maxf(float(frame["recovery"]), 0.001))
         var plants: Dictionary = _support_anchors(driver, leg)
         driver.call("set_aim", leg, aim_body * weight, aim_hip * weight, aim_shift * weight)

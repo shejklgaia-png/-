@@ -23,14 +23,46 @@ const WALK_RETREAT_DISTANCE_METERS: float = 3.35
 const WALK_ORBIT_DISTANCE_METERS: float = 5.95
 const FACING_TOLERANCE_DEGREES: float = 5.0
 const VISION_HYSTERESIS_DEGREES: float = 3.0
+# R5 in-place turn represents 32° per 2.4 authored seconds. The old
+# 68°/s cap drove that leg cycle over 5× in-game.
+const R5_WALK_MPS: float = 1.56
+const R5_ACCELERATION_MPS2: float = 1.15
+const R5_TURN_DEG_PER_SEC: float = 30.0
+const R5_WALK_TURN_DEG_PER_SEC: float = 25.0
+const R5_REST_TURN_DEG_PER_SEC: float = 21.0
+var use_r5_motion_pace: bool = false
+var yaw_speed_radians: float = 0.0
 var current_speed: float = 0.0
 var in_view: bool = false
 var closing_in: bool = false
 
 func reset() -> void:
+    yaw_speed_radians = 0.0
     current_speed = 0.0
     in_view = false
     closing_in = false
+
+func _approach_speed() -> float:
+    return R5_WALK_MPS if use_r5_motion_pace else APPROACH_SPEED_MPS
+
+
+func _acceleration() -> float:
+    return R5_ACCELERATION_MPS2 if use_r5_motion_pace else ACCELERATION_MPS2
+
+
+func _yaw_step(error: float, legacy_rate: float, r5_rate: float, delta: float) -> float:
+    if not use_r5_motion_pace:
+        var step: float = deg_to_rad(legacy_rate) * delta
+        return clampf(error, -step, step)
+    var limit: float = deg_to_rad(r5_rate)
+    var desired: float = clampf(error * 3.8, -limit, limit)
+    yaw_speed_radians = lerpf(yaw_speed_radians, desired,
+        1.0 - exp(-7.5 * delta))
+    # The motor decelerates near its target and never steps beyond it.
+    if yaw_speed_radians * error <= 0.0:
+        return 0.0
+    return signf(error) * minf(absf(error), absf(yaw_speed_radians) * delta)
+
 
 func advance_recovery_turn(delta: float, position: Vector3, yaw: float,
         player_position: Vector3, turn_enabled: bool) -> Dictionary:
@@ -47,9 +79,8 @@ func advance_recovery_turn(delta: float, position: Vector3, yaw: float,
         return state
     var wanted_yaw: float = atan2(toward.x, toward.z)
     var angle: float = wrapf(wanted_yaw - yaw, -PI, PI)
-    var maximum_step: float = deg_to_rad(
-        STATIONARY_TURN_DEG_PER_SEC) * delta
-    state["yaw"] = yaw + clampf(angle, -maximum_step, maximum_step)
+    state["yaw"] = yaw + _yaw_step(angle, STATIONARY_TURN_DEG_PER_SEC,
+        R5_TURN_DEG_PER_SEC, delta)
     return state
 
 
@@ -61,6 +92,7 @@ func advance(delta: float, position: Vector3, yaw: float,
     var state := {"position": position, "yaw": yaw, "motion": "Idle"}
     if delta <= 0.0 or frozen:
         current_speed = 0.0
+        yaw_speed_radians = 0.0
         return state
     var toward: Vector3 = player_position - position
     toward.y = 0.0
@@ -87,15 +119,11 @@ func advance(delta: float, position: Vector3, yaw: float,
         if not in_view and not force_attack_variation:
             current_speed = 0.0
             state["motion"] = "Turn"
-            state["yaw"] = yaw + clampf(angle,
-                -deg_to_rad(STATIONARY_TURN_DEG_PER_SEC) * delta,
-                deg_to_rad(STATIONARY_TURN_DEG_PER_SEC) * delta)
+            state["yaw"] = yaw + _yaw_step(angle, STATIONARY_TURN_DEG_PER_SEC, R5_TURN_DEG_PER_SEC, delta)
             return state
-        current_speed = move_toward(current_speed, APPROACH_SPEED_MPS,
-            ACCELERATION_MPS2 * delta)
-        var next_yaw: float = yaw + clampf(angle,
-            -deg_to_rad(MOVING_TURN_DEG_PER_SEC) * delta,
-            deg_to_rad(MOVING_TURN_DEG_PER_SEC) * delta)
+        current_speed = move_toward(current_speed, _approach_speed(),
+            _acceleration() * delta)
+        var next_yaw: float = yaw + _yaw_step(angle, MOVING_TURN_DEG_PER_SEC, R5_WALK_TURN_DEG_PER_SEC, delta)
         var direction: Vector3 = Vector3(
             sin(next_yaw), 0.0, cos(next_yaw))
         if force_attack_variation:
@@ -151,27 +179,31 @@ func advance(delta: float, position: Vector3, yaw: float,
     if not in_view:
         current_speed = 0.0
         state["motion"] = "Turn"
-        state["yaw"] = yaw + clampf(angle,
-            -deg_to_rad(STATIONARY_TURN_DEG_PER_SEC) * delta,
-            deg_to_rad(STATIONARY_TURN_DEG_PER_SEC) * delta)
+        state["yaw"] = yaw + _yaw_step(angle, STATIONARY_TURN_DEG_PER_SEC, R5_TURN_DEG_PER_SEC, delta)
         return state
     if closing_in:
-        current_speed = move_toward(current_speed, APPROACH_SPEED_MPS,
-            ACCELERATION_MPS2 * delta)
+        current_speed = move_toward(current_speed, _approach_speed(),
+            _acceleration() * delta)
         state["motion"] = "Approach"
-        var next_yaw: float = yaw + clampf(angle,
-            -deg_to_rad(MOVING_TURN_DEG_PER_SEC) * delta,
-            deg_to_rad(MOVING_TURN_DEG_PER_SEC) * delta)
+        var next_yaw: float = yaw + _yaw_step(angle, MOVING_TURN_DEG_PER_SEC, R5_WALK_TURN_DEG_PER_SEC, delta)
         state["yaw"] = next_yaw
         # Drive in the boss's current forward direction, not straight toward
         # the player; the gradual turn is visible as a curved approach.
         state["position"] = position + Vector3(
             sin(next_yaw), 0.0, cos(next_yaw)) * current_speed * delta
         return state
-    current_speed = move_toward(current_speed, 0.0, ACCELERATION_MPS2 * delta)
+    current_speed = move_toward(current_speed, 0.0, _acceleration() * delta)
+    if use_r5_motion_pace and current_speed > 0.025:
+        # A short visible brake when crossing the pursuit boundary. Match
+        # the in-place gait to actual travelled distance, never coast blind.
+        var brake_distance: float = minf(current_speed * delta,
+            maxf(0.0, distance - (STOP_DISTANCE_METERS - 0.28)))
+        if brake_distance > 0.0:
+            state["position"] = position + Vector3(sin(yaw), 0.0, cos(yaw)) * brake_distance
+            state["motion"] = "Approach"
+            return state
+        current_speed = 0.0
     if abs_degrees > FACING_TOLERANCE_DEGREES:
         state["motion"] = "Turn"
-        state["yaw"] = yaw + clampf(angle,
-            -deg_to_rad(TRACK_AT_REST_DEG_PER_SEC) * delta,
-            deg_to_rad(TRACK_AT_REST_DEG_PER_SEC) * delta)
+        state["yaw"] = yaw + _yaw_step(angle, TRACK_AT_REST_DEG_PER_SEC, R5_REST_TURN_DEG_PER_SEC, delta)
     return state
