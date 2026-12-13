@@ -23,6 +23,7 @@ var ui_jobs: Array[Dictionary] = []
 func _ready() -> void:
     samples.resize(SAMPLE_COUNT)
     adaptive_enabled = Settings.get_enabled("adaptive_3d_resolution")
+    Settings.apply_cel_strength(Settings.get_cel_strength())
     process_mode = Node.PROCESS_MODE_ALWAYS
     process_priority = 9000
 
