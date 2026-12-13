@@ -5,6 +5,8 @@ uniform vec4 paint : source_color = vec4(0.5,0.57,0.64,1.0);
 uniform float metres_per_tile = 2.0;
 uniform float wear_amount = 0.46;
 uniform float roughness_value = 0.86;
+uniform float environment_cel_strength : hint_range(0.0, 1.0) = 0.60;
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 varying vec3 metre_pos;
 varying vec3 part_normal;
 void vertex() {
@@ -28,7 +30,10 @@ void fragment() {
     vec3 tz = texture(surface_map,p.xy).rgb;
     vec3 tex = tx*w.x + ty*w.y + tz*w.z;
     // Weathering must modulate paint rather than replace it with near black.
-    ALBEDO = paint.rgb * mix(vec3(1.0),max(tex,vec3(0.45)),wear_amount);
+    vec3 pigment = paint.rgb * mix(vec3(1.0),max(tex,vec3(0.45)),wear_amount);
+    vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).xyz);
+    ALBEDO = sera_world_cel(pigment, world_n, environment_cel_strength,
+        environment_cel_strength >= 0.5 ? 0.24 : 0.05);
     ROUGHNESS = roughness_value;
     METALLIC = 0.06;
 }
