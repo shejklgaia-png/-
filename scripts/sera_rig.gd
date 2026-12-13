@@ -144,6 +144,10 @@ const HEAD_CHEST_LIMIT_DEG := Vector3(30.0, 60.0, 15.0)
 
 var lock_head_yaw: float = 0.0
 var lock_head_yaw_ready: bool = false
+
+const SwordGaze = preload("res://scripts/sera_sword_gaze.gd")
+var _sword_gaze_yaw_ready := false
+var _sword_gaze_yaw := 0.0
 const RUN_HEAD_REFERENCE_PHASES = [0.0, 0.25, 0.5, 0.75]
 const RUN_HEAD_PARENT_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID]
 const RUN_HEAD_UPPER_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID, RUN_HEAD_BONE_UUID]
@@ -649,6 +653,49 @@ func _apply_locomotion_head_lock(delta: float) -> void:
         var proxy_parent: Node3D = head_c_proxy.get_parent() as Node3D
         if proxy_parent != null:
             head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse()*final_basis).get_rotation_quaternion().normalized()
+
+# Only the authored three-hit one-handed chain. All combat and target
+# mechanics are unchanged; use the lock point already supplied to this rig.
+func _apply_normal_sword_gaze(delta: float) -> void:
+    var influence: float = SwordGaze.weight(current_clip, clip_time)
+    if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
+            or guard_playback or damage_playback or step_playback or jump_playback:
+        _sword_gaze_yaw_ready = false
+        return
+    var head: Node3D = bones.get(RUN_HEAD_BONE_UUID) as Node3D
+    var neck: Node3D = bones.get(RUN_NECK_BONE_UUID) as Node3D
+    if not is_instance_valid(head) or not is_instance_valid(neck):
+        _sword_gaze_yaw_ready = false
+        return
+    var origin := head.global_position
+    if is_instance_valid(head_c_proxy) and get_equipment_selection("head") == "C":
+        origin = head_c_proxy.global_position
+    var ray := lock_head_target_world - origin
+    if Vector2(ray.x, ray.z).length_squared() <= 0.0001:
+        _sword_gaze_yaw_ready = false
+        return
+    var starting: Basis = head.global_basis.orthonormalized()
+    var authored: Vector3 = starting.get_euler(EULER_ORDER_YXZ)
+    if not _sword_gaze_yaw_ready:
+        _sword_gaze_yaw_ready = true
+        _sword_gaze_yaw = authored.y
+    var requested_yaw := atan2(-ray.x, -ray.z)
+    _sword_gaze_yaw = SwordGaze.chase_yaw(_sword_gaze_yaw, requested_yaw, 0.0 if combat_paused else delta)
+    var neck_angles: Vector3 = neck.basis.orthonormalized().get_euler(EULER_ORDER_YXZ)
+    var stop := deg_to_rad(NECK_LIMIT_DEG.y)
+    var turn := 0.28 * wrapf(_sword_gaze_yaw - authored.y, -PI, PI)
+    neck_angles.y = lerp_angle(neck_angles.y, clampf(neck_angles.y + turn, -stop, stop), influence)
+    neck.quaternion = Basis.from_euler(neck_angles, EULER_ORDER_YXZ).get_rotation_quaternion()
+    var aim := SwordGaze.world_look(authored, _sword_gaze_yaw, ray).get_rotation_quaternion()
+    var world := Basis(starting.get_rotation_quaternion().slerp(aim, influence))
+    var joint_world: Basis = neck.global_basis.orthonormalized()
+    var limited := _neck_head_envelope(neck.basis.orthonormalized(), joint_world.inverse() * world)
+    head.quaternion = limited.get_rotation_quaternion()
+    if is_instance_valid(head_c_proxy):
+        var proxy_parent: Node3D = head_c_proxy.get_parent_node_3d()
+        if is_instance_valid(proxy_parent):
+            head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse() * joint_world * limited).get_rotation_quaternion()
+
 
 
 func get_visible_facing_pivot() -> Node3D:
@@ -3065,6 +3112,7 @@ func _process(delta: float) -> void:
         if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
             equipment_handler.call("preserve_attachment_grounding")
     _apply_locomotion_head_lock(delta)
+    _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
