@@ -9,6 +9,15 @@ const FRAME := UPPER_BYTES + 3 * LEG_BYTES
 const REFERENCE_SPEED := 4.0625
 const FORWARD_CYCLE := REFERENCE_SPEED / 1.875
 const BACK_CYCLE := 2.10
+# The bank has full forward strides from -45 to +45. Reuse the two
+# outer strides in travel space up to the new symmetric sector edge.
+const SOURCE_EDGE := 45.0
+const FORWARD_EDGE := 125.0
+const REAR_FULL := 160.0
+# Travel angles and corresponding authored strides. Spread the bank's
+# rapid turn near 105 degrees over more of the rear transition.
+const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, REAR_FULL]
+const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
 const SETS := {"A": 0, "WHT": 1, "ARIA": 2}
 static var data := PackedByteArray()
 var active := false
@@ -22,6 +31,11 @@ var c := 0
 var d := 0
 var across := 0.0
 var along := 0.0
+var reorient := false
+var left_support_drop := 0.0
+var yaw := Quaternion.IDENTITY
+var torso_adjust := Quaternion.IDENTITY
+var chest_adjust := Quaternion.IDENTITY
 var previous_local: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var planted := [false, false]
 var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -50,15 +64,39 @@ func release() -> void:
     planted[1] = false
 
 static func cycle_length(degrees: float) -> float:
-    var rear := smoothstep(0.0, 45.0, 90.0 - absf(fposmod(degrees, 360.0) - 180.0))
+    var rear := smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(degrees, -180.0, 180.0)))
     return lerpf(FORWARD_CYCLE, BACK_CYCLE, rear)
+
+static func _source_angle(magnitude: float) -> float:
+    if magnitude <= FORWARD_EDGE:
+        return minf(magnitude, SOURCE_EDGE)
+    if magnitude >= REAR_FULL:
+        return magnitude
+    var i: int = TRAVEL_ANGLES.bsearch(magnitude)
+    var t := inverse_lerp(TRAVEL_ANGLES[i - 1], TRAVEL_ANGLES[i], magnitude)
+    return lerpf(SOURCE_ANGLES[i - 1], SOURCE_ANGLES[i], t)
 
 func _window(angle: float, phase: float) -> void:
     if angle == last_angle and phase == last_phase:
         return
     last_angle = angle
     last_phase = phase
-    var heading := fposmod(rad_to_deg(angle), 360.0)
+    var travel := wrapf(rad_to_deg(angle), -180.0, 180.0)
+    var magnitude := absf(travel)
+    reorient = magnitude > SOURCE_EDGE and magnitude < REAR_FULL
+    var heading := fposmod(travel, 360.0)
+    left_support_drop = 0.0
+    if reorient:
+        # Pass through the authored lateral strides instead of directly
+        # mixing opposing thigh swings, which would cancel the stride.
+        var source := signf(travel) * _source_angle(magnitude)
+        # Left support is centred just after phase wrap in the right crossover.
+        # Ease it down to the floor before speed-based contact selection.
+        var lateral := smoothstep(86.0, 101.0, source) * (1.0 - smoothstep(110.0, 122.0, source))
+        var landing := absf(wrapf(phase - 0.02, -0.5, 0.5))
+        left_support_drop = 0.093 * lateral * (1.0 - smoothstep(0.065, 0.235, landing))
+        heading = fposmod(source, 360.0)
+        yaw = Quaternion(Vector3.UP, deg_to_rad(source - travel))
     var hi: int = Bank.HEADINGS.bsearch(heading, false)
     var lo := maxi(0, hi - 1)
     var next: float = 360.0 if hi == Bank.HEADINGS.size() else float(Bank.HEADINGS[hi])
@@ -72,6 +110,20 @@ func _window(angle: float, phase: float) -> void:
     b = (lo * PHASES + q) * FRAME
     c = (hi * PHASES + p) * FRAME
     d = (hi * PHASES + q) * FRAME
+    if reorient:
+        # Split the inverse yaw in rig space around the tilted torso.
+        # Chest, head and hands retain the sampled world orientation.
+        var half_turn := Quaternion.IDENTITY.slerp(yaw.inverse(), 0.5)
+        var waist := _sample_rotation(0)
+        var torso := (waist * _sample_rotation(8)).normalized()
+        torso_adjust = waist.inverse() * half_turn * waist
+        chest_adjust = torso.inverse() * half_turn * torso
+
+func _sample_rotation(i: int) -> Quaternion:
+    var first := _rotation(a+i).slerp(_rotation(b+i), along)
+    if across == 0.0:
+        return first.normalized()
+    return first.slerp(_rotation(c+i).slerp(_rotation(d+i), along), across).normalized()
 
 func _rotation(i: int) -> Quaternion:
     return Quaternion(data.decode_s16(i), data.decode_s16(i+2),
@@ -89,13 +141,19 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
     _window(angle, phase)
     var root := UPPER_BYTES + leg_offset * LEG_BYTES
     var i := index * 8 if index < 13 else root + 6 + (index-13) * 8
-    var rot := _rotation(a+i).slerp(_rotation(b+i), along).slerp(
-        _rotation(c+i).slerp(_rotation(d+i), along), across).normalized()
+    var rot := _sample_rotation(i)
     var offset := Vector3.ZERO
     if index == 0:
         offset = _waist(a+root).lerp(_waist(b+root), along).lerp(
             _waist(c+root).lerp(_waist(d+root), along), across)
+        if reorient:
+            rot = (yaw * rot).normalized()
+            offset = yaw * offset
         offset.y += floor_bias
+    elif reorient and index == 1:
+        rot = (torso_adjust * rot).normalized()
+    elif reorient and index == 2:
+        rot = (chest_adjust * rot).normalized()
     return {"rotation": rot, "position": offset, "scale": Vector3.ONE}
 
 # Hold the contact point, never a world shoe orientation. Use the actual
@@ -107,6 +165,10 @@ func support(side: int, point: Vector3, gap: float, root: Vector3,
     # The lateral bank has a second low point while the foot is crossing.
     # Separate it from a plant using the unsolved trajectory. Combine local
     # motion with velocity so extra render frames don't look like stops.
+    if side == 0 and left_support_drop > 0.0:
+        var drop := minf(maxf(0.0, gap), left_support_drop)
+        point.y -= drop
+        gap -= drop
     var local := point-root
     if previous_local[side].is_finite() and delta > 0.0001:
         var rate := (local-previous_local[side])/delta+velocity
