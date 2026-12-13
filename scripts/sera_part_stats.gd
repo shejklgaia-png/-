@@ -139,6 +139,8 @@ static func weight_percent_for(selected: Dictionary) -> float:
                 HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))):
             continue
         var set_id: String = HandRules.effective(selected, slot)
+        if slot == "weapon_r" and set_id == HandRules.UNAVAILABLE:
+            continue
         var profiles: Dictionary = PROFILES[slot]
         var profile: Dictionary = profiles.get(set_id, profiles["A"])
         total += float(WEIGHT_SHARES[slot]) * float(profile.get("weight_pct", 100.0))
@@ -163,6 +165,8 @@ static func build(selected: Dictionary) -> Dictionary:
             stats["charge_break"] = 0
             continue
         var set_id: String = HandRules.effective(selected, slot)
+        if slot == "weapon_r" and set_id == HandRules.UNAVAILABLE:
+            continue
         var options: Dictionary = PROFILES[slot]
         var part: Dictionary = options.get(set_id, options["A"])
         if BODY_SLOTS.has(slot):

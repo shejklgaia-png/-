@@ -778,7 +778,7 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
     # RUN already includes its sword-arm pose in the selected bank.
     # On WAIT, the native turn still uses the authored idle arm chain:
     # reproduce V111's wrist extension in rig space after target twist.
-    if not is_run:
+    if not is_run and rig.call("get_equipment_selection", "weapon_r") != "NONE":
         _present_v111_idle_blade(rig)
 
 # Standard A blade axis is local -Z. These idle references and conservative

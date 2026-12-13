@@ -2,6 +2,7 @@ extends RefCounted
 ## Read-only NEXUS total status. Body and equipped weapons share the
 ## same underlying combat profile, but have separate visual sections.
 ## Crafted affixes are not combat-effective yet and are not added here.
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
 
 static func _average(raw: Variant) -> float:
@@ -38,10 +39,11 @@ static func from_stats(stats: Dictionary,
     _add(candidates, "body", "ステップ速度",
         float(stats.get("step_speed_mult", 0.0)), "×")
     _add(candidates, "body", "ロック距離", float(stats.get("lock_range", 0.0)), "m")
-    _add(candidates, "body", "攻撃速度",
-        float(stats.get("attack_motion_speed_mult", 0.0)), "×")
-    _add(candidates, "body", "近接攻撃",
-        float(stats.get("attack_mult", 0.0)), "×")
+    if not HandRules.is_weapon_arm(selected):
+        _add(candidates, "body", "攻撃速度",
+            float(stats.get("attack_motion_speed_mult", 0.0)), "×")
+        _add(candidates, "body", "近接攻撃",
+            float(stats.get("attack_mult", 0.0)), "×")
     _add(candidates, "body", "EN回復",
         float(stats.get("en_recovery_per_second", 0.0)), "EN/s")
     _add(candidates, "body", "追尾",
@@ -61,7 +63,8 @@ static func from_stats(stats: Dictionary,
         _average(stats.get("attack_energy", [])), "EN")
 
     # WEAPON DEFENSE / ASSIST: hide left-hand status for two-hand Katana K.
-    var has_left_weapon: bool = str(selected.get("weapon_r", "")) != "K"
+    var has_left_weapon: bool = HandRules.left_hand_available(selected) and (
+        str(selected.get("weapon_r", "")) != "K")
     if has_left_weapon:
         _add(candidates, "weapon", "バッシュダメージ",
             float(stats.get("bash_damage", 0.0)))

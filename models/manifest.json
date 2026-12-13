@@ -14,6 +14,61 @@
   },
   "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
   "native_parts": {
+    "H09": {
+      "blueprint": "H09",
+      "slot": "head",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "T07": {
+      "blueprint": "T07",
+      "slot": "torso",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "A07": {
+      "blueprint": "A07",
+      "slot": "arms",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "L08": {
+      "blueprint": "L08",
+      "slot": "legs",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "B05": {
+      "blueprint": "B05",
+      "slot": "booster",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
     "H08": {
       "blueprint": "H08",
       "slot": "head",

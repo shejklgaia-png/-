@@ -2308,6 +2308,9 @@ func _check_strike_contact() -> void:
 
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
+    # Equipment may change with a buffered follow-up still in flight.
+    if not _has_usable_right_weapon():
+        return {"applied_damage": 0, "body_damage": 0, "part_damage": 0.0, "broken": false}
     # A-type damage: one confirmed contact reduces common boss HP AND the
     # locked part's independent break gauge. The two powers are independent.
     var hp_before_hit: int = target_hp
@@ -2714,6 +2717,10 @@ func _input(event: InputEvent) -> void:
                 _end_drag(event.position)
         elif event is InputEventMouseMotion and mouse_down and not step_hud_mouse_press:
             _change_drag(event.position)
+
+func _has_usable_right_weapon() -> bool:
+    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) != "NONE"
+
 
 func _has_usable_left_weapon() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE"
@@ -3209,6 +3216,8 @@ func _step_motion_direction(world_direction: Vector3,
 # Kick sectors are projected SERA-right/left/back; travel stays screen-relative.
 # An unavailable kick consumes a reserved lateral gesture (never STEP).
 func _request_combo_side_kick(flick: Vector2) -> bool:
+    if not _has_usable_right_weapon():
+        return false
     # _end_drag calls this only for a kick gesture latched during _begin_drag.
     # The 0.65s follow-up window must be checked on touch-down, NOT again on
     # release: a valid flick may outlast the remaining window by up to 0.24s.
@@ -3244,6 +3253,8 @@ func _request_combo_side_kick(flick: Vector2) -> bool:
 
 func _launch_combo_side_kick(flick: Vector2, side: int,
         accepted_world_direction: Vector3 = Vector3.ZERO) -> bool:
+    if not _has_usable_right_weapon():
+        return false
     if side == 2:
         var launched: bool = (_start_back_somersault()
             if _distance_to_attack_target_surface(player.position) <= BASH_REACH
@@ -3898,6 +3909,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
 
 func _start_attack() -> bool:
+    if not _has_usable_right_weapon():
+        return false
     # True means this tap was accepted, not necessarily that a hit connected.
     # Keyboard callers ignore the return value; only touch release uses it
     # to prevent false ripple feedback during guard, damage or approach.
@@ -4184,6 +4197,8 @@ func _melee3_flick_cancel_time() -> float:
 
 
 func _start_strike(stage: int = 0) -> void:
+    if not _has_usable_right_weapon():
+        return
     var next_stage: int = clampi(stage, 0, _strike_stage_count() - 1)
     var costs: Array = part_stats.get("attack_energy", [0.0, 0.0, 0.0])
     if not _spend_energy(float(costs[next_stage])):
@@ -5107,6 +5122,8 @@ func _touch_to_lock_forward(origin_screen: Vector2) -> Vector2:
 # windows; readiness comes from exactly the same state gates as input.
 # Icons indicate the next ACCEPTED action, not just the current animation.
 func _combo_normal_attack_ready() -> bool:
+    if not _has_usable_right_weapon():
+        return false
     if guard_active or damage_reaction_active or landing_active \
             or back_somersault_active or step_active or rig == null \
             or not bool(rig.get("loading_ok")):
@@ -5122,6 +5139,8 @@ func _combo_normal_attack_ready() -> bool:
 
 
 func _combo_flick_attack_ready() -> bool:
+    if not _has_usable_right_weapon():
+        return false
     if guard_active or damage_reaction_active or landing_active \
             or back_somersault_active or step_active or rig == null \
             or not bool(rig.get("loading_ok")):

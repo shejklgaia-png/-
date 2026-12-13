@@ -115,7 +115,7 @@ func _read_slot(slot: int) -> Dictionary:
         data.get("crafted_items", []))
     data["craft_serials"] = _sanitize_craft_serials(
         data.get("craft_serials", {}), data["crafted_items"])
-    _issue_d02_inventory(data)
+    _issue_field_inventory(data)
     data["equipped_crafted"] = _sanitize_crafted_selection(
         data.get("equipped_crafted", {}), data["crafted_items"])
     return data
@@ -178,13 +178,18 @@ func _sanitize_craft_serials(raw: Variant, items: Array) -> Dictionary:
 # One field-issued copy per profile (legacy and new). Respect a full
 # category without deleting gear; the pending piece is issued on a later load.
 # Flag issuance per blueprint, so salvaging an issued item never remints it.
-func _issue_d02_inventory(data: Dictionary) -> void:
+func _issue_field_inventory(data: Dictionary) -> void:
+    _issue_inventory(data, PrototypeCatalog.FIELD_ISSUE_D02, "d02_inventory_issued")
+    _issue_inventory(data, PrototypeCatalog.FIELD_ISSUE_VESPA, "vespa_inventory_issued")
+
+
+func _issue_inventory(data: Dictionary, blueprints: Array, key: String) -> void:
     var issued: Dictionary = {}
-    var saved: Variant = data.get("d02_inventory_issued", {})
+    var saved: Variant = data.get(key, {})
     var items: Array = data.get("crafted_items", [])
     var serials: Dictionary = _sanitize_craft_serials(
         data.get("craft_serials", {}), items)
-    for raw_id in PrototypeCatalog.FIELD_ISSUE_D02:
+    for raw_id in blueprints:
         var id: String = str(raw_id)
         if saved is Dictionary and bool(saved.get(id, false)):
             issued[id] = true
@@ -206,7 +211,7 @@ func _issue_d02_inventory(data: Dictionary) -> void:
         issued[id] = true
     data["crafted_items"] = items
     data["craft_serials"] = serials
-    data["d02_inventory_issued"] = issued
+    data[key] = issued
 
 
 func _sanitize_crafted_selection(raw: Variant, items: Array) -> Dictionary:
@@ -278,7 +283,7 @@ func _new_document(slot: int) -> Dictionary:
         "crafted_items": [], "craft_serials": {},
         "equipped_crafted": {}, "equipment_paint": {}
     }
-    _issue_d02_inventory(document)
+    _issue_field_inventory(document)
     if validation_mode:
         document["validation"] = ValidationEconomy.initial_state()
         document["scrap_recovery_targets"] = {"bittaran":{"family":"scrap","gear":""}}
@@ -717,7 +722,7 @@ func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
         current.get("crafted_items", []))
     current["craft_serials"] = _sanitize_craft_serials(
         current.get("craft_serials", {}), current["crafted_items"])
-    _issue_d02_inventory(current)
+    _issue_field_inventory(current)
     current["equipped_crafted"] = _sanitize_crafted_selection(
         current.get("equipped_crafted", {}), current["crafted_items"])
     return current
