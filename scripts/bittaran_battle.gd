@@ -134,6 +134,7 @@ const HEAD_TRACK_COLLISION_RELEASE_HOLD_SECONDS: float = 0.12
 var bittaran_rig: Node3D
 var bittaran_railgun: Node3D
 var bittaran_visual_r5: Node3D
+var bittaran_r5_load_stage: String = "SCENE"
 var bittaran_r5_pose := BittaranR5Pose.new()
 var bittaran_ai: RefCounted
 var bittaran_foot_ik: RefCounted
@@ -262,7 +263,7 @@ func _ready() -> void:
     # Device-side witness: labels the ACTUALLY attached renderer, not just
     # the repository version. Absence means the pre-R5 scene is still open.
     boss_name_label.text = NAME_TEXT + ("  [R5]" if bittaran_visual_r5 != null
-        else "  [R5 読込エラー]")
+        else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]")
     print("SERA_BITTARAN_RENDERER: ", "R5" if bittaran_visual_r5 != null else "fallback")
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
@@ -687,6 +688,7 @@ func _build_target() -> void:
         ink.name = "ViewEdges"
         bittaran_visual_r5.add_child(ink)
     else:
+        bittaran_r5_load_stage = str(bittaran_visual_r5.get("load_stage"))
         push_error("Bittaran R5 visual unavailable; preserving the source rig")
         bittaran_visual_r5.queue_free()
         bittaran_visual_r5 = null
