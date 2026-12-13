@@ -6,7 +6,10 @@ extends Node3D
 # Committed native scene generated from the approved GLB. The editor's
 # local import cache is not distributed by GitSync and isn't a runtime prerequisite.
 const SCENE: PackedScene = preload("res://models/bosses/bittaran_r5_runtime.scn")
-const SOURCE_SHA256 := "3a3a1d5c7bafb3302d4530407d246092f98f1386ca99eda4fc22ef71341afd8e"
+const SOURCE_SHA256 := "8a621352eb2235f3ce4874df3b25ffcc079fc57cc7a88d88bb7ac99fe6fecea3"
+# The trial changes the render mesh, not gameplay. Grounding and strike
+# AABBs use the original R5 samples in the same animated joint spaces.
+const STRIKE_REFERENCE := preload("res://models/bosses/bittaran_r5_strike_reference.res")
 const LEG_SUFFIX := {"fl":"Front_L", "fr":"Front_R", "rl":"Rear_L", "rr":"Rear_R"}
 const REPEATING := ["Idle", "Approach", "Turn", "Turn_R"]
 const COVER_CLIP := "R5_CoverPreview"
@@ -125,7 +128,9 @@ func _bind(label: String) -> bool:
             _triangles += floori(count / 3.0)
             for v in verts:
                 distinct[part.transform * v] = true
-    _points[joint] = PackedVector3Array(distinct.keys())
+    var strike_points: Dictionary = STRIKE_REFERENCE.get_meta("points")
+    _points[joint] = (strike_points[label] if strike_points.has(label)
+        else PackedVector3Array(distinct.keys()))
     return true
 
 func marker(label: String) -> Node3D:
