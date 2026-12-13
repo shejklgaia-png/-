@@ -1864,10 +1864,12 @@ func _apply_adaptive_run_pose() -> void:
             continue
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
-func _plant_r176_support() -> void:
-    var heading := fposmod(rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y)), 360.0)
-    if heading <= 229.0 or heading >= 270.0 or v107.transition != 0 or combat_paused \
-            or blending_for < blend_duration or v107.speed_ratio < 0.80:
+func _plant_r176_support(delta: float) -> void:
+    if v107.transition != 0 or combat_paused or not _standard_ankle_contact_enabled():
+        v107.run176.release()
+        return
+    var floor_targets := _standard_brake_ankle_y()
+    if floor_targets.size() != 2:
         v107.run176.release()
         return
     for chain in _leg_hinge_constraints:
@@ -1877,9 +1879,10 @@ func _plant_r176_support() -> void:
         if not is_instance_valid(foot):
             continue
         var side := 0 if foot.name == &"Foot_L" else 1
-        var goal := v107.run176.anchor(side, heading, clip_time, foot.global_transform)
-        if goal.origin.is_equal_approx(foot.global_position):
-            continue
+        var goal: Transform3D = foot.global_transform
+        goal.origin.y = v107.standard_stride_y(goal.origin.y,floor_targets[side])
+        goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
+            global_position,v107.velocity,delta)
         _solve_v107_standard_foot(foot, goal)
 
 func _apply_native_r71_ankle_correction() -> void:
@@ -2091,9 +2094,12 @@ func set_moving(moving: bool, boosting: bool = false,
             moving = false
         elif bird_transitions.transition != 0:
             moving = true
-    if _v107_allowed() and not boosting and v107.transition != 0:
+    if _v107_allowed() and not boosting and (v107.transition != 0 or (
+            _standard_ankle_contact_enabled() and v107.requested and current_clip in RUN_CLIPS)):
         # STOP remains visually active after physical velocity reaches zero.
         # A resumed input selects START; all combat/boost paths still override.
+        # A held reversal can cross zero speed for exactly one physics
+        # tick. Do not enter WAIT and reset the sampled phase on that tick.
         moving = true
     # Boosting includes the old 0.50s visual grace. Actual BOOST is passed
     # separately so reusing its pose for heavy SLIDE never enables BOOST FX.
@@ -2801,7 +2807,14 @@ func _process(delta: float) -> void:
             var run_update: Dictionary = _smooth_visual_direction(
                 run_direction_smoothed, run_direction_target, delta,
                 RUN_DIRECTION_BLEND_SECONDS, run_turn_sign)
-            run_direction_smoothed = run_update["heading"]
+            if _standard_ankle_contact_enabled() and v107.run176.active:
+                # Avoid skipping entire heading sectors at a reversal.
+                # Only the visual sample is rate limited.
+                var limit: float = deg_to_rad(540.0)*maxf(0.0,delta)
+                var turn: float = run_direction_smoothed.angle_to(run_update["heading"])
+                run_direction_smoothed = run_direction_smoothed.rotated(clampf(turn,-limit,limit)).normalized()
+            else:
+                run_direction_smoothed = run_update["heading"]
             run_turn_sign = run_update["turn_sign"]
             var heading: Vector2 = _run_heading_from_weights()
             # The posture change, body yaw and authored RUN gait now share
@@ -2921,7 +2934,7 @@ func _process(delta: float) -> void:
             standard_turning = was_turning or v107.turn_stage != 0
             if current_clip in RUN_CLIPS and v107.run176.active:
                 # Use the final visual yaw, then emit contacts only once.
-                _plant_r176_support()
+                _plant_r176_support(delta)
                 if v107.transition == 0 and not standard_contact_policy:
                     _update_foot_contacts(delta)
             else:
@@ -3249,10 +3262,44 @@ func _solve_v107_standard_foot(foot: Node3D, goal: Transform3D) -> bool:
         var reference: Quaternion = (source*_leg_axis_twist(source,axis).inverse()).normalized()
         var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
         var ankle: Quaternion = _standard_ankle_bind(foot)
+        if _standard_ankle_contact_enabled():
+            goal.origin = _standard_reachable_goal(thigh,knee,foot,goal.origin)
         _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
         foot.quaternion = ankle
         return true
     return false
+
+# Use the horizontal part of the reach budget for stride adaptation.
+# A distant XZ goal must not drag the pelvis down or fold the knee back
+# through the hip. Blend into the limit before reaching full extension.
+func _standard_reachable_goal(hip: Node3D, knee: Node3D, foot: Node3D, point: Vector3) -> Vector3:
+    var upper := knee.position.length()
+    var lower := foot.position.length()
+    var offset := point-hip.global_position
+    var planar := Vector2(offset.x,offset.z)
+    var min_sq := upper*upper+lower*lower+2.0*upper*lower*cos(deg_to_rad(128.0))
+    var side := "L" if foot.name == &"Foot_L" else "R"
+    var soles: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    var wearer := get_parent_node_3d()
+    if not soles.has(side) or wearer == null or absf(wearer.global_position.y) > 0.05:
+        return point
+    var floor_y := EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-float(soles[side])
+    # A smooth lower bound on hip-to-ankle drop keeps a trailing leg from
+    # snapping through the folded singularity when it passes under the hip.
+    var drop := maxf(0.235,sqrt(min_sq)-0.82*planar.length_squared())
+    # Preserve the initial lift of a transfer even at the bottom of a
+    # crouch. A height limit must never turn it into a planted slide.
+    var clearance := clampf(point.y-floor_y,0.0,0.055)
+    offset.y = maxf(floor_y+clearance-hip.global_position.y,minf(-drop,offset.y))
+    var reach := upper+lower-0.014
+    var radius := sqrt(maxf(0.0,reach*reach-offset.y*offset.y))
+    var span := minf(0.045,radius)
+    var length := planar.length()
+    if span > 0.0001 and length > radius-span:
+        planar *= (radius-span+span*tanh((length-radius+span)/span))/length
+    elif radius <= 0.0001:
+        planar = Vector2.ZERO
+    return hip.global_position+Vector3(planar.x,offset.y,planar.y)
 
 # This contract applies only to ordinary Standard gameplay locomotion.
 # Equipment display, attack, dodge, boost, bird and slide are excluded.
@@ -3291,32 +3338,28 @@ func _lock_standard_locomotion_ankles() -> void:
         if is_instance_valid(foot):
             foot.quaternion = _standard_ankle_bind(foot)
 
-# A planted shoe must cancel BOTH pitch and roll of the shin so its
-# sole stays horizontal. The previous X-only correction left the sole
-# tilted in a wide stance. Use the bind-foot transverse axis for heading;
-# never use movement direction or a stored world yaw. Swing stays bind
-# because a zero contact weight returns before the leveling correction.
+# Remove the minimum tilt needed to make the sole horizontal, without
+# copying movement yaw or dividing by the length of a projected lateral
+# axis. An airborne boot retains its bind orientation at full clearance.
 func _standard_level_ankle(foot: Node3D, weight: float) -> void:
     var bind: Quaternion = _standard_ankle_bind(foot)
     foot.quaternion = bind
     if weight <= 0.0:
         return
     var neutral: Basis = foot.global_basis.orthonormalized()
-    var lateral: Vector3 = neutral.x
-    lateral.y = 0.0
-    if lateral.length_squared() < 0.000001:
-        var forward: Vector3 = -neutral.z
-        forward.y = 0.0
-        lateral = forward.cross(Vector3.UP)
-    if lateral.length_squared() < 0.000001:
-        return
-    lateral = lateral.normalized()
-    var flat := Basis(lateral, Vector3.UP, lateral.cross(Vector3.UP))
+    var flat := Basis(Quaternion(neutral.y,Vector3.UP))*neutral
     var parent: Node3D = foot.get_parent_node_3d()
     if parent == null:
         return
     var local: Quaternion = (parent.global_basis.orthonormalized().inverse()*flat).get_rotation_quaternion()
     foot.quaternion = bind.slerp(local,weight).normalized()
+
+# Use a reachable footprint for both the sampled WAIT and the planners.
+# The old rear ankle lies well behind the maximum grounded reach once
+# the tilted boot is made horizontal. Keep the stance and its handedness.
+func _standard_stance_point(hip: Vector3, ankle: Vector3) -> Vector3:
+    var flat := Vector2(ankle.x-hip.x,ankle.z-hip.z).limit_length(0.32)
+    return Vector3(hip.x+flat.x,ankle.y,hip.z+flat.y)
 
 # WAIT and the turn planner use a common baseline: the original ankle
 # pivot plus its flat sole offset. Do not first ground the tilted bind
@@ -3340,6 +3383,18 @@ func _align_standard_idle_baseline(weight: float = 1.0) -> bool:
     if is_inf(lowest) or is_nan(lowest):
         return false
     position.y += (EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-lowest)*clampf(weight,0.0,1.0)
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var foot: Node3D = chain[5]
+        var hip: Node3D = chain[0]
+        if not is_instance_valid(foot):
+            continue
+        var side: String = "L" if foot.name == &"Foot_L" else "R"
+        var goal: Transform3D = foot.global_transform
+        goal.origin = _standard_stance_point(hip.global_position,goal.origin)
+        goal.origin.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y-float(offsets[side])
+        _solve_v107_standard_foot(foot,goal)
     return true
 
 # Evaluate a fixed-length Standard leg in its legal local parameter space:
@@ -3475,6 +3530,16 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         var index: int = 0 if side == "L" else 1
         if has_plan and not force_idle:
             weight = lerpf(weight,clampf(planned_contact[index],0.0,1.0),clampf(planned_mix[index],0.0,1.0))
+        # A low pivot has too little room for the full neutral boot to
+        # rotate. Reserve clearance while rolling off and before touchdown.
+        var tilt: float = foot.global_basis.y.angle_to(Vector3.UP)
+        var available: float = maxf(0.0,flat_gap-0.006)
+        var roll: float = available / maxf(0.001,0.45*tilt)
+        # A has a longer toe than the two modular shoes.
+        var release := (smoothstep(0.21,0.40,available) if standard_ankle_floor_set == "A"
+            else smoothstep(0.12,0.35,available))
+        var free: float = lerpf(minf(roll,1.0),1.0,release)
+        weight = maxf(weight,1.0-minf(free,smoothstep(0.0,0.12,available)))
         standard_ankle_contact_weights[index] = weight
         _standard_level_ankle(foot,weight)
     var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
@@ -3652,8 +3717,11 @@ func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternio
     var current: float = wrapf(2.0 * atan2(knee_reference.x, knee_reference.w), -PI, PI)
     var plus: float = wrapf(phase + arc - current, -PI, PI)
     var minus: float = wrapf(phase - arc - current, -PI, PI)
-    # Keep the source bend branch rather than inventing a new knee direction.
-    var angle: float = current + (plus if absf(plus) <= absf(minus) else minus)
+    # Standard travel always bends toward the same side of full extension.
+    # Other rigs and clips retain the branch closest to the source.
+    var angle: float = phase - arc
+    if bool(chain[6]) or not _standard_ankle_contact_enabled():
+        angle = current + (plus if absf(plus) <= absf(minus) else minus)
     var hinge := Quaternion(Vector3.RIGHT, angle)
     var endpoint: Vector3 = upper + knee_bind * (hinge * lower)
     if endpoint.length_squared() < 0.000001:

@@ -22,6 +22,7 @@ var c := 0
 var d := 0
 var across := 0.0
 var along := 0.0
+var previous_local: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var planted := [false, false]
 var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
@@ -43,6 +44,8 @@ func select_legs(legs: String, floor_y: float) -> void:
     active = offset >= 0 and not data.is_empty()
 
 func release() -> void:
+    previous_local[0] = Vector3.INF
+    previous_local[1] = Vector3.INF
     planted[0] = false
     planted[1] = false
 
@@ -95,24 +98,33 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
         offset.y += floor_bias
     return {"rotation": rot, "position": offset, "scale": Vector3.ONE}
 
-# The bake contains the alternating transfer. Only the world anchor needs
-# live actor displacement. Ease out before lift and bound corrections on cuts.
-func anchor(side: int, heading: float, phase: float, current: Transform3D) -> Transform3D:
-    var sector := smoothstep(229.0, 244.0, heading) * (1.0 - smoothstep(257.0, 270.0, heading))
-    var lateral := smoothstep(234.0, 267.0, heading)
-    var mid := lerpf(0.222, -0.20, lateral) if side == 0 else lerpf(0.73, 0.414, lateral)
-    var gap := absf(wrapf(phase - mid, -0.5, 0.5))
-    if sector <= 0.23 or gap >= 0.315:
+# Hold the contact point, never a world shoe orientation. Use the actual
+# floor-relative height rather than a fixed phase specific to one sector.
+# An abrupt change of direction or a collision can move the nominal ankle
+# outside its reach. Let the anchor yield, then fade out with the lift.
+func support(side: int, point: Vector3, gap: float, root: Vector3,
+        velocity: Vector3, delta: float) -> Vector3:
+    # The lateral bank has a second low point while the foot is crossing.
+    # Separate it from a plant using the unsolved trajectory. Combine local
+    # motion with velocity so extra render frames don't look like stops.
+    var local := point-root
+    if previous_local[side].is_finite() and delta > 0.0001:
+        var rate := (local-previous_local[side])/delta+velocity
+        var travel := Vector2(rate.x,rate.z).length()
+        var lift := 0.038*smoothstep(2.2,5.8,travel)*(1.0-smoothstep(0.015,0.08,gap))
+        point.y += lift
+        gap += lift
+    previous_local[side] = local
+    if gap >= 0.075:
         planted[side] = false
-        return current
+        return point
     if not planted[side]:
-        if gap >= 0.13:
-            return current
-        anchors[side] = current.origin
+        if gap > 0.004:
+            return point
+        anchors[side] = point
         planted[side] = true
-    var weight := smoothstep(0.23, 0.97, sector) * (1.0 - smoothstep(0.143, 0.315, gap))
-    var shift := anchors[side] - current.origin
+    var shift := anchors[side]-point
     shift.y = 0.0
-    # A planted ankle has a position target only. Its heading follows the
-    # constrained leg, not a world-space orientation captured on contact.
-    return Transform3D(current.basis, current.origin + shift.limit_length(0.115) * weight)
+    shift = shift.limit_length(0.17)
+    anchors[side] = point+shift
+    return point+shift*(1.0-smoothstep(0.005,0.075,gap))
