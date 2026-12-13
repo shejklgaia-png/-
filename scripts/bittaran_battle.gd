@@ -398,7 +398,7 @@ func _debug_leg_button_at(position: Vector2) -> String:
 
 
 ## Fracture only this limb's independent gauge, preserving actual common
-## boss HP, predictive SP, player guard and recorded sword hit counters.
+## boss HP, player guard and recorded sword hit counters.
 ## Delegate the resulting collapse to exactly the real combat down handler.
 func _debug_break_leg(id: String) -> bool:
     if SeraSave.validation_mode:
