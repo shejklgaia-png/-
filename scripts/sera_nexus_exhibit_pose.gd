@@ -17,6 +17,16 @@ const UPPER := {
     "Waist": Quaternion(0.152123377, 0.0, 0.0, 0.988361537),
 }
 
+# The visible WHT and R07 soles are horizontal with this common stance.
+const WHT_R07_LEG_ROTATIONS := {
+    "Foot_L": Quaternion(-0.003207487, 0.010532060, 0.084827043, 0.996334851),
+    "Foot_R": Quaternion(-0.003207489, -0.010532060, -0.084827043, 0.996334851),
+    "LowerLeg_L": Quaternion(0.108866878, 0.0, 0.0, 0.994056344),
+    "LowerLeg_R": Quaternion(0.108866878, 0.0, 0.0, 0.994056344),
+    "Thigh_L": Quaternion(-0.264244825, 0.127915218, -0.090082206, 0.951681435),
+    "Thigh_R": Quaternion(-0.264244825, -0.127915218, 0.090082206, 0.951681435),
+}
+
 const LEGS := {
     "A": {
         "stand_offset_y": 0.069836408,
@@ -75,13 +85,11 @@ const LEGS := {
     },
     "WHT": {
         "stand_offset_y": 0.099831901,
-        "rotations": {
-            "Foot_L": Quaternion(-0.003207487, 0.010532060, 0.084827043, 0.996334851),
-            "Foot_R": Quaternion(-0.003207489, -0.010532060, -0.084827043, 0.996334851),
-            "LowerLeg_L": Quaternion(0.108866878, 0.0, 0.0, 0.994056344),
-            "LowerLeg_R": Quaternion(0.108866878, 0.0, 0.0, 0.994056344),
-            "Thigh_L": Quaternion(-0.264244825, 0.127915218, -0.090082206, 0.951681435),
-            "Thigh_R": Quaternion(-0.264244825, -0.127915218, 0.090082206, 0.951681435),
-        },
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "R07": {
+        # Measured -0.06650683m in rig space × 1.35; stand top is +0.01m.
+        "stand_offset_y": 0.099784224,
+        "rotations": WHT_R07_LEG_ROTATIONS,
     },
 }

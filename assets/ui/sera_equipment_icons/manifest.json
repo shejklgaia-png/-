@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 24,
+  "count": 25,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -705,12 +705,12 @@
       "rig_set": "R07",
       "source_model": "models/modular/r07_fit.glb",
       "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "capture": "Godot GL Compatibility offscreen NEXUS pose / 4x + mesh ID and convex reconstruction",
+      "capture": "Godot GL Compatibility native size / H02 framing / real B06 or T08 split mesh",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T08.png",
           "size": 82,
-          "png_sha256": "71008ca0359038e27544e6d4f0c0487e756929ec2b68b223314a41d98a5fa2d0",
+          "png_sha256": "19bdbebf661eee02b2024d959475d3a484e8a3d4779222fe0b553871748e27a4",
           "outline": {
             "inner": 1,
             "outer": 1.25,
@@ -721,7 +721,7 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T08.png",
           "size": 96,
-          "png_sha256": "bd4012657f62ed636878d37cfd3b6b9b28e4565543084926961f0e22686611fd",
+          "png_sha256": "0111b16424fc07a7f1192ddf14bc345bd97fcdc5720e8ebf7ab873bfdba1978b",
           "outline": {
             "inner": 1,
             "outer": 1.5,
@@ -730,7 +730,7 @@
           }
         }
       },
-      "png_sha256": "8b145ea9b8c4e08a550a84a471b92a8878bcde8b4b7324c5563999cd48d357fe"
+      "png_sha256": "89802d03e245d81d3214e52ecf7bc9c6d69cc02c1147f2c7bcb76fa4fb23fb7a"
     },
     "A08": {
       "name": "R07 Fit 両腕",
@@ -797,6 +797,39 @@
         }
       },
       "png_sha256": "5427173c8e768f660ac2d8c9252b4fdb4edd6afddab92c8edb1f0f0f6f1a968a"
+    },
+    "B06": {
+      "name": "R07 Fit バックパック",
+      "slot": "booster",
+      "rig_set": "R07",
+      "source_model": "models/modular/r07_fit_split.glb",
+      "source_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "capture": "Godot GL Compatibility native size / H02 framing / real B06 or T08 split mesh",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B06.png",
+          "size": 82,
+          "png_sha256": "0275b036e8283d34cd9e417f4584e4bc4e723002cdd282a862a54cd2bc43d4cd",
+          "outline": {
+            "inner": 1,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B06.png",
+          "size": 96,
+          "png_sha256": "6d4e592ae8b2ef8bb1f29d5ecc945af1e24cde397a678a0e31e292328977c8ec",
+          "outline": {
+            "inner": 1,
+            "outer": 1.5,
+            "convex": 1,
+            "seam": 1
+          }
+        }
+      },
+      "png_sha256": "6d27f6ba286f0311a1f834415f1de8c30a2fa051bb4ec1d9446b899f5c4c244e"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

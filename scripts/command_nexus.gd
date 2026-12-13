@@ -4446,7 +4446,7 @@ func _sync_customization_row_selection() -> void:
 
 
 func _default_part_name(slot: String, model: String) -> String:
-    for id in PrototypeCatalog.ORDER:
+    for id in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
         if str(spec.get("slot", "")) == slot and (
                 str(spec.get("rig_set", "")) == model):
@@ -4600,7 +4600,7 @@ func _show_customization_part_picker(slot: String) -> void:
     var hand_fit := {"arms": str(sera_display_rig.call("get_equipment_selection", "arms"))}
     if slot == "weapon_r" and not HandRules.left_hand_available(hand_fit):
         customize_part_picker_title.text += " / 片手武器のみ"
-    for id in PrototypeCatalog.ORDER:
+    for id in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
         if str(spec.get("slot", "")) != slot or PrototypeCatalog.FIELD_ISSUE.has(id):
             continue
@@ -4608,7 +4608,7 @@ func _show_customization_part_picker(slot: String) -> void:
             continue
         _append_customization_choice("model:" + str(id),
             str(spec.get("name", "")), str(id), "")
-    for item in SeraSave.get_owned_prototypes(slot):
+    for item in SeraSave.get_visible_owned_prototypes(slot):
         var uid: String = str(item.get("uid", ""))
         var blueprint: String = str(item.get("blueprint", ""))
         var item_spec: Dictionary = PrototypeCatalog.spec(blueprint)
@@ -5087,7 +5087,7 @@ func _refresh_customization_part_stats(slot: String) -> void:
         if not uid.is_empty():
             # Individually crafted affixes belong only to their UID, not to
             # other items sharing a model; display is not combat integration.
-            for item in SeraSave.get_owned_prototypes(slot):
+            for item in SeraSave.get_visible_owned_prototypes(slot):
                 if str(item.get("uid", "")) != uid:
                     continue
                 for effect in CraftAffixes.sanitize(item.get("affixes", [])):
@@ -5122,7 +5122,7 @@ func _equipped_part_blueprint(slot: String) -> String:
     var model: String = "A"
     if sera_display_rig != null:
         model = str(sera_display_rig.call("get_equipment_selection", slot))
-    for candidate in PrototypeCatalog.ORDER:
+    for candidate in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(candidate))
         if str(spec.get("slot", "")) == slot and (
                 str(spec.get("rig_set", "")) == model):
@@ -6217,7 +6217,7 @@ func _archive_view_set_category(value: int) -> void:
             archive_view_entries.append({"id":"CRATE", "name":"クレート / CRATE"})
             archive_view_entries.append({"id":"BITTARAN", "name":"ビットタラン / BITTARAN"})
         1:
-            for id in PrototypeCatalog.ORDER:
+            for id in PrototypeCatalog.selectable_order(false):
                 var spec: Dictionary = PrototypeCatalog.spec(str(id))
                 archive_view_entries.append({"id":str(id), "name":str(id)+"  "+str(spec.get("name", id))})
         2:

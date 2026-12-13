@@ -7,14 +7,14 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
-    "R07": "res://models/modular/r07_fit.glb",
+    "R07": "res://models/modular/r07_fit_split.glb",
 }
 const REQUIRED := {
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
     "VSP": ["head", "torso", "arms", "legs", "booster"],
-    "R07": ["head", "torso", "arms", "legs"],
+    "R07": ["head", "torso", "arms", "legs", "booster"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)

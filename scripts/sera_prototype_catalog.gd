@@ -5,11 +5,13 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "B01", "B02", "B03", "B04", "B05", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "B01", "B02", "B03", "B04", "B05", "B06", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
 const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
+# Archived identities must remain valid for existing save data and serials.
+const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "B01", "B02", "HBT01", "LBT01", "WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
     "H01": {"name": "標準頭部", "slot": "head",
@@ -153,6 +155,9 @@ const PROTOTYPES = {
     "L09": {"name": "R07 Fit 腰・脚", "slot": "legs",
         "rig_set": "R07", "source_model": "models/modular/r07_fit.glb",
         "description": "独立換装可能な腰・脚の重装部位。"},
+    "B06": {"name": "R07 Fit バックパック", "slot": "booster",
+        "rig_set": "R07", "source_model": "models/modular/r07_fit_split.glb",
+        "description": "R07 Fitの背面中央ユニット。胴体とは独立して着脱可能。推進性能は標準型と共通。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},
@@ -169,6 +174,22 @@ static func order_for_mode(validation: bool) -> Array:
     if validation:
         result.append_array(VALIDATION_EXCLUSIVE_ORDER)
     return result
+
+static func is_retired(id: String) -> bool:
+    return RETIRED_BLUEPRINTS.has(id)
+
+static func selectable_order(validation: bool) -> Array:
+    return order_for_mode(validation).filter(func(id: String) -> bool:
+        return not is_retired(id))
+
+static func is_retired_set(slot: String, set_id: String) -> bool:
+    return (slot == "head" and set_id in ["A", "B", "C"]) or (
+        slot == "booster" and set_id in ["A", "B"])
+
+static func live_rig_set(slot: String, set_id: String) -> String:
+    if is_retired_set(slot, set_id):
+        return "WHT" if slot == "head" else "ARIA"
+    return set_id
 
 static func is_validation_exclusive(id: String) -> bool:
     return VALIDATION_EXCLUSIVE_ORDER.has(id)

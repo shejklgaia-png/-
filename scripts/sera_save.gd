@@ -128,7 +128,7 @@ func _sanitize_equipment(candidate: Variant, legacy: bool = false) -> Dictionary
             set_id = str(candidate.get(part, "A")).strip_edges().to_upper()
         if set_id.is_empty() or set_id.length() > 4:
             set_id = "A"
-        clean[part] = set_id
+        clean[part] = PrototypeCatalog.live_rig_set(part, set_id)
     # v1 (v191/v192): D=bird; C/FEET C=standard legs.
     # v2 (v193+): C=bird, D=standard legs. Never remap v2 values.
     if legacy and candidate is Dictionary:
@@ -200,7 +200,7 @@ func _issue_inventory(data: Dictionary, blueprints: Array, key: String) -> void:
         var slot: String = str(PrototypeCatalog.spec(id)["slot"])
         var owned_in_slot: int = 0
         for item in items:
-            if str(item["slot"]) == slot:
+            if str(item["slot"]) == slot and not PrototypeCatalog.is_retired(str(item["blueprint"])):
                 owned_in_slot += 1
         if owned_in_slot >= HANGER_LIMIT:
             continue
@@ -271,7 +271,7 @@ func _new_document(slot: int) -> Dictionary:
     var now: String = _timestamp()
     var gear: Dictionary = {}
     for part in EQUIPMENT_SLOTS:
-        gear[part] = "A"
+        gear[part] = PrototypeCatalog.live_rig_set(part, "A")
     var document: Dictionary = {
         "schema_version": SCHEMA_VERSION, "slot": slot,
         "created_at": now, "updated_at": now, "training_seconds": 0.0,
@@ -388,7 +388,7 @@ func set_scrap_recovery_plan(boss: String, plan: Array, goal: String = "", gear:
     updated["scrap_recovery_plans"] = plans
     if validation_mode and ScrapRecovery.GOALS.has(goal):
         var targets: Dictionary = _sanitize_recovery_targets(updated.get("scrap_recovery_targets",{}))
-        targets[boss] = {"family":goal,"gear":gear if ValidationEconomy.GEAR.has(gear) else ""}
+        targets[boss] = {"family":goal,"gear":gear if ValidationEconomy.GEAR.has(gear) and not PrototypeCatalog.is_retired(gear) else ""}
         updated["scrap_recovery_targets"] = targets
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot), updated):
@@ -403,7 +403,7 @@ func _sanitize_recovery_targets(raw: Variant) -> Dictionary:
             var entry: Variant = raw.get(boss,{})
             if entry is Dictionary and ScrapRecovery.GOALS.has(entry.get("family","")):
                 var gear: String = str(entry.get("gear",""))
-                targets[boss] = {"family":entry["family"],"gear":gear if ValidationEconomy.GEAR.has(gear) else ""}
+                targets[boss] = {"family":entry["family"],"gear":gear if ValidationEconomy.GEAR.has(gear) and not PrototypeCatalog.is_retired(gear) else ""}
     return targets
 
 func get_scrap_recovery_target(boss: String) -> Dictionary:
@@ -457,6 +457,10 @@ func get_owned_prototypes(slot: String = "") -> Array:
             result.append(item.duplicate(true))
     return result
 
+func get_visible_owned_prototypes(slot: String = "") -> Array:
+    return get_owned_prototypes(slot).filter(func(item: Dictionary) -> bool:
+        return not PrototypeCatalog.is_retired(str(item.get("blueprint", ""))))
+
 func set_prototype_mark(uid: String, mark: String, enabled: bool) -> bool:
     if _manual_save_busy:
         return false
@@ -494,7 +498,8 @@ func warehouse_discard_candidates(slot: String, junk_only: bool = false) -> Dict
     var candidates: Dictionary = {}
     for item in active_data.get("crafted_items", []):
         var uid: String = str(item.get("uid", ""))
-        if not uid.is_empty() and (slot.is_empty() or str(item.get("slot", "")) == slot) and (
+        if not uid.is_empty() and not PrototypeCatalog.is_retired(str(item.get("blueprint", ""))) and (
+                slot.is_empty() or str(item.get("slot", "")) == slot) and (
                 not junk_only or bool(item.get("junk", false))) and (
                 not bool(item.get("favorite", false)) and not equipped_ids.has(uid)):
             candidates[uid] = true
@@ -538,6 +543,8 @@ func get_equipped_prototype(slot: String) -> String:
     var chosen: Dictionary = _sanitize_crafted_selection(
         active_data.get("equipped_crafted", {}), get_owned_prototypes())
     var uid: String = str(chosen.get(slot, ""))
+    if PrototypeCatalog.is_retired(uid.get_slice("-", 0)):
+        return ""
     var set_id: String = str(PrototypeCatalog.spec(uid.get_slice("-", 0)).get("rig_set", "A"))
     return uid if HandRules.can_equip(working_equipment, slot, set_id) else ""
 
@@ -547,7 +554,7 @@ func craft_prototype(blueprint: String) -> String:
     # v511 is a testing-only, clearly marked no-material-cost craft. This
     # never grants materials or invents permanent economic recipes.
     if not _valid_slot(active_slot) or active_data.is_empty() or (
-            not PrototypeCatalog.valid(blueprint)):
+            not PrototypeCatalog.valid(blueprint) or PrototypeCatalog.is_retired(blueprint)):
         return ""
     if PrototypeCatalog.FIELD_ISSUE_D02.has(blueprint):
         return ""
@@ -572,7 +579,7 @@ func craft_prototype(blueprint: String) -> String:
     var slot_name: String = str(PrototypeCatalog.spec(blueprint)["slot"])
     var hanger_count: int = 0
     for item in items:
-        if str(item.get("slot", "")) == slot_name:
+        if str(item.get("slot", "")) == slot_name and not PrototypeCatalog.is_retired(str(item["blueprint"])):
             hanger_count += 1
     if hanger_count >= HANGER_LIMIT:
         return ""  # No UID / affixes minted when the category is full.
@@ -614,6 +621,8 @@ func equip_prototype(slot: String, uid: String) -> bool:
             return str(item["uid"]) == uid):
         return false
     var blueprint: String = uid.get_slice("-", 0)
+    if PrototypeCatalog.is_retired(blueprint):
+        return false
     var rig_set: String = str(PrototypeCatalog.spec(blueprint).get("rig_set", "A"))
     if not HandRules.can_equip(working_equipment, slot, rig_set):
         return false
@@ -822,7 +831,8 @@ func get_validation_state() -> Dictionary:
     return ValidationEconomy.initial_state()
 
 func can_validation_craft(blueprint: String) -> bool:
-    if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty():
+    if not validation_mode or not _valid_slot(active_slot) or active_data.is_empty() or (
+            PrototypeCatalog.is_retired(blueprint)):
         return false
     var recipe: Dictionary = ValidationEconomy.gear_recipe(blueprint)
     if recipe.is_empty() or not BaseMaterials.meets_requirements(get_material_inventory(),recipe["materials"]) or float(get_validation_state().get("ep",0.0)) < float(recipe["ep"]):

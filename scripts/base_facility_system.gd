@@ -2418,7 +2418,7 @@ func _sync_section_tabs() -> void:
                 terminal_code.text = "MATERIAL"
             "STORAGE":
                 terminal_code.text = ("ARCHIVE / 12" if warehouse_section == "materials"
-                    else "HANGAR / %03d" % SeraSave.get_owned_prototypes(warehouse_slot).size())
+                    else "HANGAR / %03d" % SeraSave.get_visible_owned_prototypes(warehouse_slot).size())
             _:
                 terminal_code.text = ""
         terminal_code.visible = get_viewport().get_visible_rect().size.x >= 460.0
@@ -2571,7 +2571,7 @@ func _recovery_set_family(family: String) -> void:
 
 func _recovery_cycle_gear(delta: int) -> void:
     var choices: Array = [""]
-    choices.append_array(PrototypeCatalog.order_for_mode(true))
+    choices.append_array(PrototypeCatalog.selectable_order(true))
     var index: int = choices.find(recovery_gear_goal)
     recovery_gear_goal = str(choices[posmod(index+delta,choices.size())])
     recovery_notice = "未保存"
@@ -3170,7 +3170,7 @@ func _recovery_view_open(view: String) -> void:
     _render_recovery()
 
 func _recovery_gear_pick(code: String) -> void:
-    recovery_gear_goal = code if RecoveryEconomy.GEAR.has(code) else ""
+    recovery_gear_goal = code if RecoveryEconomy.GEAR.has(code) and not PrototypeCatalog.is_retired(code) else ""
     recovery_notice = "未保存"
     _recovery_view_open("settings")
 
@@ -3987,7 +3987,7 @@ func _show_warehouse_equipment(grid: Control = null) -> void:
     if grid == null:
         return
     var entries: Array = []
-    var owned: Array = SeraSave.get_owned_prototypes(warehouse_slot)
+    var owned: Array = SeraSave.get_visible_owned_prototypes(warehouse_slot)
     for item in owned:
         var blueprint: String = str(item.get("blueprint", ""))
         var spec: Dictionary = PrototypeCatalog.spec(blueprint)
@@ -4055,7 +4055,7 @@ func _on_warehouse_entry_pressed(item: Dictionary) -> void:
 func _show_warehouse_item_detail(uid: String) -> void:
     # Window overlays STORAGE without replacing its fast virtual list.
     # Stats are calculated once for this actual UID by WarehouseDetailPopup.
-    var owned: Array = SeraSave.get_owned_prototypes(warehouse_slot)
+    var owned: Array = SeraSave.get_visible_owned_prototypes(warehouse_slot)
     for record in owned:
         var entry: Dictionary = record
         if str(entry.get("uid", "")) != uid:
@@ -4182,7 +4182,8 @@ func _select_craft_slot(slot: String) -> void:
     _show_prototype_catalog()
 
 func _select_prototype(blueprint: String) -> void:
-    if not PrototypeCatalog.valid(blueprint) or (not SeraSave.validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint)):
+    if not PrototypeCatalog.valid(blueprint) or PrototypeCatalog.is_retired(blueprint) or (
+            not SeraSave.validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint)):
         return
     selected_prototype = blueprint
     _confirm_selected_prototype()
@@ -4309,7 +4310,7 @@ func _show_resident_craft_grid(slot_id: String) -> Control:
     if cached != null:
         return cached
     var grid := _new_grid("PrototypeGrid", 1)
-    for bp in PrototypeCatalog.order_for_mode(SeraSave.validation_mode):
+    for bp in PrototypeCatalog.selectable_order(SeraSave.validation_mode):
         if PrototypeCatalog.FIELD_ISSUE_D02.has(bp):
             continue
         var id: String = str(bp)
@@ -4381,7 +4382,7 @@ func _show_resident_material_grid(inventory: Dictionary) -> Control:
 func _prewarm_card_pages(budget: Variant) -> void:
     # Hidden BASE boot only. No page selection, save writes or craft actions.
     var atlas_enabled: bool = preload("res://scripts/sera_graphics_settings.gd").get_enabled("compact_ui_atlas")
-    await IconAtlas.prewarm_card_icons(PrototypeCatalog.order_for_mode(SeraSave.validation_mode), budget, atlas_enabled)
+    await IconAtlas.prewarm_card_icons(PrototypeCatalog.selectable_order(SeraSave.validation_mode), budget, atlas_enabled)
     for slot in SeraSave.EQUIPMENT_SLOTS:
         _park_card_page(_show_resident_craft_grid(str(slot)))
         await budget.checkpoint("craft UI " + str(slot))
