@@ -526,7 +526,8 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
                 lift = minf(lift, v.y+sqrt(maxf(0.0,reach*reach-flat)))
             waist.position.y += maxf(0.0,lift)
         for i in range(2):
-            _solve(chain[i*3], chain[i*3+1], chain[i*3+2], current_feet[i])
+            if not bool(rig.call("_solve_v107_turn_foot", chain[i*3+2], current_feet[i])):
+                _solve(chain[i*3], chain[i*3+1], chain[i*3+2], current_feet[i])
     var e: float = clampf(rad_to_deg(_wrap(target_yaw-heading)), -60.0, 60.0)
     var m: float = absf(e)
     var w: float = signf(e)*minf(12.0,maxf(0.0,m-20.0)*0.30)

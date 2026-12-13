@@ -2941,6 +2941,7 @@ func _process(delta: float) -> void:
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
     # Enforce after all locomotion / IK writers, then update upper-body aim.
     _enforce_leg_hinge_constraints()
+    _limit_standard_locomotion_ankle_twist()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3183,6 +3184,69 @@ func _leg_axis_twist(q: Quaternion, axis: Vector3) -> Quaternion:
     if magnitude < 0.000000000001:
         return Quaternion.IDENTITY
     return Quaternion(projection.x, projection.y, projection.z, q.w).normalized()
+
+# The stationary turn already plans world-space ankle goals. Solve each
+# standard leg directly within the legal knee hinge/thigh swing, instead of
+# generating a free IK pose and then selecting a hinge branch from that pose.
+func _solve_v107_turn_foot(foot: Node3D, goal: Transform3D) -> bool:
+    if equipment_handler == null or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
+        return false
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]) or chain[5] != foot:
+            continue
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var thigh_bind: Quaternion = chain[2]
+        var knee_bind: Quaternion = chain[3]
+        var axis: Vector3 = chain[4]
+        var source: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
+        var reference: Quaternion = (source*_leg_axis_twist(source,axis).inverse()).normalized()
+        var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
+        _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
+        foot.global_basis = goal.basis
+        return true
+    return false
+
+# R17.6's right-rear samples carry excessive ankle-local axial rotation.
+# Limit only twist around the bind-local shoe up axis, retaining the swing
+# (hence the sole normal), ankle pivot, authored heel/toe roll and fixed links.
+# A smooth knee in the limit and in the heading mask avoids sector pops.
+# The same limit catches excess twist when a turn keeps its support foot
+# facing the old world heading. Authored idle is below the onset.
+func _limit_standard_locomotion_ankle_twist() -> void:
+    if not _v107_allowed() or combat_paused or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
+        return
+    var weight: float = 1.0
+    if current_clip in RUN_CLIPS:
+        if not v107.run176.active or not run_motion_initialized:
+            return
+        var heading: float = fposmod(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)),360.0)
+        weight = smoothstep(90.0,115.0,heading)*(1.0-smoothstep(155.0,180.0,heading))
+        if weight <= 0.0001:
+            return
+    elif current_clip != WAIT_CLIP:
+        return
+    # Provisional visual envelope, not a measured mechanical travel limit.
+    var onset: float = deg_to_rad(40.0)
+    var room: float = deg_to_rad(15.0)
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot):
+            continue
+        var uid: String = "0c3eaba5-a458-69e8-82a2-953db329f62a" if foot.name == &"Foot_L" else "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"
+        var bind: Quaternion = bind_rotations.get(uid,Quaternion.IDENTITY)
+        var local: Quaternion = (bind.inverse()*foot.quaternion).normalized()
+        var twist: Quaternion = _leg_axis_twist(local,Vector3.UP)
+        var angle: float = wrapf(2.0*atan2(twist.y,twist.w),-PI,PI)
+        var excess: float = absf(angle)-onset
+        if excess <= 0.0:
+            continue
+        var limited: float = signf(angle)*(onset+room*(1.0-exp(-excess/room)))
+        var swing: Quaternion = (local*twist.inverse()).normalized()
+        foot.quaternion = (bind*swing*Quaternion(Vector3.UP,lerpf(angle,limited,weight))).normalized()
+
 
 # Preserve locomotion ankle targets instead of projecting the solved IK pose
 # and letting its downstream joints move. Both constraints are imposed in the
