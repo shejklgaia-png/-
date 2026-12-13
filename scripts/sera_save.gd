@@ -485,31 +485,39 @@ func set_prototype_mark(uid: String, mark: String, enabled: bool) -> bool:
     active_data = updated
     return true
 
-func count_junk_prototypes(slot: String = "") -> int:
-    # Keep equipped UIDs out of deletion counts.
-    var equipped: Dictionary = active_data.get("equipped_crafted", {})
-    var count: int = 0
-    var equipped_ids: Array = equipped.values()
-    for item in active_data.get("crafted_items", []):
-        if (slot.is_empty() or str(item.get("slot", "")) == slot) and bool(item.get("junk", false)) and (
-                not equipped_ids.has(str(item.get("uid", "")))):
-            count += 1
-    return count
-
-func delete_junk_prototypes(slot: String = "") -> int:
-    if _manual_save_busy:
-        return 0
+func warehouse_discard_candidates(slot: String, junk_only: bool = false) -> Dictionary:
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not slot.is_empty() and not EQUIPMENT_SLOTS.has(slot)):
-        return 0
-    var items: Array = get_owned_prototypes()
+        return {}
     var equipped: Dictionary = active_data.get("equipped_crafted", {})
+    var equipped_ids: Array = equipped.values()
+    var candidates: Dictionary = {}
+    for item in active_data.get("crafted_items", []):
+        var uid: String = str(item.get("uid", ""))
+        if not uid.is_empty() and (slot.is_empty() or str(item.get("slot", "")) == slot) and (
+                not junk_only or bool(item.get("junk", false))) and (
+                not bool(item.get("favorite", false)) and not equipped_ids.has(uid)):
+            candidates[uid] = true
+    return candidates
+
+func count_junk_prototypes(slot: String = "") -> int:
+    return warehouse_discard_candidates(slot, true).size()
+
+func delete_junk_prototypes(slot: String = "") -> int:
+    return delete_warehouse_prototypes(slot,
+        warehouse_discard_candidates(slot, true), active_slot, true)
+
+func delete_warehouse_prototypes(slot: String, confirmed: Dictionary,
+        expected_save_slot: int, junk_only: bool = false) -> int:
+    if _manual_save_busy or active_slot != expected_save_slot or confirmed.is_empty():
+        return 0
+    var eligible := warehouse_discard_candidates(slot, junk_only)
+    var items: Array = get_owned_prototypes()
     var kept: Array = []
     var deleted: int = 0
     for item in items:
-        if (bool(item.get("junk", false)) and (
-                slot.is_empty() or str(item["slot"]) == slot) and
-                not equipped.values().has(str(item["uid"]))):
+        var uid: String = str(item["uid"])
+        if confirmed.has(uid) and eligible.has(uid):
             deleted += 1
         else:
             kept.append(item)
