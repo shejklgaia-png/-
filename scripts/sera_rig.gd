@@ -134,6 +134,16 @@ const LOCK_HEAD_LEVEL_WEIGHT: float = 0.50
 const LOCK_HEAD_NECK_TILT_WEIGHT: float = 0.50
 var lock_head_target_world: Vector3 = Vector3.ZERO
 var lock_head_target_valid: bool = false
+# Retain displayed WORLD yaw across target teleports and body turns.
+const LOCK_HEAD_YAW_RESPONSE: float = 18.0
+const LOCK_HEAD_YAW_MAX_SPEED: float = 480.0
+# R4 provisional mechanical stops, local YXZ angles: pitch/yaw/roll in degrees.
+const NECK_LIMIT_DEG := Vector3(15.0, 20.0, 10.0)
+const HEAD_LIMIT_DEG := Vector3(25.0, 45.0, 12.0)
+const HEAD_CHEST_LIMIT_DEG := Vector3(30.0, 60.0, 15.0)
+
+var lock_head_yaw: float = 0.0
+var lock_head_yaw_ready: bool = false
 const RUN_HEAD_REFERENCE_PHASES = [0.0, 0.25, 0.5, 0.75]
 const RUN_HEAD_PARENT_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID]
 const RUN_HEAD_UPPER_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID, RUN_HEAD_BONE_UUID]
@@ -529,19 +539,50 @@ func set_heavy_slide_run_enabled(enabled: bool) -> void:
 # independently. Resolve a visible bone for the directional UI/combos.
 # Head C uses the same bone orientation, so this works for all head sets.
 func set_locomotion_head_target(point: Vector3, active: bool) -> void:
+    if not active or not lock_head_target_valid:
+        lock_head_yaw_ready = false
     lock_head_target_world = point
     lock_head_target_valid = active
 
-func _apply_locomotion_head_lock() -> void:
+func _neck_limit_basis(value: Basis, limits: Vector3) -> Basis:
+    var angles: Vector3 = value.orthonormalized().get_euler(EULER_ORDER_YXZ)
+    var radians := limits * (PI / 180.0)
+    return Basis.from_euler(angles.clamp(-radians, radians), EULER_ORDER_YXZ)
+
+func _neck_inside(value: Basis, limits: Vector3) -> bool:
+    var angles: Vector3 = value.orthonormalized().get_euler(EULER_ORDER_YXZ).abs() * (180.0 / PI)
+    return angles.x <= limits.x + 0.0001 and angles.y <= limits.y + 0.0001 and angles.z <= limits.z + 0.0001
+
+func _neck_head_envelope(neck_local: Basis, desired_local: Basis) -> Basis:
+    # Both the local head stop and accumulated chest-to-head stop are enforced.
+    var limited: Basis = _neck_limit_basis(desired_local, HEAD_LIMIT_DEG)
+    if _neck_inside(neck_local * limited, HEAD_CHEST_LIMIT_DEG):
+        return limited
+    var q: Quaternion = limited.get_rotation_quaternion()
+    var lo: float = 0.0
+    var hi: float = 1.0
+    for i in range(14):
+        var mid: float = (lo+hi)*0.5
+        var b := Basis(Quaternion.IDENTITY.slerp(q, mid))
+        if _neck_inside(b, HEAD_LIMIT_DEG) and _neck_inside(neck_local*b, HEAD_CHEST_LIMIT_DEG):
+            lo = mid
+        else:
+            hi = mid
+    return Basis(Quaternion.IDENTITY.slerp(q, lo))
+
+func _apply_locomotion_head_lock(delta: float) -> void:
     # Gameplay explicitly supplies a target; NEXUS and authored combat,
     # hit reactions, jumps, steps, guards and KO keep their original poses.
     if not lock_head_target_valid or combat_playback or damage_playback \
             or guard_playback or step_playback or jump_playback or training_ko_active:
+        lock_head_yaw_ready = false
         return
     if current_clip != WAIT_CLIP and current_clip != BOOST_CLIP and current_clip not in RUN_CLIPS:
+        lock_head_yaw_ready = false
         return
     var head: Node3D = bones.get(RUN_HEAD_BONE_UUID) as Node3D
     if not is_instance_valid(head):
+        lock_head_yaw_ready = false
         return
     var aim_origin: Vector3 = head.global_position
     if is_instance_valid(head_c_proxy) and equipment_handler != null \
@@ -552,18 +593,46 @@ func _apply_locomotion_head_lock() -> void:
     if aim.length_squared() <= 0.000001:
         return
     # YXZ isolates world heading (Y) from pitch (X) and roll (Z).
-    # Keep exact target yaw. Inherit a portion of neck inclination even
-    # when the baked head is already almost level, then damp pitch/roll.
+    # Aim smoothly along the shortest world-yaw arc, independently of
+    # body yaw and the freshly sampled pose. Preserve the pitch/roll policy.
     var parent: Node3D = head.get_parent() as Node3D
     if parent == null:
         return
+    var neck_local: Basis = _neck_limit_basis(parent.basis, NECK_LIMIT_DEG)
+    parent.quaternion = neck_local.get_rotation_quaternion().normalized()
+    # Preserve HEAD C's distinct aiming pivot after adjusting the neck.
+    aim_origin = head.global_position
+    if is_instance_valid(head_c_proxy) and equipment_handler != null \
+            and str(equipment_handler.call("current_for", "head")) == "C":
+        aim_origin = head_c_proxy.global_position
+    aim = lock_head_target_world - aim_origin
+    aim.y = 0.0
+    if aim.length_squared() <= 0.000001:
+        aim = -head.global_basis.z
+        aim.y = 0.0
     var e: Vector3 = head.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ)
     var neck: Vector3 = parent.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ)
     e.x = lerpf(e.x, neck.x, LOCK_HEAD_NECK_TILT_WEIGHT) * (1.0-LOCK_HEAD_LEVEL_WEIGHT)
     e.z = lerpf(e.z, neck.z, LOCK_HEAD_NECK_TILT_WEIGHT) * (1.0-LOCK_HEAD_LEVEL_WEIGHT)
-    e.y = atan2(-aim.x, -aim.z)
-    var final_basis: Basis = Basis.from_euler(e, EULER_ORDER_YXZ)
-    head.quaternion = (parent.global_basis.orthonormalized().inverse()*final_basis).get_rotation_quaternion().normalized()
+    var desired_yaw: float = atan2(-aim.x, -aim.z)
+    if not lock_head_yaw_ready:
+        lock_head_yaw = e.y
+        lock_head_yaw_ready = true
+    var dt: float = clampf(delta, 0.0, 0.10)
+    var error: float = wrapf(desired_yaw-lock_head_yaw, -PI, PI)
+    var max_step: float = deg_to_rad(LOCK_HEAD_YAW_MAX_SPEED)*dt
+    var step: float = clampf(error*(1.0-exp(-LOCK_HEAD_YAW_RESPONSE*dt)), -max_step, max_step)
+    if absf(error) <= deg_to_rad(0.15) and absf(error) <= max_step:
+        step = error
+    lock_head_yaw = wrapf(lock_head_yaw+step, -PI, PI)
+    e.y = lock_head_yaw
+    var requested_world: Basis = Basis.from_euler(e, EULER_ORDER_YXZ)
+    var parent_world: Basis = parent.global_basis.orthonormalized()
+    var head_local: Basis = _neck_head_envelope(neck_local, parent_world.inverse()*requested_world)
+    head.quaternion = head_local.get_rotation_quaternion().normalized()
+    var final_basis: Basis = parent_world*head_local
+    # Feed back the displayed orientation to prevent windup at the stop.
+    lock_head_yaw = final_basis.get_euler(EULER_ORDER_YXZ).y
     if is_instance_valid(head_c_proxy):
         var proxy_parent: Node3D = head_c_proxy.get_parent() as Node3D
         if proxy_parent != null:
@@ -2002,6 +2071,8 @@ func v107_visual_forward(fallback: Vector3) -> Vector3:
 
 func cancel_v107_locomotion() -> void:
     if v107 != null:
+        if v107.initialized:
+            lock_head_yaw_ready = false
         v107.cancel()
     if bird_transitions != null:
         bird_transitions.cancel()
@@ -2878,7 +2949,7 @@ func _process(delta: float) -> void:
         var contact_pose: bool = (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or (current_clip == BOOST_CLIP and heavy_slide_run_enabled and slide_blend_weight > 0.00001)) and not step_playback and not combat_playback and not guard_playback and not jump_playback and not damage_playback
         if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
             equipment_handler.call("preserve_attachment_grounding")
-    _apply_locomotion_head_lock()
+    _apply_locomotion_head_lock(delta)
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.
