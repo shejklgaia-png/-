@@ -759,6 +759,9 @@ func get_equipment_visible_meshes(slot: String) -> Array:
 
 # Indexed once per arm change. The locomotion planner and visible rig
 # must sample the same destination when braking into the lowered stance.
+const VespaRunLayer = preload("res://scripts/sera_vespa_run.gd")
+var _vespa_run := VespaRunLayer.new()
+
 var _vespa_upper: Dictionary = {}
 var _vespa_stance: Dictionary = {}
 var _vespa_exhibit: Dictionary = {}
@@ -767,6 +770,7 @@ var _vespa_exhibit: Dictionary = {}
 func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
     var fitted: Dictionary = ModularArmor.SLOT_BIND.get(slot, {})
     if slot == "arms":
+        _vespa_run.reset()
         _vespa_upper.clear()
         _vespa_stance.clear()
         _vespa_exhibit.clear()
@@ -3051,7 +3055,7 @@ func _process(delta: float) -> void:
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
     if not _vespa_upper.is_empty():
-        _present_vespa_guard()
+        _present_vespa_guard(delta)
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3061,6 +3065,7 @@ func _process(delta: float) -> void:
         if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
             equipment_handler.call("preserve_attachment_grounding")
     _apply_locomotion_head_lock(delta)
+    _present_vespa_forward_gaze()
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.
@@ -3076,11 +3081,13 @@ func _process(delta: float) -> void:
 # rotations. Restore the authored local chain after those writers and
 # before attachment fitting and the independent head lock. Retain waist
 # travel and the turn controller's tracking, including during backpedals.
-func _present_vespa_guard() -> void:
+func _present_vespa_guard(delta: float = 0.0) -> void:
     if step_playback or combat_playback or guard_playback or jump_playback or damage_playback:
+        _vespa_run.reset()
         return
     var standard := _vespa_standard_stance()
     if current_clip != WAIT_CLIP and not (standard and current_clip in RUN_CLIPS):
+        _vespa_run.reset()
         return
     var weight := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
     if boost_to_run_crossfade:
@@ -3089,6 +3096,21 @@ func _present_vespa_guard() -> void:
     if _v107_allowed() and v107.initialized:
         tracking = v107.twist
     var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    if standard and _v107_run() and v107.run176.active:
+        var d := run_direction_smoothed
+        var degrees := rad_to_deg(atan2(d.x,d.y))
+        var rate := RunSpeedPolicy.REFERENCE_SPEED / V107Motion.Run176.cycle_length(degrees)
+        rate *= RunSpeedPolicy.cadence(run_gait_ratio)
+        var error_yaw := tracking.z
+        if lock_head_target_valid:
+            var ray: Vector3 = lock_head_target_world - waist.global_position
+            if ray.x*ray.x + ray.z*ray.z > 0.0001:
+                var toward := atan2(-ray.x,-ray.z)
+                error_yaw = rad_to_deg(wrapf(toward-v107.heading,-PI,PI))-tracking.x-tracking.y
+        _vespa_run.sample(0.0 if combat_paused else delta,d,clip_time,rate,native_run_speed,
+            v107.transition,v107.transition_time,error_yaw,false,get_equipment_selection("legs"))
+    else:
+        _vespa_run.reset()
     for uid in _vespa_upper:
         var joint: Node3D = bones[uid]
         var target: Quaternion = _vespa_upper[uid]
@@ -3096,20 +3118,94 @@ func _present_vespa_guard() -> void:
             var turn := Quaternion(Vector3.UP, deg_to_rad(tracking.x + tracking.y))
             if standard:
                 var stance: Quaternion = VespaPose.STANCE["Waist"]
+                if _vespa_run.active:
+                    turn = (turn * _vespa_run.body_offset).normalized()
                 target = (waist.quaternion.inverse() * turn * stance * target).normalized()
             else:
                 target = (turn * target).normalized()
         elif uid == RUN_HEAD_BONE_UUID:
             target = (Quaternion(Vector3.UP, deg_to_rad(tracking.z)) * target).normalized()
+        elif _vespa_run.active and joint.name in [&"UpperArm_L",&"UpperArm_R",&"Forearm_L",&"Forearm_R"]:
+            target = (target * _vespa_run.arm_offset(joint.name)).normalized()
         var offset := Vector3.ZERO
         if weight < 1.0 and prior_rotations.has(uid):
             target = (prior_rotations[uid] as Quaternion).slerp(target, weight)
             offset = (prior_offsets[uid] as Vector3).lerp(Vector3.ZERO, weight)
         joint.quaternion = target
         joint.position = (bind_positions[uid] as Vector3) + offset
+    if _vespa_run.active:
+        _present_vespa_forward_settle()
     if is_instance_valid(head_c_proxy):
         head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
 
+
+# The production default uses the approved 100% body/arm blend in tandem
+# with the shared RUN gait. Neither routine writes the waist or leg transforms.
+func _present_vespa_forward_settle() -> void:
+    var influence: float = _vespa_run.forward_influence()
+    if influence <= 0.0001:
+        return
+    var chest: Node3D = bones[RUN_CHEST_BONE_UUID]
+    var right: Vector3 = chest.global_basis.x
+    right.y = 0.0
+    if right.length_squared() <= 0.001:
+        return
+    right = right.normalized() * (-1.0 if right.x > 0.0 else 1.0)
+    var wearer: Node3D = get_parent_node_3d()
+    # Sign is relative to the character's forward, not to the arena axes.
+    if right.cross(Vector3.UP).dot(-wearer.global_basis.z) < 0.0:
+        right = -right
+    var cycle: float = TAU * _vespa_run.phase
+    var footfall: float = cos(2.0 * cycle - 4.39)
+    var bend := Basis(right, deg_to_rad((4.6 + 0.40 * footfall) * influence))
+    var roll := Basis(right.cross(Vector3.UP).normalized(), deg_to_rad(0.65 * sin(cycle) * influence))
+    chest.global_basis = roll * bend * chest.global_basis
+    for side in [&"L", &"R"]:
+        var shoulder: Node3D = chest.get_node_or_null("Shoulder_" + side) as Node3D
+        if shoulder == null:
+            continue
+        var hand: Node3D = shoulder.get_node_or_null("UpperArm_%s/Forearm_%s/Hand_%s" % [side,side,side]) as Node3D
+        if hand == null:
+            continue
+        var lever: Vector3 = hand.global_position - shoulder.global_position
+        lever.y = 0.0
+        if lever.length_squared() <= 0.0049:
+            continue
+        var beat: float = sin(cycle - 0.35) * (1.0 if side == &"L" else -1.0)
+        var angle := deg_to_rad((2.7 + 0.75 * beat + 0.30 * footfall) * influence)
+        var axis: Vector3 = lever.cross(Vector3.DOWN).normalized()
+        shoulder.global_basis = Basis(axis, angle) * shoulder.global_basis
+
+func _present_vespa_forward_gaze() -> void:
+    if not _vespa_run.active:
+        return
+    var influence: float = _vespa_run.forward_influence()
+    if influence <= 0.0001:
+        return
+    var neck: Node3D = bones.get(RUN_NECK_BONE_UUID)
+    var head: Node3D = bones.get(RUN_HEAD_BONE_UUID)
+    if not is_instance_valid(neck) or not is_instance_valid(head):
+        return
+    # Tilt the neck about its mating axis. Counter-rotate through the head
+    # joint to keep the face near level, retaining existing lock yaw.
+    var look: Vector3 = head.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ)
+    var local_neck: Vector3 = neck.basis.orthonormalized().get_euler(EULER_ORDER_YXZ)
+    local_neck.x = lerpf(local_neck.x, deg_to_rad(-14.5), influence)
+    neck.quaternion = Basis.from_euler(local_neck,EULER_ORDER_YXZ).get_rotation_quaternion()
+    look.x = lerpf(look.x, deg_to_rad(-2.0), influence)
+    look.z *= 1.0 - 0.72 * influence
+    if not lock_head_target_valid:
+        var front: Vector3 = -get_parent_node_3d().global_basis.z
+        look.y = lerp_angle(look.y, atan2(-front.x, -front.z), influence)
+    var neck_world: Basis = neck.global_basis.orthonormalized()
+    var requested := neck_world.inverse() * Basis.from_euler(look,EULER_ORDER_YXZ)
+    var limited: Basis = _neck_head_envelope(neck.basis.orthonormalized(), requested)
+    head.quaternion = limited.get_rotation_quaternion()
+    if is_instance_valid(head_c_proxy):
+        var proxy_parent: Node3D = head_c_proxy.get_parent_node_3d()
+        if is_instance_valid(proxy_parent):
+            head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse()
+                * neck_world * limited).get_rotation_quaternion()
 
 func _run_heading_from_weights() -> Vector2:
     # Kept for v109 banking compatibility; now uses smoothed travel direction.
