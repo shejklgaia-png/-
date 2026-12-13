@@ -433,6 +433,8 @@ var v107_floor_y: float = -0.03556323
 # sampled floor bias or the neutral WAIT baseline.
 var standard_ankle_floor_lift: float = 0.0
 var standard_ankle_floor_set: String = ""
+# Last rendered contact envelope, captured on release of movement input.
+var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -2840,8 +2842,10 @@ func _process(delta: float) -> void:
     if contact_set != standard_ankle_floor_set:
         standard_ankle_floor_lift = 0.0
         standard_ankle_floor_set = contact_set
+        standard_ankle_contact_weights = Vector2.ZERO
     var standard_turning: bool = false
     var standard_finish_brake: bool = false
+    var brake_contact: Vector2 = Vector2(-1.0,-1.0)
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -2917,6 +2921,14 @@ func _process(delta: float) -> void:
                 v107.run176.release()
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
+                if standard_contact_policy and v107.has_standard_brake_contact():
+                    # Decay the prior run's residual root lift BEFORE the
+                    # world-space STOP foot IK. Applying it after IK would
+                    # raise the newly planted foot off the floor again.
+                    brake_contact = v107.standard_brake_contact_weights()
+                    var brake_dt: float = clampf(delta,0.0,0.1)
+                    standard_ankle_floor_lift = move_toward(standard_ankle_floor_lift,0.0,0.55*brake_dt)
+                    position.y += standard_ankle_floor_lift
                 v107.apply_transition(self)
                 _enforce_leg_hinge_constraints()
                 _lock_standard_locomotion_ankles()
@@ -2953,7 +2965,7 @@ func _process(delta: float) -> void:
     _enforce_leg_hinge_constraints()
     if standard_contact_policy:
         var idle_plant: bool = (current_clip == WAIT_CLIP and not standard_turning) or standard_finish_brake
-        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,delta)
+        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant,delta,brake_contact)
         if current_clip in RUN_CLIPS:
             _update_foot_contacts(delta,sole_heights,true)
         elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
@@ -3239,6 +3251,24 @@ func _standard_ankle_contact_enabled() -> bool:
         and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))) \
         and (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP)
 
+# Give the brake planner absolute ground-level ankle pivots for the
+# equipped shoes. Geometry is cached at setup, so no extra mesh scan.
+func _standard_brake_ankle_y() -> Array[float]:
+    if not _standard_ankle_contact_enabled():
+        return []
+    var wearer: Node3D = get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05:
+        return []
+    var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    if not offsets.has("L") or not offsets.has("R"):
+        return []
+    var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    var left: float = float(offsets["L"])
+    var right: float = float(offsets["R"])
+    if is_inf(left) or is_nan(left) or is_inf(right) or is_nan(right):
+        return []
+    return [floor_y-left,floor_y-right]
+
 # Before other positional corrections, strip any ankle rotation left by
 # animation blending. The ground solver is the last ankle writer.
 func _lock_standard_locomotion_ankles() -> void:
@@ -3337,8 +3367,11 @@ func _fit_standard_contact_height(foot: Node3D, correction: float) -> void:
 # allows leveling near touchdown without a hard IK/rotation mode switch.
 # Measure once after provisional leveling, correct each leg at most once,
 # then measure the final sole. No second contact promotion or root snap.
-func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float) -> Dictionary:
+func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float,
+        brake_contact: Vector2 = Vector2(-1.0,-1.0)) -> Dictionary:
     _lock_standard_locomotion_ankles()
+    var planned_brake: bool = brake_contact.x >= 0.0 and brake_contact.y >= 0.0
+    standard_ankle_contact_weights = Vector2.ZERO
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
         standard_ankle_floor_lift = 0.0
@@ -3363,7 +3396,11 @@ func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float) -> Dicti
         var foot: Node3D = feet[side]
         var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
         var weight: float = 1.0 if force_idle else 1.0-smoothstep(0.005,0.065,flat_gap)
+        var index: int = 0 if side == "L" else 1
+        if planned_brake and not force_idle:
+            weight = clampf(brake_contact[index],0.0,1.0)
         weights[side] = weight
+        standard_ankle_contact_weights[index] = weight
         _standard_level_ankle(foot,weight)
     var provisional: Dictionary = equipment_handler.call("get_active_foot_heights")
     if not provisional.has("L") or not provisional.has("R"):
@@ -3378,10 +3415,15 @@ func _apply_standard_ankle_contact_pose(force_idle: bool, delta: float) -> Dicti
         # A swing shoe may need clearance because its toe is tilted down,
         # but that is NOT a support event and does not rotate its ankle.
         # Only the contact envelope may pull an elevated shoe toward floor.
-        var correction: float = clampf(maxf(0.0,-gap)-maxf(0.0,gap)*weight,-0.06,0.12)
+        var pull: float = smoothstep(0.8,1.0,weight) if planned_brake else weight
+        var correction: float = clampf(maxf(0.0,-gap)-maxf(0.0,gap)*pull,-0.06,0.12)
         _fit_standard_contact_height(foot,correction)
         _standard_level_ankle(foot,weight)
     var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if planned_brake:
+        # STOP already solved absolute foot targets after the carried lift
+        # was applied. Do not move the entire rig again after the plant.
+        return heights
     var target_lift: float = 0.0
     if heights.has("L") and heights.has("R"):
         var lowest: float = minf(float(heights["L"]),float(heights["R"]))
