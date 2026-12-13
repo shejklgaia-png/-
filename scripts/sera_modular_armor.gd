@@ -126,6 +126,7 @@ static func _read_templates(set_id: String) -> Array:
         return []
     var result: Array = []
     var found: Dictionary = {}
+    var solid_materials: Dictionary = {}
     for node in model.find_children("*", "MeshInstance3D", true, false):
         var mesh_node := node as MeshInstance3D
         var key := String(mesh_node.name).split("__", false)
@@ -136,6 +137,15 @@ static func _read_templates(set_id: String) -> Array:
         if material == null or mesh_node.mesh.get_surface_count() != 1:
             model.free()
             return []
+        # R10 exports an explicit black emissiveFactor. Godot imports that
+        # as emission ON, excluding solid armor from cel shading and ID depth.
+        if set_id == "VSP" and material.emission_enabled and (
+                material.emission == Color.BLACK and material.emission_texture == null):
+            if not solid_materials.has(material):
+                var solid := material.duplicate() as StandardMaterial3D
+                solid.emission_enabled = false
+                solid_materials[material] = solid
+            material = solid_materials[material]
         result.append({"slot": key[0], "joint": key[1], "label": String(mesh_node.name),
             "geometry": mesh_node.mesh, "material": material})
         found[key[0]] = true
@@ -178,6 +188,10 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.mesh = part["geometry"]
             piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
             piece.material_override = part["material"]
+            if set_id == "VSP" and (part["material"] as StandardMaterial3D).emission_enabled:
+                # The luminous optics still hide outlines of objects behind them.
+                piece.set_meta("sera_outline_occluder_only", true)
+                piece.set_meta("sera_outline_emissive_protect", true)
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")
