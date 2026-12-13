@@ -2,6 +2,9 @@
 ## v100: Jump removed from normal touch input; debug-only TEST button/keyboard J.
 ## v99: Authored jump landing pose, hold 0.60s after landing before standing.
 extends Node3D
+## Shared SERA player-action runtime. Training and sortie scenes use the
+## same input classification, animation dispatch, timing and action gates.
+## Encounter overrides supply enemy/lock geometry, not player-action rules.
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const CombatReturnTransition = preload("res://scripts/sera_combat_return_transition.gd")
