@@ -325,10 +325,10 @@ func sample(uid: String, angle: float, phase: float) -> Dictionary:
     var e: int = _frame(di + 1, pi + 1)
     var q: Quaternion = _quat(a + offset).slerp(_quat(b + offset), pa).slerp(
         _quat(c + offset).slerp(_quat(e + offset), pa), da).normalized()
-    # The R17.6-selected standard sets may fall back to V116 if loading
-    # fails. Keep the same ankle contract on that fallback path.
+    # Standard sets keep the bind ankle on the V116 fallback as well.
+    # The final floor solver alone may level a planted shoe.
     if run176.leg_offset >= 0 and (offset == 15 * 8 or offset == 18 * 8):
-        q = Run176.ankle_pitch_only(q)
+        q = Quaternion.IDENTITY
     var pos: Vector3 = Vector3.ZERO
     if offset == 0:
         pos = _root(a).lerp(_root(b), pa).lerp(_root(c).lerp(_root(e), pa), da)
