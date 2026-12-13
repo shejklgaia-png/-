@@ -3,7 +3,9 @@ extends Node3D
 ## legacy (-Z) rig. The parent owns world scale and heading; the GLB's floor
 ## is Y=0. A different stage level can be set with this node's position.y.
 ## No clock of its own: the presenter supplies elapsed seconds once per frame.
-const SCENE: PackedScene = preload("res://models/bosses/bittaran_r5.glb")
+# Committed native scene generated from the approved GLB. The editor's
+# local import cache is not distributed by GitSync and isn't a runtime prerequisite.
+const SCENE: PackedScene = preload("res://models/bosses/bittaran_r5_runtime.scn")
 const SOURCE_SHA256 := "3a3a1d5c7bafb3302d4530407d246092f98f1386ca99eda4fc22ef71341afd8e"
 const LEG_SUFFIX := {"fl":"Front_L", "fr":"Front_R", "rl":"Rear_L", "rr":"Rear_R"}
 const REPEATING := ["Idle", "Approach", "Turn", "Turn_R"]
@@ -28,6 +30,7 @@ var _cover_weight := 0.0
 var _clip := ""
 var _triangles := 0
 var _ready_for_pose := false
+var load_stage: String = "SCENE"
 
 func _ready() -> void:
     setup()
@@ -48,6 +51,7 @@ func setup() -> bool:
         if not players.is_empty():
             _player = players[0] as AnimationPlayer
     if _player == null:
+        load_stage = "ANIM"
         push_error("R5 visual: missing imported animation player")
         return false
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -93,12 +97,14 @@ func setup() -> bool:
                 _cover_open = cover.position_track_interpolate(track, cover.length * 0.5)
                 break
     _ready_for_pose = true
+    load_stage = "OK"
     _base_body = _body.transform
     return true
 
 func _bind(label: String) -> bool:
     var joint := _model.find_child(label, true, false) as Node3D
     if joint == null:
+        load_stage = label
         push_error("R5 visual: missing marker " + label)
         return false
     _markers[label] = joint
