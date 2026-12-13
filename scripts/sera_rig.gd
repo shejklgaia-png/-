@@ -1635,7 +1635,12 @@ func guard_reaction_playing() -> bool:
 
 # Input is target-relative (X right, Y toward target); never rotate the
 # actual movement vector, touch input, step direction or player collision.
+func _standard_forward_sector() -> bool:
+    return v107 != null and v107.run176.active and _v107_allowed()
+
 func _run_forward_sector_center(direction: Vector2) -> float:
+    if _standard_forward_sector():
+        return V107Motion.Run176.FORWARD_EDGE
     var favored_side: bool = (
         (direction.x < 0.0 and not run_left_handed)
         or (direction.x > 0.0 and run_left_handed))
@@ -1643,7 +1648,11 @@ func _run_forward_sector_center(direction: Vector2) -> float:
         RUN_PREFERRED_SIDE_EXTRA_DEGREES if favored_side else 0.0)
 
 func _run_input_angle_degrees(direction: Vector2) -> float:
-    return absf(rad_to_deg(atan2(direction.x, direction.y)))
+    var degrees := absf(rad_to_deg(atan2(direction.x, direction.y)))
+    # A Vector2 round trip can put an exact 125-degree input just outside.
+    if is_equal_approx(degrees, V107Motion.Run176.FORWARD_EDGE) and _standard_forward_sector():
+        return V107Motion.Run176.FORWARD_EDGE
+    return degrees
 
 func set_run_left_handed(enabled: bool) -> void:
     if run_left_handed == enabled:
@@ -1684,7 +1693,11 @@ func _update_run_retreat_mode(direction: Vector2) -> void:
     # transitioning. Raw x sign at center-back otherwise flips the Waist.
     if not run_retreat_mode and run_retreat_blend < 0.05 and absf(direction.x) > 0.02:
         run_retreat_turn_sign = 1.0 if direction.x >= 0.0 else -1.0
-    # Preserve ±5° hysteresis and handedness bias, but use visual heading.
+    # The standard bank blends continuously past its inclusive edge.
+    # Keep handedness and hysteresis only for the legacy binary clips.
+    if _standard_forward_sector():
+        run_retreat_mode = angle > edge_center
+        return
     if run_retreat_mode:
         if angle < edge_center - RUN_MODE_HYSTERESIS_DEGREES:
             run_retreat_mode = false
@@ -1717,7 +1730,14 @@ func _smooth_visual_direction(current: Vector2, target: Vector2,
     elif absf(angle_delta) > 0.0001:
         updated_sign = 1.0 if angle_delta > 0.0 else -1.0
     var new_angle: float = angle_now
-    if absf(angle_delta) > deg_to_rad(VISUAL_TURN_DEADBAND_DEGREES):
+    var deadband := deg_to_rad(VISUAL_TURN_DEADBAND_DEGREES)
+    if current_clip in RUN_CLIPS and _standard_forward_sector():
+        # Do not strand the pose on the other side of a sector boundary.
+        var magnitude := absf(rad_to_deg(angle_goal))
+        if magnitude >= V107Motion.Run176.FORWARD_EDGE - VISUAL_TURN_DEADBAND_DEGREES and (
+                magnitude <= V107Motion.Run176.REAR_FULL + VISUAL_TURN_DEADBAND_DEGREES):
+            deadband = 0.0
+    if absf(angle_delta) > deadband:
         var alpha: float = 1.0 - exp(-maxf(delta, 0.0) / response_seconds)
         new_angle += angle_delta * alpha
     return {"heading": Vector2(sin(new_angle), cos(new_angle)),
@@ -2812,6 +2832,16 @@ func _process(delta: float) -> void:
                 # Only the visual sample is rate limited.
                 var limit: float = deg_to_rad(540.0)*maxf(0.0,delta)
                 var turn: float = run_direction_smoothed.angle_to(run_update["heading"])
+                # This narrow band traverses the full lateral-to-back bank.
+                # Bound its visual turn rate even on a one-tick reversal.
+                var angle := _run_input_angle_degrees(run_direction_smoothed)
+                var toward_rear := run_direction_smoothed.x * turn < 0.0
+                if (toward_rear and angle < V107Motion.Run176.REAR_FULL) or (
+                        not toward_rear and angle > V107Motion.Run176.FORWARD_EDGE):
+                    var to_band := maxf(V107Motion.Run176.FORWARD_EDGE - angle, angle - V107Motion.Run176.REAR_FULL)
+                    # The left crossover has more pelvis rotation in the source.
+                    var rate := 240.0 if run_direction_smoothed.x > 0.0 else 150.0
+                    limit = minf(limit, maxf(deg_to_rad(to_band), deg_to_rad(rate)*maxf(0.0,delta)))
                 run_direction_smoothed = run_direction_smoothed.rotated(clampf(turn,-limit,limit)).normalized()
             else:
                 run_direction_smoothed = run_update["heading"]
