@@ -2712,8 +2712,12 @@ func _input(event: InputEvent) -> void:
         elif event is InputEventMouseMotion and mouse_down and not step_hud_mouse_press:
             _change_drag(event.position)
 
+func _has_usable_left_weapon() -> bool:
+    return rig != null and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE"
+
+
 func _guard_can_start() -> bool:
-    return COMBAT_FLOW.guard_can_start(
+    return _has_usable_left_weapon() and COMBAT_FLOW.guard_can_start(
         guard_active, damage_reaction_active, down_remaining,
         energy_exhausted and bool(part_stats.get("energy_shield", false)),
         guard_break_remaining, landing_active, jump_active,
@@ -3991,6 +3995,8 @@ func _cancel_attack() -> void:
     rig.call("finish_attack", direction_input.length_squared() > 0.000001, jump_active and not damage_reaction_active)
 
 func _request_combo_bash() -> bool:
+    if not _has_usable_left_weapon():
+        return false
     if (combat_state == CombatState.STRIKE or combat_state == CombatState.STRIKE_TRACK) \
             and _is_strike_finisher():
         buffered_side_kick_flick = Vector2.ZERO
@@ -4004,6 +4010,8 @@ func _request_combo_bash() -> bool:
     return false
 
 func _start_bash() -> void:
+    if not _has_usable_left_weapon():
+        return
     if guard_active or damage_reaction_active or landing_active or step_active \
             or rig == null or not bool(rig.get("loading_ok")):
         return
@@ -4077,6 +4085,8 @@ func _advance_homing_toward_target(delta: float, reach: float) -> bool:
     return true
 
 func _check_bash_contact() -> void:
+    if not _has_usable_left_weapon():
+        return
     if combat_state != CombatState.BASH or bash_did_hit or hit_stop_remaining > 0.0:
         return
     var bash_t: float = float(rig.call("get_clip_time"))

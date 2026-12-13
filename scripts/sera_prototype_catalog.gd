@@ -5,7 +5,8 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "T01", "T02", "T03", "T04", "T05", "A01", "A02", "A03", "A04", "A05", "L01", "L02", "L03", "L04", "L05", "L06", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "T01", "T02", "T03", "T04", "T05", "T06", "A01", "A02", "A03", "A04", "A05", "A06", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "B01", "B02", "B03", "B04", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
@@ -111,6 +112,18 @@ const PROTOTYPES = {
     "B04": {"name": "ARIA 背面ユニット", "slot": "booster",
         "rig_set": "ARIA", "source_model": "models/modular/B04.bbmodel",
         "description": "標準骨格対応。部位単位で換装可能。"},
+    "H08": {"name": "セラホワイト破損 頭部", "slot": "head",
+        "rig_set": "D02", "source_model": "models/modular/white_d02.glb",
+        "description": "ひさしと後頭部に破損が残る頭部。"},
+    "T06": {"name": "セラホワイト破損 胴体", "slot": "torso",
+        "rig_set": "D02", "source_model": "models/modular/white_d02.glb",
+        "description": "装甲に打痕と塗装剥がれが残る胴体。"},
+    "A06": {"name": "セラホワイト破損 右腕・左肩残骸", "slot": "arms",
+        "rig_set": "D02", "source_model": "models/modular/white_d02.glb",
+        "description": "左腕を欠損。装備中は左手装備・両手武器を使用できない。"},
+    "L07": {"name": "セラホワイト破損 腰・脚", "slot": "legs",
+        "rig_set": "D02", "source_model": "models/modular/white_d02.glb",
+        "description": "装甲に亀裂と摩耗が残る腰・脚。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},

@@ -4229,6 +4229,8 @@ func _show_resident_craft_grid(slot_id: String) -> Control:
         return cached
     var grid := _new_grid("PrototypeGrid", 1)
     for bp in PrototypeCatalog.order_for_mode(SeraSave.validation_mode):
+        if PrototypeCatalog.FIELD_ISSUE_D02.has(bp):
+            continue
         var id: String = str(bp)
         var entry: Dictionary = PrototypeCatalog.spec(id)
         if str(entry.get("slot", "")) != slot_id:
