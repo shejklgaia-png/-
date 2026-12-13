@@ -109,6 +109,11 @@ void fragment() {
         dot(world_normal, normalize(vec3(-0.45, 0.65, 0.70)))
         * 0.5 + 0.5, 0.0, 1.0);
     float multiplier = sera_band_brightness(levels, threshold, illumination);
+    // Keep optics unchanged; remove quantization, not geometry lighting.
+    if (kind != 2 && levels >= 2) {
+        float continuous = mix(0.55, 1.05, clamp(illumination + 0.5 - threshold, 0.0, 1.0));
+        multiplier = mix(continuous, multiplier, clamp(sera_cel_strength, 0.0, 1.0));
+    }
     // The 96x32 atlas already has a direction-based three-tone paint job;
     // apply only half the additional shadow difference to avoid double
     // darkening while keeping the requested 8/2/3-step threshold positions.

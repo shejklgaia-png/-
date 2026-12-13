@@ -43,6 +43,8 @@ void fragment() {
     float level = floor(clamp(illumination + 0.5 - 0.65,
         0.0, 0.99999) * 8.0);
     float directional_band = mix(0.55, 1.05, level / 7.0);
+    float continuous = mix(0.55, 1.05, clamp(illumination + 0.5 - 0.65, 0.0, 1.0));
+    directional_band = mix(continuous, directional_band, clamp(sera_cel_strength, 0.0, 1.0));
 
     // Broad, overlapping illumination pockets. No textures, random updates,
     // real-time shadow maps or extra viewport are used for this variation.

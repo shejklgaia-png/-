@@ -1,3 +1,6 @@
+// Device-wide preference registered in project.godot; 1.0 preserves the authored look.
+global uniform float sera_cel_strength;
+
 // ARIA R7, expressed in GL Compatibility display colour. Use view space so
 // the key and reflected strips read from both the chase and preview cameras.
 // The supplied geometric normal keeps each facet flat, including mirrored parts.
@@ -6,6 +9,15 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
         float gloss, float highlight_mask, bool baked) {
     vec3 n = normal_view.z < 0.0 ? -normal_view : normal_view;
     float key = dot(n, normalize(vec3(-0.71, 0.73, 0.44)));
+    // Continuous flat-face lighting retains form and baked texture at 0%.
+    float soft_shade = mix(0.55, 1.05, clamp(key * 0.5 + 0.5, 0.0, 1.0));
+    if (baked) {
+        soft_shade = mix(1.0, soft_shade, 0.58);
+    }
+    vec3 neutral = pigment * soft_shade;
+    if (sera_cel_strength <= 0.0) {
+        return neutral;
+    }
     float low_band = smoothstep(-0.27, -0.18, key);
     float mid_band = smoothstep(0.095, 0.18, key);
     float high_band = smoothstep(0.55, 0.61, key);
@@ -42,13 +54,18 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
         paint = mix(base, pigment, 0.62) * (0.71 + 0.28 * shade);
     }
     // Ink and near-black vents should never flash white at grazing angles.
-    return mix(pigment * shade, paint, smoothstep(0.012, 0.085, lum));
+    vec3 cel = mix(pigment * shade, paint, smoothstep(0.012, 0.085, lum));
+    return mix(neutral, cel, clamp(sera_cel_strength, 0.0, 1.0));
 }
 
 // World-fixed palette grade for architecture and terrain. No view direction,
 // light sampling, screen reads or new pass. Native-lit callers still receive
 // their existing directional/spot lighting after this low-contrast grade.
 vec3 sera_world_cel(vec3 pigment, vec3 world_normal, float strength, float gloss) {
+    float amount = clamp(strength * sera_cel_strength, 0.0, 1.0);
+    if (amount <= 0.0) {
+        return pigment;
+    }
     vec3 n = normalize(world_normal);
     float key = dot(n, normalize(vec3(-0.45, 0.65, 0.70)));
     float low = smoothstep(-0.28, -0.18, key);
@@ -61,5 +78,5 @@ vec3 sera_world_cel(vec3 pigment, vec3 world_normal, float strength, float gloss
     float edge = smoothstep(0.72, 0.92,
         dot(n, normalize(vec3(0.80, 0.58, 0.12))));
     vec3 graded = pigment * (shade * tint + vec3(0.07, 0.08, 0.10) * edge * gloss);
-    return mix(pigment, graded, clamp(strength, 0.0, 1.0));
+    return mix(pigment, graded, amount);
 }

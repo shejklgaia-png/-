@@ -1,6 +1,8 @@
 extends RefCounted
 ## Device-wide graphics switches; no save-slot or gameplay-state mutations.
 const SETTINGS_PATH: String = "user://sera_settings.cfg"
+const CEL_STRENGTH_LEVELS: Array[int] = [0, 25, 50, 75, 100]
+const DEFAULT_CEL_STRENGTH: int = 100
 const OPTIONS: Dictionary = {
     "base_outline": true,
     "character_outline": true,
@@ -36,4 +38,37 @@ static func set_enabled(key: String, enabled: bool,
     if error != OK:
         push_warning("SERA graphics preferences save failed (%d)" % error)
         return false
+    return true
+
+
+## Integer percentage, with a backwards-compatible default for existing devices.
+static func get_cel_strength(path: String = SETTINGS_PATH) -> int:
+    var settings := ConfigFile.new()
+    if settings.load(path) != OK:
+        return DEFAULT_CEL_STRENGTH
+    var stored: Variant = settings.get_value("graphics", "cel_strength", DEFAULT_CEL_STRENGTH)
+    if not (stored is int) or not CEL_STRENGTH_LEVELS.has(stored):
+        return DEFAULT_CEL_STRENGTH
+    return int(stored)
+
+
+static func apply_cel_strength(percent: int) -> void:
+    if CEL_STRENGTH_LEVELS.has(percent):
+        RenderingServer.global_shader_parameter_set("sera_cel_strength", float(percent) / 100.0)
+
+
+static func set_cel_strength(percent: int, path: String = SETTINGS_PATH) -> bool:
+    if not CEL_STRENGTH_LEVELS.has(percent):
+        return false
+    var settings := ConfigFile.new()
+    var error: Error = settings.load(path)
+    if error != OK and error != ERR_FILE_NOT_FOUND:
+        push_warning("SERA graphics preferences load failed (%d)" % error)
+        return false
+    settings.set_value("graphics", "cel_strength", percent)
+    error = settings.save(path)
+    if error != OK:
+        push_warning("SERA graphics preferences save failed (%d)" % error)
+        return false
+    apply_cel_strength(percent)
     return true

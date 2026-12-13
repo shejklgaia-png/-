@@ -53,6 +53,13 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 
+[shader_globals]
+
+sera_cel_strength={
+"type": "float",
+"value": 1.0
+}
+
 [debug]
 
 file_logging/enable_file_logging=true

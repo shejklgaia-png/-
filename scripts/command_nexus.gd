@@ -279,6 +279,9 @@ var system_fps_options_open: bool = false
 var system_fps_button: Panel
 var system_fps_button_label: Label
 var system_fps_rows: Array[Dictionary] = []
+var system_graphics_tab: int = 0
+var system_graphics_tabs: Array[Dictionary] = []
+var system_cel_buttons: Array[Dictionary] = []
 var system_fps_back_button: Panel
 var system_fps_back_label: Label
 var system_fps_note: Label
@@ -5320,19 +5323,34 @@ func _create_fps_option_controls() -> void:
     system_fps_button_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     system_fps_button.add_child(system_fps_button_label)
 
+    for title in ["画質・表示", "FPS", "軽量化"]:
+        var tab := Panel.new()
+        tab.name = "GraphicsTab%d" % system_graphics_tabs.size()
+        tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        tab.visible = false
+        focus_panel.add_child(tab)
+        var caption := Label.new()
+        caption.text = title
+        caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        tab.add_child(caption)
+        system_graphics_tabs.append({"panel": tab, "label": caption})
+
     for spec in [
-        {"scope": "base_nexus", "title": "BASE"},
-        {"scope": "nexus", "title": "NEXUS"},
-        {"scope": "grid", "title": "GRID 操作"},
-        {"scope": "combat", "title": "戦闘中"},
-        {"scope": "display", "title": "画面表示"},
-        {"scope": "base_outline", "title": "拠点の枠線"},
-        {"scope": "character_outline", "title": "全身キャラ枠線"},
-        {"scope": "part_outline", "title": "単体パーツ枠線"},
-        {"scope": "motion_blur", "title": "モーションブラー"},
-        {"scope": "adaptive_3d_resolution", "title": "動的3D解像度"},
-        {"scope": "freeze_base_background", "title": "BASE背景静止"},
-        {"scope": "compact_ui_atlas", "title": "装備アイコン統合"},
+        {"scope": "cel_strength", "title": "セルシェーダー強度", "group": 0},
+        {"scope": "display", "title": "画面表示", "group": 0},
+        {"scope": "base_outline", "title": "拠点の枠線", "group": 0},
+        {"scope": "character_outline", "title": "全身キャラ枠線", "group": 0},
+        {"scope": "part_outline", "title": "単体パーツ枠線", "group": 0},
+        {"scope": "motion_blur", "title": "モーションブラー", "group": 0},
+        {"scope": "base_nexus", "title": "BASE", "group": 1},
+        {"scope": "nexus", "title": "NEXUS", "group": 1},
+        {"scope": "grid", "title": "GRID 操作", "group": 1},
+        {"scope": "combat", "title": "戦闘中", "group": 1},
+        {"scope": "adaptive_3d_resolution", "title": "動的3D解像度", "group": 2},
+        {"scope": "freeze_base_background", "title": "BASE背景静止", "group": 2},
+        {"scope": "compact_ui_atlas", "title": "装備アイコン統合", "group": 2},
     ]:
         var panel := Panel.new()
         panel.name = "FPSRow_" + str(spec["scope"])
@@ -5356,9 +5374,22 @@ func _create_fps_option_controls() -> void:
         panel.add_child(value)
         system_fps_rows.append({
             "scope": str(spec["scope"]),
-            "title": str(spec["title"]),
+            "title": str(spec["title"]), "group": int(spec["group"]),
             "panel": panel, "label": label, "value": value,
         })
+        if str(spec["scope"]) == "cel_strength":
+            for percent in GraphicsSettings.CEL_STRENGTH_LEVELS:
+                var segment := Panel.new()
+                segment.name = "CelStrength%d" % percent
+                segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                panel.add_child(segment)
+                var percent_label := Label.new()
+                percent_label.text = "%d%%" % percent
+                percent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+                percent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+                segment.add_child(percent_label)
+                system_cel_buttons.append({"panel": segment, "label": percent_label, "percent": percent})
     system_fps_back_button = Panel.new()
     system_fps_back_button.name = "FPSOptionsBack"
     system_fps_back_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5384,44 +5415,78 @@ func _create_fps_option_controls() -> void:
 
 
 func _layout_fps_option_controls() -> void:
-    if system_fps_button == null:
+    if system_fps_button == null or not system_fps_options_open:
         return
-    var margin: float = 12.0
+    var margin: float = 16.0
     var width: float = focus_panel.size.x - margin * 2.0
     var top: float = focus_header.size.y + 12.0
-    var available: float = maxf(1.0, focus_panel.size.y - top - 136.0)
-    var gap: float = 5.0
-    var row_height: float = clampf(
-        available / float(maxi(1, system_fps_rows.size())) - gap, 30.0, 54.0)
-    var row_step: float = row_height + gap
-    for i in range(system_fps_rows.size()):
-        var row: Panel = system_fps_rows[i]["panel"]
-        row.position = Vector2(margin, top + i * row_step)
-        row.size = Vector2(width, row_height)
-        var label: Label = system_fps_rows[i]["label"]
-        label.position = Vector2(12.0, 0.0)
-        label.size = Vector2(row.size.x * 0.60 - 12.0, row.size.y)
-        var value: Label = system_fps_rows[i]["value"]
-        value.position = Vector2(row.size.x * 0.60, 0.0)
-        value.size = Vector2(row.size.x * 0.40 - 12.0, row.size.y)
-    system_fps_note.position = Vector2(
-        margin, top + system_fps_rows.size() * row_step + 7.0)
-    system_fps_note.size = Vector2(width, maxf(40.0,
-        focus_panel.size.y - system_fps_note.position.y - 79.0))
-    system_fps_back_button.position = Vector2(
-        margin, focus_panel.size.y - 69.0)
-    system_fps_back_button.size = Vector2(width, 52.0)
-    system_fps_back_label.position = Vector2(12.0, 0.0)
-    system_fps_back_label.size = system_fps_back_button.size - Vector2(24.0, 0.0)
+    var gap: float = 8.0
+    var tab_height: float = clampf(focus_panel.size.y * 0.075, 44.0, 68.0)
+    var tab_width: float = (width - gap * 2.0) / 3.0
+    for i in range(system_graphics_tabs.size()):
+        var tab: Panel = system_graphics_tabs[i]["panel"]
+        tab.position = Vector2(margin + i * (tab_width + gap), top)
+        tab.size = Vector2(tab_width, tab_height)
+        (system_graphics_tabs[i]["label"] as Label).size = tab.size
+    top += tab_height + 14.0
+    var back_height: float = clampf(focus_panel.size.y * 0.09, 48.0, 80.0)
+    var footer_top: float = focus_panel.size.y - margin - back_height
+    var note_height: float = clampf(focus_panel.size.y * 0.06, 42.0, 58.0)
+    var available: float = maxf(1.0, footer_top - note_height - 12.0 - top)
+    # Reserve space for six rows including the two-line direct selector.
+    # Keep row height stable while switching tabs.
+    var row_height: float = clampf((available - gap * 5.0) / 6.65, 30.0, 96.0)
+    var cursor: float = top
+    for entry in system_fps_rows:
+        if int(entry["group"]) != system_graphics_tab:
+            continue
+        var row: Panel = entry["panel"]
+        var label: Label = entry["label"]
+        var value: Label = entry["value"]
+        var is_cel: bool = str(entry["scope"]) == "cel_strength"
+        var height: float = row_height * (1.65 if is_cel else 1.0)
+        row.position = Vector2(margin, cursor)
+        row.size = Vector2(width, height)
+        var title_height: float = row_height * 0.65 if is_cel else height
+        label.position = Vector2(16.0, 0.0)
+        label.size = Vector2(width * 0.67 - 16.0, title_height)
+        value.position = Vector2(width * 0.67, 0.0)
+        value.size = Vector2(width * 0.33 - 16.0, title_height)
+        if is_cel:
+            var segment_gap: float = 6.0
+            var segment_width: float = (width - 24.0 - segment_gap * 4.0) / 5.0
+            for i in range(system_cel_buttons.size()):
+                var segment: Panel = system_cel_buttons[i]["panel"]
+                segment.position = Vector2(12.0 + i * (segment_width + segment_gap), title_height)
+                segment.size = Vector2(segment_width, height - title_height - 6.0)
+                (system_cel_buttons[i]["label"] as Label).size = segment.size
+        cursor += height + gap
+    system_fps_note.position = Vector2(margin, footer_top - note_height - 8.0)
+    system_fps_note.size = Vector2(width, note_height)
+    system_fps_back_button.position = Vector2(margin, footer_top)
+    system_fps_back_button.size = Vector2(width, back_height)
+    system_fps_back_label.position = Vector2(16.0, 0.0)
+    system_fps_back_label.size = system_fps_back_button.size - Vector2(32.0, 0.0)
 
 
 func _refresh_fps_option_controls() -> void:
+    var cel_percent: int = GraphicsSettings.get_cel_strength()
+    for i in range(system_graphics_tabs.size()):
+        var tab: Panel = system_graphics_tabs[i]["panel"]
+        tab.add_theme_stylebox_override("panel", LaboSkin.card_style(
+            "selected" if i == system_graphics_tab else "normal"))
+    for entry in system_cel_buttons:
+        var segment: Panel = entry["panel"]
+        segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
+            "selected" if int(entry["percent"]) == cel_percent else "normal"))
     for entry in system_fps_rows:
         var scope: String = str(entry["scope"])
         var label: Label = entry["label"]
         label.text = str(entry["title"])
         var value: Label = entry["value"]
-        if scope == "display":
+        if scope == "cel_strength":
+            value.text = "%d%%" % cel_percent
+        elif scope == "display":
             value.text = ("上下拡張  >" if DisplayProfile.get_mode() ==
                 DisplayProfile.MODE_EXPANDED else "従来 9:16  >")
         elif GraphicsSettings.OPTIONS.has(scope):
@@ -5429,20 +5494,24 @@ func _refresh_fps_option_controls() -> void:
         else:
             value.text = "%d FPS  >" % FrameRateSettings.get_limit(scope)
     if system_fps_note != null:
-        system_fps_note.text = (
-            "各行をタップして切り替えます。\n"
-            + "グラフィック設定はこの端末に保存されます。")
+        var help: Array[String] = [
+            "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は別設定です。",
+            "各行をタップしてFPS上限を変更。\n設定はこの端末に保存されます。",
+            "各行をタップしてON/OFFを変更。\n設定はこの端末に保存されます。",
+        ]
+        system_fps_note.text = help[system_graphics_tab]
 
 
 func _open_fps_option_controls() -> void:
     if focused_target != "SYSTEM" or system_fps_options_open:
         return
     system_fps_options_open = true
+    system_graphics_tab = 0
     focus_title.text = "GRAPHICS"
     LaboSkin.refresh_name_underline(focus_title)
     _refresh_fps_option_controls()
     _set_system_visible(true)
-    _layout_system_controls()
+    _layout_hud()
 
 
 func _close_fps_option_controls() -> void:
@@ -5453,6 +5522,7 @@ func _close_fps_option_controls() -> void:
     LaboSkin.refresh_name_underline(focus_title)
     _set_system_visible(true)
     _refresh_system_controls()
+    _layout_hud()
 
 
 func _tap_fps_option_control(point: Vector2) -> void:
@@ -5461,11 +5531,30 @@ func _tap_fps_option_control(point: Vector2) -> void:
             system_fps_back_button.size).has_point(local):
         _close_fps_option_controls()
         return
+    for i in range(system_graphics_tabs.size()):
+        var tab: Panel = system_graphics_tabs[i]["panel"]
+        if Rect2(tab.position, tab.size).has_point(local):
+            system_graphics_tab = i
+            _refresh_fps_option_controls()
+            _set_system_visible(true)
+            _layout_fps_option_controls()
+            return
     for entry in system_fps_rows:
         var panel: Panel = entry["panel"]
-        if not Rect2(panel.position, panel.size).has_point(local):
+        if not panel.visible or not Rect2(panel.position, panel.size).has_point(local):
             continue
         var scope: String = str(entry["scope"])
+        if scope == "cel_strength":
+            var row_local: Vector2 = local - panel.position
+            for choice in system_cel_buttons:
+                var segment: Panel = choice["panel"]
+                if Rect2(segment.position, segment.size).has_point(row_local):
+                    if GraphicsSettings.set_cel_strength(int(choice["percent"])):
+                        _refresh_fps_option_controls()
+                    else:
+                        system_fps_note.text = "セル強度の保存に失敗しました。"
+                    return
+            return
         if GraphicsSettings.OPTIONS.has(scope):
             var next_enabled: bool = not GraphicsSettings.get_enabled(scope)
             if GraphicsSettings.set_enabled(scope, next_enabled):
@@ -5516,10 +5605,13 @@ func _set_system_visible(show: bool) -> void:
     system_lock_mode_row.visible = regular
     system_handedness_row.visible = regular
     system_fps_button.visible = regular
+    var graphics_open: bool = show and system_fps_options_open
+    for entry in system_graphics_tabs:
+        (entry["panel"] as Panel).visible = graphics_open
     for entry in system_fps_rows:
-        (entry["panel"] as Panel).visible = show and system_fps_options_open
-    system_fps_note.visible = show and system_fps_options_open
-    system_fps_back_button.visible = show and system_fps_options_open
+        (entry["panel"] as Panel).visible = graphics_open and int(entry["group"]) == system_graphics_tab
+    system_fps_note.visible = graphics_open
+    system_fps_back_button.visible = graphics_open
 
 func _layout_system_controls() -> void:
     if system_status == null:
@@ -6652,11 +6744,15 @@ func _apply_labo_typography() -> void:
     _skin_label(system_handedness_label, stats, 17, accent)
     _skin_label(system_status, ui, 15, secondary)
     _skin_label(system_fps_button_label, stats, 17, accent)
+    for entry in system_graphics_tabs:
+        _skin_label(entry["label"] as Label, ui, 23, accent)
+    for entry in system_cel_buttons:
+        _skin_label(entry["label"] as Label, stats, 23, accent)
     for entry in system_fps_rows:
-        _skin_label(entry["label"] as Label, stats, 16, accent)
-        _skin_label(entry["value"] as Label, stats, 18, accent)
-    _skin_label(system_fps_back_label, display, 18, accent)
-    _skin_label(system_fps_note, ui, 15, secondary)
+        _skin_label(entry["label"] as Label, stats, 23, accent)
+        _skin_label(entry["value"] as Label, stats, 24, accent)
+    _skin_label(system_fps_back_label, display, 23, accent)
+    _skin_label(system_fps_note, ui, 17, secondary)
     for entry in archive_record_tabs:
         _skin_label(entry["label"] as Label, display, 14, accent)
     _skin_label(archive_record_body, stats, 17, accent)
@@ -6980,6 +7076,12 @@ func _layout_hud() -> void:
         var menu_height: float = 430.0
         if focused_target == "SYSTEM":
             menu_height = 560.0
+            if system_fps_options_open:
+                # Dedicated graphics page: wide touch targets without shrinking
+                # other NEXUS destination or save-slot menus.
+                focus_panel.position.x = margin
+                focus_panel.size.x = view.x - margin * 2.0
+                menu_height = 950.0
         elif focused_target == "DEPLOYMENT":
             menu_height = menu_header_height + 72.0 + 90.0 * float(deployment_rows.size())
         focus_panel.size.y = minf(menu_height,
