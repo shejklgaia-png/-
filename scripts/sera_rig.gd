@@ -956,7 +956,7 @@ func reset_foot_contacts() -> void:
     foot_lifted["R"] = false
     foot_contact_elapsed = 1.0
 
-func _update_foot_contacts(delta: float) -> void:
+func _update_foot_contacts(delta: float, measured_heights: Dictionary = {}) -> void:
     foot_contact_elapsed += maxf(delta, 0.0)
     if equipment_handler == null or current_clip not in RUN_CLIPS:
         reset_foot_contacts()
@@ -966,7 +966,7 @@ func _update_foot_contacts(delta: float) -> void:
     if wearer is Node3D and absf((wearer as Node3D).position.y) > 0.05:
         reset_foot_contacts()
         return
-    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var heights: Dictionary = measured_heights if not measured_heights.is_empty() else equipment_handler.call("get_active_foot_heights")
     if not heights.has("L") or not heights.has("R"):
         reset_foot_contacts()
         return
@@ -2822,6 +2822,9 @@ func _process(delta: float) -> void:
         cancel_v107_locomotion()
     bird_dynamic_written = false
     _advance_bird_r71(delta)
+    var standard_contact_policy: bool = _standard_ankle_contact_enabled()
+    var standard_turning: bool = false
+    var standard_finish_brake: bool = false
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -2839,7 +2842,7 @@ func _process(delta: float) -> void:
             and not guard_playback and not jump_playback and not damage_playback):
         equipment_handler.call("clear_run_contact_height")
         equipment_handler.call("snap_grounded_sole_to_floor")
-        if _v107_allowed() and blending_for >= blend_duration and v107.turn_stage == 0:
+        if not standard_contact_policy and _v107_allowed() and blending_for >= blend_duration and v107.turn_stage == 0:
             v107_floor_y = position.y
     elif (landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP:
         # The completed Kick_b is crossfaded into authored Jump 0.375..0.5.
@@ -2856,7 +2859,7 @@ func _process(delta: float) -> void:
                 position.y = v107_floor_y
             elif str(equipment_handler.call("current_for","legs")) != "C":
                 equipment_handler.call("restore_run_contact_height")
-            if not _v107_run() or (v107.transition == 0 and not v107.run176.active):
+            if not standard_contact_policy and (not _v107_run() or (v107.transition == 0 and not v107.run176.active)):
                 _update_foot_contacts(delta)
             if _bird_r71_run():
                 var run_mix: float = smoothstep(0.0,0.55,bird_r71_speed)*smoothstep(0.0,1.0,clampf(blending_for/maxf(blend_duration,0.00001),0.0,1.0))
@@ -2886,15 +2889,11 @@ func _process(delta: float) -> void:
             var was_turning: bool = v107.turn_stage != 0
             v107.present(self, delta, current_clip in RUN_CLIPS, target_yaw)
             _lock_standard_locomotion_ankles()
-            if current_clip == WAIT_CLIP and (was_turning or v107.turn_stage != 0) \
-                    and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
-                # Re-evaluate the actual sole after the positional turn IK;
-                # do not modify the cached neutral WAIT floor height.
-                equipment_handler.call("snap_grounded_sole_to_floor")
+            standard_turning = was_turning or v107.turn_stage != 0
             if current_clip in RUN_CLIPS and v107.run176.active:
                 # Use the final visual yaw, then emit contacts only once.
                 _plant_r176_support()
-                if v107.transition == 0:
+                if v107.transition == 0 and not standard_contact_policy:
                     _update_foot_contacts(delta)
             else:
                 v107.run176.release()
@@ -2903,11 +2902,15 @@ func _process(delta: float) -> void:
                 v107.apply_transition(self)
                 _enforce_leg_hinge_constraints()
                 _lock_standard_locomotion_ankles()
-                _update_foot_contacts(delta)
+                if not standard_contact_policy:
+                    _update_foot_contacts(delta)
             if was_braking and v107.transition == 0:
-                # Display terminal WAIT pose before returning to the normal idle loop.
-                _switch_clip(WAIT_CLIP, 0.0)
-                reset_foot_contacts()
+                # Capture the terminal WAIT pose after its final ankle solve.
+                if standard_contact_policy:
+                    standard_finish_brake = true
+                else:
+                    _switch_clip(WAIT_CLIP, 0.0)
+                    reset_foot_contacts()
             # The separate HEAD C proxy follows the final procedural head pose too.
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
@@ -2927,9 +2930,19 @@ func _process(delta: float) -> void:
                 reset_foot_contacts()
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
-    # Enforce after all locomotion / IK writers, then update upper-body aim.
+    # Enforce after all locomotion / IK writers, then solve ground contact
+    # once, before contact events and the upper-body/attachment updates.
     _enforce_leg_hinge_constraints()
-    _lock_standard_locomotion_ankles()
+    if standard_contact_policy:
+        var idle_plant: bool = (current_clip == WAIT_CLIP and not standard_turning) or standard_finish_brake
+        var sole_heights: Dictionary = _apply_standard_ankle_contact_pose(idle_plant)
+        if current_clip in RUN_CLIPS:
+            _update_foot_contacts(delta,sole_heights)
+        elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
+            v107_floor_y = position.y
+        if standard_finish_brake:
+            _switch_clip(WAIT_CLIP,0.0)
+            reset_foot_contacts()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3173,17 +3186,13 @@ func _leg_axis_twist(q: Quaternion, axis: Vector3) -> Quaternion:
         return Quaternion.IDENTITY
     return Quaternion(projection.x, projection.y, projection.z, q.w).normalized()
 
-# All ordinary Standard locomotion uses the same local ankle contract.
-# Bind-relative Y/Z rotations are zero; only the X flexion hinge moves.
-# The shoe points along the shin's sagittal plane, never travel heading.
-func _standard_ankle_pitch(foot: Node3D) -> Quaternion:
+# The bind-relative initial ankle angle is the only swing-foot attitude.
+func _standard_ankle_bind(foot: Node3D) -> Quaternion:
     var uid: String = "0c3eaba5-a458-69e8-82a2-953db329f62a" if foot.name == &"Foot_L" else "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"
-    var bind: Quaternion = bind_rotations.get(uid, Quaternion.IDENTITY)
-    var relative: Quaternion = (bind.inverse()*foot.quaternion).normalized()
-    return (bind*V107Motion.Run176.ankle_pitch_only(relative)).normalized()
+    return bind_rotations.get(uid, Quaternion.IDENTITY)
 
 # For standard legs the IK goal is an ankle POSITION, never a world-space
-# shoe orientation. Preserve the sampled local pitch through the hinge solve.
+# shoe orientation. The initial angle is restored before the contact solve.
 # Native start/stop/turn, adaptive stride and R17.6 support all use this.
 func _solve_v107_standard_foot(foot: Node3D, goal: Transform3D) -> bool:
     if not _v107_allowed() or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))):
@@ -3199,26 +3208,128 @@ func _solve_v107_standard_foot(foot: Node3D, goal: Transform3D) -> bool:
         var source: Quaternion = (thigh_bind.inverse()*thigh.quaternion).normalized()
         var reference: Quaternion = (source*_leg_axis_twist(source,axis).inverse()).normalized()
         var knee_reference: Quaternion = _leg_axis_twist((knee_bind.inverse()*knee.quaternion).normalized(),Vector3.RIGHT)
-        var ankle: Quaternion = _standard_ankle_pitch(foot)
+        var ankle: Quaternion = _standard_ankle_bind(foot)
         _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
         foot.quaternion = ankle
         return true
     return false
 
-# Cover clip blending and any later writer. WAIT uses the same constraint
-# in gameplay so entering/leaving a stationary turn cannot restore ankle yaw.
-# Equipment display, attack, dodge, boost, bird and slide are not included.
+# This contract applies only to ordinary Standard gameplay locomotion.
+# Equipment display, attack, dodge, boost, bird and slide are excluded.
+func _standard_ankle_contact_enabled() -> bool:
+    return _v107_allowed() and bool(equipment_handler.get("grounding_enabled")) \
+        and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))) \
+        and (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP)
+
+# Before other positional corrections, strip any ankle rotation left by
+# animation blending. The ground solver is the last ankle writer.
 func _lock_standard_locomotion_ankles() -> void:
-    if not _v107_allowed() or not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):
-        return
-    if current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
+    if not _standard_ankle_contact_enabled():
         return
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
         var foot: Node3D = chain[5]
         if is_instance_valid(foot):
-            foot.quaternion = _standard_ankle_pitch(foot)
+            foot.quaternion = _standard_ankle_bind(foot)
+
+# A contact sole is horizontal, with heading obtained ONLY from the shin's
+# bind-foot transverse axis projected onto the ground. No travel heading,
+# stored world yaw or ankle spin is used. The fallback avoids a singular
+# projection when the shin's transverse axis is nearly vertical.
+func _standard_level_ankle(foot: Node3D, weight: float) -> void:
+    var bind: Quaternion = _standard_ankle_bind(foot)
+    foot.quaternion = bind
+    if weight <= 0.0:
+        return
+    var neutral: Basis = foot.global_basis.orthonormalized()
+    var lateral: Vector3 = neutral.x
+    lateral.y = 0.0
+    if lateral.length_squared() < 0.000001:
+        var forward: Vector3 = -neutral.z
+        forward.y = 0.0
+        lateral = forward.cross(Vector3.UP)
+    if lateral.length_squared() < 0.000001:
+        return
+    lateral = lateral.normalized()
+    var flat := Basis(lateral, Vector3.UP, lateral.cross(Vector3.UP))
+    var parent: Node3D = foot.get_parent_node_3d()
+    if parent == null:
+        return
+    var local: Quaternion = (parent.global_basis.orthonormalized().inverse()*flat).get_rotation_quaternion()
+    foot.quaternion = bind.slerp(local,weight).normalized()
+
+# Contact detection uses absolute floor clearance, not the lower of two
+# feet: both feet may be in flight. A flat shoe's cached bind minimum Y
+# gives its candidate sole height, while the neutral pose's actual mesh
+# catches toe/heel contact. Only the last 6..25 mm blend into leveling.
+# Solve grounded ankle Y with the existing rigid, hinge-constrained IK.
+# If a target is unreachable, do not stretch a link or force an air phase
+# down; lift only residual floor penetration as in the existing RUN path.
+func _apply_standard_ankle_contact_pose(force_idle: bool) -> Dictionary:
+    _lock_standard_locomotion_ankles()
+    var wearer: Node3D = get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05:
+        return {}
+    var offsets: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    var neutral_heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not offsets.has("L") or not offsets.has("R") or not neutral_heights.has("L") or not neutral_heights.has("R"):
+        return neutral_heights
+    var feet: Dictionary = {}
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var foot: Node3D = chain[5]
+        if is_instance_valid(foot):
+            feet["L" if foot.name == &"Foot_L" else "R"] = foot
+    if feet.size() != 2:
+        return neutral_heights
+    var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    var flat_gaps: Dictionary = {}
+    for side in ["L", "R"]:
+        var foot: Node3D = feet[side]
+        flat_gaps[side] = foot.global_position.y + float(offsets[side]) - floor_y
+    # Idle has two intentional contacts. Establish the lower flat sole's
+    # height without carrying the running/turn pose's floor offset forward.
+    var idle_shift: float = -minf(float(flat_gaps["L"]),float(flat_gaps["R"])) if force_idle else 0.0
+    position.y += idle_shift
+    var weights: Dictionary = {}
+    for side in ["L", "R"]:
+        var foot: Node3D = feet[side]
+        var flat_gap: float = float(flat_gaps[side])+idle_shift
+        var neutral_gap: float = global_position.y + float(neutral_heights[side]) - floor_y
+        var gap: float = minf(flat_gap,neutral_gap)
+        var weight: float = 1.0 if force_idle else 1.0-smoothstep(0.006,0.025,gap)
+        weights[side] = weight
+        if weight >= 0.99999:
+            var goal: Transform3D = foot.global_transform
+            goal.origin.y -= clampf(flat_gap,-0.12,0.12)
+            if absf(flat_gap) > 0.0001:
+                _solve_v107_standard_foot(foot,goal)
+        _standard_level_ankle(foot,weight)
+    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not heights.has("L") or not heights.has("R"):
+        return heights
+    # An interpolated sole can touch earlier than either endpoint. Enforce
+    # full contact then as well, before the footstep detector reads heights.
+    var refit: bool = false
+    for side in ["L", "R"]:
+        if float(weights[side]) >= 0.99999 or global_position.y+float(heights[side])-floor_y > 0.0005:
+            continue
+        var foot: Node3D = feet[side]
+        var flat_gap: float = foot.global_position.y+float(offsets[side])-floor_y
+        var goal: Transform3D = foot.global_transform
+        goal.origin.y -= clampf(flat_gap,-0.12,0.12)
+        _solve_v107_standard_foot(foot,goal)
+        _standard_level_ankle(foot,1.0)
+        refit = true
+    if refit:
+        heights = equipment_handler.call("get_active_foot_heights")
+    if heights.has("L") and heights.has("R"):
+        var lowest: float = minf(float(heights["L"]),float(heights["R"]))
+        if not is_inf(lowest) and not is_nan(lowest):
+            position.y += maxf(0.0,floor_y-global_position.y-lowest)
+    return heights
 
 
 # Preserve locomotion ankle targets instead of projecting the solved IK pose
