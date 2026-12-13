@@ -77,21 +77,17 @@ func _rotation(i: int) -> Quaternion:
 func _waist(i: int) -> Vector3:
     return Vector3(data.decode_s16(i), data.decode_s16(i+2), data.decode_s16(i+4)) * 0.0001
 
-# Standard ankles are flexion hinges during ordinary locomotion. Extract
-# only the toe's elevation in the shin frame; neither an authored heading
-# nor a backward-facing quaternion can turn the shoe around the shin.
-static func ankle_pitch_only(rotation: Quaternion) -> Quaternion:
-    var toe: Vector3 = rotation * Vector3.FORWARD
-    return Quaternion(Vector3.RIGHT, asin(clampf(toe.y, -1.0, 1.0)))
-
+# The Standard bind ankles are identity. Neither heading nor phase
+# supplies a shoe rotation: contact leveling is solved from the live floor
+# after the final leg pose; a transported foot stays at its initial angle.
 func sample(index: int, angle: float, phase: float) -> Dictionary:
+    if index == 15 or index == 18:
+        return {"rotation": Quaternion.IDENTITY, "position": Vector3.ZERO, "scale": Vector3.ONE}
     _window(angle, phase)
     var root := UPPER_BYTES + leg_offset * LEG_BYTES
     var i := index * 8 if index < 13 else root + 6 + (index-13) * 8
     var rot := _rotation(a+i).slerp(_rotation(b+i), along).slerp(
         _rotation(c+i).slerp(_rotation(d+i), along), across).normalized()
-    if index == 15 or index == 18:
-        rot = ankle_pitch_only(rot)
     var offset := Vector3.ZERO
     if index == 0:
         offset = _waist(a+root).lerp(_waist(b+root), along).lerp(
