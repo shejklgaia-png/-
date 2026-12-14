@@ -19,6 +19,7 @@ const KICK_AUTHORING_SOURCE: String = "res://models/core/Standard.bbmodel"
 # v293: import only the new authored second Katana clip; leave A meshes intact.
 const KATANA_SECOND_AUTHORING_SOURCE: String = "res://models/core/Katana.bbmodel"
 const EMBEDDED = preload("res://assets/sera_data.gd")
+const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
 # Independently versioned 39KB authored kick-only resource. Mandatory for
@@ -431,6 +432,9 @@ func _solve_native_correction(side: int, foot: Node3D, goal: Transform3D) -> voi
             foot.global_basis = goal.basis
         return
 
+var _normal_sword_bank:Dictionary={}
+var _normal_sword_nodes:Dictionary={}
+
 var v107: V107Motion
 var v107_floor_y: float = -0.03556323
 # Reset rendered contact history when the equipped standard legs change.
@@ -485,6 +489,10 @@ func _ready() -> void:
     _restore_embedded_side_kicks()
     _merge_bird_animation_tracks()
     _initialize_equipment_display()
+    _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self)
+    for uid in bones:
+        var bone:Node3D=bones[uid]
+        _normal_sword_nodes[str(bone.name)]=bone
     loading_ok = (bones.size() > 0 and animations.has(WAIT_CLIP)
         and animations.has(RUN_CLIP) and animations.has(RUN_BACK_CLIP)
         and animations.has(RUN_RIGHT_CLIP) and animations.has(RUN_LEFT_CLIP)
@@ -3111,6 +3119,11 @@ func _process(delta: float) -> void:
         var contact_pose: bool = (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or (current_clip == BOOST_CLIP and heavy_slide_run_enabled and slide_blend_weight > 0.00001)) and not step_playback and not combat_playback and not guard_playback and not jump_playback and not damage_playback
         if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
             equipment_handler.call("preserve_attachment_grounding")
+    if _normal_sword_visual_enabled():
+        NORMAL_SWORD_POSE.present(self,_normal_sword_nodes,_leg_hinge_constraints,delta)
+        _enforce_leg_hinge_constraints()
+    elif has_meta(&"normal_air_landing"):
+        NORMAL_SWORD_POSE.clear_grounding_latch(self,delta)
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
@@ -3991,10 +4004,17 @@ func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternio
     knee.quaternion = (knee_bind * hinge).normalized()
 
 
+func _normal_sword_visual_enabled() -> bool:
+    if equipment_handler==null or not _normal_sword_bank.has(current_clip):return false
+    if str(equipment_handler.call("current_for","weapon_r")) not in ["A","AMB"]:return false
+    if not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):return false
+    if current_clip==BASH_CLIP and str(equipment_handler.call("current_for","weapon_l"))=="NONE":return false
+    return true
+
 func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     if equipment_handler != null:
         equipment_handler.call("restore_r24_pose_offsets")
-    var clip: Dictionary = animations[current_clip]
+    var clip:Dictionary=_normal_sword_bank[current_clip] if _normal_sword_visual_enabled() else animations[current_clip]
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
     # 'once' clips MUST NOT wrap. A boost is frozen on its final authored
     # keyframe for the entire approach, until 'melee1' begins.
