@@ -354,6 +354,13 @@ const CUSTOMIZE_RETRACTION_SECONDS: float = 0.14
 const CUSTOMIZE_BOTTOM_GAP_PIXELS: float = 10.0
 const CUSTOMIZE_PREVIEW_ROTATION_SAMPLES: int = 16
 const NexusExhibitPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
+# Chest-local metres, measured at the centre of each collar in the exhibit
+# pose. IRIS has no separate neck mesh; seat its flat base on the collar.
+# R07 already contacts the base. R07Fit still owns its WHT-only head lift.
+const NEXUS_IRIS_SEAT_Y := {
+    "A": -0.023, "B": -0.023, "C": -0.011,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112,
+}
 const NEXUS_POSE_NAMES: Array[String] = ["NEXUS_pose", "NEXUSpose"]
 const CUSTOMIZE_DRAG_FULL_TURN: float = TAU
 
@@ -3298,6 +3305,12 @@ func _sera_display() -> void:
         push_warning("SERA display equipment failed to initialize")
         _capture_sera_silhouette(rig)
         return
+    # Retired Head A resolves to WHT before the saved selection is restored.
+    # A modular-to-modular selection skips the normal family change, leaving
+    # Head on the old A pivot. Bind the exhibit before sampling NEXUS_pose;
+    # the existing attachment pass still owns the R07/WHT lift.
+    var head_set: String = rig.call("get_equipment_selection", "head")
+    rig.call("apply_armor_bind", "head", SeraRig.ModularArmor.is_modular(head_set), head_set)
     var bones: Dictionary = rig.get("bones")
     var bind_positions: Dictionary = rig.get("bind_positions")
     var bind_rotations: Dictionary = rig.get("bind_rotations")
@@ -3350,6 +3363,29 @@ func _apply_baked_nexus_pose() -> void:
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion")
+    _seat_nexus_neck(rig, handler)
+
+
+func _seat_nexus_neck(rig: Node3D, handler: RefCounted) -> void:
+    var head: String = handler.call("current_for", "head")
+    var torso: String = handler.call("current_for", "torso")
+    var lift := 0.0
+    if head == "D":
+        lift = NEXUS_IRIS_SEAT_Y.get(torso, 0.0)
+    elif SeraRig.ModularArmor.is_modular(head):
+        # A/B and R24 sink the legacy neck pivot 65 and 78 mm below the rim.
+        # Preserve Head-to-Neck spacing: move the complete neck assembly.
+        if torso in ["A", "B"]:
+            lift = 0.065
+        elif torso == "C":
+            lift = 0.078
+    if is_zero_approx(lift):
+        return
+    var neck := rig.get_node_or_null("Waist/Torso/Chest/Neck") as Node3D
+    if neck != null:
+        # This same owner restores the source before any pose or part swap.
+        handler.get("attachment_runtime").call("translate_local", neck, Vector3.UP * lift)
+
 
 
 func _apply_nexus_pose(rig: Node3D) -> bool:
@@ -4746,6 +4782,7 @@ func _choose_customization_part(choice: String) -> void:
             SeraSave.clear_equipped_prototype(slot))
     if not saved:
         sera_display_rig.call("set_equipment_selection", slot, previous_set)
+        _apply_baked_nexus_pose()
         return
     _close_customization_part_picker()
     _refresh_equipment_controls()
