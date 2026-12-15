@@ -6,7 +6,14 @@ const Modules = preload("res://assets/base_command_modules.gd")
 const WorldMonitors = preload("res://scripts/sera_world_monitor_textures.gd")
 const NexusFloorPanels = preload("res://scripts/sera_nexus_floor_panels.gd")
 const NexusHandRoutedCables = preload("res://scripts/nexus_hand_routed_cables.gd")
-var _nexus_pixel_steel: Array[Texture2D] = []
+# Fixed authored resources are immutable; only per-visit Materials and
+# scene Nodes retain mutable light/filter/placement state.
+static var _nexus_pixel_steel: Array[Texture2D] = []
+static var _nexus_service_tread_texture: Texture2D
+static var _nexus_command_walkway_texture: Texture2D
+static var _nexus_deck_light_mesh: ArrayMesh
+static var _nexus_deck_light_texture: Texture2D
+static var _nexus_deck_light_pools: Array[Dictionary] = []
 var _nexus_surface_materials: Dictionary = {}
 static var _nexus_surface_shaders: Dictionary = {}
 const NexusGeneratedArchitecture = preload("res://scripts/nexus_generated_architecture.gd")
@@ -201,8 +208,17 @@ var customize_part_picker: Control
 var customize_part_picker_window: Panel
 var customize_part_picker_title: Label
 var customize_part_picker_scroll: ScrollContainer
-var customize_part_grid: GridContainer
+# A scroll-sized control with a small pool of three-column visible cards.
+# Owned UID descriptors remain in original catalog order; no hidden card trees.
+var customize_part_grid: Control
 var customize_part_picker_cells: Array[Dictionary] = []
+var _picker_items: Array[Dictionary] = []
+var _picker_equipped_uid: String = ""
+var _picker_selected_model: String = ""
+var _picker_selection_claimed: bool = false
+var _picker_card_width: float = 0.0
+var _picker_first_index: int = -1
+var _picker_end_index: int = -1
 var customize_picker_touch_id: int = -1
 var customize_picker_start: Vector2 = Vector2.ZERO
 var customize_picker_last: Vector2 = Vector2.ZERO
@@ -473,6 +489,12 @@ func _ready() -> void:
     # Replace only the floor surface, retaining the authored foundation,
     # all structures, console hit areas and the original NEXUS ID pipeline.
     NexusFloorPanels.build(self)
+    # Fixed deck geometry has no adjustable child transforms; only its
+    # parent visibility changes. The existing shared ID static-group path
+    # keeps the same per-mesh depth/render resources and skips repeated CPU sync.
+    var static_deck := get_node_or_null("NexusDeckReferenceV3")
+    if is_instance_valid(static_deck):
+        static_deck.set_meta("sera_id_static_group", true)
     if entry_budget != null:
         await entry_budget.call("checkpoint", "nexus floor")
     # The four authored cable paths stay outside the selection clusters.
@@ -486,6 +508,9 @@ func _ready() -> void:
     # Replace the solid back wall, interfering gate-side column and the
     # horizontal bridge with an actual cut-out shell and shaped trusses.
     NexusBulkheadRefit.build(self, GATE_ORIGIN, _gate_facing_yaw(), GATE_SCALE)
+    var static_bulkhead := get_node_or_null("NexusBulkheadRebuild")
+    if is_instance_valid(static_bulkhead):
+        static_bulkhead.set_meta("sera_id_static_group", true)
     if entry_budget != null:
         await entry_budget.call("checkpoint", "nexus bulkhead")
     # Shared low-poly castings sit inside existing Blockbench silhouettes.
@@ -1596,7 +1621,13 @@ func _nexus_practical_lights() -> void:
 # labels remain depth tested. No additional lights or viewport.
 func _nexus_build_baked_deck_light(pools: Array[Dictionary]) -> void:
     var deck := get_node_or_null("NexusDeckReferenceV3") as Node3D
-    if not is_instance_valid(deck) or pools.is_empty():
+    if not is_instance_valid(deck) or pools.is_empty() or deck.has_node("BakedDeckIllumination"):
+        return
+    # The deck has fixed canonical geometry and these exact authored pools
+    # are independent of the user's placement/light sliders. Reuse completed
+    # resources, not the old scene overlay or its mutable material.
+    if _nexus_deck_light_mesh != null and _nexus_deck_light_texture != null and pools == _nexus_deck_light_pools:
+        _nexus_attach_baked_deck_light(deck, _nexus_deck_light_mesh, _nexus_deck_light_texture)
         return
     var low := Vector2(-9.85, -27.35)
     var span := Vector2(19.70, 51.80)
@@ -1668,6 +1699,16 @@ func _nexus_build_baked_deck_light(pools: Array[Dictionary]) -> void:
     arrays[Mesh.ARRAY_TEX_UV] = uv
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var texture := ImageTexture.create_from_image(image)
+    _nexus_deck_light_mesh = mesh
+    _nexus_deck_light_texture = texture
+    _nexus_deck_light_pools = pools.duplicate(true)
+    _nexus_attach_baked_deck_light(deck, mesh, texture)
+
+
+func _nexus_attach_baked_deck_light(deck: Node3D, mesh: ArrayMesh, texture: Texture2D) -> void:
+    if not is_instance_valid(deck) or deck.has_node("BakedDeckIllumination"):
+        return
     var material := StandardMaterial3D.new()
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1676,7 +1717,7 @@ func _nexus_build_baked_deck_light(pools: Array[Dictionary]) -> void:
     material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
     material.texture_repeat = false
-    material.albedo_texture = ImageTexture.create_from_image(image)
+    material.albedo_texture = texture
     material.render_priority = -40 # before the shared black ink (-30)
     var overlay := MeshInstance3D.new()
     overlay.name = "BakedDeckIllumination"
@@ -2674,21 +2715,10 @@ func _nexus_apply_wear_after_entry() -> void:
     var deck := get_node_or_null("NexusDeckReferenceV3")
     if deck == null:
         return
-    for variant in range(10):
-        var texture: Texture2D = _nexus_make_pixel_steel(variant) if variant < 6 else _nexus_make_room_steel(variant - 6)
-        if texture == null:
-            return
-        _nexus_pixel_steel.append(texture)
-    # Shared face-local finishes: SYSTEM, TRAINING, ARCHIVE, gate, leaf.
-    _nexus_pixel_steel.append(_nexus_make_console_panel_texture(false))
-    _nexus_pixel_steel.append(_nexus_make_console_panel_texture(true))
-    _nexus_pixel_steel.append(_nexus_make_archive_panel_texture())
-    _nexus_pixel_steel.append(_nexus_make_gate_panel_texture(false))
-    _nexus_pixel_steel.append(_nexus_make_gate_panel_texture(true))
-    _nexus_pixel_steel.append(_nexus_make_long_panel_seam())
-    _nexus_pixel_steel.append(_nexus_make_archive_cartridge_finish())
-    var service_tread: Texture2D = NexusFloorPanels.make_service_tread_texture()
-    var command_walkway: Texture2D = NexusFloorPanels.make_command_walkway_texture()
+    if not _nexus_prepare_finish_textures():
+        return
+    var service_tread: Texture2D = _nexus_service_tread_texture
+    var command_walkway: Texture2D = _nexus_command_walkway_texture
     var batch_index: int = 0
     var clean_variants: Dictionary = {}
     for child in deck.get_children():
@@ -2729,6 +2759,34 @@ func _nexus_apply_wear_after_entry() -> void:
     # Only the already-built room roots, not editor, HUD or later preview
     # nodes. Yield between material groups so entry never waits for texture.
     await _nexus_expand_room_surface_finish()
+
+
+# Build the original 17 finish maps and two deck maps only on first use.
+# Publish the array atomically so an interrupted entry never retains a partial atlas.
+func _nexus_prepare_finish_textures() -> bool:
+    if _nexus_pixel_steel.size() != 17:
+        var textures: Array[Texture2D] = []
+        for variant in range(10):
+            var texture: Texture2D = _nexus_make_pixel_steel(variant) if variant < 6 else _nexus_make_room_steel(variant - 6)
+            if texture == null:
+                return false
+            textures.append(texture)
+        textures.append(_nexus_make_console_panel_texture(false))
+        textures.append(_nexus_make_console_panel_texture(true))
+        textures.append(_nexus_make_archive_panel_texture())
+        textures.append(_nexus_make_gate_panel_texture(false))
+        textures.append(_nexus_make_gate_panel_texture(true))
+        textures.append(_nexus_make_long_panel_seam())
+        textures.append(_nexus_make_archive_cartridge_finish())
+        for texture in textures:
+            if texture == null:
+                return false
+        _nexus_pixel_steel = textures
+    if _nexus_service_tread_texture == null:
+        _nexus_service_tread_texture = NexusFloorPanels.make_service_tread_texture()
+    if _nexus_command_walkway_texture == null:
+        _nexus_command_walkway_texture = NexusFloorPanels.make_command_walkway_texture()
+    return _nexus_service_tread_texture != null and _nexus_command_walkway_texture != null
 
 
 # Neutral luminance detail multiplies the original painted shell color.
@@ -4552,14 +4610,12 @@ func _create_customization_part_picker() -> void:
     customize_part_picker_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     customize_part_picker_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     customize_part_picker_window.add_child(customize_part_picker_scroll)
-    customize_part_grid = GridContainer.new()
+    customize_part_grid = Control.new()
     customize_part_grid.name = "CustomizePartPickerGrid"
-    customize_part_grid.columns = 3
     customize_part_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
     customize_part_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    customize_part_grid.add_theme_constant_override("h_separation", 9)
-    customize_part_grid.add_theme_constant_override("v_separation", 10)
     customize_part_picker_scroll.add_child(customize_part_grid)
+    customize_part_picker_scroll.get_v_scroll_bar().value_changed.connect(_sync_customization_picker_window)
     hud.resized.connect(_layout_customization_part_picker)
 
 func _layout_customization_part_picker() -> void:
@@ -4589,16 +4645,17 @@ func _layout_customization_part_picker() -> void:
     customize_part_picker_scroll.position = Vector2(14.0, 70.0)
     customize_part_picker_scroll.size = Vector2(window_width - 28.0,
         maxf(100.0, window_height - 85.0))
-    customize_part_grid.columns = 3
-    # Reserve the actual 9px gaps and the scrollbar, so the last portrait
-    # never clips behind the right edge or a vertical scroll thumb.
-    var width: float = (customize_part_picker_scroll.size.x - 32.0) / 3.0
-    for entry in customize_part_picker_cells:
-        var card: Button = entry["button"]
-        card.custom_minimum_size = Vector2(width, width + 53.0)
-        var art: TextureRect = entry["art"]
-        var side: float = maxf(60.0, width - 20.0)
-        art.custom_minimum_size = Vector2(side, side)
+    # Same three columns, 9px horizontal/10px vertical spacing, and
+    # scrollbar allowance as the original GridContainer. Its entire scroll
+    # extent is now a single Control, independent of allocated cards.
+    _picker_card_width = maxf(1.0, (customize_part_picker_scroll.size.x - 32.0) / 3.0)
+    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
+    var pitch: float = _picker_card_width + 63.0
+    customize_part_grid.custom_minimum_size = Vector2(
+        _picker_card_width * 3.0 + 18.0, maxf(0.0, row_count * pitch - 10.0))
+    _picker_first_index = -1
+    _picker_end_index = -1
+    _sync_customization_picker_window()
 
 func _show_customization_part_picker(slot: String) -> void:
     if customize_part_picker == null:
@@ -4610,10 +4667,15 @@ func _show_customization_part_picker(slot: String) -> void:
     # opens selection; the name region itself never calls this function.
     _inspect_customization_part(slot)
     customize_part_picker_title.text = str(CUSTOMIZE_SLOT_LABELS.get(slot, slot)) + "   /   SELECT PART"
-    for child in customize_part_grid.get_children():
-        customize_part_grid.remove_child(child)
-        child.queue_free()
-    customize_part_picker_cells.clear()
+    _picker_items.clear()
+    _picker_equipped_uid = SeraSave.get_equipped_prototype(slot)
+    _picker_selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
+    _picker_selection_claimed = false
+    # Rebinding a slot can reuse the same numerical index, so reset bindings
+    # before replacing descriptors. Keep the actual card nodes and artwork pool.
+    for entry in customize_part_picker_cells:
+        entry["index"] = -1
+        (entry["button"] as Button).hide()
     # Every installed mesh is selectable, plus each independently owned
     # crafted UID. Only owned copies carry their five randomized affixes.
     var hand_fit := {"arms": str(sera_display_rig.call("get_equipment_selection", "arms"))}
@@ -4626,7 +4688,7 @@ func _show_customization_part_picker(slot: String) -> void:
         if not HandRules.can_equip(hand_fit, slot, str(spec.get("rig_set", "A"))):
             continue
         _append_customization_choice("model:" + str(id),
-            str(spec.get("name", "")), str(id), "")
+            str(spec.get("name", "")), str(id), "", str(spec.get("rig_set", "A")))
     for item in SeraSave.get_visible_owned_prototypes(slot):
         var uid: String = str(item.get("uid", ""))
         var blueprint: String = str(item.get("blueprint", ""))
@@ -4636,37 +4698,76 @@ func _show_customization_part_picker(slot: String) -> void:
             continue
         var part_name: String = str(item_spec["name"])
         _append_customization_choice("crafted:" + uid, part_name,
-            blueprint, uid)
+            blueprint, uid, str(item_spec.get("rig_set", "A")))
     _layout_customization_part_picker()
     customize_part_picker_scroll.scroll_vertical = 0
     customize_part_picker.visible = true
     customize_part_picker.move_to_front()
+    _sync_customization_picker_window()
+    # ScrollContainer finalizes its range during layout. Re-sync after the
+    # new extent is applied (the callback also handles clamped scrollbar values).
+    _sync_customization_picker_window.call_deferred()
 
 func _append_customization_choice(choice: String, name: String,
-        blueprint: String, uid: String) -> void:
-    var equipped_uid: String = SeraSave.get_equipped_prototype(customize_part_preview_slot)
-    var selected_model: String = "A"
-    if sera_display_rig != null:
-        selected_model = str(sera_display_rig.call(
-            "get_equipment_selection", customize_part_preview_slot))
-    var spec: Dictionary = PrototypeCatalog.spec(blueprint)
-    var selected: bool = (not uid.is_empty() and uid == equipped_uid) or (
-        uid.is_empty() and equipped_uid.is_empty() and (
-        str(spec.get("rig_set", "A")) == selected_model))
-    # Do not mark two alternate blueprints as equipped when sharing a rig.
+        blueprint: String, uid: String, model: String) -> void:
+    var selected: bool = not _picker_selection_claimed and (
+        (not uid.is_empty() and uid == _picker_equipped_uid) or (
+        uid.is_empty() and _picker_equipped_uid.is_empty() and model == _picker_selected_model))
     if selected:
-        for entry in customize_part_picker_cells:
-            if bool(entry.get("selected", false)):
-                selected = false
-                break
+        _picker_selection_claimed = true
+    _picker_items.append({"choice": choice, "name": name, "blueprint": blueprint,
+        "uid": uid, "selected": selected})
+
+
+# Pool only the rows intersecting the scroll viewport, plus one row of
+# overscan on each end. A modulo slot keeps overlapping cards bound while
+# the visible interval moves; no rebuild or texture load on pixel-only scroll.
+func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
+    if not is_instance_valid(customize_part_picker) or not customize_part_picker.visible or _picker_card_width <= 0.0:
+        return
+    var pitch: float = _picker_card_width + 63.0
+    var scroll_y: float = float(customize_part_picker_scroll.scroll_vertical)
+    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
+    var first_row: int = clampi(floori(scroll_y / pitch) - 1, 0, row_count)
+    var last_row: int = clampi(ceili((scroll_y + customize_part_picker_scroll.size.y) / pitch) + 1, first_row, row_count)
+    var first: int = mini(first_row * 3, _picker_items.size())
+    var end: int = mini(last_row * 3, _picker_items.size())
+    if first == _picker_first_index and end == _picker_end_index:
+        return
+    _picker_first_index = first
+    _picker_end_index = end
+    while customize_part_picker_cells.size() < end - first:
+        customize_part_picker_cells.append(_create_customization_choice_card())
+    var capacity: int = customize_part_picker_cells.size()
+    for pool_index in range(capacity):
+        var entry: Dictionary = customize_part_picker_cells[pool_index]
+        var card: Button = entry["button"]
+        var index: int = first + posmod(pool_index - first, capacity)
+        if index >= end:
+            card.hide()
+            entry["index"] = -1
+            continue
+        if int(entry["index"]) != index:
+            _bind_customization_choice_card(entry, _picker_items[index])
+            entry["index"] = index
+        card.position = Vector2(float(index % 3) * (_picker_card_width + 9.0),
+            float(floori(float(index) / 3.0)) * pitch)
+        card.size = Vector2(_picker_card_width, _picker_card_width + 53.0)
+        var side: float = maxf(60.0, _picker_card_width - 20.0)
+        var art: TextureRect = entry["art"]
+        art.custom_minimum_size = Vector2(side, side)
+        card.show()
+
+
+func _create_customization_choice_card() -> Dictionary:
     var card := Button.new()
-    card.name = "PartChoice_" + choice.replace(":", "_")
+    card.name = "PartChoicePool_%d" % customize_part_picker_cells.size()
     card.text = ""
     card.focus_mode = Control.FOCUS_NONE
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.clip_contents = true
     card.add_theme_stylebox_override(
-        "normal", LaboSkin.card_style("selected" if selected else "normal"))
+        "normal", LaboSkin.card_style("normal"))
     card.add_theme_stylebox_override("hover", LaboSkin.card_style("hover"))
     card.add_theme_stylebox_override(
         "pressed", LaboSkin.card_style("selected"))
@@ -4687,13 +4788,11 @@ func _append_customization_choice(choice: String, name: String,
     image.name = "ChoiceThumbnail"
     image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    image.texture = IconAtlas.equipment_icon(blueprint)
     image.mouse_filter = Control.MOUSE_FILTER_IGNORE
     image.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(image)
     var caption := Label.new()
     caption.name = "ChoiceName"
-    caption.text = name
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     caption.clip_text = true
@@ -4702,13 +4801,12 @@ func _append_customization_choice(choice: String, name: String,
     caption.add_theme_font_override("font", LaboSkin.equipment_font())
     caption.add_theme_font_size_override("font_size", 17)
     caption.add_theme_color_override(
-        "font_color", Color("#e2edf1") if selected else Color("#d1e0e7"))
+        "font_color", Color("#d1e0e7"))
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
     column.add_child(caption)
     LaboSkin.attach_name_underline(caption)
     var ref := Label.new()
     ref.name = "ChoiceUID"
-    ref.text = uid if not uid.is_empty() else " "
     ref.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     ref.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     ref.custom_minimum_size.y = 17.0
@@ -4723,16 +4821,38 @@ func _append_customization_choice(choice: String, name: String,
     active_rail.name = "ChoiceSelectedRail"
     active_rail.color = Color("#86d2dd")
     active_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    active_rail.visible = selected
+    active_rail.visible = false
     card.add_child(active_rail)
     active_rail.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
     active_rail.offset_left = 11.0
     active_rail.offset_right = -11.0
     active_rail.offset_top = -6.0
     active_rail.offset_bottom = -4.0
-    customize_part_picker_cells.append({
-        "button": card, "art": image, "choice": choice, "selected": selected
-    })
+    card.hide()
+    return {"button": card, "art": image, "caption": caption,
+        "uid_label": ref, "rail": active_rail, "index": -1}
+
+
+func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> void:
+    var card: Button = entry["button"]
+    var art: TextureRect = entry["art"]
+    var caption: Label = entry["caption"]
+    var ref: Label = entry["uid_label"]
+    var rail: ColorRect = entry["rail"]
+    var selected: bool = item["selected"]
+    var blueprint: String = item["blueprint"]
+    if str(entry.get("blueprint", "")) != blueprint:
+        art.texture = IconAtlas.equipment_icon(blueprint)
+        entry["blueprint"] = blueprint
+    caption.text = str(item["name"])
+    LaboSkin.refresh_name_underline(caption)
+    var uid: String = item["uid"]
+    ref.text = uid if not uid.is_empty() else " "
+    card.add_theme_stylebox_override("normal", LaboSkin.card_style("selected" if selected else "normal"))
+    caption.add_theme_color_override("font_color",
+        Color("#e2edf1") if selected else Color("#d1e0e7"))
+    rail.visible = selected
+    entry["choice"] = item["choice"]
 
 func _choose_customization_part(choice: String) -> void:
     if sera_display_rig == null:
@@ -4797,15 +4917,23 @@ func _tap_customization_part_picker(point: Vector2) -> void:
     var clipping: Rect2 = customize_part_picker_scroll.get_global_rect()
     if not clipping.has_point(point):
         return
+    _sync_customization_picker_window()
     for entry in customize_part_picker_cells:
         var card: Button = entry["button"]
-        if card.get_global_rect().has_point(point):
+        if card.visible and int(entry["index"]) >= 0 and card.get_global_rect().has_point(point):
             _choose_customization_part(str(entry["choice"]))
             return
 
 func _close_customization_part_picker() -> void:
     if customize_part_picker != null:
         customize_part_picker.visible = false
+    # Retain only the bounded pool, not the full owned-item snapshot.
+    _picker_items.clear()
+    _picker_first_index = -1
+    _picker_end_index = -1
+    for entry in customize_part_picker_cells:
+        entry["index"] = -1
+        (entry["button"] as Button).hide()
     customize_picker_touch_id = -1
     customize_picker_mouse = false
 
