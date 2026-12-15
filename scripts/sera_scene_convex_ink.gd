@@ -8,6 +8,7 @@ const INK = preload("res://shaders/sera_scene_convex_ink.gdshader")
 const Standards = preload("res://scripts/sera_outline_standard.gd")
 
 var _draws: Dictionary = {}  # source-instance:style -> {source,draw,mesh,indices,dynamic}
+var _animated_draw_keys: Array[String] = [] # rebuilt only on structural sync
 var _geometry_cache: Dictionary = {}  # mesh ID + concave mode -> ArrayMesh
 var _materials: Dictionary = {}
 var _scale: Vector2 = Vector2.ONE
@@ -172,7 +173,7 @@ func sync_sources(desired: Dictionary, profile: int, texture: Texture2D,
             var custom: bool = bool(source.get_meta(
                 "sera_outline_instanced_roles", false))
             for index in range(original_multi.instance_count):
-                var role: int = _role(source)
+                var role: int = default_role
                 if custom:
                     role = roundi(original_multi.get_instance_custom_data(index).r * 8.0)
                 var style: int = _style(role, profile, scope)
@@ -184,7 +185,7 @@ func sync_sources(desired: Dictionary, profile: int, texture: Texture2D,
                 selected.append(index)
                 instance_groups[style] = selected
         else:
-            var style: int = _style(_role(source), profile, scope)
+            var style: int = _style(default_role, profile, scope)
             if style == 0:
                 continue
             instance_groups[style] = PackedInt32Array()
@@ -262,12 +263,20 @@ func sync_sources(desired: Dictionary, profile: int, texture: Texture2D,
         if is_instance_valid(draw):
             draw.queue_free()
         _draws.erase(key)
+    # The dense static room can have many corner draws. Remember only
+    # the records that actually have animated per-instance transforms.
+    _animated_draw_keys.clear()
+    for key in _draws:
+        var record: Dictionary = _draws[key]
+        if not (record.get("motion", {}) as Dictionary).is_empty():
+            _animated_draw_keys.append(str(key))
 
 
 func sync_animated_multimeshes() -> void:
     # Animated base shutter/power source instances retain the EXACT original
     # per-instance pose; static batches do not cost a per-frame CPU copy.
-    for record in _draws.values():
+    for key in _animated_draw_keys:
+        var record: Dictionary = _draws.get(key, {})
         var motion: Dictionary = record.get("motion", {})
         if motion.is_empty():
             continue
@@ -301,6 +310,7 @@ func clear() -> void:
         if is_instance_valid(draw):
             draw.queue_free()
     _draws.clear()
+    _animated_draw_keys.clear()
     _materials.clear()
     _geometry_cache.clear()
 
