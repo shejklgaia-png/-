@@ -608,7 +608,7 @@ var impact_origin: Vector3 = Vector3.ZERO
 const DAMAGE_POPUP_HISTORY_CAPACITY: int = 5
 var damage_popup_offset: Vector2 = Vector2.ZERO
 var damage_popup_history: Array[Dictionary] = []
-var strike_index: int = 0  # 0, 1 or 2; only meaningful in STRIKE.
+var strike_index: int = 0  # Zero-based stage within the active chain.
 var combo_queued: bool = false  # One buffered tap for the next attack stage.
 var bash_queued: bool = false
 var bash_combo_queued: bool = false
@@ -2249,6 +2249,9 @@ func _check_strike_contact() -> void:
         return
     if hit_stop_remaining > 0.0:
         return
+    if vespa_chain:
+        _check_punch_contact()
+        return
     var strike_t: float = float(rig.call("get_clip_time"))
     var blade: PackedVector3Array = rig.call("get_blade_world_segment")
     if blade.size() != 2:
@@ -2309,7 +2312,8 @@ func _check_strike_contact() -> void:
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     # Equipment may change with a buffered follow-up still in flight.
-    if not _has_usable_right_weapon():
+    var arm_hit := vespa_chain and combat_state == CombatState.STRIKE and _vespa_equipped() and kind == "melee"
+    if not arm_hit and not _has_usable_right_weapon():
         return {"applied_damage": 0, "body_damage": 0, "part_damage": 0.0, "broken": false}
     # A-type damage: one confirmed contact reduces common boss HP AND the
     # locked part's independent break gauge. The two powers are independent.
@@ -2364,10 +2368,10 @@ func _register_strike_hit(world_hit: Vector3) -> void:
         return
     strike_did_hit = true
     var hit_part: String = locked_target_part_id
-    var damages: Array = part_stats.get("attack_damage", STRIKE_DAMAGE)
+    var damages: Array = VespaPunch.DAMAGE if vespa_chain else part_stats.get("attack_damage", STRIKE_DAMAGE)
     var strike_damage: int = roundi(float(damages[strike_index]) * float(part_stats.get("attack_mult", 1.0)))
-    var breaks: Array = part_stats.get("break_damage", [14, 14, 32])
-    var staggers: Array = part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
+    var breaks: Array = VespaPunch.BREAK_POWER if vespa_chain else part_stats.get("break_damage", [14, 14, 32])
+    var staggers: Array = VespaPunch.STAGGER if vespa_chain else part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
     var result: Dictionary = _apply_target_part_damage("melee", strike_damage,
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
@@ -2379,7 +2383,7 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     if is_instance_valid(strike_sound) and strike_sound.stream != null:
         strike_sound.play()
     _spawn_sparks(impact_origin)
-    if sword_trail != null:
+    if not vespa_chain and sword_trail != null:
         sword_trail.call("on_hit", impact_origin)
 
 # Reuse melee1 equipment damage parameters for this single foot impact.
@@ -2797,6 +2801,9 @@ func _begin_drag(pos: Vector2) -> void:
         ((combat_state == CombatState.STRIKE or combat_state == CombatState.STRIKE_TRACK)
             and _is_strike_finisher())
         or (combat_state == CombatState.IDLE and bash_followup_window_remaining > 0.0))
+    if vespa_chain:
+        bash_flick_candidate = false
+        side_kick_flick_candidate = false
     kick_touch_started_in_window = side_kick_flick_candidate
     # New drag/tap takes over immediately: never retain close-step recovery
     # camera mode during a new move, boost, or attack.
@@ -3908,8 +3915,103 @@ func _unhandled_key_input(event: InputEvent) -> void:
             sword_trail.call("set_red_palette", not bool(sword_trail.get("use_red_palette")))
             get_viewport().set_input_as_handled()
 
+const VespaPunch = preload("res://scripts/sera_vespa_punch.gd")
+const HandSlots = preload("res://scripts/sera_hand_equipment_rules.gd")
+var vespa_chain := false
+var vespa_prev_fist := Vector3.INF
+
+func _vespa_equipped() -> bool:
+    return rig != null and str(rig.call("get_equipment_selection", "arms")) == HandSlots.VESPA_ARMS
+
+func _begin_vespa() -> bool:
+    var gap := _distance_to_attack_target_surface(player.position)
+    vespa_chain = true
+    melee_boost_elapsed = 0.0
+    if gap <= VespaPunch.RELEASE:
+        return _launch_punch(0)
+    combat_state = CombatState.DASH
+    if not rig.call("start_vespa_motion", VespaPunch.RUSH):
+        _cancel_attack()
+        return false
+    return true
+
+func _launch_punch(stage: int) -> bool:
+    var rushed := combat_state == CombatState.DASH
+    combat_state = CombatState.STRIKE
+    strike_index = stage
+    combo_queued = false
+    _clear_strike_tracking()
+    vespa_prev_fist = Vector3.INF
+    if stage > 0:
+        melee_boost_elapsed = 0.0
+    if not rig.call("start_vespa_motion", VespaPunch.CLIPS[stage], rushed):
+        _cancel_attack()
+        return false
+    return true
+
+func _advance_vespa(delta: float) -> void:
+    if not _vespa_equipped():
+        _cancel_attack()
+        return
+    var cap := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION))
+    if strike_index > 0:
+        cap = FOLLOWUP_TRACK_SECONDS
+    var clock := float(rig.call("get_clip_time")) * 60.0
+    var rush := combat_state == CombatState.DASH
+    if rush or (not strike_did_hit and clock < VespaPunch.HIT[strike_index] - 2):
+        var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
+        if dt > 0.0 and _distance_to_attack_target_surface(player.position) > VespaPunch.STOP:
+            if not _advance_homing_toward_target(dt, VespaPunch.STOP):
+                if rush:
+                    _cancel_attack()
+                    return
+            melee_boost_elapsed += dt
+    if rush:
+        if _distance_to_attack_target_surface(player.position) <= VespaPunch.RELEASE:
+            _launch_punch(0)
+        elif melee_boost_elapsed >= cap - 0.00001:
+            _cancel_attack()
+        return
+    _check_punch_contact()
+    if hit_stop_remaining > 0.0:
+        return
+    if combo_queued and strike_index < VespaPunch.LINK.size() and clock >= VespaPunch.LINK[strike_index]:
+        _launch_punch(strike_index + 1)
+    elif rig.call("clip_finished", VespaPunch.CLIPS[strike_index]):
+        _cancel_attack()
+
+func _check_punch_contact() -> void:
+    if strike_did_hit or hit_stop_remaining > 0.0 or not _vespa_equipped():
+        return
+    var t := float(rig.call("get_clip_time"))
+    var hit_time: float = VespaPunch.HIT[strike_index] / 60.0
+    var fist: Vector3 = rig.call("vespa_knuckle", strike_index % 2 == 0)
+    if not fist.is_finite() or t <= strike_prev_time:
+        return
+    var previous := vespa_prev_fist if vespa_prev_fist.is_finite() else fist
+    vespa_prev_fist = fist
+    var start := maxf(strike_prev_time, hit_time - 0.033)
+    var end := minf(t, hit_time + 0.05)
+    var last := strike_prev_time
+    strike_prev_time = t
+    if start > end:
+        return
+    var box := _target_hit_aabb()
+    if _locked_part_hit_volume_available():
+        box = target_parts.call("get_part_aabb", locked_target_part_id)
+    var a := previous.lerp(fist, (start - last) / (t - last))
+    var b := previous.lerp(fist, (end - last) / (t - last))
+    var contact: Variant = box.grow(0.17).intersects_segment(a, b)
+    if contact != null:
+        _register_strike_hit(contact as Vector3)
+    elif last < hit_time and t >= hit_time and _distance_to_attack_target_surface(player.position) <= 1.26:
+        # Once-only lock assist for small parts and skipped contact frames.
+        var nearest := fist.clamp(box.position, box.end)
+        if fist.distance_squared_to(nearest) <= 0.48 * 0.48:
+            _register_strike_hit(nearest)
+
 func _start_attack() -> bool:
-    if not _has_usable_right_weapon():
+    if not _has_usable_right_weapon() and not _vespa_equipped():
         return false
     # True means this tap was accepted, not necessarily that a hit connected.
     # Keyboard callers ignore the return value; only touch release uses it
@@ -3922,6 +4024,8 @@ func _start_attack() -> bool:
         bash_combo_queued = true
         return true
     if combat_state == CombatState.STRIKE:
+        if vespa_chain and combo_queued:
+            return false
         # Taps never restart the current attack. Buffer exactly one follow-up;
         # _advance_attack() consumes it at or after the authored cancel point.
         if strike_index < _strike_stage_count() - 1:
@@ -3934,7 +4038,9 @@ func _start_attack() -> bool:
         return false
     if _distance_to_attack_target_surface(player.position) > float(part_stats.get("lock_range", 24.0)):
         return false
-    if bash_loop_window_remaining > 0.0 and _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
+    if _vespa_equipped() and energy_exhausted and _distance_to_attack_target_surface(player.position) > 1.26:
+        return false
+    if not _vespa_equipped() and bash_loop_window_remaining > 0.0 and _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
         bash_loop_window_remaining = 0.0
         _start_strike(0)
         return true
@@ -3947,6 +4053,8 @@ func _start_attack() -> bool:
         sword_trail.call("stop_swing")
     if jump_active:
         jump_horizontal_velocity = Vector3.ZERO
+    if _vespa_equipped():
+        return _begin_vespa()
     if energy_exhausted and _distance_to_attack_target_surface(player.position) > MELEE_SURFACE_REACH:
         _start_strike(0)  # EN exhausted: stationary swing remains available.
         return true
@@ -3985,6 +4093,7 @@ func _cancel_attack() -> void:
     if combat_state == CombatState.IDLE:
         return
     combat_state = CombatState.IDLE
+    vespa_chain = false
     melee_boost_elapsed = 0.0
     bash_track_elapsed = 0.0
     back_kick_track_elapsed = 0.0
@@ -4140,7 +4249,8 @@ func _update_melee_lock_marker() -> void:
     # v39: Reticle distance cue remains active even with 0 HP.
     if touch_ui == null or player == null or target == null:
         return
-    var can_melee: bool = _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH
+    var reach := VespaPunch.RELEASE if _vespa_equipped() else MELEE_SURFACE_REACH
+    var can_melee: bool = _distance_to_attack_target_surface(player.position) <= reach
     touch_ui.call("set_melee_in_range", can_melee)
 
 func _distance_to_cube_surface(pos: Vector3) -> float:
@@ -4165,6 +4275,8 @@ func _katana_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "K"
 
 func _strike_stage_count() -> int:
+    if vespa_chain:
+        return VespaPunch.CLIPS.size()
     return COMBAT_FLOW.strike_stage_count(
         _katana_equipped(), STRIKE_CLIPS.size())
 
@@ -4177,6 +4289,8 @@ func _is_strike_finisher() -> bool:
 
 
 func _active_strike_clip(stage: int) -> String:
+    if vespa_chain:
+        return VespaPunch.CLIPS[stage]
     return COMBAT_FLOW.active_strike_clip(
         stage, _katana_equipped(),
         KATANA_STRIKE_CLIP, KATANA_SECOND_STRIKE_CLIP, STRIKE_CLIPS)
@@ -4272,6 +4386,9 @@ func _finish_strike_and_release_queued_kick(natural_end: bool = false) -> void:
 
 
 func _advance_attack(delta: float) -> void:
+    if vespa_chain:
+        _advance_vespa(delta)
+        return
     match combat_state:
         CombatState.MELEE_APPROACH:
             if rig.call("melee_approach_last_key_reached"):
@@ -4848,7 +4965,7 @@ func _process(delta: float) -> void:
     # striking sword BEFORE evaluating a hit, so the visual arc reaches its
     # impact position even on the frame where hit-stop begins.
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
-    if sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
+    if not vespa_chain and sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
         var blade_for_trail: PackedVector3Array = rig.call("get_blade_world_segment")
         if blade_for_trail.size() == 2:
             sword_trail.call("sample_swing", blade_for_trail[0], blade_for_trail[1],
@@ -5126,7 +5243,7 @@ func _touch_to_lock_forward(origin_screen: Vector2) -> Vector2:
 # windows; readiness comes from exactly the same state gates as input.
 # Icons indicate the next ACCEPTED action, not just the current animation.
 func _combo_normal_attack_ready() -> bool:
-    if not _has_usable_right_weapon():
+    if not _has_usable_right_weapon() and not _vespa_equipped():
         return false
     if guard_active or damage_reaction_active or landing_active \
             or back_somersault_active or step_active or rig == null \

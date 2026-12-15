@@ -2719,6 +2719,30 @@ func get_blade_world_segment() -> PackedVector3Array:
     var tip: Vector3 = sword_bone.to_global(Vector3(0, 4.0 * UNIT, -7.5 * UNIT))
     return PackedVector3Array([base, tip])
 
+const VespaPunch = preload("res://scripts/sera_vespa_punch.gd")
+
+func start_vespa_motion(name_key: String, from_rush: bool = false) -> bool:
+    if not loading_ok or damage_playback or guard_playback or _vespa_upper.is_empty():
+        return false
+    if not VespaPunch.install(animations, bones) or not animations.has(name_key):
+        return false
+    combat_playback = true
+    combat_paused = false
+    freeze_attack_pose = false
+    var lead := minf(clip_time, 5.0 / 60.0)
+    _switch_clip(name_key, 0.065 if from_rush else 0.085)
+    if from_rush:
+        clip_time = lead
+    return current_clip == name_key
+
+func vespa_knuckle(left: bool) -> Vector3:
+    var joint := "Hand_L" if left else "Hand_R"
+    for uid in _vespa_upper:
+        var hand := bones[uid] as Node3D
+        if hand.name == joint:
+            return hand.to_global(Vector3(-0.11 if left else 0.11, 0, 0))
+    return Vector3.INF
+
 func start_melee_approach(katana_equipped: bool = false) -> void:
     if not loading_ok or damage_playback or guard_playback:
         return
@@ -2890,7 +2914,7 @@ func _process(delta: float) -> void:
         else:
             run_gait_ratio = 1.0
         if current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP,
-                KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP]:
+                KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP] or current_clip in VespaPunch.CLIPS:
             playback_rate *= equipment_melee_attack_speed_scale
         if current_clip == side_kick_clip_name:
             playback_rate = side_kick_playback_scale
@@ -4064,6 +4088,26 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
                     translation, slide_pose_strength)
                 scale_value = (idle_pose["scale"] as Vector3).lerp(
                     scale_value, slide_pose_strength)
+        elif clip.has("punch_data") and clip["offsets"].has(uid):
+            var bytes: PackedByteArray = clip["punch_data"]
+            var frame := clampf(t * 60.0, 0.0, clip_length * 60.0)
+            var first := floori(frame) * VespaPunch.STRIDE
+            var second := mini(first + VespaPunch.STRIDE, bytes.size() - VespaPunch.STRIDE)
+            var mix_weight := frame - floorf(frame)
+            var offset: int = clip["offsets"][uid]
+            q = VespaPunch.rotation(bytes, first + offset).slerp(
+                VespaPunch.rotation(bytes, second + offset), mix_weight)
+            if uid == RUN_ROOT_BONE_UUID:
+                translation = VespaPunch.waist(bytes, first).lerp(
+                    VespaPunch.waist(bytes, second), mix_weight) - (bind_positions[uid] as Vector3)
+            if current_clip == VespaPunch.RUSH:
+                # Carry the cocked lead hand on a low, forward-leaning boost.
+                if bone.name == &"Torso":
+                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(-13.0))
+                elif bone.name == &"Head":
+                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(10.0))
+                elif bone.name == &"Thigh_R":
+                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(-18.0))
         else:
             var tracks_for_bone: Dictionary = tracks.get(uid, {})
             var rotation_values: Array = tracks_for_bone.get("rotation", [])
