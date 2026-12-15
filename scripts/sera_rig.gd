@@ -2724,6 +2724,24 @@ const VespaPlants = preload("res://scripts/sera_vespa_plants.gd")
 var _vespa_legs_bank: Dictionary = {}
 var _vespa_leg_type := 0
 var _vespa_rows := PackedByteArray()
+var _vespa_glide := PackedByteArray()
+var _vespa_brake := PackedByteArray()
+var _vespa_shift_weight := 0.0
+var _vespa_brake_weight := 0.0
+
+# Four frames to lean in. On actual stop, compress for two, release over four.
+func set_vespa_slide(active: bool, delta: float) -> void:
+    if active:
+        _vespa_shift_weight = move_toward(_vespa_shift_weight, 1.0, delta * 15.0)
+        _vespa_brake_weight = move_toward(_vespa_brake_weight, 0.0, delta * 30.0)
+    elif _vespa_shift_weight > 0.0:
+        if _vespa_brake_weight < 1.0:
+            _vespa_brake_weight = move_toward(_vespa_brake_weight, 1.0, delta * 30.0)
+        else:
+            _vespa_shift_weight = move_toward(_vespa_shift_weight, 0.0, delta * 15.0)
+            if _vespa_shift_weight == 0.0:
+                _vespa_brake_weight = 0.0
+
 var _vespa_base_y := 0.0
 var _vespa_columns: Dictionary = {}
 
@@ -2762,6 +2780,16 @@ func start_vespa_motion(name_key: String, from_rush: bool = false) -> bool:
     if not _vespa_legs_bank.has(bank_key):
         _vespa_legs_bank[bank_key] = Marshalls.base64_to_raw(VespaPlants.DATA[bank_key])
     _vespa_rows = _vespa_legs_bank[bank_key]
+    var shift_key := bank_key * 2
+    var cache_key := VespaPlants.DATA.size() + shift_key
+    if not _vespa_legs_bank.has(cache_key):
+        _vespa_legs_bank[cache_key] = Marshalls.base64_to_raw(VespaPlants.SHIFT[shift_key])
+        _vespa_legs_bank[cache_key + 1] = Marshalls.base64_to_raw(VespaPlants.SHIFT[shift_key + 1])
+    _vespa_glide = _vespa_legs_bank[cache_key]
+    _vespa_brake = _vespa_legs_bank[cache_key + 1]
+    if not from_rush:
+        _vespa_shift_weight = 0.0
+        _vespa_brake_weight = 0.0
     var lead := minf(clip_time, float(VespaPunch.PULL_END_FRAME) / 60.0)
     _switch_clip(name_key, 0.065 if from_rush else 0.085)
     if from_rush:
@@ -4209,6 +4237,19 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             if column == 1:
                 translation = VespaPunch.waist(_vespa_rows, plant_a).lerp(
                     VespaPunch.waist(_vespa_rows, plant_b), fraction) - (bind_positions[uid] as Vector3)
+            if _vespa_shift_weight > 0.0 and plant_b < _vespa_glide.size():
+                var glide_q := VespaPunch.rotation(_vespa_glide, plant_a + joint_offset).slerp(
+                    VespaPunch.rotation(_vespa_glide, plant_b + joint_offset), fraction)
+                var brake_q := VespaPunch.rotation(_vespa_brake, plant_a + joint_offset).slerp(
+                    VespaPunch.rotation(_vespa_brake, plant_b + joint_offset), fraction)
+                q = q.slerp(glide_q.slerp(brake_q, _vespa_brake_weight), _vespa_shift_weight)
+                if column == 1:
+                    var glide_p := VespaPunch.waist(_vespa_glide, plant_a).lerp(
+                        VespaPunch.waist(_vespa_glide, plant_b), fraction)
+                    var brake_p := VespaPunch.waist(_vespa_brake, plant_a).lerp(
+                        VespaPunch.waist(_vespa_brake, plant_b), fraction)
+                    var shift_p := glide_p.lerp(brake_p, _vespa_brake_weight)
+                    translation = translation.lerp(shift_p - (bind_positions[uid] as Vector3), _vespa_shift_weight)
         bone.quaternion = q
         bone.position = (bind_positions[uid] as Vector3) + translation
         bone.scale = scale_value
