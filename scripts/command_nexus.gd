@@ -24,6 +24,7 @@ const NexusCanonicalPlacement = preload("res://scripts/nexus_canonical_placement
 const NexusCameraAnglePlacement = preload("res://scripts/nexus_camera_angle_placement.gd")
 const NexusPlacementStore = preload("res://scripts/sera_placement_store.gd")
 const NexusBulkheadRefit = preload("res://scripts/nexus_bulkhead_refit.gd")
+const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
 const NexusRoomMotion = preload("res://scripts/nexus_room_motion.gd")
 const NexusTrainingServiceModule = preload("res://scripts/nexus_training_service_module.gd")
 const SeraRig = preload("res://scripts/sera_rig.gd")
@@ -322,6 +323,7 @@ var system_confirm_blink_bright: bool = true
 # from camera space instead; no duplicate model, SubViewport or draw batch.
 var nexus_room_visuals: Array[Node3D] = []
 var nexus_room_motion
+var _r6: NexusR6Interior
 var sera_display_stand: Node3D
 var sera_display_rig: Node3D
 var sera_original_transform: Transform3D
@@ -470,6 +472,91 @@ func _ready() -> void:
         get_viewport().disable_3d = true
     _load_nexus_ambience()
     _environment()
+    _r6 = NexusR6Interior.new()
+    if _r6.mount(self, target_parts, _ambience_materials):
+        _prepare_canonical_placement_specs()
+        _apply_nexus_ambience()
+        if entry_budget != null:
+            await entry_budget.call("checkpoint", "nexus R6 room")
+        _deployment_gate_lightspill()
+        nexus_room_motion = NexusRoomMotion.new()
+        add_child(nexus_room_motion)
+        var kiosk := _r6.anchor("DEPLOYMENT")
+        var status := NexusDeploymentWallDock.add_launch_status(kiosk)
+        nexus_room_motion.bind_interior(_r6.root, status)
+        _nexus_practical_lights()
+    else:
+        # Keep the full menu usable if an incomplete install lacks the asset.
+        _r6 = null
+        push_warning("NEXUS R6 resources unavailable, using procedural room")
+        await _build_procedural_room(entry_budget)
+    nexus_room_motion.deployment_pose_changed.connect(_refresh_live_gate_contour)
+    nexus_room_motion.scanner_pose_changed.connect(_refresh_live_scan_contour)
+    if entry_budget != null:
+        await entry_budget.call("checkpoint", "nexus shading")
+    # Capture the visible room roots before adding the exhibit and preview renderer.
+    # Source visibility also controls their copies in the shared RGB-ID pass.
+    for child in get_children():
+        if child is Node3D and not (child is Light3D) and child.visible:
+            nexus_room_visuals.append(child)
+    _sera_display()
+    if entry_budget != null:
+        await entry_budget.call("checkpoint", "nexus rig")
+    if is_instance_valid(sera_display_rig):
+        _nexus_apply_practical_shading(sera_display_rig, true, true)
+    _camera()
+    # One RGB12 ID viewport for the entire NEXUS (architecture + SERA).
+    # BASE numeric preset shares black ink and facility 4/0/3 widths;
+    # the displayed SERA retains the universal character widths.
+    var id_outline := SeraViewEdges.new()
+    id_outline.name = "ViewEdges"
+    id_outline.set_outline_profile(4)
+    id_outline.set_nexus_scenery_filter(_scenery_filter_value)
+    _nexus_id_outline = id_outline
+    add_child(id_outline)
+    if CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
+        _create_customization_glow()
+    # Keep editor startup out of this complex scene build. The editor nodes
+    # already exist in command_nexus_world.tscn; configure them on demand
+    # after the working EXIT/PLACE/ANGLE HUD has been created.
+    _prepare_canonical_placement_specs()
+    _hud()
+    # Optional outline data must never be required to construct the HUD.
+    call_deferred("_capture_selection_render_sources")
+    # Like the working LABO editors: initialize a placement tool only when
+    # its launcher is pressed, after the interactive HUD exists. In particular
+    # do not configure both tools during NEXUS scene startup; an error in one
+    # editor must never prevent normal NEXUS navigation or the other editor.
+    # The rejected 2D bounding-box contour is not created in NEXUS.
+    # The new depth hull shares the real 3D scene and its current camera.
+    SeraSave.mark_location("NEXUS")
+    var route: String = SeraSave.requested_nexus_target
+    SeraSave.requested_nexus_target = ""
+    # Restore saved model and camera previews before any requested focus.
+    # Only instantiate the model editor on startup if a saved model pose
+    # exists, protecting the normal HUD and ANGLE from needless heavy setup.
+    call_deferred("_restore_nexus_placement_previews", route)
+    call_deferred("_start_nexus_bgm_if_direct")
+    if _r6 == null:
+        call_deferred("_nexus_apply_wear_after_entry")
+    call_deferred("_build_nexus_atmosphere")
+    if entry_budget != null:
+        get_viewport().disable_3d = prior_3d
+        process_mode = prior_mode
+        entry_budget.call("report")
+    set_meta("sera_nexus_boot_complete", true)
+
+
+func nexus_placement_anchor(key: String) -> Node3D:
+    return _r6.anchor(key) if _r6 != null else null
+
+
+func nexus_move_feed(key: String, delta: Transform3D) -> void:
+    if _r6 != null:
+        _r6.move_feed(key, delta)
+
+
+func _build_procedural_room(entry_budget: RefCounted) -> void:
     _module("hangar_shell", Vector3.ZERO)
     _module("maintenance_canopy", Vector3(0.0, 8.0, -8.95))
     _module("deployment_gate", GATE_ORIGIN, _gate_facing_yaw(), GATE_SCALE)
@@ -550,8 +637,6 @@ func _ready() -> void:
     add_child(nexus_room_motion)
     nexus_room_motion.configure(SYSTEM_CONSOLE_ORIGIN,
         TRAINING_CONSOLE_ORIGIN, GATE_ORIGIN, _gate_facing_yaw(), GATE_SCALE)
-    nexus_room_motion.deployment_pose_changed.connect(_refresh_live_gate_contour)
-    nexus_room_motion.scanner_pose_changed.connect(_refresh_live_scan_contour)
     # Use BASE equipment and universal actor widths in one RGB-ID pass.
     _nexus_tone_background_surfaces()
     _nexus_grade_equipment_castings()
@@ -560,58 +645,6 @@ func _ready() -> void:
     _nexus_practical_lights()
     _enable_nexus_base_ink(self)
     _wall_mark()
-    if entry_budget != null:
-        await entry_budget.call("checkpoint", "nexus shading")
-    # Capture the visible room roots before adding the exhibit and preview renderer.
-    # Source visibility also controls their copies in the shared RGB-ID pass.
-    for child in get_children():
-        if child is Node3D and not (child is Light3D) and child.visible:
-            nexus_room_visuals.append(child)
-    _sera_display()
-    if entry_budget != null:
-        await entry_budget.call("checkpoint", "nexus rig")
-    if is_instance_valid(sera_display_rig):
-        _nexus_apply_practical_shading(sera_display_rig, true, true)
-    _camera()
-    # One RGB12 ID viewport for the entire NEXUS (architecture + SERA).
-    # BASE numeric preset shares black ink and facility 4/0/3 widths;
-    # the displayed SERA retains the universal character widths.
-    var id_outline := SeraViewEdges.new()
-    id_outline.name = "ViewEdges"
-    id_outline.set_outline_profile(4)
-    id_outline.set_nexus_scenery_filter(_scenery_filter_value)
-    _nexus_id_outline = id_outline
-    add_child(id_outline)
-    if CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
-        _create_customization_glow()
-    # Keep editor startup out of this complex scene build. The editor nodes
-    # already exist in command_nexus_world.tscn; configure them on demand
-    # after the working EXIT/PLACE/ANGLE HUD has been created.
-    _prepare_canonical_placement_specs()
-    _hud()
-    # Optional outline data must never be required to construct the HUD.
-    call_deferred("_capture_selection_render_sources")
-    # Like the working LABO editors: initialize a placement tool only when
-    # its launcher is pressed, after the interactive HUD exists. In particular
-    # do not configure both tools during NEXUS scene startup; an error in one
-    # editor must never prevent normal NEXUS navigation or the other editor.
-    # The rejected 2D bounding-box contour is not created in NEXUS.
-    # The new depth hull shares the real 3D scene and its current camera.
-    SeraSave.mark_location("NEXUS")
-    var route: String = SeraSave.requested_nexus_target
-    SeraSave.requested_nexus_target = ""
-    # Restore saved model and camera previews before any requested focus.
-    # Only instantiate the model editor on startup if a saved model pose
-    # exists, protecting the normal HUD and ANGLE from needless heavy setup.
-    call_deferred("_restore_nexus_placement_previews", route)
-    call_deferred("_start_nexus_bgm_if_direct")
-    call_deferred("_nexus_apply_wear_after_entry")
-    call_deferred("_build_nexus_atmosphere")
-    if entry_budget != null:
-        get_viewport().disable_3d = prior_3d
-        process_mode = prior_mode
-        entry_budget.call("report")
-    set_meta("sera_nexus_boot_complete", true)
 
 
 # Dedicated NEXUS BGM; the intro plays once before a 64-second loop.
@@ -1268,6 +1301,10 @@ func _build_nexus_atmosphere() -> void:
             if child is Node3D:
                 pending.append(child)
     _apply_nexus_ambience()
+    # R6 contains its own deck illumination, surface finish and depth tint.
+    # The background slider still uses the shared ID compositor.
+    if _r6 != null:
+        return
     var shader := Shader.new()
     shader.code = """// RENDER_POLICY: FACILITY_VFX_FOREGROUND; depth_test=on
 shader_type spatial;
@@ -1539,12 +1576,35 @@ func _nexus_fixture_center(part: Array) -> Vector3:
     return (_vec(part[1]) + _vec(part[2])) * (Modules.UNIT * 0.5)
 
 
+func _nexus_stage_lights(fixtures: Node3D, rotor: Node3D, cyan: Color) -> void:
+    if rotor != null:
+        for part in Modules.MODULES["maintenance_canopy"]:
+            if str(part[0]) not in ["Overhead cyan maintenance optic 0",
+                    "Overhead cyan maintenance optic 6"]:
+                continue
+            var local_at: Vector3 = Vector3(0, 8.0, -8.95) + _nexus_fixture_center(part) - rotor.position
+            _nexus_fixture_spot(rotor, "CanopyOptic", local_at + Vector3(0, -0.10, 0),
+                Vector3(-local_at.x * 0.35, -1.0, -local_at.z * 0.35),
+                cyan, 0.95, 7.5, 62.0)
+    for side in [-1.0, 1.0]:
+        var ring_radius := (STAGE_RING_INNER + STAGE_RING_OUTER) * 0.5
+        var offset := Vector3(0.0, STAGE_RING_Y + 0.09, side * ring_radius)
+        _nexus_fixture_spot(fixtures, "StageRing", SERA_STAGE_ORIGIN + offset,
+            Vector3(0.0, 1.0, -offset.z * 0.5), cyan, 0.60, 3.0, 63.0)
+
+
 func _nexus_practical_lights() -> void:
     var fixtures := Node3D.new()
     fixtures.name = "NexusPracticalLights"
     add_child(fixtures)
     var cyan := Color("#79dfff")
     var ice := Color("#c5efff")
+    if _r6 != null:
+        # Only the exhibit needs live illumination. Its two lamps rotate
+        # with the R6 optics and the two lower emitters stay on the pad.
+        var optics := _r6.root.get_node("LeftRotatingCyanMaintenanceOptics") as Node3D
+        _nexus_stage_lights(fixtures, optics, cyan)
+        return
     var baked_pools: Array[Dictionary] = []
     # Derive every major architectural light from the actual visible authored
     # emitter. Never use a midpoint between two lamps or a guessed world point.
@@ -1571,20 +1631,7 @@ func _nexus_practical_lights() -> void:
     # The rotating ring uses two opposite emitter positions; the continuous
     # luminous surface itself stays unchanged. The lights follow its rotor.
     var rotor: Node3D = find_child("LeftRotatingCyanMaintenanceOptics", true, false) as Node3D
-    if rotor != null:
-        for part in Modules.MODULES["maintenance_canopy"]:
-            if str(part[0]) not in ["Overhead cyan maintenance optic 0",
-                    "Overhead cyan maintenance optic 6"]:
-                continue
-            var local_at: Vector3 = Vector3(0, 8.0, -8.95) + _nexus_fixture_center(part) - rotor.position
-            _nexus_fixture_spot(rotor, "CanopyOptic", local_at + Vector3(0, -0.10, 0),
-                Vector3(-local_at.x * 0.35, -1.0, -local_at.z * 0.35),
-                cyan, 0.95, 7.5, 62.0)
-    for side in [-1.0, 1.0]:
-        var ring_radius := (STAGE_RING_INNER + STAGE_RING_OUTER) * 0.5
-        var offset := Vector3(0.0, STAGE_RING_Y + 0.09, side * ring_radius)
-        _nexus_fixture_spot(fixtures, "StageRing", SERA_STAGE_ORIGIN + offset,
-            Vector3(0.0, 1.0, -offset.z * 0.5), cyan, 0.60, 3.0, 63.0)
+    _nexus_stage_lights(fixtures, rotor, cyan)
     for part in Modules.MODULES["archive_mezzanine"]:
         if str(part[0]) not in ["Archive stair navigation seam 1",
                 "Archive stair navigation seam 4"]:
@@ -8034,6 +8081,10 @@ func _capture_selection_render_sources() -> void:
     selection_contour_topology.clear()
     selection_contour_faces.clear()
     gate_door_leaves.clear()
+    if _r6 != null:
+        _r6.capture(selection_render_sources, gate_door_leaves)
+        _update_projected_silhouettes()
+        return
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE", "GATE_ARCH", "DEPLOYMENT"]:
         selection_render_sources[key] = []
         var refs: Array = gate_render_refs if key == "GATE_ARCH" else canonical_core_refs.get(key, [])
@@ -8129,7 +8180,8 @@ func _selection_mesh_topology(mesh: Mesh, exact: bool, allow_proxy: bool = true)
     var key: String = "%s:%s:%s" % [mesh.get_instance_id(), exact, allow_proxy]
     if selection_contour_topology.has(key):
         return selection_contour_topology[key]
-    var faces: PackedVector3Array = _selection_mesh_faces(mesh)
+    var has_groups := exact and allow_proxy and mesh.has_meta("nexus_selection_local_groups")
+    var faces := PackedVector3Array() if has_groups else _selection_mesh_faces(mesh)
     if faces.is_empty() and not exact:
         faces = _mesh_outline_local_vertices(mesh)
     var unique := PackedVector3Array()
@@ -8142,7 +8194,7 @@ func _selection_mesh_topology(mesh: Mesh, exact: bool, allow_proxy: bool = true)
         indices.append(int(lookup[vertex]))
     var groups: Array[PackedInt32Array] = []
     var proxy: bool = false
-    if exact and allow_proxy and mesh.has_meta("nexus_selection_local_groups"):
+    if has_groups:
         # Local clusters are authored from the real mesh before upload; they
         # do not depend on the engine's triangle ordering or tessellation.
         var local_groups: Array = mesh.get_meta("nexus_selection_local_groups")

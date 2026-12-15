@@ -144,6 +144,10 @@ func sync_sources(desired: Dictionary, profile: int, texture: Texture2D,
         if not is_instance_valid(source) or (
                 not source.is_visible_in_tree()):
             continue
+        # R6 has panel lines in the atlas. Keep the shared ID silhouettes
+        # and contacts, but do not generate a second set of corner ribbons.
+        if profile == 4 and bool(source.get_meta("nexus_baked_surface_lines", false)):
+            continue
         var scope: int = _corner_scope(source)
         if scope == 2 and Standards.WORKSITE_CORNER_PX <= 0.0:
             continue
