@@ -3975,7 +3975,9 @@ func _advance_vespa(delta: float) -> void:
                     _cancel_attack()
                     return
             var moved := player.position - before
-            vespa_sliding = moved.x * moved.x + moved.z * moved.z > 0.000001
+            # The baked skid is anchored to both shoes only during the glide.
+            # After toe-off the authored step takes over, without a contact query.
+            vespa_sliding = (rush or clock < 12.0) and moved.x * moved.x + moved.z * moved.z > 0.000001
             melee_boost_elapsed += dt
     if rush:
         if _distance_to_attack_target_surface(player.position) <= VespaPunch.RELEASE:
