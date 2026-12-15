@@ -8,7 +8,7 @@ const NexusFloorPanels = preload("res://scripts/sera_nexus_floor_panels.gd")
 const NexusHandRoutedCables = preload("res://scripts/nexus_hand_routed_cables.gd")
 var _nexus_pixel_steel: Array[Texture2D] = []
 var _nexus_surface_materials: Dictionary = {}
-var _nexus_surface_shaders: Dictionary = {}
+static var _nexus_surface_shaders: Dictionary = {}
 const NexusGeneratedArchitecture = preload("res://scripts/nexus_generated_architecture.gd")
 const NexusComplexMachining = preload("res://scripts/nexus_complex_machining.gd")
 const NexusSculptedFittings = preload("res://scripts/nexus_sculpted_fittings.gd")
@@ -46,8 +46,9 @@ const CUSTOMIZE_BACKDROP_SHADER = preload("res://shaders/nexus_customize_radial_
 const NEXUS_PREVIEW_BACKDROP_COLOR: Color = Color("#afc4d1")
 # Room fallback only; keep the bright equipment-preview backdrop unchanged.
 const NEXUS_ROOM_BACKDROP_COLOR: Color = Color("#0c141d")
-# Scene-local copies preserve the shared combat/preview materials.
-var _nexus_lighting_shaders: Dictionary = {}
+# Immutable shader programs can survive NEXUS visits; materials remain
+# scene-local because their parameters and source resources can change.
+static var _nexus_lighting_shaders: Dictionary = {}
 var _nexus_lighting_materials: Dictionary = {}
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 
@@ -334,8 +335,6 @@ var customize_touch_last_x: float = 0.0
 var customize_touch_last_y: float = 0.0
 var customize_touch_last: Vector2 = Vector2.ZERO
 var customize_mouse_drag: bool = false
-var _customize_world_drag_dirty: bool = false
-var _customize_world_drag_elapsed: float = 0.0
 var customize_mouse_last_x: float = 0.0
 var customize_mouse_last_y: float = 0.0
 var customize_mouse_last: Vector2 = Vector2.ZERO
@@ -994,14 +993,6 @@ func _process(delta: float) -> void:
         if archive_refresh_elapsed >= 1.0:
             archive_refresh_elapsed = 0.0
             _refresh_archive_records()
-    if _customize_world_drag_dirty:
-        _customize_world_drag_elapsed += delta
-        if _customize_world_drag_elapsed + 0.000001 >= 1.0 / 60.0 or (customize_touch_id == -1 and not customize_mouse_drag):
-            _customize_world_drag_elapsed = 0.0
-            _customize_world_drag_dirty = false
-            if is_instance_valid(sera_display_rig):
-                _capture_sera_silhouette(sera_display_rig)
-                _update_projected_silhouettes()
     _flush_selection_pose()
     if _ambience_dirty:
         _ambience_save_delay -= delta
@@ -3284,6 +3275,9 @@ func _sera_display() -> void:
     var rig: Node3D = SeraRig.new()
     rig.name = "SeraDisplay"
     rig.set_meta("sera_static_equipment_display", true)
+    # This particular rig is never used for combat/animation previews.
+    rig.set_meta("sera_nexus_static_pose_only", true)
+    rig.set_meta("sera_id_visibility_group", true)
     rig.set_meta("sera_graphics_outline_category", "character")
     rig.scale = Vector3.ONE * 1.35
     rig.rotation.y = PI
@@ -3466,8 +3460,10 @@ func _collect_sera_geometry(node: Node, visible_parts: Array) -> void:
             var local_vertices: PackedVector3Array = _mesh_outline_local_vertices(piece.mesh)
             if local_vertices.size() >= 3:
                 var world_vertices := PackedVector3Array()
-                for vertex in local_vertices:
-                    world_vertices.append(piece.global_transform * vertex)
+                var pose: Transform3D = piece.global_transform
+                world_vertices.resize(local_vertices.size())
+                for i in range(local_vertices.size()):
+                    world_vertices[i] = pose * local_vertices[i]
                 visible_parts.append(world_vertices)
     for child in node.get_children():
         _collect_sera_geometry(child, visible_parts)
@@ -4786,10 +4782,13 @@ func _choose_customization_part(choice: String) -> void:
         return
     _close_customization_part_picker()
     _refresh_equipment_controls()
-    _refresh_single_part_preview(slot)
+    # That refresh already updates the selected part preview and its stats.
     _sync_customization_part_glow()
     _apply_baked_nexus_pose()
-    _capture_sera_silhouette(sera_display_rig)
+    # The normal focused menu has no selection polygons. On return the rig
+    # is visible in its actual stand pose and its exact silhouette is rebuilt.
+    if CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
+        _capture_sera_silhouette(sera_display_rig)
     _update_projected_silhouettes()
     outline.queue_redraw()
 
@@ -7530,8 +7529,7 @@ func _restore_customization_preview() -> void:
     if not customize_preview_active:
         if focused_target == "CUSTOMIZE" and not CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
             sera_display_rig.transform = sera_original_transform
-            _customize_world_drag_dirty = false
-            _customize_world_drag_elapsed = 0.0
+            # Capture once in the restored overview pose, not on each drag.
             _capture_sera_silhouette(sera_display_rig)
             _update_projected_silhouettes()
         return
@@ -7673,7 +7671,8 @@ func _rotate_customization_preview(delta: Vector2) -> void:
         # Rotate around the stand's vertical axis only. Keep soles on the
         # platform, root position and scale unchanged; never orbit the camera.
         sera_display_rig.rotate_y(yaw_delta)
-        _customize_world_drag_dirty = true
+        # The live RGB-ID pass still follows this transform every frame.
+        # CPU hit contours are only read on the overview, after restoring pose.
         return
     if not customize_preview_active:
         return
@@ -7694,6 +7693,12 @@ func _update_projected_silhouettes() -> void:
 
 func _flush_selection_pose() -> void:
     if not is_instance_valid(cam) or not is_instance_valid(outline):
+        return
+    # The blue-white device selection overlay is hidden while focused and
+    # during camera transitions; focused input uses HUD rectangles instead.
+    # Do not project vertices/union polygons/clip polylines in these frames.
+    # _overview_arrived clears focus and flushes the final pose BEFORE show().
+    if in_transition or not focused_target.is_empty():
         return
     var signature: Array = [cam.global_transform, cam.fov, cam.size,
         cam.projection, cam.h_offset, cam.v_offset, get_viewport().get_visible_rect().size]
