@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## Root-window overlay survives removal of the BASE completed-frame viewport.
+const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
 const TARGET_SECONDS := 4.0
 const OPEN_SECONDS := 0.65
 const ZOOM_SECONDS := 0.95
@@ -49,6 +50,7 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
         _start_volume = _music.volume_db
         _begin_bgm_fade()
     _play_shutter_sfx(shutter_clip)
+    var warming_room := NexusR6Interior.begin_prefetch()
     var opening := create_tween()
     opening.tween_method(_set_shutter, 0.0, 1.0, OPEN_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     await opening.finished
@@ -69,9 +71,11 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     _stop_shutter_sfx()
     _cover.modulate.a = 1.0
     var tree := get_tree()
-    # Ensure at least one fully white frame has been presented before loading.
+    # Wait for a fully white frame before loading the world and joining the room request.
     await tree.process_frame
     await tree.process_frame
+    if warming_room:
+        await NexusR6Interior.finish_prefetch(tree)
     var request := ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if request != OK:
         await _recover("NEXUS threaded load request failed: %d" % request)

@@ -47,6 +47,27 @@ var _vent_rotors: Array[Node3D] = []
 var _gate_leaves: Array[MeshInstance3D] = []
 
 
+# R6 stores the moving geometry in pivot-local coordinates. Keep the gate
+# in metres: its original scale is already baked into each leaf.
+func bind_interior(room: Node3D, status: Label3D) -> void:
+    name = "NexusRoomWorkingHardware"
+    _canopy_rotor = room.get_node("CeilingDriveRotor") as Node3D
+    _canopy_cyan_rotor = room.get_node("LeftRotatingCyanMaintenanceOptics") as Node3D
+    for i in range(3):
+        _arm_heads.append(_canopy_rotor.get_node("Arm%d/Tool" % i) as Node3D)
+    _scanner = room.get_node("Scanner") as Node3D
+    _build_scan_grid()
+    _system_fan = room.get_node("System/Fan") as Node3D
+    _vent_rotors.append(room.get_node("Training/Fan") as Node3D)
+    _training_sensor = room.get_node("Training/Tracker") as Node3D
+    _launch_scan = room.get_node("Kiosk/Scan") as Node3D
+    _launch_indicator = room.get_node("Kiosk/Indicator") as MeshInstance3D
+    _launch_status = status
+    for side in ["Left", "Right"]:
+        _gate_leaves.append(room.get_node("DeploymentSlidingArmor/" + side) as MeshInstance3D)
+    set_process(true)
+
+
 func configure(system_at: Vector3, training_at: Vector3,
         gate_at: Vector3, gate_yaw: float, gate_scale: float) -> void:
     name = "NexusRoomWorkingHardware"

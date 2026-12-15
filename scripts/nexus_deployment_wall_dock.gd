@@ -586,18 +586,7 @@ static func _build_animated_readout(root: Node3D) -> void:
     line.set_meta("sera_preserve_authored_material",true)
     line.position = -scan.position
     scan.add_child(line)
-    var status := Label3D.new()
-    status.name = "LaunchAnimatedStatus"
-    status.text = "STANDBY"
-    status.font_size = 48
-    status.pixel_size = 0.0017
-    status.outline_size = 0
-    status.modulate = Color("#9ef0f6")
-    status.position = Vector3(3.02,1.51,_display_depth(1.51,0.105))
-    status.rotation.x = -atan(0.445)
-    status.set_meta("FX_NO_OUTLINE",true)
-    status.set_meta("sera_skip_common_id_outline",true)
-    root.add_child(status)
+    add_launch_status(root)
     var lamp := MeshInstance3D.new()
     lamp.name = "LaunchAnimatedIndicator"
     var shape := BoxMesh.new()
@@ -610,3 +599,19 @@ static func _build_animated_readout(root: Node3D) -> void:
     lamp.set_meta("FX_NO_OUTLINE",true)
     lamp.set_meta("sera_skip_common_id_outline",true)
     root.add_child(lamp)
+
+
+static func add_launch_status(root: Node3D) -> Label3D:
+    var status := Label3D.new()
+    status.name = "LaunchAnimatedStatus"
+    status.text = "STANDBY"
+    status.font_size = 48
+    status.pixel_size = 0.0017
+    status.outline_size = 0
+    status.modulate = Color("#9ef0f6")
+    status.position = Vector3(3.02,1.51,_display_depth(1.51,0.105))
+    status.rotation.x = -atan(0.445)
+    status.set_meta("FX_NO_OUTLINE",true)
+    status.set_meta("sera_skip_common_id_outline",true)
+    root.add_child(status)
+    return status

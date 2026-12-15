@@ -92,6 +92,11 @@ func configure(scene: Node3D, placements: Dictionary,
 func _ensure_visual_bindings(key: String) -> void:
     if _bound_entries.has(key) or not entries.has(key):
         return
+    var anchor: Node3D = host.nexus_placement_anchor(key)
+    if is_instance_valid(anchor):
+        _bind_node(key, anchor)
+        _bound_entries[key] = true
+        return
     # The source ref arrays contain exact MultiMesh indices, so no adjacent
     # structure is moved along with the selected terminal.
     var items: Array = _source_refs.get(key, [])
@@ -483,6 +488,7 @@ func _set_pose(key: String, at: Vector3, yaw: float, persist: bool = true) -> vo
     host.target_parts[key] = moved_clusters
     # Rebuild only the affected hand-authored cable on a placement event.
     # The floor inlet and all fixed route points remain in world space.
+    host.nexus_move_feed(key, delta)
     var floor_cables = host.get_node_or_null("NexusHandRoutedCables")
     if is_instance_valid(floor_cables) and floor_cables.has_method("set_terminal_pose"):
         floor_cables.call("set_terminal_pose", key, at, float(entry["yaw"]))

@@ -255,6 +255,10 @@ func _action(key: String) -> void:
 func _ensure_bindings(key: String) -> void:
     if bindings.has(key):
         return
+    var anchor: Node3D = host.nexus_placement_anchor(key)
+    if is_instance_valid(anchor):
+        bindings[key] = [{"kind":"node", "node":anchor, "base":anchor.global_transform}]
+        return
     var found: Array = []
     for source in refs.get(key, []):
         var idx: int = int(source.get("index", -1))
@@ -321,6 +325,7 @@ func _set_pose(key: String, at: Vector3, yaw: float, persist: bool = true) -> vo
             points.append(delta * vertex if key != "DEPLOYMENT" or index == e["silhouettes"].size()-1 else vertex)
         clusters.append(points)
     host.target_parts[key] = clusters
+    host.nexus_move_feed(key, delta)
     if key != "DEPLOYMENT" and not (e["focus"] as Dictionary).is_empty():
         var view: Dictionary = host.focus_views[key]
         view["eye"] = delta * e["focus"]["eye"]
