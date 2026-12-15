@@ -2729,7 +2729,7 @@ func start_vespa_motion(name_key: String, from_rush: bool = false) -> bool:
     combat_playback = true
     combat_paused = false
     freeze_attack_pose = false
-    var lead := minf(clip_time, 5.0 / 60.0)
+    var lead := minf(clip_time, float(VespaPunch.PULL_END_FRAME) / 60.0)
     _switch_clip(name_key, 0.065 if from_rush else 0.085)
     if from_rush:
         clip_time = lead
@@ -4100,14 +4100,6 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             if uid == RUN_ROOT_BONE_UUID:
                 translation = VespaPunch.waist(bytes, first).lerp(
                     VespaPunch.waist(bytes, second), mix_weight) - (bind_positions[uid] as Vector3)
-            if current_clip == VespaPunch.RUSH:
-                # Carry the cocked lead hand on a low, forward-leaning boost.
-                if bone.name == &"Torso":
-                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(-13.0))
-                elif bone.name == &"Head":
-                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(10.0))
-                elif bone.name == &"Thigh_R":
-                    q = q * Quaternion(Vector3.RIGHT, deg_to_rad(-18.0))
         else:
             var tracks_for_bone: Dictionary = tracks.get(uid, {})
             var rotation_values: Array = tracks_for_bone.get("rotation", [])
