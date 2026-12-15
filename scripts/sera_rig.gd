@@ -2796,11 +2796,13 @@ func start_vespa_motion(name_key: String, from_rush: bool = false) -> bool:
         clip_time = lead
     return current_clip == name_key
 
-func vespa_knuckle(left: bool) -> Vector3:
+func vespa_knuckle(left: bool, hand_center: bool = false) -> Vector3:
     var joint := "Hand_L" if left else "Hand_R"
     for uid in _vespa_upper:
         var hand := bones[uid] as Node3D
         if hand.name == joint:
+            if hand_center:
+                return hand.global_position
             return hand.to_global(Vector3(-0.11 if left else 0.11, 0, 0))
     return Vector3.INF
 
