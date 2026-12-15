@@ -1046,13 +1046,7 @@ func _build_primitive(kind: String) -> Mesh:
         cube.size = Vector3.ONE
         return cube
     if kind == "tube":
-        var tube := CylinderMesh.new()
-        tube.top_radius = 0.5
-        tube.bottom_radius = 0.5
-        tube.height = 1.0
-        tube.radial_segments = 6
-        tube.rings = 0
-        return tube
+        return Polygon.yard_rod(6)
     return Polygon.make(kind)
 
 

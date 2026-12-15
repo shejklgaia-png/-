@@ -59,6 +59,12 @@ static func _octagonal_ring(y: float, edge: float,
         Vector3(-e, y, inner), Vector3(-e, y, -inner),
     ]
 
+# The caps have one normal, one vertex shade and a planar UV projection.
+# Anchor the fan at a rim vertex. Keep cavities and concave faces separate.
+static func _flat_cap(st: SurfaceTool, rim: Array[Vector3], normal: Vector3) -> void:
+    for i in range(1, rim.size() - 1):
+        _triangle(st, rim[0], rim[i], rim[i + 1], normal)
+
 static func _octagonal_slew(st: SurfaceTool) -> void:
     # Eight genuine planar wrench flats, with relieved neck and stepped
     # bearing shoulders. The actual shaft is an octagon, not a twenty-tooth
@@ -85,17 +91,12 @@ static func _octagonal_slew(st: SurfaceTool) -> void:
             _quad(st, bottom[side], bottom[next_side],
                 top[next_side], top[side],
                 Vector3(middle.x, 0.0, middle.z))
-    var lower: Array = rings[0]
-    var upper: Array = rings[rings.size() - 1]
-    for side in range(8):
-        var next_side: int = (side + 1) % 8
-        _triangle(st, Vector3(0, -0.5, 0),
-            lower[next_side], lower[side], Vector3.DOWN)
-        _triangle(st, Vector3(0, 0.5, 0),
-            upper[side], upper[next_side], Vector3.UP)
+    _flat_cap(st, rings[0], Vector3.DOWN)
+    _flat_cap(st, rings[-1], Vector3.UP)
 
 
-static func _beveled(st: SurfaceTool, deck: bool, shallow: bool = false) -> void:
+static func _beveled(st: SurfaceTool, deck: bool, shallow: bool = false,
+        buried_base: bool = false) -> void:
     # 8-sided footprint, stepped top lip, individually triangulated bevels.
     # Plate top remains +0.5 so world Y=-0.03 floor level stays unchanged.
     # NEXUS roof armor retains a narrow real chamfer on the same bounds.
@@ -112,8 +113,9 @@ static func _beveled(st: SurfaceTool, deck: bool, shallow: bool = false) -> void
         _quad(st, lower[i], lower[j], shoulder[j], shoulder[i], side)
         _quad(st, shoulder[i], shoulder[j], upper[j], upper[i],
             Vector3(side.x, 0.10, side.z))
-        _triangle(st, Vector3(0, 0.5, 0), upper[i], upper[j], Vector3.UP)
-        _triangle(st, Vector3(0, -0.5, 0), lower[j], lower[i], Vector3.DOWN)
+    _flat_cap(st, upper, Vector3.UP)
+    if not buried_base:
+        _flat_cap(st, lower, Vector3.DOWN)
 
 static func _hopper(st: SurfaceTool) -> void:
     # Open, sloped steel throat with genuine inner walls and a thick top lip.
@@ -230,18 +232,22 @@ static func _rotor(st: SurfaceTool, teeth: bool, outdoor_segments: int = 0) -> v
             var outward := Vector3(cos((a + b) * 0.5), 0,
                 sin((a + b) * 0.5))
             _quad(st, a0, b0, b1, a1, outward)
+    var upper: Array[Vector3] = []
+    var lower: Array[Vector3] = []
     for i in range(segments):
-        var j: int = (i + 1) % segments
-        var a: float = float(i) * TAU / float(segments)
-        var b: float = float(j) * TAU / float(segments)
-        var ra: float = (0.50 if i % 2 == 0 else 0.37) if teeth else 0.49
-        var rb: float = (0.50 if j % 2 == 0 else 0.37) if teeth else 0.49
-        _triangle(st, Vector3(0, -0.5, 0),
-            Vector3(cos(b) * rb, -0.5, sin(b) * rb),
-            Vector3(cos(a) * ra, -0.5, sin(a) * ra), Vector3.DOWN)
-        _triangle(st, Vector3(0, 0.5, 0),
-            Vector3(cos(a) * ra, 0.5, sin(a) * ra),
-            Vector3(cos(b) * rb, 0.5, sin(b) * rb), Vector3.UP)
+        var angle: float = float(i) * TAU / float(segments)
+        var radius: float = (0.50 if i % 2 == 0 else 0.37) if teeth else 0.49
+        upper.append(Vector3(cos(angle) * radius, 0.5, sin(angle) * radius))
+        lower.append(Vector3(cos(angle) * radius, -0.5, sin(angle) * radius))
+    if teeth:
+        # Cut each tooth as one ear; the remaining root circle is convex.
+        for i in range(0, segments, 2):
+            _triangle(st, upper[i-1], upper[i], upper[i+1], Vector3.UP)
+            _triangle(st, lower[i-1], lower[i], lower[i+1], Vector3.DOWN)
+        upper = upper.slice(1, segments, 2)
+        lower = lower.slice(1, segments, 2)
+    _flat_cap(st, upper, Vector3.UP)
+    _flat_cap(st, lower, Vector3.DOWN)
 
 # Directly authored 6-sided roof cross section. Both end caps, two sloped
 # planes and the eave faces are physical triangles, not layered flat cubes.
@@ -461,6 +467,53 @@ static func _nexus_dish(st: SurfaceTool) -> void:
         _quad(st, p, q, q - Vector3(0, 0, 0.05),
             p - Vector3(0, 0, 0.05), Vector3(cos((a+b)*0.5), sin((a+b)*0.5), 0))
 
+# Preserve CylinderMesh side vertices, UV seam, cap UVs and tangents.
+# Only change the planar cap indices. A different primitive layout falls
+# back to the original mesh without changing the authored segment count.
+static var _rods: Dictionary = {}
+
+static func yard_rod(sides: int) -> Mesh:
+    if not _rods.has(sides):
+        var rod := CylinderMesh.new()
+        rod.top_radius = 0.5
+        rod.bottom_radius = 0.5
+        rod.height = 1.0
+        rod.radial_segments = sides
+        rod.rings = 0
+        _rods[sides] = _compact_rod(rod)
+    return _rods[sides]
+
+static func _compact_rod(rod: CylinderMesh) -> Mesh:
+    var arrays := rod.surface_get_arrays(0)
+    var original: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    var sides := rod.radial_segments
+    var wall_count := sides * 6
+    if original.size() != wall_count * 2:
+        return rod
+    var indices := original.slice(0, wall_count)
+    var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    for start in [wall_count, wall_count + sides * 3]:
+        var center := original[start]
+        var anchor := original[start + 1]
+        if not points[center].is_equal_approx(Vector3(0, points[center].y, 0)):
+            return rod
+        # Godot emits the two rims with opposite winding. Find the first
+        # rim point not shared with the next triangle, then keep that order.
+        if anchor == original[start + 4] or anchor == original[start + 5]:
+            anchor = original[start + 2]
+        for j in range(sides):
+            var k: int = start + 3 * j
+            if original[k] != center:
+                return rod
+            if j > 0 and j < sides - 1:
+                indices.append(anchor)
+                indices.append(original[k + 1])
+                indices.append(original[k + 2])
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
+
 static func make(kind: String) -> ArrayMesh:
     if _mesh_cache.has(kind):
         return _mesh_cache[kind] as ArrayMesh
@@ -475,6 +528,9 @@ static func make(kind: String) -> ArrayMesh:
     match kind:
         "deck":
             _beveled(st, true)
+        "site_deck":
+            # Its base is at -0.33 m, below the continuous ground.
+            _beveled(st, true, false, true)
         "bevel":
             _beveled(st, false)
         "nexus_shallow_bevel":
@@ -522,6 +578,9 @@ static func make(kind: String) -> ArrayMesh:
         _:
             push_error("Unsupported SERA BASE polygon type: " + kind)
             return null
+    # Index only matching full vertex records. Hard edges and UV splits
+    # stay distinct, including the moving canopy and the shutter slats.
+    st.index()
     var authored: ArrayMesh = st.commit()
     _mesh_cache[kind] = authored
     StaticBake.save_mesh(bake_path, authored)
