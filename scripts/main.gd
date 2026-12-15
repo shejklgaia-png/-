@@ -3958,6 +3958,9 @@ func _advance_vespa(delta: float) -> void:
         cap = FOLLOWUP_TRACK_SECONDS
     var clock := float(rig.call("get_clip_time")) * 60.0
     var rush := combat_state == CombatState.DASH
+    # Complete the authored draw-back before spending the chase window.
+    if rush and clock < float(VespaPunch.PULL_END_FRAME):
+        return
     if rush or (not strike_did_hit and clock < VespaPunch.HIT[strike_index] - 2):
         var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
         if dt > 0.0 and _distance_to_attack_target_surface(player.position) > VespaPunch.STOP:
