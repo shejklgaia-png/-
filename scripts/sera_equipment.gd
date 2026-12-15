@@ -329,6 +329,8 @@ func refresh_r24_motion() -> void:
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
+    if arms == ModularArmor.S04 or torso == ModularArmor.S04:
+        _fit_s04(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
 
@@ -337,6 +339,10 @@ func refresh_r24_motion() -> void:
 func neck_seat_y(head_set: String, torso_set: String) -> float:
     if head_set == "D":
         return float(IRIS_SEAT_Y.get(torso_set, 0.0))
+    if head_set == ModularArmor.S04 and torso_set == "R07":
+        return 0.048
+    if torso_set == ModularArmor.S04 and head_set != ModularArmor.S04 and ModularArmor.is_modular(head_set):
+        return 0.023
     if ModularArmor.is_modular(head_set):
         if torso_set in ["A", "B"]:
             return 0.065
@@ -394,6 +400,68 @@ func finish_combat_neck_pose() -> void:
     attachment_runtime.translate_local(neck, combat_iris_seat_in_chest - contact)
 
 
+# Only the S04 arms and legs use the longer local links. The transient
+# translations are owned by the same restore pass as the other mixed rigs.
+func _fit_s04(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    if arms == ModularArmor.S04 and torso != ModularArmor.S04:
+        var reach: float = {"WHT":0.277, "D02":0.277, "ARIA":0.305,
+                "VSP":0.286, "R07":0.388}.get(torso, 0.339)
+        _s04_shoulder_shift(chest, reach - 0.39943813, 0.01335871, -0.04645608)
+    elif torso == ModularArmor.S04 and ModularArmor.is_modular(arms) and arms != ModularArmor.S04:
+        var width := 0.335 if arms == "R07" else 0.360
+        var origin := 0.26434014
+        if arms == "VSP":
+            width = 0.398
+            origin = 0.2843399
+        _s04_shoulder_shift(chest, width - origin, -0.00737313, 0.035022)
+    if torso == ModularArmor.S04:
+        var pack := current_for("booster")
+        var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+        if pack == "C":
+            rear = bst_anchor
+        if rear != null:
+            attachment_runtime.translate_local(rear, Vector3.BACK * (0.180 if pack == "VSP" else 0.200))
+
+
+func _s04_shoulder_shift(chest: Node3D, dx: float, dy: float, dz: float) -> void:
+    for side in ["L", "R"]:
+        var joint := chest.get_node_or_null("Shoulder_" + side) as Node3D
+        if joint != null:
+            attachment_runtime.translate_local(joint, Vector3(dx if side == "R" else -dx, dy, dz))
+
+
+var _s04_link: MeshInstance3D
+
+
+func _sync_s04_link() -> void:
+    var needed := current_for("legs") == ModularArmor.S04 and current_for("torso") != ModularArmor.S04
+    if needed and not is_instance_valid(_s04_link):
+        var waist := rig.get_node_or_null("Waist") as Node3D
+        if waist == null:
+            return
+        var donor := ModularArmor._load_scene("res://models/modular/s04_coupler.glb")
+        if donor == null:
+            return
+        var pieces := donor.find_children("*", "MeshInstance3D", true, false)
+        if not pieces.is_empty():
+            _s04_link = MeshInstance3D.new()
+            _s04_link.mesh = (pieces[0] as MeshInstance3D).mesh
+            _s04_link.name = "S04_WaistLink"
+            _s04_link.scale = Vector3(0.186, 0.204, 0.186)
+            _s04_link.position = Vector3(0, 0.081, -0.013)
+            _s04_link.set_meta("sera_equipment_set", ModularArmor.S04)
+            _s04_link.set_meta("sera_equipment_slot", "legs")
+            _s04_link.set_meta("sera_graphics_outline_category", "part")
+            _s04_link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            waist.add_child(_s04_link)
+        donor.free()
+    if is_instance_valid(_s04_link):
+        _s04_link.visible = needed
+
+
 func _fit_modular_back() -> void:
     var booster := current_for("booster")
     if booster == "C" and is_instance_valid(bst_anchor):
@@ -433,6 +501,8 @@ func _fit_modular_weapons() -> void:
         # Match the actual closed R07 fist for one-handed handles.
         # The two-handed katana has its own draw and pose rig.
         var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
+        if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
+            grip_target = Vector3(0.139, -0.002, -0.009)
         attachment_runtime.translate_local(held_root, grip_target - grip_before_attachments)
 
 
@@ -515,8 +585,11 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # VESPA has different shoulder, elbow and wrist pivots even within
     # the modular family. Rebind when entering or leaving that arm set.
     var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
-        set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected))
-    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or
+        set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
+        set_id == ModularArmor.S04 or current_for("arms") == ModularArmor.S04)
+    var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
+        set_id == ModularArmor.S04 or current_for(slot) == ModularArmor.S04)
+    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or
             ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id)):
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
     var previous_modular_mount := _uses_modular_shoulder_mount()
@@ -546,11 +619,12 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") == ModularArmor.S04 or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
 func _apply_part_visibility() -> void:
+    _sync_s04_link()
     var left_reserved: bool = not two_handed_blocker("weapon_l").is_empty()
     var right_reserved: bool = not two_handed_blocker("weapon_r").is_empty()
     for set_key in available.keys():
@@ -669,11 +743,14 @@ func _cache_bind_foot_geometry() -> void:
     bind_sole_heights.clear()
     flat_sole_offsets.clear()
     var using_modular_legs := false
+    var previous_s04 := false
     for set_key in available.keys():
         var set_id: String = str(set_key)
         var fitted := ModularArmor.is_modular(set_id)
-        if fitted != using_modular_legs:
-            rig.call("apply_armor_bind", "legs", fitted)
+        var s04 := set_id == ModularArmor.S04
+        if fitted != using_modular_legs or previous_s04 != s04:
+            rig.call("apply_armor_bind", "legs", fitted, set_id)
+            previous_s04 = s04
             using_modular_legs = fitted
         var side_meshes: Dictionary = {"L": [], "R": []}
         var side_min: Dictionary = {"L": INF, "R": INF}

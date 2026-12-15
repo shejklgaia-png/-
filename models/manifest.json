@@ -14,6 +14,50 @@
   },
   "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
   "native_parts": {
+    "H11": {
+      "blueprint": "H11",
+      "slot": "head",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "T09": {
+      "blueprint": "T09",
+      "slot": "torso",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "A09": {
+      "blueprint": "A09",
+      "slot": "arms",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "L10": {
+      "blueprint": "L10",
+      "slot": "legs",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
     "B06": {
       "blueprint": "B06",
       "slot": "booster",

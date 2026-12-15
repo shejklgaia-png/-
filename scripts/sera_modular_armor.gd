@@ -2,7 +2,30 @@ extends RefCounted
 ## Rigid White R9 / ARIA R8 / VESPA R10 armor, converted into Standard bone-local
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
+const S04 := "S04"
+const S04_ARM_BIND := {
+    "Forearm_L": Vector3(-0.26558488, 0, 0),
+    "Hand_L": Vector3(-0.40154905, 0, 0),
+    "Forearm_R": Vector3(0.26558488, 0, 0),
+    "Hand_R": Vector3(0.40154905, 0, 0),
+}
+const S04_LEG_BIND := {
+    "Waist": Vector3(0, 1.05102907, 0),
+    "Thigh_L": Vector3(-0.17554924, -0.07405937, 0.02544192),
+    "LowerLeg_L": Vector3(-0.04833965, -0.36127525, -0.05780404),
+    "Foot_L": Vector3(-0.03561869, -0.41888848, 0.05780404),
+    "Thigh_R": Vector3(0.17554924, -0.07405937, 0.02544192),
+    "LowerLeg_R": Vector3(0.04833965, -0.36127525, -0.05780404),
+    "Foot_R": Vector3(0.03561869, -0.41888848, 0.05780404),
+}
+const S04_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.39943813, 0.13701442, 0.12243408),
+    "UpperArm_L": Vector3(-0.0636048, -0.03048846, 0.00159783),
+    "Shoulder_R": Vector3(0.39943813, 0.13701442, 0.12243408),
+    "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
+}
 const SOURCES := {
+    S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
@@ -10,6 +33,7 @@ const SOURCES := {
     "R07": "res://models/modular/r07_fit_split.glb",
 }
 const REQUIRED := {
+    S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
@@ -89,6 +113,8 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
+    if arms == S04:
+        return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
     var depth := -0.020 if wide_collar else 0.0
@@ -141,7 +167,7 @@ static func _read_templates(set_id: String) -> Array:
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07"] and material.emission_enabled and (
+        if set_id in ["VSP", "R07", S04] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -190,7 +216,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.mesh = part["geometry"]
             piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
             piece.material_override = part["material"]
-            if set_id in ["VSP", "R07"] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", "R07", S04] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -217,6 +243,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
 const SHIELD_CONTACT := 0.262
 const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
 const SHIELD_MOUNTS := {
+    S04: Vector2(0.0, 0.039),
     "WHT": Vector2(13.6, 0.212),
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),

@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "B01", "B02", "B03", "B04", "B05", "B06", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "B01", "B02", "B03", "B04", "B05", "B06", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
 const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
@@ -158,6 +158,18 @@ const PROTOTYPES = {
     "B06": {"name": "R07 Fit バックパック", "slot": "booster",
         "rig_set": "R07", "source_model": "models/modular/r07_fit_split.glb",
         "description": "R07 Fitの背面中央ユニット。胴体とは独立して着脱可能。推進性能は標準型と共通。"},
+    "H11": {"name": "旧式重装機04 頭部", "slot": "head",
+        "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
+        "description": "シアンの単眼を深いひさしで保護する低い頭部。"},
+    "T09": {"name": "旧式重装機04 胴体", "slot": "torso",
+        "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
+        "description": "左右の円形機構と露出した配管を備える胴体。"},
+    "A09": {"name": "旧式重装機04 両腕", "slot": "arms",
+        "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
+        "description": "角を丸めた前腕装甲と独立した肘軸を持つ両腕。"},
+    "L10": {"name": "旧式重装機04 腰・脚", "slot": "legs",
+        "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
+        "description": "幅広の足底と分割式の膝を備える標準歩行型。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},
