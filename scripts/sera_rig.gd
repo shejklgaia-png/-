@@ -471,8 +471,14 @@ func _ready() -> void:
         call("_install_bird_model")
         set_meta("equipment_init_stage", "equipment")
         call("_initialize_equipment_display")
-        call("_build_animations", data)
-        call("_merge_bird_animation_tracks")
+        if bool(get_meta("sera_nexus_static_pose_only", false)):
+            # The actual NEXUS exhibition only samples its two historical
+            # pose names. WAIT is also required for bird-joint fallback.
+            var exhibit_clips: Array[String] = [WAIT_CLIP, "NEXUS_pose", "NEXUSpose"]
+            _build_animations(data, exhibit_clips)
+        else:
+            _build_animations(data)
+        _merge_bird_animation_tracks()
         set_process(false)
         return
     _install_bird_model()
@@ -1529,9 +1535,11 @@ func _merge_authored_side_kick_clips() -> void:
         _build_animations({"animations": kick_clips})
 
 
-func _build_animations(data: Dictionary) -> void:
+func _build_animations(data: Dictionary, only_names: Array[String] = []) -> void:
     for raw_clip in data.get("animations", []):
         var clip_name: String = str(raw_clip.get("name", ""))
+        if not only_names.is_empty() and not only_names.has(clip_name):
+            continue
         var tracks: Dictionary = {}
         var last_key_time: float = 0.0
         var raw_animators: Dictionary = raw_clip.get("animators", {})
