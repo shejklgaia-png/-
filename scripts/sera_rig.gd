@@ -2721,7 +2721,9 @@ func get_blade_world_segment() -> PackedVector3Array:
 
 const VespaPunch = preload("res://scripts/sera_vespa_punch.gd")
 const VespaPlants = preload("res://scripts/sera_vespa_plants.gd")
-var _vespa_rows: Array = []
+var _vespa_legs_bank: Dictionary = {}
+var _vespa_leg_type := 0
+var _vespa_rows := PackedByteArray()
 var _vespa_base_y := 0.0
 var _vespa_columns: Dictionary = {}
 
@@ -2729,7 +2731,7 @@ func _select_vespa_plant() -> void:
     var legs := get_equipment_selection("legs")
     var modular := ModularArmor.is_modular(legs)
     var bird := legs == "C"
-    _vespa_rows = VespaPlants.PLANTS[0 if modular else (2 if bird else 1)]
+    _vespa_leg_type = 0 if modular else (2 if bird else 1)
     # Use the existing equipment bind cache once. No live mesh, ray or foot query.
     var soles: Dictionary = equipment_handler.get("bind_sole_heights")
     var ankle_bind_y := 0.23426551 if modular else 0.26
@@ -2755,6 +2757,11 @@ func start_vespa_motion(name_key: String, from_rush: bool = false) -> bool:
     freeze_attack_pose = false
     if name_key == VespaPunch.RUSH or (name_key == VespaPunch.CLIPS[0] and not from_rush):
         _select_vespa_plant()
+    var stage := 0 if name_key == VespaPunch.RUSH else VespaPunch.CLIPS.find(name_key)
+    var bank_key := stage * 3 + _vespa_leg_type
+    if not _vespa_legs_bank.has(bank_key):
+        _vespa_legs_bank[bank_key] = Marshalls.base64_to_raw(VespaPlants.DATA[bank_key])
+    _vespa_rows = _vespa_legs_bank[bank_key]
     var lead := minf(clip_time, float(VespaPunch.PULL_END_FRAME) / 60.0)
     _switch_clip(name_key, 0.065 if from_rush else 0.085)
     if from_rush:
@@ -4082,10 +4089,11 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         blend_weight = blend_weight * blend_weight * (3.0 - 2.0 * blend_weight)
     var running_pose: bool = current_clip in RUN_CLIPS
     var planted := clip.has("punch_data") and not _vespa_rows.is_empty()
-    var plant_frame := float(VespaPunch.PULL_END_FRAME)
-    if planted and (current_clip == VespaPunch.RUSH or current_clip == VespaPunch.CLIPS[0]):
-        plant_frame = clampf(t * 60.0, 0.0, plant_frame)
+    # Rush holds the sixth frame. Each strike owns a full baked step.
+    var plant_frame := clampf(t * 60.0, 0.0, clip_length * 60.0)
     var plant_index := floori(plant_frame)
+    var plant_a := plant_index * VespaPlants.STRIDE
+    var plant_b := mini(plant_a + VespaPlants.STRIDE, _vespa_rows.size() - VespaPlants.STRIDE)
     var vespa_idle := current_clip == WAIT_CLIP and not _vespa_upper.is_empty()
     var vespa_legs := vespa_idle and _vespa_standard_stance()
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
@@ -4189,17 +4197,18 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         if uid == RUN_ROOT_BONE_UUID and step_playback and directional_step_active:
             # Preserve the clip and lock-facing rotation; only lower the waist.
             translation.y -= STEP_DODGE_LOWER_METERS * blend_weight
-        # Lower body uses the authored entry, never the upper-body crossfade.
-        # After 6F every strike reads the very same fixed ankle and hip pose.
+        # Authored link frames meet at the wide stance. Do not blend a
+        # planted support foot with the previous arm follow-through.
         if planted and _vespa_columns.has(uid):
             var column: int = _vespa_columns[uid]
-            var row_a: Array = _vespa_rows[plant_index]
-            var row_b: Array = _vespa_rows[mini(plant_index + 1, VespaPunch.PULL_END_FRAME)]
+            var joint_offset := 6 + (column - 1) * 8
             var fraction := plant_frame - float(plant_index)
-            q = (row_a[column] as Quaternion).slerp(row_b[column], fraction)
+            q = VespaPunch.rotation(_vespa_rows, plant_a + joint_offset).slerp(
+                VespaPunch.rotation(_vespa_rows, plant_b + joint_offset), fraction)
             translation = Vector3.ZERO
             if column == 1:
-                translation = Vector3.UP * lerpf(row_a[0], row_b[0], fraction) - (bind_positions[uid] as Vector3)
+                translation = VespaPunch.waist(_vespa_rows, plant_a).lerp(
+                    VespaPunch.waist(_vespa_rows, plant_b), fraction) - (bind_positions[uid] as Vector3)
         bone.quaternion = q
         bone.position = (bind_positions[uid] as Vector3) + translation
         bone.scale = scale_value
