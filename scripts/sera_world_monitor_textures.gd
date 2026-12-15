@@ -52,9 +52,6 @@ static func _fallback_atlas() -> Image:
 
 
 static func _surface(host: Node3D, id: String, pose: Transform3D, size: Vector2) -> void:
-    # Replaces the previous all-or-nothing PNG + spatial shader path.
-    # StandardMaterial3D is reliable on Android GL Compatibility and
-    # its UV transform changes only when the authored atlas cell changes.
     var image := Image.new()
     var loaded: bool = false
     if Frames.PNG.has(id):
@@ -77,18 +74,25 @@ static func _surface(host: Node3D, id: String, pose: Transform3D, size: Vector2)
     display.set_meta("sera_preserve_authored_material", true)
     display.set_meta("monitor_id", id)
     display.set_meta("monitor_resolution", texture.get_size() / Vector2(4, 2))
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-    mat.albedo_texture = texture
-    mat.albedo_color = Color.WHITE
-    display.material_override = mat
+    var rate := float(ATLAS_RATES[id])
+    var mode := int(MONITOR_MODES[id])
+    var mat: StandardMaterial3D = null
+    if loaded and id.begins_with("N"):
+        display.material_override = MonitorDriver.nexus_playback(texture, rate, mode)
+    else:
+        # BASE and the diagnostic fallback keep native atlas playback.
+        mat = StandardMaterial3D.new()
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+        mat.albedo_texture = texture
+        mat.albedo_color = Color.WHITE
+        display.material_override = mat
     var driver := MonitorDriver.new()
     driver.name = "Monitor60FPS" if id.begins_with("N") else "Monitor24FPS"
     driver.set_meta("FX_NO_OUTLINE", true)
     display.add_child(driver)
-    driver.setup(id, int(MONITOR_MODES[id]), float(ATLAS_RATES[id]), size, mat)
+    driver.setup(id, mode, rate, size, mat)
     host.add_child(display)
 
 static func attach_blockbench(host: Node3D, module: String, at: Vector3,

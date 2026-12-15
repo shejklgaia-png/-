@@ -2,6 +2,7 @@ extends RefCounted
 ## R6 is authored in the world coordinates of command_nexus. Only the native
 ## PackedScene is reusable. Its materials are local to each scene instance.
 const ROOM := "res://assets/nexus/r6/interior.scn"
+const MonitorDriver = preload("res://scripts/sera_monitor_24fps_driver.gd")
 const ANCHORS := {
     "SYSTEM": "System", "TRAINING": "Training",
     "DATA ARCHIVE": "Archive", "DEPLOYMENT": "Kiosk"
@@ -72,6 +73,16 @@ func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) ->
         if albedo == null or albedo.get_width() == 0 or albedo.get_height() == 0:
             return _unavailable(path + " missing texture")
         surfaces.append(mat)
+    # Reuse the embedded atlas. Only these three meshes carry the six displays.
+    # Archive combines the two screens and their housing in a single surface.
+    var atlas := surfaces[0].get_shader_parameter("albedo_image") as Texture2D
+    var playback := MonitorDriver.nexus_playback(atlas)
+    for path in ["System/SysDisplay", "Training/TrainDisplay", "Archive/Housing"]:
+        var panel := root.get_node_or_null(path) as MeshInstance3D
+        if panel == null or panel.mesh == null:
+            return _unavailable(path + " missing display")
+        panel.material_override = playback
+    surfaces.append(playback)
     host.add_child(root)
     materials.append_array(surfaces)
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE"]:
