@@ -51,6 +51,8 @@ var _id_allocations: Dictionary = {} # source id -> {first, count}
 var _free_ranges: Array[Dictionary] = []
 var _base_scene: WeakRef
 var _nexus_room_budget: bool = false
+var _nexus_exhibit_keys: Dictionary = {}
+var _nexus_exhibit_bounds_dirty: bool = true
 var _facility_selection_time: float = 0.0
 var _scan_dirty: bool = true
 var _last_camera: Transform3D = Transform3D.IDENTITY
@@ -113,6 +115,8 @@ func refresh_graphics_preferences() -> void:
     _base_outline_enabled = GraphicsSettings.get_enabled("base_outline")
     _character_outline_enabled = GraphicsSettings.get_enabled("character_outline")
     _part_outline_enabled = GraphicsSettings.get_enabled("part_outline")
+    if _screen_material != null and _screen_material.shader == SHARED_INK:
+        _screen_material.set_shader_parameter("nexus_exhibit_ink_enabled", _character_outline_enabled)
     _scan_dirty = true
 
 func _graphics_outline_allowed(part: Node3D) -> bool:
@@ -350,6 +354,8 @@ func set_shared_scene_mode(enabled: bool) -> void:
         _screen_material = ShaderMaterial.new()
         _screen_material.shader = SHARED_INK
         _screen_material.set_shader_parameter("nexus_scenery_filter", _nexus_scenery_filter)
+        _screen_material.set_shader_parameter("nexus_exhibit_ink_enabled", _character_outline_enabled)
+        _screen_material.set_shader_parameter("nexus_exhibit_selection_width", SelectionStyle.OVERVIEW_STROKE_PX)
         OutlineStandard.apply_id_widths(_screen_material)
         _screen_material.render_priority = -30
         _screen_material.set_shader_parameter(
@@ -417,8 +423,12 @@ func _commit_visible_render_pose(
         return
     _bittaran_pose_frame = frame
     var dirty: bool = mesh_changed
-    dirty = _sync_camera(source_camera) or dirty
+    var camera_changed: bool = _sync_camera(source_camera)
+    dirty = camera_changed or dirty
     dirty = _sync_copies() or dirty
+    if _nexus_room_budget and (camera_changed or _nexus_exhibit_bounds_dirty):
+        _nexus_exhibit_bounds_dirty = false
+        _update_nexus_exhibit_bounds(source_camera, source_viewport.get_visible_rect().size)
     if dirty:
         _update_shared_screen_bounds(source_camera)
         _bittaran_pose_dirty_frame = frame
@@ -704,6 +714,8 @@ func _refresh_output_pixel_scale() -> void:
     if scale.is_equal_approx(_output_px_per_id_pixel):
         return
     _output_px_per_id_pixel = scale
+    if _nexus_room_budget:
+        _nexus_exhibit_bounds_dirty = true
     if is_instance_valid(_convex_ink):
         _convex_ink.call("set_render_context",
             _active_scene_profile(), id_viewport.get_texture(), scale)
@@ -787,6 +799,12 @@ func _process(delta: float) -> void:
     if spatial_mode:
         _sync_screen_quad(source_camera)
         _update_facility_selection_pulse(delta)
+        if _nexus_room_budget and _active_scene_profile() == 4:
+            var nexus: Node = _base_scene.get_ref() if _base_scene != null else null
+            var color: Color = Color.TRANSPARENT
+            if is_instance_valid(nexus) and nexus.has_method("nexus_exhibit_selection_color"):
+                color = nexus.call("nexus_exhibit_selection_color")
+            _screen_material.set_shader_parameter("nexus_exhibit_selection_color", color)
     elif is_instance_valid(_screen_quad):
         _screen_quad.visible = false
     # Exactly the Bittaran late _process pose capture for each shared-ID
@@ -1001,6 +1019,40 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
         _set_player_contact_bounds(Vector4.ZERO)
 
 
+# A search limit only: the actual silhouette comes from depth-resolved ID
+# texels. Update with the final copied mesh pose, only on dirty frames.
+func _update_nexus_exhibit_bounds(camera: Camera3D, screen_size: Vector2) -> void:
+    var low := Vector2(INF, INF)
+    var high := Vector2(-INF, -INF)
+    var found: bool = false
+    for key in _nexus_exhibit_keys:
+        var copy: GeometryInstance3D = _copies.get(key) as GeometryInstance3D
+        if not is_instance_valid(copy) or not copy.visible:
+            continue
+        var box: AABB = copy.get_aabb()
+        var pose: Transform3D = copy.global_transform
+        for x in [0.0, 1.0]:
+            for y in [0.0, 1.0]:
+                for z in [0.0, 1.0]:
+                    var point: Vector3 = pose * (box.position + box.size * Vector3(x, y, z))
+                    if camera.is_position_behind(point):
+                        _screen_material.set_shader_parameter("nexus_exhibit_bounds", Vector4(0, 0, 1, 1))
+                        return
+                    var projected: Vector2 = camera.unproject_position(point)
+                    low = low.min(projected)
+                    high = high.max(projected)
+                    found = true
+    var bounds := Vector4.ZERO
+    if found:
+        var width: float = maxf(SelectionStyle.OVERVIEW_STROKE_PX, _effective_actor_outside_px())
+        var margin: Vector2 = Vector2.ONE * (width / maxf(0.125, minf(
+            _output_px_per_id_pixel.x, _output_px_per_id_pixel.y)) + 2.0)
+        var a: Vector2 = ((low - margin) / screen_size).clamp(Vector2.ZERO, Vector2.ONE)
+        var b: Vector2 = ((high + margin) / screen_size).clamp(Vector2.ZERO, Vector2.ONE)
+        bounds = Vector4(a.x, a.y, b.x, b.y)
+    _screen_material.set_shader_parameter("nexus_exhibit_bounds", bounds)
+
+
 func _sync_camera(source_camera: Camera3D) -> bool:
     var target_size: Vector2 = size
     if target_size.x < 32.0 or target_size.y < 32.0:
@@ -1085,6 +1137,15 @@ static func _is_visual_part(node: Node) -> bool:
                 return false
         cursor = cursor.get_parent()
     return true
+
+
+static func _is_nexus_exhibit(node: Node) -> bool:
+    var cursor: Node = node
+    while cursor != null:
+        if bool(cursor.get_meta("sera_nexus_exhibit_selection", false)):
+            return true
+        cursor = cursor.get_parent()
+    return false
 
 
 static func _is_nexus_contact_mesh(node: Node) -> bool:
@@ -1257,6 +1318,8 @@ func _release_ids(record: Dictionary) -> void:
 
 func _rescan() -> bool:
     var desired: Dictionary = {}
+    _nexus_exhibit_keys.clear()
+    _nexus_exhibit_bounds_dirty = true
     var expired: Array[int] = []
     for owner_id in _root_refs.keys():
         var ref: WeakRef = _root_refs[owner_id]
@@ -1274,8 +1337,11 @@ func _rescan() -> bool:
                 var valid_geometry: bool = _eligible(part) and not skip_ink
                 var contact_geometry: bool = (_nexus_sera_contact_mode and
                     _is_nexus_contact_mesh(part))
+                # Interaction outline is independent of ordinary black ink.
+                var exhibit: bool = _shared_scene_mode and _nexus_room_budget and (
+                    valid_geometry and _is_nexus_exhibit(part))
                 var eligible: bool = (valid_geometry and
-                    _graphics_outline_allowed(part))
+                    (_graphics_outline_allowed(part) or exhibit))
                 # Even with character ink OFF, its solid meshes still occlude
                 # room IDs. Otherwise NEXUS edges draw through the character.
                 # Some real lamp glass lives below FX_NO_OUTLINE nodes.
@@ -1295,8 +1361,11 @@ func _rescan() -> bool:
                     desired[node.get_instance_id()] = {
                         "node": part, "occluder": occluding,
                         "protected_emission": protect_emission,
-                        "contact": eligible and contact_geometry
+                        "contact": eligible and contact_geometry,
+                        "nexus_exhibit": exhibit
                     }
+                    if exhibit:
+                        _nexus_exhibit_keys[node.get_instance_id()] = true
             for child in node.get_children():
                 if child is Node3D and child.name != "ViewEdges" and (
                         child.name != "SeraEdgeInk"):
@@ -1413,9 +1482,10 @@ func _rescan() -> bool:
             "sera_single_sided", false))
         var mat := ShaderMaterial.new()
         if _shared_scene_mode:
-            var role: int = _outline_role(source)
-            var player_tag := 0.0
-            if role == 1:
+            var exhibit: bool = bool(entry.get("nexus_exhibit", false))
+            var role: int = 1 if exhibit else _outline_role(source)
+            var player_tag := 1.0 / 32.0 if exhibit else 0.0
+            if role == 1 and not exhibit:
                 var ancestor: Node = source
                 while ancestor != null:
                     if ancestor.has_meta("sera_player_outline"):
@@ -1582,6 +1652,8 @@ func _sync_copies() -> bool:
         if clone.visible != show_id:
             clone.visible = show_id
             dirty = true
+            if _nexus_exhibit_keys.has(key):
+                _nexus_exhibit_bounds_dirty = true
         # Hidden meshes cannot contribute pixels to the ID buffer. Defer
         # transform/mesh synchronization until visible again; the first
         # visible frame still updates both before rendering.
@@ -1596,6 +1668,8 @@ func _sync_copies() -> bool:
         if clone.global_transform != render_transform:
             clone.global_transform = render_transform
             dirty = true
+            if _nexus_exhibit_keys.has(key):
+                _nexus_exhibit_bounds_dirty = true
         if _shared_scene_mode and source is MultiMeshInstance3D:
             # MultiMesh is shared with the opaque source; in-place animated
             # instance transforms do not change the resource identity.
@@ -1609,12 +1683,16 @@ func _sync_copies() -> bool:
             if (clone as MeshInstance3D).mesh != (source as MeshInstance3D).mesh:
                 (clone as MeshInstance3D).mesh = (source as MeshInstance3D).mesh
                 dirty = true
+                if _nexus_exhibit_keys.has(key):
+                    _nexus_exhibit_bounds_dirty = true
         elif source is MultiMeshInstance3D and clone is MultiMeshInstance3D:
             if (clone as MultiMeshInstance3D).multimesh != (
                     source as MultiMeshInstance3D).multimesh:
                 (clone as MultiMeshInstance3D).multimesh = (
                     source as MultiMeshInstance3D).multimesh
                 dirty = true
+                if _nexus_exhibit_keys.has(key):
+                    _nexus_exhibit_bounds_dirty = true
     return dirty
 
 
@@ -1627,6 +1705,8 @@ func _clear_copies() -> void:
     _sync_groups.clear()
     _ungrouped_sync_keys.clear()
     _styled_sources.clear()
+    _nexus_exhibit_keys.clear()
+    _nexus_exhibit_bounds_dirty = true
     _pose_stamps.clear()
     if is_instance_valid(_convex_ink):
         _convex_ink.call("clear")
