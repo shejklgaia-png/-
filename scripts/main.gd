@@ -3924,6 +3924,7 @@ var vespa_skid := VespaSkid.new()
 var vespa_sliding := false
 var vespa_chain := false
 var vespa_prev_fist := Vector3.INF
+var vespa_prev_hand := Vector3.INF
 
 func _vespa_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "arms")) == HandSlots.VESPA_ARMS
@@ -3947,6 +3948,7 @@ func _launch_punch(stage: int) -> bool:
     combo_queued = false
     _clear_strike_tracking()
     vespa_prev_fist = Vector3.INF
+    vespa_prev_hand = Vector3.INF
     if stage > 0:
         melee_boost_elapsed = 0.0
     if not rig.call("start_vespa_motion", VespaPunch.CLIPS[stage], rushed):
@@ -4007,6 +4009,11 @@ func _check_punch_contact() -> void:
     if not fist.is_finite() or t <= strike_prev_time:
         return
     var previous := vespa_prev_fist if vespa_prev_fist.is_finite() else fist
+    var hand: Vector3 = rig.call("vespa_knuckle", strike_index % 2 == 0, true)
+    if not hand.is_finite():
+        return
+    var prior_hand := vespa_prev_hand if vespa_prev_hand.is_finite() else hand
+    vespa_prev_hand = hand
     vespa_prev_fist = fist
     var start := maxf(strike_prev_time, hit_time - 0.033)
     var end := minf(t, hit_time + 0.05)
@@ -4017,15 +4024,23 @@ func _check_punch_contact() -> void:
     var box := _target_hit_aabb()
     if _locked_part_hit_volume_available():
         box = target_parts.call("get_part_aabb", locked_target_part_id)
-    var a := previous.lerp(fist, (start - last) / (t - last))
-    var b := previous.lerp(fist, (end - last) / (t - last))
+    var lo := (start - last) / (t - last)
+    var hi := (end - last) / (t - last)
+    # Sweep the knuckles and the hand separately against the same locked part.
+    var a := previous.lerp(fist, lo)
+    var b := previous.lerp(fist, hi)
     var contact: Variant = box.grow(0.17).intersects_segment(a, b)
+    if contact == null:
+        a = prior_hand.lerp(hand, lo)
+        b = prior_hand.lerp(hand, hi)
+        contact = box.grow(0.12).intersects_segment(a, b)
     if contact != null:
-        _register_strike_hit(contact as Vector3)
+        _register_strike_hit((contact as Vector3).clamp(box.position, box.end))
     elif last < hit_time and t >= hit_time and _distance_to_attack_target_surface(player.position) <= 1.26:
-        # Once-only lock assist for small parts and skipped contact frames.
-        var nearest := fist.clamp(box.position, box.end)
-        if fist.distance_squared_to(nearest) <= 0.48 * 0.48:
+        # Sample the existing assist at impact even if the tick skipped past it.
+        var impact := previous.lerp(fist, (hit_time - last) / (t - last))
+        var nearest := impact.clamp(box.position, box.end)
+        if impact.distance_squared_to(nearest) <= 0.48 * 0.48:
             _register_strike_hit(nearest)
 
 func _start_attack() -> bool:
