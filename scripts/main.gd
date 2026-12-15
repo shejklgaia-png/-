@@ -3966,7 +3966,9 @@ func _advance_vespa(delta: float) -> void:
     # Complete the authored draw-back before spending the chase window.
     if (rush or strike_index == 0) and clock < float(VespaPunch.PULL_END_FRAME):
         return
-    if rush or (not strike_did_hit and clock < VespaPunch.HIT[strike_index] - 2):
+    # Only chase while both baked soles are down. Reserve the remaining
+    # wind-up for braking and rotation, even when the target moves away.
+    if rush or (not strike_did_hit and clock <= VespaPunch.GLIDE_END_FRAME + 0.0001):
         var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
         if dt > 0.0 and _distance_to_attack_target_surface(player.position) > VespaPunch.STOP:
             var before := player.position
@@ -3979,8 +3981,9 @@ func _advance_vespa(delta: float) -> void:
             # After toe-off the authored step takes over, without a contact query.
             # Both shoes finish the opening step 15 cm forward.
             vespa_skid.position.z = -0.15 if strike_index > 0 else 0.0
-            vespa_sliding = (rush or clock < 12.0) and moved.x * moved.x + moved.z * moved.z > 0.000001
+            vespa_sliding = moved.x * moved.x + moved.z * moved.z > 0.000001
             melee_boost_elapsed += dt
+    rig.call("set_vespa_slide", vespa_sliding and not jump_active and not landing_active, delta)
     if rush:
         if _distance_to_attack_target_surface(player.position) <= VespaPunch.RELEASE:
             _launch_punch(0)

@@ -4,6 +4,7 @@ const Bank = preload("res://scripts/sera_vespa_keys.gd")
 const CLIPS = ["VespaStraightL", "VespaStraightR", "VespaHookL", "VespaUppercutR"]
 const RUSH := "VespaRush"
 const PULL_END_FRAME := 6
+const GLIDE_END_FRAME := 12.0
 const HIT = [18, 22, 22, 26]
 const LINK = [30, 32, 35]
 const END = [44, 61, 62, 73]
