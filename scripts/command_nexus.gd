@@ -324,6 +324,7 @@ var system_confirm_blink_bright: bool = true
 var nexus_room_visuals: Array[Node3D] = []
 var nexus_room_motion
 var _r6: NexusR6Interior
+var _room_load_failure := ""
 var sera_display_stand: Node3D
 var sera_display_rig: Node3D
 var sera_original_transform: Transform3D
@@ -487,8 +488,9 @@ func _ready() -> void:
         _nexus_practical_lights()
     else:
         # Keep the full menu usable if an incomplete install lacks the asset.
+        _room_load_failure = _r6.load_failure
         _r6 = null
-        push_warning("NEXUS R6 resources unavailable, using procedural room")
+        push_warning("NEXUS R6 unavailable (%s), using procedural room" % _room_load_failure)
         await _build_procedural_room(entry_budget)
     nexus_room_motion.deployment_pose_changed.connect(_refresh_live_gate_contour)
     nexus_room_motion.scanner_pose_changed.connect(_refresh_live_scan_contour)
@@ -3682,7 +3684,9 @@ func _layout_nexus_diag() -> void:
     nexus_diag_close.size = nexus_diag_copy.size
 
 func _nexus_diag_report() -> String:
-    var lines: PackedStringArray = ["NEXUS / EQUIPMENT DIAG", "Rig: " + str(is_instance_valid(sera_display_rig))]
+    var room_info := "R6" if _r6 != null else "OLD / " + _room_load_failure
+    var lines: PackedStringArray = ["NEXUS / EQUIPMENT DIAG", "Room: " + room_info,
+        "Rig: " + str(is_instance_valid(sera_display_rig))]
     if is_instance_valid(sera_display_rig) and sera_display_rig.has_method("get_equipment_options"):
         var rig: Node3D = sera_display_rig
         lines.append("Stage: " + str(rig.get_meta("equipment_init_stage", "before equipment")))
@@ -3793,7 +3797,14 @@ func _hud() -> void:
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
     explore_panel.visible = true
-    VersionIndicator.attach(hud)
+    # The project version alone cannot distinguish a loaded R6 from recovery.
+    var version_label := VersionIndicator.attach(hud)
+    version_label.offset_left = -216.0
+    if _r6 != null:
+        version_label.text += " / R6"
+    else:
+        version_label.text += " / OLD"
+        version_label.add_theme_color_override("font_color", Color("#ffcb73"))
     _install_nexus_diag()
     # The launchers use precisely the same Panel HUD and raw hit-test as EXIT.
     # Bilingual fallback keeps the entry legible if a Japanese glyph is absent.
