@@ -88,8 +88,16 @@ const LEGS := {
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
     "S04": {
-        "stand_offset_y": -0.01289758,
-        "rotations": WHT_R07_LEG_ROTATIONS,
+        # Project thigh swing onto the S04 bind plane, then relevel each sole.
+        "stand_offset_y": -0.030066208,
+        "rotations": {
+            "Thigh_L": Quaternion(-0.282054287, 0.050486395, -0.079667092, 0.954751097),
+            "LowerLeg_L": Quaternion(0.052975191, 0.000000000, 0.000000000, 0.998595829),
+            "Foot_L": Quaternion(0.069659577, 0.083990681, 0.085053796, 0.990383239),
+            "Thigh_R": Quaternion(-0.282054287, -0.050486395, 0.079667092, 0.954751097),
+            "LowerLeg_R": Quaternion(0.052975191, 0.000000000, 0.000000000, 0.998595829),
+            "Foot_R": Quaternion(0.069659575, -0.083990681, -0.085053796, 0.990383239),
+        },
     },
     "R07": {
         # Measured -0.06650683m in rig space × 1.35; stand top is +0.01m.
