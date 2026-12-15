@@ -77,6 +77,10 @@ class Batch:
     # Opt in only from known architectural/worksite builders. All other
     # shared Batch users preserve their original construction behavior.
     var bake_render_model: bool = false
+    # Only resolve lightweight geometry at draw time. Keep every source
+    # bucket, index, motion track and visible-ID role intact.
+    var yard_detail: bool = false
+    var rod_sides: int = 8
 
     func _init(node: Node3D) -> void:
         host = node
@@ -226,7 +230,7 @@ class Batch:
         dependencies.append_array(textures)
         var slot := "model" + str(host.get_path()).sha256_text().substr(0,24)
         return StaticBake.cache_path(slot, dependencies,
-            [String(host.name), entries, outline_entries, motion_indices, features, motion_names])
+            [String(host.name), entries, outline_entries, motion_indices, features, motion_names, yard_detail, rod_sides])
 
     func _restore_render_bake(path: String) -> bool:
         var baked := StaticBake.load_scene(path, String(host.name))
@@ -314,12 +318,20 @@ class Batch:
                 cylinder.height = 1.0
                 cylinder.top_radius = 0.5
                 cylinder.bottom_radius = 0.5
-                cylinder.radial_segments = 8
+                cylinder.radial_segments = rod_sides
+                if yard_detail:
+                    cylinder.rings = 0
                 mesh = cylinder
             elif geometry == "cube":
                 var cube := BoxMesh.new()
                 cube.size = Vector3.ONE
                 mesh = cube
+            elif yard_detail and geometry == "gear":
+                mesh = BasePolygon.make("yard_gear")
+            elif yard_detail and geometry == "drum":
+                mesh = BasePolygon.make("yard_drum")
+            elif yard_detail and geometry == "vent_stack":
+                mesh = BasePolygon.make("yard_vent")
             else:
                 mesh = BasePolygon.make(geometry)
             if mesh == null:
@@ -339,7 +351,7 @@ class Batch:
             if not motion_indices.is_empty():
                 motion_multimeshes[key] = multi
             for i in range(poses.size()):
-                if budget != null:
+                if budget != null and (not yard_detail or i % 16 == 0):
                     await budget.checkpoint("architecture instance")
                 var pose: Transform3D = poses[i]
                 multi.set_instance_transform(i, pose)
@@ -551,6 +563,7 @@ static func build_nexus(parent: Node3D, budget: Variant = null,
     parent.add_child(node)
     var g := Batch.new(node)
     g.bake_render_model = include_clutter
+    g.yard_detail = include_clutter
     g.yaw = facility_yaw_radians("NEXUS")
     g.motion_names = BaseFacilityMotion.MOTION_FEATURES["NEXUS"].duplicate() if ARCHIVED_NEXUS_MODEL else []
     if ARCHIVED_NEXUS_MODEL:
@@ -1164,6 +1177,9 @@ static func build_facility(parent: Node3D, key: String, budget: Variant = null,
     parent.add_child(node)
     var g := Batch.new(node)
     g.bake_render_model = include_clutter
+    # The generator's bright ribs sit directly over its hollow sleeve.
+    # Retain the original stepped profiles and spacing on this machine.
+    g.yard_detail = include_clutter and key != "GENERATOR"
     g.hard_edges = true
     g.motion_names = BaseFacilityMotion.animated_features_for(key)
     g.outline_enabled = true

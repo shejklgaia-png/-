@@ -395,13 +395,19 @@ func _gate_facing_yaw() -> float:
     var toward_stage: Vector3 = Vector3(0.0, 0.0, -4.75) - Vector3(4.0, 0.02, -10.48)
     return atan2(toward_stage.x, toward_stage.z)
 
+# Keep both camera endpoints and their full travel corridor. 66 m covers
+# the projected half-height, half-width and ground offset through 21:9.
+# Retain the full field for free travel and unusual window proportions.
+func _deck_draw_bounds() -> Rect2:
+    var view := get_viewport().get_visible_rect().size
+    var aspect := view.x / maxf(view.y, 1.0)
+    if HUB_SERA_CONTROLS_ENABLED or aspect < 0.38 or aspect > 1.4:
+        return Rect2()
+    var target := Vector2(BASE_CAMERA_TARGET.x, BASE_CAMERA_TARGET.z)
+    var board: Vector3 = PowerBoard.board_focus()
+    return Rect2(target,Vector2.ZERO).expand(Vector2(board.x,board.z)).grow(66.0)
+
 func _create_grid_plates(floor: Node3D, budget: Variant = null) -> Array[Dictionary]:
-    # An actual nonoverlapping patchwork: long, wide, square and small plates.
-    # Six color-batched MultiMeshes still draw the full 255m deck efficiently.
-    var tints := [
-        Color("#1e2326"), Color("#252729"), Color("#292b2a"),
-        Color("#27292c"), Color("#21262a"), Color("#302c29")
-    ]
     var sites: Array[Dictionary] = BaseDeckLayout.facility_sites(
         _infrastructure_nexus_origin(), _infrastructure_facility_specs())
     # Preserve the full physical footprint even after an authored yaw change.
@@ -414,88 +420,62 @@ func _create_grid_plates(floor: Node3D, budget: Variant = null) -> Array[Diction
         site["minimum"] = Vector2(maxf(minimum.x,rotated.x+0.8),maxf(minimum.y,rotated.y+0.8))
     # Only pure value data crosses the worker boundary. Capture an
     # independent site array and constants, never a Node or render resource.
-    var panels: Array[Dictionary] = []
     var radius: int = PLATE_GRID_RADIUS_CELLS
     var step: float = PLATE_GRID_STEP
+    var bounds := _deck_draw_bounds()
+    var crop := ResourceLoader.exists(WEATHERED_DECK_PATH)
+    var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
     var worker_sites: Array[Dictionary] = sites.duplicate(true)
-    if budget != null:
-        var worker := Thread.new()
-        var task := func(): return BaseDeckLayout.generate_aligned(radius, step, worker_sites)
-        if worker.start(task) == OK:
-            while worker.is_alive():
-                await budget.yield_frame()
-            panels = worker.wait_to_finish()
-        else:
-            panels = BaseDeckLayout.generate_aligned(radius, step, sites)
+    var task := func() -> Dictionary:
+        var panels := BaseDeckLayout.generate_aligned(radius, step, worker_sites)
+        return BaseFloorDetail.prepare(panels, crop, linear, bounds)
+    var data: Dictionary
+    var worker := Thread.new()
+    if budget != null and worker.start(task) == OK:
+        while worker.is_alive():
+            await budget.yield_frame()
+        data = worker.wait_to_finish()
         await budget.checkpoint("deck partition")
     else:
-        panels = BaseDeckLayout.generate_aligned(radius, step, sites)
-    # Physically chamfered eight-sided polygonal unit slab, sharing one
-    # CPU-side mesh across all existing six floor MultiMesh draw batches.
-    var plate_mesh: ArrayMesh = BasePolygon.make("deck")
-    var grid_extent: float = float(PLATE_GRID_RADIUS_CELLS) * PLATE_GRID_STEP + 1.50
-    var grouped: Array = []
-    # One additional batch for the existing atomic facility site slabs.
-    # Leave all ordinary patchwork plates and their palette untouched.
-    var site_palette: int = tints.size()
-    for index in range(tints.size()+1):
-        grouped.append([])
-    for panel in panels:
+        data = task.call()
+    var source := StandardMaterial3D.new()
+    if crop:
+        source.albedo_texture = load(WEATHERED_DECK_PATH) as Texture2D
+    elif ResourceLoader.exists(WEATHERED_STEEL_PATH):
+        source.albedo_texture = load(WEATHERED_STEEL_PATH) as Texture2D
+    var finish := BaseFloorLighting.deck_material(source)
+    var relief := load(BaseFloorDetail.RELIEF_PATH) as Texture2D
+    if relief != null:
+        finish.set_shader_parameter("relief_sheet", relief)
+        finish.set_shader_parameter("panel_top", true)
+    else:
+        push_warning("BASE deck relief unavailable, retaining steel finish")
+    for cell: Vector2i in data["chunks"]:
         if budget != null:
-            await budget.checkpoint("deck groups")
-        var center: Vector2 = panel["center"]
-        var size: Vector2 = panel["size"]
-        var palette_index: int = site_palette if not str(panel["site"]).is_empty() else int(panel["tint"])
-        (grouped[palette_index] as Array).append(Transform3D(
-            Basis.IDENTITY.scaled_local(Vector3(size.x, 0.30, size.y)),
-            Vector3(center.x, -0.18, center.y)))
-    # Raw-font boot must work before the SVG importer has generated cache.
-    var steel_texture: Texture2D = null
-    if ResourceLoader.exists(WEATHERED_STEEL_PATH):
-        steel_texture = load(WEATHERED_STEEL_PATH) as Texture2D
-    var deck_texture: Texture2D = null
-    if ResourceLoader.exists(WEATHERED_DECK_PATH):
-        deck_texture = load(WEATHERED_DECK_PATH) as Texture2D
-    for palette_index in range(grouped.size()):
-        var poses: Array = grouped[palette_index]
-        if poses.is_empty():
-            continue
-        var multi := MultiMesh.new()
-        multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = plate_mesh
-        # Explicit culling box: dummy headless renderers cannot read back
-        # per-instance transforms. The entire floor remains in the viewport.
-        multi.custom_aabb = AABB(
-            Vector3(-grid_extent, -0.40, -grid_extent),
-            Vector3(grid_extent * 2.0, 0.80, grid_extent * 2.0))
-        multi.instance_count = poses.size()
-        StaticBake.fill_static_transforms(multi, poses)
-        var draw := MultiMeshInstance3D.new()
-        draw.name = "GridPlateBatch_%02d" % palette_index
-        draw.multimesh = multi
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = Color.WHITE if palette_index==site_palette else tints[palette_index]
-        # Inexpensive precomputed bevel contrast on one shared steel mesh.
-        mat.vertex_color_use_as_albedo = true
-        mat.metallic = 0.12
-        mat.roughness = 0.94
-        mat.albedo_texture = steel_texture
-        if deck_texture != null:
-            mat.albedo_texture = deck_texture
-            # Six existing color batches get different crop/scale combinations,
-            # reducing the visible repetition of scratches across adjacent slabs.
-            mat.uv1_offset = Vector3(
-                0.17 * float(palette_index % 3),
-                0.21 * float(palette_index / 3), 0.0)
-            mat.uv1_scale = Vector3(
-                0.93 + 0.07 * float(palette_index % 3),
-                0.96 + 0.06 * float(palette_index / 3), 1.0)
-        # Keep the six original draw batches and authored SVG/bevels, but
-        # apply broad world-space illumination only to their floor surfaces.
-        draw.material_override = BaseFloorLighting.worksite_material(false,true) if palette_index==site_palette else BaseFloorLighting.deck_material(mat)
+            await budget.checkpoint("deck region")
+        var mesh := ArrayMesh.new()
+        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data["chunks"][cell])
+        var draw := MeshInstance3D.new()
+        draw.name = "GridPlateBatch_%d_%d" % [cell.x, cell.y]
+        draw.mesh = mesh
+        draw.material_override = finish
         draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         floor.add_child(draw)
-    return panels
+    # Preserve the real chamfers and height of each one-piece facility pad.
+    var pads: Array = data["pads"]
+    if not pads.is_empty():
+        var multi := MultiMesh.new()
+        multi.transform_format = MultiMesh.TRANSFORM_3D
+        multi.mesh = BasePolygon.make("deck")
+        multi.instance_count = pads.size()
+        StaticBake.fill_static_transforms(multi, pads)
+        var sites_draw := MultiMeshInstance3D.new()
+        sites_draw.name = "GridPlateBatch_Sites"
+        sites_draw.multimesh = multi
+        sites_draw.material_override = BaseFloorLighting.worksite_material(false,true)
+        sites_draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        floor.add_child(sites_draw)
+    return data["panels"]
 
 func _build_hangar() -> void:
     # Exterior base: the enclosed Blockbench hangar remains inside the NEXUS menu.
@@ -503,8 +483,9 @@ func _build_hangar() -> void:
         "res://scripts/base_exploration.gd", "res://scripts/sera_base_deck_layout.gd",
         "res://scripts/sera_base_floor_detail.gd", "res://scripts/sera_base_polygon_meshes.gd",
         "res://scripts/sera_base_floor_lighting.gd", "res://scripts/sera_base_architecture.gd",
-        "res://shaders/sera_base_deck_lighting.gdshader", WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH],
-        [facility_poses, _infrastructure_nexus_origin(), _infrastructure_facility_specs()])
+        BaseFloorDetail.RELIEF_PATH, "res://shaders/sera_base_deck_lighting.gdshader", WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH],
+        [facility_poses, _infrastructure_nexus_origin(), _infrastructure_facility_specs(),
+            RenderingServer.get_current_rendering_method(), _deck_draw_bounds()])
     # Do not persist fallback textures before editor import finishes.
     if not ResourceLoader.exists(WEATHERED_STEEL_PATH) or not ResourceLoader.exists(WEATHERED_DECK_PATH):
         bake_path = ""
@@ -531,7 +512,6 @@ func _build_hangar() -> void:
     # Decorative Blockbench props occupy the frame edges, never machinery
     # foundations or raw touch pick volumes in the orthographic composition.
     _add_module("maintenance_canopy", Vector3(-20.2, 0.0, -13.6), deg_to_rad(19.0), 0.62)
-    _add_module("kiosk", Vector3(-4.0, 0.0, -22.5), deg_to_rad(-15.0), 0.85)
     _add_module("data_bank", Vector3(22.0, 0.0, -9.0), deg_to_rad(24.0), 0.52)
     var cube := BoxMesh.new()
     cube.size = Vector3.ONE
@@ -700,6 +680,8 @@ func _create_salvage(replacement: Array[Dictionary] = [], budget: Variant = null
     salvage.set_meta("sera_outline_role", "clutter")
     add_child(salvage)
     var g := BaseArchitecture.Batch.new(salvage)
+    g.yard_detail = true
+    g.rod_sides = 6
     var occupied: Array[Vector2] = []
     for i in range(lots.size()):
         if budget != null:

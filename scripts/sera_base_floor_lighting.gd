@@ -1,5 +1,5 @@
 extends RefCounted
-## Fixed-cost BASE lighting: preserve six existing steel deck MultiMeshes.
+## Fixed-cost BASE lighting: region meshes share one steel finish.
 ## The optional patches are 2 transparent MultiMesh draws (8 instances each).
 ## No dynamic lights, shadow maps, per-frame CPU work or viewport are added.
 const DECK_SHADER = preload("res://shaders/sera_base_deck_lighting.gdshader")
