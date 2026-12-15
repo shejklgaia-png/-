@@ -560,6 +560,11 @@ func _outline_node_added(node: Node) -> void:
         return
     if id_viewport.is_ancestor_of(node) or is_ancestor_of(node):
         return
+    # NEXUS corner ribbons are outputs of this very rescan. They cannot
+    # add ID geometry, and must not schedule another room-wide rescan.
+    if _nexus_room_budget and bool(node.get_meta("sera_generated_live_edge", false)) and (
+            bool(node.get_meta("sera_skip_common_id_outline", false))):
+        return
     var cursor: Node = node
     while cursor != null:
         if cursor.name == "ViewEdges" or cursor.name == "SeraEdgeInk":
@@ -1330,6 +1335,9 @@ func _rescan() -> bool:
         var pending: Array[Node] = [root]
         while not pending.is_empty():
             var node: Node = pending.pop_back()
+            if _nexus_room_budget and bool(node.get_meta("sera_generated_live_edge", false)) and (
+                    bool(node.get_meta("sera_skip_common_id_outline", false))):
+                continue
             if node is Node3D:
                 var part: Node3D = node as Node3D
                 var skip_ink: bool = bool(
