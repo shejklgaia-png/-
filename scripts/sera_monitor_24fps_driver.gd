@@ -1,10 +1,10 @@
 extends Node3D
-## Reliable, shader-free monitor animation for Godot's GL Compatibility path.
-## The authored 8-cell image atlas stays on a StandardMaterial3D and each
-## screen receives genuine 60 Hz (NEXUS) or 24 Hz (BASE) movement of 3D ink marks.
+## Procedural room: 60 Hz (NEXUS) or 24 Hz (BASE) movement of 3D ink marks.
+## Only native materials need UV stepping. NEXUS footage interpolates on the GPU.
 ## No per-frame Image decoding, texture uploads, or viewport allocations.
 const FPS: float = 24.0
 const NEXUS_FPS: float = 60.0
+const NEXUS_PLAYBACK = preload("res://shaders/nexus_terminal_60fps.gdshader")
 var _motion_fps: float = FPS
 var _id: String = ""
 var _mode: int = 0
@@ -21,6 +21,18 @@ var _lock_h: MeshInstance3D
 var _lock_v: MeshInstance3D
 var _lit: StandardMaterial3D
 var _amber: StandardMaterial3D
+
+
+static func nexus_playback(texture: Texture2D, sheet_rate: float = 0.0,
+        sheet_mode: int = -1) -> ShaderMaterial:
+    var playback := ShaderMaterial.new()
+    playback.shader = NEXUS_PLAYBACK
+    playback.set_shader_parameter("albedo_image", texture)
+    playback.set_shader_parameter("sheet_rate", sheet_rate)
+    playback.set_shader_parameter("sheet_mode", sheet_mode)
+    playback.set_shader_parameter("playback_fps", NEXUS_FPS)
+    return playback
+
 
 func setup(id: String, mode: int, atlas_rate: float, screen_size: Vector2,
         screen_mat: StandardMaterial3D) -> void:
@@ -45,7 +57,8 @@ func setup(id: String, mode: int, atlas_rate: float, screen_size: Vector2,
         screen_size.y * 0.011), _amber, 0.018)
     _lock_v = _quad("LiveTargetVertical", Vector2(screen_size.x * 0.011,
         screen_size.y * 0.13), _amber, 0.020)
-    _screen_mat.uv1_scale = Vector3(0.25, 0.5, 1.0)
+    if _screen_mat != null:
+        _screen_mat.uv1_scale = Vector3(0.25, 0.5, 1.0)
     _show_tick(0)
 
 func _glowing_material(tint: Color) -> StandardMaterial3D:
@@ -106,14 +119,13 @@ func _nexus_screen_may_be_visible() -> bool:
 func _show_tick(tick: int) -> void:
     _last_tick = tick
     var time: float = float(tick) / _motion_fps
-    var atlas_index: int = posmod(int(floor(time * _atlas_rate)), 8)
-    # Godot's native StandardMaterial3D UV transform; compatible with
-    # GL Compatibility on Android. No custom shader compile is required.
-    if atlas_index != _last_atlas_index:
-        _last_atlas_index = atlas_index
-        _screen_mat.uv1_offset = Vector3(
-            float(atlas_index % 4) * 0.25,
-            float(atlas_index / 4) * 0.5, 0.0)
+    if _screen_mat != null:
+        var atlas_index: int = posmod(int(floor(time * _atlas_rate)), 8)
+        if atlas_index != _last_atlas_index:
+            _last_atlas_index = atlas_index
+            _screen_mat.uv1_offset = Vector3(
+                float(atlas_index % 4) * 0.25,
+                float(atlas_index / 4) * 0.5, 0.0)
 
     var phase: float = float(_mode) * 0.37
     var progress: float = fposmod(time * (0.21 + float(_mode % 3) * 0.045)
