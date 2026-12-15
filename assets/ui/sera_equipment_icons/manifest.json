@@ -1,10 +1,94 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 25,
+  "count": 29,
   "width": 512,
   "height": 512,
   "transparent": true,
   "items": {
+    "H11": {
+      "name": "旧式重装機04 頭部",
+      "slot": "head",
+      "rig_set": "S04",
+      "source_model": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H11.png",
+          "size": 82,
+          "png_sha256": "396113d6a6a00af45674a94567bc64b1e997c01820bddf6009fcb879192aac0f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H11.png",
+          "size": 96,
+          "png_sha256": "d2dce7a0158caae1cc1d24b8d426a156a8da9355491ea6b0ce27d7c3d5826109"
+        }
+      },
+      "png_sha256": "51431ac09fb0b4602f8466717eccdd31eea8b5f554ac9c1a9ff4882fc890d26b"
+    },
+    "T09": {
+      "name": "旧式重装機04 胴体",
+      "slot": "torso",
+      "rig_set": "S04",
+      "source_model": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T09.png",
+          "size": 82,
+          "png_sha256": "dc44619945172e37111545f58b70f19e74d52b0cedc47309ba845f92fe054bfa"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T09.png",
+          "size": 96,
+          "png_sha256": "e96ee5c2341868463a06607cc59a674a464e171aa0eee475d492d1365bf62343"
+        }
+      },
+      "png_sha256": "684732b0db8bff4c0b866657eec8b20b2338c663a05b15389e9aed8e01be524b"
+    },
+    "A09": {
+      "name": "旧式重装機04 両腕",
+      "slot": "arms",
+      "rig_set": "S04",
+      "source_model": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A09.png",
+          "size": 82,
+          "png_sha256": "359ae5e719a518ab7deee32ad5952ea8324fa3241c0451118a4871d0ce3ebf4b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A09.png",
+          "size": 96,
+          "png_sha256": "dc096c70dc83804e36d3bed93a76ae16b7c3ca5415b98ad1fadca43d30ca2a79"
+        }
+      },
+      "png_sha256": "ae21e5cfeb0646133a9f68e66bf9cef0733ecd8b375ddb4b4d4ba20df5f741d8"
+    },
+    "L10": {
+      "name": "旧式重装機04 腰・脚",
+      "slot": "legs",
+      "rig_set": "S04",
+      "source_model": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L10.png",
+          "size": 82,
+          "png_sha256": "c94d7911487acc75b26c38fd6cf00aab377991c6e526b01e0e99ed629b24d94d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L10.png",
+          "size": 96,
+          "png_sha256": "a931944a01bae7b5ae0ad967edf3f1217d0f7edbdd66b385480e6575fa4820dd"
+        }
+      },
+      "png_sha256": "3b5b4e86058680725cbe19efb2b47464894c4bca595649168e8821650bf9aba0"
+    },
     "H01": {
       "name": "標準頭部",
       "slot": "head",

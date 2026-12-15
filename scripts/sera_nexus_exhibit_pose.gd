@@ -87,6 +87,10 @@ const LEGS := {
         "stand_offset_y": 0.099831901,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "S04": {
+        "stand_offset_y": -0.01289758,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "R07": {
         # Measured -0.06650683m in rig space × 1.35; stand top is +0.01m.
         "stand_offset_y": 0.099784224,
