@@ -17,13 +17,17 @@ const SHAPES := {
 
 static var _packed: PackedScene
 var root: Node3D
+var load_failure := ""
 var _feed_sources: Dictionary = {}
 
 
 # Start only on actual entry. The shutter and camera can keep animating
-# while the first native scene and its two imported textures are read.
+# while the self-contained native scene is read. Both textures and the
+# shader are subresources, so running a checkout needs no editor import.
 static func begin_prefetch() -> bool:
-    return _packed == null and ResourceLoader.load_threaded_request(ROOM, "PackedScene") == OK
+    if _packed != null or not ResourceLoader.exists(ROOM):
+        return false
+    return ResourceLoader.load_threaded_request(ROOM, "PackedScene") == OK
 
 
 static func finish_prefetch(tree: SceneTree) -> void:
@@ -35,25 +39,41 @@ static func finish_prefetch(tree: SceneTree) -> void:
         _packed = ResourceLoader.load_threaded_get(ROOM) as PackedScene
 
 
+func _unavailable(reason: String) -> bool:
+    load_failure = reason
+    if is_instance_valid(root):
+        root.free()
+        root = null
+    # A failed instance must not pin an incomplete scene across visits.
+    _packed = null
+    return false
+
+
 func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) -> bool:
     if _packed == null:
+        if not ResourceLoader.exists(ROOM):
+            return _unavailable("interior.scn missing")
         _packed = ResourceLoader.load(ROOM, "PackedScene") as PackedScene
     if _packed == null:
-        return false
+        return _unavailable("interior.scn load failed")
     root = _packed.instantiate() as Node3D
     if root == null:
-        return false
-    # Fail before modifying the live scene if an export lost an external texture.
+        return _unavailable("interior.scn instance failed")
+    # Check both material families before attaching anything to the live HUD.
+    var surfaces: Array[ShaderMaterial] = []
     for path in ["Fixed/Pad", "Fixed/Bulkhead"]:
         var draw := root.get_node_or_null(path) as MeshInstance3D
-        var mat := draw.material_override as ShaderMaterial if draw != null else null
-        if mat == null or mat.shader == null or mat.get_shader_parameter("albedo_image") == null:
-            root.free()
-            return false
+        if draw == null or draw.mesh == null:
+            return _unavailable(path + " missing mesh")
+        var mat := draw.material_override as ShaderMaterial
+        if mat == null or mat.shader == null:
+            return _unavailable(path + " missing material")
+        var albedo := mat.get_shader_parameter("albedo_image") as Texture2D
+        if albedo == null or albedo.get_width() == 0 or albedo.get_height() == 0:
+            return _unavailable(path + " missing texture")
+        surfaces.append(mat)
     host.add_child(root)
-    for path in ["Fixed/Pad", "Fixed/Bulkhead"]:
-        var draw := root.get_node(path) as MeshInstance3D
-        materials.append(draw.material_override as ShaderMaterial)
+    materials.append_array(surfaces)
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE"]:
         parts[key] = _world_groups(key)
 
