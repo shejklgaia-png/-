@@ -3977,6 +3977,8 @@ func _advance_vespa(delta: float) -> void:
             var moved := player.position - before
             # The baked skid is anchored to both shoes only during the glide.
             # After toe-off the authored step takes over, without a contact query.
+            # Both shoes finish the opening step 15 cm forward.
+            vespa_skid.position.z = -0.15 if strike_index > 0 else 0.0
             vespa_sliding = (rush or clock < 12.0) and moved.x * moved.x + moved.z * moved.z > 0.000001
             melee_boost_elapsed += dt
     if rush:
