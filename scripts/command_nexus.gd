@@ -3270,6 +3270,7 @@ func _sera_display() -> void:
     rig.set_meta("sera_static_equipment_display", true)
     # This particular rig is never used for combat/animation previews.
     rig.set_meta("sera_nexus_static_pose_only", true)
+    rig.set_meta("sera_nexus_exhibit_selection", true)
     rig.set_meta("sera_id_visibility_group", true)
     rig.set_meta("sera_graphics_outline_category", "character")
     rig.scale = Vector3.ONE * 1.35
@@ -7753,7 +7754,9 @@ func _rebuild_projected_silhouettes() -> void:
             render_shapes[target] = shapes
             if contours.has(target):
                 if target == "CUSTOMIZE":
-                    _customize_scan_contours.append_array(shapes)
+                    # The body uses the existing rasterized visible-ID mask.
+                    # CPU scan clipping is now only needed for the platform.
+                    _customize_scan_contours.append_array(_project_customize_pad_contour())
                     visible_strokes[target] = _live_customize_scan_strokes()
                 else:
                     visible_strokes[target] = _clip_gate_strokes(shapes, [])
@@ -8174,14 +8177,28 @@ func _project_model_contour(target_name: String) -> Array[PackedVector2Array]:
     # Use the floor ring and platform as the overview interaction region.
     # Do not feed this into the body-only equipment preview fitting data.
     if target_name == "CUSTOMIZE" and not (CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED and not focused_target.is_empty()):
-        var pad := PackedVector3Array()
-        for i in range(32):
-            var a: float = TAU*float(i)/32.0
-            pad.append(Vector3(2.02*cos(a),0.29,-4.75+2.02*sin(a)))
-            pad.append(Vector3(1.93*cos(a),0.055,-4.75+1.93*sin(a)))
-        for shape in _project_selection_clusters([pad]):
+        for shape in _project_customize_pad_contour():
             _union_outer_contours(result,shape)
     return result
+
+
+func _project_customize_pad_contour() -> Array[PackedVector2Array]:
+    var pad := PackedVector3Array()
+    for i in range(32):
+        var a: float = TAU*float(i)/32.0
+        pad.append(Vector3(2.02*cos(a),0.29,-4.75+2.02*sin(a)))
+        pad.append(Vector3(1.93*cos(a),0.055,-4.75+1.93*sin(a)))
+    return _project_selection_clusters([pad])
+
+
+# Match the existing selection pulse, but identify body pixels via depth.
+func nexus_exhibit_selection_color() -> Color:
+    if not is_instance_valid(outline) or not outline.is_visible_in_tree() or (
+            in_transition or not focused_target.is_empty() or
+            not is_instance_valid(sera_display_rig) or
+            not sera_display_rig.is_visible_in_tree()):
+        return Color.TRANSPARENT
+    return outline.self_modulate
 
 
 func _refresh_live_scan_contour() -> void:

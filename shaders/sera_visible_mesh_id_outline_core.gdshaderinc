@@ -14,6 +14,8 @@ uniform float emissive_contact_alpha : hint_range(0.0, 1.0) = 1.0;
 // 0=shared/default, 1=Bittaran, 2=NEXUS, 3=training.
 // These are NUMERIC presets; the ID extraction algorithm is identical.
 uniform int scene_profile = 0;
+// The tagged NEXUS exhibit keeps its ID for selection even when black ink is off.
+uniform bool nexus_exhibit_ink_enabled = true;
 // Actual DISPLAY pixels occupied by one ID render-target pixel (X/Y).
 // Computed from Viewport.get_screen_transform() at runtime. Each declared
 // width below is a desired final/display pixel radius, not a texture radius.
@@ -76,6 +78,17 @@ int sera_role_of(vec3 id_value) {
         return 0;
     }
     return clamp(int(floor(id_value.g * 8.0 + 0.5)), 1, 7);
+}
+
+bool sera_is_nexus_exhibit(vec3 id_value) {
+    return scene_profile == 4 && sera_role_of(id_value) == 1 && id_value.g > 0.14;
+}
+
+int sera_black_ink_role(vec3 id_value) {
+    if (!nexus_exhibit_ink_enabled && sera_is_nexus_exhibit(id_value)) {
+        return 0;
+    }
+    return sera_role_of(id_value);
 }
 
 // Compare sampled channels separately so mesh identity does not depend on a
@@ -220,7 +233,7 @@ float sera_seam_width(int role) {
 // every render role. Return the ink alpha, or 0 for discard.
 float sera_visible_id_ink_alpha(vec2 uv) {
     vec3 center = sera_sample_visible_id(uv);
-    int role = sera_role_of(center);
+    int role = sera_black_ink_role(center);
     if (role == 7) {
         return 0.0;
     }
@@ -271,7 +284,7 @@ float sera_visible_id_ink_alpha(vec2 uv) {
                 // Identical ID texels cannot contribute any contact or seam.
                 // Skip role decoding and ownership/width math on flat areas.
                 if (all(equal(center, neighbor))) { continue; }
-                int other_role = sera_role_of(neighbor);
+                int other_role = sera_black_ink_role(neighbor);
                 if (other_role == 0 &&
                         sera_in_disk(dx, dy, inner_px)) {
                     draw_ink = true;
@@ -385,7 +398,7 @@ float sera_visible_id_ink_alpha(vec2 uv) {
                 }
                 vec3 neighbor = sera_sample_visible_id(uv +
                     vec2(float(dx), float(dy)) * mesh_id_texel);
-                int other_role = sera_role_of(neighbor);
+                int other_role = sera_black_ink_role(neighbor);
                 if (other_role != 0 && other_role != 7 &&
                         sera_in_disk(dx, dy, sera_outer_width(other_role))) {
                     draw_ink = true;
