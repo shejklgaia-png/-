@@ -21,6 +21,54 @@ uniform float facility_selection_width = 4.5;
 // INCLUDING its mesh seams. No new screen texture or viewport is required.
 uniform vec4 nexus_scenery_tint : source_color = vec4(0.27, 0.35, 0.42, 1.0);
 uniform float nexus_scenery_filter = 0.28;
+// Same ID pass, exact tagged exhibit silhouette on room pixels as well as
+// empty/depth-only pixels. No new texture, draw pass or proxy geometry.
+uniform vec4 nexus_exhibit_bounds = vec4(0.0);
+uniform vec4 nexus_exhibit_selection_color : source_color = vec4(0.0);
+uniform float nexus_exhibit_selection_width = 4.5;
+
+vec2 nexus_exhibit_outer_ink(vec2 uv, float existing_black) {
+    if (scene_profile != 4 ||
+            nexus_exhibit_bounds.z <= nexus_exhibit_bounds.x ||
+            nexus_exhibit_bounds.w <= nexus_exhibit_bounds.y ||
+            uv.x < nexus_exhibit_bounds.x || uv.x > nexus_exhibit_bounds.z ||
+            uv.y < nexus_exhibit_bounds.y || uv.y > nexus_exhibit_bounds.w) {
+        return vec2(0.0);
+    }
+    float black_width = nexus_exhibit_ink_enabled && existing_black < 0.999 ?
+        sera_outer_width(1) : 0.0;
+    float selected_width = nexus_exhibit_selection_color.a > 0.001 ?
+        nexus_exhibit_selection_width : 0.0;
+    float width = max(black_width, selected_width);
+    if (width < 0.001) { return vec2(0.0); }
+    vec3 center = sera_sample_visible_id(uv);
+    // The outer contour never eats into the actor or paints emission cores.
+    // The scan hoop and other opaque geometry resolve in the existing depth
+    // pass, so only the visible edge (not the hidden body) can seed the ink.
+    if (sera_is_nexus_exhibit(center) || sera_role_of(center) == 7) {
+        return vec2(0.0);
+    }
+    vec2 result = vec2(0.0);
+    int radius = sera_search_radius(width);
+    for (int dy = -radius; dy <= radius; dy++) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            if ((dx == 0 && dy == 0) || !sera_in_disk(dx, dy, width)) {
+                continue;
+            }
+            vec2 offset = vec2(float(dx), float(dy)) * mesh_id_texel;
+            if (!sera_is_nexus_exhibit(sera_sample_visible_id(uv + offset))) {
+                continue;
+            }
+            if (sera_in_disk(dx, dy, black_width)) { result.x = 1.0; }
+            if (sera_in_disk(dx, dy, selected_width)) { result.y = 1.0; }
+            if ((black_width < 0.001 || result.x > 0.5) &&
+                    (selected_width < 0.001 || result.y > 0.5)) {
+                return result;
+            }
+        }
+    }
+    return result;
+}
 
 float facility_selection_coverage(vec2 uv, float black_alpha) {
     int role = sera_role_of(sera_sample_visible_id(uv));
@@ -54,10 +102,17 @@ float facility_selection_coverage(vec2 uv, float black_alpha) {
 
 void fragment() {
     float alpha = sera_visible_id_ink_alpha(SCREEN_UV);
+    vec2 exhibit_ink = nexus_exhibit_outer_ink(SCREEN_UV, alpha);
+    alpha = max(alpha, exhibit_ink.x * ink_color.a);
     float selection = 0.0;
+    vec3 selection_rgb = facility_selection_color.rgb;
     if (facility_selection_enabled) {
         selection = facility_selection_coverage(SCREEN_UV, alpha) *
             facility_selection_color.a;
+    }
+    if (scene_profile == 4 && exhibit_ink.y > 0.0) {
+        selection = exhibit_ink.y * nexus_exhibit_selection_color.a;
+        selection_rgb = nexus_exhibit_selection_color.rgb;
     }
     // Premultiplied intermediate, then ordinary alpha blending at output.
     // Scenery tint sits OVER its black seams rather than behind them. Roles
@@ -75,7 +130,7 @@ void fragment() {
     if (combined < 0.001) {
         discard;
     }
-    ALBEDO = (facility_selection_color.rgb * selection +
+    ALBEDO = (selection_rgb * selection +
         base_rgb * (1.0 - selection)) / combined;
     ALPHA = combined;
 }
