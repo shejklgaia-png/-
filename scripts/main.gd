@@ -1069,6 +1069,8 @@ func _build_character() -> void:
     rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     rig.position.y = 0.195  # Compensates for -3 BB units in Wait_motion root track
     player.add_child(rig)
+    vespa_skid.position.y = SERA_SCRIPT.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    player.add_child(vespa_skid)
     rig.call("enable_v107_locomotion")
     if rig.has_signal("foot_contact"):
         rig.connect("foot_contact", Callable(self, "_on_foot_contact"))
@@ -3917,6 +3919,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 const VespaPunch = preload("res://scripts/sera_vespa_punch.gd")
 const HandSlots = preload("res://scripts/sera_hand_equipment_rules.gd")
+const VespaSkid = preload("res://scripts/sera_vespa_skid.gd")
+var vespa_skid := VespaSkid.new()
+var vespa_sliding := false
 var vespa_chain := false
 var vespa_prev_fist := Vector3.INF
 
@@ -3959,15 +3964,18 @@ func _advance_vespa(delta: float) -> void:
     var clock := float(rig.call("get_clip_time")) * 60.0
     var rush := combat_state == CombatState.DASH
     # Complete the authored draw-back before spending the chase window.
-    if rush and clock < float(VespaPunch.PULL_END_FRAME):
+    if (rush or strike_index == 0) and clock < float(VespaPunch.PULL_END_FRAME):
         return
     if rush or (not strike_did_hit and clock < VespaPunch.HIT[strike_index] - 2):
         var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
         if dt > 0.0 and _distance_to_attack_target_surface(player.position) > VespaPunch.STOP:
+            var before := player.position
             if not _advance_homing_toward_target(dt, VespaPunch.STOP):
                 if rush:
                     _cancel_attack()
                     return
+            var moved := player.position - before
+            vespa_sliding = moved.x * moved.x + moved.z * moved.z > 0.000001
             melee_boost_elapsed += dt
     if rush:
         if _distance_to_attack_target_surface(player.position) <= VespaPunch.RELEASE:
@@ -4096,6 +4104,8 @@ func _cancel_attack() -> void:
     if combat_state == CombatState.IDLE:
         return
     combat_state = CombatState.IDLE
+    if vespa_chain:
+        vespa_skid.display_slide(false, 0.0)
     vespa_chain = false
     melee_boost_elapsed = 0.0
     bash_track_elapsed = 0.0
@@ -4663,6 +4673,7 @@ func _physics_process(delta: float) -> void:
     if landing_this_frame:
         # Begin counting only from the first frame AFTER ground contact.
         _advance_landing(delta)
+    vespa_sliding = false
     if combat_state != CombatState.IDLE:
         if running and gesture_max_travel > TAP_MAX_TRAVEL \
                 and not (bash_flick_candidate or side_kick_flick_candidate):
@@ -4721,6 +4732,8 @@ func _physics_process(delta: float) -> void:
     # Steps move by move_and_collide(), not by player.velocity.
     blur_velocity = PHYSICS_FRAME.displacement_velocity(
         player.global_position, blur_last_player_position, delta)
+    vespa_skid.display_slide(vespa_chain and vespa_sliding and not jump_active
+        and not landing_active and not damage_reaction_active, delta)
     blur_last_player_position = player.global_position
     if player_floor_mark != null:
         player_floor_mark.position = Vector3(player.position.x, -0.026, player.position.z)
