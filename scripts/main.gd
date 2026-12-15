@@ -1065,6 +1065,9 @@ func _build_character() -> void:
     player.add_child(player_collision_shape)
     rig = SERA_SCRIPT.new()
     rig.name = "SeraRig"
+    # Only the playable combat rig (training and inherited boss battles)
+    # receives the neck-fit policy. Keep cinematic and exhibit rigs intact.
+    rig.set_meta("sera_combat_neck_fit", true)
     # Only parent world motion is interpolated; joints/IK run per render.
     rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     rig.position.y = 0.195  # Compensates for -3 BB units in Wait_motion root track

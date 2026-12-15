@@ -90,6 +90,7 @@ func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
     var bones: Dictionary = rig.get("bones")
     var equipment: RefCounted = rig.get("equipment_handler")
     var use_source_pose: bool = equipment != null and bool(rig.call("_standard_ankle_contact_enabled"))
+    var combat_neck_fit := equipment != null and bool(rig.get_meta("sera_combat_neck_fit", false))
     for uid in Bank.UUIDS:
         var node: Node3D = bones[uid]
         # Attachment offsets will be applied again after animation. Capture
@@ -97,7 +98,9 @@ func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
         var pos: Vector3 = node.position
         var rot: Quaternion = node.quaternion
         var scale_value: Vector3 = node.scale
-        if use_source_pose:
+        # B/D slide legs may not use the standard ankle-contact policy.
+        # Their neck/head transitions must still exclude the last seat/lift.
+        if use_source_pose or (combat_neck_fit and node.name in [&"Neck", &"Head"]):
             pos = equipment.call("r24_source_position",node)
             rot = equipment.call("attachment_source_rotation",node)
             scale_value = equipment.call("attachment_source_scale",node)
