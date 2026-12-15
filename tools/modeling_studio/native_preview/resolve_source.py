@@ -40,8 +40,12 @@ def main():
         assert meta["workflow_run"]["head_sha"]==req["source_commit"]
     with (root/"source.zip").open("wb") as f:
         subprocess.run(["gh","api",path+"/zip"],stdout=f,check=True)
+    if req.get("source_zip_sha256"):
+        assert hashlib.sha256((root/"source.zip").read_bytes()).hexdigest()==req["source_zip_sha256"]
+    member=req.get("source_member","model.glb")
+    assert member in ("model.glb","grip_animated.glb")
     with zipfile.ZipFile(root/"source.zip") as z:
-        matches=[n for n in z.namelist() if Path(n).name=="model.glb"]
+        matches=[n for n in z.namelist() if Path(n).name==member]
         assert len(matches)==1
         data=z.read(matches[0])
         reviews=[n for n in z.namelist() if Path(n).name=="review.json"]
@@ -49,7 +53,15 @@ def main():
         review=json.loads(z.read(reviews[0]))
     assert data[:4]==b"glTF"
     digest=hashlib.sha256(data).hexdigest()
-    assert digest==review["files"]["model.glb"]["sha256"]
+    if member=="model.glb":
+        assert digest==review["files"]["model.glb"]["sha256"]
+    else:
+        assert req.get("source_model_sha256") and req.get("source_zip_sha256")
+        size,kind=struct.unpack_from("<II",data,12)
+        assert kind==0x4e4f534a
+        gltf=json.loads(data[20:20+size])
+        clips=gltf.get("animations",[])
+        assert len(clips)==1 and clips[0]["name"]=="Grip" and len(clips[0]["channels"])==16
     if req.get("source_model_sha256"):
         assert digest==req["source_model_sha256"]
     if req.get("source_commit"):
