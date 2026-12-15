@@ -11,8 +11,9 @@ const BaseFreshDesign = preload("res://scripts/sera_base_fresh_design.gd")
 const BaseFacilityMotion = preload("res://scripts/sera_base_facility_motion.gd")
 const BaseFacilityVfx = preload("res://scripts/sera_base_facility_vfx.gd")
 const ACTIVE_BASE_MODEL: String = "FRESH_20261122"
-# Keep the established command-bunker design family rather than the FRESH alternative.
-const ARCHIVED_NEXUS_MODEL: bool = true
+# The command bunker postdates the FRESH prototype (#1007, #1010–16,
+# #1033). Its entrance, hatch slots and animated roof are one assembly.
+const NEXUS_EXTERIOR_DESIGN := "NEXUS_COMMAND_BUNKER_20261124"
 const NEXUS_SHUTTER_WIDTH: float = 1.96
 const NEXUS_SHUTTER_ROW_PITCH: float = 0.504
 const NEXUS_SHUTTER_FIRST_Y: float = 0.642
@@ -313,14 +314,14 @@ class Batch:
             var mesh: Mesh
             if polygon_meshes.has(geometry):
                 mesh = polygon_meshes[geometry]
+            elif yard_detail and geometry == "tube":
+                mesh = BasePolygon.yard_rod(rod_sides)
             elif geometry == "tube":
                 var cylinder := CylinderMesh.new()
                 cylinder.height = 1.0
                 cylinder.top_radius = 0.5
                 cylinder.bottom_radius = 0.5
                 cylinder.radial_segments = rod_sides
-                if yard_detail:
-                    cylinder.rings = 0
                 mesh = cylinder
             elif geometry == "cube":
                 var cube := BoxMesh.new()
@@ -388,7 +389,7 @@ class Batch:
             # near-white substrates, not black pixels. The BASE NEXUS front
             # instead multiplies the old near-black "dark"/"void"/"trim"
             # swatches by face/vertex shading, crushing whole wall sections.
-            # Restore a readable blue-grey range only on the archived NEXUS.
+            # Restore a readable blue-grey range only on the NEXUS exterior.
             var surface_tint: Color = Color(COLORS[tint])
             if host.name == "NexusArchitecture":
                 match tint:
@@ -565,37 +566,14 @@ static func build_nexus(parent: Node3D, budget: Variant = null,
     g.bake_render_model = include_clutter
     g.yard_detail = include_clutter
     g.yaw = facility_yaw_radians("NEXUS")
-    g.motion_names = BaseFacilityMotion.MOTION_FEATURES["NEXUS"].duplicate() if ARCHIVED_NEXUS_MODEL else []
-    if ARCHIVED_NEXUS_MODEL:
-        g.motion_names.append_array(["NexusBlastDoor", "NexusBlastShutterSlat"])
+    g.motion_names = BaseFacilityMotion.MOTION_FEATURES["NEXUS"].duplicate()
+    g.motion_names.append_array(["NexusBlastDoor", "NexusBlastShutterSlat"])
     g.outline_enabled = true
     # Broaden the hub silhouette without enlarging the surrounding clutter.
     g.detail_scale = 1.14
     node.set_meta("visual_model_scale", g.detail_scale)
     node.set_meta("body_yaw", g.yaw)
-    if ACTIVE_BASE_MODEL == "FRESH_20261122" and not ARCHIVED_NEXUS_MODEL:
-        node.set_meta("base_design", ACTIVE_BASE_MODEL)
-        BaseFreshDesign.add_details(g, "NEXUS")
-        # Retain existing site dressing only, not old building geometry.
-        if include_clutter:
-            g.detail_scale = 1.0
-            g.outline_enabled = false
-            BaseClutter.decorate(g, "NEXUS")
-        if budget != null:
-            await g.flush(budget)
-        else:
-            g.flush()
-        var fresh_motion := BaseFacilityMotion.new()
-        fresh_motion.bind_to(node, "NEXUS")
-        # Shutter-gap fixture and local light are now built by VFX, not
-        # by a broad amber lamp washing the whole NEXUS side.
-        if include_clutter:
-            var fresh_vfx := BaseFacilityVfx.new()
-            fresh_vfx.setup(node, "NEXUS")
-        return
-    # Reinterpret the archived command bunker as one coherent architectural
-    # assembly. Keep its flat roof, V insignia, blast gate and service mast.
-    node.set_meta("base_design", "NEXUS_COMMAND_BUNKER_20261124")
+    node.set_meta("base_design", NEXUS_EXTERIOR_DESIGN)
     node.set_meta("nexus_shutter_width", NEXUS_SHUTTER_WIDTH)
     node.set_meta("nexus_shutter_geometry", {
         "first_y": NEXUS_SHUTTER_FIRST_Y, "pitch": NEXUS_SHUTTER_ROW_PITCH,
@@ -615,12 +593,12 @@ static func build_nexus(parent: Node3D, budget: Variant = null,
     else:
         g.flush()
     _build_nexus_entry_light(node)
-    var archived_motion := BaseFacilityMotion.new()
-    archived_motion.bind_to(node, "NEXUS")
+    var exterior_motion := BaseFacilityMotion.new()
+    exterior_motion.bind_to(node, "NEXUS")
     # A narrow shutter-gap fixture replaces the old exterior floodlight.
     if include_clutter:
-        var archived_vfx := BaseFacilityVfx.new()
-        archived_vfx.setup(node, "NEXUS")
+        var exterior_vfx := BaseFacilityVfx.new()
+        exterior_vfx.setup(node, "NEXUS")
 
 
 # A physical, softly illuminated surface behind the rolling blast shutter.

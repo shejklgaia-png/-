@@ -195,7 +195,7 @@ func _ready() -> void:
     # Decode independent imported resources while the terminal can animate.
     # Keep strong references through construction; get only after LOADED.
     var requests: Array[String] = []
-    for path in [WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH, BASE_LOGISTICS_PATH]:
+    for path in [WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH, BaseFloorDetail.RELIEF_PATH, BASE_LOGISTICS_PATH]:
         if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
             requests.append(path)
     var boot_resources: Dictionary = {}
@@ -466,7 +466,7 @@ func _create_grid_plates(floor: Node3D, budget: Variant = null) -> Array[Diction
     if not pads.is_empty():
         var multi := MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = BasePolygon.make("deck")
+        multi.mesh = BasePolygon.make("site_deck")
         multi.instance_count = pads.size()
         StaticBake.fill_static_transforms(multi, pads)
         var sites_draw := MultiMeshInstance3D.new()
