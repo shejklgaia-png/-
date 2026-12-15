@@ -11,7 +11,16 @@ const BaseArchitecture = preload("res://scripts/sera_base_architecture.gd")
 const CrossingRamps = preload("res://scripts/sera_base_cable_crossing_ramps.gd")
 const FixedLayout = preload("res://scripts/sera_base_authored_layout.gd")
 
-const WIRE_SIDES: int = 6
+# Centerline tolerance only affects the visible cable. The original samples
+# still drive protector placement, layout reservations and truck contacts.
+const WIRE_ERROR := 0.016
+const WIRE_RADIUS := 0.070
+const WIRE_PROFILE := [
+    Vector2(1,0), Vector2(0.5,0.8660254), Vector2(0.27,0.96),
+    Vector2(-0.27,0.96), Vector2(-0.5,0.8660254), Vector2(-1,0),
+    Vector2(-0.5,-0.8660254), Vector2(0.5,-0.8660254)]
+const WIRE_BODY := Color("#36434d")
+const WIRE_STRIPE := Color("#648c9f")
 const WIRE_STEP: float = 0.75
 const FLOOR_WIRE_Y: float = 0.115
 
@@ -926,14 +935,54 @@ static func _routed_cable_budgeted(grid: AStarGrid2D, from_at: Vector3,
     return points
 
 
-static func _append_tube(mesh_arrays: Dictionary, points: PackedVector3Array,
-        radius: float, y_lift: float) -> void:
+# Keep the furthest sample whenever a chord drifts too far from the
+# original polyline. Socket exits and the start/end of the flat run are
+# split explicitly so no shortcut can move their junctions.
+static func _wire_span(points: PackedVector3Array, start: int, end: int,
+        output: PackedVector3Array) -> void:
+    if end <= start:
+        return
+    var split := -1
+    var error_squared := WIRE_ERROR * WIRE_ERROR
+    for i in range(start + 1, end):
+        var projected := Geometry3D.get_closest_point_to_segment(
+            points[i], points[start], points[end])
+        var distance := projected.distance_squared_to(points[i])
+        if distance > error_squared:
+            error_squared = distance
+            split = i
+    if split < 0:
+        output.append(points[end])
+        return
+    _wire_span(points, start, split, output)
+    _wire_span(points, split, end, output)
+
+static func _wire_path(source: PackedVector3Array) -> PackedVector3Array:
+    if source.size() < 3:
+        return source
+    var points := PackedVector3Array([source[0]])
+    var start := 0
+    for i in range(1, source.size() - 1):
+        if not is_equal_approx(source[i].y, FLOOR_WIRE_Y):
+            continue
+        if not is_equal_approx(source[i-1].y, FLOOR_WIRE_Y) or not is_equal_approx(source[i+1].y, FLOOR_WIRE_Y):
+            _wire_span(source, start, i, points)
+            start = i
+    _wire_span(source, start, source.size() - 1, points)
+    return points
+
+static func _append_wire(data: Dictionary, source: PackedVector3Array) -> void:
+    var points := _wire_path(source)
     if points.size() < 2:
         return
-    var vertices: PackedVector3Array = mesh_arrays["vertices"]
-    var normals: PackedVector3Array = mesh_arrays["normals"]
-    var indices: PackedInt32Array = mesh_arrays["indices"]
-    var first: int = vertices.size()
+    var vertices: PackedVector3Array = data["vertices"]
+    var normals: PackedVector3Array = data["normals"]
+    var indices: PackedInt32Array = data["indices"]
+    var colors: PackedColorArray = data["colors"]
+    var first := vertices.size()
+    # The crown of the jacket is the blue trace. Two duplicated edge
+    # vertices keep the color break sharp without a second overlapping tube.
+    var stride := WIRE_PROFILE.size() + 2
     for i in range(points.size()):
         var before: Vector3 = points[maxi(0, i - 1)]
         var after: Vector3 = points[mini(points.size() - 1, i + 1)]
@@ -945,46 +994,45 @@ static func _append_tube(mesh_arrays: Dictionary, points: PackedVector3Array,
             across = tangent.cross(Vector3.FORWARD)
         across = across.normalized()
         var above: Vector3 = across.cross(tangent).normalized()
-        for side in range(WIRE_SIDES):
-            var theta: float = TAU * float(side) / float(WIRE_SIDES)
-            var normal: Vector3 = across * cos(theta) + above * sin(theta)
-            vertices.append(points[i] + Vector3.UP * y_lift + normal * radius)
-            normals.append(normal)
+        for j in range(stride):
+            var stripe := j >= WIRE_PROFILE.size()
+            var profile_index := 2 + j - WIRE_PROFILE.size() if stripe else j
+            var offset: Vector2 = WIRE_PROFILE[profile_index]
+            var direction := across * offset.x + above * offset.y
+            vertices.append(points[i] + direction * WIRE_RADIUS)
+            normals.append(above if stripe else direction.normalized())
+            colors.append(WIRE_STRIPE if stripe else WIRE_BODY)
     for i in range(points.size() - 1):
-        for side in range(WIRE_SIDES):
-            var a: int = first + i * WIRE_SIDES + side
-            var b: int = first + i * WIRE_SIDES + (side + 1) % WIRE_SIDES
-            var c: int = a + WIRE_SIDES
-            var d: int = b + WIRE_SIDES
+        var row := first + i * stride
+        for side in range(WIRE_PROFILE.size()):
+            var a := row + (WIRE_PROFILE.size() if side == 2 else side)
+            var b := a + 1 if side != WIRE_PROFILE.size() - 1 else row
             indices.append(a)
             indices.append(b)
-            indices.append(c)
+            indices.append(a + stride)
             indices.append(b)
-            indices.append(d)
-            indices.append(c)
-    mesh_arrays["vertices"] = vertices
-    mesh_arrays["normals"] = normals
-    mesh_arrays["indices"] = indices
+            indices.append(b + stride)
+            indices.append(a + stride)
+    data["vertices"] = vertices
+    data["normals"] = normals
+    data["indices"] = indices
+    data["colors"] = colors
 
-
-static func _finish_cables(parent: Node3D,
-        main_wires: Dictionary, stripes: Dictionary) -> void:
-    var body_vertices: PackedVector3Array = main_wires["vertices"]
-    if body_vertices.is_empty():
+static func _finish_cables(parent: Node3D, data: Dictionary) -> void:
+    if data["vertices"].is_empty():
         return
     var mesh := ArrayMesh.new()
-    for record in [
-            {"data": main_wires, "color": Color("#36434d")},
-            {"data": stripes, "color": Color("#648c9f")}]:
-        var data: Dictionary = record["data"]
-        var arrays: Array = []
-        arrays.resize(Mesh.ARRAY_MAX)
-        arrays[Mesh.ARRAY_VERTEX] = data["vertices"]
-        arrays[Mesh.ARRAY_NORMAL] = data["normals"]
-        arrays[Mesh.ARRAY_INDEX] = data["indices"]
-        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-        var index: int = mesh.get_surface_count() - 1
-        mesh.surface_set_material(index, _material(record["color"]))
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = data["vertices"]
+    arrays[Mesh.ARRAY_NORMAL] = data["normals"]
+    arrays[Mesh.ARRAY_COLOR] = data["colors"]
+    arrays[Mesh.ARRAY_INDEX] = data["indices"]
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var mat := _material(Color.WHITE)
+    mat.vertex_color_use_as_albedo = true
+    mat.vertex_color_is_srgb = true
+    mesh.surface_set_material(0, mat)
     var cables := MeshInstance3D.new()
     cables.name = "DistributionPowerCords"
     cables.mesh = mesh
@@ -992,9 +1040,8 @@ static func _finish_cables(parent: Node3D,
     cables.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(cables)
 
-
 static func _wire_data() -> Dictionary:
-    return {"vertices": PackedVector3Array(),
+    return {"vertices": PackedVector3Array(), "colors": PackedColorArray(),
         "normals": PackedVector3Array(), "indices": PackedInt32Array()}
 
 
@@ -1024,7 +1071,6 @@ static func build(parent: Node3D, nexus_origin: Vector3,
         "rubber": [], "metal": [], "rim": [],
         "vent": [], "socket": [], "light": []}
     var wires: Dictionary = _wire_data()
-    var traces: Dictionary = _wire_data()
     var all_sites: Array[Dictionary] = [{
         "id": "NEXUS", "at": nexus_origin}]
     all_sites.append_array(specs)
@@ -1092,8 +1138,7 @@ static func build(parent: Node3D, nexus_origin: Vector3,
     var junction: PackedVector3Array = _fixed_cable(
         old_plug,board_gate,hub_in_gate,hub_in,[Vector2(11.65,-2.85)],[])
     cable_paths.append({"points": junction, "radius": 0.070})
-    _append_tube(wires, junction, 0.070, 0.0)
-    _append_tube(traces, junction, 0.019, 0.051)
+    _append_wire(wires, junction)
     for i in range(endpoints.size()):
         var record: Dictionary = endpoints[i]
         var key: String = str(record["key"])
@@ -1112,13 +1157,12 @@ static func build(parent: Node3D, nexus_origin: Vector3,
             FixedLayout.DELIVERIES[key],[])
         for cable in [feed, delivery]:
             cable_paths.append({"points": cable, "radius": 0.070})
-            _append_tube(wires, cable, 0.070, 0.0)
-            _append_tube(traces, cable, 0.019, 0.051)
+            _append_wire(wires, cable)
     # Stable occupied power-device centers for the outdoor logistics grid.
     network.set_meta("logistics_obstacles", placed.duplicate())
     network.set_meta("cable_paths", cable_paths)
     _build_devices(network, items)
-    _finish_cables(network, wires, traces)
+    _finish_cables(network, wires)
     _record_cable_status(network, cable_paths, endpoints.size())
     _build_crossing_ramps(network, cable_paths, logistics)
     # Fixed layout: only the authored mesh samples are built at startup.
@@ -1135,7 +1179,6 @@ static func build_budgeted(parent: Node3D, nexus_origin: Vector3,
         "rubber": [], "metal": [], "rim": [],
         "vent": [], "socket": [], "light": []}
     var wires: Dictionary = _wire_data()
-    var traces: Dictionary = _wire_data()
     var all_sites: Array[Dictionary] = [{
         "id": "NEXUS", "at": nexus_origin}]
     all_sites.append_array(specs)
@@ -1203,8 +1246,7 @@ static func build_budgeted(parent: Node3D, nexus_origin: Vector3,
     var junction: PackedVector3Array = _fixed_cable(
         old_plug,board_gate,hub_in_gate,hub_in,[Vector2(11.65,-2.85)],[])
     cable_paths.append({"points": junction, "radius": 0.070})
-    _append_tube(wires, junction, 0.070, 0.0)
-    _append_tube(traces, junction, 0.019, 0.051)
+    _append_wire(wires, junction)
     for i in range(endpoints.size()):
         await budget.checkpoint("power cable pair")
         var record: Dictionary = endpoints[i]
@@ -1225,14 +1267,13 @@ static func build_budgeted(parent: Node3D, nexus_origin: Vector3,
         for cable in [feed, delivery]:
             await budget.checkpoint("power tube mesh data")
             cable_paths.append({"points": cable, "radius": 0.070})
-            _append_tube(wires, cable, 0.070, 0.0)
-            _append_tube(traces, cable, 0.019, 0.051)
+            _append_wire(wires, cable)
     # Stable occupied power-device centers for the outdoor logistics grid.
     network.set_meta("logistics_obstacles", placed.duplicate())
     network.set_meta("cable_paths", cable_paths)
     _build_devices(network, items)
     await budget.checkpoint("power device meshes")
-    _finish_cables(network, wires, traces)
+    _finish_cables(network, wires)
     _record_cable_status(network, cable_paths, endpoints.size())
     await budget.checkpoint("power cable meshes")
     await _build_crossing_ramps_budgeted(network, cable_paths, logistics, budget)

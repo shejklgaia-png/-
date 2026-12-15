@@ -205,11 +205,12 @@ static func _canvas(st: SurfaceTool, pinned: bool = false) -> void:
         _quad(st, g, h, h + Vector3(0, -0.025, 0),
             g + Vector3(0, -0.025, 0), Vector3(1, 0, 0))
 
-static func _rotor(st: SurfaceTool, teeth: bool) -> void:
-    # Tooth profiles and ribs are vertices, not attached box decorations.
-    var segments: int = 20 if teeth else 16
-    var levels := [-0.5, -0.35, 0.35, 0.5]
-    for row in range(3):
+static func _rotor(st: SurfaceTool, teeth: bool, outdoor_segments: int = 0) -> void:
+    # All three gear rows used exactly the same outline. Merge coplanar
+    # rows without removing any teeth. Small rollers retain the cap radius.
+    var segments: int = outdoor_segments if outdoor_segments > 0 else (20 if teeth else 16)
+    var levels := [-0.5, 0.5] if outdoor_segments > 0 else [-0.5, -0.35, 0.35, 0.5]
+    for row in range(levels.size() - 1):
         var y0: float = levels[row]
         var y1: float = levels[row + 1]
         for i in range(segments):
@@ -343,10 +344,8 @@ static func _reinforced_tray(st: SurfaceTool) -> void:
             Vector3(x + 0.033, -0.25, 0.41))
 
 
-static func _vent_stack(st: SurfaceTool) -> void:
-    # Sixteen-facet hollow steel sleeve with two integrated raised collars.
-    # Open end is visible from the angled BASE camera; the cavity is real.
-    var segments: int = 16
+static func _vent_stack(st: SurfaceTool, segments: int = 16) -> void:
+    # Keep both collars and the visible hollow bore at each detail level.
     for i in range(segments):
         var a: float = TAU * float(i) / float(segments)
         var b: float = TAU * float(i + 1) / float(segments)
@@ -498,6 +497,14 @@ static func make(kind: String) -> ArrayMesh:
             _rotor(st, false)
         "gear":
             _rotor(st, true)
+        "yard_gear":
+            _rotor(st, true, 20)
+        "yard_drum":
+            _rotor(st, false, 12)
+        "carrier_drum":
+            _rotor(st, false, 8)
+        "yard_vent":
+            _vent_stack(st, 12)
         "octagonal_slew":
             _octagonal_slew(st)
         "roof":

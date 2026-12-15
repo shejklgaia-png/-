@@ -199,11 +199,19 @@ static func generate_aligned(radius: int,step: float,sites: Array[Dictionary]) -
             if minf(piece.size.x,piece.size.y)<=GAP:
                 continue
             output.append(_aligned_panel(piece,{"tint":5,"style":sites.size(),"site":str(site["id"])},radius,step))
+    var envelope: Rect2 = reserved.front() if not reserved.is_empty() else Rect2()
+    for prior in reserved:
+        envelope = envelope.merge(prior)
     # Start from the deterministic original patchwork, then cut out only
     # the exact reservations. Unaffected panels retain their original design.
     for panel in generate(radius,step):
         var span: Vector2 = (panel["size"] as Vector2)+Vector2.ONE*GAP
         var rect := Rect2((panel["center"] as Vector2)-span*0.5,span)
+        # Most of the 255 m deck cannot touch a pad. Keep its exact original
+        # records instead of allocating and cutting eight identical copies.
+        if not rect.intersects(envelope):
+            output.append(panel)
+            continue
         var pieces: Array[Rect2] = [rect]
         for prior in reserved:
             var next: Array[Rect2] = []

@@ -84,6 +84,9 @@ class Truck:
     var treads: Array[Visual] = []
     var loaded: bool = false
     var carrier_pose: Transform3D = Transform3D.IDENTITY
+    var contact_pos := Vector2.INF
+    var contact_yaw: float = 0.0
+    var contact_surface: int = -1
 
 var _grid := AStarGrid2D.new()
 var _docks: Dictionary = {}
@@ -106,6 +109,7 @@ var _cable_cells: Dictionary = {}
 var _power_cells: Dictionary = {}
 var _protector_bounds: Array[Rect2] = []
 var _solid_meshes: Dictionary = {}
+var _primitive_cache: Dictionary = {}
 var _phase: String = "NEW"
 var _planned_count: int = 0
 var _vehicle_count: int = 0
@@ -772,6 +776,7 @@ func build_carriers(budget: Variant = null) -> void:
     var previous_phase: String = _phase
     _phase = "CARRIER_DRAW"
     _batch = Architecture.Batch.new(self)
+    _batch.yard_detail = true
     # Chassis for every allocated vehicle before cargo or articulated docks.
     for t in _trucks:
         _make_chassis(t)
@@ -797,6 +802,7 @@ func build_docks_and_motion(budget: Variant = null) -> void:
     _phase = "DOCK_DRAW"
     if _batch == null:
         _batch = Architecture.Batch.new(self)
+        _batch.yard_detail = true
     for dock in _docks.values():
         if budget != null:
             await budget.checkpoint("dock model")
@@ -920,6 +926,8 @@ func cable_dock_obstacles() -> Array[Dictionary]:
 
 func set_ramp_surface(surface: Node3D) -> void:
     _ramp_surface = surface
+    for vehicle in _trucks:
+        vehicle.contact_surface = -1
     _protector_bounds.clear()
     if is_instance_valid(surface):
         _protector_bounds.assign(surface.call("placement_bounds"))
@@ -1022,6 +1030,17 @@ func _flush_poses() -> void:
 # No shared instance-slot lookup, hidden zero-scale matrices or custom AABB
 # are involved in drawing a carrier or its two boxes.
 func _primitive(kind: String) -> Mesh:
+    if not _primitive_cache.has(kind):
+        _primitive_cache[kind] = _build_primitive(kind)
+    return _primitive_cache[kind]
+
+func _build_primitive(kind: String) -> Mesh:
+    if kind == "drum":
+        return Polygon.make("carrier_drum")
+    if kind == "gear":
+        return Polygon.make("yard_gear")
+    if kind == "vent_stack":
+        return Polygon.make("yard_vent")
     if kind == "cube":
         var cube := BoxMesh.new()
         cube.size = Vector3.ONE
@@ -1031,7 +1050,8 @@ func _primitive(kind: String) -> Mesh:
         tube.top_radius = 0.5
         tube.bottom_radius = 0.5
         tube.height = 1.0
-        tube.radial_segments = 8
+        tube.radial_segments = 6
+        tube.rings = 0
         return tube
     return Polygon.make(kind)
 
@@ -1368,8 +1388,15 @@ func _rack_slot(d: Dock, i: int) -> Vector3:
     return _v3(d.stage, RACK_Y) + Basis(Vector3.UP, d.yaw) * Vector3(0, 0, -0.34 + 0.68 * i)
 
 func _truck_pose(t: Truck) -> void:
-    var p: Transform3D = _carrier_ground_pose(t)
-    t.carrier_pose = p
+    # The crossing surfaces are fixed until set_ramp_surface(). Avoid five
+    # height lookups per stationary truck per tick, including loading waits.
+    var surface: int = _ramp_surface.get_instance_id() if is_instance_valid(_ramp_surface) else 0
+    if t.contact_pos != t.pos or t.contact_yaw != t.yaw or t.contact_surface != surface:
+        t.carrier_pose = _carrier_ground_pose(t)
+        t.contact_pos = t.pos
+        t.contact_yaw = t.yaw
+        t.contact_surface = surface
+    var p: Transform3D = t.carrier_pose
     # Enlarge chassis footprint only; cargo and grip dimensions remain matched.
     var shell := Transform3D(p.basis.scaled_local(CARRIER_SCALE), p.origin)
     _apply_visual_pose(t.body, shell)

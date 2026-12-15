@@ -1,6 +1,8 @@
 extends RefCounted
 ## Reference-style armored deck: panel seams, bolts, gutters, hazard routing,
-## drainage grates and laid power cables. Opaque MultiMeshes, no floor textures.
+## drainage grates and laid power cables. Low relief on filler plates is stamped into one mipmapped sheet.
+const StaticBake = preload("res://scripts/sera_static_bake.gd")
+const DeckLayout = preload("res://scripts/sera_base_deck_layout.gd")
 const PALETTE = {
     # Detail must support silhouette separation; bright blue-gray seams are distracting.
     "seam": "#11171b", "edge": "#40474a", "bolt": "#596267",
@@ -32,6 +34,110 @@ static func _line(groups: Dictionary, feature: String, a: Vector3,
         groups[key] = []
     (groups[key] as Array).append(Transform3D(basis, (a + b) * 0.5))
 
+# Each cell has a 6 px gutter. The six long plate formats each use seven
+# wear styles. Short fillers only have two seam tones and corner fasteners.
+const TILE := 128
+const BORDER := 6
+const INNER := TILE - 2 * BORDER
+const FORMATS := [Vector2(3,3), Vector2(3,6), Vector2(6,3),
+    Vector2(6,6), Vector2(3,9), Vector2(9,3)]
+const RELIEF_PATH := "res://assets/base/deck_relief.res"
+const REGION_METERS := 42.0
+const CORNERS := [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
+const STEEL := [Color("#1e2326"), Color("#252729"), Color("#292b2a"),
+    Color("#27292c"), Color("#21262a"), Color("#302c29")]
+
+static func stamp_uv(size: Vector2, center: Vector2, style: int) -> Vector2:
+    var wear: int = posmod(style, 7)
+    var radius: float = DETAIL_RADIUS * PANEL_STEP + 5.0
+    # Cell 63 keeps only the beveled perimeter on distant or narrow panels.
+    var cell := 63
+    if maxf(absf(center.x),absf(center.y)) <= radius and minf(size.x,size.y) >= 0.65:
+        if minf(size.x,size.y) < 2.8:
+            var strip := 0 if maxf(size.x,size.y) < 2.2 else (1 if size.y > size.x else 2)
+            cell = 48 + strip * 2 + (0 if wear < 2 else 1)
+        else:
+            var row := FORMATS.find((size + Vector2.ONE * DeckLayout.GAP).snapped(Vector2(3,3)))
+            cell = maxi(0,row) * 8 + wear
+    return (Vector2(cell % 8, floori(cell / 8.0)) * TILE + Vector2.ONE * BORDER) / (TILE * 8.0)
+
+# Worker-side value data only. Give each region its own indexed surface so
+# Godot can cull it by its exact bounds, including plates spanning a boundary.
+# UV is the original six steel crops, UV2 selects low relief on the sheet.
+static func prepare(panels: Array[Dictionary], crop: bool, linear: bool,
+        bounds: Rect2) -> Dictionary:
+    var regions: Dictionary = {}
+    var pads: Array = []
+    for panel in panels:
+        var at: Vector2 = panel["center"]
+        var size: Vector2 = panel["size"]
+        if not str(panel["site"]).is_empty():
+            pads.append(Transform3D(Basis.IDENTITY.scaled_local(Vector3(size.x,0.30,size.y)),
+                Vector3(at.x,-0.18,at.y)))
+            continue
+        if bounds.has_area() and not bounds.intersects(Rect2(at - size * 0.5, size)):
+            continue
+        var key := Vector2i((at / REGION_METERS).round())
+        if not regions.has(key):
+            regions[key] = []
+        regions[key].append(panel)
+    var chunks: Dictionary = {}
+    for key in regions:
+        var group: Array = regions[key]
+        chunks[key] = _region_arrays(group, crop, linear)
+    return {"panels": panels, "pads": pads, "chunks": chunks}
+
+static func _region_arrays(group: Array, crop: bool, linear: bool) -> Array:
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var steel_uv := PackedVector2Array()
+    var relief_uv := PackedVector2Array()
+    var colors := PackedColorArray()
+    var indices := PackedInt32Array()
+    var count: int = group.size() * 4
+    vertices.resize(count)
+    normals.resize(count)
+    normals.fill(Vector3.UP)
+    steel_uv.resize(count)
+    relief_uv.resize(count)
+    colors.resize(count)
+    indices.resize(group.size() * 6)
+    for i in range(group.size()):
+        var panel: Dictionary = group[i]
+        var at: Vector2 = panel["center"]
+        var span: Vector2 = panel["size"]
+        var k: int = panel["tint"]
+        var tint: Color = STEEL[k]
+        if linear:
+            tint = tint.srgb_to_linear()
+        tint *= Color(0.98,0.98,0.98)
+        var offset := Vector2(0.17 * (k % 3),0.21 * floorf(k / 3.0)) if crop else Vector2.ZERO
+        var scale_uv := Vector2(0.93 + 0.07 * (k % 3),0.96 + 0.06 * floorf(k / 3.0)) if crop else Vector2.ONE
+        var stamp := stamp_uv(span, at, int(panel["style"]))
+        var first := 4 * i
+        for j in range(4):
+            var corner: Vector2 = CORNERS[j]
+            var point := at + (corner - Vector2.ONE * 0.5) * span
+            vertices[first+j] = Vector3(point.x,-0.03,point.y)
+            colors[first+j] = tint
+            steel_uv[first+j] = offset + corner * scale_uv
+            relief_uv[first+j] = stamp + corner * (float(INNER) / (TILE * 8.0))
+        indices[6*i] = first
+        indices[6*i+1] = first + 1
+        indices[6*i+2] = first + 2
+        indices[6*i+3] = first
+        indices[6*i+4] = first + 2
+        indices[6*i+5] = first + 3
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_COLOR] = colors
+    arrays[Mesh.ARRAY_TEX_UV] = steel_uv
+    arrays[Mesh.ARRAY_TEX_UV2] = relief_uv
+    arrays[Mesh.ARRAY_INDEX] = indices
+    return arrays
+
 static func decorate(floor: Node3D, panels: Array[Dictionary], budget: Variant = null) -> void:
     var root := Node3D.new()
     root.name = "DeckDetailGeometry"
@@ -40,8 +146,10 @@ static func decorate(floor: Node3D, panels: Array[Dictionary], budget: Variant =
     # One source of truth: follow each actual panel outline rather than
     # drawing ghost seams on the old uniform 3m lattice.
     for panel in panels:
+        if str(panel["site"]).is_empty():
+            continue
         if budget != null:
-            await budget.checkpoint("floor detail panel")
+            await budget.checkpoint("worksite detail")
         var center: Vector2 = panel["center"]
         var size: Vector2 = panel["size"]
         # Exact site cuts can leave narrow steel strips. Do not put bolts or
@@ -50,111 +158,50 @@ static func decorate(floor: Node3D, panels: Array[Dictionary], budget: Variant =
             continue
         var cx: float = center.x
         var cz: float = center.y
-        if absf(cx) > DETAIL_RADIUS * PANEL_STEP + 5.0 or (
-                absf(cz) > DETAIL_RADIUS * PANEL_STEP + 5.0):
-            continue
         var edge_x: float = size.x * 0.5 - 0.085
         var edge_z: float = size.y * 0.5 - 0.085
-        var wear: int = posmod(int(panel["style"]), 7)
-        var site_id: String = str(panel["site"])
-        var edge_tint: String = (
-            "site_edge" if not site_id.is_empty() else
-            "edge" if wear in [0, 1] else "seam")
         for side in [-1.0, 1.0]:
             _put(groups, "PanelSeams",
                 Vector3(cx + side * edge_x, -0.016, cz),
-                Vector3(0.026, 0.023, maxf(0.45, size.y - 0.20)), edge_tint)
+                Vector3(0.026, 0.023, maxf(0.45, size.y - 0.20)), "site_edge")
             _put(groups, "PanelSeams",
                 Vector3(cx, -0.014, cz + side * edge_z),
-                Vector3(maxf(0.45, size.x - 0.20), 0.023, 0.026), edge_tint)
+                Vector3(maxf(0.45, size.x - 0.20), 0.023, 0.026), "site_edge")
             for corner in [-1.0, 1.0]:
                 _put(groups, "DeckBolts",
                     Vector3(cx + side * (edge_x - 0.12), 0.008,
                         cz + corner * (edge_z - 0.12)),
                     Vector3(0.095, 0.045, 0.095), "bolt")
-        if site_id.is_empty():
-            # Small recessed access grooves sit inside the large armor plates.
-            if wear in [1, 3, 6] and size.x >= 2.8 and size.y >= 2.8:
-                _put(groups, "AccessPanelJoints",
-                    Vector3(cx - 0.28, -0.006, cz),
-                    Vector3(0.025, 0.025, 1.30), "seam")
-                _put(groups, "AccessPanelJoints",
-                    Vector3(cx + 0.28, -0.006, cz + 0.65),
-                    Vector3(1.10, 0.023, 0.028), "edge")
-            # Actual grilles / hatches scale to the available slab footprint.
-            if wear == 2 and size.x >= 2.8 and size.y >= 2.8:
-                var grate_x: float = minf(size.x * 0.64, 1.68)
-                var grate_z: float = minf(size.y * 0.62, 1.12)
-                _put(groups, "DrainGrates", Vector3(cx, 0.004, cz),
-                    Vector3(grate_x, 0.028, grate_z), "grate")
-                for slit in range(8):
-                    _put(groups, "DrainGrates",
-                        Vector3(cx - grate_x * 0.42 + float(slit) * grate_x * 0.12,
-                            0.026, cz),
-                        Vector3(0.070, 0.025, grate_z * 0.90), "grille")
-            elif wear == 4 and size.x >= 2.8 and size.y >= 2.8:
-                _put(groups, "MaintenanceHatches",
-                    Vector3(cx + 0.20, 0.007, cz - 0.10),
-                    Vector3(1.36, 0.025, 0.88), "seam")
-                for row in range(4):
-                    _put(groups, "MaintenanceHatches",
-                        Vector3(cx - 0.32 + float(row) * 0.35, 0.024, cz - 0.10),
-                        Vector3(0.045, 0.017, 0.72), "edge")
-            # Close-range weld scabs and strip repairs stay inside filler
-            # plates. Single-piece equipment pads remain wholly untouched.
-            if wear in [0, 3, 5] and size.x >= 2.8 and size.y >= 2.8:
-                for weld in range(4):
-                    _put(groups, "DeckPlateEdgeWelds",
-                        Vector3(cx - edge_x + 0.30 + weld * 0.18,
-                            0.009, cz - edge_z + 0.37),
-                        Vector3(0.045, 0.018, 0.26),
-                        "edge" if weld % 2 == 0 else "seam")
-            if wear in [0, 5] and size.x >= 2.8 and size.y >= 2.8:
-                for rivet in range(4):
-                    _put(groups, "DeckFastenerRows",
-                        Vector3(cx + edge_x - 0.34,
-                            0.014, cz - 0.46 + rivet * 0.30),
-                        Vector3(0.075, 0.035, 0.075), "bolt")
-            if wear in [1, 6] and size.x >= 2.8 and size.y >= 2.8:
-                # Narrow seams and aged scuffs, not a light checkerboard.
-                for scratch in range(3):
-                    _put(groups, "DeckServiceScuffs",
-                        Vector3(cx - 0.36 + scratch * 0.25,
-                            0.007, cz - 0.26 + scratch * 0.11),
-                        Vector3(0.22 + scratch * 0.11, 0.012, 0.024),
-                        "mark" if scratch == 1 else "seam",
-                        -0.21 + scratch * 0.09)
-        else:
-            # Large one-piece foundations remain a single uninterrupted
-            # steel slab. Maintenance drains sit at their margins only, not
-            # through equipment, hatches, doorways or CRATE routes.
+        # Large one-piece foundations remain a single uninterrupted
+        # steel slab. Maintenance drains sit at their margins only, not
+        # through equipment, hatches, doorways or CRATE routes.
+        for side in [-1.0, 1.0]:
+            var drain_x: float = cx + side * (edge_x - 0.34)
+            _put(groups, "DockEdgeDrain",
+                Vector3(drain_x, -0.002, cz),
+                Vector3(0.24, 0.041, 2.15), "grate")
+            for slit in range(5):
+                _put(groups, "DockVentSlits",
+                    Vector3(drain_x, 0.029, cz - 0.83 + slit * 0.41),
+                    Vector3(0.075, 0.022, 0.19), "grille")
+            for end in [-1.0, 1.0]:
+                _put(groups, "DockAnchorShoes",
+                    Vector3(cx + side * (edge_x - 0.33), 0.017,
+                        cz + end * (edge_z - 0.33)),
+                    Vector3(0.34, 0.055, 0.29), "site_edge")
+        # Additional perimeter fasteners emphasize a single steel slab.
+        for ix in range(1, maxi(1, floori(size.x / 1.50))):
+            var at_x: float = cx - size.x * 0.5 + float(ix) * 1.50
             for side in [-1.0, 1.0]:
-                var drain_x: float = cx + side * (edge_x - 0.34)
-                _put(groups, "DockEdgeDrain",
-                    Vector3(drain_x, -0.002, cz),
-                    Vector3(0.24, 0.041, 2.15), "grate")
-                for slit in range(5):
-                    _put(groups, "DockVentSlits",
-                        Vector3(drain_x, 0.029, cz - 0.83 + slit * 0.41),
-                        Vector3(0.075, 0.022, 0.19), "grille")
-                for end in [-1.0, 1.0]:
-                    _put(groups, "DockAnchorShoes",
-                        Vector3(cx + side * (edge_x - 0.33), 0.017,
-                            cz + end * (edge_z - 0.33)),
-                        Vector3(0.34, 0.055, 0.29), "site_edge")
-            # Additional perimeter fasteners emphasize a single steel slab.
-            for ix in range(1, maxi(1, floori(size.x / 1.50))):
-                var at_x: float = cx - size.x * 0.5 + float(ix) * 1.50
-                for side in [-1.0, 1.0]:
-                    _put(groups, "FacilityPanelBolts",
-                        Vector3(at_x, 0.009, cz + side * edge_z),
-                        Vector3(0.105, 0.046, 0.105), "bolt")
-            for iz in range(1, maxi(1, floori(size.y / 1.50))):
-                var at_z: float = cz - size.y * 0.5 + float(iz) * 1.50
-                for side in [-1.0, 1.0]:
-                    _put(groups, "FacilityPanelBolts",
-                        Vector3(cx + side * edge_x, 0.009, at_z),
-                        Vector3(0.105, 0.046, 0.105), "bolt")
+                _put(groups, "FacilityPanelBolts",
+                    Vector3(at_x, 0.009, cz + side * edge_z),
+                    Vector3(0.105, 0.046, 0.105), "bolt")
+        for iz in range(1, maxi(1, floori(size.y / 1.50))):
+            var at_z: float = cz - size.y * 0.5 + float(iz) * 1.50
+            for side in [-1.0, 1.0]:
+                _put(groups, "FacilityPanelBolts",
+                    Vector3(cx + side * edge_x, 0.009, at_z),
+                    Vector3(0.105, 0.046, 0.105), "bolt")
     # Short, broken work-lane fragments instead of a complete rectangular
     # plaza outline. Vary the rhythm and position slightly: the middle is
     # informal transit space, not a giant perfectly empty fenced courtyard.
@@ -206,13 +253,10 @@ static func decorate(floor: Node3D, panels: Array[Dictionary], budget: Variant =
         var multi := MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
         multi.mesh = mesh
-        multi.custom_aabb = AABB(Vector3(-45, -0.3, -45),
-            Vector3(90, 1.2, 90))
+        if budget != null:
+            await budget.checkpoint("floor detail batch")
         multi.instance_count = poses.size()
-        for i in range(poses.size()):
-            if budget != null:
-                await budget.checkpoint("floor detail instances")
-            multi.set_instance_transform(i, poses[i])
+        StaticBake.fill_static_transforms(multi, poses)
         var material := StandardMaterial3D.new()
         material.albedo_color = Color(PALETTE[fields[1]])
         material.metallic = 0.25
