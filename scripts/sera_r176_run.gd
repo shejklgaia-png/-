@@ -22,7 +22,7 @@ const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, 
 const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1}
+const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1}
 static var data := PackedByteArray()
 var active := false
 var leg_offset := -1
@@ -46,7 +46,9 @@ var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 func select_legs(legs: String, floor_y: float) -> void:
     # The WAIT grounding cache can vary by loadout. Undo its offset once
     # in the RUN sample, including the endpoint used by the START solver.
-    floor_bias = floor_y
+    # S04 shares the stride timing, but its fitted knee and thick boot
+    # require a lower pelvis track before the live contact solver runs.
+    floor_bias = floor_y - (0.18 if legs == "S04" else 0.0)
     var offset: int = int(SETS.get(legs, -1))
     if offset == leg_offset:
         return

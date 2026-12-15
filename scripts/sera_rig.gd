@@ -3240,6 +3240,10 @@ func _process(delta: float) -> void:
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
+    if get_equipment_selection("legs") == ModularArmor.S04:
+        _ground_s04_action()
+    if get_equipment_selection("arms") == ModularArmor.S04 and get_equipment_selection("torso") == ModularArmor.S04:
+        _clear_s04_chest()
     if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):
         equipment_handler.call("finish_combat_neck_pose")
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
@@ -4126,6 +4130,106 @@ func _normal_sword_visual_enabled() -> bool:
     if current_clip==BASH_CLIP and str(equipment_handler.call("current_for","weapon_l"))=="NONE":return false
     return true
 
+# S04 has a forward-set knee and a longer heel link. Redistribute flexion
+# around its local hinge, preserving the ankle pitch. Fade to zero at full
+# extension, and do not reapply the correction to the outgoing blend pose.
+func _fit_s04_stride(weight: float) -> void:
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var thigh: Node3D = chain[0]
+        var shin: Node3D = chain[1]
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot):
+            continue
+        var q: Quaternion = (chain[3] as Quaternion).inverse() * shin.quaternion
+        var bend := -wrapf(2.0 * atan2(q.x, q.w), -PI, PI)
+        var fit := weight * smoothstep(0.03, 0.93, bend)
+        thigh.rotate_object_local(Vector3.RIGHT, -0.151 * fit)
+        shin.rotate_object_local(Vector3.RIGHT, 0.267 * fit)
+        foot.quaternion = Quaternion(Vector3.RIGHT, -0.116 * fit) * foot.quaternion
+
+# Evaluate the forearm segment against the padded chest shell in chest
+# space. Rotate at the upper joint, carrying the hand socket and its item.
+func _clear_s04_chest() -> void:
+    var chest: Node3D = _normal_sword_nodes.get("Chest")
+    if not is_instance_valid(chest):
+        return
+    var to_chest := chest.global_transform.affine_inverse()
+    for side in ["L", "R"]:
+        var arm: Node3D = _normal_sword_nodes.get("UpperArm_" + side)
+        var elbow: Node3D = _normal_sword_nodes.get("Forearm_" + side)
+        var wrist: Node3D = _normal_sword_nodes.get("Hand_" + side)
+        if not is_instance_valid(arm) or not is_instance_valid(elbow) or not is_instance_valid(wrist):
+            continue
+        var outward := -1.0 if side == "L" else 1.0
+        var base := to_chest * arm.global_position
+        var start := to_chest * elbow.global_position
+        var end := to_chest * (wrist.global_transform * Vector3(outward * 0.08, 0.0, 0.0))
+        var center := Vector3(0.0, 0.035, 0.0)
+        var radii := Vector3(0.576, 0.55, 0.495)
+        var segment := (end - start) / radii
+        var u := clampf(((center - start) / radii).dot(segment) / maxf(segment.length_squared(), 0.0001), 0.0, 1.0)
+        var point := start.lerp(end, u)
+        var depth := 1.0 - ((point - center) / radii).length()
+        # The two high round housings protrude beyond the main breastplate.
+        var pod := Vector3(0.365 * outward, 0.35, 0.065)
+        var elbow_depth := 0.225 - start.distance_to(pod)
+        var pod_mix := smoothstep(-0.02, 0.02, elbow_depth - depth * 0.76)
+        point = point.lerp(start, pod_mix)
+        depth = maxf(depth, elbow_depth / 0.76)
+        if depth <= 0.0:
+            continue
+        var push := Vector3(outward, 0.0, lerpf(-1.35, 0.8, smoothstep(0.0, 0.14, point.z))).normalized()
+        if elbow_depth > 0.0:
+            push = push.lerp(Vector3(outward, 0.0, 0.0), smoothstep(0.0, 0.05, elbow_depth)).normalized()
+        var from_chest := arm.get_parent_node_3d().global_basis.inverse() * chest.global_basis
+        var source := from_chest * (point - base)
+        var target := source + from_chest * push * minf(0.36, depth * 0.76)
+        if source.length_squared() < 0.0001 or target.length_squared() < 0.0001:
+            continue
+        var correction := Quaternion(source.normalized(), target.normalized())
+        arm.quaternion = (correction * arm.quaternion).normalized()
+
+# The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
+# the visible rig only, after all equipment overlays and before the next
+# restore_grounding_baseline. Never lower a jumping player to the floor.
+func _ground_s04_action() -> void:
+    if current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or current_clip == "NEXUS_pose":
+        return
+    var owner_node := get_parent_node_3d()
+    if owner_node == null or absf(owner_node.global_position.y) > 0.05 or not bool(equipment_handler.get("grounding_enabled")):
+        return
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not soles.has("L") or not soles.has("R"):
+        return
+    if guard_playback:
+        # Bring the higher boot down using the bounded hinge solver. Keep
+        # its authored world orientation and let the lower sole own height.
+        var high_left := float(soles.L) > float(soles.R)
+        var shoe: Node3D = _normal_sword_nodes.get("Foot_L" if high_left else "Foot_R")
+        if is_instance_valid(shoe):
+            var attitude := shoe.global_basis
+            var drop := minf(0.08, absf(float(soles.L) - float(soles.R)))
+            if _fit_standard_contact_height(shoe, -drop):
+                shoe.global_basis = attitude
+                soles = equipment_handler.call("get_active_foot_heights")
+                var residual := (float(soles.L) - float(soles.R)) * (1.0 if high_left else -1.0)
+                if residual > 0.002 and _fit_standard_contact_height(shoe, -minf(residual, 0.025)):
+                    shoe.global_basis = attitude
+                    soles = equipment_handler.call("get_active_foot_heights")
+    var gap := position.y + minf(soles.L, soles.R) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    if not is_finite(gap):
+        return
+    var planted := guard_playback or current_clip == "Wait_Pose" or current_clip in COMBO_RECOVERY.CLIPS
+    if current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS:
+        planted = _vespa_shift_weight < 0.001
+    if planted or gap < 0.0:
+        position.y -= gap
+    elif not jump_playback and not step_playback and current_clip not in BOOST_CLIPS:
+        position.y -= minf(gap, 0.04)
+
+
 func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     if equipment_handler != null:
         equipment_handler.call("restore_r24_pose_offsets")
@@ -4152,6 +4256,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var plant_b := mini(plant_a + VespaPlants.STRIDE, _vespa_rows.size() - VespaPlants.STRIDE)
     var vespa_idle := current_clip == WAIT_CLIP and not _vespa_upper.is_empty()
     var vespa_legs := vespa_idle and _vespa_standard_stance()
+    var s04_legs := get_equipment_selection("legs") == ModularArmor.S04
+    var s04_return := s04_legs and current_clip == COMBO_RECOVERY.CLIPS[1] and not _normal_sword_visual_enabled()
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
     bird_r71_sampled = false
     for uid in bones.keys():
@@ -4205,6 +4311,12 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             scale_value = _value_at(scale_values, t) if not scale_values.is_empty() else Vector3.ONE
             translation = _value_at(position_values, t) * UNIT
             q = _rotation_at(rotation_values, t) if not rotation_values.is_empty() else bind_rotations[uid]
+            # The legacy second recovery crosses the knee-extension branch
+            # mid-step on S04. Join the same left-leg endpoints by pure swing.
+            if s04_return and bone.name in [&"Thigh_L", &"LowerLeg_L", &"Foot_L"] and rotation_values.size() > 1:
+                var first_pose := _rotation_at(rotation_values, 0.0)
+                var last_pose := _rotation_at(rotation_values, clip_length)
+                q = first_pose.slerp(last_pose, smoothstep(0.0, clip_length, t))
             if current_clip == BACK_SOMERSAULT_CLIP and uid == RUN_ROOT_BONE_UUID \
                     and not rotation_values.is_empty():
                 # The original Kick_b Waist X keys climb from -12 to 369deg.
@@ -4281,6 +4393,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         bone.quaternion = q
         bone.position = (bind_positions[uid] as Vector3) + translation
         bone.scale = scale_value
+    if s04_legs and current_clip not in ["NEXUS_pose", "NEXUSpose"]:
+        _fit_s04_stride(blend_weight)
     _enforce_leg_hinge_constraints()
     if somersault_authored and current_clip == BACK_SOMERSAULT_CLIP \
             and t >= float(animations[BACK_SOMERSAULT_CLIP]["length"]) - 0.000001 \
