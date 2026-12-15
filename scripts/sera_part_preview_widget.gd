@@ -458,6 +458,7 @@ func show_part(blueprint: String, selections: Dictionary = {}) -> void:
     show()
     _request_serial += 1
     _make_viewport()
+    _set_nexus_preview_processing(true)
     render_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     _load_part.call_deferred(_request_serial)
 
@@ -496,8 +497,33 @@ func _load_part(request: int) -> void:
     _set_shared_outline_enabled(GraphicsSettings.get_enabled("part_outline"))
     _apply_iris_shading()
 
+# Disabling the outer render target alone does not stop the independent
+# ID compositor's own _process and subviewport. Keep its model/resources
+# for the next tab switch, but suspend its render and pose synchronization.
+func _set_nexus_preview_processing(enabled: bool) -> void:
+    if not enable_nexus_iris_id_contour or not is_instance_valid(render_viewport):
+        return
+    # An already-running preview does not need a new ID-source scan on
+    # every selection. Only reactivate when returning from suspension.
+    if enabled and render_viewport.process_mode != Node.PROCESS_MODE_DISABLED:
+        return
+    render_viewport.process_mode = (Node.PROCESS_MODE_INHERIT if enabled
+        else Node.PROCESS_MODE_DISABLED)
+    var compositor: Node = render_viewport.get_node_or_null(
+        "SeraIDOutlineLayer/SeraIDOutlineControl")
+    if is_instance_valid(compositor):
+        compositor.call("set_source_suspended", not enabled)
+
+func _refresh_nexus_preview_processing() -> void:
+    # Catch a compositor whose deferred registration finished immediately
+    # after a quick hide. Read the current state so a rapid reopen wins.
+    _set_nexus_preview_processing(active_preview)
+
 func set_preview_active(enabled: bool) -> void:
     active_preview = enabled
+    _set_nexus_preview_processing(enabled)
+    if enable_nexus_iris_id_contour and not enabled:
+        _refresh_nexus_preview_processing.call_deferred()
     if render_viewport != null:
         render_viewport.render_target_update_mode = (
             SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED)
