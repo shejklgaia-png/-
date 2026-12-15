@@ -353,13 +353,6 @@ const CUSTOMIZE_RETRACTION_SECONDS: float = 0.14
 const CUSTOMIZE_BOTTOM_GAP_PIXELS: float = 10.0
 const CUSTOMIZE_PREVIEW_ROTATION_SAMPLES: int = 16
 const NexusExhibitPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
-# Chest-local metres, measured at the centre of each collar in the exhibit
-# pose. IRIS has no separate neck mesh; seat its flat base on the collar.
-# R07 already contacts the base. R07Fit still owns its WHT-only head lift.
-const NEXUS_IRIS_SEAT_Y := {
-    "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112,
-}
 const NEXUS_POSE_NAMES: Array[String] = ["NEXUS_pose", "NEXUSpose"]
 const CUSTOMIZE_DRAG_FULL_TURN: float = TAU
 
@@ -3363,16 +3356,9 @@ func _apply_baked_nexus_pose() -> void:
 func _seat_nexus_neck(rig: Node3D, handler: RefCounted) -> void:
     var head: String = handler.call("current_for", "head")
     var torso: String = handler.call("current_for", "torso")
-    var lift := 0.0
-    if head == "D":
-        lift = NEXUS_IRIS_SEAT_Y.get(torso, 0.0)
-    elif SeraRig.ModularArmor.is_modular(head):
-        # A/B and R24 sink the legacy neck pivot 65 and 78 mm below the rim.
-        # Preserve Head-to-Neck spacing: move the complete neck assembly.
-        if torso in ["A", "B"]:
-            lift = 0.065
-        elif torso == "C":
-            lift = 0.078
+    # Same calibrated offsets as combat; retain the existing exhibit-only
+    # application timing and its chest-local direction.
+    var lift: float = handler.call("neck_seat_y", head, torso)
     if is_zero_approx(lift):
         return
     var neck := rig.get_node_or_null("Waist/Torso/Chest/Neck") as Node3D

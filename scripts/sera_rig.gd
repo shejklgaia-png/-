@@ -3208,6 +3208,15 @@ func _process(delta: float) -> void:
             reset_foot_contacts()
     if not _vespa_upper.is_empty():
         _present_vespa_guard(delta)
+    var normal_sword_visual := _normal_sword_visual_enabled()
+    # R24's separate articulated collar must sample the final torso/chest
+    # lean/twist, not the pre-NORMAL sword pose. Other rigs keep their order.
+    var sword_before_r24 := normal_sword_visual and equipment_handler != null \
+        and bool(get_meta("sera_combat_neck_fit", false)) \
+        and bool(equipment_handler.get("r24_motion_active"))
+    if sword_before_r24:
+        NORMAL_SWORD_POSE.present(self,_normal_sword_nodes,_leg_hinge_constraints,delta)
+        _enforce_leg_hinge_constraints()
     if equipment_handler != null:
         equipment_handler.call("refresh_r24_motion")
         # Contact height was solved before the AP adapter moved the leg roots.
@@ -3216,14 +3225,16 @@ func _process(delta: float) -> void:
         var contact_pose: bool = (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or (current_clip == BOOST_CLIP and heavy_slide_run_enabled and slide_blend_weight > 0.00001)) and not step_playback and not combat_playback and not guard_playback and not jump_playback and not damage_playback
         if contact_pose or ((landing_pose_active or wait_to_run_landing_active) and current_clip == JUMP_CLIP):
             equipment_handler.call("preserve_attachment_grounding")
-    if _normal_sword_visual_enabled():
+    if normal_sword_visual and not sword_before_r24:
         NORMAL_SWORD_POSE.present(self,_normal_sword_nodes,_leg_hinge_constraints,delta)
         _enforce_leg_hinge_constraints()
-    elif has_meta(&"normal_air_landing"):
+    elif not normal_sword_visual and has_meta(&"normal_air_landing"):
         NORMAL_SWORD_POSE.clear_grounding_latch(self,delta)
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
+    if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):
+        equipment_handler.call("finish_combat_neck_pose")
     if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.

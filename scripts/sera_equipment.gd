@@ -4,6 +4,21 @@ const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
 var r07_fit := R07Fit.new()
+# Collar-centre seating calibrated against the actual NEXUS head/torso
+# combinations (2026-12-14). Keep a single source for both render paths.
+const IRIS_SEAT_Y := {
+    "A": -0.023, "B": -0.023, "C": -0.011,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112,
+}
+# IRIS has no separate Neck mesh. The centre of its flat bottom face is
+# authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
+const IRIS_BASE_IN_HEAD := Vector3(0.0, -0.032370, 0.102960)
+# That contact point relative to Neck in the measured NEXUS chest frame:
+# legacy Head bind 0.130m, exhibit Neck -26deg / Head +25deg about X.
+const IRIS_REFERENCE_FROM_NECK := Vector3(0.0, 0.086275052, 0.046521002)
+var combat_neck_fit_enabled := false
+var combat_iris_seat_valid := false
+var combat_iris_seat_in_chest := Vector3.ZERO
 ## Seven interchangeable Blockbench equipment slots driven by the existing animated A rig.
 ## The authored model stays in one .bbmodel: first character root=A, next=B/C/etc.
 const LIVE_SOURCE: String = "res://models/core/Equipment.bbmodel"
@@ -106,6 +121,7 @@ var slide_leg_chains: Dictionary = {}
 
 func setup(target_rig: Node3D) -> void:
     rig = target_rig
+    combat_neck_fit_enabled = bool(rig.get_meta("sera_combat_neck_fit", false))
     rig_original_y = rig.position.y
     grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
@@ -133,7 +149,17 @@ func setup(target_rig: Node3D) -> void:
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
     call("_restore_saved")
+    # Retired Head A resolves to WHT before the first selection. Switching
+    # between modular heads then skips the family-change bind path, even
+    # though the live skeleton still has the old 130mm Head spacing.
+    # Restore temporary fits (including R07's 90mm lift) before rebinding.
+    if combat_neck_fit_enabled:
+        attachment_runtime.restore()
+        var head_set := current_for("head")
+        rig.call("apply_armor_bind", "head", ModularArmor.is_modular(head_set), head_set)
     call("_apply_part_visibility")
+    if combat_neck_fit_enabled:
+        refresh_r24_motion()
     call("_apply_legs_grounding", str(selected.get("legs", "A")))
     for slot in SLOTS:
         print("SERA equipment ", slot, ": ", options_for(slot))
@@ -189,6 +215,7 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
     return true
 
 func restore_r24_pose_offsets() -> void:
+    combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
         preview_arm_adapter.call("restore_weapon_mounts")
@@ -263,6 +290,7 @@ func preserve_attachment_grounding() -> void:
     rig.position.y -= (rig.transform.basis * attachment_runtime.leg_shift).y
 
 func refresh_r24_motion() -> void:
+    combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
         preview_arm_adapter.call("restore_weapon_mounts")
@@ -295,12 +323,75 @@ func refresh_r24_motion() -> void:
     var arms := current_for("arms")
     r07_fit.apply(rig, available, torso, arms, current_for("head"),
         current_for("booster"), attachment_runtime)
+    if combat_neck_fit_enabled:
+        _prepare_combat_neck_seat(current_for("head"), torso)
     if ModularArmor.is_modular(torso):
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
+
+
+# Pure selection policy also used by the existing NEXUS exhibit path.
+func neck_seat_y(head_set: String, torso_set: String) -> float:
+    if head_set == "D":
+        return float(IRIS_SEAT_Y.get(torso_set, 0.0))
+    if ModularArmor.is_modular(head_set):
+        if torso_set in ["A", "B"]:
+            return 0.065
+        if torso_set == "C":
+            return 0.078
+    return 0.0
+
+
+func _prepare_combat_neck_seat(head_set: String, torso_set: String) -> void:
+    var lift := neck_seat_y(head_set, torso_set)
+    if head_set != "D" and is_zero_approx(lift):
+        return
+    var neck := rig.get_node_or_null(AttachmentRuntime.PATHS["head"]) as Node3D
+    if not is_instance_valid(neck):
+        return
+    var chest := neck.get_parent_node_3d()
+    if not is_instance_valid(chest):
+        return
+    if head_set == "D":
+        # Keep the bottom-face centre at its calibrated mating point even
+        # while Neck/Head change rotation. R24 owns an actual moving collar.
+        combat_iris_seat_in_chest = neck.position + IRIS_REFERENCE_FROM_NECK + Vector3.UP * lift
+        if r24_motion_active and is_instance_valid(r24_motion.collar):
+            var collar := r24_motion.collar
+            var rim_world := collar.to_global(Vector3(0.0, r24_motion.rim, 0.0))
+            # Match the slight seating overlap of the exhibit (-3mm).
+            rim_world -= collar.global_basis.y.normalized() * rig.global_basis.y.length() * 0.003
+            combat_iris_seat_in_chest = chest.to_local(rim_world)
+        combat_iris_seat_valid = true
+        finish_combat_neck_pose()
+        return
+    # Lift the entire modular neck/head assembly, not Head alone. R24's
+    # 78mm depth is along its own moving collar normal, not world Y.
+    var delta := Vector3.UP * lift
+    if r24_motion_active and is_instance_valid(r24_motion.collar):
+        var axis := r24_motion.collar.global_basis.y.normalized()
+        delta = chest.global_basis.inverse() * (axis * rig.global_basis.y.length() * lift)
+    attachment_runtime.translate_local(neck, delta)
+
+
+# Called again after final combat gaze/tilt. The absolute seat point makes
+# this idempotent: a second call only corrects the remaining displacement.
+# The AP restore pass removes the correction before animation or equipment
+# changes, so it is not written into the next motion sample or saved state.
+func finish_combat_neck_pose() -> void:
+    if not combat_iris_seat_valid:
+        return
+    var neck := rig.get_node_or_null(AttachmentRuntime.PATHS["head"]) as Node3D
+    if not is_instance_valid(neck):
+        return
+    var head := neck.get_node_or_null("Head") as Node3D
+    if not is_instance_valid(head):
+        return
+    var contact := neck.position + neck.basis * (head.position + head.basis * IRIS_BASE_IN_HEAD)
+    attachment_runtime.translate_local(neck, combat_iris_seat_in_chest - contact)
 
 
 func _fit_modular_back() -> void:
