@@ -1,7 +1,7 @@
 extends Node3D
-## Camera-side NEXUS display fixture. The original equipped pieces keep
+## NEXUS floor stand and camera-side customization fixture. The original equipped pieces keep
 ## their slot, paint, ID pass and highlight. Only their display transforms
-## are borrowed while the whole machine is visible in CUSTOMIZE.
+## are borrowed while the whole machine is on display.
 
 const DEPTH := 3.0
 const ROW_HEIGHT := 222.0
@@ -70,6 +70,7 @@ func _plate(parent: Node3D, finish: int, at: Vector3, dimensions: Vector3) -> vo
 
 func release() -> void:
     hide()
+    top_level = false
     for part: MeshInstance3D in _rest:
         if is_instance_valid(part):
             part.top_level = false
@@ -180,6 +181,23 @@ func _support(clip: Node3D, x: float, bottom: float, depth: float) -> void:
     clip.show()
 
 
+func is_mounted(piece: MeshInstance3D) -> bool:
+    return _rest.has(piece)
+
+
+func park_on_floor(at: Vector3) -> void:
+    if _mounts.is_empty():
+        return
+    # In the room the stand stays on the floor as the camera visits consoles.
+    top_level = true
+    var unit := 0.0055
+    var feet := -_deck.position.y + 15.5
+    global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit),
+        at + Vector3.UP * feet * unit)
+    _fit_mounts(1.0 / unit)
+    _tap_zone = Rect2()
+
+
 func slot_at(pixel: Vector2) -> String:
     if not visible or not _tap_zone.has_point(pixel):
         return ""
@@ -205,7 +223,12 @@ func align_to_area(area: Rect2) -> void:
     # A camera-facing rack in the foreground needs the same angular scale as
     # the rig on the rear stage. A close ANGLE zoom may hit the bay limits.
     var distance := -_camera.to_local(_reference).z
-    var factor := DEPTH / (maxf(distance, _camera.near) * unit)
+    _fit_mounts(DEPTH / (maxf(distance, _camera.near) * unit))
+    _tap_zone = Rect2(point - Vector2(WIDTH * 0.5, 96) * scale_px, Vector2(WIDTH, 208) * scale_px)
+    _divider = point.x + 100.0 * scale_px
+
+
+func _fit_mounts(factor: float) -> void:
     for item in _mounts:
         var span: Vector3 = item.bounds.size
         var width := 520.0 if _mounts.size() == 1 else (152.0 if item.shield else 355.0)
@@ -213,5 +236,3 @@ func align_to_area(area: Rect2) -> void:
         factor = minf(factor, minf(width / maxf(span.x, 0.001), height / maxf(span.y, 0.001)))
     for item in _mounts:
         _place(item, factor)
-    _tap_zone = Rect2(point - Vector2(WIDTH * 0.5, 96) * scale_px, Vector2(WIDTH, 208) * scale_px)
-    _divider = point.x + 100.0 * scale_px

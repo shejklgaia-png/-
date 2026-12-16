@@ -1034,7 +1034,7 @@ func _process(delta: float) -> void:
         if archive_model_open_elapsed >= 2.0:
             _archive_view_open_failed(archive_model_button.text.trim_prefix("OPENING / "))
     _advance_nexus_render_tweens(delta)
-    if _weapon_rack.visible:
+    if _weapon_rack.visible and not _weapon_rack.top_level:
         _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
     # Recover focus transitions BEFORE touching optional placement UI. If an
     # editor is missing its script, a UI failure must not leave NEXUS consoles
@@ -3426,10 +3426,20 @@ func _sera_display() -> void:
             if arm_angles.has(bone.name):
                 bone.quaternion = bone.quaternion * Quaternion(
                     Vector3.BACK, deg_to_rad(float(arm_angles[bone.name])))
-    _apply_baked_nexus_pose()
+    _apply_baked_nexus_pose(true)
     _capture_sera_silhouette(rig)
     # No depth-hull, GPU ribbon or stencil comparison meshes are created:
     # they would be a second outline pipeline beside the canonical RGB ID.
+
+func _show_overview_rack() -> void:
+    _weapon_rack.release()
+    if not is_instance_valid(sera_display_rig) or not bool(sera_display_rig.get("equipment_display_ready")):
+        return
+    _apply_baked_nexus_pose(true)
+    _weapon_rack.display(sera_display_rig)
+    _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, 0.0, 4.75))
+    _capture_sera_silhouette(sera_display_rig)
+
 
 func _refresh_customization_exhibit() -> void:
     _weapon_rack.release()
@@ -3563,6 +3573,9 @@ func _collect_sera_geometry(node: Node, visible_parts: Array) -> void:
         return
     if node is MeshInstance3D:
         var piece: MeshInstance3D = node as MeshInstance3D
+        # Detached weapons belong to the floor rack, not the scan volume.
+        if _weapon_rack.is_mounted(piece):
+            return
         # Ignore hidden variants and the separate sword slash effect.
         if piece.mesh != null and piece.is_visible_in_tree() and piece.name != "Swordeffect":
             var local_vertices: PackedVector3Array = _mesh_outline_local_vertices(piece.mesh)
@@ -3591,6 +3604,7 @@ func _camera() -> void:
     for index in 8:
         finishes.append(_mat(index))
     _weapon_rack.install(cam, _nexus_readable_armor_mesh(), finishes)
+    _show_overview_rack()
     overview_pose = cam.transform
     overview_fov = cam.fov
     _display_height_factor = DisplayProfile.height_factor(
@@ -6257,6 +6271,7 @@ func _current_system_equipment() -> Dictionary:
 func _apply_system_equipment() -> void:
     if sera_display_rig == null:
         return
+    _weapon_rack.release()
     var saved: Dictionary = SeraSave.get_working_equipment()
     for part in CUSTOMIZE_SLOTS:
         var fallback: String = PrototypeCatalog.default_rig_set(part)
@@ -6273,8 +6288,7 @@ func _apply_system_equipment() -> void:
             sera_display_rig.call("set_equipment_selection", part, selected)
     EquipmentPaint.apply_to_rig(sera_display_rig)
     _refresh_equipment_controls()
-    _apply_baked_nexus_pose()
-    _capture_sera_silhouette(sera_display_rig)
+    _show_overview_rack()
     _update_projected_silhouettes()
     outline.queue_redraw()
 
@@ -9207,10 +9221,8 @@ func _return_to_overview() -> void:
     # Hide the matte blue-grey grid on the Back press itself,
     # before either the model or camera Tween gets its first frame.
     if focused_target == "CUSTOMIZE":
-        _weapon_rack.release()
         if _r6 != null:
             _r6.set_customizing(false)
-        _apply_baked_nexus_pose()
         for room_visual in nexus_room_visuals:
             room_visual.show()
         if is_instance_valid(sera_display_rig):
@@ -9222,6 +9234,7 @@ func _return_to_overview() -> void:
         if customize_fullbody_preview_frame != null:
             customize_fullbody_preview_frame.visible = false
         _set_customization_camera_projection(false)
+        _show_overview_rack()
     in_transition = true
     _close_customization_part_picker()
     customize_part_touch_id = -1

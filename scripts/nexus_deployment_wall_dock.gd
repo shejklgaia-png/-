@@ -108,7 +108,7 @@ static func _build_original(room: Node3D, gate_at: Vector3,
     # its actual front face, never on the wall or moving shutter.
     var plaque := Label3D.new()
     plaque.name = "PortalDesignation"
-    plaque.text = "DEPLOYMENT  /  01"
+    plaque.text = "DEPLOYMENT"
     plaque.font_size = 80
     plaque.pixel_size = 0.00245
     plaque.outline_size = 0
@@ -506,7 +506,7 @@ static func _ramp_finish() -> ImageTexture:
 # pictograms are opaque triangulated paint, not separate floating signs.
 static func _build_approach_markings(root: Node3D, top: float, foot: float) -> void:
     var slope: float = (foot-top)/(RAMP_END-RAMP_START)
-    for spec in [[ "DEPLOYMENT / 01",3.02,0.0042 ],["KEEP CLEAR",5.35,0.0040],["LAUNCH ACCESS",8.55,0.0040]]:
+    for spec in [[ "DEPLOYMENT",3.02,0.0042 ],["KEEP CLEAR",5.35,0.0040],["LAUNCH ACCESS",8.55,0.0040]]:
         var z: float = float(spec[1])
         var label := Label3D.new()
         label.name = "RampStencil"
