@@ -27,6 +27,8 @@ const WEST:=Vector3(-1.,0.,0.)
 var carrier:Node3D
 var upright_frame:Node3D
 const Recovery=preload("res://opening/cinema/recover_l_board.gd")
+const BoardGrip=preload("res://opening/cinema/board_grip_d02.gd")
+var board_grip:=BoardGrip.new()
 var deck_frame:Node3D
 var junk_stack:Node3D
 const SalvageHeap=preload("res://opening/cinema/film_salvage_heap.gd")
@@ -107,6 +109,7 @@ func set_up(a)->void:
     a._box(eye_l,Vector3(-.533,.812,-.038),Vector3(.079,.045,.047),2)
     a._box(eye_l,Vector3(-.558,.815,.121),Vector3(.034,.029,.334),9)
     a._box(eye_l,Vector3(-.599,.817,.285),Vector3(.149,.020,.029),2)
+    _panel_rail(a,eye_l,Recovery.BACK_RAIL,Recovery.BACK_AXIS,Vector3(-.646,.817,.285),Vector3(-.560,.813,.223))
     var eye_r:Node3D=a._node("FixedLashingEyeSupportRight",upright_frame)
     a._box(eye_r,Vector3(.601,.341,-.093),Vector3(.211,.050,.033),2)
     a._box(eye_r,Vector3(.700,.344,.038),Vector3(.035,.051,.229),9)
@@ -115,7 +118,7 @@ func set_up(a)->void:
     for z:float in [.941,1.059]:
         a._box(deck_frame,Vector3(-.617,.238,z),Vector3(.045,.491,.044),1,Vector3(0.,0.,.18))
         a._box(deck_frame,Vector3(-.572,.073,z),Vector3(.064,.093,.057),2)
-    a._pipe(deck_frame,Vector3(-.661,.486,.940),Vector3(-.661,.486,1.073),.034,9)
+    _panel_rail(a,deck_frame,Recovery.DECK_RAIL,Recovery.DECK_AXIS,Vector3(-.661,.481,1.059),Vector3(-.660,.483,.940))
     # Do not batch these pieces together: each panel carries its own hardware.
     a._batch_practicals(deck_frame)
     a._batch_practicals(upright_frame)
@@ -283,6 +286,15 @@ const DOCK_FROM_CHEST:=Transform3D(Basis(Vector3(1.000000119,0.,0.),Vector3(0.,0
 # The hardpoint is designed in the same coordinates as the upright.
 # Two shoulder rails leave the central 306 mm free for the damaged pack.
 const RAIL_X:=.154
+
+func _panel_rail(a,root:Node3D,center:Vector3,axis:Vector3,base_a:Vector3,base_b:Vector3)->void:
+    # A fixed, visibly connected crossbar. It belongs to the scrap panel,
+    # including before extraction, in transit, and under the cable lashing.
+    var left:=center-axis*.090
+    var right:=center+axis*.090
+    a._pipe(root,left,right,.033,10)
+    a._pipe(root,right,base_a,.028,1)
+    a._pipe(root,left,base_b,.027,1)
 
 func _loaded_market(world:Transform3D)->Transform3D:
     return world*Transform3D(angle("Rack",0.),at("Travel",0.)+at("Rack",0.))
@@ -728,6 +740,10 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     _set_tread_roll(a,roll_travel)
 
 func present(t:float,a,art)->void:
+    if t>=Recovery.IN and t<START:
+        board_grip.sample(Recovery.seconds(t),a.bones.Hand_R as Node3D)
+    else:
+        board_grip.restore()
     black.visible=t>96.661
     black.color=Color(0.,0.,0.,S.edge(t,96.686,96.927))
     # One pair of panels remains on the remote heap even before Sera
