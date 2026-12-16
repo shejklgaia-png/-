@@ -10,7 +10,7 @@ var _shapes:Dictionary={}
 static var _coordinates:Dictionary={}
 static var _variants:Dictionary={}
 
-func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:String,drawn:bool)->void:
+func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:String,drawn:bool,empty_hands:bool=false)->void:
     # The opening owns a distinct hand and hands over its own fitted sword.
     if rig.get_script().resource_path!="res://scripts/sera_rig.gd" or bool(rig.get_meta("sera_screening_only",false)):
         return
@@ -36,7 +36,7 @@ func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:Strin
         var node:MeshInstance3D=_parts[set_id][side]
         if not is_instance_valid(node):continue
         var play_key:String=set_id+side
-        var role:=_role(rig,side,weapon_r,weapon_l,drawn)
+        var role:=["open",STEPS] if empty_hands else _role(rig,side,weapon_r,weapon_l,drawn)
         var profile:Dictionary=Data.PROFILES[play_key]
         var base:Mesh=_sources[play_key]
         var select:=base
