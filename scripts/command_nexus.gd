@@ -271,6 +271,12 @@ const ARCHIVE_VIEW_CATEGORIES = ["CHARACTER", "PARTS", "FACILITY"]
 const ARCHIVE_VIEW_FACILITIES = ["NEXUS", "LABO", "SCRAP_COLLECTOR", "SMELTER", "RECYCLER", "GENERATOR", "STORAGE", "BUILD_TERMINAL"]
 const ARCHIVE_VIEW_FACILITY_LABELS = ["NEXUS", "LABO", "回収機", "精製装置", "分解装置", "電力制御施設", "資材保管庫", "建設端末"]
 const ARCHIVE_VIEW_ROWS = 4
+# Explicit family IDs. Legacy slot keys (e.g. C = F1 arms / R24 torso /
+# bird legs) are not machine IDs, and must never be grouped by coincidence.
+const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON"]
+var archive_view_sets: Dictionary = {}
+var archive_view_span := Vector3.ONE
+var archive_view_diameter := 0.0
 var archive_view_category: int = 0
 var archive_view_page: int = 0
 var archive_view_selected: String = ""
@@ -292,8 +298,8 @@ var archive_view_model: Node3D
 var archive_view_generation: int = 0
 var archive_view_fingers: Dictionary = {}
 var archive_view_press_controls: Dictionary = {}
-var archive_view_yaw: float = 0.55
-var archive_view_pitch: float = -0.16
+var archive_view_yaw: float = 0.0
+var archive_view_pitch: float = 0.0
 var archive_view_zoom: float = 1.0
 var archive_view_pan := Vector2.ZERO
 var archive_view_fit_size: float = 2.8
@@ -6678,7 +6684,7 @@ func _archive_view_layout() -> void:
     _archive_view_place(archive_view_buttons["next"], w-m-48, h-98, 48, 40)
     _archive_view_place(archive_view_pages, m+52, h-98, w-2*m-104, 40)
     _archive_view_place(archive_view_buttons["back"], w-m-100, h-52, 100, 40)
-    if is_instance_valid(archive_view_viewport) and archive_view_equipment == null:
+    if is_instance_valid(archive_view_viewport):
         _archive_view_apply_transform()
 
 func _archive_view_open_archive() -> void:
@@ -6693,15 +6699,43 @@ func _archive_view_close_archive() -> void:
     _archive_view_drop_view()
     archive_model_viewer.hide()
 
+func _archive_view_add_sets() -> void:
+    archive_view_sets.clear()
+    var names: Dictionary = {}
+    for raw in PrototypeCatalog.selectable_order(false):
+        var spec: Dictionary = PrototypeCatalog.spec(str(raw))
+        var family := str(spec["rig_set"])
+        var slot := str(spec["slot"])
+        if family not in ARCHIVE_VIEW_FAMILIES or slot not in BODY_SLOTS:
+            continue
+        if not archive_view_sets.has(family):
+            archive_view_sets[family] = {}
+        archive_view_sets[family][slot] = family
+        if slot == "head":
+            names[family] = str(spec["name"]).trim_suffix(" 頭部")
+    for family: String in ARCHIVE_VIEW_FAMILIES:
+        if not archive_view_sets.has(family) or not (archive_view_sets[family] as Dictionary).has_all(
+                SeraRig.ModularArmor.REQUIRED[family]):
+            archive_view_sets.erase(family)
+            continue
+        var label := str(names[family])
+        if family == "D02":
+            label = "セラホワイト（破損）"
+        if label != family:
+            label += " / " + family
+        archive_view_entries.append({"id":family, "name":label})
+
 func _archive_view_set_category(value: int) -> void:
     archive_view_category = value
     archive_view_page = 0
     archive_view_entries.clear()
     match value:
         0:
-            archive_view_entries.append({"id":"SERA", "name":"セラ / SERA"})
+            archive_view_entries.append({"id":"SERA", "name":"セラ / SERA　現在のカスタマイズ"})
+            _archive_view_add_sets()
             archive_view_entries.append({"id":"CRATE", "name":"クレート / CRATE"})
             archive_view_entries.append({"id":"BITTARAN", "name":"ビットタラン / BITTARAN"})
+            archive_view_entries.append({"id":"RECLAIMER", "name":"廃品処理機 / RECLAIMER"})
         1:
             for id in PrototypeCatalog.selectable_order(false):
                 var spec: Dictionary = PrototypeCatalog.spec(str(id))
@@ -6739,6 +6773,12 @@ func _archive_view_drop_view() -> void:
     archive_view_fingers.clear()
     archive_view_press_controls.clear()
     if is_instance_valid(archive_view_viewport):
+        # The viewport owns the ID compositor. Detach its source before
+        # removing the viewport, while both still have a valid SceneTree.
+        if is_instance_valid(archive_view_model):
+            var edges := archive_view_model.get_node_or_null("ViewEdges")
+            if is_instance_valid(edges):
+                edges.call("set_contour_enabled", false)
         archive_view_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
         var render_parent: Node = archive_view_viewport.get_parent()
         if render_parent != null:
@@ -6757,7 +6797,13 @@ func _archive_view_select(index: int) -> void:
     archive_view_caption.text = str(archive_view_entries[index]["name"])
     _archive_view_refresh_rows()
     archive_view_generation += 1
-    _archive_view_drop_view()
+    if is_instance_valid(archive_view_equipment) and _archive_view_is_loadout(archive_view_category, archive_view_selected):
+        # Refit one read-only exhibit instead of loading a second full rig
+        # for every tap. No late drag from an earlier row may move the next.
+        archive_view_fingers.clear()
+        archive_view_press_controls.clear()
+    else:
+        _archive_view_drop_view()
     archive_view_caption.text += "  /  LOADING"
     _archive_view_layout()
     _archive_view_load_selected.call_deferred(archive_view_generation, archive_view_category, archive_view_selected)
@@ -6772,6 +6818,9 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
         if str(entry["id"]) == id:
             display_name = str(entry["name"])
             break
+    if is_instance_valid(archive_view_equipment):
+        _archive_view_present_loadout(kind, id, display_name)
+        return
     archive_view_viewport = SubViewport.new()
     archive_view_viewport.name = "ArchiveModelRenderTarget"
     archive_view_viewport.size = Vector2i(384, 384)
@@ -6783,64 +6832,23 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
     # The outer NEXUS owns gestures; no nested viewport input forwarding.
     archive_view_host.set_process_input(false)
     archive_view_host.set_process_unhandled_input(false)
-    if kind == 1 or id == "SERA":
-        archive_view_equipment = _archive_view_new_model("res://tools/equipment_intake/godot_preview.gd")
-        if not is_instance_valid(archive_view_equipment):
-            archive_view_caption.text = display_name + " / RIG UNAVAILABLE"
-            return
-        archive_view_equipment.set("nexus_brighter_backdrop", true)
-        archive_view_equipment.set_meta("sera_graphics_outline_category", "part" if kind == 1 else "character")
-        archive_view_viewport.add_child(archive_view_equipment)
-        archive_view_equipment.set_process_input(false)
-        for i in range(80):
-            if request != archive_view_generation or not is_instance_valid(archive_view_equipment):
-                return
-            if bool(archive_view_equipment.get("ready_for_commands")):
-                break
-            await get_tree().process_frame
-        if request != archive_view_generation:
-            return
-        if not bool(archive_view_equipment.get("ready_for_commands")):
-            archive_view_caption.text = display_name + " / MODEL UNAVAILABLE"
-            return
-        var preview_rig: Node3D = archive_view_equipment.get("rig") as Node3D
-        if is_instance_valid(preview_rig):
-            preview_rig.set_meta("sera_graphics_outline_category", "part" if kind == 1 else "character")
-            var preview_edges: Node = preview_rig.get_node_or_null("ViewEdges")
-            if is_instance_valid(preview_edges):
-                # Re-register after the final graphics class is known. Use
-                # shared defaults; no equipment-authoring width override.
-                preview_edges.call("set_contour_enabled", false)
-                preview_edges.call("set_contour_enabled", true)
-        var spec: Dictionary = PrototypeCatalog.spec(id) if kind == 1 else {}
-        var gear: Dictionary = {}
-        if kind == 1:
-            gear[str(spec.get("slot","head"))] = str(spec.get("rig_set","A"))
-        else:
-            gear = SeraSave.get_working_equipment().duplicate(true)
-        archive_view_equipment.call("_apply_command", {"mode":"icon" if kind == 1 else "body",
-            "editing_slot":str(spec.get("slot","head")), "selected":gear,
-            "size":1.0, "keep_aspect":true, "background_mode":"grid",
-            "camera":{"yaw":156.9,"pitch":11.87,"roll":0.0,"panX":0.0,"panY":0.0,"zoom":0.86}})
-        archive_view_caption.text = display_name
-        return
     archive_view_stage = Node3D.new()
     archive_view_viewport.add_child(archive_view_stage)
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
     environment.background_color = Color("#afc4d1")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    # Reuse the BASE environment's light values for native-lit equipment.
+    # Lift the native-lit facilities for inspection against the light background.
     # Character shaders preserve their own authored step/threshold rules.
-    environment.ambient_light_color = Color("#8da6c2") if kind == 2 else Color("#bbc9e1")
-    environment.ambient_light_energy = 0.38 if kind == 2 else 0.60
+    environment.ambient_light_color = Color("#d4e3f0") if kind == 2 else Color("#bbc9e1")
+    environment.ambient_light_energy = 1.30 if kind == 2 else 0.60
     var world := WorldEnvironment.new()
     world.environment = environment
     archive_view_stage.add_child(world)
     var light := DirectionalLight3D.new()
     light.rotation_degrees = Vector3(-56,-25,0) if kind == 2 else Vector3(-52,-24,0)
     light.light_color = Color.WHITE if kind == 2 else Color("#e3ecff")
-    light.light_energy = 0.36 if kind == 2 else 1.7
+    light.light_energy = 1.7
     light.shadow_enabled = false
     archive_view_stage.add_child(light)
     archive_view_camera = Camera3D.new()
@@ -6854,12 +6862,38 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
     archive_view_stage.add_child(archive_view_orbit)
     archive_view_center = Node3D.new()
     archive_view_orbit.add_child(archive_view_center)
+    if _archive_view_is_loadout(kind, id):
+        var rig: Node3D = SeraRig.new()
+        rig.name = "ArchiveSera"
+        rig.set_meta("sera_static_equipment_display", true)
+        rig.set_meta("sera_nexus_static_pose_only", true)
+        rig.set_meta("sera_graphics_outline_category", "part" if kind == 1 else "character")
+        archive_view_center.add_child(rig)
+        rig.call("set_exhibition_mode", true)
+        rig.set_process(false)
+        rig.set_physics_process(false)
+        archive_view_model = rig
+        archive_view_equipment = rig
+        if kind == 1:
+            _archive_view_add_grid()
+        _archive_view_present_loadout(kind, id, display_name)
+        return
     if id == "CRATE":
         var crate_script: Script = load("res://scripts/sera_crate_model.gd") as Script
         if crate_script != null and crate_script.can_instantiate():
             archive_view_model = crate_script.call("create_model") as Node3D
     elif id == "BITTARAN":
-        archive_view_model = _archive_view_new_model("res://scripts/bittaran_rig.gd")
+        # Match the live R5, not the hidden legacy -Z motion driver.
+        archive_view_model = _archive_view_new_model("res://scripts/bittaran_r5_visual.gd")
+        if is_instance_valid(archive_view_model):
+            archive_view_center.add_child(archive_view_model)
+            if not archive_view_model.call("setup"):
+                archive_view_caption.text = display_name + " / MODEL UNAVAILABLE"
+                return
+            archive_view_model.call("show_pose", "Wait", 0.0)
+            SharedMaterialShading.apply_to_subtree(archive_view_model, true, true)
+    elif id == "RECLAIMER":
+        archive_view_model = _archive_view_reclaimer()
     else:
         var architecture: Script = load("res://scripts/sera_base_architecture.gd") as Script
         if architecture != null and architecture.can_instantiate():
@@ -6883,8 +6917,172 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
         archive_view_center.add_child(archive_view_model)
     # The same shading call as BASE/CRATE and gameplay. The facility's
     # preserve-authored-material flags keep its native-lit textures.
-    if id != "BITTARAN":
+    if id not in ["BITTARAN", "RECLAIMER"]:
         SharedMaterialShading.apply_to_subtree(archive_view_model)
+    _archive_view_frame_model(display_name)
+
+func _archive_view_reclaimer() -> Node3D:
+    # The shipped film binary; no new import or dependency on the film
+    # scene, timeline, tutorial or combat state.
+    const SOURCE := "res://assets/opening/reclaimer_r01.bin"
+    if not FileAccess.file_exists(SOURCE):
+        return null
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    if doc.append_from_buffer(FileAccess.get_file_as_bytes(SOURCE), SOURCE.get_base_dir() + "/", state) != OK:
+        return null
+    var actor := doc.generate_scene(state) as Node3D
+    if actor != null:
+        preload("res://scripts/opening/reclaimer_surface.gd").style(actor)
+    return actor
+
+func _archive_view_add_grid() -> void:
+    var grid := MeshInstance3D.new()
+    grid.name = "ArchivePartGrid"
+    grid.mesh = QuadMesh.new()
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_texture = preload("res://scripts/sera_icon_background.gd").nexus_preview_texture(512, "grid")
+    grid.material_override = material
+    grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    archive_view_camera.add_child(grid)
+
+func _archive_view_is_loadout(kind: int, id: String) -> bool:
+    return kind == 1 or (kind == 0 and (id == "SERA" or archive_view_sets.has(id)))
+
+func _archive_view_present_loadout(kind: int, id: String, display_name: String) -> void:
+    # Restore the parent frame before measuring shoulders, soles and
+    # collar. A previous viewer drag is not a change to the bind pose.
+    archive_view_orbit.transform = Transform3D.IDENTITY
+    archive_view_center.transform = Transform3D.IDENTITY
+    var gear: Dictionary = {}
+    var single := ""
+    if kind == 1:
+        var spec: Dictionary = PrototypeCatalog.spec(id)
+        single = str(spec["slot"])
+        # Present the source shape in its own family. Cross-family neck,
+        # waist and arm adapters are not part of a single catalogue item.
+        gear = archive_view_sets.get(spec["rig_set"], {}).duplicate()
+        gear[single] = spec["rig_set"]
+    elif id == "SERA":
+        gear = SeraSave.get_working_equipment()
+        if is_instance_valid(sera_display_rig) and bool(sera_display_rig.get("equipment_display_ready")):
+            for slot in CUSTOMIZE_SLOTS:
+                gear[slot] = sera_display_rig.call("get_equipment_saved_selection", slot)
+    else:
+        gear = archive_view_sets[id]
+    archive_view_equipment.show()
+    if not _archive_view_fit_loadout(gear, single, id == "SERA"):
+        archive_view_equipment.hide()
+        archive_view_caption.text = display_name + " / MODEL UNAVAILABLE"
+        return
+    if single in HAND_SLOTS:
+        _archive_view_face_item(id, single)
+    _archive_view_frame_model(display_name)
+
+func _archive_view_face_item(id: String, slot: String) -> void:
+    # Use the actual article's visible face, not the wrist's pose in
+    # CAMERA FRONT. This only reorients the external display turntable.
+    var rig := archive_view_equipment
+    var handler: RefCounted = rig.get("equipment_handler")
+    var pieces: Array = handler.call("visible_meshes_for", slot)
+    if pieces.is_empty():
+        return
+    var anchor := pieces.front() as Node3D
+    var face := Basis.IDENTITY
+    var roll := 0.0
+    match id:
+        "WR01", "WR02":
+            # Blockbench: face +Y, handle at +Z.
+            anchor = rig.get("sword_bone") as Node3D
+            face = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+            roll = 55.0
+        "WL01", "WL02":
+            # Standard Shield: exterior +Y, long edge on X.
+            anchor = handler.get("modular_shield") as Node3D
+            face = SeraRig.ModularArmor.SHIELD_BASIS
+        "WR03":
+            # The sleeve's inlaid face, with the article still sheathed.
+            for piece: MeshInstance3D in pieces:
+                if piece.get_meta("wr03_part", "") == "Scabbard":
+                    anchor = piece
+                    break
+            face = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+            roll = 45.0
+        "WR04", "WL03":
+            # The AMB originals use +Y up and +Z across the inlay.
+            face = Basis.IDENTITY
+        "WR05":
+            # Sides face along X. The long axis of this source is +Z.
+            face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
+            roll = 45.0
+        _:
+            return
+    if not is_instance_valid(anchor):
+        return
+    var mount := archive_view_center.global_basis.inverse() * anchor.global_basis
+    archive_view_center.basis = Basis(Vector3.BACK, deg_to_rad(roll)) * (mount.orthonormalized() * face).inverse()
+
+func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) -> bool:
+    var rig := archive_view_equipment
+    var handler: RefCounted = rig.get("equipment_handler")
+    if handler == null or not bool(rig.get("equipment_display_ready")):
+        return false
+    # Do not enter the authoring preview's candidate path: its shoulder/
+    # waist defaults replace R24's approved offsets. No persistent equips.
+    for slot in CUSTOMIZE_SLOTS:
+        var wanted := str(gear.get(slot, PrototypeCatalog.default_rig_set(slot)))
+        if not handler.call("select_part", slot, wanted, false):
+            return false
+    var head := str(handler.call("current_for", "head"))
+    rig.call("apply_armor_bind", "head", SeraRig.ModularArmor.is_modular(head), head)
+    if not _apply_nexus_pose(rig):
+        return false
+    # Same NEXUS display keys as the stand, without assigning the room's
+    # display rig or borrowing its transform, equipment or weapon rack.
+    var legs := str(handler.call("current_for", "legs"))
+    var pose_id := "WHT" if legs in ["D02", "VSP", NeonArmor.SET] else legs
+    if not NexusExhibitPose.LEGS.has(pose_id):
+        return false
+    var leg_keys: Dictionary = NexusExhibitPose.LEGS[pose_id]["rotations"]
+    var vespa: bool = handler.call("current_for", "arms") == HandRules.VESPA_ARMS
+    handler.call("restore_r24_pose_offsets")
+    for bone: Node3D in (rig.get("bones") as Dictionary).values():
+        var key := str(bone.name)
+        if leg_keys.has(key):
+            bone.quaternion = leg_keys[key]
+        elif vespa and VespaPose.EXHIBIT.has(key):
+            bone.quaternion = VespaPose.EXHIBIT[key]
+        elif NexusExhibitPose.UPPER.has(key):
+            bone.quaternion = NexusExhibitPose.UPPER[key]
+    var hands_free := not current and single not in HAND_SLOTS
+    if not hands_free and handler.call("current_for", "weapon_r") == "GS":
+        rig.call("present_heavy_exhibit")
+    handler.call("refresh_r24_motion", hands_free)
+    _seat_nexus_neck(rig, handler)
+    if legs == NeonArmor.SET:
+        NeonArmor.level_exhibit_soles(rig)
+    if current:
+        EquipmentPaint.apply_to_rig(rig)
+        return true
+    # The catalogue shows the issued pieces only. Do not populate an
+    # unregistered slot with a borrowed shield, weapon or booster.
+    var available: Dictionary = handler.get("available")
+    for slot in CUSTOMIZE_SLOTS:
+        var key := str(handler.call("current_for", slot))
+        for piece: MeshInstance3D in available.get(key, {}).get(slot, []):
+            if not gear.has(slot) or (not single.is_empty() and single != slot):
+                piece.hide()
+            elif piece.visible:
+                EquipmentPaint._apply_mesh(rig, slot, key, piece, {})
+                if key == NeonArmor.SET:
+                    NeonArmor.refresh_coat(piece)
+    if not single.is_empty():
+        for mount: Node3D in handler.get("integrated_thrusters").get("mounts"):
+            mount.hide()
+    return true
+
+func _archive_view_frame_model(display_name: String) -> void:
     var edges: Node = archive_view_model.get_node_or_null("ViewEdges")
     if not is_instance_valid(edges):
         edges = SeraViewEdges.new()
@@ -6893,7 +7091,7 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
     # Keep the common compositor, role classification and graphics switches.
     # Freeze model animation only; the viewport-owned ink continues to sync.
     archive_view_model.process_mode = Node.PROCESS_MODE_DISABLED
-    var bounds: Dictionary = {}
+    var bounds: Dictionary = {"pieces":[]}
     _archive_view_collect_bounds(archive_view_model, bounds)
     if not bounds.has("box"):
         archive_view_caption.text = display_name + " / MODEL UNAVAILABLE"
@@ -6904,7 +7102,15 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
     archive_view_center.position = -box.get_center()
     archive_view_center.scale = Vector3.ONE
     var extent: float = maxf(0.001, box.size.length())
-    archive_view_fit_size = maxf(0.02, extent * (2.8 / 1.7))
+    archive_view_span = box.size
+    # A front-only fit clips R5's outer feet and the reclaimer's claw at
+    # oblique angles. Measure once, per visible piece, not on every drag.
+    # The radius is invariant under orbit, so the lens never pumps.
+    var radius_squared := 0.0
+    for piece: AABB in bounds["pieces"]:
+        var farthest := (piece.get_center() - box.get_center()).abs() + piece.size * 0.5
+        radius_squared = maxf(radius_squared, farthest.length_squared())
+    archive_view_diameter = 2.06 * sqrt(radius_squared)
     archive_view_camera.position.z = maxf(8.0, extent * 5.0)
     archive_view_camera.far = maxf(50.0, archive_view_camera.position.z + extent * 5.0)
     _archive_view_reset_view()
@@ -6935,23 +7141,22 @@ func _archive_view_collect_bounds(node: Node, data: Dictionary) -> void:
                 for i in range(1, multi.instance_count):
                     local_box = local_box.merge(multi.get_instance_transform(i) * unit)
         if local_box.size.length_squared() > 0.000001:
-            var box: AABB = archive_view_center.global_transform.affine_inverse() * visual.global_transform * local_box
+            var box: AABB = archive_view_orbit.global_transform.affine_inverse() * visual.global_transform * local_box
             data["box"] = (data["box"] as AABB).merge(box) if data.has("box") else box
+            data["pieces"].append(box)
     for child in node.get_children():
         _archive_view_collect_bounds(child,data)
 
 func _archive_view_reset_view() -> void:
-    if is_instance_valid(archive_view_equipment):
-        if bool(archive_view_equipment.get("ready_for_commands")):
-            archive_view_equipment.set("camera_yaw",156.9)
-            archive_view_equipment.set("camera_pitch",11.87)
-            archive_view_equipment.set("camera_roll",0.0)
-            archive_view_equipment.set("camera_zoom",0.86)
-            archive_view_equipment.set("camera_pan",Vector2.ZERO)
-            archive_view_equipment.call("_apply_frame")
-        return
-    archive_view_yaw = -0.55 if archive_view_selected == "CRATE" else 0.55
-    archive_view_pitch = -0.16
+    # Camera looks from +Z, Y up. BASE doors and the live R5 EyePivot
+    # face +Z. SERA visor, CRATE sensor after its wrapper and reclaimer
+    # IntakeLock/rollers face -Z. Do not change any asset's bind frame.
+    # Detached booster packs present the exposed nozzle side, not the
+    # concealed docking plate. Mounted packs keep their original bind.
+    var slot := str(PrototypeCatalog.spec(archive_view_selected)["slot"]) if archive_view_category == 1 and not archive_view_selected.is_empty() else ""
+    var outward := slot == "booster" or slot in HAND_SLOTS
+    archive_view_yaw = 0.0 if archive_view_category == 2 or archive_view_selected == "BITTARAN" or outward else PI
+    archive_view_pitch = 0.0
     archive_view_zoom = 1.0
     archive_view_pan = Vector2.ZERO
     _archive_view_apply_transform()
@@ -6959,19 +7164,24 @@ func _archive_view_reset_view() -> void:
 func _archive_view_apply_transform() -> void:
     if not is_instance_valid(archive_view_camera) or not is_instance_valid(archive_view_orbit):
         return
-    archive_view_orbit.rotation = Vector3(archive_view_pitch,archive_view_yaw,0)
+    archive_view_orbit.basis = Basis.from_euler(
+        Vector3(archive_view_pitch, archive_view_yaw, 0), EULER_ORDER_XYZ)
     archive_view_orbit.position = Vector3(archive_view_pan.x,archive_view_pan.y,0)
     var aspect: float = archive_view_host.size.x/maxf(1.0,archive_view_host.size.y)
-    archive_view_camera.size = archive_view_fit_size/maxf(0.2,minf(1.0,aspect))/archive_view_zoom
+    archive_view_fit_size = maxf(archive_view_span.y,
+        maxf(archive_view_span.x, archive_view_span.z) / maxf(0.2,aspect)) * 1.19
+    archive_view_fit_size = maxf(archive_view_fit_size, archive_view_diameter / clampf(aspect,0.2,1.0))
+    archive_view_camera.size = maxf(0.02, archive_view_fit_size / archive_view_zoom)
+    var grid := archive_view_camera.get_node_or_null("ArchivePartGrid") as MeshInstance3D
+    if grid != null:
+        grid.position.z = -archive_view_camera.far * 0.8
+        grid.scale = Vector3(archive_view_camera.size * aspect, archive_view_camera.size, 1.0)
 
 func _archive_view_contains(control: Control, point: Vector2) -> bool:
     if not is_instance_valid(control) or not control.is_visible_in_tree():
         return false
     var local: Vector2 = control.get_global_transform_with_canvas().affine_inverse() * point
     return Rect2(Vector2.ZERO, control.size).has_point(local)
-
-func _archive_view_preview_point(point: Vector2) -> Vector2:
-    return archive_view_host.get_global_transform_with_canvas().affine_inverse() * point
 
 func _archive_view_touch(id: int, pressed: bool, point: Vector2) -> void:
     if pressed:
@@ -6981,8 +7191,6 @@ func _archive_view_touch(id: int, pressed: bool, point: Vector2) -> void:
                 archive_view_press_controls[id] = "reset"
             else:
                 archive_view_fingers[id] = point
-                if is_instance_valid(archive_view_equipment):
-                    archive_view_equipment.call("_on_preview_touch",id,true,_archive_view_preview_point(point))
         else:
             var hit := ""
             for key in archive_view_buttons:
@@ -6995,8 +7203,6 @@ func _archive_view_touch(id: int, pressed: bool, point: Vector2) -> void:
             archive_view_press_controls[id] = hit
     elif archive_view_fingers.has(id):
         archive_view_fingers.erase(id)
-        if is_instance_valid(archive_view_equipment):
-            archive_view_equipment.call("_on_preview_touch",id,false,_archive_view_preview_point(point))
     elif archive_view_press_controls.has(id):
         var hit: String = archive_view_press_controls[id]
         archive_view_press_controls.erase(id)
@@ -7024,9 +7230,6 @@ func _archive_view_drag(id: int, point: Vector2) -> void:
     var old: Vector2 = archive_view_fingers[id]
     var before: Array = archive_view_fingers.values()
     archive_view_fingers[id] = point
-    if is_instance_valid(archive_view_equipment):
-        archive_view_equipment.call("_on_preview_drag",id,_archive_view_preview_point(point))
-        return
     if archive_view_fingers.size() == 1:
         var delta: Vector2 = point-old
         archive_view_yaw = wrapf(archive_view_yaw+delta.x*0.008,-PI,PI)
@@ -7060,12 +7263,8 @@ func _archive_view_route_input(event: InputEvent) -> bool:
             _archive_view_touch(-10,event.pressed,event.position)
         elif event.pressed and _archive_view_contains(archive_view_host, event.position) and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
             var factor: float = 1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0/1.1
-            if is_instance_valid(archive_view_equipment) and bool(archive_view_equipment.get("ready_for_commands")):
-                archive_view_equipment.set("camera_zoom",clampf(float(archive_view_equipment.get("camera_zoom"))*factor,0.25,4.0))
-                archive_view_equipment.call("_apply_frame")
-            else:
-                archive_view_zoom = clampf(archive_view_zoom*factor,0.35,4.0)
-                _archive_view_apply_transform()
+            archive_view_zoom = clampf(archive_view_zoom*factor,0.35,4.0)
+            _archive_view_apply_transform()
     elif event is InputEventMouseMotion:
         _archive_view_drag(-10,event.position)
     else:
