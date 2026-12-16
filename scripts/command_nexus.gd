@@ -88,17 +88,9 @@ var _scenery_filter_slider: HSlider
 var _scenery_filter_label: Label
 var _ambience_active_row: int = 0
 const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
-const NexusCustomizeMonitors = preload("res://scripts/sera_nexus_customize_monitors.gd")
-var _monitors := NexusCustomizeMonitors.new()
-var _monitors_view: SubViewport
-var _monitors_ui: Control
-var _monitor_destination := Transform3D.IDENTITY
-var _monitor_fov := DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV
-var _monitors_configured := false
-const MONITOR_PICKER_COLUMNS := 2
 var _weapon_rack := NexusWeaponRack.new()
 var _rack_selection_groups: Array = []
-# Slide to the customization position, then zoom. Return in reverse order.
+# Keep the stand on its floor anchors. In both directions, zoom before sliding.
 enum RackPhase { IDLE, SLIDE_IN, ZOOM_IN, ZOOM_OUT, SLIDE_OUT }
 var _rack_phase := RackPhase.IDLE
 var _rack_elapsed := 0.0
@@ -554,7 +546,6 @@ func _ready() -> void:
     # after the working EXIT/PLACE/ANGLE HUD has been created.
     _prepare_canonical_placement_specs()
     _hud()
-    _install_customize_monitors()
     # Optional outline data must never be required to construct the HUD.
     call_deferred("_capture_selection_render_sources")
     # Like the working LABO editors: initialize a placement tool only when
@@ -4237,6 +4228,13 @@ func _layout_customize_mode_tabs() -> void:
         clampf(view.y * 0.051, 51.0, 68.0))
     var padding: float = 5.0
     var gap: float = 8.0
+    # Keep both diagnostic shortcuts off the paint tab and the stat rows.
+    if customize_mode_bar.visible and is_instance_valid(nexus_diag_button) and is_instance_valid(outline_debug_button):
+        customize_mode_bar.size.x -= nexus_diag_button.size.x + outline_debug_button.size.x + 2.0 * gap
+        var row_y := customize_mode_bar.position.y + customize_mode_bar.size.y * 0.5
+        var x := customize_mode_bar.position.x + customize_mode_bar.size.x + gap
+        outline_debug_button.position = Vector2(x, row_y - outline_debug_button.size.y * 0.5)
+        nexus_diag_button.position = Vector2(x + outline_debug_button.size.x + gap, row_y - nexus_diag_button.size.y * 0.5)
     var tab_width: float = (customize_mode_bar.size.x - padding * 2.0 - gap * 2.0) / 3.0
     for i in range(customize_mode_tabs.size()):
         var tab: Panel = customize_mode_tabs[i]
@@ -4270,10 +4268,7 @@ func _open_equipment_paint() -> void:
     _clear_customization_part_glow()
     if not is_instance_valid(equipment_paint_ui):
         equipment_paint_ui = EquipmentPaintUI.new()
-        if _monitors_configured:
-            _monitors_ui.add_child(equipment_paint_ui)
-        else:
-            hud.add_child(equipment_paint_ui)
+        hud.add_child(equipment_paint_ui)
     equipment_paint_ui.position = customize_right_panel.position
     equipment_paint_ui.size = customize_right_panel.size
     equipment_paint_ui.move_to_front()
@@ -4632,8 +4627,7 @@ func _layout_equipment_controls() -> void:
     var top: float = 9.0
     var available: float = customize_right_panel.size.y - top - 8.0
     var full := customize_display_mode == 0
-    var monitor_layout := _monitors_configured
-    var count := BODY_SLOTS.size() if full and not monitor_layout else CUSTOMIZE_SLOTS.size()
+    var count := BODY_SLOTS.size() if full else CUSTOMIZE_SLOTS.size()
     var row_pitch: float = maxf(41.0, available / float(count))
     # Reuse the existing rows so inspect, picker, UID and selection styling
     # remain attached to the same slot in both display modes.
@@ -4642,7 +4636,7 @@ func _layout_equipment_controls() -> void:
     for i in range(CUSTOMIZE_SLOTS.size()):
         var slot: String = CUSTOMIZE_SLOTS[i]
         var button: Button = customize_equipment_rows[slot]["panel"]
-        var on_stand: bool = full and slot in HAND_SLOTS and not monitor_layout
+        var on_stand: bool = full and slot in HAND_SLOTS
         if slot in HAND_SLOTS:
             var tag: Label = customize_equipment_rows[slot]["tag"]
             tag.visible = on_stand
@@ -4651,7 +4645,7 @@ func _layout_equipment_controls() -> void:
                 var style: StyleBoxFlat = customize_equipment_rows[slot][key]
                 style.content_margin_left = margin
                 style.content_margin_right = 64.0
-            button.visible = (not on_stand and not (monitor_layout and full)) or (is_instance_valid(sera_display_rig) and (
+            button.visible = not on_stand or (is_instance_valid(sera_display_rig) and (
                 sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty())
             if not button.visible:
                 continue
@@ -4949,11 +4943,6 @@ func _layout_customization_part_picker() -> void:
         view.y * 0.218)
     customize_part_picker_window.size = Vector2(view.x * 0.890,
         view.y * 0.638)
-    if _monitors_configured:
-        var screen := _equipment_monitor_rect(view).grow(-5.0)
-        customize_part_picker_window.position = screen.position
-        customize_part_picker_window.size = screen.size
-    var columns := MONITOR_PICKER_COLUMNS if _monitors_configured else 3
     var window_width: float = customize_part_picker_window.size.x
     var window_height: float = customize_part_picker_window.size.y
     var plate: ColorRect = customize_part_picker_window.get_node(
@@ -4976,11 +4965,11 @@ func _layout_customization_part_picker() -> void:
     # Same three columns, 9px horizontal/10px vertical spacing, and
     # scrollbar allowance as the original GridContainer. Its entire scroll
     # extent is now a single Control, independent of allocated cards.
-    _picker_card_width = maxf(1.0, (customize_part_picker_scroll.size.x - 32.0) / float(columns))
-    var row_count: int = ceili(float(_picker_items.size()) / float(columns))
+    _picker_card_width = maxf(1.0, (customize_part_picker_scroll.size.x - 32.0) / 3.0)
+    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
     var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
     customize_part_grid.custom_minimum_size = Vector2(
-        _picker_card_width * float(columns) + 9.0 * float(columns - 1), maxf(0.0, row_count * pitch - 10.0))
+        _picker_card_width * 3.0 + 18.0, maxf(0.0, row_count * pitch - 10.0))
     _picker_first_index = -1
     _picker_end_index = -1
     _sync_customization_picker_window()
@@ -5062,12 +5051,11 @@ func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
         return
     var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
     var scroll_y: float = float(customize_part_picker_scroll.scroll_vertical)
-    var columns := MONITOR_PICKER_COLUMNS if _monitors_configured else 3
-    var row_count: int = ceili(float(_picker_items.size()) / float(columns))
+    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
     var first_row: int = clampi(floori(scroll_y / pitch) - 1, 0, row_count)
     var last_row: int = clampi(ceili((scroll_y + customize_part_picker_scroll.size.y) / pitch) + 1, first_row, row_count)
-    var first: int = mini(first_row * columns, _picker_items.size())
-    var end: int = mini(last_row * columns, _picker_items.size())
+    var first: int = mini(first_row * 3, _picker_items.size())
+    var end: int = mini(last_row * 3, _picker_items.size())
     if first == _picker_first_index and end == _picker_end_index:
         return
     _picker_first_index = first
@@ -5086,8 +5074,8 @@ func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
         if int(entry["index"]) != index:
             _bind_customization_choice_card(entry, _picker_items[index])
             entry["index"] = index
-        card.position = Vector2(float(index % columns) * (_picker_card_width + 9.0),
-            float(floori(float(index) / float(columns))) * pitch)
+        card.position = Vector2(float(index % 3) * (_picker_card_width + 9.0),
+            float(floori(float(index) / 3.0)) * pitch)
         card.size = Vector2(_picker_card_width, _picker_card_width + PICKER_CARD_EXTRA)
         var side: float = maxf(60.0, _picker_card_width - 20.0)
         var art: TextureRect = entry["art"]
@@ -7464,70 +7452,6 @@ func _apply_labo_typography() -> void:
 # CUSTOMIZE: one active status window above one large preview.
 # The individual inspector retains its seven-slot column. Only the full
 # body view reserves the space across both columns for the stand.
-
-func _install_customize_monitors() -> void:
-    _monitors.name = "CustomizeMonitors"
-    add_child(_monitors)
-    _monitors.configure(cam, global_transform)
-    _monitors_view = SubViewport.new()
-    _monitors_view.name = "CustomizeMonitorUITexture"
-    _monitors_view.disable_3d = true
-    _monitors_view.transparent_bg = true
-    _monitors_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-    add_child(_monitors_view)
-    _monitors_ui = Control.new()
-    _monitors_ui.name = "CustomizeMonitorControls"
-    _monitors_ui.theme = hud.theme
-    _monitors_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _monitors_view.add_child(_monitors_ui)
-    for child: Control in [customize_mode_bar, customize_right_panel,
-            customize_stats_panel, customize_stats_scroll,
-            customize_part_stats_panel, customize_part_picker, equipment_paint_ui]:
-        if is_instance_valid(child) and child.get_parent() == hud:
-            child.reparent(_monitors_ui, false)
-    var shade := customize_part_picker.get_node_or_null("CustomizePartPickerShade")
-    if is_instance_valid(shade):
-        shade.hide()
-    if is_instance_valid(equipment_paint_ui):
-        equipment_paint_ui.hide()
-    var view: Dictionary = focus_views["CUSTOMIZE"]
-    _monitor_destination = global_transform * Transform3D(
-        Basis.looking_at((view["look"] as Vector3) - (view["eye"] as Vector3), Vector3.UP),
-        view["eye"])
-    _monitor_fov = float(view["fov"])
-    _monitors_configured = true
-    _layout_customize_monitor_surfaces()
-
-
-func _equipment_monitor_rect(view: Vector2) -> Rect2:
-    return Rect2(Vector2(view.x * 0.505, view.y * 0.282),
-        Vector2(view.x * 0.462, view.y * 0.602))
-
-
-func _status_monitor_rect(view: Vector2) -> Rect2:
-    return Rect2(Vector2(view.x * 0.035, view.y * 0.020),
-        Vector2(view.x * 0.930, view.y * 0.066 + minf(view.y * 0.175, 290.0) + 4.0))
-
-
-func _layout_customize_monitor_surfaces() -> void:
-    if not _monitors_configured or not is_instance_valid(hud):
-        return
-    var view := hud.size
-    if minf(view.x, view.y) < 2.0:
-        return
-    var target_size := Vector2i(roundi(view.x), roundi(view.y))
-    if _monitors_view.size != target_size:
-        _monitors_view.size = target_size
-    _monitors_ui.size = view
-    var status := _status_monitor_rect(view)
-    var equipment_rect := _equipment_monitor_rect(view)
-    _monitors.layout(_monitor_destination, DisplayProfile.vertical_fov(_monitor_fov, view),
-        view, status, equipment_rect)
-    _monitors.set_content(_monitors_view.get_texture(),
-        Rect2(status.position / view, status.size / view),
-        Rect2(equipment_rect.position / view, equipment_rect.size / view))
-
-
 func _customize_square_menu_rect(view: Vector2) -> Rect2:
     return Rect2(Vector2(view.x * 0.035, view.y * 0.282),
         Vector2(view.x * 0.435, view.y * 0.615))
@@ -7556,8 +7480,6 @@ func _weapon_area(view: Vector2) -> Rect2:
 
 
 func _customize_tall_menu_rect(view: Vector2) -> Rect2:
-    if _monitors_configured:
-        return _equipment_monitor_rect(view)
     var top := view.y * 0.282
     var bottom := _weapon_area(view).position.y - _rack_gap(view) if customize_display_mode == 0 else view.y * 0.897
     # On tall displays reserve the actual projected world rack, rather than
@@ -7892,7 +7814,6 @@ func _layout_hud() -> void:
         focus_panel.size.y = minf(menu_height,
             view.y - focus_panel.position.y - margin - 82.0)
     _layout_customize_mode_tabs()
-    _layout_customize_monitor_surfaces()
     if focused_target == "CUSTOMIZE":
         var square: Rect2 = _customize_square_menu_rect(view)
         var tall: Rect2 = _customize_tall_menu_rect(view)
@@ -9256,9 +9177,6 @@ func _input(event: InputEvent) -> void:
                     customize_stats_panel.get_global_rect().has_point(event.position)) or
                     (customize_part_stats_panel != null and customize_part_stats_panel.visible and
                     customize_part_stats_panel.get_global_rect().has_point(event.position))):
-                if _monitors_configured and is_instance_valid(_monitors_view):
-                    _monitors_view.push_input(event, true)
-                    get_viewport().set_input_as_handled()
                 return
     # Picker taps occur on RELEASE so upward swipes cannot accidentally equip.
     # The scroll is manual because NEXUS uses raw Android touch navigation.
@@ -9529,11 +9447,6 @@ func _begin_target_focus(target_name: String) -> void:
     var focus_basis: Basis = Basis.looking_at(look - eye, Vector3.UP)
     focus_basis = focus_basis * Basis(Vector3.FORWARD, deg_to_rad(roll_deg))
     var aim_pose := Transform3D(focus_basis, eye)
-    if target_name == "CUSTOMIZE" and _monitors_configured:
-        _monitor_destination = global_transform * aim_pose
-        _monitor_fov = float(view["fov"])
-        _layout_customize_monitor_surfaces()
-        _monitors_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     if target_name == "CUSTOMIZE" and not CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
         customize_display_mode = 0
         _refresh_customize_mode_tabs()
@@ -9558,11 +9471,8 @@ func _begin_target_focus(target_name: String) -> void:
 func _focus_arrived(target_name: String) -> void:
     if focused_target != target_name:
         return
-    if target_name == "CUSTOMIZE":
-        if _r6 != null:
-            _r6.set_training_fade(1.0)
-        if _monitors_configured:
-            _monitors.set_transition(1.0)
+    if target_name == "CUSTOMIZE" and _r6 != null:
+        _r6.set_training_fade(1.0)
     # Either tween may finish first. Finalize the CUSTOMIZE model and reveal
     # the backdrop only after BOTH are finished, not at the early 0.26s mark.
     if target_name == "CUSTOMIZE" and customize_preview_active:
@@ -9698,9 +9608,7 @@ func _overview_arrived() -> void:
             nexus_room_motion.set_customize_scan_parked(false)
         if _r6 != null:
             _r6.set_training_fade(0.0)
-        if _monitors_configured:
-            _monitors.set_transition(0.0)
-            _monitors_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+        _layout_nexus_diag()
     focused_target = ""
     _nexus_set_room_mark_visible(true)
     outline.set("hide_customize_preview_outline", false)
@@ -9764,12 +9672,9 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
-    if focused_target == "CUSTOMIZE":
+    if focused_target == "CUSTOMIZE" and _r6 != null:
         var deploy := 1.0 - progress if _rack_phase == RackPhase.ZOOM_OUT else progress
-        if _r6 != null:
-            _r6.set_training_fade(deploy)
-        if _monitors_configured:
-            _monitors.set_transition(deploy)
+        _r6.set_training_fade(deploy)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:
