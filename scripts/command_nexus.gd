@@ -90,6 +90,7 @@ var _ambience_active_row: int = 0
 const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
 var _weapon_rack := NexusWeaponRack.new()
 var _rack_selection_groups: Array = []
+var _rack_returning := false
 var _nexus_id_outline: Node
 var _ambience_env: Environment
 var _ambience_lights: Array[Light3D] = []
@@ -113,7 +114,6 @@ var _display_height_factor: float = 1.0
 var focus_tween: Tween
 var focused_target: String = ""
 var in_transition: bool = false
-var _customize_fading := false
 # Protect raw-input navigation from an interrupted camera/preview tween.
 var nexus_transition_elapsed: float = 0.0
 const NEXUS_TRANSITION_STALL_SECONDS: float = 1.35
@@ -377,8 +377,8 @@ const CUSTOMIZE_GLOW_SCREEN_WIDTH: float = 1.0
 const CUSTOMIZE_GLOW_SCREEN_HEIGHT: float = 1.0
 const CUSTOMIZE_GRID_SPACING_PIXELS: float = 42.0
 const CUSTOMIZE_PREVIEW_TARGET_WIDTH_RATIO: float = 0.435
-const CUSTOMIZE_ENTRANCE_SECONDS: float = 0.14
-const CUSTOMIZE_RETRACTION_SECONDS: float = 0.14
+const CUSTOMIZE_ENTRANCE_SECONDS: float = 0.26
+const CUSTOMIZE_RETRACTION_SECONDS: float = 0.26
 const CUSTOMIZE_BOTTOM_GAP_PIXELS: float = 10.0
 const CUSTOMIZE_PREVIEW_ROTATION_SAMPLES: int = 16
 const NexusExhibitPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
@@ -1071,7 +1071,7 @@ func _advance_nexus_render_tweens(delta: float) -> void:
         if not camera_tween.custom_step(delta) and focus_tween == camera_tween:
             focus_tween = null
 
-# A focus tween normally finishes in 0.18s. On rare failures the former
+# A focus tween normally finishes in 0.30s. On rare failures the former
 # in_transition guard blocked ALL taps permanently, including EXIT TO BASE.
 # Complete the intended menu transition after a generous safety interval.
 func _recover_nexus_transition_if_stalled(delta: float) -> void:
@@ -7861,7 +7861,7 @@ func _apply_customization_entrance(progress: float,
 func _customization_entrance_arrived(final_world: Transform3D) -> void:
     if not customize_preview_active or focused_target != "CUSTOMIZE":
         return
-    # The model is done at 0.14s, before the camera's 0.18s tween.
+    # The model is done at 0.26s, before the camera's 0.30s tween.
     # Keep its camera-relative endpoint tracking until the camera lands,
     # otherwise snapping to final_world mid-camera-move causes a visible jump.
     customize_motion_progress = 1.0
@@ -7917,8 +7917,8 @@ func _begin_customization_retraction() -> void:
 func _customization_retraction_arrived() -> void:
     if not customize_preview_active or focused_target != "CUSTOMIZE":
         return
-    # Let the 0.14s retraction reach its camera-relative endpoint and track
-    # the camera until 0.18s. Do not restore the world-space display rig early.
+    # Let the 0.26s retraction reach its camera-relative endpoint and track
+    # the camera until 0.30s. Do not restore the world-space display rig early.
     customize_motion_progress = 1.0
     if focus_tween == null or not focus_tween.is_valid():
         _restore_customization_preview()
@@ -8750,8 +8750,6 @@ func _polygon_area(poly: PackedVector2Array) -> float:
 # Raw touch support intentionally does not change the training scene's global
 # Input.emulate_mouse_from_touch=false setting. PC mouse taps also work.
 func _on_android_back() -> void:
-    if _customize_fading:
-        return
     if is_instance_valid(nexus_diag_panel) and nexus_diag_panel.visible:
         _set_nexus_diag_visible(false)
         return
@@ -8790,9 +8788,6 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
-    if _customize_fading:
-        get_viewport().set_input_as_handled()
-        return
     if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
         if focused_target != "CUSTOMIZE":
             equipment_paint_ui.hide()
@@ -9122,43 +9117,9 @@ func _polygon_bounds(poly: PackedVector2Array) -> Rect2:
     return Rect2(Vector2(left, top), Vector2(right - left, bottom - top))
 
 func _select_target(target_name: String) -> void:
-    if _customize_fading or in_transition or not focus_views.has(target_name):
+    if in_transition or not focus_views.has(target_name):
         return
-    if target_name == "CUSTOMIZE":
-        _switch_customize_view(_begin_target_focus.bind(target_name))
-    else:
-        _begin_target_focus(target_name)
-
-
-func _switch_customize_view(change_view: Callable) -> void:
-    _customize_fading = true
-    var curtain := CanvasLayer.new()
-    curtain.layer = 120
-    curtain.name = "CustomizeBlackout"
-    add_child(curtain)
-    var shade := ColorRect.new()
-    shade.color = Color.BLACK
-    shade.modulate.a = 0.0
-    curtain.add_child(shade)
-    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var close := create_tween()
-    close.tween_property(shade, "modulate:a", 1.0, 0.12)
-    await close.finished
-    # Give the opaque frame a chance to draw before moving either exhibit.
-    await get_tree().process_frame
-    change_view.call()
-    # The existing camera/model callbacks and stall guard own in_transition.
-    while in_transition:
-        await get_tree().process_frame
-    await get_tree().process_frame
-    var reveal := create_tween()
-    reveal.tween_property(shade, "modulate:a", 0.0, 0.16)
-    await reveal.finished
-    curtain.queue_free()
-    _customize_fading = false
-
-
-func _begin_target_focus(target_name: String) -> void:
+    _rack_returning = false
     focused_target = target_name
     explore_panel.visible = target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
@@ -9214,7 +9175,7 @@ func _focus_arrived(target_name: String) -> void:
     if target_name == "CUSTOMIZE" and _r6 != null:
         _r6.set_customizing(true)
     # Either tween may finish first. Finalize the CUSTOMIZE model and reveal
-    # the backdrop only after BOTH are finished, not at the early 0.14s mark.
+    # the backdrop only after BOTH are finished, not at the early 0.26s mark.
     if target_name == "CUSTOMIZE" and customize_preview_active:
         if customize_entrance_tween == null or not customize_entrance_tween.is_valid():
             _customization_entrance_arrived(customize_preview_final_world)
@@ -9262,15 +9223,8 @@ func _focus_arrived(target_name: String) -> void:
         customize_body_rotate_cue.visible = false
 
 func _return_to_overview() -> void:
-    if _customize_fading or in_transition or focused_target.is_empty():
+    if in_transition or focused_target.is_empty():
         return
-    if focused_target == "CUSTOMIZE":
-        _switch_customize_view(_begin_overview_return)
-    else:
-        _begin_overview_return()
-
-
-func _begin_overview_return() -> void:
     if is_instance_valid(camera_angle_editor) and camera_angle_editor.has_method("open_mode") and bool(camera_angle_editor.get("active")):
         camera_angle_editor.call("close_mode")
     if nexus_room_motion != null:
@@ -9296,7 +9250,9 @@ func _begin_overview_return() -> void:
         if customize_fullbody_preview_frame != null:
             customize_fullbody_preview_frame.visible = false
         _set_customization_camera_projection(false)
+        _rack_returning = true
         _show_overview_rack()
+        _slide_rack(1.0)
     in_transition = true
     _close_customization_part_picker()
     customize_part_touch_id = -1
@@ -9335,8 +9291,8 @@ func _begin_overview_return() -> void:
 
 func _overview_arrived() -> void:
     _set_customization_camera_projection(false)
-    # The SERA retraction now finishes at 0.14s; keep its model aligned to the
-    # moving camera until 0.18s. Only then restore the exact stand transform.
+    # The SERA retraction now finishes at 0.26s; keep its model aligned to the
+    # moving camera until 0.30s. Only then restore the exact stand transform.
     if focused_target == "CUSTOMIZE" and customize_preview_active:
         if customize_entrance_tween != null and customize_entrance_tween.is_valid():
             return
@@ -9353,6 +9309,11 @@ func _overview_arrived() -> void:
     outline.show()
     outline.queue_redraw()
 
+func _slide_rack(t: float) -> void:
+    _weapon_rack.slide_with_zoom(t, global_transform * overview_pose,
+        _weapon_area(get_viewport().get_visible_rect().size), _rack_returning)
+
+
 func _move_camera(destination: Transform3D, next_fov: float, arrived: Callable) -> void:
     if focus_tween != null and focus_tween.is_valid():
         focus_tween.kill()
@@ -9360,10 +9321,11 @@ func _move_camera(destination: Transform3D, next_fov: float, arrived: Callable) 
     var start_fov := cam.fov
     focus_tween = create_tween()
     focus_tween.pause()
-    focus_tween.set_trans(Tween.TRANS_CUBIC)
-    focus_tween.set_ease(Tween.EASE_OUT)
+    var customize := focused_target == "CUSTOMIZE"
+    focus_tween.set_trans(Tween.TRANS_SINE if customize else Tween.TRANS_CUBIC)
+    focus_tween.set_ease(Tween.EASE_IN_OUT if customize else Tween.EASE_OUT)
     focus_tween.tween_method(_apply_camera_transition.bind(start_pose, destination,
-        start_fov, next_fov), 0.0, 1.0, CAMERA_TRANSITION_SECONDS)
+        start_fov, next_fov), 0.0, 1.0, 0.30 if customize else CAMERA_TRANSITION_SECONDS)
     focus_tween.finished.connect(func() -> void:
         focus_tween = null
         arrived.call())
@@ -9372,6 +9334,8 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
+    if focused_target == "CUSTOMIZE":
+        _slide_rack(1.0 - progress if _rack_returning else progress)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:
