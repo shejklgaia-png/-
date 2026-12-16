@@ -368,8 +368,12 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_modular_weapons()
     if arms == NeonArmor.SET:
         var right := current_for("weapon_r")
+        var left_grasp := 0.0
+        if not empty_hands and right == "GS":
+            var heavy := rig.get("heavy_sword") as RefCounted
+            left_grasp = float(heavy.call("offhand_grasp_weight_for_clip", str(rig.get("current_clip")))) if heavy != null else 1.0
         NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
-            right != "K" or is_katana_drawn()), not empty_hands and right == "GS")
+            right != "K" or is_katana_drawn()), left_grasp)
     hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
         current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
 

@@ -209,12 +209,23 @@ func _reach(side: String, target: Vector3, amount: float) -> void:
     fore.quaternion = fore.quaternion.slerp((ub.inverse()*eb).get_rotation_quaternion(),amount)
     hand.quaternion = hand.quaternion.slerp((eb.inverse()*h.basis).get_rotation_quaternion(),amount)
 
-func fit_grasp(amount: float) -> void:
-    if amount <= 0.0:
-        return
+# This is the authored WR05 offhand release already used by the left-arm fit.
+# NEON's individual fingers read the same value, not a parallel animation clock.
+func offhand_grasp_weight() -> float:
     var release := 1.0-smoothstep(76.0,80.0,frame)+smoothstep(111.0,115.0,frame)
     if return_progress >= 0.0 and frame == END[1]:
         release = smoothstep(0.49, 0.92, return_progress)
+    return release
+
+func offhand_grasp_weight_for_clip(clip_name: String) -> float:
+    # Equipment refresh may precede pose sampling after a clip change.
+    # Don't inherit an interrupted swing's cached frame in WAIT/NEXUS.
+    return offhand_grasp_weight() if clip_name in CLIPS or clip_name in RETURNS else 1.0
+
+func fit_grasp(amount: float) -> void:
+    if amount <= 0.0:
+        return
+    var release := offhand_grasp_weight()
     if release <= 0.0:
         return
     var r: Transform3D = joints.Shoulder_R.transform*joints.UpperArm_R.transform*joints.Forearm_R.transform*joints.Hand_R.transform

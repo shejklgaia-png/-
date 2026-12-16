@@ -134,15 +134,15 @@ static func fit_seats(rig: Node3D, runtime: RefCounted, head: String,
             runtime.call("translate_local", shoulder, desired - common_shoulders[key])
 
 
-static func pose_hands(rig: Node3D, right: bool, left: bool) -> void:
+static func pose_hands(rig: Node3D, right: bool, left_grasp: float) -> void:
     for side: String in ["L", "R"]:
         var s := "_" + side
         var hand := rig.get_node_or_null(CHEST + "/Shoulder" + s +
             "/UpperArm" + s + "/Forearm" + s + "/Hand" + s) as Node3D
         if hand == null:
             continue
-        var closed := right if side == "R" else left
-        if hand.has_meta(&"sera_neon_grip_closed") and bool(hand.get_meta(&"sera_neon_grip_closed")) == closed:
+        var closure := (1.0 if right else 0.0) if side == "R" else clampf(left_grasp,0.0,1.0)
+        if is_equal_approx(float(hand.get_meta(&"sera_neon_grip_amount",-1.0)),closure):
             continue
         var sign_x := 1.0 if side == "R" else -1.0
         for i in range(1, 5):
@@ -150,17 +150,17 @@ static func pose_hands(rig: Node3D, right: bool, left: bool) -> void:
             var axis := hand.get_node_or_null("NEON_" + digit) as Node3D
             if axis == null:
                 continue
-            axis.rotation_degrees.z = -sign_x * (47.0 + 4.0 * i) if closed else 0.0
+            axis.rotation_degrees.z = -sign_x * (47.0 + 4.0 * i) * closure
             var tip := axis.get_node_or_null("NEON_" + digit + "_tip") as Node3D
             if tip != null:
-                tip.rotation_degrees.z = -sign_x * (60.0 + 3.0 * i) if closed else 0.0
+                tip.rotation_degrees.z = -sign_x * (60.0 + 3.0 * i) * closure
         var thumb := hand.get_node_or_null("NEON_Thumb" + s) as Node3D
         if thumb != null:
-            thumb.rotation_degrees = Vector3(0.0, -sign_x * 27.0, -sign_x * 10.0) if closed else Vector3.ZERO
+            thumb.rotation_degrees = Vector3(0.0, -sign_x * 27.0, -sign_x * 10.0) * closure
             var tip := thumb.get_node_or_null("NEON_ThumbTip" + s) as Node3D
             if tip != null:
-                tip.rotation_degrees.z = -sign_x * 38.0 if closed else 0.0
-        hand.set_meta(&"sera_neon_grip_closed", closed)
+                tip.rotation_degrees.z = -sign_x * 38.0 * closure
+        hand.set_meta(&"sera_neon_grip_amount", closure)
 
 
 static func level_exhibit_soles(rig: Node3D) -> void:
