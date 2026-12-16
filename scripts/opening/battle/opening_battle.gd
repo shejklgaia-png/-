@@ -43,6 +43,7 @@ var _reserved_mouse := false
 var _battle_window: Window
 var _previous_fps := 0
 var _previous_aspect := Window.CONTENT_SCALE_ASPECT_EXPAND
+var _presentation_restored := false
 var _fx_pivots: Array[Node3D] = []
 var _film_body_state: Dictionary = {}
 var _fade := 0.0
@@ -249,12 +250,19 @@ func _return_film_body() -> void:
     _film_body_state.clear()
 
 
-func _exit_tree() -> void:
-    _return_film_body()
-    super._exit_tree()
+func _restore_presentation() -> void:
+    if _presentation_restored:
+        return
+    _presentation_restored = true
     Engine.max_fps = _previous_fps
     if is_instance_valid(_battle_window):
         _battle_window.content_scale_aspect = _previous_aspect
+
+
+func _exit_tree() -> void:
+    _return_film_body()
+    super._exit_tree()
+    _restore_presentation()
 
 
 func _load_part_stats() -> void:
@@ -648,6 +656,10 @@ func release_to_film() -> Dictionary:
     # Never change the live body's orientation or position to repair it.
     var pose := {"sera": player.global_transform.orthonormalized(), "camera": camera.global_transform,
         "camera_fov": camera.fov, "salvage": reclaimer.global_transform}
+    # Apply the return aspect before Director samples and the late ID pass
+    # copies its new camera. queue_free() runs after that pass; resizing from
+    # _exit_tree would let color and IDs render at different aspects once.
+    _restore_presentation()
     _hud.hide()
     _return_film_body()
     if is_instance_valid(player_floor_mark):

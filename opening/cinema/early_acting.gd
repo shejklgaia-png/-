@@ -5,9 +5,12 @@ extends RefCounted
 
 const S=preload("res://opening/cinema/score.gd")
 const YARD:Animation=preload("res://opening/cinema/clips/D02_YardOrienting.tres")
+const RELEASE:Animation=preload("res://opening/cinema/clips/D02_ScrapRelease.tres")
 const HEAP:Animation=preload("res://opening/cinema/clips/R2_DigAndSelect.tres")
 const YARD_START:=4.82
 const HEAP_START:=23.04
+const RELEASE_IN:=6.80
+const RELEASE_OUT:=8.87
 
 static func chest(t:float,joint:Node3D)->void:
     # Start after the reaching hand has been released. The existing plate
@@ -20,6 +23,15 @@ static func head(t:float,joint:Node3D)->void:
     var keep:=S.hold(t,YARD_START,4.95,8.73,9.16)
     if keep>0.:
         joint.quaternion=joint.quaternion.slerp(YARD.rotation_track_interpolate(1,t-YARD_START),keep)
+
+static func retract(t:float,upper:Node3D,fore:Node3D,hand:Node3D)->void:
+    if t<RELEASE_IN or t>=RELEASE_OUT:return
+    # The release matches the fixed reach on its first key. Hand and elbow
+    # then leave the prop in the authored take, not by fading to a straight arm.
+    var blend:=1.-S.edge(t,8.72,RELEASE_OUT)
+    upper.quaternion=upper.quaternion.slerp(RELEASE.rotation_track_interpolate(0,t-RELEASE_IN),blend)
+    fore.quaternion=fore.quaternion.slerp(RELEASE.rotation_track_interpolate(1,t-RELEASE_IN),blend)
+    hand.quaternion=hand.quaternion.slerp(RELEASE.rotation_track_interpolate(2,t-RELEASE_IN),blend)
 
 static func heap(t:float,rig:Skeleton3D)->void:
     for track in HEAP.get_track_count():

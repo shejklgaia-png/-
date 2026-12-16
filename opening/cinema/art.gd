@@ -17,6 +17,7 @@ var cylinders:Array[MeshInstance3D]=[]
 var live_diode:Array[MeshInstance3D]=[]
 var pursuit_stage=preload("res://opening/cinema/chase_stage.gd").new()
 var grade:=LightPass.new()
+var held_girder:=preload("res://opening/cinema/held_girder.gd").new()
 const MiddleTone=preload("res://opening/cinema/middle_shot_tone.gd")
 var arrival_photo=preload("res://opening/cinema/arrival_photography.gd").new()
 var env: Environment
@@ -518,11 +519,12 @@ func _setpieces() -> void:
     shard=_node("FallingDebris")
     # Broken roof spar: a recessed steel web, flanges and a chipped edge.
     # Most of its side stays under the yard light, not a flat warning face.
-    _box(shard,Vector3.ZERO,Vector3(.17,.142,.705),2)
+    var section:Array[MeshInstance3D]=[_box(shard,Vector3.ZERO,Vector3(.17,.142,.705),2)]
     for side in [-1.,1.]:
-        _box(shard,Vector3(0.,.084*side,0.),Vector3(.24,.028,.72),3)
+        section.append(_box(shard,Vector3(0.,.084*side,0.),Vector3(.24,.028,.72),3))
         _box(shard,Vector3(.12*side,.083,-.055),Vector3(.011,.025,.512),4)
     _box(shard,Vector3(0.,0.,.162),Vector3(.25,.214,.073),1)
+    held_girder.mount(cast.tool,section,cast.BLADE_GRIP)
     slate=_node("Cover")
     slate.position=Vector3(-2.03,.05,1.18)
     slate.rotation_degrees=Vector3(9,-8,-9)
@@ -1230,6 +1232,7 @@ func _splice(t:float)->void:
         sleeve_parts[i].transform=Transform3D(Basis.from_scale(Vector3(dia,sy*maxf(portion,.0001),dia)),joint+Vector3.UP*y)
 
 func _exit_tree()->void:
+    held_girder.dispose()
     if r2_shell:r2_shell.restore()
     shin_edit.restore()
 
@@ -1758,6 +1761,7 @@ func _dust(t: float) -> void:
         bit.rotation=Vector3(.13*sin(a),a,.27*cos(a))
 
 func sample(t: float,after: bool) -> void:
+    held_girder.present(true)
     var display:=t
     var cut:String=S.SHOTS[S.shot_index(display,after)][2]
     t=S.remap(t)
@@ -1844,6 +1848,9 @@ func sample(t: float,after: bool) -> void:
     cast.rescue.sample(display,cast,self)
 
 func release_for_battle() -> void:
+    # The opening lesson borrows this exact actor and its carried offcut.
+    # A distinct combat owner must not inherit the movie-only visual.
+    held_girder.present(bool(cast.player.get_meta("opening_combat_owner",false)))
     r2_shell.apply(false)
     _stage_bay(false)
     _ignition_at(S.END)

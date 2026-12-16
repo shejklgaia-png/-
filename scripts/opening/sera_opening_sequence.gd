@@ -23,7 +23,7 @@ var _closed := false
 var _battle_won := false
 var _in_reunion := false
 
-func begin(with_battle: bool, reserves_input: Callable) -> bool:
+func begin(with_battle: bool, reserves_input: Callable, autoplay := true) -> bool:
     if _closed or is_instance_valid(film):
         return false
     _with_battle = with_battle
@@ -45,7 +45,7 @@ func begin(with_battle: bool, reserves_input: Callable) -> bool:
         return false
     film.handoff_requested.connect(_handoff_requested, CONNECT_ONE_SHOT)
     film.epilogue_finished.connect(_epilogue_finished, CONNECT_ONE_SHOT)
-    film.play()
+    if autoplay:film.play()
     return true
 
 func skip_movie() -> void:

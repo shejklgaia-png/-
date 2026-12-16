@@ -877,6 +877,10 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye=Vector3(-1.39,1.54,2.10)
         aim=Vector3(-.01,1.57,2.92)
         fov=39.
+    elif key[2]=="02A":
+        var transfer:=S.hold(t,8.60,8.74,9.01,9.31)
+        aim.x+=.17*transfer
+        fov+=2.8*transfer
     if key[2]=="02C":
         var walk_on:=S.edge(t,15.032,16.488)
         var path:=SHELTER_GUIDE.position_track_interpolate(0,t-9.72)
@@ -905,7 +909,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye+=Beats.SERVICE_SPACE*away
         aim+=Beats.SERVICE_SPACE*away
         fov=47.-3.*away
-    if key[2] in ["04C","04CT"]:
+    if key[2]=="04C":
         var collect:=S.hold(t,32.42,32.88,32.97,33.20)
         var exit:=S.edge(t,33.58,33.83)
         eye=Vector3(-.907,1.138,-8.937)+Vector3(.085,.064,.090)*collect

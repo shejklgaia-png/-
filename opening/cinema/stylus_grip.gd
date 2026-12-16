@@ -3,10 +3,12 @@
 ## registration stays untouched; only the discrete metal finger islands turn.
 extends RefCounted
 
+const HandIslands=preload("res://opening/cinema/d02_hand_islands.gd")
 const S=preload("res://opening/cinema/score.gd")
 const B=preload("res://opening/cinema/story_beats.gd")
 var hand_mesh:MeshInstance3D
 var neutral:Mesh
+var islands:Array=[]
 var grip_poses:Array[Mesh]=[]
 
 func sample(t:float,hand:Node3D,movie:bool)->void:
@@ -19,8 +21,8 @@ func sample(t:float,hand:Node3D,movie:bool)->void:
         hand_mesh=hand.find_child("D02_arms__Hand_R__Ceramic_and_Frame",true,false) as MeshInstance3D
         if not hand_mesh or not hand_mesh.mesh or hand_mesh.mesh.get_surface_count()!=1:return
         neutral=hand_mesh.mesh
-        var vertices:PackedVector3Array=neutral.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-        if vertices.size()!=1064:
+        islands=HandIslands.identify(neutral)
+        if islands.is_empty():
             hand_mesh=null
             return
         for step in range(1,9):grip_poses.append(_pose(float(step)/8.))
@@ -33,8 +35,8 @@ func _pin(axis:Vector3,angle:float,centre:Vector3)->Transform3D:
     var r:=Basis(axis,deg_to_rad(angle))
     return Transform3D(r,centre-r*centre)
 
-func _move(v:PackedVector3Array,n:PackedVector3Array,a:int,b:int,turn:Transform3D)->void:
-    for i in range(a,b):
+func _move(v:PackedVector3Array,n:PackedVector3Array,ids:PackedInt32Array,turn:Transform3D)->void:
+    for i in ids:
         v[i]=turn*v[i]
         n[i]=(turn.basis*n[i]).normalized()
 
@@ -51,11 +53,11 @@ func _pose(w:float)->ArrayMesh:
     var mid_pin:=Vector3(.187,-.008,-.0184)
     var middle:=_pin(Vector3.BACK,-4.25*w,mid_pin)
     var middle_tip:=_pin(Vector3.BACK,4.*w,Vector3(.220,-.035,-.0184))
-    _move(vertices,normals,292,464,back*thumb*space)
-    _move(vertices,normals,516,568,back*index*space)
-    _move(vertices,normals,568,610,back*index*index_tip*space)
-    _move(vertices,normals,662,714,back*middle*space)
-    _move(vertices,normals,714,764,back*middle*middle_tip*space)
+    for island in range(3):_move(vertices,normals,islands[island],back*thumb*space)
+    _move(vertices,normals,islands[4],back*index*space)
+    _move(vertices,normals,islands[5],back*index*index_tip*space)
+    _move(vertices,normals,islands[7],back*middle*space)
+    _move(vertices,normals,islands[8],back*middle*middle_tip*space)
     # Undriven digits stay in their original calibrated guard pose.
     src[Mesh.ARRAY_VERTEX]=vertices
     src[Mesh.ARRAY_NORMAL]=normals

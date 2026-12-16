@@ -16,6 +16,7 @@ const CrusherMotion = preload("res://scripts/opening/crusher_motion.gd")
 const Rescue = preload("res://opening/cinema/rescue.gd")
 const Scrap = preload("res://scripts/opening/scrap_finish.gd")
 
+const HandIslands=preload("res://opening/cinema/d02_hand_islands.gd")
 const CRATE_SCALE := Rescue.CRATE_OPENING_SCALE
 # Resource tracks use the real D02 node paths. They can be opened in a
 # normal AnimationPlayer without the movie camera, enemy or procedural pose.
@@ -56,7 +57,8 @@ func _relax_plate(d:float)->void:
         for shape:MeshInstance3D in bone.find_children("*Hand_R__Ceramic_and_Frame","MeshInstance3D",false,false):
             if shape.visible and shape.name.begins_with("D02_arms__") and shape.mesh.get_surface_count()==1:
                 var data:Array=shape.mesh.surface_get_arrays(0)
-                if data[0].size()!=1064:continue
+                var islands:=HandIslands.identify(shape.mesh)
+                if islands.is_empty():continue
                 kneel_hand=shape
                 norm_mesh=shape.mesh
                 var space:Transform3D=shape.transform
@@ -70,24 +72,24 @@ func _relax_plate(d:float)->void:
                     data=norm_mesh.surface_get_arrays(0)
                     var verts:PackedVector3Array=data[0]
                     var norms:PackedVector3Array=data[1]
-                    # Index blocks are the connected thumb and P2/P3 metal
-                    # islands of this D02-only 1064-vertex skin.
-                    for cut in [[292,463,0],[662,713,1],[816,867,1],[714,763,2],[868,917,2],[516,567,3],[970,1021,3],[568,609,4],[1022,1063,4]]:
-                        var h:int=cut[2]
-                        var bend:=Basis(Vector3.RIGHT,deg_to_rad(19.*open)) if h==0 else Basis(Vector3.BACK,deg_to_rad(17.*open))
+                    # Each part is the actual disconnected shell on its pin.
+                    # The established carrier support stays fixed while the
+                    # unused fist variant changes only its opposition.
+                    for cut in [[0,0],[1,0],[2,0],[7,1],[10,1],[8,2],[11,2],[4,3],[13,3],[5,4],[14,4]]:
+                        var island:int=cut[0]
+                        var h:int=cut[1]
                         var pin:=Vector3(.039,-.008,-.061) if h==0 else Vector3(.178 if h>2 else .186,-.008,0.)
-                        if h==0 and carrying:
-                            bend=Basis(Vector3.BACK,deg_to_rad(-7.243))*Basis(Vector3.UP,deg_to_rad(36.256))*Basis(Vector3.RIGHT,deg_to_rad(32.747))
-                        var rest:=Transform3D(bend,pin-bend*pin)
-                        if h==0 and carrying:
-                            # Keep the thumb base seated and clear of the wrist cuff.
-                            rest.origin+=Vector3(.016,.012386,-.019052)
-                        if h==2 or h==4:
-                            var tip:=Basis(Vector3.BACK,deg_to_rad(34.*open))
+                        var rest:=_palm_pivot(pin,Vector3.BACK,17.*open)
+                        if h==0:
+                            rest=HandIslands.thumb_fist(island,open)
+                            if carrying:
+                                var bend:=Basis(Vector3.BACK,deg_to_rad(-7.243))*Basis(Vector3.UP,deg_to_rad(36.256))*Basis(Vector3.RIGHT,deg_to_rad(32.747))
+                                rest=Transform3D(bend,pin-bend*pin+Vector3(.016,.012386,-.019052))
+                        elif h==2 or h==4:
                             var p:=Vector3(.205 if h==4 else .218,-.030,0.)
-                            rest=rest*Transform3D(tip,p-tip*p)
+                            rest=rest*_palm_pivot(p,Vector3.BACK,34.*open)
                         rest=inverse*rest*space
-                        for j:int in range(cut[0],cut[1]+1):
+                        for j:int in islands[island]:
                             verts[j]=rest*verts[j]
                             norms[j]=(rest.basis*norms[j]).normalized()
                     data[0]=verts
@@ -105,22 +107,24 @@ func _relax_plate(d:float)->void:
                     data=norm_mesh.surface_get_arrays(0)
                     var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
                     var normal:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
-                    for j in range(292,1064):
+                    for island in islands.size():
                         var fold:=Transform3D.IDENTITY
-                        if j<464:
-                            fold=_palm_pivot(Vector3(.039,-.008,-.061),Vector3.RIGHT,87.*openness)
-                            fold.origin.x+=.012*openness
+                        if island<3:
+                            fold=HandIslands.thumb_open(island,openness)
                         else:
-                            var outside:=j<610 or j>=918
-                            var base:=464 if j<610 else (610 if j<764 else (764 if j<918 else 918))
+                            var order:=island-3
+                            var digit:=int(order/3)
+                            var phalanx:=order%3
+                            var outside:=digit==0 or digit==3
                             fold=_palm_pivot(Vector3(.128,-.01,0.),Vector3.BACK,16.*openness)
-                            if j>=base+52:
+                            if phalanx>=1:
                                 fold=fold*_palm_pivot(Vector3(.178 if outside else .186,-.008,0.),Vector3.BACK,29.*openness)
-                            if j>=base+104:
+                            if phalanx>=2:
                                 fold=fold*_palm_pivot(Vector3(.205 if outside else .218,-.030,0.),Vector3.BACK,41.*openness)
                         var relative:=inverse*fold*space
-                        xyz[j]=relative*xyz[j]
-                        normal[j]=(relative.basis*normal[j]).normalized()
+                        for j:int in islands[island]:
+                            xyz[j]=relative*xyz[j]
+                            normal[j]=(relative.basis*normal[j]).normalized()
                     data[Mesh.ARRAY_VERTEX]=xyz
                     data[Mesh.ARRAY_NORMAL]=normal
                     var flat:=ArrayMesh.new()
@@ -1081,12 +1085,13 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         chest.rotation.x+=deg_to_rad(4.4*tick)
 
     if route==null:EarlyAct.chest(t,chest)
-    if t>=4.82 and t<7.94:
+    if t>=4.82 and (t<=EarlyAct.RELEASE_IN if route==null else t<7.94):
         var attempt:=S.hold(t,4.82,5.12,7.06,7.78)
         var forward:=Vector3(.10,-.29,-.952).normalized()
         var dorsal:=Vector3.UP.slide(forward).normalized()
         var palm:=Basis(forward,dorsal,forward.cross(dorsal))
         _wrist(Beats.hand_goal(t)+Vector3(.067,0.,0.)*S.edge(t,6.38,6.69),palm,Vector3(.85,.05,.47),attempt)
+    if route==null:EarlyAct.retract(t,upper,fore,hand)
     if Beats.among_scraps(t):
         var beat:=Beats.signal_key(2,t)
         var high:=Vector3(.024+.257*S.hold(t,31.418,31.433,31.440,31.451)+.293*S.edge(t,31.474,31.489),1.207+beat.y,-11.083)

@@ -74,6 +74,11 @@ var _reunion:RefCounted
 var _preview_last := -1.0
 var _return_from := {}
 var _muted := false
+var _screening_primed := false
+# Bounded OpenGL first-visible work only; do not walk every cut or prime
+# the battle and sunny epilogue from the opening menu.
+const SCREENING_PRIME_VIEWS: Array[String] = ["01B","03D"]
+const SECOND_PRIME_BUDGET_USEC := 750000
 
 func _ready() -> void:
     # The main combat scene switches SceneTree interpolation on. Film transforms
@@ -160,6 +165,35 @@ func _on_view_size()->void:
     battle_camera.fov=DisplayProfile.reframe_vertical_fov(float(battle_camera.fov),old,factor)
     if editing and not playing:_sample(playhead,epilogue)
 
+## The caller keeps the existing opaque loading cover on the real viewport.
+## On Compatibility, resource creation alone does not warm a visible program.
+func prime_screening(current: Callable) -> void:
+    if not configured or playing or field_active or epilogue or editing or playhead!=0.:
+        return
+    if _screening_primed or DisplayServer.get_name()=="headless":
+        return
+    if RenderingServer.get_current_rendering_method()!="gl_compatibility" or not current.is_valid():
+        return
+    _screening_primed=true
+    # First submit the initial visible view under the cover.
+    await RenderingServer.frame_post_draw
+    if not is_inside_tree() or not current.call():
+        return
+    var started:=Time.get_ticks_usec()
+    for id:String in SCREENING_PRIME_VIEWS:
+        for row:Array in S.SHOTS:
+            if row[2]!=id:continue
+            _sample(float(row[0]),false,false)
+            await RenderingServer.frame_post_draw
+            if not is_inside_tree() or not current.call():
+                return
+            break
+        # Weak drivers already paid one synchronous link. Do not stack
+        # another unpredictable compile on that loading delay.
+        if Time.get_ticks_usec()-started>=SECOND_PRIME_BUDGET_USEC:
+            break
+    _sample(0.,false,false)
+
 func play() -> void:
     if not configured or field_active or _sent: return
     epilogue = false
@@ -221,7 +255,7 @@ func _process(delta: float) -> void:
     elif epilogue: _finish_return()
     else: _handoff()
 
-func _sample(seconds: float, after: bool) -> void:
+func _sample(seconds: float, after: bool, announce := true) -> void:
     var shot := B.camera(seconds,after,battle_camera,cut_offsets)
     playhead = seconds
     var cut:String=S.SHOTS[int(shot.shot)][2]
@@ -238,12 +272,13 @@ func _sample(seconds: float, after: bool) -> void:
         var visor:Node3D=cast.bones.Head
         var center:=visor.global_position+Vector3(0.,-.014,-.046)
         camera.global_position=center+Vector3(1.14,.13,-1.63)
-        camera.look_at(center+Vector3(0.,-.12,0.),Vector3.UP)
+        # Keep the returning right elbow and the eyes together in portrait.
+        camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
         shot_index = shot.shot
-        cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
-    timeline_sampled.emit(playhead)
+        if announce:cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
+    if announce:timeline_sampled.emit(playhead)
 
 func current_snapshot() -> Dictionary:
     return {"sera":cast.player.global_transform,"crate":cast.partner.global_transform,

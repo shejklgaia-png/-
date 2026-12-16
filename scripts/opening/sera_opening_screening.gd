@@ -160,15 +160,13 @@ func _start(with_battle: bool) -> void:
         _session.connect(&"reunion_started", _reunion)
         _session.connect(&"opening_completed", _finished)
         _session.connect(&"opening_problem", _problem)
-        started = _session.call(&"begin", true, _reserves_input) == true
+        started = _session.call(&"begin", true, _reserves_input, false) == true
     else:
         # Playback must still work when the battle or transition script fails.
         _session.connect(&"handoff_requested", _movie_handoff, CONNECT_ONE_SHOT)
         _session.connect(&"epilogue_finished", _finished, CONNECT_ONE_SHOT)
         started = _session.call(&"setup", {"muted": false, "screening_only": true}) == true
-        if started:
-            _session.call(&"play")
-        else:
+        if not started:
             var detail := str(_session.get("setup_error"))
             if detail.is_empty():
                 detail = "映画の初期化に失敗しました"
@@ -178,9 +176,19 @@ func _start(with_battle: bool) -> void:
     if not started:
         _problem("オープニングを開けませんでした。")
         return
+    # Both choices start the same film after its first visible program
+    # is submitted under this loading cover. No sound or clock is started.
+    var director:Node = _session.get("film") if with_battle else _session
+    await director.call(&"prime_screening", _loading_current.bind(this_run))
+    if not _loading_current(this_run) or not is_instance_valid(director):
+        return
+    director.call(&"play")
     _state = State.FILM
     _overlay.hide()
     _skip.visible = with_battle
+
+func _loading_current(generation: int) -> bool:
+    return is_inside_tree() and not _returning and generation==_generation and _state==State.LOADING
 
 func _movie_handoff(_frame: Dictionary) -> void:
     _resume_movie.call_deferred(_generation)

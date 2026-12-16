@@ -29,10 +29,15 @@ const REAR_VIEW_EYE := Vector3(.89,3.05,-10.59)
 const REAR_VIEW_AIM := Vector3(-.217,.99,-11.158)
 const REAR_DAMAGE_EYE := Vector3(.325,.999,-11.278)
 const REAR_DAMAGE_AIM := Vector3(-.035,.60,-11.262)
-# Match the seated keeper's screen position when the torch returns.
+# The hand seating cut establishes the keeper before the tighter insert.
 const TRACK_VIEW_EYE := Vector3(-.46,.595,-11.778)
 const TRACK_VIEW_AIM := Vector3(-.917,.460,-11.072)
 const TRACK_VIEW_FOV := 46.
+# Once the keeper is seated, stay on its actual right-rear joint.
+# The grip and both actors are outside this fixed contact insert.
+const TACK_VIEW_EYE := Vector3(-.165,.620,-11.785)
+const TACK_VIEW_AIM := Vector3(-.902,.407,-11.055)
+const TACK_VIEW_FOV := 25.7
 const BACK_SERVICE_CUT:=32.355
 const FLOOR := -0.0335
 const HOME := Vector3(1.5, 0.0, 1.65)
@@ -44,7 +49,7 @@ const MACHINE := Vector3(0.0, 0.0, -10.0)
 const SHOTS := [
     [0.0,1,"01A","鉄の谷に一体",Vector3(4.4,8.4,13.8),Vector3(-.4,4.04,2.2),Vector3(2.3,4.5,10),Vector3(.02,1.04,3.1),54.8],
     [4.8,1,"01B","手と屑板。頭は映さない",Vector3(0.938,1.29,1.618),Vector3(0.25,0.573,2.658),Vector3(1.424,0.823,1.761),Vector3(0.493,0.3,2.619),49.0],
-    [7.05,1,"01C","振動のあと視線で辺りを探る",Vector3(1.38,1.49,1.42),Vector3(.36,1.43,3.38),Vector3(1.34,1.51,1.41),Vector3(.35,1.45,3.35),39.0],
+    [7.05,1,"01C","振動のあと視線で辺りを探る",Vector3(1.38,1.49,1.42),Vector3(.36,1.43,3.38),Vector3(1.34,1.51,1.41),Vector3(.35,1.45,3.35),44.5],
     [8,2,"02A","金属の震え、鋼板へ",Vector3(0.68,1.43,4.53),Vector3(-0.01,1.25,2.87),Vector3(0.132,1.099,4.316),Vector3(-1.815,0.88,2.596),55],
     [10.6,2,"02B","片膝で、通り過ぎるのを見送る",Vector3(0.147,1.065,5.706),Vector3(-1.794,1.151,2.684),Vector3(-0.085,0.981,5.732),Vector3(-1.828,1.178,2.658),51.7],
     [14.5,2,"02C","遠ざかる重機。片膝から立ち、そのまま歩みを戻す",Vector3(0.128,1.262,5.489),Vector3(-1.802,1.22,2.665),Vector3(1.88,1.272,4.998),Vector3(-0.112,1.08,3.31),53.2],
@@ -70,8 +75,8 @@ const SHOTS := [
     [31.919,4,"04C","残った青い切欠き板で背中を塞ぐ",Vector3(0.173, 0.65, -9.117),Vector3(-0.74, 0.55, -10.467),Vector3(0.173, 0.65, -9.117),Vector3(-0.74, 0.55, -10.467),51.0],
     [BACK_SERVICE_CUT,4,"04CP","背板をはめた縁へ短い溶接を入れる",Vector3(-.745,.862,-9.455),Vector3(-.743,.665,-10.338),Vector3(-.745,.862,-9.455),Vector3(-.743,.665,-10.338),47.],
     [32.495,4,"04CL","右手で抜けかけた留め具をガイドの奥まで押し戻す",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],
-    [32.835,4,"04CT","同じ右手で置き台の溶接機を取る",Vector3(-.917,1.088,-8.925),Vector3(-.821,.632,-10.363),Vector3(-.917,1.088,-8.925),Vector3(-.821,.632,-10.363),44],
-    [33.075,4,"04CW","押し込んだ同じ右後ろの留め具を仮溶接",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],
+    [32.835,4,"04CT","押し込んだ留め具を寄りで見せる。工具を取る手は映さない",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
+    [33.075,4,"04CW","同じ留め具の接点。ノズルの先と短い火花",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
     [34.237,4,"04D","工具は床。ひとつの画面でふたりの視線が合う",Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),55.65],
     [34.68,4,"04E","同じ画面のまま、ふたりは奥へまっすぐ去る",Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),55.65],
     [35.0,5,"05A","同じ屋根、同じ遠く",Vector3(-2.69,.893,-5.245),Vector3(-.543,1.048,-10.927),Vector3(-2.69,.893,-5.245),Vector3(-.543,1.048,-10.927),52.8],
