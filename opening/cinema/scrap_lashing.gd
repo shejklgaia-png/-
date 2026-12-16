@@ -15,11 +15,15 @@ const FINISHED_LEADER_PATH:="res://opening/cinema/assets/r319_finished_leader.gl
 const WOVEN_PAINT:="""
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 uniform vec4 fiber : source_color = vec4(0.63,0.49,0.39,1.0);
+uniform float fiber_metallic = 0.035;
 void fragment() {
-    ALBEDO = fiber.rgb;
+    // The loose strand and the completed wrap have no UV requirement.
+    vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+    ALBEDO = sera_world_cel(fiber.rgb,n,0.60,0.24);
     ROUGHNESS = 0.84;
-    METALLIC = 0.035;
+    METALLIC = fiber_metallic;
     SPECULAR = 0.28;
 }
 """
@@ -31,24 +35,18 @@ const CORD:Animation=preload("res://opening/cinema/clips/R2_LashCord.tres")
 var root:Node3D
 var strand:MeshInstance3D
 var tubes:=ImmediateMesh.new()
-var paints:Array[StandardMaterial3D]=[]
+var paints:Array[ShaderMaterial]=[]
 var centerline:=PackedVector3Array()
 var built_time:=-1.
 var tied_length:=0.
 var tied_path:=PackedVector3Array()
 var finished_leader:Node3D
 
-func _coat(color:Color,metal:float)->StandardMaterial3D:
-    var m:=StandardMaterial3D.new()
-    m.albedo_color=color
-    m.metallic=metal
-    m.roughness=.84
-    return m
-
-func _fiber(program:Shader,color:Color)->ShaderMaterial:
+func _fiber(program:Shader,color:Color,metal:=.035)->ShaderMaterial:
     var m:=ShaderMaterial.new()
     m.shader=program
     m.set_shader_parameter("fiber",color)
+    m.set_shader_parameter("fiber_metallic",metal)
     return m
 
 func _fairlead(a,parent:Node3D,pos:Vector3,r:float,label:String)->void:
@@ -64,8 +62,10 @@ func _fairlead(a,parent:Node3D,pos:Vector3,r:float,label:String)->void:
 
 func setup(a,board:Node3D)->void:
     root=a._node("RetainingCableBundle",board)
+    var knot_program:=Shader.new()
+    knot_program.code=WOVEN_PAINT
     for col:Color in [Color("424a4a"),Color("6d7169"),Color("a07d64"),Color("a19779"),Color("b7ac95"),Color("779d9d"),Color("a7775c"),Color("8c986b")]:
-        paints.append(_coat(col,.12 if paints.size()<3 else .035))
+        paints.append(_fiber(knot_program,col,.12 if paints.size()<3 else .035))
     strand=MeshInstance3D.new()
     strand.name="TwinSalvagedCable"
     strand.mesh=tubes
@@ -88,10 +88,8 @@ func setup(a,board:Node3D)->void:
         finished_leader.name="LockedRoundTurnAndHitches"
         var nodes:=finished_leader.find_children("*","MeshInstance3D",true,false)
         if finished_leader is MeshInstance3D:nodes.append(finished_leader)
-        var knot_program:=Shader.new()
-        knot_program.code=WOVEN_PAINT
         var palette:Dictionary={
-            "SilicaBinder":_fiber(knot_program,paints[2].albedo_color),
+            "SilicaBinder":paints[2],
             "BraidHighlight":_fiber(knot_program,Color("ae9174")),
             "BraidShade":_fiber(knot_program,Color("92755e")),
             "SeizedEnd":_fiber(knot_program,Color("89735d"))}

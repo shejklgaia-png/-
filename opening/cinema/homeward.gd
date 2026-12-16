@@ -524,8 +524,10 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         along.y=0.
         if along.length()<.05:along=Vector3.FORWARD
         var side:Vector3=along.cross(Vector3.UP).normalized()
-        var eye:Vector3=home+along.normalized()*3.13+side*4.02+Vector3.UP*1.008
-        frame(c,eye,home+side*.135+along.normalized()*.114+Vector3.UP*1.041,35.6)
+        # Set the raised blade beside, not across, the visor. Leave room
+        # below it for the release while keeping the same fixed wait mark.
+        var eye:Vector3=home+along.normalized()*4.47+side*2.00+Vector3.UP*1.03
+        frame(c,eye,home+side*.260-along.normalized()*.015+Vector3.UP*1.03,52.)
     if cut=="13Off" and t<92.17:
         # The shot change is quiet. The first step is OFF camera. Quieter
         # five diminishing rolls stop before the hand lowers.

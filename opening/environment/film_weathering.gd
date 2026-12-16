@@ -8,7 +8,6 @@ var _material_cache: Dictionary = {}
 var _sectors: Array[ShaderMaterial] = []
 var _wet: float = -1.
 var _light: float = -1.
-var _sun: float = -1.
 
 func setup(art: Node, stage: Node3D) -> void:
     var roof := art.get("canopy") as Node3D
@@ -92,21 +91,17 @@ func _apply(piece: MeshInstance3D, family: int, amount: float, seed: float, map:
     piece.material_override=paint
 
 
-func state(clearance: float, detail: float, after: bool) -> void:
+func state(clearance: float, detail: float, _after: bool) -> void:
     # Pigment masks do not depend on weather. Only the water film recedes.
     var next_wet := lerpf(1.,.21,clearance)
     var next_light := clampf(detail,0.,1.)
-    var next_sun := 1. if after else 0.
     var update_wet := not is_equal_approx(next_wet,_wet)
     var update_light := not is_equal_approx(next_light,_light)
-    var update_sun := not is_equal_approx(next_sun,_sun)
-    if not update_wet and not update_light and not update_sun:return
+    if not update_wet and not update_light:return
     for mat: ShaderMaterial in _material_cache.values():
         if update_wet:mat.set_shader_parameter("rain_wet",next_wet)
         if update_light:mat.set_shader_parameter("opening_light_mix",next_light)
-        if update_sun:mat.set_shader_parameter("opening_sun",next_sun)
     if update_wet:
         for mat in _sectors:mat.set_shader_parameter("yard_metal_wet",next_wet)
     _wet=next_wet
     _light=next_light
-    _sun=next_sun

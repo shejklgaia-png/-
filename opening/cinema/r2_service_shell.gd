@@ -4,6 +4,7 @@ extends RefCounted
 
 const OptionalImport=preload("res://opening/cinema/optional_scene_import.gd")
 const SOURCE:="res://opening/cinema/assets/crate_r2_service_body.glb"
+const RAW_SOURCE:="res://assets/opening/crate_r320_service_body.bin"
 const ISLANDS:={ &"BodyRoot": &"FilmBodyRootTorn", &"ShoeR00": &"FilmShoeR00Torn" }
 var donor_shell:MeshInstance3D
 var liner:BoneAttachment3D
@@ -20,10 +21,7 @@ func mount(crate:Node3D,drive_owner,legacy_cap:Node3D)->bool:
     var rig:=crate.get_meta("sera_crate_rig") as Skeleton3D
     if not donor_shell or not rig or not donor_shell.skin or not donor_shell.mesh or drive_owner==null:return false
     if not drive_owner.intact or not drive_owner.notched:return false
-    if not OptionalImport.has_scene(SOURCE):return false
-    var edited:=load(SOURCE) as PackedScene
-    if not edited:return false
-    var bit:=edited.instantiate() as Node3D
+    var bit:=_instance()
     if not bit:return false
     var cap:=bit.find_child("FilmBearingCrackedCap",true,false) as MeshInstance3D
     if not legacy_cap or not cap or not cap.mesh or cap.mesh.get_surface_count()==0:
@@ -75,6 +73,23 @@ func mount(crate:Node3D,drive_owner,legacy_cap:Node3D)->bool:
     donor_shell.set_meta("opening_crate_oxide",true)
     apply(true)
     return true
+
+func _instance()->Node3D:
+    # A clean or partially imported project can lack the cached scene.
+    # Load identical movie-only geometry from the exported GLB bytes before
+    # resorting to the unmodified shared shell.
+    if OptionalImport.has_scene(SOURCE):
+        var edited:=ResourceLoader.load(SOURCE,"PackedScene") as PackedScene
+        if edited!=null:
+            var scene:=edited.instantiate() as Node3D
+            if scene!=null:return scene
+    if not FileAccess.file_exists(RAW_SOURCE):return null
+    var doc:=GLTFDocument.new()
+    var state:=GLTFState.new()
+    var data:=FileAccess.get_file_as_bytes(RAW_SOURCE)
+    if data.is_empty() or doc.append_from_buffer(data,RAW_SOURCE.get_base_dir()+"/",state)!=OK:
+        return null
+    return doc.generate_scene(state) as Node3D
 
 func _strip(from:Mesh,binds:Dictionary)->ArrayMesh:
     var result:=ArrayMesh.new()

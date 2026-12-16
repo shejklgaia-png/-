@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_opaque;
 #include "res://opening/environment/runoff.gdshaderinc"
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 
 uniform vec4 surface_paint : source_color = vec4(1.);
 uniform float surface_roughness = .69;
@@ -13,8 +14,6 @@ uniform float stencil = 1.;
 uniform float seed = 3.1;
 uniform float rain_wet = 1.;
 uniform float opening_light_mix = 0.;
-uniform float opening_sun = 0.;
-global uniform float sera_cel_strength;
 varying vec3 paint_position;
 varying vec3 paint_normal;
 
@@ -178,16 +177,10 @@ void fragment() {
     float graze = 1.-clamp(dot(normalize(VIEW),normalize(NORMAL)),0.,1.);
     base *= mix(vec3(1.),vec3(.69,.77,.84),water);
     base += water*graze*graze*vec3(.074,.100,.124);
-    // Preserve the existing film's three-band value grade, sun tint and
-    // native lighting. This opaque replacement adds no layer or pass.
-    float amount = opening_light_mix*sera_cel_strength;
-    float sun = dot(wn,normalize(vec3(-.53,.70,.46)));
-    vec3 bands = mix(vec3(.60,.68,.77),vec3(.88,.91,.95),smoothstep(-.19,-.11,sun));
-    bands = mix(bands,vec3(1.035,1.01,.975),smoothstep(.30,.37,sun));
-    vec3 out_colour = mix(base,base*bands,.77*amount);
-    float bright = smoothstep(.02,.34,dot(wn,normalize(vec3(-.496,.616,.612))));
-    out_colour *= mix(vec3(1.),mix(vec3(.77,.83,.94),vec3(1.05,1.025,.99),bright),opening_sun);
-    ALBEDO = out_colour;
+    // Pigment and wet response remain authored per surface. Apply the
+    // game's actual architecture/terrain shade, once, after the runoff.
+    float amount = opening_light_mix * sera_cel_strength;
+    ALBEDO = sera_world_cel(base, wn, 0.60, 0.24);
     ROUGHNESS = mix(mix(mix(surface_roughness,.97,scale),1.,amount),.38,water);
     METALLIC = mix(surface_metallic,0.,clamp(scale+.25*smut+amount,0.,1.));
     SPECULAR = mix(surface_specular*(1.-.78*amount),.40,water);

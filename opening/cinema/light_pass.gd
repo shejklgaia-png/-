@@ -1,53 +1,38 @@
 ## Camera-local look for the opening only. The existing full-body shaders
-## are unshaded. Put a low-key grade after their original cel/wear calculation
-## on private material copies; a hot directional light alone cannot reach them.
+## are unshaded. Preserve their real gameplay cel bands on private material
+## copies. An optical exposure after them only matches the lit sets.
 ## No global rendering override, screen texture, second character pass or HUD grade.
 extends Node
 const S = preload("res://opening/cinema/score.gd")
 const Patina=preload("res://opening/cinema/yard_skin.gd")
 const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
+const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r2_dirt_mask.png"
+const CRATE_DIRT_RAW:="res://assets/opening/crate_r320_dirt_mask.bin"
+const CRATE_PAINT_NODES:=[&"CRATE_Shell",&"FilmBodyRootTorn",&"FilmShoeR00Torn"]
 const INK := {"actor_outside_override_px":1.75, "crate_outside_px":1.75}
 const OUTPUT := "ALBEDO = clamp(shaded, vec3(0.0), vec3(1.0));"
 const DECL := """
 uniform float opening_light_mix : hint_range(0.0,1.0) = 0.0;
 uniform float opening_sun : hint_range(0.0,1.0) = 0.0;
 uniform bool opening_iron = false;
+uniform vec3 opening_scene_tone = vec3(1.0);
 """
 const GRADE := """
-    // Treat optics as sources, not painted metal. Keep dark neck/hand
-    // mechanics off the black clip while shaping the larger enamel faces.
-    if (opening_light_mix > 0.0001 && kind != 2 && material_hint != 3) {
-        float direct = dot(world_normal, normalize(vec3(-0.69, 0.73, 0.41)));
-        float side = 0.40 * smoothstep(-0.16, -0.08, direct) + 0.60 * smoothstep(0.27, 0.36, direct);
-        float tone = dot(shaded, vec3(0.25, 0.64, 0.11));
-        float mark = smoothstep(0.07, 0.34, tone);
-        vec3 fill = mix(vec3(0.85,0.88,0.94),vec3(0.61,0.68,0.76),mark);
-        vec3 lit = shaded * mix(fill,vec3(1.085,1.034,0.998),side);
-        vec3 soft_rim = vec3(0.016,0.020,0.033) *
-            (1.0-smoothstep(0.0,0.36,abs(flat_normal.z))) * (1.0-side);
-        shaded = mix(shaded, lit+soft_rim, opening_light_mix);
-    }
-    // A real sun cannot reach unshaded armour. Its lit bands, cool
-    // shadows and reflected warm edge are evaluated on this camera only.
-    // Do not recolour emergency strips, power lenses or luminous details.
-    if (opening_sun > 0.0001 && kind != 2 && material_hint != 3 && !lens_emissive) {
-        float sun_dot = dot(world_normal, normalize(vec3(-0.496,0.616,0.612)));
-        float light_face = smoothstep(0.02,0.34,sun_dot);
-        float rim = 1.0-smoothstep(0.025,0.29,abs(flat_normal.z));
-        vec3 lit_sun = shaded * mix(vec3(0.80,0.855,0.94),vec3(1.155,1.10,1.025),light_face);
+    // Game full-body shading already called sera_armor_cel/sera_world_cel.
+    // Do not quantize it a second time on a competing world-space axis.
+    if (kind != 2 && material_hint != 3 && !lens_emissive) {
+        float rain = opening_light_mix * (1.0 - opening_sun);
+        vec3 exposure = mix(vec3(1.0), vec3(0.86,0.92,0.995), rain);
+        exposure *= mix(vec3(1.0), vec3(1.105,1.055,0.995), opening_sun);
         if (opening_iron) {
-            // Reconstruct world height, not UV/local height per panel or
-            // screen Y. One continuous value field spans house and bogies.
+            // Retain the sunny return's continuous high-house silhouette.
+            // This is a soft exposure field, not another cel-band function.
             float h = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).y;
             float shade = smoothstep(0.24,4.16,h);
-            vec3 steel = mix(vec3(1.09,1.045,0.985),vec3(0.325,0.387,0.475),shade);
-            vec3 cavity = vec3(0.008,0.011,0.019) * shade;
-            lit_sun = lit_sun * steel + cavity;
-        } else {
-            // A narrow glint separates the worn shoulders from the intake.
-            lit_sun += vec3(0.062,0.047,0.027) * rim * smoothstep(-0.34,0.15,sun_dot);
+            vec3 steel = mix(vec3(1.05,1.015,0.985),vec3(0.43,0.492,0.56),shade);
+            exposure *= mix(vec3(1.0),steel,opening_sun);
         }
-        shaded = mix(shaded,lit_sun,opening_sun);
+        shaded *= exposure * opening_scene_tone;
     }
 """
 var _shaders:Dictionary={}
@@ -55,8 +40,8 @@ var _materials:Dictionary={}
 var _native_textures:Dictionary={}
 var _native_shaders:Dictionary={}
 var _native_materials:Dictionary={}
-var _world_shaders:Dictionary={}
-var _world_materials:Dictionary={}
+var _opaque_fx:Dictionary={}
+var _scene_tone:=Vector3.ONE
 var _flat_slots:=0
 var _world_slots:=0
 var _slots:Array=[]
@@ -107,15 +92,40 @@ func _variant(original:ShaderMaterial,clad:MeshInstance3D=null,rolling:MultiMesh
         if value!=null:copy.set_shader_parameter(key,value)
     if iron:Patina.coat(copy,clad)
     copy.set_shader_parameter("opening_iron",clad!=null or rolling!=null)
+    copy.set_shader_parameter("opening_scene_tone",_scene_tone)
     _materials[coat_key]=copy
     return copy
 
-func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool)->ShaderMaterial:
-    if original.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED or original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or original.albedo_color.a<.999:
+func _crate_dirt_texture()->Texture2D:
+    if _native_textures.has("crate_dirt"):return _native_textures["crate_dirt"]
+    # A project that has been freshly synced can contain the source PNG and
+    # a stale/absent editor import. Prefer the packed/standard imported
+    # texture, but do not report an error or skip the real map in that case.
+    var texture:Texture2D
+    var fresh:=true
+    var metadata:=CRATE_DIRT_PATH+".import"
+    if FileAccess.file_exists(metadata):
+        var rec:=ConfigFile.new()
+        if rec.load(metadata)==OK:
+            var imported:=str(rec.get_value("remap","path",""))
+            fresh=not imported.begins_with("res://.godot/imported/") or FileAccess.file_exists(imported)
+    if fresh and ResourceLoader.exists(CRATE_DIRT_PATH,"Texture2D"):
+        texture=load(CRATE_DIRT_PATH) as Texture2D
+    if texture==null:
+        var raw:=CRATE_DIRT_RAW if FileAccess.file_exists(CRATE_DIRT_RAW) else CRATE_DIRT_PATH
+        var image:=Image.new()
+        if FileAccess.file_exists(raw) and image.load_png_from_buffer(FileAccess.get_file_as_bytes(raw))==OK:
+            image.generate_mipmaps()
+            texture=ImageTexture.create_from_image(image)
+    _native_textures["crate_dirt"]=texture
+    return texture
+
+func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool,crate_dirt:bool=false)->ShaderMaterial:
+    if original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or original.albedo_color.a<.999:
         return null
     if original.no_depth_test or original.normal_enabled or original.refraction_enabled or original.billboard_mode!=BaseMaterial3D.BILLBOARD_DISABLED:
         return null
-    var key:Vector3i=Vector3i(original.get_instance_id(),int(flat_faces),int(machine))
+    var key:Vector3i=Vector3i(original.get_instance_id(),int(flat_faces)+2*int(crate_dirt),int(machine))
     if _native_materials.has(key):return _native_materials[key]
     if not _native_textures.has("white"):
         var white:=Image.create(1,1,false,Image.FORMAT_RGB8)
@@ -124,11 +134,13 @@ func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool)->ShaderMa
         var black:=Image.create(1,1,false,Image.FORMAT_RGB8)
         black.fill(Color.BLACK)
         _native_textures["black"]=ImageTexture.create_from_image(black)
-    var style:=Vector2i(original.cull_mode,int(original.texture_repeat))
+    var preserve_unlit:=original.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED
+    var style:=Vector3i(original.cull_mode,int(original.texture_repeat),int(preserve_unlit))
     if not _native_shaders.has(style):
         var cull:Array[String]=["cull_back","cull_front","cull_disabled"]
         var sh:=Shader.new()
         sh.code=NativeCel.code.replace("cull_back",cull[style.x]).replace("repeat_enable","repeat_enable" if style.y else "repeat_disable")
+        if preserve_unlit:sh.code=sh.code.replace("diffuse_burley, specular_schlick_ggx,","unshaded,")
         _native_shaders[style]=sh
     var out:=ShaderMaterial.new()
     out.shader=_native_shaders[style]
@@ -145,6 +157,11 @@ func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool)->ShaderMa
     out.set_shader_parameter("face_flat",flat_faces)
     out.set_shader_parameter("opening_iron",machine)
     out.set_shader_parameter("has_emission",original.emission_enabled)
+    if crate_dirt:
+        var dirt:=_crate_dirt_texture()
+        if dirt:
+            out.set_shader_parameter("crate_dirt_mask",dirt)
+            out.set_shader_parameter("opening_crate_dirt",true)
     if original.emission_enabled:
         var add:bool=original.emission_operator==BaseMaterial3D.EMISSION_OP_ADD
         out.set_shader_parameter("emission_add",add)
@@ -154,49 +171,42 @@ func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool)->ShaderMa
     _native_materials[key]=out
     return out
 
-func _world_npr(original:ShaderMaterial)->ShaderMaterial:
-    if _world_materials.has(original):return _world_materials[original]
-    var sh:=original.shader
-    if not sh or not sh.code.contains("sera_world_cel(pigment, world_n,"):return null
-    if not _world_shaders.has(sh):
-        var out:=Shader.new()
-        out.code=sh.code.replace("void fragment() {",DECL+"void fragment() {").replace(
-            "ROUGHNESS = source_roughness;", """
-    float key = dot(world_n, normalize(vec3(-0.53,0.70,0.46)));
-    vec3 bands = mix(vec3(0.69,0.75,0.81), vec3(0.92,0.96,1.00), smoothstep(-0.18,-0.10,key));
-    bands = mix(bands, vec3(1.12,1.08,1.025), smoothstep(0.30,0.39,key));
-    ALBEDO *= mix(vec3(1.0), bands, 0.83 * opening_light_mix * sera_cel_strength);
-    ROUGHNESS = mix(source_roughness, 0.94, opening_light_mix * 0.8);""")
-        _world_shaders[sh]=out
-    var mat:=original.duplicate() as ShaderMaterial
-    mat.shader=_world_shaders[sh]
-    for prop:Dictionary in original.get_property_list():
-        var n:=str(prop.name)
-        if not n.begins_with("shader_parameter/"):continue
-        var param:=n.trim_prefix("shader_parameter/")
-        var value:Variant=original.get_shader_parameter(param)
-        if value!=null:mat.set_shader_parameter(param,value)
-    _world_materials[original]=mat
-    return mat
+func _remember_opaque_fx()->void:
+    _opaque_fx.clear()
+    # Several sparks are box meshes with opaque materials. Their light,
+    # masks, and shared materials are effects, not solid painted metal.
+    var art:=get_parent()
+    for key in ["sparks","spatters","flares","loose_arc","bad_air","haze","live_diode"]:
+        for fx:Node3D in art.get(key):
+            if is_instance_valid(fx):_opaque_fx[fx.get_instance_id()]=true
+    for key in ["sorter_strip","sweep","strip","arc_pin","flash_mark"]:
+        var fx:=art.get(key) as Node3D
+        if is_instance_valid(fx):_opaque_fx[fx.get_instance_id()]=true
+
+func set_scene_tone(tone:Vector3)->void:
+    if _scene_tone.is_equal_approx(tone):return
+    _scene_tone=tone
+    for mat:ShaderMaterial in _materials.values():
+        mat.set_shader_parameter("opening_scene_tone",tone)
 
 func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false)->void:
     if not is_instance_valid(root):return
     for p:GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
         if not (p is MeshInstance3D or p is MultiMeshInstance3D):continue
+        if _opaque_fx.has(p.get_instance_id()) or p.name.begins_with("R313_Spark_") or p.name==&"LightBar" or str(p.name).ends_with("_Amber_Core"):continue
         if p is MeshInstance3D and (not p.mesh or p.mesh is QuadMesh or p.mesh is ImmediateMesh):continue
         var overridden:bool=p.material_override!=null or p is MultiMeshInstance3D
         for i:int in (1 if overridden else p.mesh.get_surface_count()):
             var material:Material=p.material_override if overridden else p.get_active_material(i)
             var replacement:ShaderMaterial
-            if material is StandardMaterial3D:replacement=_native(material,flat_faces,machine)
-            elif material is ShaderMaterial:replacement=_world_npr(material)
+            if material is StandardMaterial3D:
+                var crate_dirt:bool=flat_faces and p.name in CRATE_PAINT_NODES and material.resource_name=="CRATE_Enamel"
+                replacement=_native(material,flat_faces,machine,crate_dirt)
             if not replacement:continue
             var prior:Material=p.material_override if overridden else p.get_surface_override_material(i)
             if overridden:p.material_override=replacement
             else:p.set_surface_override_material(i,replacement)
             _slots.append([p,-1 if overridden else i,prior,replacement])
-            if flat_faces and p.get_meta("opening_crate_oxide",false):
-                replacement.set_shader_parameter("opening_crate_oxide",1.)
             if flat_faces:
                 _flat_slots+=1
                 if material is StandardMaterial3D and p.name=="CRATE_Shell" and replacement not in _crate_enamel:
@@ -212,6 +222,8 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
     _crate_relief=-1.
     _flat_slots=0
     _world_slots=0
+    _remember_opaque_fx()
+    _cover(cast.rig)
     _cover(cast.partner,true)
     _cover(cast.salvage,false,true)
     _cover(stage)
@@ -273,7 +285,7 @@ func sample(t:float,after:bool)->float:
             local.set_shader_parameter("opening_white_relief",_crate_relief)
     if not is_equal_approx(next,_mix):
         _mix=next
-        for bank:Dictionary in [_materials,_native_materials,_world_materials]:
+        for bank:Dictionary in [_materials,_native_materials]:
             for local:ShaderMaterial in bank.values():local.set_shader_parameter("opening_light_mix",_mix)
         _write_ink()
     return next
@@ -338,7 +350,8 @@ func leave()->void:
     _materials.clear()
     _native_materials.clear()
     _crate_enamel.clear()
-    _world_materials.clear()
+    _opaque_fx.clear()
+    _scene_tone=Vector3.ONE
     _camera=null
 
 func _exit_tree()->void:

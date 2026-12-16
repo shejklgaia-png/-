@@ -17,6 +17,8 @@ var cylinders:Array[MeshInstance3D]=[]
 var live_diode:Array[MeshInstance3D]=[]
 var pursuit_stage=preload("res://opening/cinema/chase_stage.gd").new()
 var grade:=LightPass.new()
+const MiddleTone=preload("res://opening/cinema/middle_shot_tone.gd")
+var arrival_photo=preload("res://opening/cinema/arrival_photography.gd").new()
 var env: Environment
 var key: DirectionalLight3D
 var world: WorldEnvironment
@@ -460,29 +462,18 @@ func _sheet(root:Node3D,outline:Array,rear:float,face:float,tone:int)->void:
     _mesh(root,st.commit(),Vector3.ZERO,Vector3.ONE,mat)
 
 func _torn_back()->void:
+    # The film body now owns the real torn, dented metal edge and cracks.
+    # Keep the existing inner switchgear and copper, recessed behind it;
+    # no silhouette foil or painted bridge covering the aperture.
     var g:=raw_slot
-    # Broken central well, outer spine and two torn layers. Lowest
-    # surviving lips deliberately sit inside the new cover's back face.
-    _sheet(g,[[-106,-86],[48,-86],[83,-69],[98,-13],[89,47],[76,68],[-23,95],[-102,85]],-.109,-.089,0)
-    _sheet(g,[[-89,-72],[26,-72],[85,-44],[84,31],[42,64],[-64,70],[-82,53]],-.086,-.082,12)
-    _sheet(g,[[-80,-63],[38,-55],[78,-39],[55,33],[27,57],[-67,54]],-.080,-.076,0)
-    _sheet(g,[[-111,86],[-63,117],[-35,89],[-11,97],[21,75],[-23,79],[-38,69],[-88,72],[-88,52],[-81,28],[-93,12],[-83,-22],[-103,-38]],-.071,-.003,14)
-    _sheet(g,[[-102,79],[-64,99],[-47,93],[-65,92],[-88,77],[-93,40],[-103,33]],-.004,-.001,10)
-    _sheet(g,[[-101,-27],[-89,-42],[-78,-72],[-29,-73],[-38,-90],[-83,-104],[-110,-76]],-.066,-.002,2)
-    _sheet(g,[[52,64],[70,77],[76,101],[102,72],[107,19],[92,2],[99,-46],[73,-70],[34,-78],[40,-57],[81,-58],[79,4],[64,28],[65,45]],-.066,-.002,14)
-    _sheet(g,[[79,6],[85,38],[71,61],[62,45],[67,20]],-.022,-.003,10)
-    _box(g,Vector3(-.013,-.01,-.048),Vector3(.075,.074,.011),1)
-    for x in [-.038,-.017,.004]:
-        _box(g,Vector3(x,.001,-.052),Vector3(.011,.064,.008),9,Vector3(0.,0.,.08))
-    for j in 2:
-        _pipe(g,Vector3(-.067,.052-.014*j,-.013),Vector3(-.011,.037-.009*j,-.009),.008,10 if j else 8)
-        _pipe(g,Vector3(.021,.042-.014*j,-.011),Vector3(.049,.003-.010*j,-.009),.009,13)
-        _pipe(g,Vector3(.046,.007-.010*j,-.009),Vector3(.026,-.016-.026*j,-.012),.007,3)
-    # Clear the metal backer at the upper corner, not just the painted face.
-    for local in [Vector3(-.09555,.066,.003),Vector3(.086,-.062,.002),Vector3(-.092,-.074,.004)]:
-        _disc_at(g,local,Vector3(.018,.009,.018),8).rotation.x=PI*.5
-    _sheet(g,[[-78,75],[-58,103],[-34,119],[-42,92],[-25,79]],-.035,.012,8)
-    _sheet(g,[[45,-65],[52,-75],[81,-72],[69,-64]],-.009,.004,3)
+    _sheet(g,[[-77,-60],[60,-63],[74,-34],[55,49],[-65,58],[-82,31]],-.186,-.159,0)
+    _box(g,Vector3(-.016,-.014,-.125),Vector3(.051,.046,.008),1)
+    for x in [-.032,-.015,.003]:
+        _box(g,Vector3(x,-.008,-.117),Vector3(.006,.033,.007),2,Vector3(0.,0.,.08))
+    _pipe(g,Vector3(-.066,.025,-.092),Vector3(-.027,.016,-.077),.0044,3)
+    _pipe(g,Vector3(-.027,.016,-.077),Vector3(-.010,-.007,-.094),.0044,3)
+    _pipe(g,Vector3(.048,-.037,-.096),Vector3(.014,-.022,-.082),.0040,3)
+    _pipe(g,Vector3(.014,-.022,-.082),Vector3(-.008,-.014,-.115),.0040,2)
 
 func _setpieces() -> void:
     _refuge()
@@ -849,6 +840,7 @@ func setup(c,options: Dictionary) -> void:
     for tone in ["854226","c5703b","b0afa2","307f87","382b27","945031","739092","78cded","ecc07c"]:
         mats.append(_surface(Color(tone)))
     _lighting(options)
+    arrival_photo.mount(pieces)
     _station()
     _setpieces()
     get_parent().journey.set_up(self)
@@ -1808,7 +1800,11 @@ func sample(t: float,after: bool) -> void:
     rig_shade.visible=t>42. and t<47.79
     rig_shade.global_position=Vector3(-.35,S.FLOOR+.009,-17.+S.edge(t,42.,45.62)*6.3)
     _light(t,film_weight)
-    tread_bounce.visible=cut=="09A"
+    var shot_tone:Vector3=arrival_photo.sample(cut,key if _owned_key else null,env if _owned_env else null,lamp)
+    grade.set_scene_tone(shot_tone * MiddleTone.at(cut))
+    # Fixed wet-scrap reflection anticipates the right track contact.
+    tread_bounce.visible=cut in ["08D","09A"]
+    tread_bounce.light_energy=lerpf(.24,.41,S.edge(display,58.361,59.81)) if cut=="08D" else .64
     _scan(t)
     _weld(t)
     field_repair.sample(t,self)
@@ -1825,6 +1821,7 @@ func release_for_battle() -> void:
     _ignition_at(S.END)
     grade.leave()
     _light(S.END,0.)
+    arrival_photo.sample("",key if _owned_key else null,env if _owned_env else null,lamp)
     pieces.hide()
 
 # The actors' shelter remains one addressable prop, not a second crash set.

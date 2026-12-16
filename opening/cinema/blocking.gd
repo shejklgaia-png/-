@@ -887,8 +887,8 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         fov=47.
     if key[2]=="03F":
         eye=Vector3(-1.983,.686,-12.200)
-        aim=Vector3(-1.166,.443,-11.526)
-        fov=44.
+        aim=Vector3(-1.234,.430,-11.455)
+        fov=45.3
     if key[2] == "04B":
         # Start on the exposed surface. Keep the resting tool below frame
         # until the latch seats and R2 deliberately opens the clamp.

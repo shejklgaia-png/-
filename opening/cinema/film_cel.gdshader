@@ -17,9 +17,10 @@ uniform bool face_flat = false;
 uniform float opening_light_mix = 0.0;
 uniform float opening_sun = 0.0;
 uniform bool opening_iron = false;
-uniform float opening_crate_oxide = 0.0;
+uniform bool opening_crate_dirt = false;
+uniform sampler2D crate_dirt_mask : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float opening_white_relief = 0.0;
-global uniform float sera_cel_strength;
+#include "res://shaders/sera_armor_cel.gdshaderinc"
 
 void fragment() {
     vec2 coords = UV * uv_scale + uv_offset;
@@ -27,22 +28,28 @@ void fragment() {
     if (vertex_color) {
         base *= COLOR.rgb;
     }
-    if (opening_crate_oxide > 0.001 && !has_emission) {
-        // Fixed UV islands; no camera- or time-dependent weather stamps.
-        vec2 uv = coords;
-        vec2 pc=floor(uv*102.0);
-        vec2 f=fract(uv*102.0);
-        float n00=fract(sin(dot(pc,vec2(27.11,49.73)))*43758.5453);
-        float n10=fract(sin(dot(pc+vec2(1,0),vec2(27.11,49.73)))*43758.5453);
-        float n01=fract(sin(dot(pc+vec2(0,1),vec2(27.11,49.73)))*43758.5453);
-        float n11=fract(sin(dot(pc+vec2(1,1),vec2(27.11,49.73)))*43758.5453);
-        vec2 s=smoothstep(vec2(0),vec2(1),f);
-        float crust=mix(mix(n00,n10,s.x),mix(n01,n11,s.x),s.y);
-        float broad=.5+.5*sin(65.0*uv.x+4.0*sin(46.0*uv.y)+2.0*cos(70.0*uv.x+23.0*uv.y));
-        float oxide=smoothstep(.60,.87,crust*.72+broad*.28);
-        float lightness=dot(base,vec3(.2126,.7152,.0722));
-        vec3 rust=mix(vec3(.10,.056,.035),vec3(.29,.136,.076),smoothstep(.24,.74,lightness));
-        base=mix(base,rust,opening_crate_oxide*oxide*.70);
+    vec3 original_pigment = base;
+    vec3 own_emission = vec3(0.0);
+    if (has_emission) {
+        vec3 e = texture(source_emission_tex, coords).rgb;
+        own_emission = (emission_add ? source_emission + e : source_emission * e) * source_emission_energy;
+        EMISSION = own_emission;
+    }
+    if (opening_crate_dirt) {
+        // A real RGB atlas mapped to R2 bind UV. Never move dirt with the
+        // camera, polygon normal changes, tread spin, or rain intensity.
+        vec3 deposits = texture(crate_dirt_mask, UV).rgb;
+        float optics = smoothstep(0.006,0.030,max(own_emission.r,max(own_emission.g,own_emission.b)));
+        // Keep dark/off cyan optics and industrial yellow enamel recognizable.
+        float cyan = smoothstep(0.019,0.072,min(base.g,base.b)-base.r);
+        float amber = smoothstep(0.04,0.21,base.r-base.b) * smoothstep(0.025,0.085,base.g-base.b);
+        float usable = (1.0-optics) * (1.0-cyan);
+        vec3 dirt = mix(vec3(0.094,0.106,0.12),base*vec3(0.52,0.56,0.62),0.36);
+        base = mix(base,dirt,deposits.r*usable*(1.0-0.75*amber)*0.95);
+        vec3 iron_oxide = mix(vec3(0.14,0.046,0.020),vec3(0.38,0.146,0.058),
+                             smoothstep(0.28,0.82,deposits.g));
+        base = mix(base,iron_oxide,deposits.g*usable*(1.0-0.66*amber)*0.97);
+        base = mix(base,vec3(0.21,0.20,0.186),deposits.b*usable*(1.0-0.70*amber)*0.46);
     }
     float amount = opening_light_mix * sera_cel_strength;
     if (face_flat) {
@@ -57,40 +64,29 @@ void fragment() {
         }
     }
     vec3 w = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-    float key = dot(w, normalize(vec3(-0.53, 0.70, 0.46)));
-    float fill = smoothstep(-0.19,-0.11,key);
-    float top = smoothstep(0.30,0.37,key);
-    vec3 three_band = base * mix(vec3(0.60,0.68,0.77),vec3(0.88,0.91,0.95),fill);
-    three_band = mix(three_band, base * vec3(1.035,1.01,0.975),top);
-    if (face_flat) { three_band *= 1.0 - 0.11 * smoothstep(0.51,0.90,dot(base,vec3(0.2126,0.7152,0.0722))); }
-    ALBEDO = mix(base,three_band,amount * (face_flat ? 1.0 : 0.77));
-    if (opening_sun > 0.0001 && !has_emission) {
-        float sunny = smoothstep(0.02,0.34,dot(w,normalize(vec3(-0.496,0.616,0.612))));
-        ALBEDO *= mix(vec3(1.0),mix(vec3(0.77,0.83,0.94),vec3(1.05,1.025,0.99),sunny),opening_sun);
-        if (opening_iron) {
-            float h = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).y;
-            vec3 steel = mix(vec3(1.09,1.045,0.985),vec3(0.325,0.387,0.475),smoothstep(0.24,4.16,h));
-            ALBEDO *= mix(vec3(1.0),steel,opening_sun);
-        }
-    }
-    vec3 own_emission = vec3(0.0);
-    if (has_emission) {
-        vec3 e = texture(source_emission_tex, coords).rgb;
-        own_emission = (emission_add ? source_emission + e : source_emission * e) * source_emission_energy;
-        EMISSION = own_emission;
+    // The actual gameplay shader functions, not a second cinematic ramp.
+    // Imported textures/vertex paint feed the same pigment input as the game.
+    if (face_flat || opening_iron) {
+        float gloss = mix(0.60,1.30,1.0-source_roughness);
+        ALBEDO = sera_armor_cel(base, normalize(NORMAL), source_metallic, gloss, 1.0, false);
+        // The imported enamel still receives native scene light. A small
+        // uniform exposure match prevents the canopy from double-darkening it.
+        if (face_flat) { ALBEDO *= 1.08; }
+    } else {
+        ALBEDO = sera_world_cel(base, w, 0.60, 0.24);
     }
     if (opening_white_relief > 0.0001) {
         // Only the filmed R2 enamel receives this headroom; use the
         // original pigment to leave warning paint and dark trim alone.
-        float chroma = max(base.r,max(base.g,base.b)) - min(base.r,min(base.g,base.b));
-        float value = dot(base,vec3(0.2126,0.7152,0.0722));
+        float chroma = max(original_pigment.r,max(original_pigment.g,original_pigment.b)) - min(original_pigment.r,min(original_pigment.g,original_pigment.b));
+        float value = dot(original_pigment,vec3(0.2126,0.7152,0.0722));
         float enamel = smoothstep(0.56,0.88,value) * (1.0 - smoothstep(0.10,0.25,chroma));
         // The shell atlas includes emissive pixels. Preserve those
         // independently rather than excluding the whole painted shell.
         float optic = smoothstep(0.014,0.11,max(own_emission.r,max(own_emission.g,own_emission.b)));
         ALBEDO *= 1.0 - opening_white_relief * enamel * (1.0-optic);
     }
-    ROUGHNESS = mix(source_roughness,1.0,amount);
-    METALLIC = mix(source_metallic,0.0,amount);
-    SPECULAR = mix(source_specular,0.0,amount * (face_flat ? 1.0 : 0.78));
+    ROUGHNESS = mix(source_roughness,1.0,amount * (face_flat ? 0.75 : 0.35));
+    METALLIC = source_metallic;
+    SPECULAR = mix(source_specular,0.0,amount * (face_flat ? 0.85 : 0.40));
 }
