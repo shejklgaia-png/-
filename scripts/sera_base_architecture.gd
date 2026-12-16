@@ -78,8 +78,9 @@ class Batch:
     # Opt in only from known architectural/worksite builders. All other
     # shared Batch users preserve their original construction behavior.
     var bake_render_model: bool = false
-    # Only resolve lightweight geometry at draw time. Keep every source
-    # bucket, index, motion track and visible-ID role intact.
+    # Set only on the outdoor scene. Source models for close-ups keep
+    # their authored detail. Never remove slots from an assembled batch.
+    var outdoor: bool = false
     var yard_detail: bool = false
     var rod_sides: int = 8
 
@@ -94,6 +95,32 @@ class Batch:
         # keep their generated triangle topology instead of cube fallbacks.
         if hard_edges and kind in ["bevel", "tube"]:
             resolved_kind = "cube"
+        if outdoor:
+            var dimensions := basis.get_scale().abs() * detail_scale
+            var face := maxf(dimensions.x * dimensions.z,
+                maxf(dimensions.y * dimensions.z, dimensions.y * dimensions.x))
+            var moving := motion_names.has(feature)
+            # Keep complete animation groups and their original slot order.
+            # Omit secondary yard fittings before allocating a material,
+            # outline index, or motion reference. Sizes are in square metres.
+            if not moving:
+                if not outline_enabled:
+                    if face < (0.074 if host.name == "SalvageMeshes" else 0.155):
+                        return
+                elif feature in ["FreshFootAnchor", "FreshCollectorConveyorAxleCap",
+                        "LabPrintMountBolt", "CollectorCraneBearingFastener",
+                        "FreshStoragePalletStop", "FreshSmelterGrateMount"]:
+                    return
+            # Keep large edge breaks at the entrance; small cases use the
+            # same bounds with a flat lid. Preserve bucket keys for motion.
+            if resolved_kind in ["cargo_case", "tray", "deck"] or (
+                    resolved_kind in ["bevel", "nexus_shallow_bevel"] and dimensions[dimensions.max_axis_index()] < 2.2):
+                resolved_kind = "cube"
+            if not moving and resolved_kind == "cube" and basis.y.normalized().y > 0.9999:
+                if dimensions.y < 0.06 and dimensions.y < minf(dimensions.x,dimensions.z) * 0.45:
+                    resolved_kind = "lid"
+                else:
+                    resolved_kind = "shell"
         var key: String = resolved_kind + "|" + tint
         if not entries.has(key):
             entries[key] = []
@@ -231,7 +258,7 @@ class Batch:
         dependencies.append_array(textures)
         var slot := "model" + str(host.get_path()).sha256_text().substr(0,24)
         return StaticBake.cache_path(slot, dependencies,
-            [String(host.name), entries, outline_entries, motion_indices, features, motion_names, yard_detail, rod_sides])
+            [String(host.name), entries, outline_entries, motion_indices, features, motion_names, outdoor, yard_detail, rod_sides])
 
     func _restore_render_bake(path: String) -> bool:
         var baked := StaticBake.load_scene(path, String(host.name))
@@ -314,6 +341,20 @@ class Batch:
             var mesh: Mesh
             if polygon_meshes.has(geometry):
                 mesh = polygon_meshes[geometry]
+            elif outdoor and geometry in ["shell","lid","face","rear"]:
+                mesh = BasePolygon.box_faces(geometry)
+            elif outdoor and geometry == "louver":
+                mesh = BasePolygon.make("base_louver")
+            elif outdoor and geometry == "octagonal_slew":
+                mesh = BasePolygon.make("base_pin")
+            elif outdoor and geometry == "drum":
+                mesh = BasePolygon.make("base_hub")
+            elif outdoor and geometry == "gear":
+                mesh = BasePolygon.make("base_gear")
+            elif outdoor and geometry == "vent_stack":
+                mesh = BasePolygon.make("base_stack")
+            elif outdoor and geometry == "tube":
+                mesh = BasePolygon.yard_rod(5)
             elif yard_detail and geometry == "tube":
                 mesh = BasePolygon.yard_rod(rod_sides)
             elif geometry == "tube":
@@ -408,7 +449,7 @@ class Batch:
             # previously multiplied its tint + texture by additional vertex
             # paint; disable that extra darkening only on this building.
             var has_vertex_colors: bool = (
-                geometry != "cube" and geometry != "tube")
+                geometry not in ["cube", "tube", "shell", "lid", "face", "rear"])
             # All authored BASE buildings must receive their real local lamps.
             # Their procedural vertex tones can otherwise multiply near-black.
             var authored_facility: bool = host.name in [
@@ -564,6 +605,7 @@ static func build_nexus(parent: Node3D, budget: Variant = null,
     parent.add_child(node)
     var g := Batch.new(node)
     g.bake_render_model = include_clutter
+    g.outdoor = include_clutter
     g.yard_detail = include_clutter
     g.yaw = facility_yaw_radians("NEXUS")
     g.motion_names = BaseFacilityMotion.MOTION_FEATURES["NEXUS"].duplicate()
@@ -1155,8 +1197,8 @@ static func build_facility(parent: Node3D, key: String, budget: Variant = null,
     parent.add_child(node)
     var g := Batch.new(node)
     g.bake_render_model = include_clutter
-    # The generator's bright ribs sit directly over its hollow sleeve.
-    # Retain the original stepped profiles and spacing on this machine.
+    g.outdoor = include_clutter
+    # Resolve the outdoor profile independently of the archive mesh.
     g.yard_detail = include_clutter and key != "GENERATOR"
     g.hard_edges = true
     g.motion_names = BaseFacilityMotion.animated_features_for(key)

@@ -172,9 +172,7 @@ static func _aligned_panel(rect: Rect2,template: Dictionary,radius: int,step: fl
     panel["cells"] = Rect2(rect.position/step+Vector2.ONE*(float(radius)+0.5),rect.size/step)
     return panel
 
-static func generate_aligned(radius: int,step: float,sites: Array[Dictionary]) -> Array[Dictionary]:
-    if sites.is_empty():
-        return generate(radius,step)
+static func site_panels(radius: int, step: float, sites: Array[Dictionary]) -> Array[Dictionary]:
     var extent: float = (float(radius)+0.5)*step
     var bounds := Rect2(-Vector2.ONE*extent,Vector2.ONE*extent*2.0)
     var reserved: Array[Rect2] = []
@@ -199,6 +197,17 @@ static func generate_aligned(radius: int,step: float,sites: Array[Dictionary]) -
             if minf(piece.size.x,piece.size.y)<=GAP:
                 continue
             output.append(_aligned_panel(piece,{"tint":5,"style":sites.size(),"site":str(site["id"])},radius,step))
+    return output
+
+static func generate_aligned(radius: int,step: float,sites: Array[Dictionary]) -> Array[Dictionary]:
+    if sites.is_empty():
+        return generate(radius,step)
+    var output := site_panels(radius, step, sites)
+    var reserved: Array[Rect2] = []
+    for site in sites:
+        var span: Vector2 = site["minimum"]
+        var at: Vector2 = site["at"]
+        reserved.append(Rect2(at - span * 0.5, span))
     var envelope: Rect2 = reserved.front() if not reserved.is_empty() else Rect2()
     for prior in reserved:
         envelope = envelope.merge(prior)

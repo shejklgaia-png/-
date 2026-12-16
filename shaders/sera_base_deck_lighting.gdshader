@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_opaque;
 uniform sampler2D source_texture : source_color, filter_nearest, repeat_disable;
 uniform sampler2D relief_sheet : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D baked_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_baked_sheet = false;
 uniform bool panel_top = false;
 uniform vec4 source_tint : source_color = vec4(1.0);
 uniform vec2 texture_uv_scale = vec2(1.0);
@@ -22,12 +24,17 @@ void vertex() {
 }
 
 void fragment() {
-    vec3 authored = texture(source_texture,
-        UV * texture_uv_scale + texture_uv_offset).rgb *
-        source_tint.rgb * COLOR.rgb;
-    if (panel_top) {
-        vec4 detail = texture(relief_sheet, UV2);
-        authored = mix(authored, detail.rgb, detail.a);
+    vec3 authored;
+    if (use_baked_sheet) {
+        authored = texture(baked_sheet, UV).rgb;
+    } else {
+        authored = texture(source_texture,
+            UV * texture_uv_scale + texture_uv_offset).rgb *
+            source_tint.rgb * COLOR.rgb;
+        if (panel_top) {
+            vec4 detail = texture(relief_sheet, UV2);
+            authored = mix(authored, detail.rgb, detail.a);
+        }
     }
     // Derive one geometric normal per rasterized triangle, rather than
     // interpolating vertex normals. Orient it to the authored facing side.

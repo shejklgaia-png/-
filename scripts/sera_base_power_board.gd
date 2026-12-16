@@ -11,8 +11,12 @@ const CELL_PITCH: float = 1.024
 const TILE_WIDTH: float = 0.936
 const BOARD_CENTER: Vector3 = Vector3(35.5, 0.0, -20.0)
 const GENERATOR_ORIGIN: Vector3 = Vector3(8.85, 0.0, -1.65)
+# Electrical clearance and placement use the original uniform path samples.
 const CABLE_SEGMENTS: int = 48
-const TUBE_SIDES: int = 8
+# Four pieces of FixedLayout.board_point. The straight ramp needs just
+# its endpoints. Keep all three joins at the exact authored positions.
+const CABLE_STEPS := [5, 1, 9, 9]
+const TUBE_SIDES: int = 4
 const CAMERA_SIZE: float = 33.0
 
 
@@ -40,9 +44,13 @@ static func _box(parent: Node3D, name: String, at: Vector3,
         size: Vector3, color: Color, luminous: bool = false) -> void:
     var item := MeshInstance3D.new()
     item.name = name
-    var box := BoxMesh.new()
-    box.size = size
-    item.mesh = box
+    if name == "GridFoundation":
+        item.mesh = preload("res://scripts/sera_base_polygon_meshes.gd").box_faces("shell")
+        item.scale = size
+    else:
+        var box := BoxMesh.new()
+        box.size = size
+        item.mesh = box
     item.material_override = _metal(color, luminous)
     item.position = at
     parent.add_child(item)
@@ -50,28 +58,33 @@ static func _box(parent: Node3D, name: String, at: Vector3,
 
 static func _tube(parent: Node3D, name: String, radius: float,
         color: Color, y_offset: float = 0.0, luminous: bool = false) -> void:
-    # One indexed 8-sided tube / 48 segments = one mesh, not 48 nodes.
+    # Only the upper half of each run is visible from BASE and GRID.
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
     var indices := PackedInt32Array()
-    for row in range(CABLE_SEGMENTS + 1):
-        var t: float = float(row) / float(CABLE_SEGMENTS)
+    var samples := PackedFloat32Array([0.0])
+    for piece in range(CABLE_STEPS.size()):
+        var steps: int = CABLE_STEPS[piece]
+        for i in range(1, steps + 1):
+            samples.append((float(piece) + float(i) / steps) / CABLE_STEPS.size())
+    var stride := (TUBE_SIDES >> 1) + 1
+    for t in samples:
         var point: Vector3 = cable_point(t) + Vector3.UP * y_offset
         var before: Vector3 = cable_point(maxf(0.0, t - 0.005))
         var after: Vector3 = cable_point(minf(1.0, t + 0.005))
         var tangent: Vector3 = (after - before).normalized()
         var across: Vector3 = tangent.cross(Vector3.UP).normalized()
-        for side in range(TUBE_SIDES):
+        for side in range(stride):
             var theta: float = float(side) / float(TUBE_SIDES) * TAU
             var normal: Vector3 = across * cos(theta) + Vector3.UP * sin(theta)
             vertices.append(point + normal * radius)
             normals.append(normal)
-    for row in range(CABLE_SEGMENTS):
-        for side in range(TUBE_SIDES):
-            var a: int = row * TUBE_SIDES + side
-            var b: int = row * TUBE_SIDES + (side + 1) % TUBE_SIDES
-            var c: int = a + TUBE_SIDES
-            var d: int = b + TUBE_SIDES
+    for row in range(samples.size() - 1):
+        for side in range(stride - 1):
+            var a: int = row * stride + side
+            var b: int = a + 1
+            var c: int = a + stride
+            var d: int = b + stride
             indices.append_array(PackedInt32Array([a, b, c, b, d, c]))
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
@@ -109,10 +122,10 @@ static func rebuild_preview_cells(stage: Node3D, side: int) -> bool:
 
 
 static func _cells(parent: Node3D, side: int = GRID_SIDE) -> void:
-    var tile_mesh := BoxMesh.new()
+    var tile_mesh := PlaneMesh.new()
     var width := tile_width_for(side)
     var pitch := pitch_for(side)
-    tile_mesh.size = Vector3(width, 0.085, width)
+    tile_mesh.size = Vector2(width, width)
     for shade in range(2):
         var groups := MultiMesh.new()
         groups.transform_format = MultiMesh.TRANSFORM_3D
@@ -125,7 +138,7 @@ static func _cells(parent: Node3D, side: int = GRID_SIDE) -> void:
                     continue
                 var offset := Vector3(
                     (float(x) - (side - 1) * 0.5) * pitch,
-                    0.38, (float(z) - (side - 1) * 0.5) * pitch)
+                    0.4225, (float(z) - (side - 1) * 0.5) * pitch)
                 groups.set_instance_transform(index,
                     Transform3D(Basis.IDENTITY, BOARD_CENTER + offset))
                 index += 1

@@ -290,17 +290,21 @@ static func _beam(st: SurfaceTool, minimum: Vector3,
     _quad(st, Vector3(l.x,l.y,l.z), Vector3(l.x,l.y,r.z),
         Vector3(l.x,r.y,r.z), Vector3(l.x,r.y,l.z), Vector3.LEFT)
 
-static func _louver(st: SurfaceTool) -> void:
+static func _louver(st: SurfaceTool, compact: bool = false) -> void:
     # A recessed OPEN housing: exterior frame and five raised sloped blades,
     # all in one cached ArrayMesh, with no overlapping solid rear cube.
-    _beam(st, Vector3(-0.5,-0.5,0.06),
-        Vector3(-0.36,0.5,0.48))
-    _beam(st, Vector3(0.36,-0.5,0.06),
-        Vector3(0.5,0.5,0.48))
-    _beam(st, Vector3(-0.36,0.36,0.08),
-        Vector3(0.36,0.5,0.48))
-    _beam(st, Vector3(-0.36,-0.5,0.08),
-        Vector3(0.36,-0.36,0.48))
+    if compact:
+        _quad(st, Vector3(-0.5,-0.5,0.06),Vector3(0.5,-0.5,0.06),
+            Vector3(0.5,0.5,0.06),Vector3(-0.5,0.5,0.06),Vector3.BACK)
+    else:
+        _beam(st, Vector3(-0.5,-0.5,0.06),
+            Vector3(-0.36,0.5,0.48))
+        _beam(st, Vector3(0.36,-0.5,0.06),
+            Vector3(0.5,0.5,0.48))
+        _beam(st, Vector3(-0.36,0.36,0.08),
+            Vector3(0.36,0.5,0.48))
+        _beam(st, Vector3(-0.36,-0.5,0.08),
+            Vector3(0.36,-0.36,0.48))
     for slot in range(5):
         var y: float = -0.30 + float(slot) * 0.15
         # The protruding lower lip catches a highlight at isometric view.
@@ -350,7 +354,7 @@ static func _reinforced_tray(st: SurfaceTool) -> void:
             Vector3(x + 0.033, -0.25, 0.41))
 
 
-static func _vent_stack(st: SurfaceTool, segments: int = 16) -> void:
+static func _vent_stack(st: SurfaceTool, segments: int = 16, compact: bool = false) -> void:
     # Keep both collars and the visible hollow bore at each detail level.
     for i in range(segments):
         var a: float = TAU * float(i) / float(segments)
@@ -368,6 +372,8 @@ static func _vent_stack(st: SurfaceTool, segments: int = 16) -> void:
         _quad(st, o0, o1, o2, o3, outward)
         _quad(st, h1, h0, h3, h2, -outward)
         _quad(st, h3, o3, o2, h2, Vector3.UP)
+        if compact:
+            continue  # Open bore, top lip and walls for the overhead camera.
         _quad(st, o0, h0, h1, o1, Vector3.DOWN)
         for band in [Vector2(-0.45, -0.36), Vector2(0.37, 0.48)]:
             var a0 := Vector3(cos(a) * 0.54, band.x, sin(a) * 0.54)
@@ -514,6 +520,48 @@ static func _compact_rod(rod: CylinderMesh) -> Mesh:
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
     return mesh
 
+# Reuse the BoxMesh UVs on upward-facing shells, deck plates and
+# flush-mounted dials. Local face selection is fixed at construction time.
+static func box_faces(kind: String) -> ArrayMesh:
+    if _mesh_cache.has(kind):
+        return _mesh_cache[kind] as ArrayMesh
+    var box := BoxMesh.new()
+    box.size = Vector3.ONE
+    var arrays := box.surface_get_arrays(0)
+    var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+    var selected := PackedInt32Array()
+    for index in arrays[Mesh.ARRAY_INDEX]:
+        var n := normals[index]
+        if ((kind == "shell" and n.y > -0.9) or
+                (kind == "lid" and n.y > 0.9) or
+                (kind == "face" and n.z > 0.9) or
+                (kind == "rear" and n.z < -0.9)):
+            selected.append(index)
+    # Compact all attributes together. The chassis batch also copies the
+    # vertices, so simply trimming the index array would keep unused faces.
+    var remap := {}
+    var kept := PackedInt32Array()
+    for i in range(selected.size()):
+        var source := selected[i]
+        if not remap.has(source):
+            remap[source] = kept.size()
+            kept.append(source)
+        selected[i] = remap[source]
+    for field in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TANGENT]:
+        if arrays[field] == null:
+            continue
+        var stride := 4 if field == Mesh.ARRAY_TANGENT else 1
+        var compact: Variant = arrays[field].slice(0, 0)
+        for vertex in kept:
+            for offset in range(stride):
+                compact.append(arrays[field][vertex * stride + offset])
+        arrays[field] = compact
+    arrays[Mesh.ARRAY_INDEX] = selected
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    _mesh_cache[kind] = mesh
+    return mesh
+
 static func make(kind: String) -> ArrayMesh:
     if _mesh_cache.has(kind):
         return _mesh_cache[kind] as ArrayMesh
@@ -553,6 +601,25 @@ static func make(kind: String) -> ArrayMesh:
             _rotor(st, false)
         "gear":
             _rotor(st, true)
+        "base_louver":
+            _louver(st,true)
+        "carrier_cap":
+            # Only the outward roller face is exposed on the tread.
+            var roller: Array[Vector3] = []
+            for step in range(6):
+                var angle := TAU * float(step) / 6.0
+                roller.append(Vector3(cos(angle) * 0.5, 0, sin(angle) * 0.5))
+            _flat_cap(st, roller, Vector3.UP)
+        "base_rim":
+            _rotor(st, false, 4)
+        "base_pin":
+            _rotor(st, false, 5)
+        "base_hub":
+            _rotor(st, false, 6)
+        "base_gear":
+            _rotor(st, true, 12)
+        "base_stack":
+            _vent_stack(st, 6, true)
         "yard_gear":
             _rotor(st, true, 20)
         "yard_drum":
