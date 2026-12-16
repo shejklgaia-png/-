@@ -22,6 +22,10 @@ func present_heavy_exhibit() -> void:
 func _heavy_equipped() -> bool:
     return is_instance_valid(heavy_sword.sword) and get_equipment_selection("weapon_r") == "GS"
 
+func _heavy_stance() -> bool:
+    return (current_clip == WAIT_CLIP or current_clip in HeavySword.CLIPS
+        or current_clip in HeavySword.RETURNS) and _heavy_equipped()
+
 # v84: Render the Swordeffect board at its exact Blockbench location.
 # No additional Z offset or geometry fitting is applied in Godot.
 const BLEND_SECONDS: float = 0.16
@@ -1706,6 +1710,8 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
         return
     if wanted != JUMP_CLIP:
         wait_to_run_landing_active = false
+    if current_clip in HeavySword.CLIPS:
+        heavy_sword.stop_jets()
     # Cache the prior rendered pose for the EXIT blend only; WAIT->landing
     # bypasses this blend to display the very first landing key immediately.
     # Capture BOOST -> RUN intent BEFORE changing current_clip. If a new
@@ -2242,7 +2248,7 @@ func set_moving(moving: bool, boosting: bool = false,
         return
     _ensure_bird_r71()
     # A purely visual recovery never locks movement or any other action.
-    if current_clip in COMBO_RECOVERY.CLIPS and not moving:
+    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and not moving:
         locomotion_mode = "idle"
         return
     if _bird_dynamic_allowed() and not boosting:
@@ -2972,6 +2978,13 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
     combat_playback = false
     if airborne_fall:
         resume_jump_fall()
+    elif allow_combo_recovery and not resume_moving and not jump_playback and _heavy_stance():
+        var stage := HeavySword.CLIPS.find(current_clip)
+        if stage >= 0 and stage < HeavySword.RETURNS.size():
+            _switch_clip(HeavySword.RETURNS[stage], 0.0)
+        else:
+            # The last R16 sample already matches the ready pose.
+            _switch_clip(WAIT_CLIP, 0.0)
     elif allow_combo_recovery and not resume_moving and not jump_playback \
             and equipment_handler != null \
             and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))) \
@@ -3300,7 +3313,7 @@ func _process(delta: float) -> void:
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
-    if current_clip in HeavySword.CLIPS and _heavy_equipped():
+    if _heavy_stance():
         # Cancel the legacy +0.195 WAIT bias. The physical actor stays at
         # floor level. Reapply the authored air gap to the fitted boots.
         var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
@@ -3315,7 +3328,7 @@ func _process(delta: float) -> void:
         _clear_s04_chest()
     if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):
         equipment_handler.call("finish_combat_neck_pose")
-    if current_clip in COMBO_RECOVERY.CLIPS and clip_finished(current_clip):
+    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.
         _switch_clip(WAIT_CLIP, 0.0)
@@ -3744,6 +3757,8 @@ func _standard_reachable_goal(hip: Node3D, knee: Node3D, foot: Node3D, point: Ve
 # This contract applies only to ordinary Standard gameplay locomotion.
 # Equipment display, attack, dodge, boost, bird and slide are excluded.
 func _standard_ankle_contact_enabled() -> bool:
+    if current_clip == WAIT_CLIP and _heavy_equipped():
+        return false # Keep R16's two planted boot angles on the ready frame.
     return _v107_allowed() and bool(equipment_handler.get("grounding_enabled")) \
         and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))) \
         and (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP)
@@ -4007,6 +4022,9 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
 # and letting its downstream joints move. Both constraints are imposed in the
 # same local-space solve; no limb translations or link stretching are added.
 func _enforce_leg_hinge_constraints() -> void:
+    # Preserve the authored WR05 ankle targets through the same constrained
+    # swing-only hip / hinge-knee solve as the grounded locomotion rig.
+    var heavy_stance := _heavy_stance()
     var locomotion: bool = (current_clip in RUN_CLIPS or current_clip == WAIT_CLIP
         or current_clip == BOOST_CLIP) and not step_playback and not combat_playback \
         and not guard_playback and not jump_playback and not damage_playback
@@ -4043,7 +4061,7 @@ func _enforce_leg_hinge_constraints() -> void:
             thigh.quaternion = (thigh_bind*swing_only).normalized()
             knee.quaternion = (knee_bind*Quaternion(Vector3.RIGHT,bend)).normalized()
             continue
-        var preserve_goal: bool = locomotion and bool(chain[6]) == bird_active and is_instance_valid(foot)
+        var preserve_goal: bool = (locomotion or heavy_stance) and bool(chain[6]) == bird_active and is_instance_valid(foot)
         var goal: Transform3D = Transform3D.IDENTITY
         if preserve_goal:
             goal = foot.global_transform
@@ -4065,9 +4083,13 @@ func _enforce_leg_hinge_constraints() -> void:
         knee.quaternion = (knee_bind * knee_twist).normalized()
         if preserve_goal and changed:
             _fit_hinge_ankle_goal(chain, goal, thigh_swing, knee_twist)
-            # Preserve the pre-constraint shoe orientation, including the
-            # authored toe angle or the slide solver's leveled outsole.
-            foot.global_basis = goal.basis
+            if heavy_stance:
+                var boot := foot.quaternion
+                foot.global_basis = goal.basis
+                foot.quaternion = boot.slerp(foot.quaternion, heavy_sword.planted_weight())
+            else:
+                # Preserve authored toe angle or the slide solver's leveled outsole.
+                foot.global_basis = goal.basis
 
 
 # Solve the knee angle from the desired hip-ankle distance. Unlike the old
@@ -4328,14 +4350,18 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var s04_legs := get_equipment_selection("legs") == ModularArmor.S04
     var s04_return := s04_legs and current_clip == COMBO_RECOVERY.CLIPS[1] and not _normal_sword_visual_enabled()
     var heavy := _heavy_equipped()
-    var heavy_all := heavy and (clip.has("heavy_stage") or current_clip == WAIT_CLIP)
+    var heavy_all := heavy and (clip.has("heavy_stage") or clip.has("heavy_return") or current_clip == WAIT_CLIP)
     var heavy_upper := heavy and (running_pose or current_clip in BOOST_CLIPS
         or current_clip in ["NEXUS_pose", "NEXUSpose"])
     var heavy_columns := heavy_sword.columns if heavy_all else heavy_sword.arm_columns
     if heavy:
         var stage := int(clip.get("heavy_stage", -1))
-        heavy_sword.sample(HeavySword.START[stage] + t*60.0 if stage >= 0 else 0.0)
+        if clip.has("heavy_return"):
+            heavy_sword.sample_return(int(clip["heavy_return"]), t)
+        else:
+            heavy_sword.sample(HeavySword.START[stage] + t*60.0 if stage >= 0 else 0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
+        heavy_sword.present_jets(stage)
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
     bird_r71_sampled = false
     for uid in bones.keys():

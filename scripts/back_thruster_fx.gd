@@ -74,8 +74,8 @@ func _ready() -> void:
         steering_pitch = PITCH_DOWN_LIMIT_RADIANS
         nozzle.quaternion = (nozzle_rest_rotation
             * Quaternion(Vector3.RIGHT, steering_pitch)).normalized()
-    outer_material = _build_tube(0.058, EXHAUST_LENGTH, Color(0.17, 0.63, 0.95, 0.53), 0.0)
-    inner_material = _build_tube(0.029, EXHAUST_LENGTH * 0.83,
+    outer_material = attach_tube(self, 0.058, EXHAUST_LENGTH, Color(0.17, 0.63, 0.95, 0.53), 0.0)
+    inner_material = attach_tube(self, 0.029, EXHAUST_LENGTH * 0.83,
         Color(0.66, 0.91, 1.0, 0.48), 1.7)
     # Sibling of the flame: hiding ExhaustFX must not erase its fading wake.
     # top_level prevents authored torso/nozzle rotations from dragging old
@@ -94,7 +94,7 @@ func _ready() -> void:
         ribbon_mesh.visible = false
     visible = false
 
-func _build_tube(half_width: float, length: float, tint: Color,
+static func attach_tube(parent: Node3D, half_width: float, length: float, tint: Color,
         offset: float) -> ShaderMaterial:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -136,7 +136,7 @@ func _build_tube(half_width: float, length: float, tint: Color,
     material.set_shader_parameter("burst", 0.0)
     material.set_shader_parameter("melee_sustain", 0.0)
     instance.material_override = material
-    add_child(instance)
+    parent.add_child(instance)
     return material
 
 
