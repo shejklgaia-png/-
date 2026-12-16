@@ -74,6 +74,8 @@ const STRIKE_CLIP: String = "melee1"
 const STRIKE_2_CLIP: String = "Melee2"
 const STRIKE_3_CLIP: String = "Melee3"
 const KATANA_CLIP: String = "Melee_katana"
+# WR03 first sole contact, frame 100 minus the 60-frame opener.
+const KATANA_TOUCHDOWN := 40.0 / 120.0
 const KATANA_SECOND_CLIP: String = "Melee_katana2"
 # The tap-to-ready phase lasts exactly 0.2 s before Katana homing starts.
 const KATANA_APPROACH_BLEND_SECONDS: float = 0.20
@@ -2696,6 +2698,12 @@ func resume_jump_fall() -> void:
     _switch_clip(JUMP_CLIP, 0.075)
     set_jump_progress(JUMP_FALL_CLIP_START)
 
+func land_during_katana() -> void:
+    # Release flight ownership without switching away from the follow-through.
+    if current_clip == KATANA_SECOND_CLIP:
+        jump_playback = false
+        landing_pose_active = false
+
 func finish_jump(resume_moving: bool, boosting: bool = false) -> void:
     if not jump_playback:
         return
@@ -3244,6 +3252,8 @@ func _process(delta: float) -> void:
     _present_vespa_forward_gaze()
     if get_equipment_selection("legs") == ModularArmor.S04:
         _ground_s04_action()
+    if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
+        equipment_handler.call("snap_grounded_sole_to_floor", true)
     if get_equipment_selection("arms") == ModularArmor.S04 and get_equipment_selection("torso") == ModularArmor.S04:
         _clear_s04_chest()
     if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):

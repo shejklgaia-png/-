@@ -621,31 +621,25 @@
       "name": "カタナ",
       "slot": "weapon_r",
       "rig_set": "K",
-      "source_model": "models/core/Katana.bbmodel",
-      "source_sha256": "62f323d4fe08e931071ac418026e26538a111719d2803253f709239f379ce843",
-      "png_sha256": "a72f7d4f7a6141453fb2fe928a199a7825aa488720680ef2f3f3c4afa8ed1952",
-      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "source_model": "models/modular/WR03_K.glb",
+      "source_sha256": "ef7bcfcbabd47195d2a97a66567bdc6bc1da1f1102eb15b328a3a7a72f41ea76",
+      "png_sha256": "ad34cdd8e58aafd00f157817f1b852dfffb603824b86796d065b9c12ef6257a9",
+      "capture": "WR03 Ito / blade and articulated sheath / Blender Cycles orthographic",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR03.png",
           "size": 82,
-          "png_sha256": "d05413645ad0938210172012b82097e318bad1700e344092c070d569551d11b9",
+          "png_sha256": "16937ee1d04882c485f9197e5bdbb651605ae8ca14c69876d64e6c0739bc5aa6",
           "outline": {
-            "inner": 1.0,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
+            "outer": 1.0
           }
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR03.png",
           "size": 96,
-          "png_sha256": "15c36e7975ef52edcc72568ec86b17c3cf2ce8367669c69451c3d6a48b2f64e3",
+          "png_sha256": "a391bc3ec72f213d39db5e9eaca76ef5e464477a0cdba4fa47786ad8ed701291",
           "outline": {
-            "inner": 1.0,
-            "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
+            "outer": 1.0
           }
         }
       }
