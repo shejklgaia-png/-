@@ -45,6 +45,12 @@ static func escape_clock(d:float)->float:
     if d>=EDGE:return -R312_LENGTH*(EGRESS-d)/(EGRESS-EDGE)
     return Beats.pace_time(d)-Beats.pace_time(EGRESS)+EXTRA
 
+# World marks outside the shared run remain on their original clock.
+static func legacy_escape_clock(d:float)->float:
+    if d>=EGRESS:return Beats.original_pace_time(d)-Beats.original_pace_time(EGRESS)
+    if d>=EDGE:return -R312_LENGTH*(EGRESS-d)/(EGRESS-EDGE)
+    return Beats.original_pace_time(d)-Beats.original_pace_time(EGRESS)+EXTRA
+
 static func display_for_step(phase:float)->float:
     if phase>=0.:return Beats.pace_source(Beats.pace_time(EGRESS)+phase)
     if phase>=-R312_LENGTH:return EGRESS+phase*(EGRESS-EDGE)/R312_LENGTH
@@ -86,11 +92,33 @@ static func _drive_ratio(u:float)->float:
         return (2.*k3-3.*k2+1.)*float(a[1])+(k3-2.*k2+k)*width*float(a[2])+(-2.*k3+3.*k2)*float(b[1])+(k3-k2)*width*float(b[2])
     return 1.
 
-static func drive(d:float)->Vector3:
-    var start:=Beats.pace_time(DRIVE_CUE)
-    var end:=Beats.pace_time(S.remap(HIT,true))
-    var u:=clampf(inverse_lerp(start,end,Beats.pace_time(d)),0.,1.)
+static func original_drive(d:float)->Vector3:
+    var start:=Beats.original_pace_time(DRIVE_CUE)
+    var end:=Beats.original_pace_time(S.remap(HIT,true))
+    var u:=clampf(inverse_lerp(start,end,Beats.original_pace_time(d)),0.,1.)
     return drive_origin().lerp(CATCH,_drive_ratio(u))
+
+static func original_drive_velocity(d:float)->Vector3:
+    var at:=Beats.original_pace_time(d)
+    return (original_drive(Beats.original_pace_source(at+.001))
+        -original_drive(Beats.original_pace_source(at-.001)))/.002
+
+static func follow_curve(a:Vector3,b:Vector3,va:Vector3,vb:Vector3,u:float,seconds:float)->Vector3:
+    var u2:=u*u
+    var u3:=u2*u
+    return a*(2.*u3-3.*u2+1.)+b*(-2.*u3+3.*u2)+((u3-2.*u2+u)*va+(u3-u2)*vb)*seconds
+
+static var _pair_drive:Array[Vector3]=[]
+
+static func drive(d:float)->Vector3:
+    if d<=Beats.PAIR_FROM or d>=Beats.PAIR_TO:return original_drive(d)
+    if _pair_drive.is_empty():
+        _pair_drive=[original_drive(Beats.PAIR_FROM),original_drive(Beats.PAIR_TO),
+            original_drive_velocity(Beats.PAIR_FROM),original_drive_velocity(Beats.PAIR_TO)]
+    var span:=Beats.pair_clock()
+    var dt:=span.y-span.x-Beats.PAIR_TRIM
+    return follow_curve(_pair_drive[0],_pair_drive[1],_pair_drive[2],_pair_drive[3],
+        (Beats.pace_time(d)-span.x)/dt,dt)
 
 static func skid_heading(t:float)->float:
     if t<HIT:

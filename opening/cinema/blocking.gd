@@ -117,9 +117,9 @@ static func run_heading(d:float)->float:
     var face:=(PI-.11-.474-.827)*S.edge(e,.282,.736)
     return -(seek+cross+face)-.299*S.edge(d,61.87,62.88)
 
-static func run_pos(elapsed:float)->Vector3:
+static func _original_run_pos(elapsed:float)->Vector3:
     if elapsed>=0.:return entry_path(EGRESS+elapsed)
-    var full:float=-flee_launch()
+    var full:float=-Pursuit.legacy_escape_clock(RUN_START)
     var a:=clampf(elapsed+full,0.,full)
     var u:float=(a*a/DRIVE*(.5+.55*pow(1.-a/DRIVE,2.)) if a<DRIVE else a-.5*DRIVE)/(full-.5*DRIVE)
     var start:=retreat(S.remap(RUN_START))
@@ -128,6 +128,59 @@ static func run_pos(elapsed:float)->Vector3:
     start.x=lerpf(start.x,-.104,S.edge(a,2.915,full-.061))
     start.z=lerpf(start.z,3.12+LANE,u)
     return start
+
+# Keep the old take through the rolling apron. After the escape cut,
+# Sera takes the lane alongside Crate then the original approach resumes
+# behind the close tread insert. Neither the belt nor its catch moves.
+const PAIR_RETURN:=60.84
+const PAIR_FRONT:=.64
+const PAIR_LANE:=-.70
+static var _pair_sera:Array[Vector3]=[]
+
+static func _original_run_at(d:float)->Vector3:
+    return _original_run_pos(Pursuit.legacy_escape_clock(d))
+
+static func _original_run_velocity(d:float)->Vector3:
+    var at:=Beats.original_pace_time(d)
+    return (_original_run_at(Beats.original_pace_source(at+.001))
+        -_original_run_at(Beats.original_pace_source(at-.001)))/.002
+
+static func run_pos(elapsed:float)->Vector3:
+    var d:=flee_display(elapsed)
+    if d<=Beats.PAIR_FROM or d>=PAIR_RETURN:return _original_run_at(d)
+    if _pair_sera.is_empty():
+        var start:=_original_run_at(Beats.PAIR_FROM)
+        var start_velocity:=_original_run_velocity(Beats.PAIR_FROM)
+        var crate_start:=Pursuit.original_drive(Beats.PAIR_FROM)
+        var crate_start_velocity:=Pursuit.original_drive_velocity(Beats.PAIR_FROM)
+        var crate_end:=Pursuit.original_drive(Beats.PAIR_TO)
+        var cr:=Pursuit.original_drive_velocity(Beats.PAIR_TO)
+        _pair_sera=[Vector3(start.x,0.,start.z-crate_start.z),
+            Vector3(start_velocity.x,0.,start_velocity.z-crate_start_velocity.z),
+            Vector3(PAIR_LANE,0.,crate_end.z+PAIR_FRONT),Vector3(0.,0.,cr.z),
+            _original_run_at(PAIR_RETURN),_original_run_velocity(PAIR_RETURN)]
+    if d<=Beats.PAIR_TO:
+        # Eyes share the same forward mark; close the old .73 m lead
+        # without forcing the mechanical tracks to step with Sera's feet.
+        var span:=Beats.pair_clock()
+        var dt:=span.y-span.x-Beats.PAIR_TRIM
+        var elapsed_pair:=Beats.pace_time(d)-span.x
+        var lane:=Pursuit.follow_curve(Vector3(_pair_sera[0].x,0.,0.),
+            Vector3(PAIR_LANE,0.,0.),Vector3(_pair_sera[1].x,0.,0.),Vector3.ZERO,
+            elapsed_pair/dt,dt)
+        # Absorb the existing speed difference at the head of the cut.
+        # Once alongside, match Crate's speed instead of drifting past.
+        var settle:=.56
+        var lead:=Pursuit.follow_curve(Vector3(0.,0.,_pair_sera[0].z),Vector3(0.,0.,PAIR_FRONT),
+            Vector3(0.,0.,_pair_sera[1].z),Vector3.ZERO,minf(elapsed_pair/settle,1.),settle)
+        lane.z=Pursuit.drive(d).z+lead.z
+        return lane
+    # Hidden while the right-rear tread is in frame. Rejoin before the
+    # old right-foot pin of 09B so the entry never inherits a new anchor.
+    var exit:=Beats.pace_time(Beats.PAIR_TO)
+    var seconds:=Beats.pace_time(PAIR_RETURN)-exit
+    return Pursuit.follow_curve(_pair_sera[2],_pair_sera[4],_pair_sera[3],_pair_sera[5],
+        (Beats.pace_time(d)-exit)/seconds,seconds)
 
 static func _chase(t:float)->Vector3:
     var d:=S.remap(t,true)
@@ -750,7 +803,7 @@ static func preload_step(t:float)->float:
 static func crate(t: float) -> Vector3:
     if Beats.among_scraps(t):return Beats.GATHER
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("CrateRoot"),t).origin
-    if 20.85<=t and t<23.04:return Beats.r2_drop(t)
+    if S.BACK_CASE_CUT<=t and t<23.04:return Beats.r2_drop(t)
     if 23.04<=t and t<24.077:return Beats.HEAP_ACTOR
     if 24.077<=t and t<28.:return Beats.prop(NodePath("R2Path"),t)
     if t < 25:
@@ -772,7 +825,7 @@ static func escape_crate(d:float)->Vector3:
 static func crate_heading(t: float) -> float:
     if Beats.among_scraps(t):return lerpf(1.57079633,TAU-1.360,Beats.signal_key(3,t).z)
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("CrateRoot"),t).basis.get_euler().y
-    if 20.85<=t and t<23.04:return Beats.tool_dock(false).basis.get_euler().y
+    if S.BACK_CASE_CUT<=t and t<23.04:return Beats.case_body_basis().get_euler().y
     if 23.04<=t and t<24.077:return Beats.HEAP_YAW
     if 24.29<=t and t<24.453:return 2.335
     if 24.453<=t and t<24.48:return Beats.tilt(NodePath("R2Yaw"),t).get_euler().y
@@ -796,7 +849,7 @@ const FOLD:=4.244
 static func buckle_time(t:float)->float:
     return 57.2+(t-COLLAPSE)*FOLD
 const ROOF_RUN_IN:=50.63
-const ROOF_CUT:=51.255
+const ROOF_CUT:=Beats.PAIR_FROM
 const ROOF_RUN_FAR:=-19.
 const ROOF_RUN_NEAR:=-10.1802
 const ROOF_FORCE_Z:=-14.48
@@ -862,9 +915,17 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye=Vector3(1.59,1.36,-14.01)
         aim=Vector3(-.414,.756,-11.13)
         fov=49.8
-    if key[2]=="03D":
-        eye+=Beats.box_side()
-        aim+=Beats.box_side()
+    if key[2] in ["03DR","03D"]:
+        var back:=Beats.case_body_basis()
+        var box:=Beats.box_mark(23.04).origin+Beats.box_side()
+        if key[2]=="03DR":
+            # The gap between back and box stays on the bright side of the
+            # rear three-quarter; landing keeps the full box in the frame.
+            eye=box+back*Vector3(1.38,1.04,1.50)
+            aim=box+back*Vector3(-.071,.50,-.392)
+        else:
+            eye=box+back*Vector3(1.97,1.29,.63)
+            aim=box+back*Vector3(-.041,.49,-.48)
     if key[2] == "01B":
         # Tabletop insert: leave the reaction shot to 01C. Begin low
         # enough to cut below the collar while holding both parts of the reach.
@@ -890,9 +951,14 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         aim=center+Vector3(-.034+.071*walk_on,.924+.123*walk_on,-.068+.225*walk_on)
         fov=47.
     if key[2]=="03F":
-        eye=Vector3(-1.983,.686,-12.200)
-        aim=Vector3(-1.234,.430,-11.455)
-        fov=45.3
+        eye=Vector3(-2.116,.663,-12.215)
+        aim=Vector3(-1.232,.385,-11.456)
+        fov=46.3
+    if key[2]=="03FS":
+        # Match the splice on the first frame, then frame the same lead
+        # seating in the aperture rather than let it enter from off-screen.
+        aim=Vector3(-1.305,.423,-11.411).lerp(Vector3(-1.369,.433,-11.356),S.edge(t,24.679,24.801))
+        fov=42.7
     if key[2] == "04B":
         # Start on the exposed surface. Keep the resting tool below frame
         # until the latch seats and R2 deliberately opens the clamp.
@@ -909,12 +975,6 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye+=Beats.SERVICE_SPACE*away
         aim+=Beats.SERVICE_SPACE*away
         fov=47.-3.*away
-    if key[2]=="04C":
-        var collect:=S.hold(t,32.42,32.88,32.97,33.20)
-        var exit:=S.edge(t,33.58,33.83)
-        eye=Vector3(-.907,1.138,-8.937)+Vector3(.085,.064,.090)*collect
-        aim=Vector3(-.793,.652,-10.428)+Vector3(-.279,.077,.258)*maxf(collect,exit)
-        fov=42.4+2.7*maxf(collect,exit)
     if key[2]=="10C":
         eye=Vector3(-.825,1.496,20.748)
         aim=Vector3(.401,.955,17.746)
@@ -953,13 +1013,6 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
             fov=13.4+.6*S.edge(d,S.CRATE_SEEN_CLOSE,70.65)
             aim.y+=.06+.12*hoist
             aim.x-=.035
-    if key[2] == "08C":
-        # The failed running gear is what the audience needs to see next.
-        # Leave the sprint behind, rather than slowing her down off camera.
-        var middle:=player(t)+Vector3(0.,0.,.09)
-        eye=Vector3(middle.x+3.948,.853,middle.z+.318)
-        aim=middle+Vector3(-.14,.723,.075)
-        fov=58.
     if key[2] == "08D":
         var middle:=crate(t)
         # Let the bank enter on the leading side, with enough room to
@@ -1027,14 +1080,15 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye=Vector3(-.535,.128,-5.83)
         aim=Vector3(-.275,2.10,-16.83)
         fov=74.6
-    if key[2] == "07D":
-        var run:Vector3=_chase(t)
-        var catch:=S.edge(t,54.,57.20)
-        eye=Vector3(.690,1.065,run.z+5.66-.21*catch)
-        # Keep the two runners readable after R2 clears the falling offcuts.
-        # The same dolly remains; the preceding fixed roof camera is unchanged.
-        aim=Vector3(-.105+.188*catch,.924,run.z-.052)
-        fov=64.+1.*catch
+    if key[2] in ["07D","08C"]:
+        # One dolly from the shielded apron to the first track insert.
+        # Both actors retain their full silhouette in portrait; 08C
+        # is an editorial marker, not a cut to a different lens.
+        var pair:=(_chase(t)+crate(t))*.5
+        var angle:=S.edge(d,Beats.PAIR_FROM,Beats.PAIR_TO)
+        eye=pair+Vector3(1.011,1.09,5.96).lerp(Vector3(1.63,.95,5.67),angle)
+        aim=pair+Vector3(.032,.87,-.018)
+        fov=64.75
     if key[2] == "11A2":
         # Same fixed frame for the last part of the fall, the first tread
         # contact, and the delayed head/arm drop; no following camera motion.
@@ -1071,7 +1125,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye = Vector3(sin(angle)*radius,lerpf(begin.y,live.origin.y,S.edge(t,83.20,88.00)),cos(angle)*radius)
         aim = (key[5] as Vector3).lerp(Vector3(0,1.1,0),S.edge(t,83.,85.4))
         fov = lerpf(fov,reference_fov,S.edge(t,84.22,88.00))
-    var edit: Dictionary = offsets.get(key[2],{})
+    var edit: Dictionary = offsets.get("07D" if key[2]=="08C" else key[2],{})
     eye += edit.get("eye",Vector3.ZERO) as Vector3
     aim += edit.get("aim",Vector3.ZERO) as Vector3
     fov = clampf(fov+float(edit.get("fov",0.)),10.8 if key[2] in ["10A","10B"] else 25.,80.)
@@ -1085,7 +1139,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         var bump:=Vector3(.009*sin(beat*.87),.024*cos(beat),.0004*sin(beat*.58))*pulse
         eye+=bump
         aim+=bump*(.45 if key[2]=="05B" else .33)
-    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
+    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10Choice","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
     if not fixed_pod:
         eye+=tremor
         aim+=tremor*.24

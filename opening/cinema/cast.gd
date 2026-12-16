@@ -23,6 +23,10 @@ const CRATE_SCALE := Rescue.CRATE_OPENING_SCALE
 # Freestanding breath in SCREEN seconds. The palm and shoulder follow
 # one keyed arc, not an additive lift that would pull the hand off the deck.
 const BREATH_CLIP:Animation=preload("res://opening/cinema/clips/D02_Breath.tres")
+const DECISION:Animation=preload("res://opening/cinema/clips/D02_Decision.tres")
+const DOOR_HOLD:Animation=preload("res://opening/cinema/clips/D02_DoorHold.tres")
+const DOOR_HOLD_START:=71.172
+const DOOR_HOLD_END:=71.357
 const AIR:Animation=preload("res://opening/cinema/clips/D02_Air.tres")
 const CANOPY:Animation=preload("res://opening/cinema/clips/D02_Canopy.tres")
 
@@ -45,6 +49,7 @@ var partner: Node3D
 var rest_mesh:Mesh
 var fist_mesh:Array[Mesh]=[]
 var palm_open:Array[Mesh]=[]
+var door_grips:Array[Mesh]=[]
 var pickup_grips:Array[Mesh]=[]
 var norm_mesh:Mesh
 var kneel_hand:MeshInstance3D
@@ -102,15 +107,18 @@ func _relax_plate(d:float)->void:
                 # The hand is the production D02 skin. Extend existing
                 # rigid phalanges about their own pins, including the
                 # opposed thumb; do not attach a pad to fake contact.
-                for ordinal in range(1,17):
-                    var openness:=float(ordinal)/16.
+                for ordinal in range(1,33):
+                    var clasp:=ordinal>16
+                    var closure:=float(ordinal-16)/16. if clasp else 0.
+                    var openness:=lerpf(1.,0.82961621,closure) if clasp else float(ordinal)/16.
+                    var thumb:=lerpf(1.,0.47114045,closure) if clasp else openness
                     data=norm_mesh.surface_get_arrays(0)
                     var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
                     var normal:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
                     for island in islands.size():
                         var fold:=Transform3D.IDENTITY
                         if island<3:
-                            fold=HandIslands.thumb_open(island,openness)
+                            fold=HandIslands.thumb_open(island,thumb)
                         else:
                             var order:=island-3
                             var digit:=int(order/3)
@@ -130,7 +138,8 @@ func _relax_plate(d:float)->void:
                     var flat:=ArrayMesh.new()
                     flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
                     flat.surface_set_material(0,norm_mesh.surface_get_material(0))
-                    palm_open.append(flat)
+                    if clasp:door_grips.append(flat)
+                    else:palm_open.append(flat)
                 rest_mesh=fist_mesh[0]
                 break
     if is_instance_valid(kneel_hand):
@@ -138,6 +147,10 @@ func _relax_plate(d:float)->void:
         if d>=70.94 and d<71.84:
             var amount:=roundi(16.*S.hold(d,70.966,71.179,71.408,71.791))
             if amount>0:chosen=palm_open[amount-1]
+            # Open on approach, curl around the naked corner, then release
+            # the same fingers after the leaf has begun to move.
+            var clasp:=roundi(16.*S.hold(d,71.201,71.247,71.281,71.345))
+            if clasp>0:chosen=door_grips[clasp-1]
         if d>=72.133 and d<89.15:
             var aperture:=smoothstep(72.133,72.157,d)*(1.-smoothstep(72.179,72.195,d))
             chosen=pickup_grips[roundi(8.*aperture)]
@@ -1074,6 +1087,7 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         for piece: MeshInstance3D in hand.find_children("*","MeshInstance3D",false,false):
             if piece.visible and piece.get_blend_shape_count()>0:
                 pickup_hand=piece
+                pickup_hand.set_meta("sera_outline_sync_morph",true)
                 break
     if _has_pickup_morph():
         var let_go:=S.hold(t,34.051,34.099,34.252,34.657)
@@ -1840,8 +1854,8 @@ func _crate(t: float, after: bool) -> void:
     var flinch:=S.hold(Pursuit.scan_clock(S.remap(t,true)),Pursuit.CRATE_RESULT_END+.064,3.43,3.59,4.152)
     partner.position.z+=dock
     var distance := dock+nudge-.15*wariness+.342*S.edge(t,16.46,17.24)+3.13*S.stride(t,25.,27.83,.36)+.32*S.stride(t,34.25,34.93,.12)+-2.701*S.stride(t,48.474,51.736,.27)-.315*S.stride(t,52.756,53.28,.28)+12.46*S.stride(t,54.05,62.87,.16)
-    if 20.85<=t and t<23.04:
-        distance=.685-Beats.case_pose(t,1).x
+    if S.BACK_CASE_CUT<=t and t<23.04:
+        distance=Beats.case_drive(t).x
     elif 23.04<=t and t<24.077:
         distance=.522*Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE
     elif 23.43<=t and t<28.:
@@ -1922,8 +1936,8 @@ func _crate(t: float, after: bool) -> void:
         starboard.rotation.x=lerpf(starboard.rotation.x,rise.x,wt)
         port.rotation.z=rise.z*wt
         starboard.rotation.z=-rise.z*wt
-    if 20.85<=t and t<23.04:
-        var look_at_bin:=Beats.case_pose(t,1)
+    if S.BACK_CASE_CUT<=t and t<23.04:
+        var look_at_bin:=Beats.case_drive(t)
         brow.rotation_degrees=Vector3(look_at_bin.y,look_at_bin.z,0.)
     if t>31.148 and t<31.433:
         brow.rotation_degrees.x-=15.*S.hold(t,31.149,31.196,31.319,31.416)
@@ -2039,15 +2053,6 @@ func _crate(t: float, after: bool) -> void:
     # A lit sensor is not a rebuilt tread. Drive/seek resets the shared R2
     # first; restore the torn run in every later cut, including the battle
     # checkpoint and the return. The seven loose shoes stay in world space.
-    if 20.85<=t and t<23.04:
-        var setdown:=Beats.case_pose(t,0)
-        for limb in ["L","R"]:
-            _joint_local(skeleton,"ShoulderJoint"+limb,Vector3.RIGHT,setdown.x)
-            _joint_local(skeleton,"ElbowJoint"+limb,Vector3.RIGHT,setdown.y)
-            _joint_local(skeleton,"WristJoint"+limb,Vector3.BACK,0.)
-            _joint_local(skeleton,"ClawLower"+limb,Vector3.RIGHT,Beats.case_pose(t,2).x)
-            for digit in ["ClawUpperA","ClawUpperB"]:
-                _joint_local(skeleton,digit+limb,Vector3.RIGHT,setdown.z)
     for vane in ["AntennaHingeR","AntennaHingeL"]:
         var vane_pitch:=42.*S.hold(t,31.521,31.589,34.702,34.779)
         _joint_local(skeleton,vane,Vector3.RIGHT,vane_pitch)
@@ -2525,6 +2530,10 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if route==null and t>=70.94 and t<72.03:
         rig.position=Vector3.ZERO
         _play_keys(Rescue.PALM_EXIT,t-70.94,1.)
+    if route==null and response_time>=S.RESCUE_DECIDE and response_time<S.RESCUE_DOOR_INSERT:
+        _play_keys(DECISION,response_time-S.RESCUE_DECIDE,1.)
+    if route==null and t>=DOOR_HOLD_START and t<DOOR_HOLD_END:
+        _play_keys(DOOR_HOLD,t-DOOR_HOLD_START,1.)
     # The right arm arrives from the side before its fingers fold.
     # Hip, knee and toe keys counter the reach; no detached wrist offset.
     if route==null and t>=72.116111111 and t<=72.239722222:
@@ -2559,7 +2568,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     stylus_grip.sample(-1.,bones.Hand_R,false)
     # All early-return pose tracks must select a hand even on direct seeks.
     if route==null and t>=70.94 and t<89.15:_relax_plate(t)
-    elif is_instance_valid(kneel_hand) and (kneel_hand.mesh in palm_open or kneel_hand.mesh in pickup_grips):
+    elif is_instance_valid(kneel_hand) and (kneel_hand.mesh in palm_open or kneel_hand.mesh in pickup_grips or kneel_hand.mesh in door_grips):
         _relax_plate(t)
     if route==null and t>HIT and t<76.645:
         # A small shoulder-led give after F43: the forearm passes outside

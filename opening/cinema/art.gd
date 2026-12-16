@@ -67,7 +67,7 @@ var pad_tips:Array[Node3D]=[]
 var lead_stripes:Array[MeshInstance3D]=[]
 var harness:Array[MeshInstance3D]=[]
 var offcut:Node3D
-var case_lugs:Array[MeshInstance3D]=[]
+var case_hooks:Node3D
 var bad_air:Array[MeshInstance3D]=[]
 var loose_arc:Array[MeshInstance3D]=[]
 var spindle: Node3D
@@ -88,6 +88,7 @@ var throats:Array[Node3D]=[]
 var flares:Array[Node3D]=[]
 var jets:Array[Node3D]=[]
 var jet_inks:Array[ShaderMaterial]=[]
+var restart_smoke:Array[MeshInstance3D]=[]
 var spatters:Array[MeshInstance3D]=[]
 var pilot_light:OmniLight3D
 const FilmJet=preload("res://scripts/back_thruster_fx.gd")
@@ -346,9 +347,25 @@ func _salvage_bin()->void:
         _pipe(supply,p,q,.024,0 if j!=5 else 10)
         p=q
     _pipe(supply,p,Vector3(-.229,.281,-.09),.021,8)
-    for s:float in [-1.,1.]:
-        case_lugs.append(_box(pieces,Vector3.ZERO,Vector3.ONE,0))
-        case_lugs.append(_box(pieces,Vector3.ZERO,Vector3.ONE,2))
+    # Two passive, open steel hooks on the chassis mate with the same
+    # welded crossbars on the carrier. No cable or active latch is added.
+    case_hooks=_node("Carrier_OpenHooks")
+    var mount:=Beats.case_mount()
+    for side:float in [-1.,1.]:
+        var catch:=Vector3(.210*side,.236,Beats.CASE_HOOK_INLET)
+        var joint:=mount*catch
+        for end:float in [-1.,1.]:
+            _pipe(supply,catch+Vector3(.041*end,0.,-.039),catch+Vector3(.041*end,0.,0.),.022,2)
+        _box(supply,catch,Vector3(.094,.020,.022),8)
+        var bolt:=Vector3(joint.x,joint.y-.026,.344)
+        var cradle:=joint+Vector3(0.,-.019,0.)
+        _box(case_hooks,bolt+Vector3(.0,.010,-.006),Vector3(.067,.067,.035),0)
+        _pipe(case_hooks,bolt,cradle+Vector3(0.,-.004,-.074),.037,2)
+        _box(case_hooks,cradle+Vector3(0.,0.,-.020),Vector3(.040,.018,.114),2)
+        # An open, upturned lip on the CRATE side of the crossbar leaves
+        # the free forward exit for the staged case, rather than enclosing it.
+        _pipe(case_hooks,cradle+Vector3(.0,-.004,-.067),cradle+Vector3(.0,.016,-.067),.023,8)
+    _batch_practicals(case_hooks)
 
 func _spindle() -> void:
     # The same low salvage station in the opening and encounter gives the
@@ -960,8 +977,8 @@ func _box_story(t:float)->void:
     var stand:=Beats.tool_dock(not carrying)
     var inventory:=Vector3(0.,S.FLOOR-Beats.A_DOCK.y,-.216)
     var partner:Node3D=cast.partner
-    if t<20.85:
-        supply.global_transform=Transform3D(partner.global_basis.orthonormalized()*Basis(Vector3.UP,PI-.14),partner.global_position+partner.global_basis.orthonormalized()*Vector3(-.142,.416,.745))
+    if t<S.BACK_CASE_CUT:
+        supply.global_transform=partner.global_transform.orthonormalized()*Beats.case_mount()
     elif carrying:
         supply.global_transform=Beats.box_mark(t)
     else:
@@ -973,25 +990,17 @@ func _box_story(t:float)->void:
     if 24.453<=t and t<24.9:
         supply.global_position+=supply.global_basis*Vector3(.233,0.,.203)
     var shelf:=supply.global_transform
-    if t>=20.85 and carrying:supply.global_position+=Beats.box_side()
+    if t>=S.BACK_CASE_CUT and carrying:supply.global_position+=Beats.box_side()
     var use_ledge:=t>=23.04 and carrying
     flap.visible=use_ledge
     flap.global_transform=shelf
-    var hide_ears:=1. if t<20.85 else S.edge(t,22.976,23.296)
+    var hide_ears:=1. if t<23.04 else S.edge(t,22.976,23.296)
     for i in 2:
         case_handles[i].rotation.y=(1. if i==0 else -1.)*PI*.5*hide_ears
     if not use_ledge:shelf=supply.global_transform
     case_a.global_transform=shelf*Transform3D(Basis.IDENTITY,-inventory)
-    var engaged:=1. if t<20.85 else 0.
-    for i in 4:
-        var rail:MeshInstance3D=case_lugs[i]
-        rail.visible=supply.visible and engaged>.001
-        if not rail.visible:continue
-        var s:=1. if i<2 else -1.
-        var h:=.22 if i%2 else .064
-        var joint:=supply.to_global(Vector3(s*.202,h,.188))
-        var hook:=partner.global_position+partner.global_basis.orthonormalized()*Vector3(-s*.122-.083,.412+h,.325)
-        _bar(rail,hook,hook.lerp(joint,engaged),.023 if i%2 else .034)
+    case_hooks.visible=supply.visible and t<23.04
+    case_hooks.global_transform=partner.global_transform.orthonormalized()
     scar_shin.visible=cast.player.visible
     if scar_shin.visible:
         var leg:Node3D=cast.bones.LowerLeg_L
@@ -1155,7 +1164,10 @@ func _splice(t:float)->void:
     # during and after the edit; all controls are simple animation tracks.
     var phase:=Beats.prop(NodePath("Mate"),t)
     var joint:=Beats.splice_location(t)
-    var a:=Beats.loose_amber(t)
+    var shin_basis:=scar_shin.global_basis.orthonormalized()
+    var a:=Beats.loose_amber(t,shin_basis)
+    var tail_up:=Beats.amber_tail_up(t,shin_basis)
+    var hang:=1.-S.edge(t,24.551,24.581)
     var b:=joint+Vector3(0.,-.009,0.)
     var extend:=S.hold(t,24.491,24.544,24.778,24.848)
     fine_mount.visible=extend>.001
@@ -1165,7 +1177,7 @@ func _splice(t:float)->void:
         var wrist:Transform3D=(rig.global_transform*rig.get_bone_global_pose(rig.find_bone("WristJointL"))).orthonormalized()
         var base:=wrist*Vector3(.0,.0,.1475)
         var normal:=scar_shin.global_basis.orthonormalized()
-        var target:=scar_shin.to_global(Beats.wire_tip(t))-normal.z*.078
+        var target:=scar_shin.to_global(Beats.wire_tip(t,shin_basis))-normal.z*.078
         var seat:=(base+normal.z*.0056).lerp(target,extend)
         # The jaws unfold in front of the existing solid palm face. An
         # extension never starts inside the old uncut wrist mesh.
@@ -1195,12 +1207,14 @@ func _splice(t:float)->void:
             var bend:=1.-clampf(phase.z,.0,1.)
             var straight:=.034*bend+.011
             if j==0:straight=maxf(straight,.043*(1.-S.edge(t,24.777,24.848)))
-            var probe:=end+Vector3.UP*u*straight
+            var axis:=tail_up if j==0 else Vector3.DOWN
+            var probe:=end+axis*straight
             var q:Vector3
             if k<9:
                 var loop:=Vector3((.017 if j==0 else -.013)*bend,.009*u*bend,-.051*bend)
+                if j==0:loop=loop.lerp(Vector3(.006,-.004,-.087),hang)
                 var axis_in:=start+loop
-                var axis_out:=probe+Vector3.UP*u*(.010*bend+.001)
+                var axis_out:=probe+axis*(.010*bend+.001+.022*hang if j==0 else .010*bend+.001)
                 q=start.bezier_interpolate(axis_in,axis_out,probe,float(k+1)/9.)
             else:
                 q=probe.lerp(end,float(k-8)/3.)
@@ -1582,7 +1596,6 @@ func _weld(t:float)->void:
 func _make_ignition()->void:
     ignition=_node("D02_Restart_Insert")
     ignition.visible=false
-    var donor:=FilmJet.new()
     var ink:=Shader.new()
     ink.code=FilmJet.FLAME_SHADER.code.replace("TIME","film_time").replace("shader_type spatial;","shader_type spatial;\nuniform float film_time;")
     var rear:Node3D=cast.bones.Chest.get_node("BOOSTER_D02")
@@ -1593,14 +1606,24 @@ func _make_ignition()->void:
         var beam:=_node("FilmPlume",ignition)
         jets.append(beam)
         for core in [false,true]:
-            var m:ShaderMaterial=donor._build_tube(.021 if core else .042,.61 if core else .94,Color(.62,.92,1.) if core else Color(.066,.48,1.),.35 if core else 0.)
+            var tint:=Color(.62,.92,1.) if core else Color(.066,.48,1.)
+            var length:=.61 if core else .94
+            var phase:=.35 if core else 0.
+            var m:=FilmJet.attach_tube(beam,.021 if core else .042,length,tint,phase)
             m.shader=ink
-            var layer:=donor.get_child(0)
-            donor.remove_child(layer)
-            beam.add_child(layer)
-            layer.set_meta("FX_NO_OUTLINE",true)
+            m.set_shader_parameter("tube_length",length)
+            m.set_shader_parameter("phase_offset",phase)
+            m.set_shader_parameter("flame_tint",tint)
+            beam.get_child(beam.get_child_count()-1).set_meta("FX_NO_OUTLINE",true)
             jet_inks.append(m)
-    donor.free()
+    var puff:=SphereMesh.new()
+    puff.radial_segments=7
+    puff.rings=3
+    for _i in 6:
+        var vapor:=_mesh(ignition,puff,Vector3.ZERO,Vector3.ONE,
+            _surface(Color(.39,.43,.47,.0),true,true))
+        vapor.set_meta("sera_outline_occluder_only",false)
+        restart_smoke.append(vapor)
     pilot_light=OmniLight3D.new()
     pilot_light.omni_range=1.15
     ignition.add_child(pilot_light)
@@ -1610,7 +1633,7 @@ func _make_ignition()->void:
 func _ignition_at(t:float)->void:
     ignition.visible=t>=70.94 and t<76.55
     if not ignition.visible:
-        for fx in jets+spatters+flares:fx.hide()
+        for fx in jets+spatters+flares+restart_smoke:fx.hide()
         pilot_light.visible=false
         pilot_light.light_energy=0.
         for m in jet_inks:
@@ -1636,6 +1659,9 @@ func _ignition_at(t:float)->void:
         age=burn
         attempt=MISFIRES.size()
         spit=0.
+    # Sparks first, then a short weak jet and several broken puffs. Use the
+    # film clock so seeks and slow shots do not get different FX histories.
+    var cough:=smoothstep(.095,.126,age)*(1.-smoothstep(.178,.245,age)) if burn<0. else 0.
     var radius:=1. if attempt==MISFIRES.size() else .88+.078*attempt
     for i in 2:
         var pod:=throats[i]
@@ -1648,17 +1674,37 @@ func _ignition_at(t:float)->void:
         var size:=Vector3(.061,.006,.061)*maxf(.05,heat)
         flares[i].global_transform=Transform3D(disc.scaled_local(size),port)
         var exhaust:=jets[i]
-        exhaust.visible=on>.001
+        var retry:=cough*(.51 if i==attempt%2 else .22)
+        exhaust.visible=on>.001 or retry>.015
         if exhaust.visible:
             var tilt:=Basis.looking_at(-Vector3(.16*side,.058-.693*S.hold(t,75.89,76.187,76.262,76.391),1.).normalized(),Vector3.UP)
             var path:=base.slerp(tilt,.86)
             var wide:=.72+.24*on
             var room:=.16+.66*S.edge(t,72.58,73.17)+.192*S.hold(t,75.72,76.12,76.188,76.34)
+            if burn<0.:
+                path=base
+                wide=.73+.06*cough
+                room=.23+.12*cough
             exhaust.global_transform=Transform3D(path.scaled_local(Vector3(wide,wide,room)),port)
-    for m in jet_inks:
-        m.set_shader_parameter("film_time",now)
-        m.set_shader_parameter("strength",on)
-        m.set_shader_parameter("burst",.124*launch)
+        for j in 2:
+            var m:=jet_inks[i*2+j]
+            m.set_shader_parameter("film_time",now)
+            m.set_shader_parameter("strength",maxf(on,retry))
+            m.set_shader_parameter("burst",.124*launch)
+    for i in restart_smoke.size():
+        var smoke:=restart_smoke[i]
+        var puff_age:=age-.135-.052*float(i%3)
+        smoke.visible=burn<0. and puff_age>0. and puff_age<.27
+        if not smoke.visible:continue
+        var index:=(attempt+floori(float(i)/3.))%2
+        var pod:=throats[index]
+        var base:=pod.global_basis.orthonormalized()
+        smoke.global_position=pod.global_position+base.z*(.06+.62*puff_age) \
+            +Vector3.UP*(.36*puff_age)+base.x*.023*sin(float(i)*2.2)
+        var radius_m:=.08+.33*puff_age
+        smoke.scale=Vector3(radius_m,radius_m*1.21,radius_m)
+        var mat:=smoke.material_override as StandardMaterial3D
+        mat.albedo_color.a=.23*smoothstep(0.,.034,puff_age)*(1.-smoothstep(.06,.27,puff_age))
     for i in spatters.size():
         var m:=spatters[i]
         var dt:=age-.006*float((i*5)%7)

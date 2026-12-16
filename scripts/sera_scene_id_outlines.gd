@@ -1699,11 +1699,21 @@ func _sync_copies() -> bool:
                 _pose_stamps[key] = stamp
                 dirty = true
         if source is MeshInstance3D and clone is MeshInstance3D:
-            if (clone as MeshInstance3D).mesh != (source as MeshInstance3D).mesh:
-                (clone as MeshInstance3D).mesh = (source as MeshInstance3D).mesh
+            var original := source as MeshInstance3D
+            var proxy := clone as MeshInstance3D
+            if proxy.mesh != original.mesh:
+                proxy.mesh = original.mesh
                 dirty = true
                 if _nexus_exhibit_keys.has(key):
                     _nexus_exhibit_bounds_dirty = true
+            # The opening hand changes its silhouette via blend shapes.
+            # Its ID mesh must match the actual pose, not the closed rest mesh.
+            if original.get_meta(&"sera_outline_sync_morph", false):
+                for morph in mini(original.get_blend_shape_count(), proxy.get_blend_shape_count()):
+                    var weight := original.get_blend_shape_value(morph)
+                    if proxy.get_blend_shape_value(morph) != weight:
+                        proxy.set_blend_shape_value(morph, weight)
+                        dirty = true
         elif source is MultiMeshInstance3D and clone is MultiMeshInstance3D:
             if (clone as MultiMeshInstance3D).multimesh != (
                     source as MultiMeshInstance3D).multimesh:

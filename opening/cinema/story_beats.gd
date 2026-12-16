@@ -30,7 +30,13 @@ const PANEL_WELD:=32.367
 const PANEL_END:=32.382
 const PANEL_TOOL_OUT:=32.392
 const TOOL_LENGTH:=.371
-const BAG:Animation=preload("res://opening/cinema/clips/R2_SetDown.tres")
+const BACK_CASE:Animation=preload("res://opening/cinema/clips/R2_BackCaseRelease.tres")
+const CASE_BEGIN:=S.BACK_CASE_CUT
+const CASE_LOOSE:=21.425
+const CASE_WALL:=Vector3(-.142,.416,.745)
+const CASE_HEIGHT:=CASE_WALL.y-S.FLOOR
+const CASE_HOOK_YAW:=PI-.14
+const CASE_HOOK_INLET:=.231
 # Already on top of the pile at the head of 03E; no ride up a ramp.
 const HEAP_ACTOR:=Vector3(6.853,.597,-13.563)
 const HEAP_YAW:=2.35619
@@ -45,21 +51,38 @@ static func tray_wrist(t:float)->Transform3D:
 const CHIP_LOAN:=Vector3(.113,0.,.171)
 static func box_side()->Vector3:
     return tool_dock(false).basis*BOX_SIDE
-static func case_pose(t:float,id:int)->Vector3:
-    return BAG.position_track_interpolate(id,t)
+static func case_drive(t:float)->Vector3:
+    return BACK_CASE.position_track_interpolate(0,t-CASE_BEGIN)
+
+static func case_body_basis()->Basis:
+    return tool_dock(false).basis*Basis(Vector3.UP,-CASE_HOOK_YAW)
+
+static func case_mount()->Transform3D:
+    return Transform3D(Basis(Vector3.UP,CASE_HOOK_YAW),CASE_WALL)
+
 static func box_mark(t:float)->Transform3D:
     var stand:=tool_dock(false)
-    var frame:=stand*Transform3D(Basis.IDENTITY,Vector3(0.,S.FLOOR-A_DOCK.y,-.216))
-    if t<22.260:
-        var k:=case_pose(t,0)
-        var swing:=Vector3(.0,.5700888,-.063712)
-        swing+=Basis(Vector3.RIGHT,deg_to_rad(k.x))*Vector3(0.,-.060359,.160957)
-        swing+=Basis(Vector3.RIGHT,deg_to_rad(k.x+k.y))*Vector3(0.,0.,.39049)
-        frame.origin+=frame.basis*Vector3(0.,maxf(.0,swing.y-.36291771),case_pose(t,1).x-swing.z-.193)
-    return frame
+    var rest:=stand*Transform3D(Basis.IDENTITY,Vector3(0.,S.FLOOR-A_DOCK.y,-.216))
+    if t<CASE_LOOSE:
+        rest.origin.y+=CASE_HEIGHT
+        return rest
+    # There is no rope, spring or hidden constraint. After the rolled
+    # chassis clears the open hooks, the case falls to its old floor mark.
+    var age:=pace_time(t)-pace_time(CASE_LOOSE)
+    var duration:=sqrt(2.*CASE_HEIGHT/9.81)
+    if age<duration:
+        var arc:=clampf(age/duration,0.,1.)
+        rest.origin.y+=CASE_HEIGHT-.5*9.81*age*age
+        rest.basis=rest.basis*Basis(Vector3.RIGHT,.068*sin(PI*arc))
+    else:
+        var rock:=clampf((age-duration)/.16,0.,1.)
+        rest.origin.y+=.010*sin(PI*rock)
+    return rest
+
 static func r2_drop(t:float)->Vector3:
-    var mark:=tool_dock(false)*Vector3(.0,-A_DOCK.y,-.216+case_pose(t,1).x)
-    return mark+box_side()
+    var case_site:=tool_dock(false)*Vector3(.0,-A_DOCK.y,-.216)
+    var local:=Vector3(CASE_WALL.x,0.,CASE_WALL.z)
+    return case_site+box_side()+case_body_basis()*(Vector3.FORWARD*case_drive(t).x-local)
 
 const SERVICE_SPACE:=Vector3(.187,0.,.316)
 const A_DOCK:=Vector3(-.940,.568,-12.043)
@@ -143,16 +166,21 @@ static func splice_location(t:float)->Vector3:
     var slide:=prop(NodePath("Mate"),t)
     return Vector3(-.006,-.002,lerpf(-.108,.027,slide.z))+Vector3(-.012,-.015,-.012)*(1.-S.edge(t,23.8,24.45))
 
-static func loose_amber(t:float)->Vector3:
-    # Align the exposed conductor OVER the socket; only then insert along
-    # its axis. The return cannot start before the two collars have closed.
-    var free:=Vector3(.024,.019,-.109)+Vector3(.006,.005,-.020)*(1.-S.edge(t,23.8,24.45))
+# The copper lead comes out through the actual eyelet, hangs on world
+# gravity, and is picked up before it is levelled over the blue socket.
+static func loose_amber(t:float,shin:Basis)->Vector3:
+    var gravity:Vector3=shin.orthonormalized().inverse()*Vector3.DOWN
+    var free:=Vector3(.022,.048,-.082)+gravity*.150
+    free.z=minf(free.z,-.065)
     var guide:=splice_location(t)
-    var on_axis:=free.lerp(guide+Vector3(.0,.018,.0),S.edge(t,24.551,24.581))
-    return on_axis.lerp(guide+Vector3(.0,-.009,.0),S.edge(t,24.581,24.617))
+    var raised:=free.lerp(guide+Vector3(.0,.018,.0),S.edge(t,24.551,24.581))
+    return raised.lerp(guide+Vector3(.0,-.009,.0),S.edge(t,24.581,24.617))
 
-static func wire_tip(t:float)->Vector3:
-    return loose_amber(t)+Vector3.UP*.031
+static func amber_tail_up(t:float,shin:Basis)->Vector3:
+    return (shin.orthonormalized().inverse()*Vector3.UP).lerp(Vector3.UP,S.edge(t,24.551,24.581)).normalized()
+
+static func wire_tip(t:float,shin:Basis)->Vector3:
+    return loose_amber(t,shin)+amber_tail_up(t,shin)*.031
 
 static func jaw_path(t:float,shin:Transform3D)->Vector3:
     if t>=31.16:
@@ -165,7 +193,7 @@ static func jaw_path(t:float,shin:Transform3D)->Vector3:
         return A_DOCK+Vector3(.054,.075,.003)*S.edge(t,24.281,24.414)
     if t<25.08:
         var place:=shin*Vector3(.008,-.319,-.1586)
-        var hand:=place+shin.basis*(wire_tip(t)-Vector3.BACK*TRIM_JAW)
+        var hand:=place+shin.basis*(wire_tip(t,shin.basis)-Vector3.BACK*TRIM_JAW)
         return prop(NodePath("Junk"),t).lerp(hand,S.edge(t,24.289,24.418)).lerp(prop(NodePath("Offer"),t),S.edge(t,24.904,25.08))
     if t<28.11:return prop(NodePath("Offer"),t)+Vector3.UP*.051*S.edge(t,27.88,28.11)
     var travel:=S.edge(t,28.11,SHIN_LOCK)
@@ -350,9 +378,11 @@ const DWELL := [
     # The approach and closure happen out of sight, behind the perspective cut.
     # The first readable POV picks up the already-secured, rising load.
     [65.52,S.CRATE_SEEN,0.], [S.CRATE_SEEN,S.CRATE_SEEN_CLOSE,.93],
-    [S.CRATE_SEEN_CLOSE,70.74,1.31],
-    # Give the hand time to signal intent; don't bog down the push or exit.
-    [70.94,71.162,.55], [71.162,71.265,.43], [71.265,71.374,.28],
+    [S.CRATE_SEEN_CLOSE,S.RESCUE_DECIDE,1.31],
+    # Stay with the face through the hesitation, then use the hand insert
+    # for a distinct approach/curl/pressure before the original slide.
+    [S.RESCUE_DECIDE,70.94,.78], [70.94,S.RESCUE_DOOR_INSERT,.44],
+    [S.RESCUE_DOOR_INSERT,71.162,.19], [71.162,71.218,.27], [71.218,71.265,.38], [71.265,71.374,.28],
     [71.374,71.53,.26], [71.53,71.83,.40], [71.83,72.03,.21], [72.03,72.087,.18],
     # Establish the salvage on the pavement, then finish its lift in the same fixed shot.
     [72.087,72.132,.38], [72.132,72.181,.44], [72.181,72.218,.38], [72.218,72.289,.50],
@@ -390,7 +420,33 @@ const DWELL := [
     [94.848000000,94.865000000,0.280000000000000],[94.865000000,94.931000000,0.670000000000000],[94.931000000,95.140000000,0.611646919431289],[95.14,95.73,1.678],[95.73,96.84,4.713],[96.84,97.,.92]
 ]
 
+# 07D and 08C are one continuous shared run. Remove exactly four cycles
+# of the .576 s chase take so the protected roof and sill pins keep phase.
+# The original clock still owns the fixed roof, approach and tread impact.
+const PAIR_FROM:=51.255
+const PAIR_TO:=58.361
+const PAIR_TRIM:=2.304
+static var _pair_clock:=Vector2(-1.,-1.)
+
+static func pair_clock()->Vector2:
+    if _pair_clock.x<0.:_pair_clock=Vector2(original_pace_time(PAIR_FROM),original_pace_time(PAIR_TO))
+    return _pair_clock
+
 static func pace_time(authored:float)->float:
+    var elapsed:=original_pace_time(authored)
+    if authored<=PAIR_FROM:return elapsed
+    if authored>=PAIR_TO:return elapsed-PAIR_TRIM
+    var span:=pair_clock()
+    return elapsed-PAIR_TRIM*inverse_lerp(span.x,span.y,elapsed)
+
+static func pace_source(elapsed:float)->float:
+    var span:=pair_clock()
+    if elapsed<=span.x:return original_pace_source(elapsed)
+    if elapsed>=span.y-PAIR_TRIM:return original_pace_source(elapsed+PAIR_TRIM)
+    var u:=inverse_lerp(span.x,span.y-PAIR_TRIM,elapsed)
+    return original_pace_source(lerpf(span.x,span.y,u))
+
+static func original_pace_time(authored:float)->float:
     var elapsed:=authored
     for row in DWELL:
         var a:float=row[0]
@@ -399,7 +455,7 @@ static func pace_time(authored:float)->float:
         elapsed+=(float(row[2])-(b-a))*clampf(inverse_lerp(a,b,authored),0.,1.)
     return elapsed
 
-static func pace_source(elapsed:float)->float:
+static func original_pace_source(elapsed:float)->float:
     var drift:=0.
     for row in DWELL:
         var a:float=row[0]

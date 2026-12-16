@@ -24,7 +24,7 @@ const REGIONS := {
     "01A":"rain","01B":"steel","01C":"steel",
     "02A":"cover","02B":"cover","02C":"cover",
     "03Reach":"meeting","03A":"meeting","03B":"meeting","03C":"meeting",
-    "03D":"bench","03E":"heap","03EA":"heap","03EB":"heap",
+    "03DR":"bench","03D":"bench","03E":"heap","03EA":"heap","03EB":"heap",
     "03EC":"bench","03F":"bench","03FS":"bench",
     "04A":"bench","04AC":"bench","04B":"bench","04BR":"bench",
     "04BX":"turn","04BD":"turn","04BT":"turn",

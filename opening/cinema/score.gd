@@ -16,6 +16,8 @@ const JUMP_START := 76.12
 const JUMP_END := 77.06
 const CRATE_SEEN := 69.22
 const CRATE_SEEN_CLOSE := 69.79
+const RESCUE_DECIDE := 70.74
+const RESCUE_DOOR_INSERT := 71.105
 const BOOST_LIGHT := 72.551
 # Two seconds, at source speed, in the same ignition shot.
 const BOOST_RUN_CUT := BOOST_LIGHT + 2.0
@@ -39,6 +41,12 @@ const TACK_VIEW_EYE := Vector3(-.165,.620,-11.785)
 const TACK_VIEW_AIM := Vector3(-.902,.407,-11.055)
 const TACK_VIEW_FOV := 25.7
 const BACK_SERVICE_CUT:=32.355
+const BACK_CASE_CUT:=20.85
+const CASE_GROUNDED_CUT:=21.955
+# One bench-side view shares the rear opening, Sera and the workpiece.
+const REPAIR_WIDE_EYE:=Vector3(-1.779,1.408,-8.079)
+const REPAIR_WIDE_AIM:=Vector3(-.715,.738,-10.486)
+const REPAIR_WIDE_FOV:=51.4
 const FLOOR := -0.0335
 const HOME := Vector3(1.5, 0.0, 1.65)
 const REUNION := Vector3(.475, 0.0, 1.30)
@@ -57,7 +65,8 @@ const SHOTS := [
     [17.176,3,"03A","足音に手が止まり、顔を上げる",Vector3(5.074,1.228,2.146),Vector3(1.059,0.786,2.045),Vector3(5.074,1.228,2.146),Vector3(1.059,0.786,2.045),59.5],
     [18.74,3,"03B","視線が脛へ落ちる",Vector3(1.91,0.926,2.63),Vector3(1.152,0.862,1.405),Vector3(1.91,0.926,2.63),Vector3(1.152,0.862,1.405),45],
     [19.58,3,"03C","膝下、揺れの残る断線",Vector3(0.62,0.5,1.886),Vector3(0.804,0.43,2.31),Vector3(0.537,0.482,1.93),Vector3(0.823,0.419,2.312),48],
-    [20.85,3,"03D","二本の把手を抱えて置く",Vector3(0.972,1.297,-10.724),Vector3(-0.934,0.579,-12.067),Vector3(0.972,1.297,-10.724),Vector3(-0.934,0.579,-12.067),51.8],
+    [BACK_CASE_CUT,3,"03DR","背の箱。フックが外れて足元に落ちる",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,52.],
+    [CASE_GROUNDED_CUT,3,"03D","床の同じ箱を振り返る",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,58.],
     [23.04,3,"03E","山の上、背を向けて屑をかき分ける",Vector3(7.57,3.08,-15.53),Vector3(6.686,1.137,-13.727),Vector3(7.57,3.08,-15.53),Vector3(6.686,1.137,-13.727),54],
     [23.43,3,"03EA","屑板をのけて錆びた一本を掘り出す。接点が火花を噴く",Vector3(5.305,1.665,-13.941),Vector3(6.035,.966,-13.897),Vector3(5.305,1.665,-13.941),Vector3(6.035,.966,-13.897),52.5],
     [23.784,3,"03EB","別の屑板を払う。奥の取っ手を挟むと灯りがまたたく",Vector3(5.22,1.62,-13.875),Vector3(6.121,.953,-13.560),Vector3(5.22,1.62,-13.875),Vector3(6.125,1.093,-13.562),49],
@@ -72,8 +81,8 @@ const SHOTS := [
     [REAR_DAMAGE_VIEW,4,"04BD","セラの目線の先。背の裂けた縁と露出した配線",REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,41.],
     [REAR_VIEW_END,4,"04BT","ちょん、ちょん。顔が上がり、こちらを向く",Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),40.5],
     [31.55,4,"04BB","同じ箱の残った一枚に手を伸ばす",Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),48.0],
-    [31.919,4,"04C","残った青い切欠き板で背中を塞ぐ",Vector3(0.173, 0.65, -9.117),Vector3(-0.74, 0.55, -10.467),Vector3(0.173, 0.65, -9.117),Vector3(-0.74, 0.55, -10.467),51.0],
-    [BACK_SERVICE_CUT,4,"04CP","背板をはめた縁へ短い溶接を入れる",Vector3(-.745,.862,-9.455),Vector3(-.743,.665,-10.338),Vector3(-.745,.862,-9.455),Vector3(-.743,.665,-10.338),47.],
+    [31.919,4,"04C","セラが残った青い切欠き板でクレートの背を塞ぐ",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
+    [BACK_SERVICE_CUT,4,"04CP","同じ背板の縁に短い溶接を入れる",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
     [32.495,4,"04CL","右手で抜けかけた留め具をガイドの奥まで押し戻す",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],
     [32.835,4,"04CT","押し込んだ留め具を寄りで見せる。工具を取る手は映さない",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
     [33.075,4,"04CW","同じ留め具の接点。ノズルの先と短い火花",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
@@ -86,8 +95,8 @@ const SHOTS := [
     [44.55,6,"06B","回る回収機の目、青に切り替わる直前",Vector3(1.93, 1.315, -12.632),Vector3(.105, 3.401, -20.787),Vector3(1.93, 1.315, -12.632),Vector3(.105, 3.401, -20.787),37.6],
     [47.58,7,"07B","廃材群、クレートの背の傷と全体。判定が出ると向き直って後ずさり、続いてセラを診断",Vector3(-0.08, 2.06, -15.4),Vector3(-2.12, 0.38, -12.04),Vector3(-0.08, 2.06, -15.4),Vector3(-2.12, 0.38, -12.04),34.0],
     [50.63,7,"07C","セラとクレートが手前へ逃げてカメラの脇を抜ける。迫る重機が屋根を押し崩す",Vector3(-0.942, 0.141, -7.235),Vector3(-0.032, 4.333, -17.71),Vector3(-0.942, 0.141, -7.235),Vector3(-0.032, 4.333, -17.71),72.8],
-    [51.255,7,"07D","先に出た二体を追う",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,51.0],
-    [54.54,8,"08C","低い視線で逃げる",Vector3(4.767,0.44,-2.054),Vector3(-0.077,0.606,-3.135),Vector3(4.873,0.35,2.995),Vector3(0.536,0.508,1.756),49.0],
+    [51.255,7,"07D","逃げるセラとクレートを並べて追う",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,51.0],
+    [54.54,8,"08C","同じ並走カットの後半（切替なし）",Vector3(4.767,0.44,-2.054),Vector3(-0.077,0.606,-3.135),Vector3(4.873,0.35,2.995),Vector3(0.536,0.508,1.756),49.0],
     [58.361,8,"08D","遅れたクレートが廃材の間へ。右の後端が引っかかる",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,58.],
     [59.84,9,"09A","同じ継ぎ目から履帯がほどける。欠けた車輪が空転し、片側で逃げる",Vector3(3.65,.53,2.95),Vector3(1.91,.56,1.57),Vector3(3.16,.32,2.39),Vector3(2.03,.34,1.78),58.0],
     [61.29,9,"09B","雨の中を斜めに駆け込む",Vector3(2.23,8.77,2.36),Vector3(-.130,.664,5.825),Vector3(2.23,8.77,2.36),Vector3(-.130,.664,5.825),42.2],
@@ -95,7 +104,8 @@ const SHOTS := [
     [65.025,9,"09D","左から入口に身を乗り出し、外を探す",Vector3(1.145,1.135,8.068),Vector3(.035,1.202,8.078),Vector3(1.145,1.135,8.068),Vector3(.035,1.202,8.078),55.8],
     [CRATE_SEEN,10,"10A","セラが隙間から見ると、クレートは既に両側を掴まれ持ち上げられている",Vector3(-.08,1.26,5.98),Vector3(-.608,.91,1.73),Vector3(.028,1.35,5.73),Vector3(1.50,.79,1.65),53.0],
     [CRATE_SEEN_CLOSE,10,"10B","右脇と左の頭の下を支える爪。宙に浮いた履帯",Vector3(.028,1.35,5.73),Vector3(1.50,.79,1.65),Vector3(.065,1.46,5.38),Vector3(1.5,1.58,1.65),44.0],
-    [70.94,10,"10CG","開いた右手のひらを、取っ手のない戸の端へ",Vector3(.230,1.348,17.280),Vector3(.835,1.122,18.140),Vector3(.230,1.348,17.280),Vector3(.835,1.122,18.140),52.0],
+    [RESCUE_DECIDE,10,"10Choice","入口の陰から身を乗り出す。戸へ視線を落とし、もう一度クレートを見る",Vector3(-.67,1.42,17.58),Vector3(.082,1.247,19.006),Vector3(-.67,1.42,17.58),Vector3(.082,1.247,19.006),46.8],
+    [RESCUE_DOOR_INSERT,10,"10CG","右手が裸の端を強く握り、そこから戸を押し開く",Vector3(-.447,1.179,18.183),Vector3(.646,1.043,18.130),Vector3(-.447,1.179,18.183),Vector3(.646,1.043,18.130),35.0],
     [71.374,10,"10C","一歩目の勢いで引戸を押し開き、そのまま外へ",Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),55.0],
     [72.087,10,"10CR","足元の鉄塊を見せ、右手で持ち上げ切るまで定点",Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),55.],
     [72.289,10,"10CX","背面の斜め横、四度の不発と再点火",Vector3(.16,1.56,10.8),Vector3(.01,1.15,7.3),Vector3(.25,2.12,7.3),Vector3(.01,1.24,6.43),49.0],
