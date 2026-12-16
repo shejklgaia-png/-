@@ -115,16 +115,43 @@ func _choose_start(rig: Node3D, direction: Vector3) -> float:
 
 # Called before the physics body moves, so the foot anchors belong to the
 # actually displayed preceding frame. Re-input interrupts STOP immediately.
+func _discard_locomotion_action() -> void:
+    transition = 0
+    transition_time = 0.0
+    action_feet.clear()
+    action_pose.clear()
+    last_fit.clear()
+    dynamic_written = false
+
+# A turn is presentation only; a move request may interrupt either footstep.
 func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: bool,
         max_speed: float, physics_delta: float) -> void:
     if not is_run and not is_wait:
         requested = false
         transition = 0
         return
-    if turn_stage != 0:
-        requested = false
-        return
     var active: bool = wanted.length_squared() > 0.0001
+    if turn_stage != 0:
+        if not active:
+            requested = false
+            return
+        # Start actual movement on this physics tick, without waiting for
+        # the planted turn to finish or running the stationary START windup.
+        turn_stage = 0
+        over = 0.0
+        cooldown = 0.0
+        current_feet.clear()
+        _discard_locomotion_action()
+        velocity = wanted
+        requested = true
+        return
+    if active and transition == 1:
+        # A sharp cut during START must not keep its old planned endpoint.
+        # The rig will blend its displayed pose into the newly selected gait.
+        if action_direction.dot(wanted.normalized()) < cos(deg_to_rad(30.0)):
+            _discard_locomotion_action()
+        else:
+            action_direction = wanted.normalized()
     if active and not requested and (is_wait or transition == 2):
         var chain: Array[Node3D] = _chains(rig)
         if chain.size() == 6:
@@ -315,9 +342,13 @@ func cancel() -> void:
 func motion_velocity(wanted: Vector3, max_speed: float, delta: float) -> Vector3:
     if turn_stage != 0:
         velocity = Vector3.ZERO
+    elif wanted.length_squared() > 0.0001:
+        # Only speed magnitude is accelerated. A direction reversal must
+        # never travel through intermediate bearings or brake through zero.
+        var speed: float = move_toward(velocity.length(), wanted.length(), max_speed * delta / 0.30)
+        velocity = wanted.normalized() * speed
     else:
-        var seconds: float = 0.30 if wanted.length_squared() > 0.0001 else 0.19
-        velocity = velocity.move_toward(wanted, max_speed * delta / seconds)
+        velocity = velocity.move_toward(Vector3.ZERO, max_speed * delta / 0.19)
     running = velocity.length_squared() > 0.0025
     speed_ratio = clampf(velocity.length() / maxf(max_speed, 0.001), 0.0, 1.0)
     return velocity
