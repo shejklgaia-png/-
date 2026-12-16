@@ -863,6 +863,7 @@ func setup(c,options: Dictionary) -> void:
     _batch_practicals(bent_nose)
     _make_ignition()
     pursuit_stage.mount(self)
+    _register_film_depth_blockers()
     # Film-only reflections on the existing slit and the existing teeth.
     sorter_strip=_mesh(pieces,_unit,Vector3.ZERO,Vector3.ONE,_surface(Color("70dfff"),true))
     for k in 2:
@@ -879,6 +880,33 @@ func setup(c,options: Dictionary) -> void:
     grade.name="CameraGrade"
     add_child(grade)
     grade.enter(cast,get_parent().camera,get_parent().stage,pieces)
+
+func _register_film_depth_blockers() -> void:
+    # Opaque practicals built after the prop-only setup still need depth.
+    # Register only the private film solids in front of the clamp, tread
+    # and jaws. Keep the shared yard, weld light, sparks and smoke unchanged.
+    for pivot:Node3D in [welder, loose_stock, first_trim, fold_tray, return_pocket,
+            waste_bank, field_repair.root, case_a, case_b,
+            pursuit_stage.pile, pursuit_stage.chip,
+            pursuit_stage.right_seat, pursuit_stage.tongue]:
+        for part:MeshInstance3D in pivot.find_children("*","MeshInstance3D",true,false):
+            if part in live_diode or not part.get_meta("FX_NO_OUTLINE",false):
+                continue
+            if not part.mesh or part.mesh is QuadMesh or part.mesh is PlaneMesh:
+                continue
+            # Classification happens before CameraGrade changes the opaque
+            # material shader. Only authored, depth-writing solids opt in.
+            var solid:=part.material_override as BaseMaterial3D
+            if not solid or solid.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:
+                continue
+            if solid.blend_mode==BaseMaterial3D.BLEND_MODE_ADD or solid.no_depth_test or solid.albedo_color.a<.999:
+                continue
+            part.set_meta("sera_outline_occluder_only",true)
+            if nozzle.is_ancestor_of(part):
+                # Use the existing no-ink role on the foreground ceramic
+                # nose so the nearby silhouette cannot dilate onto it. Do
+                # not protect the stock: it also sits behind the clamp edge.
+                part.set_meta("sera_outline_emissive_protect",true)
 
 func _light(t: float, amount:float) -> void:
     var dusk := S.hold(t,25.,35.7,41.34,48.64)

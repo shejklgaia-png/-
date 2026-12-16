@@ -44,12 +44,24 @@ void fragment() {
         float cyan = smoothstep(0.019,0.072,min(base.g,base.b)-base.r);
         float amber = smoothstep(0.04,0.21,base.r-base.b) * smoothstep(0.025,0.085,base.g-base.b);
         float usable = (1.0-optics) * (1.0-cyan);
-        vec3 dirt = mix(vec3(0.094,0.106,0.12),base*vec3(0.52,0.56,0.62),0.36);
+        float porcelain = smoothstep(0.31,0.75,dot(original_pigment,vec3(0.2126,0.7152,0.0722)));
+        vec3 dust = mix(vec3(0.10,0.102,0.105),vec3(0.23,0.199,0.160),porcelain);
+        vec3 dirt = mix(dust,base*vec3(0.56,0.58,0.60),0.48);
         base = mix(base,dirt,deposits.r*usable*(1.0-0.75*amber)*0.95);
         vec3 iron_oxide = mix(vec3(0.14,0.046,0.020),vec3(0.38,0.146,0.058),
                              smoothstep(0.28,0.82,deposits.g));
         base = mix(base,iron_oxide,deposits.g*usable*(1.0-0.66*amber)*0.97);
-        base = mix(base,vec3(0.21,0.20,0.186),deposits.b*usable*(1.0-0.70*amber)*0.46);
+        // Worn paint, not an exposure change. The same baked blue channel
+        // resolves dark chipped primer around brighter, narrow scoured steel.
+        float abrasion = deposits.b*usable;
+        float broken_paint = smoothstep(0.16,0.65,abrasion) * (1.0-0.58*amber);
+        vec3 stripped_primer = mix(vec3(0.213,0.195,0.176),vec3(0.145,0.169,0.191),
+                                  smoothstep(0.23,0.64,abrasion));
+        base = mix(base,stripped_primer,broken_paint*0.65);
+        float scoured = smoothstep(0.62,0.95,abrasion) * (1.0-0.66*amber);
+        vec3 exposed_steel = mix(vec3(0.220,0.254,0.278),vec3(0.323,0.348,0.363),
+                                 smoothstep(0.72,1.0,abrasion));
+        base = mix(base,exposed_steel,scoured*0.72);
     }
     float amount = opening_light_mix * sera_cel_strength;
     if (face_flat) {

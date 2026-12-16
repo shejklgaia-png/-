@@ -9,7 +9,9 @@ const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
 const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r2_dirt_mask.png"
 const CRATE_DIRT_RAW:="res://assets/opening/crate_r320_dirt_mask.bin"
 const CRATE_PAINT_NODES:=[&"CRATE_Shell",&"FilmBodyRootTorn",&"FilmShoeR00Torn"]
-const INK := {"actor_outside_override_px":1.75, "crate_outside_px":1.75}
+# Modular D02 armor is encoded as role-6 equipment in the shared ID pass.
+# Match it to the film's outer character stroke, preserving all inner seams.
+const INK := {"actor_outside_override_px":1.75, "crate_outside_px":1.75, "part_outside_px":1.75}
 const OUTPUT := "ALBEDO = clamp(shaded, vec3(0.0), vec3(1.0));"
 const DECL := """
 uniform float opening_light_mix : hint_range(0.0,1.0) = 0.0;
