@@ -4623,6 +4623,8 @@ func _layout_equipment_name(slot: String) -> void:
     var caption: Label = customize_equipment_rows[slot]["caption"]
     var font: Font = caption.get_theme_font("font")
     var font_size := EQUIPMENT_NAME_SIZE
+    var text_width: float = font.get_string_size(
+        caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x if font != null else 0.0
     var left: float = customize_equipment_rows[slot]["normal_style"].content_margin_left
     var available: float = maxf(0.0, expand.position.x - left - 12.0)
     if slot in HAND_SLOTS and customize_display_mode == 0:
@@ -4634,9 +4636,9 @@ func _layout_equipment_name(slot: String) -> void:
         if badge.visible:
             var side := clampf(button.size.y - 8.0, 28.0, 42.0)
             badge.size = Vector2.ONE * side
-            badge.position = Vector2(left, floorf((button.size.y - side) * 0.5))
-            left += side + 8.0
             available = maxf(0.0, available - side - 8.0)
+            badge.position = Vector2(left + minf(text_width, available) + 8.0,
+                floorf((button.size.y - side) * 0.5))
     caption.position = Vector2(left, 0)
     caption.size = Vector2(available, button.size.y)
     underline.visible = font != null and not caption.text.is_empty() and (
@@ -4645,8 +4647,6 @@ func _layout_equipment_name(slot: String) -> void:
         return
     var lines := maxi(1, caption.get_line_count())
     var text_height := font.get_height(font_size) * lines + caption.get_theme_constant("line_spacing") * (lines - 1)
-    var text_width: float = font.get_string_size(
-        caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
     underline.position = Vector2(left,
         floorf((button.size.y + text_height) * 0.5) + 2.0)
     underline.size = Vector2(minf(text_width, available), 1.0)
@@ -5019,7 +5019,14 @@ func _create_customization_choice_card() -> Dictionary:
     caption.add_theme_color_override(
         "font_color", Color("#d1e0e7"))
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    column.add_child(caption)
+    var name_row := HBoxContainer.new()
+    name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    name_row.add_theme_constant_override("separation", 6)
+    column.add_child(name_row)
+    name_row.add_child(caption)
+    var badge := _add_no_grip_badge(name_row)
+    badge.custom_minimum_size = Vector2(28, 28)
     LaboSkin.attach_name_underline(caption)
     var ref := Label.new()
     ref.name = "ChoiceUID"
@@ -5046,7 +5053,7 @@ func _create_customization_choice_card() -> Dictionary:
     active_rail.offset_bottom = -4.0
     card.hide()
     return {"button": card, "art": image, "caption": caption,
-        "uid_label": ref, "rail": active_rail, "badge": _add_no_grip_badge(card), "index": -1}
+        "uid_label": ref, "rail": active_rail, "badge": badge, "index": -1}
 
 
 func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> void:
@@ -5065,6 +5072,9 @@ func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> voi
         badge.texture = _load_no_grip_icon()
     badge.visible = blueprint == "A07" and badge.texture != null
     caption.text = str(item["name"]).trim_suffix("（武器腕）") if badge.visible else str(item["name"])
+    caption.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if badge.visible else Control.SIZE_EXPAND_FILL
+    caption.clip_text = not badge.visible
+    caption.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if badge.visible else TextServer.OVERRUN_TRIM_ELLIPSIS
     LaboSkin.refresh_name_underline(caption)
     var uid: String = item["uid"]
     ref.text = uid if not uid.is_empty() else " "
