@@ -219,6 +219,7 @@ var _picker_items: Array[Dictionary] = []
 var _picker_equipped_uid: String = ""
 var _picker_selected_model: String = ""
 var _picker_selection_claimed: bool = false
+const PICKER_CARD_EXTRA := 81.0
 var _picker_card_width: float = 0.0
 var _picker_first_index: int = -1
 var _picker_end_index: int = -1
@@ -235,8 +236,8 @@ const EQUIPMENT_NAME_SIZE := 22
 const HAND_SLOTS = ["weapon_r", "weapon_l"]
 const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
 const CUSTOMIZE_SLOT_LABELS = {
-    "head": "HEAD", "torso": "TORSO", "legs": "LOWER BODY",
-    "arms": "ARMS", "booster": "BOOSTER", "weapon_r": "RIGHT WEAPON", "weapon_l": "LEFT WEAPON"
+    "head": "頭部", "torso": "胴部", "legs": "脚部",
+    "arms": "腕部", "booster": "ブースター", "weapon_r": "RIGHT WEAPON", "weapon_l": "LEFT WEAPON"
 }
 var action_panel: Panel
 var action_label: Label
@@ -4623,8 +4624,12 @@ func _layout_equipment_name(slot: String) -> void:
     var caption: Label = customize_equipment_rows[slot]["caption"]
     var font: Font = caption.get_theme_font("font")
     var font_size := EQUIPMENT_NAME_SIZE
-    var text_width: float = font.get_string_size(
-        caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x if font != null else 0.0
+    var text_width := 0.0
+    var last_width := 0.0
+    if font != null:
+        for line in caption.text.split("\n"):
+            last_width = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+            text_width = maxf(text_width, last_width)
     var left: float = customize_equipment_rows[slot]["normal_style"].content_margin_left
     var available: float = maxf(0.0, expand.position.x - left - 12.0)
     if slot in HAND_SLOTS and customize_display_mode == 0:
@@ -4649,7 +4654,7 @@ func _layout_equipment_name(slot: String) -> void:
     var text_height := font.get_height(font_size) * lines + caption.get_theme_constant("line_spacing") * (lines - 1)
     underline.position = Vector2(left,
         floorf((button.size.y + text_height) * 0.5) + 2.0)
-    underline.size = Vector2(minf(text_width, available), 1.0)
+    underline.size = Vector2(minf(last_width, available), 1.0)
 
 
 func _refresh_equipment_controls() -> void:
@@ -4682,15 +4687,13 @@ func _refresh_equipment_controls() -> void:
         var uid: String = SeraSave.get_equipped_prototype(slot)
         if not uid.is_empty():
             var blueprint: String = uid.get_slice("-", 0)
-            caption.text = str(PrototypeCatalog.spec(blueprint).get("name", blueprint))
+            caption.text = PrototypeCatalog.equipment_lines(blueprint)
         else:
             caption.text = _default_part_name(slot, selected_model)
         if slot == "arms" and selected_model == HandRules.VESPA_ARMS:
             var badge: TextureRect = customize_equipment_rows[slot]["badge"]
-            if badge.visible:
-                caption.text = caption.text.trim_suffix("（武器腕）")
-            else:
-                caption.text = caption.text.trim_suffix("（武器腕）") + "\n武器装備不可"
+            if not badge.visible:
+                caption.text += "（装備不可）"
         _layout_equipment_name(slot)
     _sync_customization_row_selection()
     _refresh_customization_stats()
@@ -4725,7 +4728,7 @@ func _default_part_name(slot: String, model: String) -> String:
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
         if str(spec.get("slot", "")) == slot and (
                 str(spec.get("rig_set", "")) == model):
-            return str(spec.get("name", id))
+            return PrototypeCatalog.equipment_lines(str(id))
     return str(CUSTOMIZE_SLOT_LABELS.get(slot, slot))
 
 
@@ -4862,7 +4865,7 @@ func _layout_customization_part_picker() -> void:
     # extent is now a single Control, independent of allocated cards.
     _picker_card_width = maxf(1.0, (customize_part_picker_scroll.size.x - 32.0) / 3.0)
     var row_count: int = ceili(float(_picker_items.size()) / 3.0)
-    var pitch: float = _picker_card_width + 63.0
+    var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
     customize_part_grid.custom_minimum_size = Vector2(
         _picker_card_width * 3.0 + 18.0, maxf(0.0, row_count * pitch - 10.0))
     _picker_first_index = -1
@@ -4904,7 +4907,7 @@ func _show_customization_part_picker(slot: String) -> void:
         if not HandRules.can_equip(hand_fit, slot, str(spec.get("rig_set", "A"))):
             continue
         _append_customization_choice("model:" + str(id),
-            str(spec.get("name", "")), str(id), "", str(spec.get("rig_set", "A")))
+            PrototypeCatalog.equipment_lines(str(id)), str(id), "", str(spec.get("rig_set", "A")))
     for item in SeraSave.get_visible_owned_prototypes(slot):
         var uid: String = str(item.get("uid", ""))
         var blueprint: String = str(item.get("blueprint", ""))
@@ -4912,7 +4915,7 @@ func _show_customization_part_picker(slot: String) -> void:
         if item_spec.is_empty() or not HandRules.can_equip(
                 hand_fit, slot, str(item_spec.get("rig_set", "A"))):
             continue
-        var part_name: String = str(item_spec["name"])
+        var part_name: String = PrototypeCatalog.equipment_lines(blueprint)
         _append_customization_choice("crafted:" + uid, part_name,
             blueprint, uid, str(item_spec.get("rig_set", "A")))
     _layout_customization_part_picker()
@@ -4941,7 +4944,7 @@ func _append_customization_choice(choice: String, name: String,
 func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
     if not is_instance_valid(customize_part_picker) or not customize_part_picker.visible or _picker_card_width <= 0.0:
         return
-    var pitch: float = _picker_card_width + 63.0
+    var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
     var scroll_y: float = float(customize_part_picker_scroll.scroll_vertical)
     var row_count: int = ceili(float(_picker_items.size()) / 3.0)
     var first_row: int = clampi(floori(scroll_y / pitch) - 1, 0, row_count)
@@ -4968,7 +4971,7 @@ func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
             entry["index"] = index
         card.position = Vector2(float(index % 3) * (_picker_card_width + 9.0),
             float(floori(float(index) / 3.0)) * pitch)
-        card.size = Vector2(_picker_card_width, _picker_card_width + 53.0)
+        card.size = Vector2(_picker_card_width, _picker_card_width + PICKER_CARD_EXTRA)
         var side: float = maxf(60.0, _picker_card_width - 20.0)
         var art: TextureRect = entry["art"]
         art.custom_minimum_size = Vector2(side, side)
@@ -5013,7 +5016,7 @@ func _create_customization_choice_card() -> Dictionary:
     caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     caption.clip_text = true
     caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    caption.custom_minimum_size.y = 28.0
+    caption.custom_minimum_size.y = 54.0
     caption.add_theme_font_override("font", LaboSkin.equipment_font())
     caption.add_theme_font_size_override("font_size", 17)
     caption.add_theme_color_override(
@@ -5071,7 +5074,7 @@ func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> voi
     if blueprint == "A07" and badge.texture == null:
         badge.texture = _load_no_grip_icon()
     badge.visible = blueprint == "A07" and badge.texture != null
-    caption.text = str(item["name"]).trim_suffix("（武器腕）") if badge.visible else str(item["name"])
+    caption.text = str(item["name"])
     caption.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if badge.visible else Control.SIZE_EXPAND_FILL
     caption.clip_text = not badge.visible
     caption.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if badge.visible else TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -5429,13 +5432,13 @@ func _layout_customization_part_stats() -> void:
     customize_part_stats_header.position = Vector2.ZERO
     customize_part_stats_header.size = Vector2.ZERO
     customize_part_stats_name.position = Vector2(14, 7)
-    customize_part_stats_name.size = Vector2(area.size.x - 28, 29)
+    customize_part_stats_name.size = Vector2(area.size.x - 28, 56)
     LaboSkin.refresh_name_underline(customize_part_stats_name)
-    customize_part_stats_scroll.position = Vector2(11, 41)
+    customize_part_stats_scroll.position = Vector2(11, 68)
     customize_part_stats_scroll.size = Vector2(
-        maxf(40.0, area.size.x - 22.0), maxf(40.0, area.size.y - 47.0))
+        maxf(40.0, area.size.x - 22.0), maxf(40.0, area.size.y - 74.0))
     StatUI.layout_column_rules(customize_part_column_rules,
-        Rect2(Vector2(11, 41), customize_part_stats_scroll.size), 3)
+        Rect2(Vector2(11, 68), customize_part_stats_scroll.size), 3)
     var row_width: float = floorf(
         (customize_part_stats_scroll.size.x - 22.0) / 3.0)
     for entry in customize_part_stat_cells:
@@ -5450,9 +5453,8 @@ func _refresh_customization_part_stats(slot: String) -> void:
     if customize_part_stats_panel == null or focused_target != "CUSTOMIZE":
         return
     var blueprint: String = _equipped_part_blueprint(slot)
-    var spec: Dictionary = PrototypeCatalog.spec(blueprint)
-    customize_part_stats_name.text = str(spec.get(
-        "name", _default_part_name(slot, "A")))
+    customize_part_stats_name.text = (PrototypeCatalog.equipment_lines(blueprint)
+        if not blueprint.is_empty() else _default_part_name(slot, "A"))
     LaboSkin.refresh_name_underline(customize_part_stats_name)
     var rows: Array[Dictionary] = []
     if not blueprint.is_empty():

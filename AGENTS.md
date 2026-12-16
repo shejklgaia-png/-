@@ -3,6 +3,7 @@
 > **Authority:** latest user instructions, latest `main`, `project.godot`, running code, and `models/manifest.json`. Old notes (`docs/history/`) are not current specifications. This file is the small mandatory entrypoint; all prior operative rules were preserved verbatim by section in `docs/agent/`.
 
 ## UIの名称表示（恒久ルール）
+- カスタマイズの装備名は「機体名＋改行＋部位」、武器は「武器名＋改行＋武器ジャンル」。部位は頭部・腕部・胴部・脚部・ブースターに統一する。新規武器はカタログのWEAPON_CLASSESにも登録する。
 - 同じ用途の名称は共通のフォントサイズを使う。装備・武器の種別や文字数による縮小、末尾の省略は行わない。長い名称は表示幅に合わせて改行し、全文が収まる行高を確保する。アイコン・区分表示と重ならない幅で折り返し、下線は最終行の下に置く。
 
 ## モデリング専用の恒久例外（2026-11-25 ユーザー明示許可）

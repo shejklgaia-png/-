@@ -435,7 +435,7 @@ func _build_part_catalog() -> void:
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     list.add_theme_constant_override("separation",8)
     part_scroll.add_child(list)
-    var groups := {"head":"頭部","torso":"胴体","arms":"腕部","legs":"脚部","booster":"ブースター","weapon_r":"右手武器","weapon_l":"左手武器"}
+    var groups := {"head":"頭部","torso":"胴部","arms":"腕部","legs":"脚部","booster":"ブースター","weapon_r":"右手武器","weapon_l":"左手武器"}
     for slot in groups:
         var heading := Label.new()
         heading.text = str(groups[slot])

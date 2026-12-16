@@ -1,7 +1,7 @@
 extends Panel
 ## Raw touch editor: does not rely on mouse emulation (disabled on Android).
 const Paint = preload("res://scripts/sera_equipment_paint.gd")
-const SLOT_LABELS = ["頭部", "胴体", "脚部", "腕部", "ブースター", "右武器", "左武器"]
+const SLOT_LABELS = ["頭部", "胴部", "脚部", "腕部", "ブースター", "右武器", "左武器"]
 var rig: Node3D
 var save: Node
 var slot_index: int = 0
