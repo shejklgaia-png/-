@@ -366,6 +366,11 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
+    if preview_arm_adapter != null:
+        # Restore the original thumb bind as the weapon becomes visible
+        # again. Do not interact with the fitted weapon or N04 wrist frame.
+        preview_arm_adapter.call("set_open_hand_showcase", arms == "C" and empty_hands \
+            and not bool(rig.get_meta("sera_screening_only",false)))
     if arms == NeonArmor.SET:
         var right := current_for("weapon_r")
         var left_grasp := 0.0

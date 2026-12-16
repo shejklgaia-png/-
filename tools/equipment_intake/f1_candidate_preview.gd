@@ -6,6 +6,7 @@ var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
 var normal_f1_applied := false
+var grip_open_showcase_active := false
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
@@ -171,6 +172,33 @@ func align_weapon_mounts() -> void:
                 var real_frame := Transform3D(forearm_mount_basis(side),actual_fore.global_position)
                 weapon_mount_originals[sheath] = sheath.transform
                 sheath.global_transform = real_frame * stock_frame.affine_inverse() * sheath.global_transform
+
+# Open exhibit pose uses only authored rigid thumb links. The physical
+# wrist/palm node and the weapon carrier are not adjusted by this role.
+func set_open_hand_showcase(enabled: bool) -> void:
+    if not valid or grip_open_showcase_active == enabled:
+        return
+    for side in ["R", "L"]:
+        var origin_side: String = _source_side(side)
+        var prefix: String = origin_side + "__"
+        var handed: float = -1.0 if origin_side == "L" else 1.0
+        var poses: Dictionary = {
+            "Thumb_Opposition_R": Vector3(-28.0, -handed * 5.0, 0.0),
+            "Thumb_CMC_R": Vector3(0.0, 0.0, -handed * 61.0),
+            "Thumb_MCP_R": Vector3(0.0, handed * 6.0, 0.0),
+            "Thumb_IP_R": Vector3(0.0, handed * 4.0, 0.0),
+        }
+        for joint in poses:
+            var key: String = prefix + joint
+            var pivot: Node3D = nodes.get(key) as Node3D
+            if not is_instance_valid(pivot) or not rest.has(key):
+                continue
+            if enabled:
+                pivot.basis = Basis.from_euler((poses[joint] as Vector3) * PI / 180.0, EULER_ORDER_ZYX)
+            else:
+                pivot.basis = rest[key]
+    grip_open_showcase_active = enabled
+
 
 func set_size(value: float) -> void:
     scale_percent = clampf(value,0.25,4.0)
