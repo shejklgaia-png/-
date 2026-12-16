@@ -1,0 +1,12 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "R318 重機 / 一拍見てから視線を外す"
+length = 1.24
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Optic")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.168, 1, 0, 0, 0, 1, 0.306, 1, -0.02440703, -0.04534945, -0.00110832, 0.99867237, 0.484, 1, -0.03135867, -0.05753562, -0.00180813, 0.9978492, 0.729, 1, -0.03135867, -0.05753562, -0.00180813, 0.9978492, 0.904, 1, 0.01918689, -0.03314907, 0.00063649, 0.99926603, 1.05, 1, 0.01221644, -0.00959845, 0.00011727, 0.9998793, 1.24, 1, 0, 0, 0, 1)

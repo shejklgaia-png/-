@@ -1,0 +1,12 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "R318 重機 / 停止して光学部を下ろす"
+length = 1.48
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Optic")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.21, 1, 0, 0, 0, 1, 0.35, 1, -0.02181156, -0.01744825, -0.00038072, 0.99960976, 0.62, 1, -0.05230407, -0.03485167, -0.0018265, 0.9980212, 0.97, 1, -0.0670755, -0.04526062, -0.00304588, 0.99671615, 1.16, 1, -0.05926654, -0.03657921, -0.00217321, 0.9975694, 1.36, 1, -0.01483407, -0.00959811, -0.0001424, 0.99984389, 1.48, 1, 0, 0, 0, 1)

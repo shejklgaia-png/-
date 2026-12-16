@@ -1,0 +1,12 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "R318 重機 / 認識のあと進路へ照準を戻す"
+length = 0.559
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Optic")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = PackedFloat32Array(0, 1, -0.11902834, -0.10596828, -0.01277759, 0.98713713, 0.077, 1, -0.12655166, -0.08903589, -0.01140576, 0.98789028, 0.166, 1, -0.11561774, -0.05631136, -0.00656525, 0.99167458, 0.255, 1, -0.07321935, -0.02262641, -0.00166158, 0.99705778, 0.414, 1, -0.02617679, -0.00348946, -0.00009137, 0.99965123, 0.559, 1, 0, 0, 0, 1)

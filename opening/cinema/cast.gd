@@ -2,6 +2,7 @@
 ## gait bank and CRATE R2 control rig as playback. Never save a preview loadout.
 extends RefCounted
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
+const Middle=preload("res://opening/cinema/middle_performance.gd")
 const TrackWork=preload("res://opening/cinema/field_repair.gd")
 const Stops = preload("res://opening/cinema/joint_limits.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
@@ -724,6 +725,8 @@ static func _notice_actor_clock(t:float)->float:
         return 31.394+(2.*z3-3.*z2+1.)*a.y+(z3-2.*z2+z)*d*a.z+(-2.*z3+3.*z2)*b.y+(z3-z2)*d*b.z
     return t
 
+const SCRAP_APPROACH:Animation=preload("res://opening/cinema/clips/D02_ScrapApproach.tres")
+
 func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:RefCounted) -> void:
     if route==null and t>SPRINT_IN and t<SPRINT_SEAT:
         var sprint_at:=_sprint_take_time(t)
@@ -892,38 +895,12 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         var brace_weight:=S.hold(t,9.72,10.58,14.157,14.88)
         var knuckle:=player.to_global(Vector3(.477,.639,-.181))
         _wrist(knuckle,hand.global_basis,player.global_basis*Vector3(.67,-.74,.63),brace_weight,.97)
-    if t>=35. and t<42.14:
-        # The empty beat is comfort, not mannequin idle: head first, then
-        # a small shoulder drop shifts its weight towards the work area.
-        var watch_peer:=S.hold(t,38.94,39.38,40.36,41.35)
-        var ease_right:=S.hold(t,39.17,39.72,41.,42.1)
-        neck.rotation_degrees.y-=22.*watch_peer
-        neck.rotation_degrees.x-=15.*watch_peer
-        chest.rotation_degrees.z-=6.6*ease_right
-        waist.position+=Vector3(.059,-.047,-.031)*ease_right
-    if t>=42. and t<44.54:
-        # First hear it, then seek its source. Don't turn both performers
-        # on the same frame; Crate catches Sera's change of posture.
-        var listen:=S.hold(t,42.60,42.68,43.17,43.52)
-        var gauge:=S.hold(t,43.11,43.51,44.11,44.57)
-        neck.rotation_degrees.x+=13.*listen+15.*gauge
-        neck.rotation_degrees.y-=23.*gauge
-        waist.position.y-=.022*listen
     if route==null and 47.022<=display and display<50.57:
+        # Load transfer remains on the measured support foot. The named
+        # upper-body take supplies the acting over these planted contacts.
         var load:=B.retreat_weight(display)
         waist.position+=Vector3(.017*load.x,-.015*load.y,.025*load.z)
         waist.rotation_degrees.y-=5.8*load.x
-        chest.rotation_degrees.z+=4.3*load.x
-        chest.rotation_degrees.x-=3.8*load.z
-        # The one working arm counterbalances the foot that's in the air.
-        # Small asymmetric changes read as footing, not a second walk cycle.
-        var counter:=Vector3(deg_to_rad(8.2*load.x-10.*load.z),.0,-.078*load.z)
-        upper.global_basis=Basis.from_euler(counter)*upper.global_basis
-        fore.global_basis=Basis(Vector3.RIGHT,deg_to_rad(6.6*load.x-7.*load.z))*fore.global_basis
-    if t>=52.465 and t<52.63:
-        var look_for_crate:=S.hold(t,52.465,52.49,52.55,52.63)
-        neck.rotation_degrees.y-=29.*look_for_crate
-        neck.rotation_degrees.x-=14.*look_for_crate
     if t>=94.15:
         # Her aid has already stopped. The half-failed light doesn't
         # reassure her; her shoulders only drop when it stays lit.
@@ -946,26 +923,16 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         neck.global_basis=gaze
     if t>=52.43 and t<58.:
         var e:=B.turn_clock(display)
-        var alert:=S.hold(e,-.025,.091,.132,.267)
+        # Keep the existing support and running phase continuous. The
+        # primary head, chest and arm timing at the pivot is now keyed.
         var take_weight:=S.hold(e,.004,.145,.253,.351)
         var push:=S.hold(e,.297,.475,.655,.932)
         var flight:=S.hold(display,50.703,50.84,54.2,55.4)
-        neck.rotation.x+=deg_to_rad(8.5*alert-5.*push)
         waist.position+=Vector3(.011*take_weight,-.029*take_weight-.009*push-.05*flight,.022*push)
-        chest.rotation.x+=deg_to_rad(6.1*alert-7.8*push-23.*flight)
-        chest.rotation.y-=deg_to_rad(8.1*take_weight+3.9*push)
-        upper.rotate_object_local(Vector3.BACK,.105*alert+.17*push+.14*flight*sin(TAU*cycle))
-        upper.rotate_object_local(Vector3.UP,-.20*push)
-    if t>=42.08 and t<=54.54:
-        var level:=S.hold(t,42.08,42.56,53.4,54.54)
-        var upright:=chest.global_basis.orthonormalized().get_euler()
-        upright.z*=1.-level
-        upright.x+=deg_to_rad(18.*S.hold(t,52.36,52.65,52.79,53.12))
-        chest.global_basis=Basis.from_euler(upright)
     # Two quick contacts before the reaction, then return to the existing
     # close-up pose without changing its lens or dwell.
     if B.hurry_at(display):_play_keys(B.HURRY,display-B.HURRY_START,1.)
-    elif display>=77.55 and display<82.75:_check_crate(display)
+    elif display>=RESPONSE_BODY_IN and display<RESPONSE_BODY_END:_play_keys(RESPONSE_BODY,display-RESPONSE_BODY_IN,1.)
     if display>=61.29 and display<70.94:
         _play_keys(B.COVER,display-61.29,1.)
         if display>63.03 and display<63.88:
@@ -1031,6 +998,11 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         # The floor owns the iron already. Blend out the crouch instead of
         # snapping the shoulder up while the fingers are still nearby.
         _play_keys(B.LEAVE,Beats.spent_time(t),S.edge(t,Beats.RELEASE,34.222))
+    if route==null and t<4.8:
+        # The authored take owns the visible approach. Keep the same
+        # ground pins, then hand off to the original table join; do not
+        # skip the later per-frame hand reset on a backward seek.
+        _play_keys(SCRAP_APPROACH,t,1.-S.edge(t,4.42,4.80))
     # The inherited finishing pose must be mixed BEFORE planting: otherwise
     # the fade rotates the original soles back through the yard floor.
     if route!=null:route.apply_pose(self,t)
@@ -1109,6 +1081,7 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         var tick:=S.hold(t,5.045,5.095,5.12,5.28)
         chest.rotation.x+=deg_to_rad(4.4*tick)
 
+    if route==null:EarlyAct.chest(t,chest)
     if t>=4.82 and t<7.94:
         var attempt:=S.hold(t,4.82,5.12,7.06,7.78)
         var forward:=Vector3(.10,-.29,-.952).normalized()
@@ -1270,29 +1243,17 @@ func _rescue_body(d:float,cycle:float,gait:float)->void:
     var gaze:=Basis.from_euler(Vector3(deg_to_rad(down),deg_to_rad(look),deg_to_rad(.26*bank)))
     head.global_basis=head.global_basis.orthonormalized().slerp(hd*gaze,w)
 
-# Sera waits for an answer before she commits to the machine.
-func _check_crate(t:float)->void:
-    var enter:=S.edge(t,77.55,78.55)
-    # Let the last step catch her weight. Wait for the response that
-    # doesn't come, then edge closer a second time, without rock or bounce.
-    var listen:=S.hold(t,79.05,79.57,80.16,80.62)
-    var bend:=S.hold(t,78.20,78.81,80.45,81.34)
-    var uncoil:=S.hold(t,80.31,80.80,80.93,81.58)
-    var transfer:=S.hold(t,80.42,80.67,80.71,81.09)
-    var release:=S.edge(t,81.88,82.75)
-    var weight:=enter*(1.-release)
-    var waist:=bones.Waist as Node3D
-    var torso:=bones.Torso as Node3D
-    var chest:=bones.Chest as Node3D
-    var rush:=S.hold(t,77.56,77.81,78.27,78.62)
-    var step:=sin(TAU*(t-77.55)/.53)*rush
-    var alert:=S.hold(t,80.25,80.70,80.76,81.37)
-    var lean:=.135+.20*rush+.299*bend+.039*listen+.037*transfer-.035*alert
-    var anchor:=Vector3(.018*step+.032*transfer,.855-.122*bend-.015*listen+.023*absf(step)-.014*transfer,-.068*bend-.041*listen-.016*transfer)
-    waist.position=waist.position.lerp(anchor,weight)
-    waist.basis=waist.basis.slerp(Basis.from_euler(Vector3(-lean,.115*uncoil,0.)),weight)
-    torso.basis=torso.basis.slerp(Basis.from_euler(Vector3(-.159*bend-.042*listen+.069*alert,.20*uncoil-.054*bend,.02*step)),weight)
-    chest.basis=chest.basis.slerp(Basis.from_euler(Vector3(-.154*bend+.133*alert,-.145*bend+.32*uncoil,-.035*bend)),weight)
+# 11A3–11B: the earlier two-step approach remains owned by HURRY.
+# These separate takes lock the listening hold, then lead into the guard.
+const RESPONSE_LOOK_IN := 78.42
+const RESPONSE_BODY_IN := B.HURRY_END
+# End of the existing BleedDown right-arm take (77.21667 + 2.0806629).
+const RESPONSE_GRIP_IN := 79.2973329
+const RESPONSE_BODY_END := 82.75
+const RESPONSE_END := 82.96
+const RESPONSE_BODY:Animation=preload("res://opening/cinema/clips/D02_RescueResponseBody.tres")
+const RESPONSE_LOOK:Animation=preload("res://opening/cinema/clips/D02_RescueResponseLook.tres")
+const RESPONSE_GRIP:Animation=preload("res://opening/cinema/clips/D02_RescueResponseGrip.tres")
 
 func _look_after_crate(t:float)->void:
     if t<77.72 or t>=82.90 or not is_instance_valid(sensor):return
@@ -1316,9 +1277,10 @@ func _look_after_crate(t:float)->void:
 # alone lets the chin enter the collar during a turn under deep flexion.
 # A rigid visor communicates attention through a level edge, not a
 # human quizzical cant. Solve the final film-space look after reseating.
+const EarlyAct=preload("res://opening/cinema/early_acting.gd")
+
 func _survey(t:float)->void:
     var engage:=S.hold(t,4.29,4.85,8.57,9.36)
-    var watch:=S.hold(t,43.21,43.88,52.457,S.remap(50.756))
     if 8.57<=t and t<=16.5:
         var mark:=Beats.refuge_key(1,t)
         var angle:Vector3=bones.Chest.global_rotation
@@ -1327,30 +1289,17 @@ func _survey(t:float)->void:
         var aim0:=angle.y+deg_to_rad(-14.*start)
         bones.Head.global_basis=Basis.from_euler(Vector3(lerpf(pitch0,angle.x+deg_to_rad(8.8),start),aim0,0.))
         return
-    if engage+watch<=.00001:return
+    if engage<=.00001:return
     var face:=bones.Head as Node3D
     var thorax:=(bones.Chest as Node3D).global_basis.orthonormalized().get_euler()
     var yaw:=thorax.y
     var pitch:=thorax.x
-    if engage>0.:
-        var tick:=S.hold(t,5.044,5.11,5.13,5.30)
-        var lift:=S.edge(t,6.39,6.97)
-        yaw+=deg_to_rad(4.-16.*S.edge(t,6.62,7.03)+22.*S.edge(t,7.19,7.64)-24.*S.edge(t,7.79,8.39))
-        pitch+=deg_to_rad(2.+2.6*tick+6.8*lift)
-    else:
-        var listen:=S.hold(t,42.56,42.77,43.10,43.61)
-        var notice:=S.hold(t,43.06,43.62,44.56,45.32)
-        var danger:=S.hold(t,52.42,52.66,53.13,53.50)
-        var run:=S.edge(t,53.46,54.3)
-        pitch+=deg_to_rad(4.+5.*listen+5.*notice+5.5*danger+6.*run)
-        yaw+=deg_to_rad(-10.*notice-5.*danger-9.*S.hold(t,53.22,53.43,53.56,53.85))
-        # Leave the blue scanner on the threat. On the next cue the eye
-        # finds the open lane ahead of the feet taking the pivot.
-        var e:=B.turn_clock(S.remap(t,true))
-        yaw-=deg_to_rad(32.*S.hold(e,.014,.152,.235,.545))
-        pitch+=deg_to_rad(4.3*S.hold(e,.036,.153,.236,.422))
+    var tick:=S.hold(t,5.044,5.11,5.13,5.30)
+    var lift:=S.edge(t,6.39,6.97)
+    yaw+=deg_to_rad(4.-16.*S.edge(t,6.62,7.03)+22.*S.edge(t,7.19,7.64)-24.*S.edge(t,7.79,8.39))
+    pitch+=deg_to_rad(2.+2.6*tick+6.8*lift)
     var level:=Basis.from_euler(Vector3(pitch,yaw,0.))
-    face.global_basis=face.global_basis.orthonormalized().slerp(level,engage+watch)
+    face.global_basis=face.global_basis.orthonormalized().slerp(level,engage)
 
 func _clear_visor(t:float)->void:
     if (t<16.5 or t>=25.) and (t<71.02 or t>=81.79):return
@@ -1538,6 +1487,9 @@ static func _key_cut(t:float,upper:Node3D,fore:Node3D,hand:Node3D,track:Array)->
 # Rigid carry: the upper arm drops beside the hip; a single hinge and
 # one stable wrist angle replace the old rolling series of wrist poses.
 func _carry_after(t:float,upper:Node3D,fore:Node3D,hand:Node3D)->void:
+    if t>=RESPONSE_GRIP_IN:
+        _play_keys(RESPONSE_GRIP,t-RESPONSE_GRIP_IN,1.)
+        return
     var end_upper:=upper.quaternion
     var end_fore:=fore.quaternion
     var end_hand:=hand.quaternion
@@ -1656,27 +1608,6 @@ func _joint_local(rigged:Skeleton3D,bn:String,axis:Vector3,angle:float)->void:
     if ix<0:return
     var rest:=rigged.get_bone_rest(ix).basis.get_rotation_quaternion()
     rigged.set_bone_pose_rotation(ix,rest*Quaternion(axis,deg_to_rad(angle)))
-
-# Check the broken right link once the belt lands, then face the escape
-# lane again. Clear the shoulder before lowering the R2 visor: pitching
-# straight down at the hub would push the shell through its own casing.
-func _check_broken_track(skel:Skeleton3D,d:float)->void:
-    var focus:=S.hold(d,60.592,60.668,61.150,61.258)
-    if focus<=0.:return
-    var yaw_id:=skel.find_bone("NeckYaw")
-    var pitch_id:=skel.find_bone("NeckPitch")
-    var right_link:=skel.get_bone_global_pose(skel.find_bone(TrackWork.SHOE))
-    var rest:=skel.get_bone_global_pose(skel.get_bone_parent(yaw_id))*skel.get_bone_rest(yaw_id)
-    # The outboard edge of the actual detached keeper stays in view over
-    # the shoulder. Turn farther back before dipping to keep that sightline.
-    var aim:=rest.affine_inverse()*(right_link*Vector3(.052,.015,-.027))
-    var gaze:=maxf(146.85,rad_to_deg(atan2(aim.x,aim.z)))
-    var yaw:=gaze*S.hold(d,60.632,60.846,60.963,61.258)
-    var dip:=S.edge(yaw,140.9,146.7)
-    var original:=skel.get_bone_pose_rotation(pitch_id)
-    var hinge:=skel.get_bone_rest(pitch_id).basis.get_rotation_quaternion()
-    _joint_local(skel,"NeckYaw",Vector3.UP,yaw)
-    skel.set_bone_pose_rotation(pitch_id,original.slerp(hinge*Quaternion(Vector3.RIGHT,deg_to_rad(lerpf(-2.8,9.1,dip))),focus))
 
 func _stage_joint(skel:Skeleton3D,id:int,w:Basis)->void:
     var parent_pose:=skel.global_basis.orthonormalized()*skel.get_bone_global_pose(skel.get_bone_parent(id)).basis.orthonormalized()
@@ -2012,7 +1943,10 @@ func _crate(t: float, after: bool) -> void:
     port.rotation_degrees.x+=12.*flinch
     port.get_node("WristPivot").rotation_degrees.z-=26.*flinch
     brow.rotation_degrees.y-=26.*flinch
-    Pursuit.vigil(partner,brow,rescue_time)
+    if rescue_time>=39.015 and rescue_time<50.78:
+        # The established scan geometry uses the level chassis; do not
+        # reintroduce the drive lean before the scan finishes.
+        partner.rotation.x*=1.-S.hold(rescue_time,39.015,39.26,50.644,50.795)
     if rescue_time>50.63 and rescue_time<68.25:
         # Pitch and roll are around the low running edge, rather than
         # through the slab. The leading and trailing overhangs differ.
@@ -2058,10 +1992,6 @@ func _crate(t: float, after: bool) -> void:
             front_material=sensor_off
         if sensor.material_override!=front_material:sensor.material_override=front_material
     var skeleton := partner.get_meta("sera_crate_rig") as Skeleton3D
-    if Pursuit.threat_watch(rescue_time)>0.:
-        # In this close film beat the actual turntable can lead the shell.
-        # The ±30° facility gestures are otherwise unchanged.
-        _joint_local(skeleton,"NeckYaw",Vector3.UP,brow.rotation_degrees.y)
     if t>=34.145 and t<34.760:
         var lift_pair:=Beats.LOOK_UP.position_track_interpolate(0,t)
         var basis_pitch:=skeleton.find_bone("NeckPitch")
@@ -2118,10 +2048,11 @@ func _crate(t: float, after: bool) -> void:
         _joint_local(skeleton,vane,Vector3.RIGHT,vane_pitch)
     chase_drive.set_damage(t)
     if t>=Pursuit.HIT:_shed_tread(skeleton,t)
-    _check_broken_track(skeleton,rescue_time)
+    Middle.crate(skeleton,rescue_time)
     if rescue_time>65.88 and rescue_time<77.401:
         chase_drive.struggle(skeleton,rescue_time)
     Rescue.loose_run(skeleton,rescue_time)
+    Rescue.play_lift_performance(skeleton,rescue_time)
     # Contact on the inner leading edge, measured from R2 skinned vertices.
     # The authored ClawLowerL bone is on the camera-facing work arm.
     var idx := skeleton.find_bone("ClawLowerL")
@@ -2134,15 +2065,9 @@ func _crate(t: float, after: bool) -> void:
         _hand_fit(t,skeleton)
         claw_world=skeleton.global_transform*skeleton.get_bone_global_pose(idx)*Vector3(0,-.0155,.1467)
     elif t>=23.04 and t<24.077:
-        # Separate, irregular sweeps from above the stock. The working
-        # arm is solved against the rejected and found tools in art.gd.
-        var rattle:=S.hold(t,23.04,23.106,23.397,23.538)
-        var beat:=Beats.pace_time(t)-Beats.pace_time(23.04)
-        _joint_local(skeleton,"NeckPitch",Vector3.RIGHT,-15.+rattle*(4.1*cos(6.2*beat)))
-        _joint_local(skeleton,"NeckYaw",Vector3.UP,-7.+rattle*11.4*sin(4.9*beat))
-        _joint_local(skeleton,"ShoulderJointR",Vector3.RIGHT,6.+rattle*(11.2*sin(7.2*beat)))
-        _joint_local(skeleton,"ElbowJointR",Vector3.RIGHT,4.+rattle*(13.*cos(8.*beat)))
-        _joint_local(skeleton,"WristJointR",Vector3.BACK,rattle*21.*sin(6.*beat))
+        # The off-hand/head perform a fixed take. The working left hand
+        # still makes the existing tool contacts in art.gd.
+        EarlyAct.heap(t,skeleton)
     elif 24.453<=t and t<24.9:
         _seat_palm(t,skeleton)
     elif t>=23.43 and t<31.415:
@@ -2194,6 +2119,14 @@ func _seat_palm(t:float,skel:Skeleton3D)->void:
     _joint_local(skel,"ClawLowerL",Vector3.RIGHT,18.*spread)
     claw_world=skel.global_transform*skel.get_bone_global_pose(wrist)*Vector3(0.,0.,.095)
 
+const OPTIC_PREPARE:Animation=preload("res://opening/cinema/clips/R05_OpticPrepare.tres")
+const OPTIC_COMMIT:Animation=preload("res://opening/cinema/clips/R05_OpticCommit.tres")
+const OPTIC_YIELD:Animation=preload("res://opening/cinema/clips/R05_OpticYield.tres")
+
+func _optic_take(clip:Animation,time:float)->void:
+    var optic:Node3D=joints.Optic
+    optic.rotation+=clip.rotation_track_interpolate(0,time).get_euler()
+
 func _machine(t: float) -> void:
     rescue.reset_crane()
     salvage.visible = (t >= 8. and t < 16.5) or t >= 42.
@@ -2212,8 +2145,16 @@ func _machine(t: float) -> void:
     joints.WingL.rotation.y -= shut
     joints.WingR.rotation.y += shut
     joints.Platen.position.y -= lift
-    joints.Optic.rotation.y += (.32*cos((t-48.4)*2.12))*scanning
-    joints.Optic.rotation.x -= .24*scanning
+    var display:=S.remap(t,true)
+    if display>=46.10 and display<47.58:
+        _optic_take(OPTIC_PREPARE,display-46.10)
+    elif display>=47.58 and display<50.63:
+        # Preserve the calibrated scan-origin motion under the subjective
+        # scanner camera. The visible optics outside the POV use takes.
+        joints.Optic.rotation.y += (.32*cos((t-48.4)*2.12))*scanning
+        joints.Optic.rotation.x -= .24*scanning
+    elif display>=50.63 and display<=51.189:
+        _optic_take(OPTIC_COMMIT,display-50.63)
     joints.AmberLamp.rotation.y += TAU*27.*S.stride(t,44.2,82.89,.61)
     if new_collector:
         # Separate shots: continue past the shelter until clear of the frame;
@@ -2277,7 +2218,7 @@ func _departure(t:float,live:bool)->void:
         var old:Transform3D=exit_pose[label]
         var rest:Transform3D=reclaimer_base[label]
         (joints[label] as Node3D).transform=old.interpolate_with(rest,unload)
-    joints.Optic.rotation.y-=.11*S.hold(t,89.212,89.44,89.89,90.24)
+    _optic_take(OPTIC_YIELD,t-89.)
     joints.AmberLamp.visible=true
     if new_collector:
         collector.sample(exit_clock + .25*unload + .28*meters,exit_travel+meters,
@@ -2454,12 +2395,18 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if t>=28. and t<31.16:
         player.global_position+=Beats.SERVICE_SPACE
     _crate(t,after)
-    _look_after_crate(S.remap(t,true))
+    var response_time:=S.remap(t,true)
+    var response_live:=route==null and response_time>=RESPONSE_LOOK_IN and response_time<RESPONSE_END
+    if not response_live:_look_after_crate(response_time)
     # The 11A clip explicitly keys the eyes alongside the chest. The
     # generic posture helper must not pull her gaze away from the load.
     # The sprint track already keys the head across the old 72.03 seam.
-    if (t<=72.03 and (route!=null or t<=SPRINT_IN)) or t>=77.32:_clear_visor(S.remap(t,true))
+    if (t<=72.03 and (route!=null or t<=SPRINT_IN)) or (t>=77.32 and not response_live):_clear_visor(response_time)
+    if response_live:_play_keys(RESPONSE_LOOK,response_time-RESPONSE_LOOK_IN,1.)
     _survey(t)
+    if route==null:
+        EarlyAct.head(t,bones.Head)
+        Middle.sera(self,brace_time)
     if Beats.among_scraps(t):
         var notice:=Beats.signal_key(1,notice_actor_t)
         var look_to:=partner.global_transform.orthonormalized()*Beats.BACK_CENTRE
@@ -2540,7 +2487,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     # Film-only clearance after landing and outside the protected flight.
     # Swing the retained grip a few degrees on its two shorter axes.
     # The arm remains where it was, the prop stays under its hand.
-    if route==null and 77.97<t and t<81.43:
+    if route==null and 77.97<t and t<RESPONSE_GRIP_IN:
         var quiet_carry:=smoothstep(77.97,78.17,t)*(1.-smoothstep(80.86,81.43,t))
         var wrist:Node3D=bones.Hand_R
         var pin:=Vector3.RIGHT.rotated(Vector3.UP,deg_to_rad(3.)*quiet_carry).rotated(Vector3.BACK,deg_to_rad(-9.)*quiet_carry)

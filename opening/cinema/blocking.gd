@@ -85,6 +85,7 @@ const ESCAPE_CUE:=50.63
 const RUN_START:=Pursuit.DRIVE_CUE
 const DRIVE:=.643
 const TURN_LEFT_SEAT:=.305
+const TURN_STEPS:Animation=preload("res://opening/cinema/clips/D02_TurnSteps.tres")
 
 static func flee_time(d:float)->float:
     return Pursuit.escape_clock(d)
@@ -162,13 +163,17 @@ static func _run_boot(d:float,left:bool)->Transform3D:
     var yaw:=-PI+.11*(1.-S.edge(d,60.95,61.45))
     return Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,deg_to_rad(guide.x*load)),tip)
 
-static func _turn_swing(a:Transform3D,b:Transform3D,e:float,release:float,seat:float,arc:Vector3,lift:float)->Transform3D:
+static func _turn_swing(a:Transform3D,b:Transform3D,e:float,release:float,seat:float,arc:Vector3,lift:float,guide:NodePath=^"ReachStride")->Transform3D:
     var u:=clampf(inverse_lerp(release,seat,e),0.,1.)
-    var shape:=sin(PI*u)
-    var pose:=a.interpolate_with(b,S.edge(u,0.,1.))
-    pose.origin+=arc*shape*shape
-    pose.origin.y+=lift*pow(maxf(0.,shape),1.42)
-    pose.basis*=Basis(Vector3.RIGHT,.184*sin(TAU*u)*shape)
+    # The take moves the free boot. The anchored contacts keep their
+    # original time and exact world seat, including the forefoot pivot.
+    var position:=TURN_STEPS.find_track(guide,Animation.TYPE_POSITION_3D)
+    var rotation:=TURN_STEPS.find_track(guide,Animation.TYPE_ROTATION_3D)
+    var k:=TURN_STEPS.position_track_interpolate(position,u)
+    var pose:=a.interpolate_with(b,clampf(k.x,0.,1.))
+    pose.origin+=arc*maxf(0.,k.z)
+    pose.origin.y+=lift*maxf(0.,k.y)
+    pose.basis*=Basis(TURN_STEPS.rotation_track_interpolate(rotation,u))
     return pose
 
 static func _turn_left_plant(e:float,origin:Vector3)->Transform3D:
@@ -203,10 +208,10 @@ static func flight_step(d:float,left:bool)->Transform3D:
     # new transfer arrives at the exact corresponding native world pin.
     if left:
         if e<TURN_LEFT_SEAT:
-            return _turn_swing(old,_turn_left_plant(TURN_LEFT_SEAT,origin),e,.054,TURN_LEFT_SEAT,Vector3(-.054,0.,-.026),.075)
+            return _turn_swing(old,_turn_left_plant(TURN_LEFT_SEAT,origin),e,.054,TURN_LEFT_SEAT,Vector3(-.054,0.,-.026),.075,^"TurnLead")
         var push:=_turn_left_plant(minf(e,.749),origin)
         var l1:=_native_plant(first_epoch+h,true)
-        if e<first+h:return _turn_swing(push,l1,e,.749,first+h,Vector3(.075,0.,-.015),.136)
+        if e<first+h:return _turn_swing(push,l1,e,.749,first+h,Vector3(.075,0.,-.015),.136,^"PushOff")
         var l2:=_native_plant(first_epoch+3.*h,true)
         if e<first+3.*h:return _turn_swing(l1,l2,e,first+h+.129,first+3.*h,Vector3(.035,0.,0.),.151)
         var l3:=_native_plant(first_epoch+5.*h,true)
@@ -214,7 +219,7 @@ static func flight_step(d:float,left:bool)->Transform3D:
     else:
         var r1:=_native_plant(first_epoch,false)
         if e<.333:return _turn_right_plant(e,old)
-        if e<first:return _turn_swing(_turn_right_plant(.333,old),r1,e,.333,first,Vector3(-.108,0.,.241),.105)
+        if e<first:return _turn_swing(_turn_right_plant(.333,old),r1,e,.333,first,Vector3(-.108,0.,.241),.105,^"PushOff")
         var r2:=_native_plant(first_epoch+2.*h,false)
         if e<first+2.*h:return _turn_swing(r1,r2,e,first+.207,first+2.*h,Vector3(-.033,0.,0.),.149)
         var r3:=_native_plant(first_epoch+4.*h,false)

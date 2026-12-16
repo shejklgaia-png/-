@@ -11,6 +11,7 @@ const Lift:Animation=preload("res://opening/cinema/clips/D02_Carry.tres")
 const Sentry:Animation=preload("res://opening/cinema/clips/D02_Sentry.tres")
 const PUT_DOWN:Animation=preload("res://opening/cinema/clips/D02_CrateRollAndAssemble.tres")
 const Run=preload("res://opening/cinema/reunion_run.gd")
+const Acting=preload("res://opening/cinema/final_acting.gd")
 const ATTEND:=Run.LOOK
 const RUN_CUT:=Run.CUT
 const START:=94.44
@@ -21,6 +22,7 @@ var carrier:Node3D
 var upright_frame:Node3D
 const Lashing=preload("res://opening/cinema/scrap_lashing.gd")
 var lashing:=Lashing.new()
+const LASH_ACTOR:Animation=preload("res://opening/cinema/clips/D02_OneHandLash.tres")
 var roll_travel:=0.
 var roll_phase:=0.
 var rolling_live:=false
@@ -91,6 +93,7 @@ func set_up(a)->void:
     var eye_l:Node3D=a._node("FixedLashingEyeSupport",upright_frame)
     a._box(eye_l,Vector3(-.533,.812,-.038),Vector3(.079,.045,.047),2)
     a._box(eye_l,Vector3(-.558,.815,.121),Vector3(.034,.029,.334),9)
+    a._box(eye_l,Vector3(-.599,.817,.285),Vector3(.149,.020,.029),2)
     var eye_r:Node3D=a._node("FixedLashingEyeSupportRight",upright_frame)
     a._box(eye_r,Vector3(.601,.341,-.093),Vector3(.211,.050,.033),2)
     a._box(eye_r,Vector3(.700,.344,.038),Vector3(.035,.051,.229),9)
@@ -223,9 +226,13 @@ func _sole_points(boot:Node3D)->PackedVector3Array:
     soles[side]=pts
     return pts
 
-func _seat_boot(a,boot:Node3D,upper:Node3D,lower:Node3D,pin:Transform3D,minimum:float)->void:
+func _seat_boot(a,boot:Node3D,upper:Node3D,lower:Node3D,pin:Transform3D,minimum:float,flight:=0.)->void:
     var pts:=_sole_points(boot)
     for i in 10:
+        # In the return's airborne arc, start the rigid hinge on the
+        # anatomically bent branch. Near extension the generic solver can
+        # otherwise choose the invalid branch and then snap to the stop.
+        if flight>0.:lower.quaternion=Quaternion(Vector3.RIGHT,deg_to_rad(-44.))
         a.rig._solve_v107_standard_foot(boot,pin)
         Stops.leg(upper,lower)
         boot.global_basis=flat_turn(lower.global_basis,pin.basis)
@@ -314,7 +321,34 @@ func _set_tread_roll(a,distance:float)->void:
     # pads stay behind in world coordinates through the reassembly.
     a._shed_tread(skin,93.57,true)
 
+func _read_lash_take(t:float,a)->void:
+    # The cargo has already seated; drive the working performance directly
+    # from the editable D02 take, not from a continuously solved hand target.
+    var q:=clampf(t-Lashing.START,0.,LASH_ACTOR.length)
+    for i in LASH_ACTOR.get_track_count()-1:
+        var node:=a.player.get_node_or_null(LASH_ACTOR.track_get_path(i)) as Node3D
+        if node==null:continue
+        if LASH_ACTOR.track_get_type(i)==Animation.TYPE_ROTATION_3D:
+            node.quaternion=LASH_ACTOR.rotation_track_interpolate(i,q)
+        elif LASH_ACTOR.track_get_type(i)==Animation.TYPE_POSITION_3D:
+            node.position=LASH_ACTOR.position_track_interpolate(i,q)
+    if not is_instance_valid(a.kneel_hand):a._relax_plate(71.109)
+    if is_instance_valid(a.kneel_hand) and not a.palm_open.is_empty():
+        var f:int=LASH_ACTOR.value_track_interpolate(LASH_ACTOR.get_track_count()-1,q)
+        a.kneel_hand.mesh=a.palm_open[f-1] if f>0 else a.norm_mesh
+    a.grip_world=(a.bones.Hand_R as Node3D).to_global(a.GRIP)
+    cross=_parked_roll_seat()*_load_target(.4).affine_inverse()
+    a.partner.global_transform=_parked_roll_seat()
+    roll_travel=ROLL_VECTOR.length()
+    rolling_live=false
+    base_seated=true
+    binding_tight=t>=Lashing.TIGHT
+    _set_tread_roll(a,roll_travel)
+
 func _direct_load(t:float,a)->void:
+    if t>=Lashing.START:
+        _read_lash_take(t,a)
+        return
     var q:=clampf(t-ATTEND,0.,PUT_DOWN.length)
     # Keep the same planted feet from the roll-on into the cable work.
     var supported:=minf(q,.824)
@@ -343,7 +377,6 @@ func _direct_load(t:float,a)->void:
     rolling_live=u>.00001 and u<.99999
     base_seated=q>=.653
     binding_tight=t>=Lashing.TIGHT
-    var knot_target:=cross*Lashing.work_point(t)
     var old_root:Transform3D=a.player.global_transform
     var carried:=S.edge(q,.916,1.128)
     var task:=S.hold(q,.06,.238,.69,.947)
@@ -369,7 +402,6 @@ func _direct_load(t:float,a)->void:
     spine.global_basis=Basis(Vector3.FORWARD,stretch)*spine.global_basis
     var head:Node3D=a.bones.Head
     var gaze:Vector3=a.partner.global_position+Vector3(0.,.57,.08)-head.global_position
-    if t>=Lashing.REACH:gaze=knot_target-head.global_position
     if gaze.length_squared()>.04:
         var sight:=Basis.looking_at(gaze,Vector3.UP)
         head.global_basis=head.global_basis.orthonormalized().slerp(sight,.58*S.hold(q,.04,.165,.846,.977))
@@ -397,58 +429,27 @@ func _direct_load(t:float,a)->void:
     if q<=.631:
         var offset:=Vector3(-.070,-.022,.050)*(1.-hand_key.y)
         _grasp_crate(a,press+offset,hand_key.x)
-    elif t<Lashing.GRASP:
+    else:
         var set_back:=press+Vector3(-.161,.073,-.108)
         var leave:=press.lerp(set_back,S.edge(q,.631,.672))
-        var transfer:=S.edge(t,Lashing.REACH,Lashing.GRASP)
-        _grasp_crate(a,leave.lerp(knot_target,transfer),1.,PICK_PALM.lerp(Lashing.grip_pad(t),transfer))
-    else:
-        var withdrawal:Vector3=cross.basis*Lashing.retreat(t)
-        var turn:=deg_to_rad(14.)*S.hold(t,94.748,94.754,94.760,94.770)
-        _grasp_crate(a,knot_target+withdrawal,1.-S.edge(t,94.836,DOCK_CUT),Lashing.grip_pad(t),turn)
-    # The fingers open around the broad rubber jacket, not through it.
-    if t>=Lashing.REACH and t<DOCK_CUT:
-        if not is_instance_valid(a.kneel_hand):a._relax_plate(71.109)
-        if not a.palm_open.is_empty():
-            var open:=Lashing.opening(t)*S.hold(t,Lashing.REACH,94.613,94.843,DOCK_CUT)
-            var ordinal:=roundi(open*16.)
-            a.kneel_hand.mesh=a.palm_open[ordinal-1] if ordinal>0 else a.norm_mesh
+        _grasp_crate(a,leave,1.)
     _set_tread_roll(a,roll_travel)
 
 func _run_take(t:float,a)->void:
-    var stride:=Run.gait(t)
-    var hand_swing:=Run.swing(t)
-    var run_world:=Transform3D(Basis(Vector3.UP,Run.yaw(t)),Run.body(t))
-    a.player.global_transform=run_world
+    a.player.global_transform=Transform3D(Basis(Vector3.UP,Run.yaw(t)),Run.body(t))
     a.rig.position=Vector3.ZERO
-    var waist:Node3D=a.bones.Waist
-    var torso:Node3D=a.bones.Torso
-    var chest:Node3D=a.bones.Chest
-    var head:Node3D=a.bones.Head
-    var upper:Node3D=a.bones.UpperArm_R
-    var lower:Node3D=a.bones.Forearm_R
-    var hand:Node3D=a.bones.Hand_R
-    # Contact, compression and continuing breath are separate curves.
-    # Arm counter-swings alone; the damaged socket cannot grow an arm.
+    # Preserve the calibrated pelvis for long boots and the asymmetric
+    # locks. Only upper-body performance is replaced by the manual keys.
+    var stride:=Run.gait(t)
+    var phase:=Run.swing(t)
     var brake:=S.hold(t,93.33,93.485,93.58,93.76)
-    var brace:=S.edge(t,93.45,93.80)
-    var beat:=absf(hand_swing)
-    var pulse:=lerpf(.018,-.033,beat)*stride
-    waist.position=Vector3(.027*hand_swing*stride,.856+pulse-.048*brake,.014*stride)
-    waist.rotation=Vector3(-.047*stride,.063*hand_swing*stride,-.042*hand_swing*stride)
-    torso.rotation=Vector3(-.33*stride+.12*brake-.12*brace,-.12*hand_swing*stride+.085*brace,.05*hand_swing*stride)
-    chest.rotation=Vector3(-.125*stride+.183*brake-.16*brace,-.061*hand_swing*stride,-.025*brace)
-    upper.global_basis=run_world.basis*Basis.from_euler(Vector3(.11+.32*brake,.08,-1.29))
-    upper.global_basis=Basis(run_world.basis.x,.58*stride*hand_swing-.20*stride-.49*brake-.19*brace)*upper.global_basis
-    lower.quaternion=Quaternion(Vector3.UP,lerpf(.46,1.19,stride)+.13*stride*hand_swing+.27*brake+.07*brace)
-    hand.quaternion=Quaternion.IDENTITY
+    var waist:Node3D=a.bones.Waist
+    var support:=lerpf(.018,-.033,absf(phase))*stride
+    waist.position=Vector3(.027*phase*stride,.856+support-.048*brake,.014*stride)
+    waist.rotation=Vector3(-.047*stride,.063*phase*stride,-.042*phase*stride)
+    a._play_keys(Acting.RETURN_BODY,t-RUN_CUT,1.)
     Stops.arm(a.bones)
-    var look:Vector3=a.partner.global_position+Vector3(-.20,.78,-.10)-head.global_position
-    if look.length_squared()>.025:
-        var gaze:=Basis.looking_at(look,Vector3.UP)
-        var tangent:=Basis.looking_at(Vector3(1.,-.075,.187),Vector3.UP)
-        head.global_basis=tangent.slerp(gaze,.28+.72*brace)
-        Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
+    Stops.euler(a.bones.Head,Stops.HEAD_MIN,Stops.HEAD_MAX)
     var targets:Dictionary={}
     var sink:=0.
     for side:String in ["L","R"]:
@@ -466,7 +467,11 @@ func _run_take(t:float,a)->void:
     for side:String in ["L","R"]:
         var key:Transform3D=targets[side]
         var lift:=key.origin.y-S.FLOOR+float(a.sole_offset[side])
-        _seat_boot(a,a.bones["Foot_"+side],a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],key,S.FLOOR+.003+lift)
+        # At landing the original ground/sole fit is unchanged. In flight
+        # the shoe follows the authored arc; the ground isn't raised up to it.
+        var flying:=lift>.002
+        var minimum:=S.FLOOR+.003+lift*(1.-S.edge(lift,.002,.020))
+        _seat_boot(a,a.bones["Foot_"+side],a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],key,minimum,1. if flying else 0.)
     a.grip_world=(a.bones.Hand_R as Node3D).to_global(a.GRIP)
 
 func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
@@ -579,29 +584,12 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         # The editorial cut leaves the prop in the previous space. Keep
         # its world mark, but don't include it on the second stage plate.
         a.tool.visible=t<RUN_CUT
-    if t>92.158 and t<RUN_CUT:
-        # Let the line of sight go first; the hand loosens as the head
-        # passes the shoulder. Track the partner, not the moving wrist.
-        var head:=a.bones.Head as Node3D
-        var neck:=a.bones.Neck as Node3D
-        var glance:Vector3=a.partner.global_position+Vector3(0.,.566,.127)-head.global_position
-        if glance.length_squared()>.04:
-            var temp:=head.global_basis.orthonormalized()
-            var urge:=S.edge(t,92.158,92.363)
-            var tie:=S.hold(t,92.184,92.36,92.541,92.71)
-            neck.rotation_degrees.y-=23.5*tie
-            neck.rotation_degrees.x=lerpf(neck.rotation_degrees.x,-13.,tie)
-            var toward:=Basis.looking_at(glance,Vector3.UP)
-            # Share the continuing turn through the neck. Without this,
-            # a pitched base forced the visor into the local roll stop.
-            var look_basis:=Basis.from_euler(Vector3(toward.get_euler().x-.224,toward.get_euler().y,0.))
-            neck.global_basis=neck.global_basis.orthonormalized().slerp(look_basis,.49*S.hold(t,92.514,92.666,93.854,94.273))
-            var horizontal:=temp.z.signed_angle_to(toward.z,Vector3.UP)
-            var sought:=-clampf(absf(horizontal),0.,deg_to_rad(77.)*urge)
-            var yaw:=temp.get_euler().y+sought
-            var target:=Basis.from_euler(Vector3(lerpf(0.,toward.get_euler().x,urge),yaw,0.))
-            head.global_basis=target.slerp(toward,S.edge(t,92.392,92.590))
-            Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
+    if t>=Acting.NOTICE_AT and t<RUN_CUT:
+        Acting.watch_then_notice(t,a)
+    # Use this display-time grip after the snapshot/actor clock has been
+    # sampled. Otherwise the earlier guard clock never reaches release.
+    if t>=92.30 and t<93.00:
+        a._relax_plate(t)
     var world:=Transform3D(Basis(Vector3.UP,PI/2.),FACING+TRAY_SIDE)
     if t<RUN_CUT:return
     var discarded:Transform3D=a.tool.global_transform
@@ -654,6 +642,7 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     a.player.global_transform=(world*Transform3D(Basis.IDENTITY,travel)).translated(gap-seated.basis.z*approach)
     a.rig.position=Vector3.ZERO
     a._play_keys(Lift,q,1.)
+    if t>Acting.WALK_AT:Acting.carry_balance(t,a)
     # Seat the back onto the stationary sockets, then lift vertically.
     # The take's first forward sway waits for clearance under the deck.
     # Correct the pelvis above the same foot marks, not the locked cargo.
@@ -693,9 +682,7 @@ func present(t:float,a,art)->void:
     carrier.visible=t>=94.44
     if carrier.visible:
         carrier.global_transform=cross
-        var hand:=a.bones.Hand_R as Node3D
-        var through:=cross.basis.inverse()*hand.global_basis.z.normalized()
-        lashing.pose(t,-through)
+        lashing.pose(t)
     var torso:=a.bones.Chest as Node3D
     receiver.visible=t>=DOCK_CUT
     receiver.global_transform=torso.global_transform*DOCK_FROM_CHEST

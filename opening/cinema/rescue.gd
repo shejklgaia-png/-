@@ -119,28 +119,33 @@ func pose_crate(partner:Node3D,t:float)->void:
     # Sample BEFORE the seven unfastened drive shoes are pinned to the yard.
     partner.global_transform=_load_frame(t)*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
 
-# Opening-only additive release on the actual skinned R2. Work pose and
-# track seek reset these bones first on every sample, including backwards.
+const R2_LIFT_FROM:=66.26
+const R2_LIFT_TO:=70.94
+const R2_RESPONSE_OUT:=82.95
+const R2_LIFT_LOOK:Animation=preload("res://opening/cinema/clips/R2_RescueLiftLook.tres")
+const R2_RESPONSE:Animation=preload("res://opening/cinema/clips/R2_RescueFailure.tres")
+
+# Authored Skeleton3D local rotation keys. The load/ground solver remains
+# shared with the crane. Neither takes ownership of the damaged track.
+static func _r2_take(tree:Skeleton3D,clip:Animation,t:float)->void:
+    for i in clip.get_track_count():
+        var path:=clip.track_get_path(i)
+        var id:=tree.find_bone(str(path.get_subname(0)))
+        if id>=0:tree.set_bone_pose_rotation(id,clip.rotation_track_interpolate(i,t))
+
+static func play_lift_performance(tree:Skeleton3D,t:float)->void:
+    if t>=R2_LIFT_FROM and t<=R2_LIFT_TO:
+        _r2_take(tree,R2_LIFT_LOOK,t-R2_LIFT_FROM)
+
 static func rest_after_impact(partner:Node3D,t:float)->void:
+    if t>=S.CRATE_LAND and t<=R2_RESPONSE_OUT:
+        _r2_take(partner.get_meta("sera_crate_rig") as Skeleton3D,R2_RESPONSE,t-S.CRATE_LAND)
+        return
     if 66.0<t and t<83.:
         var tree:=partner.get_meta("sera_crate_rig") as Skeleton3D
         var u:=t-66.
         var amount:=S.hold(t,66.,66.281,81.824,82.951)
         var droop:=FAINT.position_track_interpolate(1,u)
-        if t>=78.42:
-            # A look which never reaches Sera's eye line. Yaw leads. The
-            # second effort stalls on the electrical fault, then falls.
-            var turn:=S.edge(t,78.452,78.996)
-            var strain:=S.edge(t,78.496,79.041)
-            var catch:=S.hold(t,78.715,78.808,78.821,78.928)
-            var failed:=S.edge(t,79.067,79.486)
-            var sag:=S.edge(t,79.385,79.622)
-            var look:=Vector3(31.8-42.4*strain+4.3*catch,-6.4-43.6*turn,-11.3+6.7*strain)
-            look.x+=3.8*S.hold(t,78.917,78.968,78.987,79.062)
-            look.x=lerpf(look.x,38.2,failed)-4.7*sag
-            look.y=lerpf(look.y,-13.5,S.edge(t,79.144,79.547))
-            look.z=lerpf(look.z,-13.,S.edge(t,79.131,79.513))
-            droop=droop.lerp(look,S.hold(t,78.42,78.458,80.41,81.77))
         var fore:=FAINT.position_track_interpolate(2,u)
         var pose:={"NeckPitch":Vector3(droop.x,0.,0.),"NeckYaw":Vector3(0.,droop.y,droop.z)}
         for tag:String in ["L","R"]:

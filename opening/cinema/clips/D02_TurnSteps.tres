@@ -1,0 +1,47 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "D02_TurnSteps"
+length = 1.0
+tracks/0/type = "position_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("TurnLead")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 0.13, 1, 0.02, 0.215, 0.14, 0.27, 1, 0.145, 0.546, 0.59, 0.43, 1, 0.357, 0.898, 0.925, 0.56, 1, 0.611, 0.986, 0.976, 0.71, 1, 0.839, 0.775, 0.62, 0.85, 1, 0.971, 0.357, 0.22, 0.94, 1, 0.998, 0.142, 0.043, 1, 1, 1, 0, 0)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TurnLead")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.13, 1, 0.041003739, 0, 0, 0.99915899, 0.27, 1, 0.061919553, 0, 0, 0.99808114, 0.43, 1, 0.045362988, 0, 0, 0.99897057, 0.56, 1, -0.024432178, 0, 0, 0.99970149, 0.71, 1, -0.05495018, 0, 0, 0.9984891, 0.85, 1, -0.046234737, 0, 0, 0.9989306, 0.94, 1, -0.021814885, 0, 0, 0.99976203, 1, 1, 0, 0, 0, 1)
+tracks/2/type = "position_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("PushOff")
+tracks/2/interp = 2
+tracks/2/loop_wrap = false
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, 0, 0.14, 1, 0.023, 0.272, 0.19, 0.29, 1, 0.152, 0.663, 0.67, 0.44, 1, 0.389, 0.939, 0.95, 0.57, 1, 0.639, 0.947, 0.996, 0.74, 1, 0.884, 0.621, 0.54, 0.87, 1, 0.981, 0.286, 0.18, 0.95, 1, 0.998, 0.1, 0.03, 1, 1, 1, 0, 0)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("PushOff")
+tracks/3/interp = 2
+tracks/3/loop_wrap = false
+tracks/3/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.14, 1, 0.040131793, 0, 0, 0.9991944, 0.29, 1, 0.064532308, 0, 0, 0.99791562, 0.44, 1, 0.041875654, 0, 0, 0.99912283, 0.57, 1, -0.020069939, 0, 0, 0.99979858, 0.74, 1, -0.06279052, 0, 0, 0.99802673, 0.87, 1, -0.047106451, 0, 0, 0.99888987, 0.95, 1, -0.016579868, 0, 0, 0.99986254, 1, 1, 0, 0, 0, 1)
+tracks/4/type = "position_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("ReachStride")
+tracks/4/interp = 2
+tracks/4/loop_wrap = false
+tracks/4/keys = PackedFloat32Array(0, 1, 0, 0, 0, 0.115, 1, 0.011, 0.212, 0.13, 0.25, 1, 0.1, 0.55, 0.52, 0.42, 1, 0.366, 0.928, 0.91, 0.56, 1, 0.611, 0.986, 0.956, 0.72, 1, 0.868, 0.709, 0.594, 0.86, 1, 0.977, 0.335, 0.183, 0.95, 1, 0.999, 0.1, 0.028, 1, 1, 1, 0, 0)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("ReachStride")
+tracks/5/interp = 2
+tracks/5/loop_wrap = false
+tracks/5/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.115, 1, 0.029666244, 0, 0, 0.99955986, 0.25, 1, 0.06104854, 0, 0, 0.9981348, 0.42, 1, 0.047978129, 0, 0, 0.99884839, 0.56, 1, -0.029666244, 0, 0, 0.99955986, 0.72, 1, -0.063661438, 0, 0, 0.99797155, 0.86, 1, -0.043619387, 0, 0, 0.99904822, 0.95, 1, -0.015707317, 0, 0, 0.99987663, 1, 1, 0, 0, 0, 1)

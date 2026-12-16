@@ -50,29 +50,6 @@ static func display_for_step(phase:float)->float:
     if phase>=-R312_LENGTH:return EGRESS+phase*(EGRESS-EDGE)/R312_LENGTH
     return Beats.pace_source(Beats.pace_time(EGRESS)+phase-EXTRA)
 
-static func vigil(r2:Node3D,brow:Node3D,d:float)->void:
-    if d<39.015 or d>=50.78:return
-    var at:=scan_clock(d)
-    var listen:=S.edge(d,39.03,39.28)
-    var glance:=22.*S.hold(d,39.31,39.64,39.99,40.38)
-    glance-=26.*S.hold(d,40.11,40.54,41.03,41.42)
-    glance+=13.*S.hold(d,41.34,41.65,42.00,42.34)
-    glance-=24.*S.hold(d,42.06,42.59,43.98,44.62)
-    var level:=7.4*listen+1.45*S.hold(d,39.12,39.25,39.32,39.55)
-    level-=3.2*S.hold(d,40.16,40.58,41.08,41.60)
-    var look:=threat_watch(d)
-    var check:=S.hold(at,CRATE_RESULT_END+.037,3.30,3.475,3.76)
-    # The head tracks the source through the whole back inspection.
-    # Keep the lower collar clear and the visor steady during the pivot.
-    var turn:=clampf(rad_to_deg(angle_difference(r2.rotation.y,THREAT_HEADING)),-96.,96.)
-    var steady:=Vector3(lerpf(level,5.4+2.2*check,look),lerp_angle(deg_to_rad(glance),deg_to_rad(turn),look)*180./PI,0.)
-    var w:=S.hold(d,39.015,39.26,50.644,50.795)
-    brow.rotation_degrees=brow.rotation_degrees.lerp(steady,w)
-    r2.rotation.x*=1.-w
-
-static func threat_watch(d:float)->float:
-    return S.hold(d,41.744,42.305,50.647,50.752)
-
 static func seen_heading(d:float)->float:
     var at:=scan_clock(d)
     # Keep the right rear repair readable on the same visible flank.
