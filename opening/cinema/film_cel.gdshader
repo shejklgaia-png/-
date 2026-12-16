@@ -17,6 +17,7 @@ uniform bool face_flat = false;
 uniform float opening_light_mix = 0.0;
 uniform float opening_sun = 0.0;
 uniform bool opening_iron = false;
+uniform float opening_white_relief = 0.0;
 global uniform float sera_cel_strength;
 
 void fragment() {
@@ -54,11 +55,24 @@ void fragment() {
             ALBEDO *= mix(vec3(1.0),steel,opening_sun);
         }
     }
+    vec3 own_emission = vec3(0.0);
+    if (has_emission) {
+        vec3 e = texture(source_emission_tex, coords).rgb;
+        own_emission = (emission_add ? source_emission + e : source_emission * e) * source_emission_energy;
+        EMISSION = own_emission;
+    }
+    if (opening_white_relief > 0.0001) {
+        // Only the filmed R2 enamel receives this headroom; use the
+        // original pigment to leave warning paint and dark trim alone.
+        float chroma = max(base.r,max(base.g,base.b)) - min(base.r,min(base.g,base.b));
+        float value = dot(base,vec3(0.2126,0.7152,0.0722));
+        float enamel = smoothstep(0.56,0.88,value) * (1.0 - smoothstep(0.10,0.25,chroma));
+        // The shell atlas includes emissive pixels. Preserve those
+        // independently rather than excluding the whole painted shell.
+        float optic = smoothstep(0.014,0.11,max(own_emission.r,max(own_emission.g,own_emission.b)));
+        ALBEDO *= 1.0 - opening_white_relief * enamel * (1.0-optic);
+    }
     ROUGHNESS = mix(source_roughness,1.0,amount);
     METALLIC = mix(source_metallic,0.0,amount);
     SPECULAR = mix(source_specular,0.0,amount * (face_flat ? 1.0 : 0.78));
-    if (has_emission) {
-        vec3 e = texture(source_emission_tex, coords).rgb;
-        EMISSION = (emission_add ? source_emission + e : source_emission * e) * source_emission_energy;
-    }
 }

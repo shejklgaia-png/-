@@ -66,6 +66,8 @@ var _camera:Camera3D
 var _mix:float=-1.
 var _sun:float=-1.
 var _sun_casters:Array[GeometryInstance3D]=[]
+var _crate_enamel:Array[ShaderMaterial]=[]
+var _crate_relief:float=-1.
 var _active:=false
 var _inspect_frames:=0
 
@@ -193,7 +195,10 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false)->void:
             if overridden:p.material_override=replacement
             else:p.set_surface_override_material(i,replacement)
             _slots.append([p,-1 if overridden else i,prior,replacement])
-            if flat_faces:_flat_slots+=1
+            if flat_faces:
+                _flat_slots+=1
+                if material is StandardMaterial3D and p.name=="CRATE_Shell" and replacement not in _crate_enamel:
+                    _crate_enamel.append(replacement)
             else:_world_slots+=1
 
 func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
@@ -202,6 +207,7 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
     _active=true
     _mix=-1.
     _sun=-1.
+    _crate_relief=-1.
     _flat_slots=0
     _world_slots=0
     _cover(cast.partner,true)
@@ -256,6 +262,13 @@ func sample(t:float,after:bool)->float:
         for bank:Dictionary in [_materials,_native_materials]:
             for local:ShaderMaterial in bank.values():local.set_shader_parameter("opening_sun",_sun)
         _set_casting(after)
+    # Hold one front-side enamel grade across the deck insert and its
+    # binding detail. Switch at the hard cuts, never dim a live shot.
+    var relief:=.28 if after and t>=94.44 and t<94.848 else 0.
+    if not is_equal_approx(_crate_relief,relief):
+        _crate_relief=relief
+        for local:ShaderMaterial in _crate_enamel:
+            local.set_shader_parameter("opening_white_relief",_crate_relief)
     if not is_equal_approx(next,_mix):
         _mix=next
         for bank:Dictionary in [_materials,_native_materials,_world_materials]:
@@ -322,6 +335,7 @@ func leave()->void:
     _slots.clear()
     _materials.clear()
     _native_materials.clear()
+    _crate_enamel.clear()
     _world_materials.clear()
     _camera=null
 

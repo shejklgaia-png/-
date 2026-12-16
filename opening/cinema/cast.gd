@@ -1657,6 +1657,27 @@ func _joint_local(rigged:Skeleton3D,bn:String,axis:Vector3,angle:float)->void:
     var rest:=rigged.get_bone_rest(ix).basis.get_rotation_quaternion()
     rigged.set_bone_pose_rotation(ix,rest*Quaternion(axis,deg_to_rad(angle)))
 
+# Check the broken right link once the belt lands, then face the escape
+# lane again. Clear the shoulder before lowering the R2 visor: pitching
+# straight down at the hub would push the shell through its own casing.
+func _check_broken_track(skel:Skeleton3D,d:float)->void:
+    var focus:=S.hold(d,60.592,60.668,61.150,61.258)
+    if focus<=0.:return
+    var yaw_id:=skel.find_bone("NeckYaw")
+    var pitch_id:=skel.find_bone("NeckPitch")
+    var right_link:=skel.get_bone_global_pose(skel.find_bone(TrackWork.SHOE))
+    var rest:=skel.get_bone_global_pose(skel.get_bone_parent(yaw_id))*skel.get_bone_rest(yaw_id)
+    # The outboard edge of the actual detached keeper stays in view over
+    # the shoulder. Turn farther back before dipping to keep that sightline.
+    var aim:=rest.affine_inverse()*(right_link*Vector3(.052,.015,-.027))
+    var gaze:=maxf(146.85,rad_to_deg(atan2(aim.x,aim.z)))
+    var yaw:=gaze*S.hold(d,60.632,60.846,60.963,61.258)
+    var dip:=S.edge(yaw,140.9,146.7)
+    var original:=skel.get_bone_pose_rotation(pitch_id)
+    var hinge:=skel.get_bone_rest(pitch_id).basis.get_rotation_quaternion()
+    _joint_local(skel,"NeckYaw",Vector3.UP,yaw)
+    skel.set_bone_pose_rotation(pitch_id,original.slerp(hinge*Quaternion(Vector3.RIGHT,deg_to_rad(lerpf(-2.8,9.1,dip))),focus))
+
 func _stage_joint(skel:Skeleton3D,id:int,w:Basis)->void:
     var parent_pose:=skel.global_basis.orthonormalized()*skel.get_bone_global_pose(skel.get_bone_parent(id)).basis.orthonormalized()
     skel.set_bone_pose_rotation(id,(parent_pose.inverse()*w).orthonormalized().get_rotation_quaternion())
@@ -2097,6 +2118,7 @@ func _crate(t: float, after: bool) -> void:
         _joint_local(skeleton,vane,Vector3.RIGHT,vane_pitch)
     chase_drive.set_damage(t)
     if t>=Pursuit.HIT:_shed_tread(skeleton,t)
+    _check_broken_track(skeleton,rescue_time)
     if rescue_time>65.88 and rescue_time<77.401:
         chase_drive.struggle(skeleton,rescue_time)
     Rescue.loose_run(skeleton,rescue_time)
@@ -2570,14 +2592,6 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
     if route==null and t>TrackWork.REACH_IN and t<TrackWork.REACH_OUT:_seat_keeper(t)
     if route==null and t>33.015 and t<33.79:_tack_keeper(t)
-    # A fixed reverse looking over R2's shoulder. The visor stays just
-    # behind the lens throughout the take, not inside the shell or arm.
-    if t>=S.REAR_VIEW_BEGIN and t<S.REAR_VIEW_END:
-        var eye:=S.REAR_VIEW_EYE
-        var sight:=Basis.looking_at(S.REAR_VIEW_AIM-eye)
-        player.global_basis=Basis(Vector3.UP,sight.get_euler().y)
-        player.global_position+=eye+sight.z*.252-bones.Head.global_position
-        # The camera is the fixed optical axis, not an extra neck socket.
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if is_instance_valid(repair):

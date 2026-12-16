@@ -42,6 +42,7 @@ var lock_pin:Node3D
 var fastener:Node3D
 var weld_tack:Node3D
 var housing:Node3D
+var edge_light:SpotLight3D
 var shell:Node3D
 var lines:Array[Node3D]=[]
 var id_shoe:=-1
@@ -125,6 +126,18 @@ func mount(a)->void:
     weld_tack.position=Vector3(.007,TACK_HEIGHT,TACK_SIDE)
     a._box(weld_tack,Vector3(.003,-.0008,0.),Vector3(.008,.0020,.0026),12,Vector3(0.,.14,0.))
     weld_tack.visible=false
+    # A short rake from the work-light side makes the near rail and button
+    # read before any arc. Never lift the exposure of the whole yard.
+    edge_light=SpotLight3D.new()
+    edge_light.name="ShoeR00_ServiceRake"
+    edge_light.light_color=Color("f0d7ab")
+    edge_light.light_energy=.86
+    edge_light.spot_range=.68
+    edge_light.spot_angle=17.5
+    edge_light.spot_angle_attenuation=.7
+    edge_light.spot_attenuation=.58
+    edge_light.visible=false
+    root.add_child(edge_light)
     for j in 2:
         for k in 10:
             lines.append(a._disc_at(root,Vector3.ZERO,Vector3.ONE,(16 if k==9 else (3 if j else 4)) if k%4!=1 else 0))
@@ -145,6 +158,11 @@ func sample(t:float,a)->void:
     anchor_position=guard.to_global(LUG-FACE)
     lock_pin.global_transform=shoe_frame(actor)
     shoe_position=lock_pin.global_position
+    edge_light.visible=(t>=TAKE_IN and t<TAKE_OUT) or (t>=TACK_START and t<TACK_OUT)
+    if edge_light.visible:
+        var work:Vector3=lock_pin.to_global(Vector3(.018,.004,-.011))
+        edge_light.global_position=work+Vector3(.235,.238,-.252)
+        edge_light.look_at(work,Vector3.UP)
     var open:=separation(t)
     var keeper:=keeper_local(t)
     if t>=PRESS_START and t<SEAT:

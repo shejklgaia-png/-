@@ -70,6 +70,7 @@ var spindle: Node3D
 var bent: Node3D
 var lamp: OmniLight3D
 var beacon: OmniLight3D
+var tread_bounce: OmniLight3D
 var shadows := []
 var contact_shade:StandardMaterial3D
 var partner_shade:StandardMaterial3D
@@ -214,6 +215,18 @@ func _lighting(options: Dictionary) -> void:
     pieces.add_child(beacon)
     beacon.light_color=Color("ff5e24")
     beacon.omni_range=6.7
+    # Fixed bounce on the near gravel and dark belt, not a second key on
+    # the yard or a spotlight travelling with the camera.
+    tread_bounce=OmniLight3D.new()
+    tread_bounce.name="TreadShotBounce"
+    pieces.add_child(tread_bounce)
+    tread_bounce.position=Vector3(2.61,.74,.88)
+    tread_bounce.omni_range=2.15
+    tread_bounce.omni_attenuation=1.32
+    tread_bounce.light_color=Color("bccddf")
+    tread_bounce.light_specular=.08
+    tread_bounce.light_energy=.64
+    tread_bounce.visible=false
 
 func _station() -> void:
     # One and the same standing set, including its deformed end pose.
@@ -1772,6 +1785,7 @@ func sample(t: float,after: bool) -> void:
     rig_shade.visible=t>42. and t<47.79
     rig_shade.global_position=Vector3(-.35,S.FLOOR+.009,-17.+S.edge(t,42.,45.62)*6.3)
     _light(t,film_weight)
+    tread_bounce.visible=cut=="09A"
     _scan(t)
     _weld(t)
     field_repair.sample(t,self)
