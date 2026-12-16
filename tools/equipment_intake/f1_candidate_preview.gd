@@ -1,6 +1,6 @@
 extends RefCounted
 ## Shared A03 runtime and equipment-intake articulation adapter.
-const SOURCE = "res://tools/modeling_studio/f1_mechanical_r31_bilateral.json"
+const SOURCE = "res://tools/modeling_studio/f1_mechanical_l2c_bilateral.json"
 const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
 var common_connector := CommonConnector.new()
 var rig: Node3D
@@ -35,7 +35,7 @@ func setup(target: Node3D, handler: RefCounted) -> void:
     if not FileAccess.file_exists(SOURCE):
         push_warning("A03 bundled source missing: " + SOURCE)
         return
-    if FileAccess.get_sha256(SOURCE) != "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309":
+    if FileAccess.get_sha256(SOURCE) != "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd":
         push_error("A03 source fingerprint mismatch")
         return
     var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))

@@ -25,7 +25,7 @@ SCENE = Path("tools/equipment_intake/godot_preview.tscn")
 LIVE_MODELS = (
     "assets/sera_source.json",
     "tools/modeling_studio/torso_r24.json",
-    "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+    "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
     "tools/equipment_intake/r24_model.scn",
     "tools/modeling_studio/type_s_booster_r03.json",
     "tools/equipment_intake/bst_s01_r03.glb",
@@ -182,11 +182,18 @@ def reference_database() -> dict:
     if r24["sha256"] != "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91":
         raise ValueError("R24 model source changed; refresh the native scene before publishing")
     scene_sha = hashlib.sha256(r24_scene).hexdigest()
-    if scene_sha != "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2":
-        raise ValueError("R24 runtime scene changed; refresh accepted provenance")
+    t03 = json.loads((ROOT / "models/manifest.json").read_text("utf-8"))["native_parts"]["torso_R24_M2"]
+    derived_r24 = "tools/modeling_studio/torso_r24_budget_v2.json"
+    derived_sha = hashlib.sha256((ROOT / derived_r24).read_bytes()).hexdigest()
+    if ((t03["blueprint"], t03["slot"], t03["rig_set"], t03["runtime"]) != ("T03", "torso", "C", "tools/equipment_intake/r24_model.scn")
+            or t03["source"] != r24["path"] or t03["source_sha256"] != r24["sha256"]
+            or t03["derived_source"] != derived_r24 or derived_sha != "4860c8154c8fc654c27fe87ae13ebabd6243c76c9569c383b1970b58bacc449e"
+            or derived_sha != t03["derived_source_sha256"] or scene_sha != t03["runtime_sha256"]):
+        raise ValueError("R24 native/authoring provenance changed")
     r24.update(model_name="R24-M2", candidate=False,
-        preview_glb_sha256="820a125e22d589479dd729f7243d4f264bf41d50b1c39a4eec20d870bdbbfff0",
+        preview_glb_sha256=t03["labeled_glb_sha256"],
         native_scene_sha256=scene_sha,
+        derived_model_path=derived_r24, derived_model_sha256=derived_sha,
         model_fit={"size":105,"neck":120,"shoulder":{"x":100,"y":0,"z":-44},"waist":{"x":0,"y":4,"z":34}})
     r24["attachment_frame_revision"] = "native_mount_v1+r24_shoulder_socket_v1"
     # B03 is now a production catalog entry. Preserve the accepted pair.
@@ -199,7 +206,7 @@ def reference_database() -> dict:
         model_fit={"size":172,"offset":{"x":0,"y":156,"z":68}})
     # A03 is now a production blueprint using the shared native adapter.
     f1 = parts["arms"]["C"]
-    if f1["sha256"] != "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309" or f1["element_count"] != 263:
+    if f1["sha256"] != "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd" or f1["element_count"] != 149:
         raise ValueError("A03 source provenance changed")
     f1.update(candidate=False, preview_kind="native_registered",
         model_fit={"size":120}, attachment_frame_revision="native_mount_v1")

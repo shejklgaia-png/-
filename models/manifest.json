@@ -218,8 +218,18 @@
       "rig_set": "C",
       "runtime": "tools/equipment_intake/r24_model.scn",
       "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
-      "runtime_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2",
-      "source": "tools/modeling_studio/torso_r24.json"
+      "runtime_sha256": "05e76bc35bdc522a00c2bb403cae204d8b0c0663182625eb8407aa5e4095c499",
+      "source": "tools/modeling_studio/torso_r24.json",
+      "authored_glb_sha256": "52ca7bd1f065d05e189fab4f33bed297798f504031dc5a8fdc166118d6ef49cf",
+      "authored_blend_sha256": "1c515e72dc9feacb28e1879ab7c06c7772943b472c1642c3270efa8ed42e95aa",
+      "labeled_glb_sha256": "a258eb177617622a7c66b9b207165dc4d151bb6db1ddb19852f3e7df06c78847",
+      "artifact_sha256": "0cd6a75b02a345e8d555176423e0e7841be2dc82db36cfee04dc4b256db108be",
+      "modesta_head_sha": "fc5a93104b3b09617c067799b71bb05ed9b12a37",
+      "pack_engine": "4.7.2-stable (official)",
+      "derived_source": "tools/modeling_studio/torso_r24_budget_v2.json",
+      "derived_source_sha256": "4860c8154c8fc654c27fe87ae13ebabd6243c76c9569c383b1970b58bacc449e",
+      "modeling_review_run_id": 49806351551,
+      "modeling_review_artifact_id": 17004772596
     },
     "booster_BST_S01": {
       "blueprint": "B03",
@@ -234,10 +244,10 @@
       "blueprint": "A03",
       "slot": "arms",
       "rig_set": "C",
-      "runtime": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
-      "source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
-      "runtime_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
-      "source": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "runtime": "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
+      "source_sha256": "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd",
+      "runtime_sha256": "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd",
+      "source": "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
       "adapter": "tools/equipment_intake/f1_candidate_preview.gd"
     },
     "H06": {

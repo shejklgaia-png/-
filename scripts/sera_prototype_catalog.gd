@@ -50,7 +50,7 @@ const PROTOTYPES = {
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み腕部モデル"},
     "A03": {"name": "F1 MECHANICAL R31 腕部", "slot": "arms",
-        "rig_set": "C", "source_model": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+        "rig_set": "C", "source_model": "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
         "description": "左右腕・二重肘関節可動モデル"},
     "L01": {"name": "標準 脚部", "slot": "legs",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
