@@ -469,6 +469,9 @@ var standard_ankle_floor_set: String = ""
 var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
 var neon_run_fit_elapsed: float = 0.0
 const NeonRace = preload("res://scripts/sera_neon_race.gd")
+const NeonWaistBank = preload("res://scripts/sera_neon_waist_bank.gd")
+const NEON_WAIST_IDLE_LIFT := 0.090
+const NEON_WAIST_REACH_RESERVE := 0.012
 var neon_race_elapsed: float = 0.0
 var neon_race_enabled: bool = true
 var _neon_race_influence: float = 0.0
@@ -2117,6 +2120,78 @@ func _plant_r176_support(delta: float) -> void:
         _solve_v107_standard_foot(foot, goal)
     _blend_neon_race_turn(delta,floor_targets,0.0)
 
+# A fitted NEON leg stance, independent of which torso, arms or head is
+# mounted. This pass owns visual height only, after the native contact.
+# Keep the planned world-space ankle marks and the sampled waist attitude.
+func _raise_neon_waist(sole_heights: Dictionary, idle: bool) -> void:
+    var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID)
+    if waist == null or not sole_heights.has("L") or not sole_heights.has("R"):
+        return
+    var target := NEON_WAIST_IDLE_LIFT
+    if not idle and current_clip in RUN_CLIPS:
+        var direction := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
+        target = NeonWaistBank.sample(direction, clip_time)
+        # The authored envelope is measured at ordinary speed. Keep some
+        # height for an analogue walk without inheriting the run pose gain.
+        target *= lerpf(0.62, 1.0, smoothstep(1.3, 4.0625, native_run_speed))
+    # The outgoing stance is already raised in the native START/STOP source.
+    # Add height only to the fraction arriving from an uncorrected take.
+    if v107.transition == 1:
+        target *= v107._s5((v107.transition_time - V107Motion.START_LOAD)
+            / (V107Motion.START_SECONDS - V107Motion.START_LOAD))
+    elif v107.transition == 2:
+        target = NEON_WAIST_IDLE_LIFT * v107._ease(v107.transition_time / 0.55)
+    elif not idle and current_clip in RUN_CLIPS and blending_for < blend_duration:
+        target *= smoothstep(0.0, 1.0, blending_for / maxf(blend_duration, 0.0001))
+    if target < 0.0005:
+        return
+    var standard_chains: Array[Array] = []
+    var goals: Array[Transform3D] = []
+    var reach_lift := INF
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var hip: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot) or not hip.scale.is_equal_approx(Vector3.ONE):
+            return
+        var mark := foot.global_transform
+        var offset := mark.origin - hip.global_position
+        var reach := (knee.position.length() + (knee.scale * foot.position).length()
+            - NEON_WAIST_REACH_RESERVE) * waist.global_basis.y.length()
+        # Reserve a little bend past the shell joints, even near extension.
+        # An outlying stance or swing mark caps height; don't drag it inwards.
+        var planar_sq := offset.x * offset.x + offset.z * offset.z
+        reach_lift = minf(reach_lift, offset.y + sqrt(maxf(0.0, reach*reach-planar_sq)))
+        standard_chains.append(chain)
+        goals.append(mark)
+    if standard_chains.size() != 2 or reach_lift <= 0.0:
+        return
+    var rising := target * tanh(reach_lift / target)
+    if rising <= 0.0005:
+        return
+    waist.global_position.y += rising
+    for i in range(2):
+        var chain: Array = standard_chains[i]
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var foot: Node3D = chain[5]
+        var q: Quaternion = (chain[2] as Quaternion).inverse() * thigh.quaternion
+        var axis: Vector3 = chain[4]
+        var swing := (q * _leg_axis_twist(q, axis).inverse()).normalized()
+        var bend: Quaternion = (chain[3] as Quaternion).inverse() * knee.quaternion
+        _fit_hinge_ankle_goal(chain, goals[i], swing, bend)
+        var side := "L" if foot.name == &"Foot_L" else "R"
+        var sole_gap := global_position.y + float(sole_heights[side]) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+        # Preserve the ground-facing boot exactly while near a plant.
+        # A freely swinging shoe retains the stock shin-relative bind.
+        var influence := 1.0 - smoothstep(0.025, 0.105, sole_gap)
+        foot.quaternion = _standard_ankle_bind(foot)
+        var neutral := foot.global_basis.get_rotation_quaternion()
+        foot.global_basis = Basis(neutral.slerp(goals[i].basis.get_rotation_quaternion(), influence))
+
+
 func _reset_neon_run_fit() -> void:
     neon_race_elapsed = 0.0
     _neon_race_influence = 0.0
@@ -3669,6 +3744,8 @@ func _process(delta: float) -> void:
             _update_foot_contacts(delta,sole_heights,true)
         elif idle_plant and blending_for >= blend_duration and v107.turn_stage == 0:
             v107_floor_y = position.y
+        if contact_set == NeonProfile.SET:
+            _raise_neon_waist(sole_heights, idle_plant)
         if standard_finish_brake:
             # Preserve the unmounted terminal root for immediate re-input,
             # even when no WAIT frame is rendered before the next START.
