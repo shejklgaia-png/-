@@ -40,8 +40,6 @@ var rail: Node3D
 var spool: Node3D
 var dropped: Node3D
 var sorter_strip:MeshInstance3D
-var drum_nodes:Array[Node3D]=[]
-var wear_bands:Array[Node3D]=[]
 var scan_bin:Node3D
 var roof_seat:Node3D
 var roof_left_stock:Node3D
@@ -885,19 +883,9 @@ func setup(c,options: Dictionary) -> void:
     _make_ignition()
     pursuit_stage.mount(self)
     _register_film_depth_blockers()
-    # Film-only reflections on the existing slit and the existing teeth.
+    # Preserve the existing scan slit. Roller teeth and wear come from
+    # the reclaimer asset, not the extra row of floating film paint boxes.
     sorter_strip=_mesh(pieces,_unit,Vector3.ZERO,Vector3.ONE,_surface(Color("70dfff"),true))
-    for k in 2:
-        var rotor:=cast.salvage.find_child("Roller%d"%k,true,false) as Node3D
-        if rotor==null:continue
-        drum_nodes.append(rotor)
-        var roll:=_node("WornPaint"+str(k))
-        wear_bands.append(roll)
-        for j in 6:
-            var left:float=-.78+.307*j
-            var theta:float=.73*k+j*1.266-.45
-            var base:Vector3=Basis(Vector3.RIGHT,theta)*Vector3(left,0.,-.414)
-            _box(roll,base,Vector3(.081,.095,.014),8 if j%3==0 else 2,Vector3(theta,0.,-.059))
     grade.name="CameraGrade"
     add_child(grade)
     grade.enter(cast,get_parent().camera,get_parent().stage,pieces)
@@ -957,10 +945,6 @@ func _scan(t:float)->void:
     if sorter_strip.visible:
         var body:Transform3D=(cast.joints.Optic as Node3D).global_transform
         sorter_strip.global_transform=body*Transform3D(Basis.from_scale(Vector3(1.016*wake,.039,.011)),Vector3(0.,-.086,-1.247))
-    for i in wear_bands.size():
-        var active:=d>=42. and d<56.74
-        wear_bands[i].visible=active
-        if active:wear_bands[i].global_transform=drum_nodes[i].global_transform
 
 static func _tool_frame(at:Vector3,target:Vector3)->Transform3D:
     var x:=(target-at).normalized()
