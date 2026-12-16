@@ -2,6 +2,7 @@ extends RefCounted
 ## Existing rigid thumb shells, posed on the physical hinge. Never alters an
 ## equipment base Mesh resource, sources, weapon mounts, skeleton or timing.
 const Data=preload("res://scripts/sera_hand_thumb_profiles.gd")
+const PalmFit=preload("res://scripts/sera_palm_grip_pose.gd")
 const STEPS:=8
 var _parts:Dictionary={}
 var _sources:Dictionary={}
@@ -45,8 +46,11 @@ func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:Strin
         if step>0 and sides.has(motion):
             var variant_key:="%d/%s/%s/%d"%[base.get_instance_id(),play_key,motion,step]
             if not _variants.has(variant_key):
+                var fit:=PalmFit.prepare(play_key,motion,base)
+                var amount:=float(step)/STEPS
+                var angles:Vector4=fit.get("thumb",sides[motion])
                 var built:=_pose(base,_shapes[play_key],profile.pins,
-                    (sides[motion] as Vector4)*(float(step)/STEPS),-1. if side=="L" else 1.)
+                    angles*amount,-1. if side=="L" else 1.,fit,amount)
                 _variants[variant_key]=built
             select=_variants[variant_key]
         if node.mesh!=select:node.mesh=select
@@ -92,15 +96,19 @@ static func _around(v:Vector3,theta:float,pin:Vector3)->Transform3D:
     var rot:=Basis(v,deg_to_rad(theta))
     return Transform3D(rot,pin-rot*pin)
 
-static func _pose(base:Mesh,parts:Array,pins:Array,angles:Vector4,mirror:float)->Mesh:
+static func _pose(base:Mesh,parts:Array,pins:Array,angles:Vector4,mirror:float,
+        fit:Dictionary={},weight:float=1.)->Mesh:
     var dat:Array=base.surface_get_arrays(0)
     var xyz:PackedVector3Array=dat[Mesh.ARRAY_VERTEX]
     var normals:PackedVector3Array=dat[Mesh.ARRAY_NORMAL]
     var tangents:PackedFloat32Array=dat[Mesh.ARRAY_TANGENT] if dat[Mesh.ARRAY_TANGENT]!=null else PackedFloat32Array()
-    var hinge:=_around(Vector3.BACK,angles.y*mirror,pins[0])*_around(Vector3.RIGHT,angles.x,pins[0])
+    # Set the palm aperture and carry every connected finger base before
+    # rotating the thumb on the displaced mechanical hinge.
+    var move:=PalmFit.apply(xyz,normals,tangents,fit,pins[0],weight) if not fit.is_empty() else Vector3.ZERO
+    var hinge:=_around(Vector3.BACK,angles.y*mirror,pins[0]+move)*_around(Vector3.RIGHT,angles.x,pins[0]+move)
     for i in parts.size():
-        if i==1:hinge=hinge*_around(Vector3.BACK,angles.z*mirror,pins[i])
-        if i==2:hinge=hinge*_around(Vector3.BACK,angles.w*mirror,pins[i])
+        if i==1:hinge=hinge*_around(Vector3.BACK,angles.z*mirror,pins[i]+move)
+        if i==2:hinge=hinge*_around(Vector3.BACK,angles.w*mirror,pins[i]+move)
         for j:int in parts[i]:
             xyz[j]=hinge*xyz[j]
             if normals.size()==xyz.size():normals[j]=(hinge.basis*normals[j]).normalized()
