@@ -662,6 +662,11 @@ func release_to_film() -> Dictionary:
     _restore_presentation()
     _hud.hide()
     _return_film_body()
+    # Restore the caller's interpolation before Director writes its hard cut.
+    # Otherwise the queued combat exit can stop the scene interpolation pass
+    # after that write, leaving the last combat transforms in the color pass.
+    if is_inside_tree():
+        get_tree().physics_interpolation = _previous_physics_interpolation
     if is_instance_valid(player_floor_mark):
         player_floor_mark.hide()
     lock_line_root.hide()
