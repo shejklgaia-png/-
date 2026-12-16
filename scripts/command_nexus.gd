@@ -228,7 +228,9 @@ var customize_picker_last: Vector2 = Vector2.ZERO
 var customize_picker_mouse: bool = false
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
-const CUSTOMIZE_SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
+const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
+const HAND_SLOTS = ["weapon_r", "weapon_l"]
+const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
 const CUSTOMIZE_SLOT_LABELS = {
     "head": "HEAD", "torso": "TORSO", "legs": "LOWER BODY",
     "arms": "ARMS", "booster": "BOOSTER", "weapon_r": "RIGHT WEAPON", "weapon_l": "LEFT WEAPON"
@@ -434,7 +436,7 @@ var focus_views: Dictionary = {
     "CUSTOMIZE": {"eye": (Vector3(-4.50, 3.80, 5.00) if
         CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(0.0, 2.82, 2.86)),
         "look": (Vector3(-1.70, 2.00, -4.75) if
-        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(1.23, 2.68, -4.75)),
+        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(1.23, 1.79, -4.75)),
         "fov": DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV},
     "DATA ARCHIVE": {"eye": Vector3(-4.75, 4.18, 0.65),
         "look": Vector3(-4.95, 3.90, -12.10), "fov": 61.0},
@@ -1034,7 +1036,7 @@ func _process(delta: float) -> void:
             _archive_view_open_failed(archive_model_button.text.trim_prefix("OPENING / "))
     _advance_nexus_render_tweens(delta)
     if _weapon_rack.visible:
-        _weapon_rack.align_to_column(_customize_square_menu_rect(get_viewport().get_visible_rect().size))
+        _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
     # Recover focus transitions BEFORE touching optional placement UI. If an
     # editor is missing its script, a UI failure must not leave NEXUS consoles
     # permanently blocked behind in_transition.
@@ -3436,7 +3438,7 @@ func _refresh_customization_exhibit() -> void:
     _apply_baked_nexus_pose(full_body)
     if full_body and is_instance_valid(sera_display_rig) and sera_display_rig.get("equipment_display_ready"):
         _weapon_rack.display(sera_display_rig)
-        _weapon_rack.align_to_column(_customize_square_menu_rect(get_viewport().get_visible_rect().size))
+        _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
 
 
 func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
@@ -4200,8 +4202,8 @@ func _open_equipment_paint() -> void:
     if not is_instance_valid(equipment_paint_ui):
         equipment_paint_ui = EquipmentPaintUI.new()
         hud.add_child(equipment_paint_ui)
-    equipment_paint_ui.position = Vector2(hud.size.x * 0.49, hud.size.y * 0.28)
-    equipment_paint_ui.size = Vector2(hud.size.x * 0.48, hud.size.y * 0.61)
+    equipment_paint_ui.position = customize_right_panel.position
+    equipment_paint_ui.size = customize_right_panel.size
     equipment_paint_ui.move_to_front()
     equipment_paint_ui.call("open", sera_display_rig, SeraSave)
 
@@ -4489,6 +4491,15 @@ func _create_equipment_controls() -> void:
             "panel": button, "expand": expand, "underline": underline,
             "normal_style": row_normal, "selected_style": row_active
         }
+        if slot in HAND_SLOTS:
+            var tag := Label.new()
+            tag.name = "HandSlot"
+            tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+            tag.hide()
+            _skin_label(tag, LaboSkin.title_font(), 18, Color("#80d2e9"))
+            button.add_child(tag)
+            customize_equipment_rows[slot]["tag"] = tag
     _refresh_equipment_controls()
 
 
@@ -4499,13 +4510,34 @@ func _layout_equipment_controls() -> void:
     customize_equipment_header.size = customize_right_header.size
     var top: float = 9.0
     var available: float = customize_right_panel.size.y - top - 8.0
-    var row_pitch: float = maxf(41.0, available / float(CUSTOMIZE_SLOTS.size()))
+    var full := customize_display_mode == 0
+    var count := BODY_SLOTS.size() if full else CUSTOMIZE_SLOTS.size()
+    var row_pitch: float = maxf(41.0, available / float(count))
+    # Reuse the existing rows so inspect, picker, UID and selection styling
+    # remain attached to the same slot in both display modes.
+    var single := full and is_instance_valid(sera_display_rig) and not (
+        sera_display_rig.call("get_equipment_two_handed_blocker", "weapon_l") as Dictionary).is_empty()
     for i in range(CUSTOMIZE_SLOTS.size()):
         var slot: String = CUSTOMIZE_SLOTS[i]
         var button: Button = customize_equipment_rows[slot]["panel"]
-        button.position = Vector2(9.0, top + float(i) * row_pitch)
-        button.size = Vector2(maxf(68.0, customize_right_panel.size.x - 18.0),
-            maxf(37.0, row_pitch - 5.0))
+        var on_stand: bool = full and slot in HAND_SLOTS
+        if slot in HAND_SLOTS:
+            var tag: Label = customize_equipment_rows[slot]["tag"]
+            tag.visible = on_stand
+            var margin := 48.0 if on_stand and not single else 17.0
+            for key in ["normal_style", "selected_style"]:
+                var style: StyleBoxFlat = customize_equipment_rows[slot][key]
+                style.content_margin_left = margin
+            button.visible = not on_stand or (is_instance_valid(sera_display_rig) and (
+                sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty())
+            if not button.visible:
+                continue
+        if on_stand:
+            _layout_hand_row(slot, single)
+        else:
+            button.position = Vector2(9.0, top + float(i) * row_pitch)
+            button.size = Vector2(maxf(68.0, customize_right_panel.size.x - 18.0),
+                maxf(37.0, row_pitch - 5.0))
         var expand: Button = customize_equipment_rows[slot]["expand"]
         var expand_side: float = clampf(button.size.y - 14.0, 32.0, 48.0)
         expand.size = Vector2(expand_side, expand_side)
@@ -4525,13 +4557,34 @@ func _layout_equipment_controls() -> void:
         _layout_equipment_name_underline(slot)
 
 
+func _layout_hand_row(slot: String, single: bool) -> void:
+    var area := _weapon_area(hud.size)
+    var scale_px := area.size.y / NexusWeaponRack.ROW_HEIGHT
+    var width := (610.0 if single else 321.0) * scale_px
+    var x := area.get_center().x - width * 0.5
+    var button: Button = customize_equipment_rows[slot]["panel"]
+    var tag: Label = customize_equipment_rows[slot]["tag"]
+    tag.text = "R" if slot == "weapon_r" else "L"
+    if single:
+        var model: String = sera_display_rig.call("get_equipment_selection", slot)
+        tag.text = "両手装備" if HandRules.TWO_HANDED.has(model) else "右手装備"
+    else:
+        x += (-1.0 if slot == "weapon_r" else 1.0) * (width * 0.5 + 6.0 * scale_px)
+    # Panel has no clipping. Its children follow the panel's visibility
+    # and remain under the picker even when placed below the body list.
+    button.position = Vector2(x, area.end.y) - customize_right_panel.position
+    button.size = Vector2(width, 62.0 * scale_px)
+    tag.size = Vector2(110 if single else 28, button.size.y)
+    tag.position = Vector2(button.size.x * 0.5 - 36.0 if single else 16.0, 0)
+
+
 func _layout_equipment_name_underline(slot: String) -> void:
     var button: Button = customize_equipment_rows[slot]["panel"]
     var expand: Button = customize_equipment_rows[slot]["expand"]
     var underline: ColorRect = customize_equipment_rows[slot]["underline"]
     var font: Font = button.get_theme_font("font")
     var font_size: int = button.get_theme_font_size("font_size")
-    var left: float = 17.0
+    var left: float = customize_equipment_rows[slot]["normal_style"].content_margin_left
     var available: float = maxf(0.0, expand.position.x - left - 12.0)
     underline.visible = font != null and not button.text.is_empty() and (
         button.modulate == Color.WHITE) and available > 2.0
@@ -4608,26 +4661,40 @@ func _default_part_name(slot: String, model: String) -> String:
     return str(CUSTOMIZE_SLOT_LABELS.get(slot, slot))
 
 
-func _tap_equipment_control(point: Vector2) -> bool:
-    if sera_display_rig == null or not Rect2(
-            customize_right_panel.position, customize_right_panel.size).has_point(point):
+func _equipment_hit(point: Vector2) -> bool:
+    if not customize_right_panel.visible:
         return false
-    var local: Vector2 = point - customize_right_panel.position
+    if customize_right_panel.get_global_rect().has_point(point):
+        return true
+    if customize_display_mode != 0:
+        return false
+    for slot in HAND_SLOTS:
+        var button: Button = customize_equipment_rows[slot]["panel"]
+        if button.visible and button.get_global_rect().has_point(point):
+            return true
+    return not _weapon_rack.slot_at(point).is_empty()
+
+
+func _tap_equipment_control(point: Vector2) -> void:
+    if not is_instance_valid(sera_display_rig):
+        return
+    var mounted := _weapon_rack.slot_at(point)
+    if not mounted.is_empty():
+        _show_customization_part_picker(mounted)
+        return
     for slot in CUSTOMIZE_SLOTS:
         var row: Button = customize_equipment_rows[slot]["panel"]
-        if Rect2(row.position, row.size).has_point(local):
+        if row.visible and row.get_global_rect().has_point(point):
             var blocker: Dictionary = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
             if not blocker.is_empty():
-                return true
-            var row_point: Vector2 = local - row.position
+                return
             var expand: Button = customize_equipment_rows[slot]["expand"]
-            if Rect2(expand.position, expand.size).has_point(row_point):
+            if expand.get_global_rect().has_point(point):
                 _show_customization_part_picker(slot)
             else:
                 _inspect_customization_part(slot)
-            return true
-    return true
+            return
 
 
 func _create_customization_part_picker() -> void:
@@ -4740,6 +4807,10 @@ func _show_customization_part_picker(slot: String) -> void:
     if slot in ["weapon_l", "weapon_r"] and is_instance_valid(sera_display_rig) and (
             sera_display_rig.call("get_equipment_selection", "arms") == HandRules.VESPA_ARMS):
         return
+    # The rack remains accessible below PAINT. Its picker must own input
+    # without the palette consuming taps through the foreground window.
+    if is_instance_valid(equipment_paint_ui):
+        equipment_paint_ui.hide()
     # Keep the inspected model and status in sync when the right-side button
     # opens selection; the name region itself never calls this function.
     _inspect_customization_part(slot)
@@ -6992,15 +7063,27 @@ func _apply_labo_typography() -> void:
     _skin_label(archive_record_body, stats, 17, accent)
 
 # CUSTOMIZE: one active status window above one large preview.
-# Both preview modes share the left footprint; the right equipment list stays.
+# The individual inspector retains its seven-slot column. Only the full
+# body view reserves the space across both columns for the stand.
 func _customize_square_menu_rect(view: Vector2) -> Rect2:
     return Rect2(Vector2(view.x * 0.035, view.y * 0.282),
         Vector2(view.x * 0.435, view.y * 0.615))
 
 
+func _weapon_area(view: Vector2) -> Rect2:
+    # Reserve the 62 px hand row, then a gap above EXIT / ANGLE / Back.
+    # Limit the empty floor between the feet and the rack on tall phones.
+    var unit := minf(view.x / 720.0, view.y / 1280.0)
+    var nav_top := view.y - maxf(16.0, view.x * 0.04) - 66.0
+    var buttons_end := minf(nav_top - 12.0, view.y * 0.59 + 418.0 * unit)
+    var height := NexusWeaponRack.ROW_HEIGHT * unit
+    return Rect2(0, buttons_end - 62.0 * unit - height, view.x, height)
+
+
 func _customize_tall_menu_rect(view: Vector2) -> Rect2:
-    return Rect2(Vector2(view.x * 0.510, view.y * 0.282),
-        Vector2(view.x * 0.455, view.y * 0.615))
+    var top := view.y * 0.282
+    var bottom := _weapon_area(view).position.y if customize_display_mode == 0 else view.y * 0.897
+    return Rect2(view.x * 0.510, top, view.x * 0.455, bottom - top)
 
 
 func _customize_single_part_rect(view: Vector2) -> Rect2:
@@ -7331,6 +7414,9 @@ func _layout_hud() -> void:
         focus_panel.size = preview_rect.size
         customize_right_panel.position = tall.position
         customize_right_panel.size = tall.size
+        if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
+            equipment_paint_ui.position = tall.position
+            equipment_paint_ui.size = tall.size
         customize_right_header.position = Vector2.ZERO
         customize_right_header.size = Vector2.ZERO
         customize_right_header.visible = false
@@ -7846,8 +7932,7 @@ func _is_customization_drag_zone(pixel: Vector2) -> bool:
         return false
     if focus_panel.visible and Rect2(focus_panel.position, focus_panel.size).has_point(pixel):
         return false
-    if customize_right_panel.visible and Rect2(
-            customize_right_panel.position, customize_right_panel.size).has_point(pixel):
+    if _equipment_hit(pixel):
         return false
     if back_panel.visible and Rect2(back_panel.position, back_panel.size).has_point(pixel):
         return false
@@ -8818,10 +8903,7 @@ func _tap_at(point: Vector2) -> void:
             return
         var in_focused: bool = focus_panel.visible and Rect2(
             focus_panel.position, focus_panel.size).has_point(point)
-        var in_customize: bool = focused_target == "CUSTOMIZE" and (
-            customize_right_panel.visible and Rect2(
-                customize_right_panel.position, customize_right_panel.size
-            ).has_point(point))
+        var in_customize: bool = focused_target == "CUSTOMIZE" and _equipment_hit(point)
         var in_part_stats: bool = focused_target == "CUSTOMIZE" and (
             customize_part_stats_panel != null and
             customize_part_stats_panel.get_global_rect().has_point(point))
@@ -8839,7 +8921,7 @@ func _tap_at(point: Vector2) -> void:
             _tap_system_control(point)
         elif focused_target == "DATA ARCHIVE" and focus_panel.visible:
             _tap_archive_record(point)
-        elif focused_target == "CUSTOMIZE" and customize_right_panel.visible:
+        elif in_customize:
             _tap_equipment_control(point)
         elif focused_target == "DEPLOYMENT" and focus_panel.visible:
             _tap_deployment_boss(point)
