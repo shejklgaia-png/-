@@ -1,0 +1,334 @@
+## Deterministic contact choreography for the opening's prop and repair inserts.
+extends RefCounted
+const S=preload("res://opening/cinema/score.gd")
+# Shot 04D + E share one monotone film clock. No release events:
+# a direct seek, rewind and replay evaluate identical prop ownership.
+const LOOK_UP:Animation=preload("res://opening/cinema/clips/R2_LookUp.tres")
+const RELEASE:=34.105
+const WALK_IN:=34.68
+const THROW_SEC:=1.212 # length of the recoil to neutral after placement
+const WALK_SEC:=4.64
+static func spent_time(t:float)->float:
+    if t<WALK_IN:return clampf(inverse_lerp(RELEASE,WALK_IN,t),0.,1.)*THROW_SEC
+    return THROW_SEC+clampf(inverse_lerp(WALK_IN,35.,t),0.,1.)*WALK_SEC
+static func walk_source(seconds:float)->float:
+    return lerpf(WALK_IN,35.,seconds/WALK_SEC)
+
+const FIRST:=5.59
+const TABLE_HIT:=5.94
+const SECOND:=6.07
+const FLOOR_HIT:=6.58
+const SKIP_HIT:=6.80
+const SEAL:=Vector3(.390,.413,2.33)
+# One small scar and two differently-mounted scabs. Alignment cues are
+# shared between the cast, the practicals, the camera and the sound sheet.
+const SHIN_LOCK:=28.69
+const GET_A:=29.27
+const GET_B:=32.88
+const LOCK_B:=32.35
+const TOOL_LENGTH:=.371
+const BAG:Animation=preload("res://opening/cinema/clips/R2_SetDown.tres")
+# Already on top of the pile at the head of 03E; no ride up a ramp.
+const HEAP_ACTOR:=Vector3(6.853,.597,-13.563)
+const HEAP_YAW:=2.35619
+const OLD_HEAP:=Vector3(-.30,.015,-12.472)
+const DUMP_SHIFT:=Vector3(6.55,.597,-1.20)
+const HEAP:=OLD_HEAP+DUMP_SHIFT
+const BOX_SIDE:=Vector3(.342,0.,.221)
+const GATHER_KEYS:Animation=preload("res://opening/cinema/clips/R2_PickTrims.tres")
+static func tray_wrist(t:float)->Transform3D:
+    var at:=clampf(t-31.16,.0,.205)
+    return Transform3D(Basis(GATHER_KEYS.rotation_track_interpolate(1,at)),GATHER_KEYS.position_track_interpolate(0,at))
+const CHIP_LOAN:=Vector3(.113,0.,.171)
+static func box_side()->Vector3:
+    return tool_dock(false).basis*BOX_SIDE
+static func case_pose(t:float,id:int)->Vector3:
+    return BAG.position_track_interpolate(id,t)
+static func box_mark(t:float)->Transform3D:
+    var stand:=tool_dock(false)
+    var frame:=stand*Transform3D(Basis.IDENTITY,Vector3(0.,S.FLOOR-A_DOCK.y,-.216))
+    if t<22.260:
+        var k:=case_pose(t,0)
+        var swing:=Vector3(.0,.5700888,-.063712)
+        swing+=Basis(Vector3.RIGHT,deg_to_rad(k.x))*Vector3(0.,-.060359,.160957)
+        swing+=Basis(Vector3.RIGHT,deg_to_rad(k.x+k.y))*Vector3(0.,0.,.39049)
+        frame.origin+=frame.basis*Vector3(0.,maxf(.0,swing.y-.36291771),case_pose(t,1).x-swing.z-.193)
+    return frame
+static func r2_drop(t:float)->Vector3:
+    var mark:=tool_dock(false)*Vector3(.0,-A_DOCK.y,-.216+case_pose(t,1).x)
+    return mark+box_side()
+
+const SERVICE_SPACE:=Vector3(.187,0.,.316)
+const A_DOCK:=Vector3(-.940,.568,-12.043)
+const B_DOCK:=Vector3(-1.211,0.68,-10.045)
+const A_REST:=Vector3(-.87,-.475,-.12)
+const B_REST:=Vector3(0.97866458,-0.170334,0.11489986)
+const SHOP_HAND:Animation=preload("res://opening/cinema/clips/D02_WorkGrip.tres")
+const PANEL_STAND:=Transform3D(Basis(Vector3(0.71984631,0.34202014,0.60402277),Vector3(-0.26200263,0.93969262,-0.21984631),Vector3(-0.64278761,0,0.76604444)),Vector3(-0.9,0.663,-10.156))
+const PANEL_GRASP:=Transform3D(Basis(Vector3(0.80806442,0.58901595,-0.0095967943),Vector3(-0.53102005,0.72125408,-0.44475865),Vector3(-0.25504821,0.36448973,0.89559904)),Vector3(0.28258806,-0.13663632,-0.037920324))
+const IRON_GRASP:=Transform3D(Basis(Vector3(0.2419219,0,-0.97029573),Vector3(-0.70962937,0.68199836,-0.17693047),Vector3(0.66174009,0.7313537,0.16499034)),Vector3(0.13,-0.103,0.038))
+const PEN_IN_PALM:=Vector3(.77,.07,-.638)
+const LOCK_PALM:=Basis(Vector3(.8253785,-.53102005,.19174992),Vector3(.32149325,.72125408,.61354270),Vector3(-.46410389,-.44475865,.76602697))
+const A_PRESS:=Vector3(-1.302,.4472,-11.3261)
+# Closed vent on the starboard rear quarter of the R2 body. Coordinates
+# are in the scaled R2 model space, including the correction at its base.
+const BACK_CENTRE:=Vector3(.171,.562,.426)
+const BACK_RIM:=.54
+const BACK_AIM:=-.534
+const BACK_ROT:=BACK_AIM-BACK_RIM
+const CRATE_SEAT:=Vector3(-.659,.562,-10.400)
+static func back_root()->Vector3:
+    return CRATE_SEAT-Basis(Vector3.UP,BACK_ROT)*BACK_CENTRE
+const HAND_CLIP:=Vector3(.161,-.094,-.040)
+const A_WELD:=29.77
+const A_END:=30.25
+const B_WELD:=33.15
+const B_END:=33.57
+const A_RELEASE:=31.16
+const A_SLIDE:=Vector3(-.93,-.235,.276)
+const B_SLIDE:=Vector3(.867,-.414,-.271)
+const B_FLICK:=Vector3(.80884,.15615,.56692)
+const EXCHANGE:Animation=preload("res://opening/cinema/clips/D02_Exchange.tres")
+const LOW_COVER:Animation=preload("res://opening/cinema/clips/D02_LowCover.tres")
+static func refuge_key(index:int,t:float)->Vector3:
+    return LOW_COVER.position_track_interpolate(index,t)
+const TRIM:Animation=preload("res://opening/cinema/clips/R2_HandTrim.tres")
+static func trim_base()->Transform3D:
+    var yaw:=Basis(Vector3.UP,.89)
+    return Transform3D(yaw,Vector3(-.958,.0,-11.428)+yaw*Vector3(0.,0.,.432))
+static func nip(index:int,t:float)->Vector3:
+    return TRIM.position_track_interpolate(index,t)
+static func trim_plate(t:float)->Transform3D:
+    var angle:=nip(1,t)
+    return trim_base()*Transform3D(Basis(Vector3.RIGHT,deg_to_rad(angle.x))*Basis(Vector3.BACK,deg_to_rad(angle.y)),nip(0,t))
+const NUDGE:Animation=preload("res://opening/cinema/clips/D02_Nudge.tres")
+const NOTICE:=Vector3(.651,0.,-10.84)
+const NOTICE_YAW:=1.522
+const GATHER:=Vector3(-.472,.0,-11.094)
+static func signal_key(index:int,t:float)->Vector3:
+    return NUDGE.position_track_interpolate(index,t)
+static func among_scraps(t:float)->bool:
+    return t>=31.160000 and t<31.55000
+const GET_PLATE_A:=25.410
+const GET_PLATE_B:=31.762
+const SET_DOWN:=34.083
+const KIT_CUT:=31.55
+
+static func prop(path:NodePath,t:float)->Vector3:
+    return EXCHANGE.position_track_interpolate(EXCHANGE.find_track(path,Animation.TYPE_POSITION_3D),t)
+
+static func tilt(path:NodePath,t:float)->Basis:
+    return Basis(EXCHANGE.rotation_track_interpolate(EXCHANGE.find_track(path,Animation.TYPE_ROTATION_3D),t))
+
+static func tool_dock(b:bool)->Transform3D:
+    var at:Vector3=B_DOCK if b else A_DOCK
+    var u:Vector3=B_REST if b else A_REST
+    var x:=u.slide(Vector3.UP).normalized()
+    return Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),at)
+
+static func patch_a(t:float,shin:Transform3D)->Vector3:
+    # Let the ceramic end ride the raised rivet, then skim the flatter lip.
+    var y:=lerpf(-.297,-.349,S.stride(t,A_WELD,A_END,.18))
+    var height:=.1701+.0079*(1.-S.edge(t,29.781,29.91))
+    return shin*Vector3(-.050,y,-height)
+
+static func patch_b(t:float)->Vector3:
+    return CRATE_SEAT + Basis(Vector3.UP,BACK_AIM)*Vector3(-.082,.054-.104*S.stride(t,B_WELD,B_END,.18),.0220)
+
+const TRIM_JAW:=.078
+static func splice_location(t:float)->Vector3:
+    var slide:=prop(NodePath("Mate"),t)
+    return Vector3(-.006,-.002,lerpf(-.108,.027,slide.z))+Vector3(-.012,-.015,-.012)*(1.-S.edge(t,23.8,24.45))
+
+static func loose_amber(t:float)->Vector3:
+    # Align the exposed conductor OVER the socket; only then insert along
+    # its axis. The return cannot start before the two collars have closed.
+    var free:=Vector3(.024,.019,-.109)+Vector3(.006,.005,-.020)*(1.-S.edge(t,23.8,24.45))
+    var guide:=splice_location(t)
+    var on_axis:=free.lerp(guide+Vector3(.0,.018,.0),S.edge(t,24.551,24.581))
+    return on_axis.lerp(guide+Vector3(.0,-.009,.0),S.edge(t,24.581,24.617))
+
+static func wire_tip(t:float)->Vector3:
+    return loose_amber(t)+Vector3.UP*.031
+
+static func jaw_path(t:float,shin:Transform3D)->Vector3:
+    if t>=31.16:
+        var settle:=S.edge(t,31.246,31.309)
+        var nudge:=CHIP_LOAN.lerp(Vector3(.184,.002,.135),settle)
+        nudge.y-=.004*S.hold(t,31.220,31.224,31.235,31.255)
+        return prop(NodePath("Recover"),t)+(tool_dock(false).basis*nudge if t<31.345 else Vector3.ZERO)
+    if t<24.279:return prop(NodePath("Junk"),t)+(DUMP_SHIFT if t<24.077 else Vector3.ZERO)
+    if t<24.453:
+        return A_DOCK+Vector3(.054,.075,.003)*S.edge(t,24.281,24.414)
+    if t<25.08:
+        var place:=shin*Vector3(.008,-.319,-.1586)
+        var hand:=place+shin.basis*(wire_tip(t)-Vector3.BACK*TRIM_JAW)
+        return prop(NodePath("Junk"),t).lerp(hand,S.edge(t,24.289,24.418)).lerp(prop(NodePath("Offer"),t),S.edge(t,24.904,25.08))
+    if t<28.11:return prop(NodePath("Offer"),t)+Vector3.UP*.051*S.edge(t,27.88,28.11)
+    var travel:=S.edge(t,28.11,SHIN_LOCK)
+    var p:=Vector3(-1.002,.538,-11.421).lerp(A_PRESS,travel)
+    p.y+=.051*S.hold(t,27.88,28.11,28.308,28.568)
+    var away:=S.edge(t,28.79,29.15)
+    p=p.lerp(A_DOCK+Vector3(0.,.112,.014),away)
+    p=p.lerp(A_DOCK,S.edge(t,29.12,GET_A))
+    p=p.lerp(A_DOCK+Vector3(.018,.147,.006),S.edge(t,29.32,29.51))
+    p=p.lerp(patch_a(t,shin)-A_SLIDE.normalized()*TOOL_LENGTH,S.edge(t,29.48,A_WELD))
+    p=p.lerp(A_DOCK+Vector3(.01,.132,.05),S.edge(t,A_END,30.77))
+    return p.lerp(A_DOCK,S.edge(t,30.72,A_RELEASE))
+
+static func grip_path(t:float)->Vector3:
+    if t>=33.85:return prop(NodePath("RestTool"),t)
+    var p:=prop(NodePath("Palm"),t)
+    p=p.lerp(CRATE_SEAT-HAND_CLIP,S.edge(t,31.93,LOCK_B))
+    p=p.lerp(B_DOCK+Vector3(.003,.173,-.013),S.edge(t,32.44,32.76))
+    p=p.lerp(B_DOCK,S.edge(t,32.74,GET_B))
+    p=p.lerp(B_DOCK+Vector3(.015,.115,-.026),S.edge(t,32.91,33.025))
+    p=p.lerp(patch_b(t)-B_SLIDE.normalized()*TOOL_LENGTH,S.edge(t,32.992,B_WELD))
+    p=p.lerp(Vector3(-1.011,.801,-10.186),S.edge(t,B_END,33.85))
+    return p
+
+static func kit_axis(t:float,first:bool)->Vector3:
+    if first:
+        return A_REST.normalized().slerp(A_SLIDE.normalized(),S.hold(t,29.45,29.735,30.30,30.74))
+    var dir:=B_REST.normalized().slerp(B_SLIDE.normalized(),S.hold(t,32.975,33.135,33.60,33.84))
+    return dir
+
+static func bounce(t:float, a:float, b:float, height:float)->float:
+    var u:=clampf(inverse_lerp(a,b,t),0.,1.)
+    return 4.*height*u*(1.-u)
+
+# Screen-time vibration: short alternating impulses, not a long camera swing.
+# Intervals and amplitudes close up as the heavy source approaches.
+const TREMOR := [[4.98,.0035],[5.18,.0064],[5.39,.011],[FIRST,.020],[5.87,.027],[SECOND,.034],[6.23,.017]]
+
+static func kick(t:float, at:float, amplitude:float)->Vector3:
+    var u:=pace_time(t)-pace_time(at)
+    if u<0. or u>.31:return Vector3.ZERO
+    var decay:=exp(-9.2*u)*(1.-S.edge(u,.24,.31))
+    return Vector3(sin(TAU*8.7*u),-.72*sin(TAU*11.2*u),.21*sin(TAU*7.9*u))*decay*amplitude
+
+# Vibration belongs to the yard, not to one camera cut.
+static func approach_level(t:float)->float:
+    var arrived:=S.edge(t,4.91,5.30)
+    var gain:=.20+.38*S.edge(t,5.10,7.7)+.42*S.edge(t,7.70,11.18)
+    return arrived*gain*(1.-S.edge(t,12.20,15.45))
+
+static func shake(t:float)->Vector3:
+    var intensity:=approach_level(t)
+    if intensity<=0.:return Vector3.ZERO
+    var x:=pace_time(t)-pace_time(4.91)
+    var w:=TAU*(8.15*x+.078*x*x)
+    var pulse:=.84+.16*cos(TAU*(1.8*x+.035*x*x))
+    var result:=Vector3(.018*sin(w),.024*sin(w*1.079+.61),.009*sin(TAU*6.2*x+.54))*intensity*pulse
+    for hit in TREMOR:
+        result+=kick(t,hit[0],hit[1])
+    return result
+
+static func seal_angles(t:float)->Vector3:
+    return Vector3(.36*S.edge(t,SECOND,6.42)*(1.-S.edge(t,FLOOR_HIT,SKIP_HIT)),.18+.17*S.edge(t,FIRST,TABLE_HIT)+.59*S.edge(t,SECOND,SKIP_HIT),.53*S.edge(t,SECOND,6.49)*(1.-S.edge(t,FLOOR_HIT,SKIP_HIT)))
+
+# Lower support of the one rigid sheet, including its broken ring.
+static func support_y(basis:Basis)->float:
+    var low:=INF
+    for x:float in [-.1585,.1455]:
+        for z:float in [-.1465,.1465]:
+            low=minf(low,(basis*Vector3(x,-.0195,z)).y)
+    return low
+
+static func seal_pose(t:float)->Transform3D:
+    var basis:=Basis.from_euler(seal_angles(t))
+    var first:=clampf(inverse_lerp(FIRST,TABLE_HIT,t),0.,1.)
+    var chatter:=bounce(t,5.14,5.27,.004)+bounce(t,5.33,5.46,.008)+bounce(t,5.48,FIRST,.012)
+    var second:=clampf(inverse_lerp(SECOND,FLOOR_HIT,t),0.,1.)
+    var skid:=S.stride(t,FLOOR_HIT,6.91,.12)
+    var height:=.3835
+    if t<SECOND:
+        height+=chatter+bounce(t,FIRST,TABLE_HIT,.072)
+    else:
+        # Continuous ballistic fall, ending exactly on the pavement. The
+        # overhang clears the tabletop before dropping below its surface.
+        height=lerpf(.3835,S.FLOOR,second*second)+.086*sin(PI*second)
+        height+=bounce(t,FLOOR_HIT,SKIP_HIT,.060)+bounce(t,SKIP_HIT,6.94,.015)
+    var center:=SEAL+Vector3(.108*first+.571*second+.454*skid,0.,-.018*first-.073*second-.082*skid)
+    center.y=height-support_y(basis)
+    return Transform3D(basis,center)
+
+static func hand_goal(t:float)->Vector3:
+    var reach:=S.edge(t,4.98,5.50)
+    return Vector3(.326,.92,2.70).lerp(Vector3(.357,.724,2.619),reach)
+
+# Sera deliberately slides the ring back; its motion is tied to the
+# hand, not to the focus change. Crate receives it on the other side.
+static func offer_position(t:float)->Vector3:
+    var from:=Vector3(-.719,.428,1.449)
+    var to:=Vector3(-.79,.428,.956)
+    # Short accelerating push, then a much longer friction-limited slide.
+    var press:=clampf((t-22.84)/.27,0.,1.)
+    var glide:=clampf((t-23.11)/.62,0.,1.)
+    var point:=from.lerp(to,(.27*press*press+.62*glide*(2.-glide))/.89)
+    # Drift onto the keyed corner beneath the waiting R2 pincer.
+    return point+Vector3(-.044,0.,.006)*S.edge(t,23.13,23.73)
+
+# Extra dwell on readable actions, not a global slow motion multiplier.
+# Source seconds stay stable for IK, props, camera cues and the live handoff.
+# [authored start, authored end, new real duration]; omitted spans keep 1×.
+const DWELL := [
+    [1.64,3.87,3.50],
+    [4.81,5.51,1.53], [5.51,5.59,.70], [5.59,6.58,.99],
+    [6.58,7.10,1.18], [7.10,8.0,1.15], [8.0,8.30,.61],
+    [8.30,8.57,1.00], [8.57,8.83,.36], [8.83,10.60,2.08],
+    [10.60,11.68,1.40], [12.30,14.35,3.09],
+    # Hold past the last glimpse, then load the planted foot before the step.
+    [14.5,14.61,.89666666666667], [14.61,14.78,.45333333333333],
+    [14.78,14.94,.45333333333333], [14.94,15.07,.30], [15.07,16.29,1.85],
+    [16.5,17.176,1.21], [17.176,17.8,.918], [17.80,19.48,2.02], [20.10,20.85,1.03], [21.33,22.58,1.53], [22.98,23.04,.10], [23.04,23.43,2.11],[23.43,23.784,2.30],[23.784,24.077,2.02],[24.077,24.294,1.03],[24.294,24.488,1.03], [24.488,24.551,.716],[24.551,24.618,1.155],[24.618,24.675,.86],[24.675,24.764,1.11],[24.764,24.856,.92], [24.856,25.11,.535],
+    [26.147,26.385,.26],
+    [26.41,27.75,2.82],
+    [28.,28.69,1.94], [28.69,28.79,.43], [28.79,29.27,1.04],
+    [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.28],
+    [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,31.431,1.12],[31.431,31.55,3.71],
+    [31.55,31.93,1.35], [31.93,32.35,1.13], [32.35,32.44,1.02],
+    [32.44,32.88,1.05], [32.88,32.91,.18], [32.91,33.15,.95],
+    [33.15,33.57,1.32], [33.57,33.85,.56],
+    [33.85,34.00,.47], [34.,RELEASE,.34], [RELEASE,34.38,.75],[34.38,34.59,1.35866666666667],[34.59,WALK_IN,.47],
+    [WALK_IN,35.,WALK_SEC],
+    [36.30,38.94,3.55], [39.45,41.88,3.55],
+    [42.25,43.82,2.31], [44.55,47.58,2.12],
+    [47.58,49.28,2.42], [49.28,50.06,2.965], [50.06,50.63,1.61],
+    [50.63,51.216,3.78], [51.216,51.78,.65], [51.78,54.54,1.604], [54.54,56.74,1.166],
+    [56.74,59.84,1.525], [59.84,61.29,2.433], [63.11,63.82,1.90], [64.407,64.61,.307],[64.61,64.81,.32],[64.81,65.13,.389],
+    [65.29,65.52,.411],
+    [66.98,68.00,1.62], [69.20,70.74,2.15],
+    [70.94,71.16,.455], [71.16,71.24,.281], [71.24,71.32,.231], [71.32,71.51,.227], [71.51,71.72,.226], [71.72,71.94,.184], [71.94,72.03,.091], [72.03,72.13,0.3650512820512479],[72.13,72.55,2.899615384615424], [72.55,S.RESCUE_PUSH_VIEW,1.321*(S.RESCUE_PUSH_VIEW-72.55)/(S.JUMP_START-72.55)],
+    # The final step, liftoff and initial rise all stay at 1x in 10D.
+    # The last .0078 authored seconds of the wind-up last 1.30s at 0.6%; F40 cuts to 1x.
+    [S.RESCUE_PUSH_VIEW,S.RESCUE_FLOAT_CUT,S.RESCUE_FLOAT_CUT-S.RESCUE_PUSH_VIEW],
+    [S.RESCUE_FLOAT_CUT,S.RESCUE_SWING_CUT,S.RESCUE_FLOAT_SECONDS],
+    [77.70,79.39,2.31], [80.52,82.84,3.25], [87.94,88.78,1.37],
+    # Guard, collector's decision, exit, decaying offscreen vibration.
+    [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
+    # Four seconds alone. Do not compress the release or the walk back.
+    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[92.55,93.92,2.774],[93.92,94.44,2.724],
+    # Ellipsis to the scrap cradle: sink, catch the weight, take it home.
+    [94.440000000,94.593000000,0.756744604316560],[94.593000000,94.618000000,0.470000000000000],[94.618000000,94.656754514,0.470000000000000],[94.656754514,94.687557388,0.610000000000000],[94.687557388,94.704000000,0.360000000000000],[94.704000000,94.718000000,0.069244604316595],[94.718000000,94.723000000,0.033382701421773],[94.723000000,94.737694624,0.390000000000000],[94.737694624,94.738005370,0.530000000000000],[94.738005370,94.795000000,0.670000000000000],[94.795000000,94.799000000,0.430000000000000],[94.799000000,94.824000000,0.550000000000000],[94.824000000,94.848000000,0.550000000000000],[94.848000000,94.865000000,0.280000000000000],[94.865000000,94.931000000,0.670000000000000],[94.931000000,95.140000000,0.611646919431289],[95.14,95.73,1.678],[95.73,96.84,4.713],[96.84,97.,.92]
+]
+
+static func pace_time(authored:float)->float:
+    var elapsed:=authored
+    for row in DWELL:
+        var a:float=row[0]
+        var b:float=row[1]
+        if authored<=a: break
+        elapsed+=(float(row[2])-(b-a))*clampf(inverse_lerp(a,b,authored),0.,1.)
+    return elapsed
+
+static func pace_source(elapsed:float)->float:
+    var drift:=0.
+    for row in DWELL:
+        var a:float=row[0]
+        var b:float=row[1]
+        var real:float=row[2]
+        if elapsed<=a+drift:return elapsed-drift
+        if elapsed<b+drift+real-(b-a):return lerpf(a,b,(elapsed-a-drift)/real)
+        drift+=real-(b-a)
+    return elapsed-drift

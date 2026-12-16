@@ -148,7 +148,8 @@ func setup(target_rig: Node3D) -> void:
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
-    call("_restore_saved")
+    if not bool(rig.get_meta("sera_screening_only", false)):
+        call("_restore_saved")
     # Retired Head A resolves to WHT before the first selection. Switching
     # between modular heads then skips the family-change bind path, even
     # though the live skeleton still has the old 130mm Head spacing.
@@ -558,6 +559,8 @@ func visible_meshes_for(slot: String) -> Array:
 
 
 func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
+    if persist and bool(rig.get_meta("sera_screening_only", false)):
+        return false
     if not persist:
         set_id = PrototypeCatalog.live_rig_set(slot, set_id)
     if not options_for(slot).has(set_id):

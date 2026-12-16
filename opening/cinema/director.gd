@@ -1,0 +1,273 @@
+## Runtime performance + deterministic editorial transport.
+## setup() after entering the tree. Explicit play() arms end-of-film events.
+## Read-only seeks never transfer control. The owner keeps the stage and cast alive.
+extends Node3D
+
+signal handoff_requested(snapshot: Dictionary)
+signal epilogue_finished
+signal cut_changed(index: int, shot_id: String)
+signal timeline_sampled(seconds: float)
+
+const Beats = preload("res://opening/cinema/story_beats.gd")
+const S = preload("res://opening/cinema/score.gd")
+const B = preload("res://opening/cinema/blocking.gd")
+const Journey=preload("res://opening/cinema/homeward.gd")
+var journey:=Journey.new()
+const Reunion = preload("res://opening/cinema/reunion.gd")
+const Cast = preload("res://opening/cinema/cast.gd")
+const DisplayProfile = preload("res://scripts/sera_display_profile.gd")
+const Art = preload("res://opening/cinema/art.gd")
+const Sound = preload("res://opening/cinema/sound.gd")
+const Weather = preload("res://opening/cinema/weather.gd")
+
+const DURATION := S.END
+const AFTER_DURATION := S.OUT-S.END
+const YARD := "res://opening/environment/salvage_yard.tscn"
+var actors := {}
+var cast := Cast.new()
+var art: Node3D
+var audio: Node
+var weather: Weather
+var intake:=preload("res://opening/cinema/intake_ui.gd").new()
+var camera: Camera3D
+var stage: Node3D
+var battle_camera := {}
+var blade_id := "A"
+var playhead := 0.0
+var shot_index := -1
+var playing := false
+var epilogue := false
+var field_active := false
+var editing := false
+var speed := 1.0
+var cut_offsets := {}
+var configured := false
+var _sent := false
+var _return_sent := false
+var _actual_outro := false
+var _reunion:RefCounted
+var _preview_last := -1.0
+var _return_from := {}
+var _muted := false
+
+func _ready() -> void:
+    # The main combat scene switches SceneTree interpolation on. Film transforms
+    # are sampled on the render clock, including the shared CRATE and its mask.
+    # Leave independent combat bodies free to opt back into physics themselves.
+    physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+    set_process(false)
+
+func setup(options: Dictionary = {}) -> bool:
+    if configured or not is_inside_tree(): return false
+    camera = options.get("camera") as Camera3D
+    if camera == null:
+        camera = Camera3D.new()
+        camera.name = "OpeningCamera"
+    if camera.get_parent() == null: add_child(camera)
+    camera.keep_aspect=Camera3D.KEEP_HEIGHT
+    camera.near = .08
+    camera.far = 200.
+    camera.current = true
+    stage = options.get("stage") as Node3D
+    if stage == null and ResourceLoader.exists(YARD):
+        stage = (load(YARD) as PackedScene).instantiate() as Node3D
+    if stage == null:
+        push_error("Opening: supply the production yard before playback.")
+        return false
+    if stage.get_parent() == null: add_child(stage)
+    if not cast.setup(self,options): return false
+    set_battle_camera(options.get("battle_camera",{}))
+    get_viewport().size_changed.connect(_on_view_size)
+    blade_id = str(options.get("blade_id","A"))
+    if blade_id != "A":
+        push_error("Opening: the selected right-hand starter must match slot A.")
+        return false
+    actors = {"sera":cast.player,"rig":cast.rig,"crate":cast.partner,"salvage":cast.salvage,"camera":camera,"stage":stage}
+    art = Art.new()
+    art.name = "OpeningArt"
+    add_child(art)
+    art.setup(cast,options)
+    audio = Sound.new()
+    audio.name = "OpeningSound"
+    add_child(audio)
+    _muted = bool(options.get("muted",false))
+    audio.setup(_muted)
+    weather = Weather.new()
+    weather.name = "OpeningWeather"
+    add_child(weather)
+    weather.setup(art,stage,_muted)
+    add_child(intake)
+    configured = true
+    _sample(0.,false)
+    return true
+
+func set_battle_camera(value: Dictionary) -> void:
+    battle_camera = value.duplicate()
+    var size:=get_viewport().get_visible_rect().size
+    battle_camera.view_height_factor=DisplayProfile.height_factor(size)
+    if not battle_camera.has("fov"):
+        battle_camera.fov=DisplayProfile.vertical_fov(DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV,size)
+
+func _on_view_size()->void:
+    if not configured or not is_inside_tree() or field_active:return
+    var factor:=DisplayProfile.height_factor(get_viewport().get_visible_rect().size)
+    var old:=float(battle_camera.get("view_height_factor",1.))
+    if is_equal_approx(factor,old):return
+    battle_camera.view_height_factor=factor
+    battle_camera.fov=DisplayProfile.reframe_vertical_fov(float(battle_camera.fov),old,factor)
+    if editing and not playing:_sample(playhead,epilogue)
+
+func play() -> void:
+    if not configured or field_active or _sent: return
+    epilogue = false
+    editing = false
+    _preview_last = -1.
+    playing = true
+    set_process(true)
+    _sample(clampf(playhead,0.,S.END),false)
+    audio.resume_at(playhead)
+    weather.resume()
+
+func pause(keep_rain := false) -> void:
+    playing = false
+    set_process(false)
+    if is_instance_valid(audio): audio.stop_all()
+    if not keep_rain and is_instance_valid(weather): weather.silence()
+
+func seek_to(seconds: float) -> void:
+    if not configured or field_active or _sent: return
+    pause()
+    editing = true
+    epilogue = seconds > S.END
+    _actual_outro = false
+    _sample(clampf(seconds,0.,S.OUT),epilogue)
+
+func seek_cut(index: int, fraction := 0.) -> void:
+    var i := clampi(index,0,S.SHOTS.size()-1)
+    var next_time := float(S.SHOTS[i+1][0]) if i+1 < S.SHOTS.size() else S.OUT
+    seek_to(lerpf(S.SHOTS[i][0],next_time,clampf(fraction,0.,1.)))
+    if i == S.SHOTS.size()-2 and fraction <= 0. and not field_active and not _sent:
+        epilogue = true
+        _sample(S.END,true)
+
+func preview(until: float = S.OUT) -> void:
+    if not configured or field_active or _sent: return
+    editing = true
+    _preview_last = clampf(until,playhead,S.OUT)
+    playing = true
+    set_process(true)
+    audio.resume_at(playhead)
+    weather.resume()
+
+func skip() -> void:
+    if not configured or editing or field_active: return
+    if epilogue: _finish_return()
+    else: _handoff()
+
+func _process(delta: float) -> void:
+    if not configured or not playing: return
+    var limit := _preview_last if editing else (S.OUT if epilogue else S.END)
+    var old := playhead
+    var elapsed := Beats.pace_time(playhead)+clampf(delta,0.,.12)*speed
+    var t := minf(limit,Beats.pace_source(elapsed))
+    if editing and t > S.END: epilogue = true
+    _sample(t,epilogue)
+    audio.advance(old,t)
+    if t < limit: return
+    if editing: pause()
+    elif epilogue: _finish_return()
+    else: _handoff()
+
+func _sample(seconds: float, after: bool) -> void:
+    var shot := B.camera(seconds,after,battle_camera,cut_offsets)
+    playhead = seconds
+    var performance:=Journey.actor_time(seconds) if after else seconds
+    cast.sample(performance,after,_actual_outro,_reunion if _actual_outro and after else null,seconds)
+    var framing:Dictionary=shot
+    var cut:String=S.SHOTS[int(shot.shot)][2]
+    if after and _actual_outro and _reunion!=null and cut in ["13A","13R"]:
+        framing=_reunion.frame(performance,cast.player.global_position,shot)
+    camera.global_transform=framing.transform
+    camera.fov=framing.fov
+    if after:journey.pose(seconds,cast,camera,cut)
+    art.sample(seconds,after)
+    journey.present(seconds if after else 0.,cast,art)
+    weather.sample(seconds,after)
+    if cut=="01C":
+        var visor:Node3D=cast.bones.Head
+        var center:=visor.global_position+Vector3(0.,-.014,-.046)
+        camera.global_position=center+Vector3(1.14,.13,-1.63)
+        camera.look_at(center+Vector3(0.,-.12,0.),Vector3.UP)
+    intake.project(seconds,camera,cast,art)
+    if shot_index != shot.shot:
+        shot_index = shot.shot
+        cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
+    timeline_sampled.emit(playhead)
+
+func current_snapshot() -> Dictionary:
+    return {"sera":cast.player.global_transform,"crate":cast.partner.global_transform,
+        "salvage":cast.salvage.global_transform,"camera":camera.global_transform,
+        "camera_fov":camera.fov,"blade_id":blade_id}
+
+func _handoff() -> void:
+    if _sent or editing: return
+    pause(true)
+    _sample(S.END,false)
+    _sent = true
+    handoff_requested.emit(current_snapshot())
+    # No restoration or delayed transform writes after the signal.
+
+func release_for_battle() -> void:
+    if not configured: return
+    pause(true)
+    field_active = true
+    intake.visible=false
+    # Skip can move an off-camera model between physics ticks. Flush the last
+    # sampled transform so the colour and silhouette passes agree immediately.
+    cast.partner.force_update_transform()
+    cast.partner.reset_physics_interpolation()
+    if not bool(cast.player.get_meta("opening_combat_owner",false)):
+        cast.player.visible=false
+    art.release_for_battle()
+    weather.sample(S.END,false)
+
+func bind_opening_weather(encounter: Node) -> void:
+    if configured and field_active: weather.bind_battle(encounter)
+
+func play_after_battle(snapshot: Dictionary = {}) -> void:
+    if not configured or _return_sent: return
+    pause()
+    if snapshot.is_empty():
+        # Loading a reunion checkpoint has no living combat object. Restore
+        # the actual pose at the boundary, including the silent machinery.
+        _sample(S.END,false)
+        cast.set_shutdown(true)
+    _return_from = snapshot.duplicate()
+    if not _return_from.has("sera"): _return_from.sera = cast.player.global_transform
+    if not _return_from.has("camera"): _return_from.camera = camera.global_transform
+    if not _return_from.has("camera_fov"): _return_from.camera_fov = camera.fov
+    _reunion=Reunion.new()
+    _reunion.configure(_return_from,cast)
+    cast.prime_departure(_return_from.get("salvage",cast.salvage.global_transform),cast.player.global_position)
+    audio.set_return_path(_reunion)
+    _actual_outro = true
+    editing = false
+    field_active = false
+    epilogue = true
+    camera.current = true
+    cast.player.visible = true
+    cast.rig.set_process(false)
+    cast.rig.set_physics_process(false)
+    cast.prepare_reunion()
+    art.grade.enter(cast,camera,stage,art.pieces)
+    _sample(S.END,true)
+    audio.resume_at(S.END)
+    playing = true
+    set_process(true)
+
+func _finish_return() -> void:
+    if _return_sent or editing: return
+    pause()
+    _sample(S.OUT,true)
+    _return_sent = true
+    epilogue_finished.emit()

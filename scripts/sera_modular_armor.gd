@@ -146,10 +146,12 @@ static func _load_scene(path: String) -> Node3D:
     return reader.generate_scene(state) as Node3D
 
 
-static func _read_templates(set_id: String) -> Array:
-    if _templates.has(set_id):
-        return _templates[set_id]
-    var model := _load_scene(SOURCES[set_id])
+static func _read_templates(set_id: String, source_override: String = "") -> Array:
+    var key_id := set_id if source_override.is_empty() else set_id + "@" + source_override
+    if _templates.has(key_id):
+        return _templates[key_id]
+    var path := String(SOURCES[set_id]) if source_override.is_empty() else source_override
+    var model := _load_scene(path)
     if model == null:
         return []
     var result: Array = []
@@ -180,7 +182,7 @@ static func _read_templates(set_id: String) -> Array:
     model.free()
     if found.size() != REQUIRED[set_id].size():
         return []
-    _templates[set_id] = result
+    _templates[key_id] = result
     return result
 
 
@@ -191,7 +193,12 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        var parts := _read_templates(set_id)
+        # A finished cut pins its fitted hand geometry separately from the
+        # current player part. Keep gameplay's cached resources independent.
+        var screening_source := ""
+        if set_id == "D02" and bool(rig.get_meta("sera_screening_only", false)):
+            screening_source = String(rig.get_meta("sera_screening_d02_source", ""))
+        var parts := _read_templates(set_id, screening_source)
         if parts.is_empty():
             push_warning("SERA armor: unavailable " + set_id)
             continue

@@ -99,7 +99,7 @@ static func groups_for(rig: Node3D, slot: String) -> Array:
     return result
 
 static func apply_to_rig(rig: Node3D, only_slot: String = "") -> void:
-    if not is_instance_valid(rig):
+    if not is_instance_valid(rig) or bool(rig.get_meta("sera_screening_only", false)):
         return
     var equipment: Variant = rig.get("equipment_handler")
     var save: Node = rig.get_node_or_null("/root/SeraSave")

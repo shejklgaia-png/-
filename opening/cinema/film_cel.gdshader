@@ -1,0 +1,64 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_opaque;
+uniform sampler2D source_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D source_emission_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 source_tint : source_color = vec4(1.0);
+uniform vec3 source_emission : source_color = vec3(0.0);
+uniform float source_emission_energy = 1.0;
+uniform bool has_emission = false;
+uniform bool emission_add = true;
+uniform vec2 uv_scale = vec2(1.0);
+uniform vec2 uv_offset = vec2(0.0);
+uniform bool vertex_color = false;
+uniform float source_roughness = 1.0;
+uniform float source_metallic = 0.0;
+uniform float source_specular = 0.5;
+uniform bool face_flat = false;
+uniform float opening_light_mix = 0.0;
+uniform float opening_sun = 0.0;
+uniform bool opening_iron = false;
+global uniform float sera_cel_strength;
+
+void fragment() {
+    vec2 coords = UV * uv_scale + uv_offset;
+    vec3 base = texture(source_texture, coords).rgb * source_tint.rgb;
+    if (vertex_color) {
+        base *= COLOR.rgb;
+    }
+    float amount = opening_light_mix * sera_cel_strength;
+    if (face_flat) {
+        vec3 face = cross(dFdx(VERTEX), dFdy(VERTEX));
+        float length2 = dot(face, face);
+        if (length2 > 1.0e-14) {
+            face *= inversesqrt(length2);
+            if (dot(face, NORMAL) < 0.0) {
+                face = -face;
+            }
+            NORMAL = normalize(mix(NORMAL, face, opening_light_mix));
+        }
+    }
+    vec3 w = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+    float key = dot(w, normalize(vec3(-0.53, 0.70, 0.46)));
+    float fill = smoothstep(-0.19,-0.11,key);
+    float top = smoothstep(0.30,0.37,key);
+    vec3 three_band = base * mix(vec3(0.60,0.68,0.77),vec3(0.88,0.91,0.95),fill);
+    three_band = mix(three_band, base * vec3(1.035,1.01,0.975),top);
+    if (face_flat) { three_band *= 1.0 - 0.11 * smoothstep(0.51,0.90,dot(base,vec3(0.2126,0.7152,0.0722))); }
+    ALBEDO = mix(base,three_band,amount * (face_flat ? 1.0 : 0.77));
+    if (opening_sun > 0.0001 && !has_emission) {
+        float sunny = smoothstep(0.02,0.34,dot(w,normalize(vec3(-0.496,0.616,0.612))));
+        ALBEDO *= mix(vec3(1.0),mix(vec3(0.77,0.83,0.94),vec3(1.05,1.025,0.99),sunny),opening_sun);
+        if (opening_iron) {
+            float h = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).y;
+            vec3 steel = mix(vec3(1.09,1.045,0.985),vec3(0.325,0.387,0.475),smoothstep(0.24,4.16,h));
+            ALBEDO *= mix(vec3(1.0),steel,opening_sun);
+        }
+    }
+    ROUGHNESS = mix(source_roughness,1.0,amount);
+    METALLIC = mix(source_metallic,0.0,amount);
+    SPECULAR = mix(source_specular,0.0,amount * (face_flat ? 1.0 : 0.78));
+    if (has_emission) {
+        vec3 e = texture(source_emission_tex, coords).rgb;
+        EMISSION = (emission_add ? source_emission + e : source_emission * e) * source_emission_energy;
+    }
+}

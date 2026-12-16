@@ -1,0 +1,238 @@
+## The opening uses only ground vibration, contact footsteps and welding.
+## OpeningWeather plays the independent rain bed. No music cue is used.
+extends Node
+const Beats = preload("res://opening/cinema/story_beats.gd")
+const RATE := 16000
+const SOUNDS := {"bell":2.9,"bow":3.81,"arc":.72,"scan":.73,"roll":2.31,"thud":1.05,"chip":.36,"step":.4,"wind":3.0,"vent":.552}
+const STREAM_ROOT := "res://opening/cinema/audio/"
+# The only playable film stems. Weld arcing is explicit (not other
+# effects sharing its sound bank). Rain is owned by OpeningWeather.
+const FILM_STEMS := {"arc":"weld","roll":"tremor","thud":"tremor","step":"foot"}
+const CUES := [
+    [4.98,"thud",.90,-25.],
+    [5.18,"thud",.99,-22.], [5.39,"thud",1.03,-18.], [5.59,"thud",1.10,-14.],
+    [5.87,"thud",1.14,-11.], [6.07,"thud",1.18,-8.], [6.23,"thud",1.23,-14.],
+    [7.74,"roll",.71,-8.], [8.24,"thud",.7,-4.], [10.23,"roll",.79,-6.],
+    [11.84,"thud",.69,-8.], [13.12,"roll",.74,-10.], [17.166,"step",.97,-13.],
+    [29.77,"arc",1.1,-15.], [29.94,"arc",1.2,-14.],
+    [30.10,"arc",1.01,-16.], [33.15,"arc",1.14,-13.], [33.30,"arc",1.26,-14.], [33.46,"arc",1.10,-17.],
+    [42.05,"thud",.59,-5.],
+    [43.21,"roll",.64,-6.], [45.22,"roll",.75,-8.],
+    [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [57.492,"roll",.693,-10.], [57.624,"thud",.68,-5.],
+    [57.83,"thud",.906,-8.], [89.907,"roll",.616,-16.],
+    [90.30,"roll",.745,-15.], [90.721,"thud",.64,-12.], [90.781,"roll",.79,-12.],
+    [91.046,"roll",.8,-15.5], [91.324,"roll",.78,-20.], [91.633,"roll",.76,-26.],
+    [91.982,"roll",.711,-32.], ]
+
+# Rescue positions are SCREEN seconds. Effects that do not correspond to
+# a character footfall or heavy-machine ground vibration stay silent.
+const RESCUE_FROM := 61.29
+const RESCUE_TO := 81.84
+const RESCUE_SCREEN_CUES := [
+    [39.015,"roll",.66,-25.], [40.837,"roll",.71,-22.], [41.57,"roll",.74,-17.],
+    [42.08,"roll",.77,-12.], [47.35,"step",.884,-19.], [47.59,"step",.979,-17.],
+    [47.97,"step",.874,-17.], [48.31,"step",1.14,-19.], [48.824,"step",.852,-19.],
+    [49.294,"step",1.146,-19.], [49.707,"step",.911,-19.], [50.12,"step",1.,-17.],
+    [50.714,"thud",.61,-8.], [50.924,"roll",1.08,-8.], [64.840,"step",.948,-19.], [65.193,"step",1.084,-21.], [S.JUMP_END,"step",1.14,-19.], [78.037,"step",1.06,-10.], [78.372,"step",.94,-12.],
+    [81.245,"step",.94,-17.], [81.79,"step",.88,-14.]
+]
+const BeatTime=preload("res://opening/cinema/story_beats.gd")
+const B=preload("res://opening/cinema/blocking.gd")
+const S=preload("res://opening/cinema/score.gd")
+var screen_cues:=[]
+var footfalls:=[]
+
+static func step_cues(route:RefCounted=null)->Array:
+    var result:=[]
+    for authored in B.PATHS:
+        if float(authored[0])==63.95:continue # replaced by the real entry foot pins
+        var returning:bool=authored[0]>89. and route!=null
+        var row:Array=B.span(91.,route) if returning else authored
+        if row.is_empty():continue
+        var period:=float(row[2])/float(row[3])
+        for n in int(row[3])*2:
+            # Right, then left. Phase zero is the end of the transfer arc.
+            var right:=n%2==0
+            var distance:=(.5-B.LEFT_START+.5*n)*period
+            var sprint:bool=row.size()>6
+            if sprint:
+                distance=(.5+.5*n-.5*float(row[6]))*period
+            var time:=B.at_distance(row,distance,.34 if returning else .36)
+            if row[0]==54. and time>=63.95:continue
+            var power:=smoothstep(.1,.225,float(row[4]))
+            var pitch:=.875 if right else 1.
+            if not right and time<29.5:pitch=.79
+            if time>89.:
+                time=lerpf(92.55,93.92,clampf(inverse_lerp(89.69,93.50,time),0.,1.))
+            result.append([S.remap(time,true),"step",pitch,lerpf(-14.,-9.5,power)])
+    for n in 9:
+        result.append([95.73+1.11*(.435+.517*n)/4.713,"step",.884 if n%2==0 else .937,-15.-1.241*n])
+    for path:NodePath in [NodePath("LeftPin"),NodePath("RightPin")]:
+        var track:=B.LEAVE.find_track(path,Animation.TYPE_POSITION_3D)
+        for j in range(1,B.LEAVE.track_get_key_count(track)):
+            var at:=B.LEAVE.track_get_key_time(track,j)-BeatTime.THROW_SEC
+            if at>=BeatTime.WALK_SEC-.01:continue
+            result.append([BeatTime.walk_source(at),"step",.92 if str(path)=="LeftPin" else 1.03,lerpf(-16.,-21.,at/BeatTime.WALK_SEC)])
+    var first_flight_foot:=ceili((B.flee_launch()+.078)/(B.CYCLE*.5))
+    for j in range(first_flight_foot,4):
+        var time:=B.flee_display(B.CYCLE*.5*j)
+        result.append([time,"step",.91 if j%2!=0 else 1.03,-17. if time>=59.84 and time<61.29 else -11.])
+    for side in [B.ENTRY_L,B.ENTRY_R]:
+        var i:=0
+        for contact:Array in side:
+            if contact[0]>63.:result.append([contact[0],"step",.88 if side==B.ENTRY_R else 1.,-10. if contact[0]<62.59 else -15.])
+            i+=1
+    # A distance outside an authored gait span can yield an infinite
+    # time. It was never audible; do not register it as a movie footfall.
+    result=result.filter(func(cue:Array)->bool:
+        var t:=float(cue[0])
+        return is_finite(t) and t>=0. and t<=S.OUT)
+    result.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
+    return result
+
+func set_return_path(route:RefCounted)->void:
+    if not muted:footfalls=step_cues(route)
+
+var muted := false
+var samples := {}
+var pool := []
+var next := 0
+var tremor_bed:AudioStreamPlayer
+
+func _rumble_loop()->AudioStreamWAV:
+    # Integer cycles over two seconds for a seamless loop.
+    var loop:=AudioStreamWAV.new()
+    loop.format=AudioStreamWAV.FORMAT_16_BITS
+    loop.mix_rate=RATE
+    loop.loop_mode=AudioStreamWAV.LOOP_FORWARD
+    loop.loop_end=RATE*2
+    var pcm:=PackedByteArray()
+    pcm.resize(RATE*4)
+    for i in RATE*2:
+        var t:=float(i)/RATE
+        var p:=TAU*t
+        var texture:=.74+.16*cos(4.5*p)+.10*sin(8.*p)
+        var sample:float=texture*(.29*sin(44.*p)+.20*sin(57.5*p)+.17*sin(84.*p)+.14*sin(112.*p)+.09*sin(143.5*p))
+        pcm.encode_s16(i*2,int(clampf(sample,-1.,1.)*32760.))
+    loop.data=pcm
+    return loop
+
+func _approach_bed(t:float)->void:
+    var level:=Beats.approach_level(t)
+    if level<=0.:
+        if tremor_bed.playing:tremor_bed.stop()
+        return
+    if not tremor_bed.playing:tremor_bed.play()
+    tremor_bed.volume_db=linear_to_db(level*.42)
+    tremor_bed.pitch_scale=lerpf(.83,1.13,level)
+
+func _voice(id: String, seconds: float) -> AudioStreamWAV:
+    var clip := AudioStreamWAV.new()
+    clip.format=AudioStreamWAV.FORMAT_16_BITS
+    clip.mix_rate=RATE
+    var pcm := PackedByteArray()
+    var frames:=int(seconds*RATE)
+    pcm.resize(frames*2)
+    var seed_gen := RandomNumberGenerator.new()
+    seed_gen.seed=8194
+    var lp:=0.
+    var mid:=0.
+    for i in frames:
+        var t:=float(i)/RATE
+        var u:=t/seconds
+        var n:=seed_gen.randf_range(-1.,1.)
+        lp=lerpf(lp,n,.032)
+        mid=lerpf(mid,n,.24)
+        var value:=0.
+        var p:=TAU*t
+        match id:
+            "bell": value=(.52*sin(p*293.665)+.25*sin(p*587.26)+.13*sin(p*1175.6))*exp(-1.55*t)*minf(1.,t*126.)
+            "bow": value=(.34*sin(73.416*p)+.21*sin(146.83*p)+.19*sin(147.39*p)+.08*sin(220.27*p))*pow(sin(PI*u),1.32)
+            "arc": value=(.44*n+.23*sin(1250.*p+4.*n))*maxf(.02,sin(p*22.1))*pow(sin(PI*u),.6)
+            "scan": value=(.44*sin(p*(445.+u*176.))+.18*sin(p*(890.+u*352.)))*pow(sin(PI*u),2.)
+            "roll": value=(lp*1.36+mid*.17+.31*sin(p*48.)+.14*sin(p*74.3))*sin(PI*u)*(.75+.25*sin(9.4*p))
+            "thud": value=(.64*sin(p*(44.+39.*exp(-t*14.)))+.7*mid)*exp(-6.*t)
+            "chip": value=(.27*sin(p*774.)+.38*sin(p*1141.)+.3*n)*exp(-17.*t)
+            "step": value=(.38*sin(p*85.)+.61*mid+.17*sin(p*404.))*exp(-14.*t)
+            "vent":
+                # Worn bellows, not a voice. A dry two-band intake, a tiny
+                # valve tick and a rolling lower exhale with a dying motor.
+                var draw:=smoothstep(.00,.12,u)*(1.-smoothstep(.22,.345,u))
+                var give:=smoothstep(.346,.443,u)*pow(1.-smoothstep(.477,.998,u),1.56)
+                var joint:=pow(maxf(0.,1.-absf(u-.349)/.034),2.)
+                var blade:=.049*sin(p*(309.-74.*u))+.033*sin(p*(154.-36.*u))
+                value=draw*(.31*(n-mid)+.51*(mid-lp)+.07*lp)
+                value+=joint*(.09*n+.16*sin(p*1018.))
+                value+=give*(.16*(n-mid)+.70*(mid-lp)+.42*lp+blade)
+            "wind": value=lp*(.91+.29*sin(TAU*u))+.042*sin(p*54.)
+        value*=minf(1.,t*280.)*minf(1.,(seconds-t)*111.)
+        pcm.encode_s16(i*2,int(clampf(value,-1.,1.)*30560.))
+    clip.data=pcm
+    if id=="wind":
+        clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
+        clip.loop_end=frames
+    return clip
+
+func setup(silent: bool=false) -> void:
+    muted=silent
+    if muted: return
+    footfalls=step_cues()
+    screen_cues.clear()
+    for cue in CUES:
+        var anchor:float=cue[0]
+        if anchor>=57.20 and anchor<=59.4:anchor=B.COLLAPSE+(anchor-57.2)/B.FOLD
+        var screen_time:=S.remap(anchor,true)
+        if screen_time < RESCUE_FROM or screen_time >= RESCUE_TO:
+            screen_cues.append([screen_time,cue[1],cue[2],cue[3]])
+    screen_cues.append_array(RESCUE_SCREEN_CUES)
+    # Fixed input score. Reuse the native baked PCM bank across battle and
+    # repeated editorial previews instead of synthesising it on the phone.
+    for id in FILM_STEMS:
+        var path:=STREAM_ROOT+str(id)+".res"
+        var clip:=load(path) as AudioStreamWAV if ResourceLoader.exists(path) else null
+        samples[id]=clip if clip else _voice(id,SOUNDS[id])
+    for i in 9:
+        var player:=AudioStreamPlayer.new()
+        add_child(player)
+        pool.append(player)
+    tremor_bed=AudioStreamPlayer.new()
+    add_child(tremor_bed)
+    tremor_bed.stream=_rumble_loop()
+
+func _one_shot(id: String,rate: float,level: float,at: float=0.) -> void:
+    # Every caller, including future movie cues, is held to the same
+    # film-only bank. The knockout, sensor, sparks and wind use other IDs.
+    if not FILM_STEMS.has(id) or not samples.has(id):return
+    # Let allowed low ground vibration continue across nearby footfalls.
+    for shift in pool.size():
+        var candidate:=(next+shift)%pool.size()
+        if not (pool[candidate] as AudioStreamPlayer).playing:
+            next=candidate
+            break
+    var p:=pool[next] as AudioStreamPlayer
+    next=(next+1)%pool.size()
+    p.stream=samples[id]
+    p.pitch_scale=rate
+    p.volume_db=level
+    p.play(at*rate)
+
+func resume_at(t: float) -> void:
+    if muted: return
+    _approach_bed(t)
+    for cue in screen_cues:
+        if t>=89. and cue[0]<89.:continue
+        var age:=t-float(cue[0])
+        if age>0. and age*float(cue[2])<(samples[cue[1]] as AudioStreamWAV).get_length() and cue[1]=="roll":
+            _one_shot(cue[1],cue[2],cue[3],age)
+
+func advance(old: float,t: float) -> void:
+    if muted: return
+    _approach_bed(t)
+    for cue in screen_cues:
+        if old < cue[0] and cue[0] <= t: _one_shot(cue[1],cue[2],cue[3])
+    for cue in footfalls:
+        if old < cue[0] and cue[0] <= t: _one_shot(cue[1],cue[2],cue[3])
+
+func stop_all() -> void:
+    if is_instance_valid(tremor_bed):tremor_bed.stop()
+    for p in pool:p.stop()

@@ -1,4 +1,5 @@
 extends Control
+const OPENING_SCREENING := "res://scenes/opening/opening_screening.tscn"
 var busy: bool = false
 var status: Label
 var _previous_mouse_emulation: bool = false
@@ -40,6 +41,17 @@ func _ready() -> void:
         explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         explanation.add_theme_font_size_override("font_size",20)
         box.add_child(explanation)
+    var screening := Button.new()
+    screening.text = "オープニングテスト"
+    screening.custom_minimum_size.y = 94
+    screening.add_theme_font_size_override("font_size", 30)
+    screening.pressed.connect(_open_screening)
+    box.add_child(screening)
+    var caption := Label.new()
+    caption.text = "最新版のムービーを試写（セーブ変更なし）"
+    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    caption.add_theme_font_size_override("font_size", 20)
+    box.add_child(caption)
     var training_button := Button.new()
     training_button.text = "トレーニング直通"
     training_button.custom_minimum_size.y = 94
@@ -57,6 +69,14 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
     Input.emulate_mouse_from_touch = _previous_mouse_emulation
+
+func _open_screening() -> void:
+    if busy:
+        return
+    busy = true
+    if get_tree().change_scene_to_file(OPENING_SCREENING) != OK:
+        status.text = "オープニングテストを開けませんでした"
+        busy = false
 
 func _choose(validation: bool, training_direct: bool = false) -> void:
     if busy:
