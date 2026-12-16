@@ -1,5 +1,5 @@
 ## Movie-only afterword. This file owns neither the encounter nor save state.
-## Actor time freezes the final encounter pose. The yard, route and grade do
+## Actor time holds the already settled film guard. The yard, route and grade do
 ## not enter the old relighting gesture. R2 stays damaged through the fade.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
@@ -12,9 +12,16 @@ const Sentry:Animation=preload("res://opening/cinema/clips/D02_Sentry.tres")
 const PUT_DOWN:Animation=preload("res://opening/cinema/clips/D02_CrateRollAndAssemble.tres")
 const Run=preload("res://opening/cinema/reunion_run.gd")
 const Acting=preload("res://opening/cinema/final_acting.gd")
+const GUARD_TRANSFER:=92.29
 const ATTEND:=Run.LOOK
 const RUN_CUT:=Run.CUT
+const DECK_IN:=94.278
+const DECK_DOWN:=94.398
 const START:=94.44
+const ROLL_IN:=94.461
+const ROLL_STOP:=94.570
+const SEATING_AT:=94.583
+const DECK_GRIP:=Vector3(-.643,.448,1.000)
 const END:=97.
 const FACING:=Vector3(.65,0.,1.65)
 const WEST:=Vector3(-1.,0.,0.)
@@ -52,8 +59,8 @@ static func flat_turn(shin:Basis, requested:Basis)->Basis:
     return aim
 
 static func actor_time(t:float)->float:
-    if t<=92.29:return S.END
-    if t<=RUN_CUT:return lerpf(S.END,89.69,inverse_lerp(92.29,RUN_CUT,t))
+    if t<=GUARD_TRANSFER:return S.END
+    if t<=RUN_CUT:return lerpf(S.END,89.69,inverse_lerp(GUARD_TRANSFER,RUN_CUT,t))
     if t<ATTEND:return 93.50
     return lerpf(93.50,94.15,clampf((t-93.92)/.343,0.,1.))
 
@@ -97,6 +104,12 @@ func set_up(a)->void:
     var eye_r:Node3D=a._node("FixedLashingEyeSupportRight",upright_frame)
     a._box(eye_r,Vector3(.601,.341,-.093),Vector3(.211,.050,.033),2)
     a._box(eye_r,Vector3(.700,.344,.038),Vector3(.035,.051,.229),9)
+    # Fixed low handhold, outboard of the tread runner. No telescoping
+    # structure and no actor-side insert part left behind on the floor.
+    for z:float in [.941,1.059]:
+        a._box(carrier,Vector3(-.607,.208,z),Vector3(.045,.421,.044),1,Vector3(0.,0.,.18))
+        a._box(carrier,Vector3(-.572,.073,z),Vector3(.064,.093,.057),2)
+    a._pipe(carrier,Vector3(-.643,.431,.940),Vector3(-.643,.431,1.060),.034,9)
     a._batch_practicals(carrier)
     _build_load_yoke(a)
     lashing.setup(a,carrier)
@@ -269,7 +282,7 @@ func _load_target(q:float)->Transform3D:
     var nest:=at("Settle",q)
     return Transform3D(angle("Settle",q)*Basis(Vector3.UP,PI),Vector3(0.,.079+SEAT_LIP,.549)+nest)
 
-func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=0.)->void:
+func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=0.,deck_hold:=false)->void:
     if weight<=0.:return
     var up:Node3D=a.bones.UpperArm_R
     var fore:Node3D=a.bones.Forearm_R
@@ -278,16 +291,16 @@ func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=
     var aim_f:=fore.quaternion
     var aim_h:=hand.quaternion
     var out:=hand.global_basis.orthonormalized()
-    var pole:=Vector3(.05,-1.,.31)
+    var pole:=Vector3(-.8,-.49,.61) if deck_hold else Vector3(.05,-1.,.31)
     var across:Vector3=(target-up.global_position).slide(Vector3.UP).normalized()
-    var forward:Vector3=(across+Vector3.DOWN*.12).normalized()
+    var forward:Vector3=(target-up.global_position).normalized() if deck_hold else (across+Vector3.DOWN*.12).normalized()
     var upward:Vector3=Vector3.UP.slide(forward).normalized()
     var ceiling:=Basis(forward,upward,forward.cross(upward))*Basis(Vector3.RIGHT,roll)
     # Iterate the palm-to-wrist offset across the real link lengths.
     # HOLD only influences the shown grip; no return to a raised weapon pose.
-    for i in 4:
+    for i in (10 if deck_hold else 4):
         var endpoint:=target-out*contact
-        a._wrist(endpoint,ceiling,pole,1.,.13)
+        a._wrist(endpoint,ceiling,pole,1.,.66 if deck_hold else .13)
         Stops.arm(a.bones)
         out=hand.global_basis.orthonormalized()
     up.quaternion=aim_u.slerp(up.quaternion,weight)
@@ -349,7 +362,9 @@ func _direct_load(t:float,a)->void:
     if t>=Lashing.START:
         _read_lash_take(t,a)
         return
-    var q:=clampf(t-ATTEND,0.,PUT_DOWN.length)
+    var placing:=t>=DECK_IN and t<START
+    var q:=START-ATTEND if placing else clampf(t-ATTEND,0.,PUT_DOWN.length)
+    var deck_load:=1.-S.edge(t,DECK_DOWN+.002,START) if placing else 0.
     # Keep the same planted feet from the roll-on into the cable work.
     var supported:=minf(q,.824)
     var path:=PUT_DOWN.position_track_interpolate(0,supported)
@@ -358,24 +373,29 @@ func _direct_load(t:float,a)->void:
     var sidestep:=Run.SERVICE_SHIFT
     path.x-=sidestep+.167*S.hold(t,94.583,94.642,DOCK_CUT,94.940)
     var pose_key:=PUT_DOWN.position_track_interpolate(1,supported)
-    var load_key:=PUT_DOWN.position_track_interpolate(4,q)
     var hand_key:=PUT_DOWN.position_track_interpolate(5,q)
-
     var seat:=_parked_roll_seat()
     cross=seat*_load_target(.4).affine_inverse()
-    var old:Transform3D=a.partner.global_transform
-    # This is the same travel value driving both the visible translation
-    # and the tread phase. Before the palm settles and after the stop it
-    # is exactly constant; it is not a self-powered gait.
-    var u:=clampf(load_key.x,0.,1.)
-    var rise:=ROLL_DIP*S.edge(u,.205,.614)+.043*S.hold(u,.271,.531,.748,.974)
-    var onto:=REST_CRATE+ROLL_VECTOR*u+Vector3.UP*rise
-    var housing:=Basis(Vector3.UP,REST_YAW)*Basis(Vector3.BACK,-.069*(1.-S.edge(u,.34,.94)))*Basis(Vector3.RIGHT,-.086*S.hold(u,.37,.53,.73,.94))
-    var grounded:=Transform3D(housing,onto)
-    a.partner.global_transform=old.interpolate_with(grounded.interpolate_with(seat,S.edge(q,.632,.653)),S.edge(q,.027,.076))
+    if t>=DECK_IN and t<START:
+        # The board takes its weight vertically before the loading
+        # camera. Both X/Z and yaw are the final grounded marks already.
+        cross.origin.y+=.129*(1.-S.stride(t,DECK_IN,DECK_DOWN,.39))
+
+    # A different shot starts the loading. Even the working tread stays
+    # still until the push, and its complete travel still feeds its phase.
+    var u:=S.stride(t,ROLL_IN,ROLL_STOP,.36)
+    if t<ROLL_IN:
+        a.partner.global_transform=Transform3D(Basis(Vector3.UP,REST_YAW),REST_CRATE)
+    else:
+        var rise:=ROLL_DIP*S.edge(u,.205,.614)+.043*S.hold(u,.271,.531,.748,.974)
+        var onto:=REST_CRATE+ROLL_VECTOR*u+Vector3.UP*rise
+        var tip_in:=S.edge(t,ROLL_IN,ROLL_IN+.028)
+        var housing:=Basis(Vector3.UP,REST_YAW)*Basis(Vector3.BACK,-.069*tip_in*(1.-S.edge(u,.34,.94)))*Basis(Vector3.RIGHT,-.086*S.hold(u,.37,.53,.73,.94))
+        var grounded:=Transform3D(housing,onto)
+        a.partner.global_transform=grounded.interpolate_with(seat,S.edge(t,ROLL_STOP,SEATING_AT))
     roll_travel=ROLL_VECTOR.length()*u
     rolling_live=u>.00001 and u<.99999
-    base_seated=q>=.653
+    base_seated=t>=SEATING_AT
     binding_tight=t>=Lashing.TIGHT
     var old_root:Transform3D=a.player.global_transform
     var carried:=S.edge(q,.916,1.128)
@@ -384,6 +404,8 @@ func _direct_load(t:float,a)->void:
     var lowering:=S.hold(t,94.733,94.758,94.779,94.803)
     a.player.global_transform=old_root.interpolate_with(Transform3D(Basis(Vector3.UP,deg_to_rad(pose_key.x)),path),S.edge(q,.006,.078))
     a.rig.position=a.rig.position.lerp(Vector3.ZERO,S.edge(q,.02,.15))
+    if placing:
+        a.player.global_position+=Vector3(.076,0.,-.087)*deck_load
     a._play_keys(Lift,.4,carried)
     var waist:Node3D=a.bones.Waist
     waist.global_position.y=lerpf(waist.global_position.y,pose_key.y,S.hold(q,.012,.083,1.105,1.15))-.023*heave-.014*lowering
@@ -391,7 +413,7 @@ func _direct_load(t:float,a)->void:
     # The hips, not an extended arm link, close the last few centimetres.
     var touch:=.050*S.hold(q,.117,.225,.633,.684)
     touch+=S.edge(q,.621,.703)*(.082-.069*S.hold(q,.734,.771,.835,.876))
-    waist.global_position.y-=touch+.047*S.hold(t,94.594,94.623,94.648,94.681)
+    waist.global_position.y-=touch+.047*S.hold(t,94.594,94.623,94.648,94.681)+.179*deck_load
     var chest:Node3D=a.bones.Chest
     chest.rotate_x(deg_to_rad(-pose_key.z)*task+.045*heave+.032*lowering)
     # Lean from the abdominal pivot into the side reach, not by
@@ -426,12 +448,21 @@ func _direct_load(t:float,a)->void:
         _seat_boot(a,boot,a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],boot.global_transform.interpolate_with(key,S.edge(q,.0,.068)),S.FLOOR+.0046)
     var actual:Vector3=a.partner.global_transform*ROLL_GRIP
     var press:=actual+Vector3(-.021,-.035,.016)
-    if q<=.631:
-        var offset:=Vector3(-.070,-.022,.050)*(1.-hand_key.y)
-        _grasp_crate(a,press+offset,hand_key.x)
+    if placing:
+        var edge_point:Vector3=cross*DECK_GRIP
+        var deck_palm:=Vector3(.179,.011,-.029)
+        _grasp_crate(a,press+Vector3(-.065,.017,.030),1.)
+        _grasp_crate(a,edge_point,deck_load,deck_palm,-.09,true)
+    elif t<ROLL_IN:
+        # 13Seat starts with a quick anticipation; do not move the
+        # equipment until the actual pushing grip is already seated.
+        var approach:=S.edge(t,START,ROLL_IN)
+        _grasp_crate(a,press+Vector3(-.065,.017,.030)*(1.-approach),hand_key.x)
+    elif t<ROLL_STOP:
+        _grasp_crate(a,press,1.)
     else:
-        var set_back:=press+Vector3(-.161,.073,-.108)
-        var leave:=press.lerp(set_back,S.edge(q,.631,.672))
+        var setback:=press+Vector3(-.161,.073,-.108)
+        var leave:=press.lerp(setback,S.edge(t,ROLL_STOP,Lashing.START))
         _grasp_crate(a,leave,1.)
     _set_tread_roll(a,roll_travel)
 
@@ -481,7 +512,6 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     # reunion must not suddenly put the distant machine back in frame.
     a.salvage.visible=t<90.667
     if cut=="13A":
-        if victory and t<=S.END:return
         # Centre the whole confrontation on the two static ground marks.
         # No offset, tracking, blending from the previous camera or sensor pan.
         var sight:Vector3=a.exit_origin.origin-home
@@ -489,10 +519,6 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         sight=sight.normalized() if sight.length_squared()>.0001 else Vector3.FORWARD
         var low_back:Vector3=home-sight*9.55+Vector3.UP*0.34
         frame(c,low_back,low_back+sight+Vector3.UP*tan(deg_to_rad(7.49)),22.2)
-        if victory:
-            var ease:=S.edge(t,89.,89.18)
-            c.global_transform=(victory.camera as Transform3D).interpolate_with(c.global_transform,ease)
-            c.fov=lerpf(victory.fov,c.fov,ease)
     if cut=="13Off":
         var along:Vector3=(a.exit_origin.origin-home).normalized()
         along.y=0.
@@ -676,10 +702,9 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
 func present(t:float,a,art)->void:
     black.visible=t>96.661
     black.color=Color(0.,0.,0.,S.edge(t,96.686,96.927))
-    # An editorial insert introduces the recovered deck under the treads.
-    # It is not scenery on the walk back: that would put its tall frame
-    # through the returning actor and the plate through the fallen partner.
-    carrier.visible=t>=94.44
+    # Introduce the one deck in its lowering insert, not under an
+    # already moving tread. It stays on the same marks through the tie.
+    carrier.visible=t>=DECK_IN
     if carrier.visible:
         carrier.global_transform=cross
         lashing.pose(t)

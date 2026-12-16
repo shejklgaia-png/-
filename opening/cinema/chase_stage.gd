@@ -233,7 +233,7 @@ func _load(a,d:float)->void:
     right_seat.global_transform=(crane.GrabJaw1 as Node3D).global_transform*liner_rest[1]
     # Taking load follows closure. Both rails retire before the jaw
     # opens, sliding rearward above the ring instead of through it.
-    var clear:=1.-S.hold(d,68.763,68.861,76.607,76.718)
+    var clear:=1.-S.hold(Rescue.impact_clock(d),68.763,68.861,76.607,76.718)
     slider.position=Vector3(-.211,.0,-.006)*clear
     tongue.position=Vector3(-.404,.0,-.014)*clear+Vector3(.0,.006,-.044)*S.edge(clear,.005,.217)
     shoulder_at=right_seat.global_transform*Vector3(.574755,.569,-.006)

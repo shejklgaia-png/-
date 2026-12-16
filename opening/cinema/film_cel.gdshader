@@ -17,6 +17,7 @@ uniform bool face_flat = false;
 uniform float opening_light_mix = 0.0;
 uniform float opening_sun = 0.0;
 uniform bool opening_iron = false;
+uniform float opening_crate_oxide = 0.0;
 uniform float opening_white_relief = 0.0;
 global uniform float sera_cel_strength;
 
@@ -25,6 +26,23 @@ void fragment() {
     vec3 base = texture(source_texture, coords).rgb * source_tint.rgb;
     if (vertex_color) {
         base *= COLOR.rgb;
+    }
+    if (opening_crate_oxide > 0.001 && !has_emission) {
+        // Fixed UV islands; no camera- or time-dependent weather stamps.
+        vec2 uv = coords;
+        vec2 pc=floor(uv*102.0);
+        vec2 f=fract(uv*102.0);
+        float n00=fract(sin(dot(pc,vec2(27.11,49.73)))*43758.5453);
+        float n10=fract(sin(dot(pc+vec2(1,0),vec2(27.11,49.73)))*43758.5453);
+        float n01=fract(sin(dot(pc+vec2(0,1),vec2(27.11,49.73)))*43758.5453);
+        float n11=fract(sin(dot(pc+vec2(1,1),vec2(27.11,49.73)))*43758.5453);
+        vec2 s=smoothstep(vec2(0),vec2(1),f);
+        float crust=mix(mix(n00,n10,s.x),mix(n01,n11,s.x),s.y);
+        float broad=.5+.5*sin(65.0*uv.x+4.0*sin(46.0*uv.y)+2.0*cos(70.0*uv.x+23.0*uv.y));
+        float oxide=smoothstep(.60,.87,crust*.72+broad*.28);
+        float lightness=dot(base,vec3(.2126,.7152,.0722));
+        vec3 rust=mix(vec3(.10,.056,.035),vec3(.29,.136,.076),smoothstep(.24,.74,lightness));
+        base=mix(base,rust,opening_crate_oxide*oxide*.70);
     }
     float amount = opening_light_mix * sera_cel_strength;
     if (face_flat) {

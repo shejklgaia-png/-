@@ -45,6 +45,7 @@ var roof_left_stock:Node3D
 var roof_right_stock:Node3D
 var tread_clip:Node3D
 var raw_slot:Node3D
+var back_plate_bead:Node3D
 var case_a:Node3D
 var case_b:Node3D
 var arc_pin:Node3D
@@ -462,17 +463,17 @@ func _torn_back()->void:
     var g:=raw_slot
     # Broken central well, outer spine and two torn layers. Lowest
     # surviving lips deliberately sit inside the new cover's back face.
-    _sheet(g,[[-106,-86],[48,-86],[83,-69],[98,-13],[89,47],[76,68],[-23,95],[-102,85]],-.075,-.025,0)
-    _sheet(g,[[-89,-72],[26,-72],[85,-44],[84,31],[42,64],[-64,70],[-82,53]],-.025,-.023,12)
-    _sheet(g,[[-80,-63],[38,-55],[78,-39],[55,33],[27,57],[-67,54]],-.023,-.021,0)
+    _sheet(g,[[-106,-86],[48,-86],[83,-69],[98,-13],[89,47],[76,68],[-23,95],[-102,85]],-.109,-.089,0)
+    _sheet(g,[[-89,-72],[26,-72],[85,-44],[84,31],[42,64],[-64,70],[-82,53]],-.086,-.082,12)
+    _sheet(g,[[-80,-63],[38,-55],[78,-39],[55,33],[27,57],[-67,54]],-.080,-.076,0)
     _sheet(g,[[-111,86],[-63,117],[-35,89],[-11,97],[21,75],[-23,79],[-38,69],[-88,72],[-88,52],[-81,28],[-93,12],[-83,-22],[-103,-38]],-.071,-.003,14)
     _sheet(g,[[-102,79],[-64,99],[-47,93],[-65,92],[-88,77],[-93,40],[-103,33]],-.004,-.001,10)
     _sheet(g,[[-101,-27],[-89,-42],[-78,-72],[-29,-73],[-38,-90],[-83,-104],[-110,-76]],-.066,-.002,2)
     _sheet(g,[[52,64],[70,77],[76,101],[102,72],[107,19],[92,2],[99,-46],[73,-70],[34,-78],[40,-57],[81,-58],[79,4],[64,28],[65,45]],-.066,-.002,14)
     _sheet(g,[[79,6],[85,38],[71,61],[62,45],[67,20]],-.022,-.003,10)
-    _box(g,Vector3(-.013,-.01,-.013),Vector3(.075,.074,.011),1)
+    _box(g,Vector3(-.013,-.01,-.048),Vector3(.075,.074,.011),1)
     for x in [-.038,-.017,.004]:
-        _box(g,Vector3(x,.001,-.006),Vector3(.011,.064,.008),9,Vector3(0.,0.,.08))
+        _box(g,Vector3(x,.001,-.052),Vector3(.011,.064,.008),9,Vector3(0.,0.,.08))
     for j in 2:
         _pipe(g,Vector3(-.067,.052-.014*j,-.013),Vector3(-.011,.037-.009*j,-.009),.008,10 if j else 8)
         _pipe(g,Vector3(.021,.042-.014*j,-.011),Vector3(.049,.003-.010*j,-.009),.009,13)
@@ -641,6 +642,12 @@ func _setpieces() -> void:
     for j in 4:
         _box(patch_amber,Vector3(-.043+.019*j,-.050+.007*(j%2),-.006),Vector3(.021,.007,.003),12,Vector3(0,0,.217))
     tread_clip=_node("R2_NotchedBlueBackplate")
+    back_plate_bead=_node("R2_BackPanel_WeldBead",tread_clip)
+    for j in 5:
+        var center:=Vector3(.0803,-.021+.0048*j,.011)
+        var chip:=_box(back_plate_bead,center,Vector3(.0038,.007,.0049),12)
+        chip.rotation.z=.19*sin(1.4*j)
+    back_plate_bead.visible=false
     _sheet(tread_clip,[[-86,-54],[-72,-70],[36,-70],[36,-54],[80,-54],[80,24],[56,24],[56,56],[18,71.6],[-86,71.6]],0.,.010,0)
     _sheet(tread_clip,[[-83,-53],[-69,-66],[32,-66],[32,-50],[76,-50],[76,20],[51,20],[51,50],[16,65],[-83,65]],.010,.016,11)
     _sheet(tread_clip,[[-75,-29],[-60,-42],[35,-42],[35,44],[6,55],[-75,55]],.016,.019,6)
@@ -859,6 +866,7 @@ func setup(c,options: Dictionary) -> void:
     _stock()
     _hospital_bin()
     field_repair.mount(self)
+    if not r2_shell.mount(cast.partner,cast.chase_drive,field_repair.legacy_bearing):push_warning("R319 movie Crate cut shell is unavailable")
     _batch_practicals(bent_holder)
     _batch_practicals(bent_nose)
     _make_ignition()
@@ -1202,6 +1210,7 @@ func _splice(t:float)->void:
         sleeve_parts[i].transform=Transform3D(Basis.from_scale(Vector3(dia,sy*maxf(portion,.0001),dia)),joint+Vector3.UP*y)
 
 func _exit_tree()->void:
+    if r2_shell:r2_shell.restore()
     shin_edit.restore()
 
 var waste_bank:Node3D
@@ -1395,13 +1404,19 @@ func _sort_tools(t:float)->void:
         spent_tape[j].position=p
         spent_tape[j].rotation.x=.17-.87*x
 
+const R2ServiceShell=preload("res://opening/cinema/r2_service_shell.gd")
+var r2_shell:=R2ServiceShell.new()
+
+const BackService=preload("res://opening/cinema/back_service.gd")
+
 func _work_fx(t:float,shin:Transform3D)->void:
     # A pulse is born on the arc, not at the handle. Once born its world
     # origin is the point the nozzle touched THEN; it cannot follow a lift.
     var age:=Beats.pace_time(t)
     var first:=t<Beats.KIT_CUT
-    var start:=Beats.A_WELD if first else Beats.B_WELD
-    var finish:=Beats.A_END if first else Beats.B_END
+    var panel:=t>=Beats.PANEL_WELD and t<Beats.B_WELD
+    var start:=Beats.A_WELD if first else (Beats.PANEL_WELD if panel else Beats.B_WELD)
+    var finish:=Beats.A_END if first else (Beats.PANEL_END if panel else Beats.B_END)
     var at:=Beats.pace_time(start)
     for j in bad_air.size():
         var puff:=bad_air[j]
@@ -1414,7 +1429,7 @@ func _work_fx(t:float,shin:Transform3D)->void:
         var release:=Beats.patch_a(then,shin)
         if not first:
             # R00 is stationary across the torch and all visible smoke births.
-            release=TrackWork.tack_point(then,cast.partner)
+            release=BackService.point(then,cast.partner) if panel else TrackWork.tack_point(then,cast.partner)
         var u:float=(age-birth)/life
         var r:=.013+.108*u
         puff.global_position=release+Vector3((-.065+.014*sin(7.*u+j))*u,.301*u,(.042+.025*sin(u*3.+1.1+j))*u)
@@ -1461,6 +1476,7 @@ func _floor_pose(t:float)->Transform3D:
 func _weld(t:float)->void:
     var first:bool=t<Beats.KIT_CUT
     var second:bool=not first
+    var panel:bool=t>=Beats.PANEL_TOOL_IN and t<Beats.PANEL_TOOL_OUT
     _sort_tools(t)
     welder.visible=t>=20.85 and t<35.
     nozzle.visible=welder.visible
@@ -1488,12 +1504,13 @@ func _weld(t:float)->void:
         axis=Vector3(-.83867,.036,-.54464).normalized().slerp(Vector3(-.829,.23,-.51).normalized(),lifted)
         if t>=24.077:
             axis=Vector3(-.924,.251,.099).normalized().slerp(Beats.A_REST.normalized(),S.edge(t,24.058,24.221))
-    var held:bool=(23.876<=t and t<24.300) or (Beats.GET_A<=t and t<Beats.A_RELEASE) or (Beats.GET_B<=t and t<Beats.SET_DOWN)
+    var held:bool=(23.876<=t and t<24.300) or (Beats.GET_A<=t and t<Beats.A_RELEASE) or (Beats.GET_B<=t and t<Beats.SET_DOWN) or panel
     var diode_clock:=23.876 if t<Beats.GET_A else (Beats.GET_A if first else Beats.GET_B)
+    if panel:diode_clock=Beats.PANEL_TOOL_IN
     var on:=held and fposmod(Beats.pace_time(t)-Beats.pace_time(diode_clock),.338)<.177
     for diode in live_diode:diode.visible=on
     var frame:=_tool_frame(hand,hand+axis)
-    if second and t>=Beats.GET_B and t<Beats.SET_DOWN:
+    if panel or (second and t>=Beats.GET_B and t<Beats.SET_DOWN):
         frame=(cast.bones.Hand_R as Node3D).global_transform.orthonormalized()*cast.seated_iron()
     elif second and t>=Beats.SET_DOWN:
         frame=_floor_pose(t)
@@ -1510,16 +1527,17 @@ func _weld(t:float)->void:
         cast.retained_grip(t,frame,patch_amber.global_transform)
     # The nozzle is a fixed child of the handle. Its transform never changes.
     weld_point=frame*Vector3(Beats.TOOL_LENGTH,0.,0.)
-    var live:bool=(first and t>=Beats.A_WELD and t<Beats.A_END) or (second and t>=Beats.B_WELD and t<Beats.B_END)
+    var live:bool=(first and t>=Beats.A_WELD and t<Beats.A_END) or (panel and t>=Beats.PANEL_WELD and t<Beats.PANEL_END) or (second and t>=Beats.B_WELD and t<Beats.B_END)
     if live:
         var shin:Node3D=cast.bones.LowerLeg_L
-        var target:Vector3=Beats.patch_a(t,shin.global_transform) if first else TrackWork.tack_point(t,cast.partner)
-        var projected:=weld_point if first else weld_point+frame.basis.x*TrackWork.NOSE_CLEAR
+        var target:Vector3=Beats.patch_a(t,shin.global_transform) if first else (BackService.point(t,cast.partner) if panel else TrackWork.tack_point(t,cast.partner))
+        var gap:=BackService.NOSE_CLEAR if panel else TrackWork.NOSE_CLEAR
+        var projected:=weld_point if first else weld_point+frame.basis.x*gap
         welding=projected.distance_to(target)<(.004 if first else .0018)
         # At the tack, the ceramic ends before the seam; arc and smoke
         # start on the work instead of obscuring a hovering prop.
         if welding and second:
-            var wire_tip:=weld_point+frame.basis.x*.018
+            var wire_tip:=weld_point+frame.basis.x*(gap-.0053)
             _bar(tack_wire,weld_point,wire_tip,.0012)
             _bar(tack_arc,wire_tip,target,.0023)
             weld_point=target
@@ -1574,8 +1592,11 @@ func _ignition_at(t:float)->void:
             m.set_shader_parameter("burst",0.)
         return
     var now:=Beats.pace_time(t)
-    var on:=S.hold(t,72.551,72.698,76.262,76.497)
-    var launch:=S.hold(t,72.551,72.664,72.861,73.31)+.85*S.hold(t,75.89,76.123,76.197,76.327)
+    # Light and the first pressure wave are ordinary seconds, not the
+    # former overcranked insert clock. Retries keep their original dates.
+    var burn:=now-Beats.pace_time(S.BOOST_LIGHT)
+    var on:=smoothstep(.005,.132,burn)*(1.-S.edge(t,76.262,76.497))
+    var launch:=smoothstep(.005,.20,burn)*(1.-smoothstep(.44,1.28,burn))+.85*S.hold(t,75.89,76.123,76.197,76.327)
     var spit:=0.
     var age:=100.
     var attempt:=0
@@ -1585,8 +1606,8 @@ func _ignition_at(t:float)->void:
         age=tail
         attempt=j
         spit=(1.-smoothstep(.025,.12+.018*j,age))*(.85+.065*j)
-    if t>=72.551:
-        age=now-Beats.pace_time(72.551)
+    if burn>=0.:
+        age=burn
         attempt=MISFIRES.size()
         spit=0.
     var radius:=1. if attempt==MISFIRES.size() else .88+.078*attempt
@@ -1749,10 +1770,12 @@ func sample(t: float,after: bool) -> void:
     spindle.position=Vector3(.31,0.,2.27)
     bent.visible=t<20.85
     bent.global_transform=Beats.seal_pose(t)
+    r2_shell.apply(true)
     raw_slot.visible=t>=16.5
     # This is the reverse setup, not a loose panel suspended behind the
     # amber offer. Reveal the stock only when the matching rest is on set.
     tread_clip.visible=t>=Beats.KIT_CUT
+    back_plate_bead.visible=t>=Beats.PANEL_END
     if raw_slot.visible:
         var r2:Node3D=cast.partner
         var mount:Transform3D=r2.global_transform.orthonormalized()*Transform3D(Basis(Vector3.UP,Beats.BACK_RIM),Beats.BACK_CENTRE)
@@ -1797,6 +1820,7 @@ func sample(t: float,after: bool) -> void:
     cast.rescue.sample(display,cast,self)
 
 func release_for_battle() -> void:
+    r2_shell.apply(false)
     _stage_bay(false)
     _ignition_at(S.END)
     grade.leave()

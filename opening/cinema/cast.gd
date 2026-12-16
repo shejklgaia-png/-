@@ -649,6 +649,8 @@ const RESCUE_DRIVE:Animation=preload("res://opening/cinema/clips/D02_RescueDrive
 const PICK_THROUGH:Animation=preload("res://opening/cinema/clips/D02_PickThrough.tres")
 const SPRINT_BODY:Animation=preload("res://opening/cinema/clips/D02_RescueSprintBody.tres")
 const SPRINT_LEGS:Animation=preload("res://opening/cinema/clips/D02_RescueSprintLegs.tres")
+const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
+const LONG_STRIDE:Animation=preload("res://opening/cinema/clips/D02_RescueLongStride.tres")
 const SPRINT_IN:=71.659828114365
 # R313.1 baked these offsets against its screening tempo. Keep the take
 # clock fixed: changing the edit must not move a boot relative to its root.
@@ -1003,9 +1005,6 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         # ground pins, then hand off to the original table join; do not
         # skip the later per-frame hand reset on a backward seek.
         _play_keys(SCRAP_APPROACH,t,1.-S.edge(t,4.42,4.80))
-    # The inherited finishing pose must be mixed BEFORE planting: otherwise
-    # the fade rotates the original soles back through the yard floor.
-    if route!=null:route.apply_pose(self,t)
     if route==null and t>=82.84 and t<=89.05:
         _ground_wait()
     elif route==null or t>S.END:
@@ -1881,10 +1880,11 @@ func _crate(t: float, after: bool) -> void:
     var rescue_time:=S.remap(t,true)
     # The damaged tread is already tilted; the added landing rock changes
     # its supporting corner. Compensate the measured skin penetration.
-    var settle_support:=S.hold(rescue_time,S.CRATE_LAND,77.51,77.54,77.65)
-    var tread_support:=.006*damaged*(1.-S.hold(rescue_time,68.25,68.81,77.36,77.425))+.014*settle_support
+    var support_key:=Rescue.impact_clock(rescue_time)
+    var settle_support:=S.hold(support_key,Rescue.LAND_KEY,77.51,77.54,77.65)
+    var tread_support:=.006*damaged*(1.-S.hold(support_key,68.25,68.81,77.36,77.425))+.014*settle_support
     partner.position.y+=tread_support*Rescue.CRATE_VISUAL_RATIO
-    partner.position.y+=.00072*S.hold(rescue_time,77.386,77.408,77.584,77.66)
+    partner.position.y+=.00072*S.hold(support_key,77.386,77.408,77.584,77.66)
     var look := lerpf(-24.,23.,S.edge(t,16.85,18.31))*S.hold(t,16.5,16.64,18.49,19.68)
     look += 18.*S.hold(t,28.,28.55,30.18,31.12)+19.*S.hold(t,35.,37.,39.67,42.25)
     look += 22.*S.hold(t,58.,59.13,60.36,61.38)-25.*S.hold(t,64.,65.88,67.19,69.92)
@@ -2049,9 +2049,9 @@ func _crate(t: float, after: bool) -> void:
     chase_drive.set_damage(t)
     if t>=Pursuit.HIT:_shed_tread(skeleton,t)
     Middle.crate(skeleton,rescue_time)
-    if rescue_time>65.88 and rescue_time<77.401:
-        chase_drive.struggle(skeleton,rescue_time)
-    Rescue.loose_run(skeleton,rescue_time)
+    if support_key>65.88 and support_key<77.401:
+        chase_drive.struggle(skeleton,support_key)
+    Rescue.loose_run(skeleton,support_key)
     Rescue.play_lift_performance(skeleton,rescue_time)
     # Contact on the inner leading edge, measured from R2 skinned vertices.
     # The authored ClawLowerL bone is on the camera-facing work arm.
@@ -2237,11 +2237,13 @@ func set_shutdown(stopped:bool)->void:
     joints.Optic.rotation.x=-.066
     if new_collector:collector.sample(S.END,37.,.12,.1)
 
-func prepare_reunion()->void:
+func remember_reunion_feet()->void:
     for side in ["L","R"]:
         var frame:Transform3D=player.global_transform.affine_inverse()*bones["Foot_"+side].global_transform
         frame.origin.y=0.
         return_feet[side]=frame
+
+func prepare_reunion()->void:
     # Snapshot was taken before retiring the last combat action. Wake only
     # the movie pose sampler (not a second game/physics update).
     rig.current_clip="Wait_motion"
@@ -2304,7 +2306,7 @@ func _bench_attention(t:float)->void:
 const KEEPER_GRIP:=Vector3(.24540,-.07214,-.07108)
 
 static func _keeper_bend(t:float)->float:
-    return S.hold(t,TrackWork.REACH_IN,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT) + S.hold(t,32.99,33.069,TrackWork.TACK_OUT,33.793)
+    return S.hold(t,Beats.PANEL_TOOL_OUT,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT) + S.hold(t,32.99,33.069,TrackWork.TACK_OUT,33.793)
 
 func _seat_keeper(t:float)->void:
     var work:=_keeper_bend(t)
@@ -2343,6 +2345,27 @@ func _keeper_look(end:Vector3,work:float)->void:
     var look:=Basis.looking_at(end-visor.global_position,Vector3.UP)
     visor.global_basis=visor.global_basis.orthonormalized().slerp(look,work*.60)
     Stops.euler(visor,Stops.HEAD_MIN,Stops.HEAD_MAX)
+
+const BackService=preload("res://opening/cinema/back_service.gd")
+var stylus_grip:=preload("res://opening/cinema/stylus_grip.gd").new()
+
+func _tack_back_panel(t:float)->void:
+    var hand:=bones.Hand_R as Node3D
+    var aim:=BackService.torch(t,partner)
+    var end:=BackService.point(t,partner)
+    var reach:=aim.origin.distance_to(end)
+    var grip:=seated_iron()
+    var mark:=aim*grip.inverse()
+    var wrist:=mark.origin
+    var pole:=Vector3(-.55,-.12,.83)
+    for iteration in 20:
+        _wrist(wrist,mark.basis,pole,1.)
+        Stops.arm(bones)
+        var tip:=hand.global_transform.orthonormalized()*grip*Vector3(reach,0.,0.)
+        var error:=end-tip
+        if error.length_squared()<.000000003:break
+        wrist+=error*.52
+    _keeper_look(end,1.)
 
 func _tack_keeper(t:float)->void:
     var weight:=S.hold(t,33.015,TrackWork.TACK_START,TrackWork.TACK_OUT,33.79)
@@ -2507,6 +2530,10 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if route==null and t>=72.244 and t<=76.238:
         rig.position=Vector3.ZERO
         _play_keys(RESCUE_DRIVE,t-72.244,1.)
+    if route==null and t>=STRIDE.START and t<=STRIDE.FINISH:
+        # The pelvis and both hinged legs were authored against the enlarged
+        # sole marks. The original fitted grip, lean and jump stay in place.
+        _play_keys(LONG_STRIDE,t-STRIDE.START,1.)
     # Keep both short neck offsets. Calibrate only the visor pitch/yaw
     # through the collision windows, not the hand, the arc or float pose.
     if route==null and t>76.238 and t<77.072:
@@ -2524,6 +2551,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         rig.position.y+=.0022*S.hold(t,77.018,77.076,77.149,77.208)
     if route==null and t>77.16 and t<82.94:
         rig.position.y+=.000085*S.hold(t,77.16,77.19,82.74,82.94)
+    stylus_grip.sample(-1.,bones.Hand_R,false)
     # All early-return pose tracks must select a hand even on direct seeks.
     if route==null and t>=70.94 and t<89.15:_relax_plate(t)
     elif is_instance_valid(kneel_hand) and (kneel_hand.mesh in palm_open or kneel_hand.mesh in pickup_grips):
@@ -2537,8 +2565,10 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     # Parent the prop on the final hand, after the private pose track.
     if t>=33.64 and t<34.684:_lower_iron(t)
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
-    if route==null and t>TrackWork.REACH_IN and t<TrackWork.REACH_OUT:_seat_keeper(t)
+    if route==null and t>=Beats.PANEL_TOOL_IN and t<Beats.PANEL_TOOL_OUT:_tack_back_panel(t)
+    if route==null and t>Beats.PANEL_TOOL_OUT and t<TrackWork.REACH_OUT:_seat_keeper(t)
     if route==null and t>33.015 and t<33.79:_tack_keeper(t)
+    stylus_grip.sample(t,bones.Hand_R,route==null)
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if is_instance_valid(repair):

@@ -42,6 +42,7 @@ var lock_pin:Node3D
 var fastener:Node3D
 var weld_tack:Node3D
 var housing:Node3D
+var legacy_bearing:Node3D
 var edge_light:SpotLight3D
 var shell:Node3D
 var lines:Array[Node3D]=[]
@@ -89,8 +90,9 @@ func mount(a)->void:
     shell=a._node("BearingHalfLatch",guard)
     # Bearing cap starts on the actual rear wheel face. Avoid placing the
     # broken outer loom in the moving tyre or in the tread return path.
-    a._pipe(guard,Vector3.ZERO,Vector3(-.017,0.,0.),.104,0)
-    a._pipe(guard,Vector3(-.017,0.,0.),Vector3(-.024,0.,0.),.072,2)
+    legacy_bearing=a._node("LegacyClosedCap",guard)
+    a._pipe(legacy_bearing,Vector3.ZERO,Vector3(-.017,0.,0.),.104,0)
+    a._pipe(legacy_bearing,Vector3(-.017,0.,0.),Vector3(-.024,0.,0.),.072,2)
     a._pipe(guard,Vector3(-.024,0.,0.),Vector3(-.030,0.,0.),.038,8)
     a._box(guard,Vector3(-.020,.022,-.065),Vector3(.023,.030,.082),2,Vector3(.31,0.,0.))
     a._box(housing,Vector3(-.019,.036,-.105),Vector3(.034,.062,.046),0)

@@ -226,13 +226,10 @@ func _sample(seconds: float, after: bool) -> void:
     playhead = seconds
     var cut:String=S.SHOTS[int(shot.shot)][2]
     var performance:=Journey.actor_time(seconds) if after else seconds
-    var state:RefCounted=_reunion if _actual_outro and after and seconds<Journey.RUN_CUT else null
+    var state:RefCounted=_reunion if _actual_outro and after and seconds>Journey.GUARD_TRANSFER and seconds<Journey.RUN_CUT else null
     cast.sample(performance,after,_actual_outro,state,seconds)
-    var framing:Dictionary=shot
-    if after and _actual_outro and _reunion!=null and seconds<=S.END:
-        framing={"transform":_reunion.camera,"fov":_reunion.fov}
-    camera.global_transform=framing.transform
-    camera.fov=framing.fov
+    camera.global_transform=shot.transform
+    camera.fov=shot.fov
     if after:journey.pose(seconds,cast,camera,cut,_reunion if _actual_outro else null)
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
@@ -291,8 +288,10 @@ func play_after_battle(snapshot: Dictionary = {}) -> void:
     if not _return_from.has("camera"): _return_from.camera = camera.global_transform
     if not _return_from.has("camera_fov"): _return_from.camera_fov = camera.fov
     _reunion=Reunion.new()
-    _reunion.configure(_return_from,cast)
-    cast.prime_departure(_return_from.get("salvage",cast.salvage.global_transform),cast.player.global_position)
+    _reunion.configure()
+    # The cut introduces both film marks together. The stopped machine's
+    # existing defeated parts/pose still own the departure.
+    cast.prime_departure(_reunion.machine,_reunion.actor.origin)
     _actual_outro = true
     editing = false
     field_active = false
@@ -304,6 +303,7 @@ func play_after_battle(snapshot: Dictionary = {}) -> void:
     cast.prepare_reunion()
     art.grade.enter(cast,camera,stage,art.pieces)
     _sample(S.END,true)
+    cast.remember_reunion_feet()
     audio.resume_at(S.END)
     playing = true
     set_process(true)

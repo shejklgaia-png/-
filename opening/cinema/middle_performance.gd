@@ -3,6 +3,7 @@
 ## It does not own blocking, damage, planted contacts, lighting or sound.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
+const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const CANOPY=preload("res://opening/cinema/clips/D02_CanopyAttention.tres")
 const RETREAT=preload("res://opening/cinema/clips/D02_AlarmRetreat.tres")
 const TURN=preload("res://opening/cinema/clips/D02_TurnToRun.tres")
@@ -31,5 +32,9 @@ static func _rig_take(skel:Skeleton3D,take:Animation,secs:float,weight:float)->v
 static func crate(skel:Skeleton3D,d:float)->void:
     if 38.87<d and d<50.83:
         _rig_take(skel,LISTEN,d-38.87,S.hold(d,38.87,39.065,50.761,50.83))
-    if 60.57<d and d<61.265:
-        _rig_take(skel,BROKEN_LINK,d-60.57,1.)
+    # Look at the same ruined part until the shot cuts to Sera. Release
+    # out of frame and lift before crossing the shoulder, just as on entry.
+    var release:=Pursuit.EGRESS+.31
+    if 60.57<d and d<release:
+        var weight:=1.-S.edge(d,Pursuit.EGRESS+.274,release)
+        _rig_take(skel,BROKEN_LINK,minf(d-60.57,BROKEN_LINK.length),weight)

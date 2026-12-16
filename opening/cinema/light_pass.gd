@@ -195,6 +195,8 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false)->void:
             if overridden:p.material_override=replacement
             else:p.set_surface_override_material(i,replacement)
             _slots.append([p,-1 if overridden else i,prior,replacement])
+            if flat_faces and p.get_meta("opening_crate_oxide",false):
+                replacement.set_shader_parameter("opening_crate_oxide",1.)
             if flat_faces:
                 _flat_slots+=1
                 if material is StandardMaterial3D and p.name=="CRATE_Shell" and replacement not in _crate_enamel:

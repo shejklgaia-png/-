@@ -1,15 +1,29 @@
 ## Static salvage hardware and renderer for the individually authored
-## lashing take. Nothing here decides a hand pose or calculates a knot.
+## lashing take. The completed flexible leader is a separate fixed practical.
 extends RefCounted
 
 const START:=94.598
 const FINISH:=94.848
 const GRASP:=94.625
 const SURGE:=94.682
-const TIGHT:=94.825
-const RING:=Vector3(-.661,.762,.293)
+const TIGHT:=94.806
+const RoundTurn=preload("res://opening/cinema/round_turn_leader.gd")
+const OptionalImport=preload("res://opening/cinema/optional_scene_import.gd")
+const FINISHED_LEADER_PATH:="res://opening/cinema/assets/r319_finished_leader.glb"
+# The fitted model has face groups but intentionally no UVs. Use the same
+# physical opaque response as the loose ImmediateMesh, without a UV lookup.
+const WOVEN_PAINT:="""
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+uniform vec4 fiber : source_color = vec4(0.63,0.49,0.39,1.0);
+void fragment() {
+    ALBEDO = fiber.rgb;
+    ROUGHNESS = 0.84;
+    METALLIC = 0.035;
+    SPECULAR = 0.28;
+}
+"""
 const ANCHOR:=Vector3(.607,.337,.184)
-const JAM:=Vector3(-.678,.657,.274)
 const CHORDS:=7
 const SPLICE:=77
 const CORD:Animation=preload("res://opening/cinema/clips/R2_LashCord.tres")
@@ -20,12 +34,21 @@ var tubes:=ImmediateMesh.new()
 var paints:Array[StandardMaterial3D]=[]
 var centerline:=PackedVector3Array()
 var built_time:=-1.
+var tied_length:=0.
+var tied_path:=PackedVector3Array()
+var finished_leader:Node3D
 
 func _coat(color:Color,metal:float)->StandardMaterial3D:
     var m:=StandardMaterial3D.new()
     m.albedo_color=color
     m.metallic=metal
     m.roughness=.84
+    return m
+
+func _fiber(program:Shader,color:Color)->ShaderMaterial:
+    var m:=ShaderMaterial.new()
+    m.shader=program
+    m.set_shader_parameter("fiber",color)
     return m
 
 func _fairlead(a,parent:Node3D,pos:Vector3,r:float,label:String)->void:
@@ -49,24 +72,38 @@ func setup(a,board:Node3D)->void:
     strand.set_meta("FX_NO_OUTLINE",true)
     strand.set_meta("sera_outline_occluder_only",true)
     root.add_child(strand)
-    _fairlead(a,board,RING,.044,"ClosedGuideForBraidedLeader")
+    RoundTurn.fit_eye(a,board)
     _fairlead(a,board,ANCHOR+Vector3(.009,.010,-.032),.075,"FixedStandingEndEye")
-    var lock:Node3D=a._node("WeldedStaticV",board)
-    a._box(lock,Vector3(-.588,.627,.113),Vector3(.090,.026,.238),2)
-    a._box(lock,Vector3(-.637,.633,.224),Vector3(.136,.024,.034),9)
-    var groove:Node3D=a._node("V_Groove",lock)
-    groove.position=Vector3(-.686,.657,.278)
-    var down:=Vector3(-.650,-.609,.443).normalized()
-    var face:=Vector3.BACK.slide(down).normalized()
-    groove.basis=Basis(down.cross(face).normalized(),down,face)
-    a._box(groove,Vector3(0.,0.,-.053),Vector3(.064,.040,.018),2)
-    for side:float in [-1.,1.]:
-        # Mouth opens more on the direction from which the leader is fed.
-        var wall:=.035 if side>0. else -.022
-        var tooth_x:=.030 if side>0. else -.017
-        a._box(groove,Vector3(wall,0.,.003),Vector3(.006,.020,.015),3,Vector3(0.,0.,side*.13))
-        for tooth in 2:
-            a._box(groove,Vector3(tooth_x,.003-.006*tooth,.003),Vector3(.004,.003,.009),2)
+    var end_line:=_points(FINISH)
+    tied_path=RoundTurn.finished(end_line[SPLICE])
+    for i in range(1,tied_path.size()):tied_length+=tied_path[i-1].distance_to(tied_path[i])
+    # An editor/Android cold import can run before the GLB cache exists.
+    # Do not make Director compilation depend on imported artwork.
+    var baked:PackedScene
+    if OptionalImport.has_scene(FINISHED_LEADER_PATH):
+        baked=ResourceLoader.load(FINISHED_LEADER_PATH,"PackedScene") as PackedScene
+    if baked!=null:
+        finished_leader=baked.instantiate() as Node3D
+    if finished_leader!=null:
+        finished_leader.name="LockedRoundTurnAndHitches"
+        var nodes:=finished_leader.find_children("*","MeshInstance3D",true,false)
+        if finished_leader is MeshInstance3D:nodes.append(finished_leader)
+        var knot_program:=Shader.new()
+        knot_program.code=WOVEN_PAINT
+        var palette:Dictionary={
+            "SilicaBinder":_fiber(knot_program,paints[2].albedo_color),
+            "BraidHighlight":_fiber(knot_program,Color("ae9174")),
+            "BraidShade":_fiber(knot_program,Color("92755e")),
+            "SeizedEnd":_fiber(knot_program,Color("89735d"))}
+        for m:MeshInstance3D in nodes:
+            m.set_meta("FX_NO_OUTLINE",true)
+            m.set_meta("sera_outline_occluder_only",true)
+            for i in m.mesh.get_surface_count():
+                var original:=m.mesh.surface_get_material(i)
+                var group:=original.resource_name if original!=null else ""
+                m.set_surface_override_material(i,palette.get(group,palette["SilicaBinder"]))
+        root.add_child(finished_leader)
+        finished_leader.hide()
     pose(START)
 
 func _points(t:float)->PackedVector3Array:
@@ -101,12 +138,16 @@ func _wire_ends(end:Array,index:int,fixed:bool)->void:
         _tube(PackedVector3Array([p,w,e]),.0034,paints[4+j%3])
 
 func pose(t:float)->void:
-    var d:=clampf(t,START,FINISH)
+    var set_knot:=t>=TIGHT
+    var d:=FINISH if set_knot else clampf(t,START,FINISH)
     if d==built_time:return
     built_time=d
     centerline=_points(d)
     var jackets:=centerline.slice(0,SPLICE+1)
-    var cord:=centerline.slice(SPLICE-1)
+    var cord:=tied_path if set_knot else RoundTurn.staged(jackets[-1],tied_length)
+    if finished_leader!=null:finished_leader.visible=set_knot
+    centerline=jackets.slice(0,jackets.size()-1)
+    centerline.append_array(cord)
     tubes.clear_surfaces()
     var d02:=_tube(jackets,.023,paints[0],.018)
     var other:=_tube(jackets,.017,paints[1],-.022)
@@ -117,9 +158,28 @@ func pose(t:float)->void:
     _wire_ends(other["near"],1,true)
     _wire_ends(d02["far"],0,false)
     _wire_ends(other["far"],1,false)
-    _tube(cord,.012,paints[2])
-    if cord.size()>5:
-        _tube(cord.slice(cord.size()-4,cord.size()-1),.015,paints[3])
+    if not set_knot or finished_leader==null:
+        _tube(cord,RoundTurn.ROPE_RADIUS,paints[2])
+        if set_knot:_braid(cord)
+        if cord.size()>5:
+            _tube(cord.slice(cord.size()-4,cord.size()-1),.0115,paints[3])
+
+func _braid(cord:PackedVector3Array)->void:
+    # Two highlighted thread courses on the soft body, not a second rope.
+    var strands:Array[PackedVector3Array]=[PackedVector3Array(),PackedVector3Array()]
+    var normal:=Vector3.ZERO
+    var length:=0.
+    for i in cord.size():
+        var tang:Vector3=(cord[mini(i+1,cord.size()-1)]-cord[maxi(i-1,0)]).normalized()
+        normal=(Vector3.UP if i==0 else normal).slide(tang).normalized()
+        if normal.is_zero_approx():normal=Vector3.RIGHT.slide(tang).normalized()
+        var across:=tang.cross(normal)
+        if i>0:length+=cord[i].distance_to(cord[i-1])
+        for j in 2:
+            var q:=length*TAU/.047+PI*j
+            strands[j].append(cord[i]+(cos(q)*normal+sin(q)*across)*.0103)
+    _tube(strands[0],.00115,paints[4])
+    _tube(strands[1],.00115,paints[3])
 
 static func _v(m:ImmediateMesh,p:Vector3,n:Vector3)->void:
     m.surface_set_normal(n)

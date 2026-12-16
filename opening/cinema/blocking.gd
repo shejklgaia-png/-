@@ -3,6 +3,7 @@ extends RefCounted
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
+const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
 # Absolute movie seconds are the same for the animated jump and the
 # sampled ground contacts. The movement track is the actual player root.
 const RESCUE_CLIP:Animation=preload("res://opening/cinema/clips/D02_Rescue.tres")
@@ -409,7 +410,8 @@ static func player(t: float) -> Vector3:
     if t>=31.55 and t<Beats.WALK_IN:
         return Vector3(-1.392,.0,-10.752)+Vector3(.092,.0,-.028)*S.edge(t,34.316,Beats.WALK_IN)
     if t>=71.087456 and t<72.141334:return OUTRUN.position_track_interpolate(0,t-71.087456)
-    if t>=74.293922 and t<77.21667:return FLIGHT.position_track_interpolate(0,t-74.293922)
+    if t>=74.293922 and t<77.21667:
+        return FLIGHT.position_track_interpolate(0,t-74.293922)+STRIDE.offset(t)
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("."),t).origin
     if t < 8: return _travel(t,.3,5.1, Vector3(0,0,5.9),Vector3(0,0,3))
     if t < 14.55: return _travel(t,8.62,10.48,Vector3(0,0,3),Vector3(-2.08,0,2.25))
@@ -427,7 +429,7 @@ static func player(t: float) -> Vector3:
     if S.remap(t,true)<70.04:return threshold_pose(S.remap(t,true)).origin
     if t < 71.51: return _travel(t,70.55,71.51,HIDE,PUSH)
     if t>=72.03 and t<S.JUMP_START:
-        return RETURN.position_track_interpolate(0,t-72.03)
+        return RETURN.position_track_interpolate(0,t-72.03)+STRIDE.offset(t)
     if t < 75.02:
         var p:=PUSH
         p.z-=_dash(t)
@@ -843,7 +845,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2] == "09C":u=S.edge(d,63.945,64.228)
     # Close on D02 alone over the existing 0.6% / 1.30 s hold.
     if key[2] == "11AJ":u=S.edge(d,S.RESCUE_FLOAT_CUT,S.RESCUE_SWING_CUT)
-    if key[2] == "11A1":u=S.edge(d,76.791,77.198)
+    if key[2] == "11A1":u=S.edge(d,S.CRATE_RELEASE_VIEW,S.CRATE_LAND-.11)
     if key[2] == "11A2":u=S.edge(d,77.65,78.28)
     if key[2] == "11A3":u=S.edge(d,78.45,80.03)
     if key[2] == "11B":u=S.edge(d,80.53,82.98)
@@ -864,10 +866,12 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye+=Beats.box_side()
         aim+=Beats.box_side()
     if key[2] == "01B":
-        var follow:=S.edge(t,6.20,6.85)
-        eye=Vector3(1.52,1.27,1.36)+Vector3(.73,-.40,.06)*follow
-        aim=Vector3(.43,.54,2.41).lerp(Vector3(1.32,.142,2.21),follow)
-        fov=48.
+        # Tabletop insert: leave the reaction shot to 01C. Begin low
+        # enough to cut below the collar while holding both parts of the reach.
+        var follow:=S.edge(t,6.22,6.69)
+        eye=Vector3(1.43,.825,1.64).lerp(Vector3(1.76,.71,1.49),follow)
+        aim=Vector3(.45,.447,2.43).lerp(Vector3(1.28,.145,2.20),follow)
+        fov=lerpf(46.,52.,follow)
     if key[2] == "02A" and t<8.69:
         # Shoulder-level profile stays until the eyes settle; then cut to escape.
         eye=Vector3(-1.39,1.54,2.10)
@@ -926,7 +930,6 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         var check:=S.edge(d,65.54,66.09)
         var scan:=S.edge(d,66.23,66.94)
         var settle:=S.edge(d,66.86,67.18)
-        var push:=S.edge(d,66.99,67.69)
         var hoist:=S.edge(d,68.86,70.61)
         var spring:=S.edge(d,70.14,71.14)
         eye=Vector3(-.08,1.26,8.98)+Vector3(-.05,-.061,-.04)*check+Vector3(.158,.151,-.21)*scan+Vector3(-.068,.14,-.44)*spring
@@ -937,15 +940,15 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # Place the subjective lens just ahead of the eye, not in the
         # helmet. Keep the original head scan and the distant point of aim.
         eye.z+=LANE-.936
-        # Settle on 10B's 25° opening angle without leaning on the
-        # 10A lens clamp early. Keep the focus shift on the same track.
-        fov=54.-23.*S.edge(d,65.66,66.77)-6.*push
+        # Discover the load already held; hold the rising gap between its
+        # tracks and the yard in the first view, then isolate the two grips.
+        fov=18.8-.9*S.edge(d,S.CRATE_SEEN,S.CRATE_SEEN_CLOSE)
+        aim.y+=.10+.14*hoist
+        aim.x-=.10
         if key[2]=="10B":
-            # The original safety clamp parked the subjective lens at 25°.
-            # Change only the bracket in which the closing fingers take weight.
-            fov=25.-13.82*S.edge(d,68.04,68.774)+1.32*S.edge(d,69.2,70.65)
-            aim.y+=.20*S.edge(d,68.04,68.67)+.15*hoist
-            aim.x-=.035*S.edge(d,68.04,68.75)
+            fov=13.4+.6*S.edge(d,S.CRATE_SEEN_CLOSE,70.65)
+            aim.y+=.06+.12*hoist
+            aim.x-=.035
     if key[2] == "08C":
         # The failed running gear is what the audience needs to see next.
         # Leave the sprint behind, rather than slowing her down off camera.
@@ -968,9 +971,14 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         fov=detail.fov
     if key[2]=="10CX":
         var rail:=player(t)
-        eye=rail+Vector3(1.237,1.501,.614)
-        aim=rail+Vector3(.024,1.184,-.211)
-        fov=55.
+        # Neck/booster first, then let the same shot breathe far enough to
+        # show the long leading boot and thrust moving her along the yard.
+        var widen:=S.edge(t,72.721,73.214)
+        eye=rail+Vector3(1.237,1.501,.614).lerp(Vector3(3.35,1.306,1.31),widen)
+        aim=rail+Vector3(.024,1.184,-.211).lerp(Vector3(-.053,.963,-.22),widen)
+        var rail_right:=(aim-eye).cross(Vector3.UP).normalized()
+        aim-=rail_right*.203*widen
+        fov=lerpf(55.,67.,widen)
     if key[2]=="10D":
         # Orbit the camera, never steer the runner to compensate for it.
         var m:=S.stride(t,72.806,75.958,.295)
@@ -1010,7 +1018,9 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2] == "07C":
         # Actual frontal camera, fixed until the machine fills the frame.
         # Both escape lanes pass either side of the optical centre.
-        eye=Vector3(-.535,.128,-5.98)
+        # Keep the last filling frame on the apron exterior, not through the
+        # near plane into the body. The camera stays fixed; travel is unchanged.
+        eye=Vector3(-.535,.128,-5.83)
         aim=Vector3(-.275,2.10,-16.83)
         fov=74.6
     if key[2] == "07D":
@@ -1034,7 +1044,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         fov+=2.9*reveal
     if key[2] == "11A1":
         # Keep the hit side and the full outgoing swing on the same plate.
-        aim.y-=.37*S.edge(d,77.134,S.CRATE_LAND)
+        aim.y-=.47*S.edge(d,76.695,S.CRATE_LAND)
         fov-=5.2*(1.-u)
 
     var live := combat_camera.get("transform",CAMERA_POSE) as Transform3D
@@ -1060,7 +1070,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     var edit: Dictionary = offsets.get(key[2],{})
     eye += edit.get("eye",Vector3.ZERO) as Vector3
     aim += edit.get("aim",Vector3.ZERO) as Vector3
-    fov = clampf(fov+float(edit.get("fov",0.)),10.8 if key[2]=="10B" else 25.,80.)
+    fov = clampf(fov+float(edit.get("fov",0.)),10.8 if key[2] in ["10A","10B"] else 25.,80.)
     var tremor:=Beats.shake(t)
     if key[2] in ["05B","06A","06A2"]:
         var pressure:=.27*S.edge(d,39.015,39.21)+.73*S.edge(d,39.7,42.21)

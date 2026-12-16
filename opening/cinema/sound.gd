@@ -17,7 +17,7 @@ const CUES := [
     [7.74,"roll",.71,-8.], [8.24,"thud",.7,-4.], [10.23,"roll",.79,-6.],
     [11.84,"thud",.69,-8.], [13.12,"roll",.74,-10.], [17.166,"step",.97,-13.],
     [29.77,"arc",1.1,-15.], [29.94,"arc",1.2,-14.],
-    [30.10,"arc",1.01,-16.], [33.15,"arc",1.14,-13.], [33.30,"arc",1.26,-14.], [33.46,"arc",1.10,-17.],
+    [30.10,"arc",1.01,-16.], [Beats.PANEL_WELD,"arc",1.02,-17.], [33.15,"arc",1.14,-13.], [33.30,"arc",1.26,-14.], [33.46,"arc",1.10,-17.],
     [42.05,"thud",.59,-5.],
     [43.21,"roll",.64,-6.], [45.22,"roll",.75,-8.],
     [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [57.492,"roll",.693,-10.], [57.624,"thud",.68,-5.],
@@ -48,13 +48,14 @@ const R01_CONTACTS := [
     [71.265,"skid",.92,-19.,2], # 10CG: palm moves the door on its rail, no latch click
     [72.313,"cough",1.,-18.,1], [72.401,"cough",1.,-18.,2],
     [72.467,"cough",1.,-17.,3], [72.516,"cough",1.,-17.,4],
-    [72.551,"light",1.,-15.,1], # ignition, not a sustained motor bed
+    [S.BOOST_LIGHT,"light",1.,-15.,1], # ignition, not a sustained motor bed
     [S.RESCUE_HIT,"impact",1.,-12.,2],
     [S.CRATE_LAND,"land",1.,-15.,1],
     [95.174,"latch",1.,-19.,1], # Homeward.DOCK_AT, not the start of the dock shot
 ]
 const BeatTime=preload("res://opening/cinema/story_beats.gd")
 const B=preload("res://opening/cinema/blocking.gd")
+const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
 const S=preload("res://opening/cinema/score.gd")
 var screen_cues:=[]
 var footfalls:=[]
@@ -74,10 +75,13 @@ static func step_cues()->Array:
                 distance=(.5+.5*n-.5*float(row[6]))*period
             var time:=B.at_distance(row,distance,.36)
             if row[0]==54. and time>=63.95:continue
+            if STRIDE.START<=time and time<=STRIDE.FINISH:continue
             var power:=smoothstep(.1,.225,float(row[4]))
             var pitch:=.875 if right else 1.
             if not right and time<29.5:pitch=.79
             result.append([S.remap(time,true),"step",pitch,lerpf(-14.,-9.5,power)])
+    for touch:Array in STRIDE.STEPS:
+        result.append([touch[0],"step",.90 if touch[3]=="R" else .96,-11.5])
     # Fixed cinematic foot placements, shared by editor and after-battle replay.
     for contact:Array in ReunionRun.FOOTFALLS:
         result.append([contact[0],"step",contact[1],contact[2],contact[3]])
@@ -238,6 +242,7 @@ func _r01_take(cue: Array) -> Array:
             "walk": return ["walk",1+posmod(gait_key,4)]
     match id:
         "arc":
+            if t>=Beats.PANEL_WELD and t<Beats.PANEL_END:return ["weld",2]
             if t<Beats.B_WELD:
                 return ["weld",1+clampi(roundi((t-Beats.A_WELD)/.165),0,2)]
             return ["weld",4+clampi(roundi((t-Beats.B_WELD)/.155),0,2)]
@@ -265,6 +270,7 @@ func _sample_for(cue: Array) -> AudioStreamWAV:
     return source if source != null else samples.get(id) as AudioStreamWAV
 
 func _weld_gate(d: float) -> float:
+    if d>=Beats.PANEL_WELD and d<Beats.PANEL_END:return Beats.PANEL_END
     return Beats.A_END if d<Beats.B_WELD else Beats.B_END
 
 func _one_shot(cue: Array, at := 0.) -> void:

@@ -25,6 +25,10 @@ const SHIN_LOCK:=28.69
 const GET_A:=29.27
 const GET_B:=32.88
 const LOCK_B:=32.35
+const PANEL_TOOL_IN:=S.BACK_SERVICE_CUT
+const PANEL_WELD:=32.367
+const PANEL_END:=32.382
+const PANEL_TOOL_OUT:=32.392
 const TOOL_LENGTH:=.371
 const BAG:Animation=preload("res://opening/cinema/clips/R2_SetDown.tres")
 # Already on top of the pile at the head of 03E; no ride up a ramp.
@@ -314,26 +318,28 @@ const DWELL := [
     [6.58,7.10,1.18], [7.10,8.0,1.15], [8.0,8.30,.61],
     [8.30,8.57,1.00], [8.57,8.83,.36], [8.83,10.60,2.08],
     [10.60,11.68,1.40], [12.30,14.35,3.09],
-    # Hold past the last glimpse, then load the planted foot before the step.
-    [14.5,14.61,.89666666666667], [14.61,14.78,.45333333333333],
-    [14.78,14.94,.45333333333333], [14.94,15.07,.30], [15.07,16.29,1.85],
+    # Keep the full 02C length; use the freed hold time for ordinary
+    # walking, not for the low preparation. Do not retime the authored contacts.
+    [14.5,14.61,.27], [14.61,14.78,.34],
+    [14.78,14.94,.29], [14.94,15.07,.30], [15.07,16.29,2.75333333333333],
     [16.5,17.176,1.21], [17.176,17.8,.918], [17.80,19.48,2.02], [20.10,20.85,1.03], [21.33,22.58,1.53], [22.98,23.04,.10], [23.04,23.43,2.11],[23.43,23.784,2.30],[23.784,24.077,2.02],[24.077,24.294,1.03],[24.294,24.488,1.03], [24.488,24.551,.716],[24.551,24.618,1.155],[24.618,24.675,.86],[24.675,24.764,1.11],[24.764,24.856,.92], [24.856,25.11,.535],
     [26.147,26.385,.26],
     [26.41,27.75,2.82],
     [28.,28.69,1.94], [28.69,28.79,.43], [28.79,29.27,1.04],
     [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.28],
     [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,31.431,1.12],[31.431,31.55,3.71],
-    [31.55,31.93,1.35], [31.93,32.35,1.13],
-    # The two angle changes elide the change of stance and the return to
-    # the tool. Never elide the grip, pressure, seat or visible withdrawal.
-    [32.35,32.495,0.], [32.495,32.726,2.16], [32.726,32.835,0.],
+    [31.55,31.93,1.19], [31.93,LOCK_B,1.00], [LOCK_B,PANEL_TOOL_IN,.04],
+    # In order: close the rear plate, tack its edge, then seat the keeper.
+    # Only reaching between the tool/stance marks is elided.
+    [PANEL_TOOL_IN,PANEL_WELD,.175], [PANEL_WELD,PANEL_END,.45], [PANEL_END,PANEL_TOOL_OUT,.135],
+    [PANEL_TOOL_OUT,32.495,0.], [32.495,32.726,1.85], [32.726,32.835,0.],
     [32.835,32.88,.170], [32.88,32.91,.18], [32.91,32.988,.33],
     # Pickup shown, with the transfer across the bench elided between
     # angles. The nozzle's final approach, weld and withdrawal are intact.
     [32.988,33.075,0.], [33.075,33.15,.47],
     [33.15,33.57,1.32], [33.57,33.635,.47],
     # Do not show the setting-down action; next view opens on the floor tool.
-    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,34.59,1.35866666666667],[34.59,WALK_IN,.47],
+    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,34.59,1.15866666666667],[34.59,WALK_IN,.47],
     [WALK_IN,35.,WALK_SEC],
     [36.30,38.94,3.55], [39.45,41.88,3.55],
     [42.25,43.82,2.31], [44.55,47.58,2.12],
@@ -341,8 +347,10 @@ const DWELL := [
     [50.63,51.216,3.78], [51.216,51.78,.65], [51.78,54.54,1.604], [54.54,56.74,1.166],
     [56.74,59.84,1.525], [59.84,61.29,2.433], [63.11,63.82,1.90], [64.407,64.61,.307],[64.61,64.81,.32],[64.81,65.13,.389],
     [65.29,65.52,.411],
-    # Find R2, see the scoop take the weight, then decide. One subjective view.
-    [66.98,68.00,1.77], [68.02,68.76,1.00], [68.76,69.20,.62], [69.20,70.74,2.27],
+    # The approach and closure happen out of sight, behind the perspective cut.
+    # The first readable POV picks up the already-secured, rising load.
+    [65.52,S.CRATE_SEEN,0.], [S.CRATE_SEEN,S.CRATE_SEEN_CLOSE,.93],
+    [S.CRATE_SEEN_CLOSE,70.74,1.31],
     # Give the hand time to signal intent; don't bog down the push or exit.
     [70.94,71.162,.55], [71.162,71.265,.43], [71.265,71.374,.28],
     [71.374,71.53,.26], [71.53,71.83,.40], [71.83,72.03,.21], [72.03,72.087,.18],
@@ -351,15 +359,15 @@ const DWELL := [
     # Four distinct failures close up the gaps. Let the sustained flame read
     # over the next step, not as another spark. Keep the authored F/X dates.
     [72.289,72.313,.320], [72.313,72.401,.733], [72.401,72.467,.595], [72.467,72.516,.487],
-    [72.516,72.551,.403], [72.551,72.620,.360], [72.620,72.698,.580], [72.698,72.837,.522],
-    # The edit gets faster through the sprint. Preserve foot/prop phase and
-    # the physical path; the final push and rise still play in source time.
-    [72.837,73.735,.600], [73.735,75.19,.700], [75.19,S.RESCUE_PUSH_VIEW,.360],
+    [72.516,S.BOOST_LIGHT,.403],
+    # Keep the first igniting pulse sharp; sustained thrust and its first
+    # planted stride play through the same view for two real seconds.
+    [S.BOOST_LIGHT,S.BOOST_RUN_CUT,S.BOOST_RUN_CUT-S.BOOST_LIGHT],
+    [S.BOOST_RUN_CUT,75.19,.52], [75.19,S.RESCUE_PUSH_VIEW,.62],
     [S.RESCUE_FLOAT_CUT,S.RESCUE_SWING_CUT,S.RESCUE_FLOAT_SECONDS],
-    # Swing and the initial hit stay at 1x. More time only after the hit to
-    # see the rebound, jaw opening, and then the body begin to peel away.
-    [76.63,76.790,.240], [76.790,77.05,.620], [77.05,77.22,.390], [77.22,77.288,.121],
-    [77.288,S.CRATE_LAND,.18], [S.CRATE_LAND,77.70,.53], [77.70,77.878,.33],
+    # Swing, release and drop stay on a single real-time slope.
+    # Give the subsequent failed rise room, not the instant of separation.
+    [S.CRATE_LAND,77.70,.78], [77.70,77.878,.33],
     [77.878,78.42,.87],
     # The failed lift, the electrical fault and the final dark gap are distinct
     # beats. A live pose continues while Sera waits for a reply that won't come.

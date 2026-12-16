@@ -25,6 +25,27 @@ const FAINT:Animation=preload("res://opening/cinema/clips/R2_Faint.tres")
 const RELEASE_CURVE:Animation=preload("res://opening/cinema/clips/R2_Suspension.tres")
 const EMPTY_SWING:Animation=preload("res://opening/cinema/clips/R05_EmptyHookSwing.tres")
 const EMPTY_SWING_START:=77.0
+const LAND_KEY:=77.41 # Take-local mark; the projected landing is Score.CRATE_LAND.
+# Compare with the exact original release relationship: the left tongue,
+# jaws, load, short pendulum and cable all sample the SAME reference time.
+# Values are monotone cubic Hermite: time/scene key/speed. The F43 lead-in,
+# impact, and first 27 ms are untouched.
+const RELEASE_KEYS:=[
+    Vector3(76.577,76.577,1.0),Vector3(76.607,76.785,6.95),
+    Vector3(76.662,77.000,1.41),Vector3(77.166,LAND_KEY,.84),
+    Vector3(77.66,77.66,1.0)]
+static func impact_clock(t:float)->float:
+    if t<=76.577 or t>=77.66:return t
+    for i in range(1,RELEASE_KEYS.size()):
+        var b:Vector3=RELEASE_KEYS[i]
+        if t>b.x:continue
+        var a:Vector3=RELEASE_KEYS[i-1]
+        var len:=b.x-a.x
+        var u:=(t-a.x)/len
+        var v:=u*u
+        var w:=v*u
+        return (2.*w-3.*v+1.)*a.y+(w-2.*v+u)*len*a.z+(-2.*w+3.*v)*b.y+(w-v)*len*b.z
+    return t
 # Fixed yard axes for this authored shot; never follow or move the camera.
 const HOOK_LATERAL:=Vector3(.7588,0.,-.6513)
 const HOOK_AWAY:=Vector3(-.6513,0.,-.7588)
@@ -82,11 +103,11 @@ static func _load_frame(t:float)->Transform3D:
     # visual's half-turn compensates the R2 game-facing conversion.
     var seat:=S.hold(t,68.25,68.81,77.00,77.41)
     var rise:=S.edge(t,68.86,70.60)
-    var drop:=clampf(inverse_lerp(77.00,S.CRATE_LAND,t),0.,1.)
+    var drop:=clampf(inverse_lerp(77.00,LAND_KEY,t),0.,1.)
     var drift:=S.hold(t,71.37,74.68,76.74,77.41)
     var weight:=S.hold(t,68.86,69.55,76.09,76.51)
     var ring:=S.hold(t,IMPACT,76.706,76.7061,76.972)
-    var settle:=S.hold(t,S.CRATE_LAND,77.51,77.54,77.65)
+    var settle:=S.hold(t,LAND_KEY,77.51,77.54,77.65)
     var origin:=S.HOME+Vector3(.152,0.,-.15)*drift
     origin.y=.0315*CRATE_VISUAL_RATIO*(1.-seat)+((.74+SHORT_LOAD)*rise+extra_hoist(t))*(1.-drop*drop)
     # Compensate the change of jaw opening at the marked yellow corner.
@@ -117,7 +138,7 @@ static func _load_frame(t:float)->Transform3D:
 func pose_crate(partner:Node3D,t:float)->void:
     if crane.is_empty() or t<68.25 or t>=77.66:return
     # Sample BEFORE the seven unfastened drive shoes are pinned to the yard.
-    partner.global_transform=_load_frame(t)*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+    partner.global_transform=_load_frame(impact_clock(t))*Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
 
 const R2_LIFT_FROM:=66.26
 const R2_LIFT_TO:=70.94
@@ -139,8 +160,10 @@ static func play_lift_performance(tree:Skeleton3D,t:float)->void:
 
 static func rest_after_impact(partner:Node3D,t:float)->void:
     if t>=S.CRATE_LAND and t<=R2_RESPONSE_OUT:
-        _r2_take(partner.get_meta("sera_crate_rig") as Skeleton3D,R2_RESPONSE,t-S.CRATE_LAND)
+        var acting_time:=impact_clock(t)-LAND_KEY
+        _r2_take(partner.get_meta("sera_crate_rig") as Skeleton3D,R2_RESPONSE,acting_time)
         return
+    t=impact_clock(t)
     if 66.0<t and t<83.:
         var tree:=partner.get_meta("sera_crate_rig") as Skeleton3D
         var u:=t-66.
@@ -161,7 +184,7 @@ static func rest_after_impact(partner:Node3D,t:float)->void:
             var depressed:=tree.get_bone_rest(idx).basis.get_rotation_quaternion()*Quaternion.from_euler(angle*(PI/180.))
             tree.set_bone_pose_rotation(idx,tree.get_bone_pose_rotation(idx).slerp(depressed,amount))
         if t<=81.824:return
-    if t<=S.CRATE_LAND or t>=97.:return
+    if t<=LAND_KEY or t>=97.:return
     var neck:=S.edge(t,77.45,77.59)
     var arms:=S.edge(t,77.49,77.72)
     var long_rest:=(1.-S.edge(t,94.92,95.52))*S.edge(t,81.824,82.951)
@@ -232,6 +255,7 @@ func _sweep_empty_hook(t:float,top:Node3D,block:Node3D)->void:
 
 func hoist(t:float)->void:
     if crane.is_empty() or t<=62.66 or t>=82.78:return
+    t=impact_clock(t)
     _engaged=true
     var boom:Node3D=crane.CraneBoom
     var tip:Node3D=crane.CraneTip
@@ -378,6 +402,7 @@ func _rigging(t:float,tool:Node3D)->void:
 func sample(t:float,cast,art)->void:
     door.visible=art.refuge.visible
     door.position.x=door_x(t)
+    t=impact_clock(t)
     if _engaged and t>IMPACT and t<IMPACT+.269:
         # Swap only the pair of straight graphic strokes. The original
         # lower block and claw stay under their own keyframed transform.
