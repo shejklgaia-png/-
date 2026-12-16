@@ -3,6 +3,7 @@ extends RefCounted
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
 const S04 := "S04"
+const ARIA_HEAD_PITCH_DEG := -2.75
 const S04_ARM_BIND := {
     "Forearm_L": Vector3(-0.26558488, 0, 0),
     "Hand_L": Vector3(-0.40154905, 0, 0),
@@ -222,6 +223,10 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.name = set_id + "_" + part["label"]
             piece.mesh = part["geometry"]
             piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
+            if set_id == "ARIA" and part["slot"] == "head" and part["joint"] == "Head":
+                # Fixed H07 visual rest angle on its own pivot; leave Neck
+                # seating, authored head rotation and targeting untouched.
+                piece.rotation.x = deg_to_rad(ARIA_HEAD_PITCH_DEG)
             piece.material_override = part["material"]
             if set_id in ["VSP", "R07", S04] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
