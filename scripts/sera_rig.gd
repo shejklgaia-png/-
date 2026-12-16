@@ -36,6 +36,8 @@ const KICK_AUTHORING_SOURCE: String = "res://models/core/Standard.bbmodel"
 # v293: import only the new authored second Katana clip; leave A meshes intact.
 const KATANA_SECOND_AUTHORING_SOURCE: String = "res://models/core/Katana.bbmodel"
 const EMBEDDED = preload("res://assets/sera_data.gd")
+const NormalN04 = preload("res://scripts/sera_normal_sword_n04.gd")
+var normal_n04 := NormalN04.new()
 const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
@@ -528,6 +530,8 @@ func _ready() -> void:
     # Use the author's Standard melee1/Melee2/Melee3 chain and pre-experiment recovery
     # from animations; retain overrides only for the approved branch attacks.
     _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self, false)
+    if normal_n04_enabled():
+        normal_n04.install(animations, bones)
     for uid in bones:
         var bone:Node3D=bones[uid]
         _normal_sword_nodes[str(bone.name)]=bone
@@ -3472,6 +3476,12 @@ func _process(delta: float) -> void:
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
     elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET] or _mixed_fitted_plant():
         _ground_fitted_action()
+    # C-leg's alternate heel touches a few millimetres earlier than the
+    # common authored landing. Correct only the visible root if it penetrates.
+    if normal_n04_enabled() and current_clip in [STRIKE_3_CLIP, "ComboRecovery3"] \
+            and get_equipment_selection("weapon_r") in ["A", "AMB"] \
+            and get_equipment_selection("legs") == "C":
+        _ground_normal_n04_bird()
     if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
         equipment_handler.call("snap_grounded_sole_to_floor", true)
     if get_equipment_selection("arms") == ModularArmor.S04 and get_equipment_selection("torso") == ModularArmor.S04:
@@ -4364,6 +4374,12 @@ func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternio
     knee.quaternion = (knee_bind * hinge).normalized()
 
 
+# Dedicated normal sword profile. Do not inherit old procedural branch overlays
+# and do not run inside the cinematic/static exhibition adapters.
+func normal_n04_enabled() -> bool:
+    return bool(get_meta("sera_combat_neck_fit", false)) and bool(get_meta("normal_n04_enabled", true))
+
+
 func _normal_sword_visual_enabled() -> bool:
     if equipment_handler==null or not _normal_sword_bank.has(current_clip):return false
     if str(equipment_handler.call("current_for","weapon_r")) not in ["A","AMB"]:return false
@@ -4489,10 +4505,28 @@ func _ground_fitted_action() -> void:
         position.y -= minf(gap, 0.04)
 
 
+func _ground_normal_n04_bird() -> void:
+    var wearer := get_parent_node_3d()
+    if wearer == null or absf(wearer.global_position.y) > 0.05 \
+            or equipment_handler == null or not bool(equipment_handler.get("grounding_enabled")):
+        return
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    if not soles.has("L") or not soles.has("R"):
+        return
+    var gap := position.y + minf(soles.L, soles.R) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    if is_finite(gap) and gap < 0.0:
+        position.y -= maxf(gap, -0.026)
+
+
 func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     if equipment_handler != null:
         equipment_handler.call("restore_r24_pose_offsets")
     var clip:Dictionary=_normal_sword_bank[current_clip] if _normal_sword_visual_enabled() else animations[current_clip]
+    if normal_n04_enabled():
+        var take := normal_n04.resolve(current_clip, get_equipment_selection("weapon_r"),
+            get_equipment_selection("torso"), get_equipment_selection("arms"), get_equipment_selection("head"))
+        if not take.is_empty():
+            clip = take
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
     # 'once' clips MUST NOT wrap. A boost is frozen on its final authored
     # keyframe for the entire approach, until 'melee1' begins.

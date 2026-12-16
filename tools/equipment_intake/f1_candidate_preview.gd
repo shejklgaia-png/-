@@ -3,6 +3,9 @@ extends RefCounted
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_l2c_bilateral.json"
 const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
 var common_connector := CommonConnector.new()
+const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
+var normal_f1 := NormalF1Motion.new()
+var normal_f1_applied := false
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
@@ -214,6 +217,29 @@ func sample_pose(active: bool) -> void:
         # The authored elbow folds toward source -Y (game forward); retain
         # the accepted 80/64 split and the central-link armor.
         var flex: float = clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0)
+        if side == "R":
+            var twist: Node3D = nodes[prefix+"WristTwist_R"]
+            var palm: Node3D = nodes[prefix+"Hand_R"]
+            var weapon: String = equipment.call("current_for", "weapon_r")
+            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and weapon in ["A", "AMB"]:
+                var eligible := bool(rig.get("combat_playback")) or str(rig.get("current_clip")) == "ComboRecovery3"
+                var t: float = rig.get("clip_time")
+                var mix := clampf(float(rig.get("blending_for")) / maxf(float(rig.get("blend_duration")), 0.00001), 0.0, 1.0)
+                var fit := normal_f1.draw(eligible, str(rig.get("current_clip")),
+                    str(equipment.call("current_for", "torso")), weapon, t, mix,
+                    PackedFloat32Array([angles.x, angles.y, angles.z, deg_to_rad(flex), 0.0, 0.0]))
+                shoulder.basis = Basis(Vector3.RIGHT, fit[0])
+                swing.basis = Basis(Vector3.UP, fit[1])
+                upper.basis = Basis(Vector3.BACK, fit[2])
+                flex = rad_to_deg(fit[3])
+                twist.basis = (rest[prefix+"WristTwist_R"] as Basis) * Basis(Vector3.BACK, fit[4])
+                palm.basis = (rest[prefix+"Hand_R"] as Basis) * Basis(Vector3.RIGHT, fit[5])
+                normal_f1_applied = true
+            elif normal_f1_applied:
+                normal_f1.reset()
+                twist.basis = rest[prefix+"WristTwist_R"]
+                palm.basis = rest[prefix+"Hand_R"]
+                normal_f1_applied = false
         var proximal: Node3D = nodes[prefix+"Elbow_central_link_R"]
         var distal: Node3D = nodes[prefix+"Forearm_R"]
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
