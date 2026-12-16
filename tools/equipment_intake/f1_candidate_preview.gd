@@ -7,6 +7,40 @@ const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
 var normal_f1_applied := false
 var grip_open_showcase_active := false
+# One-hand Amber/R7: measured on the accepted F1 120% / default weapon AP.
+# The only shape variants are the two palm plates; bones remain rigid.
+const AMBER_GRIP_SHAPE_NODES := ["L__Fist_palm_frame", "L__Fist_dorsal_plate"]
+const AMBER_GRIP_SHAPE_FADE := Vector2(0.015408383603345763, 0.06051885618557617)
+const AMBER_GRIP_SHAPE_SCALE := Vector3(0.8305450487755331, 1.0238455809210576, 1.031372765384669)
+const AMBER_GRIP_SHAPE_SHIFT := Vector3(-0.03628393687108115, 0.0, 0.0)
+const AMBER_GRIP_THUMB_SHIFT := Vector3(0.0012682942896393202, 0.00500413902002844, 0.0033727119221289062)
+const AMBER_GRIP_POSE := {
+    "L__Finger_Index_DIP_R": Vector3(0.000000000000, -32.676235262951, 0.000000000000),
+    "L__Finger_Index_MCP_R": Vector3(-2.000000000000, -30.830404682562, 0.000000000000),
+    "L__Finger_Index_PIP_R": Vector3(0.000000000000, -46.775638342415, 0.000000000000),
+    "L__Finger_Little_DIP_R": Vector3(0.000000000000, -20.519077043454, 0.000000000000),
+    "L__Finger_Little_MCP_R": Vector3(3.000000000000, -31.673070508766, 0.000000000000),
+    "L__Finger_Little_PIP_R": Vector3(0.000000000000, -12.868360164484, 0.000000000000),
+    "L__Finger_Middle_DIP_R": Vector3(0.000000000000, -13.960514480264, 0.000000000000),
+    "L__Finger_Middle_MCP_R": Vector3(0.000000000000, -40.269573337717, 0.000000000000),
+    "L__Finger_Middle_PIP_R": Vector3(0.000000000000, -52.792926499993, 0.000000000000),
+    "L__Finger_Ring_DIP_R": Vector3(0.000000000000, -31.708192936841, 0.000000000000),
+    "L__Finger_Ring_MCP_R": Vector3(1.000000000000, -33.006481766282, 0.000000000000),
+    "L__Finger_Ring_PIP_R": Vector3(0.000000000000, -48.195917476787, 0.000000000000),
+    "L__Thumb_CMC_R": Vector3(0.000000000000, 0.000000000000, 55.469708308382),
+    "L__Thumb_IP_R": Vector3(0.000000000000, -14.559600673696, 0.000000000000),
+    "L__Thumb_MCP_R": Vector3(0.000000000000, -31.051068211361, 0.000000000000),
+    "L__Thumb_Opposition_R": Vector3(52.637823579218, -41.296550679844, 0.000000000000),
+}
+const AMBER_GRIP_PALM_PIVOTS := ["L__Finger_Index_MCP_R", "L__Finger_Middle_MCP_R", "L__Finger_Ring_MCP_R", "L__Finger_Little_MCP_R", "L__Thumb_Opposition_R"]
+const AMBER_GRIP_LOCAL_ORIGIN := Vector3(0.034166666667, -0.0125, -0.104166666667)
+const AMBER_GRIP_LOCAL_BASIS := Basis(Vector3(0,0,-1.35), Vector3(0,1.35,0), Vector3(1.35,0,0))
+var grip_amber_grasp_active := false
+var grip_amber_reference: MeshInstance3D
+var grip_amber_mesh_rest: Dictionary = {}
+var grip_amber_mesh_grasp: Dictionary = {}
+var grip_amber_pivot_rest: Dictionary = {}
+var grip_amber_pivot_grasp: Dictionary = {}
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
@@ -84,6 +118,9 @@ func setup(target: Node3D, handler: RefCounted) -> void:
             surface.generate_normals()
             var mesh := MeshInstance3D.new()
             mesh.mesh = surface.commit()
+            if id in AMBER_GRIP_SHAPE_NODES:
+                grip_amber_mesh_rest[id] = mesh.mesh
+                grip_amber_mesh_grasp[id] = _make_amber_palm_mesh(verts, p["faces"])
             mesh.material_override = mats.get(p.get("material","frame"))
             mesh.visible = false
             mesh.set_meta("sera_equipment_set", "C")
@@ -110,6 +147,12 @@ func setup(target: Node3D, handler: RefCounted) -> void:
             node.basis = Basis.from_euler(_v(p.get("rotation_deg",[0,0,0])) * PI / 180.0, EULER_ORDER_ZYX)
         nodes[id] = node
         rest[id] = node.basis
+        if id in AMBER_GRIP_PALM_PIVOTS:
+            grip_amber_pivot_rest[id] = node.position
+            var grip_position := _amber_palm_vertex(node.position)
+            if id == "L__Thumb_Opposition_R":
+                grip_position += AMBER_GRIP_THUMB_SHIFT
+            grip_amber_pivot_grasp[id] = grip_position
     if meshes.is_empty():
         return
     set_c["arms"] = meshes
@@ -198,6 +241,60 @@ func set_open_hand_showcase(enabled: bool) -> void:
             else:
                 pivot.basis = rest[key]
     grip_open_showcase_active = enabled
+
+
+func _amber_palm_vertex(v: Vector3) -> Vector3:
+    var t := clampf((-v.z - AMBER_GRIP_SHAPE_FADE.x) /
+        (AMBER_GRIP_SHAPE_FADE.y - AMBER_GRIP_SHAPE_FADE.x), 0.0, 1.0)
+    return v + (t * t * (3.0 - 2.0 * t)) * (
+        (v - Vector3(0.004, 0.0, -0.026)) * (AMBER_GRIP_SHAPE_SCALE - Vector3.ONE)
+        + AMBER_GRIP_SHAPE_SHIFT)
+
+
+func _make_amber_palm_mesh(vertices: Array, faces: Array) -> ArrayMesh:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    surface.set_smooth_group(-1)
+    for face in faces:
+        for idx in [face[0],face[2],face[1],face[0],face[3],face[2]]:
+            surface.add_vertex(_amber_palm_vertex(_v(vertices[int(idx)])))
+    surface.generate_normals()
+    return surface.commit()
+
+
+# A grip role, not a new arm or a weapon AP. Each mesh and pivot returns to
+# its exact authored reference when switching away. No per-frame allocations
+# while active; two palm surface arrays are made once with the C adapter.
+func _amber_grip_matches() -> bool:
+    if not is_instance_valid(grip_amber_reference):
+        var carrier: Node3D = rig.get("sword_bone") as Node3D
+        if carrier == null:
+            return false
+        grip_amber_reference = carrier.get_node_or_null("SERA_Sword_1000T") as MeshInstance3D
+        if grip_amber_reference == null:
+            return false
+    var hand: Node3D = nodes["L__Hand_R"] as Node3D
+    var frame := hand.global_transform.affine_inverse() * grip_amber_reference.global_transform
+    return frame.origin.distance_squared_to(AMBER_GRIP_LOCAL_ORIGIN) < 0.000000005625         and frame.basis.is_equal_approx(AMBER_GRIP_LOCAL_BASIS)
+
+
+func set_right_amber_grip(enabled: bool) -> void:
+    if not valid:
+        return
+    enabled = enabled and is_equal_approx(scale_percent,1.20) and _amber_grip_matches()
+    if grip_amber_grasp_active == enabled:
+        return
+    for id in AMBER_GRIP_SHAPE_NODES:
+        var n: MeshInstance3D = nodes[id] as MeshInstance3D
+        n.mesh = grip_amber_mesh_grasp[id] if enabled else grip_amber_mesh_rest[id]
+    for id in AMBER_GRIP_PALM_PIVOTS:
+        var n: Node3D = nodes[id] as Node3D
+        n.position = grip_amber_pivot_grasp[id] if enabled else grip_amber_pivot_rest[id]
+    for id in AMBER_GRIP_POSE:
+        var n: Node3D = nodes[id] as Node3D
+        n.basis = Basis.from_euler((AMBER_GRIP_POSE[id] as Vector3) * PI / 180.0,
+            EULER_ORDER_ZYX) if enabled else rest[id]
+    grip_amber_grasp_active = enabled
 
 
 func set_size(value: float) -> void:

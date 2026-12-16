@@ -367,10 +367,15 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
     if preview_arm_adapter != null:
-        # Restore the original thumb bind as the weapon becomes visible
-        # again. Do not interact with the fitted weapon or N04 wrist frame.
-        preview_arm_adapter.call("set_open_hand_showcase", arms == "C" and empty_hands \
-            and not bool(rig.get_meta("sera_screening_only",false)))
+        var f1_enabled := arms == "C" and not bool(rig.get_meta("sera_screening_only",false))
+        # The pose being left restores its own links before the new one owns
+        # them. Neither role owns the real palm root or the weapon carrier.
+        if f1_enabled and empty_hands:
+            preview_arm_adapter.call("set_right_amber_grip",false)
+            preview_arm_adapter.call("set_open_hand_showcase",true)
+        else:
+            preview_arm_adapter.call("set_open_hand_showcase",false)
+            preview_arm_adapter.call("set_right_amber_grip",f1_enabled and current_for("weapon_r") == "AMB")
     if arms == NeonArmor.SET:
         var right := current_for("weapon_r")
         var left_grasp := 0.0
