@@ -812,6 +812,8 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
     chest.rotation.z += deg_to_rad(5.*limp+2.*duck)*weight
     if track_bend>0.:
         var dip:=Vector3(-.248,-.243,-.398)
+        # A little more room at the hip for the same hand with the iron.
+        dip+=Vector3(-.055,0.,.055)*S.hold(t,32.99,33.069,TrackWork.TACK_OUT,33.793)
         waist.position+=player.global_basis.orthonormalized().inverse()*dip*track_bend
         var trunk:=bones.Torso as Node3D
         var b:=trunk.global_basis.orthonormalized()
@@ -1889,9 +1891,21 @@ func _crate(t: float, after: bool) -> void:
     elif 23.43<=t and t<28.:
         distance=.107+.81*S.stride(t,23.43,24.90,.19)
     if t>=Beats.RELEASE and t<35.:
-        var turn_pair:=Beats.LOOK_UP.position_track_interpolate(0,t)
-        partner.rotation.y=lerp_angle(partner.rotation.y,1.116,turn_pair.x)
-        partner.position=partner.position.lerp(Vector3(-.093,0.,-10.917),turn_pair.z)
+        if t<Beats.WALK_IN:
+            var turn_pair:=Beats.LOOK_UP.position_track_interpolate(0,t)
+            partner.rotation.y=lerp_angle(partner.rotation.y,1.116,turn_pair.x)
+            partner.position=partner.position.lerp(Vector3(-.093,0.,-10.917),turn_pair.z)
+        else:
+            # Carry the final glance mark into a single outgoing lane.
+            # Reapplying LOOK_UP over the walking clip made R2 reverse.
+            var lane:=partner.position
+            lane.x=lerpf(-.093,.060,S.edge(t,Beats.WALK_IN,34.794))-.101*S.edge(t,34.88,35.)
+            var start:=B.spent_sample(NodePath("CrateRoot"),Beats.WALK_IN).origin.z
+            lane.z+=(-10.917-start)*(1.-S.edge(t,34.81,34.99))
+            partner.position=lane
+            var gaze:=Beats.LOOK_UP.position_track_interpolate(0,Beats.WALK_IN).x
+            var hold_yaw:=lerp_angle(B.crate_heading(Beats.WALK_IN-.001),1.116,gaze)
+            partner.rotation.y=lerp_angle(hold_yaw,partner.rotation.y,S.edge(t,Beats.WALK_IN,34.817))
         distance=3.13+Beats.back_root().distance_to(partner.global_position)
     if t>=S.remap(B.RUN_START) and t<62.88:
         var run_d:=S.remap(t,true)
@@ -2312,7 +2326,7 @@ func _bench_attention(t:float)->void:
     var take:=S.hold(t,32.372,32.665,32.875,33.066)
     # The tool leaves the seam below the frame; the visor follows R2.
     var aim:=plate.lerp(edge,lead)
-    aim=aim.lerp(Beats.patch_b(t),S.hold(t,32.938,33.096,33.57,33.803)*.55)
+    aim=aim.lerp(TrackWork.tack_point(t,partner),S.hold(t,32.998,33.096,33.57,33.803)*.55)
     aim=aim.lerp(dock,take)
     var up:=Vector3.UP.lerp(lean,.4).normalized()
     var look:=Basis.looking_at(aim-head.global_position,up)
@@ -2327,7 +2341,7 @@ func _bench_attention(t:float)->void:
 const KEEPER_GRIP:=Vector3(.24540,-.07214,-.07108)
 
 static func _keeper_bend(t:float)->float:
-    return S.hold(t,TrackWork.REACH_IN,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT)
+    return S.hold(t,TrackWork.REACH_IN,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT) + S.hold(t,32.99,33.069,TrackWork.TACK_OUT,33.793)
 
 func _seat_keeper(t:float)->void:
     var work:=_keeper_bend(t)
@@ -2341,7 +2355,7 @@ func _seat_keeper(t:float)->void:
     # as the pressure stroke. Do not swap between two wrist solutions.
     var search:=(axis*.051+Vector3.UP*.010)*(1.-S.edge(t,TrackWork.TAKE_IN,TrackWork.GRASP))
     search+=(axis*.046+Vector3.UP*.014)*S.edge(t,TrackWork.RELEASE,TrackWork.TAKE_OUT)
-    var goal:=end+search+axis*.00065
+    var goal:=end+search+axis*TrackWork.KNUCKLE_CLEAR
     var forward:=Vector3(.48,-.15,.72)
     var pole:=Vector3(-.42,.23,-.91)
     forward=forward.normalized()
@@ -2355,14 +2369,42 @@ func _seat_keeper(t:float)->void:
         # just the wrist origin lets the keeper drift through the fingers.
         for k in 15:
             var error:=goal-hand.to_global(KEEPER_GRIP)
-            if error.length_squared()<.000000015:break
+            if error.length_squared()<.0000000009:break
             wrist+=error*.53
             _wrist(wrist,aim,pole,1.)
             Stops.arm(bones)
+    _keeper_look(end,work)
+
+func _keeper_look(end:Vector3,work:float)->void:
     var visor:=bones.Head as Node3D
     var look:=Basis.looking_at(end-visor.global_position,Vector3.UP)
     visor.global_basis=visor.global_basis.orthonormalized().slerp(look,work*.60)
     Stops.euler(visor,Stops.HEAD_MIN,Stops.HEAD_MAX)
+
+func _tack_keeper(t:float)->void:
+    var weight:=S.hold(t,33.015,TrackWork.TACK_START,TrackWork.TACK_OUT,33.79)
+    if weight<=0.:return
+    var hand:=bones.Hand_R as Node3D
+    var aim:=TrackWork.tack_torch(t,partner)
+    var end:=TrackWork.tack_point(t,partner)
+    var reach:=aim.origin.distance_to(end)
+    var pole:=Vector3(.25,-.34,-.86)
+    var grip:=seated_iron()
+    var mark:=aim*grip.inverse()
+    var wrist:=mark.origin
+    _wrist(wrist,mark.basis,pole,weight)
+    Stops.arm(bones)
+    if weight>=.999:
+        # Solve the real rigid tool's ceramic tip after joint limits.
+        # The grip and tool never move independently.
+        for k in 20:
+            var nose:=hand.global_transform.orthonormalized()*grip*Vector3(reach,0.,0.)
+            var error:=end-nose
+            if error.length_squared()<.000000004:break
+            wrist+=error*.47
+            _wrist(wrist,mark.basis,pole,1.)
+            Stops.arm(bones)
+    _keeper_look(TrackWork.tack_point(t,partner),weight)
 
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
@@ -2524,9 +2566,10 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         var arm:=bones.UpperArm_R as Node3D
         arm.global_basis=Basis.from_euler(Vector3(-2.6,-3.,5.35)*(PI/180.)*give)*arm.global_basis
     # Parent the prop on the final hand, after the private pose track.
-    if t>=33.545 and t<34.684:_lower_iron(t)
+    if t>=33.64 and t<34.684:_lower_iron(t)
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
     if route==null and t>TrackWork.REACH_IN and t<TrackWork.REACH_OUT:_seat_keeper(t)
+    if route==null and t>33.015 and t<33.79:_tack_keeper(t)
     # A fixed reverse looking over R2's shoulder. The visor stays just
     # behind the lens throughout the take, not inside the shell or arm.
     if t>=S.REAR_VIEW_BEGIN and t<S.REAR_VIEW_END:

@@ -9,7 +9,8 @@ const PALETTE := ["243341","3b5058","5b686b","ac7542","de9b49","fff0b4","97c4c7"
 const LightPass = preload("res://opening/cinema/light_pass.gd")
 const Edges = preload("res://scripts/sera_view_edges.gd")
 var cast
-var field_repair=preload("res://opening/cinema/field_repair.gd").new()
+const TrackWork=preload("res://opening/cinema/field_repair.gd")
+var field_repair=TrackWork.new()
 var loose_stock:Node3D
 var first_trim:Node3D
 var cylinders:Array[MeshInstance3D]=[]
@@ -96,6 +97,8 @@ var tip_contact:MeshInstance3D
 var tip_shade:StandardMaterial3D
 var weld_light: OmniLight3D
 var weld_point:=Vector3.ZERO
+var tack_wire:MeshInstance3D
+var tack_arc:MeshInstance3D
 var welding:=false
 
 var haze := []
@@ -783,6 +786,10 @@ func _fx() -> void:
     _box(case_b,Vector3(.347,-.08245,-.102),Vector3(.028,.014,.043),8)
     arc_pin=_disc_at(pieces,Vector3.ZERO,Vector3.ONE,5)
     arc_pin.visible=false
+    tack_wire=_box(pieces,Vector3.ZERO,Vector3.ONE,10)
+    tack_arc=_box(pieces,Vector3.ZERO,Vector3.ONE,5)
+    tack_wire.hide()
+    tack_arc.hide()
     weld_light=OmniLight3D.new()
     weld_light.omni_range=1.1
     weld_light.light_color=Color("bbdfff")
@@ -1393,10 +1400,8 @@ func _work_fx(t:float,shin:Transform3D)->void:
         var then:=Beats.pace_source(birth)
         var release:=Beats.patch_a(then,shin)
         if not first:
-            # Actual D02 grip keys, not a linear interpolation down the seam.
-            # The palm offset and the local attachment correction cancel.
-            var grip:=Transform3D(Basis(Beats.SHOP_HAND.rotation_track_interpolate(1,then)),Beats.SHOP_HAND.position_track_interpolate(0,then))
-            release=grip*Beats.IRON_GRASP*Vector3(Beats.TOOL_LENGTH,.0,.0)
+            # R00 is stationary across the torch and all visible smoke births.
+            release=TrackWork.tack_point(then,cast.partner)
         var u:float=(age-birth)/life
         var r:=.013+.108*u
         puff.global_position=release+Vector3((-.065+.014*sin(7.*u+j))*u,.301*u,(.042+.025*sin(u*3.+1.1+j))*u)
@@ -1449,6 +1454,8 @@ func _weld(t:float)->void:
     tip_contact.visible=false
     weld_light.visible=false
     arc_pin.visible=false
+    tack_wire.hide()
+    tack_arc.hide()
     welding=false
     if not welder.visible:
         for node in bad_air:node.visible=false
@@ -1493,10 +1500,16 @@ func _weld(t:float)->void:
     var live:bool=(first and t>=Beats.A_WELD and t<Beats.A_END) or (second and t>=Beats.B_WELD and t<Beats.B_END)
     if live:
         var shin:Node3D=cast.bones.LowerLeg_L
-        var target:Vector3=Beats.patch_a(t,shin.global_transform) if first else Beats.patch_b(t)
-        # No cheats: centre the light and the little shower on the
-        # physical ceramic end, never a point halfway to the metal.
-        welding=weld_point.distance_to(target)<.004
+        var target:Vector3=Beats.patch_a(t,shin.global_transform) if first else TrackWork.tack_point(t,cast.partner)
+        var projected:=weld_point if first else weld_point+frame.basis.x*TrackWork.NOSE_CLEAR
+        welding=projected.distance_to(target)<(.004 if first else .0018)
+        # At the tack, the ceramic ends before the seam; arc and smoke
+        # start on the work instead of obscuring a hovering prop.
+        if welding and second:
+            var wire_tip:=weld_point+frame.basis.x*.018
+            _bar(tack_wire,weld_point,wire_tip,.0012)
+            _bar(tack_arc,wire_tip,target,.0023)
+            weld_point=target
         if welding:
             var flash:=.47+.53*absf(sin(Beats.pace_time(t)*64.))
             weld_light.global_position=weld_point-.018*frame.basis.x

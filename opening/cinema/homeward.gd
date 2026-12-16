@@ -262,7 +262,7 @@ func _load_target(q:float)->Transform3D:
     var nest:=at("Settle",q)
     return Transform3D(angle("Settle",q)*Basis(Vector3.UP,PI),Vector3(0.,.079+SEAT_LIP,.549)+nest)
 
-func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM)->void:
+func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=0.)->void:
     if weight<=0.:return
     var up:Node3D=a.bones.UpperArm_R
     var fore:Node3D=a.bones.Forearm_R
@@ -275,7 +275,7 @@ func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM)->void
     var across:Vector3=(target-up.global_position).slide(Vector3.UP).normalized()
     var forward:Vector3=(across+Vector3.DOWN*.12).normalized()
     var upward:Vector3=Vector3.UP.slide(forward).normalized()
-    var ceiling:=Basis(forward,upward,forward.cross(upward))
+    var ceiling:=Basis(forward,upward,forward.cross(upward))*Basis(Vector3.RIGHT,roll)
     # Iterate the palm-to-wrist offset across the real link lengths.
     # HOLD only influences the shown grip; no return to a raised weapon pose.
     for i in 4:
@@ -403,15 +403,14 @@ func _direct_load(t:float,a)->void:
         var transfer:=S.edge(t,Lashing.REACH,Lashing.GRASP)
         _grasp_crate(a,leave.lerp(knot_target,transfer),1.,PICK_PALM.lerp(Lashing.grip_pad(t),transfer))
     else:
-        var clear:=knot_target+cross.basis*Vector3(-.176,.13,-.038)
-        var away:=S.edge(t,94.814,94.842)
-        _grasp_crate(a,knot_target.lerp(clear,away),1.-S.edge(t,94.836,DOCK_CUT),Lashing.grip_pad(t))
+        var withdrawal:Vector3=cross.basis*Lashing.retreat(t)
+        var turn:=deg_to_rad(14.)*S.hold(t,94.748,94.754,94.760,94.770)
+        _grasp_crate(a,knot_target+withdrawal,1.-S.edge(t,94.836,DOCK_CUT),Lashing.grip_pad(t),turn)
     # The fingers open around the broad rubber jacket, not through it.
     if t>=Lashing.REACH and t<DOCK_CUT:
         if not is_instance_valid(a.kneel_hand):a._relax_plate(71.109)
         if not a.palm_open.is_empty():
-            var open:=.32*S.hold(t,Lashing.REACH,Lashing.GRASP,94.823,94.847)+.23*S.hold(t,94.61,94.621,94.625,94.647)
-            open+=.21*S.hold(t,94.816,94.826,94.834,94.847)
+            var open:=Lashing.opening(t)*S.hold(t,Lashing.REACH,94.613,94.843,DOCK_CUT)
             var ordinal:=roundi(open*16.)
             a.kneel_hand.mesh=a.palm_open[ordinal-1] if ordinal>0 else a.norm_mesh
     _set_tread_roll(a,roll_travel)
@@ -695,9 +694,8 @@ func present(t:float,a,art)->void:
     if carrier.visible:
         carrier.global_transform=cross
         var hand:=a.bones.Hand_R as Node3D
-        var grip:Vector3=hand.to_global(Lashing.grip_pad(t))
         var through:=cross.basis.inverse()*hand.global_basis.z.normalized()
-        lashing.pose(t,cross.affine_inverse()*grip,-through)
+        lashing.pose(t,-through)
     var torso:=a.bones.Chest as Node3D
     receiver.visible=t>=DOCK_CUT
     receiver.global_transform=torso.global_transform*DOCK_FROM_CHEST

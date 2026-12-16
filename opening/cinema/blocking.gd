@@ -896,7 +896,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye+=Beats.SERVICE_SPACE*away
         aim+=Beats.SERVICE_SPACE*away
         fov=47.-3.*away
-    if key[2] in ["04C","04CW"]:
+    if key[2] in ["04C","04CT"]:
         var collect:=S.hold(t,32.42,32.88,32.97,33.20)
         var exit:=S.edge(t,33.58,33.83)
         eye=Vector3(-.907,1.138,-8.937)+Vector3(.085,.064,.090)*collect

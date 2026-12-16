@@ -16,10 +16,8 @@ static func walk_source(seconds:float)->float:
     return lerpf(WALK_IN,35.,seconds/WALK_SEC)
 
 const FIRST:=5.59
-const TABLE_HIT:=5.94
 const SECOND:=6.07
 const FLOOR_HIT:=6.58
-const SKIP_HIT:=6.80
 const SEAL:=Vector3(.390,.413,2.33)
 # One small scar and two differently-mounted scabs. Alignment cues are
 # shared between the cast, the practicals, the camera and the sound sheet.
@@ -194,10 +192,6 @@ static func kit_axis(t:float,first:bool)->Vector3:
     var dir:=B_REST.normalized().slerp(B_SLIDE.normalized(),S.hold(t,32.975,33.135,33.60,33.84))
     return dir
 
-static func bounce(t:float, a:float, b:float, height:float)->float:
-    var u:=clampf(inverse_lerp(a,b,t),0.,1.)
-    return 4.*height*u*(1.-u)
-
 # Screen-time vibration: short alternating impulses, not a long camera swing.
 # Intervals and amplitudes close up as the heavy source approaches.
 const TREMOR := [[4.98,.0035],[5.18,.0064],[5.39,.011],[FIRST,.020],[5.87,.027],[SECOND,.034],[6.23,.017]]
@@ -225,34 +219,75 @@ static func shake(t:float)->Vector3:
         result+=kick(t,hit[0],hit[1])
     return result
 
-static func seal_angles(t:float)->Vector3:
-    return Vector3(.36*S.edge(t,SECOND,6.42)*(1.-S.edge(t,FLOOR_HIT,SKIP_HIT)),.18+.17*S.edge(t,FIRST,TABLE_HIT)+.59*S.edge(t,SECOND,SKIP_HIT),.53*S.edge(t,SECOND,6.49)*(1.-S.edge(t,FLOOR_HIT,SKIP_HIT)))
-
-# Lower support of the one rigid sheet, including its broken ring.
+# Contact hull of the actual laminate corners and the bent wire tip
+# (Art._spindle and Art._setpieces), for the limited angles in this shot.
+const SEAL_CONTACT_POINTS:= [
+    Vector3(-.1585,-.0195,-.1465), Vector3(-.1585,-.0195,.1465),
+    Vector3(.0905,-.0195,-.1465), Vector3(.1455,-.0195,-.0865),
+    Vector3(.1455,-.0195,.1465), Vector3(.1665,.0161,-.1058)
+]
 static func support_y(basis:Basis)->float:
     var low:=INF
-    for x:float in [-.1585,.1455]:
-        for z:float in [-.1465,.1465]:
-            low=minf(low,(basis*Vector3(x,-.0195,z)).y)
+    for p:Vector3 in SEAL_CONTACT_POINTS:
+        low=minf(low,(basis*p).y)
     return low
 
+# This single prop is sampled in projected seconds: the slow edit around the
+# first vibration cannot elongate the fall or its rebound. There is no
+# mutable physics state to warm up when seeking to the encounter later on.
 static func seal_pose(t:float)->Transform3D:
-    var basis:=Basis.from_euler(seal_angles(t))
-    var first:=clampf(inverse_lerp(FIRST,TABLE_HIT,t),0.,1.)
-    var chatter:=bounce(t,5.14,5.27,.004)+bounce(t,5.33,5.46,.008)+bounce(t,5.48,FIRST,.012)
-    var second:=clampf(inverse_lerp(SECOND,FLOOR_HIT,t),0.,1.)
-    var skid:=S.stride(t,FLOOR_HIT,6.91,.12)
+    if t>=6.8:
+        return Transform3D(Basis(Vector3.UP,1.053),Vector3(1.21,S.FLOOR+.0195,2.211))
+    var now:=pace_time(t)-pace_time(5.)
+    var release:=2.521
+    var impact:=pace_time(FLOOR_HIT)-pace_time(5.)
+    var angle:=Vector3(0.,.18,0.)
+    var x:=0.
+    var z:=0.
     var height:=.3835
-    if t<SECOND:
-        height+=chatter+bounce(t,FIRST,TABLE_HIT,.072)
+    if now<release:
+        # Alternating taps land on opposite edges. Stronger ground pulses
+        # shift the point of rest a few millimetres rather than recenter it.
+        var rocking:=Vector3.ZERO
+        var taps:=[[.10,.101,.041,-.035,.000,.000],[.395,.117,-.064,.051,.002,.001],
+            [.853,.141,.082,.064,.004,.002],[1.176,.097,-.049,-.071,.002,.001],
+            [1.524,.145,.070,.055,.005,.002],[1.817,.160,-.043,.103,.009,.003],
+            [2.080,.139,.056,-.063,.002,.002]]
+        for tap:Array in taps:
+            var dt:=now-float(tap[0])
+            var duration:=float(tap[1])
+            if dt>0. and dt<duration:
+                var u:=dt/duration
+                var wave:=sin(PI*u)*(1.-.52*u)
+                rocking+=Vector3(float(tap[2]),float(tap[3])*.11,float(tap[3]))*wave
+                height+=float(tap[5])*sin(PI*u)*sin(PI*u)
+            x+=float(tap[4])*S.edge(now,tap[0],float(tap[0])+duration)
+        var slip:=S.edge(now,1.815,2.194)
+        var shove:=pow(clampf(inverse_lerp(2.25,release,now),0.,1.),2.)
+        x+=.144*slip+.160*shove
+        z-=.016*slip+.024*shove
+        angle+=rocking+Vector3(.082*slip,.175*slip,-.248*S.edge(now,2.29,release))
     else:
-        # Continuous ballistic fall, ending exactly on the pavement. The
-        # overhang clears the tabletop before dropping below its surface.
-        height=lerpf(.3835,S.FLOOR,second*second)+.086*sin(PI*second)
-        height+=bounce(t,FLOOR_HIT,SKIP_HIT,.060)+bounce(t,SKIP_HIT,6.94,.015)
-    var center:=SEAL+Vector3(.108*first+.571*second+.454*skid,0.,-.018*first-.073*second-.082*skid)
-    center.y=height-support_y(basis)
-    return Transform3D(basis,center)
+        # Clear the lip before releasing the remaining contact. At this
+        # scale the floor is about 0.42 m below the table: ~0.29 s of fall.
+        var air:=clampf((now-release)/(impact-release),0.,1.)
+        var slide_time:=maxf(0.,now-impact)
+        var braking:=clampf(slide_time/.285,0.,1.)
+        var floor_drag:=braking*(2.-braking)
+        x=.328+.338*air+.154*floor_drag
+        z=-.040-.052*air-.027*floor_drag
+        height=lerpf(.3835,S.FLOOR,air*air)
+        angle=Vector3(lerpf(.082,-.37,air),lerpf(.355,.94,air),lerpf(-.248,-.70,air))
+        if slide_time>0.:
+            # The corner hits first. Most of the energy goes away on
+            # impact; the opposite corner slaps down instead of a second hop.
+            var flop:=S.edge(slide_time,0.,.132)
+            var rebound:=clampf(slide_time/.112,0.,1.)
+            height+=.012*4.*rebound*(1.-rebound)
+            var clink:=sin(TAU*slide_time/.116)*S.hold(slide_time,.08,.113,.163,.221)
+            angle=Vector3(-.37*(1.-flop)-.027*clink,.94+.113*floor_drag,-.70*(1.-flop)+.044*clink)
+    var basis:=Basis.from_euler(angle)
+    return Transform3D(basis,Vector3(SEAL.x+x,height-support_y(basis),SEAL.z+z))
 
 static func hand_goal(t:float)->Vector3:
     var reach:=S.edge(t,4.98,5.50)
@@ -292,9 +327,13 @@ const DWELL := [
     # The two angle changes elide the change of stance and the return to
     # the tool. Never elide the grip, pressure, seat or visible withdrawal.
     [32.35,32.495,0.], [32.495,32.726,2.16], [32.726,32.835,0.],
-    [32.835,32.88,.170], [32.88,32.91,.18], [32.91,33.15,.95],
-    [33.15,33.57,1.32], [33.57,33.85,.56],
-    [33.85,34.00,.47], [34.,RELEASE,.34], [RELEASE,34.38,.75],[34.38,34.59,1.35866666666667],[34.59,WALK_IN,.47],
+    [32.835,32.88,.170], [32.88,32.91,.18], [32.91,32.988,.33],
+    # Pickup shown, with the transfer across the bench elided between
+    # angles. The nozzle's final approach, weld and withdrawal are intact.
+    [32.988,33.075,0.], [33.075,33.15,.47],
+    [33.15,33.57,1.32], [33.57,33.635,.47],
+    # Do not show the setting-down action; next view opens on the floor tool.
+    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,34.59,1.35866666666667],[34.59,WALK_IN,.47],
     [WALK_IN,35.,WALK_SEC],
     [36.30,38.94,3.55], [39.45,41.88,3.55],
     [42.25,43.82,2.31], [44.55,47.58,2.12],

@@ -7,9 +7,10 @@ const SEAT:=94.575
 const REACH:=94.598
 const GRASP:=94.625
 const SURGE:=94.682
-const THREAD:=94.752
-const TIGHT:=94.792
-const RELEASE:=94.823
+const THREAD:=94.746
+const REGRIP:=94.772
+const TIGHT:=94.808
+const RELEASE:=94.827
 const FINISH:=94.848
 
 const RING:=Vector3(-.624,.712,.319)
@@ -18,8 +19,20 @@ const CHORDS:=7
 const BODY_RADIUS:=.023
 const TWIN_RADIUS:=.017
 const SPACING:=.025
-const GRIP_PAD:=Vector3(.261,-.106,-.008)
+const GRIP_PAD:=Vector3(.295,-.080,-.016)
 const LO:=Vector3(-.683,.684,.205)
+# Film fingertip pressure is a small authored adjustment to the same rig.
+# The knot remains on the cable's story path, not in the hand hierarchy.
+const PAD_TAKE:=[
+    [94.617,0.],[94.622,0.],[94.626,-.017],[94.629,-.039],[94.632,-.026],
+    [94.635,-.017],[94.647,-.014],[94.651,-.008],[94.654,-.010],[94.657,-.017],[94.662,-.012],
+    [94.668,-.006],[94.674,-.002],[94.681,.001],[94.694,.001],[94.698,-.018],
+    [94.705,-.018],[94.708,-.010],[94.710,.001],[94.713,.001],[94.724,.001],[94.727,-.016],
+    [94.731,-.020],[94.737,-.021],[94.746,-.015],[94.750,-.010],[94.757,.0],
+    [94.763,.0],[94.766,-.011],[94.7685,-.019],[94.770,-.015],[94.773,-.014],[94.779,-.016],[94.783,-.008],
+    [94.787,.002],[94.794,.005],[94.802,.008],[94.814,.008],[94.820,.001],
+    [94.825,-.008],[94.829,-.007],[94.840,.0]
+]
 
 var root:Node3D
 var strand:MeshInstance3D
@@ -40,7 +53,7 @@ func _coat(col:Color,shine:float)->StandardMaterial3D:
 
 func setup(a,board:Node3D)->void:
     root=a._node("RetainingCableBundle",board)
-    for col:Color in [Color("28272b"),Color("53565e"),Color("8b5949"),Color("889bba"),Color("aea064"),Color("65907f"),Color("c4a37a"),Color("bcb4a2"),Color("949580")]:
+    for col:Color in [Color("4b5551"),Color("737770"),Color("8b5949"),Color("889bba"),Color("aea064"),Color("65907f"),Color("c4a37a"),Color("bcb4a2"),Color("b0a381")]:
         paints.append(_coat(col,.25 if paints.size()>=6 else .06))
     strand=MeshInstance3D.new()
     strand.name="TwinSalvagedCable"
@@ -63,30 +76,42 @@ func setup(a,board:Node3D)->void:
             var bv:=TAU*(j+1)/8.
             var e0:=Vector3(radius*cos(av),radius*sin(av),0.)
             var e1:=Vector3(radius*cos(bv),radius*sin(bv),0.)
+            if s<0. and j==1:e1=e1.lerp(e0,.36)
             var dx:=e1-e0
             a._box(eye,(e0+e1)*.5,Vector3(dx.length()+.012,.021,.028),2,Vector3(0.,0.,atan2(dx.y,dx.x)))
-    pose(SEAT,Vector3.ZERO)
+    pose(SEAT)
 
 static func grip_pad(t:float)->Vector3:
-    # Pad contact travels from the fingertips to the inner side as the
-    # same hand changes from pickup, to threading, to the final pull.
-    var close:=S.edge(t,94.623,94.650)
-    var turn:=S.hold(t,94.695,94.718,94.733,94.743)
-    var draw:=S.edge(t,94.736,94.752)
-    var y:=.035*(1.-S.edge(t,94.624,94.636))+.017*S.edge(t,94.638,94.651)-.035*turn+.048*draw
-    var clear:=S.hold(t,94.738,94.746,94.763,94.773)
-    var first_pull:=S.hold(t,94.627,94.636,94.641,94.653)
-    return GRIP_PAD+Vector3(lerpf(-.035,.054,close)+.013*clear+.038*first_pull,y-.015*clear-.019*first_pull,-.007-.031*turn-.006*clear)
+    for i in range(1,PAD_TAKE.size()):
+        var left:Array=PAD_TAKE[i-1]
+        var right:Array=PAD_TAKE[i]
+        if t<=float(right[0]):
+            var offset:=lerpf(float(left[1]),float(right[1]),S.edge(t,float(left[0]),float(right[0])))
+            return GRIP_PAD-Vector3.RIGHT*offset
+    return GRIP_PAD
+
+static func opening(t:float)->float:
+    # Show plate tips separate before contact and only then close around
+    # the bundle. The gap opens again during the hand-over-hand move.
+    var reach:=S.hold(t,REACH,94.615,GRASP,94.639)
+    var offer:=S.hold(t,94.746,94.756,94.764,REGRIP)
+    var let_go:=S.hold(t,94.818,94.829,94.845,FINISH)
+    return .22+.36*reach+.49*offer+.44*let_go
+
+static func retreat(t:float)->Vector3:
+    var regrasp:=S.hold(t,THREAD,94.753,94.761,REGRIP)
+    var release:=S.edge(t,94.826,94.846)
+    return Vector3(-.052,.043,.058)*regrasp+Vector3(-.169,.12,-.039)*release
 
 static func work_point(t:float)->Vector3:
-    # The fixed eye takes the other hand's role. Pull the bight out,
-    # feed the frayed end under it and draw it back into a crossing.
-    var p:=LO.lerp(Vector3(-.751,.806,.445),S.edge(t,GRASP,94.678))
-    p=p.lerp(Vector3(-.674,.848,.351),S.edge(t,94.681,94.716))
-    p=p.lerp(Vector3(-.632,.722,.287),S.edge(t,94.716,94.733))
-    p=p.lerp(Vector3(-.651,.723,.216),S.edge(t,94.733,THREAD))
-    p=p.lerp(Vector3(-.725,.757,.151),S.edge(t,THREAD,TIGHT))
-    return p.lerp(Vector3(-.697,.729,.155),S.edge(t,TIGHT,RELEASE))
+    # The worn end has a near side, throat and far side. Once it emerges
+    # the pre-set bight supports it while the single hand takes a fresh grip.
+    var p:=LO.lerp(Vector3(-.747,.803,.432),S.edge(t,GRASP,94.675))
+    p=p.lerp(Vector3(-.682,.818,.355),S.edge(t,94.676,94.714))
+    p=p.lerp(Vector3(-.635,.744,.290),S.edge(t,94.714,94.734))
+    p=p.lerp(Vector3(-.655,.737,.216),S.edge(t,94.734,THREAD))
+    p=p.lerp(Vector3(-.713,.664,.167),S.edge(t,REGRIP,TIGHT))
+    return p.lerp(Vector3(-.706,.678,.153),S.edge(t,TIGHT,RELEASE))
 
 static func _polyline(v:PackedVector3Array)->PackedVector3Array:
     var a:=PackedVector3Array([v[0]])
@@ -111,9 +136,9 @@ static func span(v:PackedVector3Array)->float:
 
 func _route(t:float,grip:Vector3,tail_room:float,hand_axis:Vector3)->PackedVector3Array:
     var lift:=S.edge(t,94.626,SURGE)
-    var tight:=S.edge(t,94.682,94.776)
+    var tight:=S.edge(t,REGRIP,TIGHT)
     var loop:=S.edge(t,94.690,94.735)
-    var draw:=S.edge(t,THREAD,TIGHT)
+    var draw:=S.edge(t,REGRIP,TIGHT)
     var p:=PackedVector3Array()
     # Raw cut end by the fixed eye, then broad, excess cable on the
     # far side. The same run shortens its slack loop as the hand pulls.
@@ -140,25 +165,27 @@ func _route(t:float,grip:Vector3,tail_room:float,hand_axis:Vector3)->PackedVecto
     # Clear the near face, pass through the purposefully oversized eye,
     # turn and pay out the surplus behind the knot.
     p.append(Vector3(-.615,.539+.206*lift,.159+.174*loop-.059*draw))
-    var by:=S.hold(t,GRASP,94.646,94.790,94.820)
-    var axis:=Vector3(.06,.10,-.99).lerp(hand_axis,by)
+    var by:=S.hold(t,GRASP,94.633,94.812,RELEASE)
+    var pinch:=1.-S.hold(t,94.738,THREAD,REGRIP,94.782)
+    var held_axis:=Vector3(-.10,.08,-.99).slerp(hand_axis,pinch)
+    var axis:=Vector3(.06,.10,-.99).slerp(held_axis,by)
     if axis.length_squared()<.05:axis=Vector3.FORWARD
     axis=axis.normalized()
     if by>.0001:p.append(grip-axis*.063*by)
     p.append(grip)
-    var tangent:=axis.lerp(Vector3(-.105,.055,.992),S.edge(t,94.702,94.765)).normalized()
-    var over:=S.edge(t,94.675,94.780)
+    var tangent:=axis.lerp(Vector3(-.105,.055,.992),S.edge(t,94.702,THREAD)).normalized()
+    var over:=.68*S.edge(t,94.675,THREAD)+.32*S.edge(t,REGRIP,TIGHT)
     # The tip goes through along the eye's bore. On the far side it folds
     # to the outside of the rim before its exposed cores fall free.
-    var feed:=S.hold(t,94.697,94.716,94.755,94.779)
-    var fold:=S.edge(t,94.750,94.792)
+    var feed:=S.edge(t,94.697,94.716)
+    var fold:=S.edge(t,REGRIP,TIGHT)
     tangent=tangent.lerp(Vector3(-.12,.04,-.992),feed).normalized()
     var forward:=S.edge(t,94.631,94.679)*(1.-feed)
-    forward*=1.-S.edge(t,94.741,94.755)
+    forward*=1.-S.edge(t,94.736,THREAD)
     var drop:=Vector3(.045,-.185,-.982).lerp(Vector3(.03,.143,.989),forward).normalized()
     drop=drop.slerp(Vector3(-.04,-.39,-.92).normalized(),fold)
-    var guide:=S.hold(t,94.756,94.763,94.770,94.784)
-    var shoulder:=Vector3(.035,-.106,.015)*fold+Vector3(.055,-.022,.0)*guide
+    var guide:=S.hold(t,94.771,94.779,94.785,94.798)
+    var shoulder:=Vector3(.035,-.106,.015)*fold+Vector3(.043,-.022,.0)*guide
     var cinch:=Vector3(.05,-.43,-.90).normalized()
     tangent=tangent.slerp(cinch,fold)
     if tangent.length_squared()<.5:tangent=cinch
@@ -219,7 +246,7 @@ func _tube(points:PackedVector3Array,radius:float,material:Material,side:=0.)->D
     tubes.surface_end()
     return {"near":[points[0]+normals[0]*side,-axes[0],normals[0],sides[0]],"far":[points[-1]+normals[-1]*side,axes[-1],normals[-1],sides[-1]]}
 
-func _fray(end:Array,index:int,curl:=0.,fixed:=false)->void:
+func _fray(end:Array,index:int,curl:=0.,fixed:=false,late_bend:=0.)->void:
     var anchor:Vector3=end[0]
     var axis:Vector3=end[1]
     var n:Vector3=end[2]
@@ -229,6 +256,13 @@ func _fray(end:Array,index:int,curl:=0.,fixed:=false)->void:
         var separation:=n*cos(a)+cross0*sin(a)
         var tip:=axis.lerp(Vector3(.04,-.35,.94),curl).normalized()
         if fixed:tip=Vector3(.58,.64,.50).normalized()
+        # The springy cores turn out with the dropping jacket instead of
+        # continuing vertically into the ground below the litter.
+        var floor_pitch:=lerpf(-1.,-.24,late_bend)
+        if tip.y<floor_pitch:
+            var flat:=Vector3(tip.x,0.,tip.z).normalized()
+            if flat.is_zero_approx():flat=Vector3.BACK
+            tip=flat*sqrt(1.-floor_pitch*floor_pitch)+Vector3.UP*floor_pitch
         var direction:=(tip+.35*separation+Vector3.UP*.21*sin(a*2.1)).normalized()
         var r:=.0045+.0002*j
         var length:=.049+.014*j+.008*index
@@ -238,15 +272,14 @@ func _fray(end:Array,index:int,curl:=0.,fixed:=false)->void:
         _tube(PackedVector3Array([start,bend,finish]),r,paints[2+(j+index)%4])
         _tube(PackedVector3Array([finish,finish+direction*(.009+.002*j)]),r*.62,paints[6+j%2])
 
-func pose(t:float,hand:Vector3,hand_axis:Vector3=Vector3.FORWARD)->void:
+func pose(t:float,hand_axis:Vector3=Vector3.FORWARD)->void:
     var phase:=0 if t<GRASP else (2 if t>=RELEASE else 1)
     if phase!=1 and phase==built_state:return
     built_state=phase
     var mark:=clampf(t,SEAT,RELEASE)
+    # The material is constrained to the standing bight, never dragged
+    # by an imperfectly solved wrist while the glove is opening.
     var actual:=work_point(mark)
-    if phase==1:
-        var fit:=S.hold(t,GRASP,94.640,94.798,RELEASE)
-        actual=actual.lerp(hand,fit)
     grasp_point=actual
     # The gripped spot rides along the jacket as it feeds through the
     # eye. Excess paid out in the draw hangs from the finished knot,
@@ -279,5 +312,6 @@ func pose(t:float,hand:Vector3,hand_axis:Vector3=Vector3.FORWARD)->void:
     for end:String in ["near","far"]:
         var curl:=.83*S.hold(mark,94.650,94.654,94.658,94.670)
         curl=maxf(curl,.80*S.hold(mark,94.700,94.704,94.710,94.718))
-        _fray(rich[end],0,curl,end=="near")
-        _fray(rubbed[end],1,curl,end=="near")
+        var late_bend:=S.edge(mark,94.806,94.815) if end=="far" else 0.
+        _fray(rich[end],0,curl,end=="near",late_bend)
+        _fray(rubbed[end],1,curl,end=="near",late_bend)
