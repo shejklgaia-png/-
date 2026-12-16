@@ -138,6 +138,16 @@ func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) ->
             return _unavailable(path + " missing display")
         panel.material_override = playback
     surfaces.append(playback)
+    # Leave room for the floor rack. Keep the placement anchor rigid and
+    # compress all three console layers together before capturing hit shapes.
+    var screen := root.get_node("System/SysDisplay") as MeshInstance3D
+    var bounds: AABB = screen.transform * screen.mesh.get_aabb()
+    var pivot := bounds.position.x + bounds.size.x * 0.32
+    var compact := Transform3D(Basis.IDENTITY.scaled(Vector3(0.70, 1, 1)),
+        Vector3.RIGHT * pivot * 0.30)
+    for path in SHAPES["SYSTEM"]:
+        var layer := root.get_node(path) as Node3D
+        layer.transform = compact * layer.transform
     host.add_child(root)
     materials.append_array(surfaces)
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE"]:

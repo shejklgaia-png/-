@@ -181,6 +181,12 @@ func _support(clip: Node3D, x: float, bottom: float, depth: float) -> void:
     clip.show()
 
 
+func mounted_pieces() -> Array[MeshInstance3D]:
+    var pieces: Array[MeshInstance3D] = []
+    pieces.assign(_rest.keys())
+    return pieces
+
+
 func is_mounted(piece: MeshInstance3D) -> bool:
     return _rest.has(piece)
 

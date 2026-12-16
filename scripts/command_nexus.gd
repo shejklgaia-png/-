@@ -89,6 +89,7 @@ var _scenery_filter_label: Label
 var _ambience_active_row: int = 0
 const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
 var _weapon_rack := NexusWeaponRack.new()
+var _rack_selection_groups: Array = []
 var _nexus_id_outline: Node
 var _ambience_env: Environment
 var _ambience_lights: Array[Light3D] = []
@@ -3432,12 +3433,18 @@ func _sera_display() -> void:
     # they would be a second outline pipeline beside the canonical RGB ID.
 
 func _show_overview_rack() -> void:
+    _rack_selection_groups.clear()
     _weapon_rack.release()
     if not is_instance_valid(sera_display_rig) or not bool(sera_display_rig.get("equipment_display_ready")):
         return
     _apply_baked_nexus_pose(true)
     _weapon_rack.display(sera_display_rig)
     _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, 0.0, 4.75))
+    if _weapon_rack.visible:
+        _collect_sera_geometry(_weapon_rack, _rack_selection_groups)
+        for piece in _weapon_rack.mounted_pieces():
+            if piece.is_visible_in_tree() and piece.mesh != null:
+                _rack_selection_groups.append(piece.global_transform * _mesh_outline_local_vertices(piece.mesh))
     _capture_sera_silhouette(sera_display_rig)
 
 
@@ -8601,7 +8608,11 @@ func _project_customize_pad_contour() -> Array[PackedVector2Array]:
         var a: float = TAU*float(i)/32.0
         pad.append(Vector3(2.02*cos(a),0.29,-4.75+2.02*sin(a)))
         pad.append(Vector3(1.93*cos(a),0.055,-4.75+1.93*sin(a)))
-    return _project_selection_clusters([pad])
+    # Share the pad's outline and tap area without widening the scanner or camera fit.
+    var groups: Array = [pad]
+    if focused_target.is_empty() and _weapon_rack.visible and _weapon_rack.top_level:
+        groups.append_array(_rack_selection_groups)
+    return _project_selection_clusters(groups)
 
 
 # Match the existing selection pulse, but identify body pixels via depth.
