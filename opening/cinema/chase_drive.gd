@@ -94,19 +94,18 @@ func phase_for(c,t:float,baseline:float)->float:
     if t>=M.HIT:
         return fposmod(M.REAR_PHASE+M.CATCH.distance_to(M.creep(t))/LOOP,1.)
     if t>=S.remap(50.77):
-        # Match R00's repaired cotter to the contact by integrating from
-        # the contact backwards. Projection along the final arc replaces
-        # a sudden jump from one loop phase to another at the hit.
+        # Use remaining distance along the single escape lane, backwards
+        # from the exact R00 catch. No phase jump at a camera or path seam.
         var p:Vector3=c.partner.global_position
         return fposmod(M.REAR_PHASE-p.distance_to(M.CATCH)/LOOP,1.)
     var d:=S.remap(t,true)
     var idle:=.71056657536
-    var launch:=M.before_dash(50.715).distance_to(M.CATCH)
+    var launch:=M.drive_origin().distance_to(M.CATCH)
     var final:=fposmod(M.REAR_PHASE-launch/LOOP,1.)
-    var advance:float=launch-c.partner.global_position.distance_to(M.CATCH) if d>50.715 else 0.
+    var advance:float=launch-c.partner.global_position.distance_to(M.CATCH) if d>M.DRIVE_CUE else 0.
     var reverse:=M.before_dash(d).z+11.12
     var turn:=(M.seen_heading(d)-M.WAIT_HEADING)*M.TRACK_ARM
-    var finish:=idle+(-2.701+M.TRACK_ARM*(PI-M.WAIT_HEADING))/LOOP
+    var finish:=idle+(-2.701+M.TRACK_ARM*(M.drive_yaw()-M.WAIT_HEADING))/LOOP
     # Distribute the indexing trim over the moving reverse; avoid a
     # discontinuous adjustment as the repaired pin nears the snag.
     var trim:=wrapf(final-finish,-.5,.5)*S.edge(M.scan_clock(d),3.73,6.775)
@@ -116,7 +115,7 @@ func seek_before_launch(c,d:float,right:float)->bool:
     if d<41.892 or d>=50.770:return false
     # A tracked pivot needs opposing shoe motion. Keep the very small
     # closing phase offset within the final turn's unavoidable scrub.
-    var radians:=M.seen_heading(d)-M.WAIT_HEADING-(PI-M.WAIT_HEADING)*S.edge(d,50.650,50.770)
+    var radians:=M.seen_heading(d)-M.WAIT_HEADING-(M.drive_yaw()-M.WAIT_HEADING)*S.edge(d,50.650,50.770)
     var left:=fposmod(right-2.*M.TRACK_ARM*radians/LOOP,1.)
     if is_equal_approx(left,right):return false
     var player:AnimationPlayer=c.partner_treads

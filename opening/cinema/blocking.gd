@@ -82,8 +82,9 @@ const FLEE:Animation=preload("res://opening/cinema/clips/D02_Urgency.tres")
 const CYCLE:=.576
 const EGRESS:=61.29
 const ESCAPE_CUE:=50.63
-const RUN_START:=50.715
+const RUN_START:=Pursuit.DRIVE_CUE
 const DRIVE:=.643
+const TURN_LEFT_SEAT:=.305
 
 static func flee_time(d:float)->float:
     return Pursuit.escape_clock(d)
@@ -93,8 +94,26 @@ static func flee_display(phase:float)->float:
 static func flee_launch()->float:
     return flee_time(RUN_START)
 
+static func turn_clock(d:float)->float:
+    return Beats.pace_time(d)-Beats.pace_time(ESCAPE_CUE)
+
+static func first_escape_contact()->float:
+    # This is the same absolute cycle boundary already used by Sound.
+    # Negative odd phase: right foot; the next half-cycle is left.
+    var step:=CYCLE*.5
+    return ceilf((flee_launch()+.078)/step)*step
+
+static func turn_first_contact()->float:
+    return first_escape_contact()-flee_time(ESCAPE_CUE)
+
 static func run_heading(d:float)->float:
-    return -(PI-.11)*S.edge(d,50.644,50.744)-.299*S.edge(d,61.87,62.88)
+    # Check the available lane with the head, then move over both feet.
+    # The initial pivot follows the first new contact, not a single yaw ease.
+    var e:=turn_clock(d)
+    var seek:=.474*S.edge(e,.095,.319)
+    var cross:=.827*S.edge(e,.157,.451)
+    var face:=(PI-.11-.474-.827)*S.edge(e,.282,.736)
+    return -(seek+cross+face)-.299*S.edge(d,61.87,62.88)
 
 static func run_pos(elapsed:float)->Vector3:
     if elapsed>=0.:return entry_path(EGRESS+elapsed)
@@ -109,7 +128,14 @@ static func run_pos(elapsed:float)->Vector3:
     return start
 
 static func _chase(t:float)->Vector3:
-    return run_pos(flee_time(S.remap(t,true)))
+    var d:=S.remap(t,true)
+    var e:=turn_clock(d)
+    var mark:=run_pos(flee_time(d))
+    # Load the fixed right foot before picking up the left; then transfer
+    # over the planted toe and keep accelerating on the original lane.
+    mark+=Vector3(.103,.0,.028)*S.hold(e,.003,.181,.259,.487)
+    mark+=Vector3(.038,.0,-.019)*S.hold(e,.246,.418,.541,.835)
+    return mark
 
 static func sprint_pin(elapsed:float,left:bool)->Vector3:
     var since:=elapsed-flee_launch()
@@ -124,36 +150,78 @@ static func sprint_pin(elapsed:float,left:bool)->Vector3:
     mark.y=0.
     return mark
 
-static func flight_step(d:float,left:bool)->Transform3D:
+static func _run_boot(d:float,left:bool)->Transform3D:
     var epoch:=flee_time(d)
     var phase:=fposmod(epoch-(0. if left else CYCLE*.5),CYCLE)
     var at:=epoch-phase
     var idx:=FLEE.find_track(NodePath("FlightPath"),Animation.TYPE_POSITION_3D)
     var guide:=FLEE.position_track_interpolate(idx,phase)
-    var since:=epoch-flee_launch()
-    var load:=S.edge(since,-.03,.4)
+    var load:=S.edge(epoch-flee_launch(),-.03,.4)
     var tip:=sprint_pin(at,left).lerp(sprint_pin(at+CYCLE,left),guide.z)
     tip.y=guide.y*load
-    if since<.278:
-        var start:=retreat(S.remap(RUN_START))
-        var old:=_station(start,0.,left,.237,.12)
-        var ready:=_station(start,-PI+.11,left,.287,.206)
-        var turn:=S.edge(d,50.638,50.759)
-        var place:=old.interpolate_with(ready,turn)
-        place.origin.y+=.082*sin(PI*turn)
-        var step:=S.edge(since,.176 if left else .04,.28 if left else .245)
-        tip=place.origin.lerp(tip,step)
-        load*=step
-        if step<1.:return Transform3D(place.basis.slerp(Basis(Vector3.UP,-PI+.11),step),tip)
-    # The first left boot was still pinned for the turn. This one release
-    # is shorter than cruise, so use a separate off-the-blocks transfer.
-    if left and at-flee_launch()<.158 and at-flee_launch()>-.02 and phase>.102:
-        var push:=FLEE.position_track_interpolate(FLEE.find_track(NodePath("FirstLift"),Animation.TYPE_POSITION_3D),phase)
-        guide.x=push.x
-        tip=sprint_pin(at,left).lerp(sprint_pin(at+CYCLE,left),push.z)
-        tip.y=push.y
     var yaw:=-PI+.11*(1.-S.edge(d,60.95,61.45))
     return Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,deg_to_rad(guide.x*load)),tip)
+
+static func _turn_swing(a:Transform3D,b:Transform3D,e:float,release:float,seat:float,arc:Vector3,lift:float)->Transform3D:
+    var u:=clampf(inverse_lerp(release,seat,e),0.,1.)
+    var shape:=sin(PI*u)
+    var pose:=a.interpolate_with(b,S.edge(u,0.,1.))
+    pose.origin+=arc*shape*shape
+    pose.origin.y+=lift*pow(maxf(0.,shape),1.42)
+    pose.basis*=Basis(Vector3.RIGHT,.184*sin(TAU*u)*shape)
+    return pose
+
+static func _turn_left_plant(e:float,origin:Vector3)->Transform3D:
+    var pin:=Transform3D(Basis(Vector3.UP,-1.096),origin+Vector3(-.128,0.,-.325))
+    # Rotate around a point on the real sole rather than skating its
+    # ankle across the deck. D02's flat sole runs from Z=-.332 to +.123.
+    var toe:=Vector3(.068,0.,-.090)
+    var ground:=pin*toe
+    var yield_to_lane:=S.edge(e,.323,.722)
+    pin.basis=Basis(Vector3.UP,lerpf(-1.096,-PI+.171,yield_to_lane))
+    pin.origin=ground-pin.basis*toe
+    return pin
+
+static func _turn_right_plant(e:float,old:Transform3D)->Transform3D:
+    # First support makes a smaller forefoot pivot as the left foot
+    # catches the turn. Its toe stays put until the weight has transferred.
+    var toe:=Vector3(-.028,0.,-.153)
+    var turn:=Basis(Vector3.UP,lerpf(-.11,-.728,S.edge(e,.197,.333)))
+    return Transform3D(turn,old*toe-turn*toe)
+
+static func _native_plant(elapsed:float,left:bool)->Transform3D:
+    return Transform3D(Basis(Vector3.UP,-PI+.11),sprint_pin(elapsed,left))
+
+static func flight_step(d:float,left:bool)->Transform3D:
+    var first:=turn_first_contact()
+    var e:=turn_clock(d)
+    var h:=CYCLE*.5
+    var first_epoch:=first_escape_contact()
+    var origin:=retreat_destination()
+    var old:=_station(origin,0.,left,.237,.12)
+    # Protect the short take-off from the old HighKnee transition. Each
+    # new transfer arrives at the exact corresponding native world pin.
+    if left:
+        if e<TURN_LEFT_SEAT:
+            return _turn_swing(old,_turn_left_plant(TURN_LEFT_SEAT,origin),e,.054,TURN_LEFT_SEAT,Vector3(-.054,0.,-.026),.075)
+        var push:=_turn_left_plant(minf(e,.749),origin)
+        var l1:=_native_plant(first_epoch+h,true)
+        if e<first+h:return _turn_swing(push,l1,e,.749,first+h,Vector3(.075,0.,-.015),.136)
+        var l2:=_native_plant(first_epoch+3.*h,true)
+        if e<first+3.*h:return _turn_swing(l1,l2,e,first+h+.129,first+3.*h,Vector3(.035,0.,0.),.151)
+        var l3:=_native_plant(first_epoch+5.*h,true)
+        if e<first+5.*h:return _turn_swing(l2,l3,e,first+3.*h+.110,first+5.*h,Vector3(.022,0.,0.),.185)
+    else:
+        var r1:=_native_plant(first_epoch,false)
+        if e<.333:return _turn_right_plant(e,old)
+        if e<first:return _turn_swing(_turn_right_plant(.333,old),r1,e,.333,first,Vector3(-.108,0.,.241),.105)
+        var r2:=_native_plant(first_epoch+2.*h,false)
+        if e<first+2.*h:return _turn_swing(r1,r2,e,first+.207,first+2.*h,Vector3(-.033,0.,0.),.149)
+        var r3:=_native_plant(first_epoch+4.*h,false)
+        if e<first+4.*h:return _turn_swing(r2,r3,e,first+2.*h+.114,first+4.*h,Vector3(-.022,0.,0.),.178)
+        var r4:=_native_plant(first_epoch+6.*h,false)
+        if e<first+6.*h:return _turn_swing(r3,r4,e,first+4.*h+.105,first+6.*h,Vector3(-.018,0.,0.),.205)
+    return _run_boot(d,left)
 
 # One continuous acceleration: leave the sliding panel under load, then
 # kick into the run. Pass the iron at peak speed; brake only in front of R05.
@@ -348,7 +416,7 @@ static func player(t: float) -> Vector3:
         return Vector3(-2.08,0,2.25).lerp(Vector3(-1,0,2.422)+FOUND,progress)+Vector3.BACK*.966*sin(PI*progress)
     if t < 28: return _travel(t,25,27.83,Vector3(-1.5,0,-8.25),Vector3(-1.5,0,-10.97))
     if t < 35: return Vector3(-1.5,0,-10.97)+Vector3(.2,0,.19)*S.edge(t,30.6,32.1)
-    if t < S.remap(RUN_START): return retreat(t)
+    if t < S.remap(ESCAPE_CUE):return retreat(t)
     if t < 63.95:return _chase(t)
     if S.remap(t,true)<62.97:return entry_path(S.remap(t,true))
     if S.remap(t,true)<70.04:return threshold_pose(S.remap(t,true)).origin
@@ -374,7 +442,7 @@ static func player(t: float) -> Vector3:
     if t < 78.63:return _travel(t,77.53,78.63,BRACE,PEEK)
     if t < 80.69:return PEEK
     if t < S.END:return PEEK.lerp(IDLE,S.stride(t,80.69,82.70,.21))
-    return _travel(t,89.63,93.45,IDLE,S.REUNION)
+    return S.REUNION if t>=93.50 else IDLE
 
 static func heading(t: float) -> float:
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("."),t).basis.get_euler().y
@@ -397,7 +465,7 @@ static func heading(t: float) -> float:
     if t < 79.37:
         return -.05*(1.-S.edge(t,71.,71.84))-.078*S.hold(t,72.46,73.05,73.35,73.79)-.19*S.hold(t,74.58,75.02,77.53,78.37)-.36*S.hold(t,75.64,76.18,77.53,78.37)
     if t < 89:return 0.
-    return -2.8*S.edge(t,89.11,90.01) + 1.11*S.edge(t,92.88,93.69)
+    return -2.8*S.edge(t,89.11,90.01)+1.11*S.edge(t,92.88,93.69)
 
 # in, out, travelled metres, complete cycles, boot lift, native bank mix.
 # A fixed-speed V107 sprint produced 70 cm foot lifts at a limp. Distances
@@ -407,20 +475,14 @@ const PATHS := [
     [.3,5.1,2.9,3,.112,.27], [8.62,10.48,2.23,2,.177,.57],
     [14.7,17.36,3.78,4,.114,.38],
     [70.55,71.51,1.295,1,.165,.58], [71.51,72.55,.7254+RUNOUT,8,.323,.82,.285],
-    [72.55,75.02,4.6714+SPRINT,4,.374,.92,.28], [75.81,S.JUMP_START,.1952,1,.060,.46],
-    [89.63,93.45,1.45,2,.102,.3]
+    [72.55,75.02,4.6714+SPRINT,4,.374,.92,.28], [75.81,S.JUMP_START,.1952,1,.060,.46]
 ]
 # Start and finish each move *inside* double support, including the
 # trailing boot. The sound editor uses the same landing phase.
 const SUPPORT := .515
 const LEFT_START := .013
 
-static func span(t:float,route:RefCounted=null)->Array:
-    if route!=null:
-        if t<89.69 or t>=93.38 or route.distance<.001:return []
-        var reach:float=route.distance
-        var rush:=smoothstep(3.4,12.,reach)
-        return [89.69,93.38,reach,maxi(1,ceili(reach/lerpf(1.10,1.51,rush))),lerpf(.11,.24,rush),lerpf(.3,.68,rush)]
+static func span(t:float)->Array:
     # The cut can remap to 63.94999999999 on a direct seek.
     if absf(t-63.95)<1e-8:t=63.95
     for row in PATHS:
@@ -498,20 +560,17 @@ static func _stance(t:float,left:bool,route:RefCounted,wait:Transform3D)->Transf
     if t<77.65:return _station(BRACE,-.52,left,.234,.243)
     if t<82.:return _station(BRACE,0.,left,.16,.327)
     if t<89.5:return wait
-    if t<92.:
-        var start:Transform3D=route.transform_at(89.77,0.) if route else Transform3D(Basis(Vector3.UP,-2.8),IDLE)
-        return _station(start.origin,start.basis.get_euler().y,left,.265,.21)
-    return _station(S.REUNION,-1.69,left,.16,.268)
+    if t>=93.38:return _station(S.REUNION,-1.69,left,.16,.268)
+    var start:Transform3D=route.transform_at(89.69) if route else Transform3D(Basis(Vector3.UP,heading(89.69)),IDLE)
+    return _station(start.origin,start.basis.get_euler().y,left,.265,.21)
 
 static func _pin(row:Array,m:float,left:bool,route:RefCounted,wait:Transform3D)->Transform3D:
     var length:float=row[2]
     var period:=length/float(row[3])
     if m<.3*period:return _stance(row[0],left,route,wait)
-    if m>length-.3*period:
-        if float(row[0])>89.:return _braking_foot(route,left)
-        return _stance(row[1],left,route,wait)
-    var time:=at_distance(row,m,.34 if route else .36)
-    var frame:Transform3D=route.transform_at(time,m) if route else Transform3D(Basis(Vector3.UP,heading(time)),player(time))
+    if m>length-.3*period:return _stance(row[1],left,route,wait)
+    var time:=at_distance(row,m)
+    var frame:=Transform3D(Basis(Vector3.UP,heading(time)),player(time))
     if row[0]==54.:frame=Transform3D(Basis(Vector3.UP,-(PI-.11)-.299*S.edge(time,63.97,64.57)),_chase(time))
     var lateral:=-.193 if left else .193
     if row.size()>6:lateral*=1.26 if row[0]>=72.55 and row[0]<75.02 else (1.15 if row[0]==71.51 else .82)
@@ -520,28 +579,6 @@ static func _pin(row:Array,m:float,left:bool,route:RefCounted,wait:Transform3D)-
     # This offset is keyed once at placement, not added per pose.
     if float(row[0])==72.55 and not left and pin.z>4.98 and pin.z<5.10:pin.z+=.345
     return Transform3D(frame.basis*Basis(Vector3.UP,.045 if left else -.06),pin)
-
-# The return can approach CRATE from the far side of the machine. Do not
-# place a rear boot beyond the destination before the torso has turned.
-# Turn across that boot, settle the leading foot, then bring the rear one in.
-static func _braking_foot(route:RefCounted,left:bool)->Transform3D:
-    var row:Array=span(91.,route)
-    if row.is_empty():return _station(S.REUNION,-1.69,left,.16,.268)
-    var upper:float=row[2]
-    var m:=upper*(1.-.5/float(row[3]))
-    var t:=at_distance(row,m,.34 if route else .36)
-    var frame:Transform3D=route.transform_at(t,m) if route else Transform3D(Basis(Vector3.UP,heading(t)),player(t))
-    var angle:=absf(angle_difference(frame.basis.get_euler().y,-1.69))
-    var brace:=smoothstep(.94,2.,angle)
-    if left:
-        var front:=_station(S.REUNION,-1.69,true,.16+.18*brace)
-        front.origin-=Basis(Vector3.UP,-1.69).x*(.06*brace)
-        return front
-    var offset:Vector3=frame*Vector3(.166,0.,0.)
-    var final:=_station(S.REUNION,-1.69,false,.16,.268)
-    var turn:Basis=frame.basis.slerp(final.basis,.55)
-    var point:=offset.lerp(S.REUNION+Basis(Vector3.UP,-1.69)*Vector3(.166,0.,0.),.5)
-    return Transform3D(turn,point+turn.x*(.062+.062*brace))
 
 static func _transfer(a:Transform3D,b:Transform3D,u:float,lift:float)->Transform3D:
     if u<=0.:return a
@@ -675,17 +712,14 @@ static func rest_frame(t:float,left:bool,route:RefCounted,wait:Transform3D)->Tra
         if t<81.39:return _transfer(c,r1,(t-81.01)/.38,.081)
         return _transfer(r1,wait,(t-81.815)/.415,.080)
     if t<=89.05:return route.actor*wait if route else wait
-    if t>=93.38:
-        var last:=_stance(93.45,left,route,wait)
-        if t>=94.15:return last
-        var prior:=_braking_foot(route,left)
-        if prior.origin.distance_squared_to(last.origin)<.00001:return last
-        return _transfer(prior,last,(t-93.76)/.39 if left else (t-93.38)/.38,.065)
+    if t>=93.38:return _stance(t,left,route,wait)
+    # Only the pre-cut turn uses these soles. After 13R the authored
+    # contact tracks in ReunionRun own the actor, not this walk sampler.
     var first:Transform3D=route.actor*wait if route else wait
     first.origin.y=0.
     var last:=_stance(89.69,left,route,wait)
     var initial_yaw:float=route.actor.basis.get_euler().y if route else 0.
-    var final_yaw:float=route.transform_at(89.77,0.).basis.get_euler().y if route else -2.8
+    var final_yaw:float=route.transform_at(89.69).basis.get_euler().y if route else heading(89.69)
     var turn:=angle_difference(initial_yaw,final_yaw)
     var lead:bool=left==(turn>0.)
     if absf(turn)<1.38:return _shift(t,89.05,89.63,lead,first,last,.09)
@@ -704,7 +738,6 @@ static func preload_step(t:float)->float:
     crouch+=.085*S.hold(t,64.69,64.93,65.06,65.31)
     crouch+=.036*S.hold(t,70.78,71.09,71.24,71.43)
     crouch+=.037*S.hold(t,89.07,89.32,89.73,90.03)
-    crouch+=.036*S.hold(t,92.55,92.83,93.31,93.57)
     return crouch
 
 static func crate(t: float) -> Vector3:
@@ -720,24 +753,14 @@ static func crate(t: float) -> Vector3:
     if t < 35: return Vector3(.10,0,-11.19) + Vector3(-.712,0,.082)*S.hold(t,27.82,28.92,30.37,31.88) + Vector3(-.34,0,.32)*S.edge(t,30.50,31.88)
     if t < S.remap(RUN_START):return Pursuit.before_dash(S.remap(t,true))
     if t < Pursuit.HIT:return escape_crate(S.remap(t,true))
-    if t < 69.61:return Pursuit.creep(t)
+    if t < S.remap(Pursuit.PICKUP_CUE):return Pursuit.creep(t)
     return HOME
 
 static func crate_origin_before_escape()->Vector3:
-    return Pursuit.before_dash(RUN_START)
+    return Pursuit.drive_origin()
 
 static func escape_crate(d:float)->Vector3:
-    var clock:=flee_time(d)-flee_launch()
-    var duration:=flee_time(S.remap(62.88,true))-flee_launch()
-    var z:=S.stride(clock,.18,duration,.14)
-    var start:=crate_origin_before_escape()
-    var path:=start.lerp(HOME,z)
-    # Preserve the established lane until the fixed camera is behind.
-    # Merge toward the later mark across the subsequent chase, not here.
-    path.x=lerpf(start.x,HOME.x,S.edge(clock,3.04,duration))
-    path.x+=.085*S.hold(clock,1.68,2.625,3.04,4.29)
-    path.z+=.487*S.hold(clock,.456,1.92,2.91,5.64)
-    return Pursuit.last_dash(S.remap(d),path)
+    return Pursuit.drive(d)
 
 static func crate_heading(t: float) -> float:
     if Beats.among_scraps(t):return lerpf(1.57079633,TAU-1.360,Beats.signal_key(3,t).z)
@@ -753,7 +776,7 @@ static func crate_heading(t: float) -> float:
     if t < 25: return PI-.06-.25*S.hold(t,16.5,17.15,17.55,18.2)
     if 31.14<=t and t<35.:return lerpf(1.70,Beats.BACK_ROT,Beats.prop(NodePath("TurnBack"),t).y)
     if t < 35: return 1.84*S.edge(t,27.,28.33)-.51*S.edge(t,30.8,31.88)
-    if t<60.65:return Pursuit.seen_heading(S.remap(t,true))
+    if t<S.remap(50.770):return Pursuit.seen_heading(S.remap(t,true))
     if t<68.41:return Pursuit.skid_heading(t)
     return PI + .22*S.hold(t,61.82,62.95,94.76,96.24) - 1.51*S.edge(t,94.82,96.42)
 
@@ -989,8 +1012,10 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         var run:Vector3=_chase(t)
         var catch:=S.edge(t,54.,57.20)
         eye=Vector3(.690,1.065,run.z+5.66-.21*catch)
-        aim=Vector3(-.675+.188*catch,.924,run.z-.052)
-        fov=58.+1.*catch
+        # Keep the two runners readable after R2 clears the falling offcuts.
+        # The same dolly remains; the preceding fixed roof camera is unchanged.
+        aim=Vector3(-.105+.188*catch,.924,run.z-.052)
+        fov=64.+1.*catch
     if key[2] == "11A2":
         # Same fixed frame for the last part of the fall, the first tread
         # contact, and the delayed head/arm drop; no following camera motion.
@@ -1041,7 +1066,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         var bump:=Vector3(.009*sin(beat*.87),.024*cos(beat),.0004*sin(beat*.58))*pulse
         eye+=bump
         aim+=bump*(.45 if key[2]=="05B" else .33)
-    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2"]
+    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
     if not fixed_pod:
         eye+=tremor
         aim+=tremor*.24

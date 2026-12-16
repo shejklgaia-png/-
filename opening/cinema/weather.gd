@@ -5,6 +5,7 @@ extends Node
 const Score = preload("res://opening/cinema/score.gd")
 const Order = preload("res://scripts/render_order_policy.gd")
 const Rain = preload("res://opening/cinema/rain.gdshader")
+const SurfaceAge = preload("res://opening/environment/film_weathering.gd")
 const BED := "res://opening/cinema/audio/rain.res"
 const BREAK_SECONDS := 4.05
 const STOP_SECONDS := .78
@@ -16,6 +17,7 @@ var bed: AudioStreamPlayer
 var _drops: MultiMeshInstance3D
 var _paint: ShaderMaterial
 var _apron: ShaderMaterial
+var _surface_age := SurfaceAge.new()
 var _art: Node
 var _battle: Node
 var _shelter: Node3D
@@ -30,6 +32,7 @@ func setup(art: Node, stage: Node3D, muted: bool) -> void:
     process_priority = 3
     set_process(false)
     _art = art
+    _surface_age.setup(art,stage)
     _shelter = art.get("refuge") as Node3D
     if _art._owned_env:
         # Only the film's own soft sky changes. No oversized radiance
@@ -165,6 +168,7 @@ func _look(t: float, film: bool) -> void:
     # One orthogonal shadow map only on the film side of the cut. No
     # project-wide toggle or new light, and no change to gameplay weather.
     var sunny := film and c>=.9999
+    _surface_age.state(c,grade,sunny)
     var sky_changed := absf(_sky_state-c) > .00001 or (c != _sky_state and c in [0.,1.])
     if _art._owned_key:
         var sun := _art.key as DirectionalLight3D

@@ -1,5 +1,6 @@
 ## Deterministic contact choreography for the opening's prop and repair inserts.
 extends RefCounted
+const ReunionRun=preload("res://opening/cinema/reunion_run.gd")
 const S=preload("res://opening/cinema/score.gd")
 # Shot 04D + E share one monotone film clock. No release events:
 # a direct seek, rewind and replay evaluate identical prop ownership.
@@ -287,8 +288,11 @@ const DWELL := [
     [28.,28.69,1.94], [28.69,28.79,.43], [28.79,29.27,1.04],
     [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.28],
     [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,31.431,1.12],[31.431,31.55,3.71],
-    [31.55,31.93,1.35], [31.93,32.35,1.13], [32.35,32.44,1.02],
-    [32.44,32.88,1.05], [32.88,32.91,.18], [32.91,33.15,.95],
+    [31.55,31.93,1.35], [31.93,32.35,1.13],
+    # The two angle changes elide the change of stance and the return to
+    # the tool. Never elide the grip, pressure, seat or visible withdrawal.
+    [32.35,32.495,0.], [32.495,32.726,2.16], [32.726,32.835,0.],
+    [32.835,32.88,.170], [32.88,32.91,.18], [32.91,33.15,.95],
     [33.15,33.57,1.32], [33.57,33.85,.56],
     [33.85,34.00,.47], [34.,RELEASE,.34], [RELEASE,34.38,.75],[34.38,34.59,1.35866666666667],[34.59,WALK_IN,.47],
     [WALK_IN,35.,WALK_SEC],
@@ -325,10 +329,14 @@ const DWELL := [
     [87.94,88.78,1.37],
     # Guard, collector's decision, exit, decaying offscreen vibration.
     [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
-    # Four seconds alone. Do not compress the release or the walk back.
-    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[92.55,93.92,2.774],[93.92,94.44,2.724],
-    # Ellipsis to the scrap cradle: sink, catch the weight, take it home.
-    [94.440000000,94.593000000,0.756744604316560],[94.593000000,94.618000000,0.470000000000000],[94.618000000,94.656754514,0.470000000000000],[94.656754514,94.687557388,0.610000000000000],[94.687557388,94.704000000,0.360000000000000],[94.704000000,94.718000000,0.069244604316595],[94.718000000,94.723000000,0.033382701421773],[94.723000000,94.737694624,0.390000000000000],[94.737694624,94.738005370,0.530000000000000],[94.738005370,94.795000000,0.670000000000000],[94.795000000,94.799000000,0.430000000000000],[94.799000000,94.824000000,0.550000000000000],[94.824000000,94.848000000,0.550000000000000],[94.848000000,94.865000000,0.280000000000000],[94.865000000,94.931000000,0.670000000000000],[94.931000000,95.140000000,0.611646919431289],[95.14,95.73,1.678],[95.73,96.84,4.713],[96.84,97.,.92]
+    # Four seconds alone. Do not compress the release. Cut to the running take.
+    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.44,2.724],
+    # Last tread settles, then a deliberate pickup → lift → thread → cinch.
+    # All board and dock transforms remain on the authored story clock.
+    [94.440,94.602,.980],[94.602,94.625,.475],[94.625,94.682,.995],
+    [94.682,94.706,.385],[94.706,94.752,.920],[94.752,94.792,.678],
+    [94.792,94.823,.485],[94.823,94.848,.355],
+    [94.848000000,94.865000000,0.280000000000000],[94.865000000,94.931000000,0.670000000000000],[94.931000000,95.140000000,0.611646919431289],[95.14,95.73,1.678],[95.73,96.84,4.713],[96.84,97.,.92]
 ]
 
 static func pace_time(authored:float)->float:
@@ -347,6 +355,6 @@ static func pace_source(elapsed:float)->float:
         var b:float=row[1]
         var real:float=row[2]
         if elapsed<=a+drift:return elapsed-drift
-        if elapsed<b+drift+real-(b-a):return lerpf(a,b,(elapsed-a-drift)/real)
+        if real>0. and elapsed<b+drift+real-(b-a):return lerpf(a,b,(elapsed-a-drift)/real)
         drift+=real-(b-a)
     return elapsed-drift

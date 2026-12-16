@@ -3,6 +3,7 @@
 extends Node
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const Foley = preload("res://opening/audio/foley.gd")
+const ReunionRun = preload("res://opening/cinema/reunion_run.gd")
 const RATE := 16000
 const SOUNDS := {"bell":2.9,"bow":3.81,"arc":.72,"scan":.73,"roll":2.31,"thud":1.05,"chip":.36,"step":.4,"wind":3.0,"vent":.552}
 const STREAM_ROOT := "res://opening/cinema/audio/"
@@ -58,13 +59,11 @@ const S=preload("res://opening/cinema/score.gd")
 var screen_cues:=[]
 var footfalls:=[]
 
-static func step_cues(route:RefCounted=null)->Array:
+static func step_cues()->Array:
     var result:=[]
-    for authored in B.PATHS:
-        if float(authored[0])==63.95:continue # replaced by the real entry foot pins
-        var returning:bool=authored[0]>89. and route!=null
-        var row:Array=B.span(91.,route) if returning else authored
-        if row.is_empty():continue
+    for row:Array in B.PATHS:
+        if float(row[0])==63.95:continue # replaced by the real entry foot pins
+        if float(row[0])>=S.END:continue # post-battle run has its own measured contacts
         var period:=float(row[2])/float(row[3])
         for n in int(row[3])*2:
             # Right, then left. Phase zero is the end of the transfer arc.
@@ -73,14 +72,15 @@ static func step_cues(route:RefCounted=null)->Array:
             var sprint:bool=row.size()>6
             if sprint:
                 distance=(.5+.5*n-.5*float(row[6]))*period
-            var time:=B.at_distance(row,distance,.34 if returning else .36)
+            var time:=B.at_distance(row,distance,.36)
             if row[0]==54. and time>=63.95:continue
             var power:=smoothstep(.1,.225,float(row[4]))
             var pitch:=.875 if right else 1.
             if not right and time<29.5:pitch=.79
-            if time>89.:
-                time=lerpf(92.55,93.92,clampf(inverse_lerp(89.69,93.50,time),0.,1.))
             result.append([S.remap(time,true),"step",pitch,lerpf(-14.,-9.5,power)])
+    # Fixed cinematic foot placements, shared by editor and after-battle replay.
+    for contact:Array in ReunionRun.FOOTFALLS:
+        result.append([contact[0],"step",contact[1],contact[2],contact[3]])
     for n in 9:
         result.append([95.73+1.11*(.435+.517*n)/4.713,"step",.884 if n%2==0 else .937,-15.-1.241*n])
     for path:NodePath in [NodePath("LeftPin"),NodePath("RightPin")]:
@@ -89,10 +89,16 @@ static func step_cues(route:RefCounted=null)->Array:
             var at:=B.LEAVE.track_get_key_time(track,j)-BeatTime.THROW_SEC
             if at>=BeatTime.WALK_SEC-.01:continue
             result.append([BeatTime.walk_source(at),"step",.92 if str(path)=="LeftPin" else 1.03,lerpf(-16.,-21.,at/BeatTime.WALK_SEC)])
-    var first_flight_foot:=ceili((B.flee_launch()+.078)/(B.CYCLE*.5))
+    # Shared with the planted left turn and the following native run pins.
+    var turn_contact:=BeatTime.pace_source(BeatTime.pace_time(B.ESCAPE_CUE)+B.TURN_LEFT_SEAT)
+    result.append([turn_contact,"step",.952,-21.,"walk"])
+    var first_flight_foot:=roundi(B.first_escape_contact()/(B.CYCLE*.5))
+    var turn_shot:=S.shot_index(B.ESCAPE_CUE)
     for j in range(first_flight_foot,4):
         var time:=B.flee_display(B.CYCLE*.5*j)
-        result.append([time,"step",.91 if j%2!=0 else 1.03,-17. if time>=59.84 and time<61.29 else -11.])
+        var cue:=[time,"step",.91 if j%2!=0 else 1.03,-17. if time>=59.84 and time<61.29 else -11.]
+        if S.shot_index(time)==turn_shot:cue.append("run")
+        result.append(cue)
     for side in [B.ENTRY_L,B.ENTRY_R]:
         var i:=0
         for contact:Array in side:
@@ -105,9 +111,6 @@ static func step_cues(route:RefCounted=null)->Array:
         return is_finite(t) and t>=0. and t<=S.OUT)
     result.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
     return result
-
-func set_return_path(route:RefCounted)->void:
-    if not muted:footfalls=step_cues(route)
 
 var muted := false
 var samples := {}
@@ -224,8 +227,15 @@ func setup(silent: bool=false) -> void:
 func _r01_take(cue: Array) -> Array:
     var t := float(cue[0])
     var id := str(cue[1])
-    if cue.size()>4: return [id,int(cue[4])]
     var key := roundi(t*1000.)
+    if cue.size()>4:
+        if id!="step": return [id,int(cue[4])]
+        # Spread timed gait takes even on a constant, divisible cadence.
+        var gait_key:=key+floori(float(key)/13.)
+        match str(cue[4]):
+            "run": return ["run",1+posmod(gait_key,5)]
+            "toe": return ["toe",1+posmod(gait_key,3)]
+            "walk": return ["walk",1+posmod(gait_key,4)]
     match id:
         "arc":
             if t<Beats.B_WELD:

@@ -6,7 +6,18 @@ const S=preload("res://opening/cinema/score.gd")
 const SHOE:="ShoeR00"
 const HUB:="RearWheelR"
 const BREAK_AT:=62.56
-const REAR_PHASE:=.12222224
+# Source clock for the continuous keeper take. No tread motion while
+# the hand is on it; the same shoe carries the keeper out of this shot.
+const REACH_IN:=32.35
+const TAKE_IN:=32.495
+const TAKE_OUT:=32.726
+const GRASP:=32.53
+const PRESS_START:=32.574
+const SEAT:=32.654
+const RELEASE:=32.704
+const REACH_OUT:=32.842
+const HANDLE:=Vector3(.0229,0.,.002)
+const REAR_PHASE:=.276
 const FACE:=Vector3(-.503,.144223,.37892)
 const LUG:=Vector3(-.541,.214,.424)
 const END:=Vector3(-.575,.145,.480)
@@ -25,6 +36,20 @@ var id_hub:=-1
 
 static func separation(t:float)->float:
     return S.edge(t,BREAK_AT,BREAK_AT+.19)
+
+static func shoe_frame(actor:Node3D)->Transform3D:
+    var rig:Skeleton3D=actor.get_meta("sera_crate_rig")
+    var shoe:Transform3D=(rig.global_transform*rig.get_bone_global_pose(rig.find_bone(SHOE))).orthonormalized()
+    return shoe.translated_local(Vector3(.1107,0.,0.))
+
+static func keeper_local(t:float)->Transform3D:
+    # Captive in the two guide ears, it can only slide along the axle.
+    var seat:=S.edge(t,PRESS_START,SEAT)
+    var gap:=.036*(1.-seat)
+    return Transform3D(Basis.IDENTITY,Vector3(.004+gap,0.,0.))
+
+static func handle_point(t:float,actor:Node3D)->Vector3:
+    return shoe_frame(actor)*keeper_local(t)*HANDLE
 
 func mount(a)->void:
     root=a._node("R2_FieldService_R")
@@ -50,14 +75,24 @@ func mount(a)->void:
     a._box(shell,Vector3(-.016,.040,.025),Vector3(.008,.019,.052),4,Vector3(.55,0.,0.))
     a._box(shell,Vector3(-.018,.011,.005),Vector3(.006,.014,.043),10,Vector3(.55,0.,0.))
     a._pipe(shell,Vector3(.008,0.,0.),Vector3(-.026,0.,0.),.024,10)
-    # Shoe face is 110.7 mm outboard of its bone, 53.6 x 82.4 mm.
-    # All additional metal stays between its two rolling boundaries.
-    a._box(lock_pin,Vector3(.003,0.,0.),Vector3(.006,.040,.065),8)
-    a._box(lock_pin,Vector3(.006,.0,.003),Vector3(.005,.012,.055),0,Vector3(.20,0.,0.))
-    a._box(fastener,Vector3(.005,.0,.0),Vector3(.008,.042,.047),11)
-    a._box(fastener,Vector3(.010,.0,.0),Vector3(.005,.018,.052),4,Vector3(-.34,0.,0.))
+    # A shoe plate, two bolt ears and the keeper remain separate. The
+    # outboard pocket is open, so the pin does not pass through solid mesh.
     for v:float in [-1.,1.]:
-        a._pipe(fastener,Vector3(.011,0.,v*.016),Vector3(.016,0.,v*.016),.010,10)
+        a._box(lock_pin,Vector3(.012,.0,v*.046),Vector3(.008,.044,.012),8)
+        a._box(lock_pin,Vector3(.014,.013,v*.046),Vector3(.007,.012,.014),2)
+        a._box(lock_pin,Vector3(.014,-.013,v*.046),Vector3(.007,.012,.014),2)
+    a._box(lock_pin,Vector3(.009,.026,0.),Vector3(.006,.008,.046),0)
+    a._box(fastener,Vector3(.006,.0,.0),Vector3(.008,.039,.041),11)
+    a._box(fastener,Vector3(.013,.0,.002),Vector3(.008,.018,.044),4,Vector3(-.095,0.,0.))
+    a._box(fastener,Vector3(.020,.0,.002),Vector3(.006,.018,.028),4)
+    for v:float in [-1.,1.]:
+        a._pipe(fastener,Vector3(.002,0.,v*.013),Vector3(.017,0.,v*.013),.010,10)
+    # Guide rails leave a narrow running clearance at each captive runner.
+    a._box(lock_pin,Vector3(.024,.0,.041),Vector3(.036,.009,.005),10)
+    a._box(lock_pin,Vector3(.024,.0,-.041),Vector3(.036,.009,.005),10)
+    # The keeper's two captive runners start between the rails, never clear of them.
+    for v:float in [-1.,1.]:
+        a._box(fastener,Vector3(.004,.0,v*.0347),Vector3(.012,.008,.006),8)
     for j in 2:
         for k in 10:
             lines.append(a._disc_at(root,Vector3.ZERO,Vector3.ONE,(16 if k==9 else (3 if j else 4)) if k%4!=1 else 0))
@@ -76,26 +111,33 @@ func sample(t:float,a)->void:
     var hub:Vector3=rig.global_transform*rig.get_bone_global_pose(id_hub).origin
     guard.global_transform=Transform3D(carrier.basis,hub+carrier.basis*Vector3(-.114,0.,0.))
     anchor_position=guard.to_global(LUG-FACE)
-    var shoe:Transform3D=(rig.global_transform*rig.get_bone_global_pose(id_shoe)).orthonormalized()
-    lock_pin.global_transform=shoe.translated_local(Vector3(.1107,0.,0.))
+    lock_pin.global_transform=shoe_frame(actor)
     shoe_position=lock_pin.global_position
-    var clamped:=S.edge(t,32.346,32.414)
     var open:=separation(t)
-    var engaged:=clamped*(1.-open)
-    fastener.position=Vector3(.004,.0,.0)
-    fastener.rotation.x=-.91*(1.-engaged)
+    var keeper:=keeper_local(t)
+    if t>=PRESS_START and t<SEAT:
+        var palm:Node3D=a.cast.bones.Hand_R
+        # Captive axial guide: the knuckle can press the keeper, but the
+        # part cannot follow the hand outward, roll or leave its shoe.
+        var knuckle:Vector3=lock_pin.to_local(palm.to_global(a.cast.KEEPER_GRIP))
+        keeper.origin.x=clampf(knuckle.x-HANDLE.x-.00065,.004,.040)
+    if open>0.:
+        keeper.basis=Basis(Vector3.RIGHT,-.91*open)
+    fastener.transform=keeper
     fastener.visible=t<BREAK_AT+.14
+    # The loom housing is not repaired by the one keeper. Its torn
+    # cover stays peeled back, with both real ends exposed before impact.
     shell.position=Vector3(-.036,.0,0.)
-    shell.rotation.x=-1.24*(1.-engaged)+.23*open
-    # Two separate loose strands, restrained only where the bridge sits.
-    # Once the latch gives way the free ends draw an arc past that lip.
+    shell.rotation.x=-1.24+.23*open
+    # The keeper never grips these strands. At impact the free ends
+    # are shaken out past the bearing lip; they were not welded together.
     for j in 2:
         var side:float=-1. if j==0 else 1.
         var start:=Vector3(-.538,.195,-.105+FACE.z)+Vector3(.0,.0,.009*side)
         var free:=Vector3(-.561,.183,.451).lerp(END,open)+Vector3(-.004,.011,.009)*side
         var u:=maxf(.0,t-BREAK_AT)
         free+=open*Vector3(-.021*sin(17.*u),.022*sin(20.*u),.036*sin(14.*u))*exp(-2.5*u)
-        var end:=free.lerp(LUG+Vector3(-.005,.014,.007*side),engaged)
+        var end:=free
         var prev:=start
         for k in 10:
             var v:=float(k+1)*.1

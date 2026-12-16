@@ -224,15 +224,16 @@ func _process(delta: float) -> void:
 func _sample(seconds: float, after: bool) -> void:
     var shot := B.camera(seconds,after,battle_camera,cut_offsets)
     playhead = seconds
-    var performance:=Journey.actor_time(seconds) if after else seconds
-    cast.sample(performance,after,_actual_outro,_reunion if _actual_outro and after else null,seconds)
-    var framing:Dictionary=shot
     var cut:String=S.SHOTS[int(shot.shot)][2]
-    if after and _actual_outro and _reunion!=null and cut in ["13A","13R"]:
-        framing=_reunion.frame(performance,cast.player.global_position,shot)
+    var performance:=Journey.actor_time(seconds) if after else seconds
+    var state:RefCounted=_reunion if _actual_outro and after and seconds<Journey.RUN_CUT else null
+    cast.sample(performance,after,_actual_outro,state,seconds)
+    var framing:Dictionary=shot
+    if after and _actual_outro and _reunion!=null and seconds<=S.END:
+        framing={"transform":_reunion.camera,"fov":_reunion.fov}
     camera.global_transform=framing.transform
     camera.fov=framing.fov
-    if after:journey.pose(seconds,cast,camera,cut)
+    if after:journey.pose(seconds,cast,camera,cut,_reunion if _actual_outro else null)
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
     weather.sample(seconds,after)
@@ -292,7 +293,6 @@ func play_after_battle(snapshot: Dictionary = {}) -> void:
     _reunion=Reunion.new()
     _reunion.configure(_return_from,cast)
     cast.prime_departure(_return_from.get("salvage",cast.salvage.global_transform),cast.player.global_position)
-    audio.set_return_path(_reunion)
     _actual_outro = true
     editing = false
     field_active = false

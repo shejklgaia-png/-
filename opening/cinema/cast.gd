@@ -2,6 +2,7 @@
 ## gait bank and CRATE R2 control rig as playback. Never save a preview loadout.
 extends RefCounted
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
+const TrackWork=preload("res://opening/cinema/field_repair.gd")
 const Stops = preload("res://opening/cinema/joint_limits.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
@@ -434,7 +435,11 @@ func _plant_entry(t:float)->void:
         if d>=B.RUN_START and d<62.344:
             var phase:=fposmod(B.flee_time(d)-(0. if side=="L" else B.CYCLE*.5),B.CYCLE)
             var lift:=S.hold(phase,.156,.211,.488,.565)*S.hold(d,B.RUN_START,51.026,62.113,62.231)
-            if side=="L":lift*=S.edge(B.flee_time(d)-B.flee_launch(),.626,.901)
+            # Re-enter the original high-knee shape at a touchdown,
+            # while its envelope is already zero. Do not cross-fade
+            # between two incompatible knee branches mid-swing.
+            var flights:=5 if side=="L" else 6
+            if B.flee_time(d)<B.first_escape_contact()+float(flights)*B.CYCLE*.5:lift=0.
             if lift>0.:
                 var guide:=B.FLEE.position_track_interpolate(B.FLEE.find_track(NodePath("HighKnee"),Animation.TYPE_POSITION_3D),phase)
                 thigh.quaternion=thigh.quaternion.slerp(Quaternion(Vector3.RIGHT,deg_to_rad(guide.x)),lift)
@@ -454,13 +459,20 @@ func _plant_entry(t:float)->void:
 
 func _plant_retreat(t:float)->void:
     var hip:=bones.Waist as Node3D
-    var seat:=lerpf(.546,.609,S.edge(S.remap(t,true),50.41,50.638))
+    var d:=S.remap(t,true)
+    var turning:=d>=B.ESCAPE_CUE
+    var e:=B.turn_clock(d)
+    var first:=B.turn_first_contact()
+    var into_run:=S.edge(e,first+1.17,first+1.44)
+    var seat:=lerpf(.546,.609,S.edge(d,50.41,50.638))
     var pins:Dictionary={}
+    var desired:Dictionary={}
     var hi:=.13
     var lo:=-.12
     for side:String in ["L","R"]:
-        var pin:=B.backstep(t,side=="L")
+        var pin:=B.flight_step(d,side=="L") if turning else B.backstep(t,side=="L")
         var ankle:=pin.origin.y
+        desired[side]=ankle+S.FLOOR
         pin.origin.y+=S.FLOOR-float(sole_offset[side])
         pins[side]=pin
         var shin:=bones["LowerLeg_"+side] as Node3D
@@ -472,33 +484,51 @@ func _plant_retreat(t:float)->void:
         var support:=1.-S.edge(ankle,.008,.078)
         var long:=shin.position.length()+boot.position.length()-.056
         hi=minf(hi,sqrt(maxf(.095,long*long-planar))-offset.y+.04*(1.-support))
-        lo=maxf(lo,sqrt(maxf(.078,seat*seat-planar))-offset.y)
+        var folded:=sqrt(maxf(.078,seat*seat-planar))-offset.y
+        lo=maxf(lo,folded if not turning else folded*support-.10*(1.-support))
+    # The loaded leg sets the height. Never raise the pelvis just because
+    # the other boot asked for a high or short placement during its swing.
     hip.position.y+=clampf(maxf(lo,minf(0.,hi)),-.13,.11)
-    for pass_id:int in 3:
+    var corrections:=4 if turning else 2
+    for pass_id:int in corrections+1:
         for chain:Array in rig.get("_leg_hinge_constraints"):
             if bool(chain[6]):continue
             var boot:Node3D=chain[5]
             var side:="L" if boot.name==&"Foot_L" else "R"
             var pin:Transform3D=pins[side]
+            if turning and float(desired[side])-S.FLOOR>.018:
+                # Keep a short free-boot request away from the folded
+                # D02 thigh singularity; don't alter a grounded contact.
+                var joint:Vector3=(chain[0] as Node3D).global_position
+                var delta:=joint-pin.origin
+                var planar:=delta.x*delta.x+delta.z*delta.z
+                var radius:=lerpf(.534,.585,S.edge(e,.661,.75))
+                radius=lerpf(radius,.364,into_run)
+                var depth:=sqrt(maxf(.078,radius*radius-planar))
+                pin.origin.y=minf(pin.origin.y,joint.y-depth)
             rig._fit_hinge_ankle_goal(chain,pin,Quaternion.IDENTITY,Quaternion(Vector3.RIGHT,-1.))
             Stops.leg(chain[0],chain[1])
             boot.global_basis=pin.basis
             Stops.euler(boot,Stops.ANKLE_MIN,Stops.ANKLE_MAX)
-        if pass_id<2:
+        if pass_id<corrections:
             var visible_sole:Dictionary=rig.equipment_handler.get_active_foot_heights()
             for side:String in pins:
                 var pin:Transform3D=pins[side]
-                var target:=B.backstep(t,side=="L").origin.y+S.FLOOR
+                var target:float=desired[side]
                 var error:float=target-float(visible_sole.get(side,target))-rig.global_position.y
-                pin.origin.y+=clampf(error,-.031,.031)
+                var limit:=.071 if turning else .031
+                # Same vertical correction at a settled support, but let
+                # the airborne edge already use the chase solver's lift.
+                var share:=1.-into_run*S.edge(target-S.FLOOR,.012,.055)
+                pin.origin.y+=clampf(error,-limit,limit)*share
                 pins[side]=pin
 
 func _plant(t:float,metres:float,span:Array,route:RefCounted)->void:
+    if route==null and t>=S.remap(47.095) and B.turn_clock(S.remap(t,true))<B.turn_first_contact()+B.CYCLE*2.53:
+        _plant_retreat(t)
+        return
     if route==null and B.entry_time(t):
         _plant_entry(t)
-        return
-    if route==null and t>=S.remap(47.095) and t<S.remap(50.638):
-        _plant_retreat(t)
         return
     var goals:={}
     var in_jump:=t>S.JUMP_START and t<S.JUMP_END
@@ -559,7 +589,9 @@ func _plant(t:float,metres:float,span:Array,route:RefCounted)->void:
         var clear_fold:=S.hold(display_time,61.43,61.67,70.42,70.78)
         var brace:=S.hold(display_time,62.82,63.04,64.04,64.33)
         var reach_floor:=lerpf(.55-.056*S.hold(t,9.5,10.46,14.22,14.85),.71-.094*brace,clear_fold)
-        var min_depth:=maxf(.34,sqrt(maxf(0.,reach_floor*reach_floor-delta.x*delta.x-delta.z*delta.z)))
+        var work:=_keeper_bend(t)
+        reach_floor=lerpf(reach_floor,.435,work)
+        var min_depth:=maxf(lerpf(.34,.295,work),sqrt(maxf(0.,reach_floor*reach_floor-delta.x*delta.x-delta.z*delta.z)))
         var raise:=maxf(0.,min_depth-delta.y)
         support_raise=maxf(support_raise,raise*(1.-smoothstep(.004,.125,lift)))
     if support_raise>0.:bones.Waist.position.y+=support_raise
@@ -755,6 +787,7 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
     var duck:=clampf(lower.x/.38,0.,1.)
     var cover:=S.hold(t,8.55,8.92,14.80,15.55)
     var meet:=0.
+    var track_bend:=_keeper_bend(t)
     var service := S.hold(t,31.11,32.19,34.99,35.24) if not Beats.among_scraps(t) else 0.
     var rest := S.hold(t,35.,36.96,42.8,44.7)
     var cycle:=moving.x*float(span[3])/float(span[2]) if not span.is_empty() else 0.
@@ -777,6 +810,19 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
     chest.rotation.x -= deg_to_rad(44.*lean+19.*duck+4.*fear+6.*limp+2.7*rest)*weight
     chest.rotation.y += deg_to_rad(17.-10.*gait-6.*service)*weight
     chest.rotation.z += deg_to_rad(5.*limp+2.*duck)*weight
+    if track_bend>0.:
+        var dip:=Vector3(-.248,-.243,-.398)
+        waist.position+=player.global_basis.orthonormalized().inverse()*dip*track_bend
+        var trunk:=bones.Torso as Node3D
+        var b:=trunk.global_basis.orthonormalized()
+        var lean_up:=Vector3(.15,.558,-.816).normalized()
+        var leaned:=Basis(Quaternion(b.y,lean_up))*b
+        trunk.global_basis=b.slerp(leaned,track_bend)
+        var shoulder_right:=Vector3(.84,-.352,.409).normalized()
+        var rib_up:=Vector3(.22,.435,-.874).slide(shoulder_right).normalized()
+        var rib_bend:=Basis(shoulder_right,rib_up,shoulder_right.cross(rib_up))
+        chest.global_basis=chest.global_basis.orthonormalized().slerp(rib_bend,track_bend)
+
     # Seat the shoulder over the table before the small push. Keep both
     # soles planted by feeding the load through the existing leg solve.
     var pass_weight:=0.
@@ -897,13 +943,17 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         _play_keys(DRIVE_CLIP,fposmod(cycle,1.)*DRIVE_CLIP.length,drive)
         neck.global_basis=gaze
     if t>=52.43 and t<58.:
-        var startle:=S.hold(display,50.628,50.649,50.685,50.748)
-        var recoil:=S.hold(display,50.645,50.670,50.690,50.737)
+        var e:=B.turn_clock(display)
+        var alert:=S.hold(e,-.025,.091,.132,.267)
+        var take_weight:=S.hold(e,.004,.145,.253,.351)
+        var push:=S.hold(e,.297,.475,.655,.932)
         var flight:=S.hold(display,50.703,50.84,54.2,55.4)
-        neck.rotation.x+=deg_to_rad(36.*startle+11.*recoil)
-        waist.position+=Vector3(0.,.014*startle-.064*recoil-.05*flight,.009*recoil)
-        chest.rotation.x+=deg_to_rad(20.*recoil-23.*flight)
-        upper.rotate_object_local(Vector3.BACK,.38*recoil+.14*flight*sin(TAU*cycle))
+        neck.rotation.x+=deg_to_rad(8.5*alert-5.*push)
+        waist.position+=Vector3(.011*take_weight,-.029*take_weight-.009*push-.05*flight,.022*push)
+        chest.rotation.x+=deg_to_rad(6.1*alert-7.8*push-23.*flight)
+        chest.rotation.y-=deg_to_rad(8.1*take_weight+3.9*push)
+        upper.rotate_object_local(Vector3.BACK,.105*alert+.17*push+.14*flight*sin(TAU*cycle))
+        upper.rotate_object_local(Vector3.UP,-.20*push)
     if t>=42.08 and t<=54.54:
         var level:=S.hold(t,42.08,42.56,53.4,54.54)
         var upright:=chest.global_basis.orthonormalized().get_euler()
@@ -1292,6 +1342,11 @@ func _survey(t:float)->void:
         var run:=S.edge(t,53.46,54.3)
         pitch+=deg_to_rad(4.+5.*listen+5.*notice+5.5*danger+6.*run)
         yaw+=deg_to_rad(-10.*notice-5.*danger-9.*S.hold(t,53.22,53.43,53.56,53.85))
+        # Leave the blue scanner on the threat. On the next cue the eye
+        # finds the open lane ahead of the feet taking the pivot.
+        var e:=B.turn_clock(S.remap(t,true))
+        yaw-=deg_to_rad(32.*S.hold(e,.014,.152,.235,.545))
+        pitch+=deg_to_rad(4.3*S.hold(e,.036,.153,.236,.422))
     var level:=Basis.from_euler(Vector3(pitch,yaw,0.))
     face.global_basis=face.global_basis.orthonormalized().slerp(level,engage+watch)
 
@@ -1844,9 +1899,9 @@ func _crate(t: float, after: bool) -> void:
         # Ground translation and tread phase come from the same world path.
         distance=B.crate_origin_before_escape().distance_to(partner.global_position)-2.701+quarter
     var phase := fposmod(distance/(Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE),1.)
-    if 31.16<=t and t<Beats.RELEASE:phase=.12222224
+    if 31.16<=t and t<Beats.RELEASE:phase=TrackWork.REAR_PHASE
     if Beats.RELEASE<=t and t<35.:
-        phase=fposmod(.12222224+Beats.back_root().distance_to(partner.global_position)/(Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE),1.)
+        phase=fposmod(TrackWork.REAR_PHASE+Beats.back_root().distance_to(partner.global_position)/(Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE),1.)
     phase=chase_drive.phase_for(self,t,phase)
     partner.set_meta("sera_crate_tread_phase",phase)
     if not chase_drive.seek_before_launch(self,S.remap(t,true),phase):
@@ -2268,17 +2323,57 @@ func _bench_attention(t:float)->void:
     head.global_basis=head.global_basis.orthonormalized().slerp(look,follow)
     Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
 
+# D02's leading knuckle, on the actual fingertip plate, not inside the fist.
+const KEEPER_GRIP:=Vector3(.24540,-.07214,-.07108)
+
+static func _keeper_bend(t:float)->float:
+    return S.hold(t,TrackWork.REACH_IN,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT)
+
+func _seat_keeper(t:float)->void:
+    var work:=_keeper_bend(t)
+    if work<=0.:return
+    var hand:=bones.Hand_R as Node3D
+    var in_view:=t>=TrackWork.TAKE_IN and t<=TrackWork.TAKE_OUT
+    var hold:=1. if in_view else S.hold(t,TrackWork.REACH_IN,TrackWork.TAKE_IN,TrackWork.TAKE_OUT,TrackWork.REACH_OUT)
+    var end:=TrackWork.handle_point(t,partner)
+    var axis:=TrackWork.shoe_frame(partner).basis.x
+    # The visible approach and withdrawal use the same constrained solve
+    # as the pressure stroke. Do not swap between two wrist solutions.
+    var search:=(axis*.051+Vector3.UP*.010)*(1.-S.edge(t,TrackWork.TAKE_IN,TrackWork.GRASP))
+    search+=(axis*.046+Vector3.UP*.014)*S.edge(t,TrackWork.RELEASE,TrackWork.TAKE_OUT)
+    var goal:=end+search+axis*.00065
+    var forward:=Vector3(.48,-.15,.72)
+    var pole:=Vector3(-.42,.23,-.91)
+    forward=forward.normalized()
+    var across:=Vector3.RIGHT.slide(forward).normalized()
+    var aim:=Basis(forward,across.cross(forward),across)
+    var wrist:=goal-aim*KEEPER_GRIP
+    _wrist(wrist,aim,pole,hold)
+    Stops.arm(bones)
+    if hold>=.999:
+        # Use the *limited* hand orientation for the grip point. Fitting
+        # just the wrist origin lets the keeper drift through the fingers.
+        for k in 15:
+            var error:=goal-hand.to_global(KEEPER_GRIP)
+            if error.length_squared()<.000000015:break
+            wrist+=error*.53
+            _wrist(wrist,aim,pole,1.)
+            Stops.arm(bones)
+    var visor:=bones.Head as Node3D
+    var look:=Basis.looking_at(end-visor.global_position,Vector3.UP)
+    visor.global_basis=visor.global_basis.orthonormalized().slerp(look,work*.60)
+    Stops.euler(visor,Stops.HEAD_MIN,Stops.HEAD_MAX)
+
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
     t=S.remap(t)
     film_from=route
     var movement:=B.pairing(t)
     if route!=null:
-        movement=route.movement(t)
-        player.global_transform=route.transform_at(t,movement.x)
+        player.global_transform=route.transform_at(t)
     else:
         player.global_transform=Transform3D(Basis(Vector3.UP,B.heading(t)),B.player(t))
-    var travel:=B.span(t,route)
+    var travel:=B.span(t)
     _restore_wait(movement,travel)
     var notice_actor_t:=_notice_actor_clock(t) if route==null else t
     _joint_pose(notice_actor_t,movement,1.-S.edge(t,79.6,82.84)+S.edge(t,89.06,90.37),travel,route)
@@ -2431,6 +2526,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     # Parent the prop on the final hand, after the private pose track.
     if t>=33.545 and t<34.684:_lower_iron(t)
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
+    if route==null and t>TrackWork.REACH_IN and t<TrackWork.REACH_OUT:_seat_keeper(t)
     # A fixed reverse looking over R2's shoulder. The visor stays just
     # behind the lens throughout the take, not inside the shell or arm.
     if t>=S.REAR_VIEW_BEGIN and t<S.REAR_VIEW_END:

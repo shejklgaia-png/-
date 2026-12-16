@@ -1692,12 +1692,15 @@ func _dust(t: float) -> void:
 
 func sample(t: float,after: bool) -> void:
     var display:=t
+    var cut:String=S.SHOTS[S.shot_index(display,after)][2]
     t=S.remap(t)
     set_meta(&"cinema_clock",t)
     pieces.visible=true
     verge.visible=t<25.
     refuge.visible=display>=61.29 and display<75.
-    _stage_bay(refuge.visible)
+    # The two background flats must not jump back when the pod leaves
+    # the shot. Restore the yard on the existing cut after the run-out.
+    _stage_bay(refuge.visible or cut=="10D")
     # The original steel offcut now belongs to the pile. It is not
     # dropped from an unrelated overhead point in the middle of a cut.
     pursuit_stage.bank(self,t)
@@ -1708,7 +1711,9 @@ func sample(t: float,after: bool) -> void:
         # The outside ribs are caught by the approaching apron before the
         # swept body reaches the old roof mark, not after it overlays them.
         _bend_roof(B.roof_age(t))
-    wreck.visible=t>=54. and t<62.5
+    # The roadside wreckage is already there when the follow camera cuts
+    # in; its old actor-clock gate showed it partway through the same shot.
+    wreck.visible=(t>=54. or cut=="07D") and t<62.5
     rail.visible=false
     _box_story(t)
     # Seven real skinned links, never a second dummy track or painted front hub.

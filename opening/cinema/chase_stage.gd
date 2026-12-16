@@ -90,7 +90,8 @@ func _bank(a)->void:
     cap=a._node("R313_BuckledLip",pile)
     a._box(cap,Vector3(.146,.015,.066),Vector3(.222,.067,.052),8,Vector3(.0,-.394,.0))
     a._box(cap,Vector3(.073,-.006,.024),Vector3(.061,.067,.048),14,Vector3(0.,-.13,.0))
-    a._box(cap,Vector3(.03638,-.022,.002),Vector3(.032,.017,.014),10)
+    # Match the seated keeper nose; offset the tip only, not the scrap bank.
+    a._box(cap,Vector3(.04419,-.022,.002),Vector3(.032,.017,.014),10)
     a._batch_practicals(cap)
     chip=a._node("R313_BrokenRim")
     a._box(chip,Vector3.ZERO,Vector3(.041,.022,.052),0,Vector3(.0,.149,.19))

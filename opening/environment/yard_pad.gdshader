@@ -79,10 +79,26 @@ void fragment() {
     base *= 1. - .212*visible*corner_x*corner_y*remnants;
     base *= mix(.88,1.06,field);
     base *= mix(vec3(.72,.78,.86),vec3(1.),1.-smoothstep(11.,27.,radial));
-    base *= texture(yard_contact,p/64.+.5).r;
+    float contact = texture(yard_contact,p/64.+.5).r;
+    base *= contact;
+    // Settled iron runoff belongs to the bottom of the rail, below gaps
+    // and the fixed wreck footprints. Keep the slab surface readable.
+    // Interrupted deposits that bleed out of low rail pockets, not a
+    // constant-width painted track parallel to the safety marking.
+    float bank = dust(p*vec2(3.11,1.26)+vec2(1.37,2.72));
+    float pocket = dust(p*vec2(.81,.96)+vec2(3.84,7.61));
+    float curb = stroke(abs(track)-mix(.20,.38,bank),mix(.032,.174,pocket),px.x);
+    float irregular = smoothstep(.23,.79,.54*bank+.46*pocket);
+    float fall = smoothstep(.26,.64,.49*sand+.31*field+.20*irregular);
+    float soak = clamp(.49*curb*irregular*fall+.20*seam*fall+.76*(1.-contact)*dirt,0.,.55);
+    base = mix(base,vec3(.296,.232,.177)*(.85+.24*field),soak);
+    // Multiple passes from tracks are along their path, not uniform grit.
+    float scrape = stroke(abs(track)-.33,.019+field*.014,px.x)*visible;
+    float broken_streak = smoothstep(.59,.83,dust(p*vec2(8.5,.72)));
+    base += vec3(.080,.068,.055)*scrape*broken_streak;
     // Uneven wet steel. Reuse the existing fields; preserve seams and
     // boundary paint. No second pass, reflection buffer or texture fetch.
-    float pool = smoothstep(.46,.68,.55*field+.45*sand);
+    float pool = smoothstep(.45,.72,.48*field+.38*sand + .20*soak + .21*(1.-contact));
     float water = yard_wetness*(.25+.75*pool);
     float grazing = clamp(1.-dot(VIEW,NORMAL),0.,1.);
     base *= mix(vec3(1.),vec3(.52,.64,.75),water);

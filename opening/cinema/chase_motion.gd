@@ -11,6 +11,22 @@ const EXTRA := 1.44
 const REAR_PHASE := .12222224
 const CATCH := Vector3(1.595,0.,1.016)
 const SCRAPE_YAW := -.247
+const DRIVE_CUE := 50.715
+const PICKUP_CUE := 68.25
+# The same 09A impact marker remains at the repaired right-rear keeper.
+# These are only distance and pace keys, never separate lateral keys.
+# [normalized displayed time, fraction of straight distance, slope].
+const DRIVE_XZ := [
+    [.021747,0.,0.],
+    [.097409,.078,1.35],
+    [.175341,.200,1.39],
+    [.395856,.695,.90],
+    [.662736,.814,.52],
+    [.792075,.874,.500],
+    [.900967,.925,.70],
+    [.987837,.99053,.820],
+    [1.,1.,.775],
+]
 # Split the first recognition into gaze, a sideways chassis, and a
 # permission to move only after the recycler finishes the outer box.
 const WAIT_HEADING := PI-.074
@@ -63,7 +79,7 @@ static func seen_heading(d:float)->float:
     # The root follows the already turned visor, not the reverse.
     var profile:=lerpf(WAIT_HEADING,PROFILE_HEADING,S.edge(d,41.892,42.557))
     var brace:=lerpf(profile,THREAT_HEADING,S.edge(at,CRATE_RESULT_END+.018,3.765))
-    return lerpf(brace,PI,S.edge(d,50.650,50.770))
+    return lerpf(brace,drive_yaw(),S.edge(d,50.650,50.770))
 
 static func before_dash(d:float)->Vector3:
     var at:=scan_clock(d)
@@ -73,35 +89,46 @@ static func before_dash(d:float)->Vector3:
     give+=2.317*S.stride(at,4.395,6.775,.323)
     return Vector3(.32-.102*S.edge(at,4.018,6.56),0.,-11.12+give)
 
-static func skid_heading(t:float)->float:
-    var swing:=.328*S.edge(t,60.65,61.819)
-    swing=lerpf(swing,SCRAPE_YAW,S.edge(t,62.106,HIT))
-    swing+=.184*S.edge(t,HIT,HIT+.13)
-    swing+=.283*S.edge(t,HIT+.21,68.41)
-    return PI+swing
+static func drive_origin()->Vector3:
+    return before_dash(DRIVE_CUE)
 
-static func last_dash(t:float,original:Vector3)->Vector3:
-    if t<57.2:return original
-    if t>=HIT:return creep(t)
-    var launch:=61.021
-    if t<launch:
-        # Hang back, then cut diagonally to avoid the bank. The tail,
-        # not the bumper, swings out across the exposed bent end.
-        var retreat:=S.edge(t,57.2,launch)
-        return original-Vector3(.44,0.,.941)*retreat
-    var progress:=clampf(inverse_lerp(launch,HIT,t),0.,1.)
-    var z:=1.44547*(.391*progress+.609*progress*progress)
-    var x:=.59356*(.271*progress+.729*S.edge(progress,.107,.932))
-    return CATCH+Vector3(x-.59356,0.,z-1.44547)
+static func drive_yaw()->float:
+    var line:=CATCH-drive_origin()
+    return PI+atan2(line.x,line.z)
+
+static func _drive_ratio(u:float)->float:
+    if u<=DRIVE_XZ[0][0]:return 0.
+    for i:int in range(1,DRIVE_XZ.size()):
+        var a:Array=DRIVE_XZ[i-1]
+        var b:Array=DRIVE_XZ[i]
+        if u>b[0]:continue
+        var width:float=b[0]-a[0]
+        var k:float=(u-a[0])/width
+        var k2:=k*k
+        var k3:=k2*k
+        return (2.*k3-3.*k2+1.)*float(a[1])+(k3-2.*k2+k)*width*float(a[2])+(-2.*k3+3.*k2)*float(b[1])+(k3-k2)*width*float(b[2])
+    return 1.
+
+static func drive(d:float)->Vector3:
+    var start:=Beats.pace_time(DRIVE_CUE)
+    var end:=Beats.pace_time(S.remap(HIT,true))
+    var u:=clampf(inverse_lerp(start,end,Beats.pace_time(d)),0.,1.)
+    return drive_origin().lerp(CATCH,_drive_ratio(u))
+
+static func skid_heading(t:float)->float:
+    if t<HIT:
+        # The nose does not steer round the bank. Over the close insert,
+        # the loaded outer heel is deflected onto the same keeper mark.
+        return lerpf(drive_yaw(),PI+SCRAPE_YAW,S.edge(t,62.50,HIT))
+    return PI+SCRAPE_YAW+.184*S.edge(t,HIT,HIT+.13)+.283*S.edge(t,HIT+.21,68.41)
 
 static func creep(t:float)->Vector3:
-    var shunt:=S.stride(t,HIT,HIT+.161,.048)
-    var flutter:=S.hold(t,HIT+.063,HIT+.18,HIT+.212,HIT+.361)
-    var to:=CATCH+Vector3(-.164,0.,.144)*shunt+Vector3(-.012,0.,.026)*flutter
-    # One track still has purchase. A short surge, then progressively
-    # smaller advances; the wheel on the torn side does not drive this path.
-    var crawl:=.26*S.stride(t,62.87,63.903,.23)+.31*S.stride(t,63.973,66.90,.244)+.43*S.stride(t,66.948,69.61,.41)
-    return to.lerp(S.HOME,crawl)
+    # The catch can change direction, not teleport. One unbroken leg out
+    # of the snag: first momentum, then the weaker remaining drive. There
+    # is no horizontal flutter, second turn or pause before the grab.
+    var thrust:=.235*S.stride(t,HIT,HIT+.171,.051)
+    var crawl:=.765*S.stride(t,HIT+.015,S.remap(PICKUP_CUE),.225)
+    return CATCH.lerp(S.HOME,thrust+crawl)
 
 static func hit_marker()->Vector3:
     return CATCH+Basis(Vector3.UP,SCRAPE_YAW)*Vector3(.4997,.13551,-.52956)
@@ -122,7 +149,7 @@ static func shake(d:float)->Vector3:
 static func pull_back(d:float)->Dictionary:
     var t:=S.remap(d)
     var mark:=creep(maxf(t,HIT))
-    if t<HIT:mark=last_dash(t,Vector3.ZERO)
+    if t<HIT:mark=drive(d)
     var q:=S.edge(t,63.115,63.928)
     var axle:=mark+Basis(Vector3.UP,skid_heading(t)-PI)*Vector3(.486,.177,-.395)
     var at:=axle.lerp(mark+Vector3(.133,.532,-.059),q)
