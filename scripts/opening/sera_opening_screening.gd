@@ -1,12 +1,14 @@
 extends Node3D
 ## Standalone screening. No slot selection, save marker, loot or BASE entry.
-const Sequence = preload("res://scripts/opening/sera_opening_sequence.gd")
-const Release = preload("res://opening/cinema/screening_release.gd")
+const SEQUENCE_PATH := "res://scripts/opening/sera_opening_sequence.gd"
+const DIRECTOR_PATH := "res://opening/cinema/director.gd"
+const RELEASE_PATH := "res://opening/cinema/screening_release.gd"
 const Startup := "res://scenes/sera_startup_mode.tscn"
-const FontFace = preload("res://assets/fonts/UDEVGothic-Regular.ttf")
+const FONT_PATH := "res://assets/fonts/UDEVGothic-Regular.ttf"
 enum State { CHOICE, LOADING, FILM, BATTLE, DEFEAT, REUNION, FINISHED, PROBLEM }
 
-var _sequence: Sequence
+var _session: Node3D
+var _version := ""
 var _state := State.CHOICE
 var _returning := false
 var _previous_touch_mouse := false
@@ -29,7 +31,9 @@ func _ready() -> void:
     canvas.layer = 100
     add_child(canvas)
     var theme := Theme.new()
-    theme.default_font = FontFace
+    var font := ResourceLoader.load(FONT_PATH, "Font") as Font
+    if font != null:
+        theme.default_font = font
     theme.default_font_size = 28
     _overlay = ColorRect.new()
     _overlay.theme = theme
@@ -60,7 +64,10 @@ func _ready() -> void:
     _skip.position = Vector2(24, 24)
     _skip.hide()
     _retry.hide()
-    _description.text = "オープニングテスト " + Release.LABEL + "\n映像のあと、セラを操作して戦います\nセーブや報酬には影響しません"
+    var version_script := ResourceLoader.load(RELEASE_PATH, "Script") as Script
+    if version_script != null and version_script.can_instantiate():
+        _version = " " + str(version_script.get_script_constant_map().get("LABEL", ""))
+    _description.text = "オープニングテスト" + _version + "\n映像のあと、セラを操作して戦います\nセーブや報酬には影響しません"
 
 func _button(parent: Node, caption: String, action: Callable, width := 450.0) -> Button:
     var button := Button.new()
@@ -121,30 +128,76 @@ func _start(with_battle: bool) -> void:
     _watch.hide()
     _retry.hide()
     _skip.hide()
-    _description.text = "オープニングテスト " + Release.LABEL + "\n準備中…"
-    if is_instance_valid(_sequence):
-        _sequence.close()
-        _sequence.queue_free()
+    _description.text = "オープニングテスト" + _version + "\n準備中…"
+    _overlay.show()
+    _discard_session()
+    # Keep the loading screen up while resources import and the cast is
+    # created. The initial choice menu never preloads cinema or battle.
     await get_tree().process_frame
     if _returning or this_run != _generation or not is_inside_tree():
         return
-    _sequence = Sequence.new()
-    add_child(_sequence)
-    _sequence.battle_started.connect(_battle_started)
-    _sequence.battle_failed.connect(_defeat)
-    _sequence.opening_interrupted.connect(_go_back, CONNECT_DEFERRED)
-    _sequence.reunion_started.connect(_reunion)
-    _sequence.opening_completed.connect(_finished)
-    _sequence.opening_problem.connect(_problem)
+    await get_tree().process_frame
+    if _returning or this_run != _generation or not is_inside_tree():
+        return
+    var script_path: String = SEQUENCE_PATH if with_battle else DIRECTOR_PATH
+    var loader := ResourceLoader.load(script_path, "Script") as Script
+    if loader == null or not loader.can_instantiate():
+        _problem("戦闘つき試写を読み込めませんでした。\n「映像だけ見る」をお試しください。" if with_battle
+            else "映像データを読み込めませんでした。")
+        return
+    _session = loader.new() as Node3D
+    if not is_instance_valid(_session):
+        _problem("オープニングの準備に失敗しました。")
+        return
+    add_child(_session)
+    var started := false
+    if with_battle:
+        _session.connect(&"battle_started", _battle_started)
+        _session.connect(&"battle_failed", _defeat)
+        _session.connect(&"opening_interrupted", _go_back, CONNECT_DEFERRED)
+        _session.connect(&"reunion_started", _reunion)
+        _session.connect(&"opening_completed", _finished)
+        _session.connect(&"opening_problem", _problem)
+        started = _session.call(&"begin", true, _reserves_input) == true
+    else:
+        # Playback must still work when the battle or transition script fails.
+        _session.connect(&"handoff_requested", _movie_handoff, CONNECT_ONE_SHOT)
+        _session.connect(&"epilogue_finished", _finished, CONNECT_ONE_SHOT)
+        started = _session.call(&"setup", {"muted": false, "screening_only": true}) == true
+        if started:
+            _session.call(&"play")
+    if _returning or _state == State.PROBLEM:
+        return
+    if not started:
+        _problem("オープニングを開けませんでした。")
+        return
     _state = State.FILM
     _overlay.hide()
     _skip.visible = with_battle
-    _sequence.begin(with_battle, _reserves_input)
+
+func _movie_handoff(_frame: Dictionary) -> void:
+    _resume_movie.call_deferred(_generation)
+
+func _resume_movie(generation: int) -> void:
+    if _returning or generation != _generation or _state != State.FILM or not is_instance_valid(_session):
+        return
+    _reunion()
+    _session.call(&"play_after_battle", {})
+
+func _discard_session() -> void:
+    if not is_instance_valid(_session):
+        return
+    if _session.has_method(&"close"):
+        _session.call(&"close")
+    elif _session.has_method(&"pause"):
+        _session.call(&"pause")
+    _session.queue_free()
+    _session = null
 
 func _skip_to_battle() -> void:
-    if not _returning and _state == State.FILM and _skip.visible:
+    if not _returning and _state == State.FILM and _skip.visible and is_instance_valid(_session):
         _skip.hide()
-        _sequence.skip_movie.call_deferred()
+        _session.call_deferred(&"skip_movie")
 
 func _battle_started() -> void:
     _state = State.BATTLE
@@ -162,7 +215,7 @@ func _defeat() -> void:
 
 func _retry_battle() -> void:
     if not _returning and _state == State.DEFEAT:
-        if not _sequence.retry_battle():
+        if not is_instance_valid(_session) or _session.call(&"retry_battle") != true:
             _problem("戦闘を再開できませんでした")
 
 func _reunion() -> void:
@@ -177,14 +230,13 @@ func _finished() -> void:
     var this_run := _generation
     await get_tree().create_timer(0.65).timeout
     if not _returning and this_run == _generation and _state == State.FINISHED:
-        _show_choices("上映終了 " + Release.LABEL)
+        _show_choices("上映終了" + _version)
 
 func _problem(reason: String) -> void:
     if _returning:
         return
     _state = State.PROBLEM
-    if is_instance_valid(_sequence):
-        _sequence.close()
+    _discard_session()
     _show_choices(reason)
 
 func _show_choices(message: String) -> void:
@@ -200,8 +252,7 @@ func _go_back() -> void:
         return
     _returning = true
     _generation += 1
-    if is_instance_valid(_sequence):
-        _sequence.close()
+    _discard_session()
     if get_tree().change_scene_to_file(Startup) != OK:
         _returning = false
         _problem("起動画面を開けませんでした")

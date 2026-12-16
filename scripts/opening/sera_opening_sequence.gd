@@ -23,9 +23,9 @@ var _closed := false
 var _battle_won := false
 var _in_reunion := false
 
-func begin(with_battle: bool, reserves_input: Callable) -> void:
+func begin(with_battle: bool, reserves_input: Callable) -> bool:
     if _closed or is_instance_valid(film):
-        return
+        return false
     _with_battle = with_battle
     _reserves_input = reserves_input
     if with_battle:
@@ -34,15 +34,16 @@ func begin(with_battle: bool, reserves_input: Callable) -> void:
         _battle_script = load(ENCOUNTER) as Script
         if _battle_script == null or not _battle_script.can_instantiate():
             opening_problem.emit("戦闘を読み込めませんでした")
-            return
+            return false
     film = Director.new()
     add_child(film)
     if not film.setup({"muted": false, "screening_only": true}):
         opening_problem.emit("オープニングを開けませんでした")
-        return
+        return false
     film.handoff_requested.connect(_handoff_requested, CONNECT_ONE_SHOT)
     film.epilogue_finished.connect(_epilogue_finished, CONNECT_ONE_SHOT)
     film.play()
+    return true
 
 func skip_movie() -> void:
     if _with_battle and not _closed and not _in_reunion and not is_instance_valid(battle):

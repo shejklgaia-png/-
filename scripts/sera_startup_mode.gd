@@ -1,5 +1,6 @@
 extends Control
 const OPENING_SCREENING := "res://scenes/opening/opening_screening.tscn"
+const OPENING_HOST := "res://scripts/opening/sera_opening_screening.gd"
 var busy: bool = false
 var status: Label
 var _previous_mouse_emulation: bool = false
@@ -74,7 +75,15 @@ func _open_screening() -> void:
     if busy:
         return
     busy = true
-    if get_tree().change_scene_to_file(OPENING_SCREENING) != OK:
+    # A PackedScene can contain a node whose script failed to compile. Do
+    # not replace the working menu with that otherwise empty scene.
+    var host := ResourceLoader.load(OPENING_HOST, "Script") as Script
+    if host == null or not host.can_instantiate():
+        status.text = "オープニングテストの画面を読み込めませんでした"
+        busy = false
+        return
+    var screening_scene := ResourceLoader.load(OPENING_SCREENING, "PackedScene") as PackedScene
+    if screening_scene == null or get_tree().change_scene_to_packed(screening_scene) != OK:
         status.text = "オープニングテストを開けませんでした"
         busy = false
 
