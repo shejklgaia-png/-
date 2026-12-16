@@ -1,9 +1,10 @@
 extends Node3D
-## NEXUS floor stand and camera-side customization fixture. The original equipped pieces keep
-## their slot, paint, ID pass and highlight. Only their display transforms
-## are borrowed while the whole machine is on display.
+## NEXUS floor-mounted weapon stand. The original equipped pieces keep
+## their slot, paint, ID pass and highlight. Their display transforms follow
+## the same fixed world-space stand through both views.
 
-const DEPTH := 3.0
+const FLOOR_UNIT := 0.0055
+const CUSTOMIZE_X_OFFSET := 0.85
 const ROW_HEIGHT := 222.0
 const WIDTH := 570.0
 const RIGHT_CENTER := -85.0
@@ -15,18 +16,9 @@ var _clips: Array[Node3D] = []
 var _rest: Dictionary = {}
 var _deck := Node3D.new()
 var _mounts: Array[Dictionary] = []
-var _reference: Vector3
-var _tap_zone: Rect2
-var _divider := 0.0
 var _camera: Camera3D
-var _last_camera: Transform3D
-var _last_fov := -1.0
-var _area: Rect2
 var _rest_pose: Transform3D
 var _display_factor := 1.0
-var _floor_factor := 1.0
-var _menu_factor := 1.0
-const SLIDE_WIDTH := 0.05
 
 
 func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D]) -> void:
@@ -36,7 +28,9 @@ func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D])
     _finishes = finishes
     set_meta("sera_id_visibility_group", true)
     hide()
+    # Keep the existing scene hierarchy, but never inherit camera movement.
     camera.add_child(self)
+    top_level = true
     # A recessed back keeps the blade legible against the stage lighting.
     # The pads and telescoping rests all bear on the same low deck.
     add_child(_back)
@@ -75,15 +69,12 @@ func _plate(parent: Node3D, finish: int, at: Vector3, dimensions: Vector3) -> vo
 
 func release() -> void:
     hide()
-    top_level = false
     for part: MeshInstance3D in _rest:
         if is_instance_valid(part):
             part.top_level = false
             part.transform = _rest[part]
     _rest.clear()
     _mounts.clear()
-    _tap_zone = Rect2()
-    _last_fov = -1.0
 
 
 func display(rig: Node3D) -> void:
@@ -91,7 +82,6 @@ func display(rig: Node3D) -> void:
     var left: Array = rig.call("get_equipment_visible_meshes", "weapon_l")
     if right.is_empty() and left.is_empty():
         return
-    _reference = rig.global_position
     _deck.position.y = -60.0 if left.is_empty() else -80.0
     _back.position.y = 2.0 if left.is_empty() else -2.0
     _back.scale.y = 1.0 if left.is_empty() else 1.22
@@ -196,51 +186,58 @@ func is_mounted(piece: MeshInstance3D) -> bool:
     return _rest.has(piece)
 
 
-func park_on_floor(at: Vector3) -> void:
+func park_on_floor(at: Vector3, fraction: float = 0.0) -> void:
     if _mounts.is_empty():
         return
-    # In the room the stand stays on the floor as the camera visits consoles.
-    top_level = true
-    var unit := 0.0055
+    # Preserve the floor contact and authored orientation in both views.
+    # at denotes the bottom of the feet, not the stand centre.
     var feet := -_deck.position.y + 15.5
-    global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit),
-        at + Vector3.UP * feet * unit)
-    _rest_pose = global_transform
-    _fit_mounts(1.0 / unit)
-    _floor_factor = _display_factor
-    _tap_zone = Rect2()
+    _rest_pose = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * FLOOR_UNIT),
+        at + Vector3.UP * feet * FLOOR_UNIT)
+    global_transform = _rest_pose
+    _fit_mounts(1.0 / FLOOR_UNIT)
+    slide_horizontal(fraction)
+
+
+func _display_bounds() -> AABB:
+    var bottom := _deck.position.y - 15.5
+    var top := _back.position.y + 64.0 * _back.scale.y
+    var bounds := AABB(Vector3(-WIDTH * 0.5, bottom, -52.0),
+        Vector3(WIDTH, top - bottom, 101.0))
+    for item in _mounts:
+        var weapon_bounds: AABB = item.bounds
+        var center: float = item.center
+        var size := weapon_bounds.size * _display_factor
+        bounds = bounds.merge(AABB(Vector3(center, 0, 0) - size * 0.5, size))
+    return bounds
+
+
+func projected_rect() -> Rect2:
+    # Read-only projection for the touch/UI layout; never feed it back into
+    # the stand's world transform.
+    if not visible or _mounts.is_empty():
+        return Rect2()
+    var bounds := _display_bounds()
+    var rect := Rect2()
+    for i in range(8):
+        var point := global_transform * bounds.get_endpoint(i)
+        if _camera.is_position_behind(point):
+            return Rect2()
+        var pixel := _camera.unproject_position(point)
+        if i == 0:
+            rect = Rect2(pixel, Vector2.ZERO)
+        else:
+            rect = rect.expand(pixel)
+    return rect
 
 
 func slot_at(pixel: Vector2) -> String:
-    if not visible or not _tap_zone.has_point(pixel):
+    if not projected_rect().has_point(pixel):
         return ""
     if _mounts.size() == 1:
         return "weapon_l" if _mounts[0].shield else "weapon_r"
-    return "weapon_l" if pixel.x >= _divider else "weapon_r"
-
-
-func align_to_area(area: Rect2) -> void:
-    if not visible or not area.has_area() or (area == _area and _last_fov == _camera.fov
-            and _last_camera == _camera.global_transform):
-        return
-    _last_camera = _camera.global_transform
-    _last_fov = _camera.fov
-    _area = area
-    var scale_px := area.size.y / ROW_HEIGHT
-    # The front of the deep base projects slightly below its centre plane.
-    var point := area.get_center() + Vector2.UP * 10.0 * scale_px
-    var origin := _camera.project_position(point, DEPTH)
-    var across := _camera.project_position(point + Vector2.RIGHT * 100, DEPTH)
-    var unit := origin.distance_to(across) * scale_px / 100.0
-    global_transform = Transform3D(_camera.global_basis.scaled(Vector3.ONE * unit), origin)
-    # A camera-facing rack in the foreground needs the same angular scale as
-    # the rig on the rear stage. A close ANGLE zoom may hit the bay limits.
-    var distance := -_camera.to_local(_reference).z
-    _fit_mounts(DEPTH / (maxf(distance, _camera.near) * unit))
-    _rest_pose = global_transform
-    _menu_factor = _display_factor
-    _tap_zone = Rect2(point - Vector2(WIDTH * 0.5, 96) * scale_px, Vector2(WIDTH, 208) * scale_px)
-    _divider = point.x + 100.0 * scale_px
+    var divider := _camera.unproject_position(global_transform * Vector3(100, 0, 0)).x
+    return "weapon_l" if pixel.x >= divider else "weapon_r"
 
 
 func _fit_mounts(factor: float) -> void:
@@ -257,34 +254,10 @@ func _fit_mounts(factor: float) -> void:
 func slide_horizontal(fraction: float) -> void:
     if not visible or _mounts.is_empty():
         return
-    # Only translate along camera right. Never interpolate the two 3D poses.
+    # Absolute interpolation against one immutable world-space rest pose.
+    # No camera basis, viewport, FOV, depth, rotation or scale enters motion.
     var pose := _rest_pose
-    var depth := maxf(-_camera.to_local(pose.origin).z, _camera.near)
-    var width := _camera.get_viewport().get_visible_rect().size.x
-    var span := _camera.project_position(Vector2(width, 0), depth).distance_to(
-        _camera.project_position(Vector2.ZERO, depth))
-    pose.origin -= _camera.global_basis.x * span * SLIDE_WIDTH * clampf(fraction, 0.0, 1.0)
+    pose.origin.x += CUSTOMIZE_X_OFFSET * clampf(fraction, 0.0, 1.0)
     global_transform = pose
     for item in _mounts:
         _place(item, _display_factor)
-
-
-func hold_in_frame(overview: Transform3D, area: Rect2, t: float, returning: bool) -> void:
-    if not visible or not top_level or _mounts.is_empty() or not area.has_area():
-        return
-    # Both displays are centred. Hold the same horizontal inset while the
-    # view changes, instead of leaving the floor rack behind the moving camera.
-    var floor_local := overview.affine_inverse() * _rest_pose
-    var px := area.size.y / ROW_HEIGHT
-    var point := area.get_center() + Vector2.UP * 10.0 * px
-    var origin := _camera.project_position(point, DEPTH)
-    var across := _camera.project_position(point + Vector2.RIGHT * area.size.x, DEPTH)
-    var span := origin.distance_to(across)
-    var unit := span * px / area.size.x
-    var menu_local := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit), _camera.to_local(origin))
-    var pose := floor_local.interpolate_with(menu_local, t)
-    pose.origin.x = -span * SLIDE_WIDTH * absf(pose.origin.z) / DEPTH
-    global_transform = _camera.global_transform * pose
-    var distance := maxf(-_camera.to_local(_reference).z, _camera.near)
-    var goal := _menu_factor if returning else DEPTH / (distance * unit)
-    _fit_mounts(lerpf(_floor_factor, goal, t))

@@ -90,11 +90,11 @@ var _ambience_active_row: int = 0
 const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
 var _weapon_rack := NexusWeaponRack.new()
 var _rack_selection_groups: Array = []
-enum RackPhase { IDLE, EXIT, ZOOM, ENTER }
+# Slide to the customization position, then zoom. Return in reverse order.
+enum RackPhase { IDLE, SLIDE_IN, ZOOM_IN, ZOOM_OUT, SLIDE_OUT }
 var _rack_phase := RackPhase.IDLE
 var _rack_elapsed := 0.0
-var _rack_returning := false
-var _rack_change: Callable
+var _rack_fraction := 0.0
 var _nexus_id_outline: Node
 var _ambience_env: Environment
 var _ambience_lights: Array[Light3D] = []
@@ -1041,8 +1041,6 @@ func _process(delta: float) -> void:
         if archive_model_open_elapsed >= 2.0:
             _archive_view_open_failed(archive_model_button.text.trim_prefix("OPENING / "))
     _advance_nexus_render_tweens(delta)
-    if _weapon_rack.visible and not _weapon_rack.top_level:
-        _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
     _advance_rack_slide(delta)
     # Recover focus transitions BEFORE touching optional placement UI. If an
     # editor is missing its script, a UI failure must not leave NEXUS consoles
@@ -3439,32 +3437,45 @@ func _sera_display() -> void:
     # No depth-hull, GPU ribbon or stencil comparison meshes are created:
     # they would be a second outline pipeline beside the canonical RGB ID.
 
-func _show_overview_rack() -> void:
-    _rack_selection_groups.clear()
+func _build_floor_rack() -> void:
     _weapon_rack.release()
     if not is_instance_valid(sera_display_rig) or not bool(sera_display_rig.get("equipment_display_ready")):
         return
     _apply_baked_nexus_pose(true)
     _weapon_rack.display(sera_display_rig)
-    # park_on_floor takes the underside of the feet, not the room origin.
-    # Allow for the raised seams on top of the central deck panel.
+    # Use one shared floor position, just in front of the display ring.
+    # The old z=0 placement was too close to the destination camera.
+    # The feet remain 10 mm above the deck; only X changes on focus.
     var deck_y := NexusFloorPanels.PLATE_TOP + 0.01
-    _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, deck_y, 4.75))
+    _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, deck_y, 2.40), _rack_fraction)
+
+
+func _capture_overview_rack_selection() -> void:
+    _rack_selection_groups.clear()
     if _weapon_rack.visible:
         _collect_sera_geometry(_weapon_rack, _rack_selection_groups)
         for piece in _weapon_rack.mounted_pieces():
             if piece.is_visible_in_tree() and piece.mesh != null:
                 _rack_selection_groups.append(piece.global_transform * _mesh_outline_local_vertices(piece.mesh))
-    _capture_sera_silhouette(sera_display_rig)
+    if is_instance_valid(sera_display_rig):
+        _capture_sera_silhouette(sera_display_rig)
+
+
+func _show_overview_rack() -> void:
+    _build_floor_rack()
+    _capture_overview_rack_selection()
 
 
 func _refresh_customization_exhibit() -> void:
-    _weapon_rack.release()
     var full_body := focused_target == "CUSTOMIZE" and customize_display_mode == 0
-    _apply_baked_nexus_pose(full_body)
-    if full_body and is_instance_valid(sera_display_rig) and sera_display_rig.get("equipment_display_ready"):
-        _weapon_rack.display(sera_display_rig)
-        _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
+    if full_body:
+        # The existing mounted stand already has the correct world pose.
+        # Rebuild only after an actual equipment swap or a single-part view.
+        if not _weapon_rack.visible:
+            _build_floor_rack()
+    else:
+        _weapon_rack.release()
+        _apply_baked_nexus_pose(false)
 
 
 func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
@@ -7216,6 +7227,13 @@ func _weapon_area(view: Vector2) -> Rect2:
 func _customize_tall_menu_rect(view: Vector2) -> Rect2:
     var top := view.y * 0.282
     var bottom := _weapon_area(view).position.y - _rack_gap(view) if customize_display_mode == 0 else view.y * 0.897
+    # On tall displays reserve the actual projected world rack, rather than
+    # moving the rack into a pixel rectangle. Keep weapon buttons at the bottom.
+    if customize_display_mode == 0 and not in_transition:
+        var rack_rect := _weapon_rack.projected_rect()
+        if rack_rect.has_area():
+            bottom = minf(bottom, rack_rect.position.y - _rack_gap(view))
+    bottom = maxf(bottom, top + 17.0 + 41.0 * BODY_SLOTS.size())
     return Rect2(view.x * 0.510, top, view.x * 0.455, bottom - top)
 
 
@@ -9136,10 +9154,12 @@ func _polygon_bounds(poly: PackedVector2Array) -> Rect2:
     return Rect2(Vector2(left, top), Vector2(right - left, bottom - top))
 
 func _select_target(target_name: String) -> void:
-    if in_transition or not focus_views.has(target_name):
+    if in_transition or _rack_phase != RackPhase.IDLE or not focus_views.has(target_name):
         return
     if target_name == "CUSTOMIZE":
-        _start_rack_slide(_begin_target_focus.bind(target_name))
+        outline.hide()
+        _rack_elapsed = 0.0
+        _rack_phase = RackPhase.SLIDE_IN
     else:
         _begin_target_focus(target_name)
 
@@ -9251,9 +9271,8 @@ func _return_to_overview() -> void:
     if in_transition or focused_target.is_empty() or _rack_phase != RackPhase.IDLE:
         return
     if focused_target == "CUSTOMIZE":
-        _start_rack_slide(_begin_overview_return)
-    else:
-        _begin_overview_return()
+        _rack_phase = RackPhase.ZOOM_OUT
+    _begin_overview_return()
 
 
 func _begin_overview_return() -> void:
@@ -9282,7 +9301,10 @@ func _begin_overview_return() -> void:
         if customize_fullbody_preview_frame != null:
             customize_fullbody_preview_frame.visible = false
         _set_customization_camera_projection(false)
-        _show_overview_rack()
+        # Keep an existing stand and its detached weapons in the same world
+        # pose across the return zoom. Single-part mode may have hidden it.
+        if not _weapon_rack.visible:
+            _build_floor_rack()
     in_transition = true
     _close_customization_part_picker()
     customize_part_touch_id = -1
@@ -9340,48 +9362,37 @@ func _overview_arrived() -> void:
         outline.show()
     outline.queue_redraw()
 
-func _start_rack_slide(change: Callable) -> void:
-    if _rack_phase != RackPhase.IDLE:
-        return
-    outline.hide()
-    _rack_returning = focused_target == "CUSTOMIZE"
-    _rack_change = change
-    _rack_elapsed = 0.0
-    _rack_phase = RackPhase.EXIT
-
-
 func _advance_rack_slide(delta: float) -> void:
     if _rack_phase == RackPhase.IDLE:
         return
-    if _rack_phase == RackPhase.ZOOM:
+    if _rack_phase == RackPhase.ZOOM_IN:
+        if not in_transition:
+            _rack_phase = RackPhase.IDLE
+        return
+    if _rack_phase == RackPhase.ZOOM_OUT:
         if in_transition:
             return
-        _rack_phase = RackPhase.ENTER
+        _rack_phase = RackPhase.SLIDE_OUT
         _rack_elapsed = 0.0
         delta = 0.0
     _rack_elapsed += delta
     var t := clampf(_rack_elapsed / 0.16, 0.0, 1.0) if _weapon_rack.visible else 1.0
     var eased := smoothstep(0.0, 1.0, t)
-    if _rack_phase == RackPhase.EXIT:
-        _weapon_rack.slide_horizontal(eased)
-        if t >= 1.0:
-            _rack_phase = RackPhase.ZOOM
-            var change := _rack_change
-            _rack_change = Callable()
-            change.call()
-            _hold_rack_in_frame(0.0)
+    _rack_fraction = eased if _rack_phase == RackPhase.SLIDE_IN else 1.0 - eased
+    _weapon_rack.slide_horizontal(_rack_fraction)
+    if t < 1.0:
         return
-    _weapon_rack.slide_horizontal(1.0 - eased)
-    if t >= 1.0:
+    if _rack_phase == RackPhase.SLIDE_IN:
+        _rack_phase = RackPhase.ZOOM_IN
+        _begin_target_focus("CUSTOMIZE")
+    else:
         _rack_phase = RackPhase.IDLE
-        if focused_target.is_empty():
-            outline.show()
-
-
-func _hold_rack_in_frame(progress: float) -> void:
-    _weapon_rack.hold_in_frame(global_transform * overview_pose,
-        _weapon_area(get_viewport().get_visible_rect().size),
-        1.0 - progress if _rack_returning else progress, _rack_returning)
+        # Overview hit polygons must correspond to the restored world pose.
+        _capture_overview_rack_selection()
+        _update_projected_silhouettes()
+        _flush_selection_pose()
+        outline.show()
+        outline.queue_redraw()
 
 
 func _move_camera(destination: Transform3D, next_fov: float, arrived: Callable) -> void:
@@ -9404,8 +9415,6 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
-    if _rack_phase == RackPhase.ZOOM:
-        _hold_rack_in_frame(progress)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:
