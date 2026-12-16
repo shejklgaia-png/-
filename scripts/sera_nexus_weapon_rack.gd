@@ -11,6 +11,12 @@ const DECK_Y := -80.0
 const FEET_BELOW_DECK := 15.5
 const RIGHT_CENTER := -85.0
 const LEFT_CENTER := 180.0
+const BACK_ORIGINAL_Y := -2.0
+const BACK_HIGH_SCALE := 1.22
+const BACK_LOW_SCALE := 0.92
+const BACK_LOW_Y := BACK_ORIGINAL_Y - 64.0 * (BACK_HIGH_SCALE - BACK_LOW_SCALE)
+# Fixed short blade bay; keep a full-height backing behind the shield.
+const BACK_SHIELD_BAY_START := 84.0
 var _plates: Mesh
 var _finishes: Array[StandardMaterial3D]
 var _back := Node3D.new()
@@ -38,11 +44,9 @@ func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D])
     add_child(_back)
     add_child(_deck)
     _deck.position.y = DECK_Y
-    _back.position.y = -2.0
-    _back.scale.y = 1.22
-    _plate(_back, 2, Vector3(0, 0, -46), Vector3(WIDTH, 128, 12))
-    _plate(_back, 0, Vector3(0, 0, -38), Vector3(WIDTH - 8, 120, 8))
-    _plate(_back, 1, Vector3(0, 0, -30), Vector3(WIDTH - 23, 112, 4))
+    _back_plate(2, WIDTH, 128.0, -46.0, 12.0)
+    _back_plate(0, WIDTH - 8.0, 120.0, -38.0, 8.0)
+    _back_plate(1, WIDTH - 23.0, 112.0, -30.0, 4.0)
     _plate(_deck, 0, Vector3(0, 0, -6), Vector3(WIDTH - 10, 20, 91))
     _plate(_deck, 3, Vector3(0, 0, 30), Vector3(WIDTH - 30, 15, 15))
     _plate(_deck, 7, Vector3(0, 0, 39), Vector3(360, 8, 4))
@@ -60,6 +64,17 @@ func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D])
         _plate(clip, 4, Vector3(0, 0, 0), Vector3(25, 11, 1))
         _plate(clip, 2, Vector3(0, 0, 0), Vector3(20, 18, 9))
         _plate(clip, 5, Vector3(0, 0, 0), Vector3(9, 3, 2))
+
+
+func _back_plate(finish: int, width: float, height: float, z: float, depth: float) -> void:
+    # Two stationary plate profiles, sharing the same lower attachment line.
+    # The armoured shield bay stays full-height; the blade bay clears Sera's feet.
+    var edge := width * 0.5
+    var split := BACK_SHIELD_BAY_START
+    _plate(_back, finish, Vector3((split - edge) * 0.5, BACK_LOW_Y, z),
+        Vector3(split + edge, height * BACK_LOW_SCALE, depth))
+    _plate(_back, finish, Vector3((split + edge) * 0.5, BACK_ORIGINAL_Y, z),
+        Vector3(edge - split, height * BACK_HIGH_SCALE, depth))
 
 
 func _plate(parent: Node3D, finish: int, at: Vector3, dimensions: Vector3) -> void:
@@ -202,7 +217,7 @@ func park_on_floor(at: Vector3, fraction: float = 0.0) -> void:
 
 func _display_bounds() -> AABB:
     var bottom := DECK_Y - FEET_BELOW_DECK
-    var top := _back.position.y + 64.0 * _back.scale.y
+    var top := BACK_ORIGINAL_Y + 64.0 * BACK_HIGH_SCALE
     var bounds := AABB(Vector3(-WIDTH * 0.5, bottom, -52.0),
         Vector3(WIDTH, top - bottom, 101.0))
     for item in _mounts:
