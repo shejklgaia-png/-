@@ -22,9 +22,8 @@ var _camera: Camera3D
 var _last_camera: Transform3D
 var _last_fov := -1.0
 var _area: Rect2
-var _floor_pose: Transform3D
+var _rest_pose: Transform3D
 var _display_factor := 1.0
-var _menu_factor := 1.0
 
 
 func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D]) -> void:
@@ -203,7 +202,7 @@ func park_on_floor(at: Vector3) -> void:
     var feet := -_deck.position.y + 15.5
     global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit),
         at + Vector3.UP * feet * unit)
-    _floor_pose = global_transform
+    _rest_pose = global_transform
     _fit_mounts(1.0 / unit)
     _tap_zone = Rect2()
 
@@ -234,7 +233,7 @@ func align_to_area(area: Rect2) -> void:
     # the rig on the rear stage. A close ANGLE zoom may hit the bay limits.
     var distance := -_camera.to_local(_reference).z
     _fit_mounts(DEPTH / (maxf(distance, _camera.near) * unit))
-    _menu_factor = _display_factor
+    _rest_pose = global_transform
     _tap_zone = Rect2(point - Vector2(WIDTH * 0.5, 96) * scale_px, Vector2(WIDTH, 208) * scale_px)
     _divider = point.x + 100.0 * scale_px
 
@@ -250,21 +249,16 @@ func _fit_mounts(factor: float) -> void:
         _place(item, factor)
 
 
-func slide_with_zoom(t: float, overview: Transform3D, area: Rect2, returning: bool) -> void:
-    if not visible or not top_level or _mounts.is_empty() or not area.has_area():
+func slide_horizontal(fraction: float) -> void:
+    if not visible or _mounts.is_empty():
         return
-    # Both layouts are centred. Travel left in screen space as the rail
-    # changes depth, keeping every detached mesh on the same supports.
-    var floor_local := overview.affine_inverse() * _floor_pose
-    var px := area.size.y / ROW_HEIGHT
-    var point := area.get_center() + Vector2.UP * 10.0 * px
-    var origin := _camera.project_position(point, DEPTH)
-    var unit := origin.distance_to(_camera.project_position(point + Vector2.RIGHT * 100, DEPTH)) * px / 100.0
-    var menu_local := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit), _camera.to_local(origin))
-    var pose := floor_local.interpolate_with(menu_local, t)
-    var pixel_width := unit / px * absf(pose.origin.z) / DEPTH
-    pose.origin.x -= area.size.x * 0.16 * pixel_width * sin(PI * t)
-    global_transform = _floor_pose if t <= 0.0 else _camera.global_transform * pose
-    var distance := maxf(-_camera.to_local(_reference).z, _camera.near)
-    var goal := _menu_factor if returning else DEPTH / (distance * unit)
-    _fit_mounts(lerpf(1.0 / _floor_pose.basis.x.length(), goal, t))
+    # Only translate along camera right. Never interpolate the two 3D poses.
+    var pose := _rest_pose
+    var depth := maxf(-_camera.to_local(pose.origin).z, _camera.near)
+    var width := _camera.get_viewport().get_visible_rect().size.x
+    var span := _camera.project_position(Vector2(width, 0), depth).distance_to(
+        _camera.project_position(Vector2.ZERO, depth))
+    pose.origin -= _camera.global_basis.x * span * fraction
+    global_transform = pose
+    for item in _mounts:
+        _place(item, _display_factor)
