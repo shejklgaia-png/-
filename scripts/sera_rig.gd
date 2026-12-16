@@ -106,6 +106,10 @@ const RUN_LOW_STANCE_BOB_SCALE: float = 0.25
 # v151: Filter only rendered RUN direction, leaving actual steering instant.
 # Angle-based smoothing avoids the zero-vector flip from Vector2.lerp at 180°.
 const RUN_DIRECTION_BLEND_SECONDS: float = 0.055
+# Gameplay cuts sample the input bearing directly. Blend the prior displayed
+# skeleton into the destination pose, not an arc of intermediate gait samples.
+const RUN_DIRECT_CUT_DEGREES: float = 30.0
+const RUN_DIRECT_CUT_BLEND_SECONDS: float = 0.08
 # v112: Give the dominant-thumb side a larger forward RUN sector.
 # Right-hand preset widens LEFT; left-hand preset mirrors it to RIGHT.
 # The other side retains v111's center 100° and ±5° hysteresis.
@@ -1664,17 +1668,8 @@ func _build_katana_second_strike() -> void:
     animations[KATANA_SECOND_CLIP] = second
 
 
-func _switch_clip(wanted: String, fade_seconds: float) -> void:
-    if wanted == current_clip or not animations.has(wanted):
-        return
-    if wanted != JUMP_CLIP:
-        wait_to_run_landing_active = false
-    # Cache the prior rendered pose for the EXIT blend only; WAIT->landing
-    # bypasses this blend to display the very first landing key immediately.
-    # Capture BOOST -> RUN intent BEFORE changing current_clip. If a new
-    # BOOST starts during the fade, _switch_clip resets this flag immediately.
-    boost_to_run_crossfade = (current_clip == BOOST_CLIP and wanted == RUN_CLIP)
-    # Capture the actual displayed pose to avoid popping at state transitions.
+func _capture_locomotion_pose() -> void:
+    # Capture the actual displayed pose to avoid popping at state transitions and cuts.
     prior_rotations.clear()
     prior_offsets.clear()
     prior_scales.clear()
@@ -1689,6 +1684,18 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
             prior_rotations[uid] = equipment_handler.call("attachment_source_rotation",pivot)
             prior_scales[uid] = equipment_handler.call("attachment_source_scale",pivot)
         prior_offsets[uid] = source_position - bind_positions[uid]
+
+func _switch_clip(wanted: String, fade_seconds: float) -> void:
+    if wanted == current_clip or not animations.has(wanted):
+        return
+    if wanted != JUMP_CLIP:
+        wait_to_run_landing_active = false
+    # Cache the prior rendered pose for the EXIT blend only; WAIT->landing
+    # bypasses this blend to display the very first landing key immediately.
+    # Capture BOOST -> RUN intent BEFORE changing current_clip. If a new
+    # BOOST starts during the fade, _switch_clip resets this flag immediately.
+    boost_to_run_crossfade = (current_clip == BOOST_CLIP and wanted == RUN_CLIP)
+    _capture_locomotion_pose()
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
         var visual_yaw := Quaternion(Vector3.UP, rotation.y)
@@ -1783,9 +1790,21 @@ func _set_run_motion_direction(local_direction: Vector2) -> void:
         run_turn_previous_direction = _run_heading_from_weights()
         run_turn_lean_degrees = 0.0
         return
-    # Never update the RUN/retreat clip from raw target direction: it must
-    # transition with the SAME smoothed heading as the model's Waist yaw.
+    # In gameplay a sharp cut blends directly from the displayed pose into
+    # the destination gait, keeping the current cycle time/phase.
+    if _direct_gameplay_run() and absf(run_direction_smoothed.angle_to(direction)) >= deg_to_rad(RUN_DIRECT_CUT_DEGREES):
+        _capture_locomotion_pose()
+        blending_for = 0.0
+        blend_duration = RUN_DIRECT_CUT_BLEND_SECONDS
+        boost_to_run_crossfade = false
+        run_turn_previous_direction = direction
+        run_turn_lean_degrees = 0.0
+        if _v107_allowed():
+            v107.run176.release()
     run_direction_target = direction
+
+func _direct_gameplay_run() -> bool:
+    return _v107_allowed() or _bird_dynamic_allowed()
 
 func _update_run_retreat_mode(direction: Vector2) -> void:
     var angle: float = _run_input_angle_degrees(direction)
@@ -3019,40 +3038,33 @@ func _process(delta: float) -> void:
     if not combat_paused:
         blending_for += delta
         if current_clip in RUN_CLIPS and run_motion_initialized:
-            var run_update: Dictionary = _smooth_visual_direction(
-                run_direction_smoothed, run_direction_target, delta,
-                RUN_DIRECTION_BLEND_SECONDS, run_turn_sign)
-            if _standard_ankle_contact_enabled() and v107.run176.active:
-                # Avoid skipping entire heading sectors at a reversal.
-                # Only the visual sample is rate limited.
-                var limit: float = deg_to_rad(540.0)*maxf(0.0,delta)
-                var turn: float = run_direction_smoothed.angle_to(run_update["heading"])
-                # This narrow band traverses the full lateral-to-back bank.
-                # Bound its visual turn rate even on a one-tick reversal.
-                var angle := _run_input_angle_degrees(run_direction_smoothed)
-                var toward_rear := run_direction_smoothed.x * turn < 0.0
-                if (toward_rear and angle < V107Motion.Run176.REAR_FULL) or (
-                        not toward_rear and angle > V107Motion.Run176.FORWARD_EDGE):
-                    var to_band := maxf(V107Motion.Run176.FORWARD_EDGE - angle, angle - V107Motion.Run176.REAR_FULL)
-                    # The left crossover has more pelvis rotation in the source.
-                    var rate := 240.0 if run_direction_smoothed.x > 0.0 else 150.0
-                    limit = minf(limit, maxf(deg_to_rad(to_band), deg_to_rad(rate)*maxf(0.0,delta)))
-                run_direction_smoothed = run_direction_smoothed.rotated(clampf(turn,-limit,limit)).normalized()
+            if _direct_gameplay_run():
+                # Do not sweep the heading through intermediate motion-bank
+                # sectors. Existing pose crossfade handles abrupt cuts.
+                run_direction_smoothed = run_direction_target
             else:
+                var run_update: Dictionary = _smooth_visual_direction(
+                    run_direction_smoothed, run_direction_target, delta,
+                    RUN_DIRECTION_BLEND_SECONDS, run_turn_sign)
                 run_direction_smoothed = run_update["heading"]
-            run_turn_sign = run_update["turn_sign"]
+                run_turn_sign = run_update["turn_sign"]
             var heading: Vector2 = _run_heading_from_weights()
-            # The posture change, body yaw and authored RUN gait now share
-            # one filtered heading instead of racing three independent inputs.
+            # Destination gait mode follows the same direction sample.
             _update_run_retreat_mode(heading)
-            var retreat_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / RUN_MODE_BLEND_SECONDS)
-            run_retreat_blend = lerpf(run_retreat_blend, 1.0 if run_retreat_mode else 0.0, retreat_alpha)
+            if _direct_gameplay_run():
+                run_retreat_blend = 1.0 if run_retreat_mode else 0.0
+            else:
+                var retreat_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / RUN_MODE_BLEND_SECONDS)
+                run_retreat_blend = lerpf(run_retreat_blend, 1.0 if run_retreat_mode else 0.0, retreat_alpha)
             if not heading.is_zero_approx():
                 var wanted_yaw: float = _run_yaw_for_direction(heading, run_retreat_blend)
-                var yaw_error: float = wrapf(wanted_yaw - run_facing_yaw, -PI, PI)
-                var yaw_step: float = deg_to_rad(RUN_ROOT_TURN_SPEED_DEGREES) * maxf(delta, 0.0)
-                run_facing_yaw = wrapf(
-                    run_facing_yaw + clampf(yaw_error, -yaw_step, yaw_step), -PI, PI)
+                if _direct_gameplay_run():
+                    run_facing_yaw = wanted_yaw
+                else:
+                    var yaw_error: float = wrapf(wanted_yaw - run_facing_yaw, -PI, PI)
+                    var yaw_step: float = deg_to_rad(RUN_ROOT_TURN_SPEED_DEGREES) * maxf(delta, 0.0)
+                    run_facing_yaw = wrapf(
+                        run_facing_yaw + clampf(yaw_error, -yaw_step, yaw_step), -PI, PI)
             var upper_targets: PackedFloat32Array = _run_joint_yaw_targets()
             var upper_alpha: float = 1.0 - exp(-maxf(delta, 0.0) / RUN_UPPER_TRACKING_SECONDS)
             for i in range(4):
