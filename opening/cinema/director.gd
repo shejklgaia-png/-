@@ -229,11 +229,17 @@ func seek_cut(index: int, fraction := 0.) -> void:
 
 ## The screening player shares the same timed script and victory pose as
 ## the continuous movie, but never crosses into the next cut or the battle.
-func prepare_screening_cut(index: int) -> bool:
+func prepare_screening_cut(index: int, end_index := -1) -> bool:
     if not configured or field_active or _sent or index < 0 or index >= S.SHOTS.size():
         return false
     var start := float(S.SHOTS[index][0])
     var after := start >= S.END
+    var end := index + 1 if end_index < 0 else end_index
+    if end <= index or end > S.SHOTS.size():
+        return false
+    var boundary := float(S.SHOTS[end][0]) if end < S.SHOTS.size() else S.OUT
+    if not after and boundary > S.END:
+        return false  # A screening range never crosses the battle.
     if not after and _actual_outro:
         return false  # The host rebuilds the set when returning to the rain.
     if after and not _actual_outro:
@@ -241,7 +247,7 @@ func prepare_screening_cut(index: int) -> bool:
     pause()
     editing = true
     epilogue = after
-    _preview_last = float(S.SHOTS[index + 1][0]) - 0.000001 if index + 1 < S.SHOTS.size() else S.OUT
+    _preview_last = boundary - 0.000001 if end < S.SHOTS.size() else S.OUT
     _sample(start, after)
     return shot_index == index and _preview_last > start
 

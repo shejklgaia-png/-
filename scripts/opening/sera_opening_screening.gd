@@ -7,6 +7,13 @@ const Startup := "res://scenes/sera_startup_mode.tscn"
 const FONT_PATH := "res://assets/fonts/UDEVGothic-Regular.ttf"
 const Score := preload("res://opening/cinema/score.gd")
 const CUTS_PER_PAGE := 8
+const SECTIONS := [
+    ["01A", "荒野を歩くセラ"],
+    ["03Reach", "出会いとふたりの修理"],
+    ["05A", "重機の襲来と逃走"],
+    ["10A", "クレートの救出"],
+    ["13A", "戦闘後の再会と旅立ち"],
+]
 enum State { CHOICE, LOADING, FILM, BATTLE, DEFEAT, REUNION, FINISHED, PROBLEM, CUTS, CUT_PREVIEW }
 
 var _session: Node3D
@@ -24,6 +31,7 @@ var _retry: Button
 var _skip: Button
 var _back: Button
 var _cuts: Button
+var _scenes: Button
 var _replay: Button
 var _choices: VBoxContainer
 var _cut_menu: VBoxContainer
@@ -32,6 +40,9 @@ var _cut_buttons: Array[Button] = []
 var _prev_page: Button
 var _next_page: Button
 var _cut_page := 0
+var _scene_menu := false
+var _scene_starts: Array[int] = []
+var _active_end := -1
 var _active_cut := -1
 var _cut_phase := false
 var _cut_session := false
@@ -68,7 +79,19 @@ func _ready() -> void:
     column.add_child(_description)
     _play = _button(column, "映像＋チュートリアル戦闘", _start.bind(true))
     _watch = _button(column, "映像だけ見る", _start.bind(false))
-    _cuts = _button(column, "カットを選ぶ", _show_cut_menu)
+    _scenes = _button(column, "場面を選ぶ", _choose_menu.bind(true))
+    _cuts = _button(column, "カットを選ぶ", _choose_menu.bind(false))
+    for section: Array in SECTIONS:
+        var found := -1
+        for i in range(Score.SHOTS.size()):
+            if Score.SHOTS[i][2] == section[0]:
+                found = i
+                break
+        if found < 0 or (not _scene_starts.is_empty() and found <= _scene_starts.back()):
+            _scene_starts.clear()
+            _scenes.disabled = true
+            break
+        _scene_starts.append(found)
     _build_cut_menu(center)
     _retry = _button(column, "戦闘に再挑戦", _retry_battle)
     _back = _button(canvas, "戻る", _go_back, 126.0)
@@ -127,6 +150,10 @@ func _build_cut_menu(center: CenterContainer) -> void:
 func _page_count() -> int:
     return ceili(float(Score.SHOTS.size()) / CUTS_PER_PAGE)
 
+func _choose_menu(scene_menu: bool) -> void:
+    _scene_menu = scene_menu
+    _show_cut_menu()
+
 func _show_cut_menu() -> void:
     if _returning:
         return
@@ -142,6 +169,17 @@ func _show_cut_menu() -> void:
     _page_by(0)
 
 func _page_by(offset: int) -> void:
+    _prev_page.visible = not _scene_menu
+    _next_page.visible = not _scene_menu
+    if _scene_menu:
+        _cut_heading.text = "場面を選ぶ"
+        for i in range(_cut_buttons.size()):
+            var button := _cut_buttons[i]
+            button.visible = i < _scene_starts.size()
+            button.disabled = not button.visible
+            if button.visible:
+                button.text = "%02d  %s" % [i + 1, SECTIONS[i][1]]
+        return
     _cut_page = clampi(_cut_page + offset, 0, _page_count() - 1)
     _cut_heading.text = "カットを選ぶ   %d / %d" % [_cut_page + 1, _page_count()]
     _prev_page.disabled = _cut_page == 0
@@ -149,6 +187,7 @@ func _page_by(offset: int) -> void:
     for i in range(_cut_buttons.size()):
         var index := _cut_page * CUTS_PER_PAGE + i
         var button := _cut_buttons[i]
+        button.visible = true
         button.disabled = index >= Score.SHOTS.size()
         if button.disabled:
             button.text = ""
@@ -158,17 +197,23 @@ func _page_by(offset: int) -> void:
             button.text = "%02d  %s%s  %s" % [index + 1, part, row[2], row[3]]
 
 func _select_slot(slot: int) -> void:
-    if _state == State.CUTS:
+    if _state != State.CUTS:
+        return
+    if not _scene_menu:
         _open_cut(_cut_page * CUTS_PER_PAGE + slot)
+    elif slot >= 0 and slot < _scene_starts.size():
+        var end := _scene_starts[slot + 1] if slot + 1 < _scene_starts.size() else Score.SHOTS.size()
+        _open_cut(_scene_starts[slot], end)
 
 func _replay_cut() -> void:
     if _state == State.CUT_PREVIEW:
-        _open_cut(_active_cut)
+        _open_cut(_active_cut, _active_end)
 
-func _open_cut(index: int) -> void:
+func _open_cut(index: int, end_index := -1) -> void:
     if _returning or index < 0 or index >= Score.SHOTS.size():
         return
     _active_cut = index
+    _active_end = end_index
     _generation += 1
     var this_run := _generation
     _state = State.LOADING
@@ -180,6 +225,7 @@ func _open_cut(index: int) -> void:
     _play.hide()
     _watch.hide()
     _cuts.hide()
+    _scenes.hide()
     _retry.hide()
     _description.text = "カットを準備中…"
     _overlay.show()
@@ -191,7 +237,17 @@ func _open_cut(index: int) -> void:
         return
     var after := float(Score.SHOTS[index][0]) >= Score.END
     if not is_instance_valid(_session) or not _cut_session or (_cut_phase and not after):
+        var had_previous := is_instance_valid(_session)
         _discard_session()
+        if had_previous:
+            # queue_free is deferred: let the old viewport, cast and render
+            # targets actually retire before instantiating a second film set.
+            await get_tree().process_frame
+            if not _loading_current(this_run):
+                return
+            await get_tree().process_frame
+            if not _loading_current(this_run):
+                return
         var loader := ResourceLoader.load(DIRECTOR_PATH, "Script") as Script
         if loader == null or not loader.can_instantiate():
             _problem("カットの映像を読み込めませんでした。")
@@ -203,7 +259,7 @@ func _open_cut(index: int) -> void:
             return
     _cut_session = true
     _cut_phase = after
-    if _session.call(&"prepare_screening_cut", index) != true:
+    if _session.call(&"prepare_screening_cut", index, end_index) != true:
         _problem("選んだカットを開けませんでした。")
         return
     if DisplayServer.get_name() != "headless":
@@ -233,7 +289,7 @@ func _input(event: InputEvent) -> void:
         return
     var touch := event as InputEventScreenTouch
     if touch.pressed:
-        var buttons: Array[Button] = [_back, _skip, _retry, _play, _watch, _cuts, _prev_page, _next_page, _replay]
+        var buttons: Array[Button] = [_back, _skip, _retry, _play, _watch, _cuts, _scenes, _prev_page, _next_page, _replay]
         if _state == State.CUTS:
             buttons.append_array(_cut_buttons)
         for button: Button in buttons:
@@ -271,6 +327,7 @@ func _start(with_battle: bool) -> void:
     _play.hide()
     _watch.hide()
     _cuts.hide()
+    _scenes.hide()
     _retry.hide()
     _skip.hide()
     _description.text = "オープニングテスト" + _version + "\n準備中…"
@@ -409,6 +466,7 @@ func _show_choices(message: String) -> void:
     _play.show()
     _watch.show()
     _cuts.show()
+    _scenes.show()
     _retry.hide()
     _skip.hide()
     _overlay.show()
