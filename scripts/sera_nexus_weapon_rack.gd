@@ -24,6 +24,9 @@ var _last_fov := -1.0
 var _area: Rect2
 var _rest_pose: Transform3D
 var _display_factor := 1.0
+var _floor_factor := 1.0
+var _menu_factor := 1.0
+const SLIDE_WIDTH := 0.05
 
 
 func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D]) -> void:
@@ -204,6 +207,7 @@ func park_on_floor(at: Vector3) -> void:
         at + Vector3.UP * feet * unit)
     _rest_pose = global_transform
     _fit_mounts(1.0 / unit)
+    _floor_factor = _display_factor
     _tap_zone = Rect2()
 
 
@@ -234,6 +238,7 @@ func align_to_area(area: Rect2) -> void:
     var distance := -_camera.to_local(_reference).z
     _fit_mounts(DEPTH / (maxf(distance, _camera.near) * unit))
     _rest_pose = global_transform
+    _menu_factor = _display_factor
     _tap_zone = Rect2(point - Vector2(WIDTH * 0.5, 96) * scale_px, Vector2(WIDTH, 208) * scale_px)
     _divider = point.x + 100.0 * scale_px
 
@@ -258,7 +263,28 @@ func slide_horizontal(fraction: float) -> void:
     var width := _camera.get_viewport().get_visible_rect().size.x
     var span := _camera.project_position(Vector2(width, 0), depth).distance_to(
         _camera.project_position(Vector2.ZERO, depth))
-    pose.origin -= _camera.global_basis.x * span * fraction
+    pose.origin -= _camera.global_basis.x * span * SLIDE_WIDTH * clampf(fraction, 0.0, 1.0)
     global_transform = pose
     for item in _mounts:
         _place(item, _display_factor)
+
+
+func hold_in_frame(overview: Transform3D, area: Rect2, t: float, returning: bool) -> void:
+    if not visible or not top_level or _mounts.is_empty() or not area.has_area():
+        return
+    # Both displays are centred. Hold the same horizontal inset while the
+    # view changes, instead of leaving the floor rack behind the moving camera.
+    var floor_local := overview.affine_inverse() * _rest_pose
+    var px := area.size.y / ROW_HEIGHT
+    var point := area.get_center() + Vector2.UP * 10.0 * px
+    var origin := _camera.project_position(point, DEPTH)
+    var across := _camera.project_position(point + Vector2.RIGHT * area.size.x, DEPTH)
+    var span := origin.distance_to(across)
+    var unit := span * px / area.size.x
+    var menu_local := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit), _camera.to_local(origin))
+    var pose := floor_local.interpolate_with(menu_local, t)
+    pose.origin.x = -span * SLIDE_WIDTH * absf(pose.origin.z) / DEPTH
+    global_transform = _camera.global_transform * pose
+    var distance := maxf(-_camera.to_local(_reference).z, _camera.near)
+    var goal := _menu_factor if returning else DEPTH / (distance * unit)
+    _fit_mounts(lerpf(_floor_factor, goal, t))

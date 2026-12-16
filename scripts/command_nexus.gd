@@ -93,6 +93,7 @@ var _rack_selection_groups: Array = []
 enum RackPhase { IDLE, EXIT, ZOOM, ENTER }
 var _rack_phase := RackPhase.IDLE
 var _rack_elapsed := 0.0
+var _rack_returning := false
 var _rack_change: Callable
 var _nexus_id_outline: Node
 var _ambience_env: Environment
@@ -9334,6 +9335,7 @@ func _start_rack_slide(change: Callable) -> void:
     if _rack_phase != RackPhase.IDLE:
         return
     outline.hide()
+    _rack_returning = focused_target == "CUSTOMIZE"
     _rack_change = change
     _rack_elapsed = 0.0
     _rack_phase = RackPhase.EXIT
@@ -9344,8 +9346,6 @@ func _advance_rack_slide(delta: float) -> void:
         return
     if _rack_phase == RackPhase.ZOOM:
         if in_transition:
-            # Keep both layouts outside the frustum until the camera stops.
-            _weapon_rack.slide_horizontal(3.0)
             return
         _rack_phase = RackPhase.ENTER
         _rack_elapsed = 0.0
@@ -9360,13 +9360,19 @@ func _advance_rack_slide(delta: float) -> void:
             var change := _rack_change
             _rack_change = Callable()
             change.call()
-            _weapon_rack.slide_horizontal(3.0)
+            _hold_rack_in_frame(0.0)
         return
     _weapon_rack.slide_horizontal(1.0 - eased)
     if t >= 1.0:
         _rack_phase = RackPhase.IDLE
         if focused_target.is_empty():
             outline.show()
+
+
+func _hold_rack_in_frame(progress: float) -> void:
+    _weapon_rack.hold_in_frame(global_transform * overview_pose,
+        _weapon_area(get_viewport().get_visible_rect().size),
+        1.0 - progress if _rack_returning else progress, _rack_returning)
 
 
 func _move_camera(destination: Transform3D, next_fov: float, arrived: Callable) -> void:
@@ -9389,6 +9395,8 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
+    if _rack_phase == RackPhase.ZOOM:
+        _hold_rack_in_frame(progress)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:
