@@ -40,6 +40,8 @@ static func create_rig(parent: Node3D) -> Node3D:
 static func snapshot(rig: Node3D, blueprint: String) -> Dictionary:
     if not is_instance_valid(rig) or not Catalog.valid(blueprint):
         return {"error":"パーツデータがありません"}
+    if Catalog.is_retired(blueprint):
+        return {"error":"この試作パーツは退役済みです"}
     var spec := Catalog.spec(blueprint)
     var handler: RefCounted = rig.get("equipment_handler")
     if handler == null:

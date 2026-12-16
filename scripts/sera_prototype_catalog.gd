@@ -202,6 +202,12 @@ static func selectable_order(validation: bool) -> Array:
     return order_for_mode(validation).filter(func(id: String) -> bool:
         return not is_retired(id) and not OWNED_ONLY.has(id))
 
+# Model Archive and Texsta show released equipment without offering
+# crafting/equipping. Retired IDs are kept only for legacy resolution.
+static func inspectable_order() -> Array:
+    return ORDER.filter(func(id: String) -> bool:
+        return not is_retired(id))
+
 static func is_retired_set(slot: String, set_id: String) -> bool:
     return (slot == "head" and set_id in ["A", "B", "C"]) or (
         slot == "booster" and set_id in ["A", "B"])

@@ -162,9 +162,9 @@ func _set_category(value: int) -> void:
             entries.append({"id":"CRATE", "name":"クレート / CRATE"})
             entries.append({"id":"BITTARAN", "name":"ビットタラン / BITTARAN"})
         1:
-            for id in Catalog.ORDER:
-                var spec: Dictionary = Catalog.spec(str(id))
-                entries.append({"id":str(id), "name":str(id)+"  "+str(spec.get("name", id))})
+            for id: String in Catalog.inspectable_order():
+                var spec: Dictionary = Catalog.spec(id)
+                entries.append({"id":id, "name":id+"  "+str(spec.get("name", id))})
         2:
             for i in range(FACILITIES.size()):
                 entries.append({"id":FACILITIES[i], "name":FACILITY_LABELS[i]})

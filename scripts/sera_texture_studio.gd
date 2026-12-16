@@ -447,8 +447,7 @@ func _build_part_catalog() -> void:
         grid.add_theme_constant_override("h_separation",8)
         grid.add_theme_constant_override("v_separation",6)
         list.add_child(grid)
-        for raw_id in PartCatalog.ORDER:
-            var id := str(raw_id)
+        for id: String in PartCatalog.inspectable_order():
             var spec: Dictionary = PartCatalog.spec(id)
             if str(spec.get("slot","")) != slot:
                 continue
