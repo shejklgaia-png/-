@@ -147,6 +147,7 @@ func setup(target_rig: Node3D) -> void:
         if not choices.is_empty() and not choices.has(selected[slot]):
             selected[slot] = choices[0]
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
+    rig.call("install_heavy_sword", _add_mesh)
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
     if not bool(rig.get_meta("sera_screening_only", false)):
@@ -477,6 +478,8 @@ func _fit_modular_back() -> void:
 
 
 func _fit_modular_weapons() -> void:
+    if current_for("weapon_r") == "GS":
+        return # Dedicated socket lives under the hand, outside Sword.
     var arms := current_for("arms")
     if arms == "C" and preview_arm_adapter != null and preview_arm_adapter.get("valid"):
         # F1 has a shallower palm. Keep these adjustments on the animated
