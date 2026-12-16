@@ -469,6 +469,7 @@ var standard_ankle_floor_set: String = ""
 var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
 var neon_run_fit_elapsed: float = 0.0
 const NeonRace = preload("res://scripts/sera_neon_race.gd")
+const NeonHighGait = preload("res://scripts/sera_neon_high_gait.gd")
 const NeonWaistBank = preload("res://scripts/sera_neon_waist_bank.gd")
 const NEON_WAIST_IDLE_LIFT := 0.090
 const NEON_WAIST_REACH_RESERVE := 0.012
@@ -2076,18 +2077,14 @@ func _plant_r176_support(delta: float) -> void:
         v107.run176.release()
         return
     if v107.run176.active_leg_set == NeonProfile.SET and v107.turn_stage == 0:
-        var race_angle := absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
-        var race_gate := 1.0-smoothstep(36.0,64.0,race_angle)
         neon_run_fit_elapsed = minf(0.36,neon_run_fit_elapsed + delta)
-        if neon_race_enabled and race_gate > 0.0001:
+        if neon_race_enabled:
             neon_race_elapsed = minf(0.55,neon_race_elapsed+delta)
-            var race_weight := race_gate*smoothstep(0.033,0.48,neon_race_elapsed)
+            var race_weight := smoothstep(0.033,0.48,neon_race_elapsed)
             if race_weight > 0.0001 and _plant_neon_race(delta,race_weight,floor_targets):
                 _blend_neon_race_turn(delta,floor_targets,race_weight)
                 return
         else:
-            # Staying in RUN during a side step is not enough to retain the
-            # forward bank's initial blend. Re-enter on the prior legacy contact.
             neon_race_elapsed = 0.0
         var mix := smoothstep(0.038,0.30,neon_run_fit_elapsed)
         # The rear crossover already crosses the inner thigh shells.
@@ -2131,6 +2128,9 @@ func _raise_neon_waist(sole_heights: Dictionary, idle: bool) -> void:
     if not idle and current_clip in RUN_CLIPS:
         var direction := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
         target = NeonWaistBank.sample(direction, clip_time)
+        # The high side/rear rails own the actual pelvis curve. Keep the
+        # older waist adjustment only where the old gait is contributing.
+        target *= 1.0-NeonHighGait.blend(direction)*_neon_race_influence
         # The authored envelope is measured at ordinary speed. Keep some
         # height for an analogue walk without inheriting the run pose gain.
         target *= lerpf(0.62, 1.0, smoothstep(1.3, 4.0625, native_run_speed))
@@ -2363,7 +2363,9 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     # R17.6 left/right support centers are at .83/.32. Put the center of
     # .23 seconds of contact at the same phase before blending directions.
     var phase := clip_time+0.288
-    var old_period:=V107Motion.Run176.cycle_length(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
+    var angle:=rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y))
+    var outer:=NeonHighGait.blend(angle)
+    var old_period:=V107Motion.Run176.cycle_length(angle)
     var new_period:=NeonRace.CYCLE
     var cadence:=lerpf(RunSpeedPolicy.REFERENCE_SPEED/old_period,1.0/new_period,weight)*RunSpeedPolicy.cadence(run_gait_ratio)
     var ratio:=v107.velocity.length()/maxf(0.001,RunSpeedPolicy.REFERENCE_SPEED*cadence*new_period)
@@ -2376,21 +2378,40 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
         var side := 0 if foot.name == &"Foot_L" else 1
         feet[side]=foot
         var g := foot.global_transform
-        var step := NeonRace.flight(phase,side,ratio)
+        var step := NeonHighGait.flight(phase,side,ratio,angle)
         var mark := global_position+transverse*step.x-travel*step.z
         mark.y = floors[side]+step.y
         var legacy := g.origin
         legacy.y = v107.standard_stride_y(legacy.y,floors[side])
         g.origin=legacy.lerp(mark,weight)
+        var saved_drop:=v107.run176.left_support_drop
+        var before_plant:bool=v107.run176.planted[side]
+        # The outside track has its own lower timing and must not inherit
+        # the expected left-foot depression of the old crossover.
+        v107.run176.left_support_drop*=1.0-outer*weight
         g.origin=v107.run176.support(side,g.origin,g.origin.y-floors[side],
             global_position,v107.velocity,delta)
+        v107.run176.left_support_drop=saved_drop
+        if not before_plant and v107.run176.planted[side] \
+                and absf(angle)>=74.0 and absf(angle)<=110.0 \
+                and neon_race_elapsed>0.20 and neon_race_elapsed<0.45:
+            # START-to-RUN can reach its first lateral mark just after the
+            # blend settles. If the prior flat boot already grazed the
+            # floor, accept its presented XZ as the first footprint.
+            var prior:=_neon_race_last_ankles[side]
+            var gap:=prior.y-floors[side]
+            var settle:=Vector2(g.origin.x-prior.x,g.origin.z-prior.z).length()
+            if prior.is_finite() and gap>=0.001 and gap<=0.007 and settle<=0.045:
+                g.origin.x=prior.x
+                g.origin.z=prior.z
+                v107.run176.anchors[side]=g.origin
         goals[side]=g
     if feet[0]==null or feet[1]==null:
         return false
     var desired := original
     desired.origin.x=lerpf(original.origin.x,global_position.x,weight)
     desired.origin.z=lerpf(original.origin.z,global_position.z,weight)
-    desired.origin.y=lerpf(original.origin.y,NeonRace.hip_height(phase)+walker.global_position.y,weight)
+    desired.origin.y=lerpf(original.origin.y,NeonHighGait.hip_height(phase,angle)+walker.global_position.y,weight)
     # Keep the user's original waist/torso forward lean and upper pose
     # for A; only change pelvis trajectory, footsteps and stance width.
     var head: Node3D = bones[RUN_HEAD_BONE_UUID]
@@ -2400,6 +2421,30 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var forward := Vector3(-original.basis.z.x,0.0,-original.basis.z.z).normalized()
     var yaw := clampf(forward.signed_angle_to(travel,Vector3.UP)*0.45,deg_to_rad(-14.0),deg_to_rad(14.0))
     desired.basis=Basis(Vector3.UP,yaw*weight)*original.basis
+    if outer*weight>0.005:
+        # A true planted boot has first priority at the ends of the new
+        # short contact rail. A free shoe may pick up instead of lowering
+        # the whole body. The same rigid-link solver is used below.
+        var highest:=desired.origin.y
+        for chain in _leg_hinge_constraints:
+            if bool(chain[6]):
+                continue
+            var hip:Node3D=chain[0]
+            var knee:Node3D=chain[1]
+            var foot:Node3D=chain[5]
+            var side:=0 if foot.name==&"Foot_L" else 1
+            var goal:Transform3D=goals[side]
+            var planned_hip:=desired*(original.affine_inverse()*hip.global_position)
+            var across:=Vector2(goal.origin.x-planned_hip.x,goal.origin.z-planned_hip.z).length_squared()
+            var usable:=knee.position.length()+foot.position.length()-0.026
+            var drop:=sqrt(maxf(0.0,usable*usable-across))
+            var limit:=goal.origin.y+drop-(planned_hip.y-desired.origin.y)
+            if goal.origin.y<=floors[side]+0.012:
+                highest=minf(highest,lerpf(desired.origin.y,limit,smoothstep(0.15,0.9,outer*weight)))
+            else:
+                goal.origin.y+=minf(0.045,maxf(0.0,desired.origin.y-limit))*outer*weight
+                goals[side]=goal
+        desired.origin.y=highest
     waist.global_transform=desired
     # Retain the already solved target gaze, not a head dip or sideways aim.
     head.global_basis=gaze
@@ -3523,7 +3568,7 @@ func _process(delta: float) -> void:
                 var degrees := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
                 playback_rate = RunSpeedPolicy.REFERENCE_SPEED / V107Motion.Run176.cycle_length(degrees)
                 if neon_race_enabled and v107.run176.active_leg_set == NeonProfile.SET:
-                    var gate := (1.0-smoothstep(36.0,64.0,absf(degrees)))*smoothstep(0.033,0.48,neon_race_elapsed)
+                    var gate := smoothstep(0.033,0.48,neon_race_elapsed)
                     playback_rate = lerpf(playback_rate,1.0/NeonRace.CYCLE,gate)
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
         elif _v107_run():
