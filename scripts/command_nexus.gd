@@ -1018,14 +1018,9 @@ func _sync_placement_launchers() -> void:
     placement_entry_button.visible = focused_target.is_empty() and not editor_open
     if is_instance_valid(_ambience_panel):
         _ambience_panel.visible = focused_target.is_empty() and not editor_open and not in_transition
-    # Show the camera launcher for every supported focused menu, even when
-    # its controller has not yet been created. No tween visibility dependency.
-    angle_entry_button.visible = (
-        (focused_target in ["SYSTEM", "TRAINING", "DATA ARCHIVE", "DEPLOYMENT"]
-        or (focused_target == "CUSTOMIZE" and not CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED
-            and not customize_part_preview_fullscreen_active
-            and (customize_part_picker == null or not customize_part_picker.visible)))
-        and not editor_open)
+    angle_entry_button.visible = (not editor_open and focused_target in [
+        "SYSTEM", "TRAINING", "DATA ARCHIVE", "DEPLOYMENT"])
+
 
 
 func _process(delta: float) -> void:
@@ -3815,7 +3810,7 @@ func _hud() -> void:
     explore_panel.size = Vector2(minf(190.0, hud_view.x * 0.43), 66.0)
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
-    explore_panel.visible = true
+    explore_panel.visible = focused_target != "CUSTOMIZE"
     # The project version alone cannot distinguish a loaded R6 from recovery.
     var version_label := VersionIndicator.attach(hud)
     version_label.offset_left = -216.0
@@ -4528,6 +4523,8 @@ func _layout_equipment_controls() -> void:
             for key in ["normal_style", "selected_style"]:
                 var style: StyleBoxFlat = customize_equipment_rows[slot][key]
                 style.content_margin_left = margin
+                style.content_margin_right = 108.0 if on_stand else 64.0
+            button.add_theme_font_size_override("font_size", 18 if on_stand and not single else 22)
             button.visible = not on_stand or (is_instance_valid(sera_display_rig) and (
                 sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty())
             if not button.visible:
@@ -4539,11 +4536,11 @@ func _layout_equipment_controls() -> void:
             button.size = Vector2(maxf(68.0, customize_right_panel.size.x - 18.0),
                 maxf(37.0, row_pitch - 5.0))
         var expand: Button = customize_equipment_rows[slot]["expand"]
-        var expand_side: float = clampf(button.size.y - 14.0, 32.0, 48.0)
+        var expand_side: float = clampf(button.size.y - 14.0, 32.0, 88.0 if on_stand else 48.0)
         expand.size = Vector2(expand_side, expand_side)
         expand.position = Vector2(button.size.x - expand_side - 9.0,
             floorf((button.size.y - expand_side) * 0.5))
-        var tile_side: float = clampf(floorf(expand_side * 0.18), 5.0, 8.0)
+        var tile_side: float = clampf(floorf(expand_side * 0.18), 5.0, 16.0 if on_stand else 8.0)
         var tile_gap: float = 4.0
         var grid_start: float = floorf(
             (expand_side - tile_side * 2.0 - tile_gap) * 0.5)
@@ -4573,7 +4570,7 @@ func _layout_hand_row(slot: String, single: bool) -> void:
     # Panel has no clipping. Its children follow the panel's visibility
     # and remain under the picker even when placed below the body list.
     button.position = Vector2(x, area.end.y) - customize_right_panel.position
-    button.size = Vector2(width, 62.0 * scale_px)
+    button.size = Vector2(width, _hand_row_height(hud.size))
     tag.size = Vector2(110 if single else 28, button.size.y)
     tag.position = Vector2(button.size.x * 0.5 - 36.0 if single else 16.0, 0)
 
@@ -7070,14 +7067,16 @@ func _customize_square_menu_rect(view: Vector2) -> Rect2:
         Vector2(view.x * 0.435, view.y * 0.615))
 
 
+func _hand_row_height(view: Vector2) -> float:
+    return clampf(view.y * 0.105, 100.0, 164.0)
+
+
 func _weapon_area(view: Vector2) -> Rect2:
-    # Reserve the 62 px hand row, then a gap above EXIT / ANGLE / Back.
-    # Limit the empty floor between the feet and the rack on tall phones.
+    # The hand controls occupy the former navigation strip, up to the safe margin.
     var unit := minf(view.x / 720.0, view.y / 1280.0)
-    var nav_top := view.y - maxf(16.0, view.x * 0.04) - 66.0
-    var buttons_end := minf(nav_top - 12.0, view.y * 0.59 + 418.0 * unit)
+    var buttons_end := view.y - maxf(16.0, view.x * 0.04)
     var height := NexusWeaponRack.ROW_HEIGHT * unit
-    return Rect2(0, buttons_end - 62.0 * unit - height, view.x, height)
+    return Rect2(0, buttons_end - _hand_row_height(view) - height, view.x, height)
 
 
 func _customize_tall_menu_rect(view: Vector2) -> Rect2:
@@ -7360,7 +7359,7 @@ func _layout_hud() -> void:
         explore_panel.size = Vector2(minf(190.0, view.x * 0.43), 66.0)
         explore_label.position = Vector2.ZERO
         explore_label.size = explore_panel.size
-        explore_panel.visible = true
+        explore_panel.visible = focused_target != "CUSTOMIZE"
     if back_panel == null or focus_panel == null:
         return
     var margin := maxf(16.0, view.x * 0.04)
@@ -7371,10 +7370,14 @@ func _layout_hud() -> void:
     explore_panel.size = Vector2(minf(190.0, view.x * 0.43), 66.0)
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
-    explore_panel.visible = true
-    # Bottom right, outside the destination action menu even on shorter screens.
-    back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
-    back_panel.size = Vector2(62.0, 62.0)
+    explore_panel.visible = focused_target != "CUSTOMIZE"
+    # Share the same visible control and input rectangle in both preview modes.
+    if focused_target == "CUSTOMIZE":
+        back_panel.position = _customize_square_menu_rect(view).position
+        back_panel.size = Vector2(72, 72)
+    else:
+        back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
+        back_panel.size = Vector2(62.0, 62.0)
     back_arrow.position = Vector2.ZERO
     back_arrow.size = back_panel.size
     var panel_placement: Vector2 = PANEL_LAYOUTS.get(focused_target,
@@ -8887,7 +8890,7 @@ func _input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 func _tap_at(point: Vector2) -> void:
-    # Exit is available from the NEXUS overview AND from any focused menu.
+    # CUSTOMIZE reserves the lower edge for equipment.
     if explore_panel.visible and Rect2(
             explore_panel.position, explore_panel.size).has_point(point):
         _enter_base()
@@ -8896,7 +8899,7 @@ func _tap_at(point: Vector2) -> void:
         # The back button on this 3D-focused screen is a visual cue; callers
         # can always use the actual device gesture or tap the space outside
         # the opened panel. Explicit back-area taps also remain accessible.
-        if Rect2(back_panel.position, back_panel.size).has_point(point):
+        if back_panel.visible and Rect2(back_panel.position, back_panel.size).has_point(point):
             _navigate_back()
             return
         if focused_target == "CUSTOMIZE" and _tap_customize_mode(point):
@@ -8993,6 +8996,7 @@ func _select_target(target_name: String) -> void:
     if in_transition or not focus_views.has(target_name):
         return
     focused_target = target_name
+    explore_panel.visible = target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
     if nexus_room_motion != null:
         nexus_room_motion.set_deployment_open(target_name == "DEPLOYMENT")
@@ -9043,6 +9047,8 @@ func _select_target(target_name: String) -> void:
 func _focus_arrived(target_name: String) -> void:
     if focused_target != target_name:
         return
+    if target_name == "CUSTOMIZE" and _r6 != null:
+        _r6.set_customizing(true)
     # Either tween may finish first. Finalize the CUSTOMIZE model and reveal
     # the backdrop only after BOTH are finished, not at the early 0.14s mark.
     if target_name == "CUSTOMIZE" and customize_preview_active:
@@ -9107,6 +9113,8 @@ func _return_to_overview() -> void:
     # before either the model or camera Tween gets its first frame.
     if focused_target == "CUSTOMIZE":
         _weapon_rack.release()
+        if _r6 != null:
+            _r6.set_customizing(false)
         _apply_baked_nexus_pose()
         for room_visual in nexus_room_visuals:
             room_visual.show()
