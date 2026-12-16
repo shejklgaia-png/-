@@ -20,6 +20,7 @@ static var _packed: PackedScene
 var root: Node3D
 var load_failure := ""
 var _feed_sources: Dictionary = {}
+var _hidden_for_customize: Array[Node3D] = []
 
 
 # Start only on actual entry. The shutter and camera can keep animating
@@ -127,6 +128,21 @@ func capture(sources: Dictionary, leaves: Array[MeshInstance3D]) -> void:
 
 func anchor(key: String) -> Node3D:
     return root.get_node(ANCHORS[key]) as Node3D
+
+
+func set_customizing(active: bool) -> void:
+    if active:
+        # The moving display and fan follow Training. Its flexible lead
+        # lives under Feeds so that it can follow placement edits.
+        for part: Node3D in [anchor("TRAINING"), root.get_node_or_null("Feeds/Training")]:
+            if is_instance_valid(part) and part.visible:
+                _hidden_for_customize.append(part)
+                part.hide()
+    else:
+        for part in _hidden_for_customize:
+            if is_instance_valid(part):
+                part.show()
+        _hidden_for_customize.clear()
 
 
 func move_feed(key: String, delta: Transform3D) -> void:
