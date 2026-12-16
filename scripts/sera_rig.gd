@@ -465,6 +465,9 @@ var v107_floor_y: float = -0.03556323
 var standard_ankle_floor_set: String = ""
 # Last rendered contact envelope, captured on START and STOP.
 var standard_ankle_contact_weights: Vector2 = Vector2.ZERO
+var neon_run_fit_elapsed: float = 0.0
+var neon_run_pelvis_rise: float = 0.0
+var neon_run_previous_sole: Vector2 = Vector2.INF
 # Last presented root before the per-frame attachment compensation.
 var standard_visual_root_y: float = INF
 var bird_authoring: Dictionary = {}
@@ -2039,12 +2042,32 @@ func _apply_adaptive_run_pose() -> void:
 
 func _plant_r176_support(delta: float) -> void:
     if v107.transition != 0 or combat_paused or not _standard_ankle_contact_enabled():
+        _reset_neon_run_fit()
         v107.run176.release()
         return
     var floor_targets := _standard_brake_ankle_y()
     if floor_targets.size() != 2:
+        _reset_neon_run_fit()
         v107.run176.release()
         return
+    if v107.run176.active_leg_set == NeonProfile.SET and v107.turn_stage == 0:
+        neon_run_fit_elapsed = minf(0.36,neon_run_fit_elapsed + delta)
+        var mix := smoothstep(0.038,0.30,neon_run_fit_elapsed)
+        # The rear crossover already crosses the inner thigh shells.
+        # Respect that lane separately from ordinary backpedalling.
+        var angle := absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
+        var rear_cross := smoothstep(153.0,162.0,angle)*(1.0-smoothstep(168.0,176.0,angle))
+        # Pure side strides also cross the broad boots late in transfer.
+        # At that sector preserve both the original lanes and root height.
+        var sidestep := smoothstep(56.0,74.0,angle)*(1.0-smoothstep(125.0,130.0,angle))
+        mix *= (1.0-rear_cross)*(1.0-sidestep)
+        if mix <= 0.0001:
+            neon_run_pelvis_rise = 0.0
+            neon_run_previous_sole = Vector2.INF
+        if mix > 0.0001 and _plant_narrow_neon_run(delta,mix,floor_targets):
+            return
+    else:
+        _reset_neon_run_fit()
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
@@ -2057,6 +2080,119 @@ func _plant_r176_support(delta: float) -> void:
         goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
             global_position,v107.velocity,delta)
         _solve_v107_standard_foot(foot, goal)
+
+func _reset_neon_run_fit() -> void:
+    neon_run_fit_elapsed = 0.0
+    neon_run_pelvis_rise = 0.0
+    neon_run_previous_sole = Vector2.INF
+
+
+func _plant_narrow_neon_run(delta: float, mix: float, floor_targets: Array[float]) -> bool:
+    # Work in the pelvis's own frontal plane, never the target/stick yaw.
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    var axis := waist.global_basis.x
+    var lateral := Vector3(axis.x,0.0,axis.z).normalized()
+    if lateral.length_squared() < 0.95:
+        return false
+    var chains: Array[Array] = [[],[]]
+    var raw: Array[Transform3D] = [Transform3D.IDENTITY,Transform3D.IDENTITY]
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]):
+            continue
+        var foot: Node3D = chain[5]
+        if not is_instance_valid(foot):
+            continue
+        var side := 0 if foot.name == &"Foot_L" else 1
+        chains[side] = chain
+        raw[side] = foot.global_transform
+    if chains[0].is_empty() or chains[1].is_empty():
+        return false
+    # Don't further narrow a projected crossover or a paired touchdown.
+    var between := raw[1].origin-raw[0].origin
+    var stagger := absf(between.dot(Vector3.UP.cross(lateral)))
+    var spacing := lerpf(0.207,0.106,smoothstep(0.14,0.37,stagger))
+    var widening := maxf(0.0,between.dot(lateral)-spacing)
+    var left := clampf((waist.global_position-raw[0].origin).dot(lateral)-0.039,0.0,0.072)
+    var right := clampf((raw[1].origin-waist.global_position).dot(lateral)-0.039,0.0,0.072)
+    # Preserve the rapid criss-cross turn before the rear-banked gait.
+    var turn_angle := absf(rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y)))
+    var crossover := smoothstep(126.0,135.0,turn_angle)*(1.0-smoothstep(138.0,149.0,turn_angle))
+    # A side-step has overlapping boot trajectories, unlike a fore-aft
+    # stride. Keep its original stance lanes and retarget height only.
+    var sidestep := smoothstep(56.0,74.0,turn_angle)*(1.0-smoothstep(125.0,130.0,turn_angle))
+    # Boots are 355 mm long with an exposed side rim. Preserve clearance
+    # during the transfer when the installed shells can actually overlap.
+    var boot_clearance := smoothstep(0.268,0.435,Vector2(between.x,between.z).length())
+    var knee_l: Node3D = chains[0][1]
+    var knee_r: Node3D = chains[1][1]
+    var k := knee_r.global_position-knee_l.global_position
+    var leg_clearance := smoothstep(0.135,0.233,Vector2(k.x,k.z).length())
+    var budget := minf(1.0,widening/maxf(left+right,0.000001))*mix \
+        * (1.0-0.75*crossover)*(1.0-sidestep)*minf(boot_clearance,leg_clearance)
+    var moves := [left*budget,-right*budget]
+    for side in 2:
+        var hip: Node3D = chains[side][0]
+        var foot: Node3D = chains[side][5]
+        var original := raw[side].origin-hip.global_position
+        # Roll the entire leg around the current shoe's longitudinal
+        # direction, so the frontal edit doesn't intentionally add toe-in.
+        var shoe := foot.global_basis.z
+        var axis_forward := Vector3(shoe.x,0.0,shoe.z).normalized()
+        if axis_forward.dot(Vector3.UP.cross(lateral)) < 0.0:
+            axis_forward = -axis_forward
+        if absf(axis_forward.dot(lateral)) > 0.72:
+            continue # Already side-facing: leave the original support lane.
+        var gain := (axis_forward.cross(original)).dot(lateral)
+        if absf(gain) < 0.24:
+            continue
+        var tilt := clampf(float(moves[side])/gain,-0.077,0.077)
+        var roll := Basis(Quaternion(axis_forward,tilt))
+        hip.global_basis = roll*hip.global_basis
+        var ankle := hip.global_position+roll*original
+        raw[side].origin.x = ankle.x
+        raw[side].origin.z = ankle.z
+
+    # Preserve the original ankle time/height; raise the pelvis only if the
+    # already-chosen support or swing target remains in the two-link reach.
+    # The wide diagonal stride carries its plant further behind the
+    # pelvis than a straight stride. Reserve room for that last toe-off.
+    var diagonal := smoothstep(25.0,43.0,turn_angle)*(1.0-smoothstep(49.0,70.0,turn_angle))
+    var allowed_rise := lerpf(0.035-0.010*diagonal,0.052,smoothstep(125.0,165.0,turn_angle))*mix
+    allowed_rise *= lerpf(0.60,1.0,leg_clearance)*lerpf(1.0,lerpf(0.25,1.0,boot_clearance),sidestep)
+    for side in 2:
+        var goal := raw[side]
+        goal.origin.y = v107.standard_stride_y(goal.origin.y,floor_targets[side])
+        goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
+            global_position,v107.velocity,delta)
+        raw[side] = goal
+        var hip: Node3D = chains[side][0]
+        var knee: Node3D = chains[side][1]
+        var foot: Node3D = chains[side][5]
+        var d := goal.origin-hip.global_position
+        var reach := knee.position.length()+foot.position.length()-0.018
+        var gap := goal.origin.y-floor_targets[side]
+        var previous := neon_run_previous_sole[side]
+        var horizon := clampf(0.042/maxf(delta,1e-5),0.0,4.0)
+        var forecast := gap if not is_finite(previous) else gap+clampf(horizon*(gap-previous),-0.067,0.0)
+        neon_run_previous_sole[side] = gap
+        var contact := 1.0-smoothstep(0.006,0.078,forecast)
+        if contact > 0.0:
+            # Look three render frames down the existing contact lane;
+            # ease off before the leg gets so straight that the shoe drags.
+            var future := d-v107.velocity*(0.045*contact)
+            var span := maxf(Vector2(d.x,d.z).length(),Vector2(future.x,future.z).length())+0.024
+            var extension := maxf(0.0,sqrt(maxf(0.0,reach*reach-span*span))+d.y)
+            allowed_rise = minf(allowed_rise,lerpf(allowed_rise,extension,contact))
+    var slew := 0.23 if neon_run_pelvis_rise < allowed_rise else 0.36
+    neon_run_pelvis_rise = move_toward(neon_run_pelvis_rise,allowed_rise,slew*maxf(delta,0.0))
+    waist.position.y += neon_run_pelvis_rise
+    # Existing constrained IK: move the hip, retain a one-axis knee and an
+    # un-twisted ankle. The existing sole pass levels a supported boot only.
+    for side in 2:
+        _solve_v107_standard_foot(chains[side][5],raw[side])
+    return true
+
+
 
 func _apply_native_r71_ankle_correction() -> void:
     # Retain the existing low-speed clearance and rear spacing correction.
@@ -3152,6 +3288,8 @@ func _process(delta: float) -> void:
     var planned_contact: Vector2 = Vector2(-1.0,-1.0)
     var planned_contact_mix: Vector2 = Vector2.ONE
     var brake_idle_join: float = 0.0
+    if current_clip not in RUN_CLIPS:
+        _reset_neon_run_fit()
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -3228,6 +3366,7 @@ func _process(delta: float) -> void:
                 if v107.transition == 0 and not standard_contact_policy:
                     _update_foot_contacts(delta)
             else:
+                _reset_neon_run_fit()
                 v107.run176.release()
             var was_braking: bool = v107.transition == 2
             if current_clip in RUN_CLIPS and v107.transition != 0:
