@@ -30,29 +30,28 @@ const CRATE_LAND := 77.166
 const REAR_VIEW_BEGIN := 31.16
 const REAR_DAMAGE_VIEW := 31.378
 const REAR_VIEW_END := 31.431
-# Above the actual D02 floor mark, then in on the same visible rear quarter.
-const REAR_VIEW_EYE := Vector3(.89,3.05,-10.59)
-const REAR_VIEW_AIM := Vector3(-.217,.99,-11.158)
-# Read where the wound sits: leave the sensor, rear shoulder and tread
-# as landmarks beside the torn opening, rather than fill the frame with metal.
-const REAR_DAMAGE_EYE := Vector3(1.51,1.16,-12.72)
-const REAR_DAMAGE_AIM := Vector3(-.250,.645,-11.153)
+# Establish the rear quarter, then reframe the same side for the wound
+# and the brief tap. Match the hull/rim rather than crossing the actors.
+const REAR_VIEW_EYE := Vector3(1.76,1.53,-13.26)
+const REAR_VIEW_AIM := Vector3(.115,.836,-11.073)
+const REAR_DAMAGE_EYE := Vector3(1.52,1.28,-12.72)
+const REAR_DAMAGE_AIM := Vector3(-.205,.647,-11.195)
 const REAR_DAMAGE_FOV := 49.5
-# One wider fixed work view for the press and the weld. Keep the forearm
-# and tool in the same view as the actual shoe and the near wheel.
-const TRACK_VIEW_EYE := Vector3(.156,1.23,-13.06)
-const TRACK_VIEW_AIM := Vector3(-.81,.710,-11.088)
-const TRACK_VIEW_FOV := 47.5
-const TRACK_TOOL_EYE := Vector3(-1.63,1.22,-8.58)
-const TRACK_TOOL_AIM := Vector3(-.996,.70,-10.24)
-const TRACK_TOOL_FOV := 45.
+# One working side and comparable eye heights through the rear tack,
+# handoff and track. Pull back to read the action; never reverse the insert.
+const TRACK_VIEW_EYE := Vector3(-1.84,1.47,-13.04)
+const TRACK_VIEW_AIM := Vector3(-.812,.708,-11.029)
+const TRACK_VIEW_FOV := 51.5
+const TRACK_TOOL_EYE := Vector3(-2.43,1.56,-10.63)
+const TRACK_TOOL_AIM := Vector3(-1.087,.701,-10.035)
+const TRACK_TOOL_FOV := 50.5
 const BACK_SERVICE_CUT:=32.355
 const BACK_CASE_CUT:=20.85
 const CASE_GROUNDED_CUT:=21.955
 # One bench-side view shares the rear opening, Sera and the workpiece.
-const REPAIR_WIDE_EYE:=Vector3(-1.705,1.362,-8.605)
-const REPAIR_WIDE_AIM:=Vector3(-.724,.743,-10.489)
-const REPAIR_WIDE_FOV:=50.
+const REPAIR_WIDE_EYE:=Vector3(-1.80,1.74,-8.93)
+const REPAIR_WIDE_AIM:=Vector3(-.692,.722,-10.46)
+const REPAIR_WIDE_FOV:=52.
 const FLOOR := -0.0335
 const HOME := Vector3(1.5, 0.0, 1.65)
 const REUNION := Vector3(.475, 0.0, 1.30)
@@ -83,10 +82,10 @@ const SHOTS := [
     [26.147,4,"04AC","一枚の板から二辺を切り落とす",Vector3(-1.385,1.252,-11.817),Vector3(-0.971,0.578,-11.437),Vector3(-1.385,1.252,-11.817),Vector3(-0.971,0.578,-11.437),50.5],
     [28,4,"04B","縁を合わせ、そこから奥へ",Vector3(-0.605,0.793,-12.826),Vector3(-0.913,0.54,-11.495),Vector3(-1.071,0.54,-12.63),Vector3(-1.359,0.464,-11.247),50],
     [28.915,4,"04BR","口金を持ち上げて、脛のふちを留める",Vector3(-1.011,.962,-12.812),Vector3(-1.12,.461,-11.42),Vector3(-1.011,.962,-12.812),Vector3(-1.18,.44,-11.49),43.0],
-    [REAR_VIEW_BEGIN,4,"04BX","画面下のセラが少し先のクレートの背を見つめる",REAR_VIEW_EYE,REAR_VIEW_AIM,REAR_VIEW_EYE,REAR_VIEW_AIM,42.],
+    [REAR_VIEW_BEGIN,4,"04BX","画面下のセラが少し先のクレートの背を見つめる",REAR_VIEW_EYE,REAR_VIEW_AIM,REAR_VIEW_EYE,REAR_VIEW_AIM,58.],
     [REAR_DAMAGE_VIEW,4,"04BD","セラの目線の先。背の裂けた縁と露出した配線",REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_FOV],
-    [REAR_VIEW_END,4,"04BT","ちょん、ちょん。顔が上がり、こちらを向く",Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),40.5],
-    [31.55,4,"04BB","同じ箱の残った一枚に手を伸ばす",Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),48.0],
+    [REAR_VIEW_END,4,"04BT","ちょん、ちょん。顔が上がり、こちらを向く",REAR_VIEW_EYE,REAR_VIEW_AIM,REAR_VIEW_EYE,REAR_VIEW_AIM,58.],
+    [31.55,4,"04BB","同じ箱の残った一枚に手を伸ばす",TRACK_TOOL_EYE,TRACK_TOOL_AIM,TRACK_TOOL_EYE,TRACK_TOOL_AIM,TRACK_TOOL_FOV],
     [31.919,4,"04C","セラが残った青い切欠き板でクレートの背を塞ぐ",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
     [BACK_SERVICE_CUT,4,"04CP","同じ背板の縁に短い溶接を入れる",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
     [32.495,4,"04CL","右手で抜けかけた留め具をガイドの奥まで押し戻す",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],

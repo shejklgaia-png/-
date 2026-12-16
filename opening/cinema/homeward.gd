@@ -32,6 +32,8 @@ var junk_stack:Node3D
 const Lashing=preload("res://opening/cinema/scrap_lashing.gd")
 var lashing:=Lashing.new()
 const LASH_ACTOR:Animation=preload("res://opening/cinema/clips/D02_OneHandLash.tres")
+const BRACED_LASH:Animation=preload("res://opening/cinema/clips/D02_BracedLash.tres")
+const LASH_BACK_IN:=94.602
 var roll_travel:=0.
 var roll_phase:=0.
 var rolling_live:=false
@@ -358,24 +360,29 @@ func _set_tread_roll(a,distance:float)->void:
     a._shed_tread(skin,93.57,true)
 
 func _read_lash_take(t:float,a)->void:
-    # The cargo has already seated; drive the working performance directly
-    # from the editable D02 take, not from a continuously solved hand target.
+    # Only the visible rear performance uses the new authored supported take.
+    # Its keys are timed in exhibition seconds; the tray, cord and previous
+    # finger mesh track still run on their existing authored shot clock.
     var q:=clampf(t-Lashing.START,0.,LASH_ACTOR.length)
-    for i in LASH_ACTOR.get_track_count()-1:
-        var node:=a.player.get_node_or_null(LASH_ACTOR.track_get_path(i)) as Node3D
+    var braced:=t>=LASH_BACK_IN and t<Lashing.TIGHT
+    var take:=BRACED_LASH if braced else LASH_ACTOR
+    var sample:=clampf(Beats.pace_time(t)-Beats.pace_time(LASH_BACK_IN),0.,take.length) if braced else q
+    for i in take.get_track_count():
+        var kind:=take.track_get_type(i)
+        if kind!=Animation.TYPE_ROTATION_3D and kind!=Animation.TYPE_POSITION_3D:continue
+        var node:=a.player.get_node_or_null(take.track_get_path(i)) as Node3D
         if node==null:continue
-        if LASH_ACTOR.track_get_type(i)==Animation.TYPE_ROTATION_3D:
-            node.quaternion=LASH_ACTOR.rotation_track_interpolate(i,q)
-        elif LASH_ACTOR.track_get_type(i)==Animation.TYPE_POSITION_3D:
-            node.position=LASH_ACTOR.position_track_interpolate(i,q)
+        if kind==Animation.TYPE_ROTATION_3D:
+            node.quaternion=take.rotation_track_interpolate(i,sample)
+        else:
+            node.position=take.position_track_interpolate(i,sample)
     if not is_instance_valid(a.kneel_hand):a._relax_plate(71.109)
     if is_instance_valid(a.kneel_hand) and not a.palm_open.is_empty():
         var f:int=LASH_ACTOR.value_track_interpolate(LASH_ACTOR.get_track_count()-1,q)
         a.kneel_hand.mesh=a.palm_open[f-1] if f>0 else a.norm_mesh
-    if t>=94.602 and t<DOCK_CUT:
-        # The D02 take has some deep knee frames with one sole below the
-        # yard. Register the lowest visible sole vertically; do not change
-        # ankle links, lateral foot marks, the hand's joints or load matrix.
+    if t>=Lashing.TIGHT and t<DOCK_CUT:
+        # Preserve the previous pose registration under the finished-knot
+        # insert. The visible rear take already has registered sole keys.
         var support:=INF
         for side:String in ["L","R"]:
             var boot:Node3D=a.bones["Foot_"+side]
