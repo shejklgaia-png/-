@@ -3,7 +3,7 @@ extends RefCounted
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
 const S04 := "S04"
-const ARIA_HEAD_PITCH_DEG := -2.75
+const ARIA_HEAD_PITCH_DEG := -10.0
 const S04_ARM_BIND := {
     "Forearm_L": Vector3(-0.26558488, 0, 0),
     "Hand_L": Vector3(-0.40154905, 0, 0),

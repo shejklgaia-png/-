@@ -345,6 +345,9 @@ func neck_seat_y(head_set: String, torso_set: String) -> float:
         return seat
     # Recess the complete H07 assembly, not the shared Head pivot.
     # R07's fitted collar already covers the stem; S04 has a raised deck.
+    # Preserve the 10-degree chin clearance over the legacy A/B decks.
+    if torso_set in ["A", "B"]:
+        return seat - 0.020
     return seat - (0.012 if torso_set == ModularArmor.S04 else 0.024)
 
 
