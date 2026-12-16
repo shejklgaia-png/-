@@ -74,6 +74,10 @@ const PROFILES = {
         "B": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
             "stagger_extend": 0.07},
+        # WR05 uses the heavy blade baseline until separate balancing.
+        "GS": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+            "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
+            "stagger_extend": 0.07},
         # Katana K retains the established A combat baseline until authored
         # per-strike Katana balancing is approved; mass is provisional.
         "K": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
@@ -133,7 +137,7 @@ static func weight_class_for(percent: float) -> String:
 static func weight_percent_for(selected: Dictionary) -> float:
     var total: float = 0.0
     for slot in WEIGHT_SHARES:
-        # K occupies both hands: the regular left-hand shield is not worn.
+        # Two-handed gear occupies both hands: the regular left-hand shield is not worn.
         if slot == "weapon_l" and (
                 not HandRules.left_hand_available(selected) or
                 HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))):
@@ -156,7 +160,8 @@ static func build(selected: Dictionary) -> Dictionary:
     var hp_total: float = 0.0
     var defense_total: float = 0.0
     for slot in PROFILES.keys():
-        if slot == "weapon_l" and not HandRules.left_hand_available(selected):
+        if slot == "weapon_l" and (not HandRules.left_hand_available(selected)
+                or HandRules.effective(selected, "weapon_r") == "GS"):
             # No shield stats or weapon benefits while the left mount is absent.
             stats["energy_shield"] = false
             stats["bash_damage"] = 0

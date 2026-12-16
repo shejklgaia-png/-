@@ -3455,6 +3455,8 @@ func _apply_baked_nexus_pose() -> void:
             bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
+    if rig.call("get_equipment_selection", "weapon_r") == "GS":
+        rig.call("present_heavy_exhibit")
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion")

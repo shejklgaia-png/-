@@ -62,9 +62,9 @@ static func from_stats(stats: Dictionary,
     _add(candidates, "weapon", "攻撃EN消費",
         _average(stats.get("attack_energy", [])), "EN")
 
-    # WEAPON DEFENSE / ASSIST: hide left-hand status for two-hand Katana K.
+    # WEAPON DEFENSE / ASSIST: hide left-hand status for two-handed weapons.
     var has_left_weapon: bool = HandRules.left_hand_available(selected) and (
-        str(selected.get("weapon_r", "")) != "K")
+        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r")))
     if has_left_weapon:
         _add(candidates, "weapon", "バッシュダメージ",
             float(stats.get("bash_damage", 0.0)))

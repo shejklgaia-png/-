@@ -3,7 +3,7 @@ extends RefCounted
 ## never brings back a function the current arm module lacks.
 const DAMAGED_ARMS: String = "D02"
 const VESPA_ARMS: String = "VSP"
-const TWO_HANDED: Dictionary = {"K": "KATANA"}
+const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣"}
 const UNAVAILABLE: String = "NONE"
 const DISABLED_LEFT: String = UNAVAILABLE
 const FALLBACK_RIGHT: String = "A"

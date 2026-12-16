@@ -222,6 +222,9 @@ const STRIKE_DAMAGE = [12, 12, 26]  # Per-stage damage for melee1, Melee2, Melee
 const STRIKE_ACTIVE_FROM: float = 0.130
 const STRIKE_ACTIVE_TO: float = 0.345
 const STRIKE_ASSIST_AT: float = 0.170
+const HeavySword = preload("res://scripts/sera_wr05.gd")
+const HeavyArc = preload("res://scripts/sera_wr05_arc.gd")
+var heavy_arc: HeavyArc
 # The Blockbench clips use 24 fps. Cancel roughly two frames (0.0833 s)
 # after each authored follow-through, without shortening standalone recovery.
 const STRIKE_CLIPS = ["melee1", "Melee2", "Melee3"]
@@ -2270,6 +2273,11 @@ func _check_strike_contact() -> void:
     var active_from: float = STRIKE_ACTIVE_FROM if _katana_equipped() else float(STRIKE_ACTIVE_FROM_TIMES[strike_index])
     var active_to: float = STRIKE_ACTIVE_TO if _katana_equipped() else float(STRIKE_ACTIVE_TO_TIMES[strike_index])
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
+    if _heavy_equipped():
+        # The R16 markers are absolute. Blade sampling runs on stage-local time.
+        assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / 60.0
+        active_from = assist_at - 3.0/60.0
+        active_to = assist_at + (7.0 if strike_index == 2 else 4.0)/60.0
     var interval_begin: float = maxf(active_from, strike_prev_time)
     var interval_end: float = minf(active_to, strike_t)
     if interval_begin <= interval_end and strike_t >= active_from:
@@ -2382,6 +2390,8 @@ func _register_strike_hit(world_hit: Vector3) -> void:
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
     hit_stop_remaining = HIT_STOP_SECONDS
+    if _heavy_equipped():
+        hit_stop_remaining = (6.0 if strike_index == 2 else 2.0) / 60.0
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, world_hit))
     rig.call("set_combat_paused", true)
@@ -2389,7 +2399,7 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     if is_instance_valid(strike_sound) and strike_sound.stream != null:
         strike_sound.play()
     _spawn_sparks(impact_origin)
-    if not vespa_chain and sword_trail != null:
+    if not vespa_chain and not _heavy_equipped() and sword_trail != null:
         sword_trail.call("on_hit", impact_origin)
 
 # Reuse melee1 equipment damage parameters for this single foot impact.
@@ -2733,7 +2743,7 @@ func _has_usable_right_weapon() -> bool:
 
 
 func _has_usable_left_weapon() -> bool:
-    return rig != null and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE"
+    return rig != null and not _heavy_equipped() and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE"
 
 
 func _guard_can_start() -> bool:
@@ -4092,6 +4102,9 @@ func _start_attack() -> bool:
         jump_horizontal_velocity = Vector3.ZERO
     if _vespa_equipped():
         return _begin_vespa()
+    if _heavy_equipped():
+        _start_strike(0)
+        return combat_state == CombatState.STRIKE
     if energy_exhausted and _distance_to_attack_target_surface(player.position) > MELEE_SURFACE_REACH:
         _start_strike(0)  # EN exhausted: stationary swing remains available.
         return true
@@ -4310,6 +4323,26 @@ func _distance_to_attack_target_surface(pos: Vector3) -> float:
     return _distance_to_cube_surface(pos)
 
 # Weapon-specific playback; preserve existing combo stage/damage and controls.
+func _heavy_equipped() -> bool:
+    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "GS"
+
+func _heavy_frame() -> float:
+    return float(HeavySword.START[strike_index]) + float(rig.call("get_clip_time")) * 60.0
+
+func _heavy_pursuit(delta: float) -> void:
+    # Only physics moves the character. The R16 flight height is already
+    # present in Waist. Delay tracking until each authored boost marker.
+    var f := _heavy_frame()
+    if strike_did_hit or f < HeavySword.BOOST[strike_index] or f >= HeavySword.HIT[strike_index]:
+        return
+    var cap := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION))
+    if strike_index > 0:
+        cap = FOLLOWUP_TRACK_SECONDS
+    var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
+    if dt > 0.0 and _distance_to_attack_target_surface(player.position) > 1.55:
+        _advance_homing_toward_target(dt, 1.55)
+        melee_boost_elapsed += dt
+
 func _katana_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "K"
 
@@ -4328,6 +4361,8 @@ func _is_strike_finisher() -> bool:
 
 
 func _active_strike_clip(stage: int) -> String:
+    if _heavy_equipped():
+        return HeavySword.CLIPS[stage]
     if vespa_chain:
         return VespaPunch.CLIPS[stage]
     return COMBAT_FLOW.active_strike_clip(
@@ -4336,12 +4371,16 @@ func _active_strike_clip(stage: int) -> String:
 
 
 func _strike_cancel_time(stage: int) -> float:
+    if _heavy_equipped():
+        return float(HeavySword.END[stage] - HeavySword.START[stage])/60.0
     return COMBAT_FLOW.strike_cancel_time(
         stage, _katana_equipped(), STRIKE_CANCEL_TIMES)
 
 
 
 func _melee3_flick_cancel_time() -> float:
+    if _heavy_equipped():
+        return (206.0 - HeavySword.START[2]) / 60.0
     # Katana and the three-stage blade keep their distinct authored gates.
     return COMBAT_FLOW.melee3_flick_cancel_time(
         _katana_equipped(), STRIKE_CANCEL_TIMES,
@@ -4367,6 +4406,19 @@ func _start_strike(stage: int = 0) -> void:
     _clear_strike_tracking()
     if sword_trail != null:
         sword_trail.call("stop_swing")
+    if _heavy_equipped():
+        combat_state = CombatState.STRIKE
+        melee_boost_elapsed = 0.0
+        var heavy_clip: String = HeavySword.CLIPS[next_stage]
+        rig.call("start_strike", heavy_clip)
+        if str(rig.get("current_clip")) != heavy_clip:
+            _cancel_attack()
+            return
+        if heavy_arc == null:
+            heavy_arc = HeavyArc.new()
+            add_child(heavy_arc)
+        heavy_arc.clear_arc()
+        return
     if next_stage > 0:
         # Melee2/3 loop their authored backswing while pursuing for up to
         # 0.2s. Do not begin the sword trail or hit window until in range.
@@ -4531,7 +4583,12 @@ func _advance_attack(delta: float) -> void:
             elif followup_track_elapsed >= FOLLOWUP_TRACK_SECONDS - 0.00001:
                 _cancel_attack()
         CombatState.STRIKE:
-            if _katana_second_active():
+            if _heavy_equipped():
+                if str(rig.get("current_clip")) != HeavySword.CLIPS[strike_index]:
+                    _cancel_attack()
+                    return
+                _heavy_pursuit(delta)
+            elif _katana_second_active():
                 _advance_katana_drop()
             # Continue homing during the actual blade swing until a hit is
             # confirmed (or the authored clip finishes). This is separate
@@ -4879,6 +4936,10 @@ func _physics_process(delta: float) -> void:
     var normal_kick_exhaust: bool = (kick_side_this_frame != 0
         or somersault_this_frame)
     var normal_attack_exhaust: bool = normal_melee_exhaust or normal_kick_exhaust
+    if combat_state == CombatState.STRIKE and _heavy_equipped():
+        var f := _heavy_frame()
+        normal_attack_exhaust = f >= 12.0 and f < 185.0
+        tracking_exhaust = tracking_exhaust and normal_attack_exhaust
     if _katana_second_active():
         tracking_exhaust = false
         normal_attack_exhaust = false
@@ -5039,7 +5100,14 @@ func _process(delta: float) -> void:
     # striking sword BEFORE evaluating a hit, so the visual arc reaches its
     # impact position even on the frame where hit-stop begins.
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
-    if not vespa_chain and sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
+    var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
+    if heavy_arc != null:
+        if heavy_active:
+            if not hit_stop_at_frame_start:
+                heavy_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
+        elif heavy_arc.visible:
+            heavy_arc.clear_arc()
+    if not heavy_active and not vespa_chain and sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
         var blade_for_trail: PackedVector3Array = rig.call("get_blade_world_segment")
         if blade_for_trail.size() == 2:
             sword_trail.call("sample_swing", blade_for_trail[0], blade_for_trail[1],
