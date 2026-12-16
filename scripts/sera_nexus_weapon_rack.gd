@@ -7,6 +7,8 @@ const FLOOR_UNIT := 0.0055
 const CUSTOMIZE_X_OFFSET := 0.85
 const ROW_HEIGHT := 222.0
 const WIDTH := 570.0
+const DECK_Y := -80.0
+const FEET_BELOW_DECK := 15.5
 const RIGHT_CENTER := -85.0
 const LEFT_CENTER := 180.0
 var _plates: Mesh
@@ -28,13 +30,16 @@ func install(camera: Camera3D, plate: Mesh, finishes: Array[StandardMaterial3D])
     _finishes = finishes
     set_meta("sera_id_visibility_group", true)
     hide()
-    # Keep the existing scene hierarchy, but never inherit camera movement.
-    camera.add_child(self)
+    # The camera is only a read-only projection reference for the HUD.
+    camera.get_parent().add_child(self)
     top_level = true
     # A recessed back keeps the blade legible against the stage lighting.
     # The pads and telescoping rests all bear on the same low deck.
     add_child(_back)
     add_child(_deck)
+    _deck.position.y = DECK_Y
+    _back.position.y = -2.0
+    _back.scale.y = 1.22
     _plate(_back, 2, Vector3(0, 0, -46), Vector3(WIDTH, 128, 12))
     _plate(_back, 0, Vector3(0, 0, -38), Vector3(WIDTH - 8, 120, 8))
     _plate(_back, 1, Vector3(0, 0, -30), Vector3(WIDTH - 23, 112, 4))
@@ -82,9 +87,6 @@ func display(rig: Node3D) -> void:
     var left: Array = rig.call("get_equipment_visible_meshes", "weapon_l")
     if right.is_empty() and left.is_empty():
         return
-    _deck.position.y = -60.0 if left.is_empty() else -80.0
-    _back.position.y = 2.0 if left.is_empty() else -2.0
-    _back.scale.y = 1.0 if left.is_empty() else 1.22
     var pair := not right.is_empty() and not left.is_empty()
     for clip in _clips:
         clip.hide()
@@ -191,16 +193,15 @@ func park_on_floor(at: Vector3, fraction: float = 0.0) -> void:
         return
     # Preserve the floor contact and authored orientation in both views.
     # at denotes the bottom of the feet, not the stand centre.
-    var feet := -_deck.position.y + 15.5
+    var feet := -DECK_Y + FEET_BELOW_DECK
     _rest_pose = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * FLOOR_UNIT),
         at + Vector3.UP * feet * FLOOR_UNIT)
-    global_transform = _rest_pose
     _fit_mounts(1.0 / FLOOR_UNIT)
     slide_horizontal(fraction)
 
 
 func _display_bounds() -> AABB:
-    var bottom := _deck.position.y - 15.5
+    var bottom := DECK_Y - FEET_BELOW_DECK
     var top := _back.position.y + 64.0 * _back.scale.y
     var bounds := AABB(Vector3(-WIDTH * 0.5, bottom, -52.0),
         Vector3(WIDTH, top - bottom, 101.0))
@@ -247,8 +248,6 @@ func _fit_mounts(factor: float) -> void:
         var height := 166.0 if item.shield else 110.0
         factor = minf(factor, minf(width / maxf(span.x, 0.001), height / maxf(span.y, 0.001)))
     _display_factor = factor
-    for item in _mounts:
-        _place(item, factor)
 
 
 func slide_horizontal(fraction: float) -> void:

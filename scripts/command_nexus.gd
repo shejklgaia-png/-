@@ -3475,6 +3475,9 @@ func _refresh_customization_exhibit() -> void:
         # Rebuild only after an actual equipment swap or a single-part view.
         if not _weapon_rack.visible:
             _build_floor_rack()
+            # Equip changes rebuild after the picker closes. Reflow only
+            # after the new world geometry is mounted, not on the old bounds.
+            _layout_hud()
     else:
         _weapon_rack.release()
         _apply_baked_nexus_pose(false)
@@ -4666,7 +4669,21 @@ func _layout_hand_row(slot: String, single: bool) -> void:
     var area := _weapon_area(hud.size)
     var scale_px := area.size.y / NexusWeaponRack.ROW_HEIGHT
     var width := (610.0 if single else 321.0) * scale_px
-    var x := area.get_center().x - width * 0.5
+    var row_height := _hand_row_height(hud.size)
+    var gap := _rack_gap(hud.size)
+    var center := area.get_center().x
+    var y := area.end.y + gap
+    if not in_transition:
+        var rack_rect := _weapon_rack.projected_rect()
+        if rack_rect.has_area():
+            var half_width := width * 0.5 if single else width + 6.0 * scale_px
+            center = clampf(rack_rect.get_center().x,
+                half_width + gap, hud.size.x - half_width - gap)
+            var safe_bottom := hud.size.y - maxf(16.0, hud.size.x * 0.04)
+            var body_bottom := customize_right_panel.position.y + customize_right_panel.size.y
+            y = clampf(rack_rect.end.y + gap, minf(body_bottom + gap, safe_bottom - row_height),
+                safe_bottom - row_height)
+    var x := center - width * 0.5
     var button: Button = customize_equipment_rows[slot]["panel"]
     var tag: Label = customize_equipment_rows[slot]["tag"]
     tag.text = "R" if slot == "weapon_r" else "L"
@@ -4677,8 +4694,8 @@ func _layout_hand_row(slot: String, single: bool) -> void:
         x += (-1.0 if slot == "weapon_r" else 1.0) * (width * 0.5 + 6.0 * scale_px)
     # Panel has no clipping. Its children follow the panel's visibility
     # and remain under the picker even when placed below the body list.
-    button.position = Vector2(x, area.end.y + _rack_gap(hud.size)) - customize_right_panel.position
-    button.size = Vector2(width, _hand_row_height(hud.size))
+    button.position = Vector2(x, y) - customize_right_panel.position
+    button.size = Vector2(width, row_height)
     tag.size = Vector2(110 if single else 28, button.size.y)
     tag.position = Vector2(button.size.x * 0.5 - 36.0 if single else 16.0, 0)
 
@@ -4820,10 +4837,8 @@ func _equipment_hit(point: Vector2) -> bool:
 func _tap_equipment_control(point: Vector2) -> void:
     if not is_instance_valid(sera_display_rig):
         return
-    var mounted := _weapon_rack.slot_at(point)
-    if not mounted.is_empty():
-        _show_customization_part_picker(mounted)
-        return
+    # A 3D rack projection may overlap controls near a viewport edge.
+    # The visible button wins over the 3D region behind it.
     for slot in CUSTOMIZE_SLOTS:
         var row: Button = customize_equipment_rows[slot]["panel"]
         if row.visible and row.get_global_rect().has_point(point):
@@ -4837,7 +4852,10 @@ func _tap_equipment_control(point: Vector2) -> void:
             else:
                 _inspect_customization_part(slot)
             return
-
+    if customize_display_mode == 0:
+        var mounted := _weapon_rack.slot_at(point)
+        if not mounted.is_empty():
+            _show_customization_part_picker(mounted)
 
 func _create_customization_part_picker() -> void:
     # SERA-wide matte/blue-grey picker; keep the existing raw-touch and
