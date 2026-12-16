@@ -42,6 +42,7 @@ var editing := false
 var speed := 1.0
 var cut_offsets := {}
 var configured := false
+var setup_error := ""
 var _sent := false
 var _return_sent := false
 var _actual_outro := false
@@ -59,6 +60,7 @@ func _ready() -> void:
 
 func setup(options: Dictionary = {}) -> bool:
     if configured or not is_inside_tree(): return false
+    setup_error = "映画のカメラを準備中"
     camera = options.get("camera") as Camera3D
     if camera == null:
         camera = Camera3D.new()
@@ -68,21 +70,30 @@ func setup(options: Dictionary = {}) -> bool:
     camera.near = .08
     camera.far = 200.
     camera.current = true
+    setup_error = "背景シーン（salvage_yard.tscn）を読み込めません"
     stage = options.get("stage") as Node3D
     if stage == null and ResourceLoader.exists(YARD):
-        stage = (load(YARD) as PackedScene).instantiate() as Node3D
+        var yard := load(YARD) as PackedScene
+        if yard != null:
+            stage = yard.instantiate() as Node3D
     if stage == null:
         push_error("Opening: supply the production yard before playback.")
         return false
     if stage.get_parent() == null: add_child(stage)
-    if not cast.setup(self,options): return false
+    setup_error = "映画の機体を準備できません"
+    if cast.setup(self, options) != true:
+        if not cast.setup_error.is_empty():
+            setup_error = cast.setup_error
+        return false
     set_battle_camera(options.get("battle_camera",{}))
     get_viewport().size_changed.connect(_on_view_size)
     blade_id = str(options.get("blade_id","A"))
     if blade_id != "A":
+        setup_error = "映画用の初期武器が一致しません"
         push_error("Opening: the selected right-hand starter must match slot A.")
         return false
     actors = {"sera":cast.player,"rig":cast.rig,"crate":cast.partner,"salvage":cast.salvage,"camera":camera,"stage":stage}
+    setup_error = "映画の照明・音・最初のカットを準備中"
     art = Art.new()
     art.name = "OpeningArt"
     add_child(art)
@@ -99,6 +110,7 @@ func setup(options: Dictionary = {}) -> bool:
     add_child(intake)
     configured = true
     _sample(0.,false)
+    setup_error = ""
     return true
 
 func set_battle_camera(value: Dictionary) -> void:

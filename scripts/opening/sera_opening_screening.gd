@@ -48,6 +48,8 @@ func _ready() -> void:
     center.add_child(column)
     _description = Label.new()
     _description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _description.custom_minimum_size.x = 545.0
     column.add_child(_description)
     _play = _button(column, "映像＋チュートリアル戦闘", _start.bind(true))
     _watch = _button(column, "映像だけ見る", _start.bind(false))
@@ -166,6 +168,11 @@ func _start(with_battle: bool) -> void:
         started = _session.call(&"setup", {"muted": false, "screening_only": true}) == true
         if started:
             _session.call(&"play")
+        else:
+            var detail := str(_session.get("setup_error"))
+            if detail.is_empty():
+                detail = "映画の初期化に失敗しました"
+            _problem("映像の準備に失敗しました\n" + detail)
     if _returning or _state == State.PROBLEM:
         return
     if not started:
@@ -237,7 +244,8 @@ func _problem(reason: String) -> void:
         return
     _state = State.PROBLEM
     _discard_session()
-    _show_choices(reason)
+    var engine_label := str(Engine.get_version_info().get("string", ""))
+    _show_choices(reason + "\nGodot " + engine_label)
 
 func _show_choices(message: String) -> void:
     _description.text = message

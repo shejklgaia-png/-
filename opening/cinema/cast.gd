@@ -210,7 +210,14 @@ static func _edges(actor: Node3D) -> void:
     edge.name = "ViewEdges"
     actor.add_child(edge)
 
+var setup_error := ""
+func _setup_failure(reason: String) -> bool:
+    setup_error = reason
+    push_error("Opening cast: " + reason)
+    return false
+
 func setup(scene: Node3D, options: Dictionary) -> bool:
+    setup_error = "セラの機体を準備中"
     player = options.get("sera") as Node3D
     if player == null:
         var body := CharacterBody3D.new()
@@ -231,17 +238,15 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     rig.set_process(false)
     rig.set_physics_process(false)
     if not rig.loading_ok or rig.equipment_handler == null:
-        push_error("Opening: current SERA rig unavailable.")
-        return false
+        return _setup_failure("セラの機体または基本モーションを読み込めません")
     var eq = rig.equipment_handler
     for slot in Rig.OPENING_LOOK:
         var set_id: String = Rig.OPENING_LOOK[slot]
         if not eq.select_part(slot,set_id,false) or eq.current_for(slot) != set_id:
-            push_error("Opening: fixed equipment unavailable: %s / %s." % [slot,set_id])
-            return false
+            return _setup_failure("セラの装備を読み込めません（%s / %s）" % [slot, set_id])
     if eq.current_for("weapon_l") != "NONE":
-        push_error("Opening: D02 off-hand must remain unavailable.")
-        return false
+        return _setup_failure("破損した左腕の装備が映画と一致しません")
+    setup_error = "セラの姿勢と修理用モデルを準備中"
     rig.clip_time=0.
     rig.current_clip="Wait_motion"
     rig._apply_animation(0.0)
@@ -273,16 +278,23 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         _split_face_plate()
     else:
         push_warning("Opening: D02 field-repair mesh missing.")
+    setup_error = "クレートの機体を準備中"
     partner = options.get("crate") as Node3D
     if partner == null:
         partner = Crate.create_model()
+        if partner == null:
+            return _setup_failure("クレートの機体を生成できません")
         partner.name = "Crate"
     if partner.get_parent() == null: scene.add_child(partner)
-    if not partner.has_meta("sera_crate_rig"): return false
+    if not partner.has_meta("sera_crate_rig"):
+        if not FileAccess.file_exists("res://assets/crate/crate_r2.bin"):
+            return _setup_failure("クレートのデータがありません（crate_r2.bin）")
+        return _setup_failure("クレートのモデルを読み込めません（crate_r2.bin）")
     # Opening only. Keep the standard BASE/LABO model, root transform and
     # rig untouched. Set an absolute value so retries cannot compound scale.
     var authored := partner.get_node_or_null("AuthoredVisual") as Node3D
-    if authored == null:return false
+    if authored == null:
+        return _setup_failure("クレートの外装を読み込めません")
     authored.scale=Vector3.ONE*Crate.R2_SCALE*CRATE_SCALE
     authored.position.y=S.FLOOR
     brow = partner.get_node("HeadPivot") as Node3D
@@ -309,29 +321,34 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         sensor_off.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
         sensor_off.albedo_color=Color("121f28")
         sensor_off.resource_name="CRATE_FrontSensor_Emergency"
-    partner_treads=partner.get_meta("sera_crate_tread_player") as AnimationPlayer
+    partner_treads=partner.get_meta("sera_crate_tread_player", null) as AnimationPlayer
+    if partner_treads == null:
+        return _setup_failure("クレートの履帯アニメーションを読み込めません")
     partner_treads.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     partner_treads.play(&"Drive")
     chase_drive.mount(self)
+    setup_error = "重機のモデルを準備中"
     salvage = options.get("salvage") as Node3D
     if salvage == null:
-        salvage = model("res://assets/opening/reclaimer_r01.bin")
+        const SOURCE := "res://assets/opening/reclaimer_r01.bin"
+        if not FileAccess.file_exists(SOURCE):
+            return _setup_failure("重機のデータがありません（reclaimer_r01.bin）")
+        salvage = model(SOURCE)
         if salvage == null:
-            push_error("Opening: industrial reclaimer not loaded.")
-            return false
+            return _setup_failure("重機のモデルを読み込めません（reclaimer_r01.bin）")
         salvage.name = "Reclaimer"
     if salvage.get_parent() == null: scene.add_child(salvage)
     for id in ["House","WingL","WingR","Platen","Optic","AmberLamp","ScanOrigin"]:
         var joint := salvage.find_child(id,true,false) as Node3D
         if joint == null:
-            push_error("Opening: missing reclaimer pivot %s"%id)
-            return false
+            return _setup_failure("重機の関節が見つかりません（%s）" % id)
         joints[id] = joint
         reclaimer_base[id] = joint.transform
     new_collector=collector.bind(salvage)
     if new_collector:rescue.bind(salvage)
     _edges(partner)
     _edges(salvage)
+    setup_error = ""
     return true
 
 func _restore_wait(motion: Vector2, span:Array) -> void:

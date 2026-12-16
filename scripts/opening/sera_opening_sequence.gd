@@ -38,7 +38,10 @@ func begin(with_battle: bool, reserves_input: Callable) -> bool:
     film = Director.new()
     add_child(film)
     if not film.setup({"muted": false, "screening_only": true}):
-        opening_problem.emit("オープニングを開けませんでした")
+        var detail := film.setup_error
+        if detail.is_empty():
+            detail = "映画の初期化に失敗しました"
+        opening_problem.emit("映像の準備に失敗しました\n" + detail)
         return false
     film.handoff_requested.connect(_handoff_requested, CONNECT_ONE_SHOT)
     film.epilogue_finished.connect(_epilogue_finished, CONNECT_ONE_SHOT)
