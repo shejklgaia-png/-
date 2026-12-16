@@ -227,6 +227,28 @@ func seek_cut(index: int, fraction := 0.) -> void:
         epilogue = true
         _sample(S.END,true)
 
+## The screening player shares the same timed script and victory pose as
+## the continuous movie, but never crosses into the next cut or the battle.
+func prepare_screening_cut(index: int) -> bool:
+    if not configured or field_active or _sent or index < 0 or index >= S.SHOTS.size():
+        return false
+    var start := float(S.SHOTS[index][0])
+    var after := start >= S.END
+    if not after and _actual_outro:
+        return false  # The host rebuilds the set when returning to the rain.
+    if after and not _actual_outro:
+        play_after_battle({}, false)
+    pause()
+    editing = true
+    epilogue = after
+    _preview_last = float(S.SHOTS[index + 1][0]) - 0.000001 if index + 1 < S.SHOTS.size() else S.OUT
+    _sample(start, after)
+    return shot_index == index and _preview_last > start
+
+func play_screening_cut() -> void:
+    if editing and _preview_last > playhead:
+        preview(_preview_last)
+
 func preview(until: float = S.OUT) -> void:
     if not configured or field_active or _sent: return
     editing = true
@@ -310,7 +332,7 @@ func release_for_battle() -> void:
 func bind_opening_weather(encounter: Node) -> void:
     if configured and field_active: weather.bind_battle(encounter)
 
-func play_after_battle(snapshot: Dictionary = {}) -> void:
+func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     if not configured or _return_sent: return
     pause()
     if snapshot.is_empty():
@@ -339,9 +361,10 @@ func play_after_battle(snapshot: Dictionary = {}) -> void:
     art.grade.enter(cast,camera,stage,art.pieces)
     _sample(S.END,true)
     cast.remember_reunion_feet()
-    audio.resume_at(S.END)
-    playing = true
-    set_process(true)
+    if autoplay:
+        audio.resume_at(S.END)
+        playing = true
+        set_process(true)
 
 func _finish_return() -> void:
     if _return_sent or editing: return
