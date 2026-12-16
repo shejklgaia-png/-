@@ -2,8 +2,14 @@ extends RefCounted
 ## R16 expressed in the existing interchangeable rig. No second character,
 ## second animation clock, or forward travel on the visual root.
 const Data = preload("res://assets/wr05/poses.gd")
+const Exhaust = preload("res://scripts/back_thruster_fx.gd")
 const SRC := "res://models/modular/WR05.glb"
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
+# R16 already recovers from the third hit through frame 268.
+const RETURNS := ["Heavy_Return_01", "Heavy_Return_02"]
+const RETURN_SECONDS := [0.78, 0.68]
+const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
+    "Thigh_R", "LowerLeg_R", "Foot_R"]
 const START := [0, 58, 94]
 const END := [58, 94, 268]
 const BOOST := [12, 58, 132]
@@ -24,6 +30,11 @@ var a := 0
 var b := 0
 var weight := 0.0
 var frame := 0.0
+var landing_mix := -1.0
+var return_progress := -1.0
+var _legs := {}
+var _jets: Node3D
+var _flames: Array[ShaderMaterial] = []
 var grip := RIGHT
 var left_grip := LEFT
 
@@ -61,6 +72,8 @@ func install(bones: Dictionary, register: Callable) -> void:
             continue
         columns[uid] = col * 8
         joints[label] = bone
+        if label in LEG_JOINTS:
+            _legs[col * 8] = true
         if label in ARM_NAMES:
             arm_columns[uid] = col * 8
     if not joints.has("Hand_R"):
@@ -92,7 +105,24 @@ func install_clips(bank: Dictionary) -> void:
         bank[CLIPS[i]] = {"length":seconds, "last_key_time":seconds,
             "looped":false, "tracks":{}, "heavy_stage":i}
 
+    for i in RETURNS.size():
+        bank[RETURNS[i]] = {"length": RETURN_SECONDS[i], "last_key_time": RETURN_SECONDS[i],
+            "looped": false, "tracks": {}, "heavy_return": i}
+
+
+# Capture the exact terminal frame of a standalone swing. Feet turn toward
+# the planted stance first, then the shoulder line and the blade settle.
+func sample_return(stage: int, seconds: float) -> void:
+    sample(END[stage])
+    b = 0
+    return_progress = clampf(seconds / RETURN_SECONDS[stage], 0.0, 1.0)
+    landing_mix = smoothstep(0.0, 0.68, return_progress)
+    weight = smoothstep(0.035, 1.0, return_progress)
+
+
 func sample(f: float) -> void:
+    return_progress = -1.0
+    landing_mix = -1.0
     frame = clampf(f, 0.0, 268.0)
     a = floori(frame) * Data.STRIDE
     b = mini(a + Data.STRIDE, keys.size() - Data.STRIDE)
@@ -103,13 +133,15 @@ func _quat(k: int) -> Quaternion:
         keys.decode_s16(k+4), keys.decode_s16(k+6)).normalized()
 
 func rotation(col: int) -> Quaternion:
-    return _quat(a+col).slerp(_quat(b+col),weight)
+    var mix := landing_mix if landing_mix >= 0.0 and _legs.has(col) else weight
+    return _quat(a+col).slerp(_quat(b+col),mix)
 
 func _delta(k: int) -> Vector3:
     return Vector3(keys.decode_s16(k),keys.decode_s16(k+2),keys.decode_s16(k+4))/32767.0
 
 func waist() -> Vector3:
-    return _delta(a+Data.STRIDE-6).lerp(_delta(b+Data.STRIDE-6),weight)
+    var mix := landing_mix if landing_mix >= 0.0 else weight
+    return _delta(a+Data.STRIDE-6).lerp(_delta(b+Data.STRIDE-6),mix)
 
 func mount(arms: String) -> void:
     match arms:
@@ -130,7 +162,17 @@ func exhibit(arms: String) -> void:
     mount(arms)
     fit_grasp(1.0)
 
+# In flight the boot follows the shin. Only transfer the world-space
+# shoe basis across the constrained solve near the two ground contacts.
+func planted_weight() -> float:
+    if landing_mix >= 0.0:
+        return landing_mix
+    return 1.0 - smoothstep(13.0, 25.0, frame) + smoothstep(173.0, 185.0, frame)
+
+
 func clearance() -> float:
+    if landing_mix >= 0.0:
+        return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 * (1.0 - landing_mix)
     var i := floori(frame)
     return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,268)],weight)*0.001
 
@@ -168,9 +210,13 @@ func _reach(side: String, target: Vector3, amount: float) -> void:
     hand.quaternion = hand.quaternion.slerp((eb.inverse()*h.basis).get_rotation_quaternion(),amount)
 
 func fit_grasp(amount: float) -> void:
-    if amount <= 0.0 or (frame >= 80.0 and frame <= 111.0):
+    if amount <= 0.0:
         return
     var release := 1.0-smoothstep(76.0,80.0,frame)+smoothstep(111.0,115.0,frame)
+    if return_progress >= 0.0 and frame == END[1]:
+        release = smoothstep(0.49, 0.92, return_progress)
+    if release <= 0.0:
+        return
     var r: Transform3D = joints.Shoulder_R.transform*joints.UpperArm_R.transform*joints.Forearm_R.transform*joints.Hand_R.transform
     var l: Transform3D = joints.Shoulder_L.transform*joints.UpperArm_L.transform*joints.Forearm_L.transform*joints.Hand_L.transform
     var target := (r*sword.transform)*(SLOT-Vector3.BACK*0.25) - l.basis*left_grip
@@ -183,3 +229,44 @@ func fit_grasp(amount: float) -> void:
         var now: Transform3D = joints.Shoulder_R.transform*joints.UpperArm_R.transform*joints.Forearm_R.transform*joints.Hand_R.transform
         target += now.origin-r.origin
     _reach("L",target,amount*release)
+
+# WR05 mesh-local socket centres. The two plumes follow the mesh even
+# while the hand is turning. Never steer the blade like a back thruster.
+func _install_jets() -> void:
+    _jets = Node3D.new()
+    _jets.name = "WR05Exhaust"
+    _jets.set_meta("sera_no_view_edges", true)
+    _jets.set_meta("sera_skip_common_id_outline", true)
+    _jets.set_meta("FX_NO_OUTLINE", true)
+    sword.add_child(_jets)
+    for z in [0.7835, 1.3297]:
+        var nozzle := Node3D.new()
+        nozzle.position = Vector3(0.015, 0.221, z)
+        nozzle.basis = Basis(Vector3.RIGHT, -PI * 0.5)
+        _jets.add_child(nozzle)
+        _flames.append(Exhaust.attach_tube(nozzle, 0.072, 0.74, Color("#ff6811cc"), 0.0))
+        _flames.append(Exhaust.attach_tube(nozzle, 0.037, 0.44, Color("#ffb238db"), 2.1))
+
+
+func stop_jets() -> void:
+    if is_instance_valid(_jets):
+        _jets.hide()
+
+
+func present_jets(stage: int) -> void:
+    if stage < 0:
+        stop_jets()
+        return
+    var offset := frame - float(HIT[stage])
+    var strength := smoothstep(-8.0, -3.0, offset) * (1.0 - smoothstep(-1.0, 4.0, offset))
+    if strength <= 0.0:
+        stop_jets()
+        return
+    if not is_instance_valid(_jets):
+        _install_jets()
+    _jets.show()
+    var extension := (1.22 if stage == 2 else 1.0) * (0.18 + 0.82 * strength)
+    for nozzle: Node3D in _jets.get_children():
+        nozzle.scale.z = extension
+    for flame in _flames:
+        flame.set_shader_parameter("strength", strength)
