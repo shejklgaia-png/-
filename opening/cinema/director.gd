@@ -3,6 +3,30 @@
 ## Read-only seeks never transfer control. The owner keeps the stage and cast alive.
 extends Node3D
 
+# Visible only on a failed opening setup. Keep device errors local and
+# collect the first script failure before a follow-on null error obscures it.
+class OpeningSetupLog extends Logger:
+    var _lock := Mutex.new()
+    var _detail := ""
+
+    func _log_error(_function: String, file: String, line: int, code: String,
+            rationale: String, _editor_notify: bool, error_type: int,
+            _script_backtraces: Array[ScriptBacktrace]) -> void:
+        if error_type != Logger.ERROR_TYPE_SCRIPT or not file.begins_with("res://"):
+            return
+        _lock.lock()
+        if _detail.is_empty():
+            var message := rationale if not rationale.is_empty() else code
+            _detail = "%s:%d\n%s" % [file.get_file(), line, message.substr(0, 180)]
+        _lock.unlock()
+
+    func first_error() -> String:
+        _lock.lock()
+        var detail := _detail
+        _lock.unlock()
+        return detail
+
+
 signal handoff_requested(snapshot: Dictionary)
 signal epilogue_finished
 signal cut_changed(index: int, shot_id: String)
@@ -81,9 +105,16 @@ func setup(options: Dictionary = {}) -> bool:
         return false
     if stage.get_parent() == null: add_child(stage)
     setup_error = "映画の機体を準備できません"
-    if cast.setup(self, options) != true:
+    var setup_log := OpeningSetupLog.new()
+    OS.add_logger(setup_log)
+    var cast_ok := cast.setup(self, options) == true
+    OS.remove_logger(setup_log)
+    if not cast_ok:
         if not cast.setup_error.is_empty():
             setup_error = cast.setup_error
+        var detail := setup_log.first_error()
+        if not detail.is_empty():
+            setup_error += "\n" + detail
         return false
     set_battle_camera(options.get("battle_camera",{}))
     get_viewport().size_changed.connect(_on_view_size)

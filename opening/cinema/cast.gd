@@ -229,16 +229,24 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     rig = options.get("rig") as Node3D
     var owns_rig := rig == null
     if owns_rig:
-        rig = Rig.new()
+        setup_error = "セラの機体スクリプトを準備中"
+        var rig_script: Script = Rig
+        if not rig_script.can_instantiate():
+            return _setup_failure("セラの機体スクリプトを起動できません（opening_rig.gd）")
+        rig = rig_script.new() as Node3D
+        if not is_instance_valid(rig):
+            return _setup_failure("セラの機体を生成できません（opening_rig.gd）")
         rig.name = "SeraRig"
         if bool(options.get("screening_only", false)):
             rig.set_meta("sera_screening_only", true)
             rig.set_meta("sera_screening_d02_source", "res://opening/cinema/assets/d02_screening.glb")
+    setup_error = "セラの機体とモーションを初期化中"
     if rig.get_parent() == null: player.add_child(rig)
     rig.set_process(false)
     rig.set_physics_process(false)
     if not rig.loading_ok or rig.equipment_handler == null:
         return _setup_failure("セラの機体または基本モーションを読み込めません")
+    setup_error = "セラの装備を取り付け中"
     var eq = rig.equipment_handler
     for slot in Rig.OPENING_LOOK:
         var set_id: String = Rig.OPENING_LOOK[slot]
