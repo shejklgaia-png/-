@@ -630,6 +630,7 @@ var bash_did_hit: bool = false
 var bash_prev_time: float = 0.0
 var bash_track_elapsed: float = 0.0
 var melee_boost_elapsed: float = 0.0
+var katana_drop_y := 0.0
 var followup_track_elapsed: float = 0.0
 var strike_did_hit: bool = false
 var strike_prev_time: float = 0.0
@@ -4356,6 +4357,8 @@ func _start_strike(stage: int = 0) -> void:
     if not _spend_energy(float(costs[next_stage])):
         _cancel_attack()
         return
+    if next_stage == 1 and _katana_equipped():
+        katana_drop_y = maxf(player.position.y, 0.0)
     strike_index = next_stage
     combo_queued = false
     buffered_side_kick_flick = Vector2.ZERO
@@ -4422,6 +4425,28 @@ func _finish_strike_and_release_queued_kick(natural_end: bool = false) -> void:
         _launch_combo_side_kick(committed_kick_flick, committed_kick_side,
             committed_kick_world_direction)
 
+
+func _katana_second_active() -> bool:
+    return strike_index == 1 and combat_state in [CombatState.STRIKE_TRACK, CombatState.STRIKE] and _katana_equipped()
+
+# The looping approach is separate from the released clip. Sample its clock
+# so hit-stop also freezes descent. Land before the finisher cancel gate.
+func _advance_katana_drop() -> void:
+    var t := clampf(float(rig.call("get_clip_time")) / SERA_SCRIPT.KATANA_TOUCHDOWN, 0.0, 1.0)
+    player.position.y = katana_drop_y * (1.0 - t * t)
+    if t < 1.0:
+        return
+    player.velocity.y = 0.0
+    passive_fall_velocity = 0.0
+    if jump_active:
+        rig.call("land_during_katana")
+        jump_active = false
+        jump_elapsed = 0.0
+        jump_horizontal_velocity = Vector3.ZERO
+        jump_fall_after_action = false
+        jump_fall_elapsed = 0.0
+        jump_fall_start_height = 0.0
+        jump_fall_duration = 0.0
 
 func _advance_attack(delta: float) -> void:
     if vespa_chain:
@@ -4506,10 +4531,12 @@ func _advance_attack(delta: float) -> void:
             elif followup_track_elapsed >= FOLLOWUP_TRACK_SECONDS - 0.00001:
                 _cancel_attack()
         CombatState.STRIKE:
+            if _katana_second_active():
+                _advance_katana_drop()
             # Continue homing during the actual blade swing until a hit is
             # confirmed (or the authored clip finishes). This is separate
             # from the pre-strike time cap and avoids misses on moving bosses.
-            if not strike_did_hit:
+            elif not strike_did_hit:
                 var hold_distance := _distance_to_attack_target_surface(player.position)
                 var correct_position := COMBAT_FLOW.normal_followup_reposition(
                     strike_index, _katana_equipped(), hold_distance, MELEE_SURFACE_REACH)
@@ -4753,6 +4780,9 @@ func _physics_process(delta: float) -> void:
             jumping_this_frame, landing_this_frame, somersault_this_frame,
             back_somersault_active, landing_active)
         or stepping_this_frame or combat_state != CombatState.IDLE)
+    # Ignore upward collision recovery during WR03 descent and planted hold.
+    if _katana_second_active():
+        player.position.y = before_slide_y
     # Sample actual collision-resolved displacement, including curved steps.
     # Steps move by move_and_collide(), not by player.velocity.
     blur_velocity = PHYSICS_FRAME.displacement_velocity(
@@ -4835,7 +4865,7 @@ func _physics_process(delta: float) -> void:
     # v284: Bash and all kicks share the three normal strikes' continuous
     # exhaust across homing, hit-stop and final follow-through. No chase-only
     # special-case remains for Bash.
-    # One identical continuous-exhaust policy applies to ALL melee actions:
+    # WR03 cuts both pursuit and sustained emission from windup onward.
     # homing, strike, contact and full authored follow-through. The same
     # stable rearward nozzle is used whenever a swing has little velocity.
     var normal_melee_exhaust: bool = (
@@ -4849,6 +4879,9 @@ func _physics_process(delta: float) -> void:
     var normal_kick_exhaust: bool = (kick_side_this_frame != 0
         or somersault_this_frame)
     var normal_attack_exhaust: bool = normal_melee_exhaust or normal_kick_exhaust
+    if _katana_second_active():
+        tracking_exhaust = false
+        normal_attack_exhaust = false
     var exhaust_on: bool = PHYSICS_FRAME.exhaust_allowed(
         damage_reaction_active, jump_active, landing_active, guard_active,
         energy_exhausted, boost_exhaust, boost_pose_exhaust,
