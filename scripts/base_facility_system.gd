@@ -3957,7 +3957,7 @@ func _slot_tab_caption(slot: String) -> String:
     var tight: bool = get_viewport().get_visible_rect().size.x < 520.0
     match slot:
         "head": return "頭" if tight else "頭部"
-        "torso": return "胴" if tight else "胴体"
+        "torso": return "胴" if tight else "胴部"
         "arms": return "腕" if tight else "腕部"
         "legs": return "脚" if tight else "脚部"
         "booster": return "推" if tight else "推進"
@@ -3969,7 +3969,7 @@ func _slot_tab_caption(slot: String) -> String:
 func _warehouse_slot_name(slot: String) -> String:
     match slot:
         "head": return "頭部"
-        "torso": return "胴体"
+        "torso": return "胴部"
         "arms": return "腕部"
         "legs": return "脚部"
         "booster": return "ブースター"
