@@ -4442,7 +4442,7 @@ func _create_equipment_controls() -> void:
         caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         caption.clip_text = true
-        caption.add_theme_font_override("font", button.get_theme_font("font"))
+        caption.add_theme_font_override("font", LaboSkin.equipment_font())
         caption.add_theme_font_size_override("font_size", EQUIPMENT_NAME_SIZE)
         button.add_child(caption)
         # Reserve the full right-hand hit area for a distinct thumbnail control.
@@ -7105,11 +7105,9 @@ func _apply_labo_typography() -> void:
         _skin_label(entry["label"] as Label, LaboSkin.title_font(), 21, accent)
         LaboSkin.attach_name_underline(entry["label"] as Label)
     for slot in CUSTOMIZE_SLOTS:
-        var button: Button = customize_equipment_rows[slot]["panel"]
-        button.add_theme_font_override("font", equipment)
-        button.add_theme_font_size_override("font_size", 22)
-        button.add_theme_color_override("font_color", accent)
-        _layout_equipment_name_underline(slot)
+        var caption: Label = customize_equipment_rows[slot]["caption"]
+        _skin_label(caption, equipment, EQUIPMENT_NAME_SIZE, accent)
+        _layout_equipment_name(slot)
     for cell in customize_stat_cells:
         StatUI.style_stat_labels(
             cell["name"] as Label, cell["value"] as Label, 19, 25)
