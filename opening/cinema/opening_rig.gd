@@ -5,7 +5,6 @@ extends "res://scripts/sera_rig.gd"
 
 # B07 remains mounted throughout the film and tutorial; never save this look.
 const OPENING_BOOSTER := "D02"
-const SCREENING_BOOSTER := preload("res://models/modular/b07_d02.glb")
 const ScreeningArmor := preload("res://scripts/sera_modular_armor.gd")
 const OPENING_LOOK := {"head":"D02","torso":"D02","arms":"D02","legs":"D02","booster":OPENING_BOOSTER,"weapon_r":"A"}
 # D02 original full GLB, bind_translation and local X swing under Chest.
@@ -65,7 +64,9 @@ func _install_screening_booster() -> void:
     var chest := get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
-    var rear := SCREENING_BOOSTER.instantiate() as Node3D
+    # Do not compile against the editor's cached GLB import. Use the same
+    # canonical GLB and raw-source fallback as the regular equipment loader.
+    var rear := ScreeningArmor._load_scene(ScreeningArmor.D02_BOOSTER_PATH)
     if rear == null:
         return
     var mesh := rear.get_node_or_null("booster__Chest__D02_Worn") as MeshInstance3D
