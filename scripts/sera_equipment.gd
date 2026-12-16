@@ -294,7 +294,7 @@ func preserve_attachment_grounding() -> void:
         return
     rig.position.y -= (rig.transform.basis * attachment_runtime.leg_shift).y
 
-func refresh_r24_motion() -> void:
+func refresh_r24_motion(empty_hands: bool = false) -> void:
     combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -338,7 +338,8 @@ func refresh_r24_motion() -> void:
         _fit_s04(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
-    hand_thumb_pose.update(rig,arms,available.get(arms,{}).get("arms",[]),current_for("weapon_r"),current_for("weapon_l"),is_katana_drawn())
+    hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
+        current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
 
 
 # Pure selection policy also used by the existing NEXUS exhibit path.

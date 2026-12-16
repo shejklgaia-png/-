@@ -87,6 +87,8 @@ var _scenery_filter_value: float = 0.28
 var _scenery_filter_slider: HSlider
 var _scenery_filter_label: Label
 var _ambience_active_row: int = 0
+const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
+var _weapon_rack := NexusWeaponRack.new()
 var _nexus_id_outline: Node
 var _ambience_env: Environment
 var _ambience_lights: Array[Light3D] = []
@@ -430,9 +432,9 @@ var focus_views: Dictionary = {
     "SYSTEM": {"eye": Vector3(-2.30, 3.05, 7.35),
         "look": SYSTEM_CONSOLE_ORIGIN + Vector3(0.0, 1.25, 0.0), "fov": 68.0},
     "CUSTOMIZE": {"eye": (Vector3(-4.50, 3.80, 5.00) if
-        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(0.0, 2.60, 0.20)),
+        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(0.0, 2.82, 2.86)),
         "look": (Vector3(-1.70, 2.00, -4.75) if
-        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(1.30, 2.00, -4.75)),
+        CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED else Vector3(1.23, 2.68, -4.75)),
         "fov": DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV},
     "DATA ARCHIVE": {"eye": Vector3(-4.75, 4.18, 0.65),
         "look": Vector3(-4.95, 3.90, -12.10), "fov": 61.0},
@@ -1031,6 +1033,8 @@ func _process(delta: float) -> void:
         if archive_model_open_elapsed >= 2.0:
             _archive_view_open_failed(archive_model_button.text.trim_prefix("OPENING / "))
     _advance_nexus_render_tweens(delta)
+    if _weapon_rack.visible:
+        _weapon_rack.align_to_column(_customize_square_menu_rect(get_viewport().get_visible_rect().size))
     # Recover focus transitions BEFORE touching optional placement UI. If an
     # editor is missing its script, a UI failure must not leave NEXUS consoles
     # permanently blocked behind in_transition.
@@ -3428,7 +3432,16 @@ func _sera_display() -> void:
     # No depth-hull, GPU ribbon or stencil comparison meshes are created:
     # they would be a second outline pipeline beside the canonical RGB ID.
 
-func _apply_baked_nexus_pose() -> void:
+func _refresh_customization_exhibit() -> void:
+    _weapon_rack.release()
+    var full_body := focused_target == "CUSTOMIZE" and customize_display_mode == 0
+    _apply_baked_nexus_pose(full_body)
+    if full_body and is_instance_valid(sera_display_rig) and sera_display_rig.get("equipment_display_ready"):
+        _weapon_rack.display(sera_display_rig)
+        _weapon_rack.align_to_column(_customize_square_menu_rect(get_viewport().get_visible_rect().size))
+
+
+func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     var rig := sera_display_rig
     if not is_instance_valid(rig):
         return
@@ -3455,11 +3468,11 @@ func _apply_baked_nexus_pose() -> void:
             bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
-    if rig.call("get_equipment_selection", "weapon_r") == "GS":
+    if not empty_hands and rig.call("get_equipment_selection", "weapon_r") == "GS":
         rig.call("present_heavy_exhibit")
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
-    handler.call("refresh_r24_motion")
+    handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
 
 
@@ -3575,6 +3588,10 @@ func _camera() -> void:
     add_child(cam)
     cam.look_at(Vector3(0.0, 2.78, -6.75), Vector3.UP)
     cam.current = true
+    var finishes: Array[StandardMaterial3D] = []
+    for index in 8:
+        finishes.append(_mat(index))
+    _weapon_rack.install(cam, _nexus_readable_armor_mesh(), finishes)
     overview_pose = cam.transform
     overview_fov = cam.fov
     _display_height_factor = DisplayProfile.height_factor(
@@ -4211,12 +4228,14 @@ func _set_customize_mode(mode: int) -> void:
     if mode == 0:
         if is_instance_valid(sera_display_rig):
             sera_display_rig.visible = true
+        _refresh_customization_exhibit()
         if customize_single_part_preview != null:
             customize_single_part_preview.set_preview_active(false)
             customize_single_part_preview.visible = false
         _sync_customization_part_glow()
     else:
         _clear_customization_part_glow()
+        _weapon_rack.release()
         if is_instance_valid(sera_display_rig):
             sera_display_rig.visible = false
         _refresh_single_part_preview(customize_part_preview_slot)
@@ -4932,7 +4951,10 @@ func _choose_customization_part(choice: String) -> void:
     if str(spec.get("slot", "")) != slot:
         return
     var model: String = str(spec.get("rig_set", "A"))
+    # Restore hand-local coordinates before the attachment fitter runs.
+    _weapon_rack.release()
     if not bool(sera_display_rig.call("set_equipment_selection", slot, model)):
+        _refresh_customization_exhibit()
         customize_part_picker_title.text = "ERROR / " + slot + "/" + model + " / " + str(sera_display_rig.get_meta("equipment_init_stage", "before equipment"))
         push_warning("NEXUS unavailable equipment: " + slot + "/" + model)
         return
@@ -4945,13 +4967,13 @@ func _choose_customization_part(choice: String) -> void:
             SeraSave.clear_equipped_prototype(slot))
     if not saved:
         sera_display_rig.call("set_equipment_selection", slot, previous_set)
-        _apply_baked_nexus_pose()
+        _refresh_customization_exhibit()
         return
     _close_customization_part_picker()
     _refresh_equipment_controls()
     # That refresh already updates the selected part preview and its stats.
     _sync_customization_part_glow()
-    _apply_baked_nexus_pose()
+    _refresh_customization_exhibit()
     # The normal focused menu has no selection polygons. On return the rig
     # is visible in its actual stand pose and its exact silhouette is rebuilt.
     if CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
@@ -9001,6 +9023,8 @@ func _return_to_overview() -> void:
     # Hide the matte blue-grey grid on the Back press itself,
     # before either the model or camera Tween gets its first frame.
     if focused_target == "CUSTOMIZE":
+        _weapon_rack.release()
+        _apply_baked_nexus_pose()
         for room_visual in nexus_room_visuals:
             room_visual.show()
         if is_instance_valid(sera_display_rig):
