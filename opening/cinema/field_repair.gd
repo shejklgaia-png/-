@@ -19,7 +19,7 @@ const RELEASE:=32.704
 const REACH_OUT:=32.842
 # Center of the keeper's actual button face: .0207 + .006/2.
 const HANDLE:=Vector3(.0237,0.,.002)
-const KNUCKLE_CLEAR:=.00017
+const KNUCKLE_CLEAR:=.00032
 # The upper, camera-side gap between the fitted runner and its guide.
 # Weld the tack across those two members, not to a different link or the loom.
 const TACK_START:=33.075
@@ -168,11 +168,10 @@ func sample(t:float,a)->void:
     var open:=separation(t)
     var keeper:=keeper_local(t)
     if t>=PRESS_START and t<SEAT:
-        var palm:Node3D=a.cast.bones.Hand_R
-        # Captive axial guide: the knuckle can press the keeper, but the
-        # part cannot follow the hand outward, roll or leave its shoe.
-        var knuckle:Vector3=lock_pin.to_local(palm.to_global(a.cast.KEEPER_GRIP))
-        keeper.origin.x=clampf(knuckle.x-HANDLE.x-KNUCKLE_CLEAR,.004,.040)
+        # Captive axial guide. Only the two fingertips at the centre of
+        # the button translate the keeper: the guide does not roll or follow.
+        var pressure:Vector3=lock_pin.to_local(a.cast.keeper_press_point())
+        keeper.origin.x=clampf(pressure.x-HANDLE.x-KNUCKLE_CLEAR,.004,.040)
     if open>0.:
         keeper.basis=Basis(Vector3.RIGHT,-.91*open)
     fastener.transform=keeper

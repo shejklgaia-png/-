@@ -84,16 +84,31 @@ static func staged(splice:Vector3,target:float)->PackedVector3Array:
     var path:=Curve3D.new()
     path.bake_interval=.010
     path.add_point(splice)
+    # Before it's cinched, keep the slack hanging forward of the
+    # damaged casing, not between Sera's braced hip and the exposed track.
+    # The standing splice, fixed clevis and completed knot do not move.
     for p:Vector3 in [
-        Vector3(-.628,.151,.688),Vector3(-.667,.174,.612),
-        Vector3(-.708,.218,.455),Vector3(-.709,.358,.360),
-        Vector3(-.715,.579,.335),Vector3(-.729,.682,.341),
-        Vector3(-.754,.707,.366),Vector3(-.778,.666,.409),
-        Vector3(-.786,.543,.430),Vector3(-.781,.391,.425),
-        Vector3(-.768,.228,.396),Vector3(-.744,.132,.367),
-        Vector3(-.738,.110,.316),Vector3(-.730,.130,.256),
-        Vector3(-.711,.193,.199),Vector3(-.695,.289,.178),
-        Vector3(-.697,.418,.186),Vector3(-.713,.535,.219)
+        Vector3(-0.5893,0.1910,0.7830),
+        Vector3(-0.5933,0.2730,0.8282),
+        Vector3(-0.5907,0.4160,0.8810),
+        Vector3(-0.5888,0.5500,0.9091),
+        Vector3(-0.5901,0.6750,0.9468),
+        Vector3(-0.5746,0.7530,1.0015),
+        Vector3(-0.5570,0.7710,1.0874),
+        Vector3(-0.5410,0.7220,1.1443),
+        Vector3(-0.5362,0.6270,1.1730),
+        Vector3(-0.5345,0.4910,1.1795),
+        Vector3(-0.5367,0.3480,1.1708),
+        Vector3(-0.5433,0.2430,1.1499),
+        Vector3(-0.5593,0.1800,1.1022),
+        Vector3(-0.5941,0.1680,1.0381),
+        Vector3(-0.6292,0.1880,0.9934),
+        Vector3(-0.6491,0.2690,0.9909),
+        Vector3(-0.6530,0.3710,1.0219),
+        Vector3(-0.6442,0.4990,1.0607),
+        Vector3(-0.6250,0.6310,1.0937),
+        Vector3(-0.5918,0.6880,1.1288),
+        Vector3(-0.5563,0.6430,1.1623),
     ]:path.add_point(p)
     var points:=path.get_baked_points()
     if path.get_baked_length()<target:

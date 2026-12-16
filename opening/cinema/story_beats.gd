@@ -170,11 +170,29 @@ static func splice_location(t:float)->Vector3:
 # gravity, and is picked up before it is levelled over the blue socket.
 static func loose_amber(t:float,shin:Basis)->Vector3:
     var gravity:Vector3=shin.orthonormalized().inverse()*Vector3.DOWN
-    var free:=Vector3(.022,.048,-.082)+gravity*.150
+    var free:=Vector3(.034,.048,-.098)+gravity*.192
     free.z=minf(free.z,-.065)
     var guide:=splice_location(t)
     var raised:=free.lerp(guide+Vector3(.0,.018,.0),S.edge(t,24.551,24.581))
     return raised.lerp(guide+Vector3(.0,-.009,.0),S.edge(t,24.581,24.617))
+
+# The lower free end comes through its own eyelet and hangs separately.
+# During the bench-side preparation the lower ferrule is already fed up
+# into position; the subsequent precision jaw can therefore hold the copper.
+static func lower_guide(t:float)->float:
+    return S.edge(t,24.292,24.453)
+
+static func loose_blue(t:float,shin:Basis)->Vector3:
+    var gravity:=shin.orthonormalized().inverse()*Vector3.DOWN
+    var free:=Vector3(-.047,-.049,-.101)+gravity*.164
+    free.z=minf(free.z,-.067)
+    return free.lerp(splice_location(t)+Vector3(0.,-.009,0.),lower_guide(t))
+
+static func blue_tail_up(t:float,shin:Basis)->Vector3:
+    var up:=shin.orthonormalized().inverse()*Vector3.UP
+    var seat:=lower_guide(t)
+    var arc:=up.rotated(Vector3.RIGHT,PI*seat)
+    return arc.slerp(Vector3.DOWN,S.edge(seat,.78,1.)).normalized()
 
 static func amber_tail_up(t:float,shin:Basis)->Vector3:
     return (shin.orthonormalized().inverse()*Vector3.UP).lerp(Vector3.UP,S.edge(t,24.551,24.581)).normalized()
@@ -355,17 +373,20 @@ const DWELL := [
     [26.41,27.75,2.82],
     [28.,28.69,1.94], [28.69,28.79,.43], [28.79,29.27,1.04],
     [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.28],
-    [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,31.431,1.12],[31.431,31.55,3.71],
+    [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,S.REAR_DAMAGE_VIEW,.43],
+    [S.REAR_DAMAGE_VIEW,S.REAR_VIEW_END,1.38],[31.431,31.55,3.71],
     [31.55,31.93,1.19], [31.93,LOCK_B,1.00], [LOCK_B,PANEL_TOOL_IN,.04],
     # In order: close the rear plate, tack its edge, then seat the keeper.
     # Only reaching between the tool/stance marks is elided.
-    [PANEL_TOOL_IN,PANEL_WELD,.175], [PANEL_WELD,PANEL_END,.45], [PANEL_END,PANEL_TOOL_OUT,.135],
-    [PANEL_TOOL_OUT,32.495,0.], [32.495,32.726,1.85], [32.726,32.835,0.],
-    [32.835,32.88,.170], [32.88,32.91,.18], [32.91,32.988,.33],
-    # Pickup shown, with the transfer across the bench elided between
-    # angles. The nozzle's final approach, weld and withdrawal are intact.
-    [32.988,33.075,0.], [33.075,33.15,.47],
-    [33.15,33.57,1.32], [33.57,33.635,.47],
+    [PANEL_TOOL_IN,PANEL_WELD,.35], [PANEL_WELD,PANEL_END,1.75], [PANEL_END,PANEL_TOOL_OUT,.35],
+    [PANEL_TOOL_OUT,32.495,0.],
+    # Find and seat the keeper, then take the pressure off before lifting the tool.
+    [32.495,32.53,.47], [32.53,32.574,.55], [32.574,32.654,1.20],
+    [32.654,32.704,.56], [32.704,32.726,.32], [32.726,32.835,0.],
+    [32.835,32.88,.24], [32.88,32.91,.23], [32.91,32.988,.43],
+    # Same visible join, approached and left in the wider work angle.
+    [32.988,33.075,0.], [33.075,33.15,.67],
+    [33.15,33.57,2.75], [33.57,33.635,.64],
     # Do not show the setting-down action; next view opens on the floor tool.
     [33.635,34.237,0.], [34.237,34.38,.44],[34.38,34.59,1.15866666666667],[34.59,WALK_IN,.47],
     [WALK_IN,35.,WALK_SEC],
@@ -410,7 +431,7 @@ const DWELL := [
     # Guard, collector's decision, exit, decaying offscreen vibration.
     [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
     # Four seconds alone. Do not compress the release. Cut to the running take.
-    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.44,2.724],
+    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.264,1.874],[94.264,94.2744,3.22],[94.2744,94.278,1.54],[94.278,94.44,.850],
     # Last tread settles, then a deliberate pickup → lift → thread → cinch.
     # All board and dock transforms remain on the authored story clock.
     [94.440,94.602,.980],

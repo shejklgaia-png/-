@@ -17,7 +17,7 @@ const CUES := [
     [7.74,"roll",.71,-8.], [8.24,"thud",.7,-4.], [10.23,"roll",.79,-6.],
     [11.84,"thud",.69,-8.], [13.12,"roll",.74,-10.], [17.166,"step",.97,-13.],
     [29.77,"arc",1.1,-15.], [29.94,"arc",1.2,-14.],
-    [30.10,"arc",1.01,-16.], [Beats.PANEL_WELD,"arc",1.02,-17.], [33.15,"arc",1.14,-13.], [33.30,"arc",1.26,-14.], [33.46,"arc",1.10,-17.],
+    [30.10,"arc",1.01,-16.],
     [42.05,"thud",.59,-5.],
     [43.21,"roll",.64,-6.], [45.22,"roll",.75,-8.],
     [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [57.492,"roll",.693,-10.], [57.624,"thud",.68,-5.],
@@ -212,6 +212,8 @@ func setup(silent: bool=false) -> void:
             screen_cues.append([screen_time,cue[1],cue[2],cue[3]])
     screen_cues.append_array(RESCUE_SCREEN_CUES)
     screen_cues.append_array(R01_CONTACTS)
+    _weld_pass_cues(Beats.PANEL_WELD,Beats.PANEL_END,[2,3,1,3,2],-17.)
+    _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-14.)
     screen_cues.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
     # Fixed input score. Reuse the native baked PCM bank across battle and
     # repeated editorial previews instead of synthesising it on the phone.
@@ -233,6 +235,7 @@ func _r01_take(cue: Array) -> Array:
     var id := str(cue[1])
     var key := roundi(t*1000.)
     if cue.size()>4:
+        if id=="weld-pass": return ["weld",int(cue[4])]
         if id!="step": return [id,int(cue[4])]
         # Spread timed gait takes even on a constant, divisible cadence.
         var gait_key:=key+floori(float(key)/13.)
@@ -267,7 +270,18 @@ func _sample_for(cue: Array) -> AudioStreamWAV:
         _r01_samples[key]=Foley.clip(take[0],take[1])
     var source := _r01_samples[key] as AudioStreamWAV
     # New effects are optional, never papered over with unrelated sounds.
-    return source if source != null else samples.get(id) as AudioStreamWAV
+    return source if source != null else samples.get("arc" if id=="weld-pass" else id) as AudioStreamWAV
+
+# Reuse the original short recordings under the two slow shots. Place
+# the starts on the projected clock; the original contact end still gates them.
+func _weld_pass_cues(start:float,finish:float,takes:Array,level:float)->void:
+    var at:=Beats.pace_time(start)
+    var duration:=Beats.pace_time(finish)-at
+    for i in takes.size():
+        var phase:=float(i)/float(takes.size())
+        var stamp:=start if i==0 else Beats.pace_source(at+duration*phase)
+        var gain:=1.6 if i==takes.size()-1 else 0.
+        screen_cues.append([stamp,"weld-pass",.99+.015*float(i%3),level-gain,takes[i]])
 
 func _weld_gate(d: float) -> float:
     if d>=Beats.PANEL_WELD and d<Beats.PANEL_END:return Beats.PANEL_END
@@ -286,7 +300,7 @@ func _one_shot(cue: Array, at := 0.) -> void:
     var p:=pool[next] as AudioStreamPlayer
     next=(next+1)%pool.size()
     _arc_stops.erase(p)
-    if cue[1]=="arc": _arc_stops[p]=_weld_gate(float(cue[0]))
+    if cue[1] in ["arc","weld-pass"]: _arc_stops[p]=_weld_gate(float(cue[0]))
     p.stream=clip
     p.pitch_scale=rate
     p.volume_db=float(cue[3])
@@ -316,7 +330,7 @@ func advance(old: float,t: float) -> void:
             _arc_stops.erase(p)
     for cue in screen_cues:
         if old < cue[0] and cue[0] <= t:
-            if cue[1]=="arc" and t>=_weld_gate(float(cue[0])):continue
+            if cue[1] in ["arc","weld-pass"] and t>=_weld_gate(float(cue[0])):continue
             _one_shot(cue)
     for cue in footfalls:
         if old < cue[0] and cue[0] <= t: _one_shot(cue)

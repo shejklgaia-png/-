@@ -60,7 +60,7 @@ func _fairlead(a,parent:Node3D,pos:Vector3,r:float,label:String)->void:
         var v:=e-s
         a._box(eye,(s+e)*.5,Vector3(v.length()+.006,.012,.020),2,Vector3(0.,0.,atan2(v.y,v.x)))
 
-func setup(a,board:Node3D)->void:
+func setup(a,board:Node3D,fittings:Node3D)->void:
     root=a._node("RetainingCableBundle",board)
     var knot_program:=Shader.new()
     knot_program.code=WOVEN_PAINT
@@ -72,8 +72,8 @@ func setup(a,board:Node3D)->void:
     strand.set_meta("FX_NO_OUTLINE",true)
     strand.set_meta("sera_outline_occluder_only",true)
     root.add_child(strand)
-    RoundTurn.fit_eye(a,board)
-    _fairlead(a,board,ANCHOR+Vector3(.009,.010,-.032),.075,"FixedStandingEndEye")
+    RoundTurn.fit_eye(a,fittings)
+    _fairlead(a,fittings,ANCHOR+Vector3(.009,.010,-.032),.075,"FixedStandingEndEye")
     var end_line:=_points(FINISH)
     tied_path=RoundTurn.finished(end_line[SPLICE])
     for i in range(1,tied_path.size()):tied_length+=tied_path[i-1].distance_to(tied_path[i])

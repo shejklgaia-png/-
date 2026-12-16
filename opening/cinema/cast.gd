@@ -855,10 +855,24 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         var lean_up:=Vector3(.15,.558,-.816).normalized()
         var leaned:=Basis(Quaternion(b.y,lean_up))*b
         trunk.global_basis=b.slerp(leaned,track_bend)
+        if route==null:
+            # Counter the knee-side load through the abdomen, preserving
+            # connected hip/rib pivots and the two floor marks.
+            var hold_load:=S.hold(t,32.415,32.455,32.772,32.802)
+            var swinging:=1.-S.hold(t,32.498,32.533,32.709,32.741)
+            var rib:=Vector3(1.2,10.8,9.0).lerp(Vector3(20.0,42.0,2.0),swinging)*deg_to_rad(hold_load)
+            trunk.global_basis=Basis(Vector3.BACK,rib.x)*Basis(Vector3.UP,rib.y)*Basis(Vector3.RIGHT,rib.z)*trunk.global_basis
         var shoulder_right:=Vector3(.84,-.352,.409).normalized()
         var rib_up:=Vector3(.22,.435,-.874).slide(shoulder_right).normalized()
         var rib_bend:=Basis(shoulder_right,rib_up,shoulder_right.cross(rib_up))
         chest.global_basis=chest.global_basis.orthonormalized().slerp(rib_bend,track_bend)
+        if route==null and KeeperHand.weight_transfer(t)>0.:
+            # Shift the loaded shoulder into the push instead of rotating
+            # the wrist around the sleeve. The existing shoe marks stay pinned.
+            var pressure:=KeeperHand.weight_transfer(t)
+            waist.position+=player.global_basis.orthonormalized().inverse()*KeeperHand.HIP_LOAD*pressure
+            var tilt:=KeeperHand.CHEST_LOAD*deg_to_rad(pressure)
+            chest.global_basis=Basis(Vector3.BACK,tilt.x)*Basis(Vector3.UP,tilt.y)*Basis(Vector3.RIGHT,tilt.z)*chest.global_basis
 
     # Seat the shoulder over the table before the small push. Keep both
     # soles planted by feeding the load through the existing leg solve.
@@ -2327,6 +2341,12 @@ func _bench_attention(t:float)->void:
 
 # D02's leading knuckle, on the actual fingertip plate, not inside the fist.
 const KEEPER_GRIP:=Vector3(.24540,-.07214,-.07108)
+const KeeperHand=preload("res://opening/cinema/keeper_hand.gd")
+var keeper_hand:=KeeperHand.new()
+
+func keeper_press_point()->Vector3:
+    var hand:Node3D=bones.Hand_R
+    return hand.to_global(KeeperHand.MID if is_instance_valid(keeper_hand.mesh_node) else KEEPER_GRIP)
 
 static func _keeper_bend(t:float)->float:
     return S.hold(t,Beats.PANEL_TOOL_OUT,32.493,TrackWork.TAKE_OUT,TrackWork.REACH_OUT) + S.hold(t,32.99,33.069,TrackWork.TACK_OUT,33.793)
@@ -2335,33 +2355,59 @@ func _seat_keeper(t:float)->void:
     var work:=_keeper_bend(t)
     if work<=0.:return
     var hand:=bones.Hand_R as Node3D
+    _give_keeper_elbow_room(t)
     var in_view:=t>=TrackWork.TAKE_IN and t<=TrackWork.TAKE_OUT
-    var hold:=1. if in_view else S.hold(t,TrackWork.REACH_IN,TrackWork.TAKE_IN,TrackWork.TAKE_OUT,TrackWork.REACH_OUT)
+    var hold:=1. if in_view else S.hold(t,TrackWork.REACH_IN,TrackWork.TAKE_IN,32.755,TrackWork.REACH_OUT)
     var end:=TrackWork.handle_point(t,partner)
-    var axis:=TrackWork.shoe_frame(partner).basis.x
+    var shoe:=TrackWork.shoe_frame(partner)
+    var axis:=shoe.basis.x
+    var paired:=keeper_hand.prepare(hand)
+    if paired:keeper_hand.present(t)
     # The visible approach and withdrawal use the same constrained solve
     # as the pressure stroke. Do not swap between two wrist solutions.
-    var search:=(axis*.051+Vector3.UP*.010)*(1.-S.edge(t,TrackWork.TAKE_IN,TrackWork.GRASP))
-    search+=(axis*.046+Vector3.UP*.014)*S.edge(t,TrackWork.RELEASE,TrackWork.TAKE_OUT)
+    var search:=(axis*.064+Vector3(.085,.081,-.031))*(1.-S.edge(t,TrackWork.TAKE_IN,TrackWork.GRASP))
+    # Break pressure normal to the face first; only then take the arm
+    # around the guide ear toward the next tool pickup.
+    search+=axis*.016*S.edge(t,TrackWork.RELEASE,TrackWork.RELEASE+.006)
+    search+=(axis*.032+Vector3(.091,.111,-.041))*S.edge(t,TrackWork.RELEASE+.007,TrackWork.TAKE_OUT)
+    search+=Vector3(.056,.099,-.124)*S.edge(t,32.732,32.781)
+    search+=Vector3(.138,.110,-.076)*S.hold(t,32.406,32.428,32.442,32.478)
+    search+=Vector3(.019,.127,-.112)*S.hold(t,32.753,32.773,32.800,32.838)
     var goal:=end+search+axis*TrackWork.KNUCKLE_CLEAR
     var forward:=Vector3(.48,-.15,.72)
     var pole:=Vector3(-.42,.23,-.91)
     forward=forward.normalized()
     var across:=Vector3.RIGHT.slide(forward).normalized()
     var aim:=Basis(forward,across.cross(forward),across)
-    var wrist:=goal-aim*KEEPER_GRIP
+    var pads:=KEEPER_GRIP
+    if paired:
+        aim=KeeperHand.wrist_attitude(shoe.basis)
+        pole=KeeperHand.elbow_plane(t)
+        pads=KeeperHand.MID
+    var wrist:=goal-aim*pads
     _wrist(wrist,aim,pole,hold)
     Stops.arm(bones)
     if hold>=.999:
-        # Use the *limited* hand orientation for the grip point. Fitting
-        # just the wrist origin lets the keeper drift through the fingers.
+        # Match both distal pads to the real guide face after joint limits.
+        # Do not push on it with the palm or allow the slide to twist.
         for k in 15:
-            var error:=goal-hand.to_global(KEEPER_GRIP)
+            var error:=goal-hand.to_global(pads)
             if error.length_squared()<.0000000009:break
             wrist+=error*.53
             _wrist(wrist,aim,pole,1.)
             Stops.arm(bones)
     _keeper_look(end,work)
+    _seat_work_helmet(t)
+
+func _give_keeper_elbow_room(t:float)->void:
+    var spread:=KeeperHand.knee_room(t)
+    if absf(spread)<.000001:return
+    var thigh:Node3D=bones.Thigh_L
+    var boot:Node3D=bones.Foot_L
+    var ankle:=boot.global_basis
+    var support_axis:Vector3=(boot.global_position-thigh.global_position).normalized()
+    thigh.global_basis=Basis(support_axis,spread)*thigh.global_basis
+    boot.global_basis=ankle
 
 func _keeper_look(end:Vector3,work:float)->void:
     var visor:=bones.Head as Node3D
@@ -2418,6 +2464,7 @@ func _tack_keeper(t:float)->void:
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
     t=S.remap(t)
+    keeper_hand.restore()
     film_from=route
     var movement:=B.pairing(t)
     if route!=null:

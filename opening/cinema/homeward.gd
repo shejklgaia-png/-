@@ -17,17 +17,18 @@ const GUARD_TRANSFER:=92.29
 const ATTEND:=Run.LOOK
 const RUN_CUT:=Run.CUT
 const DECK_IN:=94.278
-const DECK_DOWN:=94.398
 const START:=94.44
 const ROLL_IN:=94.461
 const ROLL_STOP:=94.570
 const SEATING_AT:=94.583
-const DECK_GRIP:=Vector3(-.643,.448,1.000)
 const END:=97.
 const FACING:=Vector3(.65,0.,1.65)
 const WEST:=Vector3(-1.,0.,0.)
 var carrier:Node3D
 var upright_frame:Node3D
+const Recovery=preload("res://opening/cinema/recover_l_board.gd")
+var deck_frame:Node3D
+var junk_stack:Node3D
 const Lashing=preload("res://opening/cinema/scrap_lashing.gd")
 var lashing:=Lashing.new()
 const LASH_ACTOR:Animation=preload("res://opening/cinema/clips/D02_OneHandLash.tres")
@@ -69,9 +70,9 @@ func set_up(a)->void:
     carrier=a._node("ScrapRigidLBoard")
     carrier.visible=false
     upright_frame=a._node("RigidUpright",carrier)
-    # A cabinet skin bolted to a salvaged floor plate; none of the axes
-    # between these two rigid sections are animated.
-    var deck:Node3D=a._node("ChippedDeck",carrier)
+    deck_frame=a._node("RigidDeck",carrier)
+    # Original cabinet back and floor plate remain the pieces seen in the pile.
+    var deck:Node3D=a._node("ChippedDeck",deck_frame)
     deck.rotation.x=-PI*.5
     a._sheet(deck,[[-584,38],[557,31],[574,-70],[565,-1091],[512,-1161],[-517,-1161],[-577,-1108]],-.004,.037,2)
     a._sheet(upright_frame,[[-542,31],[542,28],[555,848],[489,949],[381,952],[-408,981],[-528,920]],-.110,-.044,3)
@@ -81,15 +82,15 @@ func set_up(a)->void:
     a._sheet(upright_frame,[[-525,733],[-450,826],[-344,813],[-209,890],[-283,947],[-511,899]],-.0435,-.043,9)
     a._sheet(upright_frame,[[109,261],[262,187],[396,212],[431,425],[174,377]],-.0435,-.043,2)
     for side:float in [-1.,1.]:
-        a._box(carrier,Vector3(side*.384,-.018,.463),Vector3(.089,.035,1.016),2)
+        a._box(deck_frame,Vector3(side*.384,-.018,.463),Vector3(.089,.035,1.016),2)
         # Proud tread branches and fixed, low ramps. The free front edge
         # stays open, and nothing rises in the runners' path.
-        a._box(carrier,Vector3(side*.384,.0438,.462),Vector3(.314,.015,1.034),2)
-        a._box(carrier,Vector3(side*.384,.021,1.079),Vector3(.304,.024,.211),2,Vector3(.217,0.,0.))
+        a._box(deck_frame,Vector3(side*.384,.0438,.462),Vector3(.314,.015,1.034),2)
+        a._box(deck_frame,Vector3(side*.384,.021,1.079),Vector3(.304,.024,.211),2,Vector3(.217,0.,0.))
         a._box(upright_frame,Vector3(side*.474,.566,-.127),Vector3(.064,.824,.054),1)
         a._box(upright_frame,Vector3(side*.465,.146,-.129),Vector3(.134,.056,.064),2,Vector3(0.,0.,side*.30))
         for z:float in [.025,.174,.730]:
-            a._box(carrier,Vector3(side*.548,.036,z),Vector3(.034,.026,.034),2)
+            a._box(deck_frame,Vector3(side*.548,.036,z),Vector3(.034,.026,.034),2)
         for y:float in [.14,.40,.81]:
             a._box(upright_frame,Vector3(side*.466,y,-.042),Vector3(.028,.030,.011),2)
     for y:float in [.202,.547,.798]:
@@ -108,12 +109,33 @@ func set_up(a)->void:
     # Fixed low handhold, outboard of the tread runner. No telescoping
     # structure and no actor-side insert part left behind on the floor.
     for z:float in [.941,1.059]:
-        a._box(carrier,Vector3(-.607,.208,z),Vector3(.045,.421,.044),1,Vector3(0.,0.,.18))
-        a._box(carrier,Vector3(-.572,.073,z),Vector3(.064,.093,.057),2)
-    a._pipe(carrier,Vector3(-.643,.431,.940),Vector3(-.643,.431,1.060),.034,9)
-    a._batch_practicals(carrier)
+        a._box(deck_frame,Vector3(-.617,.238,z),Vector3(.045,.491,.044),1,Vector3(0.,0.,.18))
+        a._box(deck_frame,Vector3(-.572,.073,z),Vector3(.064,.093,.057),2)
+    a._pipe(deck_frame,Vector3(-.661,.486,.940),Vector3(-.661,.486,1.073),.034,9)
+    # Do not batch these pieces together: each panel carries its own hardware.
+    a._batch_practicals(deck_frame)
+    a._batch_practicals(upright_frame)
     _build_load_yoke(a)
-    lashing.setup(a,carrier)
+    lashing.setup(a,carrier,upright_frame)
+    junk_stack=a._node("NearbyJunkStack")
+    for datum:Array in [
+        [Vector3(.585,-.062,-.688),Vector3(.784,.064,.368),2,Vector3(0.,.178,.027)],
+        [Vector3(.644,.014,-.834),Vector3(.514,.102,.238),3,Vector3(0.,-.361,.224)],
+        [Vector3(.747,.102,-.569),Vector3(.204,.280,.225),2,Vector3(0.,.25,.11)],
+        [Vector3(.873,.014,.078),Vector3(.343,.086,.416),1,Vector3(.029,-.43,.037)],
+        [Vector3(.918,.083,.019),Vector3(.265,.058,.379),2,Vector3(.20,.26,-.19)],
+        [Vector3(.896,.160,-.066),Vector3(.307,.055,.226),3,Vector3(-.32,.32,.24)],
+        [Vector3(.895,.205,-.114),Vector3(.239,.042,.247),9,Vector3(.26,-.31,-.34)],
+        [Vector3(.384,.085,-.859),Vector3(.442,.072,.363),2,Vector3(0.,.336,-.195)],
+        [Vector3(.740,.122,-.690),Vector3(.402,.063,.272),1,Vector3(.291,.183,-.322)],
+        [Vector3(.925,-.034,-.429),Vector3(.370,.088,.322),3,Vector3(-.128,-.444,.194)],
+        [Vector3(.701,-.031,-.182),Vector3(.318,.069,.111),1,Vector3(0.,.755,0.)],
+        [Vector3(-.118,-.044,-.721),Vector3(.296,.052,.225),1,Vector3(0.,.437,0.)],
+        [Vector3(.293,-.041,-1.033),Vector3(.518,.055,.631),2,Vector3(.055,.640,.059)],
+    ]:
+        a._box(junk_stack,datum[0],datum[1],datum[2],datum[3])
+    a._batch_practicals(junk_stack)
+    junk_stack.hide()
     var canvas:=CanvasLayer.new()
     canvas.name="JourneyFade"
     canvas.layer=23
@@ -350,6 +372,17 @@ func _read_lash_take(t:float,a)->void:
     if is_instance_valid(a.kneel_hand) and not a.palm_open.is_empty():
         var f:int=LASH_ACTOR.value_track_interpolate(LASH_ACTOR.get_track_count()-1,q)
         a.kneel_hand.mesh=a.palm_open[f-1] if f>0 else a.norm_mesh
+    if t>=94.602 and t<DOCK_CUT:
+        # The D02 take has some deep knee frames with one sole below the
+        # yard. Register the lowest visible sole vertically; do not change
+        # ankle links, lateral foot marks, the hand's joints or load matrix.
+        var support:=INF
+        for side:String in ["L","R"]:
+            var boot:Node3D=a.bones["Foot_"+side]
+            for point:Vector3 in _sole_points(boot):
+                support=minf(support,(boot.global_transform*point).y)
+        var hip:Node3D=a.bones.Waist
+        hip.global_position.y+=clampf(S.FLOOR+.002-support,0.,.122)
     a.grip_world=(a.bones.Hand_R as Node3D).to_global(a.GRIP)
     cross=_parked_roll_seat()*_load_target(.4).affine_inverse()
     a.partner.global_transform=_parked_roll_seat()
@@ -363,9 +396,7 @@ func _direct_load(t:float,a)->void:
     if t>=Lashing.START:
         _read_lash_take(t,a)
         return
-    var placing:=t>=DECK_IN and t<START
-    var q:=START-ATTEND if placing else clampf(t-ATTEND,0.,PUT_DOWN.length)
-    var deck_load:=1.-S.edge(t,DECK_DOWN+.002,START) if placing else 0.
+    var q:=clampf(t-ATTEND,0.,PUT_DOWN.length)
     # Keep the same planted feet from the roll-on into the cable work.
     var supported:=minf(q,.824)
     var path:=PUT_DOWN.position_track_interpolate(0,supported)
@@ -377,10 +408,6 @@ func _direct_load(t:float,a)->void:
     var hand_key:=PUT_DOWN.position_track_interpolate(5,q)
     var seat:=_parked_roll_seat()
     cross=seat*_load_target(.4).affine_inverse()
-    if t>=DECK_IN and t<START:
-        # The board takes its weight vertically before the loading
-        # camera. Both X/Z and yaw are the final grounded marks already.
-        cross.origin.y+=.129*(1.-S.stride(t,DECK_IN,DECK_DOWN,.39))
 
     # A different shot starts the loading. Even the working tread stays
     # still until the push, and its complete travel still feeds its phase.
@@ -405,8 +432,6 @@ func _direct_load(t:float,a)->void:
     var lowering:=S.hold(t,94.733,94.758,94.779,94.803)
     a.player.global_transform=old_root.interpolate_with(Transform3D(Basis(Vector3.UP,deg_to_rad(pose_key.x)),path),S.edge(q,.006,.078))
     a.rig.position=a.rig.position.lerp(Vector3.ZERO,S.edge(q,.02,.15))
-    if placing:
-        a.player.global_position+=Vector3(.076,0.,-.087)*deck_load
     a._play_keys(Lift,.4,carried)
     var waist:Node3D=a.bones.Waist
     waist.global_position.y=lerpf(waist.global_position.y,pose_key.y,S.hold(q,.012,.083,1.105,1.15))-.023*heave-.014*lowering
@@ -414,7 +439,7 @@ func _direct_load(t:float,a)->void:
     # The hips, not an extended arm link, close the last few centimetres.
     var touch:=.050*S.hold(q,.117,.225,.633,.684)
     touch+=S.edge(q,.621,.703)*(.082-.069*S.hold(q,.734,.771,.835,.876))
-    waist.global_position.y-=touch+.047*S.hold(t,94.594,94.623,94.648,94.681)+.179*deck_load
+    waist.global_position.y-=touch+.047*S.hold(t,94.594,94.623,94.648,94.681)
     var chest:Node3D=a.bones.Chest
     chest.rotate_x(deg_to_rad(-pose_key.z)*task+.045*heave+.032*lowering)
     # Lean from the abdominal pivot into the side reach, not by
@@ -449,12 +474,7 @@ func _direct_load(t:float,a)->void:
         _seat_boot(a,boot,a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],boot.global_transform.interpolate_with(key,S.edge(q,.0,.068)),S.FLOOR+.0046)
     var actual:Vector3=a.partner.global_transform*ROLL_GRIP
     var press:=actual+Vector3(-.021,-.035,.016)
-    if placing:
-        var edge_point:Vector3=cross*DECK_GRIP
-        var deck_palm:=Vector3(.179,.011,-.029)
-        _grasp_crate(a,press+Vector3(-.065,.017,.030),1.)
-        _grasp_crate(a,edge_point,deck_load,deck_palm,-.09,true)
-    elif t<ROLL_IN:
+    if t<ROLL_IN:
         # 13Seat starts with a quick anticipation; do not move the
         # equipment until the actual pushing grip is already seated.
         var approach:=S.edge(t,START,ROLL_IN)
@@ -466,6 +486,75 @@ func _direct_load(t:float,a)->void:
         var leave:=press.lerp(setback,S.edge(t,ROLL_STOP,Lashing.START))
         _grasp_crate(a,leave,1.)
     _set_tread_roll(a,roll_travel)
+
+# Use the exact outgoing push stance as registration. The new retrieval
+# moves the panel hardware, torso and alternating sole marks only here.
+func _recover_board(t:float,a)->void:
+    _direct_load(START,a)
+    var settle:Transform3D=a.player.global_transform
+    var p:=Recovery.phase(t)
+    var handover:=clampf(inverse_lerp(DECK_IN,START,t),0.,1.)
+    var release:=S.edge(handover,.12,.74)
+    var mark:=Recovery.body(p).lerp(settle.origin,S.edge(handover,.00,.97))
+    var feet:Dictionary={}
+    for side:String in ["L","R"]:
+        feet[side]=(a.bones["Foot_"+side] as Node3D).global_transform
+    a.player.global_position=mark
+    var effort:=S.hold(p,.08,.18,.75,.95)*(1.-release)
+    var carry:=S.edge(p,.53,.81)*(1.-release)
+    var waist:=a.bones.Waist as Node3D
+    var low_pull:=S.hold(p,.022,.101,.402,.476)*(1.-release)
+    waist.global_position.y-=.041*effort+.024*(1.-release)+.058*low_pull
+    var chest:=a.bones.Chest as Node3D
+    chest.rotate_x(-.052*effort+.037*carry)
+    var trunk:=a.bones.Torso as Node3D
+    trunk.rotate_z(-.049*effort)
+    # Turn the intact shoulder towards the next piece before reaching.
+    # The regrip is across the body, not behind the elbow.
+    var turn:=.49*S.hold(p,.43,.62,.87,.985)*(1.-release)
+    trunk.global_basis=Basis(Vector3.UP,turn+.224*low_pull*(1.-S.edge(p,.28,.37)))*trunk.global_basis
+    var pins:Dictionary={}
+    var rise:=0.
+    for side:String in ["L","R"]:
+        var stance:Transform3D=feet[side]
+        var boot:Node3D=a.bones["Foot_"+side]
+        var spot:=Recovery.foot(p,side)
+        if handover>0.:
+            var dest:=Vector3(stance.origin.x,0.,stance.origin.z)
+            if side=="L":spot=Recovery.step(spot,dest,handover,.03,.47,.054)
+            else:spot=Recovery.step(spot,dest,handover,.47,.94,.066)
+        if handover>=.976:continue # exact outgoing boot solution, once
+        spot.y+=S.FLOOR-float(a.sole_offset[side])+.005
+        stance.origin=spot
+        stance.basis=Basis(Vector3.UP,deg_to_rad(-107. if side=="L" else -99.))
+        pins[side]=stance
+        var hip:Node3D=a.bones["Thigh_"+side]
+        var knee:Node3D=a.bones["LowerLeg_"+side]
+        # When the long D02 shin is folded against the knee stop, lifting
+        # the requested boot drives it further into the ground. Brace the
+        # pelvis on the authored sole pins at an actually reachable length.
+        var folded:float=(knee.position+Quaternion(Vector3.RIGHT,deg_to_rad(-116.))*boot.position).length()
+        var planar:=hip.global_position-spot
+        var span:=planar.x*planar.x+planar.z*planar.z
+        rise=maxf(rise,sqrt(maxf(0.,folded*folded-span))-planar.y)
+    waist.global_position.y+=rise
+    var base:=p<.49
+    var weight:float=S.hold(p,.015,.106,.420,.485) if base else S.edge(p,.476,.603)*(1.-release)
+    var section:=Recovery.panel(Recovery.BED if base else Recovery.BACK,p)
+    var point:Vector3=cross*section*(Recovery.DECK_GRIP if base else Recovery.UPRIGHT_GRIP)
+    var load_lane:Vector3=(point-trunk.global_position).slide(Vector3.UP).normalized()
+    if rise>.001 and not load_lane.is_zero_approx():
+        var tipping:=Vector3.UP.cross(load_lane).normalized()
+        trunk.global_basis=Basis(tipping,minf(rise*2.1,.30)*(1.-release))*trunk.global_basis
+    for side:String in pins:
+        _seat_boot(a,a.bones["Foot_"+side],a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],pins[side],S.FLOOR+.003,1.)
+    var head:=a.bones.Head as Node3D
+    var gaze:=point-head.global_position
+    if gaze.length_squared()>.04:
+        head.global_basis=head.global_basis.orthonormalized().slerp(Basis.looking_at(gaze,Vector3.UP),.65*(1.-release))
+        Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
+    if weight>.0:
+        _grasp_crate(a,point,weight,Vector3(.179,.011,-.029),-.09,true)
 
 func _run_take(t:float,a)->void:
     a.player.global_transform=Transform3D(Basis(Vector3.UP,Run.yaw(t)),Run.body(t))
@@ -648,7 +737,8 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         base_seated=false
         return
     if t<DOCK_CUT:
-        _direct_load(t,a)
+        if t>=Recovery.IN and t<START:_recover_board(t,a)
+        else:_direct_load(t,a)
         a.tool.global_transform=discarded
         return
     # Straight cut at the first seated catch. Register the whole walking
@@ -705,12 +795,20 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
 func present(t:float,a,art)->void:
     black.visible=t>96.661
     black.color=Color(0.,0.,0.,S.edge(t,96.686,96.927))
-    # Introduce the one deck in its lowering insert, not under an
-    # already moving tread. It stays on the same marks through the tie.
-    carrier.visible=t>=DECK_IN
+    # The two original panels are already visible as nearby scrap in this
+    # area. Keep their identities, including the dented edges, across the cut.
+    carrier.visible=t>=RUN_CUT
+    junk_stack.visible=t>=RUN_CUT
     if carrier.visible:
+        junk_stack.global_transform=_parked_roll_seat()*_load_target(.4).affine_inverse()
         carrier.global_transform=cross
-        lashing.pose(t)
+        var u:=Recovery.phase(t)
+        deck_frame.transform=Recovery.panel(Recovery.BED,u)
+        upright_frame.transform=Recovery.panel(Recovery.BACK,u)
+        # The fixed fittings stay with the boards; the dressed bundle only
+        # enters the frame on the binding cut, after the treads are seated.
+        lashing.root.visible=t>=94.602
+        if lashing.root.visible:lashing.pose(t)
     var torso:=a.bones.Chest as Node3D
     receiver.visible=t>=DOCK_CUT
     receiver.global_transform=torso.global_transform*DOCK_FROM_CHEST

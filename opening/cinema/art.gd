@@ -1163,12 +1163,13 @@ func _splice(t:float)->void:
     # The same two ends and the same short sleeve remain present before,
     # during and after the edit; all controls are simple animation tracks.
     var phase:=Beats.prop(NodePath("Mate"),t)
-    var joint:=Beats.splice_location(t)
     var shin_basis:=scar_shin.global_basis.orthonormalized()
     var a:=Beats.loose_amber(t,shin_basis)
     var tail_up:=Beats.amber_tail_up(t,shin_basis)
     var hang:=1.-S.edge(t,24.551,24.581)
-    var b:=joint+Vector3(0.,-.009,0.)
+    var b:=Beats.loose_blue(t,shin_basis)
+    var lower_up:=Beats.blue_tail_up(t,shin_basis)
+    var lower_hang:=1.-Beats.lower_guide(t)
     var extend:=S.hold(t,24.491,24.544,24.778,24.848)
     fine_mount.visible=extend>.001
     for section in cylinders:section.visible=fine_mount.visible
@@ -1207,12 +1208,13 @@ func _splice(t:float)->void:
             var bend:=1.-clampf(phase.z,.0,1.)
             var straight:=.034*bend+.011
             if j==0:straight=maxf(straight,.043*(1.-S.edge(t,24.777,24.848)))
-            var axis:=tail_up if j==0 else Vector3.DOWN
+            var axis:=tail_up if j==0 else lower_up
             var probe:=end+axis*straight
             var q:Vector3
             if k<9:
                 var loop:=Vector3((.017 if j==0 else -.013)*bend,.009*u*bend,-.051*bend)
-                if j==0:loop=loop.lerp(Vector3(.006,-.004,-.087),hang)
+                if j==0:loop=loop.lerp(Vector3(.006,-.004,-.104),hang)
+                else:loop=loop.lerp(Vector3(-.023,.007,-.109),lower_hang)
                 var axis_in:=start+loop
                 var axis_out:=probe+axis*(.010*bend+.001+.022*hang if j==0 else .010*bend+.001)
                 q=start.bezier_interpolate(axis_in,axis_out,probe,float(k+1)/9.)
@@ -1240,13 +1242,17 @@ func _splice(t:float)->void:
                     stripe.transform=Transform3D(mat.scaled_local(Vector3(.0173,.0037,.0173)),point)
                     break
                 remaining-=length
+    # The split fitting rides the bottom lead all the way to the mate.
+    var sleeve_axis:=-lower_up
+    var sleeve_origin:=b+sleeve_axis*.009
+    var sleeve_basis:=Basis(Quaternion(Vector3.UP,sleeve_axis))
     for i in 5:
         var y:float=[-.009,.004,-.023,.010,-.028][i]
         var portion:float=1. if i<3 else phase.y
         sleeve_parts[i].visible=portion>.001
         var dia:float=[.024,.026,.026,.028,.028][i]
         var sy:float=[.030,.006,.006,.009,.009][i]
-        sleeve_parts[i].transform=Transform3D(Basis.from_scale(Vector3(dia,sy*maxf(portion,.0001),dia)),joint+Vector3.UP*y)
+        sleeve_parts[i].transform=Transform3D(sleeve_basis.scaled_local(Vector3(dia,sy*maxf(portion,.0001),dia)),sleeve_origin+sleeve_axis*y)
 
 func _exit_tree()->void:
     held_girder.dispose()

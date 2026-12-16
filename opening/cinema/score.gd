@@ -33,24 +33,26 @@ const REAR_VIEW_END := 31.431
 # Above the actual D02 floor mark, then in on the same visible rear quarter.
 const REAR_VIEW_EYE := Vector3(.89,3.05,-10.59)
 const REAR_VIEW_AIM := Vector3(-.217,.99,-11.158)
-const REAR_DAMAGE_EYE := Vector3(.325,.999,-11.278)
-const REAR_DAMAGE_AIM := Vector3(-.035,.60,-11.262)
-# The hand seating cut establishes the keeper before the tighter insert.
-const TRACK_VIEW_EYE := Vector3(-.46,.595,-11.778)
-const TRACK_VIEW_AIM := Vector3(-.917,.460,-11.072)
-const TRACK_VIEW_FOV := 46.
-# Once the keeper is seated, stay on its actual right-rear joint.
-# The grip and both actors are outside this fixed contact insert.
-const TACK_VIEW_EYE := Vector3(-.165,.620,-11.785)
-const TACK_VIEW_AIM := Vector3(-.902,.407,-11.055)
-const TACK_VIEW_FOV := 25.7
+# Read where the wound sits: leave the sensor, rear shoulder and tread
+# as landmarks beside the torn opening, rather than fill the frame with metal.
+const REAR_DAMAGE_EYE := Vector3(1.51,1.16,-12.72)
+const REAR_DAMAGE_AIM := Vector3(-.250,.645,-11.153)
+const REAR_DAMAGE_FOV := 49.5
+# One wider fixed work view for the press and the weld. Keep the forearm
+# and tool in the same view as the actual shoe and the near wheel.
+const TRACK_VIEW_EYE := Vector3(.156,1.23,-13.06)
+const TRACK_VIEW_AIM := Vector3(-.81,.710,-11.088)
+const TRACK_VIEW_FOV := 47.5
+const TRACK_TOOL_EYE := Vector3(-1.63,1.22,-8.58)
+const TRACK_TOOL_AIM := Vector3(-.996,.70,-10.24)
+const TRACK_TOOL_FOV := 45.
 const BACK_SERVICE_CUT:=32.355
 const BACK_CASE_CUT:=20.85
 const CASE_GROUNDED_CUT:=21.955
 # One bench-side view shares the rear opening, Sera and the workpiece.
-const REPAIR_WIDE_EYE:=Vector3(-1.779,1.408,-8.079)
-const REPAIR_WIDE_AIM:=Vector3(-.715,.738,-10.486)
-const REPAIR_WIDE_FOV:=51.4
+const REPAIR_WIDE_EYE:=Vector3(-1.705,1.362,-8.605)
+const REPAIR_WIDE_AIM:=Vector3(-.724,.743,-10.489)
+const REPAIR_WIDE_FOV:=50.
 const FLOOR := -0.0335
 const HOME := Vector3(1.5, 0.0, 1.65)
 const REUNION := Vector3(.475, 0.0, 1.30)
@@ -68,7 +70,7 @@ const SHOTS := [
     [16.5,3,"03Reach","あの切り欠きに爪を伸ばす",Vector3(2.94,1.015,2.348),Vector3(1.279,0.216,2.173),Vector3(2.94,1.015,2.348),Vector3(1.279,0.216,2.173),49.5],
     [17.176,3,"03A","足音に手が止まり、顔を上げる",Vector3(5.074,1.228,2.146),Vector3(1.059,0.786,2.045),Vector3(5.074,1.228,2.146),Vector3(1.059,0.786,2.045),59.5],
     [18.74,3,"03B","視線が脛へ落ちる",Vector3(1.91,0.926,2.63),Vector3(1.152,0.862,1.405),Vector3(1.91,0.926,2.63),Vector3(1.152,0.862,1.405),45],
-    [19.58,3,"03C","膝下、揺れの残る断線",Vector3(0.62,0.5,1.886),Vector3(0.804,0.43,2.31),Vector3(0.537,0.482,1.93),Vector3(0.823,0.419,2.312),48],
+    [19.58,3,"03C","脛の裂け目。上と下の両端が垂れている",Vector3(.62,.53,1.765),Vector3(.819,.367,2.310),Vector3(.535,.50,1.800),Vector3(.823,.369,2.312),48.],
     [BACK_CASE_CUT,3,"03DR","背の箱。フックが外れて足元に落ちる",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,52.],
     [CASE_GROUNDED_CUT,3,"03D","床の同じ箱を振り返る",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,58.],
     [23.04,3,"03E","山の上、背を向けて屑をかき分ける",Vector3(7.57,3.08,-15.53),Vector3(6.686,1.137,-13.727),Vector3(7.57,3.08,-15.53),Vector3(6.686,1.137,-13.727),54],
@@ -82,14 +84,14 @@ const SHOTS := [
     [28,4,"04B","縁を合わせ、そこから奥へ",Vector3(-0.605,0.793,-12.826),Vector3(-0.913,0.54,-11.495),Vector3(-1.071,0.54,-12.63),Vector3(-1.359,0.464,-11.247),50],
     [28.915,4,"04BR","口金を持ち上げて、脛のふちを留める",Vector3(-1.011,.962,-12.812),Vector3(-1.12,.461,-11.42),Vector3(-1.011,.962,-12.812),Vector3(-1.18,.44,-11.49),43.0],
     [REAR_VIEW_BEGIN,4,"04BX","画面下のセラが少し先のクレートの背を見つめる",REAR_VIEW_EYE,REAR_VIEW_AIM,REAR_VIEW_EYE,REAR_VIEW_AIM,42.],
-    [REAR_DAMAGE_VIEW,4,"04BD","セラの目線の先。背の裂けた縁と露出した配線",REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,41.],
+    [REAR_DAMAGE_VIEW,4,"04BD","セラの目線の先。背の裂けた縁と露出した配線",REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_EYE,REAR_DAMAGE_AIM,REAR_DAMAGE_FOV],
     [REAR_VIEW_END,4,"04BT","ちょん、ちょん。顔が上がり、こちらを向く",Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),Vector3(-3.585,2.054,-10.079),Vector3(-0.01,1.151,-11.098),40.5],
     [31.55,4,"04BB","同じ箱の残った一枚に手を伸ばす",Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),Vector3(-0.469,1.082,-9.404),Vector3(-0.985,0.645,-10.108),48.0],
     [31.919,4,"04C","セラが残った青い切欠き板でクレートの背を塞ぐ",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
     [BACK_SERVICE_CUT,4,"04CP","同じ背板の縁に短い溶接を入れる",REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_EYE,REPAIR_WIDE_AIM,REPAIR_WIDE_FOV],
     [32.495,4,"04CL","右手で抜けかけた留め具をガイドの奥まで押し戻す",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],
-    [32.835,4,"04CT","押し込んだ留め具を寄りで見せる。工具を取る手は映さない",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
-    [33.075,4,"04CW","同じ留め具の接点。ノズルの先と短い火花",TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_EYE,TACK_VIEW_AIM,TACK_VIEW_FOV],
+    [32.835,4,"04CT","そばの工具を右手で持ち上げる",TRACK_TOOL_EYE,TRACK_TOOL_AIM,TRACK_TOOL_EYE,TRACK_TOOL_AIM,TRACK_TOOL_FOV],
+    [33.075,4,"04CW","同じ履帯の留め具へノズルを当て、溶接を見せる",TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_EYE,TRACK_VIEW_AIM,TRACK_VIEW_FOV],
     [34.237,4,"04D","工具は床。ひとつの画面でふたりの視線が合う",Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),55.65],
     [34.68,4,"04E","同じ画面のまま、ふたりは奥へまっすぐ去る",Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),Vector3(-.731,.979,-6.98),Vector3(-.690,.756,-10.625),55.65],
     [35.0,5,"05A","同じ屋根、同じ遠く",Vector3(-2.69,.893,-5.245),Vector3(-.543,1.048,-10.927),Vector3(-2.69,.893,-5.245),Vector3(-.543,1.048,-10.927),52.8],
@@ -132,9 +134,12 @@ const SHOTS := [
     [90.667,13,"13Off","見送った先から、徐々に音が消える",Vector3(2.35,0.95,-4.89),Vector3(0.135,1.069,-0.114),Vector3(2.35,0.95,-4.89),Vector3(0.135,1.069,-0.114),31.2],
     [REUNION_RUN_AT,13,"13R","固定。右奥から駆け込み、動かないクレートの右後ろへ",Vector3(5.49,1.94,-2.38),Vector3(.42,.91,1.66),Vector3(5.49,1.94,-2.38),Vector3(.42,.91,1.66),61.],
     [REUNION_LOOK_AT,13,"13Look","返事を待ち、右の手のひらを外装につく",Vector3(1.79,2.21,-2.89),Vector3(.955,.89,1.43),Vector3(1.79,2.21,-2.89),Vector3(.955,.89,1.43),44.8],
-    [94.278,13,"13Deck","クレートの前に空のL字板を下ろし、地面に据える",Vector3(4.55,2.65,.38),Vector3(1.04,.58,.97),Vector3(4.55,2.65,.38),Vector3(1.04,.58,.97),57.],
+    [94.264,13,"13Pile","ジャンク山でもう一度セラが二枚の端を見つける",Vector3(3.39,2.76,-.11),Vector3(1.135,.347,-.005),Vector3(3.39,2.76,-.11),Vector3(1.135,.347,-.005),57.],
+    [94.26584,13,"13Scrap","近くのジャンク山から、床になる錆板と背になる傷板を取り出す",Vector3(3.57,2.17,1.91),Vector3(.68,.53,.68),Vector3(3.57,2.17,1.91),Vector3(.68,.53,.68),49.],
+    [94.2744,13,"13Join","同じ板の切り欠きを合わせ、空のL字の支持台にする",Vector3(2.98,1.76,1.61),Vector3(.72,.49,.56),Vector3(2.98,1.76,1.61),Vector3(.72,.49,.56),54.],
+    [94.278,13,"13Deck","二枚を組んだ空のL字台を据え、クレートへ手を伸ばす",Vector3(4.55,2.65,.38),Vector3(1.04,.58,.97),Vector3(4.55,2.65,.38),Vector3(1.04,.58,.97),57.],
     [94.44,13,"13Seat","据えた同じ底板へクレートを押し乗せる",Vector3(1.50,1.80,4.72),Vector3(1.09,.739,1.09),Vector3(1.50,1.80,4.72),Vector3(1.09,.739,1.09),53.7],
-    [94.602,13,"13Tie","セラの背面。身体の向こうの片手と固定作業は映さない",Vector3(-.32,.685,.05),Vector3(.23,1.025,.71),Vector3(-.32,.685,.05),Vector3(.23,1.025,.71),43.],
+    [94.602,13,"13Tie","セラの後ろ姿。肩と右肘が動き、手元は身体の向こうに隠す",Vector3(-1.65,.97,-.32),Vector3(.345,.756,.756),Vector3(-1.65,.97,-.32),Vector3(.345,.756,.756),40.],
     [94.806,13,"13Bind","輪に巻いた編み紐を二つの止め結びで締めた状態",Vector3(.381,1.075,1.177),Vector3(.583,.688,.715),Vector3(.381,1.075,1.177),Vector3(.583,.688,.715),38.],
     [94.848,13,"13Dock","結び終えたL字板を背で受け、左右の支持面を噛み合わせる",Vector3(-.27495,1.187,-.0555),Vector3(1.10797,.873,.0112),Vector3(-.27495,1.187,-.0555),Vector3(1.10797,.873,.0112),38.0],
     [95.215,13,"13Rise","固定した背で荷重を受け、立ち上がる",Vector3(-3.70,1.485,-.91),Vector3(1.045,.933,.004),Vector3(-3.70,1.485,-.91),Vector3(1.045,.933,.004),65.0],
