@@ -3,8 +3,8 @@ extends Node3D
 const DISPLAY_SURFACE := preload("res://shaders/nexus_customize_display.gdshader")
 ## A modest distance behind the camera is important during the long dolly:
 ## an almost lens-mounted plane grows abruptly in the last frames.
-const STATUS_DEPTH := 2.44
-const EQUIPMENT_DEPTH := 2.36
+const STATUS_DEPTH := 6.10
+const EQUIPMENT_DEPTH := 4.35
 const CLOSED_ANGLE := deg_to_rad(89.5)
 
 class Monitor:
@@ -18,17 +18,31 @@ class Monitor:
     var closed := Quaternion.IDENTITY
     var open := Quaternion.IDENTITY
     var top_hinge: bool
+    var support := Vector3.ZERO
+    var parked_tip := Vector3.ZERO
+    var swing_hint := Vector3.ZERO
+    var link_length := Vector2.ONE
+    var base_cap: MeshInstance3D
+    var elbow_cap: MeshInstance3D
+    var terminal_cap: MeshInstance3D
+    var upper: MeshInstance3D
+    var lower: MeshInstance3D
+    var upper_inset: MeshInstance3D
+    var lower_inset: MeshInstance3D
 
 var _camera: Camera3D
 var _overview := Transform3D.IDENTITY
 var _monitors: Array[Monitor] = []
 var _shell_mat: StandardMaterial3D
+var _arm_metal: StandardMaterial3D
+var _arm_trim: StandardMaterial3D
+var _arm_insert: StandardMaterial3D
 var _transition := 0.0
 
 
 ## Call once with the camera in its overview pose. The controller stays in
 ## the room tree; it is not a child of the moving camera.
-func configure(camera: Camera3D) -> void:
+func configure(camera: Camera3D, room: Transform3D) -> void:
     _camera = camera
     _overview = camera.get_camera_transform()
     if not _monitors.is_empty():
@@ -37,7 +51,16 @@ func configure(camera: Camera3D) -> void:
     _shell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     _shell_mat.vertex_color_use_as_albedo = true
     _shell_mat.vertex_color_is_srgb = true
+    _arm_metal = _arm_material(Color("#465c6b"), 0.48)
+    _arm_trim = _arm_material(Color("#83939a"), 0.58)
+    _arm_insert = _arm_material(Color("#9f783e"), 0.35)
     _monitors = [_make_monitor("Status", true), _make_monitor("Equipment", false)]
+    # On the fixed rim of the overhead Scanner and the exterior edging
+    # of Fixed/Pad; do not attach a monitor to one of the spinning optics.
+    _seat_arm(_monitors[0], room, Vector3(-1.12, 6.57, -3.69),
+        Vector3(-0.20, -0.76, 0.23), Vector3(-0.95, 0.45, -0.22))
+    _seat_arm(_monitors[1], room, Vector3(1.63, 0.424, -3.43),
+        Vector3(0.44, 1.02, 0.28), Vector3(0.97, -0.20, 0.42))
 
 
 ## The rects are the active glass area, in the logical pixels of the
@@ -85,6 +108,16 @@ func _make_monitor(label: String, top_hinge: bool) -> Monitor:
     monitor.screen_mat.shader = DISPLAY_SURFACE
     monitor.screen = _draw(monitor.hinge, "DisplayGlass", monitor.screen_mat)
     monitor.screen.mesh = QuadMesh.new()
+    var rig := Node3D.new()
+    rig.name = label + "PhysicalSupport"
+    add_child(rig)
+    monitor.base_cap = _arm_pin(rig, "BoltedFoot", 0.118, 0.17, _arm_trim)
+    monitor.elbow_cap = _arm_pin(rig, "ElbowJoint", 0.088, 0.20, _arm_trim)
+    monitor.terminal_cap = _arm_pin(rig, "ScreenPin", 0.064, 0.15, _arm_trim)
+    monitor.upper = _arm_bar(rig, "ProximalLink", _arm_metal)
+    monitor.lower = _arm_bar(rig, "DistalLink", _arm_metal)
+    monitor.upper_inset = _arm_bar(rig, "ProximalCasing", _arm_insert)
+    monitor.lower_inset = _arm_bar(rig, "DistalCasing", _arm_insert)
     return monitor
 
 
@@ -121,7 +154,10 @@ func _layout_monitor(m: Monitor, camera_pose: Transform3D, view: Vector2,
     m.open = camera_pose.basis.get_rotation_quaternion()
     # Closed orientation is evaluated once from the real overview, not by
     # a billboard that can flip when the camera crosses the hinge plane.
-    var toward_eye := (_overview.origin - m.world_hinge).normalized()
+    var reach := maxf(m.support.distance_to(m.world_hinge),
+        m.support.distance_to(m.parked_tip))
+    m.link_length = Vector2(0.54, 0.54) * maxf(1.20, reach)
+    var toward_eye := (_overview.origin - m.parked_tip).normalized()
     var up := _overview.basis.y
     if absf(toward_eye.dot(up)) > 0.995:
         up = camera_pose.basis.x
@@ -149,9 +185,83 @@ func _apply_transition() -> void:
         if not m.hinge.visible:
             continue
         var facing := m.closed.slerp(m.open, amount).normalized()
-        m.hinge.global_transform = Transform3D(Basis(facing), m.world_hinge)
+        var tip := m.parked_tip.lerp(m.world_hinge, amount)
+        tip += m.swing_hint * (sin(PI * amount) * 0.19)
+        m.hinge.global_transform = Transform3D(Basis(facing), tip)
+        _pose_arm(m, tip)
         m.screen_mat.set_shader_parameter("boot", power)
         m.screen_mat.set_shader_parameter("feed", feed)
+
+
+func _seat_arm(m: Monitor, room: Transform3D, anchor: Vector3,
+        parked_offset: Vector3, swing: Vector3) -> void:
+    m.support = room * anchor
+    m.parked_tip = room * (anchor + parked_offset)
+    m.swing_hint = (room.basis * swing).normalized()
+
+
+func _arm_material(tint: Color, metal: float) -> StandardMaterial3D:
+    var result := StandardMaterial3D.new()
+    result.albedo_color = tint
+    result.metallic = metal
+    result.roughness = 0.72
+    result.emission_enabled = true
+    result.emission = tint
+    result.emission_energy_multiplier = 0.20
+    return result
+
+
+func _arm_pin(parent: Node3D, label: String, radius: float, width: float,
+        material: Material) -> MeshInstance3D:
+    var draw := _draw(parent, label, material)
+    var collar := CylinderMesh.new()
+    collar.top_radius = radius
+    collar.bottom_radius = radius * 1.06
+    collar.height = width
+    collar.radial_segments = 12
+    collar.rings = 0
+    draw.mesh = collar
+    return draw
+
+
+func _arm_bar(parent: Node3D, label: String, material: Material) -> MeshInstance3D:
+    var draw := _draw(parent, label, material)
+    draw.mesh = BoxMesh.new()
+    return draw
+
+
+func _link(draw: MeshInstance3D, a: Vector3, b: Vector3,
+        across: Vector3, dimensions: Vector2, spacing: float = 0.0) -> void:
+    var axis := (b - a).normalized()
+    var side := axis.cross(across).normalized()
+    draw.global_transform = Transform3D(Basis(side, axis, across).scaled_local(
+        Vector3(dimensions.x, a.distance_to(b), dimensions.y)), (a + b) * 0.5 + across * spacing)
+
+
+func _pose_arm(m: Monitor, tip: Vector3) -> void:
+    # Closed-form two rigid links; the arms fold without changing their
+    # lengths or allowing the monitor's mounting pin to leave the terminal.
+    var delta := tip - m.support
+    var span := maxf(delta.length(), 0.001)
+    var heading := delta / span
+    var bend := (m.swing_hint - heading * m.swing_hint.dot(heading)).normalized()
+    if bend.length_squared() < 0.5:
+        bend = heading.cross(Vector3.FORWARD).normalized()
+    var cross_pin := bend.cross(heading).normalized()
+    var longitudinal := (m.link_length.x * m.link_length.x - m.link_length.y * m.link_length.y +
+        span * span) / (2.0 * span)
+    var altitude := sqrt(maxf(0.0, m.link_length.x * m.link_length.x - longitudinal * longitudinal))
+    var elbow := m.support + heading * longitudinal + bend * altitude
+    var pin_basis := Basis(Quaternion(Vector3.UP, cross_pin))
+    m.base_cap.global_transform = Transform3D(Basis.IDENTITY, m.support)
+    m.elbow_cap.global_transform = Transform3D(pin_basis, elbow)
+    m.terminal_cap.global_transform = Transform3D(pin_basis, tip)
+    _link(m.upper, m.support, elbow, cross_pin, Vector2(0.104, 0.13))
+    _link(m.lower, elbow, tip, cross_pin, Vector2(0.090, 0.11))
+    _link(m.upper_inset, m.support.lerp(elbow, 0.21), m.support.lerp(elbow, 0.78),
+        cross_pin, Vector2(0.030, 0.016), 0.067)
+    _link(m.lower_inset, elbow.lerp(tip, 0.23), elbow.lerp(tip, 0.77),
+        cross_pin, Vector2(0.028, 0.015), 0.059)
 
 
 func _map_content(m: Monitor, texture: Texture2D, rect: Rect2) -> void:

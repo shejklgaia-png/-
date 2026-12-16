@@ -7468,7 +7468,7 @@ func _apply_labo_typography() -> void:
 func _install_customize_monitors() -> void:
     _monitors.name = "CustomizeMonitors"
     add_child(_monitors)
-    _monitors.configure(cam)
+    _monitors.configure(cam, global_transform)
     _monitors_view = SubViewport.new()
     _monitors_view.name = "CustomizeMonitorUITexture"
     _monitors_view.disable_3d = true
