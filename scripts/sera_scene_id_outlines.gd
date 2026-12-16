@@ -1657,7 +1657,8 @@ func _sync_copies() -> bool:
         if not is_instance_valid(clone):
             continue
         var show_id: bool = source.is_visible_in_tree()
-        if clone.visible != show_id:
+        var visibility_changed: bool = clone.visible != show_id
+        if visibility_changed:
             clone.visible = show_id
             dirty = true
             if _nexus_exhibit_keys.has(key):
@@ -1673,11 +1674,21 @@ func _sync_copies() -> bool:
         var render_transform: Transform3D = (
             _visible_combat_pose(source) if _combat_scene_mode
             else source.global_transform)
-        if clone.global_transform != render_transform:
+        var transform_changed: bool = clone.global_transform != render_transform
+        if transform_changed:
             clone.global_transform = render_transform
             dirty = true
             if _nexus_exhibit_keys.has(key):
                 _nexus_exhibit_bounds_dirty = true
+        if (visibility_changed or transform_changed) and source.get_meta(
+                &"sera_cinema_rigid_id", false) and clone is MeshInstance3D:
+            # Cinema can reveal a previously hidden depth proxy while the
+            # battle returns the scene's interpolation setting. Commit the
+            # rigid instance pose as well as the Node3D pose: a default or
+            # stale renderer transform can mask unrelated foreground IDs.
+            clone.force_update_transform()
+            RenderingServer.instance_set_transform(
+                (clone as MeshInstance3D).get_instance(), render_transform)
         if _shared_scene_mode and source is MultiMeshInstance3D:
             # MultiMesh is shared with the opaque source; in-place animated
             # instance transforms do not change the resource identity.

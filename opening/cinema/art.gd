@@ -143,7 +143,9 @@ func _mesh(node: Node3D,shape: Mesh,p: Vector3,size: Vector3,material: Material)
     mesh.mesh = shape
     mesh.material_override = material
     mesh.set_meta("FX_NO_OUTLINE",true)
-    if _opaque_props: mesh.set_meta("sera_outline_occluder_only",true)
+    if _opaque_props:
+        mesh.set_meta("sera_outline_occluder_only",true)
+        mesh.set_meta("sera_cinema_rigid_id",true)
     mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     node.add_child(mesh)
     mesh.position = p
@@ -904,6 +906,7 @@ func _register_film_depth_blockers() -> void:
             if solid.blend_mode==BaseMaterial3D.BLEND_MODE_ADD or solid.no_depth_test or solid.albedo_color.a<.999:
                 continue
             part.set_meta("sera_outline_occluder_only",true)
+            part.set_meta("sera_cinema_rigid_id",true)
             if nozzle.is_ancestor_of(part):
                 # Use the existing no-ink role on the foreground ceramic
                 # nose so the nearby silhouette cannot dilate onto it. Do
