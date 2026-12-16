@@ -35,6 +35,8 @@ const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 var attachment_runtime := AttachmentRuntime.new()
 var modular_shield: Node3D
 var preview_attachment_owners: Variant = null
+const HandThumbPose = preload("res://scripts/sera_hand_thumb_pose.gd")
+var hand_thumb_pose := HandThumbPose.new()
 var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
@@ -336,6 +338,7 @@ func refresh_r24_motion() -> void:
         _fit_s04(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
+    hand_thumb_pose.update(rig,arms,available.get(arms,{}).get("arms",[]),current_for("weapon_r"),current_for("weapon_l"),is_katana_drawn())
 
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
