@@ -49,6 +49,14 @@ var partner: Node3D
 var rest_mesh:Mesh
 var fist_mesh:Array[Mesh]=[]
 var palm_open:Array[Mesh]=[]
+# The index/middle seat on the flat cap; the outer digits wrap past it.
+# Keep the wrist/thumbnail contact take. Each visible phalanx has a real hinge.
+const DOOR_FINGER_ANGLES := [
+    Vector3(14.41341, 27.60545, 11.01613),
+    Vector3(13.99777, 33.90427, 11.33614),
+    Vector3(14.62524, 24.13035, 9.00044),
+    Vector3(13.30018, 24.10019, 9.00002),
+]
 var door_grips:Array[Mesh]=[]
 var pickup_grips:Array[Mesh]=[]
 var norm_mesh:Mesh
@@ -110,7 +118,7 @@ func _relax_plate(d:float)->void:
                 for ordinal in range(1,33):
                     var clasp:=ordinal>16
                     var closure:=float(ordinal-16)/16. if clasp else 0.
-                    var openness:=lerpf(1.,0.82961621,closure) if clasp else float(ordinal)/16.
+                    var openness:=float(ordinal)/16. if not clasp else 1.
                     var thumb:=lerpf(1.,0.47114045,closure) if clasp else openness
                     data=norm_mesh.surface_get_arrays(0)
                     var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
@@ -124,11 +132,14 @@ func _relax_plate(d:float)->void:
                             var digit:=int(order/3)
                             var phalanx:=order%3
                             var outside:=digit==0 or digit==3
-                            fold=_palm_pivot(Vector3(.128,-.01,0.),Vector3.BACK,16.*openness)
+                            var angles:=Vector3(16.,29.,41.)*openness
+                            if clasp:
+                                angles=angles.lerp(DOOR_FINGER_ANGLES[digit],closure)
+                            fold=_palm_pivot(Vector3(.128,-.01,0.),Vector3.BACK,angles.x)
                             if phalanx>=1:
-                                fold=fold*_palm_pivot(Vector3(.178 if outside else .186,-.008,0.),Vector3.BACK,29.*openness)
+                                fold=fold*_palm_pivot(Vector3(.178 if outside else .186,-.008,0.),Vector3.BACK,angles.y)
                             if phalanx>=2:
-                                fold=fold*_palm_pivot(Vector3(.205 if outside else .218,-.030,0.),Vector3.BACK,41.*openness)
+                                fold=fold*_palm_pivot(Vector3(.205 if outside else .218,-.030,0.),Vector3.BACK,angles.z)
                         var relative:=inverse*fold*space
                         for j:int in islands[island]:
                             xyz[j]=relative*xyz[j]

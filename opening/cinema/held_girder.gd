@@ -1,9 +1,11 @@
 ## Opening visual only. Instance the already-authored three roof spar pieces:
-## original mesh resources, relative offsets and scale ratios remain exact.
+## original steel meshes and their long axis; narrow the cross-section.
 extends RefCounted
 
 const SCALE:=1.83055556
 const ROLL:=42.
+const SECTION:=Vector3(.63,.61,1.)
+const CONTACT_CORNER:=Vector3(.120,-.098,0.)
 const SEAT:=Vector3(-.02328246,.29915279,.139)
 const PROP_NAME:=&"FilmSalvagedGirder"
 const REST_HEIGHT:=&"opening_girder_grip_height"
@@ -33,9 +35,9 @@ func mount(shaft:Node3D,source:Array[MeshInstance3D],grip:Vector3)->void:
     prop.name=PROP_NAME
     prop.set_meta("sera_outline_role","part")
     shaft.add_child(prop)
-    # Ground-side flange reaches the existing +X low plane at z<.79.
-    # At the original strike, the outside flange face owns the contact point.
-    prop.transform=Transform3D(Basis(Vector3.BACK,deg_to_rad(ROLL)).scaled_local(Vector3.ONE*SCALE),SEAT)
+    # Hold the lower flange's outside corner fixed for ground pickup and crane contact.
+    var full:=Basis(Vector3.BACK,deg_to_rad(ROLL)).scaled_local(Vector3.ONE*SCALE)
+    prop.transform=Transform3D(full.scaled_local(SECTION),SEAT+full*(CONTACT_CORNER-CONTACT_CORNER*SECTION))
     var sole_y:=INF
     for i in source.size():
         var member:=source[i]

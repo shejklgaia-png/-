@@ -18,6 +18,10 @@ const CRATE_SEEN := 69.22
 const CRATE_SEEN_CLOSE := 69.79
 const RESCUE_DECIDE := 70.74
 const RESCUE_DOOR_INSERT := 71.105
+# One low locked view: the eyes and the right fingers share the door edge.
+const RESCUE_DOOR_EYE := Vector3(.29,.48,17.03)
+const RESCUE_DOOR_AIM := Vector3(.420,1.15,18.550)
+const RESCUE_DOOR_FOV := 71.
 const BOOST_LIGHT := 72.551
 # Two seconds, at source speed, in the same ignition shot.
 const BOOST_RUN_CUT := BOOST_LIGHT + 2.0
@@ -104,8 +108,8 @@ const SHOTS := [
     [65.025,9,"09D","左から入口に身を乗り出し、外を探す",Vector3(1.145,1.135,8.068),Vector3(.035,1.202,8.078),Vector3(1.145,1.135,8.068),Vector3(.035,1.202,8.078),55.8],
     [CRATE_SEEN,10,"10A","セラが隙間から見ると、クレートは既に両側を掴まれ持ち上げられている",Vector3(-.08,1.26,5.98),Vector3(-.608,.91,1.73),Vector3(.028,1.35,5.73),Vector3(1.50,.79,1.65),53.0],
     [CRATE_SEEN_CLOSE,10,"10B","右脇と左の頭の下を支える爪。宙に浮いた履帯",Vector3(.028,1.35,5.73),Vector3(1.50,.79,1.65),Vector3(.065,1.46,5.38),Vector3(1.5,1.58,1.65),44.0],
-    [RESCUE_DECIDE,10,"10Choice","入口の陰から身を乗り出す。戸へ視線を落とし、もう一度クレートを見る",Vector3(-.67,1.42,17.58),Vector3(.082,1.247,19.006),Vector3(-.67,1.42,17.58),Vector3(.082,1.247,19.006),46.8],
-    [RESCUE_DOOR_INSERT,10,"10CG","右手が裸の端を強く握り、そこから戸を押し開く",Vector3(-.447,1.179,18.183),Vector3(.646,1.043,18.130),Vector3(-.447,1.179,18.183),Vector3(.646,1.043,18.130),35.0],
+    [RESCUE_DECIDE,10,"10Choice","低い定点で、戸へ視線を落としクレートを見返すセラと右手",RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_FOV],
+    [RESCUE_DOOR_INSERT,10,"10CG","同じ画で指が裸の端を握り切る。間を置いて戸を押す",RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_FOV],
     [71.374,10,"10C","一歩目の勢いで引戸を押し開き、そのまま外へ",Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),55.0],
     [72.087,10,"10CR","足元の鉄塊を見せ、右手で持ち上げ切るまで定点",Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),55.],
     [72.289,10,"10CX","背面の斜め横、四度の不発と再点火",Vector3(.16,1.56,10.8),Vector3(.01,1.15,7.3),Vector3(.25,2.12,7.3),Vector3(.01,1.24,6.43),49.0],

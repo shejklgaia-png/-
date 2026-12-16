@@ -379,10 +379,13 @@ const DWELL := [
     # The first readable POV picks up the already-secured, rising load.
     [65.52,S.CRATE_SEEN,0.], [S.CRATE_SEEN,S.CRATE_SEEN_CLOSE,.93],
     [S.CRATE_SEEN_CLOSE,S.RESCUE_DECIDE,1.31],
-    # Stay with the face through the hesitation, then use the hand insert
-    # for a distinct approach/curl/pressure before the original slide.
-    [S.RESCUE_DECIDE,70.94,.78], [70.94,S.RESCUE_DOOR_INSERT,.44],
-    [S.RESCUE_DOOR_INSERT,71.162,.19], [71.162,71.218,.27], [71.218,71.265,.38], [71.265,71.374,.28],
+    # One locked view holds the face through the hesitation, then reads
+    # the reaching fingers and pressure on the real edge before the slide.
+    [S.RESCUE_DECIDE,70.94,.96], [70.94,S.RESCUE_DOOR_INSERT,.58],
+    [S.RESCUE_DOOR_INSERT,71.162,.22], [71.162,71.218,.31], [71.218,71.247,.39],
+    # The fingers finish closing before the first sliding-door key. Give
+    # that deliberate pressure a visible beat; don't slow the actual slide.
+    [71.247,71.265,.61], [71.265,71.374,.28],
     [71.374,71.53,.26], [71.53,71.83,.40], [71.83,72.03,.21], [72.03,72.087,.18],
     # Establish the salvage on the pavement, then finish its lift in the same fixed shot.
     [72.087,72.132,.38], [72.132,72.181,.44], [72.181,72.218,.38], [72.218,72.289,.50],
