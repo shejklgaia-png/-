@@ -13,12 +13,11 @@ const FixedLayout = preload("res://scripts/sera_base_authored_layout.gd")
 
 # Centerline tolerance only affects the visible cable. The original samples
 # still drive protector placement, layout reservations and truck contacts.
-const WIRE_ERROR := 0.016
+const WIRE_ERROR := 0.032
 const WIRE_RADIUS := 0.070
-const WIRE_PROFILE := [
-    Vector2(1,0), Vector2(0.5,0.8660254), Vector2(0.27,0.96),
-    Vector2(-0.27,0.96), Vector2(-0.5,0.8660254), Vector2(-1,0),
-    Vector2(-0.5,-0.8660254), Vector2(0.5,-0.8660254)]
+# Upper mantle and stripe. The centre line, end heights, and road ramp
+# queries remain independent of this drawing profile.
+const WIRE_PROFILE := [Vector2(1,0), Vector2(0.27,0.96), Vector2(-0.27,0.96), Vector2(-1,0)]
 const WIRE_BODY := Color("#36434d")
 const WIRE_STRIPE := Color("#648c9f")
 const WIRE_STEP: float = 0.75
@@ -524,8 +523,8 @@ static func _build_devices(parent: Node3D, items: Dictionary) -> void:
         "socket": Color("#3d6071"),
         "light": Color("#a7eaff")
     }
-    var cube := BoxMesh.new()
-    cube.size = Vector3.ONE
+    var shell := preload("res://scripts/sera_base_polygon_meshes.gd").box_faces("shell")
+    var grille := preload("res://scripts/sera_base_polygon_meshes.gd").box_faces("face")
     # Each opaque device and plug uses the SAME RGB-ID role 3 as all other
     # clutter. No second convex-angle ribbon pass is generated.
     for palette in colors.keys():
@@ -534,7 +533,7 @@ static func _build_devices(parent: Node3D, items: Dictionary) -> void:
             continue
         var multi := MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = cube
+        multi.mesh = grille if palette == "vent" else shell
         multi.instance_count = transforms.size()
         var low := Vector3(10000.0, 10000.0, 10000.0)
         var high := Vector3(-10000.0, -10000.0, -10000.0)
@@ -996,7 +995,7 @@ static func _append_wire(data: Dictionary, source: PackedVector3Array) -> void:
         var above: Vector3 = across.cross(tangent).normalized()
         for j in range(stride):
             var stripe := j >= WIRE_PROFILE.size()
-            var profile_index := 2 + j - WIRE_PROFILE.size() if stripe else j
+            var profile_index := 1 + j - WIRE_PROFILE.size() if stripe else j
             var offset: Vector2 = WIRE_PROFILE[profile_index]
             var direction := across * offset.x + above * offset.y
             vertices.append(points[i] + direction * WIRE_RADIUS)
@@ -1004,9 +1003,9 @@ static func _append_wire(data: Dictionary, source: PackedVector3Array) -> void:
             colors.append(WIRE_STRIPE if stripe else WIRE_BODY)
     for i in range(points.size() - 1):
         var row := first + i * stride
-        for side in range(WIRE_PROFILE.size()):
-            var a := row + (WIRE_PROFILE.size() if side == 2 else side)
-            var b := a + 1 if side != WIRE_PROFILE.size() - 1 else row
+        for side in range(WIRE_PROFILE.size() - 1):
+            var a := row + (WIRE_PROFILE.size() if side == 1 else side)
+            var b := a + 1
             indices.append(a)
             indices.append(b)
             indices.append(a + stride)

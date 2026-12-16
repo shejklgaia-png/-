@@ -3,6 +3,79 @@ extends RefCounted
 ## drainage grates and laid power cables. Low relief on filler plates is stamped into one mipmapped sheet.
 const StaticBake = preload("res://scripts/sera_static_bake.gd")
 const DeckLayout = preload("res://scripts/sera_base_deck_layout.gd")
+# Runtime outdoor deck. The steel sheet repeats the original 27 x 27
+# authored cells, including the wear, conduit clamps and painted lane.
+# No equipment, moving cable, board or worksite is baked into this layer.
+const CORNERS := [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
+const STEEL_SHEET := "res://assets/base/deck_steel.res"
+const PAD_SHEET := "res://assets/base/deck_pads.res"
+const STEEL_METERS := 81.0
+const SITE_ORDER := ["NEXUS", "LABO", "SCRAP_COLLECTOR", "SMELTER",
+    "RECYCLER", "GENERATOR", "STORAGE", "BUILD_TERMINAL"]
+
+static func _draw_sheet(parent: Node3D, label: String, path: String,
+        vertices: PackedVector3Array, uv: PackedVector2Array) -> void:
+    if vertices.is_empty():
+        return
+    var normals := PackedVector3Array()
+    normals.resize(vertices.size())
+    normals.fill(Vector3.UP)
+    var indices := PackedInt32Array()
+    for i in range(0,vertices.size(),4):
+        indices.append_array(PackedInt32Array([i,i+1,i+2,i,i+2,i+3]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_TEX_UV] = uv
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var draw := MeshInstance3D.new()
+    draw.name = label
+    draw.mesh = mesh
+    var surface := ShaderMaterial.new()
+    surface.shader = preload("res://shaders/sera_base_deck_lighting.gdshader")
+    surface.set_shader_parameter("baked_sheet", load(path))
+    surface.set_shader_parameter("use_baked_sheet", true)
+    draw.material_override = surface
+    draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    parent.add_child(draw)
+
+static func draw_floor(parent: Node3D, sites: Array[Dictionary],
+        radius: int, step: float) -> void:
+    var vertices := PackedVector3Array()
+    var uv := PackedVector2Array()
+    for corner: Vector2 in CORNERS:
+        var point := (corner - Vector2.ONE * 0.5) * 256.0
+        vertices.append(Vector3(point.x, -0.04, point.y))
+        uv.append(point / STEEL_METERS + Vector2.ONE * 0.5)
+    _draw_sheet(parent, "GridPlateBatch_Ground", STEEL_SHEET, vertices, uv)
+
+    # Reserve the exact same footprint as the placement editor. Clipped
+    # pieces retain the UVs of the entire pad, without duplicating drains.
+    var bounds := {}
+    for site in sites:
+        var span: Vector2 = site["minimum"]
+        var center: Vector2 = site["at"]
+        bounds[site["id"]] = Rect2(center - span * 0.5, span)
+    vertices.clear()
+    uv.clear()
+    for piece in DeckLayout.site_panels(radius, step, sites):
+        var key: String = piece["site"]
+        var slot := maxi(0, SITE_ORDER.find(key))
+        var rect: Rect2 = bounds[key]
+        var center: Vector2 = piece["center"]
+        var span: Vector2 = piece["size"]
+        for corner: Vector2 in CORNERS:
+            var point := center + (corner - Vector2.ONE * 0.5) * span
+            var fraction := (point - rect.position) / rect.size
+            var cell := Vector2(slot % 4, floori(slot / 4.0))
+            vertices.append(Vector3(point.x, -0.03, point.y))
+            uv.append((cell * 256.0 + Vector2.ONE * 4.0 + fraction * 248.0) / Vector2(1024,512))
+    _draw_sheet(parent, "GridPlateBatch_Sites", PAD_SHEET, vertices, uv)
+
+# Source layout and detail builders below are retained for baking sheets.
 const PALETTE = {
     # Detail must support silhouette separation; bright blue-gray seams are distracting.
     "seam": "#11171b", "edge": "#40474a", "bolt": "#596267",
@@ -43,7 +116,6 @@ const FORMATS := [Vector2(3,3), Vector2(3,6), Vector2(6,3),
     Vector2(6,6), Vector2(3,9), Vector2(9,3)]
 const RELIEF_PATH := "res://assets/base/deck_relief.res"
 const REGION_METERS := 42.0
-const CORNERS := [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
 const STEEL := [Color("#1e2326"), Color("#252729"), Color("#292b2a"),
     Color("#27292c"), Color("#21262a"), Color("#302c29")]
 

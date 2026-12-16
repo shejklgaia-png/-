@@ -776,7 +776,24 @@ static func _style_front_sensor(model: Node3D) -> void:
     sensor.set_meta("sera_outline_emissive_protect", true)
 
 
-static func create_model() -> Node3D:
+# BASE only. The 83 weighted parts were simplified separately in bind
+# space. Keep the original 86-bone skin, Drive tracks, sensor and textures.
+static func _yard_shell(model: Node3D) -> void:
+    var shell := model.find_child("CRATE_Shell", true, false) as MeshInstance3D
+    if shell == null or shell.skin == null or shell.skin.get_bind_count() != 86:
+        return
+    var source := shell.mesh as ArrayMesh
+    if source == null or source.get_surface_count() != 1 or source.surface_get_array_len(0) != 10828:
+        return
+    var outdoor := load("res://assets/crate/yard_shell.res") as ArrayMesh
+    if outdoor == null:
+        return
+    var local_mesh := outdoor.duplicate() as ArrayMesh
+    local_mesh.surface_set_material(0, source.surface_get_material(0))
+    local_mesh.custom_aabb = source.get_aabb()
+    shell.mesh = local_mesh
+
+static func create_model(outdoor: bool = false) -> Node3D:
     var robot := Node3D.new()
     robot.name = "CRATE"
     robot.set_meta("sera_outline_role", "crate")
@@ -803,6 +820,8 @@ static func create_model() -> Node3D:
         notice.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         robot.add_child(notice)
         return robot
+    if outdoor:
+        _yard_shell(model)
     visual.add_child(model)
     for mesh in model.find_children("*", "MeshInstance3D", true, false):
         mesh.set_meta("sera_preserve_imported_mesh", true)

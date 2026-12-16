@@ -1,5 +1,4 @@
 extends Node3D
-const StaticBake = preload("res://scripts/sera_static_bake.gd")
 ## Outdoor portrait base hub; CRATE wanders independently and NEXUS is a tappable building.
 const Modules = preload("res://assets/base_command_modules.gd")
 const WorldMonitors = preload("res://scripts/sera_world_monitor_textures.gd")
@@ -29,9 +28,7 @@ const BaseFloorDetail = preload("res://scripts/sera_base_floor_detail.gd")
 const BaseFloorLighting = preload("res://scripts/sera_base_floor_lighting.gd")
 const BaseDeckLayout = preload("res://scripts/sera_base_deck_layout.gd")
 const BASE_LOGISTICS_PATH: String = "res://scripts/sera_base_logistics.gd"
-const BasePolygon = preload("res://scripts/sera_base_polygon_meshes.gd")
 const WEATHERED_STEEL_PATH: String = "res://assets/base/industrial_steel_grunge.svg"
-const WEATHERED_DECK_PATH: String = "res://assets/base/industrial_deck_wear.svg"
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const CrateModel = preload("res://scripts/sera_crate_model.gd")
 const NexusEntryTransition = preload("res://scripts/sera_nexus_entry_transition.gd")
@@ -159,7 +156,6 @@ var _menu_snapshot_active: bool = false
 var _menu_snapshot_previous_disable: bool = false
 var _menu_snapshot_generation: int = 0
 var _boot_previous_process_mode: ProcessMode = Node.PROCESS_MODE_INHERIT
-var _boot_panels: Array[Dictionary] = []
 
 func _ready() -> void:
     set_meta("sera_graphics_outline_category", "base")
@@ -195,7 +191,8 @@ func _ready() -> void:
     # Decode independent imported resources while the terminal can animate.
     # Keep strong references through construction; get only after LOADED.
     var requests: Array[String] = []
-    for path in [WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH, BaseFloorDetail.RELIEF_PATH, BASE_LOGISTICS_PATH]:
+    for path in [WEATHERED_STEEL_PATH, BaseFloorDetail.STEEL_SHEET,
+            BaseFloorDetail.PAD_SHEET, BASE_LOGISTICS_PATH]:
         if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
             requests.append(path)
     var boot_resources: Dictionary = {}
@@ -216,7 +213,6 @@ func _ready() -> void:
     await _startup_budget.checkpoint("power distribution")
     await _build_logistics(boot_resources.get(BASE_LOGISTICS_PATH))
     await BasePowerDistribution.install_protectors_budgeted(power_distribution, logistics, _startup_budget)
-    _boot_panels.clear()
     await _build_nexus_building()
     _startup_step("NEXUS / COMMAND LINK ONLINE", 33)
     await _startup_budget.checkpoint("nexus")
@@ -395,19 +391,7 @@ func _gate_facing_yaw() -> float:
     var toward_stage: Vector3 = Vector3(0.0, 0.0, -4.75) - Vector3(4.0, 0.02, -10.48)
     return atan2(toward_stage.x, toward_stage.z)
 
-# Keep both camera endpoints and their full travel corridor. 66 m covers
-# the projected half-height, half-width and ground offset through 21:9.
-# Retain the full field for free travel and unusual window proportions.
-func _deck_draw_bounds() -> Rect2:
-    var view := get_viewport().get_visible_rect().size
-    var aspect := view.x / maxf(view.y, 1.0)
-    if HUB_SERA_CONTROLS_ENABLED or aspect < 0.38 or aspect > 1.4:
-        return Rect2()
-    var target := Vector2(BASE_CAMERA_TARGET.x, BASE_CAMERA_TARGET.z)
-    var board: Vector3 = PowerBoard.board_focus()
-    return Rect2(target,Vector2.ZERO).expand(Vector2(board.x,board.z)).grow(66.0)
-
-func _create_grid_plates(floor: Node3D, budget: Variant = null) -> Array[Dictionary]:
+func _create_grid_plates(floor: Node3D) -> void:
     var sites: Array[Dictionary] = BaseDeckLayout.facility_sites(
         _infrastructure_nexus_origin(), _infrastructure_facility_specs())
     # Preserve the full physical footprint even after an authored yaw change.
@@ -418,91 +402,15 @@ func _create_grid_plates(floor: Node3D, budget: Variant = null) -> Array[Diction
         var rotated := Vector2(absf(cos(yaw))*body.x+absf(sin(yaw))*body.y,absf(sin(yaw))*body.x+absf(cos(yaw))*body.y)
         var minimum: Vector2 = site["minimum"]
         site["minimum"] = Vector2(maxf(minimum.x,rotated.x+0.8),maxf(minimum.y,rotated.y+0.8))
-    # Only pure value data crosses the worker boundary. Capture an
-    # independent site array and constants, never a Node or render resource.
-    var radius: int = PLATE_GRID_RADIUS_CELLS
-    var step: float = PLATE_GRID_STEP
-    var bounds := _deck_draw_bounds()
-    var crop := ResourceLoader.exists(WEATHERED_DECK_PATH)
-    var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
-    var worker_sites: Array[Dictionary] = sites.duplicate(true)
-    var task := func() -> Dictionary:
-        var panels := BaseDeckLayout.generate_aligned(radius, step, worker_sites)
-        return BaseFloorDetail.prepare(panels, crop, linear, bounds)
-    var data: Dictionary
-    var worker := Thread.new()
-    if budget != null and worker.start(task) == OK:
-        while worker.is_alive():
-            await budget.yield_frame()
-        data = worker.wait_to_finish()
-        await budget.checkpoint("deck partition")
-    else:
-        data = task.call()
-    var source := StandardMaterial3D.new()
-    if crop:
-        source.albedo_texture = load(WEATHERED_DECK_PATH) as Texture2D
-    elif ResourceLoader.exists(WEATHERED_STEEL_PATH):
-        source.albedo_texture = load(WEATHERED_STEEL_PATH) as Texture2D
-    var finish := BaseFloorLighting.deck_material(source)
-    var relief := load(BaseFloorDetail.RELIEF_PATH) as Texture2D
-    if relief != null:
-        finish.set_shader_parameter("relief_sheet", relief)
-        finish.set_shader_parameter("panel_top", true)
-    else:
-        push_warning("BASE deck relief unavailable, retaining steel finish")
-    for cell: Vector2i in data["chunks"]:
-        if budget != null:
-            await budget.checkpoint("deck region")
-        var mesh := ArrayMesh.new()
-        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data["chunks"][cell])
-        var draw := MeshInstance3D.new()
-        draw.name = "GridPlateBatch_%d_%d" % [cell.x, cell.y]
-        draw.mesh = mesh
-        draw.material_override = finish
-        draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        floor.add_child(draw)
-    # Preserve the real chamfers and height of each one-piece facility pad.
-    var pads: Array = data["pads"]
-    if not pads.is_empty():
-        var multi := MultiMesh.new()
-        multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = BasePolygon.make("site_deck")
-        multi.instance_count = pads.size()
-        StaticBake.fill_static_transforms(multi, pads)
-        var sites_draw := MultiMeshInstance3D.new()
-        sites_draw.name = "GridPlateBatch_Sites"
-        sites_draw.multimesh = multi
-        sites_draw.material_override = BaseFloorLighting.worksite_material(false,true)
-        sites_draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        floor.add_child(sites_draw)
-    return data["panels"]
+    BaseFloorDetail.draw_floor(floor, sites, PLATE_GRID_RADIUS_CELLS, PLATE_GRID_STEP)
 
 func _build_hangar() -> void:
-    # Exterior base: the enclosed Blockbench hangar remains inside the NEXUS menu.
-    var bake_path := StaticBake.cache_path("basedeck", [
-        "res://scripts/base_exploration.gd", "res://scripts/sera_base_deck_layout.gd",
-        "res://scripts/sera_base_floor_detail.gd", "res://scripts/sera_base_polygon_meshes.gd",
-        "res://scripts/sera_base_floor_lighting.gd", "res://scripts/sera_base_architecture.gd",
-        BaseFloorDetail.RELIEF_PATH, "res://shaders/sera_base_deck_lighting.gdshader", WEATHERED_STEEL_PATH, WEATHERED_DECK_PATH],
-        [facility_poses, _infrastructure_nexus_origin(), _infrastructure_facility_specs(),
-            RenderingServer.get_current_rendering_method(), _deck_draw_bounds()])
-    # Do not persist fallback textures before editor import finishes.
-    if not ResourceLoader.exists(WEATHERED_STEEL_PATH) or not ResourceLoader.exists(WEATHERED_DECK_PATH):
-        bake_path = ""
-    var floor: Node3D = await StaticBake.load_scene_budgeted(bake_path, "PatchworkSteelFloor", _startup_budget)
-    if floor != null:
-        add_child(floor)
-    else:
-        floor = Node3D.new()
-        floor.name = "PatchworkSteelFloor"
-        add_child(floor)
-        # The dark one-piece ground remains visible only in the 0.06 m seams.
-        _box(floor, "ContinuousGround", Vector3(0.0, -0.21, 0.0),
-            Vector3(256.0, 0.30, 256.0), Color("#12171b"))
-        var panels: Array[Dictionary] = await _create_grid_plates(floor,_startup_budget)
-        _boot_panels = panels
-        await BaseFloorDetail.decorate(floor, panels, _startup_budget)
-        StaticBake.save_scene(bake_path, floor)
+    # Two indexed surfaces replace the individual plates and the
+    # per-placement disk bake. Both textures are requested during startup.
+    var floor := Node3D.new()
+    floor.name = "PatchworkSteelFloor"
+    add_child(floor)
+    _create_grid_plates(floor)
     floor.set_meta("sera_id_static_group", true)
     # Two small instanced batches: facility contact shade and floor bounce.
     # They are separate FX and never enter the visible-mesh-ID outline pass.
@@ -516,7 +424,13 @@ func _build_hangar() -> void:
     var cube := BoxMesh.new()
     cube.size = Vector3.ONE
     for palette_index in batches.keys():
-        var poses: Array = batches[palette_index]
+        var poses: Array = []
+        for source: Transform3D in batches[palette_index]:
+            var extent := source.basis.get_scale().abs()
+            if maxf(extent.x * extent.z, maxf(extent.y * extent.z,extent.x * extent.y)) >= 0.11:
+                poses.append(source)
+        if poses.is_empty():
+            continue
         var multi := MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
         multi.mesh = cube
@@ -681,7 +595,8 @@ func _create_salvage(replacement: Array[Dictionary] = [], budget: Variant = null
     add_child(salvage)
     var g := BaseArchitecture.Batch.new(salvage)
     g.yard_detail = true
-    g.rod_sides = 6
+    g.outdoor = true
+    g.rod_sides = 5
     var occupied: Array[Vector2] = []
     for i in range(lots.size()):
         if budget != null:
@@ -779,9 +694,8 @@ func _create_player() -> void:
             rig.call("set_equipment_selection", part, str(gear[part]))
 
 func _create_crate() -> void:
-    # Canonical robot: same geometry, proportions and materials as the LABO
-    # close-up. Keep the outdoor path-following motion independent.
-    crate = CrateModel.create_model()
+    # The outdoor shell shares the LABO rig, materials and drive animation.
+    crate = CrateModel.create_model(true)
     crate.set_meta("sera_graphics_outline_category", "character")
     crate.position = Vector3(3.30, 0.06, 2.40)
     crate.rotation.y = -0.5
@@ -1236,12 +1150,14 @@ func _refresh_canonical_floor() -> void:
     if not is_instance_valid(floor):
         return
     # No per-frame rebuild and no startup budget dependency at runtime.
-    # Keep the dark continuous backing and replace only generated surfaces.
-    for child in floor.get_children():
-        if child.name!="ContinuousGround":
-            child.free()
-    var panels: Array[Dictionary] = await _create_grid_plates(floor)
-    await BaseFloorDetail.decorate(floor,panels)
+    # Keep the old materials alive until the replacements have acquired
+    # both cached textures. No image decode when a facility is moved.
+    var previous := floor.get_children()
+    for child in previous:
+        floor.remove_child(child)
+    _create_grid_plates(floor)
+    for child in previous:
+        child.free()
     BaseFloorLighting.add_floor_accents(floor,_infrastructure_nexus_origin(),_infrastructure_facility_specs(),facility_poses)
     SharedMaterialShading.apply_to_subtree(floor)
 

@@ -777,6 +777,7 @@ func build_carriers(budget: Variant = null) -> void:
     _phase = "CARRIER_DRAW"
     _batch = Architecture.Batch.new(self)
     _batch.yard_detail = true
+    _batch.outdoor = true
     # Chassis for every allocated vehicle before cargo or articulated docks.
     for t in _trucks:
         _make_chassis(t)
@@ -803,6 +804,7 @@ func build_docks_and_motion(budget: Variant = null) -> void:
     if _batch == null:
         _batch = Architecture.Batch.new(self)
         _batch.yard_detail = true
+        _batch.outdoor = true
     for dock in _docks.values():
         if budget != null:
             await budget.checkpoint("dock model")
@@ -1035,18 +1037,22 @@ func _primitive(kind: String) -> Mesh:
     return _primitive_cache[kind]
 
 func _build_primitive(kind: String) -> Mesh:
+    if kind in ["lid", "face", "rear", "shell"]:
+        return Polygon.box_faces(kind)
     if kind == "drum":
-        return Polygon.make("carrier_drum")
+        return Polygon.make("base_rim")
     if kind == "gear":
-        return Polygon.make("yard_gear")
+        return Polygon.make("base_gear")
     if kind == "vent_stack":
-        return Polygon.make("yard_vent")
-    if kind == "cube":
+        return Polygon.make("base_stack")
+    if kind == "octagonal_slew":
+        return Polygon.make("base_hub")
+    if kind in ["cube", "bevel", "cargo_case", "tray"]:
         var cube := BoxMesh.new()
         cube.size = Vector3.ONE
         return cube
     if kind == "tube":
-        return Polygon.yard_rod(6)
+        return Polygon.yard_rod(4)
     return Polygon.make(kind)
 
 
@@ -1133,22 +1139,19 @@ func _direct_visual(g: Variant, cache_key: String, label: String) -> Visual:
 func _make_chassis(t: Truck) -> void:
     var g: Variant = _template()
     # Thin steel flatbed, independent crawler pods, front-facing sensor.
-    g.poly("CarrierDeck", "bevel", Vector3(0, 0.32, 0), Vector3(0.94, 0.14, 1.30), "slate")
-    g.box("CarrierUnderside", Vector3(0, 0.20, 0), Vector3(0.53, 0.18, 1.02), "dark")
+    g.poly("CarrierDeck", "shell", Vector3(0, 0.32, 0), Vector3(0.94, 0.14, 1.30), "slate")
+    g.poly("CarrierUnderside", "shell", Vector3(0, 0.20, 0), Vector3(0.53, 0.18, 1.02), "dark")
     for s in [-1.0, 1.0]:
         var x: float = s * 0.34
-        g.poly("CarrierTrackBelt", "bevel", Vector3(x, 0.13, 0), Vector3(0.24, 0.32, 1.17), "rubber")
-        for z in [-0.40, -0.13, 0.13, 0.40]:
-            g.poly_tilt("CarrierRoller", "drum", Vector3(s * 0.468, 0.13, z), Vector3(0.22, 0.055, 0.22), "edge", Vector3(0, 0, PI * 0.5))
-        g.box("CarrierSideRail", Vector3(s * 0.47, 0.29, 0), Vector3(0.035, 0.10, 1.12), "trim")
-        g.box("CarrierHeadlamp", Vector3(s * 0.34, 0.33, 0.66), Vector3(0.16, 0.055, 0.035), "blue_light")
-        g.box("CarrierRearReflector", Vector3(s * 0.35, 0.30, -0.66), Vector3(0.13, 0.055, 0.035), "amber")
-        for z in [-0.48, 0.48]:
-            g.box("CarrierLashingCleat", Vector3(s * 0.44, 0.40, z), Vector3(0.07, 0.065, 0.11), "edge")
+        g.poly("CarrierTrackBelt", "shell", Vector3(x, 0.13, 0), Vector3(0.24, 0.32, 1.17), "rubber")
+        for z in [-0.40, 0.0, 0.40]:
+            g.poly_tilt("CarrierRoller", "carrier_cap", Vector3(s * 0.463, 0.13, z),
+                Vector3(0.22, 1.0, 0.22), "edge", Vector3(0, 0, -s * PI * 0.5))
+        g.poly("CarrierSideRail", "shell", Vector3(s * 0.47, 0.29, 0), Vector3(0.035, 0.10, 1.12), "trim")
+        g.poly("CarrierHeadlamp", "face", Vector3(s * 0.34, 0.33, 0.66), Vector3(0.16, 0.055, 0.035), "blue_light")
+        g.poly("CarrierRearReflector", "rear", Vector3(s * 0.35, 0.30, -0.66), Vector3(0.13, 0.055, 0.035), "amber")
     g.poly("CarrierSensorHousing", "bevel", Vector3(0, 0.23, 0.67), Vector3(0.32, 0.22, 0.13), "slate")
-    g.poly_tilt("CarrierSensorLens", "drum", Vector3(0, 0.23, 0.75), Vector3(0.15, 0.045, 0.15), "blue_light", Vector3(PI * 0.5, 0, 0))
-    for i in range(3):
-        g.box_tilt("CarrierWarningStripe", Vector3(-0.28 + i * 0.12, 0.35, -0.655), Vector3(0.07, 0.07, 0.02), "dark", Vector3(0, 0, -0.45))
+    g.poly_tilt("CarrierSensorLens", "carrier_cap", Vector3(0, 0.23, 0.738), Vector3(0.15, 1.0, 0.15), "blue_light", Vector3(PI * 0.5, 0, 0))
     t.body = _direct_visual(g, "chassis", "Carrier_%02d" % t.id)
     if t.body.node.mesh != null and t.body.node.mesh.get_surface_count() > 0:
         _vehicle_count += 1
@@ -1157,17 +1160,17 @@ func _make_chassis(t: Truck) -> void:
 
 
 func _make_truck_details(t: Truck) -> void:
-    # Eight top-return cleats on both crawlers: phase follows travelled metres.
-    for i in range(8):
+    # Keep the motion phase tied to travelled metres.
+    for i in range(5):
         var tread: Variant = _template()
         for s in [-1.0, 1.0]:
-            tread.box("CarrierTreadCleat", Vector3(s * 0.35, 0.285, 0), Vector3(0.25, 0.027, 0.060), "edge")
+            tread.poly("CarrierTreadCleat", "lid", Vector3(s * 0.35, 0.285, 0), Vector3(0.25, 0.027, 0.060), "edge")
         t.treads.append(_visual(tread))
     var go: Variant = _template()
-    go.box("TrafficProceed", Vector3(0.0, 0.36, -0.66), Vector3(0.16, 0.06, 0.035), "blue_light")
+    go.poly("TrafficProceed", "rear", Vector3(0.0, 0.36, -0.66), Vector3(0.16, 0.06, 0.035), "blue_light")
     t.lamp_go = _visual(go)
     var wait: Variant = _template()
-    wait.box("TrafficYield", Vector3(0.0, 0.36, -0.66), Vector3(0.16, 0.06, 0.035), "amber_light")
+    wait.poly("TrafficYield", "rear", Vector3(0.0, 0.36, -0.66), Vector3(0.16, 0.06, 0.035), "amber_light")
     t.lamp_wait = _visual(wait)
     if t.destination == "LABO":
         for variant in range(1,4):
@@ -1213,15 +1216,12 @@ func _cargo_mesh(raw: bool, i: int, destination: String, variant: int = 0) -> Ar
                 for side in [-1.0,1.0]:
                     cargo.poly("SalvageMount","bevel",Vector3(side*0.23,0.19,0),Vector3(0.09,0.24,0.32),"rust")
         elif raw:
-            # Exactly the BASE boxed-scrap construction, scaled for the deck.
-            cargo.pivot = Vector3(0, -0.16, 0)
-            Clutter._make_scrap_crate(cargo, Vector2.ZERO, 0.62, i, 0 if destination == "EMPTY_INTAKE" else 7)
-            for bucket in cargo.entries:
-                var pieces: Array = cargo.entries[bucket]
-                for j in range(pieces.size()):
-                    var p: Transform3D = pieces[j]
-                    p.origin.y += 0.083
-                    pieces[j] = p
+            # The full yard crate combines many loose pieces. The carrier
+            # receives a fitted bin and a single raised load between grips.
+            cargo.box("Bin", Vector3(0,0.12,0), Vector3(0.58,0.22,0.54),"slate")
+            cargo.box("Scrap", Vector3(0,0.26,0), Vector3(0.48,0.10,0.43),"rust" if i==0 else "edge")
+            for side in [-1.0,1.0]:
+                cargo.box("GripRail",Vector3(side*0.27,0.21,0),Vector3(0.05,0.17,0.54),"trim")
         else:
             cargo.poly("ProductPallet", "tray", Vector3(0,0.065,0), Vector3(0.58,0.13,0.56), "slate")
             for side in [-1.0,1.0]:
@@ -1265,18 +1265,18 @@ func _make_dock(d: Dock) -> void:
     var fixed: Variant = _template()
     # Dedicated inbound/outbound stock buffer integrated with each facility's
     # service apron. Two recessed lift pockets and a separate SCARA pedestal.
-    fixed.poly("LogisticsBufferBase", "bevel", Vector3(0, 0.055, 0), Vector3(0.76, 0.11, 1.45), "slate")
+    fixed.poly("LogisticsBufferBase", "shell", Vector3(0, 0.055, 0), Vector3(0.76, 0.11, 1.45), "slate")
     for s in [-1.0, 1.0]:
         fixed.box("LogisticsBufferSide", Vector3(s * 0.37, 0.36, 0), Vector3(0.10, 0.58, 1.44), "armor")
-        fixed.box("LogisticsBufferRim", Vector3(s * 0.37, 0.61, 0), Vector3(0.12, 0.07, 1.48), "caution")
+        fixed.poly("LogisticsBufferRim", "lid", Vector3(s * 0.37, 0.61, 0), Vector3(0.12, 0.07, 1.48), "caution")
         fixed.box("LogisticsBufferEnd", Vector3(0, 0.36, s * 0.71), Vector3(0.76, 0.58, 0.09), "armor_light")
     fixed.box("LogisticsBufferDivider", Vector3(0, 0.36, 0), Vector3(0.70, 0.48, 0.07), "trim")
     for z in [-0.68, 0.0, 0.68]:
-        fixed.box("LogisticsHatchGuide", Vector3(d.hatch_side * 0.58, 0.64, z), Vector3(1.14, 0.07, 0.045), "trim")
-    fixed.box("LogisticsBufferStatus", Vector3(0, 0.40, 0.765), Vector3(0.28, 0.07, 0.035), "blue_light")
+        fixed.poly("LogisticsHatchGuide", "lid", Vector3(d.hatch_side * 0.58, 0.64, z), Vector3(1.14, 0.07, 0.045), "trim")
+    fixed.poly("LogisticsBufferStatus", "face", Vector3(0, 0.40, 0.765), Vector3(0.28, 0.07, 0.035), "blue_light")
     _apply_visual_pose(_visual(fixed), _pose(_v3(d.stage), d.yaw))
     var lift: Variant = _template()
-    lift.box("LogisticsBufferLift", Vector3(0, -0.035, 0), Vector3(0.62, 0.07, 0.60), "slate")
+    lift.poly("LogisticsBufferLift", "lid", Vector3(0, -0.035, 0), Vector3(0.62, 0.07, 0.60), "slate")
     var cover: Variant = _template()
     cover.box("LogisticsBufferHatch", Vector3.ZERO, Vector3(0.68, 0.065, 0.65), "armor_light")
     cover.box("LogisticsBufferHatchRib", Vector3(0, 0.045, 0), Vector3(0.56, 0.035, 0.09), "edge")
@@ -1398,7 +1398,7 @@ func _truck_pose(t: Truck) -> void:
     _apply_visual_pose(t.lamp_go, shell, not waiting)
     _apply_visual_pose(t.lamp_wait, shell, waiting)
     for i in range(t.treads.size()):
-        var z: float = -0.56 + fposmod(float(i) * 0.14 - t.tread_distance, 1.12)
+        var z: float = -0.56 + fposmod(float(i) * 1.12 / float(t.treads.size()) - t.tread_distance, 1.12)
         _apply_visual_pose(t.treads[i], shell * _pose(Vector3(0, 0, z)))
     if t.mode not in ["load", "unload", "feed_stock"] and not (t.mode == "process_stock" and t.leg == 1 and t.destination == "RECYCLER"):
         for i in range(t.cargo.size()):
