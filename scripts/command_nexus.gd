@@ -229,6 +229,7 @@ var customize_picker_mouse: bool = false
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
 const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
+const NO_GRIP_ICON := preload("res://assets/ui/no_grip_05.png")
 const EQUIPMENT_NAME_SIZE := 22
 const HAND_SLOTS = ["weapon_r", "weapon_l"]
 const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
@@ -4495,6 +4496,8 @@ func _create_equipment_controls() -> void:
             "panel": button, "caption": caption, "expand": expand, "underline": underline,
             "normal_style": row_normal, "selected_style": row_active
         }
+        if slot == "arms":
+            customize_equipment_rows[slot]["badge"] = _add_no_grip_badge(button)
         if slot in HAND_SLOTS:
             var tag := Label.new()
             tag.name = "HandSlot"
@@ -4505,6 +4508,20 @@ func _create_equipment_controls() -> void:
             button.add_child(tag)
             customize_equipment_rows[slot]["tag"] = tag
     _refresh_equipment_controls()
+
+
+func _add_no_grip_badge(parent: Control) -> TextureRect:
+    var badge := TextureRect.new()
+    badge.name = "NoHandheldWeapon"
+    badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    badge.texture = NO_GRIP_ICON
+    badge.size = Vector2(42, 42)
+    badge.position = Vector2(8, 8)
+    badge.hide()
+    parent.add_child(badge)
+    return badge
 
 
 func _layout_equipment_controls() -> void:
@@ -4596,6 +4613,14 @@ func _layout_equipment_name(slot: String) -> void:
         var tag: Label = customize_equipment_rows[slot]["tag"]
         if tag.size.x > 28.0:
             available = minf(available, maxf(0.0, tag.position.x - left - 8.0))
+    if slot == "arms":
+        var badge: TextureRect = customize_equipment_rows[slot]["badge"]
+        if badge.visible:
+            var side := clampf(button.size.y - 8.0, 28.0, 42.0)
+            badge.size = Vector2.ONE * side
+            badge.position = Vector2(left, floorf((button.size.y - side) * 0.5))
+            left += side + 8.0
+            available = maxf(0.0, available - side - 8.0)
     caption.position = Vector2(left, 0)
     caption.size = Vector2(available, button.size.y)
     underline.visible = font != null and not caption.text.is_empty() and (
@@ -4623,6 +4648,8 @@ func _refresh_equipment_controls() -> void:
             selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
+        if slot == "arms":
+            (customize_equipment_rows[slot]["badge"] as TextureRect).visible = HandRules.is_weapon_arm({"arms": selected_model})
         if selected_model.is_empty():
             caption.text = "装備読込エラー / " + slot
             _layout_equipment_name(slot)
@@ -4639,6 +4666,8 @@ func _refresh_equipment_controls() -> void:
             caption.text = str(PrototypeCatalog.spec(blueprint).get("name", blueprint))
         else:
             caption.text = _default_part_name(slot, selected_model)
+        if slot == "arms" and selected_model == HandRules.VESPA_ARMS:
+            caption.text = caption.text.trim_suffix("（武器腕）")
         _layout_equipment_name(slot)
     _sync_customization_row_selection()
     _refresh_customization_stats()
@@ -4994,7 +5023,7 @@ func _create_customization_choice_card() -> Dictionary:
     active_rail.offset_bottom = -4.0
     card.hide()
     return {"button": card, "art": image, "caption": caption,
-        "uid_label": ref, "rail": active_rail, "index": -1}
+        "uid_label": ref, "rail": active_rail, "badge": _add_no_grip_badge(card), "index": -1}
 
 
 func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> void:
@@ -5008,7 +5037,9 @@ func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> voi
     if str(entry.get("blueprint", "")) != blueprint:
         art.texture = IconAtlas.equipment_icon(blueprint)
         entry["blueprint"] = blueprint
-    caption.text = str(item["name"])
+    var badge: TextureRect = entry["badge"]
+    badge.visible = blueprint == "A07"
+    caption.text = str(item["name"]).trim_suffix("（武器腕）") if badge.visible else str(item["name"])
     LaboSkin.refresh_name_underline(caption)
     var uid: String = item["uid"]
     ref.text = uid if not uid.is_empty() else " "
