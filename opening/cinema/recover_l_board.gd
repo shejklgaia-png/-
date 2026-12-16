@@ -1,72 +1,109 @@
-## Carry-only recovery: board and intact right arm have separate authored
-## marks. The fixed prop coordinates and original post-load gauge are shared.
+## Film-only R335C. The two existing panel nodes have one continuous
+## world transform each. Position constraints are only for their handles.
+## Sera's hips, feet and acting come from the editable Animation resource.
 extends RefCounted
 
 const S=preload("res://opening/cinema/score.gd")
+const TAKE:Animation=preload("res://opening/cinema/clips/D02_BoardSalvage.tres")
 const IN:=94.264
-const MATCH:=94.2744
 const ASSEMBLED:=94.278
-const HANDOVER:=94.44
+const HANDOVER:=94.440
+const BODY_SECONDS:=12.90
+const HANDOVER_SECONDS:=.85
+const DECK_TAKE:=3.37
+const DECK_LIFT:=3.58
+const DECK_APPROACH:=6.01
+const DECK_SEAT:=6.34
+const BACK_TAKE:=9.12
+const BACK_LIFT:=9.34
+const BACK_APPROACH:=11.42
+const BACK_SEAT:=11.82
+const PALM:=Vector3(.179,.011,-.029)
+# The right hand closes over the existing rail of each panel, not the
+# center of the mesh. These marks stay in the original prop coordinates.
 const DECK_GRIP:=Vector3(-.669,.485,1.025)
-const UPRIGHT_GRIP:=Vector3(-.674,.768,.318)
-
-# The chipped deck is dragged flat out of the pile; the upright skin
-# starts leaning against the same junk, then rolls clear before insertion.
-# [progress, rod-frame position in metres, rotation in degrees].
-const BED:=[
-    [0.,Vector3(.084,.133,-.552),Vector3(0.,-12.,0.)],
-    [.135,Vector3(.084,.133,-.552),Vector3(0.,-12.,0.)],
-    [.190,Vector3(.044,.128,-.496),Vector3(-4.,-9.,0.)],
-    [.340,Vector3(.013,.082,-.113),Vector3(-2.,-2.,0.)],
-    [.410,Vector3.ZERO,Vector3.ZERO],
+const BACK_GRIP:=Vector3(-.674,.768,.318)
+# Measured from the hand-authored right-palm contact frames. The boards
+# are static on these marks before reach, and are never generated on cue.
+const DECK_GRASP:=Vector3(1.000,.747,-.566)
+const BACK_GRASP:=Vector3(.611,.625,-1.648)
+const RUBBLE_MARK:=Vector3(.87,.0,-1.33)
+# Boards occupy two actual recesses. Their same old grasp marks are clear
+# at the rim; the hidden faces rotate out only after the pinned contact.
+const BLUE_ROTATION:=[
+    [0.,Vector3(-12.,-26.,-1.)],
+    [DECK_LIFT,Vector3(-12.,-26.,-1.)],
+    [3.67,Vector3(-10.,-25.,-2.)],
+    [3.76,Vector3(-7.,-21.,-3.)],
+    [3.92,Vector3(7.,-9.,-4.)],
+    [4.06,Vector3(13.,-10.,-4.)],
+    [4.16,Vector3(23.,-13.,-3.)],
+    [4.28,Vector3(28.,-10.,-3.)],
+    [4.44,Vector3(22.,-3.,-3.)],
+    [4.61,Vector3(13.,7.,-3.)],
+    [4.82,Vector3(11.,8.,-1.)],
+    [5.42,Vector3(10.,10.,-2.)],
+    [5.95,Vector3(8.,12.,-1.)],
+    [DECK_SEAT,Vector3(0.,12.61,0.)],
 ]
-const BACK:=[
-    [0.,Vector3(.106,.215,-.468),Vector3(38.,-11.,-4.)],
-    [.649,Vector3(.106,.215,-.468),Vector3(38.,-11.,-4.)],
-    [.717,Vector3(.078,.221,-.416),Vector3(29.,-8.,-3.)],
-    [.815,Vector3(.028,.156,-.208),Vector3(13.,-4.,-2.)],
-    [.907,Vector3(0.,.115,0.),Vector3.ZERO],
-    [1.,Vector3.ZERO,Vector3.ZERO],
+const ORANGE_ROTATION:=[
+    [0.,Vector3(-78.,38.,-4.)],
+    [BACK_LIFT,Vector3(-78.,38.,-4.)],
+    [9.42,Vector3(-75.,37.,-5.)],
+    [9.51,Vector3(-68.,31.,-5.)],
+    [9.65,Vector3(-52.,23.,-6.)],
+    [9.81,Vector3(-25.,11.,-6.)],
+    [9.96,Vector3(9.,-3.,-6.)],
+    [10.13,Vector3(28.,-11.,-5.)],
+    [10.24,Vector3(28.,-12.,-4.)],
+    [10.95,Vector3(27.,-4.,-2.)],
+    [11.37,Vector3(18.,11.,-1.)],
+    [BACK_SEAT,Vector3(0.,12.61,0.)],
 ]
-const BODY:=[
-    [0.,Vector3(.260,0.,.836)],
-    [.125,Vector3(.300,0.,.790)],
-    [.265,Vector3(.268,0.,.935)],
-    [.405,Vector3(.350,0.,1.121)],
-    [.560,Vector3(.343,0.,.835)],
-    [.676,Vector3(.373,0.,.729)],
-    [.867,Vector3(.335,0.,.652)],
-    [1.,Vector3(.306,0.,.690)],
-]
-const SUB_L:=[Vector3(.285,0.,.604),Vector3(.341,0.,.713),Vector3(.258,0.,.515)]
-const SUB_R:=[Vector3(.118,0.,1.139),Vector3(.097,0.,1.359),Vector3(.058,0.,1.023)]
 
-static func phase(t:float)->float:
-    return clampf(inverse_lerp(IN,ASSEMBLED,t),0.,1.)
+static func seconds(t:float)->float:
+    if t>=ASSEMBLED:
+        return BODY_SECONDS+HANDOVER_SECONDS*clampf(inverse_lerp(ASSEMBLED,HANDOVER,t),0.,1.)
+    return BODY_SECONDS*clampf(inverse_lerp(IN,ASSEMBLED,t),0.,1.)
 
-static func panel(track:Array,u:float)->Transform3D:
+static func play(t:float,a)->void:
+    var q:=seconds(t)
+    var k:=NodePath("SalvageTravel")
+    var position:=TAKE.position_track_interpolate(TAKE.find_track(k,Animation.TYPE_POSITION_3D),q)
+    var rotation:=TAKE.rotation_track_interpolate(TAKE.find_track(k,Animation.TYPE_ROTATION_3D),q)
+    a.player.global_transform=Transform3D(Basis(rotation),position)
+    a.rig.position=Vector3.ZERO
+    a._play_keys(TAKE,q,1.)
+    a.grip_world=(a.bones.Hand_R as Node3D).to_global(a.GRIP)
+
+static func _orientation(track:Array,q:float)->Basis:
     for i in range(1,track.size()):
-        if u>float(track[i][0]):continue
-        var a:Array=track[i-1]
-        var b:Array=track[i]
-        var f:=S.edge(u,float(a[0]),float(b[0]))
-        var r:Vector3=(a[2] as Vector3).lerp(b[2],f)*PI/180.
-        return Transform3D(Basis.from_euler(r),(a[1] as Vector3).lerp(b[1],f))
-    return Transform3D.IDENTITY
+        if q>float(track[i][0]):continue
+        var lower:Array=track[i-1]
+        var upper:Array=track[i]
+        var blend:=S.edge(q,float(lower[0]),float(upper[0]))
+        return Basis.from_euler((lower[1] as Vector3).lerp(upper[1],blend)*PI/180.)
+    return Basis.from_euler((track.back()[1] as Vector3)*PI/180.)
 
-static func body(u:float)->Vector3:
-    for i in range(1,BODY.size()):
-        if u>float(BODY[i][0]):continue
-        return (BODY[i-1][1] as Vector3).lerp(BODY[i][1],S.edge(u,float(BODY[i-1][0]),float(BODY[i][0])))
-    return BODY.back()[1]
+static func _on_mark(point:Vector3,k:Vector3,face:Basis)->Transform3D:
+    return Transform3D(face,point-face*k)
 
-static func step(a:Vector3,b:Vector3,u:float,start:float,land:float,height:float)->Vector3:
-    var f:=S.edge(u,start,land)
-    return a.lerp(b,f)+Vector3.UP*(sin(PI*f)*height)
-
-static func foot(u:float,side:String)->Vector3:
-    if side=="L":
-        if u<.41:return step(SUB_L[0],SUB_L[1],u,.260,.407,.050)
-        return step(SUB_L[1],SUB_L[2],u,.570,.709,.068)
-    if u<.41:return step(SUB_R[0],SUB_R[1],u,.095,.251,.069)
-    return step(SUB_R[1],SUB_R[2],u,.436,.562,.057)
+static func panel(t:float,a,seat:Transform3D,deck:bool)->Transform3D:
+    var q:=seconds(t)
+    var track:=BLUE_ROTATION if deck else ORANGE_ROTATION
+    var grip:=DECK_GRIP if deck else BACK_GRIP
+    var stock:=_on_mark(DECK_GRASP if deck else BACK_GRASP,grip,_orientation(track,0.))
+    var lift:=DECK_LIFT if deck else BACK_LIFT
+    var approach:=DECK_APPROACH if deck else BACK_APPROACH
+    var placed:=DECK_SEAT if deck else BACK_SEAT
+    if q<lift:return stock
+    if q>=placed:return seat
+    var palm:Vector3=(a.bones.Hand_R as Node3D).to_global(PALM)
+    var held:=_on_mark(palm,grip,_orientation(track,q))
+    # Blend only the prop across the first scrape. The sampled artist
+    # performance owns the hand/feet; the late carry remains rigid.
+    var release:=stock.interpolate_with(held,S.edge(q,lift,lift+.138))
+    var contact:=S.edge(q,approach,placed)
+    var seated:=release.interpolate_with(seat,contact)
+    seated.origin.y=maxf(seat.origin.y,seated.origin.y)
+    return seated

@@ -431,16 +431,22 @@ const DWELL := [
     # Guard, collector's decision, exit, decaying offscreen vibration.
     [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
     # Four seconds alone. Do not compress the release. Cut to the running take.
-    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.264,1.874],[94.264,94.2744,3.22],[94.2744,94.278,1.54],[94.278,94.44,.850],
+    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.264,1.874],[94.264,94.266875969,2.42],
+    # The two resistance windows retain the same authoring keys and shape;
+    # the reader sees the braced hold, scrape, clearing, and moving weight.
+    [94.266875969,94.267657364,1.00],[94.267657364,94.267885271,.72],
+    [94.267885271,94.268525581,1.28],[94.268525581,94.273506977,4.59],
+    [94.273506977,94.273897674,.72],[94.273897674,94.274136434,.69],
+    [94.274136434,94.274798450,1.30],[94.274798450,94.278,2.95],[94.278,94.44,.850],
     # Last tread settles, then a deliberate pickup → lift → thread → cinch.
     # All board and dock transforms remain on the authored story clock.
     [94.440,94.602,.980],
-    # Transfer 0.45s from the hidden work to the completed knot insert.
-    # The first tie frame, the dock, and all later cue times stay fixed.
+    # Keep the authored tie and dock keys, and hold the finished knot for
+    # the full 2.50s already used in the recovered screening.
     [94.602,94.625,.416789727056302],[94.625,94.682,.873064796675832],
     [94.682,94.706,.337819041929845],[94.706,94.752,.807255892403785],
     [94.752,94.792,.594912494619311],[94.792,94.806,.192190305379443],
-    [94.806,94.848,1.070967741935483],
+    [94.806,94.848,2.50],
     [94.848000000,94.865000000,0.280000000000000],[94.865000000,94.931000000,0.670000000000000],[94.931000000,95.140000000,0.611646919431289],[95.14,95.73,1.678],[95.73,96.84,4.713],[96.84,97.,.92]
 ]
 

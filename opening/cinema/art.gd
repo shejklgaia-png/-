@@ -1312,6 +1312,7 @@ func _hospital_bin()->void:
         _box(mass,Vector3(-1.787+.238*j,-.361+.08*cos(j),-.094+.37*cos(.91*j)),Vector3(.307,.553,.571),[1,8,0,13][j%4],Vector3(.284*cos(.42*j),.9*cos(j),.29*sin(j)))
     mass.scale=Vector3(1.093,1.335,1.098)
     _batch_practicals(mass)
+    get_parent().journey.salvage_heap.adopt_existing(mass)
     _batch_practicals(ledge)
     # Low strata and overturned strips partially bury both tool handles.
     for j in 23:

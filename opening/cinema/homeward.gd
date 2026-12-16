@@ -29,6 +29,8 @@ var upright_frame:Node3D
 const Recovery=preload("res://opening/cinema/recover_l_board.gd")
 var deck_frame:Node3D
 var junk_stack:Node3D
+const SalvageHeap=preload("res://opening/cinema/film_salvage_heap.gd")
+var salvage_heap:=SalvageHeap.new()
 const Lashing=preload("res://opening/cinema/scrap_lashing.gd")
 var lashing:=Lashing.new()
 const LASH_ACTOR:Animation=preload("res://opening/cinema/clips/D02_OneHandLash.tres")
@@ -119,25 +121,7 @@ func set_up(a)->void:
     a._batch_practicals(upright_frame)
     _build_load_yoke(a)
     lashing.setup(a,carrier,upright_frame)
-    junk_stack=a._node("NearbyJunkStack")
-    for datum:Array in [
-        [Vector3(.585,-.062,-.688),Vector3(.784,.064,.368),2,Vector3(0.,.178,.027)],
-        [Vector3(.644,.014,-.834),Vector3(.514,.102,.238),3,Vector3(0.,-.361,.224)],
-        [Vector3(.747,.102,-.569),Vector3(.204,.280,.225),2,Vector3(0.,.25,.11)],
-        [Vector3(.873,.014,.078),Vector3(.343,.086,.416),1,Vector3(.029,-.43,.037)],
-        [Vector3(.918,.083,.019),Vector3(.265,.058,.379),2,Vector3(.20,.26,-.19)],
-        [Vector3(.896,.160,-.066),Vector3(.307,.055,.226),3,Vector3(-.32,.32,.24)],
-        [Vector3(.895,.205,-.114),Vector3(.239,.042,.247),9,Vector3(.26,-.31,-.34)],
-        [Vector3(.384,.085,-.859),Vector3(.442,.072,.363),2,Vector3(0.,.336,-.195)],
-        [Vector3(.740,.122,-.690),Vector3(.402,.063,.272),1,Vector3(.291,.183,-.322)],
-        [Vector3(.925,-.034,-.429),Vector3(.370,.088,.322),3,Vector3(-.128,-.444,.194)],
-        [Vector3(.701,-.031,-.182),Vector3(.318,.069,.111),1,Vector3(0.,.755,0.)],
-        [Vector3(-.118,-.044,-.721),Vector3(.296,.052,.225),1,Vector3(0.,.437,0.)],
-        [Vector3(.293,-.041,-1.033),Vector3(.518,.055,.631),2,Vector3(.055,.640,.059)],
-    ]:
-        a._box(junk_stack,datum[0],datum[1],datum[2],datum[3])
-    a._batch_practicals(junk_stack)
-    junk_stack.hide()
+    junk_stack=salvage_heap.prepare(a,Recovery.RUBBLE_MARK)
     var canvas:=CanvasLayer.new()
     canvas.name="JourneyFade"
     canvas.layer=23
@@ -494,74 +478,18 @@ func _direct_load(t:float,a)->void:
         _grasp_crate(a,leave,1.)
     _set_tread_roll(a,roll_travel)
 
-# Use the exact outgoing push stance as registration. The new retrieval
-# moves the panel hardware, torso and alternating sole marks only here.
+# The two trips are one editable performance with an exact cut-in/hand-off.
+# Crate and the final support frame stay at the original load registration.
 func _recover_board(t:float,a)->void:
-    _direct_load(START,a)
-    var settle:Transform3D=a.player.global_transform
-    var p:=Recovery.phase(t)
-    var handover:=clampf(inverse_lerp(DECK_IN,START,t),0.,1.)
-    var release:=S.edge(handover,.12,.74)
-    var mark:=Recovery.body(p).lerp(settle.origin,S.edge(handover,.00,.97))
-    var feet:Dictionary={}
-    for side:String in ["L","R"]:
-        feet[side]=(a.bones["Foot_"+side] as Node3D).global_transform
-    a.player.global_position=mark
-    var effort:=S.hold(p,.08,.18,.75,.95)*(1.-release)
-    var carry:=S.edge(p,.53,.81)*(1.-release)
-    var waist:=a.bones.Waist as Node3D
-    var low_pull:=S.hold(p,.022,.101,.402,.476)*(1.-release)
-    waist.global_position.y-=.041*effort+.024*(1.-release)+.058*low_pull
-    var chest:=a.bones.Chest as Node3D
-    chest.rotate_x(-.052*effort+.037*carry)
-    var trunk:=a.bones.Torso as Node3D
-    trunk.rotate_z(-.049*effort)
-    # Turn the intact shoulder towards the next piece before reaching.
-    # The regrip is across the body, not behind the elbow.
-    var turn:=.49*S.hold(p,.43,.62,.87,.985)*(1.-release)
-    trunk.global_basis=Basis(Vector3.UP,turn+.224*low_pull*(1.-S.edge(p,.28,.37)))*trunk.global_basis
-    var pins:Dictionary={}
-    var rise:=0.
-    for side:String in ["L","R"]:
-        var stance:Transform3D=feet[side]
-        var boot:Node3D=a.bones["Foot_"+side]
-        var spot:=Recovery.foot(p,side)
-        if handover>0.:
-            var dest:=Vector3(stance.origin.x,0.,stance.origin.z)
-            if side=="L":spot=Recovery.step(spot,dest,handover,.03,.47,.054)
-            else:spot=Recovery.step(spot,dest,handover,.47,.94,.066)
-        if handover>=.976:continue # exact outgoing boot solution, once
-        spot.y+=S.FLOOR-float(a.sole_offset[side])+.005
-        stance.origin=spot
-        stance.basis=Basis(Vector3.UP,deg_to_rad(-107. if side=="L" else -99.))
-        pins[side]=stance
-        var hip:Node3D=a.bones["Thigh_"+side]
-        var knee:Node3D=a.bones["LowerLeg_"+side]
-        # When the long D02 shin is folded against the knee stop, lifting
-        # the requested boot drives it further into the ground. Brace the
-        # pelvis on the authored sole pins at an actually reachable length.
-        var folded:float=(knee.position+Quaternion(Vector3.RIGHT,deg_to_rad(-116.))*boot.position).length()
-        var planar:=hip.global_position-spot
-        var span:=planar.x*planar.x+planar.z*planar.z
-        rise=maxf(rise,sqrt(maxf(0.,folded*folded-span))-planar.y)
-    waist.global_position.y+=rise
-    var base:=p<.49
-    var weight:float=S.hold(p,.015,.106,.420,.485) if base else S.edge(p,.476,.603)*(1.-release)
-    var section:=Recovery.panel(Recovery.BED if base else Recovery.BACK,p)
-    var point:Vector3=cross*section*(Recovery.DECK_GRIP if base else Recovery.UPRIGHT_GRIP)
-    var load_lane:Vector3=(point-trunk.global_position).slide(Vector3.UP).normalized()
-    if rise>.001 and not load_lane.is_zero_approx():
-        var tipping:=Vector3.UP.cross(load_lane).normalized()
-        trunk.global_basis=Basis(tipping,minf(rise*2.1,.30)*(1.-release))*trunk.global_basis
-    for side:String in pins:
-        _seat_boot(a,a.bones["Foot_"+side],a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],pins[side],S.FLOOR+.003,1.)
-    var head:=a.bones.Head as Node3D
-    var gaze:=point-head.global_position
-    if gaze.length_squared()>.04:
-        head.global_basis=head.global_basis.orthonormalized().slerp(Basis.looking_at(gaze,Vector3.UP),.65*(1.-release))
-        Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
-    if weight>.0:
-        _grasp_crate(a,point,weight,Vector3(.179,.011,-.029),-.09,true)
+    cross=_parked_roll_seat()*_load_target(.4).affine_inverse()
+    a.partner.global_transform=Transform3D(Basis(Vector3.UP,REST_YAW),REST_CRATE)
+    roll_phase=0.
+    roll_travel=0.
+    rolling_live=false
+    base_seated=false
+    binding_tight=false
+    Recovery.play(t,a)
+    _set_tread_roll(a,0.)
 
 func _run_take(t:float,a)->void:
     a.player.global_transform=Transform3D(Basis(Vector3.UP,Run.yaw(t)),Run.body(t))
@@ -802,16 +730,19 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
 func present(t:float,a,art)->void:
     black.visible=t>96.661
     black.color=Color(0.,0.,0.,S.edge(t,96.686,96.927))
-    # The two original panels are already visible as nearby scrap in this
-    # area. Keep their identities, including the dented edges, across the cut.
+    # One pair of panels remains on the remote heap even before Sera
+    # turns to look at it. Nothing spawns in Crate's load lane.
     carrier.visible=t>=RUN_CUT
     junk_stack.visible=t>=RUN_CUT
     if carrier.visible:
-        junk_stack.global_transform=_parked_roll_seat()*_load_target(.4).affine_inverse()
+        salvage_heap.sample(Recovery.seconds(t))
         carrier.global_transform=cross
-        var u:=Recovery.phase(t)
-        deck_frame.transform=Recovery.panel(Recovery.BED,u)
-        upright_frame.transform=Recovery.panel(Recovery.BACK,u)
+        if t<DECK_IN:
+            deck_frame.global_transform=Recovery.panel(t,a,cross,true)
+            upright_frame.global_transform=Recovery.panel(t,a,cross,false)
+        else:
+            deck_frame.transform=Transform3D.IDENTITY
+            upright_frame.transform=Transform3D.IDENTITY
         # The fixed fittings stay with the boards; the dressed bundle only
         # enters the frame on the binding cut, after the treads are seated.
         lashing.root.visible=t>=94.602
