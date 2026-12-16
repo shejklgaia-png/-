@@ -1,0 +1,84 @@
+extends RefCounted
+## SERA WR03 / K. Call once between SeraRig._build_model and equipment setup.
+## The existing seven MeshInstance3Ds, two attachment frames, and all five
+## Katana groups remain in place, as do visibility, hit samples and trails.
+const SRC := "res://models/modular/WR03_K.glb"
+const BIND := {
+    "Katana_l": ["Cuff"],
+    "Katana_l2": ["Bridge"],
+    "Katana_l3": ["Scabbard"],
+    "Katana_r_saya": ["Blade", "Hilt"],
+    "Katana_r_nukimi": ["Blade", "Hilt"],
+}
+const U := 0.065
+const DRAW_Y := -0.05537610535892316
+const SECONDARY := Vector3(0.4260906, 0.26, -0.1389765)
+
+static func _read() -> Node3D:
+    if ResourceLoader.exists(SRC, "PackedScene"):
+        var scene := ResourceLoader.load(SRC, "PackedScene") as PackedScene
+        if scene != null:
+            return scene.instantiate() as Node3D
+    if FileAccess.file_exists(SRC):
+        var doc := GLTFDocument.new()
+        var state := GLTFState.new()
+        if doc.append_from_file(SRC, state) == OK:
+            return doc.generate_scene(state) as Node3D
+    return null
+
+static func install(rig: Node3D) -> bool:
+    if rig.has_meta("wr03_revision"):
+        return true
+    var parts := {}
+    var source := _read()
+    if source == null:
+        return false
+    for n in source.find_children("*","MeshInstance3D",true,false):
+        var piece := n as MeshInstance3D
+        if piece.mesh == null or piece.mesh.get_surface_count() != 2:
+            source.free()
+            return false
+        parts[str(piece.name)] = piece.mesh
+    source.free()
+    var targets: Array = []
+    for key in BIND:
+        var pivot := rig.find_child(key, true, false) as Node3D
+        if pivot == null:
+            return false
+        var slots: Array = []
+        for child in pivot.get_children():
+            if child is MeshInstance3D:
+                slots.append(child)
+        if slots.size() != BIND[key].size():
+            return false
+        # The old blade is the longer Z mesh. The recipe is independent of child order.
+        if slots.size() == 2 and slots[0].get_aabb().size.z < slots[1].get_aabb().size.z:
+            slots.reverse()
+        for i in slots.size():
+            var part: String = BIND[key][i]
+            if not parts.has(part):
+                return false
+            targets.append([slots[i],part,key])
+    if targets.size() != 7:
+        return false
+    var basis := Basis(Vector3.UP, DRAW_Y)
+    var drawn := Transform3D(basis, (Vector3(0.2,0.2,-0.6) - basis * Vector3(1.8,0.2,-0.6)) * U)
+    for row in targets:
+        var instance := row[0] as MeshInstance3D
+        var label: String = row[1]
+        instance.material_override = null
+        instance.mesh = parts[label]
+        instance.transform = drawn if row[2] == "Katana_r_nukimi" else Transform3D.IDENTITY
+        instance.set_meta("sera_preserve_imported_mesh", true)
+        instance.set_meta("sera_graphics_outline_category","part")
+        instance.set_meta("sera_paint_region_id","WR03." + label)
+        instance.set_meta("wr03_part", label)
+        instance.set_meta("wr03_mount", row[2])
+    rig.set_meta("wr03_revision", "WR03-ITO")
+    return true
+
+## Optional secondary hinge utility for pose editors. Pass the originally
+## sampled local transform of Katana_l3 each time. The built-in clips use zero.
+static func secondary_pose(sampled: Transform3D, angle_rad: float) -> Transform3D:
+    var twist := Basis(Vector3.UP, angle_rad)
+    return sampled * Transform3D(twist, SECONDARY - twist * SECONDARY)

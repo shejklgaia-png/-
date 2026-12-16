@@ -466,6 +466,8 @@ func _ready() -> void:
         return
     var data: Dictionary = parsed
     _build_model(data)
+    if not preload("res://scripts/sera_wr03_model.gd").install(self):
+        push_warning("WR03 native mesh unavailable. Keeping stock meshes.")
     if bool(get_meta("sera_static_equipment_display", false)):
         set_meta("equipment_init_stage", "bird")
         call("_install_bird_model")
@@ -668,10 +670,10 @@ func _apply_locomotion_head_lock(delta: float) -> void:
         if proxy_parent != null:
             head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse()*final_basis).get_rotation_quaternion().normalized()
 
-# Only the authored three-hit one-handed chain. All combat and target
+# One-handed chain and both WR03 clips. All combat and target
 # mechanics are unchanged; use the lock point already supplied to this rig.
 func _apply_normal_sword_gaze(delta: float) -> void:
-    var influence: float = SwordGaze.weight(current_clip, clip_time)
+    var influence: float = 1.0 if current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP] else SwordGaze.weight(current_clip, clip_time)
     if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
             or guard_playback or damage_playback or step_playback or jump_playback:
         _sword_gaze_yaw_ready = false
