@@ -30,6 +30,12 @@ const VOLUME_PATH = "res://assets/slash_C_volume_geometry.json"
 const CUTOUT_PATH = "res://assets/v35_cutout_tiles.json"
 const START_TIME: float = 0.075
 const END_TIME: float = 0.485
+# Blockbench frame units. The first arc cannot precede the drawn blade.
+# 1: draw/arm release at 3/24; 2: held wind-up ends at 5/24.
+# Keep the shared atlas and use the blade's two actual sweep windows.
+const KATANA_SWEEP_START := [3.0 / 24.0, 5.0 / 24.0]
+const KATANA_SWEEP_END := [7.0 / 24.0, 8.0 / 24.0]
+const KATANA_TAIL_SECONDS := 3.0 / 24.0
 const MAX_PARTICLES: int = 32
 const SIDE_LENGTH: float = 1.04 # Exact authored 16 Blockbench units * 0.065 meters; never autoscale.
 @export_range(0.0, 1.0, 0.05) var flat_layer_opacity: float = 1.0
@@ -55,7 +61,7 @@ var volume_frames: Array = []
 var frame_emitters: Array = []
 var sparks: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
-var katana_second: bool = false
+var katana_stage: int = -1
 var swing_running: bool = false
 var last_clip_time: float = 0.0
 var strike_trail_offset: float = 0.0
@@ -143,8 +149,8 @@ func _set_player_foreground(enabled: bool) -> void:
     if rig_node != null and rig_node.has_method("set_slash_player_foreground"):
         rig_node.call("set_slash_player_foreground", enabled)
 
-func begin_swing(clip_offset: float = 0.0, second_katana: bool = false) -> void:
-    katana_second = second_katana
+func begin_swing(clip_offset: float = 0.0, authored_katana_stage: int = -1) -> void:
+    katana_stage = authored_katana_stage
     if effect_root != null:
         # Both Katana clips carry their own authored Swordeffect bone pose.
         # A separate 180-degree correction fought the second clip's 75-degree
@@ -174,9 +180,18 @@ func on_hit(_world_hit: Vector3) -> void:
 func sample_swing(_base: Vector3, _tip: Vector3, clip_time: float, _delta: float) -> void:
     if swing_running:
         last_clip_time = maxf(0.0, clip_time - strike_trail_offset)
-        # Katana2 holds its windup until the authored 0.20833s arm key.
-        if katana_second:
-            last_clip_time = (clip_time - 0.20833) * (0.485 - START_TIME) / (0.485 - 0.20833) + START_TIME
+        if katana_stage in [0, 1]:
+            var start: float = KATANA_SWEEP_START[katana_stage]
+            var end: float = KATANA_SWEEP_END[katana_stage]
+            if clip_time < start:
+                last_clip_time = 0.0
+            elif clip_time < end:
+                # The atlas reaches its last frame as the authored blade
+                # finishes crossing; the final image then fades on its own.
+                last_clip_time = lerpf(START_TIME, 0.375, inverse_lerp(start, end, clip_time))
+            else:
+                last_clip_time = lerpf(0.375, END_TIME,
+                    clampf((clip_time - end) / KATANA_TAIL_SECONDS, 0.0, 1.0))
 
 func _frame_index(t: float) -> int:
     if t >= 0.375: return 7
@@ -203,8 +218,9 @@ func advance(delta: float, paused_for_hit_stop: bool) -> void:
     if frame != last_frame:
         _show_frame(frame)
         last_frame = frame
-    flat_material.albedo_color = Color(1, 1, 1, flat_layer_opacity)
-    lens_material.albedo_color = Color(1, 1, 1, volume_opacity)
+    var tail := 1.0 - smoothstep(0.375, END_TIME, last_clip_time) if katana_stage in [0, 1] else 1.0
+    flat_material.albedo_color = Color(1, 1, 1, flat_layer_opacity * tail)
+    lens_material.albedo_color = Color(1, 1, 1, volume_opacity * tail)
     effect_root.visible = true
     lens_mesh.visible = show_lens
     _set_player_foreground(true)

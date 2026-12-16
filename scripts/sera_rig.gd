@@ -4466,7 +4466,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         elif vespa_display and _vespa_exhibit.has(uid):
             q = _vespa_exhibit[uid]
             translation = Vector3.ZERO
-        if blend_weight < 1.0 and prior_rotations.has(uid):
+        # A new Katana arc owns its whole authoring pivot, not a blend
+        # from the prior stage's different angle, scale and offset.
+        var katana_pivot := bone == sword_effect_bone and current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP]
+        if not katana_pivot and blend_weight < 1.0 and prior_rotations.has(uid):
             q = (prior_rotations[uid] as Quaternion).slerp(q, blend_weight)
             translation = (prior_offsets[uid] as Vector3).lerp(translation, blend_weight)
             scale_value = (prior_scales[uid] as Vector3).lerp(scale_value, blend_weight)
