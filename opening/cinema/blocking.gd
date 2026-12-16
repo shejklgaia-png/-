@@ -272,23 +272,65 @@ static func _air_segment(a:Vector3,b:Vector3,va:Vector3,vb:Vector3,u:float,dt:fl
     var u2:=u*u
     return (2.*u2*u-3.*u2+1.)*a+(u2*u-2.*u2+u)*dt*va+(-2.*u2*u+3.*u2)*b+(u2*u-u2)*dt*vb
 
-# The first half-step happens before the eye turns blue. Both actors
-# back out of the shelter before its sheet and posts hit the ground.
-const GIVE_GROUND:=[[48.51,49.23,0.,.598],[49.23,50.07,.598,1.138],[50.07,51.04,1.138,1.766],[51.04,51.94,1.766,2.307],[51.94,52.74,2.307,2.613],[52.74,53.216,2.613,2.955]]
+# Freeze each boot in world space from touchdown until release. These
+# eight short backward steps use the existing sound editorial markers.
+# The pelvis passes each support foot; it does not follow the boot out.
+# [release, touchdown in display seconds, L first flag, z from start, lift]
+const RETREAT_FEET:=[[47.095,47.35,false,.465,.073],[47.372,47.59,true,.718,.081],
+    [47.636,47.97,false,1.080,.087],[48.035,48.31,true,1.362,.075],
+    [48.441,48.824,false,1.837,.073],[48.918,49.294,true,2.087,.069],
+    [49.39,49.707,false,2.652,.077],[49.822,50.12,true,2.298,.063]]
+
+static func retreat_destination()->Vector3:
+    # Identical to R313.1's launch point at remap(RUN_START).
+    var length:=2.307+.306*S.stride(S.remap(RUN_START),51.94,52.74,.224)
+    return Vector3(-1.278,0.,-11.+length)
+
+static func retreat_weight(d:float)->Vector3:
+    var wave:=Vector3.ZERO
+    for i:int in RETREAT_FEET.size():
+        var r:Array=RETREAT_FEET[i]
+        var side:=1. if bool(r[2]) else -1.
+        # Sink onto the supporting side before the free foot leaves,
+        # then cushion the next toe-to-flat transfer.
+        wave.x+=side*S.hold(d,r[0]-.04,r[0]+.055,r[1]-.058,r[1]+.102)
+        wave.y+=S.hold(d,r[1]-.032,r[1]+.022,r[1]+.05,r[1]+.115)
+    wave.z=S.hold(d,47.022,47.255,50.125,50.57)
+    return wave
+
 static func retreat(t:float)->Vector3:
-    var z:=0.
-    for r:Array in GIVE_GROUND:
-        z+=float(r[3]-r[2])*S.stride(t,float(r[0]),float(r[1]),.224)
-    return Vector3(-1.45-.18*S.edge(t,49.292,52.22)+.352*S.edge(t,51.355,52.419),0.,-11.+z)
+    var d:=S.remap(t,true)
+    var start:=Vector3(-1.45,0.,-11.)
+    var finish:=retreat_destination()
+    # The support-to-support curve has no deliberate freeze in midstep.
+    # Brake before the last foot collects, not at every editorial cue.
+    var mark:=start.lerp(finish,S.stride(d,47.066,50.301,.332))
+    mark.x-=.081*S.hold(d,47.74,49.104,49.664,50.31)
+    mark.x+=.031*retreat_weight(d).x
+    return mark
+
 static func backstep(t:float,left:bool)->Transform3D:
-    var stop:=_station(retreat(45.),0.,left)
-    for i in GIVE_GROUND.size():
-        var r:Array=GIVE_GROUND[i]
-        if t<=r[0]:return stop
-        var dest:=_station(retreat(r[1]),0.,left)
-        if t<r[1]:return _shift(t,r[0],r[1],not left,stop,dest,.083 if i<3 else .058)
+    var d:=S.remap(t,true)
+    var stop:=_station(Vector3(-1.45,0.,-11.),0.,left)
+    for i:int in RETREAT_FEET.size():
+        var r:Array=RETREAT_FEET[i]
+        if bool(r[2])!=left:continue
+        if d<=r[0]:return stop
+        var at:=retreat(S.remap(float(r[1])))
+        at.x-=.031*retreat_weight(float(r[1])).x
+        if i==6 or i==7:at=retreat_destination()
+        var dest:=_station(at,0.,left,.237,.12)
+        if i<6:dest.origin.z=-11.+float(r[3])
+        if d<r[1]:
+            var u:=inverse_lerp(float(r[0]),float(r[1]),d)
+            var boot:=_transfer(stop,dest,u,float(r[4]))
+            # A low swing with toe first, pressing flat as it receives
+            # load. Orient the boot around its real ankle, not the hip.
+            boot.basis*=Basis(Vector3.RIGHT,.082*sin(TAU*u)*sin(PI*u))
+            return boot
         stop=dest
     return stop
+
 static func player(t: float) -> Vector3:
     if Beats.among_scraps(t):return Beats.NOTICE
     if t>=31.55 and t<Beats.WALK_IN:
@@ -564,7 +606,7 @@ static func rest_frame(t:float,left:bool,route:RefCounted,wait:Transform3D)->Tra
     if 31.55<=t and t<Beats.WALK_IN:return _station(Vector3(-1.30,.0,-10.78),-1.60,left,-.136,.216)
     if t>=Beats.WALK_IN and t<35.:return departure_foot(t,left)
     if t<35.:return _shift(t,30.63,32.04,not left,_stance(28.28,left,route,wait),_stance(32.1,left,route,wait))
-    if t<48.51:
+    if t<S.remap(47.095):
         var wake:=_stance(35.,left,route,wait)
         var pivot:=_station(player(35.),1.608,left,.134,.153)
         if t<43.266:return _shift(t,42.62,43.266,left,wake,pivot,.089)
@@ -776,7 +818,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2] == "11A1":u=S.edge(d,76.791,77.198)
     if key[2] == "11A2":u=S.edge(d,77.65,78.28)
     if key[2] == "11A3":u=S.edge(d,78.45,80.03)
-    if key[2] == "11B":u=S.edge(d,80.46,82.98)
+    if key[2] == "11B":u=S.edge(d,80.53,82.98)
     t=S.remap(t)
     var eye := (key[4] as Vector3).lerp(key[6],u)
     var aim := (key[5] as Vector3).lerp(key[7],u)
@@ -784,6 +826,12 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2]=="05B":
         aim.x+=.011
         fov=44.8
+    if key[2]=="06A":
+        # The last glance and the head-led turn need a profile, not a
+        # lens looking into the back of the actor from its old front.
+        eye=Vector3(1.59,1.36,-14.01)
+        aim=Vector3(-.414,.756,-11.13)
+        fov=49.8
     if key[2]=="03D":
         eye+=Beats.box_side()
         aim+=Beats.box_side()
@@ -861,7 +909,9 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # Place the subjective lens just ahead of the eye, not in the
         # helmet. Keep the original head scan and the distant point of aim.
         eye.z+=LANE-.936
-        fov=54.-33.*S.edge(d,65.66,66.77)-7.*push
+        # Settle on 10B's 25° opening angle without leaning on the
+        # 10A lens clamp early. Keep the focus shift on the same track.
+        fov=54.-23.*S.edge(d,65.66,66.77)-6.*push
         if key[2]=="10B":
             # The original safety clamp parked the subjective lens at 25°.
             # Change only the bracket in which the closing fingers take weight.
@@ -888,10 +938,6 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye=detail.eye
         aim=detail.aim
         fov=detail.fov
-    if key[2]=="10CR":
-        eye=Vector3(1.588,.136,16.887)
-        aim=Vector3(.371,.234,15.184)
-        fov=50.
     if key[2]=="10CX":
         var rail:=player(t)
         eye=rail+Vector3(1.237,1.501,.614)
@@ -949,6 +995,13 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # Same fixed frame for the last part of the fall, the first tread
         # contact, and the delayed head/arm drop; no following camera motion.
         pass
+    if key[2] == "11A":
+        # Keep the ground-level strike eye fixed. Only open the frame once
+        # the kick starts so the suspended load and the far tip stay visible.
+        var reveal:=S.edge(d,S.RESCUE_HIT,76.672)
+        var across:=(aim-eye).cross(Vector3.UP).normalized()
+        aim-=across*.43*reveal
+        fov+=2.9*reveal
     if key[2] == "11A1":
         # Keep the hit side and the full outgoing swing on the same plate.
         aim.y-=.37*S.edge(d,77.134,S.CRATE_LAND)

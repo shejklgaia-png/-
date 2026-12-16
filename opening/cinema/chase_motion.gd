@@ -11,6 +11,13 @@ const EXTRA := 1.44
 const REAR_PHASE := .12222224
 const CATCH := Vector3(1.595,0.,1.016)
 const SCRAPE_YAW := -.247
+# Split the first recognition into gaze, a sideways chassis, and a
+# permission to move only after the recycler finishes the outer box.
+const WAIT_HEADING := PI-.074
+const PROFILE_HEADING := 1.684
+const THREAT_HEADING := .028
+const CRATE_RESULT_END := 3.150
+const TRACK_ARM := .388979
 
 static func scan_clock(d:float)->float:
     return Beats.pace_time(d)-Beats.pace_time(47.58)
@@ -35,27 +42,36 @@ static func vigil(r2:Node3D,brow:Node3D,d:float)->void:
     glance-=26.*S.hold(d,40.11,40.54,41.03,41.42)
     glance+=13.*S.hold(d,41.34,41.65,42.00,42.34)
     glance-=24.*S.hold(d,42.06,42.59,43.98,44.62)
-    # Head goes first. Do not look at the machine until the entire
-    # back has been classified in the optical shot.
-    glance-=28.*S.hold(at,3.168,3.388,3.598,4.17)
-    glance+=7.*S.hold(at,4.051,4.239,4.244,4.483)
     var level:=7.4*listen+1.45*S.hold(d,39.12,39.25,39.32,39.55)
     level-=3.2*S.hold(d,40.16,40.58,41.08,41.60)
-    level-=4.*S.hold(at,.36,1.16,2.95,3.45)
-    var steady:=Vector3(level,glance,0.)
-    var w:=S.hold(d,39.015,39.26,50.64,50.78)
+    var look:=threat_watch(d)
+    var check:=S.hold(at,CRATE_RESULT_END+.037,3.30,3.475,3.76)
+    # The head tracks the source through the whole back inspection.
+    # Keep the lower collar clear and the visor steady during the pivot.
+    var turn:=clampf(rad_to_deg(angle_difference(r2.rotation.y,THREAT_HEADING)),-96.,96.)
+    var steady:=Vector3(lerpf(level,5.4+2.2*check,look),lerp_angle(deg_to_rad(glance),deg_to_rad(turn),look)*180./PI,0.)
+    var w:=S.hold(d,39.015,39.26,50.644,50.795)
     brow.rotation_degrees=brow.rotation_degrees.lerp(steady,w)
     r2.rotation.x*=1.-w
 
+static func threat_watch(d:float)->float:
+    return S.hold(d,41.744,42.305,50.647,50.752)
+
 static func seen_heading(d:float)->float:
     var at:=scan_clock(d)
-    # +Z is toward the watching audience in 05B and 06A. The machine
-    # sees the patched back while the still-unaware face looks away.
-    return (PI-.074)*(1.-S.edge(at,3.305,4.264))+PI*S.edge(d,50.650,50.770)
+    # Keep the right rear repair readable on the same visible flank.
+    # The root follows the already turned visor, not the reverse.
+    var profile:=lerpf(WAIT_HEADING,PROFILE_HEADING,S.edge(d,41.892,42.557))
+    var brace:=lerpf(profile,THREAT_HEADING,S.edge(at,CRATE_RESULT_END+.018,3.765))
+    return lerpf(brace,PI,S.edge(d,50.650,50.770))
 
 static func before_dash(d:float)->Vector3:
     var at:=scan_clock(d)
-    return Vector3(.32-.102*S.edge(at,4.25,6.66),0.,-11.12+2.701*S.stride(at,4.15,6.823,.31))
+    # Do not drift through the scanner's close-up. A short tentative
+    # reverse, then a longer draw back before the commitment to run.
+    var give:=.384*S.stride(at,3.722,4.362,.235)
+    give+=2.317*S.stride(at,4.395,6.775,.323)
+    return Vector3(.32-.102*S.edge(at,4.018,6.56),0.,-11.12+give)
 
 static func skid_heading(t:float)->float:
     var swing:=.328*S.edge(t,60.65,61.819)

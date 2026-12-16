@@ -452,9 +452,53 @@ func _plant_entry(t:float)->void:
             var weight:=1. if d>=50.638 and d<62.99 and gap<0. else smoothstep(.27,.93,support)
             rig.position.y-=clampf(gap,-.145,.07)*weight
 
+func _plant_retreat(t:float)->void:
+    var hip:=bones.Waist as Node3D
+    var seat:=lerpf(.546,.609,S.edge(S.remap(t,true),50.41,50.638))
+    var pins:Dictionary={}
+    var hi:=.13
+    var lo:=-.12
+    for side:String in ["L","R"]:
+        var pin:=B.backstep(t,side=="L")
+        var ankle:=pin.origin.y
+        pin.origin.y+=S.FLOOR-float(sole_offset[side])
+        pins[side]=pin
+        var shin:=bones["LowerLeg_"+side] as Node3D
+        var boot:=bones["Foot_"+side] as Node3D
+        var offset:Vector3=(bones["Thigh_"+side] as Node3D).global_position-pin.origin
+        var planar:=offset.x*offset.x+offset.z*offset.z
+        # Both commanded lengths stay inside the same fixed-leg IK budget.
+        # A swing yields before dragging the planted thigh to full reach.
+        var support:=1.-S.edge(ankle,.008,.078)
+        var long:=shin.position.length()+boot.position.length()-.056
+        hi=minf(hi,sqrt(maxf(.095,long*long-planar))-offset.y+.04*(1.-support))
+        lo=maxf(lo,sqrt(maxf(.078,seat*seat-planar))-offset.y)
+    hip.position.y+=clampf(maxf(lo,minf(0.,hi)),-.13,.11)
+    for pass_id:int in 3:
+        for chain:Array in rig.get("_leg_hinge_constraints"):
+            if bool(chain[6]):continue
+            var boot:Node3D=chain[5]
+            var side:="L" if boot.name==&"Foot_L" else "R"
+            var pin:Transform3D=pins[side]
+            rig._fit_hinge_ankle_goal(chain,pin,Quaternion.IDENTITY,Quaternion(Vector3.RIGHT,-1.))
+            Stops.leg(chain[0],chain[1])
+            boot.global_basis=pin.basis
+            Stops.euler(boot,Stops.ANKLE_MIN,Stops.ANKLE_MAX)
+        if pass_id<2:
+            var visible_sole:Dictionary=rig.equipment_handler.get_active_foot_heights()
+            for side:String in pins:
+                var pin:Transform3D=pins[side]
+                var target:=B.backstep(t,side=="L").origin.y+S.FLOOR
+                var error:float=target-float(visible_sole.get(side,target))-rig.global_position.y
+                pin.origin.y+=clampf(error,-.031,.031)
+                pins[side]=pin
+
 func _plant(t:float,metres:float,span:Array,route:RefCounted)->void:
     if route==null and B.entry_time(t):
         _plant_entry(t)
+        return
+    if route==null and t>=S.remap(47.095) and t<S.remap(50.638):
+        _plant_retreat(t)
         return
     var goals:={}
     var in_jump:=t>S.JUMP_START and t<S.JUMP_END
@@ -572,7 +616,22 @@ const RESCUE_DRIVE:Animation=preload("res://opening/cinema/clips/D02_RescueDrive
 const PICK_THROUGH:Animation=preload("res://opening/cinema/clips/D02_PickThrough.tres")
 const SPRINT_BODY:Animation=preload("res://opening/cinema/clips/D02_RescueSprintBody.tres")
 const SPRINT_LEGS:Animation=preload("res://opening/cinema/clips/D02_RescueSprintLegs.tres")
-const SPRINT_IN:=71.659828114365 # pace_time(TAKE) - 1.05 seconds
+const SPRINT_IN:=71.659828114365
+# R313.1 baked these offsets against its screening tempo. Keep the take
+# clock fixed: changing the edit must not move a boot relative to its root.
+const SPRINT_TAKE_CLOCK:=[
+    [71.51,71.72,.226], [71.72,71.94,.184], [71.94,72.03,.091],
+    [72.03,72.13,.3650512820512479], [72.13,72.55,2.899615384615424],
+    [72.55,S.RESCUE_PUSH_VIEW,1.321*(S.RESCUE_PUSH_VIEW-72.55)/(S.JUMP_START-72.55)],
+]
+static func _sprint_take_time(t:float)->float:
+    var result:=t-SPRINT_IN
+    for row in SPRINT_TAKE_CLOCK:
+        var a:float=row[0]
+        var b:float=row[1]
+        result+=(float(row[2])-(b-a))*(clampf(inverse_lerp(a,b,t),0.,1.)-clampf(inverse_lerp(a,b,SPRINT_IN),0.,1.))
+    return result
+
 const SPRINT_SEAT:=74.293922+1.4413323 # ArcFlight F16, incoming left plant
 
 const NOTICE_DAMAGE:Animation=preload("res://opening/cinema/clips/D02_NoticeDamage.tres")
@@ -635,7 +694,7 @@ static func _notice_actor_clock(t:float)->float:
 
 func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:RefCounted) -> void:
     if route==null and t>SPRINT_IN and t<SPRINT_SEAT:
-        var sprint_at:=Beats.pace_time(t)-Beats.pace_time(SPRINT_IN)
+        var sprint_at:=_sprint_take_time(t)
         player.rotation=Vector3.ZERO
         rig.position=Vector3.ZERO
         # From F0 the whole upper body, including the grip, belongs to
@@ -802,6 +861,17 @@ func _joint_pose(t: float, moving: Vector2, weight: float, span:Array, route:Ref
         neck.rotation_degrees.x+=13.*listen+15.*gauge
         neck.rotation_degrees.y-=23.*gauge
         waist.position.y-=.022*listen
+    if route==null and 47.022<=display and display<50.57:
+        var load:=B.retreat_weight(display)
+        waist.position+=Vector3(.017*load.x,-.015*load.y,.025*load.z)
+        waist.rotation_degrees.y-=5.8*load.x
+        chest.rotation_degrees.z+=4.3*load.x
+        chest.rotation_degrees.x-=3.8*load.z
+        # The one working arm counterbalances the foot that's in the air.
+        # Small asymmetric changes read as footing, not a second walk cycle.
+        var counter:=Vector3(deg_to_rad(8.2*load.x-10.*load.z),.0,-.078*load.z)
+        upper.global_basis=Basis.from_euler(counter)*upper.global_basis
+        fore.global_basis=Basis(Vector3.RIGHT,deg_to_rad(6.6*load.x-7.*load.z))*fore.global_basis
     if t>=52.465 and t<52.63:
         var look_for_crate:=S.hold(t,52.465,52.49,52.55,52.63)
         neck.rotation_degrees.y-=29.*look_for_crate
@@ -1752,8 +1822,9 @@ func _crate(t: float, after: bool) -> void:
     var pass_ring:=0.
     var dock:=0.
     if not Beats.among_scraps(t):partner.rotation.y-=.35*S.hold(t,28.82,29.17,29.48,29.78)+.35*S.hold(t,30.28,30.77,31.16,31.27)
-    # The turn starts after the wide confirmation box, never during diagnosis.
-    var flinch:=S.hold(Pursuit.scan_clock(S.remap(t,true)),3.218,3.52,3.89,4.52)
+    # The scan can see the rear quarter, but the head is already tracking.
+    # A brief pincer reflex follows the box; the chassis turns separately.
+    var flinch:=S.hold(Pursuit.scan_clock(S.remap(t,true)),Pursuit.CRATE_RESULT_END+.064,3.43,3.59,4.152)
     partner.position.z+=dock
     var distance := dock+nudge-.15*wariness+.342*S.edge(t,16.46,17.24)+3.13*S.stride(t,25.,27.83,.36)+.32*S.stride(t,34.25,34.93,.12)+-2.701*S.stride(t,48.474,51.736,.27)-.315*S.stride(t,52.756,53.28,.28)+12.46*S.stride(t,54.05,62.87,.16)
     if 20.85<=t and t<23.04:
@@ -1778,7 +1849,8 @@ func _crate(t: float, after: bool) -> void:
         phase=fposmod(.12222224+Beats.back_root().distance_to(partner.global_position)/(Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE),1.)
     phase=chase_drive.phase_for(self,t,phase)
     partner.set_meta("sera_crate_tread_phase",phase)
-    partner_treads.seek(phase*partner_treads.current_animation_length,true,true)
+    if not chase_drive.seek_before_launch(self,S.remap(t,true),phase):
+        partner_treads.seek(phase*partner_treads.current_animation_length,true,true)
     partner.rotation.z = -.069*damaged+sin(t*57.)*.065*tremor
     partner.position.y = .042*CRATE_SCALE*damaged
     if t>=23.04 and t<24.077:
@@ -1896,6 +1968,10 @@ func _crate(t: float, after: bool) -> void:
             front_material=sensor_off
         if sensor.material_override!=front_material:sensor.material_override=front_material
     var skeleton := partner.get_meta("sera_crate_rig") as Skeleton3D
+    if Pursuit.threat_watch(rescue_time)>0.:
+        # In this close film beat the actual turntable can lead the shell.
+        # The ±30° facility gestures are otherwise unchanged.
+        _joint_local(skeleton,"NeckYaw",Vector3.UP,brow.rotation_degrees.y)
     if t>=34.145 and t<34.760:
         var lift_pair:=Beats.LOOK_UP.position_track_interpolate(0,t)
         var basis_pitch:=skeleton.find_bone("NeckPitch")
@@ -2357,9 +2433,9 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
     # A fixed reverse looking over R2's shoulder. The visor stays just
     # behind the lens throughout the take, not inside the shell or arm.
-    if t>=31.16 and t<31.345:
-        var eye:=Vector3(.685,1.442,-12.26)
-        var sight:=Basis.looking_at(Vector3(-.698,.59,-11.598)-eye)
+    if t>=S.REAR_VIEW_BEGIN and t<S.REAR_VIEW_END:
+        var eye:=S.REAR_VIEW_EYE
+        var sight:=Basis.looking_at(S.REAR_VIEW_AIM-eye)
         player.global_basis=Basis(Vector3.UP,sight.get_euler().y)
         player.global_position+=eye+sight.z*.252-bones.Head.global_position
         # The camera is the fixed optical axis, not an extra neck socket.

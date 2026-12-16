@@ -1,12 +1,13 @@
-## The opening uses only ground vibration, contact footsteps and welding.
-## OpeningWeather plays the independent rain bed. No music cue is used.
+## Movie-only Foley R01 plus the original low approach and weather beds.
+## Cues follow the authored playhead, never wall-clock shot lengths. No music here.
 extends Node
 const Beats = preload("res://opening/cinema/story_beats.gd")
+const Foley = preload("res://opening/audio/foley.gd")
 const RATE := 16000
 const SOUNDS := {"bell":2.9,"bow":3.81,"arc":.72,"scan":.73,"roll":2.31,"thud":1.05,"chip":.36,"step":.4,"wind":3.0,"vent":.552}
 const STREAM_ROOT := "res://opening/cinema/audio/"
-# The only playable film stems. Weld arcing is explicit (not other
-# effects sharing its sound bank). Rain is owned by OpeningWeather.
+# Four approved legacy stems; retained as fallbacks if Foley is not imported.
+# Rain remains owned by OpeningWeather.
 const FILM_STEMS := {"arc":"weld","roll":"tremor","thud":"tremor","step":"foot"}
 const CUES := [
     [4.98,"thud",.90,-25.],
@@ -35,6 +36,21 @@ const RESCUE_SCREEN_CUES := [
     [49.294,"step",1.146,-19.], [49.707,"step",.911,-19.], [50.12,"step",1.,-17.],
     [50.714,"thud",.61,-8.], [50.924,"roll",1.08,-8.], [64.840,"step",.948,-19.], [65.193,"step",1.084,-21.], [S.JUMP_END,"step",1.14,-19.], [78.037,"step",1.06,-10.], [78.372,"step",.94,-12.],
     [81.245,"step",.94,-17.], [81.79,"step",.88,-14.]
+]
+# Authored media seconds, not projected playback seconds. No effect is
+# inferred from a cut, and none is added to the held airborne pose.
+const R01_CONTACTS := [
+    [23.473,"scrap",.98,-21.,1], # 03EA: moving cover, R314 art.gd open_reject at 23.447–23.533
+    [50.933232,"crush",1.,-17.,1], # 07C: contact points measured on the roof rig
+    [51.014311,"plate",1.03,-21.,2], [51.038185,"plate",.97,-23.,3],
+    [59.90,"snap",1.,-15.,1], # 09A: S.remap(62.56,true), lip catches the right tread
+    [71.265,"skid",.92,-19.,2], # 10CG: palm moves the door on its rail, no latch click
+    [72.313,"cough",1.,-18.,1], [72.401,"cough",1.,-18.,2],
+    [72.467,"cough",1.,-17.,3], [72.516,"cough",1.,-17.,4],
+    [72.551,"light",1.,-15.,1], # ignition, not a sustained motor bed
+    [S.RESCUE_HIT,"impact",1.,-12.,2],
+    [S.CRATE_LAND,"land",1.,-15.,1],
+    [95.174,"latch",1.,-19.,1], # Homeward.DOCK_AT, not the start of the dock shot
 ]
 const BeatTime=preload("res://opening/cinema/story_beats.gd")
 const B=preload("res://opening/cinema/blocking.gd")
@@ -95,6 +111,9 @@ func set_return_path(route:RefCounted)->void:
 
 var muted := false
 var samples := {}
+var _r01_samples := {}
+var _arc_stops := {}
+var _resume_point := -1.
 var pool := []
 var next := 0
 var tremor_bed:AudioStreamPlayer
@@ -185,13 +204,16 @@ func setup(silent: bool=false) -> void:
         if screen_time < RESCUE_FROM or screen_time >= RESCUE_TO:
             screen_cues.append([screen_time,cue[1],cue[2],cue[3]])
     screen_cues.append_array(RESCUE_SCREEN_CUES)
+    screen_cues.append_array(R01_CONTACTS)
+    screen_cues.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
     # Fixed input score. Reuse the native baked PCM bank across battle and
     # repeated editorial previews instead of synthesising it on the phone.
     for id in FILM_STEMS:
         var path:=STREAM_ROOT+str(id)+".res"
         var clip:=load(path) as AudioStreamWAV if ResourceLoader.exists(path) else null
         samples[id]=clip if clip else _voice(id,SOUNDS[id])
-    for i in 9:
+    # The collapse can overlap ten short tails at 1×; leave one spare voice.
+    for i in 11:
         var player:=AudioStreamPlayer.new()
         add_child(player)
         pool.append(player)
@@ -199,11 +221,47 @@ func setup(silent: bool=false) -> void:
     add_child(tremor_bed)
     tremor_bed.stream=_rumble_loop()
 
-func _one_shot(id: String,rate: float,level: float,at: float=0.) -> void:
-    # Every caller, including future movie cues, is held to the same
-    # film-only bank. The knockout, sensor, sparks and wind use other IDs.
-    if not FILM_STEMS.has(id) or not samples.has(id):return
-    # Let allowed low ground vibration continue across nearby footfalls.
+func _r01_take(cue: Array) -> Array:
+    var t := float(cue[0])
+    var id := str(cue[1])
+    if cue.size()>4: return [id,int(cue[4])]
+    var key := roundi(t*1000.)
+    match id:
+        "arc":
+            if t<Beats.B_WELD:
+                return ["weld",1+clampi(roundi((t-Beats.A_WELD)/.165),0,2)]
+            return ["weld",4+clampi(roundi((t-Beats.B_WELD)/.155),0,2)]
+        "roll":
+            return ["roll",1+posmod(key,3)]
+        "thud":
+            return ["tremor",1+posmod(key,4)]
+        "step":
+            if t>=95.73: return ["carry",1+posmod(key,4)]
+            # 47.35–50.12 are controlled backsteps, not sprinting.
+            if (t>=54. and t<61.29) or (t>=71.51 and t<=S.JUMP_END):
+                return ["run",1+posmod(key,5)]
+            if t<29.5 and float(cue[2])<.87: return ["limp",1+posmod(key,4)]
+            return ["walk",1+posmod(key,4)]
+    return [id,1]
+
+func _sample_for(cue: Array) -> AudioStreamWAV:
+    var id := str(cue[1])
+    var take := _r01_take(cue)
+    var key := "%s_%02d" % [take[0],take[1]]
+    if not _r01_samples.has(key):
+        _r01_samples[key]=Foley.clip(take[0],take[1])
+    var source := _r01_samples[key] as AudioStreamWAV
+    # New effects are optional, never papered over with unrelated sounds.
+    return source if source != null else samples.get(id) as AudioStreamWAV
+
+func _weld_gate(d: float) -> float:
+    return Beats.A_END if d<Beats.B_WELD else Beats.B_END
+
+func _one_shot(cue: Array, at := 0.) -> void:
+    var clip := _sample_for(cue)
+    var rate := float(cue[2])
+    if clip==null or at*rate>=clip.get_length():return
+    # Keep all effects in the bounded one-shot pool, off the gameplay graph.
     for shift in pool.size():
         var candidate:=(next+shift)%pool.size()
         if not (pool[candidate] as AudioStreamPlayer).playing:
@@ -211,28 +269,44 @@ func _one_shot(id: String,rate: float,level: float,at: float=0.) -> void:
             break
     var p:=pool[next] as AudioStreamPlayer
     next=(next+1)%pool.size()
-    p.stream=samples[id]
+    _arc_stops.erase(p)
+    if cue[1]=="arc": _arc_stops[p]=_weld_gate(float(cue[0]))
+    p.stream=clip
     p.pitch_scale=rate
-    p.volume_db=level
+    p.volume_db=float(cue[3])
     p.play(at*rate)
 
 func resume_at(t: float) -> void:
     if muted: return
     _approach_bed(t)
+    if is_equal_approx(t,_resume_point): return
+    _resume_point=t
+    # A paused seek cannot retroactively trigger a contact. Rehydrate only
+    # an existing continuous roll, using its actual projected age.
+    var now:=Beats.pace_time(t)
     for cue in screen_cues:
+        if cue[1]!="roll" or float(cue[0])>=t:continue
         if t>=89. and cue[0]<89.:continue
-        var age:=t-float(cue[0])
-        if age>0. and age*float(cue[2])<(samples[cue[1]] as AudioStreamWAV).get_length() and cue[1]=="roll":
-            _one_shot(cue[1],cue[2],cue[3],age)
+        var age:=now-Beats.pace_time(float(cue[0]))
+        if age>4.:continue
+        _one_shot(cue,age)
 
 func advance(old: float,t: float) -> void:
     if muted: return
     _approach_bed(t)
+    for p in _arc_stops.keys():
+        if t>=float(_arc_stops[p]):
+            p.stop()
+            _arc_stops.erase(p)
     for cue in screen_cues:
-        if old < cue[0] and cue[0] <= t: _one_shot(cue[1],cue[2],cue[3])
+        if old < cue[0] and cue[0] <= t:
+            if cue[1]=="arc" and t>=_weld_gate(float(cue[0])):continue
+            _one_shot(cue)
     for cue in footfalls:
-        if old < cue[0] and cue[0] <= t: _one_shot(cue[1],cue[2],cue[3])
+        if old < cue[0] and cue[0] <= t: _one_shot(cue)
 
 func stop_all() -> void:
+    _resume_point=-1.
+    _arc_stops.clear()
     if is_instance_valid(tremor_bed):tremor_bed.stop()
     for p in pool:p.stop()

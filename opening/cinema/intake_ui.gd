@@ -106,20 +106,22 @@ func project(d:float,cam:Camera3D,cast,art)->void:
     var shin:Vector3=art.patch_amber.global_position
     var small:Vector3=art.tread_clip.global_position
     var lens:Vector3=cast.joints.ScanOrigin.global_position
-    var blue:Vector3=cast.partner.global_position+Vector3(0.,.651,-.037)
+    var blue:Vector3=cast.partner.global_position+Vector3(-.064,.651,-.037)
     var white:Vector3=cast.player.global_position+Vector3(.032,.914,-.064)
     var first:=S.edge(at,1.164,1.831)
     var last:=S.edge(at,4.201,4.792)
     var aim:Vector3=(casing+Vector3(.0,.053,.135)).lerp(blue,first).lerp(white,last)
-    var bearing:Vector3=(lens-aim).normalized().lerp(Vector3(.19,.671,-.731),.68).normalized().lerp(Vector3(.134,.234,-.962),first).lerp(Vector3(.061,.244,-.968),last).normalized()
+    var bearing:Vector3=(lens-aim).normalized().lerp(Vector3(.19,.671,-.731),.68).normalized().lerp(Vector3(.443,.228,-.866),first).lerp(Vector3(.061,.244,-.968),last).normalized()
     # A stable continuation of the same optic. The last pad and the first
     # full recognition box stay still long enough to read in portrait.
-    var reach:=lerpf(5.226,5.209,first)
-    reach+=.961*S.hold(at,3.027,3.66,4.188,4.81)
+    var release:=S.hold(at,M.CRATE_RESULT_END,3.64,4.189,4.818)
+    # Open the framing optically as the scan clears. Pulling back along
+    # the new rear-quarter view would move the lens into the raised rake.
+    var reach:=lerpf(5.226,5.209,first)+.102*release
     reach=lerpf(reach,5.51,last)
     cam.global_position=aim+bearing*reach
     cam.look_at(aim,Vector3.UP)
-    cam.fov=lerpf(39.3,31.7,first)
+    cam.fov=lerpf(39.3,31.7,first)+4.9*release
     if at<1.47:
         result_id=1
         run=clampf(at/1.023,0.,1.)
@@ -133,7 +135,7 @@ func project(d:float,cam:Camera3D,cast,art)->void:
         result_id=2
         run=clampf((at-1.80)/1.024,0.,1.)
         if at>=2.133 and at<3.147:_bind(cam,small,Vector2(.139,.126))
-        if at>=2.634 and at<3.150:_confirm(cam,cast,art,true)
+        if at>=2.634 and at<M.CRATE_RESULT_END:_confirm(cam,cast,art,true)
     else:
         result_id=3
         run=clampf((at-4.711)/1.56,0.,1.)

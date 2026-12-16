@@ -1187,6 +1187,7 @@ func _exit_tree()->void:
 var waste_bank:Node3D
 var bent_holder:Node3D
 var bent_nose:Node3D
+var heap_overburden:Array[Node3D]=[]
 var spent_tape:Array[MeshInstance3D]=[]
 var worn_lamp:MeshInstance3D
 var debrisA:Array[Node3D]=[]
@@ -1262,6 +1263,30 @@ func _hospital_bin()->void:
     for j in 7:
         var v:=Vector3(-.411+.047*j,.083+.018*sin(4.*j),-.173+.037*(j%3))
         _pipe(waste_bank,v,v+Vector3(-.122,.009,.138),.041,[2,3,13][j%3])
+    # The lip hides both tools until the clamp shuffles the loose panels.
+    # Two slim leaning sheets screen the close view; the broken rim in the
+    # high rear view is farther down the slope, outside the claw travel.
+    var old_opaque:=_opaque_props
+    _opaque_props=true
+    for j in 2:
+        var cover:=_node("HeapOverburden_%s"%j,waste_bank)
+        heap_overburden.append(cover)
+        var high:=.255 if j==0 else .324
+        var span:=.376 if j==0 else .266
+        _box(cover,Vector3.ZERO,Vector3(.038,high,span),8 if j==0 else 13)
+        _box(cover,Vector3(-.031,.024,span*.39),Vector3(.035,high*.76,.046),1)
+        _box(cover,Vector3(-.035,-high*.38,0.),Vector3(.043,.046,span*.79),2,Vector3(.018,0.,0.))
+        for k in 3:
+            _box(cover,Vector3(-.024,.067*sin(k*1.24),-.088+.080*k),Vector3(.017,.039,.061),[9,3,8][k],Vector3(.06*k,0.,0.))
+        _batch_practicals(cover)
+    var rim:=_node("HeapOverburden_2",waste_bank)
+    rim.position=Vector3(.458,1.169,-.862)
+    _box(rim,Vector3.ZERO,Vector3(.660,.535,.116),1)
+    _box(rim,Vector3(-.147,-.384,.068),Vector3(.381,.347,.190),8,Vector3(-.32,.12,.076))
+    _box(rim,Vector3(.176,-.047,-.070),Vector3(.323,.124,.060),13,Vector3(.031,-.124,.281))
+    _box(rim,Vector3(.021,.120,-.063),Vector3(.493,.037,.022),0,Vector3(0.,0.,-.12))
+    _batch_practicals(rim)
+    _opaque_props=old_opaque
     # The picked tool has a gold throat and a ceramic nose. The reject's
     # broken collar and hanging socket stay together on the ground.
     bent_holder=_node("Broken_gray_pen",waste_bank)
@@ -1320,6 +1345,12 @@ func _sort_tools(t:float)->void:
     waste_bank.visible=t>=20.85 and t<31.55
     if not waste_bank.visible:return
     var elapsed:=Beats.pace_time(t)-Beats.pace_time(23.04)
+    var open_reject:=S.edge(t,23.447,23.533)
+    var open_iron:=S.edge(t,23.797,23.866)
+    heap_overburden[0].position=Vector3(-.470,.484,-.235)+Vector3(-.055,-.371,-.168)*open_reject+Vector3.UP*.083*sin(PI*open_reject)
+    heap_overburden[0].rotation=Vector3(.03,.0,.0).lerp(Vector3(.92,.0,.0),open_reject)
+    heap_overburden[1].position=Vector3(-.574,.549,-.036)+Vector3(-.067,-.374,.248)*open_iron+Vector3.UP*.087*sin(PI*open_iron)
+    heap_overburden[1].rotation=Vector3(-.04,.0,.0).lerp(Vector3(-.85,.0,.0),open_iron)
     var pull:=S.hold(t,23.541,23.593,23.653,23.704)
     var at:=Beats.HEAP+Vector3(-.158,.285,-.130)+Vector3(-.013,.108,-.015)*pull
     var axis:=Vector3(-.453,.033+.111*pull,-.891).normalized()

@@ -106,9 +106,21 @@ static func clip(sound: String, take: int = 1) -> AudioStreamWAV:
     if not TAKES.has(key):
         return null
     var path := ROOT + str(TAKES[key])
-    if not ResourceLoader.exists(path):
-        return null
-    var source := load(path) as AudioStreamWAV
+    # A source checkout (including an Android Git sync) may not yet have
+    # .godot/imported entries. In an exported project ResourceLoader uses
+    # the imported asset, where the original WAV is normally not present.
+    var source: AudioStreamWAV
+    if FileAccess.file_exists(path):
+        var bytes := FileAccess.get_file_as_bytes(path)
+        # Some original mono PCM24 takes end with an odd-sized RIFF data
+        # chunk. Add its alignment byte in memory; never rewrite the WAV.
+        if bytes.size()>=12 and bytes.size()%2==1 and bytes.slice(0,4).get_string_from_ascii()=="RIFF":
+            bytes.append(0)
+            bytes.encode_u32(4,bytes.size()-8)
+        if not bytes.is_empty():
+            source = AudioStreamWAV.load_from_buffer(bytes)
+    elif ResourceLoader.exists(path):
+        source = load(path) as AudioStreamWAV
     if source == null or not LOOPS.has(key):
         return source
     var stream := source.duplicate() as AudioStreamWAV

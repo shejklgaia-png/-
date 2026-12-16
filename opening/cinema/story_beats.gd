@@ -298,13 +298,31 @@ const DWELL := [
     [50.63,51.216,3.78], [51.216,51.78,.65], [51.78,54.54,1.604], [54.54,56.74,1.166],
     [56.74,59.84,1.525], [59.84,61.29,2.433], [63.11,63.82,1.90], [64.407,64.61,.307],[64.61,64.81,.32],[64.81,65.13,.389],
     [65.29,65.52,.411],
-    [66.98,68.00,1.62], [69.20,70.74,2.15],
-    [70.94,71.16,.455], [71.16,71.24,.281], [71.24,71.32,.231], [71.32,71.51,.227], [71.51,71.72,.226], [71.72,71.94,.184], [71.94,72.03,.091], [72.03,72.13,0.3650512820512479],[72.13,72.55,2.899615384615424], [72.55,S.RESCUE_PUSH_VIEW,1.321*(S.RESCUE_PUSH_VIEW-72.55)/(S.JUMP_START-72.55)],
-    # The final step, liftoff and initial rise all stay at 1x in 10D.
-    # The last .0078 authored seconds of the wind-up last 1.30s at 0.6%; F40 cuts to 1x.
-    [S.RESCUE_PUSH_VIEW,S.RESCUE_FLOAT_CUT,S.RESCUE_FLOAT_CUT-S.RESCUE_PUSH_VIEW],
+    # Find R2, see the scoop take the weight, then decide. One subjective view.
+    [66.98,68.00,1.77], [68.02,68.76,1.00], [68.76,69.20,.62], [69.20,70.74,2.27],
+    # Give the hand time to signal intent; don't bog down the push or exit.
+    [70.94,71.162,.55], [71.162,71.265,.43], [71.265,71.374,.28],
+    [71.374,71.53,.26], [71.53,71.83,.40], [71.83,72.03,.21], [72.03,72.087,.18],
+    # Establish the salvage on the pavement, then finish its lift in the same fixed shot.
+    [72.087,72.132,.38], [72.132,72.181,.44], [72.181,72.218,.38], [72.218,72.289,.50],
+    # Four distinct failures close up the gaps. Let the sustained flame read
+    # over the next step, not as another spark. Keep the authored F/X dates.
+    [72.289,72.313,.320], [72.313,72.401,.733], [72.401,72.467,.595], [72.467,72.516,.487],
+    [72.516,72.551,.403], [72.551,72.620,.360], [72.620,72.698,.580], [72.698,72.837,.522],
+    # The edit gets faster through the sprint. Preserve foot/prop phase and
+    # the physical path; the final push and rise still play in source time.
+    [72.837,73.735,.600], [73.735,75.19,.700], [75.19,S.RESCUE_PUSH_VIEW,.360],
     [S.RESCUE_FLOAT_CUT,S.RESCUE_SWING_CUT,S.RESCUE_FLOAT_SECONDS],
-    [77.70,79.39,2.31], [80.52,82.84,3.25], [87.94,88.78,1.37],
+    # Swing and the initial hit stay at 1x. More time only after the hit to
+    # see the rebound, jaw opening, and then the body begin to peel away.
+    [76.63,76.790,.240], [76.790,77.05,.620], [77.05,77.22,.390], [77.22,77.288,.121],
+    [77.288,S.CRATE_LAND,.18], [S.CRATE_LAND,77.70,.53], [77.70,77.878,.33],
+    [77.878,78.42,.87],
+    # The failed lift, the electrical fault and the final dark gap are distinct
+    # beats. A live pose continues while Sera waits for a reply that won't come.
+    [78.42,78.818,.63], [78.818,79.145,.60], [79.145,79.60,.69], [79.60,80.169,.88],
+    [80.169,80.47,.63], [80.47,80.70,.41], [80.70,81.38,1.20], [81.38,82.25,1.25], [82.25,82.84,.58],
+    [87.94,88.78,1.37],
     # Guard, collector's decision, exit, decaying offscreen vibration.
     [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
     # Four seconds alone. Do not compress the release or the walk back.
