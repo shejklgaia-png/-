@@ -4523,7 +4523,7 @@ func _layout_equipment_controls() -> void:
             for key in ["normal_style", "selected_style"]:
                 var style: StyleBoxFlat = customize_equipment_rows[slot][key]
                 style.content_margin_left = margin
-                style.content_margin_right = 108.0 if on_stand else 64.0
+                style.content_margin_right = 64.0
             button.add_theme_font_size_override("font_size", 18 if on_stand and not single else 22)
             button.visible = not on_stand or (is_instance_valid(sera_display_rig) and (
                 sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty())
@@ -4536,11 +4536,11 @@ func _layout_equipment_controls() -> void:
             button.size = Vector2(maxf(68.0, customize_right_panel.size.x - 18.0),
                 maxf(37.0, row_pitch - 5.0))
         var expand: Button = customize_equipment_rows[slot]["expand"]
-        var expand_side: float = clampf(button.size.y - 14.0, 32.0, 88.0 if on_stand else 48.0)
+        var expand_side: float = clampf(button.size.y - 14.0, 32.0, 48.0)
         expand.size = Vector2(expand_side, expand_side)
         expand.position = Vector2(button.size.x - expand_side - 9.0,
             floorf((button.size.y - expand_side) * 0.5))
-        var tile_side: float = clampf(floorf(expand_side * 0.18), 5.0, 16.0 if on_stand else 8.0)
+        var tile_side: float = clampf(floorf(expand_side * 0.18), 5.0, 8.0)
         var tile_gap: float = 4.0
         var grid_start: float = floorf(
             (expand_side - tile_side * 2.0 - tile_gap) * 0.5)
@@ -4569,7 +4569,7 @@ func _layout_hand_row(slot: String, single: bool) -> void:
         x += (-1.0 if slot == "weapon_r" else 1.0) * (width * 0.5 + 6.0 * scale_px)
     # Panel has no clipping. Its children follow the panel's visibility
     # and remain under the picker even when placed below the body list.
-    button.position = Vector2(x, area.end.y) - customize_right_panel.position
+    button.position = Vector2(x, area.end.y + _rack_gap(hud.size)) - customize_right_panel.position
     button.size = Vector2(width, _hand_row_height(hud.size))
     tag.size = Vector2(110 if single else 28, button.size.y)
     tag.position = Vector2(button.size.x * 0.5 - 36.0 if single else 16.0, 0)
@@ -7067,8 +7067,18 @@ func _customize_square_menu_rect(view: Vector2) -> Rect2:
         Vector2(view.x * 0.435, view.y * 0.615))
 
 
+func _rack_gap(view: Vector2) -> float:
+    return 16.0 * minf(view.x / 720.0, view.y / 1280.0)
+
+
 func _hand_row_height(view: Vector2) -> float:
-    return clampf(view.y * 0.105, 100.0, 164.0)
+    # Five body rows and one shared hand row, with the body panel's
+    # 9 + 8 padding and 5 px of spacing per body row.
+    var count := BODY_SLOTS.size()
+    var unit := minf(view.x / 720.0, view.y / 1280.0)
+    var row_space := view.y * (1.0 - 0.282) - maxf(16.0, view.x * 0.04)
+    row_space -= NexusWeaponRack.ROW_HEIGHT * unit + 2.0 * _rack_gap(view)
+    return maxf(37.0, (row_space - 17.0 - 5.0 * count) / (count + 1.0))
 
 
 func _weapon_area(view: Vector2) -> Rect2:
@@ -7076,12 +7086,12 @@ func _weapon_area(view: Vector2) -> Rect2:
     var unit := minf(view.x / 720.0, view.y / 1280.0)
     var buttons_end := view.y - maxf(16.0, view.x * 0.04)
     var height := NexusWeaponRack.ROW_HEIGHT * unit
-    return Rect2(0, buttons_end - _hand_row_height(view) - height, view.x, height)
+    return Rect2(0, buttons_end - _hand_row_height(view) - _rack_gap(view) - height, view.x, height)
 
 
 func _customize_tall_menu_rect(view: Vector2) -> Rect2:
     var top := view.y * 0.282
-    var bottom := _weapon_area(view).position.y if customize_display_mode == 0 else view.y * 0.897
+    var bottom := _weapon_area(view).position.y - _rack_gap(view) if customize_display_mode == 0 else view.y * 0.897
     return Rect2(view.x * 0.510, top, view.x * 0.455, bottom - top)
 
 
