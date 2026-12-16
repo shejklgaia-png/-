@@ -503,7 +503,9 @@ func _ready() -> void:
     _restore_embedded_side_kicks()
     _merge_bird_animation_tracks()
     _initialize_equipment_display()
-    _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self)
+    # Use the author's Standard melee1/Melee2/Melee3 chain and pre-experiment recovery
+    # from animations; retain overrides only for the approved branch attacks.
+    _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self, false)
     for uid in bones:
         var bone:Node3D=bones[uid]
         _normal_sword_nodes[str(bone.name)]=bone
