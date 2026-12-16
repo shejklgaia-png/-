@@ -1,4 +1,6 @@
 extends CanvasLayer
+const LOAD_TIMEOUT_MS: int = 60000
+const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
 ## Combat/Training -> NEXUS. Root-owned black cover survives the old
 ## CompletedBattleFrame and the new CompletedFrame SubViewport.
 const FADE_OUT_SECONDS: float = 0.55
@@ -31,12 +33,19 @@ func run(source: Node3D, scene_path: String) -> void:
         await RenderingServer.frame_post_draw
     else:
         await tree.process_frame
-    var request := ResourceLoader.load_threaded_request(scene_path, "PackedScene")
+    var request: Error = OK
+    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
+    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if request != OK:
         await _recover("Combat return load request failed: %d" % request)
         return
+    var deadline_ms := Time.get_ticks_msec() + LOAD_TIMEOUT_MS
     var status := ResourceLoader.load_threaded_get_status(scene_path)
     while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+        if Time.get_ticks_msec() >= deadline_ms:
+            await _recover("NEXUS scene resource load timed out")
+            return
         await tree.process_frame
         status = ResourceLoader.load_threaded_get_status(scene_path)
     if status != ResourceLoader.THREAD_LOAD_LOADED:
@@ -53,12 +62,14 @@ func run(source: Node3D, scene_path: String) -> void:
     await tree.scene_changed
     var world := tree.current_scene.get_node_or_null(NEXUS_WORLD_PATH)
     # scene_changed alone does not mean the budgeted NEXUS world is ready.
+    deadline_ms = Time.get_ticks_msec() + LOAD_TIMEOUT_MS
     while is_instance_valid(world) and not bool(world.get_meta("sera_nexus_boot_complete", false)):
+        if world.get_script() == null or Time.get_ticks_msec() >= deadline_ms:
+            break
         await tree.process_frame
-    if not is_instance_valid(world):
-        push_error("Combat return: NEXUS world missing")
-    # Deferred placement, HUD and compositor receive the same two-frame
-    # settling interval as the established NEXUS entry transition.
+    if not is_instance_valid(world) or not bool(world.get_meta("sera_nexus_boot_complete", false)):
+        await _recover_after_scene_change()
+        return
     await tree.process_frame
     await tree.process_frame
     if RenderingServer.render_loop_enabled:
@@ -77,6 +88,20 @@ func _reveal() -> void:
     fade.tween_property(_cover, "modulate:a", 0.0, FADE_IN_SECONDS
         ).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     await fade.finished
+
+# The previous scene is already gone; return to a working menu instead of
+# leaving a permanent loading overlay above a partially constructed world.
+func _recover_after_scene_change() -> void:
+    push_error("NEXUS: world did not finish startup")
+    var tree := get_tree()
+    SeraSave.requested_nexus_target = ""
+    if tree.change_scene_to_file(RECOVERY_SCENE) == OK:
+        await tree.scene_changed
+        var message := tree.current_scene.get("status") as Label
+        if message != null:
+            message.text = "NEXUSの読み込みに失敗しました。再入場してください。"
+    queue_free()
+
 
 func _recover(message: String) -> void:
     push_error(message)

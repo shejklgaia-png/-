@@ -1,4 +1,6 @@
 extends CanvasLayer
+const LOAD_TIMEOUT_MS: int = 60000
+const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
 ## Root-window overlay survives removal of the BASE completed-frame viewport.
 const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
 const TARGET_SECONDS := 4.0
@@ -75,13 +77,23 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     await tree.process_frame
     await tree.process_frame
     if warming_room:
-        await NexusR6Interior.finish_prefetch(tree)
-    var request := ResourceLoader.load_threaded_request(scene_path, "PackedScene")
+        var room_ready: bool = await NexusR6Interior.finish_prefetch(tree, Time.get_ticks_msec() + LOAD_TIMEOUT_MS)
+        if not room_ready:
+            await _recover("NEXUS interior prefetch timed out")
+            return
+    var request: Error = OK
+    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
+    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if request != OK:
         await _recover("NEXUS threaded load request failed: %d" % request)
         return
+    var deadline_ms := Time.get_ticks_msec() + LOAD_TIMEOUT_MS
     var status := ResourceLoader.load_threaded_get_status(scene_path)
     while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+        if Time.get_ticks_msec() >= deadline_ms:
+            await _recover("NEXUS scene resource load timed out")
+            return
         await tree.process_frame
         status = ResourceLoader.load_threaded_get_status(scene_path)
     if status != ResourceLoader.THREAD_LOAD_LOADED:
@@ -105,8 +117,14 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     # The world can now build over several frames under this opaque cover.
     # Do not reveal until construction and deferred placement have completed.
     var world := tree.current_scene.get_node_or_null("CompletedFrameContainer/CompletedFrame/CommandNexusWorld")
+    deadline_ms = Time.get_ticks_msec() + LOAD_TIMEOUT_MS
     while is_instance_valid(world) and not bool(world.get_meta("sera_nexus_boot_complete", false)):
+        if world.get_script() == null or Time.get_ticks_msec() >= deadline_ms:
+            break
         await tree.process_frame
+    if not is_instance_valid(world) or not bool(world.get_meta("sera_nexus_boot_complete", false)):
+        await _recover_after_scene_change()
+        return
     await tree.process_frame
     await tree.process_frame
     var elapsed := float(Time.get_ticks_msec() - _started_ms) / 1000.0
@@ -206,6 +224,20 @@ func _begin_bgm_fade() -> void:
 func _set_bgm_gain(gain: float) -> void:
     if is_instance_valid(_music):
         _music.volume_db = linear_to_db(maxf(gain, 0.0001))
+
+# The previous scene is already gone; return to a working menu instead of
+# leaving a permanent loading overlay above a partially constructed world.
+func _recover_after_scene_change() -> void:
+    push_error("NEXUS: world did not finish startup")
+    var tree := get_tree()
+    SeraSave.requested_nexus_target = ""
+    if tree.change_scene_to_file(RECOVERY_SCENE) == OK:
+        await tree.scene_changed
+        var message := tree.current_scene.get("status") as Label
+        if message != null:
+            message.text = "NEXUSの読み込みに失敗しました。再入場してください。"
+    queue_free()
+
 
 func _recover(message: String) -> void:
     if _bgm_fade != null and _bgm_fade.is_valid():
