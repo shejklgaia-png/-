@@ -340,6 +340,15 @@ func refresh_r24_motion() -> void:
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
+    var seat := _base_neck_seat_y(head_set, torso_set)
+    if head_set != "ARIA" or torso_set == "R07":
+        return seat
+    # Recess the complete H07 assembly, not the shared Head pivot.
+    # R07's fitted collar already covers the stem; S04 has a raised deck.
+    return seat - (0.012 if torso_set == ModularArmor.S04 else 0.024)
+
+
+func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
     if head_set == "D":
         return float(IRIS_SEAT_Y.get(torso_set, 0.0))
     if head_set == ModularArmor.S04 and torso_set == "R07":
