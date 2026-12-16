@@ -123,11 +123,12 @@ func _read_slot(slot: int) -> Dictionary:
 func _sanitize_equipment(candidate: Variant, legacy: bool = false) -> Dictionary:
     var clean: Dictionary = {}
     for part in EQUIPMENT_SLOTS:
-        var set_id: String = "A"
+        var fallback: String = PrototypeCatalog.default_rig_set(part)
+        var set_id: String = fallback
         if candidate is Dictionary:
-            set_id = str(candidate.get(part, "A")).strip_edges().to_upper()
-        if set_id.is_empty() or set_id.length() > 4:
-            set_id = "A"
+            set_id = str(candidate.get(part, fallback)).strip_edges().to_upper()
+        if set_id.length() > 4:
+            set_id = fallback
         clean[part] = PrototypeCatalog.live_rig_set(part, set_id)
     # v1 (v191/v192): D=bird; C/FEET C=standard legs.
     # v2 (v193+): C=bird, D=standard legs. Never remap v2 values.
@@ -191,6 +192,8 @@ func _issue_inventory(data: Dictionary, blueprints: Array, key: String) -> void:
         data.get("craft_serials", {}), items)
     for raw_id in blueprints:
         var id: String = str(raw_id)
+        if PrototypeCatalog.is_retired(id):
+            continue
         if saved is Dictionary and bool(saved.get(id, false)):
             issued[id] = true
             continue
@@ -271,7 +274,7 @@ func _new_document(slot: int) -> Dictionary:
     var now: String = _timestamp()
     var gear: Dictionary = {}
     for part in EQUIPMENT_SLOTS:
-        gear[part] = PrototypeCatalog.live_rig_set(part, "A")
+        gear[part] = PrototypeCatalog.default_rig_set(part)
     var document: Dictionary = {
         "schema_version": SCHEMA_VERSION, "slot": slot,
         "created_at": now, "updated_at": now, "training_seconds": 0.0,
@@ -543,9 +546,11 @@ func get_equipped_prototype(slot: String) -> String:
     var chosen: Dictionary = _sanitize_crafted_selection(
         active_data.get("equipped_crafted", {}), get_owned_prototypes())
     var uid: String = str(chosen.get(slot, ""))
-    if PrototypeCatalog.is_retired(uid.get_slice("-", 0)):
+    # Keep retired UID links and their affixes in the archived document, but
+    # never expose them as the equipped item on the replacement rig model.
+    if uid.is_empty() or PrototypeCatalog.is_retired(uid.get_slice("-", 0)):
         return ""
-    var set_id: String = str(PrototypeCatalog.spec(uid.get_slice("-", 0)).get("rig_set", "A"))
+    var set_id: String = str(PrototypeCatalog.spec(uid.get_slice("-", 0)).get("rig_set", ""))
     return uid if HandRules.can_equip(working_equipment, slot, set_id) else ""
 
 func craft_prototype(blueprint: String) -> String:
@@ -697,7 +702,7 @@ func record_defensive_impact(guarded: bool) -> void:
 
 func update_working_equipment(part: String, set_id: String) -> void:
     if EQUIPMENT_SLOTS.has(part):
-        working_equipment[part] = set_id
+        working_equipment[part] = PrototypeCatalog.live_rig_set(part, set_id)
 
 func record_training_time(delta: float) -> void:
     if active_slot == 0 or delta <= 0.0:

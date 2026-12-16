@@ -5,6 +5,7 @@ extends RefCounted
 ## v204: B and D are heavy legs; ordinary RUN reuses the BOOST pose as SLIDE.
 ## Other trial stats remain unchanged; no animation or mesh is replaced.
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const BODY_SLOTS = ["head", "torso", "arms", "legs", "booster"]
 const PROFILES = {
     "head": {
@@ -134,6 +135,12 @@ static func weight_class_for(percent: float) -> String:
         return "heavy"
     return "medium"
 
+# White deliberately inherits the standard A profile. Resolve a retired
+# body key before lookup so a loaded B part cannot retain its heavy stats.
+static func _model_for_stats(selected: Dictionary, slot: String) -> String:
+    var model := HandRules.effective(selected, slot)
+    return PrototypeCatalog.live_rig_set(slot, model) if PrototypeCatalog.WHITE_BODY_SLOTS.has(slot) else model
+
 static func weight_percent_for(selected: Dictionary) -> float:
     var total: float = 0.0
     for slot in WEIGHT_SHARES:
@@ -142,7 +149,7 @@ static func weight_percent_for(selected: Dictionary) -> float:
                 not HandRules.left_hand_available(selected) or
                 HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))):
             continue
-        var set_id: String = HandRules.effective(selected, slot)
+        var set_id: String = _model_for_stats(selected, slot)
         if slot == "weapon_r" and set_id == HandRules.UNAVAILABLE:
             continue
         var profiles: Dictionary = PROFILES[slot]
@@ -169,7 +176,7 @@ static func build(selected: Dictionary) -> Dictionary:
             stats["charge_damage"] = 0
             stats["charge_break"] = 0
             continue
-        var set_id: String = HandRules.effective(selected, slot)
+        var set_id: String = _model_for_stats(selected, slot)
         if slot == "weapon_r" and set_id == HandRules.UNAVAILABLE:
             continue
         var options: Dictionary = PROFILES[slot]

@@ -3310,6 +3310,8 @@ func _render_recovery(preserve_scroll: bool = false) -> void:
         _recovery_button(modal_actions,"目標なし",_recovery_gear_pick.bind(""),false,52.0)
         for code in RecoveryEconomy.GEAR:
             var id: String = str(code)
+            if PrototypeCatalog.is_retired(id):
+                continue
             var selected: bool = id==recovery_gear_goal
             var caption: String = "%s  %s" % [id,PrototypeCatalog.spec(id).get("name",id)]
             _recovery_selected_style(_recovery_button(modal_actions,caption,_recovery_gear_pick.bind(id),selected,52.0),selected)

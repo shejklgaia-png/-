@@ -13,7 +13,10 @@ const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 # Archived identities must remain valid for existing save data and serials.
-const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "B01", "B02", "HBT01", "LBT01", "WRBT01"]
+const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "A01", "A02",
+    "L01", "L02", "B01", "B02", "HBT01", "LBT01", "WRBT01"]
+# White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
+const WHITE_BODY_SLOTS := ["head", "torso", "arms", "legs"]
 const MAX_SERIAL: int = 2147483646
 const PROTOTYPES = {
     "H01": {"name": "標準頭部", "slot": "head",
@@ -203,12 +206,25 @@ static func selectable_order(validation: bool) -> Array:
         return not is_retired(id) and not OWNED_ONLY.has(id))
 
 static func is_retired_set(slot: String, set_id: String) -> bool:
-    return (slot == "head" and set_id in ["A", "B", "C"]) or (
-        slot == "booster" and set_id in ["A", "B"])
+    return (slot == "head" and set_id == "C") or (
+        (WHITE_BODY_SLOTS.has(slot) or slot == "booster") and set_id in ["A", "B"])
+
+static func default_rig_set(slot: String) -> String:
+    if WHITE_BODY_SLOTS.has(slot):
+        return "WHT"
+    return "ARIA" if slot == "booster" else "A"
 
 static func live_rig_set(slot: String, set_id: String) -> String:
-    if is_retired_set(slot, set_id):
-        return "WHT" if slot == "head" else "ARIA"
+    if is_retired_set(slot, set_id) or set_id.is_empty() or (
+            WHITE_BODY_SLOTS.has(slot) and set_id == "NONE"):
+        return default_rig_set(slot)
+    if WHITE_BODY_SLOTS.has(slot):
+        # Unknown or wrong-slot saved keys must not appear in NEXUS records.
+        for id in ORDER:
+            var part: Dictionary = PROTOTYPES[id]
+            if part["slot"] == slot and part["rig_set"] == set_id:
+                return set_id
+        return default_rig_set(slot)
     return set_id
 
 static func is_validation_exclusive(id: String) -> bool:

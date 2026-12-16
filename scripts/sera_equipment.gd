@@ -121,13 +121,17 @@ var bird_grounding_render_y: float = 0.0
 var run_contact_visual_y: float = NAN
 var slide_leg_chains: Dictionary = {}
 
-func setup(target_rig: Node3D) -> void:
+func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     rig = target_rig
     combat_neck_fit_enabled = bool(rig.get_meta("sera_combat_neck_fit", false))
     rig_original_y = rig.position.y
     grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
-        selected[slot] = PrototypeCatalog.live_rig_set(slot, "A")
+        selected[slot] = PrototypeCatalog.default_rig_set(slot)
+        if fixed_opening_look and slot in ["torso", "arms", "legs"]:
+            # The fixed D02 shot/battle rig starts from the original
+            # skeleton, then selects its authored parts through select_part.
+            selected[slot] = "A"
     _collect_original_meshes(rig)
     var data: Dictionary = _read_model()
     # Dynamic calls isolate optional installer failures from subsequent slots.
@@ -140,32 +144,48 @@ func setup(target_rig: Node3D) -> void:
     call("_install_modular_armor")
     # If an optional GLB is unavailable, prefer another installed real part.
     # Do not resurrect retired visual placeholders.
-    for slot in ["head", "booster"]:
+    var fallback_slots: Array = ["head", "booster"] if fixed_opening_look else (
+        ["head", "booster", "torso", "arms", "legs"])
+    for slot in fallback_slots:
         var choices := options_for(slot)
         if slot == "booster":
             # C changes STEP speed to 4x. Never substitute it automatically.
             choices.erase("C")
             choices.erase("D02") # B07 is never an inventory fallback.
+        elif not fixed_opening_look and PrototypeCatalog.WHITE_BODY_SLOTS.has(slot):
+            # Do not substitute a damaged limb or a weapon arm automatically.
+            choices.erase("D02")
+            choices.erase("VSP")
         if not choices.is_empty() and not choices.has(selected[slot]):
             selected[slot] = choices[0]
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
     rig.call("install_heavy_sword", _add_mesh)
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
+    if not fixed_opening_look:
+        # The sole cache temporarily fits each option then restores the
+        # original A bind. A saved WHT-to-WHT selection cannot seat the
+        # installed default, so apply its bind explicitly before loading.
+        for slot in PrototypeCatalog.WHITE_BODY_SLOTS:
+            var set_id := current_for(slot)
+            if ModularArmor.is_modular(set_id) and options_for(slot).has(set_id):
+                rig.call("apply_armor_bind", slot, true, set_id)
+        if _uses_modular_shoulder_mount():
+            rig.call("apply_modular_shoulder_bind", true, current_for("arms"))
+            ModularArmor.set_shoulder_mesh_centers(available, true)
+        _fit_stock_booster_size(ModularArmor.is_modular(current_for("torso")))
     if not bool(rig.get_meta("sera_screening_only", false)):
         call("_restore_saved")
-    # Retired Head A resolves to WHT before the first selection. Switching
-    # between modular heads then skips the family-change bind path, even
-    # though the live skeleton still has the old 130mm Head spacing.
-    # Restore temporary fits (including R07's 90mm lift) before rebinding.
+    # Restore temporary fits (including R07's lift) before binding the
+    # playable head and applying its combat-specific collar fit.
     if combat_neck_fit_enabled:
         attachment_runtime.restore()
         var head_set := current_for("head")
         rig.call("apply_armor_bind", "head", ModularArmor.is_modular(head_set), head_set)
     call("_apply_part_visibility")
-    if combat_neck_fit_enabled:
+    if combat_neck_fit_enabled or not fixed_opening_look:
         refresh_r24_motion()
-    call("_apply_legs_grounding", str(selected.get("legs", "A")))
+    call("_apply_legs_grounding", current_for("legs"))
     for slot in SLOTS:
         print("SERA equipment ", slot, ": ", options_for(slot))
 
@@ -209,7 +229,7 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
     if enabled and not select_part("torso", "C", false):
         return false
     if not enabled:
-        return select_part("torso", "A", false)
+        return select_part("torso", PrototypeCatalog.default_rig_set("torso"), false)
     r24_size = size_pct
     r24_neck = depth_pct
     r24_shoulder_mm = shoulder_mm
@@ -1944,7 +1964,7 @@ func _restore_saved() -> void:
     if archive != null and int(archive.get("active_slot")) > 0:
         var working: Dictionary = archive.call("get_working_equipment")
         for slot in SLOTS:
-            var target := str(working.get(slot, "A"))
+            var target := str(working.get(slot, PrototypeCatalog.default_rig_set(slot)))
             if slot == "booster" and target == "D02" and not _owns_d02_booster():
                 continue
             select_part(slot, target, false)
@@ -1963,7 +1983,8 @@ func _restore_saved() -> void:
         elif legs == "C" or feet == "C":  # v191 C or v192 FEET C = human
             legs = "D"
     for slot in SLOTS:
-        var saved_set: String = str(cfg.get_value("equipment", slot, "A"))
+        var saved_set: String = str(cfg.get_value("equipment", slot,
+            PrototypeCatalog.default_rig_set(slot))).strip_edges().to_upper()
         if slot == "legs":
             saved_set = legs
         if slot == "booster" and saved_set == "D02":

@@ -3404,10 +3404,8 @@ func _sera_display() -> void:
         push_warning("SERA display equipment failed to initialize")
         _capture_sera_silhouette(rig)
         return
-    # Retired Head A resolves to WHT before the saved selection is restored.
-    # A modular-to-modular selection skips the normal family change, leaving
-    # Head on the old A pivot. Bind the exhibit before sampling NEXUS_pose;
-    # the existing attachment pass still owns the R07/WHT lift.
+    # Seat the exhibit head before sampling the shared NEXUS_pose.
+    # The existing attachment pass still owns the R07/WHT lift.
     var head_set: String = rig.call("get_equipment_selection", "head")
     rig.call("apply_armor_bind", "head", SeraRig.ModularArmor.is_modular(head_set), head_set)
     var bones: Dictionary = rig.get("bones")
@@ -5352,7 +5350,7 @@ func _equipped_part_blueprint(slot: String) -> String:
     var uid: String = SeraSave.get_equipped_prototype(slot)
     if not uid.is_empty():
         return uid.get_slice("-", 0)
-    var model: String = "A"
+    var model: String = PrototypeCatalog.default_rig_set(slot)
     if sera_display_rig != null:
         model = str(sera_display_rig.call("get_equipment_selection", slot))
     for candidate in PrototypeCatalog.selectable_order(false):
@@ -6095,7 +6093,7 @@ func _tap_system_control(point: Vector2) -> void:
 func _current_system_equipment() -> Dictionary:
     var gear: Dictionary = {}
     for part in CUSTOMIZE_SLOTS:
-        var selected: String = "A"
+        var selected: String = PrototypeCatalog.default_rig_set(part)
         if sera_display_rig != null:
             selected = str(sera_display_rig.call("get_equipment_selection", part))
         gear[part] = selected
@@ -6106,10 +6104,11 @@ func _apply_system_equipment() -> void:
         return
     var saved: Dictionary = SeraSave.get_working_equipment()
     for part in CUSTOMIZE_SLOTS:
-        var selected: String = str(saved.get(part, "A"))
+        var fallback: String = PrototypeCatalog.default_rig_set(part)
+        var selected: String = PrototypeCatalog.live_rig_set(part, str(saved.get(part, fallback)))
         var options: Array = sera_display_rig.call("get_equipment_options", part)
         if not options.has(selected):
-            selected = "A"
+            selected = fallback
         if HandRules.is_weapon_arm(saved) and part in ["weapon_l", "weapon_r"]:
             # Restore the cached item without treating it as an equip action.
             var handler: RefCounted = sera_display_rig.get("equipment_handler")
@@ -6880,10 +6879,12 @@ func _refresh_archive_records() -> void:
                 + "LAST SAVED  /  " + str(data.get("updated_at", "-")) + "\n\n"
                 + "EQUIPMENT SETS (CURRENT)\n"
                 + "HEAD %s   TORSO %s   LEGS %s\n" % [
-                    str(gear.get("head", "A")), str(gear.get("torso", "A")),
-                    str(gear.get("legs", "A"))]
+                    str(gear.get("head", PrototypeCatalog.default_rig_set("head"))),
+                    str(gear.get("torso", PrototypeCatalog.default_rig_set("torso"))),
+                    str(gear.get("legs", PrototypeCatalog.default_rig_set("legs")))]
                 + "ARMS %s   R-WPN %s   L-WPN %s\n\n" % [
-                    str(gear.get("arms", "A")), str(gear.get("weapon_r", "A")),
+                    str(gear.get("arms", PrototypeCatalog.default_rig_set("arms"))),
+                    str(gear.get("weapon_r", "A")),
                     str(gear.get("weapon_l", "A"))]
                 + "Save changes through SYSTEM.")
 

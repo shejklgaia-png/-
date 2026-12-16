@@ -2,6 +2,7 @@ extends Node3D
 ## SERA equipment authoring viewer. Runs unchanged in Android GL Compatibility
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
 var f1: F1Candidate
 var f1_size: float = 1.20
@@ -143,7 +144,7 @@ func _ready() -> void:
         _post({"type":"SERA_PREVIEW_ERROR","message":"SERA equipment handler missing"})
         return
     for slot in SLOT_ORDER:
-        selected[slot] = "A"
+        selected[slot] = PrototypeCatalog.default_rig_set(slot)
     f1 = handler.call("get_f1_arm_controller") as F1Candidate
     if f1 == null or not f1.valid:
         push_warning("A03 bundled model unavailable; other equipment remains available")
@@ -481,15 +482,17 @@ func _apply_equipment() -> void:
     # One authoritative, non-persistent equip operation per slot. This is
     # the exact game path including Katana two-hand occupancy and leg variants.
     for slot in SLOT_ORDER:
-        var request: String = str(selected.get(slot,"A"))
+        var fallback: String = PrototypeCatalog.default_rig_set(slot)
+        var request: String = PrototypeCatalog.live_rig_set(slot, str(selected.get(slot, fallback)))
         var options: Array = handler.call("options_for",slot)
         if slot == "torso" and candidate:
-            handler.call("select_part",slot,"A",false)
+            handler.call("select_part",slot,fallback,false)
             continue
         if not options.has(request):
-            request="A"
-        handler.call("select_part",slot,request,false)
-        selected[slot]=request
+            request = fallback
+        if not handler.call("select_part",slot,request,false):
+            request = str(handler.call("current_for", slot))
+        selected[slot] = request
     # Sample the NEXUS stand after every equip operation, before mesh size,
     # bounds normalization and camera framing; restores on BODY/ICON switches.
     handler.call("restore_r24_pose_offsets")
