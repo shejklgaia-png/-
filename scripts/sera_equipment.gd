@@ -53,6 +53,9 @@ const BST_MODEL_PATH: String = "res://tools/equipment_intake/bst_s01_r03.glb"
 const BST_SIZE_PERCENT: float = 172.0
 const BST_OFFSET_MM := Vector3(0, 156, 68)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
+const INTEGRATED_THRUSTER_FX = preload("res://scripts/sera_integrated_thrusters.gd")
+var integrated_thrusters := INTEGRATED_THRUSTER_FX.new()
+
 const SAVE_PATH: String = "user://sera_equipment.cfg"
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 # v291: weapon occupation is a SHARED rule for both hands. A future
@@ -186,6 +189,8 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     call("_apply_part_visibility")
     if combat_neck_fit_enabled or not fixed_opening_look:
         refresh_r24_motion()
+    if not bool(rig.get_meta("sera_screening_only", false)):
+        integrated_thrusters.refresh(rig, available, selected)
     call("_apply_legs_grounding", current_for("legs"))
     for slot in SLOTS:
         print("SERA equipment ", slot, ": ", options_for(slot))
@@ -510,6 +515,9 @@ func _sync_s04_link() -> void:
 
 func _fit_modular_back() -> void:
     var booster := current_for("booster")
+    if current_for("torso") == NeonArmor.SET:
+        _fit_neon_back(booster)
+        return
     if booster == "C" and is_instance_valid(bst_anchor):
         attachment_runtime.translate_local(bst_anchor, ModularArmor.BACK_CONTACT - ModularArmor.BST_STANDARD_FACE)
     elif booster in ["A", "B"]:
@@ -518,6 +526,29 @@ func _fit_modular_back() -> void:
             var origin := attachment_runtime.source_position(anchor)
             var face := origin + (ModularArmor.STOCK_BOOSTER_FACE - origin) * anchor.scale.x
             attachment_runtime.translate_local(anchor, ModularArmor.BACK_CONTACT - face)
+
+
+# Rear face of the actual T10 rigid spine is 85–106 mm from Chest in
+# the common mating region. The other modular torso uses the 143 mm seat.
+const NEON_BACK_DELTAS := {
+    "C": Vector3(0, -0.048, -0.102),
+    "ARIA": Vector3(0, -0.025, -0.075),
+    "VSP": Vector3(0, -0.038, -0.081),
+    "R07": Vector3(0, -0.030, -0.046),
+    "D02": Vector3(0, 0, -0.106),
+}
+
+func _fit_neon_back(booster: String) -> void:
+    var anchor := bst_anchor if booster == "C" else (
+        rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D)
+    if anchor == null:
+        return
+    if NEON_BACK_DELTAS.has(booster):
+        attachment_runtime.translate_local(anchor, NEON_BACK_DELTAS[booster])
+    elif booster in ["A", "B"]:
+        var origin := attachment_runtime.source_position(anchor)
+        var face := origin + (ModularArmor.STOCK_BOOSTER_FACE - origin) * anchor.scale.x
+        attachment_runtime.translate_local(anchor, Vector3(0, 0.092, 0.092) - face)
 
 
 func _fit_modular_weapons() -> void:
@@ -570,11 +601,19 @@ func options_for(slot: String) -> Array:
 func current_for(slot: String) -> String:
     return HandRules.effective(selected, slot)
 
+func saved_for(slot: String) -> String:
+    return str(selected.get(slot, PrototypeCatalog.default_rig_set(slot)))
+
 
 # Returns a named occupant when the OTHER hand holds a two-handed
 # weapon. Keep the off-hand's saved selection in the background so it
 # becomes visible again when the two-handed weapon is removed.
 func two_handed_blocker(slot: String) -> Dictionary:
+    if slot == "booster" and HandRules.booster_mount_blocked(selected):
+        var head_blocks := current_for("head") == NeonArmor.SET
+        return {"owner": "head" if head_blocks else "torso",
+            "set": NeonArmor.SET if head_blocks else ModularArmor.S04,
+            "name": "ブースター\n接続不可"}
     if slot != "weapon_l" and slot != "weapon_r":
         return {}
     if HandRules.is_weapon_arm(selected):
@@ -670,6 +709,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         ModularArmor.set_shoulder_mesh_centers(available, fitted_modular_mount)
     _apply_part_visibility()
     refresh_r24_motion()
+    if not bool(rig.get_meta("sera_screening_only", false)):
+        integrated_thrusters.refresh(rig, available, selected)
     if slot == "legs":
         _apply_legs_grounding(set_id)
         rig.call("reset_foot_contacts")
@@ -1703,8 +1744,10 @@ func spawn_step_launch_flare(world_travel: Vector3, lifetime: float) -> void:
     if player_body == null or not (player_body.get_parent() is Node3D):
         return
     var world_parent: Node3D = player_body.get_parent() as Node3D
-    var selected_booster: String = str(selected.get("booster", "A"))
-    var source_flares: Array = back_thruster_effects.get(selected_booster, [])
+    var selected_booster := current_for("booster")
+    var compact := selected_booster == HandRules.UNAVAILABLE
+    var source_flares: Array = integrated_thrusters.emitters if compact else (
+        back_thruster_effects.get(selected_booster, []))
     if source_flares.is_empty():
         return
     var launch_root := Node3D.new()
@@ -1731,11 +1774,12 @@ func spawn_step_launch_flare(world_travel: Vector3, lifetime: float) -> void:
             var frozen_material: ShaderMaterial = source_material.duplicate() as ShaderMaterial
             # Preserve DEPTH_TESTED_EMISSIVE priority and the original shader.
             frozen_material.set_shader_parameter("strength", 1.0)
-            frozen_material.set_shader_parameter("burst", 1.0)
+            frozen_material.set_shader_parameter("burst", 0.0 if compact else 1.0)
             frozen_material.set_shader_parameter("melee_sustain", 0.0)
             frozen.material_override = frozen_material
             launch_root.add_child(frozen)
-            frozen.global_transform = Transform3D(nozzle_basis, source_fx.global_position)
+            var fixed_basis := source_fx.global_basis.orthonormalized() if compact else nozzle_basis
+            frozen.global_transform = Transform3D(fixed_basis, source_fx.global_position)
     if launch_root.get_child_count() == 0:
         launch_root.queue_free()
         return
@@ -1749,7 +1793,8 @@ func update_back_thruster_fx(active: bool, exhaust_world: Vector3,
         left_sector_world: Vector3 = Vector3.ZERO,
         acceleration_burst: bool = false,
         melee_sustain: bool = false) -> void:
-    var selected_booster: String = str(selected.get("booster", "A"))
+    var selected_booster := current_for("booster")
+    integrated_thrusters.update_exhaust(active and selected_booster == HandRules.UNAVAILABLE, delta)
     for set_id in back_thruster_effects.keys():
         for raw_fx in back_thruster_effects[set_id]:
             var fx: Node3D = raw_fx

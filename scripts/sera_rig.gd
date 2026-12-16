@@ -837,6 +837,9 @@ func get_equipment_selection(slot: String) -> String:
     return str(equipment_handler.call("current_for", slot)) if equipment_handler != null else ""
 
 
+func get_equipment_saved_selection(slot: String) -> String:
+    return str(equipment_handler.call("saved_for", slot)) if equipment_handler != null else ""
+
 func get_equipment_two_handed_blocker(slot: String) -> Dictionary:
     return (equipment_handler.call("two_handed_blocker", slot)
         if equipment_handler != null else {})

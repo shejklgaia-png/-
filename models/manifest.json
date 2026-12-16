@@ -13,6 +13,15 @@
     "head_camera_eye": "models/storage/カメラアイ頭部.bbmodel"
   },
   "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
+  "runtime_fixtures": {
+    "compact_integrated_thruster_nozzle": {
+      "authoring": "tools/modeling_studio/sera_compact_thruster_nozzle.json",
+      "runtime": "models/modular/sera_compact_thruster_nozzle.glb",
+      "runtime_sha256": "0c05630eca210330ff07a4dedef08f148893341b8155872260a3052070590b2e",
+      "adapter": "scripts/sera_integrated_thrusters.gd",
+      "equipable": false
+    }
+  },
   "native_parts": {
     "H12": {
       "blueprint": "H12",

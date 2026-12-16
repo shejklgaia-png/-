@@ -238,6 +238,8 @@ var customize_part_mouse_drag: bool = false
 const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
 const NO_GRIP_ICON_PATH := "res://assets/ui/no_grip_05.png"
 var _no_grip_icon: Texture2D
+const NO_BOOSTER_ICON_PATH := "res://assets/ui/no_booster_connection.svg"
+
 const EQUIPMENT_NAME_SIZE := 22
 const HAND_SLOTS = ["weapon_r", "weapon_l"]
 const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
@@ -4550,6 +4552,16 @@ func _create_equipment_controls() -> void:
         }
         if slot == "arms":
             customize_equipment_rows[slot]["badge"] = _add_no_grip_badge(button)
+        if slot == "booster":
+            var badge := TextureRect.new()
+            badge.name = "BoosterConnectionBlocked"
+            badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            badge.texture = load(NO_BOOSTER_ICON_PATH) as Texture2D
+            badge.hide()
+            button.add_child(badge)
+            customize_equipment_rows[slot]["badge"] = badge
         if slot in HAND_SLOTS:
             var tag := Label.new()
             tag.name = "HandSlot"
@@ -4643,6 +4655,10 @@ func _layout_equipment_controls() -> void:
                 grid_start + float(floori(float(tile_index) / 2.0)) * (
                     tile_side + tile_gap))
             tile.size = Vector2(tile_side, tile_side)
+        if slot == "booster":
+            var badge: TextureRect = customize_equipment_rows[slot]["badge"]
+            badge.position = expand.position
+            badge.size = expand.size
         _layout_equipment_name(slot)
 
 
@@ -4724,6 +4740,11 @@ func _refresh_equipment_controls() -> void:
             if badge.texture == null:
                 badge.texture = _load_no_grip_icon()
             badge.visible = badge.texture != null and HandRules.is_weapon_arm({"arms": selected_model})
+        if slot == "booster":
+            var mount_badge: TextureRect = customize_equipment_rows[slot]["badge"]
+            var expand_button: Button = customize_equipment_rows[slot]["expand"]
+            mount_badge.visible = not blocker.is_empty()
+            expand_button.visible = blocker.is_empty()
         if selected_model.is_empty():
             caption.text = "装備読込エラー / " + slot
             _layout_equipment_name(slot)
@@ -4924,6 +4945,9 @@ func _layout_customization_part_picker() -> void:
 
 func _show_customization_part_picker(slot: String) -> void:
     if customize_part_picker == null:
+        return
+    if slot == "booster" and is_instance_valid(sera_display_rig) and not (
+            sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty():
         return
     if slot in ["weapon_l", "weapon_r"] and is_instance_valid(sera_display_rig) and (
             sera_display_rig.call("get_equipment_selection", "arms") == HandRules.VESPA_ARMS):
@@ -5503,8 +5527,10 @@ func _refresh_customization_part_stats(slot: String) -> void:
     if customize_part_stats_panel == null or focused_target != "CUSTOMIZE":
         return
     var blueprint: String = _equipped_part_blueprint(slot)
-    customize_part_stats_name.text = (PrototypeCatalog.equipment_lines(blueprint)
-        if not blueprint.is_empty() else _default_part_name(slot, "A"))
+    var reserved_booster := slot == "booster" and is_instance_valid(sera_display_rig) and not (
+        sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty()
+    customize_part_stats_name.text = ("ブースター\n接続不可" if reserved_booster else (
+        PrototypeCatalog.equipment_lines(blueprint) if not blueprint.is_empty() else _default_part_name(slot, "A")))
     LaboSkin.refresh_name_underline(customize_part_stats_name)
     var rows: Array[Dictionary] = []
     if not blueprint.is_empty():
@@ -5552,6 +5578,9 @@ func _refresh_customization_part_stats(slot: String) -> void:
 
 
 func _equipped_part_blueprint(slot: String) -> String:
+    if slot == "booster" and is_instance_valid(sera_display_rig) and not (
+            sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty():
+        return ""
     var uid: String = SeraSave.get_equipped_prototype(slot)
     if not uid.is_empty():
         return uid.get_slice("-", 0)
@@ -6300,7 +6329,8 @@ func _current_system_equipment() -> Dictionary:
     for part in CUSTOMIZE_SLOTS:
         var selected: String = PrototypeCatalog.default_rig_set(part)
         if sera_display_rig != null:
-            selected = str(sera_display_rig.call("get_equipment_selection", part))
+            selected = str(sera_display_rig.call(
+                "get_equipment_saved_selection" if part == "booster" else "get_equipment_selection", part))
         gear[part] = selected
     return gear
 
@@ -6315,8 +6345,9 @@ func _apply_system_equipment() -> void:
         var options: Array = sera_display_rig.call("get_equipment_options", part)
         if not options.has(selected):
             selected = fallback
-        if HandRules.is_weapon_arm(saved) and part in ["weapon_l", "weapon_r"]:
-            # Restore the cached item without treating it as an equip action.
+        if (HandRules.is_weapon_arm(saved) and part in ["weapon_l", "weapon_r"]) or (
+                part == "booster" and HandRules.booster_mount_blocked(saved)):
+            # Restore cached blocked gear without treating it as an equip action.
             var handler: RefCounted = sera_display_rig.get("equipment_handler")
             handler.call("select_part", part, selected, false)
             SeraSave.update_working_equipment(part, selected)

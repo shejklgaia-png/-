@@ -95,20 +95,21 @@ func _ready() -> void:
     visible = false
 
 static func attach_tube(parent: Node3D, half_width: float, length: float, tint: Color,
-        offset: float) -> ShaderMaterial:
+        offset: float, radial_sides: int = EXHAUST_RADIAL_SIDES,
+        axial_segments: int = EXHAUST_AXIAL_SEGMENTS) -> ShaderMaterial:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     # Generate the 10-sided tube around +Z, keeping the same nominal
     # diameter as the previous square's flat-to-flat width (2*half_width).
     # Adjacent segments share the same circle points, so the mesh has no gaps.
-    for side in range(EXHAUST_RADIAL_SIDES):
-        var start_angle: float = TAU * float(side) / float(EXHAUST_RADIAL_SIDES)
-        var end_angle: float = TAU * float(side + 1) / float(EXHAUST_RADIAL_SIDES)
+    for side in range(radial_sides):
+        var start_angle: float = TAU * float(side) / float(radial_sides)
+        var end_angle: float = TAU * float(side + 1) / float(radial_sides)
         var a := Vector2(cos(start_angle), sin(start_angle)) * half_width
         var b := Vector2(cos(end_angle), sin(end_angle)) * half_width
-        for section in range(EXHAUST_AXIAL_SEGMENTS):
-            var t0: float = float(section) / float(EXHAUST_AXIAL_SEGMENTS)
-            var t1: float = float(section + 1) / float(EXHAUST_AXIAL_SEGMENTS)
+        for section in range(axial_segments):
+            var t0: float = float(section) / float(axial_segments)
+            var t1: float = float(section + 1) / float(axial_segments)
             var z0: float = length * t0
             var z1: float = length * t1
             var vertices := [
