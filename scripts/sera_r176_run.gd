@@ -22,10 +22,11 @@ const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, 
 const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1}
+const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1, "NEON": 1}
 static var data := PackedByteArray()
 var active := false
 var leg_offset := -1
+var active_leg_set := ""
 var floor_bias := 0.0
 var last_angle := INF
 var last_phase := INF
@@ -46,14 +47,13 @@ var anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 func select_legs(legs: String, floor_y: float) -> void:
     # The WAIT grounding cache can vary by loadout. Undo its offset once
     # in the RUN sample, including the endpoint used by the START solver.
-    # S04 shares the stride timing, but its fitted knee and thick boot
-    # require a lower pelvis track before the live contact solver runs.
-    floor_bias = floor_y - (0.18 if legs == "S04" else 0.0)
+    floor_bias = floor_y
     var offset: int = int(SETS.get(legs, -1))
-    if offset == leg_offset:
+    if legs == active_leg_set and offset == leg_offset:
         return
     release()
     leg_offset = offset
+    active_leg_set = legs
     if offset >= 0 and data.is_empty():
         var size: int = Bank.HEADINGS.size() * PHASES * FRAME
         data = Marshalls.base64_to_raw(Bank.DATA).decompress(size, FileAccess.COMPRESSION_DEFLATE)
@@ -154,6 +154,15 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
             rot = (yaw * rot).normalized()
             offset = yaw * offset
         offset.y += floor_bias
+        if active_leg_set == "NEON" or active_leg_set == "S04":
+            # Use the authored forward/rear transition, not a new gait.
+            # The two bind lengths need different pelvis heights. Keeping the
+            # deep forward offset in reverse pinned both S04 boots too long.
+            var turn := smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0)))
+            if active_leg_set == "NEON":
+                offset.y -= lerpf(0.216, 0.158, turn)
+            else:
+                offset.y -= lerpf(0.180, 0.144, turn)
     elif index == TORSO_INDEX:
         rot = (rot * _sample_rotation(CHEST_INDEX * 8)).normalized()
         if reorient:
@@ -191,6 +200,12 @@ func support(side: int, point: Vector3, gap: float, root: Vector3,
         planted[side] = true
     var shift := anchors[side]-point
     shift.y = 0.0
+    if active_leg_set == "NEON" or active_leg_set == "S04":
+        # The fitted leg has a shorter travel envelope. Roll off the support
+        # at toe-off instead of dragging an exhausted anchor along the floor.
+        var separation := 0.018 * smoothstep(0.148, 0.205, shift.length()) * (1.0 - smoothstep(0.004, 0.05, gap))
+        point.y += separation
+        gap += separation
     shift = shift.limit_length(0.17)
     anchors[side] = point+shift
     return point+shift*(1.0-smoothstep(0.005,0.075,gap))

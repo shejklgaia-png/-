@@ -3331,8 +3331,8 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
-    elif get_equipment_selection("legs") == ModularArmor.S04:
-        _ground_s04_action()
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET] or _mixed_fitted_plant():
+        _ground_fitted_action()
     if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
         equipment_handler.call("snap_grounded_sole_to_floor", true)
     if get_equipment_selection("arms") == ModularArmor.S04 and get_equipment_selection("torso") == ModularArmor.S04:
@@ -4293,11 +4293,25 @@ func _clear_s04_chest() -> void:
         var correction := Quaternion(source.normalized(), target.normalized())
         arm.quaternion = (correction * arm.quaternion).normalized()
 
+# Guard and recovery can also be carried by an ordinary lower set after
+# changing the torso or arms. Do not change unmodified rigs, special legs,
+# running, or airborne actions just because a NEON or S04 part was selected.
+func _mixed_fitted_plant() -> bool:
+    if not (guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP, "Wait_Pose"]
+            or current_clip in COMBO_RECOVERY.CLIPS
+            or (current_clip in [STRIKE_3_CLIP, MELEE_APPROACH_CLIP]
+                and get_equipment_selection("weapon_r") in ["A", "AMB"])):
+        return false
+    return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET])
+
+
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
 # the visible rig only, after all equipment overlays and before the next
 # restore_grounding_baseline. Never lower a jumping player to the floor.
-func _ground_s04_action() -> void:
-    if current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or current_clip == "NEXUS_pose":
+func _ground_fitted_action() -> void:
+    if current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or current_clip in ["NEXUS_pose", "NEXUSpose"]:
         return
     var owner_node := get_parent_node_3d()
     if owner_node == null or absf(owner_node.global_position.y) > 0.05 or not bool(equipment_handler.get("grounding_enabled")):
@@ -4305,7 +4319,7 @@ func _ground_s04_action() -> void:
     var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
     if not soles.has("L") or not soles.has("R"):
         return
-    if guard_playback:
+    if guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP]:
         # Bring the higher boot down using the bounded hinge solver. Keep
         # its authored world orientation and let the lower sole own height.
         var high_left := float(soles.L) > float(soles.R)
@@ -4323,12 +4337,16 @@ func _ground_s04_action() -> void:
     var gap := position.y + minf(soles.L, soles.R) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
     if not is_finite(gap):
         return
-    var planted := guard_playback or current_clip == "Wait_Pose" or current_clip in COMBO_RECOVERY.CLIPS
+    var planted := guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP, "Wait_Pose"] \
+        or current_clip in COMBO_RECOVERY.CLIPS
     if current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS:
         planted = _vespa_shift_weight < 0.001
     if planted or gap < 0.0:
         position.y -= gap
-    elif not jump_playback and not step_playback and current_clip not in BOOST_CLIPS:
+    # A mixed standard leg only needs negative sole penetration removed
+    # during the approach and third swing. Its authored lift is untouched.
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET]
+            and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 
 

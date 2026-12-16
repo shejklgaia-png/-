@@ -6,6 +6,21 @@ const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const COAT = preload("res://shaders/sera_neon_armor.gdshader")
 const SET := Profile.SET
 const CHEST := "Waist/Torso/Chest"
+# Chest-local deltas from each existing shoulder bind (right side).
+# Move the socket, not the shell alone: carry upper arm, elbow and hand as one.
+# S04 uses _fit_s04; the R07 collar and NEON's own native bind stay separate.
+const SOCKET_ON_NEON := {
+    "WHT": Vector3(-0.071, 0.004, -0.048),
+    "D02": Vector3(-0.071, 0.004, -0.048),
+    "ARIA": Vector3(-0.069, 0.008, -0.045),
+    "VSP": Vector3(-0.082, 0.007, -0.047),
+}
+const NEON_SOCKET_ON := {
+    "WHT": Vector3(-0.073, 0.003, -0.038),
+    "D02": Vector3(-0.073, 0.003, -0.038),
+    "ARIA": Vector3(-0.024, 0.000, -0.036),
+    "VSP": Vector3(-0.055, 0.001, -0.026),
+}
 const SWORD_CONTACT := Vector3(0.108, -0.045, 0.0)
 const OPTICAL := &"sera_neon_optical_native_tint"
 const COAT_NODE := &"NEON_OpticalColor"
@@ -28,6 +43,12 @@ static func with_aux_axes(bones: Dictionary) -> Dictionary:
 
 
 static func tag_panel(piece: MeshInstance3D, label: String, material: StandardMaterial3D) -> void:
+    # Rigid frame to palm coupling. Extend only the inner rail through the
+    # wrist socket, not the visible armor, hand pivot or equipment anchor.
+    if label in ["arms__Forearm_R__Forearm_R_Frame09_SteelCold",
+            "arms__Forearm_L__Forearm_L_Frame09_SteelCold"]:
+        piece.scale.x = 1.055
+        piece.position.y = -0.009
     if Profile.OPTICAL_PIECES.has(label):
         piece.set_meta(OPTICAL, material.albedo_color)
 
@@ -95,16 +116,20 @@ static func fit_seats(rig: Node3D, runtime: RefCounted, head: String,
         var joint := chest.get_node_or_null("Neck/Head") as Node3D
         if joint != null:
             runtime.call("translate_local", joint, Profile.HEAD_BIND["Head"] - common_head)
+    var delta := Vector3.ZERO
+    if torso == SET:
+        delta = SOCKET_ON_NEON.get(arms, Vector3.ZERO)
+    elif arms == SET:
+        delta = NEON_SOCKET_ON.get(torso, Vector3.ZERO)
     for side: String in ["L", "R"]:
         var key := "Shoulder_" + side
         var shoulder := chest.get_node_or_null(key) as Node3D
         if shoulder == null:
             continue
         var sign_x := -1.0 if side == "L" else 1.0
-        if arms == SET and torso == "ARIA":
-            runtime.call("translate_local", shoulder, Vector3(sign_x * 0.014, -0.002, -0.024))
-        # Preserve all other stock fitting; this one mixed seat was verified.
-        if torso == SET and arms == "R07":
+        if not delta.is_zero_approx():
+            runtime.call("translate_local", shoulder, Vector3(sign_x * delta.x, delta.y, delta.z))
+        elif torso == SET and arms == "R07":
             var desired: Vector3 = Profile.SHOULDER_BIND[key] + Vector3(sign_x * 0.042, 0.018, 0.015)
             runtime.call("translate_local", shoulder, desired - common_shoulders[key])
 

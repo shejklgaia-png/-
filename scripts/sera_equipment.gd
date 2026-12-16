@@ -457,7 +457,11 @@ func _fit_s04(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
-    if arms == ModularArmor.S04 and torso != ModularArmor.S04:
+    if arms == ModularArmor.S04 and torso == NeonArmor.SET:
+        # The narrow NEON shell ends well inside the generic 339 mm seat.
+        # Seat the inner rim, leaving the S04 elbow/wrist links unscaled.
+        _s04_shoulder_shift(chest, 0.205 - 0.39943813, 0.02135871, -0.09945608)
+    elif arms == ModularArmor.S04 and torso != ModularArmor.S04:
         var reach: float = {"WHT":0.277, "D02":0.277, "ARIA":0.305,
                 "VSP":0.286, "R07":0.388}.get(torso, 0.339)
         _s04_shoulder_shift(chest, reach - 0.39943813, 0.01335871, -0.04645608)

@@ -89,7 +89,9 @@ const LEGS := {
     },
     "S04": {
         # Project thigh swing onto the S04 bind plane, then relevel each sole.
-        "stand_offset_y": -0.030066208,
+        # Current S04 sole minimum = -0.0613213 m in the static rig.
+        # At NEXUS display scale 1.35 the pad surface is +0.010 m.
+        "stand_offset_y": 0.09278375,
         "rotations": {
             "Thigh_L": Quaternion(-0.282054287, 0.050486395, -0.079667092, 0.954751097),
             "LowerLeg_L": Quaternion(0.052975191, 0.000000000, 0.000000000, 0.998595829),
