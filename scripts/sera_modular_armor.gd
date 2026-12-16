@@ -241,6 +241,60 @@ static func install(rig: Node3D, register: Callable) -> bool:
     return aria_installed
 
 
+# B07 has its own source so the existing four D02 pieces remain usable if
+# the optional pack is absent. The two GLB markers, not the skin or an FX
+# animation, define the shared film and tutorial origins.
+const D02_BOOSTER_PATH := "res://models/modular/b07_d02.glb"
+const D02_PORTS := ["D02_Nozzle_L", "D02_Nozzle_R"]
+
+# Godot UV origin is at the top left. Cells (0,3) and (1,3) alone carry
+# the two enamels. Keep the contacts, fractured edges and throat unpainted.
+static var _d02_enamel_mask: ImageTexture
+
+static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return null
+    var rear := _load_scene(D02_BOOSTER_PATH)
+    if rear == null:
+        return null
+    var piece := rear.get_node_or_null("booster__Chest__D02_Worn") as MeshInstance3D
+    if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1:
+        rear.free()
+        return null
+    for path in D02_PORTS:
+        if not rear.get_node_or_null(path) is Node3D:
+            rear.free()
+            return null
+    var solid := piece.get_active_material(0) as StandardMaterial3D
+    if solid == null:
+        rear.free()
+        return null
+    rear.name = "BOOSTER_D02"
+    rear.position = BACK_SOCKET
+    if _d02_enamel_mask == null:
+        var mask := Image.create(4, 4, false, Image.FORMAT_L8)
+        mask.fill(Color.BLACK)
+        mask.fill_rect(Rect2i(0, 3, 2, 1), Color.WHITE)
+        _d02_enamel_mask = ImageTexture.create_from_image(mask)
+    piece.set_meta("sera_paint_mask", _d02_enamel_mask)
+    piece.set_meta("sera_wear_id", "B07.D02.housing")
+    piece.set_meta("sera_wear_material", 0)
+    piece.set_meta("sera_wear_age", 1)
+    piece.set_meta("sera_paint_region_id", str(piece.name))
+    piece.set_meta("sera_paint_material_id", "native")
+    piece.set_meta("sera_equipment_slot", "booster")
+    piece.set_meta("sera_equipment_set", "D02")
+    piece.set_meta("sera_graphics_outline_category", "part")
+    piece.material_override = solid
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.visible = false
+    piece.name = "D02_" + str(piece.name)
+    chest.add_child(rear)
+    register.call("D02", "booster", piece)
+    return rear
+
+
 # Keep the handheld variants separate from SOURCES (arm/leg fit IDs).
 # Distances are in the animated Standard Sword / Shield frames.
 # Rear rails touch just beyond the A/B palm. Centre the shorter grip on

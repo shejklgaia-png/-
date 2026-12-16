@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 29,
+  "count": 37,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -908,6 +908,358 @@
         }
       },
       "png_sha256": "6d27f6ba286f0311a1f834415f1de8c30a2fa051bb4ec1d9446b899f5c4c244e"
+    },
+    "H08": {
+      "name": "セラホワイト破損 頭部",
+      "slot": "head",
+      "rig_set": "D02",
+      "source_model": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "png_sha256": "2f2c72065c606e6560f19e417bb26f01f44e33f505cc01f142ac8bf2bc16a719",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "models/modular/white_d02.glb",
+      "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "capture_preset": "assets/ui/sera_icon_presets/H02.json",
+      "capture_preset_sha256": "605a2208fb27a360527e74551b634d6ab16b26889fefad699c6294e050829675",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H08.png",
+          "size": 82,
+          "png_sha256": "cc3f410ccf5ab348bffc19229229076cb67c8fca256b6275094ad986e693a2be",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H08.png",
+          "size": 96,
+          "png_sha256": "e2103b2ab2721dd6493e13f3e7170e5df8dc615bedb7bc7ff17c4523b14700c5",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "T03": {
+      "name": "R24-M2",
+      "slot": "torso",
+      "rig_set": "C",
+      "source_model": "tools/modeling_studio/torso_r24.json",
+      "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+      "png_sha256": "3858f1befa880822fff774e4bbb4f52972b218624fc9f8b78a2b3be82792aef0",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "tools/equipment_intake/r24_model.scn",
+      "native_source_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2",
+      "capture_preset": "assets/ui/sera_icon_presets/T03.json",
+      "capture_preset_sha256": "bb8f2373aa0e2e96b0b2d139563f1291e98f63845f1b085fc2eee8dddb824f77",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T03.png",
+          "size": 82,
+          "png_sha256": "51057e465d586612fdfcb33d529665bc8303c1093956d71c79f33060b437bdda",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+          "native_source_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T03.png",
+          "size": 96,
+          "png_sha256": "6c98f79e2694ab3053306972505a09bd9af8ba2e01c7dd604d7e9a7d3935e32f",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+          "native_source_sha256": "adb12323e5c03ee1d894b78a3eba4ff2f28738aac9bb7448bf8601b5cc1b25d2",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "T06": {
+      "name": "セラホワイト破損 胴体",
+      "slot": "torso",
+      "rig_set": "D02",
+      "source_model": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "png_sha256": "9ce2130636c76d938d460dbbca53fe382c9897a32986b0cbe0980b042e733d6d",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "models/modular/white_d02.glb",
+      "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "capture_preset": "assets/ui/sera_icon_presets/H02.json",
+      "capture_preset_sha256": "605a2208fb27a360527e74551b634d6ab16b26889fefad699c6294e050829675",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T06.png",
+          "size": 82,
+          "png_sha256": "96f000b36ee7d69ad74a82eb46643cba0ecdffb974f527417261133feac2d8d6",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T06.png",
+          "size": 96,
+          "png_sha256": "c302f0f657047f8b0cf1b89c1bc67413c5fdcd24a4a9a9f0983318fef3eb5969",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "A03": {
+      "name": "F1 MECHANICAL R31",
+      "slot": "arms",
+      "rig_set": "C",
+      "source_model": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+      "png_sha256": "b3024261d5e3545884e4b1a631bff2c8f0da291a6276b889083e86ec47e90fe3",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "tools/modeling_studio/f1_mechanical_r31_bilateral.json",
+      "native_source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+      "capture_preset": "assets/ui/sera_icon_presets/A03.json",
+      "capture_preset_sha256": "274d60687ac5a37329d5b9919075decf7ecc5987a5e2ee78cd157089d8c95b66",
+      "preset_frame_fit_factor": 0.814336787742418,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A03.png",
+          "size": 82,
+          "png_sha256": "ade226957497c43a57bfdf5c7873e4688f656722b21473f5e94fa23d3908a815",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+          "native_source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A03.png",
+          "size": 96,
+          "png_sha256": "97acf8e6cb31715a24cb293c49cdeb2a5743e2f2e7fadad92f5da8c41076c80c",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+          "native_source_sha256": "312830c8ab7c49bc60aa11dccf7317b7996e087d172d57dbac486643fc069309",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "A06": {
+      "name": "セラホワイト破損 右腕・左肩残骸",
+      "slot": "arms",
+      "rig_set": "D02",
+      "source_model": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "png_sha256": "0a7f5423fd8dd1c15cfbfe7a207def02be12cc9680229aa126c0759cc0e6fc1c",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "models/modular/white_d02.glb",
+      "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "capture_preset": "assets/ui/sera_icon_presets/H02.json",
+      "capture_preset_sha256": "605a2208fb27a360527e74551b634d6ab16b26889fefad699c6294e050829675",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A06.png",
+          "size": 82,
+          "png_sha256": "306aaacf628bad8a74905fff851a99f9ebdc163aa864cc5aa1ea5c9da6835df4",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A06.png",
+          "size": 96,
+          "png_sha256": "daaa625ee1839c17ea6aefaa8249517e038b5a9b36f516ec5f25c68cc7f901ad",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "L07": {
+      "name": "セラホワイト破損 腰・脚",
+      "slot": "legs",
+      "rig_set": "D02",
+      "source_model": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "png_sha256": "1343320c662541edd41f4cdb91999bbb8de85140936a0bf1516b71c5502fa988",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "models/modular/white_d02.glb",
+      "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "capture_preset": "assets/ui/sera_icon_presets/H02.json",
+      "capture_preset_sha256": "605a2208fb27a360527e74551b634d6ab16b26889fefad699c6294e050829675",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L07.png",
+          "size": 82,
+          "png_sha256": "2720d67e61541ff4c83c34cd138442ea81b398c377c59e42618fc49216d8fb30",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L07.png",
+          "size": 96,
+          "png_sha256": "89870b0f02a74c35227ccb5fc42ee09f0777b75b3580d5a72343af1424c2d769",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "native_source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "B03": {
+      "name": "BST-S01",
+      "slot": "booster",
+      "rig_set": "C",
+      "source_model": "tools/modeling_studio/type_s_booster_r03.json",
+      "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+      "png_sha256": "e120f1709344fa69ec841775d3ff2c93ebf1a131848b44375ff36bbd40306839",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "tools/equipment_intake/bst_s01_r03.glb",
+      "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
+      "capture_preset": "assets/ui/sera_icon_presets/B03.json",
+      "capture_preset_sha256": "2cd386ca0dce226aa5c610f1cd8c280e946d9b1c63b3654b054944a515494d88",
+      "preset_frame_fit_factor": 0.833006360404916,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B03.png",
+          "size": 82,
+          "png_sha256": "1f51047673e5704413c5e1c6e1f5013d5bb9f7eddd8943783e0488cc7b36fc78",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+          "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B03.png",
+          "size": 96,
+          "png_sha256": "043b156d118e3fcea6d304d7e03e2575a6b7db0f55f41fa3800d07cfec6dfa0f",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+          "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
+    },
+    "B07": {
+      "name": "セラホワイト 破損ブースター",
+      "slot": "booster",
+      "rig_set": "D02",
+      "source_model": "models/modular/b07_d02.glb",
+      "source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+      "png_sha256": "85843398bdbdfeb2cfc24b0d97c0f49e796716eb264972096032453f7d1a0983",
+      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+      "native_model": "models/modular/b07_d02.glb",
+      "native_source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+      "capture_preset": "assets/ui/sera_icon_presets/B07.json",
+      "capture_preset_sha256": "f1428a400c649ca9647dae61ae43e8325621d9b21fbf54cd685eabe2bddf56fb",
+      "preset_frame_fit_factor": 1.0,
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B07.png",
+          "size": 82,
+          "png_sha256": "e5a8c8386e6fc53a1720a66a431a1f6cc4397cae8d7ed29d81390d2324221000",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+          "native_source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.25,
+            "convex": 0.75,
+            "seam": 0.75
+          }
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B07.png",
+          "size": 96,
+          "png_sha256": "4cc4eca4c27d15025969624cf723787bef51509f02d8fb5f02184ff6a596cb25",
+          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
+          "source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+          "native_source_sha256": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+          "outline": {
+            "inner": 1.0,
+            "outer": 1.5,
+            "convex": 1.0,
+            "seam": 1.0
+          }
+        }
+      }
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",
