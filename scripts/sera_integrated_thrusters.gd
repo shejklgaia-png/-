@@ -84,7 +84,7 @@ func _at_first_surface(rig: Node3D, available: Dictionary, selected: Dictionary,
         emitter.set_meta("sera_no_view_edges", true)
         mount.add_child(emitter)
         emitter.position = Vector3(0, 0, 0.0242 * nozzle_scale)
-        flames.append(Flame.attach_tube(emitter, 0.014 * nozzle_scale, 0.26 * nozzle_scale,
+        flames.append(Flame.attach_tube(emitter, 0.042 * nozzle_scale, 0.26 * nozzle_scale,
             Color(0.22, 0.65, 1.0, 0.73), 0.0, 8, 4))
         emitter.hide()
         emitters.append(emitter)
