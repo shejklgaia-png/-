@@ -74,8 +74,8 @@ const STRIKE_CLIP: String = "melee1"
 const STRIKE_2_CLIP: String = "Melee2"
 const STRIKE_3_CLIP: String = "Melee3"
 const KATANA_CLIP: String = "Melee_katana"
-# WR03 first sole contact, frame 100 minus the 60-frame opener.
-const KATANA_TOUCHDOWN := 40.0 / 120.0
+# Authored Katana2 final planted key; preserve physical landing.
+const KATANA_TOUCHDOWN := 0.33333
 const KATANA_SECOND_CLIP: String = "Melee_katana2"
 # The tap-to-ready phase lasts exactly 0.2 s before Katana homing starts.
 const KATANA_APPROACH_BLEND_SECONDS: float = 0.20
@@ -678,10 +678,10 @@ func _apply_locomotion_head_lock(delta: float) -> void:
         if proxy_parent != null:
             head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse()*final_basis).get_rotation_quaternion().normalized()
 
-# One-handed chain and both WR03 clips. All combat and target
+# Only the authored three-hit one-handed chain. All combat and target
 # mechanics are unchanged; use the lock point already supplied to this rig.
 func _apply_normal_sword_gaze(delta: float) -> void:
-    var influence: float = 1.0 if current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP] else SwordGaze.weight(current_clip, clip_time)
+    var influence: float = SwordGaze.weight(current_clip, clip_time)
     if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
             or guard_playback or damage_playback or step_playback or jump_playback:
         _sword_gaze_yaw_ready = false
