@@ -3440,7 +3440,10 @@ func _show_overview_rack() -> void:
         return
     _apply_baked_nexus_pose(true)
     _weapon_rack.display(sera_display_rig)
-    _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, 0.0, 4.75))
+    # park_on_floor takes the underside of the feet, not the room origin.
+    # Allow for the raised seams on top of the central deck panel.
+    var deck_y := NexusFloorPanels.PLATE_TOP + 0.01
+    _weapon_rack.park_on_floor(SERA_STAGE_ORIGIN + Vector3(0.0, deck_y, 4.75))
     if _weapon_rack.visible:
         _collect_sera_geometry(_weapon_rack, _rack_selection_groups)
         for piece in _weapon_rack.mounted_pieces():
