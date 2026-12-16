@@ -29,16 +29,22 @@ var _hidden_for_customize: Array[Node3D] = []
 static func begin_prefetch() -> bool:
     if _packed != null or not ResourceLoader.exists(ROOM):
         return false
+    var status := ResourceLoader.load_threaded_get_status(ROOM)
+    if status in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        return true
     return ResourceLoader.load_threaded_request(ROOM, "PackedScene") == OK
 
 
-static func finish_prefetch(tree: SceneTree) -> void:
+static func finish_prefetch(tree: SceneTree, deadline_ms: int) -> bool:
     var status := ResourceLoader.load_threaded_get_status(ROOM)
     while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+        if Time.get_ticks_msec() >= deadline_ms:
+            return false
         await tree.process_frame
         status = ResourceLoader.load_threaded_get_status(ROOM)
     if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
         _packed = ResourceLoader.load_threaded_get(ROOM) as PackedScene
+    return true
 
 
 func _unavailable(reason: String) -> bool:

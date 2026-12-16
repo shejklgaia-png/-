@@ -229,7 +229,8 @@ var customize_picker_mouse: bool = false
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
 const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
-const NO_GRIP_ICON := preload("res://assets/ui/no_grip_05.png")
+const NO_GRIP_ICON_PATH := "res://assets/ui/no_grip_05.png"
+var _no_grip_icon: Texture2D
 const EQUIPMENT_NAME_SIZE := 22
 const HAND_SLOTS = ["weapon_r", "weapon_l"]
 const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
@@ -4510,13 +4511,28 @@ func _create_equipment_controls() -> void:
     _refresh_equipment_controls()
 
 
+func _load_no_grip_icon() -> Texture2D:
+    if _no_grip_icon != null:
+        return _no_grip_icon
+    # GitSync on Android may have the source PNG but no imported .ctex yet.
+    # An optional UI image must never become a scene/script dependency.
+    if FileAccess.file_exists(NO_GRIP_ICON_PATH):
+        var png := FileAccess.get_file_as_bytes(NO_GRIP_ICON_PATH)
+        var image := Image.new()
+        if not png.is_empty() and image.load_png_from_buffer(png) == OK:
+            _no_grip_icon = ImageTexture.create_from_image(image)
+    if _no_grip_icon == null and ResourceLoader.exists(NO_GRIP_ICON_PATH):
+        _no_grip_icon = ResourceLoader.load(NO_GRIP_ICON_PATH, "Texture2D") as Texture2D
+    return _no_grip_icon
+
+
 func _add_no_grip_badge(parent: Control) -> TextureRect:
     var badge := TextureRect.new()
     badge.name = "NoHandheldWeapon"
     badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
     badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    badge.texture = NO_GRIP_ICON
+    badge.texture = _load_no_grip_icon()
     badge.size = Vector2(42, 42)
     badge.position = Vector2(8, 8)
     badge.hide()
@@ -4649,7 +4665,10 @@ func _refresh_equipment_controls() -> void:
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
         if slot == "arms":
-            (customize_equipment_rows[slot]["badge"] as TextureRect).visible = HandRules.is_weapon_arm({"arms": selected_model})
+            var badge: TextureRect = customize_equipment_rows[slot]["badge"]
+            if badge.texture == null:
+                badge.texture = _load_no_grip_icon()
+            badge.visible = badge.texture != null and HandRules.is_weapon_arm({"arms": selected_model})
         if selected_model.is_empty():
             caption.text = "装備読込エラー / " + slot
             _layout_equipment_name(slot)
@@ -4667,7 +4686,11 @@ func _refresh_equipment_controls() -> void:
         else:
             caption.text = _default_part_name(slot, selected_model)
         if slot == "arms" and selected_model == HandRules.VESPA_ARMS:
-            caption.text = caption.text.trim_suffix("（武器腕）")
+            var badge: TextureRect = customize_equipment_rows[slot]["badge"]
+            if badge.visible:
+                caption.text = caption.text.trim_suffix("（武器腕）")
+            else:
+                caption.text = caption.text.trim_suffix("（武器腕）") + "\n武器装備不可"
         _layout_equipment_name(slot)
     _sync_customization_row_selection()
     _refresh_customization_stats()
@@ -5038,7 +5061,9 @@ func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> voi
         art.texture = IconAtlas.equipment_icon(blueprint)
         entry["blueprint"] = blueprint
     var badge: TextureRect = entry["badge"]
-    badge.visible = blueprint == "A07"
+    if blueprint == "A07" and badge.texture == null:
+        badge.texture = _load_no_grip_icon()
+    badge.visible = blueprint == "A07" and badge.texture != null
     caption.text = str(item["name"]).trim_suffix("（武器腕）") if badge.visible else str(item["name"])
     LaboSkin.refresh_name_underline(caption)
     var uid: String = item["uid"]
