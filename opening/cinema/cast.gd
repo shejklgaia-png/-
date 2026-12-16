@@ -35,6 +35,8 @@ static func shade_pose(path:String,at:float)->Basis:
     return Basis(CANOPY.rotation_track_interpolate(key,at-35.))
 
 const SHELTER:Animation=preload("res://opening/cinema/clips/D02_Shelter.tres")
+const SHELTER_EXIT:Animation=preload("res://opening/cinema/clips/D02_ShelterExit.tres")
+const SHELTER_EXIT_START:=14.84
 const DIVE:Animation=preload("res://opening/cinema/clips/D02_Dive.tres")
 const RESOLVE:Animation=preload("res://opening/cinema/clips/D02_Resolve.tres")
 const REFUGE:Animation=preload("res://opening/cinema/clips/D02_Refuge.tres")
@@ -2505,6 +2507,10 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         player.global_transform=Transform3D(Basis(SHELTER.rotation_track_interpolate(1,covered)),SHELTER.position_track_interpolate(0,covered))
         rig.position=Vector3.ZERO
         _play_keys(SHELTER,covered,1.)
+        # Straighten over the original planted feet, without changing the
+        # check from cover, the path past the sheet, or the next reach.
+        if t>=SHELTER_EXIT_START:
+            _play_keys(SHELTER_EXIT,t-SHELTER_EXIT_START,1.)
     # Film only: the owner-edited F36..47 interval is protected, including
     # its hit key. Restore authored rotations through both new handles.
     # Formerly the generic arm correction snapped back at F57, before
