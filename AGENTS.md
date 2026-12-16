@@ -2,6 +2,9 @@
 
 > **Authority:** latest user instructions, latest `main`, `project.godot`, running code, and `models/manifest.json`. Old notes (`docs/history/`) are not current specifications. This file is the small mandatory entrypoint; all prior operative rules were preserved verbatim by section in `docs/agent/`.
 
+## UIの名称表示（恒久ルール）
+- 同じ用途の名称は共通のフォントサイズを使う。装備・武器の種別や文字数による縮小、末尾の省略は行わない。長い名称は表示幅に合わせて改行し、全文が収まる行高を確保する。アイコン・区分表示と重ならない幅で折り返し、下線は最終行の下に置く。
+
 ## モデリング専用の恒久例外（2026-11-25 ユーザー明示許可）
 - モデリングに必要な全動作を許可する。Blenderの起動・モデル制作・専用Actions・レンダリング・成果物回収・画像比較・メッシュ/UV/法線/干渉検査・Godotインポート/描画確認・必要なテストと反復改善を含む。
 - この例外は下記CI/テスト禁止およびBASEの撮影禁止より優先する。ただしモデリングに無関係な既存ゲームのCI/テスト項目・ワークフローには適用しない。専用制作・検査経路を分離する。

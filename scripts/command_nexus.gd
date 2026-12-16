@@ -229,6 +229,7 @@ var customize_picker_mouse: bool = false
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
 const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
+const EQUIPMENT_NAME_SIZE := 22
 const HAND_SLOTS = ["weapon_r", "weapon_l"]
 const CUSTOMIZE_SLOTS = BODY_SLOTS + HAND_SLOTS
 const CUSTOMIZE_SLOT_LABELS = {
@@ -4433,7 +4434,15 @@ func _create_equipment_controls() -> void:
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.clip_contents = true
         button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        var caption := Label.new()
+        caption.name = "EquipmentName"
+        caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        caption.clip_text = true
+        caption.add_theme_font_override("font", button.get_theme_font("font"))
+        caption.add_theme_font_size_override("font_size", EQUIPMENT_NAME_SIZE)
+        button.add_child(caption)
         # Reserve the full right-hand hit area for a distinct thumbnail control.
         # Duplication keeps the shared LABO StyleBox cache untouched.
         var row_normal: StyleBoxFlat = (
@@ -4483,7 +4492,7 @@ func _create_equipment_controls() -> void:
         underline.size = Vector2(0.0, 1.0)
         button.add_child(underline)
         customize_equipment_rows[slot] = {
-            "panel": button, "expand": expand, "underline": underline,
+            "panel": button, "caption": caption, "expand": expand, "underline": underline,
             "normal_style": row_normal, "selected_style": row_active
         }
         if slot in HAND_SLOTS:
@@ -4524,7 +4533,6 @@ func _layout_equipment_controls() -> void:
                 var style: StyleBoxFlat = customize_equipment_rows[slot][key]
                 style.content_margin_left = margin
                 style.content_margin_right = 64.0
-            button.add_theme_font_size_override("font_size", 18 if on_stand and not single else 22)
             button.visible = not on_stand or (is_instance_valid(sera_display_rig) and (
                 sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty())
             if not button.visible:
@@ -4551,7 +4559,7 @@ func _layout_equipment_controls() -> void:
                 grid_start + float(floori(float(tile_index) / 2.0)) * (
                     tile_side + tile_gap))
             tile.size = Vector2(tile_side, tile_side)
-        _layout_equipment_name_underline(slot)
+        _layout_equipment_name(slot)
 
 
 func _layout_hand_row(slot: String, single: bool) -> void:
@@ -4575,22 +4583,31 @@ func _layout_hand_row(slot: String, single: bool) -> void:
     tag.position = Vector2(button.size.x * 0.5 - 36.0 if single else 16.0, 0)
 
 
-func _layout_equipment_name_underline(slot: String) -> void:
+func _layout_equipment_name(slot: String) -> void:
     var button: Button = customize_equipment_rows[slot]["panel"]
     var expand: Button = customize_equipment_rows[slot]["expand"]
     var underline: ColorRect = customize_equipment_rows[slot]["underline"]
-    var font: Font = button.get_theme_font("font")
-    var font_size: int = button.get_theme_font_size("font_size")
+    var caption: Label = customize_equipment_rows[slot]["caption"]
+    var font: Font = caption.get_theme_font("font")
+    var font_size := EQUIPMENT_NAME_SIZE
     var left: float = customize_equipment_rows[slot]["normal_style"].content_margin_left
     var available: float = maxf(0.0, expand.position.x - left - 12.0)
-    underline.visible = font != null and not button.text.is_empty() and (
+    if slot in HAND_SLOTS and customize_display_mode == 0:
+        var tag: Label = customize_equipment_rows[slot]["tag"]
+        if tag.size.x > 28.0:
+            available = minf(available, maxf(0.0, tag.position.x - left - 8.0))
+    caption.position = Vector2(left, 0)
+    caption.size = Vector2(available, button.size.y)
+    underline.visible = font != null and not caption.text.is_empty() and (
         button.modulate == Color.WHITE) and available > 2.0
     if not underline.visible:
         return
+    var lines := maxi(1, caption.get_line_count())
+    var text_height := font.get_height(font_size) * lines + caption.get_theme_constant("line_spacing") * (lines - 1)
     var text_width: float = font.get_string_size(
-        button.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+        caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
     underline.position = Vector2(left,
-        floorf((button.size.y + font.get_height(font_size)) * 0.5) + 2.0)
+        floorf((button.size.y + text_height) * 0.5) + 2.0)
     underline.size = Vector2(minf(text_width, available), 1.0)
 
 
@@ -4599,6 +4616,7 @@ func _refresh_equipment_controls() -> void:
         if not customize_equipment_rows.has(slot):
             continue
         var button: Button = customize_equipment_rows[slot]["panel"]
+        var caption: Label = customize_equipment_rows[slot]["caption"]
         var selected_model: String = ""
         var blocker: Dictionary = {}
         if sera_display_rig != null and not (sera_display_rig.call("get_equipment_options", slot) as Array).is_empty():
@@ -4606,22 +4624,22 @@ func _refresh_equipment_controls() -> void:
             blocker = sera_display_rig.call(
                 "get_equipment_two_handed_blocker", slot)
         if selected_model.is_empty():
-            button.text = "装備読込エラー / " + slot
-            _layout_equipment_name_underline(slot)
+            caption.text = "装備読込エラー / " + slot
+            _layout_equipment_name(slot)
             continue
         if not blocker.is_empty():
-            button.text = str(blocker.get("name", "TWO-HANDED"))
+            caption.text = str(blocker.get("name", "TWO-HANDED"))
             button.modulate = Color(0.52, 0.57, 0.61, 1.0)
-            _layout_equipment_name_underline(slot)
+            _layout_equipment_name(slot)
             continue
         button.modulate = Color.WHITE
         var uid: String = SeraSave.get_equipped_prototype(slot)
         if not uid.is_empty():
             var blueprint: String = uid.get_slice("-", 0)
-            button.text = str(PrototypeCatalog.spec(blueprint).get("name", blueprint))
+            caption.text = str(PrototypeCatalog.spec(blueprint).get("name", blueprint))
         else:
-            button.text = _default_part_name(slot, selected_model)
-        _layout_equipment_name_underline(slot)
+            caption.text = _default_part_name(slot, selected_model)
+        _layout_equipment_name(slot)
     _sync_customization_row_selection()
     _refresh_customization_stats()
     if focused_target == "CUSTOMIZE" and not in_transition:
@@ -4640,7 +4658,8 @@ func _sync_customization_row_selection() -> void:
             slot == customize_part_preview_slot and button.modulate == Color.WHITE)
         button.add_theme_stylebox_override("normal",
             entry["selected_style"] if selected else entry["normal_style"])
-        button.add_theme_color_override("font_color",
+        var caption: Label = entry["caption"]
+        caption.add_theme_color_override("font_color",
             Color("#f3fcff") if selected else Color("#e2eef2"))
         var expand: Button = entry["expand"] as Button
         expand.add_theme_stylebox_override("normal",
