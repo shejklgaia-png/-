@@ -2,6 +2,7 @@ extends RefCounted
 ## Rigid White R9 / ARIA R8 / VESPA R10 armor, converted into Standard bone-local
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const S04 := "S04"
 const ARIA_HEAD_PITCH_DEG := -10.0
 const S04_ARM_BIND := {
@@ -26,6 +27,7 @@ const S04_SHOULDER_BIND := {
     "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
 }
 const SOURCES := {
+    NeonArmor.SET: "res://models/modular/neon_r13.glb",
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
@@ -34,6 +36,7 @@ const SOURCES := {
     "R07": "res://models/modular/r07_fit_split.glb",
 }
 const REQUIRED := {
+    NeonArmor.SET: ["head", "torso", "arms", "legs"],
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
@@ -103,6 +106,8 @@ static func is_modular(set_id: String) -> bool:
 
 static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> void:
     for set_id in SOURCES:
+        if set_id == NeonArmor.SET:
+            continue # Preserve NEON shoulder mesh origins.
         var parts: Dictionary = available.get(set_id, {})
         for piece: MeshInstance3D in parts.get("arms", []):
             var joint := String(piece.get_parent().name)
@@ -114,7 +119,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms == S04:
+    if arms in [S04, NeonArmor.SET]:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -170,7 +175,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07", S04] and material.emission_enabled and (
+        if set_id in ["VSP", "R07", S04, NeonArmor.SET] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -194,6 +199,8 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
+        if set_id == NeonArmor.SET and bool(rig.get_meta("sera_screening_only", false)):
+            continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
         var screening_source := ""
@@ -203,9 +210,10 @@ static func install(rig: Node3D, register: Callable) -> bool:
         if parts.is_empty():
             push_warning("SERA armor: unavailable " + set_id)
             continue
+        var set_bones := NeonArmor.with_aux_axes(bones) if set_id == NeonArmor.SET else bones
         var all_present := true
         for part: Dictionary in parts:
-            if not bones.has(part["joint"]):
+            if not set_bones.has(part["joint"]):
                 all_present = false
                 break
         if not all_present:
@@ -218,17 +226,20 @@ static func install(rig: Node3D, register: Callable) -> bool:
             rear.position = BACK_SOCKET
             (bones["Chest"] as Node3D).add_child(rear)
         for part: Dictionary in parts:
-            var pivot: Node3D = rear if part["slot"] == "booster" else bones[part["joint"]]
+            var pivot: Node3D = rear if part["slot"] == "booster" else set_bones[part["joint"]]
             var piece := MeshInstance3D.new()
             piece.name = set_id + "_" + part["label"]
             piece.mesh = part["geometry"]
-            piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
+            if set_id != NeonArmor.SET:
+                piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
             if set_id == "ARIA" and part["slot"] == "head" and part["joint"] == "Head":
                 # Fixed H07 visual rest angle on its own pivot; leave Neck
                 # seating, authored head rotation and targeting untouched.
                 piece.rotation.x = deg_to_rad(ARIA_HEAD_PITCH_DEG)
             piece.material_override = part["material"]
-            if set_id in ["VSP", "R07", S04] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id == NeonArmor.SET:
+                NeonArmor.tag_panel(piece, part["label"], part["material"])
+            if set_id in ["VSP", "R07", S04, NeonArmor.SET] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)

@@ -9,6 +9,7 @@ const ConvexGeometry = preload("res://scripts/sera_base_facility_crease_geometry
 const IconConvexInk = preload("res://shaders/sera_icon_capture_convex_ink.gdshader")
 const PixelReconstruction = preload("res://tools/icon_studio/sera_pixel_outline_reconstruction.gd")
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const PIXELS: int = 512
 const SUPERSAMPLE: int = 4
 # Capture-only widths, never applied to live BASE/NEXUS/battle rendering.
@@ -71,7 +72,7 @@ func _run() -> void:
         deg_to_rad(float(degrees.get("y", 0.0))),
         deg_to_rad(float(degrees.get("z", 0.0)))), EULER_ORDER_XYZ)
     var pan_clip := Vector3(float(pan.get("x", 0.0)), float(pan.get("y", 0.0)), 0.0)
-    if Catalog.PROTOTYPES.size() != Catalog.ORDER.size():
+    if Catalog.PROTOTYPES.size() != Catalog.ORDER.size() + Catalog.VALIDATION_EXCLUSIVE_ORDER.size():
         _fail("Equipment blueprint catalog/order mismatch")
         return
     var rig: Node3D = RigScript.new()
@@ -162,7 +163,10 @@ func _run() -> void:
             _fail("Cannot create offline icon profile " + profile_name)
             return
     var count: int = 0
-    for blueprint in Catalog.ORDER:
+    var targets: Array = Catalog.ORDER
+    if "--neon-r13-only" in OS.get_cmdline_user_args():
+        targets = ["H12", "T10", "A10", "L11"]
+    for blueprint in targets:
         var id: String = str(blueprint)
         var spec: Dictionary = Catalog.spec(id)
         var slot: String = str(spec.get("slot", ""))
@@ -175,6 +179,13 @@ func _run() -> void:
             _fail(id + ": real part slot has no meshes: " + slot + "/" + set_id)
             return
 
+        if set_id == NeonArmor.SET:
+            # Sample the actual NEON bind + authored pose, then isolate one
+            # slot. In the general batch restore stock after each new slot.
+            var expected := {"head":"WHT","torso":"WHT","arms":"WHT","legs":"WHT"}
+            for body_slot in expected:
+                handler.call("select_part", body_slot, NeonArmor.SET, false)
+            rig.call("_apply_animation", 0.0)
         var portrait := Node3D.new()
         portrait.name = "Portrait_" + id
         # Identify the cloned real meshes exactly as NEXUS contact targets.
@@ -206,6 +217,9 @@ func _run() -> void:
             part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             part.visible = true
             center_shift.add_child(part)
+            if source.has_meta(NeonArmor.OPTICAL):
+                part.set_meta(NeonArmor.OPTICAL, source.get_meta(NeonArmor.OPTICAL))
+                NeonArmor.refresh_coat(part)
             # Physical corner ribbons come from the *same* authored mesh.
             # The shader filters to sharp, camera-visible convex front/front
             # edges; ordinary seams and silhouettes remain mesh-ID based.
@@ -351,9 +365,13 @@ func _run() -> void:
                 [id, profile_name, target_px, SUPERSAMPLE, mesh_count, painted])
         count += 1
         portrait.queue_free()
+        if set_id == NeonArmor.SET:
+            for body_slot in ["head","torso","arms","legs"]:
+                handler.call("select_part", body_slot, "WHT", false)
+            rig.call("_apply_animation", 0.0)
         await process_frame
-    if count != Catalog.ORDER.size():
-        _fail("Expected all nineteen live model captures")
+    if count != targets.size():
+        _fail("Missing expected live model captures")
         return
     print("SERA_NATIVE_EQUIPMENT_BATCH_PASS count=%d profiles=3 images=%d NEXUS_pose=true approved_preset=true" % [count, count * 3])
     quit(0)

@@ -20,6 +20,7 @@
 |---|---:|---|---|
 | `AFTERIMAGE` | -20 | 残像 | 個別シェーダーの仕様に従う |
 | `NEXUS_SURFACE_EDGES` | -10 | NEXUS室内の非発光ポリゴン角・2pxグレー線 | ON（不透明面に遮蔽） |
+| `PHYSICAL_TINTED_ARMOR` | 0 | ネオン指定外装の色は1透明パス。輪郭は元の不透明ID面 | ON（不透明面に遮蔽） |
 | `SLASH_VOLUME` | 100 | 斬撃ボリューム | OFF（現行演出） |
 | `SLASH_SURFACE` | 105 | 斬撃メイン弧 | OFF（現行演出） |
 | `SLASH_PARTICLES` | 110 | 斬撃微粒子 | OFF（現行演出） |

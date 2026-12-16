@@ -45,6 +45,7 @@ const KICK_PACK = preload("res://assets/sera_kick_clips.gd")
 const VespaPose = preload("res://scripts/sera_vespa_pose.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const NeonProfile = preload("res://scripts/sera_neon_profile.gd")
 const EQUIPMENT_SCRIPT = preload("res://scripts/sera_equipment.gd")
 const OUTLINE_SCRIPT = preload("res://scripts/sera_view_edges.gd")
 const MaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
@@ -858,6 +859,11 @@ var _vespa_exhibit: Dictionary = {}
 
 func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
     var fitted: Dictionary = ModularArmor.SLOT_BIND.get(slot, {})
+    if set_id == NeonProfile.SET:
+        match slot:
+            "torso": fitted = NeonProfile.TORSO_BIND
+            "arms": fitted = NeonProfile.ARMS_BIND
+            "legs": fitted = NeonProfile.LEGS_BIND
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -888,6 +894,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         else ModularArmor.SHOULDER_BIND)
     if arms == ModularArmor.S04:
         mount = ModularArmor.S04_SHOULDER_BIND
+    if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
+        mount = NeonProfile.SHOULDER_BIND
     _set_equipment_bind_positions(mount, fitted)
 
 

@@ -1,4 +1,5 @@
 extends RefCounted
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 ## SERA_PAINT_V1: profile-local paint, never mutate shared source materials.
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 const CHANNELS = ["all", "armor", "mechanism", "lens"]
@@ -121,6 +122,8 @@ static func apply_to_rig(rig: Node3D, only_slot: String = "") -> void:
                     continue
                 seen[mesh.get_instance_id()] = true
                 _apply_mesh(rig, slot, set_id, mesh, settings)
+                if set_id == NeonArmor.SET:
+                    NeonArmor.refresh_coat(mesh)
 
 static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh: MeshInstance3D, settings: Dictionary) -> void:

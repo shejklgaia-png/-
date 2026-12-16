@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 37,
+  "count": 41,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1260,6 +1260,90 @@
           }
         }
       }
+    },
+    "H12": {
+      "name": "ネオン 頭部",
+      "slot": "head",
+      "rig_set": "NEON",
+      "source_model": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H12.png",
+          "size": 82,
+          "png_sha256": "7fc253e3a7a8db27515d005c3c9e94575bbf93d767484e150be4dbf2e6861c72"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H12.png",
+          "size": 96,
+          "png_sha256": "5684c3a221f322a3ca74c7ac788771de151858d99c0143aab640a21d415b1bf5"
+        }
+      },
+      "png_sha256": "811e9fde8e85eef210c23dbec1197783170fff6393615e2b6b767dcb56f7f926"
+    },
+    "T10": {
+      "name": "ネオン 胴体部",
+      "slot": "torso",
+      "rig_set": "NEON",
+      "source_model": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T10.png",
+          "size": 82,
+          "png_sha256": "0dcafc7780ee1bfaff08547577353a8e1f934ae9a1637b04d7e747adfb83597f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T10.png",
+          "size": 96,
+          "png_sha256": "b3fb1cc52aebd16b54ee458e1f1a071db37e27326f5c21ed2a8acdcfd27ec76a"
+        }
+      },
+      "png_sha256": "b5872f17ef7712d5ed9d067f282ef01ba1861e235a1d85db2be78ad5e3dcb933"
+    },
+    "A10": {
+      "name": "ネオン 腕部",
+      "slot": "arms",
+      "rig_set": "NEON",
+      "source_model": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A10.png",
+          "size": 82,
+          "png_sha256": "be72eda104c661a62150f797844ddaa3f6886d670ecd98d8e238dc88dcde1815"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A10.png",
+          "size": 96,
+          "png_sha256": "36cbaf59dd50d4fef01d1625fc94e7739a26d76c0b3b14e17db0fb5023af3747"
+        }
+      },
+      "png_sha256": "a5eb76c38d8e72a8184872fe3de293e89e5dbfd03f8b368205ecee9c0e382b87"
+    },
+    "L11": {
+      "name": "ネオン 脚部",
+      "slot": "legs",
+      "rig_set": "NEON",
+      "source_model": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L11.png",
+          "size": 82,
+          "png_sha256": "82bfadf4a5ce1b61fa3274397e0343b90fe1ce7de685a25c7a4b438ee25ea08a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L11.png",
+          "size": 96,
+          "png_sha256": "0c845910f96ed46e614eebd314c1bf2cfdd7cc5a5424dc1002749cd4a4150a81"
+        }
+      },
+      "png_sha256": "49cb3e352761f71dceefe597b8ce4b3b44966ed78e6e1dd228f0f896d037dad3"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

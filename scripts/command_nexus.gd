@@ -386,6 +386,7 @@ const CUSTOMIZE_RETRACTION_SECONDS: float = 0.26
 const CUSTOMIZE_BOTTOM_GAP_PIXELS: float = 10.0
 const CUSTOMIZE_PREVIEW_ROTATION_SAMPLES: int = 16
 const NexusExhibitPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const NEXUS_POSE_NAMES: Array[String] = ["NEXUS_pose", "NEXUSpose"]
 const CUSTOMIZE_DRAG_FULL_TURN: float = TAU
 
@@ -3472,8 +3473,9 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
         return
     var handler: RefCounted = rig.get("equipment_handler")
     var leg_set: String = rig.call("get_equipment_selection", "legs")
-    # D02 and VESPA have the WHT leg bind and flat sole offset.
-    if leg_set in ["D02", "VSP"]:
+    var neon_legs := leg_set == NeonArmor.SET
+    # D02 and VESPA have the WHT leg bind. NEON follows its own real soles.
+    if leg_set in ["D02", "VSP"] or neon_legs:
         leg_set = "WHT"
     if handler == null or not NexusExhibitPose.LEGS.has(leg_set):
         return
@@ -3499,6 +3501,13 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
+    if neon_legs:
+        NeonArmor.level_exhibit_soles(rig)
+        var soles: Dictionary = handler.call("get_active_foot_heights")
+        if soles.has("L") and soles.has("R"):
+            # DisplayStand is 10mm below the actual stage pad.
+            rig.position.y = 0.01 - rig.scale.y * minf(float(soles["L"]), float(soles["R"]))
+            sera_original_transform.origin.y = rig.position.y
 
 
 func _seat_nexus_neck(rig: Node3D, handler: RefCounted) -> void:

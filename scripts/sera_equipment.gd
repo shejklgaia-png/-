@@ -2,6 +2,7 @@ extends RefCounted
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
 var r07_fit := R07Fit.new()
 # Collar-centre seating calibrated against the actual NEXUS head/torso
@@ -356,8 +357,14 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_modular_back()
     if arms == ModularArmor.S04 or torso == ModularArmor.S04:
         _fit_s04(torso, arms)
+    NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
+        ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
+    if arms == NeonArmor.SET:
+        var right := current_for("weapon_r")
+        NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
+            right != "K" or is_katana_drawn()), not empty_hands and right == "GS")
     hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
         current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
 
@@ -544,6 +551,8 @@ func _fit_modular_weapons() -> void:
         var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
             grip_target = Vector3(0.139, -0.002, -0.009)
+        if arms == NeonArmor.SET and current_for("weapon_r") != "K":
+            grip_target = NeonArmor.SWORD_CONTACT
         attachment_runtime.translate_local(held_root, grip_target - grip_before_attachments)
 
 
@@ -647,13 +656,16 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         set_id == ModularArmor.S04 or current_for("arms") == ModularArmor.S04)
     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
         set_id == ModularArmor.S04 or current_for(slot) == ModularArmor.S04)
-    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or
+    var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
+    var neon_mount_change := neon_change and (slot == "arms" or (
+        slot == "torso" and current_for("arms") == NeonArmor.SET))
+    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or neon_change or
             ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id)):
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
     var previous_modular_mount := _uses_modular_shoulder_mount()
     selected[slot] = set_id
     var fitted_modular_mount := _uses_modular_shoulder_mount()
-    if change_arm_fit or previous_modular_mount != fitted_modular_mount:
+    if change_arm_fit or neon_mount_change or previous_modular_mount != fitted_modular_mount:
         rig.call("apply_modular_shoulder_bind", fitted_modular_mount, current_for("arms"))
         ModularArmor.set_shoulder_mesh_centers(available, fitted_modular_mount)
     _apply_part_visibility()
@@ -677,7 +689,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") == ModularArmor.S04 or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET] or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -698,6 +710,8 @@ func _apply_part_visibility() -> void:
                 # Katana saya on Forearm_L. Two-handed occupancy suppresses
                 # ALL regular opposite-hand meshes, not just the UI option.
                 piece.visible = not reserved and set_id == current_for(slot)
+                if set_id == NeonArmor.SET and piece.visible:
+                    NeonArmor.refresh_coat(piece)
     var mechanical: Dictionary = available.get("AMB", {})
     for shield: MeshInstance3D in mechanical.get("weapon_l", []):
         ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
@@ -802,13 +816,16 @@ func _cache_bind_foot_geometry() -> void:
     flat_sole_offsets.clear()
     var using_modular_legs := false
     var previous_s04 := false
+    var previous_neon := false
     for set_key in available.keys():
         var set_id: String = str(set_key)
         var fitted := ModularArmor.is_modular(set_id)
         var s04 := set_id == ModularArmor.S04
-        if fitted != using_modular_legs or previous_s04 != s04:
+        var neon := set_id == NeonArmor.SET
+        if fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
             rig.call("apply_armor_bind", "legs", fitted, set_id)
             previous_s04 = s04
+            previous_neon = neon
             using_modular_legs = fitted
         var side_meshes: Dictionary = {"L": [], "R": []}
         var side_min: Dictionary = {"L": INF, "R": INF}

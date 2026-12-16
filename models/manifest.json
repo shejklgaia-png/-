@@ -14,6 +14,50 @@
   },
   "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
   "native_parts": {
+    "H12": {
+      "blueprint": "H12",
+      "slot": "head",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "T10": {
+      "blueprint": "T10",
+      "slot": "torso",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "A10": {
+      "blueprint": "A10",
+      "slot": "arms",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "L11": {
+      "blueprint": "L11",
+      "slot": "legs",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
     "H11": {
       "blueprint": "H11",
       "slot": "head",
