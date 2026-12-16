@@ -16,6 +16,44 @@ const SHAPES := {
     "DEPLOYMENT": ["Kiosk/Housing"]
 }
 
+# Only the portal and movable leaves use this variant of the R6 atlas
+# shader. Keep the original baked lighting, trim, LAUNCH / BAY and bolts.
+const GATE_SURFACE := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled;
+uniform sampler2D albedo_image : source_color, filter_linear_mipmap, repeat_enable;
+uniform float brightness = 1.0;
+void fragment() {
+    vec2 px = UV * 2048.0;
+    vec2 sample_uv = UV;
+    // Centre the original DEPLOYMENT lettering inside its frame.
+    if (px.x > 1545.0 && px.x < 2021.0 && px.y > 9.0 && px.y < 87.0) {
+        sample_uv.x = clamp(px.x + 38.0, 1629.0, 2029.0) / 2048.0;
+    }
+    vec3 paint = texture(albedo_image, sample_uv).rgb;
+    float aa = max(1.0, fwidth(px.y) * 0.55);
+    float side = px.x < 1280.0 ? -1.0 : 1.0;
+    vec2 local_px = px - vec2(1280.0 + side * 128.0, 539.0);
+    if (abs(local_px.x) < 59.0 && abs(local_px.y) < 60.0) {
+        // Paired outward chevrons travel with the two door leaves.
+        float d = abs(abs(side * local_px.x + abs(local_px.y) * 0.55 - 13.0) - 19.0);
+        float edge = max(d - 8.0, abs(local_px.y) - 46.0);
+        vec3 steel = vec3(0.075, 0.153, 0.214);
+        vec3 amber = vec3(1.0, 0.774, 0.382);
+        if (!OUTPUT_IS_SRGB) {
+            steel = vec3(0.0066, 0.0203, 0.0376);
+            amber = vec3(1.0, 0.561, 0.121);
+        }
+        paint = mix(amber, steel, smoothstep(-aa, aa, edge));
+    }
+    vec3 tint = COLOR.rgb;
+    if (!OUTPUT_IS_SRGB) {
+        tint = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), tint));
+    }
+    ALBEDO = paint * tint * brightness;
+}
+"""
+
 static var _packed: PackedScene
 var root: Node3D
 var load_failure := ""
@@ -83,6 +121,16 @@ func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) ->
     # Reuse the embedded atlas. Only these three meshes carry the six displays.
     # Archive combines the two screens and their housing in a single surface.
     var atlas := surfaces[0].get_shader_parameter("albedo_image") as Texture2D
+    var gate_shader := Shader.new()
+    gate_shader.code = GATE_SURFACE
+    var gate_material := ShaderMaterial.new()
+    gate_material.shader = gate_shader
+    gate_material.set_shader_parameter("albedo_image", atlas)
+    for gate_path in ["Fixed/Portal", "DeploymentSlidingArmor/Left", "DeploymentSlidingArmor/Right"]:
+        var gate_piece := root.get_node_or_null(gate_path) as MeshInstance3D
+        if gate_piece != null:
+            gate_piece.material_override = gate_material
+    surfaces.append(gate_material)
     var playback := MonitorDriver.nexus_playback(atlas)
     for path in ["System/SysDisplay", "Training/TrainDisplay", "Archive/Housing"]:
         var panel := root.get_node_or_null(path) as MeshInstance3D
