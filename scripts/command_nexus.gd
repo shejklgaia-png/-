@@ -90,7 +90,10 @@ var _ambience_active_row: int = 0
 const NexusWeaponRack = preload("res://scripts/sera_nexus_weapon_rack.gd")
 var _weapon_rack := NexusWeaponRack.new()
 var _rack_selection_groups: Array = []
-var _rack_returning := false
+enum RackPhase { IDLE, EXIT, ZOOM, ENTER }
+var _rack_phase := RackPhase.IDLE
+var _rack_elapsed := 0.0
+var _rack_change: Callable
 var _nexus_id_outline: Node
 var _ambience_env: Environment
 var _ambience_lights: Array[Light3D] = []
@@ -1038,6 +1041,7 @@ func _process(delta: float) -> void:
     _advance_nexus_render_tweens(delta)
     if _weapon_rack.visible and not _weapon_rack.top_level:
         _weapon_rack.align_to_area(_weapon_area(get_viewport().get_visible_rect().size))
+    _advance_rack_slide(delta)
     # Recover focus transitions BEFORE touching optional placement UI. If an
     # editor is missing its script, a UI failure must not leave NEXUS consoles
     # permanently blocked behind in_transition.
@@ -8750,6 +8754,8 @@ func _polygon_area(poly: PackedVector2Array) -> float:
 # Raw touch support intentionally does not change the training scene's global
 # Input.emulate_mouse_from_touch=false setting. PC mouse taps also work.
 func _on_android_back() -> void:
+    if _rack_phase != RackPhase.IDLE:
+        return
     if is_instance_valid(nexus_diag_panel) and nexus_diag_panel.visible:
         _set_nexus_diag_visible(false)
         return
@@ -8788,6 +8794,9 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
+    if _rack_phase != RackPhase.IDLE:
+        get_viewport().set_input_as_handled()
+        return
     if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
         if focused_target != "CUSTOMIZE":
             equipment_paint_ui.hide()
@@ -9119,7 +9128,13 @@ func _polygon_bounds(poly: PackedVector2Array) -> Rect2:
 func _select_target(target_name: String) -> void:
     if in_transition or not focus_views.has(target_name):
         return
-    _rack_returning = false
+    if target_name == "CUSTOMIZE":
+        _start_rack_slide(_begin_target_focus.bind(target_name))
+    else:
+        _begin_target_focus(target_name)
+
+
+func _begin_target_focus(target_name: String) -> void:
     focused_target = target_name
     explore_panel.visible = target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
@@ -9223,8 +9238,15 @@ func _focus_arrived(target_name: String) -> void:
         customize_body_rotate_cue.visible = false
 
 func _return_to_overview() -> void:
-    if in_transition or focused_target.is_empty():
+    if in_transition or focused_target.is_empty() or _rack_phase != RackPhase.IDLE:
         return
+    if focused_target == "CUSTOMIZE":
+        _start_rack_slide(_begin_overview_return)
+    else:
+        _begin_overview_return()
+
+
+func _begin_overview_return() -> void:
     if is_instance_valid(camera_angle_editor) and camera_angle_editor.has_method("open_mode") and bool(camera_angle_editor.get("active")):
         camera_angle_editor.call("close_mode")
     if nexus_room_motion != null:
@@ -9250,9 +9272,7 @@ func _return_to_overview() -> void:
         if customize_fullbody_preview_frame != null:
             customize_fullbody_preview_frame.visible = false
         _set_customization_camera_projection(false)
-        _rack_returning = true
         _show_overview_rack()
-        _slide_rack(1.0)
     in_transition = true
     _close_customization_part_picker()
     customize_part_touch_id = -1
@@ -9306,12 +9326,47 @@ func _overview_arrived() -> void:
     outline.set("hide_customize_preview_outline", false)
     _update_projected_silhouettes()
     _flush_selection_pose()
-    outline.show()
+    if _rack_phase == RackPhase.IDLE:
+        outline.show()
     outline.queue_redraw()
 
-func _slide_rack(t: float) -> void:
-    _weapon_rack.slide_with_zoom(t, global_transform * overview_pose,
-        _weapon_area(get_viewport().get_visible_rect().size), _rack_returning)
+func _start_rack_slide(change: Callable) -> void:
+    if _rack_phase != RackPhase.IDLE:
+        return
+    outline.hide()
+    _rack_change = change
+    _rack_elapsed = 0.0
+    _rack_phase = RackPhase.EXIT
+
+
+func _advance_rack_slide(delta: float) -> void:
+    if _rack_phase == RackPhase.IDLE:
+        return
+    if _rack_phase == RackPhase.ZOOM:
+        if in_transition:
+            # Keep both layouts outside the frustum until the camera stops.
+            _weapon_rack.slide_horizontal(3.0)
+            return
+        _rack_phase = RackPhase.ENTER
+        _rack_elapsed = 0.0
+        delta = 0.0
+    _rack_elapsed += delta
+    var t := clampf(_rack_elapsed / 0.16, 0.0, 1.0) if _weapon_rack.visible else 1.0
+    var eased := smoothstep(0.0, 1.0, t)
+    if _rack_phase == RackPhase.EXIT:
+        _weapon_rack.slide_horizontal(eased)
+        if t >= 1.0:
+            _rack_phase = RackPhase.ZOOM
+            var change := _rack_change
+            _rack_change = Callable()
+            change.call()
+            _weapon_rack.slide_horizontal(3.0)
+        return
+    _weapon_rack.slide_horizontal(1.0 - eased)
+    if t >= 1.0:
+        _rack_phase = RackPhase.IDLE
+        if focused_target.is_empty():
+            outline.show()
 
 
 func _move_camera(destination: Transform3D, next_fov: float, arrived: Callable) -> void:
@@ -9334,8 +9389,6 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
-    if focused_target == "CUSTOMIZE":
-        _slide_rack(1.0 - progress if _rack_returning else progress)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:
