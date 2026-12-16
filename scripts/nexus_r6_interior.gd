@@ -3,6 +3,7 @@ extends RefCounted
 ## PackedScene is reusable. Its materials are local to each scene instance.
 const ROOM := "res://assets/nexus/r6/interior.scn"
 const MonitorDriver = preload("res://scripts/sera_monitor_24fps_driver.gd")
+const RenderOrder := preload("res://scripts/render_order_policy.gd")
 const ANCHORS := {
     "SYSTEM": "System", "TRAINING": "Training",
     "DATA ARCHIVE": "Archive", "DEPLOYMENT": "Kiosk"
@@ -58,7 +59,11 @@ static var _packed: PackedScene
 var root: Node3D
 var load_failure := ""
 var _feed_sources: Dictionary = {}
-var _hidden_for_customize: Array[Node3D] = []
+var _training_fade_root: Node3D
+var _training_sources: Array[Node3D] = []
+var _training_fade_meshes: Array[Dictionary] = []
+var _training_resume_visibility: Dictionary = {}
+var _training_fade_progress := 0.0
 
 
 # Start only on actual entry. The shutter and camera can keep animating
@@ -149,6 +154,7 @@ func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) ->
         var layer := root.get_node(path) as Node3D
         layer.transform = compact * layer.transform
     host.add_child(root)
+    _prepare_training_fade()
     materials.append_array(surfaces)
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE"]:
         parts[key] = _world_groups(key)
@@ -195,18 +201,131 @@ func anchor(key: String) -> Node3D:
 
 
 func set_customizing(active: bool) -> void:
-    if active:
-        # The moving display and fan follow Training. Its flexible lead
-        # lives under Feeds so that it can follow placement edits.
-        for part: Node3D in [anchor("TRAINING"), root.get_node_or_null("Feeds/Training")]:
-            if is_instance_valid(part) and part.visible:
-                _hidden_for_customize.append(part)
-                part.hide()
-    else:
-        for part in _hidden_for_customize:
-            if is_instance_valid(part):
-                part.show()
-        _hidden_for_customize.clear()
+    set_training_fade(1.0 if active else 0.0)
+
+
+## True alpha in GL Compatibility. The intact visual sources stay mounted
+## with their transforms, selection faces and atlas materials unmodified.
+## The ID compositor uses source visibility, so do not leave an opaque
+## outline/depth witness on a translucent terminal during the transition.
+func set_training_fade(progress: float) -> void:
+    if not is_instance_valid(_training_fade_root):
+        return
+    var next := clampf(progress, 0.0, 1.0)
+    if next == 0.0:
+        if _training_fade_progress > 0.0:
+            _training_fade_root.hide()
+            for part in _training_resume_visibility.keys():
+                if is_instance_valid(part):
+                    part.visible = _training_resume_visibility[part]
+            _training_resume_visibility.clear()
+        _training_fade_progress = 0.0
+        return
+    if _training_fade_progress == 0.0:
+        for entry in _training_fade_meshes:
+            entry["was_visible"] = entry["source"].is_visible_in_tree()
+        for part in _training_sources:
+            _training_resume_visibility[part] = part.visible
+            part.hide()
+    _training_fade_progress = next
+    _training_fade_root.visible = next < 1.0
+    if not _training_fade_root.visible:
+        return
+    var opacity := 1.0 - smoothstep(0.0, 1.0, next)
+    for entry in _training_fade_meshes:
+        var copy := entry["copy"] as MeshInstance3D
+        var source := entry["source"] as MeshInstance3D
+        copy.visible = bool(entry["was_visible"])
+        if not copy.visible:
+            continue
+        copy.global_transform = source.global_transform
+        if copy.mesh != source.mesh:
+            copy.mesh = source.mesh
+        var opacity_materials: Array = entry["fade"]
+        for material in opacity_materials:
+            if material is ShaderMaterial:
+                material.set_shader_parameter("training_fade_opacity", opacity)
+            elif material is BaseMaterial3D:
+                var tint: Color = material.albedo_color
+                tint.a = opacity
+                material.albedo_color = tint
+
+
+func _prepare_training_fade() -> void:
+    _training_fade_meshes.clear()
+    _training_sources.clear()
+    _training_resume_visibility.clear()
+    _training_fade_progress = 0.0
+    _training_fade_root = Node3D.new()
+    _training_fade_root.name = "TrainingFadeVisuals"
+    _training_fade_root.visible = false
+    _training_fade_root.set_meta("FX_NO_OUTLINE", true)
+    root.add_child(_training_fade_root)
+    var fade_shaders: Dictionary = {}
+    for base: Node3D in [anchor("TRAINING"), root.get_node_or_null("Feeds/Training")]:
+        if not is_instance_valid(base):
+            continue
+        _training_sources.append(base)
+        var meshes: Array[Node] = base.find_children("*", "MeshInstance3D", true, false)
+        if base is MeshInstance3D:
+            meshes.push_front(base)
+        for found in meshes:
+            var source := found as MeshInstance3D
+            if source.mesh == null:
+                continue
+            var copy := MeshInstance3D.new()
+            copy.name = str(source.name) + "Fade"
+            copy.mesh = source.mesh
+            copy.layers = source.layers
+            copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            copy.sorting_offset = source.sorting_offset
+            copy.set_meta("FX_NO_OUTLINE", true)
+            copy.set_meta("sera_no_view_edges", true)
+            var opacity_materials: Array[Material] = []
+            for surface in range(source.mesh.get_surface_count()):
+                var original := source.get_active_material(surface)
+                var fade := _training_material(original, fade_shaders)
+                if fade != null:
+                    copy.set_surface_override_material(surface, fade)
+                    opacity_materials.append(fade)
+            if opacity_materials.is_empty():
+                copy.free()
+                continue
+            _training_fade_root.add_child(copy)
+            _training_fade_meshes.append({"source": source, "copy": copy,
+                "fade": opacity_materials, "was_visible": true})
+
+
+func _training_material(original: Material, fade_shaders: Dictionary) -> Material:
+    if original is ShaderMaterial:
+        var native := original as ShaderMaterial
+        var variant := fade_shaders.get(native.shader) as Shader
+        if variant == null:
+            var body := native.shader.code
+            var last := body.rfind("}")
+            if last < 0 or not body.contains("void fragment()"):
+                return null
+            # R6 baked finishes and the terminal player's last function is
+            # fragment(). Tint, atlas and animated UVs remain exactly the same.
+            variant = Shader.new()
+            variant.code = ("// RENDER_POLICY: PHYSICAL_TINTED_ARMOR; depth_test=on\n" +
+                body.insert(last, "\n    ALPHA = training_fade_opacity;\n").replace(
+                "void fragment() {", "uniform float training_fade_opacity = 1.0;\n\nvoid fragment() {"))
+            fade_shaders[native.shader] = variant
+        var replacement := ShaderMaterial.new()
+        replacement.shader = variant
+        replacement.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
+        for uniform in native.shader.get_shader_uniform_list():
+            var label: StringName = uniform["name"]
+            replacement.set_shader_parameter(label, native.get_shader_parameter(label))
+        return replacement
+    if original is BaseMaterial3D:
+        var copied := original.duplicate() as BaseMaterial3D
+        copied.next_pass = null
+        copied.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        copied.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
+        return copied
+    return null
 
 
 func move_feed(key: String, delta: Transform3D) -> void:
