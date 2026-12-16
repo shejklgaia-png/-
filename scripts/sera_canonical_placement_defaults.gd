@@ -160,14 +160,14 @@ const RECORDS: Dictionary = {
         "model_id": "SYSTEM",
         "module_id": "system_console",
         "position": [
-            -2.09999990463257,
-            0.100000001490116,
-            2.09999990463257
+            -1.7,
+            0.1,
+            4.4
         ],
         "scene": "res://scenes/command_nexus.tscn",
         "space": "global",
-        "updated_at": 1795486671.18165,
-        "yaw_rad": 0.925024503556994
+        "updated_at": 1797432655.890996,
+        "yaw_rad": 0.5759586531581288
     },
     "nexus/model/TRAINING": {
         "model_id": "TRAINING",

@@ -113,6 +113,7 @@ var _display_height_factor: float = 1.0
 var focus_tween: Tween
 var focused_target: String = ""
 var in_transition: bool = false
+var _customize_fading := false
 # Protect raw-input navigation from an interrupted camera/preview tween.
 var nexus_transition_elapsed: float = 0.0
 const NEXUS_TRANSITION_STALL_SECONDS: float = 1.35
@@ -8746,6 +8747,8 @@ func _polygon_area(poly: PackedVector2Array) -> float:
 # Raw touch support intentionally does not change the training scene's global
 # Input.emulate_mouse_from_touch=false setting. PC mouse taps also work.
 func _on_android_back() -> void:
+    if _customize_fading:
+        return
     if is_instance_valid(nexus_diag_panel) and nexus_diag_panel.visible:
         _set_nexus_diag_visible(false)
         return
@@ -8784,6 +8787,9 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
+    if _customize_fading:
+        get_viewport().set_input_as_handled()
+        return
     if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
         if focused_target != "CUSTOMIZE":
             equipment_paint_ui.hide()
@@ -9113,8 +9119,43 @@ func _polygon_bounds(poly: PackedVector2Array) -> Rect2:
     return Rect2(Vector2(left, top), Vector2(right - left, bottom - top))
 
 func _select_target(target_name: String) -> void:
-    if in_transition or not focus_views.has(target_name):
+    if _customize_fading or in_transition or not focus_views.has(target_name):
         return
+    if target_name == "CUSTOMIZE":
+        _switch_customize_view(_begin_target_focus.bind(target_name))
+    else:
+        _begin_target_focus(target_name)
+
+
+func _switch_customize_view(change_view: Callable) -> void:
+    _customize_fading = true
+    var curtain := CanvasLayer.new()
+    curtain.layer = 120
+    curtain.name = "CustomizeBlackout"
+    add_child(curtain)
+    var shade := ColorRect.new()
+    shade.color = Color.BLACK
+    shade.modulate.a = 0.0
+    curtain.add_child(shade)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var close := create_tween()
+    close.tween_property(shade, "modulate:a", 1.0, 0.12)
+    await close.finished
+    # Give the opaque frame a chance to draw before moving either exhibit.
+    await get_tree().process_frame
+    change_view.call()
+    # The existing camera/model callbacks and stall guard own in_transition.
+    while in_transition:
+        await get_tree().process_frame
+    await get_tree().process_frame
+    var reveal := create_tween()
+    reveal.tween_property(shade, "modulate:a", 0.0, 0.16)
+    await reveal.finished
+    curtain.queue_free()
+    _customize_fading = false
+
+
+func _begin_target_focus(target_name: String) -> void:
     focused_target = target_name
     explore_panel.visible = target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
@@ -9218,8 +9259,15 @@ func _focus_arrived(target_name: String) -> void:
         customize_body_rotate_cue.visible = false
 
 func _return_to_overview() -> void:
-    if in_transition or focused_target.is_empty():
+    if _customize_fading or in_transition or focused_target.is_empty():
         return
+    if focused_target == "CUSTOMIZE":
+        _switch_customize_view(_begin_overview_return)
+    else:
+        _begin_overview_return()
+
+
+func _begin_overview_return() -> void:
     if is_instance_valid(camera_angle_editor) and camera_angle_editor.has_method("open_mode") and bool(camera_angle_editor.get("active")):
         camera_angle_editor.call("close_mode")
     if nexus_room_motion != null:
