@@ -143,6 +143,7 @@ func setup(target_rig: Node3D) -> void:
         if slot == "booster":
             # C changes STEP speed to 4x. Never substitute it automatically.
             choices.erase("C")
+            choices.erase("D02") # B07 is never an inventory fallback.
         if not choices.is_empty() and not choices.has(selected[slot]):
             selected[slot] = choices[0]
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
@@ -557,7 +558,22 @@ func visible_meshes_for(slot: String) -> Array:
     return pieces
 
 
+# A movie may preview D02 without inventory. A persisted rig key alone
+# never proves ownership; only a current, valid booster UID does.
+func _owns_d02_booster() -> bool:
+    var archive := rig.get_node_or_null("/root/SeraSave")
+    if archive == null or int(archive.get("active_slot")) <= 0:
+        return false
+    for item: Dictionary in archive.call("get_visible_owned_prototypes", "booster"):
+        if item.get("blueprint", "") == "B07" and (
+                PrototypeCatalog.valid_uid(str(item.get("uid", "")), "B07")):
+            return true
+    return false
+
+
 func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
+    if persist and slot == "booster" and set_id == "D02" and not _owns_d02_booster():
+        return false
     if not persist:
         set_id = PrototypeCatalog.live_rig_set(slot, set_id)
     if not options_for(slot).has(set_id):
@@ -1486,6 +1502,19 @@ func _install_modular_armor() -> void:
     if aria_installed:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
+    var d02_rear := ModularArmor.install_d02_booster(rig, _add_mesh)
+    if d02_rear != null:
+        var fx_pair: Array = []
+        for port_name in ModularArmor.D02_PORTS:
+            # BackThrusterFX steers its own parent. Never rotate the GLB socket.
+            var pivot := Node3D.new()
+            pivot.name = "FXPivot"
+            d02_rear.get_node(port_name).add_child(pivot)
+            var fx: Node3D = BACK_THRUSTER_FX.new()
+            fx.name = "ExhaustFX"
+            pivot.add_child(fx)
+            fx_pair.append(fx)
+        back_thruster_effects["D02"] = fx_pair
     var modular_left_hand := rig.get_node_or_null(AttachmentRuntime.PATHS["weapon_l"]) as Node3D
     if modular_left_hand != null:
         modular_shield = modular_left_hand.get_node_or_null("Shield") as Node3D
@@ -1890,7 +1919,10 @@ func _restore_saved() -> void:
     if archive != null and int(archive.get("active_slot")) > 0:
         var working: Dictionary = archive.call("get_working_equipment")
         for slot in SLOTS:
-            select_part(slot, str(working.get(slot, "A")), false)
+            var target := str(working.get(slot, "A"))
+            if slot == "booster" and target == "D02" and not _owns_d02_booster():
+                continue
+            select_part(slot, target, false)
         return
     var cfg := ConfigFile.new()
     if cfg.load(SAVE_PATH) != OK:
@@ -1909,6 +1941,8 @@ func _restore_saved() -> void:
         var saved_set: String = str(cfg.get_value("equipment", slot, "A"))
         if slot == "legs":
             saved_set = legs
+        if slot == "booster" and saved_set == "D02":
+            continue # A global config has no active profile to prove ownership.
         select_part(slot, saved_set, false)
 
 func _save_selection() -> void:

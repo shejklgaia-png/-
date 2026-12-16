@@ -6,7 +6,7 @@ const SAMPLE_GRID: int = 3
 
 static func reconstruct(base_render: Image, ink_render: Image,
         id_render: Image, side: int, auto_fit: float,
-        profile: Dictionary) -> Image:
+        profile: Dictionary, preserve_preset_frame: bool = false) -> Image:
     if base_render == null or ink_render == null or id_render == null:
         return null
     if side <= 0 or base_render.is_empty() or ink_render.is_empty() or id_render.is_empty():
@@ -28,17 +28,23 @@ static func reconstruct(base_render: Image, ink_render: Image,
     var bounds: Rect2i = _subject_bounds(ids)
     if bounds.size.x < 1 or bounds.size.y < 1:
         return null
-    # Apply the approved 76% fit BEFORE drawing final-pixel outlines.
-    # Resizing after inking used to create irregular staircase thickness.
-    var target_side: int = clampi(roundi(float(side) * auto_fit), 1, side - 2)
-    var scale: float = minf(
-        float(target_side) / float(bounds.size.x),
-        float(target_side) / float(bounds.size.y))
-    var fit_width: int = clampi(roundi(float(bounds.size.x) * scale), 1, target_side)
-    var fit_height: int = clampi(roundi(float(bounds.size.y) * scale), 1, target_side)
-    shade = _fit_image(shade, bounds, fit_width, fit_height, side, false)
-    painted = _fit_image(painted, bounds, fit_width, fit_height, side, false)
-    ids = _fit_image(ids, bounds, fit_width, fit_height, side, true)
+    if preserve_preset_frame:
+        var margin := ceili(float(profile.get("outer", 1.0)))
+        if bounds.position.x < margin or bounds.position.y < margin or (
+                bounds.end.x + margin > side or bounds.end.y + margin > side):
+            return null
+    else:
+        # Apply the approved 76% fit BEFORE drawing final-pixel outlines.
+        # Resizing after inking used to create irregular staircase thickness.
+        var target_side: int = clampi(roundi(float(side) * auto_fit), 1, side - 2)
+        var scale: float = minf(
+            float(target_side) / float(bounds.size.x),
+            float(target_side) / float(bounds.size.y))
+        var fit_width: int = clampi(roundi(float(bounds.size.x) * scale), 1, target_side)
+        var fit_height: int = clampi(roundi(float(bounds.size.y) * scale), 1, target_side)
+        shade = _fit_image(shade, bounds, fit_width, fit_height, side, false)
+        painted = _fit_image(painted, bounds, fit_width, fit_height, side, false)
+        ids = _fit_image(ids, bounds, fit_width, fit_height, side, true)
 
     var owners := PackedInt32Array()
     owners.resize(side * side)

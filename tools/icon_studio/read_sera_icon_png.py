@@ -50,7 +50,14 @@ def read_png_metadata(path: Path) -> dict:
                         raise ValueError('Invalid GRAVE source fingerprint: ' + key)
                 if source.get('element_count') != 59:
                     raise ValueError('Invalid GRAVE part count')
-            elif not path_value.startswith('models/') or '..' in path_value or not path_value.endswith('.bbmodel'):
+            elif not (
+                    isinstance(path_value, str) and '..' not in path_value and (
+                    path_value.startswith('models/') and path_value.endswith(('.bbmodel', '.glb')) or
+                    path_value in {
+                        'tools/modeling_studio/f1_mechanical_r31_bilateral.json',
+                        'tools/modeling_studio/torso_r24.json',
+                        'tools/modeling_studio/type_s_booster_r03.json',
+                    })):
                 raise ValueError('Missing/unsafe canonical model source path')
             if not source.get('fingerprint'):
                 raise ValueError('Missing source fingerprint')

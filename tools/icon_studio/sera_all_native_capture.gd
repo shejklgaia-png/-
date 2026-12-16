@@ -46,9 +46,7 @@ func _run() -> void:
         _fail("Approved SERA_ICON_PRESET_V1 camera missing")
         return
     var render: Dictionary = parsed.get("render", {})
-    var degrees: Dictionary = render.get("model_rotation_deg", {})
     var image_spec: Dictionary = render.get("image", {})
-    var pan: Dictionary = render.get("pan_clip", {})
     var auto_fit: float = float(render.get("auto_fit", -1))
     var model_scale: float = float(render.get("model_scale", -1))
     var outline: Dictionary = render.get("outline", {})
@@ -66,13 +64,10 @@ func _run() -> void:
             str(outline.get("color", "")) != "#17212F"):
         _fail("Approved game ViewEdges 3px / 80 degrees / ink color differs")
         return
-    var rotation: Basis = Basis.from_euler(Vector3(
-        deg_to_rad(float(degrees.get("x", 0.0))),
-        deg_to_rad(float(degrees.get("y", 0.0))),
-        deg_to_rad(float(degrees.get("z", 0.0)))), EULER_ORDER_XYZ)
-    var pan_clip := Vector3(float(pan.get("x", 0.0)), float(pan.get("y", 0.0)), 0.0)
-    if Catalog.PROTOTYPES.size() != Catalog.ORDER.size():
-        _fail("Equipment blueprint catalog/order mismatch")
+    var installed_dir := ProjectSettings.globalize_path("res://assets/ui/sera_equipment_icons")
+    var out_dir := OS.get_environment("SERA_ICON_STAGING_DIR")
+    if out_dir.is_empty() or not out_dir.is_absolute_path() or out_dir == installed_dir:
+        _fail("Use recapture_all_icons.py to stage new images; existing icons are protected")
         return
     var rig: Node3D = RigScript.new()
     root.add_child(rig)
@@ -148,8 +143,6 @@ func _run() -> void:
     convex_material.set_shader_parameter("ink_color", Color("#17212f"))
     convex_material.set_shader_parameter("crease_px", ICON_CONVEX_PX)
 
-    var out_dir: String = ProjectSettings.globalize_path(
-        "res://assets/ui/sera_equipment_icons")
     if DirAccess.make_dir_recursive_absolute(out_dir) != OK:
         _fail("Cannot create offline generated equipment icon directory")
         return
@@ -161,12 +154,57 @@ func _run() -> void:
                 out_dir.path_join(profile_name)) != OK:
             _fail("Cannot create offline icon profile " + profile_name)
             return
-    var count: int = 0
+    var receipts: Array[Dictionary] = []
+    var image_count := 0
     for blueprint in Catalog.ORDER:
-        var id: String = str(blueprint)
-        var spec: Dictionary = Catalog.spec(id)
-        var slot: String = str(spec.get("slot", ""))
-        var set_id: String = str(spec.get("rig_set", ""))
+        var id := str(blueprint)
+        if Catalog.is_retired(id) or Catalog.is_validation_exclusive(id):
+            continue
+        var profiles: Array = []
+        for profile_spec in CAPTURE_PROFILES:
+            var name := str(profile_spec["name"])
+            var rel := id + ".png" if name == "full" else name.path_join(id + ".png")
+            if not FileAccess.file_exists(installed_dir.path_join(rel)):
+                profiles.append(profile_spec)
+        if profiles.is_empty():
+            continue
+        var spec := Catalog.spec(id)
+        var preset_path := "res://assets/ui/sera_icon_presets/" + id + ".json"
+        var per_part := id != "H02" and FileAccess.file_exists(preset_path)
+        if not per_part:
+            preset_path = CAMERA_PRESET_PATH
+        var chosen: Variant = JSON.parse_string(FileAccess.get_file_as_string(preset_path))
+        if not chosen is Dictionary or str(chosen.get("format", "")) != "SERA_ICON_PRESET_V1":
+            _fail(id + ": per-part camera preset could not be read")
+            return
+        if per_part:
+            var identity: Dictionary = chosen.get("equipment", {})
+            var origin: Dictionary = chosen.get("source", {})
+            var source_path := str(spec.get("source_model", ""))
+            if identity.get("blueprint_id", "") != id or (
+                    identity.get("slot", "") != spec.get("slot", "")) or (
+                    identity.get("rig_set", "") != spec.get("rig_set", "")) or (
+                    origin.get("repository_path", "") != source_path) or (
+                    FileAccess.get_sha256("res://" + source_path) != origin.get("fingerprint", "")):
+                _fail(id + ": camera preset source or part identity differs from main")
+                return
+        var frame_settings: Dictionary = chosen["render"]
+        var degrees: Dictionary = frame_settings["model_rotation_deg"]
+        var angles := Vector3(float(degrees["x"]), float(degrees["y"]), float(degrees["z"]))
+        var part_fit := float(frame_settings["auto_fit"])
+        var part_scale := float(frame_settings["model_scale"])
+        var pan: Dictionary = frame_settings["pan_clip"]
+        var native_pan := Vector3(float(pan["x"]), float(pan["y"]), 0.0)
+        var rotation := Basis.from_euler(angles * (PI / 180.0), EULER_ORDER_XYZ)
+        var slot := str(spec.get("slot", ""))
+        var set_id := str(spec.get("rig_set", ""))
+        var previous := str(handler.call("current_for", slot))
+        # Nonpersistent: use the actual fitted production part in NEXUS pose,
+        # including any surface material overrides on articulated pieces.
+        if not bool(handler.call("select_part", slot, set_id, false)):
+            _fail(id + ": cannot stage " + slot + "/" + set_id)
+            return
+        rig.call("_apply_animation", 0.0)
         if not available.has(set_id):
             _fail(id + ": real part variant not installed in the SeraRig")
             return
@@ -202,6 +240,10 @@ func _run() -> void:
             part.name = "NativePart_%02d" % mesh_count
             part.mesh = source.mesh
             part.material_override = source.material_override
+            for surface in source.mesh.get_surface_count():
+                var material := source.get_surface_override_material(surface)
+                if material != null:
+                    part.set_surface_override_material(surface, material)
             part.transform = source.global_transform
             part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             part.visible = true
@@ -242,8 +284,18 @@ func _run() -> void:
         if span <= 0.00001:
             _fail(id + ": empty mesh bounds")
             return
-        spin.scale = Vector3.ONE * (2.0 * auto_fit * model_scale / span)
-        spin.position = pan_clip
+        var native_scale := 2.0 * part_fit * part_scale / span
+        var fit_factor := 1.0
+        if per_part:
+            # A03/B03 were zoomed in the older intake rig. Advance the same
+            # frame outward as a unit only if it would clip the installed part.
+            var max_coordinate := 0.0
+            for point in corners:
+                var fitted := rotation * (point - center) * native_scale + native_pan
+                max_coordinate = maxf(max_coordinate, maxf(absf(fitted.x), absf(fitted.y)))
+            fit_factor = minf(1.0, 0.94 / maxf(0.94, max_coordinate))
+        spin.scale = Vector3.ONE * (native_scale * fit_factor)
+        spin.position = native_pan * fit_factor
         # The native NEXUS view now uses a depth-resolved RGB mesh-ID
         # compositor. Enable that exact mode BEFORE registering this root;
         # the legacy inverted-hull shader is not the current icon pipeline.
@@ -282,7 +334,7 @@ func _run() -> void:
         canvas_ink_material.set_shader_parameter(
             "ink_color", Color(0.0, 0.0, 0.0, 0.0))
 
-        for profile_spec in CAPTURE_PROFILES:
+        for profile_spec in profiles:
             var profile_name: String = str(profile_spec["name"])
             var target_px: int = int(profile_spec["pixels"])
             var capture_px: int = target_px * SUPERSAMPLE
@@ -326,7 +378,7 @@ func _run() -> void:
                 return
             inked.convert(Image.FORMAT_RGBA8)
             var screenshot: Image = PixelReconstruction.reconstruct(
-                bare, inked, ids, target_px, auto_fit, profile_spec)
+                bare, inked, ids, target_px, part_fit, profile_spec, per_part)
             if screenshot == null or screenshot.is_empty():
                 _fail(id + "/" + profile_name + ": reconstruction failed")
                 return
@@ -349,11 +401,27 @@ func _run() -> void:
                 return
             print("SERA_NATIVE_EQUIPMENT_ICON id=%s profile=%s px=%d super=%d meshes=%d painted=%d" %
                 [id, profile_name, target_px, SUPERSAMPLE, mesh_count, painted])
-        count += 1
+            image_count += 1
+        receipts.append({"blueprint_id": id, "name": spec["name"], "slot": slot,
+            "rig_set": set_id, "source_model": spec["source_model"],
+            "captured_meshes": mesh_count,
+            "preset": preset_path.trim_prefix("res://"),
+            "preset_frame_fit_factor": fit_factor,
+            "angles": {"x": angles.x, "y": angles.y, "z": angles.z},
+            "profiles": profiles.map(func(p: Dictionary) -> String: return str(p["name"]))})
+        # Reset the slot before the next independent portrait. No save writes.
+        if previous != set_id and not bool(handler.call("select_part", slot, previous, false)):
+            _fail(id + ": previous equipment fit could not be restored")
+            return
+        rig.call("_apply_animation", 0.0)
         portrait.queue_free()
         await process_frame
-    if count != Catalog.ORDER.size():
-        _fail("Expected all nineteen live model captures")
+    var out := FileAccess.open(out_dir.path_join("capture_receipt.json"), FileAccess.WRITE)
+    if out == null:
+        _fail("Could not record native capture receipt")
         return
-    print("SERA_NATIVE_EQUIPMENT_BATCH_PASS count=%d profiles=3 images=%d NEXUS_pose=true approved_preset=true" % [count, count * 3])
+    out.store_string(JSON.stringify({"captures": receipts, "images": image_count}))
+    out.close()
+    print("SERA_NATIVE_EQUIPMENT_CAPTURED parts=%d images=%d NEXUS_pose=true approved_preset=true" %
+        [receipts.size(), image_count])
     quit(0)

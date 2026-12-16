@@ -556,7 +556,8 @@ func craft_prototype(blueprint: String) -> String:
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not PrototypeCatalog.valid(blueprint) or PrototypeCatalog.is_retired(blueprint)):
         return ""
-    if PrototypeCatalog.FIELD_ISSUE_D02.has(blueprint):
+    if PrototypeCatalog.FIELD_ISSUE_D02.has(blueprint) or (
+            PrototypeCatalog.OWNED_ONLY.has(blueprint)):
         return ""
     if not validation_mode and PrototypeCatalog.is_validation_exclusive(blueprint):
         return ""

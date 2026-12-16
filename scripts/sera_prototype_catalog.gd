@@ -5,7 +5,9 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "B01", "B02", "B03", "B04", "B05", "B06", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "WR01", "WR02", "WR03", "WR04", "WL01", "WL02", "WL03"]
+# Valid owned UIDs, never free model choices, starter issues or LAB recipes.
+const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
 const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
@@ -158,6 +160,9 @@ const PROTOTYPES = {
     "B06": {"name": "R07 Fit バックパック", "slot": "booster",
         "rig_set": "R07", "source_model": "models/modular/r07_fit_split.glb",
         "description": "R07 Fitの背面中央ユニット。胴体とは独立して着脱可能。推進性能は標準型と共通。"},
+    "B07": {"name": "セラホワイト 破損ブースター", "slot": "booster",
+        "rig_set": "D02", "source_model": "models/modular/b07_d02.glb",
+        "description": "外装の一部が欠けた、セラの背面ユニット。"},
     "H11": {"name": "旧式重装機04 頭部", "slot": "head",
         "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
         "description": "シアンの単眼を深いひさしで保護する低い頭部。"},
@@ -192,7 +197,7 @@ static func is_retired(id: String) -> bool:
 
 static func selectable_order(validation: bool) -> Array:
     return order_for_mode(validation).filter(func(id: String) -> bool:
-        return not is_retired(id))
+        return not is_retired(id) and not OWNED_ONLY.has(id))
 
 static func is_retired_set(slot: String, set_id: String) -> bool:
     return (slot == "head" and set_id in ["A", "B", "C"]) or (

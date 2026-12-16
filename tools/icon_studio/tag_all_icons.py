@@ -66,17 +66,28 @@ def _chunk(kind: bytes, data: bytes) -> bytes:
             struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
 
 
-def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
+def icon_relpath(id_: str, profile_name: str) -> Path:
+    return Path(id_ + ".png") if profile_name == "full" else Path(profile_name) / (id_ + ".png")
+
+
+def annotate_one(id_: str, entry: dict, profile_name: str = "full",
+                 directory: Path = TARGET) -> dict:
     profile = CAPTURE_PROFILES[profile_name]
     pixels = int(profile["pixels"])
-    path = (TARGET / (id_ + ".png") if profile_name == "full"
-            else TARGET / profile_name / (id_ + ".png"))
-    source_path = entry["source_model"]
+    path = directory / icon_relpath(id_, profile_name)
+    source_path = Path(entry["source_model"])
+    if source_path.is_absolute() or ".." in source_path.parts:
+        raise ValueError(f"{id_}: model path must be repository-relative")
     model_path = ROOT / source_path
     model_bytes = model_path.read_bytes()
-    model = json.loads(model_bytes)
+    model = json.loads(model_bytes) if model_path.suffix in (".bbmodel", ".json") else {}
+    source_path = source_path.as_posix()
     sha = hashlib.sha256(model_bytes).hexdigest()
-    angles = OBLIQUE_POSE
+    relative_preset = Path(entry.get("preset", PRESET_PATH.relative_to(ROOT)))
+    preset_bytes = (ROOT / relative_preset).read_bytes()
+    preset_render = json.loads(preset_bytes)["render"]
+    factor = float(entry.get("preset_frame_fit_factor", 1.0))
+    angles = entry.get("angles", preset_render["model_rotation_deg"])
     record = {
         "format": "SERA_ICON_PNG_V1",
         "source": {
@@ -85,7 +96,8 @@ def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
             "name": model.get("name", model_path.stem),
             "fingerprint": sha,
             "fingerprint_algorithm": "SHA-256",
-            "element_count": len(model.get("elements", [])),
+            "element_count": len(model["elements"]) if "elements" in model else len(
+                model.get("parts", [])) or int(entry.get("captured_meshes", 0)),
         },
         "equipment": {
             "blueprint_id": id_, "slot": entry["slot"],
@@ -93,12 +105,15 @@ def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
         },
         "render": {
             "profile": profile_name,
-            "engine": PRESET_RENDER["engine"],
+            "engine": preset_render["engine"],
             "camera": "orthographic_front",
-            "model_rotation_deg": dict(zip(("x", "y", "z"), angles)),
-            "auto_fit": CAMERA_AUTO_FIT,
-            "model_scale": PRESET_RENDER["model_scale"],
-            "pan_clip": PRESET_RENDER["pan_clip"],
+            "model_rotation_deg": angles,
+            "auto_fit": preset_render["auto_fit"],
+            "model_scale": preset_render["model_scale"] * factor,
+            "pan_clip": {axis: value * factor for axis, value in preset_render["pan_clip"].items()},
+            "preset": relative_preset.as_posix(),
+            "preset_sha256": hashlib.sha256(preset_bytes).hexdigest(),
+            "preset_frame_fit_factor": factor,
             # Camera rotation remains the approved H02 preset; the offline
             # ink widths are a dedicated override for the generated PNGs.
             "outline": {
@@ -111,7 +126,7 @@ def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
                 "crease_degrees": 80,
                 "rendered_at_px": pixels,
             },
-            "image": {**PRESET_RENDER["image"], "width": pixels,
+            "image": {**preset_render["image"], "width": pixels,
                       "height": pixels},
             "mesh_transform": "Installed SeraRig MeshInstance3D global transforms",
             "texture_source": "Original in-game SeraRig mesh/material",
@@ -135,6 +150,17 @@ def annotate_one(id_: str, entry: dict, profile_name: str = "full") -> dict:
             runtime_mesh_sha256=hashlib.sha256((model_path.parent / "mesh.bin").read_bytes()).hexdigest(),
             surface_transfer_sha256=hashlib.sha256((model_path.parent / "detail.png").read_bytes()).hexdigest(),
         )
+    # Record the actual shape inputs when the catalog source is a design plan.
+    live_models = {
+        "T03": "tools/equipment_intake/r24_model.scn",
+        "B03": "tools/equipment_intake/bst_s01_r03.glb",
+    }
+    runtime_path = live_models.get(id_, source_path)
+    record["source"]["native_model_path"] = runtime_path
+    record["source"]["native_model_sha256"] = hashlib.sha256(
+        (ROOT / runtime_path).read_bytes()).hexdigest()
+    if "captured_meshes" in entry:
+        record["source"]["native_mesh_count"] = int(entry["captured_meshes"])
     # Every captured part uses the exact camera, framing, and outline preset.
     png = path.read_bytes()
     if not png.startswith(PNG_SIGNATURE) or png[12:16] != b"IHDR":
@@ -192,6 +218,71 @@ def annotate_all() -> None:
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     print("SERA_NATIVE_EQUIPMENT_METADATA_UPDATED parts=", len(records), "images=", len(records) * len(CAPTURE_PROFILES))
+
+
+def annotate_missing(staging: Path) -> None:
+    """Accept only fresh native captures; preserve all previously saved icons."""
+    import re
+
+    receipt = json.loads((staging / "capture_receipt.json").read_text(encoding="utf-8"))
+    captures = receipt["captures"]
+    if not captures:
+        if receipt["images"] != 0:
+            raise ValueError("Native capture receipt is incomplete")
+        print("SERA_NATIVE_EQUIPMENT_NO_MISSING_ICONS")
+        return
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    items = manifest["items"]
+    capture_name = "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction"
+    prepared: dict[Path, bytes] = {}
+    for entry in captures:
+        id_ = entry["blueprint_id"]
+        if not re.fullmatch(r"[A-Z][A-Z0-9]+", id_) or int(entry["captured_meshes"]) < 1:
+            raise ValueError(f"{id_}: invalid native capture identity")
+        item = items.setdefault(id_, {k: entry[k] for k in (
+            "name", "slot", "rig_set", "source_model")})
+        for profile_name in entry["profiles"]:
+            if profile_name not in CAPTURE_PROFILES:
+                raise ValueError(f"{id_}: invalid native capture profile")
+            relative = icon_relpath(id_, profile_name)
+            target = TARGET / relative
+            if target.exists() or target in prepared:
+                raise ValueError(f"Refusing to overwrite {target}")
+            record = annotate_one(id_, entry, profile_name, staging)
+            payload = (staging / relative).read_bytes()
+            prepared[target] = payload
+            digest = hashlib.sha256(payload).hexdigest()
+            if profile_name == "full":
+                item["source_sha256"] = record["source"]["fingerprint"]
+                item["png_sha256"] = digest
+                item["capture"] = capture_name
+                item["native_model"] = record["source"]["native_model_path"]
+                item["native_source_sha256"] = record["source"]["native_model_sha256"]
+                item["capture_preset"] = record["render"]["preset"]
+                item["capture_preset_sha256"] = record["render"]["preset_sha256"]
+                item["preset_frame_fit_factor"] = record["render"]["preset_frame_fit_factor"]
+            else:
+                profile = CAPTURE_PROFILES[profile_name]
+                item.setdefault("variants", {})[profile_name] = {
+                    "path": target.relative_to(ROOT).as_posix(),
+                    "size": profile["pixels"], "png_sha256": digest,
+                    "capture": capture_name,
+                    "source_sha256": record["source"]["fingerprint"],
+                    "native_source_sha256": record["source"]["native_model_sha256"],
+                    "outline": {key: profile[key] for key in ("inner", "outer", "convex", "seam")},
+                }
+    if len(prepared) != receipt["images"]:
+        raise ValueError("Native capture receipt and image count differ")
+    # Exclusive creation preserves previously adopted images even with an
+    # overlapping local invocation. Record the batch only once after all writes.
+    for target, payload in prepared.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as f:
+            f.write(payload)
+    manifest["count"] = len(items)
+    MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
+    print(f"SERA_NATIVE_EQUIPMENT_REGISTERED parts={len(captures)} images={len(prepared)}")
 
 
 if __name__ == "__main__":

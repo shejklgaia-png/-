@@ -1,7 +1,12 @@
-name: SERA Equipment PNG Recapture - Full/Warehouse/Craft (assets only)
+name: SERA Missing Equipment PNG Capture (assets only)
 # This workflow generates real PNG assets. It deliberately runs no CI tests.
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish the fully staged PNG batch to main
+        default: false
   push:
     branches: [main]
     paths:
@@ -15,22 +20,23 @@ permissions:
   contents: write
 
 concurrency:
-  group: sera-equipment-icon-capture-main
+  group: sera-equipment-icon-capture-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   capture:
-    name: Capture and commit 57 native equipment PNGs (no tests)
-    if: github.ref == 'refs/heads/main'
+    name: Capture missing native equipment PNGs (no tests)
+    # A candidate branch can render an artifact, never push a PNG commit.
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout current main
+      - name: Checkout the exact requested asset source commit
         uses: actions/checkout@v4
         with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: true
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish }}
 
       - name: Install software OpenGL display
         run: |
@@ -53,7 +59,7 @@ jobs:
           "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" \
             --headless --editor --path . --import --quit
 
-      - name: Photograph 19 models in three native UI sizes
+      - name: Photograph missing icons at native UI sizes
         env:
           GODOT_BIN: ${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -62,30 +68,42 @@ jobs:
           xvfb-run -a -s '-screen 0 1024x1024x24' \
             python3 tools/icon_studio/recapture_all_icons.py
 
-      - name: Publish full and two UI-specific PNG sets plus manifest to main
+      - name: Collect only the newly captured native PNGs and their manifest
+        run: |
+          set -euo pipefail
+          base=assets/ui/sera_equipment_icons
+          review="$RUNNER_TEMP/sera-icon-review"
+          cd "$GITHUB_WORKSPACE"
+          git ls-files --others --exclude-standard -- "$base" |
+            awk '/[.]png$/' > "$RUNNER_TEMP/captured_icon_paths"
+          if [[ -s "$RUNNER_TEMP/captured_icon_paths" ]]; then
+            mkdir -p "$review"
+            while IFS= read -r path; do cp --parents -- "$path" "$review"; done < "$RUNNER_TEMP/captured_icon_paths"
+            cp --parents -- "$base/manifest.json" "$review"
+            git rev-parse HEAD > "$review/CAPTURED_FROM_COMMIT.txt"
+          fi
+
+      - name: Retain the exact captured asset batch before any push
+        uses: actions/upload-artifact@v4
+        with:
+          name: sera-equipment-native-missing-icons
+          path: ${{ runner.temp }}/sera-icon-review
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish captured PNGs and manifest to main
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/ui/sera_equipment_icons/*.png \
-                  assets/ui/sera_equipment_icons/warehouse/*.png \
-                  assets/ui/sera_equipment_icons/craft/*.png \
-                  assets/ui/sera_equipment_icons/manifest.json
+          while IFS= read -r path; do git add -- "$path"; done < "$RUNNER_TEMP/captured_icon_paths"
+          if [[ -s "$RUNNER_TEMP/captured_icon_paths" ]]; then
+            git add -- assets/ui/sera_equipment_icons/manifest.json
+          fi
           if git diff --cached --quiet; then
             echo 'All native equipment PNGs already match main.'
           else
-            git commit -m 'SERA: recapture 19 full, warehouse and craft icon sets at native UI pixels'
+            git commit -m 'SERA: add missing native equipment icons [skip ci]'
             git push origin HEAD:main
           fi
-
-      - name: Preserve generated PNGs as a workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sera-equipment-native-id-icons-57
-          path: |
-            assets/ui/sera_equipment_icons/*.png
-            assets/ui/sera_equipment_icons/warehouse/*.png
-            assets/ui/sera_equipment_icons/craft/*.png
-            assets/ui/sera_equipment_icons/manifest.json
-          if-no-files-found: error
-          retention-days: 14

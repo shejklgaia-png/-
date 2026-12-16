@@ -1,0 +1,44 @@
+{
+  "format": "SERA_ICON_PRESET_V1",
+  "version": 1,
+  "source": {
+    "repository_path": "models/modular/b07_d02.glb",
+    "fingerprint": "e02daa2ecd73dff16d9340b98790a0921218f839a83e7ea444c5156c9faccc21",
+    "fingerprint_algorithm": "SHA-256",
+    "name": "SERA White D02 B07 damaged booster",
+    "element_count": 1
+  },
+  "equipment": {
+    "blueprint_id": "B07",
+    "slot": "booster",
+    "rig_set": "D02"
+  },
+  "render": {
+    "engine": "SERA Godot 4.7 GL Compatibility",
+    "camera": "orthographic_front",
+    "model_rotation_deg": {
+      "x": 11.8749389648438,
+      "y": -23.09925537109399,
+      "z": 0
+    },
+    "model_scale": 1,
+    "pan_clip": {
+      "x": 0,
+      "y": 0
+    },
+    "auto_fit": 0.76,
+    "outline": {
+      "enabled": true,
+      "stroke_px_at_512": 3,
+      "crease_degrees": 80,
+      "color": "#17212F"
+    },
+    "image": {
+      "width": 512,
+      "height": 512,
+      "background": "transparent",
+      "ui_frame_baked": false
+    }
+  },
+  "note": "B07 rear nozzle side; H02 pitch, framing and ink with a half-turn about Y. Matches one visible mesh on the native rig, not an icon asset."
+}
