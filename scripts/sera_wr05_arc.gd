@@ -3,13 +3,13 @@ extends MeshInstance3D
 ## preview's fixed translation. Hit stop pauses both clock and sampling.
 const Order = preload("res://scripts/render_order_policy.gd")
 const BANDS := "res://assets/wr05/radiance.png"
-const START := [28,62,160]
-const PEAK := [36,71,167]
-const DIM := [46,82,175]
-const FADE := [56,92,194]
+const START := [16,94,180]
+const PEAK := [26,104,190]
+const DIM := [35,113,195]
+const FADE := [45,123,201]
 const SPAN := [5.65,6.02,7.52]
 const WIDTH := [0.98,0.91,1.26]
-const LIFE := [10.0,9.0,21.0]
+const LIFE := [8.0,8.0,10.0]
 const POWER := [1.0,1.03,1.14]
 var geo := ImmediateMesh.new()
 var material := ShaderMaterial.new()

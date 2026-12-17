@@ -2275,7 +2275,7 @@ func _check_strike_contact() -> void:
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
     if _heavy_equipped():
         # The R16 markers are absolute. Blade sampling runs on stage-local time.
-        assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / 60.0
+        assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / HeavySword.FPS
         active_from = assist_at - 3.0/60.0
         active_to = assist_at + (7.0 if strike_index == 2 else 4.0)/60.0
     var interval_begin: float = maxf(active_from, strike_prev_time)
@@ -4327,10 +4327,10 @@ func _heavy_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "GS"
 
 func _heavy_frame() -> float:
-    return float(HeavySword.START[strike_index]) + float(rig.call("get_clip_time")) * 60.0
+    return float(HeavySword.START[strike_index]) + float(rig.call("get_clip_time")) * HeavySword.FPS
 
 func _heavy_pursuit(delta: float) -> void:
-    # Only physics moves the character. The R16 flight height is already
+    # Only physics moves the character. The WR05 flight height is already
     # present in Waist. Delay tracking until each authored boost marker.
     var f := _heavy_frame()
     if strike_did_hit or f < HeavySword.BOOST[strike_index] or f >= HeavySword.HIT[strike_index]:
@@ -4372,7 +4372,7 @@ func _active_strike_clip(stage: int) -> String:
 
 func _strike_cancel_time(stage: int) -> float:
     if _heavy_equipped():
-        return float(HeavySword.END[stage] - HeavySword.START[stage])/60.0
+        return float(HeavySword.END[stage] - HeavySword.START[stage])/HeavySword.FPS
     return COMBAT_FLOW.strike_cancel_time(
         stage, _katana_equipped(), STRIKE_CANCEL_TIMES)
 
@@ -4380,7 +4380,7 @@ func _strike_cancel_time(stage: int) -> float:
 
 func _melee3_flick_cancel_time() -> float:
     if _heavy_equipped():
-        return (206.0 - HeavySword.START[2]) / 60.0
+        return (float(HeavySword.FOLLOW[2]) - HeavySword.START[2]) / HeavySword.FPS
     # Katana and the three-stage blade keep their distinct authored gates.
     return COMBAT_FLOW.melee3_flick_cancel_time(
         _katana_equipped(), STRIKE_CANCEL_TIMES,
@@ -4942,7 +4942,7 @@ func _physics_process(delta: float) -> void:
     var normal_attack_exhaust: bool = normal_melee_exhaust or normal_kick_exhaust
     if combat_state == CombatState.STRIKE and _heavy_equipped():
         var f := _heavy_frame()
-        normal_attack_exhaust = f >= 12.0 and f < 185.0
+        normal_attack_exhaust = f >= HeavySword.BOOST[strike_index] and f < HeavySword.FOLLOW[strike_index]
         tracking_exhaust = tracking_exhaust and normal_attack_exhaust
     if _katana_second_active():
         tracking_exhaust = false

@@ -3496,7 +3496,6 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         if stage >= 0 and stage < HeavySword.RETURNS.size():
             _switch_clip(HeavySword.RETURNS[stage], 0.0)
         else:
-            # The last R16 sample already matches the ready pose.
             _switch_clip(WAIT_CLIP, 0.0)
     elif allow_combo_recovery and not resume_moving and not jump_playback \
             and equipment_handler != null \
@@ -4929,7 +4928,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         if clip.has("heavy_return"):
             heavy_sword.sample_return(int(clip["heavy_return"]), t)
         else:
-            heavy_sword.sample(HeavySword.START[stage] + t*60.0 if stage >= 0 else 0.0)
+            heavy_sword.sample(HeavySword.START[stage] + t*HeavySword.FPS if stage >= 0 else 0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
         heavy_sword.present_jets(stage)
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
@@ -5014,7 +5013,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
                     q = q.slerp(rotation_values[0]["quaternion"], loop_alpha).normalized()
         if (heavy_all or heavy_upper) and heavy_columns.has(uid):
             q = heavy_sword.rotation(heavy_columns[uid])
-            translation = heavy_sword.waist() if uid == RUN_ROOT_BONE_UUID else Vector3.ZERO
+            translation = heavy_sword.waist() if uid == RUN_ROOT_BONE_UUID else heavy_sword.shoulder_offset(bone)
             scale_value = Vector3.ONE
         elif vespa_idle and _vespa_upper.has(uid):
             q = _vespa_upper[uid]

@@ -5,15 +5,17 @@ const Data = preload("res://assets/wr05/poses.gd")
 const Exhaust = preload("res://scripts/back_thruster_fx.gd")
 const SRC := "res://models/modular/WR05.glb"
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
-# R16 already recovers from the third hit through frame 268.
-const RETURNS := ["Heavy_Return_01", "Heavy_Return_02"]
-const RETURN_SECONDS := [0.78, 0.68]
+# Frame 0 is the original ready pose. Adjacent attacks share one boundary.
+const FPS := 60.0 * 1.25
+const FOLLOW := [44, 122, 199]
+const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
+const RETURN_SECONDS := [0.78, 0.68, 0.68]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
-const START := [0, 58, 94]
-const END := [58, 94, 268]
-const BOOST := [12, 58, 132]
-const HIT := [39, 74, 169]
+const START := [1, 55, 132]
+const END := [55, 132, 213]
+const BOOST := [1, 82, 168]
+const HIT := [28, 106, 192]
 const TIP := Vector3(0.014756313, -0.046079826, 1.919860059)
 const BASE := Vector3(0.003, -0.12, 0.40)
 const RIGHT := Vector3(0.110, -0.061, 0.0)
@@ -101,7 +103,7 @@ func install(bones: Dictionary, register: Callable) -> void:
 
 func install_clips(bank: Dictionary) -> void:
     for i in CLIPS.size():
-        var seconds: float = (END[i] - START[i]) / 60.0
+        var seconds: float = (END[i] - START[i]) / FPS
         bank[CLIPS[i]] = {"length":seconds, "last_key_time":seconds,
             "looped":false, "tracks":{}, "heavy_stage":i}
 
@@ -123,7 +125,7 @@ func sample_return(stage: int, seconds: float) -> void:
 func sample(f: float) -> void:
     return_progress = -1.0
     landing_mix = -1.0
-    frame = clampf(f, 0.0, 268.0)
+    frame = clampf(f, 0.0, float(END[2]))
     a = floori(frame) * Data.STRIDE
     b = mini(a + Data.STRIDE, keys.size() - Data.STRIDE)
     weight = frame - floorf(frame)
@@ -142,6 +144,14 @@ func _delta(k: int) -> Vector3:
 func waist() -> Vector3:
     var mix := landing_mix if landing_mix >= 0.0 else weight
     return _delta(a+Data.STRIDE-6).lerp(_delta(b+Data.STRIDE-6),mix)
+
+func shoulder_offset(bone: Node3D) -> Vector3:
+    var offset := Data.STRIDE - 18
+    if bone == joints.get("Shoulder_R"):
+        offset += 6
+    elif bone != joints.get("Shoulder_L"):
+        return Vector3.ZERO
+    return _delta(a + offset).lerp(_delta(b + offset), weight)
 
 func mount(arms: String) -> void:
     match arms:
@@ -167,14 +177,14 @@ func exhibit(arms: String) -> void:
 func planted_weight() -> float:
     if landing_mix >= 0.0:
         return landing_mix
-    return 1.0 - smoothstep(13.0, 25.0, frame) + smoothstep(173.0, 185.0, frame)
+    return 1.0 if frame > 0.0 else 0.0
 
 
 func clearance() -> float:
     if landing_mix >= 0.0:
         return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 * (1.0 - landing_mix)
     var i := floori(frame)
-    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,268)],weight)*0.001
+    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,END[2])],weight)*0.001
 
 func segment() -> PackedVector3Array:
     if not is_instance_valid(sword) or not sword.visible:
@@ -209,13 +219,9 @@ func _reach(side: String, target: Vector3, amount: float) -> void:
     fore.quaternion = fore.quaternion.slerp((ub.inverse()*eb).get_rotation_quaternion(),amount)
     hand.quaternion = hand.quaternion.slerp((eb.inverse()*h.basis).get_rotation_quaternion(),amount)
 
-# This is the authored WR05 offhand release already used by the left-arm fit.
-# NEON's individual fingers read the same value, not a parallel animation clock.
+# Zanshin60 retains both contacts through all three attacks.
 func offhand_grasp_weight() -> float:
-    var release := 1.0-smoothstep(76.0,80.0,frame)+smoothstep(111.0,115.0,frame)
-    if return_progress >= 0.0 and frame == END[1]:
-        release = smoothstep(0.49, 0.92, return_progress)
-    return release
+    return 1.0
 
 func offhand_grasp_weight_for_clip(clip_name: String) -> float:
     # Equipment refresh may precede pose sampling after a clip change.
