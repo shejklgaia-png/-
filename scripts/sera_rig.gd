@@ -538,6 +538,7 @@ func _ready() -> void:
     _cache_leg_hinge_constraints()
     _build_animations(data)
     COMBO_RECOVERY.install(self)
+    heavy_sword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
     heavy_sword.install_clips(animations)
     _merge_authored_katana_second_clip()
     _build_katana_second_strike()
@@ -4928,7 +4929,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         if clip.has("heavy_return"):
             heavy_sword.sample_return(int(clip["heavy_return"]), t)
         else:
-            heavy_sword.sample(HeavySword.START[stage] + t*HeavySword.FPS if stage >= 0 else 0.0)
+            heavy_sword.sample(HeavySword.START[stage] + t*heavy_sword.playback_fps if stage >= 0 else 0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
         heavy_sword.present_jets(stage)
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()

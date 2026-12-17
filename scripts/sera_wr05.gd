@@ -6,16 +6,17 @@ const Exhaust = preload("res://scripts/back_thruster_fx.gd")
 const SRC := "res://models/modular/WR05.glb"
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
-const FPS := 60.0 * 1.25
-const FOLLOW := [44, 122, 199]
+const DEFAULT_FPS := 60.0 * 1.25
+var playback_fps := DEFAULT_FPS
+const FOLLOW := [42, 102, 160]
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
 const RETURN_SECONDS := [0.78, 0.68, 0.68]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
-const START := [1, 55, 132]
-const END := [55, 132, 213]
-const BOOST := [1, 82, 168]
-const HIT := [28, 106, 192]
+const START := [1, 42, 102]
+const END := [42, 102, 160]
+const BOOST := [1, 67, 133]
+const HIT := [28, 88, 154]
 const TIP := Vector3(0.014756313, -0.046079826, 1.919860059)
 const BASE := Vector3(0.003, -0.12, 0.40)
 const RIGHT := Vector3(0.110, -0.061, 0.0)
@@ -103,7 +104,7 @@ func install(bones: Dictionary, register: Callable) -> void:
 
 func install_clips(bank: Dictionary) -> void:
     for i in CLIPS.size():
-        var seconds: float = (END[i] - START[i]) / FPS
+        var seconds: float = (END[i] - START[i]) / playback_fps
         bank[CLIPS[i]] = {"length":seconds, "last_key_time":seconds,
             "looped":false, "tracks":{}, "heavy_stage":i}
 
@@ -119,7 +120,7 @@ func sample_return(stage: int, seconds: float) -> void:
     b = 0
     return_progress = clampf(seconds / RETURN_SECONDS[stage], 0.0, 1.0)
     landing_mix = smoothstep(0.0, 0.68, return_progress)
-    weight = smoothstep(0.035, 1.0, return_progress)
+    weight = smoothstep(0.0, 1.0, return_progress)
 
 
 func sample(f: float) -> void:

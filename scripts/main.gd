@@ -225,6 +225,7 @@ const STRIKE_ASSIST_AT: float = 0.170
 const HeavySword = preload("res://scripts/sera_wr05.gd")
 const HeavyArc = preload("res://scripts/sera_wr05_arc.gd")
 var heavy_arc: HeavyArc
+var wr05_fps := HeavySword.DEFAULT_FPS
 # The Blockbench clips use 24 fps. Cancel roughly two frames (0.0833 s)
 # after each authored follow-through, without shortening standalone recovery.
 const STRIKE_CLIPS = ["melee1", "Melee2", "Melee3"]
@@ -1068,6 +1069,8 @@ func _build_character() -> void:
     player_collision_shape.position.y = PLAYER_COLLISION_HEIGHT * 0.5
     player.add_child(player_collision_shape)
     rig = SERA_SCRIPT.new()
+    wr05_fps = 60.0 * int(training_settings.get("wr05_percent", 125)) / 100.0
+    rig.set_meta("wr05_fps", wr05_fps)
     rig.name = "SeraRig"
     # Only the playable combat rig (training and inherited boss battles)
     # receives the neck-fit policy. Keep cinematic and exhibit rigs intact.
@@ -2275,7 +2278,7 @@ func _check_strike_contact() -> void:
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
     if _heavy_equipped():
         # The R16 markers are absolute. Blade sampling runs on stage-local time.
-        assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / HeavySword.FPS
+        assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / wr05_fps
         active_from = assist_at - 3.0/60.0
         active_to = assist_at + (7.0 if strike_index == 2 else 4.0)/60.0
     var interval_begin: float = maxf(active_from, strike_prev_time)
@@ -4327,7 +4330,7 @@ func _heavy_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "GS"
 
 func _heavy_frame() -> float:
-    return float(HeavySword.START[strike_index]) + float(rig.call("get_clip_time")) * HeavySword.FPS
+    return float(HeavySword.START[strike_index]) + float(rig.call("get_clip_time")) * wr05_fps
 
 func _heavy_pursuit(delta: float) -> void:
     # Only physics moves the character. The WR05 flight height is already
@@ -4372,7 +4375,7 @@ func _active_strike_clip(stage: int) -> String:
 
 func _strike_cancel_time(stage: int) -> float:
     if _heavy_equipped():
-        return float(HeavySword.END[stage] - HeavySword.START[stage])/HeavySword.FPS
+        return float(HeavySword.END[stage] - HeavySword.START[stage])/wr05_fps
     return COMBAT_FLOW.strike_cancel_time(
         stage, _katana_equipped(), STRIKE_CANCEL_TIMES)
 
@@ -4380,7 +4383,7 @@ func _strike_cancel_time(stage: int) -> float:
 
 func _melee3_flick_cancel_time() -> float:
     if _heavy_equipped():
-        return (float(HeavySword.FOLLOW[2]) - HeavySword.START[2]) / HeavySword.FPS
+        return (float(HeavySword.FOLLOW[2]) - HeavySword.START[2]) / wr05_fps
     # Katana and the three-stage blade keep their distinct authored gates.
     return COMBAT_FLOW.melee3_flick_cancel_time(
         _katana_equipped(), STRIKE_CANCEL_TIMES,

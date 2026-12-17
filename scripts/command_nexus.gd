@@ -3984,13 +3984,13 @@ func _create_training_controls() -> void:
     training_settings = TrainingDefaults.load_defaults()
     training_heading = Label.new()
     training_heading.name = "TrainingDefaultsHeading"
-    training_heading.text = "TARGET DEFAULTS  /  TAP TO CHANGE"
+    training_heading.text = "TRAINING  /  TAP TO CHANGE"
     training_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
     training_heading.add_theme_font_size_override("font_size", 14)
     training_heading.add_theme_color_override("font_color", Color("#bdeaff"))
     training_heading.visible = false
     focus_panel.add_child(training_heading)
-    for option_name in ["TARGET MOTION", "AUTO ATTACK", "ATTACK TYPE"]:
+    for option_name in ["TARGET MOTION", "AUTO ATTACK", "ATTACK TYPE", "WR05 SPEED"]:
         var row := Panel.new()
         row.name = "Training" + option_name.replace(" ", "")
         row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4119,7 +4119,7 @@ func _layout_training_controls() -> void:
     var top: float = focus_header.size.y + 44.0
     var bottom: float = action_panel.position.y - 30.0
     var gap: float = 9.0
-    var height: float = clampf((bottom - top - gap * 2.0) / 3.0, 35.0, 72.0)
+    var height: float = clampf((bottom - top - gap * 3.0) / 4.0, 32.0, 72.0)
     for i in range(training_option_rows.size()):
         var entry: Dictionary = training_option_rows[i]
         var row: Panel = entry["panel"]
@@ -4135,8 +4135,10 @@ func _layout_training_controls() -> void:
     training_footer.size = Vector2(content_width, 15.0)
 
 func _refresh_training_controls() -> void:
-    if training_option_rows.size() != 3:
+    if training_option_rows.size() != 4:
         return
+    var speed: Label = training_option_rows[3]["value"]
+    speed.text = "%.2fx  >" % (int(training_settings.get("wr05_percent", 125)) / 100.0)
     var motion: Label = training_option_rows[0]["value"]
     motion.text = "MOVE  >" if bool(training_settings.get("move_enabled", true)) else "HOLD  >"
     var auto_attack: Label = training_option_rows[1]["value"]
@@ -4158,6 +4160,9 @@ func _tap_training_control(point: Vector2) -> bool:
                 training_settings["auto_fire_enabled"] = not bool(training_settings.get("auto_fire_enabled", true))
             2:
                 training_settings["attack_type"] = (int(training_settings.get("attack_type", 0)) + 1) % 4
+            3:
+                var percent := int(training_settings.get("wr05_percent", 125))
+                training_settings["wr05_percent"] = 100 if percent >= 300 else percent + 25
         var err: Error = TrainingDefaults.save_defaults(training_settings)
         if err != OK:
             push_error("Training defaults save failed (%d)" % err)

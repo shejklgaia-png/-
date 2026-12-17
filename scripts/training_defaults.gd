@@ -7,6 +7,7 @@ static func load_defaults() -> Dictionary:
     var config := ConfigFile.new()
     config.load(SETTINGS_PATH)
     return {
+        "wr05_percent": clampi(int(config.get_value("weapon", "wr05_percent", 125)), 100, 300),
         "move_enabled": bool(config.get_value("target", "move_enabled", true)),
         "auto_fire_enabled": bool(config.get_value("target", "auto_fire_enabled", true)),
         "attack_type": clampi(int(config.get_value("target", "attack_type", 0)), 0, 3)
@@ -17,4 +18,5 @@ static func save_defaults(values: Dictionary) -> Error:
     config.set_value("target", "move_enabled", bool(values.get("move_enabled", true)))
     config.set_value("target", "auto_fire_enabled", bool(values.get("auto_fire_enabled", true)))
     config.set_value("target", "attack_type", clampi(int(values.get("attack_type", 0)), 0, 3))
+    config.set_value("weapon", "wr05_percent", clampi(int(values.get("wr05_percent", 125)), 100, 300))
     return config.save(SETTINGS_PATH)

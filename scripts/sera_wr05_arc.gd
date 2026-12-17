@@ -3,10 +3,10 @@ extends MeshInstance3D
 ## preview's fixed translation. Hit stop pauses both clock and sampling.
 const Order = preload("res://scripts/render_order_policy.gd")
 const BANDS := "res://assets/wr05/radiance.png"
-const START := [16,94,180]
-const PEAK := [26,104,190]
-const DIM := [35,113,195]
-const FADE := [45,123,201]
+const START := [18,79,144]
+const PEAK := [26,86,152]
+const DIM := [34,94,156]
+const FADE := [42,102,160]
 const SPAN := [5.65,6.02,7.52]
 const WIDTH := [0.98,0.91,1.26]
 const LIFE := [8.0,8.0,10.0]
