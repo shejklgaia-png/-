@@ -173,13 +173,13 @@ const RECORDS: Dictionary = {
         "model_id": "TRAINING",
         "module_id": "training_console",
         "position": [
-            1.34999990463257,
-            0.200000017881393,
-            4.49999761581421
+            1.55,
+            0.2,
+            4.9
         ],
         "scene": "res://scenes/command_nexus.tscn",
         "space": "global",
-        "updated_at": 1795486683.01032,
+        "updated_at": 1797585137,
         "yaw_rad": -0.767944870877505
     }
 }
