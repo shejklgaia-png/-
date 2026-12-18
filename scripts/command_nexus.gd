@@ -273,7 +273,7 @@ const ARCHIVE_VIEW_FACILITY_LABELS = ["NEXUS", "LABO", "回収機", "精製装�
 const ARCHIVE_VIEW_ROWS = 4
 # Explicit family IDs. Legacy slot keys (e.g. C = F1 arms / R24 torso /
 # bird legs) are not machine IDs, and must never be grouped by coincidence.
-const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON"]
+const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON", "S13"]
 var archive_view_sets: Dictionary = {}
 var archive_view_span := Vector3.ONE
 var archive_view_diameter := 0.0
