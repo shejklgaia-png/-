@@ -176,8 +176,8 @@ static func material_icon_sized(material_id: String, size: int) -> Texture2D:
     _material_sized_cache[key] = tile
     return tile
 
-static func _native_equipment_icon(blueprint_id: String,
-        profile: String = "full") -> Texture2D:
+static func _native_equipment_bitmap(blueprint_id: String,
+        profile: String = "full") -> Image:
     # PNGs are generated off-device at each UI's actual visual resolution.
     # Preserve the 512px master for large panels / other NEXUS consumers.
     var side: int = 512
@@ -206,7 +206,7 @@ static func _native_equipment_icon(blueprint_id: String,
         return null
     # Reuse one composited texture per blueprint+profile. Never duplicate
     # 512px images for the 82px/96px LABO card lists.
-    return ImageTexture.create_from_image(bitmap)
+    return bitmap
 
 
 static func _approved_equipment_icon(blueprint_id: String) -> Texture2D:
@@ -239,16 +239,22 @@ static func equipment_icon(blueprint_id: String,
     if _presented_equipment_cache.has(cache_key):
         return _presented_equipment_cache[cache_key] as Texture2D
     var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id,blueprint_id))
-    var source: Texture2D = _native_equipment_icon(
-        source_id, selected_profile)
-    if source == null and selected_profile != "full":
-        # Compatibility while clients synchronize the newly captured images.
-        source = _native_equipment_icon(source_id)
-    if source == null and source_id == "H02":
-        source = _approved_equipment_icon(source_id)
-    if source == null:
+    # Keep the decoded image on CPU until its approved backdrop and frame
+    # are complete. Upload only the final bitmap (no temporary GPU roundtrip).
+    var bitmap: Image = _native_equipment_bitmap(source_id, selected_profile)
+    if bitmap == null and selected_profile != "full":
+        bitmap = _native_equipment_bitmap(source_id)
+    var presented: Texture2D
+    if bitmap != null and (not bitmap.is_compressed() or bitmap.decompress() == OK):
+        presented = IconBackground.composite_image(bitmap)
+    elif bitmap != null:
+        presented = ImageTexture.create_from_image(bitmap)
+    elif source_id == "H02":
+        var approved := _approved_equipment_icon(source_id)
+        if approved != null:
+            presented = IconBackground.composite(approved)
+    if presented == null:
         return null
-    var presented: Texture2D = IconBackground.composite(source)
     _presented_equipment_cache[cache_key] = presented
     return presented
 

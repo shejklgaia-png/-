@@ -156,6 +156,9 @@ static func composite(source: Texture2D, mode: String = DEFAULT_MODE) -> Texture
         return source
     if art.is_compressed() and art.decompress() != OK:
         return source
+    return composite_image(art, mode)
+
+static func composite_image(art: Image, mode: String = DEFAULT_MODE) -> Texture2D:
     # ImageTexture.get_image() may share an Image buffer with the source.
     # Resize must never change that original between grid and solid views.
     art = art.duplicate() as Image
