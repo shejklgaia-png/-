@@ -38,6 +38,7 @@ jobs:
           sed '$d' signed-output/latest.manifest > "$tmp/body"
           sed -n 's/^signature=//p' signed-output/latest.manifest | base64 --decode > "$tmp/signature"
           openssl dgst -sha256 -verify "$tmp/public.pem" -signature "$tmp/signature" "$tmp/body"
+          cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: sera-585-test-signed
