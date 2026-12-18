@@ -285,8 +285,20 @@ func set_r24_preview_attachment_offsets(values: Dictionary) -> void:
         r24_attachment_offsets = values.duplicate(true)
         refresh_r24_motion()
 
+# T03/A03 already share the R02 physical mating planes. Legacy AP offsets
+# fit ordinary arms or torsos and must not separate this matched pair.
+func _use_r24_f1_mating_faces() -> bool:
+    if not r24_motion_active or current_for("arms") != "C" or preview_arm_adapter == null:
+        return false
+    if preview_attachment_owners is Dictionary or r24_shoulder_mm != Vector3(100, 0, -44):
+        return false
+    if r24_attachment_offsets != AttachmentFit.registered_local("torso", "C"):
+        return false
+    var arm_connector: RefCounted = preview_arm_adapter.get("common_connector")
+    return r24_motion.common_connector.active and arm_connector != null and bool(arm_connector.get("active"))
+
 func get_r24_shoulder_frame(key: String) -> Transform3D:
-    return r24_motion.shoulder_frame(key, r24_shoulder_mm)
+    return r24_motion.shoulder_frame(key, Vector3.ZERO if _use_r24_f1_mating_faces() else r24_shoulder_mm)
 
 func get_r24_shoulder_rotation(key: String) -> Basis:
     return r24_motion.shoulder_rotation(key) if r24_motion_active else Basis.IDENTITY
@@ -333,7 +345,15 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     if r24_motion_active:
         owners = owners.duplicate(true)
         owners["torso"] = r24_attachment_offsets
-        r24_motion.apply_fit(r24_size, r24_neck, true, r24_shoulder_mm, r24_waist_mm, r24_attachment_offsets)
+        var shoulder_mm := r24_shoulder_mm
+        if _use_r24_f1_mating_faces():
+            owners["torso"] = r24_attachment_offsets.duplicate()
+            owners["arms"] = (owners["arms"] as Dictionary).duplicate()
+            for key in ["arms_l", "arms_r"]:
+                owners["torso"].erase(key)
+                owners["arms"].erase(key)
+            shoulder_mm = Vector3.ZERO
+        r24_motion.apply_fit(r24_size, r24_neck, true, shoulder_mm, r24_waist_mm, owners["torso"])
     # Update the articulated preview arm only after the actual torso girdle
     # is sampled, and before the shared AP solver measures its mating face.
     if preview_arm_adapter != null and current_for("arms") == "C":
