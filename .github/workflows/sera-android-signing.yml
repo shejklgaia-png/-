@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Reviewed content update sequence (base 585)"
+        description: "Reviewed content update sequence (8=base 585, 9=base 587)"
         required: true
         type: string
 permissions:
@@ -24,6 +24,9 @@ jobs:
             reviewed-content/sera-7.pck
             reviewed-content/sera-8.pck
             tools/sign_reviewed_content_release_8.py
+            tools/verify_reviewed_content_587_9.py
+            reviewed-content/sera-9.pck
+            reviewed-content/sera-9-allowlist.json
           sparse-checkout-cone-mode: false
       - name: Sign reviewed content and verify output
         env:
@@ -43,6 +46,20 @@ jobs:
             SERA_CONTENT_SIGNING_KEY="$tmp/private.pem" python3 tools/sign_reviewed_content_release.py 7 reviewed-content/sera-7.pck 09be4e986d53ac06007eda4e388ed8934c97be4d7a71ffaabca1999450336532 signed-output
           elif [[ "$SERA_UPDATE_VERSION" == 8 ]]; then
             SERA_CONTENT_SIGNING_KEY="$tmp/private.pem" python3 tools/sign_reviewed_content_release_8.py 8 reviewed-content/sera-8.pck cc3e3787e87fa7c6a0a1114887a48c0b533f6cba807e0f1bd71d08cfade4de39 signed-output
+          elif [[ "$SERA_UPDATE_VERSION" == 9 ]]; then
+            fingerprint="$(openssl pkey -pubin -in "$tmp/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+            [[ "$fingerprint" == "a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753" ]]
+            payload=reviewed-content/sera-9.pck
+            sha=8da01235542b0f5ef75190624d13728c57c4c2b05c651d480a2319709bf60528
+            printf '%s  %s\n' "$sha" "$payload" | sha256sum --check --strict
+            python3 tools/verify_reviewed_content_587_9.py "$payload" reviewed-content/sera-9-allowlist.json
+            mkdir -m 700 signed-output
+            cp "$payload" signed-output/sera-9.pck
+            bytes="$(wc -c < "$payload" | tr -d ' ')"
+            printf 'SERA-PCK-1\nbase=587\nversion=9\nbytes=%s\nsha256=%s\npack=sera-9.pck\n' "$bytes" "$sha" > "$tmp/body-9"
+            openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-9" "$tmp/body-9"
+            cp "$tmp/body-9" signed-output/latest.manifest
+            printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-9")" >> signed-output/latest.manifest
           else
             echo "No reviewed pack for this version" >&2
             exit 1
@@ -53,7 +70,7 @@ jobs:
           cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-585-content-${{ inputs.version }}-signed
+          name: sera-${{ inputs.version == '9' && '587' || '585' }}-content-${{ inputs.version }}-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 3
