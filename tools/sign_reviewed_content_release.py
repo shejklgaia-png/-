@@ -14,8 +14,8 @@ def fail(msg):
 if len(sys.argv) != 5:
     fail("expected release version, committed PCK, pinned SHA-256, output directory")
 version_s, candidate_s, pinned, output_s = sys.argv[1:]
-if version_s != "2":
-    fail("this reviewed release can only be signed as version 2")
+if version_s != "3":
+    fail("this reviewed release can only be signed as version 3")
 key = Path(os.environ["SERA_CONTENT_SIGNING_KEY"])
 if not key.is_file() or stat.S_IMODE(key.stat().st_mode) & 0o077:
     fail("expected an owner-only release key file")
@@ -32,8 +32,12 @@ allowed = {
     b"scripts/sera_canonical_placement_defaults.gdc",
     b"scripts/sera_scene_id_outlines.gdc",
     b"scripts/command_nexus.gdc",
+    b".godot/exported/133200997/export-90f2508aae0570f1c9fce279a758507c-sera_startup_mode.scn",
+    b"scripts/sera_startup_version.gd.remap",
+    b"scripts/sera_startup_version.gdc",
+    b"scripts/version_indicator.gdc",
 }
-if not 1<=n<=len(allowed):
+if n!=len(allowed):
     fail("invalid reviewed resource count")
 names=[]
 for _ in range(n):
@@ -48,15 +52,18 @@ for _ in range(n):
     if name not in allowed or name in names or not size or file_flags!=0 or at+size>directory_at:
         fail("unexpected resource entry")
     part=payload[at:at+size]
-    if part[:4]!=b"GDSC" or hashlib.md5(part).digest()!=expected:
+    valid_type = (name.endswith(b".gdc") and part[:4] == b"GDSC") or (
+        name.endswith(b".scn") and part[:4] in (b"RSRC", b"RSCC")) or (
+        name.endswith(b".remap") and part.strip() == b'[remap]\n\npath="res://scripts/sera_startup_version.gdc"')
+    if not valid_type or hashlib.md5(part).digest()!=expected:
         fail("resource type or MD5 mismatch")
     names.append(name)
 if b"scripts/sera_canonical_placement_defaults.gdc" not in names:
     fail("missing canonical location")
 out=Path(output_s)
 out.mkdir(parents=True,exist_ok=False)
-name="sera-2.pck"
-body=(f"SERA-PCK-1\nbase=585\nversion=2\nbytes={len(payload)}\n"
+name="sera-3.pck"
+body=(f"SERA-PCK-1\nbase=585\nversion=3\nbytes={len(payload)}\n"
       f"sha256={pinned}\npack={name}\n").encode()
 signature=subprocess.check_output(["openssl","dgst","-sha256","-sign",str(key)],input=body)
 (out/name).write_bytes(payload)

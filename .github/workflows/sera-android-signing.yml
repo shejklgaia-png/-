@@ -21,7 +21,7 @@ jobs:
           sparse-checkout: |
             tools/sign_marker_release.py
             tools/sign_reviewed_content_release.py
-            reviewed-content/sera-2.pck
+            reviewed-content/sera-3.pck
           sparse-checkout-cone-mode: false
       - name: Sign reviewed content and verify output
         env:
@@ -37,8 +37,8 @@ jobs:
           printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
           unset SERA_RELEASE_KEY
           openssl pkey -in "$tmp/private.pem" -pubout -out "$tmp/public.pem" </dev/null
-          if [[ "$SERA_UPDATE_VERSION" == 2 ]]; then
-            SERA_CONTENT_SIGNING_KEY="$tmp/private.pem" python3 tools/sign_reviewed_content_release.py 2 reviewed-content/sera-2.pck a03ae1b9b22e9054cc447339724fb01736cf27c7c034a55668cd9e836fed1c8a signed-output
+          if [[ "$SERA_UPDATE_VERSION" == 3 ]]; then
+            SERA_CONTENT_SIGNING_KEY="$tmp/private.pem" python3 tools/sign_reviewed_content_release.py 3 reviewed-content/sera-3.pck 91e008559568529bd18618ced4f421bf92504d07bc0b7bc1e095757c7b639eb6 signed-output
           else
             echo "No reviewed pack for this version" >&2
             exit 1
@@ -49,7 +49,7 @@ jobs:
           cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-585-content-2-signed
+          name: sera-585-content-3-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 3
