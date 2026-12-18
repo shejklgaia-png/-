@@ -332,6 +332,60 @@ func preserve_attachment_grounding() -> void:
         return
     rig.position.y -= (rig.transform.basis * attachment_runtime.leg_shift).y
 
+# Clearance articulation is owned by the NEON hair links only. The mount,
+# first link, head/neck and equipment sockets retain their authored transforms.
+var _neon_hair_relief_deg := 0.0
+var _neon_hair_yaw_deg := 0.0
+var _neon_hair_fold: Node3D
+var _neon_hair_tip: Node3D
+
+func update_neon_hair_clearance(delta: float) -> void:
+    if current_for("head") != NeonArmor.SET or not r24_motion_active:
+        if not is_zero_approx(_neon_hair_relief_deg):
+            _neon_hair_relief_deg = 0.0
+            _neon_hair_yaw_deg = 0.0
+            if is_instance_valid(_neon_hair_fold):
+                _neon_hair_fold.rotation = Vector3.ZERO
+            if is_instance_valid(_neon_hair_tip):
+                _neon_hair_tip.rotation.x = 0.0
+        return
+    if not is_instance_valid(_neon_hair_tip):
+        _neon_hair_fold = rig.get_node_or_null(
+            "Waist/Torso/Chest/Neck/Head/NEON_Hair_mount/NEON_Hair_C1/NEON_Hair_C2") as Node3D
+        if not is_instance_valid(_neon_hair_fold):
+            return
+        _neon_hair_tip = _neon_hair_fold.get_node_or_null("NEON_Hair_C3") as Node3D
+        if not is_instance_valid(_neon_hair_tip):
+            return
+    # Small neutral clearance, then articulate the existing two joints
+    # before the shoulders close in. Release more slowly than the retreat.
+    var clip := str(rig.get("current_clip"))
+    var target: float = 17.0
+    var yaw_target: float = 0.0
+    var f1 := current_for("arms") == "C"
+    if bool(rig.get("guard_playback")):
+        target = 46.0 if f1 else 44.0
+        yaw_target = -15.0 if f1 else 0.0
+    elif clip.begins_with("run_") or clip.begins_with("Run"):
+        target = 68.0 if f1 else 56.0
+    elif clip.begins_with("ComboRecovery"):
+        target = 44.0
+    elif bool(rig.get("combat_playback")) or bool(rig.get("step_playback")) or bool(rig.get("jump_playback")) or bool(rig.get("damage_playback")):
+        target = 32.0
+    if is_zero_approx(_neon_hair_relief_deg):
+        _neon_hair_relief_deg = target
+        _neon_hair_yaw_deg = yaw_target
+    else:
+        var opening := target > _neon_hair_relief_deg
+        var dt := clampf(delta, 0.0, 0.05)
+        _neon_hair_relief_deg = lerpf(_neon_hair_relief_deg, target,
+            1.0 - exp(-dt / (0.022 if opening else 0.13)))
+        _neon_hair_yaw_deg = lerpf(_neon_hair_yaw_deg, yaw_target,
+            1.0 - exp(-dt / (0.024 if yaw_target != 0.0 else 0.09)))
+    _neon_hair_fold.rotation_degrees = Vector3(-_neon_hair_relief_deg, _neon_hair_yaw_deg, 0.0)
+    _neon_hair_tip.rotation.x = -deg_to_rad(0.30 * _neon_hair_relief_deg)
+
+
 func refresh_r24_motion(empty_hands: bool = false) -> void:
     combat_iris_seat_valid = false
     attachment_runtime.restore()
@@ -747,6 +801,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         ModularArmor.set_shoulder_mesh_centers(available, fitted_modular_mount)
     _apply_part_visibility()
     refresh_r24_motion()
+    if slot == "head" or slot == "torso":
+        update_neon_hair_clearance(0.0)
     if not bool(rig.get_meta("sera_screening_only", false)):
         integrated_thrusters.refresh(rig, available, selected)
     if slot == "legs":

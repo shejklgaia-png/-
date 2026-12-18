@@ -3864,6 +3864,8 @@ func _process(delta: float) -> void:
         _clear_s04_chest()
     if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):
         equipment_handler.call("finish_combat_neck_pose")
+    if equipment_handler != null:
+        equipment_handler.call("update_neon_hair_clearance", delta)
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.
