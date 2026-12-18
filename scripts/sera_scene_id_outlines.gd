@@ -966,25 +966,23 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
             var id_copy: Node3D = _copies.get(key) as Node3D
             bounds_pose = (id_copy.global_transform if is_instance_valid(id_copy)
                 else _visible_combat_pose(source))
-        for x in [0.0, 1.0]:
-            for y in [0.0, 1.0]:
-                for z in [0.0, 1.0]:
-                    var corner: Vector3 = box.position + box.size * (
-                        Vector3(x, y, z))
-                    var point3: Vector3 = bounds_pose * corner
-                    if camera.is_position_behind(point3):
-                        near_plane = true
-                        if player_source:
-                            player_near_plane = true
-                        continue
-                    var projected: Vector2 = camera.unproject_position(point3)
-                    low = low.min(projected)
-                    high = high.max(projected)
-                    found = true
-                    if player_source:
-                        player_low = player_low.min(projected)
-                        player_high = player_high.max(projected)
-                        player_found = true
+        # Preserve the original x/y/z corner order without allocating nested arrays.
+        for corner_index in range(8):
+            var corner: Vector3 = box.get_endpoint(corner_index)
+            var point3: Vector3 = bounds_pose * corner
+            if camera.is_position_behind(point3):
+                near_plane = true
+                if player_source:
+                    player_near_plane = true
+                continue
+            var projected: Vector2 = camera.unproject_position(point3)
+            low = low.min(projected)
+            high = high.max(projected)
+            found = true
+            if player_source:
+                player_low = player_low.min(projected)
+                player_high = player_high.max(projected)
+                player_found = true
         # NEXUS has no player/target combat contacts. Once the exact union
         # already covers the screen, further bounds can only enlarge it.
         if _nexus_room_budget and (near_plane or (found and low.x <= 0.0 and
