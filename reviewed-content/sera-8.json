@@ -1,0 +1,197 @@
+{
+  "source_commit": "5e0efbb0db022317e5c6e618914ea7109cc37475",
+  "wr05_commit": "a20ed787934288a03e6a5e93e3983ce5e433c291",
+  "base": 585,
+  "version": 8,
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "bytes": 886596,
+  "sha256": "cc3e3787e87fa7c6a0a1114887a48c0b533f6cba807e0f1bd71d08cfade4de39",
+  "entries": {
+    ".godot/exported/133200997/export-90f2508aae0570f1c9fce279a758507c-sera_startup_mode.scn": {
+      "size": 1027,
+      "sha256": "94ed816b474754aa9cceadc893f609c9a783578697d9bd41ce6196ccd0a5d284",
+      "origin": "staged-update-7"
+    },
+    "assets/sera_katana_data.gdc": {
+      "size": 15008,
+      "sha256": "88cb7e84a342d6775e30a86f5c38a3bf5c0cc57464c4c924b184cc60aa2d93ce",
+      "origin": "staged-update-7"
+    },
+    "scripts/bittaran_battle.gdc": {
+      "size": 68598,
+      "sha256": "38b9d08dfa5d6af0face5b414b73bb17ba540c58cf982d582ce6071d760b3576",
+      "origin": "staged-update-7"
+    },
+    "scripts/command_nexus.gdc": {
+      "size": 278695,
+      "sha256": "d43c4e7b4a3e1b4b4079bfbd80ebe34d5be9a8aed885817384e30a958f7fb6ef",
+      "origin": "new-main"
+    },
+    "scripts/nexus_r6_interior.gd.remap": {
+      "size": 52,
+      "sha256": "033ab6b3130927b72e0eb47cdc3fd474446fabadbc62c157b904f5381e12c874",
+      "origin": "staged-update-7"
+    },
+    "scripts/nexus_r6_interior.gdc": {
+      "size": 9062,
+      "sha256": "43324f281e0ccca74e959d05efd171414132cc1e0d5258c56159ae5ffa878458",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_canonical_placement_defaults.gdc": {
+      "size": 3248,
+      "sha256": "8d66f5bea14e6043320083735863d338b4e634f4dc6c71d97fad2986f9510614",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_grave_head.gdc": {
+      "size": 6781,
+      "sha256": "f802bfff1cdb6c66b17afd9bba45d1b7c3bc07dc145f904f9e213f898cdff346",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_icon_background.gdc": {
+      "size": 5258,
+      "sha256": "b5dcc4068a4b0712a5771245e4ba12023856766cd93d29b19aa0e59e21e3859e",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_item_icons.gdc": {
+      "size": 9197,
+      "sha256": "06d4d53b15defc3edaa91d4ffb870e1ccbc80c5bde2a389f82e81b5ccdb5231c",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_nexus_entry_transition.gdc": {
+      "size": 8560,
+      "sha256": "c2e73f567d1c6ed617a084fda58a2a04da6a94083c917fc4fe8a7551ede18e98",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_nexus_mission_transition.gdc": {
+      "size": 4201,
+      "sha256": "21f067983a4accba576235449eb3b9eb2f33844946751f48cef54ec2307f6604",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_rig.gdc": {
+      "size": 146517,
+      "sha256": "40cd46ad94aae178024456a0a0616b37b72148b8e12bcff14254e43a8c3e2bd7",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_scene_id_outlines.gdc": {
+      "size": 39140,
+      "sha256": "ed6741bd7db4b27e3bca307125120012609ec6323ed670a26695afca49bcfd7e",
+      "origin": "new-main"
+    },
+    "scripts/sera_startup_version.gd.remap": {
+      "size": 55,
+      "sha256": "e22b6e4464f710b10ecdf41609a5db64d63fefffa2d59d582ca4a71df47ee2d7",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_startup_version.gdc": {
+      "size": 2002,
+      "sha256": "91663b44495fe0a3278227b607769e5aec4a999ffe992162c9c75eb70609707f",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_target_scaffold.gd.remap": {
+      "size": 55,
+      "sha256": "d3e0661168c9b989cd5b6fe28173886caaf79c9dda6ba41be4907cc26268486e",
+      "origin": "staged-update-7"
+    },
+    "scripts/sera_target_scaffold.gdc": {
+      "size": 2030,
+      "sha256": "1d3a5ab7f7985fd47ac0272a822f64339452df017f1bbf1d13c764b8f08c9b75",
+      "origin": "staged-update-7"
+    },
+    "scripts/version_indicator.gdc": {
+      "size": 396,
+      "sha256": "330a2c371e315cb78649ffb6d842363ada199628e54ae0c276215e5b84e1c9d9",
+      "origin": "staged-update-7"
+    },
+    "assets/wr05/fingers.gdc": {
+      "size": 24146,
+      "sha256": "caf587d1312bb0eec1f7e78543fb82507c9b3bc1d6febfd4652000719c58d8b9",
+      "origin": "new-main"
+    },
+    "assets/wr05/fingers.gd.remap": {
+      "size": 46,
+      "sha256": "821e9e5ad22645aae2c21c097589364e006041b16d70483da1b767a56c244602",
+      "origin": "new-main"
+    },
+    "assets/wr05/hand_profiles.gdc": {
+      "size": 21092,
+      "sha256": "39bddb986ff6549304507be38d966b0af081426bf9b6d76401f268f5472cafbe",
+      "origin": "new-main"
+    },
+    "assets/wr05/hand_profiles.gd.remap": {
+      "size": 52,
+      "sha256": "7d0cd82898610d03aa72fc6f7c391bb578d36059cc8ef1714274c4afd0692029",
+      "origin": "new-main"
+    },
+    "scripts/command_nexus.gd.remap": {
+      "size": 48,
+      "sha256": "62ec5ff28372c400056cfcbf694a0d3b3a57502d1712a85b8a605587ebc012f8",
+      "origin": "new-main"
+    },
+    "scripts/main.gdc": {
+      "size": 144642,
+      "sha256": "990e516010740d7240a9a5128c74a7fa2a6915e418ebdf1fba342c071bd3dcab",
+      "origin": "new-main"
+    },
+    "scripts/main.gd.remap": {
+      "size": 39,
+      "sha256": "49fa76d6d4c786bc0ffa6e2674ce7fadcd33649ece61eadbd4c2784a6d2e75c9",
+      "origin": "new-main"
+    },
+    "scripts/sera_equipment.gdc": {
+      "size": 56866,
+      "sha256": "024d5dbb92468aea8171e28fdfb7e6b7dc96123ff3b361ab2d531b111616fcad",
+      "origin": "new-main"
+    },
+    "scripts/sera_equipment.gd.remap": {
+      "size": 49,
+      "sha256": "25e746af289b673b9c40cb74033b8850f1088f22ac8f4c4b2e77989db44ec658",
+      "origin": "new-main"
+    },
+    "scripts/sera_scene_id_outlines.gd.remap": {
+      "size": 57,
+      "sha256": "507c90914591303ac014d4ca912db7cc8584c249a1d7e88949286ba1f084fe4f",
+      "origin": "new-main"
+    },
+    "scripts/sera_wr05.gdc": {
+      "size": 11503,
+      "sha256": "e68549dbe64a122fb6e128cf20e6408eec162ca64044102bed202325d4453269",
+      "origin": "new-main"
+    },
+    "scripts/sera_wr05.gd.remap": {
+      "size": 44,
+      "sha256": "24b829095f7d17bacffdfc65a7d8682b5449549c7880b44b3e9f0f99f8969d1f",
+      "origin": "new-main"
+    },
+    "scripts/sera_wr05_fingers.gdc": {
+      "size": 8226,
+      "sha256": "032ca65e8375ca7683a1480bcba88bdedd80684761e1b09e1bb6ecd54f78aba4",
+      "origin": "new-main"
+    },
+    "scripts/sera_wr05_fingers.gd.remap": {
+      "size": 52,
+      "sha256": "bb6e861f13692e252c0e81db13c2229290be763f966d757133bd5c071b61041f",
+      "origin": "new-main"
+    },
+    "scripts/training_defaults.gdc": {
+      "size": 1048,
+      "sha256": "ea11b76d84efcfca666adb2fca0dd4dfb0ac1d85dbc6183cf22afd3820fbb8b1",
+      "origin": "new-main"
+    },
+    "scripts/training_defaults.gd.remap": {
+      "size": 52,
+      "sha256": "29c9dde75d3763f15a3c8d7bf2fe58cd0c341bb8cd678f1056611cdba0539d81",
+      "origin": "new-main"
+    },
+    "tools/equipment_intake/f1_candidate_preview.gdc": {
+      "size": 15151,
+      "sha256": "2eb9eb256c60bcd40d86504cf45dd2d77eaf390b3729588a29951963da22fb23",
+      "origin": "new-main"
+    },
+    "tools/equipment_intake/f1_candidate_preview.gd.remap": {
+      "size": 70,
+      "sha256": "b73567d25506510f335dc232ddd23a9362740b0bee6e549c02fb7cfc8534d538",
+      "origin": "new-main"
+    }
+  },
+  "parent_staged_signer": "da67feed7412e8d05cd9fce77b7689506ffcbb02"
+}
