@@ -1,9 +1,0 @@
-[gd_scene load_steps=3 format=3]
-
-[ext_resource type="PackedScene" path="res://opening/environment/yard_shell.scn" id="1_shell"]
-[ext_resource type="Script" path="res://opening/environment/salvage_yard.gd" id="2_yard"]
-
-[node name="SalvageYard" type="Node3D"]
-script = ExtResource("2_yard")
-
-[node name="Extractors" parent="." instance=ExtResource("1_shell")]

@@ -1,0 +1,2 @@
+SERA-PCK-CHANNEL-1
+base=583

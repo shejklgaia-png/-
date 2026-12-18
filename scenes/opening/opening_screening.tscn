@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scripts/opening/sera_opening_screening.gd" id="1_screening"]
-
-[node name="OpeningScreening" type="Node3D"]
-script = ExtResource("1_screening")
