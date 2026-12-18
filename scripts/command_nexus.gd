@@ -403,6 +403,7 @@ const NexusExitTransition = preload("res://scripts/sera_nexus_exit_transition.gd
 const NexusMissionTransition = preload("res://scripts/sera_nexus_mission_transition.gd")
 const BASE_SCENE: String = "res://scenes/base_exploration.tscn"
 const TRAINING_SCENE: String = "res://scenes/main.tscn"
+var _training_launch_queued: bool = false
 const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [{"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE}]
 
@@ -9083,6 +9084,9 @@ func _navigate_back() -> void:
         _return_to_overview()
 
 func _input(event: InputEvent) -> void:
+    if _training_launch_queued:
+        get_viewport().set_input_as_handled()
+        return
     if _rack_phase != RackPhase.IDLE:
         get_viewport().set_input_as_handled()
         return
@@ -9690,8 +9694,17 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
     _update_projected_silhouettes()
 
 func _start_training() -> void:
-    if focused_target != "TRAINING" or in_transition:
+    if focused_target != "TRAINING" or in_transition or _training_launch_queued:
+        return
+    # Finish ScreenTouch/MouseButton dispatch on the live NEXUS SubViewport first.
+    _training_launch_queued = true
+    _commit_training_start.call_deferred()
+
+
+func _commit_training_start() -> void:
+    if not _training_launch_queued or not is_inside_tree():
         return
     var err: Error = get_tree().change_scene_to_file(TRAINING_SCENE)
     if err != OK:
+        _training_launch_queued = false
         push_error("Nexus training scene load failed (%d)" % err)
