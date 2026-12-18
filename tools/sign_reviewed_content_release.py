@@ -14,8 +14,8 @@ def fail(msg):
 if len(sys.argv) != 5:
     fail("expected release version, committed PCK, pinned SHA-256, output directory")
 version_s, candidate_s, pinned, output_s = sys.argv[1:]
-if version_s != "4":
-    fail("this reviewed release can only be signed as version 4")
+if version_s != "5":
+    fail("this reviewed release can only be signed as version 5")
 key = Path(os.environ["SERA_CONTENT_SIGNING_KEY"])
 if not key.is_file() or stat.S_IMODE(key.stat().st_mode) & 0o077:
     fail("expected an owner-only release key file")
@@ -68,8 +68,8 @@ if b"scripts/sera_canonical_placement_defaults.gdc" not in names:
     fail("missing canonical location")
 out=Path(output_s)
 out.mkdir(parents=True,exist_ok=False)
-name="sera-4.pck"
-body=(f"SERA-PCK-1\nbase=585\nversion=4\nbytes={len(payload)}\n"
+name="sera-5.pck"
+body=(f"SERA-PCK-1\nbase=585\nversion=5\nbytes={len(payload)}\n"
       f"sha256={pinned}\npack={name}\n").encode()
 signature=subprocess.check_output(["openssl","dgst","-sha256","-sign",str(key)],input=body)
 (out/name).write_bytes(payload)
