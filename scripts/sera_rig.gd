@@ -232,6 +232,7 @@ var blending_for: float = BLEND_SECONDS
 var blend_duration: float = BLEND_SECONDS
 # Apply ease-in/out only to the targeted BOOST -> RUN 0.20s transition.
 var boost_to_run_crossfade: bool = false
+var _guard_to_wait_crossfade: bool = false
 var combat_playback: bool = false
 var step_playback: bool = false
 var side_kick_clip_name: String = ""
@@ -1758,6 +1759,7 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     # Capture BOOST -> RUN intent BEFORE changing current_clip. If a new
     # BOOST starts during the fade, _switch_clip resets this flag immediately.
     boost_to_run_crossfade = (current_clip == BOOST_CLIP and wanted == RUN_CLIP)
+    _guard_to_wait_crossfade = wanted == WAIT_CLIP and current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP]
     _capture_locomotion_pose()
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
@@ -2172,6 +2174,12 @@ func _raise_neon_waist(sole_heights: Dictionary, idle: bool) -> void:
     var rising := target * tanh(reach_lift / target)
     if rising <= 0.0005:
         return
+    # Ramp only the newly enabled WAIT lift over the displayed guard pose.
+    # The reach cap and terminal contact solve are unchanged.
+    if _guard_to_wait_crossfade and current_clip == WAIT_CLIP and blending_for < blend_duration:
+        rising *= smoothstep(0.0, blend_duration, blending_for)
+        if rising <= 0.0:
+            return
     waist.global_position.y += rising
     for i in range(2):
         var chain: Array = standard_chains[i]
