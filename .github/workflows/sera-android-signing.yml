@@ -1,0 +1,46 @@
+name: SERA Android marker signing
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marker update sequence (base 585)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  sign-marker:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sera-android-signing
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/sign_marker_release.py
+          sparse-checkout-cone-mode: false
+      - name: Sign marker and verify output
+        env:
+          SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
+          SERA_UPDATE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$SERA_UPDATE_VERSION" =~ ^[1-9][0-9]{0,7}$ ]]
+          test -n "$SERA_RELEASE_KEY"
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
+          unset SERA_RELEASE_KEY
+          openssl pkey -in "$tmp/private.pem" -pubout -out "$tmp/public.pem" </dev/null
+          SERA_CONTENT_SIGNING_KEY="$tmp/private.pem" python3 tools/sign_marker_release.py "$SERA_UPDATE_VERSION" signed-output
+          sed '$d' signed-output/latest.manifest > "$tmp/body"
+          sed -n 's/^signature=//p' signed-output/latest.manifest | base64 --decode > "$tmp/signature"
+          openssl dgst -sha256 -verify "$tmp/public.pem" -signature "$tmp/signature" "$tmp/body"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-585-test-signed
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 3
