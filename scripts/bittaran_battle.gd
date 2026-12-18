@@ -3,6 +3,7 @@ extends "res://scripts/main.gd"
 ## Keep gesture capture, guide refresh, combo/guard/step gating and movement
 ## there. This scene supplies the locked part's world point and boss geometry,
 ## not a second input axis or a second action clock.
+const BittaranScaffold = preload("res://scripts/sera_target_scaffold.gd")
 const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
@@ -658,9 +659,23 @@ func _build_target() -> void:
         _entry_bgm_request = ResourceLoader.load_threaded_request(BITTARAN_BGM_PATH, "AudioStream", false) == OK
     # Set the actual boss health before main builds HUD and combat nodes.
     target_hp = _target_health_cap()
-    # Preserve the combat HP and part-break code but replace all training
-    # lock geometry with Bittaran BODY/HEAD/real articulated SHIN volumes.
-    super._build_target()
+    # Install the common root without building and discarding training parts
+    # and their movement solids.
+    var core_size := Vector3(
+        TARGET_HALF_SIZE * 2.0, TARGET_HALF_SIZE * 2.0, TARGET_BODY_HALF_DEPTH * 2.0)
+    var scaffold := BittaranScaffold.create_anchor(
+        self, Vector3(0, TARGET_BASE_HEIGHT, -8.0), core_size,
+        TARGET_COLLISION_LAYER)
+    target = scaffold.target
+    target_mesh = scaffold.marker
+    target_collider = scaffold.collider
+    target_motion = TARGET_MOTION_SCRIPT.new()
+    target_material = target_mesh.material_override as StandardMaterial3D
+    # Do not change the existing outline-root registration/ID ordering.
+    var anchor_ink := OUTLINE_SCRIPT.new()
+    anchor_ink.name = "ViewEdges"
+    target_mesh.add_child(anchor_ink)
+    target_floor_mark = BittaranScaffold.add_floor_mark(self, target)
     target.position.z = -BOSS_START_DISTANCE_METERS
     if target_floor_mark != null:
         target_floor_mark.position.z = -BOSS_START_DISTANCE_METERS
@@ -753,11 +768,7 @@ func _build_target() -> void:
             "rest_actor_local_y", bittaran_rig.position.y)
         if not bool(bittaran_foot_ik.call("initialize_source_ground_ik")):
             push_error("Bittaran: v435 simple skeletal IK setup failed")
-    # The original training parts do not follow the mesh bones and their
-    # collision boxes stay at old dummy positions. Use a named boss adapter.
-    var old_parts: Node3D = target_parts
-    target_mesh.remove_child(old_parts)
-    old_parts.queue_free()
+    # Install the real boss lock and damage adapter on the shared anchor.
     target_parts = BittaranParts.new()
     target_parts.name = "BittaranTargetParts"
     target_mesh.add_child(target_parts)

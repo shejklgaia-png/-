@@ -333,6 +333,7 @@ const TARGET_FRAME_MARGIN_Y: float = 0.145  # v55: do not frame the target behin
 const TARGET_FRAME_BOTTOM: float = 0.75  # v52: reserve the same lower control area for target corners.
 const SERA_SCRIPT = preload("res://scripts/sera_rig.gd")
 const PART_STATS = preload("res://scripts/sera_part_stats.gd")
+const TARGET_SCAFFOLD = preload("res://scripts/sera_target_scaffold.gd")
 const TARGET_MOTION_SCRIPT = preload("res://scripts/training_target_motion.gd")
 const TARGET_PARTS_SCRIPT = preload("res://scripts/target_parts.gd")
 const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
@@ -1091,67 +1092,30 @@ func _build_character() -> void:
         player_floor_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 
 func _build_target() -> void:
-    target = Node3D.new()
-    target.name = "VirtualTarget"
-    target.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-    target.position = Vector3(0, TARGET_BASE_HEIGHT, -8.0)
-    add_child(target)
-    target_motion = TARGET_MOTION_SCRIPT.new()
-
-    var cube := BoxMesh.new()
-    cube.size = Vector3(
+    var core_size := Vector3(
         TARGET_HALF_SIZE * 2.0, TARGET_HALF_SIZE * 2.0, TARGET_BODY_HALF_DEPTH * 2.0)
-    var cube_mat := StandardMaterial3D.new()
-    cube_mat.albedo_color = Color("e53935")
-    cube_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL  # v38: directional lighting restores face shading
-    cube_mat.metallic = 0.05
-    cube_mat.roughness = 0.74
-    cube_mat.emission_enabled = true
-    cube_mat.emission = Color("a92724")
-    cube_mat.emission_energy_multiplier = 0.08  # v38: subtle glow, preserve directional contrast
-    var marker := MeshInstance3D.new()
-    marker.name = "FloatingBox"
-    marker.mesh = cube
-    marker.material_override = cube_mat
-    marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    target.add_child(marker)
-    # The core collider stays exactly 2 x 2 x 3.4m; v251 attaches the
-    # visual head/leg solids and junction guards to the same moving body.
-    # Breakable strike AABBs remain independent of physics.
-    target_collider = AnimatableBody3D.new()
-    target_collider.name = "TargetSolidBody"
-    target_collider.sync_to_physics = false
-    target_collider.collision_layer = TARGET_COLLISION_LAYER
-    target_collider.collision_mask = 0  # The player's mask includes this layer.
-    target.add_child(target_collider)
-    var target_box := BoxShape3D.new()
-    target_box.size = cube.size
-    var target_shape := CollisionShape3D.new()
-    target_shape.name = "TargetBoxCollision"
-    target_shape.shape = target_box
-    target_collider.add_child(target_shape)
-    target_mesh = marker
-    target_material = cube_mat
+    var scaffold := TARGET_SCAFFOLD.create_anchor(
+        self, Vector3(0, TARGET_BASE_HEIGHT, -8.0), core_size, TARGET_COLLISION_LAYER)
+    target = scaffold.target
+    target_mesh = scaffold.marker
+    target_collider = scaffold.collider
+    target_motion = TARGET_MOTION_SCRIPT.new()
+    target_material = target_mesh.material_override as StandardMaterial3D
+
     # Five independent opaque rectangular parts follow the extended body.
     # Keep the camera anchor at the same center even when the length changes.
     target_parts = TARGET_PARTS_SCRIPT.new()
     target_parts.name = "TargetBreakableParts"
-    marker.add_child(target_parts)
+    target_mesh.add_child(target_parts)
     # v251: the same moving physical body holds the core, the modeled
     # part solids and hidden limb/body junction guards. Physical collisions
     # never affect the separate per-lock sword hit AABBs.
     target_parts.call("install_movement_colliders", target_collider)
-    # Attach to the training core and its articulated breakable parts only.
-    # Bittaran hides this marker and manages its own outlines separately.
     var target_ink := OUTLINE_SCRIPT.new()
     target_ink.name = "ViewEdges"
-    marker.add_child(target_ink)
+    target_mesh.add_child(target_ink)
 
-    # Target marker stays on the ground even when its cube bobs vertically.
-    _add_round_ground_shadow("TargetFloorMark", self, Vector3(target.position.x, -0.026, target.position.z))
-    target_floor_mark = get_node_or_null("TargetFloorMark") as Node3D
-    if target_floor_mark != null:
-        target_floor_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+    target_floor_mark = TARGET_SCAFFOLD.add_floor_mark(self, target)
 
 func _build_enemy_shooter() -> void:
     # Keep all live enemy bullets/areas isolated so debug-mode switches can
