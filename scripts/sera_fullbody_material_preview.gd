@@ -360,7 +360,10 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
     # holograms). Preserve their original material object and live controls.
     # emission has zero shading steps in the supplied preset.
     if source.emission_enabled:
-        geometry.set_meta("sera_no_view_edges", true)
+        # B09 contains an opaque textured housing AND isolated atlas lights.
+        # Preserve PBR/amber emission without excluding the solid silhouette.
+        if not bool(geometry.get_meta("sera_textured_emission_housing", false)):
+            geometry.set_meta("sera_no_view_edges", true)
         return null
     var texture: Texture2D = source.albedo_texture
     if texture == null:

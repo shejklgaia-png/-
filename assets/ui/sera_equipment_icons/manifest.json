@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 46,
+  "count": 47,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1449,6 +1449,27 @@
         }
       },
       "png_sha256": "83eaee5036510ea5f410d4c173c2c4debd6adbe881f4ae16644d92063687108c"
+    },
+    "B09": {
+      "name": "セラホワイト ブースター",
+      "slot": "booster",
+      "rig_set": "WHT",
+      "source_model": "models/modular/b09_white.glb",
+      "source_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "capture": "Approved R1 GLB + actual Godot SeraRig NEXUS_pose transform; offline Blender CPU PBR, B07-style rear three-quarter, 2x source; native Godot framebuffer unavailable",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B09.png",
+          "size": 82,
+          "png_sha256": "53dc089b7fd1460e9c8457b52f1aa7108afe07dc0469000e59e5612b373ec9bb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B09.png",
+          "size": 96,
+          "png_sha256": "37c29e5af44f3553e8d3266771a8268f1a8a8463ec5ee04313418aef863acd07"
+        }
+      },
+      "png_sha256": "87c8b1b507204691e5067b4b58fcda0390b9581e9bd911172d121c24a5077009"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

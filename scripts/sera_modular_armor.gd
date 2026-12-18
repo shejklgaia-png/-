@@ -319,6 +319,59 @@ static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
     return rear
 
 
+# B09 is the intact twin-nozzle housing. It retains B07's mating face and
+# actual marker bases; do not replace the damaged story asset.
+const WHITE_BOOSTER_PATH := "res://models/modular/b09_white.glb"
+const WHITE_PORTS := ["WHT_Nozzle_L", "WHT_Nozzle_R"]
+# Only the two white enamel atlas cells are paintable, not the optics,
+# metalwork, connector or exhaust throats.
+static var _white_enamel_mask: ImageTexture
+
+static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return null
+    var rear := _load_scene(WHITE_BOOSTER_PATH)
+    if rear == null:
+        return null
+    var piece := rear.get_node_or_null("booster__Chest__WHT_Standard") as MeshInstance3D
+    if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1:
+        rear.free()
+        return null
+    for path in WHITE_PORTS:
+        if not rear.get_node_or_null(path) is Node3D:
+            rear.free()
+            return null
+    var solid := piece.get_active_material(0) as StandardMaterial3D
+    if solid == null:
+        rear.free()
+        return null
+    rear.name = "BOOSTER_WHT"
+    rear.position = BACK_SOCKET
+    if _white_enamel_mask == null:
+        var mask := Image.create(4, 2, false, Image.FORMAT_L8)
+        mask.fill(Color.BLACK)
+        mask.fill_rect(Rect2i(0, 0, 2, 1), Color.WHITE)
+        _white_enamel_mask = ImageTexture.create_from_image(mask)
+    piece.set_meta("sera_paint_mask", _white_enamel_mask)
+    piece.set_meta("sera_textured_emission_housing", true)
+    piece.set_meta("sera_wear_id", "B09.WHT.housing")
+    piece.set_meta("sera_wear_material", 0)
+    piece.set_meta("sera_wear_age", 1)
+    piece.set_meta("sera_paint_region_id", str(piece.name))
+    piece.set_meta("sera_paint_material_id", "native")
+    piece.set_meta("sera_equipment_slot", "booster")
+    piece.set_meta("sera_equipment_set", "WHT")
+    piece.set_meta("sera_graphics_outline_category", "part")
+    piece.material_override = solid
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.visible = false
+    piece.name = "WHT_" + str(piece.name)
+    chest.add_child(rear)
+    register.call("WHT", "booster", piece)
+    return rear
+
+
 # Keep the handheld variants separate from SOURCES (arm/leg fit IDs).
 # Distances are in the animated Standard Sword / Shield frames.
 # Rear rails touch just beyond the A/B palm. Centre the shorter grip on

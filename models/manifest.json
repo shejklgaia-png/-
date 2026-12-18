@@ -67,6 +67,17 @@
       "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
       "adapter": "scripts/sera_modular_armor.gd"
     },
+    "B09": {
+      "blueprint": "B09",
+      "slot": "booster",
+      "rig_set": "WHT",
+      "source": "models/modular/b09_white.glb",
+      "runtime": "models/modular/b09_white.glb",
+      "source_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "runtime_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "authored_glb_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
     "B08": {
       "blueprint": "B08",
       "slot": "booster",

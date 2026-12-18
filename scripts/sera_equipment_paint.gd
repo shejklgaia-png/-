@@ -171,6 +171,9 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         var native: StandardMaterial3D = local as StandardMaterial3D
         var source: StandardMaterial3D = base as StandardMaterial3D
         var edit: Dictionary = edits.get(0, {})
+        if bool(mesh.get_meta("sera_textured_emission_housing", false)):
+            _apply_enamel_atlas(native, source, edit)
+            return
         var c: String = str(edit.get("color", ""))
         var tint: Color = source.albedo_color if c.is_empty() else Color.html(c)
         tint.a = source.albedo_color.a
@@ -179,6 +182,54 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         native.metallic = source.metallic if float(edit.get("metallic", -1.0)) < 0.0 else float(edit["metallic"])
         if source.emission_enabled:
             native.emission = source.emission if c.is_empty() else Color.html(c)
+
+
+# B09's authored PBR atlas has two uniform enamel cells in row zero.
+# Keep the source alpha, remaining six cells and emission texture unchanged.
+# Rebuild only the edited profile material (no shared asset mutation).
+static func _apply_enamel_atlas(native: StandardMaterial3D, source: StandardMaterial3D,
+        edit: Dictionary) -> void:
+    native.albedo_texture = source.albedo_texture
+    native.roughness_texture = source.roughness_texture
+    native.metallic_texture = source.metallic_texture
+    var color_text: String = str(edit.get("color", ""))
+    if not color_text.is_empty() and source.albedo_texture != null:
+        var image := source.albedo_texture.get_image()
+        if image != null:
+            if image.is_compressed():
+                image.decompress()
+            var cell := Vector2i(image.get_width() / 4, image.get_height() / 2)
+            var tint := Color.html(color_text)
+            for x in range(2):
+                var origin := Vector2i(x * cell.x, 0)
+                var base_color := image.get_pixelv(origin + cell / 2)
+                image.fill_rect(Rect2i(origin, cell), Color(
+                    base_color.r * tint.r, base_color.g * tint.g,
+                    base_color.b * tint.b, base_color.a))
+            image.generate_mipmaps()
+            native.albedo_texture = ImageTexture.create_from_image(image)
+    var rough := float(edit.get("roughness", -1.0))
+    var metal := float(edit.get("metallic", -1.0))
+    # The original glTF MR image uses G=roughness, B=metallic.
+    # Preserve the original shader channel selectors and scalar multipliers.
+    if (rough >= 0.0 or metal >= 0.0) and source.roughness_texture != null:
+        var mr := source.roughness_texture.get_image()
+        if mr != null:
+            if mr.is_compressed():
+                mr.decompress()
+            var cell := Vector2i(mr.get_width() / 4, mr.get_height() / 2)
+            for x in range(2):
+                var origin := Vector2i(x * cell.x, 0)
+                var value := mr.get_pixelv(origin + cell / 2)
+                if rough >= 0.0:
+                    value.g = clampf(rough / maxf(source.roughness, 0.001), 0.0, 1.0)
+                if metal >= 0.0:
+                    value.b = clampf(metal / maxf(source.metallic, 0.001), 0.0, 1.0)
+                mr.fill_rect(Rect2i(origin, cell), value)
+            mr.generate_mipmaps()
+            var tex := ImageTexture.create_from_image(mr)
+            native.roughness_texture = tex
+            native.metallic_texture = tex
 
 
 # R24 uses per-surface flat armor shaders rather than the palette shader.

@@ -630,6 +630,7 @@ const NEON_BACK_DELTAS := {
     "VSP": Vector3(0, -0.038, -0.081),
     "R07": Vector3(0, -0.030, -0.046),
     "D02": Vector3(0, 0, -0.106),
+    "WHT": Vector3(0, 0, -0.106),
     "S13": Vector3(0, -0.025, -0.051),
 }
 
@@ -1720,6 +1721,19 @@ func _install_modular_armor() -> void:
             pivot.add_child(fx)
             fx_pair.append(fx)
         back_thruster_effects["D02"] = fx_pair
+    if not bool(rig.get_meta("sera_screening_only", false)):
+        var white_rear := ModularArmor.install_white_booster(rig, _add_mesh)
+        if white_rear != null:
+            var white_fx: Array = []
+            for port_name in ModularArmor.WHITE_PORTS:
+                var pivot := Node3D.new()
+                pivot.name = "FXPivot"
+                white_rear.get_node(port_name).add_child(pivot)
+                var fx: Node3D = BACK_THRUSTER_FX.new()
+                fx.name = "ExhaustFX"
+                pivot.add_child(fx)
+                white_fx.append(fx)
+            back_thruster_effects["WHT"] = white_fx
     var modular_left_hand := rig.get_node_or_null(AttachmentRuntime.PATHS["weapon_l"]) as Node3D
     if modular_left_hand != null:
         modular_shield = modular_left_hand.get_node_or_null("Shield") as Node3D
