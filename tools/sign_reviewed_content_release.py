@@ -14,8 +14,8 @@ def fail(msg):
 if len(sys.argv) != 5:
     fail("expected release version, committed PCK, pinned SHA-256, output directory")
 version_s, candidate_s, pinned, output_s = sys.argv[1:]
-if version_s != "6":
-    fail("this reviewed release can only be signed as version 6")
+if version_s != "7":
+    fail("this reviewed release can only be signed as version 7")
 key = Path(os.environ["SERA_CONTENT_SIGNING_KEY"])
 if not key.is_file() or stat.S_IMODE(key.stat().st_mode) & 0o077:
     fail("expected an owner-only release key file")
@@ -31,6 +31,8 @@ cur+=4
 allowed = {
     b"assets/sera_katana_data.gdc",
     b"scripts/bittaran_battle.gdc",
+    b"scripts/sera_target_scaffold.gdc",
+    b"scripts/sera_target_scaffold.gd.remap",
     b"scripts/sera_grave_head.gdc",
     b"scripts/sera_icon_background.gdc",
     b"scripts/sera_item_icons.gdc",
@@ -64,6 +66,7 @@ for _ in range(n):
         fail("unexpected resource entry")
     part=payload[at:at+size]
     remaps = {
+        b"scripts/sera_target_scaffold.gd.remap": b"scripts/sera_target_scaffold.gdc",
         b"scripts/sera_startup_version.gd.remap": b"scripts/sera_startup_version.gdc",
         b"scripts/nexus_r6_interior.gd.remap": b"scripts/nexus_r6_interior.gdc",
     }
@@ -77,8 +80,8 @@ if b"scripts/sera_canonical_placement_defaults.gdc" not in names:
     fail("missing canonical location")
 out=Path(output_s)
 out.mkdir(parents=True,exist_ok=False)
-name="sera-6.pck"
-body=(f"SERA-PCK-1\nbase=585\nversion=6\nbytes={len(payload)}\n"
+name="sera-7.pck"
+body=(f"SERA-PCK-1\nbase=585\nversion=7\nbytes={len(payload)}\n"
       f"sha256={pinned}\npack={name}\n").encode()
 signature=subprocess.check_output(["openssl","dgst","-sha256","-sign",str(key)],input=body)
 (out/name).write_bytes(payload)
