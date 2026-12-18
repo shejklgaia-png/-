@@ -72,11 +72,13 @@ func run(source: Node3D, camera: Camera3D, portal: Node3D,
         _music.stop()
     var tree := get_tree()
     await tree.process_frame
-    await tree.process_frame
+    # Full opacity was already presented. Overlap the final existing covered
+    # frame only; never consume loading CPU during any visible gate motion.
     var request := ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if request != OK:
         await _recover("Mission load request failed: %d" % request)
         return
+    await tree.process_frame
     var status := ResourceLoader.load_threaded_get_status(scene_path)
     while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
         await tree.process_frame

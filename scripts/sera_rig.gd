@@ -517,6 +517,9 @@ func _ready() -> void:
         push_error("Cannot parse Blockbench data")
         return
     var data: Dictionary = parsed
+    var warm_grave := bool(get_meta("sera_combat_neck_fit", false)) and (
+        not bool(get_meta("sera_static_equipment_display", false)) and
+        EQUIPMENT_SCRIPT.GRAVE_HEAD.begin_combat_detail_load())
     _build_model(data)
     if not preload("res://scripts/sera_wr03_model.gd").install(self):
         push_warning("WR03 native mesh unavailable. Keeping stock meshes.")
@@ -543,7 +546,10 @@ func _ready() -> void:
     heavy_sword.install_clips(animations)
     _merge_authored_katana_second_clip()
     _build_katana_second_strike()
-    _merge_authored_side_kick_clips()
+    # Standard was just parsed and all its authored clips have been built.
+    # Only a distinct authoring file can supply additional side kicks.
+    if KICK_AUTHORING_SOURCE != SOURCE_PATH:
+        _merge_authored_side_kick_clips()
     # A dedicated, small Godot script resource is independent of both the
     # live JSON and the large generated whole-model GDScript. It also maps
     # authored UUIDs to runtime joint names if an older file changed UUIDs.
@@ -551,6 +557,10 @@ func _ready() -> void:
     _restore_embedded_side_kicks()
     _merge_bird_animation_tracks()
     _initialize_equipment_display()
+    if warm_grave:
+        # Normally consumed inside the equipment install. If the rig has a
+        # missing socket/asset, do not retain the loader request on error.
+        EQUIPMENT_SCRIPT.GRAVE_HEAD.finish_combat_detail_load()
     # Use the author's Standard melee1/Melee2/Melee3 chain and pre-experiment recovery
     # from animations; retain overrides only for the approved branch attacks.
     _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self, false)
@@ -1665,7 +1675,11 @@ func _build_animations(data: Dictionary, only_names: Array[String] = []) -> void
 # The Standard base's Katana1 track is only a backward-compatible fallback.
 func _merge_authored_katana_second_clip() -> void:
     var source: String = ""
-    if FileAccess.file_exists(KATANA_SECOND_AUTHORING_SOURCE):
+    # Shipped Katana.bbmodel also contains unrelated meshes and embedded
+    # textures. The generated snapshot keeps both original animation dictionaries.
+    # A different live file must still win when editing/updating the game.
+    if FileAccess.file_exists(KATANA_SECOND_AUTHORING_SOURCE) and (
+            FileAccess.get_sha256(KATANA_SECOND_AUTHORING_SOURCE) != KATANA_EMBEDDED.SOURCE_SHA256):
         source = FileAccess.get_file_as_string(KATANA_SECOND_AUTHORING_SOURCE)
     if source.is_empty():
         source = KATANA_EMBEDDED.get_json()

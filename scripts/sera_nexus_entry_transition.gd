@@ -3,7 +3,6 @@ const LOAD_TIMEOUT_MS: int = 60000
 const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
 ## Root-window overlay survives removal of the BASE completed-frame viewport.
 const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
-const TARGET_SECONDS := 4.0
 const OPEN_SECONDS := 0.65
 const ZOOM_SECONDS := 0.95
 const REVEAL_SECONDS := 0.8
@@ -27,7 +26,8 @@ var _start_pose: Transform3D
 var _start_size: float
 var _start_volume: float
 var _hud_visible: bool
-var _started_ms: int
+var _covered_viewport: SubViewport
+var _covered_update_mode := SubViewport.UPDATE_ALWAYS
 
 func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
         music: AudioStreamPlayer, scene_path: String, shutter_clip: AudioStreamMP3 = null) -> void:
@@ -36,7 +36,6 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     _model = model
     _hud = hud
     _music = music
-    _started_ms = Time.get_ticks_msec()
     _start_pose = camera.global_transform
     _start_size = camera.size
     _hud_visible = hud.visible
@@ -76,15 +75,24 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     # Wait for a fully white frame before loading the world and joining the room request.
     await tree.process_frame
     await tree.process_frame
+    # The overlay is a root-window CanvasLayer, not a child of BASE's
+    # completed-frame SubViewport. Keep its last 3D frame until teardown.
+    # Leave the world/audio/tweens live and never disable the destination.
+    _covered_viewport = base.get_viewport() as SubViewport
+    if is_instance_valid(_covered_viewport):
+        _covered_update_mode = _covered_viewport.render_target_update_mode
+        _covered_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+    # The world is fully covered. Let the destination resource overlap
+    # any still-running R6 room read, never the visible camera move.
+    var request: Error = OK
+    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
+    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if warming_room:
         var room_ready: bool = await NexusR6Interior.finish_prefetch(tree, Time.get_ticks_msec() + LOAD_TIMEOUT_MS)
         if not room_ready:
             await _recover("NEXUS interior prefetch timed out")
             return
-    var request: Error = OK
-    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
-    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
-        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if request != OK:
         await _recover("NEXUS threaded load request failed: %d" % request)
         return
@@ -127,10 +135,6 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
         return
     await tree.process_frame
     await tree.process_frame
-    var elapsed := float(Time.get_ticks_msec() - _started_ms) / 1000.0
-    var hold := TARGET_SECONDS - REVEAL_SECONDS - elapsed
-    if hold > 0.0:
-        await tree.create_timer(hold).timeout
     if is_instance_valid(world) and world.has_method("start_entry_bgm"):
         world.call("start_entry_bgm")
     var reveal := create_tween()
@@ -244,6 +248,8 @@ func _recover(message: String) -> void:
         _bgm_fade.kill()
     _stop_shutter_sfx()
     push_error(message)
+    if is_instance_valid(_covered_viewport):
+        _covered_viewport.render_target_update_mode = _covered_update_mode
     if is_instance_valid(_base):
         _camera.global_transform = _start_pose
         _camera.size = _start_size

@@ -12,16 +12,38 @@ const SOURCE_PARTS: int = 59
 const SOURCE_VERTICES: int = 8970
 static var _pieces: Array = []
 static var _textures: Dictionary = {}
+# Combat always constructs the GRAVE option. Decode its largest imported map
+# while the CPU builds Standard geometry/animation; no speculative scene or
+# alternate loadout is constructed. Only one worker resource at a time.
+static var _detail_requested: bool = false
+
+static func begin_combat_detail_load() -> bool:
+    var path := ROOT + "detail.png"
+    if _detail_requested or ResourceLoader.has_cached(path) or not ResourceLoader.exists(path, "Texture2D"):
+        return false
+    _detail_requested = ResourceLoader.load_threaded_request(path, "Texture2D", false) == OK
+    return _detail_requested
+
+static func finish_combat_detail_load() -> Texture2D:
+    if not _detail_requested:
+        return null
+    _detail_requested = false
+    # This is the same point the old loader synchronously required the map.
+    # Consume the request even if import failed; the original raw fallback remains.
+    return ResourceLoader.load_threaded_get(ROOT + "detail.png") as Texture2D
 
 static func _map(name: String) -> Texture2D:
+    var warmed: Texture2D
+    if name == "detail" and _detail_requested:
+        warmed = finish_combat_detail_load()
     var cached: Variant = _textures.get(name)
     if cached is WeakRef:
         var tex: Texture2D = cached.get_ref() as Texture2D
         if tex != null:
             return tex
     var path: String = ROOT + name + ".png"
-    var result: Texture2D
-    if ResourceLoader.exists(path):
+    var result: Texture2D = warmed
+    if result == null and ResourceLoader.exists(path):
         result = ResourceLoader.load(path, "Texture2D") as Texture2D
     if result == null and FileAccess.file_exists(path):
         var img := Image.new()

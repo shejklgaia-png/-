@@ -491,10 +491,20 @@ func _input(event: InputEvent) -> void:
 ## sync can leave an .ogg source present before the editor finishes
 ## generating the .godot imported cache; load the raw Vorbis bytes
 ## in that case instead of silently skipping music.
+# A committed encounter always prepares this exact stream, even on direct
+# battle launch. Read it while constructing the boss, after the player/GRAVE
+# startup load. No new player, seek, fade or audible playback is introduced.
+var _entry_bgm_request := false
+
 func _prepare_neural_flow_bgm() -> void:
     var music: AudioStream = null
     var loaded_via: String = ""
-    if ResourceLoader.exists(BITTARAN_BGM_PATH):
+    if _entry_bgm_request:
+        _entry_bgm_request = false
+        music = ResourceLoader.load_threaded_get(BITTARAN_BGM_PATH) as AudioStream
+        if music != null:
+            loaded_via = "imported"
+    if music == null and ResourceLoader.exists(BITTARAN_BGM_PATH):
         music = ResourceLoader.load(BITTARAN_BGM_PATH) as AudioStream
         if music != null:
             loaded_via = "imported"
@@ -644,6 +654,8 @@ func _target_health_cap() -> int:
 
 
 func _build_target() -> void:
+    if not ResourceLoader.has_cached(BITTARAN_BGM_PATH) and ResourceLoader.exists(BITTARAN_BGM_PATH, "AudioStream"):
+        _entry_bgm_request = ResourceLoader.load_threaded_request(BITTARAN_BGM_PATH, "AudioStream", false) == OK
     # Set the actual boss health before main builds HUD and combat nodes.
     target_hp = _target_health_cap()
     # Preserve the combat HP and part-break code but replace all training
