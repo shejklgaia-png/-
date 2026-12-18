@@ -972,6 +972,8 @@ func _open_camera_angle_placement() -> void:
         _set_single_part_preview_fullscreen(false)
         _set_customize_mode(0)
     if bool(camera_angle_editor.call("open_mode")):
+        if _r6 != null:
+            _r6.restore_focus_devices()
         var caption: Label = angle_entry_button.get_node_or_null(
             "Caption") as Label
         if caption != null:
@@ -3653,6 +3655,8 @@ func _camera() -> void:
     for index in 8:
         finishes.append(_mat(index))
     _weapon_rack.install(cam, _nexus_readable_armor_mesh(), finishes)
+    if _r6 != null:
+        _r6.set_focus_exhibit(sera_display_stand, _weapon_rack)
     _show_overview_rack()
     overview_pose = cam.transform
     overview_fov = cam.fov
@@ -3673,6 +3677,7 @@ func _on_display_size_changed() -> void:
             cam.size *= next_factor / _display_height_factor
         _display_height_factor = next_factor
     call_deferred("_layout_hud")
+    _refresh_focus_device_visibility()
 
 func _wall_mark() -> void:
     var logo := Label3D.new()
@@ -9481,8 +9486,6 @@ func _begin_target_focus(target_name: String) -> void:
 func _focus_arrived(target_name: String) -> void:
     if focused_target != target_name:
         return
-    if target_name == "CUSTOMIZE" and _r6 != null:
-        _r6.set_training_fade(1.0)
     # Either tween may finish first. Finalize the CUSTOMIZE model and reveal
     # the backdrop only after BOTH are finished, not at the early 0.26s mark.
     if target_name == "CUSTOMIZE" and customize_preview_active:
@@ -9530,6 +9533,7 @@ func _focus_arrived(target_name: String) -> void:
     elif customize_single_part_preview != null:
         customize_single_part_preview.visible = false
         customize_body_rotate_cue.visible = false
+    _refresh_focus_device_visibility()
 
 func _return_to_overview() -> void:
     if in_transition or focused_target.is_empty() or _rack_phase != RackPhase.IDLE:
@@ -9539,7 +9543,19 @@ func _return_to_overview() -> void:
     _begin_overview_return()
 
 
+func _refresh_focus_device_visibility() -> void:
+    if _r6 == null or focused_target.is_empty() or in_transition:
+        return
+    if is_instance_valid(camera_angle_editor) and bool(camera_angle_editor.get("active")):
+        return
+    _r6.cull_focus_devices(cam, focused_target)
+
+
 func _begin_overview_return() -> void:
+    # Restore before the first camera-tween step, not after the device enters
+    # the shot. The outline viewport observes the same source visibility.
+    if _r6 != null:
+        _r6.restore_focus_devices()
     if is_instance_valid(camera_angle_editor) and camera_angle_editor.has_method("open_mode") and bool(camera_angle_editor.get("active")):
         camera_angle_editor.call("close_mode")
     if nexus_room_motion != null:
@@ -9616,8 +9632,6 @@ func _overview_arrived() -> void:
     if focused_target == "CUSTOMIZE":
         if is_instance_valid(nexus_room_motion):
             nexus_room_motion.set_customize_scan_parked(false)
-        if _r6 != null:
-            _r6.set_training_fade(0.0)
         _layout_nexus_diag()
     focused_target = ""
     _nexus_set_room_mark_visible(true)
@@ -9682,9 +9696,6 @@ func _apply_camera_transition(progress: float, from_pose: Transform3D,
         to_pose: Transform3D, from_fov: float, to_fov: float) -> void:
     cam.transform = from_pose.interpolate_with(to_pose, progress)
     cam.fov = lerpf(from_fov, to_fov, progress)
-    if focused_target == "CUSTOMIZE" and _r6 != null:
-        var deploy := 1.0 - progress if _rack_phase == RackPhase.ZOOM_OUT else progress
-        _r6.set_training_fade(deploy)
     # Model Tween typically executes first. Reproject after camera movement
     # so the torso cannot lag one camera frame and bend the perceived path.
     if customize_motion_active and customize_preview_active:

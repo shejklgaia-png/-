@@ -3,7 +3,6 @@ extends RefCounted
 ## PackedScene is reusable. Its materials are local to each scene instance.
 const ROOM := "res://assets/nexus/r6/interior.scn"
 const MonitorDriver = preload("res://scripts/sera_monitor_24fps_driver.gd")
-const RenderOrder := preload("res://scripts/render_order_policy.gd")
 const ANCHORS := {
     "SYSTEM": "System", "TRAINING": "Training",
     "DATA ARCHIVE": "Archive", "DEPLOYMENT": "Kiosk"
@@ -59,11 +58,16 @@ static var _packed: PackedScene
 var root: Node3D
 var load_failure := ""
 var _feed_sources: Dictionary = {}
-var _training_fade_root: Node3D
-var _training_sources: Array[Node3D] = []
-var _training_fade_meshes: Array[Dictionary] = []
-var _training_resume_visibility: Dictionary = {}
-var _training_fade_progress := 0.0
+# Only room devices are owned here. Shared room/background geometry stays live.
+const FOCUS_DEVICE_PATHS := {
+    "SYSTEM": ["System", "Feeds/System"],
+    "TRAINING": ["Training", "Feeds/Training"],
+    "DATA ARCHIVE": ["Archive", "Feeds/Archive"],
+    "DEPLOYMENT": ["Kiosk", "Feeds/Deployment", "Fixed/Portal", "DeploymentSlidingArmor"],
+}
+const FOCUS_EDGE_MARGIN := 0.18
+var _focus_devices: Dictionary = {}
+var _hidden_focus_devices: Dictionary = {}
 
 
 # Start only on actual entry. The shutter and camera can keep animating
@@ -154,7 +158,7 @@ func mount(host: Node3D, parts: Dictionary, materials: Array[ShaderMaterial]) ->
         var layer := root.get_node(path) as Node3D
         layer.transform = compact * layer.transform
     host.add_child(root)
-    _prepare_training_fade()
+    _register_focus_devices()
     materials.append_array(surfaces)
     for key in ["SYSTEM", "TRAINING", "DATA ARCHIVE"]:
         parts[key] = _world_groups(key)
@@ -200,132 +204,86 @@ func anchor(key: String) -> Node3D:
     return root.get_node(ANCHORS[key]) as Node3D
 
 
-func set_customizing(active: bool) -> void:
-    set_training_fade(1.0 if active else 0.0)
-
-
-## True alpha in GL Compatibility. The intact visual sources stay mounted
-## with their transforms, selection faces and atlas materials unmodified.
-## The ID compositor uses source visibility, so do not leave an opaque
-## outline/depth witness on a translucent terminal during the transition.
-func set_training_fade(progress: float) -> void:
-    if not is_instance_valid(_training_fade_root):
-        return
-    var next := clampf(progress, 0.0, 1.0)
-    if next == 0.0:
-        if _training_fade_progress > 0.0:
-            _training_fade_root.hide()
-            for part in _training_resume_visibility.keys():
-                if is_instance_valid(part):
-                    part.visible = _training_resume_visibility[part]
-            _training_resume_visibility.clear()
-        _training_fade_progress = 0.0
-        return
-    if _training_fade_progress == 0.0:
-        for entry in _training_fade_meshes:
-            entry["was_visible"] = entry["source"].is_visible_in_tree()
-        for part in _training_sources:
-            _training_resume_visibility[part] = part.visible
-            part.hide()
-    _training_fade_progress = next
-    _training_fade_root.visible = next < 1.0
-    if not _training_fade_root.visible:
-        return
-    var opacity := 1.0 - smoothstep(0.0, 1.0, next)
-    for entry in _training_fade_meshes:
-        var copy := entry["copy"] as MeshInstance3D
-        var source := entry["source"] as MeshInstance3D
-        copy.visible = bool(entry["was_visible"])
-        if not copy.visible:
-            continue
-        copy.global_transform = source.global_transform
-        if copy.mesh != source.mesh:
-            copy.mesh = source.mesh
-        var opacity_materials: Array = entry["fade"]
-        for material in opacity_materials:
-            if material is ShaderMaterial:
-                material.set_shader_parameter("training_fade_opacity", opacity)
-            elif material is BaseMaterial3D:
-                var tint: Color = material.albedo_color
-                tint.a = opacity
-                material.albedo_color = tint
-
-
-func _prepare_training_fade() -> void:
-    _training_fade_meshes.clear()
-    _training_sources.clear()
-    _training_resume_visibility.clear()
-    _training_fade_progress = 0.0
-    _training_fade_root = Node3D.new()
-    _training_fade_root.name = "TrainingFadeVisuals"
-    _training_fade_root.visible = false
-    _training_fade_root.set_meta("FX_NO_OUTLINE", true)
-    root.add_child(_training_fade_root)
-    var fade_shaders: Dictionary = {}
-    for base: Node3D in [anchor("TRAINING"), root.get_node_or_null("Feeds/Training")]:
-        if not is_instance_valid(base):
-            continue
-        _training_sources.append(base)
-        var meshes: Array[Node] = base.find_children("*", "MeshInstance3D", true, false)
-        if base is MeshInstance3D:
-            meshes.push_front(base)
-        for found in meshes:
-            var source := found as MeshInstance3D
-            if source.mesh == null:
+func _register_focus_devices() -> void:
+    _focus_devices.clear()
+    for target in FOCUS_DEVICE_PATHS:
+        var devices: Array[Node3D] = []
+        for path in FOCUS_DEVICE_PATHS[target]:
+            var device := root.get_node_or_null(path) as Node3D
+            if device == null:
                 continue
-            var copy := MeshInstance3D.new()
-            copy.name = str(source.name) + "Fade"
-            copy.mesh = source.mesh
-            copy.layers = source.layers
-            copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            copy.sorting_offset = source.sorting_offset
-            copy.set_meta("FX_NO_OUTLINE", true)
-            copy.set_meta("sera_no_view_edges", true)
-            var opacity_materials: Array[Material] = []
-            for surface in range(source.mesh.get_surface_count()):
-                var original := source.get_active_material(surface)
-                var fade := _training_material(original, fade_shaders)
-                if fade != null:
-                    copy.set_surface_override_material(surface, fade)
-                    opacity_materials.append(fade)
-            if opacity_materials.is_empty():
-                copy.free()
-                continue
-            _training_fade_root.add_child(copy)
-            _training_fade_meshes.append({"source": source, "copy": copy,
-                "fade": opacity_materials, "was_visible": true})
+            # The RGB-ID pass observes this subtree's visibility on the same
+            # frame, including children under the architecture's static root.
+            device.set_meta("sera_id_visibility_group", true)
+            devices.append(device)
+        _focus_devices[target] = devices
 
 
-func _training_material(original: Material, fade_shaders: Dictionary) -> Material:
-    if original is ShaderMaterial:
-        var native := original as ShaderMaterial
-        var variant := fade_shaders.get(native.shader) as Shader
-        if variant == null:
-            var body := native.shader.code
-            var last := body.rfind("}")
-            if last < 0 or not body.contains("void fragment()"):
-                return null
-            # R6 baked finishes and the terminal player's last function is
-            # fragment(). Tint, atlas and animated UVs remain exactly the same.
-            variant = Shader.new()
-            variant.code = ("// RENDER_POLICY: PHYSICAL_TINTED_ARMOR; depth_test=on\n" +
-                body.insert(last, "\n    ALPHA = training_fade_opacity;\n").replace(
-                "void fragment() {", "uniform float training_fade_opacity = 1.0;\n\nvoid fragment() {"))
-            fade_shaders[native.shader] = variant
-        var replacement := ShaderMaterial.new()
-        replacement.shader = variant
-        replacement.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
-        for uniform in native.shader.get_shader_uniform_list():
-            var label: StringName = uniform["name"]
-            replacement.set_shader_parameter(label, native.get_shader_parameter(label))
-        return replacement
-    if original is BaseMaterial3D:
-        var copied := original.duplicate() as BaseMaterial3D
-        copied.next_pass = null
-        copied.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        copied.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
-        return copied
-    return null
+func set_focus_exhibit(stand: Node3D, rack: Node3D) -> void:
+    # These remain part of the original rig and equipment hierarchy.
+    _focus_devices["CUSTOMIZE"] = [stand, rack]
+
+
+func restore_focus_devices() -> void:
+    for device in _hidden_focus_devices:
+        if is_instance_valid(device):
+            device.visible = bool(_hidden_focus_devices[device])
+    _hidden_focus_devices.clear()
+
+
+func cull_focus_devices(camera: Camera3D, selected: String) -> void:
+    restore_focus_devices()
+    if not is_instance_valid(camera) or selected.is_empty():
+        return
+    var viewport_size := camera.get_viewport().get_visible_rect().size
+    if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+        return
+    var inside := camera.project_position(viewport_size * 0.5, (camera.near + camera.far) * 0.5)
+    var planes := camera.get_frustum()
+    for target in _focus_devices:
+        if target == selected:
+            continue
+        for device: Node3D in _focus_devices[target]:
+            if is_instance_valid(device) and device.visible and (
+                    _device_is_outside(device, planes, inside)):
+                _hidden_focus_devices[device] = device.visible
+                device.hide()
+
+
+func _device_is_outside(device: Node3D, planes: Array[Plane], inside: Vector3) -> bool:
+    # Projecting only the center (or asking if any corner is inside) would
+    # incorrectly hide large objects crossing the frame. Require a single
+    # plane separating all geometry from the camera, with some extra margin.
+    var points := PackedVector3Array()
+    var nodes := device.find_children("*", "GeometryInstance3D", true, false)
+    if device is GeometryInstance3D:
+        nodes.push_front(device)
+    for node in nodes:
+        var draw := node as GeometryInstance3D
+        if not draw.is_visible_in_tree():
+            continue
+        var bounds := draw.custom_aabb
+        if not bounds.has_surface():
+            bounds = draw.get_aabb()
+        bounds = bounds.grow(draw.extra_cull_margin)
+        if not bounds.has_surface():
+            continue
+        for i in range(8):
+            points.append(draw.global_transform * bounds.get_endpoint(i))
+    if points.is_empty():
+        return false
+    for plane in planes:
+        var direction := signf(plane.distance_to(inside))
+        if direction == 0.0:
+            continue
+        var fully_outside := true
+        for point in points:
+            if direction * plane.distance_to(point) >= -FOCUS_EDGE_MARGIN:
+                fully_outside = false
+                break
+        if fully_outside:
+            return true
+    return false
 
 
 func move_feed(key: String, delta: Transform3D) -> void:
