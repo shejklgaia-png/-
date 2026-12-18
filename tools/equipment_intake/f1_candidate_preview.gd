@@ -51,6 +51,8 @@ var rest: Dictionary = {}
 var bones: Dictionary = {}
 var meshes: Array = []
 var valid: bool = false
+var wr05_wrist_active := false
+var wr05_digits_active := false
 var scale_percent: float = 1.20
 # Source is Z-up and front -Y; game is Y-up and front -Z.
 # The proper basis changes handed side labels, so use the opposite source
@@ -306,6 +308,14 @@ func sample_pose(active: bool) -> void:
     if not valid or not active:
         return
     common_connector.update_fit(scale_percent)
+    var wr05_weapon: String = equipment.call("current_for", "weapon_r")
+    if wr05_wrist_active and wr05_weapon != "GS":
+        for side in ["R","L"]:
+            var reset_prefix: String = _source_side(side) + "__"
+            for joint in ["WristTwist_R","Hand_R"]:
+                var reset_key: String = reset_prefix + joint
+                (nodes[reset_key] as Node3D).basis = rest[reset_key]
+        wr05_wrist_active = false
     for side in ["R","L"]:
         var prefix: String = _source_side(side) + "__"
         var root: Node3D = nodes[prefix+"F1_Root"]
@@ -369,3 +379,53 @@ func sample_pose(active: bool) -> void:
         var distal: Node3D = nodes[prefix+"Forearm_R"]
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*64.0/144.0))
+
+        if wr05_weapon == "GS":
+            # Keep native wrist position, but use the approved wrist's rotation.
+            var native_twist: Node3D = nodes[prefix+"WristTwist_R"]
+            var native_palm: Node3D = nodes[prefix+"Hand_R"]
+            var stock_hand: Node3D = bones["Hand_"+side]
+            var wrist_target: Basis = stock_hand.global_basis.orthonormalized() * _arm_basis(side)
+            native_twist.basis = rest[prefix+"WristTwist_R"]
+            native_palm.basis = rest[prefix+"Hand_R"]
+            var q := (native_palm.global_basis.orthonormalized().inverse()*wrist_target).get_rotation_quaternion()
+            var axial := Quaternion(0,0,q.z,q.w)
+            if axial.length_squared() > 0.000001:
+                native_twist.basis = (rest[prefix+"WristTwist_R"] as Basis)*Basis(axial.normalized())
+            native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
+            wr05_wrist_active = true
+
+func pose_wr05_digits(heavy: RefCounted) -> void:
+    if not valid:
+        return
+    for side in ["R","L"]:
+        var prefix: String = _source_side(side)+"__"
+        var digits := ["Index","Middle","Ring","Little"]
+        var joints := ["MCP","PIP","DIP"]
+        for d in range(4):
+            var previous := 0.0
+            for j in range(3):
+                var key: String = prefix+"Finger_%s_%s_R" % [digits[d],joints[j]]
+                var pivot: Node3D = nodes.get(key)
+                var angle: float = heavy.call("finger_delta_angle",side,d*3+j)
+                if pivot != null and rest.has(key):
+                    pivot.basis = (rest[key] as Basis)*Basis(Vector3.UP,clampf(wrapf(angle-previous,-PI,PI),-.7,.7))
+                previous = angle
+        var thumb_joints := ["Thumb_CMC_R","Thumb_MCP_R","Thumb_IP_R"]
+        var previous := 0.0
+        for j in range(3):
+            var key: String = prefix+thumb_joints[j]
+            var pivot: Node3D = nodes.get(key)
+            var angle: float = heavy.call("finger_delta_angle",side,12+j)
+            if pivot != null and rest.has(key):
+                pivot.basis = (rest[key] as Basis)*Basis(Vector3.BACK if j==0 else Vector3.UP,clampf(wrapf(angle-previous,-PI,PI),-.65,.65))
+            previous=angle
+    wr05_digits_active = true
+
+func clear_wr05_digits() -> void:
+    if not wr05_digits_active:
+        return
+    for key in nodes:
+        if ("__Finger_" in key or "__Thumb_" in key) and rest.has(key):
+            (nodes[key] as Node3D).basis = rest[key]
+    wr05_digits_active = false

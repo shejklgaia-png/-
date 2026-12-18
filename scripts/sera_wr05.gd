@@ -2,11 +2,12 @@ extends RefCounted
 ## R16 expressed in the existing interchangeable rig. No second character,
 ## second animation clock, or forward travel on the visual root.
 const Data = preload("res://assets/wr05/poses.gd")
+const Digits = preload("res://assets/wr05/fingers.gd")
 const Exhaust = preload("res://scripts/back_thruster_fx.gd")
 const SRC := "res://models/modular/WR05.glb"
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
-const DEFAULT_FPS := 60.0 * 1.25
+const DEFAULT_FPS := 60.0
 var playback_fps := DEFAULT_FPS
 const FOLLOW = Data.FOLLOW
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
@@ -27,6 +28,7 @@ const ARM_NAMES := ["Shoulder_L","UpperArm_L","Forearm_L","Hand_L",
     "Shoulder_R","UpperArm_R","Forearm_R","Hand_R"]
 static var keys := PackedByteArray()
 static var grasp_keys := PackedByteArray()
+static var digit_keys := PackedByteArray()
 var columns := {}
 var arm_columns := {}
 var joints := {}
@@ -91,6 +93,8 @@ func install(bones: Dictionary, register: Callable) -> void:
         keys = Marshalls.base64_to_raw(Data.FRAMES)
     if grasp_keys.is_empty():
         grasp_keys = Marshalls.base64_to_raw(Data.GRASPS)
+    if digit_keys.is_empty():
+        digit_keys = Marshalls.base64_to_raw(Digits.FRAMES)
     sword = MeshInstance3D.new()
     sword.mesh = asset
     sword.name = "WR05"
@@ -156,6 +160,36 @@ func _grasp_sample(offset: int) -> Vector3:
     var second := Vector3(grasp_keys.decode_s16(gb), grasp_keys.decode_s16(gb+2), grasp_keys.decode_s16(gb+4)) / 32767.0
     return first.lerp(second, weight)
 
+# Exact authored hand-local transforms. One interpolation clock with wrist,
+# sword, hit and both real grasp sockets; ready uses the original hand.
+func _digit_offset(row: int, side: String, digit: int) -> int:
+    return row * Digits.STRIDE + (15 if side == "L" else 0) * 14 + digit * 14
+
+func _digit_rotation(at: int) -> Quaternion:
+    return Quaternion(digit_keys.decode_s16(at+6), digit_keys.decode_s16(at+8),
+        digit_keys.decode_s16(at+10), digit_keys.decode_s16(at+12)).normalized()
+
+func _digit_position(at: int) -> Vector3:
+    return Vector3(digit_keys.decode_s16(at), digit_keys.decode_s16(at+2), digit_keys.decode_s16(at+4)) / 32767.0
+
+func finger_pose(side: String, digit: int) -> Transform3D:
+    var first := _digit_offset(floori(float(a)/Data.STRIDE), side, digit)
+    var second := _digit_offset(floori(float(b)/Data.STRIDE), side, digit)
+    return Transform3D(Basis(_digit_rotation(first).slerp(_digit_rotation(second), weight)),
+        _digit_position(first).lerp(_digit_position(second), weight))
+
+func _digit_delta_angle(row: int, side: String, digit: int) -> float:
+    if row == 0:
+        return 0.0 # The target's own closed rest pose is the ready grip.
+    var q := _digit_rotation(_digit_offset(row, side, digit))
+    var reference := _digit_rotation(_digit_offset(1, side, digit))
+    var delta := (q * reference.inverse()).normalized()
+    return wrapf(2.0*atan2(delta.z, delta.w), -PI, PI)
+
+func finger_delta_angle(side: String, digit: int) -> float:
+    return lerp_angle(_digit_delta_angle(floori(float(a)/Data.STRIDE),side,digit),
+        _digit_delta_angle(floori(float(b)/Data.STRIDE),side,digit),weight)
+
 func waist() -> Vector3:
     var mix := landing_mix if landing_mix >= 0.0 else weight
     return _delta(a+Data.STRIDE-6).lerp(_delta(b+Data.STRIDE-6),mix)
@@ -172,6 +206,8 @@ func mount(arms: String) -> void:
     match arms:
         "R07": grip = Vector3(0.220, -0.066, 0.060)
         "S04": grip = Vector3(0.139, -0.002, -0.009)
+        "NEON": grip = Vector3(0.108, -0.045, 0.0)
+        "S13": grip = Vector3(0.143, -0.045, 0.0)
         "C": grip = Vector3(0.125, -0.041, -0.015)
         "A", "B": grip = Vector3(0.12969, 0.0, -0.065)
         _: grip = RIGHT

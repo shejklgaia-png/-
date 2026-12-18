@@ -38,6 +38,8 @@ var modular_shield: Node3D
 var preview_attachment_owners: Variant = null
 const HandThumbPose = preload("res://scripts/sera_hand_thumb_pose.gd")
 var hand_thumb_pose := HandThumbPose.new()
+const WR05Fingers = preload("res://scripts/sera_wr05_fingers.gd")
+var wr05_fingers := WR05Fingers.new()
 var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
@@ -389,6 +391,10 @@ func update_neon_hair_clearance(delta: float) -> void:
 
 
 func refresh_r24_motion(empty_hands: bool = false) -> void:
+    var heavy := rig.get("heavy_sword") as RefCounted
+    var want_wr05 := not empty_hands and current_for("weapon_r") == "GS" and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
+    if not wr05_fingers.active_set.is_empty() and (not want_wr05 or wr05_fingers.active_set != current_for("arms")):
+        wr05_fingers.release()
     combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -452,16 +458,20 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         else:
             preview_arm_adapter.call("set_open_hand_showcase",false)
             preview_arm_adapter.call("set_right_amber_grip",f1_enabled and current_for("weapon_r") == "AMB")
-    if arms == NeonArmor.SET:
-        var right := current_for("weapon_r")
-        var left_grasp := 0.0
-        if not empty_hands and right == "GS":
-            var heavy := rig.get("heavy_sword") as RefCounted
-            left_grasp = float(heavy.call("offhand_grasp_weight_for_clip", str(rig.get("current_clip")))) if heavy != null else 1.0
-        NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
-            right != "K" or is_katana_drawn()), left_grasp)
-    hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
-        current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
+    if want_wr05:
+        if wr05_fingers.active_set != arms:
+            # Undo any earlier weapon-specific thumb mesh before binding it.
+            hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
+                "GS", current_for("weapon_l"), is_katana_drawn(), false)
+            wr05_fingers.begin(rig, arms, available.get(arms, {}).get("arms", []), preview_arm_adapter)
+        wr05_fingers.present(heavy)
+    else:
+        if arms == NeonArmor.SET:
+            var right := current_for("weapon_r")
+            NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
+                right != "K" or is_katana_drawn()), 0.0)
+        hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
+            current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
 
 
 # Pure selection policy also used by the existing NEXUS exhibit path.

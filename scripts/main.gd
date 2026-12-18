@@ -1069,7 +1069,7 @@ func _build_character() -> void:
     player_collision_shape.position.y = PLAYER_COLLISION_HEIGHT * 0.5
     player.add_child(player_collision_shape)
     rig = SERA_SCRIPT.new()
-    wr05_fps = 60.0 * int(training_settings.get("wr05_percent", 125)) / 100.0
+    wr05_fps = 60.0 * int(training_settings.get("wr05_percent", 100)) / 100.0
     rig.set_meta("wr05_fps", wr05_fps)
     rig.name = "SeraRig"
     # Only the playable combat rig (training and inherited boss battles)

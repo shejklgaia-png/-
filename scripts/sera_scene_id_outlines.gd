@@ -1712,6 +1712,24 @@ func _sync_copies() -> bool:
                 dirty = true
                 if _nexus_exhibit_keys.has(key):
                     _nexus_exhibit_bounds_dirty = true
+            # WR05 binds its hand skeleton lazily when the weapon is equipped.
+            if original.has_meta(&"sera_outline_skin_pose_stamp"):
+                var hand_skeleton := original.get_node_or_null(original.skeleton) as Skeleton3D
+                if hand_skeleton != null and original.skin != null:
+                    var hand_path := hand_skeleton.get_path()
+                    if proxy.skin != original.skin or proxy.skeleton != hand_path:
+                        proxy.skin = original.skin
+                        proxy.skeleton = hand_path
+                        dirty = true
+                    var hand_stamp: int = int(original.get_meta(&"sera_outline_skin_pose_stamp"))
+                    if hand_stamp != int(proxy.get_meta(&"sera_wr05_skin_proxy",-1)):
+                        proxy.set_meta(&"sera_wr05_skin_proxy",hand_stamp)
+                        dirty = true
+            elif proxy.has_meta(&"sera_wr05_skin_proxy"):
+                proxy.skin = null
+                proxy.skeleton = NodePath("")
+                proxy.remove_meta(&"sera_wr05_skin_proxy")
+                dirty = true
             # The opening hand changes its silhouette via blend shapes.
             # Its ID mesh must match the actual pose, not the closed rest mesh.
             if original.get_meta(&"sera_outline_sync_morph", false):

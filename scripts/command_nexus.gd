@@ -4145,7 +4145,7 @@ func _refresh_training_controls() -> void:
     if training_option_rows.size() != 4:
         return
     var speed: Label = training_option_rows[3]["value"]
-    speed.text = "%.2fx  >" % (int(training_settings.get("wr05_percent", 125)) / 100.0)
+    speed.text = "%.2fx  >" % (int(training_settings.get("wr05_percent", 100)) / 100.0)
     var motion: Label = training_option_rows[0]["value"]
     motion.text = "MOVE  >" if bool(training_settings.get("move_enabled", true)) else "HOLD  >"
     var auto_attack: Label = training_option_rows[1]["value"]
@@ -4168,7 +4168,7 @@ func _tap_training_control(point: Vector2) -> bool:
             2:
                 training_settings["attack_type"] = (int(training_settings.get("attack_type", 0)) + 1) % 4
             3:
-                var percent := int(training_settings.get("wr05_percent", 125))
+                var percent := int(training_settings.get("wr05_percent", 100))
                 training_settings["wr05_percent"] = 100 if percent >= 300 else percent + 25
         var err: Error = TrainingDefaults.save_defaults(training_settings)
         if err != OK:
