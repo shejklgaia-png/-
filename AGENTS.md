@@ -44,6 +44,7 @@
 4. 通常の開発指示（「実装」「反映」「修正」など）は、変更を実装して差分を確認し、原則 `main` にマージする。「マージしない」と明示された場合は確認後に待機する。「マージ」は対象PRと最新 `main` を確認して統合する。NEXUS・拠点ブラッシュアップの定期作業も現在の設定に従い、反映可能な変更を原則その回でマージする。画像生成は明示された依頼だけを別作業として扱う。
 5. Test outcomes must never be described as PASS or verified when no test was run. If needed, report remaining unverified risks plainly; testing being prohibited is not, by itself, a reason to block a user-requested merge.
 6. Log meaningful changes in `DEVELOPMENT.md`. Increment SERA version only for requested gameplay changes.
+7. **Android APK向け配信必須（2026-12-18 ユーザー指示・恒久）:** ゲーム本体に影響する全実装・修正は `main` 反映だけで完了としない。対象変更を含む正規のAndroid向け配布物をビルドし、現行APKで適用可能な更新パッケージ（PCK等）、または必要に応じ新しいAPK本体を正式配信経路へ配信する。台帳に対象コミット・版・配布物・実際の配布先・配信結果を記録し、配信が失敗・未確認なら未完了と明示して再試行する。明示されたマージ保留は維持し、文書のみなど配布物に影響しない変更は対象外。配信のためのビルド・成果物照合は許可するが、既存のCI/テスト禁止（2項）を解除しない。
 
 ## Routed rules (load when relevant)
 - **パーファク / PARTS FACTORY V6（必須）:** [`tools/parts_factory/README_ja.md`](tools/parts_factory/README_ja.md)。パーツ制作指示は必ずfactory.pyで開始し、design_knowledge.pyで必須規約・失敗・参考を検索/固定→候補画像3案以上→選定→10方向設計図→reference_bridgeによる固定投影・多方向解析→構造計画（知識の適用・不適用を部品単位で記録）→authorize-model→専用モデスタ→実造形レビュー（実測比較必須）→texture_bridgeによるBLEND原面抽出・AI手動UV・実検査→テクスタ3解像度ベイク・埋込GLB照合→最終評価→正式HTML/ストックの順。各工程に実作者ID・contextを記録し、review_roles.pyで自己採点を除いた証拠パケットを別コンテキストのアート/技術審査へ渡す。独立審査の自動起動は未接続。実際に独立審査できなければ未完了とし、架空の担当・承認は禁止。工程の直接迂回、未承認モデルの完成提出は禁止。画像生成は明示された制作依頼に含まれる場合のみ別台帳で実施。セットは共通画と6独立部位の承認後set_release.pyで組立評価。成功・拒否の知識候補をlearnで保存し、審査後にライブラリへ版追加。中断時は未完了と明示し、既存装備規約を維持。Vesper V1は不採用候補、再利用禁止（失敗分析資料のみ）。
