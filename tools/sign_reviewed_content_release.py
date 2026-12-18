@@ -14,8 +14,8 @@ def fail(msg):
 if len(sys.argv) != 5:
     fail("expected release version, committed PCK, pinned SHA-256, output directory")
 version_s, candidate_s, pinned, output_s = sys.argv[1:]
-if version_s != "5":
-    fail("this reviewed release can only be signed as version 5")
+if version_s != "6":
+    fail("this reviewed release can only be signed as version 6")
 key = Path(os.environ["SERA_CONTENT_SIGNING_KEY"])
 if not key.is_file() or stat.S_IMODE(key.stat().st_mode) & 0o077:
     fail("expected an owner-only release key file")
@@ -29,6 +29,15 @@ cur=directory_at
 n,=struct.unpack_from("<I",payload,cur)
 cur+=4
 allowed = {
+    b"assets/sera_katana_data.gdc",
+    b"scripts/bittaran_battle.gdc",
+    b"scripts/sera_grave_head.gdc",
+    b"scripts/sera_icon_background.gdc",
+    b"scripts/sera_item_icons.gdc",
+    b"scripts/sera_nexus_entry_transition.gdc",
+    b"scripts/sera_nexus_mission_transition.gdc",
+    b"scripts/sera_rig.gdc",
+
     b"scripts/sera_canonical_placement_defaults.gdc",
     b"scripts/sera_scene_id_outlines.gdc",
     b"scripts/command_nexus.gdc",
@@ -68,8 +77,8 @@ if b"scripts/sera_canonical_placement_defaults.gdc" not in names:
     fail("missing canonical location")
 out=Path(output_s)
 out.mkdir(parents=True,exist_ok=False)
-name="sera-5.pck"
-body=(f"SERA-PCK-1\nbase=585\nversion=5\nbytes={len(payload)}\n"
+name="sera-6.pck"
+body=(f"SERA-PCK-1\nbase=585\nversion=6\nbytes={len(payload)}\n"
       f"sha256={pinned}\npack={name}\n").encode()
 signature=subprocess.check_output(["openssl","dgst","-sha256","-sign",str(key)],input=body)
 (out/name).write_bytes(payload)
