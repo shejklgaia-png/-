@@ -3523,8 +3523,9 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
-    if neon_legs:
-        NeonArmor.level_exhibit_soles(rig)
+    if neon_legs or leg_set == "S13":
+        if neon_legs:
+            NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")
         if soles.has("L") and soles.has("R"):
             # DisplayStand is 10mm below the actual stage pad.

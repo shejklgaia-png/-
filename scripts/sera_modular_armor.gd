@@ -4,6 +4,7 @@ extends RefCounted
 ## shading on the same paths as the other swappable equipment.
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const S04 := "S04"
+const S13 := "S13"
 const ARIA_HEAD_PITCH_DEG := -10.0
 const S04_ARM_BIND := {
     "Forearm_L": Vector3(-0.26558488, 0, 0),
@@ -34,8 +35,10 @@ const SOURCES := {
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
     "R07": "res://models/modular/r07_fit_split.glb",
+    S13: "res://models/modular/s13_r4.glb",
 }
 const REQUIRED := {
+    S13: ["head", "torso", "arms", "legs", "booster"],
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
@@ -129,6 +132,11 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> vo
         var joint := String(shoulder.name)
         if not LEGACY_SHOULDER_MESH_OFFSET.has(joint):
             continue
+        if arms == S13 and torso == S13:
+            # The paired R4 plates already have a measured sweep clearance.
+            # Reset the mixed-torso fit on return to the authored sockets.
+            piece.transform = Transform3D.IDENTITY
+            continue
         var angles := shoulder.quaternion.get_euler()
         angles.y = 0.0
         var from_chest := shoulder.basis.inverse()
@@ -199,7 +207,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id == NeonArmor.SET and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.

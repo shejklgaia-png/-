@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -193,6 +193,21 @@ const PROTOTYPES = {
     "L11": {"name": "ネオン 脚部", "slot": "legs",
         "rig_set": "NEON", "source_model": "models/modular/neon_r13.glb",
         "description": "支持フレームと透過外装を持つ標準歩行型。"},
+    "H13": {"name": "セラ13 頭部", "slot": "head",
+        "rig_set": "S13", "source_model": "models/modular/s13_r4.glb",
+        "description": "胴体へ埋め込んだ薄型頭部。"},
+    "T11": {"name": "セラ13 胴部", "slot": "torso",
+        "rig_set": "S13", "source_model": "models/modular/s13_r4.glb",
+        "description": "面取りした胸部・腹部装甲。"},
+    "A11": {"name": "セラ13 腕部", "slot": "arms",
+        "rig_set": "S13", "source_model": "models/modular/s13_r4.glb",
+        "description": "左右独立の肩装甲と閉じた把持部。"},
+    "L12": {"name": "セラ13 脚部", "slot": "legs",
+        "rig_set": "S13", "source_model": "models/modular/s13_r4.glb",
+        "description": "膝と下腿の干渉を抑えた標準歩行脚。"},
+    "B08": {"name": "セラ13 ブースター", "slot": "booster",
+        "rig_set": "S13", "source_model": "models/modular/s13_r4.glb",
+        "description": "左右3枚の連結スタビライザー。ブースト時に展開する。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},

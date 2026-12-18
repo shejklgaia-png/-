@@ -55,6 +55,8 @@ const BST_OFFSET_MM := Vector3(0, 156, 68)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
 const INTEGRATED_THRUSTER_FX = preload("res://scripts/sera_integrated_thrusters.gd")
 var integrated_thrusters := INTEGRATED_THRUSTER_FX.new()
+const S13Stabilizer = preload("res://scripts/sera_s13_stabilizer.gd")
+var s13_stabilizer := S13Stabilizer.new()
 
 const SAVE_PATH: String = "user://sera_equipment.cfg"
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
@@ -628,6 +630,7 @@ const NEON_BACK_DELTAS := {
     "VSP": Vector3(0, -0.038, -0.081),
     "R07": Vector3(0, -0.030, -0.046),
     "D02": Vector3(0, 0, -0.106),
+    "S13": Vector3(0, -0.025, -0.051),
 }
 
 func _fit_neon_back(booster: String) -> void:
@@ -795,6 +798,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
     var previous_modular_mount := _uses_modular_shoulder_mount()
     selected[slot] = set_id
+    if slot == "booster" and set_id != ModularArmor.S13:
+        s13_stabilizer.reset()
     var fitted_modular_mount := _uses_modular_shoulder_mount()
     if change_arm_fit or neon_mount_change or previous_modular_mount != fitted_modular_mount:
         rig.call("apply_modular_shoulder_bind", fitted_modular_mount, current_for("arms"))
@@ -1696,6 +1701,9 @@ func _install_modular_armor() -> void:
     if aria_installed:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
+    if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
+        # Twin engine centers measured at the R4 rear nozzle mouths.
+        _install_modular_exhaust(ModularArmor.S13, Vector3(0.209, 0.048, 0.224))
     # The shipped movie keeps its dedicated B07 material and animated effects.
     var d02_rear: Node3D = null
     if not bool(rig.get_meta("sera_screening_only", false)):
@@ -1888,6 +1896,10 @@ func update_back_thruster_fx(active: bool, exhaust_world: Vector3,
         acceleration_burst: bool = false,
         melee_sustain: bool = false) -> void:
     var selected_booster := current_for("booster")
+    if selected_booster == ModularArmor.S13:
+        s13_stabilizer.advance(active, delta)
+    elif s13_stabilizer.deployment > 0.0:
+        s13_stabilizer.reset()
     integrated_thrusters.update_exhaust(active and selected_booster == HandRules.UNAVAILABLE, delta)
     for set_id in back_thruster_effects.keys():
         for raw_fx in back_thruster_effects[set_id]:
