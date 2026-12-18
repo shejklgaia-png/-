@@ -2277,10 +2277,10 @@ func _check_strike_contact() -> void:
     var active_to: float = STRIKE_ACTIVE_TO if _katana_equipped() else float(STRIKE_ACTIVE_TO_TIMES[strike_index])
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
     if _heavy_equipped():
-        # The R16 markers are absolute. Blade sampling runs on stage-local time.
+        # Approved WR05 markers are absolute. Blade sampling runs on stage-local time.
         assist_at = float(HeavySword.HIT[strike_index] - HeavySword.START[strike_index]) / wr05_fps
-        active_from = assist_at - 3.0/60.0
-        active_to = assist_at + (7.0 if strike_index == 2 else 4.0)/60.0
+        active_from = assist_at - 3.0/wr05_fps
+        active_to = assist_at + (7.0 if strike_index == 2 else 4.0)/wr05_fps
     var interval_begin: float = maxf(active_from, strike_prev_time)
     var interval_end: float = minf(active_to, strike_t)
     if interval_begin <= interval_end and strike_t >= active_from:

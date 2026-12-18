@@ -8,15 +8,16 @@ const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
 const DEFAULT_FPS := 60.0 * 1.25
 var playback_fps := DEFAULT_FPS
-const FOLLOW := [42, 102, 160]
+const FOLLOW = Data.FOLLOW
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
 const RETURN_SECONDS := [0.78, 0.68, 0.68]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
-const START := [1, 42, 102]
-const END := [42, 102, 160]
-const BOOST := [1, 67, 133]
-const HIT := [28, 88, 154]
+const START = Data.START
+const END = Data.END
+# Third-stage chase starts on release, not during the deliberate windup.
+const BOOST := [1, 34, 102]
+const HIT = Data.HIT
 const TIP := Vector3(0.014756313, -0.046079826, 1.919860059)
 const BASE := Vector3(0.003, -0.12, 0.40)
 const RIGHT := Vector3(0.110, -0.061, 0.0)
@@ -25,6 +26,7 @@ const LEFT := Vector3(-0.110, -0.061, 0)
 const ARM_NAMES := ["Shoulder_L","UpperArm_L","Forearm_L","Hand_L",
     "Shoulder_R","UpperArm_R","Forearm_R","Hand_R"]
 static var keys := PackedByteArray()
+static var grasp_keys := PackedByteArray()
 var columns := {}
 var arm_columns := {}
 var joints := {}
@@ -87,6 +89,8 @@ func install(bones: Dictionary, register: Callable) -> void:
         return
     if keys.is_empty():
         keys = Marshalls.base64_to_raw(Data.FRAMES)
+    if grasp_keys.is_empty():
+        grasp_keys = Marshalls.base64_to_raw(Data.GRASPS)
     sword = MeshInstance3D.new()
     sword.mesh = asset
     sword.name = "WR05"
@@ -142,6 +146,16 @@ func rotation(col: int) -> Quaternion:
 func _delta(k: int) -> Vector3:
     return Vector3(keys.decode_s16(k),keys.decode_s16(k+2),keys.decode_s16(k+4))/32767.0
 
+# The approved editor moves the grip along the shaft and rolls the wrists.
+# The actual hand-local sword translation and both grasp points are baked,
+# rather than reconstructing the old fixed grip for every pose.
+func _grasp_sample(offset: int) -> Vector3:
+    var ga := floori(float(a) / Data.STRIDE) * Data.GRASP_STRIDE + offset
+    var gb := floori(float(b) / Data.STRIDE) * Data.GRASP_STRIDE + offset
+    var first := Vector3(grasp_keys.decode_s16(ga), grasp_keys.decode_s16(ga+2), grasp_keys.decode_s16(ga+4)) / 32767.0
+    var second := Vector3(grasp_keys.decode_s16(gb), grasp_keys.decode_s16(gb+2), grasp_keys.decode_s16(gb+4)) / 32767.0
+    return first.lerp(second, weight)
+
 func waist() -> Vector3:
     var mix := landing_mix if landing_mix >= 0.0 else weight
     return _delta(a+Data.STRIDE-6).lerp(_delta(b+Data.STRIDE-6),mix)
@@ -163,7 +177,7 @@ func mount(arms: String) -> void:
         _: grip = RIGHT
     left_grip = Vector3(-0.13,0,0) if arms in ["A","B"] else Vector3(-grip.x,grip.y,grip.z)
     sword.quaternion = rotation(Data.JOINTS.find("Sword")*8)
-    sword.position = grip - sword.basis * SLOT
+    sword.position = _grasp_sample(0) + (grip - RIGHT)
 
 func exhibit(arms: String) -> void:
     sample(0.0)
@@ -220,7 +234,7 @@ func _reach(side: String, target: Vector3, amount: float) -> void:
     fore.quaternion = fore.quaternion.slerp((ub.inverse()*eb).get_rotation_quaternion(),amount)
     hand.quaternion = hand.quaternion.slerp((eb.inverse()*h.basis).get_rotation_quaternion(),amount)
 
-# Zanshin60 retains both contacts through all three attacks.
+# The approved LowDeep35 motion retains both contacts throughout.
 func offhand_grasp_weight() -> float:
     return 1.0
 
@@ -237,7 +251,8 @@ func fit_grasp(amount: float) -> void:
         return
     var r: Transform3D = joints.Shoulder_R.transform*joints.UpperArm_R.transform*joints.Forearm_R.transform*joints.Hand_R.transform
     var l: Transform3D = joints.Shoulder_L.transform*joints.UpperArm_L.transform*joints.Forearm_L.transform*joints.Hand_L.transform
-    var target := (r*sword.transform)*(SLOT-Vector3.BACK*0.25) - l.basis*left_grip
+    var fitted_left_grasp := _grasp_sample(6) + (left_grip - LEFT)
+    var target := (r*sword.transform)*_grasp_sample(12) - l.basis*fitted_left_grasp
     # Different shoulder widths may require sharing the adjustment.
     var lu: Transform3D = joints.Shoulder_L.transform*joints.UpperArm_L.transform
     var limit: float = joints.Forearm_L.position.length()+joints.Hand_L.position.length()
