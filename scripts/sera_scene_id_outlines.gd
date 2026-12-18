@@ -620,12 +620,20 @@ func unregister_root(owner: Node) -> void:
     _refresh_combat_viewport_mode()
     _refresh_shared_ink_color()
     if _root_refs.is_empty():
-        if get_tree().node_added.is_connected(_outline_node_added):
-            get_tree().node_added.disconnect(_outline_node_added)
-        if get_tree().node_removed.is_connected(_outline_node_removed):
-            get_tree().node_removed.disconnect(_outline_node_removed)
+        # During scene replacement the viewport-owned compositor can have
+        # already left the tree while its final actor still unregisters.
+        # Signal connections are released with the compositor; do not abort
+        # the resource/camera reset by querying a detached SceneTree.
+        if is_inside_tree():
+            var tree: SceneTree = get_tree()
+            if is_instance_valid(tree):
+                if tree.node_added.is_connected(_outline_node_added):
+                    tree.node_added.disconnect(_outline_node_added)
+                if tree.node_removed.is_connected(_outline_node_removed):
+                    tree.node_removed.disconnect(_outline_node_removed)
         _clear_copies()
-        id_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+        if is_instance_valid(id_viewport):
+            id_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
         visible = false
         if is_instance_valid(_screen_quad):
             _screen_quad.visible = false
