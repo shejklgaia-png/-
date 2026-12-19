@@ -322,6 +322,7 @@ var system_fps_rows: Array[Dictionary] = []
 var system_graphics_tab: int = 0
 var system_graphics_tabs: Array[Dictionary] = []
 var system_cel_buttons: Array[Dictionary] = []
+var system_resolution_buttons: Array[Dictionary] = []
 var system_fps_back_button: Panel
 var system_fps_back_label: Label
 var system_fps_note: Label
@@ -5856,6 +5857,7 @@ func _create_fps_option_controls() -> void:
         {"scope": "nexus", "title": "NEXUS", "group": 1},
         {"scope": "grid", "title": "GRID 操作", "group": 1},
         {"scope": "combat", "title": "戦闘中", "group": 1},
+        {"scope": "resolution_percent", "title": "3D描画解像度", "group": 2},
         {"scope": "adaptive_3d_resolution", "title": "動的3D解像度", "group": 2},
         {"scope": "freeze_base_background", "title": "BASE背景静止", "group": 2},
         {"scope": "compact_ui_atlas", "title": "装備アイコン統合", "group": 2},
@@ -5885,19 +5887,13 @@ func _create_fps_option_controls() -> void:
             "title": str(spec["title"]), "group": int(spec["group"]),
             "panel": panel, "label": label, "value": value,
         })
-        if str(spec["scope"]) == "cel_strength":
-            for percent in GraphicsSettings.CEL_STRENGTH_LEVELS:
-                var segment := Panel.new()
-                segment.name = "CelStrength%d" % percent
-                segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
-                panel.add_child(segment)
-                var percent_label := Label.new()
-                percent_label.text = "%d%%" % percent
-                percent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-                percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-                percent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-                segment.add_child(percent_label)
-                system_cel_buttons.append({"panel": segment, "label": percent_label, "percent": percent})
+        var scope := str(spec["scope"])
+        if scope == "cel_strength":
+            _create_graphics_percentage_buttons(panel, "CelStrength",
+                GraphicsSettings.CEL_STRENGTH_LEVELS, system_cel_buttons)
+        elif scope == "resolution_percent":
+            _create_graphics_percentage_buttons(panel, "Resolution",
+                GraphicsSettings.RESOLUTION_LEVELS, system_resolution_buttons)
     system_fps_back_button = Panel.new()
     system_fps_back_button.name = "FPSOptionsBack"
     system_fps_back_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5920,6 +5916,22 @@ func _create_fps_option_controls() -> void:
     system_fps_note.visible = false
     focus_panel.add_child(system_fps_note)
     _refresh_fps_option_controls()
+
+
+func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
+        levels: Array[int], buttons: Array[Dictionary]) -> void:
+    for percent in levels:
+        var segment := Panel.new()
+        segment.name = "%s%d" % [name_prefix, percent]
+        segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        panel.add_child(segment)
+        var caption := Label.new()
+        caption.text = "%d%%" % percent
+        caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        segment.add_child(caption)
+        buttons.append({"panel": segment, "label": caption, "percent": percent})
 
 
 func _layout_fps_option_controls() -> void:
@@ -5951,23 +5963,29 @@ func _layout_fps_option_controls() -> void:
         var row: Panel = entry["panel"]
         var label: Label = entry["label"]
         var value: Label = entry["value"]
-        var is_cel: bool = str(entry["scope"]) == "cel_strength"
-        var height: float = row_height * (1.65 if is_cel else 1.0)
+        var scope := str(entry["scope"])
+        var buttons: Array[Dictionary] = []
+        if scope == "cel_strength":
+            buttons = system_cel_buttons
+        elif scope == "resolution_percent":
+            buttons = system_resolution_buttons
+        var has_choices := not buttons.is_empty()
+        var height: float = row_height * (1.65 if has_choices else 1.0)
         row.position = Vector2(margin, cursor)
         row.size = Vector2(width, height)
-        var title_height: float = row_height * 0.65 if is_cel else height
+        var title_height: float = row_height * 0.65 if has_choices else height
         label.position = Vector2(16.0, 0.0)
         label.size = Vector2(width * 0.67 - 16.0, title_height)
         value.position = Vector2(width * 0.67, 0.0)
         value.size = Vector2(width * 0.33 - 16.0, title_height)
-        if is_cel:
+        if has_choices:
             var segment_gap: float = 6.0
-            var segment_width: float = (width - 24.0 - segment_gap * 4.0) / 5.0
-            for i in range(system_cel_buttons.size()):
-                var segment: Panel = system_cel_buttons[i]["panel"]
+            var segment_width: float = (width - 24.0 - segment_gap * (buttons.size() - 1)) / buttons.size()
+            for i in range(buttons.size()):
+                var segment: Panel = buttons[i]["panel"]
                 segment.position = Vector2(12.0 + i * (segment_width + segment_gap), title_height)
                 segment.size = Vector2(segment_width, height - title_height - 6.0)
-                (system_cel_buttons[i]["label"] as Label).size = segment.size
+                (buttons[i]["label"] as Label).size = segment.size
         cursor += height + gap
     system_fps_note.position = Vector2(margin, footer_top - note_height - 8.0)
     system_fps_note.size = Vector2(width, note_height)
@@ -5979,6 +5997,7 @@ func _layout_fps_option_controls() -> void:
 
 func _refresh_fps_option_controls() -> void:
     var cel_percent: int = GraphicsSettings.get_cel_strength()
+    var resolution_percent: int = GraphicsSettings.get_resolution_percent()
     for i in range(system_graphics_tabs.size()):
         var tab: Panel = system_graphics_tabs[i]["panel"]
         tab.add_theme_stylebox_override("panel", LaboSkin.card_style(
@@ -5987,6 +6006,10 @@ func _refresh_fps_option_controls() -> void:
         var segment: Panel = entry["panel"]
         segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
             "selected" if int(entry["percent"]) == cel_percent else "normal"))
+    for entry in system_resolution_buttons:
+        var segment: Panel = entry["panel"]
+        segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
+            "selected" if int(entry["percent"]) == resolution_percent else "normal"))
     for entry in system_fps_rows:
         var scope: String = str(entry["scope"])
         var label: Label = entry["label"]
@@ -5994,6 +6017,8 @@ func _refresh_fps_option_controls() -> void:
         var value: Label = entry["value"]
         if scope == "cel_strength":
             value.text = "%d%%" % cel_percent
+        elif scope == "resolution_percent":
+            value.text = "%d%%" % resolution_percent
         elif scope == "display":
             value.text = ("上下拡張  >" if DisplayProfile.get_mode() ==
                 DisplayProfile.MODE_EXPANDED else "従来 9:16  >")
@@ -6005,7 +6030,7 @@ func _refresh_fps_option_controls() -> void:
         var help: Array[String] = [
             "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
             "各行をタップしてFPS上限を変更。\n設定はこの端末に保存されます。",
-            "各行をタップしてON/OFFを変更。\n設定はこの端末に保存されます。",
+            "100%：従来の3D画質。UI・操作は変わりません。\n動的3D解像度がONの間は選択値より下がることがあります。",
         ]
         system_fps_note.text = help[system_graphics_tab]
 
@@ -6061,6 +6086,17 @@ func _tap_fps_option_control(point: Vector2) -> void:
                         _refresh_fps_option_controls()
                     else:
                         system_fps_note.text = "セル強度の保存に失敗しました。"
+                    return
+            return
+        if scope == "resolution_percent":
+            var row_local: Vector2 = local - panel.position
+            for choice in system_resolution_buttons:
+                var segment: Panel = choice["panel"]
+                if Rect2(segment.position, segment.size).has_point(row_local):
+                    if SeraRuntimePerf.set_resolution_percent(int(choice["percent"])):
+                        _refresh_fps_option_controls()
+                    else:
+                        system_fps_note.text = "3D描画解像度の保存に失敗しました。"
                     return
             return
         if GraphicsSettings.OPTIONS.has(scope):
@@ -7450,7 +7486,7 @@ func _apply_labo_typography() -> void:
     _skin_label(system_fps_button_label, stats, 17, accent)
     for entry in system_graphics_tabs:
         _skin_label(entry["label"] as Label, ui, 23, accent)
-    for entry in system_cel_buttons:
+    for entry in system_cel_buttons + system_resolution_buttons:
         _skin_label(entry["label"] as Label, stats, 23, accent)
     for entry in system_fps_rows:
         _skin_label(entry["label"] as Label, stats, 23, accent)

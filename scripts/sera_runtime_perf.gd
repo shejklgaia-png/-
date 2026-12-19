@@ -1,6 +1,6 @@
 extends Node
 ## Low-cost scene-local wall-clock frame interval telemetry, not GPU timing.
-## Optional resolution adjustment uses only the main completed-frame viewport.
+## 3D scaling never changes the canvas or pointer coordinate space.
 const Settings = preload("res://scripts/sera_graphics_settings.gd")
 const SAMPLE_COUNT := 300
 var samples := PackedFloat32Array()
@@ -14,6 +14,9 @@ var adaptive_enabled: bool = false
 var slow_windows: int = 0
 var fast_windows: int = 0
 var active_viewport: SubViewport
+var resolution_percent: int = Settings.DEFAULT_RESOLUTION_PERCENT
+var root_baseline: float = 1.0
+var viewport_baseline: float = 1.0
 var scale_index: int = 0
 const SCALES: Array[float] = [1.0, 0.9, 0.8]
 const UI_JOB_BUDGET_USEC: int = 1800
@@ -22,6 +25,10 @@ var ui_jobs: Array[Dictionary] = []
 
 func _ready() -> void:
     samples.resize(SAMPLE_COUNT)
+    resolution_percent = Settings.get_resolution_percent()
+    root_baseline = get_tree().root.scaling_3d_scale
+    _apply_resolution()
+    get_tree().scene_changed.connect(_bind_scene_viewport)
     adaptive_enabled = Settings.get_enabled("adaptive_3d_resolution")
     Settings.apply_cel_strength(Settings.get_cel_strength())
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -31,9 +38,49 @@ func set_adaptive_enabled(enabled: bool) -> void:
     adaptive_enabled = enabled
     slow_windows = 0
     fast_windows = 0
-    if not enabled and is_instance_valid(active_viewport):
-        active_viewport.scaling_3d_scale = 1.0
+    if not enabled:
         scale_index = 0
+        _apply_resolution()
+
+
+func set_resolution_percent(percent: int) -> bool:
+    if not Settings.set_resolution_percent(percent):
+        return false
+    resolution_percent = percent
+    scale_index = 0
+    slow_windows = 0
+    fast_windows = 0
+    _apply_resolution()
+    return true
+
+
+func _bind_scene_viewport() -> void:
+    var scene := get_tree().current_scene
+    var next: SubViewport
+    if is_instance_valid(scene):
+        next = scene.get_node_or_null("CompletedFrameContainer/CompletedFrame") as SubViewport
+        if next == null:
+            next = scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame") as SubViewport
+    if next != null and is_instance_valid(active_viewport) and next == active_viewport:
+        return
+    if is_instance_valid(active_viewport):
+        active_viewport.scaling_3d_scale = viewport_baseline
+    active_viewport = next
+    viewport_baseline = active_viewport.scaling_3d_scale if is_instance_valid(active_viewport) else 1.0
+    scale_index = 0
+    slow_windows = 0
+    fast_windows = 0
+    _apply_resolution()
+
+
+func _apply_resolution() -> void:
+    var selected := float(resolution_percent) / 100.0
+    var window := get_tree().root
+    window.scaling_3d_scale = root_baseline * selected
+    if is_instance_valid(active_viewport):
+        # Existing adaptive toggle may drop below the chosen target, never
+        # below 50% of the original scale. Turning it off restores the target.
+        active_viewport.scaling_3d_scale = viewport_baseline * maxf(0.5, selected * SCALES[scale_index])
 
 func _reset_window() -> void:
     count = 0
@@ -66,12 +113,7 @@ func _process(_delta: float) -> void:
     var limit: int = Engine.max_fps
     _run_ui_jobs()
     if scene_id != last_scene:
-        if is_instance_valid(active_viewport) and scale_index != 0:
-            active_viewport.scaling_3d_scale = 1.0
-        active_viewport = scene.get_node_or_null("CompletedFrameContainer/CompletedFrame") as SubViewport if is_instance_valid(scene) else null
-        scale_index = 0
-        slow_windows = 0
-        fast_windows = 0
+        _bind_scene_viewport()
     if last_usec == 0 or scene_id != last_scene or limit != last_limit or limit == 10 or scene_id == 0:
         _reset_window()
         last_scene = scene_id
@@ -97,7 +139,8 @@ func _process(_delta: float) -> void:
     var worst: float = ordered[count-1]
     print("SERA_FRAME ", scene.name, " cap=", limit, " p95_ms=", snappedf(p95,0.1), " p99_ms=", snappedf(p99,0.1), " max_ms=", snappedf(worst,0.1))
     # Hysteresis, conservative steps, no input/physics/outline viewport changes.
-    if adaptive_enabled and is_instance_valid(active_viewport) and limit >= 30:
+    if adaptive_enabled and is_instance_valid(active_viewport) and (
+            active_viewport.name == &"CompletedFrame") and limit >= 30:
         var target: float = 1000.0/float(limit)
         slow_windows = slow_windows+1 if p95 > target*1.35 else 0
         fast_windows = fast_windows+1 if p95 < target*1.12 else 0
@@ -108,7 +151,7 @@ func _process(_delta: float) -> void:
             next = maxi(scale_index-1,0)
         if next != scale_index:
             scale_index = next
-            active_viewport.scaling_3d_scale = SCALES[scale_index]
+            _apply_resolution()
             slow_windows = 0
             fast_windows = 0
     _reset_window()

@@ -3,6 +3,9 @@ extends RefCounted
 const SETTINGS_PATH: String = "user://sera_settings.cfg"
 const CEL_STRENGTH_LEVELS: Array[int] = [0, 25, 50, 75, 100]
 const DEFAULT_CEL_STRENGTH: int = 100
+## Percent of the original 3D scale; no canvas-size changes.
+const RESOLUTION_LEVELS: Array[int] = [100, 75, 60, 50]
+const DEFAULT_RESOLUTION_PERCENT: int = 100
 const OPTIONS: Dictionary = {
     "base_outline": true,
     "character_outline": true,
@@ -72,3 +75,26 @@ static func set_cel_strength(percent: int, path: String = SETTINGS_PATH) -> bool
         return false
     apply_cel_strength(percent)
     return true
+
+
+static func get_resolution_percent(path: String = SETTINGS_PATH) -> int:
+    var settings := ConfigFile.new()
+    if settings.load(path) != OK:
+        return DEFAULT_RESOLUTION_PERCENT
+    var value: Variant = settings.get_value("graphics", "resolution_percent", DEFAULT_RESOLUTION_PERCENT)
+    return int(value) if value is int and RESOLUTION_LEVELS.has(value) else DEFAULT_RESOLUTION_PERCENT
+
+
+static func set_resolution_percent(percent: int, path: String = SETTINGS_PATH) -> bool:
+    if not RESOLUTION_LEVELS.has(percent):
+        return false
+    var settings := ConfigFile.new()
+    var error: Error = settings.load(path)
+    if error != OK and error != ERR_FILE_NOT_FOUND:
+        push_warning("SERA graphics preferences load failed (%d)" % error)
+        return false
+    settings.set_value("graphics", "resolution_percent", percent)
+    error = settings.save(path)
+    if error != OK:
+        push_warning("SERA graphics preferences save failed (%d)" % error)
+    return error == OK
