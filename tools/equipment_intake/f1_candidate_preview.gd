@@ -6,6 +6,28 @@ var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
 var normal_f1_applied := false
+# The F1 arm can keep its native stock anchor while a narrower chest still
+# gets an actual mechanical connection. These are independent chest-local
+# steel seats, not AP offsets applied to every arm (or to saved loadouts).
+const STOCK_F1_SEAT := {
+    "ARIA": Vector3(0.234, 0.164, 0.038),
+    "D02": Vector3(0.149, 0.206, 0.019),
+    "NEON": Vector3(0.128, 0.215, 0.0),
+    "VSP": Vector3(0.195, 0.201, 0.024),
+    "WHT": Vector3(0.149, 0.206, 0.019),
+}
+const WAIT_CLIP := "Wait_motion"
+const NEUTRAL_ADDUCTION_DEG := 11.0
+# S04 already contacts its underarm flange in neutral; do not
+# push the F1 frame further into that torso while closing the gap.
+const NEUTRAL_CLEARANCE_LIMIT_DEG := {"S04": 0.0}
+var ready_weight := 0.0
+var ready_from := 0.0
+var ready_goal := -1.0
+var ready_clip := ""
+var seat_bridges: Dictionary = {}
+var seat_meshes := {}
+
 var grip_open_showcase_active := false
 # One-hand Amber/R7: measured on the accepted F1 120% / default weapon AP.
 # The only shape variants are the two palm plates; bones remain rigid.
@@ -304,6 +326,32 @@ func set_size(value: float) -> void:
     if valid:
         sample_pose(true)
 
+# Only the F1 mechanical link poses change. The socket, stock skeleton and
+# weapon-to-palm transform are not rotated by this layer.
+func _ready_weight(weapon: String) -> float:
+    var clip := str(rig.get("current_clip"))
+    if weapon in ["K", "GS"] or bool(rig.get_meta("sera_screening_only", false)) \
+            or equipment.get("preview_attachment_owners") is Dictionary:
+        ready_goal = -1.0
+        return 0.0
+    if bool(rig.get_meta("sera_nexus_static_pose_only", false)):
+        return 1.0
+    var ready := clip == WAIT_CLIP and not bool(rig.get("combat_playback")) \
+        and not bool(rig.get("guard_playback")) and not bool(rig.get("step_playback")) \
+        and not bool(rig.get("jump_playback")) and not bool(rig.get("damage_playback"))
+    var target := 1.0 if ready else 0.0
+    if ready_goal < 0.0:
+        ready_from = target
+    elif ready_clip != clip or ready_goal != target:
+        ready_from = ready_weight
+    ready_clip = clip
+    ready_goal = target
+    var span := maxf(float(rig.get("blend_duration")), 0.00001)
+    var weight := smoothstep(0.0, 1.0, clampf(float(rig.get("blending_for")) / span, 0.0, 1.0))
+    ready_weight = lerpf(ready_from, ready_goal, weight)
+    return ready_weight
+
+
 func sample_pose(active: bool) -> void:
     if not valid or not active:
         return
@@ -316,6 +364,10 @@ func sample_pose(active: bool) -> void:
                 var reset_key: String = reset_prefix + joint
                 (nodes[reset_key] as Node3D).basis = rest[reset_key]
         wr05_wrist_active = false
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    var torso: String = equipment.call("current_for", "torso")
+    var tuck := float(NEUTRAL_CLEARANCE_LIMIT_DEG.get(torso, NEUTRAL_ADDUCTION_DEG))
+    var adduction := _ready_weight(wr05_weapon) * deg_to_rad(tuck)
     for side in ["R","L"]:
         var prefix: String = _source_side(side) + "__"
         var root: Node3D = nodes[prefix+"F1_Root"]
@@ -323,6 +375,13 @@ func sample_pose(active: bool) -> void:
         var stock_upper: Node3D = bones["UpperArm_" + side]
         var stock_fore: Node3D = bones["Forearm_" + side]
         var upper_basis: Basis = (rig.global_basis.inverse() * stock_upper.global_basis).orthonormalized()
+        var sign_x: float = 1.0 if side == "R" else -1.0
+        var correction := Basis.IDENTITY
+        if is_instance_valid(chest) and adduction > 0.00001:
+            var chest_forward := (rig.global_basis.inverse() * chest.global_basis).orthonormalized().z
+            correction = Basis(chest_forward, -sign_x * adduction)
+            upper_basis = correction * upper_basis
+
         var parent: Node3D = stock_upper.get_parent_node_3d()
         var mount_rotation: Basis = (rig.global_basis.inverse() * parent.global_basis).orthonormalized()
         if bool(equipment.get("r24_motion_active")):
@@ -346,8 +405,10 @@ func sample_pose(active: bool) -> void:
         shoulder.basis = Basis(Vector3.RIGHT,angles.x)
         swing.basis = Basis(Vector3.UP,angles.y)
         upper.basis = Basis(Vector3.BACK,angles.z)
-        var sign_x: float = 1.0 if side == "R" else -1.0
         var direction: Vector3 = stock_fore.global_basis.orthonormalized() * Vector3(sign_x,0,0)
+        if adduction > 0.00001:
+            var rig_orientation := rig.global_basis.orthonormalized()
+            direction = rig_orientation * correction * rig_orientation.inverse() * direction
         var local_dir: Vector3 = upper.global_basis.orthonormalized().inverse() * direction
         # The authored elbow folds toward source -Y (game forward); retain
         # the accepted 80/64 split and the central-link armor.
@@ -394,6 +455,78 @@ func sample_pose(active: bool) -> void:
                 native_twist.basis = (rest[prefix+"WristTwist_R"] as Basis)*Basis(axial.normalized())
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
+
+# Use a short two-stage stepped coupling, tangent between measured seats
+# and the animated stock plug. No part root, collider, weapon or animation
+# changes position. R24 retains its actual fitted manufacturing surfaces.
+func _coupling_mesh(name: String) -> CylinderMesh:
+    if seat_meshes.has(name):
+        return seat_meshes[name]
+    var piece := CylinderMesh.new()
+    piece.height = 1.0
+    piece.radial_segments = 12
+    piece.rings = 0
+    piece.top_radius = 0.028 if name == "Shaft" else 0.040
+    piece.bottom_radius = 0.024 if name == "Shaft" else 0.036
+    seat_meshes[name] = piece
+    return piece
+
+
+func update_torso_seat(torso: String, active: bool) -> void:
+    if not valid:
+        return
+    var enabled := active and STOCK_F1_SEAT.has(torso) \
+        and not equipment.get("preview_attachment_owners") is Dictionary
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    for side in ["R", "L"]:
+        var prefix := _source_side(side) + "__"
+        var lip := nodes[prefix + "Shoulder_socket_lip"] as MeshInstance3D
+        var has_part := enabled and is_instance_valid(chest) and lip.visible
+        if not seat_bridges.has(side):
+            if not has_part:
+                continue
+            var holder := Node3D.new()
+            holder.name = "F1_TorsoSeat_" + side
+            var plug := plugs[side] as Node3D
+            plug.add_child(holder)
+            for name in ["Shaft", "Collar"]:
+                var piece := MeshInstance3D.new()
+                piece.name = name
+                piece.mesh = _coupling_mesh(name)
+                piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                holder.add_child(piece)
+            seat_bridges[side] = holder
+        var bridge := seat_bridges[side] as Node3D
+        bridge.visible = has_part
+        if not has_part:
+            continue
+        var seat: Vector3 = STOCK_F1_SEAT[torso]
+        if side == "L":
+            seat.x = -seat.x
+        var inside := chest.to_global(seat)
+        var coupling_origin := (plugs[side] as Node3D).global_position
+        var extension := coupling_origin - inside
+        var length := extension.length()
+        if length < 0.009:
+            bridge.hide()
+            continue
+        var axis := extension / length
+        var facing := chest.global_basis.z.normalized()
+        var normal := axis.cross(facing).normalized()
+        var orientation := Basis(normal, axis, normal.cross(axis))
+        var radius_scale := chest.global_basis.x.length()
+        var shaft := bridge.get_node("Shaft") as MeshInstance3D
+        var collar := bridge.get_node("Collar") as MeshInstance3D
+        var collar_length := minf(0.030 * radius_scale, 0.40 * length)
+        shaft.global_transform = Transform3D(orientation * Basis.from_scale(
+            Vector3(radius_scale, length, radius_scale)), inside + extension * 0.5)
+        # Sink slightly into the existing F1 plug, keeping the seam closed.
+        collar.global_transform = Transform3D(orientation * Basis.from_scale(
+            Vector3(radius_scale, collar_length, radius_scale)), coupling_origin - axis * collar_length * 0.15)
+        var raw := nodes[prefix + "Shoulder_socket_10"] as MeshInstance3D
+        shaft.material_override = raw.get_active_material(0)
+        collar.material_override = lip.get_active_material(0)
+
 
 func pose_wr05_digits(heavy: RefCounted) -> void:
     if not valid:

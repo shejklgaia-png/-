@@ -450,6 +450,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_modular_weapons()
     if preview_arm_adapter != null:
         var f1_enabled := arms == "C" and not bool(rig.get_meta("sera_screening_only",false))
+        preview_arm_adapter.call("update_torso_seat", torso, f1_enabled)
         # The pose being left restores its own links before the new one owns
         # them. Neither role owns the real palm root or the weapon carrier.
         if f1_enabled and empty_hands:
