@@ -5104,7 +5104,6 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         # A zero-fade combo handoff is already fully blended. Fit both
         # hands even on this exact shared terminal/next preparation key.
         var grip_mix: float = 1.0 if blend_duration <= 0.000001 else blend_weight
-        heavy_sword.apply_preparation_wrist(grip_mix)
         heavy_sword.fit_grasp(grip_mix)
     if s04_legs and current_clip not in ["NEXUS_pose", "NEXUSpose"]:
         _fit_s04_stride(blend_weight)

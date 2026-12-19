@@ -39,7 +39,6 @@ var b := 0
 var weight := 0.0
 var frame := 0.0
 var landing_mix := -1.0
-var prep_pitch := 0.0
 var return_progress := -1.0
 var _legs := {}
 var _jets: Node3D
@@ -119,49 +118,35 @@ func install_clips(bank: Dictionary) -> void:
             "looped":false, "tracks":{}, "heavy_stage":i}
 
     for i in RETURNS.size():
-        bank[RETURNS[i]] = {"length": RETURN_SECONDS[i], "last_key_time": RETURN_SECONDS[i],
+        var seconds: float = Timing.tail_duration(i,playback_fps) + RETURN_SECONDS[i]
+        bank[RETURNS[i]] = {"length": seconds, "last_key_time": seconds,
             "looped": false, "tracks": {}, "heavy_return": i}
 
 
 # Capture the exact terminal frame of a standalone swing. Feet turn toward
 # the planted stance first, then the shoulder line and the blade settle.
 func sample_return(stage: int, seconds: float) -> void:
-    sample(END[stage])
+    var tail_seconds := Timing.tail_duration(stage,playback_fps)
+    if seconds <= tail_seconds:
+        sample(float(END[stage]) + seconds*playback_fps)
+        return
+    sample(Data.END[stage])
     b = 0
-    return_progress = clampf(seconds / RETURN_SECONDS[stage], 0.0, 1.0)
+    return_progress = clampf((seconds-tail_seconds) / RETURN_SECONDS[stage], 0.0, 1.0)
     landing_mix = smoothstep(0.0, 0.68, return_progress)
     weight = smoothstep(0.0, 1.0, return_progress)
 
 
 func sample(f: float) -> void:
-    prep_pitch = 0.0
     return_progress = -1.0
     landing_mix = -1.0
-    frame = clampf(f, 0.0, float(END[2]))
+    frame = clampf(f, 0.0, float(Data.END[2]))
     a = floori(frame) * Data.STRIDE
     b = mini(a + Data.STRIDE, keys.size() - Data.STRIDE)
     weight = frame - floorf(frame)
 
 func sample_stage(stage: int, seconds: float) -> void:
     sample(Timing.frame_for_time(stage,seconds,playback_fps))
-    var prep := Timing.prep_sample(stage,seconds,playback_fps)
-    if prep.x >= 0.0:
-        a = int(prep.x)*Data.STRIDE
-        b = int(prep.y)*Data.STRIDE
-        weight = prep.z
-        prep_pitch = Timing.preparation_pitch(stage,prep)
-
-
-func apply_preparation_wrist(amount: float) -> void:
-    if is_zero_approx(prep_pitch) or amount <= 0.0 or not is_instance_valid(sword):
-        return
-    var right: Node3D = joints.get("Hand_R")
-    # Express the authored pitch around the blade's horizontal transverse
-    # axis, so fitted shoulders on other sets do not roll the whole grip.
-    var lift_axis := sword.global_basis.z.cross(Vector3.UP).normalized()
-    if lift_axis.is_zero_approx():
-        return
-    right.global_basis = Basis(lift_axis,deg_to_rad(prep_pitch*amount))*right.global_basis
 
 
 func _quat(k: int) -> Quaternion:
@@ -259,9 +244,8 @@ func planted_weight() -> float:
 func clearance() -> float:
     if landing_mix >= 0.0:
         return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 * (1.0 - landing_mix)
-    var i := floori(float(a)/Data.STRIDE)
-    var j := floori(float(b)/Data.STRIDE)
-    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[j],weight)*0.001
+    var i := floori(frame)
+    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,Data.END[2])],weight)*0.001
 
 func segment() -> PackedVector3Array:
     if not is_instance_valid(sword) or not sword.visible:
