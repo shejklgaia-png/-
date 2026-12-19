@@ -2,6 +2,7 @@ extends RefCounted
 ## R16 expressed in the existing interchangeable rig. No second character,
 ## second animation clock, or forward travel on the visual root.
 const Data = preload("res://assets/wr05/poses.gd")
+const Timing = preload("res://scripts/sera_wr05_timing.gd")
 const Digits = preload("res://assets/wr05/fingers.gd")
 const Exhaust = preload("res://scripts/back_thruster_fx.gd")
 const SRC := "res://models/modular/WR05.glb"
@@ -9,13 +10,13 @@ const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
 const DEFAULT_FPS := 60.0
 var playback_fps := DEFAULT_FPS
-const FOLLOW = Data.FOLLOW
+const FOLLOW = Timing.END
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
 const RETURN_SECONDS := [0.78, 0.68, 0.68]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
-const START = Data.START
-const END = Data.END
+const START = Timing.START
+const END = Timing.END
 # Third-stage chase starts on release, not during the deliberate windup.
 const BOOST := [1, 34, 102]
 const HIT = Data.HIT
@@ -38,6 +39,7 @@ var b := 0
 var weight := 0.0
 var frame := 0.0
 var landing_mix := -1.0
+var prep_pitch := 0.0
 var return_progress := -1.0
 var _legs := {}
 var _jets: Node3D
@@ -112,7 +114,7 @@ func install(bones: Dictionary, register: Callable) -> void:
 
 func install_clips(bank: Dictionary) -> void:
     for i in CLIPS.size():
-        var seconds: float = (END[i] - START[i]) / playback_fps
+        var seconds: float = Timing.duration(i,playback_fps)
         bank[CLIPS[i]] = {"length":seconds, "last_key_time":seconds,
             "looped":false, "tracks":{}, "heavy_stage":i}
 
@@ -132,12 +134,35 @@ func sample_return(stage: int, seconds: float) -> void:
 
 
 func sample(f: float) -> void:
+    prep_pitch = 0.0
     return_progress = -1.0
     landing_mix = -1.0
     frame = clampf(f, 0.0, float(END[2]))
     a = floori(frame) * Data.STRIDE
     b = mini(a + Data.STRIDE, keys.size() - Data.STRIDE)
     weight = frame - floorf(frame)
+
+func sample_stage(stage: int, seconds: float) -> void:
+    sample(Timing.frame_for_time(stage,seconds,playback_fps))
+    var prep := Timing.prep_sample(stage,seconds,playback_fps)
+    if prep.x >= 0.0:
+        a = int(prep.x)*Data.STRIDE
+        b = int(prep.y)*Data.STRIDE
+        weight = prep.z
+        prep_pitch = Timing.preparation_pitch(stage,prep)
+
+
+func apply_preparation_wrist(amount: float) -> void:
+    if is_zero_approx(prep_pitch) or amount <= 0.0 or not is_instance_valid(sword):
+        return
+    var right: Node3D = joints.get("Hand_R")
+    # Express the authored pitch around the blade's horizontal transverse
+    # axis, so fitted shoulders on other sets do not roll the whole grip.
+    var lift_axis := sword.global_basis.z.cross(Vector3.UP).normalized()
+    if lift_axis.is_zero_approx():
+        return
+    right.global_basis = Basis(lift_axis,deg_to_rad(prep_pitch*amount))*right.global_basis
+
 
 func _quat(k: int) -> Quaternion:
     return Quaternion(keys.decode_s16(k), keys.decode_s16(k+2),
@@ -234,8 +259,9 @@ func planted_weight() -> float:
 func clearance() -> float:
     if landing_mix >= 0.0:
         return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 * (1.0 - landing_mix)
-    var i := floori(frame)
-    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,END[2])],weight)*0.001
+    var i := floori(float(a)/Data.STRIDE)
+    var j := floori(float(b)/Data.STRIDE)
+    return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[j],weight)*0.001
 
 func segment() -> PackedVector3Array:
     if not is_instance_valid(sword) or not sword.visible:

@@ -4,10 +4,11 @@ extends MeshInstance3D
 const Order = preload("res://scripts/render_order_policy.gd")
 const BANDS := "res://assets/wr05/radiance.png"
 const Motion = preload("res://assets/wr05/poses.gd")
+const Timing = preload("res://scripts/sera_wr05_timing.gd")
 const START := [5,39,105]
 const PEAK = Motion.HIT
-const DIM := [15,50,124]
-const FADE = Motion.FOLLOW
+const DIM := [15,50,119]
+const FADE = Timing.END
 const SPAN := [5.65,6.02,7.52]
 const WIDTH := [0.98,0.91,1.26]
 const LIFE := [8.0,8.0,10.0]

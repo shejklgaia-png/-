@@ -4952,8 +4952,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         var stage := int(clip.get("heavy_stage", -1))
         if clip.has("heavy_return"):
             heavy_sword.sample_return(int(clip["heavy_return"]), t)
+        elif stage >= 0:
+            heavy_sword.sample_stage(stage,t)
         else:
-            heavy_sword.sample(HeavySword.START[stage] + t*heavy_sword.playback_fps if stage >= 0 else 0.0)
+            heavy_sword.sample(0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
         heavy_sword.present_jets(stage)
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
@@ -5099,7 +5101,11 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         bone.position = (bind_positions[uid] as Vector3) + translation
         bone.scale = scale_value
     if heavy_all or heavy_upper:
-        heavy_sword.fit_grasp(blend_weight)
+        # A zero-fade combo handoff is already fully blended. Fit both
+        # hands even on this exact shared terminal/next preparation key.
+        var grip_mix: float = 1.0 if blend_duration <= 0.000001 else blend_weight
+        heavy_sword.apply_preparation_wrist(grip_mix)
+        heavy_sword.fit_grasp(grip_mix)
     if s04_legs and current_clip not in ["NEXUS_pose", "NEXUSpose"]:
         _fit_s04_stride(blend_weight)
     _enforce_leg_hinge_constraints()
