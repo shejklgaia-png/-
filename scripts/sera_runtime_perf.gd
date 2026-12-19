@@ -15,8 +15,12 @@ var slow_windows: int = 0
 var fast_windows: int = 0
 var active_viewport: SubViewport
 var resolution_percent: int = Settings.DEFAULT_RESOLUTION_PERCENT
-var root_baseline: float = 1.0
 var viewport_baseline: float = 1.0
+var _logical_3d_size := Vector2i.ZERO
+var _physical_3d_size := Vector2i.ZERO
+var _logical_canvas_transform := Transform2D.IDENTITY
+var _surface_dirty: bool = true
+var _managed_frame: bool = false
 var scale_index: int = 0
 const SCALES: Array[float] = [1.0, 0.9, 0.8]
 const UI_JOB_BUDGET_USEC: int = 1800
@@ -26,9 +30,9 @@ var ui_jobs: Array[Dictionary] = []
 func _ready() -> void:
     samples.resize(SAMPLE_COUNT)
     resolution_percent = Settings.get_resolution_percent()
-    root_baseline = get_tree().root.scaling_3d_scale
     _apply_resolution()
     get_tree().scene_changed.connect(_bind_scene_viewport)
+    get_tree().root.size_changed.connect(_flag_surface_resize)
     adaptive_enabled = Settings.get_enabled("adaptive_3d_resolution")
     Settings.apply_cel_strength(Settings.get_cel_strength())
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -64,8 +68,15 @@ func _bind_scene_viewport() -> void:
     if next != null and is_instance_valid(active_viewport) and next == active_viewport:
         return
     if is_instance_valid(active_viewport):
+        _restore_logical_surface(active_viewport)
         active_viewport.scaling_3d_scale = viewport_baseline
     active_viewport = next
+    _managed_frame = false
+    _surface_dirty = true
+    _logical_3d_size = Vector2i.ZERO
+    _physical_3d_size = Vector2i.ZERO
+    if is_instance_valid(active_viewport):
+        active_viewport.size_changed.connect(_flag_surface_resize)
     viewport_baseline = active_viewport.scaling_3d_scale if is_instance_valid(active_viewport) else 1.0
     scale_index = 0
     slow_windows = 0
@@ -73,14 +84,72 @@ func _bind_scene_viewport() -> void:
     _apply_resolution()
 
 
+func _flag_surface_resize() -> void:
+    _surface_dirty = true
+
+
+func _restore_logical_surface(vp: SubViewport) -> void:
+    if vp.size_changed.is_connected(_flag_surface_resize):
+        vp.size_changed.disconnect(_flag_surface_resize)
+    if not _managed_frame:
+        return
+    var rid := vp.get_viewport_rid()
+    RenderingServer.viewport_set_size(rid, vp.size.x, vp.size.y)
+    RenderingServer.viewport_set_global_canvas_transform(rid, vp.global_canvas_transform)
+
+
+func _sync_render_surface() -> void:
+    if not is_instance_valid(active_viewport):
+        return
+    var logical := active_viewport.size
+    if logical.x <= 0 or logical.y <= 0:
+        return
+    var window := get_tree().root
+    # canvas_items exposes design coordinates in get_visible_rect(), but its
+    # final transform maps to physical game pixels (including tall-phone fit).
+    # Avoid Window.get_texture().get_size(): it can count stretch again.
+    var factor := window.get_final_transform().get_scale().abs()
+    if factor.x <= 0.0 or factor.y <= 0.0:
+        return
+    var visible := window.get_visible_rect().size
+    var physical := Vector2i((Vector2(logical) * factor).round())
+    # Full-window SERA scenes occupy the drawable surface; a one-pixel
+    # logical aspect rounding discrepancy must not reduce MAX on tall screens.
+    if Vector2(logical).is_equal_approx(visible) and window.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_EXPAND:
+        physical = DisplayServer.window_get_size(window.get_window_id())
+    if physical.x < 1 or physical.y < 1:
+        return
+    var canvas := active_viewport.global_canvas_transform
+    if not _surface_dirty and logical == _logical_3d_size and physical == _physical_3d_size \
+            and canvas == _logical_canvas_transform:
+        return
+    _surface_dirty = false
+    _logical_3d_size = logical
+    _physical_3d_size = physical
+    _logical_canvas_transform = canvas
+    _managed_frame = true
+    # Set renderer pixels without changing the SubViewport logical size, UI
+    # API, Camera3D projections, or its container's input conversion.
+    var rid := active_viewport.get_viewport_rid()
+    RenderingServer.viewport_set_size(rid, physical.x, physical.y)
+    var ratio := Vector2(physical) / Vector2(logical)
+    RenderingServer.viewport_set_global_canvas_transform(rid,
+        Transform2D(0.0, ratio, 0.0, Vector2.ZERO) * canvas)
+
+
+func get_physical_3d_size() -> Vector2i:
+    return _physical_3d_size
+
+
 func _apply_resolution() -> void:
     var selected := float(resolution_percent) / 100.0
     var window := get_tree().root
-    window.scaling_3d_scale = root_baseline * selected
+    # The root Window already has a native-sized canvas_items render target.
+    window.scaling_3d_scale = selected
     if is_instance_valid(active_viewport):
-        # Existing adaptive toggle may drop below the chosen target, never
-        # below 50% of the original scale. Turning it off restores the target.
-        active_viewport.scaling_3d_scale = viewport_baseline * maxf(0.5, selected * SCALES[scale_index])
+        _sync_render_surface()
+        # Adaptive never raises the user's cap and cannot fall below 25% MAX.
+        active_viewport.scaling_3d_scale = maxf(0.25, selected * SCALES[scale_index])
 
 func _reset_window() -> void:
     count = 0
@@ -114,6 +183,7 @@ func _process(_delta: float) -> void:
     _run_ui_jobs()
     if scene_id != last_scene:
         _bind_scene_viewport()
+    _sync_render_surface()
     if last_usec == 0 or scene_id != last_scene or limit != last_limit or limit == 10 or scene_id == 0:
         _reset_window()
         last_scene = scene_id

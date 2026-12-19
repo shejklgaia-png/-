@@ -3,8 +3,8 @@ extends RefCounted
 const SETTINGS_PATH: String = "user://sera_settings.cfg"
 const CEL_STRENGTH_LEVELS: Array[int] = [0, 25, 50, 75, 100]
 const DEFAULT_CEL_STRENGTH: int = 100
-## Percent of the original 3D scale; no canvas-size changes.
-const RESOLUTION_LEVELS: Array[int] = [100, 75, 60, 50]
+## Percent of the window’s actual game surface; 100 is MAX.
+const RESOLUTION_LEVELS: Array[int] = [100, 75, 50, 25]
 const DEFAULT_RESOLUTION_PERCENT: int = 100
 const OPTIONS: Dictionary = {
     "base_outline": true,
@@ -82,6 +82,9 @@ static func get_resolution_percent(path: String = SETTINGS_PATH) -> int:
     if settings.load(path) != OK:
         return DEFAULT_RESOLUTION_PERCENT
     var value: Variant = settings.get_value("graphics", "resolution_percent", DEFAULT_RESOLUTION_PERCENT)
+    if value is int and value == 60:
+        # The retired 60% preset migrates to the nearest supported option.
+        return 50
     return int(value) if value is int and RESOLUTION_LEVELS.has(value) else DEFAULT_RESOLUTION_PERCENT
 
 

@@ -5926,7 +5926,7 @@ func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
         segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
         panel.add_child(segment)
         var caption := Label.new()
-        caption.text = "%d%%" % percent
+        caption.text = "MAX" if name_prefix == "Resolution" and percent == 100 else "%d%%" % percent
         caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
         caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -6018,7 +6018,7 @@ func _refresh_fps_option_controls() -> void:
         if scope == "cel_strength":
             value.text = "%d%%" % cel_percent
         elif scope == "resolution_percent":
-            value.text = "%d%%" % resolution_percent
+            value.text = "MAX" if resolution_percent == 100 else "%d%%" % resolution_percent
         elif scope == "display":
             value.text = ("上下拡張  >" if DisplayProfile.get_mode() ==
                 DisplayProfile.MODE_EXPANDED else "従来 9:16  >")
@@ -6030,7 +6030,7 @@ func _refresh_fps_option_controls() -> void:
         var help: Array[String] = [
             "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
             "各行をタップしてFPS上限を変更。\n設定はこの端末に保存されます。",
-            "100%：従来の3D画質。UI・操作は変わりません。\n動的3D解像度がONの間は選択値より下がることがあります。",
+            "MAX：ゲーム画面の実ピクセル数に合わせます。\n75%・50%・25%はMAX比。UI・タッチ操作は変更しません。",
         ]
         system_fps_note.text = help[system_graphics_tab]
 
