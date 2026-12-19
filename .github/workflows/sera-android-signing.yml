@@ -2,11 +2,11 @@ name: SERA Android marker signing
 on:
   push:
     branches: [sera-android-signer]
-    paths: [reviewed-content/dispatch-v587-20.txt]
+    paths: [reviewed-content/dispatch-v587-21.txt]
   workflow_dispatch:
     inputs:
       version:
-        description: "Reviewed content update sequence (8=base 585, 9–20=base 587)"
+        description: "Reviewed content update sequence (8=base 585, 9–21=base 587)"
         required: true
         type: string
 permissions:
@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' &&
-      github.event.before == '6e8099030e5ed806611736e788d7806b3f3a6219' && github.event.after == github.sha))
+      github.event.before == '128bc5b33bcef35b891e151bd3c6b352f7e35f7d' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: sera-android-signing
@@ -47,18 +47,20 @@ jobs:
             reviewed-content/sera-15-allowlist.json
             reviewed-content/sera-20.pck
             reviewed-content/sera-20-allowlist.json
-            reviewed-content/dispatch-v587-20.txt
+            reviewed-content/sera-21.pck
+            reviewed-content/sera-21-allowlist.json
+            reviewed-content/dispatch-v587-21.txt
           sparse-checkout-cone-mode: false
       - name: Sign reviewed content and verify output
         env:
           SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
-          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '20' || inputs.version }}
+          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '21' || inputs.version }}
           SERA_SIGN_EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           [[ "$SERA_UPDATE_VERSION" =~ ^[1-9][0-9]{0,7}$ ]]
           if [[ "$SERA_SIGN_EVENT" == push ]]; then
-            grep -Fxq 'v587 update=20 sha256=efc04e77674c21279dd68d00f527f252d2d80468a778e71c188401fb6a3ac757' reviewed-content/dispatch-v587-20.txt
+            grep -Fxq 'v587 update=21 sha256=0bf8e105b766f496b191562b26b9f500b13530f69e09f55a615bf29e32da6d09' reviewed-content/dispatch-v587-21.txt
           fi
           test -n "$SERA_RELEASE_KEY"
           umask 077
@@ -239,6 +241,20 @@ jobs:
             openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-20" "$tmp/body-20"
             cp "$tmp/body-20" signed-output/latest.manifest
             printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-20")" >> signed-output/latest.manifest
+          elif [[ "$SERA_UPDATE_VERSION" == 21 ]]; then
+            fingerprint="$(openssl pkey -pubin -in "$tmp/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+            [[ "$fingerprint" == "a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753" ]]
+            payload=reviewed-content/sera-21.pck
+            sha=0bf8e105b766f496b191562b26b9f500b13530f69e09f55a615bf29e32da6d09
+            printf '%s  %s\n' "$sha" "$payload" | sha256sum --check --strict
+            python3 tools/verify_reviewed_content_587_9.py "$payload" reviewed-content/sera-21-allowlist.json
+            mkdir -m 700 signed-output
+            cp "$payload" signed-output/sera-21.pck
+            bytes="$(wc -c < "$payload" | tr -d ' ')"
+            printf 'SERA-PCK-1\nbase=587\nversion=21\nbytes=%s\nsha256=%s\npack=sera-21.pck\n' "$bytes" "$sha" > "$tmp/body-21"
+            openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-21" "$tmp/body-21"
+            cp "$tmp/body-21" signed-output/latest.manifest
+            printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-21")" >> signed-output/latest.manifest
           else
             echo "No reviewed pack for this version" >&2
             exit 1
@@ -249,7 +265,7 @@ jobs:
           cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20') && '587' || '585' }}-content-${{ github.event_name == 'push' && '20' || inputs.version }}-signed
+          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20' || inputs.version == '21') && '587' || '585' }}-content-${{ github.event_name == 'push' && '21' || inputs.version }}-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 3
