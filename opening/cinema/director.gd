@@ -34,6 +34,7 @@ signal timeline_sampled(seconds: float)
 
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
+const WALK_TO_REACH_GAZE:Animation=preload("res://opening/cinema/clips/D02_WalkToReachGaze.tres")
 const DOOR_RELEASE_HEAD:Animation=preload("res://opening/cinema/clips/D02_DoorReleaseHead.tres")
 const B = preload("res://opening/cinema/blocking.gd")
 const Journey=preload("res://opening/cinema/homeward.gd")
@@ -305,6 +306,9 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
     if cut=="10C" and seconds>=71.478333346 and seconds<=71.578333354:
         (cast.bones.Head as Node3D).global_basis=Basis(DOOR_RELEASE_HEAD.rotation_track_interpolate(0,seconds))
+    # 02C: preserve the authored walk and turn, settle the last look.
+    if cut=="02C" and seconds>=16.199902 and seconds<=16.453334:
+        (cast.bones.Head as Node3D).global_basis=Basis(WALK_TO_REACH_GAZE.rotation_track_interpolate(0,seconds))
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
         shot_index = shot.shot
