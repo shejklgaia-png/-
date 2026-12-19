@@ -1,0 +1,304 @@
+{
+  "base": 587,
+  "version": 16,
+  "sha256": "7be04cf37ce616334b4e5ac1b3f2f0a7472fffe024b15b7788c914f56fe8f53d",
+  "bytes": 1661372,
+  "source15_sha256": "c5100bdeb23b2da7a127d726cc4968619c08016122b8920a932f99cbf34f683e",
+  "changes": [
+    "opening/cinema/score.gd"
+  ],
+  "paths": {
+    "opening/cinema/arrival_photography.gd": "d62e7c2c9bc86056ce91b93e93336c516b23ef64aadc225f03942ab38581ef83",
+    "opening/cinema/arrival_photography.gd.remap": "4216b148b6f1bc64032a4ba4f9460b086be23db2dbac49df4b33b10cb604823e",
+    "opening/cinema/art.gd": "fff6cff105339cc20f297efcc69c41d9ba5fc9377c8e1883668a5592ae3b9413",
+    "opening/cinema/art.gd.remap": "df7715da36c4c1336c59e9a5a58f956174751aa83f9277688d5a08f1333eadc1",
+    "opening/cinema/blocking.gd": "169b4cf47cfab02fb4f7e411b18d0246bd85fc48f990aaf75477efe697edb7a4",
+    "opening/cinema/blocking.gd.remap": "48c8bba70b8d22446aeb5c35ad0533a81e89591dbcadddee3d68712a7910e36d",
+    "opening/cinema/cast.gd": "f854b141cc03b1092bbee833a972ea9f77112106b33ba9401c973420a7759380",
+    "opening/cinema/cast.gd.remap": "ffc20ebe962b9b07c06f15cb811edba20a105922b6f0c603bebc5f2ebea3d47e",
+    "opening/cinema/chase_drive.gd": "fc4436760b916ad66a2467c1a221b9b34e8663ab12bceb3d91d36b29942d42e2",
+    "opening/cinema/chase_drive.gd.remap": "6967581af2438f8825e5e41be38853c2fee73b83674f8085c6971040c2c6deec",
+    "opening/cinema/clips/D02_BackplateStage.tres": "eae7593eafe27a29fa0bc6fe04c18f6de0541f7c1b40f371c3180272519ed7fd",
+    "opening/cinema/clips/D02_BoardGrip.tres": "2ac550027ab5af1db1cb43ba07b8700f91d523fb1b08c38808069c5ef8f9985c",
+    "opening/cinema/clips/D02_BoardGrip.tres.remap": "cbd1465244f4c7196ce8c7e6ea8f64efd5258065c57223d4388f5eadb08f94bb",
+    "opening/cinema/clips/D02_BoardSalvage.tres": "8fae32bcca48281f55abe212fd137225efae58dc0966cefb421b23e21df28602",
+    "opening/cinema/clips/D02_BoardSalvage.tres.remap": "de70102de826ed0528795494399e1ba3e7675c17403ee2edb7d2e19ba8abd0c7",
+    "opening/cinema/clips/D02_Carry.tres": "aa949c0dbecda0ebbacb66abeaa4e9d00fcb0d516f1107b37296602c255b49b3",
+    "opening/cinema/clips/D02_Carry.tres.remap": "d3f10949adfe00e151eec902476ff92162f51ea734ed12d8fcb87f1da58c76c7",
+    "opening/cinema/clips/D02_CrateSeatGaze.tres": "a4460368c5f1b8bd2be8fa3ff0e3790deb318a26872676014303a7c468f07bb1",
+    "opening/cinema/clips/D02_DoorReleaseHead.tres": "7f8e80a40ab269e88eaf6bfba444f1b319603a42cda1e624047a642eca5f35bc",
+    "opening/cinema/clips/D02_FindShinDamage.tres": "30e0a026e19e218414f89c0816d351f80e6e9da91893161a53e68a15c44d5422",
+    "opening/cinema/clips/D02_QuietCheck.tres": "98fb0598eddf1859ccd6b798a1600ddf5450a36f9885487e9dd6367e143eaa0a",
+    "opening/cinema/clips/D02_RescueApproachLook.tres": "8477eda0cd7c940314a91af7beab39af41c61844de9ecd58ef5de1a45d4199fb",
+    "opening/cinema/clips/D02_SteelCoverLook.tres": "a1183d69b35edf6057e8a25ba7866d68c097a4615068c18d923bc0304c7765ec",
+    "opening/cinema/clips/D02_TableSettle.tres": "590a7181654df8e36006dcfe55022e0823445b20a395cb8b71ab365f680ebcb3",
+    "opening/cinema/clips/R2_BoxWelder.tres": "2a807e6f3b4ac108e3aa6a5edf2cf21a27fb29ec41b2368e3c3173ece74ec0ee",
+    "opening/cinema/clips/R2_FailedResponseOptics.tres": "a02dcb25f3a2459c81230603ca39821680f4b136816daa5cb5192eaa945b1159",
+    "opening/cinema/clips/R2_HoistArms.tres": "3a66f2b6880849242e668918fb0c2e804b23b2d46c907c3ad8081badf0b2856d",
+    "opening/cinema/clips/R2_LookUp.tres": "dd2458da23f95801c1c1adc91490c5ef0315de5be1fdb14cc561fd31e69f8b93",
+    "opening/cinema/clips/R2_LookUp.tres.remap": "ed2caab5d0498bd5ea4ccc063c3f61ec3548770e63a1a62e5777de6d7533e667",
+    "opening/cinema/clips/R2_Rehang.tres": "79a3b2b56d44e968e63388e474ab6c0b1a8456b90f57c9e74aee9ed6bfd30d95",
+    "opening/cinema/clips/R2_RescueFailure.tres": "b833e1bdd0bf5ae20a1124dadb3cf9a95df83e7da8259a47c7b41285584e617a",
+    "opening/cinema/clips/R2_RescueFailure.tres.remap": "0e7312752d2031f10e163dfbc3b8f2ad7a33e5214d8d2f18e2d30931ecf6a349",
+    "opening/cinema/clips/R335_FirmHeadTakes.tres": "b39188ac9f178407302c446de116d7cbb0a6f2d8361648f2c6dfe04495e7ef86",
+    "opening/cinema/director.gd": "2183d1a482b68681a27ffb3c1166d261a89950e4f07362b09f372348f25108ca",
+    "opening/cinema/director.gd.remap": "52cd39dfcc6801878730de01d89f6c672af4aec46b5513ac5d00a92ce34d4b48",
+    "opening/cinema/early_acting.gd": "e6e10609a9f49347dad7fa10a51bade7a341102336012380a9c7d6a088c1e62b",
+    "opening/cinema/early_acting.gd.remap": "23dbf41d21c380decaae31d4859140807a71d06a216c405ad3780e9c3e0df39d",
+    "opening/cinema/film_cel.gdshader": "502aedd99553709904e8d963eee8c56458e35a1884ef140ecf94c073c528c705",
+    "opening/cinema/head_cues.gd": "9cd185d892690018bb1a8fc990fc5b1c27eb41cc80414f9136e80d591bd4ce6b",
+    "opening/cinema/homeward.gd": "fb1baa3a032a179f8d2d670843351b47ba79273b5b3321873096f2080e0f10a2",
+    "opening/cinema/homeward.gd.remap": "2d514a9bbec95ff2d006a4496b455218d8fc74b5b0da9a6fb3e751e029d4e3f3",
+    "opening/cinema/light_pass.gd": "85b4d992b400a06b523d7836d9c8ee82a3f60a9c5dfbd04418adbba7f30fa544",
+    "opening/cinema/light_pass.gd.remap": "1c24e71bb901cc730ef8104109b80513c79763ccb6c7c8ff60665017d891aba1",
+    "opening/cinema/recover_l_board.gd": "3857959f257f43677eeaf2f931ba1c4b9c049f805b8e58660008db787687743a",
+    "opening/cinema/recover_l_board.gd.remap": "bcdd8c0510abde3e114e035c1494f69f1abe3fffecc639edf06b64ba4533bd9c",
+    "opening/cinema/rescue.gd": "8caf0dcad21c527c61368a82dd3be7a512f426483b682b8a2aeaf7fc5ec1d62d",
+    "opening/cinema/rescue.gd.remap": "1b8b403c93e64db55c48d33d6e7729eac95ce5a0246d488f6744b63fc76d1c31",
+    "opening/cinema/score.gd": "e082705d209dfdf65a736c423c35b5e9e14008517a313a97dee4e580ffd7e21d",
+    "opening/cinema/score.gd.remap": "38c7518ac4ecb65bf9647bad260786f3977d94a2225a500de83526c637807250",
+    "opening/cinema/sound.gd": "b66e9f80dc2ad29f49aa70f54225af053375c0d5ac81d19bb6cac7d13c7a23be",
+    "opening/cinema/sound.gd.remap": "52f4c2dedcecc7543ed537e8ea9995633382ff253b8fce60713682bbdce5f496",
+    "opening/cinema/story_beats.gd": "ebcb80f281710614e880597ec89bfe34ca022f836638ca10b4e8c5aa789ed135",
+    "opening/cinema/story_beats.gd.remap": "04741eef9ea192a2333c3bd977d619565267e60d3ed0d00e0ccab2fe7fbff9b0",
+    "scripts/command_nexus.gdc": "c258e7522d8c6cc018c942aefc3bf61317766cee023aca854f0754e52f55f932",
+    "scripts/sera_graphics_settings.gdc": "f838231d1e514611f18c8e893b09dbbe3429bc78dd6a4a7f13c6334006640f60",
+    "scripts/sera_runtime_perf.gdc": "c7e1438fe146102e2c393f5fb9af792e6e36a38875f87f34de808ba213393b50",
+    "opening/cinema/clips/D03_KnotHeadSettle.tres": "e6399e163d53ead522924ef11b1b627c5a5d6d032926b8f06de5019e9c9050f1",
+    "opening/cinema/clips/D04_WeldToRise.tres": "044ebedfbad3c514e5bb90b32a5a7108d3841d8e47647969be27c53613eb9d59"
+  },
+  "resources": {
+    "opening/cinema/arrival_photography.gd": {
+      "sha256": "d62e7c2c9bc86056ce91b93e93336c516b23ef64aadc225f03942ab38581ef83",
+      "bytes": 4885
+    },
+    "opening/cinema/arrival_photography.gd.remap": {
+      "sha256": "4216b148b6f1bc64032a4ba4f9460b086be23db2dbac49df4b33b10cb604823e",
+      "bytes": 60
+    },
+    "opening/cinema/art.gd": {
+      "sha256": "fff6cff105339cc20f297efcc69c41d9ba5fc9377c8e1883668a5592ae3b9413",
+      "bytes": 113500
+    },
+    "opening/cinema/art.gd.remap": {
+      "sha256": "df7715da36c4c1336c59e9a5a58f956174751aa83f9277688d5a08f1333eadc1",
+      "bytes": 44
+    },
+    "opening/cinema/blocking.gd": {
+      "sha256": "169b4cf47cfab02fb4f7e411b18d0246bd85fc48f990aaf75477efe697edb7a4",
+      "bytes": 58374
+    },
+    "opening/cinema/blocking.gd.remap": {
+      "sha256": "48c8bba70b8d22446aeb5c35ad0533a81e89591dbcadddee3d68712a7910e36d",
+      "bytes": 49
+    },
+    "opening/cinema/cast.gd": {
+      "sha256": "f854b141cc03b1092bbee833a972ea9f77112106b33ba9401c973420a7759380",
+      "bytes": 152000
+    },
+    "opening/cinema/cast.gd.remap": {
+      "sha256": "ffc20ebe962b9b07c06f15cb811edba20a105922b6f0c603bebc5f2ebea3d47e",
+      "bytes": 45
+    },
+    "opening/cinema/chase_drive.gd": {
+      "sha256": "fc4436760b916ad66a2467c1a221b9b34e8663ab12bceb3d91d36b29942d42e2",
+      "bytes": 11848
+    },
+    "opening/cinema/chase_drive.gd.remap": {
+      "sha256": "6967581af2438f8825e5e41be38853c2fee73b83674f8085c6971040c2c6deec",
+      "bytes": 52
+    },
+    "opening/cinema/clips/D02_BackplateStage.tres": {
+      "sha256": "eae7593eafe27a29fa0bc6fe04c18f6de0541f7c1b40f371c3180272519ed7fd",
+      "bytes": 34353
+    },
+    "opening/cinema/clips/D02_BoardGrip.tres": {
+      "sha256": "2ac550027ab5af1db1cb43ba07b8700f91d523fb1b08c38808069c5ef8f9985c",
+      "bytes": 15679
+    },
+    "opening/cinema/clips/D02_BoardGrip.tres.remap": {
+      "sha256": "cbd1465244f4c7196ce8c7e6ea8f64efd5258065c57223d4388f5eadb08f94bb",
+      "bytes": 62
+    },
+    "opening/cinema/clips/D02_BoardSalvage.tres": {
+      "sha256": "8fae32bcca48281f55abe212fd137225efae58dc0966cefb421b23e21df28602",
+      "bytes": 316568
+    },
+    "opening/cinema/clips/D02_BoardSalvage.tres.remap": {
+      "sha256": "de70102de826ed0528795494399e1ba3e7675c17403ee2edb7d2e19ba8abd0c7",
+      "bytes": 65
+    },
+    "opening/cinema/clips/D02_Carry.tres": {
+      "sha256": "aa949c0dbecda0ebbacb66abeaa4e9d00fcb0d516f1107b37296602c255b49b3",
+      "bytes": 274981
+    },
+    "opening/cinema/clips/D02_Carry.tres.remap": {
+      "sha256": "d3f10949adfe00e151eec902476ff92162f51ea734ed12d8fcb87f1da58c76c7",
+      "bytes": 58
+    },
+    "opening/cinema/clips/D02_CrateSeatGaze.tres": {
+      "sha256": "a4460368c5f1b8bd2be8fa3ff0e3790deb318a26872676014303a7c468f07bb1",
+      "bytes": 876
+    },
+    "opening/cinema/clips/D02_DoorReleaseHead.tres": {
+      "sha256": "7f8e80a40ab269e88eaf6bfba444f1b319603a42cda1e624047a642eca5f35bc",
+      "bytes": 1092
+    },
+    "opening/cinema/clips/D02_FindShinDamage.tres": {
+      "sha256": "30e0a026e19e218414f89c0816d351f80e6e9da91893161a53e68a15c44d5422",
+      "bytes": 1048
+    },
+    "opening/cinema/clips/D02_QuietCheck.tres": {
+      "sha256": "98fb0598eddf1859ccd6b798a1600ddf5450a36f9885487e9dd6367e143eaa0a",
+      "bytes": 6626
+    },
+    "opening/cinema/clips/D02_RescueApproachLook.tres": {
+      "sha256": "8477eda0cd7c940314a91af7beab39af41c61844de9ecd58ef5de1a45d4199fb",
+      "bytes": 1173
+    },
+    "opening/cinema/clips/D02_SteelCoverLook.tres": {
+      "sha256": "a1183d69b35edf6057e8a25ba7866d68c097a4615068c18d923bc0304c7765ec",
+      "bytes": 901
+    },
+    "opening/cinema/clips/D02_TableSettle.tres": {
+      "sha256": "590a7181654df8e36006dcfe55022e0823445b20a395cb8b71ab365f680ebcb3",
+      "bytes": 747
+    },
+    "opening/cinema/clips/R2_BoxWelder.tres": {
+      "sha256": "2a807e6f3b4ac108e3aa6a5edf2cf21a27fb29ec41b2368e3c3173ece74ec0ee",
+      "bytes": 38769
+    },
+    "opening/cinema/clips/R2_FailedResponseOptics.tres": {
+      "sha256": "a02dcb25f3a2459c81230603ca39821680f4b136816daa5cb5192eaa945b1159",
+      "bytes": 852
+    },
+    "opening/cinema/clips/R2_HoistArms.tres": {
+      "sha256": "3a66f2b6880849242e668918fb0c2e804b23b2d46c907c3ad8081badf0b2856d",
+      "bytes": 8847
+    },
+    "opening/cinema/clips/R2_LookUp.tres": {
+      "sha256": "dd2458da23f95801c1c1adc91490c5ef0315de5be1fdb14cc561fd31e69f8b93",
+      "bytes": 2388
+    },
+    "opening/cinema/clips/R2_LookUp.tres.remap": {
+      "sha256": "ed2caab5d0498bd5ea4ccc063c3f61ec3548770e63a1a62e5777de6d7533e667",
+      "bytes": 58
+    },
+    "opening/cinema/clips/R2_Rehang.tres": {
+      "sha256": "79a3b2b56d44e968e63388e474ab6c0b1a8456b90f57c9e74aee9ed6bfd30d95",
+      "bytes": 39287
+    },
+    "opening/cinema/clips/R2_RescueFailure.tres": {
+      "sha256": "b833e1bdd0bf5ae20a1124dadb3cf9a95df83e7da8259a47c7b41285584e617a",
+      "bytes": 7016
+    },
+    "opening/cinema/clips/R2_RescueFailure.tres.remap": {
+      "sha256": "0e7312752d2031f10e163dfbc3b8f2ad7a33e5214d8d2f18e2d30931ecf6a349",
+      "bytes": 65
+    },
+    "opening/cinema/clips/R335_FirmHeadTakes.tres": {
+      "sha256": "b39188ac9f178407302c446de116d7cbb0a6f2d8361648f2c6dfe04495e7ef86",
+      "bytes": 86197
+    },
+    "opening/cinema/director.gd": {
+      "sha256": "2183d1a482b68681a27ffb3c1166d261a89950e4f07362b09f372348f25108ca",
+      "bytes": 15297
+    },
+    "opening/cinema/director.gd.remap": {
+      "sha256": "52cd39dfcc6801878730de01d89f6c672af4aec46b5513ac5d00a92ce34d4b48",
+      "bytes": 49
+    },
+    "opening/cinema/early_acting.gd": {
+      "sha256": "e6e10609a9f49347dad7fa10a51bade7a341102336012380a9c7d6a088c1e62b",
+      "bytes": 2649
+    },
+    "opening/cinema/early_acting.gd.remap": {
+      "sha256": "23dbf41d21c380decaae31d4859140807a71d06a216c405ad3780e9c3e0df39d",
+      "bytes": 53
+    },
+    "opening/cinema/film_cel.gdshader": {
+      "sha256": "502aedd99553709904e8d963eee8c56458e35a1884ef140ecf94c073c528c705",
+      "bytes": 6136
+    },
+    "opening/cinema/head_cues.gd": {
+      "sha256": "9cd185d892690018bb1a8fc990fc5b1c27eb41cc80414f9136e80d591bd4ce6b",
+      "bytes": 3070
+    },
+    "opening/cinema/homeward.gd": {
+      "sha256": "fb1baa3a032a179f8d2d670843351b47ba79273b5b3321873096f2080e0f10a2",
+      "bytes": 41595
+    },
+    "opening/cinema/homeward.gd.remap": {
+      "sha256": "2d514a9bbec95ff2d006a4496b455218d8fc74b5b0da9a6fb3e751e029d4e3f3",
+      "bytes": 49
+    },
+    "opening/cinema/light_pass.gd": {
+      "sha256": "85b4d992b400a06b523d7836d9c8ee82a3f60a9c5dfbd04418adbba7f30fa544",
+      "bytes": 18635
+    },
+    "opening/cinema/light_pass.gd.remap": {
+      "sha256": "1c24e71bb901cc730ef8104109b80513c79763ccb6c7c8ff60665017d891aba1",
+      "bytes": 51
+    },
+    "opening/cinema/recover_l_board.gd": {
+      "sha256": "3857959f257f43677eeaf2f931ba1c4b9c049f805b8e58660008db787687743a",
+      "bytes": 8609
+    },
+    "opening/cinema/recover_l_board.gd.remap": {
+      "sha256": "bcdd8c0510abde3e114e035c1494f69f1abe3fffecc639edf06b64ba4533bd9c",
+      "bytes": 56
+    },
+    "opening/cinema/rescue.gd": {
+      "sha256": "8caf0dcad21c527c61368a82dd3be7a512f426483b682b8a2aeaf7fc5ec1d62d",
+      "bytes": 22889
+    },
+    "opening/cinema/rescue.gd.remap": {
+      "sha256": "1b8b403c93e64db55c48d33d6e7729eac95ce5a0246d488f6744b63fc76d1c31",
+      "bytes": 47
+    },
+    "opening/cinema/score.gd": {
+      "sha256": "e082705d209dfdf65a736c423c35b5e9e14008517a313a97dee4e580ffd7e21d",
+      "bytes": 20783
+    },
+    "opening/cinema/score.gd.remap": {
+      "sha256": "38c7518ac4ecb65bf9647bad260786f3977d94a2225a500de83526c637807250",
+      "bytes": 46
+    },
+    "opening/cinema/sound.gd": {
+      "sha256": "b66e9f80dc2ad29f49aa70f54225af053375c0d5ac81d19bb6cac7d13c7a23be",
+      "bytes": 16049
+    },
+    "opening/cinema/sound.gd.remap": {
+      "sha256": "52f4c2dedcecc7543ed537e8ea9995633382ff253b8fce60713682bbdce5f496",
+      "bytes": 46
+    },
+    "opening/cinema/story_beats.gd": {
+      "sha256": "ebcb80f281710614e880597ec89bfe34ca022f836638ca10b4e8c5aa789ed135",
+      "bytes": 27569
+    },
+    "opening/cinema/story_beats.gd.remap": {
+      "sha256": "04741eef9ea192a2333c3bd977d619565267e60d3ed0d00e0ccab2fe7fbff9b0",
+      "bytes": 52
+    },
+    "scripts/command_nexus.gdc": {
+      "sha256": "c258e7522d8c6cc018c942aefc3bf61317766cee023aca854f0754e52f55f932",
+      "bytes": 279287
+    },
+    "scripts/sera_graphics_settings.gdc": {
+      "sha256": "f838231d1e514611f18c8e893b09dbbe3429bc78dd6a4a7f13c6334006640f60",
+      "bytes": 2657
+    },
+    "scripts/sera_runtime_perf.gdc": {
+      "sha256": "c7e1438fe146102e2c393f5fb9af792e6e36a38875f87f34de808ba213393b50",
+      "bytes": 6252
+    },
+    "opening/cinema/clips/D03_KnotHeadSettle.tres": {
+      "sha256": "e6399e163d53ead522924ef11b1b627c5a5d6d032926b8f06de5019e9c9050f1",
+      "bytes": 1082
+    },
+    "opening/cinema/clips/D04_WeldToRise.tres": {
+      "sha256": "044ebedfbad3c514e5bb90b32a5a7108d3841d8e47647969be27c53613eb9d59",
+      "bytes": 4723
+    }
+  }
+}
