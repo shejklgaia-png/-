@@ -4,6 +4,8 @@ extends Control
 const Store = preload("res://scripts/sera_placement_store.gd")
 const ORDER = ["TRAINING", "SYSTEM", "DATA ARCHIVE", "DEPLOYMENT"]
 const TRANSLATE_STEP := 0.10  # world X/Z, 10cm per button tap
+const SELECT_CONTROLS := ["select_0", "select_1", "select_2", "select_3"]
+const SELECT_NAMES := ["トレーニング", "システム", "アーカイブ", "出撃端末"]
 var initialized := false
 var initialization_stage := "NEW"
 var active := false
@@ -44,6 +46,7 @@ func configure(scene: Node3D, specs: Dictionary, source_refs: Dictionary, render
         initialization_stage = "NO MODELS"
         return
     _make_panels()
+    resized.connect(_layout)
     initialized = true
     initialization_stage = "READY"
     _layout()
@@ -51,7 +54,7 @@ func configure(scene: Node3D, specs: Dictionary, source_refs: Dictionary, render
 
 func _make_panels() -> void:
     for key in ["close", "copy", "copy_all", "rot_l", "rot_r", "up", "down",
-            "move_f", "move_b", "move_l", "move_r"]:
+            "move_f", "move_b", "move_l", "move_r"] + SELECT_CONTROLS:
         var panel := Panel.new()
         panel.name = "Recover_" + key
         panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,11 +74,16 @@ func _make_panels() -> void:
             "rot_l":"回転◀", "rot_r":"回転▶", "up":"▲高さ", "down":"▼高さ",
             "move_f":"前▲", "move_b":"後▼", "move_l":"左◀", "move_r":"右▶"
         }
-        label.text = str(captions.get(key, key))
+        var index: int = SELECT_CONTROLS.find(key)
+        label.text = SELECT_NAMES[index] if index >= 0 else str(captions.get(key, key))
         panel.add_child(label)
         label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
         panel.visible = false
         panels[key] = panel
+
+func _selector_rect(index: int) -> Rect2:
+    var width: float = (size.x - 56.0) / 4.0
+    return Rect2(16.0 + index * (width + 8.0), 132.0, width, 46.0)
 
 func _layout() -> void:
     size = get_viewport_rect().size
@@ -97,6 +105,14 @@ func _layout() -> void:
     }
     for key in panels.keys():
         var panel: Panel = panels[key]
+        var index: int = SELECT_CONTROLS.find(key)
+        if index >= 0:
+            var rect := _selector_rect(index)
+            panel.visible = active and entries.has(ORDER[index])
+            panel.position = rect.position
+            panel.size = rect.size
+            panel.modulate = Color("#f7d77f") if selected == ORDER[index] else Color.WHITE
+            continue
         panel.visible = active and (key in ["close", "copy", "copy_all"] or not selected.is_empty())
         panel.position = rects[key].position
         panel.size = rects[key].size
@@ -189,15 +205,16 @@ func _pick(at: Vector2) -> String:
 
 func _ground(at: Vector2, y: float):
     var cam: Camera3D = host.get("cam") as Camera3D
-    if cam == null:
+    if cam == null or not at.is_finite() or not is_finite(y):
         return null
     var ray: Vector3 = cam.project_ray_normal(at)
     if absf(ray.y) < 0.001:
         return null
     var t: float = (y - cam.project_ray_origin(at).y) / ray.y
-    if t <= 0.0:
+    if not is_finite(t) or t <= 0.0:
         return null
-    return cam.project_ray_origin(at) + ray * t
+    var point := cam.project_ray_origin(at) + ray * t
+    return point if point.is_finite() else null
 
 func _move(at: Vector2) -> void:
     if selected.is_empty():
@@ -207,11 +224,14 @@ func _move(at: Vector2) -> void:
         return
     var delta: Vector3 = ground - last_world
     var pos := drag_origin + Vector3(delta.x, 0, delta.z)
-    pos.x = clampf(pos.x, -10, 10)
-    pos.z = clampf(pos.z, -30, 11)
     _set_pose(selected, pos, float(entries[selected]["yaw"]))
 
 func _action(key: String) -> void:
+    var index: int = SELECT_CONTROLS.find(key)
+    if index >= 0 and entries.has(ORDER[index]):
+        selected = ORDER[index]
+        _layout()
+        return
     if key == "close":
         close_mode()
         return
@@ -237,9 +257,9 @@ func _action(key: String) -> void:
     elif key == "rot_r":
         yaw += deg_to_rad(5)
     elif key == "up":
-        at.y = minf(8, at.y + 0.1)
+        at.y += 0.1
     elif key == "down":
-        at.y = maxf(-1, at.y - 0.1)
+        at.y -= 0.1
     elif key == "move_f":
         at.z -= TRANSLATE_STEP
     elif key == "move_b":
@@ -248,8 +268,6 @@ func _action(key: String) -> void:
         at.x -= TRANSLATE_STEP
     elif key == "move_r":
         at.x += TRANSLATE_STEP
-    at.x = clampf(at.x, -10.0, 10.0)
-    at.z = clampf(at.z, -30.0, 11.0)
     _set_pose(selected, at, yaw)
 
 func _ensure_bindings(key: String) -> void:
@@ -300,6 +318,8 @@ func _ensure_bindings(key: String) -> void:
     bindings[key] = found
 
 func _set_pose(key: String, at: Vector3, yaw: float, persist: bool = true) -> void:
+    if not entries.has(key) or not at.is_finite() or not is_finite(yaw):
+        return
     _ensure_bindings(key)
     var e: Dictionary = entries[key]
     e["position"] = at

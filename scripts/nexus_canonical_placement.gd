@@ -10,7 +10,8 @@ const TARGET_ORDER := ["TRAINING", "SYSTEM", "DATA ARCHIVE", "DEPLOYMENT"]
 const TURN_STEP := 5.0
 const HEIGHT_STEP := 0.10
 const TRANSLATE_STEP := 0.10  # 10cm per tap, same precision as height edits.
-const SAFE_MARGIN := 10.0
+const SELECT_CONTROLS := ["select_0", "select_1", "select_2", "select_3"]
+const SELECT_NAMES := ["トレーニング", "システム", "アーカイブ", "出撃端末"]
 
 var host
 # Remains false if configure() aborts before its final binding stage.
@@ -262,6 +263,13 @@ func _press(where: Vector2, finger: int, mouse: bool) -> void:
     if _copy_all_rect().has_point(where):
         _copy_selected(true)
         return
+    for index in range(SELECT_CONTROLS.size()):
+        var target: String = TARGET_ORDER[index]
+        if entries.has(target) and _selector_rect(index).has_point(where):
+            selected = target
+            _sync_ui()
+            queue_redraw()
+            return
     if not selected.is_empty():
         var keys: Dictionary = _gizmo_boxes()
         for operation in keys.keys():
@@ -275,7 +283,7 @@ func _press(where: Vector2, finger: int, mouse: bool) -> void:
                 elif operation == "up" or operation == "down":
                     var rise: float = HEIGHT_STEP if operation == "up" else -HEIGHT_STEP
                     var at: Vector3 = pose["position"]
-                    at.y = clampf(at.y + rise, -1.0, 8.0)
+                    at.y += rise
                     _set_pose(selected, at, float(pose["yaw"]))
                 elif operation in ["move_f", "move_b", "move_l", "move_r"]:
                     # Match the overview camera's world axes: forward is -Z,
@@ -290,8 +298,6 @@ func _press(where: Vector2, finger: int, mouse: bool) -> void:
                             at.x -= TRANSLATE_STEP
                         "move_r":
                             at.x += TRANSLATE_STEP
-                    at.x = clampf(at.x, -10.0, 10.0)
-                    at.z = clampf(at.z, -30.0, 11.0)
                     _set_pose(selected, at, float(pose["yaw"]))
                 return
 
@@ -319,23 +325,22 @@ func _drag_to(where: Vector2) -> void:
         return
     var delta: Vector3 = floor_point - drag_ground
     var new_origin := drag_origin + Vector3(delta.x, 0.0, delta.z)
-    new_origin.x = clampf(new_origin.x, -10.0, 10.0)
-    new_origin.z = clampf(new_origin.z, -30.0, 11.0)
     _set_pose(selected, new_origin, float(entries[selected]["yaw"]))
 
 
 func _ray_plane(where: Vector2, floor_y: float) -> Variant:
     var camera: Camera3D = host.get("cam") as Camera3D
-    if camera == null:
+    if camera == null or not where.is_finite() or not is_finite(floor_y):
         return null
     var origin: Vector3 = camera.project_ray_origin(where)
     var ray: Vector3 = camera.project_ray_normal(where)
     if absf(ray.y) < 0.001:
         return null
     var distance: float = (floor_y - origin.y) / ray.y
-    if distance <= 0.0:
+    if not is_finite(distance) or distance <= 0.0:
         return null
-    return origin + ray * distance
+    var point := origin + ray * distance
+    return point if point.is_finite() else null
 
 
 func _hit_console(where: Vector2) -> String:
@@ -444,6 +449,8 @@ func record_camera_pose(key: String, eye: Vector3, look: Vector3,
 
 
 func _set_pose(key: String, at: Vector3, yaw: float, persist: bool = true) -> void:
+    if not entries.has(key) or not at.is_finite() or not is_finite(yaw):
+        return
     # Restore and drag the exact selected instance only when necessary.
     _ensure_visual_bindings(key)
     var entry: Dictionary = entries[key]
@@ -576,6 +583,11 @@ func _copy_all_rect() -> Rect2:
         Vector2(108.0, 48.0))
 
 
+func _selector_rect(index: int) -> Rect2:
+    var width: float = (size.x - 56.0) / 4.0
+    return Rect2(16.0 + index * (width + 8.0), 132.0, width, 46.0)
+
+
 func _gizmo_boxes() -> Dictionary:
     if selected.is_empty():
         return {}
@@ -583,10 +595,15 @@ func _gizmo_boxes() -> Dictionary:
     if camera == null:
         return {}
     var at: Vector3 = entries[selected]["position"]
-    var center: Vector2 = camera.unproject_position(at)
+    # Off-camera objects keep exactly the same controls while the overview
+    # stays put. These clamps apply to the on-screen controls, never the pose.
+    var center := Vector2(size.x * 0.5, size.y - 275.0)
+    if not camera.is_position_behind(at):
+        var projected: Vector2 = camera.unproject_position(at)
+        if projected.is_finite() and get_viewport_rect().has_point(projected):
+            center = projected + Vector2(0.0, 86.0)
     center.x = clampf(center.x, 145.0, size.x - 160.0)
-    # Reserve a second gizmo tier for planar translation, above bottom HUD.
-    center.y = clampf(center.y + 86.0, 145.0, size.y - 275.0)
+    center.y = clampf(center.y, 212.0, size.y - 275.0)
     return {
         "rot_l": Rect2(center + Vector2(-99.0, 0.0),
             Vector2(49.0, 47.0)),
@@ -617,7 +634,7 @@ func _create_visible_controls() -> void:
         theme = host_hud.theme
     for key in ["toggle", "close", "copy", "copy_all",
             "rot_l", "rot_r", "up", "down",
-            "move_f", "move_b", "move_l", "move_r"]:
+            "move_f", "move_b", "move_l", "move_r"] + SELECT_CONTROLS:
         var panel := Panel.new()
         panel.name = "Placement_" + key
         panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -670,6 +687,9 @@ func _on_editor_panel_input(event: InputEvent, key: String) -> void:
 
 
 func _caption(key: String) -> String:
+    var index: int = SELECT_CONTROLS.find(key)
+    if index >= 0:
+        return SELECT_NAMES[index]
     match key:
         "toggle":
             return "正規配置"
@@ -723,6 +743,14 @@ func _sync_ui() -> void:
         var panel: Panel = _buttons[name]
         var enabled: bool = false
         var rect: Rect2
+        var index: int = SELECT_CONTROLS.find(name)
+        if index >= 0:
+            panel.visible = active and entries.has(TARGET_ORDER[index])
+            rect = _selector_rect(index)
+            panel.position = rect.position
+            panel.size = rect.size
+            panel.modulate = Color("#f7d77f") if selected == TARGET_ORDER[index] else Color.WHITE
+            continue
         match name:
             "toggle":
                 # The permanent entry Button is owned by command_nexus._hud,
@@ -753,7 +781,7 @@ func _sync_ui() -> void:
         _status_label.position = Vector2(19.0, 84.0)
         _status_label.size = Vector2(maxf(80.0, size.x - 38.0), 45.0)
         if selected.is_empty():
-            _status_label.text = "端末を選択・ドラッグで水平移動"
+            _status_label.text = "端末をタップで選択（画面外は下の一覧）"
         else:
             var state: Dictionary = entries[selected]
             var at: Vector3 = state["position"]

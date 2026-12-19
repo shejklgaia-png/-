@@ -39,10 +39,29 @@ static func _load() -> void:
         push_warning("Placement preview: invalid saved JSON; keeping defaults")
 
 
+# Guard the model pose before command_nexus reads it to apply a camera
+# offset during boot. Other editors and camera preview records are untouched.
+static func _valid_nexus_model(record: Dictionary) -> bool:
+    var at: Variant = record.get("position")
+    var yaw: Variant = record.get("yaw_rad")
+    if not at is Array or at.size() != 3 or not (yaw is float or yaw is int):
+        return false
+    for value in at:
+        if not (value is float or value is int) or not is_finite(float(value)):
+            return false
+    # Vector3 may use single-precision components even when JSON uses doubles.
+    return vec(at).is_finite() and is_finite(float(yaw))
+
+
 static func read(key: String) -> Dictionary:
     _load()
     var official: Dictionary = Defaults.RECORDS.get(key, {})
     var preview: Variant = _pending.get(key, {})
+    if key.begins_with("nexus/model/"):
+        if not _valid_nexus_model(official):
+            official = {}
+        if preview is Dictionary and not _valid_nexus_model(preview):
+            preview = {}
     if preview is Dictionary and not preview.is_empty() and (
             float(preview.get("updated_at", 0.0)) >
             float(official.get("updated_at", 0.0))):
@@ -64,6 +83,8 @@ static func stage(key: String, record: Dictionary) -> void:
     # APKs are not editor-feature builds, but must still persist previews.
     # Do not write each drag frame: existing editors flush at touch release,
     # discrete button presses, or when the editing mode closes/OS pauses.
+    if key.begins_with("nexus/model/") and not _valid_nexus_model(record):
+        return
     _load()
     var next := record.duplicate(true)
     next["updated_at"] = Time.get_unix_time_from_system()
