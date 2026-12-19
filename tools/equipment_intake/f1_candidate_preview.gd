@@ -21,9 +21,19 @@ const STOCK_F1_SEAT := {
 # Y is the fraction of hub behind the visible end of the pad. ARIA needs
 # more chest engagement; WHT/D02 need overlap at the opposite end.
 const R07_PAD_FIT := {
-    "ARIA": Vector2(0.008, 0.38),
+    "ARIA": Vector2(0.014, 0.20),
     "D02": Vector2(0.0, 0.15),
     "WHT": Vector2(0.0, 0.15),
+}
+# Shift each stock pitch housing inward on its existing shaft. The
+# root, real AP mating plane, elbow and physical wrist/weapon stay put.
+# X: shoulder housing inset. Y: additional stationary lip engagement.
+const F1_COMPACT_SOCKET_REACH := {
+    "ARIA": Vector2(0.014, 0.002),
+    "D02": Vector2(0.031, 0.012),
+    "NEON": Vector2(0.050, 0.012),
+    "VSP": Vector2(0.023, 0.007),
+    "WHT": Vector2(0.031, 0.012),
 }
 const WAIT_CLIP := "Wait_motion"
 const NEUTRAL_ADDUCTION_DEG := 11.0
@@ -36,6 +46,9 @@ var ready_goal := -1.0
 var ready_clip := ""
 var seat_bridges: Dictionary = {}
 var seat_dimensions: Dictionary = {}
+var native_socket_rest: Dictionary = {}
+var applied_socket_reach: Dictionary = {}
+var native_elbow_rest: Dictionary = {}
 
 var grip_open_showcase_active := false
 # One-hand Amber/R7: measured on the accepted F1 120% / default weapon AP.
@@ -200,6 +213,10 @@ func setup(target: Node3D, handler: RefCounted) -> void:
         root.add_child(plug)
         plug.position = Vector3(0.137 if side == "R" else -0.137,0,0)
         plugs[side] = plug
+        native_elbow_rest[side] = (nodes[prefix + "Elbow_central_link_R"] as Node3D).position
+        for name in ["Shoulder_socket_10", "Shoulder_socket_lip"]:
+            var piece: MeshInstance3D = nodes[prefix + name]
+            native_socket_rest[prefix + name] = piece.transform
     if not common_connector.setup_arms(nodes,scale_percent):
         push_warning("A03 R02: original rings retained")
     valid = true
@@ -447,6 +464,24 @@ func sample_pose(active: bool) -> void:
                 normal_f1_applied = false
         var proximal: Node3D = nodes[prefix+"Elbow_central_link_R"]
         var distal: Node3D = nodes[prefix+"Forearm_R"]
+        var inset := _compact_socket_profile(torso).x
+        var housing_shift := Vector3(sign_x * inset, 0.0, 0.0)
+        shoulder.position = housing_shift
+        # Translate just the proximal frame: compensate in its existing parent
+        # basis so the entire elbow-to-weapon chain retains its pose and grip.
+        var shift_in_elbow_parent := proximal.get_parent_node_3d().global_basis.inverse() \
+            * (root.global_basis * housing_shift)
+        var elbow_rest: Vector3 = native_elbow_rest[side]
+        proximal.position = elbow_rest - shift_in_elbow_parent
+        # Stretch the existing fixed upper-arm casing between its new
+        # shoulder frame and the original elbow socket, to avoid an open
+        # seam at the elbow. Mesh transforms only: no collider or bone scale.
+        var housing := Basis.IDENTITY
+        housing.z -= shift_in_elbow_parent / elbow_rest.z
+        for piece_name in ["Upper_frame_1", "Upper_biceps_armor", "Upper_triceps_armor"]:
+            var piece := nodes[prefix + piece_name] as MeshInstance3D
+            var stock: Basis = rest[prefix + piece_name]
+            piece.basis = housing * stock
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*64.0/144.0))
 
@@ -519,6 +554,37 @@ func _fit_shared_torso_seat(side: String, frame: Basis, inside: Vector3,
         (parts[key] as MeshInstance3D).global_transform = hub_transform
 
 
+func _compact_socket_profile(torso: String) -> Vector2:
+    if equipment.get("preview_attachment_owners") is Dictionary \
+            or bool(rig.get_meta("sera_screening_only", false)):
+        return Vector2.ZERO
+    return F1_COMPACT_SOCKET_REACH.get(torso, Vector2.ZERO)
+
+
+# Shift the fixed receiver with the actual F1 shoulder housing and shorten the
+# R07 seat to its new face. Preserve the metal overlap on both ends.
+func _extend_compact_socket(side: String, profile: Vector2) -> Vector3:
+    var sign_x := 1.0 if side == "R" else -1.0
+    var plug := plugs[side] as Node3D
+    if applied_socket_reach.get(side, Vector2(-1, -1)) != profile:
+        var prefix := _source_side(side) + "__"
+        var sleeve_name := prefix + "Shoulder_socket_10"
+        var ring_name := prefix + "Shoulder_socket_lip"
+        var sleeve := nodes[sleeve_name] as MeshInstance3D
+        var ring := nodes[ring_name] as MeshInstance3D
+        var sleeve_base: Transform3D = native_socket_rest[sleeve_name]
+        var ring_base: Transform3D = native_socket_rest[ring_name]
+        var bounds := sleeve.get_aabb()
+        var rear_edge := bounds.position.x if side == "R" else bounds.end.x
+        var wide := 1.0 + profile.y / maxf(bounds.size.x, 0.001)
+        sleeve.transform = sleeve_base * Transform3D(
+            Basis.from_scale(Vector3(wide, 1.0, 1.0)),
+            Vector3(rear_edge * (1.0 - wide) + sign_x * profile.x, 0.0, 0.0))
+        ring.transform = ring_base.translated_local(Vector3(sign_x * (profile.x + profile.y), 0.0, 0.0))
+        applied_socket_reach[side] = profile
+    return plug.to_global(Vector3(sign_x * (profile.x + profile.y), 0.0, 0.0))
+
+
 func update_torso_seat(torso: String, active: bool) -> void:
     if not valid:
         return
@@ -529,6 +595,8 @@ func update_torso_seat(torso: String, active: bool) -> void:
         var prefix := _source_side(side) + "__"
         var lip := nodes[prefix + "Shoulder_socket_lip"] as MeshInstance3D
         var has_part := enabled and is_instance_valid(chest) and lip.visible
+        var reach := _compact_socket_profile(torso) if has_part else Vector2.ZERO
+        var coupling_origin := _extend_compact_socket(side, reach)
         if not seat_bridges.has(side):
             if not has_part:
                 continue
@@ -543,7 +611,6 @@ func update_torso_seat(torso: String, active: bool) -> void:
         if side == "L":
             seat.x = -seat.x
         var inside := chest.to_global(seat)
-        var coupling_origin := (plugs[side] as Node3D).global_position
         var extension := coupling_origin - inside
         var length := extension.length()
         if length < 0.009:
