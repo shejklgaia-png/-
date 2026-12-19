@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared A03 runtime and equipment-intake articulation adapter.
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_l2c_bilateral.json"
 const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
+const R07Fit = preload("res://scripts/sera_r07_fit.gd")
 var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
@@ -16,6 +17,14 @@ const STOCK_F1_SEAT := {
     "VSP": Vector3(0.195, 0.201, 0.024),
     "WHT": Vector3(0.149, 0.206, 0.019),
 }
+# R07 stock pad fit allowances. X is inset into the chest in metres,
+# Y is the fraction of hub behind the visible end of the pad. ARIA needs
+# more chest engagement; WHT/D02 need overlap at the opposite end.
+const R07_PAD_FIT := {
+    "ARIA": Vector2(0.008, 0.38),
+    "D02": Vector2(0.0, 0.15),
+    "WHT": Vector2(0.0, 0.15),
+}
 const WAIT_CLIP := "Wait_motion"
 const NEUTRAL_ADDUCTION_DEG := 11.0
 # S04 already contacts its underarm flange in neutral; do not
@@ -26,7 +35,7 @@ var ready_from := 0.0
 var ready_goal := -1.0
 var ready_clip := ""
 var seat_bridges: Dictionary = {}
-var seat_meshes := {}
+var seat_dimensions: Dictionary = {}
 
 var grip_open_showcase_active := false
 # One-hand Amber/R7: measured on the accepted F1 120% / default weapon AP.
@@ -456,20 +465,58 @@ func sample_pose(active: bool) -> void:
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
 
-# Use a short two-stage stepped coupling, tangent between measured seats
-# and the animated stock plug. No part root, collider, weapon or animation
-# changes position. R24 retains its actual fitted manufacturing surfaces.
-func _coupling_mesh(name: String) -> CylinderMesh:
-    if seat_meshes.has(name):
-        return seat_meshes[name]
-    var piece := CylinderMesh.new()
-    piece.height = 1.0
-    piece.radial_segments = 12
-    piece.rings = 0
-    piece.top_radius = 0.028 if name == "Shaft" else 0.040
-    piece.bottom_radius = 0.024 if name == "Shaft" else 0.036
-    seat_meshes[name] = piece
-    return piece
+# The measured F1 joint line and both load-bearing endpoints stay fixed.
+# Borrow the actual R07 Fit arm adapter's stock plate and concentric hub
+# stack, not its longer shoulder cover (outside the F1 clearance envelope).
+func _make_shared_torso_seat(side: String) -> void:
+    var parts := R07Fit.make_compact_shoulder_parts(side)
+    if parts.size() != 4:
+        for piece: MeshInstance3D in parts.values():
+            piece.free()
+        return
+    var holder := Node3D.new()
+    holder.name = "F1_TorsoSeat_" + side
+    (plugs[side] as Node3D).add_child(holder)
+    var hub_bounds: AABB = (parts["Hub"] as MeshInstance3D).get_aabb()
+    for key in ["Pad", "Hub", "HubRing", "HubCap"]:
+        var piece: MeshInstance3D = parts[key]
+        if key != "Pad":
+            hub_bounds = hub_bounds.merge(piece.get_aabb())
+        holder.add_child(piece)
+        R07Fit.shade_adapter_piece(piece)
+    seat_bridges[side] = holder
+    seat_dimensions[side] = {
+        "parts": parts,
+        "pad": (parts["Pad"] as MeshInstance3D).get_aabb(),
+        "hub": hub_bounds,
+    }
+
+
+func _fit_shared_torso_seat(side: String, frame: Basis, inside: Vector3,
+        length: float, radius_scale: float, fit: Vector2) -> void:
+    var spec: Dictionary = seat_dimensions[side]
+    var parts: Dictionary = spec["parts"]
+    var pad_bounds: AABB = spec["pad"]
+    var hub_bounds: AABB = spec["hub"]
+    var axis := frame.x if side == "R" else -frame.x
+    var hub_depth := minf(0.031 * radius_scale, 0.40 * length)
+    # The plate runs into the hub as on R07; the outermost cap nests into the
+    # existing F1 socket. Scale the whole hub stack together, preserving
+    # the authored ring seams/relative positions and the shared stock paint.
+    var inset := radius_scale * fit.x
+    var pad_depth := length - hub_depth * fit.y + inset
+    var pad_basis := frame * Basis.from_scale(Vector3(
+        pad_depth / pad_bounds.size.x, 0.043 * radius_scale / pad_bounds.size.y,
+        0.046 * radius_scale / pad_bounds.size.z))
+    var hub_basis := frame * Basis.from_scale(Vector3(
+        hub_depth / hub_bounds.size.x, 0.077 * radius_scale / hub_bounds.size.y,
+        0.073 * radius_scale / hub_bounds.size.z))
+    (parts["Pad"] as MeshInstance3D).global_transform = Transform3D(pad_basis,
+        inside + axis * (0.5 * pad_depth - inset) - pad_basis * pad_bounds.get_center())
+    var hub_transform := Transform3D(hub_basis,
+        inside + axis * (length - 0.14 * hub_depth) - hub_basis * hub_bounds.get_center())
+    for key in ["Hub", "HubRing", "HubCap"]:
+        (parts[key] as MeshInstance3D).global_transform = hub_transform
 
 
 func update_torso_seat(torso: String, active: bool) -> void:
@@ -485,17 +532,9 @@ func update_torso_seat(torso: String, active: bool) -> void:
         if not seat_bridges.has(side):
             if not has_part:
                 continue
-            var holder := Node3D.new()
-            holder.name = "F1_TorsoSeat_" + side
-            var plug := plugs[side] as Node3D
-            plug.add_child(holder)
-            for name in ["Shaft", "Collar"]:
-                var piece := MeshInstance3D.new()
-                piece.name = name
-                piece.mesh = _coupling_mesh(name)
-                piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-                holder.add_child(piece)
-            seat_bridges[side] = holder
+            _make_shared_torso_seat(side)
+            if not seat_bridges.has(side):
+                continue
         var bridge := seat_bridges[side] as Node3D
         bridge.visible = has_part
         if not has_part:
@@ -510,22 +549,12 @@ func update_torso_seat(torso: String, active: bool) -> void:
         if length < 0.009:
             bridge.hide()
             continue
-        var axis := extension / length
-        var facing := chest.global_basis.z.normalized()
-        var normal := axis.cross(facing).normalized()
-        var orientation := Basis(normal, axis, normal.cross(axis))
-        var radius_scale := chest.global_basis.x.length()
-        var shaft := bridge.get_node("Shaft") as MeshInstance3D
-        var collar := bridge.get_node("Collar") as MeshInstance3D
-        var collar_length := minf(0.030 * radius_scale, 0.40 * length)
-        shaft.global_transform = Transform3D(orientation * Basis.from_scale(
-            Vector3(radius_scale, length, radius_scale)), inside + extension * 0.5)
-        # Sink slightly into the existing F1 plug, keeping the seam closed.
-        collar.global_transform = Transform3D(orientation * Basis.from_scale(
-            Vector3(radius_scale, collar_length, radius_scale)), coupling_origin - axis * collar_length * 0.15)
-        var raw := nodes[prefix + "Shoulder_socket_10"] as MeshInstance3D
-        shaft.material_override = raw.get_active_material(0)
-        collar.material_override = lip.get_active_material(0)
+        var x := extension / length if side == "R" else -extension / length
+        var z := x.cross(chest.global_basis.y).normalized()
+        var y := z.cross(x)
+        var scale := chest.global_basis.x.length()
+        _fit_shared_torso_seat(side, Basis(x, y, z), inside, length, scale,
+            R07_PAD_FIT.get(torso, Vector2(0.0, 0.38)))
 
 
 func pose_wr05_digits(heavy: RefCounted) -> void:

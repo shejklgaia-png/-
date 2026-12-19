@@ -59,6 +59,33 @@ static func _read_adapter(load_model: Callable) -> void:
     model.free()
 
 
+# Compact load-bearing stack shared by both the authentic R07 arm adapter
+# and F1's narrower-chest fit. Reuse the imported Mesh resources instead of
+# regenerating similar shapes or duplicating the model in the Android pack.
+static func make_compact_shoulder_parts(side: String) -> Dictionary:
+    var result := {}
+    for source: Dictionary in _adapter_parts.get(side, []):
+        var key: String = str(source["name"]).get_slice("_", 1)
+        if key in ["Pad", "Hub", "HubRing", "HubCap"]:
+            var piece := _new_adapter_piece(source)
+            piece.name = key
+            result[key] = piece
+    return result
+
+
+static func _new_adapter_piece(source: Dictionary) -> MeshInstance3D:
+    var piece := MeshInstance3D.new()
+    piece.name = source["name"]
+    piece.mesh = source["mesh"]
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.set_meta("sera_graphics_outline_category", "part")
+    return piece
+
+
+static func shade_adapter_piece(piece: MeshInstance3D) -> void:
+    MaterialShading.apply_imported_character_surfaces(piece)
+
+
 func _ensure_adapters() -> void:
     if not _adapter_roots.is_empty() or _adapter_parts.size() != 2:
         return
@@ -71,13 +98,9 @@ func _ensure_adapters() -> void:
         _chest.add_child(adapter)
         _adapter_roots[side] = adapter
         for source: Dictionary in _adapter_parts[side]:
-            var piece := MeshInstance3D.new()
-            piece.name = source["name"]
-            piece.mesh = source["mesh"]
-            piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            piece.set_meta("sera_graphics_outline_category", "part")
+            var piece := _new_adapter_piece(source)
             adapter.add_child(piece)
-            MaterialShading.apply_imported_character_surfaces(piece)
+            shade_adapter_piece(piece)
 
 
 func _restore_visuals() -> void:
