@@ -41,7 +41,6 @@ const RESCUE_SCREEN_CUES := [
 # Authored media seconds, not projected playback seconds. No effect is
 # inferred from a cut, and none is added to the held airborne pose.
 const R01_CONTACTS := [
-    [23.473,"scrap",.98,-21.,1], # 03EA: moving cover, R314 art.gd open_reject at 23.447–23.533
     [50.933232,"crush",1.,-17.,1], # 07C: contact points measured on the roof rig
     [51.014311,"plate",1.03,-21.,2], [51.038185,"plate",.97,-23.,3],
     [59.90,"snap",1.,-15.,1], # 09A: S.remap(62.56,true), lip catches the right tread

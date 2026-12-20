@@ -16,7 +16,7 @@ const LOOKS := {
     "bench": [.91,.96,Color("f7e6d4"),1.02,Vector3(1.015,.990,.966)],
     "turn": [.86,.93,Color("efeced"),.79,Vector3(.980,.992,1.015)],
     "rear": [.85,.92,Color("eeebef"),.76,Vector3(.980,.993,1.017)],
-    "leave": [.88,.93,Color("e3eafa"),.84,Vector3(.983,.996,1.017)],
+    "leave": [.88,.93,Color("e3eafa"),.61,Vector3(.983,.996,1.017)],
     "canopy": [.76,.90,Color("dbe7fc"),.73,Vector3(.948,.973,1.025)],
 }
 
@@ -24,12 +24,12 @@ const REGIONS := {
     "01A":"rain","01B":"steel","01C":"steel",
     "02A":"cover","02B":"cover","02C":"cover",
     "03Reach":"meeting","03A":"meeting","03B":"meeting","03C":"meeting",
-    "03DR":"bench","03D":"bench","03E":"heap","03EA":"heap","03EB":"heap",
+    "03DR":"bench","03D":"bench","03Box":"bench","03E":"heap","03EA":"heap","03EB":"heap",
     "03EC":"bench","03F":"bench","03FS":"bench",
     "04A":"bench","04AC":"bench","04B":"bench","04BR":"bench",
     "04BX":"turn","04BD":"turn","04BT":"turn",
     "04BB":"rear","04C":"rear","04CP":"rear","04CL":"rear","04CT":"rear","04CW":"rear",
-    "04D":"leave","04E":"leave","05A":"canopy","05B":"canopy",
+    "04D":"leave","04Pack":"leave","04E":"leave","05A":"canopy","05B":"canopy",
 }
 
 # position, range, energy, tint; optional stationary directional bounce:
@@ -46,7 +46,7 @@ const BOUNCES := {
     "bench":[Vector3(-1.73,1.15,-11.32),1.80,.47,Color("c1cfe0")],
     "turn":[Vector3(.22,1.18,-11.37),2.06,.61,Color("b4cbe6")],
     "rear":[Vector3(-.23,1.21,-9.65),2.05,.57,Color("b7cce3")],
-    "leave":[Vector3(-2.33,1.66,-10.68),2.75,.46,Color("aec9e3")],
+    "leave":[Vector3(-1.87,1.66,-11.64),2.45,.51,Color("aec9e3")],
     "canopy":[Vector3(-2.33,1.66,-10.68),2.75,.72,Color("a6c9ee")],
 }
 

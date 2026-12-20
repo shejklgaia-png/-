@@ -98,7 +98,15 @@ static func extra_hoist(t:float)->float:
 static func strike_point()->Vector3:
     return STRIKE+Vector3.UP*extra_hoist(IMPACT)
 
+const DROP_11A:Animation=preload("res://opening/cinema/clips/R2_Drop11A.tres")
+
 static func _load_frame(t:float)->Transform3D:
+    # One Blender take for the loaded jaws and R2. The authored release
+    # clock drives both actors, including direct seeks and the first fall.
+    if t>=IMPACT and t<LAND_KEY:
+        var local_time:=t-IMPACT
+        var facing:=DROP_11A.rotation_track_interpolate(1,local_time)
+        return Transform3D(Basis(facing),DROP_11A.position_track_interpolate(0,local_time))
     # This one frame is shared by both scoops and the skinned load. The
     # visual's half-turn compensates the R2 game-facing conversion.
     var seat:=S.hold(t,68.25,68.81,77.00,77.41)
@@ -106,25 +114,21 @@ static func _load_frame(t:float)->Transform3D:
     var drop:=clampf(inverse_lerp(77.00,LAND_KEY,t),0.,1.)
     var drift:=S.hold(t,71.37,74.68,76.74,77.41)
     var weight:=S.hold(t,68.86,69.55,76.09,76.51)
-    var ring:=S.hold(t,IMPACT,76.706,76.7061,76.972)
     var settle:=S.hold(t,LAND_KEY,77.51,77.54,77.65)
     var origin:=S.HOME+Vector3(.152,0.,-.15)*drift
     origin.y=.0315*CRATE_VISUAL_RATIO*(1.-seat)+((.74+SHORT_LOAD)*rise+extra_hoist(t))*(1.-drop*drop)
     # Compensate the change of jaw opening at the marked yellow corner.
     # Move both jaw frames and the suspended load, never just the prop.
     origin+=Vector3(.0012,.0002,.0038)*S.hold(t,75.07,76.42,76.72,77.36)
-    origin+=Vector3(.21,.053,-.094)*ring + Vector3.UP*recoil(t).y
-    # F43 stays on the original pose. At contact the whole loaded assembly
-    # clears the meeting face by a fraction of a millimetre, then travels
-    # away immediately, before the much slower vertical rebound peaks.
-    var kick:=.00022*S.edge(t,IMPACT-.034,IMPACT)+.339*(1.-exp(-46.*maxf(0.,t-IMPACT)))
-    origin+=HOOK_LATERAL*kick*(1.-S.edge(t,76.674,76.959))
+    # Keep the exact incoming corner position up to the contact key.
+    if t<IMPACT:
+        origin+=HOOK_LATERAL*(.00022*S.edge(t,IMPACT-.034,IMPACT))
     origin+=Vector3(.052*sin(t*3.20),.019*cos(t*3.05),.039*sin(t*2.62))*weight
-    var roll:=.069*(1.-seat)+.028*sin(t*3.20-.68)*weight-.117*ring+.027*settle
+    var roll:=.069*(1.-seat)+.028*sin(t*3.20-.68)*weight+.027*settle
     # The short asymmetric seat catches first on the right. The lift
     # rotates the entire suspended assembly; the two scoops do not slip.
     roll+=.204*S.hold(t,69.19,69.87,70.42,73.28)-.048*S.hold(t,69.95,70.17,70.22,70.62)
-    var yaw:=.22+.038*sin(t*2.14)*weight-.103*ring
+    var yaw:=.22+.038*sin(t*2.14)*weight
     # A slight drift of the suspended load exposes the undamaged lower run
     # from Sera's fixed sightline, never before ground clearance.
     yaw+=.453*S.hold(t,69.118,70.278,70.936,73.622)
@@ -145,6 +149,13 @@ const R2_LIFT_TO:=70.94
 const R2_RESPONSE_OUT:=82.95
 const R2_LIFT_LOOK:Animation=preload("res://opening/cinema/clips/R2_RescueLiftLook.tres")
 const R2_RESPONSE:Animation=preload("res://opening/cinema/clips/R2_RescueFailure.tres")
+const R2_SHUTDOWN_START := 78.42
+const R2_SHUTDOWN:Animation=preload("res://opening/cinema/clips/R2_FailedResponseOptics.tres")
+
+static func shutdown_level(t:float)->float:
+    if t<R2_SHUTDOWN_START:return 1.
+    return R2_SHUTDOWN.value_track_interpolate(0,clampf(t-R2_SHUTDOWN_START,0.,R2_SHUTDOWN.length))
+
 
 # Authored Skeleton3D local rotation keys. The load/ground solver remains
 # shared with the crane. Neither takes ownership of the damaged track.
@@ -372,7 +383,7 @@ func mount(a)->void:
     _flash.omni_range=1.95
     a.pieces.add_child(_flash)
 
-func _rigging(t:float,tool:Node3D)->void:
+func _rigging(t:float,tool:Node3D,display:float)->void:
     var a:=Vector3.ZERO
     var b:=Vector3.ZERO
     if _engaged:
@@ -391,17 +402,21 @@ func _rigging(t:float,tool:Node3D)->void:
         _light.light_energy=(.66+.31*sin(t*10.4))*S.hold(t,66.12,68.08,77.05,79.15)
     # One native starter display: light its broad face as the hand closes.
     var ground_glint:=S.hold(t,72.066,72.128,72.181,72.253) if tool.visible else 0.
-    _flash.visible=(t>=IMPACT and t<IMPACT+.176) or ground_glint>0.
+    # The mechanical release traverses .176 s of keys in about 50 ms.
+    # Light and chips share the unwarped hit clock across the cut to 11A1.
+    var hit_age:=display-IMPACT
+    _flash.visible=(hit_age>=0. and hit_age<.176) or ground_glint>0.
     if ground_glint>0.:
         _flash.global_position=tool.to_global(Vector3(0.,.26,.31))+Vector3(.46,.58,-.29)
         _flash.light_energy=.79*ground_glint
     elif _flash.visible:
         _flash.global_position=strike_point()+Vector3(-.18,.0,.12)
-        _flash.light_energy=1.94*(1.-S.edge(t,IMPACT,IMPACT+.176))
+        _flash.light_energy=1.94*(1.-S.edge(hit_age,0.,.176))
 
 func sample(t:float,cast,art)->void:
     door.visible=art.refuge.visible
     door.position.x=door_x(t)
+    var display:=t
     t=impact_clock(t)
     if _engaged and t>IMPACT and t<IMPACT+.269:
         # Swap only the pair of straight graphic strokes. The original
@@ -443,7 +458,7 @@ func sample(t:float,cast,art)->void:
                 prev=bend
     else:
         for strip in ties:strip.hide()
-    _rigging(t,cast.tool)
+    _rigging(t,cast.tool,display)
     var altitude:=smoothstep(.0315,.74,cast.partner.position.y)
     if altitude>0.:
         art.partner_shade.albedo_color.a*=1.-.62*altitude

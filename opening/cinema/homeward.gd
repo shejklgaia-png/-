@@ -10,6 +10,8 @@ const MovieTreads=preload("res://scripts/sera_crate_model.gd")
 const Lift:Animation=preload("res://opening/cinema/clips/D02_Carry.tres")
 const Sentry:Animation=preload("res://opening/cinema/clips/D02_Sentry.tres")
 const PUT_DOWN:Animation=preload("res://opening/cinema/clips/D02_CrateRollAndAssemble.tres")
+const SEAT_GAZE:Animation=preload("res://opening/cinema/clips/D02_CrateSeatGaze.tres")
+const QUIET_CHECK:Animation=preload("res://opening/cinema/clips/D02_QuietCheck.tres")
 const Run=preload("res://opening/cinema/reunion_run.gd")
 const Acting=preload("res://opening/cinema/final_acting.gd")
 const HeldGirder=preload("res://opening/cinema/held_girder.gd")
@@ -81,7 +83,7 @@ func set_up(a)->void:
     var deck:Node3D=a._node("ChippedDeck",deck_frame)
     deck.rotation.x=-PI*.5
     a._sheet(deck,[[-584,38],[557,31],[574,-70],[565,-1091],[512,-1161],[-517,-1161],[-577,-1108]],-.004,.037,2)
-    a._sheet(upright_frame,[[-542,31],[542,28],[555,848],[489,949],[381,952],[-408,981],[-528,920]],-.110,-.044,3)
+    a._sheet(upright_frame,[[-542,31],[542,28],[555,848],[489,949],[381,952],[-408,981],[-528,920]],-.110,-.044,13)
     a._sheet(deck,[[-536,-133],[-490,-146],[-287,-107],[-198,-302],[-358,-343],[-469,-281]],.0371,.038,3)
     a._sheet(deck,[[146,-682],[218,-669],[284,-709],[431,-698],[476,-764],[373,-818],[171,-797]],.0371,.038,3)
     a._sheet(deck,[[-472,-873],[-296,-893],[-246,-912],[-318,-946],[-455,-959]],.0371,.038,1)
@@ -292,7 +294,11 @@ func _panel_rail(a,root:Node3D,center:Vector3,axis:Vector3,base_a:Vector3,base_b
     # including before extraction, in transit, and under the cable lashing.
     var left:=center-axis*.090
     var right:=center+axis*.090
-    a._pipe(root,left,right,.033,10)
+    a._pipe(root,left,right,.033,11 if root==deck_frame else 0)
+    if root==deck_frame:
+        # Thin paint bands make the grasp edge readable against the glove.
+        a._pipe(root,left+axis*.002,left+axis*.014,.036,6)
+        a._pipe(root,right-axis*.014,right-axis*.002,.036,6)
     a._pipe(root,right,base_a,.028,1)
     a._pipe(root,left,base_b,.027,1)
 
@@ -451,12 +457,10 @@ func _direct_load(t:float,a)->void:
     var stretch:=.248*S.hold(q,.078,.221,.625,.688)
     stretch+=(.24-.135*heave)*S.edge(q,.632,.702)
     spine.global_basis=Basis(Vector3.FORWARD,stretch)*spine.global_basis
-    var head:Node3D=a.bones.Head
-    var gaze:Vector3=a.partner.global_position+Vector3(0.,.57,.08)-head.global_position
-    if gaze.length_squared()>.04:
-        var sight:=Basis.looking_at(gaze,Vector3.UP)
-        head.global_basis=head.global_basis.orthonormalized().slerp(sight,.58*S.hold(q,.04,.165,.846,.977))
-        Stops.euler(head,Stops.HEAD_MIN,Stops.HEAD_MAX)
+    # Look to the damaged tread during the push; the authored head take
+    # meets the preceding reach and the first knot key at their exact cuts.
+    var view_seconds:=clampf(Beats.home_take_time(t)-Beats.home_take_time(START),0.,SEAT_GAZE.length)
+    (a.bones.Head as Node3D).quaternion=SEAT_GAZE.rotation_track_interpolate(0,view_seconds)
     for side:String in ["R","L"]:
         var boot:=a.bones["Foot_"+side] as Node3D
         var pin:=PUT_DOWN.position_track_interpolate(2 if side=="R" else 3,q)
@@ -477,7 +481,13 @@ func _direct_load(t:float,a)->void:
         _seat_boot(a,boot,a.bones["Thigh_"+side],a.bones["LowerLeg_"+side],boot.global_transform.interpolate_with(key,S.edge(q,.0,.068)),S.FLOOR+.0046)
     var actual:Vector3=a.partner.global_transform*ROLL_GRIP
     var press:=actual+Vector3(-.021,-.035,.016)
-    if t<ROLL_IN:
+    if t<Recovery.IN:
+        # 13Look waits on the visible shell. The fixed camera, Crate and
+        # previously registered soles are unchanged; no target solves here.
+        var attention:=Beats.home_take_time(t)-Beats.home_take_time(ATTEND)
+        a._play_keys(QUIET_CHECK,clampf(attention,0.,QUIET_CHECK.length),1.)
+        a.grip_world=(a.bones.Hand_R as Node3D).to_global(a.GRIP)
+    elif t<ROLL_IN:
         # 13Seat starts with a quick anticipation; do not move the
         # equipment until the actual pushing grip is already seated.
         var approach:=S.edge(t,START,ROLL_IN)
@@ -569,7 +579,7 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         # The shot change is quiet. The first step is OFF camera. Quieter
         # five diminishing rolls stop before the hand lowers.
         var elapsed:=Beats.pace_time(t)-Beats.pace_time(90.667)
-        var energy:=S.edge(t,90.667,90.752)*exp(-.864*maxf(0.,elapsed-.18))*(1.-S.edge(t,91.755,92.156))
+        var energy:=.47*S.edge(t,90.667,90.752)*exp(-1.12*maxf(0.,elapsed-.18))*(1.-S.edge(t,91.755,92.156))
         c.position+=energy*Vector3(.004*cos(32.73*sec),.013*sin(41.8*sec)+.005*cos(54.*sec),.003*sin(27.8*sec))
         c.rotate_object_local(Vector3.RIGHT,.00133*energy*sin(34.3*sec))
     if t<92.477:
@@ -744,8 +754,8 @@ func present(t:float,a,art)->void:
         board_grip.sample(Recovery.seconds(t),a.bones.Hand_R as Node3D)
     else:
         board_grip.restore()
-    black.visible=t>96.661
-    black.color=Color(0.,0.,0.,S.edge(t,96.686,96.927))
+    black.visible=t>96.750
+    black.color=Color(0.,0.,0.,S.edge(t,96.774,96.972))
     # One pair of panels remains on the remote heap even before Sera
     # turns to look at it. Nothing spawns in Crate's load lane.
     carrier.visible=t>=RUN_CUT

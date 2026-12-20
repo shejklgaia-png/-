@@ -114,8 +114,8 @@ func mount(a)->void:
         a._box(lock_pin,Vector3(.014,-.013,v*.046),Vector3(.007,.012,.014),2)
     a._box(lock_pin,Vector3(.009,.026,0.),Vector3(.006,.008,.046),0)
     a._box(fastener,Vector3(.006,.0,.0),Vector3(.008,.039,.041),11)
-    a._box(fastener,Vector3(.013,.0,.002),Vector3(.008,.018,.044),4,Vector3(-.095,0.,0.))
-    a._box(fastener,Vector3(.0207,.0,.002),Vector3(.006,.018,.028),4)
+    a._box(fastener,Vector3(.013,.0,.002),Vector3(.008,.025,.049),4,Vector3(-.095,0.,0.))
+    a._box(fastener,Vector3(.0207,.0,.002),Vector3(.006,.021,.033),5)
     for v:float in [-1.,1.]:
         a._pipe(fastener,Vector3(.002,0.,v*.013),Vector3(.017,0.,v*.013),.010,10)
     # Guide rails leave a narrow running clearance at each captive runner.
@@ -133,9 +133,9 @@ func mount(a)->void:
     edge_light=SpotLight3D.new()
     edge_light.name="ShoeR00_ServiceRake"
     edge_light.light_color=Color("f0d7ab")
-    edge_light.light_energy=.86
+    edge_light.light_energy=1.16
     edge_light.spot_range=.68
-    edge_light.spot_angle=17.5
+    edge_light.spot_angle=21.0
     edge_light.spot_angle_attenuation=.7
     edge_light.spot_attenuation=.58
     edge_light.visible=false

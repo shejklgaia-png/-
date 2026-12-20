@@ -803,9 +803,9 @@ static func preload_step(t:float)->float:
 static func crate(t: float) -> Vector3:
     if Beats.among_scraps(t):return Beats.GATHER
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("CrateRoot"),t).origin
-    if S.BACK_CASE_CUT<=t and t<23.04:return Beats.r2_drop(t)
-    if 23.04<=t and t<24.077:return Beats.HEAP_ACTOR
-    if 24.077<=t and t<28.:return Beats.prop(NodePath("R2Path"),t)
+    if S.BACK_CASE_CUT<=t and t<S.BOX_CUT:return Beats.r2_drop(t)
+    if Beats.box_take(t):return Beats.box_transform(0,t).origin
+    if S.BOX_END<=t and t<28.:return Beats.prop(NodePath("R2Path"),t)
     if t < 25:
         return FOUND+Vector3(-.895,0,.748)+Vector3(.057,0,.342)*S.edge(t,16.46,17.24)
     if t < 28: return _travel(t,25,27.83,Vector3(.28,0,-8.06),Vector3(.10,0,-11.19))
@@ -825,13 +825,8 @@ static func escape_crate(d:float)->Vector3:
 static func crate_heading(t: float) -> float:
     if Beats.among_scraps(t):return lerpf(1.57079633,TAU-1.360,Beats.signal_key(3,t).z)
     if t>=Beats.WALK_IN and t<35.:return spent_sample(NodePath("CrateRoot"),t).basis.get_euler().y
-    if S.BACK_CASE_CUT<=t and t<23.04:return Beats.case_body_basis().get_euler().y
-    if 23.04<=t and t<24.077:return Beats.HEAP_YAW
-    if 24.29<=t and t<24.453:return 2.335
-    if 24.453<=t and t<24.48:return Beats.tilt(NodePath("R2Yaw"),t).get_euler().y
-    if 23.43<=t and t<24.48:
-        var q:=Beats.tilt(NodePath("R2Yaw"),t).get_euler().y
-        return lerp_angle(q,2.111+.224*S.edge(t,23.83,24.29),S.hold(t,23.22,23.447,24.337,24.48))
+    if S.BACK_CASE_CUT<=t and t<S.BOX_CUT:return Beats.case_body_basis().get_euler().y
+    if Beats.box_take(t):return Beats.box_transform(0,t).basis.get_euler().y
     if 20.85<=t and t<28.:return Beats.tilt(NodePath("R2Yaw"),t).get_euler().y
     if t < 25: return PI-.06-.25*S.hold(t,16.5,17.15,17.55,18.2)
     if 31.14<=t and t<35.:return lerpf(1.70,Beats.BACK_ROT,Beats.prop(NodePath("TurnBack"),t).y)
@@ -906,6 +901,13 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     var eye := (key[4] as Vector3).lerp(key[6],u)
     var aim := (key[5] as Vector3).lerp(key[7],u)
     var fov := float(key[8])
+    if key[2]=="04CP":
+        # Keep the matched repair view on both adjoining boundaries.
+        # Rake gently around the gauntlet only while the torch is at the seam.
+        var reveal:=S.edge(d,32.355,32.366)*(1.-S.edge(d,32.388,32.484))
+        eye=eye.lerp(Vector3(-1.40,1.83,-9.06),reveal)
+        aim=aim.lerp(Vector3(-.61,.73,-10.46),reveal)
+        fov=lerpf(fov,56.,reveal)
     if key[2]=="05B":
         aim.x+=.011
         fov=44.8
@@ -917,7 +919,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         fov=49.8
     if key[2] in ["03DR","03D"]:
         var back:=Beats.case_body_basis()
-        var box:=Beats.box_mark(23.04).origin+Beats.box_side()
+        var box:=Beats.box_mark(S.BOX_CUT).origin+Beats.box_side()
         if key[2]=="03DR":
             # The gap between back and box stays on the bright side of the
             # rear three-quarter; landing keeps the full box in the frame.
@@ -1037,41 +1039,26 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         aim-=rail_right*.203*widen
         fov=lerpf(55.,67.,widen)
     if key[2]=="10D":
-        # Orbit the camera, never steer the runner to compensate for it.
-        var m:=S.stride(t,72.806,75.958,.295)
-        var arc:=lerpf(-1.043,2.777,m)
+        # The preceding insert owns the full two seconds after ignition.
+        # Begin the rail on the first DISPLAYED 10D frame, not during 10CX.
+        var orbit:=S.edge(t,S.BOOST_RUN_CUT,S.RESCUE_PUSH_VIEW)
+        var arc:=lerpf(-.68,.94,orbit)
         var hero:=player(t)
-        var drop:=S.edge(t,75.27,76.154)
-        var rad:=4.863+1.94*pow(2.*m-1.,2.)+1.03*S.hold(t,74.408,75.17,75.746,76.15)
-        eye=hero+Vector3(rad*cos(arc),.685-.355*drop,rad*sin(arc))
-        aim=hero+Vector3(0.,.902+.607*drop,-.171)+Vector3(sin(arc),0.,-cos(arc))*(.688-1.198*m+.475*S.hold(t,74.50,75.03,75.68,76.180)) + Vector3(.40,0.,-.365)*drop
-        # Ease into the same side of the trajectory as the fixed strike.
-        # Do not make the camera lead a world-space correction to the run.
-        var bank_in:=.31*S.edge(t,74.889,76.031)
-        eye=eye.lerp(Vector3(-4.773,.768,.774),bank_in)
-        aim=aim.lerp(Vector3(.342,2.444,2.576),bank_in)
-        # Keep the rear toe inside the portrait plate without raising the eye.
-        aim.z+=.175*S.edge(t,76.066,76.098)
-        # Keep the same ground-level eye during the push; only its aim rises.
-        if t>=S.RESCUE_PUSH_VIEW:eye.y-=hero.y*(1.-bank_in)
-        fov=lerpf(56.1,56.8,bank_in)
-        # Read the run against a closer, lower rail before the launch.
-        fov-=8.3*(1.-S.edge(t,75.146,75.848))
-        # On the extra rise, keep the trailing boot inside the original low angle.
-        # Do not alter the push off or lift the camera off the ground.
-        var boot_room:=S.edge(d,S.RESCUE_AIR_FRAMING_START,76.278)
-        aim.z+=.48*boot_room
-        fov+=2.9*boot_room
-        # Follow the extra final rise without lifting the low eye.
-        var late_room:=S.edge(d,76.3433365,76.406)
-        aim.z+=.12*late_room
-        fov+=2.4*late_room
-        # Keep the extended stride inside 9:16 without changing the path.
-        var early:=(.096+.117*(1.-S.edge(t,72.84,73.61)))*(1.-S.edge(t,73.817,74.254))
-        var plant:=S.hold(t,75.414,75.775,76.10,76.268)
-        fov+=3.85*plant
+        # Stay on one side of the straight lane, so the runner never
+        # reverses screen direction through the approach and pass-by.
+        var lower:=S.edge(t,74.94,S.RESCUE_PUSH_VIEW)
+        var rad:=lerpf(4.85,5.33,orbit)
+        var rail_y:=lerpf(.73,.31,lower)
+        eye=Vector3(hero.x+rad*cos(arc),rail_y,hero.z+rad*sin(arc))
+        aim=hero+Vector3(0.,lerpf(.88,1.02,lower),-.113)
+        # As the boots leave the ground, tilt up from the same low rail.
+        # Keep the settled eye low. Do not retime the authored jump.
         var right:=(aim-eye).cross(Vector3.UP).normalized()
-        aim+=right*eye.distance_to(aim)*(-early+.015*plant)*1.125*tan(deg_to_rad(fov)*.5)
+        # Lead the long girder through the side-on carry without cutting
+        # its forward tip off the narrow portrait plate.
+        var load_space:=S.hold(t,75.18,75.395,75.58,75.84)
+        aim+=right*(lerpf(.29,-.20,orbit)+.32*load_space)
+        fov=lerpf(56.8,61.2,lower)+1.2*load_space
     if key[2] == "07C":
         # Actual frontal camera, fixed until the machine fills the frame.
         # Both escape lanes pass either side of the optical centre.
@@ -1093,13 +1080,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # Same fixed frame for the last part of the fall, the first tread
         # contact, and the delayed head/arm drop; no following camera motion.
         pass
-    if key[2] == "11A":
-        # Keep the ground-level strike eye fixed. Only open the frame once
-        # the kick starts so the suspended load and the far tip stay visible.
-        var reveal:=S.edge(d,S.RESCUE_HIT,76.672)
-        var across:=(aim-eye).cross(Vector3.UP).normalized()
-        aim-=across*.43*reveal
-        fov+=2.9*reveal
+    # Keep 11A on its fixed plate. No pan or zoom against the recoil.
     if key[2] == "11A1":
         # Keep the hit side and the full outgoing swing on the same plate.
         aim.y-=.47*S.edge(d,76.695,S.CRATE_LAND)
@@ -1131,14 +1112,8 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     fov = clampf(fov+float(edit.get("fov",0.)),10.8 if key[2] in ["10A","10B"] else 25.,80.)
     var tremor:=Beats.shake(t)
     if key[2] in ["05B","06A","06A2"]:
-        var pressure:=.27*S.edge(d,39.015,39.21)+.73*S.edge(d,39.7,42.21)
-        var beat:=Beats.pace_time(d)*45.
-        var pulse:=pressure*(.38+.62*absf(cos(beat*.079)))
-        # Moving the eye alone is almost cancelled at the focal plane.
-        # Let the head feel the same approaching force as the view.
-        var bump:=Vector3(.009*sin(beat*.87),.024*cos(beat),.0004*sin(beat*.58))*pulse
-        eye+=bump
-        aim+=bump*(.45 if key[2]=="05B" else .33)
+        eye+=tremor
+        aim+=tremor*(.45 if key[2]=="05B" else .33)
     var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10Choice","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
     if not fixed_pod:
         eye+=tremor

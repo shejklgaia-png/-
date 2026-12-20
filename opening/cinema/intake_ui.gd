@@ -111,7 +111,7 @@ func project(d:float,cam:Camera3D,cast,art)->void:
     var first:=S.edge(at,1.164,1.831)
     var last:=S.edge(at,4.201,4.792)
     var aim:Vector3=(casing+Vector3(.0,.053,.135)).lerp(blue,first).lerp(white,last)
-    var bearing:Vector3=(lens-aim).normalized().lerp(Vector3(.19,.671,-.731),.68).normalized().lerp(Vector3(.443,.228,-.866),first).lerp(Vector3(.061,.244,-.968),last).normalized()
+    var bearing:Vector3=(lens-aim).normalized().lerp(Vector3(.19,.671,-.731),.68).normalized().lerp(Vector3(.041,.279,-.959),first).lerp(Vector3(.061,.244,-.968),last).normalized()
     # A stable continuation of the same optic. The last pad and the first
     # full recognition box stay still long enough to read in portrait.
     var release:=S.hold(at,M.CRATE_RESULT_END,3.64,4.189,4.818)
@@ -135,13 +135,13 @@ func project(d:float,cam:Camera3D,cast,art)->void:
         result_id=2
         run=clampf((at-1.80)/1.024,0.,1.)
         if at>=2.133 and at<3.147:_bind(cam,small,Vector2(.139,.126))
-        if at>=2.634 and at<M.CRATE_RESULT_END:_confirm(cam,cast,art,true)
+        if at>=2.504 and at<M.CRATE_RESULT_END:_confirm(cam,cast,art,true)
     else:
         result_id=3
         run=clampf((at-4.711)/1.56,0.,1.)
         if at>5.056:_bind(cam,stump,Vector2(.161,.174))
         if at>5.550:_bind(cam,shin,Vector2(.151,.145))
-        if at>6.123:_confirm(cam,cast,art,false)
+        if at>6.248:_confirm(cam,cast,art,false)
     sweep=minf(run*1.69,1.)
     queue_redraw()
 

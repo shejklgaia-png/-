@@ -248,7 +248,7 @@ func _open_cut(index: int, end_index := -1) -> void:
             await get_tree().process_frame
             if not _loading_current(this_run):
                 return
-        var loader := ResourceLoader.load(DIRECTOR_PATH, "Script") as Script
+        var loader := ResourceLoader.load("res://opening/viewer_1315/director.gd", "Script") as Script
         if loader == null or not loader.can_instantiate():
             _problem("カットの映像を読み込めませんでした。")
             return
@@ -342,6 +342,8 @@ func _start(with_battle: bool) -> void:
     if _returning or this_run != _generation or not is_inside_tree():
         return
     var script_path: String = SEQUENCE_PATH if with_battle else DIRECTOR_PATH
+    if not with_battle and get_tree().current_scene == self and scene_file_path == "res://scenes/opening/opening_screening.tscn":
+        script_path = "res://opening/viewer_1315/director.gd"
     var loader := ResourceLoader.load(script_path, "Script") as Script
     if loader == null or not loader.can_instantiate():
         _problem("戦闘つき試写を読み込めませんでした。\n「映像だけ見る」をお試しください。" if with_battle

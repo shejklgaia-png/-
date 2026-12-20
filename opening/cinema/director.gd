@@ -34,8 +34,6 @@ signal timeline_sampled(seconds: float)
 
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
-const WALK_TO_REACH_GAZE:Animation=preload("res://opening/cinema/clips/D02_WalkToReachGaze.tres")
-const DOOR_RELEASE_HEAD:Animation=preload("res://opening/cinema/clips/D02_DoorReleaseHead.tres")
 const B = preload("res://opening/cinema/blocking.gd")
 const Journey=preload("res://opening/cinema/homeward.gd")
 var journey:=Journey.new()
@@ -43,6 +41,7 @@ const Reunion = preload("res://opening/cinema/reunion.gd")
 const Cast = preload("res://opening/cinema/cast.gd")
 const DisplayProfile = preload("res://scripts/sera_display_profile.gd")
 const Art = preload("res://opening/cinema/art.gd")
+const HeadCues = preload("res://opening/cinema/head_cues.gd")
 const Sound = preload("res://opening/cinema/sound.gd")
 const Weather = preload("res://opening/cinema/weather.gd")
 
@@ -82,12 +81,175 @@ var _screening_primed := false
 const SCREENING_PRIME_VIEWS: Array[String] = ["01B","03D"]
 const SECOND_PRIME_BUDGET_USEC := 750000
 
+# Standalone movie-only first-view preview. Runtime defaults are adjustable,
+# not changes to the film clock, score, performance or soundtrack.
+const VIEW_TITLE_FADE_SECONDS := 1.25
+const VIEW_TITLE_ART := "res://opening/cinema/viewer_title/SERA_core_weathered.png"
+const VIEW_TITLE_CAMERA_ADVANCE := Vector3(0., 0., -3.45)
+const VIEW_TITLE_CAMERA_LOCK_END := 3.05
+const VIEW_TITLE_CAMERA_JOIN := 4.70
+var _view_title_available := false
+var _view_title_waiting := false
+var _view_title_started := false
+var _view_title_wait_seconds := 0.
+var _view_title_rain_offset := 0.
+var _view_title_canvas: CanvasLayer
+var _view_title_logo: TextureRect
+var _view_title_taps := 0
+
+func _show_view_title() -> void:
+    var logo_texture: Texture2D
+    if FileAccess.file_exists(VIEW_TITLE_ART):
+        var logo_image := Image.new()
+        if logo_image.load_png_from_buffer(FileAccess.get_file_as_bytes(VIEW_TITLE_ART)) == OK:
+            logo_texture = ImageTexture.create_from_image(logo_image)
+    elif ResourceLoader.exists(VIEW_TITLE_ART):
+        logo_texture = ResourceLoader.load(VIEW_TITLE_ART) as Texture2D
+    if logo_texture == null:
+        push_error("Opening movie title: approved weathered mark is missing or invalid.")
+        _view_title_available = false
+        play()
+        return
+    _view_title_waiting = true
+    _view_title_canvas = CanvasLayer.new()
+    _view_title_canvas.name = "OpeningMovieTitleLayer"
+    # Above the film's outline but below the host's ordinary Back control.
+    _view_title_canvas.layer = 90
+    add_child(_view_title_canvas)
+    _view_title_logo = TextureRect.new()
+    _view_title_logo.name = "SeraApprovedWeatheredWordmark"
+    _view_title_logo.texture = logo_texture
+    _view_title_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _view_title_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    _view_title_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    _view_title_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _view_title_canvas.add_child(_view_title_logo)
+    _view_title_logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _view_title_logo.offset_left = -245.
+    _view_title_logo.offset_right = 245.
+    _view_title_logo.offset_top = -62.
+    _view_title_logo.offset_bottom = 62.
+    _sample(0.,false,false)
+    set_process(true)
+    _title_clear_pointer()
+    set_process_input(true)
+    set_process_unhandled_input(true)
+
+# Keep a complete gesture owned by one pointer. Raw observations cancel an
+# owned drag even if a GUI control consumes its subsequent motion/release.
+const VIEW_TITLE_POINTER_NONE := -2
+const VIEW_TITLE_POINTER_MOUSE := -1
+const VIEW_TITLE_TAP_SLOP := 16.
+var _view_title_pointer := VIEW_TITLE_POINTER_NONE
+var _view_title_press_at := Vector2.ZERO
+
+func _title_clear_pointer() -> void:
+    _view_title_pointer = VIEW_TITLE_POINTER_NONE
+
+func _title_is_tap_region(at: Vector2) -> bool:
+    if not get_viewport().get_visible_rect().has_point(at):
+        return false
+    var host := get_parent()
+    var back := host.get("_back") as Control
+    return not is_instance_valid(back) or not back.is_visible_in_tree() or not back.get_global_rect().has_point(at)
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+        _title_clear_pointer()
+
+func _input(event: InputEvent) -> void:
+    if not _view_title_waiting or _view_title_pointer == VIEW_TITLE_POINTER_NONE:
+        return
+    if event is InputEventScreenTouch and event.index == _view_title_pointer and event.canceled:
+        _title_clear_pointer()
+    elif event is InputEventScreenDrag and event.index == _view_title_pointer:
+        if event.position.distance_squared_to(_view_title_press_at) > VIEW_TITLE_TAP_SLOP * VIEW_TITLE_TAP_SLOP:
+            _title_clear_pointer()
+    elif event is InputEventMouseMotion and _view_title_pointer == VIEW_TITLE_POINTER_MOUSE and event.device != InputEvent.DEVICE_ID_EMULATION:
+        if event.position.distance_squared_to(_view_title_press_at) > VIEW_TITLE_TAP_SLOP * VIEW_TITLE_TAP_SLOP:
+            _title_clear_pointer()
+    elif event is InputEventScreenTouch and not event.pressed and event.index == _view_title_pointer:
+        if not _title_is_tap_region(event.position):
+            _title_clear_pointer()
+    elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _view_title_pointer == VIEW_TITLE_POINTER_MOUSE and event.device != InputEvent.DEVICE_ID_EMULATION:
+        if not _title_is_tap_region(event.position):
+            _title_clear_pointer()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not _view_title_waiting:
+        return
+    var pointer := VIEW_TITLE_POINTER_NONE
+    var pos := Vector2.ZERO
+    var pressed := false
+    if event is InputEventScreenTouch and not event.canceled and event.index >= 0:
+        pointer = event.index
+        pos = event.position
+        pressed = event.pressed
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
+        pointer = VIEW_TITLE_POINTER_MOUSE
+        pos = event.position
+        pressed = event.pressed
+    else:
+        return
+    if pressed:
+        if _view_title_pointer != VIEW_TITLE_POINTER_NONE or not _title_is_tap_region(pos):
+            return
+        _view_title_pointer = pointer
+        _view_title_press_at = pos
+        get_viewport().set_input_as_handled()
+        return
+    if pointer != _view_title_pointer:
+        return
+    _title_clear_pointer()
+    if not _title_is_tap_region(pos) or pos.distance_squared_to(_view_title_press_at) > VIEW_TITLE_TAP_SLOP * VIEW_TITLE_TAP_SLOP:
+        return
+    get_viewport().set_input_as_handled()
+    _view_title_taps += 1
+    _view_title_waiting = false
+    _view_title_started = true
+    _view_title_rain_offset = _view_title_wait_seconds
+    set_process_input(false)
+    set_process_unhandled_input(false)
+    cast.player.show()
+    play()
+
+func _title_rain_shader(seconds: float) -> void:
+    var material := weather.get("_paint") as ShaderMaterial
+    if is_instance_valid(material):
+        material.set_shader_parameter("weather_time",seconds)
+
+func _title_camera_and_rain(seconds: float, cut: String, after: bool) -> void:
+    if after or cut != "01A" or not (_view_title_waiting or _view_title_started):
+        return
+    var fixed: Dictionary = B.camera(0.,false,battle_camera,cut_offsets)
+    var framed: Transform3D = fixed.transform
+    framed.origin += VIEW_TITLE_CAMERA_ADVANCE
+    var join := smoothstep(VIEW_TITLE_CAMERA_LOCK_END,VIEW_TITLE_CAMERA_JOIN,seconds)
+    if join < 1.:
+        camera.global_transform = framed.interpolate_with(camera.global_transform,join) if join > 0. else framed
+    if _view_title_waiting:
+        cast.player.hide()
+        var opening_shadow := art.shadows[0] as Node3D
+        if is_instance_valid(opening_shadow):
+            opening_shadow.hide()
+        return
+    _title_rain_shader(seconds + _view_title_rain_offset)
+    if is_instance_valid(_view_title_logo):
+        var blend := smoothstep(0.,VIEW_TITLE_FADE_SECONDS,Beats.pace_time(seconds))
+        _view_title_logo.modulate.a = 1. - blend
+        if blend >= 1.:
+            _view_title_canvas.queue_free()
+            _view_title_canvas = null
+            _view_title_logo = null
+
+
 func _ready() -> void:
     # The main combat scene switches SceneTree interpolation on. Film transforms
     # are sampled on the render clock, including the shared CRATE and its mask.
     # Leave independent combat bodies free to opt back into physics themselves.
     physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     set_process(false)
+    set_process_input(false)
 
 func setup(options: Dictionary = {}) -> bool:
     if configured or not is_inside_tree(): return false
@@ -147,6 +309,7 @@ func setup(options: Dictionary = {}) -> bool:
     weather.setup(art,stage,_muted)
     add_child(intake)
     configured = true
+    _view_title_available = bool(options.get("screening_only",false)) and get_parent().scene_file_path == "res://scenes/opening/opening_screening.tscn"
     _sample(0.,false)
     setup_error = ""
     return true
@@ -198,6 +361,11 @@ func prime_screening(current: Callable) -> void:
 
 func play() -> void:
     if not configured or field_active or _sent: return
+    if _view_title_available and not _view_title_started and not _view_title_waiting and playhead == 0. and not editing:
+        _show_view_title()
+        return
+    if _view_title_waiting:
+        return
     epilogue = false
     editing = false
     _preview_last = -1.
@@ -224,6 +392,8 @@ func seek_to(seconds: float) -> void:
 func seek_cut(index: int, fraction := 0.) -> void:
     var i := clampi(index,0,S.SHOTS.size()-1)
     var next_time := float(S.SHOTS[i+1][0]) if i+1 < S.SHOTS.size() else S.OUT
+    if S.SHOTS[i][2] == "04CL":
+        next_time = S.TRACK_PRESS_OUT
     seek_to(lerpf(S.SHOTS[i][0],next_time,clampf(fraction,0.,1.)))
     if i == S.SHOTS.size()-2 and fraction <= 0. and not field_active and not _sent:
         epilogue = true
@@ -240,6 +410,8 @@ func prepare_screening_cut(index: int, end_index := -1) -> bool:
     if end <= index or end > S.SHOTS.size():
         return false
     var boundary := float(S.SHOTS[end][0]) if end < S.SHOTS.size() else S.OUT
+    if end < S.SHOTS.size() and S.SHOTS[end][2] == "04CW":
+        boundary = S.TRACK_PRESS_OUT
     if not after and boundary > S.END:
         return false  # A screening range never crosses the battle.
     if not after and _actual_outro:
@@ -272,6 +444,10 @@ func skip() -> void:
     else: _handoff()
 
 func _process(delta: float) -> void:
+    if _view_title_waiting:
+        _view_title_wait_seconds += clampf(delta,0.,.12)
+        _title_rain_shader(_view_title_wait_seconds)
+        return
     if not configured or not playing: return
     var limit := _preview_last if editing else (S.OUT if epilogue else S.END)
     var old := playhead
@@ -298,22 +474,46 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
     weather.sample(seconds,after)
+    _title_camera_and_rain(seconds,cut,after)
     if cut=="01C":
         var visor:Node3D=cast.bones.Head
         var center:=visor.global_position+Vector3(0.,-.014,-.046)
         camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
-    if cut=="10C" and seconds>=71.478333346 and seconds<=71.578333354:
-        (cast.bones.Head as Node3D).global_basis=Basis(DOOR_RELEASE_HEAD.rotation_track_interpolate(0,seconds))
-    # 02C: preserve the authored walk and turn, settle the last look.
-    if cut=="02C" and seconds>=16.199902 and seconds<=16.453334:
-        (cast.bones.Head as Node3D).global_basis=Basis(WALK_TO_REACH_GAZE.rotation_track_interpolate(0,seconds))
+    HeadCues.apply(cut,seconds,cast)
+    if state==null:
+        OpeningActs.play(cast,Beats.home_take_time(seconds),false)
+    _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
         shot_index = shot.shot
         if announce:cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
     if announce:timeline_sampled.emit(playhead)
+
+const OpeningActs = preload("res://opening/cinema/opening_acts.gd")
+var _ellipsis:ColorRect
+
+# Only standalone playback skips the interactive encounter. Respect the
+# original combat handoff, authoring previews, and the Android back button.
+func _screening_ellipsis(t:float)->void:
+    if not _view_title_available or editing or t<88.3 or t>89.5:
+        if is_instance_valid(_ellipsis):_ellipsis.hide()
+        return
+    var elapsed:=Beats.pace_time(t)-Beats.pace_time(S.END)
+    if absf(elapsed)>.285:
+        if is_instance_valid(_ellipsis):_ellipsis.hide()
+        return
+    if not is_instance_valid(_ellipsis):
+        var curtain:=CanvasLayer.new()
+        curtain.layer=3
+        add_child(curtain)
+        _ellipsis=ColorRect.new()
+        _ellipsis.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        curtain.add_child(_ellipsis)
+        _ellipsis.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _ellipsis.show()
+    _ellipsis.color=Color(0.,0.,0.,1.-smoothstep(.046,.28,absf(elapsed)))
 
 func current_snapshot() -> Dictionary:
     return {"sera":cast.player.global_transform,"crate":cast.partner.global_transform,

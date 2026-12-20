@@ -1,5 +1,5 @@
 ## Static salvage hardware and renderer for the individually authored
-## lashing take. The completed flexible leader is a separate fixed practical.
+## lashing take. Only the short loop of the tied leader takes up slack.
 extends RefCounted
 
 const START:=94.598
@@ -18,6 +18,11 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 uniform vec4 fiber : source_color = vec4(0.63,0.49,0.39,1.0);
 uniform float fiber_metallic = 0.035;
+uniform vec3 slack = vec3(0.0);
+void vertex() {
+    // Local depth is the weight down the loop. Pin the eye and both ends.
+    VERTEX += slack * smoothstep(0.356,0.47,VERTEX.z) * (1.0-smoothstep(0.535,0.65,VERTEX.z));
+}
 void fragment() {
     // The loose strand and the completed wrap have no UV requirement.
     vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
@@ -41,6 +46,9 @@ var built_time:=-1.
 var tied_length:=0.
 var tied_path:=PackedVector3Array()
 var finished_leader:Node3D
+const TAUT:Animation=preload("res://opening/cinema/clips/R2_LastCinch.tres")
+var finished_fibers:Array[ShaderMaterial]=[]
+var last_slack:=Vector3.ZERO
 
 func _fiber(program:Shader,color:Color,metal:=.035)->ShaderMaterial:
     var m:=ShaderMaterial.new()
@@ -89,10 +97,11 @@ func setup(a,board:Node3D,fittings:Node3D)->void:
         var nodes:=finished_leader.find_children("*","MeshInstance3D",true,false)
         if finished_leader is MeshInstance3D:nodes.append(finished_leader)
         var palette:Dictionary={
-            "SilicaBinder":paints[2],
-            "BraidHighlight":_fiber(knot_program,Color("ae9174")),
-            "BraidShade":_fiber(knot_program,Color("92755e")),
-            "SeizedEnd":_fiber(knot_program,Color("89735d"))}
+            "SilicaBinder":_fiber(knot_program,Color("80583c")),
+            "BraidHighlight":_fiber(knot_program,Color("9c7652")),
+            "BraidShade":_fiber(knot_program,Color("714939")),
+            "SeizedEnd":_fiber(knot_program,Color("674a34"))}
+        for paint:ShaderMaterial in palette.values():finished_fibers.append(paint)
         for m:MeshInstance3D in nodes:
             m.set_meta("FX_NO_OUTLINE",true)
             m.set_meta("sera_outline_occluder_only",true)
@@ -137,6 +146,11 @@ func _wire_ends(end:Array,index:int,fixed:bool)->void:
 
 func pose(t:float)->void:
     var set_knot:=t>=TIGHT
+    if set_knot and finished_leader!=null and (t<FINISH or last_slack!=Vector3.ZERO):
+        var slack:=TAUT.position_track_interpolate(0,clampf((t-TIGHT)*2.5/(FINISH-TIGHT),0.,TAUT.length))
+        if not last_slack.is_equal_approx(slack):
+            last_slack=slack
+            for paint:ShaderMaterial in finished_fibers:paint.set_shader_parameter("slack",slack)
     var d:=FINISH if set_knot else clampf(t,START,FINISH)
     if d==built_time:return
     built_time=d

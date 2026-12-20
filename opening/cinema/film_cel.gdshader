@@ -18,6 +18,7 @@ uniform float opening_light_mix = 0.0;
 uniform float opening_sun = 0.0;
 uniform bool opening_iron = false;
 uniform bool opening_crate_dirt = false;
+uniform float opening_crate_indicator_power = 1.0;
 uniform sampler2D crate_dirt_mask : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float opening_white_relief = 0.0;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
@@ -62,6 +63,13 @@ void fragment() {
         vec3 exposed_steel = mix(vec3(0.220,0.254,0.278),vec3(0.323,0.348,0.363),
                                  smoothstep(0.72,1.0,abrasion));
         base = mix(base,exposed_steel,scoured*0.72);
+        // The original optical mask still protects the paint and rust above.
+        if (opening_crate_indicator_power < 0.9999) {
+            float cyan_emit = smoothstep(0.014,0.09,min(own_emission.g,own_emission.b)-own_emission.r);
+            base = mix(base,base*vec3(0.23,0.12,0.12),cyan_emit*(1.0-opening_crate_indicator_power));
+            EMISSION = own_emission * mix(1.0,opening_crate_indicator_power,cyan_emit);
+        }
+
     }
     float amount = opening_light_mix * sera_cel_strength;
     if (face_flat) {
