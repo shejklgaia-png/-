@@ -1,0 +1,33 @@
+name: SERA Android 587 / Assemble reviewed content 54
+on:
+  push:
+    branches: [android/pack-587-54-cef6dc5b2]
+permissions: {}
+jobs:
+  assemble:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/android/pack-587-54-cef6dc5b2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Reassemble immutable PCK parts, verify byte count and digest, store the Git blob only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PYTHON'
+          from base64 import b64decode, b64encode
+          from hashlib import sha256
+          import json,subprocess
+          endpoint='repos/shejklgaia-png/-/git/blobs'
+          def block(oid):
+              obj=json.loads(subprocess.check_output(['gh','api',endpoint+'/'+oid]))
+              assert obj['sha']==oid and obj['encoding']=='base64'
+              return b64decode(obj['content'])
+          data=block('9ff987b075ee9dba921d8d1892476b19aa1db491')+block('7423e55b61bc79a49ef6f8a89e67d16538cbe454')
+          assert len(data)==14979344 and sha256(data).hexdigest()=='cef6dc5b2b89120a136d019686435c5c769f2a86a98063e40e5e5af9903a9125'
+          payload=json.dumps(dict(content=b64encode(data).decode('ascii'),encoding='base64')).encode()
+          obj=json.loads(subprocess.check_output(['gh','api','-X','POST',endpoint,'--input','-'],input=payload))
+          assert obj['sha']=='38e4e09cb4eb4449cb47f2b613cb780a5a25b2a8'
+          print('Assembled v587 update 54',len(data),obj['sha'])
+          PYTHON
