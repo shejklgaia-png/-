@@ -1,6 +1,7 @@
 ## Time-addressable practicals. Scenery and cast stay in world coordinates;
 ## no particle simulation needs to catch up after an arbitrary edit seek.
 extends Node3D
+const Acting=preload("res://opening/cinema/performance.gd")
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const B = preload("res://opening/cinema/blocking.gd")
@@ -849,7 +850,7 @@ static func _tool_frame(at:Vector3,target:Vector3)->Transform3D:
     return Transform3D(Basis(x,y,x.cross(y)).orthonormalized(),at)
 
 func _box_story(t:float)->void:
-    supply.visible=t>=16.5 and t<35.
+    supply.visible=cast.partner.visible and t>=16.5
     case_a.visible=supply.visible and t>=S.BOX_CUT and t<Beats.KIT_CUT
     case_b.visible=supply.visible and t>=Beats.KIT_CUT
     var carrying:=t<Beats.KIT_CUT
@@ -858,12 +859,14 @@ func _box_story(t:float)->void:
     var stand:=Beats.tool_dock(not carrying)
     var inventory:=Vector3(0.,S.FLOOR-Beats.A_DOCK.y,-.216)
     var partner:Node3D=cast.partner
-    var repacked:=t>=S.REPACK_ESTABLISH and t<35.
+    var repacked:=t>=S.REPACK_ESTABLISH
+    var clock:=Beats.pace_time(t)
+    var pivot:=Acting.carrier(clock) if repacked else Transform3D.IDENTITY
     if repacked and t<S.REPACK_CUT:
         # Establish the same resting point before the angle changes.
         supply.global_transform=Transform3D(Basis(Vector3.UP,Beats.REPACK_YAW),Beats.REPACK_STATION)*Beats.repack_case(t)
     elif repacked:
-        supply.global_transform=partner.global_transform.orthonormalized()*Beats.repack_case(t)
+        supply.global_transform=partner.global_transform.orthonormalized()*pivot*Beats.repack_case(t)
     elif t<S.BACK_CASE_CUT:
         supply.global_transform=partner.global_transform.orthonormalized()*Beats.case_mount()
     elif carrying:
@@ -885,10 +888,15 @@ func _box_story(t:float)->void:
     case_handles[1].quaternion=hinge
     if not use_ledge:shelf=supply.global_transform
     case_a.global_transform=shelf*Transform3D(Basis.IDENTITY,-inventory)
+    if t>=Beats.KIT_CUT:
+        # Register the stand on the case at the bench. Keep the same socket
+        # through the reverse angle, lift, run, fall and stretcher transfer.
+        var home:=Transform3D(stand.basis,Vector3(-1.088,S.FLOOR,-9.752))
+        case_b.global_transform=supply.global_transform*(home.affine_inverse()*stand).translated_local(Acting.tray(clock))
     case_hooks.visible=supply.visible and (t<S.BOX_CUT or repacked)
     case_hooks.global_transform=partner.global_transform.orthonormalized().translated_local(Beats.repack_slide(t))
     if repacked:
-        case_hooks.global_transform=case_hooks.global_transform*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
+        case_hooks.global_transform=case_hooks.global_transform*pivot*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
     scar_shin.visible=cast.player.visible
     if not scar_shin.visible:bench.jaws(self,false,0.)
     if scar_shin.visible:
@@ -1045,7 +1053,7 @@ func _trim_state(t:float)->void:
                 drop.origin.y=lerpf(drop.origin.y,bed,leave*leave)
                 drop.origin.y+=(.0021+.001*j)*sin(PI*S.edge(t,31.312,31.318))
         elif t>=Beats.KIT_CUT:
-            drop=Transform3D(where.basis.orthonormalized(),supply.to_global(Vector3(-.113+.023*j,.318+.019*j,-.042)))
+            drop=Transform3D(supply.global_basis.orthonormalized(),supply.to_global(Vector3(-.113+.023*j,.318+.019*j,-.042)))
         chip.global_transform=drop
 
 func _splice(t:float)->void:
@@ -1300,8 +1308,9 @@ func _weld(t:float)->void:
         if t>=Beats.PANEL_TOOL_IN and t<Beats.SET_DOWN:
             frame=(cast.bones.Hand_R as Node3D).global_transform.orthonormalized()*cast.seated_iron()
         else:
-            frame=_tool_frame(Beats.B_DOCK,Beats.B_DOCK+Beats.B_REST)
+            frame=case_b.global_transform*Beats.tool_dock(true).affine_inverse()*_tool_frame(Beats.B_DOCK,Beats.B_DOCK+Beats.B_REST)
     welder.global_transform=frame
+    bench.power(self,t)
     if 24.9<=t and t<26.147 or 28.<=t and t<31.16:
         cast.retained_grip(t,frame,patch_amber.global_transform)
     # The nozzle is a fixed child of the handle. Its transform never changes.

@@ -2,6 +2,7 @@
 ## setup() after entering the tree. Explicit play() arms end-of-film events.
 ## Read-only seeks never transfer control. The owner keeps the stage and cast alive.
 extends Node3D
+const Acting=preload("res://opening/cinema/performance.gd")
 
 # Visible only on a failed opening setup. Keep device errors local and
 # collect the first script failure before a follow-on null error obscures it.
@@ -533,6 +534,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         # visible field by the same ratio on narrow and wide phones.
         var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
         camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
+    if state==null:Acting.play(cast,Beats.pace_time(seconds))
     _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
