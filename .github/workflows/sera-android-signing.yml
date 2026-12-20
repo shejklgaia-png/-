@@ -2,11 +2,11 @@ name: SERA Android marker signing
 on:
   push:
     branches: [sera-android-signer]
-    paths: [reviewed-content/dispatch-v587-42.txt]
+    paths: [reviewed-content/dispatch-v587-43.txt]
   workflow_dispatch:
     inputs:
       version:
-        description: "Reviewed content update sequence (8=base 585, 9–42=base 587)"
+        description: "Reviewed content update sequence (8=base 585, 9–43=base 587)"
         required: true
         type: string
 permissions:
@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' &&
-      github.event.before == 'e2a974b1ba7ce481e4bcaeffd037d34827038e65' && github.event.after == github.sha))
+      github.event.before == '4c1cefa4f6b4c46650a337ad115d7d513fc6d424' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: sera-android-signing
@@ -112,17 +112,20 @@ jobs:
             reviewed-content/sera-42.pck
             reviewed-content/sera-42-allowlist.json
             reviewed-content/dispatch-v587-42.txt
+            reviewed-content/sera-43.pck
+            reviewed-content/sera-43-allowlist.json
+            reviewed-content/dispatch-v587-43.txt
           sparse-checkout-cone-mode: false
       - name: Sign reviewed content and verify output
         env:
           SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
-          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '42' || inputs.version }}
+          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '43' || inputs.version }}
           SERA_SIGN_EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           [[ "$SERA_UPDATE_VERSION" =~ ^[1-9][0-9]{0,7}$ ]]
           if [[ "$SERA_SIGN_EVENT" == push ]]; then
-            grep -Fxq 'v587 update=42 sha256=e4f58062333cb850f8a3a2befe7e8ac8570c135c80f1c44c1a32e1ae7c69c301' reviewed-content/dispatch-v587-42.txt
+            grep -Fxq 'v587 update=43 sha256=7a0b2f5b780f1baafd3a5188f9b7992836f2493c0d53adcf458d627dfa416ef4' reviewed-content/dispatch-v587-43.txt
           fi
           test -n "$SERA_RELEASE_KEY"
           umask 077
@@ -611,6 +614,20 @@ jobs:
             openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-42" "$tmp/body-42"
             cp "$tmp/body-42" signed-output/latest.manifest
             printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-42")" >> signed-output/latest.manifest
+          elif [[ "$SERA_UPDATE_VERSION" == 43 ]]; then
+            fingerprint="$(openssl pkey -pubin -in "$tmp/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+            [[ "$fingerprint" == "a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753" ]]
+            payload=reviewed-content/sera-43.pck
+            sha=7a0b2f5b780f1baafd3a5188f9b7992836f2493c0d53adcf458d627dfa416ef4
+            printf '%s  %s\n' "$sha" "$payload" | sha256sum --check --strict
+            python3 tools/verify_reviewed_content_587_9.py "$payload" reviewed-content/sera-43-allowlist.json
+            mkdir -m 700 signed-output
+            cp "$payload" signed-output/sera-43.pck
+            bytes="$(wc -c < "$payload" | tr -d ' ')"
+            printf 'SERA-PCK-1\nbase=587\nversion=43\nbytes=%s\nsha256=%s\npack=sera-43.pck\n' "$bytes" "$sha" > "$tmp/body-43"
+            openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-43" "$tmp/body-43"
+            cp "$tmp/body-43" signed-output/latest.manifest
+            printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-43")" >> signed-output/latest.manifest
           else
             echo "No reviewed pack for this version" >&2
             exit 1
@@ -621,7 +638,7 @@ jobs:
           cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20' || inputs.version == '21' || inputs.version == '22' || inputs.version == '23' || inputs.version == '24' || inputs.version == '25' || inputs.version == '26' || inputs.version == '27' || inputs.version == '28' || inputs.version == '29' || inputs.version == '30' || inputs.version == '31' || inputs.version == '32' || inputs.version == '33' || inputs.version == '34' || inputs.version == '35' || inputs.version == '36' || inputs.version == '37' || inputs.version == '38' || inputs.version == '39' || inputs.version == '40' || inputs.version == '41' || inputs.version == '42') && '587' || '585' }}-content-${{ github.event_name == 'push' && '42' || inputs.version }}-signed
+          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20' || inputs.version == '21' || inputs.version == '22' || inputs.version == '23' || inputs.version == '24' || inputs.version == '25' || inputs.version == '26' || inputs.version == '27' || inputs.version == '28' || inputs.version == '29' || inputs.version == '30' || inputs.version == '31' || inputs.version == '32' || inputs.version == '33' || inputs.version == '34' || inputs.version == '35' || inputs.version == '36' || inputs.version == '37' || inputs.version == '38' || inputs.version == '39' || inputs.version == '40' || inputs.version == '41' || inputs.version == '42' || inputs.version == '43') && '587' || '585' }}-content-${{ github.event_name == 'push' && '43' || inputs.version }}-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 3
