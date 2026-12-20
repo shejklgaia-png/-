@@ -359,11 +359,13 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
             var facing := Quaternion(Vector3.UP, aim_body)
             var target_yaw: float = clampf(_yaw_between(hip_offset,
                 player_pos - body.global_position), -PI/6, PI/6)
-            # Fade tracking velocity towards the authored lock, rather
-            # than snapping from full rotation/shift to a frozen angle.
-            var time_to_lock: float = (float(pose["lock"]) - t) / maxf(float(pose["lock"]), 0.001)
-            var release_ease: float = smoothstep(0.0, 0.16, time_to_lock)
-            var response: float = (1.0 - exp(-7.5 * step)) * release_ease
+            # Stomp and flick remain responsive right up to release;
+            # their final aim is retained for the entire committed stroke.
+            # The sweep keeps its original gradual lock-in.
+            var response: float = 1.0 - exp(-24.0 * step)
+            if kind == "sweep":
+                var time_to_lock: float = (float(pose["lock"]) - t) / maxf(float(pose["lock"]), 0.001)
+                response = (1.0 - exp(-7.5 * step)) * smoothstep(0.0, 0.16, time_to_lock)
             aim_body = lerpf(aim_body, target_yaw, response)
             facing = Quaternion(Vector3.UP, aim_body)
             var hip_predicted: Vector3 = body.global_position + facing * hip_offset

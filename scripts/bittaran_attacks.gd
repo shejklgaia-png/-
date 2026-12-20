@@ -683,7 +683,7 @@ func _advance_original_only(delta: float, player_position: Vector3,
         frame["recovery"] = recovery_duration
         frame["tracking"] = pose["track"]
         frame["hit_window"] = pose["hit"]
-        frame["sweep_fx_window"] = kind == "sweep" and bool(pose["hit"])
+        frame["sweep_fx_window"] = bool(pose["sweep_fx"])
         frame["r5_release_fx"] = phase == "strike" and kind == "kick" and (
             float(pose["t"]) >= float(r5["lock"]) and float(pose["t"]) <= 0.865)
         # The old rig is kept only as the existing down/AI support proxy.
@@ -693,7 +693,11 @@ func _advance_original_only(delta: float, player_position: Vector3,
     # Return the exact terminal frame once (source->Wait at weight 1),
     # then begin cooldown. No premature gait resampling at the boundary.
     if elapsed >= total - 0.000001:
+        # The final sweep recovery sample can still hit. Do not reset its
+        # single-hit guard until the next attack starts.
+        var terminal_hit_consumed: bool = hit_consumed
         cancel()
+        hit_consumed = terminal_hit_consumed
     return frame
 
 func advance(delta: float, player_position: Vector3,

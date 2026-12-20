@@ -993,13 +993,12 @@ func _footfall_shake_factor(point: Vector3) -> float:
 
 
 func _sweep_hit_window_active() -> bool:
-    # The attack director derives hit_window from canonical source keys.
-    # It stays true after a successful single hit, until the authored
-    # foot/lower-leg collision window actually closes.
+    # Preserve the grounded sweep's original audio/shake timing.
+    # The independent damage window also covers the lift and return.
     return target_hp > 0.0 and player_hp > 0.0 and (
         str(bittaran_attack_frame.get("kind", "")) == "sweep") and (
         str(bittaran_attack_frame.get("phase", "")) == "strike") and (
-        bool(bittaran_attack_frame.get("hit_window", false))) and (
+        bool(bittaran_attack_frame.get("sweep_fx_window", false))) and (
         not bool(bittaran_attack_frame.get("stance_prepare", false)))
 
 
@@ -1202,8 +1201,9 @@ func _update_bittaran_stomp_follow() -> void:
         stomp_follow_apex_y = maxf(stomp_follow_apex_y, height)
         var rose_enough: bool = (
             stomp_follow_apex_y >= stomp_follow_initial_y + 0.25)
-        var source_ready: bool = (clip_time >= float(r5["lock"]) if not r5.is_empty()
-            else (not original or clip_time >= (0.40 if leg_id.begins_with("leg_r") else 0.75)))
+        var source_ready: bool = (clip_time >= float(r5["lock"]) and not bool(r5["track"])
+            if not r5.is_empty() else (not original or
+                clip_time >= (0.40 if leg_id.begins_with("leg_r") else 0.75)))
         if rose_enough and source_ready and (
                 stomp_follow_apex_y - height >= 0.06):
             stomp_follow_apex_passed = true
@@ -1218,11 +1218,18 @@ func _update_bittaran_stomp_follow() -> void:
     # Once the measured peak is behind us, follow the foot all the
     # way to first floor contact. Sweep previous->current only AFTER
     # arming, so ascending-only positions cannot deal phantom damage.
+    # R5 may cache a raised sample at its fixed descent key for the first drop.
     if moving and stomp_follow_apex_passed and not stomp_follow_landed:
         var collision_box: AABB = foot_box
         if stomp_follow_previous_valid:
             collision_box = collision_box.merge(stomp_follow_previous_box)
         _bittaran_stomp_follow_hit(collision_box)
+        stomp_follow_previous_box = foot_box
+        stomp_follow_previous_valid = true
+    elif not r5.is_empty() and moving and not stomp_follow_landed and (
+            clip_time >= float(r5["lock"])):
+        # Cache the last raised/early-descending pose, without dealing damage.
+        # The faster drop can sweep from this sample once descent is armed.
         stomp_follow_previous_box = foot_box
         stomp_follow_previous_valid = true
     else:
@@ -1332,15 +1339,11 @@ func _check_bittaran_attack_hit() -> void:
     var is_impact: bool = bool(bittaran_attack_frame.get("impact", false))
     var hit_window: bool = bool(bittaran_attack_frame.get("hit_window", false))
     if original:
-        # The attack director owns the user-specified exact source
-        # clip window. All four SWEEPs check their real LOWER LEG + FOOT
-        # mesh even when the sole has not yet planted: v482 begins
-        # at front 0.67s / rear 0.17s, earlier than first ground contact.
-        # Grounding is an independent condition for dirt VFX only.
-        var phase: String = str(bittaran_attack_frame.get("phase", ""))
+        # R5 sweep includes the authored return motion, not just the
+        # strike phase. The director owns the full window; grounding is
+        # an independent condition for dirt VFX only.
         is_impact = false
-        hit_window = (phase == "strike" and bool(
-            bittaran_attack_frame.get("hit_window", false)))
+        hit_window = bool(bittaran_attack_frame.get("hit_window", false))
     if not is_impact and not hit_window:
         return
     var contact: Vector3 = (
