@@ -23,6 +23,20 @@ float dust(vec2 p) {
 float stroke(float d, float radius, float pixel) {
     return 1.0 - smoothstep(radius-pixel,radius+pixel,abs(d));
 }
+uniform sampler2D mill_patina : filter_linear_mipmap, repeat_enable;
+vec3 mill_sample(vec3 p,vec3 axis,float scale_factor) {
+    vec3 a=abs(axis);
+    vec2 coords=a.y>max(a.x,a.z)?p.xz:(a.x>a.z?p.zy:p.xy);
+    return texture(mill_patina,coords*scale_factor+vec2(.308,.421)).rgb;
+}
+vec3 mill_finish(vec3 base, vec3 mask_value,float fade) {
+    float abrasion=smoothstep(.74,.94,mask_value.r);
+    float rust=mask_value.b*.59;
+    vec3 weather=base*(.54+.86*mask_value.r+.19*(1.-mask_value.g));
+    weather=mix(weather,vec3(.32,.158,.074)*(.48+mask_value.r),rust);
+    weather+=vec3(.156,.173,.179)*abrasion;
+    return mix(base,weather,fade);
+}
 void fragment() {
     vec3 normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
     vec2 p = sera_wear_position.xz + vec2(0.,5.);
@@ -103,8 +117,13 @@ void fragment() {
     float grazing = clamp(1.-dot(VIEW,NORMAL),0.,1.);
     base *= mix(vec3(1.),vec3(.52,.64,.75),water);
     base += water*grazing*grazing*vec3(.105,.155,.19);
+    vec3 gravel=texture(mill_patina,p*.213).rgb;
+    vec3 powder=texture(mill_patina,p.yx*.083+vec2(.314,.428)).rgb;
+    base*=mix(1.,(.57+.79*gravel.r)*(.78+.41*powder.r),.93);
+    base=mix(base,vec3(.26,.161,.103),powder.b*.18);
+    base*=1.-.32*smoothstep(.55,.84,gravel.g);
     ALBEDO = sera_world_cel(base,normal,.60,.17);
-    ROUGHNESS = mix(.93,.48,water);
+    ROUGHNESS = mix(.91,.38,water*(.65+.34*gravel.g));
     METALLIC = .02;
     SPECULAR = mix(.12,.33,water);
 }

@@ -5,6 +5,20 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_opaque;
 #include "res://opening/environment/runoff.gdshaderinc"
 uniform float yard_metal_wet = 1.;
 
+uniform sampler2D mill_patina : filter_linear_mipmap, repeat_enable;
+vec3 mill_sample(vec3 p,vec3 axis,float scale_factor) {
+    vec3 a=abs(axis);
+    vec2 coords=a.y>max(a.x,a.z)?p.xz:(a.x>a.z?p.zy:p.xy);
+    return texture(mill_patina,coords*scale_factor+vec2(.308,.421)).rgb;
+}
+vec3 mill_finish(vec3 base, vec3 mask_value,float fade) {
+    float abrasion=smoothstep(.74,.94,mask_value.r);
+    float rust=mask_value.b*.59;
+    vec3 weather=base*(.54+.86*mask_value.r+.19*(1.-mask_value.g));
+    weather=mix(weather,vec3(.32,.158,.074)*(.48+mask_value.r),rust);
+    weather+=vec3(.156,.173,.179)*abrasion;
+    return mix(base,weather,fade);
+}
 void fragment() {
     vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
     vec3 paint = COLOR.rgb;
@@ -50,6 +64,8 @@ void fragment() {
     }
     // The base of a fixed, buried structure is in the cool shadow of its ledge.
     paint *= mix(vec3(.69,.72,.77),vec3(1.),smoothstep(.0,5.6,sera_wear_position.y));
+    vec3 scale_deposit=mill_sample(sera_wear_position,n,.148);
+    paint=mill_finish(paint,scale_deposit,.81);
     ALBEDO = sera_world_cel(paint, n, .60, .24);
     ROUGHNESS = mix(mix(.84,.97,oxide),.40,water);
     METALLIC = .08*(1.-oxide);

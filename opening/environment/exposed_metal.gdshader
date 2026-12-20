@@ -22,6 +22,20 @@ void vertex() {
     paint_normal = mat3(paint_space) * NORMAL;
 }
 
+uniform sampler2D mill_patina : filter_linear_mipmap, repeat_enable;
+vec3 mill_sample(vec3 p,vec3 axis,float scale_factor) {
+    vec3 a=abs(axis);
+    vec2 coords=a.y>max(a.x,a.z)?p.xz:(a.x>a.z?p.zy:p.xy);
+    return texture(mill_patina,coords*scale_factor+vec2(.308,.421)).rgb;
+}
+vec3 mill_finish(vec3 base, vec3 mask_value,float fade) {
+    float abrasion=smoothstep(.74,.94,mask_value.r);
+    float rust=mask_value.b*.59;
+    vec3 weather=base*(.54+.86*mask_value.r+.19*(1.-mask_value.g));
+    weather=mix(weather,vec3(.32,.158,.074)*(.48+mask_value.r),rust);
+    weather+=vec3(.156,.173,.179)*abrasion;
+    return mix(base,weather,fade);
+}
 void fragment() {
     vec3 p = paint_position;
     vec3 n = normalize(paint_normal);
@@ -180,6 +194,8 @@ void fragment() {
     // Pigment and wet response remain authored per surface. Apply the
     // game's actual architecture/terrain shade, once, after the runoff.
     float amount = opening_light_mix * sera_cel_strength;
+    vec3 scuff=mill_sample(p,n,.79);
+    base=mill_finish(base,scuff,.82);
     ALBEDO = sera_world_cel(base, wn, 0.60, 0.24);
     ROUGHNESS = mix(mix(mix(surface_roughness,.97,scale),1.,amount),.38,water);
     METALLIC = mix(surface_metallic,0.,clamp(scale+.25*smut+amount,0.,1.));

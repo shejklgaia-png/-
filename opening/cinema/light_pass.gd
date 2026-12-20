@@ -6,6 +6,7 @@ extends Node
 const S = preload("res://opening/cinema/score.gd")
 const Rescue = preload("res://opening/cinema/rescue.gd")
 const Patina=preload("res://opening/cinema/yard_skin.gd")
+const Mill=preload("res://opening/cinema/foundry/foundry.gd")
 const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
 const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r2_dirt_mask.png"
 const CRATE_DIRT_RAW:="res://assets/opening/crate_r320_dirt_mask.bin"
@@ -124,12 +125,12 @@ func _crate_dirt_texture()->Texture2D:
     _native_textures["crate_dirt"]=texture
     return texture
 
-func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool,crate_dirt:bool=false)->ShaderMaterial:
+func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool,crate_dirt:bool=false,worn:bool=false)->ShaderMaterial:
     if original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or original.albedo_color.a<.999:
         return null
     if original.no_depth_test or original.normal_enabled or original.refraction_enabled or original.billboard_mode!=BaseMaterial3D.BILLBOARD_DISABLED:
         return null
-    var key:Vector3i=Vector3i(original.get_instance_id(),int(flat_faces)+2*int(crate_dirt),int(machine))
+    var key:Vector3i=Vector3i(original.get_instance_id(),int(flat_faces)+2*int(crate_dirt)+4*int(worn),int(machine))
     if _native_materials.has(key):return _native_materials[key]
     if not _native_textures.has("white"):
         var white:=Image.create(1,1,false,Image.FORMAT_RGB8)
@@ -148,6 +149,9 @@ func _native(original:StandardMaterial3D,flat_faces:bool,machine:bool,crate_dirt
         _native_shaders[style]=sh
     var out:=ShaderMaterial.new()
     out.shader=_native_shaders[style]
+    if worn:
+        out.set_shader_parameter("mill_patina",Mill.mask())
+        out.set_shader_parameter("mill_detail",true)
     out.render_priority=original.render_priority
     out.next_pass=original.next_pass
     out.set_shader_parameter("source_texture",original.albedo_texture if original.albedo_texture else _native_textures["white"])
@@ -193,7 +197,7 @@ func set_scene_tone(tone:Vector3)->void:
     for mat:ShaderMaterial in _materials.values():
         mat.set_shader_parameter("opening_scene_tone",tone)
 
-func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false)->void:
+func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false,practical:bool=false)->void:
     if not is_instance_valid(root):return
     for p:GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
         if not (p is MeshInstance3D or p is MultiMeshInstance3D):continue
@@ -205,7 +209,8 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false)->void:
             var replacement:ShaderMaterial
             if material is StandardMaterial3D:
                 var crate_dirt:bool=flat_faces and p.name in CRATE_PAINT_NODES and material.resource_name=="CRATE_Enamel"
-                replacement=_native(material,flat_faces,machine,crate_dirt)
+                var worn:=practical or p.name.begins_with("Fabrication_") or p.get_parent().name==&"FilmSalvagedGirder"
+                replacement=_native(material,flat_faces,machine,crate_dirt,worn and not material.emission_enabled)
             if not replacement:continue
             var prior:Material=p.material_override if overridden else p.get_surface_override_material(i)
             if overridden:p.material_override=replacement
@@ -232,7 +237,7 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
     _cover(cast.partner,true)
     _cover(cast.salvage,false,true)
     _cover(stage)
-    _cover(props)
+    _cover(props,false,false,true)
     # The film rig has its native shadow flags off. Keep only silhouettes
     # for the sunny return; never use ID overlays, dust or helper meshes.
     if props:

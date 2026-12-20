@@ -3,6 +3,7 @@
 ## the director/game. The stage itself never processes a frame.
 extends Node3D
 
+const Mill=preload("res://opening/cinema/foundry/foundry.gd")
 const FINISH := preload("res://opening/environment/yard_finish.gdshader")
 const PAD := preload("res://opening/environment/yard_pad.gdshader")
 const WEAR := preload("res://shaders/sera_surface_wear.gdshaderinc")
@@ -29,6 +30,7 @@ func _ready() -> void:
         if piece == null: continue
         var mat := ShaderMaterial.new()
         mat.shader = pad if piece.name == &"Apron" else finish
+        mat.set_shader_parameter("mill_patina",Mill.mask(piece.name==&"Apron"))
         var bb := piece.mesh.get_aabb()
         var seed := float(posmod(str(piece.get_meta("sera_wear_id")).hash(),997))*.137
         mat.set_shader_parameter("sera_wear_state",Vector4(1.,float(piece.get_meta("sera_wear_age")),seed,.025))

@@ -23,11 +23,39 @@ uniform sampler2D crate_dirt_mask : filter_linear_mipmap_anisotropic, repeat_dis
 uniform float opening_white_relief = 0.0;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 
+uniform sampler2D mill_patina : filter_linear_mipmap, repeat_enable;
+vec3 mill_sample(vec3 p,vec3 axis,float scale_factor) {
+    vec3 a=abs(axis);
+    vec2 coords=a.y>max(a.x,a.z)?p.xz:(a.x>a.z?p.zy:p.xy);
+    return texture(mill_patina,coords*scale_factor+vec2(.308,.421)).rgb;
+}
+vec3 mill_finish(vec3 base, vec3 mask_value,float fade) {
+    float abrasion=smoothstep(.74,.94,mask_value.r);
+    float rust=mask_value.b*.59;
+    vec3 weather=base*(.54+.86*mask_value.r+.19*(1.-mask_value.g));
+    weather=mix(weather,vec3(.32,.158,.074)*(.48+mask_value.r),rust);
+    weather+=vec3(.156,.173,.179)*abrasion;
+    return mix(base,weather,fade);
+}
+uniform bool mill_detail=false;
+varying vec3 mill_coord;
+varying vec3 mill_axis;
+void vertex(){
+    mill_coord=VERTEX*vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+    mill_axis=NORMAL;
+}
 void fragment() {
     vec2 coords = UV * uv_scale + uv_offset;
     vec3 base = texture(source_texture, coords).rgb * source_tint.rgb;
     if (vertex_color) {
         base *= COLOR.rgb;
+    }
+    vec3 brushed=vec3(.5);
+    if(mill_detail){
+        brushed=mill_sample(mill_coord,mill_axis,.97);
+        vec3 broad=mill_sample(mill_coord+vec3(.87,.175,.635),mill_axis,.31);
+        base=mill_finish(base,brushed,.87);
+        base*=.76+.44*broad.r;
     }
     vec3 original_pigment = base;
     vec3 own_emission = vec3(0.0);
@@ -108,5 +136,9 @@ void fragment() {
     }
     ROUGHNESS = mix(source_roughness,1.0,amount * (face_flat ? 0.75 : 0.35));
     METALLIC = source_metallic;
+    if(mill_detail){
+        ROUGHNESS=clamp(source_roughness+.35*(brushed.g-.53),.32,.95);
+        METALLIC=mix(max(.22,source_metallic),.085,brushed.b);
+    }
     SPECULAR = mix(source_specular,0.0,amount * (face_flat ? 0.85 : 0.40));
 }
