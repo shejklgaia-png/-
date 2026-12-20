@@ -1,5 +1,6 @@
 ## R2: the shoulders and the two leads have one Blender clock.
 extends RefCounted
+const Acting=preload("res://opening/cinema/performance.gd")
 const TAKE:Animation=preload("res://opening/cinema/clips/R2_BenchHands.res")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const S=preload("res://opening/cinema/score.gd")
@@ -122,16 +123,16 @@ func jaws(art,active:bool,at:float)->void:
 
 func power(art,t:float)->void:
     var at:=Beats.pace_time(t)
-    var visible:=t>=S.BOX_CUT and t<34.237
+    var visible:bool=art.supply.visible and t>=S.BOX_CUT
     cord.visible=visible
     sorting.visible=t>=S.BOX_CUT and t<Beats.KIT_CUT
-    for node in lock:node.visible=visible and t<Beats.KIT_CUT
+    for node in lock:node.visible=visible and (t<Beats.KIT_CUT or t>=Beats.SET_DOWN)
     if not visible:return
     var station:Transform3D=art.case_a.global_transform
     var pose:Transform3D=art.welder.global_transform
     var tip:=pose*Vector3(-.18,0.,0.)
     var status:=pos(17,at)
-    var ready:=status.y
+    var ready:=1. if t>=Beats.KIT_CUT else status.y
     var supply:Node3D=art.supply
     var jack:Vector3=tip
     if at<38.12:jack=(station*pos(16,at)).lerp(tip,ready)
@@ -139,7 +140,7 @@ func power(art,t:float)->void:
     if ready>.999:aim=pose.basis
     elif ready>.001:aim=aim.slerp(pose.basis,ready)
     boot.global_transform=Transform3D(aim,jack)
-    contact_led.visible=ready>.98
+    contact_led.visible=ready>.98 and t<Beats.SET_DOWN
     var first:Vector3=supply.to_global(Vector3(-.29,.279,-.11))
     var end:=boot.to_global(Vector3(-.123,0.,0.))
     var prev:=first
@@ -165,6 +166,10 @@ func power(art,t:float)->void:
             fingers[i].global_transform=Transform3D(basis,to+basis.y*side*half_gap-basis.z*.006)
         var back:=to-z*.046
         for i in 5:line_between(supply_tubes[i],base.lerp(back,i*.2),base.lerp(back,(i+1)*.2),.046-.005*i)
+    if t>=Beats.SET_DOWN:
+        var gap:=Acting.clamp_gap(at)
+        for i in 2:
+            lock[i].global_transform=pose.translated_local(Vector3(.116,-.016,gap if i==0 else -gap))
     if t<Beats.KIT_CUT:
         var seated:=status.z*(1.-S.edge(t,29.21,29.27)+S.edge(t,30.99,31.09))
         var dock:=station.basis*Basis(Vector3.BACK,-.495)
