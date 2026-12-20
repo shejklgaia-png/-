@@ -1,7 +1,7 @@
 extends RefCounted
 ## Opening crusher-only optional draw packing. Retain all transient pivots, animation and
-## original damage sources. Preserve the original ID copy and ID order per part:
-## they decide which side owns a one-pixel contact seam in the shared renderer.
+## original damage sources. The shared ID renderer assigns a distinct ID per
+## instance while sharing the same transform buffer as the colour pass.
 const KEY := &"_opening_rolling_batches"
 const SLOT := &"sera_wear_state"
 const OLD := "uniform vec4 sera_wear_state = vec4(1.0, 1.0, 0.0, 0.0022);"
@@ -13,6 +13,8 @@ var _shaders: Dictionary = {}
 var _actor: Node3D
 var source_count := 0
 var batch_count := 0
+var _wear_changed := true
+var _serial := 0
 
 
 func install(actor: Node3D, pads: Array[Node3D], belt: Array[Node3D]) -> bool:
@@ -108,16 +110,15 @@ func _group(pieces: Array) -> void:
     visual.multimesh = batch
     visual.material_override = mat
     visual.layers = source.layers
-    visual.set_meta(&"sera_skip_common_id_outline", true)
     visual.set_meta(&"opening_rolling_colour", true)
     visual.cast_shadow = source.cast_shadow
     visual.gi_mode = source.gi_mode
     visual.extra_cull_margin = source.extra_cull_margin
     source.get_parent().get_parent().add_child(visual)
     for p: MeshInstance3D in pieces:
-        # No camera colour pass on these meshes. Keep them visible to the
-        # unmodified ID compositor, which uses its own world and render layer.
         p.layers = 0
+        p.set_meta(&"sera_skip_common_id_outline", true)
+        p.set_meta(&"rolling_surface", self)
     var state := PackedVector4Array()
     state.resize(40)
     _batches.append({"node": visual, "sources": pieces, "wear": state, "layers": visual.layers})
@@ -125,23 +126,36 @@ func _group(pieces: Array) -> void:
     batch_count += 1
 
 
-func sync() -> void:
+func invalidate_wear() -> void:
+    _wear_changed = true
+
+
+func sync(moved: bool = true) -> void:
+    if not moved and not _wear_changed:
+        return
+    _serial += 1
     for group: Dictionary in _batches:
         var visual: MultiMeshInstance3D = group.node
         var items: Array = group.sources
         var wear: PackedVector4Array = group.wear
         var dirty := false
-        for i in items.size():
-            var p: MeshInstance3D = items[i]
-            var xf := (p.get_parent() as Node3D).transform * p.transform
-            visual.multimesh.set_instance_transform(i, xf)
-            var value: Vector4 = p.material_override.get_shader_parameter(SLOT)
-            if wear[i] != value:
-                wear[i] = value
-                dirty = true
+        if moved:
+            var buffer := visual.multimesh
+            for i in items.size():
+                var p: MeshInstance3D = items[i]
+                buffer.set_instance_transform(i, (p.get_parent() as Node3D).transform * p.transform)
+            visual.get_parent().set_meta(&"sera_outline_pose_stamp", _serial)
+        if _wear_changed:
+            for i in items.size():
+                var p: MeshInstance3D = items[i]
+                var value: Vector4 = p.material_override.get_shader_parameter(SLOT)
+                if wear[i] != value:
+                    wear[i] = value
+                    dirty = true
         if dirty:
             group.wear = wear
             visual.material_override.set_shader_parameter(&"rolling_wear", wear)
+    _wear_changed = false
 
 
 func restore() -> void:
@@ -149,10 +163,13 @@ func restore() -> void:
         for p: MeshInstance3D in group.sources:
             if is_instance_valid(p):
                 p.layers = group.layers
+                p.remove_meta(&"rolling_surface")
+                p.remove_meta(&"sera_skip_common_id_outline")
         var visual: MultiMeshInstance3D = group.node
         if is_instance_valid(visual):
             visual.hide()
             visual.queue_free()
+    _wear_changed = true
     _batches.clear()
     _shaders.clear()
     if is_instance_valid(_actor):

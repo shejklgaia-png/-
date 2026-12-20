@@ -17,6 +17,8 @@ var panels: Dictionary = {}
 var _body: Array[MeshInstance3D] = []
 var _flash: StandardMaterial3D
 var _original_overlays: Dictionary = {}
+var _body_tier := -1
+var _flashing: Dictionary = {}
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 
 func setup(actor: Node3D) -> bool:
     machine = actor
+    _body_tier = -1
+    _flashing.clear()
     for key: String in ["IntakeLock", "WingTipL", "WingTipR", "WingL", "WingR", "Platen"]:
         if not machine.find_child(key, true, false) is Node3D:
             return false
@@ -131,6 +135,10 @@ func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictiona
 
 
 func _set_part_hit_visual(id: String, ratio: float) -> void:
+    var enabled := ratio > 0.0
+    if _flashing.get(id) == enabled:
+        return
+    _flashing[id] = enabled
     for mesh: MeshInstance3D in panels[id]:
         mesh.material_overlay = _flash if ratio > 0.0 else _original_overlays.get(mesh)
 
@@ -146,6 +154,9 @@ func advance_part_hit_fx(delta: float) -> void:
 
 func set_body_wear(hp: float, maximum: float) -> void:
     var tier: int = WEAR.stage_from_hp(hp, maximum)
+    if _body_tier == tier:
+        return
+    _body_tier = tier
     for mesh: MeshInstance3D in _body:
         LocalSurface.set_mesh(mesh, tier)
 

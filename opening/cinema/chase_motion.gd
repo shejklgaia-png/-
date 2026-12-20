@@ -151,12 +151,7 @@ static func shake(d:float)->Vector3:
     var p:=TAU*e
     return (PI/180.)*a*Vector3(.76*sin(8.16*p+.241)+.24*sin(11.6*p),.36*sin(6.4*p+1.22)+.17*cos(10.777*p),.21*cos(5.77*p+1.13))
 
-static func pull_back(d:float)->Dictionary:
-    var t:=S.remap(d)
-    var mark:=creep(maxf(t,HIT))
-    if t<HIT:mark=drive(d)
-    var q:=S.edge(t,63.115,63.928)
-    var axle:=mark+Basis(Vector3.UP,skid_heading(t)-PI)*Vector3(.486,.177,-.395)
-    var at:=axle.lerp(mark+Vector3(.133,.532,-.059),q)
-    var eye:=axle+Vector3(.959,.272,-.578).lerp(Vector3(2.338,.641,-1.241),q)
-    return {"eye":eye,"aim":at,"fov":lerpf(49.,49.9,q)}
+static func pull_back(_d:float)->Dictionary:
+    # Seat the running gear and the entire ejection path in one portrait frame.
+    # A fixed camera preserves the direction of the three separate landings.
+    return {"eye":Vector3(4.93,3.12,-1.65),"aim":Vector3(1.98,.42,.425),"fov":68.5}

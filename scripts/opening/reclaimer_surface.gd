@@ -19,6 +19,14 @@ static func _variant(source: Shader) -> Shader:
         return null
     var shader := Shader.new()
     var local: String = WearCode.code.replace("instance uniform ", "uniform ")
+    # Upper bound on the wear shader's edge and age masks. Outside both,
+    # chip, scuff, pit, rust and streak weights are all exactly zero.
+    var grain := "float grain = sera_wear_hash(vec3(uv, seed + 3.0));"
+    local = local.replace(grain, """
+    if (patch < 1.0 - max(0.11001 * severity, 0.11501 * age)) {
+        return vec4(base, 1.0);
+    }
+    """ + grain)
     shader.code = source.code.replace(TOKEN, local)
     _variants[source] = shader
     return shader
@@ -91,3 +99,5 @@ static func set_mesh(mesh: MeshInstance3D, damage_stage: int, age_stage: int = -
     mat.set_shader_parameter("sera_wear_material", profile)
     mat.set_shader_parameter("sera_wear_min", bounds.position)
     mat.set_shader_parameter("sera_wear_max", bounds.end)
+    if mesh.has_meta(&"rolling_surface"):
+        mesh.get_meta(&"rolling_surface").invalidate_wear()
