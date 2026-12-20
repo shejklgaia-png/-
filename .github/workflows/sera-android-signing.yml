@@ -2,11 +2,11 @@ name: SERA Android marker signing
 on:
   push:
     branches: [sera-android-signer]
-    paths: [reviewed-content/dispatch-v587-51.txt]
+    paths: [reviewed-content/dispatch-v587-52.txt]
   workflow_dispatch:
     inputs:
       version:
-        description: "Reviewed content update sequence (8=base 585, 9–51=base 587)"
+        description: "Reviewed content update sequence (8=base 585, 9–52=base 587)"
         required: true
         type: string
 permissions:
@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' &&
-      github.event.before == '7193bbff6927683aef0bfa6c5648194d8cad26c0' && github.event.after == github.sha))
+      github.event.before == 'ccbe66fe411453c735a2a150f587154f010a0281' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: sera-android-signing
@@ -139,17 +139,20 @@ jobs:
             reviewed-content/sera-51.pck
             reviewed-content/sera-51-allowlist.json
             reviewed-content/dispatch-v587-51.txt
+            reviewed-content/sera-52.pck
+            reviewed-content/sera-52-allowlist.json
+            reviewed-content/dispatch-v587-52.txt
           sparse-checkout-cone-mode: false
       - name: Sign reviewed content and verify output
         env:
           SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
-          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '51' || inputs.version }}
+          SERA_UPDATE_VERSION: ${{ github.event_name == 'push' && '52' || inputs.version }}
           SERA_SIGN_EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           [[ "$SERA_UPDATE_VERSION" =~ ^[1-9][0-9]{0,7}$ ]]
           if [[ "$SERA_SIGN_EVENT" == push ]]; then
-            grep -Fxq 'v587 update=51 sha256=d44b5607dc9063bd741be4710b00b014b943f7867ab1cfd9cb9a90df463f2c6e' reviewed-content/dispatch-v587-51.txt
+            grep -Fxq 'v587 update=52 sha256=1649539fcbf4747dd01340d51c4c865ec23c44e9b682d13a1418dccae7339288' reviewed-content/dispatch-v587-52.txt
           fi
           test -n "$SERA_RELEASE_KEY"
           umask 077
@@ -764,6 +767,20 @@ jobs:
             openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-51" "$tmp/body-51"
             cp "$tmp/body-51" signed-output/latest.manifest
             printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-51")" >> signed-output/latest.manifest
+          elif [[ "$SERA_UPDATE_VERSION" == 52 ]]; then
+            fingerprint="$(openssl pkey -pubin -in "$tmp/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+            [[ "$fingerprint" == "a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753" ]]
+            payload=reviewed-content/sera-52.pck
+            sha=1649539fcbf4747dd01340d51c4c865ec23c44e9b682d13a1418dccae7339288
+            printf '%s  %s\n' "$sha" "$payload" | sha256sum --check --strict
+            python3 tools/verify_reviewed_content_587_9.py "$payload" reviewed-content/sera-52-allowlist.json
+            mkdir -m 700 signed-output
+            cp "$payload" signed-output/sera-52.pck
+            bytes="$(wc -c < "$payload" | tr -d ' ')"
+            printf 'SERA-PCK-1\nbase=587\nversion=52\nbytes=%s\nsha256=%s\npack=sera-52.pck\n' "$bytes" "$sha" > "$tmp/body-52"
+            openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig-52" "$tmp/body-52"
+            cp "$tmp/body-52" signed-output/latest.manifest
+            printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig-52")" >> signed-output/latest.manifest
           else
             echo "No reviewed pack for this version" >&2
             exit 1
@@ -774,7 +791,7 @@ jobs:
           cp "$tmp/public.pem" signed-output/verification-public.pem
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20' || inputs.version == '21' || inputs.version == '22' || inputs.version == '23' || inputs.version == '24' || inputs.version == '25' || inputs.version == '26' || inputs.version == '27' || inputs.version == '28' || inputs.version == '29' || inputs.version == '30' || inputs.version == '31' || inputs.version == '32' || inputs.version == '33' || inputs.version == '34' || inputs.version == '35' || inputs.version == '36' || inputs.version == '37' || inputs.version == '38' || inputs.version == '39' || inputs.version == '40' || inputs.version == '41' || inputs.version == '42' || inputs.version == '43' || inputs.version == '44' || inputs.version == '45' || inputs.version == '46' || inputs.version == '47' || inputs.version == '48' || inputs.version == '49' || inputs.version == '50' || inputs.version == '51') && '587' || '585' }}-content-${{ github.event_name == 'push' && '51' || inputs.version }}-signed
+          name: sera-${{ (github.event_name == 'push' || inputs.version == '9' || inputs.version == '10' || inputs.version == '11' || inputs.version == '12' || inputs.version == '13' || inputs.version == '14' || inputs.version == '15' || inputs.version == '16' || inputs.version == '17' || inputs.version == '18' || inputs.version == '19' || inputs.version == '20' || inputs.version == '21' || inputs.version == '22' || inputs.version == '23' || inputs.version == '24' || inputs.version == '25' || inputs.version == '26' || inputs.version == '27' || inputs.version == '28' || inputs.version == '29' || inputs.version == '30' || inputs.version == '31' || inputs.version == '32' || inputs.version == '33' || inputs.version == '34' || inputs.version == '35' || inputs.version == '36' || inputs.version == '37' || inputs.version == '38' || inputs.version == '39' || inputs.version == '40' || inputs.version == '41' || inputs.version == '42' || inputs.version == '43' || inputs.version == '44' || inputs.version == '45' || inputs.version == '46' || inputs.version == '47' || inputs.version == '48' || inputs.version == '49' || inputs.version == '50' || inputs.version == '51' || inputs.version == '52') && '587' || '585' }}-content-${{ github.event_name == 'push' && '52' || inputs.version }}-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 3
