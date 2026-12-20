@@ -83,6 +83,11 @@ func _variant(original:ShaderMaterial,clad:MeshInstance3D=null,rolling:MultiMesh
             return null
         var local:=Shader.new()
         var declarations:=DECL+(Patina.DECL if iron else "")
+        if iron and code.contains("varying flat vec4 panel_lower;"):
+            # Each face keeps its own paint loss, dirt box and rubber masking.
+            declarations=declarations.replace("uniform vec3 yard_low;","").replace("uniform vec3 yard_high;","")
+            declarations=declarations.replace("yard_low","panel_lower.xyz").replace("yard_high","panel_upper.xyz")
+            declarations=declarations.replace("yard_body.x*mineral","yard_body.x*panel_tint.w*mineral")
         local.code=code.replace("void fragment() {",declarations+"void fragment() {").replace(OUTPUT,(Patina.BODY if iron else "")+GRADE+OUTPUT)
         _shaders[program]=local
     var derived:Shader=_shaders[program]
@@ -249,7 +254,7 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
                     _sun_casters.append(p)
     for actor:Node3D in [cast.rig,cast.salvage]:
         for mesh:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
-            if not mesh.is_visible_in_tree() or mesh.mesh==null:continue
+            if mesh.layers==0 or not mesh.is_visible_in_tree() or mesh.mesh==null:continue
             if actor==cast.rig and mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not str(actor.get_path_to(mesh)).contains("ViewEdges"):
                 _sun_casters.append(mesh)
             var override_only:=mesh.material_override!=null

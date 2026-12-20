@@ -62,6 +62,8 @@ var bench=preload("res://opening/cinema/bench_service.gd").new()
 var sleeve_parts:Array[MeshInstance3D]=[]
 var flash_mark:Node3D
 var scar_shin:Node3D
+var open_leads:Node3D
+var closed_leads:Node3D
 var fine_mount:Node3D
 var pad_tips:Array[Node3D]=[]
 var lead_stripes:Array[MeshInstance3D]=[]
@@ -598,13 +600,15 @@ func _setpieces() -> void:
         _box(pad,Vector3(-.0045*side,.0,.078),Vector3(.002,.010,.012),1)
         pad_tips.append(pad)
         _batch_practicals(pad)
+    open_leads=_node("LooseLeads",scar_shin)
+    closed_leads=_node("SealedLeads",scar_shin)
     for j in 8:
-        lead_stripes.append(_disc_at(scar_shin,Vector3.ZERO,Vector3.ONE,1 if j%2==0 else 13))
+        lead_stripes.append(_disc_at(open_leads,Vector3.ZERO,Vector3.ONE,1 if j%2==0 else 13))
     for j in 24:
         var band:int=16 if j%12==11 else (7 if j%12==10 else (2 if j%12 in [0,1] else (4 if j<12 else 6)))
-        harness.append(_disc_at(scar_shin,Vector3.ZERO,Vector3.ONE,band))
+        harness.append(_disc_at(open_leads,Vector3.ZERO,Vector3.ONE,band))
     for j in 5:
-        sleeve_parts.append(_disc_at(scar_shin,Vector3.ZERO,Vector3.ONE,10 if j==0 else (9 if j<3 else 14)))
+        sleeve_parts.append(_disc_at(open_leads,Vector3.ZERO,Vector3.ONE,10 if j==0 else (9 if j<3 else 14)))
     _box(scar_shin,Vector3(.059,.059,.011),Vector3(.005,.031,.006),3,Vector3(0,0,-.28))
     patch_amber=_node("BrassStrip_Shin")
     # No scored outline before contact: from the first pickup to the
@@ -780,6 +784,13 @@ func setup(c,options: Dictionary) -> void:
     pursuit_stage.mount(self)
     bench.build(self)
     Mill.dress(self,stage)
+    const Buffers=preload("res://opening/cinema/prop_buffers.gd")
+    for link:Node3D in steel_feet+posts+ribs+tin+adjacent_tin+shards:
+        Buffers.pack(self,link)
+    for link:Node3D in [scar_shin,supply,case_handles[0],case_handles[1],case_hooks,welder,nozzle,case_a,case_b,patch_amber,raw_slot,tread_clip]:
+        Buffers.pack(self,link)
+    _splice(35.)
+    Buffers.pack(self,open_leads,closed_leads)
     _register_film_depth_blockers()
     # Preserve the existing scan slit. Roller teeth and wear come from
     # the reclaimer asset, not the extra row of floating film paint boxes.
@@ -849,8 +860,10 @@ static func _tool_frame(at:Vector3,target:Vector3)->Transform3D:
     var y:=Vector3.UP.slide(x).normalized()
     return Transform3D(Basis(x,y,x.cross(y)).orthonormalized(),at)
 
-func _box_story(t:float)->void:
-    supply.visible=cast.partner.visible and t>=16.5
+func _box_story(t:float,clock:float,cut:String)->void:
+    # The salvage stays on the road. Restore the mounted kit on a backward seek.
+    var released:=clock*30.>=Acting.RELEASE_FRAME-.001
+    supply.visible=cast.partner.visible and t>=16.5 and (not released or cut=="09A")
     case_a.visible=supply.visible and t>=S.BOX_CUT and t<Beats.KIT_CUT
     case_b.visible=supply.visible and t>=Beats.KIT_CUT
     var carrying:=t<Beats.KIT_CUT
@@ -860,13 +873,11 @@ func _box_story(t:float)->void:
     var inventory:=Vector3(0.,S.FLOOR-Beats.A_DOCK.y,-.216)
     var partner:Node3D=cast.partner
     var repacked:=t>=S.REPACK_ESTABLISH
-    var clock:=Beats.pace_time(t)
-    var pivot:=Acting.carrier(clock) if repacked else Transform3D.IDENTITY
     if repacked and t<S.REPACK_CUT:
         # Establish the same resting point before the angle changes.
         supply.global_transform=Transform3D(Basis(Vector3.UP,Beats.REPACK_YAW),Beats.REPACK_STATION)*Beats.repack_case(t)
     elif repacked:
-        supply.global_transform=partner.global_transform.orthonormalized()*pivot*Beats.repack_case(t)
+        supply.global_transform=partner.global_transform.orthonormalized()*Beats.repack_case(t)
     elif t<S.BACK_CASE_CUT:
         supply.global_transform=partner.global_transform.orthonormalized()*Beats.case_mount()
     elif carrying:
@@ -890,19 +901,22 @@ func _box_story(t:float)->void:
     case_a.global_transform=shelf*Transform3D(Basis.IDENTITY,-inventory)
     if t>=Beats.KIT_CUT:
         # Register the stand on the case at the bench. Keep the same socket
-        # through the reverse angle, lift, run, fall and stretcher transfer.
+        # until the right tread catches and the clamp tears away.
         var home:=Transform3D(stand.basis,Vector3(-1.088,S.FLOOR,-9.752))
         case_b.global_transform=supply.global_transform*(home.affine_inverse()*stand).translated_local(Acting.tray(clock))
-    case_hooks.visible=supply.visible and (t<S.BOX_CUT or repacked)
+    case_hooks.visible=supply.visible and not released and (t<S.BOX_CUT or repacked)
     case_hooks.global_transform=partner.global_transform.orthonormalized().translated_local(Beats.repack_slide(t))
     if repacked:
-        case_hooks.global_transform=case_hooks.global_transform*pivot*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
+        case_hooks.global_transform=case_hooks.global_transform*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
     scar_shin.visible=cast.player.visible
     if not scar_shin.visible:bench.jaws(self,false,0.)
     if scar_shin.visible:
         var leg:Node3D=cast.bones.LowerLeg_L
         scar_shin.global_transform=leg.global_transform*Transform3D(Basis.IDENTITY,Aperture.WOUND)
-        _splice(t)
+        open_leads.visible=t<25. or closed_leads.get_child_count()==0
+        closed_leads.visible=not open_leads.visible
+        if open_leads.visible:_splice(t)
+        else:bench.jaws(self,false,0.)
     patch_amber.visible=t>=16.5
     if patch_amber.visible:
         var shin:Node3D=cast.bones.LowerLeg_L
@@ -1624,7 +1638,8 @@ func sample(t: float,after: bool) -> void:
     # in; its old actor-clock gate showed it partway through the same shot.
     wreck.visible=(t>=54. or cut=="07D") and t<62.5
     rail.visible=false
-    _box_story(t)
+    var kit_clock:=Beats.pace_time(display)
+    _box_story(t,kit_clock,cut)
     # Seven real skinned links, never a second dummy track or painted front hub.
     dropped.visible=false
     hub_paint.visible=false
@@ -1681,6 +1696,8 @@ func sample(t: float,after: bool) -> void:
     tread_bounce.light_energy=lerpf(.24,.41,S.edge(display,58.361,59.81)) if cut=="08D" else .64
     _scan(t)
     _weld(t)
+    if cut=="09A" and kit_clock*30.>=Acting.RELEASE_FRAME-.001:
+        Acting.scatter(self,kit_clock)
     if cut=="10CR":
         # Reuse the welder's contact disc. At rest the flange's two lowest
         # vertices are 2 mm clear of the pavement; the model has no cast

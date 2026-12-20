@@ -123,7 +123,7 @@ func jaws(art,active:bool,at:float)->void:
 
 func power(art,t:float)->void:
     var at:=Beats.pace_time(t)
-    var visible:bool=art.supply.visible and t>=S.BOX_CUT
+    var visible:bool=art.supply.visible and t>=S.BOX_CUT and t<62.56
     cord.visible=visible
     sorting.visible=t>=S.BOX_CUT and t<Beats.KIT_CUT
     for node in lock:node.visible=visible and (t<Beats.KIT_CUT or t>=Beats.SET_DOWN)

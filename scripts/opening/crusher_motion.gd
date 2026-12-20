@@ -114,6 +114,7 @@ func sample(seconds: float, travel_m: float, closure: float, compression: float,
         return
     _actor.set_meta(CLOCK, seconds)
     _actor.set_meta(TRAVEL, travel_m)
+    var moved := not _crane or _distance != travel_m or _turn_travel != differential
     _set_travel(travel_m,differential)
     var clamp_motion := clampf(closure, 0., 1.)
     var descent := clampf(compression, 0., 1.)
@@ -137,7 +138,7 @@ func sample(seconds: float, travel_m: float, closure: float, compression: float,
         var axis := Vector3(-sin(angle), 0., -cos(angle))
         (_nodes["Finger" + str(i)] as Node3D).basis = Basis(axis, 0.234 * clamp_motion)
     if is_instance_valid(_rolling):
-        _rolling.sync()
+        _rolling.sync(moved)
 
 
 func _sample_belt(seconds: float, travel_m: float, descent: float, load: float) -> void:

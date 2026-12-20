@@ -420,6 +420,9 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         if salvage == null:
             return _setup_failure("重機のモデルを読み込めません（reclaimer_r01.bin）")
         salvage.name = "Reclaimer"
+    # Finish the rigid draw buffers before outlines, motion and combat bind.
+    const Links = preload("res://scripts/opening/reclaimer_links.gd")
+    Links.install(salvage)
     if salvage.get_parent() == null: scene.add_child(salvage)
     for id in ["House","WingL","WingR","Platen","Optic","AmberLamp","ScanOrigin"]:
         var joint := salvage.find_child(id,true,false) as Node3D
