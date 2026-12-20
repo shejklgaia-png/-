@@ -146,6 +146,21 @@ func _place_sole(driver: Node3D, code: String, goal: Transform3D) -> void:
     knee.global_basis = Basis(_align(lower, axis * d - next)) * knee.global_basis
     foot.global_basis = goal.basis
 
+# Ground only the striking foot. The authored XZ path and foot basis
+# are preserved; the existing two-link solver adjusts the hip/knee with
+# fixed bone lengths, after torso/shoulder aim and the support-leg solve.
+func _plant_sweep_sole(driver: Node3D, code: String, weight: float) -> void:
+    if weight <= 0.0:
+        return
+    var foot: Node3D = driver.call("marker", "foot_" + code)
+    var box: AABB = driver.call("render_world_box", "foot_" + code)
+    if foot == null or not box.has_volume():
+        return
+    var goal: Transform3D = foot.global_transform
+    goal.origin.y -= box.position.y * weight
+    _place_sole(driver, code, goal)
+
+
 func _yaw_between(a: Vector3, b: Vector3) -> float:
     if Vector2(a.x, a.z).length_squared() < 0.00001 or (
             Vector2(b.x, b.z).length_squared() < 0.00001):
@@ -387,6 +402,8 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
         var plants: Dictionary = _support_anchors(driver, leg)
         driver.call("set_aim", leg, aim_body * weight, aim_hip * weight, aim_shift * weight)
         _replant_supports(driver, plants)
+        if kind == "sweep":
+            _plant_sweep_sole(driver, leg.right(2), float(pose.get("sweep_ground_weight", 0.0)))
         if phase == "entry":
             _blend_pose(driver, transition_seconds / blend)
         frame["presentation_aim_state"] = "tracking" if bool(pose["track"]) else "fixed"

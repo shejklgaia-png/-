@@ -14,6 +14,8 @@ const RECOVERY_RATE := 1.02
 const STRIKE_RATE := 0.96
 # Hold the raised foot at the last aimable key, then commit to a fast drop.
 const STOMP_AIM_HOLD_SECONDS := 0.35
+# From attack selection, including the neutral-to-first-key blend.
+const STOMP_PREP_SECONDS := 1.70
 const STOMP_DROP_RATE := 2.40
 const SWEEP_RATE := 0.88
 const TAIL_RATE_RATIO := 0.90
@@ -40,6 +42,14 @@ static func cues(kind: String, leg: String) -> Dictionary:
     data["strike_rate"] = (STOMP_DROP_RATE if kind == "stomp"
         else (SWEEP_RATE if kind == "sweep" else STRIKE_RATE))
     data["aim_hold"] = STOMP_AIM_HOLD_SECONDS if kind == "stomp" else 0.0
+    data["anticipation_seconds"] = (STOMP_PREP_SECONDS - ENTER - STOMP_AIM_HOLD_SECONDS
+        if kind == "stomp" else float(data["lock"]) / ANTICIPATION_RATE)
+    if kind == "sweep":
+        # Measured on the approved GLB: the foot stops at these keys,
+        # later than the existing time-warp brake key (hit_end).
+        data["sweep_stop"] = 1.577 if rear else 1.717
+        data["sweep_plant_begin"] = 0.625 if rear else 0.775
+        data["sweep_plant_end"] = float(data["lock"]) - 0.060
     # Post-impact settling keeps its original pace, even after a fast drop.
     data["tail_rate"] = (SWEEP_RATE if kind == "sweep" else STRIKE_RATE) * TAIL_RATE_RATIO
     data["kind"] = kind
@@ -52,7 +62,7 @@ static func cues(kind: String, leg: String) -> Dictionary:
 static func durations(c: Dictionary) -> Vector3:
     var rate: float = float(c["strike_rate"])
     var brake: float = float(c["hit_end"])
-    var active: float = float(c["lock"]) / ANTICIPATION_RATE + float(c["aim_hold"]) + (
+    var active: float = float(c["anticipation_seconds"]) + float(c["aim_hold"]) + (
         (brake - float(c["lock"])) / rate) + (
         (float(c["hold_key"]) - brake) / float(c["tail_rate"]))
     var recover: float = (float(c["end"]) - float(c["hold_key"])) / RECOVERY_RATE
@@ -75,7 +85,7 @@ static func state(c: Dictionary, phase: String, phase_age: float) -> Dictionary:
     var strike_rate: float = float(c["strike_rate"])
     var tail_rate: float = float(c["tail_rate"])
     var kind: String = str(c["kind"])
-    var early: float = lock / ANTICIPATION_RATE
+    var early: float = float(c["anticipation_seconds"])
     var release: float = early + float(c["aim_hold"])
     if phase == "strike":
         if phase_age <= early:
@@ -107,11 +117,19 @@ static func state(c: Dictionary, phase: String, phase_age: float) -> Dictionary:
     var stroke_window: bool = phase == "strike" and (
         authored + 0.00001 >= float(c["hit"]) and
         authored <= float(c["hit_end"]) + 0.00001)
-    # All four sweep clips move the attack leg from the first authored
-    # key through the final recovery key. Entry blending is preparation.
-    var hit_window: bool = (phase == "strike" or phase == "recovery") if (
-        kind == "sweep") else (stroke_window and phase_age >= release)
+    var hit_window: bool = stroke_window and phase_age >= release
+    var sweep_ground_weight: float = 0.0
+    if kind == "sweep":
+        # Plant during the authored stationary windup, before the swing.
+        # Keep the foot grounded through the endpoint hold, then release
+        # the correction with the authored lift back to its home pose.
+        sweep_ground_weight = smoothstep(float(c["sweep_plant_begin"]),
+            float(c["sweep_plant_end"]), authored) * (
+            1.0 - smoothstep(hold_key, hold_key + 0.23, authored))
+        hit_window = phase == "strike" and authored >= float(c["hit"]) and (
+            authored < float(c["sweep_stop"]))
     return {"clip": str(c["clip"]), "t": authored,
         "track": phase == "entry" or (phase == "strike" and phase_age < release),
-        "hit": hit_window, "sweep_fx": kind == "sweep" and stroke_window,
+        "hit": hit_window, "sweep_fx": kind == "sweep" and hit_window,
+        "sweep_ground_weight": sweep_ground_weight,
         "contact": float(c["impact"]), "lock": lock}

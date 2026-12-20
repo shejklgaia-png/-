@@ -993,8 +993,8 @@ func _footfall_shake_factor(point: Vector3) -> float:
 
 
 func _sweep_hit_window_active() -> bool:
-    # Preserve the grounded sweep's original audio/shake timing.
-    # The independent damage window also covers the lift and return.
+    # The ground sweep audio/shake follows the committed, grounded stroke.
+    # Preparation, endpoint hold and return remain silent.
     return target_hp > 0.0 and player_hp > 0.0 and (
         str(bittaran_attack_frame.get("kind", "")) == "sweep") and (
         str(bittaran_attack_frame.get("phase", "")) == "strike") and (
@@ -1339,9 +1339,8 @@ func _check_bittaran_attack_hit() -> void:
     var is_impact: bool = bool(bittaran_attack_frame.get("impact", false))
     var hit_window: bool = bool(bittaran_attack_frame.get("hit_window", false))
     if original:
-        # R5 sweep includes the authored return motion, not just the
-        # strike phase. The director owns the full window; grounding is
-        # an independent condition for dirt VFX only.
+        # The director sets the authored hit window. R5 sweep also checks
+        # actual foot contact after the final pose has been applied.
         is_impact = false
         hit_window = bool(bittaran_attack_frame.get("hit_window", false))
     if not is_impact and not hit_window:
@@ -2634,6 +2633,15 @@ func _finalize_target_pose(delta: float) -> void:
     _tick_bittaran_body_fall_fx()
     _push_player_out_of_downed_body(delta)
     _update_bittaran_stomp_follow()
+    if bittaran_visual_r5 != null and str(bittaran_attack_frame.get("kind", "")) == "sweep":
+        # Damage starts only once the rendered sole is on the arena floor,
+        # and ends at the authored stop key before the return starts.
+        var sweep_grounded: bool = _bittaran_striking_foot_grounded(
+            str(bittaran_attack_frame.get("id", "")))
+        bittaran_attack_frame["hit_window"] = bool(
+            bittaran_attack_frame.get("hit_window", false)) and sweep_grounded
+        bittaran_attack_frame["sweep_fx_window"] = bool(
+            bittaran_attack_frame.get("sweep_fx_window", false)) and sweep_grounded
     _check_bittaran_attack_hit()
     if bittaran_dirt_fx != null and bittaran_foot_ik != null:
         var original: bool = bool(bittaran_attack_frame.get(
