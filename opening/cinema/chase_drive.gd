@@ -6,6 +6,8 @@ const S=preload("res://opening/cinema/score.gd")
 const M=preload("res://opening/cinema/chase_motion.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const Crate=preload("res://scripts/sera_crate_model.gd")
+const TUG_START := 68.815
+const TUG: Animation = preload("res://opening/cinema/clips/R2_HoistArms.tres")
 const LOOP:=Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*.69
 const END_CENTRE:=Vector3(2.352,-.006,.388)
 # The last three R2 bind shoes are already angled into the back
@@ -205,6 +207,16 @@ func struggle(r:Skeleton3D,d:float)->void:
     var lean:=S.hold(d,66.16,67.1,77.17,77.398)
     _angle(r,"NeckPitch",Vector3(8.,0.,0.),lean)
     _angle(r,"NeckYaw",Vector3(0.,-3.8,-.72),lean)
+    # During the visible 10A/10B hoist these ten local rotations own the
+    # two arms. Keep the seated shoulder pivots, neck/elbow take, tracks,
+    # crane and actual lift timeline untouched, including on direct seeks.
+    if d >= TUG_START and d <= TUG_START + TUG.length:
+        for channel in TUG.get_track_count():
+            var id := r.find_bone(TUG.track_get_path(channel).get_subname(0))
+            if id >= 0:
+                var bind := r.get_bone_rest(id).basis.get_rotation_quaternion()
+                r.set_bone_pose_rotation(id,bind*TUG.rotation_track_interpolate(channel,d-TUG_START))
+        return
     var right:=S.hold(d,68.829,68.972,69.015,69.224)+.44*S.hold(d,69.318,69.43,69.52,69.739)
     var left:=S.hold(d,69.008,69.156,69.237,69.439)+.63*S.hold(d,69.55,69.68,69.742,70.161)
     for tag:String in ["L","R"]:

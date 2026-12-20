@@ -4,6 +4,7 @@
 ## No global rendering override, screen texture, second character pass or HUD grade.
 extends Node
 const S = preload("res://opening/cinema/score.gd")
+const Rescue = preload("res://opening/cinema/rescue.gd")
 const Patina=preload("res://opening/cinema/yard_skin.gd")
 const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
 const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r2_dirt_mask.png"
@@ -55,6 +56,7 @@ var _sun:float=-1.
 var _sun_casters:Array[GeometryInstance3D]=[]
 var _crate_enamel:Array[ShaderMaterial]=[]
 var _crate_relief:float=-1.
+var _crate_indicator_power:float=1.
 var _active:=false
 var _inspect_frames:=0
 
@@ -178,7 +180,7 @@ func _remember_opaque_fx()->void:
     # Several sparks are box meshes with opaque materials. Their light,
     # masks, and shared materials are effects, not solid painted metal.
     var art:=get_parent()
-    for key in ["sparks","spatters","flares","loose_arc","bad_air","haze","live_diode"]:
+    for key in ["sparks","spatters","flares","bad_air","haze","live_diode"]:
         for fx:Node3D in art.get(key):
             if is_instance_valid(fx):_opaque_fx[fx.get_instance_id()]=true
     for key in ["sorter_strip","sweep","strip","arc_pin","flash_mark"]:
@@ -222,6 +224,7 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
     _mix=-1.
     _sun=-1.
     _crate_relief=-1.
+    _crate_indicator_power=1.
     _flat_slots=0
     _world_slots=0
     _remember_opaque_fx()
@@ -285,6 +288,12 @@ func sample(t:float,after:bool)->float:
         _crate_relief=relief
         for local:ShaderMaterial in _crate_enamel:
             local.set_shader_parameter("opening_white_relief",_crate_relief)
+    # The shell atlas carries the two cyan status lamps; share the shutdown cue.
+    var indicator:=Rescue.shutdown_level(S.remap(t,true))
+    if not is_equal_approx(_crate_indicator_power,indicator):
+        _crate_indicator_power=indicator
+        for local:ShaderMaterial in _crate_enamel:
+            local.set_shader_parameter("opening_crate_indicator_power",indicator)
     if not is_equal_approx(next,_mix):
         _mix=next
         for bank:Dictionary in [_materials,_native_materials]:

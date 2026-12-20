@@ -5,11 +5,18 @@ extends RefCounted
 
 const S=preload("res://opening/cinema/score.gd")
 const TAKE:Animation=preload("res://opening/cinema/clips/D02_BoardSalvage.tres")
+const BACKPLATE:Animation=preload("res://opening/cinema/clips/D02_BackplateStage.tres")
 const IN:=94.264
 const ASSEMBLED:=94.278
 const HANDOVER:=94.440
 const BODY_SECONDS:=12.90
 const HANDOVER_SECONDS:=.85
+# Display edit: leave the installed plate in place and cut across the actor’s
+# change of position. The source walking take crosses the installed bracket.
+const SETTLED_BEAT:=94.27714
+const SETTLED_START:=12.10757142857
+const SETTLED_END:=12.245
+const HANDOVER_IN:=13.35
 const DECK_TAKE:=3.37
 const DECK_LIFT:=3.58
 const DECK_APPROACH:=6.01
@@ -66,37 +73,6 @@ const BLUE_ROTATION:=[
     [6.17,Vector3(-3.517,12.378,-.381)],
     [DECK_SEAT,Vector3(0.,12.61,0.)],
 ]
-const ORANGE_ROTATION:=[
-    [0.,Vector3(-78.,38.,-4.)],
-    [BACK_LIFT,Vector3(-78.,38.,-4.)],
-    [9.42,Vector3(-75.,37.,-5.)],
-    [9.51,Vector3(-68.,31.,-5.)],
-    [9.65,Vector3(-49.,23.,-6.)],
-    [9.76,Vector3(-38.,13.,-6.)],
-    [9.84,Vector3(-41.258,10.189,-6.)],
-    [9.94,Vector3(-60.,-2.731,-6.)],
-    [10.05,Vector3(-65.17,-7.44,-5.445)],
-    [10.14,Vector3(-67.009,-11.007,-4.993)],
-    [10.23,Vector3(-67.006,-11.993,-4.007)],
-    [10.32,Vector3(-66.292,-11.904,-3.976)],
-    [10.42,Vector3(-62.919,-11.142,-3.785)],
-    [10.53,Vector3(-56.545,-9.343,-3.336)],
-    [10.63,Vector3(-58.564,-7.265,-2.816)],
-    [10.73,Vector3(-67.261,-5.411,-2.353)],
-    [10.82,Vector3(-64.303,-4.366,-2.092)],
-    [10.91,Vector3(-59.522,-4.013,-2.003)],
-    [11.02,Vector3(-57.253,-3.468,-1.965)],
-    [11.11,Vector3(-49.222,.276,-1.715)],
-    [11.20,Vector3(-55.088,6.114,-1.326)],
-    [11.29,Vector3(-53.270,10.237,-1.051)],
-    [11.37,Vector3(-61.146,11.,-1.)],
-    [11.51,Vector3(-36.,11.6,-.6)],
-    [11.66,Vector3(-12.,12.1,-.35)],
-    [BACK_SEAT,Vector3(0.,12.61,0.)],
-]
-
-
-
 const DECK_ROLL:=[
     Vector2(4.54000,0.00000),
     Vector2(4.55900,-0.21975),
@@ -185,114 +161,11 @@ const DECK_ROLL:=[
     Vector2(6.34000,0.00000),
 ]
 
-const BACK_ROLL:=[
-    Vector2(9.80000,0.00000),
-    Vector2(9.81900,-0.03675),
-    Vector2(9.84100,-0.32644),
-    Vector2(9.86300,-0.92899),
-    Vector2(9.88500,-2.74969),
-    Vector2(9.90700,-14.47826),
-    Vector2(9.92900,-6.43478),
-    Vector2(9.95100,-6.43478),
-    Vector2(9.97300,-4.82609),
-    Vector2(9.98000,-3.00000),
-    Vector2(10.00000,-3.00000),
-    Vector2(10.02000,-3.00000),
-    Vector2(10.04000,-3.00000),
-    Vector2(10.06000,-3.00000),
-    Vector2(10.08000,-3.00000),
-    Vector2(10.10000,-3.00000),
-    Vector2(10.12000,-3.00000),
-    Vector2(10.14000,-3.00000),
-    Vector2(10.16000,-3.00000),
-    Vector2(10.18000,-3.00000),
-    Vector2(10.20000,-3.00000),
-    Vector2(10.22000,-3.00000),
-    Vector2(10.24000,-3.00000),
-    Vector2(10.26000,-3.00000),
-    Vector2(10.28000,-3.00000),
-    Vector2(10.30000,-3.00000),
-    Vector2(10.32000,-3.00000),
-    Vector2(10.34000,-3.00000),
-    Vector2(10.36000,-3.00000),
-    Vector2(10.38000,-3.00000),
-    Vector2(10.40000,-3.00000),
-    Vector2(10.42000,-3.00000),
-    Vector2(10.44000,-3.00000),
-    Vector2(10.46000,-3.00000),
-    Vector2(10.48000,-3.00000),
-    Vector2(10.50000,-3.00000),
-    Vector2(10.52000,-3.00000),
-    Vector2(10.54000,-3.00000),
-    Vector2(10.56000,-3.00000),
-    Vector2(10.58000,-3.00000),
-    Vector2(10.60000,0.00000),
-    Vector2(10.62000,3.00000),
-    Vector2(10.64000,6.00000),
-    Vector2(10.66000,9.00000),
-    Vector2(10.68000,12.00000),
-    Vector2(10.70000,15.00000),
-    Vector2(10.72000,18.00000),
-    Vector2(10.74000,21.00000),
-    Vector2(10.76000,24.00000),
-    Vector2(10.78000,27.00000),
-    Vector2(10.80000,30.00000),
-    Vector2(10.82000,33.00000),
-    Vector2(10.84000,33.00000),
-    Vector2(10.86000,33.00000),
-    Vector2(10.88000,33.00000),
-    Vector2(10.90000,33.00000),
-    Vector2(10.92000,33.00000),
-    Vector2(10.94000,33.00000),
-    Vector2(10.96000,33.00000),
-    Vector2(10.98000,33.00000),
-    Vector2(11.00000,33.00000),
-    Vector2(11.02000,33.00000),
-    Vector2(11.04000,33.00000),
-    Vector2(11.06000,33.00000),
-    Vector2(11.08000,33.00000),
-    Vector2(11.10000,33.00000),
-    Vector2(11.12000,33.00000),
-    Vector2(11.14000,33.00000),
-    Vector2(11.16000,33.00000),
-    Vector2(11.18000,33.00000),
-    Vector2(11.20000,33.00000),
-    Vector2(11.22000,33.00000),
-    Vector2(11.24000,33.00000),
-    Vector2(11.26000,33.00000),
-    Vector2(11.28000,33.00000),
-    Vector2(11.30000,33.00000),
-    Vector2(11.32000,33.00000),
-    Vector2(11.34000,33.00000),
-    Vector2(11.36000,36.00000),
-    Vector2(11.38000,39.00000),
-    Vector2(11.40000,39.00000),
-    Vector2(11.42000,39.00000),
-    Vector2(11.44000,39.00000),
-    Vector2(11.46000,39.00000),
-    Vector2(11.48000,39.00000),
-    Vector2(11.50000,39.00000),
-    Vector2(11.52000,36.00000),
-    Vector2(11.54000,33.00000),
-    Vector2(11.56000,30.00000),
-    Vector2(11.58000,27.00000),
-    Vector2(11.60000,24.00000),
-    Vector2(11.62000,21.00000),
-    Vector2(11.64000,18.00000),
-    Vector2(11.66000,15.00000),
-    Vector2(11.68000,15.00000),
-    Vector2(11.70000,15.00000),
-    Vector2(11.72000,12.00000),
-    Vector2(11.74000,9.00000),
-    Vector2(11.76000,6.00000),
-    Vector2(11.78000,3.00000),
-    Vector2(11.80000,0.00000),
-    Vector2(11.82000,0.00000),
-]
-
 static func seconds(t:float)->float:
     if t>=ASSEMBLED:
-        return BODY_SECONDS+HANDOVER_SECONDS*clampf(inverse_lerp(ASSEMBLED,HANDOVER,t),0.,1.)
+        return lerpf(HANDOVER_IN,BODY_SECONDS+HANDOVER_SECONDS,clampf(inverse_lerp(ASSEMBLED,HANDOVER,t),0.,1.))
+    if t>=SETTLED_BEAT:
+        return lerpf(SETTLED_START,SETTLED_END,S.edge(t,SETTLED_BEAT,ASSEMBLED))
     return BODY_SECONDS*clampf(inverse_lerp(IN,ASSEMBLED,t),0.,1.)
 
 static func play(t:float,a)->void:
@@ -326,17 +199,21 @@ static func _on_mark(point:Vector3,k:Vector3,face:Basis)->Transform3D:
 
 static func panel(t:float,a,seat:Transform3D,deck:bool)->Transform3D:
     var q:=seconds(t)
-    var track:=BLUE_ROTATION if deck else ORANGE_ROTATION
-    var grip:=DECK_GRIP if deck else BACK_GRIP
-    var stock:=_on_mark(DECK_GRASP if deck else BACK_GRASP,grip,_orientation(track,0.))
-    var lift:=DECK_LIFT if deck else BACK_LIFT
-    var placed:=DECK_SEAT if deck else BACK_SEAT
-    if q<lift:return stock
-    if q>=placed:return seat
+    if not deck:
+        # The same orange panel stays in the pocket before the first pull.
+        # The editable world take keeps one rigid floor-supported piece:
+        # scrape, settle the lower edge, pivot in place, then seat the lip.
+        if q<BACK_LIFT:
+            return _on_mark(BACK_GRASP,BACK_GRIP,Basis.from_euler(Vector3(-78.,38.,-4.)*PI/180.))
+        if q>=BACK_SEAT:return seat
+        var mark:=NodePath("BackplateWorld")
+        var origin:=BACKPLATE.position_track_interpolate(BACKPLATE.find_track(mark,Animation.TYPE_POSITION_3D),q)
+        var orientation:=BACKPLATE.rotation_track_interpolate(BACKPLATE.find_track(mark,Animation.TYPE_ROTATION_3D),q)
+        return Transform3D(Basis(orientation),origin)
+    var stock:=_on_mark(DECK_GRASP,DECK_GRIP,_orientation(BLUE_ROTATION,0.))
+    if q<DECK_LIFT:return stock
+    if q>=DECK_SEAT:return seat
     var palm:Vector3=(a.bones.Hand_R as Node3D).to_global(PALM)
-    # This small authored roll rests the dragging tail while the grip
-    # axis and grip center remain in the hand.
-    var axis:=DECK_AXIS if deck else BACK_AXIS
-    var face:=_orientation(track,q)*Basis(axis,deg_to_rad(_rail_roll(DECK_ROLL if deck else BACK_ROLL,q)))
-    var held:=_on_mark(palm,DECK_RAIL if deck else BACK_RAIL,face)
-    return held
+    # The blue first trip is unchanged: small keyed roll along the grip.
+    var face:=_orientation(BLUE_ROTATION,q)*Basis(DECK_AXIS,deg_to_rad(_rail_roll(DECK_ROLL,q)))
+    return _on_mark(palm,DECK_RAIL,face)

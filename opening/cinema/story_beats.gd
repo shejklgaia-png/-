@@ -2,11 +2,30 @@
 extends RefCounted
 const ReunionRun=preload("res://opening/cinema/reunion_run.gd")
 const S=preload("res://opening/cinema/score.gd")
-# Shot 04D + E share one monotone film clock. No release events:
+# Shots 04D, 04Pack and 04E share one monotone film clock. No release events:
 # a direct seek, rewind and replay evaluate identical prop ownership.
 const LOOK_UP:Animation=preload("res://opening/cinema/clips/R2_LookUp.tres")
 const RELEASE:=34.105
 const WALK_IN:=34.68
+const REPACK:Animation=preload("res://opening/cinema/clips/R2_Rehang.tres")
+const REPACK_SEC:=3.80
+const REPACK_YAW:=1.116
+const REPACK_STATION:=Vector3(-.093,0.,-10.917)
+# Tracks 0-1 are metre offsets in the carrier frame; 2+ are local bone
+# rotations. The same clock drives both claws, the load and the hook seat.
+static func repack_seconds(t:float)->float:
+    return REPACK_SEC*clampf(inverse_lerp(S.REPACK_CUT,WALK_IN,t),0.,1.)
+
+static func repack_slide(t:float)->Vector3:
+    if t<S.REPACK_CUT or t>=WALK_IN:return Vector3.ZERO
+    return REPACK.position_track_interpolate(0,repack_seconds(t))
+
+static func repack_case(t:float)->Transform3D:
+    var mounted:=case_mount()
+    if t<WALK_IN:
+        mounted.origin+=REPACK.position_track_interpolate(1,repack_seconds(t))
+    return mounted
+
 const THROW_SEC:=1.212 # length of the recoil to neutral after placement
 const WALK_SEC:=4.64
 static func spent_time(t:float)->float:
@@ -37,13 +56,45 @@ const CASE_WALL:=Vector3(-.142,.416,.745)
 const CASE_HEIGHT:=CASE_WALL.y-S.FLOOR
 const CASE_HOOK_YAW:=PI-.14
 const CASE_HOOK_INLET:=.231
-# Already on top of the pile at the head of 03E; no ride up a ramp.
-const HEAP_ACTOR:=Vector3(6.853,.597,-13.563)
-const HEAP_YAW:=2.35619
+# Keep the distant static salvage castings; they no longer mark an actor position.
+const HEAP_LEDGE:=Vector3(6.853,.597,-13.563)
+const LEDGE_YAW:=2.35619
 const OLD_HEAP:=Vector3(-.30,.015,-12.472)
 const DUMP_SHIFT:=Vector3(6.55,.597,-1.20)
 const HEAP:=OLD_HEAP+DUMP_SHIFT
 const BOX_SIDE:=Vector3(.342,0.,.221)
+# 03Box → 03EC: numeric track times are in projected seconds. One
+# immutable animation owns the signal, the three pads and the SAME iron.
+# Order: chassis / iron position, chassis / iron basis, then R2 bones.
+const WELDER:Animation=preload("res://opening/cinema/clips/R2_BoxWelder.tres")
+# R2 Field Direction • Blender, 60 fps. Tracks 0/2 use projected seconds.
+# 1 is local box time and 3 follows the original canopy clock.
+const FIELD_DIRECTION:Animation=preload("res://opening/cinema/clips/R2_FieldDirection.tres")
+const BOX_GRIP:=2.26
+const BOX_RELEASE:=7.23
+
+static func box_take(t:float)->bool:
+    return t>=S.BOX_CUT and t<S.BOX_END
+
+static func box_seconds(t:float)->float:
+    # All joints, both hands and the free tool read the same contact timeline.
+    var elapsed:=clampf(pace_time(t)-pace_time(S.BOX_CUT),0.,WELDER.length)
+    return FIELD_DIRECTION.position_track_interpolate(1,elapsed).x
+
+static func box_transform(channel:int,t:float)->Transform3D:
+    var dock:=tool_dock(false)
+    dock.origin.y=0.
+    var at:=box_seconds(t)
+    var axis:=Basis(WELDER.rotation_track_interpolate(channel+2,at))
+    return dock*Transform3D(axis,WELDER.position_track_interpolate(channel,at))
+
+static func stowed_iron()->Transform3D:
+    # The first pose rides the bin, including its release, drop and rocking.
+    # This offset is in bin space, not the wall, hero or helper shelf frame.
+    var home:=Vector3(0.,S.FLOOR,-.216)+BOX_SIDE
+    var axis:=Basis(WELDER.rotation_track_interpolate(3,0.))
+    return Transform3D(axis,WELDER.position_track_interpolate(1,0.)-home)
+
 const GATHER_KEYS:Animation=preload("res://opening/cinema/clips/R2_PickTrims.tres")
 static func tray_wrist(t:float)->Transform3D:
     var at:=clampf(t-31.16,.0,.205)
@@ -206,9 +257,7 @@ static func jaw_path(t:float,shin:Transform3D)->Vector3:
         var nudge:=CHIP_LOAN.lerp(Vector3(.184,.002,.135),settle)
         nudge.y-=.004*S.hold(t,31.220,31.224,31.235,31.255)
         return prop(NodePath("Recover"),t)+(tool_dock(false).basis*nudge if t<31.345 else Vector3.ZERO)
-    if t<24.279:return prop(NodePath("Junk"),t)+(DUMP_SHIFT if t<24.077 else Vector3.ZERO)
-    if t<24.453:
-        return A_DOCK+Vector3(.054,.075,.003)*S.edge(t,24.281,24.414)
+    if box_take(t):return box_transform(1,t).origin
     if t<25.08:
         var place:=shin*Vector3(.008,-.319,-.1586)
         var hand:=place+shin.basis*(wire_tip(t,shin.basis)-Vector3.BACK*TRIM_JAW)
@@ -242,32 +291,16 @@ static func kit_axis(t:float,first:bool)->Vector3:
     var dir:=B_REST.normalized().slerp(B_SLIDE.normalized(),S.hold(t,32.975,33.135,33.60,33.84))
     return dir
 
-# Screen-time vibration: short alternating impulses, not a long camera swing.
-# Intervals and amplitudes close up as the heavy source approaches.
-const TREMOR := [[4.98,.0035],[5.18,.0064],[5.39,.011],[FIRST,.020],[5.87,.027],[SECOND,.034],[6.23,.017]]
-
-static func kick(t:float, at:float, amplitude:float)->Vector3:
-    var u:=pace_time(t)-pace_time(at)
-    if u<0. or u>.31:return Vector3.ZERO
-    var decay:=exp(-9.2*u)*(1.-S.edge(u,.24,.31))
-    return Vector3(sin(TAU*8.7*u),-.72*sin(TAU*11.2*u),.21*sin(TAU*7.9*u))*decay*amplitude
-
 # Vibration belongs to the yard, not to one camera cut.
 static func approach_level(t:float)->float:
     var arrived:=S.edge(t,4.91,5.30)
     var gain:=.20+.38*S.edge(t,5.10,7.7)+.42*S.edge(t,7.70,11.18)
     return arrived*gain*(1.-S.edge(t,12.20,15.45))
 
+# Contact accents are keyed in Blender, independently of the audio envelope.
 static func shake(t:float)->Vector3:
-    var intensity:=approach_level(t)
-    if intensity<=0.:return Vector3.ZERO
-    var x:=pace_time(t)-pace_time(4.91)
-    var w:=TAU*(8.15*x+.078*x*x)
-    var pulse:=.84+.16*cos(TAU*(1.8*x+.035*x*x))
-    var result:=Vector3(.018*sin(w),.024*sin(w*1.079+.61),.009*sin(TAU*6.2*x+.54))*intensity*pulse
-    for hit in TREMOR:
-        result+=kick(t,hit[0],hit[1])
-    return result
+    if t<4.91 or (t>14.5 and t<38.95) or t>44.55:return Vector3.ZERO
+    return FIELD_DIRECTION.position_track_interpolate(0,pace_time(t))
 
 # Contact hull of the actual laminate corners and the bent wire tip
 # (Art._spindle and Art._setpieces), for the limited angles in this shot.
@@ -370,10 +403,10 @@ const DWELL := [
     [14.78,14.94,.29], [14.94,15.07,.30], [15.07,16.29,2.75333333333333],
     [16.5,17.176,1.21], [17.176,17.8,.918], [17.80,19.48,2.02], [20.10,20.85,1.03], [21.33,22.58,1.53], [22.98,23.04,.10], [23.04,23.43,2.11],[23.43,23.784,2.30],[23.784,24.077,2.02],[24.077,24.294,1.03],[24.294,24.488,1.03], [24.488,24.551,.716],[24.551,24.618,1.155],[24.618,24.675,.86],[24.675,24.764,1.11],[24.764,24.856,.92], [24.856,25.11,.535],
     [26.147,26.385,.26],
-    [26.41,27.75,2.82],
+    [26.41,26.962,1.16],[26.962,27.369,.58],[27.369,27.75,1.08],
     [28.,28.69,1.94], [28.69,28.79,.43], [28.79,29.27,1.04],
-    [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.28],
-    [30.25,31.05,1.06], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,S.REAR_DAMAGE_VIEW,.43],
+    [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.02],
+    [30.25,30.38,.38],[30.38,31.05,.94], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,S.REAR_DAMAGE_VIEW,.43],
     [S.REAR_DAMAGE_VIEW,S.REAR_VIEW_END,1.38],[31.431,31.55,3.71],
     [31.55,31.93,1.19], [31.93,LOCK_B,1.00], [LOCK_B,PANEL_TOOL_IN,.04],
     # In order: close the rear plate, tack its edge, then seat the keeper.
@@ -381,14 +414,13 @@ const DWELL := [
     [PANEL_TOOL_IN,PANEL_WELD,.35], [PANEL_WELD,PANEL_END,1.75], [PANEL_END,PANEL_TOOL_OUT,.35],
     [PANEL_TOOL_OUT,32.495,0.],
     # Find and seat the keeper, then take the pressure off before lifting the tool.
-    [32.495,32.53,.47], [32.53,32.574,.55], [32.574,32.654,1.20],
-    [32.654,32.704,.56], [32.704,32.726,.32], [32.726,32.835,0.],
-    [32.835,32.88,.24], [32.88,32.91,.23], [32.91,32.988,.43],
-    # Same visible join, approached and left in the wider work angle.
-    [32.988,33.075,0.], [33.075,33.15,.67],
+    [32.495,32.53,.47], [32.53,32.574,.55], [32.574,32.654,1.66],
+    [32.654,32.704,.86], [32.704,S.TRACK_PRESS_OUT,.46],
+    # Cut from seated fastener directly to the welder already at the track.
+    [S.TRACK_PRESS_OUT,33.075,0.], [33.075,33.15,.67],
     [33.15,33.57,2.75], [33.57,33.635,.64],
     # Do not show the setting-down action; next view opens on the floor tool.
-    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,34.59,1.15866666666667],[34.59,WALK_IN,.47],
+    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,S.REPACK_CUT,1.15866666666667],[S.REPACK_CUT,WALK_IN,REPACK_SEC],
     [WALK_IN,35.,WALK_SEC],
     [36.30,38.94,3.55], [39.45,41.88,3.55],
     [42.25,43.82,2.31], [44.55,47.58,2.12],
@@ -431,16 +463,17 @@ const DWELL := [
     # Guard, collector's decision, exit, decaying offscreen vibration.
     [89.,89.76,2.04],[89.76,90.64,2.12],[90.64,90.667,.126692307692308],
     # Four seconds alone. Do not compress the release. Cut to the running take.
-    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.264,1.874],[94.264,94.266875969,2.42],
+    [90.667,91.55,1.76],[91.55,92.17,1.0],[92.17,92.55,1.24],[ReunionRun.CUT,ReunionRun.LOOK,ReunionRun.PLAYED_SECONDS],[93.92,94.158,1.296546511627927],[94.158,94.264,.977453488372073],[94.264,94.266875969,1.87],
     # The two resistance windows retain the same authoring keys and shape;
     # the reader sees the braced hold, scrape, clearing, and moving weight.
-    [94.266875969,94.267657364,1.00],[94.267657364,94.267885271,.57],
-    [94.267885271,94.268525581,1.45],[94.268525581,94.270207752,2.21],[94.270207752,94.273506977,3.04],
+    [94.266875969,94.267467441860,.756944771857728],[94.267467441860,94.267657364,.333055228142272],
+    [94.267657364,94.267721395349,.220143694268334],[94.267721395349,94.267885271,.409856305731666],
+    [94.267885271,94.268525581,1.45],[94.268525581,94.270207752,2.21],[94.270207752,94.271325581,1.029999518066196],[94.271325581,94.273506977,1.310000481933804],
     [94.273506977,94.273897674,.72],[94.273897674,94.274136434,.55],
-    [94.274136434,94.274798450,1.42],[94.274798450,94.275992248,1.72],[94.275992248,94.278,1.85],[94.278,94.44,.850],
+    [94.274136434,94.274798450,1.42],[94.274798450,94.275992248,1.72],[94.275992248,94.278,2.15],[94.278,94.44,1.05],
     # Last tread settles, then a deliberate pickup → lift → thread → cinch.
     # All board and dock transforms remain on the authored story clock.
-    [94.440,94.602,.980],
+    [94.440,94.602,1.180],
     # Keep the authored tie and dock keys, and hold the finished knot for
     # the full 2.50s already used in the recovered screening.
     [94.602,94.625,.416789727056302],[94.625,94.682,.873064796675832],
@@ -461,6 +494,24 @@ static var _pair_clock:=Vector2(-1.,-1.)
 static func pair_clock()->Vector2:
     if _pair_clock.x<0.:_pair_clock=Vector2(original_pace_time(PAIR_FROM),original_pace_time(PAIR_TO))
     return _pair_clock
+
+# Existing performance clips were keyed to screening seconds before the
+# salvage recut. Keep a single conversion from the story clock for them.
+# Rows are story in, story out, change in screening seconds.
+const HOME_TRIMS:=[
+    [94.158,94.264,.40],[94.264,94.266875969,-.55],
+    [94.267467441860,94.267657364,.09],[94.267657364,94.267721395349,.06],
+    [94.271325581,94.273506977,-.70],[94.275992248,94.278,.30],
+    [94.278,94.440,.20],[94.440,94.602,.20]
+]
+
+static func home_take_time(t:float)->float:
+    var v:=pace_time(t)
+    if t<94.158 or t>=94.602:return v
+    for r:Array in HOME_TRIMS:
+        if t<=r[0]:break
+        v-=float(r[2])*clampf(inverse_lerp(r[0],r[1],t),0.,1.)
+    return v
 
 static func pace_time(authored:float)->float:
     var elapsed:=original_pace_time(authored)

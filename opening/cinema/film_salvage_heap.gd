@@ -44,7 +44,9 @@ func prepare(a,mark:Vector3)->Node3D:
     # A backed retaining ridge, not cover sunk through a prop. The two stock
     # lanes are open on the actor side and their rims have broken edges.
     var apron:Node3D=a._node("LowerScreeAndArches",root)
-    apron.position.x=.190
+    # Recess the fixed ridge behind the stock. The movable rims and
+    # the board contact marks still occupy their original sockets.
+    apron.position=Vector3(.645,0.,.16)
     for g:Array in [
         [Vector3(2.057,.158,.036), Vector3(.543,.352,.910),0,Vector3(.122,-.014,.08)],
         [Vector3(1.771,.124,1.420),Vector3(.432,.292,.381),13,Vector3(-.28,-.11,.09)],
@@ -113,7 +115,7 @@ func adopt_existing(src:Node3D)->void:
     mass=src.duplicate(0) as Node3D
     mass.name="FormerCollapsedJunkBank_Instanced"
     root.add_child(mass)
-    mass.position=Vector3(.879,-.015,-1.487)
+    mass.position=Vector3(1.75,-.015,-1.075)
     mass.scale=Vector3(.86,1.04,.91)
     mass.rotation.y=PI
     # Match the 03 heap's fixed weathered solids and occlusion, not its

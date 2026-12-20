@@ -213,6 +213,8 @@ var claw_world := Vector3.ZERO
 var tracked_grip := Vector3.ZERO
 var initial_gear_count := 0
 var _parked:=false
+var _box_iron_active:=false
+var _repack_active:=false
 var broken := false
 var chase_drive=preload("res://opening/cinema/chase_drive.gd").new()
 var collector:=CrusherMotion.new()
@@ -260,6 +262,16 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     if player.get_parent() == null: scene.add_child(player)
     rig = options.get("rig") as Node3D
     var owns_rig := rig == null
+    # Playback and the optional battle rehearsal share the original movie
+    # prop. Scope this to our disposable rig inside the screening scene.
+    const SCREENING_SCENE := "res://scenes/opening/opening_screening.tscn"
+    const REHEARSAL := "res://scripts/opening/sera_opening_sequence.gd"
+    var host: Node = scene.get_parent()
+    var rehearsal: bool = host != null and host.get_parent() != null and (
+        host.get_parent().scene_file_path == SCREENING_SCENE and host.get_script() != null
+        and host.get_script().resource_path == REHEARSAL)
+    var screening_prop: bool = owns_rig and bool(options.get("screening_only", false)) and (
+        host != null and (host.scene_file_path == SCREENING_SCENE or rehearsal))
     if owns_rig:
         setup_error = "セラの機体スクリプトを準備中"
         var rig_script: Script = Rig
@@ -280,8 +292,38 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         return _setup_failure("セラの機体または基本モーションを読み込めません")
     setup_error = "セラの装備を取り付け中"
     var eq = rig.equipment_handler
-    for slot in Rig.OPENING_LOOK:
-        var set_id: String = Rig.OPENING_LOOK[slot]
+    var look: Dictionary = Rig.OPENING_LOOK.duplicate()
+    if screening_prop:
+        var pivot: Node3D = rig.get("sword_bone")
+        if not is_instance_valid(pivot):
+            return _setup_failure("映画専用の廃材の取付軸を読み込めません")
+        var authored := {}
+        for child in pivot.get_children():
+            if child is MeshInstance3D:
+                var index: int = Scrap._index(child)
+                if index >= 0 and not authored.has(index):
+                    authored[index] = child
+        if authored.size() != 3:
+            return _setup_failure("映画専用の廃材を読み込めません")
+        # These three original meshes are film props, not equipment. Remove
+        # only their local registration from this disposable screening rig.
+        # Keep meshes, pivots, local offsets and animation tracks unchanged.
+        var retired: Dictionary = eq.available.get("A", {})
+        var weapon_meshes: Array = retired.get("weapon_r", [])
+        for piece: MeshInstance3D in authored.values():
+            weapon_meshes.erase(piece)
+            piece.set_meta("opening_film_scrap_prop", true)
+            piece.visible = true
+        if weapon_meshes.is_empty():
+            retired.erase("weapon_r")
+        # Only the isolated battle rehearsal still needs A as the existing
+        # handoff and guard/motion classification. Its meshes are no longer
+        # in the local gear table; the retired catalog is not modified.
+        eq.selected["weapon_r"] = "A" if rehearsal else "NONE"
+        eq.call("_apply_part_visibility")
+        look.erase("weapon_r")
+    for slot in look:
+        var set_id: String = look[slot]
         if not eq.select_part(slot,set_id,false) or eq.current_for(slot) != set_id:
             return _setup_failure("セラの装備を読み込めません（%s / %s）" % [slot, set_id])
     if eq.current_for("weapon_l") != "NONE":
@@ -307,6 +349,8 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         wait_frame[side]=frame
     tool = bones["Sword"]
     initial_gear_count = Scrap.apply_to_sword(tool)
+    if screening_prop and initial_gear_count != 3:
+        return _setup_failure("映画専用の廃材の仕上げを読み込めません")
     if initial_gear_count != 3: push_warning("Opening: incomplete scrap colour pass (%d/3)."%initial_gear_count)
     var left_shin := bones["LowerLeg_L"] as Node3D
     repair = left_shin.get_node_or_null("OpeningRepair") as Node3D
@@ -554,7 +598,14 @@ func _plant_retreat(t:float)->void:
                 pin.origin.y+=clampf(error,-limit,limit)*share
                 pins[side]=pin
 
+# D02 chase. Blender-authored toe arc and load transfer baked onto the
+# original world contacts. This take already contains the sole clearance.
+const D02_CHASE_FK:Animation=preload("res://opening/cinema/clips/D02_07C_GroundedTransfer.tres")
 func _plant(t:float,metres:float,span:Array,route:RefCounted)->void:
+    if route==null and t>=S.remap(50.638836508) and t<S.remap(59.84):
+        rig.position.y=0.
+        _play_keys(D02_CHASE_FK,Beats.pace_time(S.remap(t,true))-112.1,1.)
+        return
     if route==null and t>=S.remap(47.095) and B.turn_clock(S.remap(t,true))<B.turn_first_contact()+B.CYCLE*2.53:
         _plant_retreat(t)
         return
@@ -1290,6 +1341,7 @@ func _rescue_body(d:float,cycle:float,gait:float)->void:
 
 # 11A3–11B: the earlier two-step approach remains owned by HURRY.
 # These separate takes lock the listening hold, then lead into the guard.
+const RESPONSE_APPROACH_LOOK_IN := 77.72
 const RESPONSE_LOOK_IN := 78.42
 const RESPONSE_BODY_IN := B.HURRY_END
 # End of the existing BleedDown right-arm take (77.21667 + 2.0806629).
@@ -1297,6 +1349,7 @@ const RESPONSE_GRIP_IN := 79.2973329
 const RESPONSE_BODY_END := 82.75
 const RESPONSE_END := 82.96
 const RESPONSE_BODY:Animation=preload("res://opening/cinema/clips/D02_RescueResponseBody.tres")
+const RESPONSE_APPROACH_LOOK:Animation=preload("res://opening/cinema/clips/D02_RescueApproachLook.tres")
 const RESPONSE_LOOK:Animation=preload("res://opening/cinema/clips/D02_RescueResponseLook.tres")
 const RESPONSE_GRIP:Animation=preload("res://opening/cinema/clips/D02_RescueResponseGrip.tres")
 
@@ -1717,15 +1770,7 @@ func _hand_fit(t:float,skel:Skeleton3D)->void:
 # the grip or the folded seam, not the old single point inside the lower digit.
 func retained_grip(t:float,iron:Transform3D,blank:Transform3D)->void:
     var skel:=partner.get_meta("sera_crate_rig") as Skeleton3D
-    if t<24.077:
-        partner.rotation.y=Beats.HEAP_YAW
-        partner.global_position=Beats.HEAP_ACTOR
-        partner_treads.seek(.522*partner_treads.current_animation_length,true,true)
-    elif t<24.453:
-        partner.rotation.y=2.335
-        partner.global_position=Vector3(-.266,0.,-12.084)
-        partner_treads.seek(0.,true,true)
-    elif t>=28.915:
+    if t>=28.915:
         var reach:=S.hold(t,29.395,29.766,30.25,30.776)
         partner.rotation.y=2.335+.05*reach
         partner.global_position=Vector3(-.266,0.,-12.084).lerp(Vector3(-.371,0.,-11.436)+Beats.SERVICE_SPACE,reach)
@@ -1757,27 +1802,16 @@ func retained_grip(t:float,iron:Transform3D,blank:Transform3D)->void:
         target=blank*Vector3(.0,-.092,-.33422-.134*let_go)
         upper_pad=5.-5.*let_go
         lower_pad=-4.+3.*let_go
-    elif t<24.453 or t>=28.915:
-        var release:=S.edge(t,24.279,24.332)
-        var apart:=S.edge(t,24.332,24.439)
-        if t>=28.915:
-            release=1.-S.edge(t,29.137,29.266)
-            apart=1.-S.edge(t,28.934,29.145)
-        if t<24.077:
-            release=1.-S.edge(t,23.818,23.876)
-            apart=1.-S.edge(t,23.784,23.818)
-        if t<23.784:
-            release=1.-S.hold(t,23.483,23.541,23.647,23.705)
-            apart=1.-S.hold(t,23.417,23.473,23.703,23.756)
+    elif t>=28.915:
+        var release:=1.-S.edge(t,29.137,29.266)
+        var apart:=1.-S.edge(t,28.934,29.145)
         grasp=iron*Vector3(-.065,0.,0.)
         var x:=-iron.basis.x
         var z:=(grasp-pivot).slide(x).normalized()
         grip=Basis(x,z.cross(x).normalized(),z)
         target=grasp-grip*Vector3(.0,.002,.265+.084*apart)
-        upper_pad=-4.98-1.14*(1.-S.edge(t,24.078,24.135))-15.*release
+        upper_pad=-4.98-15.*release
         lower_pad=-6.17+22.*release
-        # A thicker oxidised handle rests against the lower finger.
-        if t<23.784:lower_pad+=3.9*(1.-release)
     else:
         var slide:=S.edge(t,24.9,25.365)
         var pinch:=S.edge(t,25.365,25.426)
@@ -1849,6 +1883,22 @@ func _turn_after_nudge(t:float,skel:Skeleton3D)->void:
     _joint_local(skel,"ClawLowerL",Vector3.RIGHT,pads.y)
 
 func _crate(t: float, after: bool) -> void:
+    if _box_iron_active and not Beats.box_take(t):
+        # Seeking past the handoff must also release elbow and antenna keys.
+        var prior_rig:=partner.get_meta("sera_crate_rig") as Skeleton3D
+        for channel in range(4,Beats.WELDER.get_track_count()):
+            var bone:=prior_rig.find_bone(Beats.WELDER.track_get_path(channel).get_subname(0))
+            if bone>=0:prior_rig.reset_bone_pose(bone)
+        _box_iron_active=false
+    if _repack_active and (t<S.REPACK_CUT or t>=Beats.WALK_IN):
+        # Clear only channels owned by this insert, before the next take.
+        var previous:=partner.get_meta("sera_crate_rig") as Skeleton3D
+        var body:=previous.find_bone("BodyRoot")
+        if body>=0:previous.reset_bone_pose(body)
+        for track_id in range(2,Beats.REPACK.get_track_count()):
+            var held_bone:=previous.find_bone(Beats.REPACK.track_get_path(track_id).get_subname(0))
+            if held_bone>=0:previous.reset_bone_pose(held_bone)
+        _repack_active=false
     partner.visible = t >= 16.5
     # CRATE is absent from the opening shot. Park the invisible skinned actor
     # at the exact checkpoint pose, so loading a battle or skipping on frame
@@ -1881,14 +1931,18 @@ func _crate(t: float, after: bool) -> void:
     var flinch:=S.hold(Pursuit.scan_clock(S.remap(t,true)),Pursuit.CRATE_RESULT_END+.064,3.43,3.59,4.152)
     partner.position.z+=dock
     var distance := dock+nudge-.15*wariness+.342*S.edge(t,16.46,17.24)+3.13*S.stride(t,25.,27.83,.36)+.32*S.stride(t,34.25,34.93,.12)+-2.701*S.stride(t,48.474,51.736,.27)-.315*S.stride(t,52.756,53.28,.28)+12.46*S.stride(t,54.05,62.87,.16)
-    if S.BACK_CASE_CUT<=t and t<23.04:
+    if S.BACK_CASE_CUT<=t and t<S.BOX_CUT:
         distance=Beats.case_drive(t).x
-    elif 23.04<=t and t<24.077:
-        distance=.522*Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE
-    elif 23.43<=t and t<28.:
+    elif Beats.box_take(t):
+        distance=0.
+    elif S.BOX_END<=t and t<28.:
         distance=.107+.81*S.stride(t,23.43,24.90,.19)
     if t>=Beats.RELEASE and t<35.:
-        if t<Beats.WALK_IN:
+        if t>=S.REPACK_CUT and t<Beats.WALK_IN:
+            # The treads stay planted. Only the upper carriage drops.
+            partner.rotation.y=Beats.REPACK_YAW
+            partner.position=Beats.REPACK_STATION
+        elif t<Beats.WALK_IN:
             var turn_pair:=Beats.LOOK_UP.position_track_interpolate(0,t)
             partner.rotation.y=lerp_angle(partner.rotation.y,1.116,turn_pair.x)
             partner.position=partner.position.lerp(Vector3(-.093,0.,-10.917),turn_pair.z)
@@ -1900,9 +1954,7 @@ func _crate(t: float, after: bool) -> void:
             var start:=B.spent_sample(NodePath("CrateRoot"),Beats.WALK_IN).origin.z
             lane.z+=(-10.917-start)*(1.-S.edge(t,34.81,34.99))
             partner.position=lane
-            var gaze:=Beats.LOOK_UP.position_track_interpolate(0,Beats.WALK_IN).x
-            var hold_yaw:=lerp_angle(B.crate_heading(Beats.WALK_IN-.001),1.116,gaze)
-            partner.rotation.y=lerp_angle(hold_yaw,partner.rotation.y,S.edge(t,Beats.WALK_IN,34.817))
+            partner.rotation.y=lerp_angle(Beats.REPACK_YAW,partner.rotation.y,S.edge(t,Beats.WALK_IN,34.817))
         distance=3.13+Beats.back_root().distance_to(partner.global_position)
     if t>=S.remap(B.RUN_START) and t<62.88:
         var run_d:=S.remap(t,true)
@@ -1919,9 +1971,6 @@ func _crate(t: float, after: bool) -> void:
         partner_treads.seek(phase*partner_treads.current_animation_length,true,true)
     partner.rotation.z = -.069*damaged+sin(t*57.)*.065*tremor
     partner.position.y = .042*CRATE_SCALE*damaged
-    if t>=23.04 and t<24.077:
-        partner.position.y=B.crate(t).y
-        partner.rotation.x=0.
     rescue.pose_crate(partner,S.remap(t,true))
     var rescue_time:=S.remap(t,true)
     # The damaged tread is already tilted; the added landing rock changes
@@ -1963,15 +2012,12 @@ func _crate(t: float, after: bool) -> void:
         starboard.rotation.x=lerpf(starboard.rotation.x,rise.x,wt)
         port.rotation.z=rise.z*wt
         starboard.rotation.z=-rise.z*wt
-    if S.BACK_CASE_CUT<=t and t<23.04:
+    if S.BACK_CASE_CUT<=t and t<S.BOX_CUT:
         var look_at_bin:=Beats.case_drive(t)
         brow.rotation_degrees=Vector3(look_at_bin.y,look_at_bin.z,0.)
     if t>31.148 and t<31.433:
         brow.rotation_degrees.x-=15.*S.hold(t,31.149,31.196,31.319,31.416)
         brow.rotation_degrees.y+=22.*S.hold(t,31.144,31.180,31.315,31.383)
-    if 23.39<t and t<24.43:
-        var intent:=S.hold(t,23.39,23.50,24.325,24.43)
-        brow.rotation_degrees.x=lerpf(brow.rotation_degrees.x,-16.+18.*(S.hold(t,23.565,23.61,23.68,23.75)+S.hold(t,23.885,23.978,24.136,24.243)),intent)
     if t>=16.50 and t<17.696:
         port.rotation_degrees.x+=Beats.prop(NodePath("SalvageReach"),t).x
     if t>=Beats.RELEASE and t<35.:
@@ -1980,7 +2026,11 @@ func _crate(t: float, after: bool) -> void:
         starboard.basis=B.spent_sample(NodePath("CrateRoot/Starboard"),t).basis
     if t>=35. and t<44.68:
         var wt:=1.-S.edge(t,44.06,44.68)
-        brow.basis=brow.basis.slerp(shade_pose("Focus",t),wt)
+        # Last canopy pose matches the incoming rig take through its blend.
+        if t<=39.1:
+            brow.basis=Basis(Beats.FIELD_DIRECTION.rotation_track_interpolate(3,t))
+        else:
+            brow.basis=brow.basis.slerp(shade_pose("Focus",t),wt)
         port.basis=port.basis.slerp(shade_pose("IdleA",t),wt)
         starboard.basis=starboard.basis.slerp(shade_pose("IdleB",t),wt)
         for path in ["IdleA","IdleB"]:
@@ -2022,15 +2072,8 @@ func _crate(t: float, after: bool) -> void:
             sensor_off.emission=Color("30c0d6")*c
             sensor_off.emission_energy_multiplier=.61
             front_material=sensor_off
-        if t>=78.42:
-            # Three uneven dips while the head is still moving. Only the
-            # settled bow is followed by a smooth, non-oscillating fade.
-            var pulse:=.72+.28*S.hold(t,78.58,78.867,79.029,79.187)
-            pulse-=.55*S.hold(t,78.506,78.581,78.609,78.701)
-            pulse-=.82*S.hold(t,78.742,78.797,78.837,78.878)
-            pulse-=.87*S.hold(t,78.941,78.974,79.006,79.045)
-            pulse-=.57*S.hold(t,79.098,79.181,79.214,79.337)
-            var power:=pulse*(1.-S.edge(t,79.561,80.169))
+        if t>=Rescue.R2_SHUTDOWN_START:
+            var power:=Rescue.shutdown_level(t)
             sensor_off.albedo_color=Color("101920").lerp(Color("89faff"),power)
             sensor_off.emission_enabled=true
             sensor_off.emission=Color("30c0d6")
@@ -2070,8 +2113,7 @@ func _crate(t: float, after: bool) -> void:
     # jaws after the plate has caught, and again after putting the pen down.
     # Write the neutral angle outside this cue, including on backwards seeks.
     var release:=S.hold(t,24.311,24.433,24.792,24.935)+S.hold(t,28.7,28.84,29.19,29.27)+S.hold(t,31.16,31.181,31.221,31.227)+S.hold(t,31.309,31.315,31.55,31.73)
-    release+=S.hold(t,23.35,23.43,23.49,23.548)+S.hold(t,23.757,23.778,23.826,23.87)+S.hold(t,24.268,24.294,24.301,24.357)
-    var grasp:=S.hold(t,23.49,23.548,23.757,23.78)+S.hold(t,23.83,23.87,24.264,24.29)+S.hold(t,25.29,25.41,28.7,28.81)+S.hold(t,29.21,29.27,31.16,31.18)+S.hold(t,31.221,31.227,31.309,31.315)
+    var grasp:=S.hold(t,25.29,25.41,28.7,28.81)+S.hold(t,29.21,29.27,31.16,31.18)+S.hold(t,31.221,31.227,31.309,31.315)
     for tip:String in ["ClawUpperAL","ClawUpperBL"]:
         var digit:=skeleton.find_bone(tip)
         if digit<0:continue
@@ -2090,6 +2132,21 @@ func _crate(t: float, after: bool) -> void:
         chase_drive.struggle(skeleton,support_key)
     Rescue.loose_run(skeleton,support_key)
     Rescue.play_lift_performance(skeleton,rescue_time)
+    if Beats.box_take(t):
+        # The keyed left wrist, not the iron pivot or an IK reach, owns
+        # this world-space contact. No procedural gripper pass follows it.
+        var take:Animation=Beats.WELDER
+        var seconds:=Beats.box_seconds(t)
+        for channel in range(4,take.get_track_count()):
+            var joint:=skeleton.find_bone(take.track_get_path(channel).get_subname(0))
+            if joint<0:continue
+            var bind:=skeleton.get_bone_rest(joint).basis.get_rotation_quaternion()
+            skeleton.set_bone_pose_rotation(joint,bind*take.rotation_track_interpolate(channel,seconds))
+        _box_iron_active=true
+        var hand_pose:=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("WristJointL"))
+        claw_world=hand_pose.orthonormalized()*Vector3(0.,.002,.265)
+        return
+    _repack_pose(t,skeleton)
     # Contact on the inner leading edge, measured from R2 skinned vertices.
     # The authored ClawLowerL bone is on the camera-facing work arm.
     var idx := skeleton.find_bone("ClawLowerL")
@@ -2101,13 +2158,9 @@ func _crate(t: float, after: bool) -> void:
     elif 26.147<=t and t<28.:
         _hand_fit(t,skeleton)
         claw_world=skeleton.global_transform*skeleton.get_bone_global_pose(idx)*Vector3(0,-.0155,.1467)
-    elif t>=23.04 and t<24.077:
-        # The off-hand/head perform a fixed take. The working left hand
-        # still makes the existing tool contacts in art.gd.
-        EarlyAct.heap(t,skeleton)
     elif 24.453<=t and t<24.9:
         _seat_palm(t,skeleton)
-    elif t>=23.43 and t<31.415:
+    elif t>=24.9 and t<31.415:
         var weight:=S.hold(t,23.224,23.43,31.328,31.415)
         var wanted:=Beats.jaw_path(t,(bones.LowerLeg_L as Node3D).global_transform)
         var pivot:Vector3=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("ShoulderJointL")).origin
@@ -2124,6 +2177,23 @@ func _crate(t: float, after: bool) -> void:
         claw_world+=shift
         var spin:float=(distance-shift.x)/(Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*CRATE_SCALE)
         partner_treads.seek(fposmod(spin,1.)*partner_treads.current_animation_length,true,true)
+
+# Restoring translation is necessary when the viewer leaves 04Pack midway.
+# All arm/finger rotations have already been reset above by the shared R2 rig.
+func _repack_pose(t:float,rig:Skeleton3D)->void:
+    if t<S.REPACK_CUT or t>=Beats.WALK_IN:return
+    var trunk:=rig.find_bone("BodyRoot")
+    if trunk<0:return
+    var slide:=Beats.repack_slide(t)/(Crate.R2_SCALE*CRATE_SCALE)
+    rig.set_bone_pose_position(trunk,rig.get_bone_rest(trunk).origin+slide)
+    _repack_active=true
+    var clip:Animation=Beats.REPACK
+    var seconds:=Beats.repack_seconds(t)
+    for channel in range(2,clip.get_track_count()):
+        var joint:=rig.find_bone(clip.track_get_path(channel).get_subname(0))
+        if joint<0:continue
+        var rest:=rig.get_bone_rest(joint).basis.get_rotation_quaternion()
+        rig.set_bone_pose_rotation(joint,rest*clip.rotation_track_interpolate(channel,seconds))
 
 # The heavy clamp remains a stable gantry. Do not drag the whole chassis
 # back and forth with the moving splice. The wrist barrel seats on the
@@ -2290,6 +2360,7 @@ func prepare_reunion()->void:
     rig.equipment_handler.restore_grounding_baseline()
     rig.equipment_handler.restore_run_contact_foot_positions()
 
+const FIND_DAMAGE:Animation=preload("res://opening/cinema/clips/D02_FindShinDamage.tres")
 const READABLE_CUES:Animation=preload("res://opening/cinema/clips/D02_ReadableCues.tres")
 
 # Film-only acting accents. Do not change treads, shoulder sockets, the plate
@@ -2303,8 +2374,12 @@ func _shared_attention(t:float)->void:
     if pitch>=0:skel.set_bone_pose_rotation(pitch,skel.get_bone_pose_rotation(pitch)*Quaternion(Vector3.RIGHT,deg_to_rad(key.y)))
     if yaw>=0:skel.set_bone_pose_rotation(yaw,skel.get_bone_pose_rotation(yaw)*Quaternion(Vector3.UP,deg_to_rad(key.z)))
     var face:=bones.Head as Node3D
-    var at:=partner.global_position+Vector3(0.,.873,0.)
-    if t>=26.147:at=Beats.trim_plate(t).origin
+    if t<19.64:
+        # 03A/B: carry the attention from Crate's face down to the shin.
+        # The identity boundary keys leave the approach/departure untouched.
+        face.quaternion=face.quaternion*FIND_DAMAGE.rotation_track_interpolate(0,t-17.176)
+        return
+    var at:=Beats.trim_plate(t).origin
     var look:=at-face.global_position
     if look.length_squared()>.06:
         face.global_basis=face.global_basis.orthonormalized().slerp(Basis.looking_at(look,Vector3.UP),clampf(key.x,0.,.41))
@@ -2490,7 +2565,11 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     _crate(t,after)
     var response_time:=S.remap(t,true)
     var response_live:=route==null and response_time>=RESPONSE_LOOK_IN and response_time<RESPONSE_END
-    if not response_live:_look_after_crate(response_time)
+    if route==null and RESPONSE_APPROACH_LOOK_IN<=response_time and response_time<RESPONSE_LOOK_IN:
+        # 11A2R: the visor catches Crate during the approach.
+        # The final key matches the first authored 11A3 head pose.
+        _play_keys(RESPONSE_APPROACH_LOOK,response_time-RESPONSE_APPROACH_LOOK_IN,1.)
+    elif not response_live:_look_after_crate(response_time)
     # The 11A clip explicitly keys the eyes alongside the chest. The
     # generic posture helper must not pull her gaze away from the load.
     # The sprint track already keys the head across the old 72.03 seam.
@@ -2634,19 +2713,24 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if route==null and t>=70.94 and t<89.15:_relax_plate(t)
     elif is_instance_valid(kneel_hand) and (kneel_hand.mesh in palm_open or kneel_hand.mesh in pickup_grips or kneel_hand.mesh in door_grips):
         _relax_plate(t)
-    if route==null and t>HIT and t<76.645:
-        # A small shoulder-led give after F43: the forearm passes outside
-        # the breastplate. Preserve all arm lengths, elbow and grip keys.
-        var give:=S.hold(t,HIT,76.567,76.59,76.645)
-        var arm:=bones.UpperArm_R as Node3D
-        arm.global_basis=Basis.from_euler(Vector3(-2.6,-3.,5.35)*(PI/180.)*give)*arm.global_basis
+    # The 11A shoulder give is in ArcFlight. Keep the grip in its original local axes.
     # Parent the prop on the final hand, after the private pose track.
     if t>=33.64 and t<34.684:_lower_iron(t)
     if t>=31.16 and t<34.79:_seat_work_helmet(t)
+    if route==null and 34.216<=t and t<S.REPACK_CUT:
+        # 04D: meet Crate’s look before he reaches for his box, without a nod.
+        # Use the edited head pose after collar seating; never move the arm.
+        var answer_weight:=S.hold(t,34.216,S.REPACK_ESTABLISH,34.553,S.REPACK_CUT)
+        var face:=bones.Head as Node3D
+        face.quaternion=face.quaternion.slerp(Beats.LOOK_UP.rotation_track_interpolate(2,t),answer_weight)
     if route==null and t>=Beats.PANEL_TOOL_IN and t<Beats.PANEL_TOOL_OUT:_tack_back_panel(t)
     if route==null and t>Beats.PANEL_TOOL_OUT and t<TrackWork.REACH_OUT:_seat_keeper(t)
     if route==null and t>33.015 and t<33.79:_tack_keeper(t)
     stylus_grip.sample(t,bones.Hand_R,route==null)
+    # 04CW: replay the original held weld mark and the authored outgoing arm.
+    # The final wrist already determines the separate rigid prop transform.
+    if route==null and t>=33.639 and t<=33.796:
+        _play_keys(WELD_TO_RISE,t-33.639,1.)
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if is_instance_valid(repair):
@@ -2672,6 +2756,8 @@ const FLOOR_REACH:={
     "Forearm_R":Quaternion(0.0000000000,0.1839318635,0.0000000000,0.9829389959),
     "Hand_R":Quaternion(0.1164695507,-0.2981429724,0.0581045589,0.9456053469)
 }
+const WELD_TO_RISE:Animation=preload("res://opening/cinema/clips/D04_WeldToRise.tres")
+
 func _lower_iron(t:float)->void:
     var f:=S.hold(t,33.62,34.053,34.091,34.462)
     var tip:=bones.Head as Node3D
