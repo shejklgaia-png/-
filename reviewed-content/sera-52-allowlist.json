@@ -1,8 +1,8 @@
 {
   "base": 587,
   "version": 52,
-  "bytes": 11822856,
-  "sha256": "1649539fcbf4747dd01340d51c4c865ec23c44e9b682d13a1418dccae7339288",
+  "bytes": 11823240,
+  "sha256": "b3ee0223d84c46ef319afadaa8e929c4519a1ff900ce8a6acceb098a1b1a6c28",
   "paths": {
     ".godot/imported/graphite.jpg-3b65684fa03a871d6e1ace260933d80f.ctex": "85870ccde8d905172dd43e4e87e82ff69a3f49d74451a5e201088185bae8ae91",
     ".godot/imported/origin_3_facilities.glb-19a0c049a5fbb53dcc50a54723eb270b.scn": "61907af1b347c1d49883ab1939aa4b2bca51d10d2509c2b39889251352343a29",
@@ -144,7 +144,7 @@
     "scripts/bittaran_battle.gd.remap": "20d94079c2c0a9953aa4996d1910de24abef7477731d726d45611dd61c81f794",
     "scripts/bittaran_battle.gdc": "f9fc815d40535852142f111bcbfe93a53b8337ffd5931c90f03c132597c3feef",
     "scripts/bittaran_dirt_fx.gd.remap": "7279a9dab3e5598c67d20602b5b1850a8765272853928ba78e72ff6650ff719a",
-    "scripts/bittaran_dirt_fx.gdc": "c033ce269b39bfd5be3e69a3ff3e0177ae884b4f57bf34d54cf1ea5f01492021",
+    "scripts/bittaran_dirt_fx.gdc": "39d497ef9e4533d0981e5b035a6db7db50b0440a4fbc44c0cfbd5b7293e11866",
     "scripts/bittaran_r5_pose_controller.gd.remap": "08e89ad6754a8853e101d0ded7a310dc196e58586bd4dd762fe657e1a579e0a5",
     "scripts/bittaran_r5_pose_controller.gdc": "002e85cfc5969bb6ed28d4eda1f05701b62ec7229f90eb200946cb8b0759a6d8",
     "scripts/bittaran_r5_timing.gd.remap": "466e9d68edd512542dbd6cd2f7aa61ecd78ec5cce9326321ae6917dbc7ae6a8a",

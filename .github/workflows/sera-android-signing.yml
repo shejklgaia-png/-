@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' &&
-      github.event.before == 'ccbe66fe411453c735a2a150f587154f010a0281' && github.event.after == github.sha))
+      github.event.before == 'e4b46b64ae2e8ab725550da735a7069c3e603910' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: sera-android-signing
@@ -152,7 +152,7 @@ jobs:
           set -euo pipefail
           [[ "$SERA_UPDATE_VERSION" =~ ^[1-9][0-9]{0,7}$ ]]
           if [[ "$SERA_SIGN_EVENT" == push ]]; then
-            grep -Fxq 'v587 update=52 sha256=1649539fcbf4747dd01340d51c4c865ec23c44e9b682d13a1418dccae7339288' reviewed-content/dispatch-v587-52.txt
+            grep -Fxq 'v587 update=52 sha256=b3ee0223d84c46ef319afadaa8e929c4519a1ff900ce8a6acceb098a1b1a6c28' reviewed-content/dispatch-v587-52.txt
           fi
           test -n "$SERA_RELEASE_KEY"
           umask 077
@@ -771,7 +771,7 @@ jobs:
             fingerprint="$(openssl pkey -pubin -in "$tmp/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
             [[ "$fingerprint" == "a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753" ]]
             payload=reviewed-content/sera-52.pck
-            sha=1649539fcbf4747dd01340d51c4c865ec23c44e9b682d13a1418dccae7339288
+            sha=b3ee0223d84c46ef319afadaa8e929c4519a1ff900ce8a6acceb098a1b1a6c28
             printf '%s  %s\n' "$sha" "$payload" | sha256sum --check --strict
             python3 tools/verify_reviewed_content_587_9.py "$payload" reviewed-content/sera-52-allowlist.json
             mkdir -m 700 signed-output
