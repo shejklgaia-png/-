@@ -96,6 +96,16 @@ var _view_title_rain_offset := 0.
 var _view_title_canvas: CanvasLayer
 var _view_title_logo: TextureRect
 var _view_title_taps := 0
+var _view_title_prompt:Label
+const TITLE_REVEAL_SECONDS := 1.6
+const TITLE_PROMPT_DELAY := .50
+const TITLE_PROMPT_FADE := .48
+
+func _title_opacity(fade:float)->void:
+    var wait:=_view_title_wait_seconds
+    var hint:=TITLE_REVEAL_SECONDS+TITLE_PROMPT_DELAY
+    _view_title_logo.modulate.a=smoothstep(0.,TITLE_REVEAL_SECONDS,wait)*fade
+    _view_title_prompt.modulate.a=smoothstep(hint,hint+TITLE_PROMPT_FADE,wait)*fade
 
 func _show_view_title() -> void:
     var logo_texture: Texture2D
@@ -129,6 +139,26 @@ func _show_view_title() -> void:
     _view_title_logo.offset_right = 245.
     _view_title_logo.offset_top = -62.
     _view_title_logo.offset_bottom = 62.
+    _view_title_prompt=Label.new()
+    _view_title_prompt.name="OpeningStartPrompt"
+    _view_title_prompt.text="- Tap to Start -"
+    _view_title_prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    _view_title_prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+    _view_title_prompt.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    _view_title_prompt.add_theme_font_size_override("font_size",31)
+    _view_title_prompt.add_theme_color_override("font_color",Color("f4e6d2"))
+    _view_title_prompt.add_theme_color_override("font_shadow_color",Color(.015,.028,.04,.82))
+    _view_title_prompt.add_theme_constant_override("shadow_offset_x",1)
+    _view_title_prompt.add_theme_constant_override("shadow_offset_y",2)
+    _view_title_prompt.add_theme_constant_override("shadow_outline_size",2)
+    _view_title_canvas.add_child(_view_title_prompt)
+    _view_title_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _view_title_prompt.offset_left=-245.
+    _view_title_prompt.offset_right=245.
+    _view_title_prompt.offset_top=86.
+    _view_title_prompt.offset_bottom=137.
+    _view_title_wait_seconds=0.
+    _title_opacity(1.)
     _sample(0.,false,false)
     set_process(true)
     _title_clear_pointer()
@@ -210,7 +240,6 @@ func _unhandled_input(event: InputEvent) -> void:
     _view_title_rain_offset = _view_title_wait_seconds
     set_process_input(false)
     set_process_unhandled_input(false)
-    cast.player.show()
     play()
 
 func _title_rain_shader(seconds: float) -> void:
@@ -219,28 +248,29 @@ func _title_rain_shader(seconds: float) -> void:
         material.set_shader_parameter("weather_time",seconds)
 
 func _title_camera_and_rain(seconds: float, cut: String, after: bool) -> void:
-    if after or cut != "01A" or not (_view_title_waiting or _view_title_started):
+    if after or cut != "01A":
         return
     var fixed: Dictionary = B.camera(0.,false,battle_camera,cut_offsets)
     var framed: Transform3D = fixed.transform
     framed.origin += VIEW_TITLE_CAMERA_ADVANCE
+    # Stage the preloaded rig below frame, including the extra vertical field
+    # on a tall handset. It walks in with no visibility change on release.
+    var entry:=Beats.ARRIVAL.position_track_interpolate(9,Beats.pace_time(seconds))
+    var aspect:=float(battle_camera.get("view_height_factor",1.))
+    framed.origin.z-=lerpf(entry.x,entry.y,clampf((aspect-1.)/.3125,0.,1.28))
     var join := smoothstep(VIEW_TITLE_CAMERA_LOCK_END,VIEW_TITLE_CAMERA_JOIN,seconds)
     if join < 1.:
         camera.global_transform = framed.interpolate_with(camera.global_transform,join) if join > 0. else framed
-    if _view_title_waiting:
-        cast.player.hide()
-        var opening_shadow := art.shadows[0] as Node3D
-        if is_instance_valid(opening_shadow):
-            opening_shadow.hide()
-        return
+    if _view_title_waiting or not _view_title_started:return
     _title_rain_shader(seconds + _view_title_rain_offset)
     if is_instance_valid(_view_title_logo):
         var blend := smoothstep(0.,VIEW_TITLE_FADE_SECONDS,Beats.pace_time(seconds))
-        _view_title_logo.modulate.a = 1. - blend
+        _title_opacity(1.-blend)
         if blend >= 1.:
             _view_title_canvas.queue_free()
             _view_title_canvas = null
             _view_title_logo = null
+            _view_title_prompt = null
 
 
 func _ready() -> void:
@@ -446,6 +476,7 @@ func skip() -> void:
 func _process(delta: float) -> void:
     if _view_title_waiting:
         _view_title_wait_seconds += clampf(delta,0.,.12)
+        _title_opacity(1.)
         _title_rain_shader(_view_title_wait_seconds)
         return
     if not configured or not playing: return
@@ -532,9 +563,19 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
+        camera.global_position+=Beats.shake(seconds)*.57
     HeadCues.apply(cut,seconds,cast)
     if state==null:
         OpeningActs.play(cast,Beats.home_take_time(seconds),true)
+    if seconds<=17.4:
+        Beats.arrival_pose(cast,Beats.pace_time(seconds))
+    if state==null and seconds>=47.0 and seconds<=94.267:
+        ChoiceTake.play(cast,seconds)
+    if cut=="13Home":
+        # Hold both silhouettes for 2.17 seconds, then increase the
+        # visible field by the same ratio on narrow and wide phones.
+        var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
+        camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
     _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
@@ -542,6 +583,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         if announce:cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
     if announce:timeline_sampled.emit(playhead)
 
+const ChoiceTake = preload("res://opening/cinema/choice_take.gd")
 const OpeningActs = preload("res://opening/cinema/opening_acts.gd")
 var _ellipsis:ColorRect
 

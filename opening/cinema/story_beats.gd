@@ -7,7 +7,7 @@ const S=preload("res://opening/cinema/score.gd")
 const LOOK_UP:Animation=preload("res://opening/cinema/clips/R2_LookUp.tres")
 const RELEASE:=34.105
 const WALK_IN:=34.68
-const REPACK:Animation=preload("res://opening/cinema/clips/R2_Rehang.tres")
+const REPACK:Animation=preload("res://opening/cinema/clips/R2_CarrierHoist.res")
 const REPACK_SEC:=3.80
 const REPACK_YAW:=1.116
 const REPACK_STATION:=Vector3(-.093,0.,-10.917)
@@ -21,7 +21,7 @@ static func repack_slide(t:float)->Vector3:
     return REPACK.position_track_interpolate(0,repack_seconds(t))
 
 static func repack_case(t:float)->Transform3D:
-    var mounted:=case_mount()
+    var mounted:=Transform3D(Basis(Vector3.UP,PI),Vector3(0.,CASE_WALL.y,CASE_WALL.z))
     if t<WALK_IN:
         mounted.origin+=REPACK.position_track_interpolate(1,repack_seconds(t))
     return mounted
@@ -44,7 +44,7 @@ const SHIN_LOCK:=28.69
 const GET_A:=29.27
 const GET_B:=32.88
 const LOCK_B:=32.35
-const PANEL_TOOL_IN:=S.BACK_SERVICE_CUT
+const PANEL_TOOL_IN:=32.360
 const PANEL_WELD:=32.367
 const PANEL_END:=32.382
 const PANEL_TOOL_OUT:=32.392
@@ -291,15 +291,31 @@ static func kit_axis(t:float,first:bool)->Vector3:
     var dir:=B_REST.normalized().slerp(B_SLIDE.normalized(),S.hold(t,32.975,33.135,33.60,33.84))
     return dir
 
-# Vibration belongs to the yard, not to one camera cut.
+# The crane, scrap plate and lens use one authored contact clock (Blender).
+const ARRIVAL:Animation=preload("res://opening/cinema/clips/D02_Arrival.res")
+static func arrival_pose(cast,wall:float)->void:
+    var f:=wall*30.
+    if f>=266. and f<=408.:
+        cast.bones.Head.global_basis=Basis(ARRIVAL.rotation_track_interpolate(2,wall))
+    if f>=374. and f<=420.:
+        cast.bones.Thigh_R.quaternion=ARRIVAL.rotation_track_interpolate(3,wall)
+        cast.bones.LowerLeg_R.quaternion=ARRIVAL.rotation_track_interpolate(4,wall)
+        cast.bones.Foot_R.quaternion=ARRIVAL.rotation_track_interpolate(5,wall)
+    elif f>=772. and f<=795.:
+        cast.bones.Thigh_L.quaternion=ARRIVAL.rotation_track_interpolate(6,wall)
+        cast.bones.LowerLeg_L.quaternion=ARRIVAL.rotation_track_interpolate(7,wall)
+        cast.bones.Foot_L.quaternion=ARRIVAL.rotation_track_interpolate(8,wall)
+
 static func approach_level(t:float)->float:
-    var arrived:=S.edge(t,4.91,5.30)
-    var gain:=.20+.38*S.edge(t,5.10,7.7)+.42*S.edge(t,7.70,11.18)
-    return arrived*gain*(1.-S.edge(t,12.20,15.45))
+    if t<4.91 or t>14.68:return 0.
+    var wall:=pace_time(t)
+    var rise:=.11*smoothstep(6.45,6.76,wall)+.89*smoothstep(6.45,17.04,wall)
+    return rise*(1.-smoothstep(17.04,21.21,wall))
 
 # Contact accents are keyed in Blender, independently of the audio envelope.
 static func shake(t:float)->Vector3:
-    if t<4.91 or (t>14.5 and t<38.95) or t>44.55:return Vector3.ZERO
+    if t<4.91 or (t>14.68 and t<38.95) or t>44.55:return Vector3.ZERO
+    if t<14.69:return ARRIVAL.position_track_interpolate(0,pace_time(t))
     return FIELD_DIRECTION.position_track_interpolate(0,pace_time(t))
 
 # Contact hull of the actual laminate corners and the bent wire tip
@@ -329,22 +345,12 @@ static func seal_pose(t:float)->Transform3D:
     var z:=0.
     var height:=.3835
     if now<release:
-        # Alternating taps land on opposite edges. Stronger ground pulses
-        # shift the point of rest a few millimetres rather than recenter it.
-        var rocking:=Vector3.ZERO
-        var taps:=[[.10,.101,.041,-.035,.000,.000],[.395,.117,-.064,.051,.002,.001],
-            [.853,.141,.082,.064,.004,.002],[1.176,.097,-.049,-.071,.002,.001],
-            [1.524,.145,.070,.055,.005,.002],[1.817,.160,-.043,.103,.009,.003],
-            [2.080,.139,.056,-.063,.002,.002]]
-        for tap:Array in taps:
-            var dt:=now-float(tap[0])
-            var duration:=float(tap[1])
-            if dt>0. and dt<duration:
-                var u:=dt/duration
-                var wave:=sin(PI*u)*(1.-.52*u)
-                rocking+=Vector3(float(tap[2]),float(tap[3])*.11,float(tap[3]))*wave
-                height+=float(tap[5])*sin(PI*u)*sin(PI*u)
-            x+=float(tap[4])*S.edge(now,tap[0],float(tap[0])+duration)
+        # The loose plate rocks on the same impacts as the crane vibration.
+        # Its support point and the existing fall remain tied to this tabletop.
+        var rocking:=ARRIVAL.position_track_interpolate(1,pace_time(t))
+        var creep:=S.edge(now,.395,2.219)
+        x+=.024*creep
+        z+=.011*creep
         var slip:=S.edge(now,1.815,2.194)
         var shove:=pow(clampf(inverse_lerp(2.25,release,now),0.,1.),2.)
         x+=.144*slip+.160*shove
@@ -408,19 +414,28 @@ const DWELL := [
     [29.27,29.32,.22], [29.32,29.77,1.03], [29.77,30.25,1.02],
     [30.25,30.38,.38],[30.38,31.05,.94], [31.05,31.16,.37],[31.16,31.338,3.25],[31.338,31.345,.10],[31.345,S.REAR_DAMAGE_VIEW,.43],
     [S.REAR_DAMAGE_VIEW,S.REAR_VIEW_END,1.38],[31.431,31.55,3.71],
-    [31.55,31.93,1.19], [31.93,LOCK_B,1.00], [LOCK_B,PANEL_TOOL_IN,.04],
-    # In order: close the rear plate, tack its edge, then seat the keeper.
-    # Only reaching between the tool/stance marks is elided.
-    [PANEL_TOOL_IN,PANEL_WELD,.35], [PANEL_WELD,PANEL_END,1.75], [PANEL_END,PANEL_TOOL_OUT,.35],
-    [PANEL_TOOL_OUT,32.495,0.],
-    # Find and seat the keeper, then take the pressure off before lifting the tool.
-    [32.495,32.53,.47], [32.53,32.574,.55], [32.574,32.654,1.66],
-    [32.654,32.704,.86], [32.704,S.TRACK_PRESS_OUT,.46],
-    # Cut from seated fastener directly to the welder already at the track.
-    [S.TRACK_PRESS_OUT,33.075,0.], [33.075,33.15,.67],
-    [33.15,33.57,2.75], [33.57,33.635,.64],
-    # Do not show the setting-down action; next view opens on the floor tool.
-    [33.635,34.237,0.], [34.237,34.38,.44],[34.38,S.REPACK_CUT,1.15866666666667],[S.REPACK_CUT,WALK_IN,REPACK_SEC],
+    # Single 12.74-second workbench take. Every movement is visible, including
+    # both trips to the stand, the tread pivot and the cold push on the keeper.
+    [31.55,31.93,1.19],
+    [31.93,32.35,1.0],
+    [32.35,32.355,0.45],
+    [32.355,32.36,0.53],
+    [32.36,32.367,1.11],
+    [32.367,32.382,1.36],
+    [32.382,32.392,0.42],
+    [32.392,32.495,1.4],
+    [32.495,32.53,0.31],
+    [32.53,32.574,0.19],
+    [32.574,32.654,0.5],
+    [32.654,32.704,0.24],
+    [32.704,32.726,0.1],
+    [32.726,33.075,0.31],
+    [33.075,33.15,0.21],
+    [33.15,33.57,1.54],
+    [33.57,33.635,0.35],
+    [33.635,34.083,1.15],
+    [34.083,34.237,0.38],
+    [34.237,34.38,.44],[34.38,S.REPACK_CUT,1.15866666666667],[S.REPACK_CUT,WALK_IN,REPACK_SEC],
     [WALK_IN,35.,WALK_SEC],
     [36.30,38.94,3.55], [39.45,41.88,3.55],
     [42.25,43.82,2.31], [44.55,47.58,2.12],
@@ -506,21 +521,41 @@ const HOME_TRIMS:=[
 ]
 
 static func home_take_time(t:float)->float:
-    var v:=pace_time(t)
+    var v:=performance_time(t)
     if t<94.158 or t>=94.602:return v
     for r:Array in HOME_TRIMS:
         if t<=r[0]:break
         v-=float(r[2])*clampf(inverse_lerp(r[0],r[1],t),0.,1.)
     return v
 
+# Existing actor clips use their original projection seconds. Only the
+# screening clock has the extended door hold. Absolute and cut-preview
+# seeking use the same inverse. The retreat and the amber flare keep pace.
+const DOOR_SETTLE:=71.247
+const DOOR_PRESS:=71.265
+const DECISION_TIME:=3.0
+
 static func pace_time(authored:float)->float:
+    var take:=performance_time(authored)
+    if authored<DOOR_SETTLE:return take
+    if authored>=DOOR_PRESS:return take+DECISION_TIME
+    return take+DECISION_TIME*inverse_lerp(DOOR_SETTLE,DOOR_PRESS,authored)
+
+static func performance_time(authored:float)->float:
     var elapsed:=original_pace_time(authored)
     if authored<=PAIR_FROM:return elapsed
     if authored>=PAIR_TO:return elapsed-PAIR_TRIM
     var span:=pair_clock()
     return elapsed-PAIR_TRIM*inverse_lerp(span.x,span.y,elapsed)
 
+static var _decision_clock:=Vector2(-1.,-1.)
+
 static func pace_source(elapsed:float)->float:
+    if _decision_clock.x<0.:
+        _decision_clock=Vector2(performance_time(DOOR_SETTLE),performance_time(DOOR_PRESS)+DECISION_TIME)
+    if elapsed>=_decision_clock.y:elapsed-=DECISION_TIME
+    elif elapsed>_decision_clock.x:
+        return lerpf(DOOR_SETTLE,DOOR_PRESS,inverse_lerp(_decision_clock.x,_decision_clock.y,elapsed))
     var span:=pair_clock()
     if elapsed<=span.x:return original_pace_source(elapsed)
     if elapsed>=span.y-PAIR_TRIM:return original_pace_source(elapsed+PAIR_TRIM)

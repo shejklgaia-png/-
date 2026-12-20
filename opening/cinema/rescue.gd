@@ -63,10 +63,24 @@ const OPEN_CLIP:Animation=preload("res://opening/cinema/clips/D02_Breakout.tres"
 # on which D02's opened palm meets the *flat end* of the sliding panel.
 const PALM_EXIT:Animation=preload("res://opening/cinema/clips/D02_PalmExit.tres")
 static func door_x(display:float)->float:
-    if display<=71.265:return .68
+    # The panel is ajar on entry; it settles on its rail once both feet are inside.
+    if display<62.88:return .68
+    if display<64.55:return lerpf(.68,.450,S.edge(display,62.88,64.55))
+    if display<=71.265:return .450
     if display>=71.954:return 1.60
-    var track:=PALM_EXIT.find_track(NodePath("DoorPanel"),Animation.TYPE_POSITION_3D)
-    return PALM_EXIT.position_track_interpolate(track,display-70.94).x
+    # Long contact at low speed, followed by a short inertial coast to the stop.
+    # Single rigid leaf and same track; no rotation, scaling or camera movement.
+    var keys:=[Vector2(71.265,.450),Vector2(71.282,.465),Vector2(71.302,.523),Vector2(71.330,.677),Vector2(71.353,.806),Vector2(71.374,.912),Vector2(71.401,1.028),Vector2(71.4322,1.155),Vector2(71.48,1.263),Vector2(71.56,1.39),Vector2(71.69,1.52),Vector2(71.83,1.584),Vector2(71.954,1.60)]
+    for i in range(keys.size()-1):
+        var a:Vector2=keys[i]
+        var b:Vector2=keys[i+1]
+        if display>b.x:continue
+        var dt:=b.x-a.x
+        var m0:float=0. if i==0 else (b.y-keys[i-1].y)/(b.x-keys[i-1].x)
+        var m1:float=0. if i==keys.size()-2 else (keys[i+2].y-a.y)/(keys[i+2].x-a.x)
+        var u:float=(display-a.x)/dt
+        return (2.*u*u*u-3.*u*u+1.)*a.y+(u*u*u-2.*u*u+u)*dt*m0+(-2.*u*u*u+3.*u*u)*b.y+(u*u*u-u*u)*dt*m1
+    return 1.60
 
 func bind(actor:Node3D)->void:
     # Do not substitute an animated stand-in on an older, conveyor-only load.
@@ -325,6 +339,10 @@ func _hatch(a)->void:
         a._box(fixed,Vector3(x,1.19,0.),Vector3(.047,2.31,.141),0)
     a._box(fixed,Vector3(-.047,1.20,0),Vector3(.094,2.36,.18),3)
     a._box(fixed,Vector3(-.015,1.20,0),Vector3(.03,2.31,.184),2)
+    var pocket:Node3D=a._node("SlidingDoorPocketReturn",pod)
+    pocket.global_position=sill+Vector3(1.445,0.,.145)
+    a._box(pocket,Vector3(.29,1.167,.0),Vector3(.58,2.32,.067),1)
+    a._box(pocket,Vector3(.022,1.169,-.052),Vector3(.044,2.333,.079),0)
     var track:Node3D=a._node("HatchTrack",pod)
     track.global_position=sill
     a._box(track,Vector3(1.185,2.39,0),Vector3(3.69,.118,.248),0)

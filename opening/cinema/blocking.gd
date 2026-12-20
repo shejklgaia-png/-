@@ -901,13 +901,15 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     var eye := (key[4] as Vector3).lerp(key[6],u)
     var aim := (key[5] as Vector3).lerp(key[7],u)
     var fov := float(key[8])
-    if key[2]=="04CP":
-        # Keep the matched repair view on both adjoining boundaries.
-        # Rake gently around the gauntlet only while the torch is at the seam.
-        var reveal:=S.edge(d,32.355,32.366)*(1.-S.edge(d,32.388,32.484))
-        eye=eye.lerp(Vector3(-1.40,1.83,-9.06),reveal)
-        aim=aim.lerp(Vector3(-.61,.73,-10.46),reveal)
-        fov=lerpf(fov,56.,reveal)
+    # The entire repair is one stationary take. Retain cue IDs for direct seeking.
+    if d>=31.55 and d<34.237:
+        eye=Vector3(-1.24,2.20,-7.42)
+        aim=Vector3(-.935,.713,-10.586)
+        fov=43.5
+    if key[2]=="04BT":
+        eye=Vector3(1.41,1.64,-13.63)
+        aim=Vector3(.056,.838,-11.015)
+        fov=54.6
     if key[2]=="05B":
         aim.x+=.011
         fov=44.8
@@ -952,15 +954,24 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         eye=center+Vector3(1.23,.984,2.938).lerp(Vector3(1.975,1.308,2.294),walk_on)
         aim=center+Vector3(-.034+.071*walk_on,.924+.123*walk_on,-.068+.225*walk_on)
         fov=47.
+    if key[2]=="03Box":
+        var insert:=S.edge(Beats.pace_time(t),36.35,37.68)
+        eye=Vector3(-2.682,1.728,-11.52).lerp(Vector3(-1.628,1.207,-11.133),insert)
+        aim=Vector3(-.964,.564,-12.215).lerp(Vector3(-.828,.766,-12.041),insert)
+        fov=lerpf(49.,39.,insert)
     if key[2]=="03F":
-        eye=Vector3(-2.116,.663,-12.215)
-        aim=Vector3(-1.232,.385,-11.456)
-        fov=46.3
+        eye=Vector3(-1.584,.659,-12.619)
+        aim=Vector3(-1.187,.440,-11.565)
+        fov=46.
     if key[2]=="03FS":
-        # Match the splice on the first frame, then frame the same lead
-        # seating in the aperture rather than let it enter from off-screen.
-        aim=Vector3(-1.305,.423,-11.411).lerp(Vector3(-1.369,.433,-11.356),S.edge(t,24.679,24.801))
-        fov=42.7
+        eye=Vector3(-1.204,.587,-11.773)
+        aim=Vector3(-1.291,.432,-11.423).lerp(Vector3(-1.369,.437,-11.35),S.edge(t,24.679,24.762))
+        fov=46.4
+    if key[2]=="04BX":
+        var lift:=S.edge(t,31.307,31.378)
+        eye=Vector3(.375,1.726,-12.776).lerp(Vector3(.898,1.534,-12.98),lift)
+        aim=Vector3(-.983,.464,-11.771).lerp(Vector3(-.384,.636,-11.274),lift)
+        fov=lerpf(58.6,44.,lift)
     if key[2] == "04B":
         # Start on the exposed surface. Keep the resting tool below frame
         # until the latch seats and R2 deliberately opens the clamp.

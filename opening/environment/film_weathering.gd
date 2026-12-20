@@ -1,6 +1,7 @@
 extends RefCounted
 ## Opening-only patina on existing opaque landscape batches. Never on a
 ## cast rig, machine, held prop, shared material or legacy alpha pass.
+const Mill=preload("res://opening/cinema/foundry/foundry.gd")
 const METAL := preload("res://opening/environment/exposed_metal.gdshader")
 enum Surface { POD = 1, DOOR = 2, ROOF = 3, POST = 4, SCRAP = 5, HEAP_SHEET = 6 }
 
@@ -78,6 +79,7 @@ func _apply(piece: MeshInstance3D, family: int, amount: float, seed: float, map:
     if not is_instance_valid(paint):
         paint = ShaderMaterial.new()
         paint.shader=METAL
+        paint.set_shader_parameter("mill_patina",Mill.mask())
         paint.set_shader_parameter("surface_paint",tint)
         paint.set_shader_parameter("surface_roughness",native.get_shader_parameter("source_roughness"))
         paint.set_shader_parameter("surface_metallic",native.get_shader_parameter("source_metallic"))

@@ -57,6 +57,7 @@ var flap:Node3D
 var patch_amber:Node3D
 const Aperture = preload("res://opening/cinema/d02_aperture.gd")
 var shin_edit:=Aperture.new()
+var bench=preload("res://opening/cinema/bench_service.gd").new()
 var sleeve_parts:Array[MeshInstance3D]=[]
 var flash_mark:Node3D
 var scar_shin:Node3D
@@ -66,7 +67,6 @@ var lead_stripes:Array[MeshInstance3D]=[]
 var harness:Array[MeshInstance3D]=[]
 var offcut:Node3D
 var case_hooks:Node3D
-var case_return_grips:Node3D
 var bad_air:Array[MeshInstance3D]=[]
 var spindle: Node3D
 var bent: Node3D
@@ -113,6 +113,10 @@ var shard: Node3D
 var hub_paint: Node3D
 var rig_shade: MeshInstance3D
 var work_shade: MeshInstance3D
+const Mill=preload("res://opening/cinema/foundry/foundry.gd")
+var _stamped:Mesh=Mill.piece("Pressing")
+var _rail_stock:Mesh=Mill.piece("Channel")
+var _sleeve:Mesh=Mill.piece("Boss")
 var _unit: BoxMesh
 var _disc: CylinderMesh
 var _owned_env := false
@@ -152,12 +156,14 @@ func _mesh(node: Node3D,shape: Mesh,p: Vector3,size: Vector3,material: Material)
     return mesh
 
 func _box(node: Node3D,p: Vector3,size: Vector3,color: int,angle: Vector3=Vector3.ZERO) -> MeshInstance3D:
-    var m := _mesh(node,_unit,p,size,mats[color])
+    var dim:=size.abs()
+    var shape:=_stamped if dim[dim.max_axis_index()]<dim[dim.min_axis_index()]*5.5 else _rail_stock
+    var m := _mesh(node,shape,p,size,mats[color])
     m.rotation = angle
     return m
 
 func _disc_at(node: Node3D,p: Vector3,size: Vector3,color: int) -> MeshInstance3D:
-    return _mesh(node,_disc,p,size,mats[color])
+    return _mesh(node,_sleeve,p,size,mats[color])
 
 func _bar(mesh: MeshInstance3D,a: Vector3,b: Vector3,r: float) -> void:
     var delta := b-a
@@ -283,74 +289,23 @@ func _pipe(root:Node3D,p:Vector3,q:Vector3,width:float,tone:int)->void:
     var sleeve:=_disc_at(root,(p+q)*.5,Vector3(width,arm.length(),width),tone)
     sleeve.quaternion=Quaternion(Vector3.UP,arm.normalized())
 
+const FIELD_TOOLS:MeshLibrary=preload("res://opening/cinema/clips/FieldTools.res")
+
+func _toolset(parent:Node3D,part_id:int)->void:
+    for k:int in FIELD_TOOLS.get_item_list():
+        if (k>>5)==part_id:
+            _mesh(parent,FIELD_TOOLS.get_item_mesh(k),Vector3.ZERO,Vector3.ONE,mats[k%32])
+
 func _salvage_bin()->void:
     supply=_node("CarrierBox")
-    _box(supply,Vector3(0,.026,0),Vector3(.602,.044,.373),0)
+    _toolset(supply,1)
     for side:float in [-1.,1.]:
-        _box(supply,Vector3(.288*side,.183,0.),Vector3(.022,.311,.36),1)
-        _box(supply,Vector3(.302*side,.17,.055),Vector3(.012,.181,.182),8)
-        _box(supply,Vector3(.308*side,.147,-.096),Vector3(.008,.156,.148),2)
-        _box(supply,Vector3(.314*side,.247,.032),Vector3(.011,.033,.252),10,Vector3(-.073,0,0))
-        _box(supply,Vector3(.291*side,.343,0.),Vector3(.034,.023,.374),0)
-        _box(supply,Vector3(0,.18,.176*side),Vector3(.562,.29,.021),1)
-        _box(supply,Vector3(-.119,.178,.188*side),Vector3(.322,.261,.009),13,Vector3(0.,0.,.028))
-        _box(supply,Vector3(.145,.13,.191*side),Vector3(.225,.196,.012),2)
-        _box(supply,Vector3(.002,.209,.194*side),Vector3(.112,.125,.012),14,Vector3(0.,0.,.155))
-        for h:float in [.049,.322]:
-            _box(supply,Vector3(0,h,.193*side),Vector3(.604,.026,.027),0)
-        for j:float in [-.254,.058,.242]:
-            _box(supply,Vector3(j,.181,.201*side),Vector3(.021,.308,.019),8 if j>0 else 2)
-            for y:float in [.081,.219,.292]:
-                var stud:=_disc_at(supply,Vector3(j,y,.215*side),Vector3(.016,.011,.016),10)
-                stud.rotation.x=PI/2
-        for j in 6:
-            _box(supply,Vector3(-.207+.015*j,.102+.016*(j%3),.197*side),Vector3(.022,.013,.004),12,Vector3(0,0,.164))
-        _box(supply,Vector3(side*.226,.009,0.),Vector3(.058,.018,.352),1)
-    for side:float in [-1.,1.]:
-        var beyond:=Vector3(.343*side,.396418,.193)
-        _pipe(supply,Vector3(side*.296,.347,.165),beyond,.029,10)
-        _pipe(supply,Vector3(.301*side,.165,.157),Vector3(.343*side,.165,.193),.024,2)
         var ear:=_node("SideGrip",supply)
         case_handles.append(ear)
-        ear.position=beyond
-        _pipe(ear,Vector3.ZERO,Vector3(side*.211,0.,0.),.034,4)
-        _pipe(ear,Vector3(side*.006,0.,0.),Vector3(side*.184,0.,0.),.095,2)
-        _pipe(ear,Vector3(side*.211,0.,0.),Vector3(side*.211,-.248418,-.003),.024,13)
-        _pipe(ear,Vector3(side*.211,-.248418,-.003),Vector3(0.,-.231418,0.),.024,2)
-        _batch_practicals(ear)
+        ear.position=Vector3(.329*side,.267,.155)
+        _toolset(ear,2 if side<0. else 3)
     flap=_node("ServiceLip")
-    _box(flap,Vector3(.073,.338,.148),Vector3(.312,.026,.292),1)
-    _box(flap,Vector3(-.077,.340,.148),Vector3(.014,.035,.292),8)
-    _box(flap,Vector3(-.011,.354,.069),Vector3(.136,.025,.023),2)
-    _box(flap,Vector3(.125,.314,-.078),Vector3(.042,.043,.245),8)
-    _batch_practicals(flap)
-    # Lip for the distinct second facing: still visible after removing the first.
-    for j:float in [-.053,.053]:
-        _box(supply,Vector3(.172+.49*j,.354,.101-.81*j),Vector3(.031,.152,.029),2,Vector3(0.,1.08,0.))
-        _box(supply,Vector3(.171+.49*j,.424,.102-.81*j),Vector3(.035,.017,.04),3,Vector3(0.,1.08,0.))
-    for j in 4:
-        var mount:=Vector3(-.222+.097*j,.149,-.103)
-        var p:=mount+Vector3(-.104+.032*j,.272+.056*((j+1)%3),-.031)
-        _pipe(supply,mount,p,.035+.01*(j%2),2 if j<2 else 9)
-        _pipe(supply,p,p+(p-mount).normalized()*.004,.027+.009*(j%2),0)
-    _box(supply,Vector3(-.196,.245,.036),Vector3(.068,.319,.152),2,Vector3(.13,.11,.18))
-    _box(supply,Vector3(-.196,.347,.04),Vector3(.072,.038,.157),8,Vector3(.13,.11,.18))
-    _box(supply,Vector3(.16,.298,-.084),Vector3(.179,.222,.105),12,Vector3(-.15,.03,-.18))
-    _box(supply,Vector3(.149,.315,-.082),Vector3(.191,.04,.121),8,Vector3(-.15,.03,-.18))
-    # The old iron rides the bin before its first close-up. This low
-    # ceramic shoe leaves the grip above the rim and clears the first blank.
-    _box(supply,Vector3(.053,.136,.134),Vector3(.054,.181,.049),0)
-    _box(supply,Vector3(.053,.224,.134),Vector3(.054,.017,.052),8)
-    _box(supply,Vector3(.077,.247,.134),Vector3(.009,.031,.049),2)
-    _box(supply,Vector3(.053,.247,.111),Vector3(.042,.031,.009),2)
-    # Crooked loop and bright cut end, not another usable plate.
-    var p:=Vector3(-.082,.227,-.105)
-    for j in 8:
-        var a:=PI*(j/7.)
-        var q:=Vector3(-.173+.073*cos(a),.351+.092*sin(a),-.09+.023*sin(a))
-        _pipe(supply,p,q,.024,0 if j!=5 else 10)
-        p=q
-    _pipe(supply,p,Vector3(-.229,.281,-.09),.021,8)
+    _toolset(flap,4)
     # Two passive, open steel hooks on the chassis mate with the same
     # welded crossbars on the carrier. No cable or active latch is added.
     case_hooks=_node("Carrier_OpenHooks")
@@ -370,25 +325,6 @@ func _salvage_bin()->void:
         # the free forward exit for the staged case, rather than enclosing it.
         _pipe(case_hooks,cradle+Vector3(.0,-.004,-.067),cradle+Vector3(.0,.016,-.067),.023,8)
     _batch_practicals(case_hooks)
-    # On the reverse setup expose the return side of the two side grips.
-    # Static welded bars share the rigid bin transform; never scale a handle
-    # or float a second bin between the grippers and the hooks.
-    case_return_grips=_node("ReturnGrip",supply)
-    var local:=mount.affine_inverse()
-    for side:float in [-1.,1.]:
-        var stem:=Vector3(-.343*side,.396418,.193)
-        var lower_ear:=Vector3(-.343*side,.165,.193)
-        var inner:=local*Vector3(.532*side,.875,.414)
-        var outer:=local*Vector3(.744*side,.875,.414)
-        var inner_back:=local*Vector3(.532*side,.875,.556)
-        var outer_back:=local*Vector3(.744*side,.875,.638)
-        _pipe(case_return_grips,stem,inner_back,.037,2)
-        _pipe(case_return_grips,inner_back,inner,.037,2)
-        _pipe(case_return_grips,inner,outer,.098,2)
-        _pipe(case_return_grips,outer,outer_back,.034,13)
-        _pipe(case_return_grips,outer_back,lower_ear,.034,13)
-        _pipe(case_return_grips,outer,outer.lerp(inner,.055),.101,8)
-    _batch_practicals(case_return_grips)
 
 func _spindle() -> void:
     # The same low salvage station in the opening and encounter gives the
@@ -409,16 +345,16 @@ func _spindle() -> void:
         var tip:=origin+Vector3(-.171-.037*n,.092+.106*n,-.013)
         _pipe(spindle,origin,tip,.039,2 if n!=2 else 8)
         _pipe(spindle,tip,tip+(tip-origin).normalized()*.002,.031,0)
-    var p:=Vector3(.212,.147,.351)
+    var p:=Vector3(.212,.147,.380)
     for j in 7:
-        var q:=Vector3(.207+.143*sin(PI*j/6.),.181-.019*j,.391+.054*j)
+        var q:=Vector3(.212-.052*j,.185-.104*sin(PI*j/7.),.414+.014*sin(PI*j/6.))
         _pipe(spindle,p,q,.026,8 if j%4==0 else 0)
         p=q
     bent=_node("Shared_Bearing_Plate")
     for i in 7:
         var a:=PI*(.01+.213*i)
         _box(bent,Vector3(.073*cos(a)-.008,.036,.073*sin(a)),Vector3(.041,.019,.049),4 if i<6 else 10,Vector3(0,-a,0))
-    _disc_at(bent,Vector3(-.008,.022,0.),Vector3(.081,.009,.081),0)
+    _mesh(bent,Mill.piece("Bush"),Vector3(-.008,.022,0.),Vector3(.081,.009,.081),mats[0])
 
 # Open salvage freight pod: measured from the inner sill, facing -Z.
 # The ribs, locks, deck and door leaves use the yard's existing metal set.
@@ -706,12 +642,12 @@ func _batch_practicals(pivot: Node3D) -> void:
     var by_material: Dictionary={}
     var source:=pivot.find_children("*","MeshInstance3D",true,false)
     for piece:MeshInstance3D in source:
-        if piece.mesh!=_unit and piece.mesh!=_disc:continue
+        if piece.mesh!=_stamped and piece.mesh!=_rail_stock and piece.mesh!=_sleeve:continue
         if pivot==wreck and rail.is_ancestor_of(piece):continue
         if pivot==shack and canopy.is_ancestor_of(piece):continue
         var id:=mats.find(piece.material_override)
         if id<0:continue
-        var group:=Vector2i(id,0 if piece.mesh==_unit else (1 if piece.mesh==_disc else 2))
+        var group:=Vector2i(id,0)
         var surface:SurfaceTool=by_material.get(group)
         if not surface:
             surface=SurfaceTool.new()
@@ -730,24 +666,7 @@ func _ferrule(node:Node3D,x0:float,x1:float,dia:float,color:int)->void:
 func _tool_rest(at:Vector3,axis:Vector3)->Node3D:
     var c:=_node("PartsCaddy")
     c.global_transform=_tool_frame(at,at+axis.slide(Vector3.UP))
-    _box(c,Vector3(.107,-.230,0.),Vector3(.219,.032,.163),0)
-    _box(c,Vector3(.107,-.249,0.),Vector3(.215,.009,.154),2)
-    for side:float in [-1.,1.]:
-        _box(c,Vector3(.107+.078*side,-.230,0.),Vector3(.026,.026,.167),3)
-    # One cantilever rest under the barrel; leave the handle end open
-    # for the clamp and D02 fingers instead of swinging through the tray.
-    var slope:=axis.normalized().y/axis.normalized().slide(Vector3.UP).length()
-    var rear:=at.x<-1.01
-    var x:=-.135 if rear else .095
-    # Rear setup: support the 80 mm band on the sloping saddle.
-    var seat:=x*slope-(.03995 if rear else .04494)
-    _box(c,Vector3(x,(seat-.226)*.5,0.),Vector3(.034,.211+seat,.055),2)
-    _box(c,Vector3(x,seat-.009,0.),Vector3(.042,.016,.061),0,Vector3(0.,0.,atan(slope)))
-    # Keep the original open side clear as the handle returns at an angle.
-    var side_height:=seat-(.00305 if rear else 0.)
-    for z:float in [-1.,1.]:
-        var low:=rear and z<0.
-        _box(c,Vector3(x,side_height+(.0016 if low else .009),z*.047),Vector3(.031 if rear else .047,.016 if low else .031,.011),1,Vector3(0.,0.,atan(slope)))
+    _toolset(c,8 if at.x < -1.01 else 7)
     return c
 
 func _fx() -> void:
@@ -777,17 +696,7 @@ func _fx() -> void:
     # Salvage pen: insulated grip, bent guard, interrupted ferrule,
     # ceramic sleeve and one long contrasting a ceramic nozzle fixed to the same rigid body.
     welder=_node("SalvagedWelder")
-    _ferrule(welder,-.122,.100,.064,0)
-    # Abused patchwork on the same rigid tool, not a pristine replacement.
-    for s:float in [-1.,1.]:
-        for j in 6:
-            var angle:=.19*sin(j*4.4)
-            _box(welder,Vector3(.004+.018*j,.016-.021*(j%2),.047*s),Vector3(.023,.013,.005),8 if j%3 else 12,Vector3(0.,angle,angle))
-        _box(welder,Vector3(-.082,.029,.022*s),Vector3(.061,.016,.021),13,Vector3(.19,.02,.16))
-        _box(welder,Vector3(.124,.016,.028*s),Vector3(.049,.015,.010),8,Vector3(.21,.067,.23))
-    _pipe(welder,Vector3(-.144,.02,0),Vector3(-.103,.0621,.007),.014,8)
-    _pipe(welder,Vector3(-.103,.0621,.007),Vector3(-.058,.061,.011),.011,0)
-    _pipe(welder,Vector3(-.058,.061,.011),Vector3(-.019,.043,.013),.011,8)
+    _toolset(welder,5)
     var whiff:=SphereMesh.new()
     whiff.radius=.5
     whiff.height=1.
@@ -797,47 +706,11 @@ func _fx() -> void:
         var puff:=_mesh(pieces,whiff,Vector3.ZERO,Vector3.ONE,_surface(Color(.48,.551,.59,.19),true,true))
         bad_air.append(puff)
 
-    _ferrule(welder,-.132,-.095,.072,1)
-    _ferrule(welder,-.143,-.128,.080,3)
-    _ferrule(welder,-.159,-.141,.047,0)
-    _box(welder,Vector3(-.172,-.005,0.),Vector3(.042,.023,.028),0,Vector3(0.,0.,.37))
-    _box(welder,Vector3(-.196,-.020,0.),Vector3(.026,.015,.019),7,Vector3(0.,0.,.69))
-    for i in 5:
-        _ferrule(welder,-.090+.022*i,-.080+.022*i,.072,2 if i==2 else 1)
-    _box(welder,Vector3(.041,0.,0.),Vector3(.096,.078,.073),0)
-    _box(welder,Vector3(.038,.027,0.),Vector3(.10,.028,.08),1,Vector3(0.,.0,-.06))
-    for z:float in [-.039,.039]:
-        _box(welder,Vector3(.041,0.,z),Vector3(.062,.033,.009),3,Vector3(0.,0.,.07))
-        _box(welder,Vector3(.027,0.,z*1.168),Vector3(.014,.015,.005),12)
-    _ferrule(welder,.081,.100,.090,3)
-    _ferrule(welder,.100,.118,.066,1)
-    _ferrule(welder,.117,.126,.078,3)
-    _ferrule(welder,.126,.149,.066,2)
-    _ferrule(welder,.149,.156,.071,3)
-    _ferrule(welder,.156,.172,.065,0)
-    _box(welder,Vector3(.060,.050,0.),Vector3(.112,.019,.029),3,Vector3(0.,0.,-.126))
-    _box(welder,Vector3(.025,.051,0.),Vector3(.027,.023,.035),2)
-    # The socket and the handle form one rigid object, including in flight.
     nozzle=_node("CeramicNose",welder)
     nozzle.position=Vector3(COLLAR,0.,0.)
-    _ferrule(nozzle,0.,.019,.082,4)
-    _ferrule(nozzle,.019,.036,.067,3)
-    _ferrule(nozzle,.036,.044,.062,0)
-    _ferrule(nozzle,.044,.104,.049,16)
-    for i in 3:_ferrule(nozzle,.052+.018*i,.058+.018*i,.054,2)
-    _ferrule(nozzle,.104,.143,.042,3)
-    _ferrule(nozzle,.143,.157,.036,2)
-    _ferrule(nozzle,.157,.181,.031,3)
-    _ferrule(nozzle,.181,Beats.TOOL_LENGTH-COLLAR,.017,1)
+    _toolset(nozzle,6)
     case_a=_tool_rest(Beats.A_DOCK,Beats.A_REST)
     case_b=_tool_rest(Beats.B_DOCK,Beats.B_REST)
-    # Shallow cantilever on the case side. The box itself is outboard of
-    # D02's hand and the forearm does not have to cross the bent knee.
-    _box(case_b,Vector3(.08,-.293,.0),Vector3(.068,.115,.08),2)
-    _box(case_b,Vector3(.08,-.333,.089),Vector3(.067,.034,.205),2)
-    _box(case_b,Vector3(.096,-.243,-.058),Vector3(.554,.036,.147),0)
-    _box(case_b,Vector3(.346,-.153,-.102),Vector3(.026,.150,.034),2)
-    _box(case_b,Vector3(.347,-.08245,-.102),Vector3(.028,.014,.043),8)
     arc_pin=_disc_at(pieces,Vector3.ZERO,Vector3.ONE,5)
     arc_pin.visible=false
     tack_wire=_box(pieces,Vector3.ZERO,Vector3.ONE,10)
@@ -904,6 +777,8 @@ func setup(c,options: Dictionary) -> void:
     if not r2_shell.mount(cast.partner,cast.chase_drive,field_repair.legacy_bearing):push_warning("R319 movie Crate cut shell is unavailable")
     _make_ignition()
     pursuit_stage.mount(self)
+    bench.build(self)
+    Mill.dress(self,stage)
     _register_film_depth_blockers()
     # Preserve the existing scan slit. Roller teeth and wear come from
     # the reclaimer asset, not the extra row of floating film paint boxes.
@@ -984,7 +859,6 @@ func _box_story(t:float)->void:
     var inventory:=Vector3(0.,S.FLOOR-Beats.A_DOCK.y,-.216)
     var partner:Node3D=cast.partner
     var repacked:=t>=S.REPACK_ESTABLISH and t<35.
-    case_return_grips.visible=repacked
     if repacked and t<S.REPACK_CUT:
         # Establish the same resting point before the angle changes.
         supply.global_transform=Transform3D(Basis(Vector3.UP,Beats.REPACK_YAW),Beats.REPACK_STATION)*Beats.repack_case(t)
@@ -1005,15 +879,18 @@ func _box_story(t:float)->void:
     var use_ledge:=t>=S.BOX_CUT and carrying
     flap.visible=use_ledge
     flap.global_transform=shelf
-    # The handles remain folded after the drop; no opening pop in 03Box.
-    for i in 2:
-        case_handles[i].visible=not repacked
-        case_handles[i].rotation.y=(1. if i==0 else -1.)*PI*.5
+    # A mirrored pair stays bolted to the same bin through the whole shot.
+    var hinge:=Beats.REPACK.rotation_track_interpolate(18,Beats.repack_seconds(t))
+    case_handles[0].quaternion=hinge.inverse()
+    case_handles[1].quaternion=hinge
     if not use_ledge:shelf=supply.global_transform
     case_a.global_transform=shelf*Transform3D(Basis.IDENTITY,-inventory)
     case_hooks.visible=supply.visible and (t<S.BOX_CUT or repacked)
     case_hooks.global_transform=partner.global_transform.orthonormalized().translated_local(Beats.repack_slide(t))
+    if repacked:
+        case_hooks.global_transform=case_hooks.global_transform*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
     scar_shin.visible=cast.player.visible
+    if not scar_shin.visible:bench.jaws(self,false,0.)
     if scar_shin.visible:
         var leg:Node3D=cast.bones.LowerLeg_L
         scar_shin.global_transform=leg.global_transform*Transform3D(Basis.IDENTITY,Aperture.WOUND)
@@ -1182,34 +1059,18 @@ func _splice(t:float)->void:
     var b:=Beats.loose_blue(t,shin_basis)
     var lower_up:=Beats.blue_tail_up(t,shin_basis)
     var lower_hang:=1.-Beats.lower_guide(t)
-    # The fine jaws let go after the sleeve seats, before the cable is fed inward.
-    var jaw:=Beats.FIELD_DIRECTION.position_track_interpolate(2,Beats.pace_time(t))
-    var extend:=jaw.x
-    fine_mount.visible=extend>.001
-    for section in cylinders:section.visible=fine_mount.visible
-    if fine_mount.visible:
-        var rig:=cast.partner.get_meta("sera_crate_rig") as Skeleton3D
-        var wrist:Transform3D=(rig.global_transform*rig.get_bone_global_pose(rig.find_bone("WristJointL"))).orthonormalized()
-        var base:=wrist*Vector3(.0,.0,.1475)
-        var normal:=scar_shin.global_basis.orthonormalized()
-        var target:=scar_shin.to_global(Beats.wire_tip(t,shin_basis))-normal.z*.078
-        var seat:=(base+normal.z*.0056).lerp(target,extend)
-        # The jaws unfold in front of the existing solid palm face. An
-        # extension never starts inside the old uncut wrist mesh.
-        var reach:=maxf(.001,S.edge(extend,.0,.258))
-        fine_mount.global_transform=Transform3D(normal.scaled_local(Vector3(1.,1.,reach)),seat)
-        var delta:=seat-base
-        var along:=delta.normalized()
-        var turn:=Basis(Quaternion(Vector3.UP,along))
-        for k in 4:
-            cylinders[k].visible=delta.dot(normal.z)>.001
-            var r:=.039-.0065*k
-            var length:=maxf(.001,delta.length()*.25)
-            cylinders[k].global_transform=Transform3D(turn.scaled_local(Vector3(r,length,r)),base+delta*(float(k)+.5)*.25)
-        var secure:=jaw.y
-        var span:=lerpf(.0215,.01465,secure)
-        for j in 2:
-            pad_tips[j].position=Vector3(span*(-1. if j==0 else 1.),0.,0.)
+    var active:=S.BOX_END<=t and t<24.90
+    var wall:=Beats.pace_time(t)
+    bench.jaws(self,active,wall)
+    if active:
+        a=bench.pos(0,wall)
+        b=bench.pos(1,wall)
+        phase.y=bench.pos(2,wall).z
+        phase.z=clampf((a.z+.135)/.161,0.,1.)
+        tail_up=Vector3.UP
+        lower_up=Vector3.DOWN
+        lower_hang=0.
+        hang=0.
     for j in 2:
         var u:float=1. if j==0 else -1.
         var start:=Vector3(-.006,.049*u,.032)
@@ -1415,6 +1276,7 @@ func _weld(t:float)->void:
     tack_arc.hide()
     welding=false
     if not welder.visible:
+        bench.power(self,t)
         for node in bad_air:node.visible=false
         return
     var hand:Vector3=case_a.global_position if first else Beats.B_DOCK
@@ -1423,9 +1285,9 @@ func _weld(t:float)->void:
         hand=Beats.jaw_path(t,(cast.bones.LowerLeg_L as Node3D).global_transform)
     var take:=Beats.box_take(t)
     var seconds:=Beats.box_seconds(t) if take else 0.
-    var held:bool=(take and seconds>=Beats.BOX_GRIP and seconds<Beats.BOX_RELEASE) or (Beats.GET_A<=t and t<Beats.A_RELEASE) or (Beats.GET_B<=t and t<Beats.SET_DOWN) or panel
+    var held:bool=(take and seconds>=Beats.BOX_GRIP and seconds<Beats.BOX_RELEASE) or (Beats.GET_A<=t and t<Beats.A_RELEASE) or (Beats.PANEL_TOOL_IN<=t and t<Beats.SET_DOWN)
     var diode_clock:=Beats.GET_A if first else Beats.GET_B
-    if panel:diode_clock=Beats.PANEL_TOOL_IN
+    if second:diode_clock=Beats.PANEL_TOOL_IN
     var elapsed:=Beats.pace_time(t)-Beats.pace_time(S.BOX_CUT)-Beats.BOX_GRIP if take else Beats.pace_time(t)-Beats.pace_time(diode_clock)
     var on:=held and fposmod(elapsed,.338)<.177
     for diode in live_diode:diode.visible=on
@@ -1434,19 +1296,12 @@ func _weld(t:float)->void:
         frame=supply.global_transform*Beats.stowed_iron()
     elif take:
         frame=Beats.box_transform(1,t)
-    elif panel or (second and t>=Beats.GET_B and t<Beats.SET_DOWN):
-        frame=(cast.bones.Hand_R as Node3D).global_transform.orthonormalized()*cast.seated_iron()
-    elif second and t>=Beats.SET_DOWN:
-        frame=_floor_pose(t)
+    elif second:
+        if t>=Beats.PANEL_TOOL_IN and t<Beats.SET_DOWN:
+            frame=(cast.bones.Hand_R as Node3D).global_transform.orthonormalized()*cast.seated_iron()
+        else:
+            frame=_tool_frame(Beats.B_DOCK,Beats.B_DOCK+Beats.B_REST)
     welder.global_transform=frame
-    if second and t>=33.962:
-        var contact:=S.edge(t,33.962,34.12)
-        var center:=frame*Vector3(.106,.0,.0)
-        tip_contact.global_position=Vector3(center.x,S.FLOOR+.002,center.z)
-        tip_contact.rotation.y=-atan2(frame.basis.x.z,frame.basis.x.x)
-        tip_contact.scale=Vector3(.417,.001,.085)
-        tip_shade.albedo_color=Color(.028,.041,.05,.32*contact)
-        tip_contact.visible=contact>.001
     if 24.9<=t and t<26.147 or 28.<=t and t<31.16:
         cast.retained_grip(t,frame,patch_amber.global_transform)
     # The nozzle is a fixed child of the handle. Its transform never changes.
@@ -1765,7 +1620,7 @@ func sample(t: float,after: bool) -> void:
     dropped.visible=false
     hub_paint.visible=false
     spindle.visible=t<20.85
-    spindle.position=Vector3(.31,0.,2.27)
+    spindle.position=Vector3(.28,0.,2.23)
     bent.visible=t<20.85
     bent.global_transform=Beats.seal_pose(t)
     r2_shell.apply(true)

@@ -167,11 +167,8 @@ func sample(t:float,a)->void:
         edge_light.look_at(work,Vector3.UP)
     var open:=separation(t)
     var keeper:=keeper_local(t)
-    if t>=PRESS_START and t<SEAT:
-        # Captive axial guide. Only the two fingertips at the centre of
-        # the button translate the keeper: the guide does not roll or follow.
-        var pressure:Vector3=lock_pin.to_local(a.cast.keeper_press_point())
-        keeper.origin.x=clampf(pressure.x-HANDLE.x-KNUCKLE_CLEAR,.004,.040)
+    # The captive pin follows the same keyed push as the cold nose of the tool.
+    # Its independent axial motion is defined in keeper_local.
     if open>0.:
         keeper.basis=Basis(Vector3.RIGHT,-.91*open)
     fastener.transform=keeper

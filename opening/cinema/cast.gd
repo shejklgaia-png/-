@@ -160,10 +160,8 @@ func _relax_plate(d:float)->void:
         if d>=70.94 and d<71.84:
             var amount:=roundi(16.*S.hold(d,70.966,71.179,71.408,71.791))
             if amount>0:chosen=palm_open[amount-1]
-            # Open on approach, curl around the naked corner, then release
-            # the same fingers after the leaf has begun to move.
-            var clasp:=roundi(16.*S.hold(d,71.201,71.247,71.281,71.345))
-            if clasp>0:chosen=door_grips[clasp-1]
+            # Spread the palm against the bare end cap through the
+            # instant of departure. Do not curl around a missing handle.
         if d>=72.133 and d<89.15:
             var aperture:=smoothstep(72.133,72.157,d)*(1.-smoothstep(72.179,72.195,d))
             chosen=pickup_grips[roundi(8.*aperture)]
@@ -213,6 +211,7 @@ var claw_world := Vector3.ZERO
 var tracked_grip := Vector3.ZERO
 var initial_gear_count := 0
 var _parked:=false
+const ServiceHand = preload("res://opening/cinema/bench_service.gd")
 var _box_iron_active:=false
 var _repack_active:=false
 var broken := false
@@ -2142,6 +2141,7 @@ func _crate(t: float, after: bool) -> void:
             if joint<0:continue
             var bind:=skeleton.get_bone_rest(joint).basis.get_rotation_quaternion()
             skeleton.set_bone_pose_rotation(joint,bind*take.rotation_track_interpolate(channel,seconds))
+        ServiceHand.search(t,skeleton)
         _box_iron_active=true
         var hand_pose:=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("WristJointL"))
         claw_world=hand_pose.orthonormalized()*Vector3(0.,.002,.265)
@@ -2153,13 +2153,14 @@ func _crate(t: float, after: bool) -> void:
     claw_world = skeleton.global_transform*skeleton.get_bone_global_pose(idx)*Vector3(0,-.0155,.1467)
     if Beats.among_scraps(t):
         _turn_after_nudge(t,skeleton)
+        ServiceHand.tidy(t,skeleton)
         var center:=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("WristJointL"))
         claw_world=center.origin+center.basis.z.normalized()*.303
     elif 26.147<=t and t<28.:
         _hand_fit(t,skeleton)
         claw_world=skeleton.global_transform*skeleton.get_bone_global_pose(idx)*Vector3(0,-.0155,.1467)
     elif 24.453<=t and t<24.9:
-        _seat_palm(t,skeleton)
+        ServiceHand.splice(self,skeleton,t)
     elif t>=24.9 and t<31.415:
         var weight:=S.hold(t,23.224,23.43,31.328,31.415)
         var wanted:=Beats.jaw_path(t,(bones.LowerLeg_L as Node3D).global_transform)
@@ -2194,37 +2195,6 @@ func _repack_pose(t:float,rig:Skeleton3D)->void:
         if joint<0:continue
         var rest:=rig.get_bone_rest(joint).basis.get_rotation_quaternion()
         rig.set_bone_pose_rotation(joint,rest*clip.rotation_track_interpolate(channel,seconds))
-
-# The heavy clamp remains a stable gantry. Do not drag the whole chassis
-# back and forth with the moving splice. The wrist barrel seats on the
-# wound normal once; only the narrow tool travels into the opening.
-func _seat_palm(t:float,skel:Skeleton3D)->void:
-    partner.global_transform=Transform3D(Basis(Vector3.UP,2.254965),Vector3(-.473,.0,-11.494))
-    partner_treads.seek(.187*partner_treads.current_animation_length,true,true)
-    var shoulder:=skel.find_bone("ShoulderJointL")
-    var elbow:=skel.find_bone("ElbowJointL")
-    var wrist:=skel.find_bone("WristJointL")
-    var leg:Node3D=bones.LowerLeg_L
-    var socket:=leg.global_transform.orthonormalized()*Transform3D(Basis.IDENTITY,Vector3(.008,-.319,-.1586))
-    var brace:=S.hold(t,24.453,24.500,24.837,24.900)
-    var origin:=skel.global_transform*skel.get_bone_global_pose(shoulder).origin
-    var goal:=socket*Vector3(-.0005,.017,-.544-.047*(1.-brace))
-    var ray:=goal-origin
-    var axis:=ray.normalized()
-    var upper:=Vector3(.0,-.060359,.160957)
-    var along:=(upper.length_squared()-.19449*.19449+ray.length_squared())/(2.*ray.length())
-    var pole:=partner.global_basis*Vector3(1.,-.06,.05)
-    var bend:=axis*along+pole.slide(axis).normalized()*sqrt(maxf(.0,upper.length_squared()-along*along))
-    var rest:=partner.global_basis*Basis(Vector3.UP,PI)
-    var first:=Basis(Quaternion((rest*upper).normalized(),bend.normalized()))*rest
-    var next:=Basis(Quaternion(first.z.normalized(),(ray-bend).normalized()))*first
-    _stage_joint(skel,shoulder,first)
-    _stage_joint(skel,elbow,next)
-    _stage_joint(skel,wrist,socket.basis)
-    var spread:=S.hold(t,24.453,24.489,24.851,24.893)
-    for finger in ["ClawUpperAL","ClawUpperBL"]:_joint_local(skel,finger,Vector3.RIGHT,-19.*spread)
-    _joint_local(skel,"ClawLowerL",Vector3.RIGHT,18.*spread)
-    claw_world=skel.global_transform*skel.get_bone_global_pose(wrist)*Vector3(0.,0.,.095)
 
 const OPTIC_PREPARE:Animation=preload("res://opening/cinema/clips/R05_OpticPrepare.tres")
 const OPTIC_COMMIT:Animation=preload("res://opening/cinema/clips/R05_OpticCommit.tres")
@@ -2536,6 +2506,37 @@ func _tack_keeper(t:float)->void:
             Stops.arm(bones)
     _keeper_look(TrackWork.tack_point(t,partner),weight)
 
+# One anchored lower-body pose throughout the two service points.
+# Wrist and torch contacts are baked in Blender at the D02 bone pivots.
+const CROWN_SIGNAL:Animation=preload("res://opening/cinema/clips/D02_CrownSignal.res")
+const DOUBLE_TACK:Animation=preload("res://opening/cinema/clips/D02_DoubleTack.res")
+func _service_performance(t:float)->void:
+    rig.position=Vector3.ZERO
+    Rig.seat_d02_head(rig)
+    _crate(t,false)
+    stylus_grip.sample(-1.,bones.Hand_R,false)
+    if is_instance_valid(kneel_hand) and norm_mesh!=null:kneel_hand.mesh=norm_mesh
+    if t<31.55:
+        _play_keys(CROWN_SIGNAL,Beats.pace_time(t)-Beats.pace_time(S.REAR_VIEW_END),1.)
+    else:
+        var elapsed:=Beats.pace_time(t)-Beats.pace_time(31.55)
+        _play_keys(DOUBLE_TACK,elapsed,1.)
+        partner.position+=DOUBLE_TACK.position_track_interpolate(0,elapsed)
+        partner.quaternion=DOUBLE_TACK.rotation_track_interpolate(1,elapsed)*partner.quaternion
+        if t>=Beats.PANEL_TOOL_IN and t<Beats.SET_DOWN:
+            stylus_grip.sample(Beats.PANEL_WELD,bones.Hand_R,true)
+    shin_target=(bones.LowerLeg_L as Node3D).to_global(Vector3(0.,-.324,-.17))
+    grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
+    _blade(t,null)
+    if is_instance_valid(repair):
+        repair.visible=true
+        repair.transform=Transform3D.IDENTITY
+        if plate:
+            plate.visible=false
+            for band in straps:band.visible=t>=31.55
+    _machine(t)
+    set_shutdown(false)
+
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
     t=S.remap(t)
@@ -2548,6 +2549,9 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         player.global_transform=Transform3D(Basis(Vector3.UP,B.heading(t)),B.player(t))
     var travel:=B.span(t)
     _restore_wait(movement,travel)
+    if route==null and t>=S.REAR_VIEW_END and t<S.REPACK_ESTABLISH:
+        _service_performance(t)
+        return
     var notice_actor_t:=_notice_actor_clock(t) if route==null else t
     _joint_pose(notice_actor_t,movement,1.-S.edge(t,79.6,82.84)+S.edge(t,89.06,90.37),travel,route)
     # 09C: keep both short D02 socket offsets but don't freeze the keyed neck
