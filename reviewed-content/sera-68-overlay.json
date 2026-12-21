@@ -1,0 +1,18 @@
+{
+  "version": 68,
+  "base_entries": 287,
+  "merged_entries": 289,
+  "base_pck_sha256": "782fc5491ffdc175eed1d9caa7e2134be6f9fc4e1418131efcf8e4cf21dc22b8",
+  "changed": [
+    {
+      "path": "scripts/base_facility_system.gd",
+      "before": null,
+      "sha256": "f1cd06649dfe77cdd1e9f60b9c5c9ebd4c2b818346bc7e6dce0743e21c56c416"
+    },
+    {
+      "path": "scripts/base_facility_system.gd.remap",
+      "before": null,
+      "sha256": "bb164569fec6ecc90e751ebedefdcfc5a278c9de6204837e9174f4e190e9b0ca"
+    }
+  ]
+}
