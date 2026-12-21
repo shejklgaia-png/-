@@ -2,6 +2,7 @@ extends "res://scripts/main.gd"
 ## KITE owns its rig, its attack clock and its destructible wing sockets.
 ## The shared combat controller owns all SERA inputs, weapons, guard and EN.
 const KiteActor = preload("res://kite_gate/kite_actor.gd")
+const KiteTrails = preload("res://kite_gate/kite_motion_trails.gd")
 const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
@@ -10,6 +11,12 @@ const BATTLE_HP := 900
 const ENTRY_Z := -9.0
 var _actor := KiteActor.new()
 var _moves := KiteMoves.new()
+var _trails: KiteTrails
+var _fx_id := 0
+var _fx_end := 1.0
+var _flight_settling := false
+var _airborne_last := false
+var _visual_dt := 0.0
 var _sockets := KiteParts.new()
 var _corners := PackedVector3Array()
 var _shared_ready := false
@@ -19,6 +26,16 @@ var _pending_contact: Dictionary = {}
 var _caption: Label
 var _integrity: Label
 var _music: AudioStreamPlayer
+var _debug_toggle: Button
+var _debug_panel: GridContainer
+var _debug_auto: Button
+var _last_status := ""
+var _last_action := ""
+var _outside_camera := false
+var _camera_reacquire := 1.0
+var _entry_yaw := 0.0
+var _entry_radius := 9.0
+var _entry_focus := Vector2.ZERO
 
 func _ready() -> void:
     if not _actor.load_model(TARGET_BASE_HEIGHT):
@@ -36,12 +53,16 @@ func _ready() -> void:
     if angle_debug_button != null:
         angle_debug_button.hide()
     _make_battle_labels()
+    _make_kite_controls(_caption.get_parent())
     _refresh_labels()
+    _refresh_integrity()
     if get_tree().root.get_node_or_null("NexusMissionTransition") == null:
         begin_mission_battle.call_deferred()
 
 func _exit_tree() -> void:
     if _shared_ready:
+        _end_move_fx()
+        _moves.stop()
         super._exit_tree()
 
 func _record_sera_save(method: String, arguments: Array = []) -> void:
@@ -67,28 +88,44 @@ func _build_target() -> void:
     target_parts = _sockets
     target.add_child(_sockets)
     _sockets.bind(_actor.joints.Chest, _actor.joints.Pelvis, _actor.joints.Wing_L, _actor.joints.Wing_R)
+    var trail_parts := {}
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
         var mesh := node as MeshInstance3D
         WorldCelShading.apply_imported_character_surfaces(mesh)
         _sockets.register_mesh(mesh)
+        trail_parts[String(mesh.name)] = mesh
+        trail_parts[String(mesh.name).replace("_",".")] = mesh
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
-    _moves.setup(self, target)
+    _moves.setup(self, target, _actor, Vector3(player.position.x,0,player.position.z))
+    _trails = KiteTrails.new()
+    _trails.name = "KiteMotionTrails"
+    add_child(_trails)
+    _trails.bind_parts(trail_parts)
     _sample_kite()
-    _measure_kite()
+
+# Compatibility sink for the inherited, hidden training HUD signals. No
+# training projectile pool, timer, autonomous AI or physics callback exists.
+class InactiveTrainingBridge extends Node3D:
+    var can_fire := false
+    func set_attack_type(_kind: int) -> void: pass
+    func trigger_attack() -> void: pass
+    func set_auto_fire(_on: bool) -> void: pass
+    func set_head_destroyed(_gone: bool) -> void: pass
+    func clear_live_attacks() -> void: pass
 
 func _build_enemy_shooter() -> void:
-    # The inherited overlay requires a valid signal target even when hidden.
-    super._build_enemy_shooter()
-    enemy_shooter.set("auto_fire_enabled", false)
-    enemy_shooter.set("can_fire", false)
+    enemy_shooter = InactiveTrainingBridge.new()
+    enemy_shooter.name = "InactiveTrainingBridge"
     enemy_shooter.process_mode = Node.PROCESS_MODE_DISABLED
+    add_child(enemy_shooter)
 
 func begin_mission_battle() -> void:
     if not _shared_ready or _live or _finished or _returning_to_nexus:
         return
     _live = true
+    _moves.begin()
     if ResourceLoader.exists(MUSIC, "AudioStream"):
         var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStream
         if track != null:
@@ -132,29 +169,38 @@ func _refresh_labels() -> void:
         action = "翼破壊"
     elif stagger_remaining > 0.0:
         action = "よろけ"
-    elif _moves.phase == "recover":
-        action = "体勢復帰"
-    elif _moves.phase == "return_hold":
-        action = "折り返し払い・二振り目"
-    var title := "KITE   /   " + (action if not action.is_empty() else "カイト")
-    if _caption.text != title:
-        _caption.text = title
-    var status := "WING     " + _sockets.status_line()
-    if _integrity.text != status:
-        _integrity.text = status
+    if action != _last_action or _caption.text.is_empty():
+        _last_action = action
+        _caption.text = "KITE   /   " + (action if not action.is_empty() else "カイト")
+
+func _refresh_integrity() -> void:
+    if _integrity == null:
+        return
+    var status := _sockets.status_line()
+    if _last_status != status:
+        _last_status = status
+        _integrity.text = "WING     " + status
 
 func _sample_kite() -> void:
-    # Pose clock is driven exactly once by the attack state machine.
-    _actor.sample(_moves.clip, _moves.pose, Vector3(_moves.pitch, _moves.yaw, _moves.roll),
-        Vector3(_moves.lean, _moves.lift, 0.0), _moves.link)
+    if not _moves.dirty:
+        return
+    if _moves.link_alpha < 1.0:
+        _actor.apply_frame_linked(_moves.last_pose_id,_moves.pose_frame,_moves.link_alpha)
+    else:
+        _actor.apply_frame(_moves.last_pose_id,_moves.pose_frame)
     _sockets.sync_volumes()
+    _measure_kite()
+    _moves.dirty = false
 
 func _advance_target_motion(delta: float) -> void:
     _pending_contact = {}
+    _visual_dt = 0.0
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
     var stunned := stagger_remaining > 0.0 or part_break_remaining > 0.0
-    _pending_contact = _moves.advance(delta, player.global_position, camera,
+    if not stunned:
+        _visual_dt = delta
+    _pending_contact = _moves.advance(delta, player.global_position,
         _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), stunned)
 
 func _finalize_target_pose(_delta: float) -> void:
@@ -162,6 +208,7 @@ func _finalize_target_pose(_delta: float) -> void:
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = 0.0
     _sample_kite()
+    _advance_move_fx()
     if _moves.passing:
         if target_collider.collision_layer != 0:
             target_collider.collision_layer = 0
@@ -173,8 +220,63 @@ func _finalize_target_pose(_delta: float) -> void:
             target_collider.collision_layer = TARGET_COLLISION_LAYER
     if target_floor_mark != null:
         target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
-    _measure_kite()
+    if not _outside_camera and _moves.id == 12 and _moves.phase == "attack" and _moves.framef >= 32.0:
+        _outside_camera = true
+        _entry_yaw = camera_yaw
+        _entry_radius = clampf(camera_radius,6.5,12.0)
+        _entry_focus = camera_focus_follow_xz - Vector2(player.position.x,player.position.z)
+    elif _outside_camera and (_moves.id != 12 or _moves.phase != "attack"):
+        # Ownership ends with THIS attack, never with a distance threshold that
+        # can also leave the next move offscreen. Reframe in the intermove rest.
+        _outside_camera = false
+        _camera_reacquire = 0.0
+    elif not _outside_camera and _camera_reacquire < 1.0:
+        _camera_reacquire = minf(1.0,_camera_reacquire+maxf(0,_delta)/0.40)
     _refresh_labels()
+
+func _end_move_fx(natural: bool = false) -> void:
+    if _fx_id == 0 and not _flight_settling:
+        return
+    _trails.stop()
+    _flight_settling = natural and _moves.wind.is_flight_scattering()
+    if not _flight_settling:
+        _moves.wind.end_flight()
+    _fx_id = 0
+    _airborne_last = false
+
+func _is_authored_flight(n: int,f: float) -> bool:
+    match n:
+        5: return f >= 43 and f <= 117
+        6: return f >= 44 and f <= 121
+        7: return f <= 185
+        8: return f <= 61
+        12: return f >= 169 and f <= 188
+    return false
+
+func _advance_move_fx() -> void:
+    if _moves.phase != "attack" and _moves.phase != "end":
+        if _fx_id != 0:
+            _end_move_fx(_moves.phase == "idle")
+        if _flight_settling and _visual_dt > 0.0:
+            _moves.wind.set_flight_sample(Vector3.ZERO,_visual_dt,false)
+            if not _moves.wind.is_flight_scattering():
+                _end_move_fx()
+        return
+    var n := _moves.id
+    if _visual_dt <= 0.0:
+        return
+    if n != _fx_id:
+        _end_move_fx()
+        _trails.begin_attack(n)
+        _moves.wind.begin_flight(n)
+        _fx_id = n
+        _fx_end = maxf(1.0,float(_actor.clip_info(n).frames)-1.0)
+    var air := _is_authored_flight(n,_moves.framef)
+    if air or _airborne_last or _moves.wind.is_flight_scattering():
+        var chest := _actor.joints.Chest as Node3D
+        _moves.wind.set_flight_sample(chest.global_position,_visual_dt,air)
+    _airborne_last = air
+    _trails.sample_motion(_moves.framef/_fx_end,_visual_dt)
 
 func _update_enemy_fire_eligibility() -> void:
     # Guard state is now up to date. Consume this tick's single contact via
@@ -192,10 +294,15 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
     var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
+    _refresh_integrity()
+    if bool(result.get("broken",false)):
+        _actor.set_broken_wings(not _sockets.is_intact(KiteParts.LEFT),not _sockets.is_intact(KiteParts.RIGHT))
+        _moves.dirty = true
     if target_hp <= 0:
         _finish_sortie("KITE   /   撃破")
     elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
         _pending_contact = {}
+        _end_move_fx()
         _moves.interrupt(_sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT))
         _refresh_labels()
     return result
@@ -215,7 +322,11 @@ func _finish_sortie(message: String) -> void:
         return
     _finished = true
     _live = false
+    _end_move_fx()
     _moves.stop()
+    if _debug_panel != null:
+        _debug_panel.hide()
+        _debug_toggle.hide()
     _pending_contact = {}
     _caption.text = message
     _integrity.text = "WING     " + _sockets.status_line()
@@ -300,6 +411,8 @@ func _measure_kite() -> void:
             _corners.append(point.global_position - target.global_position)
 
 func _minimum_boost_camera_radius() -> float:
+    if _outside_camera:
+        return _entry_radius
     var safe := super._minimum_boost_camera_radius()
     var area := get_viewport().get_visible_rect().size
     if _corners.is_empty() or area.x <= 1.0 or area.y <= 1.0:
@@ -325,7 +438,9 @@ func _minimum_boost_camera_radius() -> float:
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
     # Preserve the player's reference direction through the crossing. Track
     # the departing target gradually, using the same continuous frame fit.
-    if _moves.passing and _moves.phase == "strike":
+    if _outside_camera:
+        return _entry_yaw
+    if _moves.passing and _moves.phase == "attack":
         return camera_yaw
     var desired := super._adaptive_camera_yaw(player_bearing, delta)
     return rotate_toward(camera_yaw, desired, deg_to_rad(115.0) * delta)
@@ -334,5 +449,120 @@ func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
     return _adaptive_camera_yaw(player_bearing, delta)
 
 func _enforce_screen_edge(bearing: float, delta: float) -> void:
-    if not _moves.passing:
+    if not _moves.passing and not _outside_camera and _camera_reacquire >= 1.0:
         super._enforce_screen_edge(bearing, delta)
+
+# Do not let the general full-frame rule zoom out to keep the intentionally
+# offscreen move in frame. The player's own physics/input are never paused.
+func _desired_camera_follow_focus_xz() -> Vector2:
+    if _outside_camera:
+        return Vector2(camera_player_render_position.x,camera_player_render_position.z)+_entry_focus
+    var desired := super._desired_camera_follow_focus_xz()
+    if _camera_reacquire < 1.0:
+        var from := Vector2(camera_player_render_position.x,camera_player_render_position.z)+_entry_focus
+        return from.lerp(desired,smoothstep(0,1,_camera_reacquire))
+    return desired
+
+func _place_camera() -> void:
+    if _outside_camera:
+        camera_radius = _entry_radius
+        camera_follow_radius = _entry_radius
+        camera_fit_radius_floor = _entry_radius
+        camera_yaw = _entry_yaw
+    if not _outside_camera and _camera_reacquire < 1.0:
+        var requested := camera_radius
+        camera_radius = lerpf(_entry_radius,requested,smoothstep(0,1,_camera_reacquire))
+        super._place_camera()
+        camera_radius = requested
+    else:
+        super._place_camera()
+
+func _fit_full_frame() -> void:
+    if _outside_camera:
+        return
+    if _camera_reacquire < 1.0:
+        camera_fit_radius_floor = _minimum_boost_camera_radius()+CAMERA_FIT_RADIUS_RESERVE
+        camera_radius = maxf(camera_follow_radius,camera_fit_radius_floor)
+        return
+    super._fit_full_frame()
+
+func _relax_camera_fit_radius(dt: float) -> void:
+    if not _outside_camera and _camera_reacquire >= 1.0:
+        super._relax_camera_fit_radius(dt)
+
+func _make_kite_controls(layer: CanvasLayer) -> void:
+    _debug_toggle = Button.new()
+    _debug_toggle.name = "KiteDebugToggle"
+    _debug_toggle.text = "技デバッグ"
+    _debug_toggle.focus_mode = Control.FOCUS_NONE
+    _debug_toggle.add_theme_font_override("font",LaboTypography.equipment_font())
+    _debug_toggle.add_theme_font_size_override("font_size",18)
+    layer.add_child(_debug_toggle)
+    _debug_toggle.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    _debug_toggle.offset_left = -146
+    _debug_toggle.offset_right = -14
+    _debug_toggle.offset_top = 239
+    _debug_toggle.offset_bottom = 285
+    _debug_toggle.pressed.connect(_toggle_kite_debug)
+
+func _toggle_kite_debug() -> void:
+    if not _live or _finished or _returning_to_nexus:
+        return
+    if _debug_panel == null:
+        _debug_panel = GridContainer.new()
+        _debug_panel.name = "KiteDebugPanel"
+        _debug_panel.columns = 2
+        _debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+        _debug_toggle.get_parent().add_child(_debug_panel)
+        _debug_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+        _debug_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+        _debug_panel.offset_left = -458
+        _debug_panel.offset_right = -14
+        _debug_panel.offset_top = 290
+        _debug_panel.offset_bottom = 290
+        _debug_auto = _kite_button("ModeAuto","",_select_kite.bind(0))
+        var spacer := Control.new()
+        spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _debug_panel.add_child(spacer)
+        for n in range(1,13):
+            _kite_button("Move%02d"%n, "%02d  %s"%[n,_moves.clip_name(n)], _select_kite.bind(n))
+    else:
+        _debug_panel.visible = not _debug_panel.visible
+    _refresh_kite_ui()
+
+func _kite_button(key: String, caption: String, callback: Callable) -> Button:
+    var b := Button.new()
+    b.name = key
+    b.text = caption
+    b.focus_mode = Control.FOCUS_NONE
+    b.custom_minimum_size = Vector2(164,45)
+    b.add_theme_font_override("font",LaboTypography.equipment_font())
+    b.add_theme_font_size_override("font_size",17)
+    _debug_panel.add_child(b)
+    b.pressed.connect(callback)
+    return b
+
+func _select_kite(n: int) -> void:
+    if not _live or _finished or _returning_to_nexus or not _debug_panel.visible:
+        return
+    if n == 0:
+        _moves.set_automatic(not _moves.automatic)
+    else:
+        _moves.select_attack(n)
+        _debug_panel.hide()
+    _refresh_kite_ui()
+
+func _refresh_kite_ui() -> void:
+    if _debug_panel == null:
+        return
+    _debug_auto.text = "自動選択  ON" if _moves.automatic else "自動選択  OFF"
+    _debug_toggle.text = "閉じる" if _debug_panel.visible else ("技デバッグ" if _moves.automatic else "技選択")
+
+func _pointer_on_step_hud(pos: Vector2) -> bool:
+    # Reserve only the explicit panel/toggle hit areas; buttons get the real
+    # GUI event, and no corresponding SERA attack/drag is synthesized.
+    if _debug_toggle != null and _debug_toggle.is_visible_in_tree() and _debug_toggle.get_global_rect().has_point(pos):
+        return true
+    if _debug_panel != null and _debug_panel.is_visible_in_tree() and _debug_panel.get_global_rect().has_point(pos):
+        return true
+    return super._pointer_on_step_hud(pos)
