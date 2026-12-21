@@ -1,10 +1,115 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 47,
+  "count": 52,
   "width": 512,
   "height": 512,
   "transparent": true,
   "items": {
+    "H14": {
+      "name": "セラ01 頭部",
+      "slot": "head",
+      "rig_set": "S01",
+      "source_model": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "capture": "S01 Fit26 Game, NEXUS rotations, offline mesh raster",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H14.png",
+          "size": 82,
+          "png_sha256": "aec72c58da8366219684c0dccaa495623acb8a94021aa63494deee967ccaac39"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H14.png",
+          "size": 96,
+          "png_sha256": "4a2e6f82af338979952116d4d75c0de0a3d021c50a880735c58596a575d34813"
+        }
+      },
+      "png_sha256": "57976bca785c22e58f63aeaba20be521e1f6c03d22f1f51cde4c97f1c09e9d79"
+    },
+    "T12": {
+      "name": "セラ01 胴部",
+      "slot": "torso",
+      "rig_set": "S01",
+      "source_model": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "capture": "S01 Fit26 Game, NEXUS rotations, offline mesh raster",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T12.png",
+          "size": 82,
+          "png_sha256": "89bd1aec3650f54f63d96d1e1db8d3fea646bd111ff986b23187bc22999b7096"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T12.png",
+          "size": 96,
+          "png_sha256": "c6a0c672decd6681f7386a2cf1ccfcdc4fa4dc391be39dbee30aaf8628052d61"
+        }
+      },
+      "png_sha256": "ca37c90af076fa9645ba10bff7973118dc75e55dd76a01fccc79c91e5dbb87ff"
+    },
+    "A12": {
+      "name": "セラ01 腕部",
+      "slot": "arms",
+      "rig_set": "S01",
+      "source_model": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "capture": "S01 Fit26 Game, NEXUS rotations, offline mesh raster",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A12.png",
+          "size": 82,
+          "png_sha256": "da4924bd5d3fa6cdcbf5ef09b08c29e8e7559f1d40f0ac3ddb5bc066baa46f5f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A12.png",
+          "size": 96,
+          "png_sha256": "91e43bf1e5074d8004693190a3713a140cd3560bf888e3dafafb19db99dc7571"
+        }
+      },
+      "png_sha256": "813d01d283c95795874b5f602a38f47357aee5f1003e244b9776b0b48302d7e9"
+    },
+    "L13": {
+      "name": "セラ01 脚部",
+      "slot": "legs",
+      "rig_set": "S01",
+      "source_model": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "capture": "S01 Fit26 Game, NEXUS rotations, offline mesh raster",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L13.png",
+          "size": 82,
+          "png_sha256": "c282f3565e2fee578ed3b9ee82ee39af51b594bd50f15bf076c2854830283227"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L13.png",
+          "size": 96,
+          "png_sha256": "dad68dfa277efb273fe982d3c57d481cf73f74e3e92b761fdccdb97cee619a04"
+        }
+      },
+      "png_sha256": "bdf04a43b1b1a187c6b1fdd4840cf37c591ab9e831368653d97bd9dd6d3c3621"
+    },
+    "B10": {
+      "name": "セラ01 ブースター",
+      "slot": "booster",
+      "rig_set": "S01",
+      "source_model": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "capture": "S01 Fit26 Game, NEXUS rotations, offline mesh raster",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B10.png",
+          "size": 82,
+          "png_sha256": "a6494fda1ce5084a2f9cab900ed8f33486bb26de9c6db2a3ab0d23f892d3e5d2"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B10.png",
+          "size": 96,
+          "png_sha256": "2b29cc79f65bc760c753628b229dadaeb84124d285e5d73eb5120e365dbe4304"
+        }
+      },
+      "png_sha256": "89477a84caf5f16df7f255e9de254ac23e3c87cb86b3d242c6710c057563e707"
+    },
     "H11": {
       "name": "旧式重装機04 頭部",
       "slot": "head",

@@ -101,6 +101,11 @@ const LEGS := {
             "Foot_R": Quaternion(0.069659575, -0.083990681, -0.085053796, 0.990383239),
         },
     },
+    "S01": {
+        # Heel plane is 0.358 mm higher than S13 in the same WHT stance.
+        "stand_offset_y": 0.099300947,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "S13": {
         "stand_offset_y": 0.099784144, # measured NEXUS sole -0.066506773m at display scale 1.35
         "rotations": WHT_R07_LEG_ROTATIONS,

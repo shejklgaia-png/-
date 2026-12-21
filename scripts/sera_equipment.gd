@@ -442,6 +442,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
+    if current_for("booster") == ModularArmor.S01:
+        _seat_s01_pack()
     if arms == ModularArmor.S04 or torso == ModularArmor.S04:
         _fit_s04(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
@@ -618,6 +620,31 @@ func _sync_s04_link() -> void:
         _s04_link.visible = needed
 
 
+# Use one shared slide for both tanks. Work in Chest coordinates after
+# attachment_runtime.restore(), never integrate last frame's correction.
+func _seat_s01_pack() -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var rear := chest.get_node_or_null("BOOSTER_S01") as Node3D
+    if rear == null:
+        return
+    var sweep := 0.0
+    for side in ["L", "R"]:
+        var shoulder := chest.get_node_or_null("Shoulder_" + side) as Node3D
+        if shoulder == null:
+            continue
+        var upper := shoulder.get_node_or_null("UpperArm_" + side) as Node3D
+        if upper == null:
+            continue
+        var elbow := upper.get_node_or_null("Forearm_" + side) as Node3D
+        if elbow != null:
+            var point := shoulder.transform * (upper.transform * elbow.position)
+            sweep = maxf(sweep, smoothstep(0.105, 0.275, point.z))
+    if sweep > 0.0:
+        attachment_runtime.translate_local(rear, Vector3.BACK * (0.132 * sweep))
+
+
 func _fit_modular_back() -> void:
     var booster := current_for("booster")
     if current_for("torso") == NeonArmor.SET:
@@ -687,6 +714,8 @@ func _fit_modular_weapons() -> void:
         # Match the actual closed R07 fist for one-handed handles.
         # The two-handed katana has its own draw and pose rig.
         var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
+        if arms == ModularArmor.S01:
+            grip_target = Vector3(0.112, -0.068, 0.0)
         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
             grip_target = Vector3(0.139, -0.002, -0.009)
         if arms == NeonArmor.SET and current_for("weapon_r") != "K":
@@ -1713,6 +1742,7 @@ func _install_modular_armor() -> void:
     if aria_installed:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
+    _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
     if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
         # Twin engine centers measured at the R4 rear nozzle mouths.
         _install_modular_exhaust(ModularArmor.S13, Vector3(0.209, 0.048, 0.224))
