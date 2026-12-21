@@ -481,7 +481,8 @@
     }
   },
   "bosses": {
-    "bittaran": "models/bosses/Bittaran.bbmodel"
+    "bittaran": "models/bosses/Bittaran.bbmodel",
+    "kite": "kite_gate/KITE.glb"
   },
   "common_connector_runtime": {
     "revision": "V1_R02",
