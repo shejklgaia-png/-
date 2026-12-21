@@ -15,6 +15,9 @@ var _infos: Dictionary
 var _current := -1
 var _frame := -1.0
 var _linked_last := false
+var _authored_floor := 0.0
+var _hover_y := 0.0
+var _hover_roll := 0.0
 
 func load_model(anchor_height: float) -> bool:
     if model != null:
@@ -44,7 +47,8 @@ func load_model(anchor_height: float) -> bool:
     add_child(model)
     for old in model.find_children("*","AnimationPlayer",true,false):
         old.free()
-    model.position.y=-anchor_height
+    _authored_floor = -anchor_height
+    model.position.y = _authored_floor
     model.scale=Vector3.ONE*float(_bank.get_meta("unit_m"))
     var named:={}
     for n in model.find_children("*","MeshInstance3D",true,false):
@@ -113,6 +117,16 @@ func apply_frame_linked(id:int,framef:float,alpha:float) -> void:
     for i in _parts.size():
         _parts[i].transform=_source_pose[i].interpolate_with(_parts[i].transform,a)
     _linked_last=true
+
+# A presentation offset on the canonical rig, never on its authored clips.
+# Both world hit sockets and silhouette marks are sampled after this.
+func apply_hover(lift: float, roll: float) -> void:
+    if is_equal_approx(lift,_hover_y) and is_equal_approx(roll,_hover_roll):
+        return
+    _hover_y = lift
+    _hover_roll = roll
+    model.position.y = _authored_floor + lift
+    model.rotation.z = roll
 
 func set_broken_wings(left:bool,right:bool) -> void:
     # Active battle state (not a move preview) owns actual visible modules.

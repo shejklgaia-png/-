@@ -188,6 +188,7 @@ func _sample_kite() -> void:
         _actor.apply_frame_linked(_moves.last_pose_id,_moves.pose_frame,_moves.link_alpha)
     else:
         _actor.apply_frame(_moves.last_pose_id,_moves.pose_frame)
+    _actor.apply_hover(_moves.hover_lift,_moves.hover_roll)
     _sockets.sync_volumes()
     _measure_kite()
     _moves.dirty = false
@@ -206,7 +207,7 @@ func _advance_target_motion(delta: float) -> void:
 func _finalize_target_pose(_delta: float) -> void:
     # Remove the dummy's bob before touching the rig or querying lock geometry.
     target.position.y = TARGET_BASE_HEIGHT
-    target_collider.position.y = 0.0
+    target_collider.position.y = _moves.hover_lift
     _sample_kite()
     _advance_move_fx()
     if _moves.passing:
