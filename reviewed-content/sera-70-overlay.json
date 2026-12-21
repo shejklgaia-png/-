@@ -1,0 +1,28 @@
+{
+  "base_pck_sha256": "1a2b4c9d88cad1b00ef77c0ab2d0f3dd0b3126138ddd46f4eb146fbe56f5baf1",
+  "base_entries": 289,
+  "merged_entries": 289,
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "before": "043849237d26ac4bffec2988b0db1ff8175b4a09fffbfd6467946e7ed16a8273",
+      "sha256": "61e15af7ad425b466bdff8d90c9489f882e3432aa87f9ef86f33b75076db10b8"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "before": "9d25c2812354c5417fa8a3c0ca9a4be6a95ee22647ea8c31715aeb7baba0fcf5",
+      "sha256": "3fe57ed2c59454fbcf15ad55e747da4b9c88bc9a8b1ce4424062f4943ced6b60"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "before": "1c8aefbaa9847b2f005a59efff2c4a5cac9f25d628d469fd75b74a4e850a43ee",
+      "sha256": "0fddcfe49890b62622f4df0714151e2c35594b0a57d961056108fb3b3472b210"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": "e2e31629258611799aa8b329c66298b4d041c279505c3bfc78c06880332d5867",
+      "sha256": "1f359ae36e177f08d9a67628cc6f0e21ff774d5ad4783345a2e76c64e4e23566"
+    }
+  ],
+  "version": 70
+}
