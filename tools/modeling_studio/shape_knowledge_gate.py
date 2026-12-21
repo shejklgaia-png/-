@@ -97,6 +97,9 @@ def geometry_evidence(out,objects,plan_receipt):
         for target in sorted(meshes):
             if cov.get(target,set())!=set(KINDS):
                 result["blockers"].append(target+": detail/curve/bevel coverage incomplete")
+        for target in sorted(meshes):
+            if not any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()):
+                result["blockers"].append(target+": no adopted detail reference")
         for target in sorted(set(cov)-set(meshes)):
             result["blockers"].append(target+": actual mesh missing")
         for uid,u in us.items():
@@ -146,6 +149,10 @@ def assess(root,part_names):
         p=read(root/"shape_plan_receipt.json");m=read(root/"shape_measurements.json");v=read(root/"shape_application_review.json")
         require(p.get("status")=="planned" and m.get("status")=="measured" and not m.get("blockers"),"shape plan/measurements incomplete")
         require(p["snapshot_sha256"]==sha(root/"knowledge_snapshot.json"),"snapshot mismatch")
+        e=read(root/"knowledge_evidence.json")
+        require(e.get("snapshot_sha256")==p["snapshot_sha256"],"knowledge evidence snapshot mismatch")
+        for name in ("shape_plan_receipt.json","shape_measurements.json","model.glb"):
+            require(e.get("evidence",{}).get(name)==sha(root/name),"knowledge evidence mismatch: "+name)
         require(p["knowledge_commit"]==read(root/"knowledge_snapshot.json").get("commit"),"knowledge revision mismatch")
         require(m["plan_sha256"]==sha(root/"shape_plan_receipt.json"),"measurement plan mismatch")
         require(v.get("format")==RECEIPT and v["model_sha256"]==sha(root/"model.glb") and v["blend_sha256"]==sha(root/"model.blend"),"review model mismatch")
@@ -153,6 +160,8 @@ def assess(root,part_names):
         us,cov=units(p["plan"])
         require(set(m["parts"])==set(part_names)==set(cov) and all(k==set(KINDS) for k in cov.values()),"actual part coverage mismatch")
         require(set(v["units"])==set(us) and nonempty(v.get("reviewer")),"unit review missing")
+        for target in part_names:
+            require(any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()),target+": no adopted detail reference")
         for uid,u in us.items():
             require(u["status"]!="unresolved",uid+": unresolved")
             if u["status"]=="adopt":
