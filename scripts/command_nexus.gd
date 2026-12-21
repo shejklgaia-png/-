@@ -406,7 +406,10 @@ const BASE_SCENE: String = "res://scenes/base_exploration.tscn"
 const TRAINING_SCENE: String = "res://scenes/main.tscn"
 var _training_launch_queued: bool = false
 const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
-const BOSS_ENTRIES = [{"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE}]
+const BOSS_ENTRIES = [
+    {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
+    {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
+]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
 # scene into a silhouette; no duplicated render meshes or additional 3D draw calls.
