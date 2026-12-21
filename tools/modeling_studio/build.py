@@ -605,7 +605,9 @@ def main():
         validate_permit(spec,source)
     # Refuse reuse, avoiding stale images or overwriting existing assets.
     out.mkdir(parents=True,exist_ok=False)
-    kb.preflight('modeling', str(spec.get('name', source.stem)), out)
+    knowledge_packet = kb.preflight('modeling', str(spec.get('name', source.stem)), out)
+    import shape_knowledge_gate as shape_gate
+    shape_plan = shape_gate.preflight(spec, out, knowledge_packet)
     import blueprint_lock
     blueprint_lock.preflight(spec, source, out)
     from design_shell import compile_shells, verify_actual as verify_shells
@@ -664,6 +666,7 @@ def main():
     if spec.get('texture_handoff'):
         (out/'texture_handoff.json').write_text(json.dumps(spec['texture_handoff'],indent=2),encoding='utf-8')
     report = mesh_report(objects)
+    shape_gate.geometry_evidence(out, objects, shape_plan)
     interference = mesh_interference(objects,spec.get("intentional_overlaps",[]))
     motion = motion_review(objects,spec.get("motion_sweeps",[]),spec.get("intentional_overlaps",[]))
     (out/"motion_review.json").write_text(json.dumps(motion,indent=2),encoding="utf-8")
@@ -827,7 +830,8 @@ def main():
     from oss_production import run as oss_run
     oss_run("model", out/"model.glb", out/"oss_model")
     seal(spec, out)
-    kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json"))
+    shape_gate.finish(out)
+    kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json", "shape_plan_receipt.json", "shape_measurements.json"))
     # A production receipt begins pending; it never grants visual approval.
     if (spec.get("quad_authoring") or {}).get("shape_hierarchy") == "SERA_SHAPE_HIERARCHY_V1":
         from production_gate import initialize

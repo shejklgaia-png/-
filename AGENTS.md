@@ -240,3 +240,8 @@
 
 ## CPU制作参照連鎖 V9
 - [CPU参照連鎖V9](tools/OSS_CPU_CHAIN_V9_ja.md) の明示入力を用いてTripoSR/Open Painter/FreeMoCap/Cycles/V4 UVの独立候補を既存制作へ接続する。chain_receipt.jsonと各原本SHAを照合。三角参照BLENDとヒンジ参考角を正式原本・承認済みアニメと混同しない。GPU、画像生成、ゲームCI、原本自動上書きなし。
+
+## 3D形状ナレッジ・制作ゲート V1.1（2026-12-22）
+- SERA_knowledge 最新mainの形状スキーマ、4軸検索、shape-design-workflow.md と shape-application-gate.md を事前参照。部位・ディテール・曲面・面取り単位の参考となる実解析を読み、採否・設計値・実メッシュ実測・同条件目視を記録。資料不足を仮の数値や形式的な引用で補わない。
+- 新規の正式モデスタ候補は shape_knowledge_plan（SERA_SHAPE_PLAN_V1）を入力し、信頼できる非公開main checkout と SERA_SHAPE_KNOWLEDGE_REQUIRED=1 で事前ゲートを使用。実メッシュ各部品の三分類を網羅し、該当なしに理由、未解決に検索範囲・代替根拠。造形前固定、実測、視覚レビューが不足する場合は正式完成不可。旧成果物・暫定候補を遡及改変しない。
+- shape_plan_receipt.json、shape_measurements.json、shape_application_review.json は私有の制作証拠。正式審査は production_gate と既存の形状階層・共通関節・ポータル審査を併用。MCPとモデスタ、全Quad原本、flat、ゲーム最適化分離、現行原画意図、プレイヤー脚制約とボス例外、ゲームCI・画像生成禁止を維持。自動美観判断・未実施の実機検証を装わない。

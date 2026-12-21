@@ -1,0 +1,167 @@
+"""Private, per-feature reference and actual-geometry receipt.
+
+This gate distinguishes candidate production from formal readiness. It checks
+evidence binding, coverage and declared measurements, not aesthetic truth.
+"""
+import hashlib, json, math, os, subprocess, sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import knowledge_bridge as kb
+
+KINDS=("detail","curved_surface","bevel")
+PLAN="SERA_SHAPE_PLAN_V1"
+RECEIPT="SERA_SHAPE_APPLICATION_V1"
+def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def read(path):return json.loads(Path(path).read_text(encoding="utf-8"))
+def write(path,data):kb.write(path,data)
+def require(ok,reason):
+    if not ok:raise ValueError(reason)
+def nonempty(value):return isinstance(value,str) and bool(value.strip())
+def number(value):return type(value) in (int,float) and math.isfinite(value)
+def units(plan):
+    require(isinstance(plan,dict) and plan.get("format")==PLAN,"shape plan format required")
+    us=plan.get("units")
+    require(isinstance(us,list) and bool(us),"shape units missing")
+    result={}
+    coverage={}
+    for u in us:
+        uid=u.get("id")
+        require(nonempty(uid) and uid not in result,"unique unit ID required")
+        targets=u.get("targets")
+        require(isinstance(targets,list) and bool(targets) and all(nonempty(t) for t in targets) and len(set(targets))==len(targets),uid+": targets")
+        kind=u.get("kind"); status=u.get("status")
+        require(kind in KINDS and status in ("adopt","unresolved","not_applicable"),uid+": kind/status")
+        require(nonempty(u.get("location")) and nonempty(u.get("reason")),uid+": location/reason")
+        refs=u.get("references",[])
+        require(isinstance(refs,list),uid+": references")
+        for ref in refs:
+            require(nonempty(ref.get("id")) and type(ref.get("observation")) is int and ref["observation"]>=0 and ref.get("decision") in ("adopt","reject") and nonempty(ref.get("reason")),uid+": invalid reference")
+        if status=="adopt":
+            require(any(r["decision"]=="adopt" for r in refs) and nonempty(u.get("design")),uid+": adopted reference and design required")
+            measures=u.get("measurements",[])
+            require(isinstance(measures,list) and bool(measures),uid+": measurement selectors missing")
+            require(set(m.get("object") for m in measures)==set(targets),uid+": every target needs measurement")
+            ids=set()
+            for m in measures:
+                mid=m.get("id"); typ=m.get("kind"); vertex=m.get("vertices")
+                require(nonempty(mid) and mid not in ids and typ in ("distance","angle","circumradius"),uid+": measurement ID/kind")
+                require(isinstance(vertex,list) and len(vertex)==(2 if typ=="distance" else 3) and len(set(vertex))==len(vertex) and all(type(v) is int and v>=0 for v in vertex),uid+": vertex selector")
+                require(number(m.get("target")) and number(m.get("tolerance")) and m["tolerance"]>=0,uid+": target and tolerance")
+                require(m["target"]>0 and (typ!="angle" or m["target"]<=180),uid+": target out of range")
+                ids.add(mid)
+        elif status=="unresolved":
+            require(nonempty(u.get("search_scope")) and nonempty(u.get("alternative")),uid+": unresolved search/alternative")
+        else:
+            require(not refs,uid+": not_applicable cannot claim reference adoption")
+        for target in targets:coverage.setdefault(target,set()).add(kind)
+        result[uid]=u
+    return result,coverage
+
+def preflight(spec,out,packet):
+    p=spec.get("shape_knowledge_plan")
+    if p is None:
+        data={"format":RECEIPT,"status":"pending","reason":"no shape_knowledge_plan; candidate only"}
+    else:
+        us,_=units(p)
+        wanted={r["id"] for u in us.values() for r in u.get("references",[])}
+        try:
+            records=kb.shape_records(packet.get("commit"),wanted) if wanted else {}
+            for uid,u in us.items():
+                for ref in u.get("references",[]):
+                    row=records[ref["id"]]["record"]
+                    require(ref["observation"]<len(row["observations"]),uid+": observation not found")
+                    if ref["decision"]=="adopt":
+                        facet=u["kind"]
+                        require(bool(row["facets"].get(facet)),uid+": selected feature does not cover "+facet)
+                        require(row["observations"][ref["observation"]].get("value") is not None,uid+": unknown observation cannot be adopted")
+            data={"format":RECEIPT,"status":"planned","knowledge_commit":packet.get("commit"),
+                  "snapshot_sha256":sha(Path(out)/"knowledge_snapshot.json"),"plan":p,"sources":records}
+        except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError) as exc:
+            data={"format":RECEIPT,"status":"pending","reason":str(exc)}
+    write(Path(out)/"shape_plan_receipt.json",data)
+    if os.environ.get("SERA_SHAPE_KNOWLEDGE_REQUIRED")=="1" and data["status"]!="planned":
+        raise ValueError("required shape reference preflight failed: "+data.get("reason",""))
+    return data
+
+def geometry_evidence(out,objects,plan_receipt):
+    """Measure declared local source-vertex selectors on the actual Blender mesh.
+    Distances are Blender metres, angles degrees, radius a 3-point circle only.
+    """
+    meshes={o.name:o for o in objects if o.type=="MESH"}
+    result={"format":RECEIPT,"status":"pending","plan_sha256":sha(Path(out)/"shape_plan_receipt.json"),
+            "parts":sorted(meshes),"measurements":{},"blockers":[]}
+    if plan_receipt["status"]!="planned":
+        result["blockers"].append("no resolved reference plan")
+    else:
+        us,cov=units(plan_receipt["plan"])
+        for target in sorted(meshes):
+            if cov.get(target,set())!=set(KINDS):
+                result["blockers"].append(target+": detail/curve/bevel coverage incomplete")
+        for target in sorted(set(cov)-set(meshes)):
+            result["blockers"].append(target+": actual mesh missing")
+        for uid,u in us.items():
+            if u["status"]=="unresolved":
+                result["blockers"].append(uid+": unresolved reference")
+            if u["status"]!="adopt":continue
+            actual=[]
+            for m in u["measurements"]:
+                try:
+                    obj=meshes[m["object"]]
+                    pts=[obj.data.vertices[i].co.copy() for i in m["vertices"]]
+                    typ=m["kind"]
+                    if typ=="distance":
+                        value=(pts[0]-pts[1]).length; unit="m"
+                    else:
+                        a=pts[0]-pts[1];b=pts[2]-pts[1]
+                        require(a.length>1e-10 and b.length>1e-10,"coincident vertices")
+                        if typ=="angle":value=math.degrees(a.angle(b));unit="deg"
+                        else:
+                            cross=a.cross(b).length
+                            require(cross>1e-12,"collinear circumradius selector")
+                            value=a.length*b.length*(pts[0]-pts[2]).length/(2*cross);unit="m"
+                    require(number(value),"nonfinite measurement")
+                    passing=abs(value-m["target"])<=m["tolerance"]
+                    actual.append(dict(m,value=value,unit=unit,passed=passing,coordinate_system="Blender object local; m / deg; no GLB index equivalence"))
+                    if not passing:result["blockers"].append(uid+"/"+m["id"]+": tolerance exceeded")
+                except (KeyError,IndexError,ValueError) as exc:
+                    result["blockers"].append(uid+"/"+m["id"]+": "+str(exc))
+            result["measurements"][uid]=actual
+    result["status"]="measured" if not result["blockers"] else "pending"
+    write(Path(out)/"shape_measurements.json",result)
+    return result
+
+def finish(out):
+    out=Path(out); p=read(out/"shape_plan_receipt.json"); m=read(out/"shape_measurements.json")
+    review={"format":RECEIPT,"model_sha256":sha(out/"model.glb"),"blend_sha256":sha(out/"model.blend"),
+            "plan_sha256":sha(out/"shape_plan_receipt.json"),"measurements_sha256":sha(out/"shape_measurements.json"),
+            "reviewer":"","units":{}}
+    if p["status"]=="planned":
+        review["units"]={u["id"]:{"status":"pending","observation":"","images":{}} for u in p["plan"]["units"]}
+    write(out/"shape_application_review.json",review)
+
+def assess(root,part_names):
+    """Require actual build records and per-unit visual dispositions, not just IDs."""
+    root=Path(root)
+    try:
+        p=read(root/"shape_plan_receipt.json");m=read(root/"shape_measurements.json");v=read(root/"shape_application_review.json")
+        require(p.get("status")=="planned" and m.get("status")=="measured" and not m.get("blockers"),"shape plan/measurements incomplete")
+        require(p["snapshot_sha256"]==sha(root/"knowledge_snapshot.json"),"snapshot mismatch")
+        require(p["knowledge_commit"]==read(root/"knowledge_snapshot.json").get("commit"),"knowledge revision mismatch")
+        require(m["plan_sha256"]==sha(root/"shape_plan_receipt.json"),"measurement plan mismatch")
+        require(v.get("format")==RECEIPT and v["model_sha256"]==sha(root/"model.glb") and v["blend_sha256"]==sha(root/"model.blend"),"review model mismatch")
+        require(v["plan_sha256"]==sha(root/"shape_plan_receipt.json") and v["measurements_sha256"]==sha(root/"shape_measurements.json"),"review receipt mismatch")
+        us,cov=units(p["plan"])
+        require(set(m["parts"])==set(part_names)==set(cov) and all(k==set(KINDS) for k in cov.values()),"actual part coverage mismatch")
+        require(set(v["units"])==set(us) and nonempty(v.get("reviewer")),"unit review missing")
+        for uid,u in us.items():
+            require(u["status"]!="unresolved",uid+": unresolved")
+            if u["status"]=="adopt":
+                require(len(m["measurements"].get(uid,[]))==len(u["measurements"]) and all(x.get("passed") is True for x in m["measurements"][uid]),uid+": measurement missing/failed")
+            rv=v["units"][uid]
+            require(rv.get("status")=="accepted" and nonempty(rv.get("observation")) and rv.get("images"),uid+": actual visual review missing")
+            for relative,digest in rv["images"].items():
+                target=(root/relative).resolve()
+                require(target.is_relative_to(root.resolve()) and target.suffix.lower()==".png" and target.is_file() and sha(target)==digest,uid+": invalid image evidence")
+        return []
+    except (ValueError,KeyError,TypeError,OSError) as exc:
+        return ["shape knowledge: "+str(exc)]

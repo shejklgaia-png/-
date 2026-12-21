@@ -91,6 +91,8 @@ def assess(root, review, publication_root=None):
         blockers.append("reviewer/design intent missing")
     if not review.get("knowledge_ids"):
         blockers.append("knowledge references missing")
+    from shape_knowledge_gate import assess as assess_shape_knowledge
+    blockers.extend(assess_shape_knowledge(root, names))
     for key in CRITERIA:
         item = checks[key]
         st = item.get("status")

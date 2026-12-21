@@ -190,3 +190,35 @@ def receipt(out, filenames, snapshot_file="knowledge_snapshot.json"):
         "snapshot_sha256":sha((out/snapshot_file).read_bytes()),
         "evidence":evidence,"status":"candidate",
         "approval_added":False,"requires_visual_and_evidence_review":True})
+
+def shape_records(commit, wanted):
+    """Read selected geometry index rows from the same pinned private checkout.
+    No knowledge-repo code is executed; no records are published.
+    """
+    local=os.environ.get("SERA_KNOWLEDGE_CHECKOUT")
+    if not local or not re.fullmatch(r"[0-9a-f]{40}",commit or ""):
+        raise RuntimeError("shape references require a pinned private main checkout")
+    # snapshot() enforces repository origin, fetched main and private Actions scope.
+    pinned,_,_,_=snapshot()
+    if pinned!=commit:
+        raise RuntimeError("knowledge revision changed")
+    root=Path(local).resolve(strict=True)
+    if git(["rev-parse","HEAD"],root).decode().strip()!=commit:
+        raise RuntimeError("knowledge checkout moved")
+    paths=git(["ls-tree","-r","--name-only","-z",commit,"knowledge/modeling/_geometry"],root).decode().split("\0")
+    found={}
+    for path in paths:
+        if not path.endswith(".jsonl"):continue
+        data=git(["show",commit+":"+path],root)
+        if len(data)>5_000_000:raise ValueError("oversize shape batch: "+path)
+        for number,line in enumerate(data.decode("utf-8").splitlines(),1):
+            if not line.strip():continue
+            row=json.loads(line)
+            rid=row.get("id")
+            if rid not in wanted:continue
+            if rid in found or row.get("schema_version")!=1:
+                raise ValueError("duplicate or invalid shape ID: "+str(rid))
+            found[rid]={"path":path,"line":number,"sha256":sha(line.encode("utf-8")),"record":row}
+    if set(found)!=set(wanted):
+        raise ValueError("unresolved shape IDs: "+", ".join(sorted(set(wanted)-set(found))))
+    return found
