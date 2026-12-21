@@ -169,13 +169,13 @@ def motion():
    ob=N[name];ob.rotation_mode='QUATERNION';ob.rotation_quaternion=Euler(tuple(map(radians,(x,y,z)))).to_quaternion()
    ob.location=P[name]-P[ob.parent.name]+Vector(offset)
    for prop in ['rotation_quaternion','location']:ob.keyframe_insert(data_path=prop,frame=f-1,group='Folding')
-  a=ease(f,1,44);b=ease(f,12,57);c=ease(f,7,49);k=sin(pi*ease(f,1,53))
+  a=ease(f,1,44);b=ease(f,18,58);c=ease(f,7,49);k=sin(pi*ease(f,1,53))
   key('Spine',83*a,offset=(0,-.05*a,-.48*k-.104*a))
   key('Saddle',7*b)
   key('Optic',-31*c,offset=(0,.22*c,.03*c))
   for s in (-1,1):
    u='.L' if s==1 else '.R'
-   key('Vane'+u,-46*(1-c),s*24*(1-c),s*27*(1-c),offset=(0,0,-.134*(1-c)))
+   key('Vane'+u,-66*(1-c),-s*10*(1-c),s*62*(1-c),offset=(0,.18*(1-c)+.17*k,-.105*(1-c)))
    key('Engine'+u,-41*(1-ease(f,1,25)),offset=(0,.056*b,.012*b))
    key('Slide'+u,offset=(s*.083*b,0,-.211*b))
    key('Bicep'+u,87*b,-s*12*k,s*4*b,(s*.167*b,0,-.435*b))
