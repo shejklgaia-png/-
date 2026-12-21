@@ -1,0 +1,588 @@
+extends RefCounted
+## Sole owner of this encounter's timeline, advanced only from the shared battle
+## physics tick. The rig, cues and debug panel have no competing attack clock.
+const Cue = preload("res://kite_gate/kite_telegraph.gd")
+const Wind = preload("res://kite_gate/kite_wind.gd")
+const Actor = preload("res://kite_gate/kite_actor.gd")
+const DAMAGE := [0,22,26,19,30,23,27,24,25,22,30,25,31]
+const RADII := [0.,0.46,0.55,0.55,1.32,0.62,0.7,0.7,0.67,1.18,0.8,0.53,0.75]
+const PREP_LINK := 0.28
+# End of the readable aiming beat, in original 60 Hz frames. Each closes
+# before its lash, plant, flight pass or ground wave; 12 precedes wind at 109f.
+const AIM_END := [0,31,36,28,42,57,65,19,28,22,41,54,98]
+# Steering authority in degrees/sec, with a total cap for each wind-up.
+# Light attacks turn more while bracing; damaged/skating poses turn less.
+const AIM_RATE := [0.,62.,52.,46.,44.,66.,59.,43.,42.,29.,32.,41.,63.]
+const AIM_LIMIT := [0.,32.,29.,25.,28.,38.,39.,21.,22.,11.,15.,27.,51.]
+# Visual root correction only while finding the player, not while hitting.
+# 0 = aim with orientation only (plant, stumble, or skid).
+const AIM_SHIFT := [0.,.50,.28,.24,0.,.64,.58,.20,.18,0.,0.,0.,.46]
+const HOVER_LINK := 0.32
+const HOVER_POSE := 12
+const FLOAT_SPEED := 5.8
+const FLOAT_ACCEL := 15.0
+const FLOAT_BRAKE := 29.0
+const FLOAT_BOX := Vector2(14.0,19.0)
+const FLOAT_HOLD_RANGE := 6.8
+const FLOAT_KEEP_OUT := 3.0
+var id := 0
+var framef := 0.0
+var phase := "stopped"
+var passing := false
+var automatic := true
+var dirty := true
+var last_pose_id := 1
+var pose_frame := 0.0
+var link_alpha := 1.0
+var queue_id := 0
+var hover_lift := 0.0
+var hover_lean := Vector2.ZERO
+var hover_flight := 0.0
+var hover_drift := Vector2.ZERO
+var hover_gaze := 0.0
+var hover_visual_yaw := 0.0
+var _parked_heading_gap := 0.0
+# Presentation-only, evaluated on the existing movement clock.
+# x=air weight, y=gather, z=check, w=idle suspension. No new action timers.
+var hover_shape := Vector4.ZERO
+var hover_forward_keel := 0.0
+var hover_guard_stance := 0.0
+var _stance_blend := 0.0
+var hover_low_tuck := 0.0
+var _suspension_fall := 0.0
+var hover_tail := Vector2.ZERO
+var _ribbon_speed := Vector3.ZERO
+var _gather := 0.0
+var _check := 0.0
+var _orbit_age := 0.0
+var _orbit_dir := 1.0
+var _orbit_drive := 0.0
+var _orbit_yaw := 0.0
+var _float_velocity := Vector3.ZERO
+var _attitude_velocity := Vector3.ZERO
+var _lean_base := Vector2.ZERO
+var _flight_base := 0.0
+var _limb_base := Vector2.ZERO
+var _tracked_player := Vector3.ZERO
+var _tracked_velocity := Vector3.ZERO
+var _has_track := false
+var _arena_origin := Vector3.ZERO
+var _float_local := Vector2.ZERO
+var _hover_age := 0.0
+var _hover_weight := 0.0
+var _idle_link := 1.0
+var _stage_descend := 0.0
+var _aim_locked := false
+var _aim_travel := 0.0
+var _aim_used := 0.0
+var _first_contact := Vector3.ZERO
+var wind: Wind
+var _actor: Actor
+var _root: Node3D
+var _cue: Cue
+var _clips: Array[Dictionary] = [{}]
+var _bag: Array[int] = []
+var _rng := RandomNumberGenerator.new()
+var _wait := 0.0
+var _clock := 0.0
+var _first := Vector3.ZERO
+var _origin := Vector3.ZERO
+var _bearing := 0.0
+var _event := 0
+var _last_id := 0
+var _damaged := -1
+var _end_frame := 0
+var _fps := 60.0
+
+func setup(world: Node3D, target: Node3D, actor: Actor, floor_origin: Vector3) -> void:
+    _root = target
+    _actor = actor
+    _arena_origin = _floor(floor_origin)
+    for n in range(1, 13):
+        _clips.append(actor.clip_info(n))
+    _cue = Cue.new()
+    world.add_child(_cue)
+    wind = Wind.new()
+    wind.name = "KiteIronScraps"
+    world.add_child(wind)
+    wind.prepare_arena(floor_origin)
+    _rng.randomize()
+
+func begin() -> void:
+    if phase == "stopped":
+        _idle(0.60)
+
+func title() -> String:
+    return str(_clips[id].name) if id > 0 else ""
+
+func clip_name(n: int) -> String:
+    return str(_clips[n].name)
+
+func select_attack(n: int) -> void:
+    if phase == "stopped" or n < 1 or n > 12:
+        return
+    queue_id = n
+    automatic = false
+    # Latest selection wins, without cutting the current swing or issuing a
+    # second competing attack. A pre-commit approach has no active hit volume.
+    if phase == "stage" and id != n:
+        _idle(0.0)
+
+func set_automatic(value: bool) -> void:
+    automatic = value
+    queue_id = 0
+    if not value and phase == "stage":
+        _idle(0.0)
+
+func _idle(pause: float) -> void:
+    phase = "idle"
+    passing = false
+    id = 0
+    _wait = pause
+    _aim_locked = false
+    _float_velocity = Vector3.ZERO
+    _tracked_velocity = Vector3.ZERO
+    _has_track = false
+    _orbit_age = 0.0
+    _orbit_dir = -_orbit_dir
+    _actor.capture_link()
+    last_pose_id = HOVER_POSE
+    pose_frame = 0.0
+    link_alpha = 0.0
+    _idle_link = 0.0
+    dirty = true
+    _cue.hide()
+
+func stop() -> void:
+    if wind != null and id == 12:
+        wind.end_rush()
+    if _cue != null:
+        _cue.hide()
+    phase = "stopped"
+    passing = false
+    id = 0
+    queue_id = 0
+    _bag.clear()
+
+func interrupt(_left: bool, _right: bool) -> void:
+    if phase == "stopped":
+        return
+    if id == 12:
+        wind.end_rush()
+    _idle(0.48)
+
+func _take_next(left: bool, right: bool) -> int:
+    if queue_id > 0:
+        var value := queue_id
+        queue_id = 0
+        return value
+    if not automatic:
+        return 0
+    var wings := int(left) + int(right)
+    if _bag.is_empty() or wings != _damaged:
+        _bag.clear()
+        # Authored one-/zero-wing reactions can be previewed manually at any
+        # time. In an actual fight each appears only in its proper damage state.
+        var eligible: Array
+        if wings == 2:
+            eligible = [1,2,3,4,5,6,7,8,11,12]
+        elif wings == 1:
+            eligible = [1,4,6,9,11]
+        else:
+            eligible = [1,4,10,11]
+        _bag.assign(eligible)
+        for i in range(_bag.size()-1,0,-1):
+            var j := _rng.randi_range(0,i)
+            var swap := _bag[i]
+            _bag[i] = _bag[j]
+            _bag[j] = swap
+        if _bag.size() > 1 and _bag.back() == _last_id:
+            var top := _bag[-1]
+            _bag[-1] = _bag[0]
+            _bag[0] = top
+        _damaged = wings
+    return _bag.pop_back()
+
+func _begin_stage(n: int) -> void:
+    id = n
+    _last_id = id
+    _event = 0
+    _clock = 0
+    framef = 0.0
+    _first = _actor.root_at(id,0.0)
+    _first_contact = _clips[id].contacts[0].position
+    _aim_locked = false
+    _aim_travel = 0.0
+    _aim_used = 0.0
+    _stage_descend = 0.0
+    _end_frame = int(_clips[id].frames) - 1
+    _fps = float(_clips[id].fps)
+    _actor.capture_link()
+    last_pose_id = id
+    pose_frame = 0.0
+    link_alpha = 0.0
+    phase = "stage"
+    dirty = true
+
+func _floor(p: Vector3) -> Vector3:
+    return Vector3(p.x,0,p.z)
+
+func _point(p: Vector3) -> Vector3:
+    return _origin + (p - _first).rotated(Vector3.UP,_bearing)
+
+func aim_lock_frame(n: int) -> int:
+    return AIM_END[n] if n >= 1 and n < AIM_END.size() else 0
+
+func _hover(dt: float, want: float, left: bool, right: bool,
+        observed: Vector3 = Vector3.ZERO) -> void:
+    _hover_age = fmod(_hover_age+dt,20.0)
+    _hover_weight = move_toward(_hover_weight,want,dt/(0.36 if want>0.0 else PREP_LINK))
+    var w := smoothstep(0.,1.,_hover_weight)
+    var lost_both := not (left or right)
+    # The new low suspension catches the loss before settling into the
+    # damage pose. Never change the solid proxy, height or rig of a healthy
+    # Kite. Fade the pose correction out on the original contact clock.
+    _suspension_fall = move_toward(_suspension_fall,1.0,4.5*dt) if lost_both else 0.0
+    var sink := smoothstep(0.,1.,_suspension_fall)
+    var height := .79 if left and right else (.49 if not lost_both else lerpf(.49,.24,sink))
+    hover_lift = (height + (.12 if left and right else .055)*sin(TAU*_hover_age/2.5))*w
+    # The knee axes change with the original damaged landing pose. Hand
+    # these joints back sooner than the falling chassis: visual only, no
+    # changes to the shared vertical trajectory or to any contact timing.
+    if lost_both:
+        w = lerpf(w,w*w,sink)
+    hover_low_tuck = .53*sink*w
+    var port := 0.0 if left == right else (-0.043 if left else 0.043)
+    _attitude_velocity = _attitude_velocity.lerp(observed,1.0-exp(-dt*10.0))
+    var local := _attitude_velocity.rotated(Vector3.UP,-_root.rotation.y)
+    _float_local = Vector2(local.x,local.z)
+    var speed := _float_local.length()
+    var heading := _float_local / maxf(0.001,speed)
+    # Two readings of the SAME displacement. The chest responds first; the
+    # knees/toes release later. Their difference shapes the launch or brake,
+    # not the hit clock or the movement path.
+    var fast_world := observed.limit_length(8.2)
+    _ribbon_speed = _ribbon_speed.lerp(fast_world, 1.0-exp(-dt*6.3))
+    var trailing := _ribbon_speed.rotated(Vector3.UP,-_root.rotation.y)
+    var ribbon := Vector2(trailing.x,trailing.z)
+    var mech := fast_world.rotated(Vector3.UP,-_root.rotation.y)
+    var now := Vector2(mech.x,mech.z)
+    var start := clampf((now-ribbon).dot(now.normalized())/1.75,0.0,1.0)
+    var stop := clampf((ribbon-now).dot(ribbon.normalized())/2.10,0.0,1.0)
+    _gather = lerpf(_gather,start,1.0-exp(-dt*(20.0 if start>_gather else 10.0)))
+    _check = lerpf(_check,stop,1.0-exp(-dt*(18.0 if stop>_check else 12.0)))
+    # A slow float already changes the line of the hips and feet; the old
+    # dead band hid it until the chassis had visibly crossed the screen.
+    var flight := .48*smoothstep(.10,2.40,speed)+.52*smoothstep(1.9,5.55,speed)
+    # The quiet frontal guard is its own authored silhouette, not the
+    # opening frame of a kick. Begin gathering as an orbit starts; do
+    # not hold movement while the limbs crossfade. Invalid after contact.
+    var stand := 0.0
+    if phase=="idle" and left and right:
+        stand=(1.-smoothstep(.35,3.25,speed))*(1.-.64*smoothstep(.02,.65,absf(_orbit_drive)))
+    _stance_blend=move_toward(_stance_blend,stand,dt*(3.7 if stand>_stance_blend else 4.8))
+    hover_guard_stance=_stance_blend*w
+    # A lost wing is hidden; its opposite wing and the fixed collar
+    # remain. Keep shoulder clearance in every damage state, then hand
+    # the unmodified attack body back on its existing landing clock.
+    hover_forward_keel=w
+    var shield := 1.0 if left and right else (.73 if not lost_both else lerpf(.73,.53,sink))
+    # Speed accent: keep the small initiating tilt, then break the line of
+    # action much farther under the fixed head-wing silhouette at cruise.
+    var accent := smoothstep(1.65,4.45,speed)
+    var pitch := deg_to_rad(29.0)*flight*(.79+.21*heading.y)
+    pitch += deg_to_rad(13.5)*accent*(.87+.13*heading.y)
+    var counter := (ribbon-now).limit_length(3.0)/3.0
+    var bank := -deg_to_rad(23.5)*heading.x*flight-deg_to_rad(10.5)*_orbit_drive
+    bank -= deg_to_rad(11.5)*accent*heading.x + deg_to_rad(4.0)*accent*_orbit_drive
+    bank += deg_to_rad(15.0)*counter.x*_check + port + .016*(1.-_stance_blend)*sin(TAU*_hover_age/4.)
+    bank = clampf(bank,-.755,.755)
+    hover_gaze = -_orbit_yaw*w
+    _lean_base = _lean_base.move_toward(Vector2(pitch,bank),dt*3.7)
+    _flight_base = move_toward(_flight_base,flight,dt*4.5)
+    _limb_base = _limb_base.lerp(heading*flight,1.0-exp(-dt*13.0))
+    hover_lean = _lean_base*w*shield
+    hover_flight = _flight_base*w*shield
+    hover_drift = _limb_base*w*shield
+    hover_tail = (ribbon/4.6).limit_length(1.0)*w*shield
+    var suspension := sin(TAU*_hover_age/2.5-.55)
+    hover_shape = Vector4(w*shield,_gather*w*shield,_check*w*shield,suspension*w*shield)
+    if want <= 0.0 and _hover_weight <= .00001:
+        _stance_blend=0.
+        hover_guard_stance=0.
+        _attitude_velocity=Vector3.ZERO
+        _ribbon_speed=Vector3.ZERO
+        _limb_base=Vector2.ZERO
+        _lean_base=Vector2.ZERO
+        _flight_base=0.
+        _gather=0.
+        _check=0.
+        _float_local=Vector2.ZERO
+    dirty = true
+
+# Parked guard faces SERA visually while the movement/aim root keeps its
+# damped steering, orbit and authored contact alignment. A real glide keeps
+# all of its existing tilt and asymmetrical silhouette.
+func _square_parked_guard(player_pos: Vector3, observed: Vector3, authored_link: float) -> void:
+    var toward := _floor(player_pos - _root.global_position)
+    var parked := (1.0 - smoothstep(.06,.60,observed.length())) * (1.0 - authored_link)
+    var weight := parked * hover_forward_keel
+    var gap := angle_difference(_root.rotation.y,atan2(toward.x,toward.z)) if toward.length_squared() > .00001 else 0.0
+    # Keep the same turn side when a backwards-starting clip links while the
+    # player crosses the +/- PI seam. Full guard itself still faces the player.
+    if authored_link > 0.0 and weight > 0.0:
+        gap = _parked_heading_gap + angle_difference(_parked_heading_gap,gap)
+    _parked_heading_gap = gap
+    hover_visual_yaw = gap * weight
+    hover_gaze *= 1.0 - parked
+    hover_lean *= 1.0 - parked
+    hover_guard_stance = lerpf(hover_guard_stance,hover_forward_keel,parked)
+
+func _look_from_idle(dt: float, player_pos: Vector3, left: bool, right: bool) -> void:
+    var delta := _floor(player_pos - _root.global_position)
+    _orbit_age += dt
+    var orbit := 0.0
+    if automatic and _last_id > 0 and _wait > .24:
+        var range_mix := 1.0-smoothstep(.85,2.5,absf(delta.length()-FLOAT_HOLD_RANGE))
+        orbit = _orbit_dir * smoothstep(.025,.18,_orbit_age) * smoothstep(.24,.42,_wait) * range_mix
+    _orbit_drive = lerpf(_orbit_drive,orbit,1.-exp(-dt*13.0))
+    _orbit_yaw = lerpf(_orbit_yaw,deg_to_rad(9.0)*_orbit_drive,1.-exp(-dt*11.0))
+    if delta.length_squared() > .30:
+        var face := atan2(delta.x,delta.z)+_orbit_yaw
+        var gap := angle_difference(_root.rotation.y,face)
+        # Slow into the look, so moving SERA never causes a discrete snap.
+        var turn := clampf(gap*(1.-exp(-dt*5.)), -dt*1.65, dt*1.65)
+        _root.rotation.y += turn
+    _idle_link = minf(1.,_idle_link+dt/HOVER_LINK)
+    link_alpha = smoothstep(0.,1.,_idle_link)
+    var before := _floor(_root.global_position)
+    _float_idle(dt,_floor(player_pos),left,right)
+    var observed := (_floor(_root.global_position)-before)/dt
+    _hover(dt,1.0,left,right,observed)
+    _square_parked_guard(player_pos,observed,0.0)
+
+func _float_idle(dt: float, player_pos: Vector3, left: bool, right: bool) -> void:
+    var pos := _floor(_root.global_position)
+    var to_player := player_pos-pos
+    var distance := to_player.length()
+    var forward := to_player/distance if distance > .001 else Vector3.BACK.rotated(Vector3.UP,_root.rotation.y)
+    var side := Vector3.UP.cross(forward)
+    var player_velocity := (player_pos-_tracked_player)/dt if _has_track else Vector3.ZERO
+    _tracked_player = player_pos
+    _has_track = true
+    _tracked_velocity = _tracked_velocity.lerp(player_velocity.limit_length(12.0),1.-exp(-dt*7.0))
+    var ready_to_attack := automatic or queue_id > 0
+    var brake := ready_to_attack and _wait < .24
+    var radial := (distance-FLOAT_HOLD_RANGE)
+    var request := Vector3.ZERO
+    if not brake:
+        if absf(radial)>.42:
+            request += forward * signf(radial) * (absf(radial)-.42)*2.7
+        # Re-evaluate the tangent around SERA each tick; this is a curved
+        # orbit, not the ordinary parallel sidestep from player motion.
+        var orbit_speed := 4.5*_orbit_drive
+        request += side*orbit_speed
+        request += forward * orbit_speed*orbit_speed/maxf(distance,3.0)*.15
+        var tangent_speed := _tracked_velocity.dot(side)
+        if absf(tangent_speed)>.35:
+            request += side * tangent_speed*.72
+    var cap := FLOAT_SPEED * (1.0 if left and right else (.84 if left or right else .68))
+    request = request.limit_length(cap)
+    # Soften the approach to the edge before integrating. Use ray-to-brake
+    # distance per axis, not clamping after a full-speed step.
+    var rel := pos-_arena_origin
+    request.x = _safe_float_axis(request.x,rel.x,FLOAT_BOX.x)
+    request.z = _safe_float_axis(request.z,rel.z,FLOAT_BOX.y)
+    _float_velocity = _float_velocity.move_toward(request,dt*(FLOAT_BRAKE if brake or request.length_squared() < _float_velocity.length_squared() else FLOAT_ACCEL))
+    if _float_velocity.length_squared()<.0004:
+        _float_velocity = Vector3.ZERO
+    var step := _float_velocity*dt
+    # Movement owned by idle cannot push or sweep through SERA. If an
+    # authored attack ends inside the band, only separating motion remains.
+    var inward := step.dot(forward)
+    if inward > 0.0:
+        step -= forward*maxf(0.0,inward-maxf(0.0,distance-FLOAT_KEEP_OUT))
+    # An attack may already be outside idle bounds. Do not snap it inward.
+    var target := pos+step
+    target.x = clampf(target.x,minf(pos.x,_arena_origin.x-FLOAT_BOX.x),maxf(pos.x,_arena_origin.x+FLOAT_BOX.x))
+    target.z = clampf(target.z,minf(pos.z,_arena_origin.z-FLOAT_BOX.y),maxf(pos.z,_arena_origin.z+FLOAT_BOX.y))
+    _root.position.x = target.x
+    _root.position.z = target.z
+    _float_velocity = (target-pos)/dt
+
+func _safe_float_axis(speed: float, coordinate: float, half: float) -> float:
+    if absf(speed)<.00001:
+        return 0.0
+    var limit := maxf(0.0,half-signf(speed)*coordinate)
+    return signf(speed)*minf(absf(speed),sqrt(2.0*FLOAT_BRAKE*limit))
+
+func _stage(dt: float, player_pos: Vector3, left: bool, right: bool) -> void:
+    var target_site := _floor(_first_contact) - _first
+    var delta := _floor(player_pos - _root.global_position)
+    var axis := delta.normalized() if delta.length_squared() > 0.00001 else Vector3.BACK.rotated(Vector3.UP,_root.rotation.y)
+    var want := atan2(axis.x,axis.z) - atan2(target_site.x,target_site.z)
+    _clock += dt
+    _orbit_drive *= exp(-dt*13.0)
+    _orbit_yaw *= exp(-dt*11.0)
+    _root.rotation.y = rotate_toward(_root.rotation.y,want,dt*4.25)
+    var ideal := _floor(player_pos) - axis*target_site.length()
+    var pos := _floor(_root.global_position)
+    var step := pos.move_toward(ideal,dt*8.2)
+    _root.position.x = step.x
+    _root.position.z = step.z
+    if _stage_descend > 0.0 or _clock > 2.65 or (_clock >= .14 and step.distance_to(ideal) <= .28 and absf(angle_difference(_root.rotation.y,want)) <= .12):
+        _stage_descend = minf(PREP_LINK,_stage_descend+dt)
+    # Ease out of the hovering posture only as its authored first pose takes
+    # over. A stage that is still crossing the arena doesn't skate on its feet.
+    link_alpha = smoothstep(0.,1.,_stage_descend/PREP_LINK)
+    var observed := (step-pos)/dt
+    _hover(dt,0.0 if _stage_descend > 0.0 else 1.0,left,right,observed)
+    _square_parked_guard(player_pos,observed,link_alpha)
+    if _stage_descend < PREP_LINK or _hover_weight > 0.001:
+        return
+    _origin = _floor(_root.global_position)
+    _bearing = _root.rotation.y
+    phase = "attack"
+    hover_visual_yaw = 0.0
+    link_alpha = 1.0
+    _clock = 0.0
+
+func _guide_windup(dt: float, previous: float, now: float, player_pos: Vector3) -> void:
+    var limit := float(AIM_END[id])
+    var current := _actor.root_at(id,previous) - _first
+    var point := _floor(_first_contact) - _first
+    var reach := point-current
+    var current_world := _origin + current.rotated(Vector3.UP,_bearing)
+    var local_goal := _floor(player_pos)-current_world
+    var gate := 1.0 - smoothstep(limit*.63,limit,previous)
+    if reach.length_squared() > .04 and local_goal.length_squared() > .36:
+        var direct := atan2(local_goal.x,local_goal.z) - atan2(reach.x,reach.z)
+        var speed := minf(deg_to_rad(AIM_RATE[id])*dt*gate,deg_to_rad(AIM_LIMIT[id])-_aim_used)
+        var yaw := clampf(angle_difference(_bearing,direct),-maxf(0.,speed),maxf(0.,speed))
+        _aim_used += absf(yaw)
+        _bearing += yaw
+        # Pivot about the currently rendered actor, not the distant original
+        # clip origin. Otherwise the spiral would visually jump sideways.
+        _origin = current_world-current.rotated(Vector3.UP,_bearing)
+    var shift := float(AIM_SHIFT[id])
+    var step := minf(maxf(0.,shift-_aim_travel),dt*shift*2.4*gate)
+    if step > 0.0001:
+        var move := (_floor(player_pos)-_floor(_point(_first_contact))).limit_length(step)
+        _origin += move
+        _aim_travel += move.length()
+    _root.rotation.y = _bearing
+    if now >= limit:
+        _aim_locked = true
+        if id == 12:
+            var rush := _actor.root_at(12,175) - _actor.root_at(12,171)
+            wind.begin_rush(rush.rotated(Vector3.UP,_bearing))
+        else:
+            _warn()
+
+func _warn() -> void:
+    if _event >= _clips[id].contacts.size():
+        _cue.hide()
+        return
+    var p := _point(_clips[id].contacts[_event].position)
+    _cue.arc(p,Vector3.BACK,RADII[id],1,0.,TAU)
+
+func _hits_capsule(a: Vector3,b: Vector3,foot: Vector3,radius: float) -> bool:
+    # The same 2 m standing SERA envelope used for the approved choreography.
+    # Test the swept length in XYZ, not just its last frame.
+    var low := foot + Vector3.UP*0.29
+    var high := foot + Vector3.UP*1.71
+    if a.distance_squared_to(b) < 0.0000001:
+        return Geometry3D.get_closest_point_to_segment(a,low,high).distance_squared_to(a) <= radius*radius
+    var ends := Geometry3D.get_closest_points_between_segments(a,b,low,high)
+    return ends[0].distance_squared_to(ends[1]) <= radius*radius
+
+func _contact(prevf: float, nextf: float, player_pos: Vector3) -> Dictionary:
+    var contacts: Array = _clips[id].contacts
+    if _event >= contacts.size():
+        return {}
+    var e: Dictionary = contacts[_event]
+    var mark := float(e.get("framef",e.frame))
+    var radius := float(RADII[id]) + 0.29
+    var touched := false
+    var lastf := mark
+    if e.has("trace"):
+        # Actual moving mesh vertex. On a large simulation tick, visit only
+        # the crossed keyframe segments (at most six). Clip-local to world is
+        # the exact same locked transform used for the animated model.
+        var samples: PackedVector3Array = e.trace
+        var firstf := int(e.trace_from_frame)
+        lastf = float(firstf+samples.size()-1)
+        if nextf < firstf:
+            return {}
+        var lo := clampf(prevf-firstf,0,samples.size()-1)
+        var hi := clampf(nextf-firstf,0,samples.size()-1)
+        while lo < hi:
+            var k := floori(lo)
+            var w := minf(hi,k+1)
+            var a := samples[k].lerp(samples[k+1],lo-k)
+            var b := samples[k].lerp(samples[k+1],w-k)
+            if _hits_capsule(_point(a),_point(b),player_pos,radius):
+                touched = true
+                break
+            lo = w
+    elif e.has("start_position"):
+        var startf := float(e.start_frame)
+        if nextf < startf:
+            return {}
+        var src: Vector3 = e.start_position
+        var dst: Vector3 = e.position
+        var a := src.lerp(dst,clampf((prevf-startf)/(mark-startf),0,1))
+        var b := src.lerp(dst,clampf((nextf-startf)/(mark-startf),0,1))
+        touched = _hits_capsule(_point(a),_point(b),player_pos,radius)
+    elif nextf >= mark:
+        var point := _point(e.position)
+        touched = _hits_capsule(point,point,player_pos,radius)
+    if touched or nextf >= lastf:
+        _event += 1
+        if id != 12:
+            _warn()
+    if not touched:
+        return {}
+    var v := _floor(player_pos - _root.global_position).normalized()
+    if v.is_zero_approx():
+        v = Vector3.BACK.rotated(Vector3.UP,_bearing)
+    return {"id":id,"damage":DAMAGE[id],"direction":v}
+
+func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: bool) -> Dictionary:
+    if phase == "stopped" or dt <= 0 or stunned:
+        return {}
+    if phase == "idle":
+        _look_from_idle(dt,player_pos,left,right)
+        if not automatic and queue_id == 0:
+            return {}
+        _wait -= dt
+        if _wait <= 0.0:
+            var n := _take_next(left,right)
+            if n > 0:
+                _begin_stage(n)
+        return {}
+    if phase == "stage":
+        _stage(dt,player_pos,left,right)
+        return {}
+    if phase == "end":
+        if id == 12:
+            wind.end_rush()
+        _idle(0.75)
+        return {}
+    var prevf := framef
+    _clock += dt
+    framef = minf(_end_frame,_clock*_fps)
+    pose_frame = framef
+    if not _aim_locked:
+        _guide_windup(minf(dt,maxf(0.,float(AIM_END[id])-prevf)/_fps),prevf,framef,player_pos)
+    var p := _point(_actor.root_at(id,framef))
+    _root.position.x = p.x
+    _root.position.z = p.z
+    passing = (id in [4,5,6,7,8,9,10,11,12])
+    if id == 12 and _aim_locked:
+        wind.sample_frame(framef)
+    dirty = true
+    var hit := _contact(prevf,framef,player_pos) if _aim_locked else {}
+    if framef >= _end_frame:
+        phase = "end"
+    return hit

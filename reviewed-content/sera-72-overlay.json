@@ -1,0 +1,23 @@
+{
+  "base_pck_sha256": "70f0c352434a4b20138f7336a501979e996e8b70eaf930c34b355bd89a338c6f",
+  "base_entries": 289,
+  "merged_entries": 289,
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "before": "61e15af7ad425b466bdff8d90c9489f882e3432aa87f9ef86f33b75076db10b8",
+      "sha256": "6fe555a848e49cb77834e550bc2218f97daab99a342580f0a79df8827c032155"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "before": "3fe57ed2c59454fbcf15ad55e747da4b9c88bc9a8b1ce4424062f4943ced6b60",
+      "sha256": "7e32bf86749cad3342527c0a5ab472973cf019e8f0ec2a63783d4486de31c72d"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "before": "0fddcfe49890b62622f4df0714151e2c35594b0a57d961056108fb3b3472b210",
+      "sha256": "7dbcc57daa5c0129741ce0e12696bd1d4c36256da1d94b0f8643dc991b63a75f"
+    }
+  ],
+  "version": 72
+}
