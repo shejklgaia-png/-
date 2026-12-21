@@ -1,0 +1,50 @@
+name: Stage unsigned SERA KITE pack 63
+on:
+  push:
+    branches: [staging/sera-kite-63-3f1fdc3fc]
+    paths: [kite63.delta]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: >-
+      github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/staging/sera-kite-63-3f1fdc3fc' &&
+      github.event.before == 'c2b75259743d0d17036d0d6056d19bfd7f390564' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            base-587/sera-62.pck
+            kite63.delta
+      - name: Assemble only the reviewed bytes in the staging branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          import zlib
+          base = Path('base-587/sera-62.pck').read_bytes()
+          patch = Path('kite63.delta').read_bytes()
+          if sha256(base).hexdigest() != '18bb7bb840d6ba39020b0cfaa9b2a6bec4c0245d895d767f45f7a03963645dc6' or sha256(patch).hexdigest() != '22916e440d48d2ef9e6928aa2a711dbd1447495acd5965463e7871e91e12395e':
+              raise SystemExit("unreviewed base or content")
+          data = zlib.decompress(patch)
+          out = bytearray()
+          cursor = 0
+          for src, size in [[-1, 128], [128, 8644128], [-1, 1076576], [8644256, 5842880], [-1, 3456], [14489792, 1622144], [-1, 21024]]:
+              if src == -1:
+                  out.extend(data[cursor:cursor+size])
+                  cursor += size
+              else:
+                  out.extend(base[src:src+size])
+          if cursor != len(data) or sha256(out).hexdigest() != '3f1fdc3fc506b025404c43d1ea2aedbb71b6c9f83222213cb4913f218b38b45d':
+              raise SystemExit("reassembly mismatch")
+          Path('sera-kite-63-unsigned.pck').write_bytes(out)
+          PYTHON
+          test "$(git hash-object sera-kite-63-unsigned.pck)" = 'ab4437c7007432b96c1b72d04c592fb065d3c4c7'
+          git add --sparse -f -- sera-kite-63-unsigned.pck
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage exact reviewed unsigned KITE content 63'
+          git push origin HEAD:refs/heads/staging/sera-kite-63-3f1fdc3fc
