@@ -626,7 +626,12 @@ def main():
     paint_manifest = paint_handoff(spec)
     if paint_manifest is not None:
         (out/"paint_handoff.json").write_text(json.dumps(paint_manifest,ensure_ascii=False,indent=2),encoding="utf-8")
-    objects = build(spec)
+    plume = spec.get("plume_authoring")
+    if plume:
+        from plume_authoring.assemble import assemble
+        objects = assemble(spec, out, VIEWS)
+    else:
+        objects = build(spec)
     if spec.get('quad_authoring') is not None:
         geometry_gate(objects, out)
     edit_report = None
@@ -669,12 +674,13 @@ def main():
     (out/"motion_review.json").write_text(json.dumps(motion,indent=2),encoding="utf-8")
     (out/"interference.json").write_text(json.dumps(interference,indent=2),encoding="utf-8")
     (out/"mesh_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"))
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in objects:
-        obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(out/"model.glb"),export_format='GLB',
-                              use_selection=True,export_yup=True,export_animations=False,export_extras=True)
+    if not plume:  # The authoring adapter preserves the original animated GLB.
+        bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"))
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects:
+            obj.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=str(out/"model.glb"),export_format='GLB',
+                                  use_selection=True,export_yup=True,export_animations=False,export_extras=True)
     if spec.get("grouped_export"):
         n=export_grouped(objects,out/"model_grouped.glb")
         (out/"grouped_export.json").write_text(json.dumps({"mesh_groups":n,"source_meshes":len(report),"source_triangles":sum(row["triangles"] for row in report),"limits":"Material/pivot grouping only; triangle count and imported hierarchy require verification."},indent=2))
