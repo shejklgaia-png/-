@@ -1,0 +1,41 @@
+{
+  "format": "sera-unsigned-private-ordered-overlay-1",
+  "base": "SERA Android v587 + signed cumulative update U68",
+  "base_pck_sha256": "5a96a6d6c470a0c2406f63d99ef47c50007fe4de7cb57a25f12cf0c8114092ed",
+  "baseline_entries": 289,
+  "merged_entries": 289,
+  "preserved_entries": 286,
+  "deletions": 0,
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "operation": "replace",
+      "u68_sha256": "6d82c158d28b3b27f6d1f1d437388553eae7bae6e5ed96a907cdce6de5996d67",
+      "main_blob": "e4dea41c2d00a57d7050d34f0ded3a8bd3228b8d",
+      "bytes": 5350,
+      "sha256": "043849237d26ac4bffec2988b0db1ff8175b4a09fffbfd6467946e7ed16a8273",
+      "before": "6d82c158d28b3b27f6d1f1d437388553eae7bae6e5ed96a907cdce6de5996d67"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "operation": "replace",
+      "u68_sha256": "061e4340ae3b5cf486a744cb05d4f1c0f94b986409846e1891619accfd853e61",
+      "main_blob": "aab42e9446a0d0dbfd16278d5e7ba034356b7dba",
+      "bytes": 23282,
+      "sha256": "9d25c2812354c5417fa8a3c0ca9a4be6a95ee22647ea8c31715aeb7baba0fcf5",
+      "before": "061e4340ae3b5cf486a744cb05d4f1c0f94b986409846e1891619accfd853e61"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "operation": "replace",
+      "u68_sha256": "56ae0833791b578387c41b4f9dea69bedcdaa570361d6019ae15bb0d5544ff51",
+      "main_blob": "cf66bde814722d183190844d068761c586e3b265",
+      "bytes": 13950,
+      "sha256": "1c8aefbaa9847b2f005a59efff2c4a5cac9f25d628d469fd75b74a4e850a43ee",
+      "before": "56ae0833791b578387c41b4f9dea69bedcdaa570361d6019ae15bb0d5544ff51"
+    }
+  ],
+  "additional_files_allowed": false,
+  "version": 69,
+  "base_entries": 289
+}
