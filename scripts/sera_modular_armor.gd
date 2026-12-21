@@ -4,6 +4,7 @@ extends RefCounted
 ## shading on the same paths as the other swappable equipment.
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const S04 := "S04"
+const S01 := "S01"
 const S13 := "S13"
 const ARIA_HEAD_PITCH_DEG := -10.0
 const S04_ARM_BIND := {
@@ -35,9 +36,11 @@ const SOURCES := {
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
     "R07": "res://models/modular/r07_fit_split.glb",
+    S01: "res://models/modular/s01_fit26.glb",
     S13: "res://models/modular/s13_r4.glb",
 }
 const REQUIRED := {
+    S01: ["head", "torso", "arms", "legs", "booster"],
     S13: ["head", "torso", "arms", "legs", "booster"],
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
     S04: ["head", "torso", "arms", "legs"],
@@ -183,7 +186,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07", S04, NeonArmor.SET] and material.emission_enabled and (
+        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -207,7 +210,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id in [NeonArmor.SET, S13] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -247,7 +250,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", "R07", S04, NeonArmor.SET] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
