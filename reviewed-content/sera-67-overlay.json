@@ -1,0 +1,78 @@
+{
+  "format": "sera-unsigned-private-ordered-overlay-1",
+  "base": "SERA Android v587 + signed cumulative update U65",
+  "base_pck_sha256": "7a9ba2c8fba74ce850f519f9dabba7b0e6768130923e7d96212f2e7de80db489",
+  "upstream_main_commit": "a286c1b3203a2a201943ee8dd0b592ab6ea71e65",
+  "base_entries": 282,
+  "preserved_entries": 279,
+  "merged_entries": 287,
+  "deletions": 0,
+  "changed": [
+    {
+      "path": "kite_gate/KITE_Argent.glb",
+      "operation": "add",
+      "u65_sha256": null,
+      "base_git_blob": null,
+      "bytes": 1225196,
+      "sha256": "24acf86449c8052792d611d9908ce743392d76ff77bbadcc3f1c9ddbce2597ca"
+    },
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "operation": "replace",
+      "u65_sha256": "aaebb001380f28123cf836a5eef99bff2269f45caaf757d8c920560e79345201",
+      "base_git_blob": "aab7835369dccc7c7bc0eb0f7a498f15373562ba",
+      "bytes": 4833,
+      "sha256": "6d82c158d28b3b27f6d1f1d437388553eae7bae6e5ed96a907cdce6de5996d67"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "operation": "replace",
+      "u65_sha256": "db86eeadf11cc950624979dbfa8e30b75e50e93a84b346b6a5f850b0cefc772f",
+      "base_git_blob": "558699c295d553e348a2789a4e2992ff32eed27d",
+      "bytes": 23208,
+      "sha256": "061e4340ae3b5cf486a744cb05d4f1c0f94b986409846e1891619accfd853e61"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "operation": "add",
+      "u65_sha256": null,
+      "base_git_blob": null,
+      "bytes": 804425,
+      "sha256": "e2e31629258611799aa8b329c66298b4d041c279505c3bfc78c06880332d5867"
+    },
+    {
+      "path": "kite_gate/kite_motion_trails.gd",
+      "operation": "add",
+      "u65_sha256": null,
+      "base_git_blob": null,
+      "bytes": 7580,
+      "sha256": "8f6dbdf9dfccd42049c0e98fa9f8bc46bc21ed9446edaf6ce390f6060aa18082"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "operation": "replace",
+      "u65_sha256": "a12ff72c2b6113e76a5cdf1a40b015f68e463483153f8c4e47de816cc07c839c",
+      "base_git_blob": "e258126d9370c598ca2bbb90284bee7586116ee4",
+      "bytes": 9600,
+      "sha256": "56ae0833791b578387c41b4f9dea69bedcdaa570361d6019ae15bb0d5544ff51"
+    },
+    {
+      "path": "kite_gate/kite_wind.gd",
+      "operation": "add",
+      "u65_sha256": null,
+      "base_git_blob": null,
+      "bytes": 7862,
+      "sha256": "50a20ee991ee2e788868d2fa68994cab71250d09b2291e04a5fd0c7cce514993"
+    },
+    {
+      "path": "kite_gate/wind_strips.tscn",
+      "operation": "add",
+      "u65_sha256": null,
+      "base_git_blob": null,
+      "bytes": 22733,
+      "sha256": "33935e64cb72bd313d5325ef52d26b4e5fa48aa71c54bf83eee59d61ecd406ae"
+    }
+  ],
+  "additional_files_allowed": false,
+  "version": 67
+}
