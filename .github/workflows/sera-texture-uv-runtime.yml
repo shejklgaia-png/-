@@ -46,6 +46,8 @@ jobs:
           name: uv-${{ matrix.part }}
           path: uv-results/
           if-no-files-found: warn
+          # Keep PR outputs for one week. Other runs inherit repository retention (0).
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 0 }}
   compare:
     if: always()
     needs: measure
