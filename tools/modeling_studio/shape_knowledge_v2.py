@@ -1,4 +1,5 @@
 """Opt-in unit exemptions and version-bound local mesh landmark selections."""
+import final_shape_surface as surf
 import hashlib
 import json
 from pathlib import Path
@@ -92,7 +93,12 @@ def check_exemption_receipt(units, verified):
 
 def check_landmarks(uid, measurement):
     names = measurement.get("landmarks")
-    n = 2 if measurement["kind"] == "distance" else 3
+    if measurement["kind"] in surf.EXT:
+        require(isinstance(names,list),uid+": expected landmark list")
+        surf.layout(measurement)
+        n=len(names)
+    else:
+        n = 2 if measurement["kind"] == "distance" else 3
     require(isinstance(names, list) and len(names) == n and all(nonempty(x) for x in names)
             and len(set(names)) == n and "vertices" not in measurement,
             uid + ": use distinct named landmarks, not vertex indices, in a V2 plan")
@@ -155,7 +161,7 @@ def check_measurement_records(units, measured, bindings, counts):
                         ("object", "kind", "landmarks", "section", "target", "tolerance")),
                     uid + ": measured/plan spec mismatch")
             value = raw.get("value")
-            unit = "deg" if m["kind"] == "angle" else "m"
+            unit = "deg" if m["kind"] in ("angle","face_normal_angle") else "m"
             require(raw.get("unit") == unit and raw.get("passed") is True
                     and type(value) in (int, float) and abs(value-m["target"]) <= m["tolerance"],
                     uid + ": measured value missing or outside frozen tolerance")

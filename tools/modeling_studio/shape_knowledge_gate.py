@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import knowledge_bridge as kb
 import shape_knowledge_v2 as v2
+import final_shape_surface as surf
 
 KINDS=("detail","curved_surface","bevel")
 PLAN="SERA_SHAPE_PLAN_V1"
@@ -46,13 +47,13 @@ def units(plan):
             ids=set()
             for m in measures:
                 mid=m.get("id"); typ=m.get("kind"); vertex=m.get("vertices")
-                require(nonempty(mid) and mid not in ids and typ in ("distance","angle","circumradius"),uid+": measurement ID/kind")
+                require(nonempty(mid) and mid not in ids and (typ in ("distance","angle","circumradius") or newer and typ in surf.EXT),uid+": measurement ID/kind")
                 if newer:
                     v2.check_landmarks(uid,m)
                 else:
                     require(isinstance(vertex,list) and len(vertex)==(2 if typ=="distance" else 3) and len(set(vertex))==len(vertex) and all(type(v) is int and v>=0 for v in vertex),uid+": vertex selector")
                 require(number(m.get("target")) and number(m.get("tolerance")) and m["tolerance"]>=0,uid+": target and tolerance")
-                require(m["target"]>0 and (typ!="angle" or m["target"]<=180),uid+": target out of range")
+                require((m["target"]>=0 if typ=="face_normal_angle" else m["target"]>0) and (typ not in ("angle","face_normal_angle") or m["target"]<=180),uid+": target out of range")
                 ids.add(mid)
         elif status=="unresolved":
             require(nonempty(u.get("search_scope")) and nonempty(u.get("alternative")),uid+": unresolved search/alternative")
@@ -85,6 +86,7 @@ def preflight(spec,out,packet,*,source_dir=None):
                   "snapshot_sha256":sha(Path(out)/"knowledge_snapshot.json"),"plan":p,"sources":records}
             if p["format"]==v2.PLAN:
                 require(source_dir is not None,"V2 design source directory required")
+                data["expected_final_outputs"]=["model.glb"]+(["model_grouped.glb"] if spec.get("grouped_export") else [])+(["model_lod.glb"] if spec.get("lod") else [])
                 data["plan_definition_sha256"]=v2.fingerprint(p)
                 data["exemption_evidence"]=v2.check_exemptions(us,source_dir)
                 if "shape_knowledge_bindings" in spec:
@@ -98,7 +100,7 @@ def preflight(spec,out,packet,*,source_dir=None):
 
 def geometry_evidence(out,objects,plan_receipt):
     """Measure declared local source-vertex selectors on the actual Blender mesh.
-    Distances are Blender metres, angles degrees, radius a 3-point circle only.
+    V2 local source samples are intermediate until every final GLB is reread.
     """
     meshes={o.name:o for o in objects if o.type=="MESH"}
     result={"format":RECEIPT,"status":"pending","plan_sha256":sha(Path(out)/"shape_plan_receipt.json"),
@@ -141,9 +143,14 @@ def geometry_evidence(out,objects,plan_receipt):
                     if newer and any(i>=len(obj.data.vertices) for i in vertices):
                         result["blockers"].append(uid+"/"+m["id"]+": vertex index out of range")
                         continue
+                    extras={}
                     pts=[obj.data.vertices[i].co.copy() for i in vertices]
                     typ=m["kind"]
-                    if typ=="distance":
+                    if newer and typ in surf.EXT:
+                        obj.data.calc_loop_triangles()
+                        value,unit,extras=surf.metric(dict(m,vertices=vertices),[tuple(v.co) for v in obj.data.vertices],[tuple(t.vertices) for t in obj.data.loop_triangles])
+                        if typ=="section_fit_radius":require(extras["rms_m"]<=m["max_rms"],"source arc residual limit")
+                    elif typ=="distance":
                         value=(pts[0]-pts[1]).length; unit="m"
                     else:
                         a=pts[0]-pts[1];b=pts[2]-pts[1]
@@ -156,13 +163,31 @@ def geometry_evidence(out,objects,plan_receipt):
                     require(number(value),"nonfinite measurement")
                     passing=abs(value-m["target"])<=m["tolerance"]
                     actual.append(dict(m,vertices=vertices,value=value,unit=unit,passed=passing,coordinate_system="Blender object local; m / deg; no GLB index equivalence"))
+                    if extras:actual[-1]["details"]=extras
                     if not passing:result["blockers"].append(uid+"/"+m["id"]+": tolerance exceeded")
                 except (KeyError,IndexError,ValueError) as exc:
                     result["blockers"].append(uid+"/"+m["id"]+": "+str(exc))
             result["measurements"][uid]=actual
-    result["status"]="measured" if not result["blockers"] else "pending"
+    result["status"]=("source_measured" if plan_receipt.get("plan",{}).get("format")==v2.PLAN else "measured") if not result["blockers"] else "pending"
     write(Path(out)/"shape_measurements.json",result)
     return result
+
+def check_final_artifacts(out, receipt, blender):
+    if receipt.get("plan",{}).get("format")!=v2.PLAN:return
+    root=Path(out); measured=read(root/"shape_measurements.json")
+    # No bindings on first pass: remain candidate rather than inventing selectors.
+    if measured.get("status")!="source_measured":
+        surf.dump(root/"shape_final_outputs.json",{"status":"pending","blocker":"unresolved source evidence"})
+        return
+    subprocess.run([blender,"-b","--factory-startup","--disable-autoexec","-t","1",str(root/"model.blend"),"--python-exit-code","1","--python",str(Path(surf.__file__).resolve()),"--",str(root.resolve())],check=True)
+    ev=read(root/"shape_final_outputs.json")
+    if ev.get("status")!="measured":
+        measured["status"]="pending";measured["blockers"].append("post-export: "+ev.get("blocker","verification incomplete"))
+    else:
+        us,_=units(receipt["plan"]);bound=v2.check_bindings(receipt.get("bindings"),measured["plan_definition_sha256"],measured["mesh_sha256"],us)
+        surf.check_output(root,receipt["plan"],bound,measured)
+        measured["status"]="measured"
+    write(root/"shape_measurements.json",measured)
 
 def finish(out):
     out=Path(out); p=read(out/"shape_plan_receipt.json"); m=read(out/"shape_measurements.json")
@@ -201,6 +226,8 @@ def assess(root,part_names):
                     "V2 actual mesh signature/vertex inventory mismatch")
             bound=v2.check_bindings(p.get("bindings"),m["plan_definition_sha256"],signatures,us)
             v2.check_measurement_records(us,m["measurements"],bound,counts)
+            require(e.get("evidence",{}).get("shape_final_outputs.json")==sha(root/"shape_final_outputs.json"),"final artifact evidence mismatch")
+            surf.check_output(root,p["plan"],bound,m)
         else:
             for target in part_names:
                 require(any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()),target+": no adopted detail reference")
@@ -214,5 +241,5 @@ def assess(root,part_names):
                 target=(root/relative).resolve()
                 require(target.is_relative_to(root.resolve()) and target.suffix.lower()==".png" and target.is_file() and sha(target)==digest,uid+": invalid image evidence")
         return []
-    except (ValueError,KeyError,TypeError,OSError) as exc:
+    except (ValueError,KeyError,TypeError,OSError,IndexError,OverflowError,surf.struct.error) as exc:
         return ["shape knowledge: "+str(exc)]

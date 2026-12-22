@@ -666,7 +666,6 @@ def main():
     if spec.get('texture_handoff'):
         (out/'texture_handoff.json').write_text(json.dumps(spec['texture_handoff'],indent=2),encoding='utf-8')
     report = mesh_report(objects)
-    shape_gate.geometry_evidence(out, objects, shape_plan)
     interference = mesh_interference(objects,spec.get("intentional_overlaps",[]))
     motion = motion_review(objects,spec.get("motion_sweeps",[]),spec.get("intentional_overlaps",[]))
     (out/"motion_review.json").write_text(json.dumps(motion,indent=2),encoding="utf-8")
@@ -684,6 +683,9 @@ def main():
     if spec.get("lod"):
         lod = export_lod(objects,spec["lod"],out/"model_lod.glb")
         (out/"lod_report.json").write_text(json.dumps(lod,indent=2),encoding="utf-8")
+    # V2 formal receipt must come from the saved blend and ALL final exported variants.
+    shape_gate.geometry_evidence(out, objects, shape_plan)
+    shape_gate.check_final_artifacts(out,shape_plan,bpy.app.binary_path)
     resolution = int(spec.get("review_resolution",768))
     if not 128<=resolution<=2048:
         raise ValueError("review_resolution must be 128..2048")
@@ -831,7 +833,7 @@ def main():
     oss_run("model", out/"model.glb", out/"oss_model")
     seal(spec, out)
     shape_gate.finish(out)
-    kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json", "shape_plan_receipt.json", "shape_measurements.json"))
+    kb.receipt(out, ("model.glb", "mesh_report.json", "interference.json", "projections.json", "shape_plan_receipt.json", "shape_measurements.json") + (("shape_final_outputs.json",) if (out/"shape_final_outputs.json").exists() else ()))
     # A production receipt begins pending; it never grants visual approval.
     if (spec.get("quad_authoring") or {}).get("shape_hierarchy") == "SERA_SHAPE_HIERARCHY_V1":
         from production_gate import initialize
