@@ -607,7 +607,7 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     knowledge_packet = kb.preflight('modeling', str(spec.get('name', source.stem)), out)
     import shape_knowledge_gate as shape_gate
-    shape_plan = shape_gate.preflight(spec, out, knowledge_packet)
+    shape_plan = shape_gate.preflight(spec, out, knowledge_packet, source_dir=source.parent)
     import blueprint_lock
     blueprint_lock.preflight(spec, source, out)
     from design_shell import compile_shells, verify_actual as verify_shells

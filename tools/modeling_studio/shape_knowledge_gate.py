@@ -7,6 +7,7 @@ import hashlib, json, math, os, subprocess, sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import knowledge_bridge as kb
+import shape_knowledge_v2 as v2
 
 KINDS=("detail","curved_surface","bevel")
 PLAN="SERA_SHAPE_PLAN_V1"
@@ -19,7 +20,8 @@ def require(ok,reason):
 def nonempty(value):return isinstance(value,str) and bool(value.strip())
 def number(value):return type(value) in (int,float) and math.isfinite(value)
 def units(plan):
-    require(isinstance(plan,dict) and plan.get("format")==PLAN,"shape plan format required")
+    require(isinstance(plan,dict) and plan.get("format") in (PLAN,v2.PLAN),"shape plan format required")
+    newer=plan["format"]==v2.PLAN
     us=plan.get("units")
     require(isinstance(us,list) and bool(us),"shape units missing")
     result={}
@@ -45,7 +47,10 @@ def units(plan):
             for m in measures:
                 mid=m.get("id"); typ=m.get("kind"); vertex=m.get("vertices")
                 require(nonempty(mid) and mid not in ids and typ in ("distance","angle","circumradius"),uid+": measurement ID/kind")
-                require(isinstance(vertex,list) and len(vertex)==(2 if typ=="distance" else 3) and len(set(vertex))==len(vertex) and all(type(v) is int and v>=0 for v in vertex),uid+": vertex selector")
+                if newer:
+                    v2.check_landmarks(uid,m)
+                else:
+                    require(isinstance(vertex,list) and len(vertex)==(2 if typ=="distance" else 3) and len(set(vertex))==len(vertex) and all(type(v) is int and v>=0 for v in vertex),uid+": vertex selector")
                 require(number(m.get("target")) and number(m.get("tolerance")) and m["tolerance"]>=0,uid+": target and tolerance")
                 require(m["target"]>0 and (typ!="angle" or m["target"]<=180),uid+": target out of range")
                 ids.add(mid)
@@ -55,9 +60,11 @@ def units(plan):
             require(not refs,uid+": not_applicable cannot claim reference adoption")
         for target in targets:coverage.setdefault(target,set()).add(kind)
         result[uid]=u
+    if newer:
+        v2.check_plan(plan,result,coverage)
     return result,coverage
 
-def preflight(spec,out,packet):
+def preflight(spec,out,packet,*,source_dir=None):
     p=spec.get("shape_knowledge_plan")
     if p is None:
         data={"format":RECEIPT,"status":"pending","reason":"no shape_knowledge_plan; candidate only"}
@@ -76,6 +83,12 @@ def preflight(spec,out,packet):
                         require(row["observations"][ref["observation"]].get("value") is not None,uid+": unknown observation cannot be adopted")
             data={"format":RECEIPT,"status":"planned","knowledge_commit":packet.get("commit"),
                   "snapshot_sha256":sha(Path(out)/"knowledge_snapshot.json"),"plan":p,"sources":records}
+            if p["format"]==v2.PLAN:
+                require(source_dir is not None,"V2 design source directory required")
+                data["plan_definition_sha256"]=v2.fingerprint(p)
+                data["exemption_evidence"]=v2.check_exemptions(us,source_dir)
+                if "shape_knowledge_bindings" in spec:
+                    data["bindings"]=read(v2.evidence_path(source_dir,spec["shape_knowledge_bindings"]))
         except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError) as exc:
             data={"format":RECEIPT,"status":"pending","reason":str(exc)}
     write(Path(out)/"shape_plan_receipt.json",data)
@@ -93,24 +106,42 @@ def geometry_evidence(out,objects,plan_receipt):
     if plan_receipt["status"]!="planned":
         result["blockers"].append("no resolved reference plan")
     else:
-        us,cov=units(plan_receipt["plan"])
+        plan=plan_receipt["plan"]
+        us,cov=units(plan)
+        newer=plan["format"]==v2.PLAN
+        bound={}
+        if newer:
+            try:
+                require(len(meshes)==sum(o.type=="MESH" for o in objects),"duplicate actual mesh names")
+                result["mesh_sha256"]=v2.mesh_descriptor(meshes)
+                result["vertex_counts"]={name:len(obj.data.vertices) for name,obj in meshes.items()}
+                result["plan_definition_sha256"]=v2.fingerprint(plan)
+                v2.check_exemption_receipt(us,plan_receipt.get("exemption_evidence"))
+                bound=v2.check_bindings(plan_receipt.get("bindings"),
+                    result["plan_definition_sha256"],result["mesh_sha256"],us)
+            except (ValueError,KeyError,TypeError) as exc:
+                result["blockers"].append(str(exc))
         for target in sorted(meshes):
             if cov.get(target,set())!=set(KINDS):
                 result["blockers"].append(target+": detail/curve/bevel coverage incomplete")
         for target in sorted(meshes):
-            if not any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()):
+            if not newer and not any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()):
                 result["blockers"].append(target+": no adopted detail reference")
         for target in sorted(set(cov)-set(meshes)):
             result["blockers"].append(target+": actual mesh missing")
         for uid,u in us.items():
             if u["status"]=="unresolved":
                 result["blockers"].append(uid+": unresolved reference")
-            if u["status"]!="adopt":continue
+            if u["status"]!="adopt" or (newer and uid not in bound):continue
             actual=[]
             for m in u["measurements"]:
                 try:
                     obj=meshes[m["object"]]
-                    pts=[obj.data.vertices[i].co.copy() for i in m["vertices"]]
+                    vertices=bound[uid][m["id"]]["vertices"] if newer else m["vertices"]
+                    if newer and any(i>=len(obj.data.vertices) for i in vertices):
+                        result["blockers"].append(uid+"/"+m["id"]+": vertex index out of range")
+                        continue
+                    pts=[obj.data.vertices[i].co.copy() for i in vertices]
                     typ=m["kind"]
                     if typ=="distance":
                         value=(pts[0]-pts[1]).length; unit="m"
@@ -124,7 +155,7 @@ def geometry_evidence(out,objects,plan_receipt):
                             value=a.length*b.length*(pts[0]-pts[2]).length/(2*cross);unit="m"
                     require(number(value),"nonfinite measurement")
                     passing=abs(value-m["target"])<=m["tolerance"]
-                    actual.append(dict(m,value=value,unit=unit,passed=passing,coordinate_system="Blender object local; m / deg; no GLB index equivalence"))
+                    actual.append(dict(m,vertices=vertices,value=value,unit=unit,passed=passing,coordinate_system="Blender object local; m / deg; no GLB index equivalence"))
                     if not passing:result["blockers"].append(uid+"/"+m["id"]+": tolerance exceeded")
                 except (KeyError,IndexError,ValueError) as exc:
                     result["blockers"].append(uid+"/"+m["id"]+": "+str(exc))
@@ -160,8 +191,19 @@ def assess(root,part_names):
         us,cov=units(p["plan"])
         require(set(m["parts"])==set(part_names)==set(cov) and all(k==set(KINDS) for k in cov.values()),"actual part coverage mismatch")
         require(set(v["units"])==set(us) and nonempty(v.get("reviewer")),"unit review missing")
-        for target in part_names:
-            require(any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()),target+": no adopted detail reference")
+        if p["plan"]["format"]==v2.PLAN:
+            require(p.get("plan_definition_sha256")==m.get("plan_definition_sha256")==v2.fingerprint(p["plan"]),
+                    "V2 plan definition mismatch")
+            v2.check_exemption_receipt(us,p.get("exemption_evidence"))
+            signatures,counts=m["mesh_sha256"],m["vertex_counts"]
+            require(set(signatures)==set(counts)==set(part_names) and all(
+                    v2.is_digest(signatures[k]) and type(counts[k]) is int and counts[k]>0 for k in part_names),
+                    "V2 actual mesh signature/vertex inventory mismatch")
+            bound=v2.check_bindings(p.get("bindings"),m["plan_definition_sha256"],signatures,us)
+            v2.check_measurement_records(us,m["measurements"],bound,counts)
+        else:
+            for target in part_names:
+                require(any(u["kind"]=="detail" and u["status"]=="adopt" and target in u["targets"] for u in us.values()),target+": no adopted detail reference")
         for uid,u in us.items():
             require(u["status"]!="unresolved",uid+": unresolved")
             if u["status"]=="adopt":
