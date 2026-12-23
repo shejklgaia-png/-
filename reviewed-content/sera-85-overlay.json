@@ -1,0 +1,54 @@
+{
+  "base_pck_sha256": "5518334afafe0876504781514f67c6a2a4c084d555bb918ea4f7cdb1504d4873",
+  "base_entries": 326,
+  "merged_entries": 325,
+  "changed": [
+    {
+      "path": "kite_gate/KITE.glb",
+      "before": "ecd46ec313db86685522fdbccaaed8b749f32a46ea7a7cba1c82e76e7b80bb23",
+      "sha256": "287cf9193a606bc9701fe32cb7f6338103cca61f215da407d14adb4be62b9f7f"
+    },
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "before": "29ba245cca1de94d0ae4bbf863799a6081229060cdc0917b5e71f85ac33b48b1",
+      "sha256": "76428349f2c1076fee03d32b6e963124e28cc3fe3cc8f0a8aa6c284ff7583203"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "before": "487ac91fd1b78df23347076aa1b1a75cabe7ace5b496096156b105471d06cc96",
+      "sha256": "8b3a917f21cd15c78867d8f334e6974526eb18fb86f4060228e7b4213ab248e8"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": "5bcb5a3195589d61f310084d8f79895c3df5c44957db1391f28f26d9bba68234",
+      "sha256": "d78cf1517b3f371807366e3dc5ef61d6fdf174cb8dc8af3aee1c9b2328c8d00c"
+    },
+    {
+      "path": "kite_gate/kite_motion_trails.gd",
+      "before": "8b06d53eed8f00b5a4324a291a8964f526e708056a947002f5c4373d9e8ed574",
+      "sha256": "5269fa5adc9f06b8146cdbeb0aa15dd33ba53e5c3a0e5b1658aafc74c261440f"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "before": "01b339b894f2ef0944f6d407fb3db34c5488c860ba2caac35a0d0c1061e5fdd9",
+      "sha256": "41a3d6bb4427d79210cc47a5dbc42e5e33a7be0daf3ee903608a1bb3a45cba13"
+    },
+    {
+      "path": "kite_gate/kite_parts.gd",
+      "before": "262f367df8b0c8aef1ec1d8e72b2c3ed7c7ee213e87bb102e61d947ea3313e2e",
+      "sha256": "8d7968ee5b16ebfaf130ead819ab6cf1632e0d7824c720126928a3438121b002"
+    },
+    {
+      "path": "kite_gate/kite_wind.gd",
+      "before": "ba09b0a4442305522fa449a5396f037c3d738a1f27a5da8ddae253451cbb3b51",
+      "sha256": "127f374d89d0848dd69fc38ee3ea0f1e4b25fa0349053074345f5549b7b14099"
+    }
+  ],
+  "removed": [
+    {
+      "path": "kite_gate/KITE_Argent.glb",
+      "before": "24acf86449c8052792d611d9908ce743392d76ff77bbadcc3f1c9ddbce2597ca"
+    }
+  ],
+  "version": 85
+}
