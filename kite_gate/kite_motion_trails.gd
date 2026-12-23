@@ -1,37 +1,21 @@
 extends Node3D
-## Live strokes through real extrema of the posed Argent. No animator, timer, collision or target query.
-## Host owns time; phase = displayed frame / (frames - 1). Call after the final world pose.
-const FRAMES := [0,119,125,159,131,128,187,222,138,262,331,212,205]
+## Live strokes through real extrema of the posed KITE. No animator, timer, collision or target query.
+## Host owns time. Call after the final world pose.
 const MAX_LANES := 3
 const CAP := 14
 const LIFETIME := 0.165
-# Local points are actual vertices of the canonical Argent rigid meshes (authored units).
-const K := Vector3(0,.009,4.06)
-const WL := Vector3(3.779,.043,-1.011)
-const WR := Vector3(-3.779,.043,-1.011)
-const TL := Vector3(-.394,-.787,1.274)
-const TR := Vector3(.394,-.787,1.274)
-# Name, local point, maximum full line width (m), maximum wake length (m), frame windows [inclusive].
+# Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 const BINDS := {
- 1:[["Keel",K,.13,1.45,[43,68]]],
- 2:[["Wing_L",WL,.19,2.4,[47,80]]],
- 3:[["Wing_L",Vector3(1.994,-.085,-.665),.18,1.95,[52,77]],["Claw0_R",Vector3(-.025,.030,-.098),.14,1.55,[95,123]]],
- 4:[["Talon_L",TL,.18,1.80,[33,49,58,77]],["Talon_R",TR,.085,1.2,[55,75]]],
- 5:[["Wing_L",WL,.13,2.4,[22,54,64,112]],["Wing_R",WR,.13,2.4,[22,54,64,112]]],
- 6:[["Wing_L",WL,.14,3.3,[12,50,54,135,143,166]],["Wing_R",WR,.14,3.3,[12,50,54,135,143,166]],["Talon_L",TL,.09,1.2,[156,177]]],
- 7:[["Wing_L",WL,.17,3.0,[24,65,119,182]],["Wing_R",WR,.12,2.25,[30,61,128,177]]],
- 8:[["Wing_L",WL,.18,2.3,[35,59,64,96]],["Talon_R",TR,.08,1.0,[40,67]]],
- 9:[["Wing_R",WR,.10,1.55,[30,58]],["Talon_L",TL,.14,1.4,[53,84]]],
- 10:[["Claw1_R",Vector3(.307,-.483,.099),.15,2.1,[60,110]],["Talon_L",TL,.09,1.25,[63,105]]],
- 11:[["Talon_L",Vector3(.468,-.750,1.274),.19,2.65,[57,123,127,155]],["Talon_R",TR,.09,1.4,[67,116]]],
- 12:[["Wing_L",Vector3(3.593,-.029,-.928),.22,5.25,[16,101,164,191]],["Wing_R",Vector3(-3.593,-.029,-.928),.22,5.25,[16,101,164,191]]]
+ 1:[["Claw",.20,2.2],["Hand_L",.10,1.4]],
+ 2:[["Wing_L",.19,3.4],["Wing_R",.19,3.4],["Nose",.10,2.0]],
+ 3:[["Wing_L",.17,3.0],["Wing_R",.17,3.0]],
+ 4:[["Wing_L",.17,3.0],["Wing_R",.17,3.0],["Nose",.10,2.0]],
 }
 class Lane:
     var part:Node3D
     var anchor:Vector3
     var width:float
     var reach:float
-    var windows:Array
     var points:=PackedVector3Array()
     var stamps:=PackedFloat32Array()
     var gains:=PackedFloat32Array()
@@ -48,11 +32,11 @@ class Lane:
         head=(head+1)%CAP; count=mini(count+1,CAP)
 
 var _parts := {}
+var _tips := {}
 var _lanes:Array[Lane]=[]
 var _n:=0
 var _id:=0
 var _t:=0.0
-var _prev_phase:=-1.0
 var _mesh:=ImmediateMesh.new()
 var _visual:=MeshInstance3D.new()
 var _mat:=StandardMaterial3D.new()
@@ -75,9 +59,12 @@ func _ready() -> void:
     for i in MAX_LANES: _lanes.append(Lane.new())
     _visual.hide()
 
-func bind_parts(parts: Dictionary) -> void:
+func bind_parts(parts: Dictionary, tips: Dictionary) -> void:
     stop()
-    _parts=parts
+    _parts=parts.duplicate()
+    _tips=tips.duplicate()
+    _parts["Claw"]=parts["Finger2B_L"]
+    _tips["Claw"]=Vector3.ZERO
 
 func begin_attack(attack_number:int) -> void:
     stop()
@@ -87,23 +74,21 @@ func begin_attack(attack_number:int) -> void:
         var part:=_parts.get(row[0]) as Node3D
         if part==null: continue
         var l:=_lanes[_n]
-        l.part=part; l.anchor=row[1]; l.width=row[2]; l.reach=row[3]; l.windows=row[4]
+        l.part=part; l.anchor=_tips[row[0]]; l.width=row[1]; l.reach=row[2]
         _n+=1
 
 func stop() -> void:
     for l in _lanes: l.reset()
-    _id=0; _n=0; _t=0.0; _prev_phase=-1.0
+    _id=0; _n=0; _t=0.0;
     if _built: _mesh.clear_surfaces()
     _built=false
     if is_instance_valid(_visual): _visual.hide()
 
-func sample_motion(phase:float,delta:float) -> void:
-    if _id==0 or delta<=0.0 or is_equal_approx(phase,_prev_phase): return
-    if phase<_prev_phase or delta>0.19:
+func sample_motion(active:bool,delta:float) -> void:
+    if _id==0 or delta<=0.0: return
+    if delta>0.19:
         for l in _lanes: l.reset()
-    _prev_phase=phase
     _t+=delta
-    var f:=clampf(phase,0.0,1.0)*float(FRAMES[_id]-1)
     for i in _n:
         var l:=_lanes[i]
         while l.count>0 and _t-l.stamps[posmod(l.head-l.count,CAP)]>=LIFETIME:
@@ -111,11 +96,6 @@ func sample_motion(phase:float,delta:float) -> void:
         if not l.part.is_visible_in_tree():
             l.reset()
             continue
-        var active:=false
-        for j in range(0,l.windows.size(),2):
-            if f>=l.windows[j] and f<=l.windows[j+1]:
-                active=true
-                break
         if not active:
             l.seeded=false
             continue
