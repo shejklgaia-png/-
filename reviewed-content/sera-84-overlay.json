@@ -1,0 +1,23 @@
+{
+  "base_pck_sha256": "14e2fa45e9bd57ee519c09122777cb782c4094d5a77f9ed0a0361603f85e9e03",
+  "base_entries": 323,
+  "merged_entries": 326,
+  "changed": [
+    {
+      "path": "scripts/sera_surface_wear.gd",
+      "before": null,
+      "sha256": "7806044ac6175962158c7245792288219e3cd9452e96d09ffd20f364bbb52465"
+    },
+    {
+      "path": "scripts/sera_surface_wear.gd.remap",
+      "before": null,
+      "sha256": "428f074f1fc7ca1d581b80512dc020db72f6a1a950263f90cd8990fd587f828e"
+    },
+    {
+      "path": "shaders/sera_surface_wear.gdshaderinc",
+      "before": null,
+      "sha256": "39e6c40fa8d8157b94b3e00d7a6ff8e93a9172245e0762d82a0a912ee8cc0833"
+    }
+  ],
+  "version": 84
+}
