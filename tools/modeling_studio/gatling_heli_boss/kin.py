@@ -11,7 +11,7 @@ DS=[(.17,-.19),(.255,-.15),(.305,-.08),(.315,-.05),(.315,.04),(.285,.09)]
 def extra(f,A):
     q=A.T@(f-S);dx=max(abs(q[0]+.05)-.14,0);dr=max(np.hypot(q[1],q[2])-.315,0);n=A[:,0];m=A[:,2]
     x=min(S[0]+h*n[0]-r*np.sqrt(max(0,1-n[0]**2)) for r,h in DS)      # 樽形の実断面
-    for z in(-.285,.285): x=min(x,S[0]+.04*n[0]+z*m[0]-.235*np.sqrt(max(0,1-m[0]**2)))   # 前後の円盤
+    for z in(-.355,.355): x=min(x,S[0]+.04*n[0]+z*m[0]-.22*np.sqrt(max(0,1-m[0]**2)))   # 前後の円盤
     return np.hypot(dx,dr)-.21,x
 def pose(sx,sy,sz,ex,gx,gy):
     A=R(sx,sy,sz);Q=A@R(ex);H=Q@R(14,4,12)@R(gx,gy)

@@ -32,11 +32,18 @@
    "sheet_sha256": "f9ab1cc4fd958dbdf9955181eb07de495afb7dec69641edac7973b9a9a3e094d",
    "datetime": "2026-12-24T05:46+09:00",
    "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R06",
+   "sheet_sha256": "fc0ee8ab8fc99b5e96dec3532b3e9b07265b6673bd24e77a0604accd48b9ea9a",
+   "datetime": "2026-12-24T05:50+09:00",
+   "result": "pass_blockout_only"
   }
  ],
  "remaining": [
   "動作側でドラム内端0.68Uの制限を必ず適用する",
-  "前進と格納の姿勢は浮上高で床下を補う"
+  "前進と格納の姿勢は浮上高で床下を補う",
+  "外側リンクは設計票のx1.12でなく外輪の外x1.185とした(審査の指摘による)"
  ],
  "meaning": "概形の着手だけの合格。形・美観・可動・ゲーム採用の合格ではない"
 }
