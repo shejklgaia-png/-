@@ -232,6 +232,10 @@ var blending_for: float = BLEND_SECONDS
 var blend_duration: float = BLEND_SECONDS
 # Apply ease-in/out only to the targeted BOOST -> RUN 0.20s transition.
 var boost_to_run_crossfade: bool = false
+## 待機で最後に表示した脚の姿勢。近接後の復帰はこの足位置へ着地する。
+var _idle_leg_pose: Dictionary = {}
+var _idle_leg_set: String = ""
+var _idle_waist_y: float = 0.0
 var _guard_to_wait_crossfade: bool = false
 var combat_playback: bool = false
 var step_playback: bool = false
@@ -1775,6 +1779,11 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     boost_to_run_crossfade = (current_clip == BOOST_CLIP and wanted == RUN_CLIP)
     _guard_to_wait_crossfade = wanted == WAIT_CLIP and current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP]
     _capture_locomotion_pose()
+    if current_clip in COMBO_RECOVERY.CLIPS and wanted in RUN_CLIPS and _v107_allowed() \
+            and prior_offsets.has(RUN_ROOT_BONE_UUID):
+        # RUN stands on its own cached rig height. Start the blend from the
+        # height the recovery really displayed instead of dropping the waist.
+        prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (position.y - v107_floor_y)
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
         var visual_yaw := Quaternion(Vector3.UP, rotation.y)
@@ -3868,6 +3877,7 @@ func _process(delta: float) -> void:
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
     elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET] or _mixed_fitted_plant():
         _ground_fitted_action()
+    _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
     # common authored landing. Correct only the visible root if it penetrates.
     if normal_n04_enabled() and current_clip in [STRIKE_3_CLIP, "ComboRecovery3"] \
@@ -3885,8 +3895,8 @@ func _process(delta: float) -> void:
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
-        # Sample the exact final pose first. WAIT supplies its normal ground
-        # alignment on the next frame; do not blend the root correction twice.
+        # The final sample already stands in the displayed WAIT stance
+        # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
         _switch_clip(WAIT_CLIP, 0.0)
     if wait_to_run_landing_active \
             and wait_to_run_landing_elapsed >= WAIT_RUN_LANDING_SECONDS:
@@ -4899,6 +4909,76 @@ func _ground_fitted_action() -> void:
     elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
+
+
+# The recovery keys end on an older WAIT stance, authored below the floor.
+# Land each leg in the stance WAIT really displays and ease the waist to its
+# height. A shoe that would enter the floor is raised by its own knee and hip
+# (hinge-only knee, zero added thigh twist); it never props the body up.
+func _settle_combo_recovery() -> void:
+    var recovering := current_clip in COMBO_RECOVERY.CLIPS
+    if not recovering and current_clip != WAIT_CLIP:
+        return
+    var legs := get_equipment_selection("legs")
+    var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID)
+    var wearer := get_parent_node_3d()
+    if waist == null or wearer == null or absf(wearer.global_position.y) > 0.05 \
+            or not ModularArmor.uses_standard_legs(legs) or not bool(equipment_handler.get("grounding_enabled")):
+        return
+    if not recovering:
+        if v107 != null and v107.transition == 0 and v107.turn_stage == 0 \
+                and blending_for >= blend_duration and _standard_ankle_contact_enabled():
+            _idle_leg_set = legs
+            _idle_waist_y = waist.global_position.y
+            for chain in _leg_hinge_constraints:
+                if not bool(chain[6]):
+                    for joint: Node3D in [chain[0], chain[1], chain[5]]:
+                        _idle_leg_pose[joint] = joint.quaternion
+        return
+    if _idle_leg_set != legs:
+        return
+    var phase := clampf(clip_time / float(animations[current_clip]["length"]), 0.0, 1.0)
+    var landing := smoothstep(0.35, 1.0, phase)
+    waist.global_position.y = lerpf(waist.global_position.y, _idle_waist_y, landing)
+    var flat: Dictionary = equipment_handler.call("get_active_flat_sole_offsets")
+    var shoes: Dictionary = {}
+    for chain in _leg_hinge_constraints:
+        if bool(chain[6]) or not _idle_leg_pose.has(chain[0]):
+            continue
+        for joint: Node3D in [chain[0], chain[1], chain[5]]:
+            joint.quaternion = joint.quaternion.slerp(_idle_leg_pose[joint], landing).normalized()
+        if landing >= 1.0:
+            continue
+        var thigh: Node3D = chain[0]
+        var swing: Quaternion = (chain[2] as Quaternion).inverse() * thigh.quaternion
+        thigh.quaternion = ((chain[2] as Quaternion) * swing * _leg_axis_twist(swing, chain[4]).inverse()).normalized()
+        var shoe: Node3D = chain[5]
+        var side := "L" if shoe.name == &"Foot_L" else "R"
+        if not flat.has(side):
+            continue
+        # Level the shoe as its ankle nears the ground, as in locomotion.
+        var gap := shoe.global_position.y + float(flat[side]) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+        var level := (1.0 - smoothstep(0.0, 0.12, gap)) * smoothstep(0.0, 0.2, phase)
+        var tilt := Quaternion(shoe.global_basis.y.normalized(), Vector3.UP)
+        _raise_recovery_shoe(shoe, maxf(0.0, -gap), Quaternion.IDENTITY.slerp(tilt, level))
+        shoes[side] = shoe
+    if shoes.is_empty():
+        return
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    for side: String in shoes:
+        if soles.has(side):
+            var depth := EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - global_position.y - float(soles[side])
+            if is_finite(depth) and depth > 0.0:
+                _raise_recovery_shoe(shoes[side], depth, Quaternion.IDENTITY)
+
+
+func _raise_recovery_shoe(shoe: Node3D, height: float, turn: Quaternion) -> void:
+    var attitude := Basis(turn) * shoe.global_basis
+    if height > 0.0001:
+        var goal := shoe.global_transform
+        goal.origin.y += height
+        _solve_v107_standard_foot(shoe, goal)
+    shoe.global_basis = attitude
 
 
 func _ground_normal_n04_bird() -> void:
