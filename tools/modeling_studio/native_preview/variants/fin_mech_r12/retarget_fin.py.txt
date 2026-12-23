@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Fit the game's sampled poses to the Fin mech R12 joints and add them to its GLB.
+usage: retarget_fin.py poses.json fin_anim.glb out.glb   (needs numpy, scipy)
+poses.json comes from sample_game_pose.gd. Legs are solved from the ankle positions,
+so the Fin mech's own leg angle does not widen the stance. Knees turn on one axis only."""
+import json, struct, sys, numpy as np
+from scipy.spatial.transform import Rotation as Ro
+D = json.load(open(sys.argv[1])); raw = open(sys.argv[2], "rb").read()
+size = struct.unpack_from("<I", raw, 12)[0]; js = json.loads(raw[20:20+size])
+bn = bytearray(raw[28+size:28+size+struct.unpack_from("<I", raw, 20+size)[0]])
+SRC = ["Waist","Torso","Chest","Neck","Head","Shoulder_L","Shoulder_R","UpperArm_L","UpperArm_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Thigh_L","Thigh_R","LowerLeg_L","LowerLeg_R","Foot_L","Foot_R"]
+ALL = SRC + ["KneeArmor_L", "KneeArmor_R", "Skirt_L", "Skirt_R"]
+# clip: frames in one loop, key step, metres added to each side's stance, knees-out angle.
+# The stance is the narrowest one without the two legs touching each other.
+CLIPS = dict(wait=(216, 4, 0., 5.), run_front=(32, 1, .03, 8.), run_back=(31, 1, .06, 8.), run_right=(32, 1, .03, 8.), run_left=(32, 1, .03, 8.))
+KNEE_MAX = np.radians(115); KNEE_ARMOR = .5; SKIRT = .35  # shares of the knee bend and of the thigh's forward lift
+SHOULDER = dict(run_back=1.3)                             # share of the shoulder turn; .4 elsewhere
+OPEN = dict(run_right=15, run_left=15, run_front=3, run_back=4)  # arms open sideways, degrees
+nodes = {x["name"]: i for i, x in enumerate(js["nodes"])}
+PAR = {js["nodes"][c]["name"]: x["name"] for x in js["nodes"] for c in x.get("children", []) if js["nodes"][c]["name"] in ALL}
+T = {j: np.array(js["nodes"][nodes[j]].get("translation", [0, 0, 0]), float) for j in ALL}
+SP = {k: v[0] for k, v in D["rest"].items()}; ST = {k: np.array(v[1:])*[-1, 1, -1] for k, v in D["rest"].items()}
+ln = np.linalg.norm; rx = lambda a: Ro.from_rotvec([a, 0, 0])
+SCALE = (ln(T["LowerLeg_L"])+ln(T["Foot_L"]))/(ln(ST["LowerLeg_L"])+ln(ST["Foot_L"])); FLOOR = np.array(D["clips"]["wait"])[:, 79:].min()
+
+def points(i):
+    a = js["accessors"][i]; v = js["bufferViews"][a["bufferView"]]
+    return np.frombuffer(bytes(bn), "<f4", a["count"]*3, v.get("byteOffset", 0)+a.get("byteOffset", 0)).reshape(-1, 3)
+sole = {}
+for s in "LR":
+    p = np.concatenate([points(q["attributes"]["POSITION"]) for c in js["nodes"][nodes["Foot_"+s]]["children"] for q in js["meshes"][js["nodes"][c]["mesh"]]["primitives"]])
+    sole[s] = p[p[:, 1] < p[:, 1].min()+.09]
+
+def swing(u, d):
+    c = np.cross(u, d); n = ln(c)
+    return Ro.identity() if n < 1e-9 else Ro.from_rotvec(c/n*np.arctan2(n, u@d))
+def world(row):
+    # The game model faces -Z and the Fin mech +Z: a half turn about Y, same left and right.
+    W = {j: Ro.from_quat(np.array(row[4*i:4*i+4])*[-1, 1, -1, 1]) for i, j in enumerate(SRC)}; at = {}
+    for j in SRC: at[j] = at[SP[j]]+W[SP[j]].apply(ST[j]) if SP[j] in W else np.zeros(3)
+    return W, at
+def leg(s, W, at, wide, out):
+    side = 1 if s == "L" else -1; a, b = T["LowerLeg_"+s], T["Foot_"+s]; u = a/ln(a); us = ST["LowerLeg_"+s]/ln(ST["LowerLeg_"+s])
+    want = (at["Foot_"+s]-at["Thigh_"+s])*SCALE+W["Waist"].apply([side*wide, 0, 0])*[1, 0, 1]
+    q = W["Waist"].inv()*W["Thigh_"+s]; v = q.as_quat(); twist = 2*np.arctan2(v[:3]@us, v[3]); twist = (twist+np.pi) % (2*np.pi)-np.pi-side*out
+    reach = lambda k: ln(a+rx(k).apply(b)); lo, hi, far = 0., 2.6, min(ln(want), reach(0.)-1e-4)
+    for _ in range(40):
+        m = (lo+hi)/2; lo, hi = (m, hi) if reach(m) > far else (lo, m)
+    k = (lo+hi)/2; soft = KNEE_MAX-np.radians(25)
+    if k > soft: k = soft+(KNEE_MAX-soft)*np.tanh((k-soft)/(KNEE_MAX-soft))
+    ankle = a+rx(k).apply(b); goal = W["Waist"].inv().apply(want); goal /= ln(goal)
+    for _ in range(60):
+        q = swing(q.apply(ankle)/ln(ankle), goal)*q; q = swing(u, q.apply(u))*Ro.from_rotvec(u*twist)
+        if ln(q.apply(ankle)/ln(ankle)-goal) < 1e-7: break
+    return q, rx(k)
+mirror = lambda q: Ro.from_quat(q.as_quat()*[1, -1, -1, 1])
+def middle(a, b, t):
+    a, b = a.as_quat(), b.as_quat(); return Ro.from_quat(a*(1-t)+b*t*(1 if a@b >= 0 else -1))
+def solve(name):
+    per, _, wide, out = CLIPS[name]; A = np.array(D["clips"][name]); seen = [world(A[i]) for i in range(per)]; d = np.radians
+    local = [{j: W[SP[j]].inv()*W[j] if SP[j] in W else W[j] for j in SRC} for W, _ in seen]; poses = []
+    for i in range(per):
+        W, at = seen[i]; q = dict(local[i])
+        for s, o in (("L", 1), ("R", -1)):
+            q["Thigh_"+s], q["LowerLeg_"+s] = leg(s, W, at, wide, d(out)); q["Foot_"+s] = (W["Waist"]*q["Thigh_"+s]*q["LowerLeg_"+s]).inv()*W["Foot_"+s]
+            if name == "wait":   # empty hands: arms hang down, elbows slightly bent
+                q["Shoulder_"+s] = Ro.identity(); q["UpperArm_"+s] = Ro.from_euler("z", -o*d(52)); q["Hand_"+s] = Ro.from_euler("z", -o*d(10))
+                q["Forearm_"+s] = Ro.from_euler("z", -o*d(15))*Ro.from_euler("y", -o*d(28))
+            elif s == "R":       # the right arm held the sword: use the free left arm, half a stride later
+                h = i+per/2; a, b = local[int(h) % per], local[(int(h)+1) % per]
+                for x in ("Shoulder", "UpperArm", "Forearm", "Hand"): q[x+"_R"] = mirror(middle(a[x+"_L"], b[x+"_L"], h % 1))
+        for s, o in (("L", 1), ("R", -1)):
+            turn = q["Shoulder_"+s]; less = Ro.from_rotvec(turn.as_rotvec()*SHOULDER.get(name, .4)); q["Shoulder_"+s] = less
+            q["UpperArm_"+s] = less.inv()*Ro.from_euler("z", o*d(OPEN.get(name, 0)))*turn*q["UpperArm_"+s]
+            q["KneeArmor_"+s] = rx(q["LowerLeg_"+s].as_rotvec()[0]*KNEE_ARMOR); m = q["Thigh_"+s].as_matrix(); q["Skirt_"+s] = rx(min(0., np.arctan2(m[2, 1], m[1, 1]))*SKIRT)
+        G, P = {}, {}
+        for j in SRC: b = PAR.get(j); G[j] = G[b]*q[j] if b in G else q[j]; P[j] = P[b]+G[b].apply(T[j]) if b in P else np.zeros(3)
+        low = min((P["Foot_"+s]+G["Foot_"+s].apply(sole[s]))[:, 1].min() for s in "LR")
+        poses.append((q, [-A[i][76]*SCALE, (A[i][79:].min()-FLOOR)*SCALE-low, -A[i][78]*SCALE]))
+    return poses
+
+def store(a, kind):
+    while len(bn) % 4: bn.append(0)
+    a = np.asarray(a, "<f4"); js["bufferViews"].append(dict(buffer=0, byteOffset=len(bn), byteLength=a.nbytes)); bn.extend(a.tobytes())
+    d = dict(bufferView=len(js["bufferViews"])-1, componentType=5126, count=len(a), type=kind)
+    if kind == "SCALAR": d.update(min=[float(a.min())], max=[float(a.max())])
+    js["accessors"].append(d); return len(js["accessors"])-1
+js["animations"] = [a for a in js["animations"] if a["name"] in ("review_crouch", "review_arms")]
+for name, (per, step, _, _) in CLIPS.items():
+    poses = solve(name); keys = list(range(0, per, step))+[per]; tm = store(np.array(keys)/60., "SCALAR"); sm = []; ch = []
+    def track(joint, path, v, kind):
+        sm.append(dict(input=tm, output=store(v, kind), interpolation="LINEAR")); ch.append(dict(sampler=len(sm)-1, target=dict(node=nodes[joint], path=path)))
+    for j in ALL:
+        q = np.array([poses[k % per][0][j].as_quat() for k in keys])
+        for i in range(1, len(q)):
+            if q[i]@q[i-1] < 0: q[i] = -q[i]
+        track(j, "rotation", q, "VEC4")
+    track("Waist", "translation", [poses[k % per][1] for k in keys], "VEC3"); js["animations"].append(dict(name=name, samplers=sm, channels=ch))
+print("scale %.3f" % SCALE, [a["name"] for a in js["animations"]])
+while len(bn) % 4: bn.append(0)
+js["buffers"][0]["byteLength"] = len(bn); s = json.dumps(js, separators=(",", ":")).encode(); s += b" "*(-len(s) % 4)
+open(sys.argv[3], "wb").write(struct.pack("<III", 0x46546C67, 2, 28+len(s)+len(bn))+struct.pack("<II", len(s), 0x4E4F534A)+s+struct.pack("<II", len(bn), 0x004E4942)+bytes(bn))

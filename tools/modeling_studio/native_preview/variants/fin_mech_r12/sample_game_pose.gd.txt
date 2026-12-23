@@ -1,0 +1,42 @@
+extends SceneTree
+# final posed joints of the current game rig, for retargeting. out json path
+const Rig = preload("res://scripts/sera_rig.gd")
+const J = ["Waist","Torso","Chest","Neck","Head","Shoulder_L","Shoulder_R","UpperArm_L","UpperArm_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Thigh_L","Thigh_R","LowerLeg_L","LowerLeg_R","Foot_L","Foot_R"]
+func _initialize() -> void:
+    await process_frame
+    var dt := 1.0/60; var player := CharacterBody3D.new(); root.add_child(player)
+    var rig = Rig.new(); rig.set_meta("sera_combat_neck_fit", true); rig.position.y=0.195; player.add_child(rig); rig.enable_v107_locomotion(); await process_frame
+    rig.set_process(false)
+    for t in ["torso","arms","legs","head"]: rig.equipment_handler.select_part(t,"WHT",false)
+    rig.equipment_handler.select_part("weapon_r","A",false)
+    var B := {}; for b in rig.bones.values(): B[String(b.name)] = b
+    var sole := {}
+    for s in ["Foot_L","Foot_R"]:
+        var pts := []
+        for m in B[s].find_children("*","MeshInstance3D",true,false):
+            if m.mesh == null or not m.is_visible_in_tree(): continue
+            for v in m.mesh.get_faces(): pts.append(B[s].global_transform.affine_inverse()*(m.global_transform*v))
+        sole[s]=pts
+    var out := {"rest":{}, "clips":{}, "names":{}}
+    for j in J: out.rest[j] = [B[j].get_parent().name, B[j].position.x, B[j].position.y, B[j].position.z]
+    for c in [["wait",null,60,480],["run_front",0.0,150,240],["run_back",180.0,150,240],["run_right",90.0,150,240],["run_left",-90.0,150,240]]:
+        var fr := []
+        for i in range(c[2]+c[3]):
+            if c[1] == null: rig.set_moving(false,false,Vector2(0,1),false)
+            else:
+                var a := deg_to_rad(c[1]); var v: Vector3 = rig.v107_move_velocity(Vector3(sin(a),0,-cos(a))*4.0625,4.0625,dt,false)
+                rig.set_moving(true,false,Vector2(sin(a),cos(a)),false); rig.set_run_gait_speed(v.length())
+            rig._process(dt)
+            if i < c[2]: continue
+            var row := []; var inv: Transform3D = player.global_transform.affine_inverse()
+            for j in J:
+                var q: Quaternion = (inv.basis*B[j].global_basis).orthonormalized().get_rotation_quaternion(); row.append_array([q.x,q.y,q.z,q.w])
+            var w: Vector3 = inv*B.Waist.global_position; row.append_array([w.x,w.y,w.z])
+            for s in ["Foot_L","Foot_R"]:
+                var lo := INF
+                for p in sole[s]: lo = minf(lo,(inv*(B[s].global_transform*p)).y)
+                row.append(lo)
+            fr.append(row)
+        out.clips[c[0]] = fr; out.names[c[0]] = rig.current_clip
+        for i in 90: rig.set_moving(false,false,Vector2(0,1),false); rig._process(dt)
+    var f := FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); print("SMP ",out.names); quit()

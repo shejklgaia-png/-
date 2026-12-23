@@ -1,0 +1,292 @@
+extends Node3D
+## Fin mech R12 viewer. Draws with the game's own armor shader, preview lighting
+## and visible-ID outlines. The model's front is +Z (chest intakes, toes).
+const ViewEdges = preload("res://scripts/sera_view_edges.gd")
+const PreviewLighting = preload("res://scripts/sera_part_preview_lighting.gd")
+const FlatArmor = preload("res://scripts/sera_flat_armor_shader.gd")
+const SIDES := ["L", "R"]
+const LIMITS := {
+    "waist": Vector2(-30, 30), "head": Vector2(-40, 40), "arm": Vector2(0, 90),
+    "elbow": Vector2(0, 90), "hip": Vector2(-20, 60), "knee": Vector2(0, 90),
+}
+## Arms-down stance of the original drawing: roll of the upper arm and forearm.
+const ARM_DOWN := 56.9
+const FOREARM_IN := 15.1
+const KNEE_ARMOR_RATIO := 0.5 # The knee armor turns half of its own knee angle.
+const SKIRT_RATIO := 0.35 # The hip plates follow the thigh upwards, never downwards.
+
+var camera: Camera3D
+var focus := Vector3(0, 1.09, 0)
+var yaw := 0.0
+var pitch := 4.0
+var zoom := 1.0
+var pan := Vector2.ZERO
+var touches: Dictionary = {}
+var drag := false
+var model: Node3D
+var ink: Node3D
+var floor_grid: MeshInstance3D
+var player: AnimationPlayer
+var joints: Dictionary = {}
+var rest: Dictionary = {}
+var soles: Dictionary = {}
+var armor: Array[MeshInstance3D] = []
+var surfaces: Array = []
+var ghost := StandardMaterial3D.new()
+var angles := {"waist": 0.0, "head": 0.0, "arm": 0.0, "elbow": 0.0, "hip": 0.0, "knee": 0.0}
+var clip := "wait"
+var playing := true
+var manual := false
+var window: JavaScriptObject
+var callback: JavaScriptObject
+var report := 0.0
+
+func _ready() -> void:
+    PreviewLighting.install(self)
+    camera = Camera3D.new()
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.near = 0.01
+    camera.far = 40.0
+    add_child(camera)
+    camera.make_current()
+    model = (load("res://model.glb") as PackedScene).instantiate() as Node3D
+    model.set_meta("sera_graphics_outline_category", "part")
+    add_child(model)
+    ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ghost.albedo_color = Color(0.80, 0.90, 1.0, 0.13)
+    var flat := FlatArmor.new()
+    for node in model.find_children("*", "Node3D", true, false):
+        var mesh := node as MeshInstance3D
+        if mesh == null:
+            joints[str(node.name)] = node
+            rest[str(node.name)] = node.transform
+            continue
+        if str(mesh.name).contains("_armor_export"):
+            armor.append(mesh)
+        for index in range(mesh.mesh.get_surface_count()):
+            var source := mesh.get_active_material(index)
+            # Lamps keep their emissive material; the armor shader has no emission.
+            var cel: Material = flat.flat_material(source)
+            surfaces.append([mesh, index, source, source if cel == null else cel])
+    _shade(true)
+    for side: String in SIDES:
+        var points := PackedVector3Array()
+        var foot: Node3D = joints["Foot_" + side]
+        for child in foot.get_children():
+            if child is MeshInstance3D:
+                for point: Vector3 in child.mesh.get_faces():
+                    points.append(child.transform * point)
+        var low := INF
+        for point in points:
+            low = minf(low, point.y)
+        var kept := {}
+        for point in points:
+            if point.y < low + 0.09:
+                kept[point] = true
+        soles[side] = PackedVector3Array(kept.keys())
+    player = model.find_children("*", "AnimationPlayer", true, false)[0]
+    for clip_name in player.get_animation_list():
+        player.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
+    floor_grid = _grid()
+    add_child(floor_grid)
+    ink = ViewEdges.new()
+    add_child(ink)
+    _play(clip)
+    get_viewport().size_changed.connect(_view)
+    _view()
+    if OS.has_feature("web"):
+        window = JavaScriptBridge.get_interface("window")
+        callback = JavaScriptBridge.create_callback(_command)
+        window.finCommand = callback
+        window.finReady()
+
+func _process(delta: float) -> void:
+    report += delta
+    if window != null and report >= 0.1:
+        report = 0.0
+        window.finState(JSON.stringify({
+            "clip": clip, "playing": playing, "manual": manual,
+            "time": player.current_animation_position if not manual else 0.0,
+            "length": player.current_animation_length if not manual else 0.0,
+            "yaw": fposmod(yaw, 360.0), "fps": Engine.get_frames_per_second(),
+        }))
+
+func _play(wanted: String) -> void:
+    if not player.has_animation(wanted):
+        return
+    manual = false
+    clip = wanted
+    player.play(wanted)
+    _view()
+    if not playing:
+        player.seek(0.0, true)
+        player.pause()
+
+func _command(args: Array) -> void:
+    if args.is_empty():
+        return
+    var value: Variant = args[1] if args.size() > 1 else null
+    match str(args[0]):
+        "clip":
+            _play(str(value))
+        "play":
+            playing = bool(value)
+            if manual:
+                _play(clip)
+            elif playing:
+                player.play(clip)
+            else:
+                player.pause()
+        "speed":
+            player.speed_scale = clampf(float(value), 0.1, 2.0)
+        "seek":
+            if not manual:
+                playing = false
+                player.pause()
+                player.seek(clampf(float(value), 0.0, 1.0) * player.current_animation_length, true)
+        "joint":
+            if args.size() == 3 and LIMITS.has(str(value)):
+                var limit: Vector2 = LIMITS[str(value)]
+                angles[str(value)] = clampf(float(args[2]), limit.x, limit.y)
+                _pose()
+        "joints_reset":
+            for key: String in angles:
+                angles[key] = 0.0
+            _pose()
+        "armor":
+            for mesh in armor:
+                mesh.material_override = null if bool(value) else ghost
+        "outline":
+            ink.set_contour_enabled(bool(value))
+        "shade":
+            _shade(bool(value))
+        "floor":
+            floor_grid.visible = bool(value)
+        "zoom":
+            zoom = clampf(zoom * float(value), 0.6, 8.0)
+            _view()
+        "view":
+            yaw = float(value)
+            pitch = float(args[2]) if args.size() > 2 else 0.0
+            _view()
+        "reset":
+            yaw = 0.0
+            pitch = 4.0
+            zoom = 1.0
+            pan = Vector2.ZERO
+            _view()
+
+func _shade(on: bool) -> void:
+    for entry: Array in surfaces:
+        var material: Material = entry[3]
+        if not on and entry[2] is StandardMaterial3D and entry[3] != entry[2]:
+            material = entry[2].duplicate()
+            material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        entry[0].set_surface_override_material(entry[1], material)
+
+## Manual pose from the original stance. Knees and elbows turn on one axis only.
+func _pose() -> void:
+    manual = true
+    player.stop(true)
+    var pose := {
+        "Torso": Basis(Vector3.UP, deg_to_rad(angles.waist)),
+        "Head": Basis(Vector3.UP, deg_to_rad(angles.head)),
+    }
+    for side: String in SIDES:
+        var out := 1.0 if side == "L" else -1.0
+        var raised: float = angles.arm
+        pose["UpperArm_" + side] = Basis(Vector3.BACK, deg_to_rad(out * (raised - ARM_DOWN)))
+        pose["Forearm_" + side] = Basis(Vector3.BACK, deg_to_rad(-out * FOREARM_IN)) \
+                * Basis(Vector3.UP, deg_to_rad(-out * angles.elbow))
+        pose["Hand_" + side] = Basis(Vector3.BACK, deg_to_rad(-out * (88.3 - ARM_DOWN - FOREARM_IN)))
+        pose["Thigh_" + side] = Basis(Vector3.RIGHT, deg_to_rad(-angles.hip))
+        pose["Skirt_" + side] = Basis(Vector3.RIGHT, deg_to_rad(-maxf(angles.hip, 0.0) * SKIRT_RATIO))
+        pose["LowerLeg_" + side] = Basis(Vector3.RIGHT, deg_to_rad(angles.knee))
+        pose["KneeArmor_" + side] = Basis(Vector3.RIGHT, deg_to_rad(angles.knee * KNEE_ARMOR_RATIO))
+        pose["Foot_" + side] = Basis(Vector3.RIGHT, deg_to_rad(angles.hip - angles.knee))
+    for joint: String in rest:
+        joints[joint].transform = rest[joint] * Transform3D(pose.get(joint, Basis.IDENTITY), Vector3.ZERO)
+    var low := INF
+    for side: String in SIDES:
+        var sole: Transform3D = joints["Foot_" + side].global_transform
+        for point: Vector3 in soles[side]:
+            low = minf(low, (sole * point).y)
+    joints["Waist"].position.y -= low
+    _view()
+
+func _view() -> void:
+    var turn := Basis.from_euler(Vector3(deg_to_rad(-pitch), deg_to_rad(yaw), 0))
+    var size := get_viewport().get_visible_rect().size
+    var aspect := size.x / maxf(size.y, 1.0)
+    # Spread arms need a wider frame.
+    var reach := 2.4 if (angles.arm > 25.0 if manual else clip == "review_arms") else 2.1
+    camera.size = maxf(2.55, reach / maxf(aspect, 0.1)) / zoom
+    camera.transform = Transform3D(turn, focus + turn * Vector3(pan.x, pan.y, 12))
+
+func _grid() -> MeshInstance3D:
+    # A see-through plane, so the outline pass leaves it alone.
+    var shader := Shader.new()
+    shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+varying vec2 at;
+void vertex() { at = VERTEX.xz; }
+void fragment() {
+    vec2 cell = at / 0.25;
+    vec2 edge = abs(fract(cell - 0.5) - 0.5) / max(fwidth(cell), vec2(1e-4));
+    float line = 1.0 - min(min(edge.x, edge.y), 1.0);
+    ALBEDO = vec3(0.10, 0.17, 0.22);
+    ALPHA = (0.10 + 0.32 * line) * (1.0 - smoothstep(0.9, 1.5, length(at)));
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(3, 3)
+    var node := MeshInstance3D.new()
+    node.name = "FloorEffect"
+    node.mesh = plane
+    node.material_override = material
+    node.position.y = -0.004
+    return node
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            touches[event.index] = event.position
+        else:
+            touches.erase(event.index)
+    elif event is InputEventScreenDrag and touches.has(event.index):
+        var before := touches.values()
+        touches[event.index] = event.position
+        if touches.size() == 1:
+            _orbit(event.relative)
+        elif touches.size() == 2:
+            var after := touches.values()
+            var spread: float = before[0].distance_to(before[1])
+            if spread > 8.0:
+                zoom = clampf(zoom * after[0].distance_to(after[1]) / spread, 0.6, 8.0)
+            _slide((after[0] + after[1] - before[0] - before[1]) * 0.5)
+    elif event is InputEventMouseButton:
+        if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            drag = event.pressed
+        elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            zoom = clampf(zoom * (1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1), 0.6, 8.0)
+            _view()
+    elif event is InputEventMouseMotion and drag and touches.is_empty():
+        if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or event.shift_pressed:
+            _slide(event.relative)
+        else:
+            _orbit(event.relative)
+
+func _orbit(moved: Vector2) -> void:
+    var size := get_viewport().get_visible_rect().size
+    var step := 220.0 / maxf(minf(size.x, size.y), 1.0)
+    yaw -= moved.x * step
+    pitch = clampf(pitch + moved.y * step, -85.0, 85.0)
+    _view()
+
+func _slide(moved: Vector2) -> void:
+    var unit := camera.size / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+    pan = (pan + Vector2(-moved.x, moved.y) * unit).clamp(Vector2(-1.5, -1.5), Vector2(1.5, 1.5))
+    _view()
