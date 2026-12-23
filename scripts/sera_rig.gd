@@ -499,6 +499,38 @@ var neon_run_previous_sole: Vector2 = Vector2.INF
 # Last presented root before the per-frame attachment compensation.
 var standard_visual_root_y: float = INF
 var _planning_locomotion := false
+# The greatsword waits in its own stance, not in the one-handed idle. START,
+# STOP and turning on the spot must aim at the stance WAIT really displays.
+var _heavy_ready: Dictionary = {}
+var _planning_ready_stance := false
+# World attitude of each boot [L, R]: the one it leaves, and the one it lands in.
+var _heavy_boot_from: Array[Basis] = []
+var _heavy_boot_to: Array[Basis] = []
+var _heavy_boot_leave := Vector2.ZERO
+var _heavy_boot_arrive := Vector2.ZERO
+# Grip on the outgoing swing. The run carry holds the handle differently.
+var _heavy_mount_from := Transform3D.IDENTITY
+var _heavy_mount_blend := false
+var _heavy_two_hands := false
+var _heavy_carrying := false
+# Each boot's ankle at the moment its step lets go of the ground.
+var _heavy_boot_hold: Array = [null, null]
+var _heavy_boot_turn: Array = [null, null]
+var _heavy_boot_clock := INF
+const HEAVY_LAND_HEIGHT := 0.045
+const HEAVY_FOOT_IDS := ["0c3eaba5-a458-69e8-82a2-953db329f62a", "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"]
+# Swing -> run: the blade travels as one object, the ankles leave from where
+# they were drawn. Clock < 0 means there is nothing to join.
+const HEAVY_CARRY_SECONDS := 0.32
+var _heavy_carry_way := 0.0 # turn direction round the front; 0 = the short way
+var _heavy_carry_clock := -1.0
+var _heavy_carry_from := Transform3D.IDENTITY
+var _heavy_carry_roll := 0.0
+var _heavy_ankle_join := false
+var _heavy_ankle_raw: Array[Vector3] = []
+# First stride of the foot that pushes off second.
+const HEAVY_PUSH_LIFT := 0.15
+var _heavy_push: Dictionary = {}
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -1785,6 +1817,30 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
         # RUN stands on its own cached rig height. Start the blend from the
         # height the recovery really displayed instead of dropping the waist.
         prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (position.y - v107_floor_y)
+    _heavy_mount_blend = false
+    _heavy_ankle_join = false
+    if wanted not in RUN_CLIPS:
+        _heavy_push.clear()
+    if _heavy_equipped():
+        var held := current_clip in HeavySword.CLIPS or current_clip in HeavySword.RETURNS
+        # F1 and S04 arms re-fit the grip themselves afterwards; steering the
+        # blade fights that, so those two keep the plain joint blend for now.
+        var steered := get_equipment_selection("arms") not in ["C", ModularArmor.S04]
+        _heavy_two_hands = held and steered
+        # Idle and run hold the same grip: nothing to blend once it is reached.
+        _heavy_carrying = _heavy_carrying and (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS)
+        if held and steered and wanted not in HeavySword.CLIPS and wanted not in HeavySword.RETURNS:
+            _heavy_mount_from = heavy_sword.sword.transform
+            _heavy_mount_blend = true
+            if wanted in RUN_CLIPS:
+                _begin_heavy_carry()
+        if not held or wanted not in RUN_CLIPS:
+            _heavy_carry_clock = -1.0
+        if wanted in RUN_CLIPS and _heavy_ready_known() and prior_offsets.has(RUN_ROOT_BONE_UUID):
+            # Leave from the height really displayed.
+            var shown: float = position.y + (transform.basis * equipment_handler.attachment_runtime.leg_shift).y
+            prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (shown - v107_floor_y)
+            _heavy_ankle_join = true
     if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
         # Rebase the outgoing displayed root into the physical actor frame.
         var visual_yaw := Quaternion(Vector3.UP, rotation.y)
@@ -1886,6 +1942,8 @@ func _set_run_motion_direction(local_direction: Vector2) -> void:
         blending_for = 0.0
         blend_duration = RUN_DIRECT_CUT_BLEND_SECONDS
         boost_to_run_crossfade = false
+        if _heavy_carry_clock >= 0.0:
+            _begin_heavy_carry()
         run_turn_previous_direction = direction
         run_turn_lean_degrees = 0.0
         if _v107_allowed():
@@ -2151,6 +2209,8 @@ func _raise_neon_waist(sole_heights: Dictionary, idle: bool) -> void:
     var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID)
     if waist == null or not sole_heights.has("L") or not sole_heights.has("R"):
         return
+    if (idle or v107.transition == 2) and _heavy_ready_known():
+        return # The greatsword's stance has no added lift to arrive at.
     var target := NEON_WAIST_IDLE_LIFT
     if not idle and current_clip in RUN_CLIPS:
         var direction := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
@@ -2771,7 +2831,13 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
     # uses it. Plan that START like any other, or its last frame changes the
     # foot height rule while a foot is still in the air.
     _planning_locomotion = true
+    _planning_ready_stance = _heavy_ready_known()
+    var was_starting: bool = v107.transition == 1
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
+    if _planning_ready_stance and v107.transition == 1 and not was_starting:
+        _land_heavy_lead()
+        _begin_heavy_push()
+    _planning_ready_stance = false
     _planning_locomotion = false
     return v107.motion_velocity(wanted, maximum, delta)
 
@@ -2882,7 +2948,358 @@ func _vespa_idle_offset(uid: String) -> Vector3:
     return Vector3.ZERO
 
 
+# Solve the greatsword's ready legs once per leg set, exactly as WAIT draws
+# them, then put the live joints back. Called while the source pose is active.
+func _cache_heavy_ready() -> void:
+    var legs := get_equipment_selection("legs")
+    if str(_heavy_ready.get("legs", "")) == legs or not ModularArmor.uses_standard_legs(legs):
+        return
+    var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID)
+    var chains: Array = _leg_hinge_constraints.filter(func(chain: Array) -> bool:
+        return not bool(chain[6]) and is_instance_valid(chain[5]))
+    if waist == null or chains.size() != 2:
+        return
+    var joints: Array[Node3D] = [waist]
+    for chain in chains:
+        joints.append_array([chain[0], chain[1], chain[5]])
+    var live: Array[Transform3D] = []
+    for joint in joints:
+        live.append(joint.transform)
+    var clip := current_clip
+    var planning := _planning_locomotion
+    var root_y := position.y
+    current_clip = WAIT_CLIP
+    _planning_locomotion = false
+    heavy_sword.sample(0.0)
+    var ids: Dictionary = {}
+    for uid in bones:
+        var joint: Node3D = bones[uid]
+        if joint in joints:
+            ids[uid] = joint
+            joint.quaternion = heavy_sword.rotation(heavy_sword.columns[uid])
+            joint.position = (bind_positions[uid] as Vector3) + (heavy_sword.waist() if joint == waist else Vector3.ZERO)
+    if legs == ModularArmor.S04:
+        _fit_s04_stride(1.0)
+    _enforce_leg_hinge_constraints()
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var low := minf(float(soles.get("L", INF)), float(soles.get("R", INF)))
+    var ready := {"legs": legs, "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
+    for uid in ids:
+        var joint: Node3D = ids[uid]
+        ready.pose[uid] = {"rotation": joint.quaternion,
+            "position": joint.position - (bind_positions[uid] as Vector3), "scale": Vector3.ONE}
+    var to_rig := global_transform.affine_inverse()
+    for chain in chains:
+        var boot: Node3D = chain[5]
+        ready.boots["L" if boot.name == &"Foot_L" else "R"] = (to_rig * boot.global_transform).basis.orthonormalized()
+    for i in joints.size():
+        joints[i].transform = live[i]
+    current_clip = clip
+    _planning_locomotion = planning
+    position.y = root_y
+    if is_finite(low):
+        _heavy_ready = ready
+
+
+func _heavy_ready_known() -> bool:
+    return _heavy_equipped() and _v107_allowed() \
+        and str(_heavy_ready.get("legs", "")) == get_equipment_selection("legs")
+
+
+# A boot turns to a new attitude only while its own step carries it. Before
+# that it keeps the attitude it was planted with.
+func _plan_heavy_boots() -> void:
+    _heavy_boot_leave = Vector2.ZERO
+    _heavy_boot_arrive = Vector2.ZERO
+    if not _heavy_ready_known():
+        return
+    if v107.transition == 0:
+        # No planned step here: the ankle eases out with the pose blend.
+        _heavy_boot_from.clear()
+        if blending_for < blend_duration:
+            var left := 1.0 - smoothstep(0.0, 1.0, blending_for / blend_duration)
+            _heavy_boot_leave = Vector2(left, left)
+        return
+    if v107.action_feet.size() != 2:
+        return
+    var t: float = v107.transition_time
+    if t < _heavy_boot_clock:
+        _heavy_boot_hold = [null, null]
+        _heavy_boot_turn = [null, null]
+    _heavy_boot_clock = t
+    var lead: int = v107.action_lead
+    _heavy_boot_from.assign([v107.action_feet[0].basis.orthonormalized(), v107.action_feet[1].basis.orthonormalized()])
+    if v107.transition == 1:
+        for i in 2:
+            var begin: float = V107Motion.START_LEAD_BEGIN if i == lead else V107Motion.START_TOE_OFF
+            _heavy_boot_leave[i] = 1.0 - v107._s5((t - begin) / (0.13 if i == lead else 0.20))
+        return
+    var turned := global_transform.basis.orthonormalized()
+    _heavy_boot_to.assign([turned * (_heavy_ready.boots.L as Basis), turned * (_heavy_ready.boots.R as Basis)])
+    for i in 2:
+        var first: float = 0.0 if i == lead else V107Motion.BRAKE_OTHER_BEGIN
+        _heavy_boot_leave[i] = 1.0 - v107._s5((t - first) / 0.10)
+        # The braking foot steps ahead first and reaches its stance second.
+        var begin: float = V107Motion.BRAKE_OTHER_PLANT if i == lead else 0.09
+        var finish: float = V107Motion.BRAKE_RETURN_END if i == lead else V107Motion.BRAKE_OTHER_PLANT
+        _heavy_boot_arrive[i] = v107._s5((t - begin) / (finish - begin))
+
+
+# A boot on the ground is held in place. Once its step lets go, body and boot
+# can face opposite ways, so the ankle eases out against its own shin.
+func _present_heavy_boot(foot: Node3D, index: int) -> void:
+    var uid: String = HEAVY_FOOT_IDS[index]
+    var leave := _heavy_boot_leave[index]
+    var arrive := _heavy_boot_arrive[index]
+    if leave > 0.0001:
+        if _heavy_boot_from.size() != 2:
+            if prior_rotations.has(uid):
+                foot.quaternion = foot.quaternion.slerp(prior_rotations[uid], leave)
+        else:
+            var level := foot.quaternion
+            if leave > 0.9999 or _heavy_boot_hold[index] == null:
+                foot.global_basis = _heavy_boot_from[index]
+                _heavy_boot_hold[index] = foot.quaternion
+            foot.quaternion = level.slerp(_heavy_boot_hold[index], leave)
+    if arrive > 0.0001 and _heavy_boot_to.size() == 2:
+        # Turn towards the landing attitude, always the same way round.
+        var now := foot.global_basis.orthonormalized()
+        var turn := (_heavy_boot_to[index].get_rotation_quaternion() * now.get_rotation_quaternion().inverse()).normalized()
+        var before: Variant = _heavy_boot_turn[index]
+        if (before == null and turn.w < 0.0) or (before != null and turn.dot(before) < 0.0):
+            turn = -turn
+        _heavy_boot_turn[index] = turn
+        var axis := Vector3(turn.x, turn.y, turn.z)
+        if axis.length_squared() > 0.00000001:
+            foot.global_basis = Basis(axis.normalized(), 2.0 * acos(clampf(turn.w, -1.0, 1.0)) * arrive) * now
+
+
+# Tip a boot back towards level, only as far as its real sole dips.
+func _clear_heavy_boots(feet: Dictionary, heights: Dictionary, floor_y: float) -> Dictionary:
+    if _heavy_boot_leave == Vector2.ZERO and _heavy_boot_arrive == Vector2.ZERO:
+        return heights
+    for attempt in 5:
+        var dipped := false
+        for side: String in ["L", "R"]:
+            var foot: Node3D = feet[side]
+            var depth: float = floor_y - global_position.y - float(heights.get(side, INF))
+            var up := foot.global_basis.y.normalized()
+            var tilt := up.angle_to(Vector3.UP)
+            if depth > 0.002 and tilt > 0.002:
+                var axis := up.cross(Vector3.UP).normalized()
+                foot.global_basis = Basis(axis, minf(tilt, depth / 0.26)) * foot.global_basis
+                dipped = true
+        if not dipped:
+            break
+        heights = equipment_handler.call("get_active_foot_heights")
+    return heights
+
+
+# Turning on the spot: the planted boot keeps its attitude, the stepping one
+# turns with its step. The planner's own slerp falls back to no rotation at all
+# when a basis has drifted from unit length, so use clean ones and hand them back.
+func _heavy_turn_boot(side: int) -> Basis:
+    var pose: Transform3D = v107.current_feet[side]
+    pose.basis = pose.basis.orthonormalized()
+    if side == v107.swing and v107.foot_start.size() == 2 and v107.foot_goal.size() == 2:
+        var u := clampf((v107.timer - 0.025) / maxf(v107.duration, 0.001), 0.0, 1.0)
+        pose.basis = (v107.foot_start[side] as Transform3D).basis.orthonormalized().slerp(
+            (v107.foot_goal[side] as Transform3D).basis.orthonormalized(), v107._ease((u - 0.08) / 0.62))
+    v107.current_feet[side] = pose
+    return pose.basis
+
+
+# START picks the gait phase with the longest reach. Sideways that maximum is
+# flat, and for the right foot it fell 24 cm above the ground: the step rose to
+# the apex, hung there and dropped. Follow the same stride on to its landing.
+func _land_heavy_lead() -> void:
+    var local: Vector3 = global_basis.orthonormalized().inverse() * v107.action_direction
+    var angle := atan2(local.x, -local.z)
+    var low := INF
+    for i in V107Motion.Bank.PHASES:
+        low = minf(low, v107._foot_local(self, v107.action_lead, angle, float(i) / V107Motion.Bank.PHASES, false).origin.y)
+    for i in 8:
+        var height: float = v107._foot_local(self, v107.action_lead, angle, v107.action_match, false).origin.y - low
+        if height <= HEAVY_LAND_HEIGHT:
+            return
+        v107.action_match = fposmod(v107.action_match + 1.0 / 32.0, 1.0)
+
+
+func _heavy_phase_height(side: int, angle: float, phase: float) -> float:
+    return v107._foot_local(self, side, angle, phase, false).origin.y
+
+
+# The other foot starts well behind the body. Handing it the steady stride at
+# once lifted it to full height on the spot and left it hanging there until the
+# gait came round. Give it one stride of its own, from its print to its landing.
+func _begin_heavy_push() -> void:
+    _heavy_push.clear()
+    var side: int = 1 - v107.action_lead
+    var local: Vector3 = global_basis.orthonormalized().inverse() * v107.action_direction
+    var angle := atan2(local.x, -local.z)
+    var low := INF
+    for i in V107Motion.Run176.PHASES:
+        low = minf(low, _heavy_phase_height(side, angle, float(i) / V107Motion.Run176.PHASES))
+    var phase: float = v107.action_match
+    var lifted := false
+    for i in V107Motion.Run176.PHASES:
+        var up := _heavy_phase_height(side, angle, phase) - low > HEAVY_LAND_HEIGHT
+        if lifted and not up:
+            _heavy_push = {"side": side, "land": phase, "from": v107.action_feet[side].origin,
+                "heading": v107.action_direction, "clock": 0.0, "left": INF}
+            return
+        lifted = lifted or up
+        phase = fposmod(phase + 1.0 / V107Motion.Run176.PHASES, 1.0)
+
+
+func _present_heavy_push(delta: float) -> void:
+    if _heavy_push.is_empty():
+        return
+    var floors := _standard_brake_ankle_y()
+    var speed: Vector3 = v107.velocity
+    if current_clip not in RUN_CLIPS or v107.transition == 2 or floors.size() != 2 or not _heavy_ready_known()             or (speed.length_squared() > 0.01 and speed.normalized().dot(_heavy_push.heading) < cos(deg_to_rad(RUN_DIRECT_CUT_DEGREES))):
+        _heavy_push.clear()
+        return
+    _heavy_push.clock += maxf(delta, 0.0)
+    var elapsed: float = _heavy_push.clock - V107Motion.START_TOE_OFF
+    # START rolls its phase in from before the chosen sample.
+    var ahead: float = maxf(0.0, V107Motion.START_SECONDS - float(_heavy_push.clock))
+    var phase: float = v107.action_match if ahead > 0.0 else clip_time
+    var left: float = ahead + fposmod(float(_heavy_push.land) - phase, 1.0) / RUN_ANIMATION_SPEED
+    if left > float(_heavy_push.left) + 0.1:
+        _heavy_push.clear() # Landed; the steady run owns the foot again.
+        return
+    _heavy_push.left = left
+    if elapsed <= 0.0:
+        return
+    var side: int = _heavy_push.side
+    var foot: Node3D = _normal_sword_nodes.get("Foot_L" if side == 0 else "Foot_R")
+    if not is_instance_valid(foot):
+        return
+    var u := elapsed / (elapsed + left)
+    var local: Vector3 = global_basis.orthonormalized().inverse() * (speed if speed.length_squared() > 0.01 else _heavy_push.heading)
+    var landing: Vector3 = global_transform * (v107._foot_local(self, side, atan2(local.x, -local.z), _heavy_push.land, false) as Transform3D).origin
+    landing += speed * left
+    landing.y = floors[side]
+    var step: Vector3 = (_heavy_push.from as Vector3).lerp(landing, v107._s5(u))
+    var arc := sin(PI * u)
+    step.y += HEAVY_PUSH_LIFT * arc * arc
+    var goal := foot.global_transform
+    goal.origin = step.lerp(goal.origin, smoothstep(0.93, 1.0, u))
+    _solve_v107_standard_foot(foot, goal)
+
+
+# RUN caps and plants its ankles from the first frame on. Coming from a swing
+# the boots can be far outside that, so ease into it with the pose blend.
+func _join_heavy_ankles() -> void:
+    if not _heavy_ankle_join or v107.transition != 0 or blending_for >= blend_duration or _heavy_ankle_raw.size() != 2:
+        _heavy_ankle_join = _heavy_ankle_join and v107.transition == 0 and blending_for < blend_duration
+        return
+    var mix := smoothstep(0.0, 1.0, blending_for / blend_duration)
+    var floors := _standard_brake_ankle_y()
+    for side in 2:
+        var foot: Node3D = _normal_sword_nodes.get("Foot_L" if side == 0 else "Foot_R")
+        var goal := foot.global_transform
+        goal.origin = (global_transform * _heavy_ankle_raw[side]).lerp(goal.origin, mix)
+        if floors.size() == 2:
+            goal.origin.y = maxf(goal.origin.y, floors[side])
+        for chain in _leg_hinge_constraints:
+            if chain[5] == foot:
+                var thigh: Node3D = chain[0]
+                var swing: Quaternion = (chain[2] as Quaternion).inverse() * thigh.quaternion
+                _fit_hinge_ankle_goal(chain, goal, (swing * _leg_axis_twist(swing, chain[4]).inverse()).normalized(),
+                    _leg_axis_twist((chain[3] as Quaternion).inverse() * (chain[1] as Node3D).quaternion, Vector3.RIGHT))
+
+
+func _blade_roll(pose: Basis) -> float:
+    var level := Basis.looking_at(-pose.z, Vector3.UP)
+    return atan2(pose.x.dot(level.y), pose.x.dot(level.x))
+
+
+func _begin_heavy_carry() -> void:
+    _heavy_carry_from = get_parent_node_3d().global_transform.affine_inverse() * heavy_sword.sword.global_transform
+    _heavy_mount_from = heavy_sword.sword.transform
+    _heavy_carry_clock = 0.0
+    _heavy_carry_roll = 0.0
+
+
+# Blending each arm joint on its own swung the blade once round the body and
+# through the floor. Steer the blade itself along the short way to the carry
+# and let both arms follow it.
+func _present_heavy_carry(delta: float) -> void:
+    var to_world := get_parent_node_3d().global_transform
+    var blade: Node3D = heavy_sword.sword
+    heavy_sword.mount(get_equipment_selection("arms"))
+    for id in heavy_sword.arm_columns:
+        var joint: Node3D = bones[id]
+        joint.quaternion = heavy_sword.rotation(heavy_sword.arm_columns[id])
+        joint.position = bind_positions[id]
+    heavy_sword.fit_grasp(1.0)
+    var raw := to_world.affine_inverse() * blade.global_transform
+    var started := _heavy_carry_clock == 0.0
+    _heavy_carry_clock += maxf(delta, 0.0)
+    if _heavy_carry_clock >= HEAVY_CARRY_SECONDS:
+        _heavy_carry_clock = -1.0
+        return
+    # The torso is still unwinding from the swing. Head for the carry it will
+    # settle in, or the short way round changes sides halfway.
+    var u := _heavy_carry_clock / HEAVY_CARRY_SECONDS
+    var heading := atan2(run_direction_smoothed.x, run_direction_smoothed.y)
+    var settled := transform.basis
+    for uid in [RUN_ROOT_BONE_UUID, RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID]:
+        settled = settled * Basis(v107.sample(uid, heading, clip_time)["rotation"] as Quaternion)
+    var chest: Node3D = (heavy_sword.joints.Shoulder_R as Node3D).get_parent_node_3d()
+    var from_chest := (to_world.affine_inverse() * chest.global_transform).orthonormalized()
+    var held := from_chest.affine_inverse() * raw
+    var end := Transform3D(settled * held.basis, from_chest.origin + settled * held.origin)
+    end = end.interpolate_with(raw, smoothstep(0.5, 1.0, u))
+    # Leaves with some speed, like the swing it comes from, and settles to none.
+    var mix := u * (0.8 + u * (1.4 - 1.2 * u))
+    var way := _heavy_carry_from.interpolate_with(end, mix)
+    var a := atan2(_heavy_carry_from.basis.z.x, _heavy_carry_from.basis.z.z)
+    var b := atan2(end.basis.z.x, end.basis.z.z)
+    if started:
+        # +Z is behind the actor. A low blade may not take the short way there:
+        # it would pass through the hips. The recoveries go round the front too.
+        var turn := wrapf(b - a, -PI, PI)
+        var crosses := a * (a + turn) < 0.0 and absf(a + turn) < PI and absf(turn) > deg_to_rad(60.0)
+        # Close to half a turn the short way can change sides on its own, so a
+        # wide turn keeps the side it starts on.
+        if absf(_heavy_carry_from.basis.z.y) < 0.5 and (crosses or absf(turn) > deg_to_rad(110.0)):
+            _heavy_carry_way = -signf(turn) if crosses else signf(turn)
+        else:
+            _heavy_carry_way = 0.0
+    if _heavy_carry_way != 0.0:
+        var turn := fposmod(b - a, TAU) if _heavy_carry_way > 0.0 else fposmod(b - a, TAU) - TAU
+        var yaw := a + turn * mix
+        var rise := lerpf(_heavy_carry_from.basis.z.y, end.basis.z.y, mix)
+        var flat := sqrt(maxf(0.0, 1.0 - rise * rise))
+        var axis := Vector3(sin(yaw) * flat, rise, cos(yaw) * flat)
+        var roll := _blade_roll(_heavy_carry_from.basis)
+        _heavy_carry_roll += wrapf(_blade_roll(end.basis) - roll - _heavy_carry_roll, -PI, PI)
+        roll += _heavy_carry_roll * mix
+        way.basis = Basis.looking_at(-axis, Vector3.UP) * Basis(Vector3.BACK, roll)
+        way.origin += Vector3(0.0, 0.10, -0.30) * sin(PI * mix)
+    var goal := to_world * way
+    for id in heavy_sword.arm_columns:
+        if prior_rotations.has(id):
+            var joint: Node3D = bones[id]
+            joint.quaternion = (prior_rotations[id] as Quaternion).slerp(joint.quaternion, mix)
+    blade.position = _heavy_mount_from.origin.lerp(blade.position, mix)
+    var hand: Node3D = heavy_sword.joints.Hand_R
+    heavy_sword._reach("R", chest.to_local(goal.origin - hand.global_basis * blade.position), 1.0)
+    for i in 2:
+        blade.global_basis = goal.basis
+        heavy_sword.fit_grasp(1.0)
+    blade.global_basis = goal.basis
+
+
 func _sample_step_clip_pose(clip_name: String, uid: String, elapsed: float) -> Dictionary:
+    if _planning_ready_stance and clip_name == WAIT_CLIP and heavy_sword.columns.has(uid):
+        if (_heavy_ready.pose as Dictionary).has(uid):
+            return _heavy_ready.pose[uid]
+        return {"rotation": heavy_sword.rotation(heavy_sword.columns[uid]),
+            "position": heavy_sword.shoulder_offset(bones[uid]), "scale": Vector3.ONE}
     if clip_name == WAIT_CLIP and not _vespa_upper.is_empty():
         if _vespa_upper.has(uid):
             return {"rotation": _vespa_upper[uid], "position": Vector3.ZERO, "scale": Vector3.ONE}
@@ -3707,8 +4124,14 @@ func _process(delta: float) -> void:
     if combat_playback and (current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS):
         position.y = _vespa_base_y
     equipment_handler.call("restore_run_contact_foot_positions")
+    if _heavy_equipped() and current_clip == WAIT_CLIP and _v107_allowed():
+        _cache_heavy_ready()
     _apply_adaptive_run_pose()
     _enforce_leg_hinge_constraints()
+    if _heavy_ankle_join:
+        _heavy_ankle_raw.clear()
+        for side in ["Foot_L", "Foot_R"]:
+            _heavy_ankle_raw.append(to_local((_normal_sword_nodes[side] as Node3D).global_position))
     _lock_standard_locomotion_ankles()
     _update_native_correction(delta)
     _apply_native_r71_ankle_correction()
@@ -3765,7 +4188,9 @@ func _process(delta: float) -> void:
             var target_forward: Vector3 = -player_node.global_basis.z
             var target_yaw: float = atan2(-target_forward.x, -target_forward.z)
             var was_turning: bool = v107.turn_stage != 0
+            _planning_ready_stance = _heavy_ready_known()
             v107.present(self, delta, current_clip in RUN_CLIPS, target_yaw)
+            _planning_ready_stance = false
             _lock_standard_locomotion_ankles()
             standard_turning = was_turning or v107.turn_stage != 0
             if current_clip in RUN_CLIPS and v107.run176.active:
@@ -3777,6 +4202,8 @@ func _process(delta: float) -> void:
                 _reset_neon_run_fit()
                 v107.run176.release()
             var was_braking: bool = v107.transition == 2
+            if current_clip in RUN_CLIPS and v107.transition == 0:
+                _plan_heavy_boots()
             if current_clip in RUN_CLIPS and v107.transition != 0:
                 if standard_contact_policy:
                     if v107.has_standard_start_contact():
@@ -3785,7 +4212,10 @@ func _process(delta: float) -> void:
                     elif v107.has_standard_brake_contact():
                         planned_contact = v107.standard_brake_contact_weights()
                         brake_idle_join = v107.standard_brake_idle_join()
+                _plan_heavy_boots()
+                _planning_ready_stance = _heavy_ready_known()
                 v107.apply_transition(self)
+                _planning_ready_stance = false
                 _enforce_leg_hinge_constraints()
                 _lock_standard_locomotion_ankles()
                 if not standard_contact_policy:
@@ -3816,6 +4246,9 @@ func _process(delta: float) -> void:
                 reset_foot_contacts()
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
+    if standard_contact_policy and _heavy_equipped() and current_clip in RUN_CLIPS:
+        _join_heavy_ankles()
+        _present_heavy_push(delta)
     # Enforce after all locomotion / IK writers, then solve ground contact
     # once, before contact events and the upper-body/attachment updates.
     _enforce_leg_hinge_constraints()
@@ -3842,13 +4275,19 @@ func _process(delta: float) -> void:
     # and facing, but carry the sword with both hands on run/boost/idle.
     if _heavy_equipped() and not combat_playback and not step_playback and not damage_playback and (
             current_clip in RUN_CLIPS or current_clip in BOOST_CLIPS or current_clip == WAIT_CLIP):
-        var carry := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+        # A zero-length hand-off (STOP ends in WAIT) is already complete.
+        var carry := 1.0 if blend_duration <= 0.000001 or _heavy_carrying else clampf(blending_for / blend_duration, 0.0, 1.0)
         for id in heavy_sword.arm_columns:
             var joint: Node3D = bones[id]
             var target := heavy_sword.rotation(heavy_sword.arm_columns[id])
             joint.quaternion = (prior_rotations[id] as Quaternion).slerp(target,carry) if carry < 1.0 and prior_rotations.has(id) else target
             joint.position = bind_positions[id]
-        heavy_sword.fit_grasp(carry)
+        # Both hands were on the handle already: do not let one drift off it.
+        heavy_sword.fit_grasp(1.0 if _heavy_two_hands else carry)
+        if current_clip in RUN_CLIPS and _heavy_carry_clock >= 0.0:
+            _present_heavy_carry(delta)
+        elif carry >= 1.0:
+            _heavy_carrying = true
     var normal_sword_visual := _normal_sword_visual_enabled()
     # R24's separate articulated collar must sample the final torso/chest
     # lean/twist, not the pre-NORMAL sword pose. Other rigs keep their order.
@@ -4291,6 +4730,8 @@ func _solve_v107_standard_foot(foot: Node3D, goal: Transform3D) -> bool:
             goal.origin = _standard_reachable_goal(thigh,knee,foot,goal.origin)
         _fit_hinge_ankle_goal(chain,goal,reference,knee_reference)
         foot.quaternion = ankle
+        if _planning_ready_stance and current_clip == WAIT_CLIP:
+            foot.global_basis = _heavy_turn_boot(0 if foot.name == &"Foot_L" else 1)
         return true
     return false
 
@@ -4385,6 +4826,8 @@ func _standard_level_ankle(foot: Node3D, weight: float) -> void:
 # The old rear ankle lies well behind the maximum grounded reach once
 # the tilted boot is made horizontal. Keep the stance and its handedness.
 func _standard_stance_point(hip: Vector3, ankle: Vector3) -> Vector3:
+    if _planning_ready_stance:
+        return ankle
     var flat := Vector2(ankle.x-hip.x,ankle.z-hip.z).limit_length(0.32)
     return Vector3(hip.x+flat.x,ankle.y,hip.z+flat.y)
 
@@ -4392,6 +4835,10 @@ func _standard_stance_point(hip: Vector3, ankle: Vector3) -> Vector3:
 # pivot plus its flat sole offset. Do not first ground the tilted bind
 # shoe and then move the entire rig again for the leveled shoe.
 func _align_standard_idle_baseline(weight: float = 1.0) -> bool:
+    if _planning_ready_stance:
+        # The legs already hold the greatsword's stance; only its height is left.
+        position.y = lerpf(position.y, float(_heavy_ready.root_y), clampf(weight, 0.0, 1.0))
+        return true
     var wearer: Node3D = get_parent_node_3d()
     if wearer == null or absf(wearer.global_position.y) > 0.05:
         return false
@@ -4569,9 +5016,11 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         weight = maxf(weight,1.0-minf(free,smoothstep(0.0,0.12,available)))
         standard_ankle_contact_weights[index] = weight
         _standard_level_ankle(foot,weight)
+        _present_heavy_boot(foot,index)
     var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
     if not heights.has("L") or not heights.has("R"):
         return heights
+    heights = _clear_heavy_boots(feet,heights,floor_y)
     var corrected: bool = false
     for side in ["L", "R"]:
         var gap: float = global_position.y+float(heights[side])-floor_y
@@ -4580,12 +5029,16 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         # No pull-down during a swing. Introduce the stationary WAIT
         # correction only during STOP's terminal pose handoff, so the
         # very next idle frame cannot suddenly enable a new Y correction.
-        var correction: float = lerpf(maxf(0.0,-gap-0.001),-gap,idle_weight)
+        # The greatsword's ready stance is already placed: never pull it down.
+        var correction: float = lerpf(maxf(0.0,-gap-0.001),-gap,0.0 if _heavy_boot_arrive != Vector2.ZERO else idle_weight)
         correction = clampf(correction,-0.025,0.06)
         var foot: Node3D = feet[side]
+        var attitude := foot.global_basis
         if _fit_standard_contact_height(foot,correction):
             var index: int = 0 if side == "L" else 1
             _standard_level_ankle(foot,standard_ankle_contact_weights[index])
+            if _heavy_boot_leave[index] > 0.0 or _heavy_boot_arrive[index] > 0.0:
+                foot.global_basis = attitude
             corrected = true
     return equipment_handler.call("get_active_foot_heights") if corrected else heights
 
@@ -5047,6 +5500,9 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         else:
             heavy_sword.sample(0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
+        if _heavy_mount_blend:
+            heavy_sword.sword.transform = _heavy_mount_from.interpolate_with(heavy_sword.sword.transform, blend_weight)
+            _heavy_mount_blend = blend_weight < 1.0
         heavy_sword.present_jets(stage)
     var vespa_display := current_clip in ["NEXUS_pose", "NEXUSpose"] and not _vespa_exhibit.is_empty()
     bird_r71_sampled = false
