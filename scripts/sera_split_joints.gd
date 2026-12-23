@@ -104,7 +104,8 @@ static func abdomen_angles(stages: Array, torso: Vector3, chest: Vector3) -> Arr
     return result
 
 
-## 長軸ひねり0のまま、`local`の点が親座標の`goal`へ近づくよう`from`を少しだけ振る。
+## 長軸ひねりを足さずに、`local`の点が親座標の`goal`へ近づくよう`from`を少しだけ振る。
+## 姿勢のブレンド中に元の腿へ残っている数度のひねりは、そのままの値で引き継ぐ。
 ## 膝を深く曲げた姿勢では、足先の位置からひねり0の腿を直接求めると解が裏返る。元の
 ## 姿勢から減衰つきで寄せ、届かない残りは足先に残す（関節制約を優先）。
 static func swing_to(from: Quaternion, local: Vector3, goal: Vector3, axis: Vector3) -> Quaternion:
@@ -116,6 +117,7 @@ static func swing_to(from: Quaternion, local: Vector3, goal: Vector3, axis: Vect
     var start := (from * axis).normalized()
     var aim := start
     var turn := from
+    var twist := split_twist(from, axis)[1]
     # 必要な補正角のSWING_ROOM倍までしか元の腿から離れない。
     var room := (from * point).angle_to(target) * SWING_ROOM
     for step in 6:
@@ -124,8 +126,8 @@ static func swing_to(from: Quaternion, local: Vector3, goal: Vector3, axis: Vect
             break
         var side := aim.cross(Vector3.RIGHT if absf(aim.x) < 0.8 else Vector3.UP).normalized()
         var lift := aim.cross(side)
-        var a := (Quaternion(axis, (aim + side * 0.001).normalized()) * point - turn * point) * 1000.0
-        var b := (Quaternion(axis, (aim + lift * 0.001).normalized()) * point - turn * point) * 1000.0
+        var a := (Quaternion(axis, (aim + side * 0.001).normalized()) * twist * point - turn * point) * 1000.0
+        var b := (Quaternion(axis, (aim + lift * 0.001).normalized()) * twist * point - turn * point) * 1000.0
         var aa := a.length_squared() + SWING_DAMPING
         var bb := b.length_squared() + SWING_DAMPING
         var ab := a.dot(b)
@@ -139,7 +141,7 @@ static func swing_to(from: Quaternion, local: Vector3, goal: Vector3, axis: Vect
             aim = start.slerp(aim, room / strayed)
         if aim.dot(axis) < -0.9999:
             break
-        var tried := Quaternion(axis, aim)
+        var tried := (Quaternion(axis, aim) * twist).normalized()
         if (target - tried * point).length_squared() >= miss.length_squared():
             break
         turn = tried
