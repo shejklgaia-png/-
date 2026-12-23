@@ -1,0 +1,628 @@
+{
+  "schema": 1,
+  "body_rig": "models/core/Standard.bbmodel",
+  "variants": {
+    "standard": "models/core/Standard.bbmodel",
+    "bird_legs": "models/core/BirdLeg.bbmodel",
+    "katana": "models/core/Katana.bbmodel",
+    "equipment": "models/core/Equipment.bbmodel"
+  },
+  "parts": {
+    "head_C": "models/storage/Head_C.bbmodel",
+    "lower_body_D": "models/storage/LowerBody_D.bbmodel",
+    "head_camera_eye": "models/storage/カメラアイ頭部.bbmodel"
+  },
+  "note": "Canonical SERA sources include independent camera-eye HEAD D and R24-M2 T03; staging and historical files are not alternative runtime dependencies.",
+  "runtime_fixtures": {
+    "compact_integrated_thruster_nozzle": {
+      "authoring": "tools/modeling_studio/sera_compact_thruster_nozzle.json",
+      "runtime": "models/modular/sera_compact_thruster_nozzle.glb",
+      "runtime_sha256": "0c05630eca210330ff07a4dedef08f148893341b8155872260a3052070590b2e",
+      "adapter": "scripts/sera_integrated_thrusters.gd",
+      "equipable": false
+    }
+  },
+  "native_parts": {
+    "H15": {
+      "blueprint": "H15",
+      "slot": "head",
+      "rig_set": "FIN",
+      "source": "tools/modeling_studio/fin_mech_r13.json",
+      "runtime": "models/modular/fin_r13.glb",
+      "source_sha256": "6f8ffce4fe5594515d89e1d5564ee8ce46546e4ac91f33e979ddac7a2fcbec90",
+      "runtime_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "authored_glb_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T13": {
+      "blueprint": "T13",
+      "slot": "torso",
+      "rig_set": "FIN",
+      "source": "tools/modeling_studio/fin_mech_r13.json",
+      "runtime": "models/modular/fin_r13.glb",
+      "source_sha256": "6f8ffce4fe5594515d89e1d5564ee8ce46546e4ac91f33e979ddac7a2fcbec90",
+      "runtime_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "authored_glb_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A13": {
+      "blueprint": "A13",
+      "slot": "arms",
+      "rig_set": "FIN",
+      "source": "tools/modeling_studio/fin_mech_r13.json",
+      "runtime": "models/modular/fin_r13.glb",
+      "source_sha256": "6f8ffce4fe5594515d89e1d5564ee8ce46546e4ac91f33e979ddac7a2fcbec90",
+      "runtime_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "authored_glb_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L14": {
+      "blueprint": "L14",
+      "slot": "legs",
+      "rig_set": "FIN",
+      "source": "tools/modeling_studio/fin_mech_r13.json",
+      "runtime": "models/modular/fin_r13.glb",
+      "source_sha256": "6f8ffce4fe5594515d89e1d5564ee8ce46546e4ac91f33e979ddac7a2fcbec90",
+      "runtime_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "authored_glb_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B11": {
+      "blueprint": "B11",
+      "slot": "booster",
+      "rig_set": "FIN",
+      "source": "tools/modeling_studio/fin_mech_r13.json",
+      "runtime": "models/modular/fin_r13.glb",
+      "source_sha256": "6f8ffce4fe5594515d89e1d5564ee8ce46546e4ac91f33e979ddac7a2fcbec90",
+      "runtime_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "authored_glb_sha256": "ce8df4094848fd3b6c32d8329c488e2d71243a51683063dcbcb49ac1db56b307",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H14": {
+      "blueprint": "H14",
+      "slot": "head",
+      "rig_set": "S01",
+      "source": "models/modular/s01_fit26.glb",
+      "runtime": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "runtime_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "authored_glb_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T12": {
+      "blueprint": "T12",
+      "slot": "torso",
+      "rig_set": "S01",
+      "source": "models/modular/s01_fit26.glb",
+      "runtime": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "runtime_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "authored_glb_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A12": {
+      "blueprint": "A12",
+      "slot": "arms",
+      "rig_set": "S01",
+      "source": "models/modular/s01_fit26.glb",
+      "runtime": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "runtime_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "authored_glb_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L13": {
+      "blueprint": "L13",
+      "slot": "legs",
+      "rig_set": "S01",
+      "source": "models/modular/s01_fit26.glb",
+      "runtime": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "runtime_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "authored_glb_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B10": {
+      "blueprint": "B10",
+      "slot": "booster",
+      "rig_set": "S01",
+      "source": "models/modular/s01_fit26.glb",
+      "runtime": "models/modular/s01_fit26.glb",
+      "source_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "runtime_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "authored_glb_sha256": "9144508f9a99d57bdd1605e9372bdfc5329be020ddbf5ac46a9696fbb3763057",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H13": {
+      "blueprint": "H13",
+      "slot": "head",
+      "rig_set": "S13",
+      "source": "models/modular/s13_r4.glb",
+      "runtime": "models/modular/s13_r4.glb",
+      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "runtime_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T11": {
+      "blueprint": "T11",
+      "slot": "torso",
+      "rig_set": "S13",
+      "source": "models/modular/s13_r4.glb",
+      "runtime": "models/modular/s13_r4.glb",
+      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "runtime_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A11": {
+      "blueprint": "A11",
+      "slot": "arms",
+      "rig_set": "S13",
+      "source": "models/modular/s13_r4.glb",
+      "runtime": "models/modular/s13_r4.glb",
+      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "runtime_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L12": {
+      "blueprint": "L12",
+      "slot": "legs",
+      "rig_set": "S13",
+      "source": "models/modular/s13_r4.glb",
+      "runtime": "models/modular/s13_r4.glb",
+      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "runtime_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B09": {
+      "blueprint": "B09",
+      "slot": "booster",
+      "rig_set": "WHT",
+      "source": "models/modular/b09_white.glb",
+      "runtime": "models/modular/b09_white.glb",
+      "source_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "runtime_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "authored_glb_sha256": "77ebeb4855117986029cdf47804d9447517b7c737db3cfe720f5bfe300594406",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B08": {
+      "blueprint": "B08",
+      "slot": "booster",
+      "rig_set": "S13",
+      "source": "models/modular/s13_r4.glb",
+      "runtime": "models/modular/s13_r4.glb",
+      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "runtime_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "authored_glb_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H12": {
+      "blueprint": "H12",
+      "slot": "head",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "T10": {
+      "blueprint": "T10",
+      "slot": "torso",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "A10": {
+      "blueprint": "A10",
+      "slot": "arms",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "L11": {
+      "blueprint": "L11",
+      "slot": "legs",
+      "rig_set": "NEON",
+      "source": "models/modular/neon_r13.glb",
+      "runtime": "models/modular/neon_r13.glb",
+      "source_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "runtime_sha256": "de518163a4ad403952addc0de51bfeb1e918f4cea4ae9b2dcd36d74126edc4e7",
+      "authored_glb_sha256": "6c620571a3fd9c3a4b50fdb08a924aa685d1222805e268acb925c624df988fa9",
+      "adapter": "scripts/sera_neon_armor.gd"
+    },
+    "H11": {
+      "blueprint": "H11",
+      "slot": "head",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "T09": {
+      "blueprint": "T09",
+      "slot": "torso",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "A09": {
+      "blueprint": "A09",
+      "slot": "arms",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "L10": {
+      "blueprint": "L10",
+      "slot": "legs",
+      "rig_set": "S04",
+      "source": "models/modular/s04_r5.glb",
+      "runtime": "models/modular/s04_r5.glb",
+      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "runtime_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18"
+    },
+    "B06": {
+      "blueprint": "B06",
+      "slot": "booster",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit_split.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "H10": {
+      "blueprint": "H10",
+      "slot": "head",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit_split.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "T08": {
+      "blueprint": "T08",
+      "slot": "torso",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit_split.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "A08": {
+      "blueprint": "A08",
+      "slot": "arms",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit_split.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "L09": {
+      "blueprint": "L09",
+      "slot": "legs",
+      "rig_set": "R07",
+      "source": "models/modular/r07_fit.glb",
+      "runtime": "models/modular/r07_fit_split.glb",
+      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
+      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+    },
+    "H09": {
+      "blueprint": "H09",
+      "slot": "head",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "T07": {
+      "blueprint": "T07",
+      "slot": "torso",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "A07": {
+      "blueprint": "A07",
+      "slot": "arms",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "L08": {
+      "blueprint": "L08",
+      "slot": "legs",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "B05": {
+      "blueprint": "B05",
+      "slot": "booster",
+      "rig_set": "VSP",
+      "source": "models/modular/vespa_r10.glb",
+      "runtime": "models/modular/vespa_r10.glb",
+      "source_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "runtime_sha256": "5a15c996adb38f77776fc67efc3c51543bc9106af31099776821b6783e3ca04a",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+    },
+    "H08": {
+      "blueprint": "H08",
+      "slot": "head",
+      "rig_set": "D02",
+      "source": "models/modular/white_d02.glb",
+      "runtime": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+    },
+    "T06": {
+      "blueprint": "T06",
+      "slot": "torso",
+      "rig_set": "D02",
+      "source": "models/modular/white_d02.glb",
+      "runtime": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+    },
+    "A06": {
+      "blueprint": "A06",
+      "slot": "arms",
+      "rig_set": "D02",
+      "source": "models/modular/white_d02.glb",
+      "runtime": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+    },
+    "L07": {
+      "blueprint": "L07",
+      "slot": "legs",
+      "rig_set": "D02",
+      "source": "models/modular/white_d02.glb",
+      "runtime": "models/modular/white_d02.glb",
+      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "adapter": "scripts/sera_modular_armor.gd",
+      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+    },
+    "torso_R24_M2": {
+      "blueprint": "T03",
+      "slot": "torso",
+      "rig_set": "C",
+      "runtime": "tools/equipment_intake/r24_model.scn",
+      "source_sha256": "fa99f6a01bb356626731176d5a9579acfaa9fc147ad8f4799aa3e71dc56aee91",
+      "runtime_sha256": "05e76bc35bdc522a00c2bb403cae204d8b0c0663182625eb8407aa5e4095c499",
+      "source": "tools/modeling_studio/torso_r24.json",
+      "authored_glb_sha256": "52ca7bd1f065d05e189fab4f33bed297798f504031dc5a8fdc166118d6ef49cf",
+      "authored_blend_sha256": "1c515e72dc9feacb28e1879ab7c06c7772943b472c1642c3270efa8ed42e95aa",
+      "labeled_glb_sha256": "a258eb177617622a7c66b9b207165dc4d151bb6db1ddb19852f3e7df06c78847",
+      "artifact_sha256": "0cd6a75b02a345e8d555176423e0e7841be2dc82db36cfee04dc4b256db108be",
+      "modesta_head_sha": "fc5a93104b3b09617c067799b71bb05ed9b12a37",
+      "pack_engine": "4.7.2-stable (official)",
+      "derived_source": "tools/modeling_studio/torso_r24_budget_v2.json",
+      "derived_source_sha256": "4860c8154c8fc654c27fe87ae13ebabd6243c76c9569c383b1970b58bacc449e",
+      "modeling_review_run_id": 49806351551,
+      "modeling_review_artifact_id": 17004772596
+    },
+    "booster_BST_S01": {
+      "blueprint": "B03",
+      "slot": "booster",
+      "rig_set": "C",
+      "runtime": "tools/equipment_intake/bst_s01_r03.glb",
+      "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
+      "runtime_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
+      "source": "tools/modeling_studio/type_s_booster_r03.json"
+    },
+    "arms_F1_R31": {
+      "blueprint": "A03",
+      "slot": "arms",
+      "rig_set": "C",
+      "runtime": "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
+      "source_sha256": "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd",
+      "runtime_sha256": "d27104cb82c5c7f053ebe338ea4704805141d5342c2edd7c0bbbe11ccf153edd",
+      "source": "tools/modeling_studio/f1_mechanical_l2c_bilateral.json",
+      "adapter": "tools/equipment_intake/f1_candidate_preview.gd"
+    },
+    "H06": {
+      "blueprint": "H06",
+      "slot": "head",
+      "rig_set": "WHT",
+      "source": "models/modular/H06.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "9c00e407e6809486b5aa4dde6d41c2f70ec166d6e461fb002189c0b7420af313",
+      "runtime_sha256": "743529fbbbee82b89db266bbccd97e52774803afcfdafc2290859858b20a9941",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T04": {
+      "blueprint": "T04",
+      "slot": "torso",
+      "rig_set": "WHT",
+      "source": "models/modular/T04.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "7010eeab2c3ab9f9affe9760519e0827047a86a79a4433b2e32f6aded8d24603",
+      "runtime_sha256": "743529fbbbee82b89db266bbccd97e52774803afcfdafc2290859858b20a9941",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A04": {
+      "blueprint": "A04",
+      "slot": "arms",
+      "rig_set": "WHT",
+      "source": "models/modular/A04.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "da0e891a4dd3c9c44b8cb73851bc2e936804eeea6ab41f979fe2874db2287a15",
+      "runtime_sha256": "743529fbbbee82b89db266bbccd97e52774803afcfdafc2290859858b20a9941",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L05": {
+      "blueprint": "L05",
+      "slot": "legs",
+      "rig_set": "WHT",
+      "source": "models/modular/L05.bbmodel",
+      "runtime": "models/modular/white_r9.glb",
+      "source_sha256": "6c74494e4f785df61bc9769aad1f2abc9af2be893a2da52774a27d3c8a55d41c",
+      "runtime_sha256": "743529fbbbee82b89db266bbccd97e52774803afcfdafc2290859858b20a9941",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H07": {
+      "blueprint": "H07",
+      "slot": "head",
+      "rig_set": "ARIA",
+      "source": "models/modular/H07.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "2d500fca6f209fe701f7f45499371ac44f56d0c6dac5d35602372330639a9184",
+      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T05": {
+      "blueprint": "T05",
+      "slot": "torso",
+      "rig_set": "ARIA",
+      "source": "models/modular/T05.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "30c89e513f335d894ea4bdd090f3d6afb88fe4aed3c90e9364b41fdecd5a31f8",
+      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A05": {
+      "blueprint": "A05",
+      "slot": "arms",
+      "rig_set": "ARIA",
+      "source": "models/modular/A05.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "5b7b179f18b5f06ff29a1e1f89a1f173c790c952b3f3d72b5a7d2b3208cbfdd3",
+      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L06": {
+      "blueprint": "L06",
+      "slot": "legs",
+      "rig_set": "ARIA",
+      "source": "models/modular/L06.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "c5801c92b28d9ef4c42ab2f41a32ba28da7a9a124468f2f9adc61b11c28a85dd",
+      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B04": {
+      "blueprint": "B04",
+      "slot": "booster",
+      "rig_set": "ARIA",
+      "source": "models/modular/B04.bbmodel",
+      "runtime": "models/modular/aria_r8.glb",
+      "source_sha256": "33311fecd3289da861ed44f0644ef5dbc3ac1218d842e90ee03742c12c1c8886",
+      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR04": {
+      "blueprint": "WR04",
+      "slot": "weapon_r",
+      "rig_set": "AMB",
+      "source": "models/modular/WR04.bbmodel",
+      "runtime": "models/modular/SERA_Sword_1000T.glb",
+      "source_sha256": "07a2f5f21eb8195d75cf96b2cebee16ac2c57a5c248bf34d8875d6c58806f55c",
+      "runtime_sha256": "c59c305b8172baa826b8063ec6141247e36920c67f1ae97ab5dd59fe30030106",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WL03": {
+      "blueprint": "WL03",
+      "slot": "weapon_l",
+      "rig_set": "AMB",
+      "source": "models/modular/WL03.bbmodel",
+      "runtime": "models/modular/SERA_Shield_1000T.glb",
+      "source_sha256": "c12490dc04244386d523fd9d609ba2d20e47c2ad791b782f61f187cf46f8bf84",
+      "runtime_sha256": "815c4bfc1131a33dec894ed67044ceddc8607e0f5531e95140c94bc2d5701fda",
+      "adapter": "scripts/sera_modular_armor.gd"
+    }
+  },
+  "bosses": {
+    "bittaran": "models/bosses/Bittaran.bbmodel"
+  },
+  "common_connector_runtime": {
+    "revision": "V1_R02",
+    "canonical_geometry": "tools/modeling_studio/common_connector_v1/standard_pilot_r02_geometry.json",
+    "canonical_geometry_blob": "35808b0ca8ce9bbb61e1a65856854f5de754b52c",
+    "runtime_data": "assets/sera_common_connector_data.gd",
+    "adapter": "scripts/sera_common_connector_runtime.gd",
+    "scope": {
+      "torso": {
+        "C": {
+          "connectors": [
+            "neck",
+            "shoulder_l",
+            "shoulder_r",
+            "waist"
+          ],
+          "state": "conditional_runtime_replacement"
+        }
+      },
+      "arms": {
+        "C": {
+          "connectors": [
+            "shoulder_l",
+            "shoulder_r"
+          ],
+          "state": "conditional_runtime_replacement"
+        }
+      }
+    },
+    "remaining": "All other native variant mounts, BACK/WEAPON draft dimensions and internal articulation pending. Do not substitute static flattened catalog into game. Runtime source-frame and fit gates retain original meshes on mismatch.",
+    "preserves": "Existing source files, rig bones, AP values, saved IDs, animation, equipment stats and recipes.",
+    "verification": "Code review only; game execution prohibited by policy; native Web publication to be confirmed separately."
+  }
+}
