@@ -1,0 +1,13 @@
+{
+  "base_pck_sha256": "e72599bb661c40046c273a736eb71a030eaa1c00f7f318b70a62c58680291bf5",
+  "base_entries": 293,
+  "merged_entries": 293,
+  "changed": [
+    {
+      "path": "scripts/sera_rig.gd",
+      "before": "80f8cd825204cf4ce51495584941e7827b2c127d7e09705d0c67ecda32c6d1b9",
+      "sha256": "7a788988738abee4fcdbd7672463967f89bee69371dfd06bab4f0a81c53102b2"
+    }
+  ],
+  "version": 77
+}
