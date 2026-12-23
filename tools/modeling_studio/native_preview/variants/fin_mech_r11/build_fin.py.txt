@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Fin mech portal viewer: game renderer sources + retargeted GLB -> Godot web pack.
+usage: build_fin.py GAME_ROOT MODEL.glb STAGE SITE GODOT ENGINE_SITE
+ENGINE_SITE is a published native viewer with the same Godot web engine; only its
+engine files are reused. STAGE and SITE must not exist."""
+import hashlib, json, re, shutil, subprocess, sys
+from pathlib import Path
+root, model, stage, site, godot, engine = [Path(a).resolve() for a in sys.argv[1:7]]
+here = Path(__file__).resolve().parent
+sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+stage.mkdir(parents=True); site.mkdir(parents=True)
+shutil.copy2(model, stage/"model.glb"); shutil.copy2(here/"fin_viewer.gd.txt", stage/"fin_viewer.gd")
+refs = lambda p: re.findall(r'res://([^"\'\s]+)', p.read_text(encoding="utf-8"))
+todo, seen = refs(stage/"fin_viewer.gd"), {}
+while todo:
+    rel = todo.pop(); src = root/rel
+    if rel in seen or rel == "model.glb" or not src.is_file(): continue
+    seen[rel] = sha(src); (stage/rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, stage/rel)
+    if src.suffix in (".gd", ".gdshader", ".gdshaderinc", ".tres", ".tscn"): todo += refs(src)
+need = {"scripts/sera_view_edges.gd", "scripts/sera_scene_id_outlines.gd", "scripts/sera_outline_standard.gd", "scripts/sera_part_preview_lighting.gd", "scripts/sera_flat_armor_shader.gd", "shaders/sera_armor_cel.gdshaderinc", "shaders/sera_visible_mesh_id_outline_core.gdshaderinc"}
+assert need <= seen.keys(), need-seen.keys()
+(stage/"viewer.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://fin_viewer.gd" id="1"]\n[node name="FinMech" type="Node3D"]\nscript = ExtResource("1")\n')
+(stage/"project.godot").write_text('config_version=5\n[application]\nconfig/name="Fin mech R11"\nrun/main_scene="res://viewer.tscn"\nconfig/features=PackedStringArray("4.7","GL Compatibility")\n[display]\nwindow/size/viewport_width=720\nwindow/size/viewport_height=960\nwindow/stretch/mode="disabled"\n[input_devices]\npointing/emulate_mouse_from_touch=false\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n')
+# The armor shader reads the game's global cel strength, so carry the same setting.
+cel = re.search(r"\[shader_globals\]\n.*?(?=\n\[|\Z)", (root/"project.godot").read_text(encoding="utf-8"), re.S)[0]
+with (stage/"project.godot").open("a") as out: out.write(cel+"\n")
+(stage/"export_presets.cfg").write_text('[preset.0]\nname="Web"\nplatform="Web"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\nexport_path=""\n[preset.0.options]\nvariant/extensions_support=false\nvariant/thread_support=false\nvram_texture_compression/for_desktop=true\nvram_texture_compression/for_mobile=false\n')
+version = subprocess.check_output([godot, "--version"], text=True).strip()
+subprocess.run([godot, "--headless", "--editor", "--path", stage, "--import", "--quit"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+subprocess.run([godot, "--headless", "--path", stage, "--export-pack", "Web", site/"index.pck"], check=True, stdout=subprocess.DEVNULL)
+theirs = json.loads((engine/"publication_manifest.json").read_text())
+assert theirs["engine_version"].rsplit(".", 1)[0] == version.rsplit(".", 1)[0], (theirs["engine_version"], version)
+for name in ("index.js", "index.wasm", "index.audio.worklet.js", "index.audio.position.worklet.js", "index.icon.png", "index.apple-touch-icon.png"):
+    assert sha(engine/name) == theirs["web_files"][name], name
+    shutil.copy2(engine/name, site/name)
+html = (engine/"index.html").read_text(encoding="utf-8")
+a = html.index("<style>", html.index("</noscript>")); b = html.index('<script src="index.js"></script>')
+html = html[:a]+(here/"fin_controls.html.txt").read_text(encoding="utf-8")+html[b:]
+html = html.replace("<title>SERA Native Model Preview</title>", "<title>Fin mech R11 | SERA</title>").replace("user-scalable=no, initial-scale=1.0", "initial-scale=1.0, viewport-fit=cover").replace('src="index.png"', 'src="index.icon.png"')
+html, n = re.subn(r'"index\.pck":\d+', '"index.pck":%d' % (site/"index.pck").stat().st_size, html); assert n == 1
+(site/"index.html").write_text(html, encoding="utf-8")
+git = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], text=True, capture_output=True).stdout.strip()
+receipt = dict(format="SERA_FIN_NATIVE_PREVIEW_V1", preview_version="R11-N1", engine_version=version, engine_files_from="sera-weapons/r3-native", game_commit=git, viewer_model_sha256=sha(model), renderer_sources=seen,
+    viewer_sources={p.name: sha(p) for p in sorted(here.glob("*.txt"))}, web_files={p.name: sha(p) for p in sorted(site.iterdir())})
+(site/"preview_receipt.json").write_text(json.dumps(receipt, indent=1)+"\n")
+print(version, len(seen), "sources", (site/"index.pck").stat().st_size)

@@ -1,0 +1,53 @@
+# Retarget the sampled game poses to the Fin mech joints and add them to its GLB.
+# usage: bake.py smp.json fin11_anim.glb out.glb
+import json,struct,sys,numpy as np
+D=json.load(open(sys.argv[1])); b=open(sys.argv[2],'rb').read(); n=struct.unpack_from('<I',b,12)[0]; js=json.loads(b[20:20+n]); bn=bytearray(b[28+n:28+n+struct.unpack_from('<I',b,20+n)[0]])
+J=["Waist","Torso","Chest","Neck","Head","Shoulder_L","Shoulder_R","UpperArm_L","UpperArm_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Thigh_L","Thigh_R","LowerLeg_L","LowerLeg_R","Foot_L","Foot_R"]
+N={x['name']:i for i,x in enumerate(js['nodes'])}; par={js['nodes'][c]['name']:x['name'] for x in js['nodes'] for c in x.get('children',[])}
+def mul(a,b):
+    ax,ay,az,aw=a.T; bx,by,bz,bw=b.T
+    return np.stack([aw*bx+ax*bw+ay*bz-az*by,aw*by-ax*bz+ay*bw+az*bx,aw*bz+ax*by-ay*bx+az*bw,aw*bw-ax*bx-ay*by-az*bz],1)
+inv=lambda q:q*[-1,-1,-1,1]
+def rot(q,v): # q (F,4), v (P,3) -> F,P,3
+    u=q[:,None,:3]; w=q[:,None,3:]; t=2*np.cross(u,v[None]); return v[None]+w*t+np.cross(u,t)
+def ac(i):
+    a=js['accessors'][i]; v=js['bufferViews'][a['bufferView']]; return np.frombuffer(bytes(bn),'<f4',a['count']*3,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,3)
+sole={}
+for s in 'LR':
+    p=np.concatenate([ac(q['attributes']['POSITION']) for c in js['nodes'][N['Foot_'+s]]['children'] for q in js['meshes'][js['nodes'][c]['mesh']]['primitives']]); sole[s]=p[p[:,1]<p[:,1].min()+.09]
+T={j:np.array(js['nodes'][N[j]].get('translation',[0,0,0]),float) for j in J}
+L=lambda d,a,b_:np.linalg.norm(d[a])+np.linalg.norm(d[b_])
+src=L({k:np.array(v[1:]) for k,v in D['rest'].items()},'LowerLeg_L','Foot_L'); scale=L(T,'LowerLeg_L','Foot_L')/src
+wr=D['rest']['Waist']; ref=np.array(D['clips']['wait']); floor=ref[:,79:].min()
+def acc(a,ty):
+    while len(bn)%4: bn.append(0)
+    a=np.asarray(a,'<f4'); js['bufferViews'].append(dict(buffer=0,byteOffset=len(bn),byteLength=a.nbytes)); bn.extend(a.tobytes()); d=dict(bufferView=len(js['bufferViews'])-1,componentType=5126,count=len(a),type=ty)
+    if ty=='SCALAR': d.update(min=[float(a.min())],max=[float(a.max())])
+    js['accessors'].append(d); return len(js['accessors'])-1
+js['animations']=[a for a in js['animations'] if a['name'] in('review_crouch','review_arms')]
+for name,per,step in (('wait',216,4),('run_front',32,1),('run_back',31,1),('run_right',32,1),('run_left',32,1)):
+    A=np.array(D['clips'][name])[:per+1]; W={}
+    # The game model faces -Z and the Fin mech +Z: a half turn about Y, same left and right.
+    for i,j in enumerate(J): W[j]=A[:,4*i:4*i+4]*[-1,1,-1,1]
+    loc={j:(mul(inv(W[par[j]]),W[j]) if par.get(j) in W else W[j]) for j in J}
+    hinge=max(np.degrees(2*np.arctan2(np.linalg.norm(loc['LowerLeg_'+s][:,1:3],axis=1),np.hypot(loc['LowerLeg_'+s][:,0],loc['LowerLeg_'+s][:,3]))).max() for s in 'LR')
+    knee={s:np.degrees(2*np.arctan2(loc['LowerLeg_'+s][:,0],loc['LowerLeg_'+s][:,3])) for s in 'LR'}; knee={s:(k+180)%360-180 for s,k in knee.items()}
+    for s in 'LR':
+        h=np.radians(knee[s])/4; loc['KneeArmor_'+s]=np.stack([np.sin(h),0*h,0*h,np.cos(h)],1)
+    low=np.full(len(A),9.)
+    for s in 'LR':
+        p=sum(rot(W[a],T[c][None])[:,0] for a,c in(('Waist','Thigh_'+s),('Thigh_'+s,'LowerLeg_'+s),('LowerLeg_'+s,'Foot_'+s))); low=np.minimum(low,(p[:,None]+rot(W['Foot_'+s],sole[s]))[:,:,1].min(1))
+    want=(A[:,79:].min(1)-floor)*scale; pos=np.stack([-A[:,76]*scale,want-low,-A[:,78]*scale],1)
+    k=np.r_[np.arange(0,per,step),per]; tm=acc(k/60.,'SCALAR'); sm=[];ch=[]
+    def add(node,path,v,ty): sm.append(dict(input=tm,output=acc(v,ty),interpolation='LINEAR')); ch.append(dict(sampler=len(sm)-1,target=dict(node=N[node],path=path)))
+    for j,q in loc.items():
+        q=q[k].copy()
+        for i in range(1,len(q)):
+            if q[i]@q[i-1]<0: q[i]=-q[i]
+        add(j,'rotation',q/np.linalg.norm(q,axis=1)[:,None],'VEC4')
+    add('Waist','translation',pos[k],'VEC3'); js['animations'].append(dict(name=name,samplers=sm,channels=ch))
+    print(name,'knee',{s:(v.min().round(1),v.max().round(1)) for s,v in knee.items()},'off-hinge %.3f'%hinge,'waist y',pos[:,1].min().round(3),pos[:,1].max().round(3),'lift',want.max().round(3))
+print('scale %.3f'%scale,[a['name'] for a in js['animations']])
+while len(bn)%4: bn.append(0)
+js['buffers'][0]['byteLength']=len(bn); s=json.dumps(js,separators=(',',':')).encode(); s+=b' '*(-len(s)%4)
+open(sys.argv[3],'wb').write(struct.pack('<III',0x46546C67,2,28+len(s)+len(bn))+struct.pack('<II',len(s),0x4E4F534A)+s+struct.pack('<II',len(bn),0x004E4942)+bytes(bn))
