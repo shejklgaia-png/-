@@ -1,10 +1,115 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 52,
+  "count": 57,
   "width": 512,
   "height": 512,
   "transparent": true,
   "items": {
+    "H15": {
+      "name": "フィン 頭部",
+      "slot": "head",
+      "rig_set": "FIN",
+      "source_model": "models/modular/fin_r13.glb",
+      "source_sha256": "58b8d2dfaf803a09ab8b74ffffbdefe4e613e616a2099c3f5e876d9627304f82",
+      "capture": "FIN R13 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H15.png",
+          "size": 82,
+          "png_sha256": "9e1b9031eeb50879746f3b1f6643045d6ed4d44fe8e8859fc4a59fe0b51bcc06"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H15.png",
+          "size": 96,
+          "png_sha256": "087e0afbb408b9ae531dac51f395c50720d553a0f49900cf53d92e4a242e7f2a"
+        }
+      },
+      "png_sha256": "ab6a1fcd83bcb12ad634ba62a66fa971621abbb01a041245c2c7bbf4d81f7246"
+    },
+    "T13": {
+      "name": "フィン 胴部",
+      "slot": "torso",
+      "rig_set": "FIN",
+      "source_model": "models/modular/fin_r13.glb",
+      "source_sha256": "58b8d2dfaf803a09ab8b74ffffbdefe4e613e616a2099c3f5e876d9627304f82",
+      "capture": "FIN R13 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T13.png",
+          "size": 82,
+          "png_sha256": "88da1fdc5020a16bcd7867d64284c81cce8066b45bbeff434e091b5afa469abf"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T13.png",
+          "size": 96,
+          "png_sha256": "afc41330b72fdb2e2188e0c2f6851b8f2277e57150f77f9fb7de829f74cbdd08"
+        }
+      },
+      "png_sha256": "16fd1f2a191b6d8f3b03569b6c3eae30a4068cd5ce289e54d991a10c1d6df880"
+    },
+    "A13": {
+      "name": "フィン 腕部",
+      "slot": "arms",
+      "rig_set": "FIN",
+      "source_model": "models/modular/fin_r13.glb",
+      "source_sha256": "58b8d2dfaf803a09ab8b74ffffbdefe4e613e616a2099c3f5e876d9627304f82",
+      "capture": "FIN R13 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A13.png",
+          "size": 82,
+          "png_sha256": "78cb8797e4a0dfa89779db3748fe75c46bcca267034e9e1dcd83fe7559a507c5"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A13.png",
+          "size": 96,
+          "png_sha256": "056693a17582a92f77005a6b6eb46b6aab1cc109320f9846eb47c673dc6eb6cf"
+        }
+      },
+      "png_sha256": "fd2adb3017e0199f1c254ae5071f756facdc45f35dd2fd90f11065614039a7d9"
+    },
+    "L14": {
+      "name": "フィン 脚部",
+      "slot": "legs",
+      "rig_set": "FIN",
+      "source_model": "models/modular/fin_r13.glb",
+      "source_sha256": "58b8d2dfaf803a09ab8b74ffffbdefe4e613e616a2099c3f5e876d9627304f82",
+      "capture": "FIN R13 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L14.png",
+          "size": 82,
+          "png_sha256": "1abb03e1b43bd9759e9cc179fcd2bebae150a043faef8fe92bd0ad63e77c759b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L14.png",
+          "size": 96,
+          "png_sha256": "c0c39df7e93ada65a86e6f93069b210b00250ac2d20a353bccfb685ac1b9c512"
+        }
+      },
+      "png_sha256": "e8fed9a038be5dd910a252cb93217d8c9c183a4b6384fa11b6e01737559d530c"
+    },
+    "B11": {
+      "name": "フィン ブースター",
+      "slot": "booster",
+      "rig_set": "FIN",
+      "source_model": "models/modular/fin_r13.glb",
+      "source_sha256": "58b8d2dfaf803a09ab8b74ffffbdefe4e613e616a2099c3f5e876d9627304f82",
+      "capture": "FIN R13 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B11.png",
+          "size": 82,
+          "png_sha256": "d2648eae12d926b389811c6ce8f7aaf0245fce5db6d3c42220fe4d7c082ed6e8"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B11.png",
+          "size": 96,
+          "png_sha256": "a9a7a85ddfefdbe5d072f30146a1da06250521479929d0719574dad7cf6e4600"
+        }
+      },
+      "png_sha256": "51bc3d205deb95cc6de6aeec3f4a9c472b4bdffc553a2e3e39471b23c9bf0418"
+    },
     "H14": {
       "name": "セラ01 頭部",
       "slot": "head",

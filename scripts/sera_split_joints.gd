@@ -13,6 +13,7 @@ extends RefCounted
 ## （Elbow_L、Knee_L、KneeArmor_L、Abdomen_1 など）を使う。例：legs__Knee_L__Frame
 ##   "knee": {"near": 股側の軸, "far": 足側の軸, "share": [中間リンク, すね]}
 ##   "knee_armor": {"near": 装甲の軸, "share": [0.5]}
+##   "hip_armor": {"near": Waist座標の軸（左）, "share": [0.25]}  腿を前へ上げた角度に追従する腰板
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
 ##
@@ -30,6 +31,17 @@ const PROFILES := {
     "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+    # Fin mech R13。膝の2軸は股と足首を結ぶ直線上に88mm間隔。膝当ては上の軸で膝の半分。
+    "FIN": {
+        "elbow": WHITE_ELBOW,
+        "knee": {"near": Vector3(0.0, -0.11081707, -0.00510213),
+            "far": Vector3(0.0, -0.19850955, 0.00224831), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5]},
+        "hip_armor": {"near": Vector3(-0.16, 0.137, 0.158), "share": [0.25]},
+        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
+            Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
+            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
+    },
 }
 ## A03(F1)は専用の実関節を持つ。可動限界 80°+64° に比例して配分する。
 const F1_ELBOW: Array[float] = [80.0 / 144.0, 64.0 / 144.0]
@@ -47,6 +59,9 @@ const FOLLOWERS := {
     "elbow_armor": {"slot": "arms", "link": "ElbowArmor_", "root": "UpperArm_", "bone": "Forearm_", "end": "Hand_"},
     "knee_armor": {"slot": "legs", "link": "KneeArmor_", "root": "Thigh_", "bone": "LowerLeg_", "end": "Foot_"},
 }
+## 腰板。Waistに付き、腿を前へ上げた角度の一定割合だけ開く。後ろへ引く動きでは動かない。
+const HIP_ARMOR_LINK := "HipArmor_"
+const HIP_ARMOR_LIMIT := 1.9
 const REACH_LIMIT := 0.35
 const SWING_DAMPING := 0.03
 const SWING_ROOM := 1.5
@@ -245,6 +260,13 @@ static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
         stage.position = profile["abdomen"]["pivots"][k - 1]
         (bones["Waist"] as Node3D).add_child(stage)
         result["Abdomen_%d" % k] = stage
+    if profile.has("hip_armor"):
+        for side in ["L", "R"]:
+            var plate := Node3D.new()
+            plate.name = "SPLIT_%s_%s%s" % [set_id, HIP_ARMOR_LINK, side]
+            plate.position = profile["hip_armor"]["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
+            (bones["Waist"] as Node3D).add_child(plate)
+            result[HIP_ARMOR_LINK + side] = plate
     for kind: String in _limbs(profile):
         var limb: Dictionary = _limbs(profile)[kind]
         for side in ["L", "R"]:
@@ -324,6 +346,9 @@ func apply() -> void:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:
                 _bend(link, limb, side, PROFILES[set_id][kind], keep_end)
+    var legs := String(equipment.call("current_for", "legs"))
+    if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
+        _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])
     for kind: String in FOLLOWERS:
         var limb: Dictionary = FOLLOWERS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -333,6 +358,18 @@ func apply() -> void:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:
                 _follow(link, limb, side, PROFILES[set_id][kind])
+
+
+## 腿の向きを腰の横から見て、前へ上げた角度だけを腰板へ配分する。
+func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
+    var waist: Node3D = _nodes["Waist"]
+    for side in ["L", "R"]:
+        var plate := waist.get_node_or_null("SPLIT_%s_%s%s" % [set_id, HIP_ARMOR_LINK, side]) as Node3D
+        if plate == null:
+            continue
+        var down := (_nodes["Thigh_" + side] as Node3D).quaternion * Vector3.DOWN
+        var lift := clampf(atan2(-down.z, maxf(-down.y, -0.35)), 0.0, HIP_ARMOR_LIMIT)
+        plate.quaternion = Quaternion(Vector3.RIGHT, lift * float(spec["share"][0]))
 
 
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:

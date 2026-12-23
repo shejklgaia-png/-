@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -226,6 +226,21 @@ const PROTOTYPES = {
     "B10": {"name": "セラ01 ブースター", "slot": "booster",
         "rig_set": "S01", "source_model": "models/modular/s01_fit26.glb",
         "description": "背中に接続する後傾式の双発ユニット。"},
+    "H15": {"name": "フィン 頭部", "slot": "head",
+        "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+        "description": "横長の黄色いバイザーと、後方へ伸びる冠状フィン。"},
+    "T13": {"name": "フィン 胴部", "slot": "torso",
+        "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+        "description": "尖った胸部装甲。腹部は二段で曲がる。"},
+    "A13": {"name": "フィン 腕部", "slot": "arms",
+        "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+        "description": "多面の大型肩装甲。肘は二重関節。"},
+    "L14": {"name": "フィン 脚部", "slot": "legs",
+        "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+        "description": "足首の左右ローラーと二又の爪先。膝は二重関節。"},
+    "B11": {"name": "フィン ブースター", "slot": "booster",
+        "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+        "description": "左右の噴射パックと、背中に立つ一枚の尾翼。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},

@@ -659,6 +659,11 @@ func _fit_modular_back() -> void:
     if current_for("torso") == NeonArmor.SET:
         _fit_neon_back(booster)
         return
+    if booster == ModularArmor.FIN and current_for("torso") == R07Fit.SET:
+        var pack := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_FIN") as Node3D
+        if pack != null:
+            attachment_runtime.translate_local(pack, FIN_R07_BACK)
+        return
     if booster == "C" and is_instance_valid(bst_anchor):
         attachment_runtime.translate_local(bst_anchor, ModularArmor.BACK_CONTACT - ModularArmor.BST_STANDARD_FACE)
     elif booster in ["A", "B"]:
@@ -679,7 +684,10 @@ const NEON_BACK_DELTAS := {
     "D02": Vector3(0, 0, -0.106),
     "WHT": Vector3(0, 0, -0.106),
     "S13": Vector3(0, -0.025, -0.051),
+    "FIN": Vector3(0, -0.025, -0.044),
 }
+# R07の胴は背面が標準の座より約13cm後ろ。フィンの噴射パックが埋まらない位置へ下げる。
+const FIN_R07_BACK := Vector3(0, 0, 0.128)
 
 func _fit_neon_back(booster: String) -> void:
     var anchor := bst_anchor if booster == "C" else (
@@ -725,6 +733,8 @@ func _fit_modular_weapons() -> void:
         var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
         if arms == ModularArmor.S01:
             grip_target = Vector3(0.112, -0.068, 0.0)
+        if arms == ModularArmor.FIN:
+            grip_target = ModularArmor.FIN_GRIP
         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
             grip_target = Vector3(0.139, -0.002, -0.009)
         if arms == NeonArmor.SET and current_for("weapon_r") != "K":
@@ -819,6 +829,9 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     if persist and (not two_handed_blocker(slot).is_empty() or (
             not HandRules.can_equip(selected, slot, set_id))):
         return false
+    # 二重関節の配分を先に戻す。残したまま腕や脚の骨の長さを替えると、
+    # 直後の restore() が前の機体の位置へ戻し、手足が離れて見える。
+    split_joints.restore()
     attachment_runtime.restore()
     if preview_arm_adapter != null:
         preview_arm_adapter.call("restore_weapon_mounts")
@@ -1753,6 +1766,7 @@ func _install_modular_armor() -> void:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
     _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
+    _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
     if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
         # Twin engine centers measured at the R4 rear nozzle mouths.
         _install_modular_exhaust(ModularArmor.S13, Vector3(0.209, 0.048, 0.224))
