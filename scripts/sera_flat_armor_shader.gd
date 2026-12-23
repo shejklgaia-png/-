@@ -8,6 +8,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float metal = 0.0;
 uniform float rough = 0.5;
 uniform float specular_strength = 0.5;
+#include "res://shaders/sera_far_side.gdshaderinc"
 void fragment() {
     vec3 face = cross(dFdx(VERTEX), dFdy(VERTEX));
     float n2 = dot(face, face);
@@ -18,6 +19,7 @@ void fragment() {
     float gloss = (1.0 - rough) * (1.0 + specular_strength);
     ALBEDO = clamp(sera_armor_cel(tint.rgb, normalize(NORMAL), metal, gloss, 1.0, false),
         vec3(0.0), vec3(1.0));
+    ALBEDO = sera_far_side(ALBEDO);
 }
 """
 var shaders: Dictionary = {}

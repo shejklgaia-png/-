@@ -331,6 +331,7 @@ const PLAYER_COLLISION_HEIGHT: float = 1.85
 const TARGET_FRAME_MARGIN_X: float = 0.025  # Keep all target corners onscreen
 const TARGET_FRAME_MARGIN_Y: float = 0.145  # v55: do not frame the target behind the top HUD.
 const TARGET_FRAME_BOTTOM: float = 0.75  # v52: reserve the same lower control area for target corners.
+const FAR_SIDE_SCRIPT = preload("res://scripts/sera_far_side.gd")
 const SERA_SCRIPT = preload("res://scripts/sera_rig.gd")
 const PART_STATS = preload("res://scripts/sera_part_stats.gd")
 const TARGET_SCAFFOLD = preload("res://scripts/sera_target_scaffold.gd")
@@ -1083,6 +1084,8 @@ func _build_character() -> void:
     vespa_skid.position.y = SERA_SCRIPT.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
     player.add_child(vespa_skid)
     rig.call("enable_v107_locomotion")
+    # Far-side arm and leg tint, playable combat rig only.
+    rig.add_child(FAR_SIDE_SCRIPT.new())
     if rig.has_signal("foot_contact"):
         rig.connect("foot_contact", Callable(self, "_on_foot_contact"))
     # v97: anchor the ground marker to the world, not the jumping player's Y.

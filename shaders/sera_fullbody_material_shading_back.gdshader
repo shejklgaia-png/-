@@ -52,6 +52,8 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
 #include "res://shaders/sera_surface_wear.gdshaderinc"
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 
+#include "res://shaders/sera_far_side.gdshaderinc"
+
 void fragment() {
     vec3 pixel_color = texture(source_texture,
         UV * texture_uv_scale + texture_uv_offset).rgb;
@@ -162,4 +164,6 @@ void fragment() {
         EMISSION += vec3(0.09, 0.29, 0.43);
     }
     ALBEDO = clamp(shaded, vec3(0.0), vec3(1.0));
+    ALBEDO = sera_far_side(ALBEDO);
+    EMISSION *= sera_far_glow();
 }

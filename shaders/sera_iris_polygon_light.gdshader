@@ -29,6 +29,8 @@ float shade_brightness(int levels, float threshold, float illumination) {
     return mix(0.55, 1.05, band / float(levels - 1));
 }
 
+#include "res://shaders/sera_far_side.gdshaderinc"
+
 void fragment() {
     vec3 texel = texture(source_texture, UV).rgb;
     vec3 base = texel * source_tint.rgb;
@@ -78,4 +80,6 @@ void fragment() {
         EMISSION += vec3(0.12, 0.36, 0.50) * flash_power;
     }
     ALBEDO = shaded;
+    ALBEDO = sera_far_side(ALBEDO);
+    EMISSION *= sera_far_glow();
 }

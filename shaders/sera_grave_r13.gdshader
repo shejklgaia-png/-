@@ -12,6 +12,8 @@ uniform vec2 finish_all = vec2(-1.0);
 #include "res://shaders/sera_surface_wear.gdshaderinc"
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 
+#include "res://shaders/sera_far_side.gdshaderinc"
+
 void fragment() {
     vec3 detail = texture(detail_tex, UV).rgb;
     vec4 bolt = texture(fastener_tex, UV);
@@ -36,4 +38,5 @@ void fragment() {
     vec3 shaded = sera_armor_cel(original, normalize(NORMAL), metal, gloss, remaining_finish, false);
     // Same static optical emission as the approved preview; no extra pass.
     ALBEDO = clamp(mix(shaded, pigment, lens_emission), vec3(0.0), vec3(1.0));
+    ALBEDO = sera_far_side(ALBEDO);
 }

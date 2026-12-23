@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode unshaded, cull_back, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec4 shell_tint : source_color = vec4(1.0);
 #include "res://shaders/sera_armor_cel.gdshaderinc"
+#include "res://shaders/sera_far_side.gdshaderinc"
+
 void fragment() {
     vec3 n = normalize(NORMAL);
     vec3 face = cross(dFdx(VERTEX), dFdy(VERTEX));
@@ -16,4 +18,5 @@ void fragment() {
     float line = smoothstep(0.972, 0.997, dot(reflect(-VIEW, n), vec3(0.407, 0.588, 0.699)));
     ALBEDO = mix(shade, vec3(0.865, 0.915, 0.98), line * 0.115);
     ALPHA = 0.25;
+    ALBEDO = sera_far_side(ALBEDO);
 }
