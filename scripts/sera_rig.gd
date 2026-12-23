@@ -517,7 +517,7 @@ var _heavy_carrying := false
 var _heavy_boot_hold: Array = [null, null]
 var _heavy_boot_turn: Array = [null, null]
 var _heavy_boot_clock := INF
-const HEAVY_LAND_HEIGHT := 0.045
+const START_LAND_HEIGHT := 0.045
 const HEAVY_FOOT_IDS := ["0c3eaba5-a458-69e8-82a2-953db329f62a", "5ca5a292-ba81-ea2a-ff06-f12b60e9c3bb"]
 # Swing -> run: the blade travels as one object, the ankles leave from where
 # they were drawn. Clock < 0 means there is nothing to join.
@@ -529,8 +529,12 @@ var _heavy_carry_roll := 0.0
 var _heavy_ankle_join := false
 var _heavy_ankle_raw: Array[Vector3] = []
 # First stride of the foot that pushes off second.
-const HEAVY_PUSH_LIFT := 0.15
-var _heavy_push: Dictionary = {}
+const FIRST_STRIDE_LIFT := 0.15
+const FIRST_STRIDE_REACH_SOFT := 0.06
+const FIRST_STRIDE_JOIN := 0.72
+var _first_stride: Dictionary = {}
+# A sharp change of direction is being blended (see _blend_run_cut).
+var _run_cut := false
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -1817,10 +1821,11 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
         # RUN stands on its own cached rig height. Start the blend from the
         # height the recovery really displayed instead of dropping the waist.
         prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (position.y - v107_floor_y)
+    _run_cut = false
     _heavy_mount_blend = false
     _heavy_ankle_join = false
     if wanted not in RUN_CLIPS:
-        _heavy_push.clear()
+        _first_stride.clear()
     if _heavy_equipped():
         var held := current_clip in HeavySword.CLIPS or current_clip in HeavySword.RETURNS
         # F1 and S04 arms re-fit the grip themselves afterwards; steering the
@@ -1942,6 +1947,8 @@ func _set_run_motion_direction(local_direction: Vector2) -> void:
         blending_for = 0.0
         blend_duration = RUN_DIRECT_CUT_BLEND_SECONDS
         boost_to_run_crossfade = false
+        # NEON's race gait blends its own change of direction.
+        _run_cut = _v107_allowed() and v107.run176.active_leg_set != NeonProfile.SET
         if _heavy_carry_clock >= 0.0:
             _begin_heavy_carry()
         run_turn_previous_direction = direction
@@ -2834,9 +2841,9 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
     _planning_ready_stance = _heavy_ready_known()
     var was_starting: bool = v107.transition == 1
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
-    if _planning_ready_stance and v107.transition == 1 and not was_starting:
-        _land_heavy_lead()
-        _begin_heavy_push()
+    if v107.has_standard_start_contact() and not was_starting:
+        _land_start_lead()
+        _begin_first_stride()
     _planning_ready_stance = false
     _planning_locomotion = false
     return v107.motion_velocity(wanted, maximum, delta)
@@ -3109,10 +3116,22 @@ func _heavy_turn_boot(side: int) -> Basis:
     return pose.basis
 
 
+# Reversing sideways asks the hips for almost half a turn. The shortest way
+# then changed sides between two frames, or took them round the back while the
+# torso unwound round the front and spun the chest. Always pass the front.
+func _blend_run_cut(from: Quaternion, to: Quaternion, weight: float) -> Quaternion:
+    var turn_from := _leg_axis_twist(from, Vector3.UP)
+    var turn_to := _leg_axis_twist(to, Vector3.UP)
+    var yaw := lerpf(wrapf(2.0 * atan2(turn_from.y, turn_from.w), -PI, PI),
+        wrapf(2.0 * atan2(turn_to.y, turn_to.w), -PI, PI), weight)
+    var lean := (turn_from.inverse() * from).normalized().slerp((turn_to.inverse() * to).normalized(), weight)
+    return (Quaternion(Vector3.UP, yaw) * lean).normalized()
+
+
 # START picks the gait phase with the longest reach. Sideways that maximum is
 # flat, and for the right foot it fell 24 cm above the ground: the step rose to
 # the apex, hung there and dropped. Follow the same stride on to its landing.
-func _land_heavy_lead() -> void:
+func _land_start_lead() -> void:
     var local: Vector3 = global_basis.orthonormalized().inverse() * v107.action_direction
     var angle := atan2(local.x, -local.z)
     var low := INF
@@ -3120,72 +3139,87 @@ func _land_heavy_lead() -> void:
         low = minf(low, v107._foot_local(self, v107.action_lead, angle, float(i) / V107Motion.Bank.PHASES, false).origin.y)
     for i in 8:
         var height: float = v107._foot_local(self, v107.action_lead, angle, v107.action_match, false).origin.y - low
-        if height <= HEAVY_LAND_HEIGHT:
+        if height <= START_LAND_HEIGHT:
             return
         v107.action_match = fposmod(v107.action_match + 1.0 / 32.0, 1.0)
 
 
-func _heavy_phase_height(side: int, angle: float, phase: float) -> float:
+func _stride_height(side: int, angle: float, phase: float) -> float:
     return v107._foot_local(self, side, angle, phase, false).origin.y
 
 
 # The other foot starts well behind the body. Handing it the steady stride at
 # once lifted it to full height on the spot and left it hanging there until the
 # gait came round. Give it one stride of its own, from its print to its landing.
-func _begin_heavy_push() -> void:
-    _heavy_push.clear()
+func _begin_first_stride() -> void:
+    _first_stride.clear()
     var side: int = 1 - v107.action_lead
     var local: Vector3 = global_basis.orthonormalized().inverse() * v107.action_direction
     var angle := atan2(local.x, -local.z)
     var low := INF
     for i in V107Motion.Run176.PHASES:
-        low = minf(low, _heavy_phase_height(side, angle, float(i) / V107Motion.Run176.PHASES))
+        low = minf(low, _stride_height(side, angle, float(i) / V107Motion.Run176.PHASES))
     var phase: float = v107.action_match
     var lifted := false
     for i in V107Motion.Run176.PHASES:
-        var up := _heavy_phase_height(side, angle, phase) - low > HEAVY_LAND_HEIGHT
-        if lifted and not up:
-            _heavy_push = {"side": side, "land": phase, "from": v107.action_feet[side].origin,
+        var up := _stride_height(side, angle, phase) - low > START_LAND_HEIGHT
+        # Going back and sideways the foot also dips once in mid-swing, on its
+        # way through. It has landed where it stays down.
+        if lifted and not up and range(1, 4).all(func(k): return _stride_height(side, angle,
+                fposmod(phase + float(k) / V107Motion.Run176.PHASES, 1.0)) - low <= START_LAND_HEIGHT):
+            _first_stride = {"side": side, "land": phase, "from": v107.action_feet[side].origin,
                 "heading": v107.action_direction, "clock": 0.0, "left": INF}
             return
         lifted = lifted or up
         phase = fposmod(phase + 1.0 / V107Motion.Run176.PHASES, 1.0)
 
 
-func _present_heavy_push(delta: float) -> void:
-    if _heavy_push.is_empty():
+func _present_first_stride(delta: float) -> void:
+    if _first_stride.is_empty():
         return
     var floors := _standard_brake_ankle_y()
     var speed: Vector3 = v107.velocity
-    if current_clip not in RUN_CLIPS or v107.transition == 2 or floors.size() != 2 or not _heavy_ready_known()             or (speed.length_squared() > 0.01 and speed.normalized().dot(_heavy_push.heading) < cos(deg_to_rad(RUN_DIRECT_CUT_DEGREES))):
-        _heavy_push.clear()
+    if current_clip not in RUN_CLIPS or v107.transition == 2 or floors.size() != 2 \
+            or (speed.length_squared() > 0.01 and speed.normalized().dot(_first_stride.heading) < cos(deg_to_rad(RUN_DIRECT_CUT_DEGREES))):
+        _first_stride.clear()
         return
-    _heavy_push.clock += maxf(delta, 0.0)
-    var elapsed: float = _heavy_push.clock - V107Motion.START_TOE_OFF
+    _first_stride.clock += maxf(delta, 0.0)
+    var elapsed: float = _first_stride.clock - V107Motion.START_TOE_OFF
     # START rolls its phase in from before the chosen sample.
-    var ahead: float = maxf(0.0, V107Motion.START_SECONDS - float(_heavy_push.clock))
+    var ahead: float = maxf(0.0, V107Motion.START_SECONDS - float(_first_stride.clock))
     var phase: float = v107.action_match if ahead > 0.0 else clip_time
-    var left: float = ahead + fposmod(float(_heavy_push.land) - phase, 1.0) / RUN_ANIMATION_SPEED
-    if left > float(_heavy_push.left) + 0.1:
-        _heavy_push.clear() # Landed; the steady run owns the foot again.
+    var left: float = ahead + fposmod(float(_first_stride.land) - phase, 1.0) / RUN_ANIMATION_SPEED
+    if left > float(_first_stride.left) + 0.1:
+        _first_stride.clear() # Landed; the steady run owns the foot again.
         return
-    _heavy_push.left = left
+    _first_stride.left = left
     if elapsed <= 0.0:
         return
-    var side: int = _heavy_push.side
+    var side: int = _first_stride.side
     var foot: Node3D = _normal_sword_nodes.get("Foot_L" if side == 0 else "Foot_R")
     if not is_instance_valid(foot):
         return
     var u := elapsed / (elapsed + left)
-    var local: Vector3 = global_basis.orthonormalized().inverse() * (speed if speed.length_squared() > 0.01 else _heavy_push.heading)
-    var landing: Vector3 = global_transform * (v107._foot_local(self, side, atan2(local.x, -local.z), _heavy_push.land, false) as Transform3D).origin
+    var heading: Vector3 = speed.normalized() if speed.length_squared() > 0.01 else _first_stride.heading
+    var local: Vector3 = global_basis.orthonormalized().inverse() * heading
+    var landing: Vector3 = global_transform * (v107._foot_local(self, side, atan2(local.x, -local.z), _first_stride.land, false) as Transform3D).origin
+    var reach := (landing - global_position).dot(heading)
     landing += speed * left
     landing.y = floors[side]
-    var step: Vector3 = (_heavy_push.from as Vector3).lerp(landing, v107._s5(u))
+    var step: Vector3 = (_first_stride.from as Vector3).lerp(landing, v107._s5(u))
+    # The body is still on its way there. A foot held out ahead of it runs out
+    # of leg, and NEON's waist gives way to it: go no further than the landing.
+    var over := (step - global_position).dot(heading) - reach + FIRST_STRIDE_REACH_SOFT
+    if over > 0.0:
+        step -= heading * (over - FIRST_STRIDE_REACH_SOFT * tanh(over / FIRST_STRIDE_REACH_SOFT))
     var arc := sin(PI * u)
-    step.y += HEAVY_PUSH_LIFT * arc * arc
+    step.y += FIRST_STRIDE_LIFT * arc * arc
+    # NEON's own rails land elsewhere than the planner's stride: close that gap
+    # on the way down, not in the last frame.
     var goal := foot.global_transform
-    goal.origin = step.lerp(goal.origin, smoothstep(0.93, 1.0, u))
+    var gait := goal.origin
+    goal.origin = step.lerp(gait, smoothstep(FIRST_STRIDE_JOIN, 1.0, u))
+    goal.origin.y = lerpf(step.y, gait.y, smoothstep(0.93, 1.0, u))
     _solve_v107_standard_foot(foot, goal)
 
 
@@ -4246,9 +4280,10 @@ func _process(delta: float) -> void:
                 reset_foot_contacts()
             if is_instance_valid(head_c_proxy) and bones.has(RUN_HEAD_BONE_UUID):
                 head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
-    if standard_contact_policy and _heavy_equipped() and current_clip in RUN_CLIPS:
-        _join_heavy_ankles()
-        _present_heavy_push(delta)
+    if standard_contact_policy and current_clip in RUN_CLIPS:
+        if _heavy_equipped():
+            _join_heavy_ankles()
+        _present_first_stride(delta)
     # Enforce after all locomotion / IK writers, then solve ground contact
     # once, before contact events and the upper-body/attachment updates.
     _enforce_leg_hinge_constraints()
@@ -5601,7 +5636,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         # from the prior stage's different angle, scale and offset.
         var katana_pivot := bone == sword_effect_bone and current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP]
         if not katana_pivot and blend_weight < 1.0 and prior_rotations.has(uid):
-            q = (prior_rotations[uid] as Quaternion).slerp(q, blend_weight)
+            q = _blend_run_cut(prior_rotations[uid], q, blend_weight) if _run_cut and running_pose \
+                    and uid == RUN_ROOT_BONE_UUID else (prior_rotations[uid] as Quaternion).slerp(q, blend_weight)
             translation = (prior_offsets[uid] as Vector3).lerp(translation, blend_weight)
             scale_value = (prior_scales[uid] as Vector3).lerp(scale_value, blend_weight)
         if uid == RUN_ROOT_BONE_UUID and (
