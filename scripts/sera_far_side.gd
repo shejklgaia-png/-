@@ -9,6 +9,7 @@ const DEPTH_MIN := 0.05
 const DEPTH_FULL := 0.22
 const SMOOTH_SECONDS := 0.08
 const RESCAN_FRAMES := 15
+const AMOUNT_STEP := 0.004
 const OWNER_META := &"sera_far_owner"
 const LIMB_ROOTS := {
     "Shoulder_L": ["arm", 1.0], "Shoulder_R": ["arm", -1.0],
@@ -21,6 +22,7 @@ var rig: Node3D
 var _limbs: Array[Dictionary] = []
 var _weights := {"arm": 0.0, "leg": 0.0}
 var _supported: Dictionary = {} # Shader -> bool
+var _applied: Dictionary = {} # Limb root name -> last amount written
 var _frame := 0
 
 func _ready() -> void:
@@ -55,10 +57,18 @@ func _process(delta: float) -> void:
         var gap: float = sums[kind][0] / counts[kind][0] - sums[kind][1] / counts[kind][1]
         var want := signf(gap) * smoothstep(DEPTH_MIN, DEPTH_FULL, absf(gap))
         _weights[kind] = lerpf(_weights[kind], want, blend)
+    # Hundreds of meshes hang from the limbs, so write only what changed. The
+    # frame after each scan writes again, for meshes shown or repainted since.
+    var refresh := _frame % RESCAN_FRAMES == 2
     for limb in _limbs:
         var amount := maxf(0.0, _weights[limb.kind] * limb.sign)
+        if amount < AMOUNT_STEP or amount > 1.0 - AMOUNT_STEP:
+            amount = roundf(amount)
+        if not refresh and absf(amount - float(_applied.get(limb.name, -1.0))) < AMOUNT_STEP:
+            continue
+        _applied[limb.name] = amount
         for mesh in limb.meshes:
-            if is_instance_valid(mesh) and mesh.mesh != null:
+            if is_instance_valid(mesh) and mesh.mesh != null and mesh.is_visible_in_tree():
                 _tint(mesh, amount)
 
 func _scan() -> void:
@@ -73,7 +83,7 @@ func _scan() -> void:
                     and not node is MeshInstance3D:
                 joints.append(node)
         _limbs.append({
-            "kind": LIMB_ROOTS[root_name][0], "sign": LIMB_ROOTS[root_name][1],
+            "name": root_name, "kind": LIMB_ROOTS[root_name][0], "sign": LIMB_ROOTS[root_name][1],
             "joints": joints,
             "meshes": root.find_children("*", "MeshInstance3D", true, false),
         })
@@ -84,7 +94,7 @@ func _is_shown(limb: Dictionary) -> bool:
             return true
     return false
 
-## Equipment swaps and painting replace materials, so this checks every frame and
+## Equipment swaps and painting replace materials, so this checks on every write and
 ## gives the mesh its own copy before writing per-limb values into it.
 func _tint(mesh: MeshInstance3D, amount: float) -> void:
     if mesh.material_override != null:
