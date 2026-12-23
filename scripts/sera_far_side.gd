@@ -5,17 +5,15 @@ extends Node
 
 const DARK := 0.33
 const HAZE := 0.63
-## How side-on the hips must be: 0 = seen from the front or back, 1 = from the side.
-## Two limits and a wait keep hip sway from switching the tint.
-const SIDE_ON := 0.85
-const SIDE_OFF := 0.75
-## Standing, stopping and attacking keep the tint of the run before them, until the
-## tinted side becomes the near one.
-const SIDE_KEEP := -0.10
-const HOLD_ON_SECONDS := 0.20
-const HOLD_NEAR_SECONDS := 0.10 # the tinted side has become the near one
-const HOLD_OFF_SECONDS := 0.30 # a run start needs about 0.25 s to turn the hips
-const FADE_SECONDS := 0.25
+## How side-on the body is: 0 = seen from the front or back, 1 = from the side.
+## The tint grows with that angle between these two, so there is no line to flicker on.
+const SIDE_FROM := 0.50
+const SIDE_FULL := 0.90
+## Hips sway once per run cycle. The mean over exactly one cycle leaves only where
+## the body really faces. Runs differ in cadence, so the cycle is counted with the
+## rig's own run clock (1.0 = one cycle) and only a stance falls back to seconds.
+const CYCLES_PER_SECOND := 1.875
+const FADE_SECONDS := 0.25 # fastest change from none to full
 const RESCAN_FRAMES := 15
 const AMOUNT_STEP := 0.004
 const OWNER_META := &"sera_far_owner"
@@ -28,8 +26,8 @@ const LIMB_ROOTS := {
 var rig: Node3D
 var _limbs: Array[Dictionary] = []
 var _weight := 0.0 # +1 = left arm and leg tinted, -1 = right
-var _side := 0.0 # the side being faded to: +1, -1 or 0
-var _pending := 0.0
+var _angles := PackedVector2Array() # (part of a cycle, side-on value) over the last cycle
+var _run_clock := 0.0
 var _supported: Dictionary = {} # Shader -> bool
 var _applied: Dictionary = {} # Limb root name -> last amount written
 var _frame := 0
@@ -46,8 +44,7 @@ func _process(delta: float) -> void:
     if _frame % RESCAN_FRAMES == 0:
         _scan()
     _frame += 1
-    _choose_side(camera, delta)
-    _weight = move_toward(_weight, _side, delta / FADE_SECONDS)
+    _follow_body(camera, delta)
     # Hundreds of meshes hang from the limbs, so write only what changed. The
     # frame after each scan writes again, for meshes shown or repainted since.
     var refresh := _frame % RESCAN_FRAMES == 2
@@ -62,9 +59,9 @@ func _process(delta: float) -> void:
             if is_instance_valid(mesh) and mesh.mesh != null and mesh.is_visible_in_tree():
                 _tint(mesh, amount)
 
-## Decides from the hip line, not from where the limbs are: a running leg passes
-## from front to back at every step, and the tint would jump between the legs.
-func _choose_side(camera: Camera3D, delta: float) -> void:
+## Uses the hip line, not where the limbs are: a running leg passes from front to
+## back at every step, and the tint would jump between the legs.
+func _follow_body(camera: Camera3D, delta: float) -> void:
     var hips := {}
     for limb in _limbs:
         if limb.kind == "leg" and is_instance_valid(limb.root) and _is_shown(limb):
@@ -73,29 +70,34 @@ func _choose_side(camera: Camera3D, delta: float) -> void:
         return
     var line: Vector3 = (hips[1.0] - hips[-1.0]).normalized()
     # Positive means the left side is the farther one.
-    var away := -(camera.global_basis.inverse() * line).z
-    var want := _side
-    if _is_running():
-        if absf(away) > SIDE_ON:
-            want = signf(away)
-        elif away * _side < SIDE_OFF:
-            want = 0.0
-    elif away * _side < SIDE_KEEP:
-        want = 0.0
-    _pending = _pending + delta if want != _side else 0.0
-    var wait := HOLD_ON_SECONDS
-    if want == 0.0:
-        wait = HOLD_NEAR_SECONDS if away * _side < SIDE_KEEP else HOLD_OFF_SECONDS
-    if _pending >= wait:
-        _side = want
-        _pending = 0.0
+    _angles.append(Vector2(_cycle_step(delta), -(camera.global_basis.inverse() * line).z))
+    var cycle := 0.0
+    var total := 0.0
+    var first := _angles.size()
+    while first > 0 and cycle < 1.0:
+        first -= 1
+        # The oldest sample counts only for the part inside the cycle.
+        var share := minf(_angles[first].x, 1.0 - cycle)
+        cycle += share
+        total += _angles[first].y * share
+    _angles = _angles.slice(first)
+    if cycle <= 0.0:
+        return
+    var side_on := total / cycle
+    var amount := signf(side_on) * smoothstep(SIDE_FROM, SIDE_FULL, absf(side_on))
+    # Swings whip the hips from side to side: let the tint only fade out there.
+    if rig.combat_playback:
+        amount = clampf(amount, minf(_weight, 0.0), maxf(_weight, 0.0))
+    _weight = move_toward(_weight, amount, delta / FADE_SECONDS)
 
-## Only a run turns the body for long. Stances and swings pass through the side
-## view, and a tint started there would come and go with every stop.
-func _is_running() -> bool:
-    if rig.combat_playback or not (rig.current_clip in rig.RUN_CLIPS or rig.current_clip in rig.BOOST_CLIPS):
-        return false
-    return rig.v107 == null or rig.v107.transition != 2
+func _cycle_step(delta: float) -> float:
+    var clock: float = rig.clip_time
+    var step := delta * CYCLES_PER_SECOND
+    if rig.current_clip in rig.RUN_CLIPS:
+        # A run start may set the clock anew; that jump is not a step.
+        step = clampf(fposmod(clock - _run_clock, 1.0), delta * 0.5, delta * 2.5)
+    _run_clock = clock
+    return step
 
 func _scan() -> void:
     _limbs.clear()
