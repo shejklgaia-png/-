@@ -3,6 +3,7 @@ extends RefCounted
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_l2c_bilateral.json"
 const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
+const F1_ELBOW = preload("res://scripts/sera_split_joints.gd").F1_ELBOW
 var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
@@ -482,8 +483,8 @@ func sample_pose(active: bool) -> void:
             var piece := nodes[prefix + piece_name] as MeshInstance3D
             var stock: Basis = rest[prefix + piece_name]
             piece.basis = housing * stock
-        proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*80.0/144.0))
-        distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*64.0/144.0))
+        proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
+        distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
 
         if wr05_weapon == "GS":
             # Keep native wrist position, but use the approved wrist's rotation.

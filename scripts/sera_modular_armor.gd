@@ -3,6 +3,7 @@ extends RefCounted
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
+const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const S04 := "S04"
 const S01 := "S01"
 const S13 := "S13"
@@ -199,6 +200,8 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
     model.free()
     if found.size() != REQUIRED[set_id].size():
         return []
+    # The masters' separate elbow/knee links were merged into the next part.
+    result = SplitJoints.divide(set_id, result)
     _templates[key_id] = result
     return result
 
@@ -221,7 +224,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
         if parts.is_empty():
             push_warning("SERA armor: unavailable " + set_id)
             continue
-        var set_bones := NeonArmor.with_aux_axes(bones) if set_id == NeonArmor.SET else bones
+        var set_bones := NeonArmor.with_aux_axes(bones) if set_id == NeonArmor.SET else SplitJoints.with_links(set_id, bones)
         var all_present := true
         for part: Dictionary in parts:
             if not set_bones.has(part["joint"]):

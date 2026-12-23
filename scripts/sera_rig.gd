@@ -3681,6 +3681,8 @@ func _process(delta: float) -> void:
     var brake_idle_join: float = 0.0
     if current_clip not in RUN_CLIPS:
         _reset_neon_run_fit()
+    # Distribute the joint angles once, after every pose writer below.
+    equipment_handler.split_joints.hold = true
     _apply_animation(delta, true)
     # v299: Only WAIT poses and RUN touchdown events measure the true
     # lowest foot vertices for root-height correction. Other poses restore
@@ -3880,6 +3882,8 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
+    equipment_handler.split_joints.hold = false
+    equipment_handler.split_joints.apply()
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
         # Sample the exact final pose first. WAIT supplies its normal ground
         # alignment on the next frame; do not blend the root correction twice.

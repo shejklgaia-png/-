@@ -33,6 +33,7 @@ const F1_SIZE: float = 1.20
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
+const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 var attachment_runtime := AttachmentRuntime.new()
 var modular_shield: Node3D
 var preview_attachment_owners: Variant = null
@@ -79,6 +80,8 @@ var selected: Dictionary = {}
 # T03 uses the same native controller as Equipment Intake.
 # The saved selection remains the ordinary torso/C key.
 var r24_motion: R24Motion
+# 二重関節・多段腹部への総角度の配分。
+var split_joints := SplitJoints.new()
 var r24_motion_active: bool = false
 var r24_size: float = 105.0
 var r24_neck: float = 120.0
@@ -250,6 +253,7 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
     return true
 
 func restore_r24_pose_offsets() -> void:
+    split_joints.restore()
     combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -263,13 +267,15 @@ func r24_source_position(bone: Node3D) -> Vector3:
     if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
         var source: Transform3D = preview_arm_adapter.call("source_transform",bone)
         return source.origin
-    return attachment_runtime.source_position(bone)
+    if attachment_runtime.originals.has(bone):
+        return attachment_runtime.source_position(bone)
+    return split_joints.source(bone).origin
 
 func attachment_source_rotation(bone: Node3D) -> Quaternion:
     if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
         var source: Transform3D = preview_arm_adapter.call("source_transform",bone)
         return source.basis.orthonormalized().get_rotation_quaternion()
-    return bone.quaternion
+    return split_joints.source(bone).basis.get_rotation_quaternion()
 
 func attachment_source_scale(bone: Node3D) -> Vector3:
     if preview_arm_adapter != null and (preview_arm_adapter.get("weapon_mount_originals") as Dictionary).has(bone):
@@ -391,6 +397,7 @@ func update_neon_hair_clearance(delta: float) -> void:
 
 
 func refresh_r24_motion(empty_hands: bool = false) -> void:
+    split_joints.restore()
     var heavy := rig.get("heavy_sword") as RefCounted
     var want_wr05 := not empty_hands and current_for("weapon_r") == "GS" and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
     if not wr05_fingers.active_set.is_empty() and (not want_wr05 or wr05_fingers.active_set != current_for("arms")):
@@ -475,6 +482,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
                 right != "K" or is_katana_drawn()), 0.0)
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
+    # Within a gameplay frame this waits for the remaining pose writers.
+    split_joints.apply()
 
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
@@ -1737,6 +1746,7 @@ func _install_bst_booster() -> void:
 
 func _install_modular_armor() -> void:
     var aria_installed := ModularArmor.install(rig, _add_mesh)
+    split_joints.setup(rig, self)
     if available.has(R07Fit.SET):
         r07_fit.setup(rig, func(path): return ModularArmor._load_scene(path))
     if aria_installed:

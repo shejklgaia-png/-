@@ -1,6 +1,7 @@
 extends RefCounted
 ## Rigid frame FK. Spine tongues and hollow guides are fixed-length Blender meshes.
 ## Move and rotate their parent nodes only: no geometry scaling or browser approximation.
+const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const SLIDE_LENGTH: float = 0.046
 var root: Node3D
 var frames: Array[Node3D] = []
@@ -293,7 +294,7 @@ func set_retarget_pose(ab: Vector3, ch: Vector3) -> void:
     var rs: float = minf(1.0,deg_to_rad(24.0)/maxf(absf(ab.z)+absf(ch.z),0.000001))
     var a := Vector3(ab.x*pscale,0.0,ab.z*rs)
     var c := Vector3(ch.x*pscale,0.0,ch.z*rs)
-    retarget_rotations = [a*0.6,a*0.4,c]
+    retarget_rotations = SplitJoints.abdomen_angles(SplitJoints.ABDOMEN_R24,a,c)
     pitch_deg = rad_to_deg(a.x+c.x)
     side_deg = -rad_to_deg(a.z+c.z)
     current_joint = -1
