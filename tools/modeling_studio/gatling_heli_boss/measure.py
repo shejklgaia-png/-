@@ -22,7 +22,7 @@ def ras(axis,keep):                             # axis x: 横z縦y / y: 横z縦x
         if keep(b,n):
             for q in m.f: d.polygon([(W_*.6+m.v[i][a[0]]*Q if axis!='z' else W_/2+m.v[i][0]*Q,W_/2-m.v[i][a[1]]*Q) for i in q],fill=1)
     return np.array(I)
-body=lambda b,n: b=='Body' and not n.startswith('stab') and 'cowl' not in n
+body=lambda b,n: b=='Body' and 'motor' not in n and not n.startswith('stab') and 'cowl' not in n
 def col(M,z,base=.6):
     y=np.where(M[:,int(W_*base+z*Q)])[0]; return ((W_/2-y.min())/Q,(W_/2-y.max())/Q) if len(y) else None
 if __name__=='__main__':
