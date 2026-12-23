@@ -498,6 +498,7 @@ var neon_run_pelvis_rise: float = 0.0
 var neon_run_previous_sole: Vector2 = Vector2.INF
 # Last presented root before the per-frame attachment compensation.
 var standard_visual_root_y: float = INF
+var _planning_locomotion := false
 var bird_authoring: Dictionary = {}
 var bird_bone_ids: Array[String] = []
 var head_c_proxy: Node3D
@@ -2766,7 +2767,12 @@ func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pos
     # the exact START endpoint must read the very same equipped bank.
     v107.run176.select_legs(str(equipment_handler.call("current_for", "legs")),
         EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - v107_floor_y)
+    # The greatsword ready stance skips the ankle policy, but the RUN it starts
+    # uses it. Plan that START like any other, or its last frame changes the
+    # foot height rule while a foot is still in the air.
+    _planning_locomotion = true
     v107.prepare_transition(self, wanted, current_clip in RUN_CLIPS, current_clip == WAIT_CLIP, maximum, delta)
+    _planning_locomotion = false
     return v107.motion_velocity(wanted, maximum, delta)
 
 func v107_visual_forward(fallback: Vector3) -> Vector3:
@@ -4323,7 +4329,7 @@ func _standard_reachable_goal(hip: Node3D, knee: Node3D, foot: Node3D, point: Ve
 # This contract applies only to ordinary Standard gameplay locomotion.
 # Equipment display, attack, dodge, boost, bird and slide are excluded.
 func _standard_ankle_contact_enabled() -> bool:
-    if current_clip == WAIT_CLIP and _heavy_equipped():
+    if current_clip == WAIT_CLIP and _heavy_equipped() and not _planning_locomotion:
         return false # Keep R16's two planted boot angles on the ready frame.
     return _v107_allowed() and bool(equipment_handler.get("grounding_enabled")) \
         and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))) \
