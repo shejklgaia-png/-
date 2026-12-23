@@ -1,13 +1,21 @@
 extends Node
 ## Tints whichever arm and leg (held weapons included) is farther from the
 ## camera, so mirrored silhouettes stay readable when they overlap. Added to the
-## playable combat rig only. Seen from the front or back, the tint fades out.
+## playable combat rig only. Seen from the front or back, nothing is tinted.
 
 const DARK := 0.33
 const HAZE := 0.63
-const DEPTH_MIN := 0.05
-const DEPTH_FULL := 0.22
-const SMOOTH_SECONDS := 0.08
+## How side-on the hips must be: 0 = seen from the front or back, 1 = from the side.
+## Two limits and a wait keep hip sway from switching the tint.
+const SIDE_ON := 0.85
+const SIDE_OFF := 0.75
+## Standing, stopping and attacking keep the tint of the run before them, until the
+## tinted side becomes the near one.
+const SIDE_KEEP := -0.10
+const HOLD_ON_SECONDS := 0.20
+const HOLD_NEAR_SECONDS := 0.10 # the tinted side has become the near one
+const HOLD_OFF_SECONDS := 0.30 # a run start needs about 0.25 s to turn the hips
+const FADE_SECONDS := 0.25
 const RESCAN_FRAMES := 15
 const AMOUNT_STEP := 0.004
 const OWNER_META := &"sera_far_owner"
@@ -16,11 +24,12 @@ const LIMB_ROOTS := {
     "Thigh_L": ["leg", 1.0], "Thigh_R": ["leg", -1.0],
     "Bird_Thigh_L": ["leg", 1.0], "Bird_Thigh_R": ["leg", -1.0],
 }
-const DEPTH_JOINTS := ["UpperArm", "Forearm", "Hand", "Thigh", "LowerLeg", "Foot"]
 
 var rig: Node3D
 var _limbs: Array[Dictionary] = []
-var _weights := {"arm": 0.0, "leg": 0.0}
+var _weight := 0.0 # +1 = left arm and leg tinted, -1 = right
+var _side := 0.0 # the side being faded to: +1, -1 or 0
+var _pending := 0.0
 var _supported: Dictionary = {} # Shader -> bool
 var _applied: Dictionary = {} # Limb root name -> last amount written
 var _frame := 0
@@ -37,31 +46,13 @@ func _process(delta: float) -> void:
     if _frame % RESCAN_FRAMES == 0:
         _scan()
     _frame += 1
-    var view := camera.global_transform.affine_inverse()
-    # Mean depth per limb and side, using only the leg skeleton that is shown.
-    var sums := {"arm": [0.0, 0.0], "leg": [0.0, 0.0]}
-    var counts := {"arm": [0, 0], "leg": [0, 0]}
-    for limb in _limbs:
-        if not _is_shown(limb):
-            continue
-        var side: int = 0 if limb.sign > 0.0 else 1
-        for joint in limb.joints:
-            if is_instance_valid(joint):
-                sums[limb.kind][side] -= (view * joint.global_position).z
-                counts[limb.kind][side] += 1
-    var blend := 1.0 - exp(-delta / SMOOTH_SECONDS)
-    for kind: String in _weights:
-        if counts[kind][0] == 0 or counts[kind][1] == 0:
-            continue
-        # Positive means the left limb is the farther one.
-        var gap: float = sums[kind][0] / counts[kind][0] - sums[kind][1] / counts[kind][1]
-        var want := signf(gap) * smoothstep(DEPTH_MIN, DEPTH_FULL, absf(gap))
-        _weights[kind] = lerpf(_weights[kind], want, blend)
+    _choose_side(camera, delta)
+    _weight = move_toward(_weight, _side, delta / FADE_SECONDS)
     # Hundreds of meshes hang from the limbs, so write only what changed. The
     # frame after each scan writes again, for meshes shown or repainted since.
     var refresh := _frame % RESCAN_FRAMES == 2
     for limb in _limbs:
-        var amount := maxf(0.0, _weights[limb.kind] * limb.sign)
+        var amount := maxf(0.0, _weight * limb.sign)
         if amount < AMOUNT_STEP or amount > 1.0 - AMOUNT_STEP:
             amount = roundf(amount)
         if not refresh and absf(amount - float(_applied.get(limb.name, -1.0))) < AMOUNT_STEP:
@@ -71,20 +62,50 @@ func _process(delta: float) -> void:
             if is_instance_valid(mesh) and mesh.mesh != null and mesh.is_visible_in_tree():
                 _tint(mesh, amount)
 
+## Decides from the hip line, not from where the limbs are: a running leg passes
+## from front to back at every step, and the tint would jump between the legs.
+func _choose_side(camera: Camera3D, delta: float) -> void:
+    var hips := {}
+    for limb in _limbs:
+        if limb.kind == "leg" and is_instance_valid(limb.root) and _is_shown(limb):
+            hips[limb.sign] = limb.root.global_position
+    if hips.size() < 2:
+        return
+    var line: Vector3 = (hips[1.0] - hips[-1.0]).normalized()
+    # Positive means the left side is the farther one.
+    var away := -(camera.global_basis.inverse() * line).z
+    var want := _side
+    if _is_running():
+        if absf(away) > SIDE_ON:
+            want = signf(away)
+        elif away * _side < SIDE_OFF:
+            want = 0.0
+    elif away * _side < SIDE_KEEP:
+        want = 0.0
+    _pending = _pending + delta if want != _side else 0.0
+    var wait := HOLD_ON_SECONDS
+    if want == 0.0:
+        wait = HOLD_NEAR_SECONDS if away * _side < SIDE_KEEP else HOLD_OFF_SECONDS
+    if _pending >= wait:
+        _side = want
+        _pending = 0.0
+
+## Only a run turns the body for long. Stances and swings pass through the side
+## view, and a tint started there would come and go with every stop.
+func _is_running() -> bool:
+    if rig.combat_playback or not (rig.current_clip in rig.RUN_CLIPS or rig.current_clip in rig.BOOST_CLIPS):
+        return false
+    return rig.v107 == null or rig.v107.transition != 2
+
 func _scan() -> void:
     _limbs.clear()
     for root_name: String in LIMB_ROOTS:
         var root := rig.find_child(root_name, true, false) as Node3D
         if root == null:
             continue
-        var joints: Array[Node3D] = [root]
-        for node in root.find_children("*", "Node3D", true, false):
-            if str(node.name).trim_prefix("Bird_").get_slice("_", 0) in DEPTH_JOINTS \
-                    and not node is MeshInstance3D:
-                joints.append(node)
         _limbs.append({
             "name": root_name, "kind": LIMB_ROOTS[root_name][0], "sign": LIMB_ROOTS[root_name][1],
-            "joints": joints,
+            "root": root,
             "meshes": root.find_children("*", "MeshInstance3D", true, false),
         })
 
