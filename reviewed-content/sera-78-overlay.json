@@ -1,0 +1,68 @@
+{
+  "base_pck_sha256": "1ba44ff83ef17667014669790bb4511712fbdc2f6e9b83b4e9d209f5120f54f1",
+  "base_entries": 293,
+  "merged_entries": 304,
+  "changed": [
+    {
+      "path": "scripts/main.gd",
+      "before": "850a607ffc3e1f383f47234b33538b2cc4b5638c1fa1d719e4c405d3b4e954b3",
+      "sha256": "f29123ff04acb8fb9acf1be897b270c6fb37cc8fac83b12275f284ebc76d9a36"
+    },
+    {
+      "path": "scripts/sera_far_side.gd",
+      "before": null,
+      "sha256": "8860b8b437e8c55522087ce30093abc10b466e7d4a6e6cb414096b9efd4dde0a"
+    },
+    {
+      "path": "scripts/sera_flat_armor_shader.gd",
+      "before": null,
+      "sha256": "363c768424a15327dee2acc1ace99bc0d0a5d471a6fcc47f0d37cb76e5331d78"
+    },
+    {
+      "path": "scripts/sera_flat_armor_shader.gd.remap",
+      "before": null,
+      "sha256": "9d3a442fa53b99be6ef46d91c46589da5938832e23c5637b30aadd62e37ba80d"
+    },
+    {
+      "path": "shaders/sera_far_side.gdshaderinc",
+      "before": null,
+      "sha256": "5c693ebf25fee524c67e620869c74cb31d063f0ed8513f804d7ae22f5c3a7f73"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading.gdshader",
+      "before": null,
+      "sha256": "bbb4d6691a8b423b3945f6b7fd4d50fe75d1b3f4d67a2a14f2744eeb66d717f1"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading_back.gdshader",
+      "before": null,
+      "sha256": "91e43ea106cff4f2a48a7b57bc9be8edfce9a16b28471a760970512653260469"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading_closed.gdshader",
+      "before": null,
+      "sha256": "4515b2c37444f31d65af4e8b0a54624347a63ee88724c2d8ad581ffcf2c8e99b"
+    },
+    {
+      "path": "shaders/sera_grave_r13.gdshader",
+      "before": null,
+      "sha256": "972232c023c080b00dd64ed1bf0db77d06431f450099a38704e337276ee496be"
+    },
+    {
+      "path": "shaders/sera_iris_polygon_light.gdshader",
+      "before": null,
+      "sha256": "2bcdad13c87f05312f62eecd5d206bb2ab114bbada1e7065b720700bf203390d"
+    },
+    {
+      "path": "shaders/sera_iris_polygon_light_closed.gdshader",
+      "before": null,
+      "sha256": "6720aabd79f250144de5a6b8f3345907a71db075eca6a75f44bba75bb1fe017d"
+    },
+    {
+      "path": "shaders/sera_neon_armor.gdshader",
+      "before": null,
+      "sha256": "feca4a46cc95b1600aa03b8326d35e032010b51999322e84362deadb1f87849c"
+    }
+  ],
+  "version": 78
+}
