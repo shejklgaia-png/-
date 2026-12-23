@@ -1,0 +1,13 @@
+{
+  "base_pck_sha256": "57e3dfbff4c9a8feb2064002dd4a83c7f9f00282b3a852df0617b9f2c44ccc61",
+  "base_entries": 323,
+  "merged_entries": 323,
+  "changed": [
+    {
+      "path": "scripts/sera_far_side.gd",
+      "before": "8860b8b437e8c55522087ce30093abc10b466e7d4a6e6cb414096b9efd4dde0a",
+      "sha256": "43b589e2364773e6334609dd4a83491bae52fe3322e7c4630786210c49b500ca"
+    }
+  ],
+  "version": 82
+}
