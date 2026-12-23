@@ -74,6 +74,7 @@ var hold := false
 var _nodes: Dictionary = {}
 var _links: Dictionary = {}
 var _source: Dictionary = {}
+var _applied: Dictionary = {}
 
 
 # ---- 総角度の配分 -------------------------------------------------------
@@ -315,11 +316,20 @@ func setup(target: Node3D, handler: RefCounted) -> void:
 
 # ---- 毎フレームの適用 ---------------------------------------------------
 
+## 配分のあとに外から新しい姿勢が書かれた成分（ネクサスの立ち姿など）は、
+## それが正しい姿勢なので残す。残りの成分だけを配分前へ戻す。
 func restore() -> void:
     for node: Node3D in _source:
-        if is_instance_valid(node):
-            node.transform = _source[node]
+        if not is_instance_valid(node):
+            continue
+        var from: Transform3D = _source[node]
+        var done: Transform3D = _applied.get(node, node.transform)
+        var turned := not node.basis.is_equal_approx(done.basis)
+        var moved := not node.position.is_equal_approx(done.origin)
+        node.transform = Transform3D(node.basis if turned else from.basis,
+            node.position if moved else from.origin)
     _source.clear()
+    _applied.clear()
 
 
 ## 遷移の開始姿勢などが、配分前の元の姿勢を読むための窓口。
@@ -359,6 +369,8 @@ func apply() -> void:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:
                 _follow(link, limb, side, PROFILES[set_id][kind])
+    for node: Node3D in _source:
+        _applied[node] = node.transform
 
 
 ## 腿の向きを腰の横から見て、前へ上げた角度だけを腰板へ配分する。
