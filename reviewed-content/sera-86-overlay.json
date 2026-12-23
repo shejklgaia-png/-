@@ -1,0 +1,68 @@
+{
+  "base_pck_sha256": "55586ae926c712702be833c56014c980cf3f2acc7139b883f406122355fbc0cd",
+  "base_entries": 325,
+  "merged_entries": 334,
+  "changed": [
+    {
+      "path": "assets/sera_part_tuning_data.gd",
+      "before": null,
+      "sha256": "55330e486bf1db1d13a78b94b219f1648d18e9295fd701e5204d951d0407af49"
+    },
+    {
+      "path": "bikeman_gate/BIKEMAN.glb",
+      "before": null,
+      "sha256": "00422c8374384558cfaf42fb58c3ccb184007293fec2c94a5eb646d59130376c"
+    },
+    {
+      "path": "bikeman_gate/bikeman_actor.gd",
+      "before": null,
+      "sha256": "1c84bb572a590dad980ad8738473664229a934f81545b77c5bf11709e8669f3c"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.gd",
+      "before": null,
+      "sha256": "3f392e05bad6d1c6d9eae665405ddeb398cc55cb6c4d3107d93927a9f13e288c"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.tscn",
+      "before": null,
+      "sha256": "53c0027de5612cd3960511760cd71c9658eb8c6382861657fba3b37f5ec02178"
+    },
+    {
+      "path": "bikeman_gate/bikeman_body.gd",
+      "before": null,
+      "sha256": "72ae4619de046fcc591d757c6cc765a2f4005cb8950572c5aade0e4d2bec01d4"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "a0f5060b470a9ea503130ea87bb5bc463130238345341a16d9de6338e3fe56fe",
+      "sha256": "039bd6e0f9adbff49aba116b5b449bbe9bef41934ccd2b8896ed987e6308c0b5"
+    },
+    {
+      "path": "scripts/sera_equipment.gd",
+      "before": "423b69da2b45ea25070402ed2303c0d1e4da7f3719d2cb8a1d51d4d4ef1608b0",
+      "sha256": "e0b546be1202d70085b35f7f8d744dca2b9a8469130baa110cb40038f7736c80"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gd",
+      "before": null,
+      "sha256": "a441b340d278c0ea66832e1fd41d950ee5ac93443b4187150e08238555f9960b"
+    },
+    {
+      "path": "scripts/sera_rig.gd",
+      "before": "8ee51fed7bbd83724ac463e7f9ae3ab41afedd12ad49044e75d14e9e14ed4cbf",
+      "sha256": "f895efdc9fb03ec8ce5189c49f1ec07969f04c0eb7f96f99bc3620f99e0fbbfb"
+    },
+    {
+      "path": "scripts/sera_v107_locomotion.gd",
+      "before": null,
+      "sha256": "6b475968789355780225a72eb5251a081cc57d87ba9280890ef836c9a9a81b5b"
+    },
+    {
+      "path": "scripts/sera_v107_locomotion.gd.remap",
+      "before": null,
+      "sha256": "6f7fbd2eedbd5f074b79af61d474afef1a1f47f8900622cc3b8622ff25cbfe33"
+    }
+  ],
+  "version": 86
+}
