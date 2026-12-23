@@ -1,0 +1,470 @@
+{
+ "unit_m": 0.006228373702422145,
+ "height_m": 3.6,
+ "total": {
+  "quads": 7563,
+  "tris3": 944,
+  "ngon": 4,
+  "tris": 16082
+ },
+ "parts": {
+  "Shell": {
+   "quads": 318,
+   "tris3": 48,
+   "ngon": 0,
+   "tris": 684
+  },
+  "Hood": {
+   "quads": 191,
+   "tris3": 18,
+   "ngon": 2,
+   "tris": 406
+  },
+  "VentBar_L": {
+   "quads": 10,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 20
+  },
+  "VentBar_R": {
+   "quads": 10,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 20
+  },
+  "Wing_L": {
+   "quads": 86,
+   "tris3": 18,
+   "ngon": 0,
+   "tris": 190
+  },
+  "Wing_R": {
+   "quads": 86,
+   "tris3": 18,
+   "ngon": 0,
+   "tris": 190
+  },
+  "WingLight_L": {
+   "quads": 6,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 12
+  },
+  "WingLight_R": {
+   "quads": 6,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 12
+  },
+  "Drum_L": {
+   "quads": 518,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 1036
+  },
+  "Drum_R": {
+   "quads": 518,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 1036
+  },
+  "Flap_L": {
+   "quads": 58,
+   "tris3": 14,
+   "ngon": 0,
+   "tris": 130
+  },
+  "Flap_R": {
+   "quads": 58,
+   "tris3": 14,
+   "ngon": 0,
+   "tris": 130
+  },
+  "Nose": {
+   "quads": 78,
+   "tris3": 8,
+   "ngon": 0,
+   "tris": 164
+  },
+  "TailBoom": {
+   "quads": 46,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 92
+  },
+  "RearPanel_L": {
+   "quads": 24,
+   "tris3": 16,
+   "ngon": 0,
+   "tris": 64
+  },
+  "RearPanel_R": {
+   "quads": 24,
+   "tris3": 16,
+   "ngon": 0,
+   "tris": 64
+  },
+  "Collar": {
+   "quads": 80,
+   "tris3": 16,
+   "ngon": 0,
+   "tris": 176
+  },
+  "Head": {
+   "quads": 96,
+   "tris3": 26,
+   "ngon": 2,
+   "tris": 224
+  },
+  "Thorax": {
+   "quads": 210,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 420
+  },
+  "Waist_A": {
+   "quads": 136,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 272
+  },
+  "Waist_B": {
+   "quads": 76,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 152
+  },
+  "Pelvis": {
+   "quads": 334,
+   "tris3": 72,
+   "ngon": 0,
+   "tris": 740
+  },
+  "Skirt_L": {
+   "quads": 29,
+   "tris3": 18,
+   "ngon": 0,
+   "tris": 76
+  },
+  "Skirt_R": {
+   "quads": 29,
+   "tris3": 18,
+   "ngon": 0,
+   "tris": 76
+  },
+  "Thigh_L": {
+   "quads": 378,
+   "tris3": 24,
+   "ngon": 0,
+   "tris": 780
+  },
+  "Thigh_R": {
+   "quads": 378,
+   "tris3": 24,
+   "ngon": 0,
+   "tris": 780
+  },
+  "Shin_L": {
+   "quads": 650,
+   "tris3": 92,
+   "ngon": 0,
+   "tris": 1392
+  },
+  "Shin_R": {
+   "quads": 650,
+   "tris3": 92,
+   "ngon": 0,
+   "tris": 1392
+  },
+  "Foot_L": {
+   "quads": 128,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 256
+  },
+  "Foot_R": {
+   "quads": 128,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 256
+  },
+  "ToeC_L": {
+   "quads": 56,
+   "tris3": 12,
+   "ngon": 0,
+   "tris": 124
+  },
+  "ToeC_R": {
+   "quads": 56,
+   "tris3": 12,
+   "ngon": 0,
+   "tris": 124
+  },
+  "ToeOut_L": {
+   "quads": 33,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 68
+  },
+  "ToeOut_R": {
+   "quads": 33,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 68
+  },
+  "ToeIn_L": {
+   "quads": 31,
+   "tris3": 6,
+   "ngon": 0,
+   "tris": 68
+  },
+  "ToeIn_R": {
+   "quads": 31,
+   "tris3": 6,
+   "ngon": 0,
+   "tris": 68
+  },
+  "Heel_L": {
+   "quads": 46,
+   "tris3": 24,
+   "ngon": 0,
+   "tris": 116
+  },
+  "Heel_R": {
+   "quads": 46,
+   "tris3": 24,
+   "ngon": 0,
+   "tris": 116
+  },
+  "Shoulder_L": {
+   "quads": 216,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 432
+  },
+  "Shoulder_R": {
+   "quads": 216,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 432
+  },
+  "UpperArm_L": {
+   "quads": 148,
+   "tris3": 34,
+   "ngon": 0,
+   "tris": 330
+  },
+  "UpperArm_R": {
+   "quads": 148,
+   "tris3": 34,
+   "ngon": 0,
+   "tris": 330
+  },
+  "Forearm_L": {
+   "quads": 332,
+   "tris3": 98,
+   "ngon": 0,
+   "tris": 762
+  },
+  "Forearm_R": {
+   "quads": 332,
+   "tris3": 98,
+   "ngon": 0,
+   "tris": 762
+  },
+  "Hand_L": {
+   "quads": 80,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 160
+  },
+  "Hand_R": {
+   "quads": 80,
+   "tris3": 0,
+   "ngon": 0,
+   "tris": 160
+  },
+  "Finger1A_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger1A_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger1B_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger1B_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger2A_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger2A_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger2B_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger2B_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger3A_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger3A_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger3B_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger3B_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger4A_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger4A_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger4B_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "Finger4B_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "ThumbA_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "ThumbA_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "ThumbB_L": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  },
+  "ThumbB_R": {
+   "quads": 17,
+   "tris3": 2,
+   "ngon": 0,
+   "tris": 36
+  }
+ },
+ "clips": [
+  {
+   "name": "Idle",
+   "frames": 73,
+   "seconds": 2.4,
+   "loop": true
+  },
+  {
+   "name": "Walk",
+   "frames": 37,
+   "seconds": 1.2,
+   "loop": true
+  },
+  {
+   "name": "Claw",
+   "frames": 43,
+   "seconds": 1.4,
+   "loop": false
+  },
+  {
+   "name": "Hit",
+   "frames": 21,
+   "seconds": 0.667,
+   "loop": false
+  },
+  {
+   "name": "Down",
+   "frames": 61,
+   "seconds": 2.0,
+   "loop": false
+  },
+  {
+   "name": "Transform",
+   "frames": 61,
+   "seconds": 2.0,
+   "loop": false
+  },
+  {
+   "name": "Transform_Back",
+   "frames": 61,
+   "seconds": 2.0,
+   "loop": false
+  },
+  {
+   "name": "Flight_Idle",
+   "frames": 61,
+   "seconds": 2.0,
+   "loop": true
+  },
+  {
+   "name": "Flight_Bank",
+   "frames": 73,
+   "seconds": 2.4,
+   "loop": false
+  },
+  {
+   "name": "Flight_Charge",
+   "frames": 49,
+   "seconds": 1.6,
+   "loop": false
+  }
+ ]
+}

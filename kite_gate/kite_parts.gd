@@ -9,6 +9,8 @@ const WING_INTEGRITY := 120.0
 
 var _chest: Node3D
 var _pelvis: Node3D
+var _feet: Array[Node3D] = []
+var _aims := {}
 var _boxes: Dictionary = {}
 var _impact_meshes: Dictionary = {"": [], LEFT: [], RIGHT: []}
 var _impact_material := StandardMaterial3D.new()
@@ -19,9 +21,13 @@ func _ready() -> void:
     # Our anchors are the GLB nodes. Never install training-dummy geometry.
     pass
 
-func bind(chest: Node3D, pelvis: Node3D, left: Node3D, right: Node3D) -> void:
+func bind(chest: Node3D, pelvis: Node3D, left: Node3D, right: Node3D,
+        feet: Array[Node3D], tips: Dictionary) -> void:
     _chest = chest
     _pelvis = pelvis
+    _feet = feet
+    # Aim a third of the way out along the wing: its hinge sits inside the chest.
+    _aims = {LEFT: Vector3(tips.Wing_L) * 0.34, RIGHT: Vector3(tips.Wing_R) * 0.34}
     for id in WINGS:
         var wing := left if id == LEFT else right
         parts[id] = {"node": wing, "display": "WING L" if id == LEFT else "WING R",
@@ -47,23 +53,26 @@ func register_mesh(mesh: MeshInstance3D) -> void:
         _impact_meshes[""].append(mesh)
 
 func sync_volumes() -> void:
-    # Underside of the chassis is part of the target. No tall column from
-    # the ground into the sky during jumps. Dimensions in world metres.
+    # From the shins (or the belly, once folded for flight) up to the chest.
+    # No tall column from the ground into the sky during passes.
+    var top := maxf(_chest.global_position.y, _pelvis.global_position.y) + 0.34
+    var bottom := _pelvis.global_position.y - 0.34
+    for foot in _feet:
+        bottom = minf(bottom, foot.global_position.y)
     var center := _pelvis.global_position.lerp(_chest.global_position, 0.53)
-    var half_height := absf(_chest.global_position.y - _pelvis.global_position.y) * 0.5 + 0.62
-    var half := Vector3(0.86, half_height, 0.91)
+    center.y = (top + bottom) * 0.5
+    var half := Vector3(0.86, (top - bottom) * 0.5, 0.91)
     _boxes[""] = AABB(center - half, half * 2.0)
     for id in WINGS:
-        var hinge: Node3D = parts[id].node
         # Include the lower attachment on the shoulder, not the distal foil.
         # Keep sampling this same socket even while it is the broken combo ID.
-        var anchor := hinge.global_position
-        _boxes[id] = AABB(anchor - Vector3(0.66, 1.18, 0.74), Vector3(1.32, 1.51, 1.48))
+        var anchor := get_part_center(id)
+        _boxes[id] = AABB(anchor - Vector3(0.66, 1.44, 0.74), Vector3(1.32, 1.77, 1.48))
 
 func get_part_center(id: String) -> Vector3:
     if has_part(id):
         var wing: Node3D = parts[id].node
-        return wing.global_position
+        return wing.global_transform * (_aims[id] as Vector3)
     return (_boxes[""] as AABB).get_center()
 
 func get_part_aabb(id: String) -> AABB:
