@@ -1,0 +1,42 @@
+{
+ "format": "GHB_DESIGN_REVIEW_RECEIPTS_V1",
+ "target": "GATLING_HELI_BOSS",
+ "reviewer": "制作経緯を持たない別コンテキスト",
+ "receipts": [
+  {
+   "revision": "R01",
+   "sheet_sha256": "312f3455af1ad2f2d9b29b4298875045a31399e2dfe993943f4810c0ce0adc7c",
+   "datetime": "2026-12-24T05:30+09:00",
+   "result": "fail"
+  },
+  {
+   "revision": "R02",
+   "sheet_sha256": "fadf9ddd5436bf5d92775eee1643982d71d6141fcdf6343d07a1b93e754ef32a",
+   "datetime": "2026-12-24T05:33+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R03",
+   "sheet_sha256": "0b4377669b4a2c30dc29698d5b2305813bdbfbdebf823947a3ed7d677b902685",
+   "datetime": "2026-12-24T05:34+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R04",
+   "sheet_sha256": "d2f09ec323bf3c86fafd7711023b189440354340af858ca08f49d4f74dc9ae4e",
+   "datetime": "2026-12-24T05:46+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R05",
+   "sheet_sha256": "f9ab1cc4fd958dbdf9955181eb07de495afb7dec69641edac7973b9a9a3e094d",
+   "datetime": "2026-12-24T05:46+09:00",
+   "result": "pass_blockout_only"
+  }
+ ],
+ "remaining": [
+  "動作側でドラム内端0.68Uの制限を必ず適用する",
+  "前進と格納の姿勢は浮上高で床下を補う"
+ ],
+ "meaning": "概形の着手だけの合格。形・美観・可動・ゲーム採用の合格ではない"
+}
