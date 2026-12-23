@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 57,
+  "count": 61,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1680,6 +1680,90 @@
         }
       },
       "png_sha256": "87c8b1b507204691e5067b4b58fcda0390b9581e9bd911172d121c24a5077009"
+    },
+    "H16": {
+      "name": "ブリキ 頭部",
+      "slot": "head",
+      "rig_set": "TIN",
+      "source_model": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "capture": "TIN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H16.png",
+          "size": 82,
+          "png_sha256": "0a7efefc9bc0c18ab158332197673fc620aeef23aec8f43aad841ee05adc69b3"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H16.png",
+          "size": 96,
+          "png_sha256": "db9ed5e2f1915e1cebdba1bd44cc7fa30260c6acdb96e1de231326818772a52e"
+        }
+      },
+      "png_sha256": "feb07b601ca72d759a5ea776e5abe962914d9e18db25fe70345af3e077b103e3"
+    },
+    "T14": {
+      "name": "ブリキ 胴部",
+      "slot": "torso",
+      "rig_set": "TIN",
+      "source_model": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "capture": "TIN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T14.png",
+          "size": 82,
+          "png_sha256": "a2759d9ac13f3eee658f63ec16902143c2ee19470bb802fe0400151be066096e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T14.png",
+          "size": 96,
+          "png_sha256": "2ee7ef8093f01dddd84a86a1b9721f20d460e8b2dd897ac961a79f00918e5b06"
+        }
+      },
+      "png_sha256": "2c0453bf62e7a0cd3c0ca73f65060a890d689ac31dda341df0941372922a7391"
+    },
+    "A14": {
+      "name": "ブリキ 腕部",
+      "slot": "arms",
+      "rig_set": "TIN",
+      "source_model": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "capture": "TIN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A14.png",
+          "size": 82,
+          "png_sha256": "de5fc9f484a8161f172e9d5164cc372523a25bc3cf3f8d717a2718158f4b2d1a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A14.png",
+          "size": 96,
+          "png_sha256": "c160c281a501ee612d738a8883dff5d5a1673537c690d482de890d15b9f86c63"
+        }
+      },
+      "png_sha256": "5bcab7a197bddab55b256a9a36260558bd0822a15a83941ab1ed54d945534d59"
+    },
+    "L15": {
+      "name": "ブリキ 脚部",
+      "slot": "legs",
+      "rig_set": "TIN",
+      "source_model": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "capture": "TIN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L15.png",
+          "size": 82,
+          "png_sha256": "21ed6d6c5570633745b9ee3bb27a9c37a77c15c7d93a1cb591d3696de043792e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L15.png",
+          "size": 96,
+          "png_sha256": "eed95ad74b997f778d33f9e50c0dffd96e55210bd7ee0100a3add4178d0b52d9"
+        }
+      },
+      "png_sha256": "792f7d7bb8747c747e9474acd0a967f9549c81ca71b5110f0c1a82b2d35f0440"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

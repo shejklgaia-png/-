@@ -588,6 +588,50 @@
       "source_sha256": "c12490dc04244386d523fd9d609ba2d20e47c2ad791b782f61f187cf46f8bf84",
       "runtime_sha256": "815c4bfc1131a33dec894ed67044ceddc8607e0f5531e95140c94bc2d5701fda",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H16": {
+      "blueprint": "H16",
+      "slot": "head",
+      "rig_set": "TIN",
+      "source": "models/modular/tin_r01.glb",
+      "runtime": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "runtime_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "authored_glb_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T14": {
+      "blueprint": "T14",
+      "slot": "torso",
+      "rig_set": "TIN",
+      "source": "models/modular/tin_r01.glb",
+      "runtime": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "runtime_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "authored_glb_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A14": {
+      "blueprint": "A14",
+      "slot": "arms",
+      "rig_set": "TIN",
+      "source": "models/modular/tin_r01.glb",
+      "runtime": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "runtime_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "authored_glb_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L15": {
+      "blueprint": "L15",
+      "slot": "legs",
+      "rig_set": "TIN",
+      "source": "models/modular/tin_r01.glb",
+      "runtime": "models/modular/tin_r01.glb",
+      "source_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "runtime_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "authored_glb_sha256": "f1393363d5183a4c728cd9eebcb66291a3a9ef71b92853021f46bd05971072d3",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

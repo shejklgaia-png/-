@@ -950,6 +950,11 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = NeonProfile.TORSO_BIND
             "arms": fitted = NeonProfile.ARMS_BIND
             "legs": fitted = NeonProfile.LEGS_BIND
+    if set_id == ModularArmor.TIN:
+        match slot:
+            "torso": fitted = ModularArmor.TIN_TORSO_BIND
+            "arms": fitted = ModularArmor.TIN_ARM_BIND
+            "legs": fitted = ModularArmor.TIN_LEG_BIND
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -980,6 +985,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         else ModularArmor.SHOULDER_BIND)
     if arms == ModularArmor.S04:
         mount = ModularArmor.S04_SHOULDER_BIND
+    if arms == ModularArmor.TIN:
+        mount = ModularArmor.TIN_SHOULDER_BIND
     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
         mount = NeonProfile.SHOULDER_BIND
     _set_equipment_bind_positions(mount, fitted)
@@ -4377,7 +4384,7 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET] or _mixed_fitted_plant():
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN] or _mixed_fitted_plant():
         _ground_fitted_action()
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
@@ -5384,8 +5391,8 @@ func _mixed_fitted_plant() -> bool:
                 and get_equipment_selection("weapon_r") in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
@@ -5426,7 +5433,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

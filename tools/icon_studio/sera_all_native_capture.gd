@@ -33,6 +33,8 @@ const CAPTURE_PROFILES = [
 const CAMERA_PRESET_PATH: String = "res://assets/ui/sera_icon_presets/H02.json"
 const POSE_NAMES = ["NEXUS_pose", "NEXUSpose"]
 const SIDE_PADDING: int = 34
+# These legs/arms have their own joint positions; pose them on that bind.
+const REAL_BIND_SETS := [NeonArmor.SET, "TIN"]
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -179,12 +181,12 @@ func _run() -> void:
             _fail(id + ": real part slot has no meshes: " + slot + "/" + set_id)
             return
 
-        if set_id == NeonArmor.SET:
+        if set_id in REAL_BIND_SETS:
             # Sample the actual NEON bind + authored pose, then isolate one
             # slot. In the general batch restore stock after each new slot.
             var expected := {"head":"WHT","torso":"WHT","arms":"WHT","legs":"WHT"}
             for body_slot in expected:
-                handler.call("select_part", body_slot, NeonArmor.SET, false)
+                handler.call("select_part", body_slot, set_id, false)
             rig.call("_apply_animation", 0.0)
         var portrait := Node3D.new()
         portrait.name = "Portrait_" + id
@@ -209,6 +211,8 @@ func _run() -> void:
             if source == null or source.mesh == null:
                 _fail(id + ": missing authored source mesh")
                 return
+            if String(source.name).ends_with("__Link"):
+                continue # Connector shown only under another machine's torso.
             var part := MeshInstance3D.new()
             part.name = "NativePart_%02d" % mesh_count
             part.mesh = source.mesh
@@ -365,7 +369,7 @@ func _run() -> void:
                 [id, profile_name, target_px, SUPERSAMPLE, mesh_count, painted])
         count += 1
         portrait.queue_free()
-        if set_id == NeonArmor.SET:
+        if set_id in REAL_BIND_SETS:
             for body_slot in ["head","torso","arms","legs"]:
                 handler.call("select_part", body_slot, "WHT", false)
             rig.call("_apply_animation", 0.0)

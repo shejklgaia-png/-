@@ -273,7 +273,7 @@ const ARCHIVE_VIEW_FACILITY_LABELS = ["NEXUS", "LABO", "回収機", "精製装�
 const ARCHIVE_VIEW_ROWS = 4
 # Explicit family IDs. Legacy slot keys (e.g. C = F1 arms / R24 torso /
 # bird legs) are not machine IDs, and must never be grouped by coincidence.
-const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON", "S13", "FIN"]
+const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON", "S13", "FIN", "TIN"]
 var archive_view_sets: Dictionary = {}
 var archive_view_span := Vector3.ONE
 var archive_view_diameter := 0.0
@@ -3531,7 +3531,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
-    if neon_legs or leg_set in ["S13", "FIN"]:
+    if neon_legs or leg_set in ["S13", "FIN", "TIN"]:
         if neon_legs:
             NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")

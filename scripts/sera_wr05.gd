@@ -220,6 +220,7 @@ func mount(arms: String) -> void:
         "S01": grip = Vector3(0.112, -0.068, 0.0)
         "S13": grip = Vector3(0.143, -0.045, 0.0)
         "FIN": grip = Vector3(0.088, -0.047, 0.0)
+        "TIN": grip = Vector3(0.08706790, -0.05597222, 0.00000000)
         "C": grip = Vector3(0.125, -0.041, -0.015)
         "A", "B": grip = Vector3(0.12969, 0.0, -0.065)
         _: grip = RIGHT
