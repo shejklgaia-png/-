@@ -1,0 +1,215 @@
+extends SceneTree
+# Final displayed joints of the live game rig (WHT, amber sword and shield), for retargeting
+# to the heavy white mech. args: poses.json weapons_folder
+const Rig = preload("res://scripts/sera_rig.gd")
+const NexusPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
+const J := ["Waist","Torso","Chest","Neck","Head","Shoulder_L","Shoulder_R","UpperArm_L","UpperArm_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Thigh_L","Thigh_R","LowerLeg_L","LowerLeg_R","Foot_L","Foot_R"]
+const DT := 1.0 / 60.0
+var player: CharacterBody3D
+var rig: Node3D
+var gear: RefCounted
+var bone := {}
+var sole := {}
+var needs := {}
+var out := {"rest": {}, "clips": {}}
+
+func _initialize() -> void:
+    await process_frame
+    await _new_rig()
+    gear.attachment_runtime.restore()
+    gear.split_joints.restore()
+    for j: String in J:
+        var parent := String(bone[j].get_parent().name)
+        out.rest[j] = [parent, bone[j].position.x, bone[j].position.y, bone[j].position.z]
+    _weapon("Sword", OS.get_cmdline_user_args()[1] + "/sword.scn")
+    _weapon("Shield", OS.get_cmdline_user_args()[1] + "/shield.scn")
+    print("REST ", out.rest)
+    _nexus()
+    out.clips["nexus"] = [_row()]
+    await _new_rig()
+    _loop("wait", null, false, 60, 480, 100)
+    for move: Array in [["run_front", 0.0], ["run_back", 180.0], ["run_right", 90.0], ["run_left", -90.0]]:
+        _loop(move[0], move[1], false, 150, 130, 20)
+        _settle()
+    _loop("boost", 0.0, true, 60, 130, 20)
+    _settle()
+    for hit: Array in [["melee1", ["melee1"]], ["combo", ["melee1", "Melee2", "Melee3"]], ["bash", ["Bash"]]]:
+        var rows := []
+        for k in 12: _step(rows)
+        for name: String in hit[1]:
+            if name == "Bash": rig.start_bash()
+            else: rig.start_strike(name)
+            for i in roundi(float(rig.animations[name]["length"]) * 60.0): _step(rows)
+        rig.finish_attack(false, false, true)
+        for i in 60: _step(rows)
+        out.clips[hit[0]] = rows
+        _settle()
+    for go: Array in [["step_front", Vector2(0, 1)], ["step_right", Vector2(1, 0)], ["step_left", Vector2(-1, 0)], ["step_back", Vector2(0, -1)]]:
+        var rows := []
+        for k in 6: _step(rows)
+        rig.start_omni_step(go[1])
+        for i in 24: _step(rows)
+        rig.finish_side_step(false)
+        for i in 30: _step(rows)
+        out.clips[go[0]] = rows
+        _settle()
+    var held := []
+    for k in 6: _step(held)
+    rig.start_guard()
+    for i in 40: _step(held)
+    rig.trigger_guard_reaction()
+    for i in 13: _step(held)
+    for i in 30: _step(held)
+    rig.finish_guard()
+    for i in 30: _step(held)
+    out.clips["guard"] = held
+    _settle()
+    var hurt := []
+    for k in 6: _step(hurt)
+    rig.start_damage()
+    for i in 14: _step(hurt)
+    rig.finish_damage(false)
+    for i in 40: _step(hurt)
+    out.clips["damage"] = hurt
+    _settle()
+    var hop := []
+    for k in 6: _step(hop)
+    rig.start_jump()
+    for i in 40:
+        rig.set_jump_progress(i / 39.0)
+        _step(hop)
+    rig.start_landing()
+    for i in 12:
+        rig.set_landing_progress(i / 11.0)
+        _step(hop)
+    rig.finish_jump(false)
+    for i in 30: _step(hop)
+    out.clips["jump"] = hop
+    var file := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)
+    file.store_string(JSON.stringify(out))
+    file.close()
+    file = FileAccess.open(OS.get_cmdline_user_args()[1] + "/needs.json", FileAccess.WRITE)
+    file.store_string(JSON.stringify(needs.keys()))
+    file.close()
+    for c: String in out.clips: print("SMP ", c, " ", out.clips[c].size())
+    quit()
+
+func _new_rig() -> void:
+    if player != null:
+        player.queue_free()
+        await process_frame
+    player = CharacterBody3D.new()
+    root.add_child(player)
+    rig = Rig.new()
+    rig.set_meta("sera_combat_neck_fit", true)
+    rig.position.y = 0.195
+    player.add_child(rig)
+    rig.enable_v107_locomotion()
+    await process_frame
+    rig.set_process(false)
+    gear = rig.equipment_handler
+    for t: String in ["torso", "arms", "legs", "head", "booster"]: gear.select_part(t, "WHT", false)
+    for t: String in ["weapon_r", "weapon_l"]: gear.select_part(t, "AMB", false)
+    for i in 30: rig._process(DT)
+    bone = {}
+    for b: Node3D in rig.bones.values(): bone[String(b.name)] = b
+    sole = {}
+    for s: String in ["Foot_L", "Foot_R"]:
+        var points := []
+        for m: MeshInstance3D in bone[s].find_children("*", "MeshInstance3D", true, false):
+            if m.mesh == null or not m.is_visible_in_tree(): continue
+            for v: Vector3 in m.mesh.get_faces():
+                points.append(bone[s].global_transform.affine_inverse() * (m.global_transform * v))
+        sole[s] = points
+
+func _nexus() -> void:
+    gear.attachment_runtime.restore()
+    gear.split_joints.restore()
+    var turns: Dictionary = NexusPose.LEGS["WHT"]["rotations"]
+    for b: Node3D in rig.bones.values():
+        var joint := String(b.name)
+        if turns.has(joint): b.quaternion = turns[joint]
+        elif NexusPose.UPPER.has(joint): b.quaternion = NexusPose.UPPER[joint]
+    gear.refresh_r24_motion(false)
+
+func _step(rows: Array) -> void:
+    rig._process(DT)
+    rows.append(_row())
+
+func _settle() -> void:
+    for i in 90:
+        rig.set_moving(false, false, Vector2(0, 1), false)
+        rig._process(DT)
+
+func _loop(name: String, heading: Variant, boost: bool, skip: int, count: int, shortest: int) -> void:
+    var rows := []
+    for i in skip + count:
+        if heading == null: rig.set_moving(false, false, Vector2(0, 1), false)
+        else:
+            var a := deg_to_rad(heading)
+            var speed: Vector3 = rig.v107_move_velocity(Vector3(sin(a), 0, -cos(a)) * 4.0625, 4.0625, DT, boost)
+            rig.set_moving(true, boost, Vector2(sin(a), cos(a)), false)
+            rig.set_run_gait_speed(speed.length())
+        rig._process(DT)
+        if i >= skip: rows.append(_row())
+    var best := INF
+    var period := shortest
+    for p in range(shortest, mini(rows.size(), 300)):
+        var miss := 0.0
+        for k in J.size() * 4 + 3: miss += absf(rows[0][k] - rows[p][k])
+        if miss < best * 0.98:
+            best = miss
+            period = p
+    print("CYCLE ", name, " ", rig.current_clip, " frames ", period, " miss ", best)
+    out.clips[name] = rows.slice(0, period + 1)
+
+func _row() -> Array:
+    var row := []
+    var inv: Transform3D = player.global_transform.affine_inverse()
+    for j: String in J:
+        var q: Quaternion = (inv.basis * bone[j].global_basis).orthonormalized().get_rotation_quaternion()
+        row.append_array([q.x, q.y, q.z, q.w])
+    for j: String in ["Waist", "Thigh_L", "Thigh_R", "Foot_L", "Foot_R"]:
+        var p: Vector3 = inv * bone[j].global_position
+        row.append_array([p.x, p.y, p.z])
+    for s: String in ["Foot_L", "Foot_R"]:
+        var low := INF
+        for p: Vector3 in sole[s]: low = minf(low, (inv * (bone[s].global_transform * p)).y)
+        row.append(low)
+    return row
+
+## The weapon as the game shows it, placed in the frame of the hand that holds it.
+func _weapon(name: String, path: String) -> void:
+    var top := Node3D.new()
+    top.name = name
+    var hand: Node3D = bone["Hand_R" if name == "Sword" else "Hand_L"]
+    for m: MeshInstance3D in bone[name].find_children("*", "MeshInstance3D", true, false):
+        if m.mesh == null or not m.is_visible_in_tree(): continue
+        var part := MeshInstance3D.new()
+        part.name = String(m.name).replace("@", "")
+        part.transform = hand.global_transform.affine_inverse() * m.global_transform
+        part.mesh = ArrayMesh.new()
+        for s in m.mesh.get_surface_count():
+            part.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.mesh.surface_get_arrays(s))
+            var source := m.get_active_material(s)
+            part.mesh.surface_set_material(s, source.duplicate() if source != null else null)
+            if source is ShaderMaterial:
+                _note(source.shader.code)
+                if source.shader.resource_path != "" and not source.shader.resource_path.contains("::"): needs[source.shader.resource_path] = true
+                for u: Dictionary in source.shader.get_shader_uniform_list():
+                    var value: Variant = source.get_shader_parameter(u["name"])
+                    if value is Texture2D and value.resource_path != "": needs[value.resource_path] = true
+        top.add_child(part)
+        part.owner = top
+        print("WEAPON ", name, " ", part.name, " ", part.transform * part.mesh.get_aabb())
+    var packed := PackedScene.new()
+    packed.pack(top)
+    print("SAVE ", path, " ", error_string(ResourceSaver.save(packed, path, ResourceSaver.FLAG_COMPRESS)))
+    top.free()
+
+func _note(code: String) -> void:
+    var find := RegEx.create_from_string("#include \"(res://[^\"]+)\"")
+    for hit in find.search_all(code):
+        if not needs.has(hit.get_string(1)):
+            needs[hit.get_string(1)] = true
+            _note(FileAccess.get_file_as_string(hit.get_string(1)))

@@ -1,0 +1,123 @@
+"""ゲームのリグで採取した姿勢 (sample_game_pose.gd) を、重装ホワイト機の関節へ移す。
+脚: 足首の位置から解く。腿は長軸のひねり0、膝はヒンジ軸だけ (2軸へ半分ずつ)。
+腕: T字の骨を、まっすぐ下げた基準形へ読み替える。肘はヒンジ軸だけ (2軸へ半分ずつ)。装甲が当たる角度は越えない。"""
+import json,sys,numpy as np
+from rig import *
+D=json.load(open('poses.json'))
+SRC=["Waist","Torso","Chest","Neck","Head","Shoulder_L","Shoulder_R","UpperArm_L","UpperArm_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Thigh_L","Thigh_R","LowerLeg_L","LowerLeg_R","Foot_L","Foot_R"]
+C_=np.array([[-1,0,0],[0,0,1],[0,1,0]],float) # ゲーム(正面-Z 左-X 上+Y) -> 設計(正面-Y 左+X 上+Z)
+X,Y,Z=np.eye(3);r_=np.radians;dg=np.degrees
+U=1/m.MU # m -> u
+def q2m(q):
+    x,y,z,w=np.array(q)/np.linalg.norm(q);return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+def read(row):
+    W={j:C_@q2m(row[4*i:4*i+4])@C_.T for i,j in enumerate(SRC)};n=4*len(SRC)
+    P={j:C_@np.array(row[n+3*i:n+3*i+3])*U for i,j in enumerate(["Waist","Thigh_L","Thigh_R","Foot_L","Foot_R"])};return W,P,np.array(row[n+15:n+17])*U
+def rv(R):
+    c=np.clip((np.trace(R)-1)/2,-1,1);a=np.arccos(c)
+    if a<1e-7:return np.zeros(3)
+    if a>np.pi-1e-4:
+        w,v=np.linalg.eigh((R+R.T)/2);return v[:,2]*a
+    return np.array([R[2,1]-R[1,2],R[0,2]-R[2,0],R[1,0]-R[0,1]])/(2*np.sin(a))*a
+def ex(v):
+    a=np.linalg.norm(v);return np.eye(3) if a<1e-9 else rot(v/a,dg(a))
+def swing(a,b):
+    a,b=unit(a),unit(b);c=np.cross(a,b);n=np.linalg.norm(c);return np.eye(3) if n<1e-9 else rot(c/n,dg(np.arctan2(n,a@b)))
+def soft(x,lo,hi,k=.35):
+    """限界の手前からなめらかに抑える (度)"""
+    m=(hi-lo)*k/2
+    if x>hi-m:return hi-m+m*np.tanh((x-hi+m)/m)
+    if x<lo+m:return lo+m-m*np.tanh((lo+m-x)/m)
+    return x
+def twist(R,ax):
+    """R = swing @ twist(ax)"""
+    v=rv(R);w=np.cos(np.linalg.norm(v)/2);s=np.sin(np.linalg.norm(v)/2)/max(np.linalg.norm(v),1e-9)*(v@ax);return 2*dg(np.arctan2(s,w))
+PV={k:v[1] for k,v in m.PIV.items()}
+# ---------- 脚
+KMX,THF,THB=76.,52.,42.                      # 膝・腿の前後 (装甲の接触: 膝75 腿±40)。腿だけ少し越える
+_g=D['rest'];SLEG=(np.linalg.norm(_g['LowerLeg_L'][1:])+np.linalg.norm(_g['Foot_L'][1:]))*U
+L1=PV['Knee_L']-PV['Thigh_L'];L2=PV['LowerLeg_L']-PV['Knee_L'];L3=PV['Foot_L']-PV['LowerLeg_L'];HLEG=np.linalg.norm(PV['Foot_L']-PV['Thigh_L'])
+SC=HLEG/SLEG
+SOLE={}
+for s in 'LR':
+    V=np.vstack([v[0]-PV['Foot_'+s] for k,v in MERGED.items() if k[0]=='Foot_'+s]);SOLE[s]=V[V[:,2]<V[:,2].min()+12]
+def leg(s,wa,P,opt):
+    g=1 if s=='L' else -1;mr=np.array([g,1,1]);l1,l2,l3=L1*mr,L2*mr,L3*mr
+    want=(P['Foot_'+s]-P['Thigh_'+s])*SC;want=want*[opt.get('side',1.),opt.get('stride',1.),1.];n=np.linalg.norm(want);want=wa.T@(want/n*HLEG*(1-(1-min(n/HLEG,1))*opt.get('crouch',1.)))+[g*opt.get('wide',0.),0,0]
+    ank=lambda k:l1+rot(X,k/2)@(l2+rot(X,k/2)@l3);far=min(np.linalg.norm(want),np.linalg.norm(ank(0))-.02);lo,hi=0.,130.
+    for _ in range(40):
+        md=(lo+hi)/2;lo,hi=(md,hi) if np.linalg.norm(ank(md))>far else (lo,md)
+    k=(lo+hi)/2;k=k if k<KMX-14 else KMX-14+14*np.tanh((k-KMX+14)/14)
+    a=ank(k);u=unit(l1+l2+l3);goal=unit(want);q=np.eye(3)
+    for _ in range(80):
+        q=swing(q@a,goal)@q;q=swing(u,q@u)
+        if np.linalg.norm(unit(q@a)-goal)<1e-7:break
+    # 腿の前後を限界内へ
+    d=q@u;p0=dg(np.arctan2(-u[1],-u[2]));p=dg(np.arctan2(-d[1],-d[2]));p2=soft(p-p0,-THB,THF,.3)+p0
+    if abs(p2-p)>.01:q=swing(u,rot(X,-(p2-p))@d)
+    return q,k
+# ---------- 腕
+def arm(s,W,opt):
+    g=1 if s=='L' else -1;Q=rot(Y,-90*g) # 真下(-Z) -> 外(±X)
+    ou=np.array([g,0,0.]);dU=W['UpperArm_'+s]@ou;dF=W['Forearm_'+s]@ou;fl=dg(np.arccos(np.clip(dU@dF,-1,1)))
+    hx=(W['UpperArm_'+s]@Q)@X
+    if fl>1:
+        n=np.cross(dF,dU);n=unit(n);w=np.clip((fl-6)/22,0,1);w=w*w*(3-2*w)
+        if n@hx<0 and w<.5:n=hx
+        hx=unit(hx*(1-w)+n*w)
+    zc=-dU;hx=unit(hx-zc*(hx@zc));TU=np.stack([hx,np.cross(zc,hx),zc],1)
+    e=soft(fl,-20,112,.12) if fl>60 else fl
+    TF=TU@rot(X,-e);TH=W['Hand_'+s]@Q
+    return TU,e,TF,TH
+def limits(R,ax,lim):
+    v=dg(rv(R));return ex(r_(np.array([soft(v[i],*lim[i]) for i in range(3)])))
+def solve(row,opt):
+    W,P,low=read(row);L={k:JR[k].copy() for k in PV};T={}
+    wg=W['Waist'];ti=swing(Z,wg@Z);wa=ex(rv(ti)*opt.get('lean',1.))@ti.T@wg;L['Waist']=wa  # 前傾は重装甲に合わせて弱める
+    to=wg.T@W['Torso'];ch=W['Torso'].T@W['Chest']
+    v=dg(rv(to));v=np.array([soft(v[0],-9,14),soft(v[1],-12,12),soft(v[2],-18,18)]);h=ex(r_(v/2));L['Abdomen_1']=h;L['Abdomen_2']=h
+    v=dg(rv(ch));L['Chest']=ex(r_([soft(v[0],-15,13),soft(v[1],-15,15),soft(v[2],-30,30)]))
+    TC=wa@h@h@L['Chest'];ne=W['Chest'].T@W['Neck'];he=W['Neck'].T@W['Head']
+    # 視線は世界の向きを保つ: 首と頭で分ける
+    nh=TC.T@W['Head'];v=dg(rv(nh));v=np.array([soft(v[0],-32,32),soft(v[1],-14,14),soft(v[2],-40,40)]);L['Neck']=ex(r_(v*.35));L['Head']=ex(r_(v*.65))
+    for s,g in(('L',1),('R',-1)):
+        q,k=leg(s,wa,P,opt);L['Thigh_'+s]=q;L['Knee_'+s]=rot(X,k/2);L['LowerLeg_'+s]=rot(X,k/2)
+        shin=wa@q@rot(X,k);ft=W['Foot_'+s];f=-ft[:,1];yaw=np.arctan2(f[0],-f[1]);ft=rot(Z,-dg(yaw))@ft if True else ft
+        sf=-shin[:,1];ys=np.arctan2(sf[0],-sf[1]);ft=rot(Z,dg(ys))@ft
+        v=dg(rv(shin.T@ft));T['ankle_'+s]=v;L['Foot_'+s]=ex(r_([soft(v[0],-opt.get('toe',24.),34,.25),soft(v[1],-13,13),soft(v[2],-6,6)]))
+        L['RearSkirt_'+s]=rot(X,1.)@np.eye(3);d=q@Z;p=dg(np.arctan2(-d[1],d[2]));L['RearSkirt_'+s]=rot(X,p if p>0 else p*.5);T['th'+s]=p;T['kn'+s]=k
+        # 肩: 胸に対する肩の回転は半分だけ、残りは上腕で受ける
+        TU,e,TF,TH=arm(s,W,opt);sh_=ex(rv(W['Chest'].T@W['Shoulder_'+s])*.35);L['Shoulder_'+s]=sh_;TS=TC@sh_
+        # 腕の外への開き: 胴と腿に当たらない最小の角度 (胸の軸で測る)
+        d=TS.T@(-TU[:,2]);out=dg(np.arctan2(g*d[0],np.hypot(d[1],d[2])));mn=opt.get('open',17.)
+        if out<mn+10:
+            o2=mn+10-10*np.tanh((mn+10-out)/10) if out>mn-40 else mn;ho=unit(np.array([0,d[1],d[2]]));nd=np.array([g*np.sin(r_(o2)),0,0])+ho*np.cos(r_(o2));fx=TS@swing(d,nd)@TS.T;TU,TF=fx@TU,fx@TF
+        L['UpperArm_'+s]=TS.T@TU;L['Elbow_'+s]=rot(X,-e/2);L['Forearm_'+s]=rot(X,-e/2);T['el'+s]=e
+        R=TF.T@TH;tw=twist(R,Z)*1.;R0=R@rot(Z,-tw);v=dg(rv(R0));T['wr'+s]=np.r_[v,tw]
+        L['Hand_'+s]=ex(r_([soft(v[0],-28,28),soft(v[1],-28,28),0]))@rot(Z,soft(tw,-75,75))
+        # 肩の装甲: 原画姿勢からの振りの一部だけ追従
+        a=-(TS.T@TU)[:,2];b=-(m.REST['Shoulder_'+s].T@m.REST['UpperArm_'+s])[:,2];L['Pauldron_'+s]=ex(rv(swing(b,a))*.55)
+        L['ElbowArmor_'+s]=rot(X,-max(0,e-m.ARM_FLEX)*.75)
+    L['FrontSkirt']=rot(X,min(0,T['thL'],T['thR'])*.75)
+    # 高さ: いちばん低い足裏を、ゲームの足裏の高さ(縮尺をかけたもの)に合わせる
+    Wd={};Pd={}
+    for k,(p,c) in m.PIV.items():
+        if p is None:Wd[k],Pd[k]=L[k],np.zeros(3)
+        else:Wd[k]=Wd[p]@L[k];Pd[k]=Pd[p]+Wd[p]@OFF[k]
+    lo=min((Pd['Foot_'+s]+SOLE[s]@Wd['Foot_'+s].T)[:,2].min() for s in 'LR');T['low']=low.min()
+    base=opt['floor'];root=np.array([P['Waist'][0]*SC*opt.get('sway',1.),P['Waist'][1]*SC*opt.get('sway',1.),max(low.min()-base,0.)*SC-lo])  # 足裏は床より下へ入れない
+    return L,root,T
+_run=dict(open=24.,lean=.35,crouch=.62,stride=.85)
+OPT=dict(nexus=dict(open=20.),wait=dict(open=20.),run_front=_run,run_back=_run,run_right=_run,run_left=_run,boost=dict(open=22.,lean=.6,crouch=.8),
+ melee1=dict(lean=.8),combo=dict(lean=.8),bash=dict(lean=.8),step_front=dict(lean=.6,crouch=.8),step_right=dict(lean=.6,crouch=.8),step_left=dict(lean=.6,crouch=.8),step_back=dict(lean=.6,crouch=.8),guard=dict(lean=.8,crouch=.85),damage={},jump=dict(lean=.7))
+FLOOR=min(min(r[-2:]) for r in D['clips']['wait'])*U
+def clip(name,step=1):
+    rows=D['clips'][name];o=dict(OPT[name],floor=FLOOR if name!='nexus' else min(rows[0][-2:])*U);return [solve(r,o) for r in rows[::step]]
+def delta(L):return {k:L[k]@JR[k].T for k in L}
+def posed_clip(L,root):
+    r=root-np.array([0,0,0]);c=m.PIV['Waist'][1];return posed(delta(L),root-c)
+if __name__=='__main__':
+    print('縮尺',round(SC,3),'脚',round(HLEG,1))
+    for n in D['clips']:
+        F=clip(n);k=np.array([[t['thL'],t['thR'],t['knL'],t['knR'],t['elL'],t['elR']] for _,_,t in F]);a=np.array([np.r_[t['ankle_L'],t['ankle_R']] for _,_,t in F]);w=np.array([np.r_[t['wrL'],t['wrR']] for _,_,t in F])
+        print(n,len(F),'腿',k[:,:2].min().round(),k[:,:2].max().round(),'膝',k[:,2:4].min().round(),k[:,2:4].max().round(),'肘L',k[:,4].min().round(),k[:,4].max().round(),'肘R',k[:,5].min().round(),k[:,5].max().round(),'足首x',a[:,[0,3]].min().round(),a[:,[0,3]].max().round(),'手首',w.min(0).round().astype(int).tolist(),w.max(0).round().astype(int).tolist())
