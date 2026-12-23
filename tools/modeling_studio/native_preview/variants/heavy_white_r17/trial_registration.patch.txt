@@ -1,0 +1,508 @@
+diff --git a/scripts/sera_equipment.gd b/scripts/sera_equipment.gd
+index 622c2b3..42e8bbc 100644
+--- a/scripts/sera_equipment.gd
++++ b/scripts/sera_equipment.gd
+@@ -453,6 +453,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
+         _seat_s01_pack()
+     if arms == ModularArmor.S04 or torso == ModularArmor.S04:
+         _fit_s04(torso, arms)
++    if ModularArmor.HWT in [torso, arms, current_for("legs"), current_for("head"), current_for("booster")]:
++        _fit_hwt(torso, arms)
+     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
+         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
+     if arms != HandRules.VESPA_ARMS:
+@@ -593,6 +595,48 @@ func _fit_s04(torso: String, arms: String) -> void:
+             attachment_runtime.translate_local(rear, Vector3.BACK * (0.180 if pack == "VSP" else 0.200))
+ 
+ 
++## 重装と標準寸法の部位を組み合わせたときの座。値は各部位の接合面どうしの差（m）。
++func _fit_hwt(torso: String, arms: String) -> void:
++    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
++    if chest == null:
++        return
++    var heavy := ModularArmor.HWT_SHOULDER_BIND["Shoulder_R"] as Vector3
++    var usual := ModularArmor.SHOULDER_BIND["Shoulder_R"] as Vector3
++    if arms == ModularArmor.HWT and torso != ModularArmor.HWT and ModularArmor.is_modular(torso):
++        var to := usual + (HWT_ARMS_ON.get(torso, HWT_ARMS_ON[""]) as Vector3)
++        _s04_shoulder_shift(chest, to.x - heavy.x, to.y - heavy.y, to.z - heavy.z)
++    elif torso == ModularArmor.HWT and arms != ModularArmor.HWT and ModularArmor.is_modular(arms):
++        var at := heavy + (HWT_TORSO_WITH.get(arms, HWT_TORSO_WITH[""]) as Vector3)
++        var own := (ModularArmor.S04_SHOULDER_BIND["Shoulder_R"] as Vector3) if arms == ModularArmor.S04 else usual
++        if arms != ModularArmor.S04:
++            _s04_shoulder_shift(chest, at.x - own.x, at.y - own.y, at.z - own.z)
++    var pack := current_for("booster")
++    var rear := (bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack)) as Node3D
++    if rear != null:
++        if torso == ModularArmor.HWT and pack != ModularArmor.HWT:
++            attachment_runtime.translate_local(rear, HWT_BACK.get(pack, HWT_BACK[""]))
++        elif pack == ModularArmor.HWT and torso != ModularArmor.HWT:
++            attachment_runtime.translate_local(rear, HWT_PODS_ON.get(torso, HWT_PODS_ON[""]))
++    var spine := rig.get_node_or_null("Waist/Torso") as Node3D
++    var legs := current_for("legs")
++    if spine != null and (legs == ModularArmor.HWT) != (torso == ModularArmor.HWT):
++        attachment_runtime.translate_local(spine, HWT_LEGS_UNDER.get(torso, HWT_LEGS_UNDER[""]) if legs == ModularArmor.HWT else HWT_TORSO_OVER)
++    var neck := chest.get_node_or_null("Neck") as Node3D
++    var head := current_for("head")
++    if neck != null and (head == ModularArmor.HWT) != (torso == ModularArmor.HWT):
++        attachment_runtime.translate_local(neck, HWT_HEAD_ON if head == ModularArmor.HWT else HWT_NECK_FOR.get(head, HWT_NECK_FOR[""]))
++
++
++const HWT_ARMS_ON := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "NEON": Vector3(-0.097, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0)}
++const HWT_TORSO_WITH := {"": Vector3(0.0, 0.0, 0.0)}
++const HWT_BACK := {"": Vector3(0.0, 0.15, 0.36)}
++const HWT_PODS_ON := {"": Vector3(0.0, 0.0, 0.0)}
++const HWT_LEGS_UNDER := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(0.0, -0.011, 0.0), "D02": Vector3(0.0, -0.011, 0.0), "NEON": Vector3(0.0, -0.041, 0.0), "S13": Vector3(0.0, -0.024, 0.0)}
++const HWT_TORSO_OVER := Vector3(0.0, 0.0, 0.0)
++const HWT_HEAD_ON := Vector3(0.0, 0.0, 0.0)
++const HWT_NECK_FOR := {"": Vector3(0.0, 0.0, 0.0), "S04": Vector3(0.0, 0.05, 0.0)}
++
++
+ func _s04_shoulder_shift(chest: Node3D, dx: float, dy: float, dz: float) -> void:
+     for side in ["L", "R"]:
+         var joint := chest.get_node_or_null("Shoulder_" + side) as Node3D
+@@ -735,6 +779,8 @@ func _fit_modular_weapons() -> void:
+             grip_target = Vector3(0.112, -0.068, 0.0)
+         if arms == ModularArmor.FIN:
+             grip_target = ModularArmor.FIN_GRIP
++        if arms == ModularArmor.HWT:
++            grip_target = ModularArmor.HWT_GRIP
+         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
+             grip_target = Vector3(0.139, -0.002, -0.009)
+         if arms == NeonArmor.SET and current_for("weapon_r") != "K":
+@@ -850,13 +896,15 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
+     # the modular family. Rebind when entering or leaving that arm set.
+     var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
+         set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
+-        set_id == ModularArmor.S04 or current_for("arms") == ModularArmor.S04)
++        set_id in ModularArmor.DEDICATED or current_for("arms") in ModularArmor.DEDICATED)
+     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
+-        set_id == ModularArmor.S04 or current_for(slot) == ModularArmor.S04)
++        set_id in ModularArmor.DEDICATED or current_for(slot) in ModularArmor.DEDICATED)
++    # 重装は頭と胴にも専用の骨の位置がある。
++    var heavy_change := current_for(slot) != set_id and ModularArmor.HWT in [current_for(slot), set_id]
+     var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
+     var neon_mount_change := neon_change and (slot == "arms" or (
+         slot == "torso" and current_for("arms") == NeonArmor.SET))
+-    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or neon_change or
++    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or neon_change or heavy_change or
+             ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id)):
+         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
+     var previous_modular_mount := _uses_modular_shoulder_mount()
+@@ -892,7 +940,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
+ 
+ 
+ func _uses_modular_shoulder_mount() -> bool:
+-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET] or HandRules.is_weapon_arm(selected) or (
++    return current_for("arms") in [ModularArmor.S04, ModularArmor.HWT, NeonArmor.SET] or HandRules.is_weapon_arm(selected) or (
+         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
+ 
+ 
+@@ -1023,9 +1071,9 @@ func _cache_bind_foot_geometry() -> void:
+     for set_key in available.keys():
+         var set_id: String = str(set_key)
+         var fitted := ModularArmor.is_modular(set_id)
+-        var s04 := set_id == ModularArmor.S04
++        var s04 := set_id in ModularArmor.DEDICATED
+         var neon := set_id == NeonArmor.SET
+-        if fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
++        if fitted != using_modular_legs or previous_s04 != s04 or s04 or previous_neon != neon:
+             rig.call("apply_armor_bind", "legs", fitted, set_id)
+             previous_s04 = s04
+             previous_neon = neon
+@@ -1767,6 +1815,7 @@ func _install_modular_armor() -> void:
+     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
+     _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
+     _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
++    _install_modular_exhaust(ModularArmor.HWT, Vector3(0.0, 0.05, 0.35))
+     if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
+         # Twin engine centers measured at the R4 rear nozzle mouths.
+         _install_modular_exhaust(ModularArmor.S13, Vector3(0.209, 0.048, 0.224))
+diff --git a/scripts/sera_modular_armor.gd b/scripts/sera_modular_armor.gd
+index 2210019..e89d7c4 100644
+--- a/scripts/sera_modular_armor.gd
++++ b/scripts/sera_modular_armor.gd
+@@ -8,6 +8,40 @@ const S04 := "S04"
+ const S01 := "S01"
+ const S13 := "S13"
+ const FIN := "FIN"
++const HWT := "HWT"
++## 重装ホワイト(身長2.5m)。S04と同じく、装備枠ごとに専用の骨の位置を持つ。
++## 膝と肘の骨は標準の比率の位置に置き、実際の2軸は sera_split_joints.gd の near / far に書く。
++const HWT_HEAD_BIND := {
++    "Head": Vector3(0.0, 0.09542, -0.057252),
++}
++const HWT_TORSO_BIND := {
++    "Torso": Vector3(0.0, 0.124046, 0.0),
++    "Chest": Vector3(0.0, 0.219466, 0.009542),
++    "Neck": Vector3(0.0, 0.381679, -0.124046),
++}
++const HWT_ARM_BIND := {
++    "Forearm_L": Vector3(-0.381666, 0.0, 0.0),
++    "Forearm_R": Vector3(0.381666, 0.0, 0.0),
++    "Hand_L": Vector3(-0.420337, 0.0, 0.0),
++    "Hand_R": Vector3(0.420337, 0.0, 0.0),
++}
++const HWT_LEG_BIND := {
++    "Waist": Vector3(0.0, 1.426527, -0.076336),
++    "Thigh_L": Vector3(-0.309015, 0.000899, -0.047488),
++    "Thigh_R": Vector3(0.309015, 0.000899, -0.047488),
++    "LowerLeg_L": Vector3(-0.031996, -0.346851, 0.069414),
++    "LowerLeg_R": Vector3(0.031996, -0.346851, 0.069414),
++    "Foot_L": Vector3(-0.074066, -0.808628, 0.092577),
++    "Foot_R": Vector3(0.074066, -0.808628, 0.092577),
++}
++const HWT_SHOULDER_BIND := {
++    "Shoulder_L": Vector3(-0.381679, 0.324427, 0.066794),
++    "Shoulder_R": Vector3(0.381679, 0.324427, 0.066794),
++    "UpperArm_L": Vector3(-0.178912, -0.04771, 0.019084),
++    "UpperArm_R": Vector3(0.178912, -0.04771, 0.019084),
++}
++const HWT_GRIP := Vector3(0.1631, -0.0662, 0.0207)
++const DEDICATED := [S04, HWT]
+ const ARIA_HEAD_PITCH_DEG := -10.0
+ const S04_ARM_BIND := {
+     "Forearm_L": Vector3(-0.26558488, 0, 0),
+@@ -41,11 +75,13 @@ const SOURCES := {
+     S01: "res://models/modular/s01_fit26.glb",
+     S13: "res://models/modular/s13_r4.glb",
+     FIN: "res://models/modular/fin_r13.glb",
++    HWT: "res://models/modular/heavy_white_r17.glb",
+ }
+ const REQUIRED := {
+     S01: ["head", "torso", "arms", "legs", "booster"],
+     S13: ["head", "torso", "arms", "legs", "booster"],
+     FIN: ["head", "torso", "arms", "legs", "booster"],
++    HWT: ["head", "torso", "arms", "legs"],
+     NeonArmor.SET: ["head", "torso", "arms", "legs"],
+     S04: ["head", "torso", "arms", "legs"],
+     "WHT": ["head", "torso", "arms", "legs"],
+@@ -130,7 +166,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
+ static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
+     # The covers sit over the common pivot, but the inherited legacy yaw
+     # swings their rear edges into the backpack. Follow lift and roll only.
+-    if arms in [S04, NeonArmor.SET]:
++    if arms in [S04, HWT, NeonArmor.SET]:
+         return
+     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
+     var clearance := 0.036 if wide_collar else 0.020
+@@ -191,7 +227,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
+             return []
+         # R10 exports an explicit black emissiveFactor. Godot imports that
+         # as emission ON, excluding solid armor from cel shading and ID depth.
+-        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN] and material.emission_enabled and (
++        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, HWT] and material.emission_enabled and (
+                 material.emission == Color.BLACK and material.emission_texture == null):
+             if not solid_materials.has(material):
+                 var solid := material.duplicate() as StandardMaterial3D
+@@ -217,7 +253,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
+             bones[String(candidate.name)] = candidate
+     var aria_installed := false
+     for set_id: String in SOURCES:
+-        if set_id in [NeonArmor.SET, S13, S01, FIN] and bool(rig.get_meta("sera_screening_only", false)):
++        if set_id in [NeonArmor.SET, S13, S01, FIN, HWT] and bool(rig.get_meta("sera_screening_only", false)):
+             continue # The film pins separate, damaged cast assets.
+         # A finished cut pins its fitted hand geometry separately from the
+         # current player part. Keep gameplay's cached resources independent.
+@@ -257,7 +293,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
+             piece.material_override = part["material"]
+             if set_id == NeonArmor.SET:
+                 NeonArmor.tag_panel(piece, part["label"], part["material"])
+-            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN] and (part["material"] as StandardMaterial3D).emission_enabled:
++            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, HWT] and (part["material"] as StandardMaterial3D).emission_enabled:
+                 # The luminous optics still hide outlines of objects behind them.
+                 piece.set_meta("sera_outline_occluder_only", true)
+                 piece.set_meta("sera_outline_emissive_protect", true)
+diff --git a/scripts/sera_nexus_exhibit_pose.gd b/scripts/sera_nexus_exhibit_pose.gd
+index 46f7e43..3f56a5b 100644
+--- a/scripts/sera_nexus_exhibit_pose.gd
++++ b/scripts/sera_nexus_exhibit_pose.gd
+@@ -106,6 +106,17 @@ const LEGS := {
+         "stand_offset_y": 0.099300947,
+         "rotations": WHT_R07_LEG_ROTATIONS,
+     },
++    "HWT": {
++        "stand_offset_y": 0.000000000,
++        "rotations": {
++            "Thigh_L": Quaternion(-0.086353017, 0.005144541, -0.019842642, 0.996053693),
++            "LowerLeg_L": Quaternion(-0.155289584, 0.000000000, 0.000000000, 0.987868992),
++            "Foot_L": Quaternion(0.089317819, 0.001656843, 0.018472651, 0.995830479),
++            "Thigh_R": Quaternion(-0.086353351, -0.005144566, 0.019842687, 0.996053663),
++            "LowerLeg_R": Quaternion(-0.155288962, -0.000000000, 0.000000000, 0.987869090),
++            "Foot_R": Quaternion(0.089317532, -0.001656841, -0.018472692, 0.995830504),
++        },
++    },
+     "FIN": {
+         "stand_offset_y": 0.099784144,
+         "rotations": WHT_R07_LEG_ROTATIONS,
+diff --git a/scripts/sera_prototype_catalog.gd b/scripts/sera_prototype_catalog.gd
+index 139a717..8adedb4 100644
+--- a/scripts/sera_prototype_catalog.gd
++++ b/scripts/sera_prototype_catalog.gd
+@@ -5,7 +5,7 @@ extends RefCounted
+ ## The manufacturing letters are mesh reference keys, never equipment sets.
+ ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
+ ## obsolete image-only prototype records have been replaced by real parts.
+-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
++const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
+ # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
+ const OWNED_ONLY := ["B07"]
+ const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
+@@ -241,6 +241,18 @@ const PROTOTYPES = {
+     "B11": {"name": "フィン ブースター", "slot": "booster",
+         "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
+         "description": "左右の噴射パックと、背中に立つ一枚の尾翼。"},
++    "H16": {"name": "重装ホワイト 頭部", "slot": "head",
++        "rig_set": "HWT", "source_model": "models/modular/heavy_white_r17.glb",
++        "description": "大きな襟に沈む小型の頭部。"},
++    "T14": {"name": "重装ホワイト 胴部", "slot": "torso",
++        "rig_set": "HWT", "source_model": "models/modular/heavy_white_r17.glb",
++        "description": "肩に通気ポッドを載せた大型の胴。腹部は二段で曲がる。"},
++    "A14": {"name": "重装ホワイト 腕部", "slot": "arms",
++        "rig_set": "HWT", "source_model": "models/modular/heavy_white_r17.glb",
++        "description": "太い前腕と厚い肩装甲。肘は二重関節。"},
++    "L15": {"name": "重装ホワイト 脚部", "slot": "legs",
++        "rig_set": "HWT", "source_model": "models/modular/heavy_white_r17.glb",
++        "description": "大型の膝装甲を持つ脚。膝は二重関節。"},
+     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
+         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
+         "proxy_blueprint": "H05", "description": "固有装備の経済検証用。グレイブの外観・性能を仮使用。"},
+diff --git a/scripts/sera_r176_run.gd b/scripts/sera_r176_run.gd
+index 2d990b4..577cf92 100644
+--- a/scripts/sera_r176_run.gd
++++ b/scripts/sera_r176_run.gd
+@@ -22,7 +22,7 @@ const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0,
+ const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
+ # R07 shares the straight-leg modular link lengths and WHT sole contact
+ # plane. The live solver still samples the equipped R07 sole geometry.
+-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1}
++const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "HWT": 1}
+ static var data := PackedByteArray()
+ var active := false
+ var leg_offset := -1
+diff --git a/scripts/sera_rig.gd b/scripts/sera_rig.gd
+index 3ba23ba..9e60392 100644
+--- a/scripts/sera_rig.gd
++++ b/scripts/sera_rig.gd
+@@ -918,6 +918,12 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
+             fitted = ModularArmor.S04_ARM_BIND
+         elif slot == "legs":
+             fitted = ModularArmor.S04_LEG_BIND
++    if set_id == ModularArmor.HWT:
++        match slot:
++            "head": fitted = ModularArmor.HWT_HEAD_BIND
++            "torso": fitted = ModularArmor.HWT_TORSO_BIND
++            "arms": fitted = ModularArmor.HWT_ARM_BIND
++            "legs": fitted = ModularArmor.HWT_LEG_BIND
+     if slot == "arms":
+         _vespa_run.reset()
+         _vespa_upper.clear()
+@@ -943,6 +949,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
+         else ModularArmor.SHOULDER_BIND)
+     if arms == ModularArmor.S04:
+         mount = ModularArmor.S04_SHOULDER_BIND
++    if arms == ModularArmor.HWT:
++        mount = ModularArmor.HWT_SHOULDER_BIND
+     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
+         mount = NeonProfile.SHOULDER_BIND
+     _set_equipment_bind_positions(mount, fitted)
+@@ -3881,7 +3889,7 @@ func _process(delta: float) -> void:
+         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
+         if is_finite(low):
+             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
+-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET] or _mixed_fitted_plant():
++    elif get_equipment_selection("legs") in [ModularArmor.S04, ModularArmor.HWT, NeonProfile.SET] or _mixed_fitted_plant():
+         _ground_fitted_action()
+     _settle_combo_recovery()
+     # C-leg's alternate heel touches a few millimetres earlier than the
+@@ -4878,6 +4886,13 @@ func _mixed_fitted_plant() -> bool:
+ # the visible rig only, after all equipment overlays and before the next
+ # restore_grounding_baseline. Never lower a jumping player to the floor.
+ func _ground_fitted_action() -> void:
++    if get_equipment_selection("legs") == ModularArmor.HWT and current_clip in RUN_CLIPS:
++        # 重装の靴は標準より大きく、つま先が先に床へ届く。床へ入った分だけ見た目の機体を持ち上げる。
++        var boots: Dictionary = equipment_handler.call("get_active_foot_heights")
++        var wearer_node := get_parent_node_3d()
++        if boots.has("L") and boots.has("R") and wearer_node != null and absf(wearer_node.global_position.y) < 0.05:
++            position.y += maxf(0.0, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - position.y - minf(boots.L, boots.R))
++        return
+     if current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or current_clip in ["NEXUS_pose", "NEXUSpose"]:
+         return
+     var owner_node := get_parent_node_3d()
+diff --git a/scripts/sera_split_joints.gd b/scripts/sera_split_joints.gd
+index bb80883..d179aac 100644
+--- a/scripts/sera_split_joints.gd
++++ b/scripts/sera_split_joints.gd
+@@ -43,6 +43,17 @@ const PROFILES := {
+             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
+             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
+     },
++    # 重装ホワイト R17。2軸の間隔は膝222mm・肘119mm。前後の腰板と肩装甲も追従する。
++    "HWT": {
++        "elbow": {"near": Vector3(-0.028639, 0.0, 0.0), "far": Vector3(-0.147914, 0.0, 0.0), "share": HALF},
++        "knee": {"near": Vector3(-0.004289, -0.048444, -0.013996), "far": Vector3(-0.02435, -0.266997, 0.016643), "share": HALF},
++        "elbow_armor": {"near": Vector3(0.182251, 0.202063, -0.072905), "share": [0.75], "slack": 0.55},
++        "stance": {"rise": 0.5},
++        "front_plate": {"near": Vector3(0.0, 0.028626, -0.343511), "share": [0.75]},
++        "rear_plate": {"near": Vector3(-0.309015, 0.000899, -0.047488), "share": [1.0, 0.5]},
++        "pauldron": {"share": [0.55]},
++        "abdomen": {"pivots": [Vector3(0.0, 0.124046, 0.0), Vector3(0.0, 0.23855, 0.004771), Vector3(0.0, 0.343511, 0.009542)], "stages": [[0.5, 0.0], [0.5, 0.0], [0.0, 1.0]]},
++    },
+ }
+ ## A03(F1)は専用の実関節を持つ。可動限界 80°+64° に比例して配分する。
+ const F1_ELBOW: Array[float] = [80.0 / 144.0, 64.0 / 144.0]
+@@ -269,6 +280,17 @@ static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
+             plate.position = profile["hip_armor"]["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
+             (bones["Waist"] as Node3D).add_child(plate)
+             result[HIP_ARMOR_LINK + side] = plate
++    for extra: Array in [["front_plate", "FrontSkirt", ""], ["rear_plate", "RearSkirt_", "LR"], ["pauldron", "Pauldron_", "LR"]]:
++        if not profile.has(extra[0]):
++            continue
++        for side: String in (["L", "R"] if extra[2] == "LR" else [""]):
++            var carrier: Node3D = bones["Waist"] if extra[0] != "pauldron" else bones["Shoulder_" + side]
++            var plate := Node3D.new()
++            plate.name = "SPLIT_%s_%s%s" % [set_id, extra[1], side]
++            plate.position = (profile[extra[0]]["near"] * Vector3(-1.0 if side == "R" else 1.0, 1.0, 1.0)
++                if profile[extra[0]].has("near") else (bones["UpperArm_" + side] as Node3D).position)
++            carrier.add_child(plate)
++            result[extra[1] + side] = plate
+     for kind: String in _limbs(profile):
+         var limb: Dictionary = _limbs(profile)[kind]
+         for side in ["L", "R"]:
+@@ -347,6 +369,9 @@ func apply() -> void:
+     var torso := String(equipment.call("current_for", "torso"))
+     if PROFILES.has(torso) and PROFILES[torso].has("abdomen"):
+         _bend_abdomen(torso, PROFILES[torso]["abdomen"])
++    var lower := String(equipment.call("current_for", "legs"))
++    if PROFILES.has(lower) and PROFILES[lower].has("stance"):
++        _rise(float(PROFILES[lower]["stance"]["rise"]))
+     for kind: String in LIMBS:
+         var limb: Dictionary = LIMBS[kind]
+         var set_id := String(equipment.call("current_for", limb["slot"]))
+@@ -360,6 +385,11 @@ func apply() -> void:
+     var legs := String(equipment.call("current_for", "legs"))
+     if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
+         _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])
++    if PROFILES.has(legs) and PROFILES[legs].has("front_plate"):
++        _follow_thighs(legs, PROFILES[legs])
++    var arms := String(equipment.call("current_for", "arms"))
++    if PROFILES.has(arms) and PROFILES[arms].has("pauldron"):
++        _follow_upper_arms(arms, PROFILES[arms]["pauldron"])
+     for kind: String in FOLLOWERS:
+         var limb: Dictionary = FOLLOWERS[kind]
+         var set_id := String(equipment.call("current_for", limb["slot"]))
+@@ -385,10 +415,43 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
+         plate.quaternion = Quaternion(Vector3.RIGHT, lift * float(spec["share"][0]))
+ 
+ 
++## 前の腰板は、より前へ上げた腿に追従する。後ろの腰板は左右それぞれの腿に、後ろへは等しく、前へは半分だけ。
++func _follow_thighs(set_id: String, profile: Dictionary) -> void:
++    var waist: Node3D = _nodes["Waist"]
++    var front := 0.0
++    for side in ["L", "R"]:
++        var down := (_nodes["Thigh_" + side] as Node3D).quaternion * Vector3.DOWN
++        var lift := clampf(atan2(-down.z, maxf(-down.y, -0.35)), -HIP_ARMOR_LIMIT, HIP_ARMOR_LIMIT)
++        front = maxf(front, lift)
++        var rear := waist.get_node_or_null("SPLIT_%s_RearSkirt_%s" % [set_id, side]) as Node3D
++        if rear != null:
++            rear.quaternion = Quaternion(Vector3.RIGHT, lift * float(profile["rear_plate"]["share"][1 if lift > 0.0 else 0]))
++    var plate := waist.get_node_or_null("SPLIT_%s_FrontSkirt" % set_id) as Node3D
++    if plate != null:
++        plate.quaternion = Quaternion(Vector3.RIGHT, front * float(profile["front_plate"]["share"][0]))
++
++
++## 肩装甲は上腕の振りの一定割合だけ回る。上腕の長軸ひねりには追従しない。
++func _follow_upper_arms(set_id: String, spec: Dictionary) -> void:
++    for side in ["L", "R"]:
++        var shoulder: Node3D = _nodes["Shoulder_" + side]
++        var upper: Node3D = _nodes["UpperArm_" + side]
++        var plate := shoulder.get_node_or_null("SPLIT_%s_Pauldron_%s" % [set_id, side]) as Node3D
++        if plate == null:
++            continue
++        var axis := Vector3.LEFT if side == "L" else Vector3.RIGHT
++        var bend := split_twist(source(upper).basis.get_rotation_quaternion(), axis)[0]
++        plate.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(bend, float(spec["share"][0]))), upper.position)
++
++
+ func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:
+     var bone: Node3D = _nodes[limb["bone"] + side]
+     var near: Vector3 = spec["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
+     var bend := split_twist(bone.quaternion, (_nodes[limb["end"] + side] as Node3D).position.normalized())[0]
++    if spec.has("slack"):
++        # 浅い曲げでは動かさず、装甲が当たり始める角度を超えた分だけ追従する。
++        var total := 2.0 * acos(clampf(absf(bend.w), 0.0, 1.0))
++        bend = Quaternion.IDENTITY.slerp(bend, clampf((total - float(spec["slack"])) / maxf(total, 0.001), 0.0, 1.0))
+     link.transform = distribute(source(bone).origin, near, near, spec["share"][0], bend, Quaternion.IDENTITY)[0]
+     if spec.has("tuck"):
+         # 向きの配分は変えず、曲げた分だけ膝へ引き込む。90度で全量。
+@@ -416,6 +479,49 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
+         at + turn * (torso.position + chest.position - last))
+ 
+ 
++## 重い機体の構え。足の位置と向きはそのまま、腰だけを上げて膝と足首の曲げを浅くする。
++## rise は、脚が伸びきるまでの余りのうち使う割合。伸びの大きい方の脚に合わせる。
++func _rise(rise: float) -> void:
++    var waist: Node3D = _nodes["Waist"]
++    var up: Vector3 = (waist.basis.orthonormalized().inverse() * Vector3.UP).normalized()
++    var lift := INF
++    var legs := []
++    for side in ["L", "R"]:
++        var thigh: Node3D = _nodes["Thigh_" + side]
++        var shin: Node3D = _nodes["LowerLeg_" + side]
++        var foot: Node3D = _nodes["Foot_" + side]
++        var full := (shin.position + foot.position).length()
++        var to := thigh.quaternion * (shin.transform * foot.position)
++        var goal := minf(lerpf(to.length(), full, rise), full * 0.992)
++        var along := to.dot(up)
++        var room := sqrt(maxf(along * along - to.length_squared() + goal * goal, 0.0)) + along
++        lift = minf(lift, maxf(room, 0.0))
++        legs.append([thigh, shin, foot, to])
++    if lift < 0.0005 or not is_finite(lift):
++        return
++    _source[waist] = waist.transform
++    waist.position += waist.basis.orthonormalized() * up * lift
++    for leg: Array in legs:
++        var thigh: Node3D = leg[0]
++        var shin: Node3D = leg[1]
++        var foot: Node3D = leg[2]
++        var goal: Vector3 = leg[3] - up * lift
++        for node: Node3D in [thigh, shin, foot]:
++            _source[node] = node.transform
++        var sole := thigh.basis.orthonormalized() * shin.basis.orthonormalized() * foot.basis.orthonormalized()
++        var low := 0.0
++        var high := 2.0 * atan2(absf(shin.quaternion.x), absf(shin.quaternion.w))
++        for step in 18:
++            var middle := (low + high) * 0.5
++            if (shin.position + Quaternion(Vector3.RIGHT, -middle) * foot.position).length_squared() > goal.length_squared():
++                low = middle
++            else:
++                high = middle
++        shin.quaternion = Quaternion(Vector3.RIGHT, -(low + high) * 0.5)
++        thigh.quaternion = swing_to(thigh.quaternion, shin.transform * foot.position, goal, shin.position.normalized())
++        foot.quaternion = ((thigh.basis.orthonormalized() * shin.basis.orthonormalized()).inverse() * sole).get_rotation_quaternion()
++
++
+ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_end: bool) -> void:
+     var root: Node3D = _nodes[limb["root"] + side]
+     var bone: Node3D = _nodes[limb["bone"] + side]
+@@ -437,7 +543,8 @@ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_
+         link.transform = Transform3D(Basis.IDENTITY, bind)
+         return
+     for node: Node3D in [root, bone, end]:
+-        _source[node] = node.transform
++        if not _source.has(node):
++            _source[node] = node.transform
+     var hinge := normal.normalized()
+     var before := bone.transform * end.position
+     var pose := distribute(bind, near, far, share, bend, parts[1])
+diff --git a/scripts/sera_wr05.gd b/scripts/sera_wr05.gd
+index 84e40a9..2d1afed 100644
+--- a/scripts/sera_wr05.gd
++++ b/scripts/sera_wr05.gd
+@@ -220,6 +220,7 @@ func mount(arms: String) -> void:
+         "S01": grip = Vector3(0.112, -0.068, 0.0)
+         "S13": grip = Vector3(0.143, -0.045, 0.0)
+         "FIN": grip = Vector3(0.088, -0.047, 0.0)
++        "HWT": grip = Vector3(0.1631, -0.0662, 0.0207)
+         "C": grip = Vector3(0.125, -0.041, -0.015)
+         "A", "B": grip = Vector3(0.12969, 0.0, -0.065)
+         _: grip = RIGHT
