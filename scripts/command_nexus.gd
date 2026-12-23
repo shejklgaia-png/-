@@ -409,6 +409,7 @@ const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
+    {"name": "バイクマン  /  BIKEMAN", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
