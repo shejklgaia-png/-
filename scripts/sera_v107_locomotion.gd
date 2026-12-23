@@ -3,6 +3,12 @@ extends RefCounted
 const Bank = preload("res://assets/sera_v116_motion_data.gd")
 const Run176 = preload("res://scripts/sera_r176_run.gd")
 var run176 := Run176.new()
+## 脚パーツごとの調整(sera_part_tuning.gd)。なければ、どの倍率も 1。
+var tuning: RefCounted = null
+
+func _tuned(motion: String, key: String) -> float:
+    return 1.0 if tuning == null else float(tuning.call("ratio", motion, key))
+
 const FRAME_BYTES: int = 158
 const FLOOR_OFFSET: float = -0.03556323
 var data: PackedByteArray = Marshalls.base64_to_raw(Bank.DATA)
@@ -257,6 +263,8 @@ func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: boo
                 action_brake_goal = end_frame*_foot_local(rig, action_lead, 0.0, 0.0, true)
                 var forward_offset: float = (action_brake_goal.origin-action_end).dot(action_direction)
                 action_brake_goal.origin += action_direction*((0.27 if front_low else 0.34)-forward_offset)
+                if tuning != null:
+                    action_brake_goal.origin += action_direction*float(tuning.call("amount", "stop", "reach"))*0.001
                 # Use the actual floor and scale the step to the remaining travel.
                 if brake_ankle_y.size() == 2:
                     action_brake_goal.origin.y = brake_ankle_y[action_lead]
@@ -274,7 +282,7 @@ func prepare_transition(rig: Node3D, wanted: Vector3, is_run: bool, is_wait: boo
 func advance_transition(delta: float) -> void:
     if transition != 0:
         transition_time = minf(START_SECONDS if transition == 1 else STOP_SECONDS,
-            transition_time+maxf(0.0, delta))
+            transition_time+maxf(0.0, delta)/_tuned("start" if transition == 1 else "stop", "time"))
 
 func start_phase() -> float:
     return fposmod(action_match-(START_SECONDS-transition_time)*1.875, 1.0)
@@ -443,10 +451,11 @@ func apply_transition(rig: Node3D) -> void:
     var depth := 0.125 if starting else 0.095
     if has_standard_start_contact() or has_standard_brake_contact():
         depth = 0.085 if starting else 0.052
-    waist.position.y -= depth*load
+    var action_key := "start" if starting else "stop"
+    waist.position.y -= depth*load*_tuned(action_key, "sink")
     var tilt_axis: Vector3 = Vector3.UP.cross(local_dir)
     if tilt_axis.length_squared() > 0.0001:
-        waist.quaternion = (Quaternion(tilt_axis.normalized(), (0.10 if starting else -0.12)*load)*waist.quaternion).normalized()
+        waist.quaternion = (Quaternion(tilt_axis.normalized(), (0.10 if starting else -0.12)*load*_tuned(action_key, "tilt"))*waist.quaternion).normalized()
     var k: int = action_lead
     var o: int = 1-k
     var targets: Array[Transform3D] = []
@@ -466,8 +475,8 @@ func apply_transition(rig: Node3D) -> void:
                     goal[i].origin = run176.support(i,goal[i].origin,goal[i].origin.y-floor_targets[i],
                         rig.global_position,velocity,0.0)
             # Zero vertical speed at the held-foot / swing boundary.
-            targets[k] = _brake_step_target(action_feet[k],goal[k],(t-START_LEAD_BEGIN)/(START_LEAD_END-START_LEAD_BEGIN),0.075)
-            targets[o] = _brake_step_target(action_feet[o],goal[o],(t-START_TOE_OFF)/(START_OTHER_END-START_TOE_OFF),0.06)
+            targets[k] = _brake_step_target(action_feet[k],goal[k],(t-START_LEAD_BEGIN)/(START_LEAD_END-START_LEAD_BEGIN),0.075*_tuned("start", "lift"))
+            targets[o] = _brake_step_target(action_feet[o],goal[o],(t-START_TOE_OFF)/(START_OTHER_END-START_TOE_OFF),0.06*_tuned("start", "lift"))
         else:
             targets[k] = _step_target(action_feet[k], goal[k], (t-0.025)/0.235, 0.075)
             targets[o] = _step_target(action_feet[o], goal[o], (t-START_TOE_OFF)/(0.29-START_TOE_OFF), 0.06)
@@ -484,11 +493,11 @@ func apply_transition(rig: Node3D) -> void:
             # supported other foot settles to its true sole height smoothly.
             initial_other.origin.y = lerpf(initial_other.origin.y,brake_ankle_y[o],
                 brake_initial_contact[o]*_s5(t/maxf(0.001,other_start)))
-            targets[k] = _brake_step_target(action_feet[k],ahead,t/action_reach,action_lift) if t < action_reach else \
-                _brake_step_target(ahead,goal[k],(t-BRAKE_OTHER_PLANT)/(BRAKE_RETURN_END-BRAKE_OTHER_PLANT),0.07)
+            targets[k] = _brake_step_target(action_feet[k],ahead,t/action_reach,action_lift*_tuned("stop", "lift")) if t < action_reach else \
+                _brake_step_target(ahead,goal[k],(t-BRAKE_OTHER_PLANT)/(BRAKE_RETURN_END-BRAKE_OTHER_PLANT),0.07*_tuned("stop", "lift"))
             var other_u := clampf((t-other_start)/(BRAKE_OTHER_PLANT-other_start),0.0,1.0)
             var other_gap := maxf(0.0, initial_other.origin.y-brake_ankle_y[o])
-            targets[o] = _brake_step_target(initial_other,goal[o],other_u,0.075*(1.0-smoothstep(0.04,0.18,other_gap)))
+            targets[o] = _brake_step_target(initial_other,goal[o],other_u,0.075*_tuned("stop", "lift")*(1.0-smoothstep(0.04,0.18,other_gap)))
             # Collect an already airborne foot continuously. Do not hold
             # the entire rear lift until the middle of the second step.
             if other_gap > 0.04:
@@ -695,6 +704,7 @@ func _plan_step() -> void:
     stage_yaw = heading
 
 func _advance_turn(dt: float, target: float) -> void:
+    dt /= _tuned("turn", "time")
     timer += dt
     rise_clock += dt
     plan_timer += dt
@@ -717,7 +727,7 @@ func _advance_turn(dt: float, target: float) -> void:
     var toe_alpha: float = _ease((u - 0.08) / 0.62)
     foot_pose.basis = foot_start[swing].basis.slerp(foot_goal[swing].basis, toe_alpha)
     var arc := sin(PI*u)
-    foot_pose.origin.y += 0.075 * (arc*arc if run176.leg_offset >= 0 else arc)
+    foot_pose.origin.y += 0.075 * _tuned("turn", "lift") * (arc*arc if run176.leg_offset >= 0 else arc)
     current_feet[swing] = foot_pose
     var goal_heading: float = lerpf(base_yaw, goal_yaw, 0.68) if turn_stage == 1 else goal_yaw
     heading = lerpf(stage_yaw, goal_heading, alpha)
@@ -756,8 +766,9 @@ func present(rig: Node3D, delta: float, is_run: bool, target_yaw: float) -> void
         turn_stage = 0
         over = 0.0
         var limit: float = 1.6 if velocity.length() < 1.4 else 3.2
+        var quick := _tuned("run", "turn")
         if transition != 2:
-            heading += clampf(err*7.0, -limit, limit)*dt
+            heading += clampf(err*7.0*quick, -limit*quick, limit*quick)*dt
     elif chain.size() == 6:
         if turn_stage == 0 and not requested and float(rig.get("blending_for")) >= float(rig.get("blend_duration")):
             over = over+dt if absf(err) > deg_to_rad(55.0) else 0.0

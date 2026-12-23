@@ -18,6 +18,7 @@ func install_heavy_sword(register: Callable) -> void:
 func present_heavy_exhibit() -> void:
     if _heavy_equipped():
         heavy_sword.exhibit(get_equipment_selection("arms"))
+        equipment_handler.part_tuning.bake_exhibit()
 
 func _heavy_equipped() -> bool:
     return is_instance_valid(heavy_sword.sword) and get_equipment_selection("weapon_r") == "GS"
@@ -1802,9 +1803,17 @@ func _capture_locomotion_pose() -> void:
             prior_scales[uid] = equipment_handler.call("attachment_source_scale",pivot)
         prior_offsets[uid] = source_position - bind_positions[uid]
 
+# パーツごとの調整は、姿勢を読む前に外す。調整が空なら何もしない。
+func _lift_part_tuning() -> void:
+    if equipment_handler != null and equipment_handler.part_tuning.applied():
+        equipment_handler.split_joints.restore()
+        equipment_handler.part_tuning.restore()
+        equipment_handler.part_tuning.lifted = true
+
 func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if wanted == current_clip or not animations.has(wanted):
         return
+    _lift_part_tuning()
     if wanted != JUMP_CLIP:
         wait_to_run_landing_active = false
     if current_clip in HeavySword.CLIPS:
@@ -2078,6 +2087,7 @@ func _blended_boost_pose(uid: String) -> Dictionary:
 func enable_v107_locomotion() -> void:
     v107 = V107Motion.new()
     v107.enabled = v107.valid()
+    v107.tuning = equipment_handler.part_tuning if equipment_handler != null else null
     v107_floor_y = position.y
     _ensure_bird_r71()
 
@@ -2108,7 +2118,10 @@ func _apply_adaptive_run_pose() -> void:
     var weight: float = clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
     var stride_delta: float = (RunSpeedPolicy.stride(run_gait_ratio) - 1.0) * weight
     var speed_delta: float = (run_gait_ratio - 1.0) * weight
-    if absf(stride_delta) < 0.001:
+    var bird_legs: bool = equipment_handler != null and str(equipment_handler.call("current_for", "legs")) == "C"
+    var front_stride: float = 1.0 if bird_legs else equipment_handler.part_tuning.ratio("run", "front")
+    var back_stride: float = 1.0 if bird_legs else equipment_handler.part_tuning.ratio("run", "back")
+    if absf(stride_delta) < 0.001 and front_stride == 1.0 and back_stride == 1.0:
         return
     var local_dir := Vector3(run_direction_smoothed.x, 0.0, -run_direction_smoothed.y)
     var direction: Vector3 = global_basis * local_dir
@@ -2142,6 +2155,9 @@ func _apply_adaptive_run_pose() -> void:
         var goal: Transform3D = foot.global_transform
         var along: float = (goal.origin - hip.global_position).dot(direction)
         goal.origin += direction * clampf(along * stride_delta, -0.22, 0.22)
+        # 前後の比は足の軌道ごとずらす。接地中の速さが変わらず、足が滑らない。
+        goal.origin += direction * clampf((along * ((front_stride + back_stride) * 0.5 - 1.0)
+            + (front_stride - back_stride) * 0.5 * equipment_handler.part_tuning.STRIDE_HALF) * weight, -0.25, 0.25)
         goals.append(goal)
     # Small visual-only pelvis response; preserve authored support/flight timing.
     var idle: Dictionary = _sample_step_clip_pose(WAIT_CLIP, RUN_ROOT_BONE_UUID, 0.0)
@@ -2467,8 +2483,9 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var outer:=NeonHighGait.blend(angle)
     var old_period:=V107Motion.Run176.cycle_length(angle)
     var new_period:=NeonRace.CYCLE
-    var cadence:=lerpf(RunSpeedPolicy.REFERENCE_SPEED/old_period,1.0/new_period,weight)*RunSpeedPolicy.cadence(run_gait_ratio)
-    var ratio:=v107.velocity.length()/maxf(0.001,RunSpeedPolicy.REFERENCE_SPEED*cadence*new_period)
+    var cadence: float=lerpf(RunSpeedPolicy.REFERENCE_SPEED/old_period,1.0/new_period,weight)*RunSpeedPolicy.cadence(run_gait_ratio)/equipment_handler.part_tuning.stride_mean()
+    var fore: float=(equipment_handler.part_tuning.ratio("run","front")-equipment_handler.part_tuning.ratio("run","back"))*0.5*equipment_handler.part_tuning.STRIDE_HALF
+    var ratio: float=v107.velocity.length()/maxf(0.001,RunSpeedPolicy.REFERENCE_SPEED*cadence*new_period)
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
@@ -2479,7 +2496,7 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
         feet[side]=foot
         var g := foot.global_transform
         var step := NeonHighGait.flight(phase,side,ratio,angle)
-        var mark := global_position+transverse*step.x-travel*step.z
+        var mark := global_position+transverse*step.x-travel*(step.z-fore)
         mark.y = floors[side]+step.y
         var legacy := g.origin
         legacy.y = v107.standard_stride_y(legacy.y,floors[side])
@@ -2799,6 +2816,7 @@ func _apply_native_r51_bird_lateral() -> void:
 # R46: use the equipment's current forward speed, not the portal's
 # absolute preview speed. Apply only to bird C's ordinary locomotion.
 func v107_move_velocity(wanted: Vector3, maximum: float, delta: float, boost_pose: bool) -> Vector3:
+    _lift_part_tuning()
     _ensure_bird_r71()
     if v107 != null and equipment_handler != null and not boost_pose \
             and not heavy_slide_run_enabled and str(equipment_handler.call("current_for","legs")) == "C" \
@@ -3184,11 +3202,12 @@ func _present_first_stride(delta: float) -> void:
         _first_stride.clear()
         return
     _first_stride.clock += maxf(delta, 0.0)
-    var elapsed: float = _first_stride.clock - V107Motion.START_TOE_OFF
+    var pace: float = equipment_handler.part_tuning.ratio("start", "time")
+    var elapsed: float = _first_stride.clock - V107Motion.START_TOE_OFF*pace
     # START rolls its phase in from before the chosen sample.
-    var ahead: float = maxf(0.0, V107Motion.START_SECONDS - float(_first_stride.clock))
+    var ahead: float = maxf(0.0, V107Motion.START_SECONDS*pace - float(_first_stride.clock))
     var phase: float = v107.action_match if ahead > 0.0 else clip_time
-    var left: float = ahead + fposmod(float(_first_stride.land) - phase, 1.0) / RUN_ANIMATION_SPEED
+    var left: float = ahead + fposmod(float(_first_stride.land) - phase, 1.0) / RUN_ANIMATION_SPEED * equipment_handler.part_tuning.stride_mean()
     if left > float(_first_stride.left) + 0.1:
         _first_stride.clear() # Landed; the steady run owns the foot again.
         return
@@ -4029,6 +4048,7 @@ func clip_finished(name: String) -> bool:
     return clip_time >= float(animations[name]["length"])
 
 func _process(delta: float) -> void:
+    _lift_part_tuning()
     if not loading_ok or training_ko_active:
         return
     if wait_to_run_landing_active and current_clip == JUMP_CLIP:
@@ -4059,6 +4079,8 @@ func _process(delta: float) -> void:
                     var gate := smoothstep(0.033,0.48,neon_race_elapsed)
                     playback_rate = lerpf(playback_rate,1.0/NeonRace.CYCLE,gate)
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
+            if _v107_run():
+                playback_rate /= equipment_handler.part_tuning.stride_mean()
         elif _v107_run():
             # START/STOP retain the authored transition behavior.
             playback_rate *= 0.65 + 0.35 * v107.speed_ratio
@@ -4372,6 +4394,7 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
+    equipment_handler.part_tuning.apply(delta)
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
@@ -4384,6 +4407,9 @@ func _process(delta: float) -> void:
         # _switch_clip captures that pose for a smooth 0.11s EXIT blend.
         wait_to_run_landing_active = false
         _switch_clip(RUN_CLIP, WAIT_RUN_EXIT_BLEND_SECONDS)
+    if equipment_handler.part_tuning.lifted:
+        equipment_handler.part_tuning.apply(0.0)
+        equipment_handler.split_joints.apply()
 
 # The standard RUN bank and START / STOP planner also write sword-arm
 # rotations. Restore the authored local chain after those writers and

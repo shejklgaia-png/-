@@ -34,6 +34,7 @@ const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
+const PartTuning = preload("res://scripts/sera_part_tuning.gd")
 var attachment_runtime := AttachmentRuntime.new()
 var modular_shield: Node3D
 var preview_attachment_owners: Variant = null
@@ -82,6 +83,8 @@ var selected: Dictionary = {}
 var r24_motion: R24Motion
 # 二重関節・多段腹部への総角度の配分。
 var split_joints := SplitJoints.new()
+## パーツごとの動きの調整。split_joints の内側に足すので、外す時は split_joints の後。
+var part_tuning := PartTuning.new()
 var r24_motion_active: bool = false
 var r24_size: float = 105.0
 var r24_neck: float = 120.0
@@ -254,6 +257,7 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
 
 func restore_r24_pose_offsets() -> void:
     split_joints.restore()
+    part_tuning.restore()
     combat_iris_seat_valid = false
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -398,6 +402,7 @@ func update_neon_hair_clearance(delta: float) -> void:
 
 func refresh_r24_motion(empty_hands: bool = false) -> void:
     split_joints.restore()
+    part_tuning.restore()
     var heavy := rig.get("heavy_sword") as RefCounted
     var want_wr05 := not empty_hands and current_for("weapon_r") == "GS" and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
     if not wr05_fingers.active_set.is_empty() and (not want_wr05 or wr05_fingers.active_set != current_for("arms")):
@@ -832,6 +837,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # 二重関節の配分を先に戻す。残したまま腕や脚の骨の長さを替えると、
     # 直後の restore() が前の機体の位置へ戻し、手足が離れて見える。
     split_joints.restore()
+    part_tuning.restore()
     attachment_runtime.restore()
     if preview_arm_adapter != null:
         preview_arm_adapter.call("restore_weapon_mounts")
@@ -1758,6 +1764,7 @@ func _install_bst_booster() -> void:
         (back_thruster_effects["C"] as Array).append(fx)
 
 func _install_modular_armor() -> void:
+    part_tuning.setup(rig, self)
     var aria_installed := ModularArmor.install(rig, _add_mesh)
     split_joints.setup(rig, self)
     if available.has(R07Fit.SET):
