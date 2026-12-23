@@ -1,0 +1,416 @@
+extends RefCounted
+## 膝・肘・腹部の「総合目標角度」を、機体ごとの関節構造に配分する。
+##
+## 動き・IK・判定が書き込む骨の回転は、関節1か所ぶんの総角度のまま変えない。
+## 姿勢がすべて決まった後に apply() が次のように振り分け、次の姿勢計算の前に
+## restore() が元へ戻す（装備のAP補正と同じ、累積しない可逆の補正）。
+##   単一関節  … 登録なし。骨の回転をそのまま使う。
+##   二重関節  … 中間リンクが share[0]、先の部品が残りを曲げる。合計は総角度。
+##   多段の腹部 … Torso・Chest の回転を段ごとの比率で割り振る。合計は胸の向き。
+##   追従装甲  … 装甲だけが総角度の一定割合で回る（膝当てなど）。先の部品は動かさない。
+##
+## 新しい機体は PROFILES に関節を登録し、GLBのメッシュ名の関節欄に中間リンク名
+## （Elbow_L、Knee_L、KneeArmor_L、Abdomen_1 など）を使う。例：legs__Knee_L__Frame
+##   "knee": {"near": 股側の軸, "far": 足側の軸, "share": [中間リンク, すね]}
+##   "knee_armor": {"near": 装甲の軸, "share": [0.5]}
+##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
+## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
+##
+## 肘は前腕と手の向きを変えずに配分する。両手持ちの大剣だけは握り位置を優先する。
+## 膝は足首の位置と靴の向きを保つ。軸が2本になるぶん脚の届く長さが変わるため、
+## 膝の総角度を数度の範囲で解き直し、腿は長軸ひねりなしで向け直す。
+const Links = preload("res://assets/sera_split_joint_links.gd")
+
+const HALF: Array[float] = [0.5, 0.5]
+## near / far: 骨の基準位置から見た肩・股側の軸と、手・足側の軸（m、左側。右はXを反転）。
+## 値は原本 A04/A05・L05/L06 の Elbow・Forearm、Knee・LowerLeg のPivot差×0.065。
+const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
+const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
+const PROFILES := {
+    "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+    "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+    "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+}
+## A03(F1)は専用の実関節を持つ。可動限界 80°+64° に比例して配分する。
+const F1_ELBOW: Array[float] = [80.0 / 144.0, 64.0 / 144.0]
+## 腹部の段ごとの [Torso回転の比率, Chest回転の比率]。列の合計は1。
+## 登録のない胴は Torso と Chest の2段で、モーションの値をそのまま使う。
+const ABDOMEN_SINGLE := [[1.0, 1.0]]
+const ABDOMEN_R24 := [[0.6, 0.0], [0.4, 0.0], [0.0, 1.0]]
+
+const LIMBS := {
+    "elbow": {"slot": "arms", "link": "Elbow_", "root": "UpperArm_", "bone": "Forearm_", "end": "Hand_"},
+    "knee": {"slot": "legs", "link": "Knee_", "root": "Thigh_", "bone": "LowerLeg_", "end": "Foot_"},
+}
+## 追従装甲。骨は動かさず、総角度の一定割合だけ装甲を回す。
+const FOLLOWERS := {
+    "elbow_armor": {"slot": "arms", "link": "ElbowArmor_", "root": "UpperArm_", "bone": "Forearm_", "end": "Hand_"},
+    "knee_armor": {"slot": "legs", "link": "KneeArmor_", "root": "Thigh_", "bone": "LowerLeg_", "end": "Foot_"},
+}
+const REACH_LIMIT := 0.35
+const SWING_DAMPING := 0.03
+const SWING_ROOM := 1.5
+
+var rig: Node3D
+var equipment: RefCounted
+## true の間は apply() を保留する（1フレームの姿勢計算の途中）。
+var hold := false
+var _nodes: Dictionary = {}
+var _links: Dictionary = {}
+var _source: Dictionary = {}
+
+
+# ---- 総角度の配分 -------------------------------------------------------
+
+## 総回転を、曲げ（手足の長軸に直交）と長軸ひねりに分ける。[曲げ, ひねり]
+static func split_twist(total: Quaternion, axis: Vector3) -> Array[Quaternion]:
+    var along := axis * Vector3(total.x, total.y, total.z).dot(axis)
+    if along.length_squared() + total.w * total.w < 1e-12:
+        return [total, Quaternion.IDENTITY]
+    var twist := Quaternion(along.x, along.y, along.z, total.w).normalized()
+    var bend := (total * twist.inverse()).normalized()
+    return [bend if bend.w >= 0.0 else -bend, twist]
+
+
+## 総回転 total を near / far の2軸へ配分する。
+## 戻り値は親(上腕・腿)座標の [中間リンクの変換, 先の部品の骨の変換]。
+static func distribute(bind: Vector3, near: Vector3, far: Vector3, share: float,
+        bend: Quaternion, twist: Quaternion) -> Array[Transform3D]:
+    var first := Basis(Quaternion.IDENTITY.slerp(bend, share))
+    var total := Basis((bend * twist).normalized())
+    var pivot := bind + near
+    return [Transform3D(first, pivot - first * near),
+        Transform3D(total, pivot + first * (far - near) - total * far)]
+
+
+## 腹部の段ごとの累積回転。最後の段は必ず Torso×Chest に一致する。
+static func abdomen_rotations(stages: Array, torso: Quaternion, chest: Quaternion) -> Array[Quaternion]:
+    var result: Array[Quaternion] = []
+    var lower := 0.0
+    var upper := 0.0
+    for stage: Array in stages:
+        lower += stage[0]
+        upper += stage[1]
+        result.append((Quaternion.IDENTITY.slerp(torso, minf(lower, 1.0))
+            * Quaternion.IDENTITY.slerp(chest, minf(upper, 1.0))).normalized())
+    return result
+
+
+## オイラー角で動く専用胴(T03)用。各段の角度を返す。合計は torso + chest。
+static func abdomen_angles(stages: Array, torso: Vector3, chest: Vector3) -> Array[Vector3]:
+    var result: Array[Vector3] = []
+    for stage: Array in stages:
+        result.append(torso * float(stage[0]) + chest * float(stage[1]))
+    return result
+
+
+## 長軸ひねりを足さずに、`local`の点が親座標の`goal`へ近づくよう`from`を少しだけ振る。
+## 姿勢のブレンド中に元の腿へ残っている数度のひねりは、そのままの値で引き継ぐ。
+## 膝を深く曲げた姿勢では、足先の位置からひねり0の腿を直接求めると解が裏返る。元の
+## 姿勢から減衰つきで寄せ、届かない残りは足先に残す（関節制約を優先）。
+static func swing_to(from: Quaternion, local: Vector3, goal: Vector3, axis: Vector3) -> Quaternion:
+    var reach := local.length()
+    if reach < 0.0001:
+        return from
+    var point := local / reach
+    var target := goal / reach
+    var start := (from * axis).normalized()
+    var aim := start
+    var turn := from
+    var twist := split_twist(from, axis)[1]
+    # 必要な補正角のSWING_ROOM倍までしか元の腿から離れない。
+    var room := (from * point).angle_to(target) * SWING_ROOM
+    for step in 6:
+        var miss := target - turn * point
+        if miss.length_squared() < 1e-12:
+            break
+        var side := aim.cross(Vector3.RIGHT if absf(aim.x) < 0.8 else Vector3.UP).normalized()
+        var lift := aim.cross(side)
+        var a := (Quaternion(axis, (aim + side * 0.001).normalized()) * twist * point - turn * point) * 1000.0
+        var b := (Quaternion(axis, (aim + lift * 0.001).normalized()) * twist * point - turn * point) * 1000.0
+        var aa := a.length_squared() + SWING_DAMPING
+        var bb := b.length_squared() + SWING_DAMPING
+        var ab := a.dot(b)
+        var det := aa * bb - ab * ab
+        var ma := a.dot(miss)
+        var mb := b.dot(miss)
+        var move := side * ((ma * bb - mb * ab) / det) + lift * ((mb * aa - ma * ab) / det)
+        aim = (aim + move.limit_length(0.2)).normalized()
+        var strayed := start.angle_to(aim)
+        if strayed > room:
+            aim = start.slerp(aim, room / strayed)
+        if aim.dot(axis) < -0.9999:
+            break
+        var tried := (Quaternion(axis, aim) * twist).normalized()
+        if (target - tried * point).length_squared() >= miss.length_squared():
+            break
+        turn = tried
+    return turn if turn.dot(from) >= 0.0 else -turn
+
+
+# ---- 装備の組み込み -----------------------------------------------------
+
+## 結合済みメッシュから中間リンクを切り出し、独立した部品として返す。
+static func divide(set_id: String, parts: Array) -> Array:
+    if not PROFILES.has(set_id) or not Links.VERTICES.has(set_id):
+        return parts
+    var table: Dictionary = Links.VERTICES[set_id]
+    var result: Array = []
+    for part: Dictionary in parts:
+        var label := String(part["label"])
+        var pair: Array = _cut(part["geometry"], table[label]) if table.has(label) else []
+        if pair.is_empty():
+            if table.has(label):
+                push_warning("SERA split joint: %s changed, kept as a single joint" % label)
+            result.append(part)
+            continue
+        var joint := String(part["joint"])
+        var link := part.duplicate()
+        link["geometry"] = pair[0]
+        link["joint"] = ("Elbow_" if joint.begins_with("Forearm_") else "Knee_") + joint.right(1)
+        result.append(link)
+        if pair[1] != null:
+            part = part.duplicate()
+            part["geometry"] = pair[1]
+            result.append(part)
+    return result
+
+
+static func _cut(mesh: Mesh, spec: Array) -> Array:
+    var arrays := mesh.surface_get_arrays(0)
+    var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    if index.size() != int(spec[2]) * 3:
+        return []
+    var bytes := Marshalls.base64_to_raw(spec[0])
+    var known: Dictionary = {}
+    for i in range(0, bytes.size(), 6):
+        var p := Vector3i(bytes.decode_s16(i), bytes.decode_s16(i + 2), bytes.decode_s16(i + 4))
+        # 取り込み時の座標の丸めを0.1mmまで許す。
+        for x in range(-1, 2):
+            for y in range(-1, 2):
+                for z in range(-1, 2):
+                    known[p + Vector3i(x, y, z)] = true
+    var link := PackedInt32Array()
+    var rest := PackedInt32Array()
+    for i in range(0, index.size(), 3):
+        var hits := 0
+        for k in 3:
+            if known.has(Vector3i((points[index[i + k]] * 10000.0).round())):
+                hits += 1
+        if hits == 3:
+            link.append_array(index.slice(i, i + 3))
+        else:
+            rest.append_array(index.slice(i, i + 3))
+    if link.size() != int(spec[1]) * 3:
+        return []
+    return [_subset(arrays, link), _subset(arrays, rest) if not rest.is_empty() else null]
+
+
+static func _subset(arrays: Array, index: PackedInt32Array) -> ArrayMesh:
+    var used: Dictionary = {}
+    var order := PackedInt32Array()
+    var moved := PackedInt32Array()
+    for i in index:
+        if not used.has(i):
+            used[i] = order.size()
+            order.append(i)
+        moved.append(used[i])
+    var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+    var cut: Array = []
+    cut.resize(Mesh.ARRAY_MAX)
+    for kind in Mesh.ARRAY_INDEX:
+        if arrays[kind] == null or arrays[kind].is_empty():
+            continue
+        var width: int = arrays[kind].size() / count
+        var values: Variant = arrays[kind].slice(0, 0)
+        for i in order:
+            values.append_array(arrays[kind].slice(i * width, (i + 1) * width))
+        cut[kind] = values
+    cut[Mesh.ARRAY_INDEX] = moved
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cut)
+    return mesh
+
+
+## 機体の中間リンク用の軸を、上腕・腿の下に用意する。
+static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
+    if not PROFILES.has(set_id):
+        return bones
+    var result := bones.duplicate()
+    var profile: Dictionary = PROFILES[set_id]
+    for k in range(1, (profile.get("abdomen", {}).get("pivots", []) as Array).size()):
+        var stage := Node3D.new()
+        stage.name = "SPLIT_%s_Abdomen_%d" % [set_id, k]
+        stage.position = profile["abdomen"]["pivots"][k - 1]
+        (bones["Waist"] as Node3D).add_child(stage)
+        result["Abdomen_%d" % k] = stage
+    for kind: String in _limbs(profile):
+        var limb: Dictionary = _limbs(profile)[kind]
+        for side in ["L", "R"]:
+            var root: Node3D = bones.get(limb["root"] + side)
+            var bone: Node3D = bones.get(limb["bone"] + side)
+            if root == null or bone == null:
+                continue
+            var name := "SPLIT_%s_%s%s" % [set_id, limb["link"], side]
+            var link := root.get_node_or_null(NodePath(name)) as Node3D
+            if link == null:
+                link = Node3D.new()
+                link.name = name
+                link.position = bone.position
+                root.add_child(link)
+            result[limb["link"] + side] = link
+    return result
+
+
+static func _limbs(profile: Dictionary) -> Dictionary:
+    var result: Dictionary = {}
+    for table: Dictionary in [LIMBS, FOLLOWERS]:
+        for kind: String in table:
+            if profile.has(kind):
+                result[kind] = table[kind]
+    return result
+
+
+func setup(target: Node3D, handler: RefCounted) -> void:
+    rig = target
+    equipment = handler
+    for bone: Node3D in (rig.get("bones") as Dictionary).values():
+        _nodes[String(bone.name)] = bone
+    for set_id: String in PROFILES:
+        var limbs := _limbs(PROFILES[set_id])
+        for kind: String in limbs:
+            for side in ["L", "R"]:
+                var root: Node3D = _nodes.get(limbs[kind]["root"] + side)
+                if root == null:
+                    continue
+                var link := root.get_node_or_null("SPLIT_%s_%s%s" % [set_id, limbs[kind]["link"], side])
+                # 中間リンクの形がない側（D02の左腕など）は配分しない。
+                if link != null and link.get_child_count() > 0:
+                    _links[set_id + kind + side] = link
+
+
+# ---- 毎フレームの適用 ---------------------------------------------------
+
+func restore() -> void:
+    for node: Node3D in _source:
+        if is_instance_valid(node):
+            node.transform = _source[node]
+    _source.clear()
+
+
+## 遷移の開始姿勢などが、配分前の元の姿勢を読むための窓口。
+func source(node: Node3D) -> Transform3D:
+    return _source.get(node, node.transform)
+
+
+func apply() -> void:
+    if hold or not is_instance_valid(rig):
+        return
+    restore()
+    # 仕上げ済みの上映は、確定した画をそのまま再生する。
+    if bool(rig.get_meta("sera_screening_only", false)):
+        return
+    var torso := String(equipment.call("current_for", "torso"))
+    if PROFILES.has(torso) and PROFILES[torso].has("abdomen"):
+        _bend_abdomen(torso, PROFILES[torso]["abdomen"])
+    for kind: String in LIMBS:
+        var limb: Dictionary = LIMBS[kind]
+        var set_id := String(equipment.call("current_for", limb["slot"]))
+        if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
+            continue
+        var keep_end := kind == "knee" or String(equipment.call("current_for", "weapon_r")) == "GS"
+        for side in ["L", "R"]:
+            var link: Node3D = _links.get(set_id + kind + side)
+            if link != null:
+                _bend(link, limb, side, PROFILES[set_id][kind], keep_end)
+    for kind: String in FOLLOWERS:
+        var limb: Dictionary = FOLLOWERS[kind]
+        var set_id := String(equipment.call("current_for", limb["slot"]))
+        if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
+            continue
+        for side in ["L", "R"]:
+            var link: Node3D = _links.get(set_id + kind + side)
+            if link != null:
+                _follow(link, limb, side, PROFILES[set_id][kind])
+
+
+func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:
+    var bone: Node3D = _nodes[limb["bone"] + side]
+    var near: Vector3 = spec["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
+    var bend := split_twist(bone.quaternion, (_nodes[limb["end"] + side] as Node3D).position.normalized())[0]
+    link.transform = distribute(source(bone).origin, near, near, spec["share"][0], bend, Quaternion.IDENTITY)[0]
+
+
+## 腹部の段を下から順に積む。胸の向きは元のまま、位置は実際の軸の並びに従う。
+func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
+    var waist: Node3D = _nodes["Waist"]
+    var torso: Node3D = _nodes["Torso"]
+    var chest: Node3D = _nodes["Chest"]
+    var pivots: Array = spec["pivots"]
+    var turns := abdomen_rotations(spec["stages"], torso.quaternion, chest.quaternion)
+    var at: Vector3 = pivots[0]
+    for k in pivots.size() - 1:
+        var stage := waist.get_node_or_null("SPLIT_%s_Abdomen_%d" % [set_id, k + 1]) as Node3D
+        if stage != null:
+            stage.transform = Transform3D(Basis(turns[k]), at)
+        at += turns[k] * ((pivots[k + 1] as Vector3) - (pivots[k] as Vector3))
+    var last: Vector3 = pivots.back()
+    var turn := Basis(turns.back())
+    _source[chest] = chest.transform
+    chest.transform = torso.transform.affine_inverse() * Transform3D(turn,
+        at + turn * (torso.position + chest.position - last))
+
+
+func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_end: bool) -> void:
+    var root: Node3D = _nodes[limb["root"] + side]
+    var bone: Node3D = _nodes[limb["bone"] + side]
+    var end: Node3D = _nodes[limb["end"] + side]
+    var mirror := Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
+    var near: Vector3 = spec["near"] * mirror
+    var far: Vector3 = spec["far"] * mirror
+    var share: float = spec["share"][0]
+    var axis := end.position.normalized()
+    var bind := bone.position
+    var parts := split_twist(bone.quaternion, axis)
+    if limb["link"] == "Knee_":
+        # 膝はXヒンジだけ。長軸ひねりは上流の制約で0。
+        parts = [bone.quaternion if bone.quaternion.w >= 0.0 else -bone.quaternion, Quaternion.IDENTITY]
+    var bend := parts[0]
+    var normal := Vector3(bend.x, bend.y, bend.z)
+    var angle := 2.0 * atan2(normal.length(), bend.w)
+    if angle < 0.0005:
+        link.transform = Transform3D(Basis.IDENTITY, bind)
+        return
+    for node: Node3D in [root, bone, end]:
+        _source[node] = node.transform
+    var hinge := normal.normalized()
+    var before := bone.transform * end.position
+    var pose := distribute(bind, near, far, share, bend, parts[1])
+    if keep_end:
+        var end_basis := root.basis.orthonormalized() * Basis(bone.quaternion) * Basis(end.quaternion)
+        # 浅い曲げでは2軸のほうが遠く、深い曲げでは近くに届く。元と同じ距離になる
+        # 総角度を、伸ばす側・曲げる側のうち必要な向きへ二分法で求める。
+        var low := angle
+        var high := minf(angle + REACH_LIMIT, PI - 0.01)
+        if (pose[1] * end.position).length_squared() < before.length_squared():
+            low = maxf(angle - REACH_LIMIT, 0.0)
+            high = angle
+        for step in 16:
+            var middle := (low + high) * 0.5
+            pose = distribute(bind, near, far, share, Quaternion(hinge, middle), parts[1])
+            if (pose[1] * end.position).length_squared() > before.length_squared():
+                low = middle
+            else:
+                high = middle
+        var after := pose[1] * end.position
+        var scale := root.scale
+        if limb["link"] == "Knee_":
+            root.quaternion = swing_to(root.quaternion, after, root.quaternion * before, bind.normalized())
+        else:
+            root.quaternion = (root.quaternion * Quaternion(after.normalized(), before.normalized())).normalized()
+        root.scale = scale
+        end.quaternion = (root.basis.orthonormalized() * pose[1].basis).inverse() * end_basis
+    link.transform = pose[0]
+    bone.position = pose[1].origin
+    bone.quaternion = pose[1].basis.get_rotation_quaternion()

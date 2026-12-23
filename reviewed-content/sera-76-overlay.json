@@ -1,0 +1,43 @@
+{
+  "base_pck_sha256": "c58effb4323f46148e7479c0568751e1b77e6859b4f5a4c913ad2a2120c142aa",
+  "base_entries": 289,
+  "merged_entries": 293,
+  "changed": [
+    {
+      "path": "assets/sera_combo_recovery_v01.gd",
+      "before": null,
+      "sha256": "cb69907bbc7683ce5866a17be8fedc3b3a0b4661b53c7cb2dd085fe0e455ff81"
+    },
+    {
+      "path": "assets/sera_combo_recovery_v01.gd.remap",
+      "before": null,
+      "sha256": "64968b78bf67ecbb29f9823a644365eb8a07fa613fab18af7ee049bcbd1115a4"
+    },
+    {
+      "path": "assets/sera_split_joint_links.gd",
+      "before": null,
+      "sha256": "9ca72d7e45ee047f04af52a75cc38448ee9c84cbd5230e64425e32e4e4e945e4"
+    },
+    {
+      "path": "scripts/sera_equipment.gd",
+      "before": "993e102fda99e8674cadd143b5531733ccabe71f9c53d5b3f7b636099fd80e34",
+      "sha256": "a10852443c59e3148fa4211b7e45efab87bd9edeb50a982974930f4aede2d6ea"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gd",
+      "before": "843a64d43872c6a4b5cfd556154c80081da7e80ac5a25e48f8436bff0a164343",
+      "sha256": "bd5eac34ed8b550910fe179f69d5111e64807a9cc7bfc6ffbcf617551b7e4bae"
+    },
+    {
+      "path": "scripts/sera_rig.gd",
+      "before": "f8ddb3382602c4dacdffac52bd65ed5e4fcb2390a6a6438e1587e3aa23d1d5a9",
+      "sha256": "80f8cd825204cf4ce51495584941e7827b2c127d7e09705d0c67ecda32c6d1b9"
+    },
+    {
+      "path": "scripts/sera_split_joints.gd",
+      "before": null,
+      "sha256": "e150d41db3eb134ee026b73059b25ff4ab536d870c092f1d3d6b31e02f627cb7"
+    }
+  ],
+  "version": 76
+}
