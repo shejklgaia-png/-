@@ -12,7 +12,7 @@ extends RefCounted
 ## 新しい機体は PROFILES に関節を登録し、GLBのメッシュ名の関節欄に中間リンク名
 ## （Elbow_L、Knee_L、KneeArmor_L、Abdomen_1 など）を使う。例：legs__Knee_L__Frame
 ##   "knee": {"near": 股側の軸, "far": 足側の軸, "share": [中間リンク, すね]}
-##   "knee_armor": {"near": 装甲の軸, "share": [0.5]}
+##   "knee_armor": {"near": 装甲の軸, "share": [0.5], "tuck": 90度で膝へ引き込む量（任意）}
 ##   "hip_armor": {"near": Waist座標の軸（左）, "share": [0.25]}  腿を前へ上げた角度に追従する腰板
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
@@ -36,7 +36,8 @@ const PROFILES := {
         "elbow": WHITE_ELBOW,
         "knee": {"near": Vector3(0.0, -0.11081707, -0.00510213),
             "far": Vector3(0.0, -0.19850955, 0.00224831), "share": HALF},
-        "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5]},
+        "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5],
+            "tuck": Vector3(0.0, 0.015, 0.06)},
         "hip_armor": {"near": Vector3(-0.16, 0.137, 0.158), "share": [0.25]},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
@@ -377,6 +378,10 @@ func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> 
     var near: Vector3 = spec["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
     var bend := split_twist(bone.quaternion, (_nodes[limb["end"] + side] as Node3D).position.normalized())[0]
     link.transform = distribute(source(bone).origin, near, near, spec["share"][0], bend, Quaternion.IDENTITY)[0]
+    if spec.has("tuck"):
+        # 向きの配分は変えず、曲げた分だけ膝へ引き込む。90度で全量。
+        var angle := 2.0 * acos(clampf(absf(bend.w), 0.0, 1.0))
+        link.position += link.basis * (spec["tuck"] as Vector3) * smoothstep(0.0, PI * 0.5, angle)
 
 
 ## 腹部の段を下から順に積む。胸の向きは元のまま、位置は実際の軸の並びに従う。
