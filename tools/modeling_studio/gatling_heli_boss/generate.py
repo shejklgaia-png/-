@@ -1,9 +1,9 @@
-"""合格した設計票 R08 から原本(全Quad)を作り、モデスタ入力JSONを書く。寸法の正本は設計票。"""
+"""合格した設計票 R10 から原本(全Quad)を作り、モデスタ入力JSONを書く。寸法の正本は設計票。"""
 import json,sys,math,hashlib,os
 from quadlib import *
 H=os.path.dirname(os.path.abspath(__file__))
-raw=open(os.path.join(H,'design_sheet_r08.json'),'rb').read(); D=json.loads(raw)
-assert hashlib.sha256(raw).hexdigest()=='73310c41297b50425d09afaecd0a384db8544c1dbe36bcad16b3e8e46026d92d'
+raw=open(os.path.join(H,'design_sheet_r10.json'),'rb').read(); D=json.loads(raw)
+assert hashlib.sha256(raw).hexdigest()=='3d7a11bd77059ed42f4edfd8affc9a7ce6df95ffcda37636dcf0005459398768'
 K=D['units']['K_m_per_U']; U={u['id']:u for u in D['units_of_structure']}; U['shoulder_mount_r']=.47
 def rotm(m,rot):                                  # R=Ry*Rx*Rz (設計軸)
     x,y,z=rot if isinstance(rot,list) else (rot,0,0); return m.rz(z).rx(x).ry(y)
@@ -75,7 +75,7 @@ B('shoulder_block_plate','armor',box(.05,.2,.30,.02).at(.6,-.24,.22),True)
 CS_=lambda o,z: [[o,-.43,z],[o,-.13,z],[o-.05,-.06,z],[.40,-.04,z],[.40,-.075,z],[o-.065,-.095,z],[o-.035,-.145,z],[o-.035,-.43,z]]
 B('cheek_shell','armor',loft([CS_(.69,.42),CS_(.69,1.04)]),True)
 CF=lambda o,yb,yt,z,i=.38: [[i,yb+.03,z],[o-.05,yb,z],[o,yb+.06,z],[o,yt-.07,z],[o-.05,yt,z],[i,yt+.02,z]]
-B('cheek_rear','armor_dark',loft([CF(.67,-.43,-.06,.385),CF(.69,-.43,-.06,.40),CF(.69,-.43,-.06,.42)]),True); B('cheek_front','armor',loft(flatten([CF(.69,-.43,-.06,1.04),CF(.68,-.425,-.065,1.07),CF(.47,-.38,-.14,1.24,.30)],.03)),True)
+B('cheek_rear','armor_dark',loft([CF(.67,-.43,-.06,.385),CF(.69,-.43,-.06,.40),CF(.69,-.43,-.06,.424)]),True); B('cheek_front','armor',loft(flatten([CF(.69,-.43,-.06,1.035),CF(.68,-.425,-.065,1.07),CF(.47,-.38,-.14,1.24,.30)],.03)),True)
 B('bay_wall','bore',box(.012,.33,.60,.003).at(.408,-.255,.73),True); B('bay_rib1','frame',box(.02,.30,.03,.005).at(.42,-.25,.87),True); B('bay_rib2','frame',box(.02,.30,.03,.005).at(.42,-.25,.55),True)
 B('cheek_back','frame',box(.2,.43,.08,.025).at(.493,-.2,.345),True)
 B('jaw','armor_dark',box(.09,.12,.4,.02).ry(-19).at(.33,-.37,1.38),True)
@@ -88,9 +88,11 @@ B('cowl_low','armor',box(.62,.16,1.12,.045,fw=.9).at(0,.665,-.16)); B('cowl_mid'
 B('cowl_nose','armor_light',box(.4,.11,.24,.03,fh=.6,fy=-.02).rx(12).at(0,.70,.42)); B('cowl_side','frame',box(.14,.11,.34,.03).at(.24,.72,.1),True)
 B('spine','armor_dark',box(.26,.16,.36,.04,fw=1.2).rx(-24).at(0,.52,-.80))
 # 機首
-B('nose_block','armor',box(.46,.38,.2,.06,fw=.95,fh=.95).at(0,-.29,1.75)); B('nose_ring','armor_dark',box(.38,.33,.16,.065,fw=.86,fh=.86).at(0,-.29,1.87)); B('nose_tip','armor_light',box(.23,.21,.10,.045,fw=.82,fh=.85).at(0,-.285,1.965)); B('nose_eye','frame',box(.12,.07,.03,.01).at(0,-.30,2.01)); B('nose_chin','armor',box(.34,.14,.30,.04,fw=.82,fh=.72,fy=.02).at(0,-.45,1.72))
-B('nose_hood','armor',beam([0,-.085,1.52],[0,-.165,1.90],.42,.13,.04,fw=.72,fh=.7)); B('nose_hood2','armor_light',beam([0,-.03,1.60],[0,-.10,1.84],.20,.06,.02,fw=.7))
-B('nose_side','armor_dark',box(.07,.2,.22,.02).ry(-14).at(.235,-.3,1.62),True); B('nose_under','frame',box(.2,.05,.2,.015).at(0,-.52,1.68))
+HO=lambda z,w,yb,yt,c:[[w-c,yb,z],[w,yb+c,z],[w,yt-c*1.2,z],[w-c*1.3,yt,z],[-w+c*1.3,yt,z],[-w,yt-c*1.2,z],[-w,yb+c,z],[-w+c,yb,z]]
+B('nose_hood','armor_light',loft(flatten([HO(1.50,.20,-.30,.035,.05),HO(1.66,.225,-.36,.025,.06),HO(1.78,.225,-.395,-.065,.06),HO(1.82,.205,-.375,-.09,.06)])))
+B('nose_gasket','frame',box(.30,.29,.05,.05).at(0,-.275,1.83)); B('nose_ring','armor_dark',box(.26,.27,.12,.06,fw=.92,fh=.92).at(0,-.275,1.895)); B('nose_tip','armor_light',box(.18,.19,.09,.045,fw=.86,fh=.86).at(0,-.30,1.98))
+B('nose_notch','bore',box(.10,.03,.04,.008).at(0,-.392,1.945)); B('nose_chin','armor_dark',box(.34,.10,.26,.03,fw=.86,fh=.8,fy=.01).at(0,-.43,1.68)); B('nose_brow','armor',beam([0,.028,1.60],[0,-.022,1.745],.24,.035,.01,fw=.85,))
+B('nose_under','frame',box(.2,.03,.14,.01).at(0,-.485,1.68))
 # 底面
 B('belly_main','armor_dark',box(.42,.05,.92,.02).at(0,-.495,-.1)); B('belly_panel','armor',box(.24,.05,.3,.015).at(0,-.52,.02)); B('belly_front','armor_dark',box(.34,.05,.52,.02,fw=.8).at(0,-.505,.78)); B('belly_grille','frame',box(.24,.04,.24,.012).at(0,-.53,.74))
 for i in range(3): B(f'belly_slat{i}','armor_light',box(.18,.03,.035,.008).at(0,-.55,.67+.07*i))
@@ -122,10 +124,10 @@ E('pylon','armor_dark',box(.26,.2,.56,.04).at(-.17,-.05,-.52)); E('fin','armor_d
 # ---- 尾部 ----
 B('fin','armor',wing([[.02,-2.67,-2.18,.13],[.45,-2.85,-2.44,.115],[.80,-2.99,-2.66,.10]],'y')); B('fin_panel','armor_dark',wing([[.12,-2.60,-2.40,.145],[.62,-2.81,-2.66,.128]],'y')); B('fin_cap','armor_light',wing([[.73,-2.98,-2.60,.15],[.84,-3.05,-2.66,.15],[.90,-3.06,-2.80,.11]],'y'))
 B('fin_root','armor_dark',box(.2,.12,.62,.035,fw=.7).rx(9).at(0,.17,-2.22)); B('fin_boss','steel',X(cyl(.09,.19,12,.015)).at(.105,.77,-2.6))
-B('stab_root','frame',box(.09,.1,.4,.02).at(.135,.02,-2.23),True); B('stab','armor',wing([[.10,-2.395,-2.02,.073],[.38,-2.365,-2.06,.065],[.71,-2.34,-2.10,.05]],'x'),True); B('stab_trim','sand',wing([[.10,-2.473,-2.378,.05],[.38,-2.445,-2.35,.045],[.71,-2.41,-2.32,.038]],'x'),True)
+B('stab_root','frame',box(.09,.1,.4,.02).at(.135,.02,-2.23),True); B('stab','armor',wing([[.10,-2.395,-2.02,.073],[.38,-2.365,-2.06,.065],[.71,-2.34,-2.10,.05]],'x'),True); B('stab_trim','sand',wing([[.10,-2.473,-2.385,.064],[.38,-2.445,-2.355,.057],[.71,-2.41,-2.33,.046]],'x'),True)
 tw=U['tail_wheel']['center']
 TG=lambda n,mat,m: A('TailGear',n,mat,m)
-TG('trunnion','steel',X(cyl(.032,.10,10,.008)).at(0,-.19,-2.45)); TG('leg','armor_dark',beam([0,-.19,-2.45],[0,-.355,-2.627],.05,.05,.012)); TG('fork','steel',box(.104,.03,.05,.006).rx(-47).at(0,-.352,-2.624)); 
+TG('trunnion','steel',X(cyl(.032,.10,10,.008)).at(0,-.19,-2.45)); TG('leg','armor_dark',beam([0,-.19,-2.45],[0,-.355,-2.627],.05,.05,.012)); TG('fork','steel',box(.098,.03,.05,.006).rx(-47).at(0,-.352,-2.624)); 
 for sg in (1,-1): TG(f'tine{sg}','steel',beam([sg*.045,-.345,-2.617],[sg*.045,tw[1],tw[2]],.012,.045,.004))
 TG('tire','rubber',X(cyl(.10,.06,14,.02)).at(*tw)); TG('hub','armor_light',X(cyl(.035,.108,10,.006)).at(*tw))
 A('TailDoor_L','door','armor',box(.058,.014,.425,.004).at(-.030,0,.0125),world=False)
@@ -179,7 +181,18 @@ EL('shaft','armor_light',X(cyl(.045,.42,10,.01)).at(.20,0,0)); EL('knob','frame'
 f0=sub(U['forearm']['blocks'] and [1.13,-.54,-.27],e)
 EL('ball','armor',X(lathe([[.10,-.17],[.175,-.12],[.205,-.03],[.205,.06],[.17,.14],[.10,.17]],10,.5)).at(*f0)); EL('ball_cap','armor_light',X(cyl(.11,.05,10,.02)).at(f0[0]+.19,f0[1],f0[2]))
 EL('bridge','armor_dark',beam([.20,-.01,.02],f0,.17,.17,.035)); g0=sub([1.20,-.80,-.10],e)
-UP=(-.25,.97,0); EL('neck','armor_dark',beam(f0,g0,.36,.32,.06,UP)); EL('sleeve','armor_dark',beam([f0[0]+.0,f0[1]-.06,f0[2]+.04],[g0[0]+.02,g0[1]-.02,g0[2]+.10],.31,.20,.05,UP)); EL('plate1','armor',beam([f0[0]+.02,f0[1]+.11,f0[2]+.07],[g0[0]+.01,g0[1]+.275,g0[2]+.27],.34,.15,.045,UP,fw=.92,fh=.9)); EL('plate1b','armor_light',beam([f0[0]+.02,f0[1]+.19,f0[2]+.11],[g0[0]+.01,g0[1]+.355,g0[2]+.22],.19,.06,.02,UP))
+UP=(-.25,.97,0); EL('neck','armor_dark',beam(f0,g0,.36,.32,.06,UP)); EL('sleeve','armor_dark',beam([f0[0]+.0,f0[1]-.06,f0[2]+.04],[g0[0]+.02,g0[1]-.02,g0[2]+.10],.31,.20,.05,UP)); 
+def arc(ri,ro,a0,a1,n,w,wl=None,c=.02,ec=None):           # X軸まわりの円弧板。角度は+Z=0、+Y=90
+    R=[]; ec=c if ec is None else ec; W0=w
+    for k in range(n+1):
+        t=math.radians(a0+(a1-a0)*k/n); e=ec if k in(0,n) else 0; w=wl if wl and k==n else W0
+        R.append([[x,q*math.sin(t),q*math.cos(t)] for x,q in ((-w,ri),(w,ri),(w,ro-c-e),(w-c,ro-e),(-w+c,ro-e),(-w,ro-c-e))])
+    return loft(R).out()
+FA=U['forearm']; CV=FA['cover']; ga=sub(W['Gun_L'],e); onG=lambda m: rotm(m,PV['Gun_L'][2]).at(*ga)
+EL('cover','armor',onG(arc(CV['inner_r'],CV['outer_r'],70,CV['angle'][1],3,.235,.175,c=.022,ec=.012)))
+SP_=[(.352,69),(.352,86),(.352,102),(.20,104),(.185,86),(.20,69)]
+for sg in (1,-1): EL(f'cover_side{sg}','armor',onG(plate_zy([[q*math.cos(math.radians(a)),q*math.sin(math.radians(a))] for q,a in SP_],.045,.012).at(sg*.208,0,0)))
+EL('cover_panel','armor_light',onG(arc(CV['outer_r']-.01,.40,73,104,2,.13,c=.012)))
 EL('hinge','steel',X(cyl(.10,.38,14,.02)).at(*sub(W['Gun_L'],e))); EL('hinge_cap','armor_light',X(cyl(.055,.51,10,.012)).at(*sub(W['Gun_L'],e))); EL('hose_socket','steel',place(cyl(.12,.08,12,.02),*[sub(p,e) for p in ([.98,-.51,-.55],[1.05,-.54,-.63])]))
 # 支柱(三段)
 sd=norm(sub(SB,SA)); L=.32
@@ -188,10 +201,11 @@ B('strut_boss','frame',X(cyl(.075,.09,12,.015)).at(SA[0]+.02,SA[1],SA[2]),True)
 # 砲
 g=U['gun'];gy=g['center_y']
 G('box','armor',loft([[[x,y+gy,z] for x,y in octo(w/2,h/2,c)] for z,w,h,c in ((-.20,.34,.44,.07),(-.15,.46,.60,.10),(.27,.46,.60,.10),(.36,.42,.52,.10))]))
-G('rear','armor_dark',box(.36,.44,.2,.07).at(0,gy,-.27)); G('rear2','frame',box(.22,.26,.1,.04).at(0,gy,-.38)); G('top','armor_light',box(.30,.07,.36,.025).at(0,.115,.02)); G('top_panel','armor',box(.14,.05,.15,.012).at(0,.14,.0))
+G('rear','armor_dark',box(.36,.44,.2,.07).at(0,gy,-.27)); G('rear2','frame',box(.22,.26,.1,.04).at(0,gy,-.38)); G('top','armor_light',box(.28,.07,.26,.025).at(0,.115,-.03)); G('top_panel','armor',box(.14,.05,.15,.012).at(0,.14,.0))
 HD=lambda w,y0,y1:[[w,y0],[w+.015,y1-.07],[w-.045,y1],[-w+.045,y1],[-w-.015,y1-.07],[-w,y0]]
-G('hood','armor_dark',loft(flatten([[[x,y,z] for x,y in HD(w,y0,y1)] for z,w,y0,y1 in ((.12,.145,-.02,.15),(.17,.16,-.03,.20),(.42,.15,-.04,.155),(.46,.135,-.05,.125))]))); G('hood2','armor',loft(flatten([[[x,y,z] for x,y in HD(w,y0,y1)] for z,w,y0,y1 in ((.40,.12,-.05,.115),(.43,.13,-.05,.135),(.60,.115,-.05,.095),(.63,.105,-.05,.065))])))
-G('band','sand',loft([[[x,y+gy,z] for x,y in octo(w/2,h/2,.115)] for z,w,h in ((.345,.42,.52),(.36,.445,.545),(.42,.43,.52),(.435,.41,.50))]))
+DR=FA['drum']; G('drum','armor',arc(.12,DR['r_center'],*DR['angle'],5,DR['half_width'],c=.015))
+G('hood','armor_dark',loft(flatten([[[x,y,z] for x,y in HD(w,y0,y1)] for z,w,y0,y1 in ((.24,.150,-.02,.158),(.26,.155,-.02,.17),(.35,.155,-.03,.225),(.42,.145,-.04,.215),(.46,.13,-.05,.20))]))); G('hood2','armor',loft(flatten([[[x,y,z] for x,y in HD(w,y0,y1)] for z,w,y0,y1 in ((.44,.12,-.05,.175),(.47,.125,-.05,.198),(.60,.115,-.05,.18),(.63,.105,-.05,.15))])))
+G('hood_sand','sand',beam([0,.196,.485],[0,.180,.59],.15,.03,.01)); G('band','sand',loft([[[x,y+gy,z] for x,y in octo(w/2,h/2,.115)] for z,w,h in ((.345,.42,.52),(.36,.445,.545),(.42,.43,.52),(.435,.41,.50))]))
 G('collar','armor',lathe([[.23,.42],[.27,.45],[.27,.52],[.25,.535]],14,.5).at(0,gy,0)); G('collar2','frame',lathe([[.23,.52],[.245,.53],[.245,.575],[.23,.585]],14,.5).at(0,gy,0))
 G('ammo','armor_dark',box(.2,.40,.34,.045).at(.30,gy-.06,.0)); G('ammo_plate','armor_light',box(.04,.2,.2,.02).at(.39,gy-.02,.0)); G('ammo_step','frame',box(.12,.2,.14,.03).at(.27,gy+.02,.2)); G('inner','armor_dark',box(.08,.34,.4,.03).at(-.245,gy-.02,.02)); G('inner_plate','armor',box(.04,.18,.22,.015).at(-.285,gy-.02,.02))
 G('under','armor_dark',box(.32,.08,.46,.03).at(0,-.50,.03)); G('under2','frame',box(.2,.06,.26,.02).at(0,-.545,.03)); G('hose_in','steel',cyl(.125,.09,12,.02).at(HI[0],HI[1],HI[2]-.10)); G('hose_in2','frame',cyl(.105,.12,12,.015).at(HI[0],HI[1],HI[2]-.04))
@@ -208,7 +222,7 @@ for i in range(15):
     A(f'Hose_L_{i:02d}','ring','hose',place(lathe([[r*.8,-l/2],[r,-l*.28],[r,l*.28],[r*.8,l/2]],12,.5),a,b_))
 # ---- 脚と顎センサー ----
 GL=lambda n,mat,m: A('Gear_L',n,mat,m); G_=U['gear']; w=G_['wheel_deployed']; h=W['Gear_L']; wr=G_['wheel_radius']
-for x in (.413,.527): B(f'gear_mount{x}','frame',box(.026,.13,.11,.01).at(x,-.425,1.024),True)
+for x in (.413,.527): B(f'gear_mount{x}','frame',box(.026,.13,.11,.01).at(x,-.425,1.030),True)
 GL('trunnion','steel',X(cyl(.042,.15,12,.01)).at(*h)); kd=norm(sub([h[0],w[1],w[2]],h)); kn=[h[0],w[1],w[2]]
 GL('leg','armor_dark',beam(h,add(h,mul(kd,.27)),.07,.085,.018)); GL('piston','steel',rod(add(h,mul(kd,.2)),kn,.027,10)); GL('knuckle','frame',X(cyl(.045,.075,10,.01)).at(*kn)); GL('axle','steel',X(cyl(.026,.15,10,.006)).at(.545,w[1],w[2]))
 def unstow(m,c):                                  # 格納位置で作った部品を展開姿勢へ戻す
@@ -217,7 +231,7 @@ GL('lid','armor',unstow(box(.124,.016,.13,.005),[.480,-.42,.895])); GL('lid_arm'
 GL('tire','rubber',X(lathe([[.118,-.055],[.145,-.034],[.145,-.010],[.138,0],[.145,.010],[.145,.034],[.118,.055]],16)).at(*w)); GL('rim','armor',X(cyl(.083,.12,12,.008)).at(w[0]-.003,w[1],w[2])); GL('cap','armor_light',X(cyl(.038,.132,10,.008)).at(w[0]-.005,w[1],w[2]))
 A('GearDoorOut_L','door','armor',box(.124,.018,.59,.005).at(-.064,0,.05),world=False); A('GearDoorIn_L','door','armor',box(.124,.018,.37,.005).at(.064,0,.005),world=False)
 for n in ('Out','In'):
-    for z in (-.13,.13): A(f'GearDoor{n}_L',f'hinge{z}','frame',cyl(.011,.05,8,.003).at(0,.006,z),world=False)
+    for z in (-.13,.13): A(f'GearDoor{n}_L',f'hinge{z}','frame',cyl(.0125,.05,8,.003).at(0,.006,z),world=False)
 CS=lambda n,mat,m: A('ChinSensor',n,mat,m,world=False)
 CS('mount','frame',box(.2,.08,.24,.02).at(0,-.02,.0)); CS('yoke','armor_dark',box(.24,.13,.2,.035).at(0,-.11,-.01)); CS('foot','frame',box(.14,.06,.2,.02).at(0,-.195,-.03)); CS('ear','steel',X(cyl(.05,.3,10,.012)).at(0,-.11,.02)); CS('eye','steel',lathe([[.06,-.05],[.075,-.03],[.075,.13],[.06,.145],[.05,.145],[.047,.12]],12,.5).at(0,-.11,.1)); CS('lens','lens',cyl(.045,.02,12,.005).at(0,-.11,.225))
 # ---- 書き出し ----
@@ -241,7 +255,7 @@ def main(out):
     def lin(h): return [round(((int(h[i:i+2],16)/255+.055)/1.055)**2.4,5) for i in (1,3,5)]
     mats={k:{"rgb":lin(v),"metallic":0.0,"roughness":.8} for k,v in D['materials_srgb'].items()}
     mats['lens'].update(emission=mats['lens']['rgb'],emission_strength=1.0)
-    spec={"format":"SERA_MODELING_STUDIO_V1","name":"GATLING_HELI_BOSS_R03_ORIGINAL","review_resolution":1024,"clay_review":True,"grouped_export":True,
+    spec={"format":"SERA_MODELING_STUDIO_V1","name":"GATLING_HELI_BOSS_R04_ORIGINAL","review_resolution":1024,"clay_review":True,"grouped_export":True,
       "design_sheet":{"revision":D['revision'],"sha256":hashlib.sha256(raw).hexdigest()},
       "quad_authoring":{"format":"SERA_QUAD_AUTHORING_V1","asset_id":"GATLING_HELI_BOSS","stage":"silhouette","shape_hierarchy":"SERA_SHAPE_HIERARCHY_V1"},
       "materials":mats,"parts":parts}

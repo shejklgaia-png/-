@@ -4,7 +4,7 @@ from mathutils.bvhtree import BVHTree
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index("--")+1])
 O=bpy.data.objects;M=[o for o in O if o.type=="MESH"];rest={o.name:o.rotation_euler.copy() for o in O if o.type=="EMPTY"}
 loc={o.name:o.location.copy() for o in O if o.type=="EMPTY"}
-P={"rest":(0,)*5,"gatling":(-12,0,5,-14,-4),"sweep":(-10,22,0,-5,8),"slam_up":(-40,17,0,-9,0),"slam_hit":(-30,3,17,11,0),"forward":(24,5,5,-28,-4),"fold":(30,0,28,17,0),"open30_back":(-45,30,0,0,0),"open30_fwd":(30,30,0,0,0),"open0_back":(-45,0,0,0,0)}
+P={"rest":(0,)*5,"gatling":(-12,0,5,-14,-4),"sweep":(-10,22,0,-5,8),"slam_up":(-40,17,0,-9,0),"slam_hit":(-30,3,17,11,0),"forward":(24,5,5,-28,-4),"fold":(30,0,28,17,0),"open30_back":(-45,30,0,0,0),"open30_fwd":(30,30,0,0,0),"open0_back":(-45,0,0,0,0),"gun_up":(0,0,0,-28,8),"gun_up2":(0,0,0,-28,-8),"gun_down":(0,0,0,30,8),"gun_down2":(0,0,0,30,-8)}
 def group(o):
     n=o.parent.name
     for k in("MainRotor","TailRotor"):

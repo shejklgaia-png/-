@@ -1,10 +1,10 @@
-"""設計票R08の可動の計算。肩は 開閉(Z)→前後振り(X) の直列2軸"""
+"""設計票R10の可動の計算。肩は 開閉(Z)→前後振り(X) の直列2軸"""
 import numpy as np, itertools
 def R(x=0,y=0,z=0):
     x,y,z=np.radians([x,y,z]);c,s=np.cos,np.sin
     X=np.array([[1,0,0],[0,c(x),-s(x)],[0,s(x),c(x)]]);Y=np.array([[c(y),0,s(y)],[0,1,0],[-s(y),0,c(y)]]);Z=np.array([[c(z),-s(z),0],[s(z),c(z),0],[0,0,1]]);return Y@X@Z
 S=np.array([.90,0,-.253]);T=np.array([1.15,0,-.253]);E=np.array([.90,-.46,-.573]);G=np.array([1.2,-.88,-.10]);B=np.array([.56,-.30,-.36]);F=np.array([1.13,-.54,-.27])
-P=np.array([(sx*.25,y,z) for sx in(-1,1) for y in(.13,-.56) for z in(-.3,.45)]+[(sx*.2,-.18+sy*.2,1.9) for sx in(-1,1) for sy in(-1,1)]+[(.4,-.2,z) for z in(-.2,.2)])
+P=np.array([(sx*.25,y,z) for sx in(-1,1) for y in(.13,-.56) for z in(-.3,.45)]+[(sx*.2,-.18+sy*.2,1.9) for sx in(-1,1) for sy in(-1,1)]+[(.4,-.2,z) for z in(-.2,.2)]+[(sx*.11,y,z) for sx in(-1,1) for z,y in((.35,.225),(.60,.18))])
 def pose(sx,sz,ex,gx,gy):
     H=R(0,0,sz);A=H@R(sx);Q=A@R(ex);U=Q@R(14,4,12)@R(gx,gy);t=S+H@(T-S)
     e=t+A@(E-T);return e,(e+Q@(G-E))+(U@P.T).T,e+Q@(F-E),H,t
@@ -13,7 +13,7 @@ def bearing(f,H,t):                                # 前腕塊(r0.21)と軸受�
 POSES={'rest':(0,0,0,0,0),'gatling':(-12,0,5,-14,-4),'sweep':(-10,22,0,-5,8),'slam_up':(-40,17,0,-9,0),'slam_hit':(-30,3,17,11,0),'forward':(24,5,5,-28,-4),'fold':(30,0,28,17,0)}
 if __name__=='__main__':
     r=[]
-    for q in itertools.product(np.linspace(-45,30,6),[0,10,20,30],np.linspace(0,30,5),np.linspace(-30,30,6),[-14,0,21]):
+    for q in itertools.product(np.linspace(-45,30,6),[0,10,20,30],np.linspace(0,30,5),np.linspace(-28,30,6),[-14,0,21]):
         e,p,f,H,t=pose(*q);r.append((np.linalg.norm(e-B),p[:,1].max(),p[:,1].min(),min(p[:,0].min(),f[0]-.21),bearing(f,H,t)))
     r=np.array(r);ok=(r[:,1]<=.85)&(r[:,3]>=.72)&(r[:,4]>=0)
     print('n',len(r),'top',(r[:,1]>.85).sum(),'inner',(r[:,3]<.72).sum(),'bearing',(r[:,4]<0).sum(),'ok',ok.sum(),'strut',r[:,0].min().round(3),r[:,0].max().round(3))
