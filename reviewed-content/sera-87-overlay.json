@@ -1,0 +1,39 @@
+{
+  "base_pck_sha256": "1b10704d77be294a232ba3845358c8e118d4b0a01fe79f2cedd9c673597efbdf",
+  "base_entries": 334,
+  "merged_entries": 334,
+  "version": 87,
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gd",
+      "before": "76428349f2c1076fee03d32b6e963124e28cc3fe3cc8f0a8aa6c284ff7583203",
+      "sha256": "548d94503255e021c17566a20259e9fcff161fb7e5a87f560901a7d1a22c39ef"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd",
+      "before": "8b3a917f21cd15c78867d8f334e6974526eb18fb86f4060228e7b4213ab248e8",
+      "sha256": "dba0e752d85395d4e178d9f8ca9e52a30c28ddab9594dff926c4645c05d6d522"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": "d78cf1517b3f371807366e3dc5ef61d6fdf174cb8dc8af3aee1c9b2328c8d00c",
+      "sha256": "b3079433cd0162b09bb4b919745a129b41fddd923de2618deb54e1e8751a599b"
+    },
+    {
+      "path": "kite_gate/kite_motion_trails.gd",
+      "before": "5269fa5adc9f06b8146cdbeb0aa15dd33ba53e5c3a0e5b1658aafc74c261440f",
+      "sha256": "993d04a8c630163e8c821f1cd1e7a00c452ae9a351d233d1a7f3536a8e589b22"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd",
+      "before": "41a3d6bb4427d79210cc47a5dbc42e5e33a7be0daf3ee903608a1bb3a45cba13",
+      "sha256": "5f36fb6151d7c6de7e51ae77790ee2e39632f7ce55c4ad5369e97b5a0d3409d8"
+    },
+    {
+      "path": "kite_gate/kite_telegraph.gd",
+      "before": "690c1f2f4e08598abb235ef91bde445fb6ac4c17bc36abbe89fdc5352ebe2a91",
+      "sha256": "c6d469cabd75a7a0b4699fa0d6002d84cf02665c2f28625390b79ff36b356e58"
+    }
+  ],
+  "removed": []
+}
