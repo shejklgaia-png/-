@@ -1,8 +1,16 @@
 extends SceneTree
-## KITE.glb の動作を kite_motion_bank.res へ書き出す(制作専用)。モデルを作り直したら実行する。
+## KITE の動作を kite_motion_bank.res へ書き出す(制作専用)。モデルか動作を作り直したら実行する。
+## 動作の元は docs/modeling_reviews/kite_v2/KITE_motions.glb(モーションスタジオに登録したものと同じ動作)。
 ## godot --headless --path <プロジェクト> -s tools/kite/build_motion_bank.gd
 ## 既定のインポートは変化しないトラックを捨て、動作を切り替えると前の姿勢が残るため、全トラックを保存する。
 const MODEL := "res://kite_gate/KITE.glb"
+const SOURCE := "res://docs/modeling_reviews/kite_v2/KITE_motions.glb"
+# ゲームで使わない動作(モーションスタジオには残る)
+const SKIP := ["Claw", "Flight_Idle", "Flight_Bank", "Flight_Charge", "Transform", "浮遊待機"]
+# 技の当たりを測る点: 節と、その節の中で一番外にある頂点の向き(0なら節の付け根)
+const POINTS := {"body":["Shell",Vector3.ZERO],"nose":["Nose",Vector3(0,0,1)],"wing_l":["Wing_L",Vector3(1,0,0)],"wing_r":["Wing_R",Vector3(-1,0,0)],
+	"foot_l":["ToeC_L",Vector3(0,-1,1)],"foot_r":["ToeC_R",Vector3(0,-1,1)],"knee_l":["Shin_L",Vector3.ZERO],"knee_r":["Shin_R",Vector3.ZERO],
+	"hand_l":["Finger2B_L",Vector3.ZERO],"hand_r":["Finger2B_R",Vector3.ZERO],"palm_r":["Hand_R",Vector3.ZERO],"elbow_l":["Forearm_L",Vector3.ZERO]}
 const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
 const TIPS := {"Nose":Vector3(0,0,1),"Wing_L":Vector3(1,0,0),"Wing_R":Vector3(-1,0,0),"Hand_L":Vector3(0,-1,0),"Hand_R":Vector3(0,-1,0),
@@ -17,10 +25,15 @@ func _verts(m: MeshInstance3D) -> PackedVector3Array:
 		out.append_array(m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
 	return out
 
+func _far(part: Node3D, way: Vector3, markers: Dictionary) -> Vector3:
+	if way == Vector3.ZERO:
+		return Vector3.ZERO
+	return markers[String(part.name)]
+
 func _run() -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	assert(doc.append_from_file(ProjectSettings.globalize_path(MODEL), state) == OK)
+	assert(doc.append_from_file(ProjectSettings.globalize_path(SOURCE), state) == OK)
 	var model := doc.generate_scene(state, 30, false, false) as Node3D
 	root.add_child(model)
 	await process_frame
@@ -41,35 +54,54 @@ func _run() -> void:
 			if d > best:
 				best = d
 				markers[name] = v
+	# 変形の途中で攻撃を止められた時に、どこから人型へ戻せばよいかを探すための見本
+	# (折りたたみで伸び縮みする節だけを比べるので、手足の振りには左右されない)
+	var folding := ["Shoulder_L", "Drum_L", "Thorax", "Thigh_L", "Shin_L"]
+	var unfold: Array = []
+	player.play(&"Transform_Back")
+	for i in 121:
+		player.seek(minf(i / HZ, 1.9999), true)
+		unfold.append(folding.map(func(n): return (model.find_child(n, true, false) as Node3D).scale.x))
 	var bank := AnimationLibrary.new()
 	var clips := {}
 	for source in player.get_animation_list():
-		var anim := player.get_animation(source).duplicate(true) as Animation
 		var name := String(source).trim_suffix("-loop")
+		if SKIP.has(name):
+			continue
+		var anim := player.get_animation(source).duplicate(true) as Animation
 		anim.loop_mode = Animation.LOOP_LINEAR if String(source).ends_with("-loop") else Animation.LOOP_NONE
 		bank.add_animation(name, anim)
 		player.play(source)
-		var body := PackedVector3Array()
-		var claw := PackedVector3Array()
-		var low := PackedFloat32Array()
-		var hand := model.find_child("Finger2B_L", true, false) as Node3D
-		var shell := model.find_child("Shell", true, false) as Node3D
-		for i in roundi(anim.length * HZ) + 1:
+		var info := {"length": anim.length}
+		var move := name.unicode_at(0) > 127
+		var rows := {}
+		for key: String in POINTS:
+			rows[key] = []
+		var fold := []
+		for i in (roundi(anim.length * HZ) + 1 if move else 0):
 			player.seek(minf(i / HZ, anim.length - 0.0001), true)
-			body.append(shell.global_position)
-			claw.append(hand.global_position)
-			var y := INF
-			for m: MeshInstance3D in clouds:
-				if m.global_position.y > 4.6:
-					continue
-				var t := m.global_transform
-				for v in clouds[m]:
-					y = minf(y, t.origin.y + t.basis.x.y * v.x + t.basis.y.y * v.y + t.basis.z.y * v.z)
-			low.append(y)
-		clips[name] = {"length": anim.length, "body": body, "low": low}
-		if name == "Claw":
-			clips[name]["claw"] = claw
-		print(name, " tracks ", anim.get_track_count(), " length ", anim.length, " low ", low[0], " min ", Array(low).min())
+			for key: String in POINTS:
+				var part := model.find_child(POINTS[key][0], true, false) as Node3D
+				rows[key].append(part.global_transform * _far(part, POINTS[key][1], markers))
+			# 待機(人型)なら 2.0、飛行形態なら 0.0 になる
+			var now: Array = folding.map(func(n): return (model.find_child(n, true, false) as Node3D).scale.x)
+			var best := INF
+			var at := 2.0
+			if absf(now[0] - 1.0) > 0.01:
+				for k in unfold.size():
+					var d := 0.0
+					for q in folding.size():
+						d += absf(now[q] - unfold[k][q])
+					if d < best:
+						best = d
+						at = k / HZ
+			fold.append(at)
+		if move:
+			for key: String in POINTS:
+				info[key] = PackedVector3Array(rows[key])
+			info["fold"] = PackedFloat32Array(fold)
+		clips[name] = info
+		print(name, " tracks ", anim.get_track_count(), " length ", anim.length, " fold ", fold.min())
 	bank.set_meta("clips", clips)
 	bank.set_meta("markers", markers)
 	bank.set_meta("glb_sha", FileAccess.get_sha256(MODEL))

@@ -110,3 +110,34 @@ func arc(at: Vector3, axis: Vector3, radius: float, side: int, low: float, high:
         _strip(p, p + along*0.36 + end.normalized()*0.24)
         _strip(p, p + along*0.36 - end.normalized()*0.24)
     _finish()
+
+# Impact ripple: one thin ring that opens and fades. It marks what already
+# happened, so it is never drawn in the warning colours.
+const RIPPLE := Color(0.86, 0.95, 1.0, 0.85)
+const RIPPLE_TIME := 0.34
+var _ripple := 0.0
+
+func shock(at: Vector3, radius: float) -> void:
+    _start(at, Vector3.BACK)
+    var prev := Vector2(0.0, radius)
+    for i in range(1, 49):
+        var theta := TAU * i / 48.0
+        var point := Vector2(sin(theta), cos(theta)) * radius
+        _strip(prev, point, RIPPLE, 0.10)
+        prev = point
+    _finish()
+    _ripple = RIPPLE_TIME
+    advance_shock(0.0)
+
+func advance_shock(dt: float) -> void:
+    if _ripple <= 0.0:
+        return
+    _ripple -= dt
+    if _ripple <= 0.0:
+        scale = Vector3.ONE
+        hide()
+        return
+    var u := 1.0 - _ripple / RIPPLE_TIME
+    var open := lerpf(0.35, 1.0, 1.0 - pow(1.0 - u, 3.0))
+    scale = Vector3(open, 1.0, open)
+    _tint.albedo_color = Color(1.0, 1.0, 1.0, 1.0 - u * u)

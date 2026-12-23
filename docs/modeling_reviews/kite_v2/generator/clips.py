@@ -19,6 +19,7 @@ def pre(L, n, rot):                       # 親の軸で回す
     p, r = L[n]; L[n] = (p, rot @ r)
 def pre2(L, b, sd, rot): pre(L, f'{b}_{sd}', rot if sd == 'L' else S @ rot @ S)
 def post2(L, b, sd, rot): delta(L, f'{b}_{sd}', rot if sd == 'L' else S @ rot @ S)
+FLIP = True                                                # 技では膝の折れる向きを固定する(acts.py)
 def leg(L, sd, foot, rot, w, open_=0):
     """足首をfoot(左基準の世界座標)へ。膝は前へ出す"""
     m = I3 if sd == 'L' else S; hp, hr = w['Pelvis']; hp, hr = m @ hp, m @ hr @ m
@@ -26,7 +27,7 @@ def leg(L, sd, foot, rot, w, open_=0):
     ca = (LT * LT + D * D - LS * LS) / (2 * LT * D); a = math.acos(max(-1, min(1, ca)))
     x = (hr @ rz(open_)) @ V((1, 0, 0)); x = (x - u * x.dot(u)).normalized()      # 膝の蝶番の軸
     k = M.Rotation(-a, 3, x) @ u
-    if k.dot(hr @ V((0, -1, 0))) < u.dot(hr @ V((0, -1, 0))): k = M.Rotation(a, 3, x) @ u
+    if FLIP and k.dot(hr @ V((0, -1, 0))) < u.dot(hr @ V((0, -1, 0))): k = M.Rotation(a, 3, x) @ u
     RT = basis_(k, x); RS = basis_((h + u * D - h - k * LT).normalized(), x)
     out = {'Thigh': (HL['Thigh_L'][0], hr.transposed() @ RT), 'Shin': (HL['Shin_L'][0], RT.transposed() @ RS), 'Foot': (HL['Foot_L'][0], RS.transposed() @ rot)}
     for n, (p, r) in out.items(): L[f'{n}_{sd}'] = (m @ p, m @ r @ m)

@@ -28,6 +28,19 @@ var _music: AudioStreamPlayer
 var _last_status := ""
 var _last_action := ""
 var _falling := false
+# 天鉤・反転落とし: 右手でつかんだSERAを、叩きつけまで運ぶ
+const HELD_CHEST := 1.22
+var _held := false
+var _held_gap := Vector3.ZERO
+var _held_time := 0.0
+var _held_tilt := 0.0
+var _held_rest := Vector3.ZERO
+# 技デバッグ
+var _debug_toggle: Button
+var _debug_replay: Button
+var _debug_panel: GridContainer
+var _debug_auto: Button
+var _debug_last := 0
 
 func _ready() -> void:
     if not _actor.load_model(TARGET_BASE_HEIGHT):
@@ -134,6 +147,7 @@ func _make_battle_labels() -> void:
     add_child(layer)
     _caption = _make_kite_label(layer, 186.0, 20, Color("#f0f8ff"))
     _integrity = _make_kite_label(layer, 216.0, 17, Color("#a4e4f5"))
+    _make_debug_controls(layer)
 
 func _make_kite_label(layer: CanvasLayer, top: float, size_px: int, tint: Color) -> Label:
     var line := Label.new()
@@ -190,6 +204,8 @@ func _advance_target_motion(delta: float) -> void:
         _visual_dt = delta
     _pending_contact = _moves.advance(delta, player.global_position,
         _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), stunned)
+    if _moves.can_grab(player.global_position):
+        _try_grab()
 
 func _finalize_target_pose(_delta: float) -> void:
     # Remove the dummy's bob before touching the rig or querying lock geometry.
@@ -254,6 +270,161 @@ func _update_enemy_fire_eligibility() -> void:
     var power := float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2])
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
 
+# --- 天鉤・反転落とし ----------------------------------------------------
+
+## ガードは崩してつかむ。ステップ・跳躍・後方宙返りの最中はつかめない。
+func _try_grab() -> void:
+    if _held or not _live or player_hp <= 0.0 or down_remaining > 0.0 or training_ko_remaining > 0.0:
+        return
+    if step_active or back_somersault_active or jump_active or landing_active:
+        return
+    if guard_active:
+        _set_guard(false)
+    var push := player.global_position - target.global_position
+    _begin_damage_reaction(Vector3(push.x, 0.0, push.z))
+    if not damage_reaction_active:
+        return
+    if _held_tilt == 0.0:
+        _held_rest = (rig as Node3D).position
+    _held = true
+    _held_time = 0.0
+    _held_gap = player.global_position + Vector3.UP * HELD_CHEST - _moves.grip()
+    _moves.holding = true
+
+func _advance_damage_knockback(delta: float) -> void:
+    if not _held:
+        super._advance_damage_knockback(delta)
+        return
+    if not _moves.holding or player_hp <= 0.0 or target_hp <= 0 or _finished:
+        _release_grab()
+        return
+    _held_time += delta
+    # つかんだ瞬間のずれは、手の中へゆっくり寄せる
+    var at := _moves.grip() - Vector3.UP * HELD_CHEST + _held_gap * (1.0 - smoothstep(0.0, 0.16, _held_time))
+    at.y = maxf(0.0, at.y)
+    player.global_position = at
+    player.velocity = Vector3.ZERO
+    if _moves.thrown():
+        var push := Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
+        _release_grab()
+        player.global_position.y = 0.0
+        _moves.show_shock(player.global_position, 1.3)
+        _on_enemy_projectile_hit(player.global_position, push, false, 2, false,
+            float(_moves.throw_damage()) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+
+func _release_grab() -> void:
+    if not _held:
+        return
+    _held = false
+    _moves.holding = false
+    damage_reaction_active = false
+    damage_knockback_direction = Vector3.ZERO
+    damage_knockback_elapsed = 0.0
+    passive_fall_velocity = 0.0
+    if is_instance_valid(rig) and bool(rig.get("loading_ok")):
+        rig.call("finish_damage", false)
+
+func _resolve_passive_vertical_motion(delta: float, before_y: float, owns: bool) -> void:
+    if _held:
+        passive_fall_velocity = 0.0
+        player.position.y = before_y
+        return
+    super._resolve_passive_vertical_motion(delta, before_y, owns)
+
+func _physics_process(delta: float) -> void:
+    super._physics_process(delta)
+    if not is_instance_valid(rig) or not (_held or _held_tilt != 0.0):
+        return
+    # 運ばれる間だけ、見た目を胸を軸に傾ける。当たりのカプセルは立てたまま
+    var want := 0.62 * smoothstep(0.10, 0.45, _held_time) if _held else 0.0
+    _held_tilt = move_toward(_held_tilt, want, delta * (3.2 if _held else 6.0))
+    var pivot := Vector3.UP * HELD_CHEST
+    var lean := Basis(Vector3.RIGHT, _held_tilt)
+    var node := rig as Node3D
+    node.rotation.x = _held_tilt
+    node.position = _held_rest + (pivot - lean * pivot)
+
+# --- 技デバッグ ----------------------------------------------------------
+
+func _debug_button(key: String, caption: String, size_px: int, callback: Callable) -> Button:
+    var b := Button.new()
+    b.name = key
+    b.text = caption
+    b.focus_mode = Control.FOCUS_NONE
+    b.add_theme_font_override("font", LaboTypography.equipment_font())
+    b.add_theme_font_size_override("font_size", size_px)
+    b.pressed.connect(callback)
+    return b
+
+func _pin_debug(node: Control, left: float, top: float, right: float, bottom: float) -> void:
+    node.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    node.offset_left = left
+    node.offset_right = right
+    node.offset_top = top
+    node.offset_bottom = bottom
+
+func _make_debug_controls(layer: CanvasLayer) -> void:
+    _debug_toggle = _debug_button("KiteDebugToggle", "技デバッグ", 18, _toggle_debug)
+    layer.add_child(_debug_toggle)
+    _pin_debug(_debug_toggle, -146, 239, -14, 285)
+    _debug_replay = _debug_button("KiteDebugReplay", "もう一度", 18, func() -> void: _select_move(_debug_last))
+    layer.add_child(_debug_replay)
+    _pin_debug(_debug_replay, -146, 291, -14, 337)
+    _debug_replay.hide()
+
+func _toggle_debug() -> void:
+    if not _live or _finished or _returning_to_nexus:
+        return
+    if _debug_panel == null:
+        _debug_panel = GridContainer.new()
+        _debug_panel.name = "KiteDebugPanel"
+        _debug_panel.columns = 2
+        _debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+        _debug_toggle.get_parent().add_child(_debug_panel)
+        _pin_debug(_debug_panel, -470, 291, -14, 291)
+        _debug_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+        _debug_auto = _debug_button("ModeAuto", "", 17, _toggle_automatic)
+        _add_debug_row(_debug_auto)
+        _add_debug_row(_debug_button("Close", "閉じる", 17, _toggle_debug))
+        for n in range(1, KiteMoves.COUNT + 1):
+            _add_debug_row(_debug_button("Move%02d" % n, "%02d  %s" % [n, KiteMoves.name_of(n)], 17, _select_move.bind(n)))
+    else:
+        _debug_panel.visible = not _debug_panel.visible
+    _refresh_debug()
+
+func _add_debug_row(b: Button) -> void:
+    b.custom_minimum_size = Vector2(226, 45)
+    b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    _debug_panel.add_child(b)
+
+func _toggle_automatic() -> void:
+    _moves.set_automatic(not _moves.automatic)
+    _refresh_debug()
+
+func _select_move(n: int) -> void:
+    if n == 0 or not _live or _finished or _returning_to_nexus:
+        return
+    _debug_last = n
+    _moves.select_attack(n)
+    if _debug_panel != null:
+        _debug_panel.hide()
+    _refresh_debug()
+
+func _refresh_debug() -> void:
+    var open := _debug_panel != null and _debug_panel.visible
+    if _debug_auto != null:
+        _debug_auto.text = "自動で攻撃  " + ("ON" if _moves.automatic else "OFF")
+    _debug_toggle.text = "技デバッグ" if _moves.automatic else "技を選ぶ"
+    _debug_replay.visible = not open and not _moves.automatic and _debug_last != 0
+
+func _pointer_on_step_hud(pos: Vector2) -> bool:
+    # Reserve only the visible buttons; they get the real GUI event and no
+    # SERA attack or drag is synthesized from the same touch.
+    for area: Control in [_debug_toggle, _debug_replay, _debug_panel]:
+        if area != null and area.is_visible_in_tree() and area.get_global_rect().has_point(pos):
+            return true
+    return super._pointer_on_step_hud(pos)
+
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
@@ -286,6 +457,16 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
         return
     _finished = true
     _live = false
+    _release_grab()
+    if _held_tilt != 0.0:
+        # 運ばれている最中に決着したら、ここで立たせる(この後は物理が進まない)
+        _held_tilt = 0.0
+        (rig as Node3D).rotation.x = 0.0
+        (rig as Node3D).position = _held_rest
+        player.global_position.y = 0.0
+    for area: Control in [_debug_toggle, _debug_replay, _debug_panel]:
+        if area != null:
+            area.hide()
     _end_move_fx()
     if defeated:
         _falling = true
@@ -383,7 +564,7 @@ func _measure_kite() -> void:
             # The nose swings overhead for a moment while unfolding. Following it
             # would pump the camera in and out on every transformation.
             var offset := point.global_position - target.global_position
-            offset.y = minf(offset.y, 2.15)
+            offset.y = minf(offset.y, _moves.headroom())
             _corners.append(offset)
 
 func _minimum_boost_camera_radius() -> float:

@@ -6,10 +6,20 @@ const CAP := 14
 const LIFETIME := 0.165
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 const BINDS := {
- 1:[["Claw",.20,2.2],["Hand_L",.10,1.4]],
- 2:[["Wing_L",.19,3.4],["Wing_R",.19,3.4],["Nose",.10,2.0]],
- 3:[["Wing_L",.17,3.0],["Wing_R",.17,3.0]],
- 4:[["Wing_L",.17,3.0],["Wing_R",.17,3.0],["Nose",.10,2.0]],
+ 1:[["ToeC_R",.16,2.2]],
+ 2:[["ToeC_L",.20,3.2]],
+ 3:[["ToeC_L",.17,2.6],["ToeC_R",.16,2.2]],
+ 4:[["ToeC_L",.15,2.2],["Wing_L",.12,2.0],["Wing_R",.12,2.0]],
+ 5:[["Wing_L",.16,3.0],["Wing_R",.16,3.0]],
+ 6:[["Wing_L",.19,3.4],["Wing_R",.19,3.4]],
+ 7:[["Wing_L",.16,3.0],["Wing_R",.16,3.0]],
+ 8:[["Wing_L",.20,3.2],["Hand_L",.10,1.6]],
+ 9:[["ToeC_L",.12,1.6]],
+ 10:[["Wing_L",.15,2.6],["Wing_R",.15,2.6]],
+ 11:[["ToeC_R",.20,3.2]],
+ 12:[["Wing_L",.19,3.6],["Wing_R",.19,3.6]],
+ 13:[["ToeC_R",.17,2.6]],
+ 14:[["Hand_R",.16,2.4]],
 }
 class Lane:
     var part:Node3D
@@ -63,8 +73,6 @@ func bind_parts(parts: Dictionary, tips: Dictionary) -> void:
     stop()
     _parts=parts.duplicate()
     _tips=tips.duplicate()
-    _parts["Claw"]=parts["Finger2B_L"]
-    _tips["Claw"]=Vector3.ZERO
 
 func begin_attack(attack_number:int) -> void:
     stop()
