@@ -1,0 +1,31 @@
+"""組み換え試験の集計: 隣り合う部位の隙間、めり込み、足裏、膝の軸"""
+import json,sys,numpy as np
+from pathlib import Path
+from scipy.spatial import cKDTree
+D=Path(sys.argv[1]);R=json.load(open(D/'rows.json'));K={}
+def mesh(k):
+    if k not in K:
+        v=np.fromfile(D/(k+'.bin'),'<f4').reshape(-1,3,3).astype(float);a=np.linalg.norm(np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]),axis=1)/2;v=v[a>1e-8];a=a[a>1e-8];rng=np.random.default_rng(0);n=np.maximum(1,(a/2.5e-4).astype(int)).clip(1,60);i=np.repeat(np.arange(len(v)),n);r=np.sqrt(rng.random(len(i)));s=rng.random(len(i));K[k]=np.vstack([v[i,0]*(1-r)[:,None]+v[i,1]*(r*(1-s))[:,None]+v[i,2]*(r*s)[:,None],v.reshape(-1,3)])
+    return K[k]
+def cloud(P,slot,side=None):
+    o=[]
+    for k,s,st,nm,t in P['meshes']:
+        if s!=slot or (side and side not in nm):continue
+        B=np.array(t[:9]).reshape(3,3);o.append(mesh(k)@B+t[9:])
+    return np.vstack(o) if o else np.zeros((0,3))
+def gap(a,b):
+    if not len(a) or not len(b):return None
+    return float(cKDTree(a).query(b)[0].min()*1000)
+out=[];bad=[]
+for r in R:
+    ids=r['ids'];kind='全身' if len(set(ids[:4]))==1 else ('HWTの'+['頭','胴','腕','脚'][ids[:4].index('HWT')] if ids[:4].count('HWT')==1 else ['頭','胴','腕','脚'][[i for i in range(4) if ids[i]!='HWT'][0]]+'だけ別機体')
+    oth=[i for i in ids[:4] if i!='HWT'];oth=oth[0] if oth else ids[4];g={}
+    for p in('nexus','wait','front'):
+        P=r['poses'][p];T=cloud(P,'torso');g[p]=dict(首=gap(T,cloud(P,'head')),肩L=gap(T,cloud(P,'arms','_L')),肩R=gap(T,cloud(P,'arms','_R')),腰=gap(T,cloud(P,'legs')),背=gap(T,cloud(P,'booster')))
+    mx={k:max((g[p][k] for p in g if g[p][k] is not None),default=None) for k in('首','肩L','肩R','腰','背')}
+    out.append((kind,oth,r['ok'],mx,r['poses']['nexus']['floor'],r['poses']['wait']['floor'],r['run_low'],r['run_high'],r['knee_side'],r['worn']))
+print('組み合わせ',len(out),'選べた',sum(o[2] for o in out))
+for o in out:
+    f=[k for k,v in o[3].items() if v is not None and v>8]
+    fl=[n for n,v in(('待機の足裏',o[5]),) if abs(v)>.004]+(['走りの足裏が床下 %.0fmm'%(o[6]*1000)] if o[6]<-.006 else [])+(['膝の横回転'] if o[8]>1e-4 else [])
+    print(o[0],o[1],'OK' if o[2] else '選べない%s'%o[9],'最大の隙間mm',{k:(round(v) if v is not None else None) for k,v in o[3].items()},'足裏mm',[round(x*1000) for x in o[5:8]],'★'+','.join(f+fl) if f or fl else '')

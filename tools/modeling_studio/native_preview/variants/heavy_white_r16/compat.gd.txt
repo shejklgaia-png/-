@@ -1,0 +1,243 @@
+extends SceneTree
+# 組み換え試験。本編のリグのまま、HWT(重装ホワイト)と既存機体を組み合わせて測る・撮る。
+# args: mode out ...
+#   sheet OUT.png W H  head,torso,arms,legs,booster[@clip[:sec]][/yaw] ...
+#   measure OUT.json
+const Rig = preload("res://scripts/sera_rig.gd")
+const NexusPose = preload("res://scripts/sera_nexus_exhibit_pose.gd")
+const Lighting = preload("res://scripts/sera_part_preview_lighting.gd")
+const ViewEdges = preload("res://scripts/sera_view_edges.gd")
+const SLOTS := ["head", "torso", "arms", "legs", "booster"]
+const DT := 1.0 / 60.0
+var player: CharacterBody3D
+var rig: Node3D
+var gear: RefCounted
+var camera: Camera3D
+
+func _initialize() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	if args[0] == "sheet": await _sheet(args)
+	elif args[0] == "measure": await _measure(args[1])
+	quit()
+
+func _new_rig(ids: Array) -> bool:
+	# 1つのリグのまま部位を付け替える (実際の装備変更と同じ経路)
+	if player == null:
+		player = CharacterBody3D.new()
+		root.add_child(player)
+		rig = Rig.new()
+		rig.set_meta("sera_combat_neck_fit", true)
+		rig.position.y = 0.195
+		player.add_child(rig)
+		rig.enable_v107_locomotion()
+		await process_frame
+		rig.set_process(false)
+		gear = rig.equipment_handler
+		gear.select_part("weapon_r", "AMB", false)
+		gear.select_part("weapon_l", "AMB", false)
+	else:
+		rig.finish_attack(false, false, true)
+		rig.finish_guard()
+		rig.finish_jump(false)
+	var ok := true
+	for k in 5:
+		if ids[k] != "-": ok = gear.select_part(SLOTS[k], ids[k], false) and gear.current_for(SLOTS[k]) == ids[k] and ok
+	for i in 90:
+		rig.set_moving(false, false, Vector2(0, 1), false)
+		rig._process(DT)
+	return ok
+
+func _nexus(legs: String) -> void:
+	gear.attachment_runtime.restore()
+	gear.split_joints.restore()
+	var turns: Dictionary = (NexusPose.LEGS.get(legs, NexusPose.LEGS["WHT"]) as Dictionary)["rotations"]
+	for bone: Node3D in rig.bones.values():
+		var joint := String(bone.name)
+		if turns.has(joint): bone.quaternion = turns[joint]
+		elif NexusPose.UPPER.has(joint): bone.quaternion = NexusPose.UPPER[joint]
+	gear.refresh_r24_motion(false)
+	var lift: float = gear.neck_seat_y(gear.current_for("head"), gear.current_for("torso"))
+	if not is_zero_approx(lift):
+		gear.attachment_runtime.translate_local(rig.get_node("Waist/Torso/Chest/Neck"), Vector3.UP * lift)
+	var soles: Dictionary = gear.get_active_foot_heights()
+	rig.position.y = -minf(float(soles["L"]), float(soles["R"]))
+
+func _play(clip: String, seconds: float) -> void:
+	var frames := roundi(seconds * 60.0)
+	match clip:
+		"wait":
+			for i in 60 + frames: rig.set_moving(false, false, Vector2(0, 1), false); rig._process(DT)
+		"front", "back", "right", "left", "boost":
+			var a := deg_to_rad({"front": 0.0, "back": 180.0, "right": 90.0, "left": -90.0, "boost": 0.0}[clip])
+			for i in 150 + frames: _run(a, clip == "boost")
+		"melee1", "Melee2", "Melee3", "Bash":
+			for i in 30: rig._process(DT)
+			if clip == "Bash": rig.start_bash()
+			else: rig.start_strike(clip)
+			for i in frames: rig._process(DT)
+		"guard":
+			rig.start_guard()
+			for i in frames: rig._process(DT)
+		"jump":
+			rig.start_jump()
+			for i in frames: rig.set_jump_progress(i / 39.0); rig._process(DT)
+
+func _run(a: float, boost: bool) -> void:
+	var speed: Vector3 = rig.v107_move_velocity(Vector3(sin(a), 0, -cos(a)) * 4.0625, 4.0625, DT, boost)
+	rig.set_moving(true, boost, Vector2(sin(a), cos(a)), false)
+	rig.set_run_gait_speed(speed.length())
+	rig._process(DT)
+
+func _stage() -> void:
+	Lighting.install(_holder())
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 0.01
+	camera.far = 60.0
+	root.add_child(camera)
+	camera.make_current()
+
+var holder: Node3D
+func _holder() -> Node3D:
+	if holder == null:
+		holder = Node3D.new()
+		root.add_child(holder)
+	return holder
+
+func _sheet(args: PackedStringArray) -> void:
+	root.size = Vector2i(int(args[2]), int(args[3]))
+	_stage()
+	var tiles := []
+	for order in args.slice(4):
+		var yaw := 25.0
+		var body := order
+		var zoom := 1.0
+		var up := 0.0
+		if order.contains("/"):
+			var tail := order.split("/")
+			body = tail[0]
+			yaw = float(tail[1])
+			if tail.size() > 2: zoom = float(tail[2])
+			if tail.size() > 3: up = float(tail[3])
+		var clip := "nexus"
+		var seconds := 0.0
+		if body.contains("@"):
+			clip = body.get_slice("@", 1).get_slice(":", 0)
+			seconds = float(body.get_slice(":", 1)) if body.contains(":") else 0.0
+			body = body.get_slice("@", 0)
+		var ids := body.split(",")
+		var ok: bool = await _new_rig(ids)
+		if not ok: print("COMPAT 選べない部位 ", body, " -> ", SLOTS.map(func(s): return gear.current_for(s)))
+		if clip == "nexus": _nexus(ids[3])
+		else: _play(clip, seconds)
+		var turn := Basis.from_euler(Vector3(deg_to_rad(-6), deg_to_rad(yaw + 180.0), 0))
+		camera.size = 3.3 / zoom
+		camera.transform = Transform3D(turn, Vector3(0, 1.28 + up, 0) + turn * Vector3(0, 0, 20))
+		for w in 3: await process_frame
+		RenderingServer.force_draw()
+		tiles.append(root.get_texture().get_image())
+	var size: Vector2i = tiles[0].get_size()
+	var columns := mini(tiles.size(), int(OS.get_environment("COLUMNS_")) if OS.has_environment("COLUMNS_") else 5)
+	var sheet := Image.create(size.x * columns, size.y * ceili(tiles.size() / float(columns)), false, tiles[0].get_format())
+	for k in tiles.size(): sheet.blit_rect(tiles[k], Rect2i(Vector2i.ZERO, size), Vector2i(k % columns, k / columns) * size)
+	sheet.save_png(args[1])
+
+const OTHERS := ["WHT", "ARIA", "D02", "VSP", "R07", "S04", "NEON", "S01", "S13", "FIN"]
+const PACKS := ["WHT", "ARIA", "VSP", "S01", "S13", "FIN", "R07"]
+var kept := {}
+var folder := ""
+
+func _measure(path: String) -> void:
+	folder = path
+	DirAccess.make_dir_recursive_absolute(path)
+	var ways := {}
+	var whole: bool = await _new_rig(["HWT", "HWT", "HWT", "HWT", "WHT"])
+	for way: Array in [["wait", 0.0, false], ["front", 0.0, false], ["fr45", 45.0, false], ["right", 90.0, false], ["br135", 135.0, false], ["back", 180.0, false], ["left", -90.0, false], ["boost", 0.0, true]]:
+		for i in 160:
+			if way[0] == "wait": rig.set_moving(false, false, Vector2(0, 1), false); rig._process(DT)
+			else: _run(deg_to_rad(way[1]), way[2])
+		var span := [INF, -INF, 0.0, 0.0, -90.0, -90.0]
+		for i in 70:
+			if way[0] == "wait": rig.set_moving(false, false, Vector2(0, 1), false); rig._process(DT)
+			else: _run(deg_to_rad(way[1]), way[2])
+			var at: Dictionary = gear.get_active_foot_heights()
+			var h: float = rig.position.y + minf(float(at.L), float(at.R)) - gear.TRAINING_VISIBLE_FLOOR_Y
+			span[0] = minf(span[0], h)
+			span[1] = maxf(span[1], h)
+			for s in ["L", "R"]:
+				var link: Node3D = _bone("Thigh_" + s).get_node("SPLIT_HWT_Knee_" + s)
+				span[2] = maxf(span[2], rad_to_deg(link.quaternion.angle_to(Quaternion.IDENTITY)) * 2.0)
+				var q: Quaternion = _bone("LowerLeg_" + s).quaternion
+				span[3] = maxf(span[3], Vector2(q.y, q.z).length())
+				var foot: Node3D = _bone("Foot_" + s)
+				var lean: Vector3 = foot.transform.basis.orthonormalized().inverse() * Vector3.UP
+				span[4] = maxf(span[4], rad_to_deg(atan2(-lean.z, lean.y)))
+				span[5] = maxf(span[5], rad_to_deg(atan2(lean.z, lean.y)))
+		ways[way[0]] = span
+		for i in 60: rig.set_moving(false, false, Vector2(0, 1), false); rig._process(DT)
+	print("COMPAT 走り ", ways)
+	if OS.has_environment("ONLY_RUN"): return
+	var plan := [["HWT", "HWT", "HWT", "HWT", "WHT"]]
+	for other: String in OTHERS:
+		for k in 4:
+			for turn in 2:
+				var ids := []
+				for s in 4: ids.append("HWT" if (s == k) == (turn == 0) else other)
+				ids.append("WHT")
+				plan.append(ids)
+	for pack: String in PACKS: plan.append(["HWT", "HWT", "HWT", "HWT", pack])
+	var rows := []
+	for ids: Array in plan:
+		var ok: bool = await _new_rig(ids)
+		var row := {"ids": ids, "ok": ok, "worn": SLOTS.map(func(s): return gear.current_for(s)), "poses": {}}
+		row.poses["wait"] = _shot()
+		for i in 150 + 10: _run(0.0, false)
+		row.poses["front"] = _shot()
+		var low := INF
+		var high := -INF
+		var side := 0.0
+		for i in 40:
+			_run(0.0, false)
+			var soles: Dictionary = gear.get_active_foot_heights()
+			var y: float = rig.position.y + minf(float(soles.L), float(soles.R)) - gear.TRAINING_VISIBLE_FLOOR_Y
+			low = minf(low, y)
+			high = maxf(high, y)
+			for s in ["L", "R"]:
+				var q: Quaternion = _bone("LowerLeg_" + s).quaternion
+				side = maxf(side, Vector2(q.y, q.z).length())
+		row["run_low"] = low
+		row["run_high"] = high
+		row["knee_side"] = side
+		for i in 90:
+			rig.set_moving(false, false, Vector2(0, 1), false)
+			rig._process(DT)
+		_nexus(ids[3])
+		row.poses["nexus"] = _shot()
+		rows.append(row)
+	var file := FileAccess.open(path + "/rows.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(rows))
+	file.close()
+	print("COMPAT 組み合わせ ", rows.size(), " 形 ", kept.size())
+
+func _bone(name: String) -> Node3D:
+	for b: Node3D in rig.bones.values():
+		if String(b.name) == name: return b
+	return null
+
+func _shot() -> Dictionary:
+	var soles: Dictionary = gear.get_active_foot_heights()
+	var out := {"floor": rig.position.y + minf(float(soles.get("L", 0)), float(soles.get("R", 0))) - gear.TRAINING_VISIBLE_FLOOR_Y, "meshes": [], "hand": _flat(_bone("Hand_R").global_transform)}
+	for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree() or not m.has_meta("sera_equipment_slot"): continue
+		var key := str(m.mesh.get_instance_id())
+		if not kept.has(key):
+			kept[key] = true
+			var f := FileAccess.open(folder + "/" + key + ".bin", FileAccess.WRITE)
+			var faces := m.mesh.get_faces()
+			f.store_buffer(faces.to_byte_array())
+		out.meshes.append([key, String(m.get_meta("sera_equipment_slot")), String(m.get_meta("sera_equipment_set", "")), String(m.name), _flat(m.global_transform)])
+	return out
+
+func _flat(t: Transform3D) -> Array:
+	return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]
