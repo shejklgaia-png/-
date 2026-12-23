@@ -1,0 +1,13 @@
+{
+  "base_pck_sha256": "31e3d3c8c23625cf6019a5c6ee586e12f1f260e01ae7bf98c53efc7d3cfdf41d",
+  "base_entries": 323,
+  "merged_entries": 323,
+  "changed": [
+    {
+      "path": "scripts/sera_split_joints.gd",
+      "before": "104eb068107e9e31d6ae79ed8971f330fc364b566c1939163f731c6c849fe7eb",
+      "sha256": "27d4c709453e4febda4143d31596440bfdd01e0d24e34646715bd7e9dea02b61"
+    }
+  ],
+  "version": 80
+}
