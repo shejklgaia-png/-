@@ -1,9 +1,12 @@
 // SERA_WEAR_V1: part-local, deterministic, opaque single pass.
 // x = combat damage stage, y = age stage, z = stable seed, w = pixel size.
-instance uniform vec4 sera_wear_state = vec4(1.0, 1.0, 0.0, 0.0022);
-instance uniform int sera_wear_material = 0; // steel, nonferrous, composite, protected
-instance uniform vec3 sera_wear_min = vec3(0.0);
-instance uniform vec3 sera_wear_max = vec3(0.0);
+// Plain uniforms on purpose. Per-instance ones come from one bank of 256 slots
+// that every loaded equipment set fills, hidden parts included. A mesh left
+// without a slot reads outside the bank and flashes as bare metal on phones.
+uniform vec4 sera_wear_state = vec4(1.0, 1.0, 0.0, 0.0022);
+uniform int sera_wear_material = 0; // steel, nonferrous, composite, protected
+uniform vec3 sera_wear_min = vec3(0.0);
+uniform vec3 sera_wear_max = vec3(0.0);
 varying vec3 sera_wear_position;
 varying vec3 sera_wear_normal;
 

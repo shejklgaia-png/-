@@ -179,11 +179,4 @@ static func apply_wear(piece: MeshInstance3D, damage_stage: int, age_stage: int 
     var stage: int = clampi(damage_stage, 1, 5)
     if int(piece.get_meta("sera_grave_damage_stage", 0)) == stage:
         return
-    var bounds: AABB = piece.mesh.get_aabb()
-    var identity: String = str(piece.get_meta("sera_wear_id", piece.name))
-    var seed: float = float(posmod(identity.hash(), 997)) * 0.137
-    piece.set_instance_shader_parameter("sera_wear_state", Vector4(float(stage), 1.0, seed, 0.0022))
-    piece.set_instance_shader_parameter("sera_wear_material", int(piece.get_meta("sera_wear_material", 0)))
-    piece.set_instance_shader_parameter("sera_wear_min", bounds.position)
-    piece.set_instance_shader_parameter("sera_wear_max", bounds.end)
     piece.set_meta("sera_grave_damage_stage", stage)
