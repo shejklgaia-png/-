@@ -1,0 +1,318 @@
+extends Node3D
+## 銃口の火、弾の筋、床に散る破片と煙、それに銃声と回転音。見た目と音だけで、当たりは持たない。
+## 粒はすべて使い回しの箱。音は起動時に一度だけ計算して作る(音声素材は使わない)。
+const ORDER = preload("res://scripts/render_order_policy.gd")
+const RATE := 22050
+const ROUNDS := 24.0        # 1門あたり毎秒
+const SPEED := 58.0
+const LENGTH := 2.1
+const TRACERS := 64
+const BITS := 150
+const HOT := Color(1.0, 0.86, 0.48, 1.0)
+const EMBER := Color(1.0, 0.48, 0.16, 1.0)
+const DUST := Color(0.66, 0.70, 0.74, 0.75)
+const SOOT := Color(0.13, 0.15, 0.19, 0.80)
+var _tracers: MultiMesh
+var _bits: MultiMesh
+var _flash := {}
+var _due := {"L": 0.0, "R": 0.5 / ROUNDS}
+var _count := 0
+var _rounds: Array[Dictionary] = []
+var _grit: Array[Dictionary] = []
+var _firing := false
+var _soot := 0.0
+var _gun: AudioStreamPlayer
+var _whine: AudioStreamPlayer
+var _rotor: AudioStreamPlayer
+var _boom: AudioStreamPlayer
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+    physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    var streak := BoxMesh.new()
+    streak.size = Vector3(0.07, 0.07, 1.0)
+    _tracers = _pool("Tracers", streak, TRACERS, false)
+    var chip := BoxMesh.new()
+    chip.size = Vector3.ONE
+    _bits = _pool("Bits", chip, BITS, true)
+    for side: String in ["L", "R"]:
+        var star := MeshInstance3D.new()
+        star.name = "MuzzleFlash" + side
+        star.mesh = _star()
+        star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        star.hide()
+        add_child(star)
+        _flash[side] = star
+    _gun = _voice("GunLoop", _make_gun(), -9.0)
+    _whine = _voice("BarrelWhine", _make_whine(), -24.0)
+    _rotor = _voice("RotorLoop", _make_rotor(), -21.0)
+    _boom = _voice("CrashThud", _make_boom(), -3.0)
+
+
+func _ink(faded: bool) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    m.vertex_color_use_as_albedo = true
+    m.vertex_color_is_srgb = true
+    m.cull_mode = BaseMaterial3D.CULL_DISABLED if not faded else BaseMaterial3D.CULL_BACK
+    m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    m.render_priority = ORDER.HIT_SPARKS if faded else ORDER.DEPTH_TESTED_EMISSIVE
+    return m
+
+
+func _pool(key: String, mesh: Mesh, size: int, faded: bool) -> MultiMesh:
+    var pool := MultiMesh.new()
+    pool.transform_format = MultiMesh.TRANSFORM_3D
+    pool.use_colors = true
+    pool.mesh = mesh
+    pool.instance_count = size
+    pool.visible_instance_count = 0
+    var node := MultiMeshInstance3D.new()
+    node.name = key
+    node.multimesh = pool
+    node.material_override = _ink(faded)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    # 粒は場面のどこへでも散る。まとめて消えないよう、囲みは広く取る。
+    node.custom_aabb = AABB(Vector3(-200, -2, -200), Vector3(400, 40, 400))
+    add_child(node)
+    return pool
+
+
+## 銃口から前へ伸びる、角ばった火。+Zが撃つ向き。
+func _star() -> ArrayMesh:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in 6:
+        var side := Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 6.0)
+        var next := Vector3.RIGHT.rotated(Vector3.BACK, TAU * (i + 1) / 6.0)
+        var spike := (side + next).normalized() * (0.40 if i % 2 == 0 else 0.27) + Vector3.BACK * 0.22
+        for v: Array in [[side * 0.13, HOT], [spike, EMBER], [next * 0.13, HOT],
+                [side * 0.13, HOT], [next * 0.13, HOT], [Vector3.BACK * 0.95, EMBER]]:
+            tool.set_color(v[1])
+            tool.add_vertex(v[0])
+    tool.set_material(_ink(false))
+    return tool.commit()
+
+
+# --- 撃つ ---------------------------------------------------------------
+
+func shoot(side: String, at: Transform3D, dt: float, reach: float, wall: float) -> void:
+    if not _firing:
+        _firing = true
+        _gun.play()
+    var axis := at.basis.z.normalized()
+    var star: MeshInstance3D = _flash[side]
+    star.visible = _rng.randf() < 0.72
+    star.global_transform = Transform3D(at.basis.orthonormalized() * Basis(Vector3.BACK, _rng.randf() * TAU)
+        * Basis.from_scale(Vector3.ONE * _rng.randf_range(0.75, 1.25)), at.origin)
+    _due[side] -= dt
+    while float(_due[side]) <= 0.0:
+        _due[side] += 1.0 / ROUNDS
+        _count += 1
+        var way := axis
+        if _count % 3 == 0:
+            # 散った弾。床で跳ねて、今どこを撃っているかを見せる。
+            var flat := Vector3(axis.x, 0.0, axis.z).normalized().rotated(Vector3.UP, _rng.randf_range(-0.03, 0.03))
+            var spot := Vector3(at.origin.x, 0.0, at.origin.z) + flat * _rng.randf_range(2.2, reach - 2.0)
+            way = (spot - at.origin).normalized()
+        else:
+            way = way.rotated(Vector3.UP, _rng.randfn(0.0, 0.009))
+            way.y += _rng.randfn(0.0, 0.007)
+            way = way.normalized()
+        var stop := minf(reach, maxf(0.4, wall))
+        if way.y < -0.001:
+            stop = minf(stop, at.origin.y / -way.y)
+        if _rounds.size() < TRACERS:
+            _rounds.append({"from": at.origin, "way": way, "run": _rng.randf() * SPEED * dt, "stop": stop})
+
+
+func cease() -> void:
+    if not _firing:
+        return
+    _firing = false
+    _gun.stop()
+    for side: String in _flash:
+        (_flash[side] as MeshInstance3D).hide()
+
+
+func quiet() -> void:
+    cease()
+    _whine.stop()
+    _rotor.stop()
+
+
+func start_rotor() -> void:
+    _rotor.play()
+    _whine.play()
+
+
+# --- 破片と煙 -----------------------------------------------------------
+
+func _bit(at: Vector3, move: Vector3, size: float, grow: float, life: float, tint: Color, pull: float) -> void:
+    if _grit.size() < BITS:
+        _grit.append({"at": at, "move": move, "size": size, "grow": grow, "life": life, "age": 0.0, "tint": tint, "pull": pull,
+            "turn": Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, 0.0))})
+
+
+func _splash(at: Vector3) -> void:
+    _bit(at, Vector3(_rng.randf_range(-0.5, 0.5), 1.3, _rng.randf_range(-0.5, 0.5)), 0.10, 0.42, 0.30, DUST, 0.0)
+    for i in 2:
+        _bit(at, Vector3(_rng.randf_range(-1.8, 1.8), _rng.randf_range(2.0, 4.0), _rng.randf_range(-1.8, 1.8)), 0.075, 0.0, 0.32, HOT, 12.0)
+
+
+func _spark(at: Vector3, way: Vector3) -> void:
+    for i in 2:
+        _bit(at, -way * _rng.randf_range(1.0, 3.0) + Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0)), 0.065, 0.0, 0.22, HOT, 9.0)
+
+
+func crash(at: Vector3) -> void:
+    _boom.play()
+    for i in 42:
+        var way := Vector3.BACK.rotated(Vector3.UP, TAU * i / 42.0 + _rng.randf_range(-0.1, 0.1))
+        _bit(at + way * _rng.randf_range(1.2, 2.2) + Vector3.UP * 0.12, way * _rng.randf_range(2.0, 4.6) + Vector3.UP * _rng.randf_range(0.3, 1.5),
+            _rng.randf_range(0.20, 0.34), 0.9, _rng.randf_range(0.55, 0.95), DUST, 0.0)
+        if i % 3 == 0:
+            _bit(at + way * 1.4 + Vector3.UP * 0.3, way * 3.0 + Vector3.UP * _rng.randf_range(3.0, 6.0), 0.10, 0.0, 0.7, EMBER, 12.0)
+
+
+func smoke(at: Vector3, dt: float) -> void:
+    _soot -= dt
+    if _soot > 0.0:
+        return
+    _soot = 0.045
+    _bit(at + Vector3(_rng.randf_range(-0.5, 0.5), 0.7, _rng.randf_range(-0.5, 0.5)),
+        Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf_range(1.4, 2.4), _rng.randf_range(-0.4, 0.4)), 0.24, 0.75, 1.1, SOOT, 0.0)
+
+
+func advance(dt: float, barrel: float, rotor: float) -> void:
+    var keep: Array[Dictionary] = []
+    for r in _rounds:
+        r.run += SPEED * dt
+        if float(r.run) - LENGTH < float(r.stop):
+            keep.append(r)
+        if float(r.run) >= float(r.stop) and not r.has("done"):
+            r["done"] = true
+            var end: Vector3 = (r.from as Vector3) + (r.way as Vector3) * float(r.stop)
+            if end.y < 0.05:
+                _splash(end)
+            elif float(r.stop) < 13.0:
+                _spark(end, r.way)
+    _rounds = keep
+    _tracers.visible_instance_count = _rounds.size()
+    for i in _rounds.size():
+        var r := _rounds[i]
+        var head := minf(float(r.run), float(r.stop))
+        var tail := maxf(0.0, float(r.run) - LENGTH)
+        var way: Vector3 = r.way
+        _tracers.set_instance_transform(i, Transform3D(Basis.looking_at(-way) * Basis.from_scale(Vector3(1, 1, maxf(0.02, head - tail))),
+            (r.from as Vector3) + way * ((head + tail) * 0.5)))
+        _tracers.set_instance_color(i, HOT if i % 2 == 0 else EMBER)
+    var live: Array[Dictionary] = []
+    for g in _grit:
+        g.age += dt
+        if float(g.age) >= float(g.life):
+            continue
+        g.move += Vector3.DOWN * float(g.pull) * dt
+        g.at += (g.move as Vector3) * dt
+        if (g.at as Vector3).y < 0.03:
+            g.at.y = 0.03
+            g.move = Vector3.ZERO
+        live.append(g)
+    _grit = live
+    _bits.visible_instance_count = _grit.size()
+    for i in _grit.size():
+        var g := _grit[i]
+        var u := float(g.age) / float(g.life)
+        var s := float(g.size) + float(g.grow) * (1.0 - pow(1.0 - u, 2.0))
+        _bits.set_instance_transform(i, Transform3D((g.turn as Basis) * Basis.from_scale(Vector3.ONE * s), g.at))
+        var tint: Color = g.tint
+        tint.a *= 1.0 - u * u
+        _bits.set_instance_color(i, tint)
+    _whine.volume_db = linear_to_db(maxf(0.0001, barrel)) - 17.0
+    _whine.pitch_scale = lerpf(0.35, 1.25, barrel)
+    _rotor.volume_db = linear_to_db(maxf(0.0001, rotor)) - 19.0
+    _rotor.pitch_scale = lerpf(0.4, 1.0, rotor)
+
+
+# --- 音 -----------------------------------------------------------------
+
+func _voice(key: String, stream: AudioStreamWAV, volume: float) -> AudioStreamPlayer:
+    var voice := AudioStreamPlayer.new()
+    voice.name = key
+    voice.stream = stream
+    voice.volume_db = volume
+    add_child(voice)
+    return voice
+
+
+func _wave(frames: PackedFloat32Array, looped: bool) -> AudioStreamWAV:
+    var bytes := PackedByteArray()
+    bytes.resize(frames.size() * 2)
+    for i in frames.size():
+        bytes.encode_s16(i * 2, roundi(clampf(frames[i], -0.96, 0.96) * 32767.0))
+    var wave := AudioStreamWAV.new()
+    wave.mix_rate = RATE
+    wave.format = AudioStreamWAV.FORMAT_16_BITS
+    wave.data = bytes
+    if looped:
+        wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        wave.loop_end = frames.size()
+    return wave
+
+
+## 2門が交互に撃つ、毎秒40発の連射。0.5秒で繰り返す。
+func _make_gun() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(RATE / 2)
+    var noise := RandomNumberGenerator.new()
+    noise.seed = 4127
+    var low := 0.0
+    for shot in 20:
+        var from := roundi(frames.size() * shot / 20.0)
+        var weight := noise.randf_range(0.80, 1.0)
+        for i in 1900:
+            var t := float(i) / RATE
+            low = lerpf(low, noise.randf_range(-1.0, 1.0), 0.42)
+            var crack := low * exp(-t * 105.0) * 0.85
+            var thump := sin(TAU * (128.0 * t - 330.0 * t * t)) * exp(-t * 52.0) * 0.55
+            var ring := sin(TAU * 1710.0 * t) * exp(-t * 130.0) * 0.08
+            frames[(from + i) % frames.size()] += (crack + thump + ring) * weight * 0.70
+    return _wave(frames, true)
+
+
+func _make_whine() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(RATE / 5)
+    for i in frames.size():
+        var t := float(i) / RATE
+        frames[i] = (sin(TAU * 310.0 * t) * 0.42 + sin(TAU * 620.0 * t) * 0.24 + sin(TAU * 1240.0 * t) * 0.10) * (0.82 + 0.18 * sin(TAU * 40.0 * t))
+    return _wave(frames, true)
+
+
+## 4枚羽根が毎秒4回転 = 毎秒16回の羽音
+func _make_rotor() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(RATE)
+    var noise := RandomNumberGenerator.new()
+    noise.seed = 911
+    var soft := 0.0
+    for i in frames.size():
+        var t := float(i) / RATE
+        soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.09)
+        var beat := fmod(t * 16.0, 1.0)
+        frames[i] = (soft * 1.9 + sin(TAU * 64.0 * t) * 0.35) * (0.22 + 0.78 * exp(-beat * 4.2)) * minf(1.0, beat * 14.0)
+    return _wave(frames, true)
+
+
+func _make_boom() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(roundi(RATE * 0.9))
+    var noise := RandomNumberGenerator.new()
+    noise.seed = 77
+    var soft := 0.0
+    for i in frames.size():
+        var t := float(i) / RATE
+        soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.22)
+        frames[i] = sin(TAU * (52.0 * t - 9.0 * t * t)) * exp(-t * 6.0) * 0.72 + soft * exp(-t * 9.0) * 0.75
+    return _wave(frames, false)

@@ -1,0 +1,109 @@
+{
+ "format": "GHB_DESIGN_REVIEW_RECEIPTS_V1",
+ "target": "GATLING_HELI_BOSS",
+ "reviewer": "制作経緯を持たない別コンテキスト",
+ "receipts": [
+  {
+   "revision": "R01",
+   "sheet_sha256": "312f3455af1ad2f2d9b29b4298875045a31399e2dfe993943f4810c0ce0adc7c",
+   "datetime": "2026-12-24T05:30+09:00",
+   "result": "fail"
+  },
+  {
+   "revision": "R02",
+   "sheet_sha256": "fadf9ddd5436bf5d92775eee1643982d71d6141fcdf6343d07a1b93e754ef32a",
+   "datetime": "2026-12-24T05:33+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R03",
+   "sheet_sha256": "0b4377669b4a2c30dc29698d5b2305813bdbfbdebf823947a3ed7d677b902685",
+   "datetime": "2026-12-24T05:34+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R04",
+   "sheet_sha256": "d2f09ec323bf3c86fafd7711023b189440354340af858ca08f49d4f74dc9ae4e",
+   "datetime": "2026-12-24T05:46+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R05",
+   "sheet_sha256": "f9ab1cc4fd958dbdf9955181eb07de495afb7dec69641edac7973b9a9a3e094d",
+   "datetime": "2026-12-24T05:46+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R06",
+   "sheet_sha256": "fc0ee8ab8fc99b5e96dec3532b3e9b07265b6673bd24e77a0604accd48b9ea9a",
+   "datetime": "2026-12-24T05:50+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R07",
+   "sheet_sha256": "4983dec46899ddf9a15d8f8985ca8f4c8d7af95096332a8901fb5074def1e237",
+   "datetime": "2026-12-24T07:42+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R08",
+   "sheet_sha256": "73310c41297b50425d09afaecd0a384db8544c1dbe36bcad16b3e8e46026d92d",
+   "datetime": "2026-12-24T07:44+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R09",
+   "sheet_sha256": "1d5c00cb266ecf55ec57de23e7ef8d6ed834580591926669f16a4d452ebac8a8",
+   "datetime": "2026-12-24T07:59+09:00",
+   "result": "conditional"
+  },
+  {
+   "revision": "R10",
+   "sheet_sha256": "3d7a11bd77059ed42f4edfd8affc9a7ce6df95ffcda37636dcf0005459398768",
+   "datetime": "2026-12-24T07:59+09:00",
+   "result": "pass_blockout_only"
+  },
+  {
+   "revision": "R11",
+   "sheet_sha256": "ac2a495d3629ccad8f7cd7d49df5ee082c0d37aa36dab845655249dc86eed3bb",
+   "date": "2026-12-24",
+   "result": "conditional"
+  },
+  {
+   "revision": "R12",
+   "sheet_sha256": "c85f13fb2fb3253295977e8487aa37ff6cfdeed9caf0e101c370bf996bb0643b",
+   "date": "2026-12-24",
+   "result": "pass_blockout_only"
+  }
+ ],
+ "remaining": [
+  "動作側で砲と前腕の内端|x|0.72U以上を必ず適用する",
+  "前進と格納の姿勢は浮上高で床下を補う",
+  "車輪は 扉が開ききる→脚→扉 の順で動かす。展開は逆",
+  "砲の上振りは28度まで。左右が+8度を超えるときは上24度まで"
+ ],
+ "meaning": "概形の着手だけの合格。形・美観・可動・ゲーム採用の合格ではない",
+ "mesh_deviations_r03": [
+  "外扉の前端 0.93→1.03、内扉 z0.44..0.82→0.45..0.82、尾輪の扉 -1.96→-1.935(審査の指摘と接触検査による)",
+  "主輪の軸は脚を両側から挟む二股金具で支持",
+  "脚の蓋 x0.418..0.542 z0.83..0.96 厚0.016"
+ ],
+ "mesh_deviations_r04": [
+  "肘の覆いの半幅 0.19→0.235(後端0.175)、角 68..118→70..118。側面に厚い壁を追加",
+  "覆いの上の板 半幅0.10→0.13、角73..104",
+  "機首の覆いは明色材",
+  "前覆いの半幅 0.13〜0.155、前板の半幅 0.105〜0.125"
+ ],
+ "mesh_deviations_r05": [
+  "D01/D02: 風防の下枠と肩の帯の間に、暗い継ぎ目材(高さ約0.05、見える部分は約0.015)を追加。設計票R12にはない。ほぼ平行な面が重なって点線状にちらつくのを防ぎ、枠と装甲の境をはっきりさせるため",
+  "D01: 帯の見える高さは z1.1..1.5 で 0.097..0.066(条件0.065以上)。前端のz1.6では0.056",
+  "D02: 下枠は折れ面を含めて高さ約0.10。原画の0.045より広く見える",
+  "D05: くぼみの底は厚0.006(設計0.004)、範囲z1.06..1.54",
+  "D07: 留め具のくぼみ板 厚0.012、位置は設計より約0.05上",
+  "D09: 上の板は肩の装甲箱の角に沿って折る",
+  "D13: 輪は中空の1本の環(外側1.085倍)。尾輪の溝をふさがない",
+  "D15/D16: 尾翼の下端の行を z-2.19 まで短くし、格納した尾輪と離す",
+  "D19: 帯のz範囲 0.37..0.415",
+  "砲側のホース受けの半径 0.105→0.088(ホースの節から出ていたため)"
+ ]
+}

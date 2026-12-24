@@ -407,6 +407,7 @@ const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
     {"name": "バイクマン  /  BIKEMAN", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
+    {"name": "ガトリングヘリ  /  GATLING HELI", "scene": "res://gheli_gate/gheli_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
