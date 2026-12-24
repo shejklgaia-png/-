@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 61,
+  "count": 66,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1764,6 +1764,111 @@
         }
       },
       "png_sha256": "792f7d7bb8747c747e9474acd0a967f9549c81ca71b5110f0c1a82b2d35f0440"
+    },
+    "H17": {
+      "name": "バックパック機 頭部",
+      "slot": "head",
+      "rig_set": "PAK",
+      "source_model": "models/modular/pak_r01.glb",
+      "source_sha256": "637c32b353c1fcae32c43431531d3faaca75a238ba4c1f15853a56602a81a283",
+      "capture": "PAK R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H17.png",
+          "size": 82,
+          "png_sha256": "825e27a508427ba2d71d5457c43a476e458811fc0ed8b1b39d43eab703373b38"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H17.png",
+          "size": 96,
+          "png_sha256": "0d94bc7a10dafb42c629cd1dc7102fab6940f6fbf47b355b325d5377ae8c17b3"
+        }
+      },
+      "png_sha256": "3c2ff7cc85228cfaa82c32de61c5948206d9bf91b469a9b4d382b2ef2ba630ad"
+    },
+    "T15": {
+      "name": "バックパック機 胴部",
+      "slot": "torso",
+      "rig_set": "PAK",
+      "source_model": "models/modular/pak_r01.glb",
+      "source_sha256": "637c32b353c1fcae32c43431531d3faaca75a238ba4c1f15853a56602a81a283",
+      "capture": "PAK R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T15.png",
+          "size": 82,
+          "png_sha256": "2d8d0ffa81021a02d4c019dcdc9219957115b95268e3943fa0b5c591869cd216"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T15.png",
+          "size": 96,
+          "png_sha256": "57b2839f18769c8d62802afa5c2c6609f192113f76aeb203632aaf09ba8431f8"
+        }
+      },
+      "png_sha256": "0aa1b6421791f390b19e3ab1999a8c8c19ac5ea52beee8edf34e5c2cca4af9a3"
+    },
+    "A15": {
+      "name": "バックパック機 腕部",
+      "slot": "arms",
+      "rig_set": "PAK",
+      "source_model": "models/modular/pak_r01.glb",
+      "source_sha256": "637c32b353c1fcae32c43431531d3faaca75a238ba4c1f15853a56602a81a283",
+      "capture": "PAK R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A15.png",
+          "size": 82,
+          "png_sha256": "aa15f009b1aaecbb9d26c6c35004c1145710b71c4d73c9fafdcef834f0a196cd"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A15.png",
+          "size": 96,
+          "png_sha256": "08e4adc5ffb4a422a182174649d37df2407458c1fafde0e5c7981c57762f21ae"
+        }
+      },
+      "png_sha256": "50cb2e324ed06ab5cfe5c61b11b878216ff61b2ee97b3a8618cf2e6f67b27b77"
+    },
+    "L16": {
+      "name": "バックパック機 脚部",
+      "slot": "legs",
+      "rig_set": "PAK",
+      "source_model": "models/modular/pak_r01.glb",
+      "source_sha256": "637c32b353c1fcae32c43431531d3faaca75a238ba4c1f15853a56602a81a283",
+      "capture": "PAK R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L16.png",
+          "size": 82,
+          "png_sha256": "8b9671369b49f462c306b88b872b0d6dbe652d0fbcc1a8e4c1e437fcb081b96d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L16.png",
+          "size": 96,
+          "png_sha256": "52ef8b1fd6b8143f4c1cfcd08e7b61b19db7964b26c62d5f254a2c776c5308b3"
+        }
+      },
+      "png_sha256": "717239ee2cb7c81974947fed1e73ed5e172ddaaed7ea757322bd2a86476bb0f5"
+    },
+    "B12": {
+      "name": "バックパック機 ブースター",
+      "slot": "booster",
+      "rig_set": "PAK",
+      "source_model": "models/modular/pak_r01.glb",
+      "source_sha256": "637c32b353c1fcae32c43431531d3faaca75a238ba4c1f15853a56602a81a283",
+      "capture": "PAK R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B12.png",
+          "size": 82,
+          "png_sha256": "59ad69f3fd953ea933971681fb87da942ae5002c94a9d6f7b503151dc740c02f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B12.png",
+          "size": 96,
+          "png_sha256": "7e520c19b0e2618c6f894bc3735b950ca0ce9b28c5ff6466d1e509a2a2ae3957"
+        }
+      },
+      "png_sha256": "737a0bfbdb5d272365b5cade0963f604947d9cd8af1eefbbd52311b63710088e"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

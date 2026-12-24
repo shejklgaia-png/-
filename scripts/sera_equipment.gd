@@ -9,7 +9,7 @@ var r07_fit := R07Fit.new()
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -460,6 +460,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_s04(torso, arms)
     if ModularArmor.TIN in [torso, arms]:
         _fit_tin(torso, arms)
+    if ModularArmor.PAK in [torso, arms, current_for("booster")]:
+        _fit_pak(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     if arms != HandRules.VESPA_ARMS:
@@ -509,6 +511,10 @@ func neck_seat_y(head_set: String, torso_set: String) -> float:
 func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
     if head_set == "D":
         return float(IRIS_SEAT_Y.get(torso_set, 0.0))
+    if head_set == ModularArmor.PAK and PAK_HEAD_ON.has(torso_set):
+        return PAK_HEAD_ON[torso_set]
+    if torso_set == ModularArmor.PAK and HEAD_ON_PAK.has(head_set):
+        return HEAD_ON_PAK[head_set]
     if head_set == ModularArmor.TIN and torso_set == "VSP":
         return -0.012
     if head_set == ModularArmor.S13 and torso_set == ModularArmor.TIN:
@@ -637,6 +643,27 @@ func _fit_tin(torso: String, arms: String) -> void:
             attachment_runtime.translate_local(rear, TIN_BACK_DELTAS.get(pack, Vector3.ZERO))
 
 
+# バックパック機。共通の肩位置を使うので、合わないものだけ混成で寄せる。
+const PAK_HEAD_ON := {"VSP": -0.008, "S01": -0.017, "C": 0.050}
+const HEAD_ON_PAK := {"S13": 0.026}
+const ARMS_ON_PAK := {
+    "S04": Vector3(-0.016, 0, 0), "NEON": Vector3(-0.026, 0, 0), "S13": Vector3(-0.034, 0, 0),
+}
+const PAK_PACK_ON := {"R07": Vector3(0, 0, 0.100), "TIN": Vector3(0, 0, 0.022)}
+
+func _fit_pak(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    if torso == ModularArmor.PAK and ARMS_ON_PAK.has(arms):
+        var on: Vector3 = ARMS_ON_PAK[arms]
+        _s04_shoulder_shift(chest, on.x, on.y, on.z)
+    if current_for("booster") == ModularArmor.PAK and PAK_PACK_ON.has(torso):
+        var rear := chest.get_node_or_null("BOOSTER_PAK") as Node3D
+        if rear != null:
+            attachment_runtime.translate_local(rear, PAK_PACK_ON[torso])
+
+
 func _s04_shoulder_shift(chest: Node3D, dx: float, dy: float, dz: float) -> void:
     for side in ["L", "R"]:
         var joint := chest.get_node_or_null("Shoulder_" + side) as Node3D
@@ -729,6 +756,7 @@ const NEON_BACK_DELTAS := {
     "WHT": Vector3(0, 0, -0.106),
     "S13": Vector3(0, -0.025, -0.051),
     "FIN": Vector3(0, -0.025, -0.044),
+    "PAK": Vector3(0, -0.025, -0.044),
 }
 # R07の胴は背面が標準の座より約13cm後ろ。フィンの噴射パックが埋まらない位置へ下げる。
 const FIN_R07_BACK := Vector3(0, 0, 0.128)
@@ -779,6 +807,8 @@ func _fit_modular_weapons() -> void:
             grip_target = Vector3(0.112, -0.068, 0.0)
         if arms == ModularArmor.FIN:
             grip_target = ModularArmor.FIN_GRIP
+        if arms == ModularArmor.PAK:
+            grip_target = ModularArmor.PAK_GRIP
         if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
             grip_target = ModularArmor.TIN_GRIP
         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
@@ -964,6 +994,11 @@ func _apply_part_visibility() -> void:
                 # 他機の胴を載せたときだけ使う腰つなぎ
                 if set_id == ModularArmor.TIN and slot == "legs" and String(piece.name).ends_with("__Link"):
                     piece.visible = piece.visible and current_for("torso") != ModularArmor.TIN
+                # 首の後ろの柱と管は自機の頭の時だけ、腰つなぎは丈の短い胴の時だけ使う
+                if set_id == ModularArmor.PAK and "__Nape" in String(piece.name):
+                    piece.visible = piece.visible and current_for("head") == ModularArmor.PAK
+                if set_id == ModularArmor.PAK and String(piece.name).ends_with("__Link"):
+                    piece.visible = piece.visible and current_for("torso") == NeonArmor.SET
                 if set_id == NeonArmor.SET and piece.visible:
                     NeonArmor.refresh_coat(piece)
     var mechanical: Dictionary = available.get("AMB", {})
@@ -1822,6 +1857,7 @@ func _install_modular_armor() -> void:
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
     _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
     _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
+    _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
     if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
         # Twin engine centers measured at the R4 rear nozzle mouths.
         _install_modular_exhaust(ModularArmor.S13, Vector3(0.209, 0.048, 0.224))

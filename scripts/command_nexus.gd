@@ -3528,7 +3528,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
-    if neon_legs or leg_set in ["S13", "FIN", "TIN"]:
+    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK"]:
         if neon_legs:
             NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")

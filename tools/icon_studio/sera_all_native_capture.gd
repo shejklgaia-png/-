@@ -213,6 +213,8 @@ func _run() -> void:
                 return
             if String(source.name).ends_with("__Link"):
                 continue # Connector shown only under another machine's torso.
+            if set_id == "PAK" and "__Nape" in String(source.name):
+                continue # Nape stays hidden until the matching head is worn.
             var part := MeshInstance3D.new()
             part.name = "NativePart_%02d" % mesh_count
             part.mesh = source.mesh

@@ -106,6 +106,10 @@ const LEGS := {
         "stand_offset_y": 0.099300947,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "PAK": {
+        "stand_offset_y": 0.099784144,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "FIN": {
         "stand_offset_y": 0.099784144,
         "rotations": WHT_R07_LEG_ROTATIONS,
