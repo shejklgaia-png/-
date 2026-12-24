@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -241,6 +241,21 @@ const PROTOTYPES = {
     "B11": {"name": "フィン ブースター", "slot": "booster",
         "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
         "description": "左右の噴射パックと、背中に立つ一枚の尾翼。"},
+    "H18": {"name": "オレンジ機 頭部", "slot": "head",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "description": "後ろへ長く伸びる一枚の兜と、二本の細いアンテナ。"},
+    "T16": {"name": "オレンジ機 胴部", "slot": "torso",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "description": "前へ張り出す白い胸と、肩上の丸いポッド。腹部は二段で曲がる。"},
+    "A16": {"name": "オレンジ機 腕部", "slot": "arms",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "description": "窓付きの肩装甲と、肘外側の円盤。肘は二重関節。"},
+    "L17": {"name": "オレンジ機 脚部", "slot": "legs",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "description": "前へ張る長い腿装甲と、後方へ伸びる踵の刃。膝は二重関節。"},
+    "B13": {"name": "オレンジ機 ブースター", "slot": "booster",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "description": "大型の噴射口二基と、左右に下がる長い刃。"},
     "H16": {"name": "ブリキ 頭部", "slot": "head",
         "rig_set": "TIN", "source_model": "models/modular/tin_r01.glb",
         "description": "丸い一体の頭殻に、二つの橙色のレンズ。"},

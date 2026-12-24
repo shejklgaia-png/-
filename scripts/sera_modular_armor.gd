@@ -8,6 +8,7 @@ const S04 := "S04"
 const S01 := "S01"
 const S13 := "S13"
 const FIN := "FIN"
+const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
 # ブリキ機 R01。体格は機体固有のため専用バインド。Torso・Chest は共通位置のまま。
@@ -71,6 +72,7 @@ const SOURCES := {
     S01: "res://models/modular/s01_fit26.glb",
     S13: "res://models/modular/s13_r4.glb",
     FIN: "res://models/modular/fin_r13.glb",
+    ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
 }
@@ -78,6 +80,7 @@ const REQUIRED := {
     S01: ["head", "torso", "arms", "legs", "booster"],
     S13: ["head", "torso", "arms", "legs", "booster"],
     FIN: ["head", "torso", "arms", "legs", "booster"],
+    ORG: ["head", "torso", "arms", "legs", "booster"],
     PAK: ["head", "torso", "arms", "legs", "booster"],
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
     TIN: ["head", "torso", "arms", "legs"],
@@ -91,6 +94,7 @@ const REQUIRED := {
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
 const FIN_GRIP := Vector3(0.088, -0.047, 0.0)
+const ORG_GRIP := Vector3(0.112, -0.040, 0.0)
 const PAK_GRIP := Vector3(0.121, -0.054, 0.0)
 # Metres in the immediate parent frame, measured from H06/T04/A04/L05
 # and H07/T05/A05/L06/B04. These nine masters have identical mating pivots.
@@ -175,7 +179,7 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> vo
         var joint := String(shoulder.name)
         if not LEGACY_SHOULDER_MESH_OFFSET.has(joint):
             continue
-        if (arms == S13 and torso == S13) or (arms == PAK and torso == PAK):
+        if (arms == S13 and torso == S13) or (arms == PAK and torso == PAK) or (arms == ORG and torso == ORG):
             # The paired R4 plates already have a measured sweep clearance.
             # Reset the mixed-torso fit on return to the authored sockets.
             piece.transform = Transform3D.IDENTITY
@@ -226,7 +230,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK] and material.emission_enabled and (
+        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -252,7 +256,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -292,7 +296,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)

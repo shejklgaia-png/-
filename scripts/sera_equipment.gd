@@ -456,6 +456,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_modular_back()
     if current_for("booster") == ModularArmor.S01:
         _seat_s01_pack()
+    if current_for("booster") == ModularArmor.ORG:
+        _seat_org_pack()
     if arms == ModularArmor.S04 or torso == ModularArmor.S04:
         _fit_s04(torso, arms)
     if ModularArmor.TIN in [torso, arms]:
@@ -725,6 +727,31 @@ func _seat_s01_pack() -> void:
         attachment_runtime.translate_local(rear, Vector3.BACK * (0.132 * sweep))
 
 
+# The long rear binders of ORG sit where the elbows swing. Slide the whole back
+# straight rearward with the elbow sweep, in Chest coordinates like the S01 pack.
+func _seat_org_pack() -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var rear := chest.get_node_or_null("BOOSTER_ORG") as Node3D
+    if rear == null:
+        return
+    var sweep := 0.0
+    for side in ["L", "R"]:
+        var shoulder := chest.get_node_or_null("Shoulder_" + side) as Node3D
+        if shoulder == null:
+            continue
+        var upper := shoulder.get_node_or_null("UpperArm_" + side) as Node3D
+        if upper == null:
+            continue
+        var elbow := upper.get_node_or_null("Forearm_" + side) as Node3D
+        if elbow != null:
+            var point := shoulder.transform * (upper.transform * elbow.position)
+            sweep = maxf(sweep, smoothstep(0.10, 0.22, point.z))
+    if sweep > 0.0:
+        attachment_runtime.translate_local(rear, Vector3.BACK * (0.15 * sweep))
+
+
 func _fit_modular_back() -> void:
     var booster := current_for("booster")
     if current_for("torso") == NeonArmor.SET:
@@ -756,6 +783,7 @@ const NEON_BACK_DELTAS := {
     "WHT": Vector3(0, 0, -0.106),
     "S13": Vector3(0, -0.025, -0.051),
     "FIN": Vector3(0, -0.025, -0.044),
+    "ORG": Vector3(0, -0.025, -0.044),
     "PAK": Vector3(0, -0.025, -0.044),
 }
 # R07の胴は背面が標準の座より約13cm後ろ。フィンの噴射パックが埋まらない位置へ下げる。
@@ -807,6 +835,8 @@ func _fit_modular_weapons() -> void:
             grip_target = Vector3(0.112, -0.068, 0.0)
         if arms == ModularArmor.FIN:
             grip_target = ModularArmor.FIN_GRIP
+        if arms == ModularArmor.ORG:
+            grip_target = ModularArmor.ORG_GRIP
         if arms == ModularArmor.PAK:
             grip_target = ModularArmor.PAK_GRIP
         if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
@@ -1204,7 +1234,7 @@ func snap_grounded_sole_to_floor(allow_landing: bool = false) -> void:
     if absf(wearer.global_position.y) > 0.05 or (
             bool(rig.get("jump_playback")) and not allow_landing):
         return
-    var heights: Dictionary = get_active_foot_heights()
+    var heights: Dictionary = get_active_foot_heights(true)
     if not heights.has("L") or not heights.has("R"):
         return
     var current_sole: float = minf(float(heights["L"]), float(heights["R"]))
@@ -1276,7 +1306,7 @@ func snap_run_contact_foot_to_floor(side: String) -> void:
     if wearer == null or absf(wearer.global_position.y) > 0.05 \
             or bool(rig.get("jump_playback")):
         return
-    var heights: Dictionary = get_active_foot_heights()
+    var heights: Dictionary = get_active_foot_heights(true)
     if not heights.has("L") or not heights.has("R"):
         return
     # Use the actual minimum of BOTH visible feet at the contact frame,
@@ -1300,7 +1330,9 @@ func get_standard_sole_y() -> float:
 func get_active_flat_sole_offsets() -> Dictionary:
     return flat_sole_offsets.get(str(selected.get("legs", "A")), {})
 
-func get_active_foot_heights() -> Dictionary:
+## planted: つま先を床に着けた形で測る。機体の高さを足裏に合わせるときに使う。
+func get_active_foot_heights(planted := false) -> Dictionary:
+    split_joints.settle_toes(planted)
     var feet: Dictionary = foot_meshes.get(str(selected.get("legs", "A")), {})
     var result: Dictionary = {}
     for side in ["L", "R"]:
@@ -1857,6 +1889,7 @@ func _install_modular_armor() -> void:
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
     _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
     _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
+    _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
     _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
     if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
         # Twin engine centers measured at the R4 rear nozzle mouths.

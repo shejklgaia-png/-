@@ -3013,7 +3013,7 @@ func _cache_heavy_ready() -> void:
     if legs == ModularArmor.S04:
         _fit_s04_stride(1.0)
     _enforce_leg_hinge_constraints()
-    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
     var low := minf(float(soles.get("L", INF)), float(soles.get("R", INF)))
     var ready := {"legs": legs, "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
     for uid in ids:
@@ -3104,6 +3104,32 @@ func _present_heavy_boot(foot: Node3D, index: int) -> void:
         var axis := Vector3(turn.x, turn.y, turn.z)
         if axis.length_squared() > 0.00000001:
             foot.global_basis = Basis(axis.normalized(), 2.0 * acos(clampf(turn.w, -1.0, 1.0)) * arrive) * now
+
+
+# ORG bends its long toe on the floor. Where the ball of the foot or the heel
+# still dips, tip the shoe back towards level, only as far as its real sole
+# dips. Pure function of the finished pose.
+const LONG_BOOTS := {"ORG": 0.32}
+func _clear_long_boots() -> void:
+    var reach := float(LONG_BOOTS.get(get_equipment_selection("legs"), 0.0))
+    if reach <= 0.0:
+        return
+    var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    for attempt in 5:
+        var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+        var dipped := false
+        for side: String in ["L", "R"]:
+            var foot := get_node_or_null("Waist/Thigh_%s/LowerLeg_%s/Foot_%s" % [side, side, side]) as Node3D
+            if foot == null:
+                continue
+            var depth := floor_y - global_position.y - float(heights.get(side, INF))
+            var up := foot.global_basis.y.normalized()
+            var tilt := up.angle_to(Vector3.UP)
+            if depth > 0.001 and tilt > 0.002:
+                foot.global_basis = Basis(up.cross(Vector3.UP).normalized(), minf(tilt, depth / reach)) * foot.global_basis
+                dipped = true
+        if not dipped:
+            return
 
 
 # Tip a boot back towards level, only as far as its real sole dips.
@@ -4380,7 +4406,7 @@ func _process(delta: float) -> void:
     if _heavy_stance():
         # Cancel the legacy +0.195 WAIT bias. The physical actor stays at
         # floor level. Reapply the authored air gap to the fitted boots.
-        var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+        var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
@@ -4401,6 +4427,7 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
+    _clear_long_boots()
     equipment_handler.part_tuning.apply(delta)
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
@@ -5404,7 +5431,7 @@ func _ground_fitted_action() -> void:
     var owner_node := get_parent_node_3d()
     if owner_node == null or absf(owner_node.global_position.y) > 0.05 or not bool(equipment_handler.get("grounding_enabled")):
         return
-    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
     if not soles.has("L") or not soles.has("R"):
         return
     if guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP]:
@@ -5417,11 +5444,11 @@ func _ground_fitted_action() -> void:
             var drop := minf(0.08, absf(float(soles.L) - float(soles.R)))
             if _fit_standard_contact_height(shoe, -drop):
                 shoe.global_basis = attitude
-                soles = equipment_handler.call("get_active_foot_heights")
+                soles = equipment_handler.call("get_active_foot_heights", true)
                 var residual := (float(soles.L) - float(soles.R)) * (1.0 if high_left else -1.0)
                 if residual > 0.002 and _fit_standard_contact_height(shoe, -minf(residual, 0.025)):
                     shoe.global_basis = attitude
-                    soles = equipment_handler.call("get_active_foot_heights")
+                    soles = equipment_handler.call("get_active_foot_heights", true)
     var gap := position.y + minf(soles.L, soles.R) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
     if not is_finite(gap):
         return
@@ -5491,7 +5518,7 @@ func _settle_combo_recovery() -> void:
         shoes[side] = shoe
     if shoes.is_empty():
         return
-    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
     for side: String in shoes:
         if soles.has(side):
             var depth := EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - global_position.y - float(soles[side])

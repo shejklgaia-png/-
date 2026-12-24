@@ -23,6 +23,8 @@ extends RefCounted
 const Links = preload("res://assets/sera_split_joint_links.gd")
 
 const HALF: Array[float] = [0.5, 0.5]
+## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
+const FLOOR_Y := -0.0335
 ## near / far: 骨の基準位置から見た肩・股側の軸と、手・足側の軸（m、左側。右はXを反転）。
 ## 値は原本 A04/A05・L05/L06 の Elbow・Forearm、Knee・LowerLeg のPivot差×0.065。
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
@@ -39,6 +41,19 @@ const PROFILES := {
         "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5],
             "tuck": Vector3(0.0, 0.015, 0.06)},
         "hip_armor": {"near": Vector3(-0.16, 0.137, 0.158), "share": [0.25]},
+        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
+            Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
+            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
+    },
+    # オレンジ機 R04。つま先は足裏の切れ込みを軸に、床との距離から曲げる。膝は股と足首を結ぶ直線上の2軸。前腰の翼は腿の前上げの半分だけ開く。
+    "ORG": {
+        "elbow": {"near": Vector3(0.030, 0.0, 0.0), "far": Vector3(-0.030, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, -0.11081707, -0.00510213),
+            "far": Vector3(0.0, -0.19850955, 0.00224831), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5]},
+        "hip_armor": {"near": Vector3(-0.10, 0.17397093, -0.120), "share": [0.5]},
+        "toe": {"pivot": Vector3(0.0, -0.20427, -0.24206), "sole": 0.030, "length": 0.331,
+            "up": 0.96, "down": 0.31},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
@@ -285,6 +300,13 @@ static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
             plate.position = profile["hip_armor"]["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
             (bones["Waist"] as Node3D).add_child(plate)
             result[HIP_ARMOR_LINK + side] = plate
+    if profile.has("toe"):
+        for side in ["L", "R"]:
+            var toe := Node3D.new()
+            toe.name = "SPLIT_%s_%s%s" % [set_id, TOE_LINK, side]
+            toe.position = profile["toe"]["pivot"]
+            (bones["Foot_" + side] as Node3D).add_child(toe)
+            result[TOE_LINK + side] = toe
     for kind: String in _limbs(profile):
         var limb: Dictionary = _limbs(profile)[kind]
         for side in ["L", "R"]:
@@ -387,6 +409,44 @@ func apply() -> void:
                 _follow(link, limb, side, PROFILES[set_id][kind])
     for node: Node3D in _source:
         _applied[node] = node.transform
+    settle_toes()
+
+
+## つま先。足の向きと床までの距離だけから決まり、前の姿勢を覚えない。
+## 踵が上がると、つま先は床に平らに残って曲がる。足が床から離れると、先の高さは
+## 付け根の高さの TOE_LIFT 倍以上を保ち、空中では down まで下がる。
+## planted は、足が床に着いたと仮定した形。機体の高さを足裏から決めるときに使う。
+## 展示（grounding_enabled が偽）は台の高さも倍率も違うので、常に着いた形にする。
+const TOE_LINK := "Toe_"
+const TOE_LIFT := 0.5
+func settle_toes(planted := false) -> void:
+    if not is_instance_valid(rig) or equipment == null:
+        return
+    var set_id := String(equipment.call("current_for", "legs"))
+    if not PROFILES.has(set_id) or not PROFILES[set_id].has("toe"):
+        return
+    var spec: Dictionary = PROFILES[set_id]["toe"]
+    var sole: float = spec["sole"]
+    var length: float = spec["length"]
+    for side in ["L", "R"]:
+        var foot: Node3D = _nodes.get("Foot_" + side)
+        if foot == null:
+            continue
+        var toe := foot.get_node_or_null("SPLIT_%s_%s%s" % [set_id, TOE_LINK, side]) as Node3D
+        if toe == null:
+            continue
+        var turn := foot.global_basis.orthonormalized()
+        var height: float = (foot.global_transform * (spec["pivot"] as Vector3)).y - FLOOR_Y
+        if planted or not bool(equipment.get("grounding_enabled")):
+            height = sole
+        # 付け根の下の、床からのすき間。
+        var room := maxf(height - sole, 0.0)
+        var a := turn.y.y * length - turn.z.y * sole
+        var b := -turn.y.y * sole - turn.z.y * length
+        var reach := maxf(sqrt(a * a + b * b), 0.0001)
+        var need := asin(clampf((room * TOE_LIFT - height) / reach, -1.0, 1.0)) - atan2(b, a)
+        var rest := -float(spec["down"]) * smoothstep(0.04, 0.30, room)
+        toe.quaternion = Quaternion(Vector3.RIGHT, clampf(maxf(need, rest), -float(spec["down"]), float(spec["up"])))
 
 
 ## 腿の向きを腰の横から見て、前へ上げた角度だけを腰板へ配分する。

@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 66,
+  "count": 71,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1869,6 +1869,111 @@
         }
       },
       "png_sha256": "737a0bfbdb5d272365b5cade0963f604947d9cd8af1eefbbd52311b63710088e"
+    },
+    "H18": {
+      "name": "オレンジ機 頭部",
+      "slot": "head",
+      "rig_set": "ORG",
+      "source_model": "models/modular/orange_r04.glb",
+      "source_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
+      "capture": "ORG R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H18.png",
+          "size": 82,
+          "png_sha256": "f784066b0b7ac95c9b68cb0bc8f88147efb67bfd0b16f66c1a4537e23163d610"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H18.png",
+          "size": 96,
+          "png_sha256": "d7a03000d3bcf0574c45dd88d0adf8fa9eb9fa452f16c8a65f0043b17e0e6761"
+        }
+      },
+      "png_sha256": "f623cb2f61c00f487a873280c7a4449d8f6b5ca0674742a30b942aa38debe74e"
+    },
+    "T16": {
+      "name": "オレンジ機 胴部",
+      "slot": "torso",
+      "rig_set": "ORG",
+      "source_model": "models/modular/orange_r04.glb",
+      "source_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
+      "capture": "ORG R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T16.png",
+          "size": 82,
+          "png_sha256": "3c20081341cad5ce257d4af59751642ec63216bdf656a2a1f0ce27aeff615e8e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T16.png",
+          "size": 96,
+          "png_sha256": "3c9def87a9b6b8e55e1e1f22f53dd7730acf6cd5a4f5e3bf895008693b4bbe47"
+        }
+      },
+      "png_sha256": "900110b3db89409a8f99fff2a7287826e9ee792d96bd0888888c427e0ff3e8fc"
+    },
+    "A16": {
+      "name": "オレンジ機 腕部",
+      "slot": "arms",
+      "rig_set": "ORG",
+      "source_model": "models/modular/orange_r04.glb",
+      "source_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
+      "capture": "ORG R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A16.png",
+          "size": 82,
+          "png_sha256": "6922eb14bf022df7c39bdbc970a1fb9073c25a8fa09bf09c0a72210a1395e993"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A16.png",
+          "size": 96,
+          "png_sha256": "da9a7acf766132c47789f58b390d8fac71ef37ddb8515476feefeb91fea9fbf7"
+        }
+      },
+      "png_sha256": "48efa778962f2d13012cd01c7c0347a8c116ba81176e7352f43b4bd310159a72"
+    },
+    "L17": {
+      "name": "オレンジ機 脚部",
+      "slot": "legs",
+      "rig_set": "ORG",
+      "source_model": "models/modular/orange_r04.glb",
+      "source_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
+      "capture": "ORG R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L17.png",
+          "size": 82,
+          "png_sha256": "1487791a844e42dce81b0014740fe3a8f2cba51270d79633d1098464c7fd0509"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L17.png",
+          "size": 96,
+          "png_sha256": "73bcbb913004d30d7333ada548275dcf7192c4630f817ffed6f5e159e847d54e"
+        }
+      },
+      "png_sha256": "ba589a825b78cfd6356b4597ef63f9cb7e219a7b9e185006de18d9b9477f28c5"
+    },
+    "B13": {
+      "name": "オレンジ機 ブースター",
+      "slot": "booster",
+      "rig_set": "ORG",
+      "source_model": "models/modular/orange_r04.glb",
+      "source_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
+      "capture": "ORG R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B13.png",
+          "size": 82,
+          "png_sha256": "8012fdf827e226b176e608da33eae8b97ce503f76a4021885aa17ee5c6a45994"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B13.png",
+          "size": 96,
+          "png_sha256": "43f5b00996806122630c54fb8fbb31c046a34aeeb665abb565750f4236642527"
+        }
+      },
+      "png_sha256": "d90d80c018375ac531717cf23e9f469c7940f4d833079708d9a3c1212e467ad7"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

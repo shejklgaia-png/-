@@ -48,6 +48,7 @@ const STANDARD_RECIPE_VARIANTS = {
     "H15":"H01", "T13":"T01", "A13":"A01", "L14":"L01", "B11":"B01",
     "H16":"H01", "T14":"T01", "A14":"A01", "L15":"L01",
     "H17":"H01", "T15":"T01", "A15":"A01", "L16":"L01", "B12":"B01", # "PAK"
+    "H18":"H01", "T16":"T01", "A16":"A01", "L17":"L01", "B13":"B01", # "ORG"
     "WR04":"WR01", "WL03":"WL01",
 }
 # Four low counts, four mid counts, EP. Exact grades, not low-equivalent.
