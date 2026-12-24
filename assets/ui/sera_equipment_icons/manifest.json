@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 72,
+  "count": 77,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1995,6 +1995,111 @@
         }
       },
       "png_sha256": "c914eaa06e700a72aa623c99c7fea0e4ec347a4f5995438cc87209c965919562"
+    },
+    "H19": {
+      "name": "黒鋼機 頭部",
+      "slot": "head",
+      "rig_set": "KRG",
+      "source_model": "models/modular/krg_r01.glb",
+      "source_sha256": "27beef7f97cbdedd16ef15ea909c9416c662eceac65a9a07295926c866f59a6a",
+      "capture": "KRG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H19.png",
+          "size": 82,
+          "png_sha256": "ab1c9d14345dda6e57621b4bc132ceab2b8d074a737b8c433cc05a0145e5c4bc"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H19.png",
+          "size": 96,
+          "png_sha256": "2d176a3afb6484e005cac9d97c0431ba48502baa63b4f56aea7be2f69a42300b"
+        }
+      },
+      "png_sha256": "c15e19dbebc4d1ac34126cfab7b97bfaa2d6772c099751cf65faea2ef8c8c69c"
+    },
+    "T17": {
+      "name": "黒鋼機 胴部",
+      "slot": "torso",
+      "rig_set": "KRG",
+      "source_model": "models/modular/krg_r01.glb",
+      "source_sha256": "27beef7f97cbdedd16ef15ea909c9416c662eceac65a9a07295926c866f59a6a",
+      "capture": "KRG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T17.png",
+          "size": 82,
+          "png_sha256": "1e4f19d70a396822fed1a29e77dde5651be4d9ef868f0bae1c2c1987e29e6f3f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T17.png",
+          "size": 96,
+          "png_sha256": "85c95ae9c806725e9f7d256451a71baa6d2f547d8186d863d268b9efa6892760"
+        }
+      },
+      "png_sha256": "401285cc6e07969a225708cef12966f19270747391240782deb688f0b38f0136"
+    },
+    "A17": {
+      "name": "黒鋼機 腕部",
+      "slot": "arms",
+      "rig_set": "KRG",
+      "source_model": "models/modular/krg_r01.glb",
+      "source_sha256": "27beef7f97cbdedd16ef15ea909c9416c662eceac65a9a07295926c866f59a6a",
+      "capture": "KRG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A17.png",
+          "size": 82,
+          "png_sha256": "f799b4934bfce2e8ea37e89da14bd791c0e3c31627d2123a6866b4ceb72ab27b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A17.png",
+          "size": 96,
+          "png_sha256": "8d65e7b829cabc2fd0eb34487c5edb9aab8c6df5114a48bc702e7ee8c3c2a700"
+        }
+      },
+      "png_sha256": "47a4dc9c2043f4d334cfdf48be692975815ce0ff77177535267c51d4a7cad736"
+    },
+    "L18": {
+      "name": "黒鋼機 脚部",
+      "slot": "legs",
+      "rig_set": "KRG",
+      "source_model": "models/modular/krg_r01.glb",
+      "source_sha256": "27beef7f97cbdedd16ef15ea909c9416c662eceac65a9a07295926c866f59a6a",
+      "capture": "KRG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L18.png",
+          "size": 82,
+          "png_sha256": "8d671dc991fadb04e8a688813dcea835a843c59b0306ef5844a4557588e82538"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L18.png",
+          "size": 96,
+          "png_sha256": "9175417ae992094eb09e49939d653352efca754f0b8e223164b16a6e9be1cc64"
+        }
+      },
+      "png_sha256": "8a776457c8b5fae79c86bb77b75e350e7e16f4bb94c5e91d0c4fe1d6688e04d7"
+    },
+    "B14": {
+      "name": "黒鋼機 ブースター",
+      "slot": "booster",
+      "rig_set": "KRG",
+      "source_model": "models/modular/krg_r01.glb",
+      "source_sha256": "27beef7f97cbdedd16ef15ea909c9416c662eceac65a9a07295926c866f59a6a",
+      "capture": "KRG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B14.png",
+          "size": 82,
+          "png_sha256": "9bb986aaa1cd5d60e60af925145f932e2717db14230416a09370150485fd11a4"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B14.png",
+          "size": 96,
+          "png_sha256": "a3f177a70bb64a32cf69957b155a03a0b90c08d8bd1c89dfd737890916c6cb95"
+        }
+      },
+      "png_sha256": "10e8da68e802660e56401545ca961a468053b527215fccb5faadb2bdb659f2bc"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

@@ -14,6 +14,8 @@ extends RefCounted
 ##   "knee": {"near": 股側の軸, "far": 足側の軸, "share": [中間リンク, すね]}
 ##   "knee_armor": {"near": 装甲の軸, "share": [0.5], "tuck": 90度で膝へ引き込む量（任意）}
 ##   "hip_armor": {"near": Waist座標の軸（左）, "share": [0.25]}  腿を前へ上げた角度に追従する腰板
+##       "aside" は横へ開いた角度、"flare" は前上げに応じて外へ逃がす割合、"front" は中央の前垂れの軸（いずれも任意）
+##   "shoulder_armor": {"share": [0.5]}  上腕の回転の一定割合だけ回る肩装甲（ShoulderArmor_）
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
 ##
@@ -65,6 +67,18 @@ const PROFILES := {
         "abdomen": {"pivots": [Vector3(0.00000000, 0.00000000, -0.04560700), Vector3(0.00000000, 0.08706790, -0.04560700), Vector3(0.00000000, 0.16377058, -0.04560700)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
     },
+    # 黒鋼機 R01。肩の大装甲は上腕の半分、腰板は腿の前上げの72%と横開きの75%、中央の前垂れは高い方の腿の72%。
+    "KRG": {
+        "elbow": {"near": Vector3(0.028, 0.0, 0.0), "far": Vector3(-0.028, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5]},
+        "knee": {"near": Vector3(0.0, 0.04, 0.0), "far": Vector3(0.0, -0.04, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.04, 0.0), "share": [0.5]},
+        "hip_armor": {"near": Vector3(-0.1, 0.13516889, -0.042663), "share": [0.72],
+            "aside": 0.75, "flare": 0.14, "front": Vector3(0.0, 0.13016889, -0.117663)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15016889, -0.002663),
+            Vector3(0.0, 0.21516889, -0.002663), Vector3(0.0, 0.28016889, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},
@@ -94,6 +108,7 @@ const FOLLOWERS := {
 ## 腰板。Waistに付き、腿を前へ上げた角度の一定割合だけ開く。後ろへ引く動きでは動かない。
 const HIP_ARMOR_LINK := "HipArmor_"
 const HIP_ARMOR_LIMIT := 1.9
+const SHOULDER_ARMOR_LINK := "ShoulderArmor_"
 const REACH_LIMIT := 0.35
 const SWING_DAMPING := 0.03
 const SWING_ROOM := 1.5
@@ -300,6 +315,19 @@ static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
             plate.position = profile["hip_armor"]["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
             (bones["Waist"] as Node3D).add_child(plate)
             result[HIP_ARMOR_LINK + side] = plate
+        if (profile["hip_armor"] as Dictionary).has("front"):
+            var apron := Node3D.new()
+            apron.name = "SPLIT_%s_%sF" % [set_id, HIP_ARMOR_LINK]
+            apron.position = profile["hip_armor"]["front"]
+            (bones["Waist"] as Node3D).add_child(apron)
+            result[HIP_ARMOR_LINK + "F"] = apron
+    if profile.has("shoulder_armor"):
+        for side in ["L", "R"]:
+            var cover := Node3D.new()
+            cover.name = "SPLIT_%s_%s%s" % [set_id, SHOULDER_ARMOR_LINK, side]
+            cover.position = (bones["UpperArm_" + side] as Node3D).position
+            (bones["Shoulder_" + side] as Node3D).add_child(cover)
+            result[SHOULDER_ARMOR_LINK + side] = cover
     if profile.has("toe"):
         for side in ["L", "R"]:
             var toe := Node3D.new()
@@ -398,6 +426,9 @@ func apply() -> void:
     var legs := String(equipment.call("current_for", "legs"))
     if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
         _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])
+    var arms := String(equipment.call("current_for", "arms"))
+    if PROFILES.has(arms) and PROFILES[arms].has("shoulder_armor"):
+        _turn_shoulder_armor(arms, PROFILES[arms]["shoulder_armor"])
     for kind: String in FOLLOWERS:
         var limb: Dictionary = FOLLOWERS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -452,6 +483,7 @@ func settle_toes(planted := false) -> void:
 ## 腿の向きを腰の横から見て、前へ上げた角度だけを腰板へ配分する。
 func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
     var waist: Node3D = _nodes["Waist"]
+    var highest := 0.0
     for side in ["L", "R"]:
         var plate := waist.get_node_or_null("SPLIT_%s_%s%s" % [set_id, HIP_ARMOR_LINK, side]) as Node3D
         if plate == null:
@@ -459,6 +491,26 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
         var down := (_nodes["Thigh_" + side] as Node3D).quaternion * Vector3.DOWN
         var lift := clampf(atan2(-down.z, maxf(-down.y, -0.35)), 0.0, HIP_ARMOR_LIMIT)
         plate.quaternion = Quaternion(Vector3.RIGHT, lift * float(spec["share"][0]))
+        highest = maxf(highest, lift)
+        if spec.has("aside"):
+            var out := -1.0 if side == "L" else 1.0
+            var spread := maxf(asin(clampf(down.x * out, 0.0, 1.0)), 0.0)
+            plate.quaternion *= Quaternion(Vector3.BACK, out * (spread * float(spec["aside"]) + lift * float(spec["flare"])))
+    if spec.has("front"):
+        var apron := waist.get_node_or_null("SPLIT_%s_%sF" % [set_id, HIP_ARMOR_LINK]) as Node3D
+        if apron != null:
+            apron.quaternion = Quaternion(Vector3.RIGHT, highest * float(spec["share"][0]))
+
+
+## 肩装甲。上腕と同じ軸で、上腕の回転の一定割合だけ回る。
+func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
+    for side in ["L", "R"]:
+        var upper: Node3D = _nodes["UpperArm_" + side]
+        var cover := (_nodes["Shoulder_" + side] as Node3D).get_node_or_null(
+            "SPLIT_%s_%s%s" % [set_id, SHOULDER_ARMOR_LINK, side]) as Node3D
+        if cover != null:
+            var turn := upper.quaternion if upper.quaternion.w >= 0.0 else -upper.quaternion
+            cover.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(turn, float(spec["share"][0]))), upper.position)
 
 
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:

@@ -34,7 +34,7 @@ const CAMERA_PRESET_PATH: String = "res://assets/ui/sera_icon_presets/H02.json"
 const POSE_NAMES = ["NEXUS_pose", "NEXUSpose"]
 const SIDE_PADDING: int = 34
 # These legs/arms have their own joint positions; pose them on that bind.
-const REAL_BIND_SETS := [NeonArmor.SET, "TIN"]
+const REAL_BIND_SETS := [NeonArmor.SET, "TIN", "KRG"]
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -187,6 +187,8 @@ func _run() -> void:
             var expected := {"head":"WHT","torso":"WHT","arms":"WHT","legs":"WHT"}
             for body_slot in expected:
                 handler.call("select_part", body_slot, set_id, false)
+            if slot == "booster":
+                handler.call("select_part", "booster", set_id, false) # B14 is seated by its own pack code.
             rig.call("_apply_animation", 0.0)
         var portrait := Node3D.new()
         portrait.name = "Portrait_" + id

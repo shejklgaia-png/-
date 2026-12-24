@@ -122,6 +122,10 @@ const LEGS := {
         "stand_offset_y": 0.099784144, # measured NEXUS sole -0.066506773m at display scale 1.35
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "KRG": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "TIN": {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,

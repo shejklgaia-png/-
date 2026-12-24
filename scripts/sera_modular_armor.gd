@@ -11,6 +11,39 @@ const FIN := "FIN"
 const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
+const KRG := "KRG"
+# 黒鋼機 R01。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+# 手のひらと指の付け根に、柄ごとの太さで接する位置。
+const KRG_GRIPS := {
+    "A": Vector3(0.0135, -0.0835, 0.0), "B": Vector3(0.0135, -0.0835, 0.0),
+    "AMB": Vector3(0.0304, -0.0664, 0.0), "K": Vector3(0.0295, -0.0566, 0.0),
+}
+const KRG_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.0, 0.27359387, -0.02),
+}
+const KRG_ARM_BIND := {
+    "Forearm_L": Vector3(-0.275, 0.0, 0.0),
+    "Forearm_R": Vector3(0.275, 0.0, 0.0),
+    "Hand_L": Vector3(-0.373, 0.0, 0.0),
+    "Hand_R": Vector3(0.373, 0.0, 0.0),
+}
+const KRG_LEG_BIND := {
+    "Waist": Vector3(0.0, 1.19483111, 0.0),
+    "Thigh_L": Vector3(-0.115, 0.04516889, -0.022663),
+    "Thigh_R": Vector3(0.115, 0.04516889, -0.022663),
+    "LowerLeg_L": Vector3(0.0, -0.43, 0.0),
+    "LowerLeg_R": Vector3(0.0, -0.43, 0.0),
+    "Foot_L": Vector3(0.0, -0.575, 0.0),
+    "Foot_R": Vector3(0.0, -0.575, 0.0),
+}
+const KRG_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.2, 0.225, 0.0),
+    "Shoulder_R": Vector3(0.2, 0.225, 0.0),
+    "UpperArm_L": Vector3(-0.1, 0.0, 0.0),
+    "UpperArm_R": Vector3(0.1, 0.0, 0.0),
+}
 # ブリキ機 R01。体格は機体固有のため専用バインド。Torso・Chest は共通位置のまま。
 const TIN_GRIP := Vector3(0.08706790, -0.05597222, 0.00000000)
 const TIN_TORSO_BIND := {
@@ -75,6 +108,7 @@ const SOURCES := {
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
+    KRG: "res://models/modular/krg_r01.glb",
 }
 const REQUIRED := {
     S01: ["head", "torso", "arms", "legs", "booster"],
@@ -84,6 +118,7 @@ const REQUIRED := {
     PAK: ["head", "torso", "arms", "legs", "booster"],
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
     TIN: ["head", "torso", "arms", "legs"],
+    KRG: ["head", "torso", "arms", "legs", "booster"],
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
@@ -169,7 +204,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN]:
+    if arms in [S04, NeonArmor.SET, TIN, KRG]:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -230,7 +265,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG] and material.emission_enabled and (
+        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG, KRG] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -256,7 +291,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -296,7 +331,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S01, FIN, TIN, PAK, ORG, KRG] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -439,7 +474,9 @@ const SHIELD_MOUNTS := {
     "R07": Vector2(0.0, 0.271),
 }
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
-const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12}
+# Negative values close the gap on slim forearms.
+const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, FIN: -0.050, S13: -0.066, S01: -0.056,
+    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 static var _hand_meshes: Dictionary = {}
 
@@ -495,4 +532,6 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
     var depth := -part.mesh.get_aabb().position.z
     if str(part.get_meta("sera_equipment_set", "AMB")) == "KRG":
         depth += float(KRG_SHIELD_LIFT.get(arms, 0.0))
+    elif arms == KRG:
+        depth -= 0.083
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)

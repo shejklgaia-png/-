@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 4
+const VERSION := 5
 const ENTRIES := [
     # 大剣は、胴と腕の幅が変わっても両手を柄に合わせる。
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
@@ -15,4 +15,5 @@ const ENTRIES := [
     {"slot": "arms", "part": "TIN", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
     {"slot": "arms", "part": "PAK", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
     {"slot": "arms", "part": "ORG", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
+    {"slot": "arms", "part": "KRG", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
 ]

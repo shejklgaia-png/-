@@ -955,6 +955,11 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.TIN_TORSO_BIND
             "arms": fitted = ModularArmor.TIN_ARM_BIND
             "legs": fitted = ModularArmor.TIN_LEG_BIND
+    if set_id == ModularArmor.KRG:
+        match slot:
+            "torso": fitted = ModularArmor.KRG_TORSO_BIND
+            "arms": fitted = ModularArmor.KRG_ARM_BIND
+            "legs": fitted = ModularArmor.KRG_LEG_BIND
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -987,6 +992,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.S04_SHOULDER_BIND
     if arms == ModularArmor.TIN:
         mount = ModularArmor.TIN_SHOULDER_BIND
+    if arms == ModularArmor.KRG:
+        mount = ModularArmor.KRG_SHOULDER_BIND
     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
         mount = NeonProfile.SHOULDER_BIND
     _set_equipment_bind_positions(mount, fitted)
@@ -4378,6 +4385,7 @@ func _process(delta: float) -> void:
             _present_heavy_carry(delta)
         elif carry >= 1.0:
             _heavy_carrying = true
+    _present_krg_pack(delta)
     var normal_sword_visual := _normal_sword_visual_enabled()
     # R24's separate articulated collar must sample the final torso/chest
     # lean/twist, not the pre-NORMAL sword pose. Other rigs keep their order.
@@ -4403,6 +4411,7 @@ func _process(delta: float) -> void:
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
+    _match_long_legs()
     if _heavy_stance():
         # Cancel the legacy +0.195 WAIT bias. The physical actor stays at
         # floor level. Reapply the authored air gap to the fitted boots.
@@ -4410,7 +4419,7 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN] or _mixed_fitted_plant():
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG] or _mixed_fitted_plant():
         _ground_fitted_action()
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
@@ -4431,6 +4440,7 @@ func _process(delta: float) -> void:
     equipment_handler.part_tuning.apply(delta)
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
+    equipment_handler.krg_pack.present()
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
         # The final sample already stands in the displayed WAIT stance
         # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
@@ -5408,6 +5418,54 @@ func _clear_s04_chest() -> void:
         var correction := Quaternion(source.normalized(), target.normalized())
         arm.quaternion = (correction * arm.quaternion).normalized()
 
+# B14 hangs its binders at rest and folds them inward on the run. While it is
+# worn, a run keeps the arms in one carried pose instead of swinging them.
+func _present_krg_pack(delta: float) -> void:
+    if equipment_handler == null:
+        return
+    var pack: RefCounted = equipment_handler.krg_pack
+    var free := not combat_playback and not step_playback and not damage_playback and not jump_playback
+    var guarding := guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP]
+    var running: bool = free and not guarding and current_clip in RUN_CLIPS
+    pack.advance(delta, guarding or (free and current_clip == WAIT_CLIP), running)
+    if not pack.worn() or _heavy_equipped() or not _vespa_upper.is_empty() or guarding or not free \
+            or current_clip not in RUN_CLIPS + [WAIT_CLIP]:
+        return
+    pack.hold_arms(_normal_sword_nodes, get_equipment_selection("weapon_r"),
+        atan2(run_direction_smoothed.x, run_direction_smoothed.y), clip_time / maxf(float(animations[current_clip]["length"]), 0.001))
+
+
+# KRG legs are longer than the common pair the clips were made on. A folded leg
+# therefore ends higher. Lower the visible rig until the lowest toe or heel is
+# where the common leg would put it. Grounded clips already solve their own height.
+func _match_long_legs() -> void:
+    if get_equipment_selection("legs") != ModularArmor.KRG or current_clip == WAIT_CLIP or current_clip in RUN_CLIPS \
+            or current_clip in ["NEXUS_pose", "NEXUSpose"] or _heavy_stance() \
+            or landing_pose_active or wait_to_run_landing_active or not bool(equipment_handler.get("grounding_enabled")):
+        return
+    var common: Dictionary = ModularArmor.LEG_BIND
+    var fitted: Dictionary = ModularArmor.KRG_LEG_BIND
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    var now := INF
+    var wanted := INF
+    for side: String in ["L", "R"]:
+        var thigh: Node3D = _normal_sword_nodes["Thigh_" + side]
+        var shin: Node3D = _normal_sword_nodes["LowerLeg_" + side]
+        var foot: Node3D = _normal_sword_nodes["Foot_" + side]
+        for bind: Dictionary in [fitted, common]:
+            var half := 0.06 if bind == fitted else 0.15
+            for tip: Vector3 in [Vector3(-half, -0.234, -0.29), Vector3(half, -0.234, -0.29),
+                    Vector3(-half, -0.234, 0.15), Vector3(half, -0.234, 0.15)]:
+                var point: Vector3 = bind["Thigh_" + side] + thigh.quaternion * (bind["LowerLeg_" + side]
+                    + shin.quaternion * (bind["Foot_" + side] + foot.quaternion * tip))
+                var height: float = (waist.quaternion * point).y + (bind["Waist"] as Vector3).y
+                if bind == fitted:
+                    now = minf(now, height)
+                else:
+                    wanted = minf(wanted, height)
+    position.y -= now - wanted
+
+
 # Guard and recovery can also be carried by an ordinary lower set after
 # changing the torso or arms. Do not change unmodified rigs, special legs,
 # running, or airborne actions just because a NEON or S04 part was selected.
@@ -5418,8 +5476,8 @@ func _mixed_fitted_plant() -> bool:
                 and get_equipment_selection("weapon_r") in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
@@ -5460,7 +5518,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

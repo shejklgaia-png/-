@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03", "WL04"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03", "WL04"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -259,6 +259,21 @@ const PROTOTYPES = {
     "B13": {"name": "オレンジ機 ブースター", "slot": "booster",
         "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
         "description": "大型の噴射口二基と、左右に下がる長い刃。"},
+    "H19": {"name": "黒鋼機 頭部", "slot": "head",
+        "rig_set": "KRG", "source_model": "models/modular/krg_r01.glb",
+        "description": "前へ突き出た単眼と、後ろへ長く流れる角。"},
+    "T17": {"name": "黒鋼機 胴部", "slot": "torso",
+        "rig_set": "KRG", "source_model": "models/modular/krg_r01.glb",
+        "description": "赤い吸気口を持つ細い胸。腹部は二段で曲がる。"},
+    "A17": {"name": "黒鋼機 腕部", "slot": "arms",
+        "rig_set": "KRG", "source_model": "models/modular/krg_r01.glb",
+        "description": "肩を覆う大きな装甲と、五本指の手。肘は二重関節。"},
+    "L18": {"name": "黒鋼機 脚部", "slot": "legs",
+        "rig_set": "KRG", "source_model": "models/modular/krg_r01.glb",
+        "description": "細く長い脚と、腿に合わせて開く腰板。膝は二重関節。"},
+    "B14": {"name": "黒鋼機 ブースター", "slot": "booster",
+        "rig_set": "KRG", "source_model": "models/modular/krg_r01.glb",
+        "description": "腰に追従し水平を保つ双発エンジンと四枚の翼。使わない間は垂れる。装着して走ると腕を振らない。"},
     "H16": {"name": "ブリキ 頭部", "slot": "head",
         "rig_set": "TIN", "source_model": "models/modular/tin_r01.glb",
         "description": "丸い一体の頭殻に、二つの橙色のレンズ。"},

@@ -22,7 +22,7 @@ const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, 
 const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1}
+const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "R07": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1, "KRG": 1}
 static var data := PackedByteArray()
 var active := false
 var leg_offset := -1
@@ -166,6 +166,9 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
         if active_leg_set == "TIN":
             # ブリキ機の脚は共通脚より114mm短い。前進・横は90mm、後退は34mm腰を下げる。
             offset.y -= lerpf(0.090, 0.034, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+        if active_leg_set == "KRG":
+            # 黒鋼機の脚は共通脚より193mm長い。膝を曲げた分だけ余るので腰を下げる。
+            offset.y -= lerpf(0.190, 0.120, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
     elif index == TORSO_INDEX:
         rot = (rot * _sample_rotation(CHEST_INDEX * 8)).normalized()
         if reorient:
