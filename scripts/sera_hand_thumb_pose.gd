@@ -66,7 +66,7 @@ func _role(rig:Node3D,side:String,r:String,l:String,drawn:bool)->Array:
     if r=="GS":
         return ["",0] # WR05's authored mount and offhand release stay intact.
     if side=="L":return ["shield_amb" if l=="AMB" else "shield",STEPS]
-    if r in ["AMB","DKO"]:return ["amber",STEPS]
+    if r in ["AMB","DKO","RKO"]:return ["amber",STEPS]
     if r=="A" or r=="B":return ["ar",STEPS]
     return ["",0]
 

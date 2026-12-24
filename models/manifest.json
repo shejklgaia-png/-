@@ -819,6 +819,17 @@
       "runtime_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
       "authored_glb_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR07": {
+      "blueprint": "WR07",
+      "slot": "weapon_r",
+      "rig_set": "RKO",
+      "source": "models/modular/RKO_Blade.glb",
+      "runtime": "models/modular/RKO_Blade.glb",
+      "source_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
+      "runtime_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
+      "authored_glb_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {
