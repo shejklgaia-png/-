@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 79,
+  "count": 89,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1947,6 +1947,216 @@
         }
       },
       "png_sha256": "971f0346f155bd7a97c928b4d0ee3007d5c33643df6252456c073d2968117b75"
+    },
+    "WL05": {
+      "name": "衛鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J01",
+      "source_model": "models/modular/J01_Shield.glb",
+      "source_sha256": "1f1d180ae69c2e6f15c2eeeea0cb8acc62a6e7ea64cc382d9133dc9b84698339",
+      "capture": "J01 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL05.png",
+          "size": 82,
+          "png_sha256": "3a7fdde3e1f9810996619fd60f523e9cca1337a28fc63607ddbf688edb4e7b12"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL05.png",
+          "size": 96,
+          "png_sha256": "ad122c0af87e6e8f41e5e8825143a40b9b2789c905024ab5b92d47d8e6360249"
+        }
+      },
+      "png_sha256": "3b83294fcefac559d7748cd315375ca4260621e599ee03e411c535568d9830d3"
+    },
+    "WL06": {
+      "name": "壁鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J02",
+      "source_model": "models/modular/J02_Shield.glb",
+      "source_sha256": "930169f9ca4a9b282b78dadecb94299e9e1ea02b7551ecd271cfba59310a4da5",
+      "capture": "J02 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL06.png",
+          "size": 82,
+          "png_sha256": "9e6185fc18850f0243fff6b563e68794878c7797415dce1bdbb9150f3f5ab06c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL06.png",
+          "size": 96,
+          "png_sha256": "7ec2554965a98bc34d399bff2d815b47b18a05988309e00c216f7280871383d1"
+        }
+      },
+      "png_sha256": "022052c853f7324c127ad33c9e1ed18481184088116cd15247b80f1d0115c490"
+    },
+    "WL07": {
+      "name": "旋鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J03",
+      "source_model": "models/modular/J03_Shield.glb",
+      "source_sha256": "aee148bac064edcd092a93f0455fdae4be0069127608c53cb6ba3689af2723fe",
+      "capture": "J03 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL07.png",
+          "size": 82,
+          "png_sha256": "18dd8780b920c6e5e2aa608cef2c29fad6b27c3daee392654eb88278c750bb6f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL07.png",
+          "size": 96,
+          "png_sha256": "d357f6f4316034c852ba3316e94b99f7129133d1d8eb7fab3e3c8c83a1c1fdbe"
+        }
+      },
+      "png_sha256": "47b45cb808138ea36a623b5656dff5becb059d1221284ecad1eaa095db229aa9"
+    },
+    "WL08": {
+      "name": "牙鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J04",
+      "source_model": "models/modular/J04_Shield.glb",
+      "source_sha256": "6d5f169cbf7442891d284c05aedae4f8eaa9815c08f4ed1ce40a82b5b1519905",
+      "capture": "J04 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL08.png",
+          "size": 82,
+          "png_sha256": "91133d7a79570e8d1f6a2110e7aa916e48ed84c5484c8447e0738ca418de270b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL08.png",
+          "size": 96,
+          "png_sha256": "394f62319dd51d1888bd4120540971d456f1e01f1374da8614ee6114c4ab608a"
+        }
+      },
+      "png_sha256": "f06ffe5f3fb38a1b4560c79673a977e54cd1a0b438c7bf2ec28b37c9cb416987"
+    },
+    "WL09": {
+      "name": "鎧鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J05",
+      "source_model": "models/modular/J05_Shield.glb",
+      "source_sha256": "3e878a805b36e728c2c6e67f2ef61c02390dc91ecec43d916fe675b11c710274",
+      "capture": "J05 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL09.png",
+          "size": 82,
+          "png_sha256": "365a346e366ad2b262e5fb866d80766fceef5658e460a81c0acfa4b83663d1a3"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL09.png",
+          "size": 96,
+          "png_sha256": "96b72cfd57cc76423d9e5b0db93297fb922f2e04cf7e2fff8c83adf77942fe35"
+        }
+      },
+      "png_sha256": "ff2ac883302a099eb7d849c65db2781696708361e4af16b0477dd9ab93c44fac"
+    },
+    "WL10": {
+      "name": "翼鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J06",
+      "source_model": "models/modular/J06_Shield.glb",
+      "source_sha256": "8805afc6ea7b06836c6f7600c1519f024f5b8b225508967ca531810ccd1348cc",
+      "capture": "J06 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL10.png",
+          "size": 82,
+          "png_sha256": "cc1aff90b428729fdde83a261904b3935398ff3fd4e5dc80f62db7aeef80ed16"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL10.png",
+          "size": 96,
+          "png_sha256": "315de4800f1eb522ebd9f1153259a7dff350e5f746fcad6f89f97aff06e8fddb"
+        }
+      },
+      "png_sha256": "080d3b20f6e667d1efd07f51dfabe9eaa0be37134fb8c2c38ef421076f5e9bea"
+    },
+    "WL11": {
+      "name": "叉鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J07",
+      "source_model": "models/modular/J07_Shield.glb",
+      "source_sha256": "903096dfde3e6041810dedb29aadd913c89cb64ecc78d07025ac5e51d14e88a9",
+      "capture": "J07 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL11.png",
+          "size": 82,
+          "png_sha256": "367806f865fd9bc8e219bef7e7694d2927e37eb12ad6ebcf1a0378cb4e7f0a1c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL11.png",
+          "size": 96,
+          "png_sha256": "b0cf492a0c94588e327773d0f790b95498e336c518bd14ed46eb35e287194504"
+        }
+      },
+      "png_sha256": "0519be28cfdd11298fa00006381f95e4353da8cb1b150d250b1148c8b58896e5"
+    },
+    "WL12": {
+      "name": "殻鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J08",
+      "source_model": "models/modular/J08_Shield.glb",
+      "source_sha256": "66d7febeb3678b3985c4f3ef4b0b7a71dc49a556c4a742052769e6d96381d608",
+      "capture": "J08 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL12.png",
+          "size": 82,
+          "png_sha256": "7dc963159fe6d8d29868ddd8e871c77bf4c6c5fffd49e8e9d2fe18df571130bb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL12.png",
+          "size": 96,
+          "png_sha256": "aaf25ac6ea8be17eefcf3e45874bd17fb3f3b734faa14b37d6da2715587f1326"
+        }
+      },
+      "png_sha256": "223b00654a02780b13f7039bb52d07c50269e1c0b08d58e211e5cf34d06364b4"
+    },
+    "WL13": {
+      "name": "峰鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J09",
+      "source_model": "models/modular/J09_Shield.glb",
+      "source_sha256": "376641f3b51df939a87810546461cec890d37f57442dcf01aa33bf0bb488c547",
+      "capture": "J09 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL13.png",
+          "size": 82,
+          "png_sha256": "20e20330d6d718ed6a67a49aecda9cb6a33d04fb16fcc0f663c9930a15cea8f5"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL13.png",
+          "size": 96,
+          "png_sha256": "e818a052e08e6246fe7ac0fcec76f3724b842064d31136c75cec85ff213a07a0"
+        }
+      },
+      "png_sha256": "97b3933eb74dab0a0f0a01e031f5a6e7fb172857ec023082cedb56b7b438cc78"
+    },
+    "WL14": {
+      "name": "冠鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J10",
+      "source_model": "models/modular/J10_Shield.glb",
+      "source_sha256": "083d316c156816e25d0e6434003d6d203bc6a8e914d13202d485f8e02c96aa14",
+      "capture": "J10 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL14.png",
+          "size": 82,
+          "png_sha256": "a57722855a1aa2975a5d3f8c467bc67712188334e2d7b658088d1f57532d3a64"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL14.png",
+          "size": 96,
+          "png_sha256": "35db6b9d03681d80387016387253e4b25ba0721bb93db7c543fbb52ea62bbe1e"
+        }
+      },
+      "png_sha256": "5ffc2f9dba68e0b02a0e2cee6ebc38b479c0aa2ad2507e8ae828d49cd7cd1b57"
     },
     "H19": {
       "name": "黒鋼機 頭部",

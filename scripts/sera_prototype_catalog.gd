@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WL01", "WL02", "WL03", "WL04"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -107,6 +107,36 @@ const PROTOTYPES = {
     "WL04": {"name": "黒鋼シールド", "slot": "weapon_l",
         "rig_set": "KRG", "source_model": "models/modular/KRG_Shield.glb",
         "description": "濃紺の装甲を青銅の縁で挟み、中央に赤い発光部を持つ左手用シールド。基礎性能は標準型と共通。"},
+    "WL05": {"name": "衛鋼シールド", "slot": "weapon_l",
+        "rig_set": "J01", "source_model": "models/modular/J01_Shield.glb",
+        "description": "縦長の六角盾。左右3枚ずつの装甲羽根と、中央を下る剣形の装甲に縦の発光線を持つ。基礎性能は標準型と共通。"},
+    "WL06": {"name": "壁鋼シールド", "slot": "weapon_l",
+        "rig_set": "J02", "source_model": "models/modular/J02_Shield.glb",
+        "description": "大きな平板を立てた長方形の塔盾。左右に緩衝シリンダを備える。基礎性能は標準型と共通。"},
+    "WL07": {"name": "旋鋼シールド", "slot": "weapon_l",
+        "rig_set": "J03", "source_model": "models/modular/J03_Shield.glb",
+        "description": "6枚の羽根が渦を巻いて動力核を囲む円盾。基礎性能は標準型と共通。"},
+    "WL08": {"name": "牙鋼シールド", "slot": "weapon_l",
+        "rig_set": "J04", "source_model": "models/modular/J04_Shield.glb",
+        "description": "2本の角と、下へ伸びる一枚刃を持つ細長い盾。基礎性能は標準型と共通。"},
+    "WL09": {"name": "鎧鋼シールド", "slot": "weapon_l",
+        "rig_set": "J05", "source_model": "models/modular/J05_Shield.glb",
+        "description": "六角の動力核の下に山形の装甲を3段重ね、肩を横へ張り出した盾。基礎性能は標準型と共通。"},
+    "WL10": {"name": "翼鋼シールド", "slot": "weapon_l",
+        "rig_set": "J06", "source_model": "models/modular/J06_Shield.glb",
+        "description": "斜めの大刃と3枚の羽根を並べた、左右非対称の盾。基礎性能は標準型と共通。"},
+    "WL11": {"name": "叉鋼シールド", "slot": "weapon_l",
+        "rig_set": "J07", "source_model": "models/modular/J07_Shield.glb",
+        "description": "下半分が二股に分かれ、内側に縦の発光管を持つ盾。基礎性能は標準型と共通。"},
+    "WL12": {"name": "殻鋼シールド", "slot": "weapon_l",
+        "rig_set": "J08", "source_model": "models/modular/J08_Shield.glb",
+        "description": "長円の胴に左右4段の肋を並べ、動力核を環で押さえた盾。基礎性能は標準型と共通。"},
+    "WL13": {"name": "峰鋼シールド", "slot": "weapon_l",
+        "rig_set": "J09", "source_model": "models/modular/J09_Shield.glb",
+        "description": "上へ伸びる槍形の装甲を3つの爪で支える三角形の盾。基礎性能は標準型と共通。"},
+    "WL14": {"name": "冠鋼シールド", "slot": "weapon_l",
+        "rig_set": "J10", "source_model": "models/modular/J10_Shield.glb",
+        "description": "冠形の頂部と左右の棘、中央に暗い剣を収めた盾。基礎性能は標準型と共通。"},
     "H06": {"name": "セラホワイト 頭部", "slot": "head",
         "rig_set": "WHT", "source_model": "models/modular/H06.bbmodel",
         "description": "標準骨格対応。部位単位で換装可能。"},
@@ -371,7 +401,9 @@ const PART_LABELS := {
 }
 const WEAPON_CLASSES := {
     "WR01": "ブレード", "WR02": "ブレード", "WR03": "刀", "WR04": "ソード",
-    "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド"
+    "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
+    "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
+    "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド"
 }
 
 static func equipment_lines(id: String) -> String:

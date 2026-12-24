@@ -1206,7 +1206,7 @@ func _apply_part_visibility() -> void:
                     piece.visible = piece.visible and current_for("torso") == NeonArmor.SET
                 if set_id == NeonArmor.SET and piece.visible:
                     NeonArmor.refresh_coat(piece)
-    for shield_set: String in ["AMB", "KRG"]:
+    for shield_set: String in ModularArmor.MECH_SHIELDS:
         var mechanical: Dictionary = available.get(shield_set, {})
         for shield: MeshInstance3D in mechanical.get("weapon_l", []):
             ModularArmor.seat_mechanical_shield(shield, current_for("arms"))

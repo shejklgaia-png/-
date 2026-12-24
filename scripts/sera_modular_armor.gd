@@ -558,6 +558,11 @@ const SHIELD_MOUNTS := {
 # Negative values close the gap on slim forearms.
 const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082}
+# WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
+# The lift clears the S-04 forearm and closes the gap on the two slim forearms.
+const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.099, S01: -0.056}
+const CORE_SHIELDS := ["J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
+const MECH_SHIELDS := ["AMB", "KRG", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 # WR06 and WR07 are authored on the WR04 socket: same origin, scale, tip (-Y) and leading edge (+X).
 const DKO := "DKO"
@@ -574,6 +579,8 @@ static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable
     _install_hand_part(sword, "weapon_r", RKO_LABEL, register, RKO)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
     _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
+    for core: String in CORE_SHIELDS:
+        _install_hand_part(shield, "weapon_l", core + "_Shield", register, core)
 
 
 static func _install_hand_part(pivot: Node3D, slot: String, label: String, register: Callable, set_id: String = "AMB") -> void:
@@ -619,8 +626,11 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
     var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
     part.basis = tilt * SHIELD_BASIS
     var depth := -part.mesh.get_aabb().position.z
-    if str(part.get_meta("sera_equipment_set", "AMB")) == "KRG":
+    var set_id := str(part.get_meta("sera_equipment_set", "AMB"))
+    if set_id == "KRG":
         depth += float(KRG_SHIELD_LIFT.get(arms, 0.0))
     elif arms == KRG:
         depth -= 0.083
+    elif set_id in CORE_SHIELDS:
+        depth += float(CORE_SHIELD_LIFT.get(arms, 0.0))
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)

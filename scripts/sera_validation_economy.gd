@@ -51,6 +51,8 @@ const STANDARD_RECIPE_VARIANTS = {
     "H18":"H01", "T16":"T01", "A16":"A01", "L17":"L01", "B13":"B01", # "ORG"
     "H19":"H01", "T17":"T01", "A17":"A01", "L18":"L01", "B14":"B01", # "KRG"
     "WR04":"WR01", "WR06":"WR01", "WR07":"WR01", "WL03":"WL01", "WL04":"WL01",
+    "WL05":"WL01", "WL06":"WL01", "WL07":"WL01", "WL08":"WL01", "WL09":"WL01",
+    "WL10":"WL01", "WL11":"WL01", "WL12":"WL01", "WL13":"WL01", "WL14":"WL01",
 }
 # Four low counts, four mid counts, EP. Exact grades, not low-equivalent.
 const GEAR = {

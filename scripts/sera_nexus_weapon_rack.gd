@@ -3,6 +3,7 @@ extends Node3D
 ## their slot, paint, ID pass and highlight. Their display transforms follow
 ## the same fixed world-space stand through both views.
 
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const FLOOR_UNIT := 0.0055
 const CUSTOMIZE_X_OFFSET := 0.85
 const ROW_HEIGHT := 222.0
@@ -122,7 +123,7 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
     var axes := Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
     if shield:
         axes = Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
-        if model in ["AMB", "KRG"]:
+        if model in ModularArmor.MECH_SHIELDS:
             frame = first
             axes = Basis.IDENTITY
     elif model == "GS":
