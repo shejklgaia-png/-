@@ -16,7 +16,7 @@ const KRG := "KRG"
 # 手のひらと指の付け根に、柄ごとの太さで接する位置。
 const KRG_GRIPS := {
     "A": Vector3(0.0135, -0.0835, 0.0), "B": Vector3(0.0135, -0.0835, 0.0),
-    "AMB": Vector3(0.0304, -0.0664, 0.0), "K": Vector3(0.0295, -0.0566, 0.0),
+    "AMB": Vector3(0.0304, -0.0664, 0.0), "DKO": Vector3(0.0304, -0.0664, 0.0), "K": Vector3(0.0295, -0.0566, 0.0),
 }
 const KRG_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -50,7 +50,7 @@ const KRG_SHOULDER_BIND := {
 # 柄の中心を握りの中に置く位置。
 const S13_GRIPS := {
     "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
-    "AMB": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
+    "AMB": Vector3(0.1355, -0.0453, -0.030), "DKO": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
 }
 const S13_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -513,11 +513,16 @@ const SHIELD_MOUNTS := {
 const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
+# WR06 is authored on the WR04 socket: same origin, scale, tip (-Y) and leading edge (+X).
+const DKO := "DKO"
+const DKO_LABEL := "DKO_Blade"
+const AMBER_SOCKET := ["AMB", DKO]
 static var _hand_meshes: Dictionary = {}
 
 
 static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:
     _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
+    _install_hand_part(sword, "weapon_r", DKO_LABEL, register, DKO)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
     _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
 

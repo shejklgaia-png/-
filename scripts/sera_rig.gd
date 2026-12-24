@@ -4055,7 +4055,7 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
     elif allow_combo_recovery and not resume_moving and not jump_playback \
             and equipment_handler != null \
             and ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for", "legs"))) \
-            and str(equipment_handler.call("current_for", "weapon_r")) in ["A", "AMB"] \
+            and str(equipment_handler.call("current_for", "weapon_r")) in ["A", "AMB", "DKO"] \
             and absf((get_parent() as Node3D).global_position.y) <= 0.05:
         var index: int = [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP].find(current_clip)
         if index >= 0 and animations.has(COMBO_RECOVERY.CLIPS[index]):
@@ -4432,7 +4432,7 @@ func _process(delta: float) -> void:
     # C-leg's alternate heel touches a few millimetres earlier than the
     # common authored landing. Correct only the visible root if it penetrates.
     if normal_n04_enabled() and current_clip in [STRIKE_3_CLIP, "ComboRecovery3"] \
-            and get_equipment_selection("weapon_r") in ["A", "AMB"] \
+            and get_equipment_selection("weapon_r") in ["A", "AMB", "DKO"] \
             and get_equipment_selection("legs") == "C":
         _ground_normal_n04_bird()
     if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
@@ -5360,7 +5360,7 @@ func normal_n04_enabled() -> bool:
 
 func _normal_sword_visual_enabled() -> bool:
     if equipment_handler==null or not _normal_sword_bank.has(current_clip):return false
-    if str(equipment_handler.call("current_for","weapon_r")) not in ["A","AMB"]:return false
+    if str(equipment_handler.call("current_for","weapon_r")) not in ["A","AMB","DKO"]:return false
     if not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):return false
     if current_clip==BASH_CLIP and str(equipment_handler.call("current_for","weapon_l"))=="NONE":return false
     return true
@@ -5491,7 +5491,7 @@ func _mixed_fitted_plant() -> bool:
     if not (guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP, "Wait_Pose"]
             or current_clip in COMBO_RECOVERY.CLIPS
             or (current_clip in [STRIKE_3_CLIP, MELEE_APPROACH_CLIP]
-                and get_equipment_selection("weapon_r") in ["A", "AMB"])):
+                and get_equipment_selection("weapon_r") in ["A", "AMB", "DKO"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
         get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13]

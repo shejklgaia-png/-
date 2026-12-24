@@ -808,6 +808,17 @@
       "runtime_sha256": "15ff10bf6b3fb27f7b3dd0d1c6de1514158ca41a413349fa7a63ddfc72e9a5aa",
       "authored_glb_sha256": "15ff10bf6b3fb27f7b3dd0d1c6de1514158ca41a413349fa7a63ddfc72e9a5aa",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR06": {
+      "blueprint": "WR06",
+      "slot": "weapon_r",
+      "rig_set": "DKO",
+      "source": "models/modular/DKO_Blade.glb",
+      "runtime": "models/modular/DKO_Blade.glb",
+      "source_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
+      "runtime_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
+      "authored_glb_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

@@ -41,6 +41,8 @@ func _make_clip(clip: Dictionary, overlay: Dictionary, uid_for: Dictionary) -> D
     return result
 
 func resolve(clip: String, selected: String, torso: String, arms: String, head: String) -> Dictionary:
+    if selected == "DKO":
+        selected = "AMB" # WR06 shares the WR04 socket and clips.
     if selected not in ["A", "AMB"] or clip not in CLIPS or _profiles.is_empty():
         return {}
     var body := ""

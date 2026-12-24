@@ -12,6 +12,8 @@ var decode_cache: Dictionary = {}
 
 func draw(eligible: bool, clip: String, torso: String, weapon: String, at: float,
         crossfade: float, legacy: PackedFloat32Array) -> PackedFloat32Array:
+    if weapon == "DKO":
+        weapon = "AMB" # WR06 shares the WR04 socket and clips.
     var key := ("r24_" if torso == "C" else "") + weapon.to_lower()
     if torso == "NEON" and Tracks.PROFILES.has("neon_" + weapon.to_lower()):
         key = "neon_" + weapon.to_lower()
