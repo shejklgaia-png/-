@@ -2106,21 +2106,21 @@
       "slot": "weapon_r",
       "rig_set": "DKO",
       "source_model": "models/modular/DKO_Blade.glb",
-      "source_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
-      "capture": "DKO blade game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 18 / yaw 20 deg, tip up right",
+      "source_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
+      "capture": "DKO blade game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR06.png",
           "size": 82,
-          "png_sha256": "dd94bc24a753f8162e1c004e041b8d21080365c7f35259fd725d8e7fd2700370"
+          "png_sha256": "3ff601eeded34f198ecb9d1d4fd85b0218d51029d92ece6eb4f042ac7d3f5043"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR06.png",
           "size": 96,
-          "png_sha256": "8b541523110039d8660eb4adc7da45e4852a2bbd28ccc3a33913910118ae1886"
+          "png_sha256": "7fdc9c994c06ba95be56e81dbc6fe23bc5b84da3859d879ff82d1cb15d32ca16"
         }
       },
-      "png_sha256": "9b54cdaad7d1c78be7d0ea29deb6fcf4edf5dd5db8045a6f840eacfb1f7af38b"
+      "png_sha256": "111f13ef808f48e68c4680cbd5cf50ccef69d3a993897ef0d34fb5986e607b87"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",
