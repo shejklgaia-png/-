@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "WR01", "WR02", "WR03", "WR04", "WR05", "WL01", "WL02", "WL03", "WL04"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -97,6 +97,9 @@ const PROTOTYPES = {
     "WL03": {"name": "メカニカルシールド", "slot": "weapon_l",
         "rig_set": "AMB", "source_model": "models/modular/WL03.bbmodel",
         "description": "白い外装と琥珀色の発光部を持つシールド。基礎性能は標準型と共通。"},
+    "WL04": {"name": "黒鋼シールド", "slot": "weapon_l",
+        "rig_set": "KRG", "source_model": "models/modular/KRG_Shield.glb",
+        "description": "濃紺の装甲を青銅の縁で挟み、中央に赤い発光部を持つ左手用シールド。基礎性能は標準型と共通。"},
     "H06": {"name": "セラホワイト 頭部", "slot": "head",
         "rig_set": "WHT", "source_model": "models/modular/H06.bbmodel",
         "description": "標準骨格対応。部位単位で換装可能。"},
@@ -345,7 +348,7 @@ const PART_LABELS := {
 }
 const WEAPON_CLASSES := {
     "WR01": "ブレード", "WR02": "ブレード", "WR03": "刀", "WR04": "ソード",
-    "WR05": "大剣", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド"
+    "WR05": "大剣", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド"
 }
 
 static func equipment_lines(id: String) -> String:

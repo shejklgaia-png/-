@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 71,
+  "count": 72,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -1974,6 +1974,27 @@
         }
       },
       "png_sha256": "d90d80c018375ac531717cf23e9f469c7940f4d833079708d9a3c1212e467ad7"
+    },
+    "WL04": {
+      "name": "黒鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "KRG",
+      "source_model": "models/modular/KRG_Shield.glb",
+      "source_sha256": "9534ebc6528c587dcf1c23e4e096da913cddfd740a7e2b845c357c3be709acb2",
+      "capture": "KRG shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL04.png",
+          "size": 82,
+          "png_sha256": "3ee760ebaa79438bd2527054a04a997a15df1bee4fff5de0ee83b37db75f0703"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL04.png",
+          "size": 96,
+          "png_sha256": "5fe3ec86cb20c2a544004aa8b90c7159c03903a6c5571a1d4827614882975449"
+        }
+      },
+      "png_sha256": "c914eaa06e700a72aa623c99c7fea0e4ec347a4f5995438cc87209c965919562"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

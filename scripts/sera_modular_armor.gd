@@ -438,6 +438,8 @@ const SHIELD_MOUNTS := {
     "ARIA": Vector2(2.9, 0.184),
     "R07": Vector2(0.0, 0.271),
 }
+# Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
+const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 static var _hand_meshes: Dictionary = {}
 
@@ -445,9 +447,10 @@ static var _hand_meshes: Dictionary = {}
 static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:
     _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
+    _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
 
 
-static func _install_hand_part(pivot: Node3D, slot: String, label: String, register: Callable) -> void:
+static func _install_hand_part(pivot: Node3D, slot: String, label: String, register: Callable, set_id: String = "AMB") -> void:
     if pivot == null:
         push_warning("Missing SERA hand mount: " + slot)
         return
@@ -476,12 +479,12 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
         seat_mechanical_shield(part, "A")
     part.set_meta("sera_preserve_imported_mesh", true)
     part.set_meta("sera_equipment_slot", slot)
-    part.set_meta("sera_equipment_set", "AMB")
+    part.set_meta("sera_equipment_set", set_id)
     part.set_meta("sera_graphics_outline_category", "part")
     part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     part.visible = false
     pivot.add_child(part)
-    register.call("AMB", slot, part)
+    register.call(set_id, slot, part)
 
 
 static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
@@ -490,4 +493,6 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
     var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
     part.basis = tilt * SHIELD_BASIS
     var depth := -part.mesh.get_aabb().position.z
+    if str(part.get_meta("sera_equipment_set", "AMB")) == "KRG":
+        depth += float(KRG_SHIELD_LIFT.get(arms, 0.0))
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)

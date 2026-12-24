@@ -742,6 +742,17 @@
       "runtime_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
       "authored_glb_sha256": "a23e82a830d4d335cb937a83c898a5af8e5d891b122b004d55c813da5bd01d90",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WL04": {
+      "blueprint": "WL04",
+      "slot": "weapon_l",
+      "rig_set": "KRG",
+      "source": "models/modular/KRG_Shield.glb",
+      "runtime": "models/modular/KRG_Shield.glb",
+      "source_sha256": "9534ebc6528c587dcf1c23e4e096da913cddfd740a7e2b845c357c3be709acb2",
+      "runtime_sha256": "9534ebc6528c587dcf1c23e4e096da913cddfd740a7e2b845c357c3be709acb2",
+      "authored_glb_sha256": "9534ebc6528c587dcf1c23e4e096da913cddfd740a7e2b845c357c3be709acb2",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

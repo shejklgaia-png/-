@@ -122,7 +122,7 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
     var axes := Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
     if shield:
         axes = Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
-        if model == "AMB":
+        if model in ["AMB", "KRG"]:
             frame = first
             axes = Basis.IDENTITY
     elif model == "GS":

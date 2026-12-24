@@ -1031,9 +1031,10 @@ func _apply_part_visibility() -> void:
                     piece.visible = piece.visible and current_for("torso") == NeonArmor.SET
                 if set_id == NeonArmor.SET and piece.visible:
                     NeonArmor.refresh_coat(piece)
-    var mechanical: Dictionary = available.get("AMB", {})
-    for shield: MeshInstance3D in mechanical.get("weapon_l", []):
-        ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
+    for shield_set: String in ["AMB", "KRG"]:
+        var mechanical: Dictionary = available.get(shield_set, {})
+        for shield: MeshInstance3D in mechanical.get("weapon_l", []):
+            ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
 
 
