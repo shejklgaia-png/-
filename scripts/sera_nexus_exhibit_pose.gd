@@ -113,6 +113,17 @@ const LEGS := {
         "stand_offset_y": 0.099784144,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "R07": {
+        "stand_offset_y": 0.000000000,
+        "rotations": {
+            "Thigh_L": Quaternion(-0.095846901, 0.004450150, -0.026020689, 0.995045975),
+            "LowerLeg_L": Quaternion(-0.153877607, 0.000000000, 0.000000000, 0.988089916),
+            "Foot_L": Quaternion(0.097259747, 0.002432209, 0.024880970, 0.994945005),
+            "Thigh_R": Quaternion(-0.095847232, -0.004450172, 0.026020731, 0.995045942),
+            "LowerLeg_R": Quaternion(-0.153876995, 0.000000000, 0.000000000, 0.988090011),
+            "Foot_R": Quaternion(0.097259468, -0.002432206, -0.024881008, 0.994945032),
+        },
+    },
     "FIN": {
         "stand_offset_y": 0.099784144,
         "rotations": WHT_R07_LEG_ROTATIONS,
@@ -127,11 +138,6 @@ const LEGS := {
     },
     "TIN": {
         "stand_offset_y": 0.0998,
-        "rotations": WHT_R07_LEG_ROTATIONS,
-    },
-    "R07": {
-        # Measured -0.06650683m in rig space × 1.35; stand top is +0.01m.
-        "stand_offset_y": 0.099784224,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
 }

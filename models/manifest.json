@@ -302,45 +302,45 @@
       "blueprint": "H10",
       "slot": "head",
       "rig_set": "R07",
-      "source": "models/modular/r07_fit.glb",
-      "runtime": "models/modular/r07_fit_split.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "source": "models/modular/heavy_white_r23.glb",
+      "runtime": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "runtime_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+      "authored_glb_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159"
     },
     "T08": {
       "blueprint": "T08",
       "slot": "torso",
       "rig_set": "R07",
-      "source": "models/modular/r07_fit.glb",
-      "runtime": "models/modular/r07_fit_split.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "source": "models/modular/heavy_white_r23.glb",
+      "runtime": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "runtime_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+      "authored_glb_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159"
     },
     "A08": {
       "blueprint": "A08",
       "slot": "arms",
       "rig_set": "R07",
-      "source": "models/modular/r07_fit.glb",
-      "runtime": "models/modular/r07_fit_split.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "source": "models/modular/heavy_white_r23.glb",
+      "runtime": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "runtime_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+      "authored_glb_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159"
     },
     "L09": {
       "blueprint": "L09",
       "slot": "legs",
       "rig_set": "R07",
-      "source": "models/modular/r07_fit.glb",
-      "runtime": "models/modular/r07_fit_split.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "runtime_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
+      "source": "models/modular/heavy_white_r23.glb",
+      "runtime": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "runtime_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551"
+      "authored_glb_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159"
     },
     "H09": {
       "blueprint": "H09",

@@ -72,6 +72,17 @@ const PROFILES := {
             Vector3(0.0, 0.211531, -0.017566), Vector3(0.0, 0.280169, -0.012663)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # R07 Fit R23。2軸の間隔は膝185mm・肘99mm。前後の腰板と肩装甲も追従する。
+    "R07": {
+        "elbow": {"near": Vector3(-0.018079, 0.0, 0.0), "far": Vector3(-0.117409, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(-0.003571, -0.05722, -0.014278), "far": Vector3(-0.020278, -0.239227, 0.011239), "share": HALF},
+        "elbow_armor": {"near": Vector3(0.175475, 0.168274, -0.060714), "share": [0.75], "slack": 0.55},
+        "stance": {"rise": 0.5},
+        "front_plate": {"near": Vector3(0.0, 0.023839, -0.28607), "share": [0.75]},
+        "rear_plate": {"near": Vector3(-0.257341, 0.000748, -0.039547), "share": [1.0, 0.5]},
+        "pauldron": {"share": [0.55]},
+        "abdomen": {"pivots": [Vector3(0.0, 0.103303, 0.0), Vector3(0.0, 0.212009, 0.003973), Vector3(0.0, 0.320398, 0.007946)], "stages": [[0.5, 0.0], [0.5, 0.0], [0.0, 1.0]]},
+    },
     # ブリキ機 R01。肘60px・膝65px間隔の二重関節、腹部は胸と別に二段。
     "TIN": {
         "elbow": {"near": Vector3(0.12438272, 0.00000000, 0.00000000), "far": Vector3.ZERO, "share": HALF},
@@ -347,6 +358,17 @@ static func with_links(set_id: String, bones: Dictionary) -> Dictionary:
             toe.position = profile["toe"]["pivot"]
             (bones["Foot_" + side] as Node3D).add_child(toe)
             result[TOE_LINK + side] = toe
+    for extra: Array in [["front_plate", "FrontSkirt", ""], ["rear_plate", "RearSkirt_", "LR"], ["pauldron", "Pauldron_", "LR"]]:
+        if not profile.has(extra[0]):
+            continue
+        for side: String in (["L", "R"] if extra[2] == "LR" else [""]):
+            var carrier: Node3D = bones["Waist"] if extra[0] != "pauldron" else bones["Shoulder_" + side]
+            var plate := Node3D.new()
+            plate.name = "SPLIT_%s_%s%s" % [set_id, extra[1], side]
+            plate.position = (profile[extra[0]]["near"] * Vector3(-1.0 if side == "R" else 1.0, 1.0, 1.0)
+                if profile[extra[0]].has("near") else (bones["UpperArm_" + side] as Node3D).position)
+            carrier.add_child(plate)
+            result[extra[1] + side] = plate
     for kind: String in _limbs(profile):
         var limb: Dictionary = _limbs(profile)[kind]
         for side in ["L", "R"]:
@@ -425,6 +447,9 @@ func apply() -> void:
     var torso := String(equipment.call("current_for", "torso"))
     if PROFILES.has(torso) and PROFILES[torso].has("abdomen"):
         _bend_abdomen(torso, PROFILES[torso]["abdomen"])
+    var lower := String(equipment.call("current_for", "legs"))
+    if PROFILES.has(lower) and PROFILES[lower].has("stance"):
+        _rise(float(PROFILES[lower]["stance"]["rise"]))
     for kind: String in LIMBS:
         var limb: Dictionary = LIMBS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -441,6 +466,10 @@ func apply() -> void:
     var arms := String(equipment.call("current_for", "arms"))
     if PROFILES.has(arms) and PROFILES[arms].has("shoulder_armor"):
         _turn_shoulder_armor(arms, PROFILES[arms]["shoulder_armor"])
+    if PROFILES.has(legs) and PROFILES[legs].has("front_plate"):
+        _follow_thighs(legs, PROFILES[legs])
+    if PROFILES.has(arms) and PROFILES[arms].has("pauldron"):
+        _follow_upper_arms(arms, PROFILES[arms]["pauldron"])
     for kind: String in FOLLOWERS:
         var limb: Dictionary = FOLLOWERS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -532,10 +561,43 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
             cover.transform = Transform3D(Basis(angle), upper.position)
 
 
+## 前の腰板は、より前へ上げた腿に追従する。後ろの腰板は左右それぞれの腿に、後ろへは等しく、前へは半分だけ。
+func _follow_thighs(set_id: String, profile: Dictionary) -> void:
+    var waist: Node3D = _nodes["Waist"]
+    var front := 0.0
+    for side in ["L", "R"]:
+        var down := (_nodes["Thigh_" + side] as Node3D).quaternion * Vector3.DOWN
+        var lift := clampf(atan2(-down.z, maxf(-down.y, -0.35)), -HIP_ARMOR_LIMIT, HIP_ARMOR_LIMIT)
+        front = maxf(front, lift)
+        var rear := waist.get_node_or_null("SPLIT_%s_RearSkirt_%s" % [set_id, side]) as Node3D
+        if rear != null:
+            rear.quaternion = Quaternion(Vector3.RIGHT, lift * float(profile["rear_plate"]["share"][1 if lift > 0.0 else 0]))
+    var plate := waist.get_node_or_null("SPLIT_%s_FrontSkirt" % set_id) as Node3D
+    if plate != null:
+        plate.quaternion = Quaternion(Vector3.RIGHT, front * float(profile["front_plate"]["share"][0]))
+
+
+## 肩装甲は上腕の振りの一定割合だけ回る。上腕の長軸ひねりには追従しない。
+func _follow_upper_arms(set_id: String, spec: Dictionary) -> void:
+    for side in ["L", "R"]:
+        var shoulder: Node3D = _nodes["Shoulder_" + side]
+        var upper: Node3D = _nodes["UpperArm_" + side]
+        var plate := shoulder.get_node_or_null("SPLIT_%s_Pauldron_%s" % [set_id, side]) as Node3D
+        if plate == null:
+            continue
+        var axis := Vector3.LEFT if side == "L" else Vector3.RIGHT
+        var bend := split_twist(source(upper).basis.get_rotation_quaternion(), axis)[0]
+        plate.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(bend, float(spec["share"][0]))), upper.position)
+
+
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:
     var bone: Node3D = _nodes[limb["bone"] + side]
     var near: Vector3 = spec["near"] * Vector3(1.0 if side == "L" else -1.0, 1.0, 1.0)
     var bend := split_twist(bone.quaternion, (_nodes[limb["end"] + side] as Node3D).position.normalized())[0]
+    if spec.has("slack"):
+        # 浅い曲げでは動かさず、装甲が当たり始める角度を超えた分だけ追従する。
+        var total := 2.0 * acos(clampf(absf(bend.w), 0.0, 1.0))
+        bend = Quaternion.IDENTITY.slerp(bend, clampf((total - float(spec["slack"])) / maxf(total, 0.001), 0.0, 1.0))
     link.transform = distribute(source(bone).origin, near, near, spec["share"][0], bend, Quaternion.IDENTITY)[0]
     if spec.has("tuck"):
         # 向きの配分は変えず、曲げた分だけ膝へ引き込む。90度で全量。
@@ -563,6 +625,57 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
         at + turn * (torso.position + chest.position - last))
 
 
+## 重い機体の構え。足の位置と向きはそのまま、腰だけを上げて膝と足首の曲げを浅くする。
+## rise は、脚が伸びきるまでの余りのうち使う割合。伸びの大きい方の脚に合わせる。
+var _last_lift := -1.0
+func _rise(rise: float) -> void:
+    var waist: Node3D = _nodes["Waist"]
+    var up: Vector3 = (waist.basis.orthonormalized().inverse() * Vector3.UP).normalized()
+    var lift := INF
+    var most := INF
+    var legs := []
+    for side in ["L", "R"]:
+        var thigh: Node3D = _nodes["Thigh_" + side]
+        var shin: Node3D = _nodes["LowerLeg_" + side]
+        var foot: Node3D = _nodes["Foot_" + side]
+        var full := (shin.position + foot.position).length()
+        var to := thigh.quaternion * (shin.transform * foot.position)
+        var goal := minf(lerpf(to.length(), full, rise), full * 0.992)
+        var along := to.dot(up)
+        var room := sqrt(maxf(along * along - to.length_squared() + goal * goal, 0.0)) + along
+        lift = minf(lift, maxf(room, 0.0))
+        most = minf(most, maxf(sqrt(maxf(along * along - to.length_squared() + pow(full * 0.992, 2.0), 0.0)) + along, 0.0))
+        legs.append([thigh, shin, foot, to])
+    # 腰の高さが1コマで跳ねないようにならす。脚が届く範囲は超えない。
+    if _last_lift >= 0.0 and is_finite(lift):
+        var pace := 0.1 if rig.get("current_clip") in rig.RUN_CLIPS else 0.5
+        lift = minf(lerpf(_last_lift, lift, pace), most)
+    _last_lift = lift if is_finite(lift) else -1.0
+    if lift < 0.0005 or not is_finite(lift):
+        return
+    _source[waist] = waist.transform
+    waist.position += waist.basis.orthonormalized() * up * lift
+    for leg: Array in legs:
+        var thigh: Node3D = leg[0]
+        var shin: Node3D = leg[1]
+        var foot: Node3D = leg[2]
+        var goal: Vector3 = leg[3] - up * lift
+        for node: Node3D in [thigh, shin, foot]:
+            _source[node] = node.transform
+        var sole := thigh.basis.orthonormalized() * shin.basis.orthonormalized() * foot.basis.orthonormalized()
+        var low := 0.0
+        var high := 2.0 * atan2(absf(shin.quaternion.x), absf(shin.quaternion.w))
+        for step in 18:
+            var middle := (low + high) * 0.5
+            if (shin.position + Quaternion(Vector3.RIGHT, -middle) * foot.position).length_squared() > goal.length_squared():
+                low = middle
+            else:
+                high = middle
+        shin.quaternion = Quaternion(Vector3.RIGHT, -(low + high) * 0.5)
+        thigh.quaternion = swing_to(thigh.quaternion, shin.transform * foot.position, goal, shin.position.normalized())
+        foot.quaternion = ((thigh.basis.orthonormalized() * shin.basis.orthonormalized()).inverse() * sole).get_rotation_quaternion()
+
+
 func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_end: bool) -> void:
     var root: Node3D = _nodes[limb["root"] + side]
     var bone: Node3D = _nodes[limb["bone"] + side]
@@ -584,7 +697,8 @@ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_
         link.transform = Transform3D(Basis.IDENTITY, bind)
         return
     for node: Node3D in [root, bone, end]:
-        _source[node] = node.transform
+        if not _source.has(node):
+            _source[node] = node.transform
     var hinge := normal.normalized()
     var before := bone.transform * end.position
     var pose := distribute(bind, near, far, share, bend, parts[1])

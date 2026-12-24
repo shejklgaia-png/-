@@ -129,9 +129,6 @@ static func fit_seats(rig: Node3D, runtime: RefCounted, head: String,
         var sign_x := -1.0 if side == "L" else 1.0
         if not delta.is_zero_approx():
             runtime.call("translate_local", shoulder, Vector3(sign_x * delta.x, delta.y, delta.z))
-        elif torso == SET and arms == "R07":
-            var desired: Vector3 = Profile.SHOULDER_BIND[key] + Vector3(sign_x * 0.042, 0.018, 0.015)
-            runtime.call("translate_local", shoulder, desired - common_shoulders[key])
 
 
 static func pose_hands(rig: Node3D, right: bool, left_grasp: float) -> void:

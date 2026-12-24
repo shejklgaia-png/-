@@ -214,12 +214,12 @@ func shoulder_offset(bone: Node3D) -> Vector3:
 
 func mount(arms: String) -> void:
     match arms:
-        "R07": grip = Vector3(0.220, -0.066, 0.060)
         "S04": grip = Vector3(0.139, -0.002, -0.009)
         "NEON": grip = Vector3(0.108, -0.045, 0.0)
         "S01": grip = Vector3(0.112, -0.068, 0.0)
         "S13": grip = Vector3(0.1355, -0.0453, -0.030)
         "FIN": grip = Vector3(0.088, -0.047, 0.0)
+        "R07": grip = Vector3(0.1481, -0.0583, 0.013)
         "ORG": grip = Vector3(0.112, -0.040, 0.0)
         "PAK": grip = Vector3(0.121, -0.054, 0.0)
         "KRG": grip = Vector3(0.0392, -0.0494, 0.0)

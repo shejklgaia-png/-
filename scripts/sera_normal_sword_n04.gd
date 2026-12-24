@@ -51,13 +51,11 @@ func resolve(clip: String, selected: String, torso: String, arms: String, head: 
         body = "r24_"
         if arms == "C":
             body = "r24_f1_"
-        elif (arms == "R07" or arms == "S04") and _profiles.has("r24_" + arms.to_lower() + "_" + weapon):
+        elif arms == "S04" and _profiles.has("r24_" + arms.to_lower() + "_" + weapon):
             body = "r24_" + arms.to_lower() + "_"
     elif arms != "C":
         if arms == "S04" or torso == "S04":
             body = "s04_"
-        elif (arms == "R07" or torso == "R07") and clip == "melee1":
-            body = "r07_"
         elif head in ["ARIA", "D", "E", "VSP"] and clip == "Melee3":
             return (_profiles.get("large_heads", _profiles["stock"]) as Dictionary).get(clip, {})
     var key := body + weapon
