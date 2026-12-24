@@ -508,7 +508,7 @@ const SHIELD_MOUNTS := {
 }
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
-const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, FIN: -0.050, S13: -0.066, S01: -0.056,
+const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 static var _hand_meshes: Dictionary = {}
