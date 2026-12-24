@@ -12,7 +12,7 @@ const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
 const KRG := "KRG"
-# 黒鋼機 R01。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+# 黒鋼機 R02。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
 # 手のひらと指の付け根に、柄ごとの太さで接する位置。
 const KRG_GRIPS := {
     "A": Vector3(0.0135, -0.0835, 0.0), "B": Vector3(0.0135, -0.0835, 0.0),
@@ -142,7 +142,7 @@ const SOURCES := {
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
-    KRG: "res://models/modular/krg_r01.glb",
+    KRG: "res://models/modular/krg_r02.glb",
 }
 const REQUIRED := {
     S01: ["head", "torso", "arms", "legs", "booster"],

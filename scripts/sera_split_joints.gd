@@ -16,6 +16,7 @@ extends RefCounted
 ##   "hip_armor": {"near": Waist座標の軸（左）, "share": [0.25]}  腿を前へ上げた角度に追従する腰板
 ##       "aside" は横へ開いた角度、"flare" は前上げに応じて外へ逃がす割合、"front" は中央の前垂れの軸（いずれも任意）
 ##   "shoulder_armor": {"share": [0.5]}  上腕の回転の一定割合だけ回る肩装甲（ShoulderArmor_）
+##       "hang"（腕を下げた角度）と "stray" があれば、下げた姿勢では半分、そこからの振りは stray の割合だけ追う
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
 ##
@@ -78,14 +79,14 @@ const PROFILES := {
         "abdomen": {"pivots": [Vector3(0.00000000, 0.00000000, -0.04560700), Vector3(0.00000000, 0.08706790, -0.04560700), Vector3(0.00000000, 0.16377058, -0.04560700)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
     },
-    # 黒鋼機 R01。肩の大装甲は上腕の半分、腰板は腿の前上げの72%と横開きの75%、中央の前垂れは高い方の腿の72%。
+    # 黒鋼機 R02。肩の大装甲は上腕の半分、腰板は腿の前上げの72%と横開きの75%、中央の前垂れは高い方の腿の80%で、上げた分だけ前へ逃がす。
     "KRG": {
         "elbow": {"near": Vector3(0.028, 0.0, 0.0), "far": Vector3(-0.028, 0.0, 0.0), "share": HALF},
-        "shoulder_armor": {"share": [0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.4},
         "knee": {"near": Vector3(0.0, 0.04, 0.0), "far": Vector3(0.0, -0.04, 0.0), "share": HALF},
-        "knee_armor": {"near": Vector3(0.0, 0.04, 0.0), "share": [0.5]},
+        "knee_armor": {"near": Vector3(0.0, 0.04, 0.0), "share": [0.8]},
         "hip_armor": {"near": Vector3(-0.1, 0.13516889, -0.042663), "share": [0.72],
-            "aside": 0.75, "flare": 0.14, "front": Vector3(0.0, 0.13016889, -0.117663)},
+            "aside": 0.75, "flare": 0.14, "front": Vector3(0.0, 0.13016889, -0.117663), "front_share": 0.8, "front_push": 0.055},
         "abdomen": {"pivots": [Vector3(0.0, 0.15016889, -0.002663),
             Vector3(0.0, 0.21516889, -0.002663), Vector3(0.0, 0.28016889, -0.012663)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
@@ -510,7 +511,8 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
     if spec.has("front"):
         var apron := waist.get_node_or_null("SPLIT_%s_%sF" % [set_id, HIP_ARMOR_LINK]) as Node3D
         if apron != null:
-            apron.quaternion = Quaternion(Vector3.RIGHT, highest * float(spec["share"][0]))
+            apron.quaternion = Quaternion(Vector3.RIGHT, highest * float(spec.get("front_share", spec["share"][0])))
+            apron.position = (spec["front"] as Vector3) + Vector3.FORWARD * highest * float(spec.get("front_push", 0.0))
 
 
 ## 肩装甲。上腕と同じ軸で、上腕の回転の一定割合だけ回る。
@@ -521,7 +523,13 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
             "SPLIT_%s_%s%s" % [set_id, SHOULDER_ARMOR_LINK, side]) as Node3D
         if cover != null:
             var turn := upper.quaternion if upper.quaternion.w >= 0.0 else -upper.quaternion
-            cover.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(turn, float(spec["share"][0]))), upper.position)
+            var angle := Quaternion.IDENTITY.slerp(turn, float(spec["share"][0]))
+            if spec.has("hang"):
+                # 腕を下げた姿勢を基準に、そこからの振りは一部だけ追う。大きな肩が顔の前や横に立たない。
+                var half := Quaternion(Vector3.BACK, deg_to_rad(float(spec["hang"]) * 0.5) * (1.0 if side == "L" else -1.0))
+                var away := (turn * (half * half).inverse()).normalized()
+                angle = Quaternion.IDENTITY.slerp(away if away.w >= 0.0 else -away, float(spec["stray"])) * half
+            cover.transform = Transform3D(Basis(angle), upper.position)
 
 
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:

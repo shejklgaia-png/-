@@ -684,7 +684,7 @@ func _fit_pak(torso: String, arms: String) -> void:
 const KRG_SEAT := Vector3(0.0, 0.07462687, -0.075978)
 const KRG_ARMS_ON := {"NEON": Vector3(-0.045, 0, 0)}
 const ARMS_ON_KRG := {
-    "R07": Vector3(-0.030, 0, 0), "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
+    "R07": Vector3(-0.038, 0, 0), "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
     "VSP": Vector3(-0.008, 0, 0),
 }
 const KRG_BACK_DELTAS := {}
