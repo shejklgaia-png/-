@@ -1,0 +1,172 @@
+extends "res://scripts/command_nexus.gd"
+const TUSKER_SCENE := "res://tusker_gate/tusker_battle.tscn"
+const GHELI_SCENE := "res://gheli_gate/gheli_battle.tscn"
+const BIKEMAN_SCENE := "res://bikeman_gate/bikeman_battle.tscn"
+const KITE_SCENE := "res://kite_gate/kite_battle.tscn"
+const QuadContract = preload("res://quad_gate/quad_contract.gd")
+var _quad_row: Panel
+var _quad_cache: PackedScene
+
+func _create_deployment_controls() -> void:
+    super._create_deployment_controls()
+    _register_quad()
+    _register_kite()
+    _register_bikeman()
+    _register_gheli()
+    _register_tusker()
+
+func _register_quad() -> void:
+    if deployment_rows.is_empty() or QuadContract.binding().is_empty() or not ResourceLoader.exists(QuadContract.ENCOUNTER, "PackedScene"):
+        return
+    var original: Panel = deployment_rows[0]["row"]
+    var label_path := original.get_path_to(deployment_rows[0]["label"])
+    _quad_row = original.duplicate(0) as Panel
+    _quad_row.name = "QuadDeploymentEntry"
+    var title := _quad_row.get_node(label_path) as Label
+    title.text = QuadContract.PUBLIC_NAME
+    focus_panel.add_child(_quad_row)
+    deployment_rows.append({"row":_quad_row, "label":title, "scene":QuadContract.ENCOUNTER})
+
+# Validate at first Gate reveal, not on every NEXUS visit or each frame.
+# Check availability again on tap; the encounter separately checks its own import.
+func _quad_import_ok() -> bool:
+    if not is_instance_valid(_quad_row): return false
+    if _quad_cache != null: return true
+    var b := QuadContract.binding()
+    if b.is_empty(): return false
+    var packed := ResourceLoader.load(QuadContract.MODEL, "PackedScene") as PackedScene
+    if packed == null: return false
+    var instance := packed.instantiate()
+    var model := instance as Node3D
+    var ok := model != null and QuadContract.animation_player(model, b) != null
+    if instance != null: instance.free()
+    if ok: _quad_cache = packed
+    return ok
+
+func _unregister_quad() -> void:
+    for i in range(deployment_rows.size() - 1, -1, -1):
+        if deployment_rows[i].scene == QuadContract.ENCOUNTER: deployment_rows.remove_at(i)
+    if is_instance_valid(_quad_row):
+        _quad_row.hide()
+        _quad_row.queue_free()
+    _quad_row = null
+    _quad_cache = null
+
+func _set_deployment_visible(show: bool) -> void:
+    if show and is_instance_valid(_quad_row) and not _quad_import_ok(): _unregister_quad()
+    super._set_deployment_visible(show)
+    if not show: _quad_cache = null
+
+func _start_boss_scene(scene_path: String) -> void:
+    if scene_path != QuadContract.ENCOUNTER:
+        super._start_boss_scene(scene_path)
+        return
+    if in_transition or focused_target != "DEPLOYMENT" or _mission_departing(): return
+    if not _quad_import_ok() or not ResourceLoader.exists(QuadContract.ENCOUNTER, "PackedScene"):
+        _unregister_quad()
+        deployment_heading.text = "QUADのデータを読み込めません。タイトルで更新してください。"
+        return
+    super._start_boss_scene(scene_path)
+
+
+func _register_kite() -> void:
+    if deployment_rows.is_empty() or not ResourceLoader.exists(KITE_SCENE, "PackedScene"):
+        return
+    for entry in deployment_rows:
+        if entry.scene == KITE_SCENE:
+            return
+    var original: Panel = deployment_rows[0].row
+    var label_path := original.get_path_to(deployment_rows[0].label)
+    var kite_row := original.duplicate(0) as Panel
+    kite_row.name = "KiteDeploymentEntry"
+    var title := kite_row.get_node(label_path) as Label
+    title.text = "カイト  /  KITE"
+    focus_panel.add_child(kite_row)
+    deployment_rows.append({"row": kite_row, "label": title, "scene": KITE_SCENE})
+
+
+func _register_bikeman() -> void:
+    if deployment_rows.is_empty() or not ResourceLoader.exists(BIKEMAN_SCENE, "PackedScene"):
+        return
+    for entry in deployment_rows:
+        if entry.scene == BIKEMAN_SCENE:
+            return
+    var original: Panel = deployment_rows[0].row
+    var label_path := original.get_path_to(deployment_rows[0].label)
+    var row := original.duplicate(0) as Panel
+    row.name = "BikemanDeploymentEntry"
+    var title := row.get_node(label_path) as Label
+    title.text = "バイクマン  /  BIKEMAN"
+    focus_panel.add_child(row)
+    deployment_rows.append({"row": row, "label": title, "scene": BIKEMAN_SCENE})
+
+
+func _register_gheli() -> void:
+    if deployment_rows.is_empty() or not ResourceLoader.exists(GHELI_SCENE, "PackedScene"):
+        return
+    for entry in deployment_rows:
+        if entry.scene == GHELI_SCENE:
+            return
+    var original: Panel = deployment_rows[0].row
+    var label_path := original.get_path_to(deployment_rows[0].label)
+    var row := original.duplicate(0) as Panel
+    row.name = "GatlingHeliDeploymentEntry"
+    var title := row.get_node(label_path) as Label
+    title.text = "ガトリングヘリ  /  GATLING HELI"
+    focus_panel.add_child(row)
+    deployment_rows.append({"row": row, "label": title, "scene": GHELI_SCENE})
+
+
+func _archive_view_add_sets() -> void:
+    archive_view_sets.clear()
+    var names: Dictionary = {}
+    # Every complete machine in the catalog is listed automatically. Never add
+    # a hand-written list here: a newly registered machine must simply appear.
+    var order: Array = ["WHT", "D02"]
+    for raw in PrototypeCatalog.selectable_order(false):
+        var spec: Dictionary = PrototypeCatalog.spec(str(raw))
+        var family := str(spec["rig_set"])
+        var slot := str(spec["slot"])
+        # ModularArmor.REQUIRED holds machine IDs only, so legacy slot keys
+        # (C = F1 arms / R24 torso / bird legs) are never grouped by chance.
+        if not SeraRig.ModularArmor.REQUIRED.has(family) or slot not in BODY_SLOTS:
+            continue
+        if not archive_view_sets.has(family):
+            archive_view_sets[family] = {}
+        archive_view_sets[family][slot] = family
+        if family not in order:
+            order.append(family)
+        if slot == "head":
+            names[family] = str(spec["name"]).trim_suffix(" 頭部")
+    for family: String in order:
+        if not archive_view_sets.has(family) or not (archive_view_sets[family] as Dictionary).has_all(
+                SeraRig.ModularArmor.REQUIRED[family]):
+            archive_view_sets.erase(family)
+            continue
+        var label := str(names[family])
+        if family == "D02":
+            label = "セラホワイト（破損）"
+        if label != family:
+            label += " / " + family
+        archive_view_entries.append({"id":family, "name":label})
+
+
+func _register_tusker() -> void:
+    if deployment_rows.is_empty() or not ResourceLoader.exists(TUSKER_SCENE, "PackedScene"):
+        return
+    for entry in deployment_rows:
+        if entry.scene == TUSKER_SCENE:
+            return
+    var original: Panel = deployment_rows[0].row
+    var label_path := original.get_path_to(deployment_rows[0].label)
+    var tusker_row := original.duplicate(0) as Panel
+    tusker_row.name = "TuskerDeploymentEntry"
+    var title := tusker_row.get_node(label_path) as Label
+    title.text = "六輪牙獣  /  TUSKER"
+    focus_panel.add_child(tusker_row)
+    deployment_rows.append({"row": tusker_row, "label": title, "scene": TUSKER_SCENE})
+
+
+# WL04 uses the same authored axes as WL03 (+Y up, +Z across the inlay).
+func _archive_view_face_item(id: String, slot: String) -> void:
+    super._archive_view_face_item("WL03" if id == "WL04" else id, slot)

@@ -1,0 +1,103 @@
+name: Publish reviewed SERA content 94
+on:
+  push:
+    branches: [sera-android-signer]
+    paths: [reviewed-content/dispatch-v587-94-reviewed.txt]
+permissions: {}
+concurrency:
+  group: publish-sera-android-v587-94
+  cancel-in-progress: false
+env:
+  GAME_SHA: f2e69964d34f38719fb2ac623d6ebfe90ce60dff69933cb1f8e03981c4c154c4
+  PREV_GAME_SHA: 45af7f19c288e39c7cafd74bc1208833acb291e537f2e3c4092a4483c7605d51
+  GAME_BYTES: '35929656'
+  PUB_SHA: a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753
+jobs:
+  sign:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '79e6a4ba18e45682184ac982b97f47c9f6f131a9' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sera-android-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/build_reviewed_content_587_87.py
+            tools/verify_reviewed_content_587_9.py
+            reviewed-content/u94/*
+            reviewed-content/sera-94-overlay.json
+            reviewed-content/sera-94-allowlist.json
+            reviewed-content/dispatch-v587-94-reviewed.txt
+          sparse-checkout-cone-mode: false
+      - name: Rebuild and verify the reviewed content
+        run: |
+          set -euo pipefail
+          test "$(cat reviewed-content/dispatch-v587-94-reviewed.txt)" = "v587 update=94 sha256=$GAME_SHA"
+          printf '%s  %s\n' 'b079b5d5fceced85df8963764e55fa4115ef996f88aaace803fcf52560bc814f' reviewed-content/sera-94-allowlist.json | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 120 'https://raw.githubusercontent.com/shejklgaia-png/-/fc8d3abe55efe30dc0a80a414f2971e06f0c33a8/base-587/sera-93.pck' -o "$RUNNER_TEMP/sera-93.pck"
+          python3 tools/build_reviewed_content_587_87.py "$RUNNER_TEMP/sera-93.pck" reviewed-content/u94 reviewed-content/sera-94-overlay.json sera-94.pck reviewed-content/sera-94-allowlist.json
+          python3 tools/verify_reviewed_content_587_9.py sera-94.pck reviewed-content/sera-94-allowlist.json >/dev/null
+      - name: Sign using existing Android release key
+        env:
+          SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SERA_RELEASE_KEY"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
+          unset SERA_RELEASE_KEY
+          mkdir -m 700 signed-output
+          openssl pkey -in "$tmp/private.pem" -pubout -out signed-output/verification-public.pem </dev/null
+          test "$(openssl pkey -pubin -in signed-output/verification-public.pem -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf 'SERA-PCK-1\nbase=587\nversion=94\nbytes=%s\nsha256=%s\npack=sera-94.pck\n' "$GAME_BYTES" "$GAME_SHA" > "$tmp/body"
+          openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig" "$tmp/body"
+          openssl dgst -sha256 -verify signed-output/verification-public.pem -signature "$tmp/sig" "$tmp/body"
+          cp "$tmp/body" signed-output/latest.manifest
+          printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig")" >> signed-output/latest.manifest
+          cp sera-94.pck signed-output/sera-94.pck
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-587-content-94-signed
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: sign
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '79e6a4ba18e45682184ac982b97f47c9f6f131a9' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: sera-android-updates
+          sparse-checkout: base-587/latest.manifest
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-587-content-94-signed
+          path: ${{ runner.temp }}/verified-94
+      - name: Publish only exact v587 game data
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/verified-94"
+          test "$(git rev-parse HEAD)" = "fc8d3abe55efe30dc0a80a414f2971e06f0c33a8"
+          grep -Fx 'version=93' base-587/latest.manifest
+          grep -Fx "sha256=$PREV_GAME_SHA" base-587/latest.manifest
+          test "$(openssl pkey -pubin -in "$out/verification-public.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf '%s  %s\n' "$GAME_SHA" "$out/sera-94.pck" | sha256sum --check --strict
+          printf 'SERA-PCK-1\nbase=587\nversion=94\nbytes=%s\nsha256=%s\npack=sera-94.pck\n' "$GAME_BYTES" "$GAME_SHA" | cmp - <(sed '$d' "$out/latest.manifest")
+          sed -n 's/^signature=//p' "$out/latest.manifest" | base64 --decode > "$RUNNER_TEMP/sig-94"
+          openssl dgst -sha256 -verify "$out/verification-public.pem" -signature "$RUNNER_TEMP/sig-94" <(sed '$d' "$out/latest.manifest")
+          install -m 644 "$out/sera-94.pck" base-587/sera-94.pck
+          install -m 644 "$out/latest.manifest" base-587/latest.manifest
+          git add --sparse -- base-587/sera-94.pck base-587/latest.manifest
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed SERA v587 update 94: Add the Kurogane shield (WL04)'
+          git push origin HEAD:refs/heads/sera-android-updates

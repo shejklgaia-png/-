@@ -1,0 +1,79 @@
+{
+  "base_pck_sha256": "45af7f19c288e39c7cafd74bc1208833acb291e537f2e3c4092a4483c7605d51",
+  "base_entries": 402,
+  "merged_entries": 409,
+  "changed": [
+    {
+      "path": ".godot/imported/KRG_Shield.glb-d7b8e2601a862cf493a7cf83d6445eaa.scn",
+      "before": null,
+      "sha256": "3fe76ce5d0ae8c4265c14118c8af4745a53823c788cd34fe9754188bb32b9e1f"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/WL04.png",
+      "before": null,
+      "sha256": "c914eaa06e700a72aa623c99c7fea0e4ec347a4f5995438cc87209c965919562"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/craft/WL04.png",
+      "before": null,
+      "sha256": "5fe3ec86cb20c2a544004aa8b90c7159c03903a6c5571a1d4827614882975449"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "4ba764d6edf426f0079e856bbdae0431f76f15816491312602fa959e2ef77b74",
+      "sha256": "33a7f0bc7a79ec63f51a86568d6ead72754d78a88a7032abe86523b0ef3c7e35"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/warehouse/WL04.png",
+      "before": null,
+      "sha256": "3ee760ebaa79438bd2527054a04a997a15df1bee4fff5de0ee83b37db75f0703"
+    },
+    {
+      "path": "models/manifest.json",
+      "before": "37f68c0d17328c04da2778d2ce4c843fe01fab97e45686184fa2d1cd42e33385",
+      "sha256": "0ed4bb4f36a310a137835f37b7fdc074ed0be6b899e961d510a724d8ca446c5a"
+    },
+    {
+      "path": "models/modular/KRG_Shield.glb.import",
+      "before": null,
+      "sha256": "ebf229e70fb8d2f5eb66f7ce9588c3a2c2061c1907742b9505a4c5ce6755803e"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "40b1f1a76adeadfdfcedaad2de63ee01513eca5522d9529182e9c6b34e1138f4",
+      "sha256": "04608a7fb444189878fd9897c7efe1c8071a2d5ac0772b78ba86df9f2062003b"
+    },
+    {
+      "path": "scripts/sera_equipment.gd",
+      "before": "b356756bc69af62d38f69adb671c60061bb1fc44e3ca57ba2682a20fa7d48413",
+      "sha256": "355fbc4b81c436c15384da8a9c3fbabc63034928c40f680640a069fa569943ae"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gd",
+      "before": "835680b0d7e6863420b0e1143f7b43f4ea5480ed4126972ab081cec872fbbac2",
+      "sha256": "b62a59aa3291c41a27dfd3cbd41f2310d7493d77508310b17bc35e29a07eb0ae"
+    },
+    {
+      "path": "scripts/sera_nexus_weapon_rack.gd",
+      "before": null,
+      "sha256": "3b9b506696151451aae519de19679c3943d8e5dd09063fdf54b55bbf69579f2e"
+    },
+    {
+      "path": "scripts/sera_nexus_weapon_rack.gd.remap",
+      "before": null,
+      "sha256": "4ecc24a1abe9f4df014dda72a0d620913f5b2d1d2b8ce011ec0eef93ad2eda3b"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gd",
+      "before": "70ff6d184a3c2ad6413b589fd30046b701010eb4e2995ce32faecde4979d6e38",
+      "sha256": "677280e11dd6f8b028b6439659130143e62760d674f757bee48c2a395aa42953"
+    },
+    {
+      "path": "scripts/sera_validation_economy.gd",
+      "before": "647f7db1c83362ac622e4ce8ec6d477cc20d54a1b6033dc71e1e9d82b83053fa",
+      "sha256": "f842f6de67563059a37027140a6a0f5bdc4bad03051dc9a523faee1c591b9d0c"
+    }
+  ],
+  "removed": [],
+  "version": 94
+}
