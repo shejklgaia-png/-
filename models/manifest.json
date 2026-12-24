@@ -793,9 +793,9 @@
       "rig_set": "J04",
       "source": "models/modular/J04_Shield.glb",
       "runtime": "models/modular/J04_Shield.glb",
-      "source_sha256": "6d5f169cbf7442891d284c05aedae4f8eaa9815c08f4ed1ce40a82b5b1519905",
-      "runtime_sha256": "6d5f169cbf7442891d284c05aedae4f8eaa9815c08f4ed1ce40a82b5b1519905",
-      "authored_glb_sha256": "6d5f169cbf7442891d284c05aedae4f8eaa9815c08f4ed1ce40a82b5b1519905",
+      "source_sha256": "84d916faca0f6712ccf512d6e64a526c2bc54192fe6d8ca1ac4a5769174deb89",
+      "runtime_sha256": "84d916faca0f6712ccf512d6e64a526c2bc54192fe6d8ca1ac4a5769174deb89",
+      "authored_glb_sha256": "84d916faca0f6712ccf512d6e64a526c2bc54192fe6d8ca1ac4a5769174deb89",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "WL09": {
@@ -848,9 +848,9 @@
       "rig_set": "J09",
       "source": "models/modular/J09_Shield.glb",
       "runtime": "models/modular/J09_Shield.glb",
-      "source_sha256": "376641f3b51df939a87810546461cec890d37f57442dcf01aa33bf0bb488c547",
-      "runtime_sha256": "376641f3b51df939a87810546461cec890d37f57442dcf01aa33bf0bb488c547",
-      "authored_glb_sha256": "376641f3b51df939a87810546461cec890d37f57442dcf01aa33bf0bb488c547",
+      "source_sha256": "fe9a513f9da0f54d27ea1fa2968d564069e80d29ccb3862f0b6c284db0b5464d",
+      "runtime_sha256": "fe9a513f9da0f54d27ea1fa2968d564069e80d29ccb3862f0b6c284db0b5464d",
+      "authored_glb_sha256": "fe9a513f9da0f54d27ea1fa2968d564069e80d29ccb3862f0b6c284db0b5464d",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "WL14": {
@@ -859,9 +859,9 @@
       "rig_set": "J10",
       "source": "models/modular/J10_Shield.glb",
       "runtime": "models/modular/J10_Shield.glb",
-      "source_sha256": "083d316c156816e25d0e6434003d6d203bc6a8e914d13202d485f8e02c96aa14",
-      "runtime_sha256": "083d316c156816e25d0e6434003d6d203bc6a8e914d13202d485f8e02c96aa14",
-      "authored_glb_sha256": "083d316c156816e25d0e6434003d6d203bc6a8e914d13202d485f8e02c96aa14",
+      "source_sha256": "27350975cefcfc0654a574eb21f70cee1b7ff7fb07d1917e54510f53ba4c7247",
+      "runtime_sha256": "27350975cefcfc0654a574eb21f70cee1b7ff7fb07d1917e54510f53ba4c7247",
+      "authored_glb_sha256": "27350975cefcfc0654a574eb21f70cee1b7ff7fb07d1917e54510f53ba4c7247",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "H19": {

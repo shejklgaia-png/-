@@ -2016,21 +2016,21 @@
       "slot": "weapon_l",
       "rig_set": "J04",
       "source_model": "models/modular/J04_Shield.glb",
-      "source_sha256": "6d5f169cbf7442891d284c05aedae4f8eaa9815c08f4ed1ce40a82b5b1519905",
+      "source_sha256": "84d916faca0f6712ccf512d6e64a526c2bc54192fe6d8ca1ac4a5769174deb89",
       "capture": "J04 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WL08.png",
           "size": 82,
-          "png_sha256": "91133d7a79570e8d1f6a2110e7aa916e48ed84c5484c8447e0738ca418de270b"
+          "png_sha256": "4c0f4d16b34e255ed59181da83eea2456ce6110631b676960d8e871f5662b9b2"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WL08.png",
           "size": 96,
-          "png_sha256": "394f62319dd51d1888bd4120540971d456f1e01f1374da8614ee6114c4ab608a"
+          "png_sha256": "f622155152f30259a62cae8b708cba570e938f377faae03272b550dbaa58008b"
         }
       },
-      "png_sha256": "f06ffe5f3fb38a1b4560c79673a977e54cd1a0b438c7bf2ec28b37c9cb416987"
+      "png_sha256": "c95246ef411aaa43dce30752573497d088b5292a5ef00cc5370348549583e256"
     },
     "WL09": {
       "name": "鎧鋼シールド",
@@ -2121,42 +2121,42 @@
       "slot": "weapon_l",
       "rig_set": "J09",
       "source_model": "models/modular/J09_Shield.glb",
-      "source_sha256": "376641f3b51df939a87810546461cec890d37f57442dcf01aa33bf0bb488c547",
+      "source_sha256": "fe9a513f9da0f54d27ea1fa2968d564069e80d29ccb3862f0b6c284db0b5464d",
       "capture": "J09 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WL13.png",
           "size": 82,
-          "png_sha256": "20e20330d6d718ed6a67a49aecda9cb6a33d04fb16fcc0f663c9930a15cea8f5"
+          "png_sha256": "dd5c483b490547a36dce48d8accba22f61ef4c924bdea00e86cb41bd6151a8a1"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WL13.png",
           "size": 96,
-          "png_sha256": "e818a052e08e6246fe7ac0fcec76f3724b842064d31136c75cec85ff213a07a0"
+          "png_sha256": "9f707a70b961b424cefcd774c4a05901172c430bdfcd3dee470a1361dc8aac30"
         }
       },
-      "png_sha256": "97b3933eb74dab0a0f0a01e031f5a6e7fb172857ec023082cedb56b7b438cc78"
+      "png_sha256": "6a8369b0c38755b257be1278a6971dfaee4acdbd329d4f29d0a384f4dbba70c0"
     },
     "WL14": {
       "name": "冠鋼シールド",
       "slot": "weapon_l",
       "rig_set": "J10",
       "source_model": "models/modular/J10_Shield.glb",
-      "source_sha256": "083d316c156816e25d0e6434003d6d203bc6a8e914d13202d485f8e02c96aa14",
+      "source_sha256": "27350975cefcfc0654a574eb21f70cee1b7ff7fb07d1917e54510f53ba4c7247",
       "capture": "J10 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WL14.png",
           "size": 82,
-          "png_sha256": "a57722855a1aa2975a5d3f8c467bc67712188334e2d7b658088d1f57532d3a64"
+          "png_sha256": "793b4a2fff15dd37cce4a6b037936e43f8055aee9581cf30c3a72f6c984b70d8"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WL14.png",
           "size": 96,
-          "png_sha256": "35db6b9d03681d80387016387253e4b25ba0721bb93db7c543fbb52ea62bbe1e"
+          "png_sha256": "b73977501dbbce101f6584fa6daa6ab8e206ac2277d913549a6f8ba3892608ca"
         }
       },
-      "png_sha256": "5ffc2f9dba68e0b02a0e2cee6ebc38b479c0aa2ad2507e8ae828d49cd7cd1b57"
+      "png_sha256": "f9ff46e14cb31f5ba3a315dcde202fd1ff7d07a2523520a7d28d3964539fd5d1"
     },
     "H19": {
       "name": "黒鋼機 頭部",
