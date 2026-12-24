@@ -1559,106 +1559,106 @@
       "name": "セラ13 頭部",
       "slot": "head",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_r4.glb",
-      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
-      "capture": "Actual R4 GLB and Godot SeraRig NEXUS transforms; offline CPU ray cast with H02 camera, 2x supersampling",
+      "source_model": "models/modular/s13_heavy_r04.glb",
+      "source_sha256": "4db2e3d22d654d465cdb7d06aeede430954d1c45322a5e44310157b3ead4fc50",
+      "capture": "SERA 13 heavy R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H13.png",
           "size": 82,
-          "png_sha256": "e58ffd7ee72ae1ee353277d93b58456a07cbbbcf2a1c198328abf480c333e334"
+          "png_sha256": "8d81692d035c8a0fa25b9c00160263e9340c7c5a483947f907ff789272631c40"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H13.png",
           "size": 96,
-          "png_sha256": "e9b6c2aa9c9f8468db166875b3d2ddf58de3d8f99f9e4bbc1d8600836705c51b"
+          "png_sha256": "1cf57c33a89d93971f1338b99d53e87810ed4b573d5df1c7bd0908c132142f16"
         }
       },
-      "png_sha256": "2c317992289670673a5657c9de38ba5b23c2923b496ae9bd7943422b31a6b2c4"
+      "png_sha256": "f0e06ca5a9428897934c0d97ba890af3c4b7b8eccdac0f17fb8b745f1ab5d4a2"
     },
     "T11": {
       "name": "セラ13 胴部",
       "slot": "torso",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_r4.glb",
-      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
-      "capture": "Actual R4 GLB and Godot SeraRig NEXUS transforms; offline CPU ray cast with H02 camera, 2x supersampling",
+      "source_model": "models/modular/s13_heavy_r04.glb",
+      "source_sha256": "4db2e3d22d654d465cdb7d06aeede430954d1c45322a5e44310157b3ead4fc50",
+      "capture": "SERA 13 heavy R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T11.png",
           "size": 82,
-          "png_sha256": "f7c4410937d59e1adfcbb99a84ca7e29d4af5097547df550f40f8e0c4b874141"
+          "png_sha256": "026ac736521d3c6e944f1c2b5a93d63eb1f4f87408f280b5a26b48c084589abc"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T11.png",
           "size": 96,
-          "png_sha256": "00c88b736f0ec9d3780200422ee2127e9440971aedde21cf173b7a0bc90b84fa"
+          "png_sha256": "365410a30c0f6868d7a2d3b847f262fb38155453c39400a6846e39be5f3d51ba"
         }
       },
-      "png_sha256": "a93f65857abdfeb2755fc3fb77fdb94b533b4bc0179a5587483c5bc481a8ad94"
+      "png_sha256": "9745efee96e635beea144337c9155900e10e8f0efc4268896c45518885d513e4"
     },
     "A11": {
       "name": "セラ13 腕部",
       "slot": "arms",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_r4.glb",
-      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
-      "capture": "Actual R4 GLB and Godot SeraRig NEXUS transforms; offline CPU ray cast with H02 camera, 2x supersampling",
+      "source_model": "models/modular/s13_heavy_r04.glb",
+      "source_sha256": "4db2e3d22d654d465cdb7d06aeede430954d1c45322a5e44310157b3ead4fc50",
+      "capture": "SERA 13 heavy R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A11.png",
           "size": 82,
-          "png_sha256": "49e72fc37484b481dcf2e173f3c581f8d83e3958506052b7a0c7d0d21d186c04"
+          "png_sha256": "7dcb48c1156948c0142f5b018cc13a78a482bf15cd9b0ff4a4698f4cd60a0e53"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A11.png",
           "size": 96,
-          "png_sha256": "bd2015023dfc6dc5c0a500fac91f27163e98e9ff0f1fda1f61c23793950ccc1c"
+          "png_sha256": "b05d9483cdfdabcb3995bc317492e690886ee09fe24181539c8fea62734331e2"
         }
       },
-      "png_sha256": "613d1aa18d8eb6097735f66458d15b98f75865b8e018e7fb4e9688db1ed479a1"
+      "png_sha256": "66c43b8acebb14ec54e959738ea4e5bc40462c52a501b30e12e2e113ec7b4b1b"
     },
     "L12": {
       "name": "セラ13 脚部",
       "slot": "legs",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_r4.glb",
-      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
-      "capture": "Actual R4 GLB and Godot SeraRig NEXUS transforms; offline CPU ray cast with H02 camera, 2x supersampling",
+      "source_model": "models/modular/s13_heavy_r04.glb",
+      "source_sha256": "4db2e3d22d654d465cdb7d06aeede430954d1c45322a5e44310157b3ead4fc50",
+      "capture": "SERA 13 heavy R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L12.png",
           "size": 82,
-          "png_sha256": "2407a46e9fcf2eae279e326769fbb6a5a7ccb85fcf466c0be4d4f87d32439cb1"
+          "png_sha256": "cb26e0bc6c1733be11bfc0afb250f2b20f1e51a1e4809ee97bd32c9cf118db13"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L12.png",
           "size": 96,
-          "png_sha256": "e082b17aa315481f033e8c871aa2d29e07cee000c911ec96a91a2792cd84b7cf"
+          "png_sha256": "0db305240c9b315b413b9271ff1396e9339d2068981466146d713ee370779484"
         }
       },
-      "png_sha256": "827580ee7416945c13cf6f1030b6b3f8cd8f481987daf05cbf295dc4af9a1ed0"
+      "png_sha256": "0c7008e1ee9db8dd4739f661a46e712c083474e3184962b1fff5a5496a153534"
     },
     "B08": {
       "name": "セラ13 ブースター",
       "slot": "booster",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_r4.glb",
-      "source_sha256": "5120004da92c286f53fc412515caea383ce9e3d56bfb494932d82423268b3a5a",
-      "capture": "Actual R4 GLB and Godot SeraRig NEXUS transforms; offline CPU ray cast with H02 camera, 2x supersampling",
+      "source_model": "models/modular/s13_heavy_r04.glb",
+      "source_sha256": "4db2e3d22d654d465cdb7d06aeede430954d1c45322a5e44310157b3ead4fc50",
+      "capture": "SERA 13 heavy R04 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B08.png",
           "size": 82,
-          "png_sha256": "4667a4316183984d774981375398449701f877e74b4fc2f6fb0b2131c8f357b6"
+          "png_sha256": "a9f7bd68a85a65f4f178f4935bf8c8b47ea37458d2e0042a0447a813d57925db"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B08.png",
           "size": 96,
-          "png_sha256": "caaf164e395f5e83e3db66418f12939f9aa333784b988944a42916bbe7288527"
+          "png_sha256": "31c7fab07269a5d2c175ea4fead4928f5ecb6c56c5fa6fec5295298423cf8f46"
         }
       },
-      "png_sha256": "83eaee5036510ea5f410d4c173c2c4debd6adbe881f4ae16644d92063687108c"
+      "png_sha256": "fd8a35497201d5ed0ffd627ec4a1f288592289ef6dd607f4124043ee74cc05e0"
     },
     "B09": {
       "name": "セラホワイト ブースター",

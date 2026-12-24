@@ -955,6 +955,11 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.TIN_TORSO_BIND
             "arms": fitted = ModularArmor.TIN_ARM_BIND
             "legs": fitted = ModularArmor.TIN_LEG_BIND
+    if set_id == ModularArmor.S13:
+        match slot:
+            "torso": fitted = ModularArmor.S13_TORSO_BIND
+            "arms": fitted = ModularArmor.S13_ARM_BIND
+            "legs": fitted = ModularArmor.S13_LEG_BIND
     if set_id == ModularArmor.KRG:
         match slot:
             "torso": fitted = ModularArmor.KRG_TORSO_BIND
@@ -992,6 +997,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.S04_SHOULDER_BIND
     if arms == ModularArmor.TIN:
         mount = ModularArmor.TIN_SHOULDER_BIND
+    if arms == ModularArmor.S13:
+        mount = ModularArmor.S13_SHOULDER_BIND
     if arms == ModularArmor.KRG:
         mount = ModularArmor.KRG_SHOULDER_BIND
     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
@@ -3113,10 +3120,10 @@ func _present_heavy_boot(foot: Node3D, index: int) -> void:
             foot.global_basis = Basis(axis.normalized(), 2.0 * acos(clampf(turn.w, -1.0, 1.0)) * arrive) * now
 
 
-# ORG bends its long toe on the floor. Where the ball of the foot or the heel
+# S13 has no toe joint. ORG bends its long toe on the floor. Where the ball of the foot or the heel
 # still dips, tip the shoe back towards level, only as far as its real sole
 # dips. Pure function of the finished pose.
-const LONG_BOOTS := {"ORG": 0.32}
+const LONG_BOOTS := {"ORG": 0.32, "S13": 0.40}
 func _clear_long_boots() -> void:
     var reach := float(LONG_BOOTS.get(get_equipment_selection("legs"), 0.0))
     if reach <= 0.0:
@@ -4419,7 +4426,7 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG] or _mixed_fitted_plant():
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13] or _mixed_fitted_plant():
         _ground_fitted_action()
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
@@ -4441,6 +4448,7 @@ func _process(delta: float) -> void:
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     equipment_handler.krg_pack.present()
+    equipment_handler.present_s13_pack()
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
         # The final sample already stands in the displayed WAIT stance
         # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
@@ -5435,16 +5443,23 @@ func _present_krg_pack(delta: float) -> void:
         atan2(run_direction_smoothed.x, run_direction_smoothed.y), clip_time / maxf(float(animations[current_clip]["length"]), 0.001))
 
 
-# KRG legs are longer than the common pair the clips were made on. A folded leg
+const LONG_LEGS := {
+    "KRG": {"bind": ModularArmor.KRG_LEG_BIND, "boot": [0.06, -0.234, -0.29, 0.15]},
+    "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
+}
+
+# These legs are longer than the common pair the clips were made on. A folded leg
 # therefore ends higher. Lower the visible rig until the lowest toe or heel is
 # where the common leg would put it. Grounded clips already solve their own height.
 func _match_long_legs() -> void:
-    if get_equipment_selection("legs") != ModularArmor.KRG or current_clip == WAIT_CLIP or current_clip in RUN_CLIPS \
+    var legs := get_equipment_selection("legs")
+    if not LONG_LEGS.has(legs) or current_clip == WAIT_CLIP or current_clip in RUN_CLIPS \
             or current_clip in ["NEXUS_pose", "NEXUSpose"] or _heavy_stance() \
             or landing_pose_active or wait_to_run_landing_active or not bool(equipment_handler.get("grounding_enabled")):
         return
     var common: Dictionary = ModularArmor.LEG_BIND
-    var fitted: Dictionary = ModularArmor.KRG_LEG_BIND
+    var fitted: Dictionary = LONG_LEGS[legs]["bind"]
+    var box: Array = LONG_LEGS[legs]["boot"] # half width, sole, toe, heel from the ankle
     var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
     var now := INF
     var wanted := INF
@@ -5453,9 +5468,12 @@ func _match_long_legs() -> void:
         var shin: Node3D = _normal_sword_nodes["LowerLeg_" + side]
         var foot: Node3D = _normal_sword_nodes["Foot_" + side]
         for bind: Dictionary in [fitted, common]:
-            var half := 0.06 if bind == fitted else 0.15
-            for tip: Vector3 in [Vector3(-half, -0.234, -0.29), Vector3(half, -0.234, -0.29),
-                    Vector3(-half, -0.234, 0.15), Vector3(half, -0.234, 0.15)]:
+            var half: float = box[0] if bind == fitted else 0.15
+            var sole: float = box[1] if bind == fitted else -0.234
+            var toe: float = box[2] if bind == fitted else -0.29
+            var heel: float = box[3] if bind == fitted else 0.15
+            for tip: Vector3 in [Vector3(-half, sole, toe), Vector3(half, sole, toe),
+                    Vector3(-half, sole, heel), Vector3(half, sole, heel)]:
                 var point: Vector3 = bind["Thigh_" + side] + thigh.quaternion * (bind["LowerLeg_" + side]
                     + shin.quaternion * (bind["Foot_" + side] + foot.quaternion * tip))
                 var height: float = (waist.quaternion * point).y + (bind["Waist"] as Vector3).y
@@ -5476,8 +5494,8 @@ func _mixed_fitted_plant() -> bool:
                 and get_equipment_selection("weapon_r") in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
@@ -5518,7 +5536,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

@@ -166,6 +166,9 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
         if active_leg_set == "TIN":
             # ブリキ機の脚は共通脚より114mm短い。前進・横は90mm、後退は34mm腰を下げる。
             offset.y -= lerpf(0.090, 0.034, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+        if active_leg_set == "S13":
+            # セラ13 重装型の脚は共通脚より225mm長い。黒鋼機と同じ考えで腰を下げる。
+            offset.y -= lerpf(0.230, 0.150, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
         if active_leg_set == "KRG":
             # 黒鋼機の脚は共通脚より193mm長い。膝を曲げた分だけ余るので腰を下げる。
             offset.y -= lerpf(0.190, 0.120, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))

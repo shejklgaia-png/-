@@ -102,7 +102,6 @@ const LEGS := {
         },
     },
     "S01": {
-        # Heel plane is 0.358 mm higher than S13 in the same WHT stance.
         "stand_offset_y": 0.099300947,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
