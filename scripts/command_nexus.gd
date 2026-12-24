@@ -410,6 +410,10 @@ const BOSS_ENTRIES = [
     {"name": "ガトリングヘリ  /  GATLING HELI", "scene": "res://gheli_gate/gheli_battle.tscn"},
     {"name": "六輪牙獣  /  TUSKER", "scene": "res://tusker_gate/tusker_battle.tscn"},
     {"name": "オーブランス  /  ORBLANCE", "scene": "res://orblance_gate/orblance_battle.tscn"},
+    {"name": "ボスH 浮遊砲  /  BOSS H", "scene": "res://quartet_gate/boss_h_battle.tscn"},
+    {"name": "ボスB 双刃  /  BOSS B", "scene": "res://quartet_gate/boss_b_battle.tscn"},
+    {"name": "ボスG 双砲  /  BOSS G", "scene": "res://quartet_gate/boss_g_battle.tscn"},
+    {"name": "ボスI 送風  /  BOSS I", "scene": "res://quartet_gate/boss_i_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
