@@ -275,3 +275,11 @@
 - 登録の正本は `scripts/sera_prototype_catalog.gd` の `PROTOTYPES` と `ORDER`、機体の必要部位は `scripts/sera_modular_armor.gd` の `REQUIRED`。NEXUS側に機体名やパーツIDの手書き一覧を作らない。
 - 新規パーツを `OWNED_ONLY`、`FIELD_ISSUE_*`、`RETIRED_BLUEPRINTS`、配信版の `PAUSED_SELECTION_BLUEPRINTS` に入れると、選択欄から外れるか所持が条件になる。ユーザーの明示指示がない限り入れない。
 - 完了前に、新しいセーブの通常起動モードで、全部位が選択欄に出て装着できることと、機体が一覧に出ることを、`main` と配信版の両方で確かめる。LAB・倉庫・UIDへの接続は従来どおり別に必要。
+
+## 機体の3か所登録の義務（2026-12-24 ユーザー指示・恒久・必須）
+- **今後の機体実装は、ゲーム本編・ポータルサイト・モーションスタジオの3か所すべてに登録し、本編でプレイ、ポータルで閲覧、モーションスタジオで編集できる状態にするまで完了としない。** 対象はプレイヤー機体・ボス・NPCなどすべての機体。
+- 本編：プレイヤー機体は上の「新規パーツのNEXUS自動登録」、ボスは `scripts/command_nexus.gd` の `BOSS_ENTRIES` に登録し、実際に遊べることを確かめる。
+- ポータル（`Create_Tool`）：`docs/machines.json` に「実装済み・未実装・制作中」を付けて登録し、共通ビューワーで開けるようにする。手順は同リポジトリの `tools/machine_registry/README_ja.md`。
+- モーションスタジオ（`sera-motion`）：`machines/<機体ID>/` に編集できるモデルと設定を置く。手順は同リポジトリの `CLAUDE.md`。
+- 完了前に `Create_Tool` の `tools/machine_registry/check_registry.py 本編 モーションスタジオ` で登録漏れがないことを確かめ、台帳 `DEVELOPMENT.md` に3か所の結果を書く。できない所があれば、完了とせず理由と残りを報告する。
+- 形や動きを直した時は、3か所とも新しいものにそろえる。この規約は `main` 反映・配信の承認を兼ねない。
