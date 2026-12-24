@@ -1,0 +1,533 @@
+extends RefCounted
+## Rigid White R9 / ARIA R8 / VESPA R10 armor, converted into Standard bone-local
+## space at authoring time. One surface per material keeps paint and cel
+## shading on the same paths as the other swappable equipment.
+const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
+const SplitJoints = preload("res://scripts/sera_split_joints.gd")
+const S04 := "S04"
+const S01 := "S01"
+const S13 := "S13"
+const FIN := "FIN"
+const ORG := "ORG"
+const PAK := "PAK"
+const TIN := "TIN"
+# セラ13 重装型 R04。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+# 柄の中心を握りの中に置く位置。
+const S13_GRIPS := {
+    "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
+    "AMB": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
+}
+const S13_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.0, 0.346003, -0.004903),
+}
+const S13_ARM_BIND := {
+    "Forearm_L": Vector3(-0.319707, 0.0, 0.0),
+    "Forearm_R": Vector3(0.319707, 0.0, 0.0),
+    "Hand_L": Vector3(-0.473972, 0.0, 0.0),
+    "Hand_R": Vector3(0.473972, 0.0, 0.0),
+}
+const S13_LEG_BIND := {
+    "Waist": Vector3(0.0, 1.313201, 0.0),
+    "Thigh_L": Vector3(-0.247585, -0.001735, -0.037176),
+    "Thigh_R": Vector3(0.247585, -0.001735, -0.037176),
+    "LowerLeg_L": Vector3(0.0, -0.43879, 0.014524),
+    "LowerLeg_R": Vector3(0.0, -0.43879, 0.014524),
+    "Foot_L": Vector3(0.0, -0.598127, 0.019795),
+    "Foot_R": Vector3(0.0, -0.598127, 0.019795),
+}
+const S13_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.451046, 0.264745, 0.161788),
+    "Shoulder_R": Vector3(0.451046, 0.264745, 0.161788),
+    "UpperArm_L": Vector3.ZERO,
+    "UpperArm_R": Vector3.ZERO,
+}
+# ブリキ機 R01。体格は機体固有のため専用バインド。Torso・Chest は共通位置のまま。
+const TIN_GRIP := Vector3(0.08706790, -0.05597222, 0.00000000)
+const TIN_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.00000000, 0.25260374, 0.01266300),
+}
+const TIN_ARM_BIND := {
+    "Forearm_L": Vector3(-0.33997942, 0.00000000, 0.00000000),
+    "Forearm_R": Vector3(0.33997942, 0.00000000, 0.00000000),
+    "Hand_L": Vector3(-0.23218107, 0.00000000, 0.00000000),
+    "Hand_R": Vector3(0.23218107, 0.00000000, 0.00000000),
+}
+const TIN_LEG_BIND := {
+    "Waist": Vector3(0.00000000, 1.10493313, 0.00000000),
+    "Thigh_L": Vector3(-0.15133230, -0.16169753, 0.00000000),
+    "Thigh_R": Vector3(0.15133230, -0.16169753, 0.00000000),
+    "LowerLeg_L": Vector3(0.00000000, -0.29022634, 0.00000000),
+    "LowerLeg_R": Vector3(0.00000000, -0.29022634, 0.00000000),
+    "Foot_L": Vector3(0.00000000, -0.40838992, 0.00000000),
+    "Foot_R": Vector3(0.00000000, -0.40838992, 0.00000000),
+}
+const TIN_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.19486626, 0.09712535, 0.02924736),
+    "Shoulder_R": Vector3(0.19486626, 0.09712535, 0.02924736),
+    "UpperArm_L": Vector3(-0.06219136, 0.00000000, 0.00000000),
+    "UpperArm_R": Vector3(0.06219136, 0.00000000, 0.00000000),
+}
+const ARIA_HEAD_PITCH_DEG := -10.0
+const S04_ARM_BIND := {
+    "Forearm_L": Vector3(-0.26558488, 0, 0),
+    "Hand_L": Vector3(-0.40154905, 0, 0),
+    "Forearm_R": Vector3(0.26558488, 0, 0),
+    "Hand_R": Vector3(0.40154905, 0, 0),
+}
+const S04_LEG_BIND := {
+    "Waist": Vector3(0, 1.05102907, 0),
+    "Thigh_L": Vector3(-0.17554924, -0.07405937, 0.02544192),
+    "LowerLeg_L": Vector3(-0.04833965, -0.36127525, -0.05780404),
+    "Foot_L": Vector3(-0.03561869, -0.41888848, 0.05780404),
+    "Thigh_R": Vector3(0.17554924, -0.07405937, 0.02544192),
+    "LowerLeg_R": Vector3(0.04833965, -0.36127525, -0.05780404),
+    "Foot_R": Vector3(0.03561869, -0.41888848, 0.05780404),
+}
+const S04_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.39943813, 0.13701442, 0.12243408),
+    "UpperArm_L": Vector3(-0.0636048, -0.03048846, 0.00159783),
+    "Shoulder_R": Vector3(0.39943813, 0.13701442, 0.12243408),
+    "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
+}
+const SOURCES := {
+    NeonArmor.SET: "res://models/modular/neon_r13.glb",
+    S04: "res://models/modular/s04_r5.glb",
+    "WHT": "res://models/modular/white_r9.glb",
+    "D02": "res://models/modular/white_d02.glb",
+    "ARIA": "res://models/modular/aria_r8.glb",
+    "VSP": "res://models/modular/vespa_r10.glb",
+    "R07": "res://models/modular/r07_fit_split.glb",
+    S01: "res://models/modular/s01_fit26.glb",
+    S13: "res://models/modular/s13_heavy_r04.glb",
+    FIN: "res://models/modular/fin_r13.glb",
+    ORG: "res://models/modular/orange_r04.glb",
+    PAK: "res://models/modular/pak_r01.glb",
+    TIN: "res://models/modular/tin_r01.glb",
+}
+const REQUIRED := {
+    S01: ["head", "torso", "arms", "legs", "booster"],
+    S13: ["head", "torso", "arms", "legs", "booster"],
+    FIN: ["head", "torso", "arms", "legs", "booster"],
+    ORG: ["head", "torso", "arms", "legs", "booster"],
+    PAK: ["head", "torso", "arms", "legs", "booster"],
+    NeonArmor.SET: ["head", "torso", "arms", "legs"],
+    TIN: ["head", "torso", "arms", "legs"],
+    S04: ["head", "torso", "arms", "legs"],
+    "WHT": ["head", "torso", "arms", "legs"],
+    "D02": ["head", "torso", "arms", "legs"],
+    "ARIA": ["head", "torso", "arms", "legs", "booster"],
+    "VSP": ["head", "torso", "arms", "legs", "booster"],
+    "R07": ["head", "torso", "arms", "legs", "booster"],
+}
+# Measured from the authored closed right fist in the White/ARIA viewer.
+const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
+const FIN_GRIP := Vector3(0.088, -0.047, 0.0)
+const ORG_GRIP := Vector3(0.112, -0.040, 0.0)
+const PAK_GRIP := Vector3(0.121, -0.054, 0.0)
+# Metres in the immediate parent frame, measured from H06/T04/A04/L05
+# and H07/T05/A05/L06/B04. These nine masters have identical mating pivots.
+# The game merges the authored elbow extension and the knee with the
+# adjacent articulated links. The mesh positions use the same roots.
+const HEAD_BIND := {
+    "Head": Vector3(0.0, 0.03640613, 0.0),
+}
+const TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.0, 0.24059701, 0.0316575),
+}
+const ARM_BIND := {
+    "Forearm_L": Vector3(-0.2443326, 0.0, 0.0),
+    "Hand_L": Vector3(-0.26908876, 0.0, 0.0),
+    "Forearm_R": Vector3(0.2443326, 0.0, 0.0),
+    "Hand_R": Vector3(0.26908876, 0.0, 0.0),
+}
+const LEG_BIND := {
+    "Waist": Vector3(0.0, 1.05102907, 0.0),
+    "Thigh_L": Vector3(-0.17411626, -0.00474863, 0.0),
+    "LowerLeg_L": Vector3(0.0, -0.24376277, 0.03482325),
+    "Foot_L": Vector3(0.0, -0.56825216, 0.03324038),
+    "Thigh_R": Vector3(0.17411626, -0.00474863, 0.0),
+    "LowerLeg_R": Vector3(0.0, -0.24376277, 0.03482325),
+    "Foot_R": Vector3(0.0, -0.56825216, 0.03324038),
+}
+const SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.26434014, 0.15037313, 0.075978),
+    "UpperArm_L": Vector3.ZERO,
+    "Shoulder_R": Vector3(0.26434014, 0.15037313, 0.075978),
+    "UpperArm_R": Vector3.ZERO,
+}
+const BACK_SOCKET := Vector3(0.0, 0.09180675, 0.20893951)
+# A modular arm on a standard torso keeps the standard hanger and clearance.
+const LEGACY_SHOULDER_MESH_OFFSET := {
+    "Shoulder_L": Vector3(-0.110, 0.0, 0.0),
+    "Shoulder_R": Vector3(0.110, 0.0, 0.0),
+}
+# Front mating faces of the legacy packs and the contact plane of the
+# original ARIA mount. A/B share the same authored BoosterBody geometry.
+const STOCK_BOOSTER_FIT_SCALE := 0.70
+const STOCK_BOOSTER_FACE := Vector3(0.0, 0.00655, 0.2587)
+const BST_STANDARD_FACE := Vector3(0.0, 0.156, 0.192)
+const BACK_CONTACT := Vector3(0.0, BACK_SOCKET.y, 0.143)
+
+const SLOT_BIND := {"head": HEAD_BIND, "torso": TORSO_BIND, "arms": ARM_BIND, "legs": LEG_BIND}
+static var _templates: Dictionary = {}
+
+
+static func uses_standard_legs(set_id: String) -> bool:
+    return set_id == "A" or SOURCES.has(set_id)
+
+
+static func is_modular(set_id: String) -> bool:
+    return SOURCES.has(set_id)
+
+
+static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> void:
+    for set_id in SOURCES:
+        if set_id == NeonArmor.SET:
+            continue # Preserve NEON shoulder mesh origins.
+        var parts: Dictionary = available.get(set_id, {})
+        for piece: MeshInstance3D in parts.get("arms", []):
+            var joint := String(piece.get_parent().name)
+            if LEGACY_SHOULDER_MESH_OFFSET.has(joint):
+                piece.position = Vector3.ZERO if fitted else LEGACY_SHOULDER_MESH_OFFSET[joint]
+                piece.basis = Basis.IDENTITY
+
+
+static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
+    # The covers sit over the common pivot, but the inherited legacy yaw
+    # swings their rear edges into the backpack. Follow lift and roll only.
+    if arms in [S04, NeonArmor.SET, TIN, S13]:
+        return
+    var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
+    var clearance := 0.036 if wide_collar else 0.020
+    var depth := -0.020 if wide_collar else 0.0
+    for piece: MeshInstance3D in parts:
+        var shoulder := piece.get_parent_node_3d()
+        var joint := String(shoulder.name)
+        if not LEGACY_SHOULDER_MESH_OFFSET.has(joint):
+            continue
+        if (arms == PAK and torso == PAK) or (arms == ORG and torso == ORG):
+            # The paired plates already have a measured sweep clearance.
+            # Reset the mixed-torso fit on return to the authored sockets.
+            piece.transform = Transform3D.IDENTITY
+            continue
+        var angles := shoulder.quaternion.get_euler()
+        angles.y = 0.0
+        var from_chest := shoulder.basis.inverse()
+        var side := -1.0 if joint.ends_with("_L") else 1.0
+        piece.position = from_chest * Vector3(side * clearance, 0.0, depth)
+        piece.basis = from_chest * Basis.from_euler(angles)
+
+
+static func _load_scene(path: String) -> Node3D:
+    if ResourceLoader.exists(path, "PackedScene"):
+        var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
+        if scene != null:
+            return scene.instantiate() as Node3D
+    if not FileAccess.file_exists(path):
+        return null
+    # Android editor may be synchronizing the project before import.
+    var reader := GLTFDocument.new()
+    var state := GLTFState.new()
+    if reader.append_from_file(path, state) != OK:
+        return null
+    return reader.generate_scene(state) as Node3D
+
+
+static func _read_templates(set_id: String, source_override: String = "") -> Array:
+    var key_id := set_id if source_override.is_empty() else set_id + "@" + source_override
+    if _templates.has(key_id):
+        return _templates[key_id]
+    var path := String(SOURCES[set_id]) if source_override.is_empty() else source_override
+    var model := _load_scene(path)
+    if model == null:
+        return []
+    var result: Array = []
+    var found: Dictionary = {}
+    var solid_materials: Dictionary = {}
+    for node in model.find_children("*", "MeshInstance3D", true, false):
+        var mesh_node := node as MeshInstance3D
+        var key := String(mesh_node.name).split("__", false)
+        if key.size() != 3 or key[0] not in REQUIRED[set_id] or mesh_node.mesh == null:
+            model.free()
+            return []
+        var material := mesh_node.get_active_material(0) as StandardMaterial3D
+        if material == null or mesh_node.mesh.get_surface_count() != 1:
+            model.free()
+            return []
+        # R10 exports an explicit black emissiveFactor. Godot imports that
+        # as emission ON, excluding solid armor from cel shading and ID depth.
+        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG] and material.emission_enabled and (
+                material.emission == Color.BLACK and material.emission_texture == null):
+            if not solid_materials.has(material):
+                var solid := material.duplicate() as StandardMaterial3D
+                solid.emission_enabled = false
+                solid_materials[material] = solid
+            material = solid_materials[material]
+        result.append({"slot": key[0], "joint": key[1], "label": String(mesh_node.name),
+            "geometry": mesh_node.mesh, "material": material})
+        found[key[0]] = true
+    model.free()
+    if found.size() != REQUIRED[set_id].size():
+        return []
+    # The masters' separate elbow/knee links were merged into the next part.
+    result = SplitJoints.divide(set_id, result)
+    _templates[key_id] = result
+    return result
+
+
+static func install(rig: Node3D, register: Callable, only_sets: Variant = null) -> bool:
+    var bones: Dictionary = {}
+    for candidate in (rig.get("bones") as Dictionary).values():
+        if candidate is Node3D:
+            bones[String(candidate.name)] = candidate
+    var aria_installed := false
+    for set_id: String in SOURCES:
+        if only_sets is Array and not only_sets.has(set_id):
+            continue
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG] and bool(rig.get_meta("sera_screening_only", false)):
+            continue # The film pins separate, damaged cast assets.
+        # A finished cut pins its fitted hand geometry separately from the
+        # current player part. Keep gameplay's cached resources independent.
+        var screening_source := ""
+        if set_id == "D02" and bool(rig.get_meta("sera_screening_only", false)):
+            screening_source = String(rig.get_meta("sera_screening_d02_source", ""))
+        var parts := _read_templates(set_id, screening_source)
+        if parts.is_empty():
+            push_warning("SERA armor: unavailable " + set_id)
+            continue
+        var set_bones := NeonArmor.with_aux_axes(bones) if set_id == NeonArmor.SET else SplitJoints.with_links(set_id, bones)
+        var all_present := true
+        for part: Dictionary in parts:
+            if not set_bones.has(part["joint"]):
+                all_present = false
+                break
+        if not all_present:
+            push_warning("SERA armor: Standard mount missing for " + set_id)
+            continue
+        var rear: Node3D
+        if "booster" in REQUIRED[set_id]:
+            rear = Node3D.new()
+            rear.name = "BOOSTER_" + set_id
+            rear.position = BACK_SOCKET
+            (bones["Chest"] as Node3D).add_child(rear)
+        for part: Dictionary in parts:
+            var pivot: Node3D = rear if part["slot"] == "booster" else set_bones[part["joint"]]
+            var piece := MeshInstance3D.new()
+            piece.name = set_id + "_" + part["label"]
+            piece.mesh = part["geometry"]
+            if set_id != NeonArmor.SET:
+                piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
+            if set_id == "ARIA" and part["slot"] == "head" and part["joint"] == "Head":
+                # Fixed H07 visual rest angle on its own pivot; leave Neck
+                # seating, authored head rotation and targeting untouched.
+                piece.rotation.x = deg_to_rad(ARIA_HEAD_PITCH_DEG)
+            piece.material_override = part["material"]
+            if set_id == NeonArmor.SET:
+                NeonArmor.tag_panel(piece, part["label"], part["material"])
+            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG] and (part["material"] as StandardMaterial3D).emission_enabled:
+                # The luminous optics still hide outlines of objects behind them.
+                piece.set_meta("sera_outline_occluder_only", true)
+                piece.set_meta("sera_outline_emissive_protect", true)
+            piece.set_meta("sera_equipment_slot", part["slot"])
+            piece.set_meta("sera_equipment_set", set_id)
+            piece.set_meta("sera_graphics_outline_category", "part")
+            piece.set_meta("sera_paint_region_id", part["label"])
+            piece.set_meta("sera_paint_material_id", "native")
+            piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            piece.visible = false
+            pivot.add_child(piece)
+            register.call(set_id, part["slot"], piece)
+        if set_id == "ARIA":
+            aria_installed = true
+    return aria_installed
+
+
+# B07 has its own source so the existing four D02 pieces remain usable if
+# the optional pack is absent. The two GLB markers, not the skin or an FX
+# animation, define the shared film and tutorial origins.
+const D02_BOOSTER_PATH := "res://models/modular/b07_d02.glb"
+const D02_PORTS := ["D02_Nozzle_L", "D02_Nozzle_R"]
+
+# Godot UV origin is at the top left. Cells (0,3) and (1,3) alone carry
+# the two enamels. Keep the contacts, fractured edges and throat unpainted.
+static var _d02_enamel_mask: ImageTexture
+
+static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return null
+    var rear := _load_scene(D02_BOOSTER_PATH)
+    if rear == null:
+        return null
+    var piece := rear.get_node_or_null("booster__Chest__D02_Worn") as MeshInstance3D
+    if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1:
+        rear.free()
+        return null
+    for path in D02_PORTS:
+        if not rear.get_node_or_null(path) is Node3D:
+            rear.free()
+            return null
+    var solid := piece.get_active_material(0) as StandardMaterial3D
+    if solid == null:
+        rear.free()
+        return null
+    rear.name = "BOOSTER_D02"
+    rear.position = BACK_SOCKET
+    if _d02_enamel_mask == null:
+        var mask := Image.create(4, 4, false, Image.FORMAT_L8)
+        mask.fill(Color.BLACK)
+        mask.fill_rect(Rect2i(0, 3, 2, 1), Color.WHITE)
+        _d02_enamel_mask = ImageTexture.create_from_image(mask)
+    piece.set_meta("sera_paint_mask", _d02_enamel_mask)
+    piece.set_meta("sera_wear_id", "B07.D02.housing")
+    piece.set_meta("sera_wear_material", 0)
+    piece.set_meta("sera_wear_age", 1)
+    piece.set_meta("sera_paint_region_id", str(piece.name))
+    piece.set_meta("sera_paint_material_id", "native")
+    piece.set_meta("sera_equipment_slot", "booster")
+    piece.set_meta("sera_equipment_set", "D02")
+    piece.set_meta("sera_graphics_outline_category", "part")
+    piece.material_override = solid
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.visible = false
+    piece.name = "D02_" + str(piece.name)
+    chest.add_child(rear)
+    register.call("D02", "booster", piece)
+    return rear
+
+
+# B09 is the intact twin-nozzle housing. It retains B07's mating face and
+# actual marker bases; do not replace the damaged story asset.
+const WHITE_BOOSTER_PATH := "res://models/modular/b09_white.glb"
+const WHITE_PORTS := ["WHT_Nozzle_L", "WHT_Nozzle_R"]
+# Only the two white enamel atlas cells are paintable, not the optics,
+# metalwork, connector or exhaust throats.
+static var _white_enamel_mask: ImageTexture
+
+static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return null
+    var rear := _load_scene(WHITE_BOOSTER_PATH)
+    if rear == null:
+        return null
+    var piece := rear.get_node_or_null("booster__Chest__WHT_Standard") as MeshInstance3D
+    if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1:
+        rear.free()
+        return null
+    for path in WHITE_PORTS:
+        if not rear.get_node_or_null(path) is Node3D:
+            rear.free()
+            return null
+    var solid := piece.get_active_material(0) as StandardMaterial3D
+    if solid == null:
+        rear.free()
+        return null
+    rear.name = "BOOSTER_WHT"
+    rear.position = BACK_SOCKET
+    if _white_enamel_mask == null:
+        var mask := Image.create(4, 2, false, Image.FORMAT_L8)
+        mask.fill(Color.BLACK)
+        mask.fill_rect(Rect2i(0, 0, 2, 1), Color.WHITE)
+        _white_enamel_mask = ImageTexture.create_from_image(mask)
+    piece.set_meta("sera_paint_mask", _white_enamel_mask)
+    piece.set_meta("sera_textured_emission_housing", true)
+    piece.set_meta("sera_wear_id", "B09.WHT.housing")
+    piece.set_meta("sera_wear_material", 0)
+    piece.set_meta("sera_wear_age", 1)
+    piece.set_meta("sera_paint_region_id", str(piece.name))
+    piece.set_meta("sera_paint_material_id", "native")
+    piece.set_meta("sera_equipment_slot", "booster")
+    piece.set_meta("sera_equipment_set", "WHT")
+    piece.set_meta("sera_graphics_outline_category", "part")
+    piece.material_override = solid
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.visible = false
+    piece.name = "WHT_" + str(piece.name)
+    chest.add_child(rear)
+    register.call("WHT", "booster", piece)
+    return rear
+
+
+# Keep the handheld variants separate from SOURCES (arm/leg fit IDs).
+# Distances are in the animated Standard Sword / Shield frames.
+# Rear rails touch just beyond the A/B palm. Centre the shorter grip on
+# the Standard fist centre (z = 0.2181), relative to the Sword pivot (-14).
+# WL03's inner supports sit on the hand and distal forearm, measured
+# from their original meshes at the neutral exhibit wrist angle.
+const SHIELD_CONTACT := 0.262
+const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+const SHIELD_MOUNTS := {
+    TIN: Vector2(0.0, 0.167),
+    PAK: Vector2(0.0, 0.251),
+    S13: Vector2(0.0, 0.228),
+    S04: Vector2(0.0, 0.039),
+    "WHT": Vector2(13.6, 0.212),
+    "D02": Vector2(13.6, 0.212),
+    "ARIA": Vector2(2.9, 0.184),
+    "R07": Vector2(0.0, 0.271),
+}
+# Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
+const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, S13: -0.021}
+const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
+static var _hand_meshes: Dictionary = {}
+
+
+static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:
+    _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
+    _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
+    _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
+
+
+static func _install_hand_part(pivot: Node3D, slot: String, label: String, register: Callable, set_id: String = "AMB") -> void:
+    if pivot == null:
+        push_warning("Missing SERA hand mount: " + slot)
+        return
+    if not _hand_meshes.has(label):
+        var scene := _load_scene("res://models/modular/" + label + ".glb")
+        if scene == null:
+            push_warning("Missing SERA equipment: " + label)
+            return
+        var nodes := scene.find_children("*", "MeshInstance3D", true, false)
+        var source := nodes.front() as MeshInstance3D if not nodes.is_empty() else null
+        if source != null and source.mesh != null:
+            _hand_meshes[label] = source.mesh
+        scene.free()
+        if not _hand_meshes.has(label):
+            push_warning("Missing SERA equipment mesh: " + label)
+            return
+    var part := MeshInstance3D.new()
+    part.name = label
+    part.mesh = _hand_meshes[label]
+    # Keep the emissive materials on the imported mesh, including WR04 Edge_Light.
+    if slot == "weapon_r":
+        # White bevel (+X) leads the three strikes. Keep local -Y pointing toward the tip.
+        part.basis = Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled(Vector3.ONE * 1.62)
+        part.position = AMBER_GRIP
+    else:
+        seat_mechanical_shield(part, "A")
+    part.set_meta("sera_preserve_imported_mesh", true)
+    part.set_meta("sera_equipment_slot", slot)
+    part.set_meta("sera_equipment_set", set_id)
+    part.set_meta("sera_graphics_outline_category", "part")
+    part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    part.visible = false
+    pivot.add_child(part)
+    register.call(set_id, slot, part)
+
+
+static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
+    # Apply this only to the shield mesh. The carrier and wrist keep their pose.
+    var mount: Vector2 = SHIELD_MOUNTS.get(arms, Vector2(0.0, SHIELD_CONTACT))
+    var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
+    part.basis = tilt * SHIELD_BASIS
+    var depth := -part.mesh.get_aabb().position.z
+    if str(part.get_meta("sera_equipment_set", "AMB")) == "KRG":
+        depth += float(KRG_SHIELD_LIFT.get(arms, 0.0))
+    part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
