@@ -271,9 +271,6 @@ const ARCHIVE_VIEW_CATEGORIES = ["CHARACTER", "PARTS", "FACILITY"]
 const ARCHIVE_VIEW_FACILITIES = ["NEXUS", "LABO", "SCRAP_COLLECTOR", "SMELTER", "RECYCLER", "GENERATOR", "STORAGE", "BUILD_TERMINAL"]
 const ARCHIVE_VIEW_FACILITY_LABELS = ["NEXUS", "LABO", "回収機", "精製装置", "分解装置", "電力制御施設", "資材保管庫", "建設端末"]
 const ARCHIVE_VIEW_ROWS = 4
-# Explicit family IDs. Legacy slot keys (e.g. C = F1 arms / R24 torso /
-# bird legs) are not machine IDs, and must never be grouped by coincidence.
-const ARCHIVE_VIEW_FAMILIES := ["WHT", "D02", "ARIA", "VSP", "R07", "S04", "NEON", "S13", "FIN", "TIN"]
 var archive_view_sets: Dictionary = {}
 var archive_view_span := Vector3.ONE
 var archive_view_diameter := 0.0
@@ -6761,18 +6758,25 @@ func _archive_view_close_archive() -> void:
 func _archive_view_add_sets() -> void:
     archive_view_sets.clear()
     var names: Dictionary = {}
+    # Every complete machine in the catalog is listed automatically. Never add
+    # a hand-written list here: a newly registered machine must simply appear.
+    var order: Array = ["WHT", "D02"]
     for raw in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(raw))
         var family := str(spec["rig_set"])
         var slot := str(spec["slot"])
-        if family not in ARCHIVE_VIEW_FAMILIES or slot not in BODY_SLOTS:
+        # ModularArmor.REQUIRED holds machine IDs only, so legacy slot keys
+        # (C = F1 arms / R24 torso / bird legs) are never grouped by chance.
+        if not SeraRig.ModularArmor.REQUIRED.has(family) or slot not in BODY_SLOTS:
             continue
         if not archive_view_sets.has(family):
             archive_view_sets[family] = {}
         archive_view_sets[family][slot] = family
+        if family not in order:
+            order.append(family)
         if slot == "head":
             names[family] = str(spec["name"]).trim_suffix(" 頭部")
-    for family: String in ARCHIVE_VIEW_FAMILIES:
+    for family: String in order:
         if not archive_view_sets.has(family) or not (archive_view_sets[family] as Dictionary).has_all(
                 SeraRig.ModularArmor.REQUIRED[family]):
             archive_view_sets.erase(family)

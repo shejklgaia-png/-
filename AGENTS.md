@@ -269,3 +269,9 @@
 
 ## SERAモデリング参照フォルダ（2026-12-23 ユーザー指示）
 - 造形・改修・検証の着手時は、所有者の認可済みread権限で[SERA_knowledgeのモデリング参照フォルダ](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/modeling_reference/README.md)を最初に確認する。制作実行順、形状選定、ゲーム互換性設定、品質判定、正本一覧を使用し、該当する既存必読原文を実際に読む。参照不能は明示し、非公開情報は公開しない。既存の制作・ゲームCI・採用・配信の規約は維持する。
+
+## 新規パーツのNEXUS自動登録（2026-12-24 ユーザー指示・恒久）
+- 新規パーツを登録したら、通常起動モードのNEXUSに必ず自動で出す。LAB製作や素材の消費を条件にしない。対象は、カスタマイズの部位選択、データアーカイブのPARTS一覧と、全身がそろう機体のCHARACTER一覧。
+- 登録の正本は `scripts/sera_prototype_catalog.gd` の `PROTOTYPES` と `ORDER`、機体の必要部位は `scripts/sera_modular_armor.gd` の `REQUIRED`。NEXUS側に機体名やパーツIDの手書き一覧を作らない。
+- 新規パーツを `OWNED_ONLY`、`FIELD_ISSUE_*`、`RETIRED_BLUEPRINTS`、配信版の `PAUSED_SELECTION_BLUEPRINTS` に入れると、選択欄から外れるか所持が条件になる。ユーザーの明示指示がない限り入れない。
+- 完了前に、新しいセーブの通常起動モードで、全部位が選択欄に出て装着できることと、機体が一覧に出ることを、`main` と配信版の両方で確かめる。LAB・倉庫・UIDへの接続は従来どおり別に必要。
