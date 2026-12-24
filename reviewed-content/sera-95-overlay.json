@@ -1,0 +1,44 @@
+{
+  "base_pck_sha256": "f2e69964d34f38719fb2ac623d6ebfe90ce60dff69933cb1f8e03981c4c154c4",
+  "base_entries": 409,
+  "merged_entries": 415,
+  "changed": [
+    {
+      "path": "orblance_gate/ORBLANCE.glb",
+      "before": null,
+      "sha256": "c61e250cbf7497186398e19586fad9f6dcfa1d7ae76a6e24ed97865792c103c1"
+    },
+    {
+      "path": "orblance_gate/orblance_actor.gd",
+      "before": null,
+      "sha256": "aee699cc6fefb0284f601c07e013dd5d10a856951c70a53083af812f1a44f379"
+    },
+    {
+      "path": "orblance_gate/orblance_battle.gd",
+      "before": null,
+      "sha256": "41f5b9adc328cc2b8c423b2a35911bad629e3df804810f8d97053a8ce08c6a5a"
+    },
+    {
+      "path": "orblance_gate/orblance_battle.tscn",
+      "before": null,
+      "sha256": "f094ba6344c5c10aa911090a9f02fece23daf69ecd9a0702b5f15bfc4f976f6a"
+    },
+    {
+      "path": "orblance_gate/orblance_body.gd",
+      "before": null,
+      "sha256": "6b8a4c40835d0ead76f1da12e4ac84f9037a68b11f2ba0064ccaa3b8e5d22faf"
+    },
+    {
+      "path": "orblance_gate/orblance_moves.gd",
+      "before": null,
+      "sha256": "46d01f1620d9acb834718437977bc16f5f910cc327655fb598811f0ff8657385"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "04608a7fb444189878fd9897c7efe1c8071a2d5ac0772b78ba86df9f2062003b",
+      "sha256": "0d8dbfe4209d4f78f34a8eada2e10149cfd340bb872ffad741dd3285265580eb"
+    }
+  ],
+  "removed": [],
+  "version": 95
+}
