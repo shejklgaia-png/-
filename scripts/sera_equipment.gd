@@ -716,6 +716,8 @@ func present_s13_pack() -> void:
 
 # セラ13 重装型の肩軸は共通位置より外・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const S13_SEAT := Vector3(0.186706, 0.114372, 0.08581)
+# 胴Cは肩を内側・下・後ろへ寄せるので、その分を戻す。
+const S13_ARMS_ON := {"C": Vector3(0.216, 0.110, 0.086)}
 const ARMS_ON_S13 := {
     "WHT": Vector3(-0.040, 0, 0),
     "D02": Vector3(-0.040, 0, 0),
@@ -763,7 +765,8 @@ func _fit_s13(torso: String, arms: String) -> void:
         return
     if torso != ModularArmor.S13:
         if arms == ModularArmor.S13:
-            _s04_shoulder_shift(chest, -S13_SEAT.x, -S13_SEAT.y, -S13_SEAT.z)
+            var at: Vector3 = -S13_SEAT + S13_ARMS_ON.get(torso, Vector3.ZERO)
+            _s04_shoulder_shift(chest, at.x, at.y, at.z)
         if current_for("booster") == ModularArmor.S13 and S13_PACK_ON.has(torso):
             var own := chest.get_node_or_null("BOOSTER_S13") as Node3D
             if own != null:
