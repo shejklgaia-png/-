@@ -9,6 +9,8 @@ const FreshDesign = preload("res://scripts/sera_base_fresh_design.gd")
 const Power = preload("res://scripts/sera_base_power_distribution.gd")
 const FixedLayout = preload("res://scripts/sera_base_authored_layout.gd")
 const Polygon = preload("res://scripts/sera_base_polygon_meshes.gd")
+const BaseRefined = preload("res://scripts/sera_base_refined_meshes.gd")
+const Sculpt = preload("res://scripts/sera_base_sculpt.gd")
 const CELL: float = 0.75
 const REGION := Rect2i(-46, -46, 93, 93)
 const CLEARANCE: float = 0.84
@@ -25,6 +27,9 @@ const FLEET_SIZE: int = 6
 const BOX_TIME: float = 3.8
 const DECK_Y: float = 0.39
 const RACK_Y: float = 0.61
+# Printed products are modelled around their own middle, 0.40m tall.
+const PRODUCT_Y: float = 0.28
+const PRODUCT_SCALE: float = 0.98
 const ROUTES = [
     ["SCRAP_COLLECTOR", "LABO"], ["SCRAP_COLLECTOR", "SMELTER"],
     ["SCRAP_COLLECTOR", "RECYCLER"]
@@ -134,33 +139,31 @@ func _build_intake(key: String, motion: Node) -> void:
     var start := _v3(d.stage, rail_y)
     var end := Vector3(target.x,rail_y,target.z)
     var axis: Vector3 = (end-start).normalized()
-    var side := Vector3(-axis.z,0,axis.x)
     var g: Variant = _template()
-    g.rod("IntakeRail",start-side*0.19,end-side*0.19,0.10,"trim")
-    g.rod("IntakeRail",start+side*0.19,end+side*0.19,0.10,"trim")
-    for point in [start,end]:
-        var p: Vector3 = point
-        g.rod("IntakeCrossmember",p-side*0.56,p+side*0.56,0.12,"edge")
-    # Dock mast, braced clear of the moving pallet and existing gripper.
-    var mast: Vector3 = start-axis*0.72+side*0.68
-    g.rod("IntakeMast",Vector3(mast.x,0.10,mast.z),mast,0.16,"slate")
-    g.rod("IntakeMastBrace",mast,start,0.14,"edge")
+    # One broad monorail beam carried by the machine side alone. The former
+    # twin rails and the tall dock mast ran across four facilities and read
+    # as cables; all cargo movers of the yard share this yellow.
+    var beam_yaw: float = atan2(axis.x,axis.z)
+    var overrun: float = 0.34
+    var span: float = start.distance_to(end)+overrun*2.0
+    g.box("IntakeBeam",(start+end)*0.5+Vector3.UP*0.20,Vector3(0.24,0.26,span),"armor_light",beam_yaw)
+    g.box("IntakeBeamFlange",(start+end)*0.5+Vector3.UP*0.355,Vector3(0.36,0.06,span),"edge",beam_yaw)
+    for point in [start-axis*overrun,end+axis*overrun]:
+        g.box("IntakeBeamStop",point+Vector3.UP*0.20,Vector3(0.38,0.42,0.12),"caution",beam_yaw)
     # Machine end is cantilevered from a side support outside the mouth.
     var support: Vector3 = to_local(motion.call("material_support_world"))
     var anchor := Vector3(support.x,rail_y,support.z)
-    g.rod("IntakeEndBrace",end,anchor,0.14,"edge")
-    g.rod("IntakeEndSupport",anchor,support,0.15,"slate")
+    g.rod("IntakeEndBrace",end+Vector3.UP*0.16,anchor+Vector3.UP*0.16,0.24,"edge")
+    g.rod("IntakeEndSupport",anchor+Vector3.UP*0.26,support,0.26,"slate")
     _direct_visual(g,"intake_rail_"+key,"MaterialIntakeRail_"+key)
     var trolley_model: Variant = _template()
-    trolley_model.box("IntakeTrolley",Vector3.ZERO,Vector3(1.12,0.16,0.38),"slate")
+    trolley_model.solid("IntakeTrolley","rf_lg_trolley",Vector3.ZERO)
     var trolley: Visual = _direct_visual(trolley_model,"intake_trolley","IntakeTrolley_"+key)
     var hoist_model: Variant = _template()
     hoist_model.rod("IntakeHoistCable",Vector3(0,-0.5,0),Vector3(0,0.5,0),0.034,"edge")
     var hoist: Visual = _direct_visual(hoist_model,"intake_hoist","IntakeHoist_"+key)
     var grip_model: Variant = _template()
-    grip_model.box("IntakeGripBeam",Vector3(0,0.05,0),Vector3(0.61,0.10,0.13),"gold")
-    for sign in [-1.0,1.0]:
-        grip_model.box("IntakeGripJaw",Vector3(sign*0.30,-0.08,0),Vector3(0.06,0.24,0.21),"edge")
+    grip_model.solid("IntakeGrip","rf_lg_hook",Vector3.ZERO)
     var grip: Visual = _direct_visual(grip_model,"intake_grip","IntakeGrip_"+key)
     _intakes[key] = {"empty":_cargo_mesh(true,0,"EMPTY_INTAKE"),"target":target,"rail_y":rail_y,"start":start,"end":end,
         "trolley":trolley,"hoist":hoist,"grip":grip}
@@ -1037,6 +1040,8 @@ func _primitive(kind: String) -> Mesh:
     return _primitive_cache[kind]
 
 func _build_primitive(kind: String) -> Mesh:
+    if kind.begins_with("rf_"):
+        return BaseRefined.make(kind)
     if kind in ["lid", "face", "rear", "shell"]:
         return Polygon.box_faces(kind)
     if kind == "drum":
@@ -1082,6 +1087,13 @@ func _bake_mesh(g: Variant) -> ArrayMesh:
                 var source_normals := PackedVector3Array()
                 if arrays[Mesh.ARRAY_NORMAL] != null:
                     source_normals = arrays[Mesh.ARRAY_NORMAL]
+                # Castings bring their own linear paint; this material reads sRGB.
+                var painted := PackedColorArray()
+                if tint == "paint" and arrays[Mesh.ARRAY_COLOR] != null:
+                    painted = arrays[Mesh.ARRAY_COLOR]
+                    for j in range(painted.size()):
+                        painted[j] = Color(painted[j].r * Sculpt.GAIN, painted[j].g * Sculpt.GAIN,
+                            painted[j].b * Sculpt.GAIN).linear_to_srgb()
                 var source_indices: PackedInt32Array = []
                 if arrays[Mesh.ARRAY_INDEX] != null:
                     source_indices = arrays[Mesh.ARRAY_INDEX]
@@ -1092,7 +1104,7 @@ func _bake_mesh(g: Variant) -> ArrayMesh:
                     for j in range(source_vertices.size()):
                         vertices.append(local * source_vertices[j])
                         normals.append((normal_basis * source_normals[j]).normalized() if j < source_normals.size() else Vector3.UP)
-                        colors.append(color)
+                        colors.append(color if painted.is_empty() else painted[j])
                     if source_indices.is_empty():
                         for j in range(source_vertices.size()):
                             indices.append(first + j)
@@ -1138,20 +1150,13 @@ func _direct_visual(g: Variant, cache_key: String, label: String) -> Visual:
 
 func _make_chassis(t: Truck) -> void:
     var g: Variant = _template()
-    # Thin steel flatbed, independent crawler pods, front-facing sensor.
-    g.poly("CarrierDeck", "shell", Vector3(0, 0.32, 0), Vector3(0.94, 0.14, 1.30), "slate")
-    g.poly("CarrierUnderside", "shell", Vector3(0, 0.20, 0), Vector3(0.53, 0.18, 1.02), "dark")
+    # One casting: low flatbed, two crawler pods, sensor nose. Lamps are
+    # separate surfaces of the same mesh so they stay luminous.
+    g.solid("CarrierBody", "rf_lg_chassis", Vector3.ZERO)
     for s in [-1.0, 1.0]:
-        var x: float = s * 0.34
-        g.poly("CarrierTrackBelt", "shell", Vector3(x, 0.13, 0), Vector3(0.24, 0.32, 1.17), "rubber")
-        for z in [-0.40, 0.0, 0.40]:
-            g.poly_tilt("CarrierRoller", "carrier_cap", Vector3(s * 0.463, 0.13, z),
-                Vector3(0.22, 1.0, 0.22), "edge", Vector3(0, 0, -s * PI * 0.5))
-        g.poly("CarrierSideRail", "shell", Vector3(s * 0.47, 0.29, 0), Vector3(0.035, 0.10, 1.12), "trim")
         g.poly("CarrierHeadlamp", "face", Vector3(s * 0.34, 0.33, 0.66), Vector3(0.16, 0.055, 0.035), "blue_light")
-        g.poly("CarrierRearReflector", "rear", Vector3(s * 0.35, 0.30, -0.66), Vector3(0.13, 0.055, 0.035), "amber")
-    g.poly("CarrierSensorHousing", "bevel", Vector3(0, 0.23, 0.67), Vector3(0.32, 0.22, 0.13), "slate")
-    g.poly_tilt("CarrierSensorLens", "carrier_cap", Vector3(0, 0.23, 0.738), Vector3(0.15, 1.0, 0.15), "blue_light", Vector3(PI * 0.5, 0, 0))
+        g.poly("CarrierRearReflector", "rear", Vector3(s * 0.35, 0.32, -0.66), Vector3(0.13, 0.055, 0.035), "amber")
+    g.poly_tilt("CarrierSensorLens", "carrier_cap", Vector3(0, 0.24, 0.744), Vector3(0.13, 1.0, 0.13), "blue_light", Vector3(PI * 0.5, 0, 0))
     t.body = _direct_visual(g, "chassis", "Carrier_%02d" % t.id)
     if t.body.node.mesh != null and t.body.node.mesh.get_surface_count() > 0:
         _vehicle_count += 1
@@ -1203,49 +1208,23 @@ func _cargo_mesh(raw: bool, i: int, destination: String, variant: int = 0) -> Ar
     var key: String = ("empty_intake" if destination == "EMPTY_INTAKE" else (("raw_recycler" if destination == "RECYCLER" else "raw") if raw else destination+str(variant))) + str(i)
     if not _solid_meshes.has(key):
         var cargo: Variant = _template()
-        if raw and destination == "RECYCLER":
-            # Two solid salvage assemblies, sized for the existing grippers.
-            # The same cached mesh travels from collection to the cutter throat.
-            if i == 0:
-                cargo.poly("SalvageDriveHousing","octagonal_slew",Vector3(0,0.17,0),Vector3(0.50,0.32,0.48),"slate")
-                cargo.poly("SalvageFlange","gear",Vector3(0,0.30,0),Vector3(0.54,0.09,0.50),"rust")
-                cargo.poly("SalvageShaft","drum",Vector3(0,0.34,0),Vector3(0.16,0.07,0.16),"edge")
-            else:
-                cargo.poly_tilt("SalvageMotor","drum",Vector3(0,0.18,0),Vector3(0.34,0.49,0.34),"armor_light",Vector3(PI*0.5,0,0))
-                cargo.poly("SalvageMotorFoot","bevel",Vector3(0,0.045,0),Vector3(0.54,0.09,0.46),"slate")
-                for side in [-1.0,1.0]:
-                    cargo.poly("SalvageMount","bevel",Vector3(side*0.23,0.19,0),Vector3(0.09,0.24,0.32),"rust")
+        if destination == "EMPTY_INTAKE":
+            cargo.solid("EmptyIntakeBin", "rf_lg_empty", Vector3.ZERO)
         elif raw:
-            # The full yard crate combines many loose pieces. The carrier
-            # receives a fitted bin and a single raised load between grips.
-            cargo.box("Bin", Vector3(0,0.12,0), Vector3(0.58,0.22,0.54),"slate")
-            cargo.box("Scrap", Vector3(0,0.26,0), Vector3(0.48,0.10,0.43),"rust" if i==0 else "edge")
-            for side in [-1.0,1.0]:
-                cargo.box("GripRail",Vector3(side*0.27,0.21,0),Vector3(0.05,0.17,0.54),"trim")
+            # Salvage assemblies go to the cutter; the other sites receive a
+            # fitted bin whose content is visible between the grippers.
+            cargo.solid("RawCargo", ("rf_lg_salvage" if destination == "RECYCLER" else "rf_lg_raw") + str(i % 2), Vector3.ZERO)
         else:
-            cargo.poly("ProductPallet", "tray", Vector3(0,0.065,0), Vector3(0.58,0.13,0.56), "slate")
-            for side in [-1.0,1.0]:
-                cargo.box("ProductGripRail", Vector3(side*0.27,0.15,0), Vector3(0.045,0.19,0.53), "edge")
             match destination:
                 "SMELTER":
-                    for row in range(2):
-                        for col in range(2):
-                            cargo.poly("CastMetalIngot", "bevel", Vector3(-0.12+col*0.24,0.18,-0.13+row*0.26),
-                                Vector3(0.22,0.15,0.24), "edge" if i==0 else "armor_light")
+                    cargo.solid("CastMetalIngots", "rf_lg_ingots", Vector3.ZERO)
                 "RECYCLER":
-                    cargo.poly("RecoveredGear", "gear", Vector3(-0.12,0.19,-0.10),
-                        Vector3(0.24,0.12,0.24), "edge")
-                    cargo.box("RecoveredBoard", Vector3(0.13,0.15,0.10),Vector3(0.24,0.07,0.26), "blue")
-                    for k in range(3):
-                        cargo.box("BoardContact", Vector3(0.06+k*0.07,0.195,0.10),Vector3(0.03,0.03,0.15), "gold")
-                    cargo.poly_tilt("RecoveredMotor", "drum", Vector3(0.12,0.21,-0.14),
-                        Vector3(0.20,0.22,0.20), "armor_light", Vector3(0,0,PI*0.5))
+                    cargo.solid("RecoveredParts", "rf_lg_recovered", Vector3.ZERO)
                 _:
-                    var forms: Array[String] = ["vent_stack","gear","bevel","octagonal_slew"]
-                    var colors: Array[String] = ["blue","edge","armor_light","gold"]
-                    var k: int = posmod(variant,forms.size())
-                    cargo.poly("FabricatedPart",forms[k],Vector3(0,0.23,0),
-                        Vector3(0.44,0.31,0.43), colors[k])
+                    # The product just printed by the LABO, on its pallet.
+                    cargo.solid("ProductPallet", "rf_lg_pallet", Vector3.ZERO)
+                    var forms: Array[String] = ["rf_part_shell","rf_part_gear","rf_part_armor","rf_part_joint"]
+                    cargo.solid("FabricatedPart", forms[posmod(variant,forms.size())], Vector3(0,PRODUCT_Y,0), 0.0, PRODUCT_SCALE)
         _solid_meshes[key] = _bake_mesh(cargo)
     return _solid_meshes[key]
 
@@ -1265,47 +1244,39 @@ func _make_dock(d: Dock) -> void:
     var fixed: Variant = _template()
     # Dedicated inbound/outbound stock buffer integrated with each facility's
     # service apron. Two recessed lift pockets and a separate SCARA pedestal.
-    fixed.poly("LogisticsBufferBase", "shell", Vector3(0, 0.055, 0), Vector3(0.76, 0.11, 1.45), "slate")
-    for s in [-1.0, 1.0]:
-        fixed.box("LogisticsBufferSide", Vector3(s * 0.37, 0.36, 0), Vector3(0.10, 0.58, 1.44), "armor")
-        fixed.poly("LogisticsBufferRim", "lid", Vector3(s * 0.37, 0.61, 0), Vector3(0.12, 0.07, 1.48), "caution")
-        fixed.box("LogisticsBufferEnd", Vector3(0, 0.36, s * 0.71), Vector3(0.76, 0.58, 0.09), "armor_light")
-    fixed.box("LogisticsBufferDivider", Vector3(0, 0.36, 0), Vector3(0.70, 0.48, 0.07), "trim")
+    fixed.solid("LogisticsBuffer", "rf_lg_buffer", Vector3.ZERO)
     for z in [-0.68, 0.0, 0.68]:
-        fixed.poly("LogisticsHatchGuide", "lid", Vector3(d.hatch_side * 0.58, 0.64, z), Vector3(1.14, 0.07, 0.045), "trim")
-    fixed.poly("LogisticsBufferStatus", "face", Vector3(0, 0.40, 0.765), Vector3(0.28, 0.07, 0.035), "blue_light")
+        fixed.poly("LogisticsHatchGuide", "lid", Vector3(d.hatch_side * 0.78, 0.63, z), Vector3(0.74, 0.05, 0.05), "edge")
+    fixed.poly("LogisticsBufferStatus", "face", Vector3(0, 0.52, 0.755), Vector3(0.28, 0.06, 0.035), "blue_light")
     _apply_visual_pose(_visual(fixed), _pose(_v3(d.stage), d.yaw))
     var lift: Variant = _template()
     lift.poly("LogisticsBufferLift", "lid", Vector3(0, -0.035, 0), Vector3(0.62, 0.07, 0.60), "slate")
     var cover: Variant = _template()
-    cover.box("LogisticsBufferHatch", Vector3.ZERO, Vector3(0.68, 0.065, 0.65), "armor_light")
-    cover.box("LogisticsBufferHatchRib", Vector3(0, 0.045, 0), Vector3(0.56, 0.035, 0.09), "edge")
+    cover.solid("LogisticsBufferHatch", "rf_lg_hatch", Vector3.ZERO)
     for i in range(2):
         d.lifts.append(_visual(lift))
         d.shutters.append(_visual(cover))
         _buffer_pose(d, i, RACK_Y - 0.48, 0.0)
     var post: Variant = _template()
-    post.poly("LogisticsArmFoot", "octagonal_slew", Vector3(0, 0.09, 0), Vector3(0.44, 0.18, 0.44), "slate")
-    post.poly("LogisticsArmColumn", "octagonal_slew", Vector3(0, 0.83, 0), Vector3(0.24, 1.45, 0.24), "armor")
-    post.poly("LogisticsArmShoulder", "drum", Vector3(0, 1.60, 0), Vector3(0.36, 0.21, 0.36), "caution")
+    post.solid("LogisticsArmPost", "rf_lg_post", Vector3.ZERO)
     _apply_visual_pose(_visual(post), _pose(_v3(d.pivot)))
     var arm_a: Variant = _template()
-    arm_a.poly("LogisticsArmUpper", "octagonal_slew", Vector3.ZERO, Vector3(0.19, 1, 0.19), "caution")
+    arm_a.solid("LogisticsArmUpper", "rf_lg_link_a", Vector3.ZERO)
     d.link_a = _visual(arm_a)
     var arm_b: Variant = _template()
-    arm_b.poly("LogisticsArmLower", "octagonal_slew", Vector3.ZERO, Vector3(0.16, 1, 0.16), "armor_light")
+    arm_b.solid("LogisticsArmLower", "rf_lg_link_b", Vector3.ZERO)
     d.link_b = _visual(arm_b)
     var joint: Variant = _template()
-    joint.poly("LogisticsElbow", "drum", Vector3.ZERO, Vector3(0.26, 0.18, 0.26), "slate")
+    joint.solid("LogisticsElbow", "rf_lg_elbow", Vector3.ZERO)
     d.elbow = _visual(joint)
     var shaft: Variant = _template()
-    shaft.poly("LogisticsTelescopicWrist", "octagonal_slew", Vector3.ZERO, Vector3(0.10, 1, 0.10), "edge")
+    shaft.solid("LogisticsTelescopicWrist", "rf_lg_wrist", Vector3.ZERO)
     d.wrist = _visual(shaft)
     var grip: Variant = _template()
-    grip.box("LogisticsGripper", Vector3.ZERO, Vector3(0.78, 0.12, 0.17), "caution")
+    grip.solid("LogisticsGripper", "rf_lg_grip", Vector3.ZERO)
     d.grip = _visual(grip)
     var jaw: Variant = _template()
-    jaw.box("LogisticsJaw", Vector3(0, -0.12, 0), Vector3(0.075, 0.26, 0.28), "edge")
+    jaw.solid("LogisticsJaw", "rf_lg_jaw", Vector3.ZERO)
     d.jaw_a = _visual(jaw)
     d.jaw_b = _visual(jaw)
     _arm(d, _v3(d.stage, 1.10), 0.37)

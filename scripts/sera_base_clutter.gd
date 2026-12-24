@@ -1,5 +1,4 @@
 extends RefCounted
-const JunkGeometry = preload("res://scripts/sera_base_junk_geometry.gd")
 ## Purpose-built 3D yard accessories. All pieces are appended to the existing
 ## opaque/instanced facility Batch; no per-prop MeshInstance nodes or simulation.
 ## Stable local XZ positions preserve the single-panel slab and entrance clearance.
@@ -680,10 +679,6 @@ static func container_plan_for(key: String, kind: String,
 static func _make_container_stack(g: Variant, key: String, kind: String,
         index: int, at: Vector2, k: float) -> void:
     var plan: Array[Dictionary] = container_plan_for(key, kind, index)
-    var nominal: Vector2 = bounds_for(kind) * k
-    g.box("Yard_" + kind + "_skid",
-        Vector3(at.x, -0.006, at.y),
-        Vector3(nominal.x * 0.78, 0.05, nominal.y * 0.72), "rubber")
     for tier_index in range(plan.size()):
         var tier: Dictionary = plan[tier_index]
         var shift: Vector2 = tier["at"]
@@ -692,53 +687,9 @@ static func _make_container_stack(g: Variant, key: String, kind: String,
         var position := Vector3(at.x + shift.x * k,
             -0.03 + bottom * k + size.y * 0.5,
             at.y + shift.y * k)
-        if kind == "cargo_box":
-            g.crate(position, size, index + tier_index)
-        else:
-            g.box("YardContainer_" + kind + "_body", position, size,
-                "armor_light" if tier_index % 3 == 0 else
-                "crate" if tier_index % 3 == 1 else "slate")
-            g.box("YardContainer_" + kind + "_lid",
-                position + Vector3(0, size.y * 0.48, 0),
-                Vector3(size.x * 1.03, 0.045 * k, size.z * 1.03),
-                "edge")
-            for side in [-1.0, 1.0]:
-                g.box("YardContainer_" + kind + "_brace",
-                    position + Vector3(side * size.x * 0.43, 0,
-                        size.z * 0.47),
-                    Vector3(0.05 * k, size.y * 0.94, 0.045 * k),
-                    "trim")
-            g.box("YardContainer_" + kind + "_marker",
-                position + Vector3(0, size.y * 0.12, size.z * 0.51),
-                Vector3(size.x * 0.36, 0.055 * k, 0.018 * k),
-                "blue_light" if kind in ["power_box", "battery"] else "gold")
+        g.poly("YardContainer_" + kind, str({"cargo_box": "rf_y_crate", "power_box": "rf_y_power",
+            "battery": "rf_y_battery", "fastener_box": "rf_y_bin"}[kind]), position, size, "paint")
 
-
-# Vertical pitches match the actual authored mesh heights so tiers touch.
-# Machines, tripods and consoles are deliberately NOT stackable.
-static func stack_pitch_for(kind: String) -> float:
-    match kind:
-        "cargo_box":
-            return 0.64
-        "fastener_box", "power_box", "battery":
-            return 0.60
-        "transformer", "tool_cabinet":
-            return 0.94
-        "pallet":
-            return 0.25
-        "ingot_pallet":
-            return 0.50
-        "rack_stack":
-            return 0.98
-        "panel_stack":
-            # Layered thin sheets touch a thinner metal pallet than armor boxes.
-            return 0.36
-        "armored_bundle", "armor_rack", "bent_armor", "building_parts":
-            return 0.73
-        "scrap_gears", "scrap_hopper", "pipe_bundle", "ingot_pallet":
-            return 0.24
-        _:
-            return 0.0
 
 # Small, authored shifts keep the load believable without crossing the
 # conservative physical footprint or creating horizontal overlap.
@@ -751,614 +702,69 @@ static func layer_offset(layer: int) -> Vector2:
         _:
             return Vector2.ZERO
 
-# A lightweight transform proxy: forwards into the SAME material Batch.
-# Thus three stacked boxes do not create three additional scene draw nodes.
-class LiftedBatch:
-    var target: Variant
-    var delta: Vector3
+# Every authored kind maps to one casting of sera_base_refined_yard.gd.
+# Several kinds share a machine family; placement, yaw, scale and stack
+# count always come from the canonical layout and are never changed here.
+const CASTINGS: Dictionary = {
+    "antenna_case": "rf_y_tripod", "sensor_tripod": "rf_y_tripod", "worklight": "rf_y_tripod",
+    "signal_console": "rf_y_console", "laser_measure": "rf_y_console", "calibration_stand": "rf_y_console",
+    "cable_reel": "rf_y_reel", "coil_pack": "rf_y_coil", "wheel": "rf_y_wheel", "spare_roller": "rf_y_roller",
+    "tool_cart": "rf_y_cart", "tool_cabinet": "rf_y_cabinet", "transformer": "rf_y_transformer",
+    "parts_tray": "rf_y_tray", "hydraulic_kit": "rf_y_hydraulic", "old_joint": "rf_y_hydraulic",
+    "spare_arm": "rf_y_arm", "construction_frame": "rf_y_frame", "pressure_valve": "rf_y_valve",
+    "insulator": "rf_y_insulator", "slag_bin": "rf_y_slagbin", "crusher_bin": "rf_y_crusherbin",
+    "scrap_hopper": "rf_y_scrapbin", "scrap_crate_heap": "rf_y_scrapbin",
+    "casting_mold": "rf_y_mold", "coolant_tank": "rf_y_tank", "scrap_gears": "rf_y_gears",
+    "pallet": "rf_y_pallet", "straps": "rf_y_strapped",
+    "sealed_canister": "rf_s_canister", "beacon_spares": "rf_s_beacon", "locator_beacon": "rf_s_beacon",
+    "micro_servo": "rf_s_motor", "servo_joint": "rf_s_motor", "flux_coupler": "rf_s_motor",
+    "welding_mask": "rf_s_mask", "slag_sample": "rf_s_ingots", "heat_shield": "rf_s_shield",
+    "gear_pin": "rf_s_gear", "roller_bearing": "rf_s_gear", "cutter_tooth": "rf_s_cutter",
+    "grip_fingers": "rf_s_claw", "claw_pins": "rf_s_claw", "packing_wedges": "rf_s_chocks",
+    "folded_tarp": "rf_s_tarp", "ceramic_fuse": "rf_s_fuse", "busbar_kit": "rf_s_busbar",
+    "blueprint_tube": "rf_s_tubes", "service_keypack": "rf_s_toolbox", "cargo_latch": "rf_s_toolbox",
+    "calibration_probe": "rf_s_probe", "slag_thermometer": "rf_s_probe", "layout_marker": "rf_s_probe",
+}
+# Real top of the steel deck. Castings stand on it at every prop scale.
+const DECK_Y: float = -0.03
 
-    func _init(base: Variant, shift: Vector3) -> void:
-        target = base
-        delta = shift
 
-    func box(feature: String, at: Vector3, size: Vector3,
-            tint: String = "armor", yaw: float = 0.0) -> void:
-        target.box(feature, at + delta, size, tint, yaw)
-
-    # Forward true pitch/roll as well as lift; the legacy fixture still has
-    # a yaw-only box method and uses that fallback for recording.
-    func box_tilt(feature: String, at: Vector3, size: Vector3,
-            tint: String = "armor", angles: Vector3 = Vector3.ZERO) -> void:
-        if target.has_method("box_tilt"):
-            target.box_tilt(feature, at + delta, size, tint, angles)
-        else:
-            target.box(feature, at + delta, size, tint, angles.y)
-
-    func rod(feature: String, a: Vector3, b: Vector3, diameter: float,
-            tint: String = "trim") -> void:
-        target.rod(feature, a + delta, b + delta, diameter, tint)
-
-    func ring(feature: String, center: Vector3, radius: float,
-            tint: String, axis: String = "y") -> void:
-        target.ring(feature, center + delta, radius, tint, axis)
-
-    func crate(at: Vector3, size: Vector3, index: int = 0) -> void:
-        target.crate(at + delta, size, index)
-
-# One generated prop model for the selected count. Four layouts include broad
-# bottom rows, smaller second rows, one sparse peak and nonparallel fragments.
-# Same MultiMesh Batch, no 3D node per sheet. Keep stack and pattern in JSON.
-static func _make_loose_pile(g: Variant, kind: String, at: Vector2, k: float,
-        index: int, stack_count: int, pattern: int) -> void:
-    var pieces: int = clampi(stack_count, 1, PILE_MAX_COUNT)
-    var style: int = posmod(pattern, PILE_PATTERN_COUNT)
+static func casting_for(kind: String, stack_count: int, pattern: int) -> String:
+    if kind == "pipe_bundle":
+        return "rf_y_pipes_%d" % clampi(stack_count, 1, PILE_MAX_COUNT)
+    if kind == "ingot_pallet":
+        return "rf_y_ingots_%d" % clampi(stack_count, 1, PILE_MAX_COUNT)
     if kind in LOOSE_PANEL_KINDS:
-        JunkGeometry.panel_stack(g, at, k, index, pieces, style)
-    else:
-        JunkGeometry.loose_scrap_pile(g, at, k, index, pieces, style, kind)
+        return "rf_y_plates_%d_%d" % [clampi(stack_count, 1, PILE_MAX_COUNT), posmod(pattern, 2)]
+    return str(CASTINGS.get(kind, "rf_y_gears"))
 
 
-static func _make_stacked(g: Variant, kind: String, at: Vector2, k: float,
-        order: int, stack_count: int) -> void:
-    var layers: int = clampi(stack_count, 1, 3)
-    var pitch: float = stack_pitch_for(kind)
-    # Keep unsafe/unstackable device types as one floor item.
-    if pitch <= 0.0:
-        layers = 1
-    for layer in range(layers):
-        if layer == 0:
-            _make(g, kind, at, k, order, true)
-        else:
-            var wobble: Vector2 = layer_offset(layer) * k
-            var lifted := LiftedBatch.new(g, Vector3(
-                wobble.x, pitch * k * float(layer), wobble.y))
-            _make(lifted, kind, at, k, order + layer, false)
+static func _place(g: Variant, kind: String, casting: String, at: Vector2, k: float,
+        lift: float = 0.0) -> void:
+    g.solid("Yard_" + kind, casting, Vector3(at.x, DECK_Y + lift * k, at.y), 0.0, k)
 
-# Author props in the facility's local coordinates, never a translated
-# world-space duplicate. Accessories use preexisting material names only.
-static func _box(g: Variant, name: String, at: Vector2, k: float,
-        offset: Vector3, size: Vector3, tint: String,
-        angle: float = 0.0) -> void:
-    g.box("Yard_" + name,
-        Vector3(at.x + offset.x * k, offset.y * k + FLOOR_OFFSET, at.y + offset.z * k),
-        size * k, tint, angle)
-
-static func _rod(g: Variant, name: String, at: Vector2, k: float,
-        a: Vector3, b: Vector3, thickness: float, tint: String) -> void:
-    g.rod("Yard_" + name,
-        Vector3(at.x + a.x * k, a.y * k + FLOOR_OFFSET, at.y + a.z * k),
-        Vector3(at.x + b.x * k, b.y * k + FLOOR_OFFSET, at.y + b.z * k),
-        thickness * k, tint)
-
-static func _ring(g: Variant, name: String, at: Vector2, k: float,
-        offset: Vector3, radius: float, tint: String,
-        axis: String = "y") -> void:
-    g.ring("Yard_" + name,
-        Vector3(at.x + offset.x * k, offset.y * k, at.y + offset.z * k),
-        radius * k, tint, axis)
-
-
-# Twenty-four compact functional silhouettes; each emits multiple actual 3D
-# primitives into the existing facility material MultiMesh. Designed to fit
-# within their own conservative 0.36–0.44m footprint, with no collisions.
-static func _make_micro(g: Variant, kind: String, at: Vector2, k: float,
-        order: int) -> void:
-    match kind:
-        "sealed_canister":
-            _rod(g, kind + "_body", at, k,
-                Vector3(0, 0.18, 0), Vector3(0, 0.64, 0), 0.23, "slate")
-            _ring(g, kind + "_seal", at, k, Vector3(0, 0.59, 0), 0.12, "gold")
-            _box(g, kind + "_valve", at, k, Vector3(0, 0.75, 0),
-                Vector3(0.12, 0.12, 0.12), "edge")
-        "beacon_spares":
-            _box(g, kind + "_rack", at, k, Vector3(0, 0.15, 0),
-                Vector3(0.34, 0.12, 0.32), "trim")
-            for i in range(3):
-                var x: float = float(i - 1) * 0.10
-                _rod(g, kind + "_aerial", at, k,
-                    Vector3(x, 0.18, -0.10), Vector3(x + 0.03, 0.85, 0.08),
-                    0.037, "edge")
-            _box(g, kind + "_tie", at, k, Vector3(0, 0.37, 0),
-                Vector3(0.33, 0.045, 0.08), "gold")
-        "micro_servo":
-            _box(g, kind + "_motor", at, k, Vector3(0, 0.27, 0),
-                Vector3(0.30, 0.24, 0.27), "armor_light")
-            _ring(g, kind + "_joint", at, k, Vector3(0.08, 0.43, 0),
-                0.12, "gold", "z")
-            _rod(g, kind + "_piston", at, k,
-                Vector3(0.08, 0.43, 0), Vector3(-0.14, 0.68, 0.02),
-                0.065, "edge")
-            _box(g, kind + "_terminal", at, k, Vector3(-0.13, 0.72, 0),
-                Vector3(0.12, 0.12, 0.12), "blue")
-        "welding_mask":
-            _box(g, kind + "_shell", at, k, Vector3(0, 0.30, 0),
-                Vector3(0.32, 0.37, 0.23), "dark", 0.15)
-            _box(g, kind + "_visor", at, k, Vector3(0, 0.38, 0.14),
-                Vector3(0.25, 0.095, 0.04), "blue")
-            _rod(g, kind + "_band", at, k,
-                Vector3(-0.14, 0.42, -0.10), Vector3(0.14, 0.42, -0.10),
-                0.035, "gold")
-        "slag_sample":
-            for i in range(3):
-                _box(g, kind + "_fragment", at, k,
-                    Vector3(-0.11 + float(i) * 0.11, 0.20 + float(i % 2) * 0.06, 0),
-                    Vector3(0.13, 0.17, 0.25),
-                    "rust" if i == 0 else "slate", 0.18 * float(i))
-            _rod(g, kind + "_core", at, k,
-                Vector3(0, 0.30, 0), Vector3(0.08, 0.50, 0),
-                0.06, "amber")
-        "heat_shield":
-            _box(g, kind + "_plate", at, k, Vector3(0, 0.45, 0),
-                Vector3(0.29, 0.63, 0.065), "armor_light", 0.16)
-            for side in [-1.0, 1.0]:
-                _rod(g, kind + "_brace", at, k,
-                    Vector3(side * 0.11, 0.19, 0.11),
-                    Vector3(side * 0.11, 0.66, -0.05), 0.035, "gold")
-            _box(g, kind + "_scorch", at, k, Vector3(0.02, 0.54, 0.045),
-                Vector3(0.13, 0.26, 0.028), "rust")
-        "gear_pin":
-            _rod(g, kind + "_shaft", at, k,
-                Vector3(-0.15, 0.29, 0), Vector3(0.15, 0.29, 0),
-                0.085, "armor_light")
-            for side in [-1.0, 1.0]:
-                _ring(g, kind + "_washer", at, k,
-                    Vector3(side * 0.11, 0.29, 0), 0.12, "edge", "x")
-            _box(g, kind + "_tab", at, k, Vector3(0, 0.21, 0.12),
-                Vector3(0.18, 0.12, 0.06), "gold")
-        "cutter_tooth":
-            _box(g, kind + "_base", at, k, Vector3(0, 0.19, 0),
-                Vector3(0.34, 0.11, 0.30), "trim")
-            for i in range(3):
-                _box(g, kind + "_blade", at, k,
-                    Vector3(float(i - 1) * 0.105, 0.42, 0),
-                    Vector3(0.064, 0.39, 0.17), "armor_light", 0.12 * float(i))
-            _box(g, kind + "_rivets", at, k, Vector3(0, 0.25, 0.16),
-                Vector3(0.28, 0.045, 0.04), "gold")
-        "servo_joint":
-            _ring(g, kind + "_bearing", at, k, Vector3(0, 0.34, 0),
-                0.15, "armor_light", "z")
-            _rod(g, kind + "_axle", at, k,
-                Vector3(-0.15, 0.34, 0), Vector3(0.15, 0.34, 0),
-                0.09, "gold")
-            _box(g, kind + "_cover", at, k, Vector3(0, 0.50, 0),
-                Vector3(0.23, 0.11, 0.24), "slate")
-        "grip_fingers":
-            _box(g, kind + "_hub", at, k, Vector3(0, 0.22, 0),
-                Vector3(0.29, 0.13, 0.27), "trim")
-            for i in range(3):
-                var x: float = float(i - 1) * 0.12
-                _rod(g, kind + "_finger", at, k,
-                    Vector3(x, 0.26, -0.11), Vector3(x * 1.22, 0.56, 0.12),
-                    0.055, "armor_light")
-                _box(g, kind + "_tip", at, k,
-                    Vector3(x * 1.22, 0.60, 0.13),
-                    Vector3(0.065, 0.075, 0.07), "gold")
-        "packing_wedges":
-            for i in range(3):
-                var x: float = float(i - 1) * 0.11
-                _box(g, kind + "_chock", at, k,
-                    Vector3(x, 0.22 + float(i % 2) * 0.06, 0),
-                    Vector3(0.095, 0.23, 0.30), "rust",
-                    float(i - 1) * 0.23)
-            _box(g, kind + "_strap", at, k, Vector3(0, 0.40, 0),
-                Vector3(0.33, 0.05, 0.09), "gold")
-        "folded_tarp":
-            for i in range(3):
-                _box(g, kind + "_fold", at, k,
-                    Vector3(0.0, 0.19 + float(i) * 0.085, 0),
-                    Vector3(0.35 - float(i) * 0.035, 0.085, 0.30),
-                    "cloth")
-            _box(g, kind + "_tie", at, k, Vector3(0, 0.49, 0),
-                Vector3(0.062, 0.05, 0.34), "gold")
-        "ceramic_fuse":
-            _box(g, kind + "_mount", at, k, Vector3(0, 0.18, 0),
-                Vector3(0.33, 0.11, 0.31), "trim")
-            for i in range(3):
-                var x: float = float(i - 1) * 0.105
-                _rod(g, kind + "_ceramic", at, k,
-                    Vector3(x, 0.26, 0), Vector3(x, 0.63, 0),
-                    0.075, "white")
-                _ring(g, kind + "_contact", at, k,
-                    Vector3(x, 0.64, 0), 0.046, "gold")
-        "busbar_kit":
-            for i in range(4):
-                _box(g, kind + "_bar", at, k,
-                    Vector3(float(i - 1.5) * 0.075, 0.26 + float(i % 2) * 0.07, 0),
-                    Vector3(0.055, 0.12, 0.34), "gold")
-            for z in [-0.13, 0.13]:
-                _box(g, kind + "_clamp", at, k,
-                    Vector3(0, 0.34, z), Vector3(0.34, 0.06, 0.045), "edge")
-        "blueprint_tube":
-            for i in range(3):
-                _rod(g, kind + "_rolled_sheet", at, k,
-                    Vector3(float(i - 1) * 0.105, 0.24, -0.15),
-                    Vector3(float(i - 1) * 0.105, 0.24, 0.15),
-                    0.083, "blue" if i == 0 else "slate")
-            for z in [-0.10, 0.10]:
-                _box(g, kind + "_binding", at, k,
-                    Vector3(0, 0.32, z),
-                    Vector3(0.33, 0.045, 0.035), "gold")
-        "locator_beacon":
-            _box(g, kind + "_pedestal", at, k,
-                Vector3(0, 0.22, 0), Vector3(0.30, 0.18, 0.30), "trim")
-            _rod(g, kind + "_mast", at, k,
-                Vector3(0, 0.30, 0), Vector3(0, 0.79, 0), 0.065, "edge")
-            _box(g, kind + "_lamp", at, k,
-                Vector3(0, 0.83, 0), Vector3(0.18, 0.15, 0.18), "blue_light")
-            _ring(g, kind + "_guard", at, k,
-                Vector3(0, 0.82, 0), 0.12, "gold")
-
-        "service_keypack":
-            _box(g, kind + "_tray", at, k, Vector3(0, 0.19, 0),
-                Vector3(0.36, 0.09, 0.30), "trim")
-            for i in range(3):
-                var x: float = float(i - 1) * 0.12
-                _rod(g, kind + "_key", at, k, Vector3(x, 0.25, -0.10),
-                    Vector3(x + 0.025, 0.44, 0.10), 0.05, "edge")
-                _box(g, kind + "_tooth", at, k,
-                    Vector3(x + 0.025, 0.43, 0.13),
-                    Vector3(0.085, 0.055, 0.075), "gold")
-        "calibration_probe":
-            _box(g, kind + "_carrier", at, k, Vector3(0, 0.19, 0),
-                Vector3(0.34, 0.13, 0.32), "slate")
-            _rod(g, kind + "_needle", at, k,
-                Vector3(-0.12, 0.24, -0.13), Vector3(0.12, 0.66, 0.13),
-                0.065, "edge")
-            _box(g, kind + "_optical_tip", at, k, Vector3(0.12, 0.70, 0.14),
-                Vector3(0.10, 0.14, 0.10), "blue_light")
-            _ring(g, kind + "_calibration", at, k,
-                Vector3(0, 0.30, 0), 0.13, "gold")
-        "slag_thermometer":
-            _box(g, kind + "_pad", at, k, Vector3(0, 0.17, 0),
-                Vector3(0.34, 0.10, 0.34), "rust")
-            _rod(g, kind + "_stem", at, k,
-                Vector3(0, 0.22, 0), Vector3(0, 0.80, 0), 0.08, "edge")
-            _ring(g, kind + "_dial", at, k,
-                Vector3(0, 0.71, 0.08), 0.15, "white", "z")
-            _box(g, kind + "_heat_mark", at, k, Vector3(0, 0.70, 0.18),
-                Vector3(0.16, 0.05, 0.035), "amber")
-        "roller_bearing":
-            _box(g, kind + "_cradle", at, k, Vector3(0, 0.18, 0),
-                Vector3(0.33, 0.10, 0.30), "trim")
-            for side in [-1.0, 1.0]:
-                _ring(g, kind + "_race", at, k,
-                    Vector3(side * 0.12, 0.37, 0), 0.14, "edge", "x")
-            _rod(g, kind + "_axle", at, k,
-                Vector3(-0.18, 0.38, 0), Vector3(0.18, 0.38, 0),
-                0.09, "rust")
-            _box(g, kind + "_cap", at, k, Vector3(0, 0.49, 0),
-                Vector3(0.18, 0.06, 0.18), "gold")
-        "claw_pins":
-            _box(g, kind + "_parts_box", at, k, Vector3(0, 0.18, 0),
-                Vector3(0.35, 0.13, 0.32), "rust")
-            for i in range(3):
-                var xx: float = float(i - 1) * 0.11
-                _rod(g, kind + "_pin", at, k,
-                    Vector3(xx, 0.27, -0.13), Vector3(xx, 0.54, 0.13),
-                    0.066, "armor_light")
-                _ring(g, kind + "_pin_eye", at, k,
-                    Vector3(xx, 0.56, 0.13), 0.055, "gold", "z")
-        "cargo_latch":
-            _box(g, kind + "_housing", at, k, Vector3(0, 0.23, 0),
-                Vector3(0.34, 0.23, 0.31), "armor_light")
-            for side in [-1.0, 1.0]:
-                _rod(g, kind + "_hook", at, k,
-                    Vector3(side * 0.12, 0.33, -0.12),
-                    Vector3(side * 0.12, 0.67, 0.12), 0.07, "gold")
-            _ring(g, kind + "_handle", at, k,
-                Vector3(0, 0.57, 0.02), 0.15, "edge", "z")
-            _box(g, kind + "_lock", at, k, Vector3(0, 0.38, 0.16),
-                Vector3(0.15, 0.10, 0.05), "dark")
-        "flux_coupler":
-            _box(g, kind + "_socket", at, k, Vector3(0, 0.22, 0),
-                Vector3(0.33, 0.20, 0.32), "trim")
-            for row in range(3):
-                _ring(g, kind + "_coil", at, k,
-                    Vector3(0, 0.36 + float(row) * 0.12, 0),
-                    0.145, "gold")
-            _rod(g, kind + "_busbar", at, k,
-                Vector3(-0.14, 0.32, 0), Vector3(0.14, 0.70, 0),
-                0.07, "armor_light")
-            _box(g, kind + "_charge", at, k, Vector3(0.14, 0.73, 0),
-                Vector3(0.10, 0.13, 0.10), "blue_light")
-        "layout_marker":
-            _box(g, kind + "_plate", at, k, Vector3(0, 0.17, 0),
-                Vector3(0.35, 0.09, 0.33), "slate")
-            for side in [-1.0, 1.0]:
-                _rod(g, kind + "_leg", at, k,
-                    Vector3(side * 0.15, 0.22, -0.12),
-                    Vector3(0, 0.69, 0), 0.065, "gold")
-            _box(g, kind + "_viewer", at, k,
-                Vector3(0, 0.73, 0.04), Vector3(0.28, 0.16, 0.08), "blue")
-            _box(g, kind + "_cursor", at, k,
-                Vector3(0.02, 0.74, 0.09),
-                Vector3(0.045, 0.08, 0.03), "blue_light")
 
 static func _make(g: Variant, kind: String, at: Vector2, k: float,
-        order: int, ground_skid: bool = true) -> void:
-    var tint: String = (
-        "rust" if order % 7 == 2 else
-        "armor_light" if order % 4 == 0 else "slate")
-    # A thin skid sits flush against the physical floor, independent of size.
-    if ground_skid:
-        var footprint: Vector2 = bounds_for(kind) * k
-        g.box("Yard_" + kind + "_skid", Vector3(at.x, -0.006, at.y),
-            Vector3(footprint.x * 0.75, 0.05, footprint.y * 0.74), "rubber")
-    if kind in COMPACT_KINDS:
-        _make_micro(g, kind, at, k, order)
-        return
-    # Every kind has a distinct functional silhouette; repeats use subtly
-    # different patina while staying inside the authored conservative bounds.
-    match kind:
-        "cargo_box":
-            g.crate(Vector3(at.x, 0.38 * k + FLOOR_OFFSET, at.y),
-                Vector3(0.69, 0.55, 0.62) * k, order)
-            _box(g, kind, at, k, Vector3(0, 0.72, 0),
-                Vector3(0.40, 0.06, 0.42), "gold")
-        "power_box", "tool_cabinet", "battery", "transformer", "fastener_box":
-            var tall: float = 0.86 if kind in ["tool_cabinet", "transformer"] else 0.52
-            _box(g, kind, at, k, Vector3(0, 0.19 + tall * 0.5, 0),
-                Vector3(0.64, tall, 0.58), tint)
-            _box(g, kind + "_top", at, k, Vector3(0, 0.23 + tall, 0),
-                Vector3(0.70, 0.075, 0.62), "edge")
-            for j in range(3):
-                _box(g, kind + "_grille", at, k,
-                    Vector3(-0.17 + j * 0.17, 0.31 + tall * 0.26, 0.308),
-                    Vector3(0.08, 0.11, 0.035), "dark")
-            _box(g, kind + "_indicator", at, k, Vector3(0.16, 0.29 + tall * 0.46, 0.314),
-                Vector3(0.09, 0.07, 0.04),
-                "blue_light" if kind in ["power_box", "battery"] else "gold")
-        "signal_console", "laser_measure", "calibration_stand":
-            _box(g, kind + "_stand", at, k, Vector3(0, 0.40, 0),
-                Vector3(0.50, 0.70, 0.43), "trim")
-            _box(g, kind + "_glass", at, k, Vector3(0, 0.84, 0.23),
-                Vector3(0.54, 0.46, 0.08), "blue")
-            for j in range(3):
-                _box(g, kind + "_glyph", at, k, Vector3(-0.13, 0.76 + j*0.12, 0.275),
-                    Vector3(0.24, 0.025, 0.015), "blue_light")
-            _rod(g, kind + "_sensor", at, k,
-                Vector3(0.25, 0.50, -0.13), Vector3(0.25, 1.30, -0.13),
-                0.045, "edge")
-        "antenna_case", "sensor_tripod", "worklight":
-            _box(g, kind + "_base", at, k, Vector3(0, 0.25, 0),
-                Vector3(0.45, 0.40, 0.45), "trim")
-            _rod(g, kind + "_mast", at, k,
-                Vector3(0, 0.42, 0), Vector3(0, 1.55, 0),
-                0.075, "edge")
-            for arm in [-1.0, 1.0]:
-                _rod(g, kind + "_leg", at, k,
-                    Vector3(0, 0.51, 0), Vector3(arm * 0.25, 0.18, 0.14),
-                    0.055, "armor_light")
-            _box(g, kind + "_lamp", at, k, Vector3(0, 1.58, 0.05),
-                Vector3(0.31, 0.18, 0.16),
-                "amber_light" if kind == "worklight" else "blue_light")
-        "cable_reel", "coil_pack", "wheel", "spare_roller":
-            _rod(g, kind + "_axle", at, k,
-                Vector3(0, 0.39, -0.30), Vector3(0, 0.39, 0.30),
-                0.23, "trim")
-            for side in [-1.0, 1.0]:
-                _ring(g, kind + "_rim", at, k,
-                    Vector3(0, 0.42, side * 0.26), 0.32,
-                    "gold" if kind == "cable_reel" else "edge", "z")
-            for j in range(4):
-                _box(g, kind + "_winding", at, k,
-                    Vector3(-0.21 + 0.14*j, 0.41, 0),
-                    Vector3(0.052, 0.60, 0.38),
-                    "blue" if kind == "coil_pack" else "rubber")
-        "panel_stack":
-            # Each two-tier pile consists of 12 actual thin plates, six
-            # independently modeled silhouettes and different X/Z slopes.
-            JunkGeometry.panel_stack(g, at, k, order)
-        "armored_bundle", "armor_rack", "bent_armor", "building_parts":
-            _box(g, kind + "_rack", at, k, Vector3(0, 0.19, 0),
-                Vector3(0.78, 0.16, 0.60), "trim")
-            for j in range(4):
-                _box(g, kind + "_plate", at, k,
-                    Vector3(-0.22 + j * 0.14, 0.36 + j * 0.13, 0),
-                    Vector3(0.58, 0.075, 0.52), tint, 0.07 * j)
-                _box(g, kind + "_reinforcement", at, k,
-                    Vector3(-0.20 + j * 0.14, 0.43 + j * 0.13, -0.13),
-                    Vector3(0.45, 0.04, 0.07), "edge")
-        "parts_tray", "tool_cart", "hydraulic_kit", "old_joint":
-            _box(g, kind + "_tray", at, k, Vector3(0, 0.34, 0),
-                Vector3(0.80, 0.17, 0.62), "armor")
-            if kind == "tool_cart":
-                for side in [-1.0, 1.0]:
-                    _ring(g, kind + "_castor", at, k,
-                        Vector3(side * 0.28, 0.16, 0.18), 0.14, "rubber", "z")
-            for j in range(5):
-                _rod(g, kind + "_tool", at, k,
-                    Vector3(-0.30 + j * 0.15, 0.48, -0.20),
-                    Vector3(-0.23 + j * 0.15, 0.48 + (j % 2) * 0.08, 0.20),
-                    0.063, "gold" if j % 3 == 0 else "edge")
-            if kind in ["old_joint", "hydraulic_kit"]:
-                _rod(g, kind + "_piston", at, k,
-                    Vector3(-0.20, 0.55, 0), Vector3(0.26, 0.90, 0),
-                    0.14, "rust")
-        "casting_mold":
-            _box(g, kind + "_outer", at, k, Vector3(0, 0.35, 0),
-                Vector3(0.81, 0.37, 0.63), "rust")
-            _box(g, kind + "_inner", at, k, Vector3(0, 0.56, 0),
-                Vector3(0.56, 0.055, 0.40), "dark")
-            for side in [-1.0, 1.0]:
-                _box(g, kind + "_rim", at, k,
-                    Vector3(side * 0.38, 0.57, 0),
-                    Vector3(0.07, 0.08, 0.66), "edge")
-        "straps":
-            _box(g, kind + "_load", at, k, Vector3(0, 0.30, 0),
-                Vector3(0.73, 0.39, 0.58), "crate")
-            for side in [-1.0, 1.0]:
-                _box(g, kind + "_tie", at, k,
-                    Vector3(side * 0.21, 0.52, 0),
-                    Vector3(0.085, 0.055, 0.61), "gold")
-                _box(g, kind + "_buckle", at, k,
-                    Vector3(side * 0.21, 0.43, 0.32),
-                    Vector3(0.14, 0.16, 0.048), "edge")
-        "spare_arm", "pressure_valve", "insulator", "construction_frame":
-            _box(g, kind + "_support", at, k, Vector3(0, 0.25, 0),
-                Vector3(0.62, 0.18, 0.55), "trim")
-            for side in [-1.0, 1.0]:
-                _rod(g, kind + "_frame", at, k,
-                    Vector3(side * 0.20, 0.31, -0.20),
-                    Vector3(side * 0.18, 1.12, -0.16), 0.07, "armor_light")
-            _rod(g, kind + "_piston", at, k,
-                Vector3(-0.19, 1.10, -0.15), Vector3(0.26, 0.60, 0.20),
-                0.18, "gold")
-            _ring(g, kind + "_joint", at, k, Vector3(0.06, 0.89, 0.0),
-                0.19, "edge", "z")
-            if kind == "construction_frame":
-                _rod(g, kind + "_crossbar", at, k,
-                    Vector3(-0.26, 1.12, 0.16), Vector3(0.24, 1.12, 0.16),
-                    0.09, "gold")
-            elif kind == "spare_arm":
-                for side in [-1.0, 1.0]:
-                    _rod(g, kind + "_finger", at, k,
-                        Vector3(0.25, 0.61, 0.17),
-                        Vector3(0.29 + side * 0.15, 0.47, 0.25),
-                        0.07, "edge")
-            elif kind == "pressure_valve":
-                _ring(g, kind + "_wheel", at, k,
-                    Vector3(0.07, 1.22, 0.0), 0.23, "gold")
-            elif kind == "insulator":
-                for row in range(3):
-                    _ring(g, kind + "_ceramic", at, k,
-                        Vector3(0.07, 0.49 + 0.19 * row, 0),
-                        0.23, "white")
-        "ingot_pallet", "pallet", "rack_stack":
-            _box(g, kind + "_pallet", at, k, Vector3(0, 0.20, 0),
-                Vector3(0.93, 0.16, 0.70), "rust")
-            if kind == "pallet":
-                for j in range(3):
-                    _box(g, kind + "_slat", at, k,
-                        Vector3(-0.27 + 0.27 * j, 0.31, 0),
-                        Vector3(0.19, 0.08, 0.67), "edge")
-            else:
-                for j in range(6):
-                    var xx: float = -0.28 + float(j % 3) * 0.28
-                    var zz: float = -0.18 + float(j / 3) * 0.35
-                    _box(g, kind + "_load", at, k,
-                        Vector3(xx, 0.38 + float(j % 2) * 0.11, zz),
-                        Vector3(0.23, 0.24, 0.24),
-                        "armor_light" if j % 3 == 0 else "slate")
-                if kind == "rack_stack":
-                    for side in [-1.0, 1.0]:
-                        _rod(g, kind + "_rack_post", at, k,
-                            Vector3(side * 0.43, 0.28, -0.30),
-                            Vector3(side * 0.43, 1.04, -0.30),
-                            0.08, "gold")
-        "slag_bin", "crusher_bin", "scrap_hopper":
-            _box(g, kind + "_hopper", at, k, Vector3(0, 0.40, 0),
-                Vector3(0.79, 0.56, 0.68), "trim")
-            _box(g, kind + "_rim", at, k, Vector3(0, 0.73, 0),
-                Vector3(0.87, 0.10, 0.74), "edge")
-            for j in range(4):
-                _box(g, kind + "_waste", at, k,
-                    Vector3(-0.22 + j * 0.15, 0.80 + float(j % 2) * 0.10, 0),
-                    Vector3(0.15, 0.17, 0.25),
-                    "rust" if kind == "slag_bin" else "armor_light")
-        "coolant_tank":
-            _rod(g, kind + "_vessel", at, k,
-                Vector3(0, 0.27, 0), Vector3(0, 1.10, 0), 0.50, "slate")
-            for y in [0.30, 0.98]:
-                _ring(g, kind + "_clamp", at, k,
-                    Vector3(0, y, 0), 0.28, "edge")
-            _rod(g, kind + "_hose", at, k,
-                Vector3(0, 0.90, 0.25), Vector3(0.26, 0.57, 0.27),
-                0.08, "rubber")
-        "pipe_bundle":
-            for j in range(4):
-                _rod(g, kind + "_pipes", at, k,
-                    Vector3(-0.31 + j * 0.20, 0.25, -0.34),
-                    Vector3(-0.31 + j * 0.20, 0.25, 0.34),
-                    0.12, "armor_light" if j % 2 else "rust")
-            for z in [-0.22, 0.22]:
-                _box(g, kind + "_band", at, k,
-                    Vector3(0, 0.34, z), Vector3(0.88, 0.06, 0.07), "gold")
-        "scrap_gears":
-            for j in range(3):
-                var ox: float = -0.22 + float(j)*0.22
-                _ring(g, kind + "_gear", at, k,
-                    Vector3(ox, 0.39 + float(j % 2)*0.22, 0),
-                    0.18, "edge")
-                _rod(g, kind + "_hub", at, k,
-                    Vector3(ox, 0.19, 0), Vector3(ox, 0.51, 0), 0.11, "rust")
-        _:
-            _box(g, "misc_" + kind, at, k, Vector3(0, 0.32, 0),
-                Vector3(0.65, 0.34, 0.59), tint)
-
-
-    # After scaling the architecture, retain a readable hierarchy in the yard:
-    # large cargo has bold metal corner fittings; small worklights are identifiable.
-    # These extras use the same g Batch and remain inside the original prop bounds.
-    if kind in ["cargo_box", "power_box", "tool_cabinet", "battery", "fastener_box"]:
+        stack_count: int, pattern: int) -> void:
+    var casting: String = casting_for(kind, stack_count, pattern)
+    if kind == "transformer" and stack_count > 1:
+        # Bushings cannot carry a load: a pair stands side by side instead.
         for side in [-1.0, 1.0]:
-            _box(g, "YardDetailCornerBrace", at, k,
-                Vector3(side * 0.27, 0.40, 0.28),
-                Vector3(0.055, 0.33, 0.045), "gold")
-        _box(g, "YardDetailPaintedLabel", at, k,
-            Vector3(0.0, 0.50, 0.317),
-            Vector3(0.26, 0.075, 0.020), "armor_light")
-    elif kind in ["worklight", "sensor_tripod", "antenna_case"]:
-        _box(g, "YardDetailLampShield", at, k,
-            Vector3(0, 1.70, -0.03),
-            Vector3(0.40, 0.065, 0.19), "slate")
-        _box(g, "YardDetailLampDiffuser", at, k,
-            Vector3(0, 1.59, 0.153),
-            Vector3(0.25, 0.11, 0.036),
-            "amber_light" if kind == "worklight" else "blue_light")
-    elif kind in ["slag_bin", "crusher_bin", "scrap_hopper", "ingot_pallet"]:
-        _box(g, "YardDetailSafetyStripe", at, k,
-            Vector3(0, 0.54, 0.355),
-            Vector3(0.56, 0.073, 0.025), "caution")
+            _place(g, kind, casting, at + Vector2(side * 0.23, 0.0) * k, k * 0.76)
+    else:
+        for layer in range(clampi(stack_count, 1, 3) if kind == "pallet" else 1):
+            _place(g, kind, casting, at + layer_offset(layer) * k, k, 0.145 * float(layer))
+    # Live screens and lenses keep the shared emissive materials.
+    var face := Vector3(at.x, DECK_Y, at.y)
+    match casting:
+        "rf_y_tripod":
+            g.box("Yard_" + kind + "_lens", face + Vector3(0, 1.60, 0.122) * k, Vector3(0.34, 0.18, 0.02) * k,
+                "amber_light" if kind == "worklight" else "blue_light")
+        "rf_y_console":
+            g.box_tilt("Yard_" + kind + "_screen", face + Vector3(0, 0.965, 0.162) * k,
+                Vector3(0.42, 0.32, 0.02) * k, "blue_light" if kind == "signal_console" else "blue",
+                Vector3(-0.63, 0, 0))
 
-
-
-# A low open steel bin filled with individually tilted-looking fragments:
-# broken plate profiles, short conduit, bearing loops and bolted rim guards.
-# All solids are folded into the existing material batches (no new node).
-static func _make_scrap_crate(g: Variant, at: Vector2, k: float,
-        order: int, fragment_count: int) -> void:
-    _box(g, "ScrapCrateFloor", at, k,
-        Vector3(0.0, 0.18, 0.0), Vector3(0.86, 0.11, 0.78), "trim")
-    for x in [-0.40, 0.40]:
-        _box(g, "ScrapCrateSideWall", at, k,
-            Vector3(x, 0.35, 0.0), Vector3(0.075, 0.38, 0.78),
-            "slate")
-    for z in [-0.36, 0.36]:
-        _box(g, "ScrapCrateEndWall", at, k,
-            Vector3(0.0, 0.35, z), Vector3(0.83, 0.38, 0.07),
-            "armor_light")
-        _box(g, "ScrapCrateRim", at, k,
-            Vector3(0.0, 0.56, z), Vector3(0.91, 0.055, 0.09),
-            "edge")
-    for x in [-0.42, 0.42]:
-        _box(g, "ScrapCrateRimSide", at, k,
-            Vector3(x, 0.56, 0.0), Vector3(0.075, 0.055, 0.81),
-            "edge")
-        for z in [-0.33, 0.33]:
-            _box(g, "ScrapCrateCornerBolt", at, k,
-                Vector3(x, 0.60, z), Vector3(0.08, 0.06, 0.08),
-                "gold")
-    for i in range(0 if fragment_count == 0 else clampi(fragment_count, 5, 9)):
-        var row: int = int(i / 3)
-        var col: int = i % 3
-        var skew: int = posmod(i * 11 + order * 3, 7)
-        var px: float = float(col - 1) * 0.245 + float(skew - 3) * 0.014
-        var pz: float = float(row - 1) * 0.205
-        var py: float = 0.42 + float(i % 3) * 0.050 + float(row) * 0.043
-        var tint: String = (
-            "rust" if posmod(i + order, 5) == 0
-            else ("armor_light" if i % 2 == 0 else "slate"))
-        _box(g, "ScrapCrateFragment", at, k,
-            Vector3(px, py, pz),
-            Vector3(0.15 + float(i % 3) * 0.023,
-                0.10 + float(i % 2) * 0.040, 0.23),
-            tint, float((i * 19 + order * 7) % 61 - 30) * 0.013)
-        if i % 3 == 1:
-            _rod(g, "ScrapCrateConduit", at, k,
-                Vector3(px - 0.08, py + 0.09, pz - 0.10),
-                Vector3(px + 0.11, py + 0.13, pz + 0.10),
-                0.042, "edge")
 
 static func decorate(g: Variant, key: String) -> void:
     var props: Array[Dictionary] = props_for(key)
@@ -1382,19 +788,12 @@ static func decorate(g: Variant, key: String) -> void:
         if supports_yaw:
             g.pivot = Vector3(anchor.x, 0.0, anchor.y)
             g.yaw = deg_to_rad(float(p.get("yaw_deg", 0.0)))
-        if kind == "scrap_crate_heap":
-            _make_scrap_crate(g, anchor, float(p["scale"]),
-                index, int(p.get("stack", 7)))
-        elif is_stack_container(kind) and int(p.get("stack", 1)) > 0:
+        if is_stack_container(kind) and int(p.get("stack", 1)) > 0:
             _make_container_stack(g, key, kind, index,
                 p["at"] as Vector2, float(p["scale"]))
-        elif is_loose_pile(kind):
-            _make_loose_pile(g, kind, anchor, float(p["scale"]),
-                index, int(p.get("stack", 1)),
-                int(p.get("pattern", pile_pattern_for(key, kind, index))))
         else:
-            _make_stacked(g, kind, p["at"] as Vector2,
-                float(p["scale"]), index, int(p.get("stack", 1)))
+            _make(g, kind, anchor, float(p["scale"]), int(p.get("stack", 1)),
+                int(p.get("pattern", pile_pattern_for(key, kind, index))))
     if supports_yaw:
         g.yaw = original_yaw
         g.pivot = original_pivot

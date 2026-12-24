@@ -4,6 +4,8 @@ extends Node3D
 const FLOOR: float = -0.005
 const FixedLayout = preload("res://scripts/sera_base_authored_layout.gd")
 const HASH_SIZE: float = 1.5
+# Cleat steel. The plain deck is painted at half of it (= former #41494f).
+const DECK_TINT := Color("#5c676e")
 var _sections: Array[Dictionary] = []
 var _index: Dictionary = {}
 
@@ -12,7 +14,9 @@ func _xz(v: Vector3) -> Vector2:
     return Vector2(v.x, v.z)
 
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+        paint: float = 1.0) -> void:
+    st.set_color(Color(paint, paint, paint))
     for p in [a, b, c, a, c, d]:
         st.add_vertex(p)
 
@@ -65,7 +69,23 @@ func _emit_fixed(deck: SurfaceTool, trim: SurfaceTool, crossing: Dictionary) -> 
     var pa: PackedVector3Array = _fixed_profile(center,wire,-0.84,radius,y)
     var pb: PackedVector3Array = _fixed_profile(center,wire,0.84,radius,y)
     for j in range(3):
-        _quad(deck,pa[j],pb[j],pb[j+1],pa[j+1])
+        _quad(deck,pa[j],pb[j],pb[j+1],pa[j+1],0.5)
+    # Anti-slip cleats and the joint of the two half plates. They belong to
+    # the deck mesh (no extra contour) and lie 6mm above it, so the surveyed
+    # wheel height in height_at() stays exactly the same.
+    var skin := Vector3.UP * 0.006
+    for j in [0, 2]:
+        for f in [0.24, 0.62]:
+            var a0: Vector3 = pa[j].lerp(pa[j+1],f)
+            var a1: Vector3 = pa[j].lerp(pa[j+1],f+0.17)
+            var b0: Vector3 = pb[j].lerp(pb[j+1],f)
+            var b1: Vector3 = pb[j].lerp(pb[j+1],f+0.17)
+            for span in [[0.09,0.475],[0.525,0.91]]:
+                _quad(deck,a0.lerp(b0,span[0])+skin,a0.lerp(b0,span[1])+skin,
+                    a1.lerp(b1,span[1])+skin,a1.lerp(b1,span[0])+skin,0.95)
+    for j in range(3):
+        _quad(deck,pa[j].lerp(pb[j],0.488)+skin,pa[j].lerp(pb[j],0.512)+skin,
+            pa[j+1].lerp(pb[j+1],0.512)+skin,pa[j+1].lerp(pb[j+1],0.488)+skin,0.15)
     # Short yellow edge caps on each end; dark steel in the main tread.
     var up := Vector3.UP * 0.008
     for j in range(3):
@@ -83,7 +103,7 @@ func build(_paths: Array[Dictionary], _logistics: Node3D) -> void:
     trim.begin(Mesh.PRIMITIVE_TRIANGLES)
     for crossing in FixedLayout.CROSSINGS:
         _emit_fixed(deck,trim,crossing)
-    _finish(deck,"CableProtectorSteelDeck",Color("#41494f"))
+    _finish(deck,"CableProtectorSteelDeck",DECK_TINT)
     _finish(trim,"CableProtectorSafetyEdges",Color("#b99b47"))
 
 
@@ -96,7 +116,7 @@ func build_budgeted(_paths: Array[Dictionary], _logistics: Node3D, budget: Varia
         if budget != null:
             await budget.checkpoint("authored cable protector")
         _emit_fixed(deck,trim,crossing)
-    _finish(deck,"CableProtectorSteelDeck",Color("#41494f"))
+    _finish(deck,"CableProtectorSteelDeck",DECK_TINT)
     if budget != null:
         await budget.checkpoint("authored protector deck")
     _finish(trim,"CableProtectorSafetyEdges",Color("#b99b47"))
@@ -113,6 +133,7 @@ func _finish(st: SurfaceTool, label: String, tint: Color) -> void:
     st.generate_normals()
     var material := StandardMaterial3D.new()
     material.albedo_color = tint
+    material.vertex_color_use_as_albedo = true
     material.metallic = 0.24
     material.roughness = 0.88
     material.cull_mode = BaseMaterial3D.CULL_DISABLED

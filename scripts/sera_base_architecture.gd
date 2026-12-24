@@ -21,6 +21,8 @@ const NEXUS_SHUTTER_STORE_Y: float = 3.34
 const NEXUS_SHUTTER_TRAVEL: float = 2.75
 const NEXUS_SHUTTER_STACK_DEPTH: float = 0.20
 const BasePolygon = preload("res://scripts/sera_base_polygon_meshes.gd")
+# Single-mesh castings of the 2026-12-24 refinement. Kinds start with "rf_".
+const BaseRefined = preload("res://scripts/sera_base_refined_meshes.gd")
 const WEATHERED_STEEL_PATH: String = "res://assets/base/industrial_steel_grunge.svg"
 const WEATHERED_CANVAS_PATH: String = "res://assets/base/aged_canvas_weave.svg"
 const WEATHERED_ARMOR_PATH: String = "res://assets/base/industrial_armor_chipped.svg"
@@ -157,6 +159,12 @@ class Batch:
         _put(feature, kind, tint,
             Basis.from_euler(angles).scaled_local(size), at)
 
+    # One authored casting in real local metres. Its paint is inside the mesh.
+    func solid(feature: String, kind: String, at: Vector3 = Vector3.ZERO,
+            yaw: float = 0.0, factor: float = 1.0) -> void:
+        _put(feature, kind, "paint",
+            Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * factor), at)
+
     func box(feature: String, at: Vector3, size: Vector3, tint: String = "armor",
             yaw: float = 0.0) -> void:
         _put(feature, "cube", tint, Basis(Vector3.UP, yaw).scaled_local(size), at)
@@ -255,6 +263,7 @@ class Batch:
                 return ""
         var dependencies: Array = ["res://scripts/sera_base_architecture.gd",
             "res://scripts/sera_base_polygon_meshes.gd"]
+        dependencies.append_array(BaseRefined.SOURCES)
         dependencies.append_array(textures)
         var slot := "model" + str(host.get_path()).sha256_text().substr(0,24)
         return StaticBake.cache_path(slot, dependencies,
@@ -341,6 +350,8 @@ class Batch:
             var mesh: Mesh
             if polygon_meshes.has(geometry):
                 mesh = polygon_meshes[geometry]
+            elif geometry.begins_with("rf_"):
+                mesh = BaseRefined.make(geometry)
             elif outdoor and geometry in ["shell","lid","face","rear"]:
                 mesh = BasePolygon.box_faces(geometry)
             elif outdoor and geometry == "louver":
@@ -386,6 +397,11 @@ class Batch:
             # A single batched draw may mix large machine pieces and small
             # clutter; per-instance role flags keep their line widths distinct.
             multi.use_custom_data = true
+            # GL Compatibility multiplies COLOR by the instance colour. With
+            # custom data but no colour channel that factor is zero, which
+            # drew every vertex-painted part solid black. Supply white.
+            multi.use_colors = geometry not in [
+                "cube", "tube", "shell", "lid", "face", "rear"]
             multi.instance_count = poses.size()
             var facility_indices: Dictionary = {}
             for record in selected_by_bucket.get(key, []):
@@ -397,6 +413,8 @@ class Batch:
                     await budget.checkpoint("architecture instance")
                 var pose: Transform3D = poses[i]
                 multi.set_instance_transform(i, pose)
+                if multi.use_colors:
+                    multi.set_instance_color(i, Color.WHITE)
                 # Only narrow WHITE architectural strips get protected ID
                 # role 7. Large white panels keep ordinary black outlines.
                 # This per-instance encoding adds no separate draw batch.
@@ -431,7 +449,10 @@ class Batch:
             # instead multiplies the old near-black "dark"/"void"/"trim"
             # swatches by face/vertex shading, crushing whole wall sections.
             # Restore a readable blue-grey range only on the NEXUS exterior.
-            var surface_tint: Color = Color(COLORS[tint])
+            var painted: bool = tint == "paint"
+            var surface_tint: Color = Color(COLORS.get(tint, "#ffffff"))
+            if painted:
+                surface_tint = BaseRefined.paint_tint()
             if host.name == "NexusArchitecture":
                 match tint:
                     "dark":
@@ -454,7 +475,7 @@ class Batch:
             # Their procedural vertex tones can otherwise multiply near-black.
             var authored_facility: bool = host.name in [
                 "NexusArchitecture", "IndustrialModel"]
-            surface.vertex_color_use_as_albedo = (
+            surface.vertex_color_use_as_albedo = painted or (
                 has_vertex_colors and not authored_facility)
             surface.metallic = 0.31 if tint != "cloth" else 0.0
             surface.roughness = 0.75 if tint != "glass" else 0.46
@@ -465,6 +486,9 @@ class Batch:
                 surface.metallic = 0.24
             elif tint in ["armor", "armor_light", "slate", "crate"]:
                 surface.roughness = 0.82
+            elif painted:
+                surface.metallic = 0.22
+                surface.roughness = 0.82
             if tint == "cloth":
                 surface.albedo_texture = canvas_texture
             elif tint not in [
@@ -473,7 +497,7 @@ class Batch:
                 # Preserve the legacy weathered steel fallback during fresh
                 # editor / Android imports; all surface variants share batches.
                 surface.albedo_texture = steel_texture
-                if tint in ["armor", "armor_light", "slate", "crate"] and armor_texture != null:
+                if tint in ["paint", "armor", "armor_light", "slate", "crate"] and armor_texture != null:
                     surface.albedo_texture = armor_texture
                 elif tint in ["rust", "gold"] and oxide_texture != null:
                     surface.albedo_texture = oxide_texture
@@ -586,10 +610,10 @@ static func _facade(g: Batch, half_width: float, height: float,
                 0.72 + float(row) * 1.0, depth), Vector3(0.10, 0.12, 0.24), "edge")
 
 static func _facility_bake_path(key: String) -> String:
-    return StaticBake.cache_path("facility" + key.to_lower().replace("_", "-"), [
+    return StaticBake.cache_path("facility" + key.to_lower().replace("_", "-"), BaseRefined.SOURCES + [
         "res://scripts/sera_base_architecture.gd", "res://scripts/sera_base_clutter.gd",
         "res://scripts/sera_base_fresh_design.gd", "res://scripts/sera_base_junk_geometry.gd",
-        "res://scripts/sera_base_pile_models.gd", "res://scripts/sera_base_reference_polish.gd",
+        "res://scripts/sera_base_reference_polish.gd",
         "res://scripts/sera_base_silhouette_refinement.gd", "res://scripts/sera_base_functional_finish.gd",
         "res://scripts/sera_base_night_facade.gd", "res://scripts/sera_base_structural_mass.gd",
         "res://scripts/sera_base_roof_identity.gd", "res://scripts/sera_base_facility_motion.gd",
@@ -668,81 +692,26 @@ static func _build_nexus_entry_light(node: Node3D) -> void:
 static func _nexus_command_bunker(g: Batch) -> void:
     # All dimensions are in the established pre-scale local space. +Z is
     # the public entrance. The existing 1.14 scale and yaw remain unchanged.
-    # Split the shell so the central gate is genuinely recessed, rather than
-    # a decorative door glued onto the face of a solid building.
-    g.poly("NexusArmoredRearCore", "bevel", Vector3(0, 2.20, -0.87),
-        Vector3(5.68, 3.60, 3.30), "armor")
-    g.poly("NexusFoundationSkirt", "bevel", Vector3(0, 0.51, -0.02),
-        Vector3(5.80, 0.25, 5.00), "trim")
+    # Every "rf_nx_*" part is one casting from sera_base_refined_facilities:
+    # chamfers, recessed armour fields and seams live inside the mesh.
+    g.solid("NexusArmoredRearCore", "rf_nx_core")
     for side in [-1.0, 1.0]:
-        g.poly("NexusFrontStructuralWing", "bevel",
-            Vector3(side * 2.04, 2.17, 1.65),
-            Vector3(1.64, 3.55, 2.00), "armor")
-        g.poly_tilt("NexusLoadBearingButtress", "bevel",
-            Vector3(side * 2.70, 2.22, 2.37),
-            Vector3(0.47, 3.55, 0.62), "slate",
-            Vector3(0, 0, side * 0.08))
-        g.poly("NexusButtressFoot", "bevel", Vector3(side * 2.66, 0.65, 2.39),
-            Vector3(0.76, 0.46, 0.86), "trim")
-        g.poly("NexusButtressShoulder", "nexus_shallow_bevel",
-            Vector3(side * 2.60, 3.88, 2.24),
-            Vector3(0.75, 0.42, 0.78), "armor_light")
-        # Broad, mechanically plausible removable armor plates, not rivet noise.
-        for row in range(2):
-            var y: float = 1.30 + float(row) * 1.56
-            g.poly("NexusFrontalArmorCassette", "bevel",
-                Vector3(side * 1.96, y, 2.68),
-                Vector3(0.99, 1.39, 0.28), "armor_light" if row == 1 else "armor")
-            g.box("NexusArmorCassetteRetainer",
-                Vector3(side * 1.96, y - 0.57, 2.84),
-                Vector3(0.78, 0.12, 0.07), "trim")
-        # Actual service/thermal grille and warning window on the outer flank.
-        g.poly("NexusCoolingBayHousing", "bevel",
-            Vector3(side * 2.92, 2.42, 0.15),
-            Vector3(0.25, 1.45, 1.92), "trim")
-        g.poly_tilt("NexusCoolingBayLouvers", "louver",
-            Vector3(side * 3.06, 2.42, 0.15),
-            Vector3(1.65, 1.18, 0.15), "slate",
-            Vector3(0, side * PI * 0.5, 0))
-        g.poly("NexusServiceAccessPanel", "bevel",
-            Vector3(side * 2.93, 1.42, -1.54),
-            Vector3(0.24, 1.62, 1.02), "armor_light")
-        g.box("NexusServiceHandle",
-            Vector3(side * 3.08, 1.46, -1.23),
-            Vector3(0.09, 0.29, 0.15), "dark")
-        g.box("NexusStatusWindowRecess",
-            Vector3(side * 2.30, 2.52, 2.86),
-            Vector3(0.38, 0.25, 0.10), "dark")
-        g.box("NexusStatusWindow",
-            Vector3(side * 2.30, 2.52, 2.925),
-            Vector3(0.28, 0.12, 0.035), "amber_light")
+        g.solid("NexusFrontStructuralWing", "rf_nx_wing", Vector3(side * 2.04, 0, 0))
+        # Warm slit inside the upper armour field: the bunker is staffed.
+        g.box("NexusStatusWindow", Vector3(side * 2.04, 2.80, 2.69),
+            Vector3(0.62, 0.10, 0.03), "amber_light")
+    g.solid("NexusLoadBearingButtress", "rf_nx_buttress")
+    g.solid("NexusCoolingBayHousing", "rf_nx_side")
     # Buffered maintenance stock, away from the public entrance.
-    # Open-sided guide sleeve; the moving drawer never intersects a solid box.
-    for side in [-1.0,1.0]:
-        g.box("NexusSupplyGuide", Vector3(3.22, 0.80, -1.53+side*0.44),
-            Vector3(0.56,0.17,0.10), "trim")
-    g.box("NexusSupplySleeveRoof", Vector3(3.12,1.25,-1.53),
-        Vector3(0.38,0.10,0.96), "dark")
-    g.poly("NexusSupplyDrawer", "tray", Vector3(3.25, 0.77, -1.53),
-        Vector3(0.61, 0.19, 0.76), "armor_light")
-    g.poly("NexusSupplyCase", "cargo_case", Vector3(3.25, 1.02, -1.53),
-        Vector3(0.42, 0.30, 0.58), "crate")
-    # A hollow upper cassette stores five rigid sections behind the lintel.
-    # The cassette's lower edge (2.98) clears the visible portal. Its roof
-    # (3.68) is above every stored section (max 3.596), below the bunker roof.
-    g.poly("NexusGateLoadBearingLintel", "nexus_shallow_bevel", Vector3(0, 3.58, 0.95),
-        Vector3(2.74, 0.80, 1.55), "armor")
-    g.box("NexusShutterCassetteFront", Vector3(0, 3.33, 3.08),
-        Vector3(2.22, 0.70, 0.10), "slate")
-    g.box("NexusShutterCassetteRoof", Vector3(0, 3.64, 2.43),
-        Vector3(2.22, 0.08, 1.40), "armor")
-    g.box("NexusShutterCassetteRear", Vector3(0, 3.33, 1.75),
-        Vector3(2.22, 0.70, 0.08), "dark")
-    for side in [-1.0, 1.0]:
-        g.box("NexusShutterCassetteSide", Vector3(side * 1.07, 3.33, 2.43),
-            Vector3(0.08, 0.70, 1.40), "trim")
-    g.poly("NexusAirlockBackplate", "bevel", Vector3(0, 1.72, 2.39),
-        Vector3(2.45, 2.72, 0.24), "dark")
+    g.solid("NexusSupplyGuide", "rf_nx_drawer_bay")
+    g.solid("NexusSupplyDrawer", "rf_nx_drawer", Vector3(3.25, 0.77, -1.53))
+    g.solid("NexusSupplyCase", "rf_case_grey", Vector3(3.25, 0.985, -1.53), PI * 0.5, 0.48)
+    # The hollow upper cassette stores five rigid sections behind the lintel.
+    # Its lower edge (2.98) clears the visible portal; the cover (3.67) is
+    # above every stored section (max 3.596).
+    g.solid("NexusGateLoadBearingLintel", "rf_nx_lintel")
+    g.box("NexusAirlockBackplate", Vector3(0, 1.72, 2.39),
+        Vector3(2.45, 2.72, 0.24), "void")
     # Each backing and facing share the same row, move without any scaling,
     # and travel rearward only after fully entering the covered upper pocket.
     for row in range(5):
@@ -751,76 +720,36 @@ static func _nexus_command_bunker(g: Batch) -> void:
             Vector3(NEXUS_SHUTTER_WIDTH, 0.508, 0.10), "slate")
         g.poly("NexusBlastShutterSlat", "bevel", Vector3(0, y, 2.72),
             Vector3(NEXUS_SHUTTER_WIDTH - 0.10, 0.46, 0.06), "armor" if row % 2 == 0 else "slate")
-    # Single U-frame with clean planar chamfers. No overlapping diagonal
-    # blocks, exposed intersections, or discontinuous header/column seams.
-    g.poly("NexusIntegratedAirlockPortal", "nexus_portal",
-        Vector3(0, 1.86, 2.94), Vector3(2.94, 3.02, 0.44), "slate")
+    # One continuous U-frame with a dark reveal and recessed guide lights.
+    g.solid("NexusIntegratedAirlockPortal", "rf_nx_portal")
     for side in [-1.0, 1.0]:
-        g.box("NexusGuideLightRecess", Vector3(side * 1.30, 1.64, 3.19),
-            Vector3(0.16, 1.73, 0.08), "void")
-        g.box("NexusBlueGuideLight", Vector3(side * 1.30, 1.64, 3.24),
-            Vector3(0.085, 1.58, 0.035), "blue_light")
-    g.box("NexusEntryDirectionStripe", Vector3(0, 3.13, 3.1775),
+        g.box("NexusBlueGuideLight", Vector3(side * 1.285, 1.68, 3.205),
+            Vector3(0.09, 1.66, 0.035), "blue_light")
+    g.box("NexusEntryDirectionStripe", Vector3(0, 3.16, 3.195),
         Vector3(1.69, 0.085, 0.035), "blue_light")
-    # Preserve the distinctive V insignia above the projector mount.
-    g.poly("NexusInsigniaPlate", "bevel", Vector3(0, 3.87, 2.68),
-        Vector3(1.10, 0.60, 0.13), "trim")
-    g.rod("NexusVInsignia", Vector3(-0.43, 4.08, 2.77),
-        Vector3(0, 3.65, 2.77), 0.105, "white")
-    g.rod("NexusVInsignia", Vector3(0.43, 4.08, 2.77),
-        Vector3(0, 3.65, 2.77), 0.105, "white")
-    g.box("NexusVInsigniaCenter", Vector3(0, 3.99, 2.78),
-        Vector3(0.13, 0.26, 0.06), "edge")
-    # Flat, low, overhanging armored roof. Three readable roof zones:
-    # armored central deck, two accessible HVAC housings, and a rear mast.
-    g.poly("NexusRoofSlab", "nexus_shallow_bevel", Vector3(0, 4.25, -0.12),
-        Vector3(6.08, 0.42, 5.17), "slate")
-    g.poly("NexusRoofCentralArmor", "nexus_shallow_bevel", Vector3(0, 4.52, -0.05),
-        Vector3(2.55, 0.26, 4.48), "armor")
-    g.poly("NexusRoofFrontFascia", "nexus_shallow_bevel", Vector3(0, 4.48, 2.35),
-        Vector3(5.76, 0.30, 0.36), "armor_light")
+    # The distinctive V insignia stands on the brow above the projector.
+    g.rod("NexusVInsignia", Vector3(-0.43, 4.06, 2.775),
+        Vector3(0, 3.67, 2.845), 0.12, "white")
+    g.rod("NexusVInsignia", Vector3(0.43, 4.06, 2.775),
+        Vector3(0, 3.67, 2.845), 0.12, "white")
+    g.box("NexusVInsigniaCenter", Vector3(0, 3.99, 2.80),
+        Vector3(0.13, 0.22, 0.06), "edge")
+    # Three readable roof zones: central walkway, two twin-fan coolers and
+    # the rear communications row.
+    g.solid("NexusRoofSlab", "rf_nx_roof")
     for side in [-1.0, 1.0]:
-        g.poly("NexusRoofCoolingModule", "nexus_shallow_bevel",
-            Vector3(side * 1.99, 4.62, 0.48),
-            Vector3(1.35, 0.53, 2.13), "armor")
-        # Two real exposed rotors per housing; recessed behind a raised rim.
+        g.solid("NexusRoofCoolingModule", "rf_nx_hvac", Vector3(side * 1.99, 0, 0))
         for row in range(2):
-            var center := Vector3(side * 1.99, 4.96, 0.04 + float(row) * 0.88)
-            g.poly("NexusFanRecess", "drum", center - Vector3(0, 0.035, 0),
-                Vector3(0.76, 0.10, 0.76), "dark")
-            g.poly("NexusFanRim", "vent_stack", center,
-                Vector3(0.83, 0.13, 0.83), "trim")
-            g.poly("NexusFanHub", "drum", center + Vector3(0, 0.075, 0),
-                Vector3(0.19, 0.12, 0.19), "armor_light")
+            var center := Vector3(side * 1.99, 5.0, 0.04 + float(row) * 0.88)
             for blade in range(4):
                 var angle: float = TAU * float(blade) / 4.0
                 var radial := Vector3(cos(angle), 0, sin(angle))
-                g.box_tilt("NexusFanBlade", center + radial * 0.145 + Vector3(0, 0.056, 0),
-                    Vector3(0.19, 0.045, 0.09), "edge", Vector3(0.22, -angle, 0.0))
-        g.rod("NexusRoofCoolantPipe", Vector3(side * 2.73, 4.55, -1.84),
-            Vector3(side * 2.73, 4.55, 1.68), 0.16, "gold")
-        g.rod("NexusRoofPipeElbow", Vector3(side * 2.73, 4.55, 1.68),
-            Vector3(side * 2.43, 4.55, 1.68), 0.16, "gold")
-    # Existing VFX beacon is at (2.42, 6.18, -1.78); support the housing.
-    g.poly("NexusAntennaPedestal", "nexus_shallow_bevel", Vector3(2.42, 4.58, -1.78),
-        Vector3(0.66, 0.38, 0.66), "armor_light")
-    g.rod("NexusCommunicationMast", Vector3(2.42, 4.76, -1.78),
-        Vector3(2.42, 5.67, -1.78), 0.16, "trim")
-    g.rod("NexusCommunicationMast", Vector3(2.42, 5.67, -1.78),
-        Vector3(2.42, 6.10, -1.78), 0.075, "edge")
-    g.rod("NexusMastCrossbar", Vector3(2.09, 5.48, -1.78),
-        Vector3(2.75, 5.48, -1.78), 0.09, "edge")
-    g.rod("NexusMastAntenna", Vector3(2.09, 5.48, -1.78),
-        Vector3(2.09, 5.81, -1.78), 0.06, "edge")
-    g.rod("NexusMastAntenna", Vector3(2.75, 5.48, -1.78),
-        Vector3(2.75, 5.81, -1.78), 0.06, "edge")
-    # Roof service infrastructure: smaller connected equipment, placed in
-    # the central and rear gaps between the existing large HVAC housings.
+                g.solid("NexusFanBlade", "rf_nx_blade", center + radial * 0.18, -angle)
+    g.solid("NexusAntennaPedestal", "rf_nx_mast")
     _nexus_roof_services(g)
-    # Enlarge the canvas-covered service bay on the left of the airlock.
-    # All frame members follow the same pitch; leave the door approach open.
-    # Separate bays meet along the fixed centre rafter. Their borders
-    # remain stationary while the fabric lifts at different wind phases.
+    # Canvas-covered service bay on the left of the airlock. Separate bays
+    # meet along the fixed centre rafter; their borders remain stationary
+    # while the fabric lifts at different wind phases.
     for side in [-1.0, 1.0]:
         g.poly_tilt("NexusServiceAwning", "nexus_canvas",
             Vector3(-2.76 + side * 0.50, 2.88, 3.24),
@@ -828,113 +757,26 @@ static func _nexus_command_bunker(g: Batch) -> void:
         g.poly("NexusAwningValance", "nexus_awning_skirt",
             Vector3(-2.76 + side * 0.44, 2.60, 3.95),
             Vector3(0.88, 0.38, 0.13), "cloth")
-    for side in [-1.0, 1.0]:
-        var x: float = -2.76 + side * 0.88
-        g.poly("NexusAwningFoot", "nexus_shallow_bevel",
-            Vector3(x, 0.45, 3.95), Vector3(0.27, 0.16, 0.27), "slate")
-        g.rod("NexusAwningFrame", Vector3(x, 0.50, 3.95),
-            Vector3(x, 2.79, 3.95), 0.13, "trim")
-        g.rod("NexusAwningRafter", Vector3(x, 2.79, 3.95),
-            Vector3(x, 2.97, 2.52), 0.11, "edge")
-        g.rod("NexusAwningKneeBrace", Vector3(x, 2.30, 3.95),
-            Vector3(x, 2.84, 3.51), 0.085, "trim")
-    g.rod("NexusAwningFrontRail", Vector3(-3.64, 2.79, 3.95),
-        Vector3(-1.88, 2.79, 3.95), 0.12, "edge")
-    g.rod("NexusAwningRearRail", Vector3(-3.64, 2.97, 2.52),
-        Vector3(-1.88, 2.97, 2.52), 0.12, "trim")
-    g.rod("NexusAwningCenterRafter", Vector3(-2.76, 2.79, 3.95),
-        Vector3(-2.76, 2.97, 2.52), 0.085, "trim")
-    g.poly("NexusServiceEquipmentCase", "cargo_case", Vector3(-2.68, 0.77, 3.12),
-        Vector3(0.78, 0.65, 0.55), "crate")
+    g.solid("NexusAwningFrame", "rf_nx_awning_frame")
+    g.solid("NexusServiceEquipmentCase", "rf_nx_workbench")
 
 
 static func _nexus_roof_services(g: Batch) -> void:
-    # Rectangular air ducts connect the side HVAC cabinets to a central
-    # distribution plenum. Collars and flanges indicate assembly joints.
-    g.poly("NexusAirDistributionPlenum", "nexus_shallow_bevel",
-        Vector3(0, 4.87, 0.32), Vector3(0.62, 0.46, 1.48), "slate")
-    for side in [-1.0, 1.0]:
-        var z: float = 0.72 if side < 0.0 else -0.24
-        g.box("NexusRoofSupplyDuct", Vector3(side * 0.83, 4.83, z),
-            Vector3(1.12, 0.28, 0.39), "armor_light")
-        for x in [0.39, 1.27]:
-            g.box("NexusDuctJointFlange", Vector3(side * x, 4.83, z),
-                Vector3(0.09, 0.37, 0.49), "trim")
-        g.box("NexusDuctRoofSaddle", Vector3(side * 0.79, 4.68, z),
-            Vector3(0.20, 0.12, 0.47), "trim")
-    # A steerable dish on the plenum: the pedestal is stationary; all
-    # moving reflector/feed parts share the actual elevation hinge.
-    g.poly("NexusDishPedestal", "drum", Vector3(0, 5.19, 0.32),
-        Vector3(0.45, 0.22, 0.45), "trim")
-    g.poly("NexusDishAzimuthBearing", "octagonal_slew", Vector3(0, 5.37, 0.32),
-        Vector3(0.40, 0.24, 0.40), "slate")
-    for side in [-1.0, 1.0]:
-        g.box("NexusDishYoke", Vector3(side * 0.23, 5.65, 0.32),
-            Vector3(0.12, 0.52, 0.23), "trim")
-    g.rod("NexusDishHinge", Vector3(-0.28, 5.90, 0.32),
-        Vector3(0.28, 5.90, 0.32), 0.15, "edge")
-    g.poly("NexusDishReflector", "nexus_dish", Vector3(0, 5.90, 0.32),
-        Vector3(1.36, 1.36, 0.64), "armor_light")
-    for i in range(3):
-        var a: float = TAU * float(i) / 3.0
-        g.rod("NexusDishFeedArm", Vector3(cos(a) * 0.59, 5.90 + sin(a) * 0.59, 0.56),
-            Vector3(0, 5.90, 0.85), 0.065, "trim")
-    g.rod("NexusDishFeed", Vector3(0, 5.90, 0.78),
-        Vector3(0, 5.90, 0.98), 0.18, "dark")
-    # Motorized plenum outlet louvers, each hinged on its own long axis.
-    g.box("NexusPlenumOutlet", Vector3(0, 4.86, 1.08),
-        Vector3(0.56, 0.36, 0.08), "dark")
+    # The air main links both coolers to the central plenum.
+    g.solid("NexusAirDistributionPlenum", "rf_nx_plenum")
     for row in range(3):
         g.box("NexusPlenumLouver", Vector3(0, 4.75 + float(row) * 0.11, 1.14),
             Vector3(0.49, 0.055, 0.13), "edge")
-    # Rear exhaust equipment: two hollow open-ended flues on a sealed base.
-    g.poly("NexusRearExhaustBase", "nexus_shallow_bevel",
-        Vector3(-0.70, 4.78, -1.57), Vector3(0.85, 0.26, 0.77), "slate")
-    for i in range(2):
-        var x: float = -0.93 + float(i) * 0.46
-        g.poly("NexusRoofExhaustFlue", "vent_stack",
-            Vector3(x, 5.18, -1.57), Vector3(0.35, 0.56, 0.35), "armor_light")
-        g.poly("NexusExhaustFlange", "drum",
-            Vector3(x, 4.94, -1.57), Vector3(0.43, 0.10, 0.43), "trim")
-    # Forward inspection hatch, with actual cover, rim and pull handles.
-    g.box("NexusRoofHatchFrame", Vector3(0.18, 4.69, 1.67),
-        Vector3(0.85, 0.12, 0.70), "trim")
-    g.poly("NexusRoofInspectionHatch", "nexus_shallow_bevel",
-        Vector3(0.18, 4.78, 1.67), Vector3(0.73, 0.12, 0.58), "armor_light")
-    for side in [-1.0, 1.0]:
-        var x: float = 0.18 + side * 0.24
-        g.rod("NexusHatchGrip", Vector3(x, 4.84, 1.54),
-            Vector3(x, 4.84, 1.78), 0.075, "dark")
-    # Secondary communications rack on the rear-left roof, clear of the
-    # original right mast and its separately animated amber beacon.
-    g.poly("NexusRoofSignalCabinet", "nexus_shallow_bevel",
-        Vector3(0.62, 4.87, -1.58), Vector3(0.70, 0.44, 0.68), "armor")
-    g.poly_tilt("NexusSignalCabinetVent", "louver",
-        Vector3(0.62, 4.87, -1.23), Vector3(0.45, 0.28, 0.12), "trim",
-        Vector3.ZERO)
+    # Steerable dish: the yoke only turns, the reflector also pitches.
+    g.solid("NexusDishYoke", "rf_nx_dish_base", Vector3(0, 5.90, 0.32))
+    g.solid("NexusDishReflector", "rf_nx_dish", Vector3(0, 5.90, 0.32))
+    g.solid("NexusRearExhaustBase", "rf_nx_exhaust")
+    g.solid("NexusRoofInspectionHatch", "rf_nx_hatch")
+    g.solid("NexusRoofSignalCabinet", "rf_nx_cabinet")
     for i in range(3):
-        g.box("NexusSignalIndicator", Vector3(0.42 + float(i) * 0.20, 5.105, -1.34),
+        g.box("NexusSignalIndicator", Vector3(0.42 + float(i) * 0.20, 5.09, -1.34),
             Vector3(0.105, 0.04, 0.11), "blue_light")
-    g.rod("NexusSecondaryAntennaMast", Vector3(0.62, 5.09, -1.58),
-        Vector3(0.62, 5.87, -1.58), 0.12, "edge")
-    g.rod("NexusAntennaYagiBoom", Vector3(0.62, 5.68, -1.99),
-        Vector3(0.62, 5.68, -1.15), 0.085, "trim")
-    for i in range(3):
-        var z: float = -1.88 + float(i) * 0.29
-        var span: float = 0.45 - float(i) * 0.07
-        g.rod("NexusAntennaYagiElement", Vector3(0.62 - span, 5.68, z),
-            Vector3(0.62 + span, 5.68, z), 0.065, "edge")
-    g.poly("NexusWhipAntennaBase", "drum",
-        Vector3(-2.05, 4.58, -1.82), Vector3(0.33, 0.26, 0.33), "trim")
-    g.rod("NexusWhipAntenna", Vector3(-2.05, 4.71, -1.82),
-        Vector3(-2.19, 5.73, -1.82), 0.075, "edge")
-    # Conduit routes signal cabinet wiring into a roof penetration.
-    g.rod("NexusRoofSignalConduit", Vector3(0.91, 4.74, -1.58),
-        Vector3(1.12, 4.74, -1.58), 0.10, "gold")
-    g.rod("NexusRoofSignalConduit", Vector3(1.12, 4.74, -1.58),
-        Vector3(1.12, 4.74, -0.91), 0.10, "gold")
-    g.poly("NexusConduitJunction", "nexus_shallow_bevel",
-        Vector3(1.12, 4.73, -0.91), Vector3(0.24, 0.18, 0.28), "trim")
+    g.solid("NexusAntennaYagiBoom", "rf_nx_yagi", Vector3(0.62, 5.72, -1.58))
 
 
 static func _labo(g: Batch) -> void:

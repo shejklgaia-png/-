@@ -8,40 +8,25 @@ const CollectorConveyor = preload("res://scripts/sera_base_collector_conveyor.gd
 
 const MOTION_FEATURES: Dictionary = {
     "NEXUS": ["NexusServiceAwning", "NexusAwningValance", "NexusFanBlade",
-        "NexusDishAzimuthBearing", "NexusDishYoke", "NexusDishHinge",
-        "NexusDishReflector", "NexusDishFeedArm", "NexusDishFeed",
-        "NexusAntennaYagiBoom", "NexusAntennaYagiElement",
+        "NexusDishYoke", "NexusDishReflector", "NexusAntennaYagiBoom",
         "NexusPlenumLouver", "NexusSignalIndicator", "NexusSupplyDrawer", "NexusSupplyCase"],
     "LABO": ["FreshLabPrintedShell", "LabPrintedGear", "LabPrintedArmor", "LabPrintedJoint", "LabInputPellet",
         "LabArmLinkA", "LabArmLinkB", "LabArmElbow", "LabArmWristHub",
-        "LabArmWristShaft", "LabArmWristOffset", "LabArmGripBody",
+        "LabArmWristShaft", "LabArmGripBody",
         "LabArmGripJaw", "LabStockLift", "LabStockShutter", "LabMetalFeedSpool"],
     "SCRAP_COLLECTOR": ["FreshCollectorSuspendedCable", "FreshCollectorClawHead",
-        "FreshCollectorJawHinge", "FreshCollectorOpenGrip",
-        "FreshCollectorConveyorFlight", "FreshCollectorPickupScrap"],
+        "FreshCollectorOpenGrip", "FreshCollectorConveyorFlight", "FreshCollectorPickupScrap"],
     "SMELTER": ["SmelterFeedScrap", "SmelterMoltenPour", "SmelterCastIngot", "SmelterChargeGate"],
-    "RECYCLER": ["FreshRecyclerRoller", "FreshRecyclerTooth", "RecyclerRecoveredPart"],
+    "RECYCLER": ["FreshRecyclerRoller", "RecyclerRecoveredPart"],
     "GENERATOR": ["FreshGeneratorRotorBlade", "FreshGeneratorMeterRow"],
-    "STORAGE": ["FreshStorageLoadingLift", "StorageMovingCase", "StorageMovingLock", "StorageTransferFork", "StorageStoredCase", "StorageStoredLock"],
-    "BUILD_TERMINAL": ["FreshBuildModuleLock", "FreshBuildArmForelink", "FreshBuildArmToolChuck", "FreshBuildArmClampJaw"],
+    "STORAGE": ["FreshStorageLoadingLift", "StorageMovingCase", "StorageTransferFork", "StorageStoredCase"],
+    "BUILD_TERMINAL": ["FreshBuildModuleLock", "FreshBuildArmForelink"],
 }
 # Bearing and pinion stay fixed while the machine above the slewing ring
 # rotates together. The existing 30 Hz MultiMesh animation cap is retained.
 const CRANE_SLEW_FEATURES = [
-    "FreshCollectorWinchMotor", "FreshCollectorMotorGlow",
-    "CollectorCraneInnerRace", "CollectorCraneTurntableSkirt",
-    "CollectorCraneOctagonalSpindle", "CollectorCranePivotCheek",
-    "CollectorCraneBaseWeb", "CollectorCraneLowerPin", "CollectorCranePivotLock",
-    "CollectorCranePrimaryCasting", "CollectorCraneSecondaryCasting",
-    "CollectorCranePrimaryCapRail", "CollectorCraneStickCapRail",
-    "CollectorCraneDiagonalStiffener", "CollectorCraneStickWeb",
-    "CollectorCraneElbowGuard", "CollectorCraneElbowShaft",
-    "CollectorCraneElbowWasher", "CollectorCraneLiftCylinder",
-    "CollectorCraneLiftPiston", "CollectorCraneLiftSeal",
-    "CollectorCraneStickCylinder", "CollectorCraneStickPiston",
-    "CollectorCranePressureHose", "CollectorCraneStickHose",
-    "CollectorCraneSheave", "CollectorCraneSheaveAxle",
-    "CollectorCraneSheaveFork", "CollectorCraneSheaveGuard",
+    "CollectorCraneTurntableSkirt", "CollectorCranePrimaryCasting",
+    "CollectorCraneSecondaryCasting", "FreshCollectorMotorGlow",
 ]
 const TICK_SECONDS: float = 1.0 / 30.0
 
@@ -94,7 +79,7 @@ func material_support_world() -> Vector3:
     var supports := {"SMELTER":Vector3(-1.12,0.75,0.69),
         "RECYCLER":Vector3(1.12,1.57,0.22),
         "LABO":Vector3(-2.30,0.0,1.45),
-        "STORAGE":Vector3(-1.20,2.55,1.02)}
+        "STORAGE":Vector3(-1.20,2.42,1.02)}
     return _model.to_global(_at(supports[facility_key]))
 
 func material_rail_world_y() -> float:
@@ -275,8 +260,6 @@ func _lab_pose(feature: String, slot: int, rest: Transform3D, t: float,
         "LabArmWristShaft":
             return _lab_segment(Vector3(wrist.x, hand.y, wrist.z),
                 wrist, 0.15, 0.15)
-        "LabArmWristOffset":
-            return _lab_position(rest, hand + Vector3(0, 0, 0.17))
         "LabArmGripBody":
             return _lab_position(rest, hand)
         "LabArmGripJaw":
@@ -328,14 +311,14 @@ func _nexus_pose(feature: String, slot: int, rest: Transform3D, t: float,
             var center := Vector3(side * 1.99, 4.96, 0.04 + float(row) * 0.88)
             pose = _spin_about(rest, _at(center), _axis(Vector3.UP),
                 t * (5.0 + float(row) * 1.2) * side)
-        "NexusDishAzimuthBearing", "NexusDishYoke", "NexusDishHinge", "NexusDishReflector", "NexusDishFeedArm", "NexusDishFeed":
+        "NexusDishYoke", "NexusDishReflector":
             var pivot: Vector3 = _at(Vector3(0, 5.90, 0.32))
             # Elevation applies to dish and its focal feed only. The yoke
             # rotates around the vertical bearing but never pitches.
-            if feature in ["NexusDishReflector", "NexusDishFeedArm", "NexusDishFeed"]:
+            if feature == "NexusDishReflector":
                 pose = _spin_about(pose, pivot, _axis(Vector3.RIGHT), -scan.y)
             pose = _spin_about(pose, pivot, _axis(Vector3.UP), scan.x)
-        "NexusAntennaYagiBoom", "NexusAntennaYagiElement":
+        "NexusAntennaYagiBoom":
             var angle: float = 0.52 * sin(t * 0.30 + 1.2)
             pose = _spin_about(rest, _at(Vector3(0.62, 5.68, -1.58)),
                 _axis(Vector3.UP), angle)
@@ -483,8 +466,7 @@ func sample_at(seconds: float) -> void:
                                 pose.basis = pose.basis.scaled_local(
                                     Vector3.ONE * 0.0001)
                     elif feature in ["FreshCollectorSuspendedCable",
-                            "FreshCollectorClawHead",
-                            "FreshCollectorJawHinge", "FreshCollectorOpenGrip"]:
+                            "FreshCollectorClawHead", "FreshCollectorOpenGrip"]:
                         # Hook, jaws and payload inherit the boom's real yaw.
                         pose = _spin_about(rest, crane_center,
                             _axis(Vector3.UP), crane_slew)
@@ -542,11 +524,13 @@ func sample_at(seconds: float) -> void:
                             pose.basis = rest.basis.scaled_local(Vector3.ONE * 0.0001)
                 "RECYCLER":
                     var t: float = minf(time, 6.399)
-                    if feature in ["FreshRecyclerRoller", "FreshRecyclerTooth"]:
+                    if feature == "FreshRecyclerRoller":
                         var local: Vector3 = Basis(Vector3.UP, -_body_yaw) * rest.origin / _model_scale
                         var side: float = 1.0 if local.z > 0.22 else -1.0
                         var center: Vector3 = _at(Vector3(0.0, 1.37, 0.22 + side * 0.39))
-                        pose = _spin_about(rest, center, _axis(Vector3.RIGHT), t * 2.0 * side)
+                        # Both shafts pull inward and DOWN: hooks bite the
+                        # salvage instead of lifting it out of the mouth.
+                        pose = _spin_about(rest, center, _axis(Vector3.RIGHT), -t * 2.0 * side)
                     elif feature == "RecyclerRecoveredPart":
                         var slide: float = smoothstep(2.6+i*0.4, 4.6+i*0.4, t)
                         pose.origin += _at(Vector3(0, -0.25*slide, 0.76*slide))
@@ -554,8 +538,9 @@ func sample_at(seconds: float) -> void:
                             pose.basis = rest.basis.scaled_local(Vector3.ONE * 0.0001)
                 "GENERATOR":
                     if feature == "FreshGeneratorRotorBlade":
-                        pose = _spin_about(rest, _at(Vector3(-0.27, 1.43, 1.16)),
-                            _axis(Vector3.BACK), time * 2.4)
+                        # The machine is a lying cylinder: spin on its axle.
+                        pose = _spin_about(rest, _at(Vector3(-0.27, 1.43, 0.29)),
+                            _axis(Vector3.RIGHT), time * 2.4)
                     elif feature == "FreshGeneratorMeterRow":
                         var level: float = 0.42 + 0.58*(0.5+0.5*sin(time*1.6+float(i)*0.9))
                         pose.basis = rest.basis.scaled_local(Vector3(level, 1, 1))
@@ -567,7 +552,7 @@ func sample_at(seconds: float) -> void:
                     var inward: float = smoothstep(2.8, 3.8, t) * (1.0-smoothstep(4.1,5.1,t))
                     if feature == "FreshStorageLoadingLift":
                         pose.origin += _at(Vector3(0, 0.57*lift, 0))
-                    elif feature in ["StorageStoredCase", "StorageStoredLock"]:
+                    elif feature == "StorageStoredCase":
                         # Previous buffered case transfers into the rear stock
                         # chamber before the next case is delivered to this bay.
                         if t < 0.6 and _material_has_completed:
@@ -584,7 +569,7 @@ func sample_at(seconds: float) -> void:
                     if feature == "FreshBuildModuleLock":
                         pose.origin += _at(Vector3(0, 0.20*(1.0-smoothstep(1.0,3.1,phase)),0))
                     else:
-                        pose = _spin_about(rest, _at(Vector3(0.74,1.53,0.78)),
+                        pose = _spin_about(rest, _at(Vector3(0.74,1.41,0.78)),
                             _axis(Vector3.BACK), 0.24*press)
             # While the hoist is delivering, show material only after it
             # reaches the mouth. Keep the side charge gate open until fed.

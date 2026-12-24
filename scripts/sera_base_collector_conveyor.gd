@@ -153,90 +153,17 @@ static func scrap_rock_at(phase: float) -> float:
 
 
 static func build(g: Variant) -> void:
-    var span: float = BELT_PICKUP_X - BELT_START_X
-    var mid_x: float = (BELT_START_X + BELT_PICKUP_X) * 0.5
-    # A broad reinforced frame, physically sloped rollers, non-glowing
-    # rubber track and side guides, all in the same machine yaw as the crane.
-    g.poly("FreshCollectorConveyorTray", "tray",
-        Vector3(mid_x, 0.71, BELT_Z),
-        Vector3(span + 0.18, 0.21, 1.94), "slate")
-    g.box("FreshCollectorConveyorBelt",
-        Vector3(mid_x, 0.84, BELT_Z),
-        Vector3(span, 0.07, 1.68), "rubber")
-    for side in [-1.0, 1.0]:
-        var rail_z: float = BELT_Z + side * 0.92
-        g.poly("FreshCollectorConveyorRail", "cargo_case",
-            Vector3(mid_x, 0.95, rail_z),
-            Vector3(span + 0.16, 0.31, 0.14), "armor_light")
-        g.box("FreshCollectorConveyorSafetyStripe",
-            Vector3(mid_x, 1.105, rail_z),
-            Vector3(span + 0.12, 0.055, 0.11), "gold")
-        for i in range(3):
-            var x: float = -5.28 + float(i) * 1.63
-            g.poly("FreshCollectorConveyorSupportFoot", "cargo_case",
-                Vector3(x, 0.35, rail_z),
-                Vector3(0.22, 0.68, 0.24), "dark")
-            g.rod("FreshCollectorConveyorCrossBrace",
-                Vector3(x - 0.28, 0.21, rail_z),
-                Vector3(x + 0.19, 0.72, rail_z),
-                0.08, "edge")
-    for i in range(7):
-        var x: float = BELT_START_X + 0.22 + float(i) * (span - 0.44) / 6.0
-        g.poly_tilt("FreshCollectorConveyorRoller", "drum",
-            Vector3(x, 0.72, BELT_Z),
-            Vector3(0.20, 1.78, 0.20), "edge",
-            Vector3(PI * 0.5, 0.0, 0.0))
-        for side in [-1.0, 1.0]:
-            g.poly("FreshCollectorConveyorAxleCap", "gear",
-                Vector3(x, 0.72, BELT_Z + side * 0.90),
-                Vector3(0.16, 0.075, 0.16), "gold")
-    # The motor and guarded transfer gate sit at the actual pickup end.
-    g.poly("FreshCollectorBeltDrive", "cargo_case",
-        Vector3(BELT_PICKUP_X - 0.13, 0.62, BELT_Z - 1.00),
-        Vector3(0.62, 0.53, 0.54), "slate")
-    g.poly("FreshCollectorBeltSprocket", "gear",
-        Vector3(BELT_PICKUP_X - 0.12, 0.73, BELT_Z - 1.31),
-        Vector3(0.32, 0.14, 0.32), "gold")
-    # Two side-only terminal guides leave the moving scrap and claw fully
-    # visible; there is no solid full-width block over the pickup parcel.
-    for side in [-1.0, 1.0]:
-        g.poly("FreshCollectorPickupSideGuide", "gusset",
-            Vector3(BELT_PICKUP_X - 0.05, 1.06,
-                BELT_Z + side * 0.80),
-            Vector3(0.28, 0.29, 0.15), "caution")
-    g.box("FreshCollectorPickupUnderstop",
-        Vector3(BELT_PICKUP_X + 0.11, 0.72, BELT_Z),
-        Vector3(0.12, 0.11, 1.60), "edge")
-    # The pickup has its own raised steel loading plate, 0.14m above the
-    # belt. A gently pitched metal lip lets the scrap actually ride up.
-    g.poly_tilt("FreshCollectorPickupRamp", "cargo_case",
-        Vector3(BELT_PICKUP_X - 0.20, 0.94, BELT_Z),
-        Vector3(0.36, 0.065, 1.22), "edge",
-        Vector3(0.0, 0.0, 0.25))
-    g.poly("FreshCollectorPickupPlate", "cargo_case",
-        Vector3(BELT_PICKUP_X + 0.12, 0.93, BELT_Z),
-        Vector3(0.50, 0.18, 1.26), "slate")
-    for side in [-1.0, 1.0]:
-        g.box("FreshCollectorPickupPlateSideLip",
-            Vector3(BELT_PICKUP_X + 0.11, 1.06,
-                BELT_Z + side * 0.61),
-            Vector3(0.43, 0.08, 0.055), "armor_light")
-
+    # Frame, belt, side rails, drive drum and pickup plate are one casting.
+    # Belt level, ramp and plate height match scrap_offset_at() above.
+    g.solid("FreshCollectorConveyorTray", "rf_col_conveyor")
     # Moving transverse tread bars communicate a continuous physical belt
     # without animating the entire static conveyor or creating many nodes.
+    var span: float = BELT_PICKUP_X - BELT_START_X
     for i in range(14):
         var x: float = BELT_START_X + 0.16 + float(i) * (span - 0.32) / 14.0
-        g.box("FreshCollectorConveyorFlight",
-            Vector3(x, 0.90, BELT_Z),
+        g.box("FreshCollectorConveyorFlight", Vector3(x, 0.90, BELT_Z),
             Vector3(0.085, 0.045, 1.52), "slate")
-
     # This ONE salvage parcel rides the belt, rocks on the raised plate,
     # stays visible while lifted by the claw, and falls into the hopper.
-    g.poly_tilt("FreshCollectorPickupScrap", "cargo_case",
-        Vector3(BELT_START_X, SCRAP_BELT_Y, BELT_Z),
-        Vector3(0.46, 0.25, 0.41), "rust",
-        Vector3(0.16, 0.22, 0.10))
-    g.poly("FreshCollectorPickupScrap", "gear",
-        Vector3(BELT_START_X - 0.07, SCRAP_BELT_Y + 0.14,
-            BELT_Z + 0.05),
-        Vector3(0.24, 0.14, 0.24), "edge")
+    g.solid("FreshCollectorPickupScrap", "rf_col_parcel",
+        Vector3(BELT_START_X, SCRAP_BELT_Y, BELT_Z))

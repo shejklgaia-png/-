@@ -3,6 +3,7 @@ extends Node3D
 ## CPU chimney plumes are GL Compatibility safe; all light shafts are unshaded
 ## additive quads. Main solid MultiMesh and archived NEXUS remain untouched.
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
+const BaseRefined = preload("res://scripts/sera_base_refined_meshes.gd")
 const PORTALS: Dictionary = {
     "NEXUS": {"at": Vector3(0, 1.64, 2.95), "size": Vector2(2.10, 2.25),
         "color": Color("#c9eaff")},
@@ -203,6 +204,7 @@ var _beacon_random := RandomNumberGenerator.new()
 # Non-emissive fixture paints are immutable and can be reused across boxes.
 # Emissive materials stay unique: the beacon and generator alter them later.
 var _fixture_paint_cache: Dictionary = {}
+static var _lamp_paint: StandardMaterial3D
 
 func setup(model: Node3D, key: String) -> void:
     name = "BaseFacilityVFX"
@@ -565,22 +567,26 @@ func _work_lamp(label: String, at: Vector3, target: Vector3,
     lamp.position = at
     add_child(lamp)
     lamp.look_at(to_global(target), Vector3.UP)
-    _box(lamp, "SwivelSearchlightHousing",
-        Vector3(0.0, 0.0, dimensions.z * 0.07), dimensions,
-        Color("#344753"))
+    # Hood, cooling ribs and pivot yoke are one casting.
+    var body := MeshInstance3D.new()
+    body.name = "SwivelSearchlightHousing"
+    body.set_meta("FX_NO_OUTLINE", true)
+    body.mesh = BaseRefined.make("rf_yd_lamp")
+    body.scale = dimensions
+    body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    if _lamp_paint == null:
+        _lamp_paint = StandardMaterial3D.new()
+        _lamp_paint.albedo_color = BaseRefined.paint_tint()
+        _lamp_paint.vertex_color_use_as_albedo = true
+        _lamp_paint.metallic = 0.28
+        _lamp_paint.roughness = 0.78
+    body.material_override = _lamp_paint
+    lamp.add_child(body)
     var lip_depth: float = -dimensions.z * 0.51
-    _box(lamp, "BeveledSteelLampLip",
-        Vector3(0.0, dimensions.y * 0.42, lip_depth),
-        Vector3(dimensions.x * 0.96, dimensions.y * 0.14, 0.065),
-        Color("#566d7b"))
     _box(lamp, "AimedSearchlightLens",
         Vector3(0.0, 0.0, lip_depth - 0.031),
         Vector3(dimensions.x * 0.78, dimensions.y * 0.66, 0.026),
         tint, true)
-    _box(lamp, "SearchlightPivotBracket",
-        Vector3(0.0, dimensions.y * 0.81, dimensions.z * 0.15),
-        Vector3(dimensions.x * 0.22, dimensions.y * 0.67,
-            dimensions.z * 0.29), Color("#546676"))
     return lamp
 
 
@@ -755,14 +761,14 @@ func _generator_vent_slit(label: String, at: Vector3, size: Vector3,
 
 # The earlier sub-0.05m 3D emissive filaments became nearly invisible
 # after BASE zoom and screen downsampling. Overlay their actual physical
-# openings with ten larger, thin, depth-tested emissive faces. All quads
+# openings with nine larger, thin, depth-tested emissive faces. All quads
 # share ONE MultiMesh draw and do not contribute to outlines or shadows.
 func _generator_visible_gap_leaks() -> void:
     if _generator_gap_leak_shader == null:
         _generator_gap_leak_shader = Shader.new()
         _generator_gap_leak_shader.code = GENERATOR_GAP_LEAK_SHADER
 
-    # Immutable across rebuilds: one material for all ten batched faces.
+    # Immutable across rebuilds: one material for all nine batched faces.
     if _generator_gap_leak_material == null:
         _generator_gap_leak_material = ShaderMaterial.new()
         _generator_gap_leak_material.shader = _generator_gap_leak_shader
@@ -774,24 +780,22 @@ func _generator_visible_gap_leaks() -> void:
     var instances := MultiMesh.new()
     instances.transform_format = MultiMesh.TRANSFORM_3D
     instances.mesh = unit_quad
-    instances.instance_count = 10
+    instances.instance_count = 9
 
-    # Four open channels between five rotor louvers. These faces sit just
-    # in front of the 1.144m grille depth but remain between the metal
-    # bars, so the dark divisions stay legible in the overview.
-    for i in range(4):
+    # Three slots of the low terminal housing (front face z = 1.14).
+    for i in range(3):
         instances.set_instance_transform(i, Transform3D(
-            Basis().scaled(Vector3(1.44, 0.081, 1.0)),
-            Vector3(-0.27, 1.22 + float(i) * 0.14, 1.153)))
+            Basis().scaled(Vector3(1.44, 0.048, 1.0)),
+            Vector3(-0.27, 0.68 + float(i) * 0.105, 1.150)))
         _queue_soft_halo(
-            Vector3(-0.27, 1.22 + float(i) * 0.14, 1.162),
-            Vector2(1.62, 0.23), Color("#a1eaff"), 0.12)
+            Vector3(-0.27, 0.68 + float(i) * 0.105, 1.160),
+            Vector2(1.62, 0.17), Color("#a1eaff"), 0.10)
 
     # Four front-facing, boxed cabinet vents. Their VFX steel lips end at
     # z=0.58; moving the narrow luminous core to z=0.586 prevents the
     # original light from being lost behind the geometry at oblique angles.
     for i in range(4):
-        instances.set_instance_transform(4 + i, Transform3D(
+        instances.set_instance_transform(3 + i, Transform3D(
             Basis().scaled(Vector3(0.41, 0.063, 1.0)),
             Vector3(1.22, 1.70 + float(i) * 0.125, 0.586)))
         _queue_soft_halo(
@@ -800,7 +804,7 @@ func _generator_visible_gap_leaks() -> void:
 
     # Cooling fins have two actual open 0.07m gaps, visible above the rotor.
     for i in range(2):
-        instances.set_instance_transform(8 + i, Transform3D(
+        instances.set_instance_transform(7 + i, Transform3D(
             Basis().scaled(Vector3(0.56, 0.076, 1.0)),
             Vector3(-1.20, 2.98 + float(i) * 0.16, -0.225)))
         _queue_soft_halo(
@@ -972,16 +976,14 @@ func _add_practical_lighting(key: String) -> void:
                 Vector3(0.0, 0.35, 1.12), Vector2(1.75, 1.05),
                 Color("#ffca8c"), 0.33)
         "GENERATOR":
-            # Exposed turbine has one elevated service lamp aimed directly
-            # at its rotor; blue cabinet gaps are independent emissive slots.
+            # The open rotor has one elevated service lamp. Blue light is only
+            # a leak: three slots in the low terminal housing (y 0.68 +
+            # 0.105 i), four cabinet vents and two cooler gaps.
             _directed_searchlight("RotorServiceSearchlight",
                 Vector3(-1.10, 3.19, -0.22),
                 Vector3(-0.27, 1.43, 1.19),
                 Vector3(0.42, 0.20, 0.34), Color("#a9e7ff"),
                 1.65, 3.70, 37.0, 0.91, 0.22)
-            _make_surface("RotorRearBlueGlow",
-                Vector3(-0.27, 1.43, 1.085), Vector2(1.56, 0.74),
-                Vector3.ZERO, POOL_SHADER, Color(0.60, 0.91, 1.0, 0.96))
             for row in range(4):
                 _generator_vent_slit("PowerCabinetWallSlit",
                     Vector3(1.22, 1.70 + row * 0.125, 0.505),
@@ -990,8 +992,8 @@ func _add_practical_lighting(key: String) -> void:
                 Vector3(1.22, 1.89, 0.511), Vector2(0.54, 0.66),
                 Vector3.ZERO, POOL_SHADER, Color(0.53, 0.88, 1.0, 0.41))
             _generator_visible_gap_leaks()
-            _queue_soft_halo(Vector3(-0.27, 1.45, 1.185),
-                Vector2(1.93, 1.35), Color("#8fdcff"), 0.09)
+            _queue_soft_halo(Vector3(-0.27, 0.78, 1.185),
+                Vector2(1.93, 0.62), Color("#8fdcff"), 0.09)
             _queue_soft_halo(Vector3(1.22, 1.89, 0.618),
                 Vector2(0.74, 0.87), Color("#b2edff"), 0.08)
         "STORAGE":

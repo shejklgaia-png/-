@@ -9,6 +9,8 @@ const UPPER: float = 0.88
 const FORE: float = 0.86
 const TOOL: float = 0.22
 const GROUPS := ["Yaw","Shoulder","Upper","Elbow","Fore","Wrist","Tool"]
+# Each joint barrel is part of the link casting that starts at that joint.
+const PARTS := ["Yaw","Upper","Fore","Tool"]
 
 static func feature(index: int, group: String) -> String:
     return "LabPrint%d_%s" % [index,group]
@@ -16,49 +18,18 @@ static func feature(index: int, group: String) -> String:
 static func features() -> Array:
     var result: Array = []
     for i in range(3):
-        for group in GROUPS:
+        for group in PARTS:
             result.append(feature(i,group))
     return result
-
-static func _joint(g: Variant, index: int, group: String, radius: float, width: float) -> void:
-    var at: Vector3 = MOUNTS[index]
-    var f: String = feature(index,group)
-    g.poly_tilt(f,"drum",at,Vector3(radius*2.0,width,radius*2.0),"slate",Vector3(0,0,PI*0.5))
-    for side in [-1.0,1.0]:
-        g.poly_tilt(f,"octagonal_slew",at+Vector3(float(side)*(width*0.5+0.018),0,0),Vector3(radius*1.55,0.044,radius*1.55),"armor_light",Vector3(0,0,PI*0.5))
-        g.poly_tilt(f,"drum",at+Vector3(float(side)*(width*0.5+0.043),0,0),Vector3(radius*0.68,0.032,radius*0.68),"gold",Vector3(0,0,PI*0.5))
-
-static func _link(g: Variant, index: int, group: String, length: float, width: float) -> void:
-    var at: Vector3 = MOUNTS[index]
-    var f: String = feature(index,group)
-    g.poly(f,"bevel",at+Vector3(0,length*0.5,0),Vector3(width,length-0.10,width*0.74),"armor")
-    for side in [-1.0,1.0]:
-        g.box(f,at+Vector3(float(side)*width*0.49,length*0.5,0),Vector3(0.032,length-0.16,width*0.60),"slate")
-        g.rod(f,at+Vector3(float(side)*width*0.39,0.09,-width*0.42),at+Vector3(float(side)*width*0.39,length-0.09,-width*0.42),0.036,"edge")
-    g.box(f,at+Vector3(0,length*0.5,width*0.39),Vector3(width*0.36,length*0.42,0.020),"lab_cyan")
 
 static func build(g: Variant) -> void:
     for i in range(3):
         var at: Vector3 = MOUNTS[i]
-        g.poly("LabPrintMount","bevel",at+Vector3(0,0.66,0),Vector3(0.46,0.14,0.46),"slate")
-        g.poly("LabPrintBearing","drum",at+Vector3(0,0.79,0),Vector3(0.40,0.12,0.40),"edge")
-        g.poly("LabPrintPedestal","octagonal_slew",at+Vector3(0,0.94,0),Vector3(0.34,0.20,0.34),"armor")
-        for x in [-0.17,0.17]:
-            for z in [-0.17,0.17]:
-                g.poly("LabPrintMountBolt","drum",at+Vector3(x,0.745,z),Vector3(0.045,0.035,0.045),"gold")
-        g.poly(feature(i,"Yaw"),"bevel",at+Vector3(0,-0.09,0),Vector3(0.26,0.22,0.26),"slate")
-        _joint(g,i,"Shoulder",0.155,0.25)
-        _link(g,i,"Upper",UPPER,0.22)
-        _joint(g,i,"Elbow",0.13,0.22)
-        _link(g,i,"Fore",FORE,0.17)
-        _joint(g,i,"Wrist",0.085,0.15)
-        var f: String = feature(i,"Tool")
-        g.poly(f,"bevel",at+Vector3(0,0.055,0),Vector3(0.17,0.11,0.17),"slate")
-        g.poly(f,"octagonal_slew",at+Vector3(0,0.13,0),Vector3(0.15,0.07,0.15),"gold")
-        g.poly(f,"drum",at+Vector3(0,0.185,0),Vector3(0.07,0.045,0.07),"edge")
-        g.poly(f,"drum",at+Vector3(0,0.215,0),Vector3(0.042,0.01,0.042),"lab_cyan")
-        g.poly(f,"bevel",at+Vector3(0.10,0.075,0),Vector3(0.055,0.08,0.075),"gold")
-        g.box(f,at+Vector3(0.132,0.075,0),Vector3(0.012,0.045,0.037),"lab_cyan")
+        g.solid("LabPrintMount","rf_print_mount",at)
+        g.solid(feature(i,"Yaw"),"rf_print_turret",at)
+        g.solid(feature(i,"Upper"),"rf_print_upper",at)
+        g.solid(feature(i,"Fore"),"rf_print_fore",at)
+        g.solid(feature(i,"Tool"),"rf_print_tool",at)
 
 static func _frame(a: Vector3,b: Vector3,hinge: Vector3) -> Transform3D:
     var y: Vector3 = (b-a).normalized()

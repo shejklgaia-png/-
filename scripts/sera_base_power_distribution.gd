@@ -8,6 +8,7 @@ extends RefCounted
 const BaseClutter = preload("res://scripts/sera_base_clutter.gd")
 const PowerBoard = preload("res://scripts/sera_base_power_board.gd")
 const BaseArchitecture = preload("res://scripts/sera_base_architecture.gd")
+const BaseRefined = preload("res://scripts/sera_base_refined_meshes.gd")
 const CrossingRamps = preload("res://scripts/sera_base_cable_crossing_ramps.gd")
 const FixedLayout = preload("res://scripts/sera_base_authored_layout.gd")
 
@@ -393,26 +394,9 @@ static func _device_port(items: Dictionary, color: String,
 static func _make_substation(items: Dictionary, world_at: Vector3,
         yaw: float, index: int) -> Dictionary:
     var turn := Basis(Vector3.UP, yaw)
-    _device_port(items, "rubber", world_at, turn,
-        Vector3(0.0, 0.045, 0.0), Vector3(1.16, 0.11, 0.96))
-    _device_port(items, "metal", world_at, turn,
-        Vector3(0.0, 0.48, 0.0), Vector3(0.91, 0.72, 0.72))
-    _device_port(items, "rim", world_at, turn,
-        Vector3(0.0, 0.89, 0.0), Vector3(1.04, 0.12, 0.82))
-    _device_port(items, "rim", world_at, turn,
-        Vector3(0.0, 0.18, 0.39), Vector3(0.94, 0.10, 0.10))
-    for i in range(3):
-        _device_port(items, "vent", world_at, turn,
-            Vector3(-0.26 + float(i) * 0.26, 0.58, 0.375),
-            Vector3(0.105, 0.28, 0.044))
-    for sign in [-1.0, 1.0]:
-        _device_port(items, "rim", world_at, turn,
-            Vector3(sign * 0.47, 0.54, 0.075),
-            Vector3(0.075, 0.35, 0.52))
+    _device_port(items, "substation", world_at, turn, Vector3.ZERO, Vector3.ONE)
     _device_port(items, "light", world_at, turn,
-        Vector3(0.0, 0.78, 0.392), Vector3(0.24, 0.075, 0.031))
-    _device_port(items, "light", world_at, turn,
-        Vector3(0.0, 0.91, 0.0), Vector3(0.32, 0.022, 0.40))
+        Vector3(0.0, 0.68, 0.322), Vector3(0.36, 0.075, 0.031))
     # The two real cable sockets point toward the power terminal and site.
     _device_port(items, "socket", world_at, turn,
         Vector3(-0.36, 0.40, 0.405), Vector3(0.20, 0.19, 0.11))
@@ -491,8 +475,8 @@ static func _facility_socket(items: Dictionary, key: String,
         chosen_world = world_at
         chosen_gate = gate
         break
-    _device_port(items, "socket", chosen_world, panel_basis,
-        Vector3.ZERO, Vector3(0.29, 0.28, 0.18))
+    _device_port(items, "inlet", chosen_world, panel_basis,
+        Vector3.ZERO, Vector3.ONE)
     _device_port(items, "light", chosen_world, panel_basis,
         Vector3(0.0, 0.085, 0.096), Vector3(0.16, 0.055, 0.023))
     return {
@@ -521,8 +505,11 @@ static func _build_devices(parent: Node3D, items: Dictionary) -> void:
         "rim": Color("#758592"),
         "vent": Color("#263743"),
         "socket": Color("#3d6071"),
-        "light": Color("#a7eaff")
+        "light": Color("#a7eaff"),
+        "substation": BaseRefined.paint_tint(),
+        "inlet": BaseRefined.paint_tint()
     }
+    var castings: Dictionary = {"substation": "rf_pw_substation", "inlet": "rf_pw_socket"}
     var shell := preload("res://scripts/sera_base_polygon_meshes.gd").box_faces("shell")
     var grille := preload("res://scripts/sera_base_polygon_meshes.gd").box_faces("face")
     # Each opaque device and plug uses the SAME RGB-ID role 3 as all other
@@ -533,13 +520,18 @@ static func _build_devices(parent: Node3D, items: Dictionary) -> void:
             continue
         var multi := MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = grille if palette == "vent" else shell
+        var painted: bool = castings.has(palette)
+        multi.mesh = BaseRefined.make(castings[palette]) if painted else (
+            grille if palette == "vent" else shell)
+        multi.use_colors = painted
         multi.instance_count = transforms.size()
         var low := Vector3(10000.0, 10000.0, 10000.0)
         var high := Vector3(-10000.0, -10000.0, -10000.0)
         for i in range(transforms.size()):
             var pose: Transform3D = transforms[i]
             multi.set_instance_transform(i, pose)
+            if painted:
+                multi.set_instance_color(i, Color.WHITE)
             low = low.min(pose.origin - Vector3(1.2, 1.2, 1.2))
             high = high.max(pose.origin + Vector3(1.2, 1.2, 1.2))
         multi.custom_aabb = AABB(low, high - low)
@@ -548,6 +540,8 @@ static func _build_devices(parent: Node3D, items: Dictionary) -> void:
         draw.multimesh = multi
         draw.material_override = _material(
             colors[palette], palette == "light")
+        if painted:
+            (draw.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
         draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         draw.set_meta("sera_outline_role", "clutter")
         # Native StandardMaterial3D is needed for the shared visible-ID
@@ -1068,7 +1062,8 @@ static func build(parent: Node3D, nexus_origin: Vector3,
     parent.add_child(network)
     var items: Dictionary = {
         "rubber": [], "metal": [], "rim": [],
-        "vent": [], "socket": [], "light": []}
+        "vent": [], "socket": [], "light": [],
+        "substation": [], "inlet": []}
     var wires: Dictionary = _wire_data()
     var all_sites: Array[Dictionary] = [{
         "id": "NEXUS", "at": nexus_origin}]
@@ -1176,7 +1171,8 @@ static func build_budgeted(parent: Node3D, nexus_origin: Vector3,
     parent.add_child(network)
     var items: Dictionary = {
         "rubber": [], "metal": [], "rim": [],
-        "vent": [], "socket": [], "light": []}
+        "vent": [], "socket": [], "light": [],
+        "substation": [], "inlet": []}
     var wires: Dictionary = _wire_data()
     var all_sites: Array[Dictionary] = [{
         "id": "NEXUS", "at": nexus_origin}]

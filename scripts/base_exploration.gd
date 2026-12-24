@@ -354,6 +354,20 @@ func _setup_world() -> void:
 func _vec(values: Array) -> Vector3:
     return Vector3(float(values[0]), float(values[1]), float(values[2]))
 
+# Yard repair shelter at the left frame edge. It stands where the NEXUS
+# ceiling armature used to lie on the deck; that module stays in NEXUS.
+func _add_repair_shelter(at: Vector3, yaw: float) -> void:
+    var host := Node3D.new()
+    host.name = "RepairShelter"
+    host.set_meta("sera_outline_role", "clutter")
+    add_child(host)
+    var g := BaseArchitecture.Batch.new(host)
+    g.outdoor = true
+    g.solid("RepairShelter", "rf_yd_shelter", at, yaw)
+    g.box("RepairShelterLamp", at + Basis(Vector3.UP, yaw) * Vector3(-0.50, 1.94, 0.80),
+        Vector3(1.30, 0.07, 0.10), "amber_light", yaw)
+    g.flush()
+
 func _add_module(name: String, at: Vector3, yaw: float = 0.0,
         factor: float = 1.0, height_factor: float = 1.0) -> void:
     if not Modules.MODULES.has(name):
@@ -419,7 +433,7 @@ func _build_hangar() -> void:
     # Keep legacy decorative models away from interactive equipment footprints.
     # Decorative Blockbench props occupy the frame edges, never machinery
     # foundations or raw touch pick volumes in the orthographic composition.
-    _add_module("maintenance_canopy", Vector3(-20.2, 0.0, -13.6), deg_to_rad(19.0), 0.62)
+    _add_repair_shelter(Vector3(-19.35, -0.03, -11.14), deg_to_rad(19.0))
     _add_module("data_bank", Vector3(22.0, 0.0, -9.0), deg_to_rad(24.0), 0.52)
     var cube := BoxMesh.new()
     cube.size = Vector3.ONE
@@ -849,6 +863,11 @@ func _name_project_box(bounds: AABB, pose: Transform3D, points: Array[Vector2]) 
         if not cam.is_position_behind(vertex):
             points.append(cam.unproject_position(vertex))
 
+# Merged castings carry the boxes of their occupied cells.
+func _name_project_mesh(mesh: Mesh, pose: Transform3D, points: Array[Vector2]) -> void:
+    for box in mesh.get_meta("rf_boxes", [mesh.get_aabb()]):
+        _name_project_box(box, pose, points)
+
 func _facility_projected_points(root_node: Node3D, key: String,
         include_motion_envelope: bool) -> Array[Vector2]:
     var points: Array[Vector2] = []
@@ -863,12 +882,11 @@ func _facility_projected_points(root_node: Node3D, key: String,
                 var multi: MultiMesh = draw.multimesh
                 if multi == null or multi.mesh == null or not draw.visible:
                     continue
-                var bounds: AABB = multi.mesh.get_aabb()
                 for i in range(multi.instance_count):
                     if multi.use_custom_data and draw.has_meta("sera_outline_instanced_roles"):
                         if absf(multi.get_instance_custom_data(i).r - 0.375) < 0.04:
                             continue
-                    _name_project_box(bounds,
+                    _name_project_mesh(multi.mesh,
                         draw.global_transform * multi.get_instance_transform(i), points)
                 # LABO's authored culling envelope contains the moving SCARA arm
                 # and transferred payload even at their extreme positions.
@@ -877,7 +895,7 @@ func _facility_projected_points(root_node: Node3D, key: String,
             elif child is MeshInstance3D:
                 var solid := child as MeshInstance3D
                 if solid.visible and solid.mesh != null:
-                    _name_project_box(solid.mesh.get_aabb(), solid.global_transform, points)
+                    _name_project_mesh(solid.mesh, solid.global_transform, points)
     var foundation := root_node.get_node_or_null("Foundation") as MeshInstance3D
     if foundation != null and foundation.mesh != null:
         _name_project_box(foundation.mesh.get_aabb(), foundation.global_transform, points)
