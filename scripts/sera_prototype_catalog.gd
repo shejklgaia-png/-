@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WL01", "WL02", "WL03", "WL04"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WL01", "WL02", "WL03", "WL04"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -91,6 +91,9 @@ const PROTOTYPES = {
     "WR06": {"name": "断鋼", "slot": "weapon_r",
         "rig_set": "DKO", "source_model": "models/modular/DKO_Blade.glb",
         "description": "黒い大板を分割装甲の峰で支え、金の留め板と鋲で締めた幅広の片手剣。基礎性能は標準型と共通。"},
+    "WR07": {"name": "裂鋼", "slot": "weapon_r",
+        "rig_set": "RKO", "source_model": "models/modular/RKO_Blade.glb",
+        "description": "断鋼の柄と峰を使い、先へ広がる刃を丸く反り上げたマチェット型の片手剣。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -366,7 +369,7 @@ const PART_LABELS := {
 }
 const WEAPON_CLASSES := {
     "WR01": "ブレード", "WR02": "ブレード", "WR03": "刀", "WR04": "ソード",
-    "WR05": "大剣", "WR06": "ブレード", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド"
+    "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド"
 }
 
 static func equipment_lines(id: String) -> String:

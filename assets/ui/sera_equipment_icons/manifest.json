@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 78,
+  "count": 79,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -2121,6 +2121,27 @@
         }
       },
       "png_sha256": "111f13ef808f48e68c4680cbd5cf50ccef69d3a993897ef0d34fb5986e607b87"
+    },
+    "WR07": {
+      "name": "裂鋼",
+      "slot": "weapon_r",
+      "rig_set": "RKO",
+      "source_model": "models/modular/RKO_Blade.glb",
+      "source_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
+      "capture": "RKO blade game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR07.png",
+          "size": 82,
+          "png_sha256": "3658aa4aabe98f9bd2f2465cdaa5473910322181caa978d4537ac8eb350a5b87"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR07.png",
+          "size": 96,
+          "png_sha256": "4eb2dc18d4add63f4792e265d7ba6dc52ee6ba1cbcdc5a6db599ede87df12d73"
+        }
+      },
+      "png_sha256": "d89e303a4a8900cfdcaa3937caa9d8ee6fec1462916352fdff88f5c2922ce6e5"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

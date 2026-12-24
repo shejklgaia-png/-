@@ -36,7 +36,7 @@ func _fit_blade_to_modular_legs() -> void:
     var arms: String = sera_display_rig.call("get_equipment_selection", "arms")
     var legs: String = sera_display_rig.call("get_equipment_selection", "legs")
     var weapon: String = sera_display_rig.call("get_equipment_selection", "weapon_r")
-    if not ModularArmor.is_modular(arms) or not ModularArmor.is_modular(legs) or weapon not in ["A", "B", "AMB", "DKO"]:
+    if not ModularArmor.is_modular(arms) or not ModularArmor.is_modular(legs) or weapon not in ["A", "B", "AMB", "DKO", "RKO"]:
         return
     # The authored modular hip sits farther out than the Standard hip. Swing
     # the blade clear from the wrist so its grip and the shoulders
@@ -44,7 +44,7 @@ func _fit_blade_to_modular_legs() -> void:
     var hand: Node3D = nexus_arm_bones["Hand_R"]
     var frame := hand.get_parent_node_3d().global_basis.orthonormalized().inverse() \
         * sera_display_rig.global_basis.orthonormalized()
-    var yaw := -5.0 if weapon in ["AMB", "DKO"] else -15.0
+    var yaw := -5.0 if weapon in ["AMB", "DKO", "RKO"] else -15.0
     var correction := Quaternion(Vector3.BACK, deg_to_rad(10.0)) \
         * Quaternion(Vector3.UP, deg_to_rad(yaw))
     var local_correction := (frame * Basis(correction) * frame.inverse()).get_rotation_quaternion()
