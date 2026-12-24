@@ -1,0 +1,400 @@
+extends Node3D
+## Backpack mech (PAK R01) viewer. The machine, its materials and every clip come from the live
+## game rig (bake_game_rig.gd). Manual joints run the game's own sera_split_joints.gd,
+## so the double knees, double elbows and abdomen stages divide as in the game.
+## The game front is -Z; the whole machine is turned to face the viewer.
+const ViewEdges = preload("res://scripts/sera_view_edges.gd")
+const PreviewLighting = preload("res://scripts/sera_part_preview_lighting.gd")
+const SplitJoints = preload("res://scripts/sera_split_joints.gd")
+const SIDES := ["L", "R"]
+const LIMITS := {
+    "knee": Vector2(0, 120), "hip": Vector2(-20, 90), "elbow": Vector2(0, 125),
+    "arm": Vector2(0, 80), "bow": Vector2(-15, 45), "twist": Vector2(-30, 30),
+    "head": Vector2(-45, 45),
+}
+const ANKLE := Vector2(-45.0, 50.0)  ## degrees the sole can follow the floor before the foot meets the shin armour
+const ARM_DOWN := 62.0
+
+## What sera_split_joints.gd asks its owner for.
+class Wearer extends Node3D:
+    var bones := {}
+
+class Worn extends RefCounted:
+    func current_for(slot: String) -> String:
+        return "A" if slot.begins_with("weapon") else "PAK"
+
+var camera: Camera3D
+const WHOLE := Vector3(0, 1.0, 0)
+var focus := WHOLE
+var yaw := 0.0
+var pitch := 4.0
+var zoom := 1.0
+var pan := Vector2.ZERO
+var touches: Dictionary = {}
+var drag := false
+var model: Node3D
+var ink: Node3D
+var floor_grid: MeshInstance3D
+var player: AnimationPlayer
+var joints: Dictionary = {}
+var rest: Dictionary = {}
+var soles: Dictionary = {}
+var armor: Array[MeshInstance3D] = []
+var weapons: Array[Node3D] = []
+var split: SplitJoints
+var mix: Node3D
+var part := ""  ## one of the five equipment slots, or all of them
+var frame := 0.0
+var armed := true
+var solid := true
+var ghost := StandardMaterial3D.new()
+var angles := {"knee": 0.0, "hip": 0.0, "elbow": 0.0, "arm": 0.0, "bow": 0.0, "twist": 0.0, "head": 0.0}
+var clip := "nexus"
+var playing := true
+var manual := false
+var window: JavaScriptObject
+var callback: JavaScriptObject
+var report := 0.0
+
+func _ready() -> void:
+    PreviewLighting.install(self)
+    camera = Camera3D.new()
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.near = 0.01
+    camera.far = 40.0
+    add_child(camera)
+    camera.make_current()
+    ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ghost.albedo_color = Color(0.80, 0.90, 1.0, 0.13)
+    model = _stand("res://model.scn")
+    var wearer := Wearer.new()
+    add_child(wearer)
+    for node in model.find_children("*", "Node3D", true, false):
+        if node is MeshInstance3D:
+            if (str(node.name).ends_with("__Armor") or str(node.name).ends_with("__ArmorSub")):
+                armor.append(node)
+            continue
+        joints[str(node.name)] = node
+        rest[str(node.name)] = node.transform
+        if str(node.name) in ["Sword", "Shield"]:
+            weapons.append(node)
+        elif not str(node.name).begins_with("SPLIT_"):
+            wearer.bones[str(node.name)] = node
+    split = SplitJoints.new()
+    split.setup(wearer, Worn.new())
+    for side: String in SIDES:
+        var points := PackedVector3Array()
+        var foot: Node3D = joints["Foot_" + side]
+        for child in foot.get_children():
+            if child is MeshInstance3D and str(child.name).begins_with("PAK_"):
+                for point: Vector3 in child.mesh.get_faces():
+                    points.append(child.transform * point)
+        var low := INF
+        for point in points:
+            low = minf(low, point.y)
+        var kept := {}
+        for point in points:
+            if point.y < low + 0.09:
+                kept[point] = true
+        soles[side] = PackedVector3Array(kept.keys())
+    player = model.find_children("*", "AnimationPlayer", true, false)[0]
+    floor_grid = _grid()
+    add_child(floor_grid)
+    ink = ViewEdges.new()
+    add_child(ink)
+    _play(clip)
+    get_viewport().size_changed.connect(_view)
+    _view()
+    var asked := OS.get_cmdline_user_args()
+    if not asked.is_empty():
+        _still(asked)
+    if OS.has_feature("web"):
+        window = JavaScriptBridge.get_interface("window")
+        callback = JavaScriptBridge.create_callback(_command)
+        window.pakCommand = callback
+        window.pakReady()
+
+func _process(delta: float) -> void:
+    report += delta
+    if window != null and report >= 0.1:
+        report = 0.0
+        window.pakState(JSON.stringify({
+            "clip": clip, "mix": str(mix.name) if mix != null else "", "part": part, "playing": playing, "manual": manual,
+            "time": player.current_animation_position if not manual else 0.0,
+            "length": player.current_animation_length if not manual else 0.0,
+            "yaw": fposmod(yaw, 360.0), "fps": Engine.get_frames_per_second(),
+        }))
+
+func _play(wanted: String) -> void:
+    if not player.has_animation(wanted):
+        return
+    _show_mix("")
+    if manual:
+        split.restore()
+    manual = false
+    clip = wanted
+    player.play(wanted)
+    _view()
+    if not playing:
+        player.seek(0.0, true)
+        player.pause()
+
+func _command(args: Array) -> void:
+    if args.is_empty():
+        return
+    var value: Variant = args[1] if args.size() > 1 else null
+    match str(args[0]):
+        "clip":
+            _play(str(value))
+        "play":
+            playing = bool(value)
+            if manual:
+                _play(clip)
+            elif playing:
+                player.play(clip)
+            else:
+                player.pause()
+        "speed":
+            player.speed_scale = clampf(float(value), 0.1, 2.0)
+        "seek":
+            if not manual:
+                playing = false
+                player.pause()
+                player.seek(clampf(float(value), 0.0, 1.0) * player.current_animation_length, true)
+        "joint":
+            if args.size() == 3 and LIMITS.has(str(value)):
+                var limit: Vector2 = LIMITS[str(value)]
+                angles[str(value)] = clampf(float(args[2]), limit.x, limit.y)
+                _pose()
+        "joints_reset":
+            for key: String in angles:
+                angles[key] = 0.0
+            _pose()
+        "mix":
+            _show_mix(str(value))
+        "part":
+            _show_part(str(value))
+        "weapon":
+            armed = bool(value)
+            _show_part(part)
+            _dress_mix()
+        "armor":
+            solid = bool(value)
+            for mesh in armor:
+                mesh.material_override = null if solid else ghost
+            _dress_mix()
+        "outline":
+            ink.set_contour_enabled(bool(value))
+        "floor":
+            floor_grid.visible = bool(value)
+        "zoom":
+            zoom = clampf(zoom * float(value), 0.6, 8.0)
+            _view()
+        "view":
+            yaw = float(value)
+            pitch = float(args[2]) if args.size() > 2 else 0.0
+            _view()
+        "reset":
+            yaw = 0.0
+            pitch = 4.0
+            zoom = 1.0
+            pan = Vector2.ZERO
+            _view()
+
+func _stand(path: String) -> Node3D:
+    var node := (load(path) as PackedScene).instantiate() as Node3D
+    node.rotation.y = PI
+    node.set_meta("sera_graphics_outline_category", "part")
+    add_child(node)
+    return node
+
+## Baked examples of the PAK parts worn together with other machines.
+func _show_mix(wanted: String) -> void:
+    if wanted != "" and part != "":
+        _show_part("")
+    if mix != null:
+        mix.queue_free()
+        remove_child(mix)
+        mix = null
+    if wanted != "" and ResourceLoader.exists("res://%s.scn" % wanted):
+        mix = _stand("res://%s.scn" % wanted)
+        mix.name = wanted
+        _dress_mix()
+    model.visible = mix == null
+    _view()
+
+## Only the meshes of one slot, framed on their own bounds. "" is the whole machine.
+func _show_part(wanted: String) -> void:
+    if mix != null:
+        _show_mix("")
+    part = wanted
+    for node in weapons:
+        node.visible = armed and part == ""
+    var bounds := AABB()
+    for mesh: MeshInstance3D in model.find_children("PAK_*", "MeshInstance3D", true, false):
+        mesh.visible = part == "" or str(mesh.name).begins_with("PAK_" + part + "__")
+        if mesh.visible:
+            var box := mesh.global_transform * mesh.get_aabb()
+            bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+    focus = WHOLE if part == "" else bounds.get_center()
+    frame = 0.0 if part == "" else bounds.size.length() * 1.05
+    zoom = 1.0
+    pan = Vector2.ZERO
+    _view()
+
+## The weapon and armor switches also apply to the worn-together examples.
+func _dress_mix() -> void:
+    if mix == null:
+        return
+    for node: Node3D in mix.find_children("*", "Node3D", true, false):
+        if node is MeshInstance3D:
+            if str(node.name).ends_with("__Armor") or str(node.name).ends_with("__ArmorSub"):
+                node.material_override = null if solid else ghost
+        elif str(node.name) in ["Sword", "Shield"]:
+            node.visible = armed
+
+## Manual pose from the bind pose. The game code divides every joint afterwards.
+func _pose() -> void:
+    _show_mix("")
+    manual = true
+    player.stop(true)
+    split.restore()
+    for joint: String in rest:
+        joints[joint].transform = rest[joint]
+    for side: String in SIDES:
+        var out := 1.0 if side == "R" else -1.0
+        _turn("Thigh_" + side, Quaternion(Vector3.RIGHT, deg_to_rad(angles.hip)))
+        _turn("LowerLeg_" + side, Quaternion(Vector3.RIGHT, deg_to_rad(-angles.knee)))
+        _turn("Foot_" + side, Quaternion(Vector3.RIGHT, deg_to_rad(clampf(angles.knee - angles.hip, ANKLE.x, ANKLE.y))))
+        _turn("UpperArm_" + side, Quaternion(Vector3.BACK, deg_to_rad(-out * (ARM_DOWN - angles.arm))))
+        _turn("Forearm_" + side, Quaternion(Vector3.UP, deg_to_rad(out * angles.elbow)))
+    for joint in ["Torso", "Chest"]:
+        _turn(joint, Quaternion.from_euler(Vector3(deg_to_rad(-angles.bow), deg_to_rad(angles.twist), 0) * 0.5))
+    _turn("Head", Quaternion(Vector3.UP, deg_to_rad(angles.head)))
+    split.apply()
+    var low := INF
+    for side: String in SIDES:
+        var sole: Transform3D = joints["Foot_" + side].global_transform
+        for point: Vector3 in soles[side]:
+            low = minf(low, (sole * point).y)
+    joints["Waist"].position.y -= low
+    _view()
+
+func _turn(joint: String, turn: Quaternion) -> void:
+    joints[joint].quaternion = turn
+
+## Review stills of the same stage: out.png width height then clip@time@yaw or knee=90,hip=60@yaw.
+func _still(asked: PackedStringArray) -> void:
+    get_window().size = Vector2i(int(asked[1]), int(asked[2]))
+    playing = false
+    var tiles := []
+    for order in asked.slice(3):
+        var word := order.split("@")
+        if word[0].contains("="):
+            for key: String in angles:
+                angles[key] = 0.0
+            for pair in word[0].split(","):
+                angles[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
+            _pose()
+        elif word[0].begins_with("part_"):
+            _play("nexus")
+            await get_tree().process_frame
+            _show_part(word[0].trim_prefix("part_"))
+        elif word[0].begins_with("mix_"):
+            _show_mix(word[0])
+        else:
+            _play(word[0])
+            player.seek(float(word[1]) * player.current_animation_length, true)
+        yaw = float(word[word.size() - 1])
+        _view()
+        for wait in 4:
+            await get_tree().process_frame
+        RenderingServer.force_draw()
+        tiles.append(get_viewport().get_texture().get_image())
+    var size: Vector2i = tiles[0].get_size()
+    var sheet := Image.create(size.x * mini(tiles.size(), 4), size.y * ceili(tiles.size() / 4.0), false, tiles[0].get_format())
+    for k in tiles.size():
+        sheet.blit_rect(tiles[k], Rect2i(Vector2i.ZERO, size), Vector2i(k % 4, k / 4) * size)
+    sheet.save_png(asked[0])
+    get_tree().quit()
+
+func _view() -> void:
+    var turn := Basis.from_euler(Vector3(deg_to_rad(-pitch), deg_to_rad(yaw), 0))
+    var size := get_viewport().get_visible_rect().size
+    var aspect := size.x / maxf(size.y, 1.0)
+    # Spread arms, running and swings need a wider frame.
+    var reach: float = 2.2 if mix != null else (2.0 + angles.arm * 0.008 if manual else {"nexus": 2.1, "wait": 2.2, "melee1": 3.0}.get(clip, 2.5))
+    var tall := 2.6
+    if frame > 0.0:
+        reach = frame
+        tall = frame
+    camera.size = maxf(tall, reach / maxf(aspect, 0.1)) / zoom
+    camera.transform = Transform3D(turn, focus + turn * Vector3(pan.x, pan.y, 12))
+
+func _grid() -> MeshInstance3D:
+    # A see-through plane, so the outline pass leaves it alone.
+    var shader := Shader.new()
+    shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+varying vec2 at;
+void vertex() { at = VERTEX.xz; }
+void fragment() {
+    vec2 cell = at / 0.25;
+    vec2 edge = abs(fract(cell - 0.5) - 0.5) / max(fwidth(cell), vec2(1e-4));
+    float line = 1.0 - min(min(edge.x, edge.y), 1.0);
+    ALBEDO = vec3(0.10, 0.17, 0.22);
+    ALPHA = (0.10 + 0.32 * line) * (1.0 - smoothstep(0.9, 1.5, length(at)));
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(3, 3)
+    var node := MeshInstance3D.new()
+    node.name = "FloorEffect"
+    node.mesh = plane
+    node.material_override = material
+    node.position.y = -0.004
+    return node
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            touches[event.index] = event.position
+        else:
+            touches.erase(event.index)
+    elif event is InputEventScreenDrag and touches.has(event.index):
+        var before := touches.values()
+        touches[event.index] = event.position
+        if touches.size() == 1:
+            _orbit(event.relative)
+        elif touches.size() == 2:
+            var after := touches.values()
+            var spread: float = before[0].distance_to(before[1])
+            if spread > 8.0:
+                zoom = clampf(zoom * after[0].distance_to(after[1]) / spread, 0.6, 8.0)
+            _slide((after[0] + after[1] - before[0] - before[1]) * 0.5)
+    elif event is InputEventMouseButton:
+        if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            drag = event.pressed
+        elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            zoom = clampf(zoom * (1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1), 0.6, 8.0)
+            _view()
+    elif event is InputEventMouseMotion and drag and touches.is_empty():
+        if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or event.shift_pressed:
+            _slide(event.relative)
+        else:
+            _orbit(event.relative)
+
+func _orbit(moved: Vector2) -> void:
+    var size := get_viewport().get_visible_rect().size
+    var step := 220.0 / maxf(minf(size.x, size.y), 1.0)
+    yaw -= moved.x * step
+    pitch = clampf(pitch + moved.y * step, -85.0, 85.0)
+    _view()
+
+func _slide(moved: Vector2) -> void:
+    var unit := camera.size / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+    pan = (pan + Vector2(-moved.x, moved.y) * unit).clamp(Vector2(-1.5, -1.5), Vector2(1.5, 1.5))
+    _view()
