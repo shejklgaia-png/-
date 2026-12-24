@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Heavy white R21 portal viewer: scenes baked from the live game rig -> Godot web pack.
+usage: build_heavy.py GAME_ROOT BAKED_FOLDER STAGE SITE GODOT ENGINE_SITE
+GAME_ROOT is a local copy of the game with the HWT trial registration applied.
+BAKED_FOLDER is the output of bake_heavy_rig.gd plus master.glb (the all-quad original, in the
+same bone frames) and counts.json. Only the engine files of ENGINE_SITE are reused."""
+import hashlib, json, re, shutil, subprocess, sys
+from pathlib import Path
+root, baked, stage, site, godot, engine = [Path(a).resolve() for a in sys.argv[1:7]]
+here = Path(__file__).resolve().parent
+sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+stage.mkdir(parents=True); site.mkdir(parents=True)
+scenes = sorted(baked.glob("*.scn"))
+for scene in scenes: shutil.copy2(scene, stage/scene.name)
+shutil.copy2(baked/"master.glb", stage/"master.glb"); at = json.loads((baked/"counts.json").read_text())
+shutil.copy2(here/"heavy_viewer.gd.txt", stage/"heavy_viewer.gd")
+refs = lambda p: re.findall(r'res://([^"\'\s]+)', p.read_text(encoding="utf-8"))
+todo, seen = refs(stage/"heavy_viewer.gd")+[p[6:] for p in json.loads((baked/"needs.json").read_text())], {}
+while todo:
+    rel = todo.pop(); src = root/rel
+    if rel in seen or rel.endswith(".scn") or not src.is_file(): continue
+    seen[rel] = sha(src); (stage/rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, stage/rel)
+    if src.with_name(src.name+".import").is_file(): shutil.copy2(src.with_name(src.name+".import"), stage/(rel+".import"))
+    if src.suffix in (".gd", ".gdshader", ".gdshaderinc", ".tres", ".tscn"): todo += refs(src)
+need = {"scripts/sera_view_edges.gd", "scripts/sera_scene_id_outlines.gd", "scripts/sera_outline_standard.gd", "scripts/sera_part_preview_lighting.gd", "scripts/sera_split_joints.gd", "scripts/sera_fullbody_material_preview.gd", "shaders/sera_armor_cel.gdshaderinc", "shaders/sera_visible_mesh_id_outline_core.gdshaderinc"}
+assert need <= seen.keys(), need-seen.keys()
+(stage/"viewer.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://heavy_viewer.gd" id="1"]\n[node name="HeavyWhite" type="Node3D"]\nscript = ExtResource("1")\n')
+(stage/"project.godot").write_text('config_version=5\n[application]\nconfig/name="Heavy white R21"\nrun/main_scene="res://viewer.tscn"\nconfig/features=PackedStringArray("4.7","GL Compatibility")\n[display]\nwindow/size/viewport_width=720\nwindow/size/viewport_height=960\nwindow/stretch/mode="disabled"\n[input_devices]\npointing/emulate_mouse_from_touch=false\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n')
+# The armor shader reads the game's global cel strength, so carry the same setting.
+cel = re.search(r"\[shader_globals\]\n.*?(?=\n\[|\Z)", (root/"project.godot").read_text(encoding="utf-8"), re.S)[0]
+with (stage/"project.godot").open("a") as out: out.write(cel+"\n")
+(stage/"export_presets.cfg").write_text('[preset.0]\nname="Web"\nplatform="Web"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\nexport_path=""\n[preset.0.options]\nvariant/extensions_support=false\nvariant/thread_support=false\nvram_texture_compression/for_desktop=true\nvram_texture_compression/for_mobile=false\n')
+version = subprocess.check_output([godot, "--version"], text=True).strip()
+subprocess.run([godot, "--headless", "--editor", "--path", stage, "--import", "--quit"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+subprocess.run([godot, "--headless", "--path", stage, "--export-pack", "Web", site/"index.pck"], check=True, stdout=subprocess.DEVNULL)
+theirs = json.loads((engine/"publication_manifest.json").read_text())
+assert theirs["engine_version"].rsplit(".", 1)[0] == version.rsplit(".", 1)[0], (theirs["engine_version"], version)
+for name in ("index.js", "index.wasm", "index.audio.worklet.js", "index.audio.position.worklet.js", "index.icon.png", "index.apple-touch-icon.png"):
+    assert sha(engine/name) == theirs["web_files"][name], name
+    shutil.copy2(engine/name, site/name)
+html = (engine/"index.html").read_text(encoding="utf-8")
+a = html.index("<style>", html.index("</noscript>")); b = html.index('<script src="index.js"></script>')
+html = html[:a]+(here/"heavy_controls.html.txt").read_text(encoding="utf-8").replace("__GAME__", f"{at['game_triangles']:,}").replace("__MASTER__", f"{at['master_quads']:,}")+html[b:]
+html = html.replace("<title>SERA Native Model Preview</title>", "<title>Heavy white R21 | SERA</title>").replace("user-scalable=no, initial-scale=1.0", "initial-scale=1.0, viewport-fit=cover").replace('src="index.png"', 'src="index.icon.png"')
+html, n = re.subn(r'"index\.pck":\d+', '"index.pck":%d' % (site/"index.pck").stat().st_size, html); assert n == 1
+(site/"index.html").write_text(html, encoding="utf-8")
+git = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], text=True, capture_output=True).stdout.strip()
+receipt = dict(format="SERA_HEAVY_WHITE_NATIVE_PREVIEW_V2", preview_version="R21-N1", engine_version=version, engine_files_from="sera-weapons/r3-native", game_commit=git, viewer_model_sha256=sha(baked/"model.scn"), viewer_master_sha256=sha(baked/"master.glb"), measured=at, game_state="local copy with the HWT trial registration; not merged into main", baked_scenes={p.name: sha(p) for p in scenes}, game_model_sha256=sha(root/"models/modular/fin_r13.glb"), renderer_sources=seen,
+    viewer_sources={p.name: sha(p) for p in sorted(here.glob("*.txt"))}, web_files={p.name: sha(p) for p in sorted(site.iterdir())})
+(site/"preview_receipt.json").write_text(json.dumps(receipt, indent=1)+"\n")
+print(version, len(seen), "sources", (site/"index.pck").stat().st_size)
