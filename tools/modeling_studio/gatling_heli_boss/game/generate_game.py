@@ -1,4 +1,4 @@
-"""ゲーム用の組み直し。原本R04の形の定義はそのまま使い、丸の角数と小さな面取りだけを減らす。
+"""ゲーム用の組み直し。原本R05の形の定義はそのまま使い、丸の角数と小さな面取りだけを減らす。
    python3 generate_game.py 出力.json   (見えない面は visible.py が探し、cull.py が除く)"""
 import sys,os,types
 H=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,H)
@@ -24,7 +24,8 @@ def box(w,h,d,c=.02,fw=1,fh=1,fx=0,fy=0,ce=None):
 q.lathe,q.box=lathe,box
 src=open(os.path.join(H,'generate.py'),encoding='utf-8').read()
 for x,y in (("X(cyl(.05,.025,6,.005)).at(.405,0,0)","X(cyl(.058,.025,6,.005)).at(.405,0,0)"),   # 肘のナット: 角数を減らした軸と面が重ならない太さ
-            ("[r*.8,l/2]],12,.5)","[r*.8,l/2]],10,.5)"),("R04_ORIGINAL","R04_GAME")):               # ホースの節: 12角→10角
+            ("[r*.8,l/2]],12,.5)","[r*.8,l/2]],10,.5)"),("R05_ORIGINAL","R05_GAME"),                 # ホースの節: 12角→10角
+            ("\nTHIN=0 ","\nTHIN=.0165 "),(",.026),True)   # D10",",.026,0),True)   # D10"),(",.02),True)   # D11",",.02,0),True)   # D11")):   # 薄い板の面取りの段を省く
     assert src.count(x)==1,x; src=src.replace(x,y)
 g=types.ModuleType('generate'); g.__file__=os.path.join(H,'generate.py'); exec(compile(src,g.__file__,'exec'),g.__dict__)
 if __name__=='__main__': g.main(sys.argv[1])
