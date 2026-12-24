@@ -1,0 +1,34 @@
+{
+  "base_pck_sha256": "d86fe502e61277d7e18728a9a1705b64f617ebcaa516f4a223f6760247dd2cfc",
+  "base_entries": 472,
+  "merged_entries": 474,
+  "changed": [
+    {
+      "path": "scripts/sera_equipment.gd",
+      "before": "db41f52bf4b1b71067ea3d7d66d8fbf0e2b845cde0b778c07a69e3aa4a8017dd",
+      "sha256": "5557467fddd4f48daed40873628f4984ba539e755b4ae2b5d914177b5283184f"
+    },
+    {
+      "path": "scripts/sera_hand_equipment_rules.gd",
+      "before": null,
+      "sha256": "e8699ec78fb8869161c720c85d64dd3f45eff61f304dcb9c0bd2f8008f07d840"
+    },
+    {
+      "path": "scripts/sera_hand_equipment_rules.gd.remap",
+      "before": null,
+      "sha256": "d1e1aa5e1ac02e9f3f2778af8972c2ab85baf2743ff7f6a7063008db81ee8c19"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gd",
+      "before": "151f94bb781cc353b7a11e139a3cc6681610cd62de4b961eb51187d85c0ce9e3",
+      "sha256": "e6f3e9618e73b9c9f25af9931d041a2e110222e6fafaff0c324e2654e4d14e81"
+    },
+    {
+      "path": "scripts/sera_save.gd",
+      "before": "dbfc55dfd8a570c847f06273fbd02cd35b2959a66ef5e56e0fdb712d26ea6b9e",
+      "sha256": "f90240a3e7d233391d835d35c5c89b2bd795b9e1dfa3c1cea50a17d54b8aab1f"
+    }
+  ],
+  "removed": [],
+  "version": 101
+}
