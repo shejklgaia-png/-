@@ -48,11 +48,10 @@ const PAK := "PAK"
 const TIN := "TIN"
 const KRG := "KRG"
 # 黒鋼機 R02。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
-# 手のひらと指の付け根に、柄ごとの太さで接する位置。
+# 手のひらと指の付け根に、柄ごとの太さで接する位置。AMB は WR04 と同じ柄の武器で共通。
 const KRG_GRIPS := {
     "A": Vector3(0.0135, -0.0835, 0.0), "B": Vector3(0.0135, -0.0835, 0.0),
-    "AMB": Vector3(0.0304, -0.0664, 0.0), "DKO": Vector3(0.0304, -0.0664, 0.0),
-    "RKO": Vector3(0.0304, -0.0664, 0.0), "K": Vector3(0.0295, -0.0566, 0.0),
+    "AMB": Vector3(0.0304, -0.0664, 0.0), "K": Vector3(0.0295, -0.0566, 0.0),
 }
 const KRG_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -83,11 +82,10 @@ const KRG_SHOULDER_BIND := {
 # セラ13 重装型 R05。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
 # 頭は頭頂部に留めた円い蓋で、メッシュを Chest に付ける（head__Chest__…）。首の動きは受けない。
 # Neck・Head は他機の頭を載せる位置。
-# 柄の中心を握りの中に置く位置。
+# 柄の中心を握りの中に置く位置。AMB は WR04 と同じ柄の武器で共通。
 const S13_GRIPS := {
     "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
-    "AMB": Vector3(0.1355, -0.0453, -0.030), "DKO": Vector3(0.1355, -0.0453, -0.030),
-    "RKO": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
+    "AMB": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
 }
 const S13_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -569,14 +567,23 @@ const DKO := "DKO"
 const DKO_LABEL := "DKO_Blade"
 const RKO := "RKO"
 const RKO_LABEL := "RKO_Blade"
-const AMBER_SOCKET := ["AMB", DKO, RKO]
+# WR08-WR17: one-handed axes on the same socket. The bit is the leading edge.
+const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXH", "AXI", "AXJ"]
+const AMBER_SOCKET := ["AMB", DKO, RKO, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXH", "AXI", "AXJ"]
 static var _hand_meshes: Dictionary = {}
+
+
+# Every weapon on the WR04 socket plays the WR04 clips and uses its grip.
+static func sword_motion_set(set_id: String) -> String:
+    return "AMB" if set_id in AMBER_SOCKET else set_id
 
 
 static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:
     _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
     _install_hand_part(sword, "weapon_r", DKO_LABEL, register, DKO)
     _install_hand_part(sword, "weapon_r", RKO_LABEL, register, RKO)
+    for axe: String in AXES:
+        _install_hand_part(sword, "weapon_r", axe + "_Blade", register, axe)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
     _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
     for core: String in CORE_SHIELDS:

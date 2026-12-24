@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -95,6 +95,36 @@ const PROTOTYPES = {
     "WR07": {"name": "裂鋼", "slot": "weapon_r",
         "rig_set": "RKO", "source_model": "models/modular/RKO_Blade.glb",
         "description": "断鋼の柄と峰を使い、先へ広がる刃を丸く反り上げたマチェット型の片手剣。基礎性能は標準型と共通。"},
+    "WR08": {"name": "雷鋼", "slot": "weapon_r",
+        "rig_set": "AXA", "source_model": "models/modular/AXA_Blade.glb",
+        "description": "銅色のコイルを背負い、長い一枚刃を持つ片手斧。基礎性能は標準型と共通。"},
+    "WR09": {"name": "翼鋼", "slot": "weapon_r",
+        "rig_set": "AXB", "source_model": "models/modular/AXB_Blade.glb",
+        "description": "青い翼を背へ伸ばし、柄を細く反らせた片手斧。基礎性能は標準型と共通。"},
+    "WR10": {"name": "砕鋼", "slot": "weapon_r",
+        "rig_set": "AXC", "source_model": "models/modular/AXC_Blade.glb",
+        "description": "背に槌、刃側に赤いガードを備えた重い片手斧。基礎性能は標準型と共通。"},
+    "WR11": {"name": "弦鋼", "slot": "weapon_r",
+        "rig_set": "AXD", "source_model": "models/modular/AXD_Blade.glb",
+        "description": "骨組みで三日月形の刃を張った、軍用色の片手斧。基礎性能は標準型と共通。"},
+    "WR12": {"name": "灼鋼", "slot": "weapon_r",
+        "rig_set": "AXE", "source_model": "models/modular/AXE_Blade.glb",
+        "description": "中央の窓が橙に光り、背にも小さな刃を持つ片手斧。基礎性能は標準型と共通。"},
+    "WR13": {"name": "円鋼", "slot": "weapon_r",
+        "rig_set": "AXF", "source_model": "models/modular/AXF_Blade.glb",
+        "description": "大きな穴の開いた円盤刃に、三連の送風口を付けた片手斧。基礎性能は標準型と共通。"},
+    "WR14": {"name": "弧鋼", "slot": "weapon_r",
+        "rig_set": "AXG", "source_model": "models/modular/AXG_Blade.glb",
+        "description": "柄から続く黒い弧で刃を抱える、細身の片手斧。基礎性能は標準型と共通。"},
+    "WR15": {"name": "双鋼", "slot": "weapon_r",
+        "rig_set": "AXH", "source_model": "models/modular/AXH_Blade.glb",
+        "description": "左右に刃を持つ両刃の片手斧。中央に赤い核が光る。基礎性能は標準型と共通。"},
+    "WR16": {"name": "噴鋼", "slot": "weapon_r",
+        "rig_set": "AXI", "source_model": "models/modular/AXI_Blade.glb",
+        "description": "背に二つの噴射口を積んだ、橙色の片手斧。基礎性能は標準型と共通。"},
+    "WR17": {"name": "牙鋼", "slot": "weapon_r",
+        "rig_set": "AXJ", "source_model": "models/modular/AXJ_Blade.glb",
+        "description": "牙のように垂れる大きな曲刃に、紫の光が走る片手斧。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -401,7 +431,10 @@ const PART_LABELS := {
 }
 const WEAPON_CLASSES := {
     "WR01": "ブレード", "WR02": "ブレード", "WR03": "刀", "WR04": "ソード",
-    "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット", "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
+    "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット",
+    "WR08": "アックス", "WR09": "アックス", "WR10": "アックス", "WR11": "アックス", "WR12": "アックス",
+    "WR13": "アックス", "WR14": "アックス", "WR15": "アックス", "WR16": "アックス", "WR17": "アックス",
+    "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
     "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド"
 }

@@ -940,6 +940,116 @@
       "runtime_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
       "authored_glb_sha256": "ad16b4e4573eb66813f03b115a7d314a80e821c23c6888c1dcd1c8066a65b3e6",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR08": {
+      "blueprint": "WR08",
+      "slot": "weapon_r",
+      "rig_set": "AXA",
+      "source": "models/modular/AXA_Blade.glb",
+      "runtime": "models/modular/AXA_Blade.glb",
+      "source_sha256": "34f103ec31c98e2783ec3b179ac0fb828f14e4667e2833c23b2a0c175308b93b",
+      "runtime_sha256": "34f103ec31c98e2783ec3b179ac0fb828f14e4667e2833c23b2a0c175308b93b",
+      "authored_glb_sha256": "34f103ec31c98e2783ec3b179ac0fb828f14e4667e2833c23b2a0c175308b93b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR09": {
+      "blueprint": "WR09",
+      "slot": "weapon_r",
+      "rig_set": "AXB",
+      "source": "models/modular/AXB_Blade.glb",
+      "runtime": "models/modular/AXB_Blade.glb",
+      "source_sha256": "66a9f0d1a429c87b5bb1ff892112958f772d0b8a16eca1b931bc840b04f42366",
+      "runtime_sha256": "66a9f0d1a429c87b5bb1ff892112958f772d0b8a16eca1b931bc840b04f42366",
+      "authored_glb_sha256": "66a9f0d1a429c87b5bb1ff892112958f772d0b8a16eca1b931bc840b04f42366",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR10": {
+      "blueprint": "WR10",
+      "slot": "weapon_r",
+      "rig_set": "AXC",
+      "source": "models/modular/AXC_Blade.glb",
+      "runtime": "models/modular/AXC_Blade.glb",
+      "source_sha256": "2295e0e9db985370a49e9457230977965cd85de79fac75918e7742eb5fe4848c",
+      "runtime_sha256": "2295e0e9db985370a49e9457230977965cd85de79fac75918e7742eb5fe4848c",
+      "authored_glb_sha256": "2295e0e9db985370a49e9457230977965cd85de79fac75918e7742eb5fe4848c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR11": {
+      "blueprint": "WR11",
+      "slot": "weapon_r",
+      "rig_set": "AXD",
+      "source": "models/modular/AXD_Blade.glb",
+      "runtime": "models/modular/AXD_Blade.glb",
+      "source_sha256": "5066e5d77ea4ce91127c0e09d3ab86197802c697c8a2866fe0ea4ef9788e9135",
+      "runtime_sha256": "5066e5d77ea4ce91127c0e09d3ab86197802c697c8a2866fe0ea4ef9788e9135",
+      "authored_glb_sha256": "5066e5d77ea4ce91127c0e09d3ab86197802c697c8a2866fe0ea4ef9788e9135",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR12": {
+      "blueprint": "WR12",
+      "slot": "weapon_r",
+      "rig_set": "AXE",
+      "source": "models/modular/AXE_Blade.glb",
+      "runtime": "models/modular/AXE_Blade.glb",
+      "source_sha256": "2a4be7d8de0e9ab7c50a348a6efc6c651fd92984e1e410b00143d3401119d1a6",
+      "runtime_sha256": "2a4be7d8de0e9ab7c50a348a6efc6c651fd92984e1e410b00143d3401119d1a6",
+      "authored_glb_sha256": "2a4be7d8de0e9ab7c50a348a6efc6c651fd92984e1e410b00143d3401119d1a6",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR13": {
+      "blueprint": "WR13",
+      "slot": "weapon_r",
+      "rig_set": "AXF",
+      "source": "models/modular/AXF_Blade.glb",
+      "runtime": "models/modular/AXF_Blade.glb",
+      "source_sha256": "696bb4cad80fe1bbfefc88049a1c6e7d989bed67d48870e13b7197793b1df647",
+      "runtime_sha256": "696bb4cad80fe1bbfefc88049a1c6e7d989bed67d48870e13b7197793b1df647",
+      "authored_glb_sha256": "696bb4cad80fe1bbfefc88049a1c6e7d989bed67d48870e13b7197793b1df647",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR14": {
+      "blueprint": "WR14",
+      "slot": "weapon_r",
+      "rig_set": "AXG",
+      "source": "models/modular/AXG_Blade.glb",
+      "runtime": "models/modular/AXG_Blade.glb",
+      "source_sha256": "c9a38b3d839a14a3ad7aacb241b8019380a91dc9ac909b43b17370a04a9d8d0c",
+      "runtime_sha256": "c9a38b3d839a14a3ad7aacb241b8019380a91dc9ac909b43b17370a04a9d8d0c",
+      "authored_glb_sha256": "c9a38b3d839a14a3ad7aacb241b8019380a91dc9ac909b43b17370a04a9d8d0c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR15": {
+      "blueprint": "WR15",
+      "slot": "weapon_r",
+      "rig_set": "AXH",
+      "source": "models/modular/AXH_Blade.glb",
+      "runtime": "models/modular/AXH_Blade.glb",
+      "source_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
+      "runtime_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
+      "authored_glb_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR16": {
+      "blueprint": "WR16",
+      "slot": "weapon_r",
+      "rig_set": "AXI",
+      "source": "models/modular/AXI_Blade.glb",
+      "runtime": "models/modular/AXI_Blade.glb",
+      "source_sha256": "e4dac90c728db00fb112f7e099495cc16aefa7e094479fb4e520583bcd6e7fca",
+      "runtime_sha256": "e4dac90c728db00fb112f7e099495cc16aefa7e094479fb4e520583bcd6e7fca",
+      "authored_glb_sha256": "e4dac90c728db00fb112f7e099495cc16aefa7e094479fb4e520583bcd6e7fca",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR17": {
+      "blueprint": "WR17",
+      "slot": "weapon_r",
+      "rig_set": "AXJ",
+      "source": "models/modular/AXJ_Blade.glb",
+      "runtime": "models/modular/AXJ_Blade.glb",
+      "source_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
+      "runtime_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
+      "authored_glb_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

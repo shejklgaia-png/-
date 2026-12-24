@@ -2,6 +2,7 @@ extends RefCounted
 ## A03's authored shaft/link angles for three NORMAL attacks only.
 ## Original physical joints, socket, 80/64 elbow split and weapon AP are untouched.
 const Tracks = preload("res://assets/sera_normal_f1_keys.gd")
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const STRIDE := 7
 const JOINTS := 6
 var previous: PackedFloat32Array
@@ -12,8 +13,7 @@ var decode_cache: Dictionary = {}
 
 func draw(eligible: bool, clip: String, torso: String, weapon: String, at: float,
         crossfade: float, legacy: PackedFloat32Array) -> PackedFloat32Array:
-    if weapon in ["DKO", "RKO"]:
-        weapon = "AMB" # WR06 and WR07 share the WR04 socket and clips.
+    weapon = ModularArmor.sword_motion_set(weapon)
     var key := ("r24_" if torso == "C" else "") + weapon.to_lower()
     if torso == "NEON" and Tracks.PROFILES.has("neon_" + weapon.to_lower()):
         key = "neon_" + weapon.to_lower()

@@ -3,6 +3,7 @@ extends RefCounted
 ## equipment base Mesh resource, sources, weapon mounts, skeleton or timing.
 const Data=preload("res://scripts/sera_hand_thumb_profiles.gd")
 const PalmFit=preload("res://scripts/sera_palm_grip_pose.gd")
+const ModularArmor=preload("res://scripts/sera_modular_armor.gd")
 const STEPS:=8
 var _parts:Dictionary={}
 var _sources:Dictionary={}
@@ -66,7 +67,7 @@ func _role(rig:Node3D,side:String,r:String,l:String,drawn:bool)->Array:
     if r=="GS":
         return ["",0] # WR05's authored mount and offhand release stay intact.
     if side=="L":return ["shield_amb" if l=="AMB" else "shield",STEPS]
-    if r in ["AMB","DKO","RKO"]:return ["amber",STEPS]
+    if r in ModularArmor.AMBER_SOCKET:return ["amber",STEPS]
     if r=="A" or r=="B":return ["ar",STEPS]
     return ["",0]
 

@@ -3,6 +3,7 @@ extends RefCounted
 const SOURCE = "res://tools/modeling_studio/f1_mechanical_l2c_bilateral.json"
 const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd")
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const F1_ELBOW = preload("res://scripts/sera_split_joints.gd").F1_ELBOW
 var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
@@ -444,7 +445,7 @@ func sample_pose(active: bool) -> void:
             var twist: Node3D = nodes[prefix+"WristTwist_R"]
             var palm: Node3D = nodes[prefix+"Hand_R"]
             var weapon: String = equipment.call("current_for", "weapon_r")
-            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and weapon in ["A", "AMB", "DKO", "RKO"]:
+            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"]:
                 var eligible := bool(rig.get("combat_playback")) or str(rig.get("current_clip")) == "ComboRecovery3"
                 var t: float = rig.get("clip_time")
                 var mix := clampf(float(rig.get("blending_for")) / maxf(float(rig.get("blend_duration")), 0.00001), 0.0, 1.0)

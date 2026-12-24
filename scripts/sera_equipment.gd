@@ -997,9 +997,9 @@ func _fit_modular_weapons() -> void:
         if arms == ModularArmor.PAK:
             grip_target = ModularArmor.PAK_GRIP
         if arms == ModularArmor.S13:
-            grip_target = ModularArmor.S13_GRIPS.get(current_for("weapon_r"), grip_target)
+            grip_target = ModularArmor.S13_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
         if arms == ModularArmor.KRG:
-            grip_target = ModularArmor.KRG_GRIPS.get(current_for("weapon_r"), grip_target)
+            grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
         if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
             grip_target = ModularArmor.TIN_GRIP
         if arms == ModularArmor.S04 and current_for("weapon_r") != "K":

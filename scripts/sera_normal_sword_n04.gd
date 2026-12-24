@@ -2,6 +2,7 @@ extends RefCounted
 ## Authored NORMAL-only poses from the accepted source; do not change clip timing.
 ## The base set owns only rotation lanes. Fitted right-arm overlays are independent.
 const Data = preload("res://assets/sera_normal_n04_keys.gd")
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const CLIPS := ["melee1", "Melee2", "Melee3", "ComboRecovery3"]
 var _profiles: Dictionary = {}
 
@@ -41,8 +42,7 @@ func _make_clip(clip: Dictionary, overlay: Dictionary, uid_for: Dictionary) -> D
     return result
 
 func resolve(clip: String, selected: String, torso: String, arms: String, head: String) -> Dictionary:
-    if selected in ["DKO", "RKO"]:
-        selected = "AMB" # WR06 and WR07 share the WR04 socket and clips.
+    selected = ModularArmor.sword_motion_set(selected)
     if selected not in ["A", "AMB"] or clip not in CLIPS or _profiles.is_empty():
         return {}
     var body := ""
