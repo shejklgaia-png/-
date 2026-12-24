@@ -14,7 +14,7 @@ func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:Strin
     # The opening owns a distinct hand and hands over its own fitted sword.
     if rig.get_script().resource_path!="res://scripts/sera_rig.gd" or bool(rig.get_meta("sera_screening_only",false)):
         return
-    if set_id not in ["D02","WHT","ARIA","R07","S04"]:
+    if set_id not in ["D02","WHT","ARIA","S04"]:
         return
     if not _parts.has(set_id):
         var hands:Dictionary={}

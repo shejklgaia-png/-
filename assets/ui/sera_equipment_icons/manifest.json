@@ -958,133 +958,85 @@
       "name": "R07 Fit 頭部",
       "slot": "head",
       "rig_set": "R07",
-      "source_model": "models/modular/r07_fit.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "capture": "Godot GL Compatibility offscreen NEXUS pose / 4x + mesh ID and convex reconstruction",
+      "source_model": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H10.png",
           "size": 82,
-          "png_sha256": "fd7ad17ba4b4013deaed48539a27466b60916065953eb9c5625c0724c63826b4",
-          "outline": {
-            "inner": 1,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
-          }
+          "png_sha256": "69529c7557f15be8b6117ca53cfca15b3a0f17d57e11c9981485cd73f7bdf564"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H10.png",
           "size": 96,
-          "png_sha256": "0954b2c3d1883a8b8c608c1e1a41aa97697289fca91044b3fc27f9cdd49c1801",
-          "outline": {
-            "inner": 1,
-            "outer": 1.5,
-            "convex": 1,
-            "seam": 1
-          }
+          "png_sha256": "3cd5b630a613060d5de89422b815cee43a1f2179e14da89fc6e721b834abf78c"
         }
       },
-      "png_sha256": "873b757a6b43130a80ec2149f8fd4099168f647f8512cb629ce5e71b06c0b7f8"
+      "png_sha256": "45d89a9d724795af6969bf62459615d81a74a9971e3ee2fed6aabd6e2ccb6a74"
     },
     "T08": {
       "name": "R07 Fit 胴体",
       "slot": "torso",
       "rig_set": "R07",
-      "source_model": "models/modular/r07_fit.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "capture": "Godot GL Compatibility native size / H02 framing / real B06 or T08 split mesh",
+      "source_model": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T08.png",
           "size": 82,
-          "png_sha256": "19bdbebf661eee02b2024d959475d3a484e8a3d4779222fe0b553871748e27a4",
-          "outline": {
-            "inner": 1,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
-          }
+          "png_sha256": "9ab615a8551b6607aea125a4d5f8d6ce7d801dd6c0dc20019dbe9a22ed1f0b9d"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T08.png",
           "size": 96,
-          "png_sha256": "0111b16424fc07a7f1192ddf14bc345bd97fcdc5720e8ebf7ab873bfdba1978b",
-          "outline": {
-            "inner": 1,
-            "outer": 1.5,
-            "convex": 1,
-            "seam": 1
-          }
+          "png_sha256": "6471534a8c092012901fc75aa5ee5a88ae001c6dbf79fa5534012be5099bd80e"
         }
       },
-      "png_sha256": "89802d03e245d81d3214e52ecf7bc9c6d69cc02c1147f2c7bcb76fa4fb23fb7a"
+      "png_sha256": "72507f49e6f8d842d51cfac4cdaf4200e91c58d3970b061f28f52f329e88b74e"
     },
     "A08": {
       "name": "R07 Fit 両腕",
       "slot": "arms",
       "rig_set": "R07",
-      "source_model": "models/modular/r07_fit.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "capture": "Godot GL Compatibility offscreen NEXUS pose / 4x + mesh ID and convex reconstruction",
+      "source_model": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A08.png",
           "size": 82,
-          "png_sha256": "30a3107cf4a7a78600f2e9c49840ed481e0b602a2cf8305e75ab22cbd4aea7ba",
-          "outline": {
-            "inner": 1,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
-          }
+          "png_sha256": "42a73f9588fc7c86c6d4abaf53cfb0083a446a50a4e068c73a740d4223ee43fd"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A08.png",
           "size": 96,
-          "png_sha256": "68efc5cf66ab315c94363dc4b5610c2fb18f1d05450bab92a113d7b65793f0a4",
-          "outline": {
-            "inner": 1,
-            "outer": 1.5,
-            "convex": 1,
-            "seam": 1
-          }
+          "png_sha256": "22cc18221ce5f832fb661fab2489a3cef9e376d9c77facd4c90031fd95b172b1"
         }
       },
-      "png_sha256": "294930544c10e7ccf761ce051d7ee073c819b81ccccd1b49877f78a7adbaa2bc"
+      "png_sha256": "3fa81a845e72f88affb5e6a24752300673afaeadffa0a4dfb1d6c4620e3c31c2"
     },
     "L09": {
       "name": "R07 Fit 腰・脚",
       "slot": "legs",
       "rig_set": "R07",
-      "source_model": "models/modular/r07_fit.glb",
-      "source_sha256": "dc96ba65ec6c2041ae07b4eb79403d2d39515a65f01256c698c4b830de222551",
-      "capture": "Godot GL Compatibility offscreen NEXUS pose / 4x + mesh ID and convex reconstruction",
+      "source_model": "models/modular/heavy_white_r23.glb",
+      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
+      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L09.png",
           "size": 82,
-          "png_sha256": "1427bdbd07ad0e6ea8421fdb135fc8c914f7fdce75fa8cb2aa656310c8a5a434",
-          "outline": {
-            "inner": 1,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
-          }
+          "png_sha256": "6d49d454f2bd49f6a3c276b075d078588e13e2dbdff61733a17b2ecb98878c0e"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L09.png",
           "size": 96,
-          "png_sha256": "746344c560175f2196fb4ca415e6ae227a47d222c9ca5fccff3c237c690cce97",
-          "outline": {
-            "inner": 1,
-            "outer": 1.5,
-            "convex": 1,
-            "seam": 1
-          }
+          "png_sha256": "2b1fbf2130529b9c0b489ffacd481836d462b0acd2d918cd4d29fed32175d990"
         }
       },
-      "png_sha256": "5427173c8e768f660ac2d8c9252b4fdb4edd6afddab92c8edb1f0f0f6f1a968a"
+      "png_sha256": "086aa5cabc1e4f47faf715e8f0cb237a798fe4b70b6c5c21031a2dab2945111c"
     },
     "B06": {
       "name": "R07 Fit バックパック",

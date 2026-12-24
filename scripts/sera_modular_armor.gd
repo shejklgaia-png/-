@@ -8,6 +8,41 @@ const S04 := "S04"
 const S01 := "S01"
 const S13 := "S13"
 const FIN := "FIN"
+const R07 := "R07"
+## R07 Fit(身長2.3m)。S04と同じく、装備枠ごとに専用の骨の位置を持つ。
+## 膝と肘の骨は標準の比率の位置に置き、実際の2軸は sera_split_joints.gd の near / far に書く。
+const R07_HEAD_BIND := {
+    "Head": Vector3(0.0, 0.079464, -0.047678),
+}
+const R07_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.103303, 0.0),
+    "Chest": Vector3(0.0, 0.217095, 0.007946),
+    "Neck": Vector3(0.0, 0.350276, -0.103303),
+}
+const R07_ARM_BIND := {
+    "Forearm_L": Vector3(-0.359215, 0.0, 0.0),
+    "Forearm_R": Vector3(0.359215, 0.0, 0.0),
+    "Hand_L": Vector3(-0.395611, 0.0, 0.0),
+    "Hand_R": Vector3(0.395611, 0.0, 0.0),
+}
+const R07_LEG_BIND := {
+    "Waist": Vector3(0.0, 1.339283, -0.063571),
+    "Thigh_L": Vector3(-0.257341, 0.000748, -0.039547),
+    "Thigh_R": Vector3(0.257341, 0.000748, -0.039547),
+    "LowerLeg_L": Vector3(-0.026645, -0.334274, 0.060429),
+    "LowerLeg_R": Vector3(0.026645, -0.334274, 0.060429),
+    "Foot_L": Vector3(-0.061681, -0.779286, 0.074475),
+    "Foot_R": Vector3(0.061681, -0.779286, 0.074475),
+}
+const R07_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.317855, 0.302598, 0.055625),
+    "Shoulder_R": Vector3(0.317855, 0.302598, 0.055625),
+    "UpperArm_L": Vector3(-0.148995, -0.039732, 0.015893),
+    "UpperArm_R": Vector3(0.148995, -0.039732, 0.015893),
+}
+# 背部 B06 だけは、これまでの R07 Fit の中央ユニットを使う。
+const R07_PACK := "res://models/modular/r07_fit_split.glb"
+const R07_GRIP := Vector3(0.1481, -0.0583, 0.013)
 const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
@@ -137,10 +172,10 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
-    "R07": "res://models/modular/r07_fit_split.glb",
     S01: "res://models/modular/s01_fit26.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r13.glb",
+    R07: "res://models/modular/heavy_white_r23.glb",
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
@@ -150,6 +185,7 @@ const REQUIRED := {
     S01: ["head", "torso", "arms", "legs", "booster"],
     S13: ["head", "torso", "arms", "legs", "booster"],
     FIN: ["head", "torso", "arms", "legs", "booster"],
+    R07: ["head", "torso", "arms", "legs", "booster"],
     ORG: ["head", "torso", "arms", "legs", "booster"],
     PAK: ["head", "torso", "arms", "legs", "booster"],
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
@@ -160,7 +196,6 @@ const REQUIRED := {
     "D02": ["head", "torso", "arms", "legs"],
     "ARIA": ["head", "torso", "arms", "legs", "booster"],
     "VSP": ["head", "torso", "arms", "legs", "booster"],
-    "R07": ["head", "torso", "arms", "legs", "booster"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
 const RIGHT_GRIP := Vector3(0.134, -0.10925, 0.040)
@@ -240,7 +275,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, S13]:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, S13, R07]:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -301,7 +336,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", "R07", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG] and material.emission_enabled and (
+        if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, R07] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -312,6 +347,16 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             "geometry": mesh_node.mesh, "material": material})
         found[key[0]] = true
     model.free()
+    if set_id == R07:
+        var pack := _load_scene(R07_PACK)
+        var pod := pack.get_node_or_null("booster__Chest__Dorsal_Pack") as MeshInstance3D if pack != null else null
+        if pod != null and pod.mesh != null:
+            var skin := (pod.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+            skin.emission_enabled = false
+            result.append({"slot": "booster", "joint": "Chest", "label": String(pod.name), "geometry": pod.mesh, "material": skin})
+            found["booster"] = true
+        if pack != null:
+            pack.free()
     if found.size() != REQUIRED[set_id].size():
         return []
     # The masters' separate elbow/knee links were merged into the next part.
@@ -327,7 +372,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, R07] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -367,7 +412,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", "R07", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, R07] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -508,11 +553,10 @@ const SHIELD_MOUNTS := {
     "WHT": Vector2(13.6, 0.212),
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
-    "R07": Vector2(0.0, 0.271),
 }
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
-const KRG_SHIELD_LIFT := {"R07": 0.075, S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
+const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082}
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 # WR06 and WR07 are authored on the WR04 socket: same origin, scale, tip (-Y) and leading edge (+X).

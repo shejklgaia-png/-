@@ -970,6 +970,12 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             fitted = ModularArmor.S04_ARM_BIND
         elif slot == "legs":
             fitted = ModularArmor.S04_LEG_BIND
+    if set_id == ModularArmor.R07:
+        match slot:
+            "head": fitted = ModularArmor.R07_HEAD_BIND
+            "torso": fitted = ModularArmor.R07_TORSO_BIND
+            "arms": fitted = ModularArmor.R07_ARM_BIND
+            "legs": fitted = ModularArmor.R07_LEG_BIND
     if slot == "arms":
         _vespa_run.reset()
         _vespa_upper.clear()
@@ -995,6 +1001,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         else ModularArmor.SHOULDER_BIND)
     if arms == ModularArmor.S04:
         mount = ModularArmor.S04_SHOULDER_BIND
+    if arms == ModularArmor.R07:
+        mount = ModularArmor.R07_SHOULDER_BIND
     if arms == ModularArmor.TIN:
         mount = ModularArmor.TIN_SHOULDER_BIND
     if arms == ModularArmor.S13:
@@ -2195,6 +2203,23 @@ func _apply_adaptive_run_pose() -> void:
             continue
         v107._solve(chain[side * 3], chain[side * 3 + 1], chain[side * 3 + 2], goals[side])
 
+# 重装の脚は標準より長い。同じ関節の角度のままでは歩幅が広がり、接地中の足が滑る。
+# 標準の脚で同じ姿勢をとったときの足首の道筋を使い、長い脚はIKで届かせる。
+func _heavy_stride_goal(chain: Array, side: int) -> Vector3:
+    var hip: Node3D = chain[0]
+    var knee: Node3D = chain[1]
+    var mark := "L" if side == 0 else "R"
+    var shin: Vector3 = ModularArmor.LEG_BIND["LowerLeg_" + mark]
+    var ankle: Vector3 = ModularArmor.LEG_BIND["Foot_" + mark]
+    var own: Vector3 = ModularArmor.R07_LEG_BIND["LowerLeg_" + mark] + ModularArmor.R07_LEG_BIND["Foot_" + mark]
+    var spare := own - shin - ankle
+    var reach := hip.global_basis.orthonormalized() * (shin + knee.basis.orthonormalized() * ankle)
+    return hip.global_position + reach + Vector3.UP * (spare.y + v107.run176.HEAVY_SINK) \
+        + global_basis.orthonormalized() * Vector3(spare.x, 0.0, spare.z)
+
+static var HB_TOE := 0.75
+static var HB_LOW := 0.3
+static var HB_HIGH := 0.6
 func _plant_r176_support(delta: float) -> void:
     if v107.transition != 0 or combat_paused or not _standard_ankle_contact_enabled():
         _reset_neon_run_fit()
@@ -2240,6 +2265,8 @@ func _plant_r176_support(delta: float) -> void:
             continue
         var side := 0 if foot.name == &"Foot_L" else 1
         var goal: Transform3D = foot.global_transform
+        if v107.run176.active_leg_set == ModularArmor.R07:
+            goal.origin = _heavy_stride_goal(chain, side)
         goal.origin.y = v107.standard_stride_y(goal.origin.y,floor_targets[side])
         goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
             global_position,v107.velocity,delta)
@@ -4426,7 +4453,7 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13] or _mixed_fitted_plant():
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
         _ground_fitted_action()
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
@@ -5121,9 +5148,12 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         # rotate. Reserve clearance while rolling off and before touchdown.
         var tilt: float = foot.global_basis.y.angle_to(Vector3.UP)
         var available: float = maxf(0.0,flat_gap-0.006)
-        var roll: float = available / maxf(0.001,0.45*tilt)
+        # 重装の靴はつま先が長い(足首から約0.53m)。同じ傾きでも、より高く上がるまで底を水平に保つ。
+        var heavy_boot := get_equipment_selection("legs") == ModularArmor.R07
+        var roll: float = available / maxf(0.001,(HB_TOE if heavy_boot else 0.45)*tilt)
         # A has a longer toe than the two modular shoes.
         var release := (smoothstep(0.21,0.40,available) if standard_ankle_floor_set == "A"
+            else smoothstep(HB_LOW,HB_HIGH,available) if heavy_boot
             else smoothstep(0.12,0.35,available))
         var free: float = lerpf(minf(roll,1.0),1.0,release)
         weight = maxf(weight,1.0-minf(free,smoothstep(0.0,0.12,available)))
@@ -5445,6 +5475,11 @@ func _present_krg_pack(delta: float) -> void:
 
 const LONG_LEGS := {
     "KRG": {"bind": ModularArmor.KRG_LEG_BIND, "boot": [0.06, -0.234, -0.29, 0.15]},
+    "R07": {"bind": ModularArmor.R07_LEG_BIND, "boot": [0.22, -0.227, -0.517, 0.234],
+        # 靴底の輪郭（左足。右足はxを反転）。先細りの大きな靴なので、箱の四隅では低く見積もりすぎる。
+        "tips": [Vector3(-0.145, -0.226, -0.494), Vector3(0.073, -0.205, -0.512), Vector3(0.057, -0.226, -0.51),
+            Vector3(0.22, -0.226, -0.074), Vector3(0.23, -0.226, 0.011), Vector3(-0.232, -0.226, -0.033), Vector3(-0.222, -0.226, 0.051),
+            Vector3(0.165, -0.222, 0.181), Vector3(0.082, -0.211, 0.23), Vector3(-0.114, -0.207, 0.221), Vector3(-0.131, -0.222, 0.207)]},
     "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
 }
 
@@ -5472,8 +5507,13 @@ func _match_long_legs() -> void:
             var sole: float = box[1] if bind == fitted else -0.234
             var toe: float = box[2] if bind == fitted else -0.29
             var heel: float = box[3] if bind == fitted else 0.15
-            for tip: Vector3 in [Vector3(-half, sole, toe), Vector3(half, sole, toe),
-                    Vector3(-half, sole, heel), Vector3(half, sole, heel)]:
+            var tips: Array = [Vector3(-half, sole, toe), Vector3(half, sole, toe),
+                    Vector3(-half, sole, heel), Vector3(half, sole, heel)]
+            if bind == fitted and LONG_LEGS[legs].has("tips"):
+                tips = LONG_LEGS[legs]["tips"]
+                if side == "R":
+                    tips = tips.map(func(p: Vector3) -> Vector3: return Vector3(-p.x, p.y, p.z))
+            for tip: Vector3 in tips:
                 var point: Vector3 = bind["Thigh_" + side] + thigh.quaternion * (bind["LowerLeg_" + side]
                     + shin.quaternion * (bind["Foot_" + side] + foot.quaternion * tip))
                 var height: float = (waist.quaternion * point).y + (bind["Waist"] as Vector3).y
@@ -5494,14 +5534,21 @@ func _mixed_fitted_plant() -> bool:
                 and get_equipment_selection("weapon_r") in ["A", "AMB", "DKO", "RKO"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
 # the visible rig only, after all equipment overlays and before the next
 # restore_grounding_baseline. Never lower a jumping player to the floor.
 func _ground_fitted_action() -> void:
+    if get_equipment_selection("legs") == ModularArmor.R07 and current_clip in RUN_CLIPS:
+        # 重装の靴は標準より大きく、つま先が先に床へ届く。床へ入った分だけ見た目の機体を持ち上げる。
+        var boots: Dictionary = equipment_handler.call("get_active_foot_heights")
+        var wearer_node := get_parent_node_3d()
+        if boots.has("L") and boots.has("R") and wearer_node != null and absf(wearer_node.global_position.y) < 0.05:
+            position.y += maxf(0.0, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - position.y - minf(boots.L, boots.R))
+        return
     if current_clip == WAIT_CLIP or current_clip in RUN_CLIPS or current_clip in ["NEXUS_pose", "NEXUSpose"]:
         return
     var owner_node := get_parent_node_3d()
@@ -5536,7 +5583,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

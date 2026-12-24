@@ -3,8 +3,6 @@ const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
-const R07Fit = preload("res://scripts/sera_r07_fit.gd")
-var r07_fit := R07Fit.new()
 # Collar-centre seating calibrated against the actual NEXUS head/torso
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
@@ -453,8 +451,6 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
 
     var torso := current_for("torso")
     var arms := current_for("arms")
-    r07_fit.apply(rig, available, torso, arms, current_for("head"),
-        current_for("booster"), attachment_runtime)
     if combat_neck_fit_enabled:
         _prepare_combat_neck_seat(current_for("head"), torso)
     if ModularArmor.is_modular(torso):
@@ -473,6 +469,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_pak(torso, arms)
     if ModularArmor.KRG in [torso, arms]:
         _fit_krg(torso, arms)
+    if ModularArmor.R07 in [torso, arms, current_for("legs"), current_for("head"), current_for("booster")]:
+        _fit_r07(torso, arms)
     if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
         _fit_s13(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
@@ -513,10 +511,10 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
     var seat := _base_neck_seat_y(head_set, torso_set)
-    if head_set != "ARIA" or torso_set == "R07":
+    if head_set != "ARIA":
         return seat
     # Recess the complete H07 assembly, not the shared Head pivot.
-    # R07's fitted collar already covers the stem; S04 has a raised deck.
+    # S04 has a raised deck.
     # Preserve the 10-degree chin clearance over the legacy A/B decks.
     if torso_set in ["A", "B"]:
         return seat - 0.020
@@ -540,8 +538,6 @@ func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
         return HEAD_ON_S13.get(head_set, S13_DISH)
     if head_set == ModularArmor.TIN and torso_set == "VSP":
         return -0.012
-    if head_set == ModularArmor.S04 and torso_set == "R07":
-        return 0.048
     if torso_set == ModularArmor.S04 and head_set != ModularArmor.S04 and ModularArmor.is_modular(head_set):
         return 0.023
     if ModularArmor.is_modular(head_set):
@@ -613,10 +609,10 @@ func _fit_s04(torso: String, arms: String) -> void:
         _s04_shoulder_shift(chest, 0.205 - 0.39943813, 0.02135871, -0.09945608)
     elif arms == ModularArmor.S04 and torso != ModularArmor.S04:
         var reach: float = {"WHT":0.277, "D02":0.277, "ARIA":0.305,
-                "VSP":0.286, "R07":0.388}.get(torso, 0.339)
+                "VSP":0.286}.get(torso, 0.339)
         _s04_shoulder_shift(chest, reach - 0.39943813, 0.01335871, -0.04645608)
     elif torso == ModularArmor.S04 and ModularArmor.is_modular(arms) and arms != ModularArmor.S04:
-        var width := 0.335 if arms == "R07" else 0.360
+        var width := 0.360
         var origin := 0.26434014
         if arms == "VSP":
             width = 0.398
@@ -638,7 +634,7 @@ const TIN_ARMS_ON := {
     "NEON": Vector3(-0.066, 0.004, -0.046),
 }
 const ARMS_ON_TIN := {
-    "R07": Vector3(-0.010, 0, 0), "S04": Vector3(-0.020, 0, 0),
+    "S04": Vector3(-0.020, 0, 0),
     "NEON": Vector3(-0.034, 0, 0),
 }
 const TIN_BACK_DELTAS := {
@@ -670,7 +666,7 @@ const HEAD_ON_PAK := {}
 const ARMS_ON_PAK := {
     "S04": Vector3(-0.016, 0, 0), "NEON": Vector3(-0.026, 0, 0),
 }
-const PAK_PACK_ON := {"R07": Vector3(0, 0, 0.100), "TIN": Vector3(0, 0, 0.022)}
+const PAK_PACK_ON := {"TIN": Vector3(0, 0, 0.022)}
 
 func _fit_pak(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
@@ -689,7 +685,7 @@ func _fit_pak(torso: String, arms: String) -> void:
 const KRG_SEAT := Vector3(0.0, 0.07462687, -0.075978)
 const KRG_ARMS_ON := {"NEON": Vector3(-0.045, 0, 0)}
 const ARMS_ON_KRG := {
-    "R07": Vector3(-0.038, 0, 0), "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
+    "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
     "VSP": Vector3(-0.008, 0, 0),
 }
 const KRG_BACK_DELTAS := {}
@@ -728,7 +724,6 @@ const ARMS_ON_S13 := {
     "D02": Vector3(-0.040, 0, 0),
     "ARIA": Vector3(-0.046, 0, 0),
     "VSP": Vector3(-0.047, 0, 0),
-    "R07": Vector3(-0.082, 0, 0),
     "S04": Vector3(-0.088, 0, 0),
     "NEON": Vector3(-0.106, 0, 0),
     "S01": Vector3(-0.027, 0, 0),
@@ -745,7 +740,6 @@ const S13_PACK_ON := {
     "FIN": Vector3(0, -0.110, -0.034),
     "TIN": Vector3(0, -0.110, 0.062),
     "S01": Vector3(0, -0.040, -0.017),
-    "R07": Vector3(0, 0.000, 0.120),
     "NEON": Vector3(0, -0.025, -0.051),
 }
 # 頭の蓋を、胴ごとの首穴の高さへ置く（Chest から見た移動）。
@@ -754,7 +748,6 @@ const S13_LID_ON := {
     "D02": Vector3(0, -0.143, 0.037),
     "ARIA": Vector3(0, -0.157, 0.037),
     "VSP": Vector3(0, -0.168, 0.037),
-    "R07": Vector3(0, -0.006, 0.037),
     "S04": Vector3(0, -0.104, 0.037),
     "NEON": Vector3(0, -0.063, -0.006),
     "S01": Vector3(0, -0.181, 0.037),
@@ -764,6 +757,7 @@ const S13_LID_ON := {
     "ORG": Vector3(0, -0.140, 0.037),
     "C": Vector3(0, -0.065, 0.037),
     "KRG": Vector3(0, -0.127, 0),
+    "R07": Vector3(0, 0.01, 0),
 }
 # 蓋の台座は首の基準より高い。他機の頭は台座の上まで持ち上げる。
 const S13_DISH := 0.022
@@ -792,6 +786,48 @@ func _fit_s13(torso: String, arms: String) -> void:
     var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, S13_BACK)
+
+
+## 重装と標準寸法の部位を組み合わせたときの座。値は各部位の接合面どうしの差（m）。
+func _fit_r07(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var heavy := ModularArmor.R07_SHOULDER_BIND["Shoulder_R"] as Vector3
+    var usual := ModularArmor.SHOULDER_BIND["Shoulder_R"] as Vector3
+    if arms == ModularArmor.R07 and torso != ModularArmor.R07 and ModularArmor.is_modular(torso):
+        var to := usual + (R07_ARMS_ON.get(torso, R07_ARMS_ON[""]) as Vector3)
+        _s04_shoulder_shift(chest, to.x - heavy.x, to.y - heavy.y, to.z - heavy.z)
+    elif torso == ModularArmor.R07 and arms != ModularArmor.R07 and ModularArmor.is_modular(arms):
+        var at := heavy + (R07_TORSO_WITH.get(arms, R07_TORSO_WITH[""]) as Vector3)
+        var own := (ModularArmor.S04_SHOULDER_BIND["Shoulder_R"] as Vector3) if arms == ModularArmor.S04 else usual
+        if arms != ModularArmor.S04:
+            _s04_shoulder_shift(chest, at.x - own.x, at.y - own.y, at.z - own.z)
+    var pack := current_for("booster")
+    var rear := (bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack)) as Node3D
+    if rear != null:
+        if torso == ModularArmor.R07 and pack != ModularArmor.R07:
+            attachment_runtime.translate_local(rear, R07_BACK.get(pack, R07_BACK[""]))
+        elif pack == ModularArmor.R07 and torso != ModularArmor.R07:
+            attachment_runtime.translate_local(rear, R07_PODS_ON.get(torso, R07_PODS_ON[""]))
+    var spine := rig.get_node_or_null("Waist/Torso") as Node3D
+    var legs := current_for("legs")
+    if spine != null and (legs == ModularArmor.R07) != (torso == ModularArmor.R07):
+        attachment_runtime.translate_local(spine, R07_LEGS_UNDER.get(torso, R07_LEGS_UNDER[""]) if legs == ModularArmor.R07 else R07_TORSO_OVER)
+    var neck := chest.get_node_or_null("Neck") as Node3D
+    var head := current_for("head")
+    if neck != null and (head == ModularArmor.R07) != (torso == ModularArmor.R07):
+        attachment_runtime.translate_local(neck, R07_HEAD_ON if head == ModularArmor.R07 else R07_NECK_FOR.get(head, R07_NECK_FOR[""]))
+
+
+const R07_ARMS_ON := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "NEON": Vector3(-0.097, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0), "S13": Vector3(-0.068, 0.0, 0.0), "KRG": Vector3(-0.025, 0.0, 0.0)}
+const R07_TORSO_WITH := {"": Vector3(0.0, 0.0, 0.0)}
+const R07_BACK := {"": Vector3(0.0, 0.15, 0.36), "WHT": Vector3(0.0, 0.15, 0.312), "D02": Vector3(0.0, 0.15, 0.312), "ARIA": Vector3(0.0, 0.15, 0.299), "VSP": Vector3(0.0, 0.15, 0.336), "S13": Vector3(0.0, 0.15, 0.228), "S01": Vector3(0.0, 0.15, 0.297), "PAK": Vector3(0.0, 0.15, 0.347), "FIN": Vector3(0.0, 0.15, 0.355)}
+const R07_PODS_ON := {"": Vector3(0.0, 0.0, 0.0)}
+const R07_LEGS_UNDER := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(0.0, -0.011, 0.0), "D02": Vector3(0.0, -0.011, 0.0), "NEON": Vector3(0.0, -0.041, 0.0), "S13": Vector3(0.0, -0.024, 0.0)}
+const R07_TORSO_OVER := Vector3(0.0, 0.0, 0.0)
+const R07_HEAD_ON := Vector3(0.0, 0.0, 0.0)
+const R07_NECK_FOR := {"": Vector3(0.0, 0.0, 0.0), "S04": Vector3(0.0, 0.05, 0.0)}
 
 
 func _s04_shoulder_shift(chest: Node3D, dx: float, dy: float, dz: float) -> void:
@@ -885,11 +921,6 @@ func _fit_modular_back() -> void:
     if current_for("torso") == NeonArmor.SET:
         _fit_neon_back(booster)
         return
-    if booster == ModularArmor.FIN and current_for("torso") == R07Fit.SET:
-        var pack := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_FIN") as Node3D
-        if pack != null:
-            attachment_runtime.translate_local(pack, FIN_R07_BACK)
-        return
     if booster == "C" and is_instance_valid(bst_anchor):
         attachment_runtime.translate_local(bst_anchor, ModularArmor.BACK_CONTACT - ModularArmor.BST_STANDARD_FACE)
     elif booster in ["A", "B"]:
@@ -914,7 +945,6 @@ const NEON_BACK_DELTAS := {
     "PAK": Vector3(0, -0.025, -0.044),
 }
 # R07の胴は背面が標準の座より約13cm後ろ。フィンの噴射パックが埋まらない位置へ下げる。
-const FIN_R07_BACK := Vector3(0, 0, 0.128)
 
 func _fit_neon_back(booster: String) -> void:
     var anchor := bst_anchor if booster == "C" else (
@@ -955,13 +985,13 @@ func _fit_modular_weapons() -> void:
         grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
     if is_instance_valid(held_root):
         var grip_before_attachments := attachment_runtime.source_position(held_root) + held_root.basis * grip
-        # Match the actual closed R07 fist for one-handed handles.
-        # The two-handed katana has its own draw and pose rig.
-        var grip_target := Vector3(0.220, -0.066, 0.060) if arms == R07Fit.SET and current_for("weapon_r") != "K" else ModularArmor.RIGHT_GRIP
+        var grip_target := ModularArmor.RIGHT_GRIP
         if arms == ModularArmor.S01:
             grip_target = Vector3(0.112, -0.068, 0.0)
         if arms == ModularArmor.FIN:
             grip_target = ModularArmor.FIN_GRIP
+        if arms == ModularArmor.R07:
+            grip_target = ModularArmor.R07_GRIP
         if arms == ModularArmor.ORG:
             grip_target = ModularArmor.ORG_GRIP
         if arms == ModularArmor.PAK:
@@ -1092,17 +1122,20 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
         set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
         ModularArmor.S04 in [set_id, current_for("arms")] or ModularArmor.TIN in [set_id, current_for("arms")] or
-        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")])
+        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
+        ModularArmor.R07 in [set_id, current_for("arms")])
     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
         ModularArmor.S04 in [set_id, current_for(slot)] or ModularArmor.TIN in [set_id, current_for(slot)] or
         ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
+    # R07 Fitは、頭と胴にも専用の骨の位置がある。
+    var heavy_change := current_for(slot) != set_id and ModularArmor.R07 in [current_for(slot), set_id]
     var tin_torso := slot == "torso" and current_for(slot) != set_id and (
         ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or
         ModularArmor.S13 in [set_id, current_for(slot)])
     var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
     var neon_mount_change := neon_change and (slot == "arms" or (
         slot == "torso" and current_for("arms") == NeonArmor.SET))
-    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or tin_torso or neon_change or
+    if ModularArmor.SLOT_BIND.has(slot) and (change_arm_fit or change_leg_fit or tin_torso or neon_change or heavy_change or
             ModularArmor.is_modular(current_for(slot)) != ModularArmor.is_modular(set_id)):
         rig.call("apply_armor_bind", slot, ModularArmor.is_modular(set_id), set_id)
     var previous_modular_mount := _uses_modular_shoulder_mount()
@@ -1138,7 +1171,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13] or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07] or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -1282,6 +1315,7 @@ func _cache_bind_foot_geometry() -> void:
     var previous_tin := false
     var previous_krg := false
     var previous_s13 := false
+    var previous_heavy := false
     for set_key in available.keys():
         var set_id: String = str(set_key)
         var fitted := ModularArmor.is_modular(set_id)
@@ -1290,13 +1324,15 @@ func _cache_bind_foot_geometry() -> void:
         var tin := set_id == ModularArmor.TIN
         var krg := set_id == ModularArmor.KRG
         var s13 := set_id == ModularArmor.S13
-        if previous_s13 != s13 or previous_krg != krg or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
+        var heavy := set_id == ModularArmor.R07
+        if previous_heavy != heavy or previous_s13 != s13 or previous_krg != krg or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
             rig.call("apply_armor_bind", "legs", fitted, set_id)
             previous_s04 = s04
             previous_neon = neon
             previous_tin = tin
             previous_krg = krg
             previous_s13 = s13
+            previous_heavy = heavy
             using_modular_legs = fitted
         var side_meshes: Dictionary = {"L": [], "R": []}
         var side_min: Dictionary = {"L": INF, "R": INF}
@@ -2031,8 +2067,6 @@ func _install_modular_armor() -> void:
     part_tuning.setup(rig, self)
     var aria_installed := ModularArmor.install(rig, _add_mesh)
     split_joints.setup(rig, self)
-    if available.has(R07Fit.SET):
-        r07_fit.setup(rig, func(path): return ModularArmor._load_scene(path))
     if aria_installed:
         _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
     _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
