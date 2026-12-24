@@ -1,0 +1,44 @@
+{
+  "base_pck_sha256": "ab80279a3da21e16cd40a6e13dd6709255d3ccdf511f519f3107ea1124f70961",
+  "base_entries": 396,
+  "merged_entries": 402,
+  "changed": [
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "9d5669821baa478666f710c7b4ebc8dfa16fa154fce8ae2fa3e8e6911aef73ea",
+      "sha256": "40b1f1a76adeadfdfcedaad2de63ee01513eca5522d9529182e9c6b34e1138f4"
+    },
+    {
+      "path": "tusker_gate/TUSKER.glb",
+      "before": null,
+      "sha256": "d105de56ed174682c54df8505ac5fc8beb2f8cf8ddb8625012cf8c1ee05e2333"
+    },
+    {
+      "path": "tusker_gate/tusker_actor.gd",
+      "before": null,
+      "sha256": "fbd19aae0ffc342b1e9113a6bad5aa4e7fe2b7ea1740dbc205864e7e5fb2720e"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.gd",
+      "before": null,
+      "sha256": "65d9ed7fe3ec61acecffe9372d5ce4557eb723b3129a91c8010aa9381105b5b4"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.tscn",
+      "before": null,
+      "sha256": "d9a26c722ba08a0a22e7690c5d63778a38138dec350dc863a5e11994789a15b9"
+    },
+    {
+      "path": "tusker_gate/tusker_body.gd",
+      "before": null,
+      "sha256": "45cbd2a3f3dcbea28c356d797fbb4c133f5b1ea523b16894c7dada6cd2594d87"
+    },
+    {
+      "path": "tusker_gate/tusker_moves.gd",
+      "before": null,
+      "sha256": "53ac8a16131c6d8f0dfb3d2d32d0501b73a9731404fe50bfb26252aed36938ee"
+    }
+  ],
+  "removed": [],
+  "version": 93
+}
