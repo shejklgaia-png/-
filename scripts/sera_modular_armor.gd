@@ -44,7 +44,9 @@ const KRG_SHOULDER_BIND := {
     "UpperArm_L": Vector3(-0.1, 0.0, 0.0),
     "UpperArm_R": Vector3(0.1, 0.0, 0.0),
 }
-# セラ13 重装型 R04。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+# セラ13 重装型 R05。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+# 頭は頭頂部に留めた円い蓋で、メッシュを Chest に付ける（head__Chest__…）。首の動きは受けない。
+# Neck・Head は他機の頭を載せる位置。
 # 柄の中心を握りの中に置く位置。
 const S13_GRIPS := {
     "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
@@ -135,7 +137,7 @@ const SOURCES := {
     "VSP": "res://models/modular/vespa_r10.glb",
     "R07": "res://models/modular/r07_fit_split.glb",
     S01: "res://models/modular/s01_fit26.glb",
-    S13: "res://models/modular/s13_heavy_r04.glb",
+    S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r13.glb",
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",

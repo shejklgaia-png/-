@@ -9,7 +9,7 @@ var r07_fit := R07Fit.new()
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "S13": -0.065,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -468,7 +468,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_pak(torso, arms)
     if ModularArmor.KRG in [torso, arms]:
         _fit_krg(torso, arms)
-    if ModularArmor.S13 in [torso, arms, current_for("booster")]:
+    if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
         _fit_s13(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
@@ -529,10 +529,10 @@ func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
         return KRG_HEAD_ON[torso_set]
     if torso_set == ModularArmor.KRG and HEAD_ON_KRG.has(head_set):
         return HEAD_ON_KRG[head_set]
-    if head_set == ModularArmor.S13 and S13_HEAD_ON.has(torso_set):
-        return S13_HEAD_ON[torso_set]
-    if torso_set == ModularArmor.S13 and HEAD_ON_S13.has(head_set):
-        return HEAD_ON_S13[head_set]
+    if head_set == ModularArmor.S13:
+        return 0.0 # 蓋は Chest に固定。_fit_s13 が胴ごとの高さへ置く
+    if torso_set == ModularArmor.S13:
+        return HEAD_ON_S13.get(head_set, S13_DISH)
     if head_set == ModularArmor.TIN and torso_set == "VSP":
         return -0.012
     if head_set == ModularArmor.S04 and torso_set == "R07":
@@ -743,27 +743,35 @@ const S13_PACK_ON := {
     "R07": Vector3(0, 0.000, 0.120),
     "NEON": Vector3(0, -0.025, -0.051),
 }
-const S13_HEAD_ON := {
-    "WHT": -0.008,
-    "D02": -0.008,
-    "ARIA": -0.015,
-    "VSP": -0.033,
-    "R07": 0.045,
-    "S04": 0.012,
-    "S01": -0.041,
-    "FIN": -0.018,
-    "PAK": -0.009,
-    "KRG": -0.031,
-    "C": 0.035,
-    "TIN": 0.045,
+# 頭の蓋を、胴ごとの首穴の高さへ置く（Chest から見た移動）。
+const S13_LID_ON := {
+    "WHT": Vector3(0, -0.143, 0.037),
+    "D02": Vector3(0, -0.143, 0.037),
+    "ARIA": Vector3(0, -0.157, 0.037),
+    "VSP": Vector3(0, -0.168, 0.037),
+    "R07": Vector3(0, -0.006, 0.037),
+    "S04": Vector3(0, -0.104, 0.037),
+    "NEON": Vector3(0, -0.063, 0),
+    "S01": Vector3(0, -0.181, 0.037),
+    "FIN": Vector3(0, -0.154, 0.037),
+    "TIN": Vector3(0, -0.108, 0.037),
+    "PAK": Vector3(0, -0.146, 0.037),
+    "ORG": Vector3(0, -0.140, 0.037),
+    "C": Vector3(0, -0.065, 0.037),
+    "KRG": Vector3(0, -0.127, 0),
 }
-const HEAD_ON_S13 := {}
+# 蓋の台座は首の基準より高い。他機の頭は台座の上まで持ち上げる。
+const S13_DISH := 0.022
+const HEAD_ON_S13 := {"KRG": 0.038}
 
 func _fit_s13(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
     if torso != ModularArmor.S13:
+        if current_for("head") == ModularArmor.S13 and S13_LID_ON.has(torso):
+            for lid: MeshInstance3D in available[ModularArmor.S13]["head"]:
+                attachment_runtime.translate_local(lid, S13_LID_ON[torso])
         if arms == ModularArmor.S13:
             var at: Vector3 = -S13_SEAT + S13_ARMS_ON.get(torso, Vector3.ZERO)
             _s04_shoulder_shift(chest, at.x, at.y, at.z)
@@ -1149,7 +1157,7 @@ func _apply_part_visibility() -> void:
                 if set_id == ModularArmor.KRG and String(piece.name).ends_with("__Link"):
                     piece.visible = piece.visible and current_for("torso" if slot == "legs" else "legs") != ModularArmor.KRG
                 if set_id == ModularArmor.S13 and String(piece.name).ends_with("__Link"):
-                    piece.visible = piece.visible and current_for("torso") in ([NeonArmor.SET] if slot == "legs" else [ModularArmor.TIN, "R07", "C"])
+                    piece.visible = piece.visible and current_for("torso") == NeonArmor.SET
                 # 首の後ろの柱と管は自機の頭の時だけ、腰つなぎは丈の短い胴の時だけ使う
                 if set_id == ModularArmor.PAK and "__Nape" in String(piece.name):
                     piece.visible = piece.visible and current_for("head") == ModularArmor.PAK
