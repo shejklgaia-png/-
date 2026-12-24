@@ -815,9 +815,9 @@
       "rig_set": "DKO",
       "source": "models/modular/DKO_Blade.glb",
       "runtime": "models/modular/DKO_Blade.glb",
-      "source_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
-      "runtime_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
-      "authored_glb_sha256": "a7576a4c6b456dee1220a135c2a1037cd6fe00e0fb61297a782573d0a125fdf2",
+      "source_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
+      "runtime_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
+      "authored_glb_sha256": "a36276f857884e78c13e3838e94d0b3d6ca787c257ca45be43dfb230bdbcd8b8",
       "adapter": "scripts/sera_modular_armor.gd"
     }
   },
