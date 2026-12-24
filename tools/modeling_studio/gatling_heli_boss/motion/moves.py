@@ -4,7 +4,7 @@ pitch +で機首下げ / yaw +で左向き / roll +で右へ傾く / bx +左 by 
 sz 肩の外開き / sx 腕の前後振り(-で前へ) / ex 肘(0以上) / gx 砲の上下(-で上) / gy 砲の左右(+で外) / spin 銃身 / g 主輪 d 扉 gt dt 尾輪と扉(1=格納)
 ローターは毎秒4回転、尾部は6回転。どの動作も長さを0.5秒の倍数にし、始めと終わりで羽根の位置をそろえる。"""
 import math,numpy as np
-from bake import qv,qm,eul
+from bake import qv,qm,eul,rotv
 HOV=.95                                                    # 浮遊の高さ(胴の上がり)
 sin=lambda t,T,p=0: math.sin(2*math.pi*(t/T-p))
 def curve(K):                                               # 行き過ぎない滑らかな補間(山と谷で速さ0)
@@ -58,8 +58,9 @@ C={k:curve(v) for k,v in K.items()}
 RANGE,AIMY=14.0,.95                                          # 狙う円弧の半径と高さ(m)。ここに合わせて両方の砲口を向ける
 AIM=curve([(1.0,34),(1.35,33),(1.60,28),(3.60,-28),(3.95,-33),(4.4,-34)]);AW=curve([(1.02,0),(1.33,1),(3.97,1),(4.40,0)])
 RIG=None
+PTS=None
 def prepare(rig,d=None):
-    global RIG;RIG=rig
+    global RIG,PTS;RIG=rig;PTS=rig.points(d) if d is not None else None
 def muzzle(c,k):
     m=1 if k=='L' else -1;t=np.zeros(3);q=np.array([0,0,0,1.]);R=RIG
     for n,e in(('Body',(c['pitch'],c['yaw'],c['roll'])),('Shoulder_'+k,(0,0,c['sz'+k]*m)),('ShoulderPitch_'+k,(c['sx'+k],0,0)),('Elbow_'+k,(c['ex'+k],0,0)),('Gun_'+k,(c['gx'+k],c['gy'+k]*m,0)),('Barrel_'+k,(0,0,0)),('Muzzle_'+k,(0,0,0))):
@@ -99,7 +100,37 @@ GU=dict(gt=curve([(.20,0),(.95,1)]),gL=curve([(.40,0),(1.40,1)]),gR=curve([(.56,
 GD=dict(dt=curve([(.12,1),(.32,0)]),dL=curve([(.15,1),(.38,0)]),dR=curve([(.29,1),(.52,0)]),gt=curve([(.42,1),(.95,0),(1.07,.035),(1.22,0)]),gL=curve([(.48,1),(1.22,0),(1.36,.045),(1.52,0)]),gR=curve([(.62,1),(1.36,0),(1.50,.045),(1.66,0)]),
         pitch=curve([(0,0),(.35,1.2),(.95,-3.4),(1.45,1.0),(2.0,-.3),(2.5,0)]),by=curve([(0,0),(.4,.04),(1.3,-.10),(1.8,-.02),(2.5,0)]),bz=curve([(0,0),(.9,-.08),(1.7,.02),(2.5,0)]),roll=curve([(0,0),(.8,.9),(1.35,-1.0),(1.9,.2),(2.5,0)]),
         open=curve([(0,0),(.30,5),(1.5,5),(2.2,0),(2.5,0)]),arm=curve([(0,0),(.5,-2.5),(1.25,4),(1.8,-1.2),(2.5,0)]))
+# ---- 撃破。揚力を失って回りながら落ち、両腕の砲で床に突っ込んで沈む。車輪は出ない ----
+DT,HIT=3.0,1.50                                             # 長さと、砲が床へ着く時刻
+D={k:curve(v) for k,v in dict(
+ pitch=[(0,0),(.18,-11),(.60,-4),(1.10,3),(1.48,9),(1.62,3),(1.95,7.5),(2.5,6.5),(3,6.5)],
+ roll =[(0,0),(.20,9),(.70,-11),(1.25,8),(1.50,5),(1.66,-3),(2.05,-5.5),(2.5,-5),(3,-5)],
+ yaw  =[(0,0),(.25,10),(1.10,42),(1.50,58),(1.80,62),(2.3,63),(3,63)],
+ bx   =[(0,0),(.8,-.20),(1.5,-.34),(2.0,-.40),(3,-.40)],
+ bz   =[(0,0),(.2,-.25),(1.0,-.12),(1.5,.10),(2.0,.16),(3,.16)],
+ fall =[(0,HOV),(.22,HOV+.10),(.70,HOV-.16),(1.0,HOV-.10),(1.22,HOV-.42),(1.50,-.60),(1.6,-1.6),(3,-1.6)],      # 落ちようとする高さ。床で止まる
+ hop  =[(0,0),(1.50,0),(1.64,.13),(1.80,0),(1.90,.03),(2.0,0),(3,0)],
+ sx   =[(0,0),(.25,11),(.9,-2),(1.45,-6),(1.60,4),(2.0,7),(3,7)],
+ sz   =[(0,0),(.30,9),(.9,3),(1.48,8),(1.62,17),(2.1,20),(3,20)],
+ ex   =[(0,0),(.35,8),(1.0,-2),(1.48,2),(1.62,10),(2.1,12),(3,12)],
+ gx   =[(0,0),(.40,-10),(1.0,8),(1.48,-2),(1.64,-14),(2.1,-16),(3,-16)],
+ gy   =[(0,0),(1.4,3),(1.7,9),(2.2,7),(3,7)],
+ rot  =[(0,1),(.35,.92),(1.5,.42),(2.3,.10),(2.85,0),(3,0)]).items()}
+_x=np.linspace(0,DT,1801);_r=np.array([D['rot'](a) for a in _x]);ROT=np.concatenate([[0],np.cumsum((_r[1:]+_r[:-1])/2*DT/1800)])
+def lowest(c):
+    W=RIG.world(RIG.frame(c));return min((rotv(W[i][1],P)[:,1].min()+W[i][0][1]) for i,P in PTS.items())
+def down(t):
+    a=hover(t);q=curve([(0,1),(1.2,0),(DT,0)])(t);c={k:a[k] if k in STOW else H0[k]+(a[k]-H0[k])*q for k in a};r=float(np.interp(t,_x,ROT));c['main'],c['tail']=1440*r%360,2160*r%360
+    for k in('pitch','roll','yaw','bx','bz'): c[k]+=D[k](t)
+    for k,l,g in(('L',0,1),('R',.05,.88)):
+        u=max(0,t-l)
+        for n in('sx','sz','ex','gx','gy'): c[n+k]+=D[n](u)*g
+        c['ex'+k]=max(0,c['ex'+k])
+    c['chy']=0;c['chx']=4+16*curve([(0,0),(1.5,0),(1.9,1),(3,1)])(t);c['by']=D['fall'](t)
+    if t>1.0: c['by']=max(c['by'],c['by']-lowest(c)+.004+D['hop'](t))
+    return c
 CLIPS=[dict(name='Hover-loop',label='浮遊',T=4.0,at=hover,thumb=[1,40,8,1,0,0],note='機首を少し下げた戦闘姿勢の浮遊。胴の揺れが肩、肘、砲へ遅れて伝わる。顎のセンサーが左右を見る'),
  dict(name='Gatling_Sweep',label='ガトリング掃射',T=6.0,at=sweep,thumb=[1.0,40,8,1,0,0],note='左へ向いて腕を引き、銃身を回してため、突き出して左から右へなぎ払う',events={'spin_start':.15,'fire_start':S0,'fire_end':S1}),
  dict(name='Gear_Up',label='車輪の格納',T=2.5,at=lambda t:gear(t,2.5,GU,((1.40,1),(1.56,-1),(1.76,1),(1.92,-1))),thumb=[1.0,40,-8,1,0,0],note='空中で尾輪、左の主輪、右の主輪の順にしまい、収まってから扉を閉じる',events={'leg_up':1.56,'doors_closed':1.92}),
- dict(name='Gear_Down',label='車輪の展開',T=2.5,at=lambda t:gear(t,2.5,GD,((1.22,1),(1.36,-1))),thumb=[.8,40,-8,1,0,0],note='扉を開ききってから脚を下ろし、止まるときに小さくはねる',events={'doors_open':.52,'leg_locked':1.66})]
+ dict(name='Gear_Down',label='車輪の展開',T=2.5,at=lambda t:gear(t,2.5,GD,((1.22,1),(1.36,-1))),thumb=[.8,40,-8,1,0,0],note='扉を開ききってから脚を下ろし、止まるときに小さくはねる',events={'doors_open':.52,'leg_locked':1.66}),
+ dict(name='Down',label='撃破',T=DT,at=down,thumb=[1.2,40,8,1,0,0],note='揚力を失って傾き、回りながら落ちて、両腕の砲で床に突っ込んで沈む',events={'impact':HIT})]
