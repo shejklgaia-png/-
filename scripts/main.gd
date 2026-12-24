@@ -4296,7 +4296,7 @@ func _distance_to_attack_target_surface(pos: Vector3) -> float:
 
 # Weapon-specific playback; preserve existing combo stage/damage and controls.
 func _heavy_equipped() -> bool:
-    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "GS"
+    return rig != null and HandSlots.swings_greatsword(str(rig.call("get_equipment_selection", "weapon_r")))
 
 func _heavy_frame() -> float:
     return HeavySword.Timing.frame_for_time(strike_index,float(rig.call("get_clip_time")),wr05_fps)

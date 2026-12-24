@@ -126,7 +126,7 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
         if model in ModularArmor.MECH_SHIELDS:
             frame = first
             axes = Basis.IDENTITY
-    elif model == "GS":
+    elif model in ["GS", "AXH"]:
         frame = first
         axes = Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)
     elif model == "K":
@@ -168,11 +168,11 @@ func _place(item: Dictionary, factor: float) -> void:
     # The katana link hangs below the case. The greatsword's crossguard
     # extends below both the grip and the blade.
     var katana: bool = item.model == "K"
-    var grip := bottom * 0.25 if item.model in ["GS", "A", "B"] else bottom
+    var grip := bottom * 0.25 if item.model in ["GS", "AXH", "A", "B"] else bottom
     if katana:
         grip = -3.0
         bottom = grip
-    elif item.model == "GS":
+    elif item.model in ["GS", "AXH"]:
         bottom *= 0.92
     _support(_clips[0], center - size.x * (0.19 if katana else 0.32), grip, size.z)
     _support(_clips[1], center + size.x * 0.27, bottom, size.z)

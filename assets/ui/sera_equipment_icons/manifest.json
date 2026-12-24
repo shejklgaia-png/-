@@ -2457,21 +2457,21 @@
       "slot": "weapon_r",
       "rig_set": "AXH",
       "source_model": "models/modular/AXH_Blade.glb",
-      "source_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
-      "capture": "AXH axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "source_sha256": "826a68a7253f6da117d0a67f27eddbd36b94a4abd850ad610145740068c5d37e",
+      "capture": "AXH two-handed axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR15.png",
           "size": 82,
-          "png_sha256": "16b6fa7b8a094f4038230fd856c937c9e5c090f0826c77a8096f8f107370107b"
+          "png_sha256": "bc9672d181a8a29191d2204c7b7c5d0f954760bf5e9a0f7d0437eee628b5170c"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR15.png",
           "size": 96,
-          "png_sha256": "aa91ab20e15f45659dabe5cda646f9a3df23bf5f396f8a94c23b627865338e0c"
+          "png_sha256": "ce72dab08d0a7f855fb520d698ffaa4fa9412ec079bab54e6ca45bf2fd4ec355"
         }
       },
-      "png_sha256": "af6e845572f66634080c7df1d9afef754d36034b146facf33c95b0097c9f58ef"
+      "png_sha256": "1099612a5a4d502cb54aa06ff475415cc6dca72a5126df4648902b9de92c43cc"
     },
     "WR16": {
       "name": "噴鋼",

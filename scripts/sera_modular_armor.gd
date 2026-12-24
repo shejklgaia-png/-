@@ -567,9 +567,9 @@ const DKO := "DKO"
 const DKO_LABEL := "DKO_Blade"
 const RKO := "RKO"
 const RKO_LABEL := "RKO_Blade"
-# WR08-WR17: one-handed axes on the same socket. The bit is the leading edge.
-const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXH", "AXI", "AXJ"]
-const AMBER_SOCKET := ["AMB", DKO, RKO, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXH", "AXI", "AXJ"]
+# WR08-WR17 except WR15 (two-handed, sera_wr05.gd): one-handed axes on the same socket. The bit is the leading edge.
+const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
+const AMBER_SOCKET := ["AMB", DKO, RKO, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
 static var _hand_meshes: Dictionary = {}
 
 

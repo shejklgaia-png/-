@@ -24,6 +24,7 @@ extends RefCounted
 ## 膝は足首の位置と靴の向きを保つ。軸が2本になるぶん脚の届く長さが変わるため、
 ## 膝の総角度を数度の範囲で解き直し、腿は長軸ひねりなしで向け直す。
 const Links = preload("res://assets/sera_split_joint_links.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 
 const HALF: Array[float] = [0.5, 0.5]
 ## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
@@ -455,7 +456,7 @@ func apply() -> void:
         var set_id := String(equipment.call("current_for", limb["slot"]))
         if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
             continue
-        var keep_end := kind == "knee" or String(equipment.call("current_for", "weapon_r")) == "GS"
+        var keep_end := kind == "knee" or HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r")))
         for side in ["L", "R"]:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:

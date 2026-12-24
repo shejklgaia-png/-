@@ -4,6 +4,7 @@ extends RefCounted
 const Data=preload("res://scripts/sera_hand_thumb_profiles.gd")
 const PalmFit=preload("res://scripts/sera_palm_grip_pose.gd")
 const ModularArmor=preload("res://scripts/sera_modular_armor.gd")
+const HandRules=preload("res://scripts/sera_hand_equipment_rules.gd")
 const STEPS:=8
 var _parts:Dictionary={}
 var _sources:Dictionary={}
@@ -64,7 +65,7 @@ func _role(rig:Node3D,side:String,r:String,l:String,drawn:bool)->Array:
                 return ["open",roundi(STEPS*(1.-smoothstep(0.,.07,float(rig.get("clip_time")))))]
             if clip=="Wait_motion" or clip.begins_with("NEXUS"):return ["open",STEPS]
         return ["",0] # Drawn katana / sheath: keep source until grip clearance is established.
-    if r=="GS":
+    if HandRules.swings_greatsword(r):
         return ["",0] # WR05's authored mount and offhand release stay intact.
     if side=="L":return ["shield_amb" if l=="AMB" else "shield",STEPS]
     if r in ModularArmor.AMBER_SOCKET:return ["amber",STEPS]

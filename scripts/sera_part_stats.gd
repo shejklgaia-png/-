@@ -79,6 +79,10 @@ const PROFILES = {
         "GS": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
             "stagger_extend": 0.07},
+        # WR15 shares the WR05 values.
+        "AXH": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+            "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
+            "stagger_extend": 0.07},
         # Katana K retains the established A combat baseline until authored
         # per-strike Katana balancing is approved; mass is provisional.
         "K": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
@@ -168,7 +172,7 @@ static func build(selected: Dictionary) -> Dictionary:
     var defense_total: float = 0.0
     for slot in PROFILES.keys():
         if slot == "weapon_l" and (not HandRules.left_hand_available(selected)
-                or HandRules.effective(selected, "weapon_r") == "GS"):
+                or HandRules.swings_greatsword(HandRules.effective(selected, "weapon_r"))):
             # No shield stats or weapon benefits while the left mount is absent.
             stats["energy_shield"] = false
             stats["bash_damage"] = 0

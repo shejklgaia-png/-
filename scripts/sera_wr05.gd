@@ -5,7 +5,12 @@ const Data = preload("res://assets/wr05/poses.gd")
 const Timing = preload("res://scripts/sera_wr05_timing.gd")
 const Digits = preload("res://assets/wr05/fingers.gd")
 const Exhaust = preload("res://scripts/back_thruster_fx.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SRC := "res://models/modular/WR05.glb"
+# WR15 shares the axes, grip and clips of WR05. No thrusters; the bit is the contact edge.
+const AXE_SRC := "res://models/modular/AXH_Blade.glb"
+const AXE_TIP := Vector3(0.0, -0.36, 1.74)
+const AXE_BASE := Vector3(0.0, -0.36, 0.40)
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
 const DEFAULT_FPS := 60.0
@@ -33,7 +38,11 @@ static var digit_keys := PackedByteArray()
 var columns := {}
 var arm_columns := {}
 var joints := {}
+## The blade in hand. select() swaps it with the equipped set.
 var sword: MeshInstance3D
+var blades := {}
+var tip := TIP
+var base := BASE
 var a := 0
 var b := 0
 var weight := 0.0
@@ -46,16 +55,16 @@ var _flames: Array[ShaderMaterial] = []
 var grip := RIGHT
 var left_grip := LEFT
 
-static func load_mesh() -> Mesh:
+static func load_mesh(path := SRC) -> Mesh:
     var source: Node
-    if ResourceLoader.exists(SRC, "PackedScene"):
-        var scene := ResourceLoader.load(SRC, "PackedScene") as PackedScene
+    if ResourceLoader.exists(path, "PackedScene"):
+        var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
         if scene != null:
             source = scene.instantiate()
-    if source == null and FileAccess.file_exists(SRC):
+    if source == null and FileAccess.file_exists(path):
         var doc := GLTFDocument.new()
         var state := GLTFState.new()
-        if doc.append_from_file(SRC, state) == OK:
+        if doc.append_from_file(path, state) == OK:
             source = doc.generate_scene(state)
     if source == null:
         return null
@@ -96,20 +105,44 @@ func install(bones: Dictionary, register: Callable) -> void:
         grasp_keys = Marshalls.base64_to_raw(Data.GRASPS)
     if digit_keys.is_empty():
         digit_keys = Marshalls.base64_to_raw(Digits.FRAMES)
-    sword = MeshInstance3D.new()
-    sword.mesh = asset
-    sword.name = "WR05"
-    sword.visible = false
-    sword.set_meta("sera_preserve_imported_mesh", true)
-    sword.set_meta("sera_equipment_set", "GS")
-    sword.set_meta("sera_equipment_slot", "weapon_r")
-    sword.set_meta("sera_graphics_outline_category", "part")
-    sword.set_meta("sera_paint_region_id", "WR05.Sword")
-    sword.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    joints.Hand_R.add_child(sword)
-    register.call("GS", "weapon_r", sword)
+    _add_blade(HandRules.GREATSWORD, "WR05", asset, register)
+    asset = load_mesh(AXE_SRC)
+    if asset == null:
+        push_warning("WR15 mesh unavailable")
+    else:
+        _add_blade(HandRules.GREATAXE, "WR15", asset, register)
+    sword = blades[HandRules.GREATSWORD]
     sample(0.0)
     mount("WHT")
+
+
+func _add_blade(set_id: String, label: String, asset: Mesh, register: Callable) -> void:
+    var blade := MeshInstance3D.new()
+    blade.mesh = asset
+    blade.name = label
+    blade.visible = false
+    blade.set_meta("sera_preserve_imported_mesh", true)
+    blade.set_meta("sera_equipment_set", set_id)
+    blade.set_meta("sera_equipment_slot", "weapon_r")
+    blade.set_meta("sera_graphics_outline_category", "part")
+    blade.set_meta("sera_paint_region_id", label + ".Sword")
+    blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    joints.Hand_R.add_child(blade)
+    register.call(set_id, "weapon_r", blade)
+    blades[set_id] = blade
+
+
+## Take over the pose of the blade held until now, so a swap never jumps.
+func select(set_id: String) -> void:
+    var next: MeshInstance3D = blades.get(set_id)
+    if next == null or next == sword:
+        return
+    stop_jets()
+    next.transform = sword.transform
+    sword = next
+    var axe := set_id == HandRules.GREATAXE
+    tip = AXE_TIP if axe else TIP
+    base = AXE_BASE if axe else BASE
 
 func install_clips(bank: Dictionary) -> void:
     for i in CLIPS.size():
@@ -256,7 +289,7 @@ func clearance() -> float:
 func segment() -> PackedVector3Array:
     if not is_instance_valid(sword) or not sword.visible:
         return PackedVector3Array()
-    return PackedVector3Array([sword.to_global(BASE), sword.to_global(TIP)])
+    return PackedVector3Array([sword.to_global(base), sword.to_global(tip)])
 
 # Rotate around the fitted upper arm and elbow. Never translate a shoulder.
 # Work in the chest frame so detached display rigs also work outside a tree.
@@ -339,7 +372,7 @@ func stop_jets() -> void:
 
 
 func present_jets(stage: int) -> void:
-    if stage < 0:
+    if stage < 0 or sword != blades.get(HandRules.GREATSWORD):
         stop_jets()
         return
     var offset := frame - float(HIT[stage])

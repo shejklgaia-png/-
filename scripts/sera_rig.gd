@@ -21,7 +21,7 @@ func present_heavy_exhibit() -> void:
         equipment_handler.part_tuning.bake_exhibit()
 
 func _heavy_equipped() -> bool:
-    return is_instance_valid(heavy_sword.sword) and get_equipment_selection("weapon_r") == "GS"
+    return is_instance_valid(heavy_sword.sword) and HandRules.swings_greatsword(get_equipment_selection("weapon_r"))
 
 func _heavy_stance() -> bool:
     return (current_clip == WAIT_CLIP or current_clip in HeavySword.CLIPS

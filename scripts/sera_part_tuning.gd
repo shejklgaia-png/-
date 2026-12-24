@@ -22,12 +22,13 @@ extends RefCounted
 ##   速さ: time 長さ(%) / turn 向きを変える速さ(%)
 ## 腕(左右は L_ / R_): swing 前後 / open わきの開き / twist ひねり / elbow ひじの曲げ / elbow_max ひじの上限(160度からの差。負)
 ##   / wrist 手首の曲げ / wrist_side 手首の横 / wrist_twist 手首のひねり / hand_x,y,z 手の位置(外・上・前) / flare ひじの張り出し / amp 振りの大きさ(%)
-## 両手持ちの大剣(weapon "GS"): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
+## 両手持ちの大剣と斧(weapon "GS"・"AXH"。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
 ##   / L_out,R_out ひじの張り出し。両手は柄から離れない。
 ## 胴: lean 前傾 / side 右への傾き / twist 右へのひねり / amp 体の動きの大きさ(%) / breath 息づかいで胸をそらす / shoulder_y,z 肩の高さ・前後
 ## 頭: nod 上へ向ける / turn 右へ向ける / tilt 右へかしげる / neck_y,z 首の高さ・前後
 const Data = preload("res://assets/sera_part_tuning_data.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const JOINTS := ["Torso", "Chest", "Neck", "Head", "Waist", "Shoulder_L", "UpperArm_L", "Forearm_L", "Hand_L",
     "Shoulder_R", "UpperArm_R", "Forearm_R", "Hand_R"]
 const CARRY := ["idle", "run", "boost"]
@@ -160,14 +161,14 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
 
 
 func _both_hands(motion: String) -> bool:
-    if String(equipment.call("current_for", "weapon_r")) != "GS":
+    if not HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):
         return true
     return motion in CARRY or motion.begins_with("Heavy_")
 
 
 ## 両手持ちではひじは柄から決まる。片手用と両手用の値を混ぜない。
 func _arm_values(values: Dictionary) -> Dictionary:
-    var both := String(equipment.call("current_for", "weapon_r")) == "GS"
+    var both := HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r")))
     var result := {}
     for key in values:
         if (key in TWO_HAND) == both and float(values[key]) != 0.0:
@@ -297,7 +298,7 @@ func apply(delta: float) -> void:
         _present_head(face)
     var arms := _settle("arms", total("arms", motion), delta)
     if not arms.is_empty():
-        if String(equipment.call("current_for", "weapon_r")) == "GS":
+        if HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):
             _present_two_hands(arms)
         else:
             _present_arms(arms, motion)
@@ -503,7 +504,7 @@ func _present_two_hands(v: Dictionary) -> void:
     var hand_l := _chain("L")
     # 剣先の上げ下げ・水平の向き・刃のひねりは、いまの刃の向きを基準にする。
     var blade: Node3D = heavy.get("sword")
-    var edge: Vector3 = (hand_r.basis * blade.transform.basis * (heavy.TIP - heavy.BASE)).normalized()
+    var edge: Vector3 = (hand_r.basis * blade.transform.basis * (heavy.tip - heavy.base)).normalized()
     var level: Vector3 = edge.cross(Vector3.UP)
     var turn: Quaternion = Quaternion(Vector3.UP, deg_to_rad(float(v.get("blade_yaw", 0.0))))
     if level.length_squared() > 0.0001:

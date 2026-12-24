@@ -358,7 +358,7 @@ func set_size(value: float) -> void:
 # weapon-to-palm transform are not rotated by this layer.
 func _ready_weight(weapon: String) -> float:
     var clip := str(rig.get("current_clip"))
-    if weapon in ["K", "GS"] or bool(rig.get_meta("sera_screening_only", false)) \
+    if weapon in ["K", "GS", "AXH"] or bool(rig.get_meta("sera_screening_only", false)) \
             or equipment.get("preview_attachment_owners") is Dictionary:
         ready_goal = -1.0
         return 0.0
@@ -385,7 +385,7 @@ func sample_pose(active: bool) -> void:
         return
     common_connector.update_fit(scale_percent)
     var wr05_weapon: String = equipment.call("current_for", "weapon_r")
-    if wr05_wrist_active and wr05_weapon != "GS":
+    if wr05_wrist_active and wr05_weapon not in ["GS", "AXH"]:
         for side in ["R","L"]:
             var reset_prefix: String = _source_side(side) + "__"
             for joint in ["WristTwist_R","Hand_R"]:
@@ -487,7 +487,7 @@ func sample_pose(active: bool) -> void:
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
 
-        if wr05_weapon == "GS":
+        if wr05_weapon in ["GS", "AXH"]:
             # Keep native wrist position, but use the approved wrist's rotation.
             var native_twist: Node3D = nodes[prefix+"WristTwist_R"]
             var native_palm: Node3D = nodes[prefix+"Hand_R"]

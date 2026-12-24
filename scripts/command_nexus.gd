@@ -3529,7 +3529,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
             bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
-    if not empty_hands and rig.call("get_equipment_selection", "weapon_r") == "GS":
+    if not empty_hands and HandRules.swings_greatsword(str(rig.call("get_equipment_selection", "weapon_r"))):
         rig.call("present_heavy_exhibit")
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
@@ -7082,10 +7082,10 @@ func _archive_view_face_item(id: String, slot: String) -> void:
         "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14":
             # The AMB originals use +Y up and +Z across the inlay.
             face = Basis.IDENTITY
-        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17":
+        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17":
             # WR04 axes, turned so the axe head stands above the grip.
             roll = 180.0
-        "WR05":
+        "WR05", "WR15":
             # Sides face along X. The long axis of this source is +Z.
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0
@@ -7129,7 +7129,7 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
         elif NexusExhibitPose.UPPER.has(key):
             bone.quaternion = NexusExhibitPose.UPPER[key]
     var hands_free := not current and single not in HAND_SLOTS
-    if not hands_free and handler.call("current_for", "weapon_r") == "GS":
+    if not hands_free and HandRules.swings_greatsword(str(handler.call("current_for", "weapon_r"))):
         rig.call("present_heavy_exhibit")
     handler.call("refresh_r24_motion", hands_free)
     _seat_nexus_neck(rig, handler)

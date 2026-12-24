@@ -3,10 +3,16 @@ extends RefCounted
 ## never brings back a function the current arm module lacks.
 const DAMAGED_ARMS: String = "D02"
 const VESPA_ARMS: String = "VSP"
-const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣"}
+const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼"}
+# WR15 is swung with the WR05 clips, grip and combat values.
+const GREATSWORD: String = "GS"
+const GREATAXE: String = "AXH"
 const UNAVAILABLE: String = "NONE"
 const DISABLED_LEFT: String = UNAVAILABLE
 const FALLBACK_RIGHT: String = "AMB"
+
+static func swings_greatsword(set_id: String) -> bool:
+    return set_id == GREATSWORD or set_id == GREATAXE
 
 static func is_weapon_arm(selection: Dictionary) -> bool:
     return str(selection.get("arms", "A")) == VESPA_ARMS

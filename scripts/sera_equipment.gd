@@ -409,7 +409,9 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     split_joints.restore()
     part_tuning.restore()
     var heavy := rig.get("heavy_sword") as RefCounted
-    var want_wr05 := not empty_hands and current_for("weapon_r") == "GS" and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
+    if heavy != null:
+        heavy.call("select", current_for("weapon_r"))
+    var want_wr05 := not empty_hands and HandRules.swings_greatsword(current_for("weapon_r")) and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
     if not wr05_fingers.active_set.is_empty() and (not want_wr05 or wr05_fingers.active_set != current_for("arms")):
         wr05_fingers.release()
     combat_iris_seat_valid = false
@@ -492,7 +494,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         if wr05_fingers.active_set != arms:
             # Undo any earlier weapon-specific thumb mesh before binding it.
             hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
-                "GS", current_for("weapon_l"), is_katana_drawn(), false)
+                current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), false)
             wr05_fingers.begin(rig, arms, available.get(arms, {}).get("arms", []), preview_arm_adapter)
         wr05_fingers.present(heavy)
     else:
@@ -960,7 +962,7 @@ func _fit_neon_back(booster: String) -> void:
 
 
 func _fit_modular_weapons() -> void:
-    if current_for("weapon_r") == "GS":
+    if HandRules.swings_greatsword(current_for("weapon_r")):
         return # Dedicated socket lives under the hand, outside Sword.
     var arms := current_for("arms")
     if arms == "C" and preview_arm_adapter != null and preview_arm_adapter.get("valid"):

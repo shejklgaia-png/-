@@ -1024,10 +1024,10 @@
       "rig_set": "AXH",
       "source": "models/modular/AXH_Blade.glb",
       "runtime": "models/modular/AXH_Blade.glb",
-      "source_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
-      "runtime_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
-      "authored_glb_sha256": "c08eafe38cd4260404828a28b70903312587bb385c9a265a21028a4603fa2b1b",
-      "adapter": "scripts/sera_modular_armor.gd"
+      "source_sha256": "826a68a7253f6da117d0a67f27eddbd36b94a4abd850ad610145740068c5d37e",
+      "runtime_sha256": "826a68a7253f6da117d0a67f27eddbd36b94a4abd850ad610145740068c5d37e",
+      "authored_glb_sha256": "826a68a7253f6da117d0a67f27eddbd36b94a4abd850ad610145740068c5d37e",
+      "adapter": "scripts/sera_wr05.gd"
     },
     "WR16": {
       "blueprint": "WR16",
