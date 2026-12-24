@@ -1,0 +1,19 @@
+{
+  "base_pck_sha256": "bee64319ffa5e8df79380fd242c1308fa5f112358a3f237c4465caf47528ab15",
+  "base_entries": 436,
+  "merged_entries": 436,
+  "changed": [
+    {
+      "path": "scripts/main.gd",
+      "before": "f29123ff04acb8fb9acf1be897b270c6fb37cc8fac83b12275f284ebc76d9a36",
+      "sha256": "74096b0f68a623390338d877d3e9689669a5d6fcfac61c28912d9d6d52868f28"
+    },
+    {
+      "path": "scripts/sera_v107_locomotion.gd",
+      "before": "6b475968789355780225a72eb5251a081cc57d87ba9280890ef836c9a9a81b5b",
+      "sha256": "d3d97afed9a7e6692d35e8a7c075b4504f922e09132c084d3eaaabb0d353238b"
+    }
+  ],
+  "removed": [],
+  "version": 97
+}
