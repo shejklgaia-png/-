@@ -6387,7 +6387,7 @@ func _tap_system_control(point: Vector2) -> void:
                 if HandRules.is_weapon_arm(snapshot):
                     var stored: Dictionary = SeraSave.get_working_equipment()
                     for hand in ["weapon_l", "weapon_r"]:
-                        snapshot[hand] = stored.get(hand, "A")
+                        snapshot[hand] = stored.get(hand, PrototypeCatalog.default_rig_set(hand))
                 success = await SeraSave.save_data_async(slot, snapshot)
                 system_save_pending = false
             "LOAD":
@@ -7403,8 +7403,8 @@ func _refresh_archive_records() -> void:
                     str(gear.get("legs", PrototypeCatalog.default_rig_set("legs")))]
                 + "ARMS %s   R-WPN %s   L-WPN %s\n\n" % [
                     str(gear.get("arms", PrototypeCatalog.default_rig_set("arms"))),
-                    str(gear.get("weapon_r", "A")),
-                    str(gear.get("weapon_l", "A"))]
+                    str(gear.get("weapon_r", PrototypeCatalog.default_rig_set("weapon_r"))),
+                    str(gear.get("weapon_l", PrototypeCatalog.default_rig_set("weapon_l")))]
                 + "Save changes through SYSTEM.")
 
 func _tap_archive_record(point: Vector2) -> void:

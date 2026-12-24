@@ -139,6 +139,8 @@ func _sanitize_equipment(candidate: Variant, legacy: bool = false) -> Dictionary
             clean["legs"] = "C"
         elif old_legs == "C" or old_feet == "C":
             clean["legs"] = "D"
+        # Both historical leg sets are retired as well.
+        clean["legs"] = PrototypeCatalog.live_rig_set("legs", clean["legs"])
     return clean
 
 func _sanitize_crafted_items(raw: Variant) -> Array:

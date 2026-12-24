@@ -137,14 +137,19 @@ var bird_grounding_render_y: float = 0.0
 var run_contact_visual_y: float = NAN
 var slide_leg_chains: Dictionary = {}
 
+## The film's scrap blade is registered as set A. Only the fixed opening rig
+## may still select it; the retired blade never returns to regular equipment.
+var opening_scrap_hands: bool = false
+
 func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     rig = target_rig
+    opening_scrap_hands = fixed_opening_look
     combat_neck_fit_enabled = bool(rig.get_meta("sera_combat_neck_fit", false))
     rig_original_y = rig.position.y
     grounding_enabled = not bool(rig.get_meta("sera_static_equipment_display", false))
     for slot in SLOTS:
         selected[slot] = PrototypeCatalog.default_rig_set(slot)
-        if fixed_opening_look and slot in ["torso", "arms", "legs"]:
+        if fixed_opening_look and slot in ["torso", "arms", "legs", "weapon_r", "weapon_l"]:
             # The fixed D02 shot/battle rig starts from the original
             # skeleton, then selects its authored parts through select_part.
             selected[slot] = "A"
@@ -979,11 +984,14 @@ func options_for(slot: String) -> Array:
         return []
     var options: Array = []
     for set_id in available.keys():
-        if not PrototypeCatalog.is_retired_set(slot, str(set_id)) and (
+        if (_opening_scrap(slot, str(set_id)) or not PrototypeCatalog.is_retired_set(slot, str(set_id))) and (
                 (available[set_id] as Dictionary).get(slot, []).size() > 0):
             options.append(str(set_id))
     options.sort()
     return options
+
+func _opening_scrap(slot: String, set_id: String) -> bool:
+    return opening_scrap_hands and slot in ["weapon_r", "weapon_l"] and set_id == "A"
 
 func current_for(slot: String) -> String:
     return HandRules.effective(selected, slot)
@@ -1051,7 +1059,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         return false
     if persist and slot == "booster" and set_id == "D02" and not _owns_d02_booster():
         return false
-    if not persist:
+    if not persist and not _opening_scrap(slot, set_id):
         set_id = PrototypeCatalog.live_rig_set(slot, set_id)
     if not options_for(slot).has(set_id):
         return false

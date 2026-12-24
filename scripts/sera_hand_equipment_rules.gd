@@ -6,7 +6,7 @@ const VESPA_ARMS: String = "VSP"
 const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣"}
 const UNAVAILABLE: String = "NONE"
 const DISABLED_LEFT: String = UNAVAILABLE
-const FALLBACK_RIGHT: String = "A"
+const FALLBACK_RIGHT: String = "AMB"
 
 static func is_weapon_arm(selection: Dictionary) -> bool:
     return str(selection.get("arms", "A")) == VESPA_ARMS
