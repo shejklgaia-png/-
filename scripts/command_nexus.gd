@@ -7075,7 +7075,7 @@ func _archive_view_face_item(id: String, slot: String) -> void:
                     break
             face = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
             roll = 45.0
-        "WR04", "WL03", "WL04":
+        "WR04", "WR06", "WL03", "WL04":
             # The AMB originals use +Y up and +Z across the inlay.
             face = Basis.IDENTITY
         "WR05":

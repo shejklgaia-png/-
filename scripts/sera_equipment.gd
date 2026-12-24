@@ -484,7 +484,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
             preview_arm_adapter.call("set_open_hand_showcase",true)
         else:
             preview_arm_adapter.call("set_open_hand_showcase",false)
-            preview_arm_adapter.call("set_right_amber_grip",f1_enabled and current_for("weapon_r") == "AMB")
+            preview_arm_adapter.call("set_right_amber_grip",f1_enabled and current_for("weapon_r") in ModularArmor.AMBER_SOCKET)
     if want_wr05:
         if wr05_fingers.active_set != arms:
             # Undo any earlier weapon-specific thumb mesh before binding it.
@@ -931,7 +931,7 @@ func _fit_modular_weapons() -> void:
     if arms == "C" and preview_arm_adapter != null and preview_arm_adapter.get("valid"):
         # F1 has a shallower palm. Keep these adjustments on the animated
         # mount and restore them on every pose update / change of equipment.
-        if current_for("weapon_r") == "AMB":
+        if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
             var carrier := rig.get("sword_bone") as Node3D
             if carrier != null:
                 var target := Vector3(0.125, -0.041, -0.015)
@@ -943,7 +943,7 @@ func _fit_modular_weapons() -> void:
     # The shield follows its authored mount. The right grip is from the straight handle meshes in
     # Standard.bbmodel. B shares A's socket. The drawn katana has its own.
     var grip := Vector3(0.0, 4.0, 16.0) * MODEL_UNIT
-    if current_for("weapon_r") == "AMB":
+    if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
         grip = ModularArmor.AMBER_GRIP
     elif current_for("weapon_r") == "K":
         held_root = rig.get("katana_drawn_bone") as Node3D
