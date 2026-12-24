@@ -725,7 +725,8 @@ func _advance_turn(dt: float, target: float) -> void:
     var alpha: float = _ease(u)
     var foot_pose: Transform3D = foot_start[swing].interpolate_with(foot_goal[swing], alpha)
     var toe_alpha: float = _ease((u - 0.08) / 0.62)
-    foot_pose.basis = foot_start[swing].basis.slerp(foot_goal[swing].basis, toe_alpha)
+    foot_pose.basis = foot_start[swing].basis.orthonormalized().slerp(
+        foot_goal[swing].basis.orthonormalized(), toe_alpha)
     var arc := sin(PI*u)
     foot_pose.origin.y += 0.075 * _tuned("turn", "lift") * (arc*arc if run176.leg_offset >= 0 else arc)
     current_feet[swing] = foot_pose

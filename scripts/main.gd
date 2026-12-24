@@ -4858,7 +4858,9 @@ func _physics_process(delta: float) -> void:
     # the AUTO switch so heading and reticle agree in the same tick.
     aim = _locked_target_facing_direction()
     if aim.length_squared() > 0.000001:
-        player.look_at(player.global_position + aim, Vector3.UP)
+        # look_at() は直前の拡大率を掛け直すので、毎コマ呼ぶと丸め誤差が積もり、
+        # 足の補間が「正規化されていない」と失敗する。向きだけを新しく作る。
+        player.global_basis = Basis.looking_at(aim, Vector3.UP)
     # Supply the actual lock point, not the body yaw. The head may be offset
     # from the collision root, especially when strafing near a selected leg.
     if rig != null:
