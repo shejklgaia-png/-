@@ -1,0 +1,159 @@
+{
+  "base_pck_sha256": "2ca06d5b4db0893452f31117070df68b0a4063e3bf32842ed50c5439e6cd511e",
+  "base_entries": 594,
+  "merged_entries": 624,
+  "changed": [
+    {
+      "path": "scripts/base_exploration.gd",
+      "before": null,
+      "sha256": "c43c9f7671c1d709ebbd8e7cbfd0d6f90696d6bd2d623e9b3eaf5e81a61bd3bf"
+    },
+    {
+      "path": "scripts/base_exploration.gd.remap",
+      "before": null,
+      "sha256": "59299bcea9b071ff50dd345690a19d36a7df39781cc637b43c68b60b96c01716"
+    },
+    {
+      "path": "scripts/sera_base_architecture.gd",
+      "before": null,
+      "sha256": "21d1784566149534b77cffb9dbb13ab8a8a72171fba924c7d8a7e5065ae04b0a"
+    },
+    {
+      "path": "scripts/sera_base_architecture.gd.remap",
+      "before": null,
+      "sha256": "2d70cc5ab690831fa0fc26e69864e7e33d8326a92a46c57855c8d6c5bebed64c"
+    },
+    {
+      "path": "scripts/sera_base_cable_crossing_ramps.gd",
+      "before": null,
+      "sha256": "c24fd2d986b7d5a93629fca2bdc6b262da7dc33af0e64ce3a5605d8e60f78658"
+    },
+    {
+      "path": "scripts/sera_base_cable_crossing_ramps.gd.remap",
+      "before": null,
+      "sha256": "d16989f67d8f5cf8b1fb391fe469e755343e2784a92938c667b73a732bcfd250"
+    },
+    {
+      "path": "scripts/sera_base_clutter.gd",
+      "before": null,
+      "sha256": "63332b770f3d2fe1c8fc0e90cb35dece003be56786adb88246fc9bf9d720e33c"
+    },
+    {
+      "path": "scripts/sera_base_clutter.gd.remap",
+      "before": null,
+      "sha256": "e3eee5f809d8b209082969770c1d196f93875c3beb72dbd87b36e15ca7094e6a"
+    },
+    {
+      "path": "scripts/sera_base_collector_conveyor.gd",
+      "before": null,
+      "sha256": "5d23221476cb720cafc4faff64adea16ec3f624d0f439b5b45b66147c2811ddf"
+    },
+    {
+      "path": "scripts/sera_base_collector_conveyor.gd.remap",
+      "before": null,
+      "sha256": "92f9e500dfa515a8b0b6e7c822071b15bdb11433d59ce4bc93bd9e92b1c3989c"
+    },
+    {
+      "path": "scripts/sera_base_collector_crane.gd",
+      "before": null,
+      "sha256": "9a1c6ae30a0b32e8f4ca564eef4a44f0fdc1671c83d9207ce49cba2b4c1ca9f5"
+    },
+    {
+      "path": "scripts/sera_base_collector_crane.gd.remap",
+      "before": null,
+      "sha256": "08c3b855e2a9c75c1fbdd8960f5d12fab2853f180681100a36f71d7c1e973317"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gd",
+      "before": null,
+      "sha256": "ff46a1fe56cfe08d7992a34809ecadae22a884d2fda1b6d41a7ff69c83327ff0"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gd.remap",
+      "before": null,
+      "sha256": "1a131fe61b6838e9105bf160ed9c59002059d15262efc4d86f337bf7d372ceb2"
+    },
+    {
+      "path": "scripts/sera_base_facility_vfx.gd",
+      "before": null,
+      "sha256": "57c806594da82b0b032c23fe4192f1e0711f78939207a1439e6b162119220226"
+    },
+    {
+      "path": "scripts/sera_base_facility_vfx.gd.remap",
+      "before": null,
+      "sha256": "2a55e5b5a67a305946fa82af2459a1fa404f123a2511630e3d1b6555ca1b43d7"
+    },
+    {
+      "path": "scripts/sera_base_fresh_design.gd",
+      "before": null,
+      "sha256": "63b741d82843ebd03a17fa0c993238f2944fb893d6dbaba4225257628399eb93"
+    },
+    {
+      "path": "scripts/sera_base_fresh_design.gd.remap",
+      "before": null,
+      "sha256": "ea5f41fc3f827e78a8d42a0924dbd415b0da8b6169028bb4ee576c03e4fc9500"
+    },
+    {
+      "path": "scripts/sera_base_junk_geometry.gd",
+      "before": null,
+      "sha256": "6af37635e51e78c89e77ed124433d702361cde400f97e3d6aceb62da5c492a48"
+    },
+    {
+      "path": "scripts/sera_base_junk_geometry.gd.remap",
+      "before": null,
+      "sha256": "a7db55e392b9fceec803588cf94e27d2246d504f864507c552537bb281ab9fd6"
+    },
+    {
+      "path": "scripts/sera_base_labo_print_arms.gd",
+      "before": null,
+      "sha256": "62955bcca9fb83d9d12dbf71aa98b6df8e7c7b8b8e84eb8bee3bc0cd673ce7fc"
+    },
+    {
+      "path": "scripts/sera_base_labo_print_arms.gd.remap",
+      "before": null,
+      "sha256": "ba45e48f3213eb3c781715eee7d2dff9fd87dd345596b2224c174b38d6305dcc"
+    },
+    {
+      "path": "scripts/sera_base_logistics.gd",
+      "before": null,
+      "sha256": "67d501453ee4677e20498987f0877c0af4d69870d5dc0c487e12f6aeed1d5ca5"
+    },
+    {
+      "path": "scripts/sera_base_logistics.gd.remap",
+      "before": null,
+      "sha256": "38d408be6d4849e46ef752e3f4f8099a271d6bb10fd68c32aa710587cc8a6ea0"
+    },
+    {
+      "path": "scripts/sera_base_power_distribution.gd",
+      "before": null,
+      "sha256": "8c6dcdb194fa5fd8c14cda2f6f51e6581526e06f1a8f1818f9c674d446891c8f"
+    },
+    {
+      "path": "scripts/sera_base_power_distribution.gd.remap",
+      "before": null,
+      "sha256": "4843c0fc3c760f00870c9d2c69a19e2685c13fffa2d73567a826ac3b8c4ecba4"
+    },
+    {
+      "path": "scripts/sera_base_refined_facilities.gd",
+      "before": null,
+      "sha256": "783056a6120ba221427ef535f3aefdd3aefa3cc14d3519da662113a4db123744"
+    },
+    {
+      "path": "scripts/sera_base_refined_meshes.gd",
+      "before": null,
+      "sha256": "6a6f68addb14362289c406cf84624fcca922663299c73f18fbd40f48c5b94160"
+    },
+    {
+      "path": "scripts/sera_base_refined_yard.gd",
+      "before": null,
+      "sha256": "4b9d412be0112d8f7cc71ced9ecd1c4e6cd343997f0869516fda1e83eaa22220"
+    },
+    {
+      "path": "scripts/sera_base_sculpt.gd",
+      "before": null,
+      "sha256": "c15404d95fa831d64c09b2fb9ce3a7cba7c142e3c2a77831943cdbdbe2b40dd3"
+    }
+  ],
+  "removed": [],
+  "version": 107
+}
