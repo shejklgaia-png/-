@@ -25,6 +25,14 @@ const LOD_ENTER: float = 150.0
 const LOD_EXIT: float = 140.0
 var far_models: Dictionary = {}
 var lod_elapsed: float = 0.0
+# Surface selector stored in the tint alpha (see sera_industrial_horizon):
+# 1 plain steel, 0.5 wall with lit windows, 0 self-lit beacon.
+const WINDOWS := 0.5
+const LAMP := 0.0
+const BEACON := Color(0.93, 0.38, 0.26, 0.0)
+
+static func _lit(tint: Color, kind: float) -> Color:
+    return Color(tint.r, tint.g, tint.b, kind)
 
 func build(parent: Node3D) -> void:
     root = Node3D.new()
@@ -131,7 +139,7 @@ func _far_block(p: Vector3,rng: RandomNumberGenerator,i: int) -> void:
     var recess := Color("#475a68")
     var h: float = rng.randf_range(24.0,48.0)
     var w: float = rng.randf_range(12.0,20.0)
-    _box(p+Vector3(0,h*0.5,0),Vector3(w,h,12),steel)
+    _box(p+Vector3(0,h*0.5,0),Vector3(w,h,12),_lit(steel,WINDOWS))
     _box(p+Vector3(0,h*0.43,6.2),Vector3(w*0.76,h*0.73,0.8),recess)
     _box(p+Vector3(0,h+2.0,0),Vector3(w*0.72,4.0,10),face)
     for side in [-1.0,1.0]:
@@ -141,13 +149,24 @@ func _far_block(p: Vector3,rng: RandomNumberGenerator,i: int) -> void:
     if i%3==0:
         _add("taper",p+Vector3(0,h+9.0,0),Vector3(5.0,15.0,5.0),steel)
         _box(p+Vector3(0,h+17.5,0),Vector3(0.8,7.0,0.8),face)
+        _box(p+Vector3(0,h+21.4,0),Vector3(1.3,1.3,1.3),BEACON)
     elif i%3==1:
-        _box(p+Vector3(w*0.54,h*0.32,-1.0),Vector3(6.0,h*0.64,8.0),recess)
+        _box(p+Vector3(w*0.62,h*0.32,-1.0),Vector3(9.0,h*0.64,8.0),_lit(recess,WINDOWS))
         _add("tube",p+Vector3(-w*0.20,h+7.0,0),Vector3(2.5,12.0,2.5),face)
+        # Rooftop slewing crane: mast, jib and counterweight.
+        _box(p+Vector3(w*0.24,h+9.0,0),Vector3(1.1,14.0,1.1),steel)
+        _box(p+Vector3(w*0.24+5.5,h+15.4,0),Vector3(20.0,1.0,1.1),steel)
+        _box(p+Vector3(w*0.24-3.6,h+14.2,0),Vector3(2.6,2.4,1.8),recess)
+        _rod(p+Vector3(w*0.24,h+19.0,0),p+Vector3(w*0.24+11.0,h+15.8,0),0.35,steel,"box")
+        _box(p+Vector3(w*0.24,h+19.4,0),Vector3(1.2,1.2,1.2),BEACON)
     else:
         _box(p+Vector3(0,h+5.0,0),Vector3(w*0.82,2.0,13.0),recess)
         for side in [-1.0,1.0]:
             _box(p+Vector3(float(side)*w*0.32,h+7.0,0),Vector3(2.0,5.5,7.0),steel)
+        # Twin tower joined by a skybridge.
+        _box(p+Vector3(w*0.98,h*0.38,-2.0),Vector3(w*0.52,h*0.76,9.0),_lit(steel,WINDOWS))
+        _box(p+Vector3(w*0.98,h*0.76+1.0,-2.0),Vector3(w*0.40,2.0,7.0),face)
+        _box(p+Vector3(w*0.60,h*0.56,-2.0),Vector3(w*0.34,2.2,3.0),recess)
 
 func _cooling_plant(p: Vector3,rng: RandomNumberGenerator) -> void:
     var body := Color("#455a65")
@@ -162,6 +181,7 @@ func _cooling_plant(p: Vector3,rng: RandomNumberGenerator) -> void:
         _add("flare",q+Vector3(0,h*0.81+2,0),Vector3(10.0,h*0.30,10.0),body)
         _add("tube",q+Vector3(0,h*0.96+2,0),Vector3(10.3,1.3,10.3),rim)
         _add("tube",q+Vector3(0,h*0.96+2.7,0),Vector3(8.5,0.25,8.5),dark)
+        _box(q+Vector3(5.2,h*0.96+3.4,0),Vector3(0.9,0.9,0.9),BEACON)
         for j in range(4):
             var a: float = TAU*float(j)/4.0
             var radial := Vector3(cos(a),0,sin(a))
@@ -187,7 +207,7 @@ func _refinery(p: Vector3,rng: RandomNumberGenerator) -> void:
         _rod(q+Vector3(0,10,2.5),q+Vector3(0,10,6),1.2,edge)
         _rod(q+Vector3(0,10,6),q+Vector3(0,4,6),1.2,edge)
         _box(q+Vector3(0,4,6.9),Vector3(3.6,3.5,0.4),armor)
-        _box(q+Vector3(0,5.8,7.15),Vector3(1.1,0.25,0.1),amber)
+        _box(q+Vector3(0,5.8,7.15),Vector3(2.0,0.6,0.1),_lit(amber.lightened(0.35),LAMP))
     _rod(p+Vector3(-10,11,6),p+Vector3(10,11,6),1.5,edge)
     _rod(p+Vector3(-10,13,6),p+Vector3(10,13,6),1.0,armor)
     for x in [-10.0,0.0,10.0]:
@@ -200,7 +220,7 @@ func _energy_spire(p: Vector3) -> void:
     _box(p+Vector3(0,2,0),Vector3(18,4,16),dark)
     _add("taper",p+Vector3(0,17,0),Vector3(9,30,9),armor)
     _add("tube",p+Vector3(0,29,0),Vector3(12,2.0,12),dark)
-    _add("tube",p+Vector3(0,30.2,0),Vector3(11.4,0.45,11.4),cyan)
+    _add("tube",p+Vector3(0,30.2,0),Vector3(11.4,0.80,11.4),_lit(cyan,LAMP))
     _add("taper",p+Vector3(0,35,0),Vector3(5,8,5),armor)
     for i in range(4):
         var a: float = TAU*float(i)/4.0+PI*0.25
@@ -208,6 +228,7 @@ func _energy_spire(p: Vector3) -> void:
         _rod(p+r*7.0+Vector3.UP*4,p+r*3.2+Vector3.UP*23,1.0,dark,"box")
         _rod(p+r*3.5+Vector3.UP*13,p+r*2.5+Vector3.UP*28,0.35,cyan,"box")
     _rod(p+Vector3(0,39,0),p+Vector3(0,43,0),0.55,armor)
+    _box(p+Vector3(0,43.6,0),Vector3(1.2,1.2,1.2),BEACON)
 
 func _fabrication_hall(p: Vector3,rng: RandomNumberGenerator) -> void:
     var wall := Color("#4a5e6a")
@@ -218,7 +239,7 @@ func _fabrication_hall(p: Vector3,rng: RandomNumberGenerator) -> void:
     _box(p+Vector3(0,h+1.1,0),Vector3(28,2.2,16),frame)
     for i in range(4):
         var x: float = -10.0+float(i)*6.7
-        _box(p+Vector3(x,h*0.49,7.1),Vector3(4.8,h*0.80,0.45),dark)
+        _box(p+Vector3(x,h*0.49,7.1),Vector3(4.8,h*0.80,0.45),_lit(dark,WINDOWS))
         _box(p+Vector3(x,h*0.49,7.5),Vector3(0.5,h*0.85,0.6),frame)
         for j in range(3):
             _box(p+Vector3(x,3+float(j)*4.1,7.4),Vector3(4.2,0.32,0.4),frame)
@@ -428,7 +449,7 @@ func _build_train() -> void:
         var x: float = -6.0+6.0*float(i)
         parts.append({"p":Vector3(x,0.55,0),"s":Vector3(5.65,1.1,2.6),"c":Color("#485d69")})
         parts.append({"p":Vector3(x,1.40,0),"s":Vector3(5.2,1.0,2.4),"c":Color("#73838b")})
-        parts.append({"p":Vector3(x,1.42,1.23),"s":Vector3(4.2,0.24,0.08),"c":Color("#9f9a76")})
+        parts.append({"p":Vector3(x,1.42,1.23),"s":Vector3(4.6,0.42,0.08),"c":Color(0.98,0.84,0.55,0.0)})
     var multi := MultiMesh.new()
     multi.transform_format = MultiMesh.TRANSFORM_3D
     multi.use_colors = true

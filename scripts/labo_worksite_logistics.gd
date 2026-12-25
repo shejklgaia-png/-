@@ -1,7 +1,17 @@
 extends RefCounted
 ## Room-local industrial logistics. All visible handoffs use one payload node.
-const Architecture = preload("res://scripts/sera_base_architecture.gd")
-const BOX_SIZE := Vector3(2.78,1.55,3.50)
+const Castings = preload("res://scripts/sera_worksite_castings.gd")
+# Overhead cranes stand on ONE outer side only: [side, column z...]. These
+# rows keep carriers, cargo, dock and CRATE's stands clear, and no column
+# crosses the view of the print bed, the fire or the rack.
+const CRANE_COLUMNS := {
+    "LABO": {"in":[-1.0,17.0,9.25],"out":[-1.0,12.9]},
+    "SMELTER": {"in":[-1.0,17.0,7.7],"out":[1.0,16.0,3.8]},
+    "RECYCLER": {"in":[-1.0,-20.4],"out":[-1.0,11.6]},
+    "STORAGE": {"in":[-1.0,18.0,12.03],"out":[1.0,18.0,12.03]},
+}
+const COLUMN_OFFSET := 2.6
+var haze: RefCounted
 const DECK_Y := 1.17
 const IN_END := 0.29
 const OUT_START := 0.72
@@ -34,8 +44,6 @@ const STORAGE_TRIP := 64.0
 const REFINERY_SECONDS := 104.0
 const INGOT_COUNT := 12
 const INGOT_HEIGHT := 0.64
-const INGOT_WIDTH := 1.10
-const INGOT_DEPTH := 0.96
 var refinery_gate: Node3D
 var refinery_cradle: Node3D
 var refinery_chunks: Array[Node3D] = []
@@ -72,89 +80,33 @@ func _node(parent: Node3D, label: String, p: Vector3 = Vector3.ZERO) -> Node3D:
     n.position = p
     return n
 
-func _batch(parent: Node3D):
-    var b := Architecture.Batch.new(parent)
-    b.outline_enabled = true
-    return b
-
-func _box(b,p: Vector3,s: Vector3,c: String = "slate") -> void:
-    b.box("LogisticsPanel",p,s,c)
-
-func _poly(b,k: String,p: Vector3,s: Vector3,c: String = "armor") -> void:
-    b.poly("LogisticsPart",k,p,s,c)
-
-func _rod(b,a: Vector3,z: Vector3,d: float,c: String = "edge") -> void:
-    b.rod("LogisticsRail",a,z,d,c)
-
-func _finish(b) -> void:
-    b.flush()
+func _casting(parent: Node3D,kind: String,parameters: Variant = null) -> MultiMeshInstance3D:
+    var draw: MultiMeshInstance3D = Castings.attach(parent,kind,key,1.0,parameters)
+    if haze != null:
+        haze.follow_haze(draw.material_override)
+    return draw
 
 func _carrier(label: String) -> Node3D:
     var n := _node(root,label)
-    var chassis := _node(n,"BaseCarrierChassis")
-    chassis.scale = Vector3.ONE*3.0
-    var b = _batch(chassis)
-    _poly(b,"bevel",Vector3(0,0.32,0),Vector3(0.94,0.14,1.30),"slate")
-    _box(b,Vector3(0,0.20,0),Vector3(0.53,0.18,1.02),"dark")
-    for side in [-1.0,1.0]:
-        var x: float = side*0.34
-        _poly(b,"bevel",Vector3(x,0.13,0),Vector3(0.24,0.32,1.17),"rubber")
-        for z in [-0.40,-0.13,0.13,0.40]:
-            b.poly_tilt("CarrierRoller","drum",Vector3(side*0.468,0.13,z),Vector3(0.22,0.055,0.22),"edge",Vector3(0,0,PI*0.5))
-        _box(b,Vector3(side*0.47,0.29,0),Vector3(0.035,0.10,1.12),"trim")
-        _box(b,Vector3(side*0.34,0.33,0.66),Vector3(0.16,0.055,0.035),"blue_light")
-        _box(b,Vector3(side*0.35,0.30,-0.66),Vector3(0.13,0.055,0.035),"amber")
-    _poly(b,"bevel",Vector3(0,0.23,0.67),Vector3(0.32,0.22,0.13),"slate")
-    b.poly_tilt("CarrierSensorLens","drum",Vector3(0,0.23,0.75),Vector3(0.15,0.045,0.15),"blue_light",Vector3(PI*0.5,0,0))
-    for side in [-1.0,1.0]:
-        for z in [-0.48,0.48]:
-            _box(b,Vector3(side*0.44,0.40,z),Vector3(0.07,0.065,0.11),"edge")
-        for i in range(10):
-            _box(b,Vector3(side*0.34,0.29,-0.52+float(i)*0.115),Vector3(0.22,0.028,0.045),"edge")
-    _finish(b)
+    _casting(_node(n,"BaseCarrierChassis"),"carrier")
     return n
 
 # The same shell is used on every carrier, at packing, and in every shelf bay.
 func _container(parent: Node3D,label: String,closed: bool,pour_gate: bool = false) -> Node3D:
     var n := _node(parent,label)
-    var b = _batch(n)
-    _box(b,Vector3(0,0.07,0),Vector3(BOX_SIZE.x,0.14,BOX_SIZE.z),"slate")
-    for side in [-1.0,1.0]:
-        _box(b,Vector3(side*1.34,0.80,0),Vector3(0.10,1.46,3.50),"armor")
-        if not pour_gate or side>0.0:
-            _box(b,Vector3(0,0.80,side*1.70),Vector3(2.58,1.46,0.10),"armor")
-        for z in [-1.55,1.55]:
-            _box(b,Vector3(side*1.35,0.78,z),Vector3(0.14,1.55,0.14),"edge")
-        _box(b,Vector3(side*1.35,1.49,0),Vector3(0.15,0.12,3.50),"gold")
-        for z in [-0.92,0.0,0.92]:
-            _box(b,Vector3(side*1.40,0.78,z),Vector3(0.035,1.18,0.14),"slate")
-        for z in [-1.42,1.42]:
-            _box(b,Vector3(side*1.40,0.30,z),Vector3(0.035,0.18,0.22),"edge")
-    _box(b,Vector3(0,0.83,1.76),Vector3(0.65,0.24,0.08),"lab_cyan")
-    _finish(b)
-    var lid := _node(n,"Lid")
-    b = _batch(lid)
-    _poly(b,"deck",Vector3(0,0.08,0),Vector3(2.78,0.16,3.50),"armor_light")
-    _box(b,Vector3(0,0.18,0),Vector3(0.85,0.06,0.18),"gold")
-    _finish(b)
-    lid.position.y = 1.55
-    lid.visible = closed
+    if closed:
+        # Four fixed liveries make the stock readable from the yard.
+        _casting(n,"case_closed",(box_serial*7+int(box_serial/3))%4)
+        return n
+    _casting(n,"case_gate_body" if pour_gate else "case_open")
     if pour_gate:
         refinery_gate = _node(n,"HingedPourGate",Vector3(0,0.14,-1.70))
-        b = _batch(refinery_gate)
-        _box(b,Vector3(0,0.66,0),Vector3(2.58,1.32,0.10),"armor")
-        _box(b,Vector3(0,1.28,0),Vector3(2.60,0.12,0.15),"gold")
-        _rod(b,Vector3(-1.30,0,0),Vector3(1.30,0,0),0.15,"edge")
-        _finish(b)
+        _casting(refinery_gate,"case_gate")
     return n
 
 func _material(parent: Node3D,label: String) -> Node3D:
     var n := _node(parent,label)
-    var b = _batch(n)
-    _poly(b,"octagonal_slew",Vector3(-0.37,0.31,0.08),Vector3(0.66,0.62,0.72),"slate")
-    _poly(b,"gear",Vector3(0.36,0.22,-0.22),Vector3(0.70,0.38,0.70),"rust")
-    _box(b,Vector3(0.24,0.20,0.36),Vector3(0.55,0.34,0.46),"blue")
-    _finish(b)
+    _casting(n,"raw_material")
     return n
 
 func _support_floor(p: Vector3) -> float:
@@ -169,101 +121,40 @@ func _support_floor(p: Vector3) -> float:
 
 func _gantry(label: String,a: Vector3,z: Vector3,height: float,build_structure: bool = true,wide_travel: bool = false) -> Dictionary:
     var n := _node(root,label)
-    var direction := Vector3(z.x-a.x,0,z.z-a.z)
-    var length: float = maxf(0.1,direction.length())
-    var axis: Vector3 = direction/length
-    var side := Vector3(axis.z,0,-axis.x)
-    var b = _batch(n)
     if build_structure:
-        # Two braced portals support a continuous twin-rail bridge. Keep the
-        # second portal short of the machine opening so no column blocks loading.
-        var rail_y: float = height+0.55
-        var portal_span: float = 2.18
-        var inner: Vector3 = a+axis*minf(length*0.58,maxf(0.0,length-2.5))
-        var end_margin: float = 1.65 if wide_travel else 0.65
-        var start := Vector3(a.x,rail_y,a.z)-axis*end_margin
-        var end := Vector3(z.x,rail_y,z.z)+axis*end_margin
-        for offset in [-0.43,0.43]:
-            var lateral: Vector3 = side*float(offset)
-            _rod(b,start+lateral,end+lateral,0.34,"slate")
-            _rod(b,start+lateral+Vector3.UP*0.42,end+lateral+Vector3.UP*0.42,0.18,"edge")
-            _rod(b,start+lateral-Vector3.UP*0.20,end+lateral-Vector3.UP*0.20,0.12,"gold")
-        var ribs: int = maxi(2,ceili(length/1.15))
-        for i in range(ribs+1):
-            var p: Vector3 = start.lerp(end,float(i)/float(ribs))
-            _rod(b,p-side*0.57+Vector3.UP*0.42,p+side*0.57+Vector3.UP*0.42,0.17,"armor_light")
-            if i<ribs:
-                var q: Vector3 = start.lerp(end,float(i+1)/float(ribs))
-                for sign_value in [-1.0,1.0]:
-                    var lateral: Vector3 = side*float(sign_value)*0.43
-                    _rod(b,p+lateral,q+lateral+Vector3.UP*0.42,0.12,"trim")
-        var portals: Array[Vector3] = [a,inner]
-        if wide_travel:
-            portals.append(z-axis*2.0)
-        for portal in portals:
-            var center: Vector3 = portal
-            for sign_value in [-1.0,1.0]:
-                var foot: Vector3 = center+side*float(sign_value)*portal_span
-                foot.y = _support_floor(foot)
-                var top := Vector3(foot.x,rail_y+0.42,foot.z)
-                var post_height: float = top.y-foot.y
-                _poly(b,"bevel",foot+Vector3.UP*0.18,Vector3(0.84,0.36,0.84),"armor")
-                _box(b,foot+Vector3.UP*(post_height*0.5),Vector3(0.46,post_height,0.46),"slate")
-                for side_sign in [-1.0,1.0]:
-                    _rod(b,foot+side*float(side_sign)*0.24+Vector3.UP*0.30,top+side*float(side_sign)*0.24,0.12,"armor_light")
-                for sx in [-0.29,0.29]:
-                    for sz in [-0.29,0.29]:
-                        _poly(b,"drum",foot+Vector3(sx,0.38,sz),Vector3(0.13,0.10,0.13),"edge")
-                _box(b,foot+Vector3.UP*1.15,Vector3(0.50,0.18,0.50),"gold")
-                var joint := Vector3(center.x,rail_y+0.42,center.z)
-                _rod(b,top,joint,0.48,"armor")
-                _rod(b,top-Vector3.UP*1.05,top.lerp(joint,0.63),0.22,"trim")
-                reserves.append(AABB(foot-Vector3(0.46,0,0.46),Vector3(0.92,2.4,0.92)))
-        # Drive station and hard end stops terminate the rails rather than floating.
-        for at in [start,end]:
-            var p: Vector3 = at
-            _rod(b,p-side*0.65,p+side*0.65,0.30,"armor")
-            _poly(b,"bevel",p+Vector3.UP*0.28,Vector3(0.75,0.50,0.75),"slate")
-        _finish(b)
+        _crane_structure(n,a,z,height,wide_travel,"in" if label.begins_with("Inbound") else "out")
     var trolley := _node(n,"LinearTrolley")
-    b = _batch(trolley)
-    _poly(b,"bevel",Vector3(0,0.08,0),Vector3(0.92,0.56,0.92),"armor_light")
-    # Wheel bogies straddle the two rails; hanger reaches their lower flanges.
-    for lateral in [-0.43,0.43]:
-        for longitudinal in [-0.30,0.30]:
-            var p: Vector3 = side*float(lateral)+axis*float(longitudinal)+Vector3.UP*0.38
-            _poly(b,"drum",p,Vector3(0.29,0.34,0.29),"edge")
-            _rod(b,p,Vector3(p.x,0.12,p.z),0.18,"slate")
-    _box(b,Vector3(0,0.08,0.47),Vector3(0.42,0.14,0.06),"lab_cyan")
-    _finish(b)
-    var stem := _node(trolley,"TelescopingVerticalArm")
-    b = _batch(stem)
-    _box(b,Vector3(0,-0.5,0),Vector3(0.30,1.0,0.30),"edge")
+    _casting(trolley,"trolley")
     # Outer sleeve and inner ram overlap at every extension; no free gripper.
+    var stem := _node(trolley,"TelescopingVerticalArm")
+    _casting(stem,"ram")
     var sleeve := _node(trolley,"FixedRamSleeve")
-    var sb = _batch(sleeve)
-    _poly(sb,"bevel",Vector3(0,-0.28,0),Vector3(0.48,0.64,0.48),"slate")
-    _poly(sb,"drum",Vector3(0,-0.58,0),Vector3(0.44,0.12,0.44),"gold")
-    _finish(sb)
-    _finish(b)
+    _casting(sleeve,"sleeve")
     var grip := _node(trolley,"Gripper")
     var crossbar := _node(grip,"AdjustableCrossbar")
-    b = _batch(crossbar)
-    _box(b,Vector3(0,0.15,0),Vector3(0.95,0.20,0.48),"gold")
-    _box(b,Vector3(0,0.025,0),Vector3(0.65,0.05,0.38),"edge")
-    for x in [-0.26,0.26]:
-        _poly(b,"drum",Vector3(x,0.05,0),Vector3(0.19,0.10,0.22),"dark")
-    _finish(b)
+    _casting(crossbar,"crossbar")
     var jaws: Array[Node3D] = []
     for side_value in [-1.0,1.0]:
-        var jaw := _node(grip,"JawLeft" if float(side_value)<0 else "JawRight")
-        b = _batch(jaw)
         # Magnetic face contacts the upper surface; guide jaws never sink into cargo.
-        _box(b,Vector3(0,0.25,0),Vector3(0.12,0.46,0.45),"edge")
-        _box(b,Vector3(0,0.035,0),Vector3(0.22,0.07,0.45),"slate")
-        _finish(b)
+        var jaw := _node(grip,"JawLeft" if float(side_value)<0 else "JawRight")
+        _casting(jaw,"jaw")
         jaws.append(jaw)
     return {"trolley":trolley,"stem":stem,"grip":grip,"height":height,"jaws":jaws,"crossbar":crossbar,"sleeve":sleeve}
+
+func _crane_structure(n: Node3D,a: Vector3,z: Vector3,height: float,wide_travel: bool,line: String) -> void:
+    var plan: Array = CRANE_COLUMNS[key][line]
+    var margin: float = 1.65 if wide_travel else 1.05
+    var toward: float = signf(z.z-a.z)
+    var side: float = plan[0]
+    var columns: Array = plan.slice(1)
+    var floors: Array = []
+    for column in columns:
+        var foot := Vector3(a.x+side*COLUMN_OFFSET,0,float(column))
+        foot.y = _support_floor(foot)
+        floors.append(foot.y)
+        reserves.append(AABB(foot-Vector3(0.62,0,0.62),Vector3(1.24,2.4,1.24)))
+    _casting(n,"crane",[snappedf(a.x,0.001),snappedf(a.z-toward*margin,0.001),snappedf(z.z+toward*margin,0.001),
+        snappedf(height,0.001),side,columns,floors])
 
 func _arm_pose(arm: Dictionary,p: Vector3,span: float = 0.75) -> void:
     var trolley: Node3D = arm["trolley"]
@@ -332,8 +223,6 @@ func build(parent: Node3D,section: String,source: Vector3,destination: Vector3) 
     out_far = out_dock+Vector3(0,0,STORAGE_TRIP if key in ["STORAGE","SMELTER"] else 7.0)
     _lane(in_dock,in_far)
     _lane(out_dock,out_far)
-    if key=="STORAGE":
-        _storage_road()
     truck_in = _carrier("InboundCarrier")
     truck_out = _carrier("OutboundCarrier")
     if key!="STORAGE":
@@ -362,20 +251,12 @@ func build(parent: Node3D,section: String,source: Vector3,destination: Vector3) 
         _build_refinery()
         _reset_refinery()
 
-func _storage_road() -> void:
-    # Paint only, just above the exterior BASE deck; no raised obstruction.
-    var road := _node(root,"WarehouseTrafficMarkings")
-    var b = _batch(road)
-    for dock in [in_dock,out_dock]:
-        var p: Vector3 = dock
-        for side in [-1.0,1.0]:
-            _box(b,Vector3(p.x+float(side)*1.95,p.y+0.009,p.z+STORAGE_TRIP*0.5),Vector3(0.09,0.012,STORAGE_TRIP),"trim")
-        for j in range(10):
-            _box(b,Vector3(p.x,p.y+0.009,p.z+5.0+float(j)*5.8),Vector3(0.12,0.012,2.3),"caution")
-        for side in [-1.0,1.0]:
-            for dz in [-1.5,1.5]:
-                _box(b,Vector3(p.x+float(side)*1.65,p.y+0.011,p.z+float(dz)),Vector3(0.16,0.015,0.65),"gold")
-    _finish(b)
+# Exterior haul road, painted by the yard shader: x, z from, z to, half width.
+func road_lanes() -> Array:
+    if key=="RECYCLER":
+        return [Vector4(in_dock.x,in_dock.z-60.0,in_dock.z+2.2,1.95),Vector4(out_dock.x,out_dock.z-2.2,out_dock.z+30.0,1.95)]
+    var far: float = 58.0 if key in ["STORAGE","SMELTER"] else 30.0
+    return [Vector4(in_dock.x,in_dock.z-2.2,in_dock.z+far,1.95),Vector4(out_dock.x,out_dock.z-2.2,out_dock.z+far,1.95)]
 
 func _room_position(n: Node3D) -> Vector3:
     return root.to_local(n.global_position)
@@ -533,33 +414,7 @@ func sample_out(t: float,payload: Node3D,payload_height: float = 1.35,payload_wi
 func _build_storage() -> void:
     # Six independent bays, four levels. Front aisle is clear for the stacker.
     var rack := _node(root,"RandomAccessRack")
-    var b = _batch(rack)
-    for i in range(7):
-        var x: float = -9.3+float(i)*3.10
-        for z in [-7.2,-3.6]:
-            _box(b,Vector3(x,6.25,z),Vector3(0.20,12.5,0.30),"slate")
-            _box(b,Vector3(x,0.12,z),Vector3(0.34,0.24,0.45),"edge")
-            for level in range(4):
-                var y: float = 0.65+float(level)*2.85
-                _box(b,Vector3(x,y,z),Vector3(0.23,0.26,0.34),"armor_light")
-    # Rear-only cross bracing cannot enter the fork or cargo envelope.
-    for col in range(6):
-        var left: float = -9.3+float(col)*3.10
-        for level in range(4):
-            var base_y: float = 0.78+float(level)*2.85
-            _rod(b,Vector3(left,base_y,-7.40),Vector3(left+3.10,base_y+2.45,-7.40),0.12,"trim")
-    for level in range(4):
-        var y: float = 0.65+float(level)*2.85
-        # Two support rails per bay leave a real open channel for the forks.
-        for col in range(6):
-            var center_x: float = -7.75+float(col)*3.10
-            for side in [-1.0,1.0]:
-                _box(b,Vector3(center_x+float(side)*1.18,y,-5.4),Vector3(0.30,0.24,3.65),"armor")
-                _box(b,Vector3(center_x+float(side)*1.18,y,-3.51),Vector3(0.31,0.19,0.15),"gold")
-                _box(b,Vector3(center_x+float(side)*1.18,y-0.13,-3.52),Vector3(0.28,0.10,0.12),"edge")
-            _box(b,Vector3(center_x,y-0.27,-3.49),Vector3(0.60,0.12,0.08),"lab_cyan")
-    _box(b,Vector3(0,12.45,-5.4),Vector3(18.9,0.25,3.9),"armor")
-    _finish(b)
+    _casting(rack,"st_rack")
     for level in range(4):
         for col in range(6):
             var slot := _node(rack,"Stock_%d_%d"%[level,col],Vector3(-7.75+float(col)*3.10,0.77+float(level)*2.85,-5.4))
@@ -571,53 +426,18 @@ func _build_storage() -> void:
     reserves.append(AABB(Vector3(-9.6,0,-7.5),Vector3(19.2,2.4,4.0)))
     # Rail-guided stacker: travel in X, lift in Y, only the fork extends in Z.
     var rail := _node(root,"WarehouseStackerRail")
-    b = _batch(rail)
-    for z in [aisle_z-0.62,aisle_z+0.62]:
-        _box(b,Vector3(0,0.08,z),Vector3(25.0,0.16,0.14),"edge")
-    _box(b,Vector3(0,12.8,aisle_z),Vector3(25.0,0.28,0.50),"gold")
-    _box(b,Vector3(0,13.03,aisle_z),Vector3(25.0,0.20,0.72),"slate")
-    for j in range(16):
-        _box(b,Vector3(-11.7+float(j)*1.55,12.99,aisle_z+0.35),Vector3(0.12,0.24,0.09),"edge")
-    for x in [-12.5,12.5]:
-        _box(b,Vector3(x,6.4,aisle_z),Vector3(0.45,12.8,0.55),"slate")
-    _finish(b)
+    _casting(rail,"st_rail")
     shelf_mast = _node(root,"StackerTravelMast")
-    b = _batch(shelf_mast)
-    for x in [-1.65,1.65]:
-        _box(b,Vector3(x,6.1,0),Vector3(0.24,12.2,0.32),"slate")
-        _box(b,Vector3(x,6.15,0.21),Vector3(0.12,11.9,0.09),"edge")
-        _box(b,Vector3(x,12.47,0),Vector3(0.42,0.55,0.48),"armor")
-    _box(b,Vector3(0,0.34,0),Vector3(3.65,0.45,1.35),"gold")
-    _box(b,Vector3(0,12.35,0),Vector3(3.65,0.30,0.45),"slate")
-    _box(b,Vector3(0,12.62,0),Vector3(0.55,0.38,0.58),"edge")
-    for x in [-1.34,1.34]:
-        _poly(b,"drum",Vector3(x,0.16,0.62),Vector3(0.30,0.32,0.30),"edge")
-        _poly(b,"drum",Vector3(x,0.16,-0.62),Vector3(0.30,0.32,0.30),"edge")
-    _finish(b)
+    _casting(shelf_mast,"st_mast")
     shelf_carriage = _node(shelf_mast,"VerticalCarriage")
-    b = _batch(shelf_carriage)
-    _box(b,Vector3(0,-0.16,0),Vector3(3.0,0.28,1.6),"armor")
-    for x in [-1.70,1.70]:
-        _poly(b,"bevel",Vector3(x,0.20,0),Vector3(0.24,0.62,0.58),"slate")
-        _box(b,Vector3(x,0.28,0.31),Vector3(0.18,0.13,0.08),"lab_cyan")
-    _finish(b)
+    _casting(shelf_carriage,"st_carriage")
     shelf_fork = _node(shelf_carriage,"TelescopingFork")
-    b = _batch(shelf_fork)
-    for x in [-0.85,0.85]:
-        _box(b,Vector3(x,-0.06,0),Vector3(0.24,0.12,3.60),"edge")
-    _finish(b)
-    reserves.append(AABB(Vector3(-10.8,0,aisle_z-2.2),Vector3(21.6,2.4,4.4)))
+    _casting(shelf_fork,"st_fork")
+    reserves.append(AABB(Vector3(-11.8,0,aisle_z-2.2),Vector3(23.6,2.4,4.4)))
     var packing := _node(root,"InboundBoxTransferStation",storage_pack_point-Vector3.UP*1.10)
     var dispatch := _node(root,"DispatchStation",storage_out_point-Vector3.UP*1.10)
     for station in [packing,dispatch]:
-        b = _batch(station)
-        for side in [-1.0,1.0]:
-            _poly(b,"bevel",Vector3(float(side)*1.25,0.48,0),Vector3(0.40,0.96,3.85),"slate")
-            _box(b,Vector3(float(side)*1.18,1.02,0),Vector3(0.30,0.16,3.70),"armor_light")
-        for side in [-1.0,1.0]:
-            _box(b,Vector3(float(side)*1.43,0.54,1.70),Vector3(0.08,0.34,0.12),"gold")
-            _box(b,Vector3(float(side)*1.43,0.84,1.70),Vector3(0.08,0.12,0.12),"lab_cyan")
-        _finish(b)
+        _casting(station,"st_station")
         reserves.append(AABB(station.position-Vector3(1.6,0,2.0),Vector3(3.2,2.4,4.0)))
     _stacker(Vector3(storage_pack_point.x,storage_pack_point.y,aisle_z),0.0)
 
@@ -779,12 +599,7 @@ func _sample_storage_departure(t: float) -> void:
 # Refinery: independent, time-addressed batch choreography. No stock nodes
 # are allocated during playback, and each of the twelve bars is reused.
 func _refinery_cross_slide(arm: Dictionary) -> void:
-    var trolley: Node3D = arm["trolley"]
-    var b = _batch(trolley)
-    _box(b,Vector3(0,-0.20,0),Vector3(2.15,0.16,0.55),"slate")
-    for x in [-0.95,0.95]:
-        _box(b,Vector3(x,-0.22,0),Vector3(0.10,0.24,0.62),"gold")
-    _finish(b)
+    _casting(arm["trolley"] as Node3D,"sm_slide")
 
 func _refinery_arm(arm: Dictionary,p: Vector3,center_x: float,span: float = 0.8) -> void:
     _arm_pose(arm,Vector3(center_x,p.y,p.z),span)
@@ -795,83 +610,28 @@ func _refinery_arm(arm: Dictionary,p: Vector3,center_x: float,span: float = 0.8)
 func _build_refinery() -> void:
     refinery_lip = inlet-Vector3(0,0,1.75)
     # Side-mounted hinge cradle: axis is aligned to the box's leading edge.
-    var cradle_support := _node(root,"PourCradleSupports",refinery_lip)
-    var b = _batch(cradle_support)
-    for side in [-1.0,1.0]:
-        var x: float = float(side)*2.12
-        _box(b,Vector3(x,-0.65,0),Vector3(0.32,1.40,0.60),"slate")
-        _rod(b,Vector3(x,-0.05,0),Vector3(float(side)*1.44,-0.05,0),0.28,"edge")
-        _rod(b,Vector3(x,-1.15,0),Vector3(float(side)*1.55,-0.10,0),0.22,"gold")
-    _finish(b)
+    _casting(_node(root,"PourCradleSupports",refinery_lip),"sm_cradle_support")
     refinery_cradle = _node(root,"HingedBoxCradle",refinery_lip)
-    b = _batch(refinery_cradle)
-    for x in [-1.45,1.45]:
-        _box(b,Vector3(x,-0.11,1.68),Vector3(0.18,0.22,3.42),"gold")
-        _poly(b,"drum",Vector3(x,0,0),Vector3(0.35,0.33,0.35),"edge")
-        _box(b,Vector3(x,0.18,3.30),Vector3(0.20,0.50,0.18),"slate")
-    _rod(b,Vector3(-1.50,-0.14,3.16),Vector3(1.50,-0.14,3.16),0.16,"edge")
-    _finish(b)
+    _casting(refinery_cradle,"sm_cradle")
     for i in range(36):
         var chunk := _node(in_box,"ChargeFragment%02d"%i)
-        var cb = _batch(chunk)
-        _poly(cb,["bevel","gear","octagonal_slew"][i%3],Vector3.ZERO,Vector3(0.35,0.32,0.40),["slate","rust","edge"][i%3])
-        _finish(cb)
+        _casting(chunk,"sm_chunk%d"%(i%3))
         refinery_chunks.append(chunk)
     for i in range(28):
         var fragment := _node(root,"PourFragment%02d"%i)
-        b = _batch(fragment)
-        _poly(b,["bevel","gear","octagonal_slew"][i%3],Vector3.ZERO,Vector3(0.20,0.18,0.22),["slate","rust","edge"][i%3])
-        _finish(b)
+        _casting(fragment,"sm_chunk%d"%(i%3)).scale = Vector3.ONE*0.56
         fragment.visible = false
         refinery_falling.append(fragment)
     # Real open-front discharge chamber, mechanically linked to the furnace's
     # right-side outlet. No solid block occupies the moving drawer corridor.
     var discharge := _node(root,"RefractoryDischargeCell")
-    b = _batch(discharge)
-    _rod(b,Vector3(5.65,2.1,-1.4),Vector3(8.33,2.1,-1.4),1.15,"rust")
-    _poly(b,"bevel",Vector3(8.24,2.1,-1.4),Vector3(0.20,1.38,1.38),"edge")
-    for x in [8.54,10.66]:
-        _poly(b,"bevel",Vector3(x,1.78,-1.05),Vector3(0.42,3.56,2.32),"armor")
-        _box(b,Vector3(x,2.15,0.17),Vector3(0.25,1.85,0.12),"edge")
-        _box(b,Vector3(x,0.33,0.17),Vector3(0.32,0.16,0.10),"gold")
-    _box(b,Vector3(9.6,0.55,-1.05),Vector3(2.52,1.10,2.42),"slate")
-    _box(b,Vector3(9.6,3.43,-1.05),Vector3(2.52,0.40,2.42),"armor_light")
-    for x in [8.47,10.73]:
-        _box(b,Vector3(x,3.74,-1.05),Vector3(0.22,0.24,2.25),"edge")
-    for i in range(5):
-        _box(b,Vector3(9.6,3.67,-1.90+float(i)*0.42),Vector3(1.85,0.12,0.10),"trim")
-    _box(b,Vector3(9.6,2.14,-2.14),Vector3(1.78,1.87,0.16),"void")
-    for x in [8.76,10.44]:
-        _box(b,Vector3(x,1.10,0.85),Vector3(0.20,0.15,2.30),"edge")
-        _poly(b,"gusset",Vector3(x,0.52,1.30),Vector3(0.25,1.0,0.58),"slate")
-    for x in [8.43,10.77]:
-        _rod(b,Vector3(x,1.0,0.31),Vector3(x,4.55,0.31),0.18,"trim")
-    _finish(b)
+    _casting(discharge,"sm_discharge")
     refinery_hatch = _node(discharge,"SlidingDischargeHatch",Vector3(9.6,2.23,0.27))
-    b = _batch(refinery_hatch)
-    _poly(b,"bevel",Vector3.ZERO,Vector3(1.96,1.94,0.22),"rust")
-    for x in [-0.72,0.72]:
-        _box(b,Vector3(x,0,0.14),Vector3(0.16,1.68,0.10),"edge")
-    _box(b,Vector3(0,0.68,0.15),Vector3(0.80,0.14,0.08),"amber_light")
-    _finish(b)
+    _casting(refinery_hatch,"sm_hatch")
     refinery_drawer = _node(discharge,"CastingExtractionDrawer",refinery_inside)
-    b = _batch(refinery_drawer)
-    _box(b,Vector3(0,-0.12,0),Vector3(1.55,0.24,1.45),"armor_light")
-    for x in [-0.70,0.70]:
-        _box(b,Vector3(x,-0.12,-0.8),Vector3(0.12,0.13,1.55),"gold")
-    _finish(b)
+    _casting(refinery_drawer,"sm_drawer")
     # Cooling / stacking bed at the common point of two independent cranes.
-    var bed := _node(root,"IngotCoolingStackBed",outlet)
-    b = _batch(bed)
-    _poly(b,"bevel",Vector3(0,-0.63,0),Vector3(3.15,1.22,3.85),"slate")
-    _box(b,Vector3(0,-0.10,0),Vector3(2.90,0.20,3.55),"armor_light")
-    for side in [-1.0,1.0]:
-        for z in [-1.40,0.0,1.40]:
-            _box(b,Vector3(side*1.57,-0.37,z),Vector3(0.08,0.22,0.16),"lab_cyan")
-    for x in [-1.50,1.50]:
-        _box(b,Vector3(x,-0.36,0),Vector3(0.12,0.18,3.65),"gold")
-        _poly(b,"louver",Vector3(x,-0.67,0),Vector3(0.12,0.40,2.30),"edge")
-    _finish(b)
+    _casting(_node(root,"IngotCoolingStackBed",outlet),"sm_bed")
     reserves.append(AABB(Vector3(7.9,0,-2.4),Vector3(3.4,2.4,5.0)))
     reserves.append(AABB(outlet-Vector3(1.65,1.25,2.0),Vector3(3.30,2.4,4.0)))
     refinery_extract = _gantry("CastingExtractionArm",outlet,refinery_pick,float(out_arm["height"]),false)
@@ -879,11 +639,7 @@ func _build_refinery() -> void:
     _refinery_cross_slide(out_arm)
     for i in range(INGOT_COUNT):
         var ingot := _node(root,"RefinedIngot%02d"%i)
-        b = _batch(ingot)
-        _poly(b,"bevel",Vector3(0,INGOT_HEIGHT*0.5,0),Vector3(INGOT_WIDTH,INGOT_HEIGHT,INGOT_DEPTH),"armor_light")
-        _box(b,Vector3(0,INGOT_HEIGHT-0.018,0),Vector3(0.46,0.035,0.26),"slate")
-        _box(b,Vector3(0,INGOT_HEIGHT*0.48,0.486),Vector3(0.34,0.10,0.025),"edge")
-        _finish(b)
+        _casting(ingot,"sm_ingot")
         ingot.visible = false
         refinery_ingots.append(ingot)
 

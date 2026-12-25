@@ -2,6 +2,7 @@ extends Node3D
 
 const PlacementStore = preload("res://scripts/sera_placement_store.gd")
 const RebuiltScenes = preload("res://scripts/labo_rebuilt_scenes.gd")
+const Atmosphere = preload("res://scripts/sera_worksite_atmosphere.gd")
 const CrateModel = preload("res://scripts/sera_crate_model.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const SeraViewEdges = preload("res://scripts/sera_view_edges.gd")
@@ -36,6 +37,7 @@ var current_section: String = "LABO"
 var prewarm_only: bool = false
 var hero_ink: Node3D
 var rebuilt_scenes: RefCounted
+var atmosphere: RefCounted
 # Lightweight, cached 2D clearance map of actual industrial mesh instances.
 const NAV_STEP := 0.25
 const NAV_RADIUS := 1.42
@@ -100,7 +102,10 @@ func _ready() -> void:
     sun.shadow_enabled = false
     add_child(sun)
     # Every facility now has a separately generated open industrial worksite.
+    atmosphere = Atmosphere.new()
+    atmosphere.build_sky(environment, sun)
     rebuilt_scenes = RebuiltScenes.new()
+    rebuilt_scenes.atmosphere = atmosphere
     rebuilt_scenes.build(self, prewarm_only)
     _build_crate()
     # Industrial meshes use metre-mapped native-lit shaders. Only CRATE
@@ -150,6 +155,7 @@ func set_section(section: String,dispatch: bool = true) -> void:
     # Corner-only policy; the shared silhouette/mesh-ID compositor is unchanged.
     set_meta("sera_worksite_corner_section", current_section)
     rebuilt_scenes.select(current_section)
+    atmosphere.select(current_section)
     clock = 0.0
     state_time = 0.0
     work_state = "idle"
@@ -169,26 +175,30 @@ func set_section(section: String,dispatch: bool = true) -> void:
     crate.scale = Vector3.ONE
     match current_section:
         "LABO":
-            # Fit the complete open portal frame, including the near feet.
-            hero_camera.position = Vector3(11.5,14.0,48.0)
-            camera_look = Vector3(-0.7,8.0,1.1)
-            hero_camera.fov = 47.0
+            # 25 degrees from the right front: the three arms separate, and
+            # neither crane column crosses the print bed.
+            hero_camera.position = Vector3(18.6,14.0,40.6)
+            camera_look = Vector3(0.4,3.9,2.5)
+            hero_camera.fov = 24.0
         "SMELTER":
-            # Left-front perspective shows the side charge inlet and hot throat.
-            hero_camera.position = Vector3(-10.5,12.0,38.0)
-            camera_look = Vector3(-0.5,8.2,-0.8)
-            hero_camera.fov = 39.0
+            # Nearly frontal: the arched fire stays symmetrical, charging on
+            # the left and the casting line on the right.
+            hero_camera.position = Vector3(4.0,13.6,40.0)
+            camera_look = Vector3(0.3,5.1,0.0)
+            hero_camera.fov = 31.0
         "RECYCLER":
-            # Higher front view reveals both cutter shafts and the feed path.
-            hero_camera.position = Vector3(9.0,16.0,38.0)
-            camera_look = Vector3(0,4.5,-0.8)
-            hero_camera.fov = 42.0
+            # 38 degrees from the right: ramp, both rows of teeth and the
+            # sorting line form one diagonal; the crane stays left of them.
+            hero_camera.position = Vector3(23.5,18.2,33.0)
+            camera_look = Vector3(0.0,3.1,1.0)
+            hero_camera.fov = 26.0
         "STORAGE":
-            # Full-height storage portal and receiving ramps in the same view.
-            hero_camera.position = Vector3(-11.5,15.5,52.0)
-            camera_look = Vector3(-0.4,9.2,2.5)
-            hero_camera.fov = 47.0
+            # Frontal wall of cases; stacker, both tables and CRATE below it.
+            hero_camera.position = Vector3(3.0,16.0,47.0)
+            camera_look = Vector3(0.2,5.1,0.5)
+            hero_camera.fov = 26.0
     hero_camera.look_at(camera_look, Vector3.UP)
+    rebuilt_scenes.frame_yard(current_section, hero_camera.position)
     var key: String = camera_section_id()
     crate_route.transform = crate_route_poses.get(key, Transform3D.IDENTITY)
     for target in placement_models():
@@ -241,7 +251,8 @@ func set_section(section: String,dispatch: bool = true) -> void:
 func camera_section_id() -> String:
     # New geometry has different bounds. Legacy camera/model coordinates from
     # the independent rooms must not overwrite the new initial composition.
-    return current_section + "_OUTDOOR_V6"
+    # V7: refined worksites, closer framing. V6 records stay stored unused.
+    return current_section + "_OUTDOOR_V7"
 
 # Temporary view: only the camera moves; the canonical placement is untouched.
 func apply_camera_view(eye: Vector3, look: Vector3, fov: float) -> void:
@@ -249,6 +260,7 @@ func apply_camera_view(eye: Vector3, look: Vector3, fov: float) -> void:
     hero_camera.position = eye
     hero_camera.look_at(camera_look, Vector3.UP)
     hero_camera.fov = fov
+    rebuilt_scenes.frame_yard(current_section, eye)
 
 
 # The existing canonical angle editor uses this path and PlacementStore.stage.
@@ -330,9 +342,12 @@ func _collect_obstacles(node: Node3D, terminal: bool = false) -> void:
         var multi: MultiMesh = draw.multimesh
         if multi != null and multi.mesh != null:
             var relative: Transform3D = nav_room.global_transform.affine_inverse()*draw.global_transform
-            var box: AABB = multi.mesh.get_aabb()
+            # A merged casting carries its own plan cells: its single AABB
+            # would also close the open floor between its legs.
+            var boxes: Array = multi.mesh.get_meta("nav_boxes",[multi.mesh.get_aabb()])
             for i in range(multi.instance_count):
-                _add_obstacle(relative*multi.get_instance_transform(i)*box,terminal)
+                for box in boxes:
+                    _add_obstacle(relative*multi.get_instance_transform(i)*box,terminal)
     elif node is MeshInstance3D:
         var draw := node as MeshInstance3D
         if draw.mesh != null:
