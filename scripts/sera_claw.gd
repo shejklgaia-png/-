@@ -16,6 +16,9 @@ const FOLD := {"C": 26.0}
 # 指を閉じる角度と開く角度(度)
 const CLOSE := 34.0
 const OPEN := 20.0
+# 向かい合う大爪は、閉じきった形で先が触れている。それ以上はほとんど閉じない
+const PINCH := {"CLB": ["D1", "D2"], "CLJ": ["D1", "D5"]}
+const PINCH_CLOSE := 0.12
 static var bank := PackedByteArray()
 static var scenes := {}
 var worn := ""
@@ -226,15 +229,18 @@ func mount(arms: String) -> void:
         curl(side, _scalar(160 if side == "R" else 162))
 
 func curl(side: String, amount: float) -> void:
-    var way := 1.0 if side == "R" else -1.0
     var digits: Array = _digits.get(worn + side, [])
+    var pinch: Array = PINCH.get(worn, [])
     for i in digits.size():
         var piece: MeshInstance3D = digits[i][0]
         # 構えでは指先がゆっくり動く
         var alive := 0.10 * sin(clock * TAU / 3.2 + i * 1.3 + (0.0 if side == "R" else 0.9))
         var turn := amount + alive * (1.0 - absf(amount))
         var degrees := turn * (CLOSE if turn > 0.0 else OPEN) * (0.7 if digits[i][2] else 1.0)
-        piece.quaternion = digits[i][1] * Quaternion(Vector3.RIGHT, deg_to_rad(degrees) * way)
+        if turn > 0.0 and String(piece.name).get_slice("_", 3) in pinch:
+            degrees *= PINCH_CLOSE
+        # 左右の爪は鏡写しなので、閉じる向きの符号は同じ
+        piece.quaternion = digits[i][1] * Quaternion(Vector3.RIGHT, deg_to_rad(-degrees))
 
 func exhibit(arms: String) -> void:
     sample_still("nexus")

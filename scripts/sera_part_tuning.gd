@@ -124,7 +124,7 @@ func motion_key() -> String:
 
 ## 腕・胴・頭は、発進・停止を歩行、その場の旋回を待機に含める。攻撃の後の戻りは、行き先の待機に合わせる。
 static func arm_motion(key: String) -> String:
-    if key.begins_with("ComboRecovery") or key.begins_with("Heavy_Return"):
+    if key.begins_with("ComboRecovery") or key.begins_with("Heavy_Return") or key.begins_with("Claw_Return"):
         return "idle"
     return {"start": "run", "stop": "run", "turn": "idle"}.get(key, key)
 
