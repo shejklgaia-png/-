@@ -47,9 +47,12 @@ static func garage_roof(b: RefCounted) -> void:
     _off(b)
 
 
-# A leg cut from a wreck, standing on the turntable with its shin open.
+# A leg cut from a wreck, laid on two blocks across the turntable, toe up,
+# with its shin open. Low, so the bay behind it stays in view.
 static func garage_leg(b: RefCounted) -> void:
-    b.push(Vector3(-0.46, 0.225, 0.40), Vector3(0, -0.70, 0), Vector3.ONE * 1.20)
+    for x in [-0.42, -1.18]:
+        b.box(Vector3(x, 0.32, 0.42), Vector3(0.20, 0.20, 0.86), "iron_dk", 0.0, 0.04)
+    b.push(Vector3(0.10, 0.62, 0.42), Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)).get_euler(), Vector3.ONE * 1.10)
     var toe: Array = [Vector2(-0.34, 0.0), Vector2(0.56, 0.0), Vector2(0.56, 0.12), Vector2(0.18, 0.30), Vector2(-0.24, 0.30), Vector2(-0.34, 0.16)]
     b.push(Vector3.ZERO, Vector3(0, -PI * 0.5, 0))
     b.prism(toe, -0.24, 0.24, "iron", "iron", 1.0, 0.05)
@@ -70,12 +73,12 @@ static func garage_leg(b: RefCounted) -> void:
     b.lathe(Vector3(0, 1.64, 0), [[0.13, 0.0], [0.13, 0.12, "iron_hi"], [0.07, 0.16, "iron_hi"]], 8, "iron_hi", true)
     b.pop()
     # The plate that came off, and a tray of parts.
-    b.push(Vector3(-1.22, 0.42, 0.95), Vector3(-0.42, 0.5, 0.0))
+    b.push(Vector3(-0.62, 0.45, 0.96), Vector3(-0.42, 0.25, 0.0))
     b.box(Vector3.ZERO, Vector3(0.34, 0.50, 0.06), "petrol")
     b.pop()
-    b.box(Vector3(0.28, 0.28, 0.98), Vector3(0.52, 0.12, 0.34), "iron_hi", 0.0, 0.04, "iron_dk")
+    b.box(Vector3(0.78, 0.28, 0.98), Vector3(0.52, 0.12, 0.34), "iron_hi", 0.0, 0.04, "iron_dk")
     for i in range(3):
-        b.shaft(Vector3(0.12 + 0.13 * float(i), 0.37, 0.90), Vector3(0.18 + 0.12 * float(i), 0.40, 1.08), 0.045, ["rust", "zinc", "ochre"][i], 6)
+        b.shaft(Vector3(0.62 + 0.13 * float(i), 0.37, 0.90), Vector3(0.68 + 0.12 * float(i), 0.40, 1.08), 0.045, ["rust", "zinc", "ochre"][i], 6)
 
 
 # Chain block on a beam between the arches, and a bare bulb on its cable.
@@ -84,11 +87,15 @@ static func garage_hoist(b: RefCounted) -> void:
     b.girder(Vector3(-0.42, 3.50, -1.9), Vector3(-0.42, 3.50, 1.9), Vector2(0.16, 0.24), Vector2(0.16, 0.24), "rust", Vector3.UP, 0.08)
     b.box(top, Vector3(0.34, 0.26, 0.30), "ochre", 0.03, 0.05)
     b.shaft(top + Vector3(-0.22, 0, 0), top + Vector3(0.22, 0, 0), 0.12, "iron", 8)
-    for i in range(7):
+    for i in range(11):
         var y: float = 3.24 - 0.17 * float(i)
         b.push(Vector3(-0.42, y, 0.34), Vector3(0, PI * 0.5 * float(i % 2), 0))
         b.box(Vector3.ZERO, Vector3(0.10, 0.15, 0.035), "iron_hi", 0.0, 0.0, "", 1.0, 0.0, true)
         b.pop()
+    # Hook, and the sling round the leg.
+    b.box(Vector3(-0.42, 1.36, 0.34), Vector3(0.16, 0.20, 0.10), "ochre", 0.0, 0.03)
+    for x in [-0.22, -0.92]:
+        b.tube([Vector3(-0.42, 1.30, 0.34), Vector3(x, 0.78, 0.42)], 0.028, "black", 4)
     b.tube([BULB + Vector3(0.10, 1.10, 0.05), BULB + Vector3(0.02, 0.55, 0.0), BULB + Vector3(0, 0.12, 0)], 0.022, "black", 4)
     b.lathe(BULB, [[0.24, 0.02], [0.10, 0.16, "rust"], [0.05, 0.20, "iron"]], 8, "rust", true)
     b.lathe(BULB + Vector3(0, -0.10, 0), [[0.04, 0.0], [0.09, 0.05, "bulb"], [0.08, 0.12, "bulb"]], 8, "bulb", true, true)

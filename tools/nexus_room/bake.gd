@@ -37,6 +37,7 @@ func _initialize() -> void:
     shell.shader = code
     shell.set_shader_parameter("albedo_image", plain.get_shader_parameter("albedo_image"))
     shell.set_shader_parameter("brightness", 1.0)
+    Castings.ramp = (fixed.get_node("Ramp") as MeshInstance3D).mesh
     for path: String in REPLACE:
         var node := room.get_node(path) as MeshInstance3D
         node.mesh = _cast(REPLACE[path], node.mesh)

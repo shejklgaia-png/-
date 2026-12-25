@@ -5,6 +5,8 @@ extends RefCounted
 ## of command_nexus. Atlas rectangles are pixels of the original plate sheet.
 const Sculpt = preload("res://tools/nexus_room/room_sculpt.gd")
 const HUB := Vector3(0, 0, -4.75)
+# Everything of the ramp mesh in front of this line is the row of path lamps.
+const PATH_LAMPS_Z := -14.0
 const GATE := Vector3(6.10, 0.80, -24.75)
 const GATE_YAW := -16.0 * PI / 180.0
 const DARK := "void"
@@ -25,6 +27,8 @@ const MODULE_LINES := Rect2(1796, 1540, 120, 120)
 const MODULE_SLOT := Rect2(1924, 1540, 120, 120)
 const DIAL_PLATE := Rect2(900, 1924, 120, 120)
 const SCREW_PLATE := Rect2(772, 1924, 116, 120)
+# Original ramp mesh, set by bake.gd: the floor takes the path lamps from it.
+static var ramp: Mesh = null
 
 
 static func build(b: Sculpt, kind: String, original: Mesh) -> bool:
@@ -186,6 +190,10 @@ static func _floor(b: Sculpt) -> void:
                     _plate(b, minf(s * x0, s * x1), maxf(s * x0, s * x1), at - span, at, art, 0.158, 0.74)
                 at -= span + 0.16
                 i += 1
+    # Lamps of the path to the gate. Part of the deck, so that no contour
+    # closes over them.
+    if ramp != null:
+        b.adopt(ramp, [0.92, 1.35], true, func(p: Vector3, _n: Vector3) -> bool: return p.z <= PATH_LAMPS_Z)
     # Floor markers let into the deck, as in the original hall.
     for row: Array in [[-3.4, 5.9], [3.5, 1.3], [-3.6, -1.4], [6.5, -9.8], [-6.7, 2.2]]:
         b.push(Vector3(row[0], 0.174, row[1]))
@@ -553,7 +561,7 @@ static func _launch_tunnel(b: Sculpt) -> void:
 
 
 static func _ramp(b: Sculpt, original: Mesh) -> void:
-    b.adopt(original, [0.92, 1.0])
+    b.adopt(original, [0.92, 1.0], true, func(p: Vector3, _n: Vector3) -> bool: return p.z > PATH_LAMPS_Z)
 
 
 static func _kiosk(b: Sculpt, original: Mesh) -> void:

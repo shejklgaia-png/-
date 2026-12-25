@@ -19,7 +19,7 @@ const BACK_ROW: Array[Vector4] = [
     Vector4(.02, .215, 5.0, .9), Vector4(.36, .200, 4.8, -.4), Vector4(.56, .190, 5.2, 1.3), Vector4(.86, .205, 5.0, .3), Vector4(1.04, .195, 4.6, -.9)]
 # Long pipes and beams standing out of the heaps: uv, height reached, lean.
 const SPARS: Array = [
-    [.10, .262, 4.2, .52, -.50, .30], [.30, .245, 5.0, -.36, .20, .26], [.46, .262, 4.4, .60, .35, .24], [.60, .222, 5.4, -.50, -.10, .34],
+    [.10, .262, 4.2, .52, -.50, .30], [.30, .245, 5.0, -.36, .20, .26], [.46, .262, 4.4, .60, .35, .24], [.60, .222, 3.7, -.50, -.10, .34],
     [.74, .252, 4.6, .30, .44, .22], [.90, .238, 5.2, -.62, .10, .30], [.17, .315, 3.0, -.55, .30, .20], [.98, .310, 3.2, .52, .28, .20]]
 
 
@@ -79,10 +79,10 @@ static func islands(b: RefCounted) -> void:
     b.rubble(spot(.955, .600) + Vector3(0, GROUND, 0), 1.10, 0.8, 3)
     b.rubble(spot(.915, .632) + Vector3(0, GROUND, 0), 0.70, 2.1, 2)
     b.shaft(spot(.875, .612) + Vector3(0, .06, 0), spot(.935, .650) + Vector3(0, .10, 0), 0.10, "iron", 8)
-    _sheets(b, spot(.90, .775), .6, "petrol")
+    _sheets(b, spot(.90, .775), -.95, "petrol")
     b.rubble(spot(.985, .790) + Vector3(0, GROUND, 0), 0.90, 0.2, 2)
     # Left edge, below the workbench.
-    _sheets(b, spot(.115, .800), .9, "rust")
+    _sheets(b, spot(.115, .800), -.40, "rust")
     b.rubble(spot(.040, .815) + Vector3(0, GROUND, 0), 1.0, 1.4, 3)
     b.push(spot(.165, .835) + Vector3(0, GROUND, 0), Vector3(0, -.4, 0))
     b.tyre(Vector3.ZERO, 0.38)
@@ -96,7 +96,7 @@ static func islands(b: RefCounted) -> void:
 # Two torn roof sheets, one across the other, a beam under them.
 static func _sheets(b: RefCounted, at: Vector3, turn: float, tint: String) -> void:
     b.push(at + Vector3(0, GROUND, 0), Vector3(0, turn, 0))
-    b.box(Vector3(.10, .08, .05), Vector3(1.5, .16, .16), "iron_dk")
-    b.corrugated(Vector3(-.65, .32, -.45), Vector3(1.3, .05, 0), Vector3(0, -.16, .92), tint, 6)
-    b.corrugated(Vector3(-.95, .20, -.10), Vector3(1.1, .16, .30), Vector3(-.1, -.12, .80), "rust" if tint != "rust" else "iron", 5)
+    b.box(Vector3(.05, .20, -.22), Vector3(1.7, .40, .20), "iron_dk")
+    b.corrugated(Vector3(-.60, .66, -.42), Vector3(1.3, .06, 0), Vector3(0, -.58, .78), tint, 6)
+    b.corrugated(Vector3(-1.10, .46, -.12), Vector3(1.0, .10, .22), Vector3(-.12, -.38, .74), "rust" if tint != "rust" else "iron", 5)
     b.pop()
