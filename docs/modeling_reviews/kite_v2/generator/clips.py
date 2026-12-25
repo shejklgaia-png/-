@@ -126,7 +126,7 @@ def fly(P):                              # 飛行姿勢への上乗せ
     g = lambda k, d=0.: P.get(k, d); L = morph_pose(1.); p, r = L['Body']
     L['Body'] = (p + V((g('x'), g('y'), g('z'))), rz(g('yaw')) @ rx(g('pitch')) @ ry(g('roll')) @ r)
     for sd in 'LR': pre2(L, 'Wing', sd, ry(-g('wing' + sd, g('wing')))); pre2(L, 'Flap', sd, rx(-g('flap' + sd, g('flap'))))
-    delta(L, 'TailBoom', rx(g('tail'))); return L
+    tail(L, g('tail')); return L
 def flight_idle(n=61): return [fly(dict(z=7 * sn(t), roll=1.8 * sn(t - .1), pitch=.8 * sn(t + .25), wing=1.3 * sn(t - .2), flapL=2.4 * sn(t - .3), flapR=2.4 * sn(t - .22), tail=1.5 * sn(t - .3))) for t in (i / (n - 1) for i in range(n))]
 def flight_bank(n=73):
     k = lambda *v: list(zip((0, .26, .42, .7, .84, 1), v))

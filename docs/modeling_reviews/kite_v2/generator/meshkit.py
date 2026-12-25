@@ -94,7 +94,7 @@ class Part:
             bmesh.ops.inset_region(bm, faces=faces, thickness=.05, depth=min(d * .5, 1.5), use_even_offset=True, use_boundary=True)
             for f in faces: f.material_index = MATS.index('Photon')
     # ---- 断面を連ねた立体
-    def loft(self, rings, mat='Frame', caps=(True, True), mats=None, bevel=0):
+    def loft(self, rings, mat='Frame', caps=(True, True), mats=None, bevel=0, ngon=False):
         bm = self.bm; n = len(rings[0])
         vs = [[self._v(p) for p in r] for r in rings]
         ctr = [sum((V(p) for p in r), V()) / n - self.o for r in rings]
@@ -114,6 +114,8 @@ class Part:
             if not k: continue
             r = vs[e]; m = mat if k is True else k
             rev = (e == 0) != fl
+            if ngon:                      # くぼみのある断面は、三角形に割って塞ぐ
+                f = self._f(r[::-1] if rev else r, m); f.normal_update(); bmesh.ops.triangulate(bm, faces=[f], ngon_method='EAR_CLIP'); continue
             for a in range((n - 1) // 2):
                 q = [r[a], r[a + 1], r[n - 2 - a], r[n - 1 - a]] if a + 1 < n - 2 - a else [r[a], r[a + 1], r[n - 1 - a]]
                 self._f(q[::-1] if rev else q, m)

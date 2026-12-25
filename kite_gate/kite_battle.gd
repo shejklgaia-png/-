@@ -92,8 +92,9 @@ func _build_target() -> void:
     target_parts = _sockets
     target.add_child(_sockets)
     var feet: Array[Node3D] = [_actor.joints.Foot_L, _actor.joints.Foot_R]
+    var knees: Array[Node3D] = [_actor.joints.Shin_L, _actor.joints.Shin_R]
     _sockets.bind(_actor.joints.Shell, _actor.joints.Pelvis, _actor.joints.Wing_L, _actor.joints.Wing_R,
-        feet, _actor.tips)
+        feet, knees, _actor.tips)
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
         var mesh := node as MeshInstance3D
         WorldCelShading.apply_imported_character_surfaces(mesh)

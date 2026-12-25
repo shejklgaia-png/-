@@ -72,6 +72,23 @@ def R(l): return poly(l, [(60, 172), (76, 184), (198, 262), (296, 331)])
 def zL(l): return poly(l, [(0, 507), (56, 514), (122, 522.5), (168, 529), (296, 552)])           # 前縁の稜
 def zE(l): return poly(l, [(60, 522), (76, 522.5), (130, 527), (165, 531), (245, 543), (296, 552)])  # 後縁の稜
 def zT(l): return poly(l, [(56, 556), (69, 562), (130, 558), (167, 555.5), (240, 553.5), (296, 553)])  # 中央の稜線
+def bay(p, L, S_, skin=4.):
+    """翼の裏に、変形時に円盤を納める格納庫を彫る。天井は上面の裏に沿う"""
+    import bmesh; from mathutils.bvhtree import BVHTree
+    bm = p.bm; bm.normal_update(); top = BVHTree.FromBMesh(bm); lo = lambda f: f.normal.z < -.5
+    a, b = W(L[0], S_[0], 0) - p.o, W(L[1], S_[1], 0) - p.o
+    for co, no in ((a, (1, 0, 0)), (b, (1, 0, 0)), (a, (0, 1, 0)), (b, (0, 1, 0))):
+        fs = [f for f in bm.faces if lo(f) and f.calc_center_median().x < 130 - p.o.x + 40]; g = list({x for f in fs for x in (*f.verts, *f.edges, f)})
+        bmesh.ops.bisect_plane(bm, geom=g, plane_co=co, plane_no=no, dist=.01)
+    bm.normal_update(); fs = [f for f in bm.faces if lo(f) and a.x < f.calc_center_median().x < b.x and a.y < f.calc_center_median().y < b.y]
+    r = bmesh.ops.extrude_face_region(bm, geom=fs); vs = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]; nf = [f for f in r['geom'] if isinstance(f, bmesh.types.BMFace)]
+    bmesh.ops.delete(bm, geom=[f for f in fs if f.is_valid], context='FACES_ONLY')
+    for v in vs: h = top.ray_cast(v.co + V((0, 0, 200)), V((0, 0, -1))); v.co.z = h[0].z - skin
+    m = MATS.index('Frame')
+    for f in nf: f.material_index = m
+    for v in vs:
+        for f in v.link_faces: f.material_index = m
+    bm.normal_update()
 def wing():
     p = Part('Wing_L', W(62, 120, 530))
     def ring(la, lb, lm=None, cut=False):
@@ -91,9 +108,12 @@ def wing():
         lo = {None: ['Armor', 'ArmorShade', 'ArmorShade', 'Armor'], 'cut': ['Frame'] * 4, 'slot': ['Armor', 'Frame', 'Frame', 'Armor']}.get(m)
         if lo: mats[i] = ['Armor'] * 3 + lo
     p.loft(rings, 'Armor', mats=mats, caps=('ArmorShade', 'Armor'))
+    bay(p, (73, 115), (127, 178))
+    rl = [(116, 146, 500, 14), (134, 178, 501, 14), (158, 222, 507, 13)]; d_ = V((42, 76, 0)).normalized(); e_ = V((d_.y, -d_.x, 0))
+    for sg in (1, -1): p.loft([[W(x, y, z) + e_ * (sg * 7 + a) + V((0, 0, b)) for a, b in ((-2, 0), (2, 0), (2, h), (-2, h))] for x, y, z, h in rl], 'FrameMid')      # 腕を後ろへ送るレール
     # 折り畳み軸の受けと、前縁の切り欠きの中の骨組み
-    p.loft([[W(100, s, z - 9), W(140, s, z - 9), W(140, s, z), W(100, s, z)] for s, z in ((168, 512), (206, 514))], 'Frame')
-    p.loft([[W(108, s, z - 8), W(132, s, z - 8), W(132, s, z), W(108, s, z)] for s, z in ((172, 505), (200, 507))], 'FrameMid')
+    p.loft([[W(100, s, z - 6), W(140, s, z - 6), W(140, s, z), W(100, s, z)] for s, z in ((180, 512), (206, 514))], 'Frame')
+    p.loft([[W(118, s, z - 12), W(122, s, z - 12), W(122, s, z), W(118, s, z)] for s, z in ((180, 509), (202, 510))], 'FrameMid')
     for a, b, q in ((161, 176, 0), (177, 190, 3), (191, 206.4, 0)):
         p.loft([[W(l, 1.12 * l + 8 + q, zL(l) - 15 + q), W(l, 1.12 * l + 32, zL(l) - 15), W(l, 1.12 * l + 32, zL(l) - 3), W(l, 1.12 * l + 6 + q, zL(l) - 3)] for l in (a, b)], 'Frame' if q else 'FrameMid')
     # 原画の継ぎ目
@@ -117,8 +137,8 @@ def drum():
     p = Part('Drum_L', DR)
     F, G = 'Frame', 'FrameMid'
     for sg in (1, -1):
-        p.cyl(DR + V((sg * 23, 0, 0)), (sg, 0, 0), 21, 8, F, 20, [(-1, .86, G), (-1, .97, F), (-.75, 1, F), (.55, 1, F), (.8, .96, F), (.8, .84, G), (.5, .78, F), (.5, .5, F), (.95, .44, G), (.95, .2, G), (1.15, .14, F)])
-    p.cyl(DR, (1, 0, 0), 13, 20, F, 14, [(-1, 1, G), (-.35, 1, G), (-.3, .86, F), (.3, .86, F), (.35, 1, G), (1, 1, G)])
+        p.cyl(DR + V((sg * 12, 0, 0)), (sg, 0, 0), 21, 5.5, F, 20, [(-1, .86, G), (-1, .97, F), (-.75, 1, F), (.55, 1, F), (.8, .96, F), (.8, .84, G), (.5, .78, F), (.5, .5, F), (.95, .44, G), (.95, .2, G), (1.15, .14, F)])
+    p.cyl(DR, (1, 0, 0), 13, 8, F, 14, [(-1, 1, G), (-.35, 1, G), (-.3, .86, F), (.3, .86, F), (.35, 1, G), (1, 1, G)])
     return p
 node('Drum_L', 'Wing_L', DR, drum())
 
@@ -159,12 +179,13 @@ def nose():
     return p
 node('Nose', 'Shell', HN, nose())
 
-# 尾部の梁: 人型時は胸装甲の内側に収まり、飛行時に後ろへ伸びる
-TB = W(0, 200, 530)
+# 背骨アーム: 根元は胸装甲の後ろ下、先は腰の付け根。人型では胸と腹の背中の溝に納まり、変形では後ろへ振り上げて腰を機体の後ろへ送る
+TB = W(0, 145, 512); TJ = W(0, 100, 418); LB = (TJ - TB).length
 def boom():
     p = Part('TailBoom', TB)
-    r = lambda s, w, zt, zb: [W(-w, s, zb), W(w, s, zb), W(w * 1.1, s, (zt + zb) / 2), W(w * .7, s, zt), W(-w * .7, s, zt), W(-w * 1.1, s, (zt + zb) / 2)]
-    p.loft([r(205, 8, 536, 512), r(243, 8.5, 533, 508), r(246, 7.4, 531, 510), r(272, 8.5, 530, 507), r(276, 7.4, 528, 509), r(300, 8, 526, 507), r(304, 7, 524, 509), r(320, 6.5, 521, 508)], 'Frame', mats=['FrameMid', 'Frame'] * 3 + ['FrameMid'])
+    r = lambda y, w, zt, zb: [TB + V(q) for q in ((-w, y, zb), (w, y, zb), (w * 1.1, y, (zt + zb) / 2), (w * .7, y, zt), (-w * .7, y, zt), (-w * 1.1, y, (zt + zb) / 2))]
+    p.loft([r(6, 7, 8, -8), r(24, 7.6, 8.6, -9), r(26, 6.2, 6.8, -7), r(48, 7.6, 8.4, -9), r(50, 6.2, 6.6, -7), r(72, 7.4, 8.2, -8.6), r(74, 6, 6.4, -6.8), r(LB - 6, 6.6, 7.4, -7.6)], 'Frame', mats=['FrameMid', 'Frame'] * 3 + ['FrameMid'])
+    p.cyl(TB, (1, 0, 0), 9.5, 8.5, 'FrameMid', 12); p.cyl(TB + V((0, LB, 0)), (1, 0, 0), 9.5, 8.5, 'FrameMid', 12)
     return p
 node('TailBoom', 'Shell', TB, boom())
 
@@ -205,16 +226,20 @@ def head():
 node('Head', 'Shell', HD, head())
 
 # ============================================================ 胸の芯・腹・腰
-def tring(z, w, s0, s1, v):
+def tring(z, w, s0, s1, v, g=None):
     d = s1 - s0
+    if g is not None:                    # 背中の中央に、幅±10・奥行きgまでの溝
+        h = [(0, s0, z - v), (.52 * w, s0 + .1 * d, z - .5 * v), (w, s0 + .36 * d, z), (w, s0 + .7 * d, z), (max(.6 * w, 10.6), s1, z - .2 * v), (10, s1 + .4, z - .2 * v), (10, g, z - .3 * v)]
+        return [W(*q) for q in h] + [W(-a, b, c) for a, b, c in h[:0:-1]]
     h = [(0, s0, z - v), (.52 * w, s0 + .1 * d, z - .5 * v), (w, s0 + .36 * d, z), (w, s0 + .7 * d, z), (.6 * w, s1, z - .2 * v), (0, s1 + 2, z - .3 * v)]
     return [W(*q) for q in h] + [W(-a, b, c) for a, b, c in h[-2:0:-1]]
+def groove(z): return 88 + (z - 398) * .47                  # 背骨アームの前縁に沿う溝の底
 def tier(p, z0, z1, w0, w1, s0, s1, v, m='Frame'):
-    p.loft([tring(z0, w0 - 3, s0 + 3, s1 - 3, v), tring(z0 - 2, w0, s0, s1, v), tring(z1 + 4, w1 + 1.5, s0 - 1.5, s1, v), tring(z1, w1 - 2, s0 + 2, s1 - 2, v)], m)
+    p.loft([tring(z0, w0 - 3, s0 + 3, s1 - 3, v, groove(z0)), tring(z0 - 2, w0, s0, s1, v, groove(z0 - 2)), tring(z1 + 4, w1 + 1.5, s0 - 1.5, s1, v, groove(z1 + 4)), tring(z1, w1 - 2, s0 + 2, s1 - 2, v, groove(z1))], m, ngon=True)
 TX = W(0, 100, 470)
 def thorax():
     p = Part('Thorax', TX)
-    p.loft([tring(520, 40, 76, 158, 2), tring(503, 58, 72, 160, 4), tring(488, 57, 68, 152, 9), tring(478, 50, 64, 146, 12)], 'Frame')
+    p.loft([tring(510, 44, 76, 158, 2, groove(510) - 6), tring(502, 58, 72, 160, 4, groove(502) - 4), tring(488, 57, 68, 152, 9, groove(488)), tring(478, 50, 64, 146, 12, groove(478))], 'Frame', ngon=True)
     tier(p, 480, 466, 47, 40, 62, 140, 14, 'FrameMid'); tier(p, 468, 453, 37, 29, 64, 134, 15)
     for sg in (1, -1):                   # 脇へ流れる肋の装甲
         f = lambda l, s, z: W(sg * l, s, z)
@@ -242,9 +267,9 @@ def pelvis():
         p.net(P, th=5, dirv=(0, -a, 0))
     for sg in (1, -1):                    # 腰前後の斜め板
         f = lambda l, s, z: W(sg * l, s, z)
-        p.net([[f(34, 76, 436), f(26, 66, 423), f(17.5, 61, 410)], [f(41, 78, 423), f(32, 66, 411), f(19, 60, 399)], [f(48.5, 84, 410), f(36, 71, 399), f(21.5, 63, 387)]], th=5, dirv=(sg * .3, -1, 0))
-        p.net([[f(34, 134, 436), f(27, 140, 424), f(19, 143, 411)], [f(42, 133, 423), f(31, 142, 409), f(17, 146, 392)], [f(49, 128, 410), f(33, 138, 392), f(15, 143, 372)]], th=5, dirv=(sg * .3, 1, 0))
-        p.cyl(f(44, 104, 419), (1, 0, 0), 9, 8, 'FrameMid', 10)
+        p.net([[f(34, 76, 436), f(26, 66, 423), f(17.5, 61, 410)], [f(37, 76, 421), f(30, 66, 411), f(19, 60, 399)], [f(38, 78, 405), f(32, 69, 397), f(21.5, 63, 387)]], th=5, dirv=(sg * .3, -1, 0))
+        p.net([[f(34, 134, 436), f(27, 140, 424), f(19, 143, 411)], [f(37, 135, 421), f(30, 142, 409), f(17, 146, 392)], [f(38, 134, 405), f(29, 139, 391), f(15, 143, 374)]], th=5, dirv=(sg * .3, 1, 0))
+        p.cyl(f(34, 104, 424), (1, 0, 0), 6, 7, 'FrameMid', 10)
     return p
 node('Pelvis', 'Waist_B', PV, pelvis())
 
@@ -254,7 +279,7 @@ def skirt():
     T, B = W(45, 106, 437), W(108, 168, 326)
     P = [[T + V((-.6, -1.6, 0)), T + V((.3, 0, .4)), T + V((.4, 1.6, -.6))], [W(56, 84, 398), W(82, 112, 397), W(78, 152, 411)], [W(70, 100, 366), W(95, 140, 364), W(94, 167, 368)], [B + V((-.9, -1, 0)), B, B + V((.3, .6, .8))]]
     p.net(P, th=4.5, dirv=(1, -.35, .35), inner='ArmorShade')
-    p.box(W(50, 116, 414), (14, 14, 12), 'FrameMid')
+    p.box(W(50, 116, 414), (14, 14, 12), 'FrameMid'); p.loft([[W(x, 116 + a, 414 + b) for a, b in ((-4, -4), (4, -4), (4, 4), (-4, 4))] for x in (20, 48)], 'Frame')
     return p
 node('Skirt_L', 'Pelvis', SK, skirt())
 
@@ -309,19 +334,13 @@ def shin():
          [N, (79, 130, 84), (84, 112, 74), (90, 98, 66), (99, 84, 76), (110.5, 79, 86), (123, 86, 75), (129.5, 100, 64), (129.5, 118, 72), (126, 134, 84), N],
          [N, (81, 130, 73), (88, 114, 60), (97, 98, 45), (104, 83, 62), (112, 76.5, 78.5), (121, 82, 62), (130, 99, 44), (129.5, 118, 59), (127, 134, 73), N]]
     p.net(g(A), th=3.6, ref=F((80, 118, 160)), recess=[([(5, 2)], .4, 2.8, 'Frame'), ([(5, 7)], .4, 2.8, 'Frame')])
-    # ふくらはぎの覆い: 前板との間が細長い開口になる
-    B = [[(38, 141.5, 252.5), (47, 147, 249), (54, 156, 228), (76, 156, 228), (95, 147, 249), (102.5, 141.5, 252.5)],
-         [(37.5, 134, 215), (40, 149, 214), (55, 154.5, 214), (75, 154.5, 214), (99, 149, 214), (106, 134, 215)],
-         [(47, 132, 196), (51, 145, 188), (58, 149, 184), (72, 149, 184), (95, 145.5, 186), (105.5, 132, 196)],
-         [(68.5, 117.5, 167), (77, 121, 152), N, N, (103, 122, 152), (105, 117.5, 166)]]
-    p.net(g(B), th=3.4, ref=F((72, 118, 215)))
     # 踝の小翼
     p.net(g([[(125, 131, 106), (125.5, 137, 100), (124, 156, 105)], [(127, 132, 92), (128, 138, 90), (125, 151.5, 92)], [(127.5, 132, 77), (127.5, 138, 77), (125, 147, 80)]]), th=3.6, dirv=(1, 0, 0))
     p.net(g([[(80, 122, 105), (76, 130, 102), (68.5, 142, 103)], [(80, 124, 92), (76.5, 131, 91), (71.5, 140, 91)], [(82, 124, 74), (79, 130, 75), (76, 136, 79)]]), th=3.6, dirv=(-1, .3, 0))
     # 中の骨組み
-    p.loft([octa(10, -12, 16, 16), octa(20, -20, 24, 44), octa(17, -19, 24, 80), octa(10, -13, 18, 112), octa(8.5, -13, 17, 146), octa(10, -15, 15, 184), octa(8.5, -12, 9, 208)], 'Frame')
-    p.loft([[T(x, y + d, t) for x, d in ((-6, -5), (6, -5), (6, 3), (-6, 3))] for t, y in ((58, 24), (84, 24), (104, 22), (140, 20), (172, 16))], 'FrameMid')
-    p.loft([[T(x, y, t) for x, y in ((-24, -4), (22, -4), (22, 16), (-24, 16))] for t in (40, 56)], 'FrameMid')
+    p.loft([octa(10, -12, 12, 14), octa(20, -20, -4, 34), octa(19, -20, -4, 84), octa(10, -13, 18, 118), octa(8.5, -13, 17, 146), octa(10, -15, 15, 184), octa(8.5, -12, 9, 208)], 'Frame')
+    p.loft([[T(x, y + d, t) for x, d in ((-6, -5), (6, -5), (6, 3), (-6, 3))] for t, y in ((112, 20), (140, 20), (172, 16))], 'FrameMid')
+    p.loft([[T(x, y, t) for x, y in ((-24, -14), (22, -14), (22, -2), (-24, -2))] for t in (40, 56)], 'FrameMid')
     p.cyl(T(0, 13, 181), (1, 0, 0), 9, 11, 'ArmorShade', 10)
     for sg in (1, -1):
         p.cyl(T(sg * 13.5, 0, 0), (1, 0, 0), 14.5, 4, 'Frame', 18, [(-1, .9, 'Frame'), (-.7, 1, 'Frame'), (.7, 1, 'Frame'), (1, .9, 'Frame'), (1, .5, 'FrameMid')]); p.loft([oc2(sg * 13.5, t, h) for t, h in ((0, 10), (34, 13))], 'FrameMid')
@@ -332,6 +351,20 @@ def shin():
     for q in (((88, 57), (107, 80), (118, 61)), ((92, 236), (103, 192), (105, 160))): p.seam([F((100, a, z)) for a, z in q], LEGR.transposed() @ V((-1, 0, 0)))
     return p
 node('Shin_L', 'Thigh_L', KNEE, shin(), wrot=LEGR)
+# ふくらはぎの覆い: 前板との間が細長い開口になる。変形時は脛の溝を足首側へ滑り、畳んだ腿に場所を空ける
+CF = KNEE + LEGR @ T(0, 30, 55)
+def calf():
+    p = Limb('Calf_L'); F = loc(CF, LEGR); N = None; g = lambda r: [[F(q) if q else None for q in x] for x in r]
+    B = [[(38, 141.5, 252.5), (47, 147, 249), (54, 156, 228), (76, 156, 228), (95, 147, 249), (102.5, 141.5, 252.5)],
+         [(37.5, 134, 215), (40, 149, 214), (55, 154.5, 214), (75, 154.5, 214), (99, 149, 214), (106, 134, 215)],
+         [(47, 132, 196), (51, 145, 188), (58, 149, 184), (72, 149, 184), (95, 145.5, 186), (105.5, 132, 196)],
+         [(68.5, 117.5, 167), (77, 121, 152), N, N, (103, 122, 152), (105, 117.5, 166)]]
+    p.net(g(B), th=3.4, ref=F((72, 118, 215)))
+    q = lambda x, y, t: T(x, y - 30, t - 55)
+    for sg in (1, -1): p.loft([[q(sg * 12, 0, t), q(sg * 17, 0, t), q(sg * 17, y, t), q(sg * 12, y, t)] for t, y in ((20, 26), (62, 28), (100, 18))], 'Frame')      # 溝の両脇のレール
+    p.loft([[q(x, y, t) for x, y in ((-12, 14), (12, 14), (12, 20), (-12, 20))] for t in (30, 88)], 'FrameMid')
+    return p
+node('Calf_L', 'Shin_L', CF, calf(), wrot=LEGR)
 
 # ============================================================ 足: 前爪1・斜め後ろへ開く側爪2・踵1。脚の開きに合わせて少し外を向く
 FY = M.Rotation(math.radians(9), 3, 'Z')
@@ -374,7 +407,8 @@ def shoulder():
     p = Part('Shoulder_L', SHD)
     p.cyl(SHD + V((0, 0, -2)), (1, 0, 0), 8, 16, 'Frame', 14)
     for sg in (1, -1): p.cyl(SHD + V((sg * 12, 0, -2)), (sg, 0, 0), 9.5, 4, 'Frame', 16, [(-1, .9, 'Frame'), (-.6, 1, 'Frame'), (.6, 1, 'Frame'), (1, .86, 'Frame'), (1, .5, 'FrameMid')])
-    p.loft([[W(119 + a, 128 + b, z) for a, b in ((-9, 18), (9, 18), (9, 30), (-9, 30))] for z in (506, 486)], 'Frame')
+    p.loft([[W(119 + a, 128 + b, z) for a, b in ((-9, 14), (9, 14), (9, 30), (-9, 30))] for z in (500, 486)], 'Frame')
+    p.loft([[W(119 + a, 128 + b, z) for a, b in ((-4.4, 17), (4.4, 17), (4.4, 28), (-4.4, 28))] for z in (521, 498)], 'FrameMid')      # レールに乗る滑り台
     return p
 node('Shoulder_L', 'Shell', SHD, shoulder())
 def upperarm():

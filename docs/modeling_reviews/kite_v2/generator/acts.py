@@ -26,8 +26,6 @@ BASE = {**{k + s: 0. for k in LR for s in 'LR'}, **dict.fromkeys(('spin', 'flip'
 REST = {**BASE, **expand(rest())}
 LAG = {'wing': .035, 'sweep': .035, 'flap': .075, 'flapo': .075, 'nose': .055, 'skirt': .05, 'skf': .05, 'fist': .03, 'wr': .035, 'el': .015, 'an': .02, 'ff': .06, 'ft': .06, 'fw': .03}
 def ease3(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
-def lerpm(a, b, t):
-    (a, x), (b, y) = split(a), split(b); return a.to_quaternion().slerp(b.to_quaternion(), t).to_matrix() * (x * (y / x) ** t)
 def solve(P, name=''):
     H = dict(P); k = P['k']; W = rz(P['spin']) @ rx(P['flip']) @ ry(P['bank']); hw = ease3(k / .34)
     L = clips.pose({**H, 'open': 0}, '_')              # 脚はいったん床の逆算(体の回転なし)
@@ -67,7 +65,7 @@ def solve(P, name=''):
             (a, b), (c_, d) = L[n], M_[n]; L[n] = (a.lerp(c_, hw), lerpm(b, d, hw))
         p, r = L['Body']; L['Body'] = (p, r @ rx(FLIGHT_PITCH * ease3(k)))
         for sd in 'LR': pre2(L, 'Wing', sd, ry(-P['fw' + sd] * hw)); pre2(L, 'Flap', sd, rx(-P['ff' + sd] * hw))
-        delta(L, 'TailBoom', rx(P['ft'] * hw))
+        tail(L, P['ft'] * hw)
     if P['ikL'] <= 0 and P['ikR'] <= 0 or k > 0:                # 変形の途中も含め、床より下は体ごと持ち上げる
         w = world(L); z = min((w[n][0] + w[n][1] @ (S @ c_ if n[-1] == 'R' else c_)).z for n in LOW for c_ in PT[n])
         if z < 0: p, r = L['Body']; L['Body'] = (p + V((0, 0, -z)), r)

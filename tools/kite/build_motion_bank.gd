@@ -42,6 +42,11 @@ func _run() -> void:
 	var clouds := {}
 	for m: MeshInstance3D in meshes:
 		clouds[m] = _verts(m)
+	# 変形で部品を拡縮しない決まり。倍率のトラックが一つでもあれば止める
+	for source in player.get_animation_list():
+		var anim := player.get_animation(source)
+		for i in anim.get_track_count():
+			assert(anim.track_get_type(i) != Animation.TYPE_SCALE_3D, "scale track: %s %s" % [source, anim.track_get_path(i)])
 	# 飛行姿勢で外側に来る頂点を、カメラの収まりと軌跡の目印にする
 	player.play(&"Transform")
 	player.seek(2.0, true)
@@ -55,13 +60,20 @@ func _run() -> void:
 				best = d
 				markers[name] = v
 	# 変形の途中で攻撃を止められた時に、どこから人型へ戻せばよいかを探すための見本
-	# (折りたたみで伸び縮みする節だけを比べるので、手足の振りには左右されない)
-	var folding := ["Shoulder_L", "Drum_L", "Thorax", "Thigh_L", "Shin_L"]
+	# (部品は伸び縮みしない。変形でだけ滑る節の位置を比べるので、手足の振りには左右されない)
+	var folding := ["Waist_A", "Waist_B", "Shoulder_L", "Drum_L", "Hood", "Nose", "WingLight_L"]
+	var spots := func() -> Array:
+		return folding.map(func(n): return (model.find_child(n, true, false) as Node3D).position)
+	var gap := func(a: Array, b: Array) -> float:
+		var d := 0.0
+		for q in a.size():
+			d += (a[q] as Vector3).distance_to(b[q])
+		return d
 	var unfold: Array = []
 	player.play(&"Transform_Back")
 	for i in 121:
 		player.seek(minf(i / HZ, 1.9999), true)
-		unfold.append(folding.map(func(n): return (model.find_child(n, true, false) as Node3D).scale.x))
+		unfold.append(spots.call())
 	var bank := AnimationLibrary.new()
 	var clips := {}
 	for source in player.get_animation_list():
@@ -84,14 +96,12 @@ func _run() -> void:
 				var part := model.find_child(POINTS[key][0], true, false) as Node3D
 				rows[key].append(part.global_transform * _far(part, POINTS[key][1], markers))
 			# 待機(人型)なら 2.0、飛行形態なら 0.0 になる
-			var now: Array = folding.map(func(n): return (model.find_child(n, true, false) as Node3D).scale.x)
+			var now: Array = spots.call()
 			var best := INF
 			var at := 2.0
-			if absf(now[0] - 1.0) > 0.01:
+			if gap.call(now, unfold[-1]) > 0.002:
 				for k in unfold.size():
-					var d := 0.0
-					for q in folding.size():
-						d += absf(now[q] - unfold[k][q])
+					var d: float = gap.call(now, unfold[k])
 					if d < best:
 						best = d
 						at = k / HZ

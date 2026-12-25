@@ -2,10 +2,10 @@
  "unit_m": 0.006228373702422145,
  "height_m": 3.6,
  "total": {
-  "quads": 7563,
-  "tris3": 944,
-  "ngon": 4,
-  "tris": 16082
+  "quads": 7788,
+  "tris3": 1080,
+  "ngon": 26,
+  "tris": 16738
  },
  "parts": {
   "Shell": {
@@ -33,16 +33,16 @@
    "tris": 20
   },
   "Wing_L": {
-   "quads": 86,
-   "tris3": 18,
-   "ngon": 0,
-   "tris": 190
+   "quads": 114,
+   "tris3": 19,
+   "ngon": 11,
+   "tris": 282
   },
   "Wing_R": {
-   "quads": 86,
-   "tris3": 18,
-   "ngon": 0,
-   "tris": 190
+   "quads": 114,
+   "tris3": 19,
+   "ngon": 11,
+   "tris": 282
   },
   "WingLight_L": {
    "quads": 6,
@@ -87,10 +87,10 @@
    "tris": 164
   },
   "TailBoom": {
-   "quads": 46,
+   "quads": 138,
    "tris3": 0,
    "ngon": 0,
-   "tris": 92
+   "tris": 276
   },
   "RearPanel_L": {
    "quads": 24,
@@ -117,40 +117,40 @@
    "tris": 224
   },
   "Thorax": {
-   "quads": 210,
-   "tris3": 0,
+   "quads": 213,
+   "tris3": 66,
    "ngon": 0,
-   "tris": 420
+   "tris": 492
   },
   "Waist_A": {
-   "quads": 136,
-   "tris3": 0,
+   "quads": 138,
+   "tris3": 44,
    "ngon": 0,
-   "tris": 272
+   "tris": 320
   },
   "Waist_B": {
-   "quads": 76,
-   "tris3": 0,
+   "quads": 78,
+   "tris3": 44,
    "ngon": 0,
-   "tris": 152
+   "tris": 200
   },
   "Pelvis": {
-   "quads": 334,
-   "tris3": 72,
+   "quads": 346,
+   "tris3": 48,
    "ngon": 0,
    "tris": 740
   },
   "Skirt_L": {
-   "quads": 29,
+   "quads": 35,
    "tris3": 18,
    "ngon": 0,
-   "tris": 76
+   "tris": 88
   },
   "Skirt_R": {
-   "quads": 29,
+   "quads": 35,
    "tris3": 18,
    "ngon": 0,
-   "tris": 76
+   "tris": 88
   },
   "Thigh_L": {
    "quads": 378,
@@ -165,16 +165,28 @@
    "tris": 780
   },
   "Shin_L": {
-   "quads": 650,
-   "tris3": 92,
+   "quads": 600,
+   "tris3": 60,
    "ngon": 0,
-   "tris": 1392
+   "tris": 1260
   },
   "Shin_R": {
-   "quads": 650,
-   "tris3": 92,
+   "quads": 600,
+   "tris3": 60,
    "ngon": 0,
-   "tris": 1392
+   "tris": 1260
+  },
+  "Calf_L": {
+   "quads": 67,
+   "tris3": 34,
+   "ngon": 0,
+   "tris": 168
+  },
+  "Calf_R": {
+   "quads": 67,
+   "tris3": 34,
+   "ngon": 0,
+   "tris": 168
   },
   "Foot_L": {
    "quads": 128,
@@ -237,16 +249,16 @@
    "tris": 116
   },
   "Shoulder_L": {
-   "quads": 216,
+   "quads": 222,
    "tris3": 0,
    "ngon": 0,
-   "tris": 432
+   "tris": 444
   },
   "Shoulder_R": {
-   "quads": 216,
+   "quads": 222,
    "tris3": 0,
    "ngon": 0,
-   "tris": 432
+   "tris": 444
   },
   "UpperArm_L": {
    "quads": 148,

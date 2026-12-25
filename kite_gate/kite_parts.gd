@@ -10,6 +10,7 @@ const WING_INTEGRITY := 120.0
 var _chest: Node3D
 var _pelvis: Node3D
 var _feet: Array[Node3D] = []
+var _knees: Array[Node3D] = []
 var _aims := {}
 var _boxes: Dictionary = {}
 var _impact_meshes: Dictionary = {"": [], LEFT: [], RIGHT: []}
@@ -22,10 +23,11 @@ func _ready() -> void:
     pass
 
 func bind(chest: Node3D, pelvis: Node3D, left: Node3D, right: Node3D,
-        feet: Array[Node3D], tips: Dictionary) -> void:
+        feet: Array[Node3D], knees: Array[Node3D], tips: Dictionary) -> void:
     _chest = chest
     _pelvis = pelvis
     _feet = feet
+    _knees = knees
     # Aim a third of the way out along the wing: its hinge sits inside the chest.
     _aims = {LEFT: Vector3(tips.Wing_L) * 0.34, RIGHT: Vector3(tips.Wing_R) * 0.34}
     for id in WINGS:
@@ -53,16 +55,24 @@ func register_mesh(mesh: MeshInstance3D) -> void:
         _impact_meshes[""].append(mesh)
 
 func sync_volumes() -> void:
-    # From the shins (or the belly, once folded for flight) up to the chest.
+    # From the shins (or the folded knees, in flight) up to the chest.
     # No tall column from the ground into the sky during passes.
     var top := maxf(_chest.global_position.y, _pelvis.global_position.y) + 0.34
     var bottom := _pelvis.global_position.y - 0.34
     for foot in _feet:
         bottom = minf(bottom, foot.global_position.y)
+    for knee in _knees:
+        bottom = minf(bottom, knee.global_position.y - 0.12)
     var center := _pelvis.global_position.lerp(_chest.global_position, 0.53)
     center.y = (top + bottom) * 0.5
     var half := Vector3(0.86, (top - bottom) * 0.5, 0.91)
-    _boxes[""] = AABB(center - half, half * 2.0)
+    var body := AABB(center - half, half * 2.0)
+    # Nothing shrinks when KITE folds: the full-size legs lie behind the chest,
+    # so the footprint has to reach both ends of the body.
+    for end in [_chest.global_position, _pelvis.global_position]:
+        end.y = center.y
+        body = body.merge(AABB(end - Vector3(0.7, 0.0, 0.7), Vector3(1.4, 0.0, 1.4)))
+    _boxes[""] = body
     for id in WINGS:
         # Include the lower attachment on the shoulder, not the distal foil.
         # Keep sampling this same socket even while it is the broken combo ID.
