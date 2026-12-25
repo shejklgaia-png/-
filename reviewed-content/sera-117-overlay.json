@@ -1,0 +1,49 @@
+{
+  "base_pck_sha256": "b08f41c78b605b1c5668e565dcc8c7db1c2150468e63a38390d99bd8435d4145",
+  "base_entries": 793,
+  "merged_entries": 800,
+  "version": 117,
+  "changed": [
+    {
+      "path": "danseuse_gate/DANSEUSE.glb",
+      "before": null,
+      "sha256": "aeed04cd351b9011d193f6981fc2d41496d07a771e38e5ebd7842a71b9edca1c"
+    },
+    {
+      "path": "danseuse_gate/danseuse_actor.gd",
+      "before": null,
+      "sha256": "b80f045f30ff54c8e451f26d289ce8822217a0ee9b783b7e4a2beb4f7285c889"
+    },
+    {
+      "path": "danseuse_gate/danseuse_battle.gd",
+      "before": null,
+      "sha256": "0c98a99b359e585dd9d3a27f15df9adafd34edc8e98fa4339da4aeabae8ca4c9"
+    },
+    {
+      "path": "danseuse_gate/danseuse_battle.tscn",
+      "before": null,
+      "sha256": "2855c44b216d38db23effc23665fb0f5c51f0ebb6825bda7c1686d39f8f11308"
+    },
+    {
+      "path": "danseuse_gate/danseuse_body.gd",
+      "before": null,
+      "sha256": "11e5d76d8f0b77abc0cae78c916d962f517ae0b6e1e7bf2237fbbee419412ff1"
+    },
+    {
+      "path": "danseuse_gate/danseuse_light.gd",
+      "before": null,
+      "sha256": "a2afd509b93d72a972ece341f006851d5686524a4d16b48d05e0f328006b3543"
+    },
+    {
+      "path": "danseuse_gate/danseuse_moves.gd",
+      "before": null,
+      "sha256": "9cf5a8b9014e798e71ed7370dee9edf7e7fedefb3fb44e998f11ca52adc8e7b5"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "0b4e74942d594fb1024cac8c4e6763682911f4f39fe17c0472bf56f8dd8bc694",
+      "sha256": "cb68a1f63cdd1dd57ad6d19bac0d6d50de08871a274ea87e72e5853ec75659c9"
+    }
+  ],
+  "removed": []
+}
