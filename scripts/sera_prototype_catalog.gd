@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -155,6 +155,9 @@ const PROTOTYPES = {
     "WR27": {"name": "鍬鋼", "slot": "weapon_r",
         "rig_set": "CLJ", "source_model": "models/modular/CLJ_Claw.glb",
         "description": "両手装備。角のように曲がる外側の二本と、内側の細い三本を持つクロー。基礎性能は標準型と共通。"},
+    "WR28": {"name": "星鋼", "slot": "weapon_r",
+        "rig_set": "LNC", "source_model": "models/modular/AST_Lance.glb",
+        "description": "白い羽根を斜めに重ね、金の刃先へ細く絞った片手槍。突きで攻める。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -197,6 +200,9 @@ const PROTOTYPES = {
     "WL14": {"name": "冠鋼シールド", "slot": "weapon_l",
         "rig_set": "J10", "source_model": "models/modular/J10_Shield.glb",
         "description": "冠形の頂部と左右の棘、中央に暗い剣を収めた盾。基礎性能は標準型と共通。"},
+    "WL15": {"name": "星鋼シールド", "slot": "weapon_l",
+        "rig_set": "AST", "source_model": "models/modular/AST_Shield.glb",
+        "description": "白い円盤を金の留め具で囲み、中央に青いレンズと四芒星を持つ円盾。基礎性能は標準型と共通。"},
     "H06": {"name": "セラホワイト 頭部", "slot": "head",
         "rig_set": "WHT", "source_model": "models/modular/H06.bbmodel",
         "description": "標準骨格対応。部位単位で換装可能。"},
@@ -371,6 +377,21 @@ const PROTOTYPES = {
     "B14": {"name": "黒鋼機 ブースター", "slot": "booster",
         "rig_set": "KRG", "source_model": "models/modular/krg_r02.glb",
         "description": "腰に追従し水平を保つ双発エンジンと四枚の翼。使わない間は垂れる。装着して走ると腕を振らない。"},
+    "H20": {"name": "アストラ機 頭部", "slot": "head",
+        "rig_set": "AST", "source_model": "models/modular/ast_r01.glb",
+        "description": "左右へ湾曲して立つ金の角と、細く光る青い目。"},
+    "T18": {"name": "アストラ機 胴部", "slot": "torso",
+        "rig_set": "AST", "source_model": "models/modular/ast_r01.glb",
+        "description": "胸に金の四芒星。大きな襟を持ち、腹部は三段で曲がる。"},
+    "A18": {"name": "アストラ機 腕部", "slot": "arms",
+        "rig_set": "AST", "source_model": "models/modular/ast_r01.glb",
+        "description": "先の尖った肩装甲と、外側に円筒を抱えた前腕。肘は二重関節。"},
+    "L19": {"name": "アストラ機 脚部", "slot": "legs",
+        "rig_set": "AST", "source_model": "models/modular/ast_r01.glb",
+        "description": "外へ広がる長い腰板と、細く高い脚。膝は二重関節。"},
+    "B15": {"name": "アストラ機 ブースター", "slot": "booster",
+        "rig_set": "AST", "source_model": "models/modular/ast_r01.glb",
+        "description": "左右の球形の噴射器と、上へ伸びる尾翼。"},
     "H16": {"name": "ブリキ 頭部", "slot": "head",
         "rig_set": "TIN", "source_model": "models/modular/tin_r01.glb",
         "description": "丸い一体の頭殻に、二つの橙色のレンズ。"},
@@ -465,10 +486,10 @@ const WEAPON_CLASSES := {
     "WR08": "アックス", "WR09": "アックス", "WR10": "アックス", "WR11": "アックス", "WR12": "アックス",
     "WR13": "アックス", "WR14": "アックス", "WR15": "両手武器", "WR16": "アックス", "WR17": "アックス",
     "WR18": "クロー", "WR19": "クロー", "WR20": "クロー", "WR21": "クロー", "WR22": "クロー",
-    "WR23": "クロー", "WR24": "クロー", "WR25": "クロー", "WR26": "クロー", "WR27": "クロー",
+    "WR23": "クロー", "WR24": "クロー", "WR25": "クロー", "WR26": "クロー", "WR27": "クロー", "WR28": "ランス",
     "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
-    "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド"
+    "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド", "WL15": "シールド"
 }
 
 static func equipment_lines(id: String) -> String:

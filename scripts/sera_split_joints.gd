@@ -103,6 +103,21 @@ const PROFILES := {
             Vector3(0.0, 0.21516889, -0.002663), Vector3(0.0, 0.28016889, -0.012663)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # アストラ機 R01。膝当ては上の軸で膝の半分。腰板は腿の前上げの72%と横開きの全部。前と後ろの腰板は腿に追従。
+    # 長い腰板は、盾と重なる間だけ前上げを弱める（shield は板の上の点）。腹部は三段。
+    "AST": {
+        "elbow": {"near": Vector3(0.027, 0.0, 0.0), "far": Vector3(-0.027, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 62.0, "stray": 0.4},
+        "knee": {"near": Vector3(0.0, 0.0539, 0.0), "far": Vector3(0.0, -0.05635, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.0539, 0.0), "share": [0.5]},
+        "hip_armor": {"near": Vector3(-0.1225, 0.11865, -0.0637), "share": [0.72], "aside": 1.0, "flare": 0.14,
+            "shield": [Vector3(-0.260, -0.885, 0.140), Vector3(-0.255, -0.750, 0.100), Vector3(-0.200, -0.560, 0.010), Vector3(-0.060, -0.450, -0.090)]},
+        "front_plate": {"near": Vector3(0.0, 0.09905, -0.1225), "share": [0.75]},
+        "rear_plate": {"near": Vector3(-0.1225, 0.11865, -0.0637), "share": [1.0, 0.72], "aside": 1.0, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.0, 0.09415, -0.027685),
+            Vector3(0.0, 0.1603, -0.027685), Vector3(0.0, 0.2289, -0.027685)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},
@@ -538,11 +553,76 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
             var out := -1.0 if side == "L" else 1.0
             var spread := maxf(asin(clampf(down.x * out, 0.0, 1.0)), 0.0)
             plate.quaternion *= Quaternion(Vector3.BACK, out * (spread * float(spec["aside"]) + lift * float(spec["flare"])))
+        if side == "L" and spec.has("shield"):
+            plate.quaternion = _short_of_shield(plate, spec["shield"])
     if spec.has("front"):
         var apron := waist.get_node_or_null("SPLIT_%s_%sF" % [set_id, HIP_ARMOR_LINK]) as Node3D
         if apron != null:
             apron.quaternion = Quaternion(Vector3.RIGHT, highest * float(spec.get("front_share", spec["share"][0])))
             apron.position = (spec["front"] as Vector3) + Vector3.FORWARD * highest * float(spec.get("front_push", 0.0))
+
+
+## 着けている盾を円盤とみなす。中心・外向き・半径と、外向きに測った前後の厚み（m）。盾がなければ空。
+var _shield_shapes: Dictionary = {}
+func shield_disc() -> Dictionary:
+    var hand: Node3D = _nodes.get("Hand_L")
+    var socket: Node3D = _nodes.get("Shield")
+    if hand == null or socket == null:
+        return {}
+    for part: Node in socket.get_children():
+        var shield := part as MeshInstance3D
+        if shield == null or shield.mesh == null or not shield.visible:
+            continue
+        var out := hand.global_basis.y.normalized()
+        var to_mesh := shield.global_basis.inverse()
+        if not _shield_shapes.has(shield.mesh):
+            var axis := (to_mesh * out).normalized()
+            var points := shield.mesh.get_faces()
+            var middle := shield.mesh.get_aabb().get_center()
+            var radius := 0.0
+            for point in points:
+                radius = maxf(radius, ((point - middle) - axis * (point - middle).dot(axis)).length())
+            var span := [INF, -INF, INF]
+            for point in points:
+                var depth := (point - middle).dot(axis)
+                span[0] = minf(span[0], depth)
+                span[1] = maxf(span[1], depth)
+                if ((point - middle) - axis * depth).length() > radius * 0.72:
+                    span[2] = minf(span[2], depth)
+            _shield_shapes[shield.mesh] = [middle, radius, span]
+        var shape: Array = _shield_shapes[shield.mesh]
+        var size := shield.global_basis.x.length()
+        return {"center": shield.global_transform * (shape[0] as Vector3), "out": out, "radius": float(shape[1]) * size,
+            "back": float(shape[2][0]) * size, "front": float(shape[2][1]) * size, "rim_back": float(shape[2][2]) * size}
+    return {}
+
+
+## 長い腰板が盾の裏へ届く姿勢では、届かない角度まで戻す。盾がなければ何もしない。
+func _short_of_shield(plate: Node3D, points: Array) -> Quaternion:
+    var turn := plate.quaternion
+    var disc := shield_disc()
+    if disc.is_empty():
+        return turn
+    var carrier := (plate.get_parent() as Node3D).global_transform
+    var fits := func(amount: float) -> bool:
+        var pose := carrier * Transform3D(Basis(Quaternion.IDENTITY.slerp(turn, amount)), plate.position)
+        for point: Vector3 in points:
+            var away: Vector3 = pose * point - disc.center
+            var depth := away.dot(disc.out)
+            if (away - (disc.out as Vector3) * depth).length() < float(disc.radius) + 0.03 and depth > float(disc.rim_back) - 0.03:
+                return false
+        return true
+    if fits.call(1.0):
+        return turn
+    var low := 0.0
+    var high := 1.0
+    for i in 7:
+        var half := (low + high) * 0.5
+        if fits.call(half):
+            low = half
+        else:
+            high = half
+    return Quaternion.IDENTITY.slerp(turn, low)
 
 
 ## 肩装甲。上腕と同じ軸で、上腕の回転の一定割合だけ回る。
@@ -573,6 +653,14 @@ func _follow_thighs(set_id: String, profile: Dictionary) -> void:
         var rear := waist.get_node_or_null("SPLIT_%s_RearSkirt_%s" % [set_id, side]) as Node3D
         if rear != null:
             rear.quaternion = Quaternion(Vector3.RIGHT, lift * float(profile["rear_plate"]["share"][1 if lift > 0.0 else 0]))
+            if profile["rear_plate"].has("aside"):
+                # 横の腰板と同じだけ開き、前へ上げた時も一枚に見せる。
+                var out := -1.0 if side == "L" else 1.0
+                var spread := maxf(asin(clampf(down.x * out, 0.0, 1.0)), 0.0)
+                rear.quaternion *= Quaternion(Vector3.BACK, out * (spread * float(profile["rear_plate"]["aside"])
+                    + maxf(lift, 0.0) * float(profile["rear_plate"]["flare"])))
+                if side == "L" and lift > 0.0 and (profile["hip_armor"] as Dictionary).has("shield"):
+                    rear.quaternion = _short_of_shield(rear, profile["hip_armor"]["shield"])
     var plate := waist.get_node_or_null("SPLIT_%s_FrontSkirt" % set_id) as Node3D
     if plate != null:
         plate.quaternion = Quaternion(Vector3.RIGHT, front * float(profile["front_plate"]["share"][0]))

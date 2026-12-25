@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 109,
+  "count": 116,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -2724,6 +2724,153 @@
         }
       },
       "png_sha256": "0ce4478f43f1d79f2083ff4cbda05bab0a4542e59d87c0b37170e1f270d974c0"
+    },
+    "H20": {
+      "name": "アストラ機 頭部",
+      "slot": "head",
+      "rig_set": "AST",
+      "source_model": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "capture": "AST R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H20.png",
+          "size": 82,
+          "png_sha256": "58aac48d24af1d000f558c2f7688940583e8231ba4bc706f1895aa85eba36ff7"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H20.png",
+          "size": 96,
+          "png_sha256": "3dd3fbb95a3baa1232d5a1c4fdc976498a0b6cf7a77f7936346364b887bcb2f2"
+        }
+      },
+      "png_sha256": "e80f24f42289cbc69192c80a90b4954b9110b3a263a2f15cc2c17e3cc8be2f04"
+    },
+    "T18": {
+      "name": "アストラ機 胴部",
+      "slot": "torso",
+      "rig_set": "AST",
+      "source_model": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "capture": "AST R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T18.png",
+          "size": 82,
+          "png_sha256": "80083915c25385a94597f0de0274c742c9a32534c0054cbce6de8d2a22d22586"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T18.png",
+          "size": 96,
+          "png_sha256": "d4e78265e903cd37577a2c414eac7d62cf4abe14f89057071d3dd69517935827"
+        }
+      },
+      "png_sha256": "9b1a5cc5f466d66f21e2c2e15cb6d60afb2c452687d7f87fe3b81f9c6ea91ca9"
+    },
+    "A18": {
+      "name": "アストラ機 腕部",
+      "slot": "arms",
+      "rig_set": "AST",
+      "source_model": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "capture": "AST R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A18.png",
+          "size": 82,
+          "png_sha256": "fd0050d8bdb2b3faafdd58853ae71885b5eba70b33801255bc3f0c6d307c6140"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A18.png",
+          "size": 96,
+          "png_sha256": "abc4ed8d491894eeb90196a05551a61334edc41f05e760aa9f62462c49a4876d"
+        }
+      },
+      "png_sha256": "b1e3ff4eefeaa015ec2046da0187ba2a0f0478157b3028cd7f69a64160f3658c"
+    },
+    "L19": {
+      "name": "アストラ機 脚部",
+      "slot": "legs",
+      "rig_set": "AST",
+      "source_model": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "capture": "AST R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L19.png",
+          "size": 82,
+          "png_sha256": "baec2d9562572dc3390094e857e36092c8605464727f71022ec01201ab4f2631"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L19.png",
+          "size": 96,
+          "png_sha256": "e9851a631cbb2bab4dc6171f1105bccf647b97f9c98a11069fd8a4a3b755845b"
+        }
+      },
+      "png_sha256": "a309643e7d91ba0e476423e6a377e2e698b57301df8e93e997a9b4f6ecc7d431"
+    },
+    "B15": {
+      "name": "アストラ機 ブースター",
+      "slot": "booster",
+      "rig_set": "AST",
+      "source_model": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "capture": "AST R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B15.png",
+          "size": 82,
+          "png_sha256": "8735acf9ff10c26d359dd584f4a3b7eb6d8fd6b5c6e282ed24fb32ad79ac622a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B15.png",
+          "size": 96,
+          "png_sha256": "f98099889cfbd620123a0c63a018c362441681ed08dac4f2c4dbfb463b3487c6"
+        }
+      },
+      "png_sha256": "a91d500966506009880cbd8be600ca784a985f392c58053e6d31827c9b8c5aaa"
+    },
+    "WL15": {
+      "name": "星鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "AST",
+      "source_model": "models/modular/AST_Shield.glb",
+      "source_sha256": "fa8a32b2288ff38318848c42fa3da3e387c7829818be598b8b784c8fb284c980",
+      "capture": "AST shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL15.png",
+          "size": 82,
+          "png_sha256": "d279ac200ffeb268879040e02c293753c2dd44b75700ce5ee9a154ec19a6123a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL15.png",
+          "size": 96,
+          "png_sha256": "ad7778423791ced8df1fb8b138e751eb15676d22f61facc9261bfd537cabf2b9"
+        }
+      },
+      "png_sha256": "ca618b006f73d9f450847ee932684b25de8b4dde5eed63c2b77718af10c7a6a5"
+    },
+    "WR28": {
+      "name": "星鋼",
+      "slot": "weapon_r",
+      "rig_set": "LNC",
+      "source_model": "models/modular/AST_Lance.glb",
+      "source_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
+      "capture": "LNC lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR28.png",
+          "size": 82,
+          "png_sha256": "ad3cfac6fbb0d766bb2fd6aec1555f1de20534689b5fa4807ff101dabfa424eb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR28.png",
+          "size": 96,
+          "png_sha256": "7e30496f66791dc1eebfca8dfe92bacb68ee1416f9539aa09ba7568535f88de9"
+        }
+      },
+      "png_sha256": "de832aa528489d96694d5f462ab2151c25fd20b50e21d782d2771449d4a60c3f"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

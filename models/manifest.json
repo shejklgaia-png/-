@@ -1160,6 +1160,83 @@
       "runtime_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
       "authored_glb_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
       "adapter": "scripts/sera_claw.gd"
+    },
+    "H20": {
+      "blueprint": "H20",
+      "slot": "head",
+      "rig_set": "AST",
+      "source": "models/modular/ast_r01.glb",
+      "runtime": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "runtime_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "authored_glb_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T18": {
+      "blueprint": "T18",
+      "slot": "torso",
+      "rig_set": "AST",
+      "source": "models/modular/ast_r01.glb",
+      "runtime": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "runtime_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "authored_glb_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A18": {
+      "blueprint": "A18",
+      "slot": "arms",
+      "rig_set": "AST",
+      "source": "models/modular/ast_r01.glb",
+      "runtime": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "runtime_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "authored_glb_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L19": {
+      "blueprint": "L19",
+      "slot": "legs",
+      "rig_set": "AST",
+      "source": "models/modular/ast_r01.glb",
+      "runtime": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "runtime_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "authored_glb_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B15": {
+      "blueprint": "B15",
+      "slot": "booster",
+      "rig_set": "AST",
+      "source": "models/modular/ast_r01.glb",
+      "runtime": "models/modular/ast_r01.glb",
+      "source_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "runtime_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "authored_glb_sha256": "ea34fdf62e87444ddcb2b59ceb34bba72f9965d7b8962dd66a163612b7531b33",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WL15": {
+      "blueprint": "WL15",
+      "slot": "weapon_l",
+      "rig_set": "AST",
+      "source": "models/modular/AST_Shield.glb",
+      "runtime": "models/modular/AST_Shield.glb",
+      "source_sha256": "fa8a32b2288ff38318848c42fa3da3e387c7829818be598b8b784c8fb284c980",
+      "runtime_sha256": "fa8a32b2288ff38318848c42fa3da3e387c7829818be598b8b784c8fb284c980",
+      "authored_glb_sha256": "fa8a32b2288ff38318848c42fa3da3e387c7829818be598b8b784c8fb284c980",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR28": {
+      "blueprint": "WR28",
+      "slot": "weapon_r",
+      "rig_set": "LNC",
+      "source": "models/modular/AST_Lance.glb",
+      "runtime": "models/modular/AST_Lance.glb",
+      "source_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
+      "runtime_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
+      "authored_glb_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {
