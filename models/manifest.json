@@ -1050,6 +1050,116 @@
       "runtime_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
       "authored_glb_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR18": {
+      "blueprint": "WR18",
+      "slot": "weapon_r",
+      "rig_set": "CLA",
+      "source": "models/modular/CLA_Claw.glb",
+      "runtime": "models/modular/CLA_Claw.glb",
+      "source_sha256": "55330149ddae05c88f2dcbbe2d88070a504321a8947fd6c20b947f110d923d96",
+      "runtime_sha256": "55330149ddae05c88f2dcbbe2d88070a504321a8947fd6c20b947f110d923d96",
+      "authored_glb_sha256": "55330149ddae05c88f2dcbbe2d88070a504321a8947fd6c20b947f110d923d96",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR19": {
+      "blueprint": "WR19",
+      "slot": "weapon_r",
+      "rig_set": "CLB",
+      "source": "models/modular/CLB_Claw.glb",
+      "runtime": "models/modular/CLB_Claw.glb",
+      "source_sha256": "f88b9d6db7af604f30e31cdb0b932ae4200dd20de654a8b8f4ef6806d69bf181",
+      "runtime_sha256": "f88b9d6db7af604f30e31cdb0b932ae4200dd20de654a8b8f4ef6806d69bf181",
+      "authored_glb_sha256": "f88b9d6db7af604f30e31cdb0b932ae4200dd20de654a8b8f4ef6806d69bf181",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR20": {
+      "blueprint": "WR20",
+      "slot": "weapon_r",
+      "rig_set": "CLC",
+      "source": "models/modular/CLC_Claw.glb",
+      "runtime": "models/modular/CLC_Claw.glb",
+      "source_sha256": "2c4480c50ead7d79641a4dddf37166dbe81c5eba9b0e2620cb9b3ed0700ae1cb",
+      "runtime_sha256": "2c4480c50ead7d79641a4dddf37166dbe81c5eba9b0e2620cb9b3ed0700ae1cb",
+      "authored_glb_sha256": "2c4480c50ead7d79641a4dddf37166dbe81c5eba9b0e2620cb9b3ed0700ae1cb",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR21": {
+      "blueprint": "WR21",
+      "slot": "weapon_r",
+      "rig_set": "CLD",
+      "source": "models/modular/CLD_Claw.glb",
+      "runtime": "models/modular/CLD_Claw.glb",
+      "source_sha256": "0ed2edc917982442ec27d945ef5c2503379883434bfe8ddec5f40a316bf65256",
+      "runtime_sha256": "0ed2edc917982442ec27d945ef5c2503379883434bfe8ddec5f40a316bf65256",
+      "authored_glb_sha256": "0ed2edc917982442ec27d945ef5c2503379883434bfe8ddec5f40a316bf65256",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR22": {
+      "blueprint": "WR22",
+      "slot": "weapon_r",
+      "rig_set": "CLE",
+      "source": "models/modular/CLE_Claw.glb",
+      "runtime": "models/modular/CLE_Claw.glb",
+      "source_sha256": "2ce561712127bc123785c25b5211786a6a19ab232f89052aed0795482a4fa4f2",
+      "runtime_sha256": "2ce561712127bc123785c25b5211786a6a19ab232f89052aed0795482a4fa4f2",
+      "authored_glb_sha256": "2ce561712127bc123785c25b5211786a6a19ab232f89052aed0795482a4fa4f2",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR23": {
+      "blueprint": "WR23",
+      "slot": "weapon_r",
+      "rig_set": "CLF",
+      "source": "models/modular/CLF_Claw.glb",
+      "runtime": "models/modular/CLF_Claw.glb",
+      "source_sha256": "417827c6830e137574fccf46a238394069f996e281edb65788ddf28b26d383a2",
+      "runtime_sha256": "417827c6830e137574fccf46a238394069f996e281edb65788ddf28b26d383a2",
+      "authored_glb_sha256": "417827c6830e137574fccf46a238394069f996e281edb65788ddf28b26d383a2",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR24": {
+      "blueprint": "WR24",
+      "slot": "weapon_r",
+      "rig_set": "CLG",
+      "source": "models/modular/CLG_Claw.glb",
+      "runtime": "models/modular/CLG_Claw.glb",
+      "source_sha256": "6864d13b31e0c7529638d37d794b983fcaddc8559d0fbb9a36e10329f84be68c",
+      "runtime_sha256": "6864d13b31e0c7529638d37d794b983fcaddc8559d0fbb9a36e10329f84be68c",
+      "authored_glb_sha256": "6864d13b31e0c7529638d37d794b983fcaddc8559d0fbb9a36e10329f84be68c",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR25": {
+      "blueprint": "WR25",
+      "slot": "weapon_r",
+      "rig_set": "CLH",
+      "source": "models/modular/CLH_Claw.glb",
+      "runtime": "models/modular/CLH_Claw.glb",
+      "source_sha256": "6058972f81f44726f37bbf44800453b7d1f23d9611c7f86225ad7132aa974b5a",
+      "runtime_sha256": "6058972f81f44726f37bbf44800453b7d1f23d9611c7f86225ad7132aa974b5a",
+      "authored_glb_sha256": "6058972f81f44726f37bbf44800453b7d1f23d9611c7f86225ad7132aa974b5a",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR26": {
+      "blueprint": "WR26",
+      "slot": "weapon_r",
+      "rig_set": "CLI",
+      "source": "models/modular/CLI_Claw.glb",
+      "runtime": "models/modular/CLI_Claw.glb",
+      "source_sha256": "74e7d94b6bd8069d8bfcd4d5619da21fac56715ea5e468fd525632195ae81022",
+      "runtime_sha256": "74e7d94b6bd8069d8bfcd4d5619da21fac56715ea5e468fd525632195ae81022",
+      "authored_glb_sha256": "74e7d94b6bd8069d8bfcd4d5619da21fac56715ea5e468fd525632195ae81022",
+      "adapter": "scripts/sera_claw.gd"
+    },
+    "WR27": {
+      "blueprint": "WR27",
+      "slot": "weapon_r",
+      "rig_set": "CLJ",
+      "source": "models/modular/CLJ_Claw.glb",
+      "runtime": "models/modular/CLJ_Claw.glb",
+      "source_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
+      "runtime_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
+      "authored_glb_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
+      "adapter": "scripts/sera_claw.gd"
     }
   },
   "bosses": {

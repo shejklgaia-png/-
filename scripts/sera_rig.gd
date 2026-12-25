@@ -10,22 +10,82 @@ signal foot_contact(side: String)
 
 const UNIT: float = 0.065
 const HeavySword = preload("res://scripts/sera_wr05.gd")
-var heavy_sword := HeavySword.new()
+const ClawArms = preload("res://scripts/sera_claw.gd")
+# 大剣とクローは同じ全身姿勢の経路を使う。装備中のほうを heavy_sword が指す。
+var greatsword := HeavySword.new()
+var claw_arms := ClawArms.new()
+var heavy_sword: HeavySword = greatsword
+const HEAVY_CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03"]
+const HEAVY_RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03"]
 
 func install_heavy_sword(register: Callable) -> void:
-    heavy_sword.install(bones, register)
+    greatsword.install(bones, register)
+    claw_arms.install(bones, register)
 
 func present_heavy_exhibit() -> void:
     if _heavy_equipped():
         heavy_sword.exhibit(get_equipment_selection("arms"))
-        equipment_handler.part_tuning.bake_exhibit()
+        if heavy_sword == greatsword:
+            equipment_handler.part_tuning.bake_exhibit()
 
 func _heavy_equipped() -> bool:
-    return is_instance_valid(heavy_sword.sword) and HandRules.swings_greatsword(get_equipment_selection("weapon_r"))
+    var weapon := get_equipment_selection("weapon_r")
+    var claw := ClawArms.is_claw(weapon)
+    heavy_sword = claw_arms if claw else greatsword
+    if claw:
+        claw_arms.wear(weapon)
+    return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword)
+
+func _claw_equipped() -> bool:
+    return _heavy_equipped() and heavy_sword == claw_arms
+
+# ベスパの拳の振れに掛ける倍率。ガードを緩めた分だけ大きく揺れる
+const CLAW_SWAY := 2.8
+var _claw_last_y := 0.0
+
+func _claw_run_active() -> bool:
+    return _vespa_run.active and _claw_equipped()
+
+func _claw_upper() -> Dictionary:
+    var pose := {}
+    for uid in heavy_sword.columns:
+        if uid in [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID, RUN_HEAD_BONE_UUID] or heavy_sword.arm_columns.has(uid):
+            pose[uid] = heavy_sword.rotation(heavy_sword.columns[uid])
+    return pose
+
+# 待機、走行、ブースト、突進、ガード、展示で使う姿勢
+func _sample_claw_arms(delta: float) -> void:
+    claw_arms.clock += delta
+    var pose := ""
+    if current_clip in RUN_CLIPS:
+        pose = "run"
+    elif current_clip in BOOST_CLIPS:
+        pose = "boost"
+    elif current_clip == MELEE_APPROACH_CLIP:
+        pose = "approach"
+    elif current_clip == GUARD_CLIP:
+        pose = "guard"
+    elif current_clip == GUARD_REACTION_CLIP:
+        pose = "guard_hit"
+    elif current_clip in ["NEXUS_pose", "NEXUSpose"]:
+        pose = "nexus"
+    if current_clip == WAIT_CLIP:
+        claw_arms.rest += delta
+        claw_arms.sample_idle()
+    elif pose.is_empty():
+        claw_arms.sample(0.0)
+    else:
+        claw_arms.sample_still(pose)
+    if delta > 0.0:
+        claw_arms.mount(get_equipment_selection("arms"))
+
+# クローの軌跡用。装備中だけ、指ごとの[途中, 先端]を返す
+func get_claw_tip_lines(side: String) -> PackedVector3Array:
+    return claw_arms.tip_lines(side) if _claw_equipped() else PackedVector3Array()
 
 func _heavy_stance() -> bool:
-    return (current_clip == WAIT_CLIP or current_clip in HeavySword.CLIPS
-        or current_clip in HeavySword.RETURNS) and _heavy_equipped()
+    return (current_clip == WAIT_CLIP or current_clip in HEAVY_CLIPS
+        or current_clip in HEAVY_RETURNS) and _heavy_equipped()
 
 # v84: Render the Swordeffect board at its exact Blockbench location.
 # No additional Z offset or geometry fitting is applied in Godot.
@@ -584,8 +644,9 @@ func _ready() -> void:
     _cache_leg_hinge_constraints()
     _build_animations(data)
     COMBO_RECOVERY.install(self)
-    heavy_sword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
-    heavy_sword.install_clips(animations)
+    greatsword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
+    greatsword.install_clips(animations)
+    claw_arms.install_clips(animations)
     _merge_authored_katana_second_clip()
     _build_katana_second_strike()
     # Standard was just parsed and all its authored clips have been built.
@@ -1845,7 +1906,7 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     _lift_part_tuning()
     if wanted != JUMP_CLIP:
         wait_to_run_landing_active = false
-    if current_clip in HeavySword.CLIPS:
+    if current_clip in HEAVY_CLIPS:
         heavy_sword.stop_jets()
     # Cache the prior rendered pose for the EXIT blend only; WAIT->landing
     # bypasses this blend to display the very first landing key immediately.
@@ -1865,17 +1926,17 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if wanted not in RUN_CLIPS:
         _first_stride.clear()
     if _heavy_equipped():
-        var held := current_clip in HeavySword.CLIPS or current_clip in HeavySword.RETURNS
+        var held := current_clip in HEAVY_CLIPS or current_clip in HEAVY_RETURNS
         # F1 and S04 arms re-fit the grip themselves afterwards; steering the
         # blade fights that, so those two keep the plain joint blend for now.
-        var steered := get_equipment_selection("arms") not in ["C", ModularArmor.S04]
+        var steered := get_equipment_selection("arms") not in ["C", ModularArmor.S04] and not _claw_equipped()
         _heavy_two_hands = held and steered
         # Idle and run hold the same grip: nothing to blend once it is reached.
         _heavy_carrying = _heavy_carrying and (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS)
-        if held and steered and wanted not in HeavySword.CLIPS and wanted not in HeavySword.RETURNS:
+        if held and steered and wanted not in HEAVY_CLIPS and wanted not in HEAVY_RETURNS:
             _heavy_mount_from = heavy_sword.sword.transform
             _heavy_mount_blend = true
-            if wanted in RUN_CLIPS:
+            if wanted in RUN_CLIPS and not _claw_equipped():
                 _begin_heavy_carry()
         if not held or wanted not in RUN_CLIPS:
             _heavy_carry_clock = -1.0
@@ -2938,7 +2999,7 @@ func set_moving(moving: bool, boosting: bool = false,
         return
     _ensure_bird_r71()
     # A purely visual recovery never locks movement or any other action.
-    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and not moving:
+    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HEAVY_RETURNS) and not moving:
         locomotion_mode = "idle"
         return
     if _bird_dynamic_allowed() and not boosting:
@@ -4039,13 +4100,13 @@ func release_attack_windup() -> void:
 func start_strike(clip_name: String = STRIKE_CLIP) -> void:
     if not loading_ok or damage_playback or guard_playback:
         return
-    if clip_name in HeavySword.CLIPS:
+    if clip_name in HEAVY_CLIPS:
         if _heavy_equipped():
             freeze_attack_pose = false
             combat_paused = false
             combat_playback = true
             # Adjacent stages share the exact same boundary pose.
-            _switch_clip(clip_name, 0.0 if current_clip in HeavySword.CLIPS else 0.07)
+            _switch_clip(clip_name, (0.04 if _claw_equipped() else 0.0) if current_clip in HEAVY_CLIPS else 0.07)
             _apply_animation(0.0)
         return
     if clip_name != STRIKE_CLIP and clip_name != STRIKE_2_CLIP and clip_name != STRIKE_3_CLIP and clip_name != KATANA_CLIP and clip_name != KATANA_SECOND_CLIP:
@@ -4074,9 +4135,9 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
     if airborne_fall:
         resume_jump_fall()
     elif allow_combo_recovery and not resume_moving and not jump_playback and _heavy_stance():
-        var stage := HeavySword.CLIPS.find(current_clip)
-        if stage >= 0 and stage < HeavySword.RETURNS.size():
-            _switch_clip(HeavySword.RETURNS[stage], 0.0)
+        var stage := HEAVY_CLIPS.find(current_clip)
+        if stage >= 0:
+            _switch_clip(HEAVY_RETURNS[stage], 0.0)
         else:
             _switch_clip(WAIT_CLIP, 0.0)
     elif allow_combo_recovery and not resume_moving and not jump_playback \
@@ -4161,7 +4222,7 @@ func _process(delta: float) -> void:
         else:
             run_gait_ratio = 1.0
         if current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP,
-                KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP] or current_clip in VespaPunch.CLIPS or current_clip in HeavySword.CLIPS:
+                KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP] or current_clip in VespaPunch.CLIPS or current_clip in HEAVY_CLIPS:
             playback_rate *= equipment_melee_attack_speed_scale
         if current_clip == side_kick_clip_name:
             playback_rate = side_kick_playback_scale
@@ -4400,14 +4461,16 @@ func _process(delta: float) -> void:
             v107_floor_y = position.y
             _switch_clip(WAIT_CLIP,0.0)
             reset_foot_contacts()
-    if not _vespa_upper.is_empty():
+    if not _vespa_upper.is_empty() or _claw_equipped():
         _present_vespa_guard(delta)
     # Locomotion also writes the arms after clip sampling. Keep its stride
     # and facing, but carry the sword with both hands on run/boost/idle.
-    if _heavy_equipped() and not combat_playback and not step_playback and not damage_playback and (
+    if _heavy_equipped() and not _claw_run_active() and not combat_playback and not step_playback and not damage_playback and (
             current_clip in RUN_CLIPS or current_clip in BOOST_CLIPS or current_clip == WAIT_CLIP):
         # A zero-length hand-off (STOP ends in WAIT) is already complete.
         var carry := 1.0 if blend_duration <= 0.000001 or _heavy_carrying else clampf(blending_for / blend_duration, 0.0, 1.0)
+        if _claw_equipped():
+            _sample_claw_arms(delta)
         for id in heavy_sword.arm_columns:
             var joint: Node3D = bones[id]
             var target := heavy_sword.rotation(heavy_sword.arm_columns[id])
@@ -4453,8 +4516,11 @@ func _process(delta: float) -> void:
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
+            if current_clip.begins_with("Claw_"):
+                position.y = claw_arms.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
     elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
         _ground_fitted_action()
+    _claw_last_y = position.y
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
     # common authored landing. Correct only the visible root if it penetrates.
@@ -4470,13 +4536,15 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
+    if _claw_equipped() and _heavy_stance():
+        claw_arms.clear_floor(get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     _clear_long_boots()
     equipment_handler.part_tuning.apply(delta)
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     equipment_handler.krg_pack.present()
     equipment_handler.present_s13_pack()
-    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HeavySword.RETURNS) and clip_finished(current_clip):
+    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HEAVY_RETURNS) and clip_finished(current_clip):
         # The final sample already stands in the displayed WAIT stance
         # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
         _switch_clip(WAIT_CLIP, 0.0)
@@ -4498,8 +4566,15 @@ func _present_vespa_guard(delta: float = 0.0) -> void:
     if step_playback or combat_playback or guard_playback or jump_playback or damage_playback:
         _vespa_run.reset()
         return
+    var claw := _claw_equipped()
     var standard := _vespa_standard_stance()
-    if current_clip != WAIT_CLIP and not (standard and current_clip in RUN_CLIPS):
+    var upper := _vespa_upper
+    if claw:
+        standard = current_clip in RUN_CLIPS and ModularArmor.uses_standard_legs(get_equipment_selection("legs"))
+        if standard:
+            _sample_claw_arms(delta)
+            upper = _claw_upper()
+    if (claw or current_clip != WAIT_CLIP) and not (standard and current_clip in RUN_CLIPS):
         _vespa_run.reset()
         return
     var weight := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
@@ -4524,13 +4599,13 @@ func _present_vespa_guard(delta: float = 0.0) -> void:
             v107.transition,v107.transition_time,error_yaw,false,get_equipment_selection("legs"))
     else:
         _vespa_run.reset()
-    for uid in _vespa_upper:
+    for uid in upper:
         var joint: Node3D = bones[uid]
-        var target: Quaternion = _vespa_upper[uid]
+        var target: Quaternion = upper[uid]
         if uid == RUN_TORSO_BONE_UUID:
             var turn := Quaternion(Vector3.UP, deg_to_rad(tracking.x + tracking.y))
             if standard:
-                var stance: Quaternion = VespaPose.STANCE["Waist"]
+                var stance: Quaternion = heavy_sword.rotation(heavy_sword.columns[RUN_ROOT_BONE_UUID]) if claw else VespaPose.STANCE["Waist"]
                 if _vespa_run.active:
                     turn = (turn * _vespa_run.body_offset).normalized()
                 target = (waist.quaternion.inverse() * turn * stance * target).normalized()
@@ -4538,7 +4613,7 @@ func _present_vespa_guard(delta: float = 0.0) -> void:
                 target = (turn * target).normalized()
         elif uid == RUN_HEAD_BONE_UUID:
             target = (Quaternion(Vector3.UP, deg_to_rad(tracking.z)) * target).normalized()
-        elif _vespa_run.active and joint.name in [&"UpperArm_L",&"UpperArm_R",&"Forearm_L",&"Forearm_R"]:
+        elif _vespa_run.active and not claw and joint.name in [&"UpperArm_L",&"UpperArm_R",&"Forearm_L",&"Forearm_R"]:
             target = (target * _vespa_run.arm_offset(joint.name)).normalized()
         var offset := Vector3.ZERO
         if weight < 1.0 and prior_rotations.has(uid):
@@ -4547,6 +4622,11 @@ func _present_vespa_guard(delta: float = 0.0) -> void:
         joint.quaternion = target
         joint.position = (bind_positions[uid] as Vector3) + offset
     if _vespa_run.active:
+        if claw:
+            var chest: Node3D = bones[RUN_CHEST_BONE_UUID]
+            var ahead := Vector3(run_direction_smoothed.x, 0.0, -run_direction_smoothed.y).normalized()
+            claw_arms.sway((chest.global_basis.orthonormalized().inverse() * get_parent_node_3d().global_basis.orthonormalized() * ahead),
+                _vespa_run.motion * 0.01 * CLAW_SWAY * weight)
         _present_vespa_forward_settle()
     if is_instance_valid(head_c_proxy):
         head_c_proxy.quaternion = (bones[RUN_HEAD_BONE_UUID] as Node3D).quaternion
@@ -5706,8 +5786,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var s04_return := s04_legs and current_clip == COMBO_RECOVERY.CLIPS[1] and not _normal_sword_visual_enabled()
     var heavy := _heavy_equipped()
     var heavy_all := heavy and (clip.has("heavy_stage") or clip.has("heavy_return") or current_clip == WAIT_CLIP)
+    var claw := heavy and _claw_equipped()
     var heavy_upper := heavy and (running_pose or current_clip in BOOST_CLIPS
-        or current_clip in ["NEXUS_pose", "NEXUSpose"])
+        or current_clip in ["NEXUS_pose", "NEXUSpose"]
+        or (claw and current_clip in [MELEE_APPROACH_CLIP, GUARD_CLIP, GUARD_REACTION_CLIP]))
     var heavy_columns := heavy_sword.columns if heavy_all else heavy_sword.arm_columns
     if heavy:
         var stage := int(clip.get("heavy_stage", -1))
@@ -5717,6 +5799,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             heavy_sword.sample_stage(stage,t)
         else:
             heavy_sword.sample(0.0)
+            if claw:
+                _sample_claw_arms(0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
         if _heavy_mount_blend:
             heavy_sword.sword.transform = _heavy_mount_from.interpolate_with(heavy_sword.sword.transform, blend_weight)

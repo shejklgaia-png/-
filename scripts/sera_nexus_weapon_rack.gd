@@ -4,6 +4,7 @@ extends Node3D
 ## the same fixed world-space stand through both views.
 
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const ClawArms = preload("res://scripts/sera_claw.gd")
 const FLOOR_UNIT := 0.0055
 const CUSTOMIZE_X_OFFSET := 0.85
 const ROW_HEIGHT := 222.0
@@ -141,9 +142,10 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
     var to_display := Transform3D(axes, Vector3.ZERO) * frame_pose.affine_inverse()
     var bounds: AABB
     var offsets := {}
+    var pair := ClawArms.pair_layout(pieces) if ClawArms.is_claw(model) else {}
     for part: MeshInstance3D in pieces:
         _rest[part] = part.transform
-        var local := to_display * part.global_transform
+        var local: Transform3D = pair[part] if pair.has(part) else to_display * part.global_transform
         offsets[part] = local
         var box := local * part.get_aabb()
         bounds = box if part == first else bounds.merge(box)

@@ -41,6 +41,7 @@ const PartStats = preload("res://scripts/sera_part_stats.gd")
 const IconBackdrop = preload("res://scripts/sera_icon_background.gd")
 const PreviewLighting = preload("res://scripts/sera_part_preview_lighting.gd")
 const NexusArmClearance = preload("res://scripts/sera_nexus_arm_clearance.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SLOT_ORDER = [
     "head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"
 ]
@@ -249,6 +250,8 @@ func _apply_assembly_sizes() -> void:
         var variant: String = str(selected.get(slot,"A"))
         if variant == "C" and slot in ["arms","torso","booster"]:
             continue # Dedicated model fitting owns these three scales.
+        if slot == "weapon_r" and HandRules.is_claw(variant):
+            continue # 左右1組は原寸のまま、_apply_equipment が並べる。
         var target: Array = _mesh_in_slot(slot,variant)
         var standard: Array = _mesh_in_slot(slot,"A")
         if target.is_empty() or standard.is_empty():
@@ -527,6 +530,9 @@ func _apply_equipment() -> void:
     _apply_bst_candidate()
     f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.capture_frames(editing_slot,edit_fit_transform)
+    # クローは左右1組を、手の甲を手前にして並べる。
+    if view_mode == "icon" and editing_slot == "weapon_r" and HandRules.is_claw(str(selected.get("weapon_r"))):
+        (rig.get("claw_arms") as RefCounted).call("present_pair", rig.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
     # Keep body framing unchanged when only editing_slot changes. Motion
     # scrubbing does not make the entire character appear to change scale.
     var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm,f1_size]

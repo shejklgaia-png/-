@@ -171,6 +171,8 @@ static func build(selected: Dictionary) -> Dictionary:
     var hp_total: float = 0.0
     var defense_total: float = 0.0
     for slot in PROFILES.keys():
+        # 両手のクローは盾を持たない。ガードは標準の盾と同じ値で受ける。
+        var claw: bool = slot == "weapon_l" and HandRules.is_claw(HandRules.effective(selected, "weapon_r"))
         if slot == "weapon_l" and (not HandRules.left_hand_available(selected)
                 or HandRules.swings_greatsword(HandRules.effective(selected, "weapon_r"))):
             # No shield stats or weapon benefits while the left mount is absent.
@@ -180,7 +182,7 @@ static func build(selected: Dictionary) -> Dictionary:
             stats["charge_damage"] = 0
             stats["charge_break"] = 0
             continue
-        var set_id: String = _model_for_stats(selected, slot)
+        var set_id: String = "A" if claw else _model_for_stats(selected, slot)
         if slot == "weapon_r" and set_id == HandRules.UNAVAILABLE:
             continue
         var options: Dictionary = PROFILES[slot]

@@ -408,7 +408,7 @@ func update_neon_hair_clearance(delta: float) -> void:
 func refresh_r24_motion(empty_hands: bool = false) -> void:
     split_joints.restore()
     part_tuning.restore()
-    var heavy := rig.get("heavy_sword") as RefCounted
+    var heavy := rig.get("greatsword") as RefCounted
     if heavy != null:
         heavy.call("select", current_for("weapon_r"))
     var want_wr05 := not empty_hands and HandRules.swings_greatsword(current_for("weapon_r")) and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))
@@ -962,7 +962,7 @@ func _fit_neon_back(booster: String) -> void:
 
 
 func _fit_modular_weapons() -> void:
-    if HandRules.swings_greatsword(current_for("weapon_r")):
+    if HandRules.swings_greatsword(current_for("weapon_r")) or claw_equipped():
         return # Dedicated socket lives under the hand, outside Sword.
     var arms := current_for("arms")
     if arms == "C" and preview_arm_adapter != null and preview_arm_adapter.get("valid"):
@@ -1177,6 +1177,24 @@ func _uses_modular_shoulder_mount() -> bool:
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
+const ClawArms = preload("res://scripts/sera_claw.gd")
+
+func claw_equipped() -> bool:
+    return ClawArms.is_claw(current_for("weapon_r"))
+
+# クローは手の代わりに付く。手首から先の形だけを隠す。
+func _hide_hands_for_claw() -> void:
+    if not claw_equipped():
+        return
+    for piece: MeshInstance3D in available.get(current_for("arms"), {}).get("arms", []):
+        var node: Node = piece.get_parent()
+        while node != null and node != rig:
+            if "Hand_" in String(node.name) or "Fist_" in String(node.name):
+                piece.visible = false
+                break
+            node = node.get_parent()
+
+
 func _apply_part_visibility() -> void:
     _sync_s04_link()
     var left_reserved: bool = not two_handed_blocker("weapon_l").is_empty()
@@ -1212,6 +1230,7 @@ func _apply_part_visibility() -> void:
         var mechanical: Dictionary = available.get(shield_set, {})
         for shield: MeshInstance3D in mechanical.get("weapon_l", []):
             ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
+    _hide_hands_for_claw()
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
 
 

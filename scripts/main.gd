@@ -225,6 +225,10 @@ const STRIKE_ASSIST_AT: float = 0.170
 const HeavySword = preload("res://scripts/sera_wr05.gd")
 const HeavyArc = preload("res://scripts/sera_wr05_arc.gd")
 var heavy_arc: HeavyArc
+const ClawArms = preload("res://scripts/sera_claw.gd")
+const ClawArc = preload("res://scripts/sera_claw_arc.gd")
+const CLAW_STOP := 1.15 # 剣より短い間合いまで寄る
+var claw_arc: ClawArc
 var wr05_fps := HeavySword.DEFAULT_FPS
 # The Blockbench clips use 24 fps. Cancel roughly two frames (0.0833 s)
 # after each authored follow-through, without shortening standalone recovery.
@@ -2243,7 +2247,7 @@ func _check_strike_contact() -> void:
     var active_from: float = STRIKE_ACTIVE_FROM if _katana_equipped() else float(STRIKE_ACTIVE_FROM_TIMES[strike_index])
     var active_to: float = STRIKE_ACTIVE_TO if _katana_equipped() else float(STRIKE_ACTIVE_TO_TIMES[strike_index])
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
-    if _heavy_equipped():
+    if _heavy_equipped() and not _claw_equipped():
         # Approved WR05 markers are absolute. Blade sampling runs on stage-local time.
         var hit_frame: float = float(HeavySword.HIT[strike_index])
         assist_at = HeavySword.Timing.time_for_frame(strike_index,hit_frame,wr05_fps)
@@ -2362,7 +2366,7 @@ func _register_strike_hit(world_hit: Vector3) -> void:
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
     hit_stop_remaining = HIT_STOP_SECONDS
-    if _heavy_equipped():
+    if _heavy_equipped() and not _claw_equipped():
         hit_stop_remaining = (6.0 if strike_index == 2 else 2.0) / 60.0
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, world_hit))
@@ -2715,7 +2719,7 @@ func _has_usable_right_weapon() -> bool:
 
 
 func _has_usable_left_weapon() -> bool:
-    return rig != null and not _heavy_equipped() and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE"
+    return _claw_equipped() or (rig != null and not _heavy_equipped() and str(rig.call("get_equipment_selection", "weapon_l")) != "NONE")
 
 
 func _guard_can_start() -> bool:
@@ -4074,7 +4078,7 @@ func _start_attack() -> bool:
         jump_horizontal_velocity = Vector3.ZERO
     if _vespa_equipped():
         return _begin_vespa()
-    if _heavy_equipped():
+    if _heavy_equipped() and not _claw_equipped():
         _start_strike(0)
         return combat_state == CombatState.STRIKE
     if energy_exhausted and _distance_to_attack_target_surface(player.position) > MELEE_SURFACE_REACH:
@@ -4296,23 +4300,31 @@ func _distance_to_attack_target_surface(pos: Vector3) -> float:
 
 # Weapon-specific playback; preserve existing combo stage/damage and controls.
 func _heavy_equipped() -> bool:
-    return rig != null and HandSlots.swings_greatsword(str(rig.call("get_equipment_selection", "weapon_r")))
+    return rig != null and (HandSlots.swings_greatsword(str(rig.call("get_equipment_selection", "weapon_r"))) or _claw_equipped())
+
+func _claw_equipped() -> bool:
+    return rig != null and ClawArms.is_claw(str(rig.call("get_equipment_selection", "weapon_r")))
 
 func _heavy_frame() -> float:
+    if _claw_equipped():
+        return float(rig.call("get_clip_time")) * ClawArms.FPS
     return HeavySword.Timing.frame_for_time(strike_index,float(rig.call("get_clip_time")),wr05_fps)
 
 func _heavy_pursuit(delta: float) -> void:
     # Only physics moves the character. The WR05 flight height is already
     # present in Waist. Delay tracking until each authored boost marker.
     var f := _heavy_frame()
-    if strike_did_hit or f < HeavySword.BOOST[strike_index] or f >= HeavySword.HIT[strike_index]:
+    var claw := _claw_equipped()
+    if strike_did_hit or (f >= ClawArms.Poses.HIT[strike_index] if claw
+            else f < HeavySword.BOOST[strike_index] or f >= HeavySword.HIT[strike_index]):
         return
+    var stop := CLAW_STOP if claw else 1.55
     var cap := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION))
     if strike_index > 0:
         cap = FOLLOWUP_TRACK_SECONDS
     var dt := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, cap)
-    if dt > 0.0 and _distance_to_attack_target_surface(player.position) > 1.55:
-        _advance_homing_toward_target(dt, 1.55)
+    if dt > 0.0 and _distance_to_attack_target_surface(player.position) > stop:
+        _advance_homing_toward_target(dt, stop)
         melee_boost_elapsed += dt
 
 func _katana_equipped() -> bool:
@@ -4333,6 +4345,8 @@ func _is_strike_finisher() -> bool:
 
 
 func _active_strike_clip(stage: int) -> String:
+    if _claw_equipped():
+        return ClawArms.STRIKES[stage]
     if _heavy_equipped():
         return HeavySword.CLIPS[stage]
     if vespa_chain:
@@ -4343,6 +4357,8 @@ func _active_strike_clip(stage: int) -> String:
 
 
 func _strike_cancel_time(stage: int) -> float:
+    if _claw_equipped():
+        return float(ClawArms.Poses.CANCEL[stage]) / ClawArms.FPS
     if _heavy_equipped():
         return HeavySword.Timing.duration(stage,wr05_fps)
     return COMBAT_FLOW.strike_cancel_time(
@@ -4351,6 +4367,8 @@ func _strike_cancel_time(stage: int) -> float:
 
 
 func _melee3_flick_cancel_time() -> float:
+    if _claw_equipped():
+        return _strike_cancel_time(2) + MELEE3_FLICK_CANCEL_DELAY
     if _heavy_equipped():
         return HeavySword.Timing.time_for_frame(2,float(HeavySword.FOLLOW[2]),wr05_fps)
     # Katana and the three-stage blade keep their distinct authored gates.
@@ -4381,10 +4399,16 @@ func _start_strike(stage: int = 0) -> void:
     if _heavy_equipped():
         combat_state = CombatState.STRIKE
         melee_boost_elapsed = 0.0
-        var heavy_clip: String = HeavySword.CLIPS[next_stage]
+        var heavy_clip: String = _active_strike_clip(next_stage)
         rig.call("start_strike", heavy_clip)
         if str(rig.get("current_clip")) != heavy_clip:
             _cancel_attack()
+            return
+        if _claw_equipped():
+            if claw_arc == null:
+                claw_arc = ClawArc.new()
+                add_child(claw_arc)
+            claw_arc.clear_arc()
             return
         if heavy_arc == null:
             heavy_arc = HeavyArc.new()
@@ -4560,7 +4584,7 @@ func _advance_attack(delta: float) -> void:
                 _cancel_attack()
         CombatState.STRIKE:
             if _heavy_equipped():
-                if str(rig.get("current_clip")) != HeavySword.CLIPS[strike_index]:
+                if str(rig.get("current_clip")) != _active_strike_clip(strike_index):
                     _cancel_attack()
                     return
                 _heavy_pursuit(delta)
@@ -4916,7 +4940,8 @@ func _physics_process(delta: float) -> void:
     var normal_attack_exhaust: bool = normal_melee_exhaust or normal_kick_exhaust
     if combat_state == CombatState.STRIKE and _heavy_equipped():
         var f := _heavy_frame()
-        normal_attack_exhaust = f >= HeavySword.BOOST[strike_index] and f < HeavySword.FOLLOW[strike_index]
+        normal_attack_exhaust = f < ClawArms.Poses.HIT[strike_index] + 4.0 if _claw_equipped() \
+            else f >= HeavySword.BOOST[strike_index] and f < HeavySword.FOLLOW[strike_index]
         tracking_exhaust = tracking_exhaust and normal_attack_exhaust
     if _katana_second_active():
         tracking_exhaust = false
@@ -5079,8 +5104,16 @@ func _process(delta: float) -> void:
     # impact position even on the frame where hit-stop begins.
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
     var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
+    var claw_active := heavy_active and _claw_equipped()
+    if claw_arc != null:
+        if claw_active:
+            if not hit_stop_at_frame_start:
+                claw_arc.draw_claws(strike_index, _heavy_frame(), {
+                    "R": rig.call("get_claw_tip_lines", "R"), "L": rig.call("get_claw_tip_lines", "L")})
+        elif claw_arc.visible:
+            claw_arc.clear_arc()
     if heavy_arc != null:
-        if heavy_active:
+        if heavy_active and not claw_active:
             if not hit_stop_at_frame_start:
                 heavy_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
         elif heavy_arc.visible:

@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 99,
+  "count": 109,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -2514,6 +2514,216 @@
         }
       },
       "png_sha256": "c8905bf5296ca950377a607cebdcd52e8136427ce42767da72a0f1eb3c7ea045"
+    },
+    "WR18": {
+      "name": "晶鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLA",
+      "source_model": "models/modular/CLA_Claw.glb",
+      "source_sha256": "55330149ddae05c88f2dcbbe2d88070a504321a8947fd6c20b947f110d923d96",
+      "capture": "CLA claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR18.png",
+          "size": 82,
+          "png_sha256": "f62119968371cea8f0a79fa5bdc2ebe56c95e127d69dd205af270438912168b6"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR18.png",
+          "size": 96,
+          "png_sha256": "0a29821da74b14d78d0f9ab77551adcc4625a61cd6734be1063911533e144ee4"
+        }
+      },
+      "png_sha256": "e7e88cb6d82b1faaca0bc5bf0a57419c4e8c221abcfc3327f2d0aaee7dfcebed"
+    },
+    "WR19": {
+      "name": "鴉鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLB",
+      "source_model": "models/modular/CLB_Claw.glb",
+      "source_sha256": "f88b9d6db7af604f30e31cdb0b932ae4200dd20de654a8b8f4ef6806d69bf181",
+      "capture": "CLB claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR19.png",
+          "size": 82,
+          "png_sha256": "5f1f9e3738cfc0f873bf9697739420b3a58d171625203f85dc86c4811f9f0cf6"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR19.png",
+          "size": 96,
+          "png_sha256": "6535837e3cf59b5b5fa5150ae3268523f4c07a57c415a4fb4c2eac075e0b5dfb"
+        }
+      },
+      "png_sha256": "7c62111bb083fe393c3970696a47c930fa8f17e278a82526f88403770a1cdb9c"
+    },
+    "WR20": {
+      "name": "瞳鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLC",
+      "source_model": "models/modular/CLC_Claw.glb",
+      "source_sha256": "2c4480c50ead7d79641a4dddf37166dbe81c5eba9b0e2620cb9b3ed0700ae1cb",
+      "capture": "CLC claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR20.png",
+          "size": 82,
+          "png_sha256": "0dad71474a1bed16c5c25aa43bbb2ac0ab8252b034992f0663a19783a19a2a82"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR20.png",
+          "size": 96,
+          "png_sha256": "eddb42ab1b8c06d26616b223f8305bb5aeb4b0363d29e7db0bd7aee4f2e18aed"
+        }
+      },
+      "png_sha256": "ab45909ccdff571c2176726f7c508a1b7a68deb016d8d28640b284a8c53494ed"
+    },
+    "WR21": {
+      "name": "熊鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLD",
+      "source_model": "models/modular/CLD_Claw.glb",
+      "source_sha256": "0ed2edc917982442ec27d945ef5c2503379883434bfe8ddec5f40a316bf65256",
+      "capture": "CLD claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR21.png",
+          "size": 82,
+          "png_sha256": "f0e395716322ddaadb76b8a8ca3a4b15a815e56c2c5ace3d21fa33ce888504c9"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR21.png",
+          "size": 96,
+          "png_sha256": "5a2030480837b014b2b5f626afe5cc6659b301112f19c204785e73b5f513afd5"
+        }
+      },
+      "png_sha256": "f0a183f672cf61ec268abaeebc8fe99bf7211f5a9078b8c803def7b9ade82647"
+    },
+    "WR22": {
+      "name": "隼鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLE",
+      "source_model": "models/modular/CLE_Claw.glb",
+      "source_sha256": "2ce561712127bc123785c25b5211786a6a19ab232f89052aed0795482a4fa4f2",
+      "capture": "CLE claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR22.png",
+          "size": 82,
+          "png_sha256": "afc04ccf22f32a43e01b4a4808ae99d5805d94618630c5c8aa198672ca266f4e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR22.png",
+          "size": 96,
+          "png_sha256": "c00fac52dc8ecba1a288e253d298469291d5d09a795c7562876035e1daf51384"
+        }
+      },
+      "png_sha256": "785613631132caa88f0a4caa7d747119de2e602efabc2817c9ec5e7f04ed7ca6"
+    },
+    "WR23": {
+      "name": "骸鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLF",
+      "source_model": "models/modular/CLF_Claw.glb",
+      "source_sha256": "417827c6830e137574fccf46a238394069f996e281edb65788ddf28b26d383a2",
+      "capture": "CLF claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR23.png",
+          "size": 82,
+          "png_sha256": "007af4ac60c6dbbb22c10edd6b66a01f54ded5c40f9452b0ad75bcc67abf5898"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR23.png",
+          "size": 96,
+          "png_sha256": "1f8bbb134203a3a58678fdeef45c7145d30090a79bf7c3e68d4db66cd8b78c8d"
+        }
+      },
+      "png_sha256": "7e1bcea3e6b7aa71ad14940a434c397e541a9a56a6963401cec7ce7ce276a841"
+    },
+    "WR24": {
+      "name": "鉤鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLG",
+      "source_model": "models/modular/CLG_Claw.glb",
+      "source_sha256": "6864d13b31e0c7529638d37d794b983fcaddc8559d0fbb9a36e10329f84be68c",
+      "capture": "CLG claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR24.png",
+          "size": 82,
+          "png_sha256": "af142316cfded35ee563b402862a034395bc09670408d12278e7f796c5fbee4e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR24.png",
+          "size": 96,
+          "png_sha256": "21e9198337db657f34526b32f63624b4b6aa0da7cb19906660431fded2102c4d"
+        }
+      },
+      "png_sha256": "81afe7fd0bf2199e583eb5753e1036d6d23477e58d8485173bda33a82b1055ab"
+    },
+    "WR25": {
+      "name": "繰鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLH",
+      "source_model": "models/modular/CLH_Claw.glb",
+      "source_sha256": "6058972f81f44726f37bbf44800453b7d1f23d9611c7f86225ad7132aa974b5a",
+      "capture": "CLH claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR25.png",
+          "size": 82,
+          "png_sha256": "8b01e1d50b209e32c2339a7f1256c13ba28ecb735ed5626942753e15010d1a87"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR25.png",
+          "size": 96,
+          "png_sha256": "3fc3df6869def238ac8a8b31edbb6d1f956889b99c86df3fdfab57a66a6c5697"
+        }
+      },
+      "png_sha256": "40c779e195929dea289d0686f2bc79db387b09cdfc6c6b66fd550a1f88b8ccde"
+    },
+    "WR26": {
+      "name": "氷鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLI",
+      "source_model": "models/modular/CLI_Claw.glb",
+      "source_sha256": "74e7d94b6bd8069d8bfcd4d5619da21fac56715ea5e468fd525632195ae81022",
+      "capture": "CLI claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR26.png",
+          "size": 82,
+          "png_sha256": "59ed31274f4e425d0030b9253f5a9264af356dc845f9d81831c2c72c2e4b7c10"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR26.png",
+          "size": 96,
+          "png_sha256": "a81cc76d9e97dcf797f378cd9f3f53de8936057d42456cc2caf9932c23154aec"
+        }
+      },
+      "png_sha256": "e66581728349956d04b22df84ee3fdb61bb06ab51b2edc239ff4e8bf214fd893"
+    },
+    "WR27": {
+      "name": "鍬鋼",
+      "slot": "weapon_r",
+      "rig_set": "CLJ",
+      "source_model": "models/modular/CLJ_Claw.glb",
+      "source_sha256": "7316e5ff6012ec7020f61aedaa81edbbece9736fad80f72f88e3f056dcd524da",
+      "capture": "CLJ claw pair game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), backs of both hands to the camera, tips up",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR27.png",
+          "size": 82,
+          "png_sha256": "757bf3e7fa72f84405d31ab6363a05b2538331fc1726aba4b8698a46e5a3e045"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR27.png",
+          "size": 96,
+          "png_sha256": "0369bbb0cff15cf6ae4319c51ccc6f2ea549dff4abd2f295ae75099a69dce250"
+        }
+      },
+      "png_sha256": "333dfbca6fe843a10406f0d3002dec77c98932f84c575e5aab4d29ccf0ae9207"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

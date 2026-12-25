@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -125,6 +125,36 @@ const PROTOTYPES = {
     "WR17": {"name": "牙鋼", "slot": "weapon_r",
         "rig_set": "AXJ", "source_model": "models/modular/AXJ_Blade.glb",
         "description": "牙のように垂れる大きな曲刃に、紫の光が走る片手斧。基礎性能は標準型と共通。"},
+    "WR18": {"name": "晶鋼", "slot": "weapon_r",
+        "rig_set": "CLA", "source_model": "models/modular/CLA_Claw.glb",
+        "description": "両手装備。白い肋骨形の装甲と、手の甲に琥珀色の結晶を持つ三本爪クロー。基礎性能は標準型と共通。"},
+    "WR19": {"name": "鴉鋼", "slot": "weapon_r",
+        "rig_set": "CLB", "source_model": "models/modular/CLB_Claw.glb",
+        "description": "両手装備。紫の羽根を重ねた甲から、二本の大爪が向かい合うクロー。基礎性能は標準型と共通。"},
+    "WR20": {"name": "瞳鋼", "slot": "weapon_r",
+        "rig_set": "CLC", "source_model": "models/modular/CLC_Claw.glb",
+        "description": "両手装備。球の関節から細い爪が五本伸び、横の目が光るクロー。基礎性能は標準型と共通。"},
+    "WR21": {"name": "熊鋼", "slot": "weapon_r",
+        "rig_set": "CLD", "source_model": "models/modular/CLD_Claw.glb",
+        "description": "両手装備。橙色の装甲と放熱口を備えた、太い四本爪クロー。基礎性能は標準型と共通。"},
+    "WR22": {"name": "隼鋼", "slot": "weapon_r",
+        "rig_set": "CLE", "source_model": "models/modular/CLE_Claw.glb",
+        "description": "両手装備。長い大爪が一本と、小さな副爪が二本クロー。基礎性能は標準型と共通。"},
+    "WR23": {"name": "骸鋼", "slot": "weapon_r",
+        "rig_set": "CLF", "source_model": "models/modular/CLF_Claw.glb",
+        "description": "両手装備。頭蓋骨の形の甲から、骨の形の指が五本伸びるクロー。基礎性能は標準型と共通。"},
+    "WR24": {"name": "鉤鋼", "slot": "weapon_r",
+        "rig_set": "CLG", "source_model": "models/modular/CLG_Claw.glb",
+        "description": "両手装備。赤い甲に二本の爪と、向かい合う親指の爪を持つクロー。基礎性能は標準型と共通。"},
+    "WR25": {"name": "繰鋼", "slot": "weapon_r",
+        "rig_set": "CLH", "source_model": "models/modular/CLH_Claw.glb",
+        "description": "両手装備。骨組みだけの手首に、節のある五本の指を付けたクロー。基礎性能は標準型と共通。"},
+    "WR26": {"name": "氷鋼", "slot": "weapon_r",
+        "rig_set": "CLI", "source_model": "models/modular/CLI_Claw.glb",
+        "description": "両手装備。白い甲から、水色に光る五本の刃が伸びるクロー。基礎性能は標準型と共通。"},
+    "WR27": {"name": "鍬鋼", "slot": "weapon_r",
+        "rig_set": "CLJ", "source_model": "models/modular/CLJ_Claw.glb",
+        "description": "両手装備。角のように曲がる外側の二本と、内側の細い三本を持つクロー。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -434,6 +464,8 @@ const WEAPON_CLASSES := {
     "WR05": "大剣", "WR06": "ブレード", "WR07": "マチェット",
     "WR08": "アックス", "WR09": "アックス", "WR10": "アックス", "WR11": "アックス", "WR12": "アックス",
     "WR13": "アックス", "WR14": "アックス", "WR15": "両手武器", "WR16": "アックス", "WR17": "アックス",
+    "WR18": "クロー", "WR19": "クロー", "WR20": "クロー", "WR21": "クロー", "WR22": "クロー",
+    "WR23": "クロー", "WR24": "クロー", "WR25": "クロー", "WR26": "クロー", "WR27": "クロー",
     "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
     "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド"

@@ -64,7 +64,8 @@ static func from_stats(stats: Dictionary,
 
     # WEAPON DEFENSE / ASSIST: hide left-hand status for two-handed weapons.
     var has_left_weapon: bool = HandRules.left_hand_available(selected) and (
-        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r")))
+        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))
+        or HandRules.is_claw(HandRules.effective(selected, "weapon_r"))) # 爪を交差させて受ける
     if has_left_weapon:
         _add(candidates, "weapon", "バッシュダメージ",
             float(stats.get("bash_damage", 0.0)))

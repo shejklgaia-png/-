@@ -130,12 +130,14 @@ static func arm_motion(key: String) -> String:
 
 
 static func is_strike(motion: String) -> bool:
-    return motion in ["melee1", "Melee2", "Melee3"] or motion.begins_with("Melee_katana") or motion.begins_with("Heavy_0") \
+    return motion in ["melee1", "Melee2", "Melee3"] or motion.begins_with("Melee_katana") or motion.begins_with("Heavy_0") or motion.begins_with("Claw_0") \
         or motion.begins_with("Vespa")
 
 
 ## own: その動きだけに付けた件に限る。
 func total(slot: String, motion: String, own := false) -> Dictionary:
+    if slot == "arms" and bool(equipment.call("claw_equipped")):
+        return {} # 剣と盾を持つ腕のための値なので、クローには足さない
     var result := {}
     if muted or entries.is_empty() or equipment == null:
         return result

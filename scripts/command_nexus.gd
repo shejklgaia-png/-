@@ -3529,7 +3529,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
             bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
-    if not empty_hands and HandRules.swings_greatsword(str(rig.call("get_equipment_selection", "weapon_r"))):
+    if not empty_hands and HandRules.holds_with_body(str(rig.call("get_equipment_selection", "weapon_r"))):
         rig.call("present_heavy_exhibit")
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
@@ -7089,6 +7089,10 @@ func _archive_view_face_item(id: String, slot: String) -> void:
             # Sides face along X. The long axis of this source is +Z.
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0
+        "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27":
+            # 左右1組を、手の甲を手前にして並べる。
+            (rig.get("claw_arms") as RefCounted).call("present_pair", archive_view_center.global_transform)
+            return
         _:
             return
     if not is_instance_valid(anchor):
@@ -7129,7 +7133,7 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
         elif NexusExhibitPose.UPPER.has(key):
             bone.quaternion = NexusExhibitPose.UPPER[key]
     var hands_free := not current and single not in HAND_SLOTS
-    if not hands_free and HandRules.swings_greatsword(str(handler.call("current_for", "weapon_r"))):
+    if not hands_free and HandRules.holds_with_body(str(handler.call("current_for", "weapon_r"))):
         rig.call("present_heavy_exhibit")
     handler.call("refresh_r24_motion", hands_free)
     _seat_nexus_neck(rig, handler)
