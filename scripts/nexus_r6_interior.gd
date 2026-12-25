@@ -1,7 +1,7 @@
 extends RefCounted
 ## R6 is authored in the world coordinates of command_nexus. Only the native
 ## PackedScene is reusable. Its materials are local to each scene instance.
-const ROOM := "res://assets/nexus/r6/interior.scn"
+const ROOM := "res://assets/nexus/r7/interior.scn"
 const MonitorDriver = preload("res://scripts/sera_monitor_24fps_driver.gd")
 const ANCHORS := {
     "SYSTEM": "System", "TRAINING": "Training",
