@@ -1237,6 +1237,61 @@
       "runtime_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
       "authored_glb_sha256": "c6e372625b0f0887eddd76ec332de2384c448b3fce3ae70996b37b03e4d59e70",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR29": {
+      "blueprint": "WR29",
+      "slot": "weapon_r",
+      "rig_set": "SWA",
+      "source": "models/modular/SWA_Blade.glb",
+      "runtime": "models/modular/SWA_Blade.glb",
+      "source_sha256": "b776315c87703196497439cab1a2a246806695cdee7e57e30a2e39f27bf3fe99",
+      "runtime_sha256": "b776315c87703196497439cab1a2a246806695cdee7e57e30a2e39f27bf3fe99",
+      "authored_glb_sha256": "b776315c87703196497439cab1a2a246806695cdee7e57e30a2e39f27bf3fe99",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR30": {
+      "blueprint": "WR30",
+      "slot": "weapon_r",
+      "rig_set": "SWB",
+      "source": "models/modular/SWB_Blade.glb",
+      "runtime": "models/modular/SWB_Blade.glb",
+      "source_sha256": "c245962afdf360313e6cb13505808bfe183375070a164f52ff8a1accb6d44056",
+      "runtime_sha256": "c245962afdf360313e6cb13505808bfe183375070a164f52ff8a1accb6d44056",
+      "authored_glb_sha256": "c245962afdf360313e6cb13505808bfe183375070a164f52ff8a1accb6d44056",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR31": {
+      "blueprint": "WR31",
+      "slot": "weapon_r",
+      "rig_set": "SWC",
+      "source": "models/modular/SWC_Blade.glb",
+      "runtime": "models/modular/SWC_Blade.glb",
+      "source_sha256": "50bd4ff7804d6dc523f9c194647d8f33612ebeca881022f5805667ce710f4a00",
+      "runtime_sha256": "50bd4ff7804d6dc523f9c194647d8f33612ebeca881022f5805667ce710f4a00",
+      "authored_glb_sha256": "50bd4ff7804d6dc523f9c194647d8f33612ebeca881022f5805667ce710f4a00",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR32": {
+      "blueprint": "WR32",
+      "slot": "weapon_r",
+      "rig_set": "SWD",
+      "source": "models/modular/SWD_Blade.glb",
+      "runtime": "models/modular/SWD_Blade.glb",
+      "source_sha256": "775ff608bec13558ef701b341560fec631e3c9ebdd5c69421ec809bf0c4801f6",
+      "runtime_sha256": "775ff608bec13558ef701b341560fec631e3c9ebdd5c69421ec809bf0c4801f6",
+      "authored_glb_sha256": "775ff608bec13558ef701b341560fec631e3c9ebdd5c69421ec809bf0c4801f6",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR33": {
+      "blueprint": "WR33",
+      "slot": "weapon_r",
+      "rig_set": "SWE",
+      "source": "models/modular/SWE_Blade.glb",
+      "runtime": "models/modular/SWE_Blade.glb",
+      "source_sha256": "d8cdbdbe7c5a068dc76d2c8caf8265116ebb0633fde66bfb37fd7514c24f911c",
+      "runtime_sha256": "d8cdbdbe7c5a068dc76d2c8caf8265116ebb0633fde66bfb37fd7514c24f911c",
+      "authored_glb_sha256": "d8cdbdbe7c5a068dc76d2c8caf8265116ebb0633fde66bfb37fd7514c24f911c",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

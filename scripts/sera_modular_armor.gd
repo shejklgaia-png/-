@@ -601,10 +601,12 @@ const RKO := "RKO"
 const RKO_LABEL := "RKO_Blade"
 # WR08-WR17 except WR15 (two-handed, sera_wr05.gd): one-handed axes on the same socket. The bit is the leading edge.
 const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
+# WR29-WR33: one-handed swords on the same socket.
+const SWORDS := ["SWA", "SWB", "SWC", "SWD", "SWE"]
 # WR28: the lance. Same socket and scale; its own strikes (sera_lance_motion.gd).
 const LNC := "LNC"
 const LNC_LABEL := "AST_Lance"
-const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
+const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE"]
 static var _hand_meshes: Dictionary = {}
 
 
@@ -618,8 +620,8 @@ static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable
     _install_hand_part(sword, "weapon_r", DKO_LABEL, register, DKO)
     _install_hand_part(sword, "weapon_r", RKO_LABEL, register, RKO)
     _install_hand_part(sword, "weapon_r", LNC_LABEL, register, LNC)
-    for axe: String in AXES:
-        _install_hand_part(sword, "weapon_r", axe + "_Blade", register, axe)
+    for blade: String in AXES + SWORDS:
+        _install_hand_part(sword, "weapon_r", blade + "_Blade", register, blade)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
     _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")
     for core: String in CORE_SHIELDS:

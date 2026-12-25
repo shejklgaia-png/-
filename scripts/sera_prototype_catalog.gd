@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -158,6 +158,21 @@ const PROTOTYPES = {
     "WR28": {"name": "星鋼", "slot": "weapon_r",
         "rig_set": "LNC", "source_model": "models/modular/AST_Lance.glb",
         "description": "白い羽根を斜めに重ね、金の刃先へ細く絞った片手槍。突きで攻める。基礎性能は標準型と共通。"},
+    "WR29": {"name": "流鋼", "slot": "weapon_r",
+        "rig_set": "SWA", "source_model": "models/modular/SWA_Blade.glb",
+        "description": "刃が根元で大きく反り、そのままガードの下まで流れる細身の片手剣。基礎性能は標準型と共通。"},
+    "WR30": {"name": "剛鋼", "slot": "weapon_r",
+        "rig_set": "SWB", "source_model": "models/modular/SWB_Blade.glb",
+        "description": "幅の広いまっすぐな刀身に、角ばった太いガードを組んだ重い片手剣。基礎性能は標準型と共通。"},
+    "WR31": {"name": "燕鋼", "slot": "weapon_r",
+        "rig_set": "SWC", "source_model": "models/modular/SWC_Blade.glb",
+        "description": "針のように尖る先端と、窓の並ぶ骨組みの峰を持つ軽い片手剣。基礎性能は標準型と共通。"},
+    "WR32": {"name": "廻鋼", "slot": "weapon_r",
+        "rig_set": "SWD", "source_model": "models/modular/SWD_Blade.glb",
+        "description": "刀身を長い窓が貫き、歯のある大きな円盤で締めた片手剣。基礎性能は標準型と共通。"},
+    "WR33": {"name": "月鋼", "slot": "weapon_r",
+        "rig_set": "SWE", "source_model": "models/modular/SWE_Blade.glb",
+        "description": "広い銀の刃が、ガードの外を回って柄尻の下まで続く片手剣。基礎性能は標準型と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -487,6 +502,7 @@ const WEAPON_CLASSES := {
     "WR13": "アックス", "WR14": "アックス", "WR15": "両手武器", "WR16": "アックス", "WR17": "アックス",
     "WR18": "クロー", "WR19": "クロー", "WR20": "クロー", "WR21": "クロー", "WR22": "クロー",
     "WR23": "クロー", "WR24": "クロー", "WR25": "クロー", "WR26": "クロー", "WR27": "クロー", "WR28": "ランス",
+    "WR29": "ブレード", "WR30": "ブレード", "WR31": "ブレード", "WR32": "ブレード", "WR33": "ブレード",
     "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
     "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド", "WL15": "シールド"

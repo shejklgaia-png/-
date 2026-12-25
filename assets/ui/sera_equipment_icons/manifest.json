@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 116,
+  "count": 121,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -2871,6 +2871,111 @@
         }
       },
       "png_sha256": "de832aa528489d96694d5f462ab2151c25fd20b50e21d782d2771449d4a60c3f"
+    },
+    "WR29": {
+      "name": "流鋼",
+      "slot": "weapon_r",
+      "rig_set": "SWA",
+      "source_model": "models/modular/SWA_Blade.glb",
+      "source_sha256": "b776315c87703196497439cab1a2a246806695cdee7e57e30a2e39f27bf3fe99",
+      "capture": "SWA sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR29.png",
+          "size": 82,
+          "png_sha256": "91769e9de87421cc8febb15e283c94b580cdefa4d3f3044369f5712e5f3c3e06"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR29.png",
+          "size": 96,
+          "png_sha256": "7ca2fc1765dcc314fcf55d936be7942bbdd4c029a5cda149409ee89c074d1e1e"
+        }
+      },
+      "png_sha256": "09dd3aa7d12b80dcbdb2a40d85ba59c8614aa607ad083b6de7566f6b9a1fc04d"
+    },
+    "WR30": {
+      "name": "剛鋼",
+      "slot": "weapon_r",
+      "rig_set": "SWB",
+      "source_model": "models/modular/SWB_Blade.glb",
+      "source_sha256": "c245962afdf360313e6cb13505808bfe183375070a164f52ff8a1accb6d44056",
+      "capture": "SWB sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR30.png",
+          "size": 82,
+          "png_sha256": "51dd66f29e55dc90fdfb43418281c2db0824bcd42f30b620f08a72e479476bbb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR30.png",
+          "size": 96,
+          "png_sha256": "f83665363a8fa4f4d85eacc546f63659a7901cbc772bcf2ae95b16e7226e39a6"
+        }
+      },
+      "png_sha256": "761ff00cbc955d118ffa61507337982c2a64d143116886cef7ed29c5122efd1d"
+    },
+    "WR31": {
+      "name": "燕鋼",
+      "slot": "weapon_r",
+      "rig_set": "SWC",
+      "source_model": "models/modular/SWC_Blade.glb",
+      "source_sha256": "50bd4ff7804d6dc523f9c194647d8f33612ebeca881022f5805667ce710f4a00",
+      "capture": "SWC sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR31.png",
+          "size": 82,
+          "png_sha256": "f5ddb8960333e36e71a42c5733b82c68165c4a74317dcadc5693180d5ee976a6"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR31.png",
+          "size": 96,
+          "png_sha256": "bcca72b2aee2a6f01ebd8d7c833dab74458190c99c207a4f31b671e465121b31"
+        }
+      },
+      "png_sha256": "04c7061bbae1964b139a1126ae22d257051d8e0fbf9160cc1e311325384e7e12"
+    },
+    "WR32": {
+      "name": "廻鋼",
+      "slot": "weapon_r",
+      "rig_set": "SWD",
+      "source_model": "models/modular/SWD_Blade.glb",
+      "source_sha256": "775ff608bec13558ef701b341560fec631e3c9ebdd5c69421ec809bf0c4801f6",
+      "capture": "SWD sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR32.png",
+          "size": 82,
+          "png_sha256": "4388ec74f0f895b42b4f9091448c0975b4e83dd4f6eaa036e614964880c0da19"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR32.png",
+          "size": 96,
+          "png_sha256": "c638e31213916e89ed6490399b346d0b29b8126264e4eacfc218191bbeecccad"
+        }
+      },
+      "png_sha256": "9f638db65af9a2fd1733ebda4b9b15d5aad0ee6ff334a67c584f99bb8db836b1"
+    },
+    "WR33": {
+      "name": "月鋼",
+      "slot": "weapon_r",
+      "rig_set": "SWE",
+      "source_model": "models/modular/SWE_Blade.glb",
+      "source_sha256": "d8cdbdbe7c5a068dc76d2c8caf8265116ebb0633fde66bfb37fd7514c24f911c",
+      "capture": "SWE sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR33.png",
+          "size": 82,
+          "png_sha256": "dc58a06fb01cd691954d4a60f733f5a7ccdae9d0e39b2b6caaf0f37e10f5e30b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR33.png",
+          "size": 96,
+          "png_sha256": "cde6bbf0b13e7744ea3ca44293df348c1cbd4a8105758d6fc9e1803343d4f20b"
+        }
+      },
+      "png_sha256": "9457e2e65444674a40d11eb9d74ed8f4696d2f70aa9848a21efc7d6271f84933"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

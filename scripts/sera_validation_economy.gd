@@ -56,6 +56,7 @@ const STANDARD_RECIPE_VARIANTS = {
     "WR13":"WR01", "WR14":"WR01", "WR15":"WR05", "WR16":"WR01", "WR17":"WR01",
     "WR18":"WR01", "WR19":"WR01", "WR20":"WR01", "WR21":"WR01", "WR22":"WR01",
     "WR23":"WR01", "WR24":"WR01", "WR25":"WR01", "WR26":"WR01", "WR27":"WR01", "WR28":"WR01",
+    "WR29":"WR01", "WR30":"WR01", "WR31":"WR01", "WR32":"WR01", "WR33":"WR01",
     "WL15":"WL01", # "AST"
     "WL03":"WL01", "WL04":"WL01",
     "WL05":"WL01", "WL06":"WL01", "WL07":"WL01", "WL08":"WL01", "WL09":"WL01",
