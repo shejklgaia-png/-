@@ -1,0 +1,124 @@
+{
+  "base_pck_sha256": "21da2ef1590d2058095c2462b8954bec9652a8367a3d49f5106845e820666cae",
+  "base_entries": 722,
+  "merged_entries": 745,
+  "changed": [
+    {
+      "path": "scripts/labo_hero_stage.gd",
+      "before": null,
+      "sha256": "fcbfed6caea8196be0cfb5d6eb2f51b511d911d70c1b85a65994f826292fe741"
+    },
+    {
+      "path": "scripts/labo_hero_stage.gd.remap",
+      "before": null,
+      "sha256": "a226f336f16f195fd36fa310f23e30217bae7712c6e530965be8c946a00339dd"
+    },
+    {
+      "path": "scripts/labo_industrial_horizon.gd",
+      "before": null,
+      "sha256": "0747acfa5d1ee957a13a7fd3b30a19ace39d666f24b179e922971d682caddfa5"
+    },
+    {
+      "path": "scripts/labo_industrial_horizon.gd.remap",
+      "before": null,
+      "sha256": "094b0096f06ef7d0dcbff3d54fd91940c33a7669220e14230b12f93f6d10f439"
+    },
+    {
+      "path": "scripts/labo_rebuilt_scenes.gd",
+      "before": null,
+      "sha256": "6bdaa5270a74d856e9bd51da8ba1b51e0f53c76522efc0a4d8ef0f489dae3f3b"
+    },
+    {
+      "path": "scripts/labo_rebuilt_scenes.gd.remap",
+      "before": null,
+      "sha256": "b491d03194806eef38444bfb2cc62575b18f6dadcd54c7d5826ecd15c119d026"
+    },
+    {
+      "path": "scripts/labo_worksite_logistics.gd",
+      "before": null,
+      "sha256": "fa37c806addc0a0880bfdcec46875d41b3dbfee2d97c161cf1caeb951e80b230"
+    },
+    {
+      "path": "scripts/labo_worksite_logistics.gd.remap",
+      "before": null,
+      "sha256": "52215c92baa258ffee89669109a7ce9dc5d5c28125a518859ccbed7d0b65d2ed"
+    },
+    {
+      "path": "scripts/sera_worksite_atmosphere.gd",
+      "before": null,
+      "sha256": "c2d2916920e5a1c1f347a59c054243b6174218b4b20c5c99239ced1c9a61664d"
+    },
+    {
+      "path": "scripts/sera_worksite_castings.gd",
+      "before": null,
+      "sha256": "2ef4ab2f69a37d37878f20429fbc4b1c498412e173b83cf9944d5af8e7a2917a"
+    },
+    {
+      "path": "scripts/sera_worksite_effects.gd",
+      "before": null,
+      "sha256": "97ad6a6a505c2e6adf72eab15a865f1a17ab93687367968a935992a4f0098c01"
+    },
+    {
+      "path": "scripts/sera_worksite_freight.gd",
+      "before": null,
+      "sha256": "099f585fdec04e0a4dbc3c0ceccbae4fd99eedfe2bd295fc8809365c7baf7b16"
+    },
+    {
+      "path": "scripts/sera_worksite_labo.gd",
+      "before": null,
+      "sha256": "74a67a7700e64a13a0bd4e828b99bd526da93111cf88c83bcbb71d877526ea01"
+    },
+    {
+      "path": "scripts/sera_worksite_recycler.gd",
+      "before": null,
+      "sha256": "c4c39e1a176a490256e0b426756d48b94f3fa4c928debf37cc080c7d98bf9ca5"
+    },
+    {
+      "path": "scripts/sera_worksite_sculpt.gd",
+      "before": null,
+      "sha256": "93ead33a4a502d81cc5fe3dcdc0516d0d3bc555cb18d4e6c61d48fdecbecd2d5"
+    },
+    {
+      "path": "scripts/sera_worksite_smelter.gd",
+      "before": null,
+      "sha256": "bd272bd2cdb0899c327ba65887a0c0c1ed5bb7474db91ffe32dfc97072837b20"
+    },
+    {
+      "path": "scripts/sera_worksite_storage.gd",
+      "before": null,
+      "sha256": "4ac657e1ee3bf1f75deaebedf884089e1a97c9a409020f49e845d98b18c856d8"
+    },
+    {
+      "path": "shaders/sera_industrial_horizon.gdshader",
+      "before": null,
+      "sha256": "681fc893776ec0f9f20b1d9dbfbc373728e13dfddc8d762c8fb9771a90698fec"
+    },
+    {
+      "path": "shaders/sera_worksite_ground.gdshader",
+      "before": null,
+      "sha256": "d01db939f3e606f5df144a1febdd99b414d68373ebaa418bc2eb8875c70993ad"
+    },
+    {
+      "path": "shaders/sera_worksite_light_cone.gdshader",
+      "before": null,
+      "sha256": "a7db649556af858682f59a58a76c0a1e0cf0f335142aedae5bf715d6e2df853d"
+    },
+    {
+      "path": "shaders/sera_worksite_paint.gdshader",
+      "before": null,
+      "sha256": "4cb783b5ee45ccb4d54676865856ca3557764280b24b634cb688fb6dfbf018b1"
+    },
+    {
+      "path": "shaders/sera_worksite_sky.gdshader",
+      "before": null,
+      "sha256": "8c3632721a1e6d458dc88612ef789eb3bf4ebd84e5387804a2629ecf6a554946"
+    },
+    {
+      "path": "shaders/sera_worksite_smoke.gdshader",
+      "before": null,
+      "sha256": "01398a6d73d9198e2a0fec9b336867255fea07306fe863aa3e913a4b58083c4e"
+    }
+  ],
+  "removed": [],
+  "version": 112
+}
