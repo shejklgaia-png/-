@@ -414,6 +414,7 @@ const BOSS_ENTRIES = [
     {"name": "ボスB 双刃  /  BOSS B", "scene": "res://quartet_gate/boss_b_battle.tscn"},
     {"name": "ボスG 双砲  /  BOSS G", "scene": "res://quartet_gate/boss_g_battle.tscn"},
     {"name": "ボスI 送風  /  BOSS I", "scene": "res://quartet_gate/boss_i_battle.tscn"},
+    {"name": "ダンスーズ  /  DANSEUSE", "scene": "res://danseuse_gate/danseuse_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
@@ -4079,10 +4080,14 @@ func _layout_deployment_controls() -> void:
     var width: float = maxf(10.0, focus_panel.size.x - 32.0)
     deployment_heading.position = Vector2(16.0, focus_header.size.y + 12.0)
     deployment_heading.size = Vector2(width, 50.0)
+    # 出撃先が増えて枠の高さに収まらない時は、行の間隔と高さを一緒に詰める。
+    var rows_top: float = focus_header.size.y + 72.0
+    var pitch: float = minf(90.0,
+        (focus_panel.size.y - rows_top) / maxf(1.0, float(deployment_rows.size())))
     for i in range(deployment_rows.size()):
         var row: Panel = deployment_rows[i]["row"]
-        row.position = Vector2(16.0, focus_header.size.y + 72.0 + float(i) * 90.0)
-        row.size = Vector2(width, 72.0)
+        row.position = Vector2(16.0, rows_top + float(i) * pitch)
+        row.size = Vector2(width, pitch - 18.0)
         var label: Label = deployment_rows[i]["label"]
         label.position = Vector2.ZERO
         label.size = row.size
