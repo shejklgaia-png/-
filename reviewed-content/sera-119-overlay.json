@@ -1,0 +1,49 @@
+{
+  "base_pck_sha256": "e2f758a7340154423082d9a4a7c4025a552174123af80bc9b60da1a312fde6c7",
+  "base_entries": 800,
+  "merged_entries": 807,
+  "changed": [
+    {
+      "path": "paladin_gate/PALADIN.glb",
+      "before": null,
+      "sha256": "e3ace84f0db99472bd9415747c40c31bcd6877343346c0de723bba63d67279b9"
+    },
+    {
+      "path": "paladin_gate/paladin_actor.gd",
+      "before": null,
+      "sha256": "addb196579977087257747013c25d5851fb3d4855ad886214b67413be6061985"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gd",
+      "before": null,
+      "sha256": "7c60345878c1d2ed1a7d172fce5558da41decde928bf1598296ab199c7787a4a"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.tscn",
+      "before": null,
+      "sha256": "73f8d3c021d3595bb292bda86604af68830b5e70d9dcea271319b364799b17d6"
+    },
+    {
+      "path": "paladin_gate/paladin_body.gd",
+      "before": null,
+      "sha256": "f525e09937c445686a75ac123e3c149607dfd1b6a476c01b55639263aac91787"
+    },
+    {
+      "path": "paladin_gate/paladin_light.gd",
+      "before": null,
+      "sha256": "bfc673c94b8ba27fb5db1755b564de7154a2f7a17e6839b2b4484f031f2d0553"
+    },
+    {
+      "path": "paladin_gate/paladin_moves.gd",
+      "before": null,
+      "sha256": "09ee72a44c26244530b84e206675009176683d24b6f6126ea81068f27094831f"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "cb68a1f63cdd1dd57ad6d19bac0d6d50de08871a274ea87e72e5853ec75659c9",
+      "sha256": "ea3782da11e025748bdbb17f09f123370c265cf1dc8805e662e21b0708ba6d84"
+    }
+  ],
+  "removed": [],
+  "version": 119
+}
