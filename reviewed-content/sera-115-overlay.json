@@ -1,0 +1,99 @@
+{
+  "base_pck_sha256": "33e2edb7b6a632156cf3f681d9a35771d48d6c62f105f14a6865d7f991a97e70",
+  "base_entries": 770,
+  "merged_entries": 787,
+  "version": 115,
+  "changed": [
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "54a321ba7f536ce0bf670794eaecdd3ffce99dee2f407904eee8d37e3167d431",
+      "sha256": "0b4e74942d594fb1024cac8c4e6763682911f4f39fe17c0472bf56f8dd8bc694"
+    },
+    {
+      "path": "quartet_gate/SERA_BOSS_B.glb",
+      "before": null,
+      "sha256": "38178d9fd463d6b12a8834636d286690350a93f5c46ec878c4495ea5c43b6939"
+    },
+    {
+      "path": "quartet_gate/SERA_BOSS_G.glb",
+      "before": null,
+      "sha256": "96a8829f56e9c96ac33c6cebcc0023aa4ec372adee6fb9fe3d049af066f320bb"
+    },
+    {
+      "path": "quartet_gate/SERA_BOSS_H.glb",
+      "before": null,
+      "sha256": "c5b2ffa39bce4420c370e1283fc4285fcaede8592a3f42ce13520bf9f1960b3a"
+    },
+    {
+      "path": "quartet_gate/SERA_BOSS_I.glb",
+      "before": null,
+      "sha256": "c386267786c47070431ffa21681243c48b03364caaadd1d488b155343898650d"
+    },
+    {
+      "path": "quartet_gate/boss_b_battle.tscn",
+      "before": null,
+      "sha256": "2ec1fd30eb7a9b823dcab9ab115ffd831db628cfc8a221ff2b7d1d5321107522"
+    },
+    {
+      "path": "quartet_gate/boss_g_battle.tscn",
+      "before": null,
+      "sha256": "02b82e4275e6208875e002893375d52664270334fc385881e736557e7fe722cf"
+    },
+    {
+      "path": "quartet_gate/boss_h_battle.tscn",
+      "before": null,
+      "sha256": "3c24a1b8b65920e175c2220d2cd8a152a001b4811beacba71a29296f10ecc3e1"
+    },
+    {
+      "path": "quartet_gate/boss_i_battle.tscn",
+      "before": null,
+      "sha256": "4c450202bc1dceb440420bad4eb5ff750b6ff9714c344f00ae475097b4111845"
+    },
+    {
+      "path": "quartet_gate/quartet_actor.gd",
+      "before": null,
+      "sha256": "ed2422870b824d34f6d049208a33c79a1363d8ee435938be5eed996f3ae2cfbb"
+    },
+    {
+      "path": "quartet_gate/quartet_battle.gd",
+      "before": null,
+      "sha256": "1ee25336dfdf4cc144e2e272d82482b19b7c87471119cb237b08b81159e606ba"
+    },
+    {
+      "path": "quartet_gate/quartet_body.gd",
+      "before": null,
+      "sha256": "0be5faf540f0ef7fdb33190f278d2317776340aa05a4d76f1dc9c87f7bc4ebdb"
+    },
+    {
+      "path": "quartet_gate/quartet_cue.gd",
+      "before": null,
+      "sha256": "f6c3310640cc360bfd07f88723288c7b32d49d34bd30e5b770cecd4aeeb1fa71"
+    },
+    {
+      "path": "quartet_gate/quartet_gale.gd",
+      "before": null,
+      "sha256": "6f6f7a9edd2f767598abeed92c4f6534bde2b31a8d441f2de9eab12e7d7fcacb"
+    },
+    {
+      "path": "quartet_gate/quartet_kinds.gd",
+      "before": null,
+      "sha256": "41fcd807379e65938bb5de87bbafafaf31f3174dbdfc3f3ef78947042d57ad9a"
+    },
+    {
+      "path": "quartet_gate/quartet_moves.gd",
+      "before": null,
+      "sha256": "a6da18c040b15952205bbc8b940388e9717de8eb1a84f1b9243e15515291f65f"
+    },
+    {
+      "path": "quartet_gate/quartet_shots.gd",
+      "before": null,
+      "sha256": "accb9afce2e38eef63025db4c24162e72b922c47059dd28e778c569f43bf9fe5"
+    },
+    {
+      "path": "quartet_gate/quartet_slash.gd",
+      "before": null,
+      "sha256": "8baf0a9640a6f05ffbfdbca40b9494a83c6095b13fc9511fe4049d50f7be5b2b"
+    }
+  ],
+  "removed": []
+}
