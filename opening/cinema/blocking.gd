@@ -4,6 +4,7 @@ const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
 const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
+const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 # Absolute movie seconds are the same for the animated jump and the
 # sampled ground contacts. The movement track is the actual player root.
 const RESCUE_CLIP:Animation=preload("res://opening/cinema/clips/D02_Rescue.tres")
@@ -129,58 +130,15 @@ static func _original_run_pos(elapsed:float)->Vector3:
     start.z=lerpf(start.z,3.12+LANE,u)
     return start
 
-# Keep the old take through the rolling apron. After the escape cut,
-# Sera takes the lane alongside Crate then the original approach resumes
-# behind the close tread insert. Neither the belt nor its catch moves.
-const PAIR_RETURN:=60.84
-const PAIR_FRONT:=.64
-const PAIR_LANE:=-.70
-static var _pair_sera:Array[Vector3]=[]
-
+# After the escape cut she runs in the lane alongside Crate and on to the
+# container. Neither the belt nor its catch moves.
 static func _original_run_at(d:float)->Vector3:
     return _original_run_pos(Pursuit.legacy_escape_clock(d))
 
-static func _original_run_velocity(d:float)->Vector3:
-    var at:=Beats.original_pace_time(d)
-    return (_original_run_at(Beats.original_pace_source(at+.001))
-        -_original_run_at(Beats.original_pace_source(at-.001)))/.002
-
 static func run_pos(elapsed:float)->Vector3:
     var d:=flee_display(elapsed)
-    if d<=Beats.PAIR_FROM or d>=PAIR_RETURN:return _original_run_at(d)
-    if _pair_sera.is_empty():
-        var start:=_original_run_at(Beats.PAIR_FROM)
-        var start_velocity:=_original_run_velocity(Beats.PAIR_FROM)
-        var crate_start:=Pursuit.original_drive(Beats.PAIR_FROM)
-        var crate_start_velocity:=Pursuit.original_drive_velocity(Beats.PAIR_FROM)
-        var crate_end:=Pursuit.original_drive(Beats.PAIR_TO)
-        var cr:=Pursuit.original_drive_velocity(Beats.PAIR_TO)
-        _pair_sera=[Vector3(start.x,0.,start.z-crate_start.z),
-            Vector3(start_velocity.x,0.,start_velocity.z-crate_start_velocity.z),
-            Vector3(PAIR_LANE,0.,crate_end.z+PAIR_FRONT),Vector3(0.,0.,cr.z),
-            _original_run_at(PAIR_RETURN),_original_run_velocity(PAIR_RETURN)]
-    if d<=Beats.PAIR_TO:
-        # Eyes share the same forward mark; close the old .73 m lead
-        # without forcing the mechanical tracks to step with Sera's feet.
-        var span:=Beats.pair_clock()
-        var dt:=span.y-span.x-Beats.PAIR_TRIM
-        var elapsed_pair:=Beats.pace_time(d)-span.x
-        var lane:=Pursuit.follow_curve(Vector3(_pair_sera[0].x,0.,0.),
-            Vector3(PAIR_LANE,0.,0.),Vector3(_pair_sera[1].x,0.,0.),Vector3.ZERO,
-            elapsed_pair/dt,dt)
-        # Absorb the existing speed difference at the head of the cut.
-        # Once alongside, match Crate's speed instead of drifting past.
-        var settle:=.56
-        var lead:=Pursuit.follow_curve(Vector3(0.,0.,_pair_sera[0].z),Vector3(0.,0.,PAIR_FRONT),
-            Vector3(0.,0.,_pair_sera[1].z),Vector3.ZERO,minf(elapsed_pair/settle,1.),settle)
-        lane.z=Pursuit.drive(d).z+lead.z
-        return lane
-    # Hidden while the right-rear tread is in frame. Rejoin before the
-    # old right-foot pin of 09B so the entry never inherits a new anchor.
-    var exit:=Beats.pace_time(Beats.PAIR_TO)
-    var seconds:=Beats.pace_time(PAIR_RETURN)-exit
-    return Pursuit.follow_curve(_pair_sera[2],_pair_sera[4],_pair_sera[3],_pair_sera[5],
-        (Beats.pace_time(d)-exit)/seconds,seconds)
+    if d<=Beats.PAIR_FROM or d>=EGRESS:return _original_run_at(d)
+    return EscapeRun.course().at(Beats.pace_time(d))
 
 static func _chase(t:float)->Vector3:
     var d:=S.remap(t,true)

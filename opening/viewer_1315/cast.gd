@@ -14,6 +14,8 @@ const Edges = preload("res://scripts/sera_view_edges.gd")
 const ReclaimerSurface = preload("res://scripts/opening/reclaimer_surface.gd")
 const CrusherMotion = preload("res://scripts/opening/crusher_motion.gd")
 const Rescue = preload("res://opening/viewer_1315/rescue.gd")
+const RescueRun = preload("res://opening/cinema/rescue_run.gd")
+const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 const Scrap = preload("res://scripts/opening/scrap_finish.gd")
 
 const HandIslands=preload("res://opening/cinema/d02_hand_islands.gd")
@@ -291,6 +293,9 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         return _setup_failure("セラの機体または基本モーションを読み込めません")
     setup_error = "セラの装備を取り付け中"
     var eq = rig.equipment_handler
+    # Rest poses and footprints below are read as single total joint angles.
+    eq.split_joints.hold=true
+    eq.split_joints.restore()
     var look: Dictionary = Rig.OPENING_LOOK.duplicate()
     if screening_prop:
         var pivot: Node3D = rig.get("sword_bone")
@@ -2134,6 +2139,14 @@ func _hand_fit(t:float,skel:Skeleton3D)->void:
 
 # Film-only R2 contact take. Keep the actual jaw pads on either side of
 # the grip or the folded seam, not the old single point inside the lower digit.
+# The film uses the game's own two-axis knees and elbow. Every pose below is
+# written as one total angle; the split is applied once, when it is final.
+func split_joints()->RefCounted:
+    return rig.equipment_handler.split_joints
+
+func shin_frame()->Transform3D:
+    return split_joints().film_shin("L")
+
 func retained_grip(t:float,iron:Transform3D,blank:Transform3D)->void:
     var skel:=partner.get_meta("sera_crate_rig") as Skeleton3D
     if t>=28.915:
@@ -2530,7 +2543,7 @@ func _crate(t: float, after: bool) -> void:
         ServiceHand.splice(self,skeleton,t)
     elif t>=24.9 and t<31.415:
         var weight:=S.hold(t,23.224,23.43,31.328,31.415)
-        var wanted:=Beats.jaw_path(t,(bones.LowerLeg_L as Node3D).global_transform)
+        var wanted:=Beats.jaw_path(t,shin_frame())
         var pivot:Vector3=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("ShoulderJointL")).origin
         var ray:=claw_world-pivot
         # Invert the servo pitch; keep the R2 hinge and track heights stock.
@@ -2574,7 +2587,8 @@ func _optic_take(clip:Animation,time:float)->void:
 func _machine(t: float) -> void:
     rescue.reset_crane()
     salvage.visible = (t >= 8. and t < 16.5) or t >= 42.
-    salvage.global_transform = Transform3D(Basis(Vector3.UP,PI*.5 if t < 16.5 else PI),B.salvage(t))
+    var press:=EscapeRun.press(S.remap(t,true))
+    salvage.global_transform = Transform3D(Basis(Vector3.UP,PI*.5 if t < 16.5 else PI),B.salvage(t)+Vector3(0.,0.,press))
     for name in joints: (joints[name] as Node3D).transform = reclaimer_base[name]
     if not salvage.visible: return
     var scanning := S.hold(t,47.97,48.79,52.7,53.8)
@@ -2604,7 +2618,7 @@ func _machine(t: float) -> void:
         # Separate shots: continue past the shelter until clear of the frame;
         # the return from -27 to -10 contributes exactly 17 m, never dt.
         var km:=(37.8*S.stride(t,8.12,16.5,.36) if t<16.5 else 20.)+8.*S.stride(t,41.22,52.45,.36)
-        if t>=52.45:km+=maxf(0.,B.salvage(t).z-B.ROOF_RUN_FAR)
+        if t>=52.45:km+=maxf(0.,B.salvage(t).z+press-B.ROOF_RUN_FAR)
         collector.sample(minf(t,S.END),km,shut/.73,lift/1.1)
         # This beat only: a still pair of rollers until the diagnosis, then
         # an uneven, accelerating intake. Finish at the unmodified travel phase.
@@ -2907,6 +2921,8 @@ func _service_performance(t:float)->void:
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
     t=S.remap(t)
+    split_joints().hold=true
+    split_joints().restore()
     keeper_hand.restore()
     film_from=route
     var movement:=B.pairing(t)
@@ -3114,8 +3130,8 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         var pace:=Beats.performance_time(t)
         _lab_scene_onset(t,pace)
         _sprint_lab(t)
-        _lab_jump_kick(t)
         if ONSET<pace and pace<EXIT_END:lab_sole_pose=true
+        if EscapeRun.carry(self,S.remap(t,true)):lab_sole_pose=true
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if route==null and tool.visible and t<TAKE and t>=71.374:
@@ -3193,15 +3209,10 @@ func _seat_work_helmet(t:float)->void:
 # SKETCH ONLY. The mark freezes forward root motion; limbs are composed first.
 # Right and left use one alternating locked-root cycle in a side-screen dailies.
 # Key time domain is not playback rate. Godot set units and metres are 1:1.
-const LAB_DURATION:=.620
-const LAB_VIEW_START:=132.651
 const LAB_WAIST_MARK:=Vector3(-.015,0.,17.280)
 const DRIVE_CONTACT:=132.925
 const ONSET:=132.465
 const EXIT_END:=133.425
-# The -4.5027 m/s displacement cancels the measured +4.5027 m/s
-# from the actual sole in the locked-root animation. Only after release.
-const MATCHED_PACE:=4.502688172
 
 func _lab_arm(right:bool, shoulder_pitch:float, flex:float, release:float)->void:
     var s:float=1. if right else -1.
@@ -3225,50 +3236,10 @@ func _lab_ankle(chain:Array, x:float, z:float, peak:Vector3)->void:
     rig._fit_hinge_ankle_goal(chain,goal,Quaternion.IDENTITY,Quaternion(Vector3.RIGHT,-1.))
     foot.global_basis=goal.basis
 
-func _lab_stride(phase:float)->Vector3:
-    # Ankle travel, boot elevation, roll. Stance has a deliberate linear speed.
-    if phase<=.24:return Vector3(lerpf(-.355,.315,phase/.24),.201,0.)
-    return _exit_path(phase,[
-        Vector4(.24,.315,.201,0.),Vector4(.305,.486,.238,-.43),
-        Vector4(.365,.606,.426,-.59),Vector4(.425,.642,.638,-.68),
-        Vector4(.49,.529,.742,-.55),Vector4(.59,.260,.656,-.34),
-        Vector4(.68,-.128,.554,-.07),Vector4(.76,-.398,.454,.11),
-        Vector4(.84,-.481,.336,.12),Vector4(.92,-.448,.254,.06),
-        Vector4(1.,-.355,.201,0.)
-    ])
-
 func _sprint_lab(t:float)->void:
     var s:=Beats.performance_time(t)
-    if ONSET<s and s<DRIVE_CONTACT:
-        _sprint_takeoff(s)
-        return
-    if s<DRIVE_CONTACT or s>EXIT_END:return
-    var phase:=fposmod((s-DRIVE_CONTACT+.000002)/LAB_DURATION,1.)
-    var step:=fposmod(phase*2.,1.)
-    var hips:Node3D=bones.Waist
-    var torso:Node3D=bones.Torso
-    var chest:Node3D=bones.Chest
-    var head:Node3D=bones.Head
-    var bounce:=_exit_path(step,[Vector4(0.,.841,0.,0.),Vector4(.19,.786,0.,0.),Vector4(.42,.823,0.,0.),Vector4(.66,.911,0.,0.),Vector4(.81,.904,0.,0.),Vector4(1.,.841,0.,0.)]).x
-    var delta:=sin((phase-.06)*TAU)
-    var bend:=deg_to_rad(43.+4.5*sin((step+.19)*TAU))
-    var origin:=LAB_WAIST_MARK+Vector3(delta*.019,bounce,-(s-DRIVE_CONTACT)*MATCHED_PACE)
-    player.global_position.z+=origin.z-hips.global_position.z
-    hips.global_position=origin
-    hips.global_basis=Basis(Vector3.UP,-delta*.17)*Basis(Vector3.RIGHT,-bend*.47)
-    torso.global_basis=Basis(Vector3.UP,delta*.17)*Basis(Vector3.RIGHT,-bend)
-    chest.global_basis=Basis(Vector3.UP,delta*.26)*Basis(Vector3.RIGHT,-bend*1.02)
-    head.global_basis=Basis(Vector3.UP,-.02)*Basis(Vector3.RIGHT,-.12)
-    for chain:Array in rig.get("_leg_hinge_constraints"):
-        if bool(chain[6]):continue
-        var right:bool=chain[5].name==&"Foot_R"
-        var u:=fposmod(phase+(0. if right else .5),1.)
-        _lab_ankle(chain,LAB_WAIST_MARK.x+(.192 if right else -.192),origin.z,_lab_stride(u))
-    var arm_phase:=_exit_path(phase,[Vector4(0.,1.18,0.,0.),Vector4(.11,.91,0.,0.),Vector4(.25,.39,0.,0.),Vector4(.38,-.31,0.,0.),Vector4(.5,-.40,0.,0.),Vector4(.58,-.36,0.,0.),Vector4(.71,.18,0.,0.),Vector4(.84,.86,0.,0.),Vector4(1.,1.18,0.,0.)]).x
-    var op_phase:=fposmod(phase+.5,1.)
-    var other:=_exit_path(op_phase,[Vector4(0.,1.18,0.,0.),Vector4(.11,.91,0.,0.),Vector4(.25,.39,0.,0.),Vector4(.38,-.31,0.,0.),Vector4(.5,-.40,0.,0.),Vector4(.58,-.36,0.,0.),Vector4(.71,.18,0.,0.),Vector4(.84,.86,0.,0.),Vector4(1.,1.18,0.,0.)]).x
-    _lab_arm(true,arm_phase,1.09+.51*maxf(0.,arm_phase),.17)
-    _lab_arm(false,other,1.09+.51*maxf(0.,other),.17)
+    if ONSET<s and s<DRIVE_CONTACT:_sprint_takeoff(s)
+    RescueRun.away(self,s)
 
 
 func _sprint_takeoff(sec:float)->void:
@@ -3347,18 +3318,8 @@ func _sprint_takeoff(sec:float)->void:
 # Film staging applied as one rig-relative transform per continuous shot.
 # Approaching the newly measured stride never drags a ground contact.
 const LAB_IRON_MARK_SHIFT:=-1.79
-const LAB_RUN_ON:=134.940
-const LAB_ACCEL_TIME:=.200
-const LAB_RUN_Z:=12.699
-const LAB_ENTRY_RATE:=2.18
-const LAB_CONTACT_PHASE:=.133
-# At nominal ignition, the new uninterrupted run is already this far on.
-const LAB_OLD_RESTART:=137.83
-const LAB_OLD_RESTART_Z:=11.50
-const LAB_NEW_RESTART_Z:=LAB_RUN_Z-LAB_ACCEL_TIME*(LAB_ENTRY_RATE+MATCHED_PACE)*.5-(LAB_OLD_RESTART-LAB_RUN_ON-LAB_ACCEL_TIME)*MATCHED_PACE
-const LAB_CRANE_EXTEND:=-5.46+(LAB_NEW_RESTART_Z-LAB_OLD_RESTART_Z)
-const LAB_LAST_CLEAN_STRIKE:=140.37
-const LAB_JUMP_MATCH:=140.577
+# The hoist waits nearer while the profile shot cannot see past it.
+const LAB_CRANE_EXTEND:=-17.04
 var lab_camera_delta:float=0.
 var lab_crane_delta:float=0.
 var lab_sole_pose:bool=false
@@ -3371,130 +3332,25 @@ func _lab_scene_onset(t:float,s:float)->void:
     # from the retimed actor clock by up to 2.66 s. Move the full crane
     # group only on the reverse angle into the container, never during 09A.
     if t<S.remap(S.RESCUE_DECIDE):return
-    var crane_mark:=lab_boost_crane_offset() if t>=S.BOOST_RUN_CUT else LAB_CRANE_EXTEND
-    lab_crane_delta=crane_mark
+    var run_on:=RescueRun.offset()+LAB_IRON_MARK_SHIFT
+    lab_crane_delta=run_on if t>=S.BOOST_RUN_CUT else LAB_CRANE_EXTEND
     # Retain the original prop draw and its grip-space contact throughout
     # the pick. In 10CR only the position on the unchanged physical floor changes.
     if s<133.421:return
-    # The original grasp and the step under the load complete together.
-    # The next already-planted right foot drives out; no stop for the starter.
-    if LAB_RUN_ON<=s and s<LAB_JUMP_MATCH:
-        _lab_armed_run(s)
+    if RescueRun.running(s):
+        # The original grasp and the step under the load complete together.
+        # The next already-planted right foot drives out; no stop for the starter.
+        lab_camera_delta=RescueRun.charge(self,s,LAB_IRON_MARK_SHIFT)
+        if t<GIRDER_DRIVE_IN:lab_camera_delta=LAB_IRON_MARK_SHIFT
+        _lab_side_brace(s)
+        lab_sole_pose=true
         return
-    var mark:=LAB_IRON_MARK_SHIFT if s<LAB_RUN_ON else lab_boost_crane_offset()
+    var mark:=LAB_IRON_MARK_SHIFT if s<RescueRun.ON else run_on
     player.global_position.z+=mark
     lab_camera_delta=mark
 
-static func _lab_armed_forward(s:float)->float:
-    var dt:=maxf(0.,s-LAB_RUN_ON)
-    var a:=minf(dt,LAB_ACCEL_TIME)
-    return LAB_ENTRY_RATE*a+(MATCHED_PACE-LAB_ENTRY_RATE)*a*a/(2.*LAB_ACCEL_TIME)+maxf(0.,dt-LAB_ACCEL_TIME)*MATCHED_PACE+lab_boost_gain(s)
-
-const LAB_BOOST_RATE:=6.90
-const LAB_BOOST_RAMP:=.34
-
 static func lab_boost_burn(s:float)->float:
     return s-Beats.performance_time(S.BOOST_LIGHT)
-
-static func lab_boost_gain(s:float)->float:
-    # Integrated ease of genuine speed. The sole phase and world rail use the
-    # same arc length; no frame advance, filtering, or simulated scrolling.
-    var burn:=maxf(0.,lab_boost_burn(s))
-    var u:=clampf(burn/LAB_BOOST_RAMP,0.,1.)
-    return (LAB_BOOST_RATE-MATCHED_PACE)*(LAB_BOOST_RAMP*(u*u*u-.5*u*u*u*u)+maxf(0.,burn-LAB_BOOST_RAMP))
-
-static func lab_boost_crane_offset()->float:
-    # Match the cumulative extra distance right at the original jump join.
-    return LAB_CRANE_EXTEND-lab_boost_gain(LAB_JUMP_MATCH)
-
-static func lab_armed_visual_z(s:float)->float:
-    return LAB_RUN_Z-_lab_armed_forward(s)
-
-func _lab_boost_stride(u:float)->Vector3:
-    if u<=.24:return _lab_stride(u)
-    # Same planted portion; push farther behind right at toe-off, recover
-    # under the hip before reaching next contact, not both knees folded.
-    return _exit_path(u,[
-        Vector4(.24,.315,.201,0.),Vector4(.292,.535,.223,-.52),
-        Vector4(.347,.659,.302,-.71),Vector4(.407,.701,.523,-.72),
-        Vector4(.476,.608,.710,-.64),Vector4(.557,.336,.723,-.41),
-        Vector4(.626,.031,.657,-.21),Vector4(.712,-.290,.505,.025),
-        Vector4(.798,-.475,.385,.137),Vector4(.887,-.461,.289,.082),
-        Vector4(.950,-.402,.235,.043),Vector4(1.,-.355,.201,0.)
-    ])
-
-func _lab_armed_run(s:float)->void:
-    var hips:Node3D=bones.Waist
-    var trunk:Node3D=bones.Torso
-    var chest:Node3D=bones.Chest
-    var head:Node3D=bones.Head
-    var old:=hips.global_position
-    var progress:=_lab_armed_forward(s)
-    var turn:=LAB_CONTACT_PHASE+progress/(LAB_DURATION*MATCHED_PACE)
-    var phase:=fposmod(turn,1.)
-    var step:=fposmod(phase*2.,1.)
-    var b:=_exit_path(step,[Vector4(0.,.841,0.,0.),Vector4(.19,.786,0.,0.),Vector4(.42,.823,0.,0.),Vector4(.66,.911,0.,0.),Vector4(.81,.904,0.,0.),Vector4(1.,.841,0.,0.)]).x
-    var body_z:=LAB_RUN_Z-progress
-    var weight:=S.edge(s,LAB_RUN_ON,LAB_RUN_ON+.113)*(1.-S.edge(s,LAB_LAST_CLEAN_STRIKE,LAB_JUMP_MATCH))
-    # Distinct rail transform follows the world travel, not screen space.
-    # A short same-world blend occurs only at the known takeoff mark.
-    body_z=lerpf(body_z,old.z+lab_boost_crane_offset(),S.edge(s,LAB_LAST_CLEAN_STRIKE,LAB_JUMP_MATCH))
-    var shift:=body_z-old.z
-    player.global_position.z+=shift
-    lab_camera_delta=shift
-    # Preserve the established iron direction through all original axial
-    # beats. Only the free arm gets sprint pump; maintain two distinct jobs.
-    var hand:Node3D=bones.Hand_R
-    var arm:Node3D=bones.UpperArm_R
-    var fore:Node3D=bones.Forearm_R
-    var ra:=arm.global_basis
-    var rf:=fore.global_basis
-    var rw:=hand.global_basis
-    var hr:=head.global_basis
-    var burn:=lab_boost_burn(s)
-    var shove:=S.edge(burn,.012,.265)
-    var kick:=S.edge(burn,.035,.328)
-    var motion:=sin((phase-.06)*TAU)
-    b=lerpf(b,.822+(b-.845)*.80,shove)
-    var bend:=deg_to_rad(43.+4.5*sin((step+.19)*TAU)+13.5*shove)
-    hips.global_position.y=lerpf(hips.global_position.y,b,weight)
-    hips.global_basis=hips.global_basis.orthonormalized().slerp(Basis(Vector3.UP,-motion*.17)*Basis(Vector3.RIGHT,-bend*lerpf(.47,.59,shove)),weight)
-    trunk.global_basis=trunk.global_basis.orthonormalized().slerp(Basis(Vector3.UP,motion*.16)*Basis(Vector3.RIGHT,-bend),weight)
-    chest.global_basis=chest.global_basis.orthonormalized().slerp(Basis(Vector3.UP,motion*.20)*Basis(Vector3.RIGHT,-bend),weight)
-    head.global_basis=Basis(Vector3.RIGHT,-deg_to_rad(5.5)*shove*weight)*hr
-    arm.global_basis=ra
-    fore.global_basis=rf
-    hand.global_basis=rw
-    for chain:Array in rig.get("_leg_hinge_constraints"):
-        if bool(chain[6]):continue
-        var right:bool=chain[5].name==&"Foot_R"
-        var turn_foot:=turn+(0. if right else .5)
-        var u:=fposmod(turn_foot,1.)
-        var boot:Node3D=chain[5]
-        var v:=_lab_stride(u).lerp(_lab_boost_stride(u),kick)
-        var lane_in:=.193 if right else -.231
-        var lane_run:=-.188 if right else -.519
-        var support:=floorf(turn_foot)
-        var x_prev:=lerpf(lane_in,lane_run,clampf(support/4.,0.,1.))
-        var x_next:=lerpf(lane_in,lane_run,clampf((support+1.)/4.,0.,1.))
-        var x:=lerpf(x_prev,x_next,S.edge(u,.25,.90))
-        _lab_ankle(chain,lerpf(boot.global_position.x,x,weight),0.,Vector3(lerpf(boot.global_position.z,body_z+v.x,weight),lerpf(boot.global_position.y,v.y,weight),lerpf(boot.global_basis.get_euler().x,v.z,weight)))
-    var larm:=_exit_path(fposmod(phase+.5,1.),[Vector4(0.,1.18,0.,0.),Vector4(.11,.91,0.,0.),Vector4(.25,.39,0.,0.),Vector4(.38,-.31,0.,0.),Vector4(.5,-.40,0.,0.),Vector4(.58,-.36,0.,0.),Vector4(.71,.18,0.,0.),Vector4(.84,.86,0.,0.),Vector4(1.,1.18,0.,0.)]).x
-    var u:Node3D=bones.UpperArm_L
-    var e:Node3D=bones.Forearm_L
-    var wr:Node3D=bones.Hand_L
-    var a:=u.global_basis
-    var c:=e.global_basis
-    var d:=wr.global_basis
-    _lab_arm(false,larm,1.09+.51*maxf(0.,larm),.17)
-    var at:=u.global_basis
-    var ct:=e.global_basis
-    var dt:=wr.global_basis
-    u.global_basis=a.orthonormalized().slerp(at,weight)
-    e.global_basis=c.orthonormalized().slerp(ct,weight)
-    wr.global_basis=d.orthonormalized().slerp(dt,weight)
-    _lab_side_brace(s)
-    lab_sole_pose=true
 
 # Preserve the loaded shoulder/elbow/wrist and the opposite braced elbow
 # as an authored chest-relative pose. The grasped girder remains a child
@@ -3523,77 +3379,3 @@ func _lab_side_brace(s:float)->void:
         var aim:=shoulder_frame*Basis(LAB_BRACED_MARQUE[limb])
         part.global_basis=before.slerp(aim,settle)
 
-
-# One loaded step and release. These offsets act on the real skeleton only
-# after the last running stride. No source-clock change is made; the iron
-# remains attached and we return to the untouched aerial ArcFlight.
-const LAB_LAUNCH_BEGIN:=75.850
-const LAB_LAUNCH_JOIN:=76.315
-const LAB_LAUNCH_DECK_TOE:=Vector3(-.506,.066,-19.180)
-const LAB_LAUNCH_TOE_SAMPLE:=Vector3(0.,-.143,-.292)
-
-func _lab_jump_kick(t:float)->void:
-    if t<=LAB_LAUNCH_BEGIN or t>=LAB_LAUNCH_JOIN:return
-    var waist:Node3D=bones.Waist
-    var left:Node3D=bones.Foot_L
-    var right:Node3D=bones.Foot_R
-    var l0:=left.global_transform
-    var r0:=right.global_transform
-    var brace:=_exit_path(t,[
-        Vector4(75.826,0.,0.,0.),Vector4(75.850,0.,0.,0.),
-        Vector4(75.904,-.055,-.018,0.),Vector4(75.953,-.095,-.036,0.),
-        Vector4(75.992,-.105,-.054,.025),Vector4(76.022,-.091,-.072,.08),
-        Vector4(76.056,-.042,-.092,.24),Vector4(76.087,.028,-.111,.49),
-        Vector4(76.119,.103,-.133,.79),Vector4(76.156,.166,-.167,1.),
-        Vector4(76.190,.153,-.179,.85),Vector4(76.232,.092,-.141,.50),
-        Vector4(76.280,.017,-.049,.15),Vector4(76.315,0.,0.,0.),
-        Vector4(76.330,0.,0.,0.)
-    ])
-    # Check centre of mass passes over the planted forefoot before release.
-    brace*=1.-S.edge(t,76.281,LAB_LAUNCH_JOIN)
-    var crouch:=Vector3(0.,brace.x,brace.y)
-    waist.global_position+=crouch
-    var toe_pin:=S.edge(t,75.850,75.896)*(1.-S.edge(t,76.109,76.164))
-    var kick:=maxf(0.,brace.z)
-    var toe_roll:=S.hold(t,76.020,76.094,76.116,76.204)
-    var l_rot:=Basis(Vector3.RIGHT,-.12*toe_roll)*l0.basis.orthonormalized()
-    var natural_toe:=l0*LAB_LAUNCH_TOE_SAMPLE+Vector3(0.,brace.x*.92,brace.y*.64+.055*kick)
-    var set_toe:=natural_toe.lerp(LAB_LAUNCH_DECK_TOE,toe_pin)
-    var l_pos:=set_toe-l_rot*LAB_LAUNCH_TOE_SAMPLE
-    # Opposite knee and raised boot drive through while the back toe clears.
-    var r_pos:=r0.origin+Vector3(0.,brace.x*.73+.104*kick,brace.y*.76-.148*kick)
-    var r_rot:=Basis(Vector3.RIGHT,.067*kick)*r0.basis.orthonormalized()
-    for chain:Array in rig.get("_leg_hinge_constraints"):
-        if bool(chain[6]):continue
-        var item:Node3D=chain[5]
-        var thigh:Node3D=chain[0]
-        var shin:Node3D=chain[1]
-        var thigh0:=thigh.global_basis.orthonormalized()
-        var shin0:=shin.global_basis.orthonormalized()
-        var foot0:=item.global_basis.orthonormalized()
-        var q1:Quaternion=(chain[2] as Quaternion).inverse()*thigh.quaternion
-        var q2:Quaternion=(chain[3] as Quaternion).inverse()*shin.quaternion
-        var goal:=Transform3D(l_rot,l_pos) if item==left else Transform3D(r_rot,r_pos)
-        rig._fit_hinge_ankle_goal(chain,goal,q1,q2)
-        item.global_basis=goal.basis
-        # Toe calibration uses the actual boot mesh's current bottom rather
-        # than an invisible ankle joint. Leave the other foot in the air.
-        if item==left and toe_pin>.92:
-            var low:Dictionary=rig.equipment_handler.get_active_foot_heights()
-            if low.has("L"):
-                var lift:=float(low.L)+rig.global_position.y
-                var adjust:=clampf(S.FLOOR+.002-lift,-.031,.045)
-                if absf(adjust)>.0009:
-                    goal.origin.y+=adjust*S.edge(toe_pin,.92,1.)
-                    rig._fit_hinge_ankle_goal(chain,goal,q1,q2)
-                    item.global_basis=goal.basis
-        # The last stored change happens completely after push-off. Fade
-        # the IK solve itself, not just the goal, so original knee twist
-        # is reached continuously rather than popping to authored keys.
-        var fit_thigh:=thigh.global_basis.orthonormalized()
-        var fit_shin:=shin.global_basis.orthonormalized()
-        var fit_foot:=item.global_basis.orthonormalized()
-        var mix:=S.edge(t,LAB_LAUNCH_BEGIN,75.892)*(1.-S.edge(t,76.235,LAB_LAUNCH_JOIN))
-        thigh.global_basis=thigh0.slerp(fit_thigh,mix)
-        shin.global_basis=shin0.slerp(fit_shin,mix)
-        item.global_basis=foot0.slerp(fit_foot,mix)

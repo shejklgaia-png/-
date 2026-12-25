@@ -108,17 +108,22 @@ static func follow_curve(a:Vector3,b:Vector3,va:Vector3,vb:Vector3,u:float,secon
     var u3:=u2*u
     return a*(2.*u3-3.*u2+1.)+b*(-2.*u3+3.*u2)+((u3-2.*u2+u)*va+(u3-u2)*vb)*seconds
 
-static var _pair_drive:Array[Vector3]=[]
+# Beside Sera at a run, half a length behind; she draws ahead before the
+# scrap. [display time, z, m/s]. The tread insert stays on its own mark.
+const PAIR_ROAD:=[[Beats.PAIR_FROM,-5.75,3.0],[Beats.PAIR_TO,-.40,2.75]]
 
 static func drive(d:float)->Vector3:
-    if d<=Beats.PAIR_FROM or d>=Beats.PAIR_TO:return original_drive(d)
-    if _pair_drive.is_empty():
-        _pair_drive=[original_drive(Beats.PAIR_FROM),original_drive(Beats.PAIR_TO),
-            original_drive_velocity(Beats.PAIR_FROM),original_drive_velocity(Beats.PAIR_TO)]
-    var span:=Beats.pair_clock()
-    var dt:=span.y-span.x-Beats.PAIR_TRIM
-    return follow_curve(_pair_drive[0],_pair_drive[1],_pair_drive[2],_pair_drive[3],
-        (Beats.pace_time(d)-span.x)/dt,dt)
+    if d<=Beats.PAIR_FROM or d>=EDGE:return original_drive(d)
+    var a:Array=PAIR_ROAD[0]
+    var b:Array=PAIR_ROAD[1]
+    if d>=Beats.PAIR_TO:
+        a=b
+        b=[EDGE,original_drive(EDGE).z,original_drive_velocity(EDGE).z]
+    var from:=Beats.pace_time(a[0])
+    var dt:=Beats.pace_time(b[0])-from
+    var road:=follow_curve(Vector3(0.,0.,a[1]),Vector3(0.,0.,b[1]),Vector3(0.,0.,a[2]),Vector3(0.,0.,b[2]),(Beats.pace_time(d)-from)/dt,dt)
+    road.x=original_drive(d).x
+    return road
 
 static func skid_heading(t:float)->float:
     if t<HIT:

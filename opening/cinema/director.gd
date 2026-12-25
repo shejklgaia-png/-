@@ -3,6 +3,7 @@
 ## Read-only seeks never transfer control. The owner keeps the stage and cast alive.
 extends Node3D
 const Acting=preload("res://opening/cinema/performance.gd")
+const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 
 # Visible only on a failed opening setup. Keep device errors local and
 # collect the first script failure before a follow-on null error obscures it.
@@ -502,6 +503,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     cast.sample(performance,after,_actual_outro,state,seconds)
     camera.global_transform=shot.transform
     camera.fov=shot.fov
+    camera.global_position.z+=cast.run_camera_delta
     if after:journey.pose(seconds,cast,camera,cut,_reunion if _actual_outro else null)
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
@@ -534,7 +536,13 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         # visible field by the same ratio on narrow and wide phones.
         var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
         camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
-    if state==null:Acting.play(cast,Beats.pace_time(seconds))
+    if state==null:Acting.play(cast,Beats.clip_time(seconds))
+    if state==null and not after:EscapeRun.pose(cast,seconds)
+    # Every pose above is a total joint angle. Fold it over the same two knee
+    # and elbow axes as the playable Sera, once, with nothing writing after it.
+    cast.split_joints().film_reach=1. if after else 1.-S.edge(seconds,S.END-.9,S.END)
+    cast.split_joints().present_film()
+    art.reseat_shin(seconds)
     _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
@@ -593,6 +601,8 @@ func release_for_battle() -> void:
     cast.partner.reset_physics_interpolation()
     if not bool(cast.player.get_meta("opening_combat_owner",false)):
         cast.player.visible=false
+    # From here the playable rig folds its own joints after every pose.
+    cast.split_joints().hold=false
     art.release_for_battle()
     weather.sample(S.END,false)
 

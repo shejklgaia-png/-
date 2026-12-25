@@ -14,6 +14,8 @@ const Edges = preload("res://scripts/sera_view_edges.gd")
 const ReclaimerSurface = preload("res://scripts/opening/reclaimer_surface.gd")
 const CrusherMotion = preload("res://scripts/opening/crusher_motion.gd")
 const Rescue = preload("res://opening/cinema/rescue.gd")
+const RescueRun = preload("res://opening/cinema/rescue_run.gd")
+const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 const Scrap = preload("res://scripts/opening/scrap_finish.gd")
 
 const HandIslands=preload("res://opening/cinema/d02_hand_islands.gd")
@@ -291,6 +293,9 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         return _setup_failure("セラの機体または基本モーションを読み込めません")
     setup_error = "セラの装備を取り付け中"
     var eq = rig.equipment_handler
+    # Rest poses and footprints below are read as single total joint angles.
+    eq.split_joints.hold=true
+    eq.split_joints.restore()
     var look: Dictionary = Rig.OPENING_LOOK.duplicate()
     if screening_prop:
         var pivot: Node3D = rig.get("sword_bone")
@@ -1770,6 +1775,14 @@ func _hand_fit(t:float,skel:Skeleton3D)->void:
 
 # Film-only R2 contact take. Keep the actual jaw pads on either side of
 # the grip or the folded seam, not the old single point inside the lower digit.
+# The film uses the game's own two-axis knees and elbow. Every pose below is
+# written as one total angle; the split is applied once, when it is final.
+func split_joints()->RefCounted:
+    return rig.equipment_handler.split_joints
+
+func shin_frame()->Transform3D:
+    return split_joints().film_shin("L")
+
 func retained_grip(t:float,iron:Transform3D,blank:Transform3D)->void:
     var skel:=partner.get_meta("sera_crate_rig") as Skeleton3D
     if t>=28.915:
@@ -2166,7 +2179,7 @@ func _crate(t: float, after: bool) -> void:
         ServiceHand.splice(self,skeleton,t)
     elif t>=24.9 and t<31.415:
         var weight:=S.hold(t,23.224,23.43,31.328,31.415)
-        var wanted:=Beats.jaw_path(t,(bones.LowerLeg_L as Node3D).global_transform)
+        var wanted:=Beats.jaw_path(t,shin_frame())
         var pivot:Vector3=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("ShoulderJointL")).origin
         var ray:=claw_world-pivot
         # Invert the servo pitch; keep the R2 hinge and track heights stock.
@@ -2210,7 +2223,8 @@ func _optic_take(clip:Animation,time:float)->void:
 func _machine(t: float) -> void:
     rescue.reset_crane()
     salvage.visible = (t >= 8. and t < 16.5) or t >= 42.
-    salvage.global_transform = Transform3D(Basis(Vector3.UP,PI*.5 if t < 16.5 else PI),B.salvage(t))
+    var press:=EscapeRun.press(S.remap(t,true))
+    salvage.global_transform = Transform3D(Basis(Vector3.UP,PI*.5 if t < 16.5 else PI),B.salvage(t)+Vector3(0.,0.,press))
     for name in joints: (joints[name] as Node3D).transform = reclaimer_base[name]
     if not salvage.visible: return
     var scanning := S.hold(t,47.97,48.79,52.7,53.8)
@@ -2240,7 +2254,7 @@ func _machine(t: float) -> void:
         # Separate shots: continue past the shelter until clear of the frame;
         # the return from -27 to -10 contributes exactly 17 m, never dt.
         var km:=(37.8*S.stride(t,8.12,16.5,.36) if t<16.5 else 20.)+8.*S.stride(t,41.22,52.45,.36)
-        if t>=52.45:km+=maxf(0.,B.salvage(t).z-B.ROOF_RUN_FAR)
+        if t>=52.45:km+=maxf(0.,B.salvage(t).z+press-B.ROOF_RUN_FAR)
         collector.sample(minf(t,S.END),km,shut/.73,lift/1.1)
         # This beat only: a still pair of rollers until the diagnosis, then
         # an uneven, accelerating intake. Finish at the unmodified travel phase.
@@ -2543,6 +2557,8 @@ func _service_performance(t:float)->void:
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
     t=S.remap(t)
+    split_joints().hold=true
+    split_joints().restore()
     keeper_hand.restore()
     film_from=route
     var movement:=B.pairing(t)
@@ -2738,6 +2754,12 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     # The final wrist already determines the separate rigid prop transform.
     if route==null and t>=33.639 and t<=33.796:
         _play_keys(WELD_TO_RISE,t-33.639,1.)
+    run_camera_delta=0.
+    run_yard_delta=0.
+    on_the_run=false
+    if route==null and not after:
+        _rescue_run(t)
+        if EscapeRun.carry(self,S.remap(t,true)):on_the_run=true
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if is_instance_valid(repair):
@@ -2752,6 +2774,32 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     else:
         _machine(t)
         set_shutdown(false)
+    if run_yard_delta!=0.:
+        partner.global_position.z+=run_yard_delta
+        salvage.global_position.z+=run_yard_delta
+
+# 10C-10D. She covers the ground of a real sprint, so the hoist and the camera
+# stand that much farther down the yard until the cut into the slow flight.
+var run_camera_delta:=0.
+var run_yard_delta:=0.
+var on_the_run:=false
+
+func _rescue_run(t:float)->void:
+    if t<71.374 or t>=S.RESCUE_FLOAT_CUT:return
+    var s:=Beats.performance_time(t)
+    if s<RescueRun.EXIT_END:
+        RescueRun.exit(self,s)
+        on_the_run=true
+        return
+    if t>=72.289:run_yard_delta=RescueRun.offset()
+    if RescueRun.running(s):
+        # 10CR is a locked frame; the follow begins on the next cut.
+        var by:=RescueRun.charge(self,s)
+        if t>=72.289:run_camera_delta=by
+        on_the_run=true
+    elif s>=RescueRun.JOIN:
+        player.global_position.z+=run_yard_delta
+        run_camera_delta=run_yard_delta
 
 # D02 bends toward the right hip before extending the elbow. This solved
 # pose puts the actual nozzle on the floor before release, with both

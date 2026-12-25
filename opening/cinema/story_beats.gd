@@ -531,9 +531,21 @@ static func home_take_time(t:float)->float:
 # Existing actor clips use their original projection seconds. Only the
 # screening clock has the extended door hold. Absolute and cut-preview
 # seeking use the same inverse. The retreat and the amber flare keep pace.
+# She lowers her head on the door, takes one breath and goes.
 const DOOR_SETTLE:=71.247
 const DOOR_PRESS:=71.265
-const DECISION_TIME:=3.0
+const DECISION_TIME:=.35
+# The recorded takes were keyed with a three-second hold at the door.
+const TAKE_DECISION:=3.0
+
+# The clock of those takes. The bow and the look back up run at recorded
+# speed; only the motionless middle of the hold is passed over.
+static func clip_time(authored:float)->float:
+    var now:=pace_time(authored)
+    if authored<=DOOR_SETTLE:return now
+    var since:=now-pace_time(DOOR_SETTLE)
+    var hold:=pace_time(DOOR_PRESS)-pace_time(DOOR_SETTLE)
+    return now+(TAKE_DECISION-DECISION_TIME)*clampf(inverse_lerp(.55,hold-.08,since),0.,1.)
 
 static func pace_time(authored:float)->float:
     var take:=performance_time(authored)

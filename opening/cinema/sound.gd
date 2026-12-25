@@ -54,12 +54,13 @@ const R01_CONTACTS := [
 ]
 const BeatTime=preload("res://opening/cinema/story_beats.gd")
 const B=preload("res://opening/cinema/blocking.gd")
-const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
+const RescueRun=preload("res://opening/cinema/rescue_run.gd")
+const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 const S=preload("res://opening/cinema/score.gd")
 var screen_cues:=[]
 var footfalls:=[]
 
-static func step_cues()->Array:
+static func step_cues(side_view:=false)->Array:
     var result:=[]
     for row:Array in B.PATHS:
         if float(row[0])==63.95:continue # replaced by the real entry foot pins
@@ -74,13 +75,13 @@ static func step_cues()->Array:
                 distance=(.5+.5*n-.5*float(row[6]))*period
             var time:=B.at_distance(row,distance,.36)
             if row[0]==54. and time>=63.95:continue
-            if STRIDE.START<=time and time<=STRIDE.FINISH:continue
+            if RescueRun.counted(time):continue
             var power:=smoothstep(.1,.225,float(row[4]))
             var pitch:=.875 if right else 1.
             if not right and time<29.5:pitch=.79
             result.append([S.remap(time,true),"step",pitch,lerpf(-14.,-9.5,power)])
-    for touch:Array in STRIDE.STEPS:
-        result.append([touch[0],"step",.90 if touch[3]=="R" else .96,-11.5])
+    for touch:Array in RescueRun.touchdowns(side_view):
+        result.append([touch[0],"step",.90 if touch[1] else .96,-11.])
     # Fixed cinematic foot placements, shared by editor and after-battle replay.
     for contact:Array in ReunionRun.FOOTFALLS:
         result.append([contact[0],"step",contact[1],contact[2],contact[3]])
@@ -95,12 +96,10 @@ static func step_cues()->Array:
     # Shared with the planted left turn and the following native run pins.
     var turn_contact:=BeatTime.pace_source(BeatTime.pace_time(B.ESCAPE_CUE)+B.TURN_LEFT_SEAT)
     result.append([turn_contact,"step",.952,-21.,"walk"])
-    var first_flight_foot:=roundi(B.first_escape_contact()/(B.CYCLE*.5))
-    var turn_shot:=S.shot_index(B.ESCAPE_CUE)
-    for j in range(first_flight_foot,4):
-        var time:=B.flee_display(B.CYCLE*.5*j)
-        var cue:=[time,"step",.91 if j%2!=0 else 1.03,-17. if time>=59.84 and time<61.29 else -11.]
-        if S.shot_index(time)==turn_shot:cue.append("run")
+    for touch:Array in EscapeRun.touchdowns():
+        var time:float=touch[0]
+        var cue:=[time,"step",.91 if touch[1] else 1.03,-17. if time>=59.84 and time<61.29 else -11.]
+        if touch[2]:cue.append("run")
         result.append(cue)
     for side in [B.ENTRY_L,B.ENTRY_R]:
         var i:=0
@@ -198,10 +197,10 @@ func _voice(id: String, seconds: float) -> AudioStreamWAV:
         clip.loop_end=frames
     return clip
 
-func setup(silent: bool=false) -> void:
+func setup(silent: bool=false,side_view:=false) -> void:
     muted=silent
     if muted: return
-    footfalls=step_cues()
+    footfalls=step_cues(side_view)
     screen_cues.clear()
     for cue in CUES:
         var anchor:float=cue[0]

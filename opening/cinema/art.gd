@@ -62,6 +62,8 @@ var bench=preload("res://opening/cinema/bench_service.gd").new()
 var sleeve_parts:Array[MeshInstance3D]=[]
 var flash_mark:Node3D
 var scar_shin:Node3D
+# Sera's left shin as the camera will see it, after the two knee axes.
+var shin_now:=Transform3D.IDENTITY
 var open_leads:Node3D
 var closed_leads:Node3D
 var fine_mount:Node3D
@@ -908,20 +910,19 @@ func _box_story(t:float,clock:float,cut:String)->void:
     case_hooks.global_transform=partner.global_transform.orthonormalized().translated_local(Beats.repack_slide(t))
     if repacked:
         case_hooks.global_transform=case_hooks.global_transform*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
+    shin_now=cast.shin_frame()
     scar_shin.visible=cast.player.visible
     if not scar_shin.visible:bench.jaws(self,false,0.)
     if scar_shin.visible:
-        var leg:Node3D=cast.bones.LowerLeg_L
-        scar_shin.global_transform=leg.global_transform*Transform3D(Basis.IDENTITY,Aperture.WOUND)
+        scar_shin.global_transform=shin_now*Transform3D(Basis.IDENTITY,Aperture.WOUND)
         open_leads.visible=t<25. or closed_leads.get_child_count()==0
         closed_leads.visible=not open_leads.visible
         if open_leads.visible:_splice(t)
         else:bench.jaws(self,false,0.)
     patch_amber.visible=t>=16.5
     if patch_amber.visible:
-        var shin:Node3D=cast.bones.LowerLeg_L
-        var spot:=shin.to_global(Aperture.WOUND)
-        var facing:=shin.global_basis.orthonormalized()
+        var spot:=shin_now*Aperture.WOUND
+        var facing:=shin_now.basis.orthonormalized()
         var stored:=shelf*Transform3D(Basis(Vector3.UP,PI-.09),Vector3(-.018,.423,.066))
         if t<Beats.GET_PLATE_A:
             patch_amber.global_transform=stored
@@ -945,6 +946,16 @@ func _box_story(t:float,clock:float,cut:String)->void:
 
     if 26.147<=t and t<28.:patch_amber.global_transform=Beats.trim_plate(t)
     _trim_state(t)
+
+# The later acting passes may still move the leg. Carry the parts fixed to
+# the shin with its final pose.
+func reseat_shin(t:float)->void:
+    var final:=(cast.bones.LowerLeg_L as Node3D).global_transform
+    var shift:=final*shin_now.affine_inverse()
+    if scar_shin.visible:scar_shin.global_transform=shift*scar_shin.global_transform
+    if patch_amber.visible and S.remap(t)>=Beats.SHIN_LOCK:
+        patch_amber.global_transform=shift*patch_amber.global_transform
+    shin_now=final
 
 # One oversized blank is sheared twice. The two pieces are
 # never duplicated: pinned stock -> dropped pieces -> R2's claw -> box.
@@ -1304,7 +1315,7 @@ func _weld(t:float)->void:
     var hand:Vector3=case_a.global_position if first else Beats.B_DOCK
     var axis:=Beats.kit_axis(t,first)
     if first and t>=Beats.GET_A and t<Beats.A_RELEASE:
-        hand=Beats.jaw_path(t,(cast.bones.LowerLeg_L as Node3D).global_transform)
+        hand=Beats.jaw_path(t,shin_now)
     var take:=Beats.box_take(t)
     var seconds:=Beats.box_seconds(t) if take else 0.
     var held:bool=(take and seconds>=Beats.BOX_GRIP and seconds<Beats.BOX_RELEASE) or (Beats.GET_A<=t and t<Beats.A_RELEASE) or (Beats.PANEL_TOOL_IN<=t and t<Beats.SET_DOWN)
@@ -1331,8 +1342,7 @@ func _weld(t:float)->void:
     weld_point=frame*Vector3(Beats.TOOL_LENGTH,0.,0.)
     var live:bool=(first and t>=Beats.A_WELD and t<Beats.A_END) or (panel and t>=Beats.PANEL_WELD and t<Beats.PANEL_END) or (second and t>=Beats.B_WELD and t<Beats.B_END)
     if live:
-        var shin:Node3D=cast.bones.LowerLeg_L
-        var target:Vector3=Beats.patch_a(t,shin.global_transform) if first else (BackService.point(t,cast.partner) if panel else TrackWork.tack_point(t,cast.partner))
+        var target:Vector3=Beats.patch_a(t,shin_now) if first else (BackService.point(t,cast.partner) if panel else TrackWork.tack_point(t,cast.partner))
         var gap:=BackService.NOSE_CLEAR if panel else TrackWork.NOSE_CLEAR
         var projected:=weld_point if first else weld_point+frame.basis.x*gap
         welding=projected.distance_to(target)<(.004 if first else .0018)
@@ -1351,7 +1361,7 @@ func _weld(t:float)->void:
             arc_pin.visible=true
             arc_pin.global_position=weld_point
             arc_pin.scale=Vector3.ONE*(.019+.024*flash)
-    _work_fx(t,(cast.bones.LowerLeg_L as Node3D).global_transform)
+    _work_fx(t,shin_now)
 
 # Only the light, heat and sparks are time-gated. B07 itself belongs to
 # the rig; sample its authored rim markers after the final chest pose.
@@ -1638,7 +1648,7 @@ func sample(t: float,after: bool) -> void:
     # in; its old actor-clock gate showed it partway through the same shot.
     wreck.visible=(t>=54. or cut=="07D") and t<62.5
     rail.visible=false
-    var kit_clock:=Beats.pace_time(display)
+    var kit_clock:=Beats.clip_time(display)
     _box_story(t,kit_clock,cut)
     # Seven real skinned links, never a second dummy track or painted front hub.
     dropped.visible=false
@@ -1682,6 +1692,10 @@ func sample(t: float,after: bool) -> void:
         shadows[i].visible=actor.visible and (i!=1 or film_weight>.001)
         shadows[i].scale=(MARK_OUT[i] as Vector3).lerp(MARK_IN[i],film_weight)
         shadows[i].global_position=Vector3(actor.global_position.x,lerpf(-.026,S.FLOOR+.008,film_weight),actor.global_position.z)
+        if i==0 and cast.on_the_run:
+            var hips:Vector3=(cast.bones.Waist as Node3D).global_position
+            shadows[i].global_position.x=hips.x
+            shadows[i].global_position.z=hips.z
     rig_shade.visible=t>42. and t<47.79
     rig_shade.global_position=Vector3(-.35,S.FLOOR+.009,-17.+S.edge(t,42.,45.62)*6.3)
     _light(t,film_weight)

@@ -453,13 +453,32 @@ func source(node: Node3D) -> Transform3D:
     return _source.get(node, node.transform)
 
 
+## 映画の画。本編と同じ2軸で曲げ、戸・鉄骨・箱に触れた手の位置だけは動かさない。
+var on_film := false
+## 1で手の位置を保つ。戦闘へ渡る直前だけ0へ下げ、本編のひじの置き方に合わせる。
+var film_reach := 1.0
+func present_film() -> void:
+    # 上映中は hold のまま。途中で装備側が apply() を呼んでも、計算中の骨を触らせない。
+    on_film = true
+    hold = false
+    apply()
+    hold = true
+    on_film = false
+
+
+## 配分後のすねの置き場所。すねに付く小道具（補修板、傷口、工具の当て先）が読む。
+## 姿勢の計算はまだ続くので、骨は配分前へ戻しておく。
+func film_shin(side: String) -> Transform3D:
+    present_film()
+    var frame := (_nodes["LowerLeg_" + side] as Node3D).global_transform
+    restore()
+    return frame
+
+
 func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
     restore()
-    # 仕上げ済みの上映は、確定した画をそのまま再生する。
-    if bool(rig.get_meta("sera_screening_only", false)):
-        return
     var torso := String(equipment.call("current_for", "torso"))
     if PROFILES.has(torso) and PROFILES[torso].has("abdomen"):
         _bend_abdomen(torso, PROFILES[torso]["abdomen"])
@@ -471,7 +490,7 @@ func apply() -> void:
         var set_id := String(equipment.call("current_for", limb["slot"]))
         if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
             continue
-        var keep_end := kind == "knee" or HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r")))
+        var keep_end := kind == "knee" or on_film or HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r")))
         for side in ["L", "R"]:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:
@@ -792,6 +811,8 @@ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_
     var before := bone.transform * end.position
     var pose := distribute(bind, near, far, share, bend, parts[1])
     if keep_end:
+        if on_film and limb["link"] == "Elbow_":
+            before = (pose[1] * end.position).lerp(before, film_reach)
         var end_basis := root.basis.orthonormalized() * Basis(bone.quaternion) * Basis(end.quaternion)
         # 浅い曲げでは2軸のほうが遠く、深い曲げでは近くに届く。元と同じ距離になる
         # 総角度を、伸ばす側・曲げる側のうち必要な向きへ二分法で求める。
