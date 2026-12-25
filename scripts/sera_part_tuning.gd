@@ -24,6 +24,8 @@ extends RefCounted
 ##   / wrist 手首の曲げ / wrist_side 手首の横 / wrist_twist 手首のひねり / hand_x,y,z 手の位置(外・上・前) / flare ひじの張り出し / amp 振りの大きさ(%)
 ## 両手持ちの大剣と斧(weapon "GS"・"AXH"。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
 ##   / L_out,R_out ひじの張り出し。両手は柄から離れない。
+## 両手のクロー(weapon "CLAW" は10種とも、"CLA" などはその1種だけ。part は "*"): claw_up 爪先を上へ / claw_out 爪先を外へ / claw_roll ひねり(左右は L_ / R_)
+##   構えがクロー専用なので、どの腕でも同じ値を使い、剣や盾を持つ腕の値は足さない。爪先は床へ入れない。
 ## 胴: lean 前傾 / side 右への傾き / twist 右へのひねり / amp 体の動きの大きさ(%) / breath 息づかいで胸をそらす / shoulder_y,z 肩の高さ・前後
 ## 頭: nod 上へ向ける / turn 右へ向ける / tilt 右へかしげる / neck_y,z 首の高さ・前後
 const Data = preload("res://assets/sera_part_tuning_data.gd")
@@ -50,6 +52,8 @@ const CYCLES := ["idle", "run", "boost"]
 const LEG_PHASES := ["start", "stop", "turn"]
 ## 発進・停止・旋回の計算そのものが読む値。姿勢の側では使わない。
 const TIMED := ["time", "sink", "tilt", "lift", "reach"]
+const CLAW_KEYS := ["L_claw_up", "R_claw_up", "L_claw_out", "R_claw_out", "L_claw_roll", "R_claw_roll"]
+const CLAW_FLOOR := 0.04
 const TWO_HAND := ["hold", "grip_x", "grip_y", "grip_z", "blade_pitch", "blade_yaw", "blade_roll", "L_out", "R_out"]
 
 var rig: Node3D
@@ -136,27 +140,31 @@ static func is_strike(motion: String) -> bool:
 
 ## own: その動きだけに付けた件に限る。
 func total(slot: String, motion: String, own := false) -> Dictionary:
-    if slot == "arms" and bool(equipment.call("claw_equipped")):
-        return {} # 剣と盾を持つ腕のための値なので、クローには足さない
     var result := {}
     if muted or entries.is_empty() or equipment == null:
         return result
+    var claws := slot == "arms" and bool(equipment.call("claw_equipped"))
     var part := String(equipment.call("current_for", slot))
     for entry: Dictionary in entries:
-        if entry.get("slot") != slot or entry.get("part") != part:
+        if entry.get("slot") != slot or entry.get("part") not in ["*", part]:
             continue
         var scope := String(entry.get("motion", "*"))
         if scope != motion and (own or not (scope == "*" or scope == "carry" and motion in CARRY or scope == "strike" and is_strike(motion))):
             continue
         if scope == "*" and slot == "arms" and not _both_hands(motion):
             continue
-        if entry.get("weapon", "*") not in ["*", String(equipment.call("current_for", "weapon_r"))]:
+        if entry.get("weapon", "*") not in ["CLAW" if claws else "*", String(equipment.call("current_for", "weapon_r"))]:
             continue
         if entry.get("torso", "*") not in ["*", String(equipment.call("current_for", "torso"))]:
             continue
         var values: Dictionary = entry.get("v", {})
         for key in values:
             result[key] = float(result.get(key, 0.0)) + float(values[key])
+    if claws:
+        for key in result.keys():
+            if key not in CLAW_KEYS or float(result[key]) == 0.0:
+                result.erase(key)
+        return result
     if slot == "arms":
         return _arm_values(result)
     return result
@@ -300,7 +308,9 @@ func apply(delta: float) -> void:
         _present_head(face)
     var arms := _settle("arms", total("arms", motion), delta)
     if not arms.is_empty():
-        if HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):
+        if bool(equipment.call("claw_equipped")):
+            _present_claws(arms)
+        elif HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):
             _present_two_hands(arms)
         else:
             _present_arms(arms, motion)
@@ -488,6 +498,55 @@ func _present_arms(v: Dictionary, motion: String) -> void:
             for bone in [upper, hand]:
                 _keep(bone)
             _swivel(side, spread * -out)
+
+
+## クローの手首。甲の向きが構えごとに違うので、骨の軸ではなく、見た目の上下・左右で爪先の向きを変える。
+func _present_claws(v: Dictionary) -> void:
+    var claws: RefCounted = rig.get("claw_arms")
+    var floor_y: float = rig.get_parent_node_3d().global_position.y + rig.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + CLAW_FLOOR
+    for side: String in ["L", "R"]:
+        var out := -1.0 if side == "L" else 1.0
+        var up := deg_to_rad(float(v.get(side + "_claw_up", 0.0)))
+        var away := deg_to_rad(float(v.get(side + "_claw_out", 0.0)))
+        var roll := deg_to_rad(float(v.get(side + "_claw_roll", 0.0)))
+        if up == 0.0 and away == 0.0 and roll == 0.0:
+            continue
+        var hand: Node3D = _joints["Hand_" + side]
+        var seat := (_joints["Forearm_" + side] as Node3D).global_basis.orthonormalized()
+        var from := hand.quaternion
+        var basis := seat * Basis(from)
+        var point := (basis * Vector3(out, 0.0, 0.0)).normalized()
+        var level := point.cross(Vector3.UP)
+        var turn := Quaternion(Vector3.UP, -out * away)
+        # 真上や真下を向いている時は上下の軸が決まらない。その手前から弱めて、向きが跳ねないようにする。
+        if level.length() > 0.0001:
+            turn = turn * Quaternion(level.normalized(), up * smoothstep(0.0, 0.25, level.length()))
+        turn = turn * Quaternion(point, roll * out)
+        var goal := (seat.inverse() * Basis(turn) * basis).orthonormalized().get_rotation_quaternion()
+        _keep(hand)
+        if claws == null or _claw_low(claws, side) < floor_y:
+            hand.quaternion = goal
+            continue
+        hand.quaternion = goal
+        if _claw_low(claws, side) >= floor_y:
+            continue
+        var near := 0.0
+        var far := 1.0
+        for i in 7:
+            var middle := (near + far) * 0.5
+            hand.quaternion = from.slerp(goal, middle)
+            if _claw_low(claws, side) < floor_y:
+                far = middle
+            else:
+                near = middle
+        hand.quaternion = from.slerp(goal, near)
+
+
+func _claw_low(claws: RefCounted, side: String) -> float:
+    var low := INF
+    for point: Vector3 in claws.call("tip_lines", side):
+        low = minf(low, point.y)
+    return low
 
 
 ## 両手を柄に付けたまま、握る位置・剣の角度・ひじの張り出しを変える。
@@ -721,25 +780,41 @@ func _sole_y(chain: Array, goal: Transform3D) -> float:
     return result
 
 
-## 足裏の四隅を、足の骨から見た位置で一度だけ測る。
+## 足を前後・左右に傾けた時に床へ当たる点を、足の形から一度だけ拾う。足の骨から見た位置。
 func _sole_points(foot: Node3D) -> Array:
     var set_id := String(equipment.call("current_for", "legs"))
     var side := "L" if foot.name == &"Foot_L" else "R"
     if not _soles.has(set_id + side):
-        var low := float((equipment.call("get_active_flat_sole_offsets") as Dictionary).get(side, -0.1))
-        var box := AABB()
-        var found := false
+        var skin := PackedVector3Array()
         for piece: MeshInstance3D in ((equipment.get("foot_meshes") as Dictionary).get(set_id, {}) as Dictionary).get(side, []):
-            var part: AABB = foot.global_transform.affine_inverse() * piece.global_transform * piece.get_aabb()
-            box = box.merge(part) if found else part
-            found = true
-        if not found:
-            box = AABB(Vector3(-0.06, low, -0.16), Vector3(0.12, 0.16, 0.24))
-        var points := []
-        for x in [box.position.x * 0.8 + box.end.x * 0.2, box.position.x * 0.2 + box.end.x * 0.8]:
-            for z in [box.position.z * 0.9 + box.end.z * 0.1, box.position.z * 0.1 + box.end.z * 0.9]:
-                points.append(Vector3(x, low, z))
-        _soles[set_id + side] = points
+            if piece.mesh == null:
+                continue
+            var seat := piece.transform
+            var above := piece.get_parent_node_3d()
+            while above != null and above != foot:
+                # つま先の関節は、曲げる前の形で測る。
+                seat = (Transform3D(Basis.IDENTITY, above.position) if String(above.name).begins_with("SPLIT_") else above.transform) * seat
+                above = above.get_parent_node_3d()
+            for surface in piece.mesh.get_surface_count():
+                skin.append_array(seat * (piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+        if skin.is_empty():
+            var low := float((equipment.call("get_active_flat_sole_offsets") as Dictionary).get(side, -0.1))
+            for x in [-0.06, 0.06]:
+                for z in [-0.16, 0.08]:
+                    skin.append(Vector3(x, low, z))
+        var points := {}
+        for pitch in range(-75, 76, 5):
+            for roll in range(-20, 21, 10):
+                var down := Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Basis(Vector3.BACK, deg_to_rad(roll)) * Vector3.DOWN
+                var most := -INF
+                var tip := Vector3.ZERO
+                for point in skin:
+                    var depth := down.dot(point)
+                    if depth > most:
+                        most = depth
+                        tip = point
+                points[tip] = true
+        _soles[set_id + side] = points.keys()
     return _soles[set_id + side]
 
 
@@ -876,6 +951,11 @@ func readout() -> Dictionary:
         # 軸が2本あるひじ・ひざは骨の原点がずれるので、部品の長軸の向きどうしで測る。
         var along := upper.global_basis * Vector3(-1.0 if side == "L" else 1.0, 0.0, 0.0)
         result["elbow_" + side] = rad_to_deg(along.angle_to(fore.global_basis * hand.position))
+        # 腕の向きから見て、爪先が上へ何度ずれているか。
+        if bool(equipment.call("claw_equipped")):
+            var arm_line := (fore.global_basis * hand.position).normalized()
+            var claw_line := (hand.global_basis * Vector3(-1.0 if side == "L" else 1.0, 0.0, 0.0)).normalized()
+            result["claw_" + side] = rad_to_deg(asin(clampf(claw_line.y, -1.0, 1.0)) - asin(clampf(arm_line.y, -1.0, 1.0)))
     for chain: Array in rig.get("_leg_hinge_constraints"):
         if bool(chain[6]) or not is_instance_valid(chain[5]):
             continue
