@@ -40,7 +40,6 @@ static func build(b: Sculpt, kind: String, original: Mesh) -> bool:
             _wall(b, 1.0)
         "Vent": _pipes(b)
         "Truss": _truss(b, original)
-        "Beams": _beams(b)
         "Light": _light(b, original)
         "Bus": _banner(b, original)
         "Pad": _pad(b)
@@ -128,21 +127,21 @@ static func _floor(b: Sculpt) -> void:
     var square_a := Rect2(4, 1796, 244, 248)
     var square_b := Rect2(260, 1796, 246, 248)
     var tread := Rect2(1538, 818, 508, 168)
-    # Centre lane, entrance to exhibit, in the order of the original hall.
+    # Lettering of the name plate alone. It lies where no terminal covers it.
+    var name := Rect2(1108, 840, 344, 98)
+    # Centre lane, entrance to exhibit.
     var z: float = 10.60
-    for row: Array in [[1.98, service], [1.80, access], [0.62, tread], [1.66, Rect2(1028, 820, 504, 200)], [0.62, tread], [1.40, hatch], [1.98, service], [1.40, hatch]]:
+    for row: Array in [[1.98, service], [1.80, access], [0.62, tread], [1.66, hatch], [0.62, tread], [1.40, hatch], [1.78, square_b], [1.60, name]]:
         var span: float = row[0]
-        _plate(b, -1.50, 1.50, z - span, z, row[1], 0.172, 0.70)
+        _plate(b, -1.50, 1.50, z - span, z, tread if row[1] == name else row[1], 0.172, 0.70)
+        if row[1] == name:
+            b.quad(Vector3(-1.12, 0.176, z - 0.14), Vector3(1.12, 0.176, z - 0.14), Vector3(1.12, 0.176, z - span + 0.14), Vector3(-1.12, 0.176, z - span + 0.14), Vector3.UP, "iron_dk", 0.80)
+            b.image(Vector3(-1.0, 0.180, z - 0.20), Vector3(1.0, 0.180, z - 0.20), Vector3(1.0, 0.180, z - span + 0.20), Vector3(-1.0, 0.180, z - span + 0.20), name, Color(1.05, 1.05, 1.05, 0.0))
         if row[1] == hatch or row[1] == service:
             # Drain slots along both edges of the lane.
             for s in [-1.0, 1.0]:
                 b.quad(Vector3(s * 1.16 - 0.045, 0.176, z - 0.20), Vector3(s * 1.16 + 0.045, 0.176, z - 0.20), Vector3(s * 1.16 + 0.045, 0.176, z - span + 0.20), Vector3(s * 1.16 - 0.045, 0.176, z - span + 0.20), Vector3.UP, "iron_bk", 0.40)
         z -= span + 0.15
-    # Worn arrow marks before the exhibit.
-    for i in range(3):
-        for s in [-1.0, 1.0]:
-            var at: float = 0.55 - 0.46 * float(i)
-            b.quad(Vector3(0, 0.177, at - 0.20), Vector3(s * 0.46, 0.177, at), Vector3(s * 0.46, 0.177, at + 0.15), Vector3(0, 0.177, at - 0.05), Vector3.UP, "iron_bk", 0.55)
     # Behind the exhibit the plates are large and plain.
     var back: float = -7.25
     for i in range(6):
@@ -329,6 +328,7 @@ static func _pipes(b: Sculpt) -> void:
 # ---- ceiling ----------------------------------------------------------------
 static func _truss(b: Sculpt, original: Mesh) -> void:
     b.adopt(original, [0.92, 1.08], true, _over)
+    _beams(b)
     # The curved ribs end on wall brackets instead of hanging free.
     for z in [-16.70, -10.20]:
         for s in [-1.0, 1.0]:
@@ -337,7 +337,8 @@ static func _truss(b: Sculpt, original: Mesh) -> void:
 
 
 # Two H girders behind the lamp rows, and the heavy wall plates that carry
-# them. They close the gap between wall and ceiling.
+# them. They close the gap between wall and ceiling. Cast with the ribs, so
+# that no contour runs between them.
 static func _beams(b: Sculpt) -> void:
     for z in [-9.0, -21.2]:
         b.box(Vector3(0, 9.70, z), Vector3(19.8, 0.20, 0.80), "iron_lo", 0.0, 0.0, "", 0.9, 0.0, true)
@@ -357,7 +358,7 @@ static func _light(b: Sculpt, original: Mesh) -> void:
 
 
 static func _banner(b: Sculpt, original: Mesh) -> void:
-    b.adopt(original, [0.92, 1.0], true, _behind)
+    b.adopt(original, [0.92, 1.55], true, _behind)
     for x in [-7.9, 2.0]:
         b.box(Vector3(x, 8.2, -20.15), Vector3(0.42, 3.1, 0.30), "iron_lo", 0.0, 0.0, "", 0.86)
 
@@ -442,7 +443,8 @@ static func _stairs(b: Sculpt, original: Mesh) -> void:
 
 
 static func _memory(b: Sculpt, original: Mesh) -> void:
-    b.adopt(original, [0.70, 1.0], true, _behind)
+    # Without the rack that stood against the rear wall beside SERA's outline.
+    b.adopt(original, [0.70, 1.0], true, func(p: Vector3, n: Vector3) -> bool: return p.z < -21.0 or _behind(p, n))
 
 
 static func _archive(b: Sculpt, original: Mesh) -> void:

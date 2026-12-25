@@ -18,10 +18,9 @@ const REPLACE := {
     "Training/Housing": "Training", "Training/Stick": "TrainingStick", "Training/Fan": "Fan", "Training/Mast": "Mast", "Training/Tracker": "Tracker",
     "Archive/Housing": "Archive", "Kiosk/Housing": "Kiosk",
 }
-# Extra draws. Neighbouring beams stay apart: their contours are what makes the
-# ceiling read as a row of heavy frames.
-const ADD: Array = ["Beams"]
 const DROP: Array = ["Drain", "Guide"]
+# Drawn with the backdrop material. The LIGHT slider reaches it through Bulkhead.
+const BACKDROP: Array = ["Floor", "Bulkhead", "Wall", "Vent", "Truss"]
 
 
 func _initialize() -> void:
@@ -33,7 +32,7 @@ func _initialize() -> void:
     var plain := (fixed.get_node("Pad") as MeshInstance3D).material_override as ShaderMaterial
     var shell := ShaderMaterial.new()
     var code := Shader.new()
-    code.code = FileAccess.get_file_as_string("res://tools/nexus_room/room_floor.gdshader")
+    code.code = FileAccess.get_file_as_string("res://tools/nexus_room/room_backdrop.gdshader")
     shell.shader = code
     shell.set_shader_parameter("albedo_image", plain.get_shader_parameter("albedo_image"))
     shell.set_shader_parameter("brightness", 1.0)
@@ -41,20 +40,13 @@ func _initialize() -> void:
     for path: String in REPLACE:
         var node := room.get_node(path) as MeshInstance3D
         node.mesh = _cast(REPLACE[path], node.mesh)
-    var pattern := fixed.get_node("Truss") as MeshInstance3D
-    for kind: String in ADD:
-        var node := pattern.duplicate() as MeshInstance3D
-        node.name = kind
-        node.mesh = _cast(kind, null)
-        node.material_override = plain
-        fixed.add_child(node)
-        node.owner = room
     for kind: String in DROP:
         var old := fixed.get_node(kind)
         fixed.remove_child(old)
         old.free()
     _repaint_atlas(room, plain.get_shader_parameter("albedo_image"))
-    (fixed.get_node("Floor") as MeshInstance3D).material_override = shell
+    for kind: String in BACKDROP:
+        (fixed.get_node(kind) as MeshInstance3D).material_override = shell
     room.name = "NexusR7"
     for node in room.find_children("*", "MeshInstance3D", true, false):
         total += (node as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3
