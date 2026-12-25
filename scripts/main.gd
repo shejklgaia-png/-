@@ -4840,6 +4840,9 @@ func _physics_process(delta: float) -> void:
     # Ignore upward collision recovery during WR03 descent and planted hold.
     if _katana_second_active():
         player.position.y = before_slide_y
+    # 大きな敵に密着したまま斬ると、重なりの解消で体が床下へ押される。クローは床で止める
+    if _claw_equipped() and player.position.y < 0.0:
+        player.position.y = maxf(before_slide_y, 0.0)
     # Sample actual collision-resolved displacement, including curved steps.
     # Steps move by move_and_collide(), not by player.velocity.
     blur_velocity = PHYSICS_FRAME.displacement_velocity(
