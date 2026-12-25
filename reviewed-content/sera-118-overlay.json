@@ -1,0 +1,19 @@
+{
+  "base_pck_sha256": "0fef3c5221f253563a8538ed9e4fede16f554fd1051e7c7c3d3d2e14e23f2295",
+  "base_entries": 800,
+  "merged_entries": 800,
+  "changed": [
+    {
+      "path": "assets/sera_part_tuning_data.gd",
+      "before": "c7325ae5a1c350a4beba21d1444230d9c3deab4f65c455d7f964bf90a13dcec1",
+      "sha256": "728bd074be04824010c6b7d46b194fa892dc1d309d089bb6f32a7ee3715d7fa6"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gd",
+      "before": "158ca5b9937d520f5b6e5c20474b0b330bce84eac6f32b0a9e7d458dda045a8e",
+      "sha256": "303d3512b51c22da63335c0c3bef4bca45839b978eacdffba792a47fbec1ef0a"
+    }
+  ],
+  "removed": [],
+  "version": 118
+}
