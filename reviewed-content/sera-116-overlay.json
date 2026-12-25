@@ -1,0 +1,108 @@
+{
+  "base_pck_sha256": "08c3dd87be40004f2671604160e157b991b7af3f608d0c733084bf0e9dd898cb",
+  "base_entries": 787,
+  "merged_entries": 793,
+  "version": 116,
+  "changed": [
+    {
+      "path": "opening/cinema/art.gd",
+      "before": "17f9e005766245122488c8c37d89e6a8d8fbeb8770da6b7effee4af3a00d9627",
+      "sha256": "925180bc7946f07714ad0b3665b83c8a7e8668af5bf74859f6345b6ca0cca941"
+    },
+    {
+      "path": "opening/cinema/blocking.gd",
+      "before": "968b3b2123b094086e92641e2a14930140432111286a623eab8d5fca11df07f8",
+      "sha256": "763ed4a1a42553cae36d2a65edbbf7b68b7a662c59fdf535e51d4d4b62eda143"
+    },
+    {
+      "path": "opening/cinema/cast.gd",
+      "before": "39688db1490f193d6d3043d4ee2fa7ed47545bfa6ba18b0bf307f885906691db",
+      "sha256": "004ac6271ced8d2ceec9b494b9b9697f8870332f98cce939de25604ce6f00038"
+    },
+    {
+      "path": "opening/cinema/chase_motion.gd",
+      "before": "1349557257cc4a761d6306f927a015cf7b6d76278d8bccdf426b135be9e20cb3",
+      "sha256": "675700d73868d5aa418df22029353573cd46eea422410e7b41f1b8b7891416a1"
+    },
+    {
+      "path": "opening/cinema/choice_take.gd",
+      "before": "1ae936b99b845f24172690a959361fdeed42b3dd20fba9fb9ac634d7a26e948c",
+      "sha256": "ef2270435049a0d48628e3f78ecb569c3eb2ed8fa6e849eb9981df4fbf2b1f19"
+    },
+    {
+      "path": "opening/cinema/director.gd",
+      "before": "d87f273947f74118503db57c3376f90b7a47cd61e745ebd37fb353054590eba6",
+      "sha256": "9cd15f63a17487f8ee2c648ce2413d55db94e24500d62b74b6ad8541462ee437"
+    },
+    {
+      "path": "opening/cinema/escape_run.gd",
+      "before": null,
+      "sha256": "6baa56d3c7ac4e2886c4969747ffa4e6e240de67f66a311d2c3266aa3425b195"
+    },
+    {
+      "path": "opening/cinema/rescue_run.gd",
+      "before": null,
+      "sha256": "1b6411d27375cb77926c5d330ae017a076da85ffaf8e024b5c598cd1016b906d"
+    },
+    {
+      "path": "opening/cinema/run_cycle.gd",
+      "before": null,
+      "sha256": "74eb64aebdd8a19ce4da1ef9e0bd8458bc803cdc0b8ae060a0772bbec4e95828"
+    },
+    {
+      "path": "opening/cinema/run_track.gd",
+      "before": null,
+      "sha256": "e9258fcf577d62504d1ea94d2eb88e605133aeb2f1279fb34755a32868afe03f"
+    },
+    {
+      "path": "opening/cinema/score.gd",
+      "before": "53b38b49a58ed5a23b173a4b417761a0b0210466f8e8c860c7cd14d8ad0b2f61",
+      "sha256": "b5281c308075177155f81742a0ac2057de967f9383e6ca02cdeb7bbf27fc134e"
+    },
+    {
+      "path": "opening/cinema/screening_release.gd",
+      "before": null,
+      "sha256": "f4b44534410f2fdb22aa67be93a6d56d3fed17e4550cc2bc11371bbcfa29d0af"
+    },
+    {
+      "path": "opening/cinema/screening_release.gd.remap",
+      "before": null,
+      "sha256": "e80d2a492cc060ef9135abcda935fe6f82c412eafc0a32ed2366c824d3228fa0"
+    },
+    {
+      "path": "opening/cinema/sound.gd",
+      "before": "b66e9f80dc2ad29f49aa70f54225af053375c0d5ac81d19bb6cac7d13c7a23be",
+      "sha256": "d8dfcbcf0429faaeb34c2fc6352f40524ba6686e2878b421ddf1f747f087fea8"
+    },
+    {
+      "path": "opening/cinema/story_beats.gd",
+      "before": "5dd7890f4888e3d1fc6fedefab4ba40e28e1699350ed471ad30b3b1baa1509ec",
+      "sha256": "9480c42fa61441e0e9c2a773be26b6980447330d30c01129303d98ac921a22f3"
+    },
+    {
+      "path": "opening/viewer_1315/art.gd",
+      "before": "9236e80d3c81bd6b2f970cc746e7802f20935423779c12dbf8be28e2866f1cc3",
+      "sha256": "3803da47c94e32c0991936d04f57ddbae80478de0f66aa1299d1b4f248440aa3"
+    },
+    {
+      "path": "opening/viewer_1315/blocking.gd",
+      "before": "292306b45aa00485debeb1bc0f222aa74c96ad4bfc8958ce0d8622d3c8b0d803",
+      "sha256": "5244d0393c5a776130df358844fad6c42d55d86298a58e64a5a899e921e05301"
+    },
+    {
+      "path": "opening/viewer_1315/cast.gd",
+      "before": "f88f6e463abe705dfd3803e18ca9dac1f293b2f9e588fc8f6b6318ed7f9854c8",
+      "sha256": "285d831450a59985d006fdb7acb6d825f412fb8ee94171abac89091456582af2"
+    },
+    {
+      "path": "opening/viewer_1315/director.gd",
+      "before": "2dd7c09f805092cafbca60e615d5785669ededc17d8d8e5461d9607e87a174fd",
+      "sha256": "c4024be1ce27179395b82dc65777570ad30a0ea94a15c358656e03047abdeff0"
+    },
+    {
+      "path": "scripts/sera_split_joints.gd",
+      "before": "52d20c393a4c7f2da946f4481e934a1d3562d11715a30ae15d59672a37878b9d",
+      "sha256": "dd4a028b0efa23a6fbe280f9e62589794c0fc97469d4335e038c20b023a2479e"
+    }
+  ]
+}
