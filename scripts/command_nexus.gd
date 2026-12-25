@@ -415,6 +415,7 @@ const BOSS_ENTRIES = [
     {"name": "ボスG 双砲  /  BOSS G", "scene": "res://quartet_gate/boss_g_battle.tscn"},
     {"name": "ボスI 送風  /  BOSS I", "scene": "res://quartet_gate/boss_i_battle.tscn"},
     {"name": "ダンスーズ  /  DANSEUSE", "scene": "res://danseuse_gate/danseuse_battle.tscn"},
+    {"name": "パラディン  /  PALADIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
