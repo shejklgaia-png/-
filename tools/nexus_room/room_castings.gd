@@ -1,220 +1,372 @@
 extends RefCounted
-## NEXUS command room, cast shapes. Front of the hall is +Z, up +Y, metres,
-## world coordinates of command_nexus. Three signs return from the starter
-## garage: the five-sided arch, the lifting ring and the round stand.
+## NEXUS command room. The machines of the original hall are the core and are
+## taken over whole; round them stand thicker deck plates, armoured walls,
+## columns and rams. Front of the hall is +Z, up +Y, metres, world coordinates
+## of command_nexus. Atlas rectangles are pixels of the original plate sheet.
 const Sculpt = preload("res://tools/nexus_room/room_sculpt.gd")
 const HUB := Vector3(0, 0, -4.75)
 const GATE := Vector3(6.10, 0.80, -24.75)
 const GATE_YAW := -16.0 * PI / 180.0
-const ARCHES: Array = [3.25, -4.75, -12.5, -20.0, -26.6]
 const DARK := "void"
+const BLANK := Rect2(0, 0, 0, 0)
+# Stamped art: hull plate, column faces, beams, module plates.
+const HULL_PLATE := Rect2(518, 6, 500, 500)
+const COL_LADDER := Rect2(1030, 1684, 116, 360)
+const COL_VENT := Rect2(1158, 1684, 116, 360)
+const COL_SLOT := Rect2(1286, 1684, 116, 360)
+const COL_CELLS := Rect2(1418, 1684, 112, 360)
+const BEAM_CELLS := Rect2(1028, 1540, 504, 56)
+const BEAM_FINS := Rect2(1540, 1540, 248, 56)
+const BEAM_BLANK := Rect2(1540, 1796, 248, 56)
+const BEAM_SLATS := Rect2(1540, 1732, 248, 56)
+const HVAC := Rect2(518, 1538, 246, 506)
+const VENT_BLOCK := Rect2(1796, 1796, 120, 120)
+const MODULE_LINES := Rect2(1796, 1540, 120, 120)
+const MODULE_SLOT := Rect2(1924, 1540, 120, 120)
+const DIAL_PLATE := Rect2(900, 1924, 120, 120)
+const SCREW_PLATE := Rect2(772, 1924, 116, 120)
 
 
-static func build(b: Sculpt, kind: String) -> bool:
+static func build(b: Sculpt, kind: String, original: Mesh) -> bool:
     match kind:
         "Floor": _floor(b)
         "Bulkhead": _bulkhead(b)
-        "Walls":
+        "Wall":
             _wall(b, -1.0)
             _wall(b, 1.0)
-        # Neighbouring arches stay separate meshes: their contours are what
-        # makes the hall read as a row of frames.
-        "ArchesOdd":
-            for i in [0, 2, 4]:
-                _arch(b, i)
-        "ArchesEven":
-            for i in [1, 3]:
-                _arch(b, i)
-        "Ceiling": _ceiling(b)
-        "Rail": _rail(b)
-        "Light": _light(b)
-        "Bus": _banner(b)
+        "Vent": _pipes(b)
+        "Truss": _truss(b, original)
+        "Beams": _beams(b)
+        "Light": _light(b, original)
+        "Bus": _banner(b, original)
         "Pad": _pad(b)
-        "Clamp": _clamp(b)
-        "Head": _head(b)
-        "Lift":
-            _lift(b)
-            # The ring always lies between the two on screen: one draw serves both.
-            _optic(b)
-        "Bearing": _bearing(b)
-        "Tool": _tool(b)
-        "Optics": _optics(b)
-        "Scanner": _scanner(b)
-        "Stairs": _stairs(b)
-        "Platform": _platform(b)
-        "Memory": _memory(b)
-        "Archive": _archive(b)
-        "Portal": _portal(b)
-        "Ramp": _ramp(b)
-        "Kiosk": _kiosk(b)
-        "System": _system(b)
-        "Training": _training(b)
-        "Mast": _mast(b)
-        "Tracker": _tracker(b)
+        "Clamp": _clamp(b, original)
+        "Head": _head(b, original)
+        "Lift": _lift(b, original)
+        "Optic", "Bearing", "Tool", "Optics", "Scanner": _moving(b, kind, original)
+        "Stairs": _stairs(b, original)
+        "Memory": _memory(b, original)
+        "Archive": _archive(b, original)
+        "Portal": _portal(b, original)
+        "Surround": _surround(b)
+        "Ramp": _ramp(b, original)
+        "Socket": b.adopt(original)
+        "Kiosk": _kiosk(b, original)
+        "System": _system(b, original)
+        "SystemKeys":
+            b.world = _system_pose()
+            b.adopt(original, [0.55, 0.98, true])
+        "Training": _training(b, original)
+        "TrainingStick":
+            b.world = _training_pose()
+            b.adopt(original, [0.55, 0.98, true])
+        "Mast": _mast(b, original)
+        "Tracker":
+            b.world = _training_pose()
+            b.adopt(original, [0.55, 0.96, true])
+        "Fan":
+            b.world = _training_pose()
+            b.adopt(original, [0.90, 1.05])
         _:
             return false
     return true
 
 
-# ---- hall ------------------------------------------------------------------
-static func _flat(b: Sculpt, x0: float, x1: float, z0: float, z1: float, y: float) -> void:
-    # Vertex alpha 0 hands the surface to the deck shader.
-    for t in [[Vector3(x0, y, z1), Vector3(x1, y, z1), Vector3(x1, y, z0)], [Vector3(x0, y, z1), Vector3(x1, y, z0), Vector3(x0, y, z0)]]:
-        b._tri(t, [Vector2(1568, 336), Vector2(1568, 336), Vector2(1568, 336)], Color(0.3, 0.35, 0.4, 0.0))
+# Faces no view of the hall can reach: tops of the ceiling gear, undersides on
+# the deck, backs against the rear wall.
+static func _over(_p: Vector3, n: Vector3) -> bool:
+    return n.y > 0.72
+
+
+static func _under(_p: Vector3, n: Vector3) -> bool:
+    return n.y < -0.72
+
+
+static func _behind(_p: Vector3, n: Vector3) -> bool:
+    return n.z < -0.72 or n.y < -0.9
+
+
+static func _pick(cell: Vector2) -> float:
+    return fposmod(sin(cell.dot(Vector2(41.3, 289.1))) * 43758.5453, 1.0)
+
+
+# ---- deck ------------------------------------------------------------------
+# One steel plate laid on the frames: stamped top, wide chamfer, dark side.
+# Vertex alpha 0 on the top hands it to the deck shader for the lamp pools.
+static func _plate(b: Sculpt, x0: float, x1: float, z0: float, z1: float, rect: Rect2, y: float = 0.168, tone: float = 1.0, turn: bool = false) -> void:
+    var e: float = 0.055
+    var low: float = y - 0.050
+    var a := Vector3(x0 + e, y, z1 - e)
+    var c := Vector3(x1 - e, y, z1 - e)
+    var d := Vector3(x1 - e, y, z0 + e)
+    var f := Vector3(x0 + e, y, z0 + e)
+    var paint := Color(tone, tone, tone, 0.0)
+    if turn:
+        b.image(c, d, f, a, rect, paint)
+    else:
+        b.image(a, c, d, f, rect, paint)
+    var o: Array = [Vector3(x0, low, z1), Vector3(x1, low, z1), Vector3(x1, low, z0), Vector3(x0, low, z0)]
+    var i: Array = [a, c, d, f]
+    for k in range(4):
+        var m: int = (k + 1) % 4
+        if k == 2 and z1 < -8.0:
+            continue
+        b.quad(o[k], o[m], i[m], i[k], [Vector3(0, 1, 1), Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 0)][k], "iron", tone * [1.12, 0.72, 0.50, 0.72][k])
+    b.quad(o[0], o[1], o[1] - Vector3(0, 0.12, 0), o[0] - Vector3(0, 0.12, 0), Vector3.BACK, "iron_bk", 1.0)
 
 
 static func _floor(b: Sculpt) -> void:
-    _flat(b, -10.0, 10.0, -27.3, 12.6, 0.165)
-    # Lettering in the same mesh as the deck, so no contour is drawn round it.
-    _word(b)
-
-
-static func _word(b: Sculpt) -> void:
-    # NEXUS on the walkway, sized to stand between the two near terminals.
-    var h: float = 0.52
-    var w: float = 0.175
-    var t: float = 0.054
-    var pitch: float = 0.24
-    var y: float = 0.172
-    var z: float = 2.05
-    var strokes: Dictionary = {
-        "N": [[-1, -1, -1, 1], [-1, 1, 1, -1], [1, -1, 1, 1]], "E": [[-1, -1, -1, 1], [-1, 1, 1, 1], [-1, 0, 0.7, 0], [-1, -1, 1, -1]],
-        "X": [[-1, -1, 1, 1], [-1, 1, 1, -1]], "U": [[-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]],
-        "S": [[1, 1, -1, 1], [-1, 1, -1, 0], [-1, 0, 1, 0], [1, 0, 1, -1], [1, -1, -1, -1]]}
-    var word := "NEXUS"
-    for i in range(word.length()):
-        var x: float = (float(i) - 2.0) * pitch
-        for s: Array in strokes[word[i]]:
-            var a := Vector2(x + float(s[0]) * (w - t) * 0.5, z - float(s[1]) * (h - t) * 0.5)
-            var c := Vector2(x + float(s[2]) * (w - t) * 0.5, z - float(s[3]) * (h - t) * 0.5)
-            var along: Vector2 = (c - a).normalized() * t * 0.5
-            b.stripe(a - along, c + along, t, "mark", y, 1.42)
-    b.stripe(Vector2(-0.58, z + 0.42), Vector2(0.58, z + 0.42), 0.04, "joint", y, 1.35)
-
-
-static func _section(low: bool, grow: float) -> Array:
-    # Near arches carry a low shoulder; the two far ones stay clear of the gate.
-    var knee := Vector2(9.15, 6.40) if low else Vector2(9.15, 7.40)
-    var crown := Vector2(5.80, 9.20) if low else Vector2(7.00, 9.20)
-    if grow <= 0.0:
-        return [Vector2(-knee.x, 0.10), Vector2(-knee.x, knee.y), Vector2(-crown.x, crown.y), Vector2(crown.x, crown.y), Vector2(knee.x, knee.y), Vector2(knee.x, 0.10)]
-    return [Vector2(-9.88, 0.10), Vector2(-9.88, knee.y + 0.42), Vector2(-crown.x - 0.28, 9.82), Vector2(crown.x + 0.28, 9.82), Vector2(9.88, knee.y + 0.42), Vector2(9.88, 0.10)]
-
-
-static func _arch(b: Sculpt, index: int) -> void:
-    var z: float = ARCHES[index]
-    var low: bool = index < 3
-    var tones: Array = [0.98, 1.04, 0.92, 1.04, 0.98]
-    b.frame(_section(low, 0.0), _section(low, 1.0), z - 0.42, z + 0.42, "hull_lo", "trim", tones)
-    # Splice plates on the four knuckles, as on the garage arch.
-    var inner: Array = _section(low, 0.0)
-    var outer: Array = _section(low, 1.0)
-    for i in range(1, 5):
-        var at: Vector2 = (inner[i] + outer[i]) * 0.5
-        b.push(Vector3(at.x, at.y, z + 0.42), Vector3(PI * 0.5, 0, 0))
-        b.lathe(Vector3.ZERO, [[0.50, 0.0], [0.50, 0.09], [0.42, 0.13]], 6, "hull", true)
-        b.lathe(Vector3.ZERO, [[0.15, 0.13], [0.15, 0.20, "trim"]], 6, "trim", true)
-        b.pop()
+    # Dark bed under the plates; the gaps show it.
+    b.quad(Vector3(-10, -0.02, 15.0), Vector3(10, -0.02, 15.0), Vector3(10, -0.02, -27.3), Vector3(-10, -0.02, -27.3), Vector3.UP, "iron_bk", 0.34)
+    var service := Rect2(4, 4, 504, 326)
+    var hatch := Rect2(4, 340, 504, 168)
+    var access := Rect2(4, 1540, 504, 248)
+    var square_a := Rect2(4, 1796, 244, 248)
+    var square_b := Rect2(260, 1796, 246, 248)
+    var tread := Rect2(1538, 818, 508, 168)
+    # Centre lane, entrance to exhibit, in the order of the original hall.
+    var z: float = 10.60
+    for row: Array in [[1.98, service], [1.80, access], [0.62, tread], [1.66, Rect2(1028, 820, 504, 200)], [0.62, tread], [1.40, hatch], [1.98, service], [1.40, hatch]]:
+        var span: float = row[0]
+        _plate(b, -1.50, 1.50, z - span, z, row[1], 0.172, 0.70)
+        if row[1] == hatch or row[1] == service:
+            # Drain slots along both edges of the lane.
+            for s in [-1.0, 1.0]:
+                b.quad(Vector3(s * 1.16 - 0.045, 0.176, z - 0.20), Vector3(s * 1.16 + 0.045, 0.176, z - 0.20), Vector3(s * 1.16 + 0.045, 0.176, z - span + 0.20), Vector3(s * 1.16 - 0.045, 0.176, z - span + 0.20), Vector3.UP, "iron_bk", 0.40)
+        z -= span + 0.15
+    # Worn arrow marks before the exhibit.
+    for i in range(3):
+        for s in [-1.0, 1.0]:
+            var at: float = 0.55 - 0.46 * float(i)
+            b.quad(Vector3(0, 0.177, at - 0.20), Vector3(s * 0.46, 0.177, at), Vector3(s * 0.46, 0.177, at + 0.15), Vector3(0, 0.177, at - 0.05), Vector3.UP, "iron_bk", 0.55)
+    # Behind the exhibit the plates are large and plain.
+    var back: float = -7.25
+    for i in range(6):
+        _plate(b, -1.50, 1.50, back - 3.1, back, square_b, 0.168, 0.74)
+        back -= 3.26
+    # Service trenches on both sides of the lane. Rungs only where they are
+    # near enough to be seen.
     for s in [-1.0, 1.0]:
-        # Foot and one brass collar per column.
-        b.box(Vector3(s * 9.40, 0.42, z), Vector3(1.10, 0.62, 1.20), "hull_lo", 0.10, 0.16, "hull")
-        b.box(Vector3(s * 9.48, 2.10, z), Vector3(0.80, 0.20, 0.96), "joint", 0.0, 0.0, "", 0.9)
-        b.push(Vector3(s * 9.50, 4.05, z + 0.43))
-        b.decal(Vector3.ZERO, Vector2(0.34, 2.60), "trim", 0.9)
+        b.tube([Vector3(s * 1.78, 0.09, 14.8), Vector3(s * 1.78, 0.09, -2.2)], 0.055, "iron_lo", 5)
+        for i in range(9):
+            b.box(Vector3(s * 1.74, 0.13, 8.4 - 0.62 * float(i)), Vector3(0.42, 0.05, 0.09), "iron_lo", 0.0, 0.0, "iron", 0.9)
+    # Side fields. Every column has its own rhythm and its own plates.
+    for s in [-1.0, 1.0]:
+        for column in range(3):
+            var x0: float = [2.00, 5.12, 8.24][column]
+            var x1: float = [4.96, 8.06, 9.72][column]
+            var at: float = 12.2 - 0.7 * float(column) - (0.45 if s > 0.0 else 0.0)
+            var i: int = 0
+            while at > -26.6:
+                var roll: float = _pick(Vector2(float(i) + s * 3.7, float(column) * 5.1 + s))
+                var far: bool = at < -8.0
+                var art: Rect2 = square_a
+                var span: float = 2.96
+                if column == 2:
+                    art = HVAC
+                    span = 3.1
+                elif not far and roll < 0.26:
+                    art = service
+                    span = 1.96
+                elif not far and roll < 0.44:
+                    art = hatch
+                    span = 1.02
+                elif roll < 0.62:
+                    art = access
+                    span = 1.48
+                elif roll < 0.72 and not far:
+                    art = tread
+                    span = 1.02
+                elif roll < 0.86:
+                    art = square_b
+                var middle := Vector2(s * (x0 + x1) * 0.5, at - span * 0.5)
+                if absf(middle.x) > 2.4 or absf(middle.y + 4.75) > 2.2:
+                    _plate(b, minf(s * x0, s * x1), maxf(s * x0, s * x1), at - span, at, art, 0.160 + 0.012 * _pick(Vector2(roll, 7.0)), 0.72 + 0.20 * _pick(Vector2(roll, 3.0)))
+                else:
+                    _plate(b, minf(s * x0, s * x1), maxf(s * x0, s * x1), at - span, at, art, 0.158, 0.74)
+                at -= span + 0.16
+                i += 1
+    # Floor markers let into the deck, as in the original hall.
+    for row: Array in [[-3.4, 5.9], [3.5, 1.3], [-3.6, -1.4], [6.5, -9.8], [-6.7, 2.2]]:
+        b.push(Vector3(row[0], 0.174, row[1]))
+        b.box(Vector3.ZERO, Vector3(0.74, 0.03, 0.34), "iron_dk", 0.0, 0.05)
+        b.box(Vector3(0, 0.012, 0), Vector3(0.52, 0.03, 0.16), "gate_lamp", 0.0, 0.0, "", 0.50)
         b.pop()
 
 
+# ---- shell -----------------------------------------------------------------
 static func _bulkhead(b: Sculpt) -> void:
     var z: float = -27.20
     # Rear wall, open behind the gate for the launch tunnel.
-    b.quad(Vector3(-9.9, 0, z), Vector3(3.6, 0, z), Vector3(3.6, 9.85, z), Vector3(-9.9, 9.85, z), Vector3.BACK, "dark", 0.80)
-    b.quad(Vector3(8.6, 0, z), Vector3(9.9, 0, z), Vector3(9.9, 9.85, z), Vector3(8.6, 9.85, z), Vector3.BACK, "dark", 0.80)
-    b.quad(Vector3(3.6, 7.2, z), Vector3(8.6, 7.2, z), Vector3(8.6, 9.85, z), Vector3(3.6, 9.85, z), Vector3.BACK, "dark", 0.80)
-    # One blast door behind the exhibit: a single quiet field. Its only seam
-    # lies well left of SERA; no line stands behind the head.
-    b.quad(Vector3(-4.6, 0.15, z + 0.20), Vector3(3.4, 0.15, z + 0.20), Vector3(3.4, 5.2, z + 0.20), Vector3(-4.6, 5.2, z + 0.20), Vector3.BACK, "dark", 1.32)
-    b.box(Vector3(-3.50, 2.66, z + 0.23), Vector3(0.14, 5.0, 0.08), "void", 0.0, 0.0, "", 1.0)
-    b.box(Vector3(-4.75, 2.70, z + 0.26), Vector3(0.36, 5.2, 0.44), "wall", 0.0, 0.0, "", 0.9)
-    b.box(Vector3(-0.65, 5.36, z + 0.26), Vector3(8.5, 0.36, 0.44), "wall", 0.0, 0.0, "", 0.9)
-    # Behind the visitor.
-    b.quad(Vector3(-9.9, 0, 12.55), Vector3(9.9, 0, 12.55), Vector3(9.9, 9.85, 12.55), Vector3(-9.9, 9.85, 12.55), Vector3.FORWARD, "wall", 0.8)
-    b.box(Vector3(0, 2.6, 12.45), Vector3(5.2, 5.0, 0.3), "hull_lo", 0.0, 0.0, "", 0.8)
-
-
-static func _wall(b: Sculpt, s: float) -> void:
-    b.quad(Vector3(s * 9.86, 0, 12.55), Vector3(s * 9.86, 0, -27.25), Vector3(s * 9.86, 9.85, -27.25), Vector3(s * 9.86, 9.85, 12.55), Vector3(-s, 0, 0), "wall", 1.22)
-    b.box(Vector3(s * 9.74, 0.45, -7.3), Vector3(0.30, 0.62, 39.6), "wall_hi", 0.0, 0.0, "", 0.80)
-    for i in range(4):
-        var z0: float = ARCHES[i] - 0.42
-        var z1: float = ARCHES[i + 1] + 0.42
-        var mid: float = (z0 + z1) * 0.5
-        var w: float = z0 - z1 - 1.5
-        b.push(Vector3(s * 9.84, 0, mid), Vector3(0, -s * PI * 0.5, 0))
-        # One large recess per bay; what it holds differs, plain wall remains.
-        b.panel(Vector3(0, 3.55, 0.0), Vector2(w, 4.9), 0.34, 0.30, "wall_hi", "dark", 0.60, 1.0)
-        if s > 0.0 and i >= 2:
-            if i == 2:
-                # Air plant: one bank of blades, one duct.
-                b.louver(Vector3(-0.85, 3.7, 0.06), Vector2(3.1, 3.3), 6, 0.20, "wall_hi", "void")
-                b.shaft(Vector3(1.75, 0.4, 0.42), Vector3(1.75, 8.6, 0.42), 0.36, "hull_lo", 8, false)
-                for y in [2.0, 5.2]:
-                    b.lathe(Vector3(1.75, y, 0.42), [[0.36, -0.14], [0.46, -0.14], [0.46, 0.14], [0.36, 0.14]], 8, "joint", false)
-            else:
-                # Spare limb plates, three large blanks in a rack.
-                for x in [-1.35, 0.0, 1.35]:
-                    b.box(Vector3(x, 3.1, 0.30), Vector3(1.02, 3.2, 0.26), "hull_lo", 0.06, 0.0, "", 0.95 + 0.06 * x)
-                b.box(Vector3(0, 2.2, 0.46), Vector3(4.2, 0.22, 0.16), "joint", 0.0, 0.0, "", 0.9)
-        elif s > 0.0:
-            b.box(Vector3(0, 3.55, 0.16), Vector3(w - 2.2, 3.2, 0.20), "wall", 0.0, 0.0, "", 1.0)
-            b.box(Vector3(0, 1.75, 0.30), Vector3(w - 1.8, 0.20, 0.30), "hull_lo", 0.0)
-        else:
-            b.box(Vector3(0, 3.0, 0.14), Vector3(w - 1.8, 0.22, 0.18), "wall_hi", 0.0)
+    b.quad(Vector3(-9.95, 0, z), Vector3(3.6, 0, z), Vector3(3.6, 9.85, z), Vector3(-9.95, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
+    b.quad(Vector3(8.6, 0, z), Vector3(9.95, 0, z), Vector3(9.95, 9.85, z), Vector3(8.6, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
+    b.quad(Vector3(3.6, 7.2, z), Vector3(8.6, 7.2, z), Vector3(8.6, 9.85, z), Vector3(3.6, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
+    # Blast door behind the exhibit: one quiet slab, so nothing cuts SERA's
+    # outline. Its heavy frame stands clear on both sides.
+    b.quad(Vector3(-3.5, 0.15, z + 0.30), Vector3(3.4, 0.15, z + 0.30), Vector3(3.4, 5.3, z + 0.30), Vector3(-3.5, 5.3, z + 0.30), Vector3.BACK, "iron_lo", 1.62)
+    b.box(Vector3(-4.15, 2.9, z + 0.50), Vector3(1.20, 5.8, 1.0), "iron_lo", 0.0, 0.0, "", 1.2)
+    b.slab(Vector3(-4.15, 2.75, z + 1.0), Vector2(1.06, 4.9), 0.10, COL_CELLS, "iron", "iron_hi", 1.15)
+    b.box(Vector3(-0.2, 5.62, z + 0.60), Vector3(9.0, 0.62, 1.2), "iron_lo", 0.0, 0.0, "", 1.2)
+    # Armour over the door: three plates of different width, one of them a
+    # louvred block.
+    b.slab(Vector3(-3.05, 7.80, z + 0.20), Vector2(3.0, 3.5), 0.40, HULL_PLATE, "iron_lo", "iron", 1.66, 0.14)
+    b.slab(Vector3(-0.35, 7.80, z + 0.10), Vector2(2.2, 3.5), 0.34, BLANK, "iron_lo", "iron", 1.56, 0.14)
+    b.slab(Vector3(-0.35, 7.70, z + 0.44), Vector2(1.6, 1.5), 0.14, BEAM_FINS, "iron", "iron", 1.05, 0.06)
+    b.slab(Vector3(2.30, 7.80, z + 0.20), Vector2(2.9, 3.5), 0.40, HULL_PLATE, "iron_lo", "iron", 1.66, 0.14)
+    b.slab(Vector3(6.10, 8.55, z + 0.20), Vector2(4.5, 2.2), 0.40, HULL_PLATE, "iron_lo", "iron", 1.56, 0.14)
+    # Rear of the archive bay.
+    b.slab(Vector3(-7.30, 2.70, z + 0.15), Vector2(4.8, 4.7), 0.35, HULL_PLATE, "iron_lo", "iron", 1.66, 0.16)
+    b.slab(Vector3(-7.30, 7.50, z + 0.15), Vector2(4.8, 4.2), 0.35, HULL_PLATE, "iron_lo", "iron", 1.56, 0.16)
+    b.quad(Vector3(-9.95, 0, z + 1.4), Vector3(-9.95, 0, z), Vector3(-9.95, 9.85, z), Vector3(-9.95, 9.85, z + 1.4), Vector3.RIGHT, "iron_dk", 0.8)
+    # Ceiling skin and the wall behind the visitor. The near views stand as far
+    # back as z 12.4, so that wall keeps clear of them.
+    b.quad(Vector3(-9.95, 9.84, 15.0), Vector3(9.95, 9.84, 15.0), Vector3(9.95, 9.84, -27.2), Vector3(-9.95, 9.84, -27.2), Vector3.DOWN, "iron_dk", 0.72)
+    b.quad(Vector3(-9.95, 0, 15.0), Vector3(9.95, 0, 15.0), Vector3(9.95, 9.85, 15.0), Vector3(-9.95, 9.85, 15.0), Vector3.FORWARD, "iron_dk", 1.0)
+    for x in [-7.0, -2.4, 2.4, 7.0]:
+        b.push(Vector3(x, 0, 14.98), Vector3(0, PI, 0))
+        b.slab(Vector3(0, 2.75, 0), Vector2(4.3, 4.7), 0.28, HULL_PLATE, "iron_lo", "iron", 1.0, 0.14)
+        b.slab(Vector3(0, 7.45, 0), Vector2(4.3, 4.4), 0.20, HULL_PLATE, "iron_lo", "iron", 0.86, 0.14)
         b.pop()
 
 
-static func _ceiling(b: Sculpt) -> void:
-    b.quad(Vector3(-9.9, 9.84, 12.5), Vector3(9.9, 9.84, 12.5), Vector3(9.9, 9.84, -27.2), Vector3(-9.9, 9.84, -27.2), Vector3.DOWN, "void", 1.0)
-    # Two broad trays per bay, darker than the arches that carry them.
-    var ends: Array = [12.0] + ARCHES
-    for i in range(5):
-        var z0: float = ends[i] - 0.75
-        var z1: float = ends[i + 1] + 0.75
+# Armoured wall. Bays are 1.6, 2.4 or 3.2 m and never repeat in step; each
+# holds one thing. s is the side, -1 left.
+static func _wall(b: Sculpt, s: float) -> void:
+    b.quad(Vector3(s * 9.95, 0, 15.0), Vector3(s * 9.95, 0, -27.25), Vector3(s * 9.95, 9.85, -27.25), Vector3(s * 9.95, 9.85, 15.0), Vector3(-s, 0, 0), "iron_bk", 1.4)
+    var bays: Array = [[2.4, "blank"], [3.2, "plate"], [2.4, "stack"], [3.2, "plate"], [1.6, "duct"], [3.2, "plate"], [2.4, "cabinet"], [3.2, "blank"], [1.6, "vent"], [3.2, "plate"], [2.4, "stack"]]
+    if s < 0.0:
+        bays = [[2.4, "blank"], [2.4, "stack"], [3.2, "plate"], [1.6, "duct"], [3.2, "blank"], [2.4, "cabinet"], [3.2, "plate"], [1.6, "vent"], [2.4, "plate"], [3.2, "blank"], [3.2, "plate"]]
+    # Kerb along the whole wall.
+    b.box(Vector3(s * 9.62, 0.42, -6.1), Vector3(0.62, 0.60, 42.0), "iron_lo", 0.0, 0.0, "iron", 0.92)
+    var z: float = 14.9
+    for i in range(bays.size()):
+        var w: float = bays[i][0]
+        var near: bool = z > 5.0
+        var kind: String = "bare" if near else bays[i][1]
+        if z - 0.84 - w < -26.9:
+            break
+        # Column first: a thick box with a stamped face and gusset at the head.
+        b.push(Vector3(s * 9.95, 0, z - 0.42), Vector3(0, -s * PI * 0.5, 0))
+        for x in [-0.42, 0.42]:
+            b.quad(Vector3(x, 0, 0), Vector3(x, 0, 0.72), Vector3(x, 9.8, 0.72), Vector3(x, 9.8, 0), Vector3(signf(x), 0, 0), "iron_lo", 0.96)
+        b.quad(Vector3(-0.42, 0, 0.72), Vector3(0.42, 0, 0.72), Vector3(0.42, 9.8, 0.72), Vector3(-0.42, 9.8, 0.72), Vector3.BACK, "iron_lo", 0.96)
+        b.slab(Vector3(0, 2.95, 0.72), Vector2(0.78, 3.7), 0.10, COL_LADDER if i % 3 != 1 else COL_SLOT, "iron_hi", "iron_hi", 0.80)
+        if not near:
+            b.slab(Vector3(0, 6.75, 0.72), Vector2(0.78, 2.5), 0.10, COL_CELLS, "iron_hi", "iron_hi", 0.70)
+        b.box(Vector3(0, 0.62, 0.50), Vector3(1.16, 1.04, 1.10), "iron", 0.0, 0.0, "iron_hi", 0.92)
+        for x in ([-0.36, 0.36] if z > -7.0 and z < 9.0 else []):
+            b.screw(Vector3(x, 0.80, 1.05), Vector3.BACK, 0.10, "iron_ed", 0.5 + x)
+        b.pop()
+        z -= 0.84
+        b.push(Vector3(s * 9.95, 0, z - w * 0.5), Vector3(0, -s * PI * 0.5, 0))
+        match kind:
+            "bare":
+                b.slab(Vector3(0, 4.90, 0.06), Vector2(w - 0.10, 8.2), 0.30, HULL_PLATE, "iron", "iron_hi", 0.78, 0.14)
+            "plate":
+                b.slab(Vector3(0, 3.05, 0.06), Vector2(w - 0.10, 4.5), 0.30, HULL_PLATE, "iron", "iron_hi", 0.86, 0.12)
+                b.slab(Vector3(0, 7.15, 0.02), Vector2(w - 0.10, 3.3), 0.22, HULL_PLATE, "iron_lo", "iron", 0.95, 0.10)
+            "blank":
+                b.slab(Vector3(0, 3.70, 0.04), Vector2(w - 0.10, 5.8), 0.34, BLANK, "iron_lo", "iron", 1.06, 0.14)
+                b.slab(Vector3(0, 2.4, 0.38), Vector2(w - 0.9, 1.5), 0.12, BEAM_BLANK, "iron", "iron_hi", 0.86, 0.06)
+                b.slab(Vector3(0, 7.9, 0.02), Vector2(w - 0.10, 1.9), 0.20, BEAM_CELLS, "iron_lo", "iron", 0.95, 0.08)
+            "stack":
+                for k in range(3):
+                    b.slab(Vector3(0, 1.95 + 2.45 * float(k), 0.04 + 0.05 * float(k % 2)), Vector2(w - 0.10, 2.3), 0.28, [HULL_PLATE, BEAM_SLATS, HULL_PLATE][k], "iron_lo" if k == 1 else "iron", "iron_hi", 0.86 - 0.08 * float(k), 0.10)
+            "duct":
+                b.box(Vector3(0, 5.0, 0.34), Vector3(1.24, 9.4, 0.62), "iron_lo", 0.0, 0.0, "", 0.92)
+                for y in [2.0, 4.5, 7.0]:
+                    b.box(Vector3(0, y, 0.38), Vector3(1.42, 0.24, 0.72), "iron_hi", 0.0, 0.0, "", 0.80)
+                b.slab(Vector3(0, 3.25, 0.65), Vector2(0.96, 1.9), 0.06, COL_VENT, "iron_hi", "iron_hi", 0.78)
+            "vent":
+                b.slab(Vector3(0, 2.2, 0.04), Vector2(w - 0.1, 2.9), 0.30, BLANK, "iron_lo", "iron", 1.0, 0.10)
+                b.panel(Vector3(0, 5.1, 0.10), Vector2(w - 0.1, 2.5), 0.20, 0.24, "iron", "iron_bk", 0.12)
+                b.louver(Vector3(0, 5.1, 0.12), Vector2(w - 0.52, 2.0), 5, 0.20, "iron", "iron_bk")
+                b.slab(Vector3(0, 8.0, 0.02), Vector2(w - 0.1, 2.7), 0.20, HVAC, "", "iron", 0.90, 0.08)
+            "cabinet":
+                b.slab(Vector3(0, 7.2, 0.02), Vector2(w - 0.1, 3.1), 0.20, HULL_PLATE, "iron_lo", "iron", 0.92, 0.10)
+                b.box(Vector3(0, 2.9, 0.42), Vector3(w - 0.30, 4.6, 0.84), "iron", 0.0, 0.0, "iron_hi", 0.80)
+                b.slab(Vector3(-0.46, 3.0, 0.84), Vector2(0.92, 3.9), 0.10, COL_VENT, "iron_hi", "iron_hi", 0.84)
+                b.slab(Vector3(0.50, 3.9, 0.84), Vector2(0.90, 0.90), 0.10, DIAL_PLATE, "iron_hi", "iron_hi", 0.90)
+                b.slab(Vector3(0.50, 2.6, 0.84), Vector2(0.90, 1.5), 0.10, MODULE_LINES, "iron_hi", "iron_hi", 0.80)
+                b.tube([Vector3(0.7, 5.2, 0.5), Vector3(0.7, 7.0, 0.5), Vector3(0.7, 8.2, 0.9), Vector3(0.7, 9.8, 0.9)], 0.13, "iron_lo", 6)
+        b.pop()
+        z -= w
+
+
+# Mains on the left wall only: three pipes that climb into the ceiling.
+static func _pipes(b: Sculpt) -> void:
+    for row: Array in [[4.75, 0.30, -8.55, "iron", 2.6], [5.55, 0.22, -8.62, "iron_lo", 4.2], [6.12, 0.15, -8.60, "iron_hi", 5.4]]:
+        var y: float = row[0]
+        var r: float = row[1]
+        var x: float = row[2]
+        var up: float = row[4]
+        b.tube([Vector3(x, y, 14.9), Vector3(x, y, up - 5.4), Vector3(x + 0.0, y + 0.5, up - 5.9), Vector3(x, 9.8, up - 5.9)], r, row[3], 8, false, 0.86)
+        for z in [7.4, 2.9]:
+            b.shaft(Vector3(x, y, z - 0.10), Vector3(x, y, z + 0.10), r * 1.42, "iron_hi", 8, true, -1.0, 0.86)
+        b.shaft(Vector3(x, 7.6, up - 5.9), Vector3(x, 7.8, up - 5.9), r * 1.42, "iron_hi", 8, true, -1.0, 0.8)
+    for z in [5.4, 0.4]:
+        b.box(Vector3(-8.95, 5.3, z), Vector3(0.95, 2.2, 0.26), "iron_lo", 0.0, 0.0, "", 0.95)
+    # Stop valve on the lowest main.
+    b.box(Vector3(-8.40, 4.75, 1.7), Vector3(0.70, 0.84, 0.84), "iron", 0.08, 0.10, "", 0.92)
+    b.shaft(Vector3(-8.10, 4.75, 1.7), Vector3(-7.72, 4.75, 1.7), 0.08, "iron_ed", 6)
+    b.push(Vector3(-7.72, 4.75, 1.7), Vector3(0, 0, -PI * 0.5))
+    b.lathe(Vector3.ZERO, [[0.30, 0.0], [0.38, 0.0], [0.40, 0.05], [0.38, 0.10], [0.30, 0.10], [0.30, 0.0]], 12, "iron_hi", false)
+    for a in [0.0, PI * 0.5]:
+        b.push(Vector3(0, 0.05, 0), Vector3(0, a, 0))
+        b.box(Vector3.ZERO, Vector3(0.64, 0.05, 0.08), "iron_hi")
+        b.pop()
+    b.pop()
+
+
+# ---- ceiling ----------------------------------------------------------------
+static func _truss(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.92, 1.08], true, _over)
+    # The curved ribs end on wall brackets instead of hanging free.
+    for z in [-16.70, -10.20]:
         for s in [-1.0, 1.0]:
-            b.push(Vector3(s * 4.05, 9.80, (z0 + z1) * 0.5), Vector3(PI * 0.5, 0, 0))
-            b.panel(Vector3.ZERO, Vector2(4.5, z0 - z1), 0.30, 0.16, "wall", "dark", 0.40, 0.8)
-            b.pop()
+            b.box(Vector3(s * 9.05, 8.78, z), Vector3(1.9, 0.86, 0.86), "iron_lo", 0.0, 0.0, "", 0.92, 0.0, true)
+            b.girder(Vector3(s * 9.5, 6.9, z), Vector3(s * 8.35, 8.45, z), Vector2(0.42, 0.42), Vector2(0.42, 0.42), "iron", Vector3.UP, 0.1)
 
 
-static func _rail(b: Sculpt) -> void:
-    # Twin runway: leads the eye to the inspection ring it serves.
+# Two H girders behind the lamp rows, and the heavy wall plates that carry
+# them. They close the gap between wall and ceiling.
+static func _beams(b: Sculpt) -> void:
+    for z in [-9.0, -21.2]:
+        b.box(Vector3(0, 9.70, z), Vector3(19.8, 0.20, 0.80), "iron_lo", 0.0, 0.0, "", 0.9, 0.0, true)
+        b.box(Vector3(0, 9.42, z), Vector3(19.8, 0.50, 0.26), "iron_dk", 0.0, 0.0, "", 1.0)
+        b.box(Vector3(0, 9.14, z), Vector3(19.8, 0.16, 0.80), "iron", 0.0, 0.0, "", 0.9, 0.0, true)
+        for x in [-8.6, -6.4, -3.2, 3.2, 6.4, 8.6]:
+            b.box(Vector3(x, 9.42, z), Vector3(0.12, 0.50, 0.70), "iron_lo", 0.0, 0.0, "", 0.9)
     for s in [-1.0, 1.0]:
-        b.box(Vector3(s * 1.40, 9.06, 3.4), Vector3(0.34, 0.16, 17.6), "hull_lo", 0.0, 0.0, "", 1.0, 0.0, true)
-        b.box(Vector3(s * 1.40, 8.92, 3.4), Vector3(0.62, 0.12, 17.6), "hull", 0.0, 0.0, "", 1.0, 0.0, true)
-        b.box(Vector3(s * 1.40, 8.90, -5.35), Vector3(0.80, 0.42, 0.22), "joint", 0.0, 0.0, "", 1.0, 0.0, true)
+        b.box(Vector3(s * 9.35, 9.44, -6.1), Vector3(1.2, 0.80, 42.0), "iron_lo", 0.0, 0.0, "", 0.86, 0.0, true)
+        b.box(Vector3(s * 8.70, 9.12, -6.1), Vector3(0.22, 0.24, 42.0), "iron", 0.0, 0.0, "", 0.86, 0.0, true)
 
 
-static func _light(b: Sculpt) -> void:
-    # Ceiling rows. They dim with distance, so depth is stated by light alone.
-    for i in range(4):
-        var z0: float = ARCHES[i] - 1.45
-        var z1: float = ARCHES[i + 1] + 1.45
-        for s in [-1.0, 1.0]:
-            b.box(Vector3(s * 4.05, 9.60, (z0 + z1) * 0.5), Vector3(0.46, 0.10, z0 - z1), "ice_lamp", 0.0, 0.0, "", [0.80, 0.66, 0.46, 0.34][i], 0.0, true)
+static func _light(b: Sculpt, original: Mesh) -> void:
+    # Wall lamps of the old hall hung on boards that are gone: ceiling rows
+    # and the archive's own lamps stay.
+    b.adopt(original, [1.0, 1.0], true, func(p: Vector3, n: Vector3) -> bool: return n.y > 0.72 or absf(p.x) > 7.4 and p.y < 8.5 or p.y > 6.5 and p.y < 8.0 and p.z < -19.0)
 
 
-static func _banner(b: Sculpt) -> void:
-    b.box(Vector3(-3.30, 6.22, -19.62), Vector3(11.8, 1.06, 0.72), "hull_lo", 0.0, 0.0, "", 0.72, 0.0, true)
-    b.box(Vector3(-3.30, 6.80, -19.62), Vector3(11.8, 0.12, 0.90), "hull", 0.0, 0.0, "", 0.72, 0.0, true)
-    b.box(Vector3(-0.92, 6.19, -19.06), Vector3(6.74, 1.16, 0.40), "hull_lo", 0.0, 0.0, "", 0.86, 0.0, true)
-    b.image(Vector3(-4.16, 5.711, -18.84), Vector3(2.32, 5.711, -18.84), Vector3(2.32, 6.669, -18.84), Vector3(-4.16, 6.669, -18.84), Rect2(1027, 163, 1017, 137), Color(0.62, 0.64, 0.66))
-    for x in [-7.6, 2.0]:
-        b.box(Vector3(x, 8.32, -19.62), Vector3(0.34, 3.0, 0.34), "hull_lo", 0.0, 0.0, "", 0.8)
+static func _banner(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.92, 1.0], true, _behind)
+    for x in [-7.9, 2.0]:
+        b.box(Vector3(x, 8.2, -20.15), Vector3(0.42, 3.1, 0.30), "iron_lo", 0.0, 0.0, "", 0.86)
 
 
 # ---- exhibit ----------------------------------------------------------------
 static func _pad(b: Sculpt) -> void:
     # Two-step stand. Top at 0.41: the soles of the exhibit are baked there.
-    b.lathe(HUB, [[2.30, 0.16], [2.30, 0.25, "hull_lo", 1.0], [2.24, 0.28, "hull", 1.1], [2.12, 0.28, "trim"], [2.10, 0.34, "joint", 1.0], [2.06, 0.36, "joint", 1.1]], 48, "hull_lo", false)
+    b.lathe(HUB, [[2.34, 0.10], [2.34, 0.17, "iron_lo", 1.0], [2.10, 0.20, "iron_dk"], [2.10, 0.30, "iron_lo"]], 48, "iron_lo", false)
+    # Outer ring cast in separate blocks with open joints.
+    for i in range(24):
+        if i % 3 == 1:
+            continue
+        var a: float = TAU * (float(i) - 1.0) / 24.0
+        b.push(HUB, Vector3(0, a, 0))
+        b.loft([[Vector3(-0.27, 0.16, 2.34), Vector3(0.27, 0.16, 2.34), Vector3(0.245, 0.16, 2.08), Vector3(-0.245, 0.16, 2.08)],
+            [Vector3(-0.27, 0.29, 2.32), Vector3(0.27, 0.29, 2.32), Vector3(0.245, 0.34, 2.08), Vector3(-0.245, 0.34, 2.08)]], "iron", 0.96, false, true, "iron_hi", 0.92)
+        b.pop()
     # Light rim. The far arc runs behind the ankles and is kept low.
     for i in range(48):
         var a0: float = TAU * float(i) / 48.0
@@ -224,238 +376,105 @@ static func _pad(b: Sculpt) -> void:
         var u0 := Vector3(sin(a0), 0, cos(a0))
         var u1 := Vector3(sin(a1), 0, cos(a1))
         b.quad(HUB + u0 * 2.075 + Vector3(0, 0.369, 0), HUB + u1 * 2.075 + Vector3(0, 0.369, 0), HUB + u1 * 1.93 + Vector3(0, 0.395, 0), HUB + u0 * 1.93 + Vector3(0, 0.395, 0), Vector3.UP, "gate_lamp", tone)
+        if i % 6 == 0:
+            # Bridges across the light, one per clamp gap.
+            var m := Vector3(sin(a0 + 0.13), 0, cos(a0 + 0.13))
+            b.push(HUB + m * 2.0 + Vector3(0, 0.392, 0), Vector3(0, a0 + 0.13, 0))
+            b.box(Vector3.ZERO, Vector3(0.16, 0.03, 0.22), "iron_lo")
+            b.pop()
     # Overlaps the light rim: the two rings turn on different phases and would
     # leave hairline gaps edge to edge.
-    b.lathe(HUB, [[1.955, 0.380], [1.950, 0.396], [1.87, 0.408, "hull_hi", 0.9]], 48, "hull_hi", false)
-    b.dial(HUB + Vector3(0, 0.409, 0), 1.88, 48, Vector2(1792, 560), 231.0, Color(1.0, 0.93, 0.86))
+    b.lathe(HUB, [[1.955, 0.380], [1.950, 0.396], [1.87, 0.408, "iron_hi", 0.9]], 48, "iron_hi", false)
+    b.dial(HUB + Vector3(0, 0.409, 0), 1.88, 48, Vector2(1792, 560), 231.0, Color(0.96, 0.96, 0.96))
 
 
-static func _clamp(b: Sculpt) -> void:
-    # Deck sockets of the four leads. They share this draw: they never meet
-    # the stand on screen.
-    for at: Vector3 in [Vector3(-3.72, 0, 0.30), Vector3(3.76, 0, 0.08), Vector3(-7.24, 0, -13.66), Vector3(8.56, 0, -16.92)]:
-        b.box(at + Vector3(0, 0.26, 0), Vector3(0.44, 0.22, 0.54), "hull_lo", 0.04, 0.05, "hull")
-        b.box(at + Vector3(0, 0.385, 0), Vector3(0.18, 0.05, 0.30), "joint", 0.0)
-    for i in range(8):
-        var a: float = TAU * (float(i) + 0.5) / 8.0
-        b.push(HUB, Vector3(0, a, 0))
-        b.box(Vector3(0, 0.27, 2.20), Vector3(0.62, 0.20, 0.34), "hull", 0.04, 0.05, "hull_hi")
-        b.box(Vector3(0, 0.385, 2.16), Vector3(0.26, 0.05, 0.22), "joint", 0.0, 0.0, "", 1.1)
-        b.pop()
+static func _clamp(b: Sculpt, original: Mesh) -> void:
+    b.push(HUB, Vector3.ZERO, Vector3(1.10, 1.0, 1.10))
+    b.push(-HUB)
+    b.adopt(original, [0.92, 1.0], true, _under)
+    b.pop()
+    b.pop()
 
 
-static func _head(b: Sculpt) -> void:
-    var at := HUB + Vector3(0, 7.10, 0)
-    b.lathe(at, [[1.52, 0.42, "trim"], [1.52, 0.10, "trim"], [1.60, 0.02, "hull"], [1.68, 0.02, "hull"], [1.70, 0.10, "trim"], [1.98, 0.10, "trim"],
-        [2.00, 0.0, "trim"], [2.10, 0.0, "joint", 1.1], [2.16, 0.05, "joint", 1.2], [2.26, 0.14, "hull_hi"], [2.26, 0.52, "hull_hi"], [2.12, 0.66, "hull_hi", 1.1], [1.60, 0.71, "hull_lo"], [1.52, 0.60, "trim"]], 12, "hull", false)
-    var apothem: float = 2.26 * cos(PI / 12.0)
-    for i in range(12):
-        if i == 0:
-            continue
-        b.push(at, Vector3(0, TAU * float(i) / 12.0, 0))
-        if i % 3 == 0:
-            b.box(Vector3(0, 0.33, apothem + 0.04), Vector3(0.40, 0.46, 0.16), "joint", 0.0, 0.0, "", 1.0, 0.0, true)
-        else:
-            b.panel(Vector3(0, 0.33, apothem), Vector2(0.86, 0.30), 0.06, 0.05, "bone", "hull_lo", 0.07)
-        b.pop()
-    # Name plate faces the entrance.
-    b.box(Vector3(0, 7.414, -2.53), Vector3(1.60, 0.44, 0.17), "hull_lo", 0.0, 0.0, "", 1.0, 0.0, true)
-    b.image(Vector3(-0.71, 7.265, -2.432), Vector3(0.71, 7.265, -2.432), Vector3(0.71, 7.563, -2.432), Vector3(-0.71, 7.563, -2.432), Rect2(1539, 99, 313, 57), Color(0.92, 0.96, 1.0))
-
-
-static func _lift(b: Sculpt) -> void:
-    b.box(HUB + Vector3(0, 9.52, 0), Vector3(3.3, 0.56, 1.9), "hull_lo", 0.0, 0.3, "", 0.95, 0.0, true)
-    b.lathe(HUB, [[0.52, 7.50], [0.52, 8.10, "hull_lo"], [0.66, 8.16, "joint"], [0.66, 8.40, "joint"], [0.52, 8.46, "hull_lo"], [0.52, 9.10, "hull_lo"], [0.80, 9.26, "hull"]], 8, "hull_lo", false, true)
-    for i in range(3):
-        var a: float = TAU * float(i) / 3.0 + PI
-        var way := Vector3(sin(a), 0, cos(a))
-        b.girder(HUB + way * 0.46 + Vector3(0, 8.62, 0), HUB + way * 1.88 + Vector3(0, 7.86, 0), Vector2(0.34, 0.46), Vector2(0.28, 0.34), "hull", Vector3.UP, 0.2)
-        b.box(HUB + way * 1.88 + Vector3(0, 7.86, 0), Vector3(0.50, 0.26, 0.50), "joint", 0.0, 0.1)
-
-
-static func _optic(b: Sculpt) -> void:
-    var at := HUB + Vector3(0, 6.54, 0)
-    # Lens hub, fixed. The bearing turns round it.
-    b.lathe(at, [[0.30, 0.0, "ice_lamp", 1.0], [0.32, 0.0, "ice_lamp"], [0.42, -0.01, "trim"], [0.54, 0.08, "hull_hi"], [0.60, 0.26, "hull"], [0.44, 0.36, "trim"], [0.44, 1.0, "hull_lo"]], 12, "hull", false, true)
-
-
-static func _bearing(b: Sculpt) -> void:
-    b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.92, -4.75))
-    b.lathe(Vector3.ZERO, [[1.06, 0.12, "trim"], [1.06, -0.06, "trim"], [1.12, -0.12, "hull"], [1.34, -0.12, "hull"], [1.42, -0.04, "hull_hi"], [1.42, 0.14, "hull"], [1.06, 0.18, "hull_lo"]], 24, "hull", false)
-    for i in range(3):
-        b.push(Vector3.ZERO, Vector3(0, TAU * (float(i) + 0.5) / 3.0, 0))
-        b.box(Vector3(0, 0.02, 0.82), Vector3(0.24, 0.16, 0.66), "hull_lo", 0.0, 0.0, "", 1.0, 0.0, true)
-        b.pop()
-        b.push(Vector3.ZERO, Vector3(0, TAU * float(i) / 3.0, 0))
-        b.box(Vector3(0, 0.0, 1.19), Vector3(0.36, 0.30, 0.40), "joint", 0.0, 0.05, "", 1.0, 0.0, true)
-        b.pop()
-
-
-static func _tool(b: Sculpt) -> void:
-    b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.82, -3.56))
-    b.box(Vector3(0, 0.02, 0), Vector3(0.18, 0.26, 0.20), "hull_hi", 0.0, 0.0, "", 1.0, 0.0, true)
-    b.box(Vector3(0, -0.14, 0), Vector3(0.10, 0.07, 0.12), "gate_lamp", 0.0, 0.0, "", 1.0, 0.0, true)
-
-
-static func _optics(b: Sculpt) -> void:
-    for i in range(6):
-        var a0: float = TAU * float(i) / 6.0 + 0.07
-        var a1: float = TAU * float(i + 1) / 6.0 - 0.07
-        for j in range(4):
-            var t0: float = lerpf(a0, a1, float(j) / 4.0)
-            var t1: float = lerpf(a0, a1, float(j + 1) / 4.0)
-            var u0 := Vector3(sin(t0), 0, cos(t0))
-            var u1 := Vector3(sin(t1), 0, cos(t1))
-            b.quad(u0 * 1.73 + Vector3(0, -0.02, 0), u1 * 1.73 + Vector3(0, -0.02, 0), u1 * 1.95 + Vector3(0, -0.02, 0), u0 * 1.95 + Vector3(0, -0.02, 0), Vector3.DOWN, "gate_lamp", 1.0)
-            b.quad(u0 * 1.95 + Vector3(0, -0.02, 0), u1 * 1.95 + Vector3(0, -0.02, 0), u1 * 1.95 + Vector3(0, 0.06, 0), u0 * 1.95 + Vector3(0, 0.06, 0), u0, "gate_lamp", 0.8)
-
-
-static func _scanner(b: Sculpt) -> void:
-    b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.61, -4.75))
-    b.lathe(Vector3.ZERO, [[1.34, 0.08, "hull_lo"], [1.34, -0.04, "gate_lamp", 0.8], [1.38, -0.07, "hull"], [1.50, -0.07, "hull"], [1.55, -0.02, "hull_hi"], [1.55, 0.07, "hull_hi"], [1.50, 0.11, "hull_hi"], [1.34, 0.08, "hull_hi"]], 32, "hull", false)
+static func _head(b: Sculpt, original: Mesh) -> void:
+    # The amber lip is a warning stripe, not a lamp.
+    b.adopt(original, [0.92, 1.06], false, _over)
+    # Four jaws grip the ring from above.
     for i in range(4):
-        b.push(Vector3.ZERO, Vector3(0, TAU * (float(i) + 0.5) / 4.0, 0))
-        b.box(Vector3(0, 0.02, 1.47), Vector3(0.34, 0.16, 0.16), "joint", 0.0, 0.0, "", 1.0, 0.0, true)
+        b.push(HUB, Vector3(0, TAU * (float(i) + 0.5) / 4.0, 0))
+        b.box(Vector3(0, 7.72, 2.06), Vector3(0.62, 0.30, 0.86), "iron", 0.05, 0.08, "iron_hi", 0.94)
+        b.box(Vector3(0, 7.46, 2.40), Vector3(0.50, 0.62, 0.20), "iron", 0.04, 0.0, "", 0.98, 0.0, true)
+        b.screw(Vector3(0, 7.50, 2.50), Vector3.BACK, 0.10)
         b.pop()
 
 
-# ---- data archive ------------------------------------------------------------
-static func _stairs(b: Sculpt) -> void:
-    var steps: int = 8
-    var z0: float = -4.80
-    var z1: float = -10.10
-    var run: float = (z0 - z1) / float(steps)
-    var rise: float = (2.36 - 0.16) / float(steps)
-    for i in range(steps):
-        var y: float = 0.16 + rise * float(i + 1)
-        var z: float = z0 - run * (float(i) + 0.5)
-        b.box(Vector3(-4.95, y - 0.09, z), Vector3(1.90, 0.18, run), "hull_lo", 0.0, 0.0, "hull_lo", 1.34)
-        b.box(Vector3(-4.95, y - 0.05, z + run * 0.5 + 0.01), Vector3(1.90, 0.10, 0.06), "joint", 0.0, 0.0, "", 1.1)
-        b.quad(Vector3(-5.88, y - rise, z + run * 0.42), Vector3(-4.02, y - rise, z + run * 0.42), Vector3(-4.02, y - 0.1, z + run * 0.42), Vector3(-5.88, y - 0.1, z + run * 0.42), Vector3.BACK, "dark", 1.0)
-    # Stringers and rails. The rail stays below the two archive screens.
+static func _lift(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.92, 1.06], true, _over)
+    # The two rams, a third thicker than before, with collars and foot blocks.
     for s in [-1.0, 1.0]:
-        var x: float = -4.95 + s * 1.05
-        b.push(Vector3(x, 0, 0), Vector3(0, -PI * 0.5, 0))
-        # Local X runs up the flight: world -Z.
-        b.prism([Vector2(4.55, 0.16), Vector2(5.30, 0.16), Vector2(10.45, 2.16), Vector2(10.45, 2.62), Vector2(9.95, 2.62), Vector2(4.55, 0.52)], -0.09, 0.09, "hull", "hull", 0.95)
-        b.pop()
-        for z in [-5.2, -7.6, -10.0]:
-            var ground: float = 0.36 + (z0 - z) / (z0 - z1) * 2.2
-            b.box(Vector3(x, ground + 0.34, z), Vector3(0.13, 0.80, 0.13), "hull_lo")
-        b.girder(Vector3(x, 1.24, -5.05), Vector3(x, 3.30, -10.05), Vector2(0.15, 0.15), Vector2(0.15, 0.15), "hull", Vector3.UP, 0.2)
+        var x: float = s * 1.17
+        b.shaft(Vector3(x, 8.02, -4.75), Vector3(x, 8.34, -4.75), 0.20, "iron_ed", 10, false)
+        b.shaft(Vector3(x, 8.30, -4.75), Vector3(x, 8.90, -4.75), 0.30, "iron", 10, false)
+        b.shaft(Vector3(x, 8.28, -4.75), Vector3(x, 8.40, -4.75), 0.36, "iron_hi", 10)
+        b.box(Vector3(x, 7.96, -4.75), Vector3(0.74, 0.22, 0.74), "iron", 0.04, 0.08, "iron_hi", 1.0, 0.0, true)
 
 
-static func _platform(b: Sculpt) -> void:
-    b.box(Vector3(-4.95, 2.18, -11.75), Vector3(3.5, 0.36, 3.4), "hull_lo", 0.0, 0.0, "plate")
-    b.box(Vector3(-4.95, 2.28, -10.04), Vector3(3.6, 0.20, 0.10), "joint", 0.0, 0.0, "", 1.0)
-    # Record drawers under the deck.
-    for x in [-3.95, -5.95]:
-        b.box(Vector3(x, 1.06, -11.25), Vector3(1.30, 1.90, 2.0), "wall_hi", 0.0, 0.0, "", 1.0)
-        for y in [0.62, 1.12, 1.62]:
-            b.box(Vector3(x, y, -10.22), Vector3(1.10, 0.38, 0.10), "hull_lo", 0.0, 0.0, "", 1.05)
-            b.box(Vector3(x, y + 0.04, -10.16), Vector3(0.34, 0.09, 0.05), "joint")
-    b.box(Vector3(-3.32, 1.10, -13.20), Vector3(0.26, 2.0, 0.26), "hull_lo")
-    # Short guard on the open side only.
-    b.box(Vector3(-3.26, 2.86, -11.9), Vector3(0.12, 0.12, 2.6), "hull")
-    for z in [-10.7, -13.1]:
-        b.box(Vector3(-3.26, 2.60, z), Vector3(0.12, 0.60, 0.12), "hull_lo")
+static func _moving(b: Sculpt, kind: String, original: Mesh) -> void:
+    match kind:
+        "Bearing": b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.92, -4.75))
+        "Tool": b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.82, -3.56))
+        "Optics": b.world = Transform3D(Basis.IDENTITY, Vector3(0, 7.07, -4.75))
+        "Scanner": b.world = Transform3D(Basis.IDENTITY, Vector3(0, 6.61, -4.75))
+    b.adopt(original, [0.92, 1.06], true, _over)
 
 
-static func _memory(b: Sculpt) -> void:
-    # Record towers of unequal height; their heads stand above the name board.
-    var rows: Array = [[-6.35, 5.95, 1.0], [-5.35, 6.75, 0.90], [-4.35, 6.35, 1.06], [-3.40, 5.75, 0.94]]
-    for i in range(rows.size()):
-        var x: float = rows[i][0]
-        var top: float = rows[i][1]
-        var tone: float = rows[i][2]
-        b.box(Vector3(x, (top + 0.16) * 0.5, -14.20), Vector3(0.90, top - 0.16, 1.30), "wall_hi", 0.10, 0.0, "hull_lo", tone)
-        b.decal(Vector3(x, (top + 2.5) * 0.5, -13.54), Vector2(0.66, top - 3.0), "dark", 1.0)
-        var y: float = top - 0.42
-        var n: int = 0
-        while y > 3.0:
-            b.box(Vector3(x, y, -13.50), Vector3(0.62, 0.20, 0.10), "hull_lo", 0.0, 0.0, "", tone)
-            b.decal(Vector3(x - 0.18 + 0.12 * float((n * 5 + i * 3) % 4), y, -13.44), Vector2(0.09, 0.10), "arc_lamp", 0.85)
-            y -= 0.34
-            n += 1
-        b.box(Vector3(x, top + 0.02, -13.90), Vector3(0.50, 0.12, 0.50), "joint", 0.0, 0.0, "", 0.9)
+# ---- archive ------------------------------------------------------------------
+static func _stairs(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.58, 0.96], true, func(_p: Vector3, n: Vector3) -> bool: return n.y < -0.9)
 
 
-static func _archive(b: Sculpt) -> void:
-    b.world = Transform3D(Basis.IDENTITY, Vector3(-4.95, 2.48, -12.10))
-    b.box(Vector3(0, 0.36, -0.05), Vector3(2.70, 0.96, 0.92), "hull_lo", 0.0, 0.14, "", 1.05)
-    for x in [-0.72, 0.72]:
-        b.panel(Vector3(x, 0.36, 0.41), Vector2(1.04, 0.62), 0.09, 0.05, "hull", "hull_lo", 0.08)
-    b.cluster()
-    # Desk: one sloped slab for both screens.
-    b.push(Vector3.ZERO, Vector3(0, PI * 0.5, 0))
-    b.prism([Vector2(-0.80, 0.86), Vector2(-0.72, 0.78), Vector2(0.30, 0.94), Vector2(0.30, 1.20), Vector2(0.10, 1.20), Vector2(-0.80, 0.96)], -1.48, 1.48, "hull_hi", "hull", 1.0)
-    b.pop()
-    for x in [-0.72, 0.72]:
-        b.quad(Vector3(x - 0.50, 0.975, 0.76), Vector3(x + 0.50, 0.975, 0.76), Vector3(x + 0.50, 1.155, 0.20), Vector3(x - 0.50, 1.155, 0.20), Vector3(0, 1, 0.3), "trim", 1.0)
-        for i in range(4):
-            b.quad(Vector3(x - 0.42 + 0.22 * float(i), 1.005, 0.68), Vector3(x - 0.26 + 0.22 * float(i), 1.005, 0.68), Vector3(x - 0.26 + 0.22 * float(i), 1.045, 0.56), Vector3(x - 0.42 + 0.22 * float(i), 1.045, 0.56), Vector3(0, 1, 0.3), "arc_lamp" if (i + int(x > 0.0)) % 3 == 0 else "hull_hi", 0.9)
-    b.cluster()
-    # Twin screens in one yoke.
-    b.push(Vector3(0, 1.602, 0.0855), Vector3(-0.140, 0, 0))
-    b.box(Vector3(0, 0, -0.14), Vector3(2.62, 0.98, 0.24), "hull", 0.0, 0.0, "hull_hi")
-    for x in [-0.67, 0.67]:
-        b.panel(Vector3(x, 0, -0.02), Vector2(1.10, 0.90), 0.07, 0.05, "hull_hi", "void", 0.05)
-    b.pop()
-    var white := Color(0.96, 1.0, 0.98)
-    b.image(Vector3(-1.14, 1.236, 0.137), Vector3(-0.20, 1.236, 0.137), Vector3(-0.20, 1.969, 0.034), Vector3(-1.14, 1.969, 0.034), Rect2(3, 771, 250, 250), white)
-    b.image(Vector3(0.20, 1.236, 0.137), Vector3(1.14, 1.236, 0.137), Vector3(1.14, 1.969, 0.034), Vector3(0.20, 1.969, 0.034), Rect2(259, 771, 250, 250), white)
-    b.cluster()
-    # Name board with its own light line below.
-    b.box(Vector3(0, 2.46, -0.15), Vector3(3.10, 0.70, 0.26), "hull", 0.0, 0.0, "hull_hi")
-    b.box(Vector3(0, 2.12, -0.06), Vector3(2.60, 0.05, 0.10), "arc_lamp", 0.0, 0.0, "", 0.95, 0.0, true)
-    b.image(Vector3(-1.455, 2.191, -0.013), Vector3(1.455, 2.191, -0.013), Vector3(1.455, 2.729, -0.013), Vector3(-1.455, 2.729, -0.013), Rect2(1027, 3, 505, 89), white)
+static func _memory(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.70, 1.0], true, _behind)
+
+
+static func _archive(b: Sculpt, original: Mesh) -> void:
+    b.world = Transform3D(Basis.IDENTITY, Vector3(-4.95, 2.48, -12.1))
+    b.adopt(original, [0.55, 0.98])
+    for s in [-1.0, 1.0]:
+        b.box(Vector3(s * 1.50, 2.46, -0.10), Vector3(0.16, 0.66, 0.24), "moss", 0.0, 0.0, "", 0.92)
+        for y in [2.28, 2.64]:
+            b.screw(Vector3(s * 1.50, y, 0.02), Vector3.BACK, 0.055)
     b.cluster()
 
 
-# ---- deployment gate ----------------------------------------------------------
-static func _portal(b: Sculpt) -> void:
+# ---- gate -----------------------------------------------------------------------
+static func _local(p: Vector3) -> Vector3:
+    return Transform3D(Basis.from_euler(Vector3(0, GATE_YAW, 0)), GATE).affine_inverse() * p
+
+
+static func _portal(b: Sculpt, original: Mesh) -> void:
+    # The blank board behind the leaves goes: the launch tunnel starts there.
+    b.adopt(original, [0.92, 1.05], true, func(p: Vector3, n: Vector3) -> bool:
+        var q: Vector3 = _local(p)
+        if n.dot(Basis.from_euler(Vector3(0, GATE_YAW, 0)) * Vector3.BACK) < -0.80 or n.y < -0.9 and q.y < 0.3:
+            return true
+        return absf(q.x) < 1.70 and q.y > 0.27 and q.y < 6.0 and q.z < -1.20)
+
+
+static func _surround(b: Sculpt) -> void:
     b.push(GATE, Vector3(0, GATE_YAW, 0))
-    # Two cheeks. The leaves slide behind them, out to 2.81.
+    # One main ram on the outer left, outside the ladder.
+    b.box(Vector3(-3.75, -0.15, -0.2), Vector3(1.10, 1.0, 1.7), "iron", 0.08, 0.12, "iron_hi", 1.0)
+    b.shaft(Vector3(-3.75, 0.3, 0.0), Vector3(-3.75, 3.7, 0.0), 0.40, "iron", 10)
+    b.shaft(Vector3(-3.75, 3.5, 0.0), Vector3(-3.75, 3.95, 0.0), 0.50, "iron_hi", 10)
+    b.shaft(Vector3(-3.75, 3.9, 0.0), Vector3(-3.75, 6.3, 0.0), 0.22, "iron_ed", 10, false)
+    b.box(Vector3(-3.62, 6.55, -0.1), Vector3(1.24, 0.62, 1.4), "iron", 0.06, 0.0, "iron_hi", 1.0, 0.0, true)
+    for y in [1.2, 2.7]:
+        b.box(Vector3(-3.55, y, -0.2), Vector3(1.10, 0.26, 1.06), "iron_lo", 0.0, 0.0, "", 1.0)
     for s in [-1.0, 1.0]:
-        var foot: Array = [Vector3(s * 1.72, -0.64, 0.75), Vector3(s * 2.10, -0.64, 1.30), Vector3(s * 3.12, -0.64, 1.30), Vector3(s * 3.12, -0.64, -0.75), Vector3(s * 1.72, -0.64, -0.75)]
-        var head: Array = []
-        for p in foot:
-            head.append(p + Vector3(0, 7.70, 0))
-        b.loft([foot, head], "hull", 1.28, false, true)
-        b.box(Vector3(s * 2.62, -0.20, 0.45), Vector3(1.24, 0.90, 2.0), "hull_lo", 0.10, 0.14, "hull")
-        b.push(Vector3(s * 2.62, 3.10, 1.30))
-        b.panel(Vector3(0, 0, 0), Vector2(0.86, 3.9), 0.12, 0.10, "hull_hi", "hull_lo", 0.14)
-        b.box(Vector3(0, 0.0, 0.06), Vector3(0.40, 0.30, 0.14), "joint", 0.0)
-        for y in [-1.25, 1.25]:
-            b.box(Vector3(0, y, 0.05), Vector3(0.44, 0.80, 0.10), "hull", 0.0)
-        b.pop()
-        b.cluster()
-    # Guide lamps on both splays. The left one is dimmer: it stands beside
-    # SERA's arm in the equipment view.
-    for s in [-1.0, 1.0]:
-        b.quad(Vector3(s * 1.80, 0.55, 0.88), Vector3(s * 2.02, 0.55, 1.19), Vector3(s * 2.02, 5.30, 1.19), Vector3(s * 1.80, 5.30, 0.88), Vector3(-s * 0.8, 0, 0.6), "gate_lamp", 1.0 if s > 0.0 else 0.78)
-    # Lintel with cut corners: the five-sided opening of the garage arch.
-    b.box(Vector3(0, 6.62, 0.27), Vector3(4.24, 1.40, 2.06), "hull", 0.0, 0.0, "hull_hi", 1.24, 0.0, true)
-    for s in [-1.0, 1.0]:
-        b.push(Vector3(s * 1.72, 5.95, 0), Vector3(0, 0, 0), Vector3(s, 1, 1))
-        b.prism([Vector2(0.0, 0.0), Vector2(0.0, -0.80), Vector2(-0.72, 0.0)], -0.75, 1.0, "hull_lo", "hull", 1.0)
-        b.pop()
-        b.box(Vector3(s * 2.80, 6.90, 0.35), Vector3(0.90, 0.70, 2.10), "joint", 0.0, 0.0, "", 0.95)
-    b.box(Vector3(0, 7.38, 0.35), Vector3(5.0, 0.16, 2.0), "hull_lo", 0.0, 0.0, "hull")
-    b.push(Vector3(0, 7.17, 1.32))
-    b.hazard(Vector3.ZERO, Vector2(4.5, 0.20), 9, "caution", "dark")
-    b.pop()
-    b.cluster()
-    b.box(Vector3(0, 6.69, 1.60), Vector3(3.26, 0.74, 0.62), "hull_lo", 0.0, 0.0, "hull", 1.0, 0.0, true)
-    b.box(Vector3(0, 6.28, 1.72), Vector3(2.10, 0.06, 0.34), "gate_lamp", 0.0, 0.0, "", 1.0, 0.0, true)
-    b.image(Vector3(-1.453, 6.435, 1.93), Vector3(1.453, 6.435, 1.93), Vector3(1.453, 6.94, 1.93), Vector3(-1.453, 6.94, 1.93), Rect2(1539, 3, 505, 89), Color(1, 0.98, 0.94))
-    b.cluster()
-    # Sill, with low guides that hold the lit lane.
-    b.box(Vector3(0, -0.20, 0.25), Vector3(3.44, 0.88, 3.06), "hull_lo", 0.0, 0.0, "plate_b")
-    b.box(Vector3(0, 0.20, 1.74), Vector3(3.10, 0.10, 0.10), "joint", 0.0, 0.0, "", 1.1)
-    for s in [-1.0, 1.0]:
-        b.box(Vector3(s * 1.28, 0.30, 0.30), Vector3(0.16, 0.12, 2.70), "hull", 0.0, 0.0, "", 1.0)
-        b.quad(Vector3(s * 1.70, -0.6, -1.35), Vector3(s * 3.12, -0.6, -1.35), Vector3(s * 3.12, 7.0, -1.35), Vector3(s * 1.70, 7.0, -1.35), Vector3.BACK, "dark", 0.8)
+        b.quad(Vector3(s * 1.70, -0.6, -1.35), Vector3(s * 4.4, -0.6, -1.35), Vector3(s * 4.4, 7.6, -1.35), Vector3(s * 1.70, 7.6, -1.35), Vector3.BACK, "iron_dk", 0.9)
+    b.quad(Vector3(-4.4, 6.0, -1.35), Vector3(4.4, 6.0, -1.35), Vector3(4.4, 9.0, -1.35), Vector3(-4.4, 9.0, -1.35), Vector3.BACK, "iron_dk", 0.8)
+    b.quad(Vector3(-1.75, 0.22, -0.9), Vector3(1.75, 0.22, -0.9), Vector3(1.75, 0.22, -1.36), Vector3(-1.75, 0.22, -1.36), Vector3.UP, "iron", 0.9)
     _launch_tunnel(b)
     b.pop()
 
@@ -474,21 +493,21 @@ static func _launch_tunnel(b: Sculpt) -> void:
         var p: Vector2 = wall[i]
         var q: Vector2 = wall[i + 1]
         var middle: Vector2 = (p + q) * 0.5 - Vector2(0, 3.2)
-        b.quad(Vector3(p.x, p.y, -1.35), Vector3(q.x, q.y, -1.35), Vector3(q.x, q.y, -11.0), Vector3(p.x, p.y, -11.0), Vector3(-middle.x, -middle.y, 0), "wall", [0.95, 0.80, 0.66, 0.80, 0.95][i])
+        b.quad(Vector3(p.x, p.y, -1.35), Vector3(q.x, q.y, -1.35), Vector3(q.x, q.y, -11.0), Vector3(p.x, p.y, -11.0), Vector3(-middle.x, -middle.y, 0), "iron_lo", [0.95, 0.80, 0.66, 0.80, 0.95][i])
     # Catapult: flat at the leaves, a climb, then level into the light.
     var slope: Array = [Vector2(-1.20, 0.22), Vector2(-1.52, 0.22), Vector2(-2.92, deck), Vector2(-11.0, deck)]
     for i in range(3):
         var p: Vector2 = slope[i]
         var q: Vector2 = slope[i + 1]
         var up := Vector3(0, p.x - q.x, q.y - p.y)
-        b.quad(Vector3(-1.74, p.y, p.x), Vector3(1.74, p.y, p.x), Vector3(1.74, q.y, q.x), Vector3(-1.74, q.y, q.x), up, "plate_b", [1.0, 1.18, 1.0][i])
+        b.quad(Vector3(-1.74, p.y, p.x), Vector3(1.74, p.y, p.x), Vector3(1.74, q.y, q.x), Vector3(-1.74, q.y, q.x), up, "iron", [1.0, 1.18, 1.0][i])
         for s in [-1.0, 1.0]:
             var lift := up.normalized()
             b.quad(Vector3(s * 0.98, p.y, p.x) + lift * 0.012, Vector3(s * 1.08, p.y, p.x) + lift * 0.012, Vector3(s * 1.08, q.y, q.x) + lift * 0.012, Vector3(s * 0.98, q.y, q.x) + lift * 0.012, up, "gate_lamp", 0.95)
             # Raised rail with a light top.
-            b.quad(Vector3(s * 0.53, p.y, p.x) + lift * 0.09, Vector3(s * 0.69, p.y, p.x) + lift * 0.09, Vector3(s * 0.69, q.y, q.x) + lift * 0.09, Vector3(s * 0.53, q.y, q.x) + lift * 0.09, up, "hull_hi", 1.05)
+            b.quad(Vector3(s * 0.53, p.y, p.x) + lift * 0.09, Vector3(s * 0.69, p.y, p.x) + lift * 0.09, Vector3(s * 0.69, q.y, q.x) + lift * 0.09, Vector3(s * 0.53, q.y, q.x) + lift * 0.09, up, "iron_ed", 1.05)
             for x in [0.53, 0.69]:
-                b.quad(Vector3(s * x, p.y, p.x), Vector3(s * x, p.y, p.x) + lift * 0.09, Vector3(s * x, q.y, q.x) + lift * 0.09, Vector3(s * x, q.y, q.x), Vector3(s * (x - 0.61), 0, 0), "hull_lo", 0.9)
+                b.quad(Vector3(s * x, p.y, p.x), Vector3(s * x, p.y, p.x) + lift * 0.09, Vector3(s * x, q.y, q.x) + lift * 0.09, Vector3(s * x, q.y, q.x), Vector3(s * (x - 0.61), 0, 0), "iron_lo", 0.9)
     # Arrows up the climb: this way out.
     var run := Vector3(0, deck - 0.22, -1.40).normalized()
     var lift := Vector3(0, 1.40, deck - 0.22).normalized()
@@ -504,7 +523,7 @@ static func _launch_tunnel(b: Sculpt) -> void:
             light.append(Vector3(p.x, p.y, row[4]))
         b.face(light, Vector3.BACK, "ice_lamp", row[3])
     for row: Array in [[-0.98, -0.52, 0.62], [-0.52, -0.30, 0.34], [-0.30, 0.10, 0.20], [0.42, 0.62, 0.86], [0.62, 0.98, 0.44]]:
-        b.quad(Vector3(row[0], deck, -10.90), Vector3(row[1], deck, -10.90), Vector3(row[1], deck + float(row[2]) * 0.82, -10.90), Vector3(row[0], deck + float(row[2]), -10.90), Vector3.BACK, "wall_hi", 0.9)
+        b.quad(Vector3(row[0], deck, -10.90), Vector3(row[1], deck, -10.90), Vector3(row[1], deck + float(row[2]) * 0.82, -10.90), Vector3(row[0], deck + float(row[2]), -10.90), Vector3.BACK, "iron", 0.9)
     # Frames, tighter spacing near the visitor. Each carries lamps on its cut
     # corners and a dark inner edge, since one mesh gets no contour of its own.
     var depths: Array = [-1.62, -2.78, -4.30, -6.00, -8.00]
@@ -514,7 +533,7 @@ static func _launch_tunnel(b: Sculpt) -> void:
         var high: float = 5.55 if i == 1 else 5.80
         var low: float = 0.30 if i == 0 else deck - 0.05
         var inner: Array = section.call(narrow, low, high, 0.90)
-        b.frame(inner, section.call(1.76, low, 6.14, 0.95), z - 0.17, z + 0.17, "hull", "hull_lo", [1.0, 1.08, 0.9, 1.08, 1.0])
+        b.frame(inner, section.call(1.76, low, 6.14, 0.95), z - 0.17, z + 0.17, "iron_hi", "iron_lo", [1.0, 1.08, 0.9, 1.08, 1.0])
         var edge: Array = section.call(narrow + 0.035, low, high + 0.035, 0.92)
         for k in range(5):
             var p: Vector2 = inner[k]
@@ -533,51 +552,13 @@ static func _launch_tunnel(b: Sculpt) -> void:
             b.box(Vector3(s * (narrow + 0.20), low + 0.90, z + 0.17), Vector3(0.22, 0.42, 0.06), "joint", 0.0, 0.0, "", 0.95)
 
 
-static func _ramp(b: Sculpt) -> void:
-    b.push(GATE, Vector3(0, GATE_YAW, 0))
-    var top: float = 0.24
-    var foot: float = -0.625
-    var run := func(z: float) -> float: return lerpf(top, foot, (z - 1.78) / (7.02 - 1.78))
-    b.quad(Vector3(-1.30, top, 1.78), Vector3(1.30, top, 1.78), Vector3(1.30, foot, 7.02), Vector3(-1.30, foot, 7.02), Vector3(0, 1, 0.15), "plate_b", 1.10)
-    b.quad(Vector3(-0.82, top + 0.006, 1.80), Vector3(0.82, top + 0.006, 1.80), Vector3(0.82, foot + 0.006, 7.0), Vector3(-0.82, foot + 0.006, 7.0), Vector3(0, 1, 0.15), "plate", 1.0)
-    for s in [-1.0, 1.0]:
-        b.quad(Vector3(s * 0.82, top + 0.010, 1.80), Vector3(s * 0.88, top + 0.010, 1.80), Vector3(s * 0.88, foot + 0.010, 7.0), Vector3(s * 0.82, foot + 0.010, 7.0), Vector3(0, 1, 0.15), "joint", 0.9)
-        b.quad(Vector3(s * 1.30, top + 0.09, 1.78), Vector3(s * 1.52, top + 0.09, 1.78), Vector3(s * 1.52, foot + 0.09, 7.02), Vector3(s * 1.30, foot + 0.09, 7.02), Vector3(0, 1, 0.15), "hull", 1.05)
-        b.quad(Vector3(s * 1.52, top + 0.09, 1.78), Vector3(s * 1.52, -0.64, 1.78), Vector3(s * 1.52, -0.64, 7.02), Vector3(s * 1.52, foot + 0.09, 7.02), Vector3(s, 0, 0), "hull_lo", 1.0)
-        b.quad(Vector3(s * 1.30, top + 0.09, 1.78), Vector3(s * 1.30, foot + 0.09, 7.02), Vector3(s * 1.30, foot, 7.02), Vector3(s * 1.30, top, 1.78), Vector3(-s, 0, 0), "hull_lo", 0.8)
-        b.quad(Vector3(s * 1.36, top + 0.10, 2.0), Vector3(s * 1.44, top + 0.10, 2.0), Vector3(s * 1.44, foot + 0.12, 6.8), Vector3(s * 1.36, foot + 0.12, 6.8), Vector3(0, 1, 0.15), "gate_lamp", 0.85)
-    # Three broad arrows uphill, brass paint.
-    for i in range(3):
-        var z: float = 2.9 + 1.35 * float(i)
-        for s in [-1.0, 1.0]:
-            b.face([Vector3(0, run.call(z - 0.36) + 0.012, z - 0.36), Vector3(s * 0.62, run.call(z + 0.16) + 0.012, z + 0.16), Vector3(s * 0.62, run.call(z + 0.42) + 0.012, z + 0.42), Vector3(0, run.call(z - 0.10) + 0.012, z - 0.10)], Vector3(0, 1, 0.15), "joint", 1.15)
-    b.pop()
+static func _ramp(b: Sculpt, original: Mesh) -> void:
+    b.adopt(original, [0.92, 1.0])
 
 
-static func _kiosk(b: Sculpt) -> void:
+static func _kiosk(b: Sculpt, original: Mesh) -> void:
     b.world = Transform3D(Basis.from_euler(Vector3(0, GATE_YAW, 0)), GATE)
-    var z_at := func(y: float) -> float: return 6.62 - (y - 0.84) * 0.445
-    b.box(Vector3(2.82, -0.55, 5.35), Vector3(1.24, 0.18, 1.30), "hull_lo", 0.04, 0.14, "hull")
-    b.loft([[Vector3(2.46, -0.48, 5.62), Vector3(3.18, -0.48, 5.62), Vector3(3.18, -0.48, 5.00), Vector3(2.46, -0.48, 5.00)],
-        [Vector3(2.54, 0.52, 5.86), Vector3(3.10, 0.52, 5.86), Vector3(3.10, 0.52, 5.30), Vector3(2.54, 0.52, 5.30)]], "hull", 1.0, false, true)
-    b.cluster()
-    # Slanted head with the brightest screen at this end of the hall.
-    var back: Array = [Vector3(2.12, 0.50, z_at.call(0.50) - 0.40), Vector3(3.52, 0.50, z_at.call(0.50) - 0.40), Vector3(3.52, 1.78, z_at.call(1.78) - 0.40), Vector3(2.12, 1.78, z_at.call(1.78) - 0.40)]
-    var front: Array = [Vector3(2.12, 0.56, z_at.call(0.56) - 0.02), Vector3(3.52, 0.56, z_at.call(0.56) - 0.02), Vector3(3.52, 1.78, z_at.call(1.78) - 0.02), Vector3(2.12, 1.78, z_at.call(1.78) - 0.02)]
-    b.loft([back, front], "hull_hi", 1.05, true, true, "hull_hi", 1.0)
-    var screen: Array = []
-    for p in [Vector2(2.24, 0.84), Vector2(3.40, 0.84), Vector2(3.40, 1.68), Vector2(2.24, 1.68)]:
-        screen.append(Vector3(p.x, p.y, z_at.call(p.y) + 0.01))
-    b.face(screen, Vector3(0, 0.4, 1), "gate_lamp", 0.30)
-    for row: Array in [[2.32, 2.74, 1.18, 1.46, 0.60], [2.86, 3.32, 1.02, 1.08, 0.95], [2.86, 3.20, 1.16, 1.22, 0.75], [2.86, 3.28, 1.30, 1.36, 0.55], [2.32, 2.74, 0.94, 1.08, 0.80]]:
-        var bar: Array = []
-        for p in [Vector2(row[0], row[2]), Vector2(row[1], row[2]), Vector2(row[1], row[3]), Vector2(row[0], row[3])]:
-            bar.append(Vector3(p.x, p.y, z_at.call(p.y) + 0.02))
-        b.face(bar, Vector3(0, 0.4, 1), "gate_lamp", row[4])
-    b.box(Vector3(2.82, 0.66, z_at.call(0.66) + 0.02), Vector3(1.10, 0.10, 0.10), "joint", 0.0)
-    for x in [2.06, 3.58]:
-        b.box(Vector3(x, 1.18, 5.86), Vector3(0.12, 0.96, 0.44), "joint", 0.0, 0.0, "", 0.9)
-    b.cluster()
+    b.adopt(original, [0.92, 1.10])
 
 
 # ---- near terminals -------------------------------------------------------------
@@ -590,151 +571,75 @@ static func _training_pose() -> Transform3D:
     return Transform3D(Basis.from_euler(Vector3(0, -0.768, 0)), Vector3(1.55, 0.2, 4.9))
 
 
-# Side section extruded across the console. Points are (depth, height), front
-# is the larger depth.
-static func _side(b: Sculpt, points: Array, x0: float, x1: float, tint: String, cap: String, bevel: float, tone: float = 1.0) -> void:
-    b.push(Vector3.ZERO, Vector3(0, PI * 0.5, 0))
-    var section: Array = []
-    for p: Vector2 in points:
-        section.append(Vector2(-p.x, p.y))
-    # Bevel both flanks: two halves, mirrored about the middle.
-    var mid: float = (x0 + x1) * 0.5
-    b.prism(section, mid, x1, tint, cap, tone, bevel, false)
-    b.pop()
-    b.push(Vector3(mid * 2.0, 0, 0), Vector3(0, PI * 0.5, 0), Vector3(1, 1, -1))
-    b.prism(section, mid, x1, tint, cap, tone, bevel, false)
-    b.pop()
-
-
-static func _fan_mouth(b: Sculpt, at: Vector3, radius: float, stretch: float) -> void:
-    b.push(at, Vector3.ZERO, Vector3(stretch, 1, 1))
-    b.push(Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
-    b.lathe(Vector3.ZERO, [[radius + 0.075, 0.0], [radius + 0.075, 0.08, "hull"], [radius + 0.055, 0.10, "hull_hi", 1.1], [radius + 0.02, 0.10, "hull_hi"], [radius, 0.01, "void"]], 12, "hull", true)
-    b.pop()
+# Doubler plate welded over a corner of the screen box: L-shaped, same paint,
+# 0.04 proud, two screws. way is the sign of the corner.
+static func _doubler(b: Sculpt, half: Vector2, way: Vector2, z: float, tint: String, stretch: float) -> void:
+    var leg := Vector2(0.34 * stretch, 0.30)
+    var t := Vector2(0.105 * stretch, 0.085)
+    b.push(Vector3(way.x * half.x, way.y * half.y, 0), Vector3.ZERO, Vector3(way.x, way.y, 1))
+    b.box(Vector3(-leg.x * 0.5 + 0.03, -t.y * 0.5 + 0.03, z), Vector3(leg.x, t.y, 0.06), tint, 0.0, 0.0, "", 1.06, 0.0, true)
+    b.box(Vector3(-t.x * 0.5 + 0.03, -leg.y * 0.5 - t.y * 0.5 + 0.03, z), Vector3(t.x, leg.y - t.y, 0.06), tint, 0.0, 0.0, "", 1.0, 0.0, true)
+    # Return on the outer side of the box.
+    b.box(Vector3(0.045, -leg.y * 0.5 + 0.03, z - 0.16), Vector3(0.05, leg.y, 0.36), tint, 0.0, 0.0, "", 0.94)
+    for p in [Vector2(-leg.x + 0.10, -t.y * 0.5 + 0.03), Vector2(-t.x * 0.5 + 0.03, -leg.y + 0.07)]:
+        b.push(Vector3(p.x, p.y, z + 0.03), Vector3.ZERO, Vector3(stretch, 1, 1))
+        b.screw(Vector3.ZERO, Vector3.BACK, 0.034, "iron_ed", 0.4 + p.x)
+        b.pop()
     b.pop()
 
 
-# SYSTEM is a low operator's desk: wide arms round the keyboard, the screen
-# set back between dropped shoulders, a cooling stack on its right.
-static func _system(b: Sculpt) -> void:
+# The loader squeezes SYSTEM to 70 % in X; round pieces are drawn wider.
+static func _system(b: Sculpt, original: Mesh) -> void:
     b.world = _system_pose()
-    b.box(Vector3(0.16, 0.22, 0.12), Vector3(2.02, 0.14, 1.42), "hull_lo", 0.03, 0.12, "hull_lo", 0.9)
-    b.box(Vector3(-0.105, 0.238, 0.99), Vector3(1.14, 0.156, 0.36), "hull_lo", 0.0, 0.05, "trim")
-    b.image(Vector3(-0.597, 0.322, 1.102), Vector3(0.388, 0.322, 1.102), Vector3(0.388, 0.322, 0.872), Vector3(-0.597, 0.322, 0.872), Rect2(1027, 99, 249, 57))
-    b.cluster()
-    # Plug of the deck lead.
-    b.box(Vector3(-1.02, 0.29, -0.21), Vector3(0.50, 0.24, 0.34), "hull", 0.03, 0.04)
-    # Pedestal with a toe recess. The loader squeezes this casting to 70 % in
-    # X but not the fan, so its mouth is drawn wider here.
-    _side(b, [Vector2(0.60, 0.28), Vector2(0.76, 0.42), Vector2(0.76, 0.74), Vector2(-0.44, 0.92), Vector2(-0.56, 0.28)], -0.78, 0.76, "hull_lo", "hull_lo", 0.04, 1.0)
-    _fan_mouth(b, Vector3(-0.426, 0.548, 0.765), 0.150, 1.0 / 0.7)
-    b.louver(Vector3(0.30, 0.55, 0.765), Vector2(0.62, 0.30), 4, 0.06, "hull", "void")
-    b.cluster()
-    # Pan under the keys, arms on both sides.
-    _side(b, [Vector2(0.98, 0.69), Vector2(0.98, 0.76), Vector2(0.10, 1.17), Vector2(-0.06, 1.30), Vector2(-0.20, 1.30), Vector2(-0.20, 0.86), Vector2(0.84, 0.66)], -0.93, 0.93, "hull", "hull_lo", 0.0)
-    b.box(Vector3(0.0, 0.725, 0.990), Vector3(1.70, 0.045, 0.03), "sys_lamp", 0.0, 0.0, "", 1.0)
-    b.cluster()
+    b.adopt(original, [0.52, 0.96, true])
+    var wide: float = 1.0 / 0.7
+    # Steel shoes under the plinth: it stands on the deck like a machine.
     for s in [-1.0, 1.0]:
-        var x0: float = 0.92 if s > 0.0 else -1.12
-        _side(b, [Vector2(1.06, 0.62), Vector2(1.12, 0.70), Vector2(1.10, 0.82), Vector2(1.00, 0.90), Vector2(0.14, 1.33), Vector2(-0.14, 1.37), Vector2(-0.24, 0.84), Vector2(0.80, 0.56)], x0, x0 + 0.20, "hull_hi", "hull", 0.035, 0.86)
-        b.box(Vector3(s * 1.02, 0.76, 1.115), Vector3(0.12, 0.09, 0.04), "joint", 0.0, 0.0, "", 1.1)
+        b.box(Vector3(s * 0.70, 0.115, -0.02), Vector3(0.34, 0.12, 1.50), "iron", 0.0, 0.0, "iron_hi", 0.90)
+        b.push(Vector3(s * 0.70, 0.175, 0.64), Vector3.ZERO, Vector3(wide, 1, 1))
+        b.screw(Vector3.ZERO, Vector3.UP, 0.055)
+        b.pop()
     b.cluster()
-    # Screen casing: cut crown, dropped shoulders, round hinges in brass.
     b.push(Vector3(0, 1.7485, 0.181), Vector3(-0.2095, 0, 0))
-    b.prism([Vector2(-0.92, -0.50), Vector2(0.92, -0.50), Vector2(1.03, -0.36), Vector2(1.03, -0.02), Vector2(0.94, 0.30), Vector2(0.70, 0.53), Vector2(-0.70, 0.53), Vector2(-0.94, 0.30), Vector2(-1.03, -0.02), Vector2(-1.03, -0.36)],
-        -0.30, -0.035, "hull", "hull_hi", 1.0, 0.05, true, 1.0)
-    b.panel(Vector3(0, 0, -0.03), Vector2(1.72, 0.86), 0.075, 0.045, "hull_lo", "void", 0.05)
-    b.prism([Vector2(-0.70, -0.36), Vector2(0.70, -0.36), Vector2(0.58, 0.34), Vector2(-0.58, 0.34)], -0.46, -0.29, "hull_lo", "hull_lo", 0.9)
-    b.push(Vector3(0, -0.02, -0.46), Vector3(0, PI, 0))
-    b.louver(Vector3.ZERO, Vector2(0.86, 0.42), 4, 0.05, "hull", "void")
-    b.pop()
-    b.box(Vector3(0, 0.548, -0.17), Vector3(1.20, 0.05, 0.12), "sys_lamp", 0.0, 0.0, "", 0.92, 0.0, true)
+    _doubler(b, Vector2(0.84, 0.44), Vector2(-1, 1), -0.02, "frost", wide)
+    _doubler(b, Vector2(0.84, 0.44), Vector2(1, -1), -0.02, "frost", wide)
+    # Radiator fins stand out of both flanks of the box.
     for s in [-1.0, 1.0]:
-        b.box(Vector3(s * 0.915, -0.22, -0.03), Vector3(0.07, 0.24, 0.03), "hull_lo", 0.0)
-        b.push(Vector3(s * 1.03, -0.36, -0.17), Vector3(0, 0, -s * PI * 0.5))
-        b.lathe(Vector3.ZERO, [[0.17, 0.0], [0.17, 0.08, "joint"], [0.13, 0.12, "joint", 1.15], [0.07, 0.12, "hull_lo"], [0.06, 0.16, "hull_lo"]], 10, "joint", true)
-        b.pop()
+        for i in range(4):
+            b.box(Vector3(s * 0.94, 0.06 - 0.13 * float(i) + (0.10 if s < 0.0 else 0.22), -0.24), Vector3(0.20, 0.055, 0.30), "iron_lo", 0.0, 0.0, "iron_hi", 1.0)
     b.pop()
-    b.box(Vector3(0, 1.22, -0.16), Vector3(1.40, 0.34, 0.34), "hull_lo", 0.0)
     b.cluster()
-    # Cooling stack with the LINK read-out.
-    b.box(Vector3(1.134, 0.56, 0.16), Vector3(0.40, 0.80, 0.78), "hull_lo", 0.0, 0.0)
-    b.louver(Vector3(1.150, 0.58, 0.555), Vector2(0.30, 0.44), 4, 0.05, "hull", "void")
-    _side(b, [Vector2(0.60, 0.94), Vector2(0.68, 1.34), Vector2(0.60, 1.40), Vector2(0.02, 1.40), Vector2(-0.04, 0.94)], 0.88, 1.39, "hull", "hull", 0.03)
-    b.quad(Vector3(0.916, 0.972, 0.632), Vector3(1.352, 0.972, 0.632), Vector3(1.352, 1.316, 0.697), Vector3(0.916, 1.316, 0.697), Vector3.BACK, "void", 1.0)
-    for x in [1.02, 1.25]:
-        b.lathe(Vector3(x, 1.39, 0.24), [[0.10, 0.0], [0.10, 0.07, "joint"], [0.07, 0.09, "void"]], 8, "joint", true)
+    # One strut under the key tray, away from the fan.
+    b.push(Vector3(0.66, 0, 0), Vector3.ZERO, Vector3(wide, 1, 1))
+    b.ram(Vector3(0, 0.34, 0.62), Vector3(0, 0.86, 0.94), 0.050, 0.55, "iron")
+    b.pop()
+    # Feed from the deck lead up the back of the box.
+    b.box(Vector3(-1.02, 0.29, -0.21), Vector3(0.44, 0.24, 0.34), "iron", 0.03, 0.04, "iron_hi")
+    b.tube([Vector3(-1.0, 0.38, -0.26), Vector3(-1.02, 0.80, -0.36), Vector3(-0.92, 1.30, -0.36), Vector3(-0.60, 1.62, -0.20)], 0.055, "iron_dk", 6, false, 1.2)
     b.cluster()
 
 
-# TRAINING is an upright simulator: narrow, tall, hooded like a cockpit, one
-# shoulder raised by the target mast.
-static func _training(b: Sculpt) -> void:
+static func _training(b: Sculpt, original: Mesh) -> void:
     b.world = _training_pose()
-    b.box(Vector3(0.06, 0.22, 0.04), Vector3(1.62, 0.14, 1.26), "hull_lo", 0.03, 0.12, "hull_lo", 0.9)
-    b.box(Vector3(0.071, 0.238, 0.825), Vector3(1.14, 0.156, 0.36), "hull_lo", 0.0, 0.05, "trim")
-    b.image(Vector3(-0.422, 0.322, 0.938), Vector3(0.564, 0.322, 0.938), Vector3(0.564, 0.322, 0.709), Vector3(-0.422, 0.322, 0.709), Rect2(1283, 99, 249, 57))
-    b.cluster()
-    _side(b, [Vector2(0.46, 0.28), Vector2(0.61, 0.42), Vector2(0.61, 0.94), Vector2(-0.44, 1.02), Vector2(-0.54, 0.28)], -0.60, 0.46, "hull_lo", "hull_lo", 0.04)
-    _fan_mouth(b, Vector3(0.25, 0.63, 0.612), 0.165, 1.0)
-    b.louver(Vector3(-0.30, 0.63, 0.612), Vector2(0.38, 0.40), 4, 0.06, "hull", "void")
-    b.cluster()
-    # Pan under the stick, arms on both sides.
-    _side(b, [Vector2(0.82, 0.885), Vector2(0.82, 0.955), Vector2(0.08, 1.33), Vector2(-0.06, 1.44), Vector2(-0.22, 1.44), Vector2(-0.22, 0.98), Vector2(0.66, 0.84)], -0.66, 0.46, "hull", "hull_lo", 0.0)
-    b.box(Vector3(-0.10, 0.920, 0.830), Vector3(1.02, 0.045, 0.03), "trn_lamp", 0.0, 0.0, "", 1.0)
-    b.cluster()
-    for x0 in [-0.80, 0.45]:
-        _side(b, [Vector2(0.90, 0.80), Vector2(0.96, 0.88), Vector2(0.94, 1.02), Vector2(0.84, 1.10), Vector2(0.08, 1.50), Vector2(-0.14, 1.54), Vector2(-0.26, 0.98), Vector2(0.64, 0.74)], x0, x0 + 0.15, "hull_hi", "hull", 0.03, 0.86)
-        b.box(Vector3(x0 + 0.075, 0.94, 0.955), Vector3(0.09, 0.09, 0.04), "joint", 0.0, 0.0, "", 1.1)
-    b.cluster()
-    # Tall casing round the target display, side blinders, carrying bar.
-    b.push(Vector3(-0.15, 2.1145, 0.1805), Vector3(-0.297, 0, 0))
-    b.prism([Vector2(-0.56, -0.60), Vector2(0.56, -0.60), Vector2(0.64, -0.48), Vector2(0.64, 0.42), Vector2(0.44, 0.64), Vector2(-0.44, 0.64), Vector2(-0.64, 0.42), Vector2(-0.64, -0.48)],
-        -0.32, -0.035, "hull", "hull_hi", 1.0, 0.05, true, 1.0)
-    b.panel(Vector3(0, 0, -0.03), Vector2(1.03, 1.07), 0.07, 0.045, "hull_lo", "void", 0.06)
+    b.adopt(original, [0.52, 0.94, true])
     for s in [-1.0, 1.0]:
-        b.push(Vector3(s * 0.665, -0.02, 0), Vector3(0, PI * 0.5, 0))
-        b.prism([Vector2(0.24, -0.40), Vector2(-0.02, -0.40), Vector2(-0.13, -0.28), Vector2(-0.13, 0.26), Vector2(-0.02, 0.40), Vector2(0.24, 0.40)], -0.035, 0.035, "hull_lo", "hull_lo", 1.05)
-        b.pop()
-        # The right hinge is shallow: the TRACK read-out begins beside it.
-        var deep: float = 1.0 if s < 0.0 else 0.35
-        b.push(Vector3(s * (0.69 if s < 0.0 else 0.645), -0.46, -0.21), Vector3(0, 0, -s * PI * 0.5))
-        b.lathe(Vector3.ZERO, [[0.16, -0.05], [0.16, 0.06 * deep, "joint"], [0.12, 0.10 * deep, "joint", 1.15], [0.07, 0.10 * deep, "hull_lo"], [0.06, 0.14 * deep, "hull_lo"]], 10, "joint", true)
-        b.pop()
-        b.box(Vector3(s * 0.30, 0.68, -0.18), Vector3(0.07, 0.14, 0.09), "hull_lo", 0.0)
-    b.box(Vector3(0, 0.755, -0.18), Vector3(0.74, 0.06, 0.10), "joint", 0.0, 0.0, "", 1.1, 0.0, true)
-    b.push(Vector3(0, 0.0, -0.32), Vector3(0, PI, 0))
-    b.louver(Vector3.ZERO, Vector2(0.66, 0.60), 5, 0.05, "hull_lo", "void")
+        b.box(Vector3(s * 0.58, 0.02, 0.0), Vector3(0.26, 0.14, 1.36), "iron", 0.0, 0.0, "iron_hi", 0.90)
+        b.screw(Vector3(s * 0.58, 0.09, 0.62), Vector3.UP, 0.05)
+    b.cluster()
+    b.push(Vector3(-0.15, 2.1145, 0.1805), Vector3(-0.2968, 0, 0))
+    _doubler(b, Vector2(0.50, 0.52), Vector2(1, 1), -0.02, "sand", 1.0)
+    _doubler(b, Vector2(0.50, 0.52), Vector2(-1, -1), -0.02, "sand", 1.0)
+    for s in [-1.0, 1.0]:
+        for i in range(4):
+            b.box(Vector3(s * 0.57, 0.30 - 0.12 * float(i) - (0.12 if s < 0.0 else 0.0), -0.26), Vector3(0.16, 0.05, 0.28), "iron_lo", 0.0, 0.0, "iron_hi", 1.0)
     b.pop()
-    b.pop()
-    b.box(Vector3(-0.12, 1.46, -0.26), Vector3(0.72, 1.10, 0.34), "hull_lo", 0.0, 0.06, "hull")
+    b.cluster()
+    b.ram(Vector3(-0.50, 0.44, 0.46), Vector3(-0.50, 1.02, 0.80), 0.050, 0.55, "iron")
     b.cluster()
 
 
-static func _mast(b: Sculpt) -> void:
+static func _mast(b: Sculpt, original: Mesh) -> void:
     b.world = _training_pose()
-    b.box(Vector3(0.82, 0.24, -0.14), Vector3(0.62, 0.16, 0.72), "hull_lo", 0.03, 0.08, "", 0.9)
-    b.box(Vector3(1.14, 0.28, -0.29), Vector3(0.26, 0.22, 0.32), "hull", 0.03, 0.04)
-    b.box(Vector3(0.82, 0.74, -0.14), Vector3(0.42, 0.88, 0.46), "hull_lo", 0.0, 0.05, "hull")
-    b.louver(Vector3(0.82, 0.74, 0.095), Vector2(0.28, 0.50), 4, 0.05, "hull", "void")
-    b.cluster()
-    b.push(Vector3(0.81, 1.58, 0))
-    b.prism([Vector2(-0.20, -0.40), Vector2(0.20, -0.40), Vector2(0.28, -0.32), Vector2(0.28, 0.32), Vector2(0.20, 0.40), Vector2(-0.20, 0.40), Vector2(-0.28, 0.32), Vector2(-0.28, -0.32)], -0.05, 0.145, "hull", "hull_hi", 1.0, 0.03, true, 1.0)
-    b.decal(Vector3(0, 0, 0.147), Vector2(0.45, 0.61), "void", 1.0)
-    b.box(Vector3(0, -0.352, 0.147), Vector3(0.34, 0.035, 0.03), "trn_lamp", 0.0, 0.0, "", 1.0)
-    b.pop()
-    b.cluster()
-    # The mast carries the target sensor above the main display.
-    b.girder(Vector3(0.80, 1.10, -0.26), Vector3(0.80, 2.76, -0.26), Vector2(0.20, 0.22), Vector2(0.15, 0.16), "hull_lo", Vector3.BACK)
-    b.box(Vector3(0.80, 2.10, -0.26), Vector3(0.24, 0.10, 0.26), "joint", 0.0)
-    b.box(Vector3(0.80, 2.80, -0.26), Vector3(0.30, 0.08, 0.30), "hull_hi", 0.0)
-    b.cluster()
-
-
-static func _tracker(b: Sculpt) -> void:
-    b.world = Transform3D(Basis.from_euler(Vector3(0, -0.768, 0)), Vector3(2.3, 3.0, 5.2))
-    b.box(Vector3(0, 0.13, 0.0), Vector3(0.34, 0.26, 0.30), "hull_hi", 0.04, 0.05, "", 1.05, 0.0, true)
-    b.push(Vector3(0, 0.13, 0.15), Vector3(PI * 0.5, 0, 0))
-    b.lathe(Vector3.ZERO, [[0.115, 0.0], [0.115, 0.06, "joint"], [0.080, 0.06, "joint"], [0.075, 0.03, "trn_lamp"]], 10, "joint", true)
-    b.pop()
+    b.adopt(original, [0.52, 0.94, true])
+    b.box(Vector3(1.20, 0.29, -0.29), Vector3(0.24, 0.22, 0.34), "iron", 0.03, 0.04, "iron_hi")
     b.cluster()

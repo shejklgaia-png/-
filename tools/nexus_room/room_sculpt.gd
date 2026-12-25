@@ -1,13 +1,22 @@
 extends "res://scripts/sera_worksite_sculpt.gd"
-## Casting builder for the NEXUS command room. The room is unlit at run time:
-## every face receives the light of the room's own lamps here, once, from its
-## place in the hall. Signs and displays reuse the approved R6 atlas; plain
-## paint samples the white swatch of the same atlas, so one material serves all.
+## Builder for the NEXUS command room. The room is unlit at run time: every
+## face receives the light of the room's own lamps here, once, from its place
+## in the hall. The original machines are taken over whole (`adopt`) and
+## heavier ironwork is added round them. Stamped plates, signs and displays
+## come from the original atlas; plain paint samples its white swatch, so one
+## material serves all.
 const ATLAS := 2048.0
 const SWATCH := Vector2(1568.0, 336.0) / ATLAS
 const ROOM_LAMPS := {
     "sys_lamp": "#58e6cf", "arc_lamp": "#7ff0ac", "trn_lamp": "#ffc46e", "gate_lamp": "#8fe0ff", "ice_lamp": "#cfeefa",
 }
+# Iron of the original hall: navy steel, kept close to its first saturation.
+const IRON := {
+    "iron_bk": "#0f1823", "iron_dk": "#1a2938", "iron_lo": "#293c50", "iron": "#3b536b", "iron_hi": "#567390", "iron_ed": "#7893ab",
+    "ochre": "#a5854f", "frost": "#86a0a6", "frost_dk": "#5b757c", "sand": "#a3988a", "sand_dk": "#756a5e", "moss": "#4f6f6a",
+}
+# Lens blocks of the atlas, tinted by vertex colour.
+const LENS := Rect2(1536, 1856, 256, 64)
 # at, reach, colour, strength. World coordinates of command_nexus.
 const LIGHTS: Array = [
     [Vector3(0, 6.9, -4.75), 8.5, "#a9dcf0", 0.95],
@@ -33,6 +42,9 @@ var depth_floor: float = 0.70
 var _at := Vector3.ZERO
 var _uvs := PackedVector2Array()
 var _marks := PackedInt32Array([0])
+# Selection clusters that came with adopted parts, and the mark spans they fill.
+var _groups: Array = []
+var _taken: Array = []
 
 
 func face(points: Array, outward: Vector3, tint: String, tone: float = 1.0) -> void:
@@ -49,13 +61,19 @@ func _paint(tint: String, tone: float, normal: Vector3) -> Color:
     if ROOM_LAMPS.has(tint) or LAMPS.has(tint):
         var glow := Color(str(ROOM_LAMPS.get(tint, LAMPS.get(tint, "#ffffff"))))
         return Color(minf(glow.r * tone, 1), minf(glow.g * tone, 1), minf(glow.b * tone, 1), 1.0)
-    var c: Color = paint_of(tint)
+    var c: Color = Color(str(IRON[tint])) if IRON.has(tint) else paint_of(tint)
+    var total: Vector3 = _light(normal, _at) * tone
+    return Color(clampf(c.r * total.x, 0, 1), clampf(c.g * total.y, 0, 1), clampf(c.b * total.z, 0, 1), 1.0)
+
+
+# Light of the hall on one face. at is in world coordinates.
+func _light(normal: Vector3, at: Vector3) -> Vector3:
     var n: Vector3 = (world.basis * normal).normalized()
     var k: float = 0.50 + 0.15 * maxf(n.y, 0.0) - 0.16 * maxf(-n.y, 0.0) + 0.09 * maxf(n.z, 0.0) - 0.07 * absf(n.x)
-    k *= lerpf(1.0, depth_floor, smoothstep(2.0, -24.0, _at.z))
+    k *= lerpf(1.0, depth_floor, smoothstep(2.0, -24.0, at.z))
     var total := Vector3(k, k * 1.01, k * 1.03)
     for row: Array in LIGHTS:
-        var to: Vector3 = (row[0] as Vector3) - _at
+        var to: Vector3 = (row[0] as Vector3) - at
         var span: float = to.length()
         if span >= float(row[1]):
             continue
@@ -63,8 +81,55 @@ func _paint(tint: String, tone: float, normal: Vector3) -> Color:
         var level: float = maxf(n.dot(to / maxf(span, 0.01)) * 0.8 + 0.2, 0.0) * fall * float(row[3])
         var l := Color(str(row[2]))
         total += Vector3(l.r, l.g, l.b) * level
-    total *= tone
-    return Color(clampf(c.r * total.x, 0, 1), clampf(c.g * total.y, 0, 1), clampf(c.b * total.z, 0, 1), 1.0)
+    return total
+
+
+# Original part, taken over triangle by triangle: shape and stamped art stay,
+# paint loses saturation, every face gets the light of the hall. Lamps keep
+# their colour. grade: [saturation, value]; amber true keeps amber as a lamp.
+func adopt(mesh: Mesh, grade: Array = [0.90, 1.0], amber: bool = true, drop: Callable = Callable()) -> void:
+    var arrays: Array = mesh.surface_get_arrays(0)
+    var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+    var paint: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+    var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    if mesh.has_meta("nexus_selection_local_groups"):
+        _groups.append_array(mesh.get_meta("nexus_selection_local_groups"))
+    for i in range(0, index.size(), 3):
+        var p: Array = [_frame * v[index[i]], _frame * v[index[i + 1]], _frame * v[index[i + 2]]]
+        var middle: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+        var n: Vector3 = ((p[2] - p[0]) as Vector3).cross(p[1] - p[0]).normalized()
+        if drop.is_valid() and drop.call(middle, n):
+            continue
+        var light: Vector3 = Vector3.ONE.lerp(_light(n, world * middle) / 0.68, 0.62)
+        for k in range(3):
+            var c: Color = paint[index[i + k]]
+            var spot: Vector2 = uv[index[i + k]] * ATLAS
+            _st.set_normal(n)
+            _st.set_uv(uv[index[i + k]])
+            _st.set_color(_regrade(c, light, spot, grade, amber))
+            _st.add_vertex(p[k])
+            _points.append(p[k])
+            _uvs.append(uv[index[i + k]])
+        triangles += 1
+    _marks.append(_points.size())
+    _taken.append(_marks.size() - 2)
+
+
+func _regrade(c: Color, light: Vector3, spot: Vector2, grade: Array, amber: bool) -> Color:
+    var art: bool = c.s < 0.02 and c.v > 0.98
+    if art and Rect2(0, 512, 512, 512).has_point(spot) or art and Rect2(1024, 0, 1024, 306).has_point(spot):
+        return c
+    var warm: bool = c.h < 0.16
+    var lamp: bool = c.s >= 0.28 and c.v >= 0.78 or c.s >= 0.50 and c.v >= 0.62 and c.h > 0.38 and c.h < 0.58
+    if LENS.has_point(spot) and c.v > 0.6:
+        lamp = true
+    if lamp and (amber or not warm):
+        return c
+    var navy: bool = grade.size() > 2 and bool(grade[2]) and c.h > 0.545 and c.h < 0.66 and c.v < 0.60
+    var s: float = c.s * (0.92 if navy else float(grade[0]))
+    var out := Color.from_hsv(c.h, s, c.v * (0.74 if lamp else 1.0) * float(grade[1]))
+    return Color(clampf(out.r * light.x, 0, 1), clampf(out.g * light.y, 0, 1), clampf(out.b * light.z, 0, 1), 1.0)
 
 
 # A convex cluster for the tap area and the selection outline.
@@ -95,6 +160,76 @@ func _tri(p: Array, uv: Array, paint: Color) -> void:
     triangles += 1
 
 
+# Stamped plate of the atlas under room light. Grey art takes the tint; the
+# navy art passes "" and keeps its own colour.
+func art(a: Vector3, b: Vector3, c: Vector3, d: Vector3, rect: Rect2, outward: Vector3, tint: String = "", tone: float = 1.0) -> void:
+    var middle: Vector3 = world * (_frame * ((a + b + c + d) * 0.25))
+    var n: Vector3 = (_frame.basis * outward).normalized()
+    var l: Vector3 = _light(n, middle) * tone
+    var p := Color(1.0, 1.0, 1.0)
+    if tint != "":
+        p = Color(str(IRON[tint])) if IRON.has(tint) else paint_of(tint)
+        l *= 1.55
+    else:
+        l *= 1.35
+    var lit := Color(clampf(p.r * l.x, 0, 1), clampf(p.g * l.y, 0, 1), clampf(p.b * l.z, 0, 1), 1.0)
+    image(a, b, c, d, rect, lit)
+
+
+# Thick plate standing in the XY plane, face to +Z: stamped field, broad
+# chamfer, visible edge. at is the middle of the back.
+func slab(at: Vector3, size: Vector2, depth: float, rect: Rect2, tint: String, edge: String = "iron_hi", tone: float = 1.0, rim: float = 0.06, sides: bool = true) -> void:
+    var h: Vector2 = size * 0.5
+    var f: Vector2 = h - Vector2(rim, rim)
+    var z0: float = at.z
+    var z1: float = at.z + depth - rim * 0.6
+    var z2: float = at.z + depth
+    var o: Array = [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)]
+    var i: Array = [Vector2(-f.x, -f.y), Vector2(f.x, -f.y), Vector2(f.x, f.y), Vector2(-f.x, f.y)]
+    var way: Array = [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT]
+    var put := func(q: Vector2, z: float) -> Vector3: return Vector3(at.x + q.x, at.y + q.y, z)
+    for k in range(4):
+        var m: int = (k + 1) % 4
+        quad(put.call(o[k], z1), put.call(o[m], z1), put.call(i[m], z2), put.call(i[k], z2), way[k] + Vector3.BACK, edge, tone * [0.80, 0.95, 1.12, 0.95][k])
+        if sides:
+            quad(put.call(o[k], z0), put.call(o[m], z0), put.call(o[m], z1), put.call(o[k], z1), way[k], "iron_lo", tone)
+    if rect.size.x > 0.0:
+        art(put.call(i[0], z2), put.call(i[1], z2), put.call(i[2], z2), put.call(i[3], z2), rect, Vector3.BACK, tint, tone)
+    else:
+        quad(put.call(i[0], z2), put.call(i[1], z2), put.call(i[2], z2), put.call(i[3], z2), Vector3.BACK, tint, tone)
+
+
+# Slotted round-head screw, the fastener of the original art.
+func screw(at: Vector3, out: Vector3, radius: float, tint: String = "iron_ed", turn: float = 0.6) -> void:
+    push_axis(at, out)
+    push(Vector3.ZERO, Vector3(0, turn, 0))
+    lathe(Vector3.ZERO, [[radius, 0.0], [radius * 0.78, radius * 0.48]], 8, tint, true)
+    face([Vector3(-radius * 0.66, radius * 0.50, -radius * 0.13), Vector3(radius * 0.66, radius * 0.50, -radius * 0.13), Vector3(radius * 0.66, radius * 0.50, radius * 0.13), Vector3(-radius * 0.66, radius * 0.50, radius * 0.13)], Vector3.UP, "iron_bk", 1.0)
+    pop()
+    pop()
+
+
+# Hydraulic ram: barrel, gland, bright rod, blocks at both ends.
+func ram(a: Vector3, b: Vector3, radius: float, reach: float = 0.55, tint: String = "iron", sides: int = 8, ends: bool = true) -> void:
+    var way: Vector3 = (b - a).normalized()
+    var joint: Vector3 = a.lerp(b, reach)
+    shaft(a, joint, radius, tint, sides, true)
+    shaft(joint - way * radius * 0.9, joint + way * radius * 0.35, radius * 1.22, "iron_hi", sides, true)
+    shaft(joint, b, radius * 0.52, "iron_ed", sides, false)
+    if ends:
+        for p: Vector3 in [a, b]:
+            box(p, Vector3.ONE * radius * 2.3, "iron_lo", 0.0)
+
+
+# Pipe with bolted flanges at the given fractions.
+func pipe(a: Vector3, b: Vector3, radius: float, tint: String, flanges: Array, sides: int = 8, collar: String = "iron_hi") -> void:
+    shaft(a, b, radius, tint, sides, false)
+    var way: Vector3 = (b - a).normalized()
+    for f: float in flanges:
+        var p: Vector3 = a.lerp(b, f)
+        shaft(p - way * radius * 0.28, p + way * radius * 0.28, radius * 1.38, collar, sides, true)
+
+
 # Round picture laid flat, facing up.
 func dial(at: Vector3, radius: float, sides: int, center: Vector2, pixels: float, paint: Color) -> void:
     for i in range(sides):
@@ -115,8 +250,10 @@ func finish() -> ArrayMesh:
     tidy.index()
     var mesh: ArrayMesh = tidy.commit()
     cluster()
-    var groups: Array = []
+    var groups: Array = _groups.duplicate()
     for i in range(_marks.size() - 1):
+        if _taken.has(i):
+            continue
         var seen: Dictionary = {}
         for j in range(_marks[i], _marks[i + 1]):
             seen[_points[j].snapped(Vector3.ONE * 0.002)] = true

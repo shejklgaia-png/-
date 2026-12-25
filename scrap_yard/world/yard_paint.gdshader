@@ -1,10 +1,13 @@
 shader_type spatial;
-// Castings of the starter base. Vertex colour carries the authored paint in
-// display space; alpha 0 marks a self-lit lamp or screen. The two "glow"
-// lights are stored in model space, so they stay in the building when it is
-// moved with the placement tool. No extra light node, shadow or pass.
+// Salvage of the starter base. UV2.x picks a layer of the yard's own paints
+// (enamel, zinc, iron, rust, timber, concrete), each with its worn patches;
+// UV2.y = 1 marks planar mapping in metres. Vertex colour is brightness, and
+// alpha 0 a self-lit lamp. The two "glow" lights are stored in model space,
+// so they stay in the building when it is moved with the placement tool. No
+// extra light node, shadow or pass.
 render_mode diffuse_burley, specular_disabled;
-uniform float gain = 0.66;
+uniform sampler2DArray paints : filter_linear_mipmap, repeat_enable;
+uniform float gain = 1.5;
 uniform float environment_cel_strength : hint_range(0.0, 1.0) = 0.60;
 uniform vec4 glow_a = vec4(0.0);
 uniform vec3 glow_a_tint : source_color = vec3(1.0, 0.78, 0.50);
@@ -17,11 +20,14 @@ uniform vec3 haze : source_color = vec3(0.150, 0.196, 0.235);
 uniform vec2 haze_range = vec2(400.0, 500.0);
 varying vec3 model_at;
 varying flat vec3 model_n;
+varying flat float layer;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 
 void vertex() {
     model_at = VERTEX;
     model_n = NORMAL;
+    layer = UV2.x;
+    UV *= 1.0 + UV2.y;
 }
 
 // Three flat steps, in the same painted language as the castings. The wrap
@@ -36,11 +42,8 @@ float lamp_step(vec4 lamp, vec3 at, vec3 n) {
 
 void fragment() {
     float lamp = 1.0 - COLOR.a;
-    vec3 pigment = COLOR.rgb * mix(gain, 1.0, lamp);
+    vec3 pigment = COLOR.rgb * mix(gain * texture(paints, vec3(UV, layer)).rgb, vec3(1.0), lamp);
     vec3 n = normalize((INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).xyz);
-    // Lit steel gains saturation; hold it at the neutral grey-blue of the
-    // NEXUS castings. Lamps are not touched.
-    pigment = mix(mix(vec3(dot(pigment, vec3(0.299, 0.587, 0.114))), pigment, 0.62), pigment, lamp);
     // Wet metal: upper faces carry a cold sky sheen in the rain.
     vec3 sky = vec3(0.030, 0.038, 0.046) * smoothstep(0.55, 0.95, n.y);
     vec3 shaded = sera_world_cel(pigment, n, environment_cel_strength, 0.24) * exposure + sky;

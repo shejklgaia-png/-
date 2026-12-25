@@ -55,6 +55,8 @@ func install(src_camera:Camera3D, original_glb:Node3D)->void:
         var mat:=ShaderMaterial.new()
         mat.shader=IdMat
         mat.set_shader_parameter("encoded_id",Vector3(float(id&63)/63.0,role,float((id>>6)&63)/63.0))
+        # Salvage leaning on a wall covers the building's line but has none itself.
+        if source.has_meta("yard_no_contour"):mat.set_shader_parameter("encoded_id",Vector3.ZERO)
         mask.material_override=mat
         for s in source.mesh.get_surface_count():
             var arr:=source.mesh.surface_get_arrays(s)
