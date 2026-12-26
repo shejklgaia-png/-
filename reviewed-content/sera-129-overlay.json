@@ -1,0 +1,13 @@
+{
+  "base_pck_sha256": "e8b8e700cb19156993fb8a9aba7edf7a41996a988f79777a1c14a825a9a95b1b",
+  "base_entries": 893,
+  "merged_entries": 893,
+  "version": 129,
+  "changed": [
+    {
+      "path": "assets/sera_lance_keys.gd",
+      "before": "0cd85b2a48f37657b7ee21ca6e40fd54412815cddc58743237867d86a6f48565",
+      "sha256": "d5a05e2ad697124d47f6ade8cddc6ecab82a4def7e09a833c09928a90751a670"
+    }
+  ]
+}
