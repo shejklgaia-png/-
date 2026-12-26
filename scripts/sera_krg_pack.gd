@@ -15,7 +15,7 @@ const PIVOTS := {
     "WingU_": Vector3(0.322, 0.07, 0.196),
     "WingD_": Vector3(0.322, 0.054, 0.196),
 }
-const NOZZLE := Vector3(0.22, -0.028, 0.385)
+const NOZZLE := Vector3(0.198, -0.028, 0.385)
 const HANG_DEG := 70.0
 const HANG_BLADE_DEG := 8.0
 const RUN_YAW_DEG := 26.0

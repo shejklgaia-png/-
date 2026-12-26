@@ -206,7 +206,7 @@ const SOURCES := {
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
-    KRG: "res://models/modular/krg_r02.glb",
+    KRG: "res://models/modular/krg_r03.glb",
     AST: "res://models/modular/ast_r01.glb",
 }
 const REQUIRED := {
