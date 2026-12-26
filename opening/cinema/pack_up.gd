@@ -55,13 +55,18 @@ static func box(cast,s:float)->Transform3D:
         var mount:=Transform3D(Basis(hull.basis.x,hull.basis.y,-hull.basis.z),hull.origin)
         for row:Array in [[1.32,0.,0.,0.],[1.45,.040,0.,0.],[1.60,.118,.046,-.022],[1.86,.352,.292,-.064],[2.06,.500,.462,-.084],[2.20,.474,.468,-.100]]:
             _rows.append([PACK+row[0],_ground()*_tipped(row[1],row[2],row[3])])
-        _rows.append([HUNG,mount*_hung(),"hit"])
-    return C.track(_rows,s)
+        _rows.append([HUNG,mount*_hung()])
+    var held:=C.track(_rows,s)
+    # The hull is already coming up under it as the hooks take over the weight.
+    var on:=smoothstep(PACK+2.08,HUNG,s)
+    if on<=0.:return held
+    var hung:=C.mount(cast.partner)*_hung()
+    return Transform3D(Basis(held.basis.get_rotation_quaternion().slerp(hung.basis.get_rotation_quaternion(),on)),held.origin.lerp(hung.origin,on))
 
 ## Its two bars stand out while they carry and spring back once let go.
 static func bars(t:float)->Quaternion:
     var s:=clock(t)
-    var shut:float=Keys.at([[LET+.05,0.],[LET+.30,1.,"hit"]],s)+Keys.settle(s,LET+.30,-.07,.16,.09)
+    var shut:float=Keys.at([[LET+.05,0.],[LET+.30,1.,"land"]],s)+Keys.settle(s,LET+.30,-.07,.16,.09)
     return Quaternion(Vector3.UP,PI*.5*shut)
 
 # --- him ---------------------------------------------------------------------
@@ -117,7 +122,7 @@ const GRIP_WAY:=162.
 static func _arms(cast,s:float)->void:
     var frame:=C.mount(cast.partner)
     var sway:=.006*sin(TAU*s/2.7)
-    var wide:float=Keys.at([[0.,.090],[PACK+.30,.090],[PACK+.62,.205],[SHUT-.13,.205],[SHUT,.097,"hit"],[LET,.097],[LET+.12,.200],[LET+.55,.120],[GO,.090]],s)
+    var wide:float=Keys.at([[0.,.090],[PACK+.30,.090],[PACK+.62,.205],[SHUT-.13,.205],[SHUT,.097,"land"],[LET,.097],[LET+.12,.200],[LET+.55,.120],[GO,.090]],s)
     for side in ["L","R"]:
         var out:=1. if side=="L" else -1.
         # Folded in front, down beside the tread, back: and the same way home.
@@ -129,14 +134,14 @@ static func _arms(cast,s:float)->void:
             var ready:=_claw(side,Vector3(.639,.426+sin(deg_to_rad(GRIP_WAY))*C.PADS,-.516-cos(deg_to_rad(GRIP_WAY))*C.PADS),GRIP_WAY)
             var at:=HUNG+.25
             if s<HUNG:
-                goal=frame*C.track([[PACK+.08,rest],[PACK+.27,_claw(side,Vector3(.622,.520,.200),30.,-.10)],[PACK+.44,_claw(side,Vector3(.672,.478,.040),88.)],[PACK+.60,_claw(side,Vector3(.668,.505,-.110),132.)],[PACK+.76,ready.translated_local(Vector3(0.,0.,-.045))]],g)
+                goal=frame*C.track([[PACK+.08,rest],[PACK+.27,_claw(side,Vector3(.622,.520,.200),30.,-.10)],[PACK+.44,_claw(side,Vector3(.672,.478,.040),88.)],[PACK+.60,_claw(side,Vector3(.668,.505,-.110),132.)],[PACK+.80,ready.translated_local(Vector3(0.,0.,-.040))]],g)
                 # The bar has the last word on where the closing claw is.
-                var w:=smoothstep(PACK+.70,SHUT-.10,s)
+                var w:=smoothstep(PACK+.56,SHUT-.10,s)
                 if w>0.:
                     var held:=_on_bar(cast,side,s,GRIP_WAY)
                     goal=Transform3D(Basis(goal.basis.get_rotation_quaternion().slerp(held.basis.get_rotation_quaternion(),w)),goal.origin.lerp(held.origin,w))
             else:
-                var hung:=_ground().affine_inverse()*_on_bar(cast,side,at,_swing(at))
+                var hung:=frame.affine_inverse()*_on_bar(cast,side,s,_swing(at))
                 goal=frame*C.track([[LET+.05,hung],[LET+.16,hung.translated_local(Vector3(0.,-.010,-.048))],[LET+.32,_claw(side,Vector3(.690,.560,-.180),150.)],[LET+.46,_claw(side,Vector3(.690,.480,.020),96.)],[LET+.64,_claw(side,Vector3(.640,.505,.190),40.,-.08)],[LET+.92,rest]],g)
         else:goal=_on_bar(cast,side,s,_swing(s))
         C.reach(cast,side,goal)
@@ -155,16 +160,17 @@ const FACING:=[[0.,-90.],[GO+.20,-90.],[GO+.52,-83.],[GO+.74,-73.],[GO+1.00,-49.
 static var _steps
 static func steps()->Footwork:
     if _steps==null:
-        var rows:=[["L",-9.,GO+.46,{"at":LEFT,"yaw":-84.,"peel":20.}],["R",-9.,GO+1.00,{"at":RIGHT,"yaw":-98.,"peel":30.,"pivot":36.}],
-            ["L",GO+.86,GO+1.55,{"at":Vector3(-1.722,0.,-11.160),"yaw":-22.,"strike":6.,"lift":.050,"pivot":14.}],["R",GO+1.44,GO+2.09,{"at":Vector3(-1.244,0.,-11.690),"yaw":-6.}]]
+        var rows:=[["L",-9.,GO+.46,{"at":LEFT,"yaw":-84.,"peel":14.}],["R",-9.,GO+.95,{"at":RIGHT,"yaw":-94.,"peel":27.,"pivot":24.,"roll":.34}],
+            ["L",GO+.86,GO+1.55,{"at":Vector3(-1.636,0.,-11.110),"yaw":-42.,"peel":25.,"strike":6.,"lift":.042,"pivot":18.}],["R",GO+1.44,GO+2.09,{"at":Vector3(-1.244,0.,-11.690),"yaw":-6.,"peel":25.,"strike":11.,"lift":.046,"arc":.075}]]
         var ahead:=1.98
         var z:=-12.150
-        for i in 5:
+        for i in 6:
             var left:=i%2==0
-            rows.append(["L" if left else "R",GO+ahead,GO+ahead+.65,{"at":Vector3(-1.632 if left else -1.244,0.,z),"yaw":4. if left else -4.}])
+            rows.append(["L" if left else "R",GO+ahead,GO+ahead+.65,{"at":Vector3(-1.632 if left else -1.244,0.,z),"yaw":4. if left else -4.,"peel":25.,"strike":11.,"lift":.046,"arc":.065 if i==0 else .035}])
             ahead+=.54
             z-=.475
         _steps=Footwork.new(HIPS,FACING,[[0.,0.]],rows,.194)
+        _steps.gentle=true
     return _steps
 
 static func _see(cast,yaw:float,s:float)->Vector3:

@@ -70,23 +70,23 @@ static func iron(s:float)->Transform3D:
         var x:=hull_way(Vector3(.84,0.,.54)).normalized()
         var y:=hull_way(Vector3.UP)
         var held:=Basis(x,y,x.cross(y))
-        var station:=hull(Vector3(.178,.612,.546))
+        var station:=hull(Vector3(.182,.612,.536))
         _iron=[
             [0.,home],[2.44,home],
             [2.62,Transform3D(home.basis,home.origin+pull*.012)],
             [2.74,Transform3D(home.basis,home.origin+pull*.009)],
-            [3.02,Transform3D(along(Vector3(.50,-.84,.20),Vector3(.80,.50,-.20)),at(Vector3(.700,.720,.490)))],
-            [3.46,Transform3D(along(Vector3(.80,-.42,.44),Vector3(.45,.88,-.05)),at(Vector3(.560,.690,.610)))],
-            [3.82,Transform3D(along(Vector3(.83,-.18,.52),Vector3(.10,.98,-.02)),at(Vector3(.315,.645,.640)))],
+            [3.02,Transform3D(along(Vector3(.50,-.84,.20),Vector3(.80,.50,-.20)),at(Vector3(.690,.715,.470)))],
+            [3.46,Transform3D(along(Vector3(.80,-.42,.44),Vector3(.45,.88,-.05)),at(Vector3(.560,.680,.545)))],
+            [3.82,Transform3D(along(Vector3(.83,-.18,.52),Vector3(.10,.98,-.02)),at(Vector3(.330,.640,.560)))],
             [4.12,Transform3D(held,station)],
             [4.92,Transform3D(held,station)],
-            [PLUGGED,Transform3D(held,station+x*.007),"hit"],
+            [PLUGGED,Transform3D(held,station+x*.007),"land"],
             [TURNED,Transform3D(held,station)],
             [5.88,Transform3D(held,station)],
-            [6.18,Transform3D(held.slerp(dock.basis,.42),station.lerp(dock.origin,.40)+Vector3(0.,.050,0.)+way(Vector3(.02,0.,.07)))],
+            [6.18,Transform3D(held.slerp(dock.basis,.42),station.lerp(dock.origin,.40)+Vector3(0.,.040,0.)+way(Vector3(.03,0.,.010)))],
             [6.50,Transform3D(dock.basis,dock.origin+dock.basis.y*.074)],
             [6.66,Transform3D(dock.basis,dock.origin+dock.basis.y*.052)],
-            [DOCKED,dock,"hit"],
+            [DOCKED,dock,"land"],
         ]
     return C.track(_iron,s)
 
@@ -94,7 +94,7 @@ static func iron(s:float)->Transform3D:
 static var _plug:=[]
 static func seat(s:float)->Transform3D:
     var tool:=iron(s)
-    var turn:float=Keys.at([[PLUGGED+.06,OPEN],[TURNED,TWIST,"hit"]],s)
+    var turn:float=Keys.at([[PLUGGED+.06,OPEN],[TURNED,TWIST,"land"]],s)
     return Transform3D(tool.basis*Basis(Vector3.RIGHT,deg_to_rad(turn)),tool*TAIL)
 
 static func _lead(axis:Vector3,point:Vector3)->Transform3D:
@@ -113,7 +113,7 @@ static func plug(s:float)->Transform3D:
             [4.44,Transform3D(home.basis,home.origin+back*.078+Vector3(0.,.010,0.))],
             [4.66,Transform3D(home.basis,home.origin+back*.066)],
             [4.80,Transform3D(home.basis,home.origin+back*.052)],
-            [PLUGGED,home,"hit"],
+            [PLUGGED,home,"land"],
         ]
     return C.track(_plug,s)
 
@@ -163,7 +163,7 @@ static func left(s:float)->Transform3D:
         ]
     return C.track(_left,s)
 
-const GAP_R:=[[0.,.125],[.60,.120],[1.45,.150],[2.04,.136],[GRIP,HOLD_GAP,"hit"],[RELEASE,HOLD_GAP],[RELEASE+.24,.160],[8.10,.130]]
+const GAP_R:=[[0.,.125],[.60,.120],[1.45,.150],[2.04,.136],[GRIP,HOLD_GAP,"land"],[RELEASE,HOLD_GAP],[RELEASE+.24,.160],[8.10,.130]]
 const GAP_L:=[[TURNED+.12,PLUG_GAP],[TURNED+.32,.110],[6.4,.105],[8.31,.085]]
 
 static func sheet()->Dictionary:
@@ -172,7 +172,7 @@ static func sheet()->Dictionary:
         "turn":[[0.,YAW]],
         "lean":[[0.,Vector3(5.5,-2.,.4)],[.60,Vector3(6.,-4.,.6)],[1.52,Vector3(5.,-7.,.9)],[2.04,Vector3(7.,-8.,1.1)],[2.44,Vector3(7.,-8.,1.1)],
             [2.62,Vector3(4.5,-7.,.6)],[2.76,Vector3(5.2,-7.,.8)],[3.10,Vector3(1.5,-5.,.6)],[3.60,Vector3(3.,-2.,0.)],[4.16,BENT],
-            [4.90,BENT],[PLUGGED,BENT+Vector3(.5,.5,.2),"hit"],[TURNED,BENT+Vector3(0.,-.3,-.3)],[5.88,BENT],[6.18,Vector3(3.6,-2.,.4)],[6.50,Vector3(5.2,-4.,1.)],
+            [4.90,BENT],[PLUGGED,BENT+Vector3(.5,.5,.2),"land"],[TURNED,BENT+Vector3(0.,-.3,-.3)],[5.88,BENT],[6.18,Vector3(3.6,-2.,.4)],[6.50,Vector3(5.2,-4.,1.)],
             [DOCKED,Vector3(6.6,-4.5,1.3)],[7.50,Vector3(5.8,-3.5,1.)],[8.31,Vector3(3.5,2.,0.)]],
         "body":[[0.,Vector3(.004,.010,0.)],[2.04,Vector3(.010,.024,0.)],[2.44,Vector3(.012,.024,0.)],[2.70,Vector3(.004,.010,0.)],[3.30,Vector3(.0,.006,0.)],
             [4.16,Vector3(.004,.026,0.)],[5.80,Vector3(.004,.026,0.)],[DOCKED,Vector3(.010,.022,0.)],[8.31,Vector3(.004,.010,0.)]],
@@ -189,6 +189,7 @@ static func sheet()->Dictionary:
 static func pose(cast,t:float)->void:
     var s:=clock(t)
     C.play(cast,sheet(),s)
+    C.lean_in(cast,[["L",right(s)],["R",left(s)]])
     C.reach(cast,"L",right(s))
     C.reach(cast,"R",left(s))
     C.pinch(cast,"L",Keys.at(GAP_R,s))

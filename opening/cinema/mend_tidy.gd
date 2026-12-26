@@ -59,7 +59,7 @@ static func right(s:float)->Transform3D:
             [8.20,_own(Vector3(.462,.565,.262),Vector3(-.22,.02,.97),Vector3(-.12,1.,0.))],[8.87,_own(Vector3(.460,.570,.264),Vector3(-.22,.04,.97),Vector3(-.12,1.,0.))]]
     return C.track(_right,s)
 
-const GAP:=[[0.,.104],[.90,.092],[GRAB,.066],[GRAB+.09,.046,"hit"],[DROP,.046],[DROP+.09,.122],[3.10,.110],[3.70,.050],[TAP_B+.2,.046],[7.10,.082],[8.87,.074]]
+const GAP:=[[0.,.104],[.90,.092],[GRAB,.066],[GRAB+.09,.046,"land"],[DROP,.046],[DROP+.09,.122],[3.10,.110],[3.70,.050],[TAP_B+.2,.046],[7.10,.082],[8.87,.074]]
 
 ## The two offcuts: in the tray, in the claw, then on the bed of the pocket.
 const BED:=[Transform3D(Basis(Vector3(-.177327,0.,.984152),Vector3(.984152,0.,.177327),Vector3.UP),Vector3(-1.050554,.3746,-11.81897)),
@@ -87,7 +87,7 @@ static func _flick(s:float)->float:
     for tap:float in [TAP_A,TAP_B]:
         var a:=s-tap
         if a<=0.:continue
-        var ring:=11.*smoothstep(0.,.045,a) if a<.045 else 11.*exp(-(a-.045)/.13)*cos(TAU*(a-.045)/.17)
+        var ring:=10.*smoothstep(0.,.075,a) if a<.075 else 10.*exp(-pow((a-.075)/.16,1.3))*cos(TAU*(a-.075)/.24)
         # Her finger is still close when it swings back towards her.
         out+=ring if ring>0. else ring*.3
     return out
@@ -128,25 +128,33 @@ static func _crate(cast,s:float)->void:
 const HER_YAW:=90.
 const LEFT_BOOT:=Vector3(.749,0.,-10.607)
 const RIGHT_BOOT:=Vector3(.720,0.,-11.065)
-const HIPS:=[[0.00,Vector3(0.664,0.915,-10.86)],[3.78,Vector3(0.664,0.915,-10.86)],[NUDGE,Vector3(0.65,0.906,-10.85)],[NUDGE+.66,Vector3(0.64,0.892,-10.87)],[NUDGE+1.28,Vector3(0.656,0.892,-10.87)],
+const HIPS:=[[0.00,Vector3(0.664,0.915,-10.86)],[3.78,Vector3(0.664,0.915,-10.86)],[NUDGE,Vector3(0.65,0.906,-10.85)],[NUDGE+.66,Vector3(0.600,0.886,-10.88)],[NUDGE+1.28,Vector3(0.612,0.886,-10.88)],
     [NUDGE+2.10,Vector3(0.646,0.906,-10.85)]]
-const WAIST:=[[0.,Vector3(3.,0.,0.)],[NUDGE,Vector3(4.,0.,0.)],[NUDGE+.66,Vector3(11.,3.,1.)],[NUDGE+1.28,Vector3(11.,3.,1.)],[NUDGE+2.10,Vector3(4.,0.,0.)],[8.87,Vector3(4.,0.,0.)]]
-const TORSO:=[[0.00,Vector3(9.,0.,0.)],[4.50,Vector3(12.,-2.,1.)],[NUDGE,Vector3(12.,-2.,1.)],[NUDGE+.68,Vector3(18.,7.,2.)],[NUDGE+1.28,Vector3(18.,7.,2.)],[NUDGE+2.10,Vector3(9.,0.,0.)]]
-const CHEST:=[[0.00,Vector3(18.,-4.,1.)],[4.50,Vector3(24.,-7.,2.)],[NUDGE,Vector3(24.,-7.,2.)],[NUDGE+.70,Vector3(23.,15.,2.)],[NUDGE+1.28,Vector3(23.,15.,2.)],[NUDGE+2.10,Vector3(16.,-3.,0.)]]
+const WAIST:=[[0.,Vector3(3.,0.,0.)],[NUDGE,Vector3(4.,0.,0.)],[NUDGE+.66,Vector3(12.,3.,1.)],[NUDGE+1.28,Vector3(12.,3.,1.)],[NUDGE+2.10,Vector3(4.,0.,0.)],[8.87,Vector3(4.,0.,0.)]]
+const TORSO:=[[0.00,Vector3(9.,0.,0.)],[4.50,Vector3(12.,-2.,1.)],[NUDGE,Vector3(12.,-2.,1.)],[NUDGE+.68,Vector3(20.,7.,2.)],[NUDGE+1.28,Vector3(20.,7.,2.)],[NUDGE+2.10,Vector3(9.,0.,0.)]]
+const CHEST:=[[0.00,Vector3(18.,-4.,1.)],[4.50,Vector3(24.,-7.,2.)],[NUDGE,Vector3(24.,-7.,2.)],[NUDGE+.70,Vector3(26.,15.,2.)],[NUDGE+1.28,Vector3(26.,15.,2.)],[NUDGE+2.10,Vector3(16.,-3.,0.)]]
 const BACK_WOUND:=Vector3(-.05,.60,-11.28)
-const LOOK:=[[0.,BACK_WOUND],[NUDGE+.26,BACK_WOUND],[NUDGE+.52,Vector3(-.28,1.24,-11.30)],[NUDGE+1.60,Vector3(-.28,1.24,-11.30)],[NUDGE+2.60,Vector3(-.12,.90,-11.12)]]
+const LOOK:=[[0.,BACK_WOUND],[NUDGE+.12,BACK_WOUND],[NUDGE+.54,Vector3(-.28,1.24,-11.30)],[NUDGE+1.60,Vector3(-.28,1.24,-11.30)],[NUDGE+2.60,Vector3(-.12,.90,-11.12)]]
 const TILT:=[[0.,Vector3.ZERO]]
 # Where the fingertip is, measured from the back edge of the ear at rest.
-const TOUCH:=[[NUDGE+.10,Vector3(.60,-.44,.10)],[NUDGE+.34,Vector3(.30,-.12,.05)],[NUDGE+.52,Vector3(.115,.030,.01)],[NUDGE+.62,Vector3(.060,.018,0.)],[TAP_A,Vector3(.012,.004,0.),"hit"],[TAP_A+.04,Vector3(-.004,0.,0.)],[TAP_A+.11,Vector3(.046,.016,0.)],[TAP_A+.26,Vector3(.058,.020,0.)],
-    [TAP_B,Vector3(.012,.004,0.),"hit"],[TAP_B+.04,Vector3(-.006,0.,0.)],[TAP_B+.11,Vector3(.052,.020,0.)],[TAP_B+.17,Vector3(.080,.034,-.010)],[TAP_B+.30,Vector3(.150,.070,-.040)],[TAP_B+.56,Vector3(.310,-.020,-.130)],[TAP_B+1.00,Vector3(.52,-.40,-.10)]]
+const TOUCH:=[[NUDGE+.10,Vector3(.60,-.44,.10)],[NUDGE+.34,Vector3(.30,-.12,.05)],[NUDGE+.54,Vector3(.070,.010,.01)],[NUDGE+.64,Vector3(.042,.006,0.)],[TAP_A,Vector3(.010,.004,0.)],[TAP_A+.05,Vector3(.002,0.,0.)],[TAP_A+.21,Vector3(.030,.008,0.)],
+    [TAP_B,Vector3(.010,.004,0.)],[TAP_B+.05,Vector3(.002,0.,0.)],[TAP_B+.20,Vector3(.046,.018,-.006)],[TAP_B+.34,Vector3(.150,.060,-.040)],[TAP_B+.56,Vector3(.310,-.020,-.130)],[TAP_B+1.00,Vector3(.52,-.40,-.10)]]
 const TIP:=Vector3(.284,-.034,-.050)
-# A light flick of the wrist does the tapping, not the shoulder.
-const WRIST:=[[NUDGE+.34,-4.],[NUDGE+.62,9.],[TAP_A,-9.,"hit"],[TAP_A+.17,8.],[TAP_A+.26,9.],[TAP_B,-10.,"hit"],[TAP_B+.18,7.],[TAP_B+.70,-10.]]
+# A light flick of the wrist does the tapping, not the shoulder: the fingers
+# lift off and come down, the wrist stays where it is.
+const DOWN:=-9.
+const WRIST:=[[NUDGE+.30,-4.],[NUDGE+.60,3.],[TAP_A,DOWN,"land"],[TAP_A+.05,DOWN],[TAP_A+.23,2.],[TAP_B,DOWN,"land"],[TAP_B+.05,DOWN],[TAP_B+.24,1.],[TAP_B+.74,-10.]]
 const EAR:=Vector3(-.285,1.330,-11.265)
 
 static func _ear(cast)->Vector3:
     var rig:=C.skeleton(cast)
     return rig.global_transform*rig.get_bone_global_pose(rig.find_bone("AntennaHingeL"))*(Vector3(0.,.225,-.172)/C.SIZE)
+
+## The hand with its fingers so many degrees up or down.
+static func _palm(down:float)->Basis:
+    var fingers:=Vector3(-.965*cos(deg_to_rad(down-8.)),sin(deg_to_rad(down-8.)),-.26).normalized()
+    var over:=Vector3(0.,.86,-.50).slide(fingers).normalized()
+    return Basis(fingers,over,fingers.cross(over))
 
 static func _sera(cast,s:float,ear:Vector3)->void:
     Stage.trunk(cast,Keys.at(HIPS,s),HER_YAW,Keys.at(WAIST,s),Keys.at(TORSO,s),Keys.at(CHEST,s))
@@ -156,12 +164,8 @@ static func _sera(cast,s:float,ear:Vector3)->void:
     var rest:=Stage.arm(cast)
     var w:=S.edge(s,NUDGE+.06,NUDGE+.44)*(1.-S.edge(s,TAP_B+.40,TAP_B+1.16))
     if w<=0.:return
-    var down:float=Keys.at(WRIST,s)
-    var fingers:=Vector3(-.965*cos(deg_to_rad(down-8.)),sin(deg_to_rad(down-8.)),-.26).normalized()
-    var over:=Vector3(0.,.86,-.50).slide(fingers).normalized()
-    var hand:=Basis(fingers,over,fingers.cross(over))
-    var tip:Vector3=EAR.lerp(ear,S.hold(s,NUDGE+.40,NUDGE+.60,TAP_B+.05,TAP_B+.12))+(Keys.at(TOUCH,s) as Vector3)
-    Stage.hand(cast,Transform3D(hand,tip-hand*TIP),Vector3(.30,-.80,-.50),1.,.0)
+    var tip:Vector3=EAR.lerp(ear,S.hold(s,NUDGE+.40,NUDGE+.60,TAP_B+.05,TAP_B+.40))+(Keys.at(TOUCH,s) as Vector3)
+    Stage.hand(cast,Transform3D(_palm(Keys.at(WRIST,s)),tip-_palm(DOWN)*TIP),Vector3(.30,-.80,-.50),1.,.0)
     if w<1.:Stage.ease_arm(cast,rest,w)
 
 const OPEN:=[[NUDGE+.10,0.],[NUDGE+.50,.50],[TAP_B+.30,.50],[TAP_B+.90,0.]]
@@ -175,7 +179,7 @@ static func pose(cast,t:float)->void:
     var s:=clock(t)
     _crate(cast,s)
     var ear:=_ear(cast)
-    var plan:Vector3=Keys.at(sheet(s).ears,s)
+    var plan:=C.ear_plan(sheet(s),s)
     var flick:=_flick(s)
     if absf(flick)>.01:C.ears(cast,plan.x-flick,plan.y-.25*_flick(s-.03))
     _sera(cast,s,ear)

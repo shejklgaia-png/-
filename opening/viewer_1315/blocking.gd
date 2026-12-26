@@ -825,6 +825,11 @@ static func salvage(t: float) -> Vector3:
     if d>=PRESS_CUT:return S.MACHINE
     return Vector3(0.,0.,ROOF_RUN_NEAR-(.45 if d>=RUN_CUT else 0.))
 
+## A move of the lens between two authored moments, at the pace of the screen:
+## the film's own clock changes speed in between, and the picture would jolt.
+static func _even(t:float,from:float,to:float)->float:
+    return S.edge(Beats.pace_time(t),Beats.pace_time(from),Beats.pace_time(to))
+
 static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Dictionary) -> Dictionary:
     var i := S.shot_index(t,after)
     var key := S.SHOTS[i] as Array
@@ -833,7 +838,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[1] == 8: u = (t-float(key[0]))/(end_t-float(key[0]))
     # The small ring is already moving before the mechanical hand retracts.
     if key[2] == "03B":u=S.edge(t,18.84,19.10)    # the lens goes with his glance
-    if key[2] == "03C":u=S.edge(t,19.71,20.76)
+    if key[2] == "03C":u=_even(t,19.71,20.76)
     if key[2] == "06B":
         # Rise over the lintel and end the move on the optic. Never dolly
         # backwards across the same vista to introduce the scan again.
@@ -931,10 +936,10 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         fov=46.
     if key[2]=="03FS":
         eye=Vector3(-1.204,.587,-11.773)
-        aim=Vector3(-1.291,.432,-11.423).lerp(Vector3(-1.369,.437,-11.35),S.edge(t,24.679,24.762))
+        aim=Vector3(-1.291,.432,-11.423).lerp(Vector3(-1.369,.437,-11.35),_even(t,24.679,24.762))
         fov=46.4
     if key[2]=="04BX":
-        var lift:=S.edge(t,31.307,31.378)
+        var lift:=_even(t,31.307,31.378)
         eye=Vector3(.375,1.726,-12.776).lerp(Vector3(.898,1.534,-12.98),lift)
         aim=Vector3(-.983,.464,-11.771).lerp(Vector3(-.384,.636,-11.274),lift)
         fov=lerpf(58.6,44.,lift)
@@ -942,13 +947,13 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # Start on the exposed surface. Keep the resting tool below frame
         # until the latch seats and R2 deliberately opens the clamp.
         eye=Vector3(-1.554,.809,-12.311)
-        aim=Vector3(-1.175,.480,-11.384).lerp(Vector3(-1.273,.465,-11.371),S.edge(t,28.19,28.76))
-        var carry:=1.-S.edge(t,28.112,28.698)
+        aim=Vector3(-1.175,.480,-11.384).lerp(Vector3(-1.273,.465,-11.371),_even(t,28.19,28.76))
+        var carry:=1.-_even(t,28.112,28.698)
         eye+=Beats.SERVICE_SPACE+Vector3(.066,.062,-.154)*carry
         aim+=Beats.SERVICE_SPACE+Vector3(.075,.041,.00)*carry
         fov=45.4+2.75*carry
     if key[2] == "04BR":
-        var away:=S.hold(t,29.38,29.8,30.29,30.91)
+        var away:=_even(t,29.38,29.8)*(1.-_even(t,30.29,30.91))
         eye=Vector3(-1.447,.991,-13.083).lerp(Vector3(-1.602,.941,-12.552),away)
         aim=Vector3(-1.084,.433,-11.787).lerp(Vector3(-1.225,.454,-11.434),away)
         eye+=Beats.SERVICE_SPACE*away

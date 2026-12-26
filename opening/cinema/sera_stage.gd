@@ -152,9 +152,10 @@ const SHIN:=.56922
 static func _tight(hip:Transform3D,ankle:Vector3)->float:
     var v:=hip.basis.inverse()*(ankle-hip.origin)
     var d:=v.length()
-    if d<Run.FOLD+.003:return 1.+(Run.FOLD+.003-d)*400.
-    var raised:=rad_to_deg(atan2(-v.z,-v.y)+acos(clampf((THIGH*THIGH+d*d-SHIN*SHIN)/(2.*THIGH*d),-1.,1.)))+8.13
-    return raised-(Stops.HIP_SWING-1.)
+    var raised:=rad_to_deg(atan2(-v.z,-v.y)+acos(clampf((THIGH*THIGH+d*d-SHIN*SHIN)/(2.*THIGH*maxf(d,.001)),-1.,1.)))+8.13
+    # Folded too far or raised too far, whichever is worse: one has to pass into
+    # the other without a step, or the search stops where they meet.
+    return maxf(raised-(Stops.HIP_SWING-1.),(Run.FOLD+.003-d)*400.)
 
 static func _over_toe(flat:Basis,pitch:float,toe:Vector3)->Transform3D:
     var turned:=flat*Basis(Vector3.RIGHT,pitch)
@@ -162,43 +163,62 @@ static func _over_toe(flat:Basis,pitch:float,toe:Vector3)->Transform3D:
 
 ## Where the leg has no room for this boot: a standing one turns over its own
 ## toe edge, the heel lower for a folded knee and higher for a long stride. A
-## free one also passes closer to the ground and later under the hip.
+## free one also passes closer to the ground and later under the hip. Each of
+## these begins from nothing where the one before it is used up, so that no
+## boot is ever in one place now and in another a frame later.
 static func _room(goal:Transform3D,hip:Transform3D)->Transform3D:
-    var long:=goal.origin.distance_to(hip.origin)>Run.EXTEND-.004
-    var tight:=_tight(hip,goal.origin)>0.
-    if not long and not tight:return goal
+    var past:=func(t:Transform3D)->float:return t.origin.distance_to(hip.origin)-Run.EXTEND+.004
+    var tight:=func(t:Transform3D)->float:return _tight(hip,t.origin)
+    var long:float=past.call(goal)
+    if long<=0. and tight.call(goal)<=0.:return goal
     var frame:=goal.basis.orthonormalized()
     var a:=asin(clampf(-frame.z.y,-1.,1.))
     var flat:=frame*Basis(Vector3.RIGHT,-a)
     var toe:=goal.origin+frame*Vector3(0.,-SOLE,-TOE)
     var heel:=goal.origin+frame*Vector3(0.,-SOLE,HEEL)
-    if long:
-        if toe.y>S.FLOOR+.03:return goal
-        return _reach(func(u:float)->Transform3D:return _over_toe(flat,a-.95*u,toe),
-            func(t:Transform3D)->bool:return t.origin.distance_to(hip.origin)<=Run.EXTEND-.004)
-    var fits:=func(t:Transform3D)->bool:return _tight(hip,t.origin)<=0.
-    var clear:=minf(toe.y,heel.y)-S.FLOOR
+    if long>0.:
+        # The higher the toe already is, the less of this is left to do.
+        var near:=.95*(1.-smoothstep(S.FLOOR+.010,S.FLOOR+.060,toe.y))
+        return _reach(func(u:float)->Transform3D:return _over_toe(flat,a-near*u,toe),past)
+    var clear:=maxf(0.,minf(toe.y,heel.y)-S.FLOOR-.004)
     var result:=goal
-    if a<0.:
-        result=_reach(func(u:float)->Transform3D:return _over_toe(flat,a*(1.-u),toe),fits)
-        if fits.call(result):return result
-    if clear<.004:return result
+    if a<0.:result=_reach(func(u:float)->Transform3D:return _over_toe(flat,a*(1.-u),toe),tight)
     var low:=result
-    result=_reach(func(u:float)->Transform3D:return Transform3D(low.basis,low.origin+Vector3.DOWN*(clear-.004)*u),fits)
-    if fits.call(result):return result
+    if tight.call(low)>.01:result=_reach(func(u:float)->Transform3D:return Transform3D(low.basis,low.origin+Vector3.DOWN*clear*u),tight)
     var late:=result
-    return _reach(func(u:float)->Transform3D:return Transform3D(late.basis,late.origin+flat.z*.30*u),fits)
+    if tight.call(late)>.01:result=_reach(func(u:float)->Transform3D:return Transform3D(late.basis,late.origin+flat.z*minf(.30,clear*4.)*u),tight)
+    return result
 
-## The least change along one correction that satisfies the joint.
-static func _reach(way:Callable,fits:Callable)->Transform3D:
-    if not fits.call(way.call(1.)):return way.call(1.)
+## The least change along one correction that satisfies the joint, or as much of
+## it as helps.
+static func _reach(way:Callable,over:Callable)->Transform3D:
     var near:=0.
-    var far:=1.
+    var best:=0.
+    var least:float=over.call(way.call(0.))
+    if least<=0.:return way.call(0.)
+    for n in range(1,9):
+        var u:=n/8.
+        var now:float=over.call(way.call(u))
+        if now<=0.:
+            var far:=u
+            for i in 10:
+                var mid:=(near+far)*.5
+                if over.call(way.call(mid))<=0.:far=mid
+                else:near=mid
+            return way.call(far)
+        if now<least:
+            least=now
+            best=u
+        near=u
+    # Nothing satisfies it: the closest there is, found to a hair.
+    var from:=maxf(0.,best-.125)
+    var to:=minf(1.,best+.125)
     for i in 12:
-        var mid:=(near+far)*.5
-        if fits.call(way.call(mid)):far=mid
-        else:near=mid
-    return way.call(far)
+        var one:=lerpf(from,to,1./3.)
+        var two:=lerpf(from,to,2./3.)
+        if float(over.call(way.call(one)))<float(over.call(way.call(two))):to=two
+        else:from=one
+    return way.call((from+to)*.5)
 
 ## grip: transform of the hand itself. pole: where the elbow points.
 ## free lets the wrist fall back into line with the forearm.
@@ -282,11 +302,14 @@ static func patient(cast,out:float)->void:
     upper.global_basis=Basis(way.z,deg_to_rad(out))*upper.global_basis
     Stops.arm(cast.bones)
 
-## Joint by joint from one arm to the arm that is set now.
+## Joint by joint from one arm to the arm that is set now. The hand goes from
+## its bend in the one wrist to its bend in the other, never past the stop.
 static func ease_arm(cast,from:Array,w:float)->void:
-    var i:=0
-    for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:
-        var node:=bone(cast,name)
-        node.global_basis=Basis((from[i] as Quaternion).slerp(node.global_basis.orthonormalized().get_rotation_quaternion(),w))
-        i+=1
+    var to:=arm(cast)
+    var upper:=(from[0] as Quaternion).slerp(to[0],w)
+    var fore:=(from[1] as Quaternion).slerp(to[1],w)
+    var wrist:=((from[1] as Quaternion).inverse()*(from[2] as Quaternion)).slerp((to[1] as Quaternion).inverse()*(to[2] as Quaternion),w)
+    bone(cast,&"UpperArm_R").global_basis=Basis(upper)
+    bone(cast,&"Forearm_R").global_basis=Basis(fore)
+    bone(cast,&"Hand_R").global_basis=Basis(fore*wrist)
     Stops.arm(cast.bones)

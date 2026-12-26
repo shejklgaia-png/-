@@ -125,8 +125,8 @@ func power(art,t:float)->void:
         for i in 2:
             lock[i].global_transform=pose.translated_local(Vector3(.116,-.016,gap if i==0 else -gap))
     if t<Beats.KIT_CUT:
-        var seated:=S.edge(take,Box.DOCKED+.02,Box.DOCKED+.21) if boxed else 1.
-        if Weld.owns(t):seated=1.-S.edge(Weld.clock(t),Weld.FREE-.15,Weld.FREE)+S.edge(Weld.clock(t),Weld.HOME+.03,Weld.HOME+.19)
+        var seated:=S.edge(take,Box.DOCKED-.04,Box.DOCKED+.24) if boxed else 1.
+        if Weld.owns(t):seated=1.-S.edge(Weld.clock(t),Weld.FREE-.26,Weld.FREE+.02)+S.edge(Weld.clock(t),Weld.HOME-.05,Weld.HOME+.22)
         var dock:=station.basis*Basis(Vector3.BACK,-.495)
         for i in 2:
             var side:=1. if i==0 else -1.

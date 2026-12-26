@@ -66,19 +66,19 @@ static func tip(s:float,upper:bool)->Vector3:
         var out:=_nose(TURN_IN[1][1])
         var home:=SEATED+ON_UPPER
         _tips[true]=[
-            [0.,take-u*.082+Vector3(.010,.022,0.)],[.34,take-u*.020+Vector3(.002,.003,0.)],[.42,take-u*.018],[TAKE_UPPER,take,"hit"],[.80,take],
-            [1.34,high+Vector3(0.,.047,0.)],[1.60,high+Vector3(0.,.044,0.)],[1.94,high+Vector3(0.,.013,0.)],[2.02,high+Vector3(0.,.011,0.)],[MATED,high,"hit"],
+            [0.,take-u*.082+Vector3(.010,.022,0.)],[.34,take-u*.020+Vector3(.002,.003,0.)],[.42,take-u*.018],[TAKE_UPPER,take,"land"],[.80,take],
+            [1.34,high+Vector3(0.,.047,0.)],[1.60,high+Vector3(0.,.044,0.)],[1.94,high+Vector3(0.,.013,0.)],[2.02,high+Vector3(0.,.011,0.)],[MATED,high,"land"],
             [2.30,high],[2.42,high+Vector3(0.,.002,-.010)],[2.56,high],[3.02,high],
-            [3.52,Vector3(-.006,.022,-.044)],[3.70,Vector3(-.006,.022,-.022)],[3.84,Vector3(-.006,.022,-.024)],[HOME,home,"hit"],
+            [3.52,Vector3(-.006,.022,-.044)],[3.70,Vector3(-.006,.022,-.022)],[3.84,Vector3(-.006,.022,-.024)],[HOME,home,"land"],
             [LET_UPPER+.10,home],[4.72,home-out*.050],[5.04,home-out*.170]]
         _tips[false]=[
-            [0.,grab-d*.120+Vector3(0.,-.010,0.)],[.56,grab-d*.034],[.70,grab-d*.030],[TAKE_LOWER,grab,"hit"],[1.10,grab],
-            [1.58,low+Vector3(0.,-.018,0.)],[1.94,low+Vector3(0.,-.004,0.)],[2.02,low+Vector3(0.,-.003,0.)],[MATED,low,"hit"],
-            [2.30,low],[2.42,low+Vector3(0.,-.002,-.010)],[LET_LOWER+.04,low],[2.58,low],[2.82,low-d*.055]]
+            [0.,grab-d*.120+Vector3(0.,-.010,0.)],[.56,grab-d*.034],[.70,grab-d*.030],[TAKE_LOWER,grab,"land"],[1.10,grab],
+            [1.58,low+Vector3(0.,-.018,0.)],[1.94,low+Vector3(0.,-.004,0.)],[2.02,low+Vector3(0.,-.003,0.)],[MATED,low,"land"],
+            [2.30,low],[2.42,low+Vector3(0.,.002,-.010)],[2.56,low],[2.61,low],[2.82,low-d*.055]]
     return Keys.at(_tips[upper],s)
 
-const OPEN_UPPER:=[[.38,0.],[TAKE_UPPER,.55],[TAKE_UPPER+.12,1.,"hit"],[LET_UPPER,1.],[LET_UPPER+.14,0.]]
-const OPEN_LOWER:=[[.66,0.],[TAKE_LOWER,.55],[TAKE_LOWER+.12,1.,"hit"],[LET_LOWER,1.],[LET_LOWER+.14,0.]]
+const OPEN_UPPER:=[[.38,0.],[TAKE_UPPER,.55],[TAKE_UPPER+.12,1.,"land"],[LET_UPPER,1.],[LET_UPPER+.14,0.]]
+const OPEN_LOWER:=[[.66,0.],[TAKE_LOWER,.55],[TAKE_LOWER+.12,1.,"land"],[LET_LOWER,1.],[LET_LOWER+.14,0.]]
 ## 1 with the jaws shut on the lead.
 static func shut(s:float,upper:bool)->float:
     return Keys.at(OPEN_UPPER if upper else OPEN_LOWER,s)
@@ -117,7 +117,7 @@ static func sheet(cast,s:float)->Dictionary:
         return {
             "root":[[2.96,ROOT_IN],[3.52,ROOT_IN+ahead*.55],[3.84,ROOT_IN+ahead*.68],[HOME+.04,ROOT_IN+ahead],[4.62,ROOT_IN+ahead],[5.04,ROOT_IN+ahead*.60,-1.]],
             "turn":[[0.,YAW_IN]],
-            "lean":[[CLOSE,Vector3(6.,1.,0.)],[3.20,Vector3(6.4,2.,-.4)],[3.70,Vector3(8.,3.,-1.)],[3.84,Vector3(7.6,3.,-1.)],[HOME,Vector3(9.6,4.,-1.4),"hit"],[4.60,Vector3(8.4,3.,-1.)],[5.04,Vector3(4.,2.,0.)]],
+            "lean":[[CLOSE,Vector3(6.,1.,0.)],[3.20,Vector3(6.4,2.,-.4)],[3.70,Vector3(8.,3.,-1.)],[3.84,Vector3(7.6,3.,-1.)],[HOME,Vector3(9.6,4.,-1.4),"land"],[4.60,Vector3(8.4,3.,-1.)],[5.04,Vector3(4.,2.,0.)]],
             "body":[[CLOSE,Vector3(.004,.026,0.)],[HOME,Vector3(.012,.040,0.)],[5.04,Vector3(.002,.012,0.)]],
             "look":[[CLOSE,at*JOINT+OVER],[HOME,at*SEATED+OVER]],
             "face":[[CLOSE,Vector3(0.,0.,2.)],[3.40,Vector3(0.,0.,-4.)],[HOME,Vector3(1.,0.,-5.)],[5.04,Vector3(-2.,0.,0.)]],
@@ -126,7 +126,7 @@ static func sheet(cast,s:float)->Dictionary:
     return {
         "root":[[0.,ROOT]],
         "turn":[[0.,YAW]],
-        "lean":[[0.,Vector3(2.5,-2.,0.)],[TAKE_UPPER,Vector3(4.6,1.5,-.6)],[TAKE_LOWER,Vector3(6.4,1.,3.4)],[1.10,Vector3(6.2,1.,3.)],[1.56,Vector3(3.6,0.,.5)],[1.94,Vector3(4.2,0.,0.)],[MATED,Vector3(5.2,0.,0.),"hit"],
+        "lean":[[0.,Vector3(2.5,-2.,0.)],[TAKE_UPPER,Vector3(4.6,1.5,-.6)],[TAKE_LOWER,Vector3(6.4,1.,3.4)],[1.10,Vector3(6.2,1.,3.)],[1.56,Vector3(3.6,0.,.5)],[1.94,Vector3(4.2,0.,0.)],[MATED,Vector3(5.2,0.,0.),"land"],
             [2.42,Vector3(3.2,0.,0.)],[2.81,Vector3(4.,1.5,-.5)]],
         "body":[[0.,Vector3(.004,.010,0.)],[1.0,Vector3(.008,.024,0.)],[MATED,Vector3(.010,.030,0.)],[2.6,Vector3(.006,.022,0.)]],
         "look":[[0.,at*LOOSE_UPPER+OVER],[.62,at*LOOSE_UPPER+OVER],[.84,at*LOOSE_LOWER+OVER],[1.12,at*LOOSE_LOWER+OVER],[1.44,at*JOINT+OVER]],
@@ -137,6 +137,7 @@ static func sheet(cast,s:float)->Dictionary:
 static func pose(cast,t:float)->void:
     var s:=clock(t)
     C.play(cast,sheet(cast,s),s)
-    C.reach(cast,"L",wrist(cast,s,false))
-    C.reach(cast,"R",wrist(cast,s,true))
+    var goals:=[["L",wrist(cast,s,false)],["R",wrist(cast,s,true)]]
+    C.lean_in(cast,goals)
+    for g:Array in goals:C.reach(cast,g[0],g[1])
     for side in ["L","R"]:C.pinch(cast,side,SHAFT)

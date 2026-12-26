@@ -57,7 +57,7 @@ static func _tip(cast,t:float,s:float)->Vector3:
     var end:=Beats.patch_a(Beats.A_END,shin)
     var out:=-aimed(_turned(DONE)).x
     return Keys.at([[DONE,end],[3.06,end+out*.001],[3.20,end+out*.034+Vector3(0.,.014,0.)],[3.34,end+out*.036+Vector3(0.,.026,0.)],[3.70,Vector3(-1.196,.556,-11.570)],
-        [3.95,rest+up*.040+Vector3(.026,.042,.016)],[4.05,rest+up*.040],[HOME,rest,"hit"]],s)
+        [3.95,rest+up*.040+Vector3(.026,.042,.016)],[4.05,rest+up*.040],[HOME,rest,"land"]],s)
 
 static func iron(cast,t:float)->Transform3D:
     var s:=clock(t)
@@ -91,8 +91,9 @@ static func sheet(cast,t:float)->Dictionary:
 static func pose(cast,t:float)->void:
     var s:=clock(t)
     C.play(cast,sheet(cast,t),s)
+    C.lean_in(cast,[["L",_claw(cast,t)]])
     C.reach(cast,"L",_claw(cast,t))
-    C.pinch(cast,"L",Keys.at([[0.,.140],[.34,.126],[TAKE,Box.HOLD_GAP,"hit"],[LET_GO,Box.HOLD_GAP],[LET_GO+.14,.150]],s))
+    C.pinch(cast,"L",Keys.at([[0.,.140],[.34,.126],[TAKE,Box.HOLD_GAP,"land"],[LET_GO,Box.HOLD_GAP],[LET_GO+.14,.150]],s))
     var sway:=.006*sin(TAU*s/2.4)
     C.reach(cast,"R",Transform3D(C.claw(C.way(cast,Vector3(.16,-.10,.98)),C.way(cast,Vector3(-.15,.98,0.))),C.spot(cast,Vector3(-.455,.510+sway,.270))))
     C.pinch(cast,"R",.085)

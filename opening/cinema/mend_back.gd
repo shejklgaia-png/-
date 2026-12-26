@@ -88,10 +88,10 @@ static func plate(cast,s:float)->Transform3D:
     var out:=seat.basis.z
     # The lower lip goes in first, then she swings the top onto it.
     var tipped:=seat.basis*Basis(Vector3.RIGHT,deg_to_rad(11.))
-    return C.track([[GRAB,rest],[GRAB+.06,rest],[.86,Transform3D(rest.basis,rest.origin+Vector3(-.012,.052,-.010))],
+    return C.track([[GRAB,rest],[GRAB+.02,rest],[.93,Transform3D(rest.basis,rest.origin+Vector3(-.012,.052,-.010))],
         [1.24,Transform3D(rest.basis.slerp(seat.basis,.45),Vector3(-.846,.738,-10.262))],
         [1.66,Transform3D(tipped,seat.origin+out*.074+Vector3(0.,.016,0.))],[1.94,Transform3D(tipped,seat.origin+out*.020)],
-        [2.08,Transform3D(tipped,seat.origin+out*.012)],[SEATED,seat,"hit"]],s)
+        [2.02,Transform3D(tipped,seat.origin+out*.012)],[SEATED,seat,"land"]],s)
 
 static func _heading(d:Vector3)->Vector3:
     var v:=d.normalized()
@@ -132,7 +132,7 @@ static func _tip(cast,t:float,s:float)->Vector3:
         var seam:=Tread.tack_point(Beats.B_WELD,him)-axis*Tread.NOSE_CLEAR
         return Keys.at([[8.70,in_at],[8.80,in_at-axis*.016+up*.004],[8.95,seam-axis*.024+up*.016],[9.11,seam-axis*.0045],[TACK,seam]],s)
     var last:=Tread.tack_point(Beats.B_END,him)-axis*Tread.NOSE_CLEAR
-    return Keys.at([[TACK_END,last],[TACK_END+.03,last-axis*.001],[11.02,last-axis*.030+up*.018+Vector3(0.,0.,.012)],[11.14,last-axis*.034+up*.040+Vector3(0.,0.,.030)],[11.56,Vector3(-.830,.715,-10.230)],[11.98,rest+up*.050+Vector3(-.004,0.,-.014)],[12.14,rest+up*.030],[DOWN,rest,"hit"]],s)
+    return Keys.at([[TACK_END,last],[TACK_END+.03,last-axis*.001],[11.02,last-axis*.030+up*.018+Vector3(0.,0.,.012)],[11.14,last-axis*.034+up*.040+Vector3(0.,0.,.030)],[11.56,Vector3(-.830,.715,-10.230)],[11.98,rest+up*.050+Vector3(-.004,0.,-.014)],[12.14,rest+up*.030],[DOWN,rest,"land"]],s)
 
 static func iron(cast,t:float)->Transform3D:
     var s:=clock(t)
@@ -152,30 +152,31 @@ static func _grip(cast,t:float,s:float)->Transform3D:
         var left:=_seat(cast)*off_plate
         var take:=_dock()*off_iron
         var out:=_seat(cast).basis.z
-        return C.track([[SEATED+.34,left],[SEATED+.38,left],[2.72,Transform3D(left.basis,left.origin+out*.050+Vector3(-.020,.030,0.))],
-            [2.98,Transform3D(left.basis.slerp(take.basis,.86),take.origin+Vector3(.026,.074,-.020))],[3.11,Transform3D(take.basis,take.origin+Vector3(.002,.012,-.002))],[TOOL,take]],s)
+        return C.track([[SEATED+.34,left],[SEATED+.38,left],[2.72,Transform3D(left.basis.slerp(take.basis,.14),left.origin+out*.050+Vector3(-.020,.030,0.))],
+            [2.98,Transform3D(left.basis.slerp(take.basis,.97),take.origin+Vector3(.026,.074,-.020))],[3.11,Transform3D(take.basis,take.origin+Vector3(.002,.012,-.002))],[TOOL,take]],s)
     if s<DOWN:return iron(cast,t)*off_iron
     var done:=_dock()*off_iron
     return C.track([[DOWN,done],[DOWN+.08,done],[DOWN+.22,Transform3D(done.basis,done.origin+Vector3(-.004,.026,-.012))],[12.80,Transform3D(done.basis,done.origin+Vector3(-.030,.120,-.070))]],s)
 
 # --- her ---------------------------------------------------------------------
-const HIPS:=[[0.,Vector3(-1.430,.782,-10.722)],[.44,Vector3(-1.398,.756,-10.730)],[GRAB,Vector3(-1.386,.748,-10.734)],[1.00,Vector3(-1.368,.774,-10.732)],[1.60,Vector3(-1.342,.764,-10.742)],
+const HIPS:=[[0.,Vector3(-1.430,.782,-10.722)],[.44,Vector3(-1.404,.776,-10.730)],[GRAB,Vector3(-1.396,.776,-10.734)],[1.00,Vector3(-1.368,.780,-10.732)],[1.60,Vector3(-1.342,.764,-10.742)],
     [2.06,Vector3(-1.334,.758,-10.750)],[SEATED,Vector3(-1.322,.750,-10.752)],[2.42,Vector3(-1.292,.740,-10.754)],[2.64,Vector3(-1.324,.758,-10.742)],[TOOL,Vector3(-1.338,.782,-10.668)],[3.46,Vector3(-1.342,.791,-10.672)],
-    [BEAD,Vector3(-1.312,.764,-10.704)],[5.0,Vector3(-1.310,.762,-10.706)],[BEAD_END,Vector3(-1.308,.763,-10.708)],[5.92,Vector3(-1.330,.776,-10.700)],[6.36,Vector3(-1.428,.816,-10.712)],[6.86,Vector3(-1.440,.794,-10.716)],
-    [7.40,Vector3(-1.382,.726,-10.700)],[NOSE,Vector3(-1.376,.720,-10.700)],[PUSH,Vector3(-1.394,.724,-10.700)],[HOME,Vector3(-1.336,.706,-10.700)],[8.66,Vector3(-1.342,.710,-10.700)],[8.90,Vector3(-1.376,.728,-10.700)],
-    [TACK,Vector3(-1.358,.722,-10.703)],[10.1,Vector3(-1.352,.720,-10.704)],[TACK_END,Vector3(-1.354,.722,-10.704)],[11.20,Vector3(-1.372,.742,-10.700)],[11.72,Vector3(-1.362,.780,-10.676)],[DOWN,Vector3(-1.332,.764,-10.654)],[12.80,Vector3(-1.348,.790,-10.668)]]
-const LEAN:=[[0.00,Vector3(19.,-6.,4.)],[0.44,Vector3(26.,-9.,5.)],[GRAB,Vector3(28.,-10.,5.)],[1.00,Vector3(23.,-3.,3.)],[1.60,Vector3(29.,6.,2.)],[2.06,Vector3(33.,9.,2.)],
+    [BEAD,Vector3(-1.312,.764,-10.704)],[5.0,Vector3(-1.310,.762,-10.706)],[BEAD_END,Vector3(-1.308,.763,-10.708)],[5.98,Vector3(-1.324,.776,-10.700)],[6.44,Vector3(-1.426,.852,-10.712)],[6.86,Vector3(-1.440,.840,-10.716)],
+    [7.04,Vector3(-1.438,.820,-10.714)],[7.46,Vector3(-1.424,.778,-10.700)],[NOSE,Vector3(-1.420,.773,-10.700)],[PUSH,Vector3(-1.430,.775,-10.700)],[HOME,Vector3(-1.400,.774,-10.700)],[8.66,Vector3(-1.404,.775,-10.700)],[8.90,Vector3(-1.418,.776,-10.700)],
+    [TACK,Vector3(-1.408,.772,-10.703)],[10.1,Vector3(-1.405,.770,-10.704)],[TACK_END,Vector3(-1.406,.772,-10.704)],[11.20,Vector3(-1.402,.780,-10.700)],[11.72,Vector3(-1.362,.780,-10.676)],[DOWN,Vector3(-1.332,.764,-10.654)],[12.80,Vector3(-1.348,.790,-10.668)]]
+const LEAN:=[[0.00,Vector3(19.,-6.,4.)],[0.44,Vector3(27.,-9.,5.)],[GRAB,Vector3(29.5,-10.,5.)],[1.00,Vector3(23.,-3.,3.)],[1.60,Vector3(29.,6.,2.)],[2.06,Vector3(33.,9.,2.)],
     [SEATED,Vector3(34.5,10.5,2.)],[2.52,Vector3(35.,11.,2.)],[TOOL,Vector3(26.,-12.,7.)],[3.46,Vector3(25.,-9.,5.)],[BEAD,Vector3(36.,8.,4.)],[BEAD_END,Vector3(37.,9.,3.)],
-    [5.92,Vector3(34.,8.,3.)],[6.36,Vector3(18.,1.,1.)],[6.86,Vector3(24.,-2.,1.)],[7.40,Vector3(45.,-2.,3.)],[NOSE,Vector3(46.,-2.,3.)],[PUSH,Vector3(46.,-2.,3.)],[HOME,Vector3(48.,2.6,3.)],
-    [8.70,Vector3(47.,2.,3.)],[8.98,Vector3(45.5,-1.6,3.)],[TACK,Vector3(46.,-2.,3.)],[TACK_END,Vector3(47.,-2.,3.)],[11.20,Vector3(41.,-5.,4.)],[11.72,Vector3(29.,-14.,6.)],
+    [5.98,Vector3(35.,8.,3.)],[6.44,Vector3(18.,1.,1.)],[6.86,Vector3(24.,-2.,1.)],[7.40,Vector3(48.,-2.,3.)],[NOSE,Vector3(50.,-2.,3.)],[PUSH,Vector3(50.,-2.,3.)],[HOME,Vector3(52.,2.6,3.)],
+    [8.70,Vector3(51.,2.,3.)],[8.98,Vector3(49.5,-1.6,3.)],[TACK,Vector3(50.,-2.,3.)],[TACK_END,Vector3(51.,-2.,3.)],[11.20,Vector3(42.,-5.,4.)],[11.72,Vector3(29.,-14.,6.)],
     [DOWN,Vector3(28.,-19.,7.)],[12.80,Vector3(20.,-12.,5.)]]
-const PLANTS:=[["R",-9.,6.00,{"at":Vector3(-1.290,0.,-10.468),"yaw":-96.,"peel":16.}],["L",-9.,6.58,{"at":Vector3(-1.450,0.,-10.965),"yaw":-81.,"peel":24.}],
-    ["R",6.40,99.,{"at":Vector3(-1.555,0.,-10.505),"yaw":-101.,"lift":.045}],["L",7.02,99.,{"at":Vector3(-1.245,0.,-10.900),"yaw":-85.,"strike":6.,"lift":.050}]]
+const PLANTS:=[["R",-9.,5.94,{"at":Vector3(-1.290,0.,-10.468),"yaw":-96.,"peel":-9.}],["L",-9.,6.54,{"at":Vector3(-1.450,0.,-10.965),"yaw":-81.,"peel":11.}],
+    ["R",6.46,99.,{"at":Vector3(-1.555,0.,-10.505),"yaw":-101.,"strike":-13.,"lift":.050}],["L",7.08,99.,{"at":Vector3(-1.392,0.,-10.905),"yaw":-85.,"strike":5.,"lift":.032}]]
 static var _steps
 static func steps()->Footwork:
     if _steps==null:
         _steps=Footwork.new(HIPS,[[0.,HER_YAW]],[[0.,0.]],PLANTS)
         _steps.bob=0.
+        _steps.gentle=true
         _steps.sway=0.
     return _steps
 
@@ -188,7 +189,7 @@ static func _see(cast,s:float)->Vector3:
     var face:=him*Vector3(0.,.93,0.)
     var rest:=Beats.PANEL_STAND.origin
     var dock:=Beats.B_DOCK+Vector3(.08,0.,0.)
-    return Stage.gaze(cast,HER_YAW,[[0.,rest],[GRAB+.10,rest],[1.06,wound],[2.46,wound],[2.80,dock],[TOOL+.06,dock],[3.50,seam],[5.96,seam],[6.26,face],[6.80,face],[7.08,pin],[11.10,pin],[11.44,dock],[12.08,dock],[12.74,face]],s)
+    return Stage.gaze(cast,HER_YAW,[[0.,rest],[GRAB+.02,rest],[1.14,wound],[2.42,wound],[2.84,dock],[TOOL-.02,dock],[3.62,seam],[5.90,seam],[6.32,face],[6.72,face],[7.14,pin],[11.10,pin],[11.44,dock],[12.08,dock],[12.74,face]],s)
 const TILT:=[[0.,Vector3.ZERO],[NOSE-.6,Vector3.ZERO],[NOSE,Vector3(-15.,-9.,0.)],[TACK_END,Vector3(-15.,-9.,0.)],[11.96,Vector3.ZERO]]
 
 static func _sera(cast,t:float,s:float)->void:

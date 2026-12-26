@@ -23,6 +23,7 @@ var lane:=.150
 var bob:=1.
 var sway:=1.
 var apart:=0.                # metres a swinging leg keeps from the one she stands on
+var gentle:=false            # boots set down with care: no part of them starts or stops in one frame
 
 ## plants: [side, down, up, {at: Vector3 mark, yaw, peel, strike, lift, arc,
 ## pivot, roll, slap}]. Without a mark the boot is put where the hip passes over
@@ -123,6 +124,7 @@ func boot(s:float,side:String)->Transform3D:
     var span:float=float(b.down)-float(a.up)
     var k:=clampf((s-float(a.up))/span,0.,1.)
     var jog:float=Keys.at(gait,(float(a.up)+float(b.down))*.5)
+    if gentle:return _careful(a,b,s,k,span,1. if side=="R" else -1.)
     var walked:=_walk(a,b,s,k,span,1. if side=="R" else -1.)
     if jog<=.001:return walked
     var ran:=_jog(a,b,s,k,span,1. if side=="R" else -1.)
@@ -153,6 +155,9 @@ func _stand(r:Dictionary,s:float)->Transform3D:
         var toe:=mark+Stage.facing(yaw)*Vector3(0.,0.,-TOE)
         yaw+=float(r.pivot)*smoothstep(0.,1.,u)
         mark=toe-Stage.facing(yaw)*Vector3(0.,0.,-TOE)
+    if gentle:
+        v=clampf(1.-(s-float(r.down))/(float(r.slap)*1.7),0.,1.)
+        v=sqrt(smoothstep(0.,1.,v))
     return _tipped(mark,yaw,float(r.strike)*v*v-float(r.peel)*u*u*(1.6-.6*u))
 
 ## tilt: toe up over the heel edge, or, negative, heel up over the toe edge. A
@@ -176,21 +181,51 @@ func _walk(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Tran
     var k2:=k*k
     var k3:=k2*k
     var p:=from.origin*(2.*k3-3.*k2+1.)+leave*(k3-2.*k2+k)+to.origin*(3.*k2-2.*k3)+way*.30*(k3-k2)
+    var air:=sin(PI*k)
     # A folded leg travels under its own hip, whatever the width of the stance.
     var body:=hips(s)
     var facing:=Stage.facing(yaw_at(s))
     var across:float=(facing.inverse()*(p-body)).x
-    p+=facing.x*(lerpf(across,HIP*out,.8*sin(PI*k))-across+float(b.arc)*out*sin(PI*k))
+    p+=facing.x*(lerpf(across,HIP*out,.8*air)-across+float(b.arc)*out*air)
     if apart>0.:
         var past:=facing.inverse()*(p-_planted("L" if out>0. else "R",s))
         var short:=apart*(1.-smoothstep(.18,.55,absf(past.z)))*smoothstep(0.,.14,k)*(1.-smoothstep(.86,1.,k))-past.x*out
-        p+=facing.x*out*(short+sqrt(short*short+.0004))*.5*sin(PI*k)
+        p+=facing.x*out*(short+sqrt(short*short+.0004))*.5*air
     var pitch:float=Keys.at([[0.,-float(a.peel)],[.13,-float(a.peel)*1.06],[.46,-7.],[.66,2.],[.88,float(b.strike)],[1.,float(b.strike)]],k)
     var clear:float=Keys.at([[0.,0.,"go"],[.28,float(b.lift)],[.70,float(b.lift)*.62],[1.,0.,"hit"]],k)
     var yaw:=lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k))
     var t:=deg_to_rad(pitch)
     p.y=S.FLOOR+clear-minf(-SOLE*cos(t)+TOE*sin(t),-SOLE*cos(t)-HEEL*sin(t))
     return Transform3D(Stage.facing(yaw)*Basis(Vector3.RIGHT,t),p)
+
+## The same swing set down with care. It is led by the edge that left the ground
+## last and, in the end, by the one that comes down first: neither is dragged,
+## and no part of the boot starts or stops in one frame.
+func _careful(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Transform3D:
+    var from:=_off(a)
+    var to:=_tipped(b.at,b.yaw,b.strike)
+    var last:=Vector3(0.,-SOLE,HEEL if float(a.peel)<0. else -TOE)
+    var first:=Vector3(0.,-SOLE,-TOE if float(b.strike)<0. else HEEL)
+    var there:=smoothstep(0.,1.,k)
+    var go:=lerpf(there,k*k*k*(10.-15.*k+6.*k*k),.8)
+    # The heel goes on rising as fast as it left, and the boot comes down level.
+    var on:=1.+minf(.30,.15*span*1.4/(1.7*float(a.roll)))
+    var pitch:float=Keys.at([[0.,-float(a.peel),"go"],[.15,-float(a.peel)*on],[.50,-7.*signf(a.peel)],[.72,2.*signf(b.strike)],[.94,float(b.strike)],[1.,float(b.strike)]],k)
+    var clear:float=Keys.at([[0.,0.],[.30,float(b.lift)],[.64,float(b.lift)*.72],[1.,0.]],k)
+    var t:=deg_to_rad(pitch)
+    var turned:=Stage.facing(lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k)))*Basis(Vector3.RIGHT,t)
+    var p:=(from*last).lerp(to*first,go)-turned*last.lerp(first,there)
+    # A folded leg travels under its own hip, whatever the width of the stance.
+    var air:=smoothstep(0.,.36,k)*(1.-smoothstep(.62,1.,k))
+    var facing:=Stage.facing(yaw_at(s))
+    var across:float=(facing.inverse()*(p-hips(s))).x
+    p+=facing.x*(lerpf(across,HIP*out,.8*air)-across+float(b.arc)*out*air)
+    # The lowest edge, the toe's or the heel's, changes from the one to the other
+    # smoothly while the boot is up.
+    var tilt:=(TOE+HEEL)*sin(t)
+    var soft:=.030*air
+    p.y=S.FLOOR+clear+SOLE*cos(t)-(TOE-HEEL)*sin(t)*.5+(sqrt(tilt*tilt+soft*soft)-soft*.5)*.5
+    return Transform3D(turned,p)
 
 ## Folded swing of a jog, seen from the moving hip: heel up behind, knee
 ## through, boot reaching for the next mark.

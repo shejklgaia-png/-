@@ -4,8 +4,10 @@
 ## is a monotone cubic: it eases into every hold and turning point, runs through
 ## the keys of one continuous move, and never overshoots what was keyed.
 ## A third entry names a contact: "hit" arrives at speed and stops dead,
-## "go" leaves at speed. The ends hold.
+## "land" arrives at speed and is stopped over the last few frames, "go" leaves
+## at speed. The ends hold.
 extends RefCounted
+const GIVE:=.040             # half of the time a landing takes to stop, seconds
 
 static func at(rows:Array,s:float)->Variant:
     var last:=rows.size()-1
@@ -37,17 +39,22 @@ static func _piece(before:Array,a:Array,b:Array,beyond:Array,s:float,k:int)->flo
     var h:float=b[0]-a[0]
     var pa:=_read(a,k)
     var pb:=_read(b,k)
+    # What lands is there a moment early and has come to rest by its key.
+    var soft:=minf(GIVE,h*.25) if _flag(b)=="land" else 0.
+    h-=soft
     var slope:=(pb-pa)/h
     var leave:=0.
     var land:=0.
     if _flag(a)=="go":leave=slope*1.7
-    elif _flag(a)!="hit" and not before.is_empty():leave=_tangent(before,a,b,k)
-    if _flag(b)=="hit":land=slope*1.9
+    elif not _flag(a) in ["hit","land"] and not before.is_empty():leave=_tangent(before,a,b,k)
+    if _flag(b) in ["hit","land"]:land=slope*1.9
     elif _flag(b)!="go" and not beyond.is_empty():land=_tangent(a,b,beyond,k)
-    var u:=(s-float(a[0]))/h
+    var u:=minf((s-float(a[0]))/h,1.)
     var u2:=u*u
     var u3:=u2*u
-    return pa*(2.*u3-3.*u2+1.)+leave*h*(u3-2.*u2+u)+pb*(3.*u2-2.*u3)+land*h*(u3-u2)
+    var p:=pa*(2.*u3-3.*u2+1.)+leave*h*(u3-2.*u2+u)+pb*(3.*u2-2.*u3)+land*h*(u3-u2)
+    var near:=soft-absf(s-float(a[0])-h)
+    return p-land*near*near/(4.*soft) if near>0. else p
 
 ## The same curve for orientations: rows of [time, Basis].
 static func turn(rows:Array,s:float)->Basis:

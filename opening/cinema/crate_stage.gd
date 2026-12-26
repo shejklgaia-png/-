@@ -13,7 +13,9 @@ const LOOP:=Model.R2_TREAD_LOOP_METERS*SIZE
 const UPPER:=Vector3(0.,-.060359,.160957)
 const UPPER_LEN:=.171903
 const FORE_LEN:=.19449
-const REACH:=.3655
+const REACH:=.3640
+const EASE:=.012
+const STRETCH:=.358          # what he reaches for without locking the elbow
 const PADS:=.296             # wrist to the middle of the closed pads
 const GAUGE:=.362            # centre line to the middle of either tread
 const NECK_YAW:=62.
@@ -73,10 +75,14 @@ static func play(cast,sheet:Dictionary,s:float)->void:
     hull(cast,calm(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
     var face:Vector3=calm(sheet.face,s) if sheet.has("face") else Vector3.ZERO
     head(cast,toward(cast,Keys.at(sheet.look,s))+face)
-    var ear:=_ears_at(sheet,s)
-    # The tips trail the head by a couple of frames.
+    var ear:=ear_plan(sheet,s)
+    ears(cast,ear.x,ear.y)
+
+## Where a sheet has his ears, right and left. The tips trail the head by a
+## couple of frames.
+static func ear_plan(sheet:Dictionary,s:float)->Vector3:
     var drag:=(_aim(sheet,s)-_aim(sheet,s-.10))*.35
-    ears(cast,ear.x-drag.x,ear.y-drag.x)
+    return _ears_at(sheet,s)-Vector3(drag.x,drag.x,0.)
 
 ## The same without the treads: something else decides where he stands. The head
 ## is keyed in the hull's own frame, turned towards a world point by some part.
@@ -219,8 +225,15 @@ static func _lean(a:Vector3)->Basis:
 
 static func head(cast,lean:Vector3)->void:
     var rig:=skeleton(cast)
-    _bend(rig,"NeckYaw",Basis(Vector3.UP,deg_to_rad(clampf(lean.y,-NECK_YAW,NECK_YAW)))*Basis(Vector3.BACK,deg_to_rad(clampf(lean.z,-9.,9.))))
-    _bend(rig,"NeckPitch",Basis(Vector3.RIGHT,deg_to_rad(clampf(lean.x,NECK_UP,NECK_DOWN))))
+    _bend(rig,"NeckYaw",Basis(Vector3.UP,deg_to_rad(_within(lean.y,-NECK_YAW,NECK_YAW)))*Basis(Vector3.BACK,deg_to_rad(clampf(lean.z,-9.,9.))))
+    _bend(rig,"NeckPitch",Basis(Vector3.RIGHT,deg_to_rad(_within(lean.x,NECK_UP,NECK_DOWN))))
+
+## An angle kept between its stops. The last few degrees before a stop go by
+## slower and slower: a neck neither runs into one nor leaves it in one frame.
+static func _within(a:float,least:float,most:float,soft:=6.)->float:
+    if a>most-soft:return most if a>=most+soft else a-pow(a-most+soft,2.)/(4.*soft)
+    if a<least+soft:return least if a<=least-soft else a+pow(least+soft-a,2.)/(4.*soft)
+    return a
 
 ## The lean that puts the eye on a world point from the hull as it stands.
 static func toward(cast,point:Vector3)->Vector3:
@@ -267,6 +280,20 @@ static func claw(ahead:Vector3,over:Vector3)->Basis:
 static func behind(point:Vector3,frame:Basis,deep:=PADS)->Transform3D:
     return Transform3D(frame,point-frame.z*deep)
 
+## He leans in, over treads that stay where they are, when a claw has further to
+## go than the arm is long. goals: [side, wrist]. most: metres.
+static func lean_in(cast,goals:Array,most:=.045)->void:
+    var rig:=skeleton(cast)
+    var ahead:=way(cast,Vector3(0.,0.,1.))
+    var need:=0.
+    for g:Array in goals:
+        var ray:Vector3=(g[1] as Transform3D).origin-shoulder(cast,g[0])
+        var far:=ray.dot(ahead)
+        var short:=far-sqrt(maxf(.0004,STRETCH*STRETCH-ray.length_squared()+far*far))
+        need+=pow((short+sqrt(short*short+.00012))*.5,2.)
+    var id:=rig.find_bone("BodyRoot")
+    rig.set_bone_pose_position(id,rig.get_bone_pose_position(id)+Vector3(0.,0.,most*tanh(sqrt(need)/most)/SIZE))
+
 ## Two rigid links to the wrist. The elbow stands out where the forearm lines
 ## up best with the claw; bias, in his own frame, pulls it elsewhere.
 static func reach(cast,side:String,goal:Transform3D,bias:=Vector3.ZERO,w:=1.)->float:
@@ -279,7 +306,10 @@ static func reach(cast,side:String,goal:Transform3D,bias:=Vector3.ZERO,w:=1.)->f
     var from:=shoulder(cast,side)
     var ray:=goal.origin-from
     var miss:=maxf(0.,ray.length()-REACH)
+    # The elbow straightens over the last centimetre, not in one frame.
     var span:=clampf(ray.length(),.05,REACH)
+    var near:=EASE-absf(ray.length()-REACH)
+    if near>0.:span=minf(span,(REACH if ray.length()>REACH else ray.length())-near*near/(4.*EASE))
     var axis:=ray.normalized()
     var along:=(UPPER_LEN*UPPER_LEN-FORE_LEN*FORE_LEN+span*span)/(2.*span)
     var off:=sqrt(maxf(0.,UPPER_LEN*UPPER_LEN-along*along))
@@ -288,8 +318,6 @@ static func reach(cast,side:String,goal:Transform3D,bias:=Vector3.ZERO,w:=1.)->f
     var fore:=(axis*span-elbow).normalized()
     # Both links lie in one plane; the hinge between them is square to it.
     var hinge:=axis.cross(bent).normalized()
-    var stock:=(rig.global_basis*rig.get_bone_global_pose(rig.get_bone_parent(ids[0])).basis).orthonormalized()
-    if hinge.dot(stock.x)<0.:hinge=-hinge
     var rest_up:=Vector3.RIGHT.cross(UPPER.normalized())
     var up:=hinge.cross(elbow.normalized())
     var first:=Basis(hinge,up,elbow.normalized())*Basis(Vector3.RIGHT,rest_up,UPPER.normalized()).inverse()

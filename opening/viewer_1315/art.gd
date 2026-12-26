@@ -1077,7 +1077,7 @@ func _splice(t:float)->void:
             # in a straight vertical section before entering the ferrule.
             var bend:=1.-clampf(phase.z,.0,1.)
             var straight:=.034*bend+.011
-            if j==0:straight=maxf(straight,.043*(1.-S.edge(t,24.777,24.848)))
+            if j==0:straight=maxf(straight,.043*(1.-S.edge(Beats.pace_time(t),Beats.pace_time(24.777),Beats.pace_time(24.848))))
             var axis:=tail_up if j==0 else lower_up
             var probe:=end+axis*straight
             var q:Vector3

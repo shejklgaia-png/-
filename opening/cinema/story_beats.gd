@@ -123,7 +123,7 @@ static func box_mark(t:float)->Transform3D:
     if age<duration:
         var arc:=clampf(age/duration,0.,1.)
         rest.origin.y+=CASE_HEIGHT-.5*9.81*age*age
-        rest.basis=rest.basis*Basis(Vector3.RIGHT,.068*sin(PI*arc))
+        rest.basis=rest.basis*Basis(Vector3.RIGHT,.068*sin(PI*arc*arc))
     else:
         var rock:=clampf((age-duration)/.16,0.,1.)
         rest.origin.y+=.010*sin(PI*rock)
