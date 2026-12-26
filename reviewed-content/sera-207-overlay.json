@@ -1,0 +1,31 @@
+{
+  "base": 701,
+  "base_pck_sha256": "cabf40e319f65a2e407ca864d4fd31f18483d3210b0efddbe77ad9bf21c386e6",
+  "base_entries": 523,
+  "merged_entries": 523,
+  "version": 207,
+  "game_commit": "a5635f56a2478915b6ae92f30f125287ed231e71",
+  "changed": [
+    {
+      "path": "assets/fist/poses.gdc",
+      "before": "d8f56db85bb6c1d4b0f1246d88d12c49b6a5de3076435bb649601055d7f656c2",
+      "sha256": "1f175cce930398532d8ba5599d550ea1727a2f549b73d57cdc4706e37d03cdce"
+    },
+    {
+      "path": "assets/sera_strike_aim_data.gdc",
+      "before": "98ef03e7ecb7c6e88efa8e8033b26eff84807d4454253385e5c77e5bb713b908",
+      "sha256": "e1614d25c137091f35cbc1b8fecada8e4815e427dc915a57acf8c10e9002991a"
+    },
+    {
+      "path": "scripts/sera_claw.gdc",
+      "before": "1cb12078cfd841143510d454c54d8fb0a0beda3247479f41fb23742cee68965d",
+      "sha256": "571bb7ca51689a30af955afb9c4dd63cc81831afb5cc2b5e20c4f516e50a3031"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "379a5b7a1ca277dc8038209f70d2ad93ef06b51ec6701226ceccd9382a55926b",
+      "sha256": "6e64bbf0dea54eedbb69e0846cf121f3faaee28cee84dcc09001a4e08f4b7eee"
+    }
+  ],
+  "removed": []
+}
