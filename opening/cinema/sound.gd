@@ -4,6 +4,7 @@ extends Node
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const Foley = preload("res://opening/audio/foley.gd")
 const ReunionRun = preload("res://opening/cinema/reunion_run.gd")
+const Takes = preload("res://opening/cinema/staged_takes.gd")
 const RATE := 16000
 const SOUNDS := {"bell":2.9,"bow":3.81,"arc":.72,"scan":.73,"roll":2.31,"thud":1.05,"chip":.36,"step":.4,"wind":3.0,"vent":.552}
 const STREAM_ROOT := "res://opening/cinema/audio/"
@@ -106,6 +107,9 @@ static func step_cues(side_view:=false)->Array:
         for contact:Array in side:
             if contact[0]>63.:result.append([contact[0],"step",.88 if side==B.ENTRY_R else 1.,-10. if contact[0]<62.59 else -15.])
             i+=1
+    # The staged takes say themselves when a boot comes down.
+    result=result.filter(func(cue:Array)->bool:return not Takes.owns(float(cue[0]),float(cue[0])>=S.END))
+    result.append_array(Takes.footfalls())
     # A distance outside an authored gait span can yield an infinite
     # time. It was never audible; do not register it as a movie footfall.
     result=result.filter(func(cue:Array)->bool:

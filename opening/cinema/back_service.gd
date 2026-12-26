@@ -4,12 +4,13 @@ extends RefCounted
 
 const S=preload("res://opening/cinema/score.gd")
 const B=preload("res://opening/cinema/story_beats.gd")
+const Stage=preload("res://opening/cinema/crate_stage.gd")
 const NOSE_CLEAR:=.020
 const AXIS:=Vector3(.866269,-.227966,-.444533)
 const ROLL:=0.
 
 static func panel_frame(crate:Node3D)->Transform3D:
-    return crate.global_transform.orthonormalized()*Transform3D(Basis(Vector3.UP,B.BACK_RIM),B.BACK_CENTRE)
+    return Stage.mount(crate)*Transform3D(Basis(Vector3.UP,B.BACK_RIM),B.BACK_CENTRE)
 
 static func local_seam(t:float)->Vector3:
     var pass_s:=S.edge(t,B.PANEL_WELD,B.PANEL_END)

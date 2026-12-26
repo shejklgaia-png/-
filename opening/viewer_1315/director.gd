@@ -566,19 +566,20 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
         camera.global_position+=Beats.shake(seconds)*.57
-    HeadCues.apply(cut,seconds,cast)
-    if state==null:
+    var staged:=Takes.owns(seconds,after)
+    if not staged:HeadCues.apply(cut,seconds,cast)
+    if state==null and not staged:
         OpeningActs.play(cast,Beats.home_take_time(seconds),true)
     if seconds<=17.4:
         Beats.arrival_pose(cast,Beats.pace_time(seconds))
-    if state==null and seconds>=47.0 and seconds<=94.267:
+    if state==null and not staged and seconds>=47.0 and seconds<=94.267:
         ChoiceTake.play(cast,seconds)
     if cut=="13Home":
         # Hold both silhouettes for 2.17 seconds, then increase the
         # visible field by the same ratio on narrow and wide phones.
         var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
         camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
-    if state==null:Acting.play(cast,Beats.clip_time(seconds))
+    if state==null and not staged:Acting.play(cast,Beats.clip_time(seconds))
     if state==null and not after:EscapeRun.pose(cast,seconds)
     # Every pose above is a total joint angle. Fold it over the same two knee
     # and elbow axes as the playable Sera, once, with nothing writing after it.
@@ -594,6 +595,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
 
 const ChoiceTake = preload("res://opening/cinema/choice_take.gd")
 const OpeningActs = preload("res://opening/cinema/opening_acts.gd")
+const Takes = preload("res://opening/cinema/staged_takes.gd")
 var _ellipsis:ColorRect
 
 # Only standalone playback skips the interactive encounter. Respect the

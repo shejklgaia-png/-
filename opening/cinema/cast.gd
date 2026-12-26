@@ -9,6 +9,7 @@ const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
 const B = preload("res://opening/cinema/blocking.gd")
 const Rig = preload("res://opening/cinema/opening_rig.gd")
+const Takes = preload("res://opening/cinema/staged_takes.gd")
 const Crate = preload("res://scripts/sera_crate_model.gd")
 const Edges = preload("res://scripts/sera_view_edges.gd")
 const ReclaimerSurface = preload("res://scripts/opening/reclaimer_surface.gd")
@@ -2175,8 +2176,6 @@ func _crate(t: float, after: bool) -> void:
     elif 26.147<=t and t<28.:
         _hand_fit(t,skeleton)
         claw_world=skeleton.global_transform*skeleton.get_bone_global_pose(idx)*Vector3(0,-.0155,.1467)
-    elif 24.453<=t and t<24.9:
-        ServiceHand.splice(self,skeleton,t)
     elif t>=24.9 and t<31.415:
         var weight:=S.hold(t,23.224,23.43,31.328,31.415)
         var wanted:=Beats.jaw_path(t,shin_frame())
@@ -2556,6 +2555,8 @@ func _service_performance(t:float)->void:
 
 var film_from:RefCounted
 func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted=null,out_time:float=-1.) -> void:
+    Takes.clear(self)
+    var shown:=out_time if out_time>=0. else t
     t=S.remap(t)
     split_joints().hold=true
     split_joints().restore()
@@ -2570,6 +2571,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     _restore_wait(movement,travel)
     if route==null and t>=S.REAR_VIEW_END and t<S.REPACK_ESTABLISH:
         _service_performance(t)
+        Takes.play(self,shown,after)
         return
     var notice_actor_t:=_notice_actor_clock(t) if route==null else t
     _joint_pose(notice_actor_t,movement,1.-S.edge(t,79.6,82.84)+S.edge(t,89.06,90.37),travel,route)
@@ -2760,6 +2762,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if route==null and not after:
         _rescue_run(t)
         if EscapeRun.carry(self,S.remap(t,true)):on_the_run=true
+    if route==null:Takes.play(self,shown,after)
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if is_instance_valid(repair):
