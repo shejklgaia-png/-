@@ -1,0 +1,356 @@
+{
+  "base": 701,
+  "base_pck_sha256": "846d37f4efeac66cd802deb499c841797ea6098f426e78fdfedb9715eb7c0726",
+  "base_entries": 1124,
+  "merged_entries": 1192,
+  "version": 213,
+  "game_commit": "4339d5485a7a9f37156a78f3291e9987fa5d1b6e",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-5fecd455010658bfa5a4bbd1eab5e371-salvage_yard.scn",
+      "before": null,
+      "sha256": "77e8046e7269caf51b9e13353078f7a971536402332a05dd3de3918a772ac6b4"
+    },
+    {
+      "path": "assets/opening/reclaimer_r02.bin",
+      "before": null,
+      "sha256": "1de0b1e0679a2a7f56cfe69212bb6606b1c6a971d533f8ebe0ffbf8d54c9cc8a"
+    },
+    {
+      "path": "opening/cinema/art.gd.remap",
+      "before": null,
+      "sha256": "e86f2869b2de3c197f0d9a5ff6b6453bb8941f4ab26c9e80381003cea986695c"
+    },
+    {
+      "path": "opening/cinema/art.gdc",
+      "before": null,
+      "sha256": "fe0319966ca2d1f2dae3b65d4ef7cd7cc4479d0779a4edb550a188f9cf737923"
+    },
+    {
+      "path": "opening/cinema/blocking.gd.remap",
+      "before": null,
+      "sha256": "8ffb97467d8a9af7521d4144623493a4068e7b96c7b4e0060c0ace74a38be297"
+    },
+    {
+      "path": "opening/cinema/blocking.gdc",
+      "before": null,
+      "sha256": "0bf40b0c880a25905ac5f95cf769a8bc805a4dca9f71e5a421d082c7993bb136"
+    },
+    {
+      "path": "opening/cinema/cast.gd.remap",
+      "before": null,
+      "sha256": "e3b500d58a478acd5df6b52401ba7957cf345393732f211d7ea3713112f036cb"
+    },
+    {
+      "path": "opening/cinema/cast.gdc",
+      "before": null,
+      "sha256": "5a5b1bcb55a29776814d900be20db3e648f8396f5c9fcd35a385670e91fb79cb"
+    },
+    {
+      "path": "opening/cinema/chase_stage.gd.remap",
+      "before": null,
+      "sha256": "4a91a208e233dec239e0c3911ef49d472af0e9ba44157538c5de54f78159bfdb"
+    },
+    {
+      "path": "opening/cinema/chase_stage.gdc",
+      "before": null,
+      "sha256": "c234f97619569745f4cdcab172f89cd8ecc62bae8fd57e983bdab26f3212b31f"
+    },
+    {
+      "path": "opening/cinema/director.gd.remap",
+      "before": null,
+      "sha256": "c5185885da0d86cb9035935817fe705cff33d0cea1e06ca8a2c31b4970a230ca"
+    },
+    {
+      "path": "opening/cinema/director.gdc",
+      "before": null,
+      "sha256": "ef7e80888c42d4bfa5c2fab53e5e13cbc8e2c4ee45fd73588289f6217b66bbdc"
+    },
+    {
+      "path": "opening/cinema/escape_run.gd.remap",
+      "before": null,
+      "sha256": "9773fe4ac007adbda27d9b7ed839cac9cb743c49f45ef4d4c3e9e2b28b45d44d"
+    },
+    {
+      "path": "opening/cinema/escape_run.gdc",
+      "before": null,
+      "sha256": "d3970c6ae82d21e031fb856b857b37f814d60b56d83999a2bb240be640897a15"
+    },
+    {
+      "path": "opening/cinema/foundry/foundry.gd.remap",
+      "before": null,
+      "sha256": "5c34156bd270fc1d87baf3ee0ce9e964c081e9ea94f6eb6723c66835b33f253d"
+    },
+    {
+      "path": "opening/cinema/foundry/foundry.gdc",
+      "before": null,
+      "sha256": "7339b1e1aaf372a2da508a122e986b3d27133de36245cd36f017f3475e43b454"
+    },
+    {
+      "path": "opening/cinema/homeward.gd.remap",
+      "before": null,
+      "sha256": "e4e75be2f8fd02ed87266bbc7f549b4da0f7ed84d6512beb5322400d904cc2dc"
+    },
+    {
+      "path": "opening/cinema/homeward.gdc",
+      "before": null,
+      "sha256": "c28e02a428c208b098fa6c0e647a93d74dd5fcad3e71475d000845fc57635e77"
+    },
+    {
+      "path": "opening/cinema/rain.gdshader",
+      "before": null,
+      "sha256": "28b0c44f25518ea06ec8dbd2180aab240ed0db9dde0a48294c70520cd0a96288"
+    },
+    {
+      "path": "opening/cinema/reunion.gd.remap",
+      "before": null,
+      "sha256": "a7b2c1ddbdb52246d88126d6b566d3947619b609fdb37b723102c67be7ddefca"
+    },
+    {
+      "path": "opening/cinema/reunion.gdc",
+      "before": null,
+      "sha256": "9fbed57fd56ad673aadb68bfc0e6e7027f0c4f18648391cca475779c106fbbfe"
+    },
+    {
+      "path": "opening/cinema/score.gd.remap",
+      "before": null,
+      "sha256": "8c200c866b085491facb7e189b25de09ed3cd94f9c7c99390d268a0ecb964610"
+    },
+    {
+      "path": "opening/cinema/score.gdc",
+      "before": null,
+      "sha256": "eb8404289f092eee123d2c8a6cb6ebaa61d4de33449bd4afd39c41b5481bce39"
+    },
+    {
+      "path": "opening/cinema/screening_release.gd.remap",
+      "before": null,
+      "sha256": "f46297a6424ec4b2446a96371df6fa5cf019470cb25500c55f86f7de4dfb0c12"
+    },
+    {
+      "path": "opening/cinema/screening_release.gdc",
+      "before": null,
+      "sha256": "3fb9061702ccd52865c0d43fc99be00c6116c13a005b51fc5fb926d0981712ca"
+    },
+    {
+      "path": "opening/cinema/sera_stage.gd.remap",
+      "before": null,
+      "sha256": "dfb1a6177425d710310cc1dbdfce58bdf23098bbd4b602f0b130330812e3c8e3"
+    },
+    {
+      "path": "opening/cinema/sera_stage.gdc",
+      "before": null,
+      "sha256": "3704fe20dd29e766db171a8a7a92f046c019695936fafc49a3ba6cd8a4d3ee8a"
+    },
+    {
+      "path": "opening/cinema/shelter_dust.gdshader",
+      "before": null,
+      "sha256": "f1e12ceab66a4ebb54b5c2cc4c756280476e439f0dc979e9cc61059672c376a8"
+    },
+    {
+      "path": "opening/cinema/shelter_fall.gd.remap",
+      "before": null,
+      "sha256": "bc319318317a17506f8fd0a7aa12eeabd41c3f59ecd1f3e24d2d4ad88edd39c1"
+    },
+    {
+      "path": "opening/cinema/shelter_fall.gdc",
+      "before": null,
+      "sha256": "dd53897d75625d15dc20a1cf45000abf6f592fab9473d380057a67cd3285dfce"
+    },
+    {
+      "path": "opening/cinema/sound.gd.remap",
+      "before": null,
+      "sha256": "ba2160f097363cf03fd20a46b09ea5813350a797a1754da0517b9898a4111434"
+    },
+    {
+      "path": "opening/cinema/sound.gdc",
+      "before": null,
+      "sha256": "a1decb3a2079d8998c4b76336d8ff2a9d058674643ff9c64b9bee94452079bd0"
+    },
+    {
+      "path": "opening/cinema/stands_down.gd.remap",
+      "before": null,
+      "sha256": "c9320c3c34c5d4486886d455020bcd2ee85c56c22a1beecb3bbc27bb58444ead"
+    },
+    {
+      "path": "opening/cinema/stands_down.gdc",
+      "before": null,
+      "sha256": "d47ea8eca3c0c79607d6b80f7ba66d793cccf0810b5c2b31a879027fa4e3845a"
+    },
+    {
+      "path": "opening/cinema/weather.gd.remap",
+      "before": null,
+      "sha256": "033b305ff307f6269d0c886d20525fdf6fac6f6a884ffffe33d30fa3aef752b2"
+    },
+    {
+      "path": "opening/cinema/weather.gdc",
+      "before": null,
+      "sha256": "97d7772be028ae6be43e8902f42d1355c33c5f7038ed3e4b6b15dbbdebaac9d8"
+    },
+    {
+      "path": "opening/environment/film_weathering.gd.remap",
+      "before": null,
+      "sha256": "a138019f9e2684434c456e5e4e71544507b22b6b5d492589d5285c3cd87d7d1f"
+    },
+    {
+      "path": "opening/environment/film_weathering.gdc",
+      "before": null,
+      "sha256": "dc0dac595419b53c45847c912abb50869fee34cb14a1dee896a92955ec5e148d"
+    },
+    {
+      "path": "opening/environment/salvage_yard.gd.remap",
+      "before": null,
+      "sha256": "8b6459987a2e6171b382824bc57c1766ce6ae7630819c50b97e173f06d8b59c1"
+    },
+    {
+      "path": "opening/environment/salvage_yard.gdc",
+      "before": null,
+      "sha256": "58b0116b20e4cce8c7724e49bad7d7db1f7c4badc91631c60d1eb3afc1d1db4e"
+    },
+    {
+      "path": "opening/environment/salvage_yard.tscn.remap",
+      "before": null,
+      "sha256": "16ef99d0ba9b20aa1c7b82c0407704c13d603a722782bd1dab5a115203de422a"
+    },
+    {
+      "path": "opening/environment/shelter_metal.gdshader",
+      "before": null,
+      "sha256": "ef90b84d629b05f6ca5d9f1e4245791323bff68a23987bd6a0d7988709ff5664"
+    },
+    {
+      "path": "opening/environment/weighbridge_roof.scn",
+      "before": null,
+      "sha256": "0e51bc90335adeabee8786f677e41961e44f55becfb5741cba13e20c7677ac4a"
+    },
+    {
+      "path": "opening/environment/yard_pad.gdshader",
+      "before": null,
+      "sha256": "7bf0e28af6ecbf97c9033a211a3d33c24524380458cf11464401b38024432b1e"
+    },
+    {
+      "path": "opening/environment/yard_road.scn",
+      "before": null,
+      "sha256": "89481652fe14669df26a05d30dc503c4cd3046d27ddf0476f2b6a7ce3b1386a0"
+    },
+    {
+      "path": "opening/environment/yard_shell.scn",
+      "before": null,
+      "sha256": "cee9b136396a04efa8be2ff38d00a36dd84a6f03536e75f01dc4a847a1ba5f06"
+    },
+    {
+      "path": "opening/viewer_1315/art.gd.remap",
+      "before": null,
+      "sha256": "aebad6a6295777580d581e244847bde0b45d60e578264c348b59358883a4ce07"
+    },
+    {
+      "path": "opening/viewer_1315/art.gdc",
+      "before": null,
+      "sha256": "076930b1217e39c0d3b685e00564e6ddc11d72e53104cbe77e816d1a907ad23d"
+    },
+    {
+      "path": "opening/viewer_1315/blocking.gd.remap",
+      "before": null,
+      "sha256": "4fca389b27a655624b6c8acd549aec07fe753975868fbca5a9974bce152ef1e3"
+    },
+    {
+      "path": "opening/viewer_1315/blocking.gdc",
+      "before": null,
+      "sha256": "957c8f252b13f275ab5150052844bab741c2b7303f76b99624e5ec5c133de2d5"
+    },
+    {
+      "path": "opening/viewer_1315/cast.gd.remap",
+      "before": null,
+      "sha256": "dd816e9244b8695364bf6352b4b3263a9faec22e3bc237b67d580ee6ae05ba87"
+    },
+    {
+      "path": "opening/viewer_1315/cast.gdc",
+      "before": null,
+      "sha256": "09d065c8f3a7035f1ac9c266ca54b3366a6e874191222375e860200dc40ac5bf"
+    },
+    {
+      "path": "opening/viewer_1315/director.gd.remap",
+      "before": null,
+      "sha256": "0e30233472651db57f56343a3385fea6b265e384386be608331f00211a186a7d"
+    },
+    {
+      "path": "opening/viewer_1315/director.gdc",
+      "before": null,
+      "sha256": "12737c7641fdd8e9ca4a1457b5b13855a1f4b9290fa976787f37642a5fdcf86b"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "9fadaa66772699b6973392b7f7e98a9dbc8775a7e43993d4ff8a5b1002cb54be",
+      "sha256": "6ed8aacb5a43a2b5022fa74d61bcb90189635e087b5121f8df030b8a64278cd6"
+    },
+    {
+      "path": "scripts/opening/battle/opening_battle.gd.remap",
+      "before": null,
+      "sha256": "1bbb3d4e0d10f79a41305c2700b8e952fb5499b0eeb335f0c3cdde4c87f2fd52"
+    },
+    {
+      "path": "scripts/opening/battle/opening_battle.gdc",
+      "before": null,
+      "sha256": "9998d0e4bee5aad25e1c678735bbeb8b6d4fbb93f7561bfc20cbeb1a98410aa4"
+    },
+    {
+      "path": "scripts/opening/crusher_motion.gd.remap",
+      "before": null,
+      "sha256": "bbb9b2fa82d7945ec3b26ba7b53e20d29b2f169d72598af963b12cafc2581172"
+    },
+    {
+      "path": "scripts/opening/crusher_motion.gdc",
+      "before": null,
+      "sha256": "8fd6671df4843366f1ecb4063678f872ca09e818adefdee809eec8044ce60c79"
+    },
+    {
+      "path": "scripts/opening/reclaimer_surface.gd.remap",
+      "before": null,
+      "sha256": "14684fbba380ac0f6893b4fcf2fe87208597362755eac6ff8380ba7df36a0c73"
+    },
+    {
+      "path": "scripts/opening/reclaimer_surface.gdc",
+      "before": null,
+      "sha256": "85f640d04657441f877e2d2520d2039c019546b49ceae1057738a5ee4373f231"
+    },
+    {
+      "path": "tools/opening_models/weighbridge/dump_machine.gd.remap",
+      "before": null,
+      "sha256": "6b12b725611cc4dd7b08b5da2f13df4452dfcdddd302148658d94ae1fe930200"
+    },
+    {
+      "path": "tools/opening_models/weighbridge/dump_machine.gdc",
+      "before": null,
+      "sha256": "102709991b535e2a38d2420612feabae436523f1bba498f8fdb8e343065f39e8"
+    },
+    {
+      "path": "tools/opening_models/weighbridge/pack_roof.gd.remap",
+      "before": null,
+      "sha256": "7c14678f062562c742641e1fbd8e0ae6fe6d84fca2d1843bb51928eda1bf84c9"
+    },
+    {
+      "path": "tools/opening_models/weighbridge/pack_roof.gdc",
+      "before": null,
+      "sha256": "278c3ba4cf994028c1d888444ea1d277792a8fdb07b51b9334eb4ddbae1e24a8"
+    },
+    {
+      "path": "tools/opening_models/yard/dump_yard.gd.remap",
+      "before": null,
+      "sha256": "42368ef72d89c1287315c1dd684adfb3031e09ea3730a77d7882447c90e027de"
+    },
+    {
+      "path": "tools/opening_models/yard/dump_yard.gdc",
+      "before": null,
+      "sha256": "53ab4ce9a480cd1a657ea1b29b5c5366fb88004ef8188451f5fed89d5ddb6b86"
+    },
+    {
+      "path": "tools/opening_models/yard/pack_yard.gd.remap",
+      "before": null,
+      "sha256": "69b8f3c949ae5c5166c3b8b5dcd46ce185903d72839257ba34d4d162e2c4699f"
+    },
+    {
+      "path": "tools/opening_models/yard/pack_yard.gdc",
+      "before": null,
+      "sha256": "de8fefb68d12cd4cf7f15cbbd138acbe7801dcfd73366c9ede70ae12351fddd1"
+    }
+  ],
+  "removed": []
+}
