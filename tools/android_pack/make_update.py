@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """mainから、アプリの更新(sera-番号.pck)と、公開用の一式を作る。使い方は README_ja.md。
   make_update.py --godot Godotの実行ファイル --out 空のフォルダー --message "英語の短い説明"
-mainをGodotで書き出し、土台(v584)から変わった物だけを入れる。スマホ用に別の中身を作らない。
+mainをGodotで書き出し、アプリの土台(APK本体を作ったコミット)から変わった物だけを入れる。スマホ用に別の中身を作らない。
 要: pip install zstandard pillow pyoxipng、Godot 4.7.2 stable。書き出しに数分かかる。"""
 import argparse, hashlib, importlib.util, io, json, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"   # アプリの土台(v587)の元になったソース
+CONFIG = "scripts/sera_update_config.gd"   # 土台の番号と受け取り先。更新には決して入れない
+# 土台の番号: APK本体の元になったコミット。build_app.py で本体を作り直した時に足す
+APPS = {700: "@APP700@"}
+OLD = 587   # 2026-12-26 までのアプリ。引っ越しの更新を最後に、もう配らない
+APPS[OLD] = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"
+OLD_OWN = re.compile(r"scripts/sera_(in_app_update|update_\w+|save_transfer)\.gd")   # 587のアプリの中だけにあった物。mainの物で替えない
 SIGNER, UPDATES = "origin/sera-android-signer", "origin/sera-android-updates"
-# 実物のv587の中身が、BASEのソースと違う物(2026-12-26 にスマホの実物のファイル一覧と照合)。mainで変わっていなくても必ず入れる
+# 実物の587の中身が、上のコミットと違う物(2026-12-26 にスマホの実物のファイル一覧と照合)。mainで変わっていなくても必ず入れる
 DIFFERS = re.compile(r"assets/sera_(data\.gd|equipment_data\.gd|source\.json)|opening/cinema/opening_rig\.gd|scripts/sera_startup_version\.gd|assets/ui/sera_equipment_icons/(\w+/)?(B0[12]|W[LR]0[12])\.png")
 LIMIT = 104_857_600   # GitHubに置ける1ファイルの上限
 FIXED = ("project.binary", ".godot/uid_cache.bin", ".godot/global_script_class_cache.cfg")   # 起動時に読み終わっていて、更新では替わらない
@@ -82,7 +87,8 @@ def write_pack(path, head, files):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--godot", type=Path, required=True); a.add_argument("--out", type=Path, required=True)
-    a.add_argument("--message", required=True); a.add_argument("--ref", default="HEAD"); a = a.parse_args()
+    a.add_argument("--message", required=True); a.add_argument("--ref", default="HEAD")
+    a.add_argument("--app", type=int, choices=sorted(APPS), default=max(APPS)); a = a.parse_args(); app, BASE = a.app, APPS[a.app]
     assert "'" not in a.message and "\n" not in a.message, "説明に ' と改行は使えない"
     a.out.mkdir(parents=True, exist_ok=True); assert not any(a.out.iterdir()), f"{a.out} が空ではない"
     version = subprocess.run([str(a.godot), "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.strip()
@@ -92,16 +98,16 @@ def main():
     git("fetch", "-q", "origin", "+refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer", "+refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates")
     if subprocess.run(["git", "cat-file", "-e", BASE], cwd=ROOT, stderr=subprocess.DEVNULL).returncode: git("fetch", "-q", "--filter=blob:none", "origin", BASE)
     signer, updates = git("rev-parse", SIGNER), git("rev-parse", UPDATES)
-    live = dict(x.split("=", 1) for x in git("show", f"{updates}:base-587/latest.manifest").splitlines() if "=" in x)
+    live = dict(x.split("=", 1) for x in git("show", f"{updates}:base-{app}/latest.manifest").splitlines() if "=" in x)
     prev, number = int(live["version"]), int(live["version"]) + 1
-    old = git("show", f"{updates}:base-587/{live['pack']}", raw=True); assert sha(old) == live["sha256"] and len(old) == int(live["bytes"])
+    old = git("show", f"{updates}:base-{app}/{live['pack']}", raw=True); assert sha(old) == live["sha256"] and len(old) == int(live["bytes"])
     carried = dict(diet.entries(old)); head = old[:struct.unpack_from("<Q", old, 24)[0]]
-    flow = git("show", f"{signer}:.github/workflows/sera-reviewed-{prev}-publish.yml")
-    last = json.loads(git("show", f"{signer}:reviewed-content/sera-{prev}-overlay.json")).get("game_commit")
+    note = f"reviewed-content/sera-{prev}-overlay.json"   # 土台ができた直後の、空の更新には無い
+    last = json.loads(git("show", f"{signer}:{note}")).get("game_commit") if git("ls-tree", signer, note) else None
 
     then, now = tree(BASE), tree(commit)
     # 起動時に読み終わる設定は、更新では替わらない。変わっていたら、アプリの入れ直しが要る
-    settings = lambda ref: re.sub(r'(?m)^config/name=.*$', "", git("show", f"{ref}:project.godot"))
+    settings = lambda ref: re.sub(r'(?m)^config/name=.*$' + (r'|^SeraInAppUpdate=.*\n' if app == OLD else ""), "", git("show", f"{ref}:project.godot"))
     if settings(BASE) != settings(commit): sys.exit("project.godot の設定が土台と違う。アプリ内の更新では届かない。設定を使わない形に直す")
 
     with tempfile.TemporaryDirectory(prefix="sera-update-") as work: full = export(a.godot, commit, Path(work))
@@ -111,10 +117,15 @@ def main():
             source = owner[path] = path.rsplit(".", 1)[0]
             for made in re.findall(r'(?m)^path(?:\.\w+)?="res://([^"]+)"', body.decode()): owner[made] = source
     origin = lambda p: (owner.get(p) or (p[:-1] if p.endswith(".gdc") else p))
+    models = [p for p in now if p.endswith(".glb")]
+    # モデルから自動で作られる絵は、リポジトリに無い。元のモデルが変わったかどうかで決める
+    root = lambda s: s if s in now else max((m for m in models if s.startswith(m[:-4] + "_")), key=len, default=s)
     held = {p[:-1] if p.endswith(".gdc") else re.sub(r"\.(import|remap)$", "", p) for p in carried if not p.startswith(".godot/")}
     same = lambda s, was: s in now and was.get(s) == now[s] and was.get(s + ".import") == now.get(s + ".import")
     # 元のファイルが土台から変わった物と、前の更新が運んでいた物を入れる
-    want = {p: b for p, b in full.items() if p not in FIXED and (not same(origin(p), then) or origin(p) in held or DIFFERS.fullmatch(origin(p)))}
+    skip = lambda s: s == CONFIG or app == OLD and OLD_OWN.fullmatch(s)
+    must = lambda s: app == OLD and DIFFERS.fullmatch(s)
+    want = {p: b for p, b in full.items() if p not in FIXED and not skip(origin(p)) and (not same(root(origin(p)), then) or origin(p) in held or must(origin(p)))}
     recent = tree(last) if last else {}
     packed = {p: diet.reads_packed(ROOT / p) for p in want if p.endswith(".glb")}
     jobs = [(p, b, carried.get(p), packed.get(p)) for p, b in want.items() if not (p in carried and last and same(origin(p), recent))]
@@ -128,25 +139,19 @@ def main():
     content = a.out / "signer/reviewed-content"; content.mkdir(parents=True)
     for p in changed: q = content / f"u{number}" / p; q.parent.mkdir(parents=True, exist_ok=True); q.write_bytes(new[p])
     dump = lambda name, x: (content / name).write_text(json.dumps(x, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    dump(f"sera-{number}-overlay.json", {"base_pck_sha256": live["sha256"], "base_entries": len(carried), "merged_entries": len(new), "version": number, "game_commit": commit,
+    dump(f"sera-{number}-overlay.json", {"base": app, "base_pck_sha256": live["sha256"], "base_entries": len(carried), "merged_entries": len(new), "version": number, "game_commit": commit,
         "changed": [{"path": p, "before": sha(carried[p]) if p in carried else None, "sha256": sha(new[p])} for p in changed],
         "removed": [{"path": p, "before": sha(carried[p])} for p in removed]})
-    dump(f"sera-{number}-allowlist.json", {"base": 587, "version": number, "bytes": len(final), "sha256": sha(final), "paths": {p: sha(b) for p, b in sorted(new.items())}})
-    (content / f"dispatch-v587-{number}-reviewed.txt").write_text(f"v587 update={number} sha256={sha(final)}\n")
+    dump(f"sera-{number}-allowlist.json", {"base": app, "version": number, "bytes": len(final), "sha256": sha(final), "paths": {p: sha(b) for p, b in sorted(new.items())}})
+    (content / f"dispatch-v{app}-{number}-reviewed.txt").write_text(f"v{app} update={number} sha256={sha(final)}\n")
 
-    # 公開の手順書は、前の番号の物から、番号と照合値だけを差し替える
-    pick = lambda pattern: re.search(pattern, flow)[1]
-    swap = {live["sha256"]: sha(final), pick(r"PREV_GAME_SHA: (\w{64})"): live["sha256"], live["bytes"]: str(len(final)), str(prev): str(number), str(prev - 1): str(prev),
-        pick(r"github\.event\.before == '(\w{40})'"): signer, pick(r'rev-parse HEAD\)" = "(\w{40})"'): updates, pick(r"'(\w{64})' reviewed-content/sera-"): sha((content / f"sera-{number}-allowlist.json").read_bytes())}
-    text = re.sub(r"(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{40}|\d+)(?![0-9a-f])", lambda m: swap.get(m[0], m[0]), flow)
-    text = re.sub(rf"(commit -m 'Publish signed SERA v587 update {number}: )[^']*'", lambda m: m[1] + a.message + "'", text)
-    # 前の更新が「外すだけ」だった時は、中身のフォルダーが取り出す一覧に無い
-    text = re.sub(r"(?m)^ *reviewed-content/u\d+/\*\n", "", text)
-    text = re.sub(rf"(?m)^( *)(reviewed-content/sera-{number}-overlay\.json)$", rf"\1reviewed-content/u{number}/*\n\1\2", text, count=1)
-    assert text.count(f"reviewed-content/u{number}/*\n") == 1
-    assert a.message in text and text.count(signer) == 2 and text.count(updates) == 2 and text.count(sha(final)) == 1
-    flows = a.out / "signer/.github/workflows"; flows.mkdir(parents=True); (flows / f"sera-reviewed-{number}-publish.yml").write_text(text + "\n", encoding="utf-8")
-    print(f"更新 {number}（前は {prev}）、対象コミット {commit}\n{len(new)}ファイル、{len(final):,}バイト（上限まで {LIMIT-len(final):,}）、SHA-256 {sha(final)}")
+    here = Path(__file__).parent; tool = (here / "signer_rebuild.py").read_bytes()
+    (a.out / "signer/tools").mkdir(); (a.out / "signer/tools/sera_rebuild_pack.py").write_bytes(tool)
+    fill = {"BASE": app, "NUMBER": number, "PREV": prev, "SHA": sha(final), "PREV_SHA": live["sha256"], "BYTES": len(final), "SIGNER": signer, "UPDATES": updates,
+        "TOOL_SHA": sha(tool), "ALLOW_SHA": sha((content / f"sera-{number}-allowlist.json").read_bytes()), "MESSAGE": a.message}
+    text = re.sub(r"@([A-Z_]+)@", lambda m: str(fill[m[1]]), (here / "publish.yml").read_text(encoding="utf-8").split("\n", 1)[1])
+    flows = a.out / "signer/.github/workflows"; flows.mkdir(parents=True); (flows / f"sera-reviewed-{number}-publish.yml").write_text(text, encoding="utf-8")
+    print(f"アプリ {app} の更新 {number}（前は {prev}）、対象コミット {commit}\n{len(new)}ファイル、{len(final):,}バイト（上限まで {LIMIT-len(final):,}）、SHA-256 {sha(final)}")
     print(f"変更・追加 {len(changed)}、外す {len(removed)}。{pack} をGodotで確かめてから、{a.out / 'signer'} の中身を {signer[:7]} の上に1コミットで積む")
 
 

@@ -21,6 +21,7 @@ config/quit_on_go_back=false
 
 [autoload]
 
+SeraInAppUpdate="*res://scripts/sera_in_app_update.gd"
 SeraAndroidBackGuard="*res://scripts/sera_android_back_guard.gd"
 
 SeraSave="*res://scripts/sera_save.gd"

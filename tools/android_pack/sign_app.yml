@@ -1,0 +1,119 @@
+# アプリ本体(APK)を作って署名する手順のひな形。@…@ を埋めて sera-android-signer へ入れる。main では動かない。使い方は README_ja.md。
+name: Build SERA app @BASE@
+on:
+  push:
+    branches: [sera-android-signer]
+    paths: [reviewed-content/dispatch-app-@BASE@.txt]
+permissions: {}
+concurrency:
+  group: build-sera-app-@BASE@
+  cancel-in-progress: false
+env:
+  SOURCE: @SOURCE@
+  PUB_SHA: a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753
+jobs:
+  build:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '@SIGNER@' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.app.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Fetch the pinned Godot
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cd "$RUNNER_TEMP"
+          at='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          curl --fail --silent --show-error --location --max-time 600 -O "$at/Godot_v4.7.2-stable_linux.x86_64.zip" -O "$at/Godot_v4.7.2-stable_export_templates.tpz"
+          printf '%s  %s\n' \
+            9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65 Godot_v4.7.2-stable_linux.x86_64.zip \
+            ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079 Godot_v4.7.2-stable_export_templates.tpz | sha512sum --check --strict
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          to="$HOME/.local/share/godot/export_templates/4.7.2.stable"; mkdir -p "$to"
+          unzip -qjo Godot_v4.7.2-stable_export_templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$to"
+      - name: Export the unsigned app
+        id: app
+        run: |
+          set -euo pipefail
+          mkdir out
+          python3 tools/android_pack/build_app.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --sdk "$ANDROID_HOME" --java "$JAVA_HOME_17_X64" --out out/unsigned.apk
+          echo "sha256=$(sha256sum out/unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-app-@BASE@-unsigned
+          path: out/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  sign:
+    needs: build
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '@SIGNER@' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: sera-android-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: reviewed-content/app-certificate.pem
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-app-@BASE@-unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign the app and its empty first update
+        env:
+          UNSIGNED_SHA: ${{ needs.build.outputs.sha256 }}
+          SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SERA_RELEASE_KEY"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
+          unset SERA_RELEASE_KEY
+          pub() { openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1; }
+          test "$(openssl pkey -in "$tmp/private.pem" -pubout </dev/null | pub)" = "$PUB_SHA"
+          apk="$RUNNER_TEMP/unsigned/unsigned.apk"
+          printf '%s  %s\n' "$UNSIGNED_SHA" "$apk" | sha256sum --check --strict
+          mkdir -m 700 signed-output
+          # 証明書は最初の1回だけ作る。次からは同じ物を使う(替えると、上書きで入れられなくなる)
+          if [ -f reviewed-content/app-certificate.pem ]; then
+            cp reviewed-content/app-certificate.pem signed-output/app-certificate.pem
+          else
+            openssl req -x509 -new -key "$tmp/private.pem" -sha256 -days 10950 -subj '/CN=SERA Game' -out signed-output/app-certificate.pem </dev/null
+          fi
+          test "$(openssl x509 -in signed-output/app-certificate.pem -noout -pubkey | pub)" = "$PUB_SHA"
+          openssl pkcs8 -topk8 -nocrypt -in "$tmp/private.pem" -outform DER -out "$tmp/private.pk8" </dev/null
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | sort -V | tail -1)"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/apksigner" sign --key "$tmp/private.pk8" --cert signed-output/app-certificate.pem --out signed-output/SERA-game-@BASE@.apk "$apk"
+          "$tools/apksigner" verify --verbose --print-certs signed-output/SERA-game-@BASE@.apk
+          "$tools/aapt2" dump badging signed-output/SERA-game-@BASE@.apk | grep -F "package: name='org.shejklgaia.sera.game' versionCode='@BASE@'"
+          python3 - signed-output/sera-@FLOOR@.pck <<'PY'
+          import struct, sys
+          open(sys.argv[1], "wb").write(struct.pack("<4s5IQQ", b"GDPC", 4, 4, 7, 2, 2, 128, 128).ljust(128, b"\0") + struct.pack("<I", 0))
+          PY
+          printf 'SERA-PCK-1\nbase=@BASE@\nversion=@FLOOR@\nbytes=132\nsha256=%s\npack=sera-@FLOOR@.pck\n' "$(sha256sum signed-output/sera-@FLOOR@.pck | cut -d' ' -f1)" > "$tmp/body"
+          openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig" "$tmp/body"
+          cp "$tmp/body" signed-output/latest.manifest
+          printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig")" >> signed-output/latest.manifest
+          rm -f signed-output/*.idsig
+          (cd signed-output && sha256sum *)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-app-@BASE@-signed
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

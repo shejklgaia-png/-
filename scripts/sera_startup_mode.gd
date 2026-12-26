@@ -2,9 +2,11 @@ extends Control
 const OPENING_SCREENING := "res://scenes/opening/opening_screening.tscn"
 const OPENING_HOST := "res://scripts/opening/sera_opening_screening.gd"
 const SCRAP_PLACEMENT := "res://scrap_yard/world/scrapyard_placement.tscn"
-## 更新の確認とセーブの書き出しは、スマホのAPKの中だけにある部品を使う。無い環境ではボタンを出さない。
+## 更新の確認。Godotエディターで動かす時はボタンを出さない。
 const UPDATE_TITLE := "res://scripts/sera_update_title.gd"
 const SAVE_TRANSFER := "res://scripts/sera_save_transfer.gd"
+const Move := preload("res://scripts/sera_move.gd")
+const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
 var _save_transfer: Variant
 var busy: bool = false
@@ -86,7 +88,8 @@ func _ready() -> void:
     status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     box.add_child(status)
     var updater := get_node_or_null("/root/SeraInAppUpdate")
-    if updater != null and ResourceLoader.exists(UPDATE_TITLE):
+    var in_app := updater != null and not OS.has_feature("editor")
+    if in_app and ResourceLoader.exists(UPDATE_TITLE):
         var updates: Node = load(UPDATE_TITLE).new()
         box.add_child(updates)
         updates.call("setup", status, updater)
@@ -94,6 +97,8 @@ func _ready() -> void:
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
         _add_backup_buttons(box)
+    if in_app:
+        _add_move_button(box, updater)
     BootLogo.open_over(self)
 
 func _add_backup_buttons(box: VBoxContainer) -> void:
@@ -169,6 +174,98 @@ func _read_backup(path: String) -> void:
         status.text = "セーブを復元できませんでした"
     else:
         status.text = "検証セーブを復元しました" if validation else "通常セーブを復元しました"
+
+func _add_move_button(box: VBoxContainer, updater: Node) -> void:
+    var base: int = load("res://scripts/sera_update_config.gd").BASE
+    var action := Button.new()
+    action.name = "MoveApp"
+    action.text = "新しいアプリへの引っ越しファイルを書き出す" if base == OLD_APP else "前のアプリの引っ越しファイルを読み込む"
+    action.custom_minimum_size.y = 58
+    action.add_theme_font_size_override("font_size", 18)
+    action.pressed.connect(_export_move.bind(base) if base == OLD_APP else _import_move.bind(updater))
+    box.add_child(action)
+
+func _move_dialog(title: String, mode: FileDialog.FileMode, picked: Callable) -> void:
+    busy = true
+    var dialog := FileDialog.new()
+    dialog.title = title
+    add_child(dialog)
+    dialog.access = FileDialog.ACCESS_FILESYSTEM
+    dialog.use_native_dialog = true
+    dialog.file_mode = mode
+    dialog.filters = PackedStringArray(["*.zip ; SERA 引っ越しファイル ; application/zip"])
+    if mode == FileDialog.FILE_MODE_SAVE_FILE:
+        dialog.current_file = "SERA-hikkoshi.zip"
+    dialog.canceled.connect(func() -> void:
+        busy = false
+        dialog.queue_free()
+    )
+    dialog.file_selected.connect(func(path: String) -> void:
+        busy = false
+        dialog.queue_free()
+        picked.call(path)
+    )
+    dialog.popup_centered_ratio(0.85)
+
+func _export_move(base: int) -> void:
+    if busy:
+        return
+    var bytes: PackedByteArray = Move.pack(str(base))
+    if bytes.is_empty():
+        status.text = "書き出せるセーブがありません" if not Move.has_save() else "引っ越しファイルを作れませんでした"
+        return
+    _move_dialog("引っ越しファイルを書き出す", FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+        var file := FileAccess.open(path, FileAccess.WRITE)
+        if file == null:
+            status.text = "引っ越しファイルを保存できませんでした"
+            return
+        file.store_buffer(bytes)
+        file.flush()
+        status.text = "引っ越しファイルを保存しました。新しいアプリで読み込んでください" if file.get_error() == OK else "引っ越しファイルを保存できませんでした"
+        file.close()
+    )
+
+func _import_move(updater: Node) -> void:
+    if busy:
+        return
+    _move_dialog("引っ越しファイルを読み込む", FileDialog.FILE_MODE_OPEN_FILE, func(path: String) -> void:
+        var file := FileAccess.open(path, FileAccess.READ)
+        var bytes := file.get_buffer(file.get_length()) if file != null and file.get_length() <= Move.MAX_BYTES else PackedByteArray()
+        var files: Dictionary = Move.unpack(bytes)
+        if files.is_empty():
+            status.text = "引っ越しファイルとして読み込めませんでした"
+        elif Move.has_save():
+            _confirm_move(files, updater)
+        else:
+            _apply_move(files, updater)
+    )
+
+func _confirm_move(files: Dictionary, updater: Node) -> void:
+    busy = true
+    var prompt := ConfirmationDialog.new()
+    prompt.dialog_text = "このアプリには、もうセーブがあります。\n引っ越しファイルの内容に入れ替えますか？"
+    prompt.ok_button_text = "入れ替える"
+    prompt.cancel_button_text = "やめる"
+    add_child(prompt)
+    prompt.confirmed.connect(func() -> void:
+        prompt.queue_free()
+        _apply_move(files, updater)
+    )
+    prompt.canceled.connect(func() -> void:
+        busy = false
+        prompt.queue_free()
+    )
+    prompt.popup_centered()
+
+func _apply_move(files: Dictionary, updater: Node) -> void:
+    # 終わった後は、読み込み済みの古い設定で上書きしないように、操作を止めたまま開き直す
+    busy = true
+    if Move.apply(files) != OK:
+        status.text = "引っ越しできませんでした。前のセーブはそのままです"
+        busy = false
+        return
+    status.text = "引っ越しできました。アプリを開き直してください"
+    updater.call_deferred("_restart_android")
 
 func _exit_tree() -> void:
     Input.emulate_mouse_from_touch = _previous_mouse_emulation

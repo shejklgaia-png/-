@@ -1,4 +1,5 @@
 extends HBoxContainer
+## 起動画面の、更新の3つのボタン
 
 var label: Label
 var controller: Node
@@ -14,7 +15,7 @@ func setup(message: Label, manager: Node) -> void:
     manager.offered.connect(_confirm_download)
 
 func _button(title: String, callback: Callable) -> void:
-    var button: = Button.new()
+    var button := Button.new()
     button.text = title
     button.custom_minimum_size.y = 55
     button.add_theme_font_size_override("font_size", 18)
@@ -33,7 +34,7 @@ func _confirm_disable() -> void:
     )
 
 func _confirm(title: String, callback: Callable) -> void:
-    var prompt: = ConfirmationDialog.new()
+    var prompt := ConfirmationDialog.new()
     prompt.dialog_text = title
     add_child(prompt)
     prompt.confirmed.connect(func() -> void:
@@ -58,7 +59,7 @@ func _choose_pack() -> void:
     )
 
 func _pick(title: String, filter: String, callback: Callable) -> void:
-    var dialog: = FileDialog.new()
+    var dialog := FileDialog.new()
     add_child(dialog)
     dialog.title = title
     dialog.access = FileDialog.ACCESS_FILESYSTEM
