@@ -9,19 +9,17 @@ const LINK := 0.24
 ## 宙にいる所から倒れる時は、ゆっくりつなぐ
 const DROP_LINK := 0.5
 const TURN := 2.0
-## 足踏みは1周で80度、歩行は1周で1.95m、横歩きは1周で0.6m。進む速さに合わせて動作を回す
-const TURN_STEP := 1.3963
-const WALK_STRIDE := 1.95
-const WALK_SPEED := 1.75
-const SIDE_STRIDE := 0.6
-const SIDE_SPEED := 0.72
-## これより遠い相手へは歩いて寄り、近い相手には剣先を向けたまま横へ回る
+## 床から少し浮いて滑る。足は運ばないので、動作は進む速さに関わらず同じ速さで流す
+const WALK_SPEED := 2.3
+const SIDE_SPEED := 1.0
+const DRIFT := 5.0
+## これより遠い相手へは滑って寄り、近い相手には剣先を向けたまま横へ回る
 const FAR := 4.2
 const NEAR := 1.5
 const RUSH := 17.0
 ## 突きを止めて滑り、構え直すまでの距離。Thrust_End がこの分を進む
 const SKID := 3.41
-## 足元に張り付かれた時に、後ろへ飛び退いて間合いを取り直す(選ぶ割合)
+## 足元に張り付かれた時に、後ろへ滑って間合いを取り直す(選ぶ割合)
 const GLIDE_ODDS := 0.5
 const CROWD := 1.9
 const WAVE_SPEED := 20.0
@@ -42,30 +40,27 @@ const WING_EDGE := 0.13
 ##  shots 光弾ごとの [撃つ時刻, 撃つ翼, 相手の動きを読む割合]
 const MOVES := {
     "二連斬り": {"clip": "Attack_Slash", "range": Vector2(1.2, 3.2), "weight": 1.3, "rest": 0.7, "lead": 0.12,
-        "aim": 0.64, "turn": Vector2(0.98, 1.17), "hits": [Vector2(0.77, 0.92), Vector2(1.20, 1.34)], "keep": 1.25, "damage": 22},
-    "居合薙ぎ": {"clip": "Attack_Sweep", "range": Vector2(1.7, 3.6), "weight": 1.2, "rest": 0.75, "lead": 0.12,
-        "aim": 0.78, "hits": [Vector2(0.90, 1.07)], "keep": 1.25, "damage": 30},
-    "跳躍叩きつけ": {"clip": "Attack_HeavySlam", "range": Vector2(2.9, 9.0), "weight": 1.1, "rest": 0.75, "lead": 0.55,
-        "aim": 0.48, "hits": [Vector2(1.13, 1.27)], "land": 1.205, "stop": 1.7, "go": Vector2(0.4, 7.5), "blast": 0.7,
+        "aim": 0.62, "turn": Vector2(0.86, 1.05), "hits": [Vector2(0.69, 0.81), Vector2(1.08, 1.23)], "keep": 1.25, "damage": 22},
+    "薙ぎ払い": {"clip": "Attack_Sweep", "range": Vector2(1.7, 3.6), "weight": 1.2, "rest": 0.75, "lead": 0.12,
+        "aim": 0.76, "hits": [Vector2(0.83, 0.98)], "keep": 1.25, "damage": 30},
+    "飛翔叩きつけ": {"clip": "Attack_HeavySlam", "range": Vector2(2.9, 7.5), "weight": 1.1, "rest": 0.75, "lead": 0.25,
+        "aim": 1.00, "hits": [Vector2(1.18, 1.31)], "land": 1.29, "stop": 1.7, "go": Vector2(0.4, 6.0), "blast": 0.7,
         "wave": 5.6, "damage": 38},
     "突進突き": {"clip": "Thrust_Ready", "range": Vector2(5.0, 40.0), "weight": 1.0, "rest": 0.6, "lead": 0.22,
         "aim": 0.85, "past": 2.2, "span": Vector2(6.0, 30.0), "damage": 34},
     "翼の光弾": {"clip": "Attack_WingShot", "range": Vector2(4.2, 26.0), "weight": 1.0, "rest": 0.6,
-        "aim": 0.52, "damage": 15, "shots": [[1.02, "lamp_L", 0.0], [1.19, "lamp_R", 0.9], [1.36, "lamp_L", 0.0],
-            [1.53, "lamp_R", 1.0], [1.70, "lamp_L", 0.5], [1.87, "lamp_R", 1.0]]},
-    "翼刃の開放": {"clip": "Attack_WingBurst", "range": Vector2(0.0, 1.6), "weight": 0.9, "rest": 0.7,
-        "aim": 0.60, "hits": [Vector2(0.85, 1.03)], "damage": 26},
+        "aim": 0.46, "damage": 15, "shots": [[0.95, "lamp_L", 0.0], [1.12, "lamp_R", 0.9], [1.29, "lamp_L", 0.0],
+            [1.46, "lamp_R", 1.0], [1.63, "lamp_L", 0.5], [1.80, "lamp_R", 1.0]]},
+    "翼刃の開放": {"clip": "Attack_WingBurst", "range": Vector2(0.0, 1.45), "weight": 0.9, "rest": 0.7,
+        "aim": 0.70, "hits": [Vector2(0.75, 0.90)], "damage": 26},
 }
 ## 足が床を踏む時刻と足、土ぼこりの強さ
 const STEPS := {
-    "Attack_Slash": [[0.87, "foot_R", 0.35], [1.31, "foot_L", 0.35]],
-    "Attack_Sweep": [[0.96, "foot_R", 0.45]],
-    "Attack_HeavySlam": [[0.51, "foot_R", 0.4], [1.19, "foot_L", 0.6]],
-    "Attack_WingShot": [[0.53, "tip", 0.3]],
-    "Thrust_End": [[0.06, "foot_R", 0.4], [0.13, "foot_L", 0.3], [0.22, "foot_R", 0.3]],
-    "Back": [[0.17, "foot_L", 0.3], [0.62, "foot_R", 0.3]],
-    "Defeat": [[0.67, "tip", 0.3], [0.95, "foot_R", 0.4]],
-    "Intro": [[1.58, "foot_L", 0.3]],
+    "Attack_Slash": [[0.79, "foot_L", 0.4]],
+    "Attack_Sweep": [[0.96, "foot_L", 0.45]],
+    "Attack_HeavySlam": [[0.24, "foot_L", 0.35], [1.29, "foot_L", 0.6]],
+    "Thrust_End": [[0.30, "foot_L", 0.4]],
+    "Defeat": [[0.50, "foot_L", 0.5], [1.32, "foot_R", 0.4]],
 }
 
 var phase := "stopped"
@@ -74,7 +69,7 @@ var clip := "Intro"
 var clip_time := 0.0
 var link := 1.0
 var dirty := true
-## 跳んでいる間と飛び抜けている間。車体の壁を外し、カメラは振り向かない
+## 宙から落ちる間と飛び抜けている間。車体の壁を外し、カメラは振り向かない
 var passing := false
 
 var _root: Node3D
@@ -94,7 +89,7 @@ var _spent := false
 ## 今どの当たりの間にいるか。外にいる時は -1
 var _swing := -1
 var _crowded := false
-## 動作に書かれた進みに掛ける割合。跳躍の距離を相手に合わせる
+## 動作に書かれた進みに掛ける割合。落ちる所までの距離を相手に合わせる
 var _stretch := 1.0
 var _run_left := 0.0
 var _wave := -1.0
@@ -140,7 +135,7 @@ func stop() -> void:
 ## よろけない間。宙や突進の途中で止めると、その場で浮いたまま固まってしまう。
 func steady() -> bool:
     return phase == "boot" or phase == "glide" or clip == "Dash" or clip == "Thrust_Ready" and clip_time > 0.90 \
-        or clip == "Thrust_End" and clip_time < 0.36 or clip == "Attack_HeavySlam" and clip_time > 0.48 and clip_time < 1.27
+        or clip == "Thrust_End" and clip_time < 0.36 or clip == "Attack_HeavySlam" and clip_time > 0.24 and clip_time < 1.31
 
 
 static func _floor(p: Vector3) -> Vector3:
@@ -249,32 +244,28 @@ func _drive(step: float) -> void:
     _root.position.z = p.z
 
 
-## 相手へ向き直りながら、歩く・足踏みで回る・横へ回るを選び、技の間合いを作る。
+## 相手へ向き直りながら、滑って寄る・横へ回る・その場で向くを選び、技の間合いを作る。
 func _walk(dt: float, player_pos: Vector3) -> void:
     var gap := absf(angle_difference(_root.rotation.y, _bearing(player_pos)))
-    var turning := _face(_bearing(player_pos), TURN, dt)
+    _face(_bearing(player_pos), TURN, dt)
     var distance := _floor(player_pos - _root.global_position).length()
-    _gait = move_toward(_gait, WALK_SPEED if gap < 0.7 and distance > FAR else 0.0, 8.0 * dt)
+    _gait = move_toward(_gait, WALK_SPEED if gap < 0.7 and distance > FAR else 0.0, DRIFT * dt)
     _drive(_gait * dt)
     var circling := _gait < 0.2 and gap < 0.35 and distance > NEAR and distance < FAR + 0.6 and link >= 1.0
     _pace = move_toward(_pace, SIDE_SPEED if circling else 0.0, 4.0 * dt)
     var side := _forward().cross(Vector3.DOWN) * _pace * _sway * dt
     _root.position += Vector3(side.x, 0.0, side.z)
     if _gait > 0.35:
-        _loop("Walk", dt * _gait / WALK_STRIDE)
-    elif _pace > 0.1 and absf(turning) < 0.9:
-        _loop("Side", dt * _sway * _pace / SIDE_STRIDE)
-    elif absf(turning) > 0.3 or clip == "Turn" and absf(turning) > 0.1:
-        # 左へ回る足踏みを、右へ回る時は逆に進める
-        _loop("Turn", dt * signf(turning) * clampf(absf(turning), 0.4, TURN) / TURN_STEP)
+        _loop("Walk", dt)
+    elif _pace > 0.15:
+        _loop("Side" if _sway > 0.0 else "SideR", dt)
     else:
-        _loop("Idle", dt / _actor.clip_length("Idle"))
+        _loop("Idle", dt)
 
 
-## 繰り返す動作を、1周を1とした量だけ進める。
-func _loop(next: String, turns: float) -> void:
-    var length := _actor.clip_length(next)
-    _show(next, fposmod((clip_time if next == clip else 0.0) + turns * length, length), 0.26)
+## 繰り返す動作を進める。
+func _loop(next: String, dt: float) -> void:
+    _show(next, fposmod((clip_time if next == clip else 0.0) + dt, _actor.clip_length(next)), 0.34)
 
 
 ## 動作に書かれた道筋の差だけ機体を進める。踏み込みは、相手に keep より近づいた所で止める。
@@ -287,7 +278,7 @@ func _follow(t0: float, t: float, player_pos: Vector3 = Vector3.INF) -> void:
     _drive(step)
 
 
-## 剣先を相手に残したまま、低く飛び退く。当たりはない。
+## 剣先を相手に残したまま、低く後ろへ滑る。当たりはない。
 func _advance_glide(dt: float, player_pos: Vector3) -> void:
     var t := clip_time + dt
     if t < 0.18:
@@ -317,8 +308,8 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
     elif _m.has("turn") and t > _m.turn.x and t < _m.turn.y:
         _face(_bearing(goal), 1.4, dt)
     _follow(t0, t, player_pos)
-    if id == "跳躍叩きつけ":
-        passing = t > 0.52 and t < float(_m.land)
+    if id == "飛翔叩きつけ":
+        passing = t > 0.45 and t < float(_m.land)
         if t0 < float(_m.land) and t >= float(_m.land):
             _wave = float(_m.stop) + 0.4
             _shots.strike(_strike(), 0.8, _forward() * 0.5)
@@ -342,7 +333,7 @@ func _strike() -> Vector3:
 func _commit(goal: Vector3) -> void:
     var gap := (goal - _floor(_root.global_position)).length()
     match id:
-        "跳躍叩きつけ":
+        "飛翔叩きつけ":
             _stretch = clampf(gap - float(_m.stop), _m.go.x, _m.go.y) / _actor.travel(clip, 99.0).z
         "突進突き":
             _run_left = clampf(gap + float(_m.past), _m.span.x, _m.span.y) - _actor.travel(clip, 99.0).z - SKID
@@ -357,7 +348,7 @@ func _advance_run(dt: float) -> void:
     if _run_left <= 0.01:
         _show("Thrust_End", 0.0, 0.08)
     else:
-        _loop("Dash", dt / _actor.clip_length("Dash"))
+        _loop("Dash", dt)
 
 
 # --- contact ------------------------------------------------------------
@@ -400,7 +391,7 @@ func contact(player_pos: Vector3, dt: float) -> Array[Dictionary]:
         return hits
     var hit := {}
     match id:
-        "跳躍叩きつけ":
+        "飛翔叩きつけ":
             hit = _slam(player_pos, dt)
         "突進突き":
             hit = _pierce(player_pos)
@@ -453,7 +444,7 @@ func _cut(player_pos: Vector3) -> Dictionary:
     return {}
 
 
-## 跳躍叩きつけ。落ちてくる剣と、剣が割った床、そこから前へ走る割れ。どれか1回だけ当たる。
+## 飛翔叩きつけ。落ちてくる剣と、剣が割った床、そこから前へ走る割れ。どれか1回だけ当たる。
 func _slam(player_pos: Vector3, dt: float) -> Dictionary:
     var here := _floor(_root.global_position)
     if _open():
@@ -511,13 +502,14 @@ func _shoot(player_pos: Vector3) -> void:
 
 # --- being hit ----------------------------------------------------------
 
-## よろけ。起動中、跳躍の空中、突進と飛び退きの間は受け付けない。
+## よろけ。起動中、宙にいる間、突進と後ろへ滑る間は受け付けない。
 func interrupt() -> void:
     if phase == "stopped" or phase == "fall" or steady():
         return
     phase = "hurt"
     id = ""
     passing = false
+    _stretch = 1.0
     _gait = 0.0
     _drop_effects()
     clip = ""
@@ -572,6 +564,7 @@ func _step(dt: float, player_pos: Vector3, stunned: bool) -> void:
         return
     match phase:
         "boot", "hurt":
+            _follow(clip_time, clip_time + dt)
             _show(clip, clip_time + dt)
             if clip_time >= _actor.clip_length(clip):
                 _idle(0.35)

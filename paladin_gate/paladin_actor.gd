@@ -4,8 +4,8 @@ extends Node3D
 const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://paladin_gate/PALADIN.glb"
-const CLIPS := ["Idle", "Walk", "Turn", "Back", "Attack_Slash", "Attack_Sweep", "Attack_HeavySlam",
-    "Thrust_Ready", "Dash", "Thrust_End", "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro", "Side"]
+const CLIPS := ["Idle", "Walk", "Side", "SideR", "Back", "Attack_Slash", "Attack_Sweep", "Attack_HeavySlam",
+    "Thrust_Ready", "Dash", "Thrust_End", "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro"]
 ## 当たりと光を出す点。基準姿勢での位置(機体の座標)を、付いている骨と一緒に動かす
 const POINTS := {
     "grip": ["Weapon_R", Vector3(-0.543, 1.339, -0.029)],

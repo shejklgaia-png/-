@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## パラディンの出撃先。大剣の連撃と薙ぎ、翼での突進と跳躍、翼の光弾を使う、2.6mの騎士。
+## パラディンの出撃先。床から少し浮いて滑り、斬る時だけ床を踏む、翼を持つ2.6mの騎士。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://paladin_gate/paladin_actor.gd")
 const Body = preload("res://paladin_gate/paladin_body.gd")
@@ -8,9 +8,9 @@ const MUSIC := "res://assets/neural_flow_loop.ogg"
 const ENTRY_Z := -9.0
 const BATTLE_HP := 1200
 const STEP_TICK_MAX := 0.5
-## 画面に収める範囲(床の中心から)。翼の先、跳躍の頂点、振った剣の先は、画面の端へ出てよい。
+## 画面に収める範囲(床の中心から)。翼の先、宙に上がった所、振った剣の先は、画面の端へ出てよい。
 const FRAME_HALF := Vector2(0.9, 0.9)
-const FRAME_TOP := 2.8
+const FRAME_TOP := 2.9
 var _actor := Actor.new()
 var _body := Body.new()
 var _moves := Moves.new()
@@ -279,7 +279,7 @@ func _enforce_screen_edge(bearing: float, delta: float) -> void:
         super._enforce_screen_edge(bearing, delta)
 
 
-## 頭頂2.6m。頭から足まで画面に入る所までカメラを引く。
+## 頭頂2.6m、浮いて2.85m。頭から足まで画面に入る所までカメラを引く。
 func _minimum_boost_camera_radius() -> float:
     var safe := super._minimum_boost_camera_radius()
     var area := get_viewport().get_visible_rect().size
