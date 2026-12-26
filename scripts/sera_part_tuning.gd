@@ -377,6 +377,9 @@ func apply(delta: float) -> void:
                 adapter.call("restore_weapon_mounts")
                 adapter.call("sample_pose", true)
                 adapter.call("align_weapon_mounts")
+    if not HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))) or not _both_hands(arm_motion(motion_key())):
+        _clear_fist()
+    _clear_floor()
     for bone: Node3D in _saved:
         _shown[bone] = bone.quaternion
     for bone: Node3D in _moved:
@@ -1222,3 +1225,208 @@ func readout() -> Dictionary:
         result["toe_" + side] = rad_to_deg(asin(clampf((chain[5].global_basis.orthonormalized() * Vector3.FORWARD).y, -1.0, 1.0)))
     result["waist"] = (_joints.Waist as Node3D).global_position.y * 1000.0
     return result
+
+
+# ---- 廃材機5体の刃と床 ---------------------------------------------------
+
+## 肩の低い胴、短い脚、長い腕では、標準の角度のまま振ると刃が床へ入る。入る分だけ手を上げ、残りは手首を起こす。
+const BLADE_GAP := 0.015
+const BLADE_EASE := 0.045
+const BLADE_HAND := 0.30
+const BLADE_TURN := 50.0
+## これより高い刃は、詳しく測らない。
+const BLADE_NEAR := 0.4
+var _edge: Array = []
+var _edge_key := ""
+
+
+## 右手の武器の外側の点。武器を替えた時に一度だけ拾う。[部品, 部品から見た位置の並び]
+func _edges() -> Array:
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    if weapon == _edge_key and not _edge.is_empty() and _edge.all(func(e: Array) -> bool: return is_instance_valid(e[0])):
+        return _edge
+    _edge_key = weapon
+    _edge = []
+    var pieces: Array = equipment.get("katana_drawn_meshes") if weapon == "K" else rig.find_children("*", "MeshInstance3D", true, false).filter(
+        func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and m.get_meta("sera_equipment_slot", "") == "weapon_r")
+    for piece: MeshInstance3D in pieces:
+        if piece.mesh != null:
+            _edge.append([piece, piece.mesh.create_convex_shape(true, false).points])
+    return _edge
+
+
+func _edge_low() -> Vector3:
+    var low := Vector3.UP * INF
+    for e: Array in _edges():
+        var piece: MeshInstance3D = e[0]
+        if not piece.is_visible_in_tree(): # 刀は、鞘に納めている間は見えない。
+            continue
+        var seat := piece.global_transform
+        for point: Vector3 in e[1]:
+            var at := seat * point
+            if at.y < low.y:
+                low = at
+    return low
+
+
+## 刃のいちばん低い点と手首。二重関節の配分と腰の高さまで済んだ、画面に出る姿勢で測る。
+func _edge_shown() -> Array:
+    return equipment.split_joints.probe(func() -> Array: return [_edge_low(), (_joints["Hand_R"] as Node3D).global_position])
+
+
+func _clear_floor() -> void:
+    var parts := ["arms", "torso", "legs"].map(func(slot: String) -> String: return String(equipment.call("current_for", slot)))
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    if weapon == "NONE" or not parts.any(func(id: String) -> bool: return ModularArmor.Scrap.has(id)):
+        return
+    if HandRules.is_arm_blade(weapon):
+        _clear_arm_blades()
+    if bool(equipment.call("claw_equipped")):
+        return
+    var both := HandRules.swings_greatsword(weapon) and _both_hands(arm_motion(motion_key()))
+    if both and weapon in HandRules.HAMMERS and arm_motion(motion_key()).begins_with("Hammer_"): # 振る間の槌の頭の高さは _aim_height が決めている。
+        return
+    var line: float = rig.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + BLADE_GAP
+    if _edge_low().y > line + BLADE_NEAR:
+        return
+    var seen := _edge_shown()
+    var need := _soften(line - (seen[0] as Vector3).y)
+    if need <= 0.0:
+        return
+    var target: float = (seen[0] as Vector3).y + need
+    if both: # 両手を柄に付けたまま、剣先だけを起こす。槌は、頭を起こすと柄の端が下がるので起こさない。
+        if weapon not in HandRules.HAMMERS:
+            for step in 3:
+                var pitch := _edge_pitch(seen, target - (seen[0] as Vector3).y)
+                if pitch <= 0.001:
+                    break
+                _present_two_hands({"blade_pitch": rad_to_deg(minf(pitch, deg_to_rad(BLADE_TURN)))})
+                seen = _edge_shown()
+        for step in 3: # 残りは両手ごと上げる。
+            var rest := minf(target - (seen[0] as Vector3).y, BLADE_HAND)
+            if rest <= 0.002:
+                return
+            var rise: Vector3 = (_joints["Chest"] as Node3D).global_basis.orthonormalized().inverse() * Vector3.UP * rest * 1000.0
+            _present_two_hands({"grip_x": rise.x, "grip_y": rise.y, "grip_z": -rise.z})
+            seen = _edge_shown()
+        return
+    var hand: Node3D = _joints["Hand_R"]
+    var bones := [_joints["UpperArm_R"], _joints["Forearm_R"], hand]
+    for bone: Node3D in bones:
+        _keep(bone)
+    var chest := (_joints["Shoulder_R"] as Node3D).get_parent_node_3d()
+    var goal := _chain("R")
+    goal.origin += chest.global_basis.inverse() * Vector3.UP * minf(need * 0.5, BLADE_HAND)
+    _bend_to("R", bones.map(func(bone: Node3D) -> Quaternion: return bone.quaternion), goal)
+    # 手を上げて足りない分は手首を起こす。いちばん低い点が刃の別の角へ移るので、測り直しながら詰める。
+    var spare := deg_to_rad(BLADE_TURN)
+    for step in 4:
+        seen = _edge_shown()
+        var angle := minf(_edge_pitch(seen, target - (seen[0] as Vector3).y), spare)
+        if angle <= 0.0002:
+            break
+        spare -= angle
+        var level := ((seen[0] - seen[1]) as Vector3).cross(Vector3.UP).normalized()
+        var seat := (_joints["Forearm_R"] as Node3D).global_basis.orthonormalized()
+        hand.quaternion = (seat.inverse() * Basis(Quaternion(level, angle)) * seat * Basis(hand.quaternion)).orthonormalized().get_rotation_quaternion()
+    # 刃が真下を向いて通る間は手首では起こせない。残りはもう一度手を上げる。
+    for step in 2:
+        var rest := minf(target - (_edge_shown()[0] as Vector3).y, BLADE_HAND)
+        if rest <= 0.001:
+            return
+        goal = _chain("R")
+        goal.origin += chest.global_basis.inverse() * Vector3.UP * rest
+        _bend_to("R", bones.map(func(bone: Node3D) -> Quaternion: return bone.quaternion), goal)
+
+
+## 腕に作り付けの剣（双剣機の腕）。剣先が床へ入る分、手の向きを変えずに、左右それぞれの手を上げる。
+func _clear_arm_blades() -> void:
+    var claws: RefCounted = rig.get("claw_arms")
+    var line: float = rig.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + BLADE_GAP
+    for side: String in ["R", "L"]:
+        if claws == null or _claw_low(claws, side) > line + BLADE_NEAR:
+            continue
+        var low: float = equipment.split_joints.probe(_claw_low.bind(claws, side))
+        var need := _soften(line - low)
+        if need > 0.0:
+            _raise_hand(side, low + need, _claw_low.bind(claws, side))
+
+
+## 低い所が target の高さになるまで、手の向きを変えずに手を上げる。
+func _raise_hand(side: String, target: float, lowest: Callable) -> void:
+    var bones := [_joints["UpperArm_" + side], _joints["Forearm_" + side], _joints["Hand_" + side]]
+    for bone: Node3D in bones:
+        _keep(bone)
+    var chest := (_joints["Shoulder_" + side] as Node3D).get_parent_node_3d()
+    for step in 4:
+        var need := target - float(equipment.split_joints.probe(lowest))
+        if need <= 0.001:
+            return
+        var goal := _chain(side)
+        goal.origin += chest.global_basis.inverse() * Vector3.UP * need
+        _bend_to(side, bones.map(func(bone: Node3D) -> Quaternion: return bone.quaternion), goal)
+
+
+## 左手の外側の点。釜胴機の腕は、左手の先に大きなペンチが付いている。
+var _fist: Array = []
+var _fist_key := ""
+
+
+func _fist_low() -> float:
+    var low := INF
+    for e: Array in _fist:
+        var seat := (e[0] as MeshInstance3D).global_transform
+        for point: Vector3 in e[1]:
+            low = minf(low, (seat * point).y)
+    return low
+
+
+## 廃材機の腕だけ。左手の先が床へ入る分、左手を上げる。
+func _clear_fist() -> void:
+    var arms := String(equipment.call("current_for", "arms"))
+    if not ModularArmor.Scrap.has(arms):
+        return
+    if arms != _fist_key or _fist.is_empty() or not _fist.all(func(e: Array) -> bool: return is_instance_valid(e[0])):
+        _fist_key = arms
+        _fist = []
+        for piece: MeshInstance3D in rig.find_children("*Hand_L*", "MeshInstance3D", true, false):
+            if piece.mesh != null and piece.is_visible_in_tree() and piece.get_meta("sera_equipment_slot", "") == "arms":
+                _fist.append([piece, piece.mesh.create_convex_shape(true, false).points])
+    var line: float = rig.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + BLADE_GAP
+    if _fist.is_empty() or _fist_low() > line + BLADE_NEAR:
+        return
+    var low: float = equipment.split_joints.probe(_fist_low)
+    var need := _soften(line - low)
+    if need <= 0.0:
+        return
+    var target := low + need
+    var bones := [_joints["UpperArm_L"], _joints["Forearm_L"], _joints["Hand_L"]]
+    for bone: Node3D in bones:
+        _keep(bone)
+    var chest := (_joints["Shoulder_L"] as Node3D).get_parent_node_3d()
+    for step in 3:
+        var goal := _chain("L")
+        goal.origin += chest.global_basis.inverse() * Vector3.UP * need
+        _bend_to("L", bones.map(func(bone: Node3D) -> Quaternion: return bone.quaternion), goal)
+        need = target - float(equipment.split_joints.probe(_fist_low))
+        if need <= 0.001:
+            return
+
+
+## いちばん低い点を rest だけ上げるのに要る、手首まわりの角度(ラジアン)。
+## 真下を向いた刃は起こす向きが決まらないので、その手前から弱める。
+static func _edge_pitch(seen: Array, rest: float) -> float:
+    var reach: Vector3 = seen[0] - seen[1]
+    var far := reach.length()
+    var level := reach.cross(Vector3.UP).length()
+    if rest <= 0.001 or level < 0.001:
+        return 0.0
+    var angle := asin(clampf((reach.y + rest) / far, -1.0, 1.0)) - asin(clampf(reach.y / far, -1.0, 1.0))
+    return maxf(angle, 0.0) * smoothstep(0.0, 0.25, level / far)
+
+
+## 床へ近づく手前から、なめらかに効かせる。
+static func _soften(need: float) -> float:
+    if need >= BLADE_EASE:
+        return need
+    return pow(maxf(need + BLADE_EASE, 0.0), 2.0) / (4.0 * BLADE_EASE)

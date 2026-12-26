@@ -25,6 +25,7 @@ extends RefCounted
 ## 膝の総角度を数度の範囲で解き直し、腿は長軸ひねりなしで向け直す。
 const Links = preload("res://assets/sera_split_joint_links.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+const ScrapFit = preload("res://scripts/sera_scrap_fit.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
 const HALF: Array[float] = [0.5, 0.5]
@@ -201,6 +202,41 @@ const PROFILES := {
         "knee": {"near": Vector3(0.0, 0.04155, 0.0), "far": Vector3(0.0, -0.04474, 0.0), "share": HALF},
         "shoulder_armor": {"share": [0.5], "hang": 39.0, "stray": 0.7},
         "abdomen": {"pivots": [Vector3(0.0, 0.0928, -0.0192), Vector3(0.0, 0.144, -0.0096), Vector3(0.0, 0.1952, 0.0128)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 廃材機5体。肘と膝は二重関節、腹は骨盤と胸から独立した2段。肩の覆いは腕を下げた姿勢からの振りの一部を追う。
+    "GAI": {
+        "elbow": {"near": Vector3(0.037983, 0.002836, 0.001232), "far": Vector3(-0.036661, -0.001904, 0.014523), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.7},
+        "knee": {"near": Vector3(0.0, 0.037512, -0.004878), "far": Vector3(0.0, -0.029584, 0.028689), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.05784, 0.005784), Vector3(0.0, 0.11568, 0.005784), Vector3(0.0, 0.17352, 0.005784)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "KAM": {
+        "elbow": {"near": Vector3(0.024577, 0.006407, 0.014487), "far": Vector3(-0.02236, 0.000642, 0.001077), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.7},
+        "knee": {"near": Vector3(0.000145, 0.051604, -0.009898), "far": Vector3(0.00251, -0.046372, 0.022459), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.01686, 0.01405), Vector3(0.0, 0.0562, 0.02248), Vector3(0.0, 0.09554, 0.03091)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "BEN": {
+        "elbow": {"near": Vector3(0.030893, -0.000452, 0.026471), "far": Vector3(-0.02598, 0.0001, 0.002333), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.7},
+        "knee": {"near": Vector3(-0.000146, 0.061426, -0.009999), "far": Vector3(0.000146, -0.059913, 0.00922), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.08976, 0.00544), Vector3(0.0, 0.15504, 0.01088), Vector3(0.0, 0.22032, 0.01632)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "BAN": {
+        "elbow": {"near": Vector3(0.027789, 0.002733, 0.009103), "far": Vector3(-0.026532, 0.001056, -0.00253), "share": HALF},
+        "knee": {"near": Vector3(0.00262, 0.11528, -0.2751), "far": Vector3(-0.00524, -0.11528, 0.02096), "share": [1.6, -0.6], "span": Vector2(-0.6, 1.7)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.06026, 0.01048), Vector3(0.0, 0.13362, 0.01048), Vector3(0.0, 0.20698, 0.01048)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "MAK": {
+        "elbow": {"near": Vector3(0.041789, 0.005607, 0.012008), "far": Vector3(-0.041334, 0.011141, 0.005292), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.7},
+        "knee": {"near": Vector3(0.000513, 0.053873, -0.000138), "far": Vector3(-0.000187, -0.053867, -0.00102), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0626, 0.01565), Vector3(0.0, 0.13772, 0.02504), Vector3(0.0, 0.21284, 0.03443)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
@@ -560,6 +596,21 @@ func film_shin(side: String) -> Transform3D:
     return frame
 
 
+## 配分と腰の高さまで済んだ姿勢で look を1回だけ呼び、骨と控えを元へ戻す。廃材機の刃と床の計算が読む。
+func probe(look: Callable) -> Variant:
+    var kept := [_hip_ready, _hip_seen, _hip_world, _last_lift, hold]
+    hold = false
+    apply()
+    var seen: Variant = look.call()
+    restore()
+    _hip_ready = kept[0]
+    _hip_seen = kept[1]
+    _hip_world = kept[2]
+    _last_lift = kept[3]
+    hold = kept[4]
+    return seen
+
+
 func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
@@ -809,13 +860,14 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
     var chest: Node3D = _nodes["Chest"]
     var pivots: Array = spec["pivots"]
     var turns := abdomen_rotations(spec["stages"], torso.quaternion, chest.quaternion)
-    var at: Vector3 = pivots[0]
+    # 廃材機と他機の胴・脚を組み合わせた時は、胴の移動に腹の段も付いていく。
+    var at: Vector3 = pivots[0] + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs")))
     for k in pivots.size() - 1:
         var stage := waist.get_node_or_null("SPLIT_%s_Abdomen_%d" % [set_id, k + 1]) as Node3D
         if stage != null:
             stage.transform = Transform3D(Basis(turns[k]), at)
         at += turns[k] * ((pivots[k + 1] as Vector3) - (pivots[k] as Vector3))
-    var last: Vector3 = pivots.back()
+    var last: Vector3 = (pivots.back() as Vector3) + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs")))
     var turn := Basis(turns.back())
     _source[chest] = chest.transform
     chest.transform = torso.transform.affine_inverse() * Transform3D(turn,
@@ -844,6 +896,15 @@ var _hip_seen := 0.0
 var _hip_drop := 0.0
 var _hip_floor := 0.0
 var _hip_carry := 0.0
+var _hip_base := 0.0
+var _hip_world := NAN
+var _hip_calm := INF
+## 廃材機の脚の、待機の時の腰の高さと、走りから止まり始めた時の高さ。
+var _hip_rest := NAN
+var _hip_brake := NAN
+const HIP_BRAKE := 0.4
+## 廃材機の脚で、宙の動きから立つ動きへ移った後、腰の速さを抑える秒数。
+const HIP_CALM := 0.2
 
 
 ## 上げる量を決める。部位の調整(sera_part_tuning.gd)を足す前の姿勢から決めるので、調整はそのまま上に足される。
@@ -894,7 +955,27 @@ func plan_hips(delta: float) -> void:
         elif gait != null and int(gait.get("transition")) == 2:
             done = 1.0 - clampf(float(gait.get("transition_time")) / HIP_STOP, 0.0, 1.0)
         lift *= 1.0 - smoothstep(0.0, 1.0, done)
+        if ModularArmor.Scrap.has(legs) and gait != null and int(gait.get("transition")) == 2 and is_finite(_hip_rest) and is_finite(_hip_world):
+            # 廃材機5体が走りから止まる時。止まり始めの高さから立つ高さまでを結ぶ線より、背丈の3%を超えて沈まない。
+            if not is_finite(_hip_brake):
+                _hip_brake = _hip_world
+            var past := clampf(float(gait.get("transition_time")) / HIP_BRAKE, 0.0, 1.0)
+            var line := lerpf(_hip_brake, _hip_rest, smoothstep(0.0, 1.0, past))
+            if _hip_brake > _hip_rest:
+                line -= 0.03 * sin(PI * past) * (own["Waist"] as Vector3).y
+            lift = maxf(lift, line - (waist.global_position.y - floor_y))
+        else:
+            _hip_brake = NAN
+            if ModularArmor.Scrap.has(legs) and gait != null and int(gait.get("transition")) == 1 and is_finite(_hip_rest):
+                # 走り出しは、立つ高さから背丈の8%を超えて沈まない。走りの高さへ渡すので、終わりに向けて弱める。
+                var line := _hip_rest - 0.08 * smoothstep(0.0, 0.35, done) * (own["Waist"] as Vector3).y
+                lift += maxf(line - (waist.global_position.y - floor_y) - lift, 0.0) * (1.0 - smoothstep(0.7, 1.0, done))
     else:
+        _hip_brake = NAN
+        if ModularArmor.Scrap.has(legs) and low > 0.06:
+            lift = maxf(lift, _even_leap(up, (own["Waist"] as Vector3).y) * smoothstep(0.06, 0.2, low))
+        if ModularArmor.Scrap.has(legs) and (clip == "Wait_motion" or clip.begins_with("ComboRecovery")) and is_finite(_hip_rest): # 攻撃などから待機へ戻る途中で、待機より深く沈まない。
+            lift = maxf(lift, _hip_rest - 0.015 * (own["Waist"] as Vector3).y - (waist.global_position.y - floor_y))
         var common: float = rig.get("common_waist_y")
         if is_finite(common):
             # 浮く動き。標準の脚なら腰が来る高さを、自分の背丈へ換算する。
@@ -903,7 +984,12 @@ func plan_hips(delta: float) -> void:
             var at := common - floor_y
             var planted: bool = ModularArmor.Rabbit.SETS.has(legs) and (rig.guard_playback
                 or clip in [rig.GUARD_CLIP, rig.GUARD_REACTION_CLIP, "Wait_Pose"] or clip in rig.COMBO_RECOVERY.CLIPS)
-            lift = maxf(floor_y + minf(at * tall / stand, at + tall - stand) - waist.global_position.y, lift if planted else 0.0)
+            var aim := minf(at * tall / stand, at + tall - stand)
+            if ModularArmor.Scrap.has(legs):
+                # 廃材機5体。標準の脚より2割以上短い脚は、同じ長さだけ沈むと割合では沈みすぎるので、割合だけで決める。
+                # 高く跳ぶ攻撃でも、背丈に対する割合を標準の脚から3%より離さない。
+                aim = maxf(at * tall / stand if tall < stand * 0.8 else aim, (at / stand - 0.03) * tall)
+            lift = maxf(floor_y + aim - waist.global_position.y, lift if planted else 0.0)
             keep = 0.0
             air = true
             if bool(rig.get("step_playback")) or clip in rig.BOOST_CLIPS:
@@ -917,11 +1003,46 @@ func plan_hips(delta: float) -> void:
         _hip_carry = 0.0
     elif air != _hip_air:
         _hip_carry = _hip_seen - (_hip_lift - _hip_drop)
+        if not air and ModularArmor.Scrap.has(legs) and is_finite(_hip_world):
+            # 廃材機5体が宙から立つ動きへ移る時。長い脚は、足を床へ下ろす計算だけで腰が1コマに30cm以上動く。上げた量でなく、床からの高さを引き継ぐ。
+            _hip_carry = _hip_world - (waist.global_position.y - floor_y) - _hip_lift
+            _hip_floor = maxf(_hip_floor, _hip_world - HIP_FALL * maxf(delta, 0.0) - (waist.global_position.y - floor_y))
+            _hip_calm = 0.0
+    _hip_calm += maxf(delta, 0.0)
+    if not air and not fresh and _hip_calm < HIP_CALM and ModularArmor.Scrap.has(legs) and clip not in rig.RUN_CLIPS and is_finite(_hip_world):
+        # 立つ姿勢へ混ざる間は、床に足を合わせる計算の高さが数コマで上下する。腰が動く速さを抑える。
+        var span := HIP_FALL * maxf(delta, 0.0)
+        var ground := waist.global_position.y - floor_y + _hip_lift
+        _hip_carry = clampf(ground + _hip_carry, _hip_world - span, _hip_world + span) - ground
+    _hip_base = waist.global_position.y - floor_y
     _hip_carry *= pow(HIP_HANDOVER, maxf(delta, 0.0) * 60.0)
     _hip_set = legs
     _hip_air = air
     _hip_free = free
     _hip_ready = true
+
+
+## 廃材機5体が、床の高さを決めない跳び方（クローの3段目など）をする時に足りない高さ。
+## 腰から低い方の足の先までの長さを、背丈に対する割合で、同じ姿勢の標準の脚に合わせる。
+## 体の傾きが標準の機体と違う分として2%足す。
+const PLAIN_SOLE: Array[Vector3] = [Vector3(0.0, -0.234, -0.332), Vector3(0.0, -0.211, -0.343), Vector3(0.0, -0.234, 0.123)]
+func _even_leap(up: Vector3, tall: float) -> float:
+    var plain := ModularArmor.LEG_BIND
+    var most := 0.0
+    var low := INF
+    var feet: Dictionary = equipment.call("get_active_foot_heights")
+    for side in ["L", "R"]:
+        var thigh: Node3D = _nodes["Thigh_" + side]
+        var shin: Node3D = _nodes["LowerLeg_" + side]
+        var foot: Node3D = _nodes["Foot_" + side]
+        for point: Vector3 in PLAIN_SOLE:
+            var end: Vector3 = plain["Foot_" + side] + foot.quaternion * point
+            most = maxf(most, -((plain["Thigh_" + side] as Vector3) + thigh.quaternion * ((plain["LowerLeg_" + side] as Vector3) + shin.quaternion * end)).dot(up))
+        low = minf(low, float(feet.get(side, INF)))
+    if not is_finite(low):
+        return 0.0
+    var length := rig.to_local((_nodes["Waist"] as Node3D).global_position).y - low
+    return maxf((most / (plain["Waist"] as Vector3).y + 0.02) * tall - length, 0.0)
 
 
 ## いまの姿勢で実際に上がる量。両脚が届く範囲を超えない。
@@ -952,6 +1073,9 @@ func _hip_reach() -> Array:
 func _raise_hips() -> void:
     var plan := _hip_reach()
     _hip_seen = float(plan[0]) - _hip_drop
+    _hip_world = _hip_base + float(plan[0])
+    if String(rig.get("current_clip")) == "Wait_motion" and _hip_calm > 0.5:
+        _hip_rest = _hip_world
     if float(plan[0]) >= 0.0005:
         _lift_waist(plan[1], plan[0], plan[2])
 
@@ -1061,6 +1185,19 @@ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_
                 low = middle
             else:
                 high = middle
+        # 板バネ機は鳥脚で、膝の中間リンクが長く斜めに付く。伸ばす側から曲げる側までを1続きの範囲で探すと、
+        # 答えが必ず1つに決まり、膝が逆へ折れたり1コマで反転したりしない。
+        if limb["link"] == "Knee_" and spec.has("span"):
+            hinge = Vector3(-1.0, 0.0, 0.0)
+            low = (spec["span"] as Vector2).x
+            high = (spec["span"] as Vector2).y
+            for step in 18:
+                var middle := (low + high) * 0.5
+                pose = distribute(bind, near, far, share, Quaternion(hinge, middle), parts[1])
+                if (pose[1] * end.position).length_squared() > before.length_squared():
+                    low = middle
+                else:
+                    high = middle
         var after := pose[1] * end.position
         var scale := root.scale
         if limb["link"] == "Knee_":

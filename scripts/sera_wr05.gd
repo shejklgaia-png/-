@@ -480,6 +480,8 @@ func shoulder_offset(bone: Node3D) -> Vector3:
         return Vector3.ZERO
     return _delta(a + offset).lerp(_delta(b + offset), weight)
 
+const ScrapFit = preload("res://scripts/sera_scrap_fit.gd")
+
 func mount(arms: String) -> void:
     match arms:
         "S04": grip = Vector3(0.139, -0.002, -0.009)
@@ -499,12 +501,13 @@ func mount(arms: String) -> void:
         "RBC": grip = Vector3(0.098, -0.037, 0.0)
         "RBG": grip = Vector3(0.098, -0.037, 0.0)
         "RBH": grip = Vector3(0.098, -0.037, 0.0)
+        "GAI", "KAM", "BEN", "BAN", "MAK": grip = ScrapFit.GRIP[arms]
         "KRG": grip = Vector3(0.0392, -0.0494, 0.0)
         "TIN": grip = Vector3(0.08706790, -0.05597222, 0.00000000)
         "C": grip = Vector3(0.125, -0.041, -0.015)
         "A", "B": grip = Vector3(0.12969, 0.0, -0.065)
         _: grip = RIGHT
-    left_grip = Vector3(-0.13,0,0) if arms in ["A","B"] else Vector3(-grip.x,grip.y,grip.z)
+    left_grip = Vector3(-0.13,0,0) if arms in ["A","B"] else ScrapFit.LEFT_GRIP.get(arms, Vector3(-grip.x,grip.y,grip.z))
     sword.quaternion = rotation(Data.JOINTS.find("Sword")*8)
     sword.position = _grasp_sample(0) + (grip - RIGHT)
 

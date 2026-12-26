@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "SUI": -0.07, "MAR": -0.07, "TWN": -0.07, "S13": -0.065,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "S13": -0.065,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -519,6 +519,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_twn(torso, arms)
     if ModularArmor.Rabbit.SETS.has(torso) or ModularArmor.Rabbit.SETS.has(arms) or ModularArmor.Rabbit.SETS.has(current_for("booster")):
         _fit_rabbit(torso, arms)
+    if ModularArmor.Scrap.any([torso, arms, current_for("legs"), current_for("booster")]):
+        _fit_scrap(torso, arms)
     if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
         _fit_s13(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
@@ -573,6 +575,9 @@ func neck_seat_y(head_set: String, torso_set: String) -> float:
 func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
     if head_set == "D":
         return float(IRIS_SEAT_Y.get(torso_set, 0.0))
+    var scrap: Variant = ModularArmor.Scrap.neck(head_set, torso_set)
+    if scrap != null:
+        return 0.0 if head_set == ModularArmor.S13 else scrap
     if head_set == ModularArmor.PAK and PAK_HEAD_ON.has(torso_set):
         return PAK_HEAD_ON[torso_set]
     if torso_set == ModularArmor.PAK and HEAD_ON_PAK.has(head_set):
@@ -974,6 +979,25 @@ func _fit_twn(torso: String, arms: String) -> void:
         attachment_runtime.translate_local(rear, PACK_ON_TWN.get(pack, Vector3.ZERO))
 
 
+# 廃材機5体。肩・背・腰の合わせは sera_scrap_fit.gd の表。
+func _fit_scrap(torso: String, arms: String) -> void:
+    var Scrap := ModularArmor.Scrap
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    if Scrap.any([torso, arms]) and torso != arms:
+        var on: Vector3 = Scrap.shoulder(torso, arms, Vector3.ZERO)
+        _s04_shoulder_shift(chest, on.x, on.y, on.z)
+    var pack := current_for("booster")
+    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    if rear != null and Scrap.any([torso, pack]):
+        attachment_runtime.translate_local(rear, Scrap.pack(torso, pack))
+    var spine := rig.get_node_or_null("Waist/Torso") as Node3D
+    var seat: Vector3 = Scrap.waist(torso, current_for("legs"))
+    if spine != null and not seat.is_zero_approx():
+        attachment_runtime.translate_local(spine, seat)
+
+
 func present_s13_pack() -> void:
     if current_for("booster") == ModularArmor.S13:
         s13_stabilizer.present(rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_S13") as Node3D,
@@ -1030,6 +1054,11 @@ const S13_LID_ON := {
     "RBG": Vector3(0.0, -0.130594, 0.02),
     "RBH": Vector3(0.0, -0.203694, 0.0456),
     "SUI": Vector3(0.0, -0.18, 0.03),
+    "GAI": Vector3(0.0, -0.142, 0.0),
+    "KAM": Vector3(0.0, -0.029, 0.0),
+    "BEN": Vector3(0.0, -0.137, 0.0),
+    "BAN": Vector3(0.0, -0.157, 0.0),
+    "MAK": Vector3(0.0, -0.167, 0.0),
     "MAR": Vector3(0.0, -0.03, -0.04),
     "TWN": Vector3(0.0, -0.037, -0.03),
     "AST": Vector3(0, -0.198, -0.003),
@@ -1162,7 +1191,7 @@ func _seat_s01_pack() -> void:
         var elbow := upper.get_node_or_null("Forearm_" + side) as Node3D
         if elbow != null:
             var point := shoulder.transform * (upper.transform * elbow.position)
-            sweep = maxf(sweep, smoothstep(0.105, 0.275, point.z))
+            sweep = maxf(sweep, smoothstep(0.105, 0.275, point.z - ModularArmor.Scrap.pack(current_for("torso"), "S01").z))
     if sweep > 0.0:
         attachment_runtime.translate_local(rear, Vector3.BACK * (0.132 * sweep))
 
@@ -1187,7 +1216,7 @@ func _seat_org_pack() -> void:
         var elbow := upper.get_node_or_null("Forearm_" + side) as Node3D
         if elbow != null:
             var point := shoulder.transform * (upper.transform * elbow.position)
-            sweep = maxf(sweep, smoothstep(0.10, 0.22, point.z))
+            sweep = maxf(sweep, smoothstep(0.10, 0.22, point.z - ModularArmor.Scrap.pack(current_for("torso"), "ORG").z))
     if sweep > 0.0:
         attachment_runtime.translate_local(rear, Vector3.BACK * (0.15 * sweep))
 
@@ -1286,6 +1315,8 @@ func _fit_modular_weapons() -> void:
             grip_target = ModularArmor.TWN_GRIP
         if ModularArmor.Rabbit.SETS.has(arms):
             grip_target = ModularArmor.Rabbit.SETS[arms]["grip"]
+        if ModularArmor.Scrap.has(arms):
+            grip_target = ModularArmor.Scrap.GRIP[arms]
         if arms == ModularArmor.KRG:
             grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
         if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
@@ -1426,17 +1457,18 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
         ModularArmor.S04 in [set_id, current_for("arms")] or ModularArmor.TIN in [set_id, current_for("arms")] or
         ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for("arms")) or
-        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.IVR in [set_id, current_for("arms")] or ModularArmor.SUI in [set_id, current_for("arms")] or ModularArmor.MAR in [set_id, current_for("arms")] or ModularArmor.TWN in [set_id, current_for("arms")] or ModularArmor.AST in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
+        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.IVR in [set_id, current_for("arms")] or ModularArmor.Scrap.any([set_id, current_for("arms")]) or ModularArmor.SUI in [set_id, current_for("arms")] or ModularArmor.MAR in [set_id, current_for("arms")] or ModularArmor.TWN in [set_id, current_for("arms")] or ModularArmor.AST in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
         ModularArmor.R07 in [set_id, current_for("arms")])
     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
         ModularArmor.S04 in [set_id, current_for(slot)] or ModularArmor.TIN in [set_id, current_for(slot)] or
         ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for(slot)) or
-        ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.MAR in [set_id, current_for(slot)] or ModularArmor.TWN in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
+        ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.Scrap.any([set_id, current_for(slot)]) or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.MAR in [set_id, current_for(slot)] or ModularArmor.TWN in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
     # R07 Fitは、頭と胴にも専用の骨の位置がある。
-    var heavy_change := current_for(slot) != set_id and ModularArmor.R07 in [current_for(slot), set_id]
+    var heavy_change := current_for(slot) != set_id and (ModularArmor.R07 in [current_for(slot), set_id]
+        or ModularArmor.Scrap.any([current_for(slot), set_id]))
     var tin_torso := slot == "torso" and current_for(slot) != set_id and (
         ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for(slot)) or
-        ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.MAR in [set_id, current_for(slot)] or ModularArmor.TWN in [set_id, current_for(slot)] or
+        ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.Scrap.any([set_id, current_for(slot)]) or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.MAR in [set_id, current_for(slot)] or ModularArmor.TWN in [set_id, current_for(slot)] or
         ModularArmor.S13 in [set_id, current_for(slot)])
     var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
     var neon_mount_change := neon_change and (slot == "arms" or (
@@ -1477,7 +1509,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"] or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"] or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -1641,6 +1673,7 @@ func _cache_bind_foot_geometry() -> void:
     var previous_neon := false
     var previous_tin := false
     var previous_krg := false
+    var previous_scrap := ""
     var previous_rabbit := ""
     var previous_ivr := false
     var previous_sui := false
@@ -1655,6 +1688,7 @@ func _cache_bind_foot_geometry() -> void:
         var neon := set_id == NeonArmor.SET
         var tin := set_id == ModularArmor.TIN
         var krg := set_id == ModularArmor.KRG
+        var scrap := set_id if ModularArmor.Scrap.has(set_id) else ""
         var rabbit := set_id if ModularArmor.Rabbit.SETS.has(set_id) else ""
         var ivr := set_id == ModularArmor.IVR
         var sui := set_id == ModularArmor.SUI
@@ -1662,12 +1696,13 @@ func _cache_bind_foot_geometry() -> void:
         var ast := set_id == ModularArmor.AST
         var s13 := set_id == ModularArmor.S13
         var heavy := set_id == ModularArmor.R07
-        if previous_heavy != heavy or previous_s13 != s13 or previous_rabbit != rabbit or previous_ivr != ivr or previous_sui != sui or previous_round != round_set or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
+        if previous_heavy != heavy or previous_s13 != s13 or previous_scrap != scrap or previous_rabbit != rabbit or previous_ivr != ivr or previous_sui != sui or previous_round != round_set or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
             rig.call("apply_armor_bind", "legs", fitted, set_id)
             previous_s04 = s04
             previous_neon = neon
             previous_tin = tin
             previous_krg = krg
+            previous_scrap = scrap
             previous_rabbit = rabbit
             previous_ivr = ivr
             previous_sui = sui
@@ -2525,6 +2560,14 @@ func _finish_modular_family(set_id: String) -> void:
                     nozzle.add_child(fx)
                     krg_fx.append(fx)
                 back_thruster_effects[ModularArmor.KRG] = krg_fx
+        ModularArmor.GAI:
+            _install_scrap_exhaust(ModularArmor.GAI, [Vector3(-0.237, 0.1, 0.05), Vector3(0.237, 0.1, 0.05)])
+        ModularArmor.KAM:
+            _install_scrap_exhaust(ModularArmor.KAM, [Vector3(-0.5, 0.734, -0.063)])
+        ModularArmor.BEN:
+            _install_scrap_exhaust(ModularArmor.BEN, [Vector3(-0.367, 0.493, -0.024), Vector3(-0.27, 0.4, -0.05)])
+        ModularArmor.MAK:
+            _install_scrap_exhaust(ModularArmor.MAK, [Vector3(0.429, 0.015, 0.167)])
         ModularArmor.AST:
             if ast_pack.setup(rig, self, available.get(ModularArmor.AST, {}).get("booster", [])):
                 var ast_fx: Array = []
@@ -2584,6 +2627,10 @@ func _install_modular_armor() -> void:
     _finish_modular_family(ModularArmor.SUI)
     _finish_modular_family(ModularArmor.KRG)
     _finish_modular_family(ModularArmor.AST)
+    _finish_modular_family(ModularArmor.GAI)
+    _finish_modular_family(ModularArmor.KAM)
+    _finish_modular_family(ModularArmor.BEN)
+    _finish_modular_family(ModularArmor.MAK)
     _finish_modular_family(ModularArmor.S13)
     # The shipped movie keeps its dedicated B07 material and animated effects.
     var d02_rear: Node3D = null
@@ -2620,6 +2667,24 @@ func _install_modular_armor() -> void:
 
 
 # The twin rear housings carry the same boost effect and timing as A.
+# 廃材機の噴き出し口。左右が同じ形ではないので、口の位置を1つずつ渡す。
+func _install_scrap_exhaust(set_id: String, points: Array) -> void:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + set_id) as Node3D
+    if rear == null:
+        return
+    var emitters: Array = []
+    for point: Vector3 in points:
+        var nozzle := Node3D.new()
+        nozzle.name = "%s_Nozzle_%d" % [set_id, emitters.size()]
+        nozzle.position = point
+        rear.add_child(nozzle)
+        var fx: Node3D = BACK_THRUSTER_FX.new()
+        fx.name = "ExhaustFX"
+        nozzle.add_child(fx)
+        emitters.append(fx)
+    back_thruster_effects[set_id] = emitters
+
+
 func _install_modular_exhaust(set_id: String, offset: Vector3) -> void:
     var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + set_id) as Node3D
     if rear == null:

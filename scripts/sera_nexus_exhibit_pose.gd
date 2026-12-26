@@ -173,6 +173,26 @@ const LEGS := {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "GAI": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "KAM": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "BEN": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "BAN": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "MAK": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "KRG": {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,
