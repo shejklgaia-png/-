@@ -30,6 +30,8 @@ const R5_ACCELERATION_MPS2: float = 1.15
 const R5_TURN_DEG_PER_SEC: float = 30.0
 const R5_WALK_TURN_DEG_PER_SEC: float = 25.0
 const R5_REST_TURN_DEG_PER_SEC: float = 21.0
+# While the hull is still being heaved up the feet can only shuffle round.
+const R5_RISE_TURN_DEG_PER_SEC: float = 18.0
 var use_r5_motion_pace: bool = false
 var yaw_speed_radians: float = 0.0
 var current_speed: float = 0.0

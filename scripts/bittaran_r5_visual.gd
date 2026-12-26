@@ -6,7 +6,7 @@ extends Node3D
 # Committed native scene generated from the approved GLB. The editor's
 # local import cache is not distributed by GitSync and isn't a runtime prerequisite.
 const SCENE: PackedScene = preload("res://models/bosses/bittaran_r5_runtime.scn")
-const SOURCE_SHA256 := "8a621352eb2235f3ce4874df3b25ffcc079fc57cc7a88d88bb7ac99fe6fecea3"
+const SOURCE_SHA256 := "3a4e293e2b30c5def0750e57456308bd844941126b418ccdc6f7a2a4d5f5f8a7"
 # The trial changes the render mesh, not gameplay. Grounding and strike
 # AABBs use the original R5 samples in the same animated joint spaces.
 const STRIKE_REFERENCE := preload("res://models/bosses/bittaran_r5_strike_reference.res")
@@ -14,12 +14,23 @@ const LEG_SUFFIX := {"fl":"Front_L", "fr":"Front_R", "rl":"Rear_L", "rr":"Rear_R
 const REPEATING := ["Idle", "Approach", "Turn", "Turn_R"]
 const COVER_CLIP := "R5_CoverPreview"
 const EYE_CLIP := "R2_EyeSweep"
+# SERA is a capsule 2 m tall: axis 0.29..1.71 m, radius 0.29 m.
+const PLAYER_LOW := 0.29
+const PLAYER_HIGH := 1.71
+const PLAYER_RADIUS := 0.29
+# Steel around the two lower links, and the sole block, in model metres.
+const LINK_RADIUS := {"shin_": 0.27, "hock_": 0.23}
+const SOLE_LOW := Vector3(-0.51, -0.32, -0.52)
+const SOLE_HIGH := Vector3(0.51, -0.085, 0.52)
 var _model: Node3D
 var _player: AnimationPlayer
 var _markers: Dictionary = {}
 var _rest: Dictionary = {}
 var _points: Dictionary = {}
 var _surface_owner: Dictionary = {}
+# Eye, muzzle and marker lamps: [mesh, surface, authored material, own copy].
+var _lamps: Array = []
+var _power := 1.0
 var _bounds_at: Dictionary = {}
 var _bounds: Dictionary = {}
 var _body: Node3D
@@ -34,6 +45,9 @@ var _clip := ""
 var _triangles := 0
 var _ready_for_pose := false
 var load_stage: String = "SCENE"
+## Cannon attitude of the current clip, in hull space. The motor uses it
+## whenever it is not aiming: level on the move, hanging when the hull is down.
+var gun_pose := Transform3D.IDENTITY
 
 func _ready() -> void:
     setup()
@@ -136,6 +150,31 @@ func _bind(label: String) -> bool:
 func marker(label: String) -> Node3D:
     return _markers.get(label) as Node3D
 
+func rest_rotation(label: String) -> Quaternion:
+    var joint := marker(label)
+    return (_rest[joint] as Transform3D).basis.get_rotation_quaternion() if _rest.has(joint) else Quaternion.IDENTITY
+
+## Does the lower leg of this corner touch a person standing here? Links are
+## measured as the round bars they are, the sole as its own turned block.
+func touches(code: String, standing: Vector3, sole_only: bool = false) -> bool:
+    if not _ready_for_pose or not is_inside_tree():
+        return false
+    var low := standing + Vector3.UP * PLAYER_LOW
+    var high := standing + Vector3.UP * PLAYER_HIGH
+    var tall: float = _body.global_basis.get_scale().y
+    if not sole_only:
+        for link in [["shin_", "hock_"], ["hock_", "foot_"]]:
+            var near := Geometry3D.get_closest_points_between_segments(
+                marker(link[0] + code).global_position, marker(link[1] + code).global_position, low, high)
+            if near[0].distance_to(near[1]) <= PLAYER_RADIUS + float(LINK_RADIUS[link[0]]) * tall:
+                return true
+    var back := marker("foot_" + code).global_transform.affine_inverse()
+    for i in 9:
+        var p := back * low.lerp(high, i / 8.0)
+        if p.distance_to(p.clamp(SOLE_LOW, SOLE_HIGH)) * tall <= PLAYER_RADIUS:
+            return true
+    return false
+
 func clip_length(clip: String) -> float:
     if not _ready_for_pose or not _player.has_animation(clip):
         return 0.0
@@ -152,14 +191,14 @@ func _clear_pose_bias() -> void:
 func show_pose(clip: String, time_sec: float) -> bool:
     if not _ready_for_pose or not is_finite(time_sec):
         return false
-    var stationary := clip == "Idle" or clip == "Wait"
+    var stationary := clip == "Wait"
     if not stationary and not _player.has_animation(clip):
         return false
     _clear_pose_bias()
     if clip != _clip:
-        # Some importers discard constant tracks. The source Wait and Idle
-        # are literal bind poses. Clear stale channels on any clip switch;
-        # leave externally owned head and decorative cover layers untouched.
+        # Some importers discard constant tracks. The source Wait is the
+        # literal bind pose. Clear stale channels on any clip switch;
+        # leave the decorative cover layer untouched.
         if _clip == EYE_CLIP:
             marker("eye").transform = _rest[marker("eye")]
         if _clip == COVER_CLIP:
@@ -176,7 +215,8 @@ func show_pose(clip: String, time_sec: float) -> bool:
         _clip = clip
     # Restore bind locals before an absolute sample. Any unkeyed support
     # bone must not inherit the previous world-plant correction.
-    _body.transform = _rest[_body]
+    for label in ["body", "head", "dorsal"]:
+        marker(label).transform = _rest[marker(label)]
     for code in LEG_SUFFIX:
         for tag in ["hip_", "shin_", "hock_", "foot_"]:
             var joint := marker(str(tag) + str(code))
@@ -245,6 +285,37 @@ func render_world_box(label: String) -> AABB:
     _bounds[joint] = box
     _bounds_at[joint] = pose
     return box
+
+## 1 = running, 0 = the eye and every lamp are out. Only the defeat uses it.
+func set_power(power: float) -> void:
+    power = clampf(power, 0.0, 1.0)
+    if is_equal_approx(power, _power):
+        return
+    _power = power
+    if _lamps.is_empty():
+        _find_lamps(_model)
+    for lamp in _lamps:
+        var part := lamp[0] as MeshInstance3D
+        var lit := lamp[2] as StandardMaterial3D
+        if power >= 1.0:
+            part.set_surface_override_material(lamp[1], null)
+            continue
+        var own := lamp[3] as StandardMaterial3D
+        own.albedo_color = Color(0.13, 0.14, 0.16).lerp(lit.albedo_color, power)
+        own.emission_energy_multiplier = lit.emission_energy_multiplier * power
+        part.set_surface_override_material(lamp[1], own)
+
+
+func _find_lamps(node: Node) -> void:
+    var part := node as MeshInstance3D
+    if part != null and part.mesh != null:
+        for surface in range(part.mesh.get_surface_count()):
+            var lit := part.get_active_material(surface) as StandardMaterial3D
+            if lit != null and lit.emission_enabled:
+                _lamps.append([part, surface, lit, lit.duplicate()])
+    for child in node.get_children():
+        _find_lamps(child)
+
 
 func import_summary() -> Dictionary:
     if not _ready_for_pose:

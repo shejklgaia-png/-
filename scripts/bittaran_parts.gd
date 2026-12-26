@@ -63,6 +63,9 @@ var lock_front_mid_local: Vector3 = Vector3.ZERO
 var lock_rear_mid_local: Vector3 = Vector3.ZERO
 var lock_halfway_initialized: bool = false
 var combat_shapes: Dictionary = {}
+## The leg that is off the floor for a blow. It strikes; it does not shove the
+## player out of its own way while it is still being raised or laid across.
+var passing_leg: String = ""
 ## Each authored HEAD mesh has its own convex physical shape. The old
 ## single, oversized world-axis-aligned head solid is not used.
 var head_mesh_solids: Array[Dictionary] = []
@@ -934,6 +937,9 @@ func sync_bittaran_parts() -> void:
         var physical: CollisionShape3D = combat_shapes[id]
         var box_solid: BoxShape3D = physical.shape
         box_solid.size = bounds.size
+        var passes: bool = id == passing_leg and not passing_leg.is_empty()
+        if physical.disabled != passes:
+            physical.set_deferred("disabled", passes)
         # Nodes live under a 2x parent; the global basis cancels that scale
         # to preserve a true world-space AABB instead of scaling twice.
         physical.set_deferred("global_transform",

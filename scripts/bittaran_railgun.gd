@@ -129,6 +129,8 @@ var aim_yaw: float = 0.0
 var tracked_world_yaw: float = 0.0
 var tracking_world_initialized: bool = false
 var idle_pose_blend: float = 1.0
+var release_pose: Quaternion = Quaternion.IDENTITY
+var release_age: float = -1.0
 # Only a roll about the CURRENT firing direction may be unwound. Never
 # blend the pre-charge Body pitch/yaw on top of tracked motor angles.
 var charge_entry_pose_offset: Quaternion = Quaternion.IDENTITY
@@ -541,10 +543,32 @@ func _level_mount() -> void:
     global_basis = Basis(pose.normalized()).scaled(scale_world)
 
 
+## Power is cut while the gun was aiming: it swings down into its cradle
+## instead of jumping there.
+func _release_motor(pointed: Quaternion, held: bool, step: float) -> void:
+    if held:
+        release_pose = pointed
+        release_age = 0.0
+    if release_age < 0.0:
+        return
+    release_age += step
+    var q: float = clampf(release_age / 0.55, 0.0, 1.0)
+    var park: Quaternion = _park_pose().get_rotation_quaternion()
+    global_basis = Basis(release_pose.slerp(park, q * q * (3.0 - 2.0 * q))).scaled(mount_body.global_basis.get_scale())
+    if q >= 1.0:
+        release_age = -1.0
+    _update_r5_presentation()
+
+
 func _park_pose() -> Basis:
     var base: Basis = mount_body.global_basis.orthonormalized()
-    # Legacy beam VFX faces local -Z; the R5 authored mesh faces local +Z.
-    return base * Basis(Vector3.UP, PI) if visual_socket != null else base
+    if visual_socket == null:
+        return base
+    # At rest the cannon plays the clip: nearly level while the hull heaves
+    # below it, hanging in its cradle once the hull is down. The beam faces
+    # local -Z; the R5 authored mesh faces local +Z.
+    base *= (visual_r5.get("gun_pose") as Transform3D).basis.orthonormalized()
+    return base * Basis(Vector3.UP, PI)
 
 
 func _update_r5_presentation() -> void:
@@ -787,7 +811,11 @@ func advance(delta: float, player_world: Vector3, active: bool,
         boost_speed_mps: float = BOOST_REFERENCE_SPEED_MPS,
         run_speed_mps: float = RUN_REFERENCE_SPEED_MPS) -> bool:
     if not ready_to_fire or not active:
+        var pointed: Quaternion = elevation.global_basis.orthonormalized().get_rotation_quaternion() if elevation != null else Quaternion.IDENTITY
+        var held: bool = last_phase != Phase.WAIT or idle_pose_blend < 1.0
         reset()
+        if visual_socket != null and elevation != null:
+            _release_motor(pointed, held, maxf(delta, 0.0))
         return false
     # After the boss pose/IK tick, use the CURRENT mount for both pursuit
     # and ray-gap calculations, not the previous physics-frame position.

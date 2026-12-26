@@ -68,6 +68,10 @@ const KICK_RECOVERY_SECONDS: float = 0.60
 # This short handoff only bridges the displayed Wait/Idle contact pose.
 const SWEEP_RECOVERY_SECONDS: float = 0.25
 const BETWEEN_ATTACKS_SECONDS: float = 1.35
+# Measured on the authored clips at boss scale: thrust sole, and swept leg.
+# Both are metres from the hull to SERA, not from the resting foot.
+const R5_KICK_RANGE_METERS: float = 7.4
+const R5_SWEEP_RANGE_METERS: float = 7.1
 # v451: body-relative source clip reach sectors. Use the player's
 # horizontal distance and bearing, not a generic 9m square hitbox.
 # The STOMP is a close, all-side toe slam, KICK is a frontal thrust;
@@ -318,9 +322,10 @@ static func _leg_can_reach(attack_kind: String, id: String,
         atan2(to_player.x, to_player.y) - boss_yaw, -PI, PI)))
     if r5:
         if attack_kind == "kick":
-            return id.begins_with("leg_f") and distance <= 5.0 and angle_degrees <= 30.0
+            return id.begins_with("leg_f") and _r5_kick_covers(id, player_position, foot_position, boss_yaw)
         if attack_kind == "sweep":
-            return distance > STOMP_RANGE_METERS and angle_degrees <= 100.0
+            return distance > STOMP_RANGE_METERS and angle_degrees <= 100.0 and (
+                _r5_sweep_covers(id, player_position, foot_position, boss_yaw))
     if attack_kind == "kick":
         return id.begins_with("leg_f") and (
             distance >= KICK_MIN_RANGE_METERS and
@@ -336,6 +341,36 @@ static func _leg_can_reach(attack_kind: String, id: String,
             distance <= SWEEP_RANGE_METERS and
             angle_degrees <= limit)
     return false
+
+
+## Bearing (degrees, positive towards the leg's own side) and distance of SERA
+## seen from the hull, which is found from the sole and the stance.
+static func _r5_from_hull(id: String, player_position: Vector3,
+        foot_position: Vector3, boss_yaw: float) -> Vector2:
+    var side: float = 1.0 if id.ends_with("r") else -1.0
+    var stance := Vector3(3.48 * side, 0.0, 3.04 if id.begins_with("leg_f") else -3.00)
+    var hull: Vector3 = foot_position - Basis(Vector3.UP, boss_yaw) * stance
+    var flat := Basis(Vector3.UP, -boss_yaw) * (player_position - hull)
+    return Vector2(rad_to_deg(atan2(flat.x * side, flat.z)), Vector2(flat.x, flat.z).length())
+
+
+## No blow is started at someone the steel cannot reach. The thrust goes ahead
+## and to its own side; the laid-out leg covers everything between the two ends
+## of its stroke.
+static func _r5_kick_covers(id: String, player_position: Vector3,
+        foot_position: Vector3, boss_yaw: float) -> bool:
+    var seen: Vector2 = _r5_from_hull(id, player_position, foot_position, boss_yaw)
+    return seen.y <= R5_KICK_RANGE_METERS and seen.x >= 0.0 and seen.x <= 36.0
+
+
+static func _r5_sweep_covers(id: String, player_position: Vector3,
+        foot_position: Vector3, boss_yaw: float) -> bool:
+    var seen: Vector2 = _r5_from_hull(id, player_position, foot_position, boss_yaw)
+    if seen.y > R5_SWEEP_RANGE_METERS:
+        return false
+    if id.begins_with("leg_f"):
+        return seen.x >= -24.0 and seen.x <= 104.0
+    return seen.x >= 72.0 or seen.x <= -160.0
 
 
 func _choose_leg(player_position: Vector3, feet: Dictionary,
@@ -684,8 +719,7 @@ func _advance_original_only(delta: float, player_position: Vector3,
         frame["tracking"] = pose["track"]
         frame["hit_window"] = pose["hit"]
         frame["sweep_fx_window"] = bool(pose["sweep_fx"])
-        frame["r5_release_fx"] = phase == "strike" and kind == "kick" and (
-            float(pose["t"]) >= float(r5["lock"]) and float(pose["t"]) <= 0.865)
+        frame["r5_release_fx"] = phase == "strike" and bool(pose["kick_fx"])
         # The old rig is kept only as the existing down/AI support proxy.
         # Its clip follows the new phase without driving R5 mesh damage.
         if phase == "strike":

@@ -8,6 +8,7 @@ const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
 const BittaranR5Pose = preload("res://scripts/bittaran_r5_pose_controller.gd")
+const BittaranR5Timing = preload("res://scripts/bittaran_r5_timing.gd")
 const BittaranAI = preload("res://scripts/bittaran_ai.gd")
 const BittaranFootIK = preload("res://scripts/bittaran_foot_ik.gd")
 const BittaranParts = preload("res://scripts/bittaran_parts.gd")
@@ -35,7 +36,7 @@ const LASER_DAMAGE_MULTIPLIER: float = BALANCE.RAILGUN_DAMAGE_MULTIPLIER
 const BOSS_WORLD_SCALE: float = 2.0
 # Boss-only opening range: training's -8m start stays unchanged.
 const BOSS_START_DISTANCE_METERS: float = 12.0
-# Live 3D stomp follows the rendered toe; front width expands only.
+# Only for the fallback rig. The R5 sole hurts exactly where its steel is.
 const STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.50
 const FRONT_STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.80
 const STOMP_FOLLOW_MIN_HEIGHT_METERS: float = 0.18
@@ -48,7 +49,9 @@ const BLOCKBENCH_SOURCE_REPLAY_ONLY: bool = false
 # locomotion IK and the three non-striking support limbs during attacks.
 # The original 4k-line legacy torso/chest compensation is not reenabled.
 const BLOCKBENCH_GAIT_SUPPORT_IK: bool = true
-const BOSS_DEATH_RESPAWN_SECONDS: float = 3.0
+# The machine is given the time to go down: 5.4 s of collapse, then a pause.
+const BOSS_DEATH_RESPAWN_SECONDS: float = 6.8
+const BOSS_DEATH_SHOWN_SECONDS: float = 5.0
 # During attacks only the articulated chest can follow the player.
 # The boss root, gait and planted support-foot positions stay fixed.
 const ATTACK_CHEST_TURN_DEGREES_PER_SECOND: float = 100.0
@@ -233,6 +236,11 @@ var footfall_prev_stepping: Array[bool] = [false, false, false, false]
 var last_attack_contact: Vector3 = Vector3.ZERO
 var attack_contact_initialized: bool = false
 var last_r5_fx_time: float = -1.0
+# Real seconds on the authored fall and on the authored end; -1 = not playing.
+var r5_down_clock: float = -1.0
+# Another leg was broken while the hull was already down.
+var r5_leg_gave_way: bool = false
+var r5_defeat_clock: float = -1.0
 
 func _ready() -> void:
     # Set before main._ready constructs player, boss and turret ViewEdges.
@@ -1060,8 +1068,28 @@ func _play_bittaran_thud(point: Vector3, pitch: float,
     bittaran_thud_audio.play()
 
 
+## A sole meets the floor: the sound, the grit and the jolt belong to that
+## moment and that spot, whether it was a step or the end of a blow.
+func _land_bittaran_foot(leg_id: String, weight: float) -> void:
+    var contact: Vector3 = _bittaran_ground_fx_contact(leg_id)
+    _play_bittaran_sound("footstep")
+    var near: float = _footfall_shake_factor(contact)
+    if near > 0.0:
+        _add_impact_shake(0.20 * near * weight, 10.5)
+    var bounds: AABB = _bittaran_attack_foot_bounds(leg_id)
+    if bittaran_dirt_fx != null and bounds.has_volume():
+        var wide := Vector2(clampf(bounds.size.x * 0.30, 0.10, 0.27),
+            clampf(bounds.size.z * 0.30, 0.10, 0.27)) * lerpf(0.7, 1.0, weight)
+        bittaran_dirt_fx.call("emit_footstep", contact, wide)
+
+
 func _tick_bittaran_footfalls() -> void:
     if bittaran_foot_ik == null or camera == null:
+        return
+    if bittaran_visual_r5 != null:
+        for landed in bittaran_r5_pose.touchdowns:
+            _land_bittaran_foot("leg_" + str(landed["code"]), float(landed["weight"]))
+        bittaran_r5_pose.touchdowns.clear()
         return
     var legs: Array = bittaran_foot_ik.get("legs")
     if legs.size() != 4:
@@ -1103,7 +1131,7 @@ func _bittaran_stomp_follow_box(leg_id: String) -> AABB:
     var foot_box: AABB = _bittaran_attack_foot_bounds(leg_id)
     if not foot_box.has_volume():
         return AABB()
-    var width_multiplier: float = (
+    var width_multiplier: float = 1.0 if bittaran_visual_r5 != null else (
         FRONT_STOMP_FOLLOW_WIDTH_MULTIPLIER
         if leg_id.begins_with("leg_f")
         else STOMP_FOLLOW_WIDTH_MULTIPLIER)
@@ -1127,7 +1155,12 @@ func _bittaran_stomp_follow_hit(box: AABB) -> void:
             or player_hp <= 0.0 or training_ko_remaining > 0.0
             or bool(bittaran_attacks.get("hit_consumed"))):
         return
-    if not _bittaran_player_overlap(box):
+    if bittaran_visual_r5 != null:
+        # The sole itself, turned as it is seen, against a person 2 m tall.
+        if not bool(bittaran_visual_r5.call("touches", stomp_follow_leg.right(2),
+                player.global_position, true)):
+            return
+    elif not _bittaran_player_overlap(box):
         return
     # One hit per attack, ONLY after the foot has passed its real apex.
     # The preceding frame is merged with this one to avoid tunneling
@@ -1288,6 +1321,14 @@ func _tick_bittaran_body_fall_fx() -> void:
         return
     if not bool(bittaran_foot_ik.call("consume_body_fall_impact")):
         return
+    if bittaran_visual_r5 == null:
+        _land_bittaran_hull(1.0)
+
+
+## The hull meets the floor, on the frame it is seen to.
+func _land_bittaran_hull(weight: float) -> void:
+    if bittaran_dirt_fx == null or target_parts == null:
+        return
     var body: AABB = target_parts.call("get_body_hit_aabb")
     if not body.has_volume():
         push_warning("Bittaran: fall-impact BODY bounds are unavailable")
@@ -1299,13 +1340,61 @@ func _tick_bittaran_body_fall_fx() -> void:
     var half_extents := Vector2(
         maxf(body.size.x * 0.70, 0.80),
         maxf(body.size.z * 0.70, 0.80))
-    bittaran_dirt_fx.call("emit_body_fall", contact, half_extents)
+    bittaran_dirt_fx.call("emit_body_fall", contact, half_extents * lerpf(0.55, 1.0, weight))
     # One physical event owns dust, vertical-only camera impulse and SE.
     # The fall impulse is ~2x the previous collapse's vertical amplitude;
     # it decays smoothly and has no added lateral camera movement.
-    fall_vertical_shake_strength = maxf(fall_vertical_shake_strength, 2.1)
+    fall_vertical_shake_strength = maxf(fall_vertical_shake_strength, 2.1 * weight)
     impact_shake_time = 0.0
-    _play_bittaran_sound("collapse")
+    if weight >= 0.8:
+        _play_bittaran_sound("collapse")
+    else:
+        _play_bittaran_thud(contact, 0.8, -5.0)
+
+
+## Which fall is playing, and how far: real seconds on the authored clip. The
+## hull lies until the combat clock lets it up, and the rise follows that clock.
+func _bittaran_fall_state(delta: float) -> Array:
+    var step: float = maxf(delta, 0.0)
+    if r5_defeat_clock >= 0.0:
+        var from: float = r5_defeat_clock
+        r5_defeat_clock += step
+        _pass_hull_impacts(from, r5_defeat_clock, BittaranR5Timing.DEFEAT_IMPACTS)
+        return [BittaranR5Timing.DEFEAT, r5_defeat_clock]
+    if bittaran_foot_ik == null or not bool(bittaran_foot_ik.call("break_reaction_active")):
+        r5_down_clock = -1.0
+        r5_leg_gave_way = false
+        return ["", 0.0]
+    var lying: float = float(bittaran_foot_ik.get("break_elapsed"))
+    var gather_at: float = float(bittaran_foot_ik.get("break_recover_start"))
+    var end: float = float(bittaran_foot_ik.get("break_duration"))
+    var gather: float = BittaranFootIK.DOWN_REPLANT_SECONDS
+    var hold: float = BittaranR5Timing.DOWN_HOLD
+    if r5_down_clock < 0.0:
+        r5_down_clock = 0.0
+    elif lying >= gather_at:
+        var rise: float = clampf((lying - gather_at - gather)
+            / maxf(end - gather_at - gather, 0.001), 0.0, 1.0)
+        r5_down_clock = hold + minf(lying - gather_at, gather) + (
+            BittaranR5Timing.DOWN_END - hold - gather) * rise
+    else:
+        if r5_leg_gave_way and r5_down_clock > 1.2:
+            # Another leg gives way: the half-raised hull is dropped again.
+            r5_down_clock = BittaranR5Timing.DOWN_AGAIN
+        var before: float = r5_down_clock
+        if r5_down_clock > 3.4 and lying >= 0.0:
+            # However long it lies, it starts gathering its legs from the hold.
+            step *= clampf((hold - r5_down_clock) / maxf(gather_at - lying, 0.02), 0.0, 2.0)
+        r5_down_clock = minf(r5_down_clock + step, hold)
+        _pass_hull_impacts(before, r5_down_clock, BittaranR5Timing.DOWN_IMPACTS)
+    r5_leg_gave_way = false
+    return [str(bittaran_foot_ik.get("authored_down_clip")), r5_down_clock]
+
+
+func _pass_hull_impacts(before: float, now: float, marks: Array) -> void:
+    for mark in marks:
+        if before < float(mark[0]) and now >= float(mark[0]):
+            _land_bittaran_hull(float(mark[1]))
 
 
 func _bittaran_player_overlap(box: AABB) -> bool:
@@ -1354,12 +1443,10 @@ func _check_bittaran_attack_hit() -> void:
     var struck: bool = false
     var boxes: Array = target_parts.call("get_leg_attack_mesh_boxes", leg_id)
     if bittaran_visual_r5 != null:
+        # Shin, hock and sole as the solid bars they are, not their boxes.
         boxes = []
-        for tag in ["shin_", "hock_", "foot_"]:
-            var world: AABB = bittaran_visual_r5.call(
-                "render_world_box", tag + leg_id.right(2))
-            if world.has_volume():
-                boxes.append(world)
+        struck = bool(bittaran_visual_r5.call("touches", leg_id.right(2),
+            player.global_position))
     for raw in boxes:
         var box: AABB = raw
         if box.has_volume() and _bittaran_player_overlap(box.grow(0.08)):
@@ -1944,8 +2031,8 @@ func _aim_bittaran_head(delta: float) -> void:
 func _push_player_out_of_downed_body(delta: float) -> void:
     if player == null or target_parts == null or bittaran_foot_ik == null:
         return
-    if target_hp <= 0 or not bool(bittaran_foot_ik.call(
-            "break_reaction_active")):
+    if r5_defeat_clock < 1.9 and (target_hp <= 0 or not bool(bittaran_foot_ik.call(
+            "break_reaction_active"))):
         boss_downed_escaping = false
         return
     var body: AABB = target_parts.call("get_body_hit_aabb")
@@ -2141,12 +2228,14 @@ func _advance_target_motion(delta: float) -> void:
             var desired_yaw: float = atan2(toward.x, toward.z)
             var yaw_error: float = wrapf(
                 desired_yaw - target.rotation.y, -PI, PI)
-            var turn_rate: float = (BittaranAI.R5_TURN_DEG_PER_SEC if bittaran_visual_r5 != null
+            var turn_rate: float = (BittaranAI.R5_RISE_TURN_DEG_PER_SEC if bittaran_visual_r5 != null
                 else BittaranAI.STATIONARY_TURN_DEG_PER_SEC)
             var yaw_limit: float = deg_to_rad(turn_rate) * maxf(delta, 0.0)
             var upright_yaw: float = target.rotation.y + clampf(
                 yaw_error, -yaw_limit, yaw_limit)
-            if str(result["motion"]) == "Approach":
+            if bittaran_visual_r5 != null:
+                result["position"] = target.position
+            elif str(result["motion"]) == "Approach":
                 var step: Vector3 = (result["position"] as Vector3) - target.position
                 var distance: float = Vector2(step.x, step.z).length()
                 result["position"] = target.position + Vector3(
@@ -2349,8 +2438,8 @@ func _target_fully_in_frame() -> bool:
 func _physics_process(delta: float) -> void:
     if _mission_entry_pending:
         return
-    if SeraSave.validation_mode and target_hp <= 0:
-        _tick_target_respawn(delta)
+    if SeraSave.validation_mode and target_hp <= 0 and (
+            _validation_result != null or _returning_to_nexus):
         return
     # Provide the policy *before* base AUTO/MANUAL selection, then refresh
     # after IK finishes its fall/recovery tick. Do not allow a one-frame leak.
@@ -2508,7 +2597,23 @@ func _bittaran_striking_foot_grounded(leg_id: String) -> bool:
     return (bounds.position.y <= 0.06 and bounds.end.y >= -0.02)
 
 
+## The striking leg between leaving the floor and standing on it again.
+func _bittaran_passing_leg() -> String:
+    var pose: Dictionary = bittaran_attack_frame.get("r5", {})
+    if pose.is_empty() or str(bittaran_attack_frame.get("phase", "")) == "hold":
+        return ""
+    var t: float = float(pose["t"])
+    return str(bittaran_attack_frame.get("id", "")) if (
+        t >= float(pose["lift"]) - 0.03 and t < float(pose["home"])) else ""
+
+
 func _finalize_target_pose(delta: float) -> void:
+    # A walking machine does not hover: the training cube's vertical bob is
+    # taken out before any sole is put on the floor.
+    if bittaran_visual_r5 != null and target != null:
+        target.position.y = TARGET_BASE_HEIGHT
+        if target_collider != null:
+            target_collider.position.y = 0.0
     # v434 is a strict staging phase. Source animation runs on the 14-joint
     # hierarchy without ANY subsequent IK/head/body/contact correction.
     # Physics collision and lock-part synchronization remain enabled.
@@ -2608,27 +2713,16 @@ func _finalize_target_pose(delta: float) -> void:
             bittaran_foot_ik.call("advance_ik", delta, bittaran_motion)
         _aim_bittaran_head(delta)
     if bittaran_visual_r5 != null:
-        var down_clip := ""
-        var down_time := 0.0
-        if bittaran_foot_ik != null and bool(bittaran_foot_ik.call("break_reaction_active")):
-            down_clip = str(bittaran_foot_ik.get("authored_down_clip"))
-            var down_length: float = bittaran_visual_r5.call("clip_length", down_clip)
-            if down_length > 0.0:
-                var rise: float = bittaran_foot_ik.call("standup_pose_fraction")
-                down_time = minf(float(bittaran_foot_ik.call("authored_down_motion_time")),
-                    down_length * 0.70)
-                if rise > 0.0:
-                    down_time = lerpf(down_length * 0.70, down_length, rise)
-            else:
-                down_clip = ""
+        var fall: Array = _bittaran_fall_state(delta)
         var look_at_player: Vector3 = (
             player.global_position + Vector3.UP * 1.25 if player != null
             else target.global_position + target.global_basis.z.normalized() * 4.0)
         bittaran_r5_pose.update(bittaran_visual_r5, target, bittaran_attack_frame,
-            bittaran_motion, down_clip, down_time, look_at_player, delta)
+            bittaran_motion, str(fall[0]), float(fall[1]), look_at_player, delta)
     # No mesh is individually moved in either branch. v433's intact
     # parent-child hierarchy is kept unchanged.
     if target_parts != null:
+        target_parts.set("passing_leg", _bittaran_passing_leg())
         target_parts.call("sync_bittaran_parts")
     _tick_bittaran_body_fall_fx()
     _push_player_out_of_downed_body(delta)
@@ -2820,6 +2914,7 @@ func _handle_bittaran_leg_break(hit_id: String, result: Dictionary,
         var head_world: Vector3 = target_parts.call("get_part_aim_world", "head")
         bittaran_foot_ik.call("start_leg_break_slide", hit_id, head_world.y,
             int(result.get("broken_legs", 0)) >= 4)
+        r5_leg_gave_way = already_recoiling
         if not already_recoiling and bool(
                 bittaran_foot_ik.call("break_reaction_active")):
             _play_bittaran_sound("punch")
@@ -2852,7 +2947,7 @@ func _tick_target_respawn(delta: float) -> void:
     if SeraSave.validation_mode and target_hp <= 0:
         if not _returning_to_nexus and _validation_result == null:
             target_respawn_remaining = maxf(0.0,target_respawn_remaining-delta)
-            if target_respawn_remaining <= BOSS_DEATH_RESPAWN_SECONDS - 0.8:
+            if target_respawn_remaining <= BOSS_DEATH_RESPAWN_SECONDS - BOSS_DEATH_SHOWN_SECONDS:
                 _show_validation_result()
         return
     # Shared countdown resets BODY and all parts together after combo finishes.
@@ -2869,6 +2964,8 @@ func _reset_target_after_respawn() -> void:
     if target_floor_mark != null:
         target_floor_mark.position.z = -BOSS_START_DISTANCE_METERS
     boss_death_elapsed = -1.0
+    r5_defeat_clock = -1.0
+    r5_down_clock = -1.0
     boss_head_yaw = 0.0
     if bittaran_rig != null:
         bittaran_rig.call("clear_stomp_down_windup")
@@ -2940,8 +3037,14 @@ func _process(delta: float) -> void:
             fps_label.text = "FPS %d" % Engine.get_frames_per_second()
     if boss_death_elapsed >= 0.0 and target_parts != null:
         boss_death_elapsed += maxf(0.0, delta)
+        # The armour goes cold as the pressure leaves the legs, not at the blow.
         target_parts.call("set_death_visual",
-            clampf(boss_death_elapsed / 0.70, 0.0, 1.0))
+            clampf(boss_death_elapsed / 0.70, 0.0, 1.0) if r5_defeat_clock < 0.0
+            else smoothstep(1.9, 4.6, r5_defeat_clock))
+    if bittaran_visual_r5 != null:
+        # The eye wavers with the first sag, holds while it braces once more,
+        # is knocked out by the fall and fades with the last leg.
+        bittaran_visual_r5.call("set_power", BittaranR5Timing.lamp(r5_defeat_clock))
     if boss_name_label != null:
         boss_name_label.visible = target_hp > 0
     if victory_label != null:
@@ -3038,6 +3141,11 @@ func _finish_bittaran_defeat(active_at_hit: bool, broke_on_hit: bool) -> void:
     if active_at_hit and bittaran_rig != null and not broke_on_hit:
         bittaran_rig.call("cancel_authored_attack_for_down")
     target_respawn_remaining = BOSS_DEATH_RESPAWN_SECONDS
+    if bittaran_visual_r5 != null:
+        # Already lying: it does not get up again to die.
+        var lying: bool = r5_down_clock > 0.5 and r5_down_clock < BittaranR5Timing.DOWN_HOLD + 1.0
+        r5_defeat_clock = BittaranR5Timing.DEFEAT_LYING if lying else 0.0
+        r5_down_clock = -1.0
     _start_boss_death_fx()
 
 func _build_debug_defeat_button(layer: CanvasLayer) -> void:
