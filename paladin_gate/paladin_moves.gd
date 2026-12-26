@@ -104,7 +104,7 @@ func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
     world.add_child(_slash)
     _shots = Shots.new()
     _shots.name = "PaladinShots"
-    world.add_child(_shots)
+    _shots.join(actor.model)
     _rng.randomize()
 
 

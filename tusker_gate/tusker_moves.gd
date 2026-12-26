@@ -99,12 +99,7 @@ func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
     world.add_child(_slash)
     _shots = Shots.new()
     _shots.name = "TuskerShots"
-    # 枠線は機体の下にある物だけの前後を見て描かれる。光る玉も下に置き、奥の線が玉の上に出ないようにする
-    _shots.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-    actor.model.add_child(_shots)
-    for part in _shots.find_children("*", "GeometryInstance3D", true, false):
-        var mist: bool = part is MultiMeshInstance3D and ((part.multimesh.mesh as PrimitiveMesh).material as BaseMaterial3D).transparency != 0
-        part.set_meta(&"sera_skip_common_id_outline" if mist else &"sera_outline_occluder_only", true)
+    _shots.join(actor.model)
     _rng.randomize()
 
 

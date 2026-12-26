@@ -40,6 +40,15 @@ func _ready() -> void:
     add_child(_impact)
 
 
+## 枠線は機体の下にある物だけの前後を見て描かれる。光る玉も機体の下に置き、奥の線が玉の上に出ないようにする。
+func join(model: Node3D) -> void:
+    physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    model.add_child(self)
+    for part in find_children("*", "GeometryInstance3D", true, false):
+        var mist: bool = part is MultiMeshInstance3D and ((part.multimesh.mesh as PrimitiveMesh).material as BaseMaterial3D).transparency != 0
+        part.set_meta(&"sera_skip_common_id_outline" if mist else &"sera_outline_occluder_only", true)
+
+
 ## 半径1の光る玉。shell は裏の面だけを描き、芯を中に見せる。
 static func _ball(tint: Color, shell: bool) -> MeshInstance3D:
     var glow := StandardMaterial3D.new()
