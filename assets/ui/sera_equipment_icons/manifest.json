@@ -3108,21 +3108,21 @@
       "slot": "weapon_r",
       "rig_set": "KNE",
       "source_model": "models/modular/KNE_Blade.glb",
-      "source_sha256": "a1de11caa3624bd323d93eba900fdefaeac0e23a68c9bdc839c6d0c4edc2a8fe",
+      "source_sha256": "0d641bac018d8db25a6572df3b43dbceeffb14caba66985af16182f8d7ee85b7",
       "capture": "KNE sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR40.png",
           "size": 82,
-          "png_sha256": "a65f2146cbcec85af6a95f61eea29b8567a5e1899942c63c47de0e06d870ab64"
+          "png_sha256": "ad084a549778a8d05b280275434989b4a26b36affc31a17a503370cdacde3fe8"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR40.png",
           "size": 96,
-          "png_sha256": "5859e945a7166798a633693d483ed803d7ce420d3b15891897401fe54f2bc200"
+          "png_sha256": "f4334f998d93679538355aeb95720a6b9a160a251febb0ec8e04f8f336c3ccfb"
         }
       },
-      "png_sha256": "101461fcd414bde57ab7c53b06f2d73c17432676383cbcc69203d4fc7838ee58"
+      "png_sha256": "418c3c33ef8a7a190b8b48f8eaa505663a5b5646a7ae002626331c88e26a02c0"
     },
     "WR41": {
       "name": "鵬鋼",

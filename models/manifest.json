@@ -1365,9 +1365,9 @@
       "rig_set": "KNE",
       "source": "models/modular/KNE_Blade.glb",
       "runtime": "models/modular/KNE_Blade.glb",
-      "source_sha256": "a1de11caa3624bd323d93eba900fdefaeac0e23a68c9bdc839c6d0c4edc2a8fe",
-      "runtime_sha256": "a1de11caa3624bd323d93eba900fdefaeac0e23a68c9bdc839c6d0c4edc2a8fe",
-      "authored_glb_sha256": "a1de11caa3624bd323d93eba900fdefaeac0e23a68c9bdc839c6d0c4edc2a8fe",
+      "source_sha256": "0d641bac018d8db25a6572df3b43dbceeffb14caba66985af16182f8d7ee85b7",
+      "runtime_sha256": "0d641bac018d8db25a6572df3b43dbceeffb14caba66985af16182f8d7ee85b7",
+      "authored_glb_sha256": "0d641bac018d8db25a6572df3b43dbceeffb14caba66985af16182f8d7ee85b7",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "WR41": {
