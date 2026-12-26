@@ -148,7 +148,7 @@ func _make_caption() -> void:
 func _refresh_caption() -> void:
     if _caption != null and not _finished:
         var action := "よろけ" if _moves.phase == "hurt" else _moves.title()
-        _caption.text = "PALADIN   /   " + (action if not action.is_empty() else "パラディン")
+        _caption.text = "POPE SILVESTEIN   /   " + (action if not action.is_empty() else "教皇シルベスタイン")
 
 
 func _sample() -> void:
@@ -197,7 +197,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     var before := stagger_remaining
     var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
     if target_hp <= 0:
-        _finish_sortie("PALADIN   /   撃破", true)
+        _finish_sortie("POPE SILVESTEIN   /   撃破", true)
     elif stagger_remaining > 0.0 and before <= 0.0:
         _moves.interrupt()
     return result
@@ -206,7 +206,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 func _tick_target_respawn(_delta: float) -> void:
     # 1回の出撃で戦うのは1体だけ。
     if target_hp <= 0:
-        _finish_sortie("PALADIN   /   撃破", true)
+        _finish_sortie("POPE SILVESTEIN   /   撃破", true)
 
 
 func _begin_training_ko() -> void:

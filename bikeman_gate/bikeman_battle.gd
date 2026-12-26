@@ -117,7 +117,7 @@ func _make_caption() -> void:
     layer.layer = 30
     add_child(layer)
     var line := Label.new()
-    line.text = "BIKEMAN   /   バイクマン"
+    line.text = "BICYCLE STAR   /   バイシクルスター"
     line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     line.mouse_filter = Control.MOUSE_FILTER_IGNORE

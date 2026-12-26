@@ -25,7 +25,7 @@ const BLADE_BUST := [["Head", Vector3(0.0, -0.36, 0.66), Vector3(0.0, 0.33, 0.12
 
 const KINDS := {
     "halo": {
-        "name": "光輪の兎", "code": "HALO RABBIT", "model": "HALO_RABBIT", "clips": ["Attack_LeapPress", "Attack_HaloDash", "Attack_HaloThrow"],
+        "name": "ヘイローラビット", "code": "HALO RABBIT", "model": "HALO_RABBIT", "clips": ["Attack_LeapPress", "Attack_HaloDash", "Attack_HaloThrow"],
         "half": Vector3(1.40, 2.2, 2.25), "aim": Vector3(0.0, 2.8, 0.7), "mark": Vector3(2.0, 1.0, 2.7), "entry": -16.0,
         "near": 7.2, "close": 4.2,
         # 走る動作の中で、4本とも床から離れている間(1周を1とする)。向きはこの間だけ変える
@@ -56,7 +56,7 @@ const KINDS := {
             "Defeat": [[1.80, "Paw_L", 0.5, 0.0], [2.75, "Chest", 1.5, 0.3], [2.80, "Halo", 1.2, 0.0]],
         }},
     "blade": {
-        "name": "菱刃の兎", "code": "BLADE RABBIT", "model": "BLADE_RABBIT", "clips": ["Attack_BladeCross", "Attack_JumpKick", "Attack_JetRush"],
+        "name": "リッパーラビット", "code": "RIPPER RABBIT", "model": "BLADE_RABBIT", "clips": ["Attack_BladeCross", "Attack_JumpKick", "Attack_JetRush"],
         "half": Vector3(1.30, 2.2, 1.35), "aim": Vector3(0.0, 2.8, 0.6), "mark": Vector3(1.8, 1.0, 1.9), "entry": -16.0,
         "near": 6.2, "close": 3.6,
         "airy": [Vector2(0.37, 0.49), Vector2(0.87, 0.99)], "start": 0.88,

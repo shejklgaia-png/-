@@ -57,7 +57,7 @@ const READINGS := {
     "碍": "ガイ", "子": "シ コ", "釜": "フ カマ", "胴": "ドウ", "紅": "コウ ベニ",
     "板": "バン イタ", "巻": "カン マキ", "上": "ジョウ アゲ",
     "環": "カン ワ", "単": "タン ヒト", "眼": "ガン メ", "棘": "キョク トゲ", "尾": "ビ オ",
-    "長": "チョウ ナガ", "車": "シャ クルマ",
+    "長": "チョウ ナガ", "車": "シャ クルマ", "外": "ガイ ソト", "L": "エル",
 }
 # 照合では読み飛ばす字：空白、改行、中黒など。
 const SKIPPED := " \n\t　・_/.．,、"
@@ -213,6 +213,13 @@ static func _search_key(item: Dictionary) -> Dictionary:
         words[i] = normalize(words[i])
     var letters: Array[PackedStringArray] = []
     for letter in str(item["name"]):
+        if letter == "ー" and not letters.is_empty():
+            # 長音は前の字に付ける。1文字だけでは読み飛ばされ、「えるほーく」でLホークが見つからない。
+            var drawn := PackedStringArray()
+            for form in letters[-1]:
+                drawn.append(form + "ー")
+            letters[-1] = drawn
+            continue
         var forms := PackedStringArray([normalize(letter)])
         for reading in str(READINGS.get(letter, "")).split(" ", false):
             forms.append(normalize(reading))

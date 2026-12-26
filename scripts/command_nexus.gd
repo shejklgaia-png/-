@@ -391,22 +391,22 @@ const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
-    {"name": "クアッド タイプ2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
+    {"name": "クアッド type_2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
-    {"name": "バイクマン  /  BIKEMAN", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
-    {"name": "ガトリングヘリ  /  GATLING HELI", "scene": "res://gheli_gate/gheli_battle.tscn"},
-    {"name": "六輪牙獣  /  TUSKER", "scene": "res://tusker_gate/tusker_battle.tscn"},
+    {"name": "バイシクルスター  /  BICYCLE STAR", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
+    {"name": "キラービー  /  KILLER BEE", "scene": "res://gheli_gate/gheli_battle.tscn"},
+    {"name": "トラッキー  /  TRUCKY", "scene": "res://tusker_gate/tusker_battle.tscn"},
     {"name": "オーブランス  /  ORBLANCE", "scene": "res://orblance_gate/orblance_battle.tscn"},
-    {"name": "ボスH 浮遊砲  /  BOSS H", "scene": "res://quartet_gate/boss_h_battle.tscn"},
-    {"name": "ボスB 双刃  /  BOSS B", "scene": "res://quartet_gate/boss_b_battle.tscn"},
-    {"name": "ボスG 双砲  /  BOSS G", "scene": "res://quartet_gate/boss_g_battle.tscn"},
-    {"name": "ボスI 送風  /  BOSS I", "scene": "res://quartet_gate/boss_i_battle.tscn"},
+    {"name": "サテライト  /  SATELLITE", "scene": "res://quartet_gate/boss_h_battle.tscn"},
+    {"name": "ツインエッジ  /  TWIN EDGE", "scene": "res://quartet_gate/boss_b_battle.tscn"},
+    {"name": "ツインキャノン  /  TWIN CANNON", "scene": "res://quartet_gate/boss_g_battle.tscn"},
+    {"name": "ブロワー  /  BLOWER", "scene": "res://quartet_gate/boss_i_battle.tscn"},
     {"name": "ダンスーズ  /  DANSEUSE", "scene": "res://danseuse_gate/danseuse_battle.tscn"},
-    {"name": "パラディン  /  PALADIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
+    {"name": "教皇シルベスタイン  /  POPE SILVESTEIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
     {"name": "グラインダー  /  GRINDER", "scene": "res://grinder_gate/grinder_battle.tscn"},
     {"name": "ラストエイプ  /  RUST APE", "scene": "res://rustape_gate/rustape_battle.tscn"},
-    {"name": "光輪の兎  /  HALO RABBIT", "scene": "res://rabbit_gate/halo_rabbit_battle.tscn"},
-    {"name": "菱刃の兎  /  BLADE RABBIT", "scene": "res://rabbit_gate/blade_rabbit_battle.tscn"},
+    {"name": "ヘイローラビット  /  HALO RABBIT", "scene": "res://rabbit_gate/halo_rabbit_battle.tscn"},
+    {"name": "リッパーラビット  /  RIPPER RABBIT", "scene": "res://rabbit_gate/blade_rabbit_battle.tscn"},
     {"name": "バラージ  /  BARRAGE", "scene": "res://walker_gate/barrage_battle.tscn"},
     {"name": "ゲイル  /  GALE", "scene": "res://walker_gate/gale_battle.tscn"},
     {"name": "ランパート  /  RAMPART", "scene": "res://walker_gate/rampart_battle.tscn"},
@@ -6309,8 +6309,6 @@ func _archive_view_add_sets() -> void:
             archive_view_sets.erase(family)
             continue
         var label := str(names[family])
-        if family == "D02":
-            label = "セラホワイト（破損）"
         if label != family:
             label += " / " + family
         archive_view_entries.append({"id":family, "name":label})

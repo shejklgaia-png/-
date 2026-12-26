@@ -31,7 +31,7 @@ const BASE_CLIPS := ["Idle", "Move", "Back", "Hit", "Intro_Boot", "Defeat"]
 
 const KINDS := {
     # 観測手。相手を中心にゆっくり回り込み、手は浮遊砲に出させる
-    "H": {"name": "ボスH 浮遊砲", "code": "BOSS H", "half": Vector3(2.0, 2.2, 1.2), "mark": Vector3(1.8, 1.0, 1.7),
+    "H": {"name": "サテライト", "code": "SATELLITE", "half": Vector3(2.0, 2.2, 1.2), "mark": Vector3(1.8, 1.0, 1.7),
         "entry": -14.0, "near": 7.5, "far": 12.5, "hop": 5.2, "drones": true,
         "fly": {"speed": 3.0, "back": 2.2, "side": 1.5, "beat": Vector2(5.0, 3.8), "tilt": 3.0, "pull": 1.5, "push": 4.0, "lean": 0.060},
         "moves": {
@@ -50,7 +50,7 @@ const KINDS := {
                 [2.03, Vector2(-8.4, 0.9), 0.3, false, true], [4.88, Vector2(0.3, 4.5), 0.6, false, true]],
         }},
     # 居合の機体。寄る時は一直線、止まれば動かない
-    "B": {"name": "ボスB 双刃", "code": "BOSS B", "half": Vector3(2.1, 2.2, 1.1), "mark": Vector3(1.9, 1.0, 1.7),
+    "B": {"name": "ツインエッジ", "code": "TWIN EDGE", "half": Vector3(2.1, 2.2, 1.1), "mark": Vector3(1.9, 1.0, 1.7),
         "entry": -14.0, "near": 4.4, "far": 7.2, "hop": 2.9,
         "fly": {"speed": 4.0, "back": 2.4, "side": 0.0, "beat": Vector2(1.0, 0.0), "tilt": 5.5, "pull": 2.8, "push": 7.5, "lean": 0.042},
         "ports": [["Chest", Vector3(0.0, 0.65, -2.85), Vector3(0.0, -0.10, -1.0), 0.40],
@@ -72,7 +72,7 @@ const KINDS := {
                 [1.80, Vector2(-1.1, -1.0), 1.1, true], [3.11, Vector2(-3.9, 4.6), 0.7]],
         }},
     # 榴弾砲。普段は据わったまま、時々だけ短く場所を変える
-    "G": {"name": "ボスG 双砲", "code": "BOSS G", "half": Vector3(2.0, 2.2, 1.2), "mark": Vector3(1.8, 1.0, 1.7),
+    "G": {"name": "ツインキャノン", "code": "TWIN CANNON", "half": Vector3(2.0, 2.2, 1.2), "mark": Vector3(1.8, 1.0, 1.7),
         "entry": -16.0, "near": 9.5, "far": 15.5, "hop": 6.8,
         "fly": {"speed": 2.5, "back": 1.9, "side": 1.7, "beat": Vector2(3.4, 0.9), "tilt": 2.2, "pull": 1.3, "push": 2.8, "lean": 0.055},
         "moves": {
@@ -95,7 +95,7 @@ const KINDS := {
                 [2.13, Vector2(0.5, 0.9), 1.2, true], [3.56, Vector2(2.5, 5.7), 1.0, true]],
         }},
     # 噴流の機体。弧を描いて寄る
-    "I": {"name": "ボスI 送風", "code": "BOSS I", "half": Vector3(2.9, 2.2, 1.5), "mark": Vector3(2.4, 1.0, 1.9),
+    "I": {"name": "ブロワー", "code": "BLOWER", "half": Vector3(2.9, 2.2, 1.5), "mark": Vector3(2.4, 1.0, 1.9),
         "entry": -14.0, "near": 6.0, "far": 10.0, "hop": 4.4,
         "fly": {"speed": 3.4, "back": 2.2, "side": 1.9, "beat": Vector2(4.4, 2.3), "tilt": 3.2, "pull": 1.7, "push": 4.8, "lean": 0.060},
         "ports": [["Chest", Vector3(0.0, 0.69, -2.85), Vector3(0.0, -0.10, -1.0), 0.36],

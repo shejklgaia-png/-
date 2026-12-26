@@ -6,7 +6,7 @@
   "transparent": true,
   "items": {
     "H15": {
-      "name": "フィン 頭部",
+      "name": "ミリタリー 頭部",
       "slot": "head",
       "rig_set": "FIN",
       "source_model": "models/modular/fin_r13.glb",
@@ -27,7 +27,7 @@
       "png_sha256": "42160a96c1668bf1b05a180915982ebc56ddb22a5f53e0fdbb26e6bcca4c5978"
     },
     "T13": {
-      "name": "フィン 胴部",
+      "name": "ミリタリー 胴部",
       "slot": "torso",
       "rig_set": "FIN",
       "source_model": "models/modular/fin_r13.glb",
@@ -48,7 +48,7 @@
       "png_sha256": "ec464a44fcfbc51e97aadd166d3a22157e70c80c748267b0b6034456c53c0b55"
     },
     "A13": {
-      "name": "フィン 腕部",
+      "name": "ミリタリー 腕部",
       "slot": "arms",
       "rig_set": "FIN",
       "source_model": "models/modular/fin_r13.glb",
@@ -69,7 +69,7 @@
       "png_sha256": "78b0be6bf591b268ae839e5a20f887862576ca2e7d0f10b8e8b95d2a109e8d19"
     },
     "L14": {
-      "name": "フィン 脚部",
+      "name": "ミリタリー 脚部",
       "slot": "legs",
       "rig_set": "FIN",
       "source_model": "models/modular/fin_r13.glb",
@@ -90,7 +90,7 @@
       "png_sha256": "497be2ae80bd386f5e840957a141e2afae81c6ca00de7f8d2290f6990bcf794f"
     },
     "B11": {
-      "name": "フィン ブースター",
+      "name": "ミリタリー ブースター",
       "slot": "booster",
       "rig_set": "FIN",
       "source_model": "models/modular/fin_r13.glb",
@@ -111,7 +111,7 @@
       "png_sha256": "121d4082db4e74d6318ef43e4a1f1720ae8420976124abe560bf674a680eeced"
     },
     "H14": {
-      "name": "セラ01 頭部",
+      "name": "セラワン 頭部",
       "slot": "head",
       "rig_set": "S01",
       "source_model": "models/modular/s01_fit26.glb",
@@ -132,7 +132,7 @@
       "png_sha256": "57976bca785c22e58f63aeaba20be521e1f6c03d22f1f51cde4c97f1c09e9d79"
     },
     "T12": {
-      "name": "セラ01 胴部",
+      "name": "セラワン 胴部",
       "slot": "torso",
       "rig_set": "S01",
       "source_model": "models/modular/s01_fit26.glb",
@@ -153,7 +153,7 @@
       "png_sha256": "ca37c90af076fa9645ba10bff7973118dc75e55dd76a01fccc79c91e5dbb87ff"
     },
     "A12": {
-      "name": "セラ01 腕部",
+      "name": "セラワン 腕部",
       "slot": "arms",
       "rig_set": "S01",
       "source_model": "models/modular/s01_fit26.glb",
@@ -174,7 +174,7 @@
       "png_sha256": "813d01d283c95795874b5f602a38f47357aee5f1003e244b9776b0b48302d7e9"
     },
     "L13": {
-      "name": "セラ01 脚部",
+      "name": "セラワン 脚部",
       "slot": "legs",
       "rig_set": "S01",
       "source_model": "models/modular/s01_fit26.glb",
@@ -195,7 +195,7 @@
       "png_sha256": "bdf04a43b1b1a187c6b1fdd4840cf37c591ab9e831368653d97bd9dd6d3c3621"
     },
     "B10": {
-      "name": "セラ01 ブースター",
+      "name": "セラワン ブースター",
       "slot": "booster",
       "rig_set": "S01",
       "source_model": "models/modular/s01_fit26.glb",
@@ -216,7 +216,7 @@
       "png_sha256": "89477a84caf5f16df7f255e9de254ac23e3c87cb86b3d242c6710c057563e707"
     },
     "H11": {
-      "name": "旧式重装機04 頭部",
+      "name": "ベテラン 頭部",
       "slot": "head",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
@@ -237,7 +237,7 @@
       "png_sha256": "51431ac09fb0b4602f8466717eccdd31eea8b5f554ac9c1a9ff4882fc890d26b"
     },
     "T09": {
-      "name": "旧式重装機04 胴体",
+      "name": "ベテラン 胴部",
       "slot": "torso",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
@@ -258,7 +258,7 @@
       "png_sha256": "684732b0db8bff4c0b866657eec8b20b2338c663a05b15389e9aed8e01be524b"
     },
     "A09": {
-      "name": "旧式重装機04 両腕",
+      "name": "ベテラン 腕部",
       "slot": "arms",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
@@ -279,7 +279,7 @@
       "png_sha256": "ae21e5cfeb0646133a9f68e66bf9cef0733ecd8b375ddb4b4d4ba20df5f741d8"
     },
     "L10": {
-      "name": "旧式重装機04 腰・脚",
+      "name": "ベテラン 脚部",
       "slot": "legs",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
@@ -955,7 +955,7 @@
       }
     },
     "H10": {
-      "name": "R07 Fit 頭部",
+      "name": "ヘヴィ 頭部",
       "slot": "head",
       "rig_set": "R07",
       "source_model": "models/modular/heavy_white_r23.glb",
@@ -976,7 +976,7 @@
       "png_sha256": "45d89a9d724795af6969bf62459615d81a74a9971e3ee2fed6aabd6e2ccb6a74"
     },
     "T08": {
-      "name": "R07 Fit 胴体",
+      "name": "ヘヴィ 胴部",
       "slot": "torso",
       "rig_set": "R07",
       "source_model": "models/modular/heavy_white_r23.glb",
@@ -997,7 +997,7 @@
       "png_sha256": "72507f49e6f8d842d51cfac4cdaf4200e91c58d3970b061f28f52f329e88b74e"
     },
     "A08": {
-      "name": "R07 Fit 両腕",
+      "name": "ヘヴィ 腕部",
       "slot": "arms",
       "rig_set": "R07",
       "source_model": "models/modular/heavy_white_r23.glb",
@@ -1018,7 +1018,7 @@
       "png_sha256": "3fa81a845e72f88affb5e6a24752300673afaeadffa0a4dfb1d6c4620e3c31c2"
     },
     "L09": {
-      "name": "R07 Fit 腰・脚",
+      "name": "ヘヴィ 脚部",
       "slot": "legs",
       "rig_set": "R07",
       "source_model": "models/modular/heavy_white_r23.glb",
@@ -1039,7 +1039,7 @@
       "png_sha256": "086aa5cabc1e4f47faf715e8f0cb237a798fe4b70b6c5c21031a2dab2945111c"
     },
     "B06": {
-      "name": "R07 Fit バックパック",
+      "name": "ヘヴィ ブースター",
       "slot": "booster",
       "rig_set": "R07",
       "source_model": "models/modular/r07_fit_split.glb",
@@ -1072,7 +1072,7 @@
       "png_sha256": "6d27f6ba286f0311a1f834415f1de8c30a2fa051bb4ec1d9446b899f5c4c244e"
     },
     "H08": {
-      "name": "セラホワイト破損 頭部",
+      "name": "破損シタホワイト外装 頭部",
       "slot": "head",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1160,7 +1160,7 @@
       }
     },
     "T06": {
-      "name": "セラホワイト破損 胴体",
+      "name": "破損シタホワイト外装 胴部",
       "slot": "torso",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1248,7 +1248,7 @@
       }
     },
     "A06": {
-      "name": "セラホワイト破損 右腕・左肩残骸",
+      "name": "破損シタホワイト外装 腕部",
       "slot": "arms",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1292,7 +1292,7 @@
       }
     },
     "L07": {
-      "name": "セラホワイト破損 腰・脚",
+      "name": "破損シタホワイト外装 脚部",
       "slot": "legs",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1380,7 +1380,7 @@
       }
     },
     "B07": {
-      "name": "セラホワイト 破損ブースター",
+      "name": "破損シタホワイト外装 ブースター",
       "slot": "booster",
       "rig_set": "D02",
       "source_model": "models/modular/b07_d02.glb",
@@ -1508,7 +1508,7 @@
       "png_sha256": "4bd2fc95574a1c926261bab67dda61ab9454983cf5463835eab0227dd9a5afbb"
     },
     "H13": {
-      "name": "セラ13 頭部",
+      "name": "モノリス 頭部",
       "slot": "head",
       "rig_set": "S13",
       "source_model": "models/modular/s13_heavy_r05.glb",
@@ -1529,7 +1529,7 @@
       "png_sha256": "435da844d526c3164f7f84ff414f97f5cb0c875bf26f086bc5f321d7c8a4b0e1"
     },
     "T11": {
-      "name": "セラ13 胴部",
+      "name": "モノリス 胴部",
       "slot": "torso",
       "rig_set": "S13",
       "source_model": "models/modular/s13_heavy_r05.glb",
@@ -1550,7 +1550,7 @@
       "png_sha256": "1198fe7b50260760f0735ca5999b46fd6ba0143dc5ad0a371212feccca7f1b04"
     },
     "A11": {
-      "name": "セラ13 腕部",
+      "name": "モノリス 腕部",
       "slot": "arms",
       "rig_set": "S13",
       "source_model": "models/modular/s13_heavy_r05.glb",
@@ -1571,7 +1571,7 @@
       "png_sha256": "c160b8b05be2a03887f3ede3f90b40d26d40298a4d486d2a63c39ad5260d53d1"
     },
     "L12": {
-      "name": "セラ13 脚部",
+      "name": "モノリス 脚部",
       "slot": "legs",
       "rig_set": "S13",
       "source_model": "models/modular/s13_heavy_r05.glb",
@@ -1592,7 +1592,7 @@
       "png_sha256": "57697ce77f895ec27d42556d2ebd3aa82112bdccb7d8df8ba18959e6beec6cd4"
     },
     "B08": {
-      "name": "セラ13 ブースター",
+      "name": "モノリス ブースター",
       "slot": "booster",
       "rig_set": "S13",
       "source_model": "models/modular/s13_heavy_r05.glb",
@@ -1634,7 +1634,7 @@
       "png_sha256": "87c8b1b507204691e5067b4b58fcda0390b9581e9bd911172d121c24a5077009"
     },
     "H16": {
-      "name": "ブリキ 頭部",
+      "name": "クラシック 頭部",
       "slot": "head",
       "rig_set": "TIN",
       "source_model": "models/modular/tin_r01.glb",
@@ -1655,7 +1655,7 @@
       "png_sha256": "feb07b601ca72d759a5ea776e5abe962914d9e18db25fe70345af3e077b103e3"
     },
     "T14": {
-      "name": "ブリキ 胴部",
+      "name": "クラシック 胴部",
       "slot": "torso",
       "rig_set": "TIN",
       "source_model": "models/modular/tin_r01.glb",
@@ -1676,7 +1676,7 @@
       "png_sha256": "2c0453bf62e7a0cd3c0ca73f65060a890d689ac31dda341df0941372922a7391"
     },
     "A14": {
-      "name": "ブリキ 腕部",
+      "name": "クラシック 腕部",
       "slot": "arms",
       "rig_set": "TIN",
       "source_model": "models/modular/tin_r01.glb",
@@ -1697,7 +1697,7 @@
       "png_sha256": "5bcab7a197bddab55b256a9a36260558bd0822a15a83941ab1ed54d945534d59"
     },
     "L15": {
-      "name": "ブリキ 脚部",
+      "name": "クラシック 脚部",
       "slot": "legs",
       "rig_set": "TIN",
       "source_model": "models/modular/tin_r01.glb",
@@ -1718,7 +1718,7 @@
       "png_sha256": "792f7d7bb8747c747e9474acd0a967f9549c81ca71b5110f0c1a82b2d35f0440"
     },
     "H17": {
-      "name": "バックパック機 頭部",
+      "name": "スカベンジャー 頭部",
       "slot": "head",
       "rig_set": "PAK",
       "source_model": "models/modular/pak_r01.glb",
@@ -1739,7 +1739,7 @@
       "png_sha256": "3c2ff7cc85228cfaa82c32de61c5948206d9bf91b469a9b4d382b2ef2ba630ad"
     },
     "T15": {
-      "name": "バックパック機 胴部",
+      "name": "スカベンジャー 胴部",
       "slot": "torso",
       "rig_set": "PAK",
       "source_model": "models/modular/pak_r01.glb",
@@ -1760,7 +1760,7 @@
       "png_sha256": "0aa1b6421791f390b19e3ab1999a8c8c19ac5ea52beee8edf34e5c2cca4af9a3"
     },
     "A15": {
-      "name": "バックパック機 腕部",
+      "name": "スカベンジャー 腕部",
       "slot": "arms",
       "rig_set": "PAK",
       "source_model": "models/modular/pak_r01.glb",
@@ -1781,7 +1781,7 @@
       "png_sha256": "50cb2e324ed06ab5cfe5c61b11b878216ff61b2ee97b3a8618cf2e6f67b27b77"
     },
     "L16": {
-      "name": "バックパック機 脚部",
+      "name": "スカベンジャー 脚部",
       "slot": "legs",
       "rig_set": "PAK",
       "source_model": "models/modular/pak_r01.glb",
@@ -1802,7 +1802,7 @@
       "png_sha256": "717239ee2cb7c81974947fed1e73ed5e172ddaaed7ea757322bd2a86476bb0f5"
     },
     "B12": {
-      "name": "バックパック機 ブースター",
+      "name": "スカベンジャー ブースター",
       "slot": "booster",
       "rig_set": "PAK",
       "source_model": "models/modular/pak_r01.glb",
@@ -1823,7 +1823,7 @@
       "png_sha256": "737a0bfbdb5d272365b5cade0963f604947d9cd8af1eefbbd52311b63710088e"
     },
     "H18": {
-      "name": "オレンジ機 頭部",
+      "name": "オレンジ 頭部",
       "slot": "head",
       "rig_set": "ORG",
       "source_model": "models/modular/orange_r04.glb",
@@ -1844,7 +1844,7 @@
       "png_sha256": "f623cb2f61c00f487a873280c7a4449d8f6b5ca0674742a30b942aa38debe74e"
     },
     "T16": {
-      "name": "オレンジ機 胴部",
+      "name": "オレンジ 胴部",
       "slot": "torso",
       "rig_set": "ORG",
       "source_model": "models/modular/orange_r04.glb",
@@ -1865,7 +1865,7 @@
       "png_sha256": "900110b3db89409a8f99fff2a7287826e9ee792d96bd0888888c427e0ff3e8fc"
     },
     "A16": {
-      "name": "オレンジ機 腕部",
+      "name": "オレンジ 腕部",
       "slot": "arms",
       "rig_set": "ORG",
       "source_model": "models/modular/orange_r04.glb",
@@ -1886,7 +1886,7 @@
       "png_sha256": "48efa778962f2d13012cd01c7c0347a8c116ba81176e7352f43b4bd310159a72"
     },
     "L17": {
-      "name": "オレンジ機 脚部",
+      "name": "オレンジ 脚部",
       "slot": "legs",
       "rig_set": "ORG",
       "source_model": "models/modular/orange_r04.glb",
@@ -1907,7 +1907,7 @@
       "png_sha256": "ba589a825b78cfd6356b4597ef63f9cb7e219a7b9e185006de18d9b9477f28c5"
     },
     "B13": {
-      "name": "オレンジ機 ブースター",
+      "name": "オレンジ ブースター",
       "slot": "booster",
       "rig_set": "ORG",
       "source_model": "models/modular/orange_r04.glb",
@@ -2159,7 +2159,7 @@
       "png_sha256": "f9ff46e14cb31f5ba3a315dcde202fd1ff7d07a2523520a7d28d3964539fd5d1"
     },
     "H19": {
-      "name": "黒鋼機 頭部",
+      "name": "レイブン 頭部",
       "slot": "head",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
@@ -2180,7 +2180,7 @@
       "png_sha256": "c56772ed3d5a942d05884af4edf9913bd5f009b69904cfe393e3a2c2e4822fd0"
     },
     "T17": {
-      "name": "黒鋼機 胴部",
+      "name": "レイブン 胴部",
       "slot": "torso",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
@@ -2201,7 +2201,7 @@
       "png_sha256": "77a62cd026db53f2fd7a9193505c9cf1997c3d2d07be30543a85b1d0a2baa9a8"
     },
     "A17": {
-      "name": "黒鋼機 腕部",
+      "name": "レイブン 腕部",
       "slot": "arms",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
@@ -2222,7 +2222,7 @@
       "png_sha256": "90f32eea0b6aa6086034219fb0c01b9a3ecbef77ee20a6c1d8af54c8538f3942"
     },
     "L18": {
-      "name": "黒鋼機 脚部",
+      "name": "レイブン 脚部",
       "slot": "legs",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
@@ -2243,7 +2243,7 @@
       "png_sha256": "381ca23306ddc791e3fd7d9d8a928715d4fdb713066ec51acdccfd34f0f89f94"
     },
     "B14": {
-      "name": "黒鋼機 ブースター",
+      "name": "レイブン ブースター",
       "slot": "booster",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
@@ -2726,7 +2726,7 @@
       "png_sha256": "0ce4478f43f1d79f2083ff4cbda05bab0a4542e59d87c0b37170e1f270d974c0"
     },
     "H20": {
-      "name": "アストラ機 頭部",
+      "name": "アストラ 頭部",
       "slot": "head",
       "rig_set": "AST",
       "source_model": "models/modular/ast_r01.glb",
@@ -2747,7 +2747,7 @@
       "png_sha256": "e80f24f42289cbc69192c80a90b4954b9110b3a263a2f15cc2c17e3cc8be2f04"
     },
     "T18": {
-      "name": "アストラ機 胴部",
+      "name": "アストラ 胴部",
       "slot": "torso",
       "rig_set": "AST",
       "source_model": "models/modular/ast_r01.glb",
@@ -2768,7 +2768,7 @@
       "png_sha256": "9b1a5cc5f466d66f21e2c2e15cb6d60afb2c452687d7f87fe3b81f9c6ea91ca9"
     },
     "A18": {
-      "name": "アストラ機 腕部",
+      "name": "アストラ 腕部",
       "slot": "arms",
       "rig_set": "AST",
       "source_model": "models/modular/ast_r01.glb",
@@ -2789,7 +2789,7 @@
       "png_sha256": "b1e3ff4eefeaa015ec2046da0187ba2a0f0478157b3028cd7f69a64160f3658c"
     },
     "L19": {
-      "name": "アストラ機 脚部",
+      "name": "アストラ 脚部",
       "slot": "legs",
       "rig_set": "AST",
       "source_model": "models/modular/ast_r01.glb",
@@ -2810,7 +2810,7 @@
       "png_sha256": "a309643e7d91ba0e476423e6a377e2e698b57301df8e93e997a9b4f6ecc7d431"
     },
     "B15": {
-      "name": "アストラ機 ブースター",
+      "name": "アストラ ブースター",
       "slot": "booster",
       "rig_set": "AST",
       "source_model": "models/modular/ast_r01.glb",
@@ -3524,7 +3524,7 @@
       "png_sha256": "c0c96b8ec5973f597cae36e35bda29e780cba68813e62213ecee1f0c7ae5e851"
     },
     "H21": {
-      "name": "白刃機 頭部",
+      "name": "アイボリー 頭部",
       "slot": "head",
       "rig_set": "IVR",
       "source_model": "models/modular/ivr_r01.glb",
@@ -3545,7 +3545,7 @@
       "png_sha256": "a4c5b5b84d423e3afd8f8a27dd2a478ae2bc788377f9f81563c07b95a564c35d"
     },
     "T19": {
-      "name": "白刃機 胴部",
+      "name": "アイボリー 胴部",
       "slot": "torso",
       "rig_set": "IVR",
       "source_model": "models/modular/ivr_r01.glb",
@@ -3566,7 +3566,7 @@
       "png_sha256": "72db70c558281c0fbd2222e5cddeff70205abb685a4bb7f21749946c1fda90b5"
     },
     "A19": {
-      "name": "白刃機 腕部",
+      "name": "アイボリー 腕部",
       "slot": "arms",
       "rig_set": "IVR",
       "source_model": "models/modular/ivr_r01.glb",
@@ -3587,7 +3587,7 @@
       "png_sha256": "5baa5611d71585b9b7aa4f9f53c5657d064c0da43dfa31d1cfe373cdaee7ddf2"
     },
     "L20": {
-      "name": "白刃機 脚部",
+      "name": "アイボリー 脚部",
       "slot": "legs",
       "rig_set": "IVR",
       "source_model": "models/modular/ivr_r01.glb",
@@ -3608,7 +3608,7 @@
       "png_sha256": "ae6feae729a38fa394152a0f745fa0327db9da8258976a5ed15a2d4f80edcc78"
     },
     "H22": {
-      "name": "翠嵐機 頭部",
+      "name": "エメラルド 頭部",
       "slot": "head",
       "rig_set": "SUI",
       "source_model": "models/modular/sui_r01.glb",
@@ -3629,7 +3629,7 @@
       "png_sha256": "52f484229228d6664b03dcecf724c4c07494adf542fb91886046c6e4254a2509"
     },
     "T20": {
-      "name": "翠嵐機 胴部",
+      "name": "エメラルド 胴部",
       "slot": "torso",
       "rig_set": "SUI",
       "source_model": "models/modular/sui_r01.glb",
@@ -3650,7 +3650,7 @@
       "png_sha256": "327bdaa94f188fc7b0e98336b1277a7024c582b232c41d93b69a5f0e17054708"
     },
     "A20": {
-      "name": "翠嵐機 腕部",
+      "name": "エメラルド 腕部",
       "slot": "arms",
       "rig_set": "SUI",
       "source_model": "models/modular/sui_r01.glb",
@@ -3671,7 +3671,7 @@
       "png_sha256": "d349ed5a4513ba0d2a4cd16b034d7ed5e22a5b9efb74ea45d375de10f3443ab0"
     },
     "L21": {
-      "name": "翠嵐機 脚部",
+      "name": "エメラルド 脚部",
       "slot": "legs",
       "rig_set": "SUI",
       "source_model": "models/modular/sui_r01.glb",
@@ -3692,7 +3692,7 @@
       "png_sha256": "0922f554f22d4268b756e149e4afcba195cd8fc95f59db02e34aa987594f19e8"
     },
     "B16": {
-      "name": "翠嵐機 ブースター",
+      "name": "エメラルド ブースター",
       "slot": "booster",
       "rig_set": "SUI",
       "source_model": "models/modular/sui_r01.glb",
@@ -3713,7 +3713,7 @@
       "png_sha256": "63749cf2f8dc6825968cdd34f4d32c5ae79320765aebf4f491c32e0820bc866b"
     },
     "H23": {
-      "name": "砲兎機 頭部",
+      "name": "ルナバニー 頭部",
       "slot": "head",
       "rig_set": "RBA",
       "source_model": "models/modular/rba_r01.glb",
@@ -3734,7 +3734,7 @@
       "png_sha256": "8225a0933043e547281acc39c13aba2a25799d90bc0a62ffcaaa60551b16b378"
     },
     "T21": {
-      "name": "砲兎機 胴部",
+      "name": "ルナバニー 胴部",
       "slot": "torso",
       "rig_set": "RBA",
       "source_model": "models/modular/rba_r01.glb",
@@ -3755,7 +3755,7 @@
       "png_sha256": "9ebab239bf9196c306fe6c9d098bb74e188e845108734215cfcc3d03f8a51456"
     },
     "A21": {
-      "name": "砲兎機 腕部",
+      "name": "ルナバニー 腕部",
       "slot": "arms",
       "rig_set": "RBA",
       "source_model": "models/modular/rba_r01.glb",
@@ -3776,7 +3776,7 @@
       "png_sha256": "ffc4489c1351ca0bc4928ff6d6ad079c8ef97a48d00a4080be3eecd20d24b860"
     },
     "L22": {
-      "name": "砲兎機 脚部",
+      "name": "ルナバニー 脚部",
       "slot": "legs",
       "rig_set": "RBA",
       "source_model": "models/modular/rba_r01.glb",
@@ -3797,7 +3797,7 @@
       "png_sha256": "bd0f7d1013e124226bdbf13b2d524372a9f4799a35d960d45ebb5327da9f7e37"
     },
     "B17": {
-      "name": "砲兎機 ブースター",
+      "name": "ルナバニー ブースター",
       "slot": "booster",
       "rig_set": "RBA",
       "source_model": "models/modular/rba_r01.glb",
@@ -3818,7 +3818,7 @@
       "png_sha256": "d514b5979702b8632fa2d07d26216e127eadb8d503c48b7c5587f528990793dd"
     },
     "H24": {
-      "name": "駆兎機 頭部",
+      "name": "ローラーバニー 頭部",
       "slot": "head",
       "rig_set": "RBC",
       "source_model": "models/modular/rbc_r01.glb",
@@ -3839,7 +3839,7 @@
       "png_sha256": "239dbda3f8f0d64524df8c7cb0b528bf834a2b9a22f065549eed8e63b8c40bf3"
     },
     "T22": {
-      "name": "駆兎機 胴部",
+      "name": "ローラーバニー 胴部",
       "slot": "torso",
       "rig_set": "RBC",
       "source_model": "models/modular/rbc_r01.glb",
@@ -3860,7 +3860,7 @@
       "png_sha256": "5a48722391725666299e2179a561e8b362179e3cd637c063bcc23633fc6a7562"
     },
     "A22": {
-      "name": "駆兎機 腕部",
+      "name": "ローラーバニー 腕部",
       "slot": "arms",
       "rig_set": "RBC",
       "source_model": "models/modular/rbc_r01.glb",
@@ -3881,7 +3881,7 @@
       "png_sha256": "713a9cda74aef5661102907d08f7b5bc0cd8fa35214b70d93a4b587f3b2ba208"
     },
     "L23": {
-      "name": "駆兎機 脚部",
+      "name": "ローラーバニー 脚部",
       "slot": "legs",
       "rig_set": "RBC",
       "source_model": "models/modular/rbc_r01.glb",
@@ -3902,7 +3902,7 @@
       "png_sha256": "34f51b7a30f12de02ec7f6728435850e861ef47156b754b408948d3f2dbbe916"
     },
     "B18": {
-      "name": "駆兎機 ブースター",
+      "name": "ローラーバニー ブースター",
       "slot": "booster",
       "rig_set": "RBC",
       "source_model": "models/modular/rbc_r01.glb",
@@ -3923,7 +3923,7 @@
       "png_sha256": "c6ed382093e9366ff5aee78951d0089a625dd01dc0b8a8f35350b06d50105cd4"
     },
     "H25": {
-      "name": "拳兎機 頭部",
+      "name": "ボクサーバニー 頭部",
       "slot": "head",
       "rig_set": "RBD",
       "source_model": "models/modular/rbd_r01.glb",
@@ -3944,7 +3944,7 @@
       "png_sha256": "ebec01dda4d4ab0483e34735d7127ee3c6bbf7e1af9f911fe49e6b21fd4e5da2"
     },
     "T23": {
-      "name": "拳兎機 胴部",
+      "name": "ボクサーバニー 胴部",
       "slot": "torso",
       "rig_set": "RBD",
       "source_model": "models/modular/rbd_r01.glb",
@@ -3965,7 +3965,7 @@
       "png_sha256": "7e997b8742f4baf91b36cf7d0f88b351de9ed6226fec7fe0818160cfdc89a688"
     },
     "A23": {
-      "name": "拳兎機 腕部",
+      "name": "ボクサーバニー 腕部",
       "slot": "arms",
       "rig_set": "RBD",
       "source_model": "models/modular/rbd_r01.glb",
@@ -3986,7 +3986,7 @@
       "png_sha256": "d243467acc2711fd799ee67279b06e6d136c8dc4b3227b5eca47ddb84188a1dd"
     },
     "L24": {
-      "name": "拳兎機 脚部",
+      "name": "ボクサーバニー 脚部",
       "slot": "legs",
       "rig_set": "RBD",
       "source_model": "models/modular/rbd_r01.glb",
@@ -4007,7 +4007,7 @@
       "png_sha256": "f7e91088ace2db809ecee5a8e26b8d6cc2cd7980149be0a95f8f644f08c5e19a"
     },
     "B19": {
-      "name": "拳兎機 ブースター",
+      "name": "ボクサーバニー ブースター",
       "slot": "booster",
       "rig_set": "RBD",
       "source_model": "models/modular/rbd_r01.glb",
@@ -4028,7 +4028,7 @@
       "png_sha256": "0ad867df832b621a6e1563432903bd7126befb3e4f66265eee3721b78f0d6d1b"
     },
     "H26": {
-      "name": "盾兎機 頭部",
+      "name": "シールドバニー 頭部",
       "slot": "head",
       "rig_set": "RBG",
       "source_model": "models/modular/rbg_r01.glb",
@@ -4049,7 +4049,7 @@
       "png_sha256": "966ce4a5a83d2d32d509254a77a78780194fd109210f9e7d70b20f6fd06e4adc"
     },
     "T24": {
-      "name": "盾兎機 胴部",
+      "name": "シールドバニー 胴部",
       "slot": "torso",
       "rig_set": "RBG",
       "source_model": "models/modular/rbg_r01.glb",
@@ -4070,7 +4070,7 @@
       "png_sha256": "5b730d109c24b9b3cd6a7e5bac65e56012718d7b902452cc8a6fdd9af34f1b3e"
     },
     "A24": {
-      "name": "盾兎機 腕部",
+      "name": "シールドバニー 腕部",
       "slot": "arms",
       "rig_set": "RBG",
       "source_model": "models/modular/rbg_r01.glb",
@@ -4091,7 +4091,7 @@
       "png_sha256": "c19b3a38dcd525f10445afae8431d4051054988facfe2daf04cd48d2af528b1f"
     },
     "L25": {
-      "name": "盾兎機 脚部",
+      "name": "シールドバニー 脚部",
       "slot": "legs",
       "rig_set": "RBG",
       "source_model": "models/modular/rbg_r01.glb",
@@ -4112,7 +4112,7 @@
       "png_sha256": "6855777e60e0d826b4ac596ca10d5f3a68b8960efcc1ff3d48369c45a9cde6d5"
     },
     "B20": {
-      "name": "盾兎機 ブースター",
+      "name": "シールドバニー ブースター",
       "slot": "booster",
       "rig_set": "RBG",
       "source_model": "models/modular/rbg_r01.glb",
@@ -4133,7 +4133,7 @@
       "png_sha256": "ad10b70f9c1cf1f002680133b520faf19c2ec940960d4ff50f0d667ef9b8e414"
     },
     "H27": {
-      "name": "翔兎機 頭部",
+      "name": "ウイングバニー 頭部",
       "slot": "head",
       "rig_set": "RBH",
       "source_model": "models/modular/rbh_r01.glb",
@@ -4154,7 +4154,7 @@
       "png_sha256": "055475377fcf7c9d6a47b66f9927538926269933f904060ad57adae228993a88"
     },
     "T25": {
-      "name": "翔兎機 胴部",
+      "name": "ウイングバニー 胴部",
       "slot": "torso",
       "rig_set": "RBH",
       "source_model": "models/modular/rbh_r01.glb",
@@ -4175,7 +4175,7 @@
       "png_sha256": "484ead98527d395674e288ec96ffffff766a326e85eb29f23dd9f532ad353571"
     },
     "A25": {
-      "name": "翔兎機 腕部",
+      "name": "ウイングバニー 腕部",
       "slot": "arms",
       "rig_set": "RBH",
       "source_model": "models/modular/rbh_r01.glb",
@@ -4196,7 +4196,7 @@
       "png_sha256": "5f7dd24f4706ea2fd136e0666e44a34fbfafeff9c4e4ae088051b7c5e3a2d233"
     },
     "L26": {
-      "name": "翔兎機 脚部",
+      "name": "ウイングバニー 脚部",
       "slot": "legs",
       "rig_set": "RBH",
       "source_model": "models/modular/rbh_r01.glb",
@@ -4217,7 +4217,7 @@
       "png_sha256": "d9207ade6179b17d7d6b7e31e9d44f9c538f2cbc36a41a7ee061895d6daac2d8"
     },
     "B21": {
-      "name": "翔兎機 ブースター",
+      "name": "ウイングバニー ブースター",
       "slot": "booster",
       "rig_set": "RBH",
       "source_model": "models/modular/rbh_r01.glb",
@@ -4259,7 +4259,7 @@
       "png_sha256": "6d2b82af0326bf17861be74f153e15e5fea1f64f0c14db5f7d9183c6a3d9d47f"
     },
     "H28": {
-      "name": "丸装甲機 頭部",
+      "name": "タービン 頭部",
       "slot": "head",
       "rig_set": "MAR",
       "source_model": "models/modular/mar_r01.glb",
@@ -4280,7 +4280,7 @@
       "png_sha256": "b4474c87a1fc041388560ba033b6f14ccf458586011b1fd66e1e68018f496956"
     },
     "T26": {
-      "name": "丸装甲機 胴部",
+      "name": "タービン 胴部",
       "slot": "torso",
       "rig_set": "MAR",
       "source_model": "models/modular/mar_r01.glb",
@@ -4301,7 +4301,7 @@
       "png_sha256": "bb92a6c621ef812ff0ea6f950031e82b49a937477cfa82767bc51f8d0d8e6e36"
     },
     "A26": {
-      "name": "丸装甲機 腕部",
+      "name": "タービン 腕部",
       "slot": "arms",
       "rig_set": "MAR",
       "source_model": "models/modular/mar_r01.glb",
@@ -4322,7 +4322,7 @@
       "png_sha256": "88c5343295f7e36e6808c50d1c16589b38e6b5332d5fb4f9d8796518f44d9898"
     },
     "L27": {
-      "name": "丸装甲機 脚部",
+      "name": "タービン 脚部",
       "slot": "legs",
       "rig_set": "MAR",
       "source_model": "models/modular/mar_r01.glb",
@@ -4343,7 +4343,7 @@
       "png_sha256": "6dc551d07e4cb1ba9a50acd5f87a87c5bb3631a655354bfa168757bb147b9fcc"
     },
     "H29": {
-      "name": "双剣機 頭部",
+      "name": "スラッシャー 頭部",
       "slot": "head",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
@@ -4364,7 +4364,7 @@
       "png_sha256": "27971b45b0e7c3f10e25baecd1e7ef053b53c8776b88d057d7c19a1e75d48dbf"
     },
     "T27": {
-      "name": "双剣機 胴部",
+      "name": "スラッシャー 胴部",
       "slot": "torso",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
@@ -4385,7 +4385,7 @@
       "png_sha256": "be07ee138f7464eac85652099c38706a79c3bf410ac2978af30b3c92be3e79c5"
     },
     "A27": {
-      "name": "双剣機 腕部",
+      "name": "スラッシャー 腕部",
       "slot": "arms",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
@@ -4406,7 +4406,7 @@
       "png_sha256": "278bf921df49b16f5238d034b6eb28d8c0059c179f7b9188bbaca8d19ff2b6c8"
     },
     "L28": {
-      "name": "双剣機 脚部",
+      "name": "スラッシャー 脚部",
       "slot": "legs",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
@@ -4427,7 +4427,7 @@
       "png_sha256": "69815645d8cf300ddad65ab2a3cbea77ce4d5687f4e7ab6839da2626e7e30c00"
     },
     "H30": {
-      "name": "碍子機 頭部",
+      "name": "ボルト 頭部",
       "slot": "head",
       "rig_set": "GAI",
       "source_model": "models/modular/gai_r01.glb",
@@ -4448,7 +4448,7 @@
       "png_sha256": "c59b654486e90bc103e835b47f767dfd0d12e05b9415d59953e45b28294d643f"
     },
     "H31": {
-      "name": "釜胴機 頭部",
+      "name": "ボイラー 頭部",
       "slot": "head",
       "rig_set": "KAM",
       "source_model": "models/modular/kam_r01.glb",
@@ -4469,7 +4469,7 @@
       "png_sha256": "e8141f3b88c10fdc8ac69b2d6d6f1ce1216c6d0565edd4afcc74b85f704564aa"
     },
     "H32": {
-      "name": "紅甲機 頭部",
+      "name": "ピストン 頭部",
       "slot": "head",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
@@ -4490,7 +4490,7 @@
       "png_sha256": "1583ac6c9feb11ed48216af1ce17e921bf077769050c97f5a3ad2839bbff39f5"
     },
     "H33": {
-      "name": "板バネ機 頭部",
+      "name": "スプリング 頭部",
       "slot": "head",
       "rig_set": "BAN",
       "source_model": "models/modular/ban_r01.glb",
@@ -4511,7 +4511,7 @@
       "png_sha256": "99bf1a1cba5a08e3e5ea44da087e60292de13c1ba85a6223ed2dc86e60a8e066"
     },
     "H34": {
-      "name": "巻上機 頭部",
+      "name": "ウインチ 頭部",
       "slot": "head",
       "rig_set": "MAK",
       "source_model": "models/modular/mak_r01.glb",
@@ -4532,7 +4532,7 @@
       "png_sha256": "022f36b129d96ca9e906eb84444f2e4fff2f3ad7736dbda086d139ee5980fc00"
     },
     "T28": {
-      "name": "碍子機 胴部",
+      "name": "ボルト 胴部",
       "slot": "torso",
       "rig_set": "GAI",
       "source_model": "models/modular/gai_r01.glb",
@@ -4553,7 +4553,7 @@
       "png_sha256": "4f7005d9d17eb802c4fa65b2bdd1562c4a0420786e3e9d6a383f199b5bae797a"
     },
     "T29": {
-      "name": "釜胴機 胴部",
+      "name": "ボイラー 胴部",
       "slot": "torso",
       "rig_set": "KAM",
       "source_model": "models/modular/kam_r01.glb",
@@ -4574,7 +4574,7 @@
       "png_sha256": "22408409ab4b741272f9460d9c2558dbb32067f326a1d92e03ca4c7add5e2b25"
     },
     "T30": {
-      "name": "紅甲機 胴部",
+      "name": "ピストン 胴部",
       "slot": "torso",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
@@ -4595,7 +4595,7 @@
       "png_sha256": "00bbc2b9bdfd3620cbc8cbb82278babbb8471e3832004cd0446211fd12079c8f"
     },
     "T31": {
-      "name": "板バネ機 胴部",
+      "name": "スプリング 胴部",
       "slot": "torso",
       "rig_set": "BAN",
       "source_model": "models/modular/ban_r01.glb",
@@ -4616,7 +4616,7 @@
       "png_sha256": "28a1417eaf11d4d529cd2fc6894093ec68eb7ed4dec1d868ad26318baec56f12"
     },
     "T32": {
-      "name": "巻上機 胴部",
+      "name": "ウインチ 胴部",
       "slot": "torso",
       "rig_set": "MAK",
       "source_model": "models/modular/mak_r01.glb",
@@ -4637,7 +4637,7 @@
       "png_sha256": "e4c11dfd1bf1ebeef2654ec7f1d908820610439036444b602635914aaa9bba26"
     },
     "A28": {
-      "name": "碍子機 腕部",
+      "name": "ボルト 腕部",
       "slot": "arms",
       "rig_set": "GAI",
       "source_model": "models/modular/gai_r01.glb",
@@ -4658,7 +4658,7 @@
       "png_sha256": "a93795ddaaf145176a7b489b242421fee7fca279356af793c111d827046c3676"
     },
     "A29": {
-      "name": "釜胴機 腕部",
+      "name": "ボイラー 腕部",
       "slot": "arms",
       "rig_set": "KAM",
       "source_model": "models/modular/kam_r01.glb",
@@ -4679,7 +4679,7 @@
       "png_sha256": "355e8809c61f36086cea634f9101ba27d78e9f49022958390a4b3a3817f07f50"
     },
     "A30": {
-      "name": "紅甲機 腕部",
+      "name": "ピストン 腕部",
       "slot": "arms",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
@@ -4700,7 +4700,7 @@
       "png_sha256": "6573bc43d5fee64497e5318bdb291292f5e02ccbd9dbc3c4bb2262f56f9089ee"
     },
     "A31": {
-      "name": "板バネ機 腕部",
+      "name": "スプリング 腕部",
       "slot": "arms",
       "rig_set": "BAN",
       "source_model": "models/modular/ban_r01.glb",
@@ -4721,7 +4721,7 @@
       "png_sha256": "1c509145eab89fea7ec3c2274b81ba77d2c7a5e4d20b2af7596a2458f9582076"
     },
     "A32": {
-      "name": "巻上機 腕部",
+      "name": "ウインチ 腕部",
       "slot": "arms",
       "rig_set": "MAK",
       "source_model": "models/modular/mak_r01.glb",
@@ -4742,7 +4742,7 @@
       "png_sha256": "de8260c8ece7dfecacbbbf412c77d8f1957c585bde28cda174f9a20fbdab3814"
     },
     "L29": {
-      "name": "碍子機 脚部",
+      "name": "ボルト 脚部",
       "slot": "legs",
       "rig_set": "GAI",
       "source_model": "models/modular/gai_r01.glb",
@@ -4763,7 +4763,7 @@
       "png_sha256": "231749737a990ffacffde0295f0a7c0b8e056846748cd10fab1090e5e6f72c75"
     },
     "L30": {
-      "name": "釜胴機 脚部",
+      "name": "ボイラー 脚部",
       "slot": "legs",
       "rig_set": "KAM",
       "source_model": "models/modular/kam_r01.glb",
@@ -4784,7 +4784,7 @@
       "png_sha256": "f6e2e5a0e8a71e93f7cf069e67257b34be639d5acbfb5e07136a364d4271b3f5"
     },
     "L31": {
-      "name": "紅甲機 脚部",
+      "name": "ピストン 脚部",
       "slot": "legs",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
@@ -4805,7 +4805,7 @@
       "png_sha256": "11bdac615ceb4b52f82acea870ba498ff287e255994969c4719e5b2a789b175f"
     },
     "L32": {
-      "name": "板バネ機 脚部",
+      "name": "スプリング 脚部",
       "slot": "legs",
       "rig_set": "BAN",
       "source_model": "models/modular/ban_r01.glb",
@@ -4826,7 +4826,7 @@
       "png_sha256": "49f6bebc5ceba50b6bd013703d9d17bf1d2d55a40f67378cc937f2ce49934b8a"
     },
     "L33": {
-      "name": "巻上機 脚部",
+      "name": "ウインチ 脚部",
       "slot": "legs",
       "rig_set": "MAK",
       "source_model": "models/modular/mak_r01.glb",
@@ -4847,7 +4847,7 @@
       "png_sha256": "7e1c4090cf4bcc855fc8a68a1f24abec2869507c9feff19010726f139f01301b"
     },
     "B22": {
-      "name": "碍子機 ブースター",
+      "name": "ボルト ブースター",
       "slot": "booster",
       "rig_set": "GAI",
       "source_model": "models/modular/gai_r01.glb",
@@ -4868,7 +4868,7 @@
       "png_sha256": "74a3b2b1e3062c21a8b5df3d16b78fa69062cf657bbd4dfdf15d33212b6091cc"
     },
     "B23": {
-      "name": "釜胴機 ブースター",
+      "name": "ボイラー ブースター",
       "slot": "booster",
       "rig_set": "KAM",
       "source_model": "models/modular/kam_r01.glb",
@@ -4889,7 +4889,7 @@
       "png_sha256": "176e7ba7dee5c342aa59ec56c38744c3eedf59656d98da68ac2343a5f6cba147"
     },
     "B24": {
-      "name": "紅甲機 ブースター",
+      "name": "ピストン ブースター",
       "slot": "booster",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
@@ -4910,7 +4910,7 @@
       "png_sha256": "db60f890091ac57ead30fed0b02e097b47369e15d63fa18285e986cec22aaa95"
     },
     "B25": {
-      "name": "巻上機 ブースター",
+      "name": "ウインチ ブースター",
       "slot": "booster",
       "rig_set": "MAK",
       "source_model": "models/modular/mak_r01.glb",
@@ -4931,7 +4931,7 @@
       "png_sha256": "41e542187c2bcf50581ec817ccbacd1f4f9ac365ece4dd57be5b9d2b0e434043"
     },
     "H35": {
-      "name": "白牙機 頭部",
+      "name": "ファング 頭部",
       "slot": "head",
       "rig_set": "HKG",
       "source_model": "models/modular/hkg_r01.glb",
@@ -4952,7 +4952,7 @@
       "png_sha256": "6dd5cd9d23698df313ad1aa71e9414d8c35063a5b4b5b88bd98df579baaa8ca0"
     },
     "T33": {
-      "name": "白牙機 胴部",
+      "name": "ファング 胴部",
       "slot": "torso",
       "rig_set": "HKG",
       "source_model": "models/modular/hkg_r01.glb",
@@ -4973,7 +4973,7 @@
       "png_sha256": "99e5aa1defb40c2af614d191fb2207704d55b1d7754b5a8817c2005800e425a4"
     },
     "A33": {
-      "name": "白牙機 腕部",
+      "name": "ファング 腕部",
       "slot": "arms",
       "rig_set": "HKG",
       "source_model": "models/modular/hkg_r01.glb",
@@ -4994,7 +4994,7 @@
       "png_sha256": "13cb699485917de5c3fbbb4942fb056549d65de70f5798cfff25afccdca20ab8"
     },
     "L34": {
-      "name": "白牙機 脚部",
+      "name": "ファング 脚部",
       "slot": "legs",
       "rig_set": "HKG",
       "source_model": "models/modular/hkg_r01.glb",
@@ -5015,7 +5015,7 @@
       "png_sha256": "c6d7601d1c8bbbaee96b0263f1a4579f2c429f4040541391df53c4fd1f0b7afc"
     },
     "H36": {
-      "name": "蒼鷹機 頭部",
+      "name": "Lホーク 頭部",
       "slot": "head",
       "rig_set": "HWK",
       "source_model": "models/modular/hwk_r01.glb",
@@ -5036,7 +5036,7 @@
       "png_sha256": "3dfd0d9801a6d69a576f80e15b63dd6852111215dc74077e5d306aa6d8680530"
     },
     "T34": {
-      "name": "蒼鷹機 胴部",
+      "name": "Lホーク 胴部",
       "slot": "torso",
       "rig_set": "HWK",
       "source_model": "models/modular/hwk_r01.glb",
@@ -5057,7 +5057,7 @@
       "png_sha256": "6bded54ac35d83d70368dcb301bfce3c3243659961b4bf1b0fac4e1d63dc84f4"
     },
     "A34": {
-      "name": "蒼鷹機 腕部",
+      "name": "Lホーク 腕部",
       "slot": "arms",
       "rig_set": "HWK",
       "source_model": "models/modular/hwk_r01.glb",
@@ -5078,7 +5078,7 @@
       "png_sha256": "fad2a0ebee9e31637e77f38deb77d1072b23e9b91040f0aae58920b1b330c3f3"
     },
     "L35": {
-      "name": "蒼鷹機 脚部",
+      "name": "Lホーク 脚部",
       "slot": "legs",
       "rig_set": "HWK",
       "source_model": "models/modular/hwk_r01.glb",
@@ -5099,7 +5099,7 @@
       "png_sha256": "ee09c19c10ee01e5c1372b8dd67f585e6fcc99d5e7c7d64428bfa1305fb1cd23"
     },
     "H37": {
-      "name": "白陶機 頭部",
+      "name": "Lゴーレム 頭部",
       "slot": "head",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r01.glb",
@@ -5120,7 +5120,7 @@
       "png_sha256": "a3c145476a0c9db121c497f3004b9319b6f48b67a17be5b80aa65194e8b9e9b5"
     },
     "T35": {
-      "name": "白陶機 胴部",
+      "name": "Lゴーレム 胴部",
       "slot": "torso",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r01.glb",
@@ -5141,7 +5141,7 @@
       "png_sha256": "0ad059e18b949c3483ce1ca09a896fec3d4ab4851b419ddbb6f165925350bb37"
     },
     "A35": {
-      "name": "白陶機 腕部",
+      "name": "Lゴーレム 腕部",
       "slot": "arms",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r01.glb",
@@ -5162,7 +5162,7 @@
       "png_sha256": "d7c135c95d6052108b88c7dbfa993124a68e17041a066923545fec17088d0330"
     },
     "L36": {
-      "name": "白陶機 脚部",
+      "name": "Lゴーレム 脚部",
       "slot": "legs",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r01.glb",
@@ -5183,7 +5183,7 @@
       "png_sha256": "5e04369cedf5cbda39d691c86fdd216bf4cae297e22222692287944da7e30b32"
     },
     "H38": {
-      "name": "双輪機 頭部",
+      "name": "Lサイクロン 頭部",
       "slot": "head",
       "rig_set": "RIN",
       "source_model": "models/modular/rin_r01.glb",
@@ -5204,7 +5204,7 @@
       "png_sha256": "caa30a874491f05654cb0b05004fbc22a7d25e8a0f764987d94fd8dd17e9a417"
     },
     "T36": {
-      "name": "双輪機 胴部",
+      "name": "Lサイクロン 胴部",
       "slot": "torso",
       "rig_set": "RIN",
       "source_model": "models/modular/rin_r01.glb",
@@ -5225,7 +5225,7 @@
       "png_sha256": "2e974099c6731b81f5aa270c157f4e79e8a39d4057d3587f21c85802c9769375"
     },
     "A36": {
-      "name": "双輪機 腕部",
+      "name": "Lサイクロン 腕部",
       "slot": "arms",
       "rig_set": "RIN",
       "source_model": "models/modular/rin_r01.glb",
@@ -5246,7 +5246,7 @@
       "png_sha256": "f48600570227acbb53f1d9e23969a94c18f0bcff798d6f910d1f300daf101706"
     },
     "L37": {
-      "name": "双輪機 脚部",
+      "name": "Lサイクロン 脚部",
       "slot": "legs",
       "rig_set": "RIN",
       "source_model": "models/modular/rin_r01.glb",
@@ -5267,7 +5267,7 @@
       "png_sha256": "e710f3ec2af0c3b5fcbddb28d235940e2963a7aab226473d5e8060b1f6850d41"
     },
     "B26": {
-      "name": "双輪機 ブースター",
+      "name": "Lサイクロン ブースター",
       "slot": "booster",
       "rig_set": "RIN",
       "source_model": "models/modular/rin_r01.glb",
@@ -5288,7 +5288,7 @@
       "png_sha256": "df050353edbd46d34da2d682602eb4709a8cb74410111d3c669e63f51bb84357"
     },
     "H39": {
-      "name": "白翼機 頭部",
+      "name": "Lバルキリー 頭部",
       "slot": "head",
       "rig_set": "VAL",
       "source_model": "models/modular/val_r01.glb",
@@ -5309,7 +5309,7 @@
       "png_sha256": "0ed217029980d1cbc11883bddde3f9da394fe7a6942c1cceccbb803628d53983"
     },
     "T37": {
-      "name": "白翼機 胴部",
+      "name": "Lバルキリー 胴部",
       "slot": "torso",
       "rig_set": "VAL",
       "source_model": "models/modular/val_r01.glb",
@@ -5330,7 +5330,7 @@
       "png_sha256": "985027efe8b738740f734673137befe20db717d3670db5c274016152b376c7cd"
     },
     "A37": {
-      "name": "白翼機 腕部",
+      "name": "Lバルキリー 腕部",
       "slot": "arms",
       "rig_set": "VAL",
       "source_model": "models/modular/val_r01.glb",
@@ -5351,7 +5351,7 @@
       "png_sha256": "55c9bab95cc2e5ce994c9b3f5f03498d3cccb182d390a09f0467dfdf4d1ad619"
     },
     "L38": {
-      "name": "白翼機 脚部",
+      "name": "Lバルキリー 脚部",
       "slot": "legs",
       "rig_set": "VAL",
       "source_model": "models/modular/val_r01.glb",
@@ -5372,7 +5372,7 @@
       "png_sha256": "9ff0c6f30398ab0e3e4659c9f86c309594a204aa0d6a77a93bc14fd22d39e77c"
     },
     "H40": {
-      "name": "紫晶機 頭部",
+      "name": "Lアメジスト 頭部",
       "slot": "head",
       "rig_set": "OBS",
       "source_model": "models/modular/obs_r01.glb",
@@ -5393,7 +5393,7 @@
       "png_sha256": "44aecaa6026f3a91156c100262c17cdc792a5715edd3bc8decfb366c9ba30fa2"
     },
     "T38": {
-      "name": "紫晶機 胴部",
+      "name": "Lアメジスト 胴部",
       "slot": "torso",
       "rig_set": "OBS",
       "source_model": "models/modular/obs_r01.glb",
@@ -5414,7 +5414,7 @@
       "png_sha256": "ad3c15f9193e56fafe83e9b0830f66ece2fc5539006450407173313f4406075c"
     },
     "A38": {
-      "name": "紫晶機 腕部",
+      "name": "Lアメジスト 腕部",
       "slot": "arms",
       "rig_set": "OBS",
       "source_model": "models/modular/obs_r01.glb",
@@ -5435,7 +5435,7 @@
       "png_sha256": "17ac2ba17e2e801ca08bc72fb9b9b9de97a5225f72b147770fbf0ace0196a25e"
     },
     "L39": {
-      "name": "紫晶機 脚部",
+      "name": "Lアメジスト 脚部",
       "slot": "legs",
       "rig_set": "OBS",
       "source_model": "models/modular/obs_r01.glb",
@@ -5456,7 +5456,7 @@
       "png_sha256": "7b0e79c3d3f960e5a03c969d0402d774c0f2b18f1ea8b2d378b15e166695c7a4"
     },
     "H41": {
-      "name": "蒼響機 頭部",
+      "name": "Lステレオ 頭部",
       "slot": "head",
       "rig_set": "SND",
       "source_model": "models/modular/snd_r01.glb",
@@ -5477,7 +5477,7 @@
       "png_sha256": "a636c5a9a02f5bd83cd9f50a4cfe16c1fbdb5956a585f2d0b715c255569257cd"
     },
     "T39": {
-      "name": "蒼響機 胴部",
+      "name": "Lステレオ 胴部",
       "slot": "torso",
       "rig_set": "SND",
       "source_model": "models/modular/snd_r01.glb",
@@ -5498,7 +5498,7 @@
       "png_sha256": "f8e2d17f946fadc5b71659e2a327f7f911b71fb848a68439d2cd1bad44be9952"
     },
     "A39": {
-      "name": "蒼響機 腕部",
+      "name": "Lステレオ 腕部",
       "slot": "arms",
       "rig_set": "SND",
       "source_model": "models/modular/snd_r01.glb",
@@ -5519,7 +5519,7 @@
       "png_sha256": "ca09bf2a9dd6087395e7b5507b1da0d2f0d053ca74f866d3922187b9bd5dfb0b"
     },
     "L40": {
-      "name": "蒼響機 脚部",
+      "name": "Lステレオ 脚部",
       "slot": "legs",
       "rig_set": "SND",
       "source_model": "models/modular/snd_r01.glb",
@@ -5540,7 +5540,7 @@
       "png_sha256": "f8bc24e7da82973d7aaf6ab489b65508cd6986971cad32325542f4d3f9a02bc8"
     },
     "B27": {
-      "name": "蒼響機 ブースター",
+      "name": "Lステレオ ブースター",
       "slot": "booster",
       "rig_set": "SND",
       "source_model": "models/modular/snd_r01.glb",
@@ -5561,7 +5561,7 @@
       "png_sha256": "b074aad4fba70771ab26211c08fb9146d44af41ef79c110425a60d814b6627f1"
     },
     "H42": {
-      "name": "橙翼機 頭部",
+      "name": "Lフェニックス 頭部",
       "slot": "head",
       "rig_set": "SWF",
       "source_model": "models/modular/swf_r01.glb",
@@ -5582,7 +5582,7 @@
       "png_sha256": "ea16332bda5f8814be8f4e64b9cdb1e093dacf5ef6a713ffe41d908c9940177e"
     },
     "T40": {
-      "name": "橙翼機 胴部",
+      "name": "Lフェニックス 胴部",
       "slot": "torso",
       "rig_set": "SWF",
       "source_model": "models/modular/swf_r01.glb",
@@ -5603,7 +5603,7 @@
       "png_sha256": "d8b01e76f38e121372c2fa7b679334af39b66e3366cde6a6d55e25fe407660f6"
     },
     "A40": {
-      "name": "橙翼機 腕部",
+      "name": "Lフェニックス 腕部",
       "slot": "arms",
       "rig_set": "SWF",
       "source_model": "models/modular/swf_r01.glb",
@@ -5624,7 +5624,7 @@
       "png_sha256": "c90723116daf83ab302c71560e34683cda9258de37bb3432818b44d6034f0820"
     },
     "L41": {
-      "name": "橙翼機 脚部",
+      "name": "Lフェニックス 脚部",
       "slot": "legs",
       "rig_set": "SWF",
       "source_model": "models/modular/swf_r01.glb",
@@ -5645,7 +5645,7 @@
       "png_sha256": "a6e28b481dc2102dd7f0d10375636b6a0b2a1a3b5122cd5498dbe6b4b2835dfc"
     },
     "B28": {
-      "name": "橙翼機 ブースター",
+      "name": "Lフェニックス ブースター",
       "slot": "booster",
       "rig_set": "SWF",
       "source_model": "models/modular/swf_r01.glb",
@@ -5666,7 +5666,7 @@
       "png_sha256": "44ad420796723f2815a0a423bc6bc3d00eca37a6c49f523f7f36fb223011dd47"
     },
     "H43": {
-      "name": "環翼機 頭部",
+      "name": "オービット 頭部",
       "slot": "head",
       "rig_set": "RNG",
       "source_model": "models/modular/rng_r01.glb",
@@ -5687,7 +5687,7 @@
       "png_sha256": "19fce220a8e90324425e460c8c42eeda1e7933b07b1187b4b40495fb56bd0f57"
     },
     "T41": {
-      "name": "環翼機 胴部",
+      "name": "オービット 胴部",
       "slot": "torso",
       "rig_set": "RNG",
       "source_model": "models/modular/rng_r01.glb",
@@ -5708,7 +5708,7 @@
       "png_sha256": "6fd17e033a4e417110fb85cd0ebc2309388cb094f096f38e32f3f24e13ed9e3f"
     },
     "A41": {
-      "name": "環翼機 腕部",
+      "name": "オービット 腕部",
       "slot": "arms",
       "rig_set": "RNG",
       "source_model": "models/modular/rng_r01.glb",
@@ -5729,7 +5729,7 @@
       "png_sha256": "98c2fc0b69949915937da49a7b1f9dcf77b78a924b7359f8ff1ae7fbfe8782a3"
     },
     "L42": {
-      "name": "環翼機 脚部",
+      "name": "オービット 脚部",
       "slot": "legs",
       "rig_set": "RNG",
       "source_model": "models/modular/rng_r01.glb",
@@ -5750,7 +5750,7 @@
       "png_sha256": "36e0af3bb0db5dd5a63afffb2b2093d93b2655baf1fb732afb046016267bf5fa"
     },
     "B29": {
-      "name": "環翼機 ブースター",
+      "name": "オービット ブースター",
       "slot": "booster",
       "rig_set": "RNG",
       "source_model": "models/modular/rng_r01.glb",
@@ -5771,7 +5771,7 @@
       "png_sha256": "54a61b90505253086808303c49c6ca3f82ea36b1e5a8ab608cf9b82a3a7bf958"
     },
     "H44": {
-      "name": "単眼機 頭部",
+      "name": "サイクロプス 頭部",
       "slot": "head",
       "rig_set": "MNO",
       "source_model": "models/modular/mno_r01.glb",
@@ -5792,7 +5792,7 @@
       "png_sha256": "8c7884d95346b8d67c517b2137ff92199a42b8e025ada6b70cf535dac6e529ff"
     },
     "T42": {
-      "name": "単眼機 胴部",
+      "name": "サイクロプス 胴部",
       "slot": "torso",
       "rig_set": "MNO",
       "source_model": "models/modular/mno_r01.glb",
@@ -5813,7 +5813,7 @@
       "png_sha256": "13432a5078f664503fa2f6c1bef20ea963a81d6213a940b531e0cbf69c9b0eb5"
     },
     "A42": {
-      "name": "単眼機 腕部",
+      "name": "サイクロプス 腕部",
       "slot": "arms",
       "rig_set": "MNO",
       "source_model": "models/modular/mno_r01.glb",
@@ -5834,7 +5834,7 @@
       "png_sha256": "da50614800f190e364ebdec49f79d2494e267736f753d449c8fc9b9fe0bc91ff"
     },
     "L43": {
-      "name": "単眼機 脚部",
+      "name": "サイクロプス 脚部",
       "slot": "legs",
       "rig_set": "MNO",
       "source_model": "models/modular/mno_r01.glb",
@@ -5855,7 +5855,7 @@
       "png_sha256": "c9dff74439659de59b98d944b7e25ed47944213348d18474290b72437cb76e55"
     },
     "H45": {
-      "name": "棘冠機 頭部",
+      "name": "ソーン 頭部",
       "slot": "head",
       "rig_set": "SPK",
       "source_model": "models/modular/spk_r01.glb",
@@ -5876,7 +5876,7 @@
       "png_sha256": "8b19298d6e83eff29f18794600dfc72dd91ddb9bcad4397ace9b4f2a1bcc9353"
     },
     "T43": {
-      "name": "棘冠機 胴部",
+      "name": "ソーン 胴部",
       "slot": "torso",
       "rig_set": "SPK",
       "source_model": "models/modular/spk_r01.glb",
@@ -5897,7 +5897,7 @@
       "png_sha256": "11fed94dd7112a4a5db63b238305cad43a507c1d98685dce91a60f669ce7879d"
     },
     "A43": {
-      "name": "棘冠機 腕部",
+      "name": "ソーン 腕部",
       "slot": "arms",
       "rig_set": "SPK",
       "source_model": "models/modular/spk_r01.glb",
@@ -5918,7 +5918,7 @@
       "png_sha256": "d9135da10761a51dae3c08b7c9476aff6c47af2e55b187aabc70140e1dd547dc"
     },
     "L44": {
-      "name": "棘冠機 脚部",
+      "name": "ソーン 脚部",
       "slot": "legs",
       "rig_set": "SPK",
       "source_model": "models/modular/spk_r01.glb",
@@ -5939,7 +5939,7 @@
       "png_sha256": "353ba86443512e95778e65136424dcd2d8fee5c511c2c86b5e94a58cc66bcd44"
     },
     "H46": {
-      "name": "尾刃機 頭部",
+      "name": "スコーピオン 頭部",
       "slot": "head",
       "rig_set": "TAL",
       "source_model": "models/modular/tal_r01.glb",
@@ -5960,7 +5960,7 @@
       "png_sha256": "a1f41fafbd75d1f0853d2ae3cbb8a81862fcc2e5264b5bbf1e8c07a3ce2228a4"
     },
     "T44": {
-      "name": "尾刃機 胴部",
+      "name": "スコーピオン 胴部",
       "slot": "torso",
       "rig_set": "TAL",
       "source_model": "models/modular/tal_r01.glb",
@@ -5981,7 +5981,7 @@
       "png_sha256": "01c6901d375aed2f0c645c2babc656a418f202b68f409cf5c125c881c0f81038"
     },
     "A44": {
-      "name": "尾刃機 腕部",
+      "name": "スコーピオン 腕部",
       "slot": "arms",
       "rig_set": "TAL",
       "source_model": "models/modular/tal_r01.glb",
@@ -6002,7 +6002,7 @@
       "png_sha256": "f21506aff217c3d40ee9f9d0329bde49e57c9c852dc7f174344576da7432810b"
     },
     "L45": {
-      "name": "尾刃機 脚部",
+      "name": "スコーピオン 脚部",
       "slot": "legs",
       "rig_set": "TAL",
       "source_model": "models/modular/tal_r01.glb",
@@ -6023,7 +6023,7 @@
       "png_sha256": "f61fd1526c14bcb28728c35b0470d058295a1a2c6bf6bb49fa2d17111257cd8e"
     },
     "B30": {
-      "name": "尾刃機 ブースター",
+      "name": "スコーピオン ブースター",
       "slot": "booster",
       "rig_set": "TAL",
       "source_model": "models/modular/tal_r01.glb",
@@ -6044,7 +6044,7 @@
       "png_sha256": "c2da8cc1867f8bb7df8905861d0fa53bbf8da5b590e78531fbac4daee7805a9f"
     },
     "H47": {
-      "name": "長刃機 頭部",
+      "name": "サーベル 頭部",
       "slot": "head",
       "rig_set": "BLD",
       "source_model": "models/modular/bld_r01.glb",
@@ -6065,7 +6065,7 @@
       "png_sha256": "2a429666bd764c220a877a15fa8db71715cd2e301f4c6d0e42bc3c64ef020368"
     },
     "T45": {
-      "name": "長刃機 胴部",
+      "name": "サーベル 胴部",
       "slot": "torso",
       "rig_set": "BLD",
       "source_model": "models/modular/bld_r01.glb",
@@ -6086,7 +6086,7 @@
       "png_sha256": "cd7bd37ded9e7d73312259c37938d2e8162ee7676ef4acad968d014f985800a9"
     },
     "A45": {
-      "name": "長刃機 腕部",
+      "name": "サーベル 腕部",
       "slot": "arms",
       "rig_set": "BLD",
       "source_model": "models/modular/bld_r01.glb",
@@ -6107,7 +6107,7 @@
       "png_sha256": "d0307fcc3fe123841ee106f17e0302c14c1bd9bdcaebf8562696ac8c98d3d5b2"
     },
     "L46": {
-      "name": "長刃機 脚部",
+      "name": "サーベル 脚部",
       "slot": "legs",
       "rig_set": "BLD",
       "source_model": "models/modular/bld_r01.glb",
@@ -6128,7 +6128,7 @@
       "png_sha256": "b231ed567bb0ea3a8783651b21c896a40bf000ce0141c8203ef6c8a42a098eba"
     },
     "H48": {
-      "name": "車輪機 頭部",
+      "name": "ホイール 頭部",
       "slot": "head",
       "rig_set": "WHL",
       "source_model": "models/modular/whl_r01.glb",
@@ -6149,7 +6149,7 @@
       "png_sha256": "ed409947bac82f041d1f82c2500063481490d0689ce3edc2f9e886de501da329"
     },
     "T46": {
-      "name": "車輪機 胴部",
+      "name": "ホイール 胴部",
       "slot": "torso",
       "rig_set": "WHL",
       "source_model": "models/modular/whl_r01.glb",
@@ -6170,7 +6170,7 @@
       "png_sha256": "e324290daaf00b51851d8e99255f6ee9ff9bdf95f1b407d02ec1e57bd12efb0b"
     },
     "A46": {
-      "name": "車輪機 腕部",
+      "name": "ホイール 腕部",
       "slot": "arms",
       "rig_set": "WHL",
       "source_model": "models/modular/whl_r01.glb",
@@ -6191,7 +6191,7 @@
       "png_sha256": "92db3b24b20022926bec55011cfff2bd1bc612ec900a563803f13d5f9c6fe038"
     },
     "L47": {
-      "name": "車輪機 脚部",
+      "name": "ホイール 脚部",
       "slot": "legs",
       "rig_set": "WHL",
       "source_model": "models/modular/whl_r01.glb",
@@ -6254,7 +6254,7 @@
       "png_sha256": "5c494133a8bdd6a24c9846db7650fd1377b70c6108e1c5728a14c11b8a5fed07"
     },
     "H49": {
-      "name": "ドーム機 頭部",
+      "name": "アポロ 頭部",
       "slot": "head",
       "rig_set": "DME",
       "source_model": "models/modular/dme_r01.glb",
@@ -6275,7 +6275,7 @@
       "png_sha256": "9a017a3147576a37dffcc50544feceff3c017828dc63111786eba5f9379acbdd"
     },
     "T47": {
-      "name": "ドーム機 胴部",
+      "name": "アポロ 胴部",
       "slot": "torso",
       "rig_set": "DME",
       "source_model": "models/modular/dme_r01.glb",
@@ -6296,7 +6296,7 @@
       "png_sha256": "2ebf839a630a411705da6ad01d8d04d2a6092c5d32af5cef78aeab77d204f7d2"
     },
     "A47": {
-      "name": "ドーム機 腕部",
+      "name": "アポロ 腕部",
       "slot": "arms",
       "rig_set": "DME",
       "source_model": "models/modular/dme_r01.glb",
@@ -6317,7 +6317,7 @@
       "png_sha256": "ed88c89c9104636bbeea8255c51d9b84334144e5c7a359e67920171fe53ede55"
     },
     "L48": {
-      "name": "ドーム機 脚部",
+      "name": "アポロ 脚部",
       "slot": "legs",
       "rig_set": "DME",
       "source_model": "models/modular/dme_r01.glb",
@@ -6338,7 +6338,7 @@
       "png_sha256": "6c371de55f246528a7c94969967ac298046cdbc2c8e528c45809c5b56df75438"
     },
     "H50": {
-      "name": "双砲機 頭部",
+      "name": "バイソン 頭部",
       "slot": "head",
       "rig_set": "SOH",
       "source_model": "models/modular/soh_r01.glb",
@@ -6359,7 +6359,7 @@
       "png_sha256": "e8253eac1f77bb6a106c755e4bf5390470b83f2a9e518f1662b19a11a9e10248"
     },
     "T48": {
-      "name": "双砲機 胴部",
+      "name": "バイソン 胴部",
       "slot": "torso",
       "rig_set": "SOH",
       "source_model": "models/modular/soh_r01.glb",
@@ -6380,7 +6380,7 @@
       "png_sha256": "063506e32c45b8b6066d3e21e2b3d1dae70aff11f0f5f56cbf9ca6bbf47ee404"
     },
     "A48": {
-      "name": "双砲機 腕部",
+      "name": "バイソン 腕部",
       "slot": "arms",
       "rig_set": "SOH",
       "source_model": "models/modular/soh_r01.glb",
@@ -6401,7 +6401,7 @@
       "png_sha256": "4ae64e0efe05ebe92b9af12811760b80f455c4784885f5895008954ad7be44d8"
     },
     "L49": {
-      "name": "双砲機 脚部",
+      "name": "バイソン 脚部",
       "slot": "legs",
       "rig_set": "SOH",
       "source_model": "models/modular/soh_r01.glb",
@@ -6422,7 +6422,7 @@
       "png_sha256": "d5a918a28098474472a586e67f5c5bd08391ba6e765736caa4397555d228079c"
     },
     "B31": {
-      "name": "双砲機 背部",
+      "name": "バイソン ブースター",
       "slot": "booster",
       "rig_set": "SOH",
       "source_model": "models/modular/soh_r01.glb",

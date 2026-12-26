@@ -175,7 +175,7 @@ func _refresh_caption() -> void:
     if _caption == null or _finished:
         return
     var action := "よろけ" if stagger_remaining > 0.0 else _moves.title()
-    _caption.text = "GATLING HELI   /   " + (action if not action.is_empty() else "ガトリングヘリ")
+    _caption.text = "KILLER BEE   /   " + (action if not action.is_empty() else "キラービー")
 
 
 func _debug_button(key: String, caption: String, callback: Callable) -> Button:
@@ -277,7 +277,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     var before := stagger_remaining
     var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
     if target_hp <= 0:
-        _finish_sortie("GATLING HELI   /   撃破", true)
+        _finish_sortie("KILLER BEE   /   撃破", true)
     elif stagger_remaining > 0.0 and before <= 0.0:
         _pending = {}
         _moves.interrupt()
@@ -287,7 +287,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 
 func _tick_target_respawn(_delta: float) -> void:
     if target_hp <= 0:
-        _finish_sortie("GATLING HELI   /   撃破", true)
+        _finish_sortie("KILLER BEE   /   撃破", true)
 
 
 func _begin_training_ko() -> void:
