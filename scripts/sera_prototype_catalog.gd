@@ -889,7 +889,7 @@ const PROTOTYPES = {
         "description": "卵のように膨らんだ大きなすね。膝は二重関節。"},
     "H50": {"name": "双砲機 頭部", "slot": "head",
         "rig_set": "SOH", "source_model": "models/modular/soh_r01.glb",
-        "description": "三本の角と、奥で青く光る細い目。口元は白い面で守る。"},
+        "description": "二本の角と、奥で青く光る細い目。口元は白い面で守る。"},
     "T48": {"name": "双砲機 胴部", "slot": "torso",
         "rig_set": "SOH", "source_model": "models/modular/soh_r01.glb",
         "description": "前へ張った胸と、三段のあばら板。腹部は二段で曲がる。"},
