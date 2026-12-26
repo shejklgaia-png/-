@@ -19,6 +19,9 @@ const Rest=preload("res://opening/cinema/roof_rest.gd")
 const Scan=preload("res://opening/cinema/roof_scan.gd")
 const Snatched=preload("res://opening/cinema/snatched.gd")
 const Refuge=preload("res://opening/cinema/refuge_take.gd")
+const Falls=preload("res://opening/cinema/crate_falls.gd")
+const Beside=preload("res://opening/cinema/beside_him.gd")
+const Down=preload("res://opening/cinema/stands_down.gd")
 const Return=preload("res://opening/cinema/haul_run.gd")
 const Deck=preload("res://opening/cinema/haul_deck.gd")
 const Tall=preload("res://opening/cinema/haul_back.gd")
@@ -32,8 +35,8 @@ static func clear(cast)->void:
     Stage.release(cast)
 
 static func owns(t:float,after:bool)->bool:
-    if after:return Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
-    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t) or Rest.owns(t) or Scan.owns(t) or Snatched.owns(t) or Refuge.owns(t)
+    if after:return Down.owns(t) or Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
+    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t) or Rest.owns(t) or Scan.owns(t) or Snatched.owns(t) or Refuge.owns(t) or Beside.owns(t)
 
 static func play(cast,t:float,after:bool)->bool:
     if after:return false
@@ -85,7 +88,22 @@ static func play(cast,t:float,after:bool)->bool:
     if Refuge.owns(t):
         Refuge.pose(cast,t)
         return true
+    if Beside.owns(t):
+        Beside.pose(cast,t)
+        return true
     return false
+
+## From the door to the end of the fight he has a take of his own, whoever has
+## her: hanging, falling, going out, and lying there.
+static func has_him(t:float)->bool:
+    return Falls.owns(t)
+
+static func partner(cast,t:float)->void:
+    if Falls.owns(t):Falls.pose(cast,t)
+
+## The girder while it lies where she let it fall, or null.
+static func girder(cast,t:float)->Variant:
+    return Beside.girder(cast,t)
 
 ## Where Crate stands while she works, and the metres of tread he has run.
 static func crate(t:float)->Array:
@@ -99,7 +117,8 @@ static func frame(t:float)->Transform3D:
 
 ## After the battle homeward.gd sets the yard first and then asks for the body.
 static func haul(cast,t:float)->void:
-    if Return.owns(t):Return.pose(cast,t)
+    if Down.owns(t):Down.pose(cast,t)
+    elif Return.owns(t):Return.pose(cast,t)
     elif Deck.owns(t):Deck.pose(cast,t)
     elif Tall.owns(t):Tall.pose(cast,t)
     elif Load.owns(t):Load.pose(cast,t)
@@ -143,6 +162,9 @@ static func footfalls()->Array:
         # From up behind the snag she is a long way off.
         else:rows.append([touch[0],"step",.91 if touch[1] else 1.03,-17. if touch[0]>=Snatched.SNAG and touch[0]<Snatched.OVERHEAD else -11.])
     rows.append_array(Refuge.steps().sounds(0.,-13.,-18.).filter(func(cue:Array)->bool:return cue[0]>=Refuge.CUT))
+    rows.append_array(Beside.dash().sounds(0.,-14.,-13.,"run"))
+    rows.append_array(Beside.walk().sounds(0.,-15.,-15.).filter(func(cue:Array)->bool:return cue[0]>=Beats.pace_source(Beside.UP)))
+    rows.append_array(Down.steps().sounds(0.,-17.,-14.).filter(func(cue:Array)->bool:return cue[0]<Down.LAST))
     rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
     rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
     rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.))
@@ -156,9 +178,12 @@ static func footfalls()->Array:
     rows.append_array(Home.steps().sounds(_zero(Home.CUT),-16.,-26.,"carry"))
     return rows.filter(func(cue:Array)->bool:return owns(cue[0],float(cue[0])>=89.))
 
-## Where a body, not a boot, meets the metal in plain sight.
+## Where a body, not a boot, meets the metal in plain sight, and where the
+## girder she lets go of comes down.
 static func contacts()->Array:
-    return [[Beats.pace_source(Refuge.WALL),"brace",1.,-15.,1]]
+    return [[Beats.pace_source(Refuge.WALL),"brace",1.,-15.,1],
+        [Beats.pace_source(Beside.LETS_GO+Beside.FALL),"drop",1.,-16.,1],
+        [Beats.pace_source(Down.LETS_GO+Down.FALL),"drop",1.,-15.,1]]
 
 static func _zero(cut:float)->float:
     return Beats.pace_time(cut)

@@ -1542,8 +1542,8 @@ func _arc(t: float) -> void:
 # sample, so no particles are carried through a cut or a backwards seek.
 func _sensor_arc(t:float)->void:
     if t<78.91 or t>79.445:return
-    # End-of-strip seam sampled on NeckPitch at the two electrical faults.
-    # Keep their world marks after birth, even while the head falls away.
+    # End-of-strip seam sampled on NeckPitch at the two electrical faults, from
+    # where he stands: the marks stay behind while the head falls away.
     for i in sparks.size():
         var trail:=sparks[i] as MeshInstance3D
         var second:=i>=11
@@ -1552,8 +1552,8 @@ func _sensor_arc(t:float)->void:
         var life:=.18+.13*absf(sin(phase*1.88))
         trail.visible=dt>0. and dt<life
         if not trail.visible:continue
-        var origin:=Vector3(1.09907,0.87891,1.93604) if second else Vector3(1.09760,0.88742,1.93195)
-        var v:=Vector3(-.30+1.33*cos(phase),.47+1.81*sin(phase),1.51+.92*cos(phase*1.71))
+        var origin:Vector3=cast.partner.global_transform*(Vector3(.40611,.98437,.06032) if second else Vector3(.37857,1.01415,.13776))
+        var v:=Basis(Vector3.UP,-.593)*Vector3(-.30+1.33*cos(phase),.47+1.81*sin(phase),1.51+.92*cos(phase*1.71))
         if second:v*=.67
         var end:=origin+dt*v+Vector3.DOWN*5.1*dt*dt
         var direction:=(v+Vector3.DOWN*10.2*dt).normalized()

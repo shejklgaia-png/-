@@ -2051,6 +2051,8 @@ func _blade(t:float,route:RefCounted=null)->void:
     if not tool.visible:
         tracked_grip=Vector3.ZERO
         return
+    var fallen:Variant=Takes.girder(self,t)
+    if fallen!=null:tool.global_transform=fallen
     var actual:=tool.global_transform
     if t>=TAKE and t<89.01:
         tracked_grip=actual*BLADE_GRIP
@@ -3135,6 +3137,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         if ONSET<pace and pace<EXIT_END:lab_sole_pose=true
         if EscapeRun.carry(self,S.remap(t,true)):lab_sole_pose=true
     if route==null:Takes.play(self,shown,after)
+    Takes.partner(self,shown)
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
     _blade(t,route)
     if route==null and tool.visible and t<TAKE and t>=71.374:

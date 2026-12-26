@@ -679,7 +679,9 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     if t>=92.30 and t<93.00:
         a._relax_plate(t)
     var world:=Transform3D(Basis(Vector3.UP,PI/2.),FACING+TRAY_SIDE)
-    if t<RUN_CUT:return
+    if t<RUN_CUT:
+        if Takes.owns(t,true):Takes.haul(a,t)
+        return
     var discarded:Transform3D=a.tool.global_transform
     if Takes.owns(t,true):
         _wait_for_her(t,a)
