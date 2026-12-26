@@ -10,6 +10,8 @@ uniform float brightness : hint_range(0.5, 1.5) = 1.0;
 // and far deck, ceiling.
 uniform vec3 rear_tone = vec3(0.040, 0.062, 0.086);
 uniform vec3 slab_tone = vec3(0.175, 0.232, 0.285);
+// Brightness of the leaf paint as baked.
+uniform float leaf_paint = 0.1501;
 uniform vec3 side_tone = vec3(0.185, 0.245, 0.300);
 uniform vec3 roof_tone = vec3(0.095, 0.130, 0.165);
 // Hue of each zone at unit brightness.
@@ -63,7 +65,9 @@ void fragment() {
     amount = mix(amount, 0.80, shut);
     keep = mix(keep, 0.35, rear);
     amount = mix(amount, 0.82, rear);
-    even = mix(mix(even, rear_tone, rear), slab_tone, slab);
+    // The door keeps its relief: tone of the paint against that of a leaf.
+    vec3 leaf = slab_tone * clamp(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114)) / leaf_paint, 0.40, 1.70);
+    even = mix(mix(even, rear_tone, rear), leaf, slab);
     art = mix(mix(plain, art, keep), art, lamp);
     vec3 tint = COLOR.rgb;
     vec3 glow = vec3(1.0);

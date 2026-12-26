@@ -3,6 +3,8 @@ extends RefCounted
 ## taken over whole; round them stand thicker deck plates, armoured walls,
 ## columns and rams. Front of the hall is +Z, up +Y, metres, world coordinates
 ## of command_nexus. Atlas rectangles are pixels of the original plate sheet.
+# Tone of the door leaves; everything on the door is a share of it.
+const DOOR: float = 1.62
 const Sculpt = preload("res://tools/nexus_room/room_sculpt.gd")
 const HUB := Vector3(0, 0, -4.75)
 # Everything of the ramp mesh in front of this line is the row of path lamps.
@@ -208,9 +210,7 @@ static func _bulkhead(b: Sculpt) -> void:
     b.quad(Vector3(-9.95, 0, z), Vector3(3.6, 0, z), Vector3(3.6, 9.85, z), Vector3(-9.95, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
     b.quad(Vector3(8.6, 0, z), Vector3(9.95, 0, z), Vector3(9.95, 9.85, z), Vector3(8.6, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
     b.quad(Vector3(3.6, 7.2, z), Vector3(8.6, 7.2, z), Vector3(8.6, 9.85, z), Vector3(3.6, 9.85, z), Vector3.BACK, "iron_dk", 0.86)
-    # Blast door behind the exhibit: one quiet slab, so nothing cuts SERA's
-    # outline. Its heavy frame stands clear on both sides.
-    b.quad(Vector3(-3.5, 0.15, z + 0.30), Vector3(3.4, 0.15, z + 0.30), Vector3(3.4, 5.3, z + 0.30), Vector3(-3.5, 5.3, z + 0.30), Vector3.BACK, "iron_lo", 1.62)
+    _bay_door(b, z + 0.30)
     b.box(Vector3(-4.15, 2.9, z + 0.50), Vector3(1.20, 5.8, 1.0), "iron_lo", 0.0, 0.0, "", 1.2)
     b.slab(Vector3(-4.15, 2.75, z + 1.0), Vector2(1.06, 4.9), 0.10, COL_CELLS, "iron", "iron_hi", 1.15)
     b.box(Vector3(-0.2, 5.62, z + 0.60), Vector3(9.0, 0.62, 1.2), "iron_lo", 0.0, 0.0, "", 1.2)
@@ -234,6 +234,67 @@ static func _bulkhead(b: Sculpt) -> void:
         b.slab(Vector3(0, 2.75, 0), Vector2(4.3, 4.7), 0.28, HULL_PLATE, "iron_lo", "iron", 1.0, 0.14)
         b.slab(Vector3(0, 7.45, 0), Vector2(4.3, 4.4), 0.20, HULL_PLATE, "iron_lo", "iron", 0.86, 0.14)
         b.pop()
+
+
+# Door of bay 02, behind the exhibit: two heavy leaves, shut and barred. Same
+# number as the stand and the crane. Tone only, no lines: it lies behind SERA.
+# All of it stays in one mesh with the wall, so no ink runs across it.
+static func _bay_door(b: Sculpt, z: float) -> void:
+    var y0: float = 0.15
+    var y1: float = 5.30
+    # Lit jamb, then the dark gap all round, then the leaves.
+    b.quad(Vector3(-3.5, y0, z), Vector3(3.4, y0, z), Vector3(3.4, y1, z), Vector3(-3.5, y1, z), Vector3.BACK, "iron_lo", DOOR * 1.12)
+    b.quad(Vector3(-3.38, y0, z + 0.03), Vector3(3.28, y0, z + 0.03), Vector3(3.28, y1 - 0.11, z + 0.03), Vector3(-3.38, y1 - 0.11, z + 0.03), Vector3.BACK, "iron_lo", DOOR * 0.40)
+    # Meeting edge with a step, shown above the bar only: below it one skirt
+    # covers both leaves, so that no line runs into SERA's head.
+    var seam: Array = [[y0, 0.0], [3.20, 0.0], [3.98, 0.0], [4.20, 0.30], [4.66, 0.30], [4.88, 0.0], [y1 - 0.25, 0.0]]
+    for s: float in [-1.0, 1.0]:
+        var far: float = -3.24 if s < 0.0 else 3.14
+        for i in range(seam.size() - 1):
+            var a: Array = seam[i]
+            var c: Array = seam[i + 1]
+            var gap: float = 0.0 if i == 0 else 0.055
+            b.quad(Vector3(far, a[0], z + 0.10), Vector3(float(a[1]) + s * gap, a[0], z + 0.10), Vector3(float(c[1]) + s * gap, c[0], z + 0.10), Vector3(far, c[0], z + 0.10), Vector3.BACK, "iron_lo", DOOR)
+        # Outer stile, skirt and the two ribs that tie skirt and bar.
+        b.box(Vector3(far - s * 0.14, 2.60, z + 0.18), Vector3(0.28, 4.88, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 1.14)
+        b.box(Vector3((far - s * 0.28) * 0.5, 0.36, z + 0.17), Vector3(absf(far) - 0.28, 0.42, 0.14), "iron_lo", 0.0, 0.0, "", DOOR * 1.10)
+        for k in range(2):
+            b.box(Vector3(far - s * (0.74 + 0.62 * float(k)), 1.86, z + 0.15), Vector3(0.28, 2.60, 0.10), "iron_lo", 0.0, 0.0, "", DOOR * 1.10)
+        # Bar across the leaf, its shadow below.
+        b.box(Vector3((far - s * 0.28) * 0.5, 3.46, z + 0.21), Vector3(absf(far) - 0.28, 0.26, 0.22), "iron_lo", 0.0, 0.0, "", DOOR * 1.14)
+        b.quad(Vector3(far - s * 0.28, 3.17, z + 0.11), Vector3(0, 3.17, z + 0.11), Vector3(0, 3.33, z + 0.11), Vector3(far - s * 0.28, 3.33, z + 0.11), Vector3.BACK, "iron_lo", DOOR * 0.60)
+    # Clamp where the bars meet, in a dark seat.
+    b.box(Vector3(0, 3.44, z + 0.28), Vector3(1.06, 0.54, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 0.60)
+    b.box(Vector3(0, 3.44, z + 0.34), Vector3(0.88, 0.40, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 1.17)
+    b.quad(Vector3(-0.20, 3.38, z + 0.44), Vector3(0.20, 3.38, z + 0.44), Vector3(0.20, 3.50, z + 0.44), Vector3(-0.20, 3.50, z + 0.44), Vector3.BACK, "iron_lo", DOOR * 0.60)
+    # Stencilled number, one figure to a leaf, clear of pillar and head.
+    var zero: Array = [Vector2(-0.09, 0.61), Vector2(-0.17, 0.61), Vector2(-0.33, 0.45), Vector2(-0.33, -0.45), Vector2(-0.17, -0.61), Vector2(-0.09, -0.61)]
+    var left := Vector3(-1.32, 4.44, z + 0.13)
+    var right := Vector3(1.20, 4.44, z + 0.13)
+    _stroke(b, zero, left, 0.19)
+    _stroke(b, zero.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y)), left, 0.19)
+    _stroke(b, [Vector2(-0.33, 0.30), Vector2(-0.33, 0.45), Vector2(-0.17, 0.61), Vector2(0.17, 0.61), Vector2(0.33, 0.45), Vector2(0.33, 0.16), Vector2(0.08, -0.14)], right, 0.19)
+    _stroke(b, [Vector2(0.01, -0.23), Vector2(-0.33, -0.61), Vector2(0.37, -0.61)], right, 0.19)
+
+
+# Flat line of even width through points of one plane, mitred at the bends.
+static func _stroke(b: Sculpt, line: Array, at: Vector3, width: float) -> void:
+    var left: Array = []
+    var right: Array = []
+    for i in range(line.size()):
+        var before: Vector2 = ((line[i] as Vector2) - (line[maxi(i - 1, 0)] as Vector2)).normalized()
+        var after: Vector2 = ((line[mini(i + 1, line.size() - 1)] as Vector2) - (line[i] as Vector2)).normalized()
+        if i == 0:
+            before = after
+        elif i == line.size() - 1:
+            after = before
+        var side := Vector2(-(before + after).y, (before + after).x).normalized()
+        side *= width * 0.5 / maxf(side.dot(Vector2(-after.y, after.x)), 0.4)
+        left.append((line[i] as Vector2) + side)
+        right.append((line[i] as Vector2) - side)
+    for i in range(line.size() - 1):
+        var q: Array = [right[i], right[i + 1], left[i + 1], left[i]].map(func(p: Vector2) -> Vector3: return at + Vector3(p.x, p.y, 0))
+        b.quad(q[0], q[1], q[2], q[3], Vector3.BACK, "iron_lo", DOOR * 1.62)
 
 
 # Armoured wall. Bays are 1.6, 2.4 or 3.2 m and never repeat in step; each
