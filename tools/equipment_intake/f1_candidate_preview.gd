@@ -105,8 +105,8 @@ var scale_percent: float = 1.20
 # half on each game bone, not a negative scale or a second mesh reflection.
 const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 
-# These weapons carry their own wrist: two-handed swords, the two-handed axe and the rapiers.
-const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "RPA", "RPB"]
+# These weapons carry their own wrist: two-handed swords, the two-handed axe, the rapiers, the lance and the katana.
+const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "RPA", "RPB", "LNC", "K"]
 
 func _source_side(game_side: String) -> String:
     return "L" if game_side == "R" else "R"
@@ -448,7 +448,7 @@ func sample_pose(active: bool) -> void:
             var twist: Node3D = nodes[prefix+"WristTwist_R"]
             var palm: Node3D = nodes[prefix+"Hand_R"]
             var weapon: String = equipment.call("current_for", "weapon_r")
-            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon not in ModularArmor.RAPIERS:
+            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon not in STOCK_WRIST:
                 var eligible := bool(rig.get("combat_playback")) or str(rig.get("current_clip")) == "ComboRecovery3"
                 var t: float = rig.get("clip_time")
                 var mix := clampf(float(rig.get("blending_for")) / maxf(float(rig.get("blend_duration")), 0.00001), 0.0, 1.0)

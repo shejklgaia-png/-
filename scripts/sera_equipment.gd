@@ -33,6 +33,7 @@ const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
+const StrikeAim = preload("res://scripts/sera_strike_aim.gd")
 var attachment_runtime := AttachmentRuntime.new()
 var modular_shield: Node3D
 var preview_attachment_owners: Variant = null
@@ -89,6 +90,7 @@ var r24_motion: R24Motion
 var split_joints := SplitJoints.new()
 ## パーツごとの動きの調整。split_joints の内側に足すので、外す時は split_joints の後。
 var part_tuning := PartTuning.new()
+var strike_aim := StrikeAim.new()
 var r24_motion_active: bool = false
 var r24_size: float = 105.0
 var r24_neck: float = 120.0
@@ -266,6 +268,7 @@ func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
 
 func restore_r24_pose_offsets() -> void:
     split_joints.restore()
+    strike_aim.restore()
     part_tuning.restore()
     combat_iris_seat_valid = false
     attachment_runtime.restore()
@@ -411,6 +414,7 @@ func update_neon_hair_clearance(delta: float) -> void:
 
 func refresh_r24_motion(empty_hands: bool = false) -> void:
     split_joints.restore()
+    strike_aim.restore()
     part_tuning.restore()
     var heavy := rig.get("greatsword") as RefCounted
     if heavy != null:
@@ -1190,6 +1194,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # 二重関節の配分を先に戻す。残したまま腕や脚の骨の長さを替えると、
     # 直後の restore() が前の機体の位置へ戻し、手足が離れて見える。
     split_joints.restore()
+    strike_aim.restore()
     part_tuning.restore()
     attachment_runtime.restore()
     if preview_arm_adapter != null:
@@ -2178,6 +2183,7 @@ func _install_bst_booster() -> void:
 
 func _install_modular_armor() -> void:
     part_tuning.setup(rig, self)
+    strike_aim.setup(rig.get("bones"))
     var aria_installed := ModularArmor.install(rig, _add_mesh)
     split_joints.setup(rig, self)
     if aria_installed:

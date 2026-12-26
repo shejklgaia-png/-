@@ -212,6 +212,9 @@ const GUARD_HOLD_SECONDS: float = TAP_MAX_DURATION  # Hold still for 0.32s to ra
 # v185: The attack starts when the player's center is within 2m of the
 # target collision surface; this also terminates PRE-attack melee homing.
 const MELEE_SURFACE_REACH: float = 2.0
+# 1段目と刀の2段目は、振っている間に標的が離れても刃が届くよう、ここまで詰める。槍は長いので詰めない。
+const FIRST_CLOSE_STOP: float = 1.50
+const KATANA_DROP_STOP: float = 1.30
 # Preserve v183 melee contact assist and independent Bash activation distance.
 const MELEE_HIT_ASSIST_BASE_REACH: float = 0.75
 const MELEE_BOOST_DEFAULT_SPEED: float = 11.5  # v181: A speed; per-booster stat overrides.
@@ -2216,6 +2219,13 @@ func _locked_part_hit_volume_available() -> bool:
         and bool(target_parts.call("has_part", locked_target_part_id))
         and (bool(target_parts.call("is_targetable", locked_target_part_id))
             or _combo_lock_retention_active()))
+
+
+## 刃の当たりを判定する箱と同じもの。攻撃の狙い補正に渡す。
+func _strike_target_box() -> AABB:
+    if _locked_part_hit_volume_available():
+        return target_parts.call("get_part_aabb", locked_target_part_id)
+    return _target_hit_aabb()
 
 
 func _blade_contact(from_pt: Vector3, to_pt: Vector3) -> Variant:
@@ -4330,6 +4340,9 @@ func _heavy_pursuit(delta: float) -> void:
 func _katana_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "K"
 
+func _lance_equipped() -> bool:
+    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "LNC"
+
 func _strike_stage_count() -> int:
     if vespa_chain:
         return VespaPunch.CLIPS.size()
@@ -4590,15 +4603,20 @@ func _advance_attack(delta: float) -> void:
                 _heavy_pursuit(delta)
             elif _katana_second_active():
                 _advance_katana_drop()
+                if not strike_did_hit:
+                    _advance_homing_toward_target(delta, KATANA_DROP_STOP, false)
             # Continue homing during the actual blade swing until a hit is
             # confirmed (or the authored clip finishes). This is separate
             # from the pre-strike time cap and avoids misses on moving bosses.
             elif not strike_did_hit:
+                # 標的が下がり続けても刃が届く所まで詰める。ENを使うのは、射程の外から追う時だけ。
                 var hold_distance := _distance_to_attack_target_surface(player.position)
-                var correct_position := COMBAT_FLOW.normal_followup_reposition(
-                    strike_index, _katana_equipped(), hold_distance, MELEE_SURFACE_REACH)
-                var stop_distance: float = COMBAT_FLOW.FOLLOWUP_CLOSE_STOP if correct_position else MELEE_SURFACE_REACH
-                _advance_homing_toward_target(delta, stop_distance, not correct_position)
+                var stop_distance: float = MELEE_SURFACE_REACH
+                if COMBAT_FLOW.normal_followup_reposition(strike_index, _katana_equipped(), 0.0, MELEE_SURFACE_REACH):
+                    stop_distance = COMBAT_FLOW.FOLLOWUP_CLOSE_STOP
+                elif strike_index == 0 and not _lance_equipped():
+                    stop_distance = FIRST_CLOSE_STOP
+                _advance_homing_toward_target(delta, stop_distance, hold_distance > MELEE_SURFACE_REACH)
             # Stage 3 alone can cancel into a RESERVED flick 0.05s after
             # its authored 15/24s swing-through. Do not unlock ordinary
             # Melee1 here: without a flick, the full 0.83333s clip runs.
@@ -4898,6 +4916,7 @@ func _physics_process(delta: float) -> void:
                     and bool(target_parts.call("has_part", locked_target_part_id)):
                 head_aim = target_parts.call("get_part_aim_world", locked_target_part_id)
         rig.call("set_locomotion_head_target", head_aim, is_instance_valid(target))
+        rig.call("set_strike_target", _strike_target_box() if is_instance_valid(target) else AABB(), is_instance_valid(target))
     # v311: physical travel is the committed screen vector, while the pose
     # continuously follows current locked-target forward. A target switch
     # can smoothly rebase the animation without changing displacement.

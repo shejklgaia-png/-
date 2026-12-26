@@ -1915,10 +1915,31 @@ func _capture_locomotion_pose() -> void:
 
 # パーツごとの調整は、姿勢を読む前に外す。調整が空なら何もしない。
 func _lift_part_tuning() -> void:
-    if equipment_handler != null and equipment_handler.part_tuning.applied():
+    if equipment_handler != null and (equipment_handler.part_tuning.applied() or equipment_handler.strike_aim.applied()):
         equipment_handler.split_joints.restore()
+        equipment_handler.strike_aim.restore()
         equipment_handler.part_tuning.restore()
         equipment_handler.part_tuning.lifted = true
+
+## 標的との高低差と向きに合わせて、攻撃の腕と胸を傾ける(sera_strike_aim.gd)。
+func _present_strike_aim(delta: float) -> void:
+    var weapon := get_equipment_selection("weapon_r")
+    var striking := combat_playback and not damage_playback and not guard_playback
+    equipment_handler.strike_aim.present(current_clip, clip_time, striking, weapon, get_equipment_selection("arms"),
+        str(claw_arms.striking) if _claw_equipped() else "R",
+        get_blade_world_segment() if striking else PackedVector3Array(), get_parent_node_3d(), delta)
+    if equipment_handler.strike_aim.applied() and get_equipment_selection("arms") == "C":
+        var adapter: RefCounted = equipment_handler.get("preview_arm_adapter")
+        if adapter != null:
+            adapter.call("restore_weapon_mounts")
+            adapter.call("sample_pose", true)
+            adapter.call("align_weapon_mounts")
+
+
+func set_strike_target(box: AABB, live: bool) -> void:
+    if equipment_handler != null:
+        equipment_handler.strike_aim.set_box(box, live)
+
 
 func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if wanted == current_clip or not animations.has(wanted):
@@ -4575,6 +4596,7 @@ func _process(delta: float) -> void:
         get_parent_node_3d().global_position.y, 0.00001 if combat_paused else delta)
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
+    _present_strike_aim(0.0 if combat_paused else delta)
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     equipment_handler.krg_pack.present()
@@ -4592,6 +4614,7 @@ func _process(delta: float) -> void:
         _switch_clip(RUN_CLIP, WAIT_RUN_EXIT_BLEND_SECONDS)
     if equipment_handler.part_tuning.lifted:
         equipment_handler.part_tuning.apply(0.0)
+        _present_strike_aim(0.0)
         equipment_handler.split_joints.apply()
 
 # The standard RUN bank and START / STOP planner also write sword-arm
