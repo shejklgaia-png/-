@@ -8,7 +8,7 @@ const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const Run=preload("res://opening/cinema/run_cycle.gd")
 
-const TURNED:=112.833        # first right boot down after the turn
+const TURNED:=112.62         # first left boot down out of the turn
 const SILL:=121.765          # right boot that carries the dive
 const DIVE_CUT:=62.202       # display time of 09C
 const PRESS_SPEED:=2.31      # the collector keeps the pace it had in 07C
@@ -17,10 +17,10 @@ static var _tracks:={}
 
 static func bolt()->Run.Track:
     if not _tracks.has(&"bolt"):
-        var track:=Run.Track.new([[TURNED,1.35,0.],[113.28,3.2,0.],[113.95,3.7,0.],[115.90,3.7,0.]],-8.231,0.,1.)
-        track.side_keys=[[TURNED,-1.272],[114.0,-1.28]]
-        track.prints={-1:Vector2(-1.243,-8.829),0:Vector2(-1.470,-8.100)}
-        track.holds={-1:112.775}
+        var track:=Run.Track.new([[TURNED,1.7,1.22],[113.12,3.2,1.55],[113.78,3.7,0.],[115.90,3.7,0.]],-7.900,.5,1.)
+        track.side_keys=[[TURNED,-1.130],[114.2,-1.28]]
+        track.prints={0:Vector2(-1.255,-8.366),1:Vector2(-.942,-7.760)}
+        track.holds={0:112.72}
         _tracks[&"bolt"]=track
     return _tracks[&"bolt"]
 

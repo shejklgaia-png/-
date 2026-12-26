@@ -14,6 +14,8 @@ const Weld=preload("res://opening/cinema/mend_weld.gd")
 const Tidy=preload("res://opening/cinema/mend_tidy.gd")
 const Mend=preload("res://opening/cinema/mend_back.gd")
 const Pack=preload("res://opening/cinema/pack_up.gd")
+const Rest=preload("res://opening/cinema/roof_rest.gd")
+const Scan=preload("res://opening/cinema/roof_scan.gd")
 const Return=preload("res://opening/cinema/haul_run.gd")
 const Deck=preload("res://opening/cinema/haul_deck.gd")
 const Tall=preload("res://opening/cinema/haul_back.gd")
@@ -28,7 +30,7 @@ static func clear(cast)->void:
 
 static func owns(t:float,after:bool)->bool:
     if after:return Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
-    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t)
+    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t) or Rest.owns(t) or Scan.owns(t)
 
 static func play(cast,t:float,after:bool)->bool:
     if after:return false
@@ -67,6 +69,12 @@ static func play(cast,t:float,after:bool)->bool:
         return true
     if Pack.owns(t):
         Pack.pose(cast,t)
+        return true
+    if Rest.owns(t):
+        Rest.pose(cast,t)
+        return true
+    if Scan.owns(t):
+        Scan.pose(cast,t)
         return true
     return false
 
@@ -118,6 +126,11 @@ static func footfalls()->Array:
     rows.append_array(Door.steps().sounds(_zero(Door.IN),-15.,-13.))
     rows.append_array(Mend.steps().sounds(_zero(Mend.CUT),-20.,-19.))
     rows.append_array(Pack.steps().sounds(_zero(Pack.CUT),-16.,-21.))
+    rows.append_array(Rest.steps().sounds(0.,-19.,-19.))
+    var bolt:=Beats.pace_source(Scan.RUN)
+    rows.append_array(Scan.steps().sounds(0.,-18.,-15.).filter(func(cue:Array)->bool:return cue[0]>=Scan.CUT and cue[0]<bolt-.002))
+    for touch:Array in Scan.EscapeRun.touchdowns():
+        if touch[2]:rows.append([touch[0],"step",.91 if touch[1] else 1.03,-11.,"run"])
     rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
     rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
     rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.))

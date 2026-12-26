@@ -201,6 +201,18 @@ static func loose(cast,swing:float,out:float,elbow:float,turn:=0.,wrist:=0.)->vo
     bone(cast,&"Hand_R").global_basis=second*Basis(Vector3.RIGHT,deg_to_rad(turn))*Basis(Vector3.UP,deg_to_rad(wrist))
     Stops.arm(cast.bones)
 
+## An arm whose elbow is set down on something. elbow: where the joint belongs,
+## way: how the forearm lies, wrist: how far the hand hangs from its line.
+static func leant(cast,elbow:Vector3,way:Vector3,wrist:=0.)->void:
+    var upper:=(elbow-bone(cast,&"UpperArm_R").global_position).normalized()
+    var fore:=way.normalized()
+    var pole:=upper.cross(fore).normalized()
+    var second:=Basis(fore,pole,fore.cross(pole)).orthonormalized()
+    bone(cast,&"UpperArm_R").global_basis=Basis(upper,pole,upper.cross(pole)).orthonormalized()
+    bone(cast,&"Forearm_R").global_basis=second
+    bone(cast,&"Hand_R").global_basis=second*Basis(Vector3.UP,deg_to_rad(wrist))
+    Stops.arm(cast.bones)
+
 ## The drawn hands, from the fist-soft rest (0) to the open palm (1).
 static func fingers(cast,open:float)->void:
     if not is_instance_valid(cast.kneel_hand):cast._relax_plate(71.109)

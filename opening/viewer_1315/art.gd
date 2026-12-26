@@ -256,11 +256,13 @@ func _station() -> void:
     shack=_node("Shelter")
     shack.position=Vector3(-.62,0,-10.92)
     _roof()
-    # A torn steel cover carries her hips, both shoes rest on the slab.
+    # A torn steel cover on three dead drums: a seat her legs can get up from.
     roof_seat=_node("ScrapSeat",shack)
     roof_seat.position=Vector3(-.82,0.,-.077)
-    _box(roof_seat,Vector3(0.,.001,0.),Vector3(.669,.074,.514),3,Vector3(0.,.069,0.))
-    _box(roof_seat,Vector3(0.,.014,0.),Vector3(.630,.057,.491),1)
+    for i in 3:
+        _disc_at(roof_seat,Vector3(.012*float(i%2),.032+i*.140,-.014*float(i-1)),Vector3(.47,.130,.47),(i+1)%3)
+    _box(roof_seat,Vector3(0.,.414,0.),Vector3(.669,.074,.514),3,Vector3(0.,.069,0.))
+    _box(roof_seat,Vector3(0.,.427,0.),Vector3(.630,.057,.491),1)
     # Rejected drive casing beside the eave. The whole knee silhouette is clear.
     scan_bin=_node("SpentCoils",shack)
     scan_bin.position=Vector3(3.19,0.,-1.641)
@@ -285,7 +287,8 @@ func _station() -> void:
     for i in 5:
         _disc_at(roof_left_stock,Vector3(0.,.053+i*.136,0.),Vector3(.6,.12,.6),i%3)
     roof_right_stock=_node("RightStock",shack)
-    roof_right_stock.position=Vector3(2.024,0.,-.46)
+    # Clear of the case on Crate's back when he swings round.
+    roof_right_stock.position=Vector3(2.484,0.,-.16)
     _box(roof_right_stock,Vector3(0.,.41,0.),Vector3(.6,.84,.8),1)
     for i in 3:
         _box(roof_right_stock,Vector3(0.,.77-i*.245,-.42),Vector3(.48,.16,.049),0)
@@ -1839,8 +1842,8 @@ func _bend_roof(age:float)->void:
     roof_left_stock.position.y+=.116*sin(PI*hook)
     roof_left_stock.rotation=Vector3(-.009,.48,.19)*hook
     var slide:=S.edge(fixture_age,-.218,.170)
-    roof_right_stock.position=Vector3(2.024,0.,-.46)+Vector3(2.93,.011,1.884)*slide
-    roof_right_stock.position.z+=clampf((age+1.5778)/B.ROOF_FORCE_SPEED,0.,.628)*(1.-slide)
+    roof_right_stock.position=Vector3(2.484,0.,-.16)+Vector3(2.47,.011,1.584)*slide
+    roof_right_stock.position.z+=clampf((age+1.5778)/B.ROOF_FORCE_SPEED-.30,0.,.328)*(1.-slide)
     roof_right_stock.position.y+=.05*sin(PI*slide)
     roof_right_stock.rotation=Vector3(.066,-.54,.214)*slide
     for k in 2:

@@ -212,7 +212,7 @@ func setup(silent: bool=false,side_view:=false) -> void:
         var screen_time:=S.remap(anchor,true)
         if screen_time < RESCUE_FROM or screen_time >= RESCUE_TO:
             screen_cues.append([screen_time,cue[1],cue[2],cue[3]])
-    screen_cues.append_array(RESCUE_SCREEN_CUES)
+    screen_cues.append_array(RESCUE_SCREEN_CUES.filter(func(cue:Array)->bool:return cue[1]!="step" or not Takes.owns(float(cue[0]),float(cue[0])>=S.END)))
     screen_cues.append_array(R01_CONTACTS)
     _weld_pass_cues(Beats.PANEL_WELD,Beats.PANEL_END,[2,3,1,3,2],-17.)
     _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-14.)

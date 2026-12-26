@@ -25,8 +25,9 @@ var sway:=1.
 var apart:=0.                # metres a swinging leg keeps from the one she stands on
 
 ## plants: [side, down, up, {at: Vector3 mark, yaw, peel, strike, lift, arc,
-## pivot}]. Without a mark the boot is put where the hip passes over it. pivot:
-## degrees it turns on its toe as it lets go, with the body turning over it.
+## pivot, roll, slap}]. Without a mark the boot is put where the hip passes over
+## it. pivot: degrees it turns on its toe as it lets go, with the body turning
+## over it. roll, slap: seconds it takes to let go, and to come down flat.
 func _init(path_keys:Array,turn_keys:Array,gait_keys:Array,plants:Array,half_width:=.150)->void:
     path=path_keys
     turn=turn_keys
@@ -49,7 +50,8 @@ func _init(path_keys:Array,turn_keys:Array,gait_keys:Array,plants:Array,half_wid
             mark=body+Stage.facing(yaw_at(over))*Vector3(lane*out*lerpf(1.,.86,jog),0.,0.)
         feet[side].append({"down":down,"up":up,"at":mark,"yaw":yaw,"over":over,
             "peel":float(more.get("peel",lerpf(34.,40.,jog))),"strike":float(more.get("strike",lerpf(15.,4.,jog))),
-            "lift":float(more.get("lift",.052)),"arc":float(more.get("arc",0.)),"pivot":float(more.get("pivot",0.))})
+            "lift":float(more.get("lift",.052)),"arc":float(more.get("arc",0.)),"pivot":float(more.get("pivot",0.)),
+            "roll":float(more.get("roll",clampf((up-down)*.46,.05,.26))),"slap":float(more.get("slap",clampf((up-down)*.22,.03,.085)))})
         if not more.get("still",false):mids.append([over,out])
     mids.sort_custom(func(a,b):return a[0]<b[0])
 
@@ -143,11 +145,8 @@ static func _clear(at:Transform3D,air:float)->Transform3D:
     return at
 
 func _stand(r:Dictionary,s:float)->Transform3D:
-    var held:float=float(r.up)-float(r.down)
-    var roll:=clampf(held*.46,.05,.26)
-    var u:=clampf(1.-(float(r.up)-s)/roll,0.,1.)
-    var slap:=clampf(held*.22,.03,.085)
-    var v:=clampf(1.-(s-float(r.down))/slap,0.,1.)
+    var u:=clampf(1.-(float(r.up)-s)/float(r.roll),0.,1.)
+    var v:=clampf(1.-(s-float(r.down))/float(r.slap),0.,1.)
     var mark:Vector3=r.at
     var yaw:float=r.yaw
     if r.pivot!=0. and u>0.:
