@@ -5,6 +5,7 @@ extends Node3D
 
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const ClawArms = preload("res://scripts/sera_claw.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const FLOOR_UNIT := 0.0055
 const CUSTOMIZE_X_OFFSET := 0.85
 const ROW_HEIGHT := 222.0
@@ -127,7 +128,7 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
         if model in ModularArmor.MECH_SHIELDS:
             frame = first
             axes = Basis.IDENTITY
-    elif model in ["GS", "AXH", "GSA", "GSB", "GSC"]:
+    elif HandRules.swings_greatsword(model):
         frame = first
         axes = Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)
     elif model == "K":
@@ -170,12 +171,14 @@ func _place(item: Dictionary, factor: float) -> void:
     # The katana link hangs below the case. The greatsword's crossguard
     # extends below both the grip and the blade.
     var katana: bool = item.model == "K"
-    var grip := bottom * 0.25 if item.model in ["GS", "AXH", "A", "B", "GSA", "GSB", "GSC"] else bottom
+    var grip := bottom * 0.25 if item.model in ["A", "B"] or HandRules.swings_greatsword(item.model) else bottom
     if katana:
         grip = -3.0
         bottom = grip
-    elif item.model in ["GS", "AXH", "GSA", "GSB", "GSC"]:
+    elif HandRules.swings_greatsword(item.model):
         bottom *= 0.92
+        if item.model in HandRules.HAMMERS:
+            grip = bottom * 0.12 # 柄は頭の太さの真ん中を通る
     _support(_clips[0], center - size.x * (0.19 if katana else 0.32), grip, size.z)
     _support(_clips[1], center + size.x * 0.27, bottom, size.z)
 

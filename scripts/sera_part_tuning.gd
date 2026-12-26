@@ -22,7 +22,7 @@ extends RefCounted
 ##   速さ: time 長さ(%) / turn 向きを変える速さ(%)
 ## 腕(左右は L_ / R_): swing 前後 / open わきの開き / twist ひねり / elbow ひじの曲げ / elbow_max ひじの上限(160度からの差。負)
 ##   / wrist 手首の曲げ / wrist_side 手首の横 / wrist_twist 手首のひねり / hand_x,y,z 手の位置(外・上・前) / flare ひじの張り出し / amp 振りの大きさ(%)
-## 両手持ちの大剣と斧(weapon "GS"・"AXH"。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
+## 両手持ちの大剣と斧とハンマー(weapon "GS"・"AXH"・"HMA" など。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
 ##   / L_out,R_out ひじの張り出し。両手は柄から離れない。
 ## 両手のクロー(weapon "CLAW" は10種とも、"CLA" などはその1種だけ。part は "*"): claw_up 爪先を上へ / claw_out 爪先を外へ / claw_roll ひねり(左右は L_ / R_)
 ##   構えがクロー専用なので、どの腕でも同じ値を使い、剣や盾を持つ腕の値は足さない。爪先は床へ入れない。
@@ -161,13 +161,13 @@ func motion_key() -> String:
 
 ## 腕・胴・頭は、発進・停止を歩行、その場の旋回を待機に含める。攻撃の後の戻りは、行き先の待機に合わせる。
 static func arm_motion(key: String) -> String:
-    if key.begins_with("ComboRecovery") or key.begins_with("Heavy_Return") or key.begins_with("Claw_Return"):
+    if key.begins_with("ComboRecovery") or key.begins_with("Heavy_Return") or key.begins_with("Claw_Return") or key.begins_with("Hammer_Return"):
         return "idle"
     return {"start": "run", "stop": "run", "turn": "idle"}.get(key, key)
 
 
 static func is_strike(motion: String) -> bool:
-    return motion in ["melee1", "Melee2", "Melee3"] or motion.begins_with("Melee_katana") or motion.begins_with("Heavy_0") or motion.begins_with("Claw_0") \
+    return motion in ["melee1", "Melee2", "Melee3"] or motion.begins_with("Melee_katana") or motion.begins_with("Heavy_0") or motion.begins_with("Claw_0") or motion.begins_with("Hammer_0") \
         or motion.begins_with("Vespa")
 
 
@@ -209,9 +209,11 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
 
 
 func _both_hands(motion: String) -> bool:
-    if not HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    if not HandRules.swings_greatsword(weapon):
         return true
-    return motion in CARRY or motion.begins_with("Heavy_")
+    return motion in CARRY or motion.begins_with("Heavy_") or motion.begins_with("Hammer_") \
+        or (weapon in HandRules.HAMMERS and motion in ["rush", "step", "jump", "land", "Kick_b", "Damageknock"])
 
 
 ## 両手持ちではひじは柄から決まる。片手用と両手用の値を混ぜない。
@@ -597,6 +599,8 @@ func _present_two_hands(v: Dictionary) -> void:
     var heavy: RefCounted = rig.get("heavy_sword")
     if heavy == null or not is_instance_valid(heavy.get("sword")):
         return
+    # F1の手は後から柄へ合わせてある。標準の腕の姿勢に戻してから読む(ハンマーだけ)。
+    equipment.call("release_f1_hammer_hands")
     var limbs: Array[Node3D] = []
     for side: String in ["L", "R"]:
         for joint in ["UpperArm_", "Forearm_", "Hand_"]:
@@ -618,11 +622,13 @@ func _present_two_hands(v: Dictionary) -> void:
         var palm: Vector3 = heavy.get("grip")
         var basis_r := Basis(turn) * hand_r.basis
         heavy.call("_reach", "R", hand_r * palm + move - basis_r * palm, 1.0)
+        heavy.set("short_by", hand_r * palm + move - basis_r * palm - _chain("R").origin)
         _face_hand("R", basis_r)
         _face_hand("L", Basis(turn) * hand_l.basis)
     # 肩幅が広い組では、一度では右手が寄りきらない。
     for i in 2:
         heavy.call("fit_grasp", 1.0)
+    _aim_height(heavy, blade)
     for side: String in ["L", "R"]:
         _resolve_elbow(side, before.slice(0, 3) if side == "L" else before.slice(3, 6))
         var lift := deg_to_rad(float(v.get(side + "_out", 0.0))) * (1.0 if side == "L" else -1.0)
@@ -632,6 +638,32 @@ func _present_two_hands(v: Dictionary) -> void:
     if weight < 0.999:
         for i in limbs.size():
             limbs[i].quaternion = (before[i] as Quaternion).slerp(limbs[i].quaternion, weight)
+
+
+## 体の大きさが違う機体で、横に振る高さと、床の手前で止まる高さを合わせる(ハンマーだけ)。両手は柄から離さない。
+func _aim_height(heavy: RefCounted, blade: Node3D) -> void:
+    var goal: float = heavy.call("aim_goal", rig, _chain("R"))
+    if is_nan(goal):
+        return
+    var up: Vector3 = (_joints["Chest"] as Node3D).global_basis.orthonormalized().inverse() * Vector3.UP
+    var palm: Vector3 = heavy.get("grip")
+    # 両手を柄へ寄せると握りが少し戻るので、残りをもう一度直す。
+    for i in 3:
+        var hand := _chain("R")
+        var drop: Vector2 = heavy.call("aim_drop", rig, hand, goal)
+        if drop == Vector2.ZERO:
+            return
+        var edge: Vector3 = (hand.basis * blade.transform.basis * (heavy.tip - heavy.base)).normalized()
+        var axis: Vector3 = edge.cross(up)
+        if axis.length_squared() < 0.0001:
+            return
+        var tilt := Basis(axis.normalized(), -drop.y)
+        var basis_l := tilt * _chain("L").basis
+        heavy.call("_reach", "R", hand * palm - up * drop.x - tilt * hand.basis * palm, 1.0)
+        _face_hand("R", tilt * hand.basis)
+        _face_hand("L", basis_l)
+        for k in 2:
+            heavy.call("fit_grasp", 1.0)
 
 
 func _chain(side: String) -> Transform3D:

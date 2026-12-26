@@ -5,6 +5,7 @@ const CommonConnector = preload("res://scripts/sera_common_connector_runtime.gd"
 const R07Fit = preload("res://scripts/sera_r07_fit.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const F1_ELBOW = preload("res://scripts/sera_split_joints.gd").F1_ELBOW
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
@@ -105,8 +106,8 @@ var scale_percent: float = 1.20
 # half on each game bone, not a negative scale or a second mesh reflection.
 const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 
-# These weapons carry their own wrist: two-handed swords, the two-handed axe, the rapiers, the lance and the katana.
-const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "RPA", "RPB", "LNC", "K"]
+# These weapons carry their own wrist: two-handed swords, the two-handed axe and hammer, the rapiers, the lance and the katana.
+const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "HMA", "RPA", "RPB", "LNC", "K"]
 
 func _source_side(game_side: String) -> String:
     return "L" if game_side == "R" else "R"
@@ -430,6 +431,12 @@ func sample_pose(active: bool) -> void:
         # Resolve the animated upper arm into the authored mechanical chain:
         # pitch about the fixed shaft X, swing about Y, then axial roll Z.
         var target: Basis = mount_basis.inverse() * upper_basis * _arm_basis(side)
+        var reach := {}
+        if wr05_weapon in HandRules.HAMMERS:
+            # Both palms stay on the shaft: the right F1 wrist goes to the stock
+            # wrist, the left one to the shaft held there. F1 links are longer.
+            reach = _reach_shaft(side, root_in_rig.origin, upper_in_rig, mount_basis)
+            target = reach.get("basis", target)
         var angles: Vector3 = target.orthonormalized().get_euler(EULER_ORDER_XYZ)
         var swing: Node3D = nodes[prefix+"ShoulderSwing_R"]
         var upper: Node3D = nodes[prefix+"UpperArm_R"]
@@ -443,7 +450,7 @@ func sample_pose(active: bool) -> void:
         var local_dir: Vector3 = upper.global_basis.orthonormalized().inverse() * direction
         # The authored elbow folds toward source -Y (game forward); retain
         # the accepted 80/64 split and the central-link armor.
-        var flex: float = clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0)
+        var flex: float = reach.get("flex", clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0))
         if side == "R":
             var twist: Node3D = nodes[prefix+"WristTwist_R"]
             var palm: Node3D = nodes[prefix+"Hand_R"]
@@ -504,6 +511,47 @@ func sample_pose(active: bool) -> void:
                 native_twist.basis = (rest[prefix+"WristTwist_R"] as Basis)*Basis(axial.normalized())
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
+
+# Fold and upper-arm orientation that bring one F1 wrist to its place on the
+# hammer, with the elbow on the stock side. Rig space, authored link lengths.
+func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: Basis) -> Dictionary:
+    var prefix: String = _source_side(side) + "__"
+    var into: Transform3D = rig.global_transform.affine_inverse()
+    var wrist: Node3D = bones["Hand_" + side]
+    var goal := wrist.global_position
+    var heavy := rig.get("hammer") as RefCounted
+    if side == "R" and heavy != null:
+        goal += (rig.get_node("Waist/Torso/Chest") as Node3D).global_basis.orthonormalized() * (heavy.get("short_by") as Vector3)
+    if side == "L" and heavy != null and is_instance_valid(heavy.get("sword")):
+        var lead: Node3D = nodes[_source_side("R") + "__Hand_R"]
+        var held := Transform3D(lead.global_basis.orthonormalized() * _arm_basis("R").inverse(), lead.global_position)
+        goal = held * (heavy.get("sword") as Node3D).transform * (heavy.call("_grasp_sample", 12) as Vector3) \
+            - wrist.global_basis.orthonormalized() * (heavy.get("left_grip") as Vector3)
+    var span: Vector3 = into * goal - root
+    var links := Vector3(absf((native_elbow_rest[side] as Vector3).z), absf((nodes[prefix+"Forearm_R"] as Node3D).position.z),
+        absf((nodes[prefix+"WristTwist_R"] as Node3D).position.z)) * scale_percent
+    var low := 2.0 # never fully straight: the fold keeps its side
+    var high := 144.0
+    var tip := Vector3.ZERO
+    for i in 14:
+        var middle := (low + high) * 0.5
+        var first := deg_to_rad(middle * F1_ELBOW[0])
+        var second := deg_to_rad(middle)
+        tip = Vector3(0, -links.y * sin(first) - links.z * sin(second), -links.x - links.y * cos(first) - links.z * cos(second))
+        if tip.length_squared() > span.length_squared():
+            low = middle
+        else:
+            high = middle
+    var line := span.normalized()
+    var stock_elbow: Vector3 = into * (bones["Forearm_" + side] as Node3D).global_position
+    var pole := (stock_elbow - root).slide(line) + stock_upper.basis.z.normalized().slide(line) * 0.06
+    var fold := Vector3(0, 0, -links.x).slide(tip.normalized())
+    if line.is_zero_approx() or pole.length_squared() < 0.0000001 or fold.length_squared() < 0.0000001:
+        return {}
+    pole = pole.normalized()
+    fold = fold.normalized()
+    var from := Basis(tip.normalized(), fold, tip.normalized().cross(fold))
+    return {"basis": mount.inverse() * Basis(line, pole, line.cross(pole)) * from.transposed(), "flex": (low + high) * 0.5}
 
 # The measured F1 joint line and both load-bearing endpoints stay fixed.
 # Borrow the actual R07 Fit arm adapter's stock plate and concentric hub

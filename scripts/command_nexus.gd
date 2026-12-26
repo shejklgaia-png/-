@@ -6637,7 +6637,7 @@ func _archive_view_face_item(id: String, slot: String) -> void:
         "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40":
             # WR04 axes, turned so the axe head, the lance point or the sword tip stands above the grip.
             roll = 180.0
-        "WR05", "WR15", "WR41", "WR42", "WR43":
+        "WR05", "WR15", "WR41", "WR42", "WR43", "WR44":
             # Sides face along X. The long axis of this source is +Z.
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0

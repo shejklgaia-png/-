@@ -93,6 +93,10 @@ const PROFILES = {
         "GSC": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
             "stagger_extend": 0.07},
+        # WR44 uses the WR05 values until separate balancing.
+        "HMA": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+            "stagger_gain": [18.0, 18.0, 35.0], "attack_energy": [4.0, 4.0, 8.0],
+            "stagger_extend": 0.07},
         # Katana K retains the established A combat baseline until authored
         # per-strike Katana balancing is approved; mass is provisional.
         "K": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],

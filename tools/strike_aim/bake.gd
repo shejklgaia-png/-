@@ -6,8 +6,9 @@ const RATE := 30.0
 ## 表を作る機体。F1 の腕だけは独自の振り方をするので、別の表にする。
 const FRAMES := {"": {"head": "WHT", "torso": "WHT", "arms": "WHT", "legs": "WHT"}, "F1/": {"arms": "C"}}
 const Heavy = preload("res://scripts/sera_wr05.gd")
+const Hammer = preload("res://scripts/sera_hammer.gd")
 ## 当たりの時間は main.gd の STRIKE_ACTIVE_* と同じ。
-const RUNS := {"AMB": "", "K": "", "LNC": "LNC/", "RPA": "RP/", "GS": "", "CLA": ""}
+const RUNS := {"AMB": "", "K": "", "LNC": "LNC/", "RPA": "RP/", "GS": "", "CLA": "", "HMA": ""}
 var game: Node
 var rows := {}
 var prefix := ""
@@ -63,6 +64,9 @@ func _window(clip: String) -> Vector2:
     if clip.begins_with("Heavy"):
         var hit := float(Heavy.HIT[stage])
         return Vector2(Heavy.Timing.time_for_frame(stage, hit - 3.0, game.wr05_fps), Heavy.Timing.time_for_frame(stage, hit + (7.0 if stage == 2 else 4.0), game.wr05_fps))
+    if clip.begins_with("Hammer"):
+        var span: Vector2 = game.HAMMER_ACTIVE[stage]
+        return Vector2(float(Hammer.Poses.HIT[stage]) + span.x, float(Hammer.Poses.HIT[stage]) + span.y) / Hammer.FPS
     if clip.begins_with("Melee_katana"):
         return Vector2(game.STRIKE_ACTIVE_FROM, game.STRIKE_ACTIVE_TO)
     return Vector2(game.STRIKE_ACTIVE_FROM_TIMES[stage], game.STRIKE_ACTIVE_TO_TIMES[stage])

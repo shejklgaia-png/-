@@ -527,6 +527,14 @@ func clearance() -> float:
     var i := floori(frame)
     return lerpf(Data.HEIGHT_MM[i],Data.HEIGHT_MM[mini(i+1,Data.END[2])],weight)*0.001
 
+# 振る高さの直し。大剣は作った動きのまま振る
+func aim_goal(_rig: Node3D, _hand: Transform3D) -> float:
+    return NAN
+
+# 空中の体の高さ。大剣は足の裏から決めた高さのまま使う
+func ease_height(_last: float, target: float, _ground: float, _delta: float) -> float:
+    return target
+
 func segment() -> PackedVector3Array:
     if not is_instance_valid(sword) or not sword.visible:
         return PackedVector3Array()

@@ -1403,6 +1403,17 @@
       "authored_glb_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
       "adapter": "scripts/sera_wr05.gd"
     },
+    "WR44": {
+      "blueprint": "WR44",
+      "slot": "weapon_r",
+      "rig_set": "HMA",
+      "source": "models/modular/HMA_Blade.glb",
+      "runtime": "models/modular/HMA_Blade.glb",
+      "source_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "runtime_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "authored_glb_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "adapter": "scripts/sera_hammer.gd"
+    },
     "H21": {
       "blueprint": "H21",
       "slot": "head",

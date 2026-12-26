@@ -428,11 +428,17 @@ func update_neon_hair_clearance(delta: float) -> void:
     _neon_hair_tip.rotation.x = -deg_to_rad(0.30 * _neon_hair_relief_deg)
 
 
+# ハンマーを持つF1の手は柄へ合わせてある。調整を外す前に標準の手首へ戻さないと、合わせた分が次の姿勢に残る。
+func release_f1_hammer_hands() -> void:
+    if preview_arm_adapter != null and current_for("arms") == "C" and current_for("weapon_r") in HandRules.HAMMERS:
+        preview_arm_adapter.call("restore_weapon_mounts")
+
 func refresh_r24_motion(empty_hands: bool = false) -> void:
+    release_f1_hammer_hands()
     split_joints.restore()
     strike_aim.restore()
     part_tuning.restore()
-    var heavy := rig.get("greatsword") as RefCounted
+    var heavy := rig.get("hammer" if current_for("weapon_r") in HandRules.HAMMERS else "greatsword") as RefCounted
     if heavy != null:
         heavy.call("select", current_for("weapon_r"))
     var want_wr05 := not empty_hands and HandRules.swings_greatsword(current_for("weapon_r")) and heavy != null and is_instance_valid(heavy.get("sword")) and not bool(rig.get_meta("sera_screening_only",false))

@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 140,
+  "count": 141,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -3186,6 +3186,27 @@
         }
       },
       "png_sha256": "8a2a637970b18bf5d05fbb70314a524557f433abfe2de2faf5583ec13acf1afc"
+    },
+    "WR44": {
+      "name": "轟鋼",
+      "slot": "weapon_r",
+      "rig_set": "HMA",
+      "source_model": "models/modular/HMA_Blade.glb",
+      "source_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "capture": "HMA two-handed hammer game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right, turned 28 deg about the handle to show the two nozzles",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR44.png",
+          "size": 82,
+          "png_sha256": "7618999342809ec035d02a6c36bdd996557fdf0309016e370ceebc6fd302d5d9"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR44.png",
+          "size": 96,
+          "png_sha256": "4c756d49f56efeee1febe862c376bcb393a6adb877eda7155c38642edf2ab661"
+        }
+      },
+      "png_sha256": "7f34697238d25b971d7836dac2f4034ac4ec1244353b9f7c5015850136c89d59"
     },
     "H21": {
       "name": "白刃機 頭部",

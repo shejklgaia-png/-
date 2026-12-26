@@ -11,35 +11,41 @@ signal foot_contact(side: String)
 const UNIT: float = 0.065
 const HeavySword = preload("res://scripts/sera_wr05.gd")
 const ClawArms = preload("res://scripts/sera_claw.gd")
-# 大剣とクローは同じ全身姿勢の経路を使う。装備中のほうを heavy_sword が指す。
+const Hammer = preload("res://scripts/sera_hammer.gd")
+# 大剣とクローとハンマーは同じ全身姿勢の経路を使う。装備中のものを heavy_sword が指す。
 var greatsword := HeavySword.new()
 var claw_arms := ClawArms.new()
+var hammer := Hammer.new()
 var heavy_sword: HeavySword = greatsword
-const HEAVY_CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03"]
-const HEAVY_RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03"]
+const HEAVY_CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03", "Hammer_01", "Hammer_02", "Hammer_03"]
+const HEAVY_RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03", "Hammer_Return_01", "Hammer_Return_02", "Hammer_Return_03"]
 var _wr05_blade_hull := PackedVector3Array()
 var _wr05_hull_mesh: Mesh
 
 func install_heavy_sword(register: Callable) -> void:
     greatsword.install(bones, register)
     claw_arms.install(bones, register)
+    hammer.install(bones, register)
 
 func present_heavy_exhibit() -> void:
     if _heavy_equipped():
         heavy_sword.exhibit(get_equipment_selection("arms"))
-        if heavy_sword == greatsword:
+        if heavy_sword != claw_arms:
             equipment_handler.part_tuning.bake_exhibit()
 
 func _heavy_equipped() -> bool:
     var weapon := get_equipment_selection("weapon_r")
     var claw := ClawArms.is_claw(weapon)
-    heavy_sword = claw_arms if claw else greatsword
+    heavy_sword = claw_arms if claw else (hammer if Hammer.is_hammer(weapon) else greatsword)
     if claw:
         claw_arms.wear(weapon)
     return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword)
 
 func _claw_equipped() -> bool:
     return _heavy_equipped() and heavy_sword == claw_arms
+
+func _hammer_equipped() -> bool:
+    return _heavy_equipped() and heavy_sword == hammer
 
 # ベスパの拳の振れに掛ける倍率。ガードを緩めた分だけ大きく揺れる
 const CLAW_SWAY := 2.8
@@ -80,6 +86,61 @@ func _sample_claw_arms(delta: float) -> void:
         claw_arms.sample_still(pose)
     if delta > 0.0:
         claw_arms.mount(get_equipment_selection("arms"))
+
+# ハンマーの待機は腰が低い。ほかの動きへ移る時は、体の高さも姿勢と同じ割合でつなぐ
+var _hammer_from_y := NAN
+# 宙で終わるステップから立つ時に、靴底が床から浮いていた高さ。なじませる間に床へ下ろす
+var _hammer_gap := 0.0
+# 追尾の出だしは、重い槌が落ちて見えないように、体ごとゆっくり切りかえる
+const HAMMER_APPROACH_BLEND := 0.14
+# ジャンプ中に振った後は、重い槌を振り終わりの位置から肩の上まで戻しながら落ちる
+const HAMMER_FALL_BLEND := 0.26
+
+func _hammer_air_gap() -> float:
+    var wearer := get_parent_node_3d()
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
+    if wearer == null or absf(wearer.global_position.y) > 0.05 or not soles.has("L") or not soles.has("R"):
+        return 0.0
+    return maxf(0.0, position.y + minf(float(soles.L), float(soles.R)) - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
+
+func _join_hammer_height() -> void:
+    var mix := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+    if mix >= 1.0 or not _hammer_equipped():
+        _hammer_from_y = NAN
+        _hammer_gap = 0.0
+        return
+    if is_nan(_hammer_from_y):
+        position.y += _hammer_gap * (1.0 - smoothstep(0.0, 0.6, mix))
+        return
+    if step_playback and directional_step_active:
+        mix = smoothstep(0.0, 1.0, mix)
+    position.y = lerpf(_hammer_from_y, position.y, mix)
+    var wearer := get_parent_node_3d()
+    var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
+    if wearer != null and absf(wearer.global_position.y) <= 0.05 and soles.has("L") and soles.has("R"):
+        position.y = maxf(position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - minf(float(soles.L), float(soles.R)))
+
+# ハンマーの、待機・走行・ブースト・突進・展示で使う姿勢
+func _sample_hammer(delta: float) -> void:
+    if hammer.settling >= 0 and hammer.settle(delta):
+        pass
+    elif current_clip == WAIT_CLIP:
+        hammer.rest += delta
+        hammer.sample_idle()
+    elif current_clip in RUN_CLIPS:
+        hammer.sample_still("run")
+    elif current_clip in BOOST_CLIPS:
+        hammer.sample_still("boost")
+    elif current_clip == MELEE_APPROACH_CLIP:
+        hammer.sample_still("approach")
+    elif current_clip in ["NEXUS_pose", "NEXUSpose"]:
+        hammer.sample_still("nexus")
+    elif current_clip in Hammer.HELD:
+        hammer.sample_still("run")
+    else:
+        hammer.sample(0.0)
+    if delta > 0.0:
+        hammer.mount(get_equipment_selection("arms"))
 
 # クローの軌跡用。装備中だけ、指ごとの[途中, 先端]を返す
 func get_claw_tip_lines(side: String) -> PackedVector3Array:
@@ -680,6 +741,7 @@ func _ready() -> void:
     greatsword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
     greatsword.install_clips(animations)
     claw_arms.install_clips(animations)
+    hammer.install_clips(animations)
     _merge_authored_katana_second_clip()
     _build_katana_second_strike()
     # Standard was just parsed and all its authored clips have been built.
@@ -1956,6 +2018,7 @@ func _capture_locomotion_pose() -> void:
 # パーツごとの調整は、姿勢を読む前に外す。調整が空なら何もしない。
 func _lift_part_tuning() -> void:
     if equipment_handler != null and (equipment_handler.part_tuning.applied() or equipment_handler.strike_aim.applied()):
+        equipment_handler.release_f1_hammer_hands()
         equipment_handler.split_joints.restore()
         equipment_handler.strike_aim.restore()
         equipment_handler.part_tuning.restore()
@@ -2011,17 +2074,31 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
         var held := current_clip in HEAVY_CLIPS or current_clip in HEAVY_RETURNS
         # F1 and S04 arms re-fit the grip themselves afterwards; steering the
         # blade fights that, so those two keep the plain joint blend for now.
-        var steered := get_equipment_selection("arms") not in ["C", ModularArmor.S04] and not _claw_equipped()
+        # With the hammer the F1 wrists follow the stock ones, so it is steered.
+        var steered := (get_equipment_selection("arms") not in ["C", ModularArmor.S04] or (heavy_sword == hammer and get_equipment_selection("arms") == "C")) and not _claw_equipped()
         _heavy_two_hands = held and steered
         # Idle and run hold the same grip: nothing to blend once it is reached.
         _heavy_carrying = _heavy_carrying and (current_clip == WAIT_CLIP or current_clip in RUN_CLIPS)
         if held and steered and wanted not in HEAVY_CLIPS and wanted not in HEAVY_RETURNS:
             _heavy_mount_from = heavy_sword.sword.transform
             _heavy_mount_blend = true
-            if wanted in RUN_CLIPS and not _claw_equipped():
+            if wanted in RUN_CLIPS and not _claw_equipped() and heavy_sword != hammer:
                 _begin_heavy_carry()
         if not held or wanted not in RUN_CLIPS:
             _heavy_carry_clock = -1.0
+        if heavy_sword == hammer:
+            # ハンマーは構えごとに握る向きが違う。手と一緒に、少しずつ持ち替える
+            _heavy_mount_from = heavy_sword.sword.transform
+            _heavy_mount_blend = true
+            hammer.begin_shift()
+            _hammer_from_y = NAN
+            _hammer_gap = _hammer_air_gap() if current_clip in [STEP_RIGHT_CLIP, STEP_LEFT_CLIP, STEP_BACK_CLIP, STEP_FORWARD_CLIP] else 0.0
+            if wanted != WAIT_CLIP and wanted not in RUN_CLIPS:
+                hammer.settling = -1
+                if wanted not in HEAVY_CLIPS and wanted not in HEAVY_RETURNS:
+                    _hammer_from_y = position.y
+            elif held:
+                hammer.begin_settle(current_clip, clip_time)
         if wanted in RUN_CLIPS and _heavy_ready_known() and prior_offsets.has(RUN_ROOT_BONE_UUID):
             # Leave from the height really displayed.
             var shown: float = position.y + (transform.basis * equipment_handler.attachment_runtime.leg_shift).y
@@ -3170,7 +3247,7 @@ func _vespa_idle_offset(uid: String) -> Vector3:
 # them, then put the live joints back. Called while the source pose is active.
 func _cache_heavy_ready() -> void:
     var legs := get_equipment_selection("legs")
-    if str(_heavy_ready.get("legs", "")) == legs or not ModularArmor.uses_standard_legs(legs):
+    if _heavy_ready_fits(legs) or not ModularArmor.uses_standard_legs(legs):
         return
     var waist: Node3D = bones.get(RUN_ROOT_BONE_UUID)
     var chains: Array = _leg_hinge_constraints.filter(func(chain: Array) -> bool:
@@ -3201,7 +3278,7 @@ func _cache_heavy_ready() -> void:
     _enforce_leg_hinge_constraints()
     var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
     var low := minf(float(soles.get("L", INF)), float(soles.get("R", INF)))
-    var ready := {"legs": legs, "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
+    var ready := {"legs": legs, "stance": heavy_sword, "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
     for uid in ids:
         var joint: Node3D = ids[uid]
         ready.pose[uid] = {"rotation": joint.quaternion,
@@ -3219,9 +3296,12 @@ func _cache_heavy_ready() -> void:
         _heavy_ready = ready
 
 
+# The ready legs belong to one leg set and one kind of two-handed weapon.
+func _heavy_ready_fits(legs: String) -> bool:
+    return str(_heavy_ready.get("legs", "")) == legs and _heavy_ready.get("stance") == heavy_sword
+
 func _heavy_ready_known() -> bool:
-    return _heavy_equipped() and _v107_allowed() \
-        and str(_heavy_ready.get("legs", "")) == get_equipment_selection("legs")
+    return _heavy_equipped() and _v107_allowed() and _heavy_ready_fits(get_equipment_selection("legs"))
 
 
 # A boot turns to a new attitude only while its own step carries it. Before
@@ -3976,12 +4056,12 @@ func resume_jump_fall() -> void:
         return
     landing_pose_active = false
     jump_playback = true
-    _switch_clip(JUMP_CLIP, 0.075)
+    _switch_clip(JUMP_CLIP, HAMMER_FALL_BLEND if _hammer_equipped() else 0.075)
     set_jump_progress(JUMP_FALL_CLIP_START)
 
-func land_during_katana() -> void:
+func land_during_attack() -> void:
     # Release flight ownership without switching away from the follow-through.
-    if current_clip == KATANA_SECOND_CLIP:
+    if current_clip == KATANA_SECOND_CLIP or _hammer_equipped():
         jump_playback = false
         landing_pose_active = false
 
@@ -4134,7 +4214,7 @@ func start_melee_approach(katana_equipped: bool = false) -> void:
         clip_time = 0.0
         freeze_attack_pose = true
         return
-    _switch_clip(MELEE_APPROACH_CLIP, 0.045)
+    _switch_clip(MELEE_APPROACH_CLIP, HAMMER_APPROACH_BLEND if _hammer_equipped() else 0.045)
 
 func melee_approach_last_key_reached() -> bool:
     if loading_ok and current_clip == KATANA_CLIP and freeze_attack_pose:
@@ -4200,7 +4280,7 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
             equipment_handler.split_joints.restore()
             equipment_handler.split_joints.hold = true
             # Adjacent stages share the exact same boundary pose.
-            if _claw_equipped():
+            if heavy_sword != greatsword:
                 _wr05_bridge_clip = ""
                 _wr05_first_direct_link = false
                 _switch_clip(clip_name, 0.04 if current_clip in HEAVY_CLIPS else 0.07)
@@ -4382,7 +4462,7 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         resume_jump_fall()
     elif allow_combo_recovery and not resume_moving and not jump_playback and _heavy_stance():
         var stage := HEAVY_CLIPS.find(current_clip)
-        if stage >= 0 and _claw_equipped():
+        if stage >= 0 and heavy_sword != greatsword:
             _switch_clip(HEAVY_RETURNS[stage], 0.0)
         elif stage >= 0 and stage < HeavySword.RETURNS.size():
             # Display the LAST released pose immediately, including at 30 Hz.
@@ -4874,13 +4954,19 @@ func _process(delta: float) -> void:
         var carry := 1.0 if blend_duration <= 0.000001 or _heavy_carrying else clampf(blending_for / blend_duration, 0.0, 1.0)
         if _claw_equipped():
             _sample_claw_arms(delta)
+        elif _hammer_equipped():
+            _sample_hammer(delta)
+            carry = hammer.shift(delta)
         for id in heavy_sword.arm_columns:
             var joint: Node3D = bones[id]
             var target := heavy_sword.rotation(heavy_sword.arm_columns[id])
-            joint.quaternion = (prior_rotations[id] as Quaternion).slerp(target,carry) if carry < 1.0 and prior_rotations.has(id) else target
+            if _hammer_equipped():
+                joint.quaternion = hammer.shifted(joint, target)
+            else:
+                joint.quaternion = (prior_rotations[id] as Quaternion).slerp(target,carry) if carry < 1.0 and prior_rotations.has(id) else target
             joint.position = bind_positions[id]
         # Both hands were on the handle already: do not let one drift off it.
-        heavy_sword.fit_grasp(1.0 if _heavy_two_hands else carry)
+        heavy_sword.fit_grasp(1.0 if _heavy_two_hands or _hammer_equipped() else carry)
         if current_clip in RUN_CLIPS and _heavy_carry_clock >= 0.0:
             _present_heavy_carry(delta)
         elif carry >= 1.0:
@@ -4932,10 +5018,12 @@ func _process(delta: float) -> void:
                 _settle_wr05_supported(soles, low)
                 if not split_s04_wr05:
                     _wr05_keep_recovery_blade_clear()
-            if current_clip.begins_with("Claw_"):
-                position.y = claw_arms.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
+            if current_clip.begins_with("Claw_") or current_clip.begins_with("Hammer_"):
+                position.y = heavy_sword.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
         _ground_fitted_action()
+    if not is_nan(_hammer_from_y) or _hammer_gap > 0.0:
+        _join_hammer_height()
     _claw_last_y = position.y
     _settle_combo_recovery()
     # C-leg's alternate heel touches a few millimetres earlier than the
@@ -4946,7 +5034,8 @@ func _process(delta: float) -> void:
         _ground_normal_n04_bird()
     if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
         equipment_handler.call("snap_grounded_sole_to_floor", true)
-    if split_s04_wr05:
+    # ハンマーは握る位置を胸の前へ出してある(sera_part_tuning)。腕だけを後からずらすと、柄から離れる
+    if split_s04_wr05 and not _hammer_equipped():
         _clear_s04_chest()
         if _heavy_stance() and current_clip in HeavySword.RETURNS:
             heavy_sword.carry_neutral(global_transform)
@@ -6443,7 +6532,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var claw := heavy and _claw_equipped()
     var heavy_upper := heavy and (running_pose or current_clip in BOOST_CLIPS
         or current_clip in ["NEXUS_pose", "NEXUSpose"]
-        or (claw and current_clip in [MELEE_APPROACH_CLIP, GUARD_CLIP, GUARD_REACTION_CLIP]))
+        or (claw and current_clip in [MELEE_APPROACH_CLIP, GUARD_CLIP, GUARD_REACTION_CLIP])
+        or (heavy_sword == hammer and (current_clip == MELEE_APPROACH_CLIP or current_clip in Hammer.HELD)))
     var heavy_columns := heavy_sword.columns if heavy_all else heavy_sword.arm_columns
     if heavy:
         var stage := int(clip.get("heavy_stage", -1))
@@ -6455,6 +6545,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             heavy_sword.sample(0.0)
             if claw:
                 _sample_claw_arms(0.0)
+            elif heavy_sword == hammer:
+                _sample_hammer(0.0)
         heavy_sword.mount(get_equipment_selection("arms"))
         if _heavy_mount_blend:
             heavy_sword.sword.transform = _heavy_mount_from.interpolate_with(heavy_sword.sword.transform, blend_weight)

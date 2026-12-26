@@ -232,6 +232,18 @@ const ClawArms = preload("res://scripts/sera_claw.gd")
 const ClawArc = preload("res://scripts/sera_claw_arc.gd")
 const CLAW_STOP := 1.15 # 剣より短い間合いまで寄る
 var claw_arc: ClawArc
+const Hammer = preload("res://scripts/sera_hammer.gd")
+const HammerArc = preload("res://scripts/sera_hammer_arc.gd")
+const HAMMER_STOP := 1.35 # 打撃面が届く間合い
+const HAMMER_THICKNESS := 0.32 # 頭は半径0.4mあるので、刃より太く当たる
+const HAMMER_HIT_STOP := [4.0, 4.0, 8.0] # 当たった時に止める長さ(コマ)
+# 当たりの表のコマから見た、当たりの始まりと終わり。3段目は振り下ろした後だけ当たる
+const HAMMER_ACTIVE := [Vector2(-3.0, 4.0), Vector2(-3.0, 4.0), Vector2(0.0, 7.0)]
+# 高い所から攻撃した時に、標的の高さまで降りる動き。[加速, 減速](m/秒²)と、頭が通る高さ(足元から, m)
+const HAMMER_DIVE := [45.0, 30.0]
+const HAMMER_SWING_HEIGHT := 1.5
+var hammer_arc: HammerArc
+var hammer_dive_speed := 0.0
 var wr05_fps := HeavySword.DEFAULT_FPS
 # The Blockbench clips use 24 fps. Cancel roughly two frames (0.0833 s)
 # after each authored follow-through, without shortening standalone recovery.
@@ -2234,8 +2246,11 @@ func _blade_contact(from_pt: Vector3, to_pt: Vector3) -> Variant:
     if _locked_part_hit_volume_available():
         var part_box: AABB = target_parts.call("get_part_aabb", locked_target_part_id)
         # v249: Locked part is exclusive; never fall through to the core.
-        return part_box.grow(BLADE_THICKNESS).intersects_segment(from_pt, to_pt)
-    return _target_hit_aabb().grow(BLADE_THICKNESS).intersects_segment(from_pt, to_pt)
+        return part_box.grow(_blade_thickness()).intersects_segment(from_pt, to_pt)
+    return _target_hit_aabb().grow(_blade_thickness()).intersects_segment(from_pt, to_pt)
+
+func _blade_thickness() -> float:
+    return HAMMER_THICKNESS if _hammer_equipped() else BLADE_THICKNESS
 
 func _check_strike_contact() -> void:
     if combat_state != CombatState.STRIKE or strike_did_hit:
@@ -2257,7 +2272,12 @@ func _check_strike_contact() -> void:
     var active_from: float = STRIKE_ACTIVE_FROM if _katana_equipped() else float(STRIKE_ACTIVE_FROM_TIMES[strike_index])
     var active_to: float = STRIKE_ACTIVE_TO if _katana_equipped() else float(STRIKE_ACTIVE_TO_TIMES[strike_index])
     var assist_at: float = STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
-    if _heavy_equipped() and not _claw_equipped():
+    if _hammer_equipped():
+        var hammer_hit := float(Hammer.Poses.HIT[strike_index])
+        assist_at = hammer_hit / Hammer.FPS
+        active_from = (hammer_hit + HAMMER_ACTIVE[strike_index].x) / Hammer.FPS
+        active_to = (hammer_hit + HAMMER_ACTIVE[strike_index].y) / Hammer.FPS
+    elif _heavy_equipped() and not _claw_equipped():
         # Approved WR05 markers are absolute. Blade sampling runs on stage-local time.
         var hit_frame: float = float(HeavySword.HIT[strike_index])
         assist_at = HeavySword.Timing.time_for_frame(strike_index,hit_frame,wr05_fps)
@@ -2376,7 +2396,9 @@ func _register_strike_hit(world_hit: Vector3) -> void:
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
     hit_stop_remaining = HIT_STOP_SECONDS
-    if _heavy_equipped() and not _claw_equipped():
+    if _hammer_equipped():
+        hit_stop_remaining = HAMMER_HIT_STOP[strike_index] / 60.0
+    elif _heavy_equipped() and not _claw_equipped():
         hit_stop_remaining = (6.0 if strike_index == 2 else 2.0) / 60.0
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, world_hit))
@@ -4106,7 +4128,7 @@ func _start_attack() -> bool:
         jump_horizontal_velocity = Vector3.ZERO
     if _vespa_equipped():
         return _begin_vespa()
-    if _heavy_equipped() and not _claw_equipped():
+    if _heavy_equipped() and not _claw_equipped() and not _hammer_equipped():
         _start_strike(0)
         return combat_state == CombatState.STRIKE
     if energy_exhausted and _distance_to_attack_target_surface(player.position) > MELEE_SURFACE_REACH:
@@ -4333,9 +4355,31 @@ func _heavy_equipped() -> bool:
 func _claw_equipped() -> bool:
     return rig != null and ClawArms.is_claw(str(rig.call("get_equipment_selection", "weapon_r")))
 
+func _hammer_equipped() -> bool:
+    return rig != null and Hammer.is_hammer(str(rig.call("get_equipment_selection", "weapon_r")))
+
+# 追尾と振りかぶりの間に、噴射で標的の高さまで降りる。高いジャンプから振ると、胸を傾けるだけでは頭が標的の上を通り過ぎる。
+# 床まで降りたら空中の扱いを終え、続きは地上からの攻撃と同じになる。
+func _advance_hammer_dive(delta: float) -> void:
+    var rest := player.position.y - maxf(_strike_target_box().get_center().y - HAMMER_SWING_HEIGHT, 0.0)
+    if rest <= 0.0 or combat_state not in [CombatState.MELEE_APPROACH, CombatState.DASH, CombatState.STRIKE] \
+            or (combat_state == CombatState.STRIKE and strike_did_hit):
+        hammer_dive_speed = 0.0
+        return
+    hammer_dive_speed = minf(hammer_dive_speed + HAMMER_DIVE[0] * delta, sqrt(2.0 * HAMMER_DIVE[1] * rest))
+    if hammer_dive_speed * delta < rest - 0.002:
+        player.position.y -= hammer_dive_speed * delta
+        return
+    player.position.y -= rest
+    hammer_dive_speed = 0.0
+    if player.position.y <= 0.0:
+        _land_during_attack()
+
 func _heavy_frame() -> float:
     if _claw_equipped():
         return float(rig.call("get_clip_time")) * ClawArms.FPS
+    if _hammer_equipped():
+        return float(rig.call("get_clip_time")) * Hammer.FPS
     return HeavySword.Timing.frame_for_time(strike_index,float(rig.call("get_clip_time")),wr05_fps)
 
 func _heavy_pursuit(delta: float) -> void:
@@ -4343,10 +4387,16 @@ func _heavy_pursuit(delta: float) -> void:
     # present in Waist. Delay tracking until each authored boost marker.
     var f := _heavy_frame()
     var claw := _claw_equipped()
-    if strike_did_hit or (f >= ClawArms.Poses.HIT[strike_index] if claw
-            else f < HeavySword.BOOST[strike_index] or f >= HeavySword.HIT[strike_index]):
+    var hammer := _hammer_equipped()
+    var begin := 0.0 if claw or hammer else float(HeavySword.BOOST[strike_index])
+    var until := float(HeavySword.HIT[strike_index])
+    if claw:
+        until = float(ClawArms.Poses.HIT[strike_index])
+    elif hammer:
+        until = float(Hammer.Poses.HIT[strike_index])
+    if strike_did_hit or f < begin or f >= until:
         return
-    var stop := CLAW_STOP if claw else 1.55
+    var stop := CLAW_STOP if claw else (HAMMER_STOP if hammer else 1.55)
     var cap := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION))
     if strike_index > 0:
         cap = FOLLOWUP_TRACK_SECONDS
@@ -4378,6 +4428,8 @@ func _is_strike_finisher() -> bool:
 func _active_strike_clip(stage: int) -> String:
     if _claw_equipped():
         return ClawArms.STRIKES[stage]
+    if _hammer_equipped():
+        return Hammer.STRIKES[stage]
     if _heavy_equipped():
         return HeavySword.CLIPS[stage]
     if vespa_chain:
@@ -4390,6 +4442,8 @@ func _active_strike_clip(stage: int) -> String:
 func _strike_cancel_time(stage: int) -> float:
     if _claw_equipped():
         return float(ClawArms.Poses.CANCEL[stage]) / ClawArms.FPS
+    if _hammer_equipped():
+        return float(Hammer.Poses.CANCEL[stage]) / Hammer.FPS
     if _heavy_equipped():
         return HeavySword.Timing.duration(stage,wr05_fps)
     return COMBAT_FLOW.strike_cancel_time(
@@ -4398,7 +4452,7 @@ func _strike_cancel_time(stage: int) -> float:
 
 
 func _melee3_flick_cancel_time() -> float:
-    if _claw_equipped():
+    if _claw_equipped() or _hammer_equipped():
         return _strike_cancel_time(2) + MELEE3_FLICK_CANCEL_DELAY
     if _heavy_equipped():
         return HeavySword.Timing.time_for_frame(2,float(HeavySword.FOLLOW[2]),wr05_fps)
@@ -4440,6 +4494,12 @@ func _start_strike(stage: int = 0) -> void:
                 claw_arc = ClawArc.new()
                 add_child(claw_arc)
             claw_arc.clear_arc()
+            return
+        if _hammer_equipped():
+            if hammer_arc == null:
+                hammer_arc = HammerArc.new()
+                add_child(hammer_arc)
+            hammer_arc.clear_arc()
             return
         if heavy_arc == null:
             heavy_arc = HeavyArc.new()
@@ -4519,10 +4579,14 @@ func _advance_katana_drop() -> void:
     player.position.y = katana_drop_y * (1.0 - t * t)
     if t < 1.0:
         return
+    _land_during_attack()
+
+# 攻撃の途中で床に着いた。動きは切りかえずに、空中の扱いだけを終える。
+func _land_during_attack() -> void:
     player.velocity.y = 0.0
     passive_fall_velocity = 0.0
     if jump_active:
-        rig.call("land_during_katana")
+        rig.call("land_during_attack")
         jump_active = false
         jump_elapsed = 0.0
         jump_horizontal_velocity = Vector3.ZERO
@@ -4535,6 +4599,8 @@ func _advance_attack(delta: float) -> void:
     if vespa_chain:
         _advance_vespa(delta)
         return
+    if _hammer_equipped():
+        _advance_hammer_dive(delta)
     match combat_state:
         CombatState.MELEE_APPROACH:
             if rig.call("melee_approach_last_key_reached"):
@@ -4980,8 +5046,12 @@ func _physics_process(delta: float) -> void:
     var normal_attack_exhaust: bool = normal_melee_exhaust or normal_kick_exhaust
     if combat_state == CombatState.STRIKE and _heavy_equipped():
         var f := _heavy_frame()
-        normal_attack_exhaust = f < ClawArms.Poses.HIT[strike_index] + 4.0 if _claw_equipped() \
-            else f >= HeavySword.BOOST[strike_index] and f < HeavySword.FOLLOW[strike_index]
+        if _claw_equipped():
+            normal_attack_exhaust = f < ClawArms.Poses.HIT[strike_index] + 4.0
+        elif _hammer_equipped():
+            normal_attack_exhaust = f < Hammer.Poses.HIT[strike_index] + 4.0
+        else:
+            normal_attack_exhaust = f >= HeavySword.BOOST[strike_index] and f < HeavySword.FOLLOW[strike_index]
         tracking_exhaust = tracking_exhaust and normal_attack_exhaust
     if _katana_second_active():
         tracking_exhaust = false
@@ -5145,6 +5215,7 @@ func _process(delta: float) -> void:
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
     var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
     var claw_active := heavy_active and _claw_equipped()
+    var hammer_active := heavy_active and _hammer_equipped()
     if claw_arc != null:
         if claw_active:
             if not hit_stop_at_frame_start:
@@ -5152,8 +5223,14 @@ func _process(delta: float) -> void:
                     "R": rig.call("get_claw_tip_lines", "R"), "L": rig.call("get_claw_tip_lines", "L")})
         elif claw_arc.visible:
             claw_arc.clear_arc()
+    if hammer_arc != null:
+        if hammer_active:
+            if not hit_stop_at_frame_start:
+                hammer_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
+        elif hammer_arc.visible:
+            hammer_arc.clear_arc()
     if heavy_arc != null:
-        if heavy_active and not claw_active:
+        if heavy_active and not claw_active and not hammer_active:
             if not hit_stop_at_frame_start:
                 heavy_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
         elif heavy_arc.visible:

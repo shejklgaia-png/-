@@ -3,7 +3,7 @@ extends RefCounted
 ## never brings back a function the current arm module lacks.
 const DAMAGED_ARMS: String = "D02"
 const VESPA_ARMS: String = "VSP"
-const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼",
+const TWO_HANDED: Dictionary = {"K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "轟鋼",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼"}
 # WR18〜WR27：左右1組のクロー（sera_claw.gd）。手の代わりに付き、盾は持たない。
@@ -13,12 +13,14 @@ const GREATSWORD: String = "GS"
 const GREATAXE: String = "AXH"
 # WR41-WR43: two-handed swords swung the same way.
 const GREATBLADES: Array[String] = ["GSA", "GSB", "GSC"]
+# WR44: two-handed hammer. Same grip and hand rules, its own clips (sera_hammer.gd).
+const HAMMERS: Array[String] = ["HMA"]
 const UNAVAILABLE: String = "NONE"
 const DISABLED_LEFT: String = UNAVAILABLE
 const FALLBACK_RIGHT: String = "AMB"
 
 static func swings_greatsword(set_id: String) -> bool:
-    return set_id == GREATSWORD or set_id == GREATAXE or set_id in GREATBLADES
+    return set_id == GREATSWORD or set_id == GREATAXE or set_id in GREATBLADES or set_id in HAMMERS
 
 static func is_claw(set_id: String) -> bool:
     return set_id in CLAWS

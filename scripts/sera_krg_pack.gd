@@ -8,6 +8,7 @@ extends RefCounted
 ##
 ## 姿勢の計算がすべて終わった後に present() で置き直す。骨には書き込まない。
 const SET := "KRG"
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 ## 腰（Waist）から見た背部の軸と、背部から見た翼台・翼の軸（m、右側。左はXを反転）。
 const MOUNT := Vector3(0.0, 0.14517, 0.09734)
 const PIVOTS := {
@@ -20,6 +21,8 @@ const HANG_DEG := 70.0
 const HANG_BLADE_DEG := 8.0
 const RUN_YAW_DEG := 26.0
 const FOLD_YAW_DEG := 40.0
+## 両手のハンマーは右の腰から肩の横で運ぶ。大きな頭が当たらないよう、右の翼台を背中の側へ畳んでおく。
+const HAMMER_YAW_DEG := 60.0
 ## 肘が腰からこの距離だけ後ろへ来ると、翼台が内側へ寄り始める（m）。
 const FOLD_START := 0.212
 const FOLD_RANGE := 0.09
@@ -146,7 +149,10 @@ func present() -> void:
     for side in ["L", "R"]:
         var turn := 1.0 if side == "L" else -1.0
         var bent: float = _elbow_fold(side) if shown else fold[side]
-        var yaw := maxf(bent * FOLD_YAW_DEG, RUN_YAW_DEG * smoothstep(0.0, 1.0, running)) * turn
+        var yaw := maxf(bent * FOLD_YAW_DEG, RUN_YAW_DEG * smoothstep(0.0, 1.0, running))
+        if side == "R" and String(equipment.call("current_for", "weapon_r")) in HandRules.HAMMERS:
+            yaw = maxf(yaw, HAMMER_YAW_DEG)
+        yaw *= turn
         (axes["Binder_" + side] as Node3D).quaternion = Quaternion(Vector3.UP, deg_to_rad(yaw * (1.0 - rest))) \
             * Quaternion(Vector3.RIGHT, deg_to_rad(HANG_DEG * rest))
         (axes["WingU_" + side] as Node3D).quaternion = Quaternion(Vector3.RIGHT, deg_to_rad(HANG_BLADE_DEG * rest))
