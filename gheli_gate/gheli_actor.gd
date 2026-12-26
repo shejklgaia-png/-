@@ -18,6 +18,8 @@ var _player: AnimationPlayer
 var _names := {}
 var _rotor_track := {}
 var _barrel_rest := {}
+## 動作に書かれていない部品は、前の動作の姿勢を残さず元の位置へ戻す
+var _rest: Array[Transform3D] = []
 var _rotor_time := 0.0
 var _barrel_angle := 0.0
 var _anchor := 0.0
@@ -66,7 +68,7 @@ func load_model(anchor_height: float) -> bool:
         push_error("GATLING HELI lacks a motion")
         return false
     for part: String in BARRELS:
-        _barrel_rest[part] = (joints[part] as Node3D).basis
+        _barrel_rest[part] = (joints[part] as Node3D).transform
     var free_spin: Array = ROTORS + BARRELS.keys()
     for wanted: String in CLIPS:
         var animation := _player.get_animation(_names[wanted])
@@ -79,6 +81,7 @@ func load_model(anchor_height: float) -> bool:
     for part: String in joints:
         if not part in free_spin:
             _parts.append(joints[part])
+            _rest.append((joints[part] as Node3D).transform)
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     apply_pose("Arrive", 0.0, 1.0)
     spin(0.0, 0.0)
@@ -98,6 +101,10 @@ func apply_pose(clip: String, time: float, link: float) -> void:
     if _current != clip:
         _player.play(_names[clip], 0.0)
         _current = clip
+    for i in _parts.size():
+        _parts[i].transform = _rest[i]
+    for part: String in BARRELS:
+        (joints[part] as Node3D).position = (_barrel_rest[part] as Transform3D).origin
     _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
     if _source.is_empty():
         return
@@ -129,7 +136,7 @@ func spin(delta: float, barrel: float) -> void:
     mast.basis = _disc * mast.basis
     _barrel_angle = fposmod(_barrel_angle + delta * barrel * TAU * 4.0, TAU)
     for part: String in BARRELS:
-        (joints[part] as Node3D).basis = (_barrel_rest[part] as Basis) * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part]))
+        (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part]))
 
 
 ## 飛ぶ向きへの傾きと、よろけの揺れ。x:機首下げ z:横の傾き(ラジアン)
