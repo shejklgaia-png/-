@@ -1,0 +1,217 @@
+{
+  "base_pck_sha256": "2a68d1358ffb6c88e1f288249a6327b59164cf895f0a46901932587e1c3f0969",
+  "base_entries": 934,
+  "merged_entries": 882,
+  "version": 137,
+  "changed": [],
+  "removed": [
+    {
+      "path": ".godot/imported/graphite.jpg-3b65684fa03a871d6e1ace260933d80f.ctex",
+      "before": "6c931da6ed4de782eedb204f6be56668f7c916e9f8569f389460020d52f520aa"
+    },
+    {
+      "path": ".godot/imported/krg_r02.glb-8ccc9039eadb3f571de8d0719d9a84fb.scn",
+      "before": "83a6fffa553779af772f1ee058e504a54f82f958d6a54da752a5185f10a2f756"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities.glb-19a0c049a5fbb53dcc50a54723eb270b.scn",
+      "before": "fc020f2357d60d71765d17814cd362d117d335b7730bc85ea77f2b2c9fe9724e"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_cold_zinc.jpg-44ee4288b05c5ada7e0f4679cb758392.ctex",
+      "before": "454f308b0a70c17a6df06ab84ea3e241d5946742d9a738813ddf2424095f9168"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_graphite.jpg-7c914633e7349c1028268269780017b2.ctex",
+      "before": "ee9c0ab513295431dc5c96b0d9c8cecc017e0f60391cdcf8090544205c83c4e6"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_ochre_enamel.jpg-5cb9b586e8fb974dc47ba6ef50834fb6.ctex",
+      "before": "70292266c3247c9616bab1bd99dc6cd83280ce48c326572676f2bb63149ee4f4"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_old_white.jpg-39ce23f7756b0398830c3fdd378565bd.ctex",
+      "before": "cf7a786404eb647fb1b77f319d47f0dde89d610111607b187202c5092fdb829f"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_petrol_enamel.jpg-fcc7ac7064b85a68a5ee2dfc40e4caf8.ctex",
+      "before": "462f176c6f27fc640c177defa71112995c0cd560f562289f4ca1ee4fda3e15f6"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_ply.jpg-e538b7843c737aee3cea528e71c1074f.ctex",
+      "before": "2cdf3f01791edb65d5a80eb7c55bc96d148c142bb43fe6dc5d13f51ea29cb63a"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_ply_dark.jpg-71fe7bb67245c4566f036e9807110431.ctex",
+      "before": "509808b786ead400a0bcd6045bda56f315ee34ad45196a05c28e97ca8644399b"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_ply_gold.jpg-aa5fcfe347b195030b82c9a2e34f1d1c.ctex",
+      "before": "66fd15080248d3ed1cd27c550665a0948a9e52dadf69bb79f7bdc466ad2a90f8"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_rusted_iron.jpg-f44d73ff740efd0339d60ee671d6aa77.ctex",
+      "before": "2c6fe628c73aae6d45dd998dd271200cc0c8c8a007629b6bed3193e79115a1aa"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_screed.jpg-1f190bf07fc8fe6f517dd368ba3efa53.ctex",
+      "before": "fd86527e634dee80f95e4d72d0e6f7581e7d6b5e6fefcf82cd0647c0f88c79a4"
+    },
+    {
+      "path": ".godot/imported/origin_3_facilities_weathered_sailcloth.jpg-3ec75c49f0f470e6189866160c101b23.ctex",
+      "before": "1da929d7bebe011b93f2d1f93caf8f2007cb052870e36c3673739f99a1bc739b"
+    },
+    {
+      "path": ".godot/imported/rusted_iron.jpg-a78e49330adad4913154fd1d76afc018.ctex",
+      "before": "27a25bc5bd768a129b3f95c2c464514547eb568012e5a14755960d7255a81219"
+    },
+    {
+      "path": ".godot/imported/screed.jpg-14372d6a1cbdea2e8f4e54ac71ef1e04.ctex",
+      "before": "18a70e601337dd724620c8e7f3ec8d38d28bd960519577cc0ad71797e09e43aa"
+    },
+    {
+      "path": "models/modular/krg_r02.glb.import",
+      "before": "3da3aad1f2860852c00a63957951a3c61b90343c85df99dcc059d640473bd76d"
+    },
+    {
+      "path": "scrap_yard/world/graphite.jpg.import",
+      "before": "d55256b8fcfaad0118902c17a97d19ad884bdbdf419e619f2a8fbb9db86df54b"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities.glb.import",
+      "before": "76ee47aecdf0d8cf64e89d3caef8779e78bb9fe9a2ffc66eedd0252ed9186afc"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_cold_zinc.jpg.import",
+      "before": "3cc7ecd79336d35fd238372c9be5727c7393b1e2bc24ef3b0a07c89dcb304003"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_cold_zinc_11.jpg.import",
+      "before": "517bd3bb48e0b447aaf0827ab14d811d666bca65fe5da63ffc5b0ea7304a5b01"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_cold_zinc_17.jpg.import",
+      "before": "5e7e50b2de1be09a652d846960f76a3fd4777c34a32607694443fc1b59de1ada"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_cold_zinc_24.jpg.import",
+      "before": "db767aaf17320dd1a67082ed2f1b6d72f38ea97fcb80b9db0e4b978fbb9ee1ea"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_graphite.jpg.import",
+      "before": "3f10e3caeb190280f04720aa0882c7c175572182e7305111fdcd9262d098cc16"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_graphite_16.jpg.import",
+      "before": "3f106890e7a3fc1c3d77e9eb8b0ba526285add3870dcd7626b0bdd5987d72afc"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_graphite_22.jpg.import",
+      "before": "1c1bee2a4e904b1daa92e650bca0f43a42a3e5428a45bf8fc5c8c673f687865f"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_graphite_29.jpg.import",
+      "before": "6a1027fa754582bdc1169c3bedda36daf548e3d8fc226837eaaf19eb39a7ed2b"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ochre_enamel.jpg.import",
+      "before": "59da675d942c6a7d4f2b4500650e73612d5046ae81461e986b7c85f0e9843de7"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ochre_enamel_13.jpg.import",
+      "before": "1d8aec9e435d74974bbe5704f68cf9dc75384ace1201a5e1ff6296cae88701e7"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ochre_enamel_19.jpg.import",
+      "before": "98792a943fcfa8301dcf46141db50d7eaa8e602fe7bcac59fdd2781e21365476"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ochre_enamel_26.jpg.import",
+      "before": "c429011537284fc4aad97ac087834f5c1ecefc7144130ac7c6aa978925698fe9"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_old_white.jpg.import",
+      "before": "a24a7a64bf89db339f8a3ff39c3efc19d3a88549e39929b7c5366f787f125d0f"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_old_white_15.jpg.import",
+      "before": "b5db0f3b69ee5ed2b9d0b0b85e0d0c77b72dbf848e3a940a826cfa590ec25eb4"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_old_white_21.jpg.import",
+      "before": "07c8d5c5bafb5849f3ed20ea55efeef65bc2026a5ddaa645e4ace8e7dbe5107f"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_old_white_28.jpg.import",
+      "before": "3a3c38c22cd612bd9629cbc6a6a6df74b352eea1b252dacccc830bcbd45d9ca2"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_petrol_enamel.jpg.import",
+      "before": "2fd6a19b51b69634292ebca192a5d77ebee78bf099b15f1dc25cba4e0c2d0247"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_petrol_enamel_12.jpg.import",
+      "before": "9fb8a223bb587f0e7269937caf7f974f7ff55c3622b2710d081859063438c917"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_petrol_enamel_18.jpg.import",
+      "before": "c5cfbc934fe188bcabbe4bb85aad572f652e798e45e809ea3c4d214320b26980"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_petrol_enamel_25.jpg.import",
+      "before": "6a18e5ab3a180a928e54274f3b37d5ef5c8f429d476902c4769c074c80d1561a"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ply.jpg.import",
+      "before": "4973ed347db1a8220cc579cb9c7d40c76410443dd42af0d4aeeb8ccc175528f5"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ply_dark.jpg.import",
+      "before": "e58638420c189626a1ad4d213a75c5d5370406239868840d65e732d8c2776091"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_ply_gold.jpg.import",
+      "before": "976437d0942a0c68ef119b5f43d1b359a855b4ff47ef7b237f882fcf52e6335f"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_rusted_iron.jpg.import",
+      "before": "9278f93fa893923709771a5ee457cd5873511b2164826ad6de1214ef11a7d444"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_rusted_iron_14.jpg.import",
+      "before": "9912ae753b53abfaee5adf4297dc6eafd370070c23f494be77ce509999bd3515"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_rusted_iron_20.jpg.import",
+      "before": "cfa85391c668fc24d1e9658a7d102d9d3939d343a0f35504a7dacb1009a40697"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_rusted_iron_27.jpg.import",
+      "before": "46171171d4c927ec12978a8e284892c5bc9ba1cff2385413dd8c78e7c5fff3bc"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_screed.jpg.import",
+      "before": "1bb3a19d9f594652bc60b7aaa7ddeea97dd394eb3c0a42923886b29127f11bcd"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_screed_23.jpg.import",
+      "before": "5547eaffda0d4c9bc4f785f16a6f30e115fda7c55594b5560d34b658764e6a42"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_screed_30.jpg.import",
+      "before": "e8769b196e38e1e3f02669fbbddd3136704267df95a5c95be8ddc7c80f1f7d6d"
+    },
+    {
+      "path": "scrap_yard/world/origin_3_facilities_weathered_sailcloth.jpg.import",
+      "before": "c55f3fb28838df2029fab8e88cc193507d7d148b94b71fdb40d684127f549914"
+    },
+    {
+      "path": "scrap_yard/world/rusted_iron.jpg.import",
+      "before": "58f4b1793c533b0b1a1e0f0f80188640464ad2b432b43d8ad7a8c8c84f2cc418"
+    },
+    {
+      "path": "scrap_yard/world/screed.jpg.import",
+      "before": "7027ee7aebea94126297bbd23b240a9c53c3b63eec0ad0070c3c82a055c46352"
+    }
+  ]
+}
