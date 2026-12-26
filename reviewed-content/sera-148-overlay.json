@@ -1,0 +1,26 @@
+{
+  "base": 587,
+  "base_pck_sha256": "c89fdd4686fb63ae4ca972ac1e29d5e240cfd63808e0436f5dcfcbb52f677cb1",
+  "base_entries": 1623,
+  "merged_entries": 1625,
+  "version": 148,
+  "game_commit": "e3fb8670f8b40c01c1ef8145902cfe9ca3d616ad",
+  "changed": [
+    {
+      "path": "scripts/sera_move.gd.remap",
+      "before": null,
+      "sha256": "046e98bcc47b0bd74bfc1f17d975012269e7d53347dc86ed1a07af22aaebc5a8"
+    },
+    {
+      "path": "scripts/sera_move.gdc",
+      "before": null,
+      "sha256": "3f93f536e2b92c3f1a26498654d5044f08faf0c8e85e7be586a13fa18934b6c9"
+    },
+    {
+      "path": "scripts/sera_startup_mode.gdc",
+      "before": "9a30d758db54ca2ec315b38161944fcce99baa6dfc38ee641b0ca577b3d2c3a5",
+      "sha256": "de1f820c71ed06f2e4d11d2409d601f51eb8eed02955b1b375a3dda14fbae67f"
+    }
+  ],
+  "removed": []
+}
