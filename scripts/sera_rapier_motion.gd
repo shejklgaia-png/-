@@ -1,5 +1,5 @@
 extends RefCounted
-## レイピア（WR34・WR35）の動き。追尾接近と三段（突き・払い・貫き）と戻りは姿勢だけを差し替え、
+## レイピア（WR34・WR35・WR60）の動き。追尾接近と三段（突き・払い・貫き）と戻りは姿勢だけを差し替え、
 ## 長さ・当たり・受付の時刻と移動は共通の三段のまま。待機や走行では右腕だけを決め、体は共通の動きを使う。
 const Data = preload("res://assets/sera_rapier_keys.gd")
 const LanceData = preload("res://assets/sera_lance_keys.gd")

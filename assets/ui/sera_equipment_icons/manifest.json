@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 275,
+  "count": 277,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6210,6 +6210,48 @@
         }
       },
       "png_sha256": "893c38d896833dbcc3a5509efada341acb63eab119da91013005dee9b3a7343a"
+    },
+    "WR60": {
+      "name": "蛇鋼",
+      "slot": "weapon_r",
+      "rig_set": "RPC",
+      "source_model": "models/modular/RPC_Blade.glb",
+      "source_sha256": "8aa676a3c4f19192fd5cd0c8a686cf532961829f0055c2559e9ab2eddce23e0a",
+      "capture": "RPC rapier game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR60.png",
+          "size": 82,
+          "png_sha256": "cd68a68c6437b05e476c4bb5b68ffdb5c64b74923b658e737018a9677e0093b7"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR60.png",
+          "size": 96,
+          "png_sha256": "bfff1a6b9db29c88952eeca43cd2303df5f39279c9d76f0b447d240296f3d397"
+        }
+      },
+      "png_sha256": "302c98a73ff93552de3fd8ab4b31555e8c6b55ba4b6298ad6c8d4460bebd7d35"
+    },
+    "WL17": {
+      "name": "蛇鋼シールド",
+      "slot": "weapon_l",
+      "rig_set": "J11",
+      "source_model": "models/modular/J11_Shield.glb",
+      "source_sha256": "82e68e68be1acb5796b5648ef5707f52bc6064cff95c575b4c3f199549fca651",
+      "capture": "J11 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL17.png",
+          "size": 82,
+          "png_sha256": "6ec5d06aa6eb57de21a5386397b6330d8f2e97bc374ab160895a444e07c6fcc4"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL17.png",
+          "size": 96,
+          "png_sha256": "b6009477e48f54973b03ab12c8f5237c011b51db045e848e72c52a29bb2a589e"
+        }
+      },
+      "png_sha256": "5c494133a8bdd6a24c9846db7650fd1377b70c6108e1c5728a14c11b8a5fed07"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

@@ -130,7 +130,7 @@ func _lance_equipped() -> bool:
     return lance_fx != null and rig_node.call("get_equipment_selection", "weapon_r") == "LNC"
 
 func _rapier_equipped() -> bool:
-    return rapier_fx != null and rig_node.call("get_equipment_selection", "weapon_r") in ["RPA", "RPB"]
+    return rapier_fx != null and rig_node.call("get_equipment_selection", "weapon_r") in ["RPA", "RPB", "RPC"]
 
 func _make_material(priority: int, cull: int, opacity: float) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()

@@ -412,6 +412,7 @@ const BOSS_ENTRIES = [
     {"name": "ノクス  /  NOX", "scene": "res://walker_gate/nox_battle.tscn"},
     {"name": "ロングボウ  /  LONGBOW", "scene": "res://walker_gate/longbow_battle.tscn"},
     {"name": "マリオン  /  MARION", "scene": "res://marion_gate/marion_battle.tscn"},
+    {"name": "バジリスク  /  BASILISK", "scene": "res://basilisk_gate/basilisk_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
@@ -6651,10 +6652,10 @@ func _archive_view_face_item(id: String, slot: String) -> void:
                     break
             face = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
             roll = 45.0
-        "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16":
+        "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16", "WL17":
             # The AMB originals use +Y up and +Z across the inlay.
             face = Basis.IDENTITY
-        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40":
+        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR60":
             # WR04 axes, turned so the axe head, the lance point or the sword tip stands above the grip.
             roll = 180.0
         "WR05", "WR15", "WR41", "WR42", "WR43", "WR44":

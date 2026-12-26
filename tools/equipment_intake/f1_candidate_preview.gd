@@ -107,7 +107,7 @@ var scale_percent: float = 1.20
 const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 
 # These weapons carry their own wrist: two-handed swords, the two-handed axe and hammer, the rapiers, the lance and the katana.
-const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "HMA", "RPA", "RPB", "LNC", "K"]
+const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "HMA", "RPA", "RPB", "RPC", "LNC", "K"]
 
 func _source_side(game_side: String) -> String:
     return "L" if game_side == "R" else "R"

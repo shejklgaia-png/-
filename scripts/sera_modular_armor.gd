@@ -794,8 +794,8 @@ const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
 const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012, "RNG": -0.0455, "MNO": -0.0134, "SPK": -0.0467, "TAL": -0.0355, "BLD": -0.032, "WHL": -0.0537}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
 const AMBER_SHIELD_ON_NEON := -0.086
-const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
-const MECH_SHIELDS := ["AMB", "KRG", "RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
+const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11"]
+const MECH_SHIELDS := ["AMB", "KRG", "RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11"]
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 # WR06 and WR07 are authored on the WR04 socket: same origin, scale, tip (-Y) and leading edge (+X).
 const DKO := "DKO"
@@ -806,12 +806,12 @@ const RKO_LABEL := "RKO_Blade"
 const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
 # WR29-WR33: one-handed swords on the same socket.
 const SWORDS := ["SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE"]
-# WR34, WR35: rapiers. Same socket and scale; their own carriage and strikes (sera_rapier_motion.gd).
-const RAPIERS := ["RPA", "RPB"]
+# WR34, WR35, WR60: rapiers. Same socket and scale; their own carriage and strikes (sera_rapier_motion.gd).
+const RAPIERS := ["RPA", "RPB", "RPC"]
 # WR28: the lance. Same socket and scale; its own strikes (sera_lance_motion.gd).
 const LNC := "LNC"
 const LNC_LABEL := "AST_Lance"
-const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE", "RPA", "RPB"]
+const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE", "RPA", "RPB", "RPC"]
 static var _hand_meshes: Dictionary = {}
 
 

@@ -42,6 +42,8 @@ SETS = {
     "SWC": dict(steel=A),
     "RPA": KNIGHT,
     "RPB": dict(steel=A, steel2=A, steeld=A, vio=AS),
+    "RPC": dict(steel=A, pur=AS, purl=AS, purd=AS, dark2=F, deep=J, gun=FS, gund=FS),
+    "J11": dict(pur=A, purl=A, purd=A, dark=AS, dark2=AS, deep=F, gun=FS, gund=FS),
     "KNA": KNIGHT,
     "KNB": dict(gun=A, pew=AS, pewl=AS, pewd=AS),
     "KNC": dict(cry=A, cryl=A, pew=AS, pewl=AS, pewd=AS),

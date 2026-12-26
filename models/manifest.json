@@ -2986,6 +2986,28 @@
       "runtime_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
       "authored_glb_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WR60": {
+      "blueprint": "WR60",
+      "slot": "weapon_r",
+      "rig_set": "RPC",
+      "source": "models/modular/RPC_Blade.glb",
+      "runtime": "models/modular/RPC_Blade.glb",
+      "source_sha256": "8aa676a3c4f19192fd5cd0c8a686cf532961829f0055c2559e9ab2eddce23e0a",
+      "runtime_sha256": "8aa676a3c4f19192fd5cd0c8a686cf532961829f0055c2559e9ab2eddce23e0a",
+      "authored_glb_sha256": "8aa676a3c4f19192fd5cd0c8a686cf532961829f0055c2559e9ab2eddce23e0a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "WL17": {
+      "blueprint": "WL17",
+      "slot": "weapon_l",
+      "rig_set": "J11",
+      "source": "models/modular/J11_Shield.glb",
+      "runtime": "models/modular/J11_Shield.glb",
+      "source_sha256": "82e68e68be1acb5796b5648ef5707f52bc6064cff95c575b4c3f199549fca651",
+      "runtime_sha256": "82e68e68be1acb5796b5648ef5707f52bc6064cff95c575b4c3f199549fca651",
+      "authored_glb_sha256": "82e68e68be1acb5796b5648ef5707f52bc6064cff95c575b4c3f199549fca651",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {
