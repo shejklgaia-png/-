@@ -339,8 +339,13 @@ func _use_r24_f1_mating_faces() -> bool:
     var arm_connector: RefCounted = preview_arm_adapter.get("common_connector")
     return r24_motion.common_connector.active and arm_connector != null and bool(arm_connector.get("active"))
 
+# 三面図の6機の腕は、肩の内側が輪と同じ大きさの円盤。標準の腕に合わせた寄せは使わず、輪へまっすぐ差し込む。
+func _use_r24_six_arms() -> bool:
+    return r24_motion_active and ModularArmor.MechSix.has(current_for("arms")) and not preview_attachment_owners is Dictionary \
+        and r24_shoulder_mm == Vector3(100, 0, -44) and r24_attachment_offsets == AttachmentFit.registered_local("torso", "C")
+
 func get_r24_shoulder_frame(key: String) -> Transform3D:
-    return r24_motion.shoulder_frame(key, Vector3.ZERO if _use_r24_f1_mating_faces() else r24_shoulder_mm)
+    return r24_motion.shoulder_frame(key, Vector3.ZERO if _use_r24_f1_mating_faces() or _use_r24_six_arms() else r24_shoulder_mm)
 
 func get_r24_shoulder_rotation(key: String) -> Basis:
     return r24_motion.shoulder_rotation(key) if r24_motion_active else Basis.IDENTITY
@@ -464,6 +469,11 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
                 owners["torso"].erase(key)
                 owners["arms"].erase(key)
             shoulder_mm = Vector3.ZERO
+        elif _use_r24_six_arms():
+            owners["torso"] = r24_attachment_offsets.duplicate()
+            for key in ["arms_l", "arms_r"]:
+                owners["torso"].erase(key)
+            shoulder_mm = Vector3.ZERO
         var socket_begin := _wr05_socket_before_fit(heavy)
         r24_motion.apply_fit(r24_size, r24_neck, true, shoulder_mm, r24_waist_mm, owners["torso"])
         if socket_begin:
@@ -472,6 +482,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     # Update the articulated preview arm only after the actual torso girdle
     # is sampled, and before the shared AP solver measures its mating face.
     if preview_arm_adapter != null and current_for("arms") == "C":
+        preview_arm_adapter.call("note_shared_grip", not empty_hands and not preview_attachment_owners is Dictionary and ModularArmor.MechSix.has(current_for("torso")))
         preview_arm_adapter.call("sample_pose",true)
         preview_arm_adapter.call("align_weapon_mounts")
     var needs_fit: bool = preview_attachment_owners is Dictionary
@@ -557,7 +568,10 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
     if not empty_hands:
-        rig.call("settle_arms_grasp")
+        if arms == "C" and preview_arm_adapter != null and ModularArmor.MechSix.has(torso):
+            _settle_slim_f1_grasp()
+        else:
+            rig.call("settle_arms_grasp")
     # Within a gameplay frame this waits for the remaining pose writers.
     split_joints.apply()
     krg_pack.present()
@@ -1073,6 +1087,33 @@ func _sync_six_mount() -> void:
         _six_mount.visible = needed
 
 
+# T03の胴の肩の輪に、6機の肩の円盤を差す。輪の中心に来ている肩軸を外へずらす。
+# 肩の骨が回っても円盤が輪の中心に残るように、ずらす向きも一緒に回す。
+func _seat_six_on_r24(chest: Node3D, arms: String) -> void:
+    var reach: float = ModularArmor.MechSix.SETS[arms]["r24_reach"]
+    for side in ["L", "R"]:
+        var joint := chest.get_node_or_null("Shoulder_" + side) as Node3D
+        if joint != null:
+            attachment_runtime.translate_local(joint, joint.basis.orthonormalized() * Vector3(reach if side == "R" else -reach, 0.0, 0.0))
+
+
+# 6機の細い胴にF1の腕を付けた時。標準の腕が柄を握る計算は、内へ寄せる前の肩で行う(寄せた肩では近すぎて、ひじの向きが途中で裏返る)。
+# そのあとで、寄せた肩に付いているF1の腕を合わせ直す。
+func _settle_slim_f1_grasp() -> void:
+    var moved := {}
+    for side in ["L", "R"]:
+        var joint := rig.get_node_or_null("Waist/Torso/Chest/Shoulder_" + side) as Node3D
+        if joint != null:
+            moved[joint] = joint.position
+            joint.position = attachment_runtime.originals.get(joint, joint.position)
+    preview_arm_adapter.call("restore_weapon_mounts")
+    rig.call("settle_arms_grasp")
+    preview_arm_adapter.call("note_shared_grip", not preview_attachment_owners is Dictionary)
+    for joint: Node3D in moved:
+        joint.position = moved[joint]
+    preview_arm_adapter.call("sample_pose", true)
+    preview_arm_adapter.call("align_weapon_mounts")
+
 # 三面図から起こした新しい機体。値はすべて sera_mech_six.gd の表にある。
 func _fit_mech_six(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
@@ -1081,6 +1122,13 @@ func _fit_mech_six(torso: String, arms: String) -> void:
     var side: Vector3 = ModularArmor.MechSix.shoulder(torso, arms)
     if not side.is_zero_approx():
         _s04_shoulder_shift(chest, side.x, side.y, side.z)
+    if _use_r24_six_arms():
+        _seat_six_on_r24(chest, arms)
+    if arms == "C" and preview_arm_adapter != null and ModularArmor.MechSix.has(torso):
+        # 肩を寄せた後の位置で、手首と両手の武器を合わせ直す
+        preview_arm_adapter.call("restore_weapon_mounts")
+        preview_arm_adapter.call("sample_pose", true)
+        preview_arm_adapter.call("align_weapon_mounts")
     var pack := current_for("booster")
     var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     var back: Vector3 = ModularArmor.MechSix.pack(torso, pack)

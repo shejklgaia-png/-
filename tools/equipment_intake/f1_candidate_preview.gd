@@ -6,6 +6,7 @@ const R07Fit = preload("res://scripts/sera_r07_fit.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const F1_ELBOW = preload("res://scripts/sera_split_joints.gd").F1_ELBOW
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+const GREAT_LEFT: Vector3 = preload("res://scripts/sera_wr05.gd").LEFT
 var common_connector := CommonConnector.new()
 const NormalF1Motion = preload("res://scripts/sera_normal_f1_motion.gd")
 var normal_f1 := NormalF1Motion.new()
@@ -432,25 +433,33 @@ func sample_pose(active: bool) -> void:
         # pitch about the fixed shaft X, swing about Y, then axial roll Z.
         var target: Basis = mount_basis.inverse() * upper_basis * _arm_basis(side)
         var reach := {}
+        var grip_mix := 1.0
         if wr05_weapon in HandRules.HAMMERS:
             # Both palms stay on the shaft: the right F1 wrist goes to the stock
             # wrist, the left one to the shaft held there. F1 links are longer.
             reach = _reach_shaft(side, root_in_rig.origin, upper_in_rig, mount_basis)
             target = reach.get("basis", target)
+        elif side == "L" and shared_grip > 0.0:
+            # 角度どうしを混ぜると途中で腕が飛ぶので、手の位置を先に混ぜ、その位置へ届く腕の角度を解く
+            target = target.orthonormalized()
+            var loose_flex := _elbow_flex((rig.global_basis * mount_basis * target).orthonormalized().inverse() * _fore_direction(stock_fore, sign_x, adduction, correction))
+            var loose: Vector3 = mount_basis * target * _wrist_tip(side, loose_flex)
+            reach = _reach_shaft(side, root_in_rig.origin, upper_in_rig, mount_basis, loose)
+            if not reach.is_empty():
+                grip_mix = smoothstep(0.0, 0.35, shared_grip)
+                target = target.slerp((reach["basis"] as Basis).orthonormalized(), grip_mix)
         var angles: Vector3 = target.orthonormalized().get_euler(EULER_ORDER_XYZ)
         var swing: Node3D = nodes[prefix+"ShoulderSwing_R"]
         var upper: Node3D = nodes[prefix+"UpperArm_R"]
         shoulder.basis = Basis(Vector3.RIGHT,angles.x)
         swing.basis = Basis(Vector3.UP,angles.y)
         upper.basis = Basis(Vector3.BACK,angles.z)
-        var direction: Vector3 = stock_fore.global_basis.orthonormalized() * Vector3(sign_x,0,0)
-        if adduction > 0.00001:
-            var rig_orientation := rig.global_basis.orthonormalized()
-            direction = rig_orientation * correction * rig_orientation.inverse() * direction
+        var direction: Vector3 = _fore_direction(stock_fore, sign_x, adduction, correction)
         var local_dir: Vector3 = upper.global_basis.orthonormalized().inverse() * direction
         # The authored elbow folds toward source -Y (game forward); retain
         # the accepted 80/64 split and the central-link armor.
-        var flex: float = reach.get("flex", clampf(rad_to_deg(atan2(-local_dir.y,-local_dir.z)),0.0,144.0))
+        var flex: float = _elbow_flex(local_dir)
+        flex = lerpf(flex, reach.get("flex", flex), grip_mix)
         if side == "R":
             var twist: Node3D = nodes[prefix+"WristTwist_R"]
             var palm: Node3D = nodes[prefix+"Hand_R"]
@@ -512,32 +521,104 @@ func sample_pose(active: bool) -> void:
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
 
+# 6機の細い胴では、肩を内へ寄せた後に、両手の武器を左手で握り直す。標準の左手が柄を握っている度合いを、寄せる前の骨から測る。
+# 片手を離す場面では 0 になり、これまでどおり標準の腕の角度をそのまま写す。
+var slim_torso := false
+var shared_grip := 0.0
+var shared_blade: RefCounted
+
+func note_shared_grip(slim: bool) -> void:
+    slim_torso = slim and valid
+    shared_grip = 0.0
+    shared_blade = null
+    if not slim_torso:
+        return
+    var twin: RefCounted = rig.get("twin_arms")
+    if bool(rig.call("_claw_equipped")) and rig.get("claw_arms") == twin:
+        if twin.call("style") not in twin.HELD or float(twin.call("offhand_grasp_weight")) <= 0.001 \
+                or (twin.call("style") == "KATANA" and float(twin.call("_scalar", 168)) <= 0.5):
+            return
+        shared_blade = twin
+    else:
+        var weapon: String = equipment.call("current_for", "weapon_r")
+        shared_blade = rig.get("greatsword")
+        if not HandRules.swings_greatsword(weapon) or weapon in HandRules.HAMMERS or shared_blade == null or not is_instance_valid(shared_blade.get("sword")):
+            return
+    var right: Node3D = bones["Hand_R"]
+    var left: Node3D = bones["Hand_L"]
+    var palm: Vector3 = left.global_position + left.global_basis.orthonormalized() * _shared_palm()
+    shared_grip = 1.0 - smoothstep(0.03, 0.18, (right.global_transform * _shared_point()).distance_to(palm))
+
+# 左手が握る場所(右手の座標)と、左の手のひらの位置(左手の座標)
+func _shared_point() -> Vector3:
+    if shared_blade == rig.get("twin_arms"):
+        return shared_blade.grip + (shared_blade.call("_seat") as Basis) * Vector3(0.0, 0.0, float(shared_blade.call("_scalar", 160)) - float(shared_blade.call("_scalar", 162)))
+    return (shared_blade.get("sword") as Node3D).transform * (shared_blade.call("_grasp_sample", 12) as Vector3)
+
+func _shared_palm() -> Vector3:
+    if shared_blade == rig.get("twin_arms"):
+        return shared_blade.get("left_grip")
+    return (shared_blade.call("_grasp_sample", 6) as Vector3) + (shared_blade.get("left_grip") as Vector3) - GREAT_LEFT
+
+func _fore_direction(stock_fore: Node3D, sign_x: float, adduction: float, correction: Basis) -> Vector3:
+    var direction: Vector3 = stock_fore.global_basis.orthonormalized() * Vector3(sign_x, 0, 0)
+    if adduction > 0.00001:
+        var rig_orientation := rig.global_basis.orthonormalized()
+        direction = rig_orientation * correction * rig_orientation.inverse() * direction
+    return direction
+
+func _elbow_flex(local_dir: Vector3) -> float:
+    return clampf(rad_to_deg(atan2(-local_dir.y, -local_dir.z)), 0.0, 144.0)
+
+func _arm_links(side: String) -> Vector3:
+    var prefix: String = _source_side(side) + "__"
+    return Vector3(absf((native_elbow_rest[side] as Vector3).z), absf((nodes[prefix + "Forearm_R"] as Node3D).position.z),
+        absf((nodes[prefix + "WristTwist_R"] as Node3D).position.z)) * scale_percent
+
+# ひじの角度から、上腕の座標での手首の位置
+func _wrist_tip(side: String, flex: float) -> Vector3:
+    var links := _arm_links(side)
+    var first := deg_to_rad(flex * F1_ELBOW[0])
+    var second := deg_to_rad(flex)
+    return Vector3(0, -links.y * sin(first) - links.z * sin(second), -links.x - links.y * cos(first) - links.z * cos(second))
+
 # Fold and upper-arm orientation that bring one F1 wrist to its place on the
 # hammer, with the elbow on the stock side. Rig space, authored link lengths.
-func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: Basis) -> Dictionary:
-    var prefix: String = _source_side(side) + "__"
+func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: Basis, loose: Vector3 = Vector3.ZERO) -> Dictionary:
     var into: Transform3D = rig.global_transform.affine_inverse()
     var wrist: Node3D = bones["Hand_" + side]
     var goal := wrist.global_position
+    var hammering: bool = str(equipment.call("current_for", "weapon_r")) in HandRules.HAMMERS
     var heavy := rig.get("hammer") as RefCounted
     if side == "R" and heavy != null:
         goal += (rig.get_node("Waist/Torso/Chest") as Node3D).global_basis.orthonormalized() * (heavy.get("short_by") as Vector3)
-    if side == "L" and heavy != null and is_instance_valid(heavy.get("sword")):
+    var slide := Vector3.ZERO
+    if side == "L" and (not hammering or (heavy != null and is_instance_valid(heavy.get("sword")))):
         var lead: Node3D = nodes[_source_side("R") + "__Hand_R"]
         var held := Transform3D(lead.global_basis.orthonormalized() * _arm_basis("R").inverse(), lead.global_position)
-        goal = held * (heavy.get("sword") as Node3D).transform * (heavy.call("_grasp_sample", 12) as Vector3) \
-            - wrist.global_basis.orthonormalized() * (heavy.get("left_grip") as Vector3)
+        if hammering:
+            var shaft: Transform3D = held * (heavy.get("sword") as Node3D).transform
+            goal = shaft * (heavy.call("_grasp_sample", 12) as Vector3) \
+                - wrist.global_basis.orthonormalized() * (heavy.get("left_grip") as Vector3)
+            if slim_torso:
+                slide = into.basis.orthonormalized() * shaft.basis.z.normalized()
+        else:
+            goal = held * _shared_point() - wrist.global_basis.orthonormalized() * _shared_palm()
     var span: Vector3 = into * goal - root
-    var links := Vector3(absf((native_elbow_rest[side] as Vector3).z), absf((nodes[prefix+"Forearm_R"] as Node3D).position.z),
-        absf((nodes[prefix+"WristTwist_R"] as Node3D).position.z)) * scale_percent
+    if loose != Vector3.ZERO:
+        span = loose.lerp(span, shared_grip)
+    if slide != Vector3.ZERO:
+        # 細い胴では左肩から柄までが近く、ひじを曲げきっても余る。余る分だけ、左手を柄の後ろへ滑らせて握る
+        var folded := _wrist_tip(side, 144.0).length() + 0.002
+        if span.length() < folded:
+            var along := span.dot(slide)
+            span += slide * maxf(-along - sqrt(along * along + folded * folded - span.length_squared()), -0.32)
     var low := 2.0 # never fully straight: the fold keeps its side
     var high := 144.0
     var tip := Vector3.ZERO
     for i in 14:
         var middle := (low + high) * 0.5
-        var first := deg_to_rad(middle * F1_ELBOW[0])
-        var second := deg_to_rad(middle)
-        tip = Vector3(0, -links.y * sin(first) - links.z * sin(second), -links.x - links.y * cos(first) - links.z * cos(second))
+        tip = _wrist_tip(side, middle)
         if tip.length_squared() > span.length_squared():
             low = middle
         else:
@@ -545,7 +626,7 @@ func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: 
     var line := span.normalized()
     var stock_elbow: Vector3 = into * (bones["Forearm_" + side] as Node3D).global_position
     var pole := (stock_elbow - root).slide(line) + stock_upper.basis.z.normalized().slide(line) * 0.06
-    var fold := Vector3(0, 0, -links.x).slide(tip.normalized())
+    var fold := Vector3(0, 0, -_arm_links(side).x).slide(tip.normalized())
     if line.is_zero_approx() or pole.length_squared() < 0.0000001 or fold.length_squared() < 0.0000001:
         return {}
     pole = pole.normalized()
