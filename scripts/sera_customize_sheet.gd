@@ -804,7 +804,9 @@ func _bind(card: Tiles.PartCard, index: int) -> void:
     card.size = area.size
     card.action = _pick.bind(item)
     card.held = false
-    card.badge = host._load_no_grip_icon() if item["id"] == "A07" else null
+    # 武器を持てない腕（ベスパの武器腕、格闘腕、ツインブレード腕）の印
+    card.badge = host._load_no_grip_icon() if item["slot"] == "arms" and (
+        item["set"] == Parts.HandRules.VESPA_ARMS or not Parts.HandRules.built_in_weapon({"arms": item["set"]}).is_empty()) else null
     card.show_mark("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))
     # BASEで先に読んだ絵はそのまま使い、まだの絵だけを1フレームに数枚ずつ読む。
     card.icon = null
