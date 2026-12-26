@@ -28,6 +28,8 @@ const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ScrapFit = preload("res://scripts/sera_scrap_fit.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
+const Letters = preload("res://scripts/sera_letter_machines.gd")
+
 const HALF: Array[float] = [0.5, 0.5]
 ## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
 const FLOOR_Y := -0.0335
@@ -35,7 +37,7 @@ const FLOOR_Y := -0.0335
 ## 値は原本 A04/A05・L05/L06 の Elbow・Forearm、Knee・LowerLeg のPivot差×0.065。
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
 const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
-const PROFILES := {
+const OWN_PROFILES := {
     "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
@@ -257,6 +259,7 @@ const PROFILES := {
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
     },
 }
+static var PROFILES: Dictionary = OWN_PROFILES.merged(Letters.SPLIT)
 ## A03(F1)は専用の実関節を持つ。可動限界 80°+64° に比例して配分する。
 const F1_ELBOW: Array[float] = [80.0 / 144.0, 64.0 / 144.0]
 ## 腹部の段ごとの [Torso回転の比率, Chest回転の比率]。列の合計は1。
@@ -870,13 +873,13 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
     var pivots: Array = spec["pivots"]
     var turns := abdomen_rotations(spec["stages"], torso.quaternion, chest.quaternion)
     # 廃材機と他機の胴・脚を組み合わせた時は、胴の移動に腹の段も付いていく。
-    var at: Vector3 = pivots[0] + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs")))
+    var at: Vector3 = pivots[0] + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
     for k in pivots.size() - 1:
         var stage := waist.get_node_or_null("SPLIT_%s_Abdomen_%d" % [set_id, k + 1]) as Node3D
         if stage != null:
             stage.transform = Transform3D(Basis(turns[k]), at)
         at += turns[k] * ((pivots[k + 1] as Vector3) - (pivots[k] as Vector3))
-    var last: Vector3 = (pivots.back() as Vector3) + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs")))
+    var last: Vector3 = (pivots.back() as Vector3) + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
     var turn := Basis(turns.back())
     _source[chest] = chest.transform
     chest.transform = torso.transform.affine_inverse() * Transform3D(turn,
