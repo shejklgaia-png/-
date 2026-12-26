@@ -62,6 +62,10 @@ var lens_material: StandardMaterial3D
 var particle_material: StandardMaterial3D
 var cutout_tiles: Array = []
 var volume_frames: Array = []
+# One entry per picture, built while the battle loads: [points, uvs, indices,
+# distinct points, which distinct point each vertex sits on].
+var flat_shapes: Array[Array] = []
+var lens_shapes: Array[Array] = []
 var frame_emitters: Array = []
 var sparks: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
@@ -153,6 +157,9 @@ func _load_geometry() -> void:
         return
     for frame in volume_frames:
         frame_emitters.append(frame.get("emitters", []))
+    for i in cutout_tiles.size():
+        flat_shapes.append(_flat_shape(i))
+        lens_shapes.append(_lens_shape(i))
 
 func _texture(frame: int) -> Texture2D:
     return RED_FRAMES[frame] if use_red_palette else WHITE_FRAMES[frame]
@@ -265,53 +272,45 @@ func advance(delta: float, paused_for_hit_stop: bool) -> void:
 func _show_frame(frame: int) -> void:
     flat_material.albedo_texture = _texture(frame)
     lens_material.albedo_texture = _texture(frame)
-    flat_mesh.mesh = _build_flat(frame)
-    lens_mesh.mesh = _build_lens(frame)
+    flat_mesh.mesh = _shade_shape(flat_shapes, frame)
+    lens_mesh.mesh = _shade_shape(lens_shapes, frame)
 
 func _local_to_uv(u: float, v: float, height: float = 0.0) -> Vector3:
     return Vector3((u - 0.5) * SIDE_LENGTH, height, (v - 0.5) * SIDE_LENGTH)
 
-func _target_visibility(local: Vector3) -> float:
+func _fade_box() -> Node3D:
     if not enable_target_fade or view_camera == null or target_node == null or effect_root == null:
-        return 1.0
+        return null
     # Transform the camera ray into the actual target mesh's rotated/bobbing
     # local frame, so only pixels overlapping its 2x2x2 cube are attenuated.
     var marker: Node3D = target_node.get_node_or_null("FloatingBox") as Node3D
-    var box: Node3D = marker if marker != null else target_node
-    var ray_start: Vector3 = box.to_local(view_camera.global_position)
-    var ray_end: Vector3 = box.to_local(effect_root.to_global(local))
+    return marker if marker != null else target_node
+
+func _target_visibility(local: Vector3) -> float:
+    var box := _fade_box()
+    if box == null:
+        return 1.0
+    return _ray_visibility(box.to_local(view_camera.global_position),
+        box.to_local(effect_root.to_global(local)))
+
+func _ray_visibility(ray_start: Vector3, ray_end: Vector3) -> float:
+    # The wide box holds the narrow one: most rays miss both in one test.
+    if not _ray_box_intersects(ray_start, ray_end, 1.06):
+        return 1.0
     if _ray_box_intersects(ray_start, ray_end, 0.94):
         return target_overlap_opacity
-    if _ray_box_intersects(ray_start, ray_end, 1.06):
-        return lerpf(target_overlap_opacity, 1.0, 0.65)
-    return 1.0
+    return lerpf(target_overlap_opacity, 1.0, 0.65)
 
 func _ray_box_intersects(start: Vector3, to_point: Vector3, half_size: float) -> bool:
     # Ray-box silhouette test; no comparison to the fragment's depth, because
     # slash remains in front of the target even when physically embedded.
     var d: Vector3 = to_point - start
     if d.length_squared() < 0.0000001: return false
-    var near_t: float = 0.0
-    var far_t: float = 1.0e9
-    for axis in range(3):
-        var o: float = start[axis]
-        var dir: float = d[axis]
-        if absf(dir) < 0.000001:
-            if o < -half_size or o > half_size: return false
-        else:
-            var ta: float = (-half_size - o) / dir
-            var tb: float = (half_size - o) / dir
-            near_t = maxf(near_t, minf(ta, tb))
-            far_t = minf(far_t, maxf(ta, tb))
-            if far_t < near_t: return false
-    return far_t > 0.0
+    return AABB(Vector3.ONE * -half_size, Vector3.ONE * half_size * 2.0).intersects_ray(start, d) != null
 
-func _build_flat(frame: int) -> ArrayMesh:
-    var mesh := ArrayMesh.new()
-    if frame >= cutout_tiles.size(): return mesh
+func _flat_shape(frame: int) -> Array:
     var verts := PackedVector3Array()
     var uvs := PackedVector2Array()
-    var colors := PackedColorArray()
     var indices := PackedInt32Array()
     # Each 8x8px tile exists only where the source PNG contains ink alpha.
     # Even total shader/material failure cannot produce a full-screen board.
@@ -322,51 +321,67 @@ func _build_flat(frame: int) -> ArrayMesh:
         var v1: float = (float(cell[1]) + 1.0) / 64.0
         var base: int = verts.size()
         for uv in [Vector2(u0,v0),Vector2(u1,v0),Vector2(u1,v1),Vector2(u0,v1)]:
-            var p := _local_to_uv(uv.x, uv.y)
-            verts.append(p)
+            verts.append(_local_to_uv(uv.x, uv.y))
             uvs.append(uv)
-            colors.append(Color(1,1,1,_target_visibility(p)))
         indices.append_array(PackedInt32Array([base,base+2,base+1,base,base+3,base+2]))
-    if indices.is_empty(): return mesh
-    var arrays: Array = []
-    arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX] = verts
-    arrays[Mesh.ARRAY_TEX_UV] = uvs
-    arrays[Mesh.ARRAY_COLOR] = colors
-    arrays[Mesh.ARRAY_INDEX] = indices
-    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-    return mesh
+    return _with_distinct_points(verts, uvs, indices)
 
-func _build_lens(frame: int) -> ArrayMesh:
-    var mesh := ArrayMesh.new()
-    if frame >= volume_frames.size(): return mesh
+func _lens_shape(frame: int) -> Array:
+    var verts := PackedVector3Array()
+    var uvs := PackedVector2Array()
+    var indices := PackedInt32Array()
     var geom: Dictionary = volume_frames[frame]
     var points: Array = geom.get("points", [])
     var triangles: Array = geom.get("triangles", [])
-    if points.size() < 3 or triangles.is_empty(): return mesh
-    var verts := PackedVector3Array()
-    var uvs := PackedVector2Array()
+    if points.size() >= 3 and not triangles.is_empty():
+        for side in [1.0, -1.0]:
+            for p in points:
+                var uv := Vector2(float(p[0]),float(p[1]))
+                verts.append(_local_to_uv(uv.x, uv.y, float(p[2]) * side))
+                uvs.append(uv)
+        var n: int = points.size()
+        for t in triangles:
+            var a: int = int(t[0]); var b: int = int(t[1]); var c: int = int(t[2])
+            if a >= n or b >= n or c >= n: continue
+            indices.append_array(PackedInt32Array([a,c,b,a+n,b+n,c+n]))
+    return _with_distinct_points(verts, uvs, indices)
+
+func _with_distinct_points(verts: PackedVector3Array, uvs: PackedVector2Array, indices: PackedInt32Array) -> Array:
+    var seen := {}
+    var distinct := PackedVector3Array()
+    var owner := PackedInt32Array()
+    for v in verts:
+        if not seen.has(v):
+            seen[v] = distinct.size()
+            distinct.append(v)
+        owner.append(seen[v])
+    return [verts, uvs, indices, distinct, owner]
+
+## Only the fade over the target depends on this moment's camera.
+func _shade_shape(shapes: Array[Array], frame: int) -> ArrayMesh:
+    var mesh := ArrayMesh.new()
+    if frame >= shapes.size() or (shapes[frame][2] as PackedInt32Array).is_empty(): return mesh
+    var shape := shapes[frame]
     var colors := PackedColorArray()
-    var indices := PackedInt32Array()
-    for side in [1.0, -1.0]:
-        for p in points:
-            var uv := Vector2(float(p[0]),float(p[1]))
-            var v := _local_to_uv(uv.x, uv.y, float(p[2]) * side)
-            verts.append(v)
-            uvs.append(uv)
-            colors.append(Color(1,1,1,_target_visibility(v)))
-    var n: int = points.size()
-    for t in triangles:
-        var a: int = int(t[0]); var b: int = int(t[1]); var c: int = int(t[2])
-        if a >= n or b >= n or c >= n: continue
-        indices.append_array(PackedInt32Array([a,c,b,a+n,b+n,c+n]))
-    if indices.is_empty(): return mesh
+    colors.resize((shape[0] as PackedVector3Array).size())
+    colors.fill(Color.WHITE)
+    var box := _fade_box()
+    if box != null:
+        var eye: Vector3 = box.to_local(view_camera.global_position)
+        var ends: PackedVector3Array = (box.global_transform.affine_inverse() * effect_root.global_transform) * (shape[3] as PackedVector3Array)
+        var shades := PackedColorArray()
+        shades.resize(ends.size())
+        for i in ends.size():
+            shades[i] = Color(1, 1, 1, _ray_visibility(eye, ends[i]))
+        var owner: PackedInt32Array = shape[4]
+        for i in owner.size():
+            colors[i] = shades[owner[i]]
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX] = verts
-    arrays[Mesh.ARRAY_TEX_UV] = uvs
+    arrays[Mesh.ARRAY_VERTEX] = shape[0]
+    arrays[Mesh.ARRAY_TEX_UV] = shape[1]
     arrays[Mesh.ARRAY_COLOR] = colors
-    arrays[Mesh.ARRAY_INDEX] = indices
+    arrays[Mesh.ARRAY_INDEX] = shape[2]
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
     return mesh
 

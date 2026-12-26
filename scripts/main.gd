@@ -1052,9 +1052,16 @@ func _build_world() -> void:
     var grid_mat := StandardMaterial3D.new()
     grid_mat.albedo_color = Color("111821")  # v37: higher-contrast dark grid
     grid_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    # 82本の線を1つの形にまとめ、1回で描く。
+    var lines := SurfaceTool.new()
     for n in range(-80, 81, 4):
-        _floor_line(Vector3(float(n), -0.038, 0.0), Vector3(0.032, 0.009, 160.0), grid_mat)
-        _floor_line(Vector3(0.0, -0.038, float(n)), Vector3(160.0, 0.009, 0.032), grid_mat)
+        _add_floor_line(lines, Vector3(float(n), -0.038, 0.0), Vector3(0.032, 0.009, 160.0))
+        _add_floor_line(lines, Vector3(0.0, -0.038, float(n)), Vector3(160.0, 0.009, 0.032))
+    var grid := MeshInstance3D.new()
+    grid.name = "FloorLines"
+    grid.mesh = lines.commit()
+    grid.material_override = grid_mat
+    floor_stage.add_child(grid)
 
 func _build_motion_blur() -> void:
     # Player-only afterimages. No distant environment blur in v76.
@@ -1074,16 +1081,15 @@ func _update_motion_blur(delta: float) -> void:
     rig.call("update_motion_afterimages", delta, active, blur_step_this_physics_frame)
 
 
-func _floor_line(center: Vector3, dimensions: Vector3, material: Material) -> void:
+func _add_floor_line(lines: SurfaceTool, center: Vector3, dimensions: Vector3) -> void:
     var box := BoxMesh.new()
     box.size = dimensions
-    var part := MeshInstance3D.new()
-    part.mesh = box
-    part.material_override = material
-    part.position = center
-    floor_stage.add_child(part)
+    lines.append_from(box, 0, Transform3D(Basis.IDENTITY, center))
 
 func _build_character() -> void:
+    # 戦闘中は装備を替えない。使わない機体の部品まで組み立てると、隠れたまま
+    # 毎コマ動かすことになるので、着けている装備の分だけを組み立てる。
+    set_meta("sera_quad_lazy_loadout", true)
     player = CharacterBody3D.new()
     player.name = "Player"
     player.set_meta("sera_player_outline", true)

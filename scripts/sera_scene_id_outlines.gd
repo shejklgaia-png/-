@@ -46,6 +46,14 @@ var _source_refs: Dictionary = {}
 # All unmarked actors, articulated parts and combat keep the original path.
 var _sync_groups: Dictionary = {}
 var _ungrouped_sync_keys: Array = []
+# Combat only. Every loaded armour set hangs hidden under the rig, so walk the
+# drawn meshes each frame and look at a hidden one again only after its
+# visibility has actually changed.
+var _drawn_keys: Dictionary = {}
+var _visibility_changed_keys: Dictionary = {}
+var _recheck_visibility: bool = true
+var _player_source_keys: Dictionary = {}
+var _seen_meshes: Dictionary = {} # source id -> mesh its ID copy was made from
 var _next_id: int = 1
 var _id_allocations: Dictionary = {} # source id -> {first, count}
 var _free_ranges: Array[Dictionary] = []
@@ -198,6 +206,7 @@ func _refresh_combat_viewport_mode() -> void:
             combat = true
             break
     _combat_scene_mode = combat
+    _recheck_visibility = true
     # The actor rig evaluates before the main combat camera (priority 0).
     # Capture the final _process render pose after both have advanced, not the pose
     # from the beginning of this frame. Non-combat viewports keep their
@@ -943,7 +952,9 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
     var player_high := Vector2(-1000000.0, -1000000.0)
     var player_found: bool = false
     var player_near_plane: bool = false
-    for key in _styled_sources.keys():
+    for key in (_drawn_keys if _combat_scene_mode else _styled_sources):
+        if _combat_scene_mode and not _styled_sources.has(key):
+            continue
         var source_ref: WeakRef = _source_refs.get(key) as WeakRef
         var source: GeometryInstance3D = (
             source_ref.get_ref() as GeometryInstance3D
@@ -954,12 +965,16 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
         # player-only contact halo; no new scene tree or viewport pass.
         var player_source: bool = false
         if not _nexus_room_budget:
-            var ancestor: Node = source
-            while ancestor != null:
-                if ancestor.has_meta("sera_player_outline"):
-                    player_source = true
-                    break
-                ancestor = ancestor.get_parent()
+            if _player_source_keys.has(key):
+                player_source = _player_source_keys[key]
+            else:
+                var ancestor: Node = source
+                while ancestor != null:
+                    if ancestor.has_meta("sera_player_outline"):
+                        player_source = true
+                        break
+                    ancestor = ancestor.get_parent()
+                _player_source_keys[key] = player_source
         var box: AABB = source.get_aabb()
         # The ID mesh uses an interpolated render-space pose in combat.
         # Bound the SAME pose; bounding the raw physics pose can clip the
@@ -1334,6 +1349,8 @@ func _release_ids(record: Dictionary) -> void:
 
 func _rescan() -> bool:
     var desired: Dictionary = {}
+    _recheck_visibility = true
+    _player_source_keys.clear()
     _nexus_exhibit_keys.clear()
     _nexus_exhibit_bounds_dirty = true
     var expired: Array[int] = []
@@ -1398,6 +1415,7 @@ func _rescan() -> bool:
         var old: Node3D = _copies[key] as Node3D
         if is_instance_valid(old):
             old.queue_free()
+        _stop_watching(key)
         _copies.erase(key)
         _source_refs.erase(key)
         _styled_sources.erase(key)
@@ -1468,7 +1486,8 @@ func _rescan() -> bool:
         if source is MeshInstance3D:
             var mesh_copy := MeshInstance3D.new()
             var source_mesh := source as MeshInstance3D
-            mesh_copy.mesh = source_mesh.mesh
+            mesh_copy.mesh = _id_mesh(source_mesh.mesh)
+            _seen_meshes[key] = source_mesh.mesh
             if bool(source_mesh.get_meta("sera_outline_share_skin", false)):
                 var skeleton := source_mesh.get_node_or_null(source_mesh.skeleton) as Skeleton3D
                 if skeleton != null and source_mesh.skin != null:
@@ -1566,6 +1585,7 @@ func _rescan() -> bool:
         id_viewport.add_child(clone)
         _copies[key] = clone
         _source_refs[key] = weakref(source)
+        source.visibility_changed.connect(_note_visibility_change.bind(key))
         if _shared_scene_mode and not is_occluder:
             _styled_sources[key] = true
         dirty = true
@@ -1600,7 +1620,77 @@ func _rebuild_sync_groups() -> void:
                 "initialized":false, "visible":false, "pose":Transform3D.IDENTITY}
         (_sync_groups[group_id]["keys"] as Array).append(key)
 
+# An ID copy is one flat colour, so a mesh split by material can be drawn in a
+# single call. Positions and winding stay as authored. Combat only: BASE and
+# NEXUS keep their own meshes. Skinned and morphing meshes also do.
+func _id_mesh(source: Mesh) -> Mesh:
+    var parts := source as ArrayMesh
+    if not _combat_scene_mode or parts == null or parts.get_surface_count() < 2 \
+            or parts.get_blend_shape_count() > 0:
+        return source
+    if parts.has_meta(&"sera_id_mesh"):
+        return parts.get_meta(&"sera_id_mesh")
+    var points := PackedVector3Array()
+    var order := PackedInt32Array()
+    for surface in parts.get_surface_count():
+        if parts.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES \
+                or parts.surface_get_format(surface) & Mesh.ARRAY_FORMAT_BONES:
+            return source
+        var arrays := parts.surface_get_arrays(surface)
+        var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+        var first := points.size()
+        points.append_array(vertices)
+        if arrays[Mesh.ARRAY_INDEX] == null:
+            for i in vertices.size():
+                order.append(first + i)
+        else:
+            for i: int in arrays[Mesh.ARRAY_INDEX]:
+                order.append(first + i)
+    var whole: Array = []
+    whole.resize(Mesh.ARRAY_MAX)
+    whole[Mesh.ARRAY_VERTEX] = points
+    whole[Mesh.ARRAY_INDEX] = order
+    var merged := ArrayMesh.new()
+    merged.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole)
+    parts.set_meta(&"sera_id_mesh", merged)
+    return merged
+
+
+func _note_visibility_change(key: int) -> void:
+    _visibility_changed_keys[key] = true
+
+
+func _stop_watching(key: int) -> void:
+    _drawn_keys.erase(key)
+    _visibility_changed_keys.erase(key)
+    _seen_meshes.erase(key)
+    var ref: WeakRef = _source_refs.get(key) as WeakRef
+    var source: Node3D = ref.get_ref() as Node3D if ref != null else null
+    if is_instance_valid(source):
+        var watcher := _note_visibility_change.bind(key)
+        if source.visibility_changed.is_connected(watcher):
+            source.visibility_changed.disconnect(watcher)
+
+
+func _combat_keys_to_sync() -> Array:
+    if _recheck_visibility:
+        _recheck_visibility = false
+        _drawn_keys.clear()
+        _visibility_changed_keys.clear()
+        return _copies.keys()
+    if _visibility_changed_keys.is_empty():
+        return _drawn_keys.keys()
+    var keys: Array = _drawn_keys.keys()
+    for key in _visibility_changed_keys:
+        if not _drawn_keys.has(key) and _copies.has(key):
+            keys.append(key)
+    _visibility_changed_keys.clear()
+    return keys
+
+
 func _keys_to_sync() -> Array:
+    if _combat_scene_mode:
+        return _combat_keys_to_sync()
     var keys: Array = _ungrouped_sync_keys.duplicate()
     for group_id in _sync_groups:
         var group: Dictionary = _sync_groups[group_id]
@@ -1674,6 +1764,11 @@ func _sync_copies() -> bool:
             dirty = true
             if _nexus_exhibit_keys.has(key):
                 _nexus_exhibit_bounds_dirty = true
+        if _combat_scene_mode:
+            if show_id:
+                _drawn_keys[key] = true
+            else:
+                _drawn_keys.erase(key)
         # Hidden meshes cannot contribute pixels to the ID buffer. Defer
         # transform/mesh synchronization until visible again; the first
         # visible frame still updates both before rendering.
@@ -1712,8 +1807,9 @@ func _sync_copies() -> bool:
         if source is MeshInstance3D and clone is MeshInstance3D:
             var original := source as MeshInstance3D
             var proxy := clone as MeshInstance3D
-            if proxy.mesh != original.mesh:
-                proxy.mesh = original.mesh
+            if _seen_meshes.get(key) != original.mesh:
+                _seen_meshes[key] = original.mesh
+                proxy.mesh = _id_mesh(original.mesh)
                 dirty = true
                 if _nexus_exhibit_keys.has(key):
                     _nexus_exhibit_bounds_dirty = true
@@ -1755,6 +1851,8 @@ func _sync_copies() -> bool:
 
 
 func _clear_copies() -> void:
+    for key in _copies:
+        _stop_watching(key)
     for clone in _copies.values():
         if is_instance_valid(clone):
             (clone as Node).queue_free()
@@ -1763,6 +1861,11 @@ func _clear_copies() -> void:
     _sync_groups.clear()
     _ungrouped_sync_keys.clear()
     _styled_sources.clear()
+    _drawn_keys.clear()
+    _visibility_changed_keys.clear()
+    _player_source_keys.clear()
+    _seen_meshes.clear()
+    _recheck_visibility = true
     _nexus_exhibit_keys.clear()
     _nexus_exhibit_bounds_dirty = true
     _pose_stamps.clear()

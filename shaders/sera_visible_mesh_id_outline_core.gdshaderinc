@@ -3,7 +3,9 @@
 // No topology, convex-angle detection, extra mask or separate IRIS palette.
 // All scenes sample the SAME depth-resolved RGB12 visible IDs at 1:1 pixels;
 // the only differences are numeric widths/profile and drawing stage.
-uniform sampler2D mesh_id_texture : filter_nearest, repeat_disable;
+// IDs are only ever read with texelFetch, which ignores this filter. Linear is
+// for sera_empty_around() alone, which reads four texels at once.
+uniform sampler2D mesh_id_texture : filter_linear, repeat_disable;
 uniform vec2 mesh_id_texel = vec2(0.0026041667);
 uniform vec4 ink_color : source_color = vec4(0.090196, 0.129412, 0.184314, 1.0);
 uniform vec4 ink_screen_bounds = vec4(0.0);
@@ -228,6 +230,26 @@ float sera_seam_width(int role) {
     return main_seam_px;
 }
 
+// Most of the screen is background far from any model. One filtered read on the
+// corner shared by four texels is zero only when all four hold no ID, so an
+// empty neighbourhood is known without the full search. It never decides that
+// there IS ink; anything non-zero still goes through the exact search below.
+bool sera_empty_around(vec2 uv, float width_px) {
+    vec2 id_size = vec2(textureSize(mesh_id_texture, 0));
+    vec2 pixel = floor(uv * id_size);
+    // Farthest texel sera_in_disk() accepts along one axis at this width.
+    int reach = clamp(int(floor((width_px + 0.01) / sera_min_output_scale())), 1, 16);
+    for (int dy = -reach; dy <= reach; dy += 2) {
+        for (int dx = -reach; dx <= reach; dx += 2) {
+            vec2 corner = (pixel + vec2(float(dx + 1), float(dy + 1))) / id_size;
+            if (textureLod(mesh_id_texture, corner, 0.0).g > 0.01) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 // Bittaran's full Euclidean-disk search, one-sided contact ownership,
 // background-only outer ring and solid rasterized output are identical for
 // every render role. Return the ink alpha, or 0 for discard.
@@ -389,6 +411,9 @@ float sera_visible_id_ink_alpha(vec2 uv) {
             nexus_facility_outside_px), max(max(clutter_outside_px,
             crate_outside_px), max(part_outside_px,
             actor_outside_override_px))));
+        if (sera_empty_around(uv, largest_outer_px)) {
+            return 0.0;
+        }
         int outer_search = sera_search_radius(largest_outer_px);
         for (int dy = -outer_search; dy <= outer_search; dy++) {
             for (int dx = -outer_search; dx <= outer_search; dx++) {

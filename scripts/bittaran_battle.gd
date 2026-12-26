@@ -2517,54 +2517,49 @@ func _acquire_stable_camera_part(delta: float,
 # smaller training-dummy frame. Preserve margin for animated legs and cannon.
 const BITTARAN_FRAME_WORLD_PADDING: float = 0.42
 
+# 1コマの間に、カメラ合わせから何度も聞かれる。姿勢は変わらないので使い回す。
+var _model_bounds := AABB()
+var _model_bounds_frame: int = -1
+
 func _bittaran_model_world_bounds() -> AABB:
+    if Engine.is_in_physics_frame():
+        return _measure_model_world_bounds()
+    var frame: int = Engine.get_process_frames()
+    if _model_bounds_frame != frame:
+        _model_bounds_frame = frame
+        _model_bounds = _measure_model_world_bounds()
+    return _model_bounds
+
+
+func _measure_model_world_bounds() -> AABB:
     if bittaran_rig == null:
         return AABB()
-    var meshes: Dictionary = bittaran_rig.get("mesh_nodes_by_uuid")
+    var meshes: Array = (bittaran_rig.get("mesh_nodes_by_uuid") as Dictionary).values()
     if bittaran_visual_r5 != null:
-        meshes = {}
+        meshes = []
         for raw in bittaran_visual_r5.find_children("*", "MeshInstance3D", true, false):
             var visual: MeshInstance3D = raw
             if bittaran_railgun == null or not bittaran_railgun.is_ancestor_of(visual):
                 if not str(visual.name).begins_with("View"):
-                    meshes[visual.get_instance_id()] = visual
-    var found: bool = false
-    var result := AABB()
-    # These are all 18 imported source meshes, including the mobile
-    # head, four real articulated legs/feet and the two dorsal rails.
-    for raw in meshes.values():
-        var part: MeshInstance3D = raw as MeshInstance3D
-        if part == null or not is_instance_valid(part) or part.mesh == null:
-            continue
-        var box: AABB = part.get_aabb()
-        for x in [box.position.x, box.end.x]:
-            for y in [box.position.y, box.end.y]:
-                for z in [box.position.z, box.end.z]:
-                    var point: Vector3 = part.to_global(Vector3(x, y, z))
-                    if not found:
-                        result = AABB(point, Vector3.ZERO)
-                        found = true
-                    else:
-                        result = result.expand(point)
+                    meshes.append(visual)
     # Also keep the newly added side charge boxes visible at any barrel
     # rotation. Exclude the laser itself: its 45m ray should not zoom out.
     if bittaran_railgun != null:
         for side in ["L", "R"]:
-            var box_part: MeshInstance3D = bittaran_railgun.find_child(
-                "RailgunSideBox_" + side, true, false) as MeshInstance3D
-            if box_part == null or box_part.mesh == null:
-                continue
-            var side_bounds: AABB = box_part.get_aabb()
-            for x in [side_bounds.position.x, side_bounds.end.x]:
-                for y in [side_bounds.position.y, side_bounds.end.y]:
-                    for z in [side_bounds.position.z, side_bounds.end.z]:
-                        var point: Vector3 = box_part.to_global(
-                            Vector3(x, y, z))
-                        if not found:
-                            result = AABB(point, Vector3.ZERO)
-                            found = true
-                        else:
-                            result = result.expand(point)
+            meshes.append(bittaran_railgun.find_child(
+                "RailgunSideBox_" + side, true, false))
+    var found: bool = false
+    var result := AABB()
+    # These are all 18 imported source meshes, including the mobile
+    # head, four real articulated legs/feet and the two dorsal rails.
+    for raw in meshes:
+        var part: MeshInstance3D = raw as MeshInstance3D
+        if part == null or not is_instance_valid(part) or part.mesh == null:
+            continue
+        # The box around the eight turned corners, in one engine call.
+        var box: AABB = part.global_transform * part.get_aabb()
+        result = result.merge(box) if found else box
+        found = true
     return result.grow(BITTARAN_FRAME_WORLD_PADDING) if found else AABB()
 
 
