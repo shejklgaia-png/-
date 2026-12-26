@@ -132,13 +132,9 @@ func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
             var piece := _glow(rod, tint[0], 1.0)
             piece.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(BEAM_SIZE * tint[1], BEAM_SIZE * tint[1], 1.0)), Vector3(0.0, 0.0, part[2] + part[3] * 0.5))
             _beam.add_child(piece)
-    # 枠線は機体の下にある物だけの前後を見て描かれる。光る物も下に置き、機体の線が光の上に出ないようにする
+    # 光は枠線より後に描くので、機体の線が光の上に出ない
     for node: Node3D in [_shots, _orb, _beam]:
-        node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-        actor.model.add_child(node)
-        for part in node.find_children("*", "GeometryInstance3D", true, false):
-            var mist: bool = part is MultiMeshInstance3D and ((part.multimesh.mesh as PrimitiveMesh).material as BaseMaterial3D).transparency != 0
-            part.set_meta(&"sera_skip_common_id_outline" if mist else &"sera_outline_occluder_only", true)
+        Shots.under(node, actor.model)
     _orb.hide()
     _beam.hide()
     for side in 2:
@@ -149,9 +145,7 @@ func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
 
 ## 光る形。外側の大きい方は裏の面だけを描き、芯を中に見せる。
 func _glow(shape: PrimitiveMesh, tint: Color, size: float) -> MeshInstance3D:
-    var glow := StandardMaterial3D.new()
-    glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    glow.albedo_color = tint
+    var glow := Shots.light(Color(tint, 1.0 if tint == CORE else 0.6), tint == CORE)
     if tint == AMBER:
         glow.cull_mode = BaseMaterial3D.CULL_FRONT
     if shape is SphereMesh:

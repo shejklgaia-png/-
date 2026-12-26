@@ -1,6 +1,7 @@
 extends Node3D
 ## 白い大型機4体(H・B・G・I)の機体。関節の階層に硬い部品が付く形で、骨(スキン)はない。
-## 動作はGLBの中の7種。+Z が正面、床は Y=0。機体を進めるのは戦闘側で、ここは姿勢だけを持つ。
+## +Z が正面、床は Y=0。機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://quartet_gate/SERA_BOSS_%s.glb"
 var model: Node3D
 var meshes: Array[MeshInstance3D] = []
@@ -13,6 +14,9 @@ var _turns: Array[Quaternion] = []
 var _shifts: Array[Vector3] = []
 var _blended := 0.0
 var _by_name := {}
+var _paths := {}
+## 動作の外でも動かし続ける部品の、動かす前の姿勢 [回転, 位置]。次の動作へは、ここからつなぐ
+var _plain := {}
 
 
 func load_model(kind: String, clips: Array, anchor_height: float) -> bool:
@@ -22,7 +26,9 @@ func load_model(kind: String, clips: Array, anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(path), path.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(path, "PackedScene"):
         var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
         if scene != null:
@@ -31,6 +37,8 @@ func load_model(kind: String, clips: Array, anchor_height: float) -> bool:
         return false
     name = "QuartetActor"
     add_child(model)
+    # 姿勢はコマごとに決めるので、描画の補間はしない。枠線はいまの姿勢で描かれるため、補間すると速い振りで面だけが遅れてずれる
+    model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     model.position.y = -anchor_height
     for node in model.find_children("*", "", true, false):
         if node is AnimationPlayer:
@@ -89,8 +97,14 @@ func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
 
 
-## lean は移動の向きへの傾き(ラジアン。x で前、y で左)。
+## 動作の中のその時刻までに進んだ量。x 左、y 左回り(ラジアン)、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths[clip], time) if _paths.has(clip) else Vector3.ZERO
+
+
+## lean は推力の向きへの傾き(ラジアン。x で前、y で左)。
 func apply_pose(clip: String, time: float, link: float, lean: Vector2 = Vector2.ZERO) -> void:
+    _plain.clear()
     if _current != clip:
         _player.play(_names[clip], 0.0)
         _current = clip
@@ -98,11 +112,15 @@ func apply_pose(clip: String, time: float, link: float, lean: Vector2 = Vector2.
     for i in _joints.size():
         _joints[i].transform = _rest[i]
     _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
+    if not _turns.is_empty():
+        _blend(link)
     if not lean.is_zero_approx():
         var hips: Node3D = _by_name["Hips"]
+        _note(hips)
         hips.quaternion = Quaternion.from_euler(Vector3(lean.x, 0.0, -lean.y)) * hips.quaternion
-    if _turns.is_empty():
-        return
+
+
+func _blend(link: float) -> void:
     if link >= 1.0:
         _turns.clear()
         _shifts.clear()
@@ -116,29 +134,57 @@ func apply_pose(clip: String, time: float, link: float, lean: Vector2 = Vector2.
         _joints[i].position = _shifts[i]
 
 
-## 見えている姿勢を控える。次の apply_pose() はそこから滑らかにつなぐ。
+## いまの姿勢を控える。次の apply_pose() はそこから滑らかにつなぐ。
 func capture_link() -> void:
     _blended = 0.0
     _turns.resize(_joints.size())
     _shifts.resize(_joints.size())
     for i in _joints.size():
-        _turns[i] = _joints[i].quaternion
-        _shifts[i] = _joints[i].position
+        var node := _joints[i]
+        var kept: Array = _plain.get(node, [node.quaternion, node.position])
+        _turns[i] = kept[0]
+        _shifts[i] = kept[1]
+
+
+func _note(node: Node3D) -> void:
+    if not _plain.has(node):
+        _plain[node] = [node.quaternion, node.position]
 
 
 ## 部品の向き way(部品から見た向き)を goal へ寄せる。limit は動かしてよい角度。
 func aim(part: String, way: Vector3, goal: Vector3, weight: float, limit: float = PI) -> void:
-    var node: Node3D = _by_name.get(part)
-    if node == null or weight <= 0.0:
-        return
+    var node: Node3D = _by_name[part]
     var now := (node.global_basis * way).normalized()
     var want := (goal - node.global_position).normalized()
     var angle := now.angle_to(want)
     var axis := now.cross(want)
-    if angle < 0.001 or axis.length_squared() < 0.000001:
-        return
-    var turn := Basis(axis.normalized(), minf(angle, limit) * weight)
-    node.global_basis = turn * node.global_basis
+    if weight > 0.0 and angle > 0.001 and axis.length_squared() > 0.000001:
+        node.global_basis = Basis(axis.normalized(), minf(angle, limit) * weight) * node.global_basis
+
+
+## 本体から離れて動く部品(浮遊砲、飛んだ角)を、床の上の位置と向きで置く。
+func place(part: String, at: Transform3D) -> void:
+    var node: Node3D = _by_name[part]
+    _note(node)
+    node.global_transform = at
+
+
+func whole(part: String) -> Transform3D:
+    return (_by_name[part] as Node3D).global_transform
+
+
+## 床の影を落とす中心。傾いたり倒れたりして機体が横へずれても、影が離れない。
+func middle() -> Vector3:
+    var sum := Vector3.ZERO
+    for part: String in ["Hips", "Chest", "Shin_L", "Shin_R"]:
+        sum += whole(part).origin
+    return sum / 4.0
+
+
+## 部品が収まる所。動作の中で部品が飛んでいる間も、付け根の側から求める。
+func socket(part: String) -> Transform3D:
+    var node: Node3D = _by_name[part]
+    return (node.get_parent() as Node3D).global_transform * _rest[_joints.find(node)]
 
 
 ## 部品に付いた点の、いまの位置。

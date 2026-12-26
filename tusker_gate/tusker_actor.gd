@@ -47,7 +47,10 @@ func load_model(anchor_height: float) -> bool:
             joints[String(node.name)] = node
             if node is MeshInstance3D:
                 meshes.append(node)
-            elif not String(node.name).begins_with("Wheel_"):
+                continue
+            # 枠線は、描画の補間を明示した節ごとに位置を読む。関節にも指定しないと、速い振りで線だけが先へずれる
+            node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+            if not String(node.name).begins_with("Wheel_"):
                 _parts.append(node)
     if _player == null or meshes.is_empty():
         return false

@@ -160,41 +160,37 @@ func _sample() -> void:
     if _moves.dirty:
         _moves.dirty = false
         _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link, _moves.lean)
-        _moves.aim_parts()
+        _moves.settle()
     _body.sync_volume(target.global_position - Vector3(0.0, TARGET_BASE_HEIGHT, 0.0), target.rotation.y)
+    # 崩れ落ちる間は物理が止まっているので、影もここで機体の真下へ動かす
+    if target_floor_mark != null:
+        var under := _actor.middle()
+        target_floor_mark.position = Vector3(under.x, -0.026, under.z)
+        target_floor_mark.rotation.y = target.rotation.y
 
 
 func _advance_target_motion(delta: float) -> void:
     _pending.clear()
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
-    for hit in _moves.advance(delta, player.global_position, stagger_remaining > 0.0):
-        _queue(hit)
+    _moves.advance(delta, player.global_position, stagger_remaining > 0.0)
     # 風は、足の動きを止めずに少しずつ押し戻す
     if not _moves.push.is_zero_approx() and player_hp > 0.0 and not step_active:
         super._move_player_swept(_moves.push * delta, true)
 
 
-func _queue(hit: Dictionary) -> void:
-    if not hit.is_empty():
-        _pending.append(hit)
-
-
-func _finalize_target_pose(_delta: float) -> void:
+func _finalize_target_pose(delta: float) -> void:
     # 訓練の的の上下動は使わない。
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = 0.0
     _sample()
     if _live and hit_stop_remaining <= 0.0:
-        _queue(_moves.contact(player.global_position))
+        _pending.append_array(_moves.contact(player.global_position, delta))
     if _moves.passing:
         target_collider.collision_layer = 0
     elif target_collider.collision_layer == 0 and _body.distance_to(player.global_position) > PLAYER_COLLISION_RADIUS + 0.025:
         # 走り抜けた機体が、中にいる相手の上で急に壁へ戻らないようにする
         target_collider.collision_layer = TARGET_COLLISION_LAYER
-    if target_floor_mark != null:
-        target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
-        target_floor_mark.rotation.y = target.rotation.y
     _refresh_caption()
 
 

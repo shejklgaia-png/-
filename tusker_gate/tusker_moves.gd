@@ -350,7 +350,7 @@ func _shoot() -> void:
     var from: Array[Vector3] = [_actor.point("Muzzle_R")]
     var ways: Array[Vector3] = [(from[0] - _actor.point("Barrel_R")).normalized()]
     _shots.fire(from, ways, _goal, {"size": 0.34, "speed": 46.0, "arc": 0.10, "blast": 1.4, "damage": _m.damage})
-    _shots.burst(from[0], 1.3)
+    _shots.burst(from[0], 1.5, ways[0])
 
 
 # --- contact ------------------------------------------------------------

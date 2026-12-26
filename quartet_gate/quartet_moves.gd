@@ -1,22 +1,22 @@
 extends RefCounted
 ## 白い大型機4体の戦闘の進行。共通の物理の1コマごとに戦闘側から進める。
-## 1技は1つの動作で、quartet_kinds.gd の表が、いつ狙いを決め、いつ当たるかを決める。
-const Cue = preload("res://quartet_gate/quartet_cue.gd")
+## 1技は1つの動作で、いつ狙いを決め、いつ当たるかは quartet_kinds.gd の表にある。
+## 床に範囲は描かない。当たるのは、見えている刃・機体・弾・板切れが実際に触れた時だけ。
 const Actor = preload("res://quartet_gate/quartet_actor.gd")
+const Kinds = preload("res://quartet_gate/quartet_kinds.gd")
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
-const Gale = preload("res://quartet_gate/quartet_gale.gd")
 const Slash = preload("res://quartet_gate/quartet_slash.gd")
+const Gale = preload("res://quartet_gate/quartet_gale.gd")
+const Drones = preload("res://quartet_gate/quartet_drones.gd")
+const Spikes = preload("res://quartet_gate/quartet_spikes.gd")
+const Jets = preload("res://quartet_gate/quartet_jets.gd")
 const SERA_RADIUS := 0.29
 const LINK := 0.26
-const TURN := 1.25
-## 進む動作は1周で6m進む。遅く進む時は、その分だけ動作もゆっくり回す
-const MOVE_STRIDE := 6.0
-const MOVE_SPEED := 3.0
-const BACK_SPEED := 1.8
-## 足元に張り付かれた時に、浮いて間合いを取り直す後退(速さ、秒)
-const HOP_BACK := 13.0
-const HOP_TIME := 0.85
-const HOP_LEAN := -0.16
+const TURN := 1.1
+## 浮遊砲の光弾と、突っ込むのをやめて向きを決める早さ
+const DART := {"size": 0.15, "speed": 26.0, "arc": 0.0, "blast": 0.35, "damage": 6}
+const DIVE_LOCK := 0.06
+const DIVE_TIME := 0.42
 
 var phase := "stopped"
 var id := ""
@@ -33,27 +33,33 @@ var push := Vector3.ZERO
 var _kind: Dictionary = {}
 var _root: Node3D
 var _actor: Actor
-var _cue: Cue
-var _shots: Shots
+var _shots := Shots.new()
+var _slash := Slash.new()
+var _spikes := Spikes.new()
 var _gale: Gale
-var _slash: Slash
+var _jets: Jets
+var _drones: Drones
 var _m: Dictionary = {}
-var _t0 := 0.0
 var _wait := 0.0
-var _hold := 0.0
 var _seek := 0.0
-var _gait := 0.0
-var _clock := 0.0
+var _beat := 0.0
+var _side := 1.0
+var _dt := 0.0
 var _link_time := LINK
 var _aimed := false
 var _spent := false
 var _hopped := false
-var _run_left := 0.0
-var _speed := 0.0
-var _slide := 0.0
-## 狙いを決めた弾。撃つ前は fired が偽
-var _marks: Array[Dictionary] = []
-var _edges: Array[Vector3] = []
+## 狙う所。向きを決めた後は動かさない
+var _mark := Vector3.ZERO
+## 動作に書かれた前進に掛ける割合。踏み込みと突進の長さを相手に合わせる
+var _stretch := 1.0
+var _fired := 0
+var _next_hit := 0.0
+var _hits := 0
+## 機体の速さと、今押している力
+var _drift := Vector3.ZERO
+var _thrust := Vector3.ZERO
+var _edges: Array[PackedVector3Array] = []
 var _recent: Array[String] = []
 var _player_last := Vector3.INF
 var _player_run := Vector3.ZERO
@@ -64,15 +70,18 @@ func setup(world: Node3D, target: Node3D, actor: Actor, kind: Dictionary) -> voi
     _root = target
     _actor = actor
     _kind = kind
-    _cue = Cue.new()
-    _cue.name = "QuartetLane"
-    world.add_child(_cue)
-    _shots = Shots.new()
-    world.add_child(_shots)
-    _gale = Gale.new()
-    world.add_child(_gale)
-    _slash = Slash.new()
     world.add_child(_slash)
+    _slash.keep = 4
+    _shots.join(actor.model)
+    Shots.under(_spikes, actor.model)
+    if kind.has("drones"):
+        _drones = Drones.new()
+    if kind.has("ports"):
+        _jets = Jets.new(kind.ports)
+        Shots.under(_jets, actor.model)
+    if kind.has("haze") or kind.moves.has("ファンの送風"):
+        _gale = Gale.new()
+        Shots.under(_gale, actor.model)
     _rng.randomize()
 
 
@@ -91,12 +100,12 @@ func stop() -> void:
     id = ""
     passing = false
     push = Vector3.ZERO
-    if _shots != null:
+    if _root != null:
         _shots.clear()
-        _marks.clear()
-        _cue.hide()
-        _gale.hide()
         _slash.clear()
+        _spikes.clear()
+        if _gale != null:
+            _gale.clear()
 
 
 ## よろけない間。走り抜ける途中で止めると、壁の中や画面の外で固まってしまう。
@@ -108,8 +117,9 @@ static func _floor(p: Vector3) -> Vector3:
     return Vector3(p.x, 0.0, p.z)
 
 
-func _forward() -> Vector3:
-    return Vector3.BACK.rotated(Vector3.UP, _root.rotation.y)
+## 機体から見た位置(床の上)を、戦場の位置へ。
+func _out(local: Vector3) -> Vector3:
+    return _floor(_root.global_position) + local.rotated(Vector3.UP, _root.rotation.y)
 
 
 func _show(next: String, time: float, blend: float = LINK) -> void:
@@ -122,25 +132,24 @@ func _show(next: String, time: float, blend: float = LINK) -> void:
     dirty = true
 
 
-func _drop_cues() -> void:
-    for mark in _marks:
-        if not mark.fired:
-            _shots.unmark(mark.cue)
-    _marks.clear()
-    _cue.hide()
-    _gale.hide()
+func _drop_effects() -> void:
     _slash.clear()
+    _edges.clear()
+    _spikes.recall()
+    if _drones != null and _flock_out():
+        _drones.recall(_actor)
     push = Vector3.ZERO
 
 
 func _idle(pause: float) -> void:
     phase = "idle"
+    _drop_effects()
     id = ""
     passing = false
     _wait = pause
     _seek = 0.0
-    _speed = 0.0
-    _drop_cues()
+    if _rng.randf() < 0.45:
+        _side = -_side
     _show("Idle", 0.0, 0.34)
 
 
@@ -192,284 +201,308 @@ func _begin(key: String) -> void:
     _aimed = false
     _spent = false
     _hopped = false
-    _hold = float((_m.wait as Vector2).y) if _m.has("wait") else 0.0
-    _speed = 0.0
-    _slide = 0.0
-    _t0 = 0.0
-    _marks.clear()
+    _stretch = 1.0
+    _fired = 0
+    _hits = 0
+    _next_hit = 0.0
     _edges.clear()
+    if _drones != null:
+        _drones.begin(_player_last if _player_last.is_finite() else _out(Vector3(0.0, 0.0, Drones.MARK)))
     _show(_m.clip, 0.0)
 
 
 # --- movement -----------------------------------------------------------
 
-func _face(yaw: float, rate: float, dt: float) -> float:
+func _face(yaw: float, rate: float, dt: float) -> void:
     var gap := angle_difference(_root.rotation.y, yaw)
-    var turn := clampf(gap * (1.0 - exp(-dt * 7.0)), -dt * rate, dt * rate)
-    _root.rotation.y += turn
-    return turn / dt
+    _root.rotation.y += clampf(gap * (1.0 - exp(-dt * 7.0)), -dt * rate, dt * rate)
 
 
-func _drive(step: float) -> void:
-    var p := _root.global_position + _forward() * step
-    _root.position.x = p.x
-    _root.position.z = p.z
+## 欲しい速さとの差で先に機体を倒し、倒した分だけ押される。止まる時は逆へ起きる。
+func _fly(dt: float, want: Vector3) -> void:
+    var f: Dictionary = _kind.fly
+    var need := ((want - _drift) * float(f.pull)).limit_length(float(f.push))
+    _thrust = _thrust.lerp(need, 1.0 - exp(-dt * float(f.tilt)))
+    _drift += _thrust * dt
+    _root.position.x += _drift.x * dt
+    _root.position.z += _drift.z * dt
+    var force := (_thrust * float(f.lean) + _drift * 0.010).rotated(Vector3.UP, -_root.rotation.y)
+    lean = lean.lerp(Vector2(force.z, force.x), 1.0 - exp(-dt * 7.0))
 
 
-func _tilt(goal: Vector2, dt: float) -> void:
-    lean = lean.lerp(goal, 1.0 - exp(-dt * 8.0))
-    if lean.length_squared() < 0.000004:
-        lean = Vector2.ZERO
-
-
-## 浮いたまま相手へ向き直り、進む・下がるを選んで、技の間合いを作る。
+## 相手へ向き直り、技の間合いを作る。横への動き方が、機体ごとの性格になる。
 func _roam(dt: float, player_pos: Vector3) -> void:
-    var gap := absf(angle_difference(_root.rotation.y, _bearing(player_pos)))
-    var turning := _face(_bearing(player_pos), TURN, dt)
-    var distance := _range_to(player_pos)
-    var want := 0.0
-    if gap < 0.7:
-        if distance > float(_kind.far):
-            want = MOVE_SPEED
-        elif distance < float(_kind.near):
-            want = -BACK_SPEED
-    _gait = move_toward(_gait, want, 7.0 * dt)
-    _drive(_gait * dt)
-    _tilt(Vector2(minf(0.0, _gait) * 0.05, turning * 0.05), dt)
-    if _gait > 0.35:
-        _loop("Move", dt * _gait / MOVE_STRIDE * _actor.clip_length("Move"))
-    else:
-        _loop("Idle", dt)
+    var f: Dictionary = _kind.fly
+    var away := _floor(player_pos - _root.global_position)
+    var far := away.length()
+    var ahead := away / maxf(0.01, far)
+    var want := Vector3.ZERO
+    _face(_bearing(player_pos), TURN, dt)
+    _beat += dt
+    if absf(angle_difference(_root.rotation.y, _bearing(player_pos))) < 0.9 and far > 0.3:
+        if far > float(_kind.far):
+            want = ahead * minf(float(f.speed), 0.8 + (far - float(_kind.far)) * 1.4)
+        elif far < float(_kind.near):
+            want = -ahead * minf(float(f.back), 0.6 + (float(_kind.near) - far) * 1.2)
+        if fmod(_beat, float(f.beat.x)) < float(f.beat.y):
+            want += Vector3.UP.cross(ahead) * _side * float(f.side)
+    _fly(dt, want)
+    # 前へ流れている間だけ、脚と腕を後ろへ流した姿勢にする
+    var pace := _drift.dot(Vector3.BACK.rotated(Vector3.UP, _root.rotation.y))
+    _loop("Move" if pace > (0.6 if clip == "Move" else 1.2) else "Idle", dt)
 
 
 func _loop(next: String, step: float) -> void:
-    _show(next, fposmod((clip_time if next == clip else 0.0) + step, _actor.clip_length(next)), 0.34)
+    _show(next, fposmod((clip_time if next == clip else 0.0) + step, _actor.clip_length(next)), 0.45)
+
+
+## 動作に書かれた道筋の差だけ機体を進める。向きを決めた後の前進は、相手までの距離に合わせて伸び縮みさせる。
+func _follow(t0: float, t: float) -> void:
+    var a := _actor.travel(clip, t0)
+    var b := _actor.travel(clip, t)
+    var step := Vector3(b.x - a.x, 0.0, (b.z - a.z) * _stretch).rotated(Vector3.UP, _root.rotation.y - a.y)
+    _root.position.x += step.x
+    _root.position.z += step.z
+    _root.rotation.y += b.y - a.y
 
 
 ## 相手を向いたまま、浮いて後ろへ離れる。当たりはない。
-func _hop() -> void:
-    phase = "hop"
-    _hopped = true
-    _clock = 0.0
-    _gait = 0.0
-
-
 func _advance_hop(dt: float, player_pos: Vector3) -> void:
-    _clock += dt
-    _loop("Idle", dt)
-    _face(_bearing(player_pos), TURN, dt)
-    var u := clampf((_clock - 0.12) / HOP_TIME, 0.0, 1.0)
-    var pace := sin(PI * sqrt(u))
-    _tilt(Vector2(HOP_LEAN * pace, 0.0), dt)
-    _drive(-HOP_BACK * pace * dt)
-    if u >= 1.0:
+    var t := clip_time + dt
+    if t < 0.20:
+        _face(_bearing(player_pos), TURN, dt)
+    _follow(clip_time, t)
+    _fly(dt, Vector3.ZERO)
+    _floor_dust(clip_time, t)
+    if t >= _actor.clip_length(clip):
         _idle(0.25)
+    else:
+        _show(clip, t)
 
 
 # --- attacks ------------------------------------------------------------
 
 func _advance_attack(dt: float, player_pos: Vector3) -> void:
-    _tilt(Vector2.ZERO, dt)
-    var goal := player_pos + _player_run * float(_m.lead)
-    _t0 = clip_time
-    var t := _t0 + dt
-    if _hold > 0.0 and t >= float(_m.wait.x):
-        # 構えを保つ。相手が合図を見てから避ける時間になる
-        _hold -= dt
-        t = maxf(_t0, float(_m.wait.x))
-    for span: Vector2 in _m.face:
-        if t >= span.x and t < span.y:
-            _face(_bearing(goal), 1.7, dt)
-    match _m.type:
-        "shots":
-            for i in range(_marks.size(), _m.shots.size()):
-                if t < float(_m.shots[i][0]):
-                    break
-                _take_aim(_m.shots[i], goal)
-        "rush":
-            t = _advance_rush(t, dt, player_pos)
-        "sweep":
-            _advance_sweep(t, player_pos)
-        "gale":
-            if t >= float(_m.lock) and not _aimed:
-                _aimed = true
-                _cue.arc(_floor(_root.global_position), _forward(), _m.radius, 1, -float(_m.half), float(_m.half))
-            if t > float(_m.lit.y):
-                _cue.hide()
-    if t >= _actor.clip_length(clip):
-        _idle(float(_m.rest))
-    else:
-        _show(clip, t)
-
-
-## 1発の落ちる所を決めて、床に円を出す。ここから先は変えない。
-func _take_aim(shot: Array, goal: Vector3) -> void:
-    var off: Vector2 = shot[3]
-    var at := _floor(goal) + Vector3(off.x, 0.0, off.y).rotated(Vector3.UP, _root.rotation.y)
-    _marks.append({"at": at, "cue": _shots.mark(at, shot[4]), "fired": false})
-
-
-## 構える → 走り抜ける → 止まる。走る距離は狙いを決めた時に決まる。
-func _advance_rush(t: float, dt: float, player_pos: Vector3) -> float:
-    if t < float(_m.lock):
-        return t
+    var t0 := clip_time
+    var t := t0 + dt
+    if _aimed and _m.has("top"):
+        # 遠い相手への走りが速くなりすぎないよう、動作の時計を遅らせる
+        var run := absf(_actor.travel(clip, t).z - _actor.travel(clip, t0).z) * _stretch
+        t = t0 + dt * minf(1.0, float(_m.top) * dt / maxf(0.0001, run))
     if not _aimed:
-        _aimed = true
-        var away := _floor(player_pos - _root.global_position)
-        _run_left = clampf(away.dot(_forward()) + float(_m.past), _m.span.x, _m.span.y)
-        _cue.lane(_floor(_root.global_position), _forward(), _run_left + float(_m.front) - 1.0, _m.side, _m.side, 1.0)
-    if t < float(_m.go) or _run_left <= 0.0:
-        return t
-    passing = true
-    # 止まるのに要る距離を残して減速する
-    var top := float(_m.speed)
-    var brake := top * 0.24
-    _speed = move_toward(_speed, top, 70.0 * dt) if _run_left > brake else maxf(0.6, top * sqrt(maxf(0.0, _run_left / brake)))
-    var step := minf(_run_left, _speed * dt)
-    _drive(step)
-    _run_left -= step
-    if _run_left <= 0.02:
-        _run_left = 0.0
-        passing = false
-        _cue.hide()
-    # 走っている間は、突き出した姿勢を保つ
-    return minf(t, float(_m.hold.y)) if _run_left > brake else t
+        _mark = _floor(player_pos + _player_run * float(_m.get("lead", 0.0)))
+        if t < float(_m.aim):
+            _face(_bearing(_mark), float(_m.get("turn", 1.9)), dt)
+        else:
+            _aimed = true
+            if _m.has("reach"):
+                var span: Vector2 = _m.reach[1]
+                _stretch = clampf(_range_to(_mark) + float(_m.reach[0]), span.x, span.y) / _actor.travel(clip, 99.0).z
+    _follow(t0, t)
+    _fly(dt, Vector3.ZERO)
+    _floor_dust(t0, t)
+    passing = _m.has("through") and t >= _m.through.x and t <= _m.through.y
+    if _drones != null and id == "浮遊砲の斉射":
+        for i in 4:
+            if t < float(_m.dive[i]) - DIVE_LOCK:
+                # 半分は、相手が走る先へ突っ込む
+                _drones.chase(i, _floor(player_pos + _player_run * (0.30 if i % 2 == 1 else 0.0)), dt)
+    if t < _actor.clip_length(clip):
+        _show(clip, t)
+    else:
+        _idle(float(_m.rest))
 
 
-## 踏み込みながら払う。踏み込む長さは、刃の届く所に相手が来るように決める。
-func _advance_sweep(t: float, player_pos: Vector3) -> void:
-    if t >= float(_m.lock) and not _aimed:
-        _aimed = true
-        var most: Vector2 = _m.most
-        _slide = clampf(_range_to(player_pos) - float(_m.reach), most.x, most.y)
-        _cue.band(_floor(_root.global_position) + _forward() * _slide, _forward(), _m.band.x, _m.band.y, _m.arc.x, _m.arc.y)
-    var go: Vector2 = _m.slide
-    _drive(_slide * (smoothstep(go.x, go.y, t) - smoothstep(go.x, go.y, _t0)))
-    if t > float(_m.lit.y):
-        _cue.hide()
+func _flock_out() -> bool:
+    return id == "浮遊砲の斉射" and clip_time > 0.30 and clip_time < 5.40
 
 
-## 狙う部品を的へ向ける。姿勢を反映した後に呼ぶ。
-func aim_parts() -> void:
-    if phase != "attack" or not _m.has("aim") or _marks.is_empty() and _player_last == Vector3.INF:
-        return
-    var a: Dictionary = _m.aim
-    var w := smoothstep(a.time.x, a.time.y, clip_time) * (1.0 - smoothstep(a.time.z, a.time.w, clip_time))
-    if w <= 0.0:
-        return
-    for part: String in a.parts:
-        var goal := _player_last
-        for i in _marks.size():
-            if (_m.shots[i][2] as Array).any(func(m: Array) -> bool: return m[0] == part):
-                goal = _marks[i].at
-                if not _marks[i].fired:
-                    break
-        _actor.aim(part, a.way, _floor(goal) + Vector3.UP * 0.4, w, a.limit)
+## 動作に合わせた、床の土ぼこりと破片。
+func _floor_dust(t0: float, t: float) -> void:
+    for c: Array in _kind.dust.get(clip, []):
+        if t0 < float(c[0]) and t >= float(c[0]) and not (c.size() > 4 and _drones.astray()):
+            var at := _out(Vector3(c[1].x, 0.0, c[1].y))
+            if c.size() > 3 and c[3]:
+                _shots.strike(at, c[2])
+            else:
+                _shots.dust(at, c[2])
+    if _kind.get("skid", {}).has(clip):
+        var s: Array = _kind.skid[clip]
+        if t > float(s[0]) and t < float(s[1]) and int(t0 / 0.07) != int(t / 0.07):
+            var step := _actor.travel(clip, t) - _actor.travel(clip, t0)
+            var way := Vector3(step.x, 0.0, step.z).rotated(Vector3.UP, _root.rotation.y - _actor.travel(clip, t).y).normalized()
+            for i in range(3, s.size()):
+                _shots.dust(_out(Vector3(s[i].x, 0.0, s[i].y)), float(s[2]) * (1.0 - 0.6 * (t - float(s[0])) / (float(s[1]) - float(s[0]))), way * 0.6)
+
+
+static func _curve(keys: Array, t: float) -> float:
+    if t <= float(keys[0][0]):
+        return keys[0][1]
+    for i in range(1, keys.size()):
+        if t < float(keys[i][0]):
+            return lerpf(keys[i - 1][1], keys[i][1], smoothstep(keys[i - 1][0], keys[i][0], t))
+    return keys.back()[1]
+
+
+func _level(table: String, rest: float) -> float:
+    var rows: Dictionary = _kind.get(table, {})
+    return _curve(rows[clip], clip_time) if rows.has(clip) else rest
+
+
+## 姿勢を反映した後に呼ぶ。砲と角を狙いへ向け、離れて動く部品と炎を置く。
+func settle() -> void:
+    if phase == "attack" and _m.has("lay"):
+        var a: Vector4 = _m.lay
+        var w := smoothstep(a.x, a.y, clip_time) * (1.0 - smoothstep(a.z, a.w, clip_time))
+        for part: Array in _m.points:
+            _actor.aim(part[0], part[1], _mark + Vector3.UP * float(_m.high), w, float(_m.limit))
+    if _drones != null:
+        for spot in _drones.settle(_actor, _root, _flock_out(), _drift, _dt):
+            _shots.strike(_floor(spot), 0.6)
+    for news in _spikes.advance(_actor, _dt):
+        if news.has("stab"):
+            _shots.strike(news.stab, 0.8, _floor(news.way) * 0.5)
+    if _jets != null:
+        _jets.advance(_actor, _level("jets", 0.0) if phase != "stopped" else 0.0, _dt)
 
 
 # --- contact ------------------------------------------------------------
 
-func _touches(a: Vector3, b: Vector3, foot: Vector3, radius: float) -> bool:
-    var ends := Geometry3D.get_closest_points_between_segments(a, b, foot + Vector3.UP * 0.29, foot + Vector3.UP * 1.71)
-    return ends[0].distance_squared_to(ends[1]) <= radius * radius
+func _touches(a: Vector3, b: Vector3, radius: float) -> bool:
+    var ends := Geometry3D.get_closest_points_between_segments(a, b, _player_last + Vector3.UP * 0.29, _player_last + Vector3.UP * 1.71)
+    return ends[0].distance_squared_to(ends[1]) <= (radius + SERA_RADIUS) * (radius + SERA_RADIUS)
 
 
-func _result(power: int, player_pos: Vector3, from: Vector3, soft: bool = false) -> Dictionary:
-    var away := _floor(player_pos - from).normalized()
-    return {"damage": power, "direction": away if not away.is_zero_approx() else _forward(), "soft": soft}
-
-
-func _local(p: Vector3) -> Vector3:
-    var q := _floor(p - _root.global_position).rotated(Vector3.UP, -_root.rotation.y)
-    q.y = p.y
-    return q
+func _result(power: int, way: Vector3, soft: bool = false) -> Dictionary:
+    var away := _floor(way).normalized()
+    if away.is_zero_approx():
+        away = Vector3.BACK.rotated(Vector3.UP, _root.rotation.y)
+    return {"damage": power, "direction": away, "soft": soft}
 
 
 ## 表示中の姿勢で弾を撃ち、当たりを調べる。姿勢を反映した後に、同じ1コマの中で呼ぶ。
-func contact(player_pos: Vector3) -> Dictionary:
+func contact(player_pos: Vector3, dt: float) -> Array[Dictionary]:
+    var hits: Array[Dictionary] = []
     push = Vector3.ZERO
+    _player_last = player_pos
+    for s in _shots.advance(dt, player_pos):
+        hits.append(_result(s.damage, s.push))
+    if _gale != null:
+        var struck := _gale.advance(dt, _touches)
+        _next_hit -= dt
+        if struck and _next_hit <= 0.0 and phase == "attack" and _m.type == "gale" and _hits < int(_m.most):
+            _hits += 1
+            _next_hit = float(_m.gap)
+            hits.append(_result(_m.damage, player_pos - _root.global_position, true))
     if phase != "attack":
-        return {}
+        return hits
     match _m.type:
-        "shots":
-            for i in _marks.size():
-                if not _marks[i].fired and clip_time >= float(_m.shots[i][1]):
-                    _fire(i)
-        "rush":
-            if not _spent and passing and _speed > 5.0:
-                var p := _local(player_pos)
-                for box: AABB in _m.boxes:
-                    if box.grow(SERA_RADIUS).has_point(p):
-                        _spent = true
-                        return _result(_m.damage, player_pos, _root.global_position)
-        "sweep":
-            return _sweep(player_pos)
+        "body":
+            _ram(player_pos, hits)
+        "drones":
+            _swarm(hits)
+        "horns":
+            _harpoon(player_pos, hits)
+        "guns":
+            if _fired < _m.shots.size() and clip_time >= float(_m.shots[_fired][0]):
+                var shot: Array = _m.shots[_fired]
+                _fired += 1
+                _shoot(shot[1], _mark if _m.has("lay") else _floor(player_pos + _player_run * float(shot[2])))
         "gale":
-            return _blow(player_pos)
-    return {}
+            _blow(player_pos, dt)
+    return hits
 
 
-func _fire(i: int) -> void:
-    _marks[i].fired = true
-    var shot: Array = _m.shots[i]
+func _shoot(sides: Array, goal: Vector3) -> void:
     var from: Array[Vector3] = []
     var ways: Array[Vector3] = []
-    for muzzle: Array in shot[2]:
-        var tip := _actor.point(muzzle[0], muzzle[1])
-        from.append(tip)
-        ways.append((tip - _actor.point(muzzle[0], Vector3.ZERO)).normalized())
-    _shots.fire(from, ways, _marks[i].at, {"size": _m.size, "speed": _m.speed, "arc": _m.arc,
-        "blast": shot[4], "damage": shot[5], "cue": _marks[i].cue})
+    for side: String in sides:
+        var barrel: Array = Kinds.MUZZLES[side]
+        from.append(_actor.point(barrel[0], barrel[1]))
+        ways.append((_actor.whole(barrel[0]).basis * Kinds.CANNON_WAY).normalized())
+    _shots.fire(from, ways, goal, _m.shell)
 
 
-func _sweep(player_pos: Vector3) -> Dictionary:
-    if clip_time < float(_m.lit.x) or clip_time > float(_m.lit.y):
+## 大角。2本が同時に飛び出し、床に刺さり、1本ずつ巻き戻される。
+func _harpoon(player_pos: Vector3, hits: Array[Dictionary]) -> void:
+    if _fired == 0 and clip_time >= float(_m.fire):
+        _fired = 1
+        _spikes.fire(_actor, _mark, _root.rotation.y)
+        for part: String in Spikes.PARTS.values():
+            _shots.burst(_actor.socket(part).origin, 0.75, _mark - _actor.socket(part).origin)
+    for side: String in _m.pull:
+        if clip_time >= float(_m.pull[side].x):
+            _spikes.pull(side, _m.pull[side].y)
+    if not _spent and _spikes.hit(_touches):
+        _spent = true
+        hits.append(_result(_m.damage, player_pos - _root.global_position))
+
+
+## 刃や機体の線が、前のコマの位置から今の位置まで動く間に相手へ触れたか。速い動きがすり抜けないよう細かく刻む。
+func _ram(player_pos: Vector3, hits: Array[Dictionary]) -> void:
+    var span: Vector2 = _m.hits
+    if clip_time < span.x or clip_time > span.y:
         _edges.clear()
         _slash.fade()
-        return {}
+        return
     var before := _edges
     _edges = []
-    for blade: Array in _m.blades:
-        _edges.append(_actor.point(blade[0], blade[1]))
-        var tip := _actor.point(blade[0], blade[2])
-        _edges.append(tip + (tip - _edges.back()).normalized() * float(_m.edge))
-    _slash.add(_edges)
+    var glow: Array[Vector3] = []
+    for e: Array in _m.edges:
+        _edges.append(PackedVector3Array([_actor.point(e[0], e[2]), _actor.point(e[0], e[3])]))
+        if e[4]:
+            # 残光は刃先の側だけに引く。刃の通った面をすべて光らせると、範囲の印に見えてしまう
+            glow.append(_edges[-1][0].lerp(_edges[-1][1], 0.72))
+            glow.append(_edges[-1][1])
+    if not glow.is_empty():
+        _slash.add(glow)
     if _spent or before.is_empty():
-        return {}
-    # 床の帯の外へは当てない
-    var p := _local(player_pos)
-    var angle := atan2(p.x, p.z)
-    var far := Vector2(p.x, p.z).length()
-    if far < float(_m.band.x) or far > float(_m.band.y) + 0.10 or angle < float(_m.arc.x) or angle > float(_m.arc.y):
-        return {}
-    for i in range(0, _edges.size(), 2):
-        # 速い払いがすり抜けないよう、前のコマとの間を細かく刻む
-        for s in 8:
-            var u := (s + 1) / 8.0
-            if _touches(before[i].lerp(_edges[i], u), before[i + 1].lerp(_edges[i + 1], u), player_pos, 0.16 + SERA_RADIUS):
+        return
+    for s in 8:
+        var u := (s + 1) / 8.0
+        for k in _edges.size():
+            if _touches(before[k][0].lerp(_edges[k][0], u), before[k][1].lerp(_edges[k][1], u), float(_m.edges[k][1])):
                 _spent = true
-                return _result(_m.damage, player_pos, _root.global_position)
-    return {}
+                # 機体から離れる向きに、当たった所が動いた向きを足した方へ飛ばす
+                hits.append(_result(_m.damage, _floor(player_pos - _root.global_position).normalized() + _floor(_edges[k][1] - before[k][1]).normalized()))
+                return
 
 
-## 風。扇の中にいる間は押され、決めた時刻ごとに少しずつ削られる。
-func _blow(player_pos: Vector3) -> Dictionary:
-    var lit: Vector2 = _m.lit
-    var power := smoothstep(lit.x, lit.x + 0.25, clip_time) * (1.0 - smoothstep(lit.y - 0.2, lit.y, clip_time))
-    var from: Array[Vector3] = []
-    for fan: Array in _m.fans:
-        from.append(_actor.point(fan[0], fan[1]))
-    _gale.blow(from, _floor(_root.global_position), _root.rotation.y, _m.radius, _m.half, power, clip_time)
-    if power <= 0.0:
-        return {}
-    var p := _local(player_pos)
-    if Vector2(p.x, p.z).length() > float(_m.radius) + 0.10 or absf(atan2(p.x, p.z)) > float(_m.half):
-        return {}
-    push = _floor(player_pos - _root.global_position).normalized() * float(_m.push) * power
-    for tick: float in _m.ticks:
-        if _t0 < tick and clip_time >= tick:
-            return _result(_m.damage, player_pos, _root.global_position, true)
-    return {}
+## 浮遊砲。1機ずつ撃ち、間を置いて、機体ごと突っ込む。
+func _swarm(hits: Array[Dictionary]) -> void:
+    if _fired < 4 and clip_time >= float(_m.volley[_fired]):
+        var nose := _drones.nose(_actor, _fired)
+        var chest := _player_last + Vector3.UP
+        var way := (chest - nose).normalized()
+        # 胸を通り、その先の床ではじける
+        _shots.fire([nose], [way], nose + way * (nose.y - 0.05) / maxf(0.15, -way.y), DART)
+        _fired += 1
+    for i in 4:
+        var since := clip_time - float(_m.dive[i])
+        if _drones.ram(_actor, i, since >= 0.0 and since <= DIVE_TIME, _touches):
+            hits.append(_result(_m.damage, _drones.goals[i] - _root.global_position))
+
+
+## 風。吸う間は少し引かれ、吐く間は押し戻される。どちらも、砂ぼこりが流れている所だけ。
+func _blow(player_pos: Vector3, dt: float) -> void:
+    var suck: Vector2 = _m.suck
+    var blow: Vector2 = _m.blow
+    var mouths: Array[Vector3] = []
+    for fan: Array in Kinds.FANS:
+        mouths.append(_actor.point(fan[0], fan[1]))
+    var yaw := _root.rotation.y
+    var middle := (mouths[0] + mouths[1]) * 0.5
+    var away := _floor(player_pos - _root.global_position).normalized()
+    var power := smoothstep(suck.x, suck.y, clip_time)
+    if power > 0.0 and clip_time < suck.y + 0.06:
+        _gale.draw_in(mouths, yaw, power, dt)
+        push = -away * float(_m.draw) * power * Gale.inside(player_pos, middle, yaw)
+    power = smoothstep(blow.x, blow.x + 0.12, clip_time) * (1.0 - smoothstep(blow.y - 0.15, blow.y + 0.10, clip_time))
+    if power > 0.0:
+        _gale.blow(mouths, yaw, power, clampf(_range_to(player_pos) + 2.5, 7.0, Gale.REACH), dt)
+        # 風が届くまでの分だけ遅れて押される
+        var late := smoothstep(0.0, 0.10, clip_time - blow.x - _range_to(player_pos) / Gale.SPEED)
+        push = away * float(_m.push) * power * late * Gale.inside(player_pos, middle, yaw)
 
 
 # --- being hit ----------------------------------------------------------
@@ -479,20 +512,23 @@ func interrupt() -> void:
     if phase == "stopped" or phase == "fall" or steady():
         return
     phase = "hurt"
+    _drop_effects()
     id = ""
-    _gait = 0.0
-    _drop_cues()
     clip = ""
-    _show("Hit", 0.0)
+    _show("Hit", 0.0, 0.10)
 
 
 func fall() -> void:
     phase = "fall"
-    id = ""
     passing = true
-    _drop_cues()
-    _shots.clear()
-    _show("Defeat", 0.0, 0.4)
+    # 離れている浮遊砲はその場に落ち、刺さった角は抜けないまま残る
+    _slash.clear()
+    _edges.clear()
+    push = Vector3.ZERO
+    if _drones != null and (_flock_out() or _drones.astray()):
+        _drones.drop(_actor)
+    id = ""
+    _show("Defeat", 0.0, 0.30)
 
 
 ## 撃破の動作が終わるまでの秒数。
@@ -502,50 +538,57 @@ func fall_time() -> float:
 
 # --- clock --------------------------------------------------------------
 
-func advance(dt: float, player_pos: Vector3, stunned: bool) -> Array[Dictionary]:
-    var hits: Array[Dictionary] = []
+func advance(dt: float, player_pos: Vector3, stunned: bool) -> void:
+    _dt = dt
     if phase == "stopped" or dt <= 0.0:
-        return hits
+        return
     if link < 1.0:
         link = minf(1.0, link + dt / _link_time)
-    if phase == "fall":
-        _speed = move_toward(_speed, 0.0, 30.0 * dt)
-        _drive(_speed * dt)
-        _tilt(Vector2.ZERO, dt)
-        _show("Defeat", minf(clip_time + dt, _actor.clip_length("Defeat")))
-        return hits
     if _player_last.is_finite():
         _player_run = _player_run.lerp((_floor(player_pos - _player_last) / dt).limit_length(4.5), 1.0 - exp(-dt * 9.0))
     _player_last = player_pos
-    for s in _shots.advance(dt):
-        if player_pos.y < 1.2 and _floor(player_pos).distance_to(_floor(s.goal)) <= float(s.blast) + 0.10:
-            hits.append(_result(s.damage, player_pos, _root.global_position))
-    if stunned and phase == "idle":
-        _tilt(Vector2.ZERO, dt)
-        _loop("Idle", dt)
-        return hits
     match phase:
-        "boot", "hurt":
-            _tilt(Vector2.ZERO, dt)
-            _show(clip, clip_time + dt)
-            if clip_time >= _actor.clip_length(clip):
+        "boot", "hurt", "fall":
+            var t := minf(clip_time + dt, _actor.clip_length(clip))
+            _floor_dust(clip_time, t)
+            _fly(dt, Vector3.ZERO)
+            if phase == "fall":
+                lean = lean.lerp(Vector2.ZERO, 1.0 - exp(-dt * 6.0))
+                # 決着の後は、当たりを調べる側が呼ばれない
+                _shots.advance(dt, Vector3.DOWN * 99.0)
+                if _gale != null:
+                    _gale.advance(dt, func(_a: Vector3, _b: Vector3, _r: float) -> bool: return false)
+            _show(clip, t)
+            if phase != "fall" and t >= _actor.clip_length(clip):
                 _idle(0.4)
         "idle":
-            _wait -= dt
-            _roam(dt, player_pos)
-            if _wait <= 0.0:
-                _seek += dt
-                if _range_to(player_pos) < float(_kind.hop) and not _hopped:
-                    _hop()
-                    return hits
-                var next := _choose(player_pos)
-                if not next.is_empty():
-                    _gait = 0.0
-                    _begin(next)
-                elif _seek > 1.4:
-                    _hopped = false
+            if stunned:
+                _fly(dt, Vector3.ZERO)
+                _loop("Idle", dt)
+            else:
+                _wait -= dt
+                _roam(dt, player_pos)
+                if _wait <= 0.0:
+                    _seek += dt
+                    _decide(player_pos)
         "hop":
             _advance_hop(dt, player_pos)
         "attack":
             _advance_attack(dt, player_pos)
-    return hits
+    if _kind.get("haze", {}).has(clip) and clip_time > _kind.haze[clip].x and clip_time < _kind.haze[clip].y and int(clip_time / 0.08) != int((clip_time - dt) / 0.08):
+        for barrel: Array in Kinds.MUZZLES.values():
+            _gale.vent(_actor.point(barrel[0], barrel[1]))
+
+
+func _decide(player_pos: Vector3) -> void:
+    if _range_to(player_pos) < float(_kind.hop) and not _hopped:
+        # 足元に張り付かれたら、浮いて間合いを取り直す
+        phase = "hop"
+        _hopped = true
+        _show("Back", 0.0)
+        return
+    var next := _choose(player_pos)
+    if not next.is_empty():
+        _begin(next)
+    elif _seek > 1.4:
+        _hopped = false

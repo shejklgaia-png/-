@@ -3,6 +3,8 @@ extends MeshInstance3D
 const KEEP := 7
 const TINT := Color(0.96, 0.90, 0.78)
 const STRONG := 0.40
+## 帯をつなぐコマ数。速く長く振る刃では短くし、帯が輪に見えないようにする
+var keep := KEEP
 var _drawing := ImmediateMesh.new()
 var _tint := StandardMaterial3D.new()
 ## 1コマ分は、刃ごとの [根元, 先]
@@ -29,7 +31,7 @@ func clear() -> void:
 
 func add(edges: Array[Vector3]) -> void:
     _trail.append(PackedVector3Array(edges))
-    if _trail.size() > KEEP:
+    if _trail.size() > keep:
         _trail.pop_front()
     _draw()
 
