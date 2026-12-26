@@ -1,0 +1,181 @@
+{
+  "base": 701,
+  "base_pck_sha256": "2cce442da5a9c0febead9a87f342f9d583a3892507c0d155bfe900c7c6614adb",
+  "base_entries": 259,
+  "merged_entries": 291,
+  "version": 203,
+  "game_commit": "37063421ff65334c5a794a5e3b31ccf15b3aaaba",
+  "changed": [
+    {
+      "path": "assets/paint_zones/w_amb_shield.res",
+      "before": null,
+      "sha256": "25395b6dd856ec72af480d0834534909e8a04fe4c6c112fdaa90bdc202abe747"
+    },
+    {
+      "path": "assets/paint_zones/w_amb_sword.res",
+      "before": null,
+      "sha256": "521104ec5410f164331a30022cbb21bd1b85d17a8d114c49150d898b8d22d317"
+    },
+    {
+      "path": "assets/paint_zones/w_cla.res",
+      "before": null,
+      "sha256": "7d70a962a16eb489723cd6b6745f1def0230e1ea82ba388e82a1a3c89c903c0a"
+    },
+    {
+      "path": "assets/paint_zones/w_clb.res",
+      "before": null,
+      "sha256": "31556907f91a804b17962a862a9d6e2b3b4bdb74a6d429f1a90e61476ad08ff2"
+    },
+    {
+      "path": "assets/paint_zones/w_clc.res",
+      "before": null,
+      "sha256": "00d828041f62449c531b4fd64a0ce47f0a682363c5000f346482588bd3d4b75a"
+    },
+    {
+      "path": "assets/paint_zones/w_cld.res",
+      "before": null,
+      "sha256": "b160f0e375a8b044e479e26df19171f8c886d8a6bd40f1314b1deab01b3a95b3"
+    },
+    {
+      "path": "assets/paint_zones/w_cle.res",
+      "before": null,
+      "sha256": "79377f3f641d50e157760f41320b1246dd8d3ea6179423b8670ba71cac468877"
+    },
+    {
+      "path": "assets/paint_zones/w_clf.res",
+      "before": null,
+      "sha256": "bd82cdbe62f9c76a94f4bce7e7288c14674deb342aa776999add55cf952b8694"
+    },
+    {
+      "path": "assets/paint_zones/w_clg.res",
+      "before": null,
+      "sha256": "fae3fdc73167a98bdd5c6c22c629129213bd919089a59ffce01b0ff841e1178c"
+    },
+    {
+      "path": "assets/paint_zones/w_clh.res",
+      "before": null,
+      "sha256": "a78bc5b709038b668a270ab84f7294cfb156ee09398d48f74065997e9f1b0f37"
+    },
+    {
+      "path": "assets/paint_zones/w_cli.res",
+      "before": null,
+      "sha256": "58ba9774f54c06e66c70e80e16517b6c39c07e69b47fabaad048cebb62538dc8"
+    },
+    {
+      "path": "assets/paint_zones/w_clj.res",
+      "before": null,
+      "sha256": "90d78cd99853bffc8ee89ac8ad62c0a1c430f1a80bafc1b0599e567accd7aaad"
+    },
+    {
+      "path": "assets/paint_zones/w_gs.res",
+      "before": null,
+      "sha256": "5c9410874bd9b9ee78c14653550112c46f84a141c7e4a322ce2280243fc9fd1f"
+    },
+    {
+      "path": "assets/paint_zones/w_k.res",
+      "before": null,
+      "sha256": "c5341775918a7182178faedeb237fe68194480fe0fa582d4c7b340028ad6b83d"
+    },
+    {
+      "path": "assets/sera_paint_weapon_data.gd.remap",
+      "before": null,
+      "sha256": "6d4c233af2ac157e5f428d43d75c54dbdff13c9bfb2524ad99e746292b322c59"
+    },
+    {
+      "path": "assets/sera_paint_weapon_data.gdc",
+      "before": null,
+      "sha256": "5adad243362ac1d41955cf1699a42c54945d09229d47293b20add13ab62d99dd"
+    },
+    {
+      "path": "assets/sera_paint_zone_data.gdc",
+      "before": "8abfd5047febe0b85683124a87e3e31e4e325a61fd191d0b8e8a5da3373e8d9f",
+      "sha256": "a072fbbcaebb2e059c50b63d8498b6ca2bdbedfdefa9b3ca8a51da7a6355afb3"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gd.remap",
+      "before": null,
+      "sha256": "f34162415e86dcb9611cdadcf3b1adb434ea586794d54b5db7dfacd72ca45224"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gdc",
+      "before": null,
+      "sha256": "30ec90c61f6db360f6e862221b8b94b346897eb8573112856c8ea168f4084a45"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gd.remap",
+      "before": null,
+      "sha256": "fe6058060d0b01737f271acaab866aeb97d7af306df0c572db6901f741d52913"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gdc",
+      "before": null,
+      "sha256": "bd014fcee2e14ead3c51bf0f8cb2fad40aae22ce1b0c02a6f7213435e4c347bf"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gd.remap",
+      "before": null,
+      "sha256": "0921dcf3f11b6f131c2ca833dcac7df23103816ae3c63df1ee9b9c23f8b6c943"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gdc",
+      "before": null,
+      "sha256": "c9072c2fe6defa5f0f43865445c30ed1cd0980d7ad8c1043a8e7a20b92a65735"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gd.remap",
+      "before": null,
+      "sha256": "96af23bc8c194444ee9e016c595ef46a09ee8776feff9b64c76c0afadfe6556f"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gdc",
+      "before": null,
+      "sha256": "6b1e985e08cdcfe08ca29a34f4ae20476d19170c13f29895e4aa98b85361709b"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gd.remap",
+      "before": null,
+      "sha256": "627a45f048595800c7ec11fb49de3d6875f5778d1804ff7f575a5eba99b7d69e"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gdc",
+      "before": null,
+      "sha256": "36af715e236b1a7c8d9d672cdcf6eff41cda5086a02fde6b68013b1a1c530ed2"
+    },
+    {
+      "path": "scripts/sera_paint_weapons.gd.remap",
+      "before": null,
+      "sha256": "c2d15c4692400bbc1cea6df34e97586b8c6829254dad80e7eba526e09c015242"
+    },
+    {
+      "path": "scripts/sera_paint_weapons.gdc",
+      "before": null,
+      "sha256": "0a5c944608d20c3865d395e3baec0075a6bd06500f0f9cc9fe17820e04ebe13f"
+    },
+    {
+      "path": "scripts/sera_paint_zones.gd.remap",
+      "before": null,
+      "sha256": "ab8f68d6dba2660116a79d79ee3cd23864e8a53e9f0a7ebac69a9631b6bc8a5f"
+    },
+    {
+      "path": "scripts/sera_paint_zones.gdc",
+      "before": null,
+      "sha256": "f2ce4cea3a697e80a1b9a9344edf876edee90e1669c3fd9b6002cf82552971af"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "67327ed6295be1d18aa3deaf8b18d004fe13897de446a101f99f8bfb80cb1b00",
+      "sha256": "f2633267d8db24cebea04794393d0556c59f7969ab556c7e03a26cfe08551fcb"
+    },
+    {
+      "path": "scripts/sera_save.gd.remap",
+      "before": null,
+      "sha256": "cc02827ec3fc38012b2a63479d8ccae774935965e112e8c91c148e8356e26abf"
+    },
+    {
+      "path": "scripts/sera_save.gdc",
+      "before": null,
+      "sha256": "b23baf42144b0cd23f884693e1f8791b32cf94f7cc7a0e837883c9927a27a490"
+    }
+  ],
+  "removed": []
+}
