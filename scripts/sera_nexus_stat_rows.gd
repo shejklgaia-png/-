@@ -43,7 +43,7 @@ static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionar
     _add(candidates, "body", "ステップ速度",
         float(stats.get("step_speed_mult", 0.0)), "×")
     _add(candidates, "body", "ロック距離", float(stats.get("lock_range", 0.0)), "m")
-    if not HandRules.is_weapon_arm(selected):
+    if not HandRules.is_weapon_arm(selected) or HandRules.is_fist_arm(selected):
         _add(candidates, "body", "攻撃速度",
             float(stats.get("attack_motion_speed_mult", 0.0)), "×")
         _add(candidates, "body", "近接攻撃",

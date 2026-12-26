@@ -2,6 +2,9 @@ extends "res://scripts/sera_wr05.gd"
 ## 両手のクロー10種。大剣と同じ全身姿勢の経路に、クロー専用の動きの表を渡す。
 ## 手は付け替え式で、爪は指ごとの関節で開閉する。
 const Poses = preload("res://assets/claw/poses.gd")
+# 格闘腕（拳兎機の両腕）。爪は付けず、行の並びが同じ拳の動きの表で、自分の拳を当てる。
+const FistPoses = preload("res://assets/fist/poses.gd")
+const Rabbit = preload("res://scripts/sera_rabbit_sets.gd")
 const SETS := HandRules.CLAWS
 const STRIKES := ["Claw_01", "Claw_02", "Claw_03"]
 const BACKS := ["Claw_Return_01", "Claw_Return_02", "Claw_Return_03"]
@@ -10,7 +13,7 @@ const SIZE := 0.92
 # 前腕の先端に合わせた大きさと、腕に沿った差し込み(m)
 const FIT := {
     "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
-    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "SUI": Vector2(0.88, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
+    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "RBA": Vector2(0.88, 0.0), "RBC": Vector2(0.88, 0.0), "RBG": Vector2(0.88, 0.0), "RBH": Vector2(0.88, 0.0), "SUI": Vector2(0.88, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
 # 腕の長い機体は、同じ角度だと構えが腰まで下がる。待機と走りだけ、ひじを余分に曲げる(度)
 const FOLD := {"C": 26.0}
 # 指を閉じる角度と開く角度(度)
@@ -19,7 +22,11 @@ const OPEN := 20.0
 # 向かい合う大爪は、閉じきった形で先が触れている。それ以上はほとんど閉じない
 const PINCH := {"CLB": ["D1", "D2"], "CLJ": ["D1", "D5"]}
 const PINCH_CLOSE := 0.12
-static var bank := PackedByteArray()
+static var banks := {}
+var bank := PackedByteArray()
+var _knuckles: Array = [] # 拳の前面の3点（左手の座標）。格闘腕の時だけ使う
+var _fist_box: Array = [] # 拳の箱の角2つ（左手の座標）。床との間合いに使う
+var _fist: MeshInstance3D # 拳は腕の部品なので、武器の代わりに形のない印を右手へ置く
 static var scenes := {}
 var worn := ""
 var clock := 0.0
@@ -33,7 +40,10 @@ var _roots := {}
 var _hands: Array[Node3D] = []
 
 static func is_claw(set_id: String) -> bool:
-    return set_id in SETS
+    return HandRules.is_claw(set_id)
+
+func is_fist() -> bool:
+    return HandRules.is_fist(worn)
 
 static func load_claw(set_id: String) -> Node3D:
     if not scenes.has(set_id):
@@ -44,8 +54,9 @@ static func load_claw(set_id: String) -> Node3D:
     return scene.instantiate() as Node3D if scene != null else null
 
 func install(bones: Dictionary, register: Callable) -> void:
-    if bank.is_empty():
-        bank = Marshalls.base64_to_raw(Poses.FRAMES)
+    if banks.is_empty():
+        banks = {false: Marshalls.base64_to_raw(Poses.FRAMES), true: Marshalls.base64_to_raw(FistPoses.FRAMES)}
+    bank = banks[false]
     for uid in bones:
         var bone: Node3D = bones[uid]
         var label := String(bone.name)
@@ -62,6 +73,11 @@ func install(bones: Dictionary, register: Callable) -> void:
             arm_columns[uid] = col * 8
     if not joints.has("Hand_R") or not joints.has("Hand_L"):
         return
+    _fist = MeshInstance3D.new()
+    _fist.name = "Fist_Mark"
+    _fist.mesh = ArrayMesh.new()
+    _fist.visible = false
+    joints["Hand_R"].add_child(_fist)
     for set_id: String in SETS:
         var source := load_claw(set_id)
         if source == null:
@@ -117,6 +133,10 @@ func wear(set_id: String) -> void:
     if worn == set_id:
         return
     worn = set_id
+    bank = banks[is_fist()]
+    if is_fist():
+        sword = _fist
+        return
     sword = null
     var claw: Node3D = _roots.get(set_id + "R")
     if claw != null:
@@ -218,6 +238,11 @@ func offhand_grasp_weight() -> float:
 func mount(arms: String) -> void:
     if worn.is_empty():
         return
+    if is_fist():
+        fold = 0.0
+        _knuckles = Rabbit.SETS[arms]["knuckles"] if Rabbit.SETS.get(arms, {}).has("knuckles") else []
+        _fist_box = Rabbit.SETS[arms]["fist_box"] if Rabbit.SETS.get(arms, {}).has("fist_box") else []
+        return
     var fit: Vector2 = FIT.get(arms, FIT.WHT)
     fold = FOLD.get(arms, 0.0)
     for side: String in ["R", "L"]:
@@ -313,6 +338,12 @@ func segment() -> PackedVector3Array:
 # 指ごとの[途中, 先端](世界座標)
 func tip_lines(side: String) -> PackedVector3Array:
     var points := PackedVector3Array()
+    if is_fist():
+        var way := Vector3.ONE if side == "L" else Vector3(-1.0, 1.0, 1.0)
+        for knuckle: Vector3 in _knuckles:
+            points.append((joints["Hand_" + side] as Node3D).to_global(Vector3(knuckle.x * 0.5, knuckle.y, knuckle.z) * way))
+            points.append((joints["Hand_" + side] as Node3D).to_global(knuckle * way))
+        return points
     for tip in _tips.get(worn + side, []):
         var piece: MeshInstance3D = tip[0]
         if piece.visible:
@@ -330,12 +361,23 @@ func sway(way: Vector3, swing: Vector2) -> void:
         var rise := Vector3.UP * absf(amount) * 0.25
         _reach(side, chest.to_local(hand.global_position) + way * amount + rise, 1.0)
 
+# 床に近づく所。爪は先端、拳は箱の8つの角
+func _low_points(side: String) -> PackedVector3Array:
+    if not is_fist() or _fist_box.is_empty():
+        return tip_lines(side)
+    var points := PackedVector3Array()
+    var way := Vector3.ONE if side == "L" else Vector3(-1.0, 1.0, 1.0)
+    for i in 8:
+        points.append((joints["Hand_" + side] as Node3D).to_global(way * Vector3(
+            _fist_box[i & 1].x, _fist_box[(i >> 1) & 1].y, _fist_box[(i >> 2) & 1].z)))
+    return points
+
 # 脚の低い機体でも爪先を床へ入れない。手首の向きは変えず、ひじを曲げて持ち上げる。
 func clear_floor(floor_y: float) -> void:
     var chest := (joints.Shoulder_R as Node3D).get_parent_node_3d()
     for side: String in ["R", "L"]:
         var low := INF
-        for point in tip_lines(side):
+        for point in _low_points(side):
             low = minf(low, point.y)
         var depth := floor_y + 0.04 - low
         if depth > 0.0005 and is_finite(low):

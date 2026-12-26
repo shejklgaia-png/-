@@ -213,6 +213,10 @@ CELLS = {("WHT", "booster"): [A, AS, F, FS, AS, F, K, K]}
 SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
 
 
+# 区分図を機体の制作の時に作り、assets/paint_zones/ に入れてある機体。計算し直さず、ready.json の値をそのまま表へ書く。
+READY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ready.json")))
+
+
 # ---------------------------------------------------------------- 形と絵
 
 def load():
@@ -503,6 +507,8 @@ if __name__ == "__main__":
     only = [a for a in sys.argv[2:] if not a.startswith("--")]
     by_family = collections.OrderedDict()
     for mesh in load():
+        if mesh["set"] in READY:
+            continue
         by_family.setdefault(mesh["set"], []).append(mesh)
     unknown = [f for f, ms in by_family.items() if any(m["tex"] and not m["glow"] and m["mat"] not in MATERIALS.get(f, {}) for m in ms)
                and f not in globals()]
@@ -514,7 +520,8 @@ if __name__ == "__main__":
     if only:
         print("一部だけの確認なので、表は書き換えていません。")
     else:
-        write(done)
+        write(done + [(f, r["maps"], {s: {int(z): c for z, c in rows.items()} for s, rows in r["native"].items()}, {})
+                      for f, r in READY.items()])
     for family, maps, native, _ in done:
         missing = [n for i, n in enumerate("装甲 副装甲 フレーム 副フレーム キーカラー アクセント ジョイント".split(), 1)
                    if not any(i in rows for rows in native.values())]

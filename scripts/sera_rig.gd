@@ -1138,6 +1138,8 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.IVR_TORSO_BIND
             "arms": fitted = ModularArmor.IVR_ARM_BIND
             "legs": fitted = ModularArmor.IVR_LEG_BIND
+    if ModularArmor.Rabbit.SETS.has(set_id) and (ModularArmor.Rabbit.SETS[set_id] as Dictionary).has(slot):
+        fitted = ModularArmor.Rabbit.SETS[set_id][slot]
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -1182,6 +1184,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.S13_SHOULDER_BIND
     if arms == ModularArmor.KRG:
         mount = ModularArmor.KRG_SHOULDER_BIND
+    if ModularArmor.Rabbit.SETS.has(arms):
+        mount = ModularArmor.Rabbit.SETS[arms]["shoulder"]
     if arms == ModularArmor.SUI:
         mount = ModularArmor.SUI_SHOULDER_BIND
     if arms == ModularArmor.IVR:
@@ -5020,7 +5024,7 @@ func _process(delta: float) -> void:
                     _wr05_keep_recovery_blade_clear()
             if current_clip.begins_with("Claw_") or current_clip.begins_with("Hammer_"):
                 position.y = heavy_sword.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"] or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
         _ground_fitted_action()
     if not is_nan(_hammer_from_y) or _hammer_gap > 0.0:
         _join_hammer_height()
@@ -5074,7 +5078,7 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
-    if _claw_equipped() and _heavy_stance():
+    if _claw_equipped() and (_heavy_stance() or claw_arms.is_fist()):
         claw_arms.clear_floor(get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     _clear_long_boots()
     if get_equipment_selection("weapon_r") == ModularArmor.LNC:
@@ -5786,7 +5790,7 @@ func _apply_standard_ankle_contact_pose(force_idle: bool,
         var tilt: float = foot.global_basis.y.angle_to(Vector3.UP)
         var available: float = maxf(0.0,flat_gap-0.006)
         # 重装の靴はつま先が長い(足首から約0.53m)。同じ傾きでも、より高く上がるまで底を水平に保つ。
-        var heavy_boot := get_equipment_selection("legs") == ModularArmor.R07
+        var heavy_boot := get_equipment_selection("legs") == ModularArmor.R07 or bool((ModularArmor.Rabbit.SETS.get(get_equipment_selection("legs"), {}) as Dictionary).get("big_boot", false))
         var roll: float = available / maxf(0.001,(HB_TOE if heavy_boot else 0.45)*tilt)
         # A has a longer toe than the two modular shoes.
         var release := (smoothstep(0.21,0.40,available) if standard_ankle_floor_set == "A"
@@ -6273,6 +6277,11 @@ const LONG_LEGS := {
     "IVR": {"bind": ModularArmor.IVR_LEG_BIND, "boot": [0.09, -0.195, -0.294, 0.106],
         # 靴底の輪郭（左足。右足はxを反転）。二つに割れた先細りの靴なので、箱の四隅では低く見積もりすぎる。
         "tips": [Vector3(-0.0748, -0.1837, 0.1142), Vector3(0.0194, -0.1941, -0.2996), Vector3(0.042, 0.006, 0.098), Vector3(0.0736, -0.1819, -0.1779), Vector3(-0.0731, -0.1938, 0.0875), Vector3(-0.1072, -0.1793, 0.0818), Vector3(-0.1027, -0.1702, 0.1142), Vector3(-0.0587, -0.1922, -0.2099), Vector3(-0.0702, -0.1879, 0.1085), Vector3(-0.0312, -0.1941, -0.2738)]},
+    "RBA": {"bind": ModularArmor.Rabbit.SETS["RBA"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBA"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBA"]["tips"]},
+    "RBC": {"bind": ModularArmor.Rabbit.SETS["RBC"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBC"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBC"]["tips"]},
+    "RBD": {"bind": ModularArmor.Rabbit.SETS["RBD"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBD"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBD"]["tips"]},
+    "RBG": {"bind": ModularArmor.Rabbit.SETS["RBG"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBG"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBG"]["tips"]},
+    "RBH": {"bind": ModularArmor.Rabbit.SETS["RBH"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBH"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBH"]["tips"]},
     "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
     # 長さは標準に近いが、腿とすねの比率と靴の形が違う脚。靴底の輪郭（左足。右足はxを反転）で高さを比べる。
     "S04": {"bind": ModularArmor.S04_LEG_BIND, "boot": [0.16, -0.1968, -0.342, 0.194],
@@ -6288,6 +6297,22 @@ const LONG_LEGS := {
 # where the common leg would put it. Grounded clips already solve their own height.
 # 標準の脚なら腰が来る高さ。浮く動きだけ値が入り、sera_split_joints が機体の背丈へ換算する。
 var common_waist_y := INF
+# 標準の脚で待機した時の、床から腰までの高さ。骨の傾きが標準と違ううさぎ機の脚で、腰の高さの基準にする。
+var _stand_bones := {}
+func standard_wait_height() -> float:
+    if _stand_bones.is_empty():
+        for uid: String in bones:
+            _stand_bones[String((bones[uid] as Node3D).name)] = uid
+    var at := clip_time if current_clip == WAIT_CLIP else 0.0
+    var turn := func(label: String) -> Quaternion:
+        return _sample_step_clip_pose(WAIT_CLIP, _stand_bones[label], at)["rotation"]
+    var common: Dictionary = ModularArmor.LEG_BIND
+    var drop := 0.0
+    for side: String in ["L", "R"]:
+        var ankle: Vector3 = common["Thigh_" + side] + turn.call("Thigh_" + side) * (common["LowerLeg_" + side]
+            + turn.call("LowerLeg_" + side) * common["Foot_" + side])
+        drop = maxf(drop, -(turn.call("Waist") * ankle).y)
+    return drop + 0.234
 var common_drop := 0.0
 func _match_long_legs() -> void:
     common_waist_y = INF
@@ -6332,6 +6357,12 @@ func _match_long_legs() -> void:
         return
     if not (guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP, "Wait_Pose"] or current_clip in COMBO_RECOVERY.CLIPS):
         common_waist_y = waist.global_position.y + (common["Waist"] as Vector3).y - (fitted["Waist"] as Vector3).y
+    elif ModularArmor.Rabbit.SETS.has(legs): # 防御と、攻撃からの戻り。標準の脚で立った時の腰の高さを控える（自分の背丈への換算は plan_hips）
+        common_waist_y = get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + (common["Waist"] as Vector3).y - wanted
+    if ModularArmor.Rabbit.SETS.has(legs):
+        # うさぎ機は足の形が共通と大きく違う。見積もりではなく、いまの靴底の一番低い点で合わせる。
+        var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
+        now = minf(float(soles.get("L", now)), float(soles.get("R", now))) - waist.position.y + (fitted["Waist"] as Vector3).y
     if (fitted["Waist"] as Vector3).y - (common["Waist"] as Vector3).y < 0.1:
         # 背丈がほぼ同じ脚は、足が高く残る分を下げるだけ。上げるのは床との判定に任せる。
         common_drop = maxf(now - wanted, 0.0)
@@ -6350,15 +6381,15 @@ func _mixed_fitted_plant() -> bool:
                 and ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
 # the visible rig only, after all equipment overlays and before the next
 # restore_grounding_baseline. Never lower a jumping player to the floor.
 func _ground_fitted_action() -> void:
-    if get_equipment_selection("legs") == ModularArmor.R07 and current_clip in RUN_CLIPS:
+    if (get_equipment_selection("legs") == ModularArmor.R07 or ModularArmor.Rabbit.SETS.has(get_equipment_selection("legs"))) and current_clip in RUN_CLIPS:
         # 重装の靴は標準より大きく、つま先が先に床へ届く。床へ入った分だけ見た目の機体を持ち上げる。
         var boots: Dictionary = equipment_handler.call("get_active_foot_heights")
         var wearer_node := get_parent_node_3d()
@@ -6402,7 +6433,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap * landing
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

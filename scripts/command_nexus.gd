@@ -3533,7 +3533,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
-    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "SUI", "R07"]:
+    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "SUI", "R07", "RBA", "RBC", "RBD", "RBG", "RBH"]:
         if neon_legs:
             NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")
@@ -4802,7 +4802,7 @@ func _refresh_equipment_controls() -> void:
             caption.text = PrototypeCatalog.equipment_lines(blueprint)
         else:
             caption.text = _default_part_name(slot, selected_model)
-        if slot == "arms" and selected_model == HandRules.VESPA_ARMS:
+        if slot == "arms" and HandRules.is_weapon_arm({"arms": selected_model}):
             var badge: TextureRect = customize_equipment_rows[slot]["badge"]
             if not badge.visible:
                 caption.text += "（装備不可）"
@@ -6651,7 +6651,7 @@ func _archive_view_face_item(id: String, slot: String) -> void:
                     break
             face = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
             roll = 45.0
-        "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15":
+        "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16":
             # The AMB originals use +Y up and +Z across the inlay.
             face = Basis.IDENTITY
         "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40":

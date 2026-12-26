@@ -4,7 +4,7 @@ extends Node
 ##   godot --headless --path . --fixed-fps 60 res://tools/strike_aim/bake.tscn -- out=assets/sera_strike_aim_data.gd
 const RATE := 30.0
 ## 表を作る機体。F1 の腕だけは独自の振り方をするので、別の表にする。
-const FRAMES := {"": {"head": "WHT", "torso": "WHT", "arms": "WHT", "legs": "WHT"}, "F1/": {"arms": "C"}}
+const FRAMES := {"": {"head": "WHT", "torso": "WHT", "arms": "WHT", "legs": "WHT"}, "F1/": {"arms": "C"}, "FST/": {"head": "RBD", "torso": "RBD", "arms": "RBD", "legs": "RBD"}}
 const Heavy = preload("res://scripts/sera_wr05.gd")
 const Hammer = preload("res://scripts/sera_hammer.gd")
 ## 当たりの時間は main.gd の STRIKE_ACTIVE_* と同じ。
@@ -31,7 +31,7 @@ func _ready() -> void:
         prefix = table
         for slot: String in FRAMES[table]:
             gear.call("select_part", slot, FRAMES[table][slot], false)
-        for weapon: String in RUNS:
+        for weapon: String in (["RBF"] if table == "FST/" else RUNS.keys()):
             gear.call("select_part", "weapon_l", "AMB", false)
             gear.call("select_part", "weapon_r", weapon, false)
             game._load_part_stats()
@@ -89,7 +89,7 @@ func _swing(weapon: String) -> void:
             continue
         if game.strike_index < 2 and not game.combo_queued:
             game._start_attack()
-        var key: String = prefix + String(RUNS[weapon]) + String(game.rig.current_clip)
+        var key: String = prefix + String(RUNS.get(weapon, "")) + String(game.rig.current_clip)
         var side := String(game.rig.claw_arms.striking) if game.rig._claw_equipped() else "R"
         var back: Transform3D = (game.player as Node3D).global_transform.orthonormalized().affine_inverse()
         if not rows.has(key):

@@ -7,6 +7,7 @@ extends RefCounted
 ## この背部を付けて走る間だけ、腕を振らずに構えを保つ（両手持ちの大剣と武器腕は元の動き）。
 ##
 ## 姿勢の計算がすべて終わった後に present() で置き直す。骨には書き込まない。
+const Rabbit = preload("res://scripts/sera_rabbit_sets.gd")
 const SET := "KRG"
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 ## 腰（Waist）から見た背部の軸と、背部から見た翼台・翼の軸（m、右側。左はXを反転）。
@@ -164,7 +165,8 @@ func rear_scale() -> Vector3:
 
 
 func mount() -> Vector3:
-    return MOUNT
+    var torso := String(equipment.call("current_for", "torso"))
+    return MOUNT + (Rabbit.SETS[torso]["krg_pack"] if Rabbit.SETS.has(torso) else Vector3.ZERO)
 
 
 ## 腕を振らない走り。胸のひねりと傾きを打ち消し、武器ごとの構えを進む向きで混ぜる。

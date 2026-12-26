@@ -146,6 +146,47 @@ const PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.1472, -0.019), Vector3(0.0, 0.2137, -0.016), Vector3(0.0, 0.2802, -0.0127)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # 砲兎機。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RBA": {
+        "elbow": {"near": Vector3(0.02488, 0.0, 0.0), "far": Vector3(-0.02385, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.09042, -0.0224), "far": Vector3(0.0, -0.08759, 0.0196), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 66.0, "stray": 0.7},
+        "hip_armor": {"near": Vector3(-0.1316, 0.084, 0.0112), "share": [0.72], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0896, -0.0336), Vector3(0.0, 0.1456, -0.0308), Vector3(0.0, 0.2072, -0.0084)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 駆兎機。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RBC": {
+        "elbow": {"near": Vector3(0.03775, 0.0, 0.0), "far": Vector3(-0.03984, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.04314, 0.0128), "far": Vector3(0.0, -0.04314, -0.0128), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 57.0, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0928, -0.0512), Vector3(0.0, 0.144, -0.0576), Vector3(0.0, 0.2048, -0.064)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 拳兎機。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RBD": {
+        "elbow": {"near": Vector3(0.03328, 0.0, 0.0), "far": Vector3(-0.04807, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.05259, 0.0296), "far": Vector3(0.0, -0.05664, -0.0296), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 45.0, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0481, -0.0296), Vector3(0.0, 0.1073, -0.0592), Vector3(0.0, 0.1628, -0.074)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 盾兎機。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RBG": {
+        "elbow": {"near": Vector3(0.02798, 0.0, 0.0), "far": Vector3(-0.02798, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0422, -0.021), "far": Vector3(0.0, -0.04923, 0.014), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 49.0, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.098, -0.021), Vector3(0.0, 0.21, -0.014), Vector3(0.0, 0.28, 0.0)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 翔兎機。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RBH": {
+        "elbow": {"near": Vector3(0.02026, 0.0, 0.0), "far": Vector3(-0.02423, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.04155, 0.0), "far": Vector3(0.0, -0.04474, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 39.0, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0928, -0.0192), Vector3(0.0, 0.144, -0.0096), Vector3(0.0, 0.1952, 0.0128)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},
@@ -816,8 +857,15 @@ func plan_hips(delta: float) -> void:
         height = maxf(height, -(thigh.quaternion * (shin.transform * foot.position)).dot(up))
         wanted = maxf(wanted, -(thigh.quaternion * (knee + shin.quaternion * ankle)).dot(up)
             * (shin.position + foot.position).length() / (knee + ankle).length())
+        if ModularArmor.Rabbit.SETS.has(legs): # 腿とすねの向きは自分の脚のまま、長さの比だけを標準にした時の高さ
+            wanted = maxf(wanted, -(thigh.quaternion * (shin.position.normalized() * knee.length()
+                + shin.quaternion * foot.position.normalized() * ankle.length())).dot(up)
+                * (shin.position + foot.position).length() / (knee + ankle).length())
         low = minf(low, foot.global_position.y + float(soles.get(side, 0.0)) - floor_y)
     var lift := maxf(wanted - height, 0.0)
+    if ModularArmor.Rabbit.SETS.has(legs) and (clip == rig.WAIT_CLIP or clip in rig.RUN_CLIPS) and not rig.call("_heavy_stance"):
+        var stood: float = rig.call("standard_wait_height") * (own["Waist"] as Vector3).y / (plain["Waist"] as Vector3).y
+        lift = maxf(floor_y + stood - waist.global_position.y, 0.0)
     var keep := HIP_SETTLE
     # 足が浮いていれば、届かない足を体の下へ寄せてよい。
     var free := smoothstep(0.01, 0.05, low)
@@ -837,7 +885,9 @@ func plan_hips(delta: float) -> void:
             var stand: float = (plain["Waist"] as Vector3).y
             var tall: float = (own["Waist"] as Vector3).y
             var at := common - floor_y
-            lift = maxf(floor_y + minf(at * tall / stand, at + tall - stand) - waist.global_position.y, 0.0)
+            var planted: bool = ModularArmor.Rabbit.SETS.has(legs) and (rig.guard_playback
+                or clip in [rig.GUARD_CLIP, rig.GUARD_REACTION_CLIP, "Wait_Pose"] or clip in rig.COMBO_RECOVERY.CLIPS)
+            lift = maxf(floor_y + minf(at * tall / stand, at + tall - stand) - waist.global_position.y, lift if planted else 0.0)
             keep = 0.0
             air = true
             if bool(rig.get("step_playback")) or clip in rig.BOOST_CLIPS:

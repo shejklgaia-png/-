@@ -34,7 +34,7 @@ const CAMERA_PRESET_PATH: String = "res://assets/ui/sera_icon_presets/H02.json"
 const POSE_NAMES = ["NEXUS_pose", "NEXUSpose"]
 const SIDE_PADDING: int = 34
 # These legs/arms have their own joint positions; pose them on that bind.
-const REAL_BIND_SETS := [NeonArmor.SET, "TIN", "KRG", "AST", "IVR", "SUI", "S13", "R07"]
+const REAL_BIND_SETS := [NeonArmor.SET, "TIN", "KRG", "AST", "IVR", "SUI", "S13", "R07", "RBA", "RBC", "RBD", "RBG", "RBH"]
 
 func _initialize() -> void:
     call_deferred("_run")

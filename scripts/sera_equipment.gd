@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "SUI": -0.07, "S13": -0.065,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "SUI": -0.07, "S13": -0.065,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -513,6 +513,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_sui(torso, arms)
     if ModularArmor.IVR in [torso, arms]:
         _fit_ivr(torso, arms)
+    if ModularArmor.Rabbit.SETS.has(torso) or ModularArmor.Rabbit.SETS.has(arms) or ModularArmor.Rabbit.SETS.has(current_for("booster")):
+        _fit_rabbit(torso, arms)
     if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
         _fit_s13(torso, arms)
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
@@ -583,6 +585,10 @@ func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
         return SUI_HEAD_ON[torso_set]
     if torso_set == ModularArmor.SUI and HEAD_ON_SUI.has(head_set):
         return HEAD_ON_SUI[head_set]
+    if ModularArmor.Rabbit.SETS.has(torso_set) and (ModularArmor.Rabbit.SETS[torso_set]["on_head"] as Dictionary).has(head_set):
+        return ModularArmor.Rabbit.SETS[torso_set]["on_head"][head_set]
+    if ModularArmor.Rabbit.SETS.has(head_set) and (ModularArmor.Rabbit.SETS[head_set]["head_on"] as Dictionary).has(torso_set):
+        return ModularArmor.Rabbit.SETS[head_set]["head_on"][torso_set]
     if head_set == ModularArmor.IVR and IVR_HEAD_ON.has(torso_set):
         return IVR_HEAD_ON[torso_set]
     if torso_set == ModularArmor.IVR and HEAD_ON_IVR.has(head_set):
@@ -852,6 +858,58 @@ func _fit_ivr(torso: String, arms: String) -> void:
         attachment_runtime.translate_local(rear, IVR_BACK_DELTAS.get(pack, Vector3.ZERO))
 
 
+# うさぎ機。肩の軸と背中の座が機体ごとに違う。混成では肩ごと動かし、腕の長さは変えない。
+func _fit_rabbit(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var sets: Dictionary = ModularArmor.Rabbit.SETS
+    # 胴の上が丸く張り出す機体では、小さい頭が埋もれない位置まで首ごと出す
+    var neck := chest.get_node_or_null("Neck") as Node3D
+    if neck != null and sets.has(torso):
+        attachment_runtime.translate_local(neck, sets[torso]["head_out"].get(current_for("head"), Vector3.ZERO))
+    if arms != torso:
+        var on := Vector3.ZERO
+        if sets.has(torso):
+            on += sets[torso]["seat"] + sets[torso]["on_arms"].get(arms, Vector3.ZERO)
+        if sets.has(arms):
+            on += -sets[arms]["seat"] + sets[arms]["arms_on"].get(torso, Vector3.ZERO)
+        if not on.is_zero_approx():
+            _s04_shoulder_shift(chest, on.x, on.y, on.z)
+    var pack := current_for("booster")
+    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    if rear == null:
+        return
+    if pack == torso:
+        if sets.has(torso):
+            attachment_runtime.translate_local(rear, sets[torso]["own_pack"])
+        return
+    var back := Vector3.ZERO
+    if sets.has(torso):
+        back += sets[torso]["on_pack"].get(pack, Vector3.ZERO)
+    if sets.has(pack):
+        back += sets[pack]["pack_on"].get(torso, Vector3.ZERO)
+    attachment_runtime.translate_local(rear, back)
+
+
+# 噴射口の数と位置が機体ごとに違うので、口ごとに炎の軸を置く。
+func _install_rabbit_exhaust(set_id: String) -> void:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + set_id) as Node3D
+    if rear == null or back_thruster_effects.has(set_id):
+        return
+    var emitters: Array = []
+    for at: Vector3 in ModularArmor.Rabbit.SETS[set_id]["nozzles"]:
+        var nozzle := Node3D.new()
+        nozzle.name = set_id + "_Nozzle_%d" % emitters.size()
+        nozzle.position = at
+        rear.add_child(nozzle)
+        var fx: Node3D = BACK_THRUSTER_FX.new()
+        fx.name = "ExhaustFX"
+        nozzle.add_child(fx)
+        emitters.append(fx)
+    back_thruster_effects[set_id] = emitters
+
+
 func present_s13_pack() -> void:
     if current_for("booster") == ModularArmor.S13:
         s13_stabilizer.present(rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_S13") as Node3D,
@@ -902,6 +960,11 @@ const S13_LID_ON := {
     "C": Vector3(0, -0.065, 0.037),
     "KRG": Vector3(0, -0.127, 0),
     "IVR": Vector3(0, -0.127, 0),
+    "RBA": Vector3(0.0, -0.174094, 0.1068),
+    "RBC": Vector3(0.0, -0.107194, -0.0376),
+    "RBD": Vector3(0.0, 0.172406, -0.1132),
+    "RBG": Vector3(0.0, -0.130594, 0.02),
+    "RBH": Vector3(0.0, -0.203694, 0.0456),
     "SUI": Vector3(0.0, -0.18, 0.03),
     "AST": Vector3(0, -0.198, -0.003),
     "R07": Vector3(0, 0.01, 0),
@@ -1151,6 +1214,8 @@ func _fit_modular_weapons() -> void:
             grip_target = ModularArmor.SUI_GRIP
         if arms == ModularArmor.IVR:
             grip_target = ModularArmor.IVR_GRIP
+        if ModularArmor.Rabbit.SETS.has(arms):
+            grip_target = ModularArmor.Rabbit.SETS[arms]["grip"]
         if arms == ModularArmor.KRG:
             grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
         if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
@@ -1194,6 +1259,8 @@ func two_handed_blocker(slot: String) -> Dictionary:
             "name": "ブースター\n接続不可"}
     if slot != "weapon_l" and slot != "weapon_r":
         return {}
+    if HandRules.is_fist_arm(selected):
+        return {"owner": "arms", "set": current_for("arms"), "name": "格闘腕 / 装備不可"}
     if HandRules.is_weapon_arm(selected):
         return {"owner": "arms", "set": HandRules.VESPA_ARMS, "name": "武器腕 / 装備・攻撃不可"}
     if slot == "weapon_l" and not HandRules.left_hand_available(selected):
@@ -1286,14 +1353,17 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
         set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
         ModularArmor.S04 in [set_id, current_for("arms")] or ModularArmor.TIN in [set_id, current_for("arms")] or
+        ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for("arms")) or
         ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.IVR in [set_id, current_for("arms")] or ModularArmor.SUI in [set_id, current_for("arms")] or ModularArmor.AST in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
         ModularArmor.R07 in [set_id, current_for("arms")])
     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
         ModularArmor.S04 in [set_id, current_for(slot)] or ModularArmor.TIN in [set_id, current_for(slot)] or
+        ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for(slot)) or
         ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
     # R07 Fitは、頭と胴にも専用の骨の位置がある。
     var heavy_change := current_for(slot) != set_id and ModularArmor.R07 in [current_for(slot), set_id]
     var tin_torso := slot == "torso" and current_for(slot) != set_id and (
+        ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for(slot)) or
         ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or
         ModularArmor.S13 in [set_id, current_for(slot)])
     var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
@@ -1335,7 +1405,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.S13, ModularArmor.R07] or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH"] or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -1346,7 +1416,7 @@ func claw_equipped() -> bool:
 
 # クローは手の代わりに付く。手首から先の形だけを隠す。
 func _hide_hands_for_claw() -> void:
-    if not claw_equipped():
+    if not claw_equipped() or HandRules.is_fist(current_for("weapon_r")):
         return
     for piece: MeshInstance3D in available.get(current_for("arms"), {}).get("arms", []):
         var node: Node = piece.get_parent()
@@ -1381,6 +1451,8 @@ func _apply_part_visibility() -> void:
                     piece.visible = piece.visible and current_for("torso" if slot == "legs" else "legs") != ModularArmor.KRG
                 if set_id == ModularArmor.S13 and String(piece.name).ends_with("__Link"):
                     piece.visible = piece.visible and current_for("torso") == NeonArmor.SET
+                if ModularArmor.Rabbit.SETS.has(set_id) and String(piece.name).ends_with("__Link"):
+                    piece.visible = piece.visible and (current_for("torso") != set_id if slot == "legs" else current_for("booster") == ModularArmor.S13)
                 # 首の後ろの柱と管は自機の頭の時だけ、腰つなぎは丈の短い胴の時だけ使う
                 if set_id == ModularArmor.PAK and "__Nape" in String(piece.name):
                     piece.visible = piece.visible and current_for("head") == ModularArmor.PAK
@@ -1497,6 +1569,7 @@ func _cache_bind_foot_geometry() -> void:
     var previous_neon := false
     var previous_tin := false
     var previous_krg := false
+    var previous_rabbit := ""
     var previous_ivr := false
     var previous_sui := false
     var previous_ast := false
@@ -1509,17 +1582,19 @@ func _cache_bind_foot_geometry() -> void:
         var neon := set_id == NeonArmor.SET
         var tin := set_id == ModularArmor.TIN
         var krg := set_id == ModularArmor.KRG
+        var rabbit := set_id if ModularArmor.Rabbit.SETS.has(set_id) else ""
         var ivr := set_id == ModularArmor.IVR
         var sui := set_id == ModularArmor.SUI
         var ast := set_id == ModularArmor.AST
         var s13 := set_id == ModularArmor.S13
         var heavy := set_id == ModularArmor.R07
-        if previous_heavy != heavy or previous_s13 != s13 or previous_ivr != ivr or previous_sui != sui or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
+        if previous_heavy != heavy or previous_s13 != s13 or previous_rabbit != rabbit or previous_ivr != ivr or previous_sui != sui or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
             rig.call("apply_armor_bind", "legs", fitted, set_id)
             previous_s04 = s04
             previous_neon = neon
             previous_tin = tin
             previous_krg = krg
+            previous_rabbit = rabbit
             previous_ivr = ivr
             previous_sui = sui
             previous_ast = ast
@@ -2360,6 +2435,8 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
         ModularArmor.ORG:
             _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
+        "RBA", "RBC", "RBD", "RBG", "RBH":
+            _install_rabbit_exhaust(set_id)
         ModularArmor.SUI:
             _install_modular_exhaust(ModularArmor.SUI, Vector3(0.135, -0.086, 0.06))
         ModularArmor.PAK:
