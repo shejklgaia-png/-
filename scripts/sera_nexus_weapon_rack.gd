@@ -5,6 +5,7 @@ extends Node3D
 
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const ClawArms = preload("res://scripts/sera_claw.gd")
+const TwinArms = preload("res://scripts/sera_arms.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const FLOOR_UNIT := 0.0055
 const CUSTOMIZE_X_OFFSET := 0.85
@@ -143,7 +144,11 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
     var to_display := Transform3D(axes, Vector3.ZERO) * frame_pose.affine_inverse()
     var bounds: AABB
     var offsets := {}
-    var pair := ClawArms.pair_layout(pieces) if ClawArms.is_claw(model) else {}
+    var pair := {}
+    if model in HandRules.CLAWS:
+        pair = ClawArms.pair_layout(pieces)
+    elif HandRules.ARMS.has(model):
+        pair = TwinArms.arrange(pieces, model, true)
     for part: MeshInstance3D in pieces:
         _rest[part] = part.transform
         var local: Transform3D = pair[part] if pair.has(part) else to_display * part.global_transform

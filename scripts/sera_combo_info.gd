@@ -1,0 +1,50 @@
+extends RefCounted
+## コンボセット選択画面に出す、武器種とコンボセットの名前・説明・見本の動き。
+## 動きそのものは assets/arms/poses.gd（ノーマルは、各武器のもともとの連撃）。
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+
+## 並べる順。title=見出し、tab=切替ボタンの行、icon=武器種の絵に使う装備
+const GROUPS := {
+    "TWIN": {"title": "ツインブレード", "tab": ["ツイン", "ブレード"], "icon": "WR45"},
+    "FIST": {"title": "ナックル", "tab": ["ナックル"], "icon": "WR50"},
+    "POLE": {"title": "ポール", "tab": ["ポール"], "icon": "WR55"},
+    "GREAT": {"title": "両手剣", "tab": ["両手剣"], "icon": "WR05"},
+    "KATANA": {"title": "刀", "tab": ["刀"], "icon": "WR03"},
+    "CLAW": {"title": "クロー", "tab": ["クロー"], "icon": "WR18"},
+}
+## name=名前、steps=段数、note=説明、moves=[入力, 技]の並び
+const SETS := {
+    "RUSH": {"name": "ラッシュ", "steps": "2段", "note": "少ない入力で長く斬り続ける。2段目は高速の連打。",
+        "moves": [["前・左・右", "2段のあと、高速で移動しながら斬る"]]},
+    "QUICK": {"name": "クイック", "steps": "5段", "note": "手数の多い5段。5段目は、連打から重い一撃へつなぐ。",
+        "moves": [["前・左・右", "段数を保ったまま、移動しながら斬る"], ["後", "離れながら斬る。すぐ前で再接近"]]},
+    "STRIKE": {"name": "ストライク", "steps": "終わりなし", "note": "入力ごとに技を選ぶ。どの打撃のあとにも次を出せる。",
+        "moves": [["タップ", "ジャブ"], ["前", "ストレート"], ["左・右", "フック"], ["後", "アッパー"]]},
+    "SENBU": {"name": "旋武", "steps": "3段", "note": "回転薙ぎ、8の字の3連撃、跳んで叩きつけ。\n連打が速いほど、動きも速くなる。", "moves": []},
+    "THRUST": {"name": "スラスト", "steps": "4段", "note": "遠い間合いから、振りと突きを重ねる。\n4段目は、右肩ごとの大突き。", "moves": []},
+    "ROYAL": {"name": "ロイヤル", "steps": "3段", "note": "体ごと回りながら斬る剣術。3段目は、縦に斬り落とす。",
+        "moves": [["左・右", "敵のまわりを回り込みながら、2回斬る"]]},
+    "GHEAVY": {"name": "ヘヴィ", "steps": "3段", "note": "全身で振る重い3段。3段目は、押し続けると3段階まで溜まる。",
+        "moves": [["左・右", "敵を軸に回り込むステップ"]]},
+    "IAI": {"name": "イアイ", "steps": "2段", "note": "刀を納めて待つ。居合斬りから、大袈裟斬りへつなぐ。",
+        "moves": [["前", "柄で突く"], ["左・右", "構えたまま回避"], ["後", "鞘で打って下がる"]]},
+    "KHEAVY": {"name": "ヘビィ", "steps": "3段", "note": "抜いた刀を高く構え、体ごと振り抜く。\n3段目は、跳んで真上から斬る。",
+        "moves": [["前", "長く溜めて振り下ろす。溜めの間はひるみにくい"]]},
+    "RIPPER": {"name": "リッパー", "steps": "3段", "note": "低く構え、左右の爪で裂く。3段目は両手で叩きつける。",
+        "moves": [["前後左右", "斬りながら、向きごとに違う動きで離れる"]]},
+    "NORMAL_GREAT": {"name": "ノーマル", "steps": "3段", "note": "もともとの連撃。噴射の勢いで斬る。", "moves": []},
+    "NORMAL_KATANA": {"name": "ノーマル", "steps": "2段", "note": "もともとの連撃。抜いて斬り、踏み込んで斬り下ろす。", "moves": []},
+    "NORMAL_CLAW": {"name": "ノーマル", "steps": "3段", "note": "もともとの連撃。右、左、両手と裂く。", "moves": []},
+}
+## 見本の動き。1枚の絵に、左上から順にコマを並べてある。[コマ数, 1行のコマ数]
+const PREVIEW := "res://assets/arms/previews/%s.webp"
+const PREVIEW_FPS := 12.0
+const FRAMES := {
+    "RUSH": [79, 9], "QUICK": [89, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [87, 10], "GHEAVY": [79, 9],
+    "IAI": [47, 7], "KHEAVY": [68, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [33, 6], "NORMAL_KATANA": [17, 5], "NORMAL_CLAW": [24, 5]}
+
+static func key_of(group: String, chosen: String) -> String:
+    return "NORMAL_" + group if chosen == HandRules.NORMAL else chosen
+
+static func name_of(group: String, chosen: String) -> String:
+    return str(SETS[key_of(group, chosen)]["name"])

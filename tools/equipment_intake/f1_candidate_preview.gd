@@ -389,7 +389,7 @@ func sample_pose(active: bool) -> void:
         return
     common_connector.update_fit(scale_percent)
     var wr05_weapon: String = equipment.call("current_for", "weapon_r")
-    if wr05_wrist_active and wr05_weapon not in STOCK_WRIST:
+    if wr05_wrist_active and not (wr05_weapon in STOCK_WRIST or HandRules.ARMS.has(wr05_weapon) or not HandRules.combo_for(wr05_weapon).is_empty()):
         for side in ["R","L"]:
             var reset_prefix: String = _source_side(side) + "__"
             for joint in ["WristTwist_R","Hand_R"]:
@@ -497,7 +497,7 @@ func sample_pose(active: bool) -> void:
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
 
-        if wr05_weapon in STOCK_WRIST:
+        if wr05_weapon in STOCK_WRIST or HandRules.ARMS.has(wr05_weapon) or not HandRules.combo_for(wr05_weapon).is_empty():
             # Keep native wrist position, but use the approved wrist's rotation.
             var native_twist: Node3D = nodes[prefix+"WristTwist_R"]
             var native_palm: Node3D = nodes[prefix+"Hand_R"]

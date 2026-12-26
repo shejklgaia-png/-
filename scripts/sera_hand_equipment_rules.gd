@@ -9,9 +9,54 @@ const FIST_ARMS: Dictionary = {"RBD": "RBF"}
 const BLADE_ARMS: Dictionary = {"TWN": "TWB"}
 const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "轟鋼",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
-    "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼"}
+    "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
+    "TBA": "直鋼", "TBB": "振鋼", "TBC": "鉈鋼", "TBD": "塹鋼", "TBE": "折鋼",
+    "NKA": "圧鋼", "NKB": "鈑鋼", "NKC": "破鋼", "NKD": "電鋼", "NKE": "枠鋼",
+    "PLA": "衝鋼", "PLB": "薙鋼", "PLC": "杖鋼", "PLD": "突鋼", "PLE": "連鋼"}
 # WR18〜WR27：左右1組のクロー（sera_claw.gd）。手の代わりに付き、盾は持たない。
 const CLAWS: Array[String] = ["CLA", "CLB", "CLC", "CLD", "CLE", "CLF", "CLG", "CLH", "CLI", "CLJ"]
+# WR45〜WR59：両手の武器3種（sera_arms.gd）。値は武器種。
+const ARMS: Dictionary = {
+    "TBA": "TWIN", "TBB": "TWIN", "TBC": "TWIN", "TBD": "TWIN", "TBE": "TWIN",
+    "NKA": "FIST", "NKB": "FIST", "NKC": "FIST", "NKD": "FIST", "NKE": "FIST",
+    "PLA": "POLE", "PLB": "POLE", "PLC": "POLE", "PLD": "POLE", "PLE": "POLE"}
+# 武器種ごとに選べるコンボセット。先頭が、はじめに入っているもの。
+# NORMAL は、その武器のもともとの連撃（両手剣・刀・クローは、選ぶまで今までと同じ動き）。動きは sera_arms.gd、画面は sera_combo_sheet.gd。
+const NORMAL: String = "NORMAL"
+const COMBO_SETS: Dictionary = {
+    "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"],
+    "GREAT": [NORMAL, "ROYAL", "GHEAVY"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
+# 選んでいるコンボセット（武器種 → セット）。セーブの値を sera_save.gd が入れる。
+static var combo_slots: Dictionary = {}
+
+static func weapon_class(set_id: String) -> String:
+    if ARMS.has(set_id):
+        return ARMS[set_id]
+    if set_id in CLAWS:
+        return "CLAW"
+    if set_id == "K":
+        return "KATANA"
+    return "GREAT" if swings_greatsword(set_id) and set_id not in HAMMERS else ""
+
+static func combo_choice(group: String) -> String:
+    var sets: Array = COMBO_SETS.get(group, [])
+    var chosen := str(combo_slots.get(group, ""))
+    return chosen if chosen in sets else ("" if sets.is_empty() else str(sets[0]))
+
+# その武器で今使うコンボセット。空なら、もともとの連撃
+static func combo_for(set_id: String) -> String:
+    var chosen := combo_choice(weapon_class(set_id))
+    return "" if chosen == NORMAL else chosen
+
+# セーブの値から、知っている組だけを残す
+static func clean_combos(raw: Variant) -> Dictionary:
+    var clean: Dictionary = {}
+    if raw is Dictionary:
+        for group: String in COMBO_SETS:
+            if str(raw.get(group, "")) in COMBO_SETS[group]:
+                clean[group] = str(raw[group])
+    return clean
+
 # WR15 is swung with the WR05 clips, grip and combat values.
 const GREATSWORD: String = "GS"
 const GREATAXE: String = "AXH"
@@ -26,8 +71,20 @@ const FALLBACK_RIGHT: String = "AMB"
 static func swings_greatsword(set_id: String) -> bool:
     return set_id == GREATSWORD or set_id == GREATAXE or set_id in GREATBLADES or set_id in HAMMERS
 
+# 両手で1本の柄を握るもの。ひじの処理で手の位置を動かさない
+static func holds_shaft(set_id: String) -> bool:
+    return swings_greatsword(set_id) or (not combo_for(set_id).is_empty() and weapon_class(set_id) in ["POLE", "KATANA"])
+
 static func is_claw(set_id: String) -> bool:
-    return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id)
+    return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or not combo_for(set_id).is_empty()
+
+# 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・双剣・拳・長柄）。大剣と刀は、コンボセットを入れても受けない
+static func guards_with_arms(set_id: String) -> bool:
+    return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or ARMS.has(set_id)
+
+# 手の形を隠し、武器が手の代わりになるもの
+static func replaces_hands(set_id: String) -> bool:
+    return set_id in CLAWS or (ARMS.get(set_id, "") == "FIST")
 
 static func is_fist(set_id: String) -> bool:
     return set_id in FIST_ARMS.values()
@@ -45,7 +102,7 @@ static func built_in_weapon(selection: Dictionary) -> String:
 
 # 展示で、専用の全身姿勢を使うもの
 static func holds_with_body(set_id: String) -> bool:
-    return swings_greatsword(set_id) or is_claw(set_id)
+    return swings_greatsword(set_id) or guards_with_arms(set_id)
 
 static func is_weapon_arm(selection: Dictionary) -> bool:
     return str(selection.get("arms", "A")) == VESPA_ARMS or not built_in_weapon(selection).is_empty()

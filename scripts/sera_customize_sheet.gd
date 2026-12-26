@@ -9,6 +9,7 @@ extends Control
 ## 呼び出すのはcommand_nexus.gd。hostには型を付けない。
 const Parts = preload("res://scripts/sera_customize_parts.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
+const Combos = preload("res://scripts/sera_combo_sheet.gd")
 const StatRows = preload("res://scripts/sera_nexus_stat_rows.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -41,6 +42,7 @@ var host: Node
 var opened := false
 var lent := false # 塗装のシートへ、カメラと操作帯を貸している
 var searching := false
+var comboing := false # コンボセットを選ぶ画面を出している
 var slot := "head"
 
 var _kind := "" # 開いている武器のカテゴリ。身体の部位では空
@@ -54,6 +56,8 @@ var _undo: Array[Dictionary] = []
 var _aim_part := "head"
 var _gathering := false
 var _direct_search := false
+var _direct_combos := false
+var _combos := Combos.new()
 var _guard_until := 0
 var _message_left := 0.0
 var _glow_left := 0.0
@@ -62,6 +66,7 @@ var _dock: Control
 var _hint: Label
 var _find_button: Tiles.Command
 var _list_button: Tiles.Command
+var _combo_dock: Tiles.Command
 var _sheet: Panel
 var _header: Tiles.SheetHeader
 var _grid: Control
@@ -75,6 +80,8 @@ var _clear_button: Tiles.Command
 var _undo_button: Tiles.Command
 var _kind_button: Tiles.Command
 var _mode_button: Tiles.Command
+var _combo_button: Tiles.Command
+var _combo_strip: Control
 var _close_button: Tiles.Command
 var _changes: Tiles.ChangePanel
 
@@ -144,6 +151,7 @@ func _build_dock() -> void:
     _hint.add_theme_color_override("font_color", Tiles.SOFT)
     _dock.add_child(_hint)
     _find_button = _command(_dock, "search", "検索", open_search)
+    _combo_dock = _command(_dock, "combo", "コンボ", open_combos)
     _list_button = _command(_dock, "list", "パーツ一覧", _open_last)
     _list_button.chosen = true
     # 画面を離れる時、hostは表示切替の帯だけを隠す。操作帯も一緒に隠す。
@@ -181,6 +189,8 @@ func _build_sheet() -> void:
         tab.action = show_slot.bind(part)
         _strip.add_child(tab)
         _tabs[part] = tab
+    _combo_strip = _plain(_sheet)
+    _combos.install(self, _combo_strip)
     _search_box = Tiles.Tile.new()
     _search_box.draw.connect(func() -> void:
         _search_box.draw_plate()
@@ -205,6 +215,7 @@ func _build_sheet() -> void:
     _clear_button = _command(_sheet, "close", "消す", _clear_query)
     _undo_button = _command(_sheet, "undo", "元に戻す", _undo_last)
     _kind_button = _command(_sheet, "list", "カテゴリ", _show_kinds)
+    _combo_button = _command(_sheet, "combo", "コンボ", _show_combos)
     _mode_button = _command(_sheet, "search", "検索", _switch_mode)
     _close_button = _command(_sheet, "close", "閉じる", close)
     _close_button.chosen = true
@@ -242,6 +253,16 @@ func open_search() -> void:
         _show_search()
 
 
+## コンボセットを選ぶ画面を、直接開く。
+func open_combos() -> void:
+    if _start("weapon_r"):
+        _direct_combos = true
+        _gathering = true
+        host._layout_hud()
+        _gathering = false
+        _show_combos()
+
+
 ## 塗装のように、同じ場所へ別のシートを出す時に使う。カメラを上へ寄せ、操作帯をしまう。
 ## 戻す時は close()。
 func lend_stage() -> bool:
@@ -272,6 +293,7 @@ func _start(part: String) -> bool:
         host.equipment_paint_ui.hide()
     _aim_part = part
     _direct_search = false
+    _direct_combos = false
     if opened:
         return true
     opened = true
@@ -326,6 +348,8 @@ func _put_away() -> void:
     _clear_grid()
     _items.clear()
     _all.clear()
+    comboing = false
+    _combos.leave()
 
 
 ## 部位の行と武器の行は、棚が今のカメラにどう写るかで位置が決まる。
@@ -343,7 +367,7 @@ func step_back() -> bool:
         return visible and not opened # 閉じている途中の操作は受け流す
     if _field.is_editing():
         _stop_typing()
-    elif searching and not _direct_search:
+    elif (searching and not _direct_search) or (comboing and not _direct_combos):
         show_slot(slot)
     elif _can_go_to_kinds():
         _show_kinds()
@@ -372,6 +396,8 @@ func _set_offset(value: float) -> void:
 func show_slot(part: String) -> void:
     slot = part
     searching = false
+    comboing = false
+    _combos.leave()
     _message_left = 0.0
     _aim_part = part
     _kind = ""
@@ -389,7 +415,23 @@ func show_slot(part: String) -> void:
     _aim()
 
 
+func _show_combos() -> void:
+    slot = "weapon_r"
+    searching = false
+    comboing = true
+    _message_left = 0.0
+    _kind = ""
+    _baseline = host._current_system_equipment().duplicate()
+    _read_worn()
+    host._clear_customization_part_glow()
+    _combos.enter()
+    _aim_part = slot
+    _refresh()
+    _aim()
+
+
 func _show_search() -> void:
+    comboing = false
     searching = true
     _message_left = 0.0
     _baseline = host._current_system_equipment().duplicate()
@@ -404,7 +446,7 @@ func _show_search() -> void:
 
 
 func _switch_mode() -> void:
-    if searching:
+    if searching or comboing:
         show_slot(slot)
     else:
         _direct_search = false
@@ -436,11 +478,11 @@ func _kinds_in(part: String) -> Array[Dictionary]:
 
 ## カテゴリを選ぶ画面を出しているか。
 func _choosing() -> bool:
-    return not searching and _kind.is_empty() and not _kinds.is_empty()
+    return not searching and not comboing and _kind.is_empty() and not _kinds.is_empty()
 
 
 func _can_go_to_kinds() -> bool:
-    return not searching and not _kind.is_empty() and _blocker(slot).is_empty()
+    return not searching and not comboing and not _kind.is_empty() and _blocker(slot).is_empty()
 
 
 func _show_kinds() -> void:
@@ -508,9 +550,11 @@ func _sync_state() -> void:
             _extras[i].chosen = _kinds[i].get("value", _kinds[i]["title"]) == worn
     _undo_button.muted = _undo.is_empty()
     _undo_button.note = "" if _undo.is_empty() else "%s：%s" % [
-        Parts.slot_label(_undo.back()["slot"]), _undo.back()["name"]]
-    _mode_button.icon = "list" if searching else "search"
-    _mode_button.title = "部位別" if searching else "検索"
+        _undo.back().get("title", Parts.slot_label(_undo.back()["slot"])), _undo.back()["name"]]
+    _mode_button.icon = "list" if searching or comboing else "search"
+    _mode_button.title = "武器一覧" if comboing else ("部位別" if searching else "検索")
+    if comboing:
+        _combos.sync()
     _sync_header()
     _sync_changes()
 
@@ -524,6 +568,10 @@ func _sync_header() -> void:
     _header.tally = ""
     if _spots.size() > 0:
         _header.tally = "%d件" % _spots.size()
+    if comboing:
+        _header.title = _combos.title()
+        _header.detail = _combos.detail()
+        _header.tally = ""
     if _message_left <= 0.0:
         _header.message = ""
     _header.queue_redraw()
@@ -634,9 +682,11 @@ func _fill_grid() -> void:
     var asked := searching and not Parts.tokens_of(_field.text).is_empty()
     if asked:
         _found = Parts.find(_all, _field.text)
-    var notice := _notice(asked)
+    var notice := {} if comboing else _notice(asked)
     _notice_shown = not notice.is_empty()
-    if _notice_shown:
+    if comboing:
+        y = _combos.put(_canvas, width, _extras)
+    elif _notice_shown:
         y = _put_notice(notice, width)
     elif searching and not asked:
         y = _put_suggestions(width)
@@ -900,12 +950,22 @@ func _undo_last() -> void:
     if _undo.is_empty():
         return
     var last: Dictionary = _undo.back()
+    if last.has("group"):
+        if not _combos.apply(last["group"], last["set"]):
+            _say("元に戻せませんでした", true)
+            return
+        _undo.pop_back()
+        if comboing:
+            _combos.show_group(last["group"])
+        _say("コンボを「%s」に戻しました" % last["name"])
+        _sync_state()
+        return
     var closed := _closed_slots()
     if not _wear(last["slot"], last["set"], last["uid"]):
         _say("元に戻せませんでした", true)
         return
     _undo.pop_back()
-    if not searching and slot != last["slot"]:
+    if comboing or (not searching and slot != last["slot"]):
         show_slot(last["slot"])
     elif not searching and not _kind in ["", OWNED]:
         _read_worn()
@@ -1115,12 +1175,13 @@ func layout_dock() -> void:
     if not here:
         return
     var view: Vector2 = host.hud.size
-    var areas := _spread([84.0, 0.0, 100.0, 140.0], view.y - _bar_room())
+    var areas := _spread([64.0, 0.0, 84.0, 84.0, 112.0], view.y - _bar_room())
     _fit(host.back_panel, areas[0])
     host.back_arrow.size = areas[0].size
     _fit(bar, areas[1])
     _fit(_find_button, areas[2])
-    _fit(_list_button, areas[3])
+    _fit(_combo_dock, areas[3])
+    _fit(_list_button, areas[4])
     var width := (areas[1].size.x - 10.0 - 12.0) / 3.0
     for i in range(host.customize_mode_tabs.size()):
         var tab: Panel = host.customize_mode_tabs[i]
@@ -1178,7 +1239,9 @@ func _layout() -> void:
     for node: Control in [_header, _undo_button, _mode_button, _close_button]:
         node.visible = not tall
     _kind_button.visible = not tall and _can_go_to_kinds()
-    _strip.visible = not searching and not tall
+    _strip.visible = not searching and not comboing and not tall
+    _combo_strip.visible = comboing and not tall
+    _combo_button.visible = not tall and slot == "weapon_r" and not searching and not comboing
     _search_box.visible = searching
     _clear_button.visible = searching and not _field.text.is_empty()
     var bar_y := height - _bar_room()
@@ -1195,8 +1258,12 @@ func _layout() -> void:
     _fit(_header, Rect2(0.0, 0.0, size.x, HEADER))
     var widths: Array[float] = [0.0, 100.0, 140.0]
     var buttons: Array[Control] = [_undo_button, _mode_button, _close_button]
+    if _combo_button.visible:
+        # カテゴリの隣に入れるので、ほかの幅を少し詰める。
+        widths = [0.0, 96.0, 92.0, 116.0]
+        buttons.insert(1, _combo_button)
     if _kind_button.visible:
-        widths.insert(1, 140.0)
+        widths.insert(1, 116.0 if _combo_button.visible else 140.0)
         buttons.insert(1, _kind_button)
     var areas := _spread(widths, bar_y)
     for i in range(buttons.size()):
@@ -1205,6 +1272,8 @@ func _layout() -> void:
     var tab_width := (inner - 4.0 * (_tabs.size() - 1)) / _tabs.size()
     for i in range(Parts.SLOTS.size()):
         _fit(_tabs[Parts.SLOTS[i]], Rect2(i * (tab_width + 4.0), 0.0, tab_width, STRIP))
+    _combo_strip.position = _strip.position
+    _combos.layout_strip(inner, STRIP)
     _grid.position = Vector2(SIDE, HEADER + 4.0)
     _grid.size = Vector2(inner, maxf(120.0, strip_y - GAP - HEADER - 4.0))
 
@@ -1281,6 +1350,8 @@ func _process(delta: float) -> void:
             card.queue_redraw()
     if searching:
         Parts.prepare(_all, 8)
+    if comboing:
+        _combos.tick(delta)
     if _message_left > 0.0:
         _message_left -= delta
         if _message_left <= 0.0:
@@ -1346,7 +1417,7 @@ func _press(index: int, point: Vector2) -> bool:
     if _finger != NO_FINGER or (visible and not opened):
         return visible
     if not opened:
-        for button: Tiles.Tile in [_find_button, _list_button]:
+        for button: Tiles.Tile in [_find_button, _combo_dock, _list_button]:
             if _dock.visible and button.get_global_rect().has_point(point):
                 _hold(index, point, "dock", button)
                 return true
@@ -1431,11 +1502,11 @@ func _release(index: int, point: Vector2, canceled: bool) -> bool:
             _stop_typing()
         elif mounted.is_empty():
             close()
-        elif searching or mounted != slot:
+        elif searching or comboing or mounted != slot:
             show_slot(mounted)
     elif tile != null and not moved and not canceled and tile.is_visible_in_tree() and (
             tile.get_global_rect().has_point(point)):
-        if tile in [_find_button, _list_button, _close_button] and Time.get_ticks_msec() < _guard_until:
+        if tile in [_find_button, _combo_dock, _list_button, _close_button] and Time.get_ticks_msec() < _guard_until:
             return true
         tile.action.call()
     return true
@@ -1477,8 +1548,9 @@ func _notification(what: int) -> void:
 
 func _tile_at(point: Vector2) -> Tiles.Tile:
     var candidates: Array[Node] = [
-        _clear_button, _search_box, _undo_button, _kind_button, _mode_button, _close_button]
+        _clear_button, _search_box, _undo_button, _kind_button, _combo_button, _mode_button, _close_button]
     candidates.append_array(_strip.get_children())
+    candidates.append_array(_combo_strip.get_children())
     if _grid.get_global_rect().has_point(point):
         candidates.append_array(_canvas.get_children())
     for node in candidates:

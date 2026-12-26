@@ -24,6 +24,13 @@ class Pen:
     static func text_width(font: Font, text: String, px: int) -> float:
         return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 
+    ## 幅に入らない名前を2行に分ける。カタカナの続く名前は、決めた所で切る。
+    static func fold(font: Font, text: String, px: int, width: float) -> PackedStringArray:
+        if text_width(font, text, px) <= width:
+            return PackedStringArray([text])
+        var cut := text.find("ブレード") if text.find("ブレード") > 0 else ceili(text.length() * 0.5)
+        return PackedStringArray([text.substr(0, cut), text.substr(cut)])
+
     static func glyph(canvas: CanvasItem, kind: String, center: Vector2, side: float, tint: Color) -> void:
         var unit := side / 24.0
         var pen := maxf(2.0, 2.6 * unit)
@@ -57,6 +64,12 @@ class Pen:
                 canvas.draw_line(center + Vector2(9.5, 9.0) * unit, center + Vector2(-5.0, 9.0) * unit, tint, pen, true)
                 canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 9.0) * unit,
                     center + Vector2(-4.0, 4.0) * unit, center + Vector2(-4.0, 14.0) * unit]), tint)
+            "combo": # 続けて振った刃の跡
+                for i in range(3):
+                    var reach := (6.0 + i * 1.6) * unit
+                    var at := center + Vector2(-7.0 + i * 6.5, 1.5 - i * 1.2) * unit
+                    canvas.draw_line(at + Vector2(-0.45, 1.0) * reach, at + Vector2(0.45, -1.0) * reach,
+                        tint.darkened(0.42 - 0.21 * i), pen * (1.0 + 0.35 * i), true)
             "wheel":
                 for i in range(12):
                     canvas.draw_arc(center, 8.0 * unit, TAU * i / 12.0, TAU * (i + 1.15) / 12.0, 4,
@@ -135,21 +148,27 @@ class KindChip extends Tile:
 
     func _draw() -> void:
         draw_plate()
-        var side := size.y - 34.0
+        var words := Pen.fold(LaboSkin.control_font(), title, 18, size.x - 8.0)
+        var side := size.y - 34.0 - 19.0 * (words.size() - 1)
         var art := Rect2(size.x * 0.5 - side + 1.0, 5.0, side, side)
         if icon != null:
             draw_texture_rect(icon, art, false)
         else:
             Pen.glyph(self, "list", art.get_center(), side * 0.8, ACCENT)
         var beside := Rect2(art.end.x + 7.0, art.position.y, size.x - art.end.x - 7.0, side)
-        if two_handed:
+        if two_handed and words.size() > 1:
+            # 名前が2行の時は絵が低いので、件数と「両手」を1行に並べる。
+            Pen.put(self, LaboSkin.control_font(), "両手", 15, CAUTION,
+                Rect2(beside.position + Vector2(14.0, 0.0), beside.size), HORIZONTAL_ALIGNMENT_LEFT)
+        elif two_handed:
             beside.size.y *= 0.5
             Pen.put(self, LaboSkin.control_font(), "両手", 15, CAUTION,
                 Rect2(beside.position + Vector2(0.0, beside.size.y), beside.size), HORIZONTAL_ALIGNMENT_LEFT)
         Pen.put(self, LaboSkin.stats_font(), str(count), 18, ACCENT if chosen else SOFT,
             beside, HORIZONTAL_ALIGNMENT_LEFT)
-        Pen.put(self, LaboSkin.control_font(), title, 18, Color.WHITE if chosen else TEXT,
-            Rect2(0.0, size.y - 27.0, size.x, 23.0))
+        for i in range(words.size()):
+            Pen.put(self, LaboSkin.control_font(), words[i], 18, Color.WHITE if chosen else TEXT,
+                Rect2(0.0, size.y - 27.0 - 19.0 * (words.size() - 1 - i), size.x, 23.0))
 
 
 ## 武器のカテゴリを選ぶ大きなボタン。絵・名前・件数。今の武器があるカテゴリには印を付ける。
@@ -171,8 +190,12 @@ class KindCard extends Tile:
         else:
             Pen.glyph(self, "list", art.get_center(), ART * 0.6, Color(ACCENT, fade))
         var beside := Rect2(art.end.x + 10.0, 0.0, size.x - art.end.x - 16.0, 0.0)
-        Pen.put(self, LaboSkin.control_font(), title, 20, Color(Color.WHITE if chosen else TEXT, fade),
-            Rect2(beside.position.x, 26.0, beside.size.x, 30.0), HORIZONTAL_ALIGNMENT_LEFT)
+        var words := Pen.fold(LaboSkin.control_font(), title, 20, beside.size.x)
+        for i in range(words.size()):
+            # 1行に入らない名前は折り返し、上へ1行ふやす。
+            Pen.put(self, LaboSkin.control_font(), words[i], 20, Color(Color.WHITE if chosen else TEXT, fade),
+                Rect2(beside.position.x, 26.0 - 23.0 * (words.size() - 1 - i) + 4.0 * (words.size() - 1), beside.size.x, 30.0),
+                HORIZONTAL_ALIGNMENT_LEFT)
         var tally := "%d件" % count
         Pen.put(self, LaboSkin.stats_font(), tally, 18, Color(ACCENT if chosen else SOFT, fade),
             Rect2(beside.position.x, 58.0, beside.size.x, 26.0), HORIZONTAL_ALIGNMENT_LEFT)
@@ -387,3 +410,81 @@ class ChangePanel extends Control:
             used += 32.0
             Pen.put(self, LaboSkin.stats_font(), row["now"], 17, SOFT,
                 Rect2(at, Vector2(width - used, ROW)), HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## コンボセットの画面で、武器種を選ぶボタン。
+class GroupTab extends Tile:
+    var lines: Array = []
+    var icon: Texture2D
+    var worn := false # いま装備している武器の種類
+
+    func _draw() -> void:
+        draw_plate()
+        var side := size.y - 46.0
+        if icon != null:
+            draw_texture_rect(icon, Rect2((size.x - side) * 0.5, 4.0, side, side), false)
+        var top := size.y - 41.0 + (38.0 - 18.0 * lines.size()) * 0.5
+        for i in range(lines.size()):
+            Pen.put(self, LaboSkin.control_font(), lines[i], 17, Color.WHITE if chosen else TEXT,
+                Rect2(0.0, top + 18.0 * i, size.x, 18.0))
+        if worn:
+            draw_rect(Rect2(6.0, 5.0, 12.0, 12.0), Color("#a4f1ee"))
+
+
+## コンボセット1つ。見本の動き、名前、段数、説明、入力ごとの技。
+class ComboCard extends Tile:
+    const ART := 136.0
+    const LEFT := ART + 26.0
+    const NOTE_PX := 18
+    const MOVE_PX := 17
+    var title := ""
+    var steps := ""
+    var note := PackedStringArray()
+    var moves: Array = [] # 1行ごとに [[入力, 技], …]
+    var film: Texture2D
+    var grid := Vector2i.ONE # [コマ数, 1行のコマ数]
+    var frame := 0:
+        set(value):
+            if frame != value:
+                frame = value
+                queue_redraw()
+
+    static func height_for(note_lines: int, move_lines: int) -> float:
+        return maxf(ART + 16.0, 52.0 + 24.0 * note_lines + 25.0 * move_lines + 12.0)
+
+    func _draw() -> void:
+        draw_style_box(LaboSkin.card_style("selected" if chosen else "normal"), Rect2(Vector2.ZERO, size))
+        var art := Rect2(8.0, (size.y - ART) * 0.5, ART, ART)
+        if film != null:
+            var cell := film.get_width() / float(grid.y)
+            draw_texture_rect_region(film, art, Rect2(Vector2(frame % grid.y, floori(float(frame) / grid.y)) * cell, Vector2.ONE * cell))
+        else:
+            draw_rect(art, Color("#1c3a47"))
+            Pen.glyph(self, "combo", art.get_center(), 60.0, Color(ACCENT, 0.5))
+        draw_rect(art, LINE, false, 1.0)
+        var font: Font = LaboSkin.title_font()
+        Pen.put(self, font, title, 26, Color.WHITE if chosen else TEXT, Rect2(LEFT, 12.0, size.x - LEFT, 34.0), HORIZONTAL_ALIGNMENT_LEFT)
+        var x := LEFT + Pen.text_width(font, title, 26) + 16.0
+        Pen.put(self, LaboSkin.stats_font(), steps, 19, ACCENT, Rect2(x, 14.0, 140.0, 32.0), HORIZONTAL_ALIGNMENT_LEFT)
+        if chosen:
+            var mark := Rect2(size.x - 78.0, 14.0, 66.0, 28.0)
+            draw_rect(mark, Color("#a4f1ee"))
+            Pen.put(self, LaboSkin.equipment_font(), "使用中", 18, Color("#0d2430"), mark)
+        var y := 50.0
+        for line in note:
+            Pen.put(self, LaboSkin.ui_font(), line, NOTE_PX, TEXT, Rect2(LEFT, y, size.x - LEFT, 24.0), HORIZONTAL_ALIGNMENT_LEFT)
+            y += 24.0
+        y += 2.0
+        for row: Array in moves:
+            x = LEFT
+            for move: Array in row:
+                var key_width := Pen.text_width(LaboSkin.control_font(), move[0], MOVE_PX - 1) + 14.0
+                draw_rect(Rect2(x, y + 1.0, key_width, 22.0), Color("#1c3a47"))
+                Pen.put(self, LaboSkin.control_font(), move[0], MOVE_PX - 1, ACCENT, Rect2(x, y + 1.0, key_width, 22.0))
+                x += key_width + 7.0
+                var said := Pen.text_width(LaboSkin.ui_font(), move[1], MOVE_PX)
+                Pen.put(self, LaboSkin.ui_font(), move[1], MOVE_PX, SOFT, Rect2(x, y, said + 4.0, 24.0), HORIZONTAL_ALIGNMENT_LEFT)
+                x += said + 18.0
+            y += 25.0
+        if held:
+            draw_rect(Rect2(Vector2.ZERO, size).grow(-3.0), Color(0.62, 0.90, 1.0, 0.18))

@@ -6661,7 +6661,8 @@ func _archive_view_face_item(id: String, slot: String) -> void:
             # Sides face along X. The long axis of this source is +Z.
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0
-        "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27":
+        "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", \
+        "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59":
             # 左右1組を、手の甲を手前にして並べる。
             (rig.get("claw_arms") as RefCounted).call("present_pair", archive_view_center.global_transform)
             return

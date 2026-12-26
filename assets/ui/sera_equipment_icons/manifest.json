@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 203,
+  "count": 218,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -3207,6 +3207,321 @@
         }
       },
       "png_sha256": "7f34697238d25b971d7836dac2f4034ac4ec1244353b9f7c5015850136c89d59"
+    },
+    "WR45": {
+      "name": "直鋼",
+      "slot": "weapon_r",
+      "rig_set": "TBA",
+      "source_model": "models/modular/TBA_Arms.glb",
+      "source_sha256": "8a38f1ace2b4ec17faa2af30196127248039aa7b1b7ce64f66674f2048e02fdb",
+      "capture": "TBA two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR45.png",
+          "size": 82,
+          "png_sha256": "cc326e3b9d1dc7b753e4e363366c8af3cfa77d2778856d175d6a2dee2939cdcd"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR45.png",
+          "size": 96,
+          "png_sha256": "886e387723b8fc079bbe4a011c3b08f26fa866fd211b3819398b5751ed87ab88"
+        }
+      },
+      "png_sha256": "572fa255139fa5550474798047a859b2c4a904f2f5ed75e71d7c0aefcd010f63"
+    },
+    "WR46": {
+      "name": "振鋼",
+      "slot": "weapon_r",
+      "rig_set": "TBB",
+      "source_model": "models/modular/TBB_Arms.glb",
+      "source_sha256": "eacacbb408928a0cbb95d47113609442750307bbf9599704e83a82708ebe6a65",
+      "capture": "TBB two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR46.png",
+          "size": 82,
+          "png_sha256": "6a9c218a67c540bcc7e82d8c99ec40c70f821963b3043bde19299bfdc5ec106d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR46.png",
+          "size": 96,
+          "png_sha256": "96322d33b097a9a203cbaf267df44f9de6bfeba760a55e25f43ac01a04e7d15b"
+        }
+      },
+      "png_sha256": "54a71856a2d00742cb0202e177c673c120cb052523061f485c38f81cf2058f6e"
+    },
+    "WR47": {
+      "name": "鉈鋼",
+      "slot": "weapon_r",
+      "rig_set": "TBC",
+      "source_model": "models/modular/TBC_Arms.glb",
+      "source_sha256": "3d04b9181e8bf02a87a55027a4125b1bc0f487f3609249e6748f00372523c2c7",
+      "capture": "TBC two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR47.png",
+          "size": 82,
+          "png_sha256": "5dfbe6acf44bbbc27b6a47339dbb17934c28217c44ffbf487af89bb0bfe585b8"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR47.png",
+          "size": 96,
+          "png_sha256": "11b4ce06b178f38b1b55e647a0d3b568d05bed48b63e55c71c04bc37b99fe719"
+        }
+      },
+      "png_sha256": "47d4851a33f2d0b21257cce1a9855ba5f4bf865b3811c85a4853f0b0f286e44a"
+    },
+    "WR48": {
+      "name": "塹鋼",
+      "slot": "weapon_r",
+      "rig_set": "TBD",
+      "source_model": "models/modular/TBD_Arms.glb",
+      "source_sha256": "71fda11a064019438c0c8ee523eb54ea0b5a942de0bac9b4cd4c93755114bbdb",
+      "capture": "TBD two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR48.png",
+          "size": 82,
+          "png_sha256": "0d9ad6e72cd18aa0e0c9d69f23be69ec8658ace0526d230f32abdb4fd4ed559d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR48.png",
+          "size": 96,
+          "png_sha256": "8c251b57a2890513b3682bd4304455fe3c7bed45a9c873e289c23f6e4377ba31"
+        }
+      },
+      "png_sha256": "d757f2e50cd7f3aaa34ab67d41e4b3189cb2951b89df863eb6d0d16d36714288"
+    },
+    "WR49": {
+      "name": "折鋼",
+      "slot": "weapon_r",
+      "rig_set": "TBE",
+      "source_model": "models/modular/TBE_Arms.glb",
+      "source_sha256": "b0cdbb7855666b66921a9d740e34108dc25875fcbde817162fc3e4f81347f106",
+      "capture": "TBE two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR49.png",
+          "size": 82,
+          "png_sha256": "f088567f810ed799a246aa08eac85fa80e84931d3e747fd558a94b4f0565590c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR49.png",
+          "size": 96,
+          "png_sha256": "5be757a72f4d1781d087efe1d0461f2c1c6011d6e74b071c490df78225731572"
+        }
+      },
+      "png_sha256": "07bae658de2bc054f5f8cd9658fb3a7c9604afb28672d269f4c9d79f5f690a43"
+    },
+    "WR50": {
+      "name": "圧鋼",
+      "slot": "weapon_r",
+      "rig_set": "NKA",
+      "source_model": "models/modular/NKA_Arms.glb",
+      "source_sha256": "7bed3b7d6f307ee04471088cc2f8bbc825b450f8bc0f1fab617c26dd77a713ed",
+      "capture": "NKA two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR50.png",
+          "size": 82,
+          "png_sha256": "de6a92cbb713ce197d14f4b6dfc74e36a57147db24dec8f644fceb28e5535b0e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR50.png",
+          "size": 96,
+          "png_sha256": "a7755563a9322e67897cc5c67c8c4abbb92d9f90f185264dc0215dd5d3c6df52"
+        }
+      },
+      "png_sha256": "1b4cfb42fc74416a31719b387dfad5313115fe507e6562eb392efd496d1d095c"
+    },
+    "WR51": {
+      "name": "鈑鋼",
+      "slot": "weapon_r",
+      "rig_set": "NKB",
+      "source_model": "models/modular/NKB_Arms.glb",
+      "source_sha256": "6babbf827984e619440c6cb018d6ab2f9aa2897e08aa2409b67c14d6f92398da",
+      "capture": "NKB two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR51.png",
+          "size": 82,
+          "png_sha256": "25cbd9a3d344912ee0e2167749400919837386fadcee4f93dd1b8890dfee1041"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR51.png",
+          "size": 96,
+          "png_sha256": "61b811c3238a6996a15af79929da8889d75410881d3d083c4b9cb496903876eb"
+        }
+      },
+      "png_sha256": "1a5e2f04bb640d689c07b85725546a20aab84bbf1d64f110ddade7b38beebd6d"
+    },
+    "WR52": {
+      "name": "破鋼",
+      "slot": "weapon_r",
+      "rig_set": "NKC",
+      "source_model": "models/modular/NKC_Arms.glb",
+      "source_sha256": "4779e3c7209ccd3a618a451acf316d050681eb29c88b3de85c18313d5c399c29",
+      "capture": "NKC two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR52.png",
+          "size": 82,
+          "png_sha256": "8787dc62c08b6c6b63522ce89f9788ce273b04dd44be7d6c02617a2fc3d004c1"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR52.png",
+          "size": 96,
+          "png_sha256": "8374ccb5698da429c3431dea0db430d2ef282a35d922d1ba051a769e5c99984a"
+        }
+      },
+      "png_sha256": "c4a727995299e69ad701d9c4f3a2657c2c4c0cd02405eb46169b518f367e2e80"
+    },
+    "WR53": {
+      "name": "電鋼",
+      "slot": "weapon_r",
+      "rig_set": "NKD",
+      "source_model": "models/modular/NKD_Arms.glb",
+      "source_sha256": "4b4e27ebb9510c1882f8b9c87af4d9127bd1f22ac153a2d02c060fc88c2b4307",
+      "capture": "NKD two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR53.png",
+          "size": 82,
+          "png_sha256": "70d7588254d1369cd5e9ae5311087cd7f31f93dbd10b28deb9507e23522ad83e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR53.png",
+          "size": 96,
+          "png_sha256": "7777c806d36d0a34751a74e8806c1966338c88b4f70d67d7b6f87facd02e6255"
+        }
+      },
+      "png_sha256": "e96b3f24262d2087f0fcd39e3e767b452f2c0d92fe04ddbeb26e84797e1d167f"
+    },
+    "WR54": {
+      "name": "枠鋼",
+      "slot": "weapon_r",
+      "rig_set": "NKE",
+      "source_model": "models/modular/NKE_Arms.glb",
+      "source_sha256": "30752445afb50a728f75300485e26dbf8818f2196cdf6275f73328d1585c738c",
+      "capture": "NKE two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR54.png",
+          "size": 82,
+          "png_sha256": "9c5e79dab79280ebfdbed5ee599dc6f19b880d3fc33d8f62854ee51abaecc6ec"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR54.png",
+          "size": 96,
+          "png_sha256": "d4ffa18540c0feddd1324e86ba42130c8a92c99b8d864ed8e63da44e1a6728a0"
+        }
+      },
+      "png_sha256": "ce9d60391db00c6d94a5bf8f6163a08f135477d96b0f753fde55d68aa0412647"
+    },
+    "WR55": {
+      "name": "衝鋼",
+      "slot": "weapon_r",
+      "rig_set": "PLA",
+      "source_model": "models/modular/PLA_Arms.glb",
+      "source_sha256": "7188546d9a3afbcfb526888e442bfec2628945aabd4a457a5c452c9c9f780a74",
+      "capture": "PLA two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR55.png",
+          "size": 82,
+          "png_sha256": "c3da5213239a70ef78773e6ecdb54d895e8ae648e4af4f381402beb602000468"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR55.png",
+          "size": 96,
+          "png_sha256": "83ad42bbd89c676680e6657a1544efffd86091e255fb5bd88d8f1b6529211f15"
+        }
+      },
+      "png_sha256": "00f2efc7f19debf755d693c32b99c50a3f9a4b310297d671d940fde09c7e07fc"
+    },
+    "WR56": {
+      "name": "薙鋼",
+      "slot": "weapon_r",
+      "rig_set": "PLB",
+      "source_model": "models/modular/PLB_Arms.glb",
+      "source_sha256": "7ef79edde12b46a9ee2165796a15ea9f97ae0e4c4f7c7820f75379b0ffa50c25",
+      "capture": "PLB two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR56.png",
+          "size": 82,
+          "png_sha256": "b5c35fe7d855bb787339897cce8272d625c1a6ddb5596cfeab3d720f65d3b2a8"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR56.png",
+          "size": 96,
+          "png_sha256": "ace3d3c970a77c3cc2c00e26959ee36b7dfdf8d0d61ea069d495cf10966a12ce"
+        }
+      },
+      "png_sha256": "cfbcb264f985e000fde410d86c184f20817ddd552d9d191e22191635bca45652"
+    },
+    "WR57": {
+      "name": "杖鋼",
+      "slot": "weapon_r",
+      "rig_set": "PLC",
+      "source_model": "models/modular/PLC_Arms.glb",
+      "source_sha256": "b341ac054b39f86fe5e2813cc9a37b4ff88adf862c69f428be47df1bc7a83756",
+      "capture": "PLC two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR57.png",
+          "size": 82,
+          "png_sha256": "875f038f30f2e4b36004283444bf51d47c6abf7540fe16dfb1e5a5c8a1d86d14"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR57.png",
+          "size": 96,
+          "png_sha256": "a21d20972c0ef21413846659f760503ee6624888cc212485ee112960b3b9a600"
+        }
+      },
+      "png_sha256": "a192078b4f567dbacd118d808f02be3bf2be229afa52d6e0e7e87c4a0c74ab18"
+    },
+    "WR58": {
+      "name": "突鋼",
+      "slot": "weapon_r",
+      "rig_set": "PLD",
+      "source_model": "models/modular/PLD_Arms.glb",
+      "source_sha256": "2243e7a5963143f0738240cc74aa71aa3ed11dfb8b5db1d38037f885041cadb5",
+      "capture": "PLD two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR58.png",
+          "size": 82,
+          "png_sha256": "91e01ed693a02bc48543d511d244e48be65c22115246a634983df721642d41f3"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR58.png",
+          "size": 96,
+          "png_sha256": "da255c4135e9ef3f6fd2b0d4c87f9043246e9142135656751d21ee2a23fa66dd"
+        }
+      },
+      "png_sha256": "7794c2e598bcf45d1cb4be8de5f7685a09e39a8b48964f2b50141869a0515692"
+    },
+    "WR59": {
+      "name": "連鋼",
+      "slot": "weapon_r",
+      "rig_set": "PLE",
+      "source_model": "models/modular/PLE_Arms.glb",
+      "source_sha256": "d56af1e91b764c0144ae80d8b6800045fe92e6db5ac96f6e6e56552dee7aa637",
+      "capture": "PLE two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR59.png",
+          "size": 82,
+          "png_sha256": "5ddd88d86773d3598308c3c9cf912072288fa49892dd4b30e94f8ada1496e4c4"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR59.png",
+          "size": 96,
+          "png_sha256": "ec3411ff3b7e401c3b2d826cc8bc083b6c3f284af3c92d514ebacc166a7fda0d"
+        }
+      },
+      "png_sha256": "c0c96b8ec5973f597cae36e35bda29e780cba68813e62213ecee1f0c7ae5e851"
     },
     "H21": {
       "name": "白刃機 頭部",

@@ -14,17 +14,24 @@ const ClawArms = preload("res://scripts/sera_claw.gd")
 const Hammer = preload("res://scripts/sera_hammer.gd")
 # 大剣とクローとハンマーは同じ全身姿勢の経路を使う。装備中のものを heavy_sword が指す。
 var greatsword := HeavySword.new()
-var claw_arms := ClawArms.new()
+const TwinArms = preload("res://scripts/sera_arms.gd")
+var claws := ClawArms.new()
+var twin_arms := TwinArms.new()
+# クローと両手の武器3種。装備中のほうを指す
+var claw_arms: ClawArms = claws
 var hammer := Hammer.new()
 var heavy_sword: HeavySword = greatsword
-const HEAVY_CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03", "Hammer_01", "Hammer_02", "Hammer_03"]
-const HEAVY_RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03", "Hammer_Return_01", "Hammer_Return_02", "Hammer_Return_03"]
+static var HEAVY_CLIPS: Array = ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03", "Hammer_01", "Hammer_02", "Hammer_03"] + TwinArms.strike_clips()
+static var HEAVY_RETURNS: Array = ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03", "Hammer_Return_01", "Hammer_Return_02", "Hammer_Return_03"] + TwinArms.return_clips()
 var _wr05_blade_hull := PackedVector3Array()
 var _wr05_hull_mesh: Mesh
 
 func install_heavy_sword(register: Callable) -> void:
     greatsword.install(bones, register)
-    claw_arms.install(bones, register)
+    claws.install(bones, register)
+    twin_arms.greatsword = greatsword
+    twin_arms.claws = claws
+    twin_arms.install(bones, register)
     hammer.install(bones, register)
 
 func present_heavy_exhibit() -> void:
@@ -36,10 +43,28 @@ func present_heavy_exhibit() -> void:
 func _heavy_equipped() -> bool:
     var weapon := get_equipment_selection("weapon_r")
     var claw := ClawArms.is_claw(weapon)
+    claw_arms = twin_arms if not HandRules.combo_for(weapon).is_empty() else claws
     heavy_sword = claw_arms if claw else (hammer if Hammer.is_hammer(weapon) else greatsword)
     if claw:
         claw_arms.wear(weapon)
     return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword)
+
+# コンボセットの武器を構えている間だけ、肩の位置が決まった後で両手を柄へ合わせ直す
+func settle_arms_grasp() -> void:
+    if not _claw_equipped() or claw_arms != twin_arms or not animations.has(current_clip) \
+            or (claw_arms.worn == "K" and has_meta("sera_nexus_static_pose_only")):
+        return
+    var clip: Dictionary = animations[current_clip]
+    if not (clip.has("heavy_stage") or clip.has("heavy_return") or current_clip in RUN_CLIPS or current_clip in BOOST_CLIPS
+            or current_clip in [WAIT_CLIP, MELEE_APPROACH_CLIP, GUARD_CLIP, GUARD_REACTION_CLIP, "NEXUS_pose", "NEXUSpose"]):
+        return
+    var mix := 1.0 if blend_duration <= 0.000001 else clampf(blending_for / blend_duration, 0.0, 1.0)
+    for _i in 2:
+        twin_arms.fit_grasp(mix)
+
+func settle_katana_grasp() -> void:
+    if get_equipment_selection("weapon_r") == "K":
+        settle_arms_grasp()
 
 func _claw_equipped() -> bool:
     return _heavy_equipped() and heavy_sword == claw_arms
@@ -742,7 +767,8 @@ func _ready() -> void:
     COMBO_RECOVERY.install(self)
     greatsword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
     greatsword.install_clips(animations)
-    claw_arms.install_clips(animations)
+    claws.install_clips(animations)
+    twin_arms.install_clips(animations)
     hammer.install_clips(animations)
     _merge_authored_katana_second_clip()
     _build_katana_second_strike()
@@ -2059,9 +2085,12 @@ func _present_strike_aim(delta: float) -> void:
     var weapon := get_equipment_selection("weapon_r")
     var striking := combat_playback and not damage_playback and not guard_playback
     equipment_handler.strike_aim.raised = Vector3.UP * equipment_handler.split_joints.hip_rise()
+    if striking and _claw_equipped() and claw_arms == twin_arms:
+        twin_arms.note_shoulder((twin_arms.joints.UpperArm_R as Node3D).global_position.y + equipment_handler.split_joints.hip_rise() - twin_arms.ground, delta)
     equipment_handler.strike_aim.present(current_clip, clip_time, striking, weapon, get_equipment_selection("arms"),
         str(claw_arms.striking) if _claw_equipped() else "R",
-        get_blade_world_segment() if striking else PackedVector3Array(), get_parent_node_3d(), delta)
+        get_blade_world_segment() if striking else PackedVector3Array(), get_parent_node_3d(), delta,
+        twin_arms.beyond if _claw_equipped() and claw_arms == twin_arms else 0.0)
     if equipment_handler.strike_aim.applied() and get_equipment_selection("arms") == "C":
         var adapter: RefCounted = equipment_handler.get("preview_arm_adapter")
         if adapter != null:
@@ -2073,6 +2102,8 @@ func _present_strike_aim(delta: float) -> void:
 func set_strike_target(box: AABB, live: bool) -> void:
     if equipment_handler != null:
         equipment_handler.strike_aim.set_box(box, live)
+    twin_arms.goal = box if live else AABB()
+    twin_arms.ground = (get_parent_node_3d() as Node3D).global_position.y
 
 
 func _switch_clip(wanted: String, fade_seconds: float) -> void:
@@ -4313,7 +4344,13 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
             if heavy_sword != greatsword:
                 _wr05_bridge_clip = ""
                 _wr05_first_direct_link = false
-                _switch_clip(clip_name, 0.04 if current_clip in HEAVY_CLIPS else 0.07)
+                var join_time := 0.04 if current_clip in HEAVY_CLIPS else 0.07
+                if claw_arms == twin_arms and current_clip.begins_with(TwinArms.STRIKE_HEAD):
+                    # 前の動きからそのままつながる時は短く、別の姿勢から入る時や遅れて入力した時は長くまぜる
+                    var late := clip_time - float(twin_arms.clip_info(current_clip).cancel) / TwinArms.FPS
+                    var joined: bool = current_clip.trim_prefix(TwinArms.STRIKE_HEAD) in twin_arms.clip_info(clip_name).from
+                    join_time = clampf(late, 0.04, 0.12) if joined else 0.10
+                _switch_clip(clip_name, join_time)
             else:
                 var join := current_clip == WAIT_CLIP or current_clip in HeavySword.RETURNS or current_clip in RUN_CLIPS
                 if clip_time <= 0.000001 and (
@@ -4737,6 +4774,8 @@ func _process(delta: float) -> void:
         if current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP,
                 KATANA_CLIP, KATANA_SECOND_CLIP, BASH_CLIP] or current_clip in VespaPunch.CLIPS or current_clip in HEAVY_CLIPS:
             playback_rate *= equipment_melee_attack_speed_scale
+            if claw_arms == twin_arms and current_clip.begins_with(TwinArms.STRIKE_HEAD):
+                playback_rate *= twin_arms.rate
         if current_clip == side_kick_clip_name:
             playback_rate = side_kick_playback_scale
         clip_time += delta * playback_rate

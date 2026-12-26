@@ -178,6 +178,9 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     var result := {}
     if muted or entries.is_empty() or equipment == null:
         return result
+    # コンボセットの武器は、専用の姿勢をそのまま使う
+    if slot == "arms" and not HandRules.combo_for(String(equipment.call("current_for", "weapon_r"))).is_empty():
+        return result
     var claws := slot == "arms" and bool(equipment.call("claw_equipped"))
     # 槍は槍と盾の両腕を専用の構えと突きで決める。剣を振る腕に付けた値を足すと、両肩が上がる。
     var lance := slot == "arms" and motion not in ["guard", "Bash"] \

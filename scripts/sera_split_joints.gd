@@ -638,11 +638,12 @@ func apply() -> void:
         var set_id := String(equipment.call("current_for", limb["slot"]))
         if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
             continue
-        var keep_end := kind == "knee" or on_film or HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r")))
+        var keep_end := kind == "knee" or on_film or HandRules.holds_shaft(String(equipment.call("current_for", "weapon_r")))
         for side in ["L", "R"]:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:
                 _bend(link, limb, side, PROFILES[set_id][kind], keep_end)
+    rig.call("settle_katana_grasp")
     var legs := String(equipment.call("current_for", "legs"))
     if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
         _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])

@@ -549,9 +549,11 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         if arms == NeonArmor.SET:
             var right := current_for("weapon_r")
             NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
-                right != "K" or is_katana_drawn()), 0.0)
+                right != "K" or is_katana_drawn()), 1.0 if (HandRules.ARMS.has(right) or not HandRules.combo_for(right).is_empty()) and not empty_hands else 0.0)
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
+    if not empty_hands:
+        rig.call("settle_arms_grasp")
     # Within a gameplay frame this waits for the remaining pose writers.
     split_joints.apply()
     krg_pack.present()
@@ -1521,7 +1523,7 @@ func claw_equipped() -> bool:
 
 # クローは手の代わりに付く。手首から先の形だけを隠す。
 func _hide_hands_for_claw() -> void:
-    if not claw_equipped() or not HandRules.built_in_weapon(selected).is_empty():
+    if not HandRules.replaces_hands(current_for("weapon_r")) or not HandRules.built_in_weapon(selected).is_empty():
         return
     for piece: MeshInstance3D in available.get(current_for("arms"), {}).get("arms", []):
         var node: Node = piece.get_parent()
@@ -1571,6 +1573,7 @@ func _apply_part_visibility() -> void:
             ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
     _hide_hands_for_claw()
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
+    rig.twin_arms.show_katana(available.get("K", {}).get("weapon_r", []), _katana_by_combo())
 
 
 # v321: keep the THREE physical scabbard meshes visible throughout both
@@ -1594,9 +1597,15 @@ func _katana_drawn_at(clip_name: String, t: float) -> bool:
         clip_name == "Melee_katana2"
         or (clip_name == "Melee_katana" and t >= 3.0 / 24.0 - 0.00001))
 
+# コンボセットを入れた刀。NEXUSと一覧の展示では、いつも鞘に納めた形で見せる
+func _katana_by_combo() -> bool:
+    return current_for("weapon_r") == "K" and not HandRules.combo_for("K").is_empty() and not rig.has_meta("sera_nexus_static_pose_only")
+
 func is_katana_drawn() -> bool:
     # Use the same visibility state the animation sampler just applied.
     # This also handles looping/clamped clip time without another sampler.
+    if _katana_by_combo():
+        return rig.twin_arms.katana_drawn()
     for piece in katana_drawn_meshes:
         if is_instance_valid(piece) and piece.visible:
             return true
@@ -1604,14 +1613,16 @@ func is_katana_drawn() -> bool:
 
 func update_katana_visibility(clip_name: String, t: float) -> void:
     var equipped: bool = current_for("weapon_r") == "K"
-    var drawn: bool = _katana_drawn_at(clip_name,t)
+    # コンボセットを入れた刀は、鞘と納めた刀だけをここで見せ、抜いた刀は sera_arms.gd が右手に持たせる
+    var by_combo := _katana_by_combo()
+    var drawn: bool = rig.twin_arms.katana_drawn() if by_combo else _katana_drawn_at(clip_name,t)
     var changed: bool = false
     for piece in katana_saya_meshes:
         var is_stowed_blade: bool = katana_sheathed_blade_meshes.has(piece)
         changed = _set_katana_mesh_display(
             piece, equipped and (not is_stowed_blade or not drawn)) or changed
     for piece in katana_drawn_meshes:
-        changed = _set_katana_mesh_display(piece, equipped and drawn) or changed
+        changed = _set_katana_mesh_display(piece, equipped and drawn and not by_combo) or changed
     if changed:
         _sync_afterimage_visibility()
 

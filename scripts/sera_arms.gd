@@ -1,0 +1,597 @@
+extends "res://scripts/sera_claw.gd"
+## 両手の武器のコンボセット10種（ツインブレード・ナックル・ポール・両手剣・刀）。
+## クローと同じ全身姿勢の経路を使い、動きの表と段のつながりは assets/arms/poses.gd から読む。
+## 両手剣(GS・AXH)・刀(K)・クロー(CLA〜CLJ)は、コンボスロットに入れた時だけここを通る。
+const Bank = preload("res://assets/arms/poses.gd")
+const ARMS := HandRules.ARMS
+const STRIKE_HEAD := "Claw_0_"
+const RETURN_HEAD := "Claw_Return_"
+const MODEL := "res://models/modular/%s_Arms.glb"
+const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
+const KATANA_MODEL := "res://models/modular/WR03_K.glb"
+# 腕ごとの握りの位置(右手から見た位置)。左は左右を返す。WHTとARIAは、柄が曲げた指の内側に当たる所。ほかは大剣と同じ値
+const GRIPS := {
+    "WHT": Vector3(0.168, -0.058, 0.0), "ARIA": Vector3(0.170, -0.058, 0.0),
+    "S04": Vector3(0.139, -0.002, -0.009), "NEON": Vector3(0.108, -0.045, 0.0), "S01": Vector3(0.112, -0.068, 0.0),
+    "S13": Vector3(0.1355, -0.0453, -0.030), "FIN": Vector3(0.088, -0.047, 0.0), "R07": Vector3(0.1481, -0.0583, 0.013),
+    "ORG": Vector3(0.112, -0.040, 0.0), "PAK": Vector3(0.121, -0.054, 0.0), "AST": Vector3(0.08085, -0.049, 0.0),
+    "SUI": Vector3(0.098, -0.037, 0.0), "IVR": Vector3(0.098, -0.037, 0.0), "RBA": Vector3(0.098, -0.037, 0.0),
+    "RBC": Vector3(0.098, -0.037, 0.0), "RBG": Vector3(0.098, -0.037, 0.0), "RBH": Vector3(0.098, -0.037, 0.0), "MAR": Vector3(0.098, -0.037, 0.0),
+    "KRG": Vector3(0.0392, -0.0494, 0.0), "TIN": Vector3(0.0870679, -0.0559722, 0.0), "C": Vector3(0.125, -0.041, -0.015),
+    "A": Vector3(0.12969, 0.0, -0.065), "B": Vector3(0.12969, 0.0, -0.065)}
+# 前腕の太さに合わせたナックルの大きさと、腕に沿った差し込み(m)
+const CUFFS := {
+    "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
+    "NEON": Vector2(0.90, 0.0), "KRG": Vector2(0.90, 0.0), "AST": Vector2(0.90, 0.0), "TIN": Vector2(0.94, 0.0),
+    "RBA": Vector2(0.90, 0.0), "RBC": Vector2(0.90, 0.0), "RBH": Vector2(0.90, 0.0), "RBG": Vector2(1.06, 0.0), "SUI": Vector2(1.06, 0.0),
+    "BEN": Vector2(0.92, 0.0), "BAN": Vector2(0.92, 0.0), "MAR": Vector2(0.96, 0.0), "MAK": Vector2(1.06, 0.0), "HKG": Vector2(1.04, 0.0)}
+# ツインブレードを載せる、前腕の甲の高さ(m)
+const SEAT := {
+    "WHT": 0.129, "R07": 0.192, "S04": 0.103, "S13": 0.179, "NEON": 0.046, "KRG": 0.084, "AST": 0.113, "TIN": 0.066,
+    "FIN": 0.139, "ORG": 0.131, "PAK": 0.141, "S01": 0.111, "C": 0.100, "ARIA": 0.115,
+    "SUI": 0.206, "IVR": 0.172, "RBA": 0.050, "RBC": 0.095, "RBG": 0.187, "RBH": 0.042, "MAR": 0.125,
+    "GAI": 0.142, "KAM": 0.127, "BEN": 0.088, "BAN": 0.066, "MAK": 0.183, "HKG": 0.168}
+const SEAT_LEFT := {"GAI": 0.118, "KAM": 0.117} # 左の前腕だけ形が違う機体
+const SEAT_DEFAULT := 0.120
+const RAIL := 0.049 # 台座の底から刃の中心まで
+const ALONG := 0.17 # ひじから台座の中心まで
+# ナックルの、手首から拳の中心までの距離(m)
+const FIST := 0.085
+# 軌跡に使う、刃の[根元, 先端]。ポールは両端
+const EDGE := {
+    "TBA": [-0.14, -0.76], "TBB": [-0.14, -0.78], "TBC": [-0.14, -0.75], "TBD": [-0.14, -0.68], "TBE": [-0.10, -0.66],
+    "PLA": [-0.80, -1.17, 1.00, 1.12], "PLB": [-0.74, -1.18, 1.00, 1.16], "PLC": [-0.78, -1.08, 0.78, 1.08],
+    "PLD": [-0.86, -1.14, 0.94, 1.14], "PLE": [-0.74, -1.12, 0.74, 1.12],
+    "GS": [-0.80, -1.88], "AXH": [-0.90, -1.74], "GSA": [-0.80, -1.86], "GSB": [-0.80, -1.82], "GSC": [-0.80, -1.86], "K": [-0.70, -1.52]}
+const HELD := ["POLE", "GREAT", "KATANA"] # 柄を握る武器種
+# 両手剣と刀の部品の軸を、刃先 -Z・刃 +X・右手の握りが原点の向きへ直す
+const GREAT_SEAT := Transform3D(Basis(Vector3(0, -1, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)), Vector3(0, 0, -0.04))
+const KATANA_SEAT := Transform3D(Basis.IDENTITY, Vector3(-0.117, -0.013, 0.06))
+# 鞘は、もとの刀と同じく左の前腕（ひじ側）に付いている。左前腕から見た、納めた刀の柄を握る所と、鞘の両端
+const SAYA_GRIP := Vector3(-0.934, 0.013, 0.476)
+const SAYA_MOUTH := Vector3(-0.78, 0.0, 0.43)
+const SAYA_TAIL := Vector3(0.76, 0.0, 0.43)
+const SAYA_PIVOT := Vector3(-0.1755, 0.0, 0.299) # 前腕へ付く支点。鞘はここで向きを変える
+static var rows := PackedByteArray()
+static var names: Array = []
+var greatsword: RefCounted
+var claws: RefCounted # 既存のクロー。形・大きさ・爪の開閉は、そちらの決まりをそのまま使う
+## 連打の速さで変わる再生速度（旋武だけ）
+var rate := 1.0
+# 背の高い相手には、攻撃の間だけ体ごと浮き上がり、ふだんの打点(床から REACH_HEIGHT)を狙いの中ほどへ近づける
+const REACH_HEIGHT := 1.6
+const LIFT_MAX := 0.7
+const LIFT_STEP := 0.045 # 1コマで変わる上限(m)
+# 両手剣・刀・旋武は、技ごとに刃が通る高さ(strike)が分かっているので、狙いの真ん中へ正確に合わせる
+const STRIKE_LIFT_MAX := 1.3
+const STRIKE_LIFT_STEP := 0.06
+var ground := 0.0 # 機体の足元の高さ
+var goal := AABB() # 狙っている箱。標的がなければ大きさ0
+var lift := 0.0
+# 体格の違う機体では、肩の高さが標準機とずれる。その分だけ、当てる高さの見積もりを直す
+const SPINE := ["Waist", "Torso", "Chest"]
+const STANDARD := [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.132962, 0.006332), Vector3(0.26434, 0.150373, 0.075978)]
+const STANDARD_WAIST := 1.0175 # 標準機の腰の付け根（床から, m）
+var frame_offset := 0.0
+var beyond := 0.0 # 体の上げ下げだけでは届かない、残りの高さ(m)。胸ごと傾けて補う（sera_strike_aim.gd）
+var _lift_tick := -1
+var _katana_drawn: Array[MeshInstance3D] = []
+var _case: Node3D # もとの刀の鞘の支点
+var _case_rest := Quaternion.IDENTITY
+var _live := {}
+
+static func clip_names() -> Array:
+    if names.is_empty():
+        names = Bank.CLIPS.keys()
+    return names
+
+static func strike_clips() -> Array:
+    return clip_names().map(func(n: String) -> String: return STRIKE_HEAD + n)
+
+static func return_clips() -> Array:
+    return clip_names().map(func(n: String) -> String: return RETURN_HEAD + n)
+
+func style() -> String:
+    var group := HandRules.weapon_class(worn)
+    return group if not group.is_empty() else "TWIN"
+
+func combo_name() -> String:
+    var chosen := HandRules.combo_for(worn)
+    return chosen if not chosen.is_empty() else "RUSH"
+
+func combo() -> Dictionary:
+    return Bank.COMBOS[combo_name()]
+
+func clip_info(label: String) -> Dictionary:
+    return Bank.CLIPS.get(label.trim_prefix(STRIKE_HEAD), {})
+
+func move_of(label: String) -> Dictionary:
+    return Bank.MOVES.get(label.trim_prefix(STRIKE_HEAD), {})
+
+# ---- コンボの問い合わせ（main.gd）
+## 段の数。終わりのないコンボは大きな数を返す
+func stage_total() -> int:
+    var count := int(combo().count)
+    return count if count > 0 else 100000
+
+func first_clip() -> String:
+    return STRIKE_HEAD + str((combo().stages as Array)[0])
+
+## 今の動きと段から、入力 way で続く動き。[クリップ, 段]。続かなければ空。"@again" は接近からやり直す
+func route(label: String, stage: int, way: String, far := false) -> Array:
+    var table: Dictionary = clip_info(label).get("next", {})
+    if far and table.has(way + "_far"):
+        way += "_far"
+    if not table.has(way):
+        return []
+    var found: Array = table[way]
+    var next := maxi(0, stage + int(found[1]))
+    var clip := str(found[0])
+    if clip == "@again":
+        return [clip, 0]
+    if next >= stage_total():
+        return []
+    if clip == "@next":
+        clip = str((combo().stages as Array)[next])
+    return [STRIKE_HEAD + clip, next]
+
+## 今の動きから、フリックで続けられるか
+func takes_flick(label: String, stage: int) -> bool:
+    return ["F", "R", "B", "L"].any(func(way: String) -> bool: return not route(label, stage, way).is_empty())
+
+func has_flicks() -> bool:
+    return (combo().stages as Array).any(func(n: String) -> bool:
+        var table: Dictionary = Bank.CLIPS[n].next
+        return table.has("F") or table.has("R") or table.has("L") or table.has("B"))
+
+## 1秒あたりの連打数から再生速度
+func tap_rate(per_second: float) -> float:
+    var taps: Array = combo().get("taps", [])
+    return 1.0 if taps.is_empty() else clampf(remap(per_second, float(taps[2]), float(taps[3]), float(taps[0]), float(taps[1])), float(taps[0]), float(taps[1]))
+
+func install(bones: Dictionary, register: Callable) -> void:
+    if rows.is_empty():
+        rows = Marshalls.base64_to_raw(Bank.FRAMES).decompress(Bank.BYTES, FileAccess.COMPRESSION_GZIP)
+    if rows.size() != Bank.COUNT * Bank.STRIDE:
+        push_warning("Arms pose table unavailable")
+        return
+    for uid in bones:
+        var bone: Node3D = bones[uid]
+        var label := String(bone.name)
+        var col := Bank.JOINTS.find(label.trim_prefix("Bird_"))
+        if col < 0 or (joints.has(label) and not label.begins_with("Bird_")):
+            continue
+        columns[uid] = col * 8
+        if label.begins_with("Bird_"):
+            continue
+        joints[label] = bone
+        if label in LEG_JOINTS:
+            _legs[col * 8] = true
+        if label in ARM_NAMES:
+            arm_columns[uid] = col * 8
+    if not joints.has("Hand_R") or not joints.has("Hand_L"):
+        return
+    for set_id: String in ARMS:
+        var source := _scene(MODEL % set_id)
+        if source == null:
+            push_warning("Missing arms: " + set_id)
+            continue
+        var fore: bool = ARMS[set_id] == "TWIN" # 前腕から刃が伸びる
+        for raw in source.find_children("*", "MeshInstance3D", true, false):
+            var piece := raw as MeshInstance3D
+            var side := "L" if String(piece.name).ends_with("_L") else "R"
+            if fore:
+                side = "R" if side == "L" else "L" # 甲へ伏せて載せるので、左右の部品が入れ替わる
+            var holder := _holder("%s_Hold_%s" % [set_id, side], joints[("Forearm_" if fore else "Hand_") + side])
+            _claim(piece, holder)
+            piece.transform = Transform3D.IDENTITY
+            piece.set_meta("sera_equipment_set", set_id)
+            piece.set_meta("sera_equipment_slot", "weapon_r")
+            piece.set_meta("sera_paint_region_id", String(piece.name))
+            register.call(set_id, "weapon_r", piece)
+            _roots[set_id + side] = holder
+        source.queue_free()
+    _install_katana()
+    if greatsword != null:
+        for set_id: String in greatsword.blades:
+            _roots[set_id + "R"] = greatsword.blades[set_id]
+    sample(0.0)
+
+func _scene(path: String) -> Node3D:
+    if ResourceLoader.exists(path, "PackedScene"):
+        var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
+        if scene != null:
+            return scene.instantiate() as Node3D
+    return null
+
+func _holder(label: String, joint: Node3D) -> Node3D:
+    var holder := Node3D.new()
+    holder.name = label
+    joint.add_child(holder)
+    return holder
+
+func _claim(piece: MeshInstance3D, holder: Node3D) -> void:
+    if piece.get_parent() != null:
+        piece.get_parent().remove_child(piece)
+    piece.owner = null
+    piece.visible = false
+    piece.set_meta("sera_preserve_imported_mesh", true)
+    piece.set_meta("sera_graphics_outline_category", "part")
+    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    holder.add_child(piece)
+
+# コンボセットを入れた刀の、右手に持つ刀。鞘と納めた刀は、もとの刀の部品（左前腕）をそのまま使う
+func _install_katana() -> void:
+    var source := _scene(KATANA_MODEL)
+    if source == null:
+        return
+    var hand := _holder("K_Hold_R", joints["Hand_R"])
+    for part: String in ["Blade", "Hilt"]:
+        var found := source.find_child(part, true, false) as MeshInstance3D
+        if found == null:
+            continue
+        var piece := MeshInstance3D.new()
+        piece.name = "K_%s_Hand" % part
+        piece.mesh = found.mesh
+        _claim(piece, hand)
+        piece.transform = KATANA_SEAT
+        piece.set_meta("sera_paint_region_id", "WR03." + part)
+        _katana_drawn.append(piece)
+    source.queue_free()
+    _roots["KR"] = hand
+    _case = (joints["Forearm_L"] as Node3D).find_child("Katana_l2", true, false) as Node3D
+    if _case != null:
+        _case_rest = _case.quaternion
+
+func _katana_active() -> bool:
+    return worn == "K" and _live.get("K", false)
+
+# 鞘の向き（支点まわり）
+func _case_turn() -> Quaternion:
+    return _quat(a + 176).slerp(_quat(b + 176), weight)
+
+func _case_point(at: Vector3) -> Vector3:
+    return SAYA_PIVOT + _case_turn() * (at - SAYA_PIVOT)
+
+func katana_drawn() -> bool:
+    return not rows.is_empty() and _scalar(168) > 0.5
+
+## 刀の表示。もとの刀に塗った色もそろえる
+func show_katana(native: Array = [], held := false) -> void:
+    if not native.is_empty():
+        _live["K"] = held
+        for piece in _katana_drawn:
+            for raw in native:
+                var first := raw as MeshInstance3D
+                if first != null and first.get_meta("sera_paint_region_id", "") == piece.get_meta("sera_paint_region_id") and first.mesh != null and first.mesh.get_surface_count() == piece.mesh.get_surface_count():
+                    for i in piece.mesh.get_surface_count():
+                        piece.set_surface_override_material(i, first.get_active_material(i))
+                    break
+    for piece in _katana_drawn:
+        piece.visible = _live.get("K", false) and katana_drawn()
+    if is_instance_valid(_case):
+        _case.quaternion = _case_turn() if _live.get("K", false) else _case_rest
+
+func wear(set_id: String) -> void:
+    if worn == set_id:
+        return
+    worn = set_id
+    rate = 1.0
+    frame_offset = 0.0
+    sword = null
+    if style() == "CLAW":
+        claws.wear("")
+        claws.wear(set_id)
+        sword = claws.sword
+        return
+    var holder: Node3D = _roots.get(set_id + "R")
+    if holder is MeshInstance3D:
+        sword = holder
+    elif holder != null:
+        sword = holder.get_child(0) as MeshInstance3D
+
+func install_clips(clips: Dictionary) -> void:
+    var all := clip_names()
+    for i in all.size():
+        var info: Dictionary = Bank.CLIPS[all[i]]
+        var seconds := float(info.length) / FPS
+        clips[STRIKE_HEAD + all[i]] = {"length": seconds, "last_key_time": seconds, "looped": false, "tracks": {}, "heavy_stage": i}
+        seconds = float(info.total - info.length) / FPS
+        clips[RETURN_HEAD + all[i]] = {"length": seconds, "last_key_time": seconds, "looped": false, "tracks": {}, "heavy_return": i}
+
+func _seek(row: float) -> void:
+    row = clampf(row, 0.0, float(Bank.COUNT - 1))
+    a = floori(row) * Bank.STRIDE
+    b = mini(ceili(row), Bank.COUNT - 1) * Bank.STRIDE
+    weight = row - floorf(row)
+    landing_mix = -1.0
+    return_progress = -1.0
+
+func _stance() -> Dictionary:
+    return Bank.STANCES[combo_name()]
+
+func sample(f: float) -> void:
+    frame = f
+    lift = 0.0
+    _seek(float(_stance().idle))
+
+func sample_idle() -> void:
+    lift = 0.0
+    frame = 0.0
+    var at := fposmod(rest * Bank.IDLE_FPS, float(Bank.IDLE_LENGTH))
+    var first := int(_stance().idle)
+    _seek(float(first) + at)
+    if at > Bank.IDLE_LENGTH - 1:
+        b = first * Bank.STRIDE
+
+func sample_still(label: String) -> void:
+    lift = 0.0
+    frame = 0.0
+    rest = 0.0
+    _seek(float(_stance().get(label, _stance().idle)))
+
+func sample_stage(stage: int, seconds: float) -> void:
+    rest = 0.0
+    var info: Dictionary = Bank.CLIPS[clip_names()[stage]]
+    var f := clampf(seconds * FPS, 0.0, float(info.length))
+    _seek(float(info.start) + f)
+    frame = 1.0 + f
+    # 接近から入る動きは浮き上がりながら始め、つながる動きは高さを保つ。次へつながない時は、戻りの前に下りる
+    var up := 1.0 if not (info.from as Array).is_empty() else smoothstep(2.0, 16.0, f)
+    var share := up * (1.0 - smoothstep(float(info.cancel) + 1.0, float(info.length) - 1.0, f))
+    if info.has("strike"):
+        var height := float((info.strike as Array)[-1])
+        for i in (info.hits as Array).size():
+            if f <= float(info.hits[i]) + 3.0:
+                height = float(info.strike[i])
+                break
+        # 低い相手には、当てるまでの間だけ、足が床に着かない所まで体を下げる
+        var sink := maxf(0.0, super.clearance() - 0.08) if f <= float((info.hits as Array)[-1] if not (info.hits as Array).is_empty() else 0) + 2.0 else 0.0
+        _rise(share, height, STRIKE_LIFT_MAX, STRIKE_LIFT_STEP, sink)
+    else:
+        _rise(share)
+
+func _rise(share: float, height := REACH_HEIGHT, most := LIFT_MAX, step := LIFT_STEP, sink := 0.0) -> void:
+    var want := 0.0
+    beyond = 0.0
+    if goal.size.y > 0.0:
+        var gap := goal.get_center().y - ground - height - frame_offset
+        want = clampf(gap, -sink, most) * share
+        # 的の中ほどに入っていれば傾けない
+        beyond = signf(gap - want) * maxf(0.0, absf(gap - want) - goal.size.y * 0.22) * share
+    # 描画1コマに1回だけ動かす
+    var tick := Engine.get_process_frames()
+    if tick != _lift_tick:
+        _lift_tick = tick
+        lift = maxf(move_toward(lift, want, step), -maxf(0.0, super.clearance() - 0.05))
+
+func waist() -> Vector3:
+    return super.waist() + Vector3.UP * lift
+
+## 今のコマで、標準機なら右肩がある高さ（床から）
+func _standard_shoulder() -> float:
+    var at := Vector3.ZERO
+    var turn := Quaternion.IDENTITY
+    for i in SPINE.size():
+        turn = turn * rotation(Bank.JOINTS.find(SPINE[i]) * 8)
+        at += turn * (STANDARD[i] as Vector3)
+    return STANDARD_WAIST + at.y + waist().y
+
+## 姿勢が決まった後に、攻撃の間だけ呼ぶ。shoulder は実際の右肩の高さ（床から）。前の動きとまざる出だしは見ない
+func note_shoulder(shoulder: float, delta: float) -> void:
+    if frame > 7.0:
+        frame_offset = lerpf(frame_offset, clampf(shoulder - _standard_shoulder(), -0.6, 0.8), 1.0 - exp(-delta / 0.10))
+
+# 足裏の高さの目安も同じだけ上げる（足元合わせで引き戻されないように）
+func clearance() -> float:
+    return super.clearance() + lift
+
+func sample_return(stage: int, seconds: float) -> void:
+    rest = 0.0
+    var info: Dictionary = Bank.CLIPS[clip_names()[stage]]
+    var f := clampf(float(info.length) + seconds * FPS, 0.0, float(info.total))
+    _seek(float(info.start) + f)
+    frame = 1.0 + f
+    _rise(0.0)
+
+func rotation(column: int) -> Quaternion:
+    return _quat(a + column).slerp(_quat(b + column), weight)
+
+func _quat(k: int) -> Quaternion:
+    return Quaternion(rows.decode_s16(k), rows.decode_s16(k + 2), rows.decode_s16(k + 4), rows.decode_s16(k + 6)).normalized()
+
+func _delta(k: int) -> Vector3:
+    return Vector3(rows.decode_s16(k), rows.decode_s16(k + 2), rows.decode_s16(k + 4)) / 32767.0
+
+func _scalar(offset: int) -> float:
+    return lerpf(rows.decode_s16(a + offset), rows.decode_s16(b + offset), weight) * 0.001
+
+# 武器を手や前腕へ付ける。柄を握る武器は、握る場所と柄の回りを表から読む
+func mount(arms: String) -> void:
+    if worn.is_empty():
+        return
+    grip = Scrap.GRIP[arms] if Scrap.has(arms) else GRIPS.get(arms, Rabbit.SETS[arms]["grip"] if Rabbit.SETS.has(arms) else RIGHT)
+    left_grip = Scrap.LEFT_GRIP[arms] if Scrap.has(arms) else Vector3(-grip.x, grip.y, grip.z)
+    var kind := style()
+    if kind == "CLAW":
+        claws.clock = clock
+        claws.mount(arms)
+        claws.fold = 0.0
+        for side: String in ["R", "L"]:
+            claws.curl(side, _scalar(160 if side == "R" else 162))
+        return
+    if kind in HELD:
+        var holder: Node3D = _roots.get(worn + "R")
+        if holder == null:
+            return
+        # 武器の原点は柄の中央か右手の握り。右手は、そこから穂先へ測った位置を握る。手首を折りすぎないよう、柄は手の中で少し傾く
+        var seat := _seat()
+        var held := Transform3D(seat, grip + seat * Vector3(0.0, 0.0, _scalar(160)))
+        holder.transform = held * GREAT_SEAT if kind == "GREAT" else held
+        if kind == "KATANA":
+            show_katana()
+        return
+    for side: String in ["R", "L"]:
+        var holder: Node3D = _roots.get(worn + side)
+        if holder == null:
+            continue
+        var way := 1.0 if side == "R" else -1.0
+        if kind == "FIST":
+            var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
+            holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
+        else:
+            var seat := float(SEAT.get(arms, SEAT_DEFAULT))
+            if side == "L":
+                seat = float(SEAT_LEFT.get(arms, seat))
+            # 前腕の甲へ伏せて載せる。刃先は手の先へ、刃は前腕の +Z を向く
+            holder.transform = Transform3D(Basis(Vector3(0, 0, -way), Vector3(0, -1, 0), Vector3(-way, 0, 0)),
+                Vector3(way * ALONG, seat + RAIL, 0.0))
+
+# 右手の中での武器の向き
+func _seat() -> Basis:
+    return Basis(_quat(a + 184).slerp(_quat(b + 184), weight))
+
+# 表の姿勢は標準の腕の長さなので、別の腕では柄や鞘から離れる。離れた分だけ手を寄せる
+func fit_grasp(amount: float) -> void:
+    var kind := style()
+    if not kind in HELD or amount <= 0.0:
+        return
+    var hold := _scalar(166)
+    if kind == "KATANA":
+        # 納めた刀は左前腕に付いているので、右手だけを柄へ寄せる
+        if _scalar(168) <= 0.5 and _scalar(170) > 0.001:
+            var fore: Transform3D = joints.Shoulder_L.transform * joints.UpperArm_L.transform * joints.Forearm_L.transform
+            var right: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+            _reach("R", fore * _case_point(SAYA_GRIP) - right.basis * grip, amount * _scalar(170))
+        return
+    if hold <= 0.001:
+        return
+    var r: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+    var l: Transform3D = joints.Shoulder_L.transform * joints.UpperArm_L.transform * joints.Forearm_L.transform * joints.Hand_L.transform
+    var at := r * (grip + _seat() * Vector3(0.0, 0.0, _scalar(160) - _scalar(162))) - l.basis * left_grip
+    # 肩幅が広い組では左手だけで届かない。足りない分は右手ごと柄を寄せる
+    var root: Vector3 = (joints.Shoulder_L.transform * joints.UpperArm_L.transform).origin
+    var limit: float = (joints.Forearm_L as Node3D).position.length() + (joints.Hand_L as Node3D).position.length() - 0.004
+    var short := (at - root).limit_length(limit) - (at - root)
+    if short.length_squared() > 0.000001:
+        _reach("R", r.origin + short, amount * hold)
+        var now: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+        at += now.origin - r.origin
+    _reach("L", at, amount * hold)
+
+func offhand_grasp_weight() -> float:
+    return maxf(0.0, _scalar(166)) if style() in HELD else 0.0
+
+func exhibit(arms: String) -> void:
+    sample_still("nexus")
+    for label in ARM_NAMES:
+        (joints[label] as Node3D).quaternion = rotation(Bank.JOINTS.find(label) * 8)
+    mount(arms)
+
+# 当たりは命中のコマで距離を見る（main.gd）。ここは位置の参考として右の線を返す
+func segment() -> PackedVector3Array:
+    var line := tip_lines("R")
+    return PackedVector3Array([line[0], line[1]]) if line.size() >= 2 else PackedVector3Array()
+
+## 軌跡に使う[根元, 先端]の組(世界座標)。ポールは穂先と石突の2組
+func tip_lines(side: String) -> PackedVector3Array:
+    var points := PackedVector3Array()
+    var kind := style()
+    if kind == "CLAW":
+        return claws.tip_lines(side)
+    var holder: Node3D = _roots.get(worn + side)
+    if holder == null:
+        return points
+    if kind == "FIST":
+        var way := 1.0 if side == "R" else -1.0
+        points.append(holder.to_global(Vector3(way * 0.02, 0.0, 0.0)))
+        points.append(holder.to_global(Vector3(way * 0.15, 0.0, 0.0)))
+        return points
+    var frame_now := holder.global_transform
+    if kind == "GREAT":
+        frame_now = frame_now * GREAT_SEAT.affine_inverse()
+    for z: float in EDGE.get(worn, [-0.2, -0.8]):
+        points.append(frame_now * Vector3(0.0, 0.0, z))
+    if kind == "KATANA":
+        # 鞘を振る動きの軌跡
+        var fore := (joints.Forearm_L as Node3D).global_transform
+        points.append(fore * _case_point(SAYA_MOUTH.lerp(SAYA_TAIL, 0.40)))
+        points.append(fore * _case_point(SAYA_MOUTH))
+    return points
+
+func clear_floor(floor_y: float) -> void:
+    if style() in ["TWIN", "CLAW"]:
+        super.clear_floor(floor_y)
+
+func sway(way: Vector3, swing: Vector2) -> void:
+    match style():
+        "GREAT", "KATANA":
+            pass # 柄や鞘を持ったまま走る
+        "POLE":
+            # 右手の1本持ちで走る。穂先が暴れないよう、右の振れを小さくする
+            super.sway(way, Vector2(swing.x, swing.y * 0.35))
+        _:
+            super.sway(way, swing)
+
+func curl(_side: String, _amount: float) -> void:
+    pass
+
+# 大剣の噴射。重い一撃の前後だけ出し、溜めの間は弱く灯す
+func present_jets(stage: int) -> void:
+    if greatsword == null or worn != HandRules.GREATSWORD:
+        return
+    var info: Dictionary = Bank.CLIPS[clip_names()[stage]] if stage >= 0 else {}
+    var f := frame - 1.0
+    var strength := 0.0
+    for index in info.get("heavy", []):
+        var offset := f - float((info.hits as Array)[int(index)])
+        strength = maxf(strength, smoothstep(-8.0, -3.0, offset) * (1.0 - smoothstep(-1.0, 5.0, offset)))
+    if (info.get("hits", []) as Array).size() > 1:
+        strength = maxf(strength, smoothstep(float(info.hits[0]) - 8.0, float(info.hits[0]) - 3.0, f) * (1.0 - smoothstep(float(info.hits[-1]) + 4.0, float(info.hits[-1]) + 14.0, f)))
+    if info.has("levels"):
+        strength = 0.12 + 0.10 * (info.levels as Array).filter(func(x: float) -> bool: return f >= x).size() + 0.03 * sin(f * 1.9)
+    greatsword.show_jets(strength, 1.22 if (info.get("hits", []) as Array).size() > 1 else 1.0)
+
+func stop_jets() -> void:
+    if greatsword != null:
+        greatsword.stop_jets()
+
+# ---- 展示
+## 部品ごとの置き場所(展示の座標：右+X、上+Y、手前+Z)。部品は動かさない。rack は棚へ寝かせる並べ方
+static func arrange(pieces: Array, set_id: String, rack := false) -> Dictionary:
+    var result := {}
+    var kind := str(ARMS.get(set_id, ""))
+    for piece: MeshInstance3D in pieces:
+        var left := String(piece.get_parent().name).ends_with("_L")
+        var way := -1.0 if left else 1.0
+        if kind == "FIST":
+            # 拳を上、手の甲を手前にして、左右を並べる
+            var turn := Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT) if left else Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+            var box := Transform3D(turn, Vector3.ZERO) * piece.get_aabb()
+            var shift := PAIR_GAP * 0.5 - box.position.x if way > 0.0 else -PAIR_GAP * 0.5 - box.end.x
+            result[piece] = Transform3D(turn, Vector3(shift, -box.get_center().y, 0.0))
+            continue
+        # 刃先は -Z、刃は +X、面は +Y を向いている
+        var turn := Basis(Vector3.RIGHT, PI * 0.5)
+        if rack:
+            turn = Basis(Vector3.BACK, -PI * 0.5) * turn
+            result[piece] = Transform3D(turn, Vector3(0.0, 0.11 * way, 0.0) if kind == "TWIN" else Vector3.ZERO)
+        elif kind == "TWIN":
+            result[piece] = Transform3D(Basis(Vector3.BACK, deg_to_rad(-14.0 * way)) * turn, Vector3(0.20 * way, -0.30, 0.0))
+        else:
+            result[piece] = Transform3D(Basis(Vector3.BACK, deg_to_rad(-45.0)) * turn, Vector3.ZERO)
+    return result
+
+## 一覧と装備画面の単体表示。次に mount() を呼ぶと手へ戻る
+func present_pair(table: Transform3D) -> void:
+    if style() == "CLAW":
+        claws.wear(worn)
+        claws.present_pair(table)
+        return
+    var shown: Array = []
+    for side: String in ["R", "L"]:
+        if _roots.has(worn + side):
+            shown.append_array((_roots[worn + side] as Node3D).find_children("*", "MeshInstance3D", false, false))
+    var places := arrange(shown, worn)
+    for piece: MeshInstance3D in places:
+        piece.get_parent_node_3d().global_transform = table * (places[piece] as Transform3D)

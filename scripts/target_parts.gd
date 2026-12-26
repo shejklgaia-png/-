@@ -21,6 +21,10 @@ const HEAD_LOCK_FORWARD_EXTENSION_METERS: float = 0.85
 # including lock volume, hit AABB and generated movement collision shapes,
 # not just the visual boxes. Rear-most surface is now Z=1.71.
 const HEAD_VISUAL_FRONT_CLEARANCE_METERS: float = 0.28
+const HEAD_ATTACH_Y: float = 0.60
+# The AUTO lock volume covers the same part of the front plate as it did with the
+# head at its former height, so a player in front still acquires HEAD, not BODY.
+const HEAD_LOCK_ATTACH_Y: float = -0.44
 const HEAD_ATTACH_Z: float = 1.85 + HEAD_VISUAL_FRONT_CLEARANCE_METERS
 # v304: separate CAMERA/AUTO volume for each of six selectable modules.
 # A 15% size increase wraps the entire part rather than each tiny metal
@@ -90,11 +94,17 @@ func _camera_lock_body_volume_distance(origin: Vector3,
     return _camera_lock_volume_distance(origin, destination, core_camera_lock_area)
 
 
+func _head_attach_y() -> float:
+    return HEAD_ATTACH_Y
+
+
 func _ready() -> void:
     # Torso is 2m wide/high and 3.4m long (front/rear Z = +/-1.7m).
     # Four enlarged 2m-tall arm/leg frames attach along the sides.
     # Their outward guards are mirrored across X and front/rear Z.
-    _add_part("head", "HEAD", Vector3(0.0, -0.44, HEAD_ATTACH_Z),
+    # v680: the head sits high on the front plate, 2.2m above the floor, the
+    # height most bosses are struck at. It used to be 1.16m.
+    _add_part("head", "HEAD", Vector3(0.0, _head_attach_y(), HEAD_ATTACH_Z),
         Vector3(1.48, 0.82, 0.96), Vector3(0.0, -0.03, 0.37),
         100.0, 0.20, 0.10, "change", Color("da755a"))
     # v302: the limb's model pivot is the center of its full 2m-high
@@ -233,7 +243,8 @@ func _add_part(id: String, display: String, center: Vector3,
         # and expand that entire lock-only volume by another 15%.
         extra = Vector3(0.0, HEAD_LOCK_UPWARD_EXTENSION_METERS,
             HEAD_LOCK_FORWARD_EXTENSION_METERS)
-        shift = Vector3(0.0, HEAD_LOCK_UPWARD_EXTENSION_METERS * 0.5,
+        shift = Vector3(0.0, HEAD_LOCK_UPWARD_EXTENSION_METERS * 0.5
+            + HEAD_LOCK_ATTACH_Y - center.y,
             HEAD_LOCK_FORWARD_EXTENSION_METERS * 0.5)
     var camera_area: Area3D = _create_camera_lock_volume(
         pivot, "CameraLockArea", dimensions, extra, shift)

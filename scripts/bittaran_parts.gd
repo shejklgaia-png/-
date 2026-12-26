@@ -82,6 +82,11 @@ var head_support_leg_id: String = ""
 const UNDER_HEAD_LEG_AUTO_PENALTY: float = 5.0
 var death_visual_power: float = 0.0
 
+# Bittaran swaps in its own head. The hidden training head stays where it was.
+func _head_attach_y() -> float:
+    return -0.44
+
+
 func _ready() -> void:
     super._ready()
     # Bittaran-only tuning: preserve the training target's 100-point parts.

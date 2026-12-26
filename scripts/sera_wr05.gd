@@ -639,10 +639,16 @@ func present_jets(stage: int) -> void:
     if strength <= 0.0:
         stop_jets()
         return
+    show_jets(strength, 1.22 if stage == 2 else 1.0)
+
+func show_jets(strength: float, length: float) -> void:
+    if strength <= 0.0:
+        stop_jets()
+        return
     if not is_instance_valid(_jets):
         _install_jets()
     _jets.show()
-    var extension := (1.22 if stage == 2 else 1.0) * (0.18 + 0.82 * strength)
+    var extension := length * (0.18 + 0.82 * strength)
     for nozzle: Node3D in _jets.get_children():
         nozzle.scale.z = extension
     for flame in _flames:

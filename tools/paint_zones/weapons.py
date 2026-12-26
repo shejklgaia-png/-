@@ -33,8 +33,11 @@ COMMON = {
 }
 AXE = dict(plate=AS)          # 斧は胴体が装甲、刃の付け根が副装甲
 KNIGHT = dict(steel=A, steeld=A, pew=AS, pewl=AS, pewd=AS)  # 刃の平らな面が装甲、しろめ色の鍔が副装甲
+# 双剣・拳・長柄（WR45〜WR59）。広い面が gun と grey、黒いゴムと滑り止めが握り
+TWIN = dict(gun=A, grey=AS, lgrey=AS, dark=F, black=J, steel=FS, edge=FS, od=K, tan=K, rust=K, mark=K, glow=X)
 # 同じ名前でも役割がちがう武器
 SETS = {
+    **{k + c: TWIN for k in ("TB", "NK", "PL") for c in "ABCDE"},
     **{"AX" + c: AXE for c in "ABCEHJ"},
     "SWC": dict(steel=A),
     "RPA": KNIGHT,

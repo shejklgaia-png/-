@@ -37,6 +37,8 @@ static func strike_label(stage_index: int, stage_count: int,
         return "STRIKE %d/%d  |  KICK B QUEUED" % [stage_index + 1, stage_count]
     if queued_kick_side != 0:
         return "STRIKE %d/%d  |  KICK QUEUED" % [stage_index + 1, stage_count]
+    if stage_count > 99:
+        return "STRIKE %d  |  %s" % [stage_index + 1, clip]
     return "STRIKE %d/%d  |  %s" % [stage_index + 1, stage_count, clip]
 
 

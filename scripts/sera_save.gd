@@ -21,6 +21,7 @@ var active_slot: int = 0
 var active_data: Dictionary = {}
 var working_equipment: Dictionary = {}
 var unsaved_equipment_paint: Dictionary = {}
+var unsaved_combo_slots: Dictionary = {}
 var _manual_save_thread: Thread
 var _manual_save_busy: bool = false
 # Transient route request; never written to profile JSON.
@@ -38,6 +39,7 @@ func select_startup_mode(validation: bool) -> bool:
     active_data = {}
     working_equipment = {}
     unsaved_equipment_paint.clear()
+    unsaved_combo_slots.clear()
     requested_nexus_target = ""
     if not _restore_archive():
         return false
@@ -65,6 +67,7 @@ func _restore_archive() -> bool:
             active_slot = requested_slot
             active_data = restored
             working_equipment = _sanitize_equipment(restored.get("equipment", {}))
+    _share_combos()
     return true
 
 func _valid_slot(slot: int) -> bool:
@@ -97,6 +100,7 @@ func _read_slot(slot: int) -> Dictionary:
     data["equipment"] = _sanitize_equipment(data["equipment"], stored_version == 1)
     data["schema_version"] = SCHEMA_VERSION
     data["equipment_paint"] = EquipmentPaint.sanitize(data.get("equipment_paint", {}))
+    data["combo_slots"] = HandRules.clean_combos(data.get("combo_slots", {}))
     # v171 profile compatibility: absent statistics are introduced as zeroes.
     data["play_seconds"] = maxf(float(data["training_seconds"]),
         float(data.get("play_seconds", 0.0)))
@@ -286,7 +290,7 @@ func _new_document(slot: int) -> Dictionary:
         "materials": BaseMaterials.starter_inventory(),
         "trial_materials_claimed": false,
         "crafted_items": [], "craft_serials": {},
-        "equipped_crafted": {}, "equipment_paint": {}
+        "equipped_crafted": {}, "equipment_paint": {}, "combo_slots": {}
     }
     _issue_field_inventory(document)
     if validation_mode:
@@ -324,6 +328,26 @@ func set_equipment_paints(edits: Dictionary) -> bool:
     else:
         active_data["equipment_paint"] = current
     return true
+
+## 武器種ごとに選んだコンボセット。塗装と同じく、画面の「セーブ」で書き込む。
+func get_combo_slots() -> Dictionary:
+    return HandRules.clean_combos(unsaved_combo_slots if active_slot == 0 else active_data.get("combo_slots", {}))
+
+func set_combo_slot(group: String, chosen: String) -> bool:
+    if _manual_save_busy or chosen not in HandRules.COMBO_SETS.get(group, []):
+        return false
+    var current := get_combo_slots()
+    current[group] = chosen
+    if active_slot == 0:
+        unsaved_combo_slots = current
+    else:
+        active_data["combo_slots"] = current
+    _share_combos()
+    return true
+
+# 戦闘と展示が読む値へ写す
+func _share_combos() -> void:
+    HandRules.combo_slots = get_combo_slots()
 
 func get_working_equipment() -> Dictionary:
     return working_equipment.duplicate(true)
@@ -731,6 +755,8 @@ func create_data(slot: int) -> bool:
     active_slot = slot
     active_data = fresh
     unsaved_equipment_paint.clear()
+    unsaved_combo_slots.clear()
+    _share_combos()
     working_equipment = fresh["equipment"].duplicate(true)
     return true
 
@@ -746,6 +772,7 @@ func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
     current["updated_at"] = _timestamp()
     current["equipment"] = _sanitize_equipment(equipment)
     current["equipment_paint"] = get_equipment_paint()
+    current["combo_slots"] = get_combo_slots()
     current["materials"] = BaseMaterials.sanitize_inventory(
         current.get("materials", {}))
     current["crafted_items"] = _sanitize_crafted_items(
@@ -765,6 +792,8 @@ func _commit_manual_save(slot: int, current: Dictionary) -> void:
     active_slot = slot
     active_data = current
     unsaved_equipment_paint.clear()
+    unsaved_combo_slots.clear()
+    _share_combos()
     working_equipment = current["equipment"].duplicate(true)
 
 func save_data(slot: int, equipment: Dictionary) -> bool:
@@ -814,6 +843,8 @@ func load_data(slot: int) -> bool:
     active_slot = slot
     active_data = stored
     unsaved_equipment_paint.clear()
+    unsaved_combo_slots.clear()
+    _share_combos()
     working_equipment = stored["equipment"].duplicate(true)
     return true
 
@@ -831,6 +862,8 @@ func delete_data(slot: int) -> bool:
         active_data = {}
         working_equipment = {}
         unsaved_equipment_paint.clear()
+        unsaved_combo_slots.clear()
+        _share_combos()
         _write_index(0)
     return true
 

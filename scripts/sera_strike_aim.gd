@@ -68,13 +68,21 @@ func restore() -> void:
 
 
 ## weapon は右手の武器、arms は腕、side は振っている手。blade は今の刃（手元, 先）、wearer は機体の置き場所。
-func present(clip: String, time: float, striking: bool, weapon: String, arms: String, side: String, blade: PackedVector3Array, wearer: Node3D, delta: float) -> void:
+func present(clip: String, time: float, striking: bool, weapon: String, arms: String, side: String, blade: PackedVector3Array, wearer: Node3D, delta: float, beyond := 0.0) -> void:
     restore()
-    var both := HandRules.swings_greatsword(weapon)
+    # コンボセットの動きは、体の高さで合わせる（sera_arms.gd）。足りない高さだけ、握りと腕の線を保ったまま胸ごと傾ける
+    var combo := not HandRules.combo_for(weapon).is_empty()
+    var both := combo or HandRules.swings_greatsword(weapon)
     var key := key_for(clip, weapon, arms)
     var wanted := Vector2.ZERO
     var ahead := false
-    if striking and _live and not muted and blade.size() == 2 and Data.CLIPS.has(key):
+    if combo:
+        if striking and _live and not muted and beyond != 0.0:
+            ahead = true
+            var from := (_joints["Chest"] as Node3D).global_position
+            var away := maxf(CLOSE, Vector2(_box.get_center().x - from.x, _box.get_center().z - from.z).length())
+            wanted.x = clampf(atan2(beyond, away), -deg_to_rad(BODY_MAX[1]), deg_to_rad(BODY_MAX[0]))
+    elif striking and _live and not muted and blade.size() == 2 and Data.CLIPS.has(key):
         var spec: Array = Data.CLIPS[key]
         ahead = time <= float(spec[1])
         if ahead:
