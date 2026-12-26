@@ -1,0 +1,50 @@
+{
+  "base_pck_sha256": "f3947ee67fbdac1a5d2d7d3fa3202ad85d053fa802c0f2d6d77ad7141cd2c5aa",
+  "base_entries": 1565,
+  "merged_entries": 1565,
+  "version": 145,
+  "game_commit": "c7b7269da69aa8d68b1464273f340b86a3a5f6cb",
+  "changed": [
+    {
+      "path": "quad_gate/QUAD.glb",
+      "before": "dda41025db21f458a4d5205a21cc21786da6234c2132fbfb0943dcb56d8986f6",
+      "sha256": "fa900d0d66242f21d9aff5dad41d6c1b5b9310aa20d145ebdda29d67444a8d8d"
+    },
+    {
+      "path": "quad_gate/QUAD_TYPE2.glb",
+      "before": "4197c51cc056996d90d97eac9da50dd7956cf687cea94cf5060a49b856a33fc7",
+      "sha256": "4c97844734bb6449d6bbe7d32cabb9d7bce0981b272120d2c36f6102db7918a3"
+    },
+    {
+      "path": "quad_gate/quad_actor.gdc",
+      "before": "32c5830d3d665d8c1ccc6d600a378157aa05ef7073e74fd05acd21fff3d414d1",
+      "sha256": "81368d37832cda8b15bbb8188956e7b8335b7607bda827e740d0dfdf04101e15"
+    },
+    {
+      "path": "quad_gate/quad_battle.gdc",
+      "before": "bd3ba4078a5cb745885af96cb1eca23ffc5b8fd088f3387edaad1f3b087c77d2",
+      "sha256": "96b874afc15096c6b4c1b8f347a69db7bb09266724c2ccd6206a87c97c9be44c"
+    },
+    {
+      "path": "quad_gate/quad_battle_fx.gdc",
+      "before": "dd6164ea31efd4a11d98157dd2f7c940b4a4940619fb7457a3ed1e724f91b14f",
+      "sha256": "576bdd6763531b69b75100d54bf26d2d2e64e1c6c6745b6b75beff9bdf01603a"
+    },
+    {
+      "path": "quad_gate/quad_drive.gdc",
+      "before": "82586e6e0504128c277e3ca5ea60a99cd0a93c344d35dc684a0d85ff5011d345",
+      "sha256": "bdb2fd5e81d490431beeb2b6d75c83075b91f9b978e321c36e24ea7e8223f0b0"
+    },
+    {
+      "path": "quad_gate/quad_emitter.gdc",
+      "before": "be5f8c24c3924ef6d16b585d3d03c46ba8c60d5ac2e1e8655defc3484240ffc5",
+      "sha256": "6f8307f5377abe66c3466f30f6dc8ef66edcc84dbff16e69dd60b3ffad5b0520"
+    },
+    {
+      "path": "quad_gate/quad_moves.gdc",
+      "before": "c6a4e9a2dad9232dc14122406a6e88bed2b325b26d27ab7832d25b9d71ac83e7",
+      "sha256": "cabbba742bd437fc17fb1e3cee33bf18bcaffc3bbb115443e0eb0b85a3f353b7"
+    }
+  ],
+  "removed": []
+}
