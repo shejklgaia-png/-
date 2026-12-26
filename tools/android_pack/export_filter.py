@@ -14,7 +14,7 @@ WORK = ("tools/", "docs/", "tests/")
 RETIRED = """
 assets/nexus/r6/atlas.jpg assets/nexus/r6/bulkhead.jpg assets/nexus/r6/interior.scn
 models/bosses/bittaran_r5.glb assets/crate/crate_v17_2*
-models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/r07_fit.glb models/modular/r07_fit_variants*
+models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/neon_r15* models/modular/r07_fit.glb models/modular/r07_fit_variants*
 models/modular/s13_heavy_r04* models/modular/s13_r4*
 BGM/Neural?Flow.mp3
 assets/fonts/NotoSansJP-VF.woff2 assets/fonts/MPLUS2-VF.woff2 assets/fonts/MPLUS1Code-VF.woff2

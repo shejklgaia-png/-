@@ -726,7 +726,7 @@ func _fit_pak(torso: String, arms: String) -> void:
 
 # 黒鋼機の肩軸は共通位置より内側・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const KRG_SEAT := Vector3(0.0, 0.07462687, -0.075978)
-const KRG_ARMS_ON := {"NEON": Vector3(-0.066, 0, 0)}
+const KRG_ARMS_ON := {"NEON": Vector3(-0.069, 0, 0)}
 const ARMS_ON_KRG := {
     "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
     "VSP": Vector3(-0.008, 0, 0),

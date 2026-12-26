@@ -73,7 +73,8 @@ const AUX_AXES := {
 const OPTICAL_MATERIALS := ["_Rose", "_Cyan"]
 ## 殻の濃さの例外。髪の板は原画で明るい桃なので濃くする。1.0 は奥の壁を殻と同じ面に置く
 ## （かかとの殻は後ろが開いていて、斜めから背景が抜けるため）。
-const SHELL_DENSITY := {"Scale": 0.58, "Vane": 0.58, "Crest": 0.58, "Counter": 1.0}
+const SHELL_DENSITY := {"Scale": 0.58, "Vane": 0.58, "Crest": 0.58, "Counter": 1.0, "Breastplate": 0.37,
+    "Pelvis": 0.41, "ThighShell": 0.33}
 ## 内部骨格の材質と、前後の明るさを測らない向き（長い骨の長さの向き）。
 const BONE_MATERIALS := ["_BoneRose", "_BoneCyan"]
 const BONE_ACROSS := {

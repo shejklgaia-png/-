@@ -222,7 +222,7 @@ const S04_SHOULDER_BIND := {
     "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
 }
 const SOURCES := {
-    NeonArmor.SET: "res://models/modular/neon_r15.glb",
+    NeonArmor.SET: "res://models/modular/neon_r16.glb",
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
@@ -626,9 +626,9 @@ const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
-const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.099, S01: -0.056, AST: AST_FOREARM_LIFT}
+const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
-const AMBER_SHIELD_ON_NEON := -0.082
+const AMBER_SHIELD_ON_NEON := -0.086
 const CORE_SHIELDS := ["AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
 const MECH_SHIELDS := ["AMB", "KRG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
