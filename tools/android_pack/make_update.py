@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"   # アプリの土台(v587)の元になったソース
 SIGNER, UPDATES = "origin/sera-android-signer", "origin/sera-android-updates"
+# 実物のv587の中身が、BASEのソースと違う物(2026-12-26 にスマホの実物のファイル一覧と照合)。mainで変わっていなくても必ず入れる
+DIFFERS = re.compile(r"assets/sera_(data\.gd|equipment_data\.gd|source\.json)|opening/cinema/opening_rig\.gd|scripts/sera_startup_version\.gd|assets/ui/sera_equipment_icons/(\w+/)?(B0[12]|W[LR]0[12])\.png")
 LIMIT = 104_857_600   # GitHubに置ける1ファイルの上限
 FIXED = ("project.binary", ".godot/uid_cache.bin", ".godot/global_script_class_cache.cfg")   # 起動時に読み終わっていて、更新では替わらない
 spec = importlib.util.spec_from_file_location("diet", Path(__file__).with_name("diet.py"))
@@ -112,7 +114,7 @@ def main():
     held = {p[:-1] if p.endswith(".gdc") else re.sub(r"\.(import|remap)$", "", p) for p in carried if not p.startswith(".godot/")}
     same = lambda s, was: s in now and was.get(s) == now[s] and was.get(s + ".import") == now.get(s + ".import")
     # 元のファイルが土台から変わった物と、前の更新が運んでいた物を入れる
-    want = {p: b for p, b in full.items() if p not in FIXED and (not same(origin(p), then) or origin(p) in held)}
+    want = {p: b for p, b in full.items() if p not in FIXED and (not same(origin(p), then) or origin(p) in held or DIFFERS.fullmatch(origin(p)))}
     recent = tree(last) if last else {}
     packed = {p: diet.reads_packed(ROOT / p) for p in want if p.endswith(".glb")}
     jobs = [(p, b, carried.get(p), packed.get(p)) for p, b in want.items() if not (p in carried and last and same(origin(p), recent))]

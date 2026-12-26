@@ -13,7 +13,7 @@
    pip install zstandard pillow pyoxipng
    python3 tools/android_pack/make_update.py --godot Godot4.7.2の実行ファイル --out 空のフォルダー --message "short English message"
    ```
-   `main` をGodotで書き出し、アプリの土台（v584のソース）と違う物を全部入れる。前の更新から中身が変わらない物は、前と同じバイトのまま使う。もう使わない物は外れる。
+   `main` をGodotで書き出し、アプリの土台（v584のソース）と違う物を全部入れる。スマホの実物は、このソースと一部だけ違う。その分（`make_update.py` の `DIFFERS`）も必ず入れる。前の更新から中身が変わらない物は、前と同じバイトのまま使う。もう使わない物は外れる。
 3. 出力の `sera-番号.pck` を、土台のAPKに重ねた状態で動かして確かめる。
 4. 出力の `signer/` を、`sera-android-signer` の**今の先頭に1コミットだけ**足して送る。`.gitignore` に当たるファイルがあるので、`git add -f` で足す。作った後に他の更新が先に出ていたら、送らずに2からやり直す。
 5. 公開の実行が終わったら、公開URLの実物のSHA-256が、手順2の `sera-番号.pck` と同じことを確かめる。`DEVELOPMENT.md` に、対象コミット・版・更新番号・結果を書く。
@@ -27,21 +27,15 @@
 
 ふだんは要らない。要るのは、更新が **90MB** に近づいた時と、`project.godot` の設定・Godotの版・「更新を確認」の仕組みを変える時。作り直しと配布は、必ずユーザーに確かめてから行う。
 
-今そろっていない物は2つ。どちらも、スマホに入っているv587のアプリの中にある。APKのファイルはユーザーの手元に残っていない（2026-12-26 確認）ので、起動画面の一時的なボタン「アプリの部品を書き出す」（`scripts/sera_app_parts.gd`）で取り出す。受け取ったら、ボタンとこのファイルを外す。
-
-- 「更新を確認」とセーブの引き継ぎの元のプログラム（`SeraInAppUpdate`・`sera_update_title.gd`・`sera_save_transfer.gd`）。GitHubのリポジトリにも、公開済みの更新138個の中にも見つからない（2026-12-26 確認）。
-- APKの署名の鍵。更新の署名の鍵（GitHubの秘密の値 `SERA_CONTENT_SIGNING_KEY_585`、公開鍵の指紋 `a9c47d1d…`）と同じなら、今のアプリへ上書きできるAPKを作れる。違えば、元の鍵を探す。`Build SERA Game APK` で作るAPKの鍵は、これとは別の開発用。
-
-`SERA-app-parts.zip`（またはAPK）が手に入ったら：
-
-```
-pip install cryptography
-python3 tools/android_pack/inspect_apk.py SERA-app-parts.zip 空のフォルダー
-空のGodotプロジェクトの中で：Godot --headless --script …/tools/android_pack/gdc_to_gd.gd -- 上のフォルダー/assets 戻した先
-```
-
-- `inspect_apk.py`：署名と版を読み、更新の鍵と同じかを出す。`main` に無いファイルと設定を取り出す。
-- `gdc_to_gd.gd`：書き出し済みの `.gdc` を、読める `.gd` に戻す（コメントは戻らない）。v656のAPKの481本で、戻してからもう一度書き出すと、全部が元と1バイトも違わなかった。
+- 「更新を確認」とセーブの引き継ぎのプログラム、アプリの設定、鍵の情報は `app_only/` に保管した（2026-12-26 にスマホの実物から取り出した。読み方は `app_only/README_ja.md`）。
+- **足りないのは、アプリ本体の署名の鍵だけ。** 更新の署名の鍵とは別の物で、どこにあるか分かっていない。これが無いと、今のアプリへ上書きできるAPKは作れない。
+- APKの中身を調べる道具：
+  ```
+  pip install cryptography
+  python3 tools/android_pack/inspect_apk.py アプリ.apk 空のフォルダー
+  空のGodotプロジェクトの中で：Godot --headless --script …/tools/android_pack/gdc_to_gd.gd -- 上のフォルダー/assets 戻した先
+  ```
+  `inspect_apk.py` は署名と版を読み、更新の鍵と同じかを出して、`main` に無いファイルを取り出す。`gdc_to_gd.gd` は書き出し済みの `.gdc` を読める `.gd` に戻す（コメントは戻らない）。v656のAPKの481本で、戻してから書き出し直すと、全部が元と1バイトも違わなかった。
 - APKのファイルは公開リポジトリに置かない。
 
 ## 残り物を探す（`leftovers.py`）

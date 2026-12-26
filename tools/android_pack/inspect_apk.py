@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """APK本体を作り直す準備：スマホに入っているAPKから、作り直しに要る物を取り出して調べる。APKは変えない。
   inspect_apk.py アプリ.apk 出力フォルダー(空)
-  inspect_apk.py SERA-app-parts.zip 出力フォルダー(空)   起動画面の「アプリの部品を書き出す」で作った物
+  inspect_apk.py SERA-app-parts.zip 出力フォルダー(空)   更新142の「アプリの部品を書き出す」で作った物
 - 署名：証明書と公開鍵の指紋を出し、更新に使っている鍵(UPDATE_KEY)と同じかを見る。
 - 中身：main に無いファイル、設定(project.binary)を、そのまま取り出す。更新の処理(SeraInAppUpdate)はここにある。"""
 import hashlib, re, struct, subprocess, sys, zipfile

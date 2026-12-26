@@ -3,6 +3,7 @@ extends Node3D
 ## 機体を進めるのは戦闘側で、ここは姿勢と、歩きと足踏みの混ぜ合わせ、腰のひねり、相手を見張る首を持つ。
 const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
+const Plant = preload("res://rustape_gate/rustape_plant.gd")
 const MODEL := "res://rustape_gate/RUSTAPE.glb"
 const CLIPS := ["Idle", "Walk", "Back", "Turn", "TurnR", "Attack_Punch", "Attack_Sweep", "Attack_Slam", "Attack_SlamL",
     "Attack_SlamR", "Attack_Leap", "Charge_Ready", "Charge", "Charge_End", "Intro", "Hit", "Defeat"]
@@ -18,6 +19,9 @@ var twist := 0.0
 ## 頭が見る所と、見る強さ。0なら動作の中の頭の動きのまま
 var gaze := Vector3.ZERO
 var gaze_weight := 0.0
+## 床に着いたこぶしと足をその場に留めるか。制動で滑る間は、戦闘側が切る
+var grip := false
+var _plant := Plant.new()
 var _names := {}
 var _parts: Array[Node3D] = []
 var _rest: Array[Transform3D] = []
@@ -70,7 +74,21 @@ func load_model(anchor_height: float) -> bool:
             push_error("RUST APE: model lacks the clip " + clip)
             return false
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    _plant.setup(model, joints)
+    # この3つで、ひじは伸ばしきった所から曲げきった所まで通る
+    for clip: String in ["Attack_SlamL", "Attack_SlamR", "Walk"]:
+        for f in int(clip_length(clip) * 30.0):
+            _seek(clip, f / 30.0)
+            _plant.learn()
+    _plant.sort()
+    for i in _parts.size():
+        _parts[i].transform = _rest[i]
     return true
+
+
+func _seek(clip: String, time: float) -> void:
+    _player.play(_names[clip], 0.0)
+    _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
 
 
 func clip_length(clip: String) -> float:
@@ -86,14 +104,20 @@ func travel(clip: String, time: float) -> Vector3:
 func apply_pose(mix: Array, link: float, dt: float) -> void:
     var total := 0.0
     var blend: Array[Transform3D] = []
+    var grounded := [0.0, 0.0, 0.0, 0.0]
+    var walking := false
     for one: Array in mix:
         if one[2] <= 0.0:
             continue
         for i in _parts.size():
             _parts[i].transform = _rest[i]
-        _player.play(_names[one[0]], 0.0)
-        _player.seek(clampf(one[1], 0.0, clip_length(one[0]) - 0.0001), true, true)
+        _seek(one[0], one[1])
         total += one[2]
+        if grip:
+            var down := _plant.touching()
+            for i in grounded.size():
+                grounded[i] += down[i] * one[2]
+            walking = walking or one[0] in ["Walk", "Back", "Turn", "TurnR"] and one[2] > 0.3
         if blend.is_empty():
             blend.resize(_parts.size())
             for i in _parts.size():
@@ -116,6 +140,9 @@ func apply_pose(mix: Array, link: float, dt: float) -> void:
     var hips := (joints["Hips"] as Node3D).quaternion
     var waist: Node3D = joints["Waist"]
     waist.quaternion = hips.inverse() * Quaternion(Vector3.UP, twist) * hips * waist.quaternion
+    for i in grounded.size():
+        grounded[i] /= maxf(total, 0.0001)
+    _plant.apply(grounded, link, grip, walking, dt)
     _watch(dt)
 
 
@@ -141,6 +168,7 @@ func _watch(dt: float) -> void:
 ## 見えている姿勢を控える。次の apply_pose() はそこから滑らかにつなぐ。
 func capture_link() -> void:
     _blended = 0.0
+    _plant.rebase()
     _source_pose.resize(_parts.size())
     var hips := (joints["Hips"] as Node3D).quaternion
     var half := Quaternion(Vector3.UP, _look.x * 0.5) * Quaternion(Vector3.RIGHT, _look.y * 0.5)

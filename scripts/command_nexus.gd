@@ -389,6 +389,7 @@ const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
+    {"name": "クアッド タイプ2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
     {"name": "バイクマン  /  BIKEMAN", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
     {"name": "ガトリングヘリ  /  GATLING HELI", "scene": "res://gheli_gate/gheli_battle.tscn"},
@@ -402,6 +403,8 @@ const BOSS_ENTRIES = [
     {"name": "パラディン  /  PALADIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
     {"name": "グラインダー  /  GRINDER", "scene": "res://grinder_gate/grinder_battle.tscn"},
     {"name": "ラストエイプ  /  RUST APE", "scene": "res://rustape_gate/rustape_battle.tscn"},
+    {"name": "光輪の兎  /  HALO RABBIT", "scene": "res://rabbit_gate/halo_rabbit_battle.tscn"},
+    {"name": "菱刃の兎  /  BLADE RABBIT", "scene": "res://rabbit_gate/blade_rabbit_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the

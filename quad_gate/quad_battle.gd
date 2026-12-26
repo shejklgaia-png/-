@@ -12,6 +12,9 @@ const BATTLE_HP := 1250
 ## 画面に収める範囲(床の中心から)。脚の外側は、近い時に画面の端へ出てよい。
 const FRAME_HALF := 3.1
 const FRAME_TOP := 4.6
+## 出撃する型(quad_contract.gd の TYPES)。場面ファイルで選ぶ
+@export var type := "QUAD"
+var _kind: Dictionary
 var _actor := Actor.new()
 var _moves := Moves.new()
 var _boxes: Parts
@@ -30,10 +33,11 @@ var _corners := PackedVector3Array()
 
 func _ready() -> void:
     # 出撃の一覧とは別に、直接読み込まれた時もここで確かめる。
+    _kind = Contract.TYPES[type]
     _bind = Contract.binding()
     if not _bind.is_empty():
         _anchor_height = float(_bind.anchor_height)
-    if _bind.is_empty() or not _actor.load_model(_anchor_height):
+    if _bind.is_empty() or not _actor.load_model(_kind, _anchor_height):
         _actor.free()
         push_error("QUAD: unable to load the encounter model")
         set_process(false)
@@ -158,7 +162,7 @@ func _make_caption() -> void:
 func _refresh_caption() -> void:
     if _caption != null and not _finished:
         var action := _moves.title()
-        _caption.text = action if not action.is_empty() else Contract.PUBLIC_NAME
+        _caption.text = action if not action.is_empty() else str(_kind.name)
 
 
 ## 弾が床か相手に当たった。火花と、床なら土ぼこり。
@@ -234,7 +238,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     var before := stagger_remaining
     var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
     if target_hp <= 0:
-        _finish_sortie("QUAD 撃破", true)
+        _finish_sortie(str(_kind.title) + " 撃破", true)
         return result
     if bool(result.get("broken", false)):
         if str(result.get("kind", "")) == "head":
@@ -251,7 +255,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 func _tick_target_respawn(_delta: float) -> void:
     # 1回の出撃で戦うのは1体だけ。
     if target_hp <= 0:
-        _finish_sortie("QUAD 撃破", true)
+        _finish_sortie(str(_kind.title) + " 撃破", true)
 
 
 func _begin_training_ko() -> void:
