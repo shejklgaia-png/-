@@ -245,16 +245,13 @@ static func _bay_door(b: Sculpt, z: float) -> void:
     # Lit jamb, then the dark gap all round, then the leaves.
     b.quad(Vector3(-3.5, y0, z), Vector3(3.4, y0, z), Vector3(3.4, y1, z), Vector3(-3.5, y1, z), Vector3.BACK, "iron_lo", DOOR * 1.12)
     b.quad(Vector3(-3.38, y0, z + 0.03), Vector3(3.28, y0, z + 0.03), Vector3(3.28, y1 - 0.11, z + 0.03), Vector3(-3.38, y1 - 0.11, z + 0.03), Vector3.BACK, "iron_lo", DOOR * 0.40)
-    # Meeting edge with a step, shown above the bar only: below it one skirt
+    # Straight meeting edge, shown above the bar only: below it one skirt
     # covers both leaves, so that no line runs into SERA's head.
-    var seam: Array = [[y0, 0.0], [3.20, 0.0], [3.98, 0.0], [4.20, 0.30], [4.66, 0.30], [4.88, 0.0], [y1 - 0.25, 0.0]]
+    var top: float = y1 - 0.20
     for s: float in [-1.0, 1.0]:
         var far: float = -3.24 if s < 0.0 else 3.14
-        for i in range(seam.size() - 1):
-            var a: Array = seam[i]
-            var c: Array = seam[i + 1]
-            var gap: float = 0.0 if i == 0 else 0.055
-            b.quad(Vector3(far, a[0], z + 0.10), Vector3(float(a[1]) + s * gap, a[0], z + 0.10), Vector3(float(c[1]) + s * gap, c[0], z + 0.10), Vector3(far, c[0], z + 0.10), Vector3.BACK, "iron_lo", DOOR)
+        b.quad(Vector3(far, y0, z + 0.10), Vector3(0, y0, z + 0.10), Vector3(0, 3.20, z + 0.10), Vector3(far, 3.20, z + 0.10), Vector3.BACK, "iron_lo", DOOR)
+        b.quad(Vector3(far, 3.20, z + 0.10), Vector3(s * 0.055, 3.20, z + 0.10), Vector3(s * 0.055, top, z + 0.10), Vector3(far, top, z + 0.10), Vector3.BACK, "iron_lo", DOOR)
         # Outer stile, skirt and the two ribs that tie skirt and bar.
         b.box(Vector3(far - s * 0.14, 2.60, z + 0.18), Vector3(0.28, 4.88, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 1.14)
         b.box(Vector3((far - s * 0.28) * 0.5, 0.36, z + 0.17), Vector3(absf(far) - 0.28, 0.42, 0.14), "iron_lo", 0.0, 0.0, "", DOOR * 1.10)
@@ -267,14 +264,16 @@ static func _bay_door(b: Sculpt, z: float) -> void:
     b.box(Vector3(0, 3.44, z + 0.28), Vector3(1.06, 0.54, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 0.60)
     b.box(Vector3(0, 3.44, z + 0.34), Vector3(0.88, 0.40, 0.16), "iron_lo", 0.0, 0.0, "", DOOR * 1.17)
     b.quad(Vector3(-0.20, 3.38, z + 0.44), Vector3(0.20, 3.38, z + 0.44), Vector3(0.20, 3.50, z + 0.44), Vector3(-0.20, 3.50, z + 0.44), Vector3.BACK, "iron_lo", DOOR * 0.60)
-    # Stencilled number, one figure to a leaf, clear of pillar and head.
-    var zero: Array = [Vector2(-0.09, 0.61), Vector2(-0.17, 0.61), Vector2(-0.33, 0.45), Vector2(-0.33, -0.45), Vector2(-0.17, -0.61), Vector2(-0.09, -0.61)]
-    var left := Vector3(-1.32, 4.44, z + 0.13)
-    var right := Vector3(1.20, 4.44, z + 0.13)
-    _stroke(b, zero, left, 0.19)
-    _stroke(b, zero.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y)), left, 0.19)
-    _stroke(b, [Vector2(-0.33, 0.30), Vector2(-0.33, 0.45), Vector2(-0.17, 0.61), Vector2(0.17, 0.61), Vector2(0.33, 0.45), Vector2(0.33, 0.16), Vector2(0.08, -0.14)], right, 0.19)
-    _stroke(b, [Vector2(0.01, -0.23), Vector2(-0.33, -0.61), Vector2(0.37, -0.61)], right, 0.19)
+    # Stencilled number, one figure to a leaf: halfway between the bar and the
+    # top of the leaf, and both the same distance from the meeting edge.
+    var mid: float = (3.59 + top) * 0.5
+    var left := Vector3(-1.32, mid, z + 0.13)
+    var right := Vector3(1.32, mid, z + 0.13)
+    var zero: Array = [Vector2(-0.09, 0.50), Vector2(-0.15, 0.50), Vector2(-0.29, 0.36), Vector2(-0.29, -0.36), Vector2(-0.15, -0.50), Vector2(-0.09, -0.50)]
+    _stroke(b, zero, left, 0.18)
+    _stroke(b, zero.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y)), left, 0.18)
+    _stroke(b, [Vector2(-0.29, 0.22), Vector2(-0.29, 0.36), Vector2(-0.15, 0.50), Vector2(0.15, 0.50), Vector2(0.29, 0.36), Vector2(0.29, 0.12), Vector2(0.085, -0.143)], right, 0.18)
+    _stroke(b, [Vector2(0.011, -0.237), Vector2(-0.194, -0.50), Vector2(0.38, -0.50)], right, 0.18)
 
 
 # Flat line of even width through points of one plane, mitred at the bends.
