@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## 1件 = {"slot":"head"|"torso"|"arms"|"legs", "part":型式, "motion":動き, "weapon":右手武器, "torso":胴, "v":{…}}
 ## motion / weapon / torso は "*" で全部。motion は "carry" が待機・歩行・ブースト、"strike" が攻撃の全部の段。
+## 腕だけは "shield":左手の盾 も付けられる。ないか "*" ならどの盾でも。両手の武器などで盾を構えていない時は効かない。
 ## 大剣の腕の "*" は、両手で構える動き(carry と大剣の攻撃・戻り)だけ。ガードや被弾は元から片手を離す。
 ## 動き: idle 待機 / run 歩行 / boost ブースト / step ステップ / jump ジャンプ / land 着地 / rush 突進 / guard ガード
 ##   / Damageknock 被弾 / Bash 盾殴り / 攻撃は動作名。脚だけは start 発進 / stop 停止 / turn その場の旋回 も分ける。
@@ -195,6 +196,8 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
             continue
         if entry.get("torso", "*") not in ["*", String(equipment.call("current_for", "torso"))]:
             continue
+        if entry.get("shield", "*") != "*" and entry.get("shield") != _shield():
+            continue
         var values: Dictionary = entry.get("v", {})
         for key in values:
             result[key] = float(result.get(key, 0.0)) + float(values[key])
@@ -206,6 +209,12 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     if slot == "arms":
         return _arm_values(result)
     return result
+
+
+## 今ほんとうに構えている盾。両手の武器や左腕のない腕では、選んだ盾が控えに残っていても "" にする。
+func _shield() -> String:
+    var why: Dictionary = equipment.call("two_handed_blocker", "weapon_l")
+    return String(equipment.call("current_for", "weapon_l")) if why.is_empty() else ""
 
 
 func _both_hands(motion: String) -> bool:
