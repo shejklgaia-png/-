@@ -1,0 +1,18 @@
+{
+  "base_pck_sha256": "d1b7e88d6e6fd6bc3a3472d0c42df31b3a522248a18259dcf7114ba577627de8",
+  "base_entries": 890,
+  "merged_entries": 890,
+  "version": 125,
+  "changed": [
+    {
+      "path": "assets/sera_lance_keys.gd",
+      "before": "ef55ec71370a0fb3e94adc2a9cc29bf0aa4e79253ba799ffcda60d7dc1206282",
+      "sha256": "0cd85b2a48f37657b7ee21ca6e40fd54412815cddc58743237867d86a6f48565"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gd",
+      "before": "303d3512b51c22da63335c0c3bef4bca45839b978eacdffba792a47fbec1ef0a",
+      "sha256": "e36186ae573db2aa822b7589b442fa1ce5e6f52cf9209708b81df9e4b6ea0ecc"
+    }
+  ]
+}
