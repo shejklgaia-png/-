@@ -1,7 +1,7 @@
-## 13Scrap to 13SetDeck. She takes the blue plate by its rail, digs her heels
-## in and hauls: once and it only gives a little, twice and it comes. She walks
-## backwards with it, a step and a tug at a time, lets its edge down in front
-## of Crate and draws it home against his treads. The plate goes first in this
+## 13Scrap to 13SetDeck. She takes the blue plate by its rail, lets her weight
+## back on her heels until it comes, and walks backwards with it at one pace.
+## She lets its edge down in front of Crate and draws it home against his
+## treads. The plate goes first in this
 ## file; the hand is on its rail and the body hangs from the hand. Seconds run
 ## from the 13Scrap cut.
 extends RefCounted
@@ -33,8 +33,8 @@ static func clock(t:float)->float:
 # --- the plate -----------------------------------------------------------------
 const YAW:=[[HEAVE,-26.],[PULL+1.30,-24.],[CARRY,-21.]]
 const YAW_ON:=[[CARRY,-10.],[CARRY+.9,0.],[CARRY+1.7,10.],[SET,12.],[DOWN,12.612]]
-const TILT:=[[HEAVE,1.],[PULL+1.10,2.6],[PULL+1.40,.6],[CARRY,1.2]]
-const TILT_ON:=[[CARRY,.2],[CARRY+.20,1.7],[CARRY+.50,-.2],[CARRY+.70,1.8],[CARRY+1.00,-.2],[CARRY+1.20,1.6],[CARRY+1.50,-.2],[CARRY+1.70,1.3],[SET,.2],[DOWN-.06,0.]]
+const TILT:=[[HEAVE,1.],[PULL+1.15,2.2],[PULL+1.50,1.2],[CARRY,1.]]
+const TILT_ON:=[[CARRY,.9],[CARRY+1.70,.6],[SET,.2],[DOWN-.06,0.]]
 static var _pull:=[]
 static var _on:=[]
 ## The middle of its rail.
@@ -42,11 +42,10 @@ static func rail(s:float)->Vector3:
     if _pull.is_empty():
         var here:Vector3=Yard.deck_in_heap()*Board.DECK_RAIL
         var there:Vector3=Yard.seat()*Board.DECK_RAIL
-        _pull=[[PULL+.23,here],[PULL+.41,here+Vector3(-.026,.010,.052),"hit"],[HEAVE,here+Vector3(-.026,.010,.052)],
+        _pull=[[PULL+.34,here],[HEAVE,here+Vector3(-.010,.006,.024)],
             [PULL+1.06,here+Vector3(-.082,.006,.166)],[PULL+1.28,here+Vector3(-.142,-.010,.308)],[PULL+1.50,here+Vector3(-.166,-.018,.366)],[CARRY,Vector3(.802,.784,-.088)]]
-        _on=[[CARRY,Vector3(.802,.778,.470)],[CARRY+.10,Vector3(.801,.780,.508)],[CARRY+.25,Vector3(.798,.796,.625)],[CARRY+.52,Vector3(.794,.780,.648)],
-            [CARRY+.75,Vector3(.790,.794,.838)],[CARRY+1.02,Vector3(.787,.778,.870)],[CARRY+1.25,Vector3(.784,.790,1.062)],[CARRY+1.52,Vector3(.781,.774,1.084)],
-            [CARRY+1.75,Vector3(.779,.780,1.254)],[CARRY+2.04,Vector3(.777,.762,1.288)],[SET,Vector3(.777,.748,1.308)],
+        _on=[[CARRY-.30,Vector3(.804,.784,.350)],[CARRY,Vector3(.802,.784,.470)],[CARRY+.50,Vector3(.795,.784,.680)],[CARRY+1.00,Vector3(.788,.782,.888)],
+            [CARRY+1.50,Vector3(.782,.776,1.094)],[CARRY+1.90,Vector3(.778,.764,1.246)],[SET,Vector3(.777,.748,1.308)],
             [SET+.26,Vector3(there.x,.636,there.z-.112)],[SET+.42,Vector3(there.x,.555,there.z-.088)],[DOWN,Vector3(there.x,there.y,there.z-.052),"hit"],[HOME,there,"hit"]]
     return Keys.at(_on if s>=CARRY else _pull,s)
 
@@ -65,7 +64,7 @@ static func deck(s:float)->Transform3D:
 
 ## Scrap that slides off it, on the clock of the heap.
 static func heap(s:float)->float:
-    return Keys.at([[PULL+.22,3.590],[PULL+.46,3.690],[HEAVE,3.700],[PULL+1.10,3.840],[PULL+1.70,4.200]],s)
+    return Keys.at([[PULL+.34,3.590],[HEAVE,3.640],[PULL+1.10,3.840],[PULL+1.70,4.200]],s)
 
 ## On the clock of the finger clip.
 static func fingers(s:float)->float:
@@ -75,24 +74,21 @@ static func fingers(s:float)->float:
 # Facing, pelvis lean and chest lean, all from the ground; the pelvis lies back
 # with the pull and stays nearly level in a bow.
 const BODY:=[[0.,Vector3(.420,.785,-.386)],[.45,Vector3(.416,.772,-.392)],[GRIP,Vector3(.412,.768,-.392)],[PULL-.10,Vector3(.406,.764,-.392)]]
-const HAUL:=[[PULL,Vector3(.398,.772,-.378)],[PULL+.26,Vector3(.364,.724,-.352)],[PULL+.43,Vector3(.356,.706,-.362)],[PULL+.60,Vector3(.364,.718,-.368)],
-    [HEAVE-.04,Vector3(.368,.706,-.386)],[PULL+1.06,Vector3(.336,.702,-.292)],[PULL+1.28,Vector3(.284,.714,-.146)],[PULL+1.52,Vector3(.262,.718,-.040)],[CARRY,Vector3(.258,.722,.052)]]
+const HAUL:=[[PULL,Vector3(0.398,0.772,-0.378)],[PULL+.40,Vector3(0.364,0.722,-0.352)],[HEAVE-.04,Vector3(0.352,0.704,-0.362)],[PULL+1.06,Vector3(0.328,0.702,-0.29)],
+    [PULL+1.28,Vector3(0.286,0.71,-0.158)],[PULL+1.52,Vector3(0.262,0.717,-0.044)],[CARRY,Vector3(0.258,0.722,0.052)]]
 const FACE:=[[0.,-40.],[PULL,-38.],[HEAVE,-37.],[CARRY,-35.]]
 const FACE_ON:=[[CARRY,-20.],[CARRY+.9,-15.],[CARRY+1.7,-10.],[SET,-8.],[SET+1.03,-4.]]
-const SEAT:=[[0.,Vector3(4.,4.,0.)],[.42,Vector3(6.,6.,-1.)],[PULL-.10,Vector3(5.,6.,-1.)],[PULL,Vector3(2.,6.,-1.)],[PULL+.26,Vector3(-7.,5.,-1.)],[PULL+.43,Vector3(-13.,3.,-1.)],[PULL+.60,Vector3(-9.,5.,-1.)],
-    [HEAVE-.04,Vector3(-9.,7.,-1.)],[PULL+1.06,Vector3(-16.,2.,-1.)],[PULL+1.28,Vector3(-15.,3.,-1.)],[PULL+1.52,Vector3(-9.,4.,-1.)],[CARRY,Vector3(-8.,4.,-1.)]]
-const LEAN:=[[0.,Vector3(25.,11.,-1.)],[.42,Vector3(33.,17.,-2.)],[GRIP,Vector3(35.,18.,-2.)],[PULL-.10,Vector3(33.,18.,-2.)],
-    [PULL,Vector3(21.,18.,-2.)],[PULL+.26,Vector3(3.,17.,-2.)],[PULL+.43,Vector3(-11.,11.,-3.)],[PULL+.60,Vector3(-3.,16.,-2.)],
-    [HEAVE-.04,Vector3(7.,21.,-2.)],[PULL+1.06,Vector3(-16.,8.,-3.)],[PULL+1.28,Vector3(-17.,10.,-2.)],[PULL+1.52,Vector3(-8.,14.,-2.)],[CARRY,Vector3(-11.,13.,-2.)]]
-const SEAT_ON:=[[CARRY,Vector3(-7.,2.,0.)],[CARRY+.24,Vector3(-11.,0.,-1.)],[CARRY+.50,Vector3(-6.,3.,0.)],[CARRY+.74,Vector3(-11.,0.,1.)],[CARRY+1.00,Vector3(-6.,3.,0.)],
-    [CARRY+1.24,Vector3(-10.,0.,-1.)],[CARRY+1.50,Vector3(-6.,3.,0.)],[CARRY+1.74,Vector3(-9.,0.,1.)],[CARRY+2.04,Vector3(-5.,2.,0.)],[SET,Vector3(-3.,2.,0.)],[SET+.26,Vector3(2.,3.,0.)],[DOWN,Vector3(4.,3.,1.)],[LET+.02,Vector3(4.,3.,1.)],[SET+.86,Vector3(4.,2.,0.)],[SET+1.03,Vector3(5.,0.,0.)]]
-const LEAN_ON:=[[CARRY,Vector3(-7.,1.,0.)],[CARRY+.24,Vector3(-15.,-3.,-3.)],[CARRY+.50,Vector3(-3.,5.,0.)],[CARRY+.74,Vector3(-14.,-2.,3.)],[CARRY+1.00,Vector3(-3.,6.,0.)],
-    [CARRY+1.24,Vector3(-13.,0.,-3.)],[CARRY+1.50,Vector3(-2.,7.,0.)],[CARRY+1.74,Vector3(-11.,1.,2.)],[CARRY+2.04,Vector3(-1.,6.,0.)],[SET,Vector3(5.,7.,0.)],
-    [SET+.26,Vector3(27.,10.,2.)],[DOWN,Vector3(43.,12.,4.)],[LET+.02,Vector3(43.,12.,4.)],[SET+.86,Vector3(33.,5.,1.)],[SET+1.03,Vector3(26.,-2.,0.)]]
+const SEAT:=[[0.00,Vector3(4.,4.,0.)],[0.42,Vector3(6.,6.,-1.)],[PULL-.10,Vector3(5.,6.,-1.)],[PULL,Vector3(2.,6.,-1.)],[PULL+.40,Vector3(-9.,5.,-1.)],[HEAVE-.04,Vector3(-13.,4.,-1.)],
+    [PULL+1.06,Vector3(-15.,3.,-1.)],[PULL+1.28,Vector3(-14.,3.,-1.)],[PULL+1.52,Vector3(-9.,4.,-1.)],[CARRY,Vector3(-8.,4.,-1.)]]
+const LEAN:=[[0.00,Vector3(25.,11.,-1.)],[0.42,Vector3(33.,17.,-2.)],[GRIP,Vector3(35.,18.,-2.)],[PULL-.10,Vector3(33.,18.,-2.)],[PULL,Vector3(21.,18.,-2.)],[PULL+.40,Vector3(0.,15.,-2.)],
+    [HEAVE-.04,Vector3(-9.,12.,-2.)],[PULL+1.06,Vector3(-15.,9.,-2.)],[PULL+1.28,Vector3(-15.,10.,-2.)],[PULL+1.52,Vector3(-10.,13.,-2.)],[CARRY,Vector3(-10.,13.,-2.)]]
+const SEAT_ON:=[[CARRY,Vector3(-8.,1.5,0.)],[CARRY+1.70,Vector3(-8.,1.5,0.)],[SET,Vector3(-3.,2.,0.)],[SET+.26,Vector3(2.,3.,0.)],[DOWN,Vector3(4.,3.,1.)],[LET+.02,Vector3(4.,3.,1.)],
+    [SET+.86,Vector3(4.,2.,0.)],[SET+1.03,Vector3(5.,0.,0.)]]
+const LEAN_ON:=[[CARRY,Vector3(-9.,2.,0.)],[CARRY+1.70,Vector3(-8.,3.,0.)],[SET,Vector3(5.,7.,0.)],[SET+.26,Vector3(27.,10.,2.)],[DOWN,Vector3(43.,12.,4.)],[LET+.02,Vector3(43.,12.,4.)],
+    [SET+.86,Vector3(33.,5.,1.)],[SET+1.03,Vector3(26.,-2.,0.)]]
 const PULL_FEET:=[["L",-9.,PULL+1.20,{"at":Vector3(.390,0.,-.690),"yaw":-26.,"peel":-9.}],["R",-9.,PULL+1.60,{"at":Vector3(.360,0.,.060),"yaw":-44.,"peel":-7.}],
     ["L",PULL+1.52,9.,{"at":Vector3(.110,0.,-.285),"yaw":-30.,"strike":-9.,"lift":.055}],["R",PULL+1.92,9.,{"at":Vector3(.400,0.,.340),"yaw":-38.,"strike":-9.,"lift":.055}]]
-const CARRY_PATH:=[[CARRY-.10,Vector3(.326,.762,.664)],[CARRY,Vector3(.328,.764,.700)],[CARRY+.10,Vector3(.330,.762,.724)],[CARRY+.24,Vector3(.335,.756,.806)],[CARRY+.50,Vector3(.342,.768,.922)],
-    [CARRY+.74,Vector3(.347,.756,1.072)],[CARRY+1.00,Vector3(.349,.768,1.174)],[CARRY+1.24,Vector3(.346,.756,1.310)],[CARRY+1.50,Vector3(.340,.768,1.408)],[CARRY+1.74,Vector3(.334,.758,1.530)],[CARRY+2.04,Vector3(.330,.766,1.622)],
+const CARRY_PATH:=[[CARRY-.30,Vector3(.322,.760,.565)],[CARRY,Vector3(.328,.760,.700)],[CARRY+.50,Vector3(.340,.760,.930)],[CARRY+1.00,Vector3(.347,.760,1.160)],[CARRY+1.50,Vector3(.342,.760,1.390)],[CARRY+1.90,Vector3(.333,.763,1.568)],
     [SET,Vector3(.329,.766,1.640)],[SET+.26,Vector3(.330,.752,1.640)],[DOWN,Vector3(.332,.730,1.620)],[LET+.02,Vector3(.332,.732,1.616)],[SET+.86,Vector3(.322,.766,1.590)],[SET+1.03,Vector3(.302,.792,1.530)]]
 const BACK:={"peel":-8.,"strike":-10.,"lift":.040}
 static var _tug
@@ -115,7 +111,7 @@ static func walk()->Footwork:
             ["R",CARRY+1.04,CARRY+1.74,_foot(.588,1.345,-13.)],["L",CARRY+1.54,9.,_foot(.112,1.575,-7.)],
             ["R",CARRY+2.04,SET+1.12,_foot(.554,1.790,-12.,{"peel":34.})]],.194)
         _walk.bob=0.
-        _walk.sway=.8
+        _walk.sway=.4
     return _walk
 
 static func step(s:float)->Footwork:

@@ -1,8 +1,7 @@
 ## 13Dock to 13Home. She backs into the frame, sits down into it until its
-## sockets have her, and gets up with him. The first heave only rocks the frame
-## on its near edge; the second one brings it off the ground, late and with a
-## sway she has to step into. Then she carries him away, short in the step and
-## wide in the stance. The frame goes first, the ribs belong to the frame and
+## sockets have her, and gets up with him: she leans into the load, the frame
+## tips on its near edge and comes off the ground after her. Then she carries
+## him away, short in the step and wide in the stance. The frame goes first, the ribs belong to the frame and
 ## the rest of her hangs between them and her boots. Seconds run from the
 ## 13Dock cut.
 extends RefCounted
@@ -16,8 +15,8 @@ const LAST:=97.
 const RISE:=1.6612           # 13Rise
 const HOME:=4.1865           # 13Home
 const HOOKED:=1.060          # the sockets have her
-const TRY:=RISE+.20          # a first heave
-const HEAVE:=RISE+.74        # the one that brings him up
+const TRY:=RISE+.20          # she leans into it
+const HEAVE:=RISE+.74        # and he comes up
 const CLEAR:=.096            # metres the frame hangs off the ground
 
 static func owns(t:float)->bool:
@@ -28,8 +27,8 @@ static func clock(t:float)->float:
 
 # --- the frame -------------------------------------------------------------------
 # Degrees it leans after her, about its near edge while that is on the ground.
-const TILT:=[[TRY,0.],[TRY+.22,2.3],[TRY+.30,2.1],[TRY+.46,.15,"hit"],[HEAVE-.05,.15],[HEAVE+.26,3.2],[HEAVE+.70,4.9],[HEAVE+1.0,4.3],[HOME,4.6]]
-const LIFT:=[[HEAVE+.14,0.],[HEAVE+.34,.022],[HEAVE+.62,.086],[HEAVE+.80,.106],[HEAVE+1.02,.092],[HOME,CLEAR]]
+const TILT:=[[TRY,0.],[HEAVE,.9],[HEAVE+.30,3.0],[HEAVE+.74,4.6],[HOME,4.6]]
+const LIFT:=[[HEAVE+.14,0.],[HEAVE+.36,.024],[HEAVE+.66,.080],[HEAVE+.94,CLEAR],[HOME,CLEAR]]
 const NEAR_EDGE:=Vector3(0.,.028,-.16)
 
 # Where her hips go over the ground, and how she is turned.
@@ -49,14 +48,14 @@ static func steps()->Footwork:
             more.merge({"peel":24.,"strike":7.,"lift":.045})
             rows.append([row[0],row[1],row[2],more])
         _walk=Footwork.new(PATH,TURN,[[0.,0.]],rows,.205)
-        _walk.bob=.8
-        _walk.sway=1.5
+        _walk.bob=.6
+        _walk.sway=.9
     return _walk
 
 ## A load that comes over the boot that carries it: +1 on the right one.
 static func over(s:float)->float:
     if s<HEAVE+.34:return 0.
-    var first:float=Keys.at([[HEAVE+.34,0.],[HEAVE+.58,.62],[HEAVE+.86,-.80],[HEAVE+1.06,-.55],[3.62,-.9]],s)
+    var first:float=Keys.at([[HEAVE+.34,0.],[HEAVE+.98,-.75],[3.62,-.9]],s)
     return lerpf(first,float(steps().beat(s).over),smoothstep(3.44,3.70,s))
 
 static func _hung(s:float)->Transform3D:
@@ -86,15 +85,15 @@ static func frame(s:float)->Transform3D:
     var pivot:=Vector3(from.x,0.,from.z)
     var way:=Stage.facing(step.yaw_at(s))
     var beat:=float(step.beat(s).step)
-    var ride:=.011*cos(TAU*(beat-.16))*smoothstep(3.6,4.2,s)
-    var go:=Vector3(here.x,lift+ride,here.z)+way.x*.034*side*free
-    turn=Basis(way.z,-deg_to_rad(1.7*side*free))*turn
+    var ride:=.007*cos(TAU*(beat-.16))*smoothstep(3.6,4.2,s)
+    var go:=Vector3(here.x,lift+ride,here.z)+way.x*.024*side*free
+    turn=Basis(way.z,-deg_to_rad(1.0*side*free))*turn
     return Transform3D(turn,go-turn*pivot)*hung
 
 # --- her -------------------------------------------------------------------------
 # While she looks for the sockets: metres right, up and short of them, degrees.
-const SEEK:=[[0.,Vector3(.012,.010,.128)],[.30,Vector3(.013,.009,.086)],[.56,Vector3(.009,.006,.046)],[.72,Vector3(-.004,.005,.041)],[.88,Vector3(0.,.003,.034)],[HOOKED,Vector3.ZERO,"hit"]]
-const SEEK_TURN:=[[0.,Vector3(4.,-2.,1.)],[.40,Vector3(5.,-1.2,1.5)],[.70,Vector3(2.,.8,-.6)],[HOOKED,Vector3.ZERO,"hit"]]
+const SEEK:=[[0.,Vector3(.008,.009,.128)],[.60,Vector3(.004,.006,.052)],[HOOKED,Vector3.ZERO,"hit"]]
+const SEEK_TURN:=[[0.,Vector3(4.,-1.2,.6)],[.60,Vector3(2.6,-.5,.3)],[HOOKED,Vector3.ZERO,"hit"]]
 const RIBS:=Transform3D(Basis(Vector3(1.,0.,0.),Vector3(0.,0.897283847,0.441454050),Vector3(0.,-0.441453990,0.897283966)),Vector3(-0.016003573,-1.144251862,0.066232754))
 
 ## Where the frame wants her ribs.
@@ -130,21 +129,18 @@ static func _bear(cast,s:float)->void:
     var look:=func(ahead:float,up:float,right:=0.)->Vector3:return Vector3(at.x,0.,at.z)+way*Vector3(right,up,-ahead)
     Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[RISE,look.call(1.5,.55)],[TRY,look.call(1.2,.30)],[HEAVE,look.call(1.3,.35)],[HEAVE+.7,look.call(2.6,1.0)],[HOME,look.call(4.,1.0)],[6.2,look.call(4.,1.0)],[6.9,look.call(4.,.9)]],s))
     step.legs(cast,s)
-    var strain:=smoothstep(TRY,TRY+.2,s)*(1.-smoothstep(TRY+.24,TRY+.44,s))+smoothstep(HEAVE,HEAVE+.2,s)*(1.-smoothstep(HEAVE+.6,HEAVE+.9,s))
-    var arm:Vector3=Keys.at([[0.,Vector3(20.,24.,34.)],[HOOKED,Vector3(14.,26.,30.)],[RISE,Vector3(20.,25.,36.)],[TRY,Vector3(23.,25.,40.)],[TRY+.24,Vector3(9.,33.,62.)],[TRY+.50,Vector3(21.,26.,44.)],[HEAVE,Vector3(24.,25.,42.)],[HEAVE+.36,Vector3(6.,34.,74.)],[HEAVE+.76,Vector3(2.,46.,58.)],[3.36,Vector3(10.,32.,46.)],[3.9,Vector3(6.,26.,38.)]],s)
+    var arm:Vector3=Keys.at([[0.,Vector3(20.,24.,34.)],[HOOKED,Vector3(14.,26.,30.)],[RISE,Vector3(18.,25.,34.)],[HEAVE,Vector3(16.,28.,42.)],[HEAVE+.50,Vector3(7.,33.,54.)],[3.36,Vector3(8.,30.,46.)],[3.9,Vector3(6.,26.,38.)]],s)
     arm+=Vector3(-15.*lead,4.*absf(side),7.*absf(lead))*smoothstep(3.5,3.9,s)
-    Stage.loose(cast,arm.x+1.2*sin(s*67.)*strain,arm.y,arm.z)
+    Stage.loose(cast,arm.x,arm.y,arm.z)
     Stage.fingers(cast,0.)
 
 ## How the walk throws the sleeper's head.
 static func jolt(s:float)->Vector3:
-    var w:=Vector3(1.6,0.,1.2)*Keys.settle(s,HOOKED,1.,.46,.24)
-    w+=Vector3(2.4,0.,-2.)*Keys.settle(s,TRY+.42,1.,.46,.26)
-    w+=Vector3(-3.,2.5,0.)*Keys.settle(s,HEAVE+.30,1.,.80,.42)
+    var w:=Vector3(-2.,1.5,0.)*Keys.settle(s,HEAVE+.30,1.,.90,.40)
     for side:String in ["L","R"]:
         for r:Dictionary in steps().feet[side]:
-            if float(r.down)>0. and s>float(r.down):w+=Vector3(2.2,0.,1.6 if side=="R" else -1.6)*Keys.settle(s,float(r.down)+.02,1.,.52,.22)
-    w.z+=-2.6*over(s-.12)
+            if float(r.down)>0. and s>float(r.down):w+=Vector3(1.1,0.,0.)*Keys.settle(s,float(r.down)+.02,1.,.60,.20)
+    w.z+=-1.5*over(s-.12)
     return w
 
 static func pose(cast,t:float)->void:

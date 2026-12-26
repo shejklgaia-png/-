@@ -1,7 +1,6 @@
-## 13R, 13Look and 13Pile. She comes back to him at a run and has to throw her
-## weight back to stop beside him; she bends to the lowered face, lays her palm
-## on his brow and listens. Then she knows what she needs, and she is off to
-## the heap. Seconds run from the 13R cut.
+## 13R, 13Look and 13Pile. She comes back to him at a run and stops beside him;
+## she bends to the lowered face and lays her palm on his brow: nothing runs in
+## there. She looks to the heap for what she needs, and is off to it. Seconds run from the 13R cut.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
@@ -20,9 +19,8 @@ static func clock(t:float)->float:
     return Yard.clock(t,CUT)
 
 # --- 13R ---------------------------------------------------------------------
-const RUN_PATH:=[[-.40,Vector3(-4.685,.862,-.145)],[0.,Vector3(-3.354,.862,.404)],[.45,Vector3(-1.857,.862,1.021)],[.86,Vector3(-.493,.858,1.584)],
-    [1.00,Vector3(-.082,.838,1.753)],[1.16,Vector3(.255,.794,1.892)],[1.32,Vector3(.450,.768,1.973)],[1.50,Vector3(.510,.784,1.992)],
-    [1.90,Vector3(.545,.796,1.962)],[LOOK,Vector3(.578,.780,1.940)]]
+const RUN_PATH:=[[-0.40,Vector3(-4.685,0.862,-0.145)],[0.00,Vector3(-3.354,0.862,0.404)],[0.45,Vector3(-1.857,0.862,1.021)],[0.86,Vector3(-0.493,0.858,1.584)],[1.00,Vector3(-0.082,0.842,1.753)],
+    [1.16,Vector3(0.25,0.806,1.892)],[1.34,Vector3(0.45,0.784,1.965)],[1.60,Vector3(0.535,0.782,1.968)],[1.90,Vector3(0.562,0.782,1.956)],[LOOK,Vector3(0.578,0.778,1.94)]]
 const RUN_TURN:=[[.90,-112.4],[1.22,-107.],[1.60,-97.],[2.0,-91.],[LOOK,-90.]]
 const RUN_GAIT:=[[.84,1.],[1.10,0.]]
 const RUN_FEET:=[["L",-.04,.17],["R",.28,.48],["L",.60,.80],
@@ -39,12 +37,12 @@ static func _arrive(cast,s:float)->void:
     var step:=steps()
     var yaw:=step.yaw_at(s)
     var ride:=step.carriage(s)
-    var bow:Vector3=Keys.at([[.86,Vector3.ZERO],[1.06,Vector3(-4.,0.,0.)],[1.24,Vector3(3.,2.,0.)],[1.50,Vector3(17.,7.,2.)],[1.80,Vector3(30.,12.,4.)],[LOOK,Vector3(39.,16.,5.)]],s)
+    var bow:Vector3=Keys.at([[.86,Vector3.ZERO],[1.06,Vector3(-2.,0.,0.)],[1.24,Vector3(4.,2.,0.)],[1.50,Vector3(17.,7.,2.)],[1.80,Vector3(28.,12.,3.)],[LOOK,Vector3(36.,15.,4.)]],s)
     Stage.trunk(cast,step.hips(s),yaw,ride[0]+bow*.36,ride[1]+bow*.75,ride[2]+bow)
     Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[0.,FACE]],s))
     step.legs(cast,s)
-    # The arm is flung forward by the stop, stays up and goes on to his brow.
-    var arm:=step.pump(s).lerp(Keys.at([[1.10,Vector3(24.,29.,70.)],[1.34,Vector3(10.,27.,82.)],[1.70,Vector3(22.,27.,94.)]],s),smoothstep(.92,1.12,s))
+    # The arm stays up from the last stride and goes on to his brow.
+    var arm:=step.pump(s).lerp(Vector3(20.,27.,86.),smoothstep(.92,1.30,s))
     Stage.loose(cast,arm.x,arm.y,arm.z)
     var w:=smoothstep(1.42,2.0,s)
     if w>0.:
@@ -65,15 +63,14 @@ static func _on_brow(cast,off:float)->void:
     var hand:=Basis(fingers,up,fingers.cross(up))
     Stage.hold(cast,Transform3D(hand,BROW+up*(.066+off*.6)-fingers*(.150+off*.8)))
 
-static func _listen(cast,s:float)->void:
+static func _check(cast,s:float)->void:
     var q:=s-LOOK
     var yaw:float=Keys.at([[1.55,-90.],[1.95,-81.],[2.27,-69.,"go"]],q)
     var turn:=smoothstep(1.62,2.27,q)
-    var hips:Vector3=Keys.at([[0.,Vector3(.575,.782,1.940)],[.45,Vector3(.590,.768,1.934)],[1.0,Vector3(.594,.764,1.934)],[1.5,Vector3(.590,.768,1.930)],[1.95,Vector3(.550,.796,1.890)],[2.27,Vector3(.500,.800,1.800),"go"]],q)
-    var chest:Vector3=Keys.at([[0.,Vector3(37.,15.,5.)],[.46,Vector3(46.,20.,7.)],[.95,Vector3(48.,20.,8.)],[1.45,Vector3(46.,19.,7.)],[1.85,Vector3(33.,17.,2.)],[2.27,Vector3(22.,22.,-3.)]],q)
-    chest.x+=1.2*sin(TAU*(q-.5)/1.5)*smoothstep(.4,.8,q)*(1.-smoothstep(1.3,1.6,q))
+    var hips:Vector3=Keys.at([[0.,Vector3(.578,.778,1.940)],[.45,Vector3(.590,.768,1.934)],[1.5,Vector3(.590,.768,1.934)],[1.95,Vector3(.550,.796,1.890)],[2.27,Vector3(.500,.800,1.800),"go"]],q)
+    var chest:Vector3=Keys.at([[0.,Vector3(36.,15.,4.)],[.46,Vector3(45.,19.,6.)],[1.45,Vector3(45.,19.,6.)],[1.85,Vector3(33.,17.,2.)],[2.27,Vector3(22.,22.,-3.)]],q)
     Stage.trunk(cast,hips,yaw,chest*.36,chest*.75,chest)
-    Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[0.,FACE],[1.50,FACE],[2.05,Vector3(.9,.8,-.6)]],q)+Keys.at([[0.,Vector3.ZERO],[.7,Vector3(0.,0.,9.)],[1.45,Vector3(0.,0.,9.)],[1.9,Vector3.ZERO]],q))
+    Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[0.,FACE],[1.50,FACE],[2.05,Vector3(.9,.8,-.6)]],q))
     Stage.legs(cast,Stage.planted(Vector3(.590,0.,1.744),-88.,12.*smoothstep(1.95,2.27,q)),Stage.swivelled(Vector3(.300,0.,2.130),-100.,20.*turn,24.*turn))
     Stage.loose(cast,lerpf(READY.x,-16.,smoothstep(1.62,2.10,q)),READY.y,READY.z)
     var rest:=Stage.arm(cast)
@@ -116,6 +113,6 @@ static func pose(cast,t:float)->void:
     var s:=clock(t)
     Yard.asleep(cast)
     if s<LOOK:_arrive(cast,s)
-    elif s<PILE:_listen(cast,s)
+    elif s<PILE:_check(cast,s)
     else:_off(cast,s)
     cast.grip_world=Stage.bone(cast,&"Hand_R").to_global(cast.GRIP)

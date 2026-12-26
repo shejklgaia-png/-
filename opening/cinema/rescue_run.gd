@@ -24,13 +24,15 @@ static var _tracks:={}
 ## stretch it when the jets catch, gather over two steps and plant.
 static func armed()->Run.Track:
     if not _tracks.has(&"armed"):
-        var track:=Run.Track.new([[ON,2.18,0.],[135.34,4.5,0.],[137.669,4.5,0.],[138.02,6.9,0.],
-            [140.13,6.9,0.],[140.58,4.4,1.94],[140.70,3.8,1.34],[JOIN,3.9,1.34]],START_Z,.123)
+        # Long strides and few of them: one can count her steps.
+        var track:=Run.Track.new([[ON,2.18,0.],[135.34,4.5,1.338],[137.669,4.5,1.338],[138.02,6.9,1.608],
+            [140.08,6.9,1.608],[140.44,5.,1.94],[140.58,4.4,1.94],[140.70,3.8,1.34],[JOIN,3.9,1.34]],START_Z,.123)
+        track.steady=.55
         track.side_keys=[[ON,-.02],[135.65,-.07],[137.67,-.19],[139.67,-.29],[140.40,-.36],[141.2,-.37]]
         # The last sole is set well ahead, so the whole leg can push. The one
         # before it leaves in time to fold and come through under her.
-        track.prints={0:Vector2(.195,14.504),21:Vector2(-.530,track.at(PLANT).z-.43)}
-        track.holds={20:140.452,21:RELEASE}
+        track.prints={0:Vector2(.195,14.504),17:Vector2(-.530,track.at(PLANT).z-.43)}
+        track.holds={16:140.452,17:RELEASE}
         _tracks[&"armed"]=track
     return _tracks[&"armed"]
 

@@ -1,8 +1,7 @@
-## 13A-13Off, after the battle. She holds her ground, out of breath, and the
-## girder is getting too heavy for the one arm. The machine turns away; she
-## comes up out of the crouch and its point goes down to the slabs. When the
-## yard is quiet she remembers who is behind her, lets the iron drop and is on
-## her way to him. Times are seconds of the film. World coordinates, metres:
+## 13A-13Off, after the battle. She holds her ground and does not move. The
+## machine turns away; she comes up out of the crouch and lets the point of the
+## girder down on the slabs. When the yard is quiet she looks round to the one
+## behind her, lets go of the iron and is on her way to him. Times are seconds of the film. World coordinates, metres:
 ## she stands on the mark, he lies dark behind her on her right.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
@@ -23,7 +22,7 @@ static func clock(t:float)->float:
     return Beats.pace_time(t)
 
 # --- where she stands --------------------------------------------------------------
-const HIPS:=[[159.06,Vector3(0.,.730,0.)],[160.02,Vector3(0.,.728,0.)],[160.38,Vector3(.004,.714,-.004)],[160.70,Vector3(0.,.739,.002)],[161.10,Vector3(0.,.732,0.)],[161.70,Vector3(0.,.735,0.)],[162.90,Vector3(.004,.785,.016)],
+const HIPS:=[[159.06,Vector3(0.,.730,0.)],[161.70,Vector3(0.,.730,0.)],[162.90,Vector3(.004,.785,.016)],
     [163.35,Vector3(.008,.800,.026)],[164.60,Vector3(.012,.818,.036)],[165.76,Vector3(.012,.816,.036)],[166.10,Vector3(-.006,.814,.050)],[166.42,Vector3(-.006,.820,.115)],
     [166.72,Vector3(.028,.842,.270)],[167.06,Vector3(.098,.852,.550)],[167.35,Vector3(.270,.850,.815)],[167.60,Vector3(.460,.850,1.060)]]
 const TURN:=[[166.08,0.],[166.36,-32.],[166.69,-90.],[167.04,-132.],[167.30,-139.]]
@@ -44,17 +43,10 @@ static func steps()->Footwork:
 
 # --- her body ----------------------------------------------------------------------
 const SEAT:=[[159.06,Vector3(2.,-20.,0.)],[161.70,Vector3(2.,-20.,0.)],[163.20,Vector3(0.,-14.,0.)],[164.60,Vector3(0.,-10.,1.)],[165.80,Vector3(0.,-10.,1.)],[LETS_GO,Vector3(1.,-13.,0.)],[166.26,Vector3(3.,-17.,-1.)],[166.50,Vector3(5.,-12.,-1.)],[166.80,Vector3(9.,-4.,0.)],[167.10,Vector3(10.,0.,0.)]]
-const CHEST:=[[159.06,Vector3(17.,-29.,-3.)],[160.02,Vector3(17.,-29.,-3.)],[160.38,Vector3(23.,-26.,-5.)],[160.70,Vector3(12.,-30.,-1.)],[161.10,Vector3(16.,-29.,-3.)],[161.70,Vector3(15.,-29.,-3.)],[162.60,Vector3(10.,-24.,-2.)],
-    [163.30,Vector3(8.,-19.,-1.)],[163.90,Vector3(8.,-16.,0.)],[164.60,Vector3(14.,-13.,2.)],[165.10,Vector3(13.,-13.,2.)],[165.52,Vector3(9.,-13.,1.)],[165.78,Vector3(9.,-13.,1.)],[LETS_GO,Vector3(10.,-19.,1.)],
-    [166.24,Vector3(14.,-36.,3.)],[166.45,Vector3(17.,-32.,3.)],[166.70,Vector3(21.,-20.,2.)],[166.95,Vector3(23.,-8.,0.)],[167.20,Vector3(21.,-2.,0.)]]
-const HEAD:=[[159.06,Vector3(-2.,1.,0.)],[160.02,Vector3(-1.,1.,0.)],[160.38,Vector3(6.,0.,-2.)],[160.70,Vector3(-4.,1.,0.)],[161.40,Vector3(-3.,1.,0.)],[162.40,Vector3(-3.,-1.,0.)],[163.35,Vector3(-3.,-3.,0.)],
-    [164.10,Vector3(-3.,-3.,0.)],[164.70,Vector3(13.,-5.,3.)],[165.12,Vector3(12.,-5.,3.)],[165.46,Vector3(1.,-4.,0.)],[165.76,Vector3(1.,-6.,0.)]]
+const CHEST:=[[159.06,Vector3(17.,-29.,-3.)],[161.70,Vector3(17.,-29.,-3.)],[162.60,Vector3(11.,-24.,-2.)],[163.30,Vector3(8.,-19.,-1.)],[164.60,Vector3(8.,-13.,1.)],[165.78,Vector3(8.,-13.,1.)],
+    [LETS_GO,Vector3(10.,-19.,1.)],[166.24,Vector3(14.,-36.,3.)],[166.45,Vector3(17.,-32.,3.)],[166.70,Vector3(21.,-20.,2.)],[166.95,Vector3(23.,-8.,0.)],[167.20,Vector3(21.,-2.,0.)]]
+const HEAD:=[[159.06,Vector3(-2.,1.,0.)],[161.70,Vector3(-2.,1.,0.)],[163.35,Vector3(-1.,-3.,0.)],[165.76,Vector3(-1.,-4.,0.)]]
 const HIM:=Vector3(1.53,.70,2.02)
-
-## Out of breath, and slowly getting it back.
-static func _air(s:float)->float:
-    var hard:=1.-.55*smoothstep(162.,165.4,s)
-    return Beside._breath(s-159.0,lerpf(1.02,1.42,smoothstep(161.,165.,s)))*hard*(1.-smoothstep(165.40,165.60,s))
 
 static func pose(cast,t:float)->void:
     var s:=clock(t)
@@ -62,31 +54,28 @@ static func pose(cast,t:float)->void:
     var yaw:=by.yaw_at(s)
     var going:=smoothstep(166.75,167.20,s)
     var sway:=by.carriage(s,.7)
-    var air:=_air(s)
-    var hips:=by.hips(s)
-    hips.y+=.008*air
-    Stage.sit(cast,hips,yaw,Keys.at(SEAT,s)+(sway[0] as Vector3)*going,Keys.at(CHEST,s)+(sway[2] as Vector3)*going+Vector3(-4.6*air,0.,0.))
+    Stage.sit(cast,by.hips(s),yaw,Keys.at(SEAT,s)+(sway[0] as Vector3)*going,Keys.at(CHEST,s)+(sway[2] as Vector3)*going)
     by.legs(cast,s)
-    _arm(cast,s,air)
-    var look:Vector3=Keys.at(HEAD,s)+Vector3(2.4*air,0.,0.)
+    _arm(cast,s)
+    var look:Vector3=Keys.at(HEAD,s)
     Stage.head(cast,yaw,look.lerp(Stage.toward(cast,yaw,HIM),smoothstep(165.68,166.03,s)))
     # The same seat in the fist as all through the battle, or where it fell.
     var fist:=(Stage.bone(cast,&"Hand_R")).global_transform.orthonormalized()
     if s>=LETS_GO:fist=_falls(s)
-    elif s>STANDS-.5:fist=fist.interpolate_with(_held(s,air),smoothstep(STANDS-.5,STANDS-.05,s))
+    elif s>STANDS-.5:fist=fist.interpolate_with(_held(s),smoothstep(STANDS-.5,STANDS-.05,s))
     cast.tool.global_transform=fist*Transform3D(Basis.IDENTITY,Beside.SEATED)
     cast.tracked_grip=cast.tool.global_transform*cast.BLADE_GRIP
     cast.grip_world=Stage.bone(cast,&"Hand_R").to_global(cast.GRIP)
 
 # --- the girder ---------------------------------------------------------------------
-# Wrist right, up, back of the mark. It sinks, she hauls it up; then it goes down.
-const AT:=[[159.06,Vector3(.510,.950,.130)],[160.02,Vector3(.508,.942,.125)],[160.38,Vector3(.512,.885,.070)],[160.70,Vector3(.512,.972,.138)],[161.10,Vector3(.510,.953,.130)],[161.70,Vector3(.510,.948,.125)],[162.50,Vector3(.520,.905,.040)],
-    [163.10,Vector3(.535,.870,.030)],[163.90,Vector3(.530,.850,.050)],[STANDS,Vector3(.520,.840,.072),"hit"],[165.84,Vector3(.520,.840,.072)],[LETS_GO,Vector3(.542,.842,.074),"hit"]]
-const ALONG:=[[159.06,Vector3(.04,.82,-.57)],[160.02,Vector3(.04,.79,-.61)],[160.38,Vector3(.08,.62,-.78)],[160.70,Vector3(.03,.87,-.49)],[161.10,Vector3(.04,.82,-.57)],[161.70,Vector3(.04,.80,-.60)],[162.50,Vector3(.08,.42,-.90)],
-    [163.10,Vector3(.06,.05,-.99)],[163.90,Vector3(.01,-.17,-.98)],[165.84,Vector3(0.,-.17,-.98)],[LETS_GO,Vector3(-.018,-.17,-.98),"hit"]]
+# Wrist right, up, back of the mark. It stays where it is; then it goes down.
+const AT:=[[159.06,Vector3(0.51,0.95,0.13)],[161.70,Vector3(0.51,0.95,0.13)],[162.50,Vector3(0.52,0.905,0.04)],[163.10,Vector3(0.535,0.87,0.03)],[163.90,Vector3(0.53,0.85,0.05)],
+    [STANDS,Vector3(0.52,0.84,0.072),"hit"],[165.84,Vector3(0.52,0.84,0.072)],[LETS_GO,Vector3(0.542,0.842,0.074),"hit"]]
+const ALONG:=[[159.06,Vector3(0.04,0.82,-0.57)],[161.70,Vector3(0.04,0.82,-0.57)],[162.50,Vector3(0.08,0.42,-0.9)],[163.10,Vector3(0.06,0.05,-0.99)],[163.90,Vector3(0.01,-0.17,-0.98)],
+    [165.84,Vector3(0.,-0.17,-0.98)],[LETS_GO,Vector3(-0.018,-0.17,-0.98),"hit"]]
 # How the hand has to lie round it for the wrist to give it that line.
-const FINGERS:=[[159.06,Vector3(.98,-.12,-.11)],[160.02,Vector3(.98,-.12,-.11)],[160.38,Vector3(.90,-.40,-.20)],[160.70,Vector3(.98,-.12,-.11)],[161.70,Vector3(.98,-.14,-.11)],[162.50,Vector3(.79,-.58,-.20)],[163.10,Vector3(.77,-.64,.05)],
-    [163.90,Vector3(.55,-.80,.20)],[STANDS,Vector3(.47,-.82,.34)]]
+const FINGERS:=[[159.06,Vector3(0.98,-0.12,-0.11)],[161.70,Vector3(0.98,-0.12,-0.11)],[162.50,Vector3(0.79,-0.58,-0.2)],[163.10,Vector3(0.77,-0.64,0.05)],[163.90,Vector3(0.55,-0.8,0.2)],
+    [STANDS,Vector3(0.47,-0.82,0.34)]]
 const STANDS:=164.56          # its point is on the slabs
 const LONG:=1.52              # from the wrist to its point
 const HEEL:=.202              # and to where the section begins
@@ -109,25 +98,21 @@ static func _standing(at:Vector3,flat:Vector3,fingers:Vector3)->Transform3D:
         down=asin(clampf((at.y-S.FLOOR+_lowest(fist.basis,0.))/LONG,0.,.9))
     return fist
 
-static func _held(s:float,air:float)->Transform3D:
+static func _held(s:float)->Transform3D:
     var at:Vector3=Keys.at(AT,s)
     var along:=(Keys.at(ALONG,s) as Vector3).normalized()
     var fingers:Vector3=Keys.at(FINGERS,s)
-    # Its own weight on the wrist: it is never quite still until it stands.
-    var free:=1.-smoothstep(STANDS-.36,STANDS,s)
     var down:=smoothstep(STANDS-.86,STANDS,s)
-    at.y+=.012*air*free
     if down>0.:
         var stood:=_standing(at,Vector3(along.x,0.,along.z).normalized(),fingers)
         along=along.slerp(-stood.basis.z,down).normalized()
-    along=Basis(Vector3.RIGHT,deg_to_rad((-2.4*air+1.3*sin(TAU*s/1.7))*free))*Basis(Vector3.BACK,deg_to_rad(1.1*sin(TAU*s/2.3)*free))*along
     return Beside._fist(at,along,fingers)
 
 ## Out of her hand. The point stays where it stood, the heavy end comes down on
 ## the edge of a flange and the section flops over on its face. Her turn has
 ## taken it a little way along with it.
 static func _falls(s:float)->Transform3D:
-    var from:=_held(LETS_GO,0.)
+    var from:=_held(LETS_GO)
     var line:=-from.basis.z
     var way:=Vector3(line.x,0.,line.z).normalized()
     var steep:=asin(-line.y)
@@ -144,13 +129,13 @@ static func _falls(s:float)->Transform3D:
     fist.origin=Vector3(stood.x-tip.x,S.FLOOR-minf(_lowest(fist.basis,LONG),_lowest(fist.basis,HEEL)),stood.z-tip.z)
     return fist
 
-static func _arm(cast,s:float,air:float)->void:
+static func _arm(cast,s:float)->void:
     if s<LETS_GO:
-        Stage.hold(cast,_held(s,air))
+        Stage.hold(cast,_held(s))
         Stage.fingers(cast,.7*smoothstep(LETS_GO-.05,LETS_GO,s))
         return
-    # Rid of the weight the arm springs up, and goes with the turn.
-    Stage.hold(cast,_held(LETS_GO,0.))
+    # Rid of the weight the arm goes with the turn.
+    Stage.hold(cast,_held(LETS_GO))
     var kept:=Stage.arm(cast)
     var swing:Vector3=Keys.at([[LETS_GO+.02,Vector3(8.,40.,52.)],[166.34,Vector3(6.,38.,50.)],[166.62,Vector3(-2.,30.,56.)],[166.95,Vector3(2.,27.,72.)]],s)
     swing=swing.lerp(steps().pump(s),smoothstep(166.90,167.25,s))

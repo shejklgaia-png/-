@@ -521,7 +521,7 @@ static func pace_source(elapsed:float)->float:
 # What the finished edit leaves out: spans of pace_time, in order. Every take,
 # prop and cue keeps its own second; only the transport steps over these. A
 # span lies where nothing in the picture moves, or at the edge of a shot.
-const TRIMS := []
+const TRIMS := [[130.70,131.50],[133.62,133.98],[157.75,158.35],[159.50,160.20],[164.67,165.20],[170.25,170.85],[195.30,196.004]]
 
 ## Seconds on the screen up to this moment, and back.
 static func screen_time(authored:float)->float:

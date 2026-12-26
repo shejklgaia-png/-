@@ -27,8 +27,9 @@ static func bolt()->Run.Track:
 static func course()->Run.Track:
     if not _tracks.has(&"course"):
         var from:=Beats.performance_time(Beats.PAIR_FROM)
-        var track:=Run.Track.new([[from,3.15,0.],[117.65,3.2,0.],[118.35,4.0,0.],[120.30,4.05,0.],
-            [120.90,4.9,0.],[121.50,4.9,0.],[121.82,4.5,0.]],0.,0.,1.)
+        var track:=Run.Track.new([[from,3.15,1.38],[117.65,3.2,1.38],[118.35,4.0,1.42],[120.30,4.05,1.42],
+            [120.90,4.9,1.52],[121.50,4.9,1.52],[121.82,4.5,1.52]],0.,0.,1.)
+        track.steady=.7
         track.side_keys=[[from,-1.27],[117.80,-.70],[120.40,-.10],[121.80,-.04]]
         track.anchor(SILL,17.66,0.)
         track.prints={roundi(track.turn(SILL)*2.):Vector2(-.228,17.973)}

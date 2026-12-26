@@ -1,7 +1,6 @@
 ## 13BackToPile to 13Join. She leaves the plate where it lies and runs back for
 ## the tall panel. It is lower than the plate's rail was and it has her bend:
-## one heave that only shifts it, one that brings it out, and then backwards
-## over the yard with it. At the plate the lower edge stops, she keeps pulling
+## one long heave brings it out, and then backwards over the yard with it. At the plate the lower edge stops, she keeps pulling
 ## and it stands up towards her; she lifts it that last hand's breadth and lets
 ## it drop on its hooks. The panel goes first; the hand is on its rail and the
 ## body hangs from the hand. Seconds run from the 13BackToPile cut.
@@ -20,8 +19,8 @@ const DRAG:=4.000            # 13CarryBack
 const JOIN:=5.720            # 13Join
 const TAKE:=HEAP+.340        # the hand is on the rail
 const SHUT:=HEAP+.520        # and round it
-const TUG:=HEAP+.800         # a first heave
-const HEAVE:=HEAP+1.300      # the one that brings it out
+const TUG:=HEAP+.800         # her weight comes on it
+const HEAVE:=HEAP+1.300      # it comes out
 const RISE:=JOIN+.120        # it begins to stand up
 const DROP:=JOIN+1.660       # it hangs on its hooks
 const LET:=JOIN+1.720        # the fingers open
@@ -47,11 +46,11 @@ static func rail(s:float)->Vector3:
     if _out.is_empty():
         var here:Vector3=Yard.back_in_heap()*Board.BACK_RAIL
         var there:Vector3=Yard.raised(LOW)*Board.BACK_RAIL
-        _out=[[TUG,here],[TUG+.16,here+Vector3(-.004,.012,.034),"hit"],[HEAVE,here+Vector3(-.004,.012,.034)],
-            [HEAVE+.20,here+Vector3(-.012,.026,.236)],[HEAVE+.42,here+Vector3(-.018,.036,.408)],[HEAVE+.64,here+Vector3(-.022,.030,.440)],
-            [HEAVE+.88,here+Vector3(-.034,.052,.556)],[HEAVE+1.12,here+Vector3(-.040,.040,.592)],[DRAG,here+Vector3(-.050,.046,.640)]]
-        _on=[[DRAG,Vector3(.455,.704,-.950)],[DRAG+.10,Vector3(.452,.706,-.925)],[DRAG+.30,Vector3(.438,.718,-.760)],[DRAG+.56,Vector3(.432,.700,-.728)],
-            [DRAG+.80,Vector3(.406,.716,-.540)],[DRAG+1.06,Vector3(.400,.698,-.505)],[DRAG+1.30,Vector3(.356,.712,-.318)],[DRAG+1.50,there],[JOIN,there]]
+        _out=[[TUG,here],[HEAVE,here+Vector3(-.002,.008,.016)],[HEAVE+.12,here+Vector3(-.006,.016,.075)],
+            [HEAVE+.30,here+Vector3(-.012,.026,.235)],[HEAVE+.55,here+Vector3(-.018,.034,.400)],[HEAVE+.80,here+Vector3(-.026,.040,.500)],
+            [HEAVE+1.08,here+Vector3(-.036,.044,.580)],[DRAG,here+Vector3(-.050,.046,.640)]]
+        _on=[[DRAG-.30,Vector3(.470,.706,-1.075)],[DRAG,Vector3(.455,.706,-.950)],[DRAG+.45,Vector3(.428,.706,-.760)],[DRAG+.80,Vector3(.406,.704,-.580)],
+            [DRAG+1.15,Vector3(.378,.702,-.395)],[DRAG+1.36,there.lerp(Vector3(.378,.702,-.395),.18)],[DRAG+1.50,there],[JOIN,there]]
     return Keys.at(_on if s>=DRAG else _out,s)
 
 static func panel(s:float)->Transform3D:
@@ -70,10 +69,10 @@ static func panel(s:float)->Transform3D:
 ## The bent lid that lies on it. Its far corner is caught in the heap: it rides
 ## up on the panel's end, tips back as that passes under its middle, and drops
 ## flat once the panel is gone. [s, metres to her, metres up, degrees far side up]
-const LID:=[[TUG,Vector3.ZERO],[TUG+.16,Vector3(.024,.010,0.)],[TUG+.30,Vector3(.030,.012,0.)],[HEAVE+.02,Vector3(.030,.012,0.)],[HEAVE+.12,Vector3(.030,.036,.7)],[HEAVE+.22,Vector3(.027,.068,2.3)],
-    [HEAVE+.42,Vector3(.017,.137,6.6)],[HEAVE+.62,Vector3(.017,.152,7.1)],[HEAVE+.77,Vector3(.019,.200,6.1)],[HEAVE+.87,Vector3(.027,.231,2.3)],[HEAVE+1.02,Vector3(.039,.219,-8.2)],[HEAVE+1.13,Vector3(.033,.204,-18.)],
-    [HEAVE+1.28,Vector3(-.011,.160,-34.),"hit"],[HEAVE+1.38,Vector3(-.034,.147,-34.1)],[HEAVE+1.48,Vector3(-.041,.117,-31.1)],[HEAVE+1.98,Vector3(-.016,.067,-25.3)],[HEAVE+2.08,Vector3(-.010,.040,-22.3)],
-    [HEAVE+2.18,Vector3(.007,-.055,-12.)],[HEAVE+2.27,Vector3(.015,-.161,-.8),"hit"]]
+const LID:=[[TUG,Vector3(0.,0.,0.)],[HEAVE+.06,Vector3(0.02,0.01,0.)],[HEAVE+.197,Vector3(0.03,0.036,0.7)],[HEAVE+.325,Vector3(0.027,0.068,2.3)],[HEAVE+.566,Vector3(0.017,0.137,6.6)],
+    [HEAVE+.628,Vector3(0.017,0.152,7.1)],[HEAVE+.812,Vector3(0.019,0.2,6.1)],[HEAVE+.975,Vector3(0.027,0.231,2.3)],[HEAVE+1.073,Vector3(0.039,0.219,-8.2)],[HEAVE+1.14,Vector3(0.033,0.204,-18.)],
+    [HEAVE+1.28,Vector3(-0.011,0.16,-34.),"hit"],[HEAVE+1.38,Vector3(-0.034,0.147,-34.1)],[HEAVE+1.46,Vector3(-0.041,0.117,-31.1)],[HEAVE+1.90,Vector3(-0.016,0.067,-25.3)],
+    [HEAVE+2.08,Vector3(-0.01,0.04,-22.3)],[HEAVE+2.23,Vector3(0.007,-0.055,-12.)],[HEAVE+2.29,Vector3(0.015,-0.161,-0.8),"hit"]]
 const LID_AT:=Vector3(1.422,.279,-1.973)
 const LID_TURN:=Vector3(1.781,.662,.037)
 ## Loose pieces of the heap by their number there.
@@ -104,17 +103,18 @@ static func run()->Footwork:
 # --- the haul ----------------------------------------------------------------------
 const FACE:=[[HEAP,10.],[HEAVE,9.],[DRAG,6.]]
 const FACE_ON:=[[DRAG,3.],[DRAG+.9,-1.],[JOIN,-4.],[JOIN+1.5,-8.],[JOIN+1.74,-10.],[LAST_S,-24.]]
-const SEAT:=[[HEAP,Vector3(4.,0.,0.)],[TAKE,Vector3(6.,1.,0.)],[HEAP+.56,Vector3(5.,1.,0.)],[TUG-.04,Vector3(-6.,1.,-1.)],[TUG+.16,Vector3(-9.,0.,-1.)],[TUG+.34,Vector3(-7.,1.,0.)],
-    [HEAVE-.04,Vector3(-7.,2.,0.)],[HEAVE+.20,Vector3(-14.,-1.,-1.)],[HEAVE+.40,Vector3(-13.,0.,-1.)],[HEAVE+.62,Vector3(-7.,1.,0.)],[HEAVE+.86,Vector3(-12.,-1.,1.)],[HEAVE+1.10,Vector3(-6.,1.,0.)],[DRAG,Vector3(-10.,0.,-1.)]]
-const LEAN:=[[HEAP,Vector3(22.,4.,0.)],[TAKE,Vector3(44.,12.,2.)],[HEAP+.56,Vector3(43.,12.,2.)],[TUG-.04,Vector3(24.,9.,0.)],[TUG+.16,Vector3(17.,6.,-2.)],[TUG+.34,Vector3(20.,9.,0.)],
-    [HEAVE-.04,Vector3(26.,13.,0.)],[HEAVE+.20,Vector3(5.,2.,-3.)],[HEAVE+.40,Vector3(4.,4.,-2.)],[HEAVE+.62,Vector3(17.,9.,0.)],[HEAVE+.86,Vector3(5.,3.,2.)],[HEAVE+1.10,Vector3(17.,9.,0.)],[DRAG,Vector3(6.,4.,-2.)]]
-const SEAT_ON:=[[DRAG,Vector3(-6.,1.,0.)],[DRAG+.22,Vector3(-12.,-1.,-1.)],[DRAG+.50,Vector3(-6.,1.,0.)],[DRAG+.72,Vector3(-12.,-1.,1.)],[DRAG+1.00,Vector3(-6.,1.,0.)],[DRAG+1.22,Vector3(-11.,-1.,-1.)],[DRAG+1.50,Vector3(-6.,1.,0.)],
-    [JOIN+.10,Vector3(-6.,1.,0.)],[JOIN+.40,Vector3(-11.,0.,0.)],[JOIN+.80,Vector3(-9.,0.,0.)],[JOIN+1.20,Vector3(-4.,0.,0.)],[JOIN+1.50,Vector3(-3.,0.,0.)],[LAST_S,Vector3(0.,0.,0.)]]
-const LEAN_ON:=[[DRAG,Vector3(18.,8.,0.)],[DRAG+.22,Vector3(4.,1.,-3.)],[DRAG+.50,Vector3(18.,9.,0.)],[DRAG+.72,Vector3(4.,1.,3.)],[DRAG+1.00,Vector3(18.,9.,0.)],[DRAG+1.22,Vector3(5.,2.,-2.)],[DRAG+1.50,Vector3(19.,9.,0.)],
-    [JOIN+.10,Vector3(20.,9.,0.)],[JOIN+.40,Vector3(-2.,3.,-2.)],[JOIN+.80,Vector3(-9.,0.,1.)],[JOIN+1.20,Vector3(-3.,2.,0.)],[JOIN+1.50,Vector3(1.,4.,-1.)],[DROP,Vector3(9.,8.,1.)],[LET+.06,Vector3(8.,7.,1.)],[LAST_S,Vector3(4.,-10.,0.)]]
-const PATH:=[[HEAP,Vector3(.355,.790,-1.028)],[HEAP+.20,Vector3(.361,.784,-1.078)],[TAKE,Vector3(.363,.778,-1.092)],[HEAP+.56,Vector3(.362,.774,-1.090)],[TUG-.04,Vector3(.350,.730,-1.082)],[TUG+.16,Vector3(.340,.702,-1.074)],[TUG+.34,Vector3(.344,.722,-1.072)],
-    [HEAVE-.04,Vector3(.342,.712,-1.088)],[HEAVE+.20,Vector3(.300,.708,-.960)],[HEAVE+.42,Vector3(.248,.722,-.834)],[HEAVE+.64,Vector3(.218,.750,-.770)],[HEAVE+.88,Vector3(.186,.738,-.684)],[HEAVE+1.12,Vector3(.166,.756,-.630)],[DRAG,Vector3(.150,.750,-.556)]]
-const PATH_ON:=[[DRAG,Vector3(.056,.762,-.645)],[DRAG+.10,Vector3(.053,.756,-.609)],[DRAG+.24,Vector3(.044,.748,-.532)],[DRAG+.50,Vector3(.032,.764,-.440)],[DRAG+.72,Vector3(.014,.750,-.330)],[DRAG+1.00,Vector3(-.004,.764,-.240)],[DRAG+1.22,Vector3(-.036,.752,-.166)],[DRAG+1.50,Vector3(-.066,.762,-.064)],[JOIN,Vector3(-.070,.762,-.044)],
+const SEAT:=[[HEAP,Vector3(4.,0.,0.)],[TAKE,Vector3(6.,1.,0.)],[HEAP+.56,Vector3(5.,1.,0.)],[TUG,Vector3(-4.,1.,0.)],[HEAVE-.04,Vector3(-10.,1.,0.)],[HEAVE+.24,Vector3(-13.,0.,0.)],
+    [HEAVE+.62,Vector3(-11.,0.,0.)],[DRAG,Vector3(-9.,0.,0.)]]
+const LEAN:=[[HEAP,Vector3(22.,4.,0.)],[TAKE,Vector3(44.,12.,2.)],[HEAP+.56,Vector3(43.,12.,2.)],[TUG,Vector3(27.,10.,0.)],[HEAVE-.04,Vector3(14.,8.,-1.)],[HEAVE+.24,Vector3(6.,5.,-1.)],
+    [HEAVE+.62,Vector3(8.,6.,0.)],[DRAG,Vector3(10.,7.,0.)]]
+const SEAT_ON:=[[DRAG,Vector3(-9.,0.,0.)],[DRAG+1.30,Vector3(-9.,0.,0.)],[JOIN+.10,Vector3(-8.,1.,0.)],[JOIN+.40,Vector3(-11.,0.,0.)],[JOIN+.80,Vector3(-9.,0.,0.)],[JOIN+1.20,Vector3(-4.,0.,0.)],
+    [JOIN+1.50,Vector3(-3.,0.,0.)],[LAST_S,Vector3(0.,0.,0.)]]
+const LEAN_ON:=[[DRAG,Vector3(11.,6.,0.)],[DRAG+1.30,Vector3(12.,7.,0.)],[JOIN+.10,Vector3(11.,7.,0.)],[JOIN+.44,Vector3(-3.,3.,-1.)],[JOIN+.80,Vector3(-9.,0.,0.)],[JOIN+1.20,Vector3(-3.,2.,0.)],
+    [JOIN+1.50,Vector3(1.,4.,-1.)],[DROP,Vector3(9.,8.,1.)],[LET+.06,Vector3(8.,7.,1.)],[LAST_S,Vector3(4.,-10.,0.)]]
+const PATH:=[[HEAP,Vector3(0.355,0.79,-1.028)],[HEAP+.20,Vector3(0.361,0.784,-1.078)],[TAKE,Vector3(0.363,0.778,-1.092)],[HEAP+.56,Vector3(0.362,0.774,-1.09)],[TUG,Vector3(0.35,0.738,-1.082)],
+    [HEAVE-.04,Vector3(0.336,0.708,-1.072)],[HEAVE+.14,Vector3(0.316,0.706,-1.03)],[HEAVE+.34,Vector3(0.28,0.716,-0.93)],[HEAVE+.60,Vector3(0.236,0.732,-0.806)],
+    [HEAVE+.88,Vector3(0.196,0.744,-0.7)],[HEAVE+1.12,Vector3(0.17,0.75,-0.62)],[DRAG,Vector3(0.15,0.752,-0.556)]]
+const PATH_ON:=[[DRAG-.30,Vector3(.064,.756,-.765)],[DRAG,Vector3(.056,.756,-.645)],[DRAG+.45,Vector3(.036,.756,-.462)],[DRAG+.80,Vector3(.010,.756,-.316)],[DRAG+1.15,Vector3(-.026,.756,-.172)],[DRAG+1.40,Vector3(-.058,.758,-.080)],[JOIN,Vector3(-.070,.760,-.044)],
     [JOIN+.12,Vector3(-.068,.758,-.036)],[JOIN+.40,Vector3(-.036,.750,.080)],[JOIN+.70,Vector3(.030,.760,.400)],[JOIN+1.00,Vector3(.098,.774,.710)],[JOIN+1.25,Vector3(.146,.788,.920)],[JOIN+1.50,Vector3(.172,.802,1.030)],[DROP,Vector3(.180,.790,1.042)],[LET+.06,Vector3(.184,.796,1.046)],[LAST_S,Vector3(.202,.824,1.110)]]
 const BACK:={"peel":-8.,"strike":-10.,"lift":.040}
 static var _tug
@@ -128,7 +128,7 @@ static func tug()->Footwork:
         _tug=Footwork.new(PATH,FACE,[[0.,0.]],[["L",-9.,HEAVE+.44,_foot(LEFT.x,LEFT.z,20.)],["R",-9.,HEAP+.60,_foot(RIGHT.x,RIGHT.z,2.)],
             ["R",HEAP+.80,HEAVE+.88,_foot(.490,-.740,2.)],["L",HEAVE+.68,9.,_foot(-.010,-.620,10.)],["R",HEAVE+1.14,9.,_foot(.380,-.430,2.)]],.194)
         _tug.bob=0.
-        _tug.sway=.6
+        _tug.sway=.3
     return _tug
 
 static func walk()->Footwork:
@@ -139,7 +139,7 @@ static func walk()->Footwork:
             ["L",JOIN+.62,JOIN+1.00,_foot(-.168,.470,2.)],["R",JOIN+.94,JOIN+1.32,_foot(.312,.870,-8.)],
             ["L",JOIN+1.26,9.,_foot(-.034,1.000,2.)],["R",JOIN+1.56,9.,_foot(.390,1.190,-14.)]],.194)
         _walk.bob=0.
-        _walk.sway=.6
+        _walk.sway=.3
     return _walk
 
 static func step(s:float)->Footwork:

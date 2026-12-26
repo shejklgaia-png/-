@@ -120,13 +120,13 @@ static func body(cast,track,s:float,w:float,bend:=0.)->void:
     # +1 as the right boot reaches forward, -1 as the left does.
     var side:=cos((phase-.03)*TAU)
     var load:=cos((phase-plant(g)*.5)*2.*TAU)
-    var lean:=deg_to_rad(float(g.lean)+2.6*load+bend)
+    var lean:=deg_to_rad(float(g.lean)+1.4*load+bend)
     var twist:float=g.twist
     var way:=Basis(Vector3.UP,track.yaw(s))
     # The pelvis rides over the loaded foot and opens with the leading thigh.
     var at:Vector3=track.at(s)+way*Vector3(.016*sin((phase+.06)*TAU),height(phase,g),0.)
     hips.global_position=hips.global_position.lerp(at,w)
-    var roll:=.045*sin((phase+.10)*TAU)
+    var roll:=.028*sin((phase+.10)*TAU)
     _mix(hips,way*Basis(Vector3.UP,side*twist)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,-lean*.42),w)
     _mix(_bone(cast,&"Torso"),way*Basis(Vector3.UP,-side*twist*.55)*Basis(Vector3.RIGHT,-lean*.86),w)
     _mix(_bone(cast,&"Chest"),way*Basis(Vector3.UP,-side*twist*1.45)*Basis(Vector3.BACK,-roll*.7)*Basis(Vector3.RIGHT,-lean),w)

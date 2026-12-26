@@ -1,8 +1,8 @@
 ## 11A2R-12A. She comes in at a run, takes one long step and goes down on her
-## right knee by him, and lets the girder fall. Her hand goes out to his claw. He
-## gets no farther than half way round to her, and goes out. Then the machine:
-## she takes the girder off the ground, gets up turning, and stands between the
-## two. Times are seconds of the film. World coordinates, metres.
+## right knee by him, and lets the girder fall. She looks at him and does not
+## move. He gets no farther than half way round to her, and goes out. Then the
+## machine: she takes the girder off the ground, gets up turning, and stands
+## between the two. Times are seconds of the film. World coordinates, metres.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
@@ -33,8 +33,7 @@ const BACK:=Vector3(-1.1970,0.,2.1976)   # the last boot of the run, 1.15 behind
 
 ## ahead of the place where she kneels, height
 const RUN_IN:=[[144.10,-3.30,.850],[144.40,-2.47,.850],[144.63,-1.83,.846],[144.76,-1.46,.838],[144.90,-1.06,.822],[145.05,-.66,.792],[145.20,-.32,.742],[145.34,-.06,.682],
-    [145.44,.045,.640],[145.54,.060,.585],[145.64,.030,.525],[145.78,0.,.464,"hit"],[145.92,-.002,.479],[146.15,0.,.470],[146.30,.002,.470],[146.41,-.032,.473],[146.56,-.010,.470],[146.59,-.010,.470],[146.71,-.036,.474],
-    [146.98,-.010,.470],[147.42,.006,.468],[148.30,.006,.467],[148.62,.006,.467],[148.95,.002,.463],[149.36,.004,.466],[149.72,.004,.461],[UP,.004,.461]]
+    [145.44,.045,.640],[145.54,.060,.585],[145.64,.030,.525],[145.78,0.,.464,"hit"],[145.98,0.,.472],[146.20,0.,.470],[149.36,0.,.470],[149.72,.004,.461],[UP,.004,.461]]
 
 static var _dash:Footwork
 static func dash()->Footwork:
@@ -90,20 +89,10 @@ static func feet(s:float)->Array:
 # --- her body --------------------------------------------------------------------
 const SEAT:=[[144.60,Vector3(3.,0.,0.)],[145.10,Vector3(3.,0.,0.)],[145.34,Vector3(-2.,0.,5.)],[145.55,Vector3(-7.,0.,11.)],[145.78,Vector3(-11.,0.,16.)],[UP,Vector3(-11.,0.,16.)],
     [149.98,Vector3(-4.,0.,11.)],[150.20,Vector3(8.,0.,2.)],[150.42,Vector3(8.,0.,-2.)],[150.78,Vector3(3.,0.,0.)],[151.70,Vector3(1.,0.,0.)],[152.08,Vector3(1.,-4.,0.)],[152.50,Vector3(1.,-20.,0.)],[153.3,Vector3(0.,-20.,0.)]]
-const CHEST:=[[144.60,Vector3(8.,0.,0.)],[145.16,Vector3(17.,2.,0.)],[145.42,Vector3(32.,2.,6.)],[LETS_GO,Vector3(42.,6.,10.)],[145.80,Vector3(41.,16.,7.),"hit"],[146.05,Vector3(31.,27.,3.)],[146.30,Vector3(32.,28.,3.)],
-    [146.40,Vector3(23.,20.,2.)],[146.56,Vector3(28.,25.,3.)],[146.59,Vector3(28.,25.,3.)],[146.69,Vector3(20.,17.,1.)],[146.98,Vector3(29.,25.,3.)],[147.42,Vector3(34.,31.,4.)],[147.62,Vector3(32.,31.,4.)],
-    [147.84,Vector3(32.,31.,4.)],[148.06,Vector3(33.,28.,6.)],[148.32,Vector3(33.,26.,7.)],[148.60,Vector3(33.,26.,7.)],[148.95,Vector3(36.,10.,10.)],[149.08,Vector3(36.,9.,10.)],[149.34,Vector3(29.,23.,4.)],[149.48,Vector3(29.,21.,4.)],
-    [149.74,Vector3(53.,-10.,16.)],[UP,Vector3(53.,-10.,16.)],[150.00,Vector3(45.,6.,9.)],[150.20,Vector3(35.,24.,-2.)],[150.44,Vector3(22.,24.,-4.)],[150.76,Vector3(12.,11.,-1.)],[151.20,Vector3(9.,1.,0.)],[151.70,Vector3(9.,-3.,0.)],[152.08,Vector3(11.,-12.,-1.)],
-    [152.52,Vector3(17.,-32.,-3.)],[GUARD,Vector3(17.5,-31.,-2.8)],[153.3,Vector3(14.8,-29.7,-2.6)]]
-
-## 0 empty .. 1 full: in quick, out slow.
-static func _breath(s:float,period:float)->float:
-    var u:=fposmod(s,period)/period
-    return smoothstep(0.,.40,u)*(1.-smoothstep(.44,1.,u))
-
-## She blows hard from the leap and the run; as he goes out she forgets to.
-static func _air(s:float)->float:
-    return _breath(s-145.86,.94)*smoothstep(145.8,146.0,s)*(1.-smoothstep(147.75,148.15,s))
+const CHEST:=[[144.60,Vector3(8.,0.,0.)],[145.16,Vector3(17.,2.,0.)],[145.42,Vector3(32.,2.,6.)],[LETS_GO,Vector3(42.,6.,10.)],[145.82,Vector3(40.,14.,7.)],[146.24,Vector3(30.,26.,3.)],
+    [149.10,Vector3(30.,26.,3.)],[149.36,Vector3(29.,22.,4.)],[149.74,Vector3(53.,-10.,16.)],[UP,Vector3(53.,-10.,16.)],[150.00,Vector3(45.,6.,9.)],[150.20,Vector3(35.,24.,-2.)],
+    [150.44,Vector3(22.,24.,-4.)],[150.76,Vector3(12.,11.,-1.)],[151.20,Vector3(9.,1.,0.)],[151.70,Vector3(9.,-3.,0.)],[152.08,Vector3(11.,-12.,-1.)],[152.52,Vector3(17.,-32.,-3.)],
+    [GUARD,Vector3(17.5,-31.,-2.8)],[153.30,Vector3(14.8,-29.7,-2.6)]]
 
 static func pose(cast,t:float)->void:
     var s:=clock(t)
@@ -114,12 +103,11 @@ static func pose(cast,t:float)->void:
         var yaw:=by.yaw_at(s)
         var going:=(1.-smoothstep(145.05,145.40,s))*.62+smoothstep(150.55,151.05,s)*(1.-smoothstep(151.9,152.45,s))
         var sway:=by.carriage(s)
-        var air:=_air(s)
-        Stage.sit(cast,by.hips(s),yaw,Keys.at(SEAT,s)+(sway[0] as Vector3)*going,Keys.at(CHEST,s)+(sway[2] as Vector3)*going+Vector3(-3.4*air,0.,0.))
+        Stage.sit(cast,by.hips(s),yaw,Keys.at(SEAT,s)+(sway[0] as Vector3)*going,Keys.at(CHEST,s)+(sway[2] as Vector3)*going)
         var on:=feet(s)
         Stage.legs(cast,on[0],on[1],on[2])
         _arm(cast,s)
-        Stage.head(cast,yaw,_look(cast,yaw,s)+Vector3(1.6*air,0.,0.))
+        Stage.head(cast,yaw,_look(cast,yaw,s))
     var moved:Variant=cast.get("lab_crane_delta")
     if moved!=null:cast.player.global_position.z+=float(moved)
 
@@ -179,23 +167,17 @@ static func girder(cast,t:float)->Variant:
     return at
 
 # --- the hand she has left --------------------------------------------------------
-# Wrist, and where the fingers go. She has his claw nearly in it.
-const OUT_AT:=[[145.70,Vector3(.230,.560,2.800)],[146.06,Vector3(.370,.745,2.560)],[146.30,Vector3(.410,.735,2.545)],[146.38,Vector3(.280,.810,2.620),"hit"],[146.54,Vector3(.350,.775,2.580)],[146.58,Vector3(.350,.775,2.580)],[146.67,Vector3(.215,.840,2.650),"hit"],
-    [146.94,Vector3(.290,.800,2.610)],[147.42,Vector3(.470,.705,2.525)],[147.62,Vector3(.472,.700,2.525)],[147.90,Vector3(.468,.700,2.527)],[148.10,Vector3(.462,.705,2.530)],[148.56,Vector3(.460,.705,2.532)],[148.95,Vector3(.330,.560,2.690)],[149.36,Vector3(.270,.500,2.780)]]
-const OUT_WAY:=[[145.70,Vector3(.80,-.45,-.30)],[146.06,Vector3(.90,-.12,-.40)],[146.30,Vector3(.90,-.10,-.42)],[146.38,Vector3(.86,.18,-.46),"hit"],[146.54,Vector3(.90,-.02,-.42)],[146.58,Vector3(.90,-.02,-.42)],[146.67,Vector3(.84,.24,-.48),"hit"],
-    [146.94,Vector3(.88,.02,-.44)],[147.42,Vector3(.90,-.12,-.42)],[147.90,Vector3(.90,-.14,-.42)],[148.56,Vector3(.90,-.16,-.42)],[148.95,Vector3(.86,-.50,-.30)],[149.36,Vector3(.86,-.52,-.25)]]
-const OPEN:=[[145.56,0.],[145.66,.55],[145.86,.45],[146.10,.85],[146.30,.85],[146.36,.30],[146.54,.70],[146.58,.70],[146.64,.20],[146.94,.55],[147.42,.95],[148.10,.95],[148.56,.90],[148.95,.35],[149.36,.30],[149.60,.70],[149.72,.55],[GRAB,0.]]
+# It hangs from the shoulder, empty, until she wants the girder again.
+const HANGS:=Vector3(14.,20.,26.)
+const OPEN:=[[145.56,0.],[145.66,.55],[146.10,.25],[149.36,.25],[149.60,.70],[149.72,.55],[GRAB,0.]]
 
 static func _arm(cast,s:float)->void:
     if s<LETS_GO+.02 or s>=GRAB:
         Stage.hold(cast,_held(s))
         if s>151.9:_guard_arm(cast,smoothstep(151.92,152.64,s))
     else:
-        var along:Vector3=(Keys.at(OUT_WAY,s) as Vector3).normalized()
-        var side:=along.cross(Vector3.UP).normalized()
-        var y:=(side*.78+Vector3.UP*.62).slide(along).normalized()
-        Stage.hold(cast,Transform3D(Basis(along,y,along.cross(y)),Keys.at(OUT_AT,s)))
-        var on:=(1.-smoothstep(LETS_GO+.02,145.98,s))+smoothstep(149.38,GRAB-.02,s)
+        Stage.loose(cast,HANGS.x,HANGS.y,HANGS.z)
+        var on:=(1.-smoothstep(LETS_GO+.02,146.12,s))+smoothstep(149.34,GRAB-.02,s)
         if on>0.:
             # Away from the grip and back on to it: up the outside of it.
             var out:=Stage.arm(cast)
@@ -209,40 +191,32 @@ static func _arm(cast,s:float)->void:
 # The arm as the battle has it, each joint in the one above it.
 const GUARD_ARM:=[Quaternion(-.08725,-.12461,-.56690,.80962),Quaternion(0.,.48099,0.,.87673),Quaternion(-.03507,-.14710,-.05642,.98689)]
 const GUARD_HEAD:=[Quaternion(-.22495,0.,0.,.97437),Quaternion(.30658,.22466,.06677,.92254)]
-static func _guard_arm(cast,w:float,stir:=Vector3.ZERO)->void:
+static func _guard_arm(cast,w:float)->void:
     var i:=0
     for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:
         var node:=Stage.bone(cast,name)
         var set_to:=(GUARD_ARM[i] as Quaternion).normalized()
-        if i==0:set_to=set_to*Quaternion(Vector3.UP,deg_to_rad(stir.x))*Quaternion(Vector3.BACK,deg_to_rad(stir.y))
-        elif i==1:set_to=set_to*Quaternion(Vector3.UP,deg_to_rad(stir.z))
         node.quaternion=node.basis.orthonormalized().get_rotation_quaternion().slerp(set_to,w)
         i+=1
 
 # --- 12A, in the stance -----------------------------------------------------------
-# She breathes, shifts from boot to boot and takes a better hold. Once she looks
-# back over the shoulder at the dark shape behind her. Then she sets herself.
-const SHIFT:=[[GUARD,Vector3(-.0075,.8545,-.0092)],[153.20,Vector3(-.002,.867,-.002)],[153.80,Vector3(.010,.868,.012)],[154.60,Vector3(.004,.869,.004)],[155.24,Vector3(.024,.866,.030)],[155.80,Vector3(.024,.866,.030)],
-    [156.42,Vector3(-.016,.846,-.018)],[156.70,Vector3(-.014,.848,-.016)],[157.40,Vector3(-.002,.866,-.002)],[158.10,Vector3(.004,.868,.005)],[158.80,Vector3(0.,.870,0.)]]
-const TRUNK:=[[GUARD,Vector3(17.5,-31.,-2.8)],[153.30,Vector3(14.8,-29.7,-2.6)],[154.60,Vector3(14.,-30.,-2.6)],[155.20,Vector3(11.,-38.,-1.)],[155.74,Vector3(11.,-38.5,-1.)],[156.42,Vector3(19.,-28.,-3.)],[156.70,Vector3(18.4,-28.4,-3.)],[157.50,Vector3(14.8,-29.7,-2.6)]]
-const HEAD:=[[152.20,Vector3(1.,4.,0.)],[152.68,Vector3(7.,-1.,.4)],[153.2,Vector3(4.5,-2.7,.4)],[154.66,Vector3(4.5,-2.7,.4)],[155.14,Vector3(13.,-92.,2.)],[155.70,Vector3(15.,-93.,2.)],[156.20,Vector3(5.,-6.,0.)],[156.56,Vector3(8.,-1.,.4)],[157.40,Vector3(4.5,-2.7,.4)]]
-const STIR:=[[GUARD,Vector3(0.,3.,0.)],[153.3,Vector3.ZERO],[154.6,Vector3.ZERO],[155.25,Vector3(3.,5.,-5.)],[155.8,Vector3(3.,5.,-5.)],[156.22,Vector3(-4.,-5.,9.)],[156.44,Vector3(0.,5.,-3.),"hit"],[156.80,Vector3(0.,2.,0.)],[157.50,Vector3.ZERO]]
+# She settles into it and is still, eyes on the machine. At the last she sinks
+# to the height the battle opens on.
+const SHIFT:=[[GUARD,Vector3(-.0075,.8545,-.0092)],[153.30,Vector3(-.002,.866,-.002)],[156.50,Vector3(-.002,.866,-.002)],[157.50,Vector3(0.,.870,0.)]]
+const TRUNK:=[[GUARD,Vector3(17.5,-31.,-2.8)],[153.30,Vector3(14.8,-29.7,-2.6)]]
+const HEAD:=[[152.20,Vector3(1.,4.,0.)],[152.68,Vector3(7.,-1.,.4)],[153.3,Vector3(4.5,-2.7,.4)]]
 
 static func _guard(cast,s:float)->void:
-    var last:=1.-smoothstep(158.25,158.95,s)
-    var air:=_breath(s-152.92,lerpf(1.12,1.62,smoothstep(153.,157.,s)))
     var hips:Vector3=Keys.at(SHIFT,s)
-    hips.y+=.006*air*last
     # The battle has a straighter back and a lower neck: she comes to it slowly.
-    var level:=smoothstep(157.5,158.9,s)
+    var level:=smoothstep(156.5,157.5,s)
     var seat:=Vector3(0.,-20.,0.)
-    var chest:Vector3=Keys.at(TRUNK,s)+Vector3(-3.*air*last,0.,0.)
+    var chest:Vector3=Keys.at(TRUNK,s)
     Stage.trunk(cast,hips,0.,seat,seat.lerp(chest,.62*(1.-level)),chest)
     Stage.legs(cast,walk().boot(s,"L"),walk().boot(s,"R"))
-    var stir:Vector3=Keys.at(STIR,s)
-    _guard_arm(cast,1.,stir+Vector3(.8*sin(TAU*s/1.9),1.4*sin(TAU*s/1.3)-2.2*air,1.2*sin(TAU*s/2.3))*last*smoothstep(152.9,153.4,s))
+    _guard_arm(cast,1.)
     Stage.fingers(cast,0.)
-    Stage.head(cast,0.,Keys.at(HEAD,s)+Vector3(1.2*air*last,0.,0.))
+    Stage.head(cast,0.,Keys.at(HEAD,s))
     var i:=0
     for name:StringName in [&"Neck",&"Head"]:
         var node:=Stage.bone(cast,name)
@@ -252,15 +226,9 @@ static func _guard(cast,s:float)->void:
 # --- her eyes ---------------------------------------------------------------------
 const MACHINE:=Vector3(0.,3.30,-10.)
 const FACE:=[[144.6,Vector3(1.42,.86,1.74)],[145.6,Vector3(1.29,.86,1.97)],[147.6,Vector3(1.29,.84,1.97)],[148.34,Vector3(1.47,.66,2.03)]]
-const BOWED:=Vector3(56.,34.,-3.)
 static func _look(cast,yaw:float,s:float)->Vector3:
-    # His face, and down with it; then nothing.
+    # His face, down with it, and then the machine.
     var look:=Stage.gaze(cast,yaw,FACE,s)
-    if s<149.0:
-        look+=Keys.at([[146.30,Vector3.ZERO],[146.36,Vector3(-9.,-9.,3.),"hit"],[146.52,Vector3.ZERO],[146.58,Vector3.ZERO],[146.64,Vector3(-7.,-11.,4.),"hit"],[146.88,Vector3.ZERO]],s) as Vector3
-        look.z+=Keys.at([[145.8,0.],[146.2,-4.],[146.9,-4.],[147.3,-7.],[148.2,-7.],[148.6,-5.]],s)
-        return look.lerp(BOWED,smoothstep(148.60,148.95,s)*.72)
-    look=look.lerp(BOWED,.72)
     var there:=Stage.toward(cast,yaw,MACHINE)
     if there.y<-20.:there.y+=360.
     look=look.lerp(there,smoothstep(149.04,149.36,s))

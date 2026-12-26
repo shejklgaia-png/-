@@ -40,6 +40,7 @@ var heading:=0.
 var prints:Dictionary={}     # half-turn index -> Vector2(x,ankle z) already on the ground
 var holds:Dictionary={}      # half-turn index -> time its toe lets go, when not the gait's own
 var lanes:=Vector2(-.165,.165)
+var steady:=1.               # share of the gait's own rise and twist she lets through
 
 ## keys: [time, m/s, strides per second or 0 for the gait's own].
 ## toward: -1 runs down the yard to the iron, +1 back to the container.
@@ -87,11 +88,12 @@ func yaw(_s:float)->float:return heading
 func turn(s:float)->float:return _read(turns,s)
 func speed(s:float)->float:return speeds[clampi(roundi((s-start)/STEP),0,speeds.size()-1)]
 func style(s:float)->Dictionary:
-    var g:=gait(speed(s))
+    var g:=gait(speed(s)).duplicate()
+    g.bob*=steady
+    g.twist*=steady
     # The stride really covered at this moment, also while accelerating.
     var rate:=(turn(s+.004)-turn(s-.004))/.008
     if rate<=.01:return g
-    g=g.duplicate()
     g.stride=maxf(.3,speed(s)/rate)
     g.travel=minf(g.travel,.62*float(g.stride))
     return g

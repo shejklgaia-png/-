@@ -2,8 +2,8 @@
 ## on his shoulder. Then she has her weight behind it: his treads are already up
 ## on the edge of the plate, one more shove rocks him over it, and he rolls the
 ## rest of the way by himself until his back meets the panel. She lashes him to
-## it with her one hand and the whole of her back, and tries the frame once
-## more by its rail before she trusts it. Seconds run from the 13Deck cut.
+## it with her one hand and the whole of her back, and pulls once at the rail
+## of the frame to see that it holds. Seconds run from the 13Deck cut.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
@@ -46,13 +46,8 @@ static func crate(s:float)->Array:
 ## How his head is thrown: down, to his left and to his right.
 static func jolt(s:float)->Vector3:
     var w:=Vector3.ZERO
-    w+=Vector3(2.2,0.,-3.)*Keys.settle(s,TOUCH,1.,.55,.28)
-    w+=Vector3(-3.,4.,6.)*Keys.settle(s,OVER,1.,.46,.26)
-    w+=Vector3(3.,-5.,-7.)*Keys.settle(s,HOME,1.,.50,.30)
-    w+=Vector3(1.6,1.5,2.2)*Keys.settle(s,FIRST+.12,1.,.46,.24)
-    w+=Vector3(3.,2.5,4.)*Keys.settle(s,SECOND+.12,1.,.50,.30)
-    w+=Vector3(1.2,0.,-1.6)*Keys.settle(s,PULLS[0],1.,.44,.24)
-    w+=Vector3(2.,1.,-2.6)*Keys.settle(s,PULLS[1],1.,.48,.30)
+    w+=Vector3(-1.4,1.6,2.4)*Keys.settle(s,OVER,1.,.60,.24)
+    w+=Vector3(2.,-2.,-3.)*Keys.settle(s,HOME,1.,.60,.26)
     return w
 
 # --- the walk over ---------------------------------------------------------------
@@ -124,67 +119,60 @@ static func _shove(cast,s:float)->void:
     Stage.fingers(cast,.85-.6*smoothstep(OVER+.1,SEAT+1.,s))
 
 # --- the lashing ---------------------------------------------------------------------
-# Her own back and elbow hide the hand. Twice it goes in, round and under, and
-# twice she draws the turn home: first with the arm, then with all her weight.
+# Her own back and elbow hide the hand. Twice it goes in, and twice she draws
+# the turn home: first with the arm, then with her weight.
 const FIRST:=TIE+1.02
 const SECOND:=TIE+2.26
 const TO_KNOT:=-100.
-const KNEEL:=[[TIE,Vector3(0.046,.790,.420)],[TIE+.46,Vector3(0.034,.794,.436)],[TIE+.92,Vector3(0.060,.782,.424)],[FIRST,Vector3(0.060,.780,.424)],[FIRST+.27,Vector3(-0.012,.768,.406)],
-    [FIRST+.46,Vector3(-0.020,.764,.404)],[TIE+1.86,Vector3(0.048,.790,.424)],[TIE+2.16,Vector3(0.064,.780,.428)],[SECOND,Vector3(0.064,.778,.428)],[SECOND+.30,Vector3(-0.058,.752,.400)],
-    [SECOND+.56,Vector3(-0.070,.747,.397)],[BIND,Vector3(-0.040,.780,.402)]]
+const KNEEL:=[[TIE,Vector3(0.05,0.786,0.422)],[FIRST-.10,Vector3(0.06,0.78,0.424)],[FIRST+.30,Vector3(-0.01,0.768,0.406)],[FIRST+.46,Vector3(-0.012,0.767,0.406)],[TIE+1.96,Vector3(0.058,0.782,0.426)],
+    [SECOND-.06,Vector3(0.062,0.778,0.428)],[SECOND+.34,Vector3(-0.056,0.754,0.4)],[SECOND+.60,Vector3(-0.06,0.752,0.399)],[BIND,Vector3(-0.04,0.78,0.402)]]
 const AT_IT:=[["L",-9.,99.,{"at":Vector3(0.098,0.,.225),"yaw":-96.}],["R",-9.,TIE+1.74,{"at":Vector3(-0.067,0.,.632),"yaw":-112.,"peel":16.}],
     ["R",TIE+1.98,99.,{"at":Vector3(-0.170,0.,.622),"yaw":-116.,"lift":.03,"strike":3.}]]
-const BACK_BENT:=[[TIE,Vector3(33.,6.,2.)],[TIE+.24,Vector3(37.,11.,5.)],[TIE+.48,Vector3(30.,3.,-3.)],[TIE+.74,Vector3(37.,9.,2.)],[FIRST,Vector3(38.,12.,4.)],[FIRST+.27,Vector3(16.,-12.,7.),"hit"],
-    [FIRST+.46,Vector3(13.,-15.,8.)],[TIE+1.76,Vector3(34.,8.,-1.)],[TIE+2.02,Vector3(33.,2.,-4.)],[SECOND,Vector3(41.,14.,4.)],[SECOND+.30,Vector3(4.,-17.,9.),"hit"],[SECOND+.56,Vector3(0.,-20.,10.)],[BIND,Vector3(12.,-8.,4.)]]
+const BACK_BENT:=[[TIE,Vector3(34.,8.,2.)],[FIRST-.10,Vector3(38.,12.,3.)],[FIRST+.30,Vector3(17.,-11.,6.)],[FIRST+.46,Vector3(16.,-12.,6.)],[TIE+1.96,Vector3(37.,10.,1.)],[SECOND-.06,Vector3(40.,13.,3.)],
+    [SECOND+.34,Vector3(6.,-16.,7.)],[SECOND+.60,Vector3(5.,-17.,7.)],[BIND,Vector3(12.,-8.,4.)]]
 # Her arm: forward, away from the ribs, elbow.
-const WORKS:=[[TIE,Vector3(48.,17.,62.)],[TIE+.20,Vector3(60.,12.,38.)],[TIE+.42,Vector3(42.,27.,84.)],[TIE+.62,Vector3(54.,20.,54.)],[TIE+.82,Vector3(62.,11.,34.)],[FIRST,Vector3(60.,12.,36.)],
-    [FIRST+.27,Vector3(-14.,23.,100.),"hit"],[FIRST+.46,Vector3(-19.,24.,104.)],[TIE+1.78,Vector3(58.,12.,40.)],[TIE+1.96,Vector3(44.,26.,78.)],[TIE+2.14,Vector3(62.,12.,34.)],[SECOND,Vector3(61.,12.,35.)],
-    [SECOND+.30,Vector3(-28.,27.,108.),"hit"],[SECOND+.56,Vector3(-33.,29.,112.)],[BIND,Vector3(-6.,22.,82.)]]
+const WORKS:=[[TIE,Vector3(52.,16.,52.)],[FIRST-.10,Vector3(61.,12.,36.)],[FIRST+.30,Vector3(-14.,23.,98.)],[FIRST+.46,Vector3(-16.,23.,100.)],[TIE+1.96,Vector3(56.,13.,44.)],
+    [SECOND-.06,Vector3(61.,12.,35.)],[SECOND+.34,Vector3(-27.,27.,106.)],[SECOND+.60,Vector3(-29.,28.,108.)],[BIND,Vector3(-6.,22.,82.)]]
 static var _braced
 
 static func braced()->Footwork:
     if _braced==null:_braced=Footwork.new(KNEEL,[[TIE,TO_KNOT]],[[0.,0.]],AT_IT,.20)
     return _braced
 
-## A strain that does not hold quite still.
-static func strain(s:float)->float:
-    var w:=smoothstep(FIRST+.16,FIRST+.30,s)*(1.-smoothstep(FIRST+.44,FIRST+.56,s))*.6+smoothstep(SECOND+.18,SECOND+.34,s)*(1.-smoothstep(SECOND+.56,SECOND+.70,s))
-    return w*sin(s*71.)
-
 static func _lash(cast,s:float)->void:
     var step:=braced()
     var yaw:=step.yaw_at(s)
-    var bent:Vector3=Keys.at(BACK_BENT,s)+Vector3(.35,.25,.3)*strain(s)
+    var bent:Vector3=Keys.at(BACK_BENT,s)
     var hips:Vector3=Keys.at(KNEEL,s)
     Stage.trunk(cast,hips,yaw,Vector3(bent.x*.30,bent.y*.25,-bent.z*.25),bent*.70,bent)
     Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[TIE,Vector3(.60,.62,.66)],[SECOND+.62,Vector3(.60,.62,.66)],[BIND+.1,Vector3(1.10,.98,.88)]],s))
     step.legs(cast,s)
     var arm:Vector3=Keys.at(WORKS,s)
-    Stage.loose(cast,arm.x,arm.y,arm.z+.5*strain(s))
+    Stage.loose(cast,arm.x,arm.y,arm.z)
     Stage.fingers(cast,0.)
 
 # --- she tries it by the rail ----------------------------------------------------------
 const HELD:=BIND+.62
 const LET:=BIND+1.88
-const PULLS:=[BIND+.86,BIND+1.28]
+const TRIES:=BIND+1.00
 static func fingers(s:float)->float:
     if s<BIND:return 0.
     if s<BIND+1.5:return Keys.at([[BIND,Yard.SLACK],[BIND+.30,Yard.OPEN],[HELD-.10,Yard.OPEN],[HELD+.04,Yard.HELD]],s)
     return Keys.at([[LET,Yard.HELD],[LET+.16,Yard.OPEN]],s)
 
-## What the frame gives when she draws a turn tight or shakes it: metres
+## What the frame gives when she draws a turn tight or pulls at it: metres
 ## towards her, and degrees it tips up on that side.
 static func give(s:float)->Transform3D:
-    var d:=.006*_draw(s,FIRST+.10,.40)+.011*_draw(s,SECOND+.10,.56)
+    var d:=.004*_draw(s,FIRST+.10,.36)+.007*_draw(s,SECOND+.10,.50)
     var out:=Transform3D(Basis.IDENTITY,Stage.facing(TO_KNOT)*Vector3(0.,0.,d))
-    var up:=.55*_draw(s,PULLS[0],.24)+.95*_draw(s,PULLS[1],.34)
+    var up:=.8*_draw(s,TRIES,.40)
     var seat:=Yard.seat()
     var far:=seat*Vector3(.45,0.,.5)
     var tip:=Basis(seat.basis.z,-deg_to_rad(up))
     return out*Transform3D(tip,far-tip*far)
 
 static func _draw(s:float,from:float,hold:float)->float:
-    return smoothstep(from,from+.12,s)*(1.-smoothstep(from+hold,from+hold+.13,s))+Keys.settle(s,from+hold+.10,.12,.16,.07)
+    return smoothstep(from,from+.20,s)*(1.-smoothstep(from+hold,from+hold+.24,s))
 
 static func seat(s:float)->Transform3D:
     return give(s)*Yard.seat()
@@ -192,12 +180,12 @@ static func seat(s:float)->Transform3D:
 static func _try_it(cast,s:float)->void:
     var frame:=seat(s)
     var rail:=frame*Board.BACK_RAIL
-    var pull:=_draw(s,PULLS[0],.24)*.7+_draw(s,PULLS[1],.34)
+    var pull:=_draw(s,TRIES,.40)
     Stage.trunk(cast,Vector3(.205-.012*pull,.815-.010*pull,1.112+.030*pull),-18.,Vector3(3.-3.*pull,0.,0.),Vector3(9.-6.*pull,-2.*pull,0.),Vector3(14.-9.*pull,-4.-4.*pull,0.))
     Stage.head(cast,-18.,Stage.toward(cast,-18.,Vector3(.60,.60,.78)))
     Stage.legs(cast,Stage.planted(Vector3(-.034,0.,1.000),2.),Stage.planted(Vector3(.390,0.,1.190),-14.))
-    var off:Vector3=Keys.at([[BIND,Vector3(-.21,.10,-.02)],[BIND+.30,Vector3(-.10,.075,0.)],[HELD-.10,Vector3(-.012,.012,0.)],[HELD,Vector3.ZERO,"hit"],[LET+.08,Vector3.ZERO],[LET+.26,Vector3(-.004,.040,0.)],[LET+.40,Vector3(.004,.006,0.),"hit"],[BIND+2.6,Vector3(.004,.008,0.)]],s)
-    Yard.arm_to(cast,rail,(frame.basis*Board.BACK_AXIS).normalized(),Keys.at([[BIND,22.],[HELD,8.],[PULLS[1]+.1,2.],[LET,8.],[LET+.24,15.],[LET+.40,7.]],s),off,0.,Vector3.ZERO)
+    var off:Vector3=Keys.at([[BIND,Vector3(-.21,.10,-.02)],[BIND+.30,Vector3(-.10,.075,0.)],[HELD-.10,Vector3(-.012,.012,0.)],[HELD,Vector3.ZERO,"hit"],[LET+.08,Vector3.ZERO],[LET+.26,Vector3(-.004,.040,0.)],[LET+.44,Vector3(.004,.010,0.)]],s)
+    Yard.arm_to(cast,rail,(frame.basis*Board.BACK_AXIS).normalized(),Keys.at([[BIND,22.],[HELD,8.],[TRIES+.2,2.],[LET,8.],[LET+.24,15.],[LET+.40,7.]],s),off,0.,Vector3.ZERO)
 
 static func pose(cast,t:float)->void:
     var s:=clock(t)

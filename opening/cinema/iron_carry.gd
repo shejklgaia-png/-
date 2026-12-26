@@ -1,6 +1,6 @@
 ## 10CX-10D. The iron in her right hand while she runs. It is as long as she is
-## tall, so it rides low and outside her knees: a nearly straight arm, a short
-## give with every arm beat, a pull behind her when the jets catch. After the
+## tall, so it rides low and outside her knees: a nearly straight arm that hardly
+## gives with her steps, and a pull behind her when the jets catch. After the
 ## pick-up it sinks into the carry over one step. Two steps before the leap she
 ## draws it back and lets it dip; the upswing takes it on.
 extends RefCounted
@@ -34,8 +34,8 @@ static func hold(cast,track,s:float)->void:
     var late:=-cos((phase-.16)*TAU)*beat
     var way:=Basis(Vector3.UP,track.yaw(s))
     var hips:Vector3=(cast.bones.Waist as Node3D).global_position
-    var spot:=(Keys.at(AT,s) as Vector3)+Vector3(0.,.010*absf(swing),-.050*swing)
-    var along:=(Keys.at(ALONG,s) as Vector3)+Vector3(-.018*late,.026*late,0.)
+    var spot:=(Keys.at(AT,s) as Vector3)+Vector3(0.,0.,-.026*swing)
+    var along:=(Keys.at(ALONG,s) as Vector3)+Vector3(-.006*late,.010*late,0.)
     var z:=-(way*along).normalized()
     var x:=(way*(Keys.at(FINGERS,s) as Vector3)).slide(z).normalized()
     Stage.hold(cast,Transform3D(Basis(x,z.cross(x),z),Vector3(hips.x,lerpf(LEVEL,hips.y,.6),hips.z)+way*spot))
