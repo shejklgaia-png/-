@@ -11,10 +11,14 @@ const IDLE := "WeightShift_360"
 const LEGS := ["F_L", "F_R", "R_L", "R_R"]
 const GUNS := ["Main_Recoil", "Rotary_L", "Rotary_R"]
 ## 砲口(砲の関節から見た位置)。バルカンは、いちばん上の砲身から撃つ
-const MUZZLE := [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.578), Vector3(0.0, 0.108, 0.578)]
+const MUZZLE := [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.95), Vector3(0.0, 0.108, 0.95)]
 ## 砲塔に対して砲を振れる幅(左右、上、下。ラジアン)
 const REACH := [Vector3(0.16, 0.16, 0.42), Vector3(0.45, 0.20, 0.62), Vector3(0.45, 0.20, 0.62)]
 const WHEEL := 0.577
+## 砲塔の上で自分で動く小物。観測器と、4枚の放熱ふた
+const TRIM := ["Sensor", "Vent1_L", "Vent1_R", "Vent2_L", "Vent2_R"]
+## 撃破の時、目と動力炉の灯が消えていく時刻と明るさ。床へ落ちた時に一度落ち、またたいて消える
+const BLACKOUT := [[2.16, 1.0], [2.22, 0.3], [2.38, 0.85], [2.52, 0.35], [3.0, 0.04]]
 ## 車体が傾く時の中心
 const MIDDLE := Vector3(0.0, 1.5, 0.0)
 
@@ -22,9 +26,14 @@ const MIDDLE := Vector3(0.0, 1.5, 0.0)
 class Stance:
     var hull := Transform3D.IDENTITY
     var turret := 0.0
+    ## 砲塔が台座からせり上がった高さ
+    var lift := 0.0
     var guns: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
     var slide := 0.0
     var spin := Vector2.ZERO
+    ## 動力炉の羽根の角度
+    var fan := 0.0
+    var trim: Array[Quaternion] = []
     var hubs := PackedVector3Array()
 
 var model: Node3D
@@ -46,6 +55,19 @@ var _paths := {}
 var _player: AnimationPlayer
 var _hull: Node3D
 var _turret: Node3D
+var _turret_rest := Vector3.ZERO
+## 砲と一緒に向きを変える、防盾・主砲の中筒・バルカンの本体
+var _mantlet: Node3D
+var _sleeve: Node3D
+var _pods: Array[Node3D] = []
+var _fan: Node3D
+var _trim: Array[Node3D] = []
+## ひざの裏の伸縮シリンダー。筒と棒は、いつも互いを向く
+var _cylinder: Array[Node3D] = []
+var _rod: Array[Node3D] = []
+var _strut: Array[Vector3] = []
+var _lamps: Array[BaseMaterial3D] = []
+var _lit := 1.0
 var _guns: Array[Node3D] = []
 var _seat: Array[Vector3] = []
 var _hip: Array[Node3D] = []
@@ -60,6 +82,7 @@ var _current := ""
 var _blending := false
 var _blended := 0.0
 var _spun := Vector2.ZERO
+var _fanned := 0.0
 var _sway := Vector3.ZERO
 var _sway_speed := Vector3.ZERO
 var _rolled: Array[Quaternion] = []
@@ -74,8 +97,8 @@ func load_model(anchor_height: float) -> bool:
     var state := GLTFState.new()
     if parser.append_from_buffer(GlbFile.bytes(MODEL), MODEL.get_base_dir(), state) != OK:
         return false
-    # 振りの速い所が角ばらないよう、毎秒60コマで焼く
-    model = parser.generate_scene(state, Travel.FPS) as Node3D
+    # 振りの速い所が角ばらないよう、毎秒60コマで焼く。動かない関節の位置も残す(省くと、砲塔の高さが0へ戻される)
+    model = parser.generate_scene(state, Travel.FPS, false, false) as Node3D
     if model == null:
         return false
     _paths = Travel.read(state)
@@ -87,6 +110,10 @@ func load_model(anchor_height: float) -> bool:
             _player = node
         elif node is MeshInstance3D:
             meshes.append(node)
+            for i in node.mesh.get_surface_count():
+                var paint := node.mesh.surface_get_material(i) as BaseMaterial3D
+                if paint != null and paint.emission_enabled and not paint in _lamps:
+                    _lamps.append(paint)
         elif node is Node3D:
             joints[String(node.name)] = node
             # 輪郭線は、物理で動く節ごとに位置を読む。関節にも指定しないと、速い振りで線だけがずれる
@@ -102,6 +129,13 @@ func load_model(anchor_height: float) -> bool:
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _hull = joints["Chassis"]
     _turret = joints["Turret"]
+    _turret_rest = _turret.position
+    _mantlet = joints["Mantlet"]
+    _sleeve = joints["Main_Sleeve"]
+    _pods = [joints["Vulcan_L"], joints["Vulcan_R"]]
+    _fan = joints["Fan"]
+    for id: String in TRIM:
+        _trim.append(joints[id])
     for id: String in GUNS:
         _guns.append(joints[id])
         _seat.append((joints[id] as Node3D).position)
@@ -119,6 +153,9 @@ func load_model(anchor_height: float) -> bool:
         _hip_rest.append(_frame(knee.position, side).inverse())
         _knee_rest.append(_frame(ball.position, side).inverse())
         _rolled.append(Quaternion.IDENTITY)
+        _cylinder.append(joints["Cyl_" + id])
+        _rod.append(joints["Rod_" + id])
+        _strut.append((knee.position + _rod[-1].position - _cylinder[-1].position).normalized())
     _hub_step.resize(4)
     return true
 
@@ -156,6 +193,7 @@ func _read() -> Stance:
     s.hull = _hull.transform
     var q := _turret.quaternion
     s.turret = _yaw(s.hull.basis.z) + 2.0 * atan2(q.y, q.w)
+    s.lift = _turret.position.y - _turret_rest.y
     var top := s.hull.basis * _turret.basis
     for i in 3:
         s.guns[i] = _look(top * _guns[i].basis.z)
@@ -163,6 +201,10 @@ func _read() -> Stance:
     var l := _guns[1].quaternion
     var r := _guns[2].quaternion
     s.spin = Vector2(2.0 * atan2(l.z, l.w), 2.0 * atan2(r.z, r.w))
+    var f := _fan.quaternion
+    s.fan = 2.0 * atan2(f.z, f.w)
+    for node in _trim:
+        s.trim.append(node.quaternion)
     for i in 4:
         s.hubs.append(s.hull * (_hip[i].transform * (_knee[i].transform * _ball[i].position)))
     return s
@@ -186,6 +228,9 @@ func apply_pose(clip: String, time: float, link: float) -> void:
         _blended = maxf(_blended, eased)
         next.hull = _shown.hull.interpolate_with(next.hull, share)
         next.turret = lerp_angle(_shown.turret, next.turret, share)
+        next.lift = lerpf(_shown.lift, next.lift, share)
+        for i in TRIM.size():
+            next.trim[i] = _shown.trim[i].slerp(next.trim[i], share)
         next.slide = lerpf(_shown.slide, next.slide, share)
         for i in 3:
             next.guns[i] = Vector2(lerp_angle(_shown.guns[i].x, next.guns[i].x, share), lerpf(_shown.guns[i].y, next.guns[i].y, share))
@@ -194,6 +239,18 @@ func apply_pose(clip: String, time: float, link: float) -> void:
     else:
         _blending = false
     _shown = next
+    var lit := 1.0
+    if clip == "Defeat":
+        var from: Array = [0.0, 1.0]
+        for key: Array in BLACKOUT:
+            lit = lerpf(from[1], key[1], clampf(inverse_lerp(from[0], key[0], time), 0.0, 1.0))
+            if time < float(key[0]):
+                break
+            from = key
+    if not is_equal_approx(lit, _lit):
+        _lit = lit
+        for paint in _lamps:
+            paint.emission_energy_multiplier = lit
 
 
 ## 見えている姿勢から、次の動作へつなぎ始める。
@@ -201,8 +258,10 @@ func capture_link() -> void:
     _blending = not _shown.hubs.is_empty()
     _blended = 0.0
     _spun += _shown.spin
+    _fanned += _shown.fan
     if _blending:
         _shown.spin = Vector2.ZERO
+        _shown.fan = 0.0
 
 
 ## 車体だけが回っている途中で動作を切り上げる時、機体の向きを、見えている車体の向きへ付け替える。返す値は回した角度。
@@ -238,6 +297,7 @@ func place(dt: float) -> void:
     _hull.transform = hull
     var ahead := s.turret + aim
     _turret.basis = Basis(Vector3.UP, ahead - _yaw(hull.basis.z))
+    _turret.position = _turret_rest + Vector3.UP * s.lift
     var top := hull * _turret.transform
     for i in 3:
         var look := s.guns[i] + Vector2(aim, 0.0)
@@ -252,6 +312,14 @@ func place(dt: float) -> void:
         _barrel[i] = Basis(Quaternion(Vector3.BACK, _toward(Vector2(clampf(turn.x, -most.x, most.x), clampf(turn.y, -most.y, most.z)))))
         _guns[i].basis = _barrel[i] if i == 0 else _barrel[i] * Basis(Vector3.BACK, s.spin[i - 1] + _spun[i - 1])
         _guns[i].position = _seat[i] + (_barrel[i].z * s.slide if i == 0 else Vector3.ZERO)
+    _mantlet.basis = _barrel[0]
+    _sleeve.basis = _barrel[0]
+    _sleeve.position = _seat[0] + _barrel[0].z * s.slide * 0.5
+    for i in 2:
+        _pods[i].basis = _barrel[i + 1]
+    _fan.basis = Basis(Vector3.BACK, s.fan + _fanned)
+    for i in _trim.size():
+        _trim[i].quaternion = s.trim[i]
     for i in 4:
         _stand(i, s.hubs[i], hull, dt)
 
@@ -270,6 +338,9 @@ func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     var lower := _frame(hip + way * far - knee, side) * _knee_rest[i]
     _hip[i].basis = hull.basis.inverse() * upper
     _knee[i].basis = upper.inverse() * lower
+    var brace := (_knee[i].position + _knee[i].basis * _rod[i].position - _cylinder[i].position).normalized()
+    _cylinder[i].basis = Basis(Quaternion(_strut[i], brace))
+    _rod[i].basis = Basis(Quaternion(-_strut[i], _knee[i].basis.inverse() * -brace))
     var base := model.global_transform
     var spot := base * hub
     if _hub_was.size() < 4:

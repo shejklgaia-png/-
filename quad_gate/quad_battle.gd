@@ -89,7 +89,7 @@ func _build_target() -> void:
     _boxes.name = "QuadContactAndLock"
     target_parts = _boxes
     target.add_child(_boxes)
-    _boxes.install(_actor.model, target_collider, _volumes())
+    _boxes.install(_actor.model, target_collider, _bind)
     _boxes.leg_broken.connect(_on_leg_broken)
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
@@ -100,17 +100,6 @@ func _build_target() -> void:
                 _corners.append(Vector3(x, y - _anchor_height, z))
     _moves.setup(target, _actor)
     _sample(0.0)
-
-
-## 部位の箱。動作のGLBでは、脚の関節名の前後と左右が分かれている。
-func _volumes() -> Dictionary:
-    var out := {}
-    for id: String in _bind.volumes:
-        var box: Dictionary = (_bind.volumes[id] as Dictionary).duplicate()
-        for leg in Actor.LEGS:
-            box.node = str(box.node).replace("_" + leg.replace("_", ""), "_" + leg)
-        out[id] = box
-    return {"volumes": out}
 
 
 func _build_enemy_shooter() -> void:
