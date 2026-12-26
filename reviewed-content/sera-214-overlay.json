@@ -1,0 +1,211 @@
+{
+  "base": 701,
+  "base_pck_sha256": "e9ce2ba827d47358ee8aad0db5565116d4ac4177560efb86ae92ee91ce421d7f",
+  "base_entries": 1192,
+  "merged_entries": 1221,
+  "version": 214,
+  "game_commit": "7ab0a94ac1038c0cd59c3cd255e5cfc15fca8b33",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-a64d5049938607bc91ba755d311a3480-basilisk_battle.scn",
+      "before": null,
+      "sha256": "b78476f8167229ba4d795df645e546ac69cc6994bdf234ce3df68c30f1dcec67"
+    },
+    {
+      "path": ".godot/imported/J11_Shield.glb-38814efdf1856486953f2896a919e85f.scn",
+      "before": null,
+      "sha256": "6ddc0ec9e2321d399033a2b5d0807ffa151e619b90861e5fbe986bbbff02bfd4"
+    },
+    {
+      "path": ".godot/imported/RPC_Blade.glb-04f1295a82cf42531bb7bbbb712be007.scn",
+      "before": null,
+      "sha256": "4cd719ade798b473f093b6c9c6370a8c283466e73192f091d4b8b866dbd48f5e"
+    },
+    {
+      "path": ".godot/imported/WL17.png-83bfc3a8aafd1db98c2a60af37d01dfd.ctex",
+      "before": null,
+      "sha256": "65f6a524811bf00154d57d1f15dbb92f1185686c3315647f44c536c16621f19b"
+    },
+    {
+      "path": ".godot/imported/WL17.png-cb2d4666f1e13ee09bb44466f98a1163.ctex",
+      "before": null,
+      "sha256": "0dd6912a279b4c5273e439a0d46004e858cb819c7a08eae2247c922829de887b"
+    },
+    {
+      "path": ".godot/imported/WL17.png-eb93e7e796f71cbfe243b15032f056cc.ctex",
+      "before": null,
+      "sha256": "3dc3d6e5d71c1b1f79aaa6dfaa3430ce367357faafc08f3165a0924ad9f11302"
+    },
+    {
+      "path": ".godot/imported/WR60.png-0d195c7b734705e105cf52b951206d51.ctex",
+      "before": null,
+      "sha256": "e94fa2022632bad8d7d652cb632adcee218addb7d1323832e413ab6567775325"
+    },
+    {
+      "path": ".godot/imported/WR60.png-6728371b87ff135d09f8332a9e9b51ec.ctex",
+      "before": null,
+      "sha256": "6b7509ab4a143f4555a908a591104d8f4b1e63a25650b80bd3fa5bfdc2c9eddd"
+    },
+    {
+      "path": ".godot/imported/WR60.png-fb8e4ee5ff9b70dff53e6c8b82dab430.ctex",
+      "before": null,
+      "sha256": "12396d0ad4808db398462ad0dfb9037a8a9decbb7597a92dc31bc5245c696601"
+    },
+    {
+      "path": "assets/sera_paint_weapon_data.gdc",
+      "before": "a9ac75d2ac902761884f254310c02304f8ba47a9d486cf227d633910df3ed1e8",
+      "sha256": "9f5c4559d6b2c13b11a3ddb96be16885ced70671a7175125b3755a9837572ca3"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/WL17.png.import",
+      "before": null,
+      "sha256": "a7637539de803447c1ed796efda43a693db2003fee7fc329c5ec2662c20dfaa0"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/WR60.png.import",
+      "before": null,
+      "sha256": "1a2b3fff13d5214460d8c62c581045cc33c26cf017b7d2760a2d7e2a21094961"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/craft/WL17.png.import",
+      "before": null,
+      "sha256": "c261a5b40a04c53293e30318fa47e15b064cc2ff4316d976734bac56e4a4de52"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/craft/WR60.png.import",
+      "before": null,
+      "sha256": "84ba433e5b93073df9007866c3d46b91f83cb098beb8300a0c38c7cd76ce9a4e"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "1338f7814ca258a35b37bf9404f35b4eac9502e20090955c2d409b0ff1474eec",
+      "sha256": "420037443ed3463d1b046784a36978fc2092f6ec18591053dc8e220b835b08f1"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/warehouse/WL17.png.import",
+      "before": null,
+      "sha256": "b4de4e251663383676e8d82612f0442144c7e3b8abe9c1ac4c9209e03374c3cc"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/warehouse/WR60.png.import",
+      "before": null,
+      "sha256": "f7e1ff519befacf078cce917aff5fbfbcb52ada4fe93b835a87a3a38a83a32ab"
+    },
+    {
+      "path": "basilisk_gate/BASILISK.glb",
+      "before": null,
+      "sha256": "33efd59e2efc75418eccf9ea3b1f15c12c1c219606cfbc5a2e22686f6a2c00b2"
+    },
+    {
+      "path": "basilisk_gate/basilisk_actor.gd.remap",
+      "before": null,
+      "sha256": "ebc73ecbec87c1190607d4e347ae55de450a3b36ebabd6caac576441b194aaa9"
+    },
+    {
+      "path": "basilisk_gate/basilisk_actor.gdc",
+      "before": null,
+      "sha256": "64449bfecc21fe3eea55ec5fd17a3ec65c17b41e168b9dde821a1524caa4215f"
+    },
+    {
+      "path": "basilisk_gate/basilisk_battle.gd.remap",
+      "before": null,
+      "sha256": "66a81d488545852599a227e87cfc82c064cab8fa4237b2882ff43efb4c465b91"
+    },
+    {
+      "path": "basilisk_gate/basilisk_battle.gdc",
+      "before": null,
+      "sha256": "7191aaac803e743116129bcd8a8312c1fe62801bb21ce6b54e6bfd442f116668"
+    },
+    {
+      "path": "basilisk_gate/basilisk_battle.tscn.remap",
+      "before": null,
+      "sha256": "7e842550b3439555cae176eecdb35062760f4a11a3d6e7b8b7597cac9428e6d2"
+    },
+    {
+      "path": "basilisk_gate/basilisk_moves.gd.remap",
+      "before": null,
+      "sha256": "d83e4749573d84493830c45aaef524ccf4cdb73ccc8c67be4fb123432396fc3b"
+    },
+    {
+      "path": "basilisk_gate/basilisk_moves.gdc",
+      "before": null,
+      "sha256": "fe5c6ed0cf36965755498bdfb180e8d7553a92533d57a19f186588d901b26013"
+    },
+    {
+      "path": "basilisk_gate/basilisk_table.gd.remap",
+      "before": null,
+      "sha256": "86a19b0b871ad82842da9903fd894a496929041c419da8f93daacedaffd6bc7f"
+    },
+    {
+      "path": "basilisk_gate/basilisk_table.gdc",
+      "before": null,
+      "sha256": "3de92bb341ef024f09df6be942e9d19c5313b8669d7e51ac78b971c5c476cba5"
+    },
+    {
+      "path": "models/manifest.json",
+      "before": "0b042792c5e2a434aaaec5c712b565839f744a1059d24d5767b28da3c94d9f7e",
+      "sha256": "4cfa58139108dff150d2203eb726b56439e983f243fd9df9bc3da14037075796"
+    },
+    {
+      "path": "models/modular/J11_Shield.glb.import",
+      "before": null,
+      "sha256": "6669f1ef5cb58d5d10a227ac212dd1f34bbfc499522cecc7d1d98d21ba244959"
+    },
+    {
+      "path": "models/modular/RPC_Blade.glb.import",
+      "before": null,
+      "sha256": "327ceb83612f8f9fdd78440a079f6bf70344a79eef5a1836e84a218975a4867a"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "6ed8aacb5a43a2b5022fa74d61bcb90189635e087b5121f8df030b8a64278cd6",
+      "sha256": "068115a1eedae6f378b79d24937b79eef92d28952df064860b2c808a8246abc2"
+    },
+    {
+      "path": "scripts/sera_customize_parts.gdc",
+      "before": "f7368c2b62753726936873f2b0c4c6d50911aa4c7cb5b3ae129104a8457179c8",
+      "sha256": "b7c5d1dfa75163f37ebbb80767caf426ba0baac6250cbe9ba13653931979b1a7"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gdc",
+      "before": "fa93a231294bb2b846566c1c555a19067b1b4e84bece884461278c37a9e61419",
+      "sha256": "0a5caea4a50a1fe4901df1cb0086fa0f48a5afc24bd342ec1cd0377809ac58ce"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "70761a2b5381990a5460a3afb41437b855f0f8098c53101db44f42c55475678f",
+      "sha256": "93573d95a6acb9eea38569d777e8a142b7498bb3e8ea5e2e3805d78e37783e6f"
+    },
+    {
+      "path": "scripts/sera_rapier_motion.gd.remap",
+      "before": null,
+      "sha256": "caec3ae4e6d5b02ab6602f56b32635701155b9e1729767684c41f770c39857ad"
+    },
+    {
+      "path": "scripts/sera_rapier_motion.gdc",
+      "before": null,
+      "sha256": "c8f2d7cb4fbf263b3e629da8dc5d174fa35d889b817e6c42961c0dfa250837a0"
+    },
+    {
+      "path": "scripts/sera_strike_aim.gdc",
+      "before": "e0cb936721a0f5e69b893100bd6eab07711582dcd4e9d0e0c106059e40b38182",
+      "sha256": "9d6b4b956ebf3bd223b4a7b4c42af6b992bc328211f18f4e936743550adc42da"
+    },
+    {
+      "path": "scripts/sera_validation_economy.gdc",
+      "before": "4302a71f4c3d6ce2927636ed2d4745da6c0b0aed7f79a79f4be0f0221d9554fb",
+      "sha256": "b8603be238d7a8287395966bb6e2a4c22dae4125a98e9c2b39290d4c7f95f26a"
+    },
+    {
+      "path": "scripts/sword_trail.gdc",
+      "before": "bb23dd67aca338b0f8354997f8e562f7bb21023a61624de5a952ccdf302c12f6",
+      "sha256": "1d1e00f033edea2a8c075b3f59fd4018b5ad912416fd7fa0ef72c10757b983a4"
+    },
+    {
+      "path": "tools/equipment_intake/f1_candidate_preview.gdc",
+      "before": "e87456279764b2e218ca928cf6696ea979402a0572e5dd20a80562c1371f8ffd",
+      "sha256": "8bf23da5feee0bba877465482af7974e7350ed08ea23bf9bc5a4edd807c554ed"
+    }
+  ],
+  "removed": []
+}
