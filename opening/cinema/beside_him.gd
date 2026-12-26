@@ -169,7 +169,7 @@ static func girder(cast,t:float)->Variant:
 # --- the hand she has left --------------------------------------------------------
 # It hangs from the shoulder, empty, until she wants the girder again.
 const HANGS:=Vector3(14.,20.,26.)
-const OPEN:=[[145.56,0.],[145.66,.55],[146.10,.25],[149.36,.25],[149.60,.70],[149.72,.55],[GRAB,0.]]
+const OPEN:=[[145.56,0.],[145.66,.55],[146.10,.25],[ALONE-.01,.25],[ALONE,.70],[149.60,.70],[149.72,.55],[GRAB,0.]]
 
 static func _arm(cast,s:float)->void:
     if s<LETS_GO+.02 or s>=GRAB:
@@ -177,7 +177,10 @@ static func _arm(cast,s:float)->void:
         if s>151.9:_guard_arm(cast,smoothstep(151.92,152.64,s))
     else:
         Stage.loose(cast,HANGS.x,HANGS.y,HANGS.z)
-        var on:=(1.-smoothstep(LETS_GO+.02,146.12,s))+smoothstep(149.34,GRAB-.02,s)
+        # The girder has tipped over on to its side before the hand comes down.
+        var on:=(1.-smoothstep(145.86,146.40,s))
+        # From the cut to the machine her hand is on its way to the girder.
+        if s>=ALONE:on=lerpf(.60,1.,smoothstep(ALONE,GRAB-.10,s))
         if on>0.:
             # Away from the grip and back on to it: up the outside of it.
             var out:=Stage.arm(cast)

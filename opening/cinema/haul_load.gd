@@ -128,11 +128,11 @@ const KNEEL:=[[TIE,Vector3(0.05,0.786,0.422)],[FIRST-.10,Vector3(0.06,0.78,0.424
     [SECOND-.06,Vector3(0.062,0.778,0.428)],[SECOND+.34,Vector3(-0.056,0.754,0.4)],[SECOND+.60,Vector3(-0.06,0.752,0.399)],[BIND,Vector3(-0.04,0.78,0.402)]]
 const AT_IT:=[["L",-9.,99.,{"at":Vector3(0.098,0.,.225),"yaw":-96.}],["R",-9.,TIE+1.74,{"at":Vector3(-0.067,0.,.632),"yaw":-112.,"peel":16.}],
     ["R",TIE+1.98,99.,{"at":Vector3(-0.170,0.,.622),"yaw":-116.,"lift":.03,"strike":3.}]]
-const BACK_BENT:=[[TIE,Vector3(34.,8.,2.)],[FIRST-.10,Vector3(38.,12.,3.)],[FIRST+.30,Vector3(17.,-11.,6.)],[FIRST+.46,Vector3(16.,-12.,6.)],[TIE+1.96,Vector3(37.,10.,1.)],[SECOND-.06,Vector3(40.,13.,3.)],
+const BACK_BENT:=[[TIE,Vector3(34.,8.,2.)],[FIRST-.10,Vector3(38.,8.,3.)],[FIRST+.30,Vector3(17.,-11.,6.)],[FIRST+.46,Vector3(16.,-12.,6.)],[TIE+1.96,Vector3(37.,10.,1.)],[SECOND-.06,Vector3(40.,8.,3.)],
     [SECOND+.34,Vector3(6.,-16.,7.)],[SECOND+.60,Vector3(5.,-17.,7.)],[BIND,Vector3(12.,-8.,4.)]]
 # Her arm: forward, away from the ribs, elbow.
-const WORKS:=[[TIE,Vector3(52.,16.,52.)],[FIRST-.10,Vector3(61.,12.,36.)],[FIRST+.30,Vector3(-14.,23.,98.)],[FIRST+.46,Vector3(-16.,23.,100.)],[TIE+1.96,Vector3(56.,13.,44.)],
-    [SECOND-.06,Vector3(61.,12.,35.)],[SECOND+.34,Vector3(-27.,27.,106.)],[SECOND+.60,Vector3(-29.,28.,108.)],[BIND,Vector3(-6.,22.,82.)]]
+const WORKS:=[[TIE,Vector3(52.,19.,52.)],[FIRST-.10,Vector3(61.,18.,36.)],[FIRST+.30,Vector3(-14.,30.,98.)],[FIRST+.46,Vector3(-16.,31.,100.)],[TIE+1.96,Vector3(56.,19.,44.)],
+    [SECOND-.06,Vector3(61.,18.,35.)],[SECOND+.34,Vector3(-27.,30.,106.)],[SECOND+.60,Vector3(-29.,28.,108.)],[BIND,Vector3(-6.,22.,82.)]]
 static var _braced
 
 static func braced()->Footwork:
@@ -145,7 +145,7 @@ static func _lash(cast,s:float)->void:
     var bent:Vector3=Keys.at(BACK_BENT,s)
     var hips:Vector3=Keys.at(KNEEL,s)
     Stage.trunk(cast,hips,yaw,Vector3(bent.x*.30,bent.y*.25,-bent.z*.25),bent*.70,bent)
-    Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[TIE,Vector3(.60,.62,.66)],[SECOND+.62,Vector3(.60,.62,.66)],[BIND+.1,Vector3(1.10,.98,.88)]],s))
+    Stage.head(cast,yaw,Stage.gaze(cast,yaw,[[TIE,Vector3(.60,.62,.66)],[SECOND+.62,Vector3(.60,.62,.66)],[BIND+.1,Vector3(1.10,.98,.88)]],s)+Vector3(-7.*(1.-smoothstep(SECOND+.34,BIND,s)),0.,0.))
     step.legs(cast,s)
     var arm:Vector3=Keys.at(WORKS,s)
     Stage.loose(cast,arm.x,arm.y,arm.z)
