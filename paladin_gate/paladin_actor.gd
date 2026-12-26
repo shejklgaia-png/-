@@ -1,24 +1,24 @@
 extends Node3D
-## パラディンの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## パラディンの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の16種。頭の飾りの先まで2.6m、+Z が正面、床は Y=0。
 ## 機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
 const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://paladin_gate/PALADIN.glb"
 const CLIPS := ["Idle", "Walk", "Turn", "Back", "Attack_Slash", "Attack_Sweep", "Attack_HeavySlam",
-    "Thrust_Ready", "Dash", "Thrust_End", "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro"]
+    "Thrust_Ready", "Dash", "Thrust_End", "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro", "Side"]
 ## 当たりと光を出す点。基準姿勢での位置(機体の座標)を、付いている骨と一緒に動かす
 const POINTS := {
-    "grip": ["Weapon_R", Vector3(-1.531, 3.775, -0.082)],
-    "tip": ["Weapon_R", Vector3(-1.531, 3.775, 4.088)],
-    "lamp_L": ["WingBlade_L", Vector3(2.236, 4.110, -1.820)],
-    "lamp_R": ["WingBlade_R", Vector3(-2.236, 4.110, -1.820)],
-    "wing_L0": ["WingMain_L", Vector3(1.12, 6.80, -0.75)], "wing_L1": ["WingBlade_L", Vector3(1.82, 5.35, -1.42)],
-    "wing_L2": ["WingBlade_L", Vector3(2.86, 2.50, -2.44)],
-    "wing_R0": ["WingMain_R", Vector3(-1.12, 6.80, -0.75)], "wing_R1": ["WingBlade_R", Vector3(-1.82, 5.35, -1.42)],
-    "wing_R2": ["WingBlade_R", Vector3(-2.86, 2.50, -2.44)],
-    "foot_L": ["Foot_L", Vector3(1.04, 0.0, 0.30)], "foot_R": ["Foot_R", Vector3(-1.04, 0.0, 0.30)],
+    "grip": ["Weapon_R", Vector3(-0.543, 1.339, -0.029)],
+    "tip": ["Weapon_R", Vector3(-0.543, 1.339, 1.450)],
+    "lamp_L": ["WingBlade_L", Vector3(0.793, 1.458, -0.646)],
+    "lamp_R": ["WingBlade_R", Vector3(-0.793, 1.458, -0.646)],
+    "wing_L0": ["WingMain_L", Vector3(0.397, 2.412, -0.266)], "wing_L1": ["WingBlade_L", Vector3(0.646, 1.898, -0.504)],
+    "wing_L2": ["WingBlade_L", Vector3(1.014, 0.887, -0.865)],
+    "wing_R0": ["WingMain_R", Vector3(-0.397, 2.412, -0.266)], "wing_R1": ["WingBlade_R", Vector3(-0.646, 1.898, -0.504)],
+    "wing_R2": ["WingBlade_R", Vector3(-1.014, 0.887, -0.865)],
+    "foot_L": ["Foot_L", Vector3(0.369, 0.000, 0.106)], "foot_R": ["Foot_R", Vector3(-0.369, 0.000, 0.106)],
 }
 ## 全動作の姿勢が収まる箱。枠線は基準姿勢の箱で描く範囲を決めるので、広げないと伸ばした手足で切れる。
-const POSE_BOX := AABB(Vector3(-7.2, -0.6, -7.2), Vector3(14.4, 14.6, 14.4))
+const POSE_BOX := AABB(Vector3(-2.8, -0.4, -2.8), Vector3(5.6, 6.0, 5.6))
 var model: Node3D
 var skeleton: Skeleton3D
 var meshes: Array[MeshInstance3D] = []

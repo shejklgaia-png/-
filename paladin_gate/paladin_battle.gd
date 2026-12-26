@@ -1,16 +1,16 @@
 extends "res://scripts/main.gd"
-## パラディンの出撃先。大剣の連撃と薙ぎ、翼での突進と跳躍、翼の光弾と衝撃波を使う大型の騎士。
+## パラディンの出撃先。大剣の連撃と薙ぎ、翼での突進と跳躍、翼の光弾を使う、2.6mの騎士。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://paladin_gate/paladin_actor.gd")
 const Body = preload("res://paladin_gate/paladin_body.gd")
 const Moves = preload("res://paladin_gate/paladin_moves.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
-const ENTRY_Z := -15.0
+const ENTRY_Z := -9.0
 const BATTLE_HP := 1200
 const STEP_TICK_MAX := 0.5
 ## 画面に収める範囲(床の中心から)。翼の先、跳躍の頂点、振った剣の先は、画面の端へ出てよい。
-const FRAME_HALF := Vector2(2.0, 1.8)
-const FRAME_TOP := 7.2
+const FRAME_HALF := Vector2(0.9, 0.9)
+const FRAME_TOP := 2.8
 var _actor := Actor.new()
 var _body := Body.new()
 var _moves := Moves.new()
@@ -81,7 +81,7 @@ func _build_target() -> void:
     target_collider = scaffold.collider
     target_floor_mark = TARGET_SCAFFOLD.add_floor_mark(self, target)
     if target_floor_mark != null:
-        target_floor_mark.scale = Vector3(1.6, 1.0, 1.6)
+        target_floor_mark.scale = Vector3(0.62, 1.0, 0.62)
     target.add_child(_actor)
     _body.name = "PaladinBody"
     target_parts = _body
@@ -279,7 +279,7 @@ func _enforce_screen_edge(bearing: float, delta: float) -> void:
         super._enforce_screen_edge(bearing, delta)
 
 
-## 頭頂7.2m。頭から足まで画面に入る所までカメラを引く。
+## 頭頂2.6m。頭から足まで画面に入る所までカメラを引く。
 func _minimum_boost_camera_radius() -> float:
     var safe := super._minimum_boost_camera_radius()
     var area := get_viewport().get_visible_rect().size

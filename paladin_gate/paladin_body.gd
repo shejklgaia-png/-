@@ -1,11 +1,11 @@
 extends "res://scripts/target_parts.gd"
-## 壊せる部位のない機体の的。箱は、開いて立つ両脚と腰の装甲に合わせた柱。
-## 翼と剣は箱の外にあり、下をくぐれる。剣が当たるのは脚と腰。
+## 壊せる部位のない機体の的。箱は、足元から頭までの胴と腰の装甲に合わせた柱。
+## 翼と剣は箱の外にある。
 const RenderOrder = preload("res://scripts/render_order_policy.gd")
-const HALF := Vector3(1.35, 2.6, 1.0)
-const AIM := Vector3(0.0, 3.4, 0.0)
+const HALF := Vector3(0.42, 1.25, 0.36)
+const AIM := Vector3(0.0, 1.45, 0.0)
 const DEFENSE := 0.15
-const PATCH := 0.6
+const PATCH := 0.3
 var _ground := Transform3D.IDENTITY
 var _meshes: Array[MeshInstance3D] = []
 var _tint := StandardMaterial3D.new()
