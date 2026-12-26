@@ -15,6 +15,30 @@
 3. `u番号/` のSHA-256で `overlay` を作り、いつもどおりパックを組む。
 4. `python3 tools/android_pack/diet.py report sera-番号.pck` で、残りの容量と、縮め忘れを見る。
 
+## 残り物を外す
+
+モデルを新しい物へ替えると、前のモデルと絵がパックに残る。`leftovers.py` で探す。
+
+```
+python3 tools/android_pack/leftovers.py sera-番号.pck
+```
+
+- 出てくるのは候補。**クアッド（`quad_gate/` など）はスマホ版だけにあり、使っている。外さない。**
+- 外す前に、パックとv584のソースの両方で、そのパスを読むコードや場面が無いことを確かめる。
+- `overlay` の `removed` に `{"path", "before"}`（外す前のSHA-256）で並べる。`.import` と、それが指す `.godot/imported/` のファイルを一緒に外す。例は更新137。
+
+## 本編のAPKに入れる物（`export_filter.py`）
+
+`export_presets.cfg` の `exclude_filter` は、`export_filter.py` が作る。作業用の道具と、もう使っていない旧素材をAPKから外す。**ファイルはリポジトリに残る。**
+
+```
+python3 tools/android_pack/export_filter.py          # ゲームが使う物を外していないか確かめる
+python3 tools/android_pack/export_filter.py --write  # 作り直す
+```
+
+- `tools/` のファイルを新しくゲームから読むようにした時と、APKを作る前に、確かめる。
+- モデルや絵を新しい物へ替えた時は、前の物を `export_filter.py` の `RETIRED` に足して、作り直す。
+
 ## 何をしているか
 
 | 種類 | 縮め方 | 読む側 |
