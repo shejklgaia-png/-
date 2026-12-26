@@ -172,7 +172,10 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
         if active_leg_set == "S13":
             # セラ13 重装型の脚は共通脚より225mm長い。黒鋼機と同じ考えで腰を下げる。
             offset.y -= lerpf(0.230, 0.150, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
-        if active_leg_set in ["KRG", "AST", "IVR"]:
+        if active_leg_set == "AST":
+            # アストラ機は腿が長く、すねと靴が短い。黒鋼機と同じ下げ方では足が床に届かず、浮いたまま走っていた。
+            offset.y -= lerpf(0.290, 0.180, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+        if active_leg_set in ["KRG", "IVR"]:
             # 黒鋼機の脚は共通脚より193mm長い。膝を曲げた分だけ余るので腰を下げる。
             offset.y -= lerpf(0.190, 0.120, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
     elif index == TORSO_INDEX:

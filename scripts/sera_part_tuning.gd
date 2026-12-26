@@ -13,7 +13,7 @@ extends RefCounted
 ## 当てはまる件の値を足し合わせる。角度は度、長さは mm、% は元の量への増減。どれも 0 が「元のまま」。
 ##
 ## 脚
-##   腰: waist 高さ / waist_x 右へ / waist_z 前へ / bob 上下の動きの大きさ(%) / breath 息づかいの上下 / sway 支える足への寄り / ground 浮いた足を床へ近づける(%)
+##   腰: waist 高さ(400 より上は直立に近づける) / waist_x 右へ / waist_z 前へ / bob 上下の動きの大きさ(%) / breath 息づかいの上下 / sway 支える足への寄り / ground 浮いた足を床へ近づける(%)
 ##       / lean 前傾 / side 右への傾き / hip 右への向き / bank 旋回で傾く量 / sink 沈み込み(%) / tilt 発進・停止の傾き(%)
 ##   足: lift 上げる高さ(%) / knee 前へ出した足の高さ / kick 後ろの足の高さ / front 前へ出す量(%) / back 後ろへ残す量(%)
 ##       / step 足の開きの大きさ(%) / split 前後の開き / width 間隔(片足) / reach 止まる足を前へ
@@ -44,6 +44,29 @@ const KNEE_TOP := 150.0
 const ELBOW_TOP := 160.0
 ## 上限・下限の手前から、なめらかに効かせる幅(度)。
 const KNEE_EASE := 8.0
+## 腰をここより上げる・前後へ動かすと、直立に近づける計算へなめらかに替わる(m)。
+## 宙にある足は腰についていき、歩行の腰は、歩き1周の着地を見て決めた一定の高さになる。
+const TALL_FROM := 0.40
+const TALL_FULL := 0.50
+const TALL_MOST := 0.80
+const FAR_FROM := 0.15
+const FAR_FULL := 0.25
+const FAR_MOST := 0.40
+## 着地のうち、いちばん上げた時にも足を床へ着けておく割合。
+const TALL_CONTACT := 0.4
+const TALL_SETTLE := 0.22
+const TALL_JOIN := 0.12
+## 攻撃などの動きで、足を床へ届かせるために腰を下げてよい量。
+const DEEP := 0.15
+const TALL_FOLD := 125.0
+const GAIT_BINS := 24
+## 直立に近い時の、脚を伸ばしきる手前の余り。宙にある足は、もう少し曲げておく。
+const TALL_RESERVE := 0.006
+const TRAIL_REACH := 0.985
+## 歩行で足が脚の長さより遠い時に、腰を引き下げてよい量(m)。残りは足を体の方へ寄せる。
+const RUN_SINK := 0.03
+## 歩行の一歩ごとに、腰の高さの調整が動いてよい速さ(m/秒)。前進はこの速さに届かない。
+const RUN_PACE := 7.0
 const BREATH := 3.2
 ## 足が床にあるとみなす高さと、完全に浮いたとみなす高さ(m)。
 const PLANTED := 0.03
@@ -77,6 +100,16 @@ var _middle_age := 0.0
 var _soles: Dictionary = {}
 var _skew: Dictionary = {}
 var _breath := 0.0
+## 歩き1周の、足の位置の控え(型式・動きごとに作り直す)。[時刻, 左の足, 右の足]。足は機体から見た股からの位置と、床からの高さ。
+var _gait: Array = []
+var _gait_key := ""
+var _clock := 0.0
+var _delta := 0.0
+var _run_shift := INF
+var _tall_shift := INF
+var _tall_gap := 0.0
+var _tall_motion := ""
+var _waist_seat := Vector3.ZERO
 ## 画面に出す前に付け直しが要る(1コマの途中で外した)。
 var lifted := false
 var _yaw_before := INF
@@ -301,6 +334,8 @@ func apply(delta: float) -> void:
     restore()
     _watch_turn(delta)
     _watch_pose(delta)
+    _clock += delta
+    _delta = delta
     var motion := arm_motion(motion_key())
     var legs := _settle("legs", _legs_wanted() if ModularArmor.uses_standard_legs(String(equipment.call("current_for", "legs"))) else {}, delta)
     if not legs.is_empty():
@@ -762,15 +797,33 @@ func _present_legs(v: Dictionary) -> void:
         if head != null:
             _keep(head)
             head.global_basis = gaze
+    _waist_seat = waist.global_position
     waist.global_position += frame * (Vector3(val.call("waist_x"), 0.0, -val.call("waist_z")) * 0.001) + Vector3.UP * (sway.y * float_free - drop)
     # 床にある足の方へ、体重を乗せる。
     waist.global_position += frame.x * val.call("sway") * 0.001 * (sides[0] * (1.0 - swings[0]) + sides[1] * (1.0 - swings[1]))
     var most: float = KNEE_TOP + minf(0.0, val.call("knee_max"))
     var least: float = maxf(0.0, val.call("knee_min"))
     var wanted: float = val.call("waist") * 0.001 + sway.y * (1.0 - float_free)
-    _lift_waist(waist, chains, goals, wanted)
+    var high: float = val.call("waist") * 0.001
+    var far: float = absf(val.call("waist_z") * 0.001)
+    var tall := maxf(smoothstep(TALL_FROM, TALL_FULL, high), smoothstep(FAR_FROM, FAR_FULL, far))
+    if tall > 0.0001:
+        var keep := lerpf(1.0, TALL_CONTACT, maxf(smoothstep(TALL_FROM, TALL_MOST, high), smoothstep(FAR_FROM, FAR_MOST, far)))
+        _stand_tall(waist, chains, goals, gaps, wanted, tall, keep, least, floor_y, motion, acting)
+        # 重い機体の構え(sera_split_joints の _rise。R07)も腰を上げるが、脚が伸びきると急に切れて腰が跳ねる。直立に近づける時は効かせない。
+        var joints: RefCounted = equipment.get("split_joints")
+        if joints != null:
+            joints.set("_last_lift", lerpf(maxf(float(joints.get("_last_lift")), 0.0), 0.0, tall))
+    else:
+        _tall_shift = INF
+        var shift := _waist_shift(chains, goals, wanted)
+        # 横歩きで足が急に遠くなっても、腰は急に落とさない。届かない分は _limit_knees が足を寄せる。
+        if running and _run_shift != INF and not snap:
+            shift = clampf(shift, _run_shift - RUN_PACE * _delta, _run_shift + RUN_PACE * _delta)
+        _run_shift = shift if running else INF
+        waist.global_position.y += shift
     # 股と足首が近づきすぎると足の向きが裏返るので、上限は調整がなくても守る。
-    _limit_knees(waist, chains, goals, swings, most, least, floor_y)
+    _limit_knees(waist, chains, goals, swings, most, least, floor_y, running)
     for i in 2:
         _solve_leg(chains[i], goals[i])
         if val.call("knee_out") != 0.0:
@@ -825,24 +878,156 @@ func _sole_points(foot: Node3D) -> Array:
 
 ## 腰を動かす。足が届かなくなる高さの手前で、なめらかに止める。
 func _lift_waist(waist: Node3D, chains: Array[Array], goals: Array[Transform3D], wanted: float) -> void:
+    waist.global_position.y += _waist_shift(chains, goals, wanted)
+
+
+func _waist_shift(chains: Array[Array], goals: Array[Transform3D], wanted: float) -> float:
     var room := INF
     for i in 2:
-        var hip: Node3D = chains[i][0]
-        var offset := goals[i].origin - hip.global_position
-        var reach := _leg_length(chains[i]) - REACH_RESERVE
-        room = minf(room, offset.y + sqrt(maxf(0.0, reach * reach - offset.x * offset.x - offset.z * offset.z)))
+        room = minf(room, _room(goals[i].origin - (chains[i][0] as Node3D).global_position, _leg_length(chains[i]) - REACH_RESERVE))
     # 足が横に遠すぎて届かない時に、腰が落ち込まないようにする。
     room = maxf(room, -0.15)
-    var shift := wanted
+    return _tanh_reach(wanted, room)
+
+
+static func _tanh_reach(wanted: float, room: float) -> float:
     if wanted > 0.0:
-        shift = 0.0 if room <= 0.0 else wanted * tanh(room / wanted)
-    elif room < 0.0:
-        shift = minf(wanted, room)
-    waist.global_position.y += shift
+        return 0.0 if room <= 0.0 else wanted * tanh(room / wanted)
+    return minf(wanted, room)
+
+
+## 足が届いたまま、腰をあとどれだけ上げられるか。
+static func _room(offset: Vector3, reach: float) -> float:
+    return offset.y + sqrt(maxf(0.0, reach * reach - offset.x * offset.x - offset.z * offset.z))
+
+
+## 直立に近づける。腰の高さは床に着く足だけで決め、宙にある足と、届かない足は腰へ引き寄せる。
+func _stand_tall(waist: Node3D, chains: Array[Array], goals: Array[Transform3D], gaps: Array[float], wanted: float, tall: float, keep: float, least: float, floor_y: float, motion: String, acting: bool) -> void:
+    var reaches: Array[float] = [0.0, 0.0]
+    var airs: Array[float] = [0.0, 0.0]
+    for i in 2:
+        # ひざを伸ばしきると _limit_knees が腰を引き下げるので、その手前で止める。
+        reaches[i] = minf(_leg_length(chains[i]) - TALL_RESERVE, _bend_reach(chains[i], least + KNEE_EASE))
+        airs[i] = 0.0 if acting else smoothstep(PLANTED, RAISED, gaps[i])
+    var shift := 0.0
+    if motion == "run":
+        shift = _gait_shift(waist, chains, goals, gaps, reaches, wanted, keep)
+    else:
+        var room := INF
+        for i in 2:
+            var offset := goals[i].origin - (chains[i][0] as Node3D).global_position
+            var free := _room(offset, reaches[i])
+            if airs[i] > 0.0:
+                # 宙にある足は腰を止めない。まっすぐ立った高さまで上げてよい。
+                free = lerpf(free, maxf(free, offset.y - (goals[i].origin.y - floor_y - _sole_drop(chains[i])) + reaches[i]), airs[i])
+            room = minf(room, free)
+        # 立っている時だけは、両足を床に着けたまま深く沈んでよい。動いている時に沈むと、足をたたみきれず床へ入る。
+        # 宙を飛んでいる間は、足のために腰を下げない。
+        var deep := -_fold_room(chains, goals) if motion == "idle" else -DEEP * (1.0 - smoothstep(PLANTED, RAISED, minf(gaps[0], gaps[1]))) if acting else -0.06
+        shift = _tall_reach(wanted, maxf(room, deep))
+    # 腰が跳ねないようになじませる。攻撃などの短い動きは、動きが替わった時の差だけを少しずつなくす。
+    var plain := _waist_shift(chains, goals, wanted)
+    if snap:
+        _tall_shift = shift
+        _tall_gap = 0.0
+    elif _tall_shift == INF:
+        _tall_shift = plain
+        _tall_gap = plain - shift
+    elif acting:
+        if motion != _tall_motion:
+            _tall_gap = _tall_shift - shift
+        _tall_gap *= exp(-_delta / TALL_JOIN)
+        _tall_shift = shift + _tall_gap
+    else:
+        _tall_shift = lerpf(shift, _tall_shift, exp(-_delta / TALL_SETTLE))
+    _tall_motion = motion
+    waist.global_position.y += lerpf(plain, _tall_shift, tall)
+    for i in 2:
+        var hip: Vector3 = (chains[i][0] as Node3D).global_position
+        var to := goals[i].origin - hip
+        var far := to.length()
+        var most := reaches[i] * TRAIL_REACH
+        if (motion == "idle" or acting) and far > reaches[i]:
+            # 立っている時や攻撃で届かない足は、床からの高さを変えずに、体の方へ寄せる。
+            var down := clampf(to.y, -0.98 * reaches[i], 0.98 * reaches[i])
+            var flat := Vector3(to.x, 0.0, to.z)
+            var near := flat.limit_length(sqrt(reaches[i] * reaches[i] - down * down)) + Vector3.UP * down
+            goals[i].origin = hip + to.lerp(near, tall)
+            continue
+        var held := lerpf(minf(far, reaches[i]), far / pow(1.0 + pow(far / most, 24.0), 1.0 / 24.0), airs[i])
+        goals[i].origin = hip + to * lerpf(1.0, held / maxf(far, 0.001), tall)
+
+
+## 近い方の足のひざが曲がりきる(TALL_FOLD 度)まで、腰をあとどれだけ下げられるか。
+func _fold_room(chains: Array[Array], goals: Array[Transform3D]) -> float:
+    var room := 0.5
+    for i in 2:
+        var to := goals[i].origin - (chains[i][0] as Node3D).global_position
+        var least := _bend_reach(chains[i], TALL_FOLD)
+        room = minf(room, -to.y - sqrt(maxf(0.0, least * least - to.x * to.x - to.z * to.z)))
+    return maxf(room, 0.0)
+
+
+## 上限のすぐ手前まで使いきる、なめらかな頭打ち。
+static func _tall_reach(wanted: float, room: float) -> float:
+    if wanted <= 0.0 or room <= 0.0:
+        return minf(wanted, room)
+    return wanted / pow(1.0 + pow(wanted / room, 6.0), 1.0 / 6.0)
+
+
+func _sole_drop(chain: Array) -> float:
+    return -float((equipment.call("get_active_flat_sole_offsets") as Dictionary).get("L" if chain[5].name == &"Foot_L" else "R", 0.0))
+
+
+## 歩き1周の足の位置を控えて、腰をどれだけ上げるかを1つに決める。一歩ごとに腰が上下しない。
+## keep は、足を床へ着けておくコマの割合。残りは、着く直前と離れた直後の、腰から遠い所。
+func _gait_shift(waist: Node3D, chains: Array[Array], goals: Array[Transform3D], gaps: Array[float], reaches: Array[float], wanted: float, keep: float) -> float:
+    var frame := rig.global_basis.orthonormalized()
+    var key := String(equipment.call("current_for", "legs"))
+    if _gait_key != key or _gait.size() != GAIT_BINS:
+        _gait_key = key
+        _gait.resize(GAIT_BINS)
+        _gait.fill(null)
+    # 腰の前後・左右を除いて控える。止めたまま値を動かしても、すぐ効く。
+    var push := waist.global_position - _waist_seat
+    push.y = 0.0
+    var row := [_clock]
+    for i in 2:
+        row.append(frame.inverse() * (goals[i].origin - (chains[i][0] as Node3D).global_position + push))
+        row.append(gaps[i])
+    # 歩行の clip_time は、1周で1増える。
+    _gait[floori(fposmod(float(rig.get("clip_time")), 1.0) * GAIT_BINS) % GAIT_BINS] = row
+    var bins := _gait.filter(func(bin: Variant) -> bool: return bin != null and _clock - float(bin[0]) < 2.0)
+    var back := frame.inverse() * push
+    var room := INF
+    var most := INF
+    for i in 2:
+        var low := INF
+        for bin: Array in bins:
+            low = minf(low, bin[2 + 2 * i])
+        var rooms := PackedFloat32Array()
+        for bin: Array in bins:
+            if float(bin[2 + 2 * i]) <= maxf(PLANTED, low + 0.02):
+                rooms.append(_room((bin[1 + 2 * i] as Vector3) - back, reaches[i]))
+        rooms.sort()
+        room = minf(room, rooms[_share(rooms.size(), keep)])
+        most = minf(most, rooms[_share(rooms.size(), TALL_CONTACT)])
+    # つまみを上げて腰が下がることがないように、一歩ごとに動く時(400mmまで)の平均より下げない。
+    var mean := 0.0
+    for bin: Array in bins:
+        var near := INF
+        for i in 2:
+            near = minf(near, _room((bin[1 + 2 * i] as Vector3) - back, reaches[i]))
+        mean += _tanh_reach(wanted, maxf(near, -0.15)) / bins.size()
+    return maxf(_tall_reach(wanted, maxf(room, -0.06)), minf(mean, _tall_reach(wanted, maxf(most, -0.06))))
+
+
+static func _share(count: int, keep: float) -> int:
+    return clampi(floori(count * (1.0 - keep)), 0, maxi(0, count - 2))
 
 
 ## ひざの曲がりの上限・下限。床の足は腰の高さで、浮いた足は足の位置で守る。
-func _limit_knees(waist: Node3D, chains: Array[Array], goals: Array[Transform3D], swings: Array[float], most: float, least: float, floor_y: float) -> void:
+func _limit_knees(waist: Node3D, chains: Array[Array], goals: Array[Transform3D], swings: Array[float], most: float, least: float, floor_y: float, running: bool) -> void:
     var lift := 0.0
     var fall := 0.0
     for i in 2:
@@ -856,7 +1041,14 @@ func _limit_knees(waist: Node3D, chains: Array[Array], goals: Array[Transform3D]
     if lift > 0.0:
         _lift_waist(waist, chains, goals, lift)
     elif fall < 0.0:
-        waist.global_position.y += fall
+        # 横歩きで歩幅が脚の長さを超えると、腰が足の高さまで落ちて震える。少しだけ下げて、残りは足を寄せる。
+        waist.global_position.y += fall if not running else -RUN_SINK * tanh(-fall / RUN_SINK)
+    for i in 2 if running and fall < 0.0 else 0:
+        var to := goals[i].origin - (chains[i][0] as Node3D).global_position
+        var length := _knee_reach(chains[i], to.length(), most, least)
+        if to.length() > length:
+            var near := Vector3(to.x, 0.0, to.z).limit_length(sqrt(maxf(0.0, length * length - to.y * to.y))) + Vector3.UP * to.y
+            goals[i].origin += (near - to) * (1.0 - swings[i])
     for i in 2:
         var hip: Vector3 = (chains[i][0] as Node3D).global_position
         var to := goals[i].origin - hip
@@ -877,6 +1069,15 @@ func _limit_knees(waist: Node3D, chains: Array[Array], goals: Array[Transform3D]
             lift = maxf(lift, sqrt(maxf(0.0, length * length - flat * flat)) + to.y)
     if lift > 0.0:
         _lift_waist(waist, chains, goals, lift)
+
+
+## ひざの角度(画面に出す角度)が bend 度の時の、股から足首までの距離。
+func _bend_reach(chain: Array, bend: float) -> float:
+    var size := rig.global_basis.y.length()
+    var a: float = (chain[1] as Node3D).position.length() * size
+    var b: float = ((chain[1] as Node3D).scale * (chain[5] as Node3D).position).length() * size
+    var skew: float = _skew.get(String(equipment.call("current_for", "legs")) + String(chain[5].name), 0.0)
+    return sqrt(maxf(0.0, a * a + b * b + 2.0 * a * b * cos(deg_to_rad(clampf(bend - skew, 0.0, 179.0)))))
 
 
 ## いまの股から足首までの距離を、ひざの角度が範囲に収まる距離へ直す。
