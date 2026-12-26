@@ -413,6 +413,7 @@ const BOSS_ENTRIES = [
     {"name": "ロングボウ  /  LONGBOW", "scene": "res://walker_gate/longbow_battle.tscn"},
     {"name": "マリオン  /  MARION", "scene": "res://marion_gate/marion_battle.tscn"},
     {"name": "バジリスク  /  BASILISK", "scene": "res://basilisk_gate/basilisk_battle.tscn"},
+    {"name": "アリエス  /  ARIES", "scene": "res://aries_gate/aries_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
