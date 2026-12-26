@@ -26,6 +26,7 @@ extends RefCounted
 ## 両手持ちの大剣と斧とハンマー(weapon "GS"・"AXH"・"HMA" など。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
 ##   / L_out,R_out ひじの張り出し。両手は柄から離れない。
 ## 両手のクロー(weapon "CLAW" は10種とも、"CLA" などはその1種だけ。part は "*"): claw_up 爪先を上へ / claw_out 爪先を外へ / claw_roll ひねり(左右は L_ / R_)
+## 格闘腕(weapon "RBF"、part は "RBD"): 値はクローと同じ3つで、拳の向きが変わる
 ##   構えがクロー専用なので、どの腕でも同じ値を使い、剣や盾を持つ腕の値は足さない。爪先は床へ入れない。
 ## 胴: lean 前傾 / side 右への傾き / twist 右へのひねり / amp 体の動きの大きさ(%) / breath 息づかいで胸をそらす / shoulder_y,z 肩の高さ・前後
 ## 頭: nod 上へ向ける / turn 右へ向ける / tilt 右へかしげる / neck_y,z 首の高さ・前後
@@ -181,6 +182,9 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     # 槍は槍と盾の両腕を専用の構えと突きで決める。剣を振る腕に付けた値を足すと、両肩が上がる。
     var lance := slot == "arms" and motion not in ["guard", "Bash"] \
         and String(equipment.call("current_for", "weapon_r")) == ModularArmor.LNC
+    var held := String(equipment.call("current_for", "weapon_r"))
+    # 「どのクローでも」は爪10種の値。格闘腕(RBF)は爪ではないので、自分に付けた値だけを受ける。
+    var shared := "" if claws and HandRules.is_fist(held) else "CLAW" if claws else "*"
     var part := String(equipment.call("current_for", slot))
     for entry: Dictionary in entries:
         if entry.get("slot") != slot or entry.get("part") not in ["*", part]:
@@ -192,7 +196,7 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
             continue
         if lance and entry.get("weapon", "*") == "*":
             continue
-        if entry.get("weapon", "*") not in ["CLAW" if claws else "*", String(equipment.call("current_for", "weapon_r"))]:
+        if entry.get("weapon", "*") not in [shared, held]:
             continue
         if entry.get("torso", "*") not in ["*", String(equipment.call("current_for", "torso"))]:
             continue
