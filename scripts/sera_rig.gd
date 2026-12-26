@@ -101,6 +101,8 @@ const NormalN04 = preload("res://scripts/sera_normal_sword_n04.gd")
 var normal_n04 := NormalN04.new()
 const LanceMotion = preload("res://scripts/sera_lance_motion.gd")
 var lance_motion := LanceMotion.new()
+const RapierMotion = preload("res://scripts/sera_rapier_motion.gd")
+var rapier_motion := RapierMotion.new()
 const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
@@ -672,6 +674,7 @@ func _ready() -> void:
     if normal_n04_enabled():
         normal_n04.install(animations, bones)
     lance_motion.install(animations, bones)
+    rapier_motion.install(animations, bones)
     for uid in bones:
         var bone:Node3D=bones[uid]
         _normal_sword_nodes[str(bone.name)]=bone
@@ -1034,6 +1037,11 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.AST_TORSO_BIND
             "arms": fitted = ModularArmor.AST_ARM_BIND
             "legs": fitted = ModularArmor.AST_LEG_BIND
+    if set_id == ModularArmor.IVR:
+        match slot:
+            "torso": fitted = ModularArmor.IVR_TORSO_BIND
+            "arms": fitted = ModularArmor.IVR_ARM_BIND
+            "legs": fitted = ModularArmor.IVR_LEG_BIND
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -1078,6 +1086,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.S13_SHOULDER_BIND
     if arms == ModularArmor.KRG:
         mount = ModularArmor.KRG_SHOULDER_BIND
+    if arms == ModularArmor.IVR:
+        mount = ModularArmor.IVR_SHOULDER_BIND
     if arms == ModularArmor.AST:
         mount = ModularArmor.AST_SHOULDER_BIND
     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
@@ -3949,6 +3959,8 @@ func get_blade_world_segment() -> PackedVector3Array:
         return lance_motion.segment(_normal_sword_nodes["Hand_R"])
     if sword_bone == null:
         return PackedVector3Array()
+    if _rapier_equipped():
+        return rapier_motion.segment(sword_bone)
     # Derived from the original Blockbench 'Blade' mesh vertices:
     # core blade Y=3..5, Z=-8..8 in sword bone local units; not guessed screen points.
     var base: Vector3 = sword_bone.to_global(Vector3(0, 4.0 * UNIT, 7.5 * UNIT))
@@ -4531,7 +4543,7 @@ func _process(delta: float) -> void:
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
             if current_clip.begins_with("Claw_"):
                 position.y = claw_arms.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
         _ground_fitted_action()
     _claw_last_y = position.y
     _settle_combo_recovery()
@@ -4554,9 +4566,12 @@ func _process(delta: float) -> void:
     _clear_long_boots()
     if get_equipment_selection("weapon_r") == ModularArmor.LNC:
         lance_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], get_parent_node_3d().global_position.y)
+    elif _rapier_equipped() and not guard_playback:
+        rapier_motion.level(_normal_sword_nodes, sword_bone, current_clip, clip_time, get_parent_node_3d().global_position.y, 0.0 if combat_paused else delta)
+        rapier_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], sword_bone, get_parent_node_3d().global_position.y)
     equipment_handler.ast_wrist.present(equipment_handler, not combat_playback and not damage_playback
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP],
-        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") != ModularArmor.LNC,
+        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") != ModularArmor.LNC and not _rapier_equipped(),
         get_parent_node_3d().global_position.y, 0.00001 if combat_paused else delta)
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
@@ -5492,6 +5507,7 @@ func normal_n04_enabled() -> bool:
 func _normal_sword_visual_enabled() -> bool:
     if equipment_handler==null or not _normal_sword_bank.has(current_clip):return false
     if lance_motion.owns(current_clip, get_equipment_selection("weapon_r")):return false
+    if _rapier_equipped() and rapier_motion.has_clip(current_clip):return false
     if ModularArmor.sword_motion_set(str(equipment_handler.call("current_for","weapon_r"))) not in ["A","AMB"]:return false
     if not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):return false
     if current_clip==BASH_CLIP and str(equipment_handler.call("current_for","weapon_l"))=="NONE":return false
@@ -5560,12 +5576,17 @@ func _clear_s04_chest() -> void:
 
 # B14 hangs its binders at rest and folds them inward on the run. While it is
 # worn, a run keeps the arms in one carried pose instead of swinging them.
+func _rapier_equipped() -> bool:
+    return equipment_handler != null and get_equipment_selection("weapon_r") in ModularArmor.RAPIERS
+
+
 func _present_lance(delta: float) -> void:
     if equipment_handler == null:
         return
     # アストラ機は膝が前へ高く上がる。ほかの武器でも、盾を持って走る間は盾の腕を構えたままにする。
     var lance := get_equipment_selection("weapon_r") == ModularArmor.LNC
-    if not lance and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
+    var rapier := _rapier_equipped()
+    if not lance and not rapier and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
         return
     var free := not combat_playback and not step_playback and not damage_playback and not jump_playback \
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP]
@@ -5580,6 +5601,9 @@ func _present_lance(delta: float) -> void:
         kind = "hit"
     elif jump_playback or step_playback:
         kind = "air"
+    if rapier:
+        rapier_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta)
+        return
     lance_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta, lance)
 
 
@@ -5606,6 +5630,9 @@ const LONG_LEGS := {
         "tips": [Vector3(-0.145, -0.226, -0.494), Vector3(0.073, -0.205, -0.512), Vector3(0.057, -0.226, -0.51),
             Vector3(0.22, -0.226, -0.074), Vector3(0.23, -0.226, 0.011), Vector3(-0.232, -0.226, -0.033), Vector3(-0.222, -0.226, 0.051),
             Vector3(0.165, -0.222, 0.181), Vector3(0.082, -0.211, 0.23), Vector3(-0.114, -0.207, 0.221), Vector3(-0.131, -0.222, 0.207)]},
+    "IVR": {"bind": ModularArmor.IVR_LEG_BIND, "boot": [0.09, -0.195, -0.294, 0.106],
+        # 靴底の輪郭（左足。右足はxを反転）。二つに割れた先細りの靴なので、箱の四隅では低く見積もりすぎる。
+        "tips": [Vector3(-0.0748, -0.1837, 0.1142), Vector3(0.0194, -0.1941, -0.2996), Vector3(0.042, 0.006, 0.098), Vector3(0.0736, -0.1819, -0.1779), Vector3(-0.0731, -0.1938, 0.0875), Vector3(-0.1072, -0.1793, 0.0818), Vector3(-0.1027, -0.1702, 0.1142), Vector3(-0.0587, -0.1922, -0.2099), Vector3(-0.0702, -0.1879, 0.1085), Vector3(-0.0312, -0.1941, -0.2738)]},
     "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
 }
 
@@ -5660,8 +5687,8 @@ func _mixed_fitted_plant() -> bool:
                 and ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07])
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07])
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
@@ -5706,13 +5733,13 @@ func _ground_fitted_action() -> void:
     if current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS:
         planted = _vespa_shift_weight < 0.001
     var landing := 1.0
-    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and get_equipment_selection("weapon_r") == ModularArmor.LNC:
+    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and (get_equipment_selection("weapon_r") == ModularArmor.LNC or _rapier_equipped()):
         landing = pow(clampf(clip_time / LanceMotion.LANDING, 0.0, 1.0), 2.0)
     if planted or gap < 0.0:
         position.y -= gap * landing
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
+    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 
@@ -5811,6 +5838,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             clip = take
     if lance_motion.owns(current_clip, get_equipment_selection("weapon_r")):
         clip = lance_motion.resolve(current_clip, get_equipment_selection("weapon_r"))
+    elif _rapier_equipped() and rapier_motion.has_clip(current_clip):
+        clip = rapier_motion.resolve(current_clip)
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
     # 'once' clips MUST NOT wrap. A boost is frozen on its final authored
     # keyframe for the entire approach, until 'melee1' begins.

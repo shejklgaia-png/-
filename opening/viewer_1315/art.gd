@@ -4,6 +4,13 @@ extends Node3D
 const Acting=preload("res://opening/cinema/performance.gd")
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
+const Box=preload("res://opening/cinema/mend_box.gd")
+const Wire=preload("res://opening/cinema/mend_wire.gd")
+const Plate=preload("res://opening/cinema/mend_plate.gd")
+const Weld=preload("res://opening/cinema/mend_weld.gd")
+const Tidy=preload("res://opening/cinema/mend_tidy.gd")
+const CrateStage=preload("res://opening/cinema/crate_stage.gd")
+const Pack=preload("res://opening/cinema/pack_up.gd")
 const B = preload("res://opening/viewer_1315/blocking.gd")
 const S = preload("res://opening/cinema/score.gd")
 const PALETTE := ["243341","3b5058","5b686b","ac7542","de9b49","fff0b4","97c4c7","ea532c"]
@@ -875,9 +882,8 @@ func _box_story(t:float,clock:float,cut:String)->void:
     var inventory:=Vector3(0.,S.FLOOR-Beats.A_DOCK.y,-.216)
     var partner:Node3D=cast.partner
     var repacked:=t>=S.REPACK_ESTABLISH
-    if repacked and t<S.REPACK_CUT:
-        # Establish the same resting point before the angle changes.
-        supply.global_transform=Transform3D(Basis(Vector3.UP,Beats.REPACK_YAW),Beats.REPACK_STATION)*Beats.repack_case(t)
+    if Pack.owns(t):
+        supply.global_transform=Pack.box(cast,Pack.clock(t))
     elif repacked:
         supply.global_transform=partner.global_transform.orthonormalized()*Beats.repack_case(t)
     elif t<S.BACK_CASE_CUT:
@@ -888,15 +894,14 @@ func _box_story(t:float,clock:float,cut:String)->void:
         supply.global_transform=Transform3D(stand.basis,Vector3(-1.088,S.FLOOR,-9.752))
     # Unfold a shallow ledge beside the carrier. The same clamp, patch and iron
     # stay at the work mark. The rigid box itself clears both sets of tracks.
-    if 24.453<=t and t<24.9:
-        supply.global_position+=supply.global_basis*Vector3(.233,0.,.203)
+    supply.global_position+=Wire.aside(t)+Tidy.aside(t)
     var shelf:=supply.global_transform
     if t>=S.BACK_CASE_CUT and carrying:supply.global_position+=Beats.box_side()
     var use_ledge:=t>=S.BOX_CUT and carrying
     flap.visible=use_ledge
     flap.global_transform=shelf
     # A mirrored pair stays bolted to the same bin through the whole shot.
-    var hinge:=Beats.REPACK.rotation_track_interpolate(18,Beats.repack_seconds(t))
+    var hinge:=Pack.bars(t) if Pack.owns(t) else Beats.REPACK.rotation_track_interpolate(18,Beats.repack_seconds(t))
     case_handles[0].quaternion=hinge.inverse()
     case_handles[1].quaternion=hinge
     if not use_ledge:shelf=supply.global_transform
@@ -907,7 +912,7 @@ func _box_story(t:float,clock:float,cut:String)->void:
         var home:=Transform3D(stand.basis,Vector3(-1.088,S.FLOOR,-9.752))
         case_b.global_transform=supply.global_transform*(home.affine_inverse()*stand).translated_local(Acting.tray(clock))
     case_hooks.visible=supply.visible and not released and (t<S.BOX_CUT or repacked)
-    case_hooks.global_transform=partner.global_transform.orthonormalized().translated_local(Beats.repack_slide(t))
+    case_hooks.global_transform=CrateStage.mount(partner)
     if repacked:
         case_hooks.global_transform=case_hooks.global_transform*Beats.repack_case(Beats.WALK_IN)*Beats.case_mount().affine_inverse()
     shin_now=cast.shin_frame()
@@ -923,28 +928,10 @@ func _box_story(t:float,clock:float,cut:String)->void:
     if patch_amber.visible:
         var spot:=shin_now*Aperture.WOUND
         var facing:=shin_now.basis.orthonormalized()
-        var stored:=shelf*Transform3D(Basis(Vector3.UP,PI-.09),Vector3(-.018,.423,.066))
-        if t<Beats.GET_PLATE_A:
-            patch_amber.global_transform=stored
-        elif t>=28. and t<Beats.SHIN_LOCK:
-            var reach:=S.edge(t,28.034,28.69)
-            var lift:=S.hold(t,28.,28.186,28.218,28.576)
-            var basis:=facing*Basis(Vector3.UP,.264*(1.-reach))*Basis(Vector3.RIGHT,.242*(1.-reach))
-            var pose:=spot+Vector3(.390,.121,-.224)*(1.-reach)+Vector3(.0,.055,-.077)*lift
-            patch_amber.global_transform=Transform3D(basis,pose)
-        elif t<Beats.SHIN_LOCK:
-            # The pinch is under the upper-right tab. Keep the front free.
-            var close:=S.edge(t,27.77,Beats.SHIN_LOCK)
-            var face:=Basis(Vector3.UP,.19)*Beats.tilt(NodePath("PlateLean"),t)
-            var pose:=face.slerp(facing,close)
-            var offset:Vector3=pose*Vector3(-.056,-.018,.015+.01285*S.edge(t,28.11,Beats.SHIN_LOCK))
-            var held:=Transform3D(pose,cast.claw_world+offset)
-            held.origin=held.origin.lerp(spot,S.edge(t,28.647,28.69))
-            patch_amber.global_transform=stored.interpolate_with(held,S.edge(t,25.410,25.53))
-        else:
-            patch_amber.global_transform=Transform3D(facing,spot)
+        if t<Plate.DRAW:patch_amber.global_transform=shelf*Plate.STORED
+        elif t<Beats.SHIN_LOCK:patch_amber.global_transform=Plate.plate(cast,t)
+        else:patch_amber.global_transform=Transform3D(facing,spot)
 
-    if 26.147<=t and t<28.:patch_amber.global_transform=Beats.trim_plate(t)
     _trim_state(t)
 
 # The later acting passes may still move the leg. Carry the parts fixed to
@@ -1040,7 +1027,7 @@ func _trim_state(t:float)->void:
             chip.visible=false
             chip.global_transform=under
             continue
-        var seed:=Beats.trim_plate(at)
+        var seed:=Plate.trimmed(Plate.clock(at))
         var start:=Transform3D(seed.basis,seed*stock_tabs[j])
         var where:=fold_tray.global_transform*Transform3D(Basis.from_euler(Vector3(-1.57,.916,.0)),Vector3(.0069,.011,.015))
         if j==1:where=fold_tray.global_transform*Transform3D(Basis.from_euler(Vector3(-1.571,.372,.0)),Vector3(-.019,.02536,.028))
@@ -1058,25 +1045,7 @@ func _trim_state(t:float)->void:
         if j==0:drop.origin-=fold_tray.global_basis.x*.009*S.hold(t,at+.108,at+.135,at+.153,at+.178)
         var rock:=S.edge(t,at+.179,at+.244)
         drop.origin.y+=.013*sin(rock*PI)
-        if t>=31.229 and t<Beats.KIT_CUT:
-            var lip:=case_a.global_transform
-            var seat:=lip*Beats.tray_wrist(31.229)
-            # These are the SAME two sheets as 04AC; lift the stack once,
-            # take it over the empty compartment, open, then show daylight
-            # through the returning claw. Keep the dropout on one trajectory.
-            var palm:=lip*Beats.tray_wrist(minf(t,31.295))
-            drop=palm*seat.affine_inverse()*where
-            if t>=31.295:
-                var leave:=clampf((t-31.295)/.017,0.,1.)
-                var bed:=return_pocket.global_position.y+.0061+.0143*j
-                var pivot:=lip*Vector3(.04691,.08551,-.21603)
-                var turn:=smoothstep(.16,.90,leave)
-                var settle:=Basis(Vector3.UP,(.91-.055*j)*turn)
-                drop.basis=settle*drop.basis
-                drop.origin=pivot+settle*(drop.origin-pivot)
-                drop.origin+=lip.basis*Vector3(.032*leave*(2.-leave),0.,-.021*turn)
-                drop.origin.y=lerpf(drop.origin.y,bed,leave*leave)
-                drop.origin.y+=(.0021+.001*j)*sin(PI*S.edge(t,31.312,31.318))
+        if Tidy.owns(t):drop=Transform3D(Basis.IDENTITY,Tidy.aside(t))*Tidy.chip(Tidy.clock(t),j,Transform3D(where.basis,where.origin-Tidy.aside(t)))
         elif t>=Beats.KIT_CUT:
             drop=Transform3D(supply.global_basis.orthonormalized(),supply.to_global(Vector3(-.113+.023*j,.318+.019*j,-.042)))
         chip.global_transform=drop
@@ -1093,12 +1062,11 @@ func _splice(t:float)->void:
     var lower_up:=Beats.blue_tail_up(t,shin_basis)
     var lower_hang:=1.-Beats.lower_guide(t)
     var active:=S.BOX_END<=t and t<24.90
-    var wall:=Beats.pace_time(t)
-    bench.jaws(self,active,wall)
+    bench.jaws(self,active,Wire.clock(t))
     if active:
-        a=bench.pos(0,wall)
-        b=bench.pos(1,wall)
-        phase.y=bench.pos(2,wall).z
+        a=Wire.upper_end(Wire.clock(t))
+        b=Wire.lower_end(Wire.clock(t))
+        phase.y=Wire.mated(Wire.clock(t))
         phase.z=clampf((a.z+.135)/.161,0.,1.)
         tail_up=Vector3.UP
         lower_up=Vector3.DOWN
@@ -1328,7 +1296,9 @@ func _weld(t:float)->void:
     if t<S.BOX_CUT:
         frame=supply.global_transform*Beats.stowed_iron()
     elif take:
-        frame=Beats.box_transform(1,t)
+        frame=Box.iron(Box.clock(t))
+    elif Weld.owns(t):
+        frame=Weld.iron(cast,t)
     elif second:
         if t>=Beats.PANEL_TOOL_IN and t<Beats.SET_DOWN:
             frame=(cast.bones.Hand_R as Node3D).global_transform.orthonormalized()*cast.seated_iron()
@@ -1336,7 +1306,7 @@ func _weld(t:float)->void:
             frame=case_b.global_transform*Beats.tool_dock(true).affine_inverse()*_tool_frame(Beats.B_DOCK,Beats.B_DOCK+Beats.B_REST)
     welder.global_transform=frame
     bench.power(self,t)
-    if 24.9<=t and t<26.147 or 28.<=t and t<31.16:
+    if not cast.partner.has_meta(&"staged_take") and (24.9<=t and t<26.147 or 28.<=t and t<31.16):
         cast.retained_grip(t,frame,patch_amber.global_transform)
     # The nozzle is a fixed child of the handle. Its transform never changes.
     weld_point=frame*Vector3(Beats.TOOL_LENGTH,0.,0.)
@@ -1665,7 +1635,7 @@ func sample(t: float,after: bool) -> void:
     back_plate_bead.visible=t>=Beats.PANEL_END
     if raw_slot.visible:
         var r2:Node3D=cast.partner
-        var mount:Transform3D=r2.global_transform.orthonormalized()*Transform3D(Basis(Vector3.UP,Beats.BACK_RIM),Beats.BACK_CENTRE+Beats.repack_slide(t))
+        var mount:Transform3D=CrateStage.mount(r2)*Transform3D(Basis(Vector3.UP,Beats.BACK_RIM),Beats.BACK_CENTRE)
         raw_slot.global_transform=mount
         if t<Beats.GET_PLATE_B:
             mount=Beats.PANEL_STAND

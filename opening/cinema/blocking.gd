@@ -2,6 +2,7 @@
 extends RefCounted
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
+const Box=preload("res://opening/cinema/mend_box.gd")
 const S = preload("res://opening/cinema/score.gd")
 const STRIDE=preload("res://opening/cinema/rescue_stride.gd")
 const EscapeRun=preload("res://opening/cinema/escape_run.gd")
@@ -888,6 +889,9 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         else:
             eye=box+back*Vector3(1.97,1.29,.63)
             aim=box+back*Vector3(-.041,.49,-.48)
+            # Room on the right for the face that comes round over his shoulder.
+            aim=eye+Basis(Vector3.UP,-.092)*(aim-eye)
+            fov=66.
     if key[2] == "01B":
         # Tabletop insert: leave the reaction shot to 01C. Begin low
         # enough to cut below the collar while holding both parts of the reach.
@@ -913,10 +917,19 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         aim=center+Vector3(-.034+.071*walk_on,.924+.123*walk_on,-.068+.225*walk_on)
         fov=47.
     if key[2]=="03Box":
-        var insert:=S.edge(Beats.pace_time(t),36.35,37.68)
-        eye=Vector3(-2.682,1.728,-11.52).lerp(Vector3(-1.628,1.207,-11.133),insert)
-        aim=Vector3(-.964,.564,-12.215).lerp(Vector3(-.828,.766,-12.041),insert)
-        fov=lerpf(49.,39.,insert)
+        # Wide over the box until the welder is free of it, then square on to
+        # the two claws. A push from one to the other runs through Sera's
+        # hanging leads.
+        var take:=Box.clock(t)
+        var near:=take>=Box.CLOSE_VIEW
+        eye=Vector3(-2.682,1.728,-11.52)
+        aim=Vector3(-.964,.564,-12.215)
+        fov=49.
+        if near:
+            var drift:=S.edge(take,Box.CLOSE_VIEW,6.43)
+            eye=Vector3(-.556,1.055,-10.800).lerp(Vector3(-.548,1.036,-10.880),drift)
+            aim=Vector3(-.530,.655,-11.975)
+            fov=46.
     if key[2]=="03F":
         eye=Vector3(-1.584,.659,-12.619)
         aim=Vector3(-1.187,.440,-11.565)

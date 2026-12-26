@@ -1,6 +1,7 @@
 extends Node3D
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const LanceFx = preload("res://scripts/sera_lance_fx.gd")
+const RapierFx = preload("res://scripts/sera_rapier_fx.gd")
 ## v85 SERA sword-effect method (3D volume + scatter particles).
 ## Restore proven-in-source v35 cutout/convex shell/particles, applying all 8
 ## frames to each of the three v84 hand-positioned Swordeffect plates.
@@ -50,6 +51,7 @@ var target_node: Node3D
 var player_node: Node3D
 var rig_node: Node3D
 var lance_fx: Node3D
+var rapier_fx: Node3D
 var source_plane: MeshInstance3D
 var effect_root: Node3D
 var flat_mesh: MeshInstance3D
@@ -115,9 +117,16 @@ func attach_to_rig(rig_ref: Node3D) -> void:
     lance_fx.name = "LanceThrustFX"
     add_child(lance_fx)
     lance_fx.setup(rig_node)
+    rapier_fx = RapierFx.new()
+    rapier_fx.name = "RapierFX"
+    add_child(rapier_fx)
+    rapier_fx.setup(rig_node)
 
 func _lance_equipped() -> bool:
     return lance_fx != null and rig_node.call("get_equipment_selection", "weapon_r") == "LNC"
+
+func _rapier_equipped() -> bool:
+    return rapier_fx != null and rig_node.call("get_equipment_selection", "weapon_r") in ["RPA", "RPB"]
 
 func _make_material(priority: int, cull: int, opacity: float) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -163,6 +172,10 @@ func begin_swing(clip_offset: float = 0.0, authored_katana_stage: int = -1) -> v
         stop_swing()
         lance_fx.begin()
         return
+    if _rapier_equipped():
+        stop_swing()
+        rapier_fx.begin()
+        return
     katana_stage = authored_katana_stage
     if effect_root != null:
         # Both Katana clips carry their own authored Swordeffect bone pose.
@@ -180,6 +193,7 @@ func begin_swing(clip_offset: float = 0.0, authored_katana_stage: int = -1) -> v
 
 func stop_swing() -> void:
     if lance_fx != null: lance_fx.stop()
+    if rapier_fx != null: rapier_fx.stop()
     swing_running = false
     sparks.clear()
     last_frame = -1
@@ -194,6 +208,9 @@ func on_hit(_world_hit: Vector3) -> void:
 func sample_swing(_base: Vector3, _tip: Vector3, clip_time: float, _delta: float) -> void:
     if _lance_equipped():
         lance_fx.sample(_base, _tip, _delta)
+        return
+    if _rapier_equipped():
+        rapier_fx.sample(_base, _tip, _delta)
         return
     if swing_running:
         last_clip_time = maxf(0.0, clip_time - strike_trail_offset)
@@ -225,6 +242,7 @@ func advance(delta: float, paused_for_hit_stop: bool) -> void:
         return
     # This assertion prevents future edits from accidentally restoring the board.
     lance_fx.advance(delta, paused_for_hit_stop)
+    rapier_fx.advance(delta, paused_for_hit_stop)
     source_plane.visible = false
     if not swing_running or last_clip_time < START_TIME or last_clip_time >= END_TIME:
         effect_root.visible = false

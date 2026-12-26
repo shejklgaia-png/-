@@ -3537,7 +3537,7 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", empty_hands)
     _seat_nexus_neck(rig, handler)
-    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "R07"]:
+    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "R07"]:
         if neon_legs:
             NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")
@@ -7088,10 +7088,10 @@ func _archive_view_face_item(id: String, slot: String) -> void:
         "WR04", "WR06", "WR07", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15":
             # The AMB originals use +Y up and +Z across the inlay.
             face = Basis.IDENTITY
-        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33":
+        "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR16", "WR17", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40":
             # WR04 axes, turned so the axe head, the lance point or the sword tip stands above the grip.
             roll = 180.0
-        "WR05", "WR15":
+        "WR05", "WR15", "WR41", "WR42", "WR43":
             # Sides face along X. The long axis of this source is +Z.
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0

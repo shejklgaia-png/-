@@ -47,6 +47,35 @@ const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
 const KRG := "KRG"
+const IVR := "IVR"
+# 白刃機。肩・腕・脚は専用バインド。Torso・Chest・Neck は黒鋼機と同じ位置。
+const IVR_GRIP := Vector3(0.098, -0.037, 0.0)
+const IVR_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.14720738, -0.0189945),
+    "Chest": Vector3(0.0, 0.13296151, 0.0063315),
+    "Neck": Vector3(0.0, 0.27359387, -0.02),
+}
+const IVR_ARM_BIND := {
+    "Forearm_L": Vector3(-0.25, 0.0, 0.0),
+    "Forearm_R": Vector3(0.25, 0.0, 0.0),
+    "Hand_L": Vector3(-0.345, 0.0, 0.0),
+    "Hand_R": Vector3(0.345, 0.0, 0.0),
+}
+const IVR_LEG_BIND := {
+    "Waist": Vector3(0.0, 1.195, 0.0),
+    "Thigh_L": Vector3(-0.136, 0.045, -0.0227),
+    "Thigh_R": Vector3(0.136, 0.045, -0.0227),
+    "LowerLeg_L": Vector3(0.0, -0.425, 0.0),
+    "LowerLeg_R": Vector3(0.0, -0.425, 0.0),
+    "Foot_L": Vector3(0.0, -0.62, 0.0),
+    "Foot_R": Vector3(0.0, -0.62, 0.0),
+}
+const IVR_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.255, 0.2, 0.04),
+    "Shoulder_R": Vector3(0.255, 0.2, 0.04),
+    "UpperArm_L": Vector3(0.0, 0.0, 0.0),
+    "UpperArm_R": Vector3(0.0, 0.0, 0.0),
+}
 const AST := "AST"
 # 黒鋼機 R02。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
 # 手のひらと指の付け根に、柄ごとの太さで接する位置。AMB は WR04 と同じ柄の武器で共通。
@@ -206,7 +235,8 @@ const SOURCES := {
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
-    KRG: "res://models/modular/krg_r02.glb",
+    KRG: "res://models/modular/krg_r03.glb",
+    IVR: "res://models/modular/ivr_r01.glb",
     AST: "res://models/modular/ast_r01.glb",
 }
 const REQUIRED := {
@@ -219,6 +249,7 @@ const REQUIRED := {
     NeonArmor.SET: ["head", "torso", "arms", "legs"],
     TIN: ["head", "torso", "arms", "legs"],
     KRG: ["head", "torso", "arms", "legs", "booster"],
+    IVR: ["head", "torso", "arms", "legs"],
     AST: ["head", "torso", "arms", "legs", "booster"],
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
@@ -304,7 +335,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, S13, R07]:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, S13, R07]:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -365,7 +396,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, R07] and material.emission_enabled and (
+        if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -401,7 +432,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
-        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, R07] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -441,7 +472,7 @@ static func install(rig: Node3D, register: Callable) -> bool:
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, R07] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -582,12 +613,13 @@ const SHIELD_MOUNTS := {
     "WHT": Vector2(13.6, 0.212),
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
+    IVR: Vector2(0.0, 0.196),
 }
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
 const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
-    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT}
+    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
 const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.099, S01: -0.056, AST: AST_FOREARM_LIFT}
@@ -602,11 +634,13 @@ const RKO_LABEL := "RKO_Blade"
 # WR08-WR17 except WR15 (two-handed, sera_wr05.gd): one-handed axes on the same socket. The bit is the leading edge.
 const AXES := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
 # WR29-WR33: one-handed swords on the same socket.
-const SWORDS := ["SWA", "SWB", "SWC", "SWD", "SWE"]
+const SWORDS := ["SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE"]
+# WR34, WR35: rapiers. Same socket and scale; their own carriage and strikes (sera_rapier_motion.gd).
+const RAPIERS := ["RPA", "RPB"]
 # WR28: the lance. Same socket and scale; its own strikes (sera_lance_motion.gd).
 const LNC := "LNC"
 const LNC_LABEL := "AST_Lance"
-const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE"]
+const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE", "RPA", "RPB"]
 static var _hand_meshes: Dictionary = {}
 
 
@@ -620,7 +654,7 @@ static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable
     _install_hand_part(sword, "weapon_r", DKO_LABEL, register, DKO)
     _install_hand_part(sword, "weapon_r", RKO_LABEL, register, RKO)
     _install_hand_part(sword, "weapon_r", LNC_LABEL, register, LNC)
-    for blade: String in AXES + SWORDS:
+    for blade: String in AXES + SWORDS + RAPIERS:
         _install_hand_part(sword, "weapon_r", blade + "_Blade", register, blade)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)
     _install_hand_part(shield, "weapon_l", "KRG_Shield", register, "KRG")

@@ -11,6 +11,7 @@ const SRC := "res://models/modular/WR05.glb"
 const AXE_SRC := "res://models/modular/AXH_Blade.glb"
 const AXE_TIP := Vector3(0.0, -0.36, 1.74)
 const AXE_BASE := Vector3(0.0, -0.36, 0.40)
+const BLADE_TIP := Vector3(0.0, -0.05, 1.84)
 const CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03"]
 # Frame 0 is the original ready pose. Adjacent attacks share one boundary.
 const DEFAULT_FPS := 60.0
@@ -111,6 +112,12 @@ func install(bones: Dictionary, register: Callable) -> void:
         push_warning("WR15 mesh unavailable")
     else:
         _add_blade(HandRules.GREATAXE, "WR15", asset, register)
+    for id: String in HandRules.GREATBLADES:
+        asset = load_mesh("res://models/modular/" + id + "_Blade.glb")
+        if asset == null:
+            push_warning(id + " mesh unavailable")
+        else:
+            _add_blade(id, id + "_Blade", asset, register)
     sword = blades[HandRules.GREATSWORD]
     sample(0.0)
     mount("WHT")
@@ -141,7 +148,7 @@ func select(set_id: String) -> void:
     next.transform = sword.transform
     sword = next
     var axe := set_id == HandRules.GREATAXE
-    tip = AXE_TIP if axe else TIP
+    tip = AXE_TIP if axe else (BLADE_TIP if set_id in HandRules.GREATBLADES else TIP)
     base = AXE_BASE if axe else BASE
 
 func install_clips(bank: Dictionary) -> void:
@@ -256,6 +263,7 @@ func mount(arms: String) -> void:
         "ORG": grip = Vector3(0.112, -0.040, 0.0)
         "PAK": grip = Vector3(0.121, -0.054, 0.0)
         "AST": grip = Vector3(0.080850, -0.049000, 0.0)
+        "IVR": grip = Vector3(0.098, -0.037, 0.0)
         "KRG": grip = Vector3(0.0392, -0.0494, 0.0)
         "TIN": grip = Vector3(0.08706790, -0.05597222, 0.00000000)
         "C": grip = Vector3(0.125, -0.041, -0.015)

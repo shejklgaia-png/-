@@ -1,0 +1,196 @@
+## Sera's body for the hand-made takes, set from what each part is doing in the
+## yard: where the pelvis is, which way the trunk leans, where both soles stand,
+## what the eyes are on and what the hand has hold of. Angles are degrees in the
+## frame she is facing: x bends forward, y turns to her left, z leans to her
+## right. Nothing remembers the previous frame.
+extends RefCounted
+const S=preload("res://opening/cinema/score.gd")
+const Keys=preload("res://opening/cinema/acting_keys.gd")
+const Stops=preload("res://opening/cinema/joint_limits.gd")
+const Run=preload("res://opening/cinema/run_cycle.gd")
+const SOLE:=Run.SOLE
+const TOE:=Run.TOE
+const HEEL:=.196             # rear edge of the sole, the first contact of a walk
+
+static func facing(yaw:float)->Basis:
+    return Basis(Vector3.UP,deg_to_rad(yaw))
+
+static func bend(way:Basis,lean:Vector3)->Basis:
+    return way*Basis(Vector3.UP,deg_to_rad(lean.y))*Basis(Vector3.BACK,-deg_to_rad(lean.z))*Basis(Vector3.RIGHT,-deg_to_rad(lean.x))
+
+static func bone(cast,name:StringName)->Node3D:
+    return cast.bones[name] as Node3D
+
+## Pelvis, abdomen and chest. Every lean is measured from upright, not from the
+## part below it, so a bow can be read straight off the keys.
+static func trunk(cast,hips:Vector3,yaw:float,waist:Vector3,torso:Vector3,chest:Vector3)->void:
+    var way:=facing(yaw)
+    cast.player.global_transform=Transform3D(way,Vector3(hips.x,0.,hips.z))
+    cast.rig.transform=Transform3D.IDENTITY
+    var pelvis:=bone(cast,&"Waist")
+    pelvis.global_transform=Transform3D(bend(way,waist),hips)
+    bone(cast,&"Torso").global_basis=bend(way,torso)
+    bone(cast,&"Chest").global_basis=bend(way,chest)
+
+## The neck shares the turn of the head; the head keeps inside its collar.
+static func head(cast,yaw:float,lean:Vector3)->void:
+    var way:=facing(yaw)
+    var neck:=bone(cast,&"Neck")
+    var face:=bone(cast,&"Head")
+    neck.position=cast.Rig.D02_CHEST_TO_NECK
+    face.position=cast.Rig.D02_NECK_TO_HEAD
+    var collar:=bone(cast,&"Chest").global_basis.orthonormalized().get_rotation_quaternion()
+    var aim:=bend(way,lean).get_rotation_quaternion()
+    neck.global_basis=Basis(collar.slerp(aim,.42))*Basis(Vector3.RIGHT,cast.Rig.D02_NECK_ANGLE*.58)
+    face.global_basis=Basis(aim)
+    Stops.euler(face,Stops.HEAD_MIN,Stops.HEAD_MAX)
+
+## Degrees that put the visor on a point, for the same frame as the leans.
+static func toward(cast,yaw:float,point:Vector3)->Vector3:
+    var v:=facing(yaw).inverse()*(point-bone(cast,&"Head").global_position)
+    return Vector3(rad_to_deg(atan2(-v.y,Vector2(v.x,v.z).length())),rad_to_deg(atan2(-v.x,-v.z)),0.)
+
+## A look that goes from one point to the next: rows of [s, point]. The head
+## turns through the angle between them at one pace, however near a line drawn
+## from the one to the other would come to the face.
+static func gaze(cast,yaw:float,rows:Array,s:float)->Vector3:
+    return Keys.at(rows.map(func(r):return [r[0],toward(cast,yaw,r[1])]+r.slice(2)),s)
+
+## Ankle of a boot standing on its mark. peel: heel off the ground over the toe
+## edge. strike: toe still up over the heel edge. Degrees, both positive.
+static func planted(mark:Vector3,yaw:float,peel:=0.,strike:=0.)->Transform3D:
+    var turned:=facing(yaw)
+    var a:=-deg_to_rad(peel) if peel>0. else deg_to_rad(strike)
+    var edge:=-TOE if peel>0. else HEEL
+    var off:=Vector3(0.,SOLE,-edge)
+    off=Basis(Vector3.RIGHT,a)*off+Vector3(0.,0.,edge)
+    return Transform3D(turned*Basis(Vector3.RIGHT,a),Vector3(mark.x,S.FLOOR,mark.z)+turned*off)
+
+static func legs(cast,left:Transform3D,right:Transform3D)->void:
+    var pelvis:=bone(cast,&"Waist").global_basis.orthonormalized()
+    for chain:Array in cast.rig.get("_leg_hinge_constraints"):
+        if bool(chain[6]):continue
+        var goal:=right if (chain[5] as Node3D).name==&"Foot_R" else left
+        Run.fit(cast,chain,_room(goal,Transform3D(pelvis,(chain[0] as Node3D).global_position)))
+
+const THIGH:=.24624
+const SHIN:=.56922
+## Degrees by which a knee or a hip would pass its stop with the ankle here.
+static func _tight(hip:Transform3D,ankle:Vector3)->float:
+    var v:=hip.basis.inverse()*(ankle-hip.origin)
+    var d:=v.length()
+    if d<Run.FOLD+.003:return 1.+(Run.FOLD+.003-d)*400.
+    var raised:=rad_to_deg(atan2(-v.z,-v.y)+acos(clampf((THIGH*THIGH+d*d-SHIN*SHIN)/(2.*THIGH*d),-1.,1.)))+8.13
+    return raised-(Stops.HIP_SWING-1.)
+
+static func _over_toe(flat:Basis,pitch:float,toe:Vector3)->Transform3D:
+    var turned:=flat*Basis(Vector3.RIGHT,pitch)
+    return Transform3D(turned,toe-turned*Vector3(0.,-SOLE,-TOE))
+
+## Where the leg has no room for this boot: a standing one turns over its own
+## toe edge, the heel lower for a folded knee and higher for a long stride. A
+## free one also passes closer to the ground and later under the hip.
+static func _room(goal:Transform3D,hip:Transform3D)->Transform3D:
+    var long:=goal.origin.distance_to(hip.origin)>Run.EXTEND-.004
+    var tight:=_tight(hip,goal.origin)>0.
+    if not long and not tight:return goal
+    var frame:=goal.basis.orthonormalized()
+    var a:=asin(clampf(-frame.z.y,-1.,1.))
+    var flat:=frame*Basis(Vector3.RIGHT,-a)
+    var toe:=goal.origin+frame*Vector3(0.,-SOLE,-TOE)
+    var heel:=goal.origin+frame*Vector3(0.,-SOLE,HEEL)
+    if long:
+        if toe.y>S.FLOOR+.03:return goal
+        return _reach(func(u:float)->Transform3D:return _over_toe(flat,a-.95*u,toe),
+            func(t:Transform3D)->bool:return t.origin.distance_to(hip.origin)<=Run.EXTEND-.004)
+    var fits:=func(t:Transform3D)->bool:return _tight(hip,t.origin)<=0.
+    var clear:=minf(toe.y,heel.y)-S.FLOOR
+    var result:=goal
+    if a<0.:
+        result=_reach(func(u:float)->Transform3D:return _over_toe(flat,a*(1.-u),toe),fits)
+        if fits.call(result):return result
+    if clear<.004:return result
+    var low:=result
+    result=_reach(func(u:float)->Transform3D:return Transform3D(low.basis,low.origin+Vector3.DOWN*(clear-.004)*u),fits)
+    if fits.call(result):return result
+    var late:=result
+    return _reach(func(u:float)->Transform3D:return Transform3D(late.basis,late.origin+flat.z*.30*u),fits)
+
+## The least change along one correction that satisfies the joint.
+static func _reach(way:Callable,fits:Callable)->Transform3D:
+    if not fits.call(way.call(1.)):return way.call(1.)
+    var near:=0.
+    var far:=1.
+    for i in 12:
+        var mid:=(near+far)*.5
+        if fits.call(way.call(mid)):far=mid
+        else:near=mid
+    return way.call(far)
+
+## grip: transform of the hand itself. pole: where the elbow points.
+## free lets the wrist fall back into line with the forearm.
+static func hand(cast,grip:Transform3D,pole:Vector3,w:=1.,free:=0.,roll:=Stops.WRIST_ROLL)->void:
+    cast._wrist(grip.origin,grip.basis.orthonormalized(),pole,w,free)
+    Stops.arm(cast.bones,roll)
+
+## A hand that has hold of something: the elbow goes where the forearm need not
+## twist to meet it.
+static func hold(cast,grip:Transform3D,free:=0.)->void:
+    var ray:=grip.origin-bone(cast,&"UpperArm_R").global_position
+    hand(cast,grip,ray.cross(grip.basis.y),1.,free)
+
+## An arm that holds nothing. swing: degrees forward from hanging, out: away from
+## the ribs, elbow: fold, turn: palm. Measured from the chest.
+static func loose(cast,swing:float,out:float,elbow:float,turn:=0.,wrist:=0.)->void:
+    var chest:=bone(cast,&"Chest").global_basis.orthonormalized()
+    var a:=deg_to_rad(swing)
+    var b:=deg_to_rad(out)
+    var c:=deg_to_rad(swing+elbow)
+    var upper:=chest*Vector3(sin(b),-cos(b)*cos(a),-cos(b)*sin(a))
+    var inward:=b-deg_to_rad(elbow)*.16
+    var fore:=chest*Vector3(sin(inward),-cos(inward)*cos(c),-cos(inward)*sin(c))
+    var pole:=upper.cross(fore)
+    if pole.length_squared()<.0001:pole=chest.x
+    pole=pole.normalized()
+    var first:=Basis(upper,pole,upper.cross(pole)).orthonormalized()
+    var second:=Basis(fore,pole,fore.cross(pole)).orthonormalized()
+    bone(cast,&"UpperArm_R").global_basis=first
+    bone(cast,&"Forearm_R").global_basis=second
+    bone(cast,&"Hand_R").global_basis=second*Basis(Vector3.RIGHT,deg_to_rad(turn))*Basis(Vector3.UP,deg_to_rad(wrist))
+    Stops.arm(cast.bones)
+
+## The drawn hands, from the fist-soft rest (0) to the open palm (1).
+static func fingers(cast,open:float)->void:
+    if not is_instance_valid(cast.kneel_hand):cast._relax_plate(71.109)
+    if not is_instance_valid(cast.kneel_hand) or cast.palm_open.is_empty():return
+    var i:=clampi(roundi(16.*open),0,cast.palm_open.size())
+    cast.kneel_hand.mesh=cast.palm_open[i-1] if i>0 else cast.norm_mesh
+
+static func arm(cast)->Array:
+    var kept:=[]
+    for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:kept.append(bone(cast,name).global_basis.orthonormalized().get_rotation_quaternion())
+    return kept
+
+## The one who is being mended stands as she stood, but breathes, and carries
+## the arm clear of the hip. jolt: 0..1, a flinch of the hand and the head.
+static func patient(cast,s:float,out:float,jolt:=0.)->void:
+    var way:=facing(rad_to_deg((bone(cast,&"Waist").global_basis.orthonormalized()).get_euler().y))
+    var chest:=bone(cast,&"Chest")
+    chest.global_basis=Basis(way.x,-deg_to_rad(.7*sin(TAU*s/3.6)+.8*jolt))*chest.global_basis
+    var upper:=bone(cast,&"UpperArm_R")
+    var fore:=bone(cast,&"Forearm_R")
+    upper.global_basis=Basis(way.z,deg_to_rad(out+2.*jolt))*upper.global_basis
+    fore.global_basis=Basis(way.x,deg_to_rad(5.*jolt+.8*sin(TAU*s/3.6-.7)))*fore.global_basis
+    Stops.arm(cast.bones)
+    var face:=bone(cast,&"Head")
+    face.global_basis=Basis(way.x,-deg_to_rad(2.6*jolt))*face.global_basis
+    Stops.euler(face,Stops.HEAD_MIN,Stops.HEAD_MAX)
+
+## Joint by joint from one arm to the arm that is set now.
+static func ease_arm(cast,from:Array,w:float)->void:
+    var i:=0
+    for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:
+        var node:=bone(cast,name)
+        node.global_basis=Basis((from[i] as Quaternion).slerp(node.global_basis.orthonormalized().get_rotation_quaternion(),w))
+        i+=1
+    Stops.arm(cast.bones)
