@@ -5,6 +5,7 @@ const SCRAP_PLACEMENT := "res://scrap_yard/world/scrapyard_placement.tscn"
 ## 更新の確認とセーブの書き出しは、スマホのAPKの中だけにある部品を使う。無い環境ではボタンを出さない。
 const UPDATE_TITLE := "res://scripts/sera_update_title.gd"
 const SAVE_TRANSFER := "res://scripts/sera_save_transfer.gd"
+const BootLogo := preload("res://scripts/sera_boot_logo.gd")
 var _save_transfer: Variant
 var busy: bool = false
 var status: Label
@@ -93,6 +94,7 @@ func _ready() -> void:
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
         _add_backup_buttons(box)
+    BootLogo.open_over(self)
 
 func _add_backup_buttons(box: VBoxContainer) -> void:
     var transfer := HBoxContainer.new()
