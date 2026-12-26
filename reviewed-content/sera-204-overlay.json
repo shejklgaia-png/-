@@ -1,0 +1,46 @@
+{
+  "base": 701,
+  "base_pck_sha256": "33b3356f11b62a1e453a7b6b558e662c00f797b858e41bfafc07448b61e44bb4",
+  "base_entries": 291,
+  "merged_entries": 296,
+  "version": 204,
+  "game_commit": "f309ba6ca667b7f5dee2be6870df70b2e446a758",
+  "changed": [
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "17ab246c1a8940f25c802e2c5ebb287a7031462b7273475910aab8f1d3a6732b",
+      "sha256": "c16ec5f107077d67666ab41323c166d16dd4629a8326fc9276c48af5101bda42"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "7652cd9eb12809112a72236a7985c10c3886e9de087b0a0a10b9a889dfe7cdd5",
+      "sha256": "31adacc35a569d69c30611674786708856459b0acfb17f631adfc0f5e71da882"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gd.remap",
+      "before": null,
+      "sha256": "507c90914591303ac014d4ca912db7cc8584c249a1d7e88949286ba1f084fe4f"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": null,
+      "sha256": "b5eb5d18967658c9c7b0bc923540e80c651c0b1b27453e9a523e53a11158fad2"
+    },
+    {
+      "path": "scripts/sword_trail.gd.remap",
+      "before": null,
+      "sha256": "315dd047a45b63aab92feeadd2aa88f4cb568e5199b853864aa142bb1dfc3280"
+    },
+    {
+      "path": "scripts/sword_trail.gdc",
+      "before": null,
+      "sha256": "bb23dd67aca338b0f8354997f8e562f7bb21023a61624de5a952ccdf302c12f6"
+    },
+    {
+      "path": "shaders/sera_visible_mesh_id_outline_core.gdshaderinc",
+      "before": null,
+      "sha256": "936a01ce4c4c69f6bf7c8967800b9295b547ecc47e0f81950c12b784ce5b85b6"
+    }
+  ],
+  "removed": []
+}
