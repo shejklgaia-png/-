@@ -1,12 +1,27 @@
 extends Node3D
-## ダンスーズの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の13種。+Z が正面、床は Y=0。
-## 機体を進めるのは戦闘側で、ここは姿勢だけを持つ。
+## ダンスーズの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の16種。+Z が正面、床は Y=0。
+## 機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://danseuse_gate/DANSEUSE.glb"
-const CLIPS := ["Idle", "Walk", "Turn", "Dash", "Back", "Attack_Pirouette", "Attack_GrandJete",
-    "Attack_AxeHeel", "Attack_RibbonSweep", "Attack_HandLance", "Hit", "Defeat", "Intro"]
-const POINTS := ["shin_L", "tip_toe_L", "kneelink_R", "tip_toe_R", "forearm_R", "tip_hand_R"]
-## 全動作の姿勢が収まる箱。枠線は基準姿勢の箱で描く範囲を決めるので、広げないと伸ばした手足で切れる。
-const POSE_BOX := AABB(Vector3(-3.9, -0.3, -3.9), Vector3(7.8, 7.6, 7.8))
+const CLIPS := ["Idle", "Walk", "Turn", "TurnR", "Back", "Attack_Pirouette", "Attack_AxeHeel", "Attack_HandLance",
+    "Attack_RibbonSweep", "Attack_GrandJete", "Dash_Ready", "Dash", "Dash_End", "Hit", "Defeat", "Intro"]
+## 当たりと残光に使う関節
+const POINTS := ["thigh_R", "kneelink_R", "foot_R", "tip_toe_R", "foot_L", "tip_toe_L", "kneelink_L", "forearm_R", "hand_R", "tip_hand_R"]
+## 頭から背中へ渡る2本の紐の芯。[基準姿勢での位置, 骨, 重み, 残りを受け持つ骨]。描かれる紐と同じ重みで動く
+const CABLES := [
+    [[Vector3(-0.08, 5.59, -0.64), "head", 0.80, "ribbon_up1"], [Vector3(-0.10, 5.52, -1.03), "head", 0.16, "ribbon_up1"],
+        [Vector3(-0.14, 5.16, -1.23), "ribbon_up1", 0.61, "ribbon_up2"], [Vector3(-0.17, 4.96, -1.40), "ribbon_up1", 0.26, "ribbon_up2"],
+        [Vector3(-0.19, 4.89, -1.52), "ribbon_up1", 0.08, "ribbon_up2"], [Vector3(-0.20, 4.80, -1.62), "ribbon_up2", 0.92, "ribbon_up3"],
+        [Vector3(-0.23, 4.54, -1.69), "ribbon_up2", 0.60, "ribbon_up3"], [Vector3(-0.24, 4.27, -1.39), "ribbon_up2", 0.12, "ribbon_up3"],
+        [Vector3(-0.20, 4.25, -0.99), "chest", 0.42, "ribbon_up3"], [Vector3(-0.16, 4.35, -0.59), "chest", 0.97, "ribbon_up3"]],
+    [[Vector3(-0.10, 5.28, -0.50), "head", 0.89, "ribbon_lo1"], [Vector3(0.01, 5.18, -0.85), "head", 0.06, "ribbon_lo1"],
+        [Vector3(0.09, 5.05, -1.07), "ribbon_lo1", 0.59, "ribbon_lo2"], [Vector3(0.16, 4.91, -1.28), "ribbon_lo1", 0.14, "ribbon_lo2"],
+        [Vector3(0.19, 4.82, -1.36), "ribbon_lo2", 0.92, "ribbon_lo3"], [Vector3(0.22, 4.56, -1.34), "ribbon_lo2", 0.50, "ribbon_lo3"],
+        [Vector3(0.20, 4.46, -1.10), "ribbon_lo2", 0.08, "ribbon_lo3"], [Vector3(0.18, 4.42, -0.84), "chest", 0.38, "ribbon_lo3"],
+        [Vector3(0.15, 4.41, -0.58), "chest", 0.86, "ribbon_lo3"]],
+]
+## 全動作の姿勢が収まる箱。枠線は基準姿勢の箱で描く範囲を決めるので、広げないと伸ばした手足と紐で切れる。
+const POSE_BOX := AABB(Vector3(-7.0, -0.6, -7.0), Vector3(14.0, 10.6, 14.0))
 var model: Node3D
 var skeleton: Skeleton3D
 var meshes: Array[MeshInstance3D] = []
@@ -17,6 +32,7 @@ var _current := ""
 var _turns: Array[Quaternion] = []
 var _shifts: Array[Vector3] = []
 var _blended := 0.0
+var _paths := {}
 
 
 func load_model(anchor_height: float) -> bool:
@@ -25,7 +41,9 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
@@ -54,11 +72,21 @@ func load_model(anchor_height: float) -> bool:
             push_error("DANSEUSE: model lacks the clip " + clip)
             return false
     for bone: String in POINTS:
-        _bones[bone] = skeleton.find_bone(bone)
-        if _bones[bone] < 0:
-            push_error("DANSEUSE: model lacks the bone " + bone)
+        if not _find(bone):
             return false
+    for line: Array in CABLES:
+        for knot: Array in line:
+            if not _find(knot[1]) or not _find(knot[3]):
+                return false
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    return true
+
+
+func _find(bone: String) -> bool:
+    _bones[bone] = skeleton.find_bone(bone)
+    if _bones[bone] < 0:
+        push_error("DANSEUSE: model lacks the bone " + bone)
+        return false
     return true
 
 
@@ -74,6 +102,11 @@ func _widen(node: MeshInstance3D) -> void:
 
 func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
+
+
+## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
 
 
 func apply_pose(clip: String, time: float, link: float) -> void:
@@ -112,3 +145,15 @@ func capture_link() -> void:
 ## つま先・指先・関節の位置(世界)。
 func point(bone: String) -> Vector3:
     return skeleton.global_transform * skeleton.get_bone_global_pose(_bones[bone]).origin
+
+
+## 紐の芯を、頭の側から背中の側へたどった点(世界)。0 が上の紐、1 が下の紐。
+func cable(which: int) -> PackedVector3Array:
+    var line := PackedVector3Array()
+    for knot: Array in CABLES[which]:
+        line.append(skeleton.global_transform * (_carried(_bones[knot[1]], knot[0]) * float(knot[2]) + _carried(_bones[knot[3]], knot[0]) * (1.0 - float(knot[2]))))
+    return line
+
+
+func _carried(bone: int, rest: Vector3) -> Vector3:
+    return skeleton.get_bone_global_pose(bone) * (skeleton.get_bone_global_rest(bone).affine_inverse() * rest)

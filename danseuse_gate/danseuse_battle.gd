@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## ダンスーズの出撃先。蹴り、貫手、光の帯、踵の車輪での滑走を使う、間合いの近い相手。
+## ダンスーズの出撃先。蹴り、貫手、長く伸びる紐の薙ぎ、踵の車輪での滑走を使う、間合いの近い相手。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://danseuse_gate/danseuse_actor.gd")
 const Body = preload("res://danseuse_gate/danseuse_body.gd")
@@ -171,9 +171,7 @@ func _finalize_target_pose(delta: float) -> void:
     target_collider.position.y = 0.0
     _sample()
     if _live and hit_stop_remaining <= 0.0:
-        var hit := _moves.contact(player.global_position, delta)
-        if not hit.is_empty():
-            _pending.append(hit)
+        _pending.append_array(_moves.contact(player.global_position, delta))
     if _moves.passing:
         target_collider.collision_layer = 0
     elif target_collider.collision_layer == 0 and _body.distance_to(player.global_position) > PLAYER_COLLISION_RADIUS + 0.025:
