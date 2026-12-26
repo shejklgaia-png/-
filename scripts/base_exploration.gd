@@ -4,6 +4,7 @@ const Modules = preload("res://assets/base_command_modules.gd")
 const WorldMonitors = preload("res://scripts/sera_world_monitor_textures.gd")
 const SERA_RIG_PATH: String = "res://scripts/sera_rig.gd"
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 const LoadingConsole = preload("res://scripts/sera_loading_console.gd")
 const StartupBudget = preload("res://scripts/sera_startup_budget.gd")
 const BaseFacilities = preload("res://scripts/base_facility_system.gd")
@@ -841,7 +842,7 @@ func _layout_hud() -> void:
     hint.add_theme_font_size_override("font_size", 16 if view.x < 600.0 else 19)
     if layout_tools != null:
         layout_tools.position = Vector2(view.x - 168.0, 14.0)
-        layout_tools.size = Vector2(156.0, 440.0)
+        layout_tools.size = Vector2(156.0, 440.0 if Edition.dev() else 44.0)
     if grid_ui != null:
         grid_ui.call("reflow", view)
         _grid_sync_handles()
@@ -1048,6 +1049,9 @@ func _create_layout_tools() -> void:
     logistics_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
     logistics_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     layout_tools.add_child(logistics_status)
+    if not Edition.dev():
+        for tool: Control in layout_tools.get_children():
+            tool.visible = tool == facility_name_button
 
 
 func _facility_placement_id(key: String) -> String:

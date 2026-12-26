@@ -1,6 +1,7 @@
 extends Node3D
 
 const PlacementStore = preload("res://scripts/sera_placement_store.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 
 signal power_board_requested
 const BaseMaterials = preload("res://scripts/sera_base_materials.gd")
@@ -1534,12 +1535,12 @@ func _set_labo_hero(enabled: bool, section: String = "") -> void:
     hero_frame.visible = enabled
     hero_host.visible = enabled
     if is_instance_valid(texture_entry):
-        texture_entry.visible = enabled and section == "LABO"
+        texture_entry.visible = enabled and section == "LABO" and Edition.dev()
     if model_entry != null:
-        model_entry.visible = enabled
+        model_entry.visible = enabled and Edition.dev()
         model_entry.text = "正規配置"
     if angle_entry != null:
-        angle_entry.visible = enabled
+        angle_entry.visible = enabled and Edition.dev()
     if enabled:
         _ensure_labo_hero(section)
         if not is_instance_valid(hero_stage):
@@ -2033,7 +2034,7 @@ func _on_modal_title_input(event: InputEvent) -> void:
     var title_tapped: bool = (event is InputEventScreenTouch and event.pressed) or (
         event is InputEventMouseButton and event.pressed
         and event.button_index == MOUSE_BUTTON_LEFT)
-    if not title_tapped:
+    if not title_tapped or not Edition.dev():
         return
     var now_ms: int = Time.get_ticks_msec()
     if now_ms - diag_last_header_tap_ms > 1700:

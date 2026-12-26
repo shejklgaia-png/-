@@ -156,6 +156,7 @@ func _make_labels() -> void:
     _debug_toggle = _debug_button("HeliDebugToggle", "技デバッグ", _toggle_debug)
     layer.add_child(_debug_toggle)
     _pin(_debug_toggle, -146.0, 239.0, 285.0)
+    _debug_toggle.visible = Edition.dev()
     _debug_panel = VBoxContainer.new()
     _debug_panel.name = "HeliDebugPanel"
     _debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP

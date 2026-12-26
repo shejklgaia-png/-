@@ -31,6 +31,7 @@ const SeraRig = preload("res://scripts/sera_rig.gd")
 const SeraViewEdges = preload("res://scripts/sera_view_edges.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 const TrainingDefaults = preload("res://scripts/training_defaults.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
 const VespaPose = preload("res://scripts/sera_vespa_pose.gd")
@@ -1043,10 +1044,10 @@ func _sync_placement_launchers() -> void:
     var editor_open: bool = (
         (is_instance_valid(placement_editor) and placement_editor.has_method("open_mode") and bool(placement_editor.get("active")))
         or (is_instance_valid(camera_angle_editor) and camera_angle_editor.has_method("open_mode") and bool(camera_angle_editor.get("active"))))
-    placement_entry_button.visible = focused_target.is_empty() and not editor_open
+    placement_entry_button.visible = focused_target.is_empty() and not editor_open and Edition.dev()
     if is_instance_valid(_ambience_panel):
         _ambience_panel.visible = focused_target.is_empty() and not editor_open and not in_transition
-    angle_entry_button.visible = (not editor_open and focused_target in [
+    angle_entry_button.visible = (Edition.dev() and not editor_open and focused_target in [
         "SYSTEM", "TRAINING", "DATA ARCHIVE", "DEPLOYMENT"])
 
 
@@ -3897,14 +3898,15 @@ func _hud() -> void:
     else:
         version_label.text += " / OLD"
         version_label.add_theme_color_override("font_color", Color("#ffcb73"))
-    _install_nexus_diag()
+    if Edition.dev():
+        _install_nexus_diag()
     # The launchers use precisely the same Panel HUD and raw hit-test as EXIT.
     # Bilingual fallback keeps the entry legible if a Japanese glyph is absent.
     placement_entry_button = _placement_launcher_panel(
         "正規配置 / PLACE", "NexusPlaceEntry")
     angle_entry_button = _placement_launcher_panel(
         "アングル正規配置 / ANGLE", "NexusAngleEntry")
-    placement_entry_button.visible = true
+    placement_entry_button.visible = Edition.dev()
     angle_entry_button.visible = false
     _sync_placement_launchers()
 
@@ -9114,7 +9116,7 @@ func _focus_arrived(target_name: String) -> void:
     focus_panel.visible = target_name != "CUSTOMIZE" or customize_display_mode == 1
     customize_right_panel.visible = target_name == "CUSTOMIZE"
     if outline_debug_button != null:
-        outline_debug_button.visible = target_name == "CUSTOMIZE"
+        outline_debug_button.visible = target_name == "CUSTOMIZE" and Edition.dev()
     if target_name != "CUSTOMIZE":
         _hide_outline_debug()
     if target_name == "CUSTOMIZE":

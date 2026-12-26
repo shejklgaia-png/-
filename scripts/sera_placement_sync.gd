@@ -1,6 +1,7 @@
 extends Node
 ## APK sandbox -> local Termux receiver. Only placement previews, never saves.
 ## Read the committed file, not live drag data; asynchronous and no frame polling.
+const Edition = preload("res://scripts/sera_edition.gd")
 const PATH := "user://.sera-placement/preview.json"
 const ENDPOINT := "http://127.0.0.1:18743/sera-placement/v1"
 var request: HTTPRequest
@@ -10,7 +11,7 @@ var in_flight := ""
 var sync_status := "not_started"
 
 func _ready() -> void:
-    if not OS.has_feature("android") or OS.has_feature("editor"):
+    if not OS.has_feature("android") or OS.has_feature("editor") or not Edition.dev():
         return
     request = HTTPRequest.new()
     request.timeout = 5.0

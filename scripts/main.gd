@@ -6,6 +6,7 @@ extends Node3D
 ## same input classification, animation dispatch, timing and action gates.
 ## Encounter overrides supply enemy/lock geometry, not player-action rules.
 const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const CombatReturnTransition = preload("res://scripts/sera_combat_return_transition.gd")
@@ -1601,6 +1602,7 @@ func _build_overlay() -> void:
     angle_debug_button.offset_right = -10.0
     angle_debug_button.offset_top = 52.0
     angle_debug_button.offset_bottom = 82.0
+    angle_debug_button.visible = Edition.dev()
 
 func _build_lock_switch_buttons(layer: CanvasLayer) -> void:
     # Three lock controls sit on the lower floor portion of the portrait

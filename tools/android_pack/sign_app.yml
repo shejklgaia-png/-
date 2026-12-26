@@ -1,12 +1,12 @@
 # アプリ本体(APK)を作って署名する手順のひな形。@…@ を埋めて sera-android-signer へ入れる。main では動かない。使い方は README_ja.md。
-name: Build SERA app @BASE@
+name: Build SERA app @APP@
 on:
   push:
     branches: [sera-android-signer]
-    paths: [reviewed-content/dispatch-app-@BASE@.txt]
+    paths: [reviewed-content/dispatch-app-@APP@.txt]
 permissions: {}
 concurrency:
-  group: build-sera-app-@BASE@
+  group: build-sera-app-@APP@
   cancel-in-progress: false
 env:
   SOURCE: @SOURCE@
@@ -43,11 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          python3 tools/android_pack/build_app.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --sdk "$ANDROID_HOME" --java "$JAVA_HOME_17_X64" --out out/unsigned.apk
+          python3 tools/android_pack/build_app.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --sdk "$ANDROID_HOME" --java "$JAVA_HOME_17_X64" --out out/unsigned.apk@FLAG@
           echo "sha256=$(sha256sum out/unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-app-@BASE@-unsigned
+          name: sera-app-@APP@-unsigned
           path: out/
           if-no-files-found: error
           retention-days: 3
@@ -68,7 +68,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: sera-app-@BASE@-unsigned
+          name: sera-app-@APP@-unsigned
           path: ${{ runner.temp }}/unsigned
       - name: Sign the app and its empty first update
         env:
@@ -94,9 +94,12 @@ jobs:
           openssl pkcs8 -topk8 -nocrypt -in "$tmp/private.pem" -outform DER -out "$tmp/private.pk8" </dev/null
           tools="$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | sort -V | tail -1)"
           "$tools/zipalign" -c -P 16 4 "$apk"
-          "$tools/apksigner" sign --v1-signing-enabled false --key "$tmp/private.pk8" --cert signed-output/app-certificate.pem --out signed-output/SERA-game-@BASE@.apk "$apk"
-          "$tools/apksigner" verify --verbose --print-certs signed-output/SERA-game-@BASE@.apk
-          "$tools/aapt2" dump badging signed-output/SERA-game-@BASE@.apk | grep -F "package: name='org.shejklgaia.sera.game' versionCode='@BASE@'"
+          "$tools/apksigner" sign --v1-signing-enabled false --key "$tmp/private.pk8" --cert signed-output/app-certificate.pem --out signed-output/SERA-game-@APP@.apk "$apk"
+          "$tools/apksigner" verify --verbose --print-certs signed-output/SERA-game-@APP@.apk
+          "$tools/aapt2" dump badging signed-output/SERA-game-@APP@.apk | grep -F "package: name='@PACKAGE@' versionCode='@CODE@'"
+          rm -f signed-output/*.idsig
+          # 配布用は更新を受け取らないので、最初の更新は作らない
+          case '@APP@' in public-*) (cd signed-output && sha256sum *); exit 0;; esac
           python3 - signed-output/sera-@FLOOR@.pck <<'PY'
           import struct, sys
           open(sys.argv[1], "wb").write(struct.pack("<4s5IQQ", b"GDPC", 4, 4, 7, 2, 2, 128, 128).ljust(128, b"\0") + struct.pack("<I", 0))
@@ -109,7 +112,7 @@ jobs:
           (cd signed-output && sha256sum *)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-app-@BASE@-signed
+          name: sera-app-@APP@-signed
           path: signed-output/
           if-no-files-found: error
           retention-days: 14

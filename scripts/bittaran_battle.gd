@@ -284,8 +284,9 @@ func _ready() -> void:
     boss_name_label = _make_boss_label(layer, NAME_TEXT, 186.0, 20)
     # Device-side witness: labels the ACTUALLY attached renderer, not just
     # the repository version. Absence means the pre-R5 scene is still open.
-    boss_name_label.text = NAME_TEXT + ("  [R5]" if bittaran_visual_r5 != null
-        else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]")
+    if Edition.dev():
+        boss_name_label.text = NAME_TEXT + ("  [R5]" if bittaran_visual_r5 != null
+            else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]")
     print("SERA_BITTARAN_RENDERER: ", "R5" if bittaran_visual_r5 != null else "fallback")
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
@@ -296,8 +297,9 @@ func _ready() -> void:
         _build_debug_defeat_button(layer)
     elif is_instance_valid(angle_debug_button):
         angle_debug_button.hide()
-    _build_fps_label(layer)
-    if not SeraSave.validation_mode:
+    if Edition.dev():
+        _build_fps_label(layer)
+    if not SeraSave.validation_mode and Edition.dev():
         _build_tuning(layer)
     _update_bittaran_lock_permissions()
 
@@ -409,7 +411,7 @@ func _on_enemy_projectile_hit(world_position: Vector3, incoming_direction: Vecto
 ## The creator's buttons belong to the project source; the installed app
 ## (an exported build) never shows them.
 static func _debug_controls_shown() -> bool:
-    return OS.has_feature("editor")
+    return OS.has_feature("editor") and Edition.dev()
 
 
 ## Four independent creator-only buttons. Existing base _input uses raw

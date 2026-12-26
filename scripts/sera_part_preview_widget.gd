@@ -2,6 +2,7 @@ extends Control
 ## One on-demand real SeraRig viewer per active preview. Paused when hidden.
 ## The identical source is used by LABO, WAREHOUSE and NEXUS; never per card.
 const EquipmentPreview = preload("res://tools/equipment_intake/godot_preview.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
 const RotateMark = preload("res://scripts/sera_rotatable_mark.gd")
 const GraphicsSettings = preload("res://scripts/sera_graphics_settings.gd")
@@ -143,7 +144,7 @@ func set_fullscreen_state(enabled: bool) -> void:
         _material_editor_open = false
         _clear_iris_flash()
     if is_instance_valid(_material_toggle):
-        _material_toggle.visible = enabled and _is_iris_preview()
+        _material_toggle.visible = enabled and _is_iris_preview() and Edition.dev()
     if is_instance_valid(_material_panel):
         _material_panel.visible = enabled and _material_editor_open and _is_iris_preview()
     _layout_iris_controls()
@@ -449,7 +450,7 @@ func show_part(blueprint: String, selections: Dictionary = {}) -> void:
     _last_tap_time = 0
     current_blueprint = blueprint
     if is_instance_valid(_material_toggle):
-        _material_toggle.visible = fullscreen and _is_iris_preview()
+        _material_toggle.visible = fullscreen and _is_iris_preview() and Edition.dev()
     if is_instance_valid(_material_panel):
         _material_panel.visible = fullscreen and _material_editor_open and _is_iris_preview()
     _set_shared_outline_enabled(GraphicsSettings.get_enabled("part_outline"))

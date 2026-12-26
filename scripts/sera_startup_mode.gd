@@ -8,6 +8,7 @@ const SAVE_TRANSFER := "res://scripts/sera_save_transfer.gd"
 const Move := preload("res://scripts/sera_move.gd")
 const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 var _save_transfer: Variant
 var busy: bool = false
 var status: Label
@@ -34,10 +35,14 @@ func _ready() -> void:
     title.add_theme_font_size_override("font_size",56)
     box.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "SELECT MODE / 起動モード"
+    subtitle.text = "SELECT MODE / 起動モード" if Edition.dev() else ""
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.add_theme_font_size_override("font_size",24)
     box.add_child(subtitle)
+    if not Edition.dev():
+        _add_public_start(box)
+        BootLogo.open_over(self)
+        return
     for mode in [false,true]:
         var button := Button.new()
         button.text = "検証モード V8" if mode else "通常モード"
@@ -100,6 +105,25 @@ func _ready() -> void:
     if in_app:
         _add_move_button(box, updater)
     BootLogo.open_over(self)
+
+## 配布用は、通常モードを始めるボタンだけ
+func _add_public_start(box: VBoxContainer) -> void:
+    var start := Button.new()
+    start.name = "PublicStart"
+    start.text = "はじめる"
+    start.custom_minimum_size.y = 110
+    start.add_theme_font_size_override("font_size", 36)
+    start.pressed.connect(_choose.bind(false))
+    box.add_child(start)
+    status = Label.new()
+    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(status)
+    var version := Label.new()
+    version.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")
+    version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    version.modulate.a = 0.5
+    version.add_theme_font_size_override("font_size", 18)
+    box.add_child(version)
 
 func _add_backup_buttons(box: VBoxContainer) -> void:
     var transfer := HBoxContainer.new()

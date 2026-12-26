@@ -447,6 +447,7 @@ func _make_debug_controls(layer: CanvasLayer) -> void:
     _debug_toggle = _debug_button("KiteDebugToggle", "技デバッグ", 18, _toggle_debug)
     layer.add_child(_debug_toggle)
     _pin_debug(_debug_toggle, -146, 239, -14, 285)
+    _debug_toggle.visible = Edition.dev()
     _debug_replay = _debug_button("KiteDebugReplay", "もう一度", 18, func() -> void: _select_move(_debug_last))
     layer.add_child(_debug_replay)
     _pin_debug(_debug_replay, -146, 291, -14, 337)
