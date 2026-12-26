@@ -45,6 +45,15 @@ class Pen:
             "close":
                 canvas.draw_line(center + Vector2(-7, -7) * unit, center + Vector2(7, 7) * unit, tint, pen, true)
                 canvas.draw_line(center + Vector2(7, -7) * unit, center + Vector2(-7, 7) * unit, tint, pen, true)
+            "restore": # 塗る前へ戻す（色見本に戻る矢印）
+                canvas.draw_rect(Rect2(center + Vector2(-3.5, -9.5) * unit, Vector2(13.0, 13.0) * unit), tint, false, pen)
+                canvas.draw_line(center + Vector2(4.0, 8.5) * unit, center + Vector2(-5.0, 8.5) * unit, tint, pen, true)
+                canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 8.5) * unit,
+                    center + Vector2(-4.0, 3.5) * unit, center + Vector2(-4.0, 13.5) * unit]), tint)
+            "wheel":
+                for i in range(12):
+                    canvas.draw_arc(center, 8.0 * unit, TAU * i / 12.0, TAU * (i + 1.15) / 12.0, 4,
+                        Color(Color.from_hsv(i / 12.0, 0.75, 1.0), tint.a), 5.0 * unit)
             "up", "down": # 書体に▲▼が無い端末でも出るよう、図形で描く
                 var way := -1.0 if kind == "up" else 1.0
                 canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-8.0, -6.5 * way) * unit,

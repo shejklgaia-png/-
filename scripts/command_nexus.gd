@@ -4220,10 +4220,9 @@ func _create_customize_mode_tabs() -> void:
 
 
 func _refresh_customize_mode_tabs() -> void:
-    # Painting works on the full-body view; its own tab stays lit meanwhile.
-    var painting: bool = is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible
+    # The paint tab only opens its sheet; this bar is hidden while it is up.
     for i in range(customize_mode_tabs.size()):
-        var selected: bool = i == (2 if painting else customize_display_mode)
+        var selected: bool = i == customize_display_mode
         customize_mode_tabs[i].add_theme_stylebox_override(
             "panel", LaboSkin.terminal_segment_style(
                 "selected" if selected else "normal"))
@@ -4246,8 +4245,6 @@ func _tap_customize_mode(point: Vector2) -> bool:
             if i == 2:
                 _open_equipment_paint()
             else:
-                if is_instance_valid(equipment_paint_ui):
-                    equipment_paint_ui.hide()
                 _set_customize_mode(i)
             break
     return true
@@ -4261,13 +4258,7 @@ func _open_equipment_paint() -> void:
     if not is_instance_valid(equipment_paint_ui):
         equipment_paint_ui = EquipmentPaintUI.new()
         hud.add_child(equipment_paint_ui)
-        equipment_paint_ui.visibility_changed.connect(_refresh_customize_mode_tabs)
-    equipment_paint_ui.position = customize_right_panel.position
-    equipment_paint_ui.size = customize_right_panel.size
-    equipment_paint_ui.move_to_front()
-    equipment_paint_ui.call("open", sera_display_rig, SeraSave)
-    # A newly created panel is already visible, so its first opening is silent.
-    _refresh_customize_mode_tabs()
+    equipment_paint_ui.call("open", self)
 
 func _set_customize_mode(mode: int) -> void:
     if mode < 0 or mode > 1:
@@ -7446,9 +7437,6 @@ func _layout_hud() -> void:
         focus_panel.size = preview_rect.size
         customize_right_panel.position = tall.position
         customize_right_panel.size = tall.size
-        if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
-            equipment_paint_ui.position = tall.position
-            equipment_paint_ui.size = tall.size
         customize_right_header.position = Vector2.ZERO
         customize_right_header.size = Vector2.ZERO
         customize_right_header.visible = false
@@ -7483,6 +7471,8 @@ func _layout_hud() -> void:
     _layout_archive_records()
     if customize_part_picker != null:
         customize_part_picker.after_host_layout()
+    if is_instance_valid(equipment_paint_ui):
+        equipment_paint_ui.call("after_host_layout")
     _update_projected_silhouettes()
     if customize_preview_active:
         _update_customization_glow()
@@ -8685,6 +8675,8 @@ func _navigate_back() -> void:
         return
     if customize_part_preview_fullscreen_active:
         _set_single_part_preview_fullscreen(false)
+        return
+    if is_instance_valid(equipment_paint_ui) and bool(equipment_paint_ui.call("step_back")):
         return
     if customize_part_picker != null and customize_part_picker.step_back():
         return

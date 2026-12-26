@@ -38,6 +38,14 @@ uniform vec2 finish_mechanism = vec2(-1.0);
 uniform vec2 finish_lens = vec2(-1.0);
 uniform bool paint_use_mask = false;
 uniform sampler2D paint_mask : hint_default_white, filter_nearest, repeat_disable;
+// Seven-zone paint (scripts/sera_paint_zones.gd). The map holds one zone number per texel.
+// zone_finish = roughness, metallic (negative keeps the original), authored brightness of the zone (negative = restored).
+uniform bool zone_use_map = false;
+uniform sampler2D zone_map : hint_default_black, filter_nearest, repeat_disable;
+uniform vec4 zone_color[8] : source_color;
+uniform vec3 zone_finish[8];
+// Authored brightness for paint_all. Zero keeps the former darker mixing of old saves.
+uniform float paint_bright = 0.0;
 
 float sera_band_brightness(int levels, float threshold, float lighting) {
     if (levels < 2) {
@@ -128,11 +136,32 @@ void fragment() {
     if (paint_all.a > 0.0) { paint = paint_all; }
     if (finish_all.x >= 0.0) { finish.x = finish_all.x; }
     if (finish_all.y >= 0.0) { finish.y = finish_all.y; }
+    float bright = paint_bright;
+    bool zoned = false;
+    if (zone_use_map) {
+        int zone = clamp(int(texture(zone_map, UV * texture_uv_scale + texture_uv_offset).r * 255.0 + 0.5), 0, 7);
+        zoned = zone_color[zone].a > 0.0 || zone_finish[zone].x >= 0.0 || zone_finish[zone].y >= 0.0;
+        if (zone_finish[zone].z < 0.0) { // put back to the authored look, above any older paint
+            paint = vec4(0.0);
+            finish = vec2(-1.0);
+        }
+        if (zone_color[zone].a > 0.0) {
+            paint = zone_color[zone];
+            bright = zone_finish[zone].z;
+        }
+        if (zone_finish[zone].x >= 0.0) { finish.x = zone_finish[zone].x; }
+        if (zone_finish[zone].y >= 0.0) { finish.y = zone_finish[zone].y; }
+    }
     float mask = 1.0;
     float detail = 1.0;
     if (paint.a > 0.0 || finish.x >= 0.0 || finish.y >= 0.0) {
-        mask = paint_use_mask ? texture(paint_mask, UV * texture_uv_scale + texture_uv_offset).r : 1.0;
+        mask = paint_use_mask && !zoned ? texture(paint_mask, UV * texture_uv_scale + texture_uv_offset).r : 1.0;
         detail = pow(clamp(max(original.r, max(original.g, original.b)), 0.0, 1.0), 0.55);
+        if (bright > 0.0 && paint.a > 0.0) {
+            // The chosen colour is shown as chosen; panel lines, wear and grime stay as tone around it.
+            vec3 authored = use_vertex_color ? pixel_color * COLOR.rgb : pixel_color;
+            detail = min(pow(max(authored.r, max(authored.g, authored.b)) / bright, 0.55), 1.12);
+        }
         original = mix(original, paint.rgb * detail, paint.a * mask);
     }
     // Preserve authored black details and relative tonal variation. Classify

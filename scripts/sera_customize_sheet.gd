@@ -33,8 +33,12 @@ const OWNED := "#owned"
 # 小さいほど有利な性能。重さだけは良し悪しを決めず、増減だけを示す。
 const LOWER_IS_BETTER: Array[String] = ["攻撃EN消費", "ガードEN消費", "ガード移行"]
 
+## 画面を離れるので、貸していたカメラと操作帯を引き取った。借りた側はすぐに隠れる。
+signal stage_recalled
+
 var host: Node
 var opened := false
+var lent := false # 塗装のシートへ、カメラと操作帯を貸している
 var searching := false
 var slot := "head"
 
@@ -236,6 +240,18 @@ func open_search() -> void:
         _show_search()
 
 
+## 塗装のように、同じ場所へ別のシートを出す時に使う。カメラを上へ寄せ、操作帯をしまう。
+## 戻す時は close()。
+func lend_stage() -> bool:
+    if opened or not _start("torso"):
+        return false
+    lent = true
+    _sheet.hide()
+    _aim()
+    host._layout_hud()
+    return true
+
+
 func _open_last() -> void:
     open(host.customize_part_preview_slot)
 
@@ -251,6 +267,8 @@ func _start(part: String) -> bool:
     if opened:
         return true
     opened = true
+    lent = false
+    _sheet.show()
     _guard_until = Time.get_ticks_msec() + GUARD_MSEC
     # 別の指で機体を回している途中でも、その指の続きはシートが受け取る。
     host.customize_touch_id = -1
@@ -275,6 +293,9 @@ func close() -> void:
         opened = false
         _undo.clear()
         _put_away()
+        if lent:
+            lent = false
+            stage_recalled.emit()
         return
     if not opened:
         return
@@ -1084,7 +1105,7 @@ func after_host_layout() -> void:
         host.focus_panel.position = Vector2(SIDE, 104.0)
         host.focus_panel.size = Vector2.ONE * minf(_home_top() - 118.0, host.hud.size.x * 0.46)
         host._layout_single_part_preview()
-    if _gathering:
+    if _gathering or lent:
         return
     var before := _grid.size
     _layout()
