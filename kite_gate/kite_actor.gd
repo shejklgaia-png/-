@@ -1,10 +1,13 @@
 extends Node3D
 ## One manual mixer for KITE's performances: its own basics and the 14 attacks. +Z is authored forward and the
-## floor is Y=0. The host owns world motion; clips move only the machine itself.
+## floor is Y=0. The host owns world motion; clips move only the machine itself and carry their path alongside
+## ("ride": left, up, ahead in metres, "turn": left turn in radians).
 const MODEL := "res://kite_gate/KITE.glb"
 const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
-const CLIPS := ["Idle", "Walk", "Hit", "Down", "Transform_Back",
+## 傾ける中心の高さ(的の原点から)。宙に浮く時は腰を中心に傾く
+const WAIST := 1.35
+const CLIPS := ["浮遊待機", "Idle", "Walk", "Turn", "Hit", "Hit_Ground", "Down", "Transform_Back",
     "浮遊・斜閃", "浮遊・銀弧", "浮遊・交差双閃", "前方着地打ち", "変形発進", "低空直線通過", "二方向の折り返し",
     "着地払い", "よろけ着地", "地上突進", "キリモミ・銀鷹", "螺旋上昇から低空突入", "サイドスライド",
     "天鉤・反転落とし", "天鉤・空振り"]
@@ -23,6 +26,7 @@ var _linked_last := false
 var _blended := 0.0
 var _floor_y := 0.0
 var _lift := 0.0
+var _lamps: Array[StandardMaterial3D] = []
 
 func load_model(anchor_height: float) -> bool:
     if model != null:
@@ -67,6 +71,9 @@ func load_model(anchor_height: float) -> bool:
         _parts.append(node as Node3D)
     for part in _parts:
         joints[String(part.name)] = part
+        # 枠線は「明示的に ON の一番近い親」だけを補間して描く。この機体は関節そのものが面なので、
+        # 1つずつ ON にして、面と枠線を同じ瞬間の姿勢にそろえる
+        part.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
     tips = _bank.get_meta("markers")
     for part_name: String in tips:
         if not joints.has(part_name):
@@ -76,6 +83,7 @@ func load_model(anchor_height: float) -> bool:
         (joints[part_name] as Node3D).add_child(anchor)
         anchor.position = tips[part_name]
         markers.append(anchor)
+    _own_lamps()
     _player = AnimationPlayer.new()
     _player.name = "KiteMotion"
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -95,7 +103,9 @@ func clip_point(clip: String, time: float, key: String) -> Vector3:
 
 func clip_value(clip: String, time: float, key: String) -> float:
     var rows: PackedFloat32Array = _infos[clip][key]
-    return rows[clampi(roundi(time * HZ), 0, rows.size() - 1)]
+    var f := clampf(time * HZ, 0.0, rows.size() - 1)
+    var k := floori(f)
+    return lerpf(rows[k], rows[mini(k + 1, rows.size() - 1)], f - k)
 
 func apply_pose(clip: String, time: float, link: float = 1.0) -> void:
     if _player == null:
@@ -132,6 +142,32 @@ func apply_lift(lift: float) -> void:
     if not is_equal_approx(lift, _lift):
         _lift = lift
         model.position.y = _floor_y + lift
+
+## 移動の加減速で機体を傾ける。x 前へ、y 機体の右へ(ラジアン)
+func lean(tilt: Vector2) -> void:
+    basis = Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))
+    position = Vector3.UP * WAIST - basis * (Vector3.UP * WAIST)
+
+## 発光部の材質を機体ごとに持ち、明るさだけを変えられるようにする
+func _own_lamps() -> void:
+    var own := {}
+    for part in _parts:
+        var mesh := part as MeshInstance3D
+        if mesh == null or mesh.mesh == null:
+            continue
+        for i in mesh.mesh.get_surface_count():
+            var source := mesh.get_active_material(i) as StandardMaterial3D
+            if source == null or not source.emission_enabled:
+                continue
+            if not own.has(source):
+                own[source] = source.duplicate()
+                _lamps.append(own[source])
+            mesh.set_surface_override_material(i, own[source])
+
+## 発光部の明るさ。1 が元のまま、0 で消える
+func lamp(level: float) -> void:
+    for material in _lamps:
+        material.emission_energy_multiplier = level
 
 func set_broken_wings(left: bool, right: bool) -> void:
     (joints.Wing_L as Node3D).visible = not left

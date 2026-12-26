@@ -1,25 +1,28 @@
 extends Node3D
 ## Live strokes through real extrema of the posed KITE. No animator, timer, collision or target query.
-## Host owns time. Call after the final world pose.
+## Host owns time. Call after the final world pose. A stroke ends at the tip as it is drawn (interpolated between
+## two physics ticks), so it never runs ahead of the blade.
+const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const MAX_LANES := 3
 const CAP := 14
-const LIFETIME := 0.165
+const LIFETIME := 0.12
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
+# Only the part that strikes leaves a line, and only while it is at speed.
 const BINDS := {
- 1:[["ToeC_R",.16,2.2]],
- 2:[["ToeC_L",.20,3.2]],
- 3:[["ToeC_L",.17,2.6],["ToeC_R",.16,2.2]],
- 4:[["ToeC_L",.15,2.2],["Wing_L",.12,2.0],["Wing_R",.12,2.0]],
- 5:[["Wing_L",.16,3.0],["Wing_R",.16,3.0]],
- 6:[["Wing_L",.19,3.4],["Wing_R",.19,3.4]],
- 7:[["Wing_L",.16,3.0],["Wing_R",.16,3.0]],
- 8:[["Wing_L",.20,3.2],["Hand_L",.10,1.6]],
- 9:[["ToeC_L",.12,1.6]],
- 10:[["Wing_L",.15,2.6],["Wing_R",.15,2.6]],
- 11:[["ToeC_R",.20,3.2]],
- 12:[["Wing_L",.19,3.6],["Wing_R",.19,3.6]],
- 13:[["ToeC_R",.17,2.6]],
- 14:[["Hand_R",.16,2.4]],
+ 1:[["ToeC_R",.10,1.5]],
+ 2:[["ToeC_L",.12,2.0]],
+ 3:[["ToeC_L",.10,1.6],["ToeC_R",.10,1.5]],
+ 4:[["ToeC_L",.10,1.6]],
+ 5:[["Wing_L",.11,2.2]],
+ 6:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
+ 7:[["Wing_L",.11,2.2],["Wing_R",.11,2.2]],
+ 8:[["Wing_L",.14,2.4]],
+ 9:[["ToeC_L",.08,1.2]],
+ 10:[["Hand_L",.09,1.8]],
+ 11:[["Hand_R",.10,1.8]],
+ 12:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
+ 13:[["ToeC_R",.11,1.8]],
+ 14:[["Hand_R",.09,1.6]],
 }
 class Lane:
     var part:Node3D
@@ -32,11 +35,13 @@ class Lane:
     var head:=0
     var count:=0
     var seeded:=false
+    var open:=false
+    var gain:=0.0
     var last:=Vector3.ZERO
     func _init() -> void:
         points.resize(CAP); stamps.resize(CAP); gains.resize(CAP)
     func reset() -> void:
-        head=0; count=0; seeded=false
+        head=0; count=0; seeded=false; open=false
     func append(p:Vector3,t:float,g:float) -> void:
         points[head]=p; stamps[head]=t; gains[head]=g
         head=(head+1)%CAP; count=mini(count+1,CAP)
@@ -49,7 +54,8 @@ var _id:=0
 var _t:=0.0
 var _mesh:=ImmediateMesh.new()
 var _visual:=MeshInstance3D.new()
-var _mat:=StandardMaterial3D.new()
+## 光はどれも同じ設定(半透明・深度を書かない)で、枠線より後に描く
+var _mat:=Shots.light(Color.WHITE,false)
 var _built:=false
 var _open:=false
 
@@ -61,9 +67,8 @@ func _ready() -> void:
     _visual.global_transform=Transform3D.IDENTITY
     _visual.mesh=_mesh
     _visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    _mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    _visual.set_meta(&"sera_skip_common_id_outline",true)
     _mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-    _mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
     _mat.vertex_color_use_as_albedo=true
     _mat.vertex_color_is_srgb=true
     for i in MAX_LANES: _lanes.append(Lane.new())
@@ -104,12 +109,14 @@ func sample_motion(active:bool,delta:float) -> void:
         if not l.part.is_visible_in_tree():
             l.reset()
             continue
+        l.open=false
         if not active:
+            if l.seeded: l.append(l.last,_t-delta,l.gain)
             l.seeded=false
             continue
         var p:=l.part.to_global(l.anchor)
         if not l.seeded:
-            l.reset(); l.last=p; l.seeded=true
+            l.reset(); l.last=p; l.seeded=true; l.gain=0.0
             continue
         var d:=p.distance_to(l.last)
         if d>maxf(2.5,l.reach*1.6):
@@ -117,10 +124,13 @@ func sample_motion(active:bool,delta:float) -> void:
             continue
         var speed:=d/maxf(delta,.001)
         if speed>0.42 and d>.002:
-            var gain:=clampf((speed-.35)/3.6,0.24,1.0)
-            if l.count==0: l.append(l.last,_t-minf(delta,.06),gain)
-            l.append(p,_t,gain)
+            l.gain=clampf((speed-.35)/3.6,0.24,1.0)
+            l.append(l.last,_t-minf(delta,.06),l.gain)
+            l.open=true
         l.last=p
+
+func _process(_delta:float) -> void:
+    if _id==0 and not _built: return
     var cam:=get_viewport().get_camera_3d()
     if _built: _mesh.clear_surfaces()
     _built=false; _open=false
@@ -131,16 +141,21 @@ func sample_motion(active:bool,delta:float) -> void:
     _visual.visible=_built
 
 func _draw_lane(l:Lane,cam:Camera3D) -> void:
-    if l.count<2: return
+    var points:=PackedVector3Array(); var ages:=PackedFloat32Array(); var gains:=PackedFloat32Array()
+    if l.open and l.part.is_visible_in_tree():
+        points.append(l.part.get_global_transform_interpolated()*l.anchor); ages.append(0.0); gains.append(l.gain)
+    for n in range(1,l.count+1):
+        var k:=posmod(l.head-n,CAP)
+        points.append(l.points[k]); ages.append(_t-l.stamps[k]); gains.append(l.gains[k])
+    if points.size()<2: return
     var travelled:=0.0
     var eye:=cam.global_position
     var camera_back:=cam.global_basis.z
     var ortho:=cam.projection==Camera3D.PROJECTION_ORTHOGONAL
     var next_side:=Vector3.ZERO
-    for n in range(1,l.count):
-        var a:=posmod(l.head-n,CAP)
-        var b:=posmod(l.head-n-1,CAP)
-        var p:=l.points[a]; var q:=l.points[b]
+    for b in range(1,points.size()):
+        var a:=b-1
+        var p:=points[a]; var q:=points[b]
         var step:=p.distance_to(q)
         if step<.0001: continue
         var fraction:=minf(1.,(l.reach-travelled)/step)
@@ -153,19 +168,19 @@ func _draw_lane(l:Lane,cam:Camera3D) -> void:
         if not next_side.is_zero_approx() and side.dot(next_side)<0.: side=-side
         var prev_side:=side if next_side.is_zero_approx() else (next_side+side).normalized()
         next_side=side
-        var ga:=(1.-clampf((_t-l.stamps[a])/LIFETIME,0,1))*(1.-travelled/l.reach)
+        var ga:=(1.-clampf(ages[a]/LIFETIME,0,1))*(1.-travelled/l.reach)
         travelled+=fraction*step
-        var gb:=(1.-clampf((_t-lerpf(l.stamps[a],l.stamps[b],fraction))/LIFETIME,0,1))*(1.-travelled/l.reach)
-        if n==l.count-1: gb=0.
+        var gb:=(1.-clampf(lerpf(ages[a],ages[b],fraction)/LIFETIME,0,1))*(1.-travelled/l.reach)
+        if b==points.size()-1: gb=0.
         if ga<.008: break
-        var hi:=(0.30+0.70*ga)*sqrt(l.gains[a])*l.width*.70
-        var lo:=(0.30+0.70*gb)*sqrt(l.gains[b])*l.width*.70
+        var hi:=(0.30+0.70*ga)*sqrt(gains[a])*l.width*.70
+        var lo:=(0.30+0.70*gb)*sqrt(gains[b])*l.width*.70
         var pa:=p; var pb:=p.lerp(q,fraction)
         var ra:=prev_side*hi; var rb:=side*lo
-        var ca:=Color(.79,.96,1.,ga*.98*sqrt(l.gains[a]))
-        var cb:=Color(.65,.92,1.,gb*.98*sqrt(l.gains[b]))
-        var oa:=Color(.19,.69,.83,ga*.57*sqrt(l.gains[a]))
-        var ob:=Color(.13,.46,.66,gb*.57*sqrt(l.gains[b]))
+        var ca:=Color(.86,.95,1.,ga*.62*sqrt(gains[a]))
+        var cb:=Color(.78,.91,1.,gb*.62*sqrt(gains[b]))
+        var oa:=Color(.42,.66,.80,ga*.26*sqrt(gains[a]))
+        var ob:=Color(.34,.52,.66,gb*.26*sqrt(gains[b]))
         if not _open:
             _mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_mat);_open=true
         _point(pa-ra,oa); _point(pa,ca); _point(pb,cb)
