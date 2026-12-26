@@ -38,7 +38,7 @@ func _init(path_keys:Array,turn_keys:Array,gait_keys:Array,plants:Array,half_wid
         var out:=1. if side=="R" else -1.
         var down:float=row[1]
         var up:float=row[2]
-        var over:=_over(down,up)
+        var over:=_over(down,up,Keys.at(gait,(down+up)*.5) if up-down<.80 else 0.)
         var jog:float=Keys.at(gait,over)
         var yaw:float=more.get("yaw",yaw_at(over))
         var mark:Vector3
@@ -52,10 +52,11 @@ func _init(path_keys:Array,turn_keys:Array,gait_keys:Array,plants:Array,half_wid
         if not more.get("still",false):mids.append([over,out])
     mids.sort_custom(func(a,b):return a[0]<b[0])
 
-## The moment the hips stand over this boot. A long plant belongs to a halt.
-static func _over(down:float,up:float)->float:
+## The moment the hips stand over this boot: midway in a walk, early in a jog
+## that leans on ahead of its feet. A long plant belongs to a halt.
+static func _over(down:float,up:float,jog:float)->float:
     var held:=up-down
-    return down+held*.44 if held<.80 else down+.30
+    return down+held*lerpf(.44,.30,jog) if held<.80 else down+.30
 
 func ground(s:float)->Vector3:
     var p:Vector3=Keys.at(path,s)
@@ -121,9 +122,17 @@ func boot(s:float,side:String)->Transform3D:
     var jog:float=Keys.at(gait,(float(a.up)+float(b.down))*.5)
     var walked:=_walk(a,b,s,k,span,1. if side=="R" else -1.)
     if jog<=.001:return walked
-    var ran:=_jog(a,b,s,k,span)
-    if jog>=.999:return ran
-    return Transform3D(Basis(walked.basis.get_rotation_quaternion().slerp(ran.basis.get_rotation_quaternion(),jog)),walked.origin.lerp(ran.origin,jog))
+    var ran:=_jog(a,b,s,k,span,1. if side=="R" else -1.)
+    if jog<.999:ran=Transform3D(Basis(walked.basis.get_rotation_quaternion().slerp(ran.basis.get_rotation_quaternion(),jog)),walked.origin.lerp(ran.origin,jog))
+    return _clear(ran,smoothstep(0.,.15,k)*(1.-smoothstep(.84,1.,k)))
+
+## A boot in the air keeps its toe, and its heel, off the ground. air: 0..1
+static func _clear(at:Transform3D,air:float)->Transform3D:
+    var low:=INF
+    for edge:float in [-TOE,HEEL]:low=minf(low,(at*Vector3(0.,-SOLE,edge)).y)
+    var spare:=low-S.FLOOR-.020*air
+    at.origin.y+=(sqrt(spare*spare+pow(.016*air,2.))-spare)*.5
+    return at
 
 func _stand(r:Dictionary,s:float)->Transform3D:
     var held:float=float(r.up)-float(r.down)
@@ -137,7 +146,13 @@ func _stand(r:Dictionary,s:float)->Transform3D:
         var toe:=mark+Stage.facing(yaw)*Vector3(0.,0.,-TOE)
         yaw+=float(r.pivot)*smoothstep(0.,1.,u)
         mark=toe-Stage.facing(yaw)*Vector3(0.,0.,-TOE)
-    return Stage.planted(mark,yaw,float(r.peel)*u*u*(1.6-.6*u),float(r.strike)*v*v)
+    return _tipped(mark,yaw,float(r.strike)*v*v-float(r.peel)*u*u*(1.6-.6*u))
+
+## tilt: toe up over the heel edge, or, negative, heel up over the toe edge. A
+## boot that steps back comes down on its toe and leaves over its heel: both
+## its peel and its strike are negative.
+static func _tipped(mark:Vector3,yaw:float,tilt:float)->Transform3D:
+    return Stage.planted(mark,yaw,maxf(0.,-tilt),maxf(0.,tilt))
 
 ## The boot as it leaves the ground.
 func _off(r:Dictionary)->Transform3D:
@@ -146,7 +161,7 @@ func _off(r:Dictionary)->Transform3D:
 ## Low swing: toe leaves last, passes close to the ground, heel arrives first.
 func _walk(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Transform3D:
     var from:=_off(a)
-    var to:=Stage.planted(b.at,b.yaw,0.,b.strike)
+    var to:=_tipped(b.at,b.yaw,b.strike)
     var gone:=(from.origin-_stand(a,float(a.up)-.01).origin)/.01*span
     var way:=to.origin-from.origin
     way.y=0.
@@ -168,9 +183,9 @@ func _walk(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Tran
 
 ## Folded swing of a jog, seen from the moving hip: heel up behind, knee
 ## through, boot reaching for the next mark.
-func _jog(a:Dictionary,b:Dictionary,s:float,k:float,span:float)->Transform3D:
+func _jog(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Transform3D:
     var from:=_off(a)
-    var to:=Stage.planted(b.at,b.yaw,0.,b.strike)
+    var to:=_tipped(b.at,b.yaw,b.strike)
     var here:=ground(s)
     var way:=Stage.facing(yaw_at(s))
     var off:=Stage.facing(yaw_at(a.up)).inverse()*(from.origin-ground(a.up))
@@ -186,7 +201,7 @@ func _jog(a:Dictionary,b:Dictionary,s:float,k:float,span:float)->Transform3D:
         [1.,Vector3(on.z,on.y,deg_to_rad(b.strike))]]
     var back:=velocity(a.up).length()*span
     var p:=Run._curve(k,keys,Vector3(back*.35,.55,p0*2.),Vector3(back*.75,-.85,0.))
-    var x:=lerpf(off.x,on.x,smoothstep(.1,.9,k))
+    var x:=lerpf(off.x,on.x,smoothstep(.1,.9,k))+float(b.arc)*out*sin(PI*k)
     return Transform3D(Stage.facing(lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k)))*Basis(Vector3.RIGHT,p.z),
         Vector3(here.x,0.,here.z)+way*Vector3(x,p.y,p.x))
 
@@ -215,16 +230,19 @@ func carriage(s:float,upright:=1.)->Array:
     var a:=push(s)
     var jog:float=Keys.at(gait,s)
     var go:=smoothstep(.10,1.10,v)
-    var lean:=(lerpf(3.,7.,jog)*go+lerpf(2.2,3.6,jog)*v+clampf(rad_to_deg(atan(a.x/9.81))*.62,-20.,24.))*upright
+    var lean:=(lerpf(3.,11.,jog)*go+lerpf(2.2,5.,jog)*v+clampf(rad_to_deg(atan(a.x/9.81))*.62,-20.,24.))*upright
     var bank:=clampf(rad_to_deg(atan(a.y/9.81))*.55,-10.,10.)
     var twist:=lerpf(5.5,8.,jog)*go*float(b.lead)
     var hike:=lerpf(2.6,3.4,jog)*go*float(b.over)
     return [Vector3(lean*.38,twist,-hike+bank*.4),Vector3(lean*.84,-twist*.35,bank*.8),Vector3(lean,-twist*1.25,hike*.55+bank)]
 
 ## The free right arm: forward with the left boot. [swing, out, elbow] degrees.
+## In a jog the elbow stays closed and works mostly behind the ribs.
 func pump(s:float)->Vector3:
     var b:=beat(s)
     var jog:float=Keys.at(gait,s)
-    var go:=smoothstep(.10,1.30,pace(s))
+    var v:=pace(s)
+    var go:=smoothstep(.10,1.30,v)
     var fore:=-float(b.lead)
-    return Vector3(lerpf(6.,lerpf(4.,8.,jog)+fore*lerpf(19.,40.,jog),go),lerpf(21.,lerpf(21.,23.,jog),go),lerpf(20.,lerpf(26.+8.*fore,88.+7.*fore,jog),go))
+    var drive:=lerpf(32.,46.,smoothstep(1.4,3.4,v))
+    return Vector3(lerpf(6.,lerpf(4.+fore*19.,8.+fore*drive,jog),go),lerpf(21.,lerpf(21.,27.,jog),go),lerpf(20.,lerpf(26.+8.*fore,93.-3.*fore,jog),go))
