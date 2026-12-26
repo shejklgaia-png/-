@@ -90,63 +90,9 @@ func _ready() -> void:
         box.add_child(updates)
         updates.call("setup", status, updater)
         get_tree().create_timer(2.0).timeout.connect(Callable(updater, "mark_title_loaded"))
-        _add_parts_button(box)
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
         _add_backup_buttons(box)
-
-## 一時的なボタン。受け取った後に scripts/sera_app_parts.gd と一緒に外す
-func _add_parts_button(box: VBoxContainer) -> void:
-    var action := Button.new()
-    action.text = "アプリの部品を書き出す"
-    action.custom_minimum_size.y = 58
-    action.add_theme_font_size_override("font_size", 18)
-    action.pressed.connect(_choose_parts)
-    box.add_child(action)
-
-func _choose_parts() -> void:
-    if busy:
-        return
-    busy = true
-    status.text = "部品を集めています…"
-    await get_tree().process_frame
-    await get_tree().process_frame
-    var bytes: PackedByteArray = preload("res://scripts/sera_app_parts.gd").make([
-        get_node("/root/SeraInAppUpdate").get_script(), load(UPDATE_TITLE), _save_transfer])
-    if bytes.is_empty():
-        status.text = "部品を書き出せませんでした"
-        busy = false
-        return
-    status.text = "保存する場所を選んでください"
-    var dialog := FileDialog.new()
-    dialog.title = "アプリの部品を書き出す"
-    add_child(dialog)
-    dialog.access = FileDialog.ACCESS_FILESYSTEM
-    dialog.use_native_dialog = true
-    dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
-    dialog.filters = PackedStringArray(["*.zip ; SERA アプリの部品 ; application/zip"])
-    dialog.current_file = "SERA-app-parts.zip"
-    dialog.canceled.connect(func() -> void:
-        status.text = ""
-        busy = false
-        dialog.queue_free()
-    )
-    dialog.file_selected.connect(func(path: String) -> void:
-        _write_parts(path, bytes)
-        busy = false
-        dialog.queue_free()
-    )
-    dialog.popup_centered_ratio(0.85)
-
-func _write_parts(path: String, bytes: PackedByteArray) -> void:
-    var file := FileAccess.open(path, FileAccess.WRITE)
-    if file == null:
-        status.text = "部品を書き出せませんでした"
-        return
-    file.store_buffer(bytes)
-    file.flush()
-    status.text = "部品を保存しました（%d KB）" % ceili(bytes.size() / 1024.0) if file.get_error() == OK else "部品を書き出せませんでした"
-    file.close()
 
 func _add_backup_buttons(box: VBoxContainer) -> void:
     var transfer := HBoxContainer.new()
