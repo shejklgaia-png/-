@@ -1,0 +1,37 @@
+{
+  "base_pck_sha256": "258c47bdacecf0ac737d4309e324b8d966c4339832a15ef1f40e694eee0471d4",
+  "base_entries": 904,
+  "merged_entries": 910,
+  "version": 133,
+  "changed": [
+    {
+      "path": "grinder_gate/GRINDER.glb",
+      "sha256": "cb55b771cd9d08c8d259c043024e2de570c675bb620e557b89eadcfb0f77bea9"
+    },
+    {
+      "path": "grinder_gate/grinder_actor.gd",
+      "sha256": "c7cbb7409a43c9f08a21bae45a073df01e181dc812b6e2ca591b2d7bdf730765"
+    },
+    {
+      "path": "grinder_gate/grinder_battle.gd",
+      "sha256": "62032c5df665835dc2eeec23803931f6e9ff3f0d05b1ef453a74988ea65cb431"
+    },
+    {
+      "path": "grinder_gate/grinder_battle.tscn",
+      "sha256": "2d06fa71ac3352ebf1ae851b57e5448733694c501f00b08a1bfd1241a6bcbd19"
+    },
+    {
+      "path": "grinder_gate/grinder_body.gd",
+      "sha256": "dd011409443f78d831441a4335d1b29acfeb2eef98d0f60bef510462cc5e0555"
+    },
+    {
+      "path": "grinder_gate/grinder_moves.gd",
+      "sha256": "4a23bfb676b342338d6e5b981e7179d6ccdf1ddd9c725e88b3f972ced7cb1667"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "54b91685d22df22c2e5d1364109be0c2ee20fded78974c8d33d23be1c33468a3",
+      "sha256": "29d0cd2aa2c068bb24fa7fd21aace6b3ec3daa3df7a7a14543406d8ceb77ee85"
+    }
+  ]
+}
