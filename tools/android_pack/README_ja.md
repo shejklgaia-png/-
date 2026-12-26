@@ -38,6 +38,7 @@ python3 tools/android_pack/export_filter.py --write  # 作り直す
 
 - `tools/` のファイルを新しくゲームから読むようにした時と、APKを作る前に、確かめる。
 - モデルや絵を新しい物へ替えた時は、前の物を `export_filter.py` の `RETIRED` に足して、作り直す。
+- **ボスのGLB（`*_gate/*.glb`）は、隣の `.import` を `importer="keep"` にして、元のまま入れる。** 変換して入れると、GLBに書いた移動量（`extras.travel`）が消え、ボスの位置が壊れる。抜けていると、この道具が知らせる。
 
 ## 何をしているか
 

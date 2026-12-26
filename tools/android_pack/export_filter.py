@@ -86,6 +86,9 @@ def main():
     print(f"外す規則 {len(rules)}、外れるファイル {len(out)}、残す作業用ファイル {len(keep)}")
     for p in sorted(keep): print("  残す", p)
     if bad: sys.exit("ゲームに要るファイルが外れています: " + ", ".join(bad))
+    # 変換して入れると、GLBに書いた移動量(extras.travel)が消え、ボスの位置が壊れる
+    raw = [p for p in files if re.search(r"_gate/[^/]+\.glb$", p) and not (p + ".import" in files and 'importer="keep"' in read(p + ".import"))]
+    if raw: sys.exit('ボスのGLBが元のまま入りません。同じ場所の .import を importer="keep" にして、gitに加えてください: ' + ", ".join(raw))
 
 
 if __name__ == "__main__":
