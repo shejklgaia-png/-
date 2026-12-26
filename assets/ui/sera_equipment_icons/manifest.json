@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 121,
+  "count": 125,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -2976,6 +2976,90 @@
         }
       },
       "png_sha256": "9457e2e65444674a40d11eb9d74ed8f4696d2f70aa9848a21efc7d6271f84933"
+    },
+    "H21": {
+      "name": "白刃機 頭部",
+      "slot": "head",
+      "rig_set": "IVR",
+      "source_model": "models/modular/ivr_r01.glb",
+      "source_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
+      "capture": "IVR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H21.png",
+          "size": 82,
+          "png_sha256": "ef6ba569f0832d7ff9db0eef894a4910e144efdc80b0df7810ebed9d2213fc1d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H21.png",
+          "size": 96,
+          "png_sha256": "687d8dc9599ced674e9b4a7b6b51d74b9568f0d11396f17c56c14243c96aebab"
+        }
+      },
+      "png_sha256": "a4c5b5b84d423e3afd8f8a27dd2a478ae2bc788377f9f81563c07b95a564c35d"
+    },
+    "T19": {
+      "name": "白刃機 胴部",
+      "slot": "torso",
+      "rig_set": "IVR",
+      "source_model": "models/modular/ivr_r01.glb",
+      "source_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
+      "capture": "IVR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T19.png",
+          "size": 82,
+          "png_sha256": "03a2d3469a685ea4da200546dcd49ef6e58377e67a06a65d2828c08f90b40e41"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T19.png",
+          "size": 96,
+          "png_sha256": "08cc824bc4baffb4fe93ee888e73de9007b65d073bcc5929a559c24f79e7ff3c"
+        }
+      },
+      "png_sha256": "72db70c558281c0fbd2222e5cddeff70205abb685a4bb7f21749946c1fda90b5"
+    },
+    "A19": {
+      "name": "白刃機 腕部",
+      "slot": "arms",
+      "rig_set": "IVR",
+      "source_model": "models/modular/ivr_r01.glb",
+      "source_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
+      "capture": "IVR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A19.png",
+          "size": 82,
+          "png_sha256": "60ef34c0bb9fbb7e9aedcdc63bb94c08a9f120d66d11862f62612b25f5ab7e2b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A19.png",
+          "size": 96,
+          "png_sha256": "a16886815ed906a900477f52066d827c01961f79efa1a8b1980bb2f0ce679895"
+        }
+      },
+      "png_sha256": "5baa5611d71585b9b7aa4f9f53c5657d064c0da43dfa31d1cfe373cdaee7ddf2"
+    },
+    "L20": {
+      "name": "白刃機 脚部",
+      "slot": "legs",
+      "rig_set": "IVR",
+      "source_model": "models/modular/ivr_r01.glb",
+      "source_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
+      "capture": "IVR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L20.png",
+          "size": 82,
+          "png_sha256": "8d4077da86f33218d52457a5d754236f2d4d9878250ca233be9998b2639aa38f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L20.png",
+          "size": 96,
+          "png_sha256": "27dd3e7d9fef5352db4183aebf150b707ea51e611e3375a110f764b25f8eb7e6"
+        }
+      },
+      "png_sha256": "ae6feae729a38fa394152a0f745fa0327db9da8258976a5ed15a2d4f80edcc78"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

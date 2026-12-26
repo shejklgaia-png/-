@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 9
+const VERSION := 10
 const ENTRIES := [
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
@@ -46,4 +46,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100.0}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 24.0}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "GS", "torso": "*", "v": {"blade_pitch": 8.0}},
+    {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
+    {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100.0}},
+    {"slot": "arms", "part": "IVR", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20.0}},
 ]
