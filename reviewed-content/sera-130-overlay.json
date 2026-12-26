@@ -1,0 +1,36 @@
+{
+  "base_pck_sha256": "df2ce76146cc8398b730df3afd6c06e7f1e5451280b66f94a7ad589d540a8600",
+  "base_entries": 893,
+  "merged_entries": 895,
+  "version": 130,
+  "changed": [
+    {
+      "path": "assets/sera_strike_aim_data.gd",
+      "sha256": "b8e24f9e63e00c79c71a4cf924a1c6dc7e64403b3833c72d282315c4b75b8869"
+    },
+    {
+      "path": "scripts/main.gd",
+      "before": "3a8cb50b8333014c74318cf660f90c52953761ed5b7c298110357a2eb48f5de3",
+      "sha256": "ebc0399888a5f808e7855edd8576860fff2b8ac5119b55c1d3871dc56a50b63a"
+    },
+    {
+      "path": "scripts/sera_equipment.gd",
+      "before": "634ff41341c42fb8d7e62103337290d2ca610f91c384fdc08951b3e8a7568626",
+      "sha256": "81def74298c92dc3dcb75fc6ecb4d269190bf158dc8d90f21a1a3833278dfd44"
+    },
+    {
+      "path": "scripts/sera_rig.gd",
+      "before": "7efe9c8d917017bea452b1abb68d4d87e58f86a35215af3baf9cc0487282b496",
+      "sha256": "1f52886f40e7c28618e0c8003888610a96b77638286228ddf422d77b29685564"
+    },
+    {
+      "path": "scripts/sera_strike_aim.gd",
+      "sha256": "76549651d8793b36383f372ae32f9018a5b8b53889626fa519dab2eb810daf0a"
+    },
+    {
+      "path": "tools/equipment_intake/f1_candidate_preview.gd",
+      "before": "e9e374cd8e8d8b7cb5a2af85337549c2f5ec4184b89741c760b9558fb29feaac",
+      "sha256": "977528ac08cdcbe5fa86becdd518b781fba69457c58a896aebdea0e2d9693275"
+    }
+  ]
+}
