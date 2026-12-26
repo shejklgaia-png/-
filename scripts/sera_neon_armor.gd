@@ -4,27 +4,45 @@ extends RefCounted
 const Profile = preload("res://scripts/sera_neon_profile.gd")
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const COAT = preload("res://shaders/sera_neon_armor.gdshader")
+const WALL = preload("res://shaders/sera_neon_wall.gdshader")
+const BONE = preload("res://shaders/sera_neon_bone.gdshader")
 const SET := Profile.SET
 const CHEST := "Waist/Torso/Chest"
 # Chest-local deltas from each existing shoulder bind (right side).
 # Move the socket, not the shell alone: carry upper arm, elbow and hand as one.
 # S04 uses _fit_s04; the R07 collar and NEON's own native bind stay separate.
 const SOCKET_ON_NEON := {
-    "WHT": Vector3(-0.071, 0.004, -0.048),
-    "D02": Vector3(-0.071, 0.004, -0.048),
-    "ARIA": Vector3(-0.069, 0.008, -0.045),
-    "VSP": Vector3(-0.082, 0.007, -0.047),
+    "WHT": Vector3(-0.076, 0.004, -0.048),
+    "D02": Vector3(-0.076, 0.004, -0.048),
+    "ARIA": Vector3(-0.094, 0.008, -0.045),
+    "VSP": Vector3(-0.112, 0.007, -0.047),
+    "S01": Vector3(-0.070, 0.004, -0.048),
+    "FIN": Vector3(-0.100, 0.004, -0.048),
+    "ORG": Vector3(-0.040, 0, 0),
+    "PAK": Vector3(-0.017, 0, 0),
+    "C": Vector3(-0.068, 0, 0),
 }
+# The torn left arm of D02 hangs from the chest itself, so the shoulder shift does not reach it.
+const D02_STUMP_ON_NEON := Vector3(0.034, 0.004, -0.048)
 const NEON_SOCKET_ON := {
     "WHT": Vector3(-0.073, 0.003, -0.038),
     "D02": Vector3(-0.073, 0.003, -0.038),
     "ARIA": Vector3(-0.024, 0.000, -0.036),
     "VSP": Vector3(-0.055, 0.001, -0.026),
+    "S01": Vector3(-0.040, 0.000, -0.036),
+    "FIN": Vector3(-0.050, 0.000, -0.036),
+    "C": Vector3(-0.030, 0.099, -0.039),
 }
 const SWORD_CONTACT := Vector3(0.108, -0.045, 0.0)
 const OPTICAL := &"sera_neon_optical_native_tint"
+const BONE_TAG := &"sera_neon_bone_native_tint"
+const DENSITY := &"sera_neon_shell_density"
+const ACROSS := &"sera_neon_bone_across"
 const COAT_NODE := &"NEON_OpticalColor"
+const BONE_NODE := &"NEON_BoneDepth"
+const WALL_NODE := &"NEON_InnerWall"
 static var _materials: Dictionary = {}
+static var _walls: Dictionary = {}
 
 
 static func with_aux_axes(bones: Dictionary) -> Dictionary:
@@ -42,15 +60,22 @@ static func with_aux_axes(bones: Dictionary) -> Dictionary:
     return result
 
 
+## GLBの節の名（装備枠__関節__部品_材質）から、部品の名だけを取り出す。
+static func _panel_name(label: String) -> String:
+    return label.get_slice("__", label.get_slice_count("__") - 1).get_slice("_", 0)
+
+
 static func tag_panel(piece: MeshInstance3D, label: String, material: StandardMaterial3D) -> void:
-    # Rigid frame to palm coupling. Extend only the inner rail through the
-    # wrist socket, not the visible armor, hand pivot or equipment anchor.
-    if label in ["arms__Forearm_R__Forearm_R_Frame09_SteelCold",
-            "arms__Forearm_L__Forearm_L_Frame09_SteelCold"]:
-        piece.scale.x = 1.055
-        piece.position.y = -0.009
-    if Profile.OPTICAL_PIECES.has(label):
-        piece.set_meta(OPTICAL, material.albedo_color)
+    for suffix: String in Profile.OPTICAL_MATERIALS:
+        if label.ends_with(suffix):
+            piece.set_meta(OPTICAL, material.albedo_color)
+            if Profile.SHELL_DENSITY.has(_panel_name(label)):
+                piece.set_meta(DENSITY, Profile.SHELL_DENSITY[_panel_name(label)])
+    for suffix: String in Profile.BONE_MATERIALS:
+        if label.ends_with(suffix):
+            piece.set_meta(BONE_TAG, material.albedo_color)
+            piece.set_meta(ACROSS, Profile.BONE_ACROSS.get(
+                _panel_name(label), Vector3.ONE))
 
 
 static func _tint(piece: MeshInstance3D) -> Color:
@@ -65,43 +90,95 @@ static func _tint(piece: MeshInstance3D) -> Color:
             return painted
         if original is Color:
             return original
-    return piece.get_meta(OPTICAL, Color.WHITE)
+    return piece.get_meta(OPTICAL, piece.get_meta(BONE_TAG, Color.WHITE))
 
 
-static func _visual_material(tint: Color) -> ShaderMaterial:
+static func _visual_material(tint: Color, density := 0.0) -> ShaderMaterial:
+    # The alpha of the cache key carries the shell density (0 = shader default).
     tint.a = 1.0
-    if _materials.has(tint):
-        return _materials[tint] as ShaderMaterial
+    var key := Color(tint.r, tint.g, tint.b, density)
+    if _materials.has(key):
+        return _materials[key] as ShaderMaterial
     var coating := ShaderMaterial.new()
     coating.shader = COAT
     coating.render_priority = RENDER_ORDER.PHYSICAL_TINTED_ARMOR
     coating.set_shader_parameter("shell_tint", tint)
+    if density >= 1.0:
+        coating.set_shader_parameter("backed", 1.0)
+    elif density > 0.0:
+        coating.set_shader_parameter("clear_alpha", density)
     # Hot authored pigment cache, bounded for users who make many paint swatches.
     if _materials.size() < 48:
-        _materials[tint] = coating
+        _materials[key] = coating
     return coating
 
 
+static func _wall_material(tint: Color) -> ShaderMaterial:
+    tint.a = 1.0
+    if _walls.has(tint):
+        return _walls[tint] as ShaderMaterial
+    var wall := ShaderMaterial.new()
+    wall.shader = WALL
+    wall.set_shader_parameter("shell_tint", tint)
+    if _walls.size() < 48:
+        _walls[tint] = wall
+    return wall
+
+
+static func _layer(piece: MeshInstance3D, title: StringName) -> MeshInstance3D:
+    var layer := MeshInstance3D.new()
+    layer.name = title
+    layer.mesh = piece.mesh
+    layer.layers = piece.layers
+    layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    layer.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+    layer.set_meta("sera_skip_common_id_outline", true)
+    layer.set_meta("FX_NO_OUTLINE", true)
+    piece.add_child(layer)
+    return layer
+
+
+## 殻は2枚で描く。奥の壁（裏の面だけ、不透明の暗い色）→ 内部骨格 → 手前の色付きの殻（半透明）。
+## 奥の壁があるので、背景の明るさに関係なく内部骨格が見える。
 static func refresh_coat(piece: MeshInstance3D) -> void:
+    if piece.has_meta(BONE_TAG) and piece.visible:
+        _refresh_bone(piece)
+        return
     if not piece.has_meta(OPTICAL) or not piece.visible:
         return
     var coating := piece.get_node_or_null(NodePath(COAT_NODE)) as MeshInstance3D
+    var wall := piece.get_node_or_null(NodePath(WALL_NODE)) as MeshInstance3D
     if coating == null:
-        coating = MeshInstance3D.new()
-        coating.name = COAT_NODE
-        coating.mesh = piece.mesh
-        coating.layers = piece.layers
-        coating.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        coating.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+        coating = _layer(piece, COAT_NODE)
         coating.sorting_use_aabb_center = true
-        coating.set_meta("sera_skip_common_id_outline", true)
-        coating.set_meta("FX_NO_OUTLINE", true)
-        piece.add_child(coating)
+        wall = _layer(piece, WALL_NODE)
         piece.layers = 0
     var tint := _tint(piece)
     if not coating.has_meta(&"sera_neon_tint") or coating.get_meta(&"sera_neon_tint") != tint:
-        coating.material_override = _visual_material(tint)
+        coating.material_override = _visual_material(tint, float(piece.get_meta(DENSITY, 0.0)))
+        wall.material_override = _wall_material(tint)
         coating.set_meta(&"sera_neon_tint", tint)
+
+
+## 骨は1枚で描く。中心より手前を明るく、奥を暗くする。
+static func _refresh_bone(piece: MeshInstance3D) -> void:
+    var bone := piece.get_node_or_null(NodePath(BONE_NODE)) as MeshInstance3D
+    if bone == null:
+        bone = _layer(piece, BONE_NODE)
+        var box := piece.mesh.get_aabb()
+        var across: Vector3 = piece.get_meta(ACROSS, Vector3.ONE)
+        var material := ShaderMaterial.new()
+        material.shader = BONE
+        material.set_shader_parameter("heart", box.get_center())
+        material.set_shader_parameter("across", across)
+        material.set_shader_parameter("span", maxf(0.02, (box.size * across).length() * 0.36))
+        bone.material_override = material
+        piece.layers = 0
+    var tint := _tint(piece)
+    tint.a = 1.0
+    if not bone.has_meta(&"sera_neon_tint") or bone.get_meta(&"sera_neon_tint") != tint:
+        (bone.material_override as ShaderMaterial).set_shader_parameter("bone_tint", tint)
+        bone.set_meta(&"sera_neon_tint", tint)
 
 
 static func fit_seats(rig: Node3D, runtime: RefCounted, head: String,
@@ -121,6 +198,11 @@ static func fit_seats(rig: Node3D, runtime: RefCounted, head: String,
         delta = SOCKET_ON_NEON.get(arms, Vector3.ZERO)
     elif arms == SET:
         delta = NEON_SOCKET_ON.get(torso, Vector3.ZERO)
+    if torso == SET and arms == "D02":
+        for part: Node in chest.get_children():
+            if part is MeshInstance3D and str(part.get_meta("sera_equipment_slot", "")) == "arms" \
+                    and str(part.get_meta("sera_equipment_set", "")) == "D02":
+                runtime.call("translate_local", part, D02_STUMP_ON_NEON)
     for side: String in ["L", "R"]:
         var key := "Shoulder_" + side
         var shoulder := chest.get_node_or_null(key) as Node3D

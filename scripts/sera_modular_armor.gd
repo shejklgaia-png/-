@@ -222,7 +222,7 @@ const S04_SHOULDER_BIND := {
     "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
 }
 const SOURCES := {
-    NeonArmor.SET: "res://models/modular/neon_r13.glb",
+    NeonArmor.SET: "res://models/modular/neon_r15.glb",
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
@@ -443,7 +443,9 @@ static func install(rig: Node3D, register: Callable) -> bool:
         if parts.is_empty():
             push_warning("SERA armor: unavailable " + set_id)
             continue
-        var set_bones := NeonArmor.with_aux_axes(bones) if set_id == NeonArmor.SET else SplitJoints.with_links(set_id, bones)
+        var set_bones := SplitJoints.with_links(set_id, bones)
+        if set_id == NeonArmor.SET:
+            set_bones = NeonArmor.with_aux_axes(set_bones)
         var all_present := true
         for part: Dictionary in parts:
             if not set_bones.has(part["joint"]):
@@ -623,6 +625,8 @@ const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
 const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.099, S01: -0.056, AST: AST_FOREARM_LIFT}
+# WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
+const AMBER_SHIELD_ON_NEON := -0.082
 const CORE_SHIELDS := ["AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
 const MECH_SHIELDS := ["AMB", "KRG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
@@ -712,6 +716,8 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth -= 0.083
     elif arms == AST and set_id not in CORE_SHIELDS:
         depth += AST_FOREARM_LIFT
+    elif set_id == "AMB" and arms == NeonArmor.SET:
+        depth += AMBER_SHIELD_ON_NEON
     elif set_id in CORE_SHIELDS:
         depth += float(CORE_SHIELD_LIFT.get(arms, 0.0))
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)

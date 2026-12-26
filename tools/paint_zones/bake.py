@@ -194,9 +194,9 @@ MATERIALS = {
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
-    "NEON": dict(Rubine=A, Currant=A, NeonRose=A, Pink=A, Merlot=AS, Blackberry=AS, Carbon=F, SteelCold=FS, Grip=FS,
-                 steel=FS, Cyan=K, Lagoon=K, Blue=K, BlueOil=K, Glint=K, Amber=X, Lemon=X, Brass=X, BlackGlass=X,
-                 Glass=X, Reflection=X, frame=J, Midnight=J),
+    # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。
+    "NEON": dict(Rose=A, RoseLit=A, Cyan=AS, CyanLit=AS, Frame=F, Steel=FS, BoneRose=FS, BoneCyan=FS, Lemon=K,
+                 Iron=FS, Amber=X, Visor=X, Ink=J),
     "C": dict(plate=A, secondary=AS, inner_shingle=AS, rear_lap=AS, core=F, oblique_dark=F, underlap=FS, steel=FS,
               R02_steel=FS, oblique_trim=K, emitter=X, joint=J, R02_frame=J),
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色

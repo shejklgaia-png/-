@@ -25,7 +25,7 @@ const MATERIALS := {
     "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
-    "NEON": {"Amber": 6, "BlackGlass": 6, "Blackberry": 2, "Blue": 5, "BlueOil": 5, "Brass": 6, "Carbon": 3, "Currant": 1, "Cyan": 5, "Glass": 6, "Glint": 5, "Grip": 4, "Lagoon": 5, "Lemon": 6, "Merlot": 2, "Midnight": 7, "NeonRose": 1, "Pink": 1, "Reflection": 6, "Rubine": 1, "SteelCold": 4, "frame": 7, "steel": 4},
+    "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
     "WHT": {"Amber_Core": 5},
 }
@@ -89,10 +89,10 @@ const NATIVE := {
         "torso": {1: "e3ddd1", 2: "c7c0b4", 3: "3c414b", 4: "525b64", 5: "a16937"},
     },
     "NEON": {
-        "arms": {1: "ff0b70", 2: "3e1034", 3: "2b2839", 4: "737f92", 5: "007dad", 6: "a64e04", 7: "161323"},
-        "head": {1: "dd0063", 2: "3e1034", 3: "2b2839", 4: "494452", 5: "13d9f2", 6: "0b0916", 7: "161323"},
-        "legs": {1: "dd0063", 2: "741148", 3: "2b2839", 4: "737f92", 5: "00afd9", 6: "ed8802", 7: "161323"},
-        "torso": {1: "dd0063", 2: "3e1034", 3: "2b2839", 4: "a2a8af", 6: "ed8802", 7: "2b2839"},
+        "arms": {1: "ff3092", 2: "08cdee", 3: "3e363a", 4: "769896", 5: "ffde0a", 6: "ff9628", 7: "3e363a"},
+        "head": {1: "ff1884", 2: "3cdefa", 3: "3e363a", 4: "ff8c96", 5: "ffde0a", 6: "0a0a10"},
+        "legs": {1: "ff1884", 2: "08cdee", 3: "3e363a", 4: "ff8c96", 5: "ffde0a", 6: "ff9628", 7: "201a24"},
+        "torso": {1: "ff1884", 3: "3e363a", 4: "686062", 5: "ffde0a", 6: "ff9628", 7: "3e363a"},
     },
     "S13": {
         "arms": {1: "e2e2e2", 2: "e3e3e3", 3: "515256", 4: "313235", 6: "ff7326", 7: "1e1e22"},

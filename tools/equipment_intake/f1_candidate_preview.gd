@@ -15,7 +15,7 @@ var normal_f1_applied := false
 const STOCK_F1_SEAT := {
     "ARIA": Vector3(0.234, 0.164, 0.038),
     "D02": Vector3(0.149, 0.206, 0.019),
-    "NEON": Vector3(0.128, 0.215, 0.0),
+    "NEON": Vector3(0.100, 0.200, 0.0),
     "VSP": Vector3(0.195, 0.201, 0.024),
     "WHT": Vector3(0.149, 0.206, 0.019),
 }

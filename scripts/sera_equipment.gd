@@ -653,8 +653,8 @@ func _fit_s04(torso: String, arms: String) -> void:
 # ブリキ機の肩軸は共通位置より低く前寄り。混成では肩ごと動かし、腕の長さは変えない。
 const TIN_SEAT := Vector3(-0.00728214, -0.05324813, -0.04673141)
 const TIN_ARMS_ON := {
+    "NEON": Vector3(-0.098, 0.004, -0.046),
     "WHT": Vector3(-0.012, 0, 0), "D02": Vector3(-0.012, 0, 0), "FIN": Vector3(-0.004, 0, 0),
-    "NEON": Vector3(-0.066, 0.004, -0.046),
 }
 const ARMS_ON_TIN := {
     "S04": Vector3(-0.020, 0, 0),
@@ -706,7 +706,7 @@ func _fit_pak(torso: String, arms: String) -> void:
 
 # 黒鋼機の肩軸は共通位置より内側・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const KRG_SEAT := Vector3(0.0, 0.07462687, -0.075978)
-const KRG_ARMS_ON := {"NEON": Vector3(-0.045, 0, 0)}
+const KRG_ARMS_ON := {"NEON": Vector3(-0.066, 0, 0)}
 const ARMS_ON_KRG := {
     "S04": Vector3(-0.036, 0, 0), "NEON": Vector3(-0.053, 0, 0),
     "VSP": Vector3(-0.008, 0, 0),
@@ -734,7 +734,7 @@ func _fit_krg(torso: String, arms: String) -> void:
 
 # アストラ機の肩軸は共通位置より内側・下・前。混成では肩ごと動かし、腕の長さは変えない。
 const AST_SEAT := Vector3(-0.036, -0.098373, -0.072978)
-const AST_ARMS_ON := {"NEON": Vector3(-0.018, 0, 0), "S13": Vector3(-0.004, 0, 0)}
+const AST_ARMS_ON := {"NEON": Vector3(-0.072, 0, 0), "S13": Vector3(-0.004, 0, 0)}
 const ARMS_ON_AST := {
     "WHT": Vector3(-0.034, 0, 0), "D02": Vector3(-0.034, 0, 0), "ARIA": Vector3(-0.046, 0, 0),
     "VSP": Vector3(-0.046, 0, 0), "R07": Vector3(-0.062, 0, 0), "S04": Vector3(-0.096, 0, 0),
@@ -768,7 +768,7 @@ func _fit_ast(torso: String, arms: String) -> void:
 
 # 白刃機の肩軸は共通位置より内側・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const IVR_SEAT := Vector3(-0.009340, 0.049630, -0.035978)
-const IVR_ARMS_ON := {}
+const IVR_ARMS_ON := {"NEON": Vector3(-0.022, 0, 0)}
 const ARMS_ON_IVR := {"NEON": Vector3(-0.037, 0, 0)}
 const IVR_BACK_DELTAS := {
     "WHT": Vector3(0, 0, -0.059), "D02": Vector3(0, 0, -0.059), "ARIA": Vector3(0, 0, -0.068),
@@ -803,7 +803,7 @@ func present_s13_pack() -> void:
 # セラ13 重装型の肩軸は共通位置より外・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const S13_SEAT := Vector3(0.186706, 0.114372, 0.08581)
 # 胴Cは肩を内側・下・後ろへ寄せるので、その分を戻す。
-const S13_ARMS_ON := {"C": Vector3(0.216, 0.110, 0.086)}
+const S13_ARMS_ON := {"NEON": Vector3(-0.043, 0, 0), "C": Vector3(0.216, 0.110, 0.086)}
 const ARMS_ON_S13 := {
     "WHT": Vector3(-0.040, 0, 0),
     "D02": Vector3(-0.040, 0, 0),
@@ -835,7 +835,7 @@ const S13_LID_ON := {
     "ARIA": Vector3(0, -0.157, 0.037),
     "VSP": Vector3(0, -0.168, 0.037),
     "S04": Vector3(0, -0.104, 0.037),
-    "NEON": Vector3(0, -0.063, -0.006),
+    "NEON": Vector3(0, -0.075, -0.006),
     "S01": Vector3(0, -0.181, 0.037),
     "FIN": Vector3(0, -0.154, 0.037),
     "TIN": Vector3(0, -0.108, 0.037),
@@ -908,7 +908,7 @@ func _fit_r07(torso: String, arms: String) -> void:
         attachment_runtime.translate_local(neck, R07_HEAD_ON if head == ModularArmor.R07 else R07_NECK_FOR.get(head, R07_NECK_FOR[""]))
 
 
-const R07_ARMS_ON := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "NEON": Vector3(-0.097, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0), "S13": Vector3(-0.068, 0.0, 0.0), "KRG": Vector3(-0.025, 0.0, 0.0)}
+const R07_ARMS_ON := {"NEON": Vector3(-0.144, 0, 0), "": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0), "S13": Vector3(-0.068, 0.0, 0.0), "KRG": Vector3(-0.025, 0.0, 0.0)}
 const R07_TORSO_WITH := {"": Vector3(0.0, 0.0, 0.0)}
 const R07_BACK := {"": Vector3(0.0, 0.15, 0.36), "WHT": Vector3(0.0, 0.15, 0.312), "D02": Vector3(0.0, 0.15, 0.312), "ARIA": Vector3(0.0, 0.15, 0.299), "VSP": Vector3(0.0, 0.15, 0.336), "S13": Vector3(0.0, 0.15, 0.228), "S01": Vector3(0.0, 0.15, 0.297), "PAK": Vector3(0.0, 0.15, 0.347), "FIN": Vector3(0.0, 0.15, 0.355)}
 const R07_PODS_ON := {"": Vector3(0.0, 0.0, 0.0)}

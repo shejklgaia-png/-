@@ -166,7 +166,7 @@ func _run() -> void:
             return
     var count: int = 0
     var targets: Array = Catalog.ORDER
-    if "--neon-r13-only" in OS.get_cmdline_user_args():
+    if "--neon-only" in OS.get_cmdline_user_args():
         targets = ["H12", "T10", "A10", "L11"]
     for blueprint in targets:
         var id: String = str(blueprint)
@@ -225,13 +225,18 @@ func _run() -> void:
             part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             part.visible = true
             center_shift.add_child(part)
-            if source.has_meta(NeonArmor.OPTICAL):
-                part.set_meta(NeonArmor.OPTICAL, source.get_meta(NeonArmor.OPTICAL))
+            if source.has_meta(NeonArmor.OPTICAL) or source.has_meta(NeonArmor.BONE_TAG):
+                # The see-through shell and the inner skeleton keep their own layers.
+                for tag: StringName in [NeonArmor.OPTICAL, NeonArmor.BONE_TAG, NeonArmor.DENSITY, NeonArmor.ACROSS]:
+                    if source.has_meta(tag):
+                        part.set_meta(tag, source.get_meta(tag))
                 NeonArmor.refresh_coat(part)
             # Physical corner ribbons come from the *same* authored mesh.
             # The shader filters to sharp, camera-visible convex front/front
             # edges; ordinary seams and silhouettes remain mesh-ID based.
-            var convex_mesh: ArrayMesh = ConvexGeometry._build_overlay(source.mesh)
+            # NEON's inner skeleton is thinner than the ink: no ribbons on it.
+            var convex_mesh: ArrayMesh = null if source.has_meta(NeonArmor.BONE_TAG) else (
+                ConvexGeometry._build_overlay(source.mesh))
             if convex_mesh != null:
                 var convex := MeshInstance3D.new()
                 convex.name = "NativeConvexInk_%02d" % mesh_count
