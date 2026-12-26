@@ -59,7 +59,7 @@ static func right(s:float)->Transform3D:
             [8.20,_own(Vector3(.462,.565,.262),Vector3(-.22,.02,.97),Vector3(-.12,1.,0.))],[8.87,_own(Vector3(.460,.570,.264),Vector3(-.22,.04,.97),Vector3(-.12,1.,0.))]]
     return C.track(_right,s)
 
-const GAP:=[[0.,.104],[.90,.092],[GRAB,.066],[GRAB+.09,.046,"hit"],[DROP,.046],[DROP+.07,.122],[2.74,.120],[2.82,.074],[2.90,.112],[3.50,.060],[4.44,.040],[4.80,.074],[5.62,.040],[TAP_A,.036],[TAP_B+.2,.040],[7.10,.082],[8.87,.074]]
+const GAP:=[[0.,.104],[.90,.092],[GRAB,.066],[GRAB+.09,.046,"hit"],[DROP,.046],[DROP+.09,.122],[3.10,.110],[3.70,.050],[TAP_B+.2,.046],[7.10,.082],[8.87,.074]]
 
 ## The two offcuts: in the tray, in the claw, then on the bed of the pocket.
 const BED:=[Transform3D(Basis(Vector3(-.177327,0.,.984152),Vector3(.984152,0.,.177327),Vector3.UP),Vector3(-1.050554,.3746,-11.81897)),
@@ -128,14 +128,14 @@ static func _crate(cast,s:float)->void:
 const HER_YAW:=90.
 const LEFT_BOOT:=Vector3(.749,0.,-10.607)
 const RIGHT_BOOT:=Vector3(.720,0.,-11.065)
-const HIPS:=[[0.,Vector3(.664,.915,-10.856)],[3.78,Vector3(.664,.915,-10.856)],[4.50,Vector3(.652,.908,-10.850)],[NUDGE,Vector3(.648,.906,-10.850)],[NUDGE+.26,Vector3(.650,.896,-10.846)],[NUDGE+.66,Vector3(.640,.890,-10.868)],
-    [NUDGE+1.14,Vector3(.660,.892,-10.870)],[NUDGE+1.28,Vector3(.660,.892,-10.870)],[NUDGE+1.96,Vector3(.640,.902,-10.862)],[NUDGE+2.70,Vector3(.652,.910,-10.846)],[8.87,Vector3(.650,.909,-10.842)]]
+const HIPS:=[[0.00,Vector3(0.664,0.915,-10.86)],[3.78,Vector3(0.664,0.915,-10.86)],[NUDGE,Vector3(0.65,0.906,-10.85)],[NUDGE+.66,Vector3(0.64,0.892,-10.87)],[NUDGE+1.28,Vector3(0.656,0.892,-10.87)],
+    [NUDGE+2.10,Vector3(0.646,0.906,-10.85)]]
 const WAIST:=[[0.,Vector3(3.,0.,0.)],[NUDGE,Vector3(4.,0.,0.)],[NUDGE+.66,Vector3(11.,3.,1.)],[NUDGE+1.28,Vector3(11.,3.,1.)],[NUDGE+2.10,Vector3(4.,0.,0.)],[8.87,Vector3(4.,0.,0.)]]
-const TORSO:=[[0.,Vector3(9.,0.,0.)],[4.50,Vector3(12.,-2.,1.)],[NUDGE,Vector3(12.,-2.,1.)],[NUDGE+.24,Vector3(13.,-4.,1.)],[NUDGE+.68,Vector3(18.,7.,2.)],[NUDGE+1.28,Vector3(18.,7.,2.)],[NUDGE+2.10,Vector3(9.,0.,0.)],[8.87,Vector3(10.,-1.,0.)]]
-const CHEST:=[[0.,Vector3(18.,-4.,1.)],[4.50,Vector3(25.,-7.,4.)],[NUDGE,Vector3(25.,-7.,4.)],[NUDGE+.24,Vector3(26.,-9.,4.)],[NUDGE+.70,Vector3(24.,15.,3.)],[NUDGE+1.16,Vector3(22.,14.,3.)],[NUDGE+1.28,Vector3(22.,14.,3.)],[NUDGE+2.10,Vector3(16.,-2.,0.)],[NUDGE+2.9,Vector3(17.,-4.,1.)],[8.87,Vector3(18.,-5.,2.)]]
+const TORSO:=[[0.00,Vector3(9.,0.,0.)],[4.50,Vector3(12.,-2.,1.)],[NUDGE,Vector3(12.,-2.,1.)],[NUDGE+.68,Vector3(18.,7.,2.)],[NUDGE+1.28,Vector3(18.,7.,2.)],[NUDGE+2.10,Vector3(9.,0.,0.)]]
+const CHEST:=[[0.00,Vector3(18.,-4.,1.)],[4.50,Vector3(24.,-7.,2.)],[NUDGE,Vector3(24.,-7.,2.)],[NUDGE+.70,Vector3(23.,15.,2.)],[NUDGE+1.28,Vector3(23.,15.,2.)],[NUDGE+2.10,Vector3(16.,-3.,0.)]]
 const BACK_WOUND:=Vector3(-.05,.60,-11.28)
-const LOOK:=[[0.,BACK_WOUND],[NUDGE+.26,BACK_WOUND],[NUDGE+.52,Vector3(-.28,1.24,-11.30)],[NUDGE+1.30,Vector3(-.28,1.24,-11.30)],[NUDGE+1.74,Vector3(-.40,1.00,-11.40)],[NUDGE+2.30,Vector3(-.24,.92,-11.30)],[NUDGE+2.90,Vector3(-.12,.90,-11.12)]]
-const TILT:=[[3.78,Vector3(0.,0.,0.)],[4.60,Vector3(0.,0.,6.)],[NUDGE+.30,Vector3(0.,0.,5.)],[NUDGE+.60,Vector3(0.,0.,-2.)],[NUDGE+2.0,Vector3(0.,0.,0.)],[NUDGE+2.74,Vector3(-3.,0.,5.)],[NUDGE+2.90,Vector3(-4.,0.,5.)],[NUDGE+3.10,Vector3(7.,0.,5.)],[NUDGE+3.34,Vector3(-2.,0.,5.)]]
+const LOOK:=[[0.,BACK_WOUND],[NUDGE+.26,BACK_WOUND],[NUDGE+.52,Vector3(-.28,1.24,-11.30)],[NUDGE+1.60,Vector3(-.28,1.24,-11.30)],[NUDGE+2.60,Vector3(-.12,.90,-11.12)]]
+const TILT:=[[0.,Vector3.ZERO]]
 # Where the fingertip is, measured from the back edge of the ear at rest.
 const TOUCH:=[[NUDGE+.10,Vector3(.60,-.44,.10)],[NUDGE+.34,Vector3(.30,-.12,.05)],[NUDGE+.52,Vector3(.115,.030,.01)],[NUDGE+.62,Vector3(.060,.018,0.)],[TAP_A,Vector3(.012,.004,0.),"hit"],[TAP_A+.04,Vector3(-.004,0.,0.)],[TAP_A+.11,Vector3(.046,.016,0.)],[TAP_A+.26,Vector3(.058,.020,0.)],
     [TAP_B,Vector3(.012,.004,0.),"hit"],[TAP_B+.04,Vector3(-.006,0.,0.)],[TAP_B+.11,Vector3(.052,.020,0.)],[TAP_B+.17,Vector3(.080,.034,-.010)],[TAP_B+.30,Vector3(.150,.070,-.040)],[TAP_B+.56,Vector3(.310,-.020,-.130)],[TAP_B+1.00,Vector3(.52,-.40,-.10)]]
@@ -149,11 +149,10 @@ static func _ear(cast)->Vector3:
     return rig.global_transform*rig.get_bone_global_pose(rig.find_bone("AntennaHingeL"))*(Vector3(0.,.225,-.172)/C.SIZE)
 
 static func _sera(cast,s:float,ear:Vector3)->void:
-    var breath:=.8*sin(TAU*s/3.1)
-    Stage.trunk(cast,Keys.at(HIPS,s),HER_YAW,Keys.at(WAIST,s),Keys.at(TORSO,s),(Keys.at(CHEST,s) as Vector3)+Vector3(breath,0.,0.))
+    Stage.trunk(cast,Keys.at(HIPS,s),HER_YAW,Keys.at(WAIST,s),Keys.at(TORSO,s),Keys.at(CHEST,s))
     Stage.head(cast,HER_YAW,Stage.toward(cast,HER_YAW,Keys.at(LOOK,s))+(Keys.at(TILT,s) as Vector3))
     Stage.legs(cast,Stage.planted(LEFT_BOOT,HER_YAW+3.),Stage.planted(RIGHT_BOOT,HER_YAW-9.))
-    Stage.loose(cast,8.+breath,31.,26.)
+    Stage.loose(cast,8.,31.,26.)
     var rest:=Stage.arm(cast)
     var w:=S.edge(s,NUDGE+.06,NUDGE+.44)*(1.-S.edge(s,TAP_B+.40,TAP_B+1.16))
     if w<=0.:return

@@ -51,6 +51,15 @@ class Stand:
     func wrist(point:Vector3,ahead:Vector3,over:Vector3)->Transform3D:
         return claw(point,ahead,over,0.)
 
+## A channel read with its quick to-and-fro taken out: whatever turns round in
+## less than half a second is mostly gone, a single move keeps its place.
+static func calm(rows:Array,s:float,reach_by:=.10)->Vector3:
+    if rows.size()<2:return Keys.at(rows,s)
+    return (Keys.at(rows,s-reach_by) as Vector3)*.25+(Keys.at(rows,s) as Vector3)*.5+(Keys.at(rows,s+reach_by) as Vector3)*.25
+
+static func _ears_at(sheet:Dictionary,s:float)->Vector3:
+    return calm(sheet.ears,s,.16)*.62 if sheet.has("ears") else Vector3.ZERO
+
 ## Everything but the claws, from one sheet of keyed rows:
 ##   root [s, world x 0 z]   turn [s, degrees]
 ##   lean [s, hull lean]     body [s, Vector3(sink, push, 0)]
@@ -60,11 +69,11 @@ class Stand:
 static func play(cast,sheet:Dictionary,s:float)->void:
     cast.partner.set_meta(&"staged_take",true)
     place(cast,Keys.at(sheet.root,s),Keys.at(sheet.turn,s),rolled(sheet.root,s)+float(sheet.get("links",0.)))
-    var body:Vector3=Keys.at(sheet.body,s) if sheet.has("body") else Vector3.ZERO
-    hull(cast,Keys.at(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
-    var face:Vector3=Keys.at(sheet.face,s) if sheet.has("face") else Vector3.ZERO
+    var body:Vector3=calm(sheet.body,s) if sheet.has("body") else Vector3.ZERO
+    hull(cast,calm(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
+    var face:Vector3=calm(sheet.face,s) if sheet.has("face") else Vector3.ZERO
     head(cast,toward(cast,Keys.at(sheet.look,s))+face)
-    var ear:Vector3=Keys.at(sheet.ears,s) if sheet.has("ears") else Vector3.ZERO
+    var ear:=_ears_at(sheet,s)
     # The tips trail the head by a couple of frames.
     var drag:=(_aim(sheet,s)-_aim(sheet,s-.10))*.35
     ears(cast,ear.x-drag.x,ear.y-drag.x)
@@ -74,12 +83,12 @@ static func play(cast,sheet:Dictionary,s:float)->void:
 ##   see [s, lean of the head]   seek [s, 0..1]   look [s, world point]
 static func act(cast,sheet:Dictionary,s:float)->void:
     cast.partner.set_meta(&"staged_take",true)
-    var body:Vector3=Keys.at(sheet.body,s) if sheet.has("body") else Vector3.ZERO
-    hull(cast,Keys.at(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
-    var see:Vector3=Keys.at(sheet.see,s)
+    var body:Vector3=calm(sheet.body,s) if sheet.has("body") else Vector3.ZERO
+    hull(cast,calm(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
+    var see:=calm(sheet.see,s,.08)
     var w:float=Keys.at(sheet.seek,s) if sheet.has("seek") else 0.
     head(cast,see.lerp(toward(cast,Keys.at(sheet.look,s)),w) if w>0. else see)
-    var ear:Vector3=Keys.at(sheet.ears,s) if sheet.has("ears") else Vector3.ZERO
+    var ear:=_ears_at(sheet,s)
     var drag:float=(Keys.at(sheet.see,s)-Keys.at(sheet.see,s-.10)).x*.35
     ears(cast,ear.x-drag,ear.y-drag)
 

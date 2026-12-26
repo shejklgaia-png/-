@@ -332,11 +332,11 @@ func advance(old: float,t: float) -> void:
             p.stop()
             _arc_stops.erase(p)
     for cue in screen_cues:
-        if old < cue[0] and cue[0] <= t:
+        if old < cue[0] and cue[0] <= t and not Beats.trimmed(cue[0]):
             if cue[1] in ["arc","weld-pass"] and t>=_weld_gate(float(cue[0])):continue
             _one_shot(cue)
     for cue in footfalls:
-        if old < cue[0] and cue[0] <= t: _one_shot(cue)
+        if old < cue[0] and cue[0] <= t and not Beats.trimmed(cue[0]): _one_shot(cue)
 
 func stop_all() -> void:
     _resume_point=-1.

@@ -96,9 +96,4 @@ static func pose(cast,t:float)->void:
     var sway:=.006*sin(TAU*s/2.4)
     C.reach(cast,"R",Transform3D(C.claw(C.way(cast,Vector3(.16,-.10,.98)),C.way(cast,Vector3(-.15,.98,0.))),C.spot(cast,Vector3(-.455,.510+sway,.270))))
     C.pinch(cast,"R",.085)
-    # Each strike of the arc goes through her leg.
-    var jolt:=0.
-    for strike in [29.77,29.94,30.10]:
-        var since:=s-clock(strike)-.05
-        if since>0.:jolt=maxf(jolt,minf(1.,since/.05)*exp(-since/.22))
-    Patient.patient(cast,s,8.,jolt)
+    Patient.patient(cast,8.)

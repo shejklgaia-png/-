@@ -69,36 +69,34 @@ const CLEAR:=Vector3(SPOT.x+AHEAD.x*.20,0.,SPOT.z+AHEAD.z*.20)
 const ROOT:=[[0.,Vector3(-.225,0.,-10.915)],[.34,Vector3(-.263,0.,-10.985)],[.56,CLEAR],[PACK+.12,CLEAR],[PACK+.50,Vector3(SPOT.x+AHEAD.x*.108,0.,SPOT.z+AHEAD.z*.108),-1.],[PACK+.88,SPOT,-1.],
     [PACK+1.36,SPOT],[PACK+1.56,Vector3(SPOT.x-AHEAD.x*.010,0.,SPOT.z-AHEAD.z*.010),-1.],[PACK+1.90,SPOT],[GO+1.02,SPOT],[GO+1.50,Vector3(SPOT.x,0.,SPOT.z-.20)],[GO+2.10,Vector3(SPOT.x,0.,SPOT.z-.70)],[GO+4.70,Vector3(SPOT.x-.03,0.,SPOT.z-3.02)]]
 const TURN:=[[0.,20.],[.62,65.6],[.80,YAW],[GO+.46,YAW],[GO+.62,58.],[GO+1.16,4.],[GO+1.34,-1.4],[GO+1.60,0.],[GO+4.70,.6]]
-const SEES:=[[0.,66.],[.30,62.],[.66,42.],[PACK-.30,41.],[PACK-.02,66.],[PACK+.12,70.],[PACK+.82,71.],[PACK+1.06,40.],[PACK+1.28,5.],[PACK+2.30,2.],[PACK+2.44,-4.],[PACK+2.58,2.],[PACK+2.84,60.],[PACK+3.10,64.],[PACK+3.42,38.],
-    [GO+.36,35.],[GO+.70,14.],[GO+1.10,-8.],[GO+1.50,0.],[GO+2.30,0.],[GO+2.66,46.],[GO+3.30,48.],[GO+3.66,2.],[GO+4.70,0.]]
-const EYE:=[[0.,1.20],[.40,1.42],[.90,1.48],[PACK-.30,1.46],[PACK,.96],[PACK+.84,.92],[PACK+1.10,.70],[PACK+1.34,.62],[PACK+1.86,.78],[PACK+2.24,.88],[PACK+2.38,.74],[PACK+2.58,.92],[PACK+2.86,1.04],[PACK+3.12,1.02],[PACK+3.44,1.46],
-    [GO+.36,1.46],[GO+.80,1.02],[GO+1.50,.94],[GO+2.30,.94],[GO+2.70,1.40],[GO+3.30,1.40],[GO+3.70,.94]]
+const SEES:=[[0.00,66.],[0.30,62.],[0.72,41.],[PACK-.30,41.],[PACK+.08,70.],[PACK+.80,71.],[PACK+1.28,4.],[PACK+2.60,2.],[PACK+3.16,38.],[GO+.36,35.],[GO+1.10,-4.],[GO+1.50,0.],[GO+2.30,0.],[GO+2.80,47.],
+    [GO+3.30,47.],[GO+3.80,0.]]
+const EYE:=[[0.00,1.2],[0.40,1.42],[0.90,1.47],[PACK-.30,1.46],[PACK+.04,0.95],[PACK+.84,0.92],[PACK+1.30,0.66],[PACK+2.10,0.84],[PACK+2.60,0.9],[PACK+3.16,1.46],[GO+.36,1.46],[GO+.90,0.98],
+    [GO+2.30,0.94],[GO+2.80,1.4],[GO+3.30,1.4],[GO+3.80,0.94]]
 
 static func sheet(s:float)->Dictionary:
     var see:Vector3=Keys.at(ROOT,s)+C.facing(float(Keys.at(TURN,s))+float(Keys.at(SEES,s)))*Vector3(0.,0.,-1.1)
     see.y=Keys.at(EYE,s)
     # A loaded chassis works on its springs over the broken yard.
     var road:=smoothstep(GO+1.1,GO+1.7,s)
-    var rock:=Vector3(.9*sin(TAU*s/.62)+.5*sin(TAU*s/.37+1.),0.,1.1*sin(TAU*s/.93+.6))*road
+    var rock:=Vector3(.5*sin(TAU*s/1.10),0.,.6*sin(TAU*s/1.57+.6))*road
     return {
         "root":ROOT,"turn":TURN,"look":[[0.,see]],
         "links":Tread.REAR_PHASE*C.LOOP+deg_to_rad(YAW)*C.GAUGE-C.rolled(ROOT,PACK+1.2),
         "lean":[[s,_lean(s)+rock]],
-        "body":[[0.,Vector3(0.,0.,0.)],[.62,Vector3(.004,.004,0.)],[.80,Vector3(.010,0.,0.)],[1.0,Vector3(-.004,0.,0.)],[PACK,Vector3(-.004,0.,0.)],[PACK+.86,Vector3(.004,-.004,0.)],[PACK+.98,Vector3(.010,-.014,0.)],
-            [PACK+1.28,Vector3(.017,-.024,0.)],[PACK+1.40,Vector3(.017,-.020,0.)],[PACK+1.66,Vector3(.008,-.006,0.)],[PACK+2.04,Vector3(-.010,.004,0.)],[PACK+2.24,Vector3(-.004,.004,0.)],[HUNG,Vector3(0.,.004,0.)],[PACK+2.40,Vector3(.018,-.012,0.)],
-            [PACK+2.56,Vector3(.004,0.,0.)],[PACK+2.70,Vector3(.012,0.,0.)],[PACK+3.02,Vector3(-.004,0.,0.)],[PACK+3.12,Vector3(.012,0.,0.)],[PACK+3.26,Vector3(.002,0.,0.)],[GO+.4,Vector3(.004,0.,0.)],[GO+1.5,Vector3(.008,0.,0.)],[GO+4.7,Vector3(.008,0.,0.)]],
+        "body":[[0.00,Vector3(0.,0.,0.)],[PACK,Vector3(0.,0.,0.)],[PACK+.86,Vector3(0.006,-0.006,0.)],[PACK+1.30,Vector3(0.015,-0.022,0.)],[PACK+1.66,Vector3(0.006,-0.006,0.)],
+    [PACK+2.04,Vector3(-0.004,0.004,0.)],[HUNG,Vector3(0.,0.004,0.)],[PACK+2.50,Vector3(0.01,-0.004,0.)],[PACK+2.90,Vector3(0.004,0.,0.)],[GO+1.5,Vector3(0.006,0.,0.)]],
         "face":[[0.,Vector3(0.,0.,0.)],[.70,Vector3(0.,0.,0.)],[.98,Vector3(0.,0.,-8.)],[PACK-.32,Vector3(0.,0.,-7.)],[PACK,Vector3(0.,0.,3.)],[PACK+.80,Vector3(0.,0.,4.)],[PACK+1.1,Vector3(0.,0.,0.)],[PACK+2.8,Vector3(0.,0.,3.)],[PACK+3.2,Vector3(0.,0.,0.)],[PACK+3.5,Vector3(0.,0.,-6.)],
             [GO+.4,Vector3(0.,0.,-6.)],[GO+.8,Vector3(0.,0.,0.)],[GO+2.3,Vector3(0.,0.,0.)],[GO+2.8,Vector3(0.,0.,-7.)],[GO+3.3,Vector3(0.,0.,-7.)],[GO+3.7,Vector3(0.,0.,0.)]],
-        "ears":[[0.,Vector3(6.,6.,0.)],[.56,Vector3(9.,9.,0.)],[.86,Vector3(-9.,-8.,0.)],[1.2,Vector3(-3.,-3.,0.)],[PACK,Vector3(2.,8.,0.)],[PACK+.3,Vector3(12.,18.,0.)],[PACK+.9,Vector3(8.,14.,0.)],[PACK+1.28,Vector3(12.,12.,0.)],[PACK+1.46,Vector3(30.,29.,0.)],
-            [PACK+2.0,Vector3(27.,28.,0.)],[PACK+2.26,Vector3(16.,16.,0.)],[PACK+2.38,Vector3(34.,33.,0.)],[PACK+2.62,Vector3(4.,4.,0.)],[PACK+3.0,Vector3(6.,12.,0.)],[PACK+3.46,Vector3(-9.,-8.,0.)],[GO+.4,Vector3(-3.,-3.,0.)],[GO+1.2,Vector3(12.,9.,0.)],
-            [GO+2.2,Vector3(7.,7.,0.)],[GO+2.7,Vector3(-6.,-4.,0.)],[GO+3.4,Vector3(-3.,-3.,0.)],[GO+3.9,Vector3(8.,8.,0.)],[GO+4.7,Vector3(7.,7.,0.)]],
+        "ears":[[0.00,Vector3(6.,6.,0.)],[0.40,Vector3(8.,8.,0.)],[0.95,Vector3(-6.,-5.,0.)],[PACK-.2,Vector3(-4.,-3.,0.)],[PACK+.3,Vector3(12.,16.,0.)],[PACK+.9,Vector3(12.,14.,0.)],
+    [PACK+1.50,Vector3(26.,26.,0.)],[PACK+2.30,Vector3(24.,24.,0.)],[PACK+3.0,Vector3(-2.,0.,0.)],[GO+.4,Vector3(-3.,-3.,0.)],[GO+1.2,Vector3(9.,8.,0.)],[GO+2.2,Vector3(7.,7.,0.)],
+    [GO+2.8,Vector3(-4.,-3.,0.)],[GO+3.4,Vector3(-3.,-3.,0.)],[GO+4.0,Vector3(7.,7.,0.)]],
     }
 
 static func _lean(s:float)->Vector3:
-    return Keys.at([[0.,Vector3(1.4,5.,2.)],[.40,Vector3(2.4,4.,2.4)],[.64,Vector3(3.6,1.,1.)],[.82,Vector3(-2.2,0.,-1.4)],[1.02,Vector3(-.4,0.,0.)],[PACK-.32,Vector3(-1.4,1.,0.)],[PACK-.02,Vector3(.4,8.,-1.)],
-        [PACK+.16,Vector3(2.6,9.,-1.)],[PACK+.40,Vector3(2.2,9.,-1.)],[PACK+.78,Vector3(.4,8.,-1.)],[PACK+.94,Vector3(-4.6,4.,0.)],[PACK+1.12,Vector3(-3.6,0.,0.)],[PACK+1.33,Vector3(-7.2,0.,0.)],[PACK+1.52,Vector3(2.0,0.,0.)],[PACK+1.84,Vector3(7.4,0.,0.)],
-        [PACK+2.06,Vector3(6.6,0.,0.)],[HUNG,Vector3(4.4,0.,0.)],[PACK+2.41,Vector3(-3.4,0.,0.)],[PACK+2.60,Vector3(2.6,2.,0.)],[PACK+2.78,Vector3(-.4,6.,0.)],[PACK+2.98,Vector3(.8,7.,-3.8)],[PACK+3.10,Vector3(1.2,6.,3.2)],[PACK+3.24,Vector3(.4,4.,-1.4)],[PACK+3.42,Vector3(-1.2,2.,0.)],
-        [GO+.40,Vector3(-1.,2.,0.)],[GO+.62,Vector3(1.6,-5.,-1.6)],[GO+1.10,Vector3(1.4,-4.,-2.2)],[GO+1.36,Vector3(-3.4,1.,1.4)],[GO+1.62,Vector3(-2.2,0.,0.)],[GO+2.1,Vector3(1.2,0.,0.)],[GO+4.7,Vector3(.8,0.,0.)]],s)
+    return Keys.at([[0.00,Vector3(1.4,5.,2.)],[0.60,Vector3(2.,1.4,0.6)],[1.00,Vector3(0.,0.,0.)],[PACK-.30,Vector3(0.,0.6,0.)],[PACK+.12,Vector3(1.8,8.4,-1.)],[PACK+.78,Vector3(1.,8.,-1.)],
+    [PACK+1.05,Vector3(-3.4,1.6,0.)],[PACK+1.33,Vector3(-6.4,0.,0.)],[PACK+1.84,Vector3(6.2,0.,0.)],[PACK+2.06,Vector3(6.,0.,0.)],[HUNG,Vector3(4.4,0.,0.)],[PACK+2.50,Vector3(-1.4,0.,0.)],
+    [PACK+2.90,Vector3(0.,2.,0.)],[GO+.40,Vector3(0.,2.,0.)],[GO+.80,Vector3(1.,-4.,-1.)],[GO+1.36,Vector3(-1.,0.,0.4)],[GO+2.1,Vector3(0.8,0.,0.)]],s)
 
 ## A claw that swings down past the tread and back, like an arm finding the
 ## shafts of a barrow. swing: 0 points ahead, 90 at the ground, 180 behind.
@@ -172,18 +170,16 @@ static func steps()->Footwork:
 static func _see(cast,yaw:float,s:float)->Vector3:
     var face:=C.mount(cast.partner)*Vector3(0.,.93,-.10)
     var road:=Vector3(-1.45,1.05,-17.)
-    return Stage.gaze(cast,yaw,[[0.,Vector3(-.90,.62,-10.70)],[.40,face],[GO+.10,face],[GO+.52,Vector3(-1.10,1.12,-12.6)],[GO+.95,road],[GO+2.30,road],[GO+2.82,face],[GO+3.26,face],[GO+3.80,road]],s)
+    return Stage.gaze(cast,yaw,[[0.,Vector3(-.90,.62,-10.70)],[.40,face],[GO+.10,face],[GO+.52,Vector3(-1.10,1.12,-12.6)],[GO+.95,road]],s)
 
 static func _sera(cast,s:float)->void:
     var step:=steps()
     var yaw:=step.yaw_at(s)
     var go:=smoothstep(GO+.50,GO+1.30,s)
-    var breath:=.8*sin(TAU*s/3.4)
-    var lean:Vector3=Keys.at([[0.,Vector3(20.,-6.,3.)],[.52,Vector3(9.,1.,0.)],[.96,Vector3(12.,3.,0.)],[1.30,Vector3(10.,2.,-1.)],[GO,Vector3(11.,3.,0.)],[GO+.44,Vector3(5.,8.,-2.)],[GO+1.0,Vector3(3.,6.,0.)],[GO+1.6,Vector3(1.,0.,0.)]],s)
+    var lean:Vector3=Keys.at([[0.,Vector3(20.,-6.,3.)],[.56,Vector3(10.,2.,0.)],[GO,Vector3(10.,2.,0.)],[GO+.44,Vector3(5.,8.,-2.)],[GO+1.0,Vector3(3.,6.,0.)],[GO+1.6,Vector3(1.,0.,0.)]],s)
     var ride:=step.carriage(s)
-    Stage.trunk(cast,step.hips(s),yaw,lean*.36+ride[0]*go,lean*.75+ride[1]*go,lean+ride[2]*go+Vector3(breath,0.,0.))
-    var tilt:Vector3=Keys.at([[.86,Vector3.ZERO],[1.14,Vector3(3.,0.,-6.)],[1.50,Vector3(1.,0.,-5.)],[GO,Vector3(0.,0.,-4.)],[GO+.4,Vector3.ZERO],[GO+2.5,Vector3.ZERO],[GO+2.9,Vector3(0.,0.,4.)],[GO+3.3,Vector3(0.,0.,4.)],[GO+3.7,Vector3.ZERO]],s)
-    Stage.head(cast,yaw,_see(cast,yaw,s)+tilt)
+    Stage.trunk(cast,step.hips(s),yaw,lean*.36+ride[0]*go,lean*.75+ride[1]*go,lean+ride[2]*go)
+    Stage.head(cast,yaw,_see(cast,yaw,s))
     step.legs(cast,s)
     var hang:Vector3=Keys.at([[0.,Vector3(34.,22.,46.)],[.30,Vector3(20.,24.,34.)],[.66,Vector3(3.,22.,17.)],[.86,Vector3(6.,21.,20.)],[GO,Vector3(6.,21.,19.)]],s)
     var walk:=step.pump(s)+Vector3(0.,4.5,0.)

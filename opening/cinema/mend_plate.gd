@@ -205,8 +205,7 @@ static func pose(cast,t:float)->void:
         C.reach(cast,"L",_right_c(cast,s))
         C.pinch(cast,"L",Keys.at([[LET_GO,RIMS],[LET_GO+.16,RIMS+.026],[2.64,.150]],s))
         _idle(cast,s,1.)
-        # She feels the plate go home.
-        Patient.patient(cast,s,8.,.8*maxf(0.,minf(1.,(s-LOCK)/.05))*exp(-maxf(0.,s-LOCK)/.24))
+        Patient.patient(cast,8.)
 
 ## The other claw while it has nothing to do.
 static func _idle(cast,s:float,busy:float)->void:

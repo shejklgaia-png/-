@@ -1,6 +1,6 @@
 ## 05A-06A2. The two of them under the old roof. She has an elbow on her knee
-## and works the mended ankle; he leans over to see; she sits up, and they look
-## out at the same rain. Then the ground carries something heavy. He hears it
+## and tries the mended ankle, once; he leans over to see; she sits up and looks
+## out, and does not move again. He looks at her, then at the same rain. Then the ground carries something heavy. He hears it
 ## first and swings round, and she is up off the seat and turning after him.
 ## Times are seconds of the film. World coordinates, metres; they face +z.
 extends RefCounted
@@ -50,7 +50,7 @@ static func _on_heel(mark:Vector3,yaw:float,up:float)->Transform3D:
     var turned:=Stage.facing(yaw)*Basis(Vector3.RIGHT,deg_to_rad(up))
     return Transform3D(turned,Vector3(mark.x,S.FLOOR,mark.z)+turned*Vector3(0.,Stage.SOLE,-REAR))
 
-const FLEX:=[[90.6,24.],[91.62,24.],[91.90,43.],[92.14,13.],[92.38,40.],[92.70,20.],[99.70,22.],[99.88,7.],[99.95,0.,"hit"]]
+const FLEX:=[[90.6,24.],[91.55,24.],[91.92,40.],[92.40,22.],[99.70,22.],[99.88,7.],[99.95,0.,"hit"]]
 static func feet(s:float)->Array:
     var walk:=steps()
     var left:=walk.boot(s,"L")
@@ -59,11 +59,11 @@ static func feet(s:float)->Array:
         left=_on_heel(HEEL_AT.lerp(home,smoothstep(TUCK,99.93,s)),lerpf(HEEL_YAW,-144.,smoothstep(TUCK,99.93,s)),Keys.at(FLEX,s))
     return [left,walk.boot(s,"R"),""]
 
-const SEAT:=[[90.6,Vector3(-14.,0.,0.)],[92.9,Vector3(-14.,0.,0.)],[93.6,Vector3(-12.,0.,0.)],[THUD,Vector3(-12.,0.,0.)],[99.95,Vector3(-11.,0.,0.)],[100.14,Vector3(-9.,0.,0.)],
-    [100.32,Vector3(0.,0.,0.)],[100.55,Vector3(5.,0.,0.)],[101.0,Vector3(4.,0.,0.)],[101.7,Vector3(1.,0.,0.)],[102.1,Vector3(-1.,0.,0.)],[102.5,Vector3(4.,0.,0.)]]
-const CHEST:=[[90.6,Vector3(24.,0.,0.)],[91.15,Vector3(27.,1.,0.)],[91.60,Vector3(30.,8.,-1.)],[92.55,Vector3(30.,8.,-1.)],[92.90,Vector3(26.,13.,0.)],[93.30,Vector3(15.,15.,1.)],[93.66,Vector3(6.,10.,1.)],
-    [94.10,Vector3(3.,2.,0.)],[94.50,Vector3(4.6,0.,0.)],[THUD,Vector3(4.6,0.,0.)],[99.80,Vector3(9.,8.,0.)],[99.98,Vector3(34.,15.,0.)],[100.16,Vector3(43.,16.,0.)],[100.36,Vector3(34.,20.,-1.)],
-    [100.62,Vector3(17.,25.,0.)],[101.0,Vector3(7.,24.,0.)],[101.36,Vector3(1.,15.,0.)],[101.72,Vector3(-4.,4.,0.)],[102.05,Vector3(-5.,0.,0.)],[102.42,Vector3(8.,-3.,0.)],[102.7,Vector3(6.,-3.,0.)]]
+const SEAT:=[[90.60,Vector3(-14.,0.,0.)],[92.90,Vector3(-14.,0.,0.)],[93.60,Vector3(-12.,0.,0.)],[THUD,Vector3(-12.,0.,0.)],[99.95,Vector3(-11.,0.,0.)],[100.14,Vector3(-9.,0.,0.)],
+    [100.32,Vector3(0.,0.,0.)],[100.55,Vector3(5.,0.,0.)],[101.00,Vector3(4.,0.,0.)],[101.70,Vector3(2.,0.,0.)],[102.60,Vector3(3.,0.,0.)]]
+const CHEST:=[[90.60,Vector3(24.,0.,0.)],[91.15,Vector3(27.,1.,0.)],[91.60,Vector3(30.,8.,-1.)],[92.55,Vector3(30.,8.,-1.)],[93.70,Vector3(5.,0.,0.)],[THUD,Vector3(5.,0.,0.)],[99.80,Vector3(9.,8.,0.)],
+    [99.98,Vector3(34.,15.,0.)],[100.16,Vector3(43.,16.,0.)],[100.36,Vector3(34.,20.,-1.)],[100.62,Vector3(17.,25.,0.)],[101.00,Vector3(8.,22.,0.)],[101.72,Vector3(4.,3.,0.)],
+    [102.05,Vector3(4.,0.,0.)],[102.60,Vector3(6.,-3.,0.)]]
 const THIGH:=Vector3(-1.754,.882,-10.733)      # her elbow on it, the forearm across
 
 static func _her(cast,s:float)->void:
@@ -71,16 +71,15 @@ static func _her(cast,s:float)->void:
     var yaw:=walk.yaw_at(s)
     var up:=smoothstep(100.1,100.6,s)
     var sway:=walk.carriage(s,.5)
-    var breath:=sin(TAU*s/3.2)
-    var chest:Vector3=Keys.at(CHEST,s)+(sway[2] as Vector3)*up+Vector3((1.-up)*1.0*breath,0.,0.)
+    var chest:Vector3=Keys.at(CHEST,s)+(sway[2] as Vector3)*up
     Stage.sit(cast,walk.hips(s),yaw,Keys.at(SEAT,s)+(sway[0] as Vector3)*up,chest)
     var on:=feet(s)
     Stage.legs(cast,on[0],on[1],on[2])
     _arm(cast,s)
     Stage.head(cast,yaw,_look(cast,yaw,s))
 
-const REACHES:=[[99.74,Vector3(16.,38.,122.)],[99.90,Vector3(-2.,41.,106.)],[100.10,Vector3(-20.,38.,66.)],[100.38,Vector3(-16.,37.,54.)],[100.66,Vector3(-12.,33.,44.)],[101.0,Vector3(6.,31.,58.)],[101.36,Vector3(22.,27.,76.)],[101.75,Vector3(27.,25.,81.)],
-    [102.08,Vector3(27.,25.,81.)],[102.40,Vector3(46.,20.,96.)],[102.93,Vector3(43.,20.,95.)]]
+const REACHES:=[[99.74,Vector3(16.,38.,122.)],[99.90,Vector3(-2.,41.,106.)],[100.10,Vector3(-20.,38.,66.)],[100.38,Vector3(-16.,37.,54.)],[100.66,Vector3(-10.,33.,46.)],[101.00,Vector3(0.,29.,44.)],
+    [101.75,Vector3(8.,23.,40.)]]
 static func _arm(cast,s:float)->void:
     if s<93.96:
         Stage.leant(cast,THIGH,Keys.at([[90.6,Vector3(.66,.10,.75)],[92.72,Vector3(.66,.10,.75)],[93.10,Vector3(.46,.34,.82)]],s),Keys.at([[90.6,-26.],[91.2,-34.],[92.72,-34.],[93.2,-10.]],s))
@@ -95,7 +94,7 @@ static func _arm(cast,s:float)->void:
             _free(cast,s)
             Stage.ease_arm(cast,held,smoothstep(99.74,99.92,s))
     else:_free(cast,s)
-    Stage.fingers(cast,Keys.at([[90.6,.1],[92.95,.1],[93.5,.6],[99.8,.6],[100.1,.2],[101.4,.4],[102.1,.4],[102.4,.8]],s))
+    Stage.fingers(cast,Keys.at([[90.6,.1],[92.95,.1],[93.5,.6],[99.8,.6],[100.1,.2]],s))
 
 static func _on_knee(cast)->void:
     Stage.palm(cast,Vector3(-1.668,.737,-10.575),Vector3(-.03,.98,.19),Vector3(.12,-.2,.97))
@@ -105,12 +104,11 @@ static func _free(cast,s:float)->void:
     Stage.loose(cast,a.x,a.y,a.z)
 
 const SHIN:=Vector3(-1.120,.47,-10.42)
-const HIS_FACE:=Vector3(.10,.93,-10.98)
 const MACHINE:=Vector3(.1,3.4,-20.8)
 # While she turns the face is given as a heading: degrees in the world, and up.
 const FACING:=[[99.72,Vector2(-173.,6.)],[99.80,Vector2(-160.,2.)],[99.98,Vector2(-112.,-4.)],[100.20,Vector2(-94.,-4.)],[100.36,Vector2(-88.,-3.)],[100.62,Vector2(-62.,3.)],[100.94,Vector2(-16.,9.)],[101.10,Vector2(-8.,11.)],[102.93,Vector2(-7.,12.)]]
 static func _look(cast,yaw:float,s:float)->Vector3:
-    if s<THUD+.02:return Stage.gaze(cast,yaw,[[90.6,Vector3(-1.4,.2,-6.5)],[91.10,Vector3(-1.4,.2,-6.5)],[91.52,SHIN],[92.62,SHIN],[92.96,HIS_FACE],[93.16,HIS_FACE],[93.62,HIS_FACE],[94.16,FAR],[95.6,FAR],[THUD,FAR]],s)+Vector3(Keys.at([[93.10,0.],[93.24,9.],[93.44,0.]],s),0.,0.)
+    if s<THUD+.02:return Stage.gaze(cast,yaw,[[90.6,Vector3(-1.4,.2,-6.5)],[91.10,Vector3(-1.4,.2,-6.5)],[91.52,SHIN],[92.62,SHIN],[93.50,FAR]],s)
     var rows:=FACING.map(func(r):return [r[0],Vector3(r[1].x,r[1].y,0.)])
     var to:Vector3=Keys.at(rows,s)
     var there:=Vector3(-to.y,to.x-yaw,0.)
@@ -122,18 +120,14 @@ const HERE:=Vector3(.320,0.,-11.120)
 const HULL:=[[90.6,176.],[91.30,176.],[91.50,171.],[91.88,157.],[93.74,157.],[93.94,161.],[94.36,176.6],[94.60,176.],[99.50,176.],[99.64,171.],[99.92,126.],[100.16,94.],[100.34,82.5],[100.54,84.]]
 # Where the eye is turned: degrees to his left of straight ahead, and a height
 # at arm's length.
-const SEES:=[[90.6,-3.],[91.14,-3.],[91.42,-40.],[91.80,-45.],[92.50,-45.],[92.74,-58.],[93.66,-58.],[93.92,-16.],[94.24,0.],[95.60,1.],[96.40,4.],[97.96,-2.],[98.36,-8.],[99.06,-8.],[99.24,-14.],[99.50,-44.],[99.66,-58.],[99.92,-68.],
-    [101.90,-72.],[102.16,30.],[102.44,33.],[102.78,-64.],[102.93,-70.]]
-const EYE:=[[90.6,1.04],[91.14,1.04],[91.44,.58],[91.85,.42],[92.50,.42],[92.76,1.12],[93.66,1.12],[94.0,1.05],[95.6,1.02],[96.4,1.00],[97.96,1.02],[98.30,1.08],[99.06,1.08],[99.5,1.12],[99.9,1.18],[101.90,1.18],[102.16,1.25],[102.44,1.25],[102.80,1.18]]
-const LEAN:=[[90.6,Vector3(.4,0.,0.)],[91.20,Vector3(.4,0.,0.)],[91.50,Vector3(2.5,-3.,1.)],[91.92,Vector3(7.6,-8.,3.)],[92.50,Vector3(7.6,-8.,3.)],[92.78,Vector3(1.5,-9.,-2.5)],[93.10,Vector3(0.,-9.,-3.)],[93.24,Vector3(3.2,-9.,-3.)],[93.44,Vector3(-1.2,-9.,-2.)],
-    [93.70,Vector3(0.,-7.,-1.)],[94.30,Vector3(-.4,0.,0.)],[94.80,Vector3(1.2,0.,0.)],[97.96,Vector3(1.,0.,0.)],[98.20,Vector3(-1.6,0.,1.)],[99.06,Vector3(-1.2,0.,1.4)],[99.22,Vector3(3.4,-2.,0.)],[99.50,Vector3(2.,-7.,.4)],[99.72,Vector3(1.,-9.,1.4)],
-    [100.10,Vector3(0.,-9.,2.0)],[100.36,Vector3(-1.,-8.,-2.)],[100.60,Vector3(0.,-8.,.4)],[101.0,Vector3(0.,-8.,-2.)],[101.90,Vector3(0.,-8.,-2.6)],[102.20,Vector3(-1.4,1.,-1.)],[102.44,Vector3(-1.4,1.,-1.)],[102.80,Vector3(0.,-8.,-3.2)]]
-const BODY:=[[90.6,Vector3.ZERO],[91.9,Vector3(.004,.010,0.)],[92.5,Vector3(.004,.010,0.)],[93.06,Vector3(-.004,0.,0.)],[93.24,Vector3(.014,0.,0.)],[93.44,Vector3(-.010,0.,0.)],[93.64,Vector3.ZERO],[94.8,Vector3(.010,0.,0.)],[97.96,Vector3(.008,0.,0.)],[98.20,Vector3(-.008,0.,0.)],
-    [99.06,Vector3(-.006,0.,0.)],[99.22,Vector3(.014,0.,0.)],[99.6,Vector3(.004,0.,0.)],[100.3,Vector3(.002,0.,0.)],[100.9,Vector3(.012,0.,0.)],[102.0,Vector3(.012,0.,0.)],[102.2,Vector3(.004,0.,0.)],[102.8,Vector3(.016,0.,0.)]]
-const TILT:=[[90.6,Vector3.ZERO],[91.9,Vector3(0.,0.,4.)],[92.5,Vector3(0.,0.,4.)],[92.80,Vector3(0.,0.,-6.)],[93.6,Vector3(0.,0.,-6.)],[94.2,Vector3.ZERO],[95.88,Vector3.ZERO],[96.20,Vector3(0.,0.,5.)],[96.90,Vector3(0.,0.,5.)],[97.5,Vector3.ZERO],[97.98,Vector3.ZERO],[98.3,Vector3(0.,0.,-5.)],[99.06,Vector3(0.,0.,-5.)],[99.3,Vector3.ZERO]]
-const EARS:=[[90.6,Vector3(9.,8.,0.)],[91.2,Vector3(8.,8.,0.)],[91.50,Vector3(-8.,-6.,0.)],[92.5,Vector3(-6.,-5.,0.)],[92.76,Vector3(-14.,-14.,0.)],[93.6,Vector3(-10.,-9.,0.)],[94.4,Vector3(9.,8.,0.)],[95.80,Vector3(10.,9.,0.)],[95.90,Vector3(10.,-16.,0.)],[96.06,Vector3(9.,6.,0.)],
-    [96.6,Vector3(8.,9.,0.)],[97.98,Vector3(10.,9.,0.)],[98.08,Vector3(-12.,-12.,0.)],[98.34,Vector3(-9.,-11.,0.)],[98.60,Vector3(24.,-12.,0.)],[99.04,Vector3(22.,-10.,0.)],[99.16,Vector3(34.,32.,0.)],[99.6,Vector3(30.,28.,0.)],[100.0,Vector3(33.,31.,0.)],[101.0,Vector3(30.,30.,0.)],
-    [101.9,Vector3(29.,29.,0.)],[102.2,Vector3(16.,16.,0.)],[102.5,Vector3(18.,18.,0.)],[102.8,Vector3(34.,34.,0.)]]
+const SEES:=[[90.60,-3.],[91.14,-3.],[91.60,-45.],[92.60,-45.],[92.95,-58.],[94.10,-58.],[94.60,0.],[97.96,0.],[98.36,-8.],[99.10,-8.],[99.50,-44.],[99.92,-68.],[102.93,-70.]]
+const EYE:=[[90.60,1.04],[91.14,1.04],[91.66,0.42],[92.60,0.42],[92.98,1.12],[94.10,1.12],[94.60,1.03],[97.96,1.03],[98.36,1.08],[99.06,1.08],[99.90,1.18]]
+const LEAN:=[[90.60,Vector3(0.4,0.,0.)],[91.20,Vector3(0.4,0.,0.)],[91.92,Vector3(7.2,-8.,2.)],[92.55,Vector3(7.2,-8.,2.)],[93.05,Vector3(0.,-8.,-1.)],[94.10,Vector3(0.,-7.,-1.)],
+    [94.70,Vector3(0.6,0.,0.)],[99.10,Vector3(0.6,0.,0.)],[99.60,Vector3(2.,-7.,0.4)],[100.10,Vector3(0.,-8.,0.6)],[102.93,Vector3(0.,-8.,-2.)]]
+const BODY:=[[90.60,Vector3.ZERO],[91.90,Vector3(0.004,0.01,0.)],[92.50,Vector3(0.004,0.01,0.)],[93.10,Vector3.ZERO],[99.10,Vector3.ZERO],[99.60,Vector3(0.006,0.,0.)],[101.00,Vector3(0.012,0.,0.)]]
+const TILT:=[[90.60,Vector3.ZERO]]
+const EARS:=[[90.60,Vector3(9.,8.,0.)],[91.20,Vector3(8.,8.,0.)],[91.70,Vector3(-6.,-5.,0.)],[94.00,Vector3(-6.,-5.,0.)],[94.80,Vector3(9.,8.,0.)],[97.98,Vector3(10.,9.,0.)],[98.30,Vector3(-14.,-14.,0.)],
+    [99.00,Vector3(-12.,-12.,0.)],[99.50,Vector3(32.,30.,0.)],[102.80,Vector3(33.,33.,0.)]]
 
 static func _him(cast,s:float)->void:
     var see:Vector3=HERE+C.facing(float(Keys.at(HULL,s))+float(Keys.at(SEES,s)))*Vector3(0.,0.,-1.1)
@@ -141,7 +135,7 @@ static func _him(cast,s:float)->void:
     var calm:=1.-smoothstep(97.9,98.1,s)
     var lean:Vector3=Keys.at(LEAN,s)+Vector3(.5*sin(TAU*s/2.9)*calm,0.,0.)
     C.play(cast,{"root":[[0.,HERE]],"turn":HULL,"look":[[0.,see]],"lean":[[0.,lean]],"body":BODY,"face":TILT,"ears":EARS},s)
-    C.at_rest(cast,s,Keys.at([[90.6,0.],[91.8,.03],[92.5,.03],[93.0,.05],[94.4,0.],[99.1,0.],[99.6,.05],[100.4,.06],[102.0,.06],[102.8,.09]],s),
+    C.at_rest(cast,s,Keys.at([[90.6,0.],[91.8,.03],[92.5,.03],[93.0,.05],[94.4,0.],[99.1,0.],[99.6,.05],[100.4,.06],[102.0,.06],[102.8,.08]],s),
         Keys.at([[92.7,0.],[92.9,.6],[93.5,.6],[94.0,0.],[100.2,0.],[100.6,.5]],s))
 
 static func pose(cast,t:float)->void:

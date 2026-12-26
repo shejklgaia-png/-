@@ -143,19 +143,6 @@ static func creep(t:float)->Vector3:
 static func hit_marker()->Vector3:
     return CATCH+Basis(Vector3.UP,SCRAPE_YAW)*Vector3(.4997,.13551,-.52956)
 
-static func shake(d:float)->Vector3:
-    # Angular shake keeps the camera centre bolted down. The two short
-    # impulses come from the take-up and the feet of the actual canopy.
-    var e:=Beats.pace_time(d)-Beats.pace_time(50.63)
-    var near:=S.edge(e,.25,3.83)
-    var contact:=1.956
-    var a:=S.edge(e,.005,.052)*(.092+.606*near*near)
-    for cue in [[.012,.79,.49],[contact,1.054,.39],[contact+.083,.664,.31],[2.926,.328,.30],[3.729,.41,.17]]:
-        var u:float=(e-cue[0])/cue[2]
-        if u>=0. and u<1.:a+=cue[1]*S.edge(u,0.,.075)*(1.-u)*(1.-u)
-    var p:=TAU*e
-    return (PI/180.)*a*Vector3(.76*sin(8.16*p+.241)+.24*sin(11.6*p),.36*sin(6.4*p+1.22)+.17*cos(10.777*p),.21*cos(5.77*p+1.13))
-
 static func pull_back(_d:float)->Dictionary:
     # Seat the running gear and the entire ejection path in one portrait frame.
     # A fixed camera preserves the direction of the three separate landings.

@@ -484,8 +484,8 @@ func _process(delta: float) -> void:
     if not configured or not playing: return
     var limit := _preview_last if editing else (S.OUT if epilogue else S.END)
     var old := playhead
-    var elapsed := Beats.pace_time(playhead)+clampf(delta,0.,.12)*speed
-    var t := minf(limit,Beats.pace_source(elapsed))
+    var elapsed := Beats.screen_time(playhead)+clampf(delta,0.,.12)*speed
+    var t := minf(limit,Beats.screen_source(elapsed))
     if editing and t > S.END: epilogue = true
     _sample(t,epilogue)
     audio.advance(old,t)
@@ -493,46 +493,6 @@ func _process(delta: float) -> void:
     if editing: pause()
     elif epilogue: _finish_return()
     else: _handoff()
-
-# The rail never closes the distance within this shot. It starts from
-# the existing take, eases to almost still at the thrust, then follows
-# slightly slower than the actual run so the actor keeps crossing right.
-const THRUST_NEUTRAL_WAIST:=Vector2(-0.189223915,0.876273453)
-
-static func _thrust_right_gap(burn:float)->float:
-    const APPROACH_SPEED:=4.502688172
-    const SLOW_RELATIVE:=.29
-    const BRAKE:=.028
-    const HOLD:=.047
-    const FOLLOW:=.111
-    if burn<=0.:return 0.
-    if burn<BRAKE:return APPROACH_SPEED*burn*burn/(2.*BRAKE)
-    if burn<=HOLD:return APPROACH_SPEED*(burn-.5*BRAKE)
-    var initial:=APPROACH_SPEED*(HOLD-.5*BRAKE)
-    var a:=minf(FOLLOW-HOLD,burn-HOLD)
-    return initial+APPROACH_SPEED*a+(SLOW_RELATIVE-APPROACH_SPEED)*a*a/(2.*(FOLLOW-HOLD))+maxf(0.,burn-FOLLOW)*SLOW_RELATIVE
-
-func _thrust_fixed_profile(seconds:float,pelvis:Node3D)->void:
-    var elapsed:=Beats.pace_time(seconds)
-    var burn:=elapsed-Beats.pace_time(S.BOOST_LIGHT)
-    var stride:=S.edge(minf(seconds,S.BOOST_LIGHT),72.36,72.68)
-    var gap:=_thrust_right_gap(burn)
-    var mark:=Vector3(-.09,0.,pelvis.global_position.z+gap)
-    var eye:=mark+Vector3(3.13,1.085,1.32).lerp(Vector3(3.45,.94,.90),stride)
-    camera.global_position=eye
-    camera.look_at(mark+Vector3(-.03,.796,-.37),Vector3.UP)
-    camera.fov=lerpf(60.6,64.4,stride)
-    if burn<=0.:return
-    # Slight fore/aft rail correction rejects projected hip bob/lean as
-    # false sideways creep. Lens/orientation stay fixed, only world Z moves.
-    var frame:=camera.global_basis.orthonormalized().inverse()
-    var p:=pelvis.global_position
-    var base:=frame*(Vector3(THRUST_NEUTRAL_WAIST.x,THRUST_NEUTRAL_WAIST.y,p.z)-eye)
-    var key:=frame*(p-eye)
-    var along:=frame*Vector3.BACK
-    var q:=base.x/(-base.z)
-    var correction:=(key.x+q*key.z)/(along.x+q*along.z)
-    camera.global_position.z+=correction
 
 func _sample(seconds: float, after: bool, announce := true) -> void:
     var shot := B.camera(seconds,after,battle_camera,cut_offsets)
@@ -544,16 +504,8 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     camera.global_transform=shot.transform
     camera.fov=shot.fov
     if state==null and not after:
-        if cut in ["10CR","10CX","10D","11AJ","11A","11A1","11A2","11A2R","11A3","11B","12A"]:
+        if cut in ["10CR","11AJ","11A","11A1","11A2","11A2R","11A3","11B","12A"]:
             camera.global_position.z+=cast.lab_camera_delta
-        if cut=="10CX":
-            # Show actual progression on the yard, including both boots and
-            # the still-failing jets. Keep this side before the known arc cut.
-            var pelvis:Node3D=cast.bones.Waist
-            _thrust_fixed_profile(seconds,pelvis)
-        elif cut in ["10A","10B"]:
-            var target:=cast.partner.global_position+Vector3(.08,.62,0.)
-            camera.look_at(target,Vector3.UP)
     if after:journey.pose(seconds,cast,camera,cut,_reunion if _actual_outro else null)
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
@@ -564,7 +516,6 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
-        camera.global_position+=Beats.shake(seconds)*.57
     var staged:=Takes.owns(seconds,after)
     if not staged:HeadCues.apply(cut,seconds,cast)
     if state==null and not staged:

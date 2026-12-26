@@ -3324,7 +3324,7 @@ func _sprint_takeoff(sec:float)->void:
 # Film staging applied as one rig-relative transform per continuous shot.
 # Approaching the newly measured stride never drags a ground contact.
 const LAB_IRON_MARK_SHIFT:=-1.79
-# The hoist waits nearer while the profile shot cannot see past it.
+# The hoist waits nearer until the lens turns round to look down the yard.
 const LAB_CRANE_EXTEND:=-17.04
 var lab_camera_delta:float=0.
 var lab_crane_delta:float=0.
@@ -3339,7 +3339,7 @@ func _lab_scene_onset(t:float,s:float)->void:
     # group only on the reverse angle into the container, never during 09A.
     if t<S.remap(S.RESCUE_DECIDE):return
     var run_on:=RescueRun.offset()+LAB_IRON_MARK_SHIFT
-    lab_crane_delta=run_on if t>=S.BOOST_RUN_CUT else LAB_CRANE_EXTEND
+    lab_crane_delta=run_on if t>=GIRDER_DRIVE_IN else LAB_CRANE_EXTEND
     # Retain the original prop draw and its grip-space contact throughout
     # the pick. In 10CR only the position on the unchanged physical floor changes.
     if s<133.421:return

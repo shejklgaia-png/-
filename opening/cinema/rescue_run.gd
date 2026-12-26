@@ -106,6 +106,29 @@ static func _carry(cast,z:float)->float:
     cast.player.global_position.z+=by
     return by
 
+# --- the lens beside her ----------------------------------------------------------
+const FOLLOW:=135.129        # 10CX
+const PROFILE:=139.650       # 10D
+## 10CX: behind her right shoulder and well clear of it, at her own even pace,
+## with none of the rocking of her steps. All of her is in the picture, the two
+## jets on her back and the hand they are after. When they catch she draws away.
+## 10D: from the side, low, square to the lane, to the take-off; the lens stops
+## there and only looks up after her.
+static func lens(t:float,mark:=0.)->Dictionary:
+    var s:=Beats.performance_time(t)
+    var track:=armed()
+    if s<PROFILE:
+        var rail:=Vector3(-.12,0.,track.at(s).z+mark)
+        var lost:=.95*S.edge(s,137.62,139.30)
+        var eye:=rail+Vector3(1.25,1.50,3.60+lost)
+        return {"eye":eye,"aim":rail+Vector3(.50,.92,0.),"fov":58.}
+    var stops:=RELEASE-.12
+    var u:=clampf(s-stops,0.,.5)
+    var z:=track.at(minf(s,stops)).z-track.speed(stops)*(u-u*u)
+    var rail:=Vector3(-.32,0.,z+mark)
+    var up:=S.edge(s,RELEASE-.03,RELEASE+.42)
+    return {"eye":rail+Vector3(5.05,.62,-.30),"aim":rail+Vector3(0.,1.00+1.15*up,-.62),"fov":57.}
+
 ## Returns how far this frame stands from the original marks.
 ## mark: where the pick-up itself was staged.
 static func charge(cast,s:float,mark:float=0.)->float:

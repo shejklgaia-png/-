@@ -1,7 +1,7 @@
-## 10Choice and 10CG. She starts for the door and stops short of it, lays her
-## palm on its edge, hangs her head over it; then she looks up, sinks into her
-## legs and shoves it aside. One fixed lens. Times are screen seconds from the
-## first frame of 10Choice; the leaf itself keeps its own clock in rescue.gd.
+## 10Choice and 10CG. Two steps to the door, her palm on its edge. She looks at
+## him past the steel and does not move. Then she sinks into her legs and shoves
+## it aside. One fixed lens. Times are screen seconds from the first frame of
+## 10Choice; the leaf itself keeps its own clock in rescue.gd.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
@@ -11,30 +11,22 @@ const Footwork=preload("res://opening/cinema/footwork.gd")
 const Rescue=preload("res://opening/cinema/rescue.gd")
 const IN:=S.RESCUE_DECIDE
 const OUT:=71.374
-const TOUCH:=1.80            # the palm is on the steel
+const TOUCH:=1.30            # the palm is on the steel
 const SHOVE:=3.42            # the leaf starts to run
 
-const HIPS:=[[0.,Vector3(.000,.806,19.285)],[.14,Vector3(.004,.796,19.262)],[.62,Vector3(.024,.812,18.990)],
-    [.82,Vector3(.026,.800,18.950)],[1.16,Vector3(.016,.788,18.985)],[1.36,Vector3(.012,.790,18.978)],
-    [1.86,Vector3(.020,.805,18.842)],[2.10,Vector3(.026,.793,18.830)],[2.46,Vector3(.028,.770,18.842)],
-    [2.74,Vector3(.028,.768,18.844)],[3.04,Vector3(.020,.802,18.822)],[3.36,Vector3(-.030,.744,18.826)],
-    [3.44,Vector3(-.018,.754,18.808)],[3.58,Vector3(.054,.818,18.660)],[3.72,Vector3(.136,.876,18.510)]]
-const WAIST:=[[0.,Vector3(6.,0.,0.)],[.14,Vector3(9.,-2.,0.)],[.55,Vector3(5.,6.,-1.)],[.84,Vector3(2.,6.,0.)],[1.18,Vector3(0.,3.,0.)],
-    [1.38,Vector3(1.,3.,0.)],[1.86,Vector3(6.,8.,1.)],[2.46,Vector3(8.,9.,2.)],[2.74,Vector3(8.,9.,2.)],[3.04,Vector3(5.,8.,1.)],
-    [3.36,Vector3(7.,14.,-4.)],[3.44,Vector3(7.,13.,-3.)],[3.58,Vector3(6.,3.,3.)],[3.72,Vector3(5.,-4.,4.)]]
-const TORSO:=[[0.,Vector3(15.,0.,0.)],[.14,Vector3(20.,-3.,0.)],[.55,Vector3(14.,12.,-2.)],[.84,Vector3(9.,12.,0.)],[1.18,Vector3(6.,6.,1.)],
-    [1.38,Vector3(8.,6.,1.)],[1.86,Vector3(18.,17.,2.)],[2.46,Vector3(24.,20.,4.)],[2.74,Vector3(24.,20.,4.)],[3.04,Vector3(16.,17.,2.)],
-    [3.36,Vector3(26.,26.,-6.)],[3.44,Vector3(26.,24.,-5.)],[3.58,Vector3(18.,4.,5.)],[3.72,Vector3(16.,-9.,8.)]]
-const CHEST:=[[0.,Vector3(24.,0.,0.)],[.14,Vector3(31.,-4.,0.)],[.55,Vector3(23.,19.,-3.)],[.84,Vector3(15.,19.,0.)],[1.18,Vector3(9.,10.,1.)],
-    [1.38,Vector3(13.,10.,1.)],[1.86,Vector3(28.,27.,3.)],[2.46,Vector3(36.,31.,6.)],[2.74,Vector3(36.,31.,6.)],[3.04,Vector3(23.,25.,3.)],
-    [3.36,Vector3(37.,37.,-7.)],[3.44,Vector3(37.,35.,-6.)],[3.58,Vector3(29.,6.,6.)],[3.72,Vector3(28.,-13.,10.)]]
-const HEAD:=[[0.,Vector3(4.,-6.,0.)],[.14,Vector3(6.,-6.,0.)],[.55,Vector3(0.,-5.,0.)],[1.10,Vector3(-2.,-5.,0.)],[1.34,Vector3(6.,-2.,1.)],
-    [1.86,Vector3(26.,7.,3.)],[2.42,Vector3(47.,11.,5.)],[2.74,Vector3(48.,11.,5.)],[2.98,Vector3(8.,-2.,1.)],[3.08,Vector3(2.,-5.,0.)],
-    [3.36,Vector3(5.,-6.,0.)],[3.72,Vector3(2.,-6.,-2.)]]
-const PLANTS:=[["R",-9.,.16,{"at":Vector3(.232,0.,19.300),"yaw":-8.,"peel":12.}],
-    ["R",.60,9.,{"at":Vector3(.311,0.,18.585),"yaw":-6.,"strike":9.,"lift":.040}],
-    ["L",-9.,1.34,{"at":Vector3(-.255,0.,19.320),"yaw":0.,"peel":30.}],
-    ["L",1.76,3.45,{"at":Vector3(-.198,0.,18.355),"yaw":3.,"strike":7.,"peel":5.,"lift":.045}],
+const HIPS:=[[0.00,Vector3(0.,0.806,19.29)],[0.30,Vector3(0.01,0.802,19.15)],[0.72,Vector3(0.022,0.812,18.96)],[1.12,Vector3(0.026,0.806,18.85)],[1.40,Vector3(0.026,0.8,18.84)],
+    [2.96,Vector3(0.026,0.8,18.84)],[3.34,Vector3(-0.03,0.746,18.83)],[3.44,Vector3(-0.018,0.754,18.81)],[3.58,Vector3(0.054,0.818,18.66)],[3.72,Vector3(0.136,0.876,18.51)]]
+const WAIST:=[[0.00,Vector3(6.,0.,0.)],[0.50,Vector3(5.,4.,0.)],[1.30,Vector3(4.,7.,0.)],[2.96,Vector3(4.,7.,0.)],[3.34,Vector3(7.,14.,-4.)],[3.44,Vector3(7.,13.,-3.)],[3.58,Vector3(6.,3.,3.)],
+    [3.72,Vector3(5.,-4.,4.)]]
+const TORSO:=[[0.00,Vector3(15.,0.,0.)],[0.50,Vector3(13.,8.,0.)],[1.30,Vector3(11.,14.,0.)],[2.96,Vector3(11.,14.,0.)],[3.34,Vector3(25.,26.,-6.)],[3.44,Vector3(26.,24.,-5.)],[3.58,Vector3(18.,4.,5.)],
+    [3.72,Vector3(16.,-9.,8.)]]
+const CHEST:=[[0.00,Vector3(24.,0.,0.)],[0.50,Vector3(20.,12.,0.)],[1.30,Vector3(17.,21.,0.)],[2.96,Vector3(17.,21.,0.)],[3.34,Vector3(36.,37.,-7.)],[3.44,Vector3(37.,35.,-6.)],[3.58,Vector3(29.,6.,6.)],
+    [3.72,Vector3(28.,-13.,10.)]]
+const HEAD:=[[0.00,Vector3(2.,-6.,0.)],[1.30,Vector3(1.,-6.,0.)],[2.96,Vector3(1.,-6.,0.)],[3.36,Vector3(5.,-6.,0.)],[3.72,Vector3(2.,-6.,0.)]]
+const PLANTS:=[["R",-9.,.10,{"at":Vector3(.232,0.,19.300),"yaw":-8.,"peel":12.}],
+    ["R",.52,9.,{"at":Vector3(.311,0.,18.585),"yaw":-6.,"strike":9.,"lift":.040}],
+    ["L",-9.,.62,{"at":Vector3(-.255,0.,19.320),"yaw":0.,"peel":26.}],
+    ["L",1.12,3.45,{"at":Vector3(-.198,0.,18.355),"yaw":3.,"strike":7.,"peel":5.,"lift":.045}],
     ["L",3.72,9.,{"at":Vector3(-.202,0.,17.985),"yaw":2.,"strike":4.,"lift":.085}]]
 static var _steps
 
@@ -61,18 +53,16 @@ const THICK:=.069
 static func pose(cast,t:float)->void:
     var s:=seconds(t)
     var step:=steps()
-    var breath:=Keys.settle(s,.86,.9,1.1,.8)
-    Stage.trunk(cast,step.hips(s),0.,Keys.at(WAIST,s),Keys.at(TORSO,s),(Keys.at(CHEST,s) as Vector3)+Vector3(breath,0.,0.))
+    Stage.trunk(cast,step.hips(s),0.,Keys.at(WAIST,s),Keys.at(TORSO,s),Keys.at(CHEST,s))
     Stage.head(cast,0.,Keys.at(HEAD,s))
     step.legs(cast,s)
     _arm(cast,t,s)
 
-const REACH:=[[.08,Vector3(.474,.802,19.190)],[.38,Vector3(.430,.940,18.780)],[.72,Vector3(.372,1.060,18.480)],[.86,Vector3(.374,1.062,18.474)],
-    [1.18,Vector3(.300,.985,18.690)],[1.36,Vector3(.298,.980,18.692)],[1.60,Vector3(.345,1.058,18.425)],[TOUCH,Vector3(.381,1.078,18.270)]]
-const LIFT:=[[0.,-30.],[.38,0.],[.72,12.],[.86,13.],[1.18,24.],[1.36,24.],[TOUCH,-18.],[SHOVE,-18.],[3.72,-6.]]
+const REACH:=[[0.30,Vector3(0.474,0.802,19.05)],[0.70,Vector3(0.4,0.93,18.66)],[1.05,Vector3(0.372,1.05,18.39)],[TOUCH,Vector3(0.381,1.078,18.27)]]
+const LIFT:=[[.20,-30.],[.80,0.],[TOUCH,-18.],[SHOVE,-18.],[3.72,-6.]]
 # The elbow hangs until the palm has to face the steel.
-const ELBOW:=[[.38,Vector3(.80,-.42,.30)],[1.36,Vector3(.80,-.48,.30)],[1.58,Vector3(.96,.30,.16)],[1.78,Vector3(.34,1.,.10)]]
-const FREE:=[[.30,1.],[.72,.55],[.86,.55],[1.18,1.],[1.38,1.],[1.72,0.]]
+const ELBOW:=[[0.40,Vector3(0.8,-0.42,0.3)],[0.90,Vector3(0.96,0.3,0.16)],[1.24,Vector3(0.34,1.,0.1)]]
+const FREE:=[[.40,1.],[1.20,0.]]
 static func _arm(cast,t:float,s:float)->void:
     Stage.loose(cast,10.,27.,40.)
     var rest:=Stage.arm(cast)
@@ -84,11 +74,11 @@ static func _arm(cast,t:float,s:float)->void:
     var held:=edge(t)-fingers*LAID-palm*THICK
     var at:Vector3=held if s>=TOUCH else Keys.at(REACH,s)
     Stage.hand(cast,Transform3D(hand,at),Keys.at(ELBOW,s),1.,Keys.at(FREE,s))
-    var w:=S.edge(s,.08,.42)
+    var w:=S.edge(s,.20,.74)
     if w<1.:Stage.ease_arm(cast,rest,w)
     _fingers(cast,s)
 
-const OPEN:=[[.12,0.],[.62,.90],[.84,.80],[1.16,.0],[1.38,.0],[1.70,1.],[2.10,.92],[3.30,.92],[3.42,1.]]
+const OPEN:=[[.40,0.],[1.10,1.],[1.50,.92],[3.30,.92],[3.42,1.]]
 static func _fingers(cast,s:float)->void:
     if not is_instance_valid(cast.kneel_hand):cast._relax_plate(71.109)
     if not is_instance_valid(cast.kneel_hand) or cast.palm_open.is_empty():return

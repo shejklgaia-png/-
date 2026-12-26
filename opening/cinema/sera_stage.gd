@@ -38,8 +38,10 @@ static func sit(cast,hips:Vector3,yaw:float,seat:Vector3,chest:Vector3)->void:
     trunk(cast,hips,yaw,seat,seat.lerp(chest,.62),chest)
 
 ## The neck shares the turn of the head; the head keeps inside its collar.
+## She never tips it to a side: what she thinks of a thing is not to be read there.
 static func head(cast,yaw:float,lean:Vector3)->void:
     var way:=facing(yaw)
+    lean.z=0.
     var neck:=bone(cast,&"Neck")
     var face:=bone(cast,&"Head")
     neck.position=cast.Rig.D02_CHEST_TO_NECK
@@ -225,20 +227,13 @@ static func arm(cast)->Array:
     for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:kept.append(bone(cast,name).global_basis.orthonormalized().get_rotation_quaternion())
     return kept
 
-## The one who is being mended stands as she stood, but breathes, and carries
-## the arm clear of the hip. jolt: 0..1, a flinch of the hand and the head.
-static func patient(cast,s:float,out:float,jolt:=0.)->void:
+## The one who is being mended stands as she stood, with the arm clear of the
+## hip, and does not stir.
+static func patient(cast,out:float)->void:
     var way:=facing(rad_to_deg((bone(cast,&"Waist").global_basis.orthonormalized()).get_euler().y))
-    var chest:=bone(cast,&"Chest")
-    chest.global_basis=Basis(way.x,-deg_to_rad(.7*sin(TAU*s/3.6)+.8*jolt))*chest.global_basis
     var upper:=bone(cast,&"UpperArm_R")
-    var fore:=bone(cast,&"Forearm_R")
-    upper.global_basis=Basis(way.z,deg_to_rad(out+2.*jolt))*upper.global_basis
-    fore.global_basis=Basis(way.x,deg_to_rad(5.*jolt+.8*sin(TAU*s/3.6-.7)))*fore.global_basis
+    upper.global_basis=Basis(way.z,deg_to_rad(out))*upper.global_basis
     Stops.arm(cast.bones)
-    var face:=bone(cast,&"Head")
-    face.global_basis=Basis(way.x,-deg_to_rad(2.6*jolt))*face.global_basis
-    Stops.euler(face,Stops.HEAD_MIN,Stops.HEAD_MAX)
 
 ## Joint by joint from one arm to the arm that is set now.
 static func ease_arm(cast,from:Array,w:float)->void:

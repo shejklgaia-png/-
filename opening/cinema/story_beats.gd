@@ -313,8 +313,9 @@ static func approach_level(t:float)->float:
 # Contact accents are keyed in Blender, independently of the audio envelope.
 static func shake(t:float)->Vector3:
     if t<4.91 or (t>14.68 and t<38.95) or t>44.55:return Vector3.ZERO
-    if t<14.69:return ARRIVAL.position_track_interpolate(0,pace_time(t))
-    return FIELD_DIRECTION.position_track_interpolate(0,pace_time(t))
+    # A trace of the ground, never enough to blur what is being done on it.
+    if t<14.69:return ARRIVAL.position_track_interpolate(0,pace_time(t))*.3
+    return FIELD_DIRECTION.position_track_interpolate(0,pace_time(t))*.3
 
 # The plate on the box is sampled in screen seconds, whatever the edit does with
 # the authored ones, and remembers nothing when the film is wound.
@@ -516,6 +517,34 @@ static func pace_source(elapsed:float)->float:
     if elapsed>=span.y-PAIR_TRIM:return original_pace_source(elapsed+PAIR_TRIM)
     var u:=inverse_lerp(span.x,span.y-PAIR_TRIM,elapsed)
     return original_pace_source(lerpf(span.x,span.y,u))
+
+# What the finished edit leaves out: spans of pace_time, in order. Every take,
+# prop and cue keeps its own second; only the transport steps over these. A
+# span lies where nothing in the picture moves, or at the edge of a shot.
+const TRIMS := []
+
+## Seconds on the screen up to this moment, and back.
+static func screen_time(authored:float)->float:
+    var elapsed:=pace_time(authored)
+    var shown:=elapsed
+    for span:Array in TRIMS:
+        if elapsed<=float(span[0]):break
+        shown-=minf(elapsed,float(span[1]))-float(span[0])
+    return shown
+
+static func screen_source(shown:float)->float:
+    for span:Array in TRIMS:
+        if shown<=float(span[0]):break
+        shown+=float(span[1])-float(span[0])
+    return pace_source(shown)
+
+## True for a moment the edit leaves out.
+static func trimmed(authored:float)->bool:
+    if TRIMS.is_empty():return false
+    var elapsed:=pace_time(authored)
+    for span:Array in TRIMS:
+        if elapsed>float(span[0])+.0005 and elapsed<float(span[1])-.0005:return true
+    return false
 
 static func original_pace_time(authored:float)->float:
     var elapsed:=authored

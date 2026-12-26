@@ -1,6 +1,9 @@
 ## Physical staging. Everything is expressed in absolute seconds: no seek history.
 extends RefCounted
 const Hide=preload("res://opening/cinema/yard_hide.gd")
+const RescueRun=preload("res://opening/cinema/rescue_run.gd")
+# Where this edition lays the iron: see cast.gd, LAB_IRON_MARK_SHIFT.
+const IRON_MARK_SHIFT:=-1.79
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const Box=preload("res://opening/cinema/mend_box.gd")
@@ -973,76 +976,25 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # a foreground cue. The feet never cross the sill before 10C.
         eye.z+=LANE
         aim.z+=LANE
-    if key[2] == "10A" or key[2] == "10B":
-        # One continuous first-person take. Look to the empty left track,
-        # back across the sill, overshoot the sensor and settle. A small
-        # optical push starts only once the missing partner has been found.
-        var check:=S.edge(d,65.54,66.09)
-        var scan:=S.edge(d,66.23,66.94)
-        var settle:=S.edge(d,66.86,67.18)
-        var hoist:=S.edge(d,68.86,70.61)
-        var spring:=S.edge(d,70.14,71.14)
-        eye=Vector3(-.08,1.26,8.98)+Vector3(-.05,-.061,-.04)*check+Vector3(.158,.151,-.21)*scan+Vector3(-.068,.14,-.44)*spring
-        eye+=Vector3(.009*sin(d*5.),.008*sin(d*4.2),.012*sin(d*3.6))
-        aim=Vector3(-.608,.91,1.73)+Vector3(-.322,-.43,.38)*check+Vector3(2.67,.27,-.46)*scan+Vector3(-.24,.04,0.)*settle
-        aim.y+=.22*S.edge(d,67.92,68.59)+.57*hoist
-        aim+=Vector3(.021*sin(d*4.4),.013*cos(d*5.),0.)
-        # Place the subjective lens just ahead of the eye, not in the
-        # helmet. Keep the original head scan and the distant point of aim.
-        eye.z+=LANE-.936
-        # Discover the load already held; hold the rising gap between its
-        # tracks and the yard in the first view, then isolate the two grips.
-        fov=18.8-.9*S.edge(d,S.CRATE_SEEN,S.CRATE_SEEN_CLOSE)
-        aim.y+=.10+.14*hoist
-        aim.x-=.10
-        if key[2]=="10B":
-            fov=13.4+.6*S.edge(d,S.CRATE_SEEN_CLOSE,70.65)
-            aim.y+=.06+.12*hoist
-            aim.x-=.035
-    if key[2] == "08D":
-        var middle:=crate(t)
-        # Let the bank enter on the leading side, with enough room to
-        # read the pile and the repaired runner together before the cut.
-        var close:=S.edge(d,58.361,59.84)
-        eye=middle+Vector3(5.217,1.541,-.326).lerp(Vector3(4.374,1.214,-.442),close)
-        aim=middle+Vector3(.581,.544,.595).lerp(Vector3(.420,.471,.329),close)
-        fov=57.5
-    if key[2]=="09A":
+    if key[2] in ["10A","10B"]:
+        # What she sees from the door, and she holds still: he goes up through
+        # the picture in the hand that has him.
+        eye=Vector3(.03,1.37,17.85)
+        aim=Vector3(1.46,1.13,1.66)
+        fov=15.6
+    # From up behind the bank, and bolted down: he runs into the picture, is
+    # caught in it and is lifted out of it.
+    if key[2] in ["08D","09A"]:
         var detail:=Pursuit.pull_back(d)
         eye=detail.eye
         aim=detail.aim
         fov=detail.fov
-    if key[2]=="10CX":
-        var rail:=player(t)
-        # Neck/booster first, then let the same shot breathe far enough to
-        # show the long leading boot and thrust moving her along the yard.
-        var widen:=S.edge(t,72.721,73.214)
-        eye=rail+Vector3(1.237,1.501,.614).lerp(Vector3(3.35,1.306,1.31),widen)
-        aim=rail+Vector3(.024,1.184,-.211).lerp(Vector3(-.053,.963,-.22),widen)
-        var rail_right:=(aim-eye).cross(Vector3.UP).normalized()
-        aim-=rail_right*.203*widen
-        fov=lerpf(55.,67.,widen)
-    if key[2]=="10D":
-        # The preceding insert owns the full two seconds after ignition.
-        # Begin the rail on the first DISPLAYED 10D frame, not during 10CX.
-        var orbit:=S.edge(t,S.BOOST_RUN_CUT,S.RESCUE_PUSH_VIEW)
-        var arc:=lerpf(-.68,.94,orbit)
-        var hero:=player(t)
-        # Stay on one side of the straight lane, so the runner never
-        # reverses screen direction through the approach and pass-by.
-        var lower:=S.edge(t,74.94,S.RESCUE_PUSH_VIEW)
-        var rad:=lerpf(4.85,5.33,orbit)
-        var rail_y:=lerpf(.73,.31,lower)
-        eye=Vector3(hero.x+rad*cos(arc),rail_y,hero.z+rad*sin(arc))
-        aim=hero+Vector3(0.,lerpf(.88,1.02,lower),-.113)
-        # As the boots leave the ground, tilt up from the same low rail.
-        # Keep the settled eye low. Do not retime the authored jump.
-        var right:=(aim-eye).cross(Vector3.UP).normalized()
-        # Lead the long girder through the side-on carry without cutting
-        # its forward tip off the narrow portrait plate.
-        var load_space:=S.hold(t,75.18,75.395,75.58,75.84)
-        aim+=right*(lerpf(.29,-.20,orbit)+.32*load_space)
-        fov=lerpf(56.8,61.2,lower)+1.2*load_space
+    if key[2] in ["10CX","10D"]:
+        # In world marks already: the director adds nothing to these two.
+        var beside:=RescueRun.lens(d,IRON_MARK_SHIFT)
+        eye=beside.eye
+        aim=beside.aim
+        fov=beside.fov
     if key[2] == "07C":
         # Actual frontal camera, fixed until the machine fills the frame.
         # Both escape lanes pass either side of the optical centre.
@@ -1098,19 +1050,11 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2] in ["05B","06A","06A2"]:
         eye+=tremor
         aim+=tremor*(.45 if key[2]=="05B" else .33)
-    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","08B","08B2","09B","09C","09D","10Choice","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
+    var fixed_pod:bool=key[2] in ["05A","05B","06A","06A2","06B","07B","07C","07D","08C","08D","09A","10A","10B","08B","08B2","09B","09C","09D","10Choice","10CG","10C","10CR","10CX","10D","11AJ","11A","11A2","13R"]
     if not fixed_pod:
         eye+=tremor
         aim+=tremor*.24
-    var shake := .016*S.hold(t,42.,44.44,51.28,54.)
-    shake += .032*S.hold(t,54.,54.66,62.,62.56)+.073*S.hold(t,57.94,58.07,58.18,58.63)
-    shake += .046*S.hold(t,62.49,62.64,62.7,63.18)
-    if not fixed_pod and key[2]!="09A":eye += Vector3(sin(t*34.),cos(t*39.1),sin(t*20.7))*shake
     var tr := Transform3D(Basis.looking_at(aim-eye),eye)
-    if key[2]=="07C":tr.basis*=Basis.from_euler(Pursuit.shake(d))
-    if key[2]=="09A":
-        var dent:=maxf(0.,Beats.pace_time(d)-Beats.pace_time(59.90))
-        tr.basis*=Basis.from_euler(Vector3(sin(dent*58.),.53*sin(dent*39.),.24*sin(dent*50.))*.018*exp(-8.4*dent))
     if key[1] == 12: tr.basis = tr.basis.slerp(live.basis.orthonormalized(),S.edge(t,85.62,88.00))
     if not is_equal_approx(factor,1.):fov=DisplayProfile.reframe_vertical_fov(fov,1.,factor)
     if key[1] == 12 and t >= 88.78:

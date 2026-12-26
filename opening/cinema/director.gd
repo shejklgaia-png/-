@@ -484,8 +484,8 @@ func _process(delta: float) -> void:
     if not configured or not playing: return
     var limit := _preview_last if editing else (S.OUT if epilogue else S.END)
     var old := playhead
-    var elapsed := Beats.pace_time(playhead)+clampf(delta,0.,.12)*speed
-    var t := minf(limit,Beats.pace_source(elapsed))
+    var elapsed := Beats.screen_time(playhead)+clampf(delta,0.,.12)*speed
+    var t := minf(limit,Beats.screen_source(elapsed))
     if editing and t > S.END: epilogue = true
     _sample(t,epilogue)
     audio.advance(old,t)
@@ -503,7 +503,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     cast.sample(performance,after,_actual_outro,state,seconds)
     camera.global_transform=shot.transform
     camera.fov=shot.fov
-    camera.global_position.z+=cast.run_camera_delta
+    if cut not in ["10CX","10D"]:camera.global_position.z+=cast.run_camera_delta
     if after:journey.pose(seconds,cast,camera,cut,_reunion if _actual_outro else null)
     art.sample(seconds,after)
     journey.present(seconds if after else 0.,cast,art)
@@ -514,7 +514,6 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
-        camera.global_position+=Beats.shake(seconds)*.57
     var staged:=Takes.owns(seconds,after)
     if not staged:HeadCues.apply(cut,seconds,cast)
     if state==null and not staged:
