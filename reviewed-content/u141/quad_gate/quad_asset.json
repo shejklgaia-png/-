@@ -1,0 +1,8 @@
+{"anchor_height": 1.512, "volumes": {
+  "": {"node": "Chassis", "center": [0.0, 1.512, 0.0], "size": [2.146, 0.804, 2.146]},
+  "head": {"node": "Chassis/Turret", "center": [0.0, 1.241886, 0.719474], "size": [3.334, 2.45642, 4.030071]},
+  "leg_fl": {"node": "Chassis/Hip_F_L/Knee_F_L", "center": [0.491725, -0.638523, 0.204001], "size": [2.244294, 2.582955, 1.949824]},
+  "leg_fr": {"node": "Chassis/Hip_F_R/Knee_F_R", "center": [-0.491725, -0.638523, 0.204001], "size": [2.244294, 2.582955, 1.949824]},
+  "leg_rl": {"node": "Chassis/Hip_R_L/Knee_R_L", "center": [0.491725, -0.638523, -0.204001], "size": [2.244294, 2.582955, 1.949824]},
+  "leg_rr": {"node": "Chassis/Hip_R_R/Knee_R_R", "center": [-0.491725, -0.638523, -0.204001], "size": [2.244294, 2.582955, 1.949824]}
+}}
