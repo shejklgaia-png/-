@@ -403,6 +403,8 @@ const BOSS_ENTRIES = [
     {"name": "パラディン  /  PALADIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
     {"name": "グラインダー  /  GRINDER", "scene": "res://grinder_gate/grinder_battle.tscn"},
     {"name": "ラストエイプ  /  RUST APE", "scene": "res://rustape_gate/rustape_battle.tscn"},
+    {"name": "光輪の兎  /  HALO RABBIT", "scene": "res://rabbit_gate/halo_rabbit_battle.tscn"},
+    {"name": "菱刃の兎  /  BLADE RABBIT", "scene": "res://rabbit_gate/blade_rabbit_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the

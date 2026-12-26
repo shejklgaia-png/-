@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/bittaran_complete_frame_presenter.gd" id="1_screen"]
+[ext_resource type="Script" path="res://rabbit_gate/rabbit_battle.gd" id="2_battle"]
+
+[node name="HaloRabbitBattle" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_screen")
+
+[node name="CompletedFrameContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+stretch = true
+
+[node name="CompletedBattleFrame" type="SubViewport" parent="CompletedFrameContainer"]
+size = Vector2i(720, 1280)
+own_world_3d = true
+transparent_bg = false
+render_target_update_mode = 4
+audio_listener_enable_2d = true
+audio_listener_enable_3d = true
+
+; NexusMissionTransition resolves this fixed path to call begin_mission_battle.
+[node name="BittaranBattleWorld" type="Node3D" parent="CompletedFrameContainer/CompletedBattleFrame"]
+script = ExtResource("2_battle")
+kind = "halo"
