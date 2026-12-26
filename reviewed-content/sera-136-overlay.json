@@ -1,0 +1,33 @@
+{
+  "base_pck_sha256": "5fc818e173e19452b4e69a05f6b1c9333ab0a2fe22b04288d663a6a090768181",
+  "base_entries": 934,
+  "merged_entries": 934,
+  "version": 136,
+  "changed": [
+    {
+      "path": "paladin_gate/PALADIN.glb",
+      "before": "1f8ca67bfc109ea1f4b3e9c932c3eabca0e4d7f0fd6044473affcd2207c8fddf",
+      "sha256": "bb8beda05617a3d66fd0c4b32cdd93fc8f195072a70fa8539415000c6ddbfcc0"
+    },
+    {
+      "path": "paladin_gate/paladin_actor.gd",
+      "before": "e586ef72e27edc54efca2bfe904429645018dbc110ab67c5e733e67aa6fbaa8d",
+      "sha256": "fe8234add74bf69594a06df4742bc10405f089d28e9ba64c719be928a1416ccb"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gd",
+      "before": "7c60345878c1d2ed1a7d172fce5558da41decde928bf1598296ab199c7787a4a",
+      "sha256": "53542d3b6c470aea708422f772bdf73f2558954200d8b4645aa1d20b1489d862"
+    },
+    {
+      "path": "paladin_gate/paladin_body.gd",
+      "before": "f525e09937c445686a75ac123e3c149607dfd1b6a476c01b55639263aac91787",
+      "sha256": "426d71c6c68f66829447b846f7f485f99b231a90cb9e765e5d906e556a5b9d50"
+    },
+    {
+      "path": "paladin_gate/paladin_moves.gd",
+      "before": "d2d0f306f7dc8c357783461ddaae77ff778d14a487d869cdb8716a63a98acfa1",
+      "sha256": "22f85f1dc3e6d8c557d2f412b88ad50ece6a56f050e20e20da15a8d50bc080d3"
+    }
+  ]
+}
