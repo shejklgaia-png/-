@@ -72,6 +72,9 @@ const BETWEEN_ATTACKS_SECONDS: float = 1.35
 # Both are metres from the hull to SERA, not from the resting foot.
 const R5_KICK_RANGE_METERS: float = 7.4
 const R5_SWEEP_RANGE_METERS: float = 7.1
+# A blow starts from a leg that stands: one that is halfway through a step
+# finishes it first.
+const R5_STANDING_SOLE_METERS: float = 0.08
 # v451: body-relative source clip reach sectors. Use the player's
 # horizontal distance and bearing, not a generic 9m square hitbox.
 # The STOMP is a close, all-side toe slam, KICK is a frontal thrust;
@@ -175,6 +178,11 @@ var next_kind_index: int = 0
 var last_kind: String = ""
 var received_hit_count: int = 0
 var guaranteed_stomp_pending: bool = false
+## Someone who stays under the boss once a stomp is spent gets the thrust of a
+## front leg next. It turns for this long to bring that leg to bear.
+const STOMP_COUNTER_RANGE_METERS: float = 4.0
+const STOMP_COUNTER_TURN_SECONDS: float = 1.75
+var stomp_counter_left: float = 0.0
 var next_leg_index: int = 0
 var hit_consumed: bool = false
 var preparing_stance: bool = false
@@ -185,6 +193,7 @@ var stomp_aim_valid: bool = false
 var selected_foot_world: Vector3 = Vector3.INF
 
 func reset() -> void:
+    stomp_counter_left = 0.0
     kind = ""
     leg_id = ""
     elapsed = 0.0
@@ -201,6 +210,7 @@ func reset() -> void:
     selected_foot_world = Vector3.INF
 
 func cancel() -> void:
+    stomp_counter_left = 0.0
     kind = ""
     leg_id = ""
     elapsed = 0.0
@@ -599,6 +609,7 @@ func _advance_original_only(delta: float, player_position: Vector3,
         available_feet: Dictionary, permitted: bool,
         boss_position: Vector3, boss_yaw: float) -> Dictionary:
     if not permitted:
+        stomp_counter_left = 0.0
         if is_active():
             cancel()
         else:
@@ -614,15 +625,30 @@ func _advance_original_only(delta: float, player_position: Vector3,
         # the two newly authored techniques; there is no invented rear kick.
         var authored_feet: Dictionary = {}
         for id in LEG_IDS:
-            if available_feet.has(id):
+            if available_feet.has(id) and (not use_r5
+                    or (available_feet[id] as Vector3).y <= R5_STANDING_SOLE_METERS):
                 authored_feet[id] = available_feet[id]
-        var selected_kind: String = _choose_nonrepeating_kind(
-            player_position, authored_feet, boss_yaw)
+        var selected_kind: String = ""
+        var selected: String = ""
+        if use_r5 and stomp_counter_left > 0.0:
+            selected = _stomp_counter_leg(player_position, authored_feet, boss_yaw)
+            if not selected.is_empty():
+                selected_kind = "kick"
+                stomp_counter_left = 0.0
+            elif _near_any_foot(player_position, authored_feet):
+                stomp_counter_left = maxf(0.0, stomp_counter_left - maxf(delta, 0.0))
+                if stomp_counter_left > 0.0:
+                    return {}
+            else:
+                stomp_counter_left = 0.0
         if selected_kind.is_empty():
-            return {}
-        var selected: String = _choose_leg(
-            player_position, authored_feet, selected_kind,
-            boss_position, boss_yaw)
+            selected_kind = _choose_nonrepeating_kind(
+                player_position, authored_feet, boss_yaw)
+            if selected_kind.is_empty():
+                return {}
+            selected = _choose_leg(
+                player_position, authored_feet, selected_kind,
+                boss_position, boss_yaw)
         if selected.is_empty():
             return {}
         _start(selected, selected_kind, false)
@@ -730,9 +756,38 @@ func _advance_original_only(delta: float, player_position: Vector3,
         # The final sweep recovery sample can still hit. Do not reset its
         # single-hit guard until the next attack starts.
         var terminal_hit_consumed: bool = hit_consumed
+        var stomped: bool = use_r5 and kind == "stomp"
         cancel()
+        if stomped:
+            stomp_counter_left = STOMP_COUNTER_TURN_SECONDS
         hit_consumed = terminal_hit_consumed
     return frame
+
+
+func _near_any_foot(player_position: Vector3, feet: Dictionary) -> bool:
+    for id in LEG_IDS:
+        if feet.has(id) and _planar_distance(player_position, feet[id]) <= STOMP_COUNTER_RANGE_METERS:
+            return true
+    return false
+
+
+## The nearer front leg that both stands close to SERA and can reach SERA.
+func _stomp_counter_leg(player_position: Vector3, feet: Dictionary,
+        boss_yaw: float) -> String:
+    var best: String = ""
+    var nearest: float = STOMP_COUNTER_RANGE_METERS
+    for id in LEG_IDS:
+        if not id.begins_with("leg_f") or not feet.has(id):
+            continue
+        var distance: float = _planar_distance(player_position, feet[id])
+        if distance <= nearest and _leg_can_reach("kick", id, player_position, feet[id], boss_yaw, true):
+            nearest = distance
+            best = id
+    return best
+
+
+static func _planar_distance(a: Vector3, b: Vector3) -> float:
+    return Vector2(a.x - b.x, a.z - b.z).length()
 
 func advance(delta: float, player_position: Vector3,
         available_feet: Dictionary, permitted: bool,

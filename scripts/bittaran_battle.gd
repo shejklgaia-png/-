@@ -40,6 +40,12 @@ const BOSS_START_DISTANCE_METERS: float = 12.0
 const STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.50
 const FRONT_STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.80
 const STOMP_FOLLOW_MIN_HEIGHT_METERS: float = 0.18
+# A step taken on the floor right at one of the boss' feet is a break-away: a
+# little shorter than the ordinary one and far quicker off the mark.
+const BOSS_FOOT_STEP_REACH_METERS: float = 5.0
+const BOSS_FOOT_STEP_TRAVEL_METERS: float = 4.18
+const BOSS_FOOT_STEP_LAUNCH_SPEED: float = 26.0
+const BOSS_FOOT_STEP_MAX_HEIGHT_METERS: float = 0.16
 # v434: isolate the actual 17:21 Blockbench rotations and positions first.
 # No supporting-leg IK, pose-independent head tracking, contact snap,
 # pre-attack stance, or dynamic body height compensation in this mode.
@@ -136,6 +142,7 @@ const HEAD_TRACK_COLLISION_RELEASE_HOLD_SECONDS: float = 0.12
 
 var bittaran_rig: Node3D
 var bittaran_railgun: Node3D
+var boss_foot_step_commit: bool = false
 var bittaran_visual_r5: Node3D
 var bittaran_r5_load_stage: String = "SCENE"
 var bittaran_r5_pose := BittaranR5Pose.new()
@@ -274,12 +281,21 @@ func _ready() -> void:
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
     _build_bittaran_attack_cue(layer)
-    if not SeraSave.validation_mode:
-        _build_debug_leg_buttons()
-    _build_debug_defeat_button(layer)
+    if _debug_controls_shown():
+        if not SeraSave.validation_mode:
+            _build_debug_leg_buttons()
+        _build_debug_defeat_button(layer)
+    elif is_instance_valid(angle_debug_button):
+        angle_debug_button.hide()
     _build_fps_label(layer)
     _update_bittaran_lock_permissions()
 
+
+
+## The creator's buttons belong to the project source; the installed app
+## (an exported build) never shows them.
+static func _debug_controls_shown() -> bool:
+    return OS.has_feature("editor")
 
 
 ## Four independent creator-only buttons. Existing base _input uses raw
@@ -1473,6 +1489,43 @@ func _check_bittaran_attack_hit() -> void:
         player.global_position, direction.normalized(), false,
         damage_index, false, BALANCE.incoming_damage_multiplier(kind))
 
+func _at_bittaran_foot_for_ground_step() -> bool:
+    if player == null or jump_active or player.global_position.y > BOSS_FOOT_STEP_MAX_HEIGHT_METERS:
+        return false
+    for leg_id in BittaranFootIK.LEG_PART_IDS:
+        if not _bittaran_attack_foot_bounds(leg_id).has_volume():
+            continue
+        var contact: Vector3 = _bittaran_ground_fx_contact(leg_id)
+        if Vector2(player.global_position.x - contact.x, player.global_position.z - contact.z
+                ).length() <= BOSS_FOOT_STEP_REACH_METERS:
+            return true
+    return false
+
+
+func _step_fixed_distance_for_direction(direction: Vector2) -> float:
+    if not boss_foot_step_commit:
+        return super._step_fixed_distance_for_direction(direction)
+    # The base step adds a braking tail to this length: take it off first so
+    # that the whole move, tail included, covers the intended metres.
+    var tail: float = (1.0 + STEP_ACCEL_FRACTION) * STEP_BRAKE_TAIL_DURATION_RATIO / (
+        (1.0 + STEP_ACCEL_FRACTION * 0.5) * STEP_BRAKE_EASE_POWER)
+    return BOSS_FOOT_STEP_TRAVEL_METERS * float(
+        part_stats.get("step_distance_mult", 1.0)) / (1.0 + tail)
+
+
+func _start_omni_step(flick: Vector2) -> bool:
+    boss_foot_step_commit = step_kick_side_request == 0 and _at_bittaran_foot_for_ground_step()
+    var started: bool = super._start_omni_step(flick)
+    if started and boss_foot_step_commit:
+        var quicker: float = STEP_SPEED / BOSS_FOOT_STEP_LAUNCH_SPEED
+        step_duration_current *= quicker
+        step_elapsed *= quicker
+        step_speed_current /= quicker
+        _refresh_step_status_ui()
+    boss_foot_step_commit = false
+    return started
+
+
 func _bittaran_attack_candidates() -> Dictionary:
     var candidates: Dictionary = {}
     if bittaran_visual_r5 != null:
@@ -2379,6 +2432,13 @@ func _bittaran_camera_bounds_corners() -> Array[Vector3]:
     return corners
 
 
+## A boss this large has to stay in the picture: look at a point halfway
+## between the usual one beside SERA and its own middle.
+func _desired_camera_follow_focus_xz() -> Vector2:
+    var core := Vector2(camera_target_render_position.x, camera_target_render_position.z)
+    return super._desired_camera_follow_focus_xz().lerp(core, 0.5)
+
+
 func _minimum_boost_camera_radius() -> float:
     # Retain SERA's player/lock safety margins, then fit the actual entire
     # moving boss at every view heading and during BOOST as well.
@@ -3177,5 +3237,6 @@ func _debug_defeat_bittaran() -> void:
     # breaks and the normal victory settlement remain intact.
     target_hp = 0
     _refresh_hp_bar()
-    debug_defeat_button.hide()
+    if is_instance_valid(debug_defeat_button):
+        debug_defeat_button.hide()
     _finish_bittaran_defeat(true, false)

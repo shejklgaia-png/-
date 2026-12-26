@@ -21,6 +21,10 @@ const SWEEP_EMISSION_INTERVAL: float = 0.045
 const SWEEP_CLOUD_POOL_SIZE: int = 28
 const SWEEP_CLOUD_PARTICLES: int = 36
 const SWEEP_MAX_TRACK_STEP_METERS: float = 0.32
+# The toe of the laid-out R5 leg peaks near 36 m/s along the floor; only a jump
+# beyond this is a break in the track.
+const R5_SWEEP_TRACK_SPEED_LIMIT: float = 46.0
+const R5_SWEEP_TRACK_MARGIN_METERS: float = 0.035
 const SWEEP_REUSE_SAFETY_SECONDS: float = 0.09
 # v466: deliberately different physically readable dust/material layers.
 # Two tiny procedural sprites, no extra PNG or mobile shader pass.
@@ -88,6 +92,7 @@ var sweep_dropped_bursts: int = 0
 var sweep_discontinuities: int = 0
 var sweep_wait_stable_frames: int = 0
 var sweep_last_track_origin: Vector3 = Vector3.ZERO
+var sweep_last_raw_track_origin: Vector3 = Vector3.ZERO
 var sweep_track_valid: bool = false
 var sweep_burst_count: int = 0
 var last_sweep_fx_origin: Vector3 = Vector3.ZERO
@@ -96,6 +101,7 @@ var sweep_elapsed: float = 0.0
 var sweep_active: bool = false
 var kicked_this_attack: bool = false
 var kick_last_direction: Vector3 = Vector3.ZERO
+var r5_kick_release_toe: Vector3 = Vector3.INF
 var sweep_last_direction: Vector3 = Vector3.ZERO
 var stomped_this_attack: bool = false
 var last_kind: String = ""
@@ -967,7 +973,8 @@ func _advance_prebaked_sweep(
 
 func trace_sweep(point: Vector3, delta: float,
         stroke: Vector3 = Vector3.ZERO,
-        time_already_advanced: bool = false) -> void:
+        time_already_advanced: bool = false,
+        grounded_r5: bool = false) -> void:
     if not time_already_advanced:
         sweep_fx_clock_seconds += maxf(delta, 0.0)
     var raw_origin: Vector3 = Vector3(point.x, 0.055, point.z)
@@ -977,11 +984,18 @@ func trace_sweep(point: Vector3, delta: float,
     var travel: Vector3 = Vector3(stroke.x, 0.0, stroke.z)
     if not sweep_track_valid:
         sweep_last_track_origin = origin
+        sweep_last_raw_track_origin = raw_origin
         sweep_track_valid = true
     else:
-        var delta_foot: Vector3 = (
-            raw_origin - sweep_last_track_origin)
-        if delta_foot.length() > SWEEP_MAX_TRACK_STEP_METERS:
+        var limit: float = SWEEP_MAX_TRACK_STEP_METERS
+        var anchor: Vector3 = sweep_last_track_origin
+        if grounded_r5:
+            anchor = sweep_last_raw_track_origin
+            limit = maxf(limit, R5_SWEEP_TRACK_MARGIN_METERS
+                + R5_SWEEP_TRACK_SPEED_LIMIT * clampf(delta, 0.0, 0.05))
+        var delta_foot: Vector3 = raw_origin - anchor
+        sweep_last_raw_track_origin = raw_origin
+        if delta_foot.length() > limit:
             # A sudden IK/anchor discontinuity is NOT a ground scrape.
             # Re-acquire the current toe without connecting it to the
             # previous puff or drawing a trail across empty floor.
@@ -1063,6 +1077,7 @@ func reset() -> void:
     last_sweep_fx_origin = Vector3.ZERO
     kicked_this_attack = false
     kick_last_direction = Vector3.ZERO
+    r5_kick_release_toe = Vector3.INF
     sweep_last_direction = Vector3.ZERO
     stomped_this_attack = false
     last_kind = ""
@@ -1094,6 +1109,7 @@ func advance_attack(frame: Dictionary, point: Vector3,
         end_sweep()
         kicked_this_attack = false
         kick_last_direction = Vector3.ZERO
+        r5_kick_release_toe = Vector3.INF
         sweep_last_direction = Vector3.ZERO
         stomped_this_attack = false
         last_kind = kind
@@ -1107,6 +1123,20 @@ func advance_attack(frame: Dictionary, point: Vector3,
         # Stomp ring + both particle bursts are issued together by
         # _emit_bittaran_shockwave on its single real contact tick.
         pass
+    elif kind == "kick" and frame.has("r5"):
+        # The shoe leaves the floor above the grit: throw it from where the
+        # thrust was let go, the way the toe then really travels.
+        if not foot_grounded or kicked_this_attack:
+            return
+        if not r5_kick_release_toe.is_finite():
+            r5_kick_release_toe = point
+            return
+        var released: Vector3 = point - r5_kick_release_toe
+        released.y = 0.0
+        if released.length_squared() < 0.0004:
+            return
+        emit_kick(r5_kick_release_toe, released)
+        kicked_this_attack = true
     elif kind == "kick":
         var travel: Vector3 = point - previous_point
         travel.y = 0.0
@@ -1147,6 +1177,6 @@ func advance_attack(frame: Dictionary, point: Vector3,
             # Legacy fallback for standalone procedural/test drivers.
             var sweep_travel: Vector3 = point - previous_point
             sweep_travel.y = 0.0
-            trace_sweep(point, delta, sweep_travel, true)
+            trace_sweep(point, delta, sweep_travel, true, frame.has("r5"))
         else:
             end_sweep()

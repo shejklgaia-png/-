@@ -73,6 +73,11 @@ func setup() -> bool:
         return false
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _player.stop()
+    # The ink pass reads the drawn pose only at nodes that ask for interpolation
+    # themselves. Without this the line runs ahead of a fast leg.
+    for node in _model.find_children("*", "Node3D", true, false):
+        if not node is MeshInstance3D:
+            (node as Node3D).physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
     for label in ["Body", "Head", "EyePivot", "Dorsal", "R5_Cover"]:
         if not _bind(label):
             return false

@@ -131,6 +131,9 @@ var tracking_world_initialized: bool = false
 var idle_pose_blend: float = 1.0
 var release_pose: Quaternion = Quaternion.IDENTITY
 var release_age: float = -1.0
+var release_lift: float = 0.0
+# Lift left while the cannon is being let down again; negative = not in use.
+var carriage_release: float = -1.0
 # Only a roll about the CURRENT firing direction may be unwound. Never
 # blend the pre-charge Body pitch/yaw on top of tracked motor angles.
 var charge_entry_pose_offset: Quaternion = Quaternion.IDENTITY
@@ -145,6 +148,27 @@ var saddle_bind: Transform3D
 var muzzle_local_z: float = MUZZLE_LOCAL_Z
 const R5_MOTOR_LOCAL := Vector3(0.0, 1.0822, 0.0)
 const R5_FACE_LOCAL_Z := 2.2308
+## To fire over its own head the cannon stands up on its saddle first: metres
+## of lift, and the saddle that is drawn out below it (foot and height in its
+## own space).
+const R5_PRESENTATION_LIFT := 1.5
+const R5_SADDLE_FOOT_Y := -0.10
+const R5_SADDLE_HEIGHT := 0.86
+
+
+## 0 = lying in the cradle, 1 = drawn out. Up just before the charge, down once
+## the beam has died away.
+func _carriage_weight() -> float:
+    if carriage_release >= 0.0:
+        return carriage_release
+    if elapsed < FLASH_START - 0.32 or elapsed >= PERIOD_SECONDS:
+        return 0.0
+    if elapsed < FLASH_START + 0.13:
+        return smoothstep(FLASH_START - 0.32, FLASH_START + 0.13, elapsed)
+    if elapsed < BEAM_END + 0.30:
+        return 1.0
+    return 1.0 - smoothstep(BEAM_END + 0.30, PERIOD_SECONDS, elapsed)
+
 
 func setup(rig: Node3D, model_r5: Node3D = null) -> bool:
     visual_r5 = model_r5
@@ -169,6 +193,8 @@ func setup(rig: Node3D, model_r5: Node3D = null) -> bool:
         visual_saddle = visual_socket.get_node_or_null("Dorsal__R4Saddle") as Node3D
         if visual_saddle != null:
             saddle_bind = visual_saddle.transform
+            # It is moved on its own, so its ink has to follow it on its own.
+            visual_saddle.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
         muzzle_local_z = -R5_FACE_LOCAL_Z
     # Pivot is the measured neutral center of the two imported long rails.
     # The rig's Body origin is [0.3,3.7,-1.4] in Blockbench coordinates.
@@ -496,6 +522,8 @@ func _sync_mount_position() -> void:
     # aim correction even when the motor itself is world-locked.
     if mount_body != null:
         var offset: Vector3 = visual_bind * R5_MOTOR_LOCAL if visual_socket != null else MOUNT_LOCAL_OFFSET
+        if visual_socket != null:
+            offset += visual_bind.basis.y * (R5_PRESENTATION_LIFT * _carriage_weight())
         global_position = mount_body.to_global(offset)
 
 
@@ -545,16 +573,20 @@ func _level_mount() -> void:
 
 ## Power is cut while the gun was aiming: it swings down into its cradle
 ## instead of jumping there.
-func _release_motor(pointed: Quaternion, held: bool, step: float) -> void:
+func _release_motor(pointed: Quaternion, lifted: float, held: bool, step: float) -> void:
     if held:
         release_pose = pointed
+        release_lift = lifted
         release_age = 0.0
     if release_age < 0.0:
         return
     release_age += step
     var q: float = clampf(release_age / 0.55, 0.0, 1.0)
+    var eased: float = q * q * (3.0 - 2.0 * q)
+    carriage_release = release_lift * (1.0 - eased) if q < 1.0 else -1.0
+    _sync_mount_position()
     var park: Quaternion = _park_pose().get_rotation_quaternion()
-    global_basis = Basis(release_pose.slerp(park, q * q * (3.0 - 2.0 * q))).scaled(mount_body.global_basis.get_scale())
+    global_basis = Basis(release_pose.slerp(park, eased)).scaled(mount_body.global_basis.get_scale())
     if q >= 1.0:
         release_age = -1.0
     _update_r5_presentation()
@@ -582,14 +614,21 @@ func _update_r5_presentation() -> void:
         weight = 1.0
     elif phase == Phase.RETURN:
         weight = 1.0 - smoothstep(0.0, 1.0, (elapsed - BEAM_END) / RETURN_SECONDS)
-    visual_r5.call("set_cover_preview", weight)
+    # Pointed steeply down, the drawn cover would dip into the hull.
+    var steep: float = smoothstep(deg_to_rad(30.0), deg_to_rad(49.0), -elevation.rotation.x)
+    visual_r5.call("set_cover_preview", weight * (1.0 - 0.9 * steep))
     # Move only the barrel around its modelled cradle. The saddle itself
     # retains its body pose; no second parent yaw is added to the motor.
     var forward_basis: Basis = elevation.global_basis * Basis(Vector3.UP, PI)
     visual_socket.global_transform = Transform3D(forward_basis,
         global_position - forward_basis * R5_MOTOR_LOCAL)
     if visual_saddle != null:
-        visual_saddle.global_transform = mount_body.global_transform * visual_bind * saddle_bind
+        # The saddle's foot stays bolted down; the post is drawn out of it.
+        var factor: float = 1.0 + R5_PRESENTATION_LIFT * _carriage_weight() / R5_SADDLE_HEIGHT
+        var telescoped: Transform3D = saddle_bind
+        telescoped.origin -= saddle_bind.basis.y * (R5_SADDLE_FOOT_Y * (factor - 1.0))
+        telescoped.basis.y *= factor
+        visual_saddle.global_transform = mount_body.global_transform * visual_bind * telescoped
     var cover: Node3D = visual_r5.call("marker", "cover")
     var slide: float = cover.position.z if cover != null else 0.0
     var updated_muzzle: float = -R5_FACE_LOCAL_Z - slide
@@ -812,16 +851,20 @@ func advance(delta: float, player_world: Vector3, active: bool,
         run_speed_mps: float = RUN_REFERENCE_SPEED_MPS) -> bool:
     if not ready_to_fire or not active:
         var pointed: Quaternion = elevation.global_basis.orthonormalized().get_rotation_quaternion() if elevation != null else Quaternion.IDENTITY
-        var held: bool = last_phase != Phase.WAIT or idle_pose_blend < 1.0
+        var lifted: float = _carriage_weight()
+        var held: bool = last_phase != Phase.WAIT or idle_pose_blend < 1.0 or (
+            release_age < 0.0 and lifted > 0.0)
         reset()
         if visual_socket != null and elevation != null:
-            _release_motor(pointed, held, maxf(delta, 0.0))
+            _release_motor(pointed, lifted, held, maxf(delta, 0.0))
         return false
+    release_age = -1.0
+    carriage_release = -1.0
+    var step: float = maxf(delta, 0.0)
+    elapsed = fposmod(elapsed + step, PERIOD_SECONDS)
     # After the boss pose/IK tick, use the CURRENT mount for both pursuit
     # and ray-gap calculations, not the previous physics-frame position.
     _sync_mount_position()
-    var step: float = maxf(delta, 0.0)
-    elapsed = fposmod(elapsed + step, PERIOD_SECONDS)
     var phase: int = _phase_at(elapsed)
     if phase != Phase.BEAM:
         # The next shot begins with a fresh per-contact interval and speed.

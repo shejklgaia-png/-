@@ -596,7 +596,9 @@ func _present_action(driver: Node3D, actor: Transform3D, pose: Dictionary,
         # Before it lifts the sole stands where the walk had left it.
         var free: float = smoothstep(lift - 0.04, lift + 0.30, t)
         var height: float = goal.origin.y
-        goal = strike_from.interpolate_with(goal, free)
+        # A shoe caught in the air comes down level, never toe first.
+        var level := Transform3D(Basis(Vector3.UP, _yaw_between(clip_sole.basis.z, strike_from.basis.z)) * clip_sole.basis, strike_from.origin)
+        goal = strike_from.interpolate_with(level, smoothstep(0.0, 0.14, t)).interpolate_with(goal, free)
         goal.origin.y = height + maxf(0.0, strike_from.origin.y - (
             actor * (home[striker] as Transform3D)).origin.y) * (1.0 - smoothstep(0.0, 0.14, t))
     _blend_pose(driver, transition_seconds / (R5Timing.ENTER if not pose.is_empty() else 0.14))
