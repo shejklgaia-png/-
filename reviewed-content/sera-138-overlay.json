@@ -1,0 +1,23 @@
+{
+  "base_pck_sha256": "65a524470aef3d511f8fd00ee46f6e2babe142ea0e5099c8bfabbf79ee1a5782",
+  "base_entries": 882,
+  "merged_entries": 882,
+  "version": 138,
+  "changed": [
+    {
+      "path": "assets/sera_part_tuning_data.gd",
+      "before": "60753a6bdbc57560d8b534eb9ba735f280c2ef9d9652654e38f2769a4f2b2743",
+      "sha256": "b585105f1d9f5f4b5c7ebf905d7d5d2b453fbb8c7c97fc046e5d300b9fa9463e"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gd",
+      "before": "e36186ae573db2aa822b7589b442fa1ce5e6f52cf9209708b81df9e4b6ea0ecc",
+      "sha256": "6f4fb89607af53edc4e5a9197e0c9990b3effe6a6997bbf77b74444fa24644b0"
+    },
+    {
+      "path": "scripts/sera_r176_run.gd",
+      "before": "8f952690b12bf889272c5ac797d6efd12e00b0513c5a27821690097f2502f90f",
+      "sha256": "7bab893caf855452c7ede1603caa6ae7e23c786b5d4c3cd9231fc3058e42bdfa"
+    }
+  ]
+}
