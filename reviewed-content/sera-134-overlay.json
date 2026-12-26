@@ -1,0 +1,130 @@
+{
+  "base_pck_sha256": "81495ac40253fbb4f495951db6dd5a0dba8a1950a1c1ae0e0b6ed583411a236e",
+  "base_entries": 910,
+  "merged_entries": 933,
+  "version": 134,
+  "changed": [
+    {
+      "path": "assets/paint_zones/aria.res",
+      "sha256": "e4f7c2ac984d8832b2a338ebecbaa68910648f9d093ecd1e1636772d94c5cc79"
+    },
+    {
+      "path": "assets/paint_zones/ast.res",
+      "sha256": "a2907c10c6efb14cb48ea986c0578e6af4270bee0ec7567ebda1b8c641a6db39"
+    },
+    {
+      "path": "assets/paint_zones/d.res",
+      "sha256": "ac5b75825af5d37165950c60a3bdbee558d5e97e8000eb568f5614c6bf63dc25"
+    },
+    {
+      "path": "assets/paint_zones/d02.res",
+      "sha256": "061d56eb0a5c6e4cb2ddd010c72462eaf5fc1eb3aedc2dde1a64579094b2b37e"
+    },
+    {
+      "path": "assets/paint_zones/d02_booster.res",
+      "sha256": "001e70e8026c7d6b126c543da0fe07aa28eb029b2449bd71d5b9da0878f5874a"
+    },
+    {
+      "path": "assets/paint_zones/fin.res",
+      "sha256": "5fa82f92290440d852b700821f50b4bbbb49907ef4046fcda4a2e0db4436fd5c"
+    },
+    {
+      "path": "assets/paint_zones/krg.res",
+      "sha256": "cbc9f0c09b00927d9e560876493468d0dc2dd3dc03b74b647f900ea24fdf6de0"
+    },
+    {
+      "path": "assets/paint_zones/org.res",
+      "sha256": "b725b3763dd05e9f53974b23a6d3bc311e41f130b28b055a24ca198635eab554"
+    },
+    {
+      "path": "assets/paint_zones/pak.res",
+      "sha256": "2d5d1d088e19f91a2c2567c1c1bd484b89be7397812b0e2aeece03266a94594e"
+    },
+    {
+      "path": "assets/paint_zones/r07.res",
+      "sha256": "580440cedd3afd44abe9e0cf30c93b7d7ceefca2a5d1d34fe5ba3d5a66d01820"
+    },
+    {
+      "path": "assets/paint_zones/r07_booster.res",
+      "sha256": "b91e7292c021e5d272af8912a3ce5432d18e77307db5561bde1b4be0262059b4"
+    },
+    {
+      "path": "assets/paint_zones/s04.res",
+      "sha256": "6bbd884d3d3ee4540ab61388ddb1029c0c252f8f0fdbc68ce89570cadce8316e"
+    },
+    {
+      "path": "assets/paint_zones/s13.res",
+      "sha256": "4c518ae0dd66387f86b15927b71dda20c61c9ff53653c4343ff918bda15c232c"
+    },
+    {
+      "path": "assets/paint_zones/tin.res",
+      "sha256": "7b7a5f38fbb87feb843d2163cca54e46547a952709b51b457915f6abdf1a0711"
+    },
+    {
+      "path": "assets/paint_zones/vsp.res",
+      "sha256": "6bec56f790683a5bfb0b6da404171fc37249111734f57598703e6ce4b202bb57"
+    },
+    {
+      "path": "assets/paint_zones/wht.res",
+      "sha256": "07ec62eb21036a850f257e08ac369c4cd99e58bc9e7ec3f17917fa99f4e8f138"
+    },
+    {
+      "path": "assets/sera_paint_zone_data.gd",
+      "sha256": "0881bdbf9d65017608dd6aec8cffe41c4649662f1d5a352faa4964aeadfc1e95"
+    },
+    {
+      "path": "quad_gate/quad_nexus.gd",
+      "before": "29d0cd2aa2c068bb24fa7fd21aace6b3ec3daa3df7a7a14543406d8ceb77ee85",
+      "sha256": "0a707f4a7eb114245add5e1f3df2f786661e80a56121132bedb3f0c557c955b9"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gd",
+      "before": "2a3399c9d8ebd617fd7e0aeb775e7f23fcdeea18da0e920fb4e7c0199b2e6b19",
+      "sha256": "491aec2c9b05f2b3f4e022f72d66f70d1e9676b73790b8aeb34dd9409641fb44"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gd",
+      "before": "8dbff6638df5a7ded31978bb295b22ffe548ca76acbd08ef81028d3d3e37f3e4",
+      "sha256": "d67761a8151ffcb205800afad0ef98261b4378c97f89fc35a8ecb6f2003c0dcc"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gd",
+      "sha256": "81aa210b6250813896a60acff7969f6224df3ed31aa01181e498adc115cf4ef2"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gd.remap",
+      "sha256": "ea0448a7962795421844bfcc64cae2405a2d76fb60790a4ad8371732ae3f29c5"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gd",
+      "sha256": "22a1f3b9e2938b1b87b97d89054bc1d76855290b9f4a4a463201dcc3ccb05de0"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gd.remap",
+      "sha256": "633bf3c481c87a8fdee7c9167711cf749c70445f0654252b71583225da1c232a"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gd",
+      "sha256": "508cd097ef3b029c44d3909dc5a60103be864f65b7ce984c82949fd482ae6fa0"
+    },
+    {
+      "path": "scripts/sera_paint_zones.gd",
+      "sha256": "1f0bec05966e921cf05c7b6537478d09e97290dd5cf90765c4cd9092c293409f"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading.gdshader",
+      "before": "bbb4d6691a8b423b3945f6b7fd4d50fe75d1b3f4d67a2a14f2744eeb66d717f1",
+      "sha256": "a19177f69a91d5b335eef190c855263fdf2c8a6bea8dfaa9ac622528b654ad2e"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading_back.gdshader",
+      "before": "91e43ea106cff4f2a48a7b57bc9be8edfce9a16b28471a760970512653260469",
+      "sha256": "7a0815c318ff380e2313b661bad853002eb3b61b13f1dd73e693100dfdb07c3c"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading_closed.gdshader",
+      "before": "4515b2c37444f31d65af4e8b0a54624347a63ee88724c2d8ad581ffcf2c8e99b",
+      "sha256": "a20ed9c97155d18796e9f79d1c8e9934dd1c60c19e62126ef478558f3b39d8d1"
+    }
+  ]
+}
