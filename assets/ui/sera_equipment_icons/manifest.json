@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 249,
+  "count": 275,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -5664,6 +5664,552 @@
         }
       },
       "png_sha256": "44ad420796723f2815a0a423bc6bc3d00eca37a6c49f523f7f36fb223011dd47"
+    },
+    "H43": {
+      "name": "環翼機 頭部",
+      "slot": "head",
+      "rig_set": "RNG",
+      "source_model": "models/modular/rng_r01.glb",
+      "source_sha256": "fe07041ed630a61b6979a7b44bdb9e47b6f0c74a61f5cb8775f7b7030707efe7",
+      "capture": "RNG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H43.png",
+          "size": 82,
+          "png_sha256": "0c117763007926ea959dce4cffc12e703586ee8212e81942c9e8df6a28d62483"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H43.png",
+          "size": 96,
+          "png_sha256": "943a4a9135f8dba094f72794e287134f74048e0f25e9b04dde371baabe1ba875"
+        }
+      },
+      "png_sha256": "19fce220a8e90324425e460c8c42eeda1e7933b07b1187b4b40495fb56bd0f57"
+    },
+    "T41": {
+      "name": "環翼機 胴部",
+      "slot": "torso",
+      "rig_set": "RNG",
+      "source_model": "models/modular/rng_r01.glb",
+      "source_sha256": "fe07041ed630a61b6979a7b44bdb9e47b6f0c74a61f5cb8775f7b7030707efe7",
+      "capture": "RNG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T41.png",
+          "size": 82,
+          "png_sha256": "e3350c61c58776ee0ebd4a9c69bba949978659706b1c49f034e1af112eea425d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T41.png",
+          "size": 96,
+          "png_sha256": "9c3d79c8ef3e1721a53c4c54387e9f27d2b5cd3105c495a74cd04dad39764ebf"
+        }
+      },
+      "png_sha256": "6fd17e033a4e417110fb85cd0ebc2309388cb094f096f38e32f3f24e13ed9e3f"
+    },
+    "A41": {
+      "name": "環翼機 腕部",
+      "slot": "arms",
+      "rig_set": "RNG",
+      "source_model": "models/modular/rng_r01.glb",
+      "source_sha256": "fe07041ed630a61b6979a7b44bdb9e47b6f0c74a61f5cb8775f7b7030707efe7",
+      "capture": "RNG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A41.png",
+          "size": 82,
+          "png_sha256": "db01c2c40ac8068196fad4faa396d82756348ff4391e0d8f6a902acde6eccbe2"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A41.png",
+          "size": 96,
+          "png_sha256": "6c7124571770bd95c7cc3b6fe3e4de1791d9ea13c368ca09b0e91add0c36d265"
+        }
+      },
+      "png_sha256": "98c2fc0b69949915937da49a7b1f9dcf77b78a924b7359f8ff1ae7fbfe8782a3"
+    },
+    "L42": {
+      "name": "環翼機 脚部",
+      "slot": "legs",
+      "rig_set": "RNG",
+      "source_model": "models/modular/rng_r01.glb",
+      "source_sha256": "fe07041ed630a61b6979a7b44bdb9e47b6f0c74a61f5cb8775f7b7030707efe7",
+      "capture": "RNG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L42.png",
+          "size": 82,
+          "png_sha256": "d16666288427225cf1712975b01fa73ddcbce4e33a328699e648affdf3795ce4"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L42.png",
+          "size": 96,
+          "png_sha256": "e2db9285a6ff248d9d8abd8898b3630e8a440490f4cd784d7c3bbdbd53581f0c"
+        }
+      },
+      "png_sha256": "36e0af3bb0db5dd5a63afffb2b2093d93b2655baf1fb732afb046016267bf5fa"
+    },
+    "B29": {
+      "name": "環翼機 ブースター",
+      "slot": "booster",
+      "rig_set": "RNG",
+      "source_model": "models/modular/rng_r01.glb",
+      "source_sha256": "fe07041ed630a61b6979a7b44bdb9e47b6f0c74a61f5cb8775f7b7030707efe7",
+      "capture": "RNG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B29.png",
+          "size": 82,
+          "png_sha256": "9aa36a07aa243a016b0896e8255ee9c905b6327f6e3c61aa35b4aa84add18398"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B29.png",
+          "size": 96,
+          "png_sha256": "153f897b7d144618a1f807f4d4226749aecd55fc16c2789856a9b3cfe7c9afae"
+        }
+      },
+      "png_sha256": "54a61b90505253086808303c49c6ca3f82ea36b1e5a8ab608cf9b82a3a7bf958"
+    },
+    "H44": {
+      "name": "単眼機 頭部",
+      "slot": "head",
+      "rig_set": "MNO",
+      "source_model": "models/modular/mno_r01.glb",
+      "source_sha256": "016a8f66142cc1a4ecf2403e017ca46e24182a44d8c5a56385730b1273706f28",
+      "capture": "MNO R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H44.png",
+          "size": 82,
+          "png_sha256": "2965602a68e999bceb6c02f35dc3f8a17721d4c009f893a73165a19d518979c3"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H44.png",
+          "size": 96,
+          "png_sha256": "5bbca8cbfa564a15c1baa99a9cf8890a0be247d14a9961c8e5598d65eb3cde55"
+        }
+      },
+      "png_sha256": "8c7884d95346b8d67c517b2137ff92199a42b8e025ada6b70cf535dac6e529ff"
+    },
+    "T42": {
+      "name": "単眼機 胴部",
+      "slot": "torso",
+      "rig_set": "MNO",
+      "source_model": "models/modular/mno_r01.glb",
+      "source_sha256": "016a8f66142cc1a4ecf2403e017ca46e24182a44d8c5a56385730b1273706f28",
+      "capture": "MNO R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T42.png",
+          "size": 82,
+          "png_sha256": "e73799e43abc515ec64f7b15bd4563d469c676f819355a1338d0d486ded7b67f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T42.png",
+          "size": 96,
+          "png_sha256": "35d964d7d8ab180f4bc5e5c2c5fcee9a527f70100916d472951e9a1b1f8dc1b2"
+        }
+      },
+      "png_sha256": "13432a5078f664503fa2f6c1bef20ea963a81d6213a940b531e0cbf69c9b0eb5"
+    },
+    "A42": {
+      "name": "単眼機 腕部",
+      "slot": "arms",
+      "rig_set": "MNO",
+      "source_model": "models/modular/mno_r01.glb",
+      "source_sha256": "016a8f66142cc1a4ecf2403e017ca46e24182a44d8c5a56385730b1273706f28",
+      "capture": "MNO R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A42.png",
+          "size": 82,
+          "png_sha256": "13deb29999f9f23727a1314f8e2038381dcbd45b8c512076b129dc83e950e864"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A42.png",
+          "size": 96,
+          "png_sha256": "ff542444f3a86f105820be300df52b9bb9c816b1dc69a4dd31b3b6dce59e0d2b"
+        }
+      },
+      "png_sha256": "da50614800f190e364ebdec49f79d2494e267736f753d449c8fc9b9fe0bc91ff"
+    },
+    "L43": {
+      "name": "単眼機 脚部",
+      "slot": "legs",
+      "rig_set": "MNO",
+      "source_model": "models/modular/mno_r01.glb",
+      "source_sha256": "016a8f66142cc1a4ecf2403e017ca46e24182a44d8c5a56385730b1273706f28",
+      "capture": "MNO R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L43.png",
+          "size": 82,
+          "png_sha256": "9311ce443cad49ba49ed8c682073a86bace872bf5cc6c85cf761846e7d195217"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L43.png",
+          "size": 96,
+          "png_sha256": "430e09beb6e864b53381de76a4f6959b0c779d2296420688417dd897dfbd1d2c"
+        }
+      },
+      "png_sha256": "c9dff74439659de59b98d944b7e25ed47944213348d18474290b72437cb76e55"
+    },
+    "H45": {
+      "name": "棘冠機 頭部",
+      "slot": "head",
+      "rig_set": "SPK",
+      "source_model": "models/modular/spk_r01.glb",
+      "source_sha256": "575b77c63cf5bddd2a1ef4fbe3151f7aca564e389a74b5d15a4b25ed3d00ac62",
+      "capture": "SPK R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H45.png",
+          "size": 82,
+          "png_sha256": "d4ebbab6caba51c9c65c397c84a82eadc70394d381b877fe6d90a7eb5e8fb57d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H45.png",
+          "size": 96,
+          "png_sha256": "2417daf3c7e3d74ba5a5d5cd6d55de04eb0155d05165ddc9237ee3b27bd8da43"
+        }
+      },
+      "png_sha256": "8b19298d6e83eff29f18794600dfc72dd91ddb9bcad4397ace9b4f2a1bcc9353"
+    },
+    "T43": {
+      "name": "棘冠機 胴部",
+      "slot": "torso",
+      "rig_set": "SPK",
+      "source_model": "models/modular/spk_r01.glb",
+      "source_sha256": "575b77c63cf5bddd2a1ef4fbe3151f7aca564e389a74b5d15a4b25ed3d00ac62",
+      "capture": "SPK R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T43.png",
+          "size": 82,
+          "png_sha256": "6227f884a115fdb65a5a23e27c01765f0d66b39b47cce50c87cf763e109d1eee"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T43.png",
+          "size": 96,
+          "png_sha256": "382255aa82f9c19ad9fd238407b11213ac9150d71b0a4f713ac28524fc541b10"
+        }
+      },
+      "png_sha256": "11fed94dd7112a4a5db63b238305cad43a507c1d98685dce91a60f669ce7879d"
+    },
+    "A43": {
+      "name": "棘冠機 腕部",
+      "slot": "arms",
+      "rig_set": "SPK",
+      "source_model": "models/modular/spk_r01.glb",
+      "source_sha256": "575b77c63cf5bddd2a1ef4fbe3151f7aca564e389a74b5d15a4b25ed3d00ac62",
+      "capture": "SPK R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A43.png",
+          "size": 82,
+          "png_sha256": "0b034a46f1ee49e6f4412b9e81335d37af19894ee94874688628d88b38bad4d6"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A43.png",
+          "size": 96,
+          "png_sha256": "3b85a94180eadf578bea2b4a88076b9c361b90ff02130d46a611141fa6c95ed7"
+        }
+      },
+      "png_sha256": "d9135da10761a51dae3c08b7c9476aff6c47af2e55b187aabc70140e1dd547dc"
+    },
+    "L44": {
+      "name": "棘冠機 脚部",
+      "slot": "legs",
+      "rig_set": "SPK",
+      "source_model": "models/modular/spk_r01.glb",
+      "source_sha256": "575b77c63cf5bddd2a1ef4fbe3151f7aca564e389a74b5d15a4b25ed3d00ac62",
+      "capture": "SPK R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L44.png",
+          "size": 82,
+          "png_sha256": "7312290ebb5b6e4654c001ff17ef96f507b388f880332d4093a2d0b4b0c5f4a6"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L44.png",
+          "size": 96,
+          "png_sha256": "e899cf90bbaf316f8f21d5b26c94bcf7420edc32a7609d2f1379f4ffe664e3e8"
+        }
+      },
+      "png_sha256": "353ba86443512e95778e65136424dcd2d8fee5c511c2c86b5e94a58cc66bcd44"
+    },
+    "H46": {
+      "name": "尾刃機 頭部",
+      "slot": "head",
+      "rig_set": "TAL",
+      "source_model": "models/modular/tal_r01.glb",
+      "source_sha256": "1cf5ee4e39142fa2c023f27f8773cd6ba43d113a0e7826a26ab7e11eedc30b63",
+      "capture": "TAL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H46.png",
+          "size": 82,
+          "png_sha256": "454dd47b9fcb52468ed9e189964d52bacb70c7a59441a8bbc5daff3cb301247a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H46.png",
+          "size": 96,
+          "png_sha256": "dbfab6bfc8ebdbadac9d38564bee89497d6c4a8618a0779eadd561ea0411975c"
+        }
+      },
+      "png_sha256": "a1f41fafbd75d1f0853d2ae3cbb8a81862fcc2e5264b5bbf1e8c07a3ce2228a4"
+    },
+    "T44": {
+      "name": "尾刃機 胴部",
+      "slot": "torso",
+      "rig_set": "TAL",
+      "source_model": "models/modular/tal_r01.glb",
+      "source_sha256": "1cf5ee4e39142fa2c023f27f8773cd6ba43d113a0e7826a26ab7e11eedc30b63",
+      "capture": "TAL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T44.png",
+          "size": 82,
+          "png_sha256": "7525908339ed85fe2720bef2a3bd8fc46a406414af63d5a5de8d9a30606d6e25"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T44.png",
+          "size": 96,
+          "png_sha256": "f25a2f69795cc1710edbc033418038d986b5176fba73f51540e882d8c93505d9"
+        }
+      },
+      "png_sha256": "01c6901d375aed2f0c645c2babc656a418f202b68f409cf5c125c881c0f81038"
+    },
+    "A44": {
+      "name": "尾刃機 腕部",
+      "slot": "arms",
+      "rig_set": "TAL",
+      "source_model": "models/modular/tal_r01.glb",
+      "source_sha256": "1cf5ee4e39142fa2c023f27f8773cd6ba43d113a0e7826a26ab7e11eedc30b63",
+      "capture": "TAL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A44.png",
+          "size": 82,
+          "png_sha256": "d41a00e82995a2c3c553761b74d11453692287ffc80b1d7d2fb0fc667c031ead"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A44.png",
+          "size": 96,
+          "png_sha256": "410b31bb6a1867ae6c5c5a1e575d3b569e33343decab0d1518f973f1dc8d5660"
+        }
+      },
+      "png_sha256": "f21506aff217c3d40ee9f9d0329bde49e57c9c852dc7f174344576da7432810b"
+    },
+    "L45": {
+      "name": "尾刃機 脚部",
+      "slot": "legs",
+      "rig_set": "TAL",
+      "source_model": "models/modular/tal_r01.glb",
+      "source_sha256": "1cf5ee4e39142fa2c023f27f8773cd6ba43d113a0e7826a26ab7e11eedc30b63",
+      "capture": "TAL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L45.png",
+          "size": 82,
+          "png_sha256": "661650dcec236c3e7d4f6b8f629d39eb246b4448ffcd7a25d30c5e612c2e05c0"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L45.png",
+          "size": 96,
+          "png_sha256": "6b5d5c4b72219fae4a115b3461e65544c5ded65268f4aa7da97044aa9f04cf09"
+        }
+      },
+      "png_sha256": "f61fd1526c14bcb28728c35b0470d058295a1a2c6bf6bb49fa2d17111257cd8e"
+    },
+    "B30": {
+      "name": "尾刃機 ブースター",
+      "slot": "booster",
+      "rig_set": "TAL",
+      "source_model": "models/modular/tal_r01.glb",
+      "source_sha256": "1cf5ee4e39142fa2c023f27f8773cd6ba43d113a0e7826a26ab7e11eedc30b63",
+      "capture": "TAL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B30.png",
+          "size": 82,
+          "png_sha256": "6b7afabf8b9782d8a8785faf8bf1558ef74806df6e7622516d82ac048ddda74b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B30.png",
+          "size": 96,
+          "png_sha256": "6ba6ef1d61e10d5bb3690ee44d20a7c0dcf3eb72feff87d616394c067697e611"
+        }
+      },
+      "png_sha256": "c2da8cc1867f8bb7df8905861d0fa53bbf8da5b590e78531fbac4daee7805a9f"
+    },
+    "H47": {
+      "name": "長刃機 頭部",
+      "slot": "head",
+      "rig_set": "BLD",
+      "source_model": "models/modular/bld_r01.glb",
+      "source_sha256": "e1b28f84c665e3f4d1264c14b9130ae522c177247ef08b58fd5fcb6ee9cdac53",
+      "capture": "BLD R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H47.png",
+          "size": 82,
+          "png_sha256": "cd636486512cec1de4e5ac463218bc7280b88dad861721ae4afc2b9978ae6beb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H47.png",
+          "size": 96,
+          "png_sha256": "771c0580453bbfcfdf2f9e6a76699dc4a88ae27bd759d1ba171eedc999a94254"
+        }
+      },
+      "png_sha256": "2a429666bd764c220a877a15fa8db71715cd2e301f4c6d0e42bc3c64ef020368"
+    },
+    "T45": {
+      "name": "長刃機 胴部",
+      "slot": "torso",
+      "rig_set": "BLD",
+      "source_model": "models/modular/bld_r01.glb",
+      "source_sha256": "e1b28f84c665e3f4d1264c14b9130ae522c177247ef08b58fd5fcb6ee9cdac53",
+      "capture": "BLD R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T45.png",
+          "size": 82,
+          "png_sha256": "0e9b5d019542812fbca35390d58117695eda510835e9441462a848d45106e253"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T45.png",
+          "size": 96,
+          "png_sha256": "775b0bfda215f848793b015fc423f7573b6fbfbc130a6cd827a5faa3d333aef9"
+        }
+      },
+      "png_sha256": "cd7bd37ded9e7d73312259c37938d2e8162ee7676ef4acad968d014f985800a9"
+    },
+    "A45": {
+      "name": "長刃機 腕部",
+      "slot": "arms",
+      "rig_set": "BLD",
+      "source_model": "models/modular/bld_r01.glb",
+      "source_sha256": "e1b28f84c665e3f4d1264c14b9130ae522c177247ef08b58fd5fcb6ee9cdac53",
+      "capture": "BLD R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A45.png",
+          "size": 82,
+          "png_sha256": "458e532b9decf5043238816f9f73ff08a8e975d4cc786ce6aef4b06c4d67ec3c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A45.png",
+          "size": 96,
+          "png_sha256": "482ab58783902529f75a455f30ef37ba23998b206ea517f65b8ac61860cde2cb"
+        }
+      },
+      "png_sha256": "d0307fcc3fe123841ee106f17e0302c14c1bd9bdcaebf8562696ac8c98d3d5b2"
+    },
+    "L46": {
+      "name": "長刃機 脚部",
+      "slot": "legs",
+      "rig_set": "BLD",
+      "source_model": "models/modular/bld_r01.glb",
+      "source_sha256": "e1b28f84c665e3f4d1264c14b9130ae522c177247ef08b58fd5fcb6ee9cdac53",
+      "capture": "BLD R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L46.png",
+          "size": 82,
+          "png_sha256": "dc681a4d5a93310ebca4f30c3ecbba9fad7a7a1ff408dd05fb25f85a4374f9aa"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L46.png",
+          "size": 96,
+          "png_sha256": "da1201f1ce6ba3902ed68a5a747c8c2a87cef7a434eed909e13b00249f861c28"
+        }
+      },
+      "png_sha256": "b231ed567bb0ea3a8783651b21c896a40bf000ce0141c8203ef6c8a42a098eba"
+    },
+    "H48": {
+      "name": "車輪機 頭部",
+      "slot": "head",
+      "rig_set": "WHL",
+      "source_model": "models/modular/whl_r01.glb",
+      "source_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
+      "capture": "WHL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H48.png",
+          "size": 82,
+          "png_sha256": "79b6b83ea714795a44527f00571126ac1045e29be2e299a3a42d370174b47c48"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H48.png",
+          "size": 96,
+          "png_sha256": "b9992c294556695d63604fcfe64b7eb62be99a09374ef1a0e396bcb4a50d4d5c"
+        }
+      },
+      "png_sha256": "ed409947bac82f041d1f82c2500063481490d0689ce3edc2f9e886de501da329"
+    },
+    "T46": {
+      "name": "車輪機 胴部",
+      "slot": "torso",
+      "rig_set": "WHL",
+      "source_model": "models/modular/whl_r01.glb",
+      "source_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
+      "capture": "WHL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T46.png",
+          "size": 82,
+          "png_sha256": "2ce92d9fe347367c78842d9b4b8a32f5811a54cba781f490f6b292da704d556f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T46.png",
+          "size": 96,
+          "png_sha256": "d8c3500df98245b432329c6cb3c98affc7606f44af9b99b27bc787998b8e6ca4"
+        }
+      },
+      "png_sha256": "e324290daaf00b51851d8e99255f6ee9ff9bdf95f1b407d02ec1e57bd12efb0b"
+    },
+    "A46": {
+      "name": "車輪機 腕部",
+      "slot": "arms",
+      "rig_set": "WHL",
+      "source_model": "models/modular/whl_r01.glb",
+      "source_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
+      "capture": "WHL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A46.png",
+          "size": 82,
+          "png_sha256": "9e0da2c9e43583005d62282032b4b97a8963634b39a221221601065312bb1fa9"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A46.png",
+          "size": 96,
+          "png_sha256": "e6f50371f01f7d8e95f87fcd5e5f5932df1732de40455a0c607865e03ea1047d"
+        }
+      },
+      "png_sha256": "92db3b24b20022926bec55011cfff2bd1bc612ec900a563803f13d5f9c6fe038"
+    },
+    "L47": {
+      "name": "車輪機 脚部",
+      "slot": "legs",
+      "rig_set": "WHL",
+      "source_model": "models/modular/whl_r01.glb",
+      "source_sha256": "73c64e1829a11ca8c297b12e8114c9da326f21d7fb8333fd3789be0f3f07ec26",
+      "capture": "WHL R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L47.png",
+          "size": 82,
+          "png_sha256": "3de427d9d26bc51ea03d66734952001c846062aba61d866594f3e2438368c0f4"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L47.png",
+          "size": 96,
+          "png_sha256": "785e07d36966dffa4c53f8c489890ad38d1ea570657630d4ed2b2f7cd67dc8ea"
+        }
+      },
+      "png_sha256": "893c38d896833dbcc3a5509efada341acb63eab119da91013005dee9b3a7343a"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

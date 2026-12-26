@@ -258,6 +258,23 @@ def HKG(m, c, t, e):  # 白牙機。差し色は胸の両脇の柱と腹の金�
     return AS if "Forearm" in j or j == "Waist" or e["area"] < .004 else np.where(v > .55, A, AS)
 
 
+# 環翼機・単眼機・棘冠機・尾刃機・長刃機・車輪機。土台は材質で決め、絵の中の金の輪は差し色、灯りはアクセントに分ける。
+def SIX(m, c, t, e):
+    base = dict(Armor=A, ArmorSub=AS, Frame=F, Metal=FS, Steel=FS, Core=J, Gold=K)[m]
+    h, s, v = hsv(c)
+    gold = (h > 24) & (h < 58) & (s > (.34 if base in (A, AS) else .42)) & (v > .34)
+    lamp = ((h < 24) | (h > 340)) & (s > .62) & (v > .55)
+    return np.where(lamp, X, np.where(gold, K, base))
+
+
+RNG = SPK = TAL = BLD = WHL = SIX
+
+
+def MNO(m, c, t, e):  # 単眼機に金の輪は無い。装甲の赤い線を差し色にする
+    r = SIX(m, c, t, e)
+    return np.where(r == X, K, r)
+
+
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
@@ -272,6 +289,8 @@ MATERIALS = {
                  Iron=FS, Amber=X, Visor=X, Ink=J),
     "C": dict(plate=A, secondary=AS, inner_shingle=AS, rear_lap=AS, core=F, oblique_dark=F, underlap=FS, steel=FS,
               R02_steel=FS, oblique_trim=K, emitter=X, joint=J, R02_frame=J),
+    "MNO": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
+    "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
     "D02": {"D02 exposed fracture layers": AS, "Amber_Core": K},
     "FIN": {"fin_glow_yellow": K},

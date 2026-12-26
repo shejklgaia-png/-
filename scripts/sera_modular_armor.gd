@@ -4,6 +4,7 @@ extends RefCounted
 ## shading on the same paths as the other swappable equipment.
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
+const MechSix = preload("res://scripts/sera_mech_six.gd")
 const Letters = preload("res://scripts/sera_letter_machines.gd")
 const S04 := "S04"
 const S01 := "S01"
@@ -344,6 +345,12 @@ const SOURCES := {
     "RBH": "res://models/modular/rbh_r01.glb",
     "HKG": "res://models/modular/hkg_r01.glb",
     IVR: "res://models/modular/ivr_r01.glb",
+    "RNG": "res://models/modular/rng_r01.glb",
+    "MNO": "res://models/modular/mno_r01.glb",
+    "SPK": "res://models/modular/spk_r01.glb",
+    "TAL": "res://models/modular/tal_r01.glb",
+    "BLD": "res://models/modular/bld_r01.glb",
+    "WHL": "res://models/modular/whl_r01.glb",
     SUI: "res://models/modular/sui_r01.glb",
     MAR: "res://models/modular/mar_r01.glb",
     TWN: "res://models/modular/twn_r01.glb",
@@ -378,6 +385,12 @@ const REQUIRED := {
     "RBH": ["head", "torso", "arms", "legs", "booster"],
     "HKG": ["head", "torso", "arms", "legs"],
     IVR: ["head", "torso", "arms", "legs"],
+    "RNG": ["head", "torso", "arms", "legs", "booster"],
+    "MNO": ["head", "torso", "arms", "legs"],
+    "SPK": ["head", "torso", "arms", "legs"],
+    "TAL": ["head", "torso", "arms", "legs", "booster"],
+    "BLD": ["head", "torso", "arms", "legs"],
+    "WHL": ["head", "torso", "arms", "legs"],
     SUI: ["head", "torso", "arms", "legs", "booster"],
     MAR: ["head", "torso", "arms", "legs"],
     TWN: ["head", "torso", "arms", "legs"],
@@ -473,7 +486,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or arms in Letters.IDS:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or arms in Letters.IDS:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -534,7 +547,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and material.emission_enabled and (
+        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -572,7 +585,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
-        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
+        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -614,7 +627,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
+            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -756,6 +769,12 @@ const SHIELD_MOUNTS := {
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
     IVR: Vector2(0.0, 0.196),
+    "RNG": Vector2(0.0, 0.21),
+    "MNO": Vector2(0.0, 0.21),
+    "SPK": Vector2(0.0, 0.21),
+    "TAL": Vector2(0.0, 0.21),
+    "BLD": Vector2(0.0, 0.21),
+    "WHL": Vector2(0.0, 0.21),
     GAI: Vector2(0.0, 0.2325),
     KAM: Vector2(0.0, 0.218),
     BEN: Vector2(0.0, 0.166),
@@ -769,10 +788,10 @@ const SHIELD_MOUNTS := {
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
 const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
-    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023}
+    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023, "RNG": -0.0277, "MNO": -0.0133, "SPK": -0.0463, "TAL": -0.0157, "BLD": -0.0526, "WHL": -0.0425}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
-const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012}
+const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012, "RNG": -0.0455, "MNO": -0.0134, "SPK": -0.0467, "TAL": -0.0355, "BLD": -0.032, "WHL": -0.0537}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
 const AMBER_SHIELD_ON_NEON := -0.086
 const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]
@@ -865,6 +884,8 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += float(KRG_SHIELD_LIFT.get(arms, 0.0))
     elif arms == KRG:
         depth -= 0.083
+    elif MechSix.has(arms) and set_id not in CORE_SHIELDS:
+        depth += float(MechSix.SETS[arms]["shield_lift"])
     elif arms == AST and set_id not in CORE_SHIELDS:
         depth += AST_FOREARM_LIFT
     elif set_id == "AMB" and arms == NeonArmor.SET:

@@ -30,6 +30,7 @@ const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
 const Letters = preload("res://scripts/sera_letter_machines.gd")
 
+const MechSix = preload("res://scripts/sera_mech_six.gd")
 const HALF: Array[float] = [0.5, 0.5]
 ## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
 const FLOOR_Y := -0.0335
@@ -247,6 +248,54 @@ const OWN_PROFILES := {
         "knee": {"near": Vector3(0.00181, 0.03434, 0.01471), "far": Vector3(0.00289, -0.03369, 0.00536), "share": HALF},
         "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.7},
         "abdomen": {"pivots": [Vector3(0.0, 0.0885, 0.0), Vector3(0.0, 0.1829, 0.0118), Vector3(0.0, 0.2773, 0.0236)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 環翼機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "RNG": {
+        "elbow": {"near": Vector3(0.02384, 0.0, 0.0), "far": Vector3(-0.02384, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 74.97, "stray": 0.7},
+        "knee": {"near": Vector3(-0.002377, 0.023714, 0.000565), "far": Vector3(0.002377, -0.023714, -0.000565), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 単眼機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "MNO": {
+        "elbow": {"near": Vector3(0.028608, 0.0, 0.0), "far": Vector3(-0.028608, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 59.44, "stray": 0.7},
+        "knee": {"near": Vector3(-0.002466, 0.02707, -0.190272), "far": Vector3(0.002466, -0.020347, -0.191108), "share": HALF, "reach": 0.75},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 棘冠機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "SPK": {
+        "elbow": {"near": Vector3(0.02384, 0.0, 0.0), "far": Vector3(-0.02384, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 67.26, "stray": 0.7},
+        "knee": {"near": Vector3(-0.004184, 0.083822, -0.168485), "far": Vector3(0.004184, -0.083822, 0.168485), "share": HALF, "reach": 1.1},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 尾刃機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "TAL": {
+        "elbow": {"near": Vector3(0.02384, 0.0, 0.0), "far": Vector3(-0.02384, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 69.73, "stray": 0.7},
+        "knee": {"near": Vector3(-0.010024, 0.086318, -0.104608), "far": Vector3(0.00491, -0.08534, 0.121335), "share": HALF, "reach": 0.6},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 長刃機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "BLD": {
+        "elbow": {"near": Vector3(0.02384, 0.0, 0.0), "far": Vector3(-0.02384, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 75.28, "stray": 0.7},
+        "knee": {"near": Vector3(-0.001866, 0.023749, 0.000917), "far": Vector3(0.001866, -0.023749, -0.000917), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 車輪機。肩の覆いは腕を下げた姿勢を基準に振りの70%を追う。腹部は二段。
+    "WHL": {
+        "elbow": {"near": Vector3(0.02384, 0.0, 0.0), "far": Vector3(-0.02384, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 80.02, "stray": 0.7},
+        "knee": {"near": Vector3(-0.002015, 0.023753, 0.000261), "far": Vector3(0.002015, -0.023753, -0.000261), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
@@ -873,13 +922,13 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
     var pivots: Array = spec["pivots"]
     var turns := abdomen_rotations(spec["stages"], torso.quaternion, chest.quaternion)
     # 廃材機と他機の胴・脚を組み合わせた時は、胴の移動に腹の段も付いていく。
-    var at: Vector3 = pivots[0] + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
+    var at: Vector3 = pivots[0] + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + MechSix.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
     for k in pivots.size() - 1:
         var stage := waist.get_node_or_null("SPLIT_%s_Abdomen_%d" % [set_id, k + 1]) as Node3D
         if stage != null:
             stage.transform = Transform3D(Basis(turns[k]), at)
         at += turns[k] * ((pivots[k + 1] as Vector3) - (pivots[k] as Vector3))
-    var last: Vector3 = (pivots.back() as Vector3) + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
+    var last: Vector3 = (pivots.back() as Vector3) + ScrapFit.waist(set_id, String(equipment.call("current_for", "legs"))) + MechSix.waist(set_id, String(equipment.call("current_for", "legs"))) + ModularArmor.Letters.waist_shift(set_id, String(equipment.call("current_for", "legs")))
     var turn := Basis(turns.back())
     _source[chest] = chest.transform
     chest.transform = torso.transform.affine_inverse() * Transform3D(turn,
@@ -1186,9 +1235,10 @@ func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_
         # 浅い曲げでは2軸のほうが遠く、深い曲げでは近くに届く。元と同じ距離になる
         # 総角度を、伸ばす側・曲げる側のうち必要な向きへ二分法で求める。
         var low := angle
-        var high := minf(angle + REACH_LIMIT, PI - 0.01)
+        var reach: float = spec.get("reach", REACH_LIMIT)
+        var high := minf(angle + reach, PI - 0.01)
         if (pose[1] * end.position).length_squared() < before.length_squared():
-            low = maxf(angle - REACH_LIMIT, 0.0)
+            low = maxf(angle - reach, 0.0)
             high = angle
         for step in 16:
             var middle := (low + high) * 0.5
