@@ -5,6 +5,8 @@ const TINT := Color(0.96, 0.90, 0.78)
 const STRONG := 0.40
 ## 帯をつなぐコマ数。速く長く振る刃では短くし、帯が輪に見えないようにする
 var keep := KEEP
+## 帯の一番新しい所の濃さ
+var strong := STRONG
 var _drawing := ImmediateMesh.new()
 var _tint := StandardMaterial3D.new()
 ## 1コマ分は、刃ごとの [根元, 先]
@@ -53,8 +55,8 @@ func _draw() -> void:
     for i in range(1, _trail.size()):
         var a := _trail[i - 1]
         var b := _trail[i]
-        var old := Color(TINT, STRONG * float(i - 1) / _trail.size())
-        var now := Color(TINT, STRONG * float(i) / _trail.size())
+        var old := Color(TINT, strong * float(i - 1) / _trail.size())
+        var now := Color(TINT, strong * float(i) / _trail.size())
         for k in range(0, b.size(), 2):
             for corner: Array in [[a[k], old], [a[k + 1], old], [b[k + 1], now], [b[k + 1], now], [b[k], now], [a[k], old]]:
                 _drawing.surface_set_color(corner[1])

@@ -9,17 +9,17 @@ const LINK := 0.24
 ## 宙にいる所から倒れる時は、ゆっくりつなぐ
 const DROP_LINK := 0.5
 const TURN := 2.0
-## 床から少し浮いて滑る。足は運ばないので、動作は進む速さに関わらず同じ速さで流す
-const WALK_SPEED := 2.3
-const SIDE_SPEED := 1.0
-const DRIFT := 5.0
-## これより遠い相手へは滑って寄り、近い相手には剣先を向けたまま横へ回る
+## 足で歩く。動作の1周で進む距離がこの速さに合わせてあるので、実際の速さに比例して動作を流し、足を滑らせない
+const WALK_SPEED := 2.05
+const SIDE_SPEED := 1.09
+const DRIFT := 4.0
+## これより遠い相手へは歩いて寄り、近い相手には胸を向けたまま横へ回る
 const FAR := 4.2
 const NEAR := 1.5
 const RUSH := 17.0
 ## 突きを止めて滑り、構え直すまでの距離。Thrust_End がこの分を進む
-const SKID := 3.41
-## 足元に張り付かれた時に、後ろへ滑って間合いを取り直す(選ぶ割合)
+const SKID := 3.5
+## 足元に張り付かれた時に、後ろへ跳んで間合いを取り直す(選ぶ割合)
 const GLIDE_ODDS := 0.5
 const CROWD := 1.9
 const WAVE_SPEED := 20.0
@@ -29,6 +29,8 @@ const RAM := AABB(Vector3(-0.38, 0.0, -0.3), Vector3(0.76, 1.8, 1.05))
 ## 剣と、翼の刃の、半分の幅
 const EDGE := 0.06
 const WING_EDGE := 0.13
+## 残光を1コマの間に刻む数。振りが速いので、刻まないと弧が角ばる
+const GLOW_STEPS := 3
 
 ## 時刻はすべて動作の中の秒。溜めも余韻も動作の中にあり、ここでは止めない。
 ##  range 使う間合い(機体の中心から) / weight 選ばれやすさ / rest 次までの間 / lead 相手の何秒先を狙うか
@@ -40,27 +42,31 @@ const WING_EDGE := 0.13
 ##  shots 光弾ごとの [撃つ時刻, 撃つ翼, 相手の動きを読む割合]
 const MOVES := {
     "二連斬り": {"clip": "Attack_Slash", "range": Vector2(1.2, 3.2), "weight": 1.3, "rest": 0.7, "lead": 0.12,
-        "aim": 0.62, "turn": Vector2(0.86, 1.05), "hits": [Vector2(0.69, 0.81), Vector2(1.08, 1.23)], "keep": 1.25, "damage": 22},
-    "薙ぎ払い": {"clip": "Attack_Sweep", "range": Vector2(1.7, 3.6), "weight": 1.2, "rest": 0.75, "lead": 0.12,
-        "aim": 0.76, "hits": [Vector2(0.83, 0.98)], "keep": 1.25, "damage": 30},
+        "aim": 0.60, "turn": Vector2(0.82, 1.02), "hits": [Vector2(0.65, 0.79), Vector2(1.02, 1.24)], "keep": 1.25, "damage": 22},
+    "薙ぎ払い": {"clip": "Attack_Sweep", "range": Vector2(1.7, 3.3), "weight": 1.2, "rest": 0.75, "lead": 0.12,
+        "aim": 0.76, "hits": [Vector2(0.83, 1.00)], "keep": 1.25, "damage": 30},
     "飛翔叩きつけ": {"clip": "Attack_HeavySlam", "range": Vector2(2.9, 7.5), "weight": 1.1, "rest": 0.75, "lead": 0.25,
-        "aim": 1.00, "hits": [Vector2(1.18, 1.31)], "land": 1.29, "stop": 1.7, "go": Vector2(0.4, 6.0), "blast": 0.7,
-        "wave": 5.6, "damage": 38},
+        "aim": 1.00, "hits": [Vector2(1.12, 1.26)], "land": 1.25, "stop": 2.0, "go": Vector2(0.4, 6.0), "blast": 0.7,
+        "wave": 6.0, "damage": 38},
     "突進突き": {"clip": "Thrust_Ready", "range": Vector2(5.0, 40.0), "weight": 1.0, "rest": 0.6, "lead": 0.22,
-        "aim": 0.85, "past": 2.2, "span": Vector2(6.0, 30.0), "damage": 34},
+        "aim": 0.82, "past": 2.2, "span": Vector2(6.0, 30.0), "damage": 34},
     "翼の光弾": {"clip": "Attack_WingShot", "range": Vector2(4.2, 26.0), "weight": 1.0, "rest": 0.6,
-        "aim": 0.46, "damage": 15, "shots": [[0.95, "lamp_L", 0.0], [1.12, "lamp_R", 0.9], [1.29, "lamp_L", 0.0],
+        "aim": 0.72, "damage": 15, "shots": [[0.95, "lamp_L", 0.0], [1.12, "lamp_R", 0.9], [1.29, "lamp_L", 0.0],
             [1.46, "lamp_R", 1.0], [1.63, "lamp_L", 0.5], [1.80, "lamp_R", 1.0]]},
     "翼刃の開放": {"clip": "Attack_WingBurst", "range": Vector2(0.0, 1.45), "weight": 0.9, "rest": 0.7,
-        "aim": 0.70, "hits": [Vector2(0.75, 0.90)], "damage": 26},
+        "aim": 0.70, "hits": [Vector2(0.72, 0.92)], "damage": 26},
 }
 ## 足が床を踏む時刻と足、土ぼこりの強さ
 const STEPS := {
-    "Attack_Slash": [[0.79, "foot_L", 0.4]],
-    "Attack_Sweep": [[0.96, "foot_L", 0.45]],
-    "Attack_HeavySlam": [[0.24, "foot_L", 0.35], [1.29, "foot_L", 0.6]],
-    "Thrust_End": [[0.30, "foot_L", 0.4]],
-    "Defeat": [[0.50, "foot_L", 0.5], [1.32, "foot_R", 0.4]],
+    "Attack_Slash": [[0.77, "foot_R", 0.45], [1.60, "foot_L", 0.4]],
+    "Attack_Sweep": [[0.97, "foot_R", 0.5]],
+    "Attack_HeavySlam": [[0.36, "foot_L", 0.35], [1.25, "foot_L", 0.65]],
+    "Thrust_Ready": [[0.90, "foot_R", 0.4]],
+    "Thrust_End": [[0.17, "foot_R", 0.6]],
+    "Attack_WingShot": [[0.76, "foot_R", 0.35]],
+    "Back": [[0.44, "foot_R", 0.4]],
+    "Intro": [[0.50, "foot_L", 0.7]],
+    "Defeat": [[0.56, "foot_R", 0.4], [1.72, "foot_R", 0.45]],
 }
 
 var phase := "stopped"
@@ -106,6 +112,8 @@ func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
     _actor = actor
     _slash = Slash.new()
     _slash.name = "PaladinSlash"
+    _slash.keep = GLOW_STEPS * 7
+    _slash.strong = 0.6
     world.add_child(_slash)
     _shots = Shots.new()
     _shots.name = "PaladinShots"
@@ -134,8 +142,8 @@ func stop() -> void:
 
 ## よろけない間。宙や突進の途中で止めると、その場で浮いたまま固まってしまう。
 func steady() -> bool:
-    return phase == "boot" or phase == "glide" or clip == "Dash" or clip == "Thrust_Ready" and clip_time > 0.90 \
-        or clip == "Thrust_End" and clip_time < 0.36 or clip == "Attack_HeavySlam" and clip_time > 0.24 and clip_time < 1.31
+    return phase == "boot" or phase == "glide" or clip == "Dash" or clip == "Thrust_Ready" and clip_time > 0.88 \
+        or clip == "Thrust_End" and clip_time < 0.36 or clip == "Attack_HeavySlam" and clip_time > 0.34 and clip_time < 1.27
 
 
 static func _floor(p: Vector3) -> Vector3:
@@ -244,7 +252,7 @@ func _drive(step: float) -> void:
     _root.position.z = p.z
 
 
-## 相手へ向き直りながら、滑って寄る・横へ回る・その場で向くを選び、技の間合いを作る。
+## 相手へ向き直りながら、歩いて寄る・横へ回る・その場で向くを選び、技の間合いを作る。
 func _walk(dt: float, player_pos: Vector3) -> void:
     var gap := absf(angle_difference(_root.rotation.y, _bearing(player_pos)))
     _face(_bearing(player_pos), TURN, dt)
@@ -256,9 +264,9 @@ func _walk(dt: float, player_pos: Vector3) -> void:
     var side := _forward().cross(Vector3.DOWN) * _pace * _sway * dt
     _root.position += Vector3(side.x, 0.0, side.z)
     if _gait > 0.35:
-        _loop("Walk", dt)
+        _loop("Walk", dt * maxf(0.45, _gait / WALK_SPEED))
     elif _pace > 0.15:
-        _loop("Side" if _sway > 0.0 else "SideR", dt)
+        _loop("Side" if _sway > 0.0 else "SideR", dt * maxf(0.45, _pace / SIDE_SPEED))
     else:
         _loop("Idle", dt)
 
@@ -278,7 +286,7 @@ func _follow(t0: float, t: float, player_pos: Vector3 = Vector3.INF) -> void:
     _drive(step)
 
 
-## 剣先を相手に残したまま、低く後ろへ滑る。当たりはない。
+## 剣先を相手に残したまま後ろへ跳び、低く着地して滑る。当たりはない。
 func _advance_glide(dt: float, player_pos: Vector3) -> void:
     var t := clip_time + dt
     if t < 0.18:
@@ -309,8 +317,9 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
         _face(_bearing(goal), 1.4, dt)
     _follow(t0, t, player_pos)
     if id == "飛翔叩きつけ":
-        passing = t > 0.45 and t < float(_m.land)
+        passing = t > 0.36 and t < float(_m.land)
         if t0 < float(_m.land) and t >= float(_m.land):
+            _stretch = 1.0
             _wave = float(_m.stop) + 0.4
             _shots.strike(_strike(), 0.8, _forward() * 0.5)
     elif clip == "Thrust_End":
@@ -334,7 +343,8 @@ func _commit(goal: Vector3) -> void:
     var gap := (goal - _floor(_root.global_position)).length()
     match id:
         "飛翔叩きつけ":
-            _stretch = clampf(gap - float(_m.stop), _m.go.x, _m.go.y) / _actor.travel(clip, 99.0).z
+            _stretch = clampf(gap - float(_m.stop), _m.go.x, _m.go.y) \
+                / (_actor.travel(clip, float(_m.land)).z - _actor.travel(clip, clip_time).z)
         "突進突き":
             _run_left = clampf(gap + float(_m.past), _m.span.x, _m.span.y) - _actor.travel(clip, 99.0).z - SKID
 
@@ -416,8 +426,29 @@ func _open() -> bool:
         if now >= 0:
             _spent = false
     if now < 0:
-        _slash.fade()
+        _fade()
     return now >= 0
+
+
+## 刃の残光。前のコマの向きから今の向きへ、刃の根元を中心に弧で刻んで足す。判定の前に呼ぶ。
+func _glow(parts: Array[PackedVector3Array]) -> void:
+    var before := _edges if _edges.size() == parts.size() else parts
+    for s in GLOW_STEPS:
+        var u := (s + 1.0) / GLOW_STEPS
+        var ends: Array[Vector3] = []
+        for k in parts.size():
+            var n := parts[k].size()
+            var old := before[k][n - 1] - before[k][n - 2]
+            var now := parts[k][n - 1] - parts[k][n - 2]
+            var root := before[k][n - 2].lerp(parts[k][n - 2], u)
+            var tip := root + old.normalized().slerp(now.normalized(), u) * lerpf(old.length(), now.length(), u)
+            ends.append_array([root.lerp(tip, 0.45), tip])
+        _slash.add(ends)
+
+
+func _fade() -> void:
+    for s in GLOW_STEPS:
+        _slash.fade()
 
 
 ## 剣、または両方の翼の刃が、相手に触れたか。
@@ -425,19 +456,16 @@ func _cut(player_pos: Vector3) -> Dictionary:
     if not _open():
         return {}
     var parts: Array[PackedVector3Array] = []
-    var glow: Array[Vector3] = []
     var wide := EDGE
     if id == "翼刃の開放":
         wide = WING_EDGE
         for side in ["L", "R"]:
             var line := PackedVector3Array([_actor.point("wing_%s0" % side), _actor.point("wing_%s1" % side), _actor.point("wing_%s2" % side)])
             parts.append(line)
-            glow.append_array([line[1].lerp(line[2], 0.45), line[2]])
     else:
         var line := PackedVector3Array([_actor.point("grip"), _actor.point("tip")])
         parts.append(line)
-        glow.append_array([line[0].lerp(line[1], 0.45), line[1]])
-    _slash.add(glow)
+    _glow(parts)
     var along := Vector3.ZERO if _edges.is_empty() or parts.size() > 1 else parts[0][1] - _edges[0][1]
     if _swept(parts, player_pos, wide) and not _spent:
         return _result(player_pos, along)
@@ -449,7 +477,7 @@ func _slam(player_pos: Vector3, dt: float) -> Dictionary:
     var here := _floor(_root.global_position)
     if _open():
         var line := PackedVector3Array([_actor.point("grip"), _actor.point("tip")])
-        _slash.add([line[0].lerp(line[1], 0.45), line[1]])
+        _glow([line])
         if _swept([line], player_pos, EDGE) and not _spent:
             return _result(player_pos)
     if _wave < 0.0:
@@ -471,8 +499,8 @@ func _slam(player_pos: Vector3, dt: float) -> Dictionary:
 
 ## 突き。突き出した剣と、その後ろから来る機体。
 func _pierce(player_pos: Vector3) -> Dictionary:
-    if clip != "Dash" and not (clip == "Thrust_Ready" and clip_time > 0.95) and not (clip == "Thrust_End" and clip_time < 0.16):
-        _slash.fade()
+    if clip != "Dash" and not (clip == "Thrust_Ready" and clip_time > 0.94) and not (clip == "Thrust_End" and clip_time < 0.16):
+        _fade()
         _edges.clear()
         return {}
     var line := PackedVector3Array([_actor.point("grip"), _actor.point("tip")])
