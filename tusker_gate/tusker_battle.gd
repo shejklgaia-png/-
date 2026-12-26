@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## 六輪牙獣の出撃先。戦闘形態で爪・牙・砲を使い、トラック形態へ変形して突進する。
+## 六輪牙獣の出撃先。戦闘形態で爪・牙・砲とつかみを使い、トラック形態へ変形して突進する。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://tusker_gate/tusker_actor.gd")
 const Body = preload("res://tusker_gate/tusker_body.gd")
@@ -11,6 +11,11 @@ const STEP_TICK_MAX := 0.5
 ## 画面に収める範囲(床の中心から)。腕の外側は、近い時に画面の端へ出てよい。
 const FRAME_HALF := Vector2(3.6, 3.6)
 const FRAME_TOP := 6.6
+## つかまれた時に、爪が合わさる所の足元からの高さ(胸)
+const HELD_CHEST := 1.22
+## 床へ叩きつけられた時の、あおむけの傾きと、体が沈む深さ
+const SLAM_TILT := 1.35
+const SLAM_SINK := 0.45
 var _actor := Actor.new()
 var _body := Body.new()
 var _moves := Moves.new()
@@ -21,6 +26,11 @@ var _falling := false
 var _pending: Array[Dictionary] = []
 var _caption: Label
 var _corners := PackedVector3Array()
+var _held := false
+var _held_gap := Vector3.ZERO
+var _held_time := 0.0
+var _held_tilt := 0.0
+var _held_rest := Vector3.ZERO
 
 
 # 訓練用の隠れた操作が呼ぶ相手。弾もAIも持たない。
@@ -162,21 +172,18 @@ func _advance_target_motion(delta: float) -> void:
     _pending.clear()
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
-    _queue(_moves.advance(delta, player.global_position, stagger_remaining > 0.0))
+    _moves.advance(delta, player.global_position, stagger_remaining > 0.0)
 
 
-func _queue(hit: Dictionary) -> void:
-    if not hit.is_empty():
-        _pending.append(hit)
-
-
-func _finalize_target_pose(_delta: float) -> void:
+func _finalize_target_pose(delta: float) -> void:
     # 訓練の的の上下動は使わない。
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = 0.0
     _sample()
     if _live and hit_stop_remaining <= 0.0:
-        _queue(_moves.contact(player.global_position))
+        _pending.append_array(_moves.contact(player.global_position, delta))
+        if _moves.can_grab(player.global_position):
+            _try_grab()
     if _moves.passing:
         target_collider.collision_layer = 0
     elif target_collider.collision_layer == 0 and _body.distance_to(player.global_position) > PLAYER_COLLISION_RADIUS + 0.025:
@@ -195,6 +202,97 @@ func _update_enemy_fire_eligibility() -> void:
             _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false,
                 float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
     _pending.clear()
+
+
+# --- つかまれている間 -----------------------------------------------------
+
+## 開いた爪が触れた時。守りの姿勢ごとつかみ、ステップ・ジャンプ・起き上がりの間はすり抜ける。
+func _try_grab() -> void:
+    if _held or not _live or player_hp <= 0.0 or down_remaining > 0.0 or training_ko_remaining > 0.0:
+        return
+    if step_active or back_somersault_active or jump_active or landing_active:
+        return
+    if guard_active:
+        _set_guard(false)
+    var push := player.global_position - target.global_position
+    _on_enemy_projectile_hit(player.global_position, Vector3(push.x, 0.0, push.z).normalized(), false, 2, false,
+        float(_moves.catch_damage()) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+    if _finished or not damage_reaction_active or down_remaining > 0.0:
+        return
+    if _held_tilt == 0.0:
+        _held_rest = (rig as Node3D).position
+    _held = true
+    _held_time = 0.0
+    _held_gap = player.global_position + Vector3.UP * HELD_CHEST - _moves.grip()
+    damage_knockback_elapsed = 0.0
+    _moves.holding = true
+
+
+func _advance_damage_knockback(delta: float) -> void:
+    if not _held:
+        super._advance_damage_knockback(delta)
+        return
+    if not _moves.holding or player_hp <= 0.0 or target_hp <= 0 or _finished or _returning_to_nexus:
+        _release_grab()
+        return
+    _held_time += delta
+    # 触れた所から爪の中心へ引き込み、あとは腕の動きのまま運ぶ
+    var at := _moves.grip() - Vector3.UP * HELD_CHEST + _held_gap * (1.0 - smoothstep(0.0, 0.12, _held_time))
+    at.y = maxf(0.0, at.y)
+    player.global_position = at
+    player.velocity = Vector3.ZERO
+    if _moves.throw_left() <= 0.0:
+        var push := Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
+        _release_grab()
+        player.global_position.y = 0.0
+        _on_enemy_projectile_hit(player.global_position, push, false, 2, false,
+            float(_moves.throw_damage()) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+
+
+func _release_grab() -> void:
+    if not _held:
+        return
+    _held = false
+    _held_time = 0.0
+    _moves.holding = false
+    damage_reaction_active = false
+    damage_knockback_direction = Vector3.ZERO
+    damage_knockback_elapsed = 0.0
+    passive_fall_velocity = 0.0
+    if is_instance_valid(rig) and bool(rig.get("loading_ok")):
+        rig.call("finish_damage", false)
+
+
+func _resolve_passive_vertical_motion(delta: float, before_collision_y: float, action_owns_height: bool) -> void:
+    if _held:
+        passive_fall_velocity = 0.0
+        player.position.y = before_collision_y
+        return
+    super._resolve_passive_vertical_motion(delta, before_collision_y, action_owns_height)
+
+
+## 持ち上がる間は足が流れ、叩きつけであおむけに床へ沈む。放された後は、少し倒れたままでから起き上がる。
+func _pose_held(delta: float) -> void:
+    var want := 0.0
+    var rate := 5.0
+    if _held:
+        want = lerpf(0.5 * smoothstep(0.0, 0.3, _held_time), SLAM_TILT, smoothstep(0.14, 0.0, _moves.throw_left()))
+        rate = 14.0
+    else:
+        _held_time += delta
+        if _held_time < 0.24 and _held_tilt > 1.0:
+            want = _held_tilt
+    _held_tilt = move_toward(_held_tilt, want, delta * rate)
+    var pivot := Vector3.UP * HELD_CHEST
+    var node := rig as Node3D
+    node.rotation.x = _held_tilt
+    node.position = _held_rest + pivot - Basis(Vector3.RIGHT, _held_tilt) * pivot - Vector3.UP * SLAM_SINK * smoothstep(0.6, SLAM_TILT, _held_tilt)
+
+
+func _physics_process(delta: float) -> void:
+    super._physics_process(delta)
+    if is_instance_valid(rig) and (_held or _held_tilt != 0.0):
+        _pose_held(delta)
 
 
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
@@ -231,6 +329,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     else:
         _moves.stop()
     _pending.clear()
+    _release_grab()
     _caption.text = message
     set_physics_process(false)
     set_process_input(false)
@@ -246,6 +345,12 @@ func _process(delta: float) -> void:
     if _falling and not _returning_to_nexus:
         _moves.advance(minf(delta, 0.05), player.global_position, false)
         _sample()
+    if _finished and is_instance_valid(rig) and _held_tilt != 0.0:
+        _pose_held(delta)
+    if _finished and player.global_position.y > 0.0:
+        # つかまれたまま決着した時は、床へ落とす
+        passive_fall_velocity += JUMP_GRAVITY * delta
+        player.global_position.y = maxf(0.0, player.global_position.y - passive_fall_velocity * delta)
 
 
 func _target_hit_aabb() -> AABB:

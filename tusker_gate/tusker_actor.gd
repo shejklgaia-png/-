@@ -1,12 +1,13 @@
 extends Node3D
-## 六輪牙獣の機体。関節ごとの剛体メッシュで、動作はGLBの中の17種。+Z が正面、床は Y=0。
-## 機体を進めるのは戦闘側で、ここは姿勢と車輪の回転だけを持つ。
+## 六輪牙獣の機体。関節ごとの剛体メッシュで、動作はGLBの中の21種。+Z が正面、床は Y=0。
+## 機体を進めるのは戦闘側で、ここは姿勢と車輪の回転、動作が決める移動の道筋を持つ。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://tusker_gate/TUSKER.glb"
-const CLIPS := ["Idle", "TruckIn", "TruckOut", "Cannon", "Claw", "ClawGrab", "Tusk",
-    "ChargeReady", "Charge", "ChargeEnd", "Roar", "Hit", "Down"]
-## 車輪の回転が動作の中に入っているもの
+const CLIPS := ["Idle", "TurnL", "TurnR", "Creep", "TruckIn", "TruckOut", "Cannon", "Claw", "ClawGrab", "ClawGrab_Miss",
+    "Tusk", "ChargeReady", "Charge", "ChargeEnd", "Roar", "Hit", "Down"]
+## 車輪の空転や急停止が動作の中に入っているもの。それまでに回った角度に足して見せる
 const ROLLING := ["ChargeReady", "Charge", "ChargeEnd"]
-const WHEEL_RADIUS := 1.05
+const WHEEL_RADIUS := 1.04
 const WHEEL_SIDE := 1.86
 var model: Node3D
 var joints := {}
@@ -18,6 +19,7 @@ var _player: AnimationPlayer
 var _current := ""
 var _blended := 0.0
 var _roll := {"L": 0.0, "R": 0.0}
+var _paths := {}
 
 
 func load_model(anchor_height: float) -> bool:
@@ -26,7 +28,9 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
@@ -43,7 +47,7 @@ func load_model(anchor_height: float) -> bool:
             joints[String(node.name)] = node
             if node is MeshInstance3D:
                 meshes.append(node)
-            else:
+            elif not String(node.name).begins_with("Wheel_"):
                 _parts.append(node)
     if _player == null or meshes.is_empty():
         return false
@@ -61,15 +65,24 @@ func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
 
 
+## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
+
+
 func apply_pose(clip: String, time: float, link: float) -> void:
     if _current != clip:
+        # 車輪は、見えている角度から続けて回す
+        if _current in ROLLING:
+            for side: String in _roll:
+                _roll[side] = _wheel_angle(joints["Wheel_M" + side])
         _player.play(_names[clip], 0.0)
         _current = clip
     _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
-    if clip not in ROLLING:
-        for wheel in ["R", "M", "F"]:
-            for side in ["L", "R"]:
-                (joints["Wheel_" + wheel + side] as Node3D).quaternion = Quaternion(Vector3.RIGHT, _roll[side])
+    for wheel in ["R", "M", "F"]:
+        for side: String in _roll:
+            var node: Node3D = joints["Wheel_" + wheel + side]
+            node.quaternion = Quaternion(Vector3.RIGHT, float(_roll[side]) + (_wheel_angle(node) if clip in ROLLING else 0.0))
     if _source_pose.is_empty():
         return
     if link >= 1.0:
@@ -80,6 +93,10 @@ func apply_pose(clip: String, time: float, link: float) -> void:
     for i in _parts.size():
         _source_pose[i] = _source_pose[i].interpolate_with(_parts[i].transform, share)
         _parts[i].transform = _source_pose[i]
+
+
+static func _wheel_angle(wheel: Node3D) -> float:
+    return 2.0 * atan2(wheel.quaternion.x, wheel.quaternion.w)
 
 
 ## 見えている姿勢を控える。次の apply_pose() はそこから滑らかにつなぐ。
