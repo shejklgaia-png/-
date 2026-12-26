@@ -35,7 +35,8 @@ func _ready() -> void:
     title.add_theme_font_size_override("font_size",56)
     box.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "SELECT MODE / 起動モード" if Edition.dev() else ""
+    subtitle.text = "SELECT MODE / 起動モード"
+    subtitle.visible = Edition.dev()
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.add_theme_font_size_override("font_size",24)
     box.add_child(subtitle)
@@ -108,11 +109,20 @@ func _ready() -> void:
 
 ## 配布用は、通常モードを始めるボタンだけ
 func _add_public_start(box: VBoxContainer) -> void:
+    (box.get_child(0) as Label).add_theme_font_size_override("font_size", 110)
+    box.add_theme_constant_override("separation", 48)
     var start := Button.new()
     start.name = "PublicStart"
     start.text = "はじめる"
     start.custom_minimum_size.y = 110
     start.add_theme_font_size_override("font_size", 36)
+    for look: Array in [["normal", "#173442"], ["hover", "#173442"], ["pressed", "#31566b"], ["focus", "#173442"]]:
+        var plate := StyleBoxFlat.new()
+        plate.bg_color = Color(look[1])
+        plate.border_color = Color("#5fc4d4")
+        plate.set_border_width_all(2)
+        plate.set_corner_radius_all(6)
+        start.add_theme_stylebox_override(look[0], plate)
     start.pressed.connect(_choose.bind(false))
     box.add_child(start)
     status = Label.new()
