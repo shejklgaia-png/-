@@ -27,16 +27,16 @@
 
 ふだんは要らない。要るのは、更新が **90MB** に近づいた時と、`project.godot` の設定・Godotの版・「更新を確認」の仕組みを変える時。作り直しと配布は、必ずユーザーに確かめてから行う。
 
-今そろっていない物は2つ。どちらも、**スマホに入っているv587のAPKのファイル**があれば分かる。
+今そろっていない物は2つ。どちらも、スマホに入っているv587のアプリの中にある。APKのファイルはユーザーの手元に残っていない（2026-12-26 確認）ので、起動画面の一時的なボタン「アプリの部品を書き出す」（`scripts/sera_app_parts.gd`）で取り出す。受け取ったら、ボタンとこのファイルを外す。
 
 - 「更新を確認」とセーブの引き継ぎの元のプログラム（`SeraInAppUpdate`・`sera_update_title.gd`・`sera_save_transfer.gd`）。GitHubのリポジトリにも、公開済みの更新138個の中にも見つからない（2026-12-26 確認）。
 - APKの署名の鍵。更新の署名の鍵（GitHubの秘密の値 `SERA_CONTENT_SIGNING_KEY_585`、公開鍵の指紋 `a9c47d1d…`）と同じなら、今のアプリへ上書きできるAPKを作れる。違えば、元の鍵を探す。`Build SERA Game APK` で作るAPKの鍵は、これとは別の開発用。
 
-APKが手に入ったら：
+`SERA-app-parts.zip`（またはAPK）が手に入ったら：
 
 ```
 pip install cryptography
-python3 tools/android_pack/inspect_apk.py アプリ.apk 空のフォルダー
+python3 tools/android_pack/inspect_apk.py SERA-app-parts.zip 空のフォルダー
 空のGodotプロジェクトの中で：Godot --headless --script …/tools/android_pack/gdc_to_gd.gd -- 上のフォルダー/assets 戻した先
 ```
 
