@@ -25,6 +25,7 @@ extends RefCounted
 ## 膝の総角度を数度の範囲で解き直し、腿は長軸ひねりなしで向け直す。
 const Links = preload("res://assets/sera_split_joint_links.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
 const HALF: Array[float] = [0.5, 0.5]
 ## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
@@ -498,10 +499,14 @@ func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
     restore()
+    var raise := _hip_ready
+    _hip_ready = false
     var torso := String(equipment.call("current_for", "torso"))
     if PROFILES.has(torso) and PROFILES[torso].has("abdomen"):
         _bend_abdomen(torso, PROFILES[torso]["abdomen"])
     var lower := String(equipment.call("current_for", "legs"))
+    if raise:
+        _raise_hips()
     if PROFILES.has(lower) and PROFILES[lower].has("stance"):
         _rise(float(PROFILES[lower]["stance"]["rise"]))
     for kind: String in LIMBS:
@@ -752,6 +757,131 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
         at + turn * (torso.position + chest.position - last))
 
 
+# ---- 腰の高さ -----------------------------------------------------------
+
+## 動きは標準の脚の関節の角度で作ってある。長さや、腿とすねの比率が違う脚(sera_rig.gd の LONG_LEGS)では、
+## そのままだと膝が深く折れて腰が沈む。標準の脚と同じ割合の高さまで、足を動かさずに腰を上げる。
+## 腰を上げる量のならし。60分の1秒ごとに残す割合。
+const HIP_SETTLE := 0.7
+const HIP_HANDOVER := 0.82
+## 届く範囲が急に狭まった時、腰を下ろす速さ(m/秒)。その間だけ足を体の下へ寄せる。
+const HIP_FALL := 1.2
+## 脚が伸び切る手前で、上げ方をゆるめ始める幅(m)。
+const HIP_EASE := 0.08
+## 走行の停止で、待機の高さへ受け渡す秒数。
+const HIP_STOP := 0.55
+var _hip_ready := false
+var _hip_lift := 0.0
+var _hip_free := 0.0
+var _hip_set := ""
+var _hip_air := false
+var _hip_seen := 0.0
+var _hip_drop := 0.0
+var _hip_floor := 0.0
+var _hip_carry := 0.0
+
+
+## 上げる量を決める。部位の調整(sera_part_tuning.gd)を足す前の姿勢から決めるので、調整はそのまま上に足される。
+## 走行中の腰の高さは走行の計算と調整が持つので上げない。発進と停止で、待機の高さと受け渡す。
+func plan_hips(delta: float) -> void:
+    _hip_ready = false
+    var legs := String(equipment.call("current_for", "legs"))
+    var clip := String(rig.get("current_clip"))
+    if not rig.LONG_LEGS.has(legs) or PROFILES.get(legs, {}).has("stance") or clip in ["NEXUS_pose", "NEXUSpose"] or not _nodes.has("Waist"):
+        _hip_set = ""
+        return
+    var own: Dictionary = rig.LONG_LEGS[legs]["bind"]
+    var plain := ModularArmor.LEG_BIND
+    var waist: Node3D = _nodes["Waist"]
+    var up: Vector3 = (waist.basis.orthonormalized().inverse() * Vector3.UP).normalized()
+    var height := 0.0
+    var wanted := 0.0
+    var low := INF
+    var soles: Dictionary = equipment.call("get_active_flat_sole_offsets")
+    var floor_y: float = rig.get_parent_node_3d().global_position.y + FLOOR_Y
+    for side in ["L", "R"]:
+        var thigh: Node3D = _nodes["Thigh_" + side]
+        var shin: Node3D = _nodes["LowerLeg_" + side]
+        var foot: Node3D = _nodes["Foot_" + side]
+        var knee: Vector3 = plain["LowerLeg_" + side]
+        var ankle: Vector3 = plain["Foot_" + side]
+        height = maxf(height, -(thigh.quaternion * (shin.transform * foot.position)).dot(up))
+        wanted = maxf(wanted, -(thigh.quaternion * (knee + shin.quaternion * ankle)).dot(up)
+            * (shin.position + foot.position).length() / (knee + ankle).length())
+        low = minf(low, foot.global_position.y + float(soles.get(side, 0.0)) - floor_y)
+    var lift := maxf(wanted - height, 0.0)
+    var keep := HIP_SETTLE
+    # 足が浮いていれば、届かない足を体の下へ寄せてよい。
+    var free := smoothstep(0.01, 0.05, low)
+    var air := false
+    if clip in rig.RUN_CLIPS:
+        var gait: RefCounted = rig.get("v107")
+        var done := 1.0
+        if gait != null and int(gait.get("transition")) == 1:
+            done = clampf(float(gait.get("transition_time")) / float(gait.START_SECONDS), 0.0, 1.0)
+        elif gait != null and int(gait.get("transition")) == 2:
+            done = 1.0 - clampf(float(gait.get("transition_time")) / HIP_STOP, 0.0, 1.0)
+        lift *= 1.0 - smoothstep(0.0, 1.0, done)
+    else:
+        var common: float = rig.get("common_waist_y")
+        if is_finite(common):
+            # 浮く動き。標準の脚なら腰が来る高さを、自分の背丈へ換算する。
+            var stand: float = (plain["Waist"] as Vector3).y
+            var tall: float = (own["Waist"] as Vector3).y
+            var at := common - floor_y
+            lift = maxf(floor_y + minf(at * tall / stand, at + tall - stand) - waist.global_position.y, 0.0)
+            keep = 0.0
+            air = true
+            if bool(rig.get("step_playback")) or clip in rig.BOOST_CLIPS:
+                free = 1.0
+    var fresh := _hip_set != legs
+    _hip_floor = 0.0 if fresh else maxf(_hip_seen + _hip_drop - HIP_FALL * maxf(delta, 0.0), 0.0)
+    _hip_drop = rig.get("common_drop")
+    _hip_lift = lift if fresh or air != _hip_air or keep <= 0.0 else lerpf(_hip_lift, lift, 1.0 - pow(keep, maxf(delta, 0.0) * 60.0))
+    # 床に立つ動きと浮く動きの切り替わりで、腰の高さを跳ねさせない。
+    if fresh:
+        _hip_carry = 0.0
+    elif air != _hip_air:
+        _hip_carry = _hip_seen - (_hip_lift - _hip_drop)
+    _hip_carry *= pow(HIP_HANDOVER, maxf(delta, 0.0) * 60.0)
+    _hip_set = legs
+    _hip_air = air
+    _hip_free = free
+    _hip_ready = true
+
+
+## いまの姿勢で実際に上がる量。両脚が届く範囲を超えない。
+func hip_rise() -> float:
+    return _hip_reach()[0] if _hip_ready else 0.0
+
+
+func _hip_reach() -> Array:
+    var waist: Node3D = _nodes["Waist"]
+    var up: Vector3 = (waist.basis.orthonormalized().inverse() * Vector3.UP).normalized()
+    var most := INF
+    var legs := []
+    for side in ["L", "R"]:
+        var thigh: Node3D = _nodes["Thigh_" + side]
+        var shin: Node3D = _nodes["LowerLeg_" + side]
+        var foot: Node3D = _nodes["Foot_" + side]
+        var full := (shin.position + foot.position).length() * 0.992
+        var to := thigh.quaternion * (shin.transform * foot.position)
+        var along := to.dot(up)
+        most = minf(most, maxf(sqrt(maxf(along * along - to.length_squared() + full * full, 0.0)) + along, 0.0))
+        legs.append([thigh, shin, foot, to])
+    most = maxf(most, _hip_floor)
+    var lift := maxf(_hip_lift + _hip_carry, 0.0)
+    var soft := maxf(HIP_EASE - absf(lift - most), 0.0)
+    return [lerpf(clampf(minf(lift, most) - soft * soft / (4.0 * HIP_EASE), 0.0, lift), lift, _hip_free), up, legs]
+
+
+func _raise_hips() -> void:
+    var plan := _hip_reach()
+    _hip_seen = float(plan[0]) - _hip_drop
+    if float(plan[0]) >= 0.0005:
+        _lift_waist(plan[1], plan[0], plan[2])
+
+
 ## 重い機体の構え。足の位置と向きはそのまま、腰だけを上げて膝と足首の曲げを浅くする。
 ## rise は、脚が伸びきるまでの余りのうち使う割合。伸びの大きい方の脚に合わせる。
 var _last_lift := -1.0
@@ -780,6 +910,12 @@ func _rise(rise: float) -> void:
     _last_lift = lift if is_finite(lift) else -1.0
     if lift < 0.0005 or not is_finite(lift):
         return
+    _lift_waist(up, lift, legs)
+
+
+## 足の位置と向きを保って、腰を上げる。脚が届かない分は、足を体の下へ寄せる。
+func _lift_waist(up: Vector3, lift: float, legs: Array) -> void:
+    var waist: Node3D = _nodes["Waist"]
     _source[waist] = waist.transform
     waist.position += waist.basis.orthonormalized() * up * lift
     for leg: Array in legs:
@@ -787,6 +923,10 @@ func _rise(rise: float) -> void:
         var shin: Node3D = leg[1]
         var foot: Node3D = leg[2]
         var goal: Vector3 = leg[3] - up * lift
+        var longest := maxf((shin.position + foot.position).length() * 0.992, (leg[3] as Vector3).length())
+        if goal.length() > longest + 0.0001: # 端数では動かさない
+            var depth := goal.dot(up)
+            goal = up * depth + (goal - up * depth).limit_length(sqrt(maxf(longest * longest - depth * depth, 0.0)))
         for node: Node3D in [thigh, shin, foot]:
             _source[node] = node.transform
         var sole := thigh.basis.orthonormalized() * shin.basis.orthonormalized() * foot.basis.orthonormalized()

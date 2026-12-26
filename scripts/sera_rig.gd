@@ -1958,6 +1958,7 @@ func _lift_part_tuning() -> void:
 func _present_strike_aim(delta: float) -> void:
     var weapon := get_equipment_selection("weapon_r")
     var striking := combat_playback and not damage_playback and not guard_playback
+    equipment_handler.strike_aim.raised = Vector3.UP * equipment_handler.split_joints.hip_rise()
     equipment_handler.strike_aim.present(current_clip, clip_time, striking, weapon, get_equipment_selection("arms"),
         str(claw_arms.striking) if _claw_equipped() else "R",
         get_blade_world_segment() if striking else PackedVector3Array(), get_parent_node_3d(), delta)
@@ -6174,17 +6175,30 @@ const LONG_LEGS := {
         # 靴底の輪郭（左足。右足はxを反転）。二つに割れた先細りの靴なので、箱の四隅では低く見積もりすぎる。
         "tips": [Vector3(-0.0748, -0.1837, 0.1142), Vector3(0.0194, -0.1941, -0.2996), Vector3(0.042, 0.006, 0.098), Vector3(0.0736, -0.1819, -0.1779), Vector3(-0.0731, -0.1938, 0.0875), Vector3(-0.1072, -0.1793, 0.0818), Vector3(-0.1027, -0.1702, 0.1142), Vector3(-0.0587, -0.1922, -0.2099), Vector3(-0.0702, -0.1879, 0.1085), Vector3(-0.0312, -0.1941, -0.2738)]},
     "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
+    # 長さは標準に近いが、腿とすねの比率と靴の形が違う脚。靴底の輪郭（左足。右足はxを反転）で高さを比べる。
+    "S04": {"bind": ModularArmor.S04_LEG_BIND, "boot": [0.16, -0.1968, -0.342, 0.194],
+        "tips": [Vector3(-0.0351, -0.1968, -0.3335), Vector3(0.0714, -0.1968, -0.3303), Vector3(-0.0902, -0.1968, 0.1507), Vector3(0.1419, -0.1968, 0.0785), Vector3(-0.1607, -0.1968, -0.2581), Vector3(-0.1385, -0.1968, -0.3082), Vector3(0.1196, -0.1968, 0.1286), Vector3(0.1036, -0.1968, -0.2859), Vector3(0.0162, -0.1968, 0.1539), Vector3(0.1206, -0.0798, 0.1666), Vector3(0.0203, -0.0702, 0.1936), Vector3(-0.0834, -0.0798, 0.188)]},
+    "NEON": {"bind": NeonProfile.LEGS_BIND, "boot": [0.066, -0.225, -0.221, 0.109],
+        "tips": [Vector3(-0.06, -0.225, -0.199), Vector3(0.06, -0.225, -0.199), Vector3(0.04, -0.225, 0.093), Vector3(-0.04, -0.225, 0.093), Vector3(0.064, -0.225, -0.149), Vector3(-0.064, -0.225, -0.107), Vector3(0.036, -0.2092, 0.109), Vector3(-0.036, -0.2092, 0.109), Vector3(-0.04, -0.2092, -0.221), Vector3(0.04, -0.2092, -0.221)]},
+    "TIN": {"bind": ModularArmor.TIN_LEG_BIND, "boot": [0.156, -0.2446, -0.294, 0.185],
+        "tips": [Vector3(-0.1389, -0.2446, -0.2297), Vector3(0.0891, -0.2446, 0.1199), Vector3(0.0262, -0.2446, 0.1694), Vector3(-0.0759, -0.2446, 0.1694), Vector3(-0.1389, -0.2446, 0.1199), Vector3(-0.0759, -0.2446, -0.2793), Vector3(0.0262, -0.2446, -0.2793), Vector3(0.0891, -0.2446, -0.2297), Vector3(0.0296, -0.228, -0.2945), Vector3(-0.0794, -0.228, -0.2945), Vector3(-0.0794, -0.228, 0.1847), Vector3(0.0296, -0.228, 0.1847), Vector3(-0.1712, -0.2446, -0.1332), Vector3(0.1215, -0.2446, 0.0233), Vector3(-0.1812, -0.228, -0.1385), Vector3(0.1314, -0.228, 0.0286)]},
 }
 
 # These legs are longer than the common pair the clips were made on. A folded leg
 # therefore ends higher. Lower the visible rig until the lowest toe or heel is
 # where the common leg would put it. Grounded clips already solve their own height.
+# 標準の脚なら腰が来る高さ。浮く動きだけ値が入り、sera_split_joints が機体の背丈へ換算する。
+var common_waist_y := INF
+var common_drop := 0.0
 func _match_long_legs() -> void:
+    common_waist_y = INF
+    common_drop = 0.0
     var legs := get_equipment_selection("legs")
     if not LONG_LEGS.has(legs) or current_clip == WAIT_CLIP or current_clip in RUN_CLIPS \
             or current_clip in ["NEXUS_pose", "NEXUSpose"] or _heavy_stance() \
-            or landing_pose_active or wait_to_run_landing_active or not bool(equipment_handler.get("grounding_enabled")):
+            or not bool(equipment_handler.get("grounding_enabled")):
         return
+    var landing := landing_pose_active or wait_to_run_landing_active
     var common: Dictionary = ModularArmor.LEG_BIND
     var fitted: Dictionary = LONG_LEGS[legs]["bind"]
     var box: Array = LONG_LEGS[legs]["boot"] # half width, sole, toe, heel from the ankle
@@ -6214,6 +6228,16 @@ func _match_long_legs() -> void:
                     now = minf(now, height)
                 else:
                     wanted = minf(wanted, height)
+    if landing: # 高さは着地側で決まっている。標準の脚で立った時の腰の高さだけを控える。
+        common_waist_y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + (common["Waist"] as Vector3).y - wanted
+        return
+    if not (guard_playback or current_clip in [GUARD_CLIP, GUARD_REACTION_CLIP, "Wait_Pose"] or current_clip in COMBO_RECOVERY.CLIPS):
+        common_waist_y = waist.global_position.y + (common["Waist"] as Vector3).y - (fitted["Waist"] as Vector3).y
+    if (fitted["Waist"] as Vector3).y - (common["Waist"] as Vector3).y < 0.1:
+        # 背丈がほぼ同じ脚は、足が高く残る分を下げるだけ。上げるのは床との判定に任せる。
+        common_drop = maxf(now - wanted, 0.0)
+        position.y -= common_drop
+        return
     position.y -= now - wanted
 
 

@@ -28,6 +28,8 @@ const FLOOR := 0.05
 const CHAIN := ["Chest", "Head", "UpperArm_R", "Forearm_R", "Hand_R", "UpperArm_L", "Forearm_L", "Hand_L"]
 
 var muted := false
+## この後、腰と一緒に体が上がる量(sera_split_joints.gd の hip_rise)。
+var raised := Vector3.ZERO
 ## いまの傾き（上へ, 左へ。ラジアン）。
 var turn := Vector2.ZERO
 var _lead := Vector2.ZERO
@@ -156,12 +158,12 @@ func _solve(key: String, time: float, both: bool, side: String, blade: PackedVec
     var edge := [grip * blade[0], grip * blade[1]]
     var now := _frame(track, time)
     # 今の機体と、表を作った機体との差。
-    var chest_off: Vector3 = back * (_joints["Chest"] as Node3D).global_position - now[0]
-    var arm_off: Vector3 = back * upper.global_position - now[1]
+    var chest_off: Vector3 = back * (_joints["Chest"] as Node3D).global_position + raised - now[0]
+    var arm_off: Vector3 = back * upper.global_position + raised - now[1]
     var reach: float = (upper.global_position.distance_to(fore.global_position) + fore.global_position.distance_to(hand.global_position)) / float(Data.ARMS["F1/" if key.begins_with("F1/") else ""])
     var settled := smoothstep(float(spec[0]) - 0.07, float(spec[0]), time)
     var expected: Vector3 = now[1] + arm_off + ((now[2] as Vector3) - now[1]) * reach
-    var hand_off := (back * hand.global_position - expected) * settled
+    var hand_off := (back * hand.global_position + raised - expected) * settled
     # 当たりの時間の刃の道すじ。
     var from := float(spec[0])
     var to := float(spec[1])

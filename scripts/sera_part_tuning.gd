@@ -330,8 +330,10 @@ func apply(delta: float) -> void:
     for slot in _now:
         idle = idle and (_now[slot] as Dictionary).is_empty()
     if idle:
+        equipment.split_joints.plan_hips(delta)
         return
     restore()
+    equipment.split_joints.plan_hips(delta)
     _watch_turn(delta)
     _watch_pose(delta)
     _clock += delta
