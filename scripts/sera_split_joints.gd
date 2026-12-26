@@ -298,6 +298,30 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.147207, -0.018995), Vector3(0.0, 0.213688, -0.015829), Vector3(0.0, 0.280169, -0.012663)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # ドーム機。肩の覆いは腕を下げた姿勢を基準に振りの60%、腰の横板は腿の前上げの92%と横開きのすべてを追う。前垂れは高い方の腿の60%を追い、腿を高く上げた時だけ前へ逃げる。膝は股と足首を結ぶ直線上の2軸。
+    "DME": {
+        "elbow": {"near": Vector3(0.027, 0.0, 0.0), "far": Vector3(-0.027, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "knee": {"near": Vector3(0.003396, 0.029796, -0.000815), "far": Vector3(-0.003396, -0.029796, 0.000815), "share": HALF},
+        "hip_armor": {"near": Vector3(-0.125, 0.105, 0.004), "share": [0.92],
+            "aside": 1.0, "flare": 0.2, "front": Vector3(0.0, 0.105, -0.105), "front_share": 0.6, "front_push": 0.0, "front_late": [1.1, 1.7, 0.125]},
+        # 左右のすねが触れる姿勢でだけ離す。すねを表す球[ひざから見た中心, 半径]、ひざを外へ向ける角度と足を開く角度の上限、足裏の四隅。
+        "shin_gap": {"balls": [[Vector3(-0.0051, -0.045, 0.0012), 0.17], [Vector3(-0.03, -0.2, 0.004), 0.215], [Vector3(-0.05, -0.327, 0.004), 0.252], [Vector3(-0.065, -0.45, 0.004), 0.215]],
+            "most": [0.45, 0.35], "sole": [Vector3(-0.07, -0.1256, -0.31), Vector3(0.07, -0.1256, -0.31), Vector3(-0.09, -0.1256, 0.17), Vector3(0.09, -0.1256, 0.17)]},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0027), Vector3(0.0, 0.215, -0.0027), Vector3(0.0, 0.28, -0.0127)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 双砲機。肩の大きな装甲は腕を下げた姿勢を基準に振りの50%、腰の横板は腿の前上げの72%と横開きの75%、前垂れは高い方の腿の80%、後ろの横板は腿に追従。膝は股と足首を結ぶ直線上の2軸。
+    "SOH": {
+        "elbow": {"near": Vector3(0.025, 0.0, 0.0), "far": Vector3(-0.025, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.5},
+        "knee": {"near": Vector3(0.002509, 0.03186, -0.001618), "far": Vector3(-0.002509, -0.03186, 0.001618), "share": HALF},
+        "hip_armor": {"near": Vector3(-0.125, 0.11, -0.03), "share": [0.72],
+            "aside": 0.75, "flare": 0.14, "front": Vector3(0.0, 0.115, -0.15), "front_share": 0.8, "front_push": 0.05},
+        "rear_plate": {"near": Vector3(-0.125, 0.11, -0.03), "share": [1.0, 0.6], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0027), Vector3(0.0, 0.215, -0.0027), Vector3(0.0, 0.28, -0.0127)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},
@@ -697,6 +721,8 @@ func apply() -> void:
                 _bend(link, limb, side, PROFILES[set_id][kind], keep_end)
     rig.call("settle_katana_grasp")
     var legs := String(equipment.call("current_for", "legs"))
+    if PROFILES.has(legs) and PROFILES[legs].has("shin_gap"):
+        _part_shins(PROFILES[legs]["shin_gap"])
     if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
         _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])
     var arms := String(equipment.call("current_for", "arms"))
@@ -780,6 +806,8 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
         if apron != null:
             apron.quaternion = Quaternion(Vector3.RIGHT, highest * float(spec.get("front_share", spec["share"][0])))
             apron.position = (spec["front"] as Vector3) + Vector3.FORWARD * highest * float(spec.get("front_push", 0.0))
+            if spec.has("front_late"): # 腿を高く上げた時だけ、腿の前へ逃がす。始まりと終わりの角度と、距離。
+                apron.position += Vector3.FORWARD * float(spec["front_late"][2]) * smoothstep(float(spec["front_late"][0]), float(spec["front_late"][1]), highest)
 
 
 ## 着けている盾を円盤とみなす。中心・外向き・半径と、外向きに測った前後の厚み（m）。盾がなければ空。
@@ -942,6 +970,8 @@ func _bend_abdomen(set_id: String, spec: Dictionary) -> void:
 ## 腰を上げる量のならし。60分の1秒ごとに残す割合。
 const HIP_SETTLE := 0.7
 const HIP_HANDOVER := 0.82
+## 脚の角度を写す機体が、浮いている間に腰を下げてよい量(m)
+const HIP_LOWER := 0.15
 ## 届く範囲が急に狭まった時、腰を下ろす速さ(m/秒)。その間だけ足を体の下へ寄せる。
 const HIP_FALL := 1.2
 ## 脚が伸び切る手前で、上げ方をゆるめ始める幅(m)。
@@ -957,6 +987,15 @@ var _hip_seen := 0.0
 var _hip_drop := 0.0
 var _hip_floor := 0.0
 var _hip_carry := 0.0
+## 標準の靴の輪郭（足首から見た右半分。左右対称）
+const PLAIN_TIPS := [Vector3(0.1377, -0.2343, -0.3324), Vector3(0.1377, -0.2105, -0.3435), Vector3(0.1527, -0.2343, 0.1029),
+    Vector3(0.1322, -0.2343, 0.1235), Vector3(0.129, -0.1235, 0.129), Vector3(0.1575, -0.1235, 0.1005)]
+const FOLD_MOST := 2.3
+const FOLD_AIR := 2.0
+const REACH_SOFT := 0.04
+var _hip_airy := 0.0 # 足が床から離れている度合い
+var _hip_share := 0.0 # 足の位置を背丈の比で写す割合。走る間は走りの足運びに任せて 0
+var _hip_goal := 0.0
 var _hip_base := 0.0
 var _hip_world := NAN
 var _hip_calm := INF
@@ -984,6 +1023,11 @@ func plan_hips(delta: float) -> void:
     var height := 0.0
     var wanted := 0.0
     var low := INF
+    var fitted: bool = rig.LONG_LEGS[legs].get("retarget", false)
+    var own_low := INF
+    var goal_low := INF
+    var sole_low := INF
+    var landing: bool = rig.get("landing_pose_active") or rig.get("wait_to_run_landing_active")
     var soles: Dictionary = equipment.call("get_active_flat_sole_offsets")
     var floor_y: float = rig.get_parent_node_3d().global_position.y + FLOOR_Y
     for side in ["L", "R"]:
@@ -1000,11 +1044,17 @@ func plan_hips(delta: float) -> void:
                 + shin.quaternion * foot.position.normalized() * ankle.length())).dot(up)
                 * (shin.position + foot.position).length() / (knee + ankle).length())
         low = minf(low, foot.global_position.y + float(soles.get(side, 0.0)) - floor_y)
-    var lift := maxf(wanted - height, 0.0)
+        if fitted:
+            var scaled := _scaled_foot(legs, side, up)
+            own_low = minf(own_low, (thigh.quaternion * (shin.transform * foot.position)).dot(up) + float(scaled[1]))
+            goal_low = minf(goal_low, (scaled[0] as Vector3).dot(up) + float(scaled[1]))
+            sole_low = minf(sole_low, (thigh.position + (scaled[0] as Vector3)).dot(up) + float(scaled[1]))
+    var lift := maxf(own_low - goal_low if fitted else wanted - height, 0.0)
     if ModularArmor.Rabbit.SETS.has(legs) and (clip == rig.WAIT_CLIP or clip in rig.RUN_CLIPS) and not rig.call("_heavy_stance"):
         var stood: float = rig.call("standard_wait_height") * (own["Waist"] as Vector3).y / (plain["Waist"] as Vector3).y
         lift = maxf(floor_y + stood - waist.global_position.y, 0.0)
     var keep := HIP_SETTLE
+    _hip_share = 1.0 if fitted else 0.0
     # 足が浮いていれば、届かない足を体の下へ寄せてよい。
     var free := smoothstep(0.01, 0.05, low)
     var air := false
@@ -1016,6 +1066,7 @@ func plan_hips(delta: float) -> void:
         elif gait != null and int(gait.get("transition")) == 2:
             done = 1.0 - clampf(float(gait.get("transition_time")) / HIP_STOP, 0.0, 1.0)
         lift *= 1.0 - smoothstep(0.0, 1.0, done)
+        _hip_share *= 1.0 - smoothstep(0.0, 1.0, done)
         if ModularArmor.Scrap.has(legs) and gait != null and int(gait.get("transition")) == 2 and is_finite(_hip_rest) and is_finite(_hip_world):
             # 廃材機5体が走りから止まる時。止まり始めの高さから立つ高さまでを結ぶ線より、背丈の3%を超えて沈まない。
             if not is_finite(_hip_brake):
@@ -1050,12 +1101,16 @@ func plan_hips(delta: float) -> void:
                 # 廃材機5体。標準の脚より2割以上短い脚は、同じ長さだけ沈むと割合では沈みすぎるので、割合だけで決める。
                 # 高く跳ぶ攻撃でも、背丈に対する割合を標準の脚から3%より離さない。
                 aim = maxf(at * tall / stand if tall < stand * 0.8 else aim, (at / stand - 0.03) * tall)
-            lift = maxf(floor_y + aim - waist.global_position.y, lift if planted else 0.0)
+            lift = maxf(floor_y + aim - waist.global_position.y, -HIP_LOWER if fitted else lift if planted else 0.0)
+            if fitted and landing: # 着地は床に立つ。低い方の靴底を床へ合わせる。
+                lift = maxf(lift, floor_y - waist.global_position.y - sole_low)
             keep = 0.0
             air = true
             if bool(rig.get("step_playback")) or clip in rig.BOOST_CLIPS:
                 free = 1.0
+    _hip_goal = lift
     var fresh := _hip_set != legs
+    _hip_airy = lerpf(_hip_airy, smoothstep(0.05, 0.25, low), 1.0 if fresh or landing else 1.0 - pow(HIP_SETTLE, maxf(delta, 0.0) * 60.0))
     _hip_floor = 0.0 if fresh else maxf(_hip_seen + _hip_drop - HIP_FALL * maxf(delta, 0.0), 0.0)
     _hip_drop = rig.get("common_drop")
     _hip_lift = lift if fresh or air != _hip_air or keep <= 0.0 else lerpf(_hip_lift, lift, 1.0 - pow(keep, maxf(delta, 0.0) * 60.0))
@@ -1122,11 +1177,19 @@ func _hip_reach() -> Array:
         var foot: Node3D = _nodes["Foot_" + side]
         var full := (shin.position + foot.position).length() * 0.992
         var to := thigh.quaternion * (shin.transform * foot.position)
+        if _hip_share > 0.0:
+            var scaled := _scaled_foot(_hip_set, side, up)
+            var goal: Vector3 = (scaled[0] as Vector3) + up * _hip_goal
+            if _hip_air: # 浮く動き。靴底が床より下に出る時は、その足だけを床まで上げる。
+                goal += up * maxf(rig.get_parent_node_3d().global_position.y + FLOOR_Y - waist.global_position.y - (thigh.position + goal).dot(up) - float(scaled[1]), 0.0)
+            else: # 床に立つ動き。足の高さはもう床に合わせてあるので、前後と左右だけを写す。
+                goal += up * (to.dot(up) - goal.dot(up))
+            to = to.lerp(goal, _hip_share)
         var along := to.dot(up)
         most = minf(most, maxf(sqrt(maxf(along * along - to.length_squared() + full * full, 0.0)) + along, 0.0))
         legs.append([thigh, shin, foot, to])
     most = maxf(most, _hip_floor)
-    var lift := maxf(_hip_lift + _hip_carry, 0.0)
+    var lift := maxf(_hip_lift + _hip_carry, -HIP_LOWER if _hip_share > 0.0 else 0.0)
     var soft := maxf(HIP_EASE - absf(lift - most), 0.0)
     return [lerpf(clampf(minf(lift, most) - soft * soft / (4.0 * HIP_EASE), 0.0, lift), lift, _hip_free), up, legs]
 
@@ -1137,8 +1200,34 @@ func _raise_hips() -> void:
     _hip_world = _hip_base + float(plan[0])
     if String(rig.get("current_clip")) == "Wait_motion" and _hip_calm > 0.5:
         _hip_rest = _hip_world
-    if float(plan[0]) >= 0.0005:
-        _lift_waist(plan[1], plan[0], plan[2])
+    if float(plan[0]) >= 0.0005 or _hip_share > 0.0:
+        _lift_waist(plan[1], plan[0], plan[2], FOLD_MOST if _hip_share > 0.0 else 0.0)
+
+
+## 標準の脚が同じ姿勢をとった時の足の位置を、背丈の比で写す。
+## 返すのは、腰から見た股から足首までと、足首から靴底のいちばん低い点までの高さ。
+## 作り付けの開きと姿勢の開きは二重に足さない。脚をそろえる姿勢では作り付けの開きのまま。
+func _scaled_foot(legs: String, side: String, up: Vector3) -> Array:
+    var own: Dictionary = rig.LONG_LEGS[legs]["bind"]
+    var plain := ModularArmor.LEG_BIND
+    var size: float = (own["Waist"] as Vector3).y / (plain["Waist"] as Vector3).y
+    var thigh: Quaternion = (_nodes["Thigh_" + side] as Node3D).quaternion
+    var shin: Quaternion = (_nodes["LowerLeg_" + side] as Node3D).quaternion
+    var turn := thigh * shin * (_nodes["Foot_" + side] as Node3D).quaternion
+    var hip: Vector3 = plain["Thigh_" + side]
+    var bent: Vector3 = thigh * ((plain["LowerLeg_" + side] as Vector3) + shin * (plain["Foot_" + side] as Vector3))
+    var rest: Vector3 = own["LowerLeg_" + side] + own["Foot_" + side]
+    var moved: Vector3 = (bent - (plain["LowerLeg_" + side] as Vector3) - (plain["Foot_" + side] as Vector3)) * size
+    moved.x -= rest.x * clampf(moved.x / rest.x, 0.0, 1.0)
+    var face := turn.inverse() * up
+    var deep := INF
+    for tip: Vector3 in PLAIN_TIPS:
+        deep = minf(deep, face.dot(Vector3(-absf(tip.x) * signf(face.x), tip.y, tip.z)))
+    var short := INF
+    for tip: Vector3 in rig.LONG_LEGS[legs]["tips"]:
+        short = minf(short, face.dot(tip if side == "L" else Vector3(-tip.x, tip.y, tip.z)))
+    var goal := rest + moved
+    return [goal + up * (((hip + bent).dot(up) + deep) * size - (own["Thigh_" + side] as Vector3).dot(up) - short - goal.dot(up)), short]
 
 
 ## 重い機体の構え。足の位置と向きはそのまま、腰だけを上げて膝と足首の曲げを浅くする。
@@ -1173,10 +1262,13 @@ func _rise(rise: float) -> void:
 
 
 ## 足の位置と向きを保って、腰を上げる。脚が届かない分は、足を体の下へ寄せる。
-func _lift_waist(up: Vector3, lift: float, legs: Array) -> void:
+## fold は、元の姿勢より深く曲げてよいひざの角度（ラジアン）。0 なら伸ばすだけ。
+func _lift_waist(up: Vector3, lift: float, legs: Array, fold := 0.0) -> void:
     var waist: Node3D = _nodes["Waist"]
     _source[waist] = waist.transform
     waist.position += waist.basis.orthonormalized() * up * lift
+    var planned := INF
+    var reached := INF
     for leg: Array in legs:
         var thigh: Node3D = leg[0]
         var shin: Node3D = leg[1]
@@ -1190,7 +1282,13 @@ func _lift_waist(up: Vector3, lift: float, legs: Array) -> void:
             _source[node] = node.transform
         var sole := thigh.basis.orthonormalized() * shin.basis.orthonormalized() * foot.basis.orthonormalized()
         var low := 0.0
-        var high := 2.0 * atan2(absf(shin.quaternion.x), absf(shin.quaternion.w))
+        var high := maxf(2.0 * atan2(absf(shin.quaternion.x), absf(shin.quaternion.w)), fold)
+        if fold > 0.0: # 腿の短い脚は、空中で深くたたむとひざが腰より上へ回る。足を股から遠ざけて浅くする。
+            high = lerpf(high, FOLD_AIR, _hip_airy)
+            var span := (shin.position + foot.position).length() * REACH_SOFT * _hip_free
+            var near := (shin.position + foot.position).length() * 0.992 - span
+            if span > 0.0001 and goal.length() > near: # 浮いている足は、伸びきる手前からゆっくり止める。
+                goal = goal.normalized() * (near + span * (1.0 - exp((near - goal.length()) / span)))
         for step in 18:
             var middle := (low + high) * 0.5
             if (shin.position + Quaternion(Vector3.RIGHT, -middle) * foot.position).length_squared() > goal.length_squared():
@@ -1198,8 +1296,99 @@ func _lift_waist(up: Vector3, lift: float, legs: Array) -> void:
             else:
                 high = middle
         shin.quaternion = Quaternion(Vector3.RIGHT, -(low + high) * 0.5)
+        if fold > 0.0: # 曲げの上限に当たった分だけ、同じ向きの遠い所へ足を置く。
+            goal = goal.normalized() * (shin.transform * foot.position).length()
         thigh.quaternion = swing_to(thigh.quaternion, shin.transform * foot.position, goal, shin.position.normalized())
         foot.quaternion = ((thigh.basis.orthonormalized() * shin.basis.orthonormalized()).inverse() * sole).get_rotation_quaternion()
+        if fold > 0.0:
+            var under := INF
+            for tip: Vector3 in rig.LONG_LEGS[_hip_set]["tips"]:
+                under = minf(under, (sole * (tip if String(thigh.name).ends_with("_L") else Vector3(-tip.x, tip.y, tip.z))).dot(up))
+            planned = minf(planned, (thigh.position + (leg[3] as Vector3) - up * lift).dot(up) + under)
+            reached = minf(reached, (thigh.position + thigh.quaternion * (shin.transform * foot.position)).dot(up) + under)
+    if fold > 0.0 and not _hip_air: # 曲げの上限で足が予定より下がった分は、腰ごと上げて、低い方の靴底の高さを保つ。
+        waist.position += waist.basis.orthonormalized() * up * maxf(planned - reached, 0.0)
+
+
+## 太いすねの機体。左右のすねを球の集まりとみなし、いちばん食い込んでいる所を横へだけ離す。
+## まず股と足首を結ぶ線のまわりへ、ひざを外へ向ける（足は動かない）。足りない分は、上がっている足だけを開く。
+## 足の裏の向きは変えない。離れている姿勢では何もせず、前の姿勢も覚えない。
+func _part_shins(spec: Dictionary) -> void:
+    var legs: Array[Node3D] = []
+    var soles: Array[Basis] = []
+    var free: Array[float] = [1.0, 1.0] # 足を動かしてよい割合。床に近いほど小さい
+    var spare: Array[float] = [INF, INF] # 足裏のいちばん低い点の、床からの高さ
+    var tall: Array[float] = [0.0, 0.0]
+    for i in 2:
+        for bone: String in ["Thigh_", "LowerLeg_", "Foot_"]:
+            legs.append(_nodes[bone + ["L", "R"][i]])
+        var foot := legs[i * 3 + 2]
+        soles.append(legs[i * 3].basis.orthonormalized() * legs[i * 3 + 1].basis.orthonormalized() * foot.basis.orthonormalized())
+        tall[i] = foot.global_position.y
+        if bool(equipment.get("grounding_enabled")):
+            for corner: Vector3 in spec["sole"]:
+                spare[i] = minf(spare[i], (foot.global_transform * corner).y - FLOOR_Y)
+            spare[i] = maxf(spare[i] - 0.012, 0.0)
+            free[i] = smoothstep(0.0, 0.08, spare[i])
+    var used := [[0.0, 0.0], [0.0, 0.0]] # ひざの向きと足の開きに、それぞれ使った角度
+    var spread: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+    for step in 6:
+        var way := step / 3 # 0 はひざの向き、1 は足の開き
+        var short := 0.0005
+        var at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+        for one: Array in spec["balls"]:
+            var left := legs[0].transform * (legs[1].transform * (one[0] as Vector3))
+            for two: Array in spec["balls"]:
+                var right := legs[3].transform * (legs[4].transform * ((two[0] as Vector3) * Vector3(-1.0, 1.0, 1.0)))
+                var apart := right - left
+                var room := pow(float(one[1]) + float(two[1]), 2.0) - apart.y * apart.y - apart.z * apart.z
+                if room > 0.0 and sqrt(room) - apart.x > short:
+                    short = sqrt(room) - apart.x
+                    at = [left, right]
+        if short <= 0.0005:
+            break
+        var gain := 0.0
+        var turns: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+        for i in 2:
+            var arm := at[i] - legs[i * 3].position
+            var push := arm.cross(Vector3.LEFT if i == 0 else Vector3.RIGHT)
+            if way == 1:
+                turns[i] = push * free[i]
+            else:
+                var axis := (legs[i * 3].basis * (legs[i * 3 + 1].transform * legs[i * 3 + 2].position)).normalized()
+                turns[i] = axis * axis.dot(push)
+            if used[i][way] >= float(spec["most"][way]):
+                turns[i] = Vector3.ZERO
+            gain += push.dot(turns[i])
+        if gain < 0.0001:
+            continue
+        for i in 2:
+            var angle := minf(turns[i].length() * short / gain, float(spec["most"][way]) - float(used[i][way]))
+            if angle < 0.00001:
+                continue
+            for k in 3:
+                if not _source.has(legs[i * 3 + k]):
+                    _source[legs[i * 3 + k]] = legs[i * 3 + k].transform
+            var turn := Quaternion(turns[i].normalized(), angle)
+            legs[i * 3].quaternion = (turn * legs[i * 3].quaternion).normalized()
+            used[i][way] += angle
+            if way == 1:
+                spread[i] = turn * spread[i]
+    for i in 2:
+        if float(used[i][0]) + float(used[i][1]) <= 0.0:
+            continue
+        var thigh := legs[i * 3]
+        var foot := legs[i * 3 + 2]
+        var sunk := tall[i] - foot.global_position.y
+        if sunk > spare[i]:
+            thigh.quaternion = (Quaternion.IDENTITY.slerp(spread[i], spare[i] / sunk) * spread[i].inverse() * thigh.quaternion).normalized()
+        foot.quaternion = ((thigh.basis.orthonormalized() * legs[i * 3 + 1].basis.orthonormalized()).inverse() * soles[i]).get_rotation_quaternion()
+    if String(rig.get("current_clip")) in rig.HEAVY_CLIPS and is_finite(spare[0] + spare[1]): # 空中の攻撃では、開いて下がった分だけ腰ごと上げて、低い方の靴底の高さを保つ。
+        var now := minf(spare[0] - tall[0] + legs[2].global_position.y, spare[1] - tall[1] + legs[5].global_position.y)
+        var waist: Node3D = _nodes["Waist"]
+        if not _source.has(waist):
+            _source[waist] = waist.transform
+        waist.position += Vector3.UP * maxf(minf(spare[0], spare[1]) - now, 0.0)
 
 
 func _bend(link: Node3D, limb: Dictionary, side: String, spec: Dictionary, keep_end: bool) -> void:

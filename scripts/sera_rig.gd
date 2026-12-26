@@ -1176,6 +1176,8 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.IVR_TORSO_BIND
             "arms": fitted = ModularArmor.IVR_ARM_BIND
             "legs": fitted = ModularArmor.IVR_LEG_BIND
+    if ModularArmor.OWN_BINDS.has(set_id):
+        fitted = ModularArmor.OWN_BINDS[set_id].get(slot, fitted)
     if ModularArmor.Rabbit.SETS.has(set_id) and (ModularArmor.Rabbit.SETS[set_id] as Dictionary).has(slot):
         fitted = ModularArmor.Rabbit.SETS[set_id][slot]
     if ModularArmor.Scrap.has(set_id):
@@ -1212,7 +1214,7 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
                     _vespa_stance[uid] = VespaPose.STANCE[joint_name]
     _set_equipment_bind_positions(fitted, modular)
     if slot == "legs" and not _leg_hinge_constraints.is_empty():
-        _cache_leg_hinge_constraints()
+        _cache_leg_hinge_constraints(bool(LONG_LEGS.get(set_id, {}).get("retarget", false)))
 
 
 func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
@@ -1240,6 +1242,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.TWN_SHOULDER_BIND
     if arms == ModularArmor.IVR:
         mount = ModularArmor.IVR_SHOULDER_BIND
+    if ModularArmor.OWN_BINDS.has(arms):
+        mount = ModularArmor.OWN_BINDS[arms]["shoulder"]
     if arms in ModularArmor.Letters.IDS:
         mount = ModularArmor.Letters.BIND[arms]["shoulder"]
     if arms == ModularArmor.AST:
@@ -2505,8 +2509,13 @@ func _heavy_stride_goal(chain: Array, side: int) -> Vector3:
     var own: Vector3 = bind["LowerLeg_" + mark] + bind["Foot_" + mark]
     var spare := own - shin - ankle
     var reach := hip.global_basis.orthonormalized() * (shin + knee.basis.orthonormalized() * ankle)
+    var lane := global_basis.orthonormalized()
+    if LONG_LEGS[legs].get("retarget", false):
+        # 付け根から外へ開いた脚。横走りでは腰ごと向きが変わるので、開きも腰の向きに合わせ、左右の足跡の間を保つ。
+        var ahead: Vector3 = (bones[RUN_ROOT_BONE_UUID] as Node3D).global_basis * Vector3.FORWARD
+        lane = Basis(Vector3.UP, atan2(-ahead.x, -ahead.z))
     return hip.global_position + reach + Vector3.UP * (spare.y + float(v107.run176.OWN_HEIGHT[legs])) \
-        + global_basis.orthonormalized() * Vector3(spare.x, 0.0, spare.z)
+        + lane * Vector3(spare.x, 0.0, spare.z)
 
 static var HB_TOE := 0.75
 static var HB_LOW := 0.3
@@ -5100,7 +5109,7 @@ func _process(delta: float) -> void:
                     _wr05_keep_recovery_blade_clear()
             if current_clip.begins_with("Claw_") or current_clip.begins_with("Hammer_"):
                 position.y = heavy_sword.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
         _ground_fitted_action()
     if not is_nan(_hammer_from_y) or _hammer_gap > 0.0:
         _join_hammer_height()
@@ -5532,7 +5541,8 @@ func _face_locked_boss_with_waist(q: Quaternion,
 # A/B/D share Standard pivots; C uses BirdLeg pivots. Both authored models
 # have identity bind rotations and a local X knee hinge. Use the actual
 # hip-to-knee bind link for the thigh swing/twist axis, not world UP.
-func _cache_leg_hinge_constraints() -> void:
+# plain は、付け根から外へ開いた脚。腿のひねりは標準の脚の軸で測り、標準の脚と同じ角度にする。
+func _cache_leg_hinge_constraints(plain := false) -> void:
     _leg_hinge_constraints.clear()
     var chains: Array = [
         ["fb7eeab3-e819-4476-d6fc-164e20235528", "251412d1-08a8-f36c-d0bd-48cfa6355b1f", "0c3eaba5-a458-69e8-82a2-953db329f62a", false],
@@ -5545,7 +5555,7 @@ func _cache_leg_hinge_constraints() -> void:
         var knee_id: String = chain[1]
         if not bones.has(hip_id) or not bones.has(knee_id):
             continue
-        var axis: Vector3 = bind_positions[knee_id]
+        var axis: Vector3 = ModularArmor.LEG_BIND["LowerLeg_L"] if plain else bind_positions[knee_id]
         if axis.length_squared() < 0.00000001:
             continue
         _leg_hinge_constraints.append([bones[hip_id], bones[knee_id],
@@ -5916,6 +5926,7 @@ func _enforce_leg_hinge_constraints() -> void:
         and not guard_playback and not jump_playback and not damage_playback
     var bird_active: bool = equipment_handler != null \
         and str(equipment_handler.call("current_for", "legs")) == "C"
+    var lower := get_equipment_selection("legs")
     for chain in _leg_hinge_constraints:
         var thigh: Node3D = chain[0]
         var knee: Node3D = chain[1]
@@ -5947,6 +5958,13 @@ func _enforce_leg_hinge_constraints() -> void:
             thigh.quaternion = (thigh_bind*swing_only).normalized()
             knee.quaternion = (knee_bind*Quaternion(Vector3.RIGHT,bend)).normalized()
             continue
+        # 付け根から外へ開いた脚は、標準の脚の寸法で関節の角度を決める。足の位置は最後に背丈の比で写す(sera_split_joints の _scaled_foot)。
+        var stand_in: bool = not locomotion and bool(LONG_LEGS.get(lower, {}).get("retarget", false)) and is_instance_valid(foot)
+        var own_links := [knee.position, foot.position if stand_in else Vector3.ZERO]
+        if stand_in:
+            var mark := "L" if foot.name == &"Foot_L" else "R"
+            knee.position = ModularArmor.LEG_BIND["LowerLeg_" + mark]
+            foot.position = ModularArmor.LEG_BIND["Foot_" + mark]
         var preserve_goal: bool = (locomotion or heavy_stance) and bool(chain[6]) == bird_active and is_instance_valid(foot)
         var goal: Transform3D = Transform3D.IDENTITY
         if preserve_goal:
@@ -5976,6 +5994,9 @@ func _enforce_leg_hinge_constraints() -> void:
             else:
                 # Preserve authored toe angle or the slide solver's leveled outsole.
                 foot.global_basis = goal.basis
+        if stand_in:
+            knee.position = own_links[0]
+            foot.position = own_links[1]
 
 
 # The convex hull preserves the exact minimum of rigid sword vertices in any
@@ -6387,6 +6408,12 @@ const OWN_LEGS := {
         "tips": [Vector3(-0.02096, -0.13886, -0.34584), Vector3(-0.08646, -0.13886, -0.34584), Vector3(0.0917, -0.13886, -0.34584), Vector3(-0.08646, -0.13886, -0.17554), Vector3(0.0917, -0.13886, -0.17554), Vector3(0.0655, -0.13886, 0.14148), Vector3(0.05502, -0.13886, 0.15196), Vector3(-0.05502, -0.13886, 0.15196)]},
     "MAK": {"bind": ModularArmor.Scrap.BIND["MAK"]["legs"], "boot": [0.32865, -0.29109, -0.38186, 0.25666],
         "tips": [Vector3(-0.215031, -0.29109, -0.38186), Vector3(-0.029109, -0.29109, -0.38186), Vector3(-0.32865, -0.29109, -0.268241), Vector3(0.08451, -0.29109, -0.268241), Vector3(-0.32865, -0.29109, -0.076059), Vector3(0.17528, -0.29109, 0.170585), Vector3(-0.26292, -0.29109, 0.170585), Vector3(-0.176845, -0.29109, 0.25666), Vector3(0.089205, -0.29109, 0.25666)]},
+    # 靴底の輪郭（左足。右足はxを反転）
+    "DME": {"bind": ModularArmor.OWN_BINDS["DME"]["legs"], "boot": [0.12, -0.1256, -0.3168, 0.1758], "retarget": true,
+        "tips": [Vector3(-0.1192, -0.1088, -0.0828), Vector3(-0.1177, -0.1096, -0.0523), Vector3(-0.1124, -0.1256, -0.0578), Vector3(-0.1118, -0.1001, -0.2609), Vector3(-0.1052, -0.1256, -0.2543), Vector3(-0.096, -0.1025, 0.1507), Vector3(-0.0934, -0.1025, 0.1654), Vector3(-0.0917, -0.1256, 0.1454), Vector3(-0.0836, -0.0989, -0.3069), Vector3(-0.0778, -0.1256, -0.299), Vector3(-0.0714, -0.1025, 0.1758), Vector3(-0.0673, -0.1256, 0.1683), Vector3(-0.0449, -0.1025, 0.1743), Vector3(-0.0005, -0.1256, -0.3078), Vector3(0.0034, -0.0989, -0.3168), Vector3(0.0362, -0.1256, -0.2704), Vector3(0.0412, -0.1001, -0.2783), Vector3(0.0643, -0.1025, 0.1618), Vector3(0.0848, -0.1256, 0.1509), Vector3(0.0875, -0.1256, -0.0806), Vector3(0.0885, -0.1088, -0.1065), Vector3(0.0904, -0.1025, 0.1574), Vector3(0.0939, -0.1096, -0.0764), Vector3(0.1034, -0.1256, 0.1231), Vector3(0.1095, -0.1025, 0.1423)]},
+    # 靴底の輪郭（左足。右足はxを反転）
+    "SOH": {"bind": ModularArmor.OWN_BINDS["SOH"]["legs"], "boot": [0.142, -0.1473, -0.3076, 0.1569], "retarget": true,
+        "tips": [Vector3(-0.1415, -0.1473, -0.0747), Vector3(-0.1353, -0.1473, -0.2117), Vector3(-0.1216, -0.1473, -0.249), Vector3(-0.1154, -0.1248, -0.249), Vector3(-0.0718, -0.1473, 0.1345), Vector3(-0.0668, -0.1373, 0.0523), Vector3(-0.0593, -0.1473, -0.2939), Vector3(-0.0519, -0.141, -0.3076), Vector3(-0.0494, -0.1473, 0.1569), Vector3(0.0303, -0.141, -0.3076), Vector3(0.0365, -0.1473, -0.2939), Vector3(0.0727, -0.1473, 0.1569), Vector3(0.0826, -0.1373, 0.0523), Vector3(0.0951, -0.1473, 0.1345), Vector3(0.1168, -0.1248, -0.249), Vector3(0.1228, -0.1473, -0.249), Vector3(0.136, -0.1473, -0.2117), Vector3(0.142, -0.1473, -0.0747)]},
     "S13": {"bind": ModularArmor.S13_LEG_BIND, "boot": [0.15, -0.2745, -0.40, 0.25]},
     # 長さは標準に近いが、腿とすねの比率と靴の形が違う脚。靴底の輪郭（左足。右足はxを反転）で高さを比べる。
     "S04": {"bind": ModularArmor.S04_LEG_BIND, "boot": [0.16, -0.1968, -0.342, 0.194],
@@ -6488,8 +6515,8 @@ func _mixed_fitted_plant() -> bool:
                 and ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"]
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"]
         or ModularArmor.Letters.any(get_equipment_selection("torso"), get_equipment_selection("arms")))
 
 
@@ -6544,7 +6571,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap * landing
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif ((get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS)
+    elif ((get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS)
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

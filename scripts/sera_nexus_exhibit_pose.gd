@@ -249,6 +249,14 @@ const LEGS := {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "DME": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "SOH": {
+        "stand_offset_y": 0.09,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "KRG": {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,

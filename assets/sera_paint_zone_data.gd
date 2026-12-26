@@ -44,7 +44,9 @@ const MATERIALS := {
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
     "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
+    "DME": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameLink": 7, "FrameSub": 4, "Glow": 6, "KeyColor": 5, "Visor": 6},
     "MAR": {"mar_armor": 1, "mar_armorsub": 2, "mar_core": 7, "mar_eye": 6, "mar_frame": 3, "mar_framesub": 4, "mar_glow": 6, "mar_glowdim": 5, "mar_steel": 4, "mar_visor": 3},
+    "SOH": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameSub": 4, "Glow": 6, "KeyColor": 5},
     "TWN": {"twn_armor": 1, "twn_armorsub": 2, "twn_blade": 4, "twn_core": 7, "twn_edge": 2, "twn_eye": 6, "twn_frame": 3, "twn_framesub": 4, "twn_glow": 6, "twn_glowdim": 5, "twn_steel": 4, "twn_visor": 3},
     "SUI": {"sui_bronze": 4, "sui_dark": 3, "sui_eye": 6, "sui_eyehalo": 3, "sui_glass": 3, "sui_glow": 6, "sui_glowdim": 6, "sui_gun": 4, "sui_lens": 6, "sui_navy": 5, "sui_navydark": 3, "sui_navymid": 5, "sui_pearl": 2, "sui_steel": 4, "sui_teal": 1, "sui_tealdeep": 1, "sui_teallight": 1, "sui_tealmid": 1, "sui_void": 3},
     "WHT": {"Amber_Core": 5},
@@ -52,7 +54,7 @@ const MATERIALS := {
     "SPK": {"GlowLine": 5},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"D02/D02 exposed fracture layers": 0.412}
+const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -314,5 +316,18 @@ const NATIVE := {
         "head": {1: "f8e8e2", 3: "584941", 4: "4f4a48", 5: "b68d70", 6: "d6b69d", 7: "362f2e"},
         "legs": {1: "e9d6cc", 2: "ddc9b9", 3: "554b44", 4: "655850", 5: "b98b57", 7: "4b413a"},
         "torso": {1: "f4e2d6", 2: "ebdad0", 3: "493f3a", 4: "655952", 5: "876540"},
+    },
+    "DME": {
+        "arms": {1: "cecdd0", 2: "cecdd0", 3: "4e4e51", 5: "3a4764", 6: "93dcdc", 7: "4e4e51"},
+        "head": {1: "cecdd0", 3: "4e4e51", 4: "8f8f8f", 5: "3a4764", 6: "1b1b1e", 7: "4e4e51"},
+        "legs": {1: "cecdd0", 2: "cecdd0", 3: "4e4e51", 4: "8f8f8f", 5: "3a4764", 6: "93dcdc", 7: "4e4e51"},
+        "torso": {1: "cecdd0", 3: "4e4e51", 4: "8f8f8f", 5: "3a4764", 6: "93dcdc"},
+    },
+    "SOH": {
+        "arms": {1: "bcbdc2", 2: "bcbdc2", 3: "4c4b4e", 4: "73706f", 5: "363e4f", 7: "4c4b4e"},
+        "booster": {3: "4c4b4e", 4: "73706f", 5: "363e4f", 6: "68ccd6"},
+        "head": {1: "bcbdc2", 3: "4c4b4e", 5: "363e4f", 6: "68ccd6", 7: "4c4b4e"},
+        "legs": {1: "bcbdc2", 2: "bcbdc2", 3: "4c4b4e", 4: "73706f", 5: "363e4f", 6: "68ccd6", 7: "4c4b4e"},
+        "torso": {1: "bcbdc2", 3: "4c4b4e", 4: "73706f", 5: "363e4f", 6: "68ccd6"},
     },
 }

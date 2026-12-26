@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 22
+const VERSION := 23
 const ENTRIES := [
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
@@ -422,6 +422,26 @@ const ENTRIES := [
     {"slot": "arms", "part": "C", "motion": "*", "weapon": "HMA", "torso": "NEON", "v": {"grip_z": 75}},
     {"slot": "arms", "part": "C", "motion": "*", "weapon": "HMA", "torso": "AST", "v": {"grip_x": 20, "grip_z": 85}},
     {"slot": "arms", "part": "C", "motion": "*", "weapon": "HMA", "torso": "S13", "v": {"grip_x": -110, "grip_z": -130}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "GS", "torso": "*", "v": {"grip_y": 140, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "GSA", "torso": "*", "v": {"grip_y": 140, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "GSB", "torso": "*", "v": {"grip_y": 140, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "GSC", "torso": "*", "v": {"grip_y": 140, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "HMA", "torso": "*", "v": {"grip_y": 130, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20, "grip_y": 180, "grip_z": 30}},
+    {"slot": "arms", "part": "DME", "motion": "step", "weapon": "LNC", "torso": "*", "v": {"L_hand_x": 100, "L_hand_y": 60}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SOH", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "*", "motion": "*", "weapon": "HMA", "torso": "R07", "v": {"grip_x": -60, "grip_y": 180, "grip_z": 300, "L_out": 40, "R_out": 25}},
     {"slot": "arms", "part": "*", "motion": "idle", "weapon": "HMA", "torso": "R07", "v": {"grip_y": 60, "blade_yaw": 12, "blade_pitch": -12}},
     {"slot": "arms", "part": "*", "motion": "run", "weapon": "HMA", "torso": "R07", "v": {"grip_y": 60, "blade_yaw": 12, "blade_pitch": -12}},

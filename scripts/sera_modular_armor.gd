@@ -173,6 +173,50 @@ const TWN_SHOULDER_BIND := {
     "UpperArm_L": Vector3(0.0, 0.0, 0.0),
     "UpperArm_R": Vector3(-0.0, 0.0, 0.0),
 }
+# 専用の骨の位置を持つ機体の表。左の値だけを書き、右はXを反転する。
+const DME := "DME"
+const SOH := "SOH"
+const OWN_BINDS := {
+    # ドーム機。脚は付け根から外へ6.5度開いたまま作ってある。頭は兜の中心で回る
+    DME: {
+        "head": {"Head": Vector3(0.0, 0.1167, 0.0146)},
+        "torso": {"Torso": Vector3(0.0, 0.147207, -0.018995), "Chest": Vector3(0.0, 0.132962, 0.006332), "Neck": Vector3(0.0, 0.2849, -0.02)},
+        "arms": {
+            "Forearm_L": Vector3(-0.23, 0.0, 0.0), "Forearm_R": Vector3(0.23, 0.0, 0.0),
+            "Hand_L": Vector3(-0.303, 0.0, 0.0), "Hand_R": Vector3(0.303, 0.0, 0.0),
+        },
+        "shoulder": {
+            "Shoulder_L": Vector3(-0.255, 0.168, 0.088), "Shoulder_R": Vector3(0.255, 0.168, 0.088),
+            "UpperArm_L": Vector3(-0.118, 0.0, 0.0), "UpperArm_R": Vector3(0.118, 0.0, 0.0),
+        },
+        "legs": {
+            "Waist": Vector3(0.0, 1.185, 0.0),
+            "Thigh_L": Vector3(-0.19, 0.035, -0.0227), "Thigh_R": Vector3(0.19, 0.035, -0.0227),
+            "LowerLeg_L": Vector3(-0.0316, -0.2775, 0.0076), "LowerLeg_R": Vector3(0.0316, -0.2775, 0.0076),
+            "Foot_L": Vector3(-0.0934, -0.8193, 0.0224), "Foot_R": Vector3(0.0934, -0.8193, 0.0224),
+        },
+    },
+    # 双砲機。背中の二連の砲は飾りで、噴射は砲の台の下から出る。脚は付け根から外へ4.5度開いている
+    SOH: {
+        "head": {"Head": Vector3(0.0, 0.0797, -0.0374)},
+        "torso": {"Torso": Vector3(0.0, 0.147207, -0.018995), "Chest": Vector3(0.0, 0.132962, 0.006332), "Neck": Vector3(0.0, 0.294, -0.044)},
+        "arms": {
+            "Forearm_L": Vector3(-0.2523, 0.0, 0.0), "Forearm_R": Vector3(0.2523, 0.0, 0.0),
+            "Hand_L": Vector3(-0.329, 0.0, 0.0), "Hand_R": Vector3(0.329, 0.0, 0.0),
+        },
+        "shoulder": {
+            "Shoulder_L": Vector3(-0.232, 0.181, 0.0824), "Shoulder_R": Vector3(0.232, 0.181, 0.0824),
+            "UpperArm_L": Vector3(-0.106, 0.0, 0.0), "UpperArm_R": Vector3(0.106, 0.0, 0.0),
+        },
+        "legs": {
+            "Waist": Vector3(0.0, 1.235, 0.0),
+            "Thigh_L": Vector3(-0.171, -0.009, -0.0374), "Thigh_R": Vector3(0.171, -0.009, -0.0374),
+            "LowerLeg_L": Vector3(-0.0323, -0.4097, 0.0208), "LowerLeg_R": Vector3(0.0323, -0.4097, 0.0208),
+            "Foot_L": Vector3(-0.0528, -0.6711, 0.0341), "Foot_R": Vector3(0.0528, -0.6711, 0.0341),
+        },
+    },
+}
+const OWN_GRIPS := {DME: Vector3(0.1387, -0.016, -0.0538), SOH: Vector3(0.1387, -0.0176, -0.0547)}
 const AST := "AST"
 # 黒鋼機 R02。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
 # 手のひらと指の付け根に、柄ごとの太さで接する位置。AMB は WR04 と同じ柄の武器で共通。
@@ -345,6 +389,8 @@ const SOURCES := {
     "RBH": "res://models/modular/rbh_r01.glb",
     "HKG": "res://models/modular/hkg_r01.glb",
     IVR: "res://models/modular/ivr_r01.glb",
+    DME: "res://models/modular/dme_r01.glb",
+    SOH: "res://models/modular/soh_r01.glb",
     "RNG": "res://models/modular/rng_r01.glb",
     "MNO": "res://models/modular/mno_r01.glb",
     "SPK": "res://models/modular/spk_r01.glb",
@@ -385,6 +431,8 @@ const REQUIRED := {
     "RBH": ["head", "torso", "arms", "legs", "booster"],
     "HKG": ["head", "torso", "arms", "legs"],
     IVR: ["head", "torso", "arms", "legs"],
+    DME: ["head", "torso", "arms", "legs"],
+    SOH: ["head", "torso", "arms", "legs", "booster"],
     "RNG": ["head", "torso", "arms", "legs", "booster"],
     "MNO": ["head", "torso", "arms", "legs"],
     "SPK": ["head", "torso", "arms", "legs"],
@@ -486,7 +534,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or arms in Letters.IDS:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or arms in Letters.IDS:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -547,7 +595,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and material.emission_enabled and (
+        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -585,7 +633,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
-        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
+        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -627,7 +675,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
+            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -769,6 +817,8 @@ const SHIELD_MOUNTS := {
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
     IVR: Vector2(0.0, 0.196),
+    DME: Vector2(0.0, 0.23),
+    SOH: Vector2(0.0, 0.21),
     "RNG": Vector2(0.0, 0.21),
     "MNO": Vector2(0.0, 0.21),
     "SPK": Vector2(0.0, 0.21),
@@ -788,10 +838,10 @@ const SHIELD_MOUNTS := {
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
 const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
-    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023, "RNG": -0.0277, "MNO": -0.0133, "SPK": -0.0463, "TAL": -0.0157, "BLD": -0.0526, "WHL": -0.0425}
+    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023, DME: -0.008, SOH: 0.0, "RNG": -0.0277, "MNO": -0.0133, "SPK": -0.0463, "TAL": -0.0157, "BLD": -0.0526, "WHL": -0.0425}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
-const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012, "RNG": -0.0455, "MNO": -0.0134, "SPK": -0.0467, "TAL": -0.0355, "BLD": -0.032, "WHL": -0.0537}
+const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012, DME: -0.005, SOH: 0.0, "RNG": -0.0455, "MNO": -0.0134, "SPK": -0.0467, "TAL": -0.0355, "BLD": -0.032, "WHL": -0.0537}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
 const AMBER_SHIELD_ON_NEON := -0.086
 const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11"]
