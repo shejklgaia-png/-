@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """APK本体を作り直す準備：スマホに入っているAPKから、作り直しに要る物を取り出して調べる。APKは変えない。
   inspect_apk.py アプリ.apk 出力フォルダー(空)
+  inspect_apk.py SERA-app-parts.zip 出力フォルダー(空)   起動画面の「アプリの部品を書き出す」で作った物
 - 署名：証明書と公開鍵の指紋を出し、更新に使っている鍵(UPDATE_KEY)と同じかを見る。
 - 中身：main に無いファイル、設定(project.binary)を、そのまま取り出す。更新の処理(SeraInAppUpdate)はここにある。"""
 import hashlib, re, struct, subprocess, sys, zipfile
@@ -21,15 +22,20 @@ def chunks(b):
         n = struct.unpack_from("<I", b, at)[0]; yield b[at+4:at+4+n]; at += 4 + n
 
 
-def certificates(data):
-    """APK署名ブロックの中の {方式: 証明書}。"""
+def signing_block(data):
+    """APKの中の署名ブロック(先頭の長さ8バイトを除く)。"""
     end = data.rindex(b"PK\5\6"); directory = struct.unpack_from("<I", data, end + 16)[0]
-    if data[directory-16:directory] != b"APK Sig Block 42": return {}
-    size = struct.unpack_from("<Q", data, directory - 24)[0]; at, out = directory - size, {}
-    while at < directory - 24:
-        n, kind = struct.unpack_from("<QI", data, at)
+    if data[directory-16:directory] != b"APK Sig Block 42": return b""
+    return data[directory-struct.unpack_from("<Q", data, directory - 24)[0]:directory]
+
+
+def certificates(block):
+    """署名ブロックの中の {方式: 証明書}。"""
+    at, out = 0, {}
+    while at < len(block) - 24:
+        n, kind = struct.unpack_from("<QI", block, at)
         if kind in SCHEMES:
-            signer = next(chunks(next(chunks(data[at+12:at+8+n])))); signed = list(chunks(next(chunks(signer))))[:2]
+            signer = next(chunks(next(chunks(block[at+12:at+8+n])))); signed = list(chunks(next(chunks(signer))))[:2]
             out[SCHEMES[kind]] = next(chunks(signed[1]))
         at += 8 + n
     return out
@@ -56,11 +62,14 @@ def manifest(b):
 
 def main():
     apk, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True); assert not any(out.iterdir()), f"{out} が空ではない"
-    data = apk.read_bytes(); z = zipfile.ZipFile(apk); info = manifest(z.read("AndroidManifest.xml"))
+    data = apk.read_bytes(); z = zipfile.ZipFile(apk); parts = "about.txt" in z.namelist()
     print(f"{apk.name}  {len(data):,}バイト  SHA-256 {hashlib.sha256(data).hexdigest()}")
-    print("アプリ", info.get("package"), " 版", info.get("versionCode"), info.get("versionName"))
-    found = certificates(data)
-    if not found: print("署名ブロックが無い(v1だけの署名か、署名なし)。apksigner verify --print-certs で調べる")
+    if parts: print(z.read("about.txt").decode()); block = z.read("signing_block.bin") if "signing_block.bin" in z.namelist() else b""
+    else:
+        info = manifest(z.read("AndroidManifest.xml")); block = signing_block(data)
+        print("アプリ", info.get("package"), " 版", info.get("versionCode"), info.get("versionName"))
+    found = certificates(block)
+    if not found: print("署名ブロックが無い(v1だけの署名か、読めなかった)。apksigner verify --print-certs で調べる")
     for kind, der in found.items():
         cert = x509.load_der_x509_certificate(der); key = hashlib.sha256(cert.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)).hexdigest()
         print(f"署名 {kind}  {cert.subject.rfc4514_string()}  {cert.not_valid_after_utc:%Y-%m-%d} まで\n  証明書 {hashlib.sha256(der).hexdigest()}\n  公開鍵 {key}\n  更新の鍵と", "同じ" if key == UPDATE_KEY else "違う")
