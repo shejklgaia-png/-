@@ -7,7 +7,7 @@ const SHELL_SPEED := 38.0
 const ROUND_SPEED := 26.0
 ## 共通の弾の威力に掛ける割合
 const SHELL_POWER := 1.6
-const ROUND_POWER := 0.22
+const ROUND_POWER := 0.26
 signal projectile_hit(at: Vector3, direction: Vector3, bullet: bool, kind: int, light: bool, multiplier: float)
 signal visual_impact(at: Vector3, direction: Vector3, heavy: bool, grounded: bool)
 var visual_floor_y := NAN
@@ -23,11 +23,13 @@ var _vulcan_pellet: ArrayMesh
 var _vulcan_dark: StandardMaterial3D
 var _main_wake: StandardMaterial3D
 var _vulcan_wake: StandardMaterial3D
+var _tracer_wake: StandardMaterial3D
 var _wake_mesh: SphereMesh
 
 signal virtual_shot(at: Vector3, direction: Vector3, channel: String)
 
-func shoot(at: Vector3, direction: Vector3, heavy: bool, channel: String = "") -> bool:
+## pace は弾の速さに掛ける割合。bright は、尾を長く明るく引く弾
+func shoot(at: Vector3, direction: Vector3, heavy: bool, channel: String = "", pace: float = 1.0, bright: bool = false) -> bool:
     if not can_fire or receiver == null: return false
     var bullet: Area3D
     for b in pool:
@@ -42,8 +44,8 @@ func shoot(at: Vector3, direction: Vector3, heavy: bool, channel: String = "") -
         add_child(bullet)
         pool.append(bullet)
     allocated[bullet] = heavy
-    bullet.call("activate_pooled", receiver, direction, SHELL_SPEED if heavy else ROUND_SPEED, 0 if heavy else 1, at)
-    _shape_trace(bullet, direction, heavy)
+    bullet.call("activate_pooled", receiver, direction, (SHELL_SPEED if heavy else ROUND_SPEED) * pace, 0 if heavy else 1, at)
+    _shape_trace(bullet, direction, heavy, bright)
     if is_finite(visual_floor_y):
         _ground_trace[bullet] = {"previous":at,"painted":false}
         set_physics_process(true)
@@ -72,6 +74,7 @@ func _ready() -> void:
     _vulcan_dark.roughness = 0.52
     _main_wake = _finish_material(Color(0.29,0.76,1.0,0.56),true)
     _vulcan_wake = _finish_material(Color(1.0,0.57,0.27,0.20),true)
+    _tracer_wake = _finish_material(Color(1.0,0.66,0.30,0.62),true)
     _wake_mesh = SphereMesh.new()
     _wake_mesh.radial_segments = 6
     _wake_mesh.rings = 3
@@ -118,7 +121,7 @@ func _ring_vertex(cross_section: Array, side: int, sides: int) -> Vector3:
     var r := float(cross_section[1])
     return Vector3(cos(a)*r, sin(a)*r, float(cross_section[0]))
 
-func _shape_trace(bullet: Area3D, direction: Vector3, heavy: bool) -> void:
+func _shape_trace(bullet: Area3D, direction: Vector3, heavy: bool, bright: bool) -> void:
     var core := bullet.get_node_or_null("ProjectileCore") as MeshInstance3D
     var tail := bullet.get_node_or_null("ProjectileTail") as MeshInstance3D
     var hitbox := bullet.get_node_or_null("ProjectileCollision") as CollisionShape3D
@@ -133,10 +136,10 @@ func _shape_trace(bullet: Area3D, direction: Vector3, heavy: bool) -> void:
     if tail != null:
         tail.show()
         tail.mesh = _wake_mesh
-        tail.material_override = _main_wake if heavy else _vulcan_wake
+        tail.material_override = _main_wake if heavy else (_tracer_wake if bright else _vulcan_wake)
         tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        tail.position = -direction * (0.67 if heavy else 0.27)
-        tail.basis = axis_frame.scaled_local(Vector3(0.17,0.17,0.91) if heavy else Vector3(0.047,0.047,0.36))
+        tail.position = -direction * (0.67 if heavy else (0.62 if bright else 0.27))
+        tail.basis = axis_frame.scaled_local(Vector3(0.17,0.17,0.91) if heavy else (Vector3(0.055,0.055,1.15) if bright else Vector3(0.047,0.047,0.36)))
     if hitbox != null and hitbox.shape is SphereShape3D:
         (hitbox.shape as SphereShape3D).set_deferred("radius", 0.15 if heavy else 0.060)
 

@@ -1,22 +1,23 @@
 extends Node3D
-## 四脚の機体クアッド(2つの型で共用)。関節ごとの剛体メッシュで、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 四脚の機体クアッド(2つの型で共用)。関節ごとの剛体メッシュで、動作はGLBの中の23種。+Z が正面、床は Y=0。
 ## 基本の関節18個はどちらの型にもある。防盾・中筒・砲架・小物・羽根・シリンダーは、タイプ2だけにある。
-## 動作から読むのは、車体・砲塔・砲・4つの車輪の位置。脚はいつも車輪へ届くように解き直すので、
-## 動作のつなぎ目でも、加速で車体が傾いても、車輪は床から離れない。
+## 動作から読むのは、車体・砲塔・砲・4つの車輪の位置と、ひざの向き。脚はいつも車輪へ届くように解き直すので、
+## 動作のつなぎ目でも、加速で車体が傾いても、床に着いた車輪は床から離れない。
 const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
 const CLIPS := ["WeightShift_360", "Back", "MainCannon_Fire", "Vulcan_Fire", "Vulcan_Sweep_L", "Vulcan_Sweep_R", "DoubleSpin_L", "DoubleSpin_R",
+    "Stomp_L", "Stomp_R", "LegSweep_L", "LegSweep_R", "Charge_L", "Charge_R", "Pounce", "BackKick",
     "Hit", "Down_FL", "Down_FR", "Down_RL", "Down_RR", "Defeat", "Intro"]
 const IDLE := "WeightShift_360"
 const LEGS := ["F_L", "F_R", "R_L", "R_R"]
 const GUNS := ["Main_Recoil", "Rotary_L", "Rotary_R"]
 ## 砲塔に対して砲を振れる幅(左右、上、下。ラジアン)
-const REACH := [Vector3(0.16, 0.16, 0.42), Vector3(0.45, 0.20, 0.62), Vector3(0.45, 0.20, 0.62)]
+const REACH := [Vector3(0.16, 0.16, 0.42), Vector3(0.45, 0.30, 0.66), Vector3(0.45, 0.30, 0.66)]
 const WHEEL := 0.577
 ## 砲塔の上で自分で動く小物。観測器と、4枚の放熱ふた
 const TRIM := ["Sensor", "Vent1_L", "Vent1_R", "Vent2_L", "Vent2_R"]
 ## 撃破の時、目と動力炉の灯が消えていく時刻と明るさ。床へ落ちた時に一度落ち、またたいて消える
-const BLACKOUT := [[2.16, 1.0], [2.22, 0.3], [2.38, 0.85], [2.52, 0.35], [3.0, 0.04]]
+const BLACKOUT := [[2.94, 1.0], [3.00, 0.3], [3.16, 0.85], [3.30, 0.35], [3.8, 0.04]]
 ## 車体が傾く時の中心
 const MIDDLE := Vector3(0.0, 1.5, 0.0)
 
@@ -33,6 +34,8 @@ class Stance:
     var fan := 0.0
     var trim: Array[Quaternion] = []
     var hubs := PackedVector3Array()
+    ## 車体から見た、ひざが張り出す向き
+    var bends := PackedVector3Array()
 
 var model: Node3D
 var joints := {}
@@ -43,8 +46,15 @@ var aim := 0.0
 var goal: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var hold := PackedFloat32Array([0.0, 0.0, 0.0])
 var level := PackedFloat32Array([0.0, 0.0, 0.0])
-## 0より大きい時、バルカンは砲塔の向いた先のこの距離、胸の高さを狙う
+## 0より大きい時、バルカンは砲塔の向いた先のこの距離、この高さを狙う
 var fan := 0.0
+var fan_height := 0.95
+## 砲塔の向いた方へ、車体ごと伏せる角度
+var stoop := 0.0
+## 宙から床へ落ちている間。つなぎを、だんだん速くなる落ち方にする
+var dropping := false
+## 後ろの車輪が、その場で空回りする速さ(毎秒メートル)
+var burn := 0.0
 ## 砲口(砲の関節から見た位置)。バルカンは、いちばん上の砲身から撃つ。前後の長さは型ごとに違う
 var muzzles: Array[Vector3] = [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.578), Vector3(0.0, 0.108, 0.578)]
 ## 車輪が床をつかんで転がる割合
@@ -73,7 +83,6 @@ var _seat: Array[Vector3] = []
 var _hip: Array[Node3D] = []
 var _knee: Array[Node3D] = []
 var _ball: Array[Node3D] = []
-var _bend: Array[Vector3] = []
 var _hip_rest: Array[Basis] = []
 var _knee_rest: Array[Basis] = []
 var _barrel: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY, Basis.IDENTITY]
@@ -156,7 +165,6 @@ func load_model(kind: Dictionary, anchor_height: float) -> bool:
         var way := (knee.position + ball.position).normalized()
         var bend := (knee.position - way * knee.position.dot(way)).normalized()
         var side := way.cross(bend).normalized()
-        _bend.append(bend)
         _hip_rest.append(_frame(knee.position, side).inverse())
         _knee_rest.append(_frame(ball.position, side).inverse())
         _rolled.append(Quaternion.IDENTITY)
@@ -215,7 +223,11 @@ func _read() -> Stance:
     for node in _trim:
         s.trim.append(node.quaternion)
     for i in 4:
-        s.hubs.append(s.hull * (_hip[i].transform * (_knee[i].transform * _ball[i].position)))
+        var ball := _hip[i].transform * (_knee[i].transform * _ball[i].position)
+        s.hubs.append(s.hull * ball)
+        var way := (ball - _hip[i].position).normalized()
+        var knee := _hip[i].basis * _knee[i].position
+        s.bends.append((knee - way * knee.dot(way)).normalized())
     return s
 
 
@@ -232,7 +244,7 @@ func apply_pose(clip: String, time: float, link: float) -> void:
             next.guns[i].x -= next.turret
         next.turret = 0.0
     if _blending and link < 1.0:
-        var eased := smoothstep(0.0, 1.0, link)
+        var eased := link * link if dropping else smoothstep(0.0, 1.0, link)
         var share := clampf((eased - _blended) / maxf(0.0001, 1.0 - _blended), 0.0, 1.0)
         _blended = maxf(_blended, eased)
         next.hull = _shown.hull.interpolate_with(next.hull, share)
@@ -245,6 +257,7 @@ func apply_pose(clip: String, time: float, link: float) -> void:
             next.guns[i] = Vector2(lerp_angle(_shown.guns[i].x, next.guns[i].x, share), lerpf(_shown.guns[i].y, next.guns[i].y, share))
         for i in 4:
             next.hubs[i] = _shown.hubs[i].lerp(next.hubs[i], share)
+            next.bends[i] = _shown.bends[i].lerp(next.bends[i], share)
     else:
         _blending = false
     _shown = next
@@ -302,9 +315,10 @@ func place(dt: float) -> void:
     var middle := s.hull * MIDDLE
     var axis := Vector3(_sway.z, 0.0, -_sway.x)
     var tilt := Basis(axis.normalized(), axis.length() * 0.62) if axis.length() > 0.0001 else Basis.IDENTITY
+    var ahead := s.turret + aim
+    tilt = Basis(Vector3(cos(ahead), 0.0, -sin(ahead)), stoop) * tilt
     var hull := Transform3D(tilt, middle + _sway - tilt * middle) * s.hull
     _hull.transform = hull
-    var ahead := s.turret + aim
     _turret.basis = Basis(Vector3.UP, ahead - _yaw(hull.basis.z))
     _turret.position = _turret_rest + Vector3.UP * s.lift
     var top := hull * _turret.transform
@@ -313,7 +327,7 @@ func place(dt: float) -> void:
         if hold[i] > 0.0:
             var spot := model.to_local(goal[i])
             if fan > 0.0:
-                spot = Vector3(sin(ahead) * fan, 0.95, cos(ahead) * fan)
+                spot = Vector3(sin(ahead) * fan, fan_height, cos(ahead) * fan)
             var want := _look(spot - top * _seat[i])
             look = Vector2(lerp_angle(look.x, want.x, hold[i]), lerpf(look.y, want.y + s.guns[i].y - level[i], hold[i]))
         var turn := _look(top.basis.inverse() * _toward(look))
@@ -343,7 +357,7 @@ func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     var shin := _ball[i].position.length()
     var far := clampf(hip.distance_to(hub), absf(thigh - shin) + 0.01, thigh + shin - 0.0005)
     var way := (hub - hip).normalized()
-    var side := way.cross(hull.basis * _bend[i]).normalized()
+    var side := way.cross(hull.basis * _shown.bends[i]).normalized()
     var along := (thigh * thigh - shin * shin + far * far) / (2.0 * far)
     var knee := hip + way * along + side.cross(way) * sqrt(maxf(0.0, thigh * thigh - along * along))
     var upper := _frame(knee - hip, side) * _hip_rest[i]
@@ -359,8 +373,12 @@ func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     var step := spot - _hub_was[i]
     step.y = 0.0
     _hub_was[i] = spot
-    _hub_step[i] = step if dt > 0.0 and step.length() < 2.0 else Vector3.ZERO
-    if dt > 0.0 and step.length() > 0.00001 and step.length() < 2.0:
+    # 持ち上げた車輪は、床を転がらない
+    var rolls := dt > 0.0 and hub.y < WHEEL + 0.04 and step.length() < 2.0
+    _hub_step[i] = step if rolls else Vector3.ZERO
+    if burn > 0.0 and i > 1:
+        _rolled[i] = (Quaternion((base.basis * hull.basis).x.normalized(), burn * dt / WHEEL) * _rolled[i]).normalized()
+    elif rolls and step.length() > 0.00001:
         _rolled[i] = (Quaternion(Vector3.UP.cross(step.normalized()), step.length() * grip / WHEEL) * _rolled[i]).normalized()
     _ball[i].basis = (base.basis * lower).inverse() * Basis(_rolled[i])
 

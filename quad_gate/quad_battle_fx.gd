@@ -123,19 +123,18 @@ func impact(at: Vector3, incoming_direction: Vector3, heavy: bool, grounded: boo
     if grounded:
         outward = Vector3.UP
         surface_root.y += 0.022
-    (chosen.root as Node3D).global_transform = Transform3D(_axis(outward),surface_root)
+    chosen.at = Transform3D(_axis(outward),surface_root)
     chosen.remaining = chosen.duration
     chosen.grounded = grounded
     var category := ("ground_main" if heavy else "ground_gun") if grounded else ("hit_main" if heavy else "hit_gun")
     events[category] += 1
 
 func finish_impacts() -> void:
-    # The battle loop stops at KO while the scene stays visible. Let the
-    # final hit's short visual play out on its own without re-enabling combat.
+    # 決着で戦闘の進行は止まるが、画面は残る。火花と土ぼこりだけは、消えるまで自分で進める。
     set_process(true)
 
 func _process(delta: float) -> void:
-    var any_live := false
+    var any_live := _drift(delta)
     for e in hits:
         _animate(e, delta, true)
         any_live = any_live or (e.root as Node3D).visible
@@ -147,7 +146,6 @@ func _tint(mesh: MeshInstance3D, rgb: Color, alpha: float) -> void:
 
 ## 主砲の砲口炎。芯は前へ、脇の炎は砲口の左右へ抜ける。数コマで消え、後には煙だけが残る。
 func _blast(e: Dictionary, delta: float) -> void:
-    var parent := e.root as Node3D
     var t := clampf(1.0 - float(e.remaining) / float(e.duration), 0.0, 1.0)
     var open := 1.0 - pow(1.0 - t, 3.0)
     var fade := 1.0 - smoothstep(0.30, 1.0, t)
@@ -165,7 +163,6 @@ func _blast(e: Dictionary, delta: float) -> void:
         var length := 1.35 * (0.55 + 0.6 * open)
         tongues[i].transform = Transform3D(_axis(way).scaled_local(Vector3(0.62, 0.46, length) * (1.0 - 0.45 * t)), way * (0.10 + 0.42 * length))
         _tint(tongues[i], WHITE_HOT.lerp(ICE, 0.6 * open), 0.55 * fade)
-    parent.show()
     e.remaining = maxf(0.0, float(e.remaining) - delta)
 
 func _animate(e: Dictionary, delta: float, at_contact: bool) -> void:
@@ -174,6 +171,9 @@ func _animate(e: Dictionary, delta: float, at_contact: bool) -> void:
     if alive <= 0.0:
         parent.hide()
         return
+    # 位置は、必ず見せた後に渡す。隠したのと同じコマで動かすと、描画側へ伝わらず、前の着弾の場所で光ってしまう
+    parent.show()
+    if e.has("at"): parent.global_transform = e.at
     var heavy := bool(e.heavy)
     var t := clampf(1.0 - alive / float(e.duration),0.0,1.0)
     var fly := 1.0 - pow(1.0-t,2.1)
@@ -205,7 +205,6 @@ func _animate(e: Dictionary, delta: float, at_contact: bool) -> void:
         streak.transform = Transform3D(_axis(slant).scaled_local(Vector3(width,width,length)),
             slant*reach + side*scale_width*0.40)
         _tint(streak,spark_tint,(0.83 if i%2 == 0 else 0.63)*opacity)
-    parent.show()
     e.remaining = maxf(0.0, alive - delta)
 
 func update_fx(delta: float, actor: Node3D) -> void:
@@ -216,15 +215,22 @@ func update_fx(delta: float, actor: Node3D) -> void:
             root.hide()
             continue
         var at: Transform3D = actor.muzzle(GUN[id])
+        root.show()
         root.global_transform = Transform3D(_axis(at.basis.z), at.origin)
         if bool(e.heavy): _blast(e, delta)
         else: _animate(e,delta,false)
     for e in hits: _animate(e,delta,true)
+    _drift(delta)
+
+## 土ぼこりと火の粉を流す。まだ残っていれば true。
+func _drift(delta: float) -> bool:
+    var left := false
     for p: Dictionary in particles:
         var mesh := p.mesh as MeshInstance3D
         if float(p.t) <= 0.0:
             mesh.hide()
             continue
+        left = true
         p.t = maxf(0.0,float(p.t) - delta)
         var k := float(p.t) / float(p.max_t)
         mesh.global_position += (p.velocity as Vector3) * delta
@@ -238,6 +244,7 @@ func update_fx(delta: float, actor: Node3D) -> void:
             mesh.global_position.y = maxf(0.028,mesh.global_position.y)
             mesh.transform.basis = _axis(fall.normalized()).scaled_local(Vector3(0.025,0.025,0.19 + 0.16 * k))
             (mesh.material_override as StandardMaterial3D).albedo_color = Color(1.0,0.58,0.14,0.85 * k)
+    return left
 
 func hub_step(key: String, point: Vector3, radius: float, travel: Vector3, enabled: bool) -> void:
     var length_m := travel.length()
@@ -266,8 +273,8 @@ func _spawn(dust: bool, point: Vector3, speed: Vector3, period: float, size: flo
         p.tone = tone
         p.velocity = speed
         var mesh := p.mesh as MeshInstance3D
-        mesh.global_position = point
         mesh.show()
+        mesh.global_position = point
         var id := "dust" if dust else "spark"
         events[id] += 1
         return

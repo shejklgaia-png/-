@@ -58,13 +58,13 @@ func settle(at: Vector2, fighter: Vector2, delta: float) -> Vector2:
     return move(at, fighter, Vector2.ZERO, STOP_ACCEL, delta)
 
 
-func move(at: Vector2, fighter: Vector2, want: Vector2, accel: float, delta: float) -> Vector2:
+func move(at: Vector2, fighter: Vector2, want: Vector2, accel: float, delta: float, keep: float = KEEP) -> Vector2:
     var from_center := at - ARENA_CENTER
     var normal := from_center.normalized()
     if from_center.length() > ARENA_RADIUS - 2.0 and want.dot(normal) > 0.0:
         want -= normal * want.dot(normal)
     motion = motion.move_toward(want, accel * delta)
-    var next := step(at, fighter, motion * delta, KEEP)
+    var next := step(at, fighter, motion * delta, keep)
     if delta > 0.0:
         motion = (next - at) / delta
     return next

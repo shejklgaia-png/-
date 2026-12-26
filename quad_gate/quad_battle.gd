@@ -25,7 +25,6 @@ var _anchor_height := 1.0
 var _began_shared := false
 var _live := false
 var _finished := false
-var _falling := false
 var _pending: Array[Dictionary] = []
 var _caption: Label
 var _corners := PackedVector3Array()
@@ -182,6 +181,8 @@ func _sample(delta: float) -> void:
         _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link)
     _actor.place(delta)
     _boxes.sync_volumes()
+    if target_floor_mark != null:
+        target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
 
 
 func _advance_target_motion(delta: float) -> void:
@@ -205,8 +206,6 @@ func _finalize_target_pose(delta: float) -> void:
     elif target_collider.collision_layer == 0 and _boxes.gap_to(player.global_position + Vector3.UP * 0.9) > PLAYER_COLLISION_RADIUS + 0.03:
         # 回り終えた脚が、中にいる相手の上で急に壁へ戻らないようにする
         target_collider.collision_layer = TARGET_COLLISION_LAYER
-    if target_floor_mark != null:
-        target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
     _refresh_caption()
 
 
@@ -269,11 +268,10 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
         return
     _finished = true
     _live = false
-    _falling = defeated
     if defeated:
         _moves.fall()
     else:
-        _moves.stop()
+        _moves.finish()
     _pending.clear()
     _gun.can_fire = false
     _gun.clear_live_attacks()
@@ -289,8 +287,8 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 
 func _process(delta: float) -> void:
     super._process(delta)
-    # 決着の後は物理が止まる。崩れ落ちる動作だけを進める。
-    if _falling and not _returning_to_nexus:
+    # 決着の後は物理が止まる。崩れ落ちる動作か、始めていた技の残りだけを進める。
+    if _finished and not _returning_to_nexus:
         var dt := minf(delta, 0.05)
         _moves.advance(dt, player.global_position, false)
         _sample(dt)
