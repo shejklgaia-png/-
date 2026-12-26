@@ -36,7 +36,7 @@ const MOVES := {
     "ヒールの突き蹴り": {
         "clip": "Attack_Heel", "range": Vector2(0.0, 4.2), "gap": 0.5, "weight": 1.1, "rest": 0.5, "lead": 0.5, "aim": 1.18, "due": 1.36,
         "pivots": [["foot_L", 0.20, 1.18, 0.85]],
-        "hits": [{"span": Vector2(1.26, 1.60), "parts": ["foot_R", "shin_R"], "damage": 26, "trail": [["foot_R", Vector3(0.0, -0.2, -0.05), Vector3(0.0, -0.8, -0.25)]]},
+        "hits": [{"span": Vector2(1.31, 1.60), "parts": ["foot_R", "shin_R"], "damage": 26, "trail": [["foot_R", Vector3(0.0, -0.2, -0.05), Vector3(0.0, -0.8, -0.25)]]},
             {"span": Vector2(1.80, 2.02), "parts": ["foot_R"], "damage": 24}]},
     "糸で飛ばす手": {
         "clip": "Attack_Cast", "range": Vector2(5.0, 10.0), "gap": 0.35, "side": -0.05, "weight": 1.2, "rest": 0.6, "lead": 0.5, "aim": 0.56, "due": 1.60, "steady": Vector2(1.40, 3.12),
@@ -45,9 +45,8 @@ const MOVES := {
     "飛び退き": {
         "clip": "Back", "range": Vector2(0.0, 2.9), "gap": 9.0, "weight": 0.5, "rest": 0.0, "lead": 0.0, "aim": 0.0, "due": 0.0},
 }
-## 靴底のつま先とかかとの先(足の骨から)
+## 靴底のつま先の先(足の骨から)
 const TOE := Vector3(0.0, -0.80, 0.40)
-const HEEL := Vector3(0.0, -0.80, -0.24)
 ## 歩きの中で片足だけで立っている間(1周を1とする)
 const STANCE := [["foot_L", 0.13, 0.45], ["foot_R", 0.63, 0.955]]
 ## 足・手・膝が床に着く時刻と、土ぼこりの強さ。1以上は床を打つ [時刻, 骨, 強さ]

@@ -111,12 +111,15 @@ func pose() -> void:
     if _held.is_empty():
         _actor.apply_pose(mix, link, extra)
         _actor.position.y = 0.0
+        _actor.clear_floor()
         return
     # 歩き出しと止まり、足踏みは、着いているつま先が動かず、床に沈みもしないように、機体の方を合わせる
     var toe := _floor(_actor.point(_held, Table.TOE))
     _actor.apply_pose(mix, link, extra)
     _move(toe - _floor(_actor.point(_held, Table.TOE)))
-    _actor.position.y -= minf(_actor.point(_held, Table.TOE).y, _actor.point(_held, Table.HEEL).y)
+    _actor.position.y -= _actor.lowest(_held)
+    # 運んでいる方の足は、混ぜている間に床より下を通ることがある
+    _actor.clear_floor()
 
 
 static func _during(m: Dictionary, key: String, t: float) -> bool:

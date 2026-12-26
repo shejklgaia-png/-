@@ -20,6 +20,8 @@ var _blended := 0.0
 var _paths := {}
 ## 足踏みの最初の姿勢。待機の上へ、ここからの変化だけを足す
 var _first := {}
+## 靴の、床に触れうる角の点(足の骨から見た位置)
+var _soles := {"L": PackedVector3Array(), "R": PackedVector3Array()}
 var _lamps: Array[BaseMaterial3D] = []
 var _tints := PackedColorArray()
 
@@ -70,8 +72,34 @@ func load_model(anchor_height: float) -> bool:
             return false
     for i in skeleton.get_bone_count():
         _bones[skeleton.get_bone_name(i)] = i
+    _read_soles()
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     return true
+
+
+## 靴の外側の点だけを残す。どの向きに傾いても、いちばん低い所はこの中にある
+func _read_soles() -> void:
+    for side: String in _soles:
+        var points := PackedVector3Array()
+        for mesh in meshes:
+            var holder := mesh.get_parent() as BoneAttachment3D
+            if holder == null or holder.bone_name != "foot_" + side:
+                continue
+            for i in mesh.mesh.get_surface_count():
+                points.append_array(mesh.transform * (mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+        var kept := {}
+        for x in range(-2, 3):
+            for z in range(-3, 4):
+                for y in [-3.0, -1.0]:
+                    var way := Vector3(x, y, z)
+                    var best := Vector3.ZERO
+                    var most := -INF
+                    for one in points:
+                        if way.dot(one) > most:
+                            most = way.dot(one)
+                            best = one
+                    kept[best] = true
+        _soles[side] = PackedVector3Array(kept.keys())
 
 
 func _widen(node: MeshInstance3D) -> void:
@@ -149,6 +177,61 @@ func apply_pose(mix: Array, link: float, extra: Array = []) -> void:
     for i in count:
         skeleton.set_bone_pose_rotation(i, turns[i])
         skeleton.set_bone_pose_position(i, shifts[i])
+
+
+## 靴のいちばん低い所の高さ。
+func lowest(foot: String) -> float:
+    var at := whole(foot)
+    var low := INF
+    for one: Vector3 in _soles[foot.right(1)]:
+        low = minf(low, (at * one).y)
+    return low
+
+
+## 動作をつなぐ途中で靴が床(Y=0)より下へ行く時に、沈んだ分だけ膝を曲げて足首を上げる。靴の向きは変えない。
+func clear_floor() -> void:
+    var world := skeleton.global_transform
+    var hips := skeleton.get_bone_global_pose(_bones["hips"])
+    for side: String in _soles:
+        var thigh := hips * _local("thigh_" + side)
+        var knee := _local("knee_" + side)
+        var shin := _local("shin_" + side)
+        var foot := _local("foot_" + side)
+        var ankle := thigh * knee * shin * foot
+        var low := INF
+        for one: Vector3 in _soles[side]:
+            low = minf(low, (world * (ankle * one)).y)
+        if low > -0.002:
+            continue
+        var goal := ankle.origin + world.basis.inverse() * Vector3(0.0, -low, 0.0)
+        var upper := (knee * shin).origin.length()
+        var lower := foot.origin.length()
+        for i in 2:
+            var far := (thigh * knee * shin * foot).origin.distance_to(thigh.origin)
+            var near := minf(goal.distance_to(thigh.origin), upper + lower - 0.001)
+            var more := (_corner(upper, lower, far) - _corner(upper, lower, near)) * 0.5
+            knee.basis = knee.basis * Basis(Vector3.RIGHT, more)
+            shin.basis = shin.basis * Basis(Vector3.RIGHT, more)
+            var from := (thigh * knee * shin * foot).origin - thigh.origin
+            thigh.basis = Basis(Quaternion(from.normalized(), (goal - thigh.origin).normalized())) * thigh.basis
+        foot.basis = (thigh * knee * shin).basis.inverse() * ankle.basis
+        _turn_bone("thigh_" + side, hips.basis.inverse() * thigh.basis)
+        _turn_bone("knee_" + side, knee.basis)
+        _turn_bone("shin_" + side, shin.basis)
+        _turn_bone("foot_" + side, foot.basis)
+
+
+## 2辺の長さと、向かいの辺の長さから、間の角度。
+static func _corner(a: float, b: float, c: float) -> float:
+    return acos(clampf((a * a + b * b - c * c) / (2.0 * a * b), -1.0, 1.0))
+
+
+func _local(bone: String) -> Transform3D:
+    return skeleton.get_bone_pose(_bones[bone])
+
+
+func _turn_bone(bone: String, to: Basis) -> void:
+    skeleton.set_bone_pose_rotation(_bones[bone], to.get_rotation_quaternion())
 
 
 ## 見えている姿勢を控える。次の apply_pose() はそこから滑らかにつなぐ。
