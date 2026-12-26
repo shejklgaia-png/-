@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = "scripts/sera_update_config.gd"   # 土台の番号と受け取り先。更新には決して入れない
 # 土台の番号: APK本体の元になったコミット。build_app.py で本体を作り直した時に足す
-APPS = {700: "@APP700@"}
+APPS = {700: "9f1ff6b98d6d3621b61752a13680b29ef1492c93"}
 OLD = 587   # 2026-12-26 までのアプリ。引っ越しの更新を最後に、もう配らない
 APPS[OLD] = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"
 OLD_OWN = re.compile(r"scripts/sera_(in_app_update|update_\w+|save_transfer)\.gd")   # 587のアプリの中だけにあった物。mainの物で替えない

@@ -3,7 +3,7 @@
   build_app.py --godot Godotの実行ファイル --sdk Android SDK --java JDK --out アプリ.apk [--ref コミット]   署名なしで作る
   build_app.py --plan 空のフォルダー [--ref コミット]   GitHubで作って署名する手順書(sign_app.yml を埋めた物)を作る
 要: Godot 4.7.2 stable と、同じ版の書き出しテンプレート。土台の番号は scripts/sera_update_config.gd。"""
-import argparse, os, re, subprocess, sys, tempfile, zipfile
+import argparse, hashlib, os, re, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE, NAME = "org.shejklgaia.sera.game", "セラゲーム"   # 変えると別のアプリになる
@@ -14,9 +14,11 @@ def plan(out, ref):
     git("fetch", "-q", "origin", "+refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer")
     config = git("show", f"{ref}:scripts/sera_update_config.gd"); number = lambda name: re.search(rf"(?m)^const {name}: int = (\d+)$", config)[1]
     fill = {"BASE": number("BASE"), "FLOOR": number("BUNDLED_VERSION_FLOOR"), "SOURCE": git("rev-parse", ref), "SIGNER": git("rev-parse", "origin/sera-android-signer")}
-    text = re.sub(r"@([A-Z]+)@", lambda m: fill[m[1]], Path(__file__).with_name("sign_app.yml").read_text(encoding="utf-8").split("\n", 1)[1])
+    cert = Path(__file__).with_name("app-certificate.pem").read_bytes(); fill["CERT_SHA"] = hashlib.sha256(cert).hexdigest()
+    text = re.sub(r"@([A-Z_]+)@", lambda m: fill[m[1]], Path(__file__).with_name("sign_app.yml").read_text(encoding="utf-8").split("\n", 1)[1])
     flows, content = out / ".github/workflows", out / "reviewed-content"; assert not out.exists() or not any(out.iterdir()), f"{out} が空ではない"
     flows.mkdir(parents=True); content.mkdir(); (flows / f"sera-app-{fill['BASE']}.yml").write_text(text, encoding="utf-8")
+    (content / "app-certificate.pem").write_bytes(cert)
     (content / f"dispatch-app-{fill['BASE']}.txt").write_text(f"app {fill['BASE']} source={fill['SOURCE']}\n")
     print(f"土台 {fill['BASE']}、コミット {fill['SOURCE']}。{out} の中身を {fill['SIGNER'][:7]} の上に1コミットで積む")
 
