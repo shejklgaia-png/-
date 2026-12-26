@@ -1,17 +1,15 @@
 extends Node3D
-## 四脚の機体クアッド。関節ごとの剛体メッシュで、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 四脚の機体クアッド(2つの型で共用)。関節ごとの剛体メッシュで、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 基本の関節18個はどちらの型にもある。防盾・中筒・砲架・小物・羽根・シリンダーは、タイプ2だけにある。
 ## 動作から読むのは、車体・砲塔・砲・4つの車輪の位置。脚はいつも車輪へ届くように解き直すので、
 ## 動作のつなぎ目でも、加速で車体が傾いても、車輪は床から離れない。
 const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
-const MODEL := "res://quad_gate/QUAD.glb"
 const CLIPS := ["WeightShift_360", "Back", "MainCannon_Fire", "Vulcan_Fire", "Vulcan_Sweep_L", "Vulcan_Sweep_R", "DoubleSpin_L", "DoubleSpin_R",
     "Hit", "Down_FL", "Down_FR", "Down_RL", "Down_RR", "Defeat", "Intro"]
 const IDLE := "WeightShift_360"
 const LEGS := ["F_L", "F_R", "R_L", "R_R"]
 const GUNS := ["Main_Recoil", "Rotary_L", "Rotary_R"]
-## 砲口(砲の関節から見た位置)。バルカンは、いちばん上の砲身から撃つ
-const MUZZLE := [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.95), Vector3(0.0, 0.108, 0.95)]
 ## 砲塔に対して砲を振れる幅(左右、上、下。ラジアン)
 const REACH := [Vector3(0.16, 0.16, 0.42), Vector3(0.45, 0.20, 0.62), Vector3(0.45, 0.20, 0.62)]
 const WHEEL := 0.577
@@ -47,6 +45,8 @@ var hold := PackedFloat32Array([0.0, 0.0, 0.0])
 var level := PackedFloat32Array([0.0, 0.0, 0.0])
 ## 0より大きい時、バルカンは砲塔の向いた先のこの距離、胸の高さを狙う
 var fan := 0.0
+## 砲口(砲の関節から見た位置)。バルカンは、いちばん上の砲身から撃つ。前後の長さは型ごとに違う
+var muzzles: Array[Vector3] = [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.578), Vector3(0.0, 0.108, 0.578)]
 ## 車輪が床をつかんで転がる割合
 var grip := 1.0
 
@@ -56,7 +56,7 @@ var _player: AnimationPlayer
 var _hull: Node3D
 var _turret: Node3D
 var _turret_rest := Vector3.ZERO
-## 砲と一緒に向きを変える、防盾・主砲の中筒・バルカンの本体
+## 砲と一緒に向きを変える、防盾・主砲の中筒・バルカンの本体。無い型では null か空
 var _mantlet: Node3D
 var _sleeve: Node3D
 var _pods: Array[Node3D] = []
@@ -90,18 +90,22 @@ var _hub_was := PackedVector3Array()
 var _hub_step := PackedVector3Array()
 
 
-func load_model(anchor_height: float) -> bool:
-    if not FileAccess.file_exists(MODEL):
+## kind は quad_contract.gd の TYPES の1つ。
+func load_model(kind: Dictionary, anchor_height: float) -> bool:
+    var path := str(kind.model)
+    if not FileAccess.file_exists(path):
         return false
     var parser := GLTFDocument.new()
     var state := GLTFState.new()
-    if parser.append_from_buffer(GlbFile.bytes(MODEL), MODEL.get_base_dir(), state) != OK:
+    if parser.append_from_buffer(GlbFile.bytes(path), path.get_base_dir(), state) != OK:
         return false
     # 振りの速い所が角ばらないよう、毎秒60コマで焼く。動かない関節の位置も残す(省くと、砲塔の高さが0へ戻される)
     model = parser.generate_scene(state, Travel.FPS, false, false) as Node3D
     if model == null:
         return false
     _paths = Travel.read(state)
+    muzzles[1].z = float(kind.rotary)
+    muzzles[2].z = float(kind.rotary)
     name = "QuadActor"
     add_child(model)
     model.position.y = -anchor_height
@@ -124,18 +128,21 @@ func load_model(anchor_height: float) -> bool:
         _names[String(clip)] = clip
     for clip: String in CLIPS:
         if not _names.has(clip):
-            push_error("QUAD: model lacks the clip " + clip)
+            push_error("%s: model lacks the clip %s" % [kind.title, clip])
             return false
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _hull = joints["Chassis"]
     _turret = joints["Turret"]
     _turret_rest = _turret.position
-    _mantlet = joints["Mantlet"]
-    _sleeve = joints["Main_Sleeve"]
-    _pods = [joints["Vulcan_L"], joints["Vulcan_R"]]
-    _fan = joints["Fan"]
+    _mantlet = joints.get("Mantlet")
+    _sleeve = joints.get("Main_Sleeve")
+    _fan = joints.get("Fan")
+    for id: String in ["Vulcan_L", "Vulcan_R"]:
+        if joints.has(id):
+            _pods.append(joints[id])
     for id: String in TRIM:
-        _trim.append(joints[id])
+        if joints.has(id):
+            _trim.append(joints[id])
     for id: String in GUNS:
         _guns.append(joints[id])
         _seat.append((joints[id] as Node3D).position)
@@ -153,9 +160,10 @@ func load_model(anchor_height: float) -> bool:
         _hip_rest.append(_frame(knee.position, side).inverse())
         _knee_rest.append(_frame(ball.position, side).inverse())
         _rolled.append(Quaternion.IDENTITY)
-        _cylinder.append(joints["Cyl_" + id])
-        _rod.append(joints["Rod_" + id])
-        _strut.append((knee.position + _rod[-1].position - _cylinder[-1].position).normalized())
+        if joints.has("Cyl_" + id):
+            _cylinder.append(joints["Cyl_" + id])
+            _rod.append(joints["Rod_" + id])
+            _strut.append((knee.position + _rod[-1].position - _cylinder[-1].position).normalized())
     _hub_step.resize(4)
     return true
 
@@ -201,8 +209,9 @@ func _read() -> Stance:
     var l := _guns[1].quaternion
     var r := _guns[2].quaternion
     s.spin = Vector2(2.0 * atan2(l.z, l.w), 2.0 * atan2(r.z, r.w))
-    var f := _fan.quaternion
-    s.fan = 2.0 * atan2(f.z, f.w)
+    if _fan != null:
+        var f := _fan.quaternion
+        s.fan = 2.0 * atan2(f.z, f.w)
     for node in _trim:
         s.trim.append(node.quaternion)
     for i in 4:
@@ -229,7 +238,7 @@ func apply_pose(clip: String, time: float, link: float) -> void:
         next.hull = _shown.hull.interpolate_with(next.hull, share)
         next.turret = lerp_angle(_shown.turret, next.turret, share)
         next.lift = lerpf(_shown.lift, next.lift, share)
-        for i in TRIM.size():
+        for i in _trim.size():
             next.trim[i] = _shown.trim[i].slerp(next.trim[i], share)
         next.slide = lerpf(_shown.slide, next.slide, share)
         for i in 3:
@@ -312,12 +321,15 @@ func place(dt: float) -> void:
         _barrel[i] = Basis(Quaternion(Vector3.BACK, _toward(Vector2(clampf(turn.x, -most.x, most.x), clampf(turn.y, -most.y, most.z)))))
         _guns[i].basis = _barrel[i] if i == 0 else _barrel[i] * Basis(Vector3.BACK, s.spin[i - 1] + _spun[i - 1])
         _guns[i].position = _seat[i] + (_barrel[i].z * s.slide if i == 0 else Vector3.ZERO)
-    _mantlet.basis = _barrel[0]
-    _sleeve.basis = _barrel[0]
-    _sleeve.position = _seat[0] + _barrel[0].z * s.slide * 0.5
-    for i in 2:
+    if _mantlet != null:
+        _mantlet.basis = _barrel[0]
+    if _sleeve != null:
+        _sleeve.basis = _barrel[0]
+        _sleeve.position = _seat[0] + _barrel[0].z * s.slide * 0.5
+    for i in _pods.size():
         _pods[i].basis = _barrel[i + 1]
-    _fan.basis = Basis(Vector3.BACK, s.fan + _fanned)
+    if _fan != null:
+        _fan.basis = Basis(Vector3.BACK, s.fan + _fanned)
     for i in _trim.size():
         _trim[i].quaternion = s.trim[i]
     for i in 4:
@@ -338,9 +350,8 @@ func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     var lower := _frame(hip + way * far - knee, side) * _knee_rest[i]
     _hip[i].basis = hull.basis.inverse() * upper
     _knee[i].basis = upper.inverse() * lower
-    var brace := (_knee[i].position + _knee[i].basis * _rod[i].position - _cylinder[i].position).normalized()
-    _cylinder[i].basis = Basis(Quaternion(_strut[i], brace))
-    _rod[i].basis = Basis(Quaternion(-_strut[i], _knee[i].basis.inverse() * -brace))
+    if i < _cylinder.size():
+        _brace(i)
     var base := model.global_transform
     var spot := base * hub
     if _hub_was.size() < 4:
@@ -352,6 +363,13 @@ func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     if dt > 0.0 and step.length() > 0.00001 and step.length() < 2.0:
         _rolled[i] = (Quaternion(Vector3.UP.cross(step.normalized()), step.length() * grip / WHEEL) * _rolled[i]).normalized()
     _ball[i].basis = (base.basis * lower).inverse() * Basis(_rolled[i])
+
+
+## ひざの裏の筒と棒を、互いへ向ける。
+func _brace(i: int) -> void:
+    var brace := (_knee[i].position + _knee[i].basis * _rod[i].position - _cylinder[i].position).normalized()
+    _cylinder[i].basis = Basis(Quaternion(_strut[i], brace))
+    _rod[i].basis = Basis(Quaternion(-_strut[i], _knee[i].basis.inverse() * -brace))
 
 
 # --- asking -------------------------------------------------------------
@@ -368,7 +386,7 @@ func hub_step(i: int) -> Vector3:
 ## 砲口の位置と、弾の出る向き。0 主砲、1 左、2 右
 func muzzle(i: int) -> Transform3D:
     var top := _turret.global_transform
-    return top * Transform3D(_barrel[i], _guns[i].position + _barrel[i] * MUZZLE[i])
+    return top * Transform3D(_barrel[i], _guns[i].position + _barrel[i] * muzzles[i])
 
 
 ## 砲の付け根。ここから見た向きに砲身が伸びる
