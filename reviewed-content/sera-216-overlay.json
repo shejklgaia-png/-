@@ -1,0 +1,71 @@
+{
+  "base": 701,
+  "base_pck_sha256": "ea7d8af04971837a4584d6ea246dd1f604ce631dfd6e8abc1f3556d40af11ff4",
+  "base_entries": 1307,
+  "merged_entries": 1318,
+  "version": 216,
+  "game_commit": "e82ee92323a14fcffa33118c2147e40554f439a9",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-da8e2d569bfca3a75c582937cbf79d29-aries_battle.scn",
+      "before": null,
+      "sha256": "1cd408e34e97fafd6eeeeb2c060e01863f3c63ba923e5dc0a11acbfc65b89a71"
+    },
+    {
+      "path": "aries_gate/ARIES.glb",
+      "before": null,
+      "sha256": "8a894d0f72f138d438e0bb29913d8cd258cac587411de547061ab01d27a11229"
+    },
+    {
+      "path": "aries_gate/aries_actor.gd.remap",
+      "before": null,
+      "sha256": "25dfcce5271ae0dc4494e45b5cbf129aa57bae2d6bb1aed56fa6391d31119e73"
+    },
+    {
+      "path": "aries_gate/aries_actor.gdc",
+      "before": null,
+      "sha256": "619918029329a3813c1fd19dd8e98029ec42c3b340194cd55a4409ae654ff8da"
+    },
+    {
+      "path": "aries_gate/aries_battle.gd.remap",
+      "before": null,
+      "sha256": "6d9506bcab3379ef6b7739bf275880afd7d2b73e1d31178234005aefffcfea68"
+    },
+    {
+      "path": "aries_gate/aries_battle.gdc",
+      "before": null,
+      "sha256": "b4e8fc0893eeca7346bc73290c5911774692f54f0cc49bc2bea39538be858f64"
+    },
+    {
+      "path": "aries_gate/aries_battle.tscn.remap",
+      "before": null,
+      "sha256": "f25c9c814351c4d729f4e855b52b2d902caf0ae4f59916e47718f9488db06ee5"
+    },
+    {
+      "path": "aries_gate/aries_moves.gd.remap",
+      "before": null,
+      "sha256": "b53e68473ad45a7c95b86761b420c2990b5ab7b3ea8a07975a7ac54d8eaa28a9"
+    },
+    {
+      "path": "aries_gate/aries_moves.gdc",
+      "before": null,
+      "sha256": "504e57087c70b1202612d6a87909a380edd4e6dc5129f640debbbb5cb59b9741"
+    },
+    {
+      "path": "aries_gate/aries_table.gd.remap",
+      "before": null,
+      "sha256": "3b958c4c4ddca2116b3250f7fc8d5083ca1d442b0e013b64206b9c35ffe2dac0"
+    },
+    {
+      "path": "aries_gate/aries_table.gdc",
+      "before": null,
+      "sha256": "e9cc475bd863a64d503f0cec5d7f7fb14ca6e4bb31bea0667ebc648bcfa32707"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "2d5542355992b6ba1f398d55d836d63541f7e1dcba6290afab0f222367ad598e",
+      "sha256": "5783788b1cac8ccd5bc47d3aed7682fbf35ebad910054a6a053115a546389025"
+    }
+  ],
+  "removed": []
+}
