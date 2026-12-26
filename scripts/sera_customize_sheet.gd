@@ -5,8 +5,7 @@ extends Control
 ## 開くと下から1枚の面が出て、部位・武器の種類・検索・一覧がすべて親指の届く所に並ぶ。
 ## 左利き設定では並びを左右入れ替え、よく押すものを必ず親指側に置く。
 ##
-## mainのcommand_nexus.gdと配信版の派生スクリプトの両方が、同じこのファイルを使う。
-## hostには型を付けず、両方に元からある関数と変数だけを呼ぶ。
+## 呼び出すのはcommand_nexus.gd。hostには型を付けない。
 const Parts = preload("res://scripts/sera_customize_parts.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const StatRows = preload("res://scripts/sera_nexus_stat_rows.gd")

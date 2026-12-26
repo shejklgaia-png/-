@@ -3,11 +3,12 @@ extends RefCounted
 ## Only this time map decides where a strike ends. It never selects/edits a pose.
 const SOURCE_FPS := 60.0
 const START := [1, 19, 53]
-const END := [19, 53, 122]
+const END := [19, 53, 120]
 const RELEASE := [8, 41, 110]
-const ORIGINAL_END := [34, 80, 135]
 const STARTUP_SECONDS := [0.290, 0.490, 1.050]
-const TOTAL_SECONDS := [0.450, 0.650, 1.210]
+# F120 is the bottom of strike 3. Preserve the old curve (including its
+# trailing tangent knot at F122), but stop at its exact F120 crossing.
+const TOTAL_SECONDS := [0.450, 0.650, 1.1834530114147155]
 # Knots describe only clock rate. Every adjacent source key in between is used.
 # The two trailing first-stage knots preserve the adopted 0.8 curve tangent.
 const FRAMES := [[1.0,6.0,7.0,8.0,10.0,19.0,24.0,34.0],
@@ -49,7 +50,9 @@ static func duration(stage: int, fps: float) -> float:
 
 static func frame_for_time(stage: int, seconds: float, fps: float) -> float:
     var t: float = clampf(seconds*fps/SOURCE_FPS, 0.0, default_duration(stage))
-    return _frame(stage,t)
+    if t >= default_duration(stage):
+        return float(END[stage])
+    return clampf(_frame(stage,t),float(START[stage]),float(END[stage]))
 
 static func time_for_frame(stage: int, marker: float, fps: float) -> float:
     if marker <= float(START[stage]):
@@ -65,9 +68,3 @@ static func time_for_frame(stage: int, marker: float, fps: float) -> float:
         else:
             hi = mid
     return (lo+hi)*0.5*SOURCE_FPS/fps
-
-# On a standalone swing the old authored tail plays outside contact before
-# the game's original READY return. A buffered next attack receives those
-# same tail poses inside its preparation instead, never twice.
-static func tail_duration(stage: int, fps: float) -> float:
-    return float(ORIGINAL_END[stage] - END[stage]) / fps

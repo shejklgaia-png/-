@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""更新パックに残っている、本編からはもう無くなったファイルを探す。
+"""更新に残っている、mainにはもう無いファイルを探す。
   leftovers.py sera-番号.pck
-出てきた物は候補。スマホ版だけにある物(クアッドなど)も出るので、読むコードが無いことを確かめてから外す(README_ja.md)。"""
+出てきた物は候補。make_update.py で作った更新では、何も出ないのが正しい(README_ja.md)。"""
 import re, struct, subprocess, sys
 from collections import Counter
 from pathlib import Path

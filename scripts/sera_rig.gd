@@ -17,6 +17,8 @@ var claw_arms := ClawArms.new()
 var heavy_sword: HeavySword = greatsword
 const HEAVY_CLIPS := ["Heavy_01", "Heavy_02", "Heavy_03", "Claw_01", "Claw_02", "Claw_03"]
 const HEAVY_RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03", "Claw_Return_01", "Claw_Return_02", "Claw_Return_03"]
+var _wr05_blade_hull := PackedVector3Array()
+var _wr05_hull_mesh: Mesh
 
 func install_heavy_sword(register: Callable) -> void:
     greatsword.install(bones, register)
@@ -295,6 +297,22 @@ var run_turn_lean_degrees: float = 0.0
 var run_turn_previous_direction: Vector2 = Vector2.ZERO
 var blending_for: float = BLEND_SECONDS
 var blend_duration: float = BLEND_SECONDS
+var _wr05_bridge_clip := ""
+var _wr05_authored_hit_segment := PackedVector3Array()
+var _wr05_unfitted_sword := Transform3D.IDENTITY
+var _wr05_unfitted_gap := -1.0
+var _wr05_first_direct_link := false
+var _wr05_bridge_source := Transform3D.IDENTITY
+var _wr05_bridge_root_y := 0.0
+var _wr05_bridge_source_sole := 0.0
+var _wr05_bridge_joints := {}
+var _wr05_bridge_source_t := -1.0
+var _wr05_bridge_anchor := Transform3D.IDENTITY
+const WR05_JOIN_DURATION := 0.165
+var _wr05_bridge_seconds := WR05_JOIN_DURATION
+var _wr05_bridge_late_return := false
+var _wr05_f1_release_mechanics: Dictionary = {}
+var _wr05_f1_preceding_mechanics: Dictionary = {}
 # Apply ease-in/out only to the targeted BOOST -> RUN 0.20s transition.
 var boost_to_run_crossfade: bool = false
 ## 待機で最後に表示した脚の姿勢。近接後の復帰はこの足位置へ着地する。
@@ -623,7 +641,18 @@ func _ready() -> void:
         push_error("Cannot parse Blockbench data")
         return
     var data: Dictionary = parsed
-    var warm_grave := bool(get_meta("sera_combat_neck_fit", false)) and (
+    # Shared combat builds Player/SeraRig below the battle; no other scene
+    # opts in. Read the same restore request once, before any equipment is built.
+    var player_parent := get_parent()
+    var battle_root: Node = player_parent.get_parent() if player_parent != null else null
+    var quad_loadout := battle_root != null and bool(battle_root.get_meta("sera_quad_lazy_loadout", false)) and (
+        not bool(get_meta("sera_static_equipment_display", false)) and not bool(get_meta("sera_screening_only", false)))
+    var wants_grave := true
+    if quad_loadout:
+        var request: Dictionary = EQUIPMENT_SCRIPT.read_restore_requests(self)
+        set_meta("sera_quad_restore_request", request)
+        wants_grave = EQUIPMENT_SCRIPT.request_uses_grave_head(request)
+    var warm_grave := wants_grave and bool(get_meta("sera_combat_neck_fit", false)) and (
         not bool(get_meta("sera_static_equipment_display", false)) and
         EQUIPMENT_SCRIPT.GRAVE_HEAD.begin_combat_detail_load())
     _build_model(data)
@@ -1118,8 +1147,12 @@ func _set_equipment_bind_positions(fitted: Dictionary, modular: bool) -> void:
 func set_equipment_selection(slot: String, set_id: String) -> bool:
     if equipment_handler == null:
         return false
+    var prior := get_equipment_selection(slot)
     var changed: bool = bool(equipment_handler.call("select_part", slot, set_id))
     if changed:
+        if current_clip in [HeavySword.RETURNS[0], HeavySword.RETURNS[1]] \
+                and prior != get_equipment_selection(slot):
+            _switch_clip(WAIT_CLIP,0.07)
         EquipmentPaint.apply_to_rig(self, slot)
     return changed
 
@@ -3964,10 +3997,12 @@ func set_combat_paused(paused: bool) -> void:
 func get_clip_time() -> float:
     return clip_time
 
-func get_blade_world_segment() -> PackedVector3Array:
+func get_blade_world_segment(authored: bool = false) -> PackedVector3Array:
     if not loading_ok:
         return PackedVector3Array()
     if _heavy_equipped():
+        if authored and combat_playback and _wr05_authored_hit_segment.size() == 2:
+            return _wr05_authored_hit_segment
         return heavy_sword.segment()
     if equipment_handler != null and str(equipment_handler.call("current_for", "weapon_r")) == "K":
         if katana_drawn_bone == null:
@@ -4150,9 +4185,52 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
             freeze_attack_pose = false
             combat_paused = false
             combat_playback = true
+            # Capture and refit the undistributed joints; split them once below.
+            _lift_part_tuning()
+            equipment_handler.split_joints.restore()
+            equipment_handler.split_joints.hold = true
             # Adjacent stages share the exact same boundary pose.
-            _switch_clip(clip_name, (0.04 if _claw_equipped() else 0.0) if current_clip in HEAVY_CLIPS else 0.07)
+            if _claw_equipped():
+                _wr05_bridge_clip = ""
+                _wr05_first_direct_link = false
+                _switch_clip(clip_name, 0.04 if current_clip in HEAVY_CLIPS else 0.07)
+            else:
+                var join := current_clip == WAIT_CLIP or current_clip in HeavySword.RETURNS or current_clip in RUN_CLIPS
+                if clip_time <= 0.000001 and (
+                        (clip_name == HeavySword.CLIPS[1] and current_clip == HeavySword.RETURNS[0])
+                        or (clip_name == HeavySword.CLIPS[2] and current_clip == HeavySword.RETURNS[1])):
+                    join = false # Native shared boundary, before the return poses diverge.
+                _wr05_first_direct_link = not join and clip_name == HeavySword.CLIPS[1] and current_clip in [HeavySword.CLIPS[0], HeavySword.RETURNS[0]]
+                _wr05_authored_hit_segment.clear()
+                _wr05_unfitted_gap = -1.0
+                _wr05_bridge_clip = clip_name if join else ""
+                _wr05_bridge_seconds = WR05_JOIN_DURATION
+                _wr05_bridge_late_return = join and current_clip in HeavySword.RETURNS and clip_time > 0.018
+                _wr05_f1_release_mechanics = {}
+                if join and current_clip == HeavySword.RETURNS[1] and clip_name == HeavySword.CLIPS[2] \
+                        and _wr05_ready_key().begins_with("C/C/"):
+                    _wr05_f1_release_mechanics = equipment_handler.call("sample_wr05_native_f1_pose")
+                    _wr05_f1_preceding_mechanics = _wr05_f1_release_mechanics
+                if join:
+                    _wr05_bridge_source = get_parent_node_3d().global_transform.affine_inverse() * heavy_sword.sword.global_transform
+                    _wr05_bridge_root_y = position.y
+                    var soles: Dictionary = equipment_handler.call("get_active_foot_heights")
+                    _wr05_bridge_source_sole = minf(float(soles.get("L",0.0)),float(soles.get("R",0.0))) + global_position.y
+                    _wr05_bridge_source_t = -1.0
+                    _wr05_bridge_joints.clear()
+                    for pivot: Node3D in bones.values():
+                        _wr05_bridge_joints[pivot] = pivot.transform
+                    # The swing faces the foe at once. Turn the body there with the
+                    # bridge instead of dropping the displayed heading in one frame.
+                    var root_joint: Node3D = bones[RUN_ROOT_BONE_UUID]
+                    _wr05_bridge_joints[root_joint] = Transform3D(Basis(Vector3.UP, rotation.y), Vector3.ZERO) * root_joint.transform
+                _switch_clip(clip_name, 0.0 if join or current_clip in HeavySword.CLIPS or current_clip in HeavySword.RETURNS else 0.07)
             _apply_animation(0.0)
+            if _wr05_first_direct_link:
+                _present_wr05_fitted_blade()
+            equipment_handler.part_tuning.apply(0.0)
+            equipment_handler.split_joints.hold = false
+            equipment_handler.split_joints.apply()
         return
     if clip_name != STRIKE_CLIP and clip_name != STRIKE_2_CLIP and clip_name != STRIKE_3_CLIP and clip_name != KATANA_CLIP and clip_name != KATANA_SECOND_CLIP:
         return
@@ -4162,6 +4240,69 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
     # Follow-up swings interrupt recovery through the existing pose blend.
     _switch_clip(clip_name, 0.065)
 
+# Evaluate the authored frame once; align the outgoing visible sword with
+# the new clip's first observed pose, then decay that ONE translation and
+# orientation error. Do not choose a shortest-angle branch anew every tick.
+func _wr05_present_input_bridge(delta: float) -> void:
+    var native_f1_target: Dictionary = {}
+    if not _wr05_f1_release_mechanics.is_empty():
+        native_f1_target = equipment_handler.call("sample_wr05_native_f1_pose")
+    var xf := get_parent_node_3d().global_transform
+    var raw := xf.affine_inverse() * heavy_sword.sword.global_transform
+    if _wr05_bridge_source_t < 0.0:
+        _wr05_bridge_source_t = clip_time
+        _wr05_bridge_anchor = raw
+    var correction_q := (_wr05_bridge_source.basis.get_rotation_quaternion() * _wr05_bridge_anchor.basis.get_rotation_quaternion().inverse()).normalized()
+    if _wr05_bridge_late_return and _wr05_bridge_seconds == WR05_JOIN_DURATION:
+        # Only a real tap from a settled portion of the passive return can
+        # be this far from the next authored pickup. Use more of that
+        # pickup for presentation, without moving the attack/contact clock.
+        var difference := 2.0*acos(clampf(absf(correction_q.w),0.0,1.0))
+        var joining := HeavySword.CLIPS.find(current_clip)
+        var start_contact := HeavySword.Timing.time_for_frame(joining,float(HeavySword.HIT[joining])-3.0,heavy_sword.playback_fps)
+        var limit: float = minf([0.260,0.302,0.292][joining],maxf(WR05_JOIN_DURATION,start_contact-0.01))
+        _wr05_bridge_seconds = lerpf(WR05_JOIN_DURATION,limit,smoothstep(0.42,2.05,difference))
+    var ph := clampf(clip_time/_wr05_bridge_seconds,0.0,1.0)
+    var f := smoothstep(0.0,1.0,ph)
+    if _wr05_bridge_seconds > WR05_JOIN_DURATION + 0.00001:
+        const RAMP := 0.19
+        const SPEED := 1.0/(1.0-RAMP)
+        f = (ph-0.5*RAMP)*SPEED
+        if ph < RAMP:
+            f = ph*ph*SPEED/(2.0*RAMP)
+        elif ph > 1.0-RAMP:
+            f = 1.0-(1.0-ph)*(1.0-ph)*SPEED/(2.0*RAMP)
+    var wanted_q := Quaternion.IDENTITY.slerp(correction_q,1.0-f)*raw.basis.get_rotation_quaternion()
+    var wanted_p := raw.origin + (_wr05_bridge_source.origin - _wr05_bridge_anchor.origin)*(1.0-f)
+    var s0: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var to_sole := minf(float(s0.get("L",0.0)),float(s0.get("R",0.0))) + global_position.y
+    for pivot: Node3D in _wr05_bridge_joints:
+        var old: Transform3D = _wr05_bridge_joints[pivot]
+        pivot.transform = old.interpolate_with(pivot.transform, f)
+    if _v107_leg_bridge():
+        _enforce_leg_hinge_constraints()
+    position.y = lerpf(_wr05_bridge_root_y,position.y,f)
+    var s1: Dictionary = equipment_handler.call("get_active_foot_heights")
+    var live_sole := minf(float(s1.get("L",0.0)),float(s1.get("R",0.0))) + global_position.y
+    position.y += lerpf(_wr05_bridge_source_sole,to_sole,f) - live_sole
+    if native_f1_target.is_empty():
+        heavy_sword.fit_transition(xf*Transform3D(Basis(wanted_q),wanted_p))
+    else:
+        heavy_sword.sword.global_basis = xf.basis*Basis(wanted_q)
+        _wr05_f1_finalize(_wr05_f1_release_mechanics,native_f1_target,f,delta,false)
+
+# Blended thighs pick up a little long-axis twist. Standard legs re-solve the
+# same ankles without it; the bird leg keeps its own solver.
+func _v107_leg_bridge() -> bool:
+    return ModularArmor.uses_standard_legs(get_equipment_selection("legs"))
+
+func _wr05_f1_finalize(release: Dictionary, native: Dictionary, f: float, dt: float, finish: bool) -> void:
+    var solved: Dictionary = equipment_handler.call("present_wr05_native_f1_pose",
+        heavy_sword,release,native,f,_wr05_f1_preceding_mechanics,dt)
+    _wr05_f1_preceding_mechanics = solved["pose"]
+    if finish and not bool(solved["limited"]):
+        _wr05_f1_release_mechanics.clear()
+
 func start_bash() -> void:
     if not loading_ok or damage_playback or guard_playback:
         return
@@ -4169,6 +4310,56 @@ func start_bash() -> void:
     combat_paused = false
     combat_playback = true
     _switch_clip(BASH_CLIP, 0.055)
+
+# An authored strike stays authoritative for combat. Only named,
+# measured equipment fits get a small visual angle at the crossing.
+const WR05_FIRST_WEAPON_FIT := {
+    "WHT/WHT/D": Vector2(0.0,7.0),
+    "C/C/C": Vector2(10.0,3.0),
+    "C/C/WHT": Vector2(0.0,10.0),
+    "C/C/D02": Vector2(0.0,10.0),
+    "C/C/S04": Vector2(4.0,20.0),
+    "C/C/VSP": Vector2(7.0,5.0),
+    "C/C/S13": Vector2(0.0,7.0),
+    "C/C/R07": Vector2(21.0,10.0),
+    "C/WHT/C": Vector2(22.0,14.0),
+    "C/C/D": Vector2(22.0,14.0),
+    "C/WHT/D": Vector2(27.0,18.0)
+}
+
+func _present_wr05_fitted_blade() -> void:
+    var key := _wr05_ready_key()
+    var fit: Vector2 = WR05_FIRST_WEAPON_FIT.get(key,Vector2.ZERO)
+    var amount := 0.0
+    if current_clip == HeavySword.CLIPS[0]:
+        amount = smoothstep(9.2,12.2,heavy_sword.frame)
+        if key in ["C/C/D","C/WHT/D"]:
+            # Only as the tip clears the larger thigh armor. Fade this
+            # temporary variation out before the existing finish pose.
+            fit.y += 4.0*(1.0-smoothstep(14.0,18.5,heavy_sword.frame))
+    elif current_clip == HeavySword.CLIPS[1] and _wr05_first_direct_link:
+        amount = 1.0-smoothstep(0.026,0.131,clip_time)
+    if amount <= 0.00001:
+        return
+    if fit.is_zero_approx():
+        return
+    var blade: Node3D = heavy_sword.sword
+    if combat_playback:
+        if _wr05_authored_hit_segment.is_empty():
+            _wr05_authored_hit_segment = heavy_sword.segment()
+        if current_clip == HeavySword.CLIPS[0]:
+            _wr05_unfitted_sword = blade.global_transform
+            _wr05_unfitted_gap = heavy_sword.grasp_gap()
+    var swing_axis := blade.global_basis.z.cross(Vector3.UP).normalized()
+    if swing_axis.length_squared() < 0.0001:
+        return
+    blade.global_basis = Basis(Vector3.UP,deg_to_rad(fit.x)*amount) * Basis(swing_axis,deg_to_rad(fit.y)*amount) * blade.global_basis
+    heavy_sword.fit_grasp(1.0)
+
+func _wr05_ready_key() -> String:
+    return "%s/%s/%s" % [get_equipment_selection("torso"),
+        get_equipment_selection("arms"), get_equipment_selection("legs")]
+
 
 func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         allow_combo_recovery: bool = false) -> void:
@@ -4181,8 +4372,32 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         resume_jump_fall()
     elif allow_combo_recovery and not resume_moving and not jump_playback and _heavy_stance():
         var stage := HEAVY_CLIPS.find(current_clip)
-        if stage >= 0:
+        if stage >= 0 and _claw_equipped():
             _switch_clip(HEAVY_RETURNS[stage], 0.0)
+        elif stage >= 0 and stage < HeavySword.RETURNS.size():
+            # Display the LAST released pose immediately, including at 30 Hz.
+            _lift_part_tuning()
+            equipment_handler.split_joints.restore()
+            equipment_handler.split_joints.hold = true
+            var padded_shell := get_equipment_selection("arms") == ModularArmor.S04 \
+                and get_equipment_selection("torso") == ModularArmor.S04
+            heavy_sword.begin_recovery(global_transform, _wr05_ready_key(), stage, padded_shell)
+            heavy_sword.front_fit_source = heavy_sword.recovery_sword
+            if stage == 0 and _wr05_unfitted_gap >= 0.0:
+                # The ordinary return must sample its original start; otherwise
+                # this local part fit would be applied twice after the join.
+                heavy_sword.recovery_sword = global_transform.affine_inverse()*_wr05_unfitted_sword
+                heavy_sword.released_offset_grip = padded_shell or _wr05_unfitted_gap > 0.025
+            _wr05_unfitted_gap = -1.0
+            _switch_clip(HeavySword.RETURNS[stage], 0.0)
+            blending_for = 1.0
+            _apply_animation(0.0)
+            if stage == 0 and _wr05_first_direct_link:
+                _present_wr05_fitted_blade()
+            heavy_sword.restore_front_release(global_transform)
+            equipment_handler.part_tuning.apply(0.0)
+            equipment_handler.split_joints.hold = false
+            equipment_handler.split_joints.apply()
         else:
             _switch_clip(WAIT_CLIP, 0.0)
     elif allow_combo_recovery and not resume_moving and not jump_playback \
@@ -4227,8 +4442,137 @@ func clip_finished(name: String) -> bool:
         return false
     return clip_time >= float(animations[name]["length"])
 
+# WHT body / F1 arms / retained WHT or R07 legs, WR05 second swing only.
+# The off-hand thumb eases beside the already authored handle trajectory.
+# These offsets touch only visible thumb pivots, never the hand/weapon IK.
+const WR05_WHT_F1_THUMB_REST := [
+    [36.50,Vector3.ZERO,Vector2.ZERO],
+    [37.40,Vector3(-0.5,0.0,-1.0),Vector2(-10.0,0.0)],
+    [37.94,Vector3(12.5,-6.0,0.0),Vector2(-16.0,-12.0)],
+    [38.52,Vector3(20.5,-6.0,2.0),Vector2(-12.0,-12.0)],
+    [39.16,Vector3(20.0,-4.0,0.0),Vector2(-12.0,-12.0)],
+    [39.86,Vector3(16.0,0.0,-5.5),Vector2(-12.0,-12.0)],
+    [40.66,Vector3.ZERO,Vector2(-7.0,-12.0)],
+    [41.61,Vector3.ZERO,Vector2.ZERO],
+]
+const WR05_REST_THUMB_NODES := ["Thumb_CMC_R","Thumb_MCP_R","Thumb_IP_R","Thumb_Opposition_R"]
+var _wr05_thumb_rest_restore: Dictionary = {}
+
+
+func _restore_wr05_thumb_rest() -> void:
+    for pivot: Node3D in _wr05_thumb_rest_restore:
+        if is_instance_valid(pivot):
+            pivot.basis = _wr05_thumb_rest_restore[pivot]
+    _wr05_thumb_rest_restore.clear()
+
+
+func _present_wr05_thumb_rest() -> void:
+    if not combat_playback or current_clip != HeavySword.CLIPS[1] or not (_wr05_ready_key() in ["WHT/C/WHT","WHT/C/R07"]):
+        return
+    var source_frame: float = heavy_sword.frame
+    if source_frame <= 36.50 or source_frame >= 41.61:
+        return
+    var bends := Vector3.ZERO
+    var opposition := Vector2.ZERO
+    for i in range(WR05_WHT_F1_THUMB_REST.size()-1):
+        var a: Array = WR05_WHT_F1_THUMB_REST[i]
+        var b: Array = WR05_WHT_F1_THUMB_REST[i+1]
+        if source_frame >= float(a[0]) and source_frame <= float(b[0]):
+            var weight := smoothstep(float(a[0]),float(b[0]),source_frame)
+            bends = (a[1] as Vector3).lerp(b[1] as Vector3,weight)
+            opposition = (a[2] as Vector2).lerp(b[2] as Vector2,weight)
+            break
+    var f1: RefCounted = equipment_handler.call("get_f1_arm_controller")
+    if f1 == null:
+        return
+    var prefix: String = f1.call("_source_side","L")+"__"
+    var native_nodes: Dictionary = f1.get("nodes")
+    var pivots: Array[Node3D] = []
+    for suffix: String in WR05_REST_THUMB_NODES:
+        var pivot: Node3D = native_nodes.get(prefix+suffix)
+        if not is_instance_valid(pivot):
+            return
+        pivots.append(pivot)
+    for pivot: Node3D in pivots:
+        _wr05_thumb_rest_restore[pivot] = pivot.basis
+    pivots[0].basis = pivots[0].basis*Basis(Vector3.BACK,deg_to_rad(bends.x))
+    pivots[1].basis = pivots[1].basis*Basis(Vector3.UP,deg_to_rad(bends.y))
+    pivots[2].basis = pivots[2].basis*Basis(Vector3.UP,deg_to_rad(bends.z))
+    pivots[3].basis = pivots[3].basis*Basis(Vector3.RIGHT,deg_to_rad(opposition.x))*Basis(Vector3.UP,deg_to_rad(opposition.y))
+
+
+
+const WR05_SUPPORT_TOUCH := [
+    [52.00000,Vector4(0.000000000,0.000000000,0.000000000,0.000000000),Vector4(0.000000000,0.000000000,0.000000000,0.000000000)],
+    [54.00000,Vector4(-4.000000000,8.000000000,8.000000000,5.000000000),Vector4(-2.222222222,4.800000000,4.235294118,3.076923077)],
+    [56.00000,Vector4(-9.000000000,20.000000000,17.000000000,13.000000000),Vector4(-2.727272727,4.800000000,5.142857143,4.800000000)],
+    [58.00000,Vector4(-15.000000000,28.000000000,29.000000000,25.000000000),Vector4(-2.093023256,2.274881517,1.376673040,1.376673040)],
+    [59.20000,Vector4(-17.000000000,30.000000000,30.000000000,26.000000000),Vector4(-1.320754717,1.320754717,0.958904110,0.000000000)],
+    [60.10000,Vector4(-18.000000000,31.000000000,31.000000000,26.000000000),Vector4(-1.481481481,0.000000000,0.000000000,0.000000000)],
+    [61.00000,Vector4(-20.000000000,31.000000000,30.000000000,28.000000000),Vector4(0.000000000,0.000000000,0.000000000,0.000000000)],
+    [61.45000,Vector4(-20.000000000,31.000000000,30.000000000,28.000000000),Vector4(0.000000000,0.000000000,0.000000000,0.000000000)],
+    [62.10000,Vector4(-17.000000000,31.000000000,30.000000000,28.000000000),Vector4(5.282331512,0.000000000,0.000000000,0.000000000)],
+    [62.90000,Vector4(-12.000000000,29.000000000,28.000000000,24.000000000),Vector4(6.818181818,-3.571428571,-3.333333333,-4.285714286)],
+    [63.70000,Vector4(-6.000000000,24.000000000,24.000000000,21.000000000),Vector4(7.500000000,-6.250000000,-6.000000000,-4.687500000)],
+    [64.50000,Vector4(0.000000000,19.000000000,18.000000000,16.000000000),Vector4(0.000000000,-6.694302346,-7.101200686,-6.135151156)],
+    [66.00000,Vector4(0.000000000,8.000000000,8.000000000,7.000000000),Vector4(0.000000000,-5.759083782,-5.537130497,-4.902723735)],
+    [67.70000,Vector4(0.000000000,0.000000000,0.000000000,0.000000000),Vector4(0.000000000,0.000000000,0.000000000,0.000000000)],
+]
+const WR05_SUPPORT_PIVOTS := ["Hand_R","Finger_Index_MCP_R","Finger_Index_PIP_R","Finger_Index_DIP_R"]
+var _wr05_touch_restore: Dictionary = {}
+
+func _restore_wr05_support_touch() -> void:
+    for pivot: Node3D in _wr05_touch_restore:
+        if is_instance_valid(pivot):
+            pivot.basis = _wr05_touch_restore[pivot]
+    _wr05_touch_restore.clear()
+
+func _present_wr05_support_touch() -> void:
+    # Restrict this appeal correction to the measured stock third swing.
+    # The late-return bridge has a distinct two-arm pose at the same clock.
+    if not combat_playback or current_clip != HeavySword.CLIPS[2] or _wr05_bridge_late_return or _wr05_ready_key() != "WHT/C/WHT":
+        return
+    var frame: float = heavy_sword.frame
+    if frame <= 52.0 or frame >= 67.7:
+        return
+    var adapter: RefCounted = equipment_handler.call("get_f1_arm_controller")
+    if adapter == null:
+        return
+    var pad: Dictionary = adapter.get("nodes")
+    var prefix: String = adapter.call("_source_side","L")+"__"
+    var joints: Array[Node3D] = []
+    for suffix: String in WR05_SUPPORT_PIVOTS:
+        var p: Node3D = pad.get(prefix+suffix)
+        if not is_instance_valid(p):
+            return
+        joints.append(p)
+    var left_socket: Vector3 = heavy_sword.call("_grasp_sample",12)
+    var grip_error: float = (heavy_sword.sword.to_local(joints[0].global_position)-left_socket).length()
+    var weight := 1.0-smoothstep(0.247,0.290,grip_error)
+    if weight <= 0.000001:
+        return
+    var angles := Vector4.ZERO
+    for i in range(WR05_SUPPORT_TOUCH.size()-1):
+        var a: Array = WR05_SUPPORT_TOUCH[i]
+        var b: Array = WR05_SUPPORT_TOUCH[i+1]
+        if frame > float(b[0]):
+            continue
+        var dt := float(b[0])-float(a[0])
+        var p: float = (frame-float(a[0]))/dt
+        var pp := p*p
+        var ppp := pp*p
+        angles = (a[1] as Vector4)*(2.0*ppp-3.0*pp+1.0) + (b[1] as Vector4)*(-2.0*ppp+3.0*pp)
+        angles += dt*((a[2] as Vector4)*(ppp-2.0*pp+p)+(b[2] as Vector4)*(ppp-pp))
+        break
+    for i in range(4):
+        var pivot := joints[i]
+        _wr05_touch_restore[pivot] = pivot.basis
+        pivot.basis = pivot.basis*Basis(Vector3.RIGHT if i==0 else Vector3.UP,deg_to_rad(angles[i]*weight))
+
 func _process(delta: float) -> void:
     _lift_part_tuning()
+    _restore_wr05_support_touch()
+    _restore_wr05_thumb_rest()
     if not loading_ok or training_ko_active:
         return
     if wait_to_run_landing_active and current_clip == JUMP_CLIP:
@@ -4245,6 +4589,10 @@ func _process(delta: float) -> void:
         var cycle: float = attack_windup_end * 2.0
         var phase: float = fposmod(attack_windup_phase, cycle)
         clip_time = phase if phase <= attack_windup_end else cycle - phase
+    elif not combat_paused and current_clip in HeavySword.RETURNS and _heavy_equipped():
+        # Passive landing/recovery has its own clock. A new action can
+        # interrupt it without changing the authored attack source rows.
+        clip_time = minf(clip_time+maxf(delta,0.0),float(animations[current_clip]["length"]))
     elif not freeze_attack_pose and not combat_paused and not (jump_playback
             and current_clip in [JUMP_CLIP, BACK_SOMERSAULT_CLIP]):
         var playback_rate: float = RUN_ANIMATION_SPEED if current_clip in RUN_CLIPS else (
@@ -4554,14 +4902,26 @@ func _process(delta: float) -> void:
     _apply_locomotion_head_lock(delta)
     _apply_normal_sword_gaze(delta)
     _present_vespa_forward_gaze()
+    var return_reference: Array[Transform3D] = []
+    if _heavy_stance() and current_clip in HeavySword.RETURNS:
+        for label: String in HeavySword.ARM_NAMES:
+            return_reference.append((heavy_sword.joints[label] as Node3D).transform)
+    var split_s04_wr05 := get_equipment_selection("arms") == ModularArmor.S04 \
+        and get_equipment_selection("torso") == ModularArmor.S04
     _match_long_legs()
     if _heavy_stance():
+        if current_clip in HeavySword.RETURNS and not split_s04_wr05:
+            heavy_sword.carry_neutral(global_transform)
         # Cancel the legacy +0.195 WAIT bias. The physical actor stays at
         # floor level. Reapply the authored air gap to the fitted boots.
         var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
         var low := minf(float(soles.get("L",INF)),float(soles.get("R",INF)))
         if is_finite(low):
             position.y = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + heavy_sword.clearance() - low
+            if current_clip in HeavySword.RETURNS:
+                _settle_wr05_supported(soles, low)
+                if not split_s04_wr05:
+                    _wr05_keep_recovery_blade_clear()
             if current_clip.begins_with("Claw_"):
                 position.y = claw_arms.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
     elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant():
@@ -4576,8 +4936,41 @@ func _process(delta: float) -> void:
         _ground_normal_n04_bird()
     if equipment_handler != null and combat_playback and current_clip == KATANA_SECOND_CLIP and clip_time >= KATANA_TOUCHDOWN:
         equipment_handler.call("snap_grounded_sole_to_floor", true)
-    if get_equipment_selection("arms") == ModularArmor.S04 and get_equipment_selection("torso") == ModularArmor.S04:
+    if split_s04_wr05:
         _clear_s04_chest()
+        if _heavy_stance() and current_clip in HeavySword.RETURNS:
+            heavy_sword.carry_neutral(global_transform)
+            _wr05_keep_recovery_blade_clear()
+    if not return_reference.is_empty() and clip_time < float(animations[current_clip]["length"]):
+        for i in HeavySword.ARM_NAMES.size():
+            (heavy_sword.joints[HeavySword.ARM_NAMES[i]] as Node3D).transform = return_reference[i]
+        heavy_sword.front_return_pose(global_transform,clip_time)
+        if current_clip == HeavySword.RETURNS[1] and _wr05_ready_key().begins_with("C/C/"):
+            equipment_handler.call("finish_wr05_recovery_native_arms",heavy_sword)
+    _wr05_authored_hit_segment.clear()
+    if not _wr05_bridge_clip.is_empty() and current_clip == _wr05_bridge_clip and _heavy_equipped() and clip_time < _wr05_bridge_seconds:
+        if _wr05_bridge_late_return:
+            # Contact always sees the native clip, even when the prior visual
+            # sample of the sweep came from this larger pickup interpolation.
+            _wr05_authored_hit_segment = heavy_sword.segment()
+        _wr05_present_input_bridge(delta)
+    elif current_clip == HeavySword.CLIPS[2] and combat_playback and _heavy_equipped() and not _wr05_f1_release_mechanics.is_empty():
+        var cutoff: float = HeavySword.Timing.time_for_frame(2,float(HeavySword.HIT[2])-4.0,heavy_sword.playback_fps)
+        # Catch up from the last bridge pose before the active swing, never
+        # by delaying or retiming the clip or releasing a previous hit sample.
+        if clip_time <= minf(_wr05_bridge_seconds+0.115,cutoff):
+            var native: Dictionary = equipment_handler.call("sample_wr05_native_f1_pose")
+            _wr05_authored_hit_segment = heavy_sword.segment()
+            _wr05_f1_finalize(native,native,1.0,delta,true)
+        else:
+            _wr05_f1_release_mechanics.clear()
+    _wr05_unfitted_gap = -1.0
+    if _heavy_stance() and current_clip != WAIT_CLIP:
+        _present_wr05_fitted_blade()
+        _present_wr05_thumb_rest()
+        _present_wr05_support_touch()
+    if _heavy_stance() and heavy_sword == greatsword and current_clip == WAIT_CLIP and blending_for >= blend_duration:
+        heavy_sword.remember_neutral(global_transform, _wr05_ready_key())
     if equipment_handler != null and bool(get_meta("sera_combat_neck_fit", false)):
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
@@ -4602,9 +4995,15 @@ func _process(delta: float) -> void:
     equipment_handler.krg_pack.present()
     equipment_handler.ast_pack.present(0.00001 if combat_paused else delta)
     equipment_handler.present_s13_pack()
-    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HEAVY_RETURNS) and clip_finished(current_clip):
+    if (current_clip in COMBO_RECOVERY.CLIPS or (current_clip in HEAVY_RETURNS and current_clip not in HeavySword.RETURNS)) \
+            and clip_finished(current_clip):
         # The final sample already stands in the displayed WAIT stance
         # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
+        _switch_clip(WAIT_CLIP, 0.0)
+    elif current_clip in HeavySword.RETURNS and (not _heavy_equipped()
+            or clip_finished(current_clip)):
+        # WR05's recovery already arrived at the original ready key. Do not
+        # replay a wind-up or start an extra pose fade at this handoff.
         _switch_clip(WAIT_CLIP, 0.0)
     if wait_to_run_landing_active \
             and wait_to_run_landing_elapsed >= WAIT_RUN_LANDING_SECONDS:
@@ -5399,6 +5798,116 @@ func _enforce_leg_hinge_constraints() -> void:
                 foot.global_basis = goal.basis
 
 
+# The convex hull preserves the exact minimum of rigid sword vertices in any
+# direction. Sample only its support vertices, not the full render mesh.
+func _wr05_min_blade_world_y() -> float:
+    var blade: MeshInstance3D = heavy_sword.sword
+    if not is_instance_valid(blade) or blade.mesh == null:
+        return INF
+    if _wr05_blade_hull.is_empty() or _wr05_hull_mesh != blade.mesh:
+        _wr05_hull_mesh = blade.mesh
+        var hull: ConvexPolygonShape3D = blade.mesh.create_convex_shape(true, false)
+        if hull != null:
+            _wr05_blade_hull = hull.points
+    var lowest: float = INF
+    var blade_space := blade.global_transform
+    for point in _wr05_blade_hull:
+        lowest = minf(lowest, (blade_space * point).y)
+    return lowest
+
+
+# Preserve ground clearance without lifting the actor, changing the hilt's
+# tracked height, or touching any attack-key direction.
+func _wr05_keep_recovery_blade_clear() -> void:
+    if heavy_sword.weight <= 0.00001 or heavy_sword.weight >= 0.99999:
+        return
+    var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + 0.004
+    for _attempt in range(2):
+        var need: float = floor_y - _wr05_min_blade_world_y()
+        if need <= 0.0:
+            return
+        var blade: Node3D = heavy_sword.sword
+        var pitch := blade.global_basis.z.cross(Vector3.UP).normalized()
+        if pitch.length_squared() < 0.0001:
+            return
+        blade.global_basis = Basis(pitch, clampf(need*0.70,0.0,0.23)) * blade.global_basis
+        heavy_sword.fit_grasp(1.0)
+
+
+# Passive landing only; the arms retain the independent recovery's pose.
+# Release the temporary foot fit into the existing steady neutral support.
+func _settle_wr05_supported(soles: Dictionary, support_sole: float) -> void:
+    if not soles.has("L") or not soles.has("R") or combat_playback or jump_playback:
+        return
+    var u: float = heavy_sword.return_progress
+    if u <= 0.00001:
+        return
+    var landing_fit: float = 1.0 - smoothstep(0.78, 1.0, heavy_sword.weight)
+    if landing_fit <= 0.00001:
+        return
+    var phase: float = smoothstep(0.0, 1.0, u) * landing_fit
+    var plant: float = smoothstep(0.20, 1.0, u) * landing_fit
+    var air: float = heavy_sword.clearance()
+    var floor_y: float = EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
+    var blade_at_rest: float = _wr05_min_blade_world_y() - air
+    if not is_finite(blade_at_rest):
+        return
+    var bird := str(equipment_handler.call("current_for", "legs")) == "C"
+    var chains: Array = []
+    var required_hip_drop: float = 0.0
+    for chain in _leg_hinge_constraints:
+        var boot: Node3D = chain[5]
+        if bool(chain[6]) != bird or not is_instance_valid(boot):
+            continue
+        var side: String = "L" if str(boot.name).ends_with("_L") else "R"
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var hip := thigh.global_position
+        var ankle := boot.global_position
+        var gap: float = float(soles[side]) - support_sole
+        var reach: float = hip.distance_to(knee.global_position) + knee.global_position.distance_to(ankle) - 0.035
+        var planar := Vector2(ankle.x-hip.x, ankle.z-hip.z).length()
+        # Give the longer swinging legs a small lateral recovery allowance.
+        # Shorten the visible-root descent only as far as the blade permits.
+        var lateral: float = maxf(0.0, planar - (0.075 if gap > 0.03 else 0.0))
+        var vertical: float = sqrt(maxf(0.0, reach*reach-lateral*lateral))
+        required_hip_drop = maxf(required_hip_drop, maxf(0.0, hip.y - ankle.y + gap - vertical))
+        chains.append([chain, side, gap, thigh.quaternion, knee.quaternion, boot.quaternion])
+    if chains.size() != 2:
+        return
+    # Stopping the downward translation at the blade plane is not a re-lift:
+    # no pitch/angle changes and clearance remains bounded by the exit key.
+    var blade_room: float = blade_at_rest - floor_y - 0.0025
+    var extra: float = -minf(clampf(required_hip_drop,0.0,0.09), blade_room) * phase
+    # Maintain an existing launch if no requested root correction is safe.
+    var start_air: float = float(HeavySword.Data.HEIGHT_MM[roundi(heavy_sword.frame)]) * 0.001
+    extra = minf(extra, maxf(0.0, start_air-air))
+    position.y += extra
+    for entry in chains:
+        var chain: Array = entry[0]
+        var thigh: Node3D = chain[0]
+        var knee: Node3D = chain[1]
+        var boot: Node3D = chain[5]
+        var gap: float = entry[2]
+        if absf(extra) <= 0.0001 and gap <= 0.004:
+            continue
+        var target := boot.global_transform
+        target.origin.y -= maxf(0.0,gap-0.002)*plant+extra
+        var hip := thigh.global_position
+        var reach := hip.distance_to(knee.global_position) + knee.global_position.distance_to(boot.global_position) - 0.013
+        var y: float = target.origin.y-hip.y
+        var planar: float = sqrt(maxf(0.0,reach*reach-y*y))
+        var lateral := Vector2(target.origin.x-hip.x,target.origin.z-hip.z)
+        if lateral.length() > planar and planar > 0.0:
+            var inward := lateral.limit_length(maxf(planar,lateral.length()-0.15*plant))
+            target.origin.x = hip.x+inward.x
+            target.origin.z = hip.z+inward.y
+        var upper_ref := ((chain[2] as Quaternion).inverse()*thigh.quaternion).normalized()
+        var knee_ref := ((chain[3] as Quaternion).inverse()*knee.quaternion).normalized()
+        _fit_hinge_ankle_goal(chain,target,upper_ref,knee_ref,true)
+        boot.global_basis = target.basis
+
+
 # Solve the knee angle from the desired hip-ankle distance. Unlike the old
 # free-rotation IK followed by projection, this uses the hinge geometry
 # itself. Then find a pure swing mapping the local endpoint to the target.
@@ -5444,7 +5953,7 @@ func _fit_bird_dynamic_goal(foot: Node3D, goal: Transform3D, previous: Array[Qua
     return []
 
 func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternion,
-        knee_reference: Quaternion) -> void:
+        knee_reference: Quaternion, preserve_bend: bool = false) -> void:
     var thigh: Node3D = chain[0]
     var knee: Node3D = chain[1]
     var thigh_bind: Quaternion = chain[2]
@@ -5489,7 +5998,15 @@ func _fit_hinge_ankle_goal(chain: Array, goal: Transform3D, reference: Quaternio
     # Standard travel always bends toward the same side of full extension.
     # Other rigs and clips retain the branch closest to the source.
     var angle: float = phase - arc
-    if bool(chain[6]) or not _standard_ankle_contact_enabled():
+    if preserve_bend:
+        var branch: float = signf(wrapf(current - phase, -PI, PI))
+        if absf(branch) < 0.00001:
+            branch = -1.0
+        angle = phase + branch * arc
+        angle = current + wrapf(angle-current,-PI,PI)
+        if current * angle < 0.0:
+            angle = signf(current) * minf(absf(current), deg_to_rad(5.0))
+    elif bool(chain[6]) or not _standard_ankle_contact_enabled():
         angle = current + (plus if absf(plus) <= absf(minus) else minus)
     var hinge := Quaternion(Vector3.RIGHT, angle)
     var endpoint: Vector3 = upper + knee_bind * (hinge * lower)
@@ -6056,7 +6573,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         # A zero-fade combo handoff is already fully blended. Fit both
         # hands even on this exact shared terminal/next preparation key.
         var grip_mix: float = 1.0 if blend_duration <= 0.000001 else blend_weight
-        heavy_sword.fit_grasp(grip_mix)
+        var passive_f1_offhand := current_clip == HeavySword.RETURNS[1] and _wr05_ready_key().begins_with("C/C/") \
+                and t < clip_length - 0.00001
+        if not passive_f1_offhand:
+            heavy_sword.fit_grasp(grip_mix)
     if s04_legs and current_clip not in ["NEXUS_pose", "NEXUSpose"]:
         _fit_s04_stride(blend_weight)
     _enforce_leg_hinge_constraints()

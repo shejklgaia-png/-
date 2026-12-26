@@ -2,6 +2,7 @@ extends RefCounted
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
+const EquipmentSurfaceStyle = preload("res://scripts/sera_fullbody_material_preview.gd")
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # Collar-centre seating calibrated against the actual NEXUS head/torso
 # combinations (2026-12-14). Keep a single source for both render paths.
@@ -124,6 +125,15 @@ var rig_original_y: float = 0.0
 var grounding_height_offset: float = 0.0
 # Nexus is a camera-fitted exhibition: changing rig.position breaks the preview.
 var grounding_enabled: bool = true
+var _quad_equipment_initialized := false
+# The authored rig-local joint transforms, copied before the first foot pass.
+const QUAD_LEG_AXIS_PATHS := {
+    "L": ["Waist", "Waist/Thigh_L", "Waist/Thigh_L/LowerLeg_L",
+        "Waist/Thigh_L/LowerLeg_L/Foot_L"],
+    "R": ["Waist", "Waist/Thigh_R", "Waist/Thigh_R/LowerLeg_R",
+        "Waist/Thigh_R/LowerLeg_R/Foot_R"],
+}
+var _quad_neutral_leg_axes: Dictionary = {}
 # Bird C alone keeps a smoothed, persistent visual root offset instead of
 # resetting its soles to bind height and teleporting a shoe once per stride.
 const BIRD_GROUND_FOLLOW_SECONDS: float = 0.10
@@ -163,6 +173,9 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     call("_install_alternative_sets", data)
     for stage in ["_install_camera_eye_head", "_install_grave_head",
             "_install_r24_torso", "_install_f1_arms"]:
+        if stage == "_install_grave_head" and rig.has_meta("sera_quad_restore_request") and (
+                not request_uses_grave_head(rig.get_meta("sera_quad_restore_request") as Dictionary)):
+            continue
         call(stage)
     call("_install_bst_booster")
     call("_install_standard_lower_body_d")
@@ -185,6 +198,8 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
             selected[slot] = choices[0]
     ModularArmor.install_hand_parts(rig.get("sword_bone") as Node3D, modular_shield, _add_mesh)
     rig.call("install_heavy_sword", _add_mesh)
+    if rig.has_meta("sera_quad_restore_request"):
+        _capture_quad_neutral_leg_axes()
     call("_cache_bind_foot_geometry")
     call("_cache_slide_leg_chains")
     if not fixed_opening_look:
@@ -213,6 +228,7 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     if not bool(rig.get_meta("sera_screening_only", false)):
         integrated_thrusters.refresh(rig, available, selected)
     call("_apply_legs_grounding", current_for("legs"))
+    _quad_equipment_initialized = rig.has_meta("sera_quad_restore_request")
     for slot in SLOTS:
         print("SERA equipment ", slot, ": ", options_for(slot))
 
@@ -442,7 +458,11 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
                 owners["torso"].erase(key)
                 owners["arms"].erase(key)
             shoulder_mm = Vector3.ZERO
+        var socket_begin := _wr05_socket_before_fit(heavy)
         r24_motion.apply_fit(r24_size, r24_neck, true, shoulder_mm, r24_waist_mm, owners["torso"])
+        if socket_begin:
+            _wr05_recovery_sockets(heavy,shoulder_mm,owners)
+
     # Update the articulated preview arm only after the actual torso girdle
     # is sampled, and before the shared AP solver measures its mating face.
     if preview_arm_adapter != null and current_for("arms") == "C":
@@ -1166,7 +1186,9 @@ func visible_meshes_for(slot: String) -> Array:
 # A movie may preview D02 without inventory. A persisted rig key alone
 # never proves ownership; only a current, valid booster UID does.
 func _owns_d02_booster() -> bool:
-    var archive := rig.get_node_or_null("/root/SeraSave")
+    return _archive_owns_d02_booster(rig.get_node_or_null("/root/SeraSave"))
+
+static func _archive_owns_d02_booster(archive: Node) -> bool:
     if archive == null or int(archive.get("active_slot")) <= 0:
         return false
     for item: Dictionary in archive.call("get_visible_owned_prototypes", "booster"):
@@ -1183,6 +1205,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         return false
     if not persist and not _opening_scrap(slot, set_id):
         set_id = PrototypeCatalog.live_rig_set(slot, set_id)
+    if _quad_equipment_initialized and SLOTS.has(slot):
+        _ensure_quad_requested_part(slot, set_id)
     if not options_for(slot).has(set_id):
         return false
     # A user tap/programmatic equip cannot fill a two-hand occupant's
@@ -1191,6 +1215,12 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     if persist and (not two_handed_blocker(slot).is_empty() or (
             not HandRules.can_equip(selected, slot, set_id))):
         return false
+    # A head/arm/etc. selection may have loaded this family earlier.
+    # Sample only when its legs become an actual, valid selection.
+    if _quad_equipment_initialized and slot == "legs" and ModularArmor.is_modular(set_id) \
+            and not bind_sole_heights.has(set_id):
+        if not _append_quad_bind_foot_geometry(set_id):
+            return false
     # 二重関節の配分を先に戻す。残したまま腕や脚の骨の長さを替えると、
     # 直後の restore() が前の機体の位置へ戻し、手足が離れて見える。
     split_joints.restore()
@@ -1479,6 +1509,85 @@ func _cache_bind_foot_geometry() -> void:
     if using_modular_legs:
         rig.call("apply_armor_bind", "legs", false)
     standard_sole_y = float(bind_sole_heights.get("A", 0.0))
+
+func _capture_quad_neutral_leg_axes() -> void:
+    for side: String in ["L", "R"]:
+        for path: String in QUAD_LEG_AXIS_PATHS[side]:
+            if _quad_neutral_leg_axes.has(path):
+                continue
+            var axis := rig.get_node_or_null(path) as Node3D
+            if axis != null:
+                _quad_neutral_leg_axes[path] = axis.transform
+
+
+func _quad_neutral_ankle(side: String, set_id: String) -> Variant:
+    # Same bind positions as the normal apply_armor_bind("legs") path,
+    # but leave the live rig and its currently sampled pose untouched.
+    var fitted: Dictionary = ModularArmor.LEG_BIND
+    if set_id == ModularArmor.S04:
+        fitted = ModularArmor.S04_LEG_BIND
+    elif set_id == NeonArmor.SET:
+        fitted = NeonArmor.Profile.LEGS_BIND
+    var to_rig := Transform3D.IDENTITY
+    for path: String in QUAD_LEG_AXIS_PATHS[side]:
+        if not _quad_neutral_leg_axes.has(path):
+            return null
+        var local_axis: Transform3D = _quad_neutral_leg_axes[path]
+        local_axis.origin = fitted.get(path.get_file(), local_axis.origin)
+        to_rig = to_rig * local_axis
+    return to_rig
+
+
+func _append_quad_bind_foot_geometry(set_id: String) -> bool:
+    if bind_sole_heights.has(set_id):
+        return true
+    var side_meshes: Dictionary = {"L": [], "R": []}
+    for piece: MeshInstance3D in (available.get(set_id, {}) as Dictionary).get("legs", []):
+        var side := _foot_side(piece)
+        if not side.is_empty():
+            (side_meshes[side] as Array).append(piece)
+    var local_vertex_cache: Dictionary = {}
+    var local_contact_positions: Dictionary = {}
+    var side_min: Dictionary = {}
+    var offsets: Dictionary = {}
+    for side: String in ["L", "R"]:
+        var paths: Array = QUAD_LEG_AXIS_PATHS[side]
+        var ankle := rig.get_node_or_null(paths.back()) as Node3D
+        var sample: Variant = _quad_neutral_ankle(side, set_id)
+        if ankle == null or not sample is Transform3D:
+            return false
+        var ankle_rest: Transform3D = sample
+        var side_low: float = INF
+        for piece: MeshInstance3D in side_meshes[side]:
+            # The catalog's rigid feet attach directly to the named ankle.
+            # Do not fall back to measuring an unknown live subtree.
+            if piece.get_parent() != ankle:
+                return false
+            var key := piece.get_instance_id()
+            local_contact_positions[key] = piece.position
+            if piece.mesh == null:
+                continue
+            var vertices := PackedVector3Array()
+            for surface in range(piece.mesh.get_surface_count()):
+                var arrays: Array = piece.mesh.surface_get_arrays(surface)
+                if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+                    vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
+            local_vertex_cache[key] = vertices
+            var to_rig: Transform3D = ankle_rest * piece.transform
+            for vertex: Vector3 in vertices:
+                side_low = minf(side_low, (to_rig * vertex).y)
+        if not is_finite(side_low):
+            return false
+        side_min[side] = side_low
+        offsets[side] = side_low - ankle_rest.origin.y
+    # Publish one completed set. Leave every old key and A's reference alone.
+    foot_vertex_cache.merge(local_vertex_cache, false)
+    contact_foot_bind_positions.merge(local_contact_positions, false)
+    foot_meshes[set_id] = side_meshes
+    bind_sole_heights[set_id] = minf(side_min["L"], side_min["R"])
+    flat_sole_offsets[set_id] = offsets
+    return true
+
 
 func _apply_legs_grounding(set_id: String) -> void:
     # A baseline remains unchanged; the selected sole is aligned to A's
@@ -2181,37 +2290,102 @@ func _install_bst_booster() -> void:
             back_thruster_effects["C"] = []
         (back_thruster_effects["C"] as Array).append(fx)
 
+func _quad_starting_modular_families() -> Variant:
+    if not rig.has_meta("sera_quad_restore_request"):
+        return null # The standard installer still visits every source.
+    var request: Dictionary = rig.get_meta("sera_quad_restore_request")
+    var families: Array[String] = []
+    for slot in SLOTS:
+        var default_set := PrototypeCatalog.default_rig_set(slot)
+        var selected_set := PrototypeCatalog.live_rig_set(slot, str(request.get(slot, default_set)))
+        for family: String in [default_set, selected_set]:
+            if ModularArmor.is_modular(family) and not families.has(family):
+                families.append(family)
+    return families
+
+
+func _finish_modular_family(set_id: String) -> void:
+    match set_id:
+        "ARIA":
+            _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
+        "VSP":
+            _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
+        ModularArmor.S01:
+            _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
+        ModularArmor.FIN:
+            _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
+        ModularArmor.ORG:
+            _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
+        ModularArmor.PAK:
+            _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
+        ModularArmor.KRG:
+            if krg_pack.setup(rig, self, available.get(ModularArmor.KRG, {}).get("booster", [])):
+                var krg_fx: Array = []
+                for nozzle: Node3D in krg_pack.emitters:
+                    var fx: Node3D = BACK_THRUSTER_FX.new()
+                    fx.name = "ExhaustFX"
+                    nozzle.add_child(fx)
+                    krg_fx.append(fx)
+                back_thruster_effects[ModularArmor.KRG] = krg_fx
+        ModularArmor.AST:
+            if ast_pack.setup(rig, self, available.get(ModularArmor.AST, {}).get("booster", [])):
+                var ast_fx: Array = []
+                for nozzle: Node3D in ast_pack.emitters:
+                    var fx: Node3D = BACK_THRUSTER_FX.new()
+                    fx.name = "ExhaustFX"
+                    nozzle.add_child(fx)
+                    ast_fx.append(fx)
+                back_thruster_effects[ModularArmor.AST] = ast_fx
+        ModularArmor.S13:
+            if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
+                # Rear mouths of the two side thrusters of the heavy pack.
+                _install_modular_exhaust(ModularArmor.S13, Vector3(0.2685, 0.0038, 0.036))
+
+
+func _ensure_quad_requested_part(slot: String, set_id: String) -> void:
+    if PrototypeCatalog.is_retired_set(slot, set_id) or not (available.get(set_id, {}) as Dictionary).get(slot, []).is_empty():
+        return
+    if slot == "head" and set_id == "E":
+        var warm_grave := GRAVE_HEAD.begin_combat_detail_load()
+        _install_grave_head()
+        if warm_grave:
+            GRAVE_HEAD.finish_combat_detail_load()
+    elif ModularArmor.is_modular(set_id) and slot in ModularArmor.REQUIRED[set_id]:
+        ModularArmor.install(rig, _add_mesh, [set_id])
+        if not available.has(set_id):
+            return # An invalid/missing resource is not an equip choice.
+        split_joints.setup(rig, self)
+        _finish_modular_family(set_id)
+        ModularArmor.set_shoulder_mesh_centers(available, _uses_modular_shoulder_mount())
+    else:
+        return
+    if not available.has(set_id):
+        return
+    # The canonical synchronous surface pass reads this table. Give it only
+    # the new family, so already-equipped paint/wear is never reinitialized.
+    var all_equipment := available
+    var just_loaded: Dictionary = {}
+    just_loaded[set_id] = all_equipment[set_id]
+    available = just_loaded
+    EquipmentSurfaceStyle.apply_to_rig(rig)
+    available = all_equipment
+
+
 func _install_modular_armor() -> void:
     part_tuning.setup(rig, self)
     strike_aim.setup(rig.get("bones"))
-    var aria_installed := ModularArmor.install(rig, _add_mesh)
+    var aria_installed := ModularArmor.install(rig, _add_mesh, _quad_starting_modular_families())
     split_joints.setup(rig, self)
     if aria_installed:
-        _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
-    _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
-    _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
-    _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
-    _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
-    _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
-    if ast_pack.setup(rig, self, available.get(ModularArmor.AST, {}).get("booster", [])):
-        var ast_fx: Array = []
-        for nozzle: Node3D in ast_pack.emitters:
-            var fx: Node3D = BACK_THRUSTER_FX.new()
-            fx.name = "ExhaustFX"
-            nozzle.add_child(fx)
-            ast_fx.append(fx)
-        back_thruster_effects[ModularArmor.AST] = ast_fx
-    if krg_pack.setup(rig, self, available.get(ModularArmor.KRG, {}).get("booster", [])):
-        var krg_fx: Array = []
-        for nozzle: Node3D in krg_pack.emitters:
-            var fx: Node3D = BACK_THRUSTER_FX.new()
-            fx.name = "ExhaustFX"
-            nozzle.add_child(fx)
-            krg_fx.append(fx)
-        back_thruster_effects[ModularArmor.KRG] = krg_fx
-    if s13_stabilizer.bind(available.get(ModularArmor.S13, {}).get("booster", [])):
-        # Rear mouths of the two side thrusters of the heavy pack.
-        _install_modular_exhaust(ModularArmor.S13, Vector3(0.2685, 0.0038, 0.036))
+        _finish_modular_family("ARIA")
+    _finish_modular_family("VSP")
+    _finish_modular_family(ModularArmor.S01)
+    _finish_modular_family(ModularArmor.FIN)
+    _finish_modular_family(ModularArmor.ORG)
+    _finish_modular_family(ModularArmor.PAK)
+    _finish_modular_family(ModularArmor.KRG)
+    _finish_modular_family(ModularArmor.AST)
+    _finish_modular_family(ModularArmor.S13)
     # The shipped movie keeps its dedicated B07 material and animated effects.
     var d02_rear: Node3D = null
     if not bool(rig.get_meta("sera_screening_only", false)):
@@ -2647,20 +2821,25 @@ func _v3(value: Variant) -> Vector3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
 
-func _restore_saved() -> void:
+static func request_uses_grave_head(request: Dictionary) -> bool:
+    return PrototypeCatalog.live_rig_set("head", str(request.get("head", PrototypeCatalog.default_rig_set("head")))) == "E"
+
+
+static func read_restore_requests(target_rig: Node3D) -> Dictionary:
+    var request: Dictionary = {}
     # Active v1 local profiles are migrated to the new v2 leg IDs by SeraSave.
-    var archive: Node = rig.get_node_or_null("/root/SeraSave")
+    var archive: Node = target_rig.get_node_or_null("/root/SeraSave")
     if archive != null and int(archive.get("active_slot")) > 0:
         var working: Dictionary = archive.call("get_working_equipment")
         for slot in SLOTS:
             var target := str(working.get(slot, PrototypeCatalog.default_rig_set(slot)))
-            if slot == "booster" and target == "D02" and not _owns_d02_booster():
+            if slot == "booster" and target == "D02" and not _archive_owns_d02_booster(archive):
                 continue
-            select_part(slot, target, false)
-        return
+            request[slot] = target
+        return request
     var cfg := ConfigFile.new()
     if cfg.load(SAVE_PATH) != OK:
-        return
+        return request
     # Historical v191/v192 global cfg files lack schema_version and may
     # contain the removed FEET slot. v193+ cfg values must not be remapped.
     var legacy: bool = int(cfg.get_value("equipment", "schema_version", 1)) < 2
@@ -2678,7 +2857,15 @@ func _restore_saved() -> void:
             saved_set = legs
         if slot == "booster" and saved_set == "D02":
             continue # A global config has no active profile to prove ownership.
-        select_part(slot, saved_set, false)
+        request[slot] = saved_set
+    return request
+
+
+func _restore_saved() -> void:
+    var request: Dictionary = rig.get_meta("sera_quad_restore_request") if rig.has_meta("sera_quad_restore_request") else read_restore_requests(rig)
+    for slot in SLOTS:
+        if request.has(slot):
+            select_part(slot, str(request[slot]), false)
 
 func _save_selection() -> void:
     var archive: Node = rig.get_node_or_null("/root/SeraSave")
@@ -2701,3 +2888,144 @@ func _sync_afterimage_visibility() -> void:
         var source: MeshInstance3D = source_meshes[i]
         var ghost: MultiMeshInstance3D = ghost_meshes[i]
         ghost.visible = source.visible
+
+const WR05_SOCKET_DATA = preload("res://assets/wr05/poses.gd")
+var _wr05_return_socket_clip := ""
+var _wr05_return_socket_start: Array[Vector2] = []
+func _wr05_socket_before_fit(heavy: RefCounted) -> bool:
+    var clip: String = rig.get("current_clip")
+    if heavy == null or not HandRules.swings_greatsword(current_for("weapon_r")) or clip != "Heavy_Return_02" or current_for("arms") != "C" \
+            or preview_attachment_owners is Dictionary:
+        _wr05_return_socket_clip = ""
+        return false
+    var controller: RefCounted = r24_motion.get("solver")
+    if controller == null:
+        return false
+    if _wr05_return_socket_clip != clip:
+        _wr05_return_socket_clip = clip
+        _wr05_return_socket_start.clear()
+        for i in range(2):
+            _wr05_return_socket_start.append(Vector2(controller.shoulder_up[i],controller.shoulder_forward[i]))
+    return true
+
+func _wr05_recovery_sockets(heavy: RefCounted, shoulder_mm: Vector3, owners: Dictionary) -> void:
+    var controller: RefCounted = r24_motion.get("solver")
+    var align: Basis = r24_motion.get("alignment")
+    var rest_bones: Dictionary = r24_motion.get("rest")
+    var fitted_bones: Dictionary = r24_motion.get("nodes")
+    # These stops belong to the visible girdle, not to the attack skeleton.
+    # Blend from the real socket at release to the ready pose before the
+    # angular limits, avoiding the opposite ends of the Euler wrap.
+    for i in range(2):
+        var side := "L" if i == 0 else "R"
+        var key := "arms_"+side.to_lower()
+        var joint := "Shoulder_"+side
+        var sign_x := 1.0 if i == 0 else -1.0
+        var ready : Quaternion = heavy.call("_quat",WR05_SOCKET_DATA.JOINTS.find(joint)*8)
+        var basis := align.inverse() * Basis(rest_bones[joint]).inverse() * Basis(ready) * align
+        var a := basis.get_euler(EULER_ORDER_YXZ)*180.0/PI
+        var stop := Vector2(clampf(a.z*sign_x,-10.0,10.0),clampf(-a.y*sign_x,-12.0,12.0))
+        var motion := _wr05_return_socket_start[i].lerp(stop,float(heavy.get("weight")))
+        controller.call("set_shoulder",i,motion.x,motion.y)
+        var group: Node3D = fitted_bones[joint]
+        var driver: Node3D = fitted_bones["UpperArm_"+side]
+        var socket: Transform3D = r24_motion.shoulder_frame(key,shoulder_mm)
+        var offset: Vector3 = (owners["torso"] as Dictionary).get(key,Vector3.ZERO)
+        group.global_position += rig.to_global(AttachmentFit.point(socket,offset))-driver.global_position
+
+func finish_wr05_recovery_native_arms(heavy: RefCounted) -> void:
+    if preview_arm_adapter == null or current_for("arms") != "C":
+        return
+    var blade: Node3D = heavy.get("sword")
+    var direction := blade.global_basis
+    preview_arm_adapter.call("sample_pose",true)
+    preview_arm_adapter.call("align_weapon_mounts")
+    blade.global_basis = direction
+    preview_arm_adapter.call("update_torso_seat",current_for("torso"),true)
+
+
+const WR05_F1_JOIN_LINKS := ["Shoulder_R","ShoulderSwing_R","UpperArm_R",
+    "Elbow_central_link_R","Forearm_R","WristTwist_R","Hand_R"]
+
+func sample_wr05_native_f1_pose() -> Dictionary:
+    if preview_arm_adapter == null or current_for("arms") != "C":
+        return {}
+    var nodes: Dictionary = preview_arm_adapter.get("nodes")
+    var pose: Dictionary = {}
+    for side in ["L","R"]:
+        var source_side: String = preview_arm_adapter.call("_source_side",side)
+        var prefix := source_side+"__"
+        var origin: Node3D = nodes.get(prefix+"F1_Root")
+        if not is_instance_valid(origin):
+            return {}
+        var hinges: Dictionary = {}
+        for part in WR05_F1_JOIN_LINKS:
+            var hinge: Node3D = nodes.get(prefix+part)
+            if is_instance_valid(hinge):
+                hinges[hinge] = hinge.transform
+        var solver: RefCounted = r24_motion.get("solver")
+        var i: int = 0 if side=="L" else 1
+        var palm: Node3D = nodes.get(prefix+"Hand_R")
+        pose[origin] = {"root":rig.global_transform.affine_inverse()*origin.global_transform,
+            "hinges":hinges,"side":side,"stop":Vector2(solver.shoulder_up[i],solver.shoulder_forward[i]),
+            "palm":rig.to_local(palm.global_position)}
+    return pose
+
+func _apply_wr05_native_arm_frames(release: Dictionary, native: Dictionary, amount: float) -> void:
+    for node: Node3D in native:
+        if not is_instance_valid(node) or not release.has(node):
+            continue
+        var a: Dictionary = release[node]
+        var b: Dictionary = native[node]
+        var a_root: Transform3D = a["root"]
+        var side: String = b["side"]
+        var i: int = 0 if side=="L" else 1
+        var start_stop: Vector2 = a["stop"]
+        var stop := start_stop.lerp(b["stop"],amount)
+        var solver: RefCounted = r24_motion.get("solver")
+        solver.call("set_shoulder",i,stop.x,stop.y)
+        node.global_transform = rig.global_transform*a_root.interpolate_with(b["root"],amount)
+        var connector: Node3D = (preview_arm_adapter.get("plugs") as Dictionary).get(side)
+        var socket: Transform3D = get_r24_shoulder_frame("arms_"+side.to_lower())
+        if is_instance_valid(connector):
+            node.global_position += rig.to_global(socket.origin)-connector.global_position
+        var a_hinges: Dictionary = a["hinges"]
+        var b_hinges: Dictionary = b["hinges"]
+        for hinge: Node3D in b_hinges:
+            if is_instance_valid(hinge) and a_hinges.has(hinge):
+                var release_hinge: Transform3D = a_hinges[hinge]
+                hinge.transform = release_hinge.interpolate_with(b_hinges[hinge],amount)
+
+
+func _wr05_native_palm_travel(previous: Dictionary, displayed: Dictionary) -> float:
+    var travel := 0.0
+    for node in displayed:
+        if previous.has(node):
+            travel=maxf(travel,(displayed[node]["palm"] as Vector3).distance_to(previous[node]["palm"]))
+    return travel
+
+func present_wr05_native_f1_pose(heavy: RefCounted, release: Dictionary, native: Dictionary, amount: float,
+        previous: Dictionary, dt: float) -> Dictionary:
+    var blade: Node3D = heavy.get("sword")
+    var direction := blade.global_basis
+    _apply_wr05_native_arm_frames(release,native,amount)
+    var shown := sample_wr05_native_f1_pose()
+    # Follow the ordinary assembly once the pick-up is ready. A single
+    # unreachable retarget sample must not fling the visible wrist ahead.
+    # Limit only this visual joint handover, not the clip/contact clock.
+    var travel_budget := clampf(dt,0.0,0.05)*7.2
+    var target := shown
+    var mix := 1.0
+    var limited := false
+    for _i in range(3):
+        var travel := _wr05_native_palm_travel(previous,shown)
+        if travel <= travel_budget + 0.002:
+            break
+        limited=true
+        mix *= clampf(travel_budget / maxf(travel,0.0001),0.0,0.95)
+        _apply_wr05_native_arm_frames(previous,target,mix)
+        shown = sample_wr05_native_f1_pose()
+    preview_arm_adapter.call("align_weapon_mounts")
+    blade.global_basis = direction
+    preview_arm_adapter.call("update_torso_seat",current_for("torso"),true)
+    return {"pose":shown,"limited":limited}

@@ -2246,7 +2246,7 @@ func _check_strike_contact() -> void:
         _check_punch_contact()
         return
     var strike_t: float = float(rig.call("get_clip_time"))
-    var blade: PackedVector3Array = rig.call("get_blade_world_segment")
+    var blade: PackedVector3Array = rig.call("get_blade_world_segment", true)
     if blade.size() != 2:
         return
 
@@ -4043,6 +4043,20 @@ func _check_punch_contact() -> void:
         if impact.distance_squared_to(nearest) <= 0.48 * 0.48:
             _register_strike_hit(nearest)
 
+# Keep the existing 1 -> 2 recovery allowance; give 2 -> 3 more time.
+const WR05_FOLLOW_GRACE := 0.30
+const WR05_THIRD_FOLLOW_GRACE := 0.45
+func _wr05_late_followup_stage() -> int:
+    if combat_state != CombatState.IDLE or not _heavy_equipped() or rig == null:
+        return 0
+    var clip := str(rig.get("current_clip"))
+    var elapsed := float(rig.call("get_clip_time"))
+    if clip == HeavySword.RETURNS[0] and elapsed <= WR05_FOLLOW_GRACE + 0.000001:
+        return 1
+    if clip == HeavySword.RETURNS[1] and elapsed <= WR05_THIRD_FOLLOW_GRACE + 0.000001:
+        return 2
+    return 0
+
 func _start_attack() -> bool:
     if not _has_usable_right_weapon() and not _vespa_equipped():
         return false
@@ -4071,6 +4085,10 @@ func _start_attack() -> bool:
         return false
     if _distance_to_attack_target_surface(player.position) > float(part_stats.get("lock_range", 24.0)):
         return false
+    var late_stage := _wr05_late_followup_stage()
+    if late_stage > 0:
+        _start_strike(late_stage)
+        return combat_state == CombatState.STRIKE and strike_index == late_stage
     if _vespa_equipped() and energy_exhausted and _distance_to_attack_target_surface(player.position) > 1.26:
         return false
     if not _vespa_equipped() and bash_loop_window_remaining > 0.0 and _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
@@ -4102,7 +4120,7 @@ func _start_attack() -> bool:
 # The Melee3->Bash and Bash->Melee1 input windows persist in IDLE,
 # but the active combo must still hold the same lock during either.
 func _combo_followup_input_window_open() -> bool:
-    return COMBAT_FLOW.followup_window_open(
+    return _wr05_late_followup_stage() > 0 or COMBAT_FLOW.followup_window_open(
         bash_followup_window_remaining, bash_loop_window_remaining)
 
 

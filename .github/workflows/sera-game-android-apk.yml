@@ -1,11 +1,6 @@
 name: Build SERA Game APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/sera-game-android-apk.yml'
-      - 'export_presets.cfg'
 
 permissions:
   contents: read

@@ -6,7 +6,7 @@
 - 一覧は装備しても閉じない。変わった性能だけを「変更前との差」に出し、「元に戻す」で1手ずつ戻せる（カスタマイズを出るまで）。保存の順番と形式は従来どおり。
 - 武器の種類・機体名・件数は**カタログから自動で作る**。画面側に手書きの一覧を作らない。新しい武器の名前に、これまでの名前にない漢字を使ったら、`scripts/sera_customize_parts.gd` の `READINGS` に読みを足す（足さなくても表示と漢字での検索は動く）。種類の言い換え（斧＝アックスなど）は `KIND_WORDS`。
 - 装備できない組み合わせは隠さず、理由と「○○を選び直す」を出す。
-- 構成：`sera_customize_sheet.gd`（開閉・配置・タッチ）、`sera_customize_parts.gd`（品目・種類・検索）、`sera_customize_tiles.gd`（見た目）。本編の `command_nexus.gd` と配信版の `quad_nexus.gd` が同じ3ファイルを使うので、シートからは両方にある関数と変数だけを呼ぶ。
+- 構成：`sera_customize_sheet.gd`（開閉・配置・タッチ）、`sera_customize_parts.gd`（品目・種類・検索）、`sera_customize_tiles.gd`（見た目）。呼び出すのは `command_nexus.gd`。
 
 ## 2026-11-22：19装備アイコンのユーザー指定カメラへ更新
 - 最新の正式指定は`SERA_ICON_PRESET_V1`（HEAD Dアイリス正本、SHA-256 `e79a33f57e7873f313f1a803488202206d36b8785d4d5bf2951bec316ae90bff`）。`assets/ui/sera_icon_presets/H02.json`に正確な回転X=11.8749389648438、Y=156.900744628906、Z=0、倍率1、pan(0,0)、auto_fit=0.76、透明512×512、輪郭線3px/80°/#17212Fを保持する。

@@ -425,13 +425,15 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
     return result
 
 
-static func install(rig: Node3D, register: Callable) -> bool:
+static func install(rig: Node3D, register: Callable, only_sets: Variant = null) -> bool:
     var bones: Dictionary = {}
     for candidate in (rig.get("bones") as Dictionary).values():
         if candidate is Node3D:
             bones[String(candidate.name)] = candidate
     var aria_installed := false
     for set_id: String in SOURCES:
+        if only_sets is Array and not only_sets.has(set_id):
+            continue
         if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the

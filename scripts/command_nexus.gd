@@ -388,6 +388,7 @@ var _training_launch_queued: bool = false
 const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
+    {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
     {"name": "バイクマン  /  BIKEMAN", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
     {"name": "ガトリングヘリ  /  GATLING HELI", "scene": "res://gheli_gate/gheli_battle.tscn"},

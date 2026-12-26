@@ -154,6 +154,7 @@ var hero_mouse_drag: bool = false
 var hero_mouse_last: Vector2 = Vector2.ZERO
 var hero_host: SubViewportContainer
 var hero_viewport: SubViewport
+var _labo_preview_pixel_surfaces: Dictionary = {}
 var hero_stage: Node3D
 const HERO_SCENE_PATH := "res://scenes/labo_hero_stage.tscn"
 const HERO_PREWARM_KEYS: Array[String] = ["LABO", "SMELTER", "STORAGE"]
@@ -1286,6 +1287,8 @@ func _ensure_craft_part_preview() -> void:
     confirmation_preview_viewport.size = Vector2i(384, 384)
     confirmation_preview_viewport.own_world_3d = true
     confirmation_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    confirmation_preview_viewport.size_changed.connect(
+        _invalidate_labo_preview_pixel_surface.bind(confirmation_preview_viewport.get_instance_id()))
     confirmation_preview_host.add_child(confirmation_preview_viewport)
     confirmation_preview_scene = EquipmentPreview.new()
     confirmation_preview_scene.name = "CraftNativePartViewer"
@@ -1330,6 +1333,7 @@ func _show_craft_rotatable_part(blueprint: String) -> void:
         "seq": -1})
     confirmation_item_icon.visible = false
     confirmation_preview_host.visible = true
+    _sync_labo_preview_pixels(confirmation_preview_viewport, confirmation_preview_host)
     craft_rotate_cue.visible = true
 
 func _dismiss_confirmation() -> void:
@@ -1337,6 +1341,7 @@ func _dismiss_confirmation() -> void:
     _set_labo_scroll_input_enabled(true)
     if confirmation_preview_host != null:
         confirmation_preview_host.visible = false
+        _sync_labo_preview_pixels(confirmation_preview_viewport, confirmation_preview_host)
     if craft_rotate_cue != null:
         craft_rotate_cue.visible = false
     if confirmation_preview_viewport != null:
@@ -1443,6 +1448,8 @@ func _ensure_labo_hero(section: String) -> void:
     hero_viewport.size = Vector2i(480, 240)
     hero_viewport.process_mode = Node.PROCESS_MODE_DISABLED
     hero_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+    hero_viewport.size_changed.connect(
+        _invalidate_labo_preview_pixel_surface.bind(hero_viewport.get_instance_id()))
     hero_host.add_child(hero_viewport)
     hero_stage = hero_scene_resource.instantiate() as Node3D
     hero_stage.set("current_section", section)
@@ -1554,6 +1561,7 @@ func _set_labo_hero(enabled: bool, section: String = "") -> void:
         modal_panel.anchor_top = 0.08
         modal_panel.anchor_bottom = 0.92
         _set_hero_running(false)
+    _sync_labo_preview_pixels(hero_viewport, hero_host)
 
 
 # The existing hero SubViewport is the actual camera preview. No additional
@@ -4690,7 +4698,52 @@ func _on_shade_input(event: InputEvent) -> void:
         navigate_back()
         get_viewport().set_input_as_handled()
 
+func _invalidate_labo_preview_pixel_surface(instance_id: int) -> void:
+    # A Control resize restores the engine's logical backing size before
+    # size_changed. Invalidate even for a resize that round-trips this frame.
+    _labo_preview_pixel_surfaces.erase(instance_id)
+
+
+func _sync_labo_preview_pixels(viewport: SubViewport, host: SubViewportContainer) -> void:
+    if not is_instance_valid(viewport) or not is_instance_valid(host):
+        return
+    var id := viewport.get_instance_id()
+    var logical := viewport.size
+    var canvas := viewport.global_canvas_transform
+    if active_key != "LABO" or not host.is_visible_in_tree():
+        if _labo_preview_pixel_surfaces.erase(id):
+            RenderingServer.viewport_set_size(viewport.get_viewport_rid(), logical.x, logical.y)
+            RenderingServer.viewport_set_global_canvas_transform(viewport.get_viewport_rid(), canvas)
+        if viewport.scaling_3d_scale != 1.0:
+            viewport.scaling_3d_scale = 1.0
+        return
+    if logical.x < 2 or logical.y < 2:
+        return
+    # The preview is only part of the screen. The nested screen transform
+    # includes the final display scale, without changing its logical controls.
+    var screen_scale := viewport.get_screen_transform().get_scale().abs()
+    if not screen_scale.is_finite() or minf(screen_scale.x, screen_scale.y) <= 0.0:
+        return
+    var pixels := Vector2i((Vector2(logical) * screen_scale).round())
+    if pixels.x < 2 or pixels.y < 2:
+        return
+    var previous: Dictionary = _labo_preview_pixel_surfaces.get(id, {})
+    if previous.get("logical") != logical or previous.get("pixels") != pixels \
+            or previous.get("canvas") != canvas:
+        var rid := viewport.get_viewport_rid()
+        RenderingServer.viewport_set_size(rid, pixels.x, pixels.y)
+        var ratio := Vector2(pixels) / Vector2(logical)
+        RenderingServer.viewport_set_global_canvas_transform(rid,
+            Transform2D(0.0, ratio, 0.0, Vector2.ZERO) * canvas)
+        _labo_preview_pixel_surfaces[id] = {"logical": logical, "pixels": pixels, "canvas": canvas}
+    var selected := float(SeraRuntimePerf.resolution_percent) / 100.0
+    if not is_equal_approx(viewport.scaling_3d_scale, selected):
+        viewport.scaling_3d_scale = selected
+
+
 func _process(delta: float) -> void:
+    _sync_labo_preview_pixels(hero_viewport, hero_host)
+    _sync_labo_preview_pixels(confirmation_preview_viewport, confirmation_preview_host)
     _recovery_drag_tick(delta)
     if diagnostic_readout != null and diagnostic_readout.visible:
         diag_update_timer += delta

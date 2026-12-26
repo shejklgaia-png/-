@@ -18,7 +18,11 @@ const DEFAULT_FPS := 60.0
 var playback_fps := DEFAULT_FPS
 const FOLLOW = Timing.END
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
-const RETURN_SECONDS := [0.78, 0.68, 0.68]
+const FLOOR_SETTLE_SECONDS := [0.195, 0.255, 0.266]
+# Dedicated neutral recovery; its endpoints are the completed strike and
+# the original ready pose. The following strike's rows are never sampled.
+const RECOVERY_SECONDS := [0.66, 0.54, 0.74]
+const RECOVERY_EASE_IN := [0.045, 0.065, 0.0]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
 const START = Timing.START
@@ -50,6 +54,18 @@ var weight := 0.0
 var frame := 0.0
 var landing_mix := -1.0
 var return_progress := -1.0
+var neutral_key := ""
+var neutral_sword := Transform3D.IDENTITY
+var recovery_sword := Transform3D.IDENTITY
+var recovery_stage := -1
+var front_fit_source := Transform3D.IDENTITY
+var _front_release_arms: Array[Transform3D] = []
+var _front_offhand_out: Array[Quaternion] = []
+var _front_offhand_idle: Array[Quaternion] = []
+var _front_offhand_idle_gap := 0.0
+var _front_offhand_seconds := 0.0
+var neutral_offset_grip := false
+var released_offset_grip := false
 var _legs := {}
 var _jets: Node3D
 var _flames: Array[ShaderMaterial] = []
@@ -158,23 +174,235 @@ func install_clips(bank: Dictionary) -> void:
             "looped":false, "tracks":{}, "heavy_stage":i}
 
     for i in RETURNS.size():
-        var seconds: float = Timing.tail_duration(i,playback_fps) + RETURN_SECONDS[i]
+        var seconds: float = RECOVERY_SECONDS[i]
         bank[RETURNS[i]] = {"length": seconds, "last_key_time": seconds,
             "looped": false, "tracks": {}, "heavy_return": i}
 
 
-# Capture the exact terminal frame of a standalone swing. Feet turn toward
-# the planted stance first, then the shoulder line and the blade settle.
+# Separate from the source attack clock. Keep the exact terminal pose first,
+# then blend only that pose and the original neutral carry. Keep F19/53/120 as
+# the sampled contact/landing source, not the following wind-up's first frame.
 func sample_return(stage: int, seconds: float) -> void:
-    var tail_seconds := Timing.tail_duration(stage,playback_fps)
-    if seconds <= tail_seconds:
-        sample(float(END[stage]) + seconds*playback_fps)
+    sample(float(END[stage]))
+    weight = smoothstep(RECOVERY_EASE_IN[stage], RECOVERY_SECONDS[stage], seconds)
+    if weight > 0.0:
+        b = 0
+    return_progress = clampf(seconds / FLOOR_SETTLE_SECONDS[stage],0.0,1.0)
+
+
+# The weapon leads this non-combat return. Independent elbow interpolation
+# can cross the grip's inverse-kinematic branch and flip the blade over the head.
+func grasp_gap() -> float:
+    var left: Node3D = joints.Hand_L
+    return left.to_global(_grasp_sample(6) + (left_grip - LEFT)).distance_to(
+        sword.to_global(_grasp_sample(12)))
+
+
+func remember_neutral(world_from_rig: Transform3D, key: String) -> void:
+    if neutral_key != key:
+        neutral_sword = world_from_rig.affine_inverse() * sword.global_transform
+        _front_offhand_idle_gap = grasp_gap()
+        neutral_offset_grip = _front_offhand_idle_gap > 0.025
+        _front_offhand_idle.clear()
+        if neutral_offset_grip or key.begins_with("C/C/"):
+            for i in range(4):
+                _front_offhand_idle.append((joints[ARM_NAMES[i]] as Node3D).quaternion)
+        neutral_key = key
+
+
+func begin_recovery(world_from_rig: Transform3D, key: String, stage: int, padded_shell: bool) -> void:
+    recovery_stage = stage if neutral_key == key else -1
+    recovery_sword = world_from_rig.affine_inverse() * sword.global_transform
+    var outgoing_gap := grasp_gap()
+    released_offset_grip = padded_shell or outgoing_gap > 0.025
+    _front_release_arms.clear()
+    for label in ARM_NAMES:
+        _front_release_arms.append((joints[label] as Node3D).transform)
+    _front_offhand_out.clear()
+    _front_offhand_seconds = clampf(0.10+0.11*outgoing_gap,0.113,0.19) if outgoing_gap>0.075 else 0.0
+    if _front_offhand_seconds > 0.0:
+        for label in range(4):
+            _front_offhand_out.append((joints[ARM_NAMES[label]] as Node3D).quaternion)
+
+
+func _roll_about_blade(pose: Basis) -> float:
+    var flat := Basis.looking_at(-pose.z, Vector3.UP)
+    return atan2(pose.x.dot(flat.y), pose.x.dot(flat.x))
+
+
+func carry_neutral(world_from_rig: Transform3D) -> void:
+    if recovery_stage < 0 or weight <= 0.00001 or weight >= 0.99999:
         return
-    sample(Data.END[stage])
-    b = 0
-    return_progress = clampf((seconds-tail_seconds) / RETURN_SECONDS[stage], 0.0, 1.0)
-    landing_mix = smoothstep(0.0, 0.68, return_progress)
-    weight = smoothstep(0.0, 1.0, return_progress)
+    var start := recovery_sword
+    var finish := neutral_sword
+    var amount := weight
+    var a_yaw := atan2(start.basis.z.x, start.basis.z.z)
+    var delta := wrapf(atan2(finish.basis.z.x, finish.basis.z.z)-a_yaw,-PI,PI)
+    # Follow the shorter rearward side of the third recovery instead of
+    # rotating forward into the feet. The original end key is not changed.
+    var yaw := a_yaw + amount*delta
+    var outside := sin(PI*amount) if recovery_stage == 2 else 0.0
+    var height := clampf(lerpf(start.basis.z.y, finish.basis.z.y, amount)-0.09*outside,-0.98,0.98)
+    var flat := sqrt(1.0-height*height)
+    var z := Vector3(sin(yaw)*flat,height,cos(yaw)*flat)
+    var roll := lerp_angle(_roll_about_blade(start.basis),_roll_about_blade(finish.basis),amount)
+    var axis := Basis.looking_at(-z, Vector3.UP)*Basis(Vector3.BACK,roll)
+    var origin := start.origin.lerp(finish.origin,amount)
+    if recovery_stage == 0:
+        # Carry forward and slightly higher through the only passive arc
+        # that grazed the right thigh on the padded S04 and D configurations.
+        var deep_shell := neutral_key.ends_with("/D") or neutral_key == "S04/S04/S04"
+        if deep_shell:
+            var arc := sin(PI*amount)
+            var withdraw := smoothstep(0.0,0.32,return_progress)*(1.0-smoothstep(0.05,0.41,amount))
+            origin.z += 0.48*arc+0.23*withdraw
+            origin.y += 0.40*arc+0.13*withdraw
+        else:
+            origin.z += 0.22*sin(PI*amount)
+    elif recovery_stage == 2:
+        # First withdraw the grip away from the finishing knee while the
+        # original blade angle is still almost unchanged. Then carry it
+        # around the outside in reverse, without starting any new attack.
+        var withdraw := smoothstep(0.0,0.38,return_progress) \
+            * (1.0-smoothstep(0.12,0.47,amount))
+        origin.x -= 0.075*withdraw
+        origin.z -= 0.50*outside+0.19*withdraw
+        origin.y += 0.19*outside
+    var wanted := world_from_rig*Transform3D(axis,origin)
+    # Some existing equipment starts/ends with a retargeting offset at the
+    # left socket. Ease in/out of the recovery-only arm adjustment there;
+    # never snap into our grip or rewrite that kit's attack/idle animation.
+    var arm_mix := smoothstep(0.0,0.24,weight) if released_offset_grip else 1.0
+    if neutral_offset_grip:
+        var neutral_begin := 0.88 if recovery_stage==0 and neutral_key=="S04/S04/S04" else 0.70
+        arm_mix *= 1.0-smoothstep(neutral_begin,1.0,weight)
+    var native_arm: Array[Quaternion] = []
+    if arm_mix < 0.99999:
+        for key: String in ARM_NAMES:
+            native_arm.append((joints[key] as Node3D).quaternion)
+    var hand: Node3D = joints.Hand_R
+    var shoulder: Node3D = joints.Shoulder_R
+    var reach_root := shoulder.get_parent_node_3d()
+    _reach("R",reach_root.to_local(wanted.origin-hand.global_basis*sword.position),1.0)
+    sword.global_basis = wanted.basis
+    fit_grasp(1.0)
+    sword.global_basis = wanted.basis
+    # Finish the offhand fit with the constrained direction now authoritative.
+    fit_grasp(1.0)
+    if not native_arm.is_empty():
+        for i in ARM_NAMES.size():
+            var joint: Node3D = joints[ARM_NAMES[i]]
+            joint.quaternion = native_arm[i].slerp(joint.quaternion,arm_mix)
+
+
+# One passive route for each stage, acting on the rendered weapon only.
+# Start on the exact displayed finish. Direction remains shallow when the
+# blade crosses the front, and its roll follows one handed basis throughout.
+func restore_front_release(world_from_rig: Transform3D) -> void:
+    # The exact switch sample is produced inside finish_attack(), before
+    # the regular return renderer has had a chance to run.
+    if _front_release_arms.size()==ARM_NAMES.size():
+        for i in ARM_NAMES.size():
+            (joints[ARM_NAMES[i]] as Node3D).transform = _front_release_arms[i]
+    sword.global_transform = world_from_rig*front_fit_source
+
+
+func front_return_pose(world_from_rig: Transform3D, seconds: float) -> void:
+    if recovery_stage < 0 or seconds >= RECOVERY_SECONDS[recovery_stage]-0.000001:
+        return
+    if seconds <= 0.000001:
+        restore_front_release(world_from_rig)
+        return
+    var from := front_fit_source
+    var to := neutral_sword
+    var phase := clampf(seconds/RECOVERY_SECONDS[recovery_stage],0.0,1.0)
+    # Ease briefly at the boundaries; steady speed across the front arc.
+    const RAMP := 0.105
+    const SPEED := 1.0/(1.0-RAMP)
+    var u := (phase-0.5*RAMP)*SPEED
+    if phase < RAMP:
+        u = phase*phase*SPEED/(2.0*RAMP)
+    elif phase > 1.0-RAMP:
+        u = 1.0-(1.0-phase)*(1.0-phase)*SPEED/(2.0*RAMP)
+    var a := atan2(from.basis.z.x,from.basis.z.z)
+    var b := atan2(to.basis.z.x,to.basis.z.z)
+    var change := wrapf(b-a,-PI,PI)
+    var arc := sin(PI*u)
+    if recovery_stage != 1 and cos(a+change*0.5)>0.0:
+        change -= signf(change)*TAU
+    var yaw := a+change*u
+    if recovery_stage == 1:
+        # The cut already ends on the right. Lower the sword around the
+        # same side and forward slightly, instead of revolving round the actor.
+        yaw += deg_to_rad(32.0)*arc
+    var lean := lerpf(from.basis.z.y,to.basis.z.y,u)
+    var face := Vector3(sin(yaw),0.0,cos(yaw))
+    var side := face.cross(Vector3.UP).normalized()
+    var pitch := asin(clampf(lean,-0.9,0.9))
+    var amount_z: float = [0.61,0.23,0.36][recovery_stage]
+    var amount_y: float = [0.12,0.02,0.08][recovery_stage]
+    var grip := from.origin.lerp(to.origin,u)+Vector3(0.0,amount_y,-amount_z)*arc
+    # The low F1 hand seat begins closer to its left shin. Lead with the
+    # handle before rotating into the front path; leave the attack immutable.
+    var early := 0.0
+    var escape_pitch := 0.0
+    if recovery_stage == 0:
+        var wide_d := neutral_key in ["C/C/D","C/WHT/D"]
+        var low_hand := neutral_key.get_slice("/",1) == "C"
+        if wide_d or low_hand:
+            early = smoothstep(0.0,0.048,seconds) * (1.0-smoothstep(0.110,(0.205 if wide_d else 0.225),seconds))
+            var rise := 0.18 if wide_d else 0.18
+            var forward := 0.10 if wide_d else 0.15
+            escape_pitch = 0.22 if wide_d else 0.22
+            grip += Vector3(0.0,rise,-forward)*early
+    var roll := lerp_angle(_roll_about_blade(from.basis),_roll_about_blade(to.basis),u)
+    var target_axis := (Basis(side,pitch+escape_pitch*early)*face).normalized()
+    var basis := Basis.looking_at(-target_axis,Vector3.UP)*Basis(Vector3.BACK,roll)
+    var goal := world_from_rig*Transform3D(basis,grip)
+    if recovery_stage == 1 and neutral_key.begins_with("C/C/"):
+        _passive_f1_only(goal)
+    else:
+        fit_transition(goal)
+    # The offhand is still away from the grasp in this released second
+    # strike. Ease the right wrist toward the solved carry at that same
+    # pickup; otherwise pulling the two arms together can snap that wrist.
+    if recovery_stage==1 and _front_offhand_seconds>0.0 and seconds<0.116 \
+            and _front_release_arms.size()==ARM_NAMES.size():
+        var wrist_mix := smoothstep(0.0,0.116,seconds)
+        for i in range(4,8):
+            var wrist_joint: Node3D = joints[ARM_NAMES[i]]
+            wrist_joint.quaternion = _front_release_arms[i].basis.get_rotation_quaternion().slerp(wrist_joint.quaternion,wrist_mix)
+        sword.global_basis = goal.basis
+    # Preserve the sword and its right hand. If the exact exit key released
+    # the left grip, let that hand travel back to the hilt rather than jump
+    # to the solved grasp on the first frame of recovery.
+    if seconds < _front_offhand_seconds and _front_offhand_out.size()==4:
+        var take_up := smoothstep(0.0,_front_offhand_seconds,seconds)
+        for i in range(4):
+            var joint: Node3D = joints[ARM_NAMES[i]]
+            joint.quaternion = _front_offhand_out[i].slerp(joint.quaternion,take_up)
+    # Neutral can intentionally leave an offset in some kits (F1). Arrive
+    # at that approved pose without snapping the arm away on the WAIT tick.
+    if _front_offhand_idle.size()==4 and (neutral_offset_grip or (recovery_stage==1 and neutral_key.begins_with("C/C/"))):
+        var end: float = RECOVERY_SECONDS[recovery_stage]
+        var depart := smoothstep(end-clampf(0.08+0.18*_front_offhand_idle_gap,0.084,0.158),end,seconds)
+        if depart > 0.0:
+            for i in range(4):
+                var joint: Node3D = joints[ARM_NAMES[i]]
+                joint.quaternion = joint.quaternion.slerp(_front_offhand_idle[i],depart)
+
+
+# Recover the rendered blade in parent space, not its raw thrust/roll keys.
+# The hand stays its parent. Fitting only intervenes before the authored hit.
+func fit_transition(goal: Transform3D) -> void:
+    var shoulder: Node3D = joints.Shoulder_R
+    var hand: Node3D = joints.Hand_R
+    var attach := shoulder.get_parent_node_3d()
+    _reach("R",attach.to_local(goal.origin-hand.global_basis*sword.position),1.0)
+    sword.global_basis = goal.basis
+    fit_grasp(1.0)
+    sword.global_basis = goal.basis
+    fit_grasp(1.0)
 
 
 func sample(f: float) -> void:
@@ -290,6 +518,9 @@ func planted_weight() -> float:
 
 
 func clearance() -> float:
+    if return_progress >= 0.0:
+        return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 \
+            * (1.0 - smoothstep(0.0,1.0,return_progress))
     if landing_mix >= 0.0:
         return float(Data.HEIGHT_MM[roundi(frame)]) * 0.001 * (1.0 - landing_mix)
     var i := floori(frame)
@@ -397,3 +628,11 @@ func present_jets(stage: int) -> void:
         nozzle.scale.z = extension
     for flame in _flames:
         flame.set_shader_parameter("strength", strength)
+
+
+func _passive_f1_only(goal: Transform3D) -> void:
+    var shoulder: Node3D = joints.Shoulder_R
+    var hand: Node3D = joints.Hand_R
+    _reach("R",shoulder.get_parent_node_3d().to_local(goal.origin-hand.global_basis*sword.position),1.0)
+    sword.global_basis = goal.basis
+    sword.global_basis = goal.basis

@@ -1,10 +1,12 @@
 # SERA本体のAndroid APKビルド
 
+> **ふだんは使わない（2026-12-26 ユーザー指示）。** ゲームはスマホに入っているAPK1つだけとし、`main` の中身はアプリ内の「更新を確認」で届ける（手順は [tools/android_pack/README_ja.md](../tools/android_pack/README_ja.md)）。ここで作れるAPKには「更新を確認」が付かず、以後の更新が届かない。今のアプリへ上書きできるかも確かめていない。ユーザーに案内・配布しない。
+
 Godot 4.7.2で `main` のゲーム本体をARM64のDebug APKへ変換します。
 **SERA Loader APKとは別物**です。
 
 - ビルド: GitHub Actions **Build SERA Game APK**
-- 初回はAndroid向け`export_presets.cfg`とワークフローのマージで自動実行します。以後はActionsから手動実行できます。
+- 自動では実行しません。Actionsからの手動実行だけです。
 - 成果物: **SERA-Game-Android-APK**（ZIP内に`SERA-vXXX-debug-arm64.apk`）
 - パッケージID: `org.shejklgaia.sera`
 - 使用エンジン: Godot **4.7.2 stable**、GL Compatibility、画面縦向き

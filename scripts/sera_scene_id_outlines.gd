@@ -782,6 +782,11 @@ func set_source_suspended(suspended: bool) -> void:
 func _process(delta: float) -> void:
     if _root_refs.is_empty() or not is_instance_valid(source_viewport):
         return
+    # 拠点が3Dを止めている間(起動中・一覧の静止画)は、輪郭線の描画も止める。
+    if source_viewport.disable_3d and source_viewport.has_node("BaseExplorationWorld"):
+        if id_viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+            id_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+        return
     var viewport_rect: Rect2 = source_viewport.get_visible_rect()
     # A CanvasLayer is not a Control layout parent: explicitly size the
     # compositing quad to the source viewport, including after resize.

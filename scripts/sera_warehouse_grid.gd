@@ -58,6 +58,8 @@ func _ready() -> void:
     call_deferred("_relayout")
 
 func configure(data: Array, new_columns: int, new_mode: String) -> void:
+    if mode == "equipment" and new_mode == "equipment" and columns == new_columns and _refresh_one_item_mark(data):
+        return
     _reset_card_pointer()
     entries = data.duplicate(true)
     columns = 3 if new_columns == 3 else 2
@@ -70,6 +72,36 @@ func configure(data: Array, new_columns: int, new_mode: String) -> void:
     if is_inside_tree():
         scroll_vertical = 0
         _relayout()
+
+## お気に入り・不要の印が1件だけ変わった時は、一覧の位置を保ったまま、そのカードだけを描き直す。
+func _refresh_one_item_mark(data: Array) -> bool:
+    if entries.size() != data.size():
+        return false
+    var changed: int = -1
+    for index in range(entries.size()):
+        var previous: Dictionary = entries[index]
+        var incoming: Dictionary = data[index]
+        if previous == incoming:
+            continue
+        if changed >= 0 or str(previous.get("uid", "")).is_empty() or previous.size() != incoming.size():
+            return false
+        if previous.get("favorite", false) == incoming.get("favorite", false) and previous.get("junk", false) == incoming.get("junk", false):
+            return false
+        for key in previous:
+            if not incoming.has(key) or (key not in ["favorite", "junk"] and previous[key] != incoming[key]):
+                return false
+        changed = index
+    if changed < 0:
+        return false
+    var updated: Dictionary = data[changed].duplicate(true)
+    entries[changed] = updated
+    for node in pool:
+        var card := node as Button
+        var bound: Dictionary = card.get_meta("entry", {})
+        if card.visible and bound.get("uid", "") == updated.get("uid", ""):
+            _bind_card(card, changed)
+            break
+    return true
 
 func prewarm(new_mode: String, capacity: int) -> void:
     configure([], 2, new_mode)

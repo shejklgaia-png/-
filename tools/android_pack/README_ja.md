@@ -1,42 +1,45 @@
-# Android更新パックを小さく保つ
+# APKへの届け方
 
-更新パック（`sera-android-updates` の `base-587/sera-番号.pck`）は、1ファイルでGitHubに置く。上限は **104,857,600バイト**。
-更新のたびに中身が積み重なるので、足すファイルは `diet.py` で縮めてから入れる。**見た目・動き・当たり方は変わらない**（元の中身へ完全に戻ることを、道具が1つずつ確かめる）。
+ゲームの中身の正本は **`main` だけ**。スマホに入っているAPKへ、`main` の中身をそのまま、アプリ内の「更新を確認」で届ける（2026-12-26 ユーザー指示）。
+スマホ用に別の中身を作ったり、更新へ手でファイルを混ぜたりしない。`main` から別のAPKを作って渡さない。
 
-## 更新を作る時の手順
+更新は1ファイル（`sera-android-updates` の `base-587/sera-番号.pck`）で、GitHubに置ける上限は **104,857,600バイト**。入れる時に `diet.py` で縮める。**見た目・動き・当たり方は変わらない**（元の中身へ完全に戻ることを、道具が1つずつ確かめる）。
 
-1. 変更したファイルを、いつもどおり `u番号/` に並べる（本編と同じパス）。
-2. 縮めて、`u番号/` へ上書きする。小さくなった物だけが書き出される。
+## 更新を作る手順
+
+1. 変更を `main` へ入れる。
+2. 更新を作る。2〜3分かかる。
    ```
    pip install zstandard pillow pyoxipng
-   python3 tools/android_pack/diet.py shrink u番号 u番号_small
-   cp -r u番号_small/. u番号/
+   python3 tools/android_pack/make_update.py --godot Godot4.7.2の実行ファイル --out 空のフォルダー --message "short English message"
    ```
-3. `u番号/` のSHA-256で `overlay` を作り、いつもどおりパックを組む。
-4. `python3 tools/android_pack/diet.py report sera-番号.pck` で、残りの容量と、縮め忘れを見る。
+   `main` をGodotで書き出し、アプリの土台（v584のソース）と違う物を全部入れる。前の更新から中身が変わらない物は、前と同じバイトのまま使う。もう使わない物は外れる。
+3. 出力の `sera-番号.pck` を、土台のAPKに重ねた状態で動かして確かめる。
+4. 出力の `signer/` を、`sera-android-signer` の**今の先頭に1コミットだけ**足して送る。`.gitignore` に当たるファイルがあるので、`git add -f` で足す。作った後に他の更新が先に出ていたら、送らずに2からやり直す。
+5. 公開の実行が終わったら、公開URLの実物のSHA-256が、手順2の `sera-番号.pck` と同じことを確かめる。`DEVELOPMENT.md` に、対象コミット・版・更新番号・結果を書く。
 
-## 残り物を外す
+- 更新で届けられないのは、`project.godot` の設定と、新しい `class_name`・自動読み込みの登録。設定が土台と違う時は、道具が止まる。その時は、勝手に別のAPKを配らず、ユーザーに確かめる。
+- スクリプトから他のスクリプトを呼ぶ時は、新しい `class_name` ではなく `preload` を使う。
+- 起動画面の「更新を確認」とセーブの引き継ぎの処理（`SeraInAppUpdate` など）は、アプリの中だけにある。`scripts/sera_startup_mode.gd` は、それが有る時だけ使う。
 
-モデルを新しい物へ替えると、前のモデルと絵がパックに残る。`leftovers.py` で探す。
+## 残り物を探す（`leftovers.py`）
 
 ```
 python3 tools/android_pack/leftovers.py sera-番号.pck
 ```
 
-- 出てくるのは候補。**クアッド（`quad_gate/` など）はスマホ版だけにあり、使っている。外さない。**
-- 外す前に、パックとv584のソースの両方で、そのパスを読むコードや場面が無いことを確かめる。
-- `overlay` の `removed` に `{"path", "before"}`（外す前のSHA-256）で並べる。`.import` と、それが指す `.godot/imported/` のファイルを一緒に外す。例は更新137。
+`main` にはもう無いのに、更新に残っている物を出す。`make_update.py` で作った更新では、何も出ないのが正しい。
 
-## 本編のAPKに入れる物（`export_filter.py`）
+## APKに入れる物（`export_filter.py`）
 
-`export_presets.cfg` の `exclude_filter` は、`export_filter.py` が作る。作業用の道具と、もう使っていない旧素材をAPKから外す。**ファイルはリポジトリに残る。**
+`export_presets.cfg` の `exclude_filter` は、`export_filter.py` が作る。作業用の道具と、もう使っていない旧素材を外す。**ファイルはリポジトリに残る。**
 
 ```
 python3 tools/android_pack/export_filter.py          # ゲームが使う物を外していないか確かめる
 python3 tools/android_pack/export_filter.py --write  # 作り直す
 ```
 
-- `tools/` のファイルを新しくゲームから読むようにした時と、APKを作る前に、確かめる。
+- `tools/` のファイルを新しくゲームから読むようにした時と、更新を作る前に、確かめる。
 - モデルや絵を新しい物へ替えた時は、前の物を `export_filter.py` の `RETIRED` に足して、作り直す。
 - **ボスのGLB（`*_gate/*.glb`）は、隣の `.import` を `importer="keep"` にして、元のまま入れる。** 変換して入れると、GLBに書いた移動量（`extras.travel`）が消え、ボスの位置が壊れる。抜けていると、この道具が知らせる。
 
@@ -51,6 +54,5 @@ python3 tools/android_pack/export_filter.py --write  # 作り直す
 ## 注意
 
 - 新しいボスは、GLBを `FileAccess.get_file_as_bytes(MODEL)` ではなく `GlbFile.bytes(MODEL)`（`boss_motion/glb_file.gd`）で読む。使っていないボスのGLBは、道具が縮めない。
-- パックの中のGLBは本編のファイルと一致しない。比べる時は `diet.py restore` で戻してから比べる。
-- **ボスの `*_actor.gd` を配信する時は、v655以降の本編のものを使う。** それより古い物で上書きすると、縮めたGLBを読めず、そのボスが出なくなる。
-- 本編のGLBは生のまま置く（ポータルやモーションスタジオの道具が読むため）。縮めるのは配信用の写しだけ。
+- 更新の中のGLBは `main` のファイルと一致しない。比べる時は `diet.py restore` で戻してから比べる。
+- `main` のGLBは生のまま置く（ポータルやモーションスタジオの道具が読むため）。縮めるのは更新に入れる写しだけ。

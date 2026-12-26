@@ -18,28 +18,23 @@ func _ready() -> void:
     call_deferred("_start_bgm")
 
 func _start_bgm() -> void:
-    # Prefer the user-supplied new song. If the binary asset has not been
-    # synced yet, leave the existing BGM fully functional rather than erroring.
-    if FileAccess.file_exists(SECTOR_PATH):
-        var sector_stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(SECTOR_PATH)
-        if sector_stream != null:
-            sector_stream.loop = true
-            sector_stream.loop_offset = SECTOR_LOOP_OFFSET_SECONDS
-            intro_player = AudioStreamPlayer.new()
-            intro_player.name = "StageBGMSector"
-            intro_player.stream = sector_stream
-            intro_player.volume_db = MUSIC_VOLUME_DB
-            add_child(intro_player)
-            intro_player.play()
-            print("SERA BGM: Dennou Sector playing; loop offset " + str(SECTOR_LOOP_OFFSET_SECONDS))
-            return
-        push_warning("SERA BGM: Dennou Sector failed to decode; keeping the previous track.")
-    # Do not use ResourceLoader.exists/load here: it can depend on the import
-    # cache, which may be stale immediately after an Android GitSync pull.
-    var intro_stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(INTRO_PATH)
-    var loop_stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(LOOP_PATH)
+    # Prefer the user-supplied new song.
+    var sector_stream := _load_stage_ogg(SECTOR_PATH)
+    if sector_stream != null:
+        sector_stream.loop = true
+        sector_stream.loop_offset = SECTOR_LOOP_OFFSET_SECONDS
+        intro_player = AudioStreamPlayer.new()
+        intro_player.name = "StageBGMSector"
+        intro_player.stream = sector_stream
+        intro_player.volume_db = MUSIC_VOLUME_DB
+        add_child(intro_player)
+        intro_player.play()
+        print("SERA BGM: Dennou Sector playing; loop offset " + str(SECTOR_LOOP_OFFSET_SECONDS))
+        return
+    var intro_stream := _load_stage_ogg(INTRO_PATH)
+    var loop_stream := _load_stage_ogg(LOOP_PATH)
     if intro_stream == null or loop_stream == null:
-        push_error("SERA BGM: failed to load Ogg. intro file=" + str(FileAccess.file_exists(INTRO_PATH)) + ", loop file=" + str(FileAccess.file_exists(LOOP_PATH)) + ". Check BGM/ in the Godot project folder.")
+        push_error("SERA BGM: both the raw and imported training tracks are unavailable.")
         return
 
     intro_stream.loop = false
@@ -66,3 +61,14 @@ func _on_intro_finished() -> void:
     if is_instance_valid(loop_player) and loop_player.stream != null:
         loop_player.play()
         print("SERA BGM: loop playing")
+
+## 生のOggがあればそれを、APKのように取り込み済みの音だけがある時はそちらを使う。
+func _load_stage_ogg(path: String) -> AudioStreamOggVorbis:
+    if FileAccess.file_exists(path):
+        var raw := AudioStreamOggVorbis.load_from_file(path)
+        if raw != null:
+            return raw
+    if not ResourceLoader.exists(path, "AudioStreamOggVorbis"):
+        return null
+    var imported := ResourceLoader.load(path, "AudioStreamOggVorbis") as AudioStreamOggVorbis
+    return imported.duplicate() as AudioStreamOggVorbis if imported != null else null
