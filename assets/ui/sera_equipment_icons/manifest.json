@@ -2163,105 +2163,105 @@
       "slot": "head",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
-      "source_sha256": "9fc54320ae74be72f7a89326b4926544eba52ee0397acf0181719522a6d8c37f",
+      "source_sha256": "b08f10f3dfcf017bfb3b5cf93801fccc5acb6da0fd2fbe66e2faac74dd409533",
       "capture": "KRG R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H19.png",
           "size": 82,
-          "png_sha256": "30b95924a692c709ad4c73b93d35c274480ad496e4c799998f397e45b827a431"
+          "png_sha256": "4159331e26cb607165fb53d2034fb188a69913c40b571a51f038711872103666"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H19.png",
           "size": 96,
-          "png_sha256": "20d0cb41b6de694e71509055e0f4b695115f4db0f0b40b7fffd652a7664b9152"
+          "png_sha256": "f25d3765d30149cc10e225630e746ddefbb3686e97b10e546f1106d37634f714"
         }
       },
-      "png_sha256": "8d67eafdc237479f19542d1b136d435334e9fbf56665b5f7dd14d862851b2b2e"
+      "png_sha256": "c56772ed3d5a942d05884af4edf9913bd5f009b69904cfe393e3a2c2e4822fd0"
     },
     "T17": {
       "name": "黒鋼機 胴部",
       "slot": "torso",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
-      "source_sha256": "9fc54320ae74be72f7a89326b4926544eba52ee0397acf0181719522a6d8c37f",
+      "source_sha256": "b08f10f3dfcf017bfb3b5cf93801fccc5acb6da0fd2fbe66e2faac74dd409533",
       "capture": "KRG R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T17.png",
           "size": 82,
-          "png_sha256": "32c8945e637dbe0b4bd04050e895aae0a7d5054d4cb64b50e19d914c9e67ac5f"
+          "png_sha256": "f809f812a5743d1e71d6dad0760fe024c788258d887c180c2ce11c8a2dd7b894"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T17.png",
           "size": 96,
-          "png_sha256": "0cef80222ddc546778ea4d40d166776cdf50a6e38dc8594da65bb3bdac27562f"
+          "png_sha256": "440375028dea38e9d5e173b33cd70e0ceea1bb48c4642ab3cf412132c46f4b8c"
         }
       },
-      "png_sha256": "55efb9796cc0cc35b8fb2c7e167638e4c88bd8421625b3059da826e1a4b82349"
+      "png_sha256": "77a62cd026db53f2fd7a9193505c9cf1997c3d2d07be30543a85b1d0a2baa9a8"
     },
     "A17": {
       "name": "黒鋼機 腕部",
       "slot": "arms",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
-      "source_sha256": "9fc54320ae74be72f7a89326b4926544eba52ee0397acf0181719522a6d8c37f",
+      "source_sha256": "b08f10f3dfcf017bfb3b5cf93801fccc5acb6da0fd2fbe66e2faac74dd409533",
       "capture": "KRG R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A17.png",
           "size": 82,
-          "png_sha256": "40103dfb2e4349326c5f2f44505c9d835a086940e7e003e31ccdbe25d11e5f00"
+          "png_sha256": "242519265af1c8b32af5e5add4c686ae3f20acac2a32db69cbe1d3d70113d0b8"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A17.png",
           "size": 96,
-          "png_sha256": "2959d37e63ff5721f052bb4ad5b536844f1e7af15c9ae4314ceeae0b87ee373b"
+          "png_sha256": "21a3f42d6adaedee3dff2440bce32da4dfbf4a859cd5d167f55aeff3dd8c10fa"
         }
       },
-      "png_sha256": "30c5574b23683cff775c68069ece86f0ad1357a0dd10558f325449b0119725f5"
+      "png_sha256": "90f32eea0b6aa6086034219fb0c01b9a3ecbef77ee20a6c1d8af54c8538f3942"
     },
     "L18": {
       "name": "黒鋼機 脚部",
       "slot": "legs",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
-      "source_sha256": "9fc54320ae74be72f7a89326b4926544eba52ee0397acf0181719522a6d8c37f",
+      "source_sha256": "b08f10f3dfcf017bfb3b5cf93801fccc5acb6da0fd2fbe66e2faac74dd409533",
       "capture": "KRG R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L18.png",
           "size": 82,
-          "png_sha256": "1508236f857c3c4e4e11385ce847607de30a089c99a80efaa34af64d4bad76f4"
+          "png_sha256": "6f03b1504fb9bf0882971efd6f62d2e846976a539482faf1df4015530054d987"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L18.png",
           "size": 96,
-          "png_sha256": "17dccdaf536354d2271073c1a2dad6a9075450149a75340b2843e095c8eeef56"
+          "png_sha256": "8e99dab4193f3d525b1648abd7d90054d9bb1278ebab855ea1c17f18c5e9e365"
         }
       },
-      "png_sha256": "b9c01e7a744eeb4486da49def36f4e8451b6ba3344a57b31d38d97aec1dc4361"
+      "png_sha256": "381ca23306ddc791e3fd7d9d8a928715d4fdb713066ec51acdccfd34f0f89f94"
     },
     "B14": {
       "name": "黒鋼機 ブースター",
       "slot": "booster",
       "rig_set": "KRG",
       "source_model": "models/modular/krg_r03.glb",
-      "source_sha256": "9fc54320ae74be72f7a89326b4926544eba52ee0397acf0181719522a6d8c37f",
+      "source_sha256": "b08f10f3dfcf017bfb3b5cf93801fccc5acb6da0fd2fbe66e2faac74dd409533",
       "capture": "KRG R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B14.png",
           "size": 82,
-          "png_sha256": "f9a901339711f1122a49477a43bfea432231893e179b982257470db47bc4a9ee"
+          "png_sha256": "883915b046396de025d275ae45894aadadd06ffc2a0d53a4728f73d0eb68ec4a"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B14.png",
           "size": 96,
-          "png_sha256": "2324c98c309604cb2c2e4225c22ff5400fc44eff73deb5889ec2244ef1d4f06d"
+          "png_sha256": "c50d9ec8ab782796aed8d59c35c0782ffdf47359570561ed8871b00bd0eb9233"
         }
       },
-      "png_sha256": "ea6bbfb72550756e56e3c1e1f918229cc889b193f52da15b7abb4f42daeb9639"
+      "png_sha256": "d4c0c754849568b117b6b97a21946904387e136b1260bcd5717745310cf7fe55"
     },
     "WR06": {
       "name": "断鋼",
