@@ -578,7 +578,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         # visible field by the same ratio on narrow and wide phones.
         var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
         camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
-    if state==null and not staged:Acting.play(cast,Beats.clip_time(seconds))
+    if state==null:Acting.play(cast,Beats.clip_time(seconds),staged)
     if state==null and not after:EscapeRun.pose(cast,seconds)
     # Every pose above is a total joint angle. Fold it over the same two knee
     # and elbow axes as the playable Sera, once, with nothing writing after it.

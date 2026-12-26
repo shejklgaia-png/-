@@ -92,7 +92,8 @@ static func tray(at:float)->Vector3:
 static func clamp_gap(at:float)->float:
     return TAKE.position_track_interpolate(1,at).x
 
-static func play(cast,at:float)->void:
+## machine_only: the two of them are played by a take, the collector is not.
+static func play(cast,at:float,machine_only:=false)->void:
     var frame:=at*30.
     var has_look:=false
     var look:=Quaternion.IDENTITY
@@ -104,6 +105,7 @@ static func play(cast,at:float)->void:
             var index:int=channel[0]
             var key:StringName=channel[1]
             var mode:int=channel[2]
+            if machine_only and mode!=4:continue
             if mode==2:
                 (cast.bones[key] as Node3D).global_position=TAKE.position_track_interpolate(index,at)
                 continue

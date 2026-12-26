@@ -214,6 +214,7 @@ func setup(silent: bool=false,side_view:=false) -> void:
             screen_cues.append([screen_time,cue[1],cue[2],cue[3]])
     screen_cues.append_array(RESCUE_SCREEN_CUES.filter(func(cue:Array)->bool:return cue[1]!="step" or not Takes.owns(float(cue[0]),float(cue[0])>=S.END)))
     screen_cues.append_array(R01_CONTACTS)
+    screen_cues.append_array(Takes.contacts())
     _weld_pass_cues(Beats.PANEL_WELD,Beats.PANEL_END,[2,3,1,3,2],-17.)
     _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-14.)
     screen_cues.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])

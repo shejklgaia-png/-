@@ -1,6 +1,7 @@
 ## The takes that are performed from their contacts. While one of them owns the
 ## frame, the older per-shot corrections keep out of the body.
 extends RefCounted
+const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const Find=preload("res://opening/cinema/yard_find.gd")
 const Hide=preload("res://opening/cinema/yard_hide.gd")
@@ -16,6 +17,8 @@ const Mend=preload("res://opening/cinema/mend_back.gd")
 const Pack=preload("res://opening/cinema/pack_up.gd")
 const Rest=preload("res://opening/cinema/roof_rest.gd")
 const Scan=preload("res://opening/cinema/roof_scan.gd")
+const Snatched=preload("res://opening/cinema/snatched.gd")
+const Refuge=preload("res://opening/cinema/refuge_take.gd")
 const Return=preload("res://opening/cinema/haul_run.gd")
 const Deck=preload("res://opening/cinema/haul_deck.gd")
 const Tall=preload("res://opening/cinema/haul_back.gd")
@@ -30,7 +33,7 @@ static func clear(cast)->void:
 
 static func owns(t:float,after:bool)->bool:
     if after:return Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
-    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t) or Rest.owns(t) or Scan.owns(t)
+    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t) or Rest.owns(t) or Scan.owns(t) or Snatched.owns(t) or Refuge.owns(t)
 
 static func play(cast,t:float,after:bool)->bool:
     if after:return false
@@ -75,6 +78,12 @@ static func play(cast,t:float,after:bool)->bool:
         return true
     if Scan.owns(t):
         Scan.pose(cast,t)
+        return true
+    if Snatched.owns(t):
+        Snatched.pose(cast,t)
+        return true
+    if Refuge.owns(t):
+        Refuge.pose(cast,t)
         return true
     return false
 
@@ -131,6 +140,9 @@ static func footfalls()->Array:
     rows.append_array(Scan.steps().sounds(0.,-18.,-15.).filter(func(cue:Array)->bool:return cue[0]>=Scan.CUT and cue[0]<bolt-.002))
     for touch:Array in Scan.EscapeRun.touchdowns():
         if touch[2]:rows.append([touch[0],"step",.91 if touch[1] else 1.03,-11.,"run"])
+        # From up behind the snag she is a long way off.
+        else:rows.append([touch[0],"step",.91 if touch[1] else 1.03,-17. if touch[0]>=Snatched.SNAG and touch[0]<Snatched.OVERHEAD else -11.])
+    rows.append_array(Refuge.steps().sounds(0.,-13.,-18.).filter(func(cue:Array)->bool:return cue[0]>=Refuge.CUT))
     rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
     rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
     rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.))
@@ -143,6 +155,10 @@ static func footfalls()->Array:
     rows.append_array(Load.braced().sounds(_zero(Load.CUT),-22.,-22.))
     rows.append_array(Home.steps().sounds(_zero(Home.CUT),-16.,-26.,"carry"))
     return rows.filter(func(cue:Array)->bool:return owns(cue[0],float(cue[0])>=89.))
+
+## Where a body, not a boot, meets the metal in plain sight.
+static func contacts()->Array:
+    return [[Beats.pace_source(Refuge.WALL),"brace",1.,-15.,1]]
 
 static func _zero(cut:float)->float:
     return Beats.pace_time(cut)

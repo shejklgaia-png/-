@@ -18,6 +18,7 @@ const HEEL_OFF:=.44          # share of the plant after which the heel peels
 const TOE_OFF:=-.52          # boot pitch as the toe leaves
 const FOLD:=.484             # shortest hip-ankle line inside the knee stop
 const EXTEND:=.800           # longest, a hair before the knee locks
+const CLEAR:=.034            # width of the way round the other leg
 
 static func plant(g:Dictionary)->float:
     return float(g.travel)/float(g.stride)
@@ -94,7 +95,8 @@ static func boot(track,s:float,right:bool)->Transform3D:
     var ground:=float(g.stride)*swing
     var k:=(u-load)/swing
     var p:=_swing(k,off,on,Vector3(gone.x+ground,gone.y,clampf(gone.z,-5.,-1.2)),Vector3(ground*.85,-1.0,-.7),g)
-    var x:=lerpf(from.x,to.x,smoothstep(.15,.85,k))
+    # It goes round the shin that carries her.
+    var x:=lerpf(from.x,to.x,smoothstep(.15,.85,k))+(CLEAR if right else -CLEAR)*sin(PI*k)
     var foot_yaw:=lerp_angle(track.yaw(td),track.yaw(td2),smoothstep(.2,.8,k))
     return Transform3D(Basis(Vector3.UP,foot_yaw)*Basis(Vector3.RIGHT,p.z),body_at+way*Vector3(x,p.y,p.x))
 

@@ -69,6 +69,42 @@ static func play(cast,sheet:Dictionary,s:float)->void:
     var drag:=(_aim(sheet,s)-_aim(sheet,s-.10))*.35
     ears(cast,ear.x-drag.x,ear.y-drag.x)
 
+## The same without the treads: something else decides where he stands. The head
+## is keyed in the hull's own frame, turned towards a world point by some part.
+##   see [s, lean of the head]   seek [s, 0..1]   look [s, world point]
+static func act(cast,sheet:Dictionary,s:float)->void:
+    cast.partner.set_meta(&"staged_take",true)
+    var body:Vector3=Keys.at(sheet.body,s) if sheet.has("body") else Vector3.ZERO
+    hull(cast,Keys.at(sheet.lean,s) if sheet.has("lean") else Vector3.ZERO,body.x,body.y)
+    var see:Vector3=Keys.at(sheet.see,s)
+    var w:float=Keys.at(sheet.seek,s) if sheet.has("seek") else 0.
+    head(cast,see.lerp(toward(cast,Keys.at(sheet.look,s)),w) if w>0. else see)
+    var ear:Vector3=Keys.at(sheet.ears,s) if sheet.has("ears") else Vector3.ZERO
+    var drag:float=(Keys.at(sheet.see,s)-Keys.at(sheet.see,s-.10)).x*.35
+    ears(cast,ear.x-drag,ear.y-drag)
+
+## One claw from where the wrist is and which way the pads point, right, up and
+## ahead on the hull, so that it goes where the hull goes.
+static func arm(cast,side:String,wrist_at:Vector3,pads:Vector3,gap:float)->float:
+    var out:=1. if side=="L" else -1.
+    pinch(cast,side,gap)
+    return reach(cast,side,mount(cast.partner)*Transform3D(claw(Vector3(pads.x,pads.y,-pads.z),Vector3(-.14*out,.98,0.)),Vector3(wrist_at.x,wrist_at.y,-wrist_at.z)))
+
+## Metres run by the tread on his own right alone, where it stands or hangs.
+## Every other bone stays as it is, the shed links on the ground among them.
+static func spin(cast,metres:float)->void:
+    var rig:=skeleton(cast)
+    var drive:AnimationPlayer=cast.partner_treads
+    var kept:=[]
+    for i in rig.get_bone_count():kept.append(rig.get_bone_pose(i))
+    var phase:=fposmod(float(cast.partner.get_meta("sera_crate_tread_phase",0.))+metres/LOOP,1.)
+    drive.seek(phase*drive.current_animation_length,true,true)
+    var ids:=_own_right(rig)
+    var run:=[]
+    for id:int in ids:run.append(rig.get_bone_pose(id))
+    for i:int in kept.size():rig.set_bone_pose(i,kept[i])
+    for k:int in ids.size():rig.set_bone_pose(ids[k],run[k])
+
 ## Hand every bone a take may have moved back to its rest.
 static func release(cast)->void:
     if not cast.partner.has_meta(&"staged_take"):return
