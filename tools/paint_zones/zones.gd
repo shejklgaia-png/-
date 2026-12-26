@@ -116,15 +116,17 @@ func _look(used: Material) -> Dictionary:
     return out
 
 
-## bake.py の区分図(PNG)を、取り込み作業のいらない圧縮リソースにする。
+## bake.py の区分図(PNG)を、取り込み作業のいらないリソースにする。中身は無劣化のWebP。
 func _pack(dir: String) -> void:
     DirAccess.make_dir_recursive_absolute(OUT)
     for name in DirAccess.get_files_at(dir.path_join("maps")):
         if name.get_extension() != "png":
             continue
         var image := Image.load_from_file(dir.path_join("maps").path_join(name))
-        image.convert(Image.FORMAT_R8)
+        image.convert(Image.FORMAT_L8)
+        var packed := Resource.new()
+        packed.set_meta("webp", image.save_webp_to_buffer(false))
         var path := OUT + name.get_basename() + ".res"
-        var error := ResourceSaver.save(ImageTexture.create_from_image(image), path, ResourceSaver.FLAG_COMPRESS)
+        var error := ResourceSaver.save(packed, path)
         print(path, " ", image.get_size(), " ", error_string(error))
     quit()

@@ -12,6 +12,7 @@ const FOLDER := "res://assets/paint_zones/"
 const NONE := 0
 
 static var _patterns: Dictionary = {}
+static var _maps: Dictionary = {}
 
 
 static func index_of(zone: String) -> int:
@@ -100,9 +101,17 @@ static func material_name(mesh: MeshInstance3D) -> String:
     return str(mesh.get_meta("sera_paint_material_id", ""))
 
 
-## 使っている材質がある間だけメモリに残る（ここで持ち続けない）。
+## 区分図。使っている材質がある間だけメモリに残る（ここで持ち続けない）。
 static func map_texture(name: String) -> Texture2D:
-    return load(FOLDER + name + ".res") as Texture2D
+    var held: WeakRef = _maps.get(name)
+    var texture: Texture2D = held.get_ref() if held != null else null
+    if texture == null:
+        var image := Image.new()
+        image.load_webp_from_buffer(load(FOLDER + name + ".res").get_meta("webp"))
+        image.convert(Image.FORMAT_R8)
+        texture = ImageTexture.create_from_image(image)
+        _maps[name] = weakref(texture)
+    return texture
 
 
 ## その部位にある区分と元の色 {区分番号: 色}。
