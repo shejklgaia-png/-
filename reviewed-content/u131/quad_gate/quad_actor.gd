@@ -1,0 +1,304 @@
+extends Node3D
+## 四脚の機体クアッド。関節ごとの剛体メッシュで、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 動作から読むのは、車体・砲塔・砲・4つの車輪の位置。脚はいつも車輪へ届くように解き直すので、
+## 動作のつなぎ目でも、加速で車体が傾いても、車輪は床から離れない。
+const Travel = preload("res://boss_motion/travel.gd")
+const MODEL := "res://quad_gate/QUAD.glb"
+const CLIPS := ["WeightShift_360", "Back", "MainCannon_Fire", "Vulcan_Fire", "Vulcan_Sweep_L", "Vulcan_Sweep_R", "DoubleSpin_L", "DoubleSpin_R",
+    "Hit", "Down_FL", "Down_FR", "Down_RL", "Down_RR", "Defeat", "Intro"]
+const IDLE := "WeightShift_360"
+const LEGS := ["F_L", "F_R", "R_L", "R_R"]
+const GUNS := ["Main_Recoil", "Rotary_L", "Rotary_R"]
+## 砲口(砲の関節から見た位置)。バルカンは、いちばん上の砲身から撃つ
+const MUZZLE := [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.578), Vector3(0.0, 0.108, 0.578)]
+## 砲塔に対して砲を振れる幅(左右、上、下。ラジアン)
+const REACH := [Vector3(0.16, 0.16, 0.42), Vector3(0.45, 0.20, 0.62), Vector3(0.45, 0.20, 0.62)]
+const WHEEL := 0.577
+## 車体が傾く時の中心
+const MIDDLE := Vector3(0.0, 1.5, 0.0)
+
+## 動作の1コマ。向きと位置は、すべて機体の足元を原点にした値
+class Stance:
+    var hull := Transform3D.IDENTITY
+    var turret := 0.0
+    var guns: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+    var slide := 0.0
+    var spin := Vector2.ZERO
+    var hubs := PackedVector3Array()
+
+var model: Node3D
+var joints := {}
+var meshes: Array[MeshInstance3D] = []
+## 砲塔が相手を追って回った角度。車体の正面が0
+var aim := 0.0
+## 砲ごとの狙う所、狙いの強さ(0〜1)、動作の中で構えている時の砲の下げ角
+var goal: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var hold := PackedFloat32Array([0.0, 0.0, 0.0])
+var level := PackedFloat32Array([0.0, 0.0, 0.0])
+## 0より大きい時、バルカンは砲塔の向いた先のこの距離、胸の高さを狙う
+var fan := 0.0
+## 車輪が床をつかんで転がる割合
+var grip := 1.0
+
+var _names := {}
+var _paths := {}
+var _player: AnimationPlayer
+var _hull: Node3D
+var _turret: Node3D
+var _guns: Array[Node3D] = []
+var _seat: Array[Vector3] = []
+var _hip: Array[Node3D] = []
+var _knee: Array[Node3D] = []
+var _ball: Array[Node3D] = []
+var _bend: Array[Vector3] = []
+var _hip_rest: Array[Basis] = []
+var _knee_rest: Array[Basis] = []
+var _barrel: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY, Basis.IDENTITY]
+var _shown := Stance.new()
+var _current := ""
+var _blending := false
+var _blended := 0.0
+var _spun := Vector2.ZERO
+var _sway := Vector3.ZERO
+var _sway_speed := Vector3.ZERO
+var _rolled: Array[Quaternion] = []
+var _hub_was := PackedVector3Array()
+var _hub_step := PackedVector3Array()
+
+
+func load_model(anchor_height: float) -> bool:
+    if not FileAccess.file_exists(MODEL):
+        return false
+    var parser := GLTFDocument.new()
+    var state := GLTFState.new()
+    if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) != OK:
+        return false
+    # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+    model = parser.generate_scene(state, Travel.FPS) as Node3D
+    if model == null:
+        return false
+    _paths = Travel.read(state)
+    name = "QuadActor"
+    add_child(model)
+    model.position.y = -anchor_height
+    for node in model.find_children("*", "", true, false):
+        if node is AnimationPlayer:
+            _player = node
+        elif node is MeshInstance3D:
+            meshes.append(node)
+        elif node is Node3D:
+            joints[String(node.name)] = node
+            # 輪郭線は、物理で動く節ごとに位置を読む。関節にも指定しないと、速い振りで線だけがずれる
+            node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+    if _player == null or meshes.is_empty():
+        return false
+    for clip in _player.get_animation_list():
+        _names[String(clip)] = clip
+    for clip: String in CLIPS:
+        if not _names.has(clip):
+            push_error("QUAD: model lacks the clip " + clip)
+            return false
+    _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    _hull = joints["Chassis"]
+    _turret = joints["Turret"]
+    for id: String in GUNS:
+        _guns.append(joints[id])
+        _seat.append((joints[id] as Node3D).position)
+    for id: String in LEGS:
+        var hip: Node3D = joints["Hip_" + id]
+        var knee: Node3D = joints["Knee_" + id]
+        var ball: Node3D = joints["Sphere_" + id]
+        _hip.append(hip)
+        _knee.append(knee)
+        _ball.append(ball)
+        var way := (knee.position + ball.position).normalized()
+        var bend := (knee.position - way * knee.position.dot(way)).normalized()
+        var side := way.cross(bend).normalized()
+        _bend.append(bend)
+        _hip_rest.append(_frame(knee.position, side).inverse())
+        _knee_rest.append(_frame(ball.position, side).inverse())
+        _rolled.append(Quaternion.IDENTITY)
+    _hub_step.resize(4)
+    return true
+
+
+func clip_length(clip: String) -> float:
+    return _player.get_animation(_names[clip]).length
+
+
+## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
+
+
+# --- reading the clip ---------------------------------------------------
+
+static func _frame(way: Vector3, side: Vector3) -> Basis:
+    var x := way.normalized()
+    return Basis(x, side.cross(x), side)
+
+
+static func _yaw(way: Vector3) -> float:
+    return atan2(way.x, way.z)
+
+
+static func _look(way: Vector3) -> Vector2:
+    return Vector2(_yaw(way), atan2(-way.y, Vector2(way.x, way.z).length()))
+
+
+static func _toward(look: Vector2) -> Vector3:
+    return Vector3(sin(look.x) * cos(look.y), -sin(look.y), cos(look.x) * cos(look.y))
+
+
+func _read() -> Stance:
+    var s := Stance.new()
+    s.hull = _hull.transform
+    var q := _turret.quaternion
+    s.turret = _yaw(s.hull.basis.z) + 2.0 * atan2(q.y, q.w)
+    var top := s.hull.basis * _turret.basis
+    for i in 3:
+        s.guns[i] = _look(top * _guns[i].basis.z)
+    s.slide = (_guns[0].position - _seat[0]).dot(_guns[0].basis.z)
+    var l := _guns[1].quaternion
+    var r := _guns[2].quaternion
+    s.spin = Vector2(2.0 * atan2(l.z, l.w), 2.0 * atan2(r.z, r.w))
+    for i in 4:
+        s.hubs.append(s.hull * (_hip[i].transform * (_knee[i].transform * _ball[i].position)))
+    return s
+
+
+## 動作の、その時刻の姿勢を読む。つなぎの間は、見えていた姿勢から寄せていく。
+func apply_pose(clip: String, time: float, link: float) -> void:
+    if _current != clip:
+        _player.play(_names[clip], 0.0)
+        _current = clip
+    _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
+    var next := _read()
+    if clip == IDLE:
+        # 待機の動作に入っている見回しは、相手をとらえている戦闘中には使わない
+        for i in 3:
+            next.guns[i].x -= next.turret
+        next.turret = 0.0
+    if _blending and link < 1.0:
+        var eased := smoothstep(0.0, 1.0, link)
+        var share := clampf((eased - _blended) / maxf(0.0001, 1.0 - _blended), 0.0, 1.0)
+        _blended = maxf(_blended, eased)
+        next.hull = _shown.hull.interpolate_with(next.hull, share)
+        next.turret = lerp_angle(_shown.turret, next.turret, share)
+        next.slide = lerpf(_shown.slide, next.slide, share)
+        for i in 3:
+            next.guns[i] = Vector2(lerp_angle(_shown.guns[i].x, next.guns[i].x, share), lerpf(_shown.guns[i].y, next.guns[i].y, share))
+        for i in 4:
+            next.hubs[i] = _shown.hubs[i].lerp(next.hubs[i], share)
+    else:
+        _blending = false
+    _shown = next
+
+
+## 見えている姿勢から、次の動作へつなぎ始める。
+func capture_link() -> void:
+    _blending = not _shown.hubs.is_empty()
+    _blended = 0.0
+    _spun += _shown.spin
+    if _blending:
+        _shown.spin = Vector2.ZERO
+
+
+## 車体だけが回っている途中で動作を切り上げる時、機体の向きを、見えている車体の向きへ付け替える。返す値は回した角度。
+## 砲塔と砲は aim の側で同じだけ戻すので、ここでは触らない。
+func rebase() -> float:
+    var turned := _yaw(_shown.hull.basis.z)
+    if _shown.hubs.is_empty() or absf(turned) < 0.5:
+        return 0.0
+    var back := Transform3D(Basis(Vector3.UP, -turned), Vector3.ZERO)
+    _shown.hull = back * _shown.hull
+    for i in 4:
+        _shown.hubs[i] = back * _shown.hubs[i]
+    _sway = back * _sway
+    _sway_speed = back * _sway_speed
+    return turned
+
+
+# --- showing it ---------------------------------------------------------
+
+## 加速と減速の遅れ。車体は脚のばねに乗っていて、遅れて傾き、一度だけ戻り過ぎて収まる。push は加速度(機体から見た向き)。
+func lean(push: Vector3, dt: float) -> void:
+    var want := (-push * 0.02).limit_length(0.14)
+    _sway_speed += ((want - _sway) * 34.0 - _sway_speed * 6.0) * dt
+    _sway += _sway_speed * dt
+
+
+func place(dt: float) -> void:
+    var s := _shown
+    var middle := s.hull * MIDDLE
+    var axis := Vector3(_sway.z, 0.0, -_sway.x)
+    var tilt := Basis(axis.normalized(), axis.length() * 0.62) if axis.length() > 0.0001 else Basis.IDENTITY
+    var hull := Transform3D(tilt, middle + _sway - tilt * middle) * s.hull
+    _hull.transform = hull
+    var ahead := s.turret + aim
+    _turret.basis = Basis(Vector3.UP, ahead - _yaw(hull.basis.z))
+    var top := hull * _turret.transform
+    for i in 3:
+        var look := s.guns[i] + Vector2(aim, 0.0)
+        if hold[i] > 0.0:
+            var spot := model.to_local(goal[i])
+            if fan > 0.0:
+                spot = Vector3(sin(ahead) * fan, 0.95, cos(ahead) * fan)
+            var want := _look(spot - top * _seat[i])
+            look = Vector2(lerp_angle(look.x, want.x, hold[i]), lerpf(look.y, want.y + s.guns[i].y - level[i], hold[i]))
+        var turn := _look(top.basis.inverse() * _toward(look))
+        var most: Vector3 = REACH[i]
+        _barrel[i] = Basis(Quaternion(Vector3.BACK, _toward(Vector2(clampf(turn.x, -most.x, most.x), clampf(turn.y, -most.y, most.z)))))
+        _guns[i].basis = _barrel[i] if i == 0 else _barrel[i] * Basis(Vector3.BACK, s.spin[i - 1] + _spun[i - 1])
+        _guns[i].position = _seat[i] + (_barrel[i].z * s.slide if i == 0 else Vector3.ZERO)
+    for i in 4:
+        _stand(i, s.hubs[i], hull, dt)
+
+
+## 車輪 hub へ脚を届かせ、車輪は床の上を進んだ分だけ転がす。
+func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
+    var hip := hull * _hip[i].position
+    var thigh := _knee[i].position.length()
+    var shin := _ball[i].position.length()
+    var far := clampf(hip.distance_to(hub), absf(thigh - shin) + 0.01, thigh + shin - 0.0005)
+    var way := (hub - hip).normalized()
+    var side := way.cross(hull.basis * _bend[i]).normalized()
+    var along := (thigh * thigh - shin * shin + far * far) / (2.0 * far)
+    var knee := hip + way * along + side.cross(way) * sqrt(maxf(0.0, thigh * thigh - along * along))
+    var upper := _frame(knee - hip, side) * _hip_rest[i]
+    var lower := _frame(hip + way * far - knee, side) * _knee_rest[i]
+    _hip[i].basis = hull.basis.inverse() * upper
+    _knee[i].basis = upper.inverse() * lower
+    var base := model.global_transform
+    var spot := base * hub
+    if _hub_was.size() < 4:
+        _hub_was.append(spot)
+    var step := spot - _hub_was[i]
+    step.y = 0.0
+    _hub_was[i] = spot
+    _hub_step[i] = step if dt > 0.0 and step.length() < 2.0 else Vector3.ZERO
+    if dt > 0.0 and step.length() > 0.00001 and step.length() < 2.0:
+        _rolled[i] = (Quaternion(Vector3.UP.cross(step.normalized()), step.length() * grip / WHEEL) * _rolled[i]).normalized()
+    _ball[i].basis = (base.basis * lower).inverse() * Basis(_rolled[i])
+
+
+# --- asking -------------------------------------------------------------
+
+func point(joint: String, local: Vector3 = Vector3.ZERO) -> Vector3:
+    return (joints[joint] as Node3D).global_transform * local
+
+
+## 車輪がこの1コマで床の上を動いた量。
+func hub_step(i: int) -> Vector3:
+    return _hub_step[i]
+
+
+## 砲口の位置と、弾の出る向き。0 主砲、1 左、2 右
+func muzzle(i: int) -> Transform3D:
+    var top := _turret.global_transform
+    return top * Transform3D(_barrel[i], _guns[i].position + _barrel[i] * MUZZLE[i])
+
+
+## 砲の付け根。ここから見た向きに砲身が伸びる
+func gun_seat(i: int) -> Vector3:
+    return _turret.global_transform * _seat[i]
