@@ -6,7 +6,9 @@
 import argparse, hashlib, os, re, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE, NAME = "org.shejklgaia.sera.game", "セラゲーム"   # 変えると別のアプリになる
+PACKAGE = "org.shejklgaia.sera.game"   # 変えると別のアプリになる
+NAME = "SERA"
+ICONS = {"main_192x192": "main", "adaptive_foreground_432x432": "foreground", "adaptive_background_432x432": "background", "adaptive_monochrome_432x432": "monochrome"}   # icon/make_icon.py で作る
 
 
 def plan(out, ref):
@@ -38,7 +40,10 @@ def main():
         preset = src / "export_presets.cfg"; text = preset.read_text(encoding="utf-8")
         for key, value in (("version/code", str(base)), ("version/name", f'"{base}"'), ("package/unique_name", f'"{PACKAGE}"'), ("package/name", f'"{NAME}"'), ("package/signed", "false")):
             text, n = re.subn(rf"(?m)^{re.escape(key)}=.*$", f"{key}={value}", text); assert n == 1, key
-        preset.write_text(text, encoding="utf-8")
+        for key, name in ICONS.items():
+            file = f"tools/android_pack/icon/{name}.png"; assert (src / file).is_file() and f"launcher_icons/{key}=" not in text, file
+            text = text.replace("[preset.0.options]\n\n", f'[preset.0.options]\n\nlauncher_icons/{key}="res://{file}"\n', 1)
+        assert text.count("launcher_icons/") == len(ICONS); preset.write_text(text, encoding="utf-8")
         (config / "godot").mkdir(parents=True)
         (config / "godot/editor_settings-4.7.tres").write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
             f'export/android/android_sdk_path = "{a.sdk.resolve()}"\nexport/android/java_sdk_path = "{a.java.resolve()}"\n', encoding="utf-8")
