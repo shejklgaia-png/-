@@ -2,6 +2,7 @@
 extends RefCounted
 const ReunionRun=preload("res://opening/cinema/reunion_run.gd")
 const S=preload("res://opening/cinema/score.gd")
+const Slab=preload("res://opening/cinema/yard_box.gd")
 # Shots 04D, 04Pack and 04E share one monotone film clock. No release events:
 # a direct seek, rewind and replay evaluate identical prop ownership.
 const LOOK_UP:Animation=preload("res://opening/cinema/clips/R2_LookUp.tres")
@@ -36,8 +37,6 @@ static func walk_source(seconds:float)->float:
 
 const FIRST:=5.59
 const SECOND:=6.07
-const FLOOR_HIT:=6.58
-const SEAL:=Vector3(.390,.413,2.33)
 # One small scar and two differently-mounted scabs. Alignment cues are
 # shared between the cast, the practicals, the camera and the sound sheet.
 const SHIN_LOCK:=28.69
@@ -318,65 +317,10 @@ static func shake(t:float)->Vector3:
     if t<14.69:return ARRIVAL.position_track_interpolate(0,pace_time(t))
     return FIELD_DIRECTION.position_track_interpolate(0,pace_time(t))
 
-# Contact hull of the actual laminate corners and the bent wire tip
-# (Art._spindle and Art._setpieces), for the limited angles in this shot.
-const SEAL_CONTACT_POINTS:= [
-    Vector3(-.1585,-.0195,-.1465), Vector3(-.1585,-.0195,.1465),
-    Vector3(.0905,-.0195,-.1465), Vector3(.1455,-.0195,-.0865),
-    Vector3(.1455,-.0195,.1465), Vector3(.1665,.0161,-.1058)
-]
-static func support_y(basis:Basis)->float:
-    var low:=INF
-    for p:Vector3 in SEAL_CONTACT_POINTS:
-        low=minf(low,(basis*p).y)
-    return low
-
-# This single prop is sampled in projected seconds: the slow edit around the
-# first vibration cannot elongate the fall or its rebound. There is no
-# mutable physics state to warm up when seeking to the encounter later on.
+# The plate on the box is sampled in screen seconds, whatever the edit does with
+# the authored ones, and remembers nothing when the film is wound.
 static func seal_pose(t:float)->Transform3D:
-    if t>=6.8:
-        return Transform3D(Basis(Vector3.UP,1.053),Vector3(1.21,S.FLOOR+.0195,2.211))
-    var now:=pace_time(t)-pace_time(5.)
-    var release:=2.521
-    var impact:=pace_time(FLOOR_HIT)-pace_time(5.)
-    var angle:=Vector3(0.,.18,0.)
-    var x:=0.
-    var z:=0.
-    var height:=.3835
-    if now<release:
-        # The loose plate rocks on the same impacts as the crane vibration.
-        # Its support point and the existing fall remain tied to this tabletop.
-        var rocking:=ARRIVAL.position_track_interpolate(1,pace_time(t))
-        var creep:=S.edge(now,.395,2.219)
-        x+=.024*creep
-        z+=.011*creep
-        var slip:=S.edge(now,1.815,2.194)
-        var shove:=pow(clampf(inverse_lerp(2.25,release,now),0.,1.),2.)
-        x+=.144*slip+.160*shove
-        z-=.016*slip+.024*shove
-        angle+=rocking+Vector3(.082*slip,.175*slip,-.248*S.edge(now,2.29,release))
-    else:
-        # Clear the lip before releasing the remaining contact. At this
-        # scale the floor is about 0.42 m below the table: ~0.29 s of fall.
-        var air:=clampf((now-release)/(impact-release),0.,1.)
-        var slide_time:=maxf(0.,now-impact)
-        var braking:=clampf(slide_time/.285,0.,1.)
-        var floor_drag:=braking*(2.-braking)
-        x=.328+.338*air+.154*floor_drag
-        z=-.040-.052*air-.027*floor_drag
-        height=lerpf(.3835,S.FLOOR,air*air)
-        angle=Vector3(lerpf(.082,-.37,air),lerpf(.355,.94,air),lerpf(-.248,-.70,air))
-        if slide_time>0.:
-            # The corner hits first. Most of the energy goes away on
-            # impact; the opposite corner slaps down instead of a second hop.
-            var flop:=S.edge(slide_time,0.,.132)
-            var rebound:=clampf(slide_time/.112,0.,1.)
-            height+=.012*4.*rebound*(1.-rebound)
-            var clink:=sin(TAU*slide_time/.116)*S.hold(slide_time,.08,.113,.163,.221)
-            angle=Vector3(-.37*(1.-flop)-.027*clink,.94+.113*floor_drag,-.70*(1.-flop)+.044*clink)
-    var basis:=Basis.from_euler(angle)
-    return Transform3D(basis,Vector3(SEAL.x+x,height-support_y(basis),SEAL.z+z))
+    return Slab.plate(pace_time(t))
 
 static func hand_goal(t:float)->Vector3:
     var reach:=S.edge(t,4.98,5.50)

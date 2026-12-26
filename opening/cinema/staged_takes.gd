@@ -2,6 +2,9 @@
 ## frame, the older per-shot corrections keep out of the body.
 extends RefCounted
 const Beats=preload("res://opening/cinema/story_beats.gd")
+const Find=preload("res://opening/cinema/yard_find.gd")
+const Hide=preload("res://opening/cinema/yard_hide.gd")
+const Meet=preload("res://opening/cinema/yard_meet.gd")
 const Door=preload("res://opening/cinema/door_take.gd")
 const Drop=preload("res://opening/cinema/mend_drop.gd")
 const Box=preload("res://opening/cinema/mend_box.gd")
@@ -25,10 +28,19 @@ static func clear(cast)->void:
 
 static func owns(t:float,after:bool)->bool:
     if after:return Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
-    return Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t)
+    return Find.owns(t) or Hide.owns(t) or Meet.owns(t) or Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t)
 
 static func play(cast,t:float,after:bool)->bool:
     if after:return false
+    if Find.owns(t):
+        Find.pose(cast,t)
+        return true
+    if Hide.owns(t):
+        Hide.pose(cast,t)
+        return true
+    if Meet.owns(t):
+        Meet.pose(cast,t)
+        return true
     if Door.owns(t):
         Door.pose(cast,t)
         return true
@@ -99,7 +111,11 @@ static func lids(t:float)->Dictionary:
 
 ## Boots on the ground in these takes, for the sound script.
 static func footfalls()->Array:
-    var rows:=Door.steps().sounds(_zero(Door.IN),-15.,-13.)
+    var rows:=Find.steps().sounds(0.,-24.,-17.)
+    rows.append_array(Hide.dash().sounds(0.,-14.,-13.))
+    rows.append_array(Hide.walk().sounds(0.,-17.,-15.))
+    rows.append_array(Meet.steps().sounds(0.,-15.,-15.))
+    rows.append_array(Door.steps().sounds(_zero(Door.IN),-15.,-13.))
     rows.append_array(Mend.steps().sounds(_zero(Mend.CUT),-20.,-19.))
     rows.append_array(Pack.steps().sounds(_zero(Pack.CUT),-16.,-21.))
     rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))

@@ -146,25 +146,10 @@ static func arm_to(cast,point:Vector3,way:Vector3,raise:float,off:Vector3,free:f
 static func on_him(cast,at:Vector3)->Vector3:
     return cast.partner.global_transform.orthonormalized()*Vector3(at.x,at.y,-at.z)
 
-# What of her open hand can touch a face it lies on, in the frame of the hand.
-const PALM:=[Vector3(-.02,-.04,.07),Vector3(-.02,-.04,-.07),Vector3(.115,-.055,-.125),Vector3(.11,-.04,.07),
-    Vector3(.25,-.012,.07),Vector3(.29,-.02,.03),Vector3(.28,-.021,-.03),Vector3(.26,-.012,-.07)]
-
-## Her open palm laid on a face of him. up: out of that face; way: how the
-## fingers lie. off: metres the hand still is from it. A wrist bends back only
-## so far: what it cannot give, the heel of the hand gives, off the face.
+## Her open palm laid on a face of him. up and way are given in his frame too.
 static func palm_on(cast,at:Vector3,up:Vector3,way:Vector3,off:float)->void:
     var own:Basis=cast.partner.global_basis.orthonormalized()
-    var y:=(own*Vector3(up.x,up.y,-up.z)).normalized()
-    var x:=(own*Vector3(way.x,way.y,-way.z)).slide(y).normalized()
-    var spot:=on_him(cast,at)
-    var grip:=Transform3D(Basis(x,y,x.cross(y)),spot+y*(.060+off*.6)-x*(.150+off*.8))
-    for n in 3:
-        Stage.hold(cast,grip)
-        var hand:=Stage.bone(cast,&"Hand_R").global_transform.orthonormalized()
-        var low:=INF
-        for p:Vector3 in PALM:low=minf(low,(hand*p-spot).dot(y))
-        grip.origin+=y*(off*.6-low)
+    Stage.palm(cast,on_him(cast,at),own*Vector3(up.x,up.y,-up.z),own*Vector3(way.x,way.y,-way.z),off)
 
 ## The arm is no longer than it is: what it cannot give, the hips give, along
 ## the ground.

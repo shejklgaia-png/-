@@ -1,5 +1,6 @@
 ## Physical staging. Everything is expressed in absolute seconds: no seek history.
 extends RefCounted
+const Hide=preload("res://opening/cinema/yard_hide.gd")
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const Box=preload("res://opening/cinema/mend_box.gd")
@@ -37,8 +38,6 @@ static func spent_sample(path:NodePath,t:float)->Transform3D:
 
 # Each touchdown is a native key. Load bearing feet remain stationary
 # between keys; heel travel takes place only in the final swing window.
-const SHELTER_GUIDE:Animation=preload("res://opening/cinema/clips/D02_Shelter.tres")
-
 static func departure_foot(t:float,left:bool)->Transform3D:
     var path:=NodePath("LeftPin" if left else "RightPin")
     var now:=Beats.spent_time(t)
@@ -837,7 +836,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     var u := S.edge(t,key[0],end_t)
     if key[1] == 8: u = (t-float(key[0]))/(end_t-float(key[0]))
     # The small ring is already moving before the mechanical hand retracts.
-    if key[2] == "03B":u=0.
+    if key[2] == "03B":u=S.edge(t,18.84,19.10)    # the lens goes with his glance
     if key[2] == "03C":u=S.edge(t,19.71,20.76)
     if key[2] == "06B":
         # Rise over the lintel and end the move on the optic. Never dolly
@@ -897,22 +896,22 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         # enough to cut below the collar while holding both parts of the reach.
         var follow:=S.edge(t,6.22,6.69)
         eye=Vector3(1.43,.825,1.64).lerp(Vector3(1.76,.71,1.49),follow)
-        aim=Vector3(.45,.447,2.43).lerp(Vector3(1.28,.145,2.20),follow)
-        fov=lerpf(46.,52.,follow)
+        aim=Vector3(.45,.325,2.43).lerp(Vector3(1.28,.145,2.20),follow)
+        fov=lerpf(42.,52.,follow)
     if key[2] == "02A" and t<8.69:
         # Shoulder-level profile stays until the eyes settle; then cut to escape.
         eye=Vector3(-1.39,1.54,2.10)
         aim=Vector3(-.01,1.57,2.92)
         fov=39.
     elif key[2]=="02A":
-        var transfer:=S.hold(t,8.60,8.74,9.01,9.31)
-        aim.x+=.17*transfer
-        fov+=2.8*transfer
+        aim=Hide.chase(Beats.pace_time(t))
+        fov+=2.8*S.hold(t,8.60,8.74,9.01,9.31)
+    if key[2]=="02B":aim.x+=.15
     if key[2]=="02C":
         var walk_on:=S.edge(t,15.032,16.488)
-        var path:=SHELTER_GUIDE.position_track_interpolate(0,t-9.72)
-        var station:=Vector3(-1.775,0.,2.827)
-        var center:=station.lerp(path,S.edge(t,15.038,15.48))
+        var path:=Hide.trail(Beats.pace_time(t))
+        var station:=Vector3(-1.775,0.,2.420)
+        var center:=station.lerp(path,smoothstep(21.35,23.10,Beats.pace_time(t)))
         eye=center+Vector3(1.23,.984,2.938).lerp(Vector3(1.975,1.308,2.294),walk_on)
         aim=center+Vector3(-.034+.071*walk_on,.924+.123*walk_on,-.068+.225*walk_on)
         fov=47.

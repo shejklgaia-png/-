@@ -145,7 +145,7 @@ static func legs(cast,track,s:float,w:float,knee:=0.)->void:
             goal.basis=Basis(foot.global_basis.orthonormalized().get_rotation_quaternion().slerp(goal.basis.get_rotation_quaternion(),w))
         fit(cast,chain,goal)
 
-static func fit(cast,chain:Array,goal:Transform3D)->void:
+static func fit(cast,chain:Array,goal:Transform3D,set_down:=false)->void:
     var thigh:Node3D=chain[0]
     var foot:Node3D=chain[5]
     var line:=goal.origin-thigh.global_position
@@ -160,7 +160,7 @@ static func fit(cast,chain:Array,goal:Transform3D)->void:
     if room<span_toe:most-=acos(clampf(room/span_toe,-1.,1.))
     else:most+=(room-span_toe)*8.
     var nose:=asin(clampf(frame.z.y,-1.,1.))
-    if nose>maxf(most,0.):goal.basis=frame*Basis(Vector3.RIGHT,nose-maxf(most,0.))
+    if nose>maxf(most,0.) and not set_down:goal.basis=frame*Basis(Vector3.RIGHT,nose-maxf(most,0.))
     cast.rig._fit_hinge_ankle_goal(chain,goal,Quaternion.IDENTITY,Quaternion(Vector3.RIGHT,-1.))
     Stops.leg(thigh,chain[1])
     foot.global_basis=goal.basis

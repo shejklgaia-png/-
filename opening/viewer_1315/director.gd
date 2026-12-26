@@ -560,8 +560,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     weather.sample(seconds,after)
     _title_camera_and_rain(seconds,cut,after)
     if cut=="01C":
-        var visor:Node3D=cast.bones.Head
-        var center:=visor.global_position+Vector3(0.,-.014,-.046)
+        var center:Vector3=Takes.Find.lens(Beats.pace_time(seconds))
         camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
@@ -570,7 +569,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     if not staged:HeadCues.apply(cut,seconds,cast)
     if state==null and not staged:
         OpeningActs.play(cast,Beats.home_take_time(seconds),true)
-    if seconds<=17.4:
+    if seconds<=17.4 and not staged:
         Beats.arrival_pose(cast,Beats.pace_time(seconds))
     if state==null and not staged and seconds>=47.0 and seconds<=94.267:
         ChoiceTake.play(cast,seconds)

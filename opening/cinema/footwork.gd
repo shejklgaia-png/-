@@ -22,6 +22,7 @@ var mids:Array=[]            # [s, +1 right / -1 left]: the body passes over tha
 var lane:=.150
 var bob:=1.
 var sway:=1.
+var apart:=0.                # metres a swinging leg keeps from the one she stands on
 
 ## plants: [side, down, up, {at: Vector3 mark, yaw, peel, strike, lift, arc,
 ## pivot}]. Without a mark the boot is put where the hip passes over it. pivot:
@@ -126,6 +127,13 @@ func boot(s:float,side:String)->Transform3D:
     if jog<.999:ran=Transform3D(Basis(walked.basis.get_rotation_quaternion().slerp(ran.basis.get_rotation_quaternion(),jog)),walked.origin.lerp(ran.origin,jog))
     return _clear(ran,smoothstep(0.,.15,k)*(1.-smoothstep(.84,1.,k)))
 
+## Where the other boot stands, or stood last.
+func _planted(side:String,s:float)->Vector3:
+    var rows:Array=feet[side]
+    var n:=0
+    while n<rows.size()-1 and s>=float(rows[n+1].down):n+=1
+    return _stand(rows[n],minf(s,float(rows[n].up))).origin
+
 ## A boot in the air keeps its toe, and its heel, off the ground. air: 0..1
 static func _clear(at:Transform3D,air:float)->Transform3D:
     var low:=INF
@@ -174,6 +182,10 @@ func _walk(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Tran
     var facing:=Stage.facing(yaw_at(s))
     var across:float=(facing.inverse()*(p-body)).x
     p+=facing.x*(lerpf(across,HIP*out,.8*sin(PI*k))-across+float(b.arc)*out*sin(PI*k))
+    if apart>0.:
+        var past:=facing.inverse()*(p-_planted("L" if out>0. else "R",s))
+        var short:=apart*(1.-smoothstep(.18,.55,absf(past.z)))*smoothstep(0.,.14,k)*(1.-smoothstep(.86,1.,k))-past.x*out
+        p+=facing.x*out*(short+sqrt(short*short+.0004))*.5*sin(PI*k)
     var pitch:float=Keys.at([[0.,-float(a.peel)],[.13,-float(a.peel)*1.06],[.46,-7.],[.66,2.],[.88,float(b.strike)],[1.,float(b.strike)]],k)
     var clear:float=Keys.at([[0.,0.,"go"],[.28,float(b.lift)],[.70,float(b.lift)*.62],[1.,0.,"hit"]],k)
     var yaw:=lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k))

@@ -76,12 +76,26 @@ static func swivelled(mark:Vector3,yaw:float,by:float,peel:=0.)->Transform3D:
     var toe:=mark-facing(yaw).z*TOE
     return planted(toe+facing(yaw+by).z*TOE,yaw+by,peel)
 
-static func legs(cast,left:Transform3D,right:Transform3D)->void:
+## A boot set by hand: rows of [s, Vector3(x, lift, z), Vector3(yaw, peel, 0)].
+## Between two rows with the same mark it stands there, turning over its toe
+## edge or, with a negative peel, over its heel.
+static func boot(rows:Array,s:float)->Transform3D:
+    var at:Vector3=Keys.at(rows.map(func(r):return [r[0],r[1]]+r.slice(3)),s)
+    var turn:Vector3=Keys.at(rows.map(func(r):return [r[0],r[2]]+r.slice(3)),s)
+    var ankle:=planted(at,turn.x,maxf(0.,turn.y),maxf(0.,-turn.y))
+    ankle.origin.y+=at.y
+    return ankle
+
+## set_down: "L" or "R", the boot of the leg she kneels on. It stands behind her
+## on its toe edge, past any pitch a step has, and nothing here corrects it.
+static func legs(cast,left:Transform3D,right:Transform3D,set_down:="")->void:
     var pelvis:=bone(cast,&"Waist").global_basis.orthonormalized()
     for chain:Array in cast.rig.get("_leg_hinge_constraints"):
         if bool(chain[6]):continue
-        var goal:=right if (chain[5] as Node3D).name==&"Foot_R" else left
-        Run.fit(cast,chain,_room(goal,Transform3D(pelvis,(chain[0] as Node3D).global_position)))
+        var side:="R" if (chain[5] as Node3D).name==&"Foot_R" else "L"
+        var goal:=right if side=="R" else left
+        if side==set_down:Run.fit(cast,chain,goal,true)
+        else:Run.fit(cast,chain,_room(goal,Transform3D(pelvis,(chain[0] as Node3D).global_position)))
 
 const THIGH:=.24624
 const SHIN:=.56922
@@ -148,6 +162,24 @@ static func hand(cast,grip:Transform3D,pole:Vector3,w:=1.,free:=0.,roll:=Stops.W
 static func hold(cast,grip:Transform3D,free:=0.)->void:
     var ray:=grip.origin-bone(cast,&"UpperArm_R").global_position
     hand(cast,grip,ray.cross(grip.basis.y),1.,free)
+
+# What of her open hand can touch a face it lies on, in the frame of the hand.
+const PALM:=[Vector3(-.02,-.04,.07),Vector3(-.02,-.04,-.07),Vector3(.115,-.055,-.125),Vector3(.11,-.04,.07),
+    Vector3(.25,-.012,.07),Vector3(.29,-.02,.03),Vector3(.28,-.021,-.03),Vector3(.26,-.012,-.07)]
+
+## Her open palm laid on a face. spot: a point of it, up: out of it, way: how
+## the fingers lie. off: metres the hand still is from it. A wrist bends back
+## only so far: what it cannot give, the heel of the hand gives, off the face.
+static func palm(cast,spot:Vector3,up:Vector3,way:Vector3,off:=0.)->void:
+    var y:=up.normalized()
+    var x:=way.slide(y).normalized()
+    var grip:=Transform3D(Basis(x,y,x.cross(y)),spot+y*(.060+off*.6)-x*(.150+off*.8))
+    for n in 3:
+        hold(cast,grip)
+        var there:=bone(cast,&"Hand_R").global_transform.orthonormalized()
+        var low:=INF
+        for p:Vector3 in PALM:low=minf(low,(there*p-spot).dot(y))
+        grip.origin+=y*(off*.6-low)
 
 ## An arm that holds nothing. swing: degrees forward from hanging, out: away from
 ## the ribs, elbow: fold, turn: palm. Measured from the chest.
