@@ -1,7 +1,8 @@
 extends MeshInstance3D
 ## 刃の残光。刃の線を数コマ分つないだ帯を、1つの描画でまとめて出す。
 const KEEP := 7
-const TINT := Color(1.0, 0.72, 0.30)
+const TINT := Color(0.96, 0.90, 0.78)
+const STRONG := 0.40
 var _drawing := ImmediateMesh.new()
 var _tint := StandardMaterial3D.new()
 ## 1コマ分は、刃ごとの [根元, 先]
@@ -50,8 +51,8 @@ func _draw() -> void:
     for i in range(1, _trail.size()):
         var a := _trail[i - 1]
         var b := _trail[i]
-        var old := Color(TINT, 0.62 * float(i - 1) / _trail.size())
-        var now := Color(TINT, 0.62 * float(i) / _trail.size())
+        var old := Color(TINT, STRONG * float(i - 1) / _trail.size())
+        var now := Color(TINT, STRONG * float(i) / _trail.size())
         for k in range(0, b.size(), 2):
             for corner: Array in [[a[k], old], [a[k + 1], old], [b[k + 1], now], [b[k + 1], now], [b[k], now], [a[k], old]]:
                 _drawing.surface_set_color(corner[1])

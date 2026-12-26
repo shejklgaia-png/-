@@ -1,15 +1,21 @@
 extends Node3D
-## パラディンの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の13種。+Z が正面、床は Y=0。
-## 機体を進めるのは戦闘側で、ここは姿勢だけを持つ。
+## パラディンの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://paladin_gate/PALADIN.glb"
-const CLIPS := ["Idle", "Walk", "Turn", "Dash", "Back", "Attack_Slash", "Attack_Sweep", "Attack_HeavySlam",
-    "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro"]
+const CLIPS := ["Idle", "Walk", "Turn", "Back", "Attack_Slash", "Attack_Sweep", "Attack_HeavySlam",
+    "Thrust_Ready", "Dash", "Thrust_End", "Attack_WingShot", "Attack_WingBurst", "Hit", "Defeat", "Intro"]
 ## 当たりと光を出す点。基準姿勢での位置(機体の座標)を、付いている骨と一緒に動かす
 const POINTS := {
     "grip": ["Weapon_R", Vector3(-1.531, 3.775, -0.082)],
     "tip": ["Weapon_R", Vector3(-1.531, 3.775, 4.088)],
     "lamp_L": ["WingBlade_L", Vector3(2.236, 4.110, -1.820)],
     "lamp_R": ["WingBlade_R", Vector3(-2.236, 4.110, -1.820)],
+    "wing_L0": ["WingMain_L", Vector3(1.12, 6.80, -0.75)], "wing_L1": ["WingBlade_L", Vector3(1.82, 5.35, -1.42)],
+    "wing_L2": ["WingBlade_L", Vector3(2.86, 2.50, -2.44)],
+    "wing_R0": ["WingMain_R", Vector3(-1.12, 6.80, -0.75)], "wing_R1": ["WingBlade_R", Vector3(-1.82, 5.35, -1.42)],
+    "wing_R2": ["WingBlade_R", Vector3(-2.86, 2.50, -2.44)],
+    "foot_L": ["Foot_L", Vector3(1.04, 0.0, 0.30)], "foot_R": ["Foot_R", Vector3(-1.04, 0.0, 0.30)],
 }
 ## 全動作の姿勢が収まる箱。枠線は基準姿勢の箱で描く範囲を決めるので、広げないと伸ばした手足で切れる。
 const POSE_BOX := AABB(Vector3(-7.2, -0.6, -7.2), Vector3(14.4, 14.6, 14.4))
@@ -23,6 +29,7 @@ var _current := ""
 var _turns: Array[Quaternion] = []
 var _shifts: Array[Vector3] = []
 var _blended := 0.0
+var _paths := {}
 
 
 func load_model(anchor_height: float) -> bool:
@@ -31,7 +38,9 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
@@ -81,6 +90,11 @@ func _widen(node: MeshInstance3D) -> void:
 
 func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
+
+
+## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
 
 
 func apply_pose(clip: String, time: float, link: float) -> void:

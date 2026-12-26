@@ -1,20 +1,19 @@
 extends Node3D
-## 弾、閃光、着弾の輪、床の円。どれも使い回しで、戦闘の1コマごとに進める。
-const Cue = preload("res://kite_gate/kite_telegraph.gd")
+## 弾、閃光、着弾の土ぼこり。どれも使い回しで、戦闘の1コマごとに進める。
+## 見えている玉が触れた時と、はじけた炎の中にいた時だけ当たる。
+const Impact = preload("res://boss_motion/impact.gd")
 const AMBER := Color(1.0, 0.66, 0.20)
 const CORE := Color(1.0, 0.93, 0.72)
 const FLASH := Color(1.0, 0.80, 0.45)
-const BALLS := 6
-const CUES := 6
-const RINGS := 4
-const FLASHES := 4
+const SERA_RADIUS := 0.29
+const BALLS := 8
+const FLASHES := 8
+const FLASH_TIME := 0.18
 var _balls: Array[Node3D] = []
-var _cues: Array[Cue] = []
-var _rings: Array[Cue] = []
 var _flashes: Array[MeshInstance3D] = []
 var _flash_left := PackedFloat32Array()
-var _next_ring := 0
 var _next_flash := 0
+var _impact := Impact.new()
 ## 飛んでいる弾。1つの着弾に、砲口の数だけ弾を割り当てる
 var _flying: Array[Dictionary] = []
 
@@ -38,17 +37,7 @@ func _ready() -> void:
         add_child(flash)
         _flashes.append(flash)
         _flash_left.append(0.0)
-    for i in CUES:
-        _cues.append(_cue("QuartetCue%d" % i))
-    for i in RINGS:
-        _rings.append(_cue("QuartetRing%d" % i))
-
-
-func _cue(key: String) -> Cue:
-    var cue := Cue.new()
-    cue.name = key
-    add_child(cue)
-    return cue
+    add_child(_impact)
 
 
 ## 半径1の光る玉。shell は裏の面だけを描き、芯を中に見せる。
@@ -71,21 +60,8 @@ static func _ball(tint: Color, shell: bool) -> MeshInstance3D:
     return node
 
 
-## 床の円を出し、その番号を返す。
-func mark(at: Vector3, radius: float) -> int:
-    for i in CUES:
-        if not _cues[i].visible:
-            _cues[i].arc(at, Vector3.BACK, radius, 1, 0.0, TAU)
-            return i
-    return -1
-
-
-func unmark(slot: int) -> void:
-    if slot >= 0:
-        _cues[slot].hide()
-
-
 ## ways は砲口の向き。arc が大きいほど、その向きへ長く飛んでから落ちる。
+## shot は size 玉の半径 / speed / arc / blast はじけた炎の半径 / damage。
 func fire(from: Array[Vector3], ways: Array[Vector3], goal: Vector3, shot: Dictionary) -> void:
     var far := from[0].distance_to(goal)
     var used: Array[int] = []
@@ -100,47 +76,62 @@ func fire(from: Array[Vector3], ways: Array[Vector3], goal: Vector3, shot: Dicti
     for i in from.size():
         bend.append(from[i].lerp(goal, 0.5).lerp(from[i] + ways[i] * far * 0.55, float(shot.arc)))
     _flying.append(shot.merged({"from": from, "bend": bend, "goal": goal, "balls": used, "age": 0.0,
-        "time": clampf(far / float(shot.speed), 0.16, 0.7)}))
+        "time": clampf(far / float(shot.speed), 0.16, 0.9)}))
     _place(_flying.back())
+
+
+static func _along(s: Dictionary, i: int, u: float) -> Vector3:
+    return (s.from[i] as Vector3).lerp(s.bend[i], u).lerp((s.bend[i] as Vector3).lerp(s.goal, u), u)
 
 
 func _place(s: Dictionary) -> void:
     var u: float = clampf(s.age / s.time, 0.0, 1.0)
     for i in s.balls.size():
-        var a: Vector3 = s.from[i]
-        var b: Vector3 = s.bend[i]
-        var c: Vector3 = s.goal
-        var way := (b - a).lerp(c - b, u).normalized()
-        var ball := _balls[s.balls[i]]
+        var way := ((s.bend[i] - s.from[i]) as Vector3).lerp(s.goal - s.bend[i], u).normalized()
         var side := Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT
-        ball.global_transform = Transform3D(Basis.looking_at(-way, side).scaled_local(Vector3(1.0, 1.0, 2.4) * float(s.size)),
-            a.lerp(b, u).lerp(b.lerp(c, u), u))
+        _balls[s.balls[i]].global_transform = Transform3D(
+            Basis.looking_at(-way, side).scaled_local(Vector3(1.0, 1.0, 2.4) * float(s.size)), _along(s, i, u))
 
 
-## 着弾した弾を返す。
-func advance(dt: float) -> Array[Dictionary]:
-    for ring in _rings:
-        ring.advance_shock(dt)
+## 相手に当たった弾を返す。push は弾が押す向き。
+func advance(dt: float, player_pos: Vector3) -> Array[Dictionary]:
+    _impact.advance(dt)
     for i in FLASHES:
         if _flash_left[i] > 0.0:
             _flash_left[i] -= dt
-            _flashes[i].scale = Vector3.ONE * float(_flashes[i].get_meta(&"size")) * maxf(0.05, sin(PI * 0.5 * clampf(_flash_left[i] / 0.18, 0.0, 1.0)))
+            _flashes[i].scale = Vector3.ONE * float(_flashes[i].get_meta(&"size")) * maxf(0.05, sin(PI * 0.5 * clampf(_flash_left[i] / FLASH_TIME, 0.0, 1.0)))
             if _flash_left[i] <= 0.0:
                 _flashes[i].hide()
-    var landed: Array[Dictionary] = []
+    var struck: Array[Dictionary] = []
+    var low := player_pos + Vector3.UP * 0.29
+    var high := player_pos + Vector3.UP * 1.71
     for s in _flying.duplicate():
+        var before: float = clampf(s.age / s.time, 0.0, 1.0)
         s.age += dt
-        if s.age < s.time:
-            _place(s)
-            continue
+        var now: float = clampf(s.age / s.time, 0.0, 1.0)
+        var spot := Vector3.INF
+        for i in s.balls.size():
+            var ends := Geometry3D.get_closest_points_between_segments(_along(s, i, before), _along(s, i, now), low, high)
+            if ends[0].distance_to(ends[1]) <= float(s.size) + SERA_RADIUS:
+                spot = ends[0]
+                break
+        var hit := spot.is_finite()
+        if not hit:
+            if now < 1.0:
+                _place(s)
+                continue
+            spot = s.goal
+            hit = Geometry3D.get_closest_point_to_segment(spot, low, high).distance_to(spot) <= float(s.blast) + SERA_RADIUS
         _flying.erase(s)
         for b: int in s.balls:
             _balls[b].hide()
-        unmark(s.cue)
-        burst(s.goal + Vector3.UP * 0.3, minf(1.25, float(s.blast) * 0.5))
-        shock(s.goal, s.blast)
-        landed.append(s)
-    return landed
+        burst(spot + Vector3.UP * 0.2, float(s.blast) * 0.55)
+        if spot.y < 1.0:
+            _impact.strike(spot, float(s.blast) * 0.55)
+        if hit:
+            var way: Vector3 = s.goal - s.from[0]
+            struck.append({"damage": s.damage, "push": Vector3(way.x, 0.0, way.z).normalized()})
+    return struck
 
 
 func burst(at: Vector3, size: float) -> void:
@@ -149,16 +140,21 @@ func burst(at: Vector3, size: float) -> void:
     flash.set_meta(&"size", size)
     flash.scale = Vector3.ONE * size * 0.5
     flash.show()
-    _flash_left[_next_flash] = 0.18
+    _flash_left[_next_flash] = FLASH_TIME
     _next_flash = (_next_flash + 1) % FLASHES
 
 
-func shock(at: Vector3, radius: float) -> void:
-    _rings[_next_ring].shock(at, radius)
-    _next_ring = (_next_ring + 1) % RINGS
+## 弾を使わない技の、床を打った時の土ぼこり。
+func strike(at: Vector3, power: float, way: Vector3 = Vector3.ZERO) -> void:
+    _impact.strike(at, power, way)
+
+
+func dust(at: Vector3, power: float, way: Vector3 = Vector3.ZERO) -> void:
+    _impact.dust(at, power, way)
 
 
 func clear() -> void:
     _flying.clear()
-    for node in _balls + _cues + _rings + _flashes:
+    _impact.clear()
+    for node in _balls + _flashes:
         (node as Node3D).hide()
