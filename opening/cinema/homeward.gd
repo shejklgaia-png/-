@@ -15,6 +15,8 @@ const QUIET_CHECK:Animation=preload("res://opening/cinema/clips/D02_QuietCheck.t
 const Run=preload("res://opening/cinema/reunion_run.gd")
 const Acting=preload("res://opening/cinema/final_acting.gd")
 const HeldGirder=preload("res://opening/cinema/held_girder.gd")
+const Takes=preload("res://opening/cinema/staged_takes.gd")
+const Yard=preload("res://opening/cinema/haul_set.gd")
 const GUARD_TRANSFER:=92.29
 const ATTEND:=Run.LOOK
 const RUN_CUT:=Run.CUT
@@ -277,12 +279,12 @@ func _seat_boot(a,boot:Node3D,upper:Node3D,lower:Node3D,pin:Transform3D,minimum:
 # hand is absent; the broad shell comes closer to the chest as she rises.
 const TRAY_SIDE:=Vector3(0.,0.,-.910)
 const ROLL_GRIP:=Vector3(.408,.529,-.177)
-const ROLL_VECTOR:=Vector3(-.198,0.,-.886)
-const ROLL_DIP:=.0535
+const ROLL_VECTOR:=Yard.ONTO
+const ROLL_DIP:=Yard.RISE
 const PICK_PALM:=Vector3(.208,.038,-.025)
 const HOLD_POSE_END:=95.07
-const REST_CRATE:=Vector3(1.500,.0345,1.650)
-const REST_YAW:=deg_to_rad(-167.39)
+const REST_CRATE:=Yard.CRATE
+const REST_YAW:=deg_to_rad(Yard.CRATE_YAW)
 const DOCK_AT:float=95.174
 const DOCK_FROM_CHEST:=Transform3D(Basis(Vector3(1.000000119,0.,0.),Vector3(0.,0.897283847,0.441454050),Vector3(0.,-0.441453990,0.897283966)),Vector3(-0.016003573,-1.144251862,0.066232754))
 # The hardpoint is designed in the same coordinates as the upright.
@@ -306,8 +308,7 @@ func _loaded_market(world:Transform3D)->Transform3D:
     return world*Transform3D(angle("Rack",0.),at("Travel",0.)+at("Rack",0.))
 
 func _load_target(q:float)->Transform3D:
-    var nest:=at("Settle",q)
-    return Transform3D(angle("Settle",q)*Basis(Vector3.UP,PI),Vector3(0.,.079+SEAT_LIP,.549)+nest)
+    return Yard.nest(q)
 
 func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=0.,deck_hold:=false)->void:
     if weight<=0.:return
@@ -336,7 +337,7 @@ func _grasp_crate(a,target:Vector3,weight:float,contact:Vector3=PICK_PALM,roll:=
     a.grip_world=hand.to_global(a.GRIP)
 
 func _parked_roll_seat()->Transform3D:
-    return Transform3D(Basis(Vector3.UP,REST_YAW),REST_CRATE+ROLL_VECTOR+Vector3.UP*ROLL_DIP)
+    return Yard.parked()
 
 func _set_tread_roll(a,distance:float)->void:
     var partner:Node3D=a.partner
@@ -513,6 +514,18 @@ func _recover_board(t:float,a)->void:
     Recovery.play(t,a)
     _set_tread_roll(a,0.)
 
+## He has not moved since the battle and the boards are still scrap.
+func _wait_for_her(t:float,a)->void:
+    cross=Takes.frame(t)
+    var stood:Array=Takes.crate(t)
+    a.partner.global_transform=stood[0]
+    roll_phase=0.
+    roll_travel=stood[1]
+    rolling_live=false
+    base_seated=false
+    binding_tight=false
+    _set_tread_roll(a,roll_travel)
+
 func _run_take(t:float,a)->void:
     a.player.global_transform=Transform3D(Basis(Vector3.UP,Run.yaw(t)),Run.body(t))
     a.rig.position=Vector3.ZERO
@@ -668,6 +681,11 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     var world:=Transform3D(Basis(Vector3.UP,PI/2.),FACING+TRAY_SIDE)
     if t<RUN_CUT:return
     var discarded:Transform3D=a.tool.global_transform
+    if Takes.owns(t,true):
+        _wait_for_her(t,a)
+        Takes.haul(a,t)
+        a.tool.global_transform=discarded
+        return
     if t<ATTEND:
         _run_take(t,a)
         a.tool.global_transform=discarded
@@ -750,7 +768,10 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     _set_tread_roll(a,roll_travel)
 
 func present(t:float,a,art)->void:
-    if t>=Recovery.IN and t<START:
+    var staged:=Takes.boards(t)
+    if not staged.is_empty():
+        board_grip.sample(staged.fingers,a.bones.Hand_R as Node3D)
+    elif t>=Recovery.IN and t<START:
         board_grip.sample(Recovery.seconds(t),a.bones.Hand_R as Node3D)
     else:
         board_grip.restore()
@@ -763,9 +784,14 @@ func present(t:float,a,art)->void:
     carrier.visible=t>=RUN_CUT
     junk_stack.visible=t>=RUN_CUT
     if carrier.visible:
-        salvage_heap.sample(Recovery.seconds(t))
+        salvage_heap.sample(Recovery.seconds(t) if staged.is_empty() else float(staged.heap))
+        var lids:=Takes.lids(t)
+        for i:int in lids:salvage_heap.loose[i].global_transform=lids[i]
         carrier.global_transform=cross
-        if t<DECK_IN:
+        if not staged.is_empty():
+            deck_frame.global_transform=staged.deck
+            upright_frame.global_transform=staged.back
+        elif t<DECK_IN:
             deck_frame.global_transform=Recovery.panel(t,a,cross,true)
             upright_frame.global_transform=Recovery.panel(t,a,cross,false)
         else:

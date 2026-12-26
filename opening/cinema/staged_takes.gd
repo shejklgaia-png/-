@@ -11,6 +11,12 @@ const Weld=preload("res://opening/cinema/mend_weld.gd")
 const Tidy=preload("res://opening/cinema/mend_tidy.gd")
 const Mend=preload("res://opening/cinema/mend_back.gd")
 const Pack=preload("res://opening/cinema/pack_up.gd")
+const Return=preload("res://opening/cinema/haul_run.gd")
+const Deck=preload("res://opening/cinema/haul_deck.gd")
+const Tall=preload("res://opening/cinema/haul_back.gd")
+const Load=preload("res://opening/cinema/haul_load.gd")
+const Home=preload("res://opening/cinema/haul_home.gd")
+const Yard=preload("res://opening/cinema/haul_set.gd")
 const Stage=preload("res://opening/cinema/crate_stage.gd")
 
 ## Before the older code runs: a take also moves bones that code never writes.
@@ -18,7 +24,7 @@ static func clear(cast)->void:
     Stage.release(cast)
 
 static func owns(t:float,after:bool)->bool:
-    if after:return false
+    if after:return Return.owns(t) or Deck.owns(t) or Tall.owns(t) or Load.owns(t) or Home.owns(t)
     return Door.owns(t) or Drop.owns(t) or Box.owns(t) or Wire.owns(t) or Plate.owns(t) or Weld.owns(t) or Tidy.owns(t) or Mend.owns(t) or Pack.owns(t)
 
 static func play(cast,t:float,after:bool)->bool:
@@ -52,11 +58,61 @@ static func play(cast,t:float,after:bool)->bool:
         return true
     return false
 
+## Where Crate stands while she works, and the metres of tread he has run.
+static func crate(t:float)->Array:
+    if Home.owns(t):return [Home.frame(Home.clock(t))*Yard.nest(.4),Yard.ONTO.length()]
+    return Load.crate(Load.clock(t))
+
+## The frame they will ride home on.
+static func frame(t:float)->Transform3D:
+    if Home.owns(t):return Home.frame(Home.clock(t))
+    return Load.seat(Load.clock(t))
+
+## After the battle homeward.gd sets the yard first and then asks for the body.
+static func haul(cast,t:float)->void:
+    if Return.owns(t):Return.pose(cast,t)
+    elif Deck.owns(t):Deck.pose(cast,t)
+    elif Tall.owns(t):Tall.pose(cast,t)
+    elif Load.owns(t):Load.pose(cast,t)
+    elif Home.owns(t):Home.pose(cast,t)
+
+## The two boards, the fingers and the loose scrap at that moment, or nothing
+## where the older code still has them: {deck, back, fingers, heap}.
+static func boards(t:float)->Dictionary:
+    if Return.owns(t):return {"deck":Yard.deck_in_heap(),"back":Yard.back_in_heap(),"fingers":0.,"heap":0.}
+    if Deck.owns(t):
+        var s:=Deck.clock(t)
+        return {"deck":Deck.deck(s),"back":Yard.back_in_heap(),"fingers":Deck.fingers(s),"heap":Deck.heap(s)}
+    if Tall.owns(t):
+        var s:=Tall.clock(t)
+        return {"deck":Yard.seat(),"back":Tall.panel(s),"fingers":Tall.fingers(s),"heap":Deck.heap(99.)}
+    if Load.owns(t):
+        var q:=Load.clock(t)
+        return {"deck":Load.seat(q),"back":Load.seat(q),"fingers":Load.fingers(q),"heap":Deck.heap(99.)}
+    if Home.owns(t):return {"deck":frame(t),"back":frame(t),"fingers":0.,"heap":Deck.heap(99.)}
+    return {}
+
+## The loose pieces that lie on the tall panel, in the whole of the yard after
+## the battle: {number in the heap: where it is}.
+static func lids(t:float)->Dictionary:
+    return Tall.lids(Tall.clock(t))
+
 ## Boots on the ground in these takes, for the sound script.
 static func footfalls()->Array:
     var rows:=Door.steps().sounds(_zero(Door.IN),-15.,-13.)
     rows.append_array(Mend.steps().sounds(_zero(Mend.CUT),-20.,-19.))
     rows.append_array(Pack.steps().sounds(_zero(Pack.CUT),-16.,-21.))
+    rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
+    rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
+    rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.))
+    rows.append_array(Deck.walk().sounds(_zero(Deck.CUT),-19.,-20.))
+    rows.append_array(Tall.run().sounds(_zero(Tall.CUT),-15.,-17.))
+    rows.append_array(Tall.tug().sounds(_zero(Tall.CUT),-19.,-19.))
+    rows.append_array(Tall.walk().sounds(_zero(Tall.CUT),-19.,-20.))
+    rows.append_array(Load.over_there().sounds(_zero(Load.CUT),-17.,-18.))
+    rows.append_array(Load.shove().sounds(_zero(Load.CUT),-19.,-19.))
+    rows.append_array(Load.braced().sounds(_zero(Load.CUT),-22.,-22.))
+    rows.append_array(Home.steps().sounds(_zero(Home.CUT),-16.,-26.,"carry"))
     return rows.filter(func(cue:Array)->bool:return owns(cue[0],float(cue[0])>=89.))
 
 static func _zero(cut:float)->float:

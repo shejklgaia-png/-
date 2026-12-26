@@ -32,6 +32,11 @@ static func trunk(cast,hips:Vector3,yaw:float,waist:Vector3,torso:Vector3,chest:
     bone(cast,&"Torso").global_basis=bend(way,torso)
     bone(cast,&"Chest").global_basis=bend(way,chest)
 
+## The same with the pelvis set by itself: a deep bow comes from the back while
+## the seat stays level, a hard pull lays the whole of her back.
+static func sit(cast,hips:Vector3,yaw:float,seat:Vector3,chest:Vector3)->void:
+    trunk(cast,hips,yaw,seat,seat.lerp(chest,.62),chest)
+
 ## The neck shares the turn of the head; the head keeps inside its collar.
 static func head(cast,yaw:float,lean:Vector3)->void:
     var way:=facing(yaw)
@@ -65,6 +70,11 @@ static func planted(mark:Vector3,yaw:float,peel:=0.,strike:=0.)->Transform3D:
     var off:=Vector3(0.,SOLE,-edge)
     off=Basis(Vector3.RIGHT,a)*off+Vector3(0.,0.,edge)
     return Transform3D(turned*Basis(Vector3.RIGHT,a),Vector3(mark.x,S.FLOOR,mark.z)+turned*off)
+
+## A boot turned on the ball of the foot, its heel carried round.
+static func swivelled(mark:Vector3,yaw:float,by:float,peel:=0.)->Transform3D:
+    var toe:=mark-facing(yaw).z*TOE
+    return planted(toe+facing(yaw+by).z*TOE,yaw+by,peel)
 
 static func legs(cast,left:Transform3D,right:Transform3D)->void:
     var pelvis:=bone(cast,&"Waist").global_basis.orthonormalized()
