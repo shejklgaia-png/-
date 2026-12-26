@@ -1,0 +1,46 @@
+{
+  "base": 701,
+  "base_pck_sha256": "51a8d41c21ae350bb7009326dccc7b7027fde23869de640720922e44208d6f6b",
+  "base_entries": 0,
+  "merged_entries": 7,
+  "version": 201,
+  "game_commit": "336a211ea4c3d41291b2d325225f3892337207d2",
+  "changed": [
+    {
+      "path": "marion_gate/MARION.glb",
+      "before": null,
+      "sha256": "e4414e831169314a72b3bd7259a931f2ea3c4c0c198bd00fa8289e808d9db1a2"
+    },
+    {
+      "path": "marion_gate/marion_actor.gd.remap",
+      "before": null,
+      "sha256": "36b249e92c3e8981843d274cb09e902b4d61ce8862faf5c531a12ae198c1d562"
+    },
+    {
+      "path": "marion_gate/marion_actor.gdc",
+      "before": null,
+      "sha256": "fc2d30717d6eef2e6123f13dcaabd12e85f98c61bf812a99abe7d25b18272dd2"
+    },
+    {
+      "path": "marion_gate/marion_moves.gd.remap",
+      "before": null,
+      "sha256": "bdfdd111d3e8a9dfb8a03b05296602422848b44f3fb1b8c96548ab7f84cb1ff6"
+    },
+    {
+      "path": "marion_gate/marion_moves.gdc",
+      "before": null,
+      "sha256": "93bbffb372f523aa5b681db2f7c38cfa565c6a4c6c0f2976a1ec920d8240e5dc"
+    },
+    {
+      "path": "marion_gate/marion_table.gd.remap",
+      "before": null,
+      "sha256": "6e45f1dedd66d0787b8c9d751582333652b033c44ac5c7532e8557f816f07e47"
+    },
+    {
+      "path": "marion_gate/marion_table.gdc",
+      "before": null,
+      "sha256": "cdcc14d7c7fad6f67c06c00d0bfe57aee81d17616856fd92aa61a335ef3c3820"
+    }
+  ],
+  "removed": []
+}
