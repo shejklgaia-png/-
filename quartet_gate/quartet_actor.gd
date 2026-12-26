@@ -2,6 +2,7 @@ extends Node3D
 ## 白い大型機4体(H・B・G・I)の機体。関節の階層に硬い部品が付く形で、骨(スキン)はない。
 ## +Z が正面、床は Y=0。機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
 const Travel = preload("res://boss_motion/travel.gd")
+const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://quartet_gate/SERA_BOSS_%s.glb"
 var model: Node3D
 var meshes: Array[MeshInstance3D] = []
@@ -21,11 +22,11 @@ var _plain := {}
 
 func load_model(kind: String, clips: Array, anchor_height: float) -> bool:
     var path := MODEL % kind
-    # PCKの更新では生のGLBが届く。取り込み済みの時だけ場面として読む。
+    # PCKの更新ではGLBのまま（縮めてあることもある）届く。取り込み済みの時だけ場面として読む。
     if FileAccess.file_exists(path):
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
-        if parser.append_from_buffer(FileAccess.get_file_as_bytes(path), path.get_base_dir(), state) == OK:
+        if parser.append_from_buffer(GlbFile.bytes(path), path.get_base_dir(), state) == OK:
             # 振りの速い所が角ばらないよう、毎秒60コマで焼く
             model = parser.generate_scene(state, Travel.FPS) as Node3D
             _paths = Travel.read(state)

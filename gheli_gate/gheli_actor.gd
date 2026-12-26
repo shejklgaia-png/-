@@ -3,6 +3,7 @@ extends Node3D
 ## 回り続けるローターと銃身だけは動作から切り離し、ここで回す。動作が替わっても回転が途切れない。
 const MODEL := "res://gheli_gate/GATLING_HELI.glb"
 const Travel = preload("res://boss_motion/travel.gd")
+const GlbFile = preload("res://boss_motion/glb_file.gd")
 const CLIPS := ["Hover", "Gatling_Sweep", "Arrive", "Gear_Up", "Gear_Down", "Hit", "Down"]
 const ROTORS := ["MainRotor", "TailRotor"]
 const BARRELS := {"Barrel_L": 1.0, "Barrel_R": -1.0}
@@ -30,11 +31,11 @@ var _blended := 0.0
 
 
 func load_model(anchor_height: float) -> bool:
-    # PCKの更新では生のGLBが届く。取り込み済みの時だけ場面として読む。
+    # PCKの更新ではGLBのまま（縮めてあることもある）届く。取り込み済みの時だけ場面として読む。
     if FileAccess.file_exists(MODEL):
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
-        if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
+        if parser.append_from_buffer(GlbFile.bytes(MODEL), MODEL.get_base_dir(), state) == OK:
             model = parser.generate_scene(state, Travel.FPS) as Node3D
             _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):

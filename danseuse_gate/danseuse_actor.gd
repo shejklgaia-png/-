@@ -2,6 +2,7 @@ extends Node3D
 ## ダンスーズの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の16種。+Z が正面、床は Y=0。
 ## 機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋を持つ。
 const Travel = preload("res://boss_motion/travel.gd")
+const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://danseuse_gate/DANSEUSE.glb"
 const CLIPS := ["Idle", "Walk", "Turn", "TurnR", "Back", "Attack_Pirouette", "Attack_AxeHeel", "Attack_HandLance",
     "Attack_RibbonSweep", "Attack_GrandJete", "Dash_Ready", "Dash", "Dash_End", "Hit", "Defeat", "Intro"]
@@ -36,11 +37,11 @@ var _paths := {}
 
 
 func load_model(anchor_height: float) -> bool:
-    # PCKの更新では生のGLBが届く。取り込み済みの時だけ場面として読む。
+    # PCKの更新ではGLBのまま（縮めてあることもある）届く。取り込み済みの時だけ場面として読む。
     if FileAccess.file_exists(MODEL):
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
-        if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
+        if parser.append_from_buffer(GlbFile.bytes(MODEL), MODEL.get_base_dir(), state) == OK:
             # 振りの速い所が角ばらないよう、毎秒60コマで焼く
             model = parser.generate_scene(state, Travel.FPS) as Node3D
             _paths = Travel.read(state)

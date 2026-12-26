@@ -1,6 +1,7 @@
 extends Node3D
 ## バイクマンの機体。待機モーションだけを繰り返す。+Z が正面、床は Y=0。
 const Travel = preload("res://boss_motion/travel.gd")
+const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://bikeman_gate/BIKEMAN.glb"
 const IDLE := "Idle"
 var model: Node3D
@@ -10,11 +11,11 @@ var meshes: Array[MeshInstance3D] = []
 
 
 func load_model(anchor_height: float) -> bool:
-    # PCKの更新では生のGLBが届く。取り込み済みの時だけ場面として読む。
+    # PCKの更新ではGLBのまま（縮めてあることもある）届く。取り込み済みの時だけ場面として読む。
     if FileAccess.file_exists(MODEL):
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
-        if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
+        if parser.append_from_buffer(GlbFile.bytes(MODEL), MODEL.get_base_dir(), state) == OK:
             model = parser.generate_scene(state, Travel.FPS) as Node3D
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene

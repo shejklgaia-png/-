@@ -2,6 +2,7 @@ extends Node3D
 ## One manual mixer for KITE's performances: its own basics and the 14 attacks. +Z is authored forward and the
 ## floor is Y=0. The host owns world motion; clips move only the machine itself and carry their path alongside
 ## ("ride": left, up, ahead in metres, "turn": left turn in radians).
+const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://kite_gate/KITE.glb"
 const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
@@ -46,7 +47,7 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         state.create_animations = false
-        var bytes := FileAccess.get_file_as_bytes(MODEL)
+        var bytes := GlbFile.bytes(MODEL)
         if parser.append_from_buffer(bytes, MODEL.get_base_dir(), state) == OK:
             model = parser.generate_scene(state) as Node3D
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
