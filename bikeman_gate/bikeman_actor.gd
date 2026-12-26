@@ -1,5 +1,6 @@
 extends Node3D
 ## バイクマンの機体。待機モーションだけを繰り返す。+Z が正面、床は Y=0。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://bikeman_gate/BIKEMAN.glb"
 const IDLE := "Idle"
 var model: Node3D
@@ -14,7 +15,7 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
