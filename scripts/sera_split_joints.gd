@@ -138,6 +138,22 @@ const PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0027), Vector3(0.0, 0.215, -0.0027), Vector3(0.0, 0.28, -0.0127)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # 丸装甲機。膝と肘は独立した中間リンクを挟む2軸、腹部は2段。丸い肩装甲は腕を下げた姿勢を基準に、振りの60%を追う。
+    "MAR": {
+        "elbow": {"near": Vector3(0.024, 0.0, 0.0), "far": Vector3(-0.024, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "knee": {"near": Vector3(0.0, 0.028, 0.0), "far": Vector3(0.0, -0.028, 0.0), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0, 0.1472, -0.019), Vector3(0, 0.2137, -0.016), Vector3(0, 0.2802, -0.0127)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # 双剣機。膝と肘は独立した中間リンクを挟む2軸、腹部は2段。肩装甲は腕を下げた姿勢を基準に、振りの60%を追う。
+    "TWN": {
+        "elbow": {"near": Vector3(0.024, 0.0, 0.0), "far": Vector3(-0.024, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "knee": {"near": Vector3(0.0, 0.028, 0.0), "far": Vector3(0.0, -0.028, 0.0), "share": HALF},
+        "abdomen": {"pivots": [Vector3(0, 0.1472, -0.019), Vector3(0, 0.2137, -0.016), Vector3(0, 0.2802, -0.0127)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     "SUI": {
         "elbow": {"near": Vector3(0.024, 0.0, 0.0), "far": Vector3(-0.024, 0.0, 0.0), "share": HALF},
         "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},

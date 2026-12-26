@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26", "H27", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WR44", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26", "H27", "H28", "H29", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WR44", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -545,6 +545,30 @@ const PROTOTYPES = {
     "WL16": {"name": "鱗鋼シールド", "slot": "weapon_l",
         "rig_set": "RBG", "source_model": "models/modular/RBG_Shield.glb",
         "description": "五枚の大きな鱗が重なる、木の葉形の大盾。"},
+    "H28": {"name": "丸装甲機 頭部", "slot": "head",
+        "rig_set": "MAR", "source_model": "models/modular/mar_r01.glb",
+        "description": "黒いバイザーに、輪の形の目が一つ光る丸い兜。"},
+    "T26": {"name": "丸装甲機 胴部", "slot": "torso",
+        "rig_set": "MAR", "source_model": "models/modular/mar_r01.glb",
+        "description": "首の両側へ耳のように立つ襟と、胸の二つの吸気タービン。腹部は二段で曲がる。"},
+    "A26": {"name": "丸装甲機 腕部", "slot": "arms",
+        "rig_set": "MAR", "source_model": "models/modular/mar_r01.glb",
+        "description": "半球の肩装甲と、しずく形の光を持つ丸い前腕。肘は二重関節。"},
+    "L27": {"name": "丸装甲機 脚部", "slot": "legs",
+        "rig_set": "MAR", "source_model": "models/modular/mar_r01.glb",
+        "description": "丸く張った腿とすね、くるぶしの円盤。膝は二重関節。"},
+    "H29": {"name": "双剣機 頭部", "slot": "head",
+        "rig_set": "TWN", "source_model": "models/modular/twn_r01.glb",
+        "description": "平たい兜と、細く光る横長の目。"},
+    "T27": {"name": "双剣機 胴部", "slot": "torso",
+        "rig_set": "TWN", "source_model": "models/modular/twn_r01.glb",
+        "description": "V字に張り出す胸と左右の格子、高く立つ襟。腹部は二段で曲がる。"},
+    "A27": {"name": "双剣機 腕部", "slot": "arms",
+        "rig_set": "TWN", "source_model": "models/modular/twn_r01.glb",
+        "description": "ツインブレード腕。手がなく、手首から先が長い剣になっている。武器や盾は持てない。肘は二重関節。"},
+    "L28": {"name": "双剣機 脚部", "slot": "legs",
+        "rig_set": "TWN", "source_model": "models/modular/twn_r01.glb",
+        "description": "面で切った腿と膝当て、二つに割れたつま先。膝は二重関節。"},
     "H16": {"name": "ブリキ 頭部", "slot": "head",
         "rig_set": "TIN", "source_model": "models/modular/tin_r01.glb",
         "description": "丸い一体の頭殻に、二つの橙色のレンズ。"},

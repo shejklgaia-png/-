@@ -32,6 +32,8 @@ const MATERIALS := {
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
     "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
+    "MAR": {"mar_armor": 1, "mar_armorsub": 2, "mar_core": 7, "mar_eye": 6, "mar_frame": 3, "mar_framesub": 4, "mar_glow": 6, "mar_glowdim": 5, "mar_steel": 4, "mar_visor": 3},
+    "TWN": {"twn_armor": 1, "twn_armorsub": 2, "twn_blade": 4, "twn_core": 7, "twn_edge": 2, "twn_eye": 6, "twn_frame": 3, "twn_framesub": 4, "twn_glow": 6, "twn_glowdim": 5, "twn_steel": 4, "twn_visor": 3},
     "SUI": {"sui_bronze": 4, "sui_dark": 3, "sui_eye": 6, "sui_eyehalo": 3, "sui_glass": 3, "sui_glow": 6, "sui_glowdim": 6, "sui_gun": 4, "sui_lens": 6, "sui_navy": 5, "sui_navydark": 3, "sui_navymid": 5, "sui_pearl": 2, "sui_steel": 4, "sui_teal": 1, "sui_tealdeep": 1, "sui_teallight": 1, "sui_tealmid": 1, "sui_void": 3},
     "WHT": {"Amber_Core": 5},
 }
@@ -160,6 +162,18 @@ const NATIVE := {
         "head": {1: "d6d0ca", 2: "625e5b", 3: "35343b", 6: "aa4d09", 7: "35343b"},
         "legs": {1: "d6d0ca", 2: "625e5b", 3: "35343b", 5: "d0201c", 7: "212024"},
         "torso": {1: "d6d0ca", 3: "35343b", 4: "4a4952", 7: "212024"},
+    },
+    "MAR": {
+        "arms": {1: "e0ddd6", 2: "858a94", 3: "303137", 4: "5c5e66", 6: "ff9a3c", 7: "303137"},
+        "head": {1: "e0ddd6", 2: "858a94", 3: "303137", 4: "5c5e66", 6: "ffb35c", 7: "303137"},
+        "legs": {1: "e0ddd6", 2: "858a94", 3: "303137", 4: "8a8a8c", 5: "b0602a", 6: "ff9a3c", 7: "1c1d21"},
+        "torso": {1: "e0ddd6", 2: "858a94", 3: "303137", 4: "5c5e66", 5: "b0602a", 6: "ff9a3c", 7: "1c1d21"},
+    },
+    "TWN": {
+        "arms": {1: "dcdee2", 2: "80868f", 3: "2f3137", 4: "3a3f48", 5: "b0602a", 6: "ff9a3c", 7: "2f3137"},
+        "head": {1: "dcdee2", 2: "80868f", 3: "2f3137", 4: "5a5d65", 5: "b0602a", 6: "ffb35c", 7: "2f3137"},
+        "legs": {1: "dcdee2", 2: "80868f", 3: "2f3137", 4: "8a8a8c", 5: "b0602a", 6: "ff9a3c", 7: "1b1c21"},
+        "torso": {1: "dcdee2", 2: "80868f", 3: "2f3137", 4: "5a5d65", 6: "ff9a3c", 7: "1b1c21"},
     },
     "SUI": {
         "arms": {1: "0c9a94", 2: "d4ccc6", 3: "1c1c21", 4: "52525a", 6: "226259", 7: "52525a"},

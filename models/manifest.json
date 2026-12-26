@@ -1798,6 +1798,94 @@
       "runtime_sha256": "fac9b647d72789c6f092630901a44f08b5708b82c9e81336257745c8ecdaa552",
       "authored_glb_sha256": "fac9b647d72789c6f092630901a44f08b5708b82c9e81336257745c8ecdaa552",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H28": {
+      "blueprint": "H28",
+      "slot": "head",
+      "rig_set": "MAR",
+      "source": "models/modular/mar_r01.glb",
+      "runtime": "models/modular/mar_r01.glb",
+      "source_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "runtime_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "authored_glb_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T26": {
+      "blueprint": "T26",
+      "slot": "torso",
+      "rig_set": "MAR",
+      "source": "models/modular/mar_r01.glb",
+      "runtime": "models/modular/mar_r01.glb",
+      "source_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "runtime_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "authored_glb_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A26": {
+      "blueprint": "A26",
+      "slot": "arms",
+      "rig_set": "MAR",
+      "source": "models/modular/mar_r01.glb",
+      "runtime": "models/modular/mar_r01.glb",
+      "source_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "runtime_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "authored_glb_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L27": {
+      "blueprint": "L27",
+      "slot": "legs",
+      "rig_set": "MAR",
+      "source": "models/modular/mar_r01.glb",
+      "runtime": "models/modular/mar_r01.glb",
+      "source_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "runtime_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "authored_glb_sha256": "e0c9dcc208631eadb7d0686c9037d1943cdccfb4bd2885997f432e91182fbe02",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H29": {
+      "blueprint": "H29",
+      "slot": "head",
+      "rig_set": "TWN",
+      "source": "models/modular/twn_r01.glb",
+      "runtime": "models/modular/twn_r01.glb",
+      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "runtime_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "authored_glb_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T27": {
+      "blueprint": "T27",
+      "slot": "torso",
+      "rig_set": "TWN",
+      "source": "models/modular/twn_r01.glb",
+      "runtime": "models/modular/twn_r01.glb",
+      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "runtime_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "authored_glb_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A27": {
+      "blueprint": "A27",
+      "slot": "arms",
+      "rig_set": "TWN",
+      "source": "models/modular/twn_r01.glb",
+      "runtime": "models/modular/twn_r01.glb",
+      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "runtime_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "authored_glb_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L28": {
+      "blueprint": "L28",
+      "slot": "legs",
+      "rig_set": "TWN",
+      "source": "models/modular/twn_r01.glb",
+      "runtime": "models/modular/twn_r01.glb",
+      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "runtime_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "authored_glb_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

@@ -13,7 +13,7 @@ const SIZE := 0.92
 # 前腕の先端に合わせた大きさと、腕に沿った差し込み(m)
 const FIT := {
     "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
-    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "RBA": Vector2(0.88, 0.0), "RBC": Vector2(0.88, 0.0), "RBG": Vector2(0.88, 0.0), "RBH": Vector2(0.88, 0.0), "SUI": Vector2(0.88, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
+    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "RBA": Vector2(0.88, 0.0), "RBC": Vector2(0.88, 0.0), "RBG": Vector2(0.88, 0.0), "RBH": Vector2(0.88, 0.0), "SUI": Vector2(0.88, 0.0), "MAR": Vector2(0.92, 0.0), "TWN": Vector2(0.92, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
 # 腕の長い機体は、同じ角度だと構えが腰まで下がる。待機と走りだけ、ひじを余分に曲げる(度)
 const FOLD := {"C": 26.0}
 # 指を閉じる角度と開く角度(度)
@@ -138,9 +138,28 @@ func wear(set_id: String) -> void:
         sword = _fist
         return
     sword = null
+    if HandRules.is_arm_blade(worn):
+        _wear_arm_blades()
+        return
     var claw: Node3D = _roots.get(set_id + "R")
     if claw != null:
         sword = claw.find_child("*_Body", false, false) as MeshInstance3D
+
+# 腕に作り付けの剣。形は腕の部品なので付け外しはせず、刃先の位置だけを使う
+func _wear_arm_blades() -> void:
+    for side: String in ["R", "L"]:
+        for raw in (joints["Hand_" + side] as Node3D).find_children("*", "MeshInstance3D", true, false):
+            var piece := raw as MeshInstance3D
+            if HandRules.BLADE_ARMS.get(String(piece.get_meta("sera_equipment_set", "")), "") != worn or not String(piece.name).ends_with("__Edge"):
+                continue
+            var far := Vector3.ZERO
+            for surface in piece.mesh.get_surface_count():
+                for v: Vector3 in piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+                    if absf(v.x) > absf(far.x):
+                        far = v
+            _tips[worn + side] = [[piece, far * 0.45, far]]
+            if side == "R":
+                sword = piece
 
 func install_clips(clips: Dictionary) -> void:
     for i in STRIKES.size():

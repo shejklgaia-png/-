@@ -193,6 +193,8 @@ def D(m, c, t, e):  # H02の16×16の絵
 MATERIALS = {
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
+    "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F),
+    "TWN": dict(twn_armor=A, twn_armorsub=AS, twn_blade=FS, twn_core=J, twn_edge=AS, twn_eye=X, twn_frame=F, twn_framesub=FS, twn_glow=X, twn_glowdim=K, twn_steel=FS, twn_visor=F),
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。

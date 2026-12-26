@@ -183,8 +183,8 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     var lance := slot == "arms" and motion not in ["guard", "Bash"] \
         and String(equipment.call("current_for", "weapon_r")) == ModularArmor.LNC
     var held := String(equipment.call("current_for", "weapon_r"))
-    # 「どのクローでも」は爪10種の値。格闘腕(RBF)は爪ではないので、自分に付けた値だけを受ける。
-    var shared := "" if claws and HandRules.is_fist(held) else "CLAW" if claws else "*"
+    # 「どのクローでも」は爪10種の値。格闘腕(RBF)とツインブレード腕(TWB)は爪ではないので、自分に付けた値だけを受ける。
+    var shared := "" if claws and held not in HandRules.CLAWS else "CLAW" if claws else "*"
     var part := String(equipment.call("current_for", slot))
     for entry: Dictionary in entries:
         if entry.get("slot") != slot or entry.get("part") not in ["*", part]:
