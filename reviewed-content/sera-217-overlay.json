@@ -1,0 +1,81 @@
+{
+  "base": 701,
+  "base_pck_sha256": "a8bcba8c7fb50122ca1a0b7bd3bd6a27599efdb165f9cfac3898595b1c6a4d5c",
+  "base_entries": 1318,
+  "merged_entries": 1331,
+  "version": 217,
+  "game_commit": "eada30e28fa982aa8efc9a7fffe8c9f195688280",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-a7ab584fa3a4542186adcc23ea708cdf-smasher_battle.scn",
+      "before": null,
+      "sha256": "ef9e12c7ed9f0961c17bcdcb2dc4314366cdb1d699115ff57c8296d2f4504913"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "5783788b1cac8ccd5bc47d3aed7682fbf35ebad910054a6a053115a546389025",
+      "sha256": "024bb5e6300c71abb6c77bc0ee043e4c7779686d82e087c15e4778379e0529b1"
+    },
+    {
+      "path": "smasher_gate/SMASHER.glb",
+      "before": null,
+      "sha256": "e4df67654d9be7f42cd34afff5bdbcb9a0dd80231804ee3d55326af9629f7526"
+    },
+    {
+      "path": "smasher_gate/smasher_actor.gd.remap",
+      "before": null,
+      "sha256": "9e737b8e6c676c9e71209f5e139642d43f5fa21a5006bc27b901d0d8b77c1cfc"
+    },
+    {
+      "path": "smasher_gate/smasher_actor.gdc",
+      "before": null,
+      "sha256": "1d5e9407433ae8bd6fa4c71238ad29b55dfb0b8ff15f2249c5f375a3dd2bd31a"
+    },
+    {
+      "path": "smasher_gate/smasher_battle.gd.remap",
+      "before": null,
+      "sha256": "770f1056cde6999c4ee3d742544bc08a2ee4840cdb34a9f80f9d842300366359"
+    },
+    {
+      "path": "smasher_gate/smasher_battle.gdc",
+      "before": null,
+      "sha256": "171cc557a5dcde98709ed54fba0841e6bf16202036e86e887f5b4c09749cdc44"
+    },
+    {
+      "path": "smasher_gate/smasher_battle.tscn.remap",
+      "before": null,
+      "sha256": "65fe2f64b52e08bcafde4aeaec4f170c1cb2cce5b37d43ee2551777d30ca6cdd"
+    },
+    {
+      "path": "smasher_gate/smasher_body.gd.remap",
+      "before": null,
+      "sha256": "b5b7695f3d1cb1aee335f3646f31407b32da9132c47a6f2605f65bede4b57f36"
+    },
+    {
+      "path": "smasher_gate/smasher_body.gdc",
+      "before": null,
+      "sha256": "d50c65bccddecc539b09f3bb85fe9f7ed3dc03b5a6bd85534cf06c042823e403"
+    },
+    {
+      "path": "smasher_gate/smasher_moves.gd.remap",
+      "before": null,
+      "sha256": "ca123a9f183f418c1e7d3bc4005190b3aa724e683c73635d3fb1cdaa98eb2fef"
+    },
+    {
+      "path": "smasher_gate/smasher_moves.gdc",
+      "before": null,
+      "sha256": "fe063d67798b95e17ccdc8252cf49c87b362f726be3e91be27c33e62e354d04e"
+    },
+    {
+      "path": "smasher_gate/smasher_plant.gd.remap",
+      "before": null,
+      "sha256": "cbe6a84ef7a8a52cc32c3eedd8c76d89cf9393b66d6c2a6ffb7a73bd7869ef3a"
+    },
+    {
+      "path": "smasher_gate/smasher_plant.gdc",
+      "before": null,
+      "sha256": "b7cf67c1e5e48f1d28693943ac7b025fa099082d3be2aad391df100d3ad23c30"
+    }
+  ],
+  "removed": []
+}
