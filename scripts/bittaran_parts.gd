@@ -71,6 +71,9 @@ var passing_leg: String = ""
 var head_mesh_solids: Array[Dictionary] = []
 var leg_depth_meshes: Dictionary = {}
 var fx_meshes: Dictionary = {}
+const OPEN_LEG_GLOW: Color = Color("#ffae3b")
+var open_leg_id: String = ""
+var open_leg_power: float = 0.0
 var fx_timers: Dictionary = {}
 var fx_durations: Dictionary = {}
 var installed: bool = false
@@ -638,6 +641,9 @@ func select_stable_actor_parallel_lines_part(origin: Vector3,
     var pair: Array[String] = _lockable_shin_pair(origin)
     var first: String = pair[0]
     var second: String = pair[1]
+    if BittaranTuning.on and bool(parts[first]["broken"]) != bool(parts[second]["broken"]):
+        # 前か後ろの2本のうち、片方だけ壊れているなら、残っている方を狙う。
+        return second if bool(parts[first]["broken"]) else first
     var first_center: Vector3 = get_shin_selection_box(first).get_center()
     var second_center: Vector3 = get_shin_selection_box(second).get_center()
     var lateral_axis := Vector2(
@@ -960,14 +966,23 @@ func get_part_max_integrity(id: String) -> float:
 func get_part_defense(id: String) -> float:
     return super.get_part_defense("") if id == BODY_MANUAL_LOCK_ID else super.get_part_defense(id)
 
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictionary:
     # First apply the shared predictive shield + part armor logic.
     # Only BODY HP receives this boss scalar; break durability is separate.
+    var was_broken: bool = _normalize_boss_part(id) in LEG_IDS and bool(parts[_normalize_boss_part(id)]["broken"])
     var result: Dictionary = super.apply_part_hit(
         _normalize_boss_part(id), raw_attack, raw_break)
     var attacked_part: String = str(result.get("part", ""))
-    result["body_damage"] = maxi(1, roundi(
-        float(result["body_damage"]) * BALANCE.hp_multiplier(attacked_part)))
+    var rate: float = BALANCE.hp_multiplier(attacked_part)
+    if BittaranTuning.on and was_broken:
+        # 壊れた脚は、もう響かない。残った脚へ回る。4本とも壊せば、全身が無防備になる。
+        rate = BittaranTuning.broken_rate if broken_leg_count() < 4 else BittaranTuning.open_rate
+    elif BittaranTuning.on and broken_leg_count() >= 4 and not attacked_part.begins_with("leg_") and attacked_part != "head":
+        rate = BittaranTuning.open_rate
+    result["body_damage"] = maxi(1, roundi(float(result["body_damage"]) * rate))
+    if BittaranTuning.on and bool(result.get("broken", false)) and attacked_part.begins_with("leg_"):
+        result["body_damage"] = int(result["body_damage"]) + roundi(BittaranTuning.break_burst)
     if not attacked_part.is_empty() and parts.has(attacked_part):
         _set_wear_stage(attacked_part, BOSS_SURFACE_WEAR.stage_from_hp(
             float(parts[attacked_part]["integrity"]), float(parts[attacked_part]["max_integrity"])))
@@ -1023,6 +1038,13 @@ func advance_part_hit_fx(delta: float) -> void:
             var glow_color: Color = glow.lerp(HIT_EMISSION, power)
             var energy: float = lerpf(
                 0.18 if destroyed else float(record["energy"]), 0.52, power)
+            if not open_leg_id.is_empty() and id == open_leg_id:
+                # 盾にも機体にも当たらず床へ抜けた脚。装甲の合わせ目が開き、閉じるまで灯る。
+                var open: float = sqrt(open_leg_power)
+                tint = tint.lerp(OPEN_LEG_GLOW, open * 0.30)
+                glow_color = glow_color.lerp(OPEN_LEG_GLOW, open)
+                energy = lerpf(energy, 0.55, open)
+                emission_on = true
             _apply_boss_part_color(record, tint, emission_on, glow_color, energy)
 
 

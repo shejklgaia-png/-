@@ -1,0 +1,128 @@
+extends RefCounted
+## ビットタラン戦の数値。戦闘中の「調整」(bittaran_tuning_panel.gd)で変えられる。
+## on を切ると、この作り直しの前の数値と動きに戻る。ほかのボスには効かない。
+const SELF := "res://scripts/bittaran_tuning.gd"
+const SETTINGS := "user://bittaran_tuning.cfg"
+static var on: bool = true
+static var bool_swing_lock: bool = true # 振り抜いている間は回避で中断できない
+static var bool_chain: bool = true      # 脚が壊れるほど続けて打つ
+static var bool_gun_alone: bool = true  # 背の砲を撃つ間は、脚の攻撃を新しく始めない
+# --- 自機
+static var sera_hp: float = 400.0       # 標準機の体力。ほかの機体は比で変わる
+static var step_dist: float = 2.8       # 止まるまでの距離 m
+static var step_speed: float = 18.0     # 踏み出しの速さ m/s
+static var step_en: float = 30.0
+static var en_rate: float = 20.0        # 毎秒の回復
+static var en_pause: float = 0.6        # 使ってから回復が始まるまで
+static var guard_cost: float = 1.0
+static var guard_rate: float = 10.0
+static var guard_pause: float = 1.0
+static var leg_break: float = 2.6       # 空を切って開いた脚への部位破壊力
+static var leg_damage: float = 2.6      # 空を切って開いた脚への本体ダメージ
+# --- ビットタラン
+static var boss_hp: float = 2400.0
+static var leg_hp: float = 300.0        # 前脚。後脚はこの0.86倍
+static var broken_rate: float = 0.25    # 壊れた脚を斬った時の本体ダメージ
+static var break_burst: float = 150.0   # 脚が折れた時に本体へ入る損傷
+static var open_rate: float = 1.6       # 4本とも壊した後の本体ダメージ
+static var stagger: float = 160.0       # 怯むまでに要る量（3段で44）
+static var head_rate: float = 2.5
+static var power: float = 1.0           # 脚の攻撃の威力
+static var beam: float = 0.4            # 背の砲の威力
+static var gun_track: float = 0.45      # 砲が追う速さ（走りに対する割合）
+static var read: float = 1.0            # 踏みつけが走る先を読む強さ
+static var kick_over: float = 2.2       # 弾きが狙いの先まで伸びる距離 m
+static var kick_lunge: float = 1.2      # 弾きで車体が踏み込む距離 m
+static var gap: float = 0.30            # 狙いを固定してから落とすまでに足す間
+static var feint: float = 0.36          # 溜めを伸ばす最大の秒数
+static var turn_loss: float = 0.20      # 脚が1本壊れるごとに、向き直りが鈍る割合
+static var chain: float = 1.0           # 連携の出やすさ
+
+## 調整の画面に出す順。[鍵, 名前, 最小, 最大, 刻み, 単位, 説明]
+const ITEMS := [
+    ["回避", [
+        ["step_dist", "ステップの距離", 1.5, 5.5, 0.1, " m", "元は約5.4m、足元では約4.2m"],
+        ["step_speed", "ステップの速さ", 10.0, 30.0, 1.0, " m/s", "元は15、足元では26"],
+        ["step_en", "ステップのEN消費", 10.0, 50.0, 1.0, "", "元は15。ENは全部で100"],
+        ["en_rate", "ENの回復", 8.0, 40.0, 1.0, "", "毎秒の量。元は24"]]],
+    ["攻めと守り", [
+        ["leg_break", "灯った脚への部位破壊力", 1.0, 4.0, 0.1, " 倍", "空を切らせて、橙色に灯った脚を斬った時"],
+        ["leg_damage", "灯った脚への本体ダメージ", 1.0, 4.0, 0.1, " 倍", "同じく、ボスの体力を削る量"],
+        ["guard_cost", "盾の消耗", 0.5, 3.0, 0.1, " 倍", "大きいほど、盾が早く割れる"],
+        ["sera_hp", "セラの体力", 200.0, 800.0, 20.0, "", "標準機の値。元は320"]]],
+    ["ビットタランの攻撃", [
+        ["read", "踏みつけの先読み", 0.0, 1.5, 0.1, "", "走る先をどれだけ読むか。0で今いる所を踏む"],
+        ["kick_over", "弾きの伸び", 0.0, 4.0, 0.1, " m", "狙いの先まで突き抜ける距離"],
+        ["gap", "合図から当たるまでの間", 0.0, 0.8, 0.02, " 秒", "元より足している時間。長いほど避けやすい"],
+        ["feint", "溜めのずらし", 0.0, 0.9, 0.02, " 秒", "脚を壊すほど、よく溜めをずらす"],
+        ["chain", "続けて打つ割合", 0.0, 1.4, 0.1, " 倍", "脚を壊した後の連携の出やすさ"],
+        ["power", "脚の攻撃の威力", 0.4, 3.0, 0.1, " 倍", "元は1.0"],
+        ["beam", "背中の砲の威力", 0.0, 2.0, 0.1, " 倍", "元は1.0"],
+        ["gun_track", "砲が追う速さ", 0.2, 1.0, 0.05, " 倍", "セラの走りに対する割合"]]],
+    ["ビットタランの耐久", [
+        ["boss_hp", "ボスの体力", 800.0, 5000.0, 50.0, "", "元は2550"],
+        ["leg_hp", "脚の耐久", 100.0, 900.0, 20.0, "", "前脚の値。元は720"],
+        ["turn_loss", "脚を壊した時の鈍り", 0.0, 0.25, 0.01, "", "1本ごとに、向き直りがこの割合だけ遅くなる"],
+        ["broken_rate", "壊れた脚へのダメージ", 0.1, 1.0, 0.05, " 倍", "本体へ通る割合。元は0.75"],
+        ["break_burst", "脚が折れた時の損傷", 0.0, 400.0, 10.0, "", "1本壊すたびに、ボスの体力が減る量"],
+        ["stagger", "怯むまでの量", 50.0, 400.0, 10.0, "", "3段斬りで44たまる。元は50"]]],
+]
+static var _defaults: Dictionary = {}
+
+
+static func value(key: String) -> float:
+    return float((load(SELF) as Object).get(key))
+
+
+static func put(key: String, to: float) -> void:
+    (load(SELF) as Object).set(key, to)
+
+
+static func default_of(key: String) -> float:
+    return float(_defaults.get(key, value(key)))
+
+
+## 戦闘の始めに一度呼ぶ。custom が false なら、保存した調整を使わない。
+static func begin(custom: bool) -> void:
+    if _defaults.is_empty():
+        for group in ITEMS:
+            for item in group[1]:
+                _defaults[item[0]] = value(item[0])
+    reset()
+    on = true
+    var file := ConfigFile.new()
+    if not custom or file.load(SETTINGS) != OK:
+        return
+    on = bool(file.get_value("battle", "on", true))
+    for group in ITEMS:
+        for item in group[1]:
+            if file.has_section_key("values", item[0]):
+                put(item[0], clampf(float(file.get_value("values", item[0])), item[2], item[3]))
+
+
+static func reset() -> void:
+    for key in _defaults:
+        put(key, _defaults[key])
+
+
+## 初期値から変えた物だけを残す。初期値を直した時に、触っていない数値へ新しい値が届く。
+static func save() -> bool:
+    var file := ConfigFile.new()
+    file.set_value("battle", "on", on)
+    for key in _defaults:
+        if not is_equal_approx(value(key), _defaults[key]):
+            file.set_value("values", key, value(key))
+    return file.save(SETTINGS) == OK
+
+
+static func shown(item: Array) -> String:
+    var step: float = item[4]
+    return ("%.2f" if step < 0.1 else ("%.1f" if step < 1.0 else "%.0f")) % value(item[0]) + str(item[5])
+
+
+static func as_text() -> String:
+    var lines: Array[String] = ["ビットタラン戦 " + ("調整した値" if on else "元の値")]
+    for group in ITEMS:
+        for item in group[1]:
+            lines.append("%s %s%s" % [item[1], shown(item), "" if is_equal_approx(value(item[0]), default_of(item[0])) else "（変更）"])
+    return "\n".join(lines)

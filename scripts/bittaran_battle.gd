@@ -164,6 +164,13 @@ var _validation_failed: bool = false
 var _validation_supports: Array = []
 const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
 var debug_defeat_button: Button
+const TuningPanel = preload("res://scripts/bittaran_tuning_panel.gd")
+var tuning_button: Button
+var tuning_panel: Control
+## この戦いの記録。調整の画面に、直前の戦いとして出す。
+var fight_seconds: float = 0.0
+var fight_hits: Dictionary = {}
+var incoming_name: String = ""
 var debug_leg_panel: Panel
 var debug_leg_buttons: Dictionary = {}
 # Local render-FPS readout for the Bittaran battle only.
@@ -250,6 +257,8 @@ var r5_leg_gave_way: bool = false
 var r5_defeat_clock: float = -1.0
 
 func _ready() -> void:
+    # 検証モードは報酬が付くので、端末に保存した調整は使わず、初期値で戦う。
+    BittaranTuning.begin(not SeraSave.validation_mode)
     # Set before main._ready constructs player, boss and turret ViewEdges.
     # Only this battle opts into depth-resolved per-mesh visible-ID contacts;
     # no topological convex/hard-angle ribbons are drawn here.
@@ -288,8 +297,113 @@ func _ready() -> void:
     elif is_instance_valid(angle_debug_button):
         angle_debug_button.hide()
     _build_fps_label(layer)
+    if not SeraSave.validation_mode:
+        _build_tuning(layer)
     _update_bittaran_lock_permissions()
 
+
+
+func _build_tuning(layer: CanvasLayer) -> void:
+    tuning_button = Button.new()
+    tuning_button.name = "BittaranTuningButton"
+    tuning_button.text = "調整"
+    tuning_button.theme = LaboTypography.common_theme()
+    tuning_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tuning_button.focus_mode = Control.FOCUS_NONE
+    tuning_button.add_theme_font_override("font", LaboTypography.control_font())
+    tuning_button.add_theme_font_size_override("font_size", 24)
+    tuning_button.add_theme_stylebox_override("normal", LaboTypography.terminal_segment_style("normal"))
+    layer.add_child(tuning_button)
+    tuning_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    tuning_button.offset_left = 14.0
+    tuning_button.offset_right = 124.0
+    # 制作用の脚ボタンが出ている時は、その下に置く。
+    tuning_button.offset_top = 376.0 if _debug_controls_shown() else 276.0
+    tuning_button.offset_bottom = tuning_button.offset_top + 60.0
+    var front := CanvasLayer.new()
+    front.name = "BittaranTuningLayer"
+    front.layer = 95
+    add_child(front)
+    tuning_panel = TuningPanel.new()
+    tuning_panel.name = "BittaranTuningPanel"
+    front.add_child(tuning_panel)
+    tuning_panel.connect("restart_requested", _restart_fight)
+
+
+func _tuning_button_at(position: Vector2) -> bool:
+    return is_instance_valid(tuning_button) and tuning_button.is_visible_in_tree() \
+        and tuning_button.get_global_rect().has_point(position)
+
+
+## 戦闘を止めて調整の画面を開く。押さえていた指は、離した扱いにする。
+func _open_tuning() -> void:
+    gesture_active = false
+    gesture_suppressed_from_damage = false
+    gesture_suppressed_from_landing = false
+    direction_input = Vector2.ZERO
+    jump_flick_samples.clear()
+    current_touch = -1
+    step_hud_touch = -1
+    mouse_down = false
+    step_hud_mouse_press = false
+    touch_ui.call("hide_drag")
+    if guard_active and not keyboard_guard_held:
+        _set_guard(false)
+    tuning_panel.call("open")
+
+
+## 位置、体力、ボスを始めの状態へ戻す。
+func _restart_fight() -> void:
+    if training_ko_remaining > 0.0:
+        training_ko_remaining = 0.0001
+        _tick_training_ko(1.0)
+    hit_stop_remaining = 0.0
+    rig.call("set_combat_paused", false)
+    if combat_state != CombatState.IDLE:
+        _cancel_attack()
+    if step_active:
+        _finish_side_step(false)
+    _set_guard(false)
+    queued_step_flick = Vector2.ZERO
+    queued_tap = false
+    _load_part_stats()
+    player_hp = float(part_stats.get("max_hp", 800.0))
+    energy = TEST_EN_MAX
+    shield = TEST_SH_MAX
+    energy_exhausted = false
+    guard_break_remaining = 0.0
+    down_remaining = 0.0
+    damage_reaction_active = false
+    stagger_rest_until = 0.0
+    rig.call("finish_damage", false)
+    SURFACE_WEAR.apply_player(rig, player_hp, player_hp)
+    _reset_target_after_respawn()
+    player.position = Vector3.ZERO
+    player.velocity = Vector3.ZERO
+    player.reset_physics_interpolation()
+    target.reset_physics_interpolation()
+    camera_last_separation = -1.0
+    _refresh_player_hp_bar()
+    _refresh_hp_bar()
+
+
+func _note_fight(won: bool) -> void:
+    if tuning_panel == null or fight_seconds < 1.0:
+        return
+    var hits: Array[String] = []
+    for name in ["踏みつけ", "弾き", "なぎ払い", "背中の砲"]:
+        if int(fight_hits.get(name, 0)) > 0:
+            hits.append("%s%d" % [name, fight_hits[name]])
+    var left := "残り体力%d%%" % roundi(100.0 * player_hp / maxf(1.0, float(part_stats.get("max_hp", 800.0)))) if won else "ボスの残り%d" % target_hp
+    tuning_panel.set("last_fight", "前回 %s %d:%02d / %s / %s" % ["撃破" if won else "敗北",
+        int(fight_seconds) / 60, int(fight_seconds) % 60, left, "被弾 " + "・".join(hits) if not hits.is_empty() else "被弾なし"])
+
+
+func _on_enemy_projectile_hit(world_position: Vector3, incoming_direction: Vector3, is_bullet: bool,
+        attack_type: int, non_staggering: bool = false, damage_multiplier: float = 1.0) -> void:
+    incoming_name = ["背中の砲", "弾き", "踏みつけ", "なぎ払い"][clampi(attack_type, 0, 3)]
+    super._on_enemy_projectile_hit(world_position, incoming_direction, is_bullet, attack_type, non_staggering, damage_multiplier)
+    incoming_name = ""
 
 
 ## The creator's buttons belong to the project source; the installed app
@@ -480,6 +594,10 @@ func _input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
         return
     if event is InputEventScreenTouch and event.pressed:
+        if _tuning_button_at(event.position):
+            get_viewport().set_input_as_handled()
+            _open_tuning()
+            return
         if _debug_defeat_at(event.position):
             step_hud_touch = event.index
             get_viewport().set_input_as_handled()
@@ -494,6 +612,10 @@ func _input(event: InputEvent) -> void:
     elif not OS.has_feature("mobile") and (
             event is InputEventMouseButton and event.pressed and
             event.button_index == MOUSE_BUTTON_LEFT):
+        if _tuning_button_at(event.position):
+            get_viewport().set_input_as_handled()
+            _open_tuning()
+            return
         if _debug_defeat_at(event.position):
             step_hud_mouse_press = true
             get_viewport().set_input_as_handled()
@@ -674,8 +796,26 @@ func _refresh_bittaran_attack_cue() -> void:
     bittaran_attack_cue.show()
 
 
+var lock_flare_age := 0.0
+
+## 空を切って、引き戻すまで床に残っている脚。機体か盾で受け止めた時は開かない。
+func open_leg_id() -> String:
+    return str(bittaran_attack_frame.get("id", "")) if open_leg_left() > 0.0 else ""
+
+## 開いている時間の残り。1で開いた瞬間、0で閉じる。
+func open_leg_left() -> float:
+    var pose: Dictionary = bittaran_attack_frame.get("r5", {})
+    if not BittaranTuning.on or pose.is_empty() or bittaran_attacks == null or bool(bittaran_attacks.get("hit_consumed")):
+        return 0.0
+    var t: float = float(pose["t"])
+    var from: float = float(pose["hit_end"])
+    if t < from:
+        return 0.0
+    return clampf((float(pose["home"]) - t) / (float(pose["home"]) - from), 0.0, 1.0)
+
+
 func _target_health_cap() -> int:
-    return BALANCE.BOSS_MAX_HP
+    return BALANCE.max_hp()
 
 
 func _build_target() -> void:
@@ -1514,7 +1654,7 @@ func _step_fixed_distance_for_direction(direction: Vector2) -> float:
 
 
 func _start_omni_step(flick: Vector2) -> bool:
-    boss_foot_step_commit = step_kick_side_request == 0 and _at_bittaran_foot_for_ground_step()
+    boss_foot_step_commit = not BittaranTuning.on and step_kick_side_request == 0 and _at_bittaran_foot_for_ground_step()
     var started: bool = super._start_omni_step(flick)
     if started and boss_foot_step_commit:
         var quicker: float = STEP_SPEED / BOSS_FOOT_STEP_LAUNCH_SPEED
@@ -2167,8 +2307,11 @@ func _advance_target_motion(delta: float) -> void:
     # A valid real toe-to-SERA range authorizes a new attack on THIS
     # frame. The attack director owns the exact foot/sector test; do
     # not delay it for walking, and never interrupt an active strike.
+    var gun_turn: bool = BittaranTuning.on and BittaranTuning.bool_gun_alone and bittaran_railgun != null and (
+        float(bittaran_railgun.get("elapsed")) > 11.0 and float(bittaran_railgun.get("elapsed")) < 13.7
+        and not bool(bittaran_attacks.call("is_active")))
     var attack_permitted: bool = (
-        target_move_enabled and target_hp > 0 and player_hp > 0
+        not gun_turn and target_move_enabled and target_hp > 0 and player_hp > 0
         and not generic_damage_frozen and recovered
         and not postattack_replanting
         and down_remaining <= 0.0 and training_ko_remaining <= 0.0
@@ -2179,6 +2322,9 @@ func _advance_target_motion(delta: float) -> void:
         and bool(bittaran_attack_frame.get("direct_front_test", false))
         and not bool(bittaran_attack_frame.get("original_attack_only", false))
         and not bool(bittaran_attack_frame.get("stance_prepare", false)))
+    if bittaran_attacks != null:
+        bittaran_attacks.set("broken_legs", int(target_parts.call("broken_leg_count")) if target_parts != null else 0)
+        bittaran_ai.set("turn_scale", maxf(0.3, 1.0 - BittaranTuning.turn_loss * int(bittaran_attacks.get("broken_legs"))) if BittaranTuning.on else 1.0)
     bittaran_attack_frame = (bittaran_attacks.call(
         "advance", delta, player.global_position,
         _bittaran_attack_candidates(), attack_permitted,
@@ -2504,6 +2650,8 @@ func _physics_process(delta: float) -> void:
     # Provide the policy *before* base AUTO/MANUAL selection, then refresh
     # after IK finishes its fall/recovery tick. Do not allow a one-frame leak.
     _update_bittaran_lock_permissions()
+    if target_hp > 0 and player_hp > 0.0 and training_ko_remaining <= 0.0:
+        fight_seconds += delta
     super._physics_process(delta)
     # The arena ground is visual (no floor physics). Enemy collision recovery
     # may push an action-locked capsule below zero while the torso descends.
@@ -2540,7 +2688,8 @@ func _tick_bittaran_railgun(delta: float) -> void:
         part_stats.get("run_speed", 4.0625))
     var laser_pulse: bool = bool(bittaran_railgun.call(
         "advance", delta, player.global_position, active,
-        boost_speed_mps, run_speed_mps))
+        # 自由移動のブーストは廃止済み。追う速さは、今の走りを基準にする。
+        run_speed_mps if BittaranTuning.on else boost_speed_mps, run_speed_mps))
     if laser_pulse and player_hp > 0.0 and training_ko_remaining <= 0.0:
         var incoming: Vector3 = (
             player.global_position - bittaran_railgun.global_position)
@@ -2549,7 +2698,8 @@ func _tick_bittaran_railgun(delta: float) -> void:
         # Keep normal guard/shield/HP and physical knockback; no cap on
         # the number of real contacts in a single beam.
         _on_enemy_projectile_hit(player.global_position,
-            incoming.normalized(), true, 0, false, LASER_DAMAGE_MULTIPLIER)
+            # 当たるたびに固まると、一度捕まったら抜け出せない。削られながらでも走れる。
+            incoming.normalized(), true, 0, BittaranTuning.on, LASER_DAMAGE_MULTIPLIER * (BittaranTuning.beam if BittaranTuning.on else 1.0))
 
 ## Read the actual world-space striking-foot mesh after source replay + IK.
 ## The legacy procedural attack_pose stays empty during source replay.
@@ -2777,6 +2927,11 @@ func _finalize_target_pose(delta: float) -> void:
         var look_at_player: Vector3 = (
             player.global_position + Vector3.UP * 1.25 if player != null
             else target.global_position + target.global_basis.z.normalized() * 4.0)
+        var ground_speed: Vector3 = blur_velocity
+        ground_speed.y = 0.0
+        # ステップの速さまでは読まない。読むのは走る速さまで。
+        bittaran_r5_pose.player_speed = bittaran_r5_pose.player_speed.lerp(
+            ground_speed.limit_length(float(part_stats.get("run_speed", 4.0625))), 1.0 - exp(-10.0 * delta))
         bittaran_r5_pose.update(bittaran_visual_r5, target, bittaran_attack_frame,
             bittaran_motion, str(fall[0]), float(fall[1]), look_at_player, delta)
     # No mesh is individually moved in either branch. v433's intact
@@ -2927,6 +3082,10 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     if _validation_supports.has("BREAK"):
         raw_break *= 1.0 + ValidationEconomy.SUPPORT_EFFECT["BREAK"]
     var hit_id: String = locked_target_part_id
+    if BittaranTuning.on and hit_id == open_leg_id():
+        # 打ち終えて床に残っている脚は、装甲の合わせ目が開いている。
+        raw_attack = roundi(raw_attack * BittaranTuning.leg_damage)
+        raw_break *= BittaranTuning.leg_break
     var attacking_leg_at_hit: String = (str(
         bittaran_rig.get("authored_leg_id")) if bittaran_rig != null else "")
     var active_at_hit: bool = (bittaran_rig != null and not str(
@@ -3015,6 +3174,12 @@ func _tick_target_respawn(delta: float) -> void:
 
 func _reset_target_after_respawn() -> void:
     _validation_broken_parts.clear()
+    fight_seconds = 0.0
+    fight_hits.clear()
+    if target_parts != null:
+        # 脚の耐久は部位を作る時に一度だけ読まれるので、今の数値を入れ直す。
+        for id in ["leg_fl", "leg_fr", "leg_rl", "leg_rr"]:
+            target_parts.parts[id]["max_integrity"] = BALANCE.part_integrity(id)
     # A player KO or boss revival starts a full-health encounter.
     super._reset_target_after_respawn()
     # Main's KO path moves the training dummy to -8m before this callback;
@@ -3104,7 +3269,23 @@ func _process(delta: float) -> void:
     if bittaran_visual_r5 != null:
         # The eye wavers with the first sag, holds while it braces once more,
         # is knocked out by the fall and fades with the last leg.
-        bittaran_visual_r5.call("set_power", BittaranR5Timing.lamp(r5_defeat_clock))
+        # 狙いを固定した瞬間、目の灯がひとつ強く光る。床には何も描かない。
+        var pose: Dictionary = bittaran_attack_frame.get("r5", {})
+        if BittaranTuning.on and not pose.is_empty() and not bool(pose["track"]):
+            lock_flare_age += delta
+        else:
+            lock_flare_age = 0.0
+        var flare: float = 1.0
+        if lock_flare_age > 0.0 and lock_flare_age < 0.22:
+            flare = lerpf(6.0, 1.0, lock_flare_age / 0.22)
+        # 空を切った脚は、合わせ目が開いて灯る。閉じるにつれて消える。
+        if target_parts != null:
+            target_parts.open_leg_id = open_leg_id()
+            target_parts.open_leg_power = open_leg_left()
+        var open_leg: String = open_leg_id()
+        # 閉じぎわだけ、すっと消える。
+        bittaran_visual_r5.call("set_open_leg", open_leg.right(2) if open_leg != "" else "", minf(1.0, open_leg_left() * 5.0))
+        bittaran_visual_r5.call("set_power", flare if r5_defeat_clock < 0.0 else BittaranR5Timing.lamp(r5_defeat_clock))
     if boss_name_label != null:
         boss_name_label.visible = target_hp > 0
     if victory_label != null:
@@ -3113,8 +3294,15 @@ func _process(delta: float) -> void:
         debug_defeat_button.visible = target_hp > 0 and player_hp > 0 and training_ko_remaining <= 0.0 and not _returning_to_nexus
     _refresh_bittaran_attack_cue()
 
+func _bittaran_tuned() -> bool:
+    return BittaranTuning.on
+
 func _load_part_stats() -> void:
     super._load_part_stats()
+    if BittaranTuning.on:
+        # 数値は標準機(320)のもの。機体ごとの体力の差は、比のまま残す。
+        part_stats["max_hp"] = roundf(float(part_stats.get("max_hp", 320.0)) * BittaranTuning.sera_hp / 320.0)
+        player_hp = float(part_stats["max_hp"])
     if _validation_supports.has("HP"):
         part_stats["max_hp"] = float(part_stats.get("max_hp",800.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["HP"])
         player_hp = float(part_stats["max_hp"])
@@ -3127,6 +3315,8 @@ func _load_part_stats() -> void:
 func _take_test_damage(raw: float) -> void:
     if SeraSave.validation_mode and target_hp <= 0:
         return
+    if incoming_name != "":
+        fight_hits[incoming_name] = int(fight_hits.get(incoming_name, 0)) + 1
     if _validation_supports.has("DEF"):
         raw *= 1.0 - ValidationEconomy.SUPPORT_EFFECT["DEF"]
     super._take_test_damage(raw)
@@ -3134,6 +3324,7 @@ func _take_test_damage(raw: float) -> void:
 func _begin_training_ko() -> void:
     if SeraSave.validation_mode:
         _validation_failed = true
+    _note_fight(false)
     super._begin_training_ko()
 
 func _tick_training_ko(delta: float) -> void:
@@ -3178,6 +3369,10 @@ func _on_validation_result_action() -> void:
     _validation_result_busy = false
 
 func _request_return_to_nexus() -> void:
+    # 端末の「戻る」は、調整の画面が開いていれば、それを閉じるだけにする。
+    if tuning_panel != null and tuning_panel.visible:
+        tuning_panel.call("close")
+        return
     # Never abandon a won encounter with an unsaved reward through another HUD
     # or platform back route. A saved result still waits for confirmation.
     if SeraSave.validation_mode and target_hp <= 0 and not _validation_failed and not _validation_return_approved:
@@ -3186,6 +3381,7 @@ func _request_return_to_nexus() -> void:
 
 
 func _finish_bittaran_defeat(active_at_hit: bool, broke_on_hit: bool) -> void:
+    _note_fight(true)
     if SeraSave.validation_mode and not _validation_failed and not _validation_victory_awarded:
         _validation_receipt = SeraSave.prepare_validation_victory(_validation_broken_parts)
         _try_validation_reward_save()

@@ -291,9 +291,32 @@ func render_world_box(label: String) -> AABB:
     _bounds_at[joint] = pose
     return box
 
+## 空を切って開いた脚の灯り。床には何も描かない。0で消える。
+var _open_leg := ""
+var _open_skin: StandardMaterial3D
+func set_open_leg(code: String, power: float) -> void:
+    if code != _open_leg:
+        _paint_leg(_open_leg, null)
+        _open_leg = code
+        if _open_skin == null:
+            _open_skin = StandardMaterial3D.new()
+            _open_skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+            _open_skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            _open_skin.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+        _paint_leg(code, _open_skin)
+    if code != "":
+        _open_skin.albedo_color = Color(1.0, 0.52, 0.10, clampf(power, 0.0, 1.0) * 0.52)
+
+func _paint_leg(code: String, skin: Material) -> void:
+    if code == "": return
+    for key in ["shin_", "hock_", "foot_"]:
+        for child in marker(key + code).get_children():
+            if child is MeshInstance3D:
+                (child as MeshInstance3D).material_overlay = skin
+
 ## 1 = running, 0 = the eye and every lamp are out. Only the defeat uses it.
 func set_power(power: float) -> void:
-    power = clampf(power, 0.0, 1.0)
+    power = clampf(power, 0.0, 6.0)
     if is_equal_approx(power, _power):
         return
     _power = power
@@ -302,11 +325,11 @@ func set_power(power: float) -> void:
     for lamp in _lamps:
         var part := lamp[0] as MeshInstance3D
         var lit := lamp[2] as StandardMaterial3D
-        if power >= 1.0:
+        if is_equal_approx(power, 1.0):
             part.set_surface_override_material(lamp[1], null)
             continue
         var own := lamp[3] as StandardMaterial3D
-        own.albedo_color = Color(0.13, 0.14, 0.16).lerp(lit.albedo_color, power)
+        own.albedo_color = Color(0.13, 0.14, 0.16).lerp(lit.albedo_color, minf(power, 1.0)) if power <= 1.0 else lit.albedo_color.lerp(Color.WHITE, minf((power - 1.0) * 0.2, 0.8))
         own.emission_energy_multiplier = lit.emission_energy_multiplier * power
         part.set_surface_override_material(lamp[1], own)
 

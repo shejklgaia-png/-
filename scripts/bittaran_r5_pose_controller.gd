@@ -3,6 +3,7 @@ extends RefCounted
 ## spot in the world, the striking leg is carried to SERA and falls where the
 ## aim was locked, and the hull always plays the clip second for second.
 const R5Timing = preload("res://scripts/bittaran_r5_timing.gd")
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 const GROUND_CLIPS: Array[String] = ["Wait", "Idle", "Approach", "Turn", "Turn_R"]
 const POSE_LABELS: Array[String] = ["body", "head", "eye", "dorsal",
     "FrontLeg_L", "FrontLowerLeg_L", "FrontHock_L", "FrontFoot_L",
@@ -55,6 +56,8 @@ var seat: Dictionary = {}
 var strike_from: Transform3D
 var strike_reference: Dictionary = {}
 var aim_at := Vector3.ZERO
+## 自機の床の上の速さ。戦闘側が毎コマ渡す。
+var player_speed := Vector3.ZERO
 
 
 # Wait may be presented before the first AI tick. Store only that root;
@@ -301,8 +304,22 @@ func _hull_freedom(actor: Transform3D, body: Vector3, yaw: float, shift: Vector3
 
 ## Hull heading, shoulder heading, and the metres left over between the sole
 ## and SERA. The last part is cut to what the leg can really cover.
+func _wanted_spot(player_pos: Vector3, actor: Transform3D, kind: String, pose: Dictionary, t: float) -> Vector3:
+    if not BittaranTuning.on:
+        return player_pos
+    if kind == "stomp":
+        # 走り続けるなら、足が落ちる時にいる所を踏む。
+        return player_pos + player_speed * maxf(0.0, float(pose["contact"]) - t + BittaranTuning.gap) * BittaranTuning.read
+    if kind == "kick":
+        # 前へ突き抜ける。真後ろへ下がっても逃げ切れない。
+        var out: Vector3 = player_pos - actor.origin
+        out.y = 0.0
+        return player_pos + out.normalized() * BittaranTuning.kick_over
+    return player_pos
+
+
 func _solve_strike(actor: Transform3D, kind: String) -> Dictionary:
-    var limits: Dictionary = R5Timing.AIM[kind]
+    var limits: Dictionary = R5Timing.aim(kind)
     var body: Vector3 = actor * (strike_reference["body"] as Vector3)
     var hip: Vector3 = actor * (strike_reference["hip"] as Vector3)
     var foot: Vector3 = actor * (strike_reference["foot"] as Vector3)
@@ -324,16 +341,18 @@ func _solve_strike(actor: Transform3D, kind: String) -> Dictionary:
     var drop: float = foot.y - hip.y
     var length: float = float(strike_reference["leg"])
     var flat: float = sqrt(maxf(length * length - drop * drop, 0.01))
-    var free: float = _hull_freedom(actor, body, yaw, (need * 0.45).limit_length(0.8))
+    # 弾きだけは、車体ごと踏み込んで突く。
+    var lean: float = 0.8 + (BittaranTuning.kick_lunge if BittaranTuning.on and kind == "kick" else 0.0)
+    var free: float = _hull_freedom(actor, body, yaw, (need * 0.45).limit_length(lean))
     for i in 24:
-        var shift: Vector3 = (need * 0.45).limit_length(0.8) * free
+        var shift: Vector3 = (need * 0.45).limit_length(lean) * free
         var out: Vector3 = foot + need - hip - shift
         out.y = 0.0
         if out.length() <= flat:
             break
         need *= 0.95
     return {"yaw": yaw * free, "swing": swing, "need": need,
-        "shift": (need * 0.45).limit_length(0.8) * free}
+        "shift": (need * 0.45).limit_length(lean) * free}
 
 
 func _ease(x: float) -> float:
@@ -512,7 +531,7 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
                 aim_at = player_pos
         if not pose.is_empty() and bool(pose["track"]):
             # The raised leg follows at the pace of a heavy arm, not of a cursor.
-            var to: Vector3 = player_pos - aim_at
+            var to: Vector3 = _wanted_spot(player_pos, actor_x, kind, pose, t) - aim_at
             to.y = 0.0
             aim_at += to.limit_length(minf(to.length() * (1.0 - exp(-11.0 * step)), 7.0 * step))
     if not changed:

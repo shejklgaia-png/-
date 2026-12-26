@@ -1,4 +1,5 @@
 extends RefCounted
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 ## SERA v535: Bittaran A-build ten-minute combat balance (2026-11-22).
 ## Canonical accepted values; the 2026-11-21 proposal is retained as history.
 ## Only Bittaran uses these boss modifiers. Standard training attacks remain
@@ -24,7 +25,12 @@ const SWEEP_DAMAGE: float = 28.0
 const BELLY_DAMAGE_MULTIPLIER: float = 0.28
 const RAILGUN_DAMAGE_MULTIPLIER: float = 0.45
 
+static func max_hp() -> int:
+    return roundi(BittaranTuning.boss_hp) if BittaranTuning.on else BOSS_MAX_HP
+
 static func part_integrity(id: String) -> float:
+    if BittaranTuning.on and id.begins_with("leg_"):
+        return BittaranTuning.leg_hp * (1.0 if id.begins_with("leg_f") else 0.86)
     match id:
         "head":
             return HEAD_INTEGRITY
@@ -36,12 +42,15 @@ static func part_integrity(id: String) -> float:
 
 static func hp_multiplier(id: String) -> float:
     if id == "head":
-        return HEAD_HP_MULTIPLIER
+        return BittaranTuning.head_rate if BittaranTuning.on else HEAD_HP_MULTIPLIER
     if id.begins_with("leg_"):
         return LEG_HP_MULTIPLIER
     return BODY_HP_MULTIPLIER
 
 static func incoming_damage_multiplier(kind: String) -> float:
+    return _incoming(kind) * (BittaranTuning.power if BittaranTuning.on else 1.0)
+
+static func _incoming(kind: String) -> float:
     match kind:
         "stomp":
             return STOMP_DAMAGE / 28.0

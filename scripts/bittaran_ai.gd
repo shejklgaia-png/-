@@ -34,6 +34,8 @@ const R5_REST_TURN_DEG_PER_SEC: float = 21.0
 const R5_RISE_TURN_DEG_PER_SEC: float = 18.0
 var use_r5_motion_pace: bool = false
 var yaw_speed_radians: float = 0.0
+## 壊れた脚が増えるほど、向き直りが鈍る。
+var turn_scale: float = 1.0
 var current_speed: float = 0.0
 var in_view: bool = false
 var closing_in: bool = false
@@ -56,7 +58,7 @@ func _yaw_step(error: float, legacy_rate: float, r5_rate: float, delta: float) -
     if not use_r5_motion_pace:
         var step: float = deg_to_rad(legacy_rate) * delta
         return clampf(error, -step, step)
-    var limit: float = deg_to_rad(r5_rate)
+    var limit: float = deg_to_rad(r5_rate) * turn_scale
     var desired: float = clampf(error * 3.8, -limit, limit)
     yaw_speed_radians = lerpf(yaw_speed_radians, desired,
         1.0 - exp(-7.5 * delta))

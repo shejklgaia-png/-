@@ -5,6 +5,7 @@ extends Node3D
 ## During acquisition and beam tracking, actual barrel direction is motor
 ## world-space yaw/pitch ONLY: chassis tilt, charge-entry roll and animated
 ## mount translation cannot add to tracking speed or the beam catch-up cap.
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const RailgunFX = preload("res://scripts/bittaran_railgun_fx.gd")
 
@@ -750,7 +751,10 @@ func _beam_target_turn_rate(gap_meters: float, baseline: float,
 
 func _beam_turn_rate(delta: float, player_world: Vector3,
         base_rate: float) -> float:
-    var baseline: float = base_rate * BEAM_ON_AXIS_SPEED_MULTIPLIER
+    if BittaranTuning.on:
+        # ブーストが無くても、走り出せば軸から外れられる速さにする。
+        base_rate *= 0.95
+    var baseline: float = base_rate * (BittaranTuning.gun_track if BittaranTuning.on else BEAM_ON_AXIS_SPEED_MULTIPLIER)
     var gap: float = _ground_ray_gap(player_world)
     var target_rate: float = _beam_target_turn_rate(
         gap, baseline, base_rate)

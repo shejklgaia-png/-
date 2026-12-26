@@ -1,4 +1,5 @@
 extends RefCounted
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 ## One clock: a clip second is a fight second. Every cue is read off the
 ## authored clips (models/bosses/bittaran_r5.glb), so the blow that is seen is
 ## the blow that lands. Nothing is drawn on the floor; the raised, folded or
@@ -54,6 +55,14 @@ const LAMP := [[0.0, 1.0], [0.52, 1.0], [0.60, 0.35], [0.68, 0.80], [0.76, 0.45]
     [3.85, 0.30], [3.93, 0.05], [4.05, 0.22], [4.60, 0.0]]
 
 
+static func aim(kind: String) -> Dictionary:
+    var limits: Dictionary = AIM[kind]
+    if BittaranTuning.on and kind == "kick":
+        limits = limits.duplicate()
+        limits["reach"] = float(limits["reach"]) + BittaranTuning.kick_over
+    return limits
+
+
 static func cues(kind: String, leg: String) -> Dictionary:
     var table: Dictionary = REAR if leg.begins_with("leg_r") else FRONT
     if not table.has(kind):
@@ -86,9 +95,9 @@ static func state(c: Dictionary, phase: String, phase_age: float) -> Dictionary:
     return {"clip": str(c["clip"]), "t": t, "kind": kind,
         "track": t < lock, "hit": hit, "sweep_fx": kind == "sweep" and hit,
         "sweep_ground_weight": ground,
-        "contact": float(c["impact"]), "lock": lock,
+        "contact": float(c["impact"]), "lock": lock, "hit_end": float(c["hit_end"]),
         "steps": c.get("steps", []), "lift": float(c["lift"]), "release": float(c["release"]), "home": float(c["home"]),
-        "kick_fx": kind == "kick" and t >= lock and t <= float(c["impact"])}
+        "kick_fx": kind == "kick" and t >= (float(c["hit"]) if BittaranTuning.on else lock) and t <= float(c["impact"])}
 
 
 ## Light left in the eye during the defeat clip (seconds; negative = alive).

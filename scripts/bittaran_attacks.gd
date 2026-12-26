@@ -1,4 +1,5 @@
 extends RefCounted
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 ## Bittaran's twelve combinations: each real leg can STOMP, KICK or SWEEP.
 ## Timings are in physics seconds, independent of the authored locomotion clip.
 const R5Timing = preload("res://scripts/bittaran_r5_timing.gd")
@@ -171,6 +172,12 @@ const KICK_POST_HIT_HOLD_SECONDS: float = 1.50
 const SWEEP_POST_HIT_HOLD_SECONDS: float = 0.0
 
 var kind: String = ""
+## 壊れた脚の数。増えるほど、溜めをずらし、続けて打つ。
+var broken_legs: int = 0
+var pace_rng := RandomNumberGenerator.new()
+var feint_seconds: float = 0.0
+var link_count: int = 0
+var link_wanted: bool = false
 var leg_id: String = ""
 var elapsed: float = 0.0
 var cooldown: float = 0.0 if TIMING_TEST_ENABLED else 1.0
@@ -287,6 +294,53 @@ func _start(id: String, attack_kind: String,
     stomp_aim_valid = false
     selected_foot_world = Vector3.INF
     preparing_stance = with_stance_preparation
+    feint_seconds = 0.0
+    link_wanted = false
+    if BittaranTuning.on:
+        # 脚が無事なうちは、ほとんど素直に打つ。
+        var odd: float = [0.25, 0.5, 0.6, 0.7, 0.75][clampi(broken_legs, 0, 4)]
+        if pace_rng.randf() < odd:
+            feint_seconds = BittaranTuning.feint * pace_rng.randf_range(0.5, 1.0)
+        var link: float = [0.0, 0.35, 0.55, 0.7, 0.75][clampi(broken_legs, 0, 4)] * BittaranTuning.chain
+        link_wanted = BittaranTuning.bool_chain and link_count < (1 if broken_legs < 3 else 2) and pace_rng.randf() < link
+
+
+## 技の時計の進み方。溜めを伸ばす時は振り上げた形のまま、狙いを固定した後は
+## 一瞬だけ静まってから落とす。
+func _tuned_pace(cue: Dictionary) -> float:
+    if not BittaranTuning.on or cue.is_empty():
+        return 1.0
+    var lock: float = float(cue["lock"])
+    if elapsed >= lock - 0.20 and elapsed < lock - 0.02 and feint_seconds > 0.0:
+        return 0.18 / (0.18 + feint_seconds)
+    var still: float = BittaranTuning.gap + (0.08 if kind == "kick" else 0.0)
+    if elapsed >= lock and elapsed < lock + 0.05 and still > 0.0:
+        return 0.05 / (0.05 + still)
+    return 1.0
+
+
+## 前の技の脚が戻り始めたところで、別の脚が続けて打つ。
+func _try_link(cue: Dictionary, player_position: Vector3, feet: Dictionary, boss_yaw: float) -> bool:
+    if not link_wanted or cue.is_empty() or elapsed < float(cue["release"]) - 0.02:
+        return false
+    link_wanted = false
+    var from: String = leg_id
+    var was: String = kind
+    var ready: Dictionary = {}
+    for id in LEG_IDS:
+        if id != from and feet.has(id) and (feet[id] as Vector3).y <= R5_STANDING_SOLE_METERS + 0.05:
+            ready[id] = feet[id]
+    for next in {"stomp": ["kick", "stomp", "sweep"], "kick": ["sweep", "stomp"], "sweep": ["stomp", "kick", "sweep"]}[was]:
+        var id: String = _choose_leg(player_position, ready, next, Vector3.ZERO, boss_yaw)
+        if id.is_empty():
+            continue
+        link_count += 1
+        _start(id, next, false)
+        selected_foot_world = ready[id]
+        last_kind = next
+        next_leg_index = (LEG_IDS.find(id) + 1) % LEG_IDS.size()
+        return true
+    return false
 
 
 func force_start(id: String, attack_kind: String) -> bool:
@@ -443,7 +497,9 @@ func _choose_nonrepeating_kind(player_position: Vector3,
         if not _choose_leg(player_position, feet, "stomp",
                 Vector3.ZERO, boss_yaw).is_empty():
             return "stomp"
-        return ""
+        # 踏みつけが届かない所で斬られ続けても、立ち尽くさずに届く技を出す。
+        if not BittaranTuning.on:
+            return ""
     var fallback: String = ""
     for candidate in ATTACK_KINDS:
         if _choose_leg(player_position, feet, candidate,
@@ -651,6 +707,7 @@ func _advance_original_only(delta: float, player_position: Vector3,
                 boss_position, boss_yaw)
         if selected.is_empty():
             return {}
+        link_count = 0
         _start(selected, selected_kind, false)
         if selected_kind == "stomp":
             _consume_guaranteed_stomp()
@@ -664,6 +721,9 @@ func _advance_original_only(delta: float, player_position: Vector3,
         cancel()
         return {}
     var r5: Dictionary = R5Timing.cues(kind, leg_id) if use_r5 else {}
+    if _try_link(r5, player_position, available_feet, boss_yaw):
+        r5 = R5Timing.cues(kind, leg_id)
+        length = source_clip_length(kind, leg_id)
     var r5_durations: Vector3 = R5Timing.durations(r5) if not r5.is_empty() else Vector3.ZERO
     var entry_end: float = R5Timing.ENTER if use_r5 else source_entry_seconds(kind)
     var strike_duration: float = r5_durations.x if use_r5 else source_play_seconds(kind, leg_id)
@@ -672,7 +732,7 @@ func _advance_original_only(delta: float, player_position: Vector3,
     var play_end: float = entry_end + strike_duration
     var hold_end: float = play_end + hold_duration
     var total: float = hold_end + recovery_duration
-    elapsed = minf(total, elapsed + maxf(delta, 0.0))
+    elapsed = minf(total, elapsed + maxf(delta, 0.0) * _tuned_pace(r5))
     var phase: String = "entry"
     var clip_time: float = 0.0
     var speed: float = 0.0

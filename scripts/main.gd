@@ -5,6 +5,7 @@ extends Node3D
 ## Shared SERA player-action runtime. Training and sortie scenes use the
 ## same input classification, animation dispatch, timing and action gates.
 ## Encounter overrides supply enemy/lock geometry, not player-action rules.
+const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const CombatReturnTransition = preload("res://scripts/sera_combat_return_transition.gd")
@@ -797,7 +798,7 @@ func _spend_energy(amount: float) -> bool:
             _enter_energy_exhaustion()
         return false
     energy = float(state["remaining"])
-    energy_recovery_pause = 0.25
+    energy_recovery_pause = BittaranTuning.en_pause if _bittaran_tuned() else 0.25
     if bool(state["trigger_exhaustion"]):
         _enter_energy_exhaustion()
     return true
@@ -811,10 +812,10 @@ func _tick_resources(delta: float) -> void:
         shield_recovery_pause, delta)
     energy = RESOURCE_RULES.recovered_energy(
         energy, energy_recovery_pause, delta, TEST_EN_MAX,
-        float(part_stats.get("en_recovery_per_second", 24.0)))
+        float(part_stats.get("en_recovery_per_second", 24.0)) * (BittaranTuning.en_rate / 24.0 if _bittaran_tuned() else 1.0))
     shield = RESOURCE_RULES.recovered_shield(
         shield, shield_recovery_pause, guard_break_remaining, down_remaining,
-        delta, TEST_SH_MAX, 16.0)
+        delta, TEST_SH_MAX, BittaranTuning.guard_rate if _bittaran_tuned() else 16.0)
     if RESOURCE_RULES.exhaustion_unlocked(
             energy_exhausted, energy, TEST_EN_MAX, EN_RECOVERY_UNLOCK_RATIO):
         energy_exhausted = false
@@ -977,10 +978,23 @@ func _begin_test_down() -> void:
     if rig != null:
         rig.call("set_combat_paused", false)
 
+var stagger_rest_until := 0.0
+
 func _register_test_hit(stagger_amount: float, extension: float) -> void:
     # Weak stagger accumulates on the entire boss, not on separate limbs.
     # Old shared CORE 75 break gauge has been replaced by per-part durability.
     var now: float = float(Time.get_ticks_msec()) / 1000.0
+    if _bittaran_tuned():
+        now = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+        # 殴り続けるだけで固まらないように、怯みは一定量ごとに一度だけ。
+        if stagger_remaining <= 0.0 and now >= stagger_rest_until:
+            stagger_value += stagger_amount
+            if stagger_value >= BittaranTuning.stagger:
+                stagger_value = 0.0
+                stagger_remaining = 0.9
+                stagger_rest_until = now + 6.0
+        last_hit_time = now
+        return
     if stagger_remaining > 0.0:
 
         if now - last_hit_time <= 0.36:
@@ -1182,10 +1196,10 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         return
     if guard_active:
         var cost: float = float(ENEMY_ATTACK_SHIELD_COST[attack_index]) * power * (
-            float(part_stats.get("guard_cost_mult", 1.0)) /
+            float(part_stats.get("guard_cost_mult", 1.0)) * (BittaranTuning.guard_cost if _bittaran_tuned() else 1.0) /
             maxf(0.2, float(part_stats.get("guard_defense_mult", 1.0))))
         shield = maxf(0.0, shield - cost)
-        shield_recovery_pause = 0.45
+        shield_recovery_pause = BittaranTuning.guard_pause if _bittaran_tuned() else 0.45
         _record_sera_save("record_defensive_impact", [true])
         if shield <= 0.0:
             _set_guard(false)
@@ -2894,7 +2908,7 @@ func _change_drag(pos: Vector2) -> void:
     if gesture_max_travel > TAP_MAX_TRAVEL:
         if step_active and not jump_active:
             _finish_side_step(true)
-        if combat_state != CombatState.IDLE and not (bash_flick_candidate or side_kick_flick_candidate):
+        if combat_state != CombatState.IDLE and not _swing_locked() and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
     # The compact RUN ring rotates its indicator without moving its anchor.
     touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
@@ -3491,6 +3505,10 @@ func _cancel_back_somersault() -> void:
 # v314: all 360-degree dodge angles share a single, fixed 5m distance.
 # A direction changes pose/travel vector, not duration or displacement.
 func _step_fixed_distance_for_direction(_direction: Vector2) -> float:
+    if _bittaran_tuned():
+        # 止まるまでの距離から、後ろの減速ぶんを引いて渡す。
+        return BittaranTuning.step_dist * float(part_stats.get("step_distance_mult", 1.0)) / (1.0 + (1.0 + STEP_ACCEL_FRACTION) * STEP_BRAKE_TAIL_DURATION_RATIO / (
+            (1.0 + STEP_ACCEL_FRACTION * 0.5) * STEP_BRAKE_EASE_POWER))
     return STEP_SIDE_DISTANCE * float(part_stats.get("step_distance_mult", 1.0))
 
 
@@ -3500,7 +3518,10 @@ func _start_omni_step(flick: Vector2) -> bool:
             or rig == null or not bool(rig.get("loading_ok"))
             or flick.length_squared() < 0.000001):
         return false
-    if not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
+    if _swing_locked():
+        queued_step_flick = flick
+        return false
+    if not _spend_energy((BittaranTuning.step_en if _bittaran_tuned() else 15.0) * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
         return false
     # Only a committed STEP may terminate a landing. Preserve its existing
     # complete-pose crossfade for every other action/input.
@@ -3529,7 +3550,8 @@ func _start_omni_step(flick: Vector2) -> bool:
         player.position.z - target.position.z)
     # No target-radius term in distance or speed. The committed motion is
     # screen-directed, so lock/pose rotation cannot change its trajectory.
-    step_speed_current = STEP_SPEED * float(part_stats.get("step_speed_mult", 1.0))
+    step_speed_current = BittaranTuning.step_speed * clampf(float(part_stats.get("step_speed_mult", 1.0)), 0.85, 1.25) \
+        if _bittaran_tuned() else STEP_SPEED * float(part_stats.get("step_speed_mult", 1.0))
     step_arc_length = _step_fixed_distance_for_direction(direction)
     step_radial_delta = 0.0
 
@@ -3551,7 +3573,7 @@ func _start_omni_step(flick: Vector2) -> bool:
     step_linear_offset = Vector2(world_step.x, world_step.z)
 
     var accel_duration: float = (step_arc_length / step_speed_current
-        * float(part_stats.get("step_time_mult", 1.0))
+        * (1.0 if _bittaran_tuned() else float(part_stats.get("step_time_mult", 1.0)))
         / (1.0 + STEP_ACCEL_FRACTION * 0.5))
     step_duration_current = accel_duration * (1.0 + STEP_BRAKE_TAIL_DURATION_RATIO)
     # Side kicks preserve close-combat camera protection through pursuit
@@ -4079,7 +4101,42 @@ func _wr05_late_followup_stage() -> int:
         return 2
     return 0
 
+## 振り抜いている間は、回避も走りも受け付けない。入力は振り終わりに出る。両手武器と刀は今までどおり。
+var queued_step_flick := Vector2.ZERO
+var queued_tap := false
+
+## 作り直した戦闘の数値(bittaran_tuning.gd)を使うか。ビットタラン戦だけが上書きする。
+func _bittaran_tuned() -> bool:
+    return false
+
+func _swing_locked() -> bool:
+    if not _bittaran_tuned() or not BittaranTuning.bool_swing_lock or combat_state != CombatState.STRIKE or vespa_chain or rig == null \
+            or _heavy_equipped() or _katana_equipped():
+        return false
+    var t: float = float(rig.call("get_clip_time"))
+    return t >= STRIKE_ACTIVE_FROM_TIMES[strike_index] - 0.03 and t < STRIKE_ACTIVE_TO_TIMES[strike_index]
+
+func _tick_action_buffers() -> void:
+    if damage_reaction_active or down_remaining > 0.0 or training_ko_remaining > 0.0:
+        queued_step_flick = Vector2.ZERO
+        queued_tap = false
+        return
+    if queued_step_flick != Vector2.ZERO and not _swing_locked():
+        var flick := queued_step_flick
+        queued_step_flick = Vector2.ZERO
+        _start_omni_step(flick)
+    if queued_tap and not step_active:
+        queued_tap = false
+        _start_attack()
+
 func _start_attack() -> bool:
+    if _bittaran_tuned() and step_active and not side_kick_active:
+        # 踏み出しの後の減速は、斬り始めで打ち切れる。踏み出しの間なら予約する。
+        if step_elapsed >= step_duration_current / (1.0 + STEP_BRAKE_TAIL_DURATION_RATIO):
+            _finish_side_step(false)
+        else:
+            queued_tap = true
+            return true
     if not _has_usable_right_weapon() and not _vespa_equipped():
         return false
     # True means this tap was accepted, not necessarily that a hit connected.
@@ -4777,7 +4834,7 @@ func _tick_target_recovery_timers(delta: float) -> void:
     part_break_remaining = COMBAT_TIMERS.remaining_after_delta(
         part_break_remaining, delta)
     stagger_value = COMBAT_TIMERS.stagger_after_countdown(
-        stagger_value, stagger_remaining, delta, 8.0)
+        stagger_value, stagger_remaining, delta, 3.0 if _bittaran_tuned() else 8.0)
 
 
 
@@ -4831,6 +4888,7 @@ func _physics_process(delta: float) -> void:
     target_collider.position.y = TARGET_BASE_HEIGHT - target.position.y
     _finalize_target_pose(delta)
     _tick_combo_window_timers(delta)
+    _tick_action_buffers()
     _update_guard_hold()
     if guard_active and bool(part_stats.get("energy_shield", false)):
         if energy_exhausted or not _spend_energy(6.0 * delta):
@@ -4886,7 +4944,7 @@ func _physics_process(delta: float) -> void:
         _advance_landing(delta)
     vespa_sliding = false
     if combat_state != CombatState.IDLE:
-        if running and gesture_max_travel > TAP_MAX_TRAVEL \
+        if running and gesture_max_travel > TAP_MAX_TRAVEL and not _swing_locked() \
                 and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
         elif hit_stop_remaining <= 0.0:
