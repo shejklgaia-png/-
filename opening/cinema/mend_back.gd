@@ -189,7 +189,7 @@ static func _see(cast,s:float)->Vector3:
     var rest:=Beats.PANEL_STAND.origin
     var dock:=Beats.B_DOCK+Vector3(.08,0.,0.)
     return Stage.gaze(cast,HER_YAW,[[0.,rest],[GRAB+.10,rest],[1.06,wound],[2.46,wound],[2.80,dock],[TOOL+.06,dock],[3.50,seam],[5.96,seam],[6.26,face],[6.80,face],[7.08,pin],[11.10,pin],[11.44,dock],[12.08,dock],[12.74,face]],s)
-const TILT:=[[0.,Vector3.ZERO],[NOSE-.6,Vector3.ZERO],[NOSE,Vector3(-7.,0.,0.)],[TACK_END,Vector3(-7.,0.,0.)],[11.5,Vector3.ZERO]]
+const TILT:=[[0.,Vector3.ZERO],[NOSE-.6,Vector3.ZERO],[NOSE,Vector3(-15.,-9.,0.)],[TACK_END,Vector3(-15.,-9.,0.)],[11.96,Vector3.ZERO]]
 
 static func _sera(cast,t:float,s:float)->void:
     var step:=steps()
