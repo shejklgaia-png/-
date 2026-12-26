@@ -1,0 +1,277 @@
+extends RefCounted
+## 三面図の原画から起こした機体群（原画の札 B・C・F・G・H・I・J）の表。
+## 骨の位置・握り・組み合わせの寄せ・足裏を1か所に置き、各スクリプトは機体名ではなくこの表を引く。
+## 単位はm。左が-X、前が-Z。腰の骨は腰の継ぎ目の0.15m下で、ほかの機体と同じ。
+const IDS := ["HWK", "DOM", "TWN", "VAL", "OBS", "SND", "SWF"]
+const PACKS := ["TWN", "SND", "SWF"]
+
+const BIND := {
+    # 蒼鷹機（B）
+    "HWK": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.066), "Chest": Vector3(0.0, 0.1848, 0.0), "Neck": Vector3(0.0, 0.22, 0.0484)},
+        "arms": {"Forearm_L": Vector3(-0.253, 0.0, 0.0), "Forearm_R": Vector3(0.253, 0.0, 0.0), "Hand_L": Vector3(-0.3058, 0.0, 0.0), "Hand_R": Vector3(0.3058, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.181, 0.0), "Thigh_L": Vector3(-0.1243, 0.0378, 0.0154), "Thigh_R": Vector3(0.1243, 0.0378, 0.0154),
+            "LowerLeg_L": Vector3(0.0, -0.4268, -0.0198), "LowerLeg_R": Vector3(0.0, -0.4268, -0.0198), "Foot_L": Vector3(0.0, -0.5566, 0.0198), "Foot_R": Vector3(0.0, -0.5566, 0.0198)},
+        "shoulder": {"Shoulder_L": Vector3(-0.2277, 0.154, 0.0924), "Shoulder_R": Vector3(0.2277, 0.154, 0.0924), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 白陶機（C）
+    "DOM": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.0436), "Chest": Vector3(0.0, 0.16132, 0.00872), "Neck": Vector3(0.0, 0.24852, 0.03052)},
+        "arms": {"Forearm_L": Vector3(-0.25724, 0.0, 0.0), "Forearm_R": Vector3(0.25724, 0.0, 0.0), "Hand_L": Vector3(-0.31174, 0.0, 0.0), "Hand_R": Vector3(0.31174, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.15146, 0.0), "Thigh_L": Vector3(-0.17549, 0.041, 0.0), "Thigh_R": Vector3(0.17549, 0.041, 0.0),
+            "LowerLeg_L": Vector3(0.0, -0.44472, -0.00218), "LowerLeg_R": Vector3(0.0, -0.44472, -0.00218), "Foot_L": Vector3(0.0, -0.54718, 0.00218), "Foot_R": Vector3(0.0, -0.54718, 0.00218)},
+        "shoulder": {"Shoulder_L": Vector3(-0.33245, 0.13734, 0.06322), "Shoulder_R": Vector3(0.33245, 0.13734, 0.06322), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 双輪機（F）
+    "TWN": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.021), "Chest": Vector3(0.0, 0.1554, -0.021), "Neck": Vector3(0.0, 0.2436, 0.0672)},
+        "arms": {"Forearm_L": Vector3(-0.2436, 0.0, 0.0), "Forearm_R": Vector3(0.2436, 0.0, 0.0), "Hand_L": Vector3(-0.2877, 0.0, 0.0), "Hand_R": Vector3(0.2877, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.152, 0.0), "Thigh_L": Vector3(-0.126, 0.024, 0.0105), "Thigh_R": Vector3(0.126, 0.024, 0.0105),
+            "LowerLeg_L": Vector3(0.0, -0.41475, 0.0168), "LowerLeg_R": Vector3(0.0, -0.41475, 0.0168), "Foot_L": Vector3(0.0, -0.47145, -0.0168), "Foot_R": Vector3(0.0, -0.47145, -0.0168)},
+        "shoulder": {"Shoulder_L": Vector3(-0.2541, 0.1701, 0.0777), "Shoulder_R": Vector3(0.2541, 0.1701, 0.0777), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 白翼機（G）
+    "VAL": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.0308), "Chest": Vector3(0.0, 0.1716, 0.0044), "Neck": Vector3(0.0, 0.2112, 0.0176)},
+        "arms": {"Forearm_L": Vector3(-0.20592, 0.0, 0.0), "Forearm_R": Vector3(0.20592, 0.0, 0.0), "Hand_L": Vector3(-0.32648, 0.0, 0.0), "Hand_R": Vector3(0.32648, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.2184, 0.0), "Thigh_L": Vector3(-0.121, -0.0018, 0.0264), "Thigh_R": Vector3(0.121, -0.0018, 0.0264),
+            "LowerLeg_L": Vector3(0.0, -0.3916, -0.0198), "LowerLeg_R": Vector3(0.0, -0.3916, -0.0198), "Foot_L": Vector3(0.0, -0.5434, 0.0198), "Foot_R": Vector3(0.0, -0.5434, 0.0198)},
+        "shoulder": {"Shoulder_L": Vector3(-0.2134, 0.1276, 0.0484), "Shoulder_R": Vector3(0.2134, 0.1276, 0.0484), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 紫晶機（H）
+    "OBS": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.02925), "Chest": Vector3(0.0, 0.1575, 0.0), "Neck": Vector3(0.0, 0.21375, 0.0135)},
+        "arms": {"Forearm_L": Vector3(-0.216, 0.0, 0.0), "Forearm_R": Vector3(0.216, 0.0, 0.0), "Hand_L": Vector3(-0.32175, 0.0, 0.0), "Hand_R": Vector3(0.32175, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.263, 0.0), "Thigh_L": Vector3(-0.136125, -0.039, 0.03375), "Thigh_R": Vector3(0.136125, -0.039, 0.03375),
+            "LowerLeg_L": Vector3(0.0, -0.3915, -0.021375), "LowerLeg_R": Vector3(0.0, -0.3915, -0.021375), "Foot_L": Vector3(0.0, -0.495, 0.021375), "Foot_R": Vector3(0.0, -0.495, 0.021375)},
+        "shoulder": {"Shoulder_L": Vector3(-0.253125, 0.13275, 0.07875), "Shoulder_R": Vector3(0.253125, 0.13275, 0.07875), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 蒼響機（I）
+    "SND": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.0215), "Chest": Vector3(0.0, 0.1634, 0.0086), "Neck": Vector3(0.0, 0.2322, 0.0473)},
+        "arms": {"Forearm_L": Vector3(-0.2623, 0.0, 0.0), "Forearm_R": Vector3(0.2623, 0.0, 0.0), "Hand_L": Vector3(-0.3053, 0.0, 0.0), "Hand_R": Vector3(0.3053, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.16795, 0.0), "Thigh_L": Vector3(-0.12685, 0.0253, 0.0), "Thigh_R": Vector3(0.12685, 0.0253, 0.0),
+            "LowerLeg_L": Vector3(0.0, -0.3913, 0.0), "LowerLeg_R": Vector3(0.0, -0.3913, 0.0), "Foot_L": Vector3(0.0, -0.60845, 0.0), "Foot_R": Vector3(0.0, -0.60845, 0.0)},
+        "shoulder": {"Shoulder_L": Vector3(-0.2064, 0.1677, 0.0602), "Shoulder_R": Vector3(0.2064, 0.1677, 0.0602), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+    # 橙翼機（J）
+    "SWF": {
+        "torso": {"Torso": Vector3(0.0, 0.15, -0.07264), "Chest": Vector3(0.0, 0.18614, -0.00908), "Neck": Vector3(0.0, 0.22246, 0.07491)},
+        "arms": {"Forearm_L": Vector3(-0.22927, 0.0, 0.0), "Forearm_R": Vector3(0.22927, 0.0, 0.0), "Hand_L": Vector3(-0.28148, 0.0, 0.0), "Hand_R": Vector3(0.28148, 0.0, 0.0)},
+        "legs": {"Waist": Vector3(0.0, 1.22335, 0.0), "Thigh_L": Vector3(-0.110095, 0.00926, 0.0), "Thigh_R": Vector3(0.110095, 0.00926, 0.0),
+            "LowerLeg_L": Vector3(0.0, -0.407465, 0.001135), "LowerLeg_R": Vector3(0.0, -0.407465, 0.001135), "Foot_L": Vector3(0.0, -0.555015, -0.001135), "Foot_R": Vector3(0.0, -0.555015, -0.001135)},
+        "shoulder": {"Shoulder_L": Vector3(-0.164575, 0.12939, 0.11577), "Shoulder_R": Vector3(0.164575, 0.12939, 0.11577), "UpperArm_L": Vector3(0.0, 0.0, 0.0), "UpperArm_R": Vector3(0.0, 0.0, 0.0)},
+    },
+}
+
+## 膝・肘・腹部・追従装甲（sera_split_joints.gd の PROFILES と同じ形）
+const SPLIT := {
+    "HWK": {
+        "elbow": {"near": Vector3(0.0264, 0.0, 0.0), "far": Vector3(-0.0264, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.0374, -0.0022), "far": Vector3(0.0, -0.0374, 0.0022), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.0374, -0.0022), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.066), Vector3(0.0, 0.2314, -0.0682), Vector3(0.0, 0.3348, -0.066)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "DOM": {
+        "elbow": {"near": Vector3(0.02616, 0.0, 0.0), "far": Vector3(-0.02616, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.03924, -0.00654), "far": Vector3(0.0, -0.03924, 0.00654), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.03924, -0.00654), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0349)},
+        "hip_armor": {"near": Vector3(-0.21473, 0.08024, 0.01744), "share": [0.72], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0436), Vector3(0.0, 0.22412, -0.04796), Vector3(0.0, 0.31132, -0.03488)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "TWN": {
+        "elbow": {"near": Vector3(0.0252, 0.0, 0.0), "far": Vector3(-0.0252, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.03675, -0.0042), "far": Vector3(0.0, -0.03675, 0.0042), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.03675, -0.0042), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0336)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.021), Vector3(0.0, 0.2214, -0.0525), Vector3(0.0, 0.3054, -0.042)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "VAL": {
+        "elbow": {"near": Vector3(0.0253, 0.0, 0.0), "far": Vector3(-0.0253, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.0418, -0.0066), "far": Vector3(0.0, -0.0418, 0.0066), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.0418, -0.0066), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0246)},
+        "hip_armor": {"near": Vector3(-0.1254, 0.172, -0.0132), "share": [0.72], "aside": 0.75, "flare": 0.14, "front": Vector3(0.0, 0.0, 0.0), "front_share": 0.8, "front_push": 0.055},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0308), Vector3(0.0, 0.238, -0.044), Vector3(0.0, 0.3216, -0.0264)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "OBS": {
+        "elbow": {"near": Vector3(0.027, 0.0, 0.0), "far": Vector3(-0.027, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.0405, 0.001125), "far": Vector3(0.0, -0.0405, -0.001125), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.0405, 0.001125), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.036)},
+        "hip_armor": {"near": Vector3(-0.140625, 0.15, 0.00675), "share": [0.72], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.02925), Vector3(0.0, 0.222, -0.03375), Vector3(0.0, 0.3075, -0.02925)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "SND": {
+        "elbow": {"near": Vector3(0.0215, 0.0, 0.0), "far": Vector3(-0.0215, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.04085, -0.02365), "far": Vector3(0.0, -0.04085, 0.02365), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.04085, -0.02365), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0176)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0215), Vector3(0.0, 0.2274, -0.0258), Vector3(0.0, 0.3134, -0.0129)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "SWF": {
+        "elbow": {"near": Vector3(0.0227, 0.0, 0.0), "far": Vector3(-0.0227, 0.0, 0.0), "share": [0.5, 0.5]},
+        "knee": {"near": Vector3(0.0, 0.039725, -0.007945), "far": Vector3(0.0, -0.039725, 0.007945), "share": [0.5, 0.5]},
+        "shoulder_armor": {"share": [0.5], "hang": 78.0, "stray": 0.5},
+        "knee_armor": {"near": Vector3(0.0, 0.039725, -0.007945), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0075)},
+        "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.07264), Vector3(0.0, 0.24534, -0.09534), Vector3(0.0, 0.33614, -0.08172)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+}
+
+## 剣の柄が手のひらに触れる位置（手の骨から）
+const GRIP := {
+    "HWK": Vector3(0.0882, -0.0381, -0.0528),
+    "DOM": Vector3(0.1147, -0.0376, -0.0392),
+    "TWN": Vector3(0.1386, 0.0012, 0.0063),
+    "VAL": Vector3(0.0904, -0.0711, -0.0352),
+    "OBS": Vector3(0.097, -0.0469, -0.0382),
+    "SND": Vector3(0.0989, -0.0407, -0.0408),
+    "SWF": Vector3(0.0975, -0.0558, -0.0454),
+}
+
+## 前腕に寄せた盾の高さ（既定は 0.262）
+const SHIELD := {
+    "HWK": Vector2(0.0, 0.118),
+    "DOM": Vector2(0.0, 0.173),
+    "TWN": Vector2(0.0, 0.187),
+    "VAL": Vector2(0.0, 0.102),
+    "OBS": Vector2(0.0, 0.187),
+    "SND": Vector2(0.0, 0.151),
+    "SWF": Vector2(0.0, 0.099),
+}
+
+## 脚の長さと足裏。sera_rig.gd の LONG_LEGS と同じ形（箱は幅の半分・底・つま先・かかと。輪郭は左足、右足はxを反転）
+const LEGS := {
+    "HWK": {"bind": BIND["HWK"]["legs"], "boot": [0.1084, -0.2365, -0.2694, 0.0695],
+        "tips": [Vector3(-0.0625, -0.2186, -0.2694), Vector3(-0.0232, -0.2185, -0.2694), Vector3(-0.0914, -0.236, -0.2476), Vector3(0.008, -0.236, -0.2473), Vector3(-0.1084, -0.235, -0.2044), Vector3(0.0314, -0.235, -0.2039), Vector3(-0.1017, -0.2323, -0.1082), Vector3(0.0466, -0.2323, -0.0859), Vector3(0.0121, -0.2323, 0.0695), Vector3(-0.0198, -0.2323, 0.0695)]},
+    "DOM": {"bind": BIND["DOM"]["legs"], "boot": [0.1984, -0.2006, -0.3662, 0.2398],
+        "tips": [Vector3(0.1352, -0.1809, -0.3662), Vector3(-0.0436, -0.1809, -0.3662), Vector3(-0.1984, -0.1809, -0.3379), Vector3(0.1613, -0.2006, 0.2398), Vector3(-0.1352, -0.2006, 0.2398), Vector3(0.1613, -0.1766, 0.048), Vector3(-0.1984, -0.1809, 0.0436)]},
+    "TWN": {"bind": BIND["TWN"]["legs"], "boot": [0.1163, -0.2898, -0.2791, 0.1233],
+        "tips": [Vector3(-0.0092, -0.2688, -0.2791), Vector3(-0.0908, -0.2688, -0.2588), Vector3(0.0325, -0.2688, -0.2333), Vector3(-0.1163, -0.2688, -0.1962), Vector3(0.0175, -0.2898, 0.1233), Vector3(0.0705, -0.2898, 0.1101), Vector3(0.0686, -0.2898, -0.0886), Vector3(-0.0802, -0.2898, -0.0515)]},
+    "VAL": {"bind": BIND["VAL"]["legs"], "boot": [0.0924, -0.2825, -0.3, 0.083],
+        "tips": [Vector3(-0.0122, -0.2631, -0.3), Vector3(-0.063, -0.2634, -0.2933), Vector3(0.033, -0.2611, -0.2451), Vector3(-0.0924, -0.261, -0.2289), Vector3(0.0548, -0.2631, -0.1262), Vector3(-0.0829, -0.2632, -0.1079), Vector3(0.0124, -0.2816, 0.083), Vector3(0.0508, -0.2816, 0.0634)]},
+    "OBS": {"bind": BIND["OBS"]["legs"], "boot": [0.1593, -0.3378, -0.2948, 0.1395],
+        "tips": [Vector3(-0.0378, -0.3261, -0.2948), Vector3(-0.0713, -0.3252, -0.2945), Vector3(-0.1593, -0.3374, -0.2653), Vector3(0.0, -0.3378, -0.218), Vector3(-0.0577, -0.3375, 0.1395), Vector3(0.0245, -0.3375, 0.1395), Vector3(0.087, -0.3373, 0.1219), Vector3(-0.086, -0.3375, 0.1032), Vector3(0.102, -0.3374, 0.0955), Vector3(0.0915, -0.3376, 0.0434)]},
+    "SND": {"bind": BIND["SND"]["legs"], "boot": [0.0946, -0.1935, -0.2989, 0.1806],
+        "tips": [Vector3(0.0946, -0.1699, -0.2989), Vector3(0.0279, -0.1699, -0.2989), Vector3(-0.0279, -0.1699, -0.2859), Vector3(-0.0925, -0.1699, -0.2494), Vector3(0.0903, -0.1935, 0.1806), Vector3(-0.0473, -0.1935, 0.1806), Vector3(-0.0925, -0.1935, -0.0387), Vector3(0.0946, -0.1935, -0.0387)]},
+    "SWF": {"bind": BIND["SWF"]["legs"], "boot": [0.0985, -0.2704, -0.2279, 0.0636],
+        "tips": [Vector3(-0.0295, -0.2613, -0.2279), Vector3(-0.0597, -0.2576, -0.1809), Vector3(0.0014, -0.2578, -0.1807), Vector3(0.0409, -0.2535, -0.1205), Vector3(-0.0985, -0.253, -0.1204), Vector3(-0.0032, -0.2452, 0.0636), Vector3(0.028, -0.2452, 0.0636), Vector3(-0.0972, -0.2549, -0.0582), Vector3(0.0395, -0.2548, -0.0581)]},
+}
+
+## 走行で、自分の脚の高さからさらに沈む量（負は持ち上げ）。sera_r176_run.gd の OWN_HEIGHT と同じ形
+const SINK := {
+    "HWK": -0.03,
+    "DOM": -0.03,
+    "TWN": -0.03,
+    "VAL": -0.03,
+    "OBS": -0.03,
+    "SND": -0.03,
+    "SWF": -0.03,
+}
+
+## 組み合わせの寄せ。肩は「相手の胴に自分の腕」「自分の胴に相手の腕」、背中は「自分の胴に相手の装備」「相手の胴に自分の装備」
+const ARMS_ON := {
+    "HWK": {"NEON": Vector3(-0.0222, 0.0, 0.0)},
+    "DOM": {},
+    "TWN": {"NEON": Vector3(-0.0355, 0.0, 0.0)},
+    "VAL": {"NEON": Vector3(-0.0235, 0.0, 0.0)},
+    "OBS": {"NEON": Vector3(-0.0232, 0.0, 0.0)},
+    "SND": {"NEON": Vector3(-0.1375, 0.0, 0.0)},
+    "SWF": {"NEON": Vector3(-0.0831, 0.0, 0.0), "S13": Vector3(-0.0218, 0.0, 0.0), "AST": Vector3(-0.0223, 0.0, 0.0)},
+}
+const ARMS_FROM := {
+    "HWK": {"WHT": Vector3(-0.0391, 0.0, 0.0), "D02": Vector3(-0.0391, 0.0, 0.0), "ARIA": Vector3(-0.0393, 0.0, 0.0), "VSP": Vector3(-0.0439, 0.0, 0.0), "R07": Vector3(-0.0707, 0.0, 0.0), "S04": Vector3(-0.0705, 0.0, 0.0), "NEON": Vector3(-0.0822, 0.0, 0.0), "S01": Vector3(-0.0258, 0.0, 0.0), "TIN": Vector3(-0.0466, 0.0, 0.0), "SUI": Vector3(-0.0389, 0.0, 0.0)},
+    "DOM": {"WHT": Vector3(-0.081, 0.0, 0.0), "D02": Vector3(-0.081, 0.0, 0.0), "ARIA": Vector3(-0.0804, 0.0, 0.0), "VSP": Vector3(-0.0896, 0.0, 0.0), "R07": Vector3(-0.1022, 0.0, 0.0), "S04": Vector3(-0.107, 0.0, 0.0), "NEON": Vector3(-0.1208, 0.0, 0.0), "S13": Vector3(-0.0272, 0.0, 0.0), "S01": Vector3(-0.0702, 0.0, 0.0), "FIN": Vector3(-0.0802, 0.0, 0.0), "TIN": Vector3(-0.0927, 0.0, 0.0), "ORG": Vector3(-0.0257, 0.0, 0.0), "KRG": Vector3(-0.0716, 0.0, 0.0), "AST": Vector3(-0.0451, 0.0, 0.0), "SND": Vector3(-0.104, 0.0, 0.0), "SWF": Vector3(-0.0527, 0.0, 0.0), "PAK": Vector3(-0.0155, 0.0, 0.0), "SUI": Vector3(-0.0808, 0.0, 0.0)},
+    "TWN": {"WHT": Vector3(-0.0391, 0.0, 0.0), "D02": Vector3(-0.0391, 0.0, 0.0), "ARIA": Vector3(-0.0421, 0.0, 0.0), "VSP": Vector3(-0.0385, 0.0, 0.0), "R07": Vector3(-0.0762, 0.0, 0.0), "S04": Vector3(-0.0721, 0.0, 0.0), "NEON": Vector3(-0.0815, 0.0, 0.0), "S01": Vector3(-0.0279, 0.0, 0.0), "FIN": Vector3(-0.0392, 0.0, 0.0), "TIN": Vector3(-0.0489, 0.0, 0.0), "KRG": Vector3(-0.0303, 0.0, 0.0), "SUI": Vector3(-0.0204, 0.0, 0.0)},
+    "VAL": {"WHT": Vector3(-0.0113, 0.0, 0.0), "D02": Vector3(-0.0113, 0.0, 0.0), "ARIA": Vector3(-0.0148, 0.0, 0.0), "VSP": Vector3(-0.0273, 0.0, 0.0), "R07": Vector3(-0.0495, 0.0, 0.0), "S04": Vector3(-0.0565, 0.0, 0.0), "NEON": Vector3(-0.0525, 0.0, 0.0), "FIN": Vector3(-0.0183, 0.0, 0.0), "TIN": Vector3(-0.0295, 0.0, 0.0), "SUI": Vector3(-0.0095, 0.0, 0.0)},
+    "OBS": {"WHT": Vector3(-0.0338, 0.0, 0.0), "D02": Vector3(-0.0338, 0.0, 0.0), "ARIA": Vector3(-0.0346, 0.0, 0.0), "VSP": Vector3(-0.0438, 0.0, 0.0), "R07": Vector3(-0.0833, 0.0, 0.0), "S04": Vector3(-0.0825, 0.0, 0.0), "NEON": Vector3(-0.0781, 0.0, 0.0), "S01": Vector3(-0.0216, 0.0, 0.0), "TIN": Vector3(-0.0419, 0.0, 0.0), "SUI": Vector3(-0.0267, 0.0, 0.0)},
+    "SND": {"VSP": Vector3(-0.0104, 0.0, 0.0), "R07": Vector3(-0.0428, 0.0, 0.0), "S04": Vector3(-0.0378, 0.0, 0.0), "NEON": Vector3(-0.0436, 0.0, 0.0)},
+    "SWF": {"R07": Vector3(-0.033, 0.0, 0.0), "S04": Vector3(-0.0259, 0.0, 0.0), "NEON": Vector3(-0.0262, 0.0, 0.0)},
+}
+const BACK_FROM := {
+    "HWK": {"WHT": Vector3(0.0, 0.0, -0.0166), "D02": Vector3(0.0, 0.0, -0.0166), "ARIA": Vector3(0.0, 0.0, 0.0172), "VSP": Vector3(0.0, 0.0, -0.0202), "R07": Vector3(0.0, 0.0, 0.0455), "S13": Vector3(0.0, -0.16, 0.0), "S01": Vector3(0.0, 0.0, -0.0007), "FIN": Vector3(0.0, 0.0, -0.0312), "PAK": Vector3(0.0, 0.0, -0.0179), "ORG": Vector3(0.0, 0.0, -0.0262), "KRG": Vector3(0.0, 0.0, -0.0046), "AST": Vector3(0.0, 0.0, 0.0343), "C": Vector3(0.0, 0.0, 0.0445), "TWN": Vector3(0.0, 0.0, -0.0494), "SND": Vector3(0.0, 0.0, -0.0115), "SWF": Vector3(0.0, 0.0, -0.0486), "SUI": Vector3(0.0, 0.0, 0.0479)},
+    "DOM": {"WHT": Vector3(0.0, 0.0, 0.0773), "D02": Vector3(0.0, 0.0, 0.0773), "ARIA": Vector3(0.0, 0.0, 0.111), "VSP": Vector3(0.0, 0.0, 0.0737), "R07": Vector3(0.0, 0.0, 0.129), "S13": Vector3(0.0, 0.0, 0.0), "S01": Vector3(0.0, 0.0, 0.0931), "FIN": Vector3(0.0, 0.0, 0.0626), "PAK": Vector3(0.0, 0.0, 0.076), "ORG": Vector3(0.0, 0.0, 0.0677), "KRG": Vector3(0.0, 0.0, 0.1204), "AST": Vector3(0.0, 0.0, 0.1454), "C": Vector3(0.0, 0.0, 0.1311), "TWN": Vector3(0.0, 0.0, 0.0169), "SND": Vector3(0.0, 0.0, 0.0824), "SWF": Vector3(0.0, 0.0, 0.0452), "SUI": Vector3(0.0, 0.0, 0.1395)},
+    "TWN": {"WHT": Vector3(0.0, 0.0, 0.0328), "D02": Vector3(0.0, 0.0, 0.0328), "ARIA": Vector3(0.0, 0.0, 0.0665), "VSP": Vector3(0.0, 0.0, 0.0292), "R07": Vector3(0.0, 0.0, 0.0818), "S13": Vector3(0.0, -0.1, 0.0), "S01": Vector3(0.0, 0.0, 0.0486), "FIN": Vector3(0.0, 0.0, 0.0181), "PAK": Vector3(0.0, 0.0, 0.0315), "ORG": Vector3(0.0, 0.0, 0.0232), "KRG": Vector3(0.0, 0.0, 0.0687), "AST": Vector3(0.0, 0.0, 0.0922), "C": Vector3(0.0, 0.0, 0.0835), "SND": Vector3(0.0, 0.0, 0.0379), "SWF": Vector3(0.0, 0.0, 0.0007), "SUI": Vector3(0.0, 0.0, 0.0955)},
+    "VAL": {"WHT": Vector3(0.0, 0.0, -0.0126), "D02": Vector3(0.0, 0.0, -0.0126), "ARIA": Vector3(0.0, 0.0, 0.0212), "VSP": Vector3(0.0, 0.0, -0.0161), "R07": Vector3(0.0, 0.0, 0.037), "S13": Vector3(0.0, -0.12, -0.01), "S01": Vector3(0.0, 0.0, 0.0033), "FIN": Vector3(0.0, 0.0, -0.0272), "PAK": Vector3(0.0, 0.0, -0.0138), "ORG": Vector3(0.0, 0.0, -0.0222), "KRG": Vector3(0.0, 0.0, 0.039), "AST": Vector3(0.0, 0.0, 0.0468), "C": Vector3(0.0, 0.0, 0.0357), "TWN": Vector3(0.0, 0.0, -0.0453), "SND": Vector3(0.0, 0.0, -0.0074), "SWF": Vector3(0.0, 0.0, -0.0446), "SUI": Vector3(0.0, 0.0, 0.0481)},
+    "OBS": {"WHT": Vector3(0.0, 0.0, -0.0443), "D02": Vector3(0.0, 0.0, -0.0443), "ARIA": Vector3(0.0, 0.0, -0.0105), "VSP": Vector3(0.0, 0.0, -0.0479), "R07": Vector3(0.0, 0.0, 0.0086), "S13": Vector3(0.0, -0.1, 0.0), "S01": Vector3(0.0, 0.0, -0.0284), "FIN": Vector3(0.0, 0.0, -0.0589), "PAK": Vector3(0.0, 0.0, -0.0456), "ORG": Vector3(0.0, 0.0, -0.0539), "KRG": Vector3(0.0, 0.0, 0.0045), "AST": Vector3(0.0, 0.0, 0.0032), "C": Vector3(0.0, 0.0, 0.0082), "TWN": Vector3(0.0, 0.0, -0.077), "SND": Vector3(0.0, 0.0, -0.0391), "SWF": Vector3(0.0, 0.0, -0.0763), "SUI": Vector3(0.0, 0.0, 0.0192)},
+    "SND": {"WHT": Vector3(0.0, 0.0, -0.0052), "D02": Vector3(0.0, 0.0, -0.0052), "ARIA": Vector3(0.0, 0.0, 0.0143), "VSP": Vector3(0.0, 0.0, -0.0087), "R07": Vector3(0.0, 0.0, 0.0486), "S13": Vector3(0.0, -0.16, 0.0), "S01": Vector3(0.0, 0.0, 0.0107), "FIN": Vector3(0.0, 0.0, -0.0198), "PAK": Vector3(0.0, 0.0, -0.0064), "ORG": Vector3(0.0, 0.0, -0.0148), "KRG": Vector3(0.0, 0.0, 0.0599), "AST": Vector3(0.0, 0.0, 0.0395), "C": Vector3(0.0, 0.0, 0.0501), "TWN": Vector3(0.0, 0.0, -0.0379), "SWF": Vector3(0.0, 0.0, -0.0372), "SUI": Vector3(0.0, 0.0, 0.0345)},
+    "SWF": {"WHT": Vector3(0.0, 0.0, 0.032), "D02": Vector3(0.0, 0.0, 0.032), "ARIA": Vector3(0.0, 0.0, 0.0658), "VSP": Vector3(0.0, 0.0, 0.0284), "R07": Vector3(0.0, 0.0, 0.0842), "S13": Vector3(0.0, -0.16, 0.0), "S01": Vector3(0.0, 0.0, 0.0464), "FIN": Vector3(0.0, 0.0, 0.0174), "PAK": Vector3(0.0, 0.0, 0.0308), "ORG": Vector3(0.0, 0.0, 0.0153), "KRG": Vector3(0.0, 0.0, 0.0205), "AST": Vector3(0.0, 0.0, 0.0834), "C": Vector3(0.0, 0.0, 0.0859), "TWN": Vector3(0.0, -0.0055, -0.0166), "SND": Vector3(0.0, 0.0, 0.0372), "SUI": Vector3(0.0, 0.0, 0.0855)},
+}
+const PACK_ON := {
+    "HWK": {},
+    "DOM": {},
+    "TWN": {"WHT": Vector3(0.0, 0.0, -0.0328), "D02": Vector3(0.0, 0.0, -0.0328), "ARIA": Vector3(0.0, 0.0, -0.0665), "VSP": Vector3(0.0, 0.0, -0.047), "R07": Vector3(0.0, 0.0, -0.0726), "S13": Vector3(0.0, 0.0, -0.0134), "S01": Vector3(0.0, 0.0, -0.0486), "FIN": Vector3(0.0, 0.0, -0.0181), "TIN": Vector3(0.0, 0.0, -0.0135), "PAK": Vector3(0.0, 0.0, -0.0315), "ORG": Vector3(0.0, 0.0, -0.0232), "KRG": Vector3(0.0, 0.0, -0.0981), "AST": Vector3(0.0, 0.0, -0.0973), "IVR": Vector3(0.0, 0.0, -0.1156), "SUI": Vector3(0.0, 0.0, -0.1275)},
+    "VAL": {},
+    "OBS": {},
+    "SND": {"WHT": Vector3(0.0, 0.0, 0.0052), "D02": Vector3(0.0, 0.0, 0.0052), "ARIA": Vector3(0.0, 0.0, -0.0286), "VSP": Vector3(0.0, 0.0, 0.0087), "R07": Vector3(0.0, 0.0, -0.0346), "S13": Vector3(0.0, 0.0, 0.0245), "S01": Vector3(0.0, 0.0, -0.0107), "FIN": Vector3(0.0, 0.0, 0.0198), "TIN": Vector3(0.0, 0.0, 0.0245), "PAK": Vector3(0.0, 0.0, 0.0064), "ORG": Vector3(0.0, 0.0, 0.0148), "KRG": Vector3(0.0, 0.0, -0.0602), "AST": Vector3(0.0, 0.0, -0.0594), "IVR": Vector3(0.0, 0.0, -0.0777), "SUI": Vector3(0.0, 0.0, -0.0532)},
+    "SWF": {"WHT": Vector3(0.0, 0.0, -0.032), "D02": Vector3(0.0, 0.0, -0.032), "ARIA": Vector3(0.0, 0.0, -0.0658), "VSP": Vector3(0.0, 0.0, -0.0284), "R07": Vector3(0.0, 0.0, -0.098), "S13": Vector3(0.0, 0.0, -0.0127), "S01": Vector3(0.0, 0.0, -0.0479), "FIN": Vector3(0.0, 0.0, -0.0174), "TIN": Vector3(0.0, 0.0, -0.0127), "PAK": Vector3(0.0, 0.0, -0.0308), "ORG": Vector3(0.0, 0.0, -0.0224), "KRG": Vector3(0.0, 0.0, -0.0973), "AST": Vector3(0.0, 0.0, -0.0965), "IVR": Vector3(0.0, 0.0, -0.1149), "SUI": Vector3(0.0, 0.0, -0.0959)},
+}
+const HEAD_ON := {
+    "HWK": {"VSP": -0.0173, "S01": -0.0256, "KRG": -0.019, "AST": -0.0301},
+    "DOM": {},
+    "TWN": {"VSP": -0.0307, "S01": -0.0394, "KRG": -0.0324, "SUI": -0.0284},
+    "VAL": {"VSP": -0.0217, "S01": -0.0302, "KRG": -0.0234, "AST": -0.0359},
+    "OBS": {"VSP": -0.0191, "S01": -0.0278, "KRG": -0.0208},
+    "SND": {"VSP": -0.0155, "S01": -0.0246, "KRG": -0.0172, "AST": -0.0348},
+    "SWF": {"VSP": -0.0167, "S01": -0.025, "KRG": -0.0184, "AST": -0.0295, "SUI": -0.0144},
+}
+const HEAD_FROM := {
+    "HWK": {},
+    "DOM": {},
+    "TWN": {},
+    "VAL": {},
+    "OBS": {},
+    "SND": {},
+    "SWF": {},
+}
+
+## 共通の肩の位置から見た、各機の肩軸（右肩の向き）
+const SEAT := {
+    "HWK": Vector3(-0.03664, 0.003627, 0.016422),
+    "DOM": Vector3(0.06811, -0.013033, -0.012758),
+    "TWN": Vector3(-0.01024, 0.019727, 0.001722),
+    "VAL": Vector3(-0.05094, -0.022773, -0.027578),
+    "OBS": Vector3(-0.011215, -0.017623, 0.002772),
+    "SND": Vector3(-0.05794, 0.017327, -0.015778),
+    "SWF": Vector3(-0.099765, -0.020983, 0.039792),
+}
+
+
+static func any(a: String, b: String) -> bool:
+    return a in IDS or b in IDS
+
+
+static func shoulder_shift(torso: String, arms: String) -> Vector3:
+    var shift := Vector3.ZERO
+    if torso == arms:
+        return shift
+    if arms in IDS:
+        shift += -SEAT[arms] + (ARMS_ON[arms] as Dictionary).get(torso, Vector3.ZERO)
+    if torso in IDS:
+        shift += SEAT[torso] + (ARMS_FROM[torso] as Dictionary).get(arms, Vector3.ZERO)
+    return shift
+
+
+static func pack_shift(torso: String, pack: String) -> Vector3:
+    if torso == pack:
+        return Vector3.ZERO
+    if torso in IDS:
+        return (BACK_FROM[torso] as Dictionary).get(pack, Vector3.ZERO)
+    return (PACK_ON[pack] as Dictionary).get(torso, Vector3.ZERO) if pack in PACKS else Vector3.ZERO
+
+
+static func neck_seat(head: String, torso: String) -> float:
+    if head == torso:
+        return 0.0
+    if torso in IDS:
+        return float((HEAD_FROM[torso] as Dictionary).get(head, 0.0))
+    return float((HEAD_ON[head] as Dictionary).get(torso, INF)) if head in IDS else INF

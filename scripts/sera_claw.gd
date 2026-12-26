@@ -10,7 +10,7 @@ const SIZE := 0.92
 # 前腕の先端に合わせた大きさと、腕に沿った差し込み(m)
 const FIT := {
     "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
-    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "SUI": Vector2(0.88, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
+    "NEON": Vector2(0.86, 0.0), "KRG": Vector2(0.88, 0.0), "IVR": Vector2(0.88, 0.0), "HWK": Vector2(1.16, 0.0), "DOM": Vector2(1.16, 0.0), "TWN": Vector2(1.16, 0.0), "VAL": Vector2(0.86, 0.0), "OBS": Vector2(1.09, 0.0), "SND": Vector2(1.16, 0.0), "SWF": Vector2(0.86, 0.0), "SUI": Vector2(0.88, 0.0), "AST": Vector2(0.88, 0.0), "TIN": Vector2(0.92, 0.0)}
 # 腕の長い機体は、同じ角度だと構えが腰まで下がる。待機と走りだけ、ひじを余分に曲げる(度)
 const FOLD := {"C": 26.0}
 # 指を閉じる角度と開く角度(度)

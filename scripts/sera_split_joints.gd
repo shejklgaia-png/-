@@ -27,6 +27,8 @@ const Links = preload("res://assets/sera_split_joint_links.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
+const Letters = preload("res://scripts/sera_letter_machines.gd")
+
 const HALF: Array[float] = [0.5, 0.5]
 ## つま先の計算に使う床の高さ（sera_equipment.gd の TRAINING_VISIBLE_FLOOR_Y と同じ値）。
 const FLOOR_Y := -0.0335
@@ -34,7 +36,7 @@ const FLOOR_Y := -0.0335
 ## 値は原本 A04/A05・L05/L06 の Elbow・Forearm、Knee・LowerLeg のPivot差×0.065。
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
 const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
-const PROFILES := {
+const OWN_PROFILES := {
     "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
@@ -156,6 +158,7 @@ const PROFILES := {
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
     },
 }
+static var PROFILES: Dictionary = OWN_PROFILES.merged(Letters.SPLIT)
 ## A03(F1)は専用の実関節を持つ。可動限界 80°+64° に比例して配分する。
 const F1_ELBOW: Array[float] = [80.0 / 144.0, 64.0 / 144.0]
 ## 腹部の段ごとの [Torso回転の比率, Chest回転の比率]。列の合計は1。

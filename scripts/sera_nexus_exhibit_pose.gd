@@ -141,6 +141,34 @@ const LEGS := {
         "stand_offset_y": 0.0935, # measured NEXUS sole at display scale 1.35
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "HWK": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "DOM": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "TWN": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "VAL": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "OBS": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "SND": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "SWF": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "IVR": {
         "stand_offset_y": 0.0935, # measured NEXUS sole at display scale 1.35
         "rotations": WHT_R07_LEG_ROTATIONS,

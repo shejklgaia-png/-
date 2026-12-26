@@ -1138,6 +1138,8 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "torso": fitted = ModularArmor.IVR_TORSO_BIND
             "arms": fitted = ModularArmor.IVR_ARM_BIND
             "legs": fitted = ModularArmor.IVR_LEG_BIND
+    if set_id in ModularArmor.Letters.IDS:
+        fitted = ModularArmor.Letters.BIND[set_id].get(slot, fitted)
     if set_id == ModularArmor.S04:
         if slot == "arms":
             fitted = ModularArmor.S04_ARM_BIND
@@ -1186,6 +1188,8 @@ func apply_modular_shoulder_bind(fitted: bool, arms: String = "") -> void:
         mount = ModularArmor.SUI_SHOULDER_BIND
     if arms == ModularArmor.IVR:
         mount = ModularArmor.IVR_SHOULDER_BIND
+    if arms in ModularArmor.Letters.IDS:
+        mount = ModularArmor.Letters.BIND[arms]["shoulder"]
     if arms == ModularArmor.AST:
         mount = ModularArmor.AST_SHOULDER_BIND
     if arms == NeonProfile.SET and equipment_handler.call("current_for", "torso") == NeonProfile.SET:
@@ -5020,7 +5024,7 @@ func _process(delta: float) -> void:
                     _wr05_keep_recovery_blade_clear()
             if current_clip.begins_with("Claw_") or current_clip.begins_with("Hammer_"):
                 position.y = heavy_sword.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or get_equipment_selection("legs") in ModularArmor.Letters.IDS or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
         _ground_fitted_action()
     if not is_nan(_hammer_from_y) or _hammer_gap > 0.0:
         _join_hammer_height()
@@ -6261,7 +6265,7 @@ func _present_krg_pack(delta: float) -> void:
         atan2(run_direction_smoothed.x, run_direction_smoothed.y), clip_time / maxf(float(animations[current_clip]["length"]), 0.001))
 
 
-const LONG_LEGS := {
+const OWN_LEGS := {
     "KRG": {"bind": ModularArmor.KRG_LEG_BIND, "boot": [0.06, -0.234, -0.29, 0.15]},
     "AST": {"bind": ModularArmor.AST_LEG_BIND, "boot": [0.02, -0.2008, -0.190, 0.093]},
     "R07": {"bind": ModularArmor.R07_LEG_BIND, "boot": [0.22, -0.227, -0.517, 0.234],
@@ -6282,6 +6286,7 @@ const LONG_LEGS := {
     "TIN": {"bind": ModularArmor.TIN_LEG_BIND, "boot": [0.156, -0.2446, -0.294, 0.185],
         "tips": [Vector3(-0.1389, -0.2446, -0.2297), Vector3(0.0891, -0.2446, 0.1199), Vector3(0.0262, -0.2446, 0.1694), Vector3(-0.0759, -0.2446, 0.1694), Vector3(-0.1389, -0.2446, 0.1199), Vector3(-0.0759, -0.2446, -0.2793), Vector3(0.0262, -0.2446, -0.2793), Vector3(0.0891, -0.2446, -0.2297), Vector3(0.0296, -0.228, -0.2945), Vector3(-0.0794, -0.228, -0.2945), Vector3(-0.0794, -0.228, 0.1847), Vector3(0.0296, -0.228, 0.1847), Vector3(-0.1712, -0.2446, -0.1332), Vector3(0.1215, -0.2446, 0.0233), Vector3(-0.1812, -0.228, -0.1385), Vector3(0.1314, -0.228, 0.0286)]},
 }
+static var LONG_LEGS: Dictionary = OWN_LEGS.merged(ModularArmor.Letters.LEGS)
 
 # These legs are longer than the common pair the clips were made on. A folded leg
 # therefore ends higher. Lower the visible rig until the lowest toe or heel is
@@ -6337,7 +6342,8 @@ func _match_long_legs() -> void:
         common_drop = maxf(now - wanted, 0.0)
         position.y -= common_drop
         return
-    position.y -= now - wanted
+    # 靴が標準より大きい機体は、つま先が低く届く分まで空中で体を持ち上げない。床に入る分は床との判定で直る。
+    position.y -= maxf(now - wanted, 0.0) if legs in ModularArmor.Letters.IDS else now - wanted
 
 
 # Guard and recovery can also be carried by an ordinary lower set after
@@ -6351,7 +6357,8 @@ func _mixed_fitted_plant() -> bool:
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
         get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07])
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
+        or ModularArmor.Letters.any(get_equipment_selection("torso"), get_equipment_selection("arms")))
 
 
 # The normal WAIT/RUN solver owns its own cached baseline. Elsewhere adjust
@@ -6402,7 +6409,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap * landing
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif (get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07]
+    elif ((get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.AST, ModularArmor.S13, ModularArmor.R07] or get_equipment_selection("legs") in ModularArmor.Letters.IDS)
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 
