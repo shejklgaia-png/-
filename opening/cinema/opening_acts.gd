@@ -55,12 +55,11 @@ const SECTIONS := [
         [32,&"Hand_R",3896,3906,true],
         [34,&"Head",3912,4020,true],
     ]],
-    [4039,4167,[
+    [4039,4059,[
         [36,&"UpperArm_L",4039,4059,true],
         [37,&"Forearm_L",4039,4059,true],
         [38,&"Hand_L",4039,4058,true],
         [35,&"Shoulder_L",4040,4058,true],
-        [39,&"Hand_R",4057,4167,true],
     ]],
     [4375,4486,[
         [40,&"UpperArm_L",4375,4486,true],
@@ -91,8 +90,8 @@ static func play(cast,seconds:float,screening_take:bool)->void:
     for section:Array in SECTIONS:
         if frame<section[0]:return
         if frame>section[1]:continue
-        # Only the alternate running take uses the long release from pickup.
-        if not screening_take and frame>=4039.0 and frame<=4167.0:return
+        # Only the alternate running take uses the longer release from pickup.
+        if not screening_take and frame>=4039.0 and frame<=4059.0:return
         for track:Array in section[2]:
             if frame<track[2] or frame>track[3]:continue
             var name:StringName=track[1]

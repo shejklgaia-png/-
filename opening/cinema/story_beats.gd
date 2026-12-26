@@ -185,7 +185,6 @@ static func signal_key(index:int,t:float)->Vector3:
     return NUDGE.position_track_interpolate(index,t)
 static func among_scraps(t:float)->bool:
     return t>=31.160000 and t<31.55000
-const GET_PLATE_A:=25.410
 const GET_PLATE_B:=31.762
 const SET_DOWN:=34.083
 const KIT_CUT:=31.55

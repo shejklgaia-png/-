@@ -3348,40 +3348,8 @@ func _lab_scene_onset(t:float,s:float)->void:
         # The next already-planted right foot drives out; no stop for the starter.
         lab_camera_delta=RescueRun.charge(self,s,LAB_IRON_MARK_SHIFT)
         if t<GIRDER_DRIVE_IN:lab_camera_delta=LAB_IRON_MARK_SHIFT
-        _lab_side_brace(s)
         lab_sole_pose=true
         return
     var mark:=LAB_IRON_MARK_SHIFT if s<RescueRun.ON else run_on
     player.global_position.z+=mark
     lab_camera_delta=mark
-
-static func lab_boost_burn(s:float)->float:
-    return s-Beats.performance_time(S.BOOST_LIGHT)
-
-# Preserve the loaded shoulder/elbow/wrist and the opposite braced elbow
-# as an authored chest-relative pose. The grasped girder remains a child
-# of Hand_R. Prop rotation is never faked or detached to freeze it.
-const LAB_BRACED_MARQUE:={
-    &"UpperArm_R":Quaternion(-0.1045972407,-0.2768641710,-0.2320411056,0.9265865088),
-    &"Forearm_R":Quaternion(-0.0311398022,0.0101415655,-0.2526142895,0.9670127034),
-    &"Hand_R":Quaternion(0.1645307839,0.1980886012,-0.2295112461,0.9386240840),
-    &"UpperArm_L":Quaternion(0.8703601956,0.4636225402,0.0972515792,-0.1344225109),
-    &"Forearm_L":Quaternion(0.6232182384,0.2808176875,0.6152917147,-0.3926278353),
-    &"Hand_L":Quaternion(0.6543014050,0.2275671065,0.6369110346,-0.3383005559)
-}
-
-func _lab_side_brace(s:float)->void:
-    var thrust:=lab_boost_burn(s)
-    var cut:=Beats.performance_time(S.BOOST_RUN_CUT)
-    # Hold through the last frame of this shot. The next angle gets only
-    # a very short existing-pose settle, not a new stop.
-    var settle:=S.edge(thrust,.028,.162)*(1.-S.edge(s,cut,cut+.118))
-    if settle<=0.:return
-    var chest:Node3D=bones.Chest
-    var shoulder_frame:=chest.global_basis.orthonormalized()
-    for limb:StringName in LAB_BRACED_MARQUE:
-        var part:Node3D=bones[limb]
-        var before:=part.global_basis.orthonormalized()
-        var aim:=shoulder_frame*Basis(LAB_BRACED_MARQUE[limb])
-        part.global_basis=before.slerp(aim,settle)
-

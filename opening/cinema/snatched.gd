@@ -9,7 +9,6 @@ const Beats=preload("res://opening/cinema/story_beats.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
 const Stage=preload("res://opening/cinema/sera_stage.gd")
 const C=preload("res://opening/cinema/crate_stage.gd")
-const Chase=preload("res://opening/cinema/chase_motion.gd")
 const EscapeRun=preload("res://opening/cinema/escape_run.gd")
 const Door=preload("res://opening/cinema/door_take.gd")
 const CUT:=51.255             # 07D

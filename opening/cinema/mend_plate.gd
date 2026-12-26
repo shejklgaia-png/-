@@ -13,8 +13,6 @@ const DRAW:=24.9
 const TRIM:=26.147
 const FIT:=28.
 const LAST:=28.915
-const NIP_A:=26.718
-const NIP_B:=27.369
 
 static func owns(t:float)->bool:
     return t>=DRAW and t<LAST

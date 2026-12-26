@@ -186,7 +186,7 @@ static func _sera(cast,s:float)->void:
     Stage.head(cast,yaw,_see(cast,yaw,s)+tilt)
     step.legs(cast,s)
     var hang:Vector3=Keys.at([[0.,Vector3(34.,22.,46.)],[.30,Vector3(20.,24.,34.)],[.66,Vector3(3.,22.,17.)],[.86,Vector3(6.,21.,20.)],[GO,Vector3(6.,21.,19.)]],s)
-    var walk:=step.pump(s)
+    var walk:=step.pump(s)+Vector3(0.,4.5,0.)
     var arm:=hang.lerp(walk,go)
     Stage.loose(cast,arm.x,arm.y,arm.z,-8.)
     Stage.fingers(cast,.30)

@@ -7,6 +7,7 @@ extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const Run=preload("res://opening/cinema/run_cycle.gd")
+const Iron=preload("res://opening/cinema/iron_carry.gd")
 
 const ON:=134.940            # the right boot under the iron is already loaded
 const PLANT:=140.546         # left touchdown that carries the jump
@@ -26,9 +27,10 @@ static func armed()->Run.Track:
         var track:=Run.Track.new([[ON,2.18,0.],[135.34,4.5,0.],[137.669,4.5,0.],[138.02,6.9,0.],
             [140.13,6.9,0.],[140.58,4.4,1.94],[140.70,3.8,1.34],[JOIN,3.9,1.34]],START_Z,.123)
         track.side_keys=[[ON,-.02],[135.65,-.07],[137.67,-.19],[139.67,-.29],[140.40,-.36],[141.2,-.37]]
-        # The last sole is set well ahead, so the whole leg can push.
+        # The last sole is set well ahead, so the whole leg can push. The one
+        # before it leaves in time to fold and come through under her.
         track.prints={0:Vector2(.195,14.504),21:Vector2(-.530,track.at(PLANT).z-.43)}
-        track.holds={21:RELEASE}
+        track.holds={20:140.452,21:RELEASE}
         _tracks[&"armed"]=track
     return _tracks[&"armed"]
 
@@ -115,26 +117,29 @@ static func charge(cast,s:float,mark:float=0.)->float:
     _carry(cast,way)
     var into:=S.edge(s,ON,ON+.13)
     var iron:=[]
-    # The grip and both beats of the raised iron keep their world attitude.
+    # The pick-up and the upswing keep their world attitude.
     for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:
         iron.append((cast.bones[name] as Node3D).global_basis)
     var w:=into*(1.-S.edge(s,PLANT+.13,JOIN))
     var marked:=_Shifted.new(track,mark)
     var hips:Node3D=cast.bones.Waist
     Run.body(cast,marked,s,w,-14.*S.edge(s,PLANT+.11,RELEASE+.03))
-    if s>PLANT-.02:hips.global_position.y=lerpf(hips.global_position.y,lerpf(_push(s),old.y,S.edge(s,140.89,JOIN)),S.edge(s,PLANT-.02,PLANT+.04))
+    if s>GATHER:hips.global_position.y=lerpf(hips.global_position.y,lerpf(_push(s),old.y,S.edge(s,140.925,JOIN)),S.edge(s,GATHER,PLANT-.04))
     var i:=0
     for name:StringName in [&"UpperArm_R",&"Forearm_R",&"Hand_R"]:
         (cast.bones[name] as Node3D).global_basis=iron[i]
         i+=1
+    Iron.hold(cast,marked,s)
     # The free knee drives up with the push instead of looking for the ground.
     var drive:=S.edge(s,PLANT+.09,RELEASE+.01)
     _legs(cast,marked,s,into,1.-S.edge(s,RELEASE,JOIN),drive)
     Run.arm(cast,marked,s,false,w)
     return shift
 
-## Pelvis height over the last planted sole: load, then one push into the arc.
-const PUSH:=[[PLANT-.03,.862],[140.62,.806],[140.675,.796],[140.735,.850],[RELEASE,1.005],[140.87,1.345],[JOIN,1.789],[141.02,2.30]]
+## Pelvis height over the last step: it stays low, loads the planted sole, then
+## one push into the arc.
+const GATHER:=140.37
+const PUSH:=[[140.33,.850],[GATHER,.850],[140.45,.880],[140.50,.889],[PLANT,.877],[140.61,.826],[140.665,.800],[140.735,.850],[RELEASE,1.000],[140.87,1.268],[JOIN,1.789],[141.02,2.30]]
 
 static func _push(s:float)->float:
     for i in range(PUSH.size()-1):

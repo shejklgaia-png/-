@@ -87,7 +87,9 @@ static func _flick(s:float)->float:
     for tap:float in [TAP_A,TAP_B]:
         var a:=s-tap
         if a<=0.:continue
-        out+=11.*smoothstep(0.,.045,a) if a<.045 else 11.*exp(-(a-.045)/.13)*cos(TAU*(a-.045)/.17)
+        var ring:=11.*smoothstep(0.,.045,a) if a<.045 else 11.*exp(-(a-.045)/.13)*cos(TAU*(a-.045)/.17)
+        # Her finger is still close when it swings back towards her.
+        out+=ring if ring>0. else ring*.3
     return out
 
 static func _round(bearing:float,height:float)->Vector3:
@@ -135,8 +137,8 @@ const BACK_WOUND:=Vector3(-.05,.60,-11.28)
 const LOOK:=[[0.,BACK_WOUND],[NUDGE+.26,BACK_WOUND],[NUDGE+.52,Vector3(-.28,1.24,-11.30)],[NUDGE+1.30,Vector3(-.28,1.24,-11.30)],[NUDGE+1.74,Vector3(-.40,1.00,-11.40)],[NUDGE+2.30,Vector3(-.24,.92,-11.30)],[NUDGE+2.90,Vector3(-.12,.90,-11.12)]]
 const TILT:=[[3.78,Vector3(0.,0.,0.)],[4.60,Vector3(0.,0.,6.)],[NUDGE+.30,Vector3(0.,0.,5.)],[NUDGE+.60,Vector3(0.,0.,-2.)],[NUDGE+2.0,Vector3(0.,0.,0.)],[NUDGE+2.74,Vector3(-3.,0.,5.)],[NUDGE+2.90,Vector3(-4.,0.,5.)],[NUDGE+3.10,Vector3(7.,0.,5.)],[NUDGE+3.34,Vector3(-2.,0.,5.)]]
 # Where the fingertip is, measured from the back edge of the ear at rest.
-const TOUCH:=[[NUDGE+.10,Vector3(.60,-.44,.10)],[NUDGE+.34,Vector3(.30,-.12,.05)],[NUDGE+.52,Vector3(.115,.030,.01)],[NUDGE+.62,Vector3(.060,.018,0.)],[TAP_A,Vector3.ZERO,"hit"],[TAP_A+.04,Vector3(-.016,-.004,0.)],[TAP_A+.15,Vector3(.050,.016,0.)],[TAP_A+.26,Vector3(.056,.019,0.)],
-    [TAP_B,Vector3.ZERO,"hit"],[TAP_B+.04,Vector3(-.018,-.004,0.)],[TAP_B+.16,Vector3(.060,.018,0.)],[TAP_B+.30,Vector3(.150,.070,-.040)],[TAP_B+.56,Vector3(.310,-.020,-.130)],[TAP_B+1.00,Vector3(.52,-.40,-.10)]]
+const TOUCH:=[[NUDGE+.10,Vector3(.60,-.44,.10)],[NUDGE+.34,Vector3(.30,-.12,.05)],[NUDGE+.52,Vector3(.115,.030,.01)],[NUDGE+.62,Vector3(.060,.018,0.)],[TAP_A,Vector3(.012,.004,0.),"hit"],[TAP_A+.04,Vector3(-.004,0.,0.)],[TAP_A+.11,Vector3(.046,.016,0.)],[TAP_A+.26,Vector3(.058,.020,0.)],
+    [TAP_B,Vector3(.012,.004,0.),"hit"],[TAP_B+.04,Vector3(-.006,0.,0.)],[TAP_B+.11,Vector3(.052,.020,0.)],[TAP_B+.17,Vector3(.080,.034,-.010)],[TAP_B+.30,Vector3(.150,.070,-.040)],[TAP_B+.56,Vector3(.310,-.020,-.130)],[TAP_B+1.00,Vector3(.52,-.40,-.10)]]
 const TIP:=Vector3(.284,-.034,-.050)
 # A light flick of the wrist does the tapping, not the shoulder.
 const WRIST:=[[NUDGE+.34,-4.],[NUDGE+.62,9.],[TAP_A,-9.,"hit"],[TAP_A+.17,8.],[TAP_A+.26,9.],[TAP_B,-10.,"hit"],[TAP_B+.18,7.],[TAP_B+.70,-10.]]
