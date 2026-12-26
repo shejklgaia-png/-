@@ -405,6 +405,11 @@ const BOSS_ENTRIES = [
     {"name": "ラストエイプ  /  RUST APE", "scene": "res://rustape_gate/rustape_battle.tscn"},
     {"name": "光輪の兎  /  HALO RABBIT", "scene": "res://rabbit_gate/halo_rabbit_battle.tscn"},
     {"name": "菱刃の兎  /  BLADE RABBIT", "scene": "res://rabbit_gate/blade_rabbit_battle.tscn"},
+    {"name": "バラージ  /  BARRAGE", "scene": "res://walker_gate/barrage_battle.tscn"},
+    {"name": "ゲイル  /  GALE", "scene": "res://walker_gate/gale_battle.tscn"},
+    {"name": "ランパート  /  RAMPART", "scene": "res://walker_gate/rampart_battle.tscn"},
+    {"name": "ノクス  /  NOX", "scene": "res://walker_gate/nox_battle.tscn"},
+    {"name": "ロングボウ  /  LONGBOW", "scene": "res://walker_gate/longbow_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the
@@ -4070,19 +4075,31 @@ func _layout_deployment_controls() -> void:
     var width: float = maxf(10.0, focus_panel.size.x - 32.0)
     deployment_heading.position = Vector2(16.0, focus_header.size.y + 12.0)
     deployment_heading.size = Vector2(width, 50.0)
-    # 出撃先が増えて枠の高さに収まらない時は、行の間隔と高さを一緒に詰める。
+    # 出撃先が多い時は2列に並べ、枠に収まらない分は行の間隔を詰める。すき間も一緒に詰めて、指で押せる高さを残す。
     var rows_top: float = focus_header.size.y + 72.0
-    var pitch: float = minf(90.0,
-        (focus_panel.size.y - rows_top) / maxf(1.0, float(deployment_rows.size())))
+    var columns: int = _deployment_columns()
+    var lines: int = _deployment_lines()
+    var pitch: float = minf(90.0, (focus_panel.size.y - rows_top) / maxf(1.0, float(lines)))
+    var row_width: float = (width - 12.0 * float(columns - 1)) / float(columns)
     for i in range(deployment_rows.size()):
         var row: Panel = deployment_rows[i]["row"]
-        row.position = Vector2(16.0, rows_top + float(i) * pitch)
-        row.size = Vector2(width, pitch - 18.0)
+        row.position = Vector2(16.0 + float(i / lines) * (row_width + 12.0),
+            rows_top + float(i % lines) * pitch)
+        row.size = Vector2(row_width, pitch - minf(18.0, pitch * 0.18))
         var label: Label = deployment_rows[i]["label"]
+        var text_size: int = 17 if focus_panel.size.x < 280.0 else 21
+        while text_size > 12 and label.get_theme_font("font").get_string_size(label.text,
+                HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x > row_width - 16.0:
+            text_size -= 1
+        label.add_theme_font_size_override("font_size", text_size)
         label.position = Vector2.ZERO
         label.size = row.size
-        label.add_theme_font_size_override("font_size",
-            17 if focus_panel.size.x < 280.0 else 21)
+
+func _deployment_columns() -> int:
+    return 2 if deployment_rows.size() > 12 else 1
+
+func _deployment_lines() -> int:
+    return maxi(1, ceili(float(deployment_rows.size()) / float(_deployment_columns())))
 
 func _tap_deployment_boss(point: Vector2) -> void:
     var local: Vector2 = point - focus_panel.position
@@ -7428,7 +7445,11 @@ func _layout_hud() -> void:
                 focus_panel.size.x = view.x - margin * 2.0
                 menu_height = 950.0
         elif focused_target == "DEPLOYMENT":
-            menu_height = menu_header_height + 72.0 + 90.0 * float(deployment_rows.size())
+            menu_height = menu_header_height + 72.0 + 90.0 * float(_deployment_lines())
+            if _deployment_columns() > 1:
+                focus_panel.position.x = margin
+                focus_panel.size.x = view.x - margin * 2.0
+                menu_height = menu_header_height + 72.0 + 72.0 * float(_deployment_lines())
         focus_panel.size.y = minf(menu_height,
             view.y - focus_panel.position.y - margin - 82.0)
     _layout_customize_mode_tabs()
