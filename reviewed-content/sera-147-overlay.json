@@ -1,0 +1,70 @@
+{
+  "base_pck_sha256": "de7e471b65a00a2363c953259066465ad64163be86d679da4f402d77f8d831bc",
+  "base_entries": 1612,
+  "merged_entries": 1623,
+  "version": 147,
+  "game_commit": "fa717e5cc7c414cce1227039849a5ffda5119a93",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-8a7c5d87b7b20f42ef84e83d92176c3c-marion_battle.scn",
+      "before": null,
+      "sha256": "8df5499acc29fce2d8c5667f722e9d78b1772b2bf55941ef0ce53fa98c75080a"
+    },
+    {
+      "path": "marion_gate/MARION.glb",
+      "before": null,
+      "sha256": "d7e1655bfcb60789c1827debf332c6c98a2dd7be626fd19284ff68b7bf4dc8f5"
+    },
+    {
+      "path": "marion_gate/marion_actor.gd.remap",
+      "before": null,
+      "sha256": "36b249e92c3e8981843d274cb09e902b4d61ce8862faf5c531a12ae198c1d562"
+    },
+    {
+      "path": "marion_gate/marion_actor.gdc",
+      "before": null,
+      "sha256": "6b09d288613ec92411e576c4b6dceff6d6b60e2ed346177846728591dee2392b"
+    },
+    {
+      "path": "marion_gate/marion_battle.gd.remap",
+      "before": null,
+      "sha256": "a8a66a692947053a228fe7d1758dd7ea8be3ca09a6107eabbef5f85c1400b0cd"
+    },
+    {
+      "path": "marion_gate/marion_battle.gdc",
+      "before": null,
+      "sha256": "a6d9ede1064f1b40fb6fd4d572cde76f4c76baa811569d38eddc3d585c864808"
+    },
+    {
+      "path": "marion_gate/marion_battle.tscn.remap",
+      "before": null,
+      "sha256": "512404b49028efc9900852c196bf0658811d1547b4bb562e0391f4830a636e28"
+    },
+    {
+      "path": "marion_gate/marion_moves.gd.remap",
+      "before": null,
+      "sha256": "bdfdd111d3e8a9dfb8a03b05296602422848b44f3fb1b8c96548ab7f84cb1ff6"
+    },
+    {
+      "path": "marion_gate/marion_moves.gdc",
+      "before": null,
+      "sha256": "8f11a9378aa7d935532031ad625a53c934a6ee9ae91f50b03cd12aae62fc39ff"
+    },
+    {
+      "path": "marion_gate/marion_table.gd.remap",
+      "before": null,
+      "sha256": "6e45f1dedd66d0787b8c9d751582333652b033c44ac5c7532e8557f816f07e47"
+    },
+    {
+      "path": "marion_gate/marion_table.gdc",
+      "before": null,
+      "sha256": "1bfe56e2f0ee7e129557536dbdade54967c5e0b5d898712e9a2f940e8d400a2d"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "c0eb86d8d6312232b670ef02e5464bf8cb97538df1f014452ffb537da5f6220d",
+      "sha256": "b71605bb9d71efb2e7709c64668a7b2e3d497276a6f36830f1efe755d80ccc9d"
+    }
+  ],
+  "removed": []
+}
