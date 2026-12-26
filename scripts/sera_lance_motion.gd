@@ -15,13 +15,21 @@ const SWAY_DEG := 1.6
 const HIT_TIME := 0.05
 ## 三段の後、空中の高さから床へ着くまでの秒数。約0.4mの落下と同じ長さ。
 const LANDING := 0.28
+## 表にない腕は、標準の機体の構えを使う。
+const COMMON_ARMS := "WHT"
 var _bank: Dictionary = {}
+## 戻りの元の動き。終わりの左腕が機体ごとに違うので、腕の型式ごとに作って控える。
+var _sources: Dictionary = {}
+var _uids: Dictionary = {}
+var _returns: Dictionary = {}
 var _weight := 0.0
 var _mix := {"run": 0.0, "strafe": 0.0, "left": 0.0, "boost": 0.0, "air": 0.0, "hit": 0.0}
 var _clock := 0.0
 
 func install(raw_clips: Dictionary, bones: Dictionary) -> void:
     _bank.clear()
+    _sources.clear()
+    _returns.clear()
     var uid_for := {}
     for uid in bones:
         uid_for[str((bones[uid] as Node3D).name)] = uid
@@ -30,13 +38,26 @@ func install(raw_clips: Dictionary, bones: Dictionary) -> void:
             _bank[clip] = _strike(raw_clips[clip], clip, uid_for)
     for clip: String in RETURNS:
         if raw_clips.has(clip) and _bank.has(RETURNS[clip]):
-            _bank[clip] = _return(raw_clips[clip], _bank[RETURNS[clip]], uid_for)
+            _sources[clip] = raw_clips[clip]
+            _bank[clip] = {}
+    _uids = uid_for
 
 func owns(clip: String, weapon: String) -> bool:
     return weapon == SET and _bank.has(clip)
 
-func resolve(clip: String, weapon: String) -> Dictionary:
-    return _bank[clip] if owns(clip, weapon) else {}
+func resolve(clip: String, weapon: String, arms := COMMON_ARMS) -> Dictionary:
+    if not owns(clip, weapon):
+        return {}
+    if not RETURNS.has(clip):
+        return _bank[clip]
+    var key := clip + "/" + arms
+    if not _returns.has(key):
+        _returns[key] = _return(_sources[clip], _bank[RETURNS[clip]], _uids, _rest(arms))
+    return _returns[key]
+
+
+static func _rest(arms: String) -> Array:
+    return Data.SHIELD_IDLE.get(arms, Data.SHIELD_IDLE[COMMON_ARMS])
 
 static func _floats(text: String) -> PackedFloat32Array:
     return Marshalls.base64_to_raw(text).to_float32_array()
@@ -62,19 +83,21 @@ func _strike(source: Dictionary, clip: String, uid_for: Dictionary) -> Dictionar
     result["tracks"] = tracks
     return result
 
-func _return(source: Dictionary, strike: Dictionary, uid_for: Dictionary) -> Dictionary:
+func _return(source: Dictionary, strike: Dictionary, uid_for: Dictionary, rest: Array) -> Dictionary:
     var result := source.duplicate()
     var tracks: Dictionary = (source["tracks"] as Dictionary).duplicate()
     var length := float(source["length"])
     var count := ceili(length * 60.0)
-    # 戻りの終わりは、槍を抱えた待機の右腕。胸の向きを除いて置く。
+    # 戻りの終わりは、槍を抱えた待機の両腕。胸の向きを除いて置く。
     var stand := Quaternion.IDENTITY
     for joint: String in ["Waist", "Torso", "Chest"]:
         var rows: Array = (source["tracks"] as Dictionary).get(uid_for.get(joint, ""), {}).get("rotation", [])
         if not rows.is_empty():
             stand = stand * (rows.back()["quaternion"] as Quaternion)
     var held := {"Shoulder_R": Quaternion.IDENTITY, "UpperArm_R": stand.inverse() * (Data.CARRY["idle"][0] as Quaternion),
-        "Forearm_R": Data.CARRY["idle"][1], "Hand_R": Data.CARRY["idle"][2]}
+        "Forearm_R": Data.CARRY["idle"][1], "Hand_R": Data.CARRY["idle"][2],
+        "Shoulder_L": Quaternion.IDENTITY, "UpperArm_L": stand.inverse() * (rest[0] as Quaternion),
+        "Forearm_L": rest[1], "Hand_L": rest[2]}
     for joint: String in Data.CLIPS["melee1"]:
         if not uid_for.has(joint):
             continue
@@ -106,10 +129,10 @@ func _return(source: Dictionary, strike: Dictionary, uid_for: Dictionary) -> Dic
     return result
 
 
-## 待機・走行・ブーストの右腕と、走行・ブーストの盾の腕。書き込みは元の動きの後、接地や装備合わせの前。
+## 待機・走行・ブーストの両腕。盾の腕は、待機だけ腕の型式(arms)ごとの構えにする。書き込みは元の動きの後、接地や装備合わせの前。
 ## lance が false のとき（アストラ機がほかの武器と盾を持つとき）は、盾の腕と、被弾の右腕だけを決める。
 ## kind は "idle" / "run" / "strafe"（右・後ろ） / "left"（左） / "boost" / "air"（ジャンプ・ステップ） / "hit"（被弾）、それ以外の動きでは空。settled は戻りの直後で、もう構え終えている。
-func carry(rig: Node3D, joints: Dictionary, kind: String, settled: bool, delta: float, lance := true) -> void:
+func carry(rig: Node3D, joints: Dictionary, kind: String, settled: bool, delta: float, lance := true, arms := COMMON_ARMS) -> void:
     if kind.is_empty():
         _weight = 1.0 if settled else 0.0
         for key: String in _mix:
@@ -152,9 +175,16 @@ func carry(rig: Node3D, joints: Dictionary, kind: String, settled: bool, delta: 
             var q: Quaternion = Data.SHIELD_CARRY[key][i]
             hold[i] = q if share <= 0.0 else hold[i].slerp(q, part / (share + part))
         share += part
+    share = minf(share, 1.0)
+    if lance:
+        # 槍を持つ待機では、盾を体の正面から左前へ開き、肘を外へ張る。走る・跳ぶ時は、ここから上の構えへ移る。
+        var rest := _rest(arms)
+        for i in 3:
+            hold[i] = (rest[i] as Quaternion).slerp(hold[i], share)
+        share = 1.0
     if share <= 0.0:
         return
-    share = minf(share, 1.0) * weight
+    share *= weight
     _turn(joints["Shoulder_L"], Quaternion.IDENTITY, share)
     _turn(joints["UpperArm_L"], level * sway * hold[0], share)
     _turn(joints["Forearm_L"], hold[1], share)

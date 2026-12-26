@@ -6268,7 +6268,7 @@ func _present_lance(delta: float) -> void:
     if rapier:
         rapier_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta)
         return
-    lance_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta, lance)
+    lance_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta, lance, get_equipment_selection("arms"))
 
 
 func _present_krg_pack(delta: float) -> void:
@@ -6556,7 +6556,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         if not take.is_empty():
             clip = take
     if lance_motion.owns(current_clip, get_equipment_selection("weapon_r")):
-        clip = lance_motion.resolve(current_clip, get_equipment_selection("weapon_r"))
+        clip = lance_motion.resolve(current_clip, get_equipment_selection("weapon_r"), get_equipment_selection("arms"))
     elif _rapier_equipped() and rapier_motion.has_clip(current_clip):
         clip = rapier_motion.resolve(current_clip)
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
