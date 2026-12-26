@@ -313,7 +313,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     set_physics_process(false)
     set_process_input(false)
     set_process_unhandled_key_input(false)
-    await get_tree().create_timer(3.8 if defeated else 2.4, false).timeout
+    await get_tree().create_timer(5.0 if defeated else 2.6, false).timeout
     if is_inside_tree() and not _returning_to_nexus:
         _request_return_to_nexus()
 

@@ -176,6 +176,25 @@ func crash(at: Vector3) -> void:
             _bit(at + way * 1.4 + Vector3.UP * 0.3, way * 3.0 + Vector3.UP * _rng.randf_range(3.0, 6.0), 0.10, 0.0, 0.7, EMBER, 12.0)
 
 
+## 遅れて床に落ちた砲。重い音と、低く広がる土煙だけ。
+func thump(at: Vector3) -> void:
+    _boom.pitch_scale = 1.35
+    _boom.play()
+    for i in 12:
+        var way := Vector3.BACK.rotated(Vector3.UP, TAU * i / 12.0 + _rng.randf_range(-0.2, 0.2))
+        _bit(at + way * 0.3 + Vector3.UP * 0.08, way * _rng.randf_range(0.8, 1.9) + Vector3.UP * 0.4, 0.16, 0.45, 0.6, DUST, 0.0)
+
+
+## 撃ち終えた銃口の煙
+func haze(points: Array[Vector3], dt: float) -> void:
+    _soot -= dt
+    if _soot > 0.0:
+        return
+    _soot = 0.07
+    for at in points:
+        _bit(at, Vector3(_rng.randf_range(-0.15, 0.15), _rng.randf_range(0.7, 1.2), _rng.randf_range(-0.15, 0.15)), 0.07, 0.24, 0.8, DUST, 0.0)
+
+
 func smoke(at: Vector3, dt: float) -> void:
     _soot -= dt
     if _soot > 0.0:

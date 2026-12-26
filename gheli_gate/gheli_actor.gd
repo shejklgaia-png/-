@@ -2,7 +2,8 @@ extends Node3D
 ## ガトリングヘリの機体。動作はGLBに焼いたものを時刻で引く。+Zが正面、床はY=0。
 ## 回り続けるローターと銃身だけは動作から切り離し、ここで回す。動作が替わっても回転が途切れない。
 const MODEL := "res://gheli_gate/GATLING_HELI.glb"
-const CLIPS := ["Hover", "Gatling_Sweep", "Gear_Up", "Gear_Down", "Down"]
+const Travel = preload("res://boss_motion/travel.gd")
+const CLIPS := ["Hover", "Gatling_Sweep", "Arrive", "Gear_Up", "Gear_Down", "Hit", "Down"]
 const ROTORS := ["MainRotor", "TailRotor"]
 const BARRELS := {"Barrel_L": 1.0, "Barrel_R": -1.0}
 ## 胴の中心の高さ(床から)。飛ぶ向きへの傾きは、ここを軸にする。
@@ -20,6 +21,8 @@ var _barrel_rest := {}
 var _rotor_time := 0.0
 var _barrel_angle := 0.0
 var _anchor := 0.0
+var _paths := {}
+var _disc := Basis.IDENTITY
 var _current := ""
 var _blended := 0.0
 
@@ -30,7 +33,8 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
@@ -76,13 +80,18 @@ func load_model(anchor_height: float) -> bool:
         if not part in free_spin:
             _parts.append(joints[part])
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-    apply_pose("Gear_Up", 0.0, 1.0)
+    apply_pose("Arrive", 0.0, 1.0)
     spin(0.0, 0.0)
     return _rotor_track.size() == ROTORS.size()
 
 
 func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
+
+
+## 動作に付いている移動。x:左 y:左回り(ラジアン) z:前
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths[clip], time) if _paths.has(clip) else Vector3.ZERO
 
 
 func apply_pose(clip: String, time: float, link: float) -> void:
@@ -116,6 +125,8 @@ func spin(delta: float, barrel: float) -> void:
     _rotor_time = fposmod(_rotor_time + delta * rotor_speed, base.length)
     for part: String in _rotor_track:
         (joints[part] as Node3D).quaternion = base.rotation_track_interpolate(_rotor_track[part], _rotor_time)
+    var mast := joints["MainRotor"] as Node3D
+    mast.basis = _disc * mast.basis
     _barrel_angle = fposmod(_barrel_angle + delta * barrel * TAU * 4.0, TAU)
     for part: String in BARRELS:
         (joints[part] as Node3D).basis = (_barrel_rest[part] as Basis) * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part]))
@@ -128,9 +139,18 @@ func lean(pitch: float, roll: float, drop: float) -> void:
     transform = Transform3D(tilt, pivot - tilt * pivot + Vector3.DOWN * drop)
 
 
+## 胴に対する回転翼の面の傾き(ラジアン)
+func disc(pitch: float, roll: float) -> void:
+    _disc = Basis.from_euler(Vector3(clampf(pitch, -0.14, 0.14), 0.0, clampf(roll, -0.14, 0.14)))
+
+
 func muzzle(side: String) -> Transform3D:
     return (joints["Muzzle_" + side] as Node3D).global_transform
 
 
 func body_point() -> Vector3:
     return (joints["Body"] as Node3D).global_position
+
+
+func tail_point() -> Vector3:
+    return (joints["TailRotor"] as Node3D).global_position
