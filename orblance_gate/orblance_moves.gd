@@ -1,85 +1,108 @@
 extends RefCounted
 ## オーブランスの戦闘の進行。共通の物理の1コマごとに戦闘側から進める。
 ## 1技は1つの動作で、下の表が、いつ狙いを決め、いつ当たるかを決める。
-const Cue = preload("res://kite_gate/kite_telegraph.gd")
+const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const Actor = preload("res://orblance_gate/orblance_actor.gd")
 const SERA_RADIUS := 0.29
-const LINK := 0.26
+const LINK := 0.24
 ## 宙にいる所から倒れる時は、ゆっくりつなぐ
-const DROP_LINK := 0.55
-const TURN := 1.25
-## 歩行の動作は1周で2.6m進む。速さを上げた分だけ動作も速く回す
-const WALK_STRIDE := 2.6
-const WALK_SPEED := 2.7
-const BACK_SPEED := 1.5
-const NEAR := 4.4
+const DROP_LINK := 0.5
+const TURN := 1.0
+## 足踏みは1周で60度、歩行は1周で4.6m。進む速さに合わせて動作を回す
+const TURN_STEP := 1.0472
+const WALK_STRIDE := 4.6
+const WALK_SPEED := 2.6
 const FAR := 9.5
 const RUSH := 17.0
-## 足元に張り付かれた時に、浮いて間合いを取り直す後退(速さ、秒、選ぶ割合)
-const HOP_BACK := 12.0
-const HOP_TIME := 0.85
+## 走りの半周で進む距離。どちらかの足が着く所で止まり始める
+const HALF_STRIDE := 5.45
+## 突進を止めて滑る距離。Dash_End がこの分を進む
+const SKID := 5.0
+## これより近いと、使える技は跳躍だけになる。後ろへ跳んで間合いを取り直す(選ぶ割合)
+const NEAR := 4.5
 const HOP_ODDS := 0.75
-const ORB_SPEED := 24.0
 const ORB_SIZE := 0.42
-const BLAST := 2.6
-const BEAM_SIZE := 0.16
-const BEAM_REACH := 24.0
+const BEAM_SIZE := 0.15
 const AMBER := Color(1.0, 0.66, 0.20)
 const CORE := Color(1.0, 0.93, 0.72)
-## 突進で当たる幅(機体から見た範囲)
-const RAM := AABB(Vector3(-1.9, 0.0, -3.4), Vector3(3.8, 3.2, 5.0))
+## 当たる部品の太さ
+const LANCE := 0.18
+const LEG := 0.26
+const CLAW := 0.20
+const HULL := 0.42
 
-## 時刻はすべて動作の中の秒。
+## 時刻はすべて動作の中の秒。溜めも余韻も動作の中にあり、ここでは止めない。
 ##  range 使う間合い(機体の中心から) / weight 選ばれやすさ / rest 次までの間 / lead 相手の何秒先を狙うか
-##  site  射線の起点(機体から見た x, z)、slope 射線の傾き(x/z)。相手が射線に乗る向きへ機体を回す
-##  aim   この時刻で向きと狙いが決まり、床に合図が出る
+##  aim   この時刻で向きと狙いが決まる / side 武器が通る横の位置(左+)。相手がその線に乗る向きへ機体を回す
+##  fire  砲弾を撃つ時刻 / lit 光の槍が出ている間 / hits 脚が当たる間 / land 床に着く時刻 / stop 足が着く所までの距離
+##  go    跳んでよい距離の範囲 / blast 飛び散る物に巻き込まれる半径 / past 相手を通り過ぎる距離 / span 突進の距離の範囲
 const MOVES := {
-    "砲撃": {"clip": "Attack_OrbCannon", "range": Vector2(8.0, 27.0), "weight": 1.1, "rest": 0.8, "lead": 0.35,
-        "site": Vector2(0.88, 2.31), "slope": -0.385, "charge": 0.70, "aim": 1.05, "fire": 1.60, "damage": 34},
-    "ビーム薙ぎ": {"clip": "Attack_BeamLance", "range": Vector2(6.5, 15.0), "weight": 1.2, "rest": 0.9,
-        "site": Vector2(-1.4, 10.0), "slope": -0.14, "aim": 0.42, "lit": Vector2(0.86, 1.94), "damage": 30},
-    "跳躍攻撃": {"clip": "Attack_JumpSlam", "range": Vector2(0.0, 16.0), "weight": 0.7, "rest": 0.7, "lead": 0.25,
-        "aim": 0.70, "fly": Vector2(0.86, 1.80), "land": 1.84, "short": 1.4, "far": 15.0, "blast": 4.2, "damage": 36},
-    "ダッシュ突進": {"clip": "Dash", "range": Vector2(9.0, 40.0), "weight": 1.0, "rest": 0.8, "lead": 0.25,
-        "aim": 0.55, "go": 1.15, "past": 5.0, "span": Vector2(9.0, 30.0), "brake": 0.55, "damage": 34},
+    "砲撃": {"clip": "Attack_OrbCannon", "range": Vector2(7.0, 27.0), "weight": 1.1, "rest": 0.6, "lead": 0.35, "side": 0.77,
+        "charge": 0.72, "aim": 1.15, "fire": 1.50, "blast": 1.7, "damage": 34},
+    "ビーム薙ぎ": {"clip": "Attack_BeamLance", "range": Vector2(4.5, 13.0), "weight": 1.2, "rest": 0.6, "lead": 0.15,
+        "aim": 0.80, "lit": Vector2(0.90, 1.72), "damage": 30},
+    "跳躍攻撃": {"clip": "Attack_JumpSlam", "range": Vector2(0.0, 16.0), "weight": 0.7, "rest": 0.5, "lead": 0.45, "side": 0.92,
+        "aim": 0.72, "hits": Vector2(1.52, 1.98), "land": 1.76, "stop": 1.35, "go": Vector2(0.0, 14.8), "blast": 1.3, "damage": 36},
+    "ダッシュ突進": {"clip": "Dash_Ready", "range": Vector2(9.0, 40.0), "weight": 1.0, "rest": 0.5, "lead": 0.30, "side": -0.76,
+        "aim": 0.98, "past": 4.5, "span": Vector2(9.0, 30.0), "damage": 34},
 }
+## 足や機体が床を打つ時刻、場所、強さ。1以上は床の破片もはねる
+const STEPS := {
+    "Walk": [[0.03, "claw_L", 0.35], [0.93, "claw_R", 0.35]],
+    "Dash": [[0.02, "claw_L", 0.7], [0.34, "claw_R", 0.7]],
+    "Attack_OrbCannon": [[0.42, "foot_R", 0.5], [0.72, "foot_L", 0.9], [1.52, "foot_R", 1.0], [1.58, "foot_L", 0.7]],
+    "Attack_BeamLance": [[0.42, "foot_R", 0.6], [0.64, "foot_L", 0.4], [1.12, "foot_R", 0.6]],
+    "Attack_JumpSlam": [[1.00, "claw_L", 0.9], [1.02, "claw_R", 0.9]],
+    "Dash_Ready": [[0.34, "foot_R", 0.5], [0.76, "claw_R", 0.5], [0.84, "claw_R", 0.6], [1.08, "claw_R", 0.9], [1.22, "claw_R", 1.0]],
+    "Dash_End": [[0.05, "foot_L", 1.0], [0.14, "foot_R", 0.9], [0.24, "foot_L", 0.8], [0.36, "foot_R", 0.7]],
+    "Dash_End_R": [[0.05, "foot_R", 1.0], [0.14, "foot_L", 0.9], [0.24, "foot_R", 0.8], [0.36, "foot_L", 0.7]],
+    "Back": [[0.26, "claw_L", 0.6], [0.63, "foot_R", 0.7], [0.71, "foot_L", 0.7]],
+    "Hit": [[0.29, "foot_R", 0.6]],
+    "Defeat": [[0.86, "tip", 0.6], [2.03, "hock_L", 1.3], [2.20, "muzzle", 1.1], [3.60, "hock_R", 0.7]],
+    "Intro_Boot": [[3.84, "foot_R", 0.7], [4.62, "foot_L", 1.0]],
+}
+## 灯りの強さの移り変わり。起動で順に点き、撃たれると揺らぎ、撃破で消える
+const LAMPS := {
+    "Intro_Boot": [0.50, 0.0, 0.54, 0.6, 0.66, 0.04, 0.80, 0.04, 0.84, 0.9, 0.96, 0.15, 1.10, 1.0],
+    "Hit": [0.0, 1.0, 0.05, 0.25, 0.12, 0.9, 0.18, 0.35, 0.34, 1.0],
+    "Defeat": [0.0, 1.0, 0.05, 0.3, 0.13, 1.0, 1.98, 1.0, 2.04, 0.2, 2.16, 0.9, 3.30, 0.75, 3.38, 0.15, 3.52, 0.7, 3.62, 0.1, 3.95, 0.45, 4.05, 0.05, 4.30, 0.25, 4.75, 0.0],
+}
+## 開いた肩から熱を抜く時刻
+const VENTS := {"Attack_OrbCannon": 2.60, "Intro_Boot": 1.24}
 
 var phase := "stopped"
 var id := ""
 var clip := "Intro_Boot"
 var clip_time := 0.0
 var link := 1.0
-var pitch := 0.0
+## 狙いの上下の補正。x が槍、y が砲
+var aim := Vector2.ZERO
+var lamps := Vector2(0.0, 1.0)
 var dirty := true
 ## 跳んでいる間と走り抜けている間。車体の壁を外し、カメラは振り向かない
 var passing := false
 
 var _root: Node3D
 var _actor: Actor
-var _cue: Cue
-var _spot: Cue
-var _ring: Cue
-var _orb: MeshInstance3D
-var _flash: MeshInstance3D
+var _shots: Shots
+var _orb: Node3D
 var _beam: Node3D
-var _tip: MeshInstance3D
-var _flash_left := 0.0
-var _orb_to := Vector3.INF
+var _vents: Array[CPUParticles3D] = []
 var _m: Dictionary = {}
 var _wait := 0.0
 var _seek := 0.0
 var _gait := 0.0
-var _clock := 0.0
 var _link_time := LINK
 var _aimed := false
 var _spent := false
-var _crowded := false
+var _hop := false
 var _goal := Vector3.ZERO
-var _from := Vector3.ZERO
-var _to := Vector3.ZERO
+## 動作に書かれた進みに掛ける割合。跳躍の距離を相手に合わせる
+var _stretch := 1.0
+## 技の武器や足が通る横の位置(左+)
+var _side := 0.0
 var _run_left := 0.0
-var _speed := 0.0
-var _edge: Array[Vector3] = []
+var _edges: Array[Array] = []
 var _recent: Array[String] = []
 var _player_last := Vector3.INF
 var _player_run := Vector3.ZERO
@@ -89,74 +112,106 @@ var _rng := RandomNumberGenerator.new()
 func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
     _root = target
     _actor = actor
-    var cues: Array[Cue] = []
-    for key in ["OrblanceCue", "OrblanceOrbCue", "OrblanceShock"]:
-        var cue := Cue.new()
-        cue.name = key
-        world.add_child(cue)
-        cues.append(cue)
-    _cue = cues[0]
-    _spot = cues[1]
-    _ring = cues[2]
-    _orb = _ball("OrblanceOrb", CORE)
-    var halo := _ball("Halo", AMBER)
-    ((halo.mesh as SphereMesh).material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_FRONT
-    halo.scale = Vector3.ONE * 1.45
-    halo.show()
-    _orb.add_child(halo)
-    _flash = _ball("OrblanceFlash", Color(1.0, 0.80, 0.45))
-    _tip = _ball("OrblanceBeamTip", CORE)
+    _shots = Shots.new()
+    _shots.name = "OrblanceShots"
+    _orb = Node3D.new()
+    _orb.name = "OrblanceCharge"
+    _orb.add_child(_glow(SphereMesh.new(), CORE, 1.0))
+    _orb.add_child(_glow(SphereMesh.new(), AMBER, 1.5))
+    # 長さ1、+Z へ伸びる光の槍。先へ細く尖る
     _beam = Node3D.new()
     _beam.name = "OrblanceBeam"
-    _beam.add_child(_rod(BEAM_SIZE, AMBER, true))
-    _beam.add_child(_rod(BEAM_SIZE * 0.5, CORE, false))
+    for tint: Array in [[CORE, 0.52], [AMBER, 1.0]]:
+        for part: Array in [[1.0, 0.8, 0.0, 0.62], [0.8, 0.0, 0.62, 0.38]]:
+            var rod := CylinderMesh.new()
+            rod.bottom_radius = part[0]
+            rod.top_radius = part[1]
+            rod.height = part[3]
+            rod.radial_segments = 10
+            rod.rings = 0
+            var piece := _glow(rod, tint[0], 1.0)
+            piece.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(BEAM_SIZE * tint[1], BEAM_SIZE * tint[1], 1.0)), Vector3(0.0, 0.0, part[2] + part[3] * 0.5))
+            _beam.add_child(piece)
+    # 枠線は機体の下にある物だけの前後を見て描かれる。光る物も下に置き、機体の線が光の上に出ないようにする
+    for node: Node3D in [_shots, _orb, _beam]:
+        node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+        actor.model.add_child(node)
+        for part in node.find_children("*", "GeometryInstance3D", true, false):
+            var mist: bool = part is MultiMeshInstance3D and ((part.multimesh.mesh as PrimitiveMesh).material as BaseMaterial3D).transparency != 0
+            part.set_meta(&"sera_skip_common_id_outline" if mist else &"sera_outline_occluder_only", true)
+    _orb.hide()
     _beam.hide()
-    for node in [_orb, _flash, _tip, _beam]:
-        world.add_child(node)
+    for side in 2:
+        _vents.append(_steam())
+        world.add_child(_vents[side])
     _rng.randomize()
 
 
-func _glow(tint: Color) -> StandardMaterial3D:
+## 光る形。外側の大きい方は裏の面だけを描き、芯を中に見せる。
+func _glow(shape: PrimitiveMesh, tint: Color, size: float) -> MeshInstance3D:
     var glow := StandardMaterial3D.new()
     glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     glow.albedo_color = tint
-    return glow
-
-
-## 半径1の光る玉。大きさは scale で決める。
-func _ball(key: String, tint: Color) -> MeshInstance3D:
-    var ball := SphereMesh.new()
-    ball.radius = 1.0
-    ball.height = 2.0
-    ball.radial_segments = 16
-    ball.rings = 8
-    ball.material = _glow(tint)
-    var node := MeshInstance3D.new()
-    node.name = key
-    node.mesh = ball
-    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    node.hide()
-    return node
-
-
-## 長さ1、+Z へ伸びる光の棒。外側は裏の面だけを描き、芯を中に見せる。
-func _rod(radius: float, tint: Color, shell: bool) -> MeshInstance3D:
-    var rod := CylinderMesh.new()
-    rod.top_radius = radius
-    rod.bottom_radius = radius
-    rod.height = 1.0
-    rod.radial_segments = 10
-    rod.rings = 0
-    var glow := _glow(tint)
-    if shell:
+    if tint == AMBER:
         glow.cull_mode = BaseMaterial3D.CULL_FRONT
-    rod.material = glow
+    if shape is SphereMesh:
+        shape.radius = 1.0
+        shape.height = 2.0
+        shape.radial_segments = 14
+        shape.rings = 7
+    shape.material = glow
     var node := MeshInstance3D.new()
-    node.mesh = rod
-    node.rotation.x = PI * 0.5
-    node.position.z = 0.5
+    node.mesh = shape
+    node.scale = Vector3.ONE * size
     node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     return node
+
+
+## 肩から抜ける熱い蒸気。縁のぼけた煙を重ね、勢いよく噴いてから漂って消える。
+func _steam() -> CPUParticles3D:
+    var soft := GradientTexture2D.new()
+    soft.fill = GradientTexture2D.FILL_RADIAL
+    soft.fill_from = Vector2(0.5, 0.5)
+    soft.fill_to = Vector2(1.0, 0.5)
+    soft.gradient = Gradient.new()
+    soft.gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+    soft.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+    var mist := StandardMaterial3D.new()
+    mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    mist.vertex_color_use_as_albedo = true
+    mist.albedo_texture = soft
+    mist.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+    mist.billboard_keep_scale = true
+    var puff := QuadMesh.new()
+    puff.material = mist
+    var steam := CPUParticles3D.new()
+    steam.mesh = puff
+    steam.emitting = false
+    steam.one_shot = true
+    steam.amount = 26
+    steam.lifetime = 1.1
+    steam.explosiveness = 0.55
+    steam.direction = Vector3(0.0, 1.0, -0.5)
+    steam.spread = 9.0
+    steam.gravity = Vector3.UP * 0.6
+    steam.initial_velocity_min = 4.0
+    steam.initial_velocity_max = 9.0
+    steam.damping_min = 8.0
+    steam.damping_max = 11.0
+    steam.scale_amount_min = 1.6
+    steam.scale_amount_max = 2.6
+    var grow := Curve.new()
+    grow.add_point(Vector2(0.0, 0.25))
+    grow.add_point(Vector2(0.35, 0.75))
+    grow.add_point(Vector2(1.0, 1.0))
+    steam.scale_amount_curve = grow
+    var fade := Gradient.new()
+    fade.set_color(0, Color(0.92, 0.94, 0.96, 0.42))
+    fade.set_color(1, Color(0.92, 0.94, 0.96, 0.0))
+    steam.color_ramp = fade
+    steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    return steam
 
 
 func begin() -> void:
@@ -173,15 +228,15 @@ func stop() -> void:
     phase = "stopped"
     id = ""
     passing = false
-    _clear_shots()
-    if _cue != null:
-        _cue.hide()
-        _ring.hide()
+    if _shots != null:
+        _drop_effects()
+        _shots.clear()
 
 
-## よろけない間。宙にいる時に止めると、その場で浮いたまま固まってしまう。
+## よろけない間。宙や突進の途中で止めると、その場で浮いたまま固まってしまう。
 func steady() -> bool:
-    return phase == "boot" or clip == "Dash" or clip == "Attack_JumpSlam" and clip_time > 0.78 and clip_time < 1.95
+    return phase == "boot" or phase == "hop" or clip == "Dash" or clip == "Dash_Ready" and clip_time > 1.04 \
+        or clip.begins_with("Dash_End") and clip_time < 0.50 or clip == "Attack_JumpSlam" and clip_time > 0.90 and clip_time < 1.98
 
 
 static func _floor(p: Vector3) -> Vector3:
@@ -202,47 +257,39 @@ func _show(next: String, time: float, blend: float = LINK) -> void:
     dirty = true
 
 
+func _drop_effects() -> void:
+    aim = Vector2.ZERO
+    _orb.hide()
+    _beam.hide()
+    _edges.clear()
+
+
 func _idle(pause: float) -> void:
     phase = "idle"
     id = ""
     passing = false
-    pitch = 0.0
     _wait = pause
     _seek = 0.0
-    _speed = 0.0
-    _cue.hide()
-    _beam.hide()
-    _tip.hide()
-    _show("Idle", 0.0, 0.34)
+    _drop_effects()
+    _show("Idle", 0.0, 0.3)
 
 
 # --- choosing -----------------------------------------------------------
 
-## 射線が相手に重なる機体の向き。
-func _heading(m: Dictionary, goal: Vector3) -> float:
-    var away := _floor(goal - _root.global_position)
-    if not m.has("site"):
-        return atan2(away.x, away.z)
-    var far := maxf(0.5, away.length())
-    var side: float = m.site.x + float(m.slope) * (far - m.site.y)
-    return atan2(away.x, away.z) - asin(clampf(side / far, -0.6, 0.6))
-
-
 ## 間合いに合い、向きも足りている技から選ぶ。続けて同じ技は出さない。
 func _choose(player_pos: Vector3) -> String:
     var distance := _floor(player_pos - _root.global_position).length()
+    var gap := absf(angle_difference(_root.rotation.y, _bearing(player_pos)))
     var total := 0.0
     var odds := {}
     for key: String in MOVES:
         var m: Dictionary = MOVES[key]
-        if distance < m.range.x or distance > m.range.y:
-            continue
-        if absf(angle_difference(_root.rotation.y, _heading(m, player_pos))) > (1.2 if key == "跳躍攻撃" else 0.6):
+        if distance < m.range.x or distance > m.range.y or gap > (1.2 if key == "跳躍攻撃" else 0.6):
             continue
         var ago := _recent.rfind(key)
         var again: float = 1.0 if ago < 0 else [0.0, 0.0, 0.45, 0.8][mini(_recent.size() - ago, 3)]
         # 足元では使える技が跳躍だけなので、間を置けば続けて出してよい
-        if again <= 0.0 and distance < 6.5 and _seek > 1.6:
+        if again <= 0.0 and distance < NEAR and _seek > 1.4:
             again = 0.5
         var w := float(m.weight) * again
         if w > 0.0:
@@ -265,25 +312,24 @@ func _begin(key: String) -> void:
     phase = "attack"
     _aimed = false
     _spent = false
-    _clock = 0.0
-    _speed = 0.0
-    pitch = 0.0
-    _edge.clear()
-    _show(_m.clip, 0.0, 0.36 if key == "ダッシュ突進" else LINK)
+    _stretch = 1.0
+    _side = _m.get("side", 0.0)
+    _show(_m.clip, 0.0)
 
 
 # --- movement -----------------------------------------------------------
 
 func _face(yaw: float, rate: float, dt: float) -> float:
     var gap := angle_difference(_root.rotation.y, yaw)
-    var turn := clampf(gap * (1.0 - exp(-dt * 7.0)), -dt * rate, dt * rate)
+    var turn := clampf(gap * (1.0 - exp(-dt * 8.0)), -dt * rate, dt * rate)
     _root.rotation.y += turn
     return turn / dt
 
 
-func _bearing(goal: Vector3) -> float:
+## 相手が、機体の正面から side だけ横の線に乗る向き。
+func _bearing(goal: Vector3, side: float = 0.0) -> float:
     var away := _floor(goal - _root.global_position)
-    return atan2(away.x, away.z)
+    return atan2(away.x, away.z) - asin(clampf(side / maxf(0.5, away.length()), -0.6, 0.6))
 
 
 func _drive(step: float) -> void:
@@ -292,133 +338,147 @@ func _drive(step: float) -> void:
     _root.position.z = p.z
 
 
-## 相手へ向き直りながら、歩く・足踏みで回る・下がるを選び、技の間合いを作る。
+## 相手へ向き直りながら、歩く・足踏みで回るを選び、技の間合いを作る。
 func _walk(dt: float, player_pos: Vector3) -> void:
     var gap := absf(angle_difference(_root.rotation.y, _bearing(player_pos)))
-    var turning := absf(_face(_bearing(player_pos), TURN, dt))
+    var turning := _face(_bearing(player_pos), TURN, dt)
     var distance := _floor(player_pos - _root.global_position).length()
-    var want := 0.0
-    if gap < 0.7:
-        if distance > FAR:
-            want = WALK_SPEED
-        elif distance < NEAR:
-            want = -BACK_SPEED
-    _gait = move_toward(_gait, want, 7.0 * dt)
+    _gait = move_toward(_gait, WALK_SPEED if gap < 0.7 and distance > FAR else 0.0, 7.0 * dt)
     _drive(_gait * dt)
-    if absf(_gait) > 0.35:
-        _loop("Walk", dt * _gait / WALK_STRIDE * _actor.clip_length("Walk"))
-    elif turning > 0.22 or clip == "Turn" and turning > 0.08:
-        _loop("Turn", dt * clampf(turning, 0.6, 1.3))
+    if _gait > 0.35:
+        _loop("Walk", dt * _gait / WALK_STRIDE)
+    elif absf(turning) > 0.25 or clip.begins_with("Turn") and absf(turning) > 0.08:
+        _loop("Turn" if turning > 0.0 else "Turn_R", dt * clampf(absf(turning), 0.4, TURN) / TURN_STEP)
     else:
-        _loop("Idle", dt)
+        _loop("Idle", dt / _actor.clip_length("Idle"))
 
 
-func _loop(next: String, step: float) -> void:
-    _show(next, fposmod((clip_time if next == clip else 0.0) + step, _actor.clip_length(next)), 0.3)
+## 繰り返す動作を、1周を1とした量だけ進める。
+func _loop(next: String, turns: float) -> void:
+    var length := _actor.clip_length(next)
+    _show(next, fposmod((clip_time if next == clip else 0.0) + turns * length, length), 0.26)
+
+
+## 動作に書かれた道筋の差だけ機体を進める。
+func _follow(t0: float, t: float) -> void:
+    _drive((_actor.travel(clip, t) - _actor.travel(clip, t0)).z * _stretch)
+
+
+## 砲と槍を相手に向けたまま、低く跳んで離れる。当たりはない。
+func _advance_hop(dt: float, player_pos: Vector3) -> void:
+    var t := clip_time + dt
+    if t < 0.20:
+        _face(_bearing(player_pos), TURN, dt)
+    _follow(clip_time, t)
+    if t >= _actor.clip_length(clip):
+        _idle(0.15)
+    else:
+        _show(clip, t)
 
 
 # --- attacks ------------------------------------------------------------
 
 func _advance_attack(dt: float, player_pos: Vector3) -> void:
-    if id == "ダッシュ突進":
-        _advance_rush(dt, player_pos)
+    if clip == "Dash":
+        _advance_run(dt)
         return
     var t0 := clip_time
     var t := t0 + dt
-    var goal := player_pos + _player_run * float(_m.get("lead", 0.0))
+    var goal := player_pos + _player_run * float(_m.lead)
+    if t0 <= 0.0 and id == "跳躍攻撃" and angle_difference(_root.rotation.y, _bearing(goal)) < 0.0:
+        # 相手のいる側の足で踏む
+        _side = -_side
     if t < float(_m.aim):
-        _face(_heading(_m, goal), 1.7, dt)
+        _face(_bearing(goal, _side), 1.6, dt)
+        _goal = _floor(goal)
     elif not _aimed:
         _aimed = true
-        _goal = _floor(goal)
         _commit()
+    _follow(t0, t)
     match id:
         "砲撃":
-            if t >= float(_m.charge) and t0 < float(_m.fire):
-                _hold_orb(clampf((t - float(_m.charge)) / (float(_m.fire) - float(_m.charge)), 0.0, 1.0))
-            if t0 < float(_m.fire) and t >= float(_m.fire):
-                _shoot()
+            _lay_gun(t0, t)
         "ビーム薙ぎ":
-            _tilt_beam(t)
-            if t > float(_m.lit.y):
-                _cue.hide()
+            _lay_lance(t)
         "跳躍攻撃":
-            passing = t > float(_m.fly.x) and t < float(_m.land)
-            var u0 := smoothstep(_m.fly.x, _m.fly.y, t0)
-            var u1 := smoothstep(_m.fly.x, _m.fly.y, t)
-            var step := (_to - _from) * (u1 - u0)
-            _root.position.x += step.x
-            _root.position.z += step.z
+            passing = t > 0.98 and t < float(_m.land)
             if t0 < float(_m.land) and t >= float(_m.land):
-                _cue.hide()
-                _ring.shock(_floor(_root.global_position), _m.blast)
-                _crowded = true
-    if t >= _actor.clip_length(clip):
-        _idle(float(_m.rest))
-    else:
+                for side in ["L", "R"]:
+                    _shots.strike(_actor.point("foot_" + side), 1.3, _forward() * 0.4)
+        "ダッシュ突進":
+            passing = clip == "Dash_Ready" and t > 1.04 or clip != "Dash_Ready" and t < 0.42
+    if t < _actor.clip_length(clip):
         _show(clip, t)
+    elif clip == "Dash_Ready":
+        _show("Dash", 0.0, 0.08)
+    else:
+        _hop = _rng.randf() < HOP_ODDS
+        _idle(float(_m.rest))
 
 
 ## 向きと狙いが決まった瞬間。ここから先は変えない。
 func _commit() -> void:
+    var gap := (_goal - _floor(_root.global_position)).length()
     match id:
-        "砲撃":
-            _orb_to = _goal
-            _spot.arc(_goal, _forward(), BLAST, 1, 0.0, TAU)
-        "ビーム薙ぎ":
-            # 右から左へ払う扇。矢じりが払い終わる側に付く
-            var reach := clampf(_floor(_goal - _root.global_position).length() + 2.5, 9.0, 17.0)
-            _cue.arc(_floor(_root.global_position), _forward(), reach, -1, -0.62, 0.90)
         "跳躍攻撃":
-            _from = _floor(_root.global_position)
-            var away := _goal - _from
-            _to = _from + away.normalized() * clampf(away.length() - float(_m.short), 0.0, _m.far)
-            _cue.arc(_to, _forward(), _m.blast, 1, 0.0, TAU)
+            _stretch = clampf(sqrt(maxf(0.0, gap * gap - _side * _side)) - float(_m.stop), _m.go.x, _m.go.y) / _actor.travel(clip, 99.0).z
+        "ダッシュ突進":
+            # 足の運びが途切れない所で止まり始める
+            var run := clampf(gap + float(_m.past), _m.span.x, _m.span.y) - _actor.travel(clip, 99.0).z - SKID
+            _run_left = maxf(1.0, roundf(run / HALF_STRIDE)) * HALF_STRIDE
 
 
-## 浮いて構える → 走り抜ける → 止まる。
-func _advance_rush(dt: float, player_pos: Vector3) -> void:
-    _clock += dt
-    _loop("Dash", dt)
-    if _clock < float(_m.aim):
-        _face(_bearing(player_pos + _player_run * float(_m.lead)), 1.9, dt)
-        return
-    if not _aimed:
-        _aimed = true
-        var away := _floor(player_pos - _root.global_position)
-        _run_left = clampf(away.dot(_forward()) + float(_m.past), _m.span.x, _m.span.y)
-        _cue.lane(_floor(_root.global_position), _forward(), _run_left + 1.6, RAM.end.x, -RAM.position.x, 1.2)
-    if _clock < float(_m.go):
-        # 飛び出す前に、わずかに身を引く
-        _drive(-0.9 * dt * sin(PI * clampf((_clock - float(_m.aim)) / (float(_m.go) - float(_m.aim)), 0.0, 1.0)))
-        return
+## 槍を低く抱えたまま走り抜ける。
+func _advance_run(dt: float) -> void:
     passing = true
-    # 止まるのに要る距離を残して減速する
-    var stop: float = RUSH * float(_m.brake) * 0.5
-    _speed = move_toward(_speed, RUSH, 60.0 * dt) if _run_left > stop else maxf(0.0, RUSH * sqrt(maxf(0.0, _run_left / stop)))
-    var step := minf(_run_left, _speed * dt)
+    var step := minf(_run_left, RUSH * dt)
     _drive(step)
     _run_left -= step
-    if _run_left <= 0.05:
-        _idle(float(_m.rest))
+    if _run_left <= 0.01:
+        _show("Dash_End" if absf(clip_time / _actor.clip_length("Dash") - 0.5) > 0.25 else "Dash_End_R", 0.0, 0.08)
+    else:
+        _loop("Dash", step / (HALF_STRIDE * 2.0))
 
 
-## 相手を向いたまま、浮いて後ろへ離れる。当たりはない。
-func _hop() -> void:
-    phase = "hop"
-    _clock = 0.0
-    _gait = 0.0
-    _show("Dash", 0.0, 0.3)
+## 砲身を狙った所へ向けて溜め、撃つ。
+func _lay_gun(t0: float, t: float) -> void:
+    var fire: float = _m.fire
+    if t0 >= fire:
+        aim.y *= 0.9
+        lamps.y = lerpf(0.2, 1.0, smoothstep(fire + 0.4, fire + 1.8, t))
+        return
+    var from := _actor.muzzle("L")
+    var way := from.basis.z.normalized()
+    var drop := atan2(from.origin.y - 0.9, maxf(2.0, _floor(_goal - from.origin).length()))
+    aim.y = clampf(aim.y + drop - asin(clampf(-way.y, -1.0, 1.0)), -Actor.AIM_LIMIT, Actor.AIM_LIMIT) * smoothstep(0.5, 0.9, t)
+    var charge := clampf((t - float(_m.charge)) / (fire - float(_m.charge)), 0.0, 1.0)
+    # 機体の灯りを落とし、力を砲へ回す
+    lamps = Vector2(1.0 - 0.7 * charge, 1.0 + 4.0 * charge)
+    if t >= fire:
+        _shots.fire([from.origin] as Array[Vector3], [way] as Array[Vector3], _goal,
+            {"size": ORB_SIZE, "speed": 28.0, "arc": 0.25, "blast": _m.blast, "damage": _m.damage})
 
 
-func _advance_hop(dt: float, player_pos: Vector3) -> void:
-    _clock += dt
-    _loop("Dash", dt)
-    _face(_bearing(player_pos), TURN, dt)
-    var u := clampf((_clock - 0.12) / HOP_TIME, 0.0, 1.0)
-    _drive(-HOP_BACK * sin(PI * sqrt(u)) * dt)
-    if u >= 1.0:
-        _idle(0.25)
+## 光の槍が、狙った間合いで人の胸の高さを通るように手首を合わせる。
+func _lay_lance(t: float) -> void:
+    var lit: Vector2 = _m.lit
+    var from := _actor.muzzle("R")
+    var drop := atan2(from.origin.y - 1.15, _reach() - 1.6)
+    aim.x = clampf(aim.x + drop - asin(clampf(-from.basis.z.normalized().y, -1.0, 1.0)), -Actor.AIM_LIMIT, Actor.AIM_LIMIT) \
+        * smoothstep(0.45, lit.x, t) * (1.0 - smoothstep(lit.y, lit.y + 0.4, t))
+    lamps.x = 1.0 - 0.75 * smoothstep(0.50, lit.x, t) * (1.0 - smoothstep(lit.y, lit.y + 0.5, t))
+
+
+## 砲口や槍の先で膨らむ光。
+func _hold_orb(from: Transform3D, size: float) -> void:
+    _orb.visible = size > 0.01
+    size = maxf(size, 0.01) * (1.0 + 0.06 * sin(clip_time * 80.0))
+    _orb.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size), from.origin + from.basis.z.normalized() * size * 0.7)
+
+
+## 光の槍の長さ。正面を通る時に、先が狙った相手の1.6m先へ届く。
+func _reach() -> float:
+    return clampf((_goal - _floor(_root.global_position)).length() - 3.0, 1.9, 10.4) + 1.6
 
 
 # --- contact ------------------------------------------------------------
@@ -430,176 +490,131 @@ func _touches(a: Vector3, b: Vector3, foot: Vector3, radius: float) -> bool:
     return ends[0].distance_squared_to(ends[1]) <= radius * radius
 
 
-func _result(power: int, player_pos: Vector3, from: Vector3) -> Dictionary:
-    var push := _floor(player_pos - from).normalized()
-    return {"damage": power, "direction": push if not push.is_zero_approx() else _forward()}
+## 部品を [端, 端, 太さ] で受け取り、前のコマの位置から今の位置まで動く間に相手へ触れたかを調べる。
+## 速い振りがすり抜けないよう細かく刻む。
+func _swept(parts: Array[Array], foot: Vector3) -> bool:
+    var before := _edges if _edges.size() == parts.size() else parts
+    _edges = parts
+    for s in 8:
+        var u := (s + 1) / 8.0
+        for k in parts.size():
+            if _touches(before[k][0].lerp(parts[k][0], u), before[k][1].lerp(parts[k][1], u), foot, parts[k][2] + SERA_RADIUS):
+                return true
+    return false
 
 
-## 表示中の姿勢で当たりを調べ、ビームを砲口に合わせる。姿勢を反映した後に、同じ1コマの中で呼ぶ。
-func contact(player_pos: Vector3) -> Dictionary:
+func _result(player_pos: Vector3, along: Vector3 = Vector3.ZERO) -> Dictionary:
+    _spent = true
+    # 機体から離れる向きに、当たった物が動いた向きを足した方へ飛ばす
+    var push := (_floor(player_pos - _root.global_position).normalized() + _floor(along).normalized()).normalized()
+    return {"damage": _m.damage, "direction": push if not push.is_zero_approx() else _forward()}
+
+
+## 表示中の姿勢で当たりを調べ、光の槍を砲口に合わせる。姿勢を反映した後に、同じ1コマの中で呼ぶ。
+func contact(player_pos: Vector3, dt: float) -> Array[Dictionary]:
+    var hits: Array[Dictionary] = []
+    for s in _shots.advance(dt, player_pos):
+        hits.append({"damage": s.damage, "direction": s.push})
     if phase != "attack":
-        return {}
+        return hits
+    var hit := {}
     match id:
-        "ダッシュ突進":
-            if not _spent and passing and _speed > 5.0:
-                var p := _floor(player_pos - _root.global_position).rotated(Vector3.UP, -_root.rotation.y)
-                p.y = player_pos.y
-                if RAM.grow(SERA_RADIUS).has_point(p):
-                    _spent = true
-                    return _result(_m.damage, player_pos, _root.global_position)
-        "跳躍攻撃":
-            if not _spent and clip_time >= float(_m.land):
-                _spent = true
-                if player_pos.y < 1.0 and _floor(player_pos - _root.global_position).length() <= float(_m.blast) + 0.10:
-                    return _result(_m.damage, player_pos, _root.global_position)
+        "砲撃":
+            var charge := clampf((clip_time - float(_m.charge)) / (float(_m.fire) - float(_m.charge)), 0.0, 1.0)
+            _hold_orb(_actor.muzzle("L"), ORB_SIZE * (0.12 + 0.88 * charge * charge) if charge > 0.0 and charge < 1.0 else 0.0)
         "ビーム薙ぎ":
-            return _sweep(player_pos)
-    return {}
-
-
-## 砲口の向きを、決めた距離で相手の胸の高さを通るように合わせる。払っている間も同じ距離を保つ。
-func _tilt_beam(t: float) -> void:
-    if not _aimed:
-        return
-    var from := _actor.muzzle("R")
-    var reach := maxf(2.5, _floor(_goal - _root.global_position).length() - _floor(from.origin - _root.global_position).length())
-    var now := -asin(clampf(from.basis.z.normalized().y, -1.0, 1.0))
-    var want := atan2(from.origin.y - 1.0, reach)
-    var ease := smoothstep(_m.aim, _m.lit.x, t) * (1.0 - smoothstep(_m.lit.y, _m.lit.y + 0.3, t))
-    pitch = lerpf(pitch, clampf(pitch + want - now, -Actor.LANCE_LIMIT, Actor.LANCE_LIMIT), 0.5) if ease > 0.0 else 0.0
-    if ease < 1.0:
-        pitch *= ease
+            hit = _sweep(player_pos)
+        "跳躍攻撃":
+            hit = _stamp(player_pos)
+        "ダッシュ突進":
+            hit = _ram(player_pos)
+    if not hit.is_empty():
+        hits.append(hit)
+    return hits
 
 
 func _sweep(player_pos: Vector3) -> Dictionary:
     var lit: Vector2 = _m.lit
-    if clip_time < lit.x or clip_time > lit.y:
-        _beam.hide()
-        _tip.hide()
-        _edge.clear()
-        return {}
     var from := _actor.muzzle("R")
-    var way := from.basis.z.normalized()
-    var reach := BEAM_REACH
-    if way.y < -0.01:
-        reach = minf(reach, from.origin.y / -way.y)
-    reach *= smoothstep(lit.x, lit.x + 0.08, clip_time)
-    var end := from.origin + way * reach
-    var width := 1.0 - smoothstep(lit.y - 0.12, lit.y, clip_time) * 0.85
-    _beam.global_transform = Transform3D(Basis.looking_at(-way).scaled_local(Vector3(width, width, maxf(0.01, reach))), from.origin)
-    _beam.show()
-    _tip.global_position = end
-    _tip.scale = Vector3.ONE * (0.30 + 0.07 * sin(clip_time * 90.0)) * width
-    _tip.show()
-    var before := _edge
-    _edge = [from.origin, end]
-    if _spent or before.size() != 2 or width < 0.5:
+    _hold_orb(from, 0.2 * smoothstep(0.55, lit.x, clip_time) * (1.0 - smoothstep(lit.y - 0.05, lit.y + 0.25, clip_time)))
+    var width := smoothstep(lit.x, lit.x + 0.05, clip_time) * (1.0 - smoothstep(lit.y - 0.10, lit.y, clip_time))
+    _beam.visible = width > 0.0
+    if width <= 0.0:
+        _edges.clear()
         return {}
-    # 速い払いがすり抜けないよう、前のコマとの間を細かく刻む
-    for s in 8:
-        var u := (s + 1) / 8.0
-        if _touches(before[0].lerp(_edge[0], u), before[1].lerp(_edge[1], u), player_pos, BEAM_SIZE + SERA_RADIUS):
-            _spent = true
-            return _result(_m.damage, player_pos, from.origin)
+    var way := from.basis.z.normalized()
+    var reach := _reach() * smoothstep(lit.x - 0.02, lit.x + 0.11, clip_time)
+    var pulse := width * (1.0 + 0.10 * sin(clip_time * 95.0))
+    _beam.global_transform = Transform3D(Basis.looking_at(-way).scaled_local(Vector3(pulse, pulse, maxf(0.01, reach))), from.origin)
+    var tip := from.origin + way * reach
+    var along: Vector3 = Vector3.ZERO if _edges.is_empty() else tip - _edges[0][1]
+    # 光だけでなく、振り抜く槍そのものにも当たる
+    if _swept([[from.origin, tip, BEAM_SIZE], [_actor.point("elbow"), from.origin, LANCE]], player_pos) and not _spent and width > 0.5:
+        return _result(player_pos, along)
     return {}
 
 
-# --- orb ----------------------------------------------------------------
-
-## 溜めている間の玉。砲口の前で膨らむ。
-func _hold_orb(charge: float) -> void:
-    var from := _actor.muzzle("L")
-    var size := ORB_SIZE * (0.15 + 0.85 * charge) * (1.0 + 0.06 * sin(clip_time * 80.0))
-    _orb.scale = Vector3.ONE * size
-    _orb.global_position = from.origin + from.basis.z.normalized() * size * 0.6
-    _orb.show()
-
-
-func _shoot() -> void:
-    var from := _actor.muzzle("L")
-    _orb.scale = Vector3.ONE * ORB_SIZE
-    _orb.global_position = from.origin
-    _orb.show()
-    _orb.set_meta(&"flying", true)
-    _burst(from.origin, 1.1)
+## 脚と爪、下りてくる機体の腹。
+func _limbs() -> Array[Array]:
+    var parts: Array[Array] = [[_actor.point("hip"), _actor.point("beak"), HULL]]
+    for side: String in ["L", "R"]:
+        var hock := _actor.point("hock_" + side)
+        var foot := _actor.point("foot_" + side)
+        parts.append_array([[_actor.point("knee_" + side), hock, LEG], [hock, foot, LEG], [foot, _actor.point("claw_" + side), CLAW]])
+    return parts
 
 
-func _burst(at: Vector3, size: float) -> void:
-    _flash.global_position = at
-    _flash.set_meta(&"size", size)
-    _flash_left = 0.18
-    _flash.scale = Vector3.ONE * size * 0.5
-    _flash.show()
-
-
-func _clear_shots() -> void:
-    _orb_to = Vector3.INF
-    if _orb != null:
-        _orb.set_meta(&"flying", false)
-        for node in [_orb, _flash, _spot, _beam, _tip]:
-            node.hide()
-
-
-func _flying() -> bool:
-    return bool(_orb.get_meta(&"flying", false))
-
-
-func _advance_orb(dt: float, player_pos: Vector3) -> Dictionary:
-    if _flash_left > 0.0:
-        _flash_left -= dt
-        _flash.scale = Vector3.ONE * float(_flash.get_meta(&"size")) * maxf(0.05, sin(PI * clampf(_flash_left / 0.18, 0.0, 1.0) * 0.5))
-        if _flash_left <= 0.0:
-            _flash.hide()
-    if not _flying():
+## 跳躍の着地。踏みつける脚と腹、または足が割った床の破片。どれか1回だけ当たる。
+func _stamp(player_pos: Vector3) -> Dictionary:
+    if clip_time < _m.hits.x or clip_time > _m.hits.y:
+        _edges.clear()
         return {}
-    var goal := _orb_to + Vector3.UP * 0.5
-    var a := _orb.global_position
-    var b := a.move_toward(goal, ORB_SPEED * dt)
-    _orb.global_position = b
-    var struck := _touches(a, b, player_pos, ORB_SIZE + SERA_RADIUS)
-    if not struck and b.distance_squared_to(goal) > 0.0001:
+    if _swept(_limbs(), player_pos) and not _spent:
+        return _result(player_pos)
+    if not _spent and clip_time >= float(_m.land) and clip_time < float(_m.land) + 0.06 and player_pos.y < 0.9:
+        for side in ["L", "R"]:
+            var spot := Geometry3D.get_closest_point_to_segment(player_pos, _floor(_actor.point("foot_" + side)), _floor(_actor.point("claw_" + side)))
+            if _floor(player_pos - spot).length() < float(_m.blast) + SERA_RADIUS:
+                return _result(player_pos)
+    return {}
+
+
+## 突進。抱えた槍と、その後ろから来る脚と胴。
+func _ram(player_pos: Vector3) -> Dictionary:
+    if clip == "Dash_Ready" and clip_time < 1.08 or clip.begins_with("Dash_End") and clip_time > 0.34:
+        _edges.clear()
         return {}
-    _orb.set_meta(&"flying", false)
-    _orb.hide()
-    _spot.hide()
-    _orb_to = Vector3.INF
-    _burst(b, 1.9)
-    _ring.shock(_floor(b), BLAST)
-    if struck or player_pos.y < 1.2 and _floor(player_pos).distance_to(_floor(b)) <= BLAST + 0.10:
-        return _result(MOVES["砲撃"].damage, player_pos, a)
+    var parts := _limbs()
+    parts.append([_actor.point("elbow"), _actor.point("tip"), LANCE])
+    if _swept(parts, player_pos) and not _spent:
+        return _result(player_pos, _forward())
     return {}
 
 
 # --- being hit ----------------------------------------------------------
 
-## よろけ。起動中、跳躍の空中、突進の間は受け付けない。
+## よろけ。起動中、跳躍の空中、突進と飛び退きの間は受け付けない。
 func interrupt() -> void:
     if phase == "stopped" or phase == "fall" or steady():
         return
     phase = "hurt"
     id = ""
     passing = false
-    pitch = 0.0
     _gait = 0.0
-    _cue.hide()
-    _beam.hide()
-    _tip.hide()
-    if not _flying():
-        _spot.hide()
-        _orb.hide()
+    _drop_effects()
     clip = ""
-    _show("Hit", 0.0)
+    _show("Hit", 0.0, 0.10)
 
 
 ## 撃破。宙にいる時は、降りながら崩れ落ちる。
 func fall() -> void:
-    var high := clip == "Dash" or clip == "Attack_JumpSlam"
+    var high := clip == "Dash" or clip == "Back" or clip == "Attack_JumpSlam" and passing
+    _run_left = 2.4 if clip == "Dash" else 0.0
     phase = "fall"
     id = ""
     passing = true
-    pitch = 0.0
-    _clear_shots()
-    _cue.hide()
+    _drop_effects()
+    _shots.clear()
     _show("Defeat", 0.0, DROP_LINK if high else LINK)
 
 
@@ -610,37 +625,71 @@ func fall_time() -> float:
 
 # --- clock --------------------------------------------------------------
 
-func advance(dt: float, player_pos: Vector3, stunned: bool) -> Dictionary:
+func advance(dt: float, player_pos: Vector3, stunned: bool) -> void:
     if phase == "stopped" or dt <= 0.0:
-        return {}
+        return
     if link < 1.0:
         link = minf(1.0, link + dt / _link_time)
-    _ring.advance_shock(dt)
+    var before := clip
+    var from := clip_time
+    lamps = Vector2.ONE
+    _step(dt, player_pos, stunned)
+    if LAMPS.has(clip):
+        lamps.x = _lamp(LAMPS[clip])
+    if clip != before:
+        return
+    for foot: Array in STEPS.get(clip, []):
+        if from < float(foot[0]) and clip_time >= float(foot[0]):
+            var at := _actor.point(foot[1])
+            if float(foot[2]) < 1.0:
+                _shots.dust(at, foot[2])
+            else:
+                _shots.strike(at, foot[2] * 0.7)
+    if from < float(VENTS.get(clip, 99.0)) and clip_time >= float(VENTS.get(clip, 99.0)):
+        for side in 2:
+            _vents[side].global_transform = Transform3D(_root.global_basis, _actor.point(["vent_L", "vent_R"][side]))
+            _vents[side].restart()
+
+
+## 表の [時刻, 強さ, …] から、今の灯りの強さを読む。
+func _lamp(rows: Array) -> float:
+    for i in range(0, rows.size(), 2):
+        if clip_time < float(rows[i]):
+            return rows[1] if i == 0 else lerpf(rows[i - 1], rows[i + 1], inverse_lerp(rows[i - 2], rows[i], clip_time))
+    return rows[-1]
+
+
+func _step(dt: float, player_pos: Vector3, stunned: bool) -> void:
     if phase == "fall":
-        _speed = move_toward(_speed, 0.0, 30.0 * dt)
-        _drive(_speed * dt)
+        # 突進の途中で倒れた時は、勢いを残して前へ崩れる
+        var slide := _run_left * minf(1.0, dt * 5.0)
+        _run_left -= slide
+        _drive(slide)
         _show("Defeat", minf(clip_time + dt, _actor.clip_length("Defeat")))
-        return {}
+        # 決着の後は contact() が呼ばれない。土ぼこりはここで進める
+        _shots.advance(dt, player_pos)
+        return
     if _player_last.is_finite():
         _player_run = _player_run.lerp((_floor(player_pos - _player_last) / dt).limit_length(4.5), 1.0 - exp(-dt * 9.0))
     _player_last = player_pos
-    var hit := _advance_orb(dt, player_pos)
     if stunned and phase != "hurt" and not steady():
-        return hit
+        return
     match phase:
         "boot", "hurt":
             _show(clip, clip_time + dt)
             if clip_time >= _actor.clip_length(clip):
-                _idle(0.4)
+                _idle(0.35)
         "idle":
             _wait -= dt
             _walk(dt, player_pos)
             if _wait <= 0.0:
-                if _crowded:
-                    _crowded = false
-                    if _floor(player_pos - _root.global_position).length() < 6.5 and _rng.randf() < HOP_ODDS:
-                        _hop()
-                        return hit
+                if _hop and _floor(player_pos - _root.global_position).length() < NEAR:
+                    _hop = false
+                    phase = "hop"
+                    _stretch = 1.0
+                    _gait = 0.0
+                    _show("Back", 0.0)
+                    return
                 _seek += dt
                 var next := _choose(player_pos)
                 if not next.is_empty():
@@ -650,4 +699,3 @@ func advance(dt: float, player_pos: Vector3, stunned: bool) -> Dictionary:
             _advance_hop(dt, player_pos)
         "attack":
             _advance_attack(dt, player_pos)
-    return hit

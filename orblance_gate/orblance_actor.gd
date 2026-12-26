@@ -1,24 +1,40 @@
 extends Node3D
-## オーブランスの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の10種。+Z が正面、床は Y=0。
-## 機体を進めるのは戦闘側で、ここは姿勢だけを持つ。
+## オーブランスの機体。1本の骨格に剛体の部品が付き、動作はGLBの中の15種。+Z が正面、床は Y=0。
+## 機体を進めるのは戦闘側で、ここは姿勢と、動作が決める移動の道筋と、灯りの強さを持つ。
+const Travel = preload("res://boss_motion/travel.gd")
 const MODEL := "res://orblance_gate/ORBLANCE.glb"
-const CLIPS := ["Idle", "Walk", "Turn", "Dash", "Attack_OrbCannon", "Attack_BeamLance",
-    "Attack_JumpSlam", "Hit", "Defeat", "Intro_Boot"]
+const CLIPS := ["Idle", "Walk", "Turn", "Turn_R", "Back", "Attack_OrbCannon", "Attack_BeamLance", "Attack_JumpSlam",
+    "Dash_Ready", "Dash", "Dash_End", "Dash_End_R", "Hit", "Defeat", "Intro_Boot"]
+## 当たりを調べる点。基準姿勢での位置(機体の座標)を、付いている骨と一緒に動かす
+const POINTS := {
+    "elbow": ["forearm_R", Vector3(-1.634, 4.007, 0.124)], "tip": ["forearm_R", Vector3(-1.703, 2.091, 1.922)],
+    "muzzle": ["forearm_L", Vector3(1.643, 2.657, 1.875)], "beak": ["chest", Vector3(0.0, 3.96, 1.20)], "hip": ["hips", Vector3(0.0, 3.64, -0.77)],
+    "knee_L": ["shin_L", Vector3(0.989, 2.440, -0.058)], "knee_R": ["shin_R", Vector3(-0.989, 2.440, -0.058)],
+    "hock_L": ["hock_L", Vector3(1.283, 1.287, -1.072)], "hock_R": ["hock_R", Vector3(-1.283, 1.287, -1.072)],
+    "foot_L": ["foot_L", Vector3(1.503, 0.503, -0.370)], "foot_R": ["foot_R", Vector3(-1.503, 0.503, -0.370)],
+    "claw_L": ["toe_L", Vector3(1.55, 0.12, 0.62)], "claw_R": ["toe_R", Vector3(-1.55, 0.12, 0.62)],
+    "vent_L": ["pauldron_L", Vector3(1.75, 5.75, 0.10)], "vent_R": ["pauldron_R", Vector3(-1.75, 5.75, 0.10)],
+}
 ## 全動作の姿勢が収まる箱。枠線は基準姿勢の箱で描く範囲を決めるので、広げないと跳躍や突進で切れる。
-const POSE_BOX := AABB(Vector3(-4.3, -0.3, -4.3), Vector3(8.6, 10.8, 8.6))
-## 右前腕の曲げ軸(骨から見た向き)と、狙いの補正で曲げてよい角度
+const POSE_BOX := AABB(Vector3(-6.5, -0.6, -6.5), Vector3(13.0, 11.6, 13.0))
+## 前腕の曲げ軸(骨から見た向き)と、狙いの補正で曲げてよい角度
 const LANCE_HINGE := Vector3(0.968148, -0.188964, -0.164264)
-const LANCE_LIMIT := 0.24
+const GUN_HINGE := Vector3(0.941, 0.252, 0.221)
+const AIM_LIMIT := 0.24
 var model: Node3D
 var skeleton: Skeleton3D
 var meshes: Array[MeshInstance3D] = []
 var _names := {}
+var _bones := {}
 var _player: AnimationPlayer
 var _current := ""
 var _turns: Array[Quaternion] = []
 var _shifts: Array[Vector3] = []
 var _blended := 0.0
 var _links: Array[Dictionary] = []
+var _paths := {}
+var _lamps: Array[Dictionary] = []
+var _power := Vector2(1.0, 1.0)
 
 
 func load_model(anchor_height: float) -> bool:
@@ -27,7 +43,9 @@ func load_model(anchor_height: float) -> bool:
         var parser := GLTFDocument.new()
         var state := GLTFState.new()
         if parser.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), MODEL.get_base_dir(), state) == OK:
-            model = parser.generate_scene(state) as Node3D
+            # 振りの速い所が角ばらないよう、毎秒60コマで焼く
+            model = parser.generate_scene(state, Travel.FPS) as Node3D
+            _paths = Travel.read(state)
     if model == null and ResourceLoader.exists(MODEL, "PackedScene"):
         var scene := ResourceLoader.load(MODEL, "PackedScene") as PackedScene
         if scene != null:
@@ -55,6 +73,12 @@ func load_model(anchor_height: float) -> bool:
         if not _names.has(clip):
             push_error("ORBLANCE: model lacks the clip " + clip)
             return false
+    for key: String in POINTS:
+        var bone := skeleton.find_bone(POINTS[key][0])
+        if bone < 0:
+            push_error("ORBLANCE: model lacks the bone " + String(POINTS[key][0]))
+            return false
+        _bones[key] = [bone, skeleton.get_bone_global_rest(bone).affine_inverse() * (POINTS[key][1] as Vector3)]
     for side in ["L", "R"]:
         for place in ["in", "out"]:
             var barrel := skeleton.find_bone("knee_cyl_%s_%s" % [place, side])
@@ -85,18 +109,24 @@ func clip_length(clip: String) -> float:
     return _player.get_animation(_names[clip]).length
 
 
-## pitch はビームの上下の補正(ラジアン、+で下げる)。
-func apply_pose(clip: String, time: float, link: float, pitch: float = 0.0) -> void:
+## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
+func travel(clip: String, time: float) -> Vector3:
+    return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
+
+
+## aim は狙いの上下の補正(ラジアン、+で下げる)。x が槍、y が砲。
+func apply_pose(clip: String, time: float, link: float, aim: Vector2 = Vector2.ZERO) -> void:
     if _current != clip:
         _player.play(_names[clip], 0.0)
         _current = clip
     # 基準姿勢のままの骨は動作に入っていない。戻しておかないと、前の動作の曲げが残る。
     skeleton.reset_bone_poses()
     _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
-    if not is_zero_approx(pitch):
-        var arm := skeleton.find_bone("forearm_R")
-        skeleton.set_bone_pose_rotation(arm, skeleton.get_bone_pose_rotation(arm)
-            * Quaternion(LANCE_HINGE, clampf(pitch, -LANCE_LIMIT, LANCE_LIMIT)))
+    for arm: Array in [["elbow", LANCE_HINGE, aim.x], ["muzzle", GUN_HINGE, aim.y]]:
+        if not is_zero_approx(arm[2]):
+            var bone: int = _bones[arm[0]][0]
+            skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone)
+                * Quaternion((arm[1] as Vector3).normalized(), clampf(arm[2], -AIM_LIMIT, AIM_LIMIT)))
     if _turns.is_empty():
         return
     if link >= 1.0:
@@ -133,6 +163,28 @@ func capture_link() -> void:
         _shifts[i] = skeleton.get_bone_pose_position(i)
 
 
+## 脚、槍、砲口、胸の先の位置(世界)。
+func point(key: String) -> Vector3:
+    return skeleton.global_transform * (skeleton.get_bone_global_pose(_bones[key][0]) * (_bones[key][1] as Vector3))
+
+
 ## 砲口。+Z が射線。
 func muzzle(side: String) -> Transform3D:
     return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("muzzle_" + side))
+
+
+## 灯りの強さ。x は機体全体(1 が普段、0 で消える)、y は砲の奥。
+func set_lamps(power: Vector2) -> void:
+    if power.is_equal_approx(_power):
+        return
+    _power = power
+    if _lamps.is_empty():
+        for mesh in meshes:
+            for i in mesh.mesh.get_surface_count():
+                var tint := mesh.get_active_material(i) as StandardMaterial3D
+                if tint != null and tint.emission_enabled:
+                    _lamps.append({"tint": tint, "albedo": tint.albedo_color, "energy": tint.emission_energy_multiplier, "core": tint.resource_name == "GlowCore"})
+    for lamp in _lamps:
+        var now := power.x * (power.y if lamp.core else 1.0)
+        lamp.tint.albedo_color = Color(lamp.albedo * minf(now, 1.0), 1.0)
+        lamp.tint.emission_energy_multiplier = lamp.energy * now

@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## オーブランスの出撃先。左腕の砲、右腕のビーム、跳躍、浮いてからの突進を使う。
+## オーブランスの出撃先。左腕の砲、右腕の光の槍、踏みつける跳躍、槍を抱えた突進を使う。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://orblance_gate/orblance_actor.gd")
 const Body = preload("res://orblance_gate/orblance_body.gd")
@@ -154,7 +154,8 @@ func _refresh_caption() -> void:
 func _sample() -> void:
     if _moves.dirty:
         _moves.dirty = false
-        _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link, _moves.pitch)
+        _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link, _moves.aim)
+        _actor.set_lamps(_moves.lamps)
     _body.sync_volume(target.global_position - Vector3(0.0, TARGET_BASE_HEIGHT, 0.0), target.rotation.y)
 
 
@@ -162,21 +163,16 @@ func _advance_target_motion(delta: float) -> void:
     _pending.clear()
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
-    _queue(_moves.advance(delta, player.global_position, stagger_remaining > 0.0))
+    _moves.advance(delta, player.global_position, stagger_remaining > 0.0)
 
 
-func _queue(hit: Dictionary) -> void:
-    if not hit.is_empty():
-        _pending.append(hit)
-
-
-func _finalize_target_pose(_delta: float) -> void:
+func _finalize_target_pose(delta: float) -> void:
     # 訓練の的の上下動は使わない。
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = 0.0
     _sample()
     if _live and hit_stop_remaining <= 0.0:
-        _queue(_moves.contact(player.global_position))
+        _pending.append_array(_moves.contact(player.global_position, delta))
     if _moves.passing:
         target_collider.collision_layer = 0
     elif target_collider.collision_layer == 0 and _body.distance_to(player.global_position) > PLAYER_COLLISION_RADIUS + 0.025:
