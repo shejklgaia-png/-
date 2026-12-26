@@ -105,6 +105,9 @@ var scale_percent: float = 1.20
 # half on each game bone, not a negative scale or a second mesh reflection.
 const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 
+# These weapons carry their own wrist: two-handed swords, the two-handed axe and the rapiers.
+const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "RPA", "RPB"]
+
 func _source_side(game_side: String) -> String:
     return "L" if game_side == "R" else "R"
 
@@ -358,7 +361,7 @@ func set_size(value: float) -> void:
 # weapon-to-palm transform are not rotated by this layer.
 func _ready_weight(weapon: String) -> float:
     var clip := str(rig.get("current_clip"))
-    if weapon in ["K", "GS", "AXH"] or bool(rig.get_meta("sera_screening_only", false)) \
+    if weapon == "K" or weapon in STOCK_WRIST or bool(rig.get_meta("sera_screening_only", false)) \
             or equipment.get("preview_attachment_owners") is Dictionary:
         ready_goal = -1.0
         return 0.0
@@ -385,7 +388,7 @@ func sample_pose(active: bool) -> void:
         return
     common_connector.update_fit(scale_percent)
     var wr05_weapon: String = equipment.call("current_for", "weapon_r")
-    if wr05_wrist_active and wr05_weapon not in ["GS", "AXH"]:
+    if wr05_wrist_active and wr05_weapon not in STOCK_WRIST:
         for side in ["R","L"]:
             var reset_prefix: String = _source_side(side) + "__"
             for joint in ["WristTwist_R","Hand_R"]:
@@ -445,7 +448,7 @@ func sample_pose(active: bool) -> void:
             var twist: Node3D = nodes[prefix+"WristTwist_R"]
             var palm: Node3D = nodes[prefix+"Hand_R"]
             var weapon: String = equipment.call("current_for", "weapon_r")
-            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"]:
+            if rig.has_method("normal_n04_enabled") and rig.call("normal_n04_enabled") and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon not in ModularArmor.RAPIERS:
                 var eligible := bool(rig.get("combat_playback")) or str(rig.get("current_clip")) == "ComboRecovery3"
                 var t: float = rig.get("clip_time")
                 var mix := clampf(float(rig.get("blending_for")) / maxf(float(rig.get("blend_duration")), 0.00001), 0.0, 1.0)
@@ -487,7 +490,7 @@ func sample_pose(active: bool) -> void:
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
 
-        if wr05_weapon in ["GS", "AXH"]:
+        if wr05_weapon in STOCK_WRIST:
             # Keep native wrist position, but use the approved wrist's rotation.
             var native_twist: Node3D = nodes[prefix+"WristTwist_R"]
             var native_palm: Node3D = nodes[prefix+"Hand_R"]

@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -173,6 +173,36 @@ const PROTOTYPES = {
     "WR33": {"name": "月鋼", "slot": "weapon_r",
         "rig_set": "SWE", "source_model": "models/modular/SWE_Blade.glb",
         "description": "広い銀の刃が、ガードの外を回って柄尻の下まで続く片手剣。基礎性能は標準型と共通。"},
+    "WR34": {"name": "閃鋼", "slot": "weapon_r",
+        "rig_set": "RPA", "source_model": "models/modular/RPA_Blade.glb",
+        "description": "椀形のつばと深紅の宝石を備えた、細身のレイピア。空中から鋭く突き抜く。基礎性能は標準型と共通。"},
+    "WR35": {"name": "天鋼", "slot": "weapon_r",
+        "rig_set": "RPB", "source_model": "models/modular/RPB_Blade.glb",
+        "description": "天球儀を模した輪のつばに青い核を抱く、細身のレイピア。空中から鋭く突き抜く。基礎性能は標準型と共通。"},
+    "WR36": {"name": "獅鋼", "slot": "weapon_r",
+        "rig_set": "KNA", "source_model": "models/modular/KNA_Blade.glb",
+        "description": "つばの左右に獅子が吠える、幅広の片手剣。基礎性能は標準型と共通。"},
+    "WR37": {"name": "竜鋼", "slot": "weapon_r",
+        "rig_set": "KNB", "source_model": "models/modular/KNB_Blade.glb",
+        "description": "二頭の竜が柄を巻き、刃が炎のように波打つ片手剣。基礎性能は標準型と共通。"},
+    "WR38": {"name": "塔鋼", "slot": "weapon_r",
+        "rig_set": "KNC", "source_model": "models/modular/KNC_Blade.glb",
+        "description": "尖塔と飾り窓を刃元に組んだ、大聖堂の片手剣。基礎性能は標準型と共通。"},
+    "WR39": {"name": "鷲鋼", "slot": "weapon_r",
+        "rig_set": "KND", "source_model": "models/modular/KND_Blade.glb",
+        "description": "柄頭に鷲を据え、枝の護拳で手を包む曲刀。基礎性能は標準型と共通。"},
+    "WR40": {"name": "豹鋼", "slot": "weapon_r",
+        "rig_set": "KNE", "source_model": "models/modular/KNE_Blade.glb",
+        "description": "籠形のつばに豹を伏せた、幅広の片手剣。基礎性能は標準型と共通。"},
+    "WR41": {"name": "鵬鋼", "slot": "weapon_r",
+        "rig_set": "GSA", "source_model": "models/modular/GSA_Blade.glb",
+        "description": "両手装備。翼と舵輪をつばに組んだ機械仕掛けの大剣。動きと基礎性能はスラスター大剣と共通。"},
+    "WR42": {"name": "炉鋼", "slot": "weapon_r",
+        "rig_set": "GSB", "source_model": "models/modular/GSB_Blade.glb",
+        "description": "両手装備。刃の中に炉の火を抱えた、四角く重い大剣。動きと基礎性能はスラスター大剣と共通。"},
+    "WR43": {"name": "曙鋼", "slot": "weapon_r",
+        "rig_set": "GSC", "source_model": "models/modular/GSC_Blade.glb",
+        "description": "両手装備。青黒い装甲の間を光の筋が走る大剣。動きと基礎性能はスラスター大剣と共通。"},
     "WL01": {"name": "標準シールド", "slot": "weapon_l",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
         "description": "実装済み左手武器モデル"},
@@ -515,6 +545,7 @@ const WEAPON_CLASSES := {
     "WR18": "クロー", "WR19": "クロー", "WR20": "クロー", "WR21": "クロー", "WR22": "クロー",
     "WR23": "クロー", "WR24": "クロー", "WR25": "クロー", "WR26": "クロー", "WR27": "クロー", "WR28": "ランス",
     "WR29": "ブレード", "WR30": "ブレード", "WR31": "ブレード", "WR32": "ブレード", "WR33": "ブレード",
+    "WR34": "レイピア", "WR35": "レイピア", "WR36": "ブレード", "WR37": "ブレード", "WR38": "ブレード", "WR39": "ブレード", "WR40": "ブレード", "WR41": "両手武器", "WR42": "両手武器", "WR43": "両手武器",
     "WL01": "シールド", "WL02": "シールド", "WL03": "シールド", "WL04": "シールド",
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
     "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド", "WL15": "シールド"

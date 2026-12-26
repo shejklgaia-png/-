@@ -101,6 +101,8 @@ const NormalN04 = preload("res://scripts/sera_normal_sword_n04.gd")
 var normal_n04 := NormalN04.new()
 const LanceMotion = preload("res://scripts/sera_lance_motion.gd")
 var lance_motion := LanceMotion.new()
+const RapierMotion = preload("res://scripts/sera_rapier_motion.gd")
+var rapier_motion := RapierMotion.new()
 const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
@@ -672,6 +674,7 @@ func _ready() -> void:
     if normal_n04_enabled():
         normal_n04.install(animations, bones)
     lance_motion.install(animations, bones)
+    rapier_motion.install(animations, bones)
     for uid in bones:
         var bone:Node3D=bones[uid]
         _normal_sword_nodes[str(bone.name)]=bone
@@ -3956,6 +3959,8 @@ func get_blade_world_segment() -> PackedVector3Array:
         return lance_motion.segment(_normal_sword_nodes["Hand_R"])
     if sword_bone == null:
         return PackedVector3Array()
+    if _rapier_equipped():
+        return rapier_motion.segment(sword_bone)
     # Derived from the original Blockbench 'Blade' mesh vertices:
     # core blade Y=3..5, Z=-8..8 in sword bone local units; not guessed screen points.
     var base: Vector3 = sword_bone.to_global(Vector3(0, 4.0 * UNIT, 7.5 * UNIT))
@@ -4561,9 +4566,12 @@ func _process(delta: float) -> void:
     _clear_long_boots()
     if get_equipment_selection("weapon_r") == ModularArmor.LNC:
         lance_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], get_parent_node_3d().global_position.y)
+    elif _rapier_equipped() and not guard_playback:
+        rapier_motion.level(_normal_sword_nodes, sword_bone, current_clip, clip_time, get_parent_node_3d().global_position.y, 0.0 if combat_paused else delta)
+        rapier_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], sword_bone, get_parent_node_3d().global_position.y)
     equipment_handler.ast_wrist.present(equipment_handler, not combat_playback and not damage_playback
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP],
-        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") != ModularArmor.LNC,
+        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") != ModularArmor.LNC and not _rapier_equipped(),
         get_parent_node_3d().global_position.y, 0.00001 if combat_paused else delta)
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
@@ -5499,6 +5507,7 @@ func normal_n04_enabled() -> bool:
 func _normal_sword_visual_enabled() -> bool:
     if equipment_handler==null or not _normal_sword_bank.has(current_clip):return false
     if lance_motion.owns(current_clip, get_equipment_selection("weapon_r")):return false
+    if _rapier_equipped() and rapier_motion.has_clip(current_clip):return false
     if ModularArmor.sword_motion_set(str(equipment_handler.call("current_for","weapon_r"))) not in ["A","AMB"]:return false
     if not ModularArmor.uses_standard_legs(str(equipment_handler.call("current_for","legs"))):return false
     if current_clip==BASH_CLIP and str(equipment_handler.call("current_for","weapon_l"))=="NONE":return false
@@ -5567,12 +5576,17 @@ func _clear_s04_chest() -> void:
 
 # B14 hangs its binders at rest and folds them inward on the run. While it is
 # worn, a run keeps the arms in one carried pose instead of swinging them.
+func _rapier_equipped() -> bool:
+    return equipment_handler != null and get_equipment_selection("weapon_r") in ModularArmor.RAPIERS
+
+
 func _present_lance(delta: float) -> void:
     if equipment_handler == null:
         return
     # アストラ機は膝が前へ高く上がる。ほかの武器でも、盾を持って走る間は盾の腕を構えたままにする。
     var lance := get_equipment_selection("weapon_r") == ModularArmor.LNC
-    if not lance and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
+    var rapier := _rapier_equipped()
+    if not lance and not rapier and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
         return
     var free := not combat_playback and not step_playback and not damage_playback and not jump_playback \
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP]
@@ -5587,6 +5601,9 @@ func _present_lance(delta: float) -> void:
         kind = "hit"
     elif jump_playback or step_playback:
         kind = "air"
+    if rapier:
+        rapier_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta)
+        return
     lance_motion.carry(self, _normal_sword_nodes, kind, current_clip in COMBO_RECOVERY.CLIPS, 0.0 if combat_paused else delta, lance)
 
 
@@ -5716,7 +5733,7 @@ func _ground_fitted_action() -> void:
     if current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS:
         planted = _vespa_shift_weight < 0.001
     var landing := 1.0
-    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and get_equipment_selection("weapon_r") == ModularArmor.LNC:
+    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and (get_equipment_selection("weapon_r") == ModularArmor.LNC or _rapier_equipped()):
         landing = pow(clampf(clip_time / LanceMotion.LANDING, 0.0, 1.0), 2.0)
     if planted or gap < 0.0:
         position.y -= gap * landing
@@ -5821,6 +5838,8 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             clip = take
     if lance_motion.owns(current_clip, get_equipment_selection("weapon_r")):
         clip = lance_motion.resolve(current_clip, get_equipment_selection("weapon_r"))
+    elif _rapier_equipped() and rapier_motion.has_clip(current_clip):
+        clip = rapier_motion.resolve(current_clip)
     var clip_length: float = maxf(float(clip.get("length", 1.0)), 0.001)
     # 'once' clips MUST NOT wrap. A boost is frozen on its final authored
     # keyframe for the entire approach, until 'melee1' begins.
