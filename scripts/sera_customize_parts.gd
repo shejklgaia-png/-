@@ -1,0 +1,253 @@
+extends RefCounted
+## カスタマイズ画面のパーツ一覧に並べる品目、武器の種類、検索の照合。
+## 機体名と武器の種類はすべてカタログから導く。パーツを足しても、ここは直さなくてよい。
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+
+const SLOTS: Array[String] = [
+    "head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
+const HAND_LABELS := {"weapon_r": "右手武器", "weapon_l": "左手武器"}
+
+# 種類の呼び方の揺れ。表示名はカタログのまま、検索の時だけ言い換えを許す。
+const KIND_WORDS := {
+    "刀": "カタナ 日本刀 剣 ケン katana",
+    "ソード": "剣 ケン ツルギ 片手剣 sword",
+    "大剣": "剣 ケン ツルギ ダイケン タイケン greatsword",
+    "ブレード": "剣 ケン ツルギ 刃 ヤイバ 片手剣 blade",
+    "マチェット": "鉈 ナタ 剣 ケン machete",
+    "レイピア": "細剣 剣 ケン ツルギ rapier",
+    "アックス": "斧 オノ axe",
+    "クロー": "爪 ツメ 鉤爪 claw",
+    "ランス": "槍 ヤリ lance spear",
+    "シールド": "盾 タテ shield",
+    "頭部": "頭 アタマ トウブ ヘッド head",
+    "胴部": "胴 ドウブ 胴体 体 カラダ ボディ torso body",
+    "胴体部": "胴部 ドウブ ドウタイブ 体 カラダ ボディ torso body",
+    "脚部": "脚 足 アシ キャクブ レッグ leg",
+    "腕部": "腕 ウデ ワンブ アーム arm",
+    "ブースター": "背中 セナカ 推進 booster",
+}
+const SLOT_WORDS := {
+    "weapon_r": "右手 ミギテ 武器 ブキ weapon", "weapon_l": "左手 ヒダリテ 武器 ブキ weapon"}
+
+# 名前に使う漢字の読み。変換せずに「だんこう」と打っても断鋼が見つかるようにする。
+# 表にない漢字は、その漢字のままなら検索できる。
+const READINGS := {
+    "破": "ハ ヤブ", "損": "ソン", "旧": "キュウ", "式": "シキ", "重": "ジュウ オモ",
+    "装": "ソウ", "機": "キ", "黒": "クロ コク", "鋼": "コウ ハガネ", "白": "シロ シラ ハク",
+    "刃": "ジン ハ ヤイバ", "断": "ダン タツ", "裂": "レツ サケ", "雷": "ライ カミナリ",
+    "翼": "ヨク ツバサ", "砕": "サイ クダ", "弦": "ゲン ツル", "灼": "シャク", "円": "エン マル",
+    "弧": "コ", "双": "ソウ フタ", "噴": "フン", "牙": "ガ キバ", "晶": "ショウ",
+    "鴉": "ア カラス", "瞳": "ドウ ヒトミ", "熊": "ユウ クマ", "隼": "シュン ハヤブサ",
+    "骸": "ガイ ムクロ", "鉤": "コウ カギ", "繰": "ソウ クリ", "氷": "ヒョウ コオリ",
+    "鍬": "シュウ クワ", "星": "セイ ホシ", "流": "リュウ ナガレ", "剛": "ゴウ",
+    "燕": "エン ツバメ", "廻": "カイ マワル", "月": "ゲツ ツキ", "閃": "セン", "天": "テン アマ",
+    "獅": "シ", "竜": "リュウ タツ", "塔": "トウ", "鷲": "シュウ ワシ", "豹": "ヒョウ",
+    "鵬": "ホウ", "炉": "ロ", "曙": "ショ アケボノ", "衛": "エイ", "壁": "ヘキ カベ",
+    "旋": "セン", "鎧": "ガイ ヨロイ", "叉": "サ マタ", "殻": "カク カラ", "峰": "ホウ ミネ",
+    "冠": "カン カンムリ",
+}
+# 照合では読み飛ばす字：空白、改行、中黒など。
+const SKIPPED := " \n\t　・_/.．,、"
+# かなの後ろなら長音（クロ-＝クロー）、それ以外なら型番の区切りとして読み飛ばす。
+const DASHES := "ー-‐−ｰ"
+# ァィゥェォッャュョヮ。どれも1つ後ろが普通の大きさの字。
+const SMALL_KANA := "ァィゥェォッャュョヮ"
+
+
+static func slot_label(slot: String) -> String:
+    return str(HAND_LABELS.get(slot, PrototypeCatalog.PART_LABELS.get(slot, slot)))
+
+
+## その部位に並べる品目。先にいつでも選べるパーツ、続けて倉庫にあるUID付きの装備。
+static func items_for(slot: String, selection: Dictionary, owned: Array) -> Array[Dictionary]:
+    var items: Array[Dictionary] = []
+    for id: String in PrototypeCatalog.selectable_order(false):
+        if not PrototypeCatalog.FIELD_ISSUE.has(id) and (
+                str(PrototypeCatalog.PROTOTYPES[id]["slot"]) == slot):
+            items.append(_item(id, selection))
+    for entry: Dictionary in owned:
+        var blueprint := str(entry.get("blueprint", ""))
+        if not PrototypeCatalog.valid(blueprint) or (
+                str(PrototypeCatalog.PROTOTYPES[blueprint]["slot"]) != slot):
+            continue
+        var item := _item(blueprint, selection)
+        item["uid"] = str(entry.get("uid", ""))
+        item["favorite"] = bool(entry.get("favorite", false))
+        item["junk"] = bool(entry.get("junk", false))
+        items.append(item)
+    return items
+
+
+static func _item(id: String, selection: Dictionary) -> Dictionary:
+    var record: Dictionary = PrototypeCatalog.PROTOTYPES[id]
+    var slot := str(record["slot"])
+    var set_id := str(record["rig_set"])
+    var lines := PrototypeCatalog.equipment_lines(id).split("\n")
+    return {
+        "id": id, "uid": "", "slot": slot, "set": set_id,
+        "name": lines[0], "kind": lines[lines.size() - 1] if lines.size() > 1 else "",
+        "two_handed": slot == "weapon_r" and HandRules.TWO_HANDED.has(set_id),
+        "usable": HandRules.can_equip(selection, slot, set_id),
+        "favorite": false, "junk": false,
+    }
+
+
+## 種類ごとの件数と、絵に使う最初の品目。片手の種類を先に、両手だけの種類を後にまとめる。
+static func kinds_of(items: Array[Dictionary]) -> Array[Dictionary]:
+    var found: Dictionary = {}
+    for item in items:
+        var kind := str(item["kind"])
+        if not found.has(kind):
+            found[kind] = {"title": kind, "count": 0, "two_handed": true, "id": item["id"]}
+        found[kind]["count"] += 1
+        found[kind]["two_handed"] = found[kind]["two_handed"] and bool(item["two_handed"])
+    var one_handed: Array[Dictionary] = []
+    var two_handed: Array[Dictionary] = []
+    for kind in found:
+        (two_handed if found[kind]["two_handed"] else one_handed).append(found[kind])
+    one_handed.append_array(two_handed)
+    return one_handed
+
+
+## 身体のパーツに付いている機体名と、その名前のパーツの数。
+static func machines_of(items: Array[Dictionary]) -> Array[Dictionary]:
+    var found: Dictionary = {}
+    for item in items:
+        if not HAND_LABELS.has(item["slot"]):
+            found[item["name"]] = int(found.get(item["name"], 0)) + 1
+    var machines: Array[Dictionary] = []
+    for machine: String in found:
+        machines.append({"title": machine, "count": found[machine]})
+    return machines
+
+
+## 語はすべて満たすものだけを返す。名前・種類で当たったものと、
+## 説明文まで見てやっと当たったものを分け、混ぜて件数を水増ししない。
+static func find(items: Array[Dictionary], query: String) -> Dictionary:
+    var tokens := tokens_of(query)
+    var named: Array[Dictionary] = []
+    var described: Array[Dictionary] = []
+    if tokens.is_empty():
+        return {"named": named, "described": described}
+    prepare(items, items.size())
+    # 種類の名前そのものを打った時は、「両手」＋「武器」のように切り分けない。
+    var kinds: Dictionary = {}
+    for item in items:
+        kinds[item["search"]["words"][1]] = true
+    for item in items:
+        var key: Dictionary = item["search"]
+        if tokens.all(func(token: String) -> bool: return _hits(key, token, kinds.has(token))):
+            named.append(item)
+        elif tokens.all(func(token: String) -> bool:
+                return _hits(key, token, kinds.has(token)) or str(key["note"]).contains(token)):
+            described.append(item)
+    return {"named": named, "described": described}
+
+
+## 照合の下準備を少しずつ済ませる。最初の1文字を打った時に画面を止めない。
+static func prepare(items: Array[Dictionary], limit: int) -> void:
+    for item in items:
+        if limit <= 0:
+            return
+        if not item.has("search"):
+            item["search"] = _search_key(item)
+            limit -= 1
+
+
+static func tokens_of(query: String) -> Array[String]:
+    var tokens: Array[String] = []
+    for word in query.replace("　", " ").split(" ", false):
+        var token := normalize(word)
+        if not token.is_empty():
+            tokens.append(token)
+    return tokens
+
+
+## ひらがな／カタカナ、全角／半角、大文字／小文字、小さい字、記号の有無を揃える。
+static func normalize(raw: String) -> String:
+    var plain := ""
+    for letter in raw:
+        if DASHES.contains(letter):
+            var last := plain.right(1)
+            if last >= "ア" and last <= "ー":
+                plain += "ー"
+            continue
+        if SKIPPED.contains(letter):
+            continue
+        var code := letter.unicode_at(0)
+        if code >= 0xFF01 and code <= 0xFF5E:
+            code -= 0xFEE0
+        elif code >= 0x3041 and code <= 0x3096:
+            code += 0x60
+        letter = String.chr(code)
+        if SMALL_KANA.contains(letter):
+            letter = String.chr(code + 1)
+        plain += letter
+    return plain.to_lower()
+
+
+static func _search_key(item: Dictionary) -> Dictionary:
+    var words := PackedStringArray([str(item["name"]), str(item["kind"])])
+    words.append_array(str(KIND_WORDS.get(item["kind"], "")).split(" ", false))
+    words.append_array(str(SLOT_WORDS.get(item["slot"], "")).split(" ", false))
+    if item["slot"] == "weapon_r":
+        words.append_array(["両手", "リョウテ"] if item["two_handed"] else ["片手", "カタテ"])
+    if not str(item["uid"]).is_empty():
+        words.append_array(["倉庫", "ソウコ", "製作品", "セイサク"])
+        if item["favorite"]:
+            words.append_array(["お気に入り"])
+    for i in range(words.size()):
+        words[i] = normalize(words[i])
+    var letters: Array[PackedStringArray] = []
+    for letter in str(item["name"]):
+        var forms := PackedStringArray([normalize(letter)])
+        for reading in str(READINGS.get(letter, "")).split(" ", false):
+            forms.append(normalize(reading))
+        if not forms[0].is_empty():
+            letters.append(forms)
+    return {
+        "words": words, "letters": letters,
+        "code": normalize(str(item["uid"]) if item["uid"] else str(item["id"])),
+        "note": normalize(str(PrototypeCatalog.PROTOTYPES[item["id"]].get("description", ""))),
+    }
+
+
+static func _hits(key: Dictionary, token: String, whole: bool) -> bool:
+    var words: PackedStringArray = key["words"]
+    # 画面に出ている名前と種類は途中からでも当てる。
+    if words[0].contains(token) or words[1].contains(token):
+        return true
+    # 型番は頭から打った時だけ見る。「13」でWR13まで拾わない。
+    if token.length() > 1 and str(key["code"]).begins_with(token):
+        return true
+    if _joins(words, token, whole):
+        return true
+    for start in range((key["letters"] as Array).size()):
+        if _reads(key, start, token):
+            return true
+    return false
+
+
+## 言い換えの語は頭から当てる（「たて」で「かたて」を拾わない）。
+## 空白を入れずに「片手斧」「アイリス頭」と続けて打った時は、語に切り分ける。
+static func _joins(words: PackedStringArray, token: String, whole := false) -> bool:
+    for word in words:
+        if word.is_empty():
+            continue
+        if word.begins_with(token) or (not whole and token.begins_with(word) and _joins(
+                words, token.substr(word.length()))):
+            return true
+    return false
+
+
+## 1文字ずつ、漢字そのものか読みのどれかで先へ進む。名前を読み切ったら種類の語へ続ける。
+static func _reads(key: Dictionary, from: int, token: String) -> bool:
+    var letters: Array[PackedStringArray] = key["letters"]
+    if from >= letters.size():
+        return _joins(key["words"], token)
+    for form in letters[from]:
+        if form.begins_with(token) or (token.begins_with(form) and _reads(
+                key, from + 1, token.substr(form.length()))):
+            return true
+    return false

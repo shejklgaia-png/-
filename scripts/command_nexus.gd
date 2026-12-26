@@ -213,26 +213,9 @@ const CUSTOMIZE_SELECTION_BLINK_PERIOD_SECONDS: float = 1.0
 const CUSTOMIZE_SELECTION_BLINK_ON_RATIO: float = 0.60
 var customize_selection_blink_elapsed: float = 0.0
 var customize_selection_blink_on: bool = true
-var customize_part_picker: Control
-var customize_part_picker_window: Panel
-var customize_part_picker_title: Label
-var customize_part_picker_scroll: ScrollContainer
-# A scroll-sized control with a small pool of three-column visible cards.
-# Owned UID descriptors remain in original catalog order; no hidden card trees.
-var customize_part_grid: Control
-var customize_part_picker_cells: Array[Dictionary] = []
-var _picker_items: Array[Dictionary] = []
-var _picker_equipped_uid: String = ""
-var _picker_selected_model: String = ""
-var _picker_selection_claimed: bool = false
-const PICKER_CARD_EXTRA := 81.0
-var _picker_card_width: float = 0.0
-var _picker_first_index: int = -1
-var _picker_end_index: int = -1
-var customize_picker_touch_id: int = -1
-var customize_picker_start: Vector2 = Vector2.ZERO
-var customize_picker_last: Vector2 = Vector2.ZERO
-var customize_picker_mouse: bool = false
+# Parts list, search and bottom control bar. See sera_customize_sheet.gd.
+const CustomizeSheet = preload("res://scripts/sera_customize_sheet.gd")
+var customize_part_picker: CustomizeSheet
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
 const BODY_SLOTS = ["head", "torso", "legs", "arms", "booster"]
@@ -4236,8 +4219,10 @@ func _create_customize_mode_tabs() -> void:
 
 
 func _refresh_customize_mode_tabs() -> void:
+    # Painting works on the full-body view; its own tab stays lit meanwhile.
+    var painting: bool = is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible
     for i in range(customize_mode_tabs.size()):
-        var selected: bool = i == customize_display_mode
+        var selected: bool = i == (2 if painting else customize_display_mode)
         customize_mode_tabs[i].add_theme_stylebox_override(
             "panel", LaboSkin.terminal_segment_style(
                 "selected" if selected else "normal"))
@@ -4246,29 +4231,8 @@ func _refresh_customize_mode_tabs() -> void:
 
 
 func _layout_customize_mode_tabs() -> void:
-    if customize_mode_bar == null or hud == null:
-        return
-    customize_mode_bar.visible = focused_target == "CUSTOMIZE"
-    var view: Vector2 = hud.size
-    customize_mode_bar.position = Vector2(view.x * 0.035, view.y * 0.020)
-    customize_mode_bar.size = Vector2(view.x * 0.930,
-        clampf(view.y * 0.051, 51.0, 68.0))
-    var padding: float = 5.0
-    var gap: float = 8.0
-    # Keep both diagnostic shortcuts off the paint tab and the stat rows.
-    if customize_mode_bar.visible and is_instance_valid(nexus_diag_button) and is_instance_valid(outline_debug_button):
-        customize_mode_bar.size.x -= nexus_diag_button.size.x + outline_debug_button.size.x + 2.0 * gap
-        var row_y := customize_mode_bar.position.y + customize_mode_bar.size.y * 0.5
-        var x := customize_mode_bar.position.x + customize_mode_bar.size.x + gap
-        outline_debug_button.position = Vector2(x, row_y - outline_debug_button.size.y * 0.5)
-        nexus_diag_button.position = Vector2(x + outline_debug_button.size.x + gap, row_y - nexus_diag_button.size.y * 0.5)
-    var tab_width: float = (customize_mode_bar.size.x - padding * 2.0 - gap * 2.0) / 3.0
-    for i in range(customize_mode_tabs.size()):
-        var tab: Panel = customize_mode_tabs[i]
-        tab.position = Vector2(padding + float(i) * (tab_width + gap), padding)
-        tab.size = Vector2(tab_width, customize_mode_bar.size.y - padding * 2.0)
-        customize_mode_labels[i].position = Vector2.ZERO
-        customize_mode_labels[i].size = tab.size
+    if customize_part_picker != null:
+        customize_part_picker.layout_dock()
 
 
 func _tap_customize_mode(point: Vector2) -> bool:
@@ -4296,10 +4260,13 @@ func _open_equipment_paint() -> void:
     if not is_instance_valid(equipment_paint_ui):
         equipment_paint_ui = EquipmentPaintUI.new()
         hud.add_child(equipment_paint_ui)
+        equipment_paint_ui.visibility_changed.connect(_refresh_customize_mode_tabs)
     equipment_paint_ui.position = customize_right_panel.position
     equipment_paint_ui.size = customize_right_panel.size
     equipment_paint_ui.move_to_front()
     equipment_paint_ui.call("open", sera_display_rig, SeraSave)
+    # A newly created panel is already visible, so its first opening is silent.
+    _refresh_customize_mode_tabs()
 
 func _set_customize_mode(mode: int) -> void:
     if mode < 0 or mode > 1:
@@ -4875,435 +4842,17 @@ func _equipment_hit(point: Vector2) -> bool:
 
 
 func _tap_equipment_control(point: Vector2) -> void:
-    if not is_instance_valid(sera_display_rig):
-        return
-    # A 3D rack projection may overlap controls near a viewport edge.
-    # The visible button wins over the 3D region behind it.
-    for slot in CUSTOMIZE_SLOTS:
-        var row: Button = customize_equipment_rows[slot]["panel"]
-        if row.visible and row.get_global_rect().has_point(point):
-            var blocker: Dictionary = sera_display_rig.call(
-                "get_equipment_two_handed_blocker", slot)
-            if not blocker.is_empty():
-                return
-            var expand: Button = customize_equipment_rows[slot]["expand"]
-            if expand.get_global_rect().has_point(point):
-                _show_customization_part_picker(slot)
-            else:
-                _inspect_customization_part(slot)
-            return
-    if customize_display_mode == 0:
-        var mounted := _weapon_rack.slot_at(point)
-        if not mounted.is_empty():
-            _show_customization_part_picker(mounted)
+    customize_part_picker.tap_rows(point)
+
 
 func _create_customization_part_picker() -> void:
-    # SERA-wide matte/blue-grey picker; keep the existing raw-touch and
-    # cached native part portraits, with no 3D renders per catalog cell.
-    customize_part_picker = Control.new()
-    customize_part_picker.name = "CustomizePartPickerOverlay"
-    customize_part_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    customize_part_picker.visible = false
-    customize_part_picker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    hud.add_child(customize_part_picker)
-    var shade := ColorRect.new()
-    shade.name = "CustomizePartPickerShade"
-    shade.color = Color(0.003, 0.010, 0.02, 0.87)
-    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    customize_part_picker.add_child(shade)
-    customize_part_picker_window = Panel.new()
-    customize_part_picker_window.name = "CustomizePartPickerWindow"
-    customize_part_picker_window.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_window.add_theme_stylebox_override(
-        "panel", LaboSkin.card_style("normal"))
-    customize_part_picker.add_child(customize_part_picker_window)
-    var header_plate := ColorRect.new()
-    header_plate.name = "CustomizePartPickerHeaderPlate"
-    header_plate.color = Color("#17313e")
-    header_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_window.add_child(header_plate)
-    var header_rule := ColorRect.new()
-    header_rule.name = "CustomizePartPickerHeaderRule"
-    header_rule.color = Color("#55798a")
-    header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_window.add_child(header_rule)
-    customize_part_picker_title = Label.new()
-    customize_part_picker_title.name = "CustomizePartPickerTitle"
-    customize_part_picker_title.add_theme_font_override(
-        "font", LaboSkin.tracked_display_font())
-    customize_part_picker_title.add_theme_font_size_override("font_size", 23)
-    customize_part_picker_title.add_theme_color_override(
-        "font_color", Color("#d7e6ed"))
-    customize_part_picker_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    customize_part_picker_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_window.add_child(customize_part_picker_title)
-    var close := Label.new()
-    close.name = "CustomizePartPickerClose"
-    close.text = "×"
-    close.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    close.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    close.add_theme_font_override("font", LaboSkin.tracked_display_font())
-    close.add_theme_font_size_override("font_size", 28)
-    close.add_theme_color_override("font_color", Color("#ccdce5"))
-    close.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_window.add_child(close)
-    customize_part_picker_scroll = ScrollContainer.new()
-    customize_part_picker_scroll.name = "CustomizePartPickerScroll"
-    customize_part_picker_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_picker_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    customize_part_picker_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-    customize_part_picker_window.add_child(customize_part_picker_scroll)
-    customize_part_grid = Control.new()
-    customize_part_grid.name = "CustomizePartPickerGrid"
-    customize_part_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    customize_part_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    customize_part_picker_scroll.add_child(customize_part_grid)
-    customize_part_picker_scroll.get_v_scroll_bar().value_changed.connect(_sync_customization_picker_window)
-    hud.resized.connect(_layout_customization_part_picker)
+    customize_part_picker = CustomizeSheet.new()
+    customize_part_picker.install(self)
 
-func _layout_customization_part_picker() -> void:
-    if customize_part_picker == null:
-        return
-    var view: Vector2 = hud.size
-    customize_part_picker_window.position = Vector2(view.x * 0.055,
-        view.y * 0.218)
-    customize_part_picker_window.size = Vector2(view.x * 0.890,
-        view.y * 0.638)
-    var window_width: float = customize_part_picker_window.size.x
-    var window_height: float = customize_part_picker_window.size.y
-    var plate: ColorRect = customize_part_picker_window.get_node(
-        "CustomizePartPickerHeaderPlate") as ColorRect
-    plate.position = Vector2(3.0, 3.0)
-    plate.size = Vector2(window_width - 6.0, 54.0)
-    var rule: ColorRect = customize_part_picker_window.get_node(
-        "CustomizePartPickerHeaderRule") as ColorRect
-    rule.position = Vector2(15.0, 57.0)
-    rule.size = Vector2(window_width - 30.0, 2.0)
-    customize_part_picker_title.position = Vector2(18.0, 7.0)
-    customize_part_picker_title.size = Vector2(window_width - 94.0, 46.0)
-    var close: Label = customize_part_picker_window.get_node(
-        "CustomizePartPickerClose") as Label
-    close.position = Vector2(window_width - 61.0, 7.0)
-    close.size = Vector2(45.0, 46.0)
-    customize_part_picker_scroll.position = Vector2(14.0, 70.0)
-    customize_part_picker_scroll.size = Vector2(window_width - 28.0,
-        maxf(100.0, window_height - 85.0))
-    # Same three columns, 9px horizontal/10px vertical spacing, and
-    # scrollbar allowance as the original GridContainer. Its entire scroll
-    # extent is now a single Control, independent of allocated cards.
-    _picker_card_width = maxf(1.0, (customize_part_picker_scroll.size.x - 32.0) / 3.0)
-    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
-    var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
-    customize_part_grid.custom_minimum_size = Vector2(
-        _picker_card_width * 3.0 + 18.0, maxf(0.0, row_count * pitch - 10.0))
-    _picker_first_index = -1
-    _picker_end_index = -1
-    _sync_customization_picker_window()
-
-func _show_customization_part_picker(slot: String) -> void:
-    if customize_part_picker == null:
-        return
-    if slot == "booster" and is_instance_valid(sera_display_rig) and not (
-            sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty():
-        return
-    if slot in ["weapon_l", "weapon_r"] and is_instance_valid(sera_display_rig) and (
-            sera_display_rig.call("get_equipment_selection", "arms") == HandRules.VESPA_ARMS):
-        return
-    # The rack remains accessible below PAINT. Its picker must own input
-    # without the palette consuming taps through the foreground window.
-    if is_instance_valid(equipment_paint_ui):
-        equipment_paint_ui.hide()
-    # Keep the inspected model and status in sync when the right-side button
-    # opens selection; the name region itself never calls this function.
-    _inspect_customization_part(slot)
-    customize_part_picker_title.text = str(CUSTOMIZE_SLOT_LABELS.get(slot, slot)) + "   /   SELECT PART"
-    _picker_items.clear()
-    _picker_equipped_uid = SeraSave.get_equipped_prototype(slot)
-    _picker_selected_model = str(sera_display_rig.call("get_equipment_selection", slot))
-    _picker_selection_claimed = false
-    # Rebinding a slot can reuse the same numerical index, so reset bindings
-    # before replacing descriptors. Keep the actual card nodes and artwork pool.
-    for entry in customize_part_picker_cells:
-        entry["index"] = -1
-        (entry["button"] as Button).hide()
-    # Every installed mesh is selectable, plus each independently owned
-    # crafted UID. Only owned copies carry their five randomized affixes.
-    var hand_fit := {"arms": str(sera_display_rig.call("get_equipment_selection", "arms"))}
-    if slot == "weapon_r" and not HandRules.left_hand_available(hand_fit):
-        customize_part_picker_title.text += " / 片手武器のみ"
-    for id in PrototypeCatalog.selectable_order(false):
-        var spec: Dictionary = PrototypeCatalog.spec(str(id))
-        if str(spec.get("slot", "")) != slot or PrototypeCatalog.FIELD_ISSUE.has(id):
-            continue
-        if not HandRules.can_equip(hand_fit, slot, str(spec.get("rig_set", "A"))):
-            continue
-        _append_customization_choice("model:" + str(id),
-            PrototypeCatalog.equipment_lines(str(id)), str(id), "", str(spec.get("rig_set", "A")))
-    for item in SeraSave.get_visible_owned_prototypes(slot):
-        var uid: String = str(item.get("uid", ""))
-        var blueprint: String = str(item.get("blueprint", ""))
-        var item_spec: Dictionary = PrototypeCatalog.spec(blueprint)
-        if item_spec.is_empty() or not HandRules.can_equip(
-                hand_fit, slot, str(item_spec.get("rig_set", "A"))):
-            continue
-        var part_name: String = PrototypeCatalog.equipment_lines(blueprint)
-        _append_customization_choice("crafted:" + uid, part_name,
-            blueprint, uid, str(item_spec.get("rig_set", "A")))
-    _layout_customization_part_picker()
-    customize_part_picker_scroll.scroll_vertical = 0
-    customize_part_picker.visible = true
-    customize_part_picker.move_to_front()
-    _sync_customization_picker_window()
-    # ScrollContainer finalizes its range during layout. Re-sync after the
-    # new extent is applied (the callback also handles clamped scrollbar values).
-    _sync_customization_picker_window.call_deferred()
-
-func _append_customization_choice(choice: String, name: String,
-        blueprint: String, uid: String, model: String) -> void:
-    var selected: bool = not _picker_selection_claimed and (
-        (not uid.is_empty() and uid == _picker_equipped_uid) or (
-        uid.is_empty() and _picker_equipped_uid.is_empty() and model == _picker_selected_model))
-    if selected:
-        _picker_selection_claimed = true
-    _picker_items.append({"choice": choice, "name": name, "blueprint": blueprint,
-        "uid": uid, "selected": selected})
-
-
-# Pool only the rows intersecting the scroll viewport, plus one row of
-# overscan on each end. A modulo slot keeps overlapping cards bound while
-# the visible interval moves; no rebuild or texture load on pixel-only scroll.
-func _sync_customization_picker_window(_scroll_value: float = 0.0) -> void:
-    if not is_instance_valid(customize_part_picker) or not customize_part_picker.visible or _picker_card_width <= 0.0:
-        return
-    var pitch: float = _picker_card_width + PICKER_CARD_EXTRA + 10.0
-    var scroll_y: float = float(customize_part_picker_scroll.scroll_vertical)
-    var row_count: int = ceili(float(_picker_items.size()) / 3.0)
-    var first_row: int = clampi(floori(scroll_y / pitch) - 1, 0, row_count)
-    var last_row: int = clampi(ceili((scroll_y + customize_part_picker_scroll.size.y) / pitch) + 1, first_row, row_count)
-    var first: int = mini(first_row * 3, _picker_items.size())
-    var end: int = mini(last_row * 3, _picker_items.size())
-    if first == _picker_first_index and end == _picker_end_index:
-        return
-    _picker_first_index = first
-    _picker_end_index = end
-    while customize_part_picker_cells.size() < end - first:
-        customize_part_picker_cells.append(_create_customization_choice_card())
-    var capacity: int = customize_part_picker_cells.size()
-    for pool_index in range(capacity):
-        var entry: Dictionary = customize_part_picker_cells[pool_index]
-        var card: Button = entry["button"]
-        var index: int = first + posmod(pool_index - first, capacity)
-        if index >= end:
-            card.hide()
-            entry["index"] = -1
-            continue
-        if int(entry["index"]) != index:
-            _bind_customization_choice_card(entry, _picker_items[index])
-            entry["index"] = index
-        card.position = Vector2(float(index % 3) * (_picker_card_width + 9.0),
-            float(floori(float(index) / 3.0)) * pitch)
-        card.size = Vector2(_picker_card_width, _picker_card_width + PICKER_CARD_EXTRA)
-        var side: float = maxf(60.0, _picker_card_width - 20.0)
-        var art: TextureRect = entry["art"]
-        art.custom_minimum_size = Vector2(side, side)
-        card.show()
-
-
-func _create_customization_choice_card() -> Dictionary:
-    var card := Button.new()
-    card.name = "PartChoicePool_%d" % customize_part_picker_cells.size()
-    card.text = ""
-    card.focus_mode = Control.FOCUS_NONE
-    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    card.clip_contents = true
-    card.add_theme_stylebox_override(
-        "normal", LaboSkin.card_style("normal"))
-    card.add_theme_stylebox_override("hover", LaboSkin.card_style("hover"))
-    card.add_theme_stylebox_override(
-        "pressed", LaboSkin.card_style("selected"))
-    customize_part_grid.add_child(card)
-    var insets := MarginContainer.new()
-    insets.name = "ChoiceInsets"
-    insets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    insets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    for edge in ["left", "right", "top", "bottom"]:
-        insets.add_theme_constant_override("margin_" + edge, 8)
-    card.add_child(insets)
-    var column := VBoxContainer.new()
-    column.name = "ChoiceContents"
-    column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    column.add_theme_constant_override("separation", 3)
-    insets.add_child(column)
-    var image := TextureRect.new()
-    image.name = "ChoiceThumbnail"
-    image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    image.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    column.add_child(image)
-    var caption := Label.new()
-    caption.name = "ChoiceName"
-    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    caption.clip_text = true
-    caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    caption.custom_minimum_size.y = 54.0
-    caption.add_theme_font_override("font", LaboSkin.equipment_font())
-    caption.add_theme_font_size_override("font_size", 17)
-    caption.add_theme_color_override(
-        "font_color", Color("#d1e0e7"))
-    caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var name_row := HBoxContainer.new()
-    name_row.alignment = BoxContainer.ALIGNMENT_CENTER
-    name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    name_row.add_theme_constant_override("separation", 6)
-    column.add_child(name_row)
-    name_row.add_child(caption)
-    var badge := _add_no_grip_badge(name_row)
-    badge.custom_minimum_size = Vector2(28, 28)
-    LaboSkin.attach_name_underline(caption)
-    var ref := Label.new()
-    ref.name = "ChoiceUID"
-    ref.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    ref.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    ref.custom_minimum_size.y = 17.0
-    ref.add_theme_font_override("font", LaboSkin.tracked_data_font())
-    ref.add_theme_font_size_override("font_size", 12)
-    ref.add_theme_color_override("font_color", Color("#a9c2cd"))
-    ref.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    column.add_child(ref)
-    # A thin active rail and LABO's selected chamfer indicate the installed
-    # item; the original equipment PNG remains unmodified.
-    var active_rail := ColorRect.new()
-    active_rail.name = "ChoiceSelectedRail"
-    active_rail.color = Color("#86d2dd")
-    active_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    active_rail.visible = false
-    card.add_child(active_rail)
-    active_rail.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-    active_rail.offset_left = 11.0
-    active_rail.offset_right = -11.0
-    active_rail.offset_top = -6.0
-    active_rail.offset_bottom = -4.0
-    card.hide()
-    return {"button": card, "art": image, "caption": caption,
-        "uid_label": ref, "rail": active_rail, "badge": badge, "index": -1}
-
-
-func _bind_customization_choice_card(entry: Dictionary, item: Dictionary) -> void:
-    var card: Button = entry["button"]
-    var art: TextureRect = entry["art"]
-    var caption: Label = entry["caption"]
-    var ref: Label = entry["uid_label"]
-    var rail: ColorRect = entry["rail"]
-    var selected: bool = item["selected"]
-    var blueprint: String = item["blueprint"]
-    if str(entry.get("blueprint", "")) != blueprint:
-        art.texture = IconAtlas.equipment_icon(blueprint)
-        entry["blueprint"] = blueprint
-    var badge: TextureRect = entry["badge"]
-    if blueprint == "A07" and badge.texture == null:
-        badge.texture = _load_no_grip_icon()
-    badge.visible = blueprint == "A07" and badge.texture != null
-    caption.text = str(item["name"])
-    caption.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if badge.visible else Control.SIZE_EXPAND_FILL
-    caption.clip_text = not badge.visible
-    caption.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if badge.visible else TextServer.OVERRUN_TRIM_ELLIPSIS
-    LaboSkin.refresh_name_underline(caption)
-    var uid: String = item["uid"]
-    ref.text = uid if not uid.is_empty() else " "
-    card.add_theme_stylebox_override("normal", LaboSkin.card_style("selected" if selected else "normal"))
-    caption.add_theme_color_override("font_color",
-        Color("#e2edf1") if selected else Color("#d1e0e7"))
-    rail.visible = selected
-    entry["choice"] = item["choice"]
-
-func _choose_customization_part(choice: String) -> void:
-    if sera_display_rig == null:
-        return
-    var slot: String = customize_part_preview_slot
-    if not (sera_display_rig.call(
-            "get_equipment_two_handed_blocker", slot) as Dictionary).is_empty():
-        return
-    var previous_set: String = str(sera_display_rig.call(
-        "get_equipment_selection", slot))
-    var selected_id: String = choice.trim_prefix("model:")
-    var uid: String = ""
-    if choice.begins_with("crafted:"):
-        uid = choice.trim_prefix("crafted:")
-        selected_id = uid.get_slice("-", 0)
-    var spec: Dictionary = PrototypeCatalog.spec(selected_id)
-    if str(spec.get("slot", "")) != slot:
-        return
-    var model: String = str(spec.get("rig_set", "A"))
-    # Restore hand-local coordinates before the attachment fitter runs.
-    _weapon_rack.release()
-    if not bool(sera_display_rig.call("set_equipment_selection", slot, model)):
-        _refresh_customization_exhibit()
-        customize_part_picker_title.text = "ERROR / " + slot + "/" + model + " / " + str(sera_display_rig.get_meta("equipment_init_stage", "before equipment"))
-        push_warning("NEXUS unavailable equipment: " + slot + "/" + model)
-        return
-    var saved: bool = false
-    if not uid.is_empty():
-        saved = bool(SeraSave.equip_prototype(slot, uid))
-    else:
-        var current_uid: String = SeraSave.get_equipped_prototype(slot)
-        saved = current_uid.is_empty() or bool(
-            SeraSave.clear_equipped_prototype(slot))
-    if not saved:
-        sera_display_rig.call("set_equipment_selection", slot, previous_set)
-        _refresh_customization_exhibit()
-        return
-    _close_customization_part_picker()
-    _refresh_equipment_controls()
-    # That refresh already updates the selected part preview and its stats.
-    _sync_customization_part_glow()
-    _refresh_customization_exhibit()
-    # The normal focused menu has no selection polygons. On return the rig
-    # is visible in its actual stand pose and its exact silhouette is rebuilt.
-    if CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED:
-        _capture_sera_silhouette(sera_display_rig)
-    _update_projected_silhouettes()
-    outline.queue_redraw()
-
-func _tap_customization_part_picker(point: Vector2) -> void:
-    if customize_part_picker == null or not customize_part_picker.visible:
-        return
-    var window_rect := Rect2(customize_part_picker_window.position,
-        customize_part_picker_window.size)
-    if not window_rect.has_point(point):
-        _close_customization_part_picker()
-        return
-    # Only the independent close glyph dismisses from inside the header.
-    # The rest of the header is inert; outside-tap and Android Back remain.
-    var close_rect := Rect2(customize_part_picker_window.position + Vector2(
-        customize_part_picker_window.size.x - 67.0, 0.0), Vector2(67.0, 62.0))
-    if close_rect.has_point(point):
-        _close_customization_part_picker()
-        return
-    var clipping: Rect2 = customize_part_picker_scroll.get_global_rect()
-    if not clipping.has_point(point):
-        return
-    _sync_customization_picker_window()
-    for entry in customize_part_picker_cells:
-        var card: Button = entry["button"]
-        if card.visible and int(entry["index"]) >= 0 and card.get_global_rect().has_point(point):
-            _choose_customization_part(str(entry["choice"]))
-            return
 
 func _close_customization_part_picker() -> void:
     if customize_part_picker != null:
-        customize_part_picker.visible = false
-    # Retain only the bounded pool, not the full owned-item snapshot.
-    _picker_items.clear()
-    _picker_first_index = -1
-    _picker_end_index = -1
-    for entry in customize_part_picker_cells:
-        entry["index"] = -1
-        (entry["button"] as Button).hide()
-    customize_picker_touch_id = -1
-    customize_picker_mouse = false
+        customize_part_picker.close()
 
 
 func _create_single_part_preview() -> void:
@@ -7854,13 +7403,9 @@ func _layout_hud() -> void:
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
     explore_panel.visible = focused_target != "CUSTOMIZE"
-    # Share the same visible control and input rectangle in both preview modes.
-    if focused_target == "CUSTOMIZE":
-        back_panel.position = _customize_square_menu_rect(view).position
-        back_panel.size = Vector2(72, 72)
-    else:
-        back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
-        back_panel.size = Vector2(62.0, 62.0)
+    # CUSTOMIZE moves it into the bottom control bar below.
+    back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
+    back_panel.size = Vector2(62.0, 62.0)
     back_arrow.position = Vector2.ZERO
     back_arrow.size = back_panel.size
     var panel_placement: Vector2 = PANEL_LAYOUTS.get(focused_target,
@@ -7907,7 +7452,6 @@ func _layout_hud() -> void:
         customize_right_header.size = Vector2.ZERO
         customize_right_header.visible = false
         _layout_equipment_controls()
-        _layout_customization_part_picker()
         focus_panel.visible = customize_display_mode == 1 and not in_transition
         if customize_fullbody_preview_frame != null:
             customize_fullbody_preview_frame.position = square.position
@@ -7936,6 +7480,8 @@ func _layout_hud() -> void:
     _layout_deployment_controls()
     _layout_system_controls()
     _layout_archive_records()
+    if customize_part_picker != null:
+        customize_part_picker.after_host_layout()
     _update_projected_silhouettes()
     if customize_preview_active:
         _update_customization_glow()
@@ -9139,8 +8685,7 @@ func _navigate_back() -> void:
     if customize_part_preview_fullscreen_active:
         _set_single_part_preview_fullscreen(false)
         return
-    if customize_part_picker != null and customize_part_picker.visible:
-        _close_customization_part_picker()
+    if customize_part_picker != null and customize_part_picker.step_back():
         return
     if focused_target == "SYSTEM" and system_fps_options_open:
         _close_fps_option_controls()
@@ -9236,10 +8781,13 @@ func _input(event: InputEvent) -> void:
     if _handle_outline_debug_input(event):
         get_viewport().set_input_as_handled()
         return
+    # The open sheet owns every pointer; closed, only its bottom bar buttons.
+    if customize_part_picker != null and customize_part_picker.route_input(event):
+        get_viewport().set_input_as_handled()
+        return
     # Aggregate stats are read-only and can scroll without rotating the
     # character or treating the upper strip as a dismiss tap.
-    if focused_target == "CUSTOMIZE" and (
-            customize_part_picker == null or not customize_part_picker.visible):
+    if focused_target == "CUSTOMIZE":
         var is_pointer: bool = (event is InputEventScreenTouch or
             event is InputEventScreenDrag or event is InputEventMouseButton or
             event is InputEventMouseMotion)
@@ -9257,46 +8805,6 @@ func _input(event: InputEvent) -> void:
                     (customize_part_stats_panel != null and customize_part_stats_panel.visible and
                     customize_part_stats_panel.get_global_rect().has_point(event.position))):
                 return
-    # Picker taps occur on RELEASE so upward swipes cannot accidentally equip.
-    # The scroll is manual because NEXUS uses raw Android touch navigation.
-    if customize_part_picker != null and customize_part_picker.visible:
-        if event is InputEventScreenTouch:
-            if event.pressed:
-                if customize_picker_touch_id == -1:
-                    customize_picker_touch_id = event.index
-                    customize_picker_start = event.position
-                    customize_picker_last = event.position
-            elif event.index == customize_picker_touch_id:
-                if event.position.distance_to(customize_picker_start) < 14.0:
-                    _tap_customization_part_picker(event.position)
-                customize_picker_touch_id = -1
-            get_viewport().set_input_as_handled()
-            return
-        elif event is InputEventScreenDrag:
-            if event.index == customize_picker_touch_id:
-                customize_part_picker_scroll.scroll_vertical -= roundi(event.relative.y)
-                customize_picker_last = event.position
-            get_viewport().set_input_as_handled()
-            return
-        elif event is InputEventMouseButton:
-            if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-                customize_part_picker_scroll.scroll_vertical += (
-                    -64 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 64)
-            elif event.button_index == MOUSE_BUTTON_LEFT:
-                if event.pressed:
-                    customize_picker_mouse = true
-                    customize_picker_start = event.position
-                else:
-                    if customize_picker_mouse and event.position.distance_to(
-                            customize_picker_start) < 14.0:
-                        _tap_customization_part_picker(event.position)
-                    customize_picker_mouse = false
-            get_viewport().set_input_as_handled()
-            return
-        elif event is InputEventMouseMotion and customize_picker_mouse:
-            customize_part_picker_scroll.scroll_vertical -= roundi(event.relative.y)
-            get_viewport().set_input_as_handled()
-            return
     # Dedicated bottom-left part preview never rotates the full SERA body.
     if focused_target == "CUSTOMIZE" and customize_single_part_preview != null and (
             customize_single_part_preview.visible):

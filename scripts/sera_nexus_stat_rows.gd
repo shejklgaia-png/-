@@ -26,8 +26,12 @@ static func from_selection(selected: Dictionary) -> Array[Dictionary]:
     return from_stats(PartStats.build(selected), selected)
 
 
-static func from_stats(stats: Dictionary,
-        selected: Dictionary = {}) -> Array[Dictionary]:
+## Raw amounts behind the rows, zeros included, for before/after comparison.
+static func amounts(selected: Dictionary) -> Array[Dictionary]:
+    return _measure(PartStats.build(selected), selected)
+
+
+static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionary]:
     var candidates: Array[Dictionary] = []
     # BODY: basic performance -> movement -> body attack -> support.
     # No artificial kg mass: authored weight_pct is a baseline percentage.
@@ -63,10 +67,7 @@ static func from_stats(stats: Dictionary,
         _average(stats.get("attack_energy", [])), "EN")
 
     # WEAPON DEFENSE / ASSIST: hide left-hand status for two-handed weapons.
-    var has_left_weapon: bool = HandRules.left_hand_available(selected) and (
-        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))
-        or HandRules.is_claw(HandRules.effective(selected, "weapon_r"))) # 爪を交差させて受ける
-    if has_left_weapon:
+    if _has_left_weapon(selected):
         _add(candidates, "weapon", "バッシュダメージ",
             float(stats.get("bash_damage", 0.0)))
         _add(candidates, "weapon", "バッシュ破壊",
@@ -75,9 +76,19 @@ static func from_stats(stats: Dictionary,
             float(stats.get("guard_cost_mult", 0.0)), "×")
         _add(candidates, "weapon", "ガード移行",
             float(stats.get("guard_transition", 0.0)), "s")
+    return candidates
 
+
+static func _has_left_weapon(selected: Dictionary) -> bool:
+    return HandRules.left_hand_available(selected) and (
+        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))
+        or HandRules.is_claw(HandRules.effective(selected, "weapon_r"))) # 爪を交差させて受ける
+
+
+static func from_stats(stats: Dictionary,
+        selected: Dictionary = {}) -> Array[Dictionary]:
     var visible: Array[Dictionary] = []
-    for stat in candidates:
+    for stat in _measure(stats, selected):
         var amount: float = float(stat["amount"])
         if is_zero_approx(amount):
             continue
@@ -93,7 +104,7 @@ static func from_stats(stats: Dictionary,
             "label": str(stat["label"]),
             "value": number
         })
-    if has_left_weapon and bool(stats.get("energy_shield", false)):
+    if _has_left_weapon(selected) and bool(stats.get("energy_shield", false)):
         visible.append({
             "group": "weapon", "label": "シールド", "value": "有効"
         })
