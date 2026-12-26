@@ -144,6 +144,9 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     if muted or entries.is_empty() or equipment == null:
         return result
     var claws := slot == "arms" and bool(equipment.call("claw_equipped"))
+    # 槍は槍と盾の両腕を専用の構えと突きで決める。剣を振る腕に付けた値を足すと、両肩が上がる。
+    var lance := slot == "arms" and motion not in ["guard", "Bash"] \
+        and String(equipment.call("current_for", "weapon_r")) == ModularArmor.LNC
     var part := String(equipment.call("current_for", slot))
     for entry: Dictionary in entries:
         if entry.get("slot") != slot or entry.get("part") not in ["*", part]:
@@ -152,6 +155,8 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
         if scope != motion and (own or not (scope == "*" or scope == "carry" and motion in CARRY or scope == "strike" and is_strike(motion))):
             continue
         if scope == "*" and slot == "arms" and not _both_hands(motion):
+            continue
+        if lance and entry.get("weapon", "*") == "*":
             continue
         if entry.get("weapon", "*") not in ["CLAW" if claws else "*", String(equipment.call("current_for", "weapon_r"))]:
             continue
