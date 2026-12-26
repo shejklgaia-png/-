@@ -12,6 +12,10 @@ uniform vec3 rear_tone = vec3(0.040, 0.062, 0.086);
 uniform vec3 slab_tone = vec3(0.175, 0.232, 0.285);
 uniform vec3 side_tone = vec3(0.185, 0.245, 0.300);
 uniform vec3 roof_tone = vec3(0.095, 0.130, 0.165);
+// Hue of each zone at unit brightness.
+uniform vec3 wall_tint = vec3(1.0);
+uniform vec3 deck_tint = vec3(1.0);
+uniform vec3 roof_tint = vec3(1.0);
 varying vec3 world_at;
 
 void vertex() { world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -26,7 +30,7 @@ float pool(float d, float reach) {
 
 // Light on the stamped plates (marked by vertex alpha 0): standing shade and
 // the lamp pools, continuous across the joints.
-vec3 deck(vec2 p) {
+vec3 deck(vec2 p, out vec3 glow) {
     float k = mix(1.0, 0.80, smoothstep(7.0, -20.0, p.y));
     float ring = length(p - vec2(0.0, -4.75));
     k *= 1.0 - 0.34 * (1.0 - smoothstep(2.36, 2.90, ring));
@@ -38,7 +42,8 @@ vec3 deck(vec2 p) {
     vec2 g = p - vec2(4.55, -17.4);
     lit += vec3(0.50, 0.86, 1.00) * pool(length(g * vec2(1.0, 0.62)), 3.0) * 0.36;
     lit += vec3(0.80, 0.90, 0.96) * pool(length((p - vec2(0.0, 4.6)) * vec2(0.62, 0.55)), 3.6) * 0.16;
-    return vec3(k) * (1.0 + 1.5 * lit);
+    glow = 1.0 + 1.5 * lit;
+    return vec3(k) * glow;
 }
 
 void fragment() {
@@ -61,13 +66,23 @@ void fragment() {
     even = mix(mix(even, rear_tone, rear), slab_tone, slab);
     art = mix(mix(plain, art, keep), art, lamp);
     vec3 tint = COLOR.rgb;
+    vec3 glow = vec3(1.0);
     if (COLOR.a < 0.5) {
-        tint *= deck(world_at.xz);
+        tint *= deck(world_at.xz, glow);
     }
     amount *= 1.0 - lamp;
+    vec3 zone = mix(mix(deck_tint, wall_tint, smoothstep(0.20, 0.30, world_at.y)), roof_tint, high);
+    zone *= pow(glow / dot(glow, vec3(0.299, 0.587, 0.114)), vec3(1.6));
     if (!OUTPUT_IS_SRGB) {
         tint = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), tint));
         even = mix(even / 12.92, pow((even + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), even));
     }
-    ALBEDO = mix(art * tint, even, amount) * brightness;
+    vec3 paint = mix(art * tint, even, amount);
+    // Same brightness, hue of the zone. Lamps and their pools keep their own.
+    float level = pow(dot(pow(paint, vec3(OUTPUT_IS_SRGB ? 1.0 : 1.0 / 2.2)), vec3(0.299, 0.587, 0.114)), OUTPUT_IS_SRGB ? 1.0 : 2.2);
+    // The deepest darks keep no hue.
+    float shown = OUTPUT_IS_SRGB ? level : pow(level, 1.0 / 2.2);
+    zone = mix(vec3(1.0), zone, smoothstep(0.02, 0.07, shown));
+    vec3 zoned = level * pow(zone, vec3(OUTPUT_IS_SRGB ? 1.0 : 2.2));
+    ALBEDO = mix(paint, zoned, 0.88 * (1.0 - lamp)) * brightness;
 }

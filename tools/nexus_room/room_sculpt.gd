@@ -35,6 +35,16 @@ const LIGHTS: Array = [
     # Light coming up the launch tube onto its frames.
     [Vector3(6.75, 4.2, -27.0), 3.2, "#5fb8ee", 0.85],
 ]
+# Paint of every machine and frame: the navy of the original hall is brought to
+# this steel: x hue, y saturation. Lamps are not touched.
+static var steel := Vector2(0.575, 0.21)
+# Hue where the navy of this piece begins; lower takes in its blue-greens.
+var navy_from: float = 0.545
+var steel_share: float = 1.0
+# Beside strong cyan lamps their light is held to the same steel. 0: as it falls.
+var calm: float = 0.0
+# Set for a piece that is all lamp: its paint stays as it was.
+var lamps: bool = false
 # Pose of the piece being cast, for lighting only.
 var world := Transform3D.IDENTITY
 # 1 near the visitor, falling with depth, so the hall recedes.
@@ -45,6 +55,23 @@ var _marks := PackedInt32Array([0])
 # Selection clusters that came with adopted parts, and the mark spans they fill.
 var _groups: Array = []
 var _taken: Array = []
+
+
+# Navy to steel at the same brightness, all of it to one even saturation.
+# Pale cyan housings, other hues and lamps stay. from: where the navy begins;
+# iron: known not to be a lamp.
+static func temper(c: Color, share: float = 1.0, from: float = 0.545, iron: bool = false) -> Color:
+    var h: float = c.h
+    var w: float = smoothstep(from, from + 0.02, h) * (1.0 - smoothstep(0.68, 0.73, h))
+    if not iron:
+        w *= 1.0 - smoothstep(0.42, 0.58, c.s) * smoothstep(0.55, 0.70, c.v)
+    if w <= 0.0 or c.s < 0.02:
+        return c
+    var s: float = lerpf(c.s, steel.y, smoothstep(0.03, 0.20, c.s)) * share
+    var to := Color.from_hsv(steel.x, minf(s, c.s), c.v, c.a)
+    var k: float = c.get_luminance() / maxf(to.get_luminance(), 0.001)
+    to = Color(minf(to.r * k, 1), minf(to.g * k, 1), minf(to.b * k, 1), c.a)
+    return c.lerp(to, w)
 
 
 func face(points: Array, outward: Vector3, tint: String, tone: float = 1.0) -> void:
@@ -61,9 +88,14 @@ func _paint(tint: String, tone: float, normal: Vector3) -> Color:
     if ROOM_LAMPS.has(tint) or LAMPS.has(tint):
         var glow := Color(str(ROOM_LAMPS.get(tint, LAMPS.get(tint, "#ffffff"))))
         return Color(minf(glow.r * tone, 1), minf(glow.g * tone, 1), minf(glow.b * tone, 1), 1.0)
-    var c: Color = Color(str(IRON[tint])) if IRON.has(tint) else paint_of(tint)
+    var c: Color = temper(Color(str(IRON[tint])) if IRON.has(tint) else paint_of(tint), steel_share, navy_from)
     var total: Vector3 = _light(normal, _at) * tone
-    return Color(clampf(c.r * total.x, 0, 1), clampf(c.g * total.y, 0, 1), clampf(c.b * total.z, 0, 1), 1.0)
+    return _calmed(c, Color(clampf(c.r * total.x, 0, 1), clampf(c.g * total.y, 0, 1), clampf(c.b * total.z, 0, 1), 1.0))
+
+
+# Dark iron only: lenses, glass and pale plates take the lamp light as it is.
+func _calmed(paint: Color, lit: Color) -> Color:
+    return temper(lit, calm, 0.49, true) if calm > 0.0 and paint.v < 0.72 and paint.s > 0.05 else lit
 
 
 # Light of the hall on one face. at is in world coordinates.
@@ -129,7 +161,9 @@ func _regrade(c: Color, light: Vector3, spot: Vector2, grade: Array, amber: bool
     var navy: bool = grade.size() > 2 and bool(grade[2]) and c.h > 0.545 and c.h < 0.66 and c.v < 0.60
     var s: float = c.s * (0.92 if navy else float(grade[0]))
     var out := Color.from_hsv(c.h, s, c.v * (0.74 if lamp else 1.0) * float(grade[1]))
-    return Color(clampf(out.r * light.x, 0, 1), clampf(out.g * light.y, 0, 1), clampf(out.b * light.z, 0, 1), 1.0)
+    if not lamps:
+        out = temper(out, steel_share, navy_from)
+    return _calmed(c, Color(clampf(out.r * light.x, 0, 1), clampf(out.g * light.y, 0, 1), clampf(out.b * light.z, 0, 1), 1.0))
 
 
 # A convex cluster for the tap area and the selection outline.
