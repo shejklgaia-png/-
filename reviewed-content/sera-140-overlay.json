@@ -1,0 +1,90 @@
+{
+  "base_pck_sha256": "1a7bbf519006471abbb150cbf13c933b3618fff7ae330ea9c1a3a366753c111f",
+  "base_entries": 1452,
+  "merged_entries": 1463,
+  "version": 140,
+  "game_commit": "bd9387e1a1cf7b95392156b79ae8493d9d105d54",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-6f04f82c16c902208b15c4de08021760-rustape_battle.scn",
+      "before": null,
+      "sha256": "d14cd67af72020891f9213607151c429a0dcdf08e4b21243507afddf181cecdc"
+    },
+    {
+      "path": "paladin_gate/PALADIN.glb",
+      "before": "bb8beda05617a3d66fd0c4b32cdd93fc8f195072a70fa8539415000c6ddbfcc0",
+      "sha256": "8301a32876ea361d81d161fe78f591bc8e1bab653701e834363ab1cc26f31c51"
+    },
+    {
+      "path": "paladin_gate/paladin_actor.gdc",
+      "before": "7990f37e7de6ff5d129f84064cbc2c764d22be8410f9c6cee3bb1a8d1cf77da1",
+      "sha256": "6c8247d3bfff49d81a403aaac475080d8ebcbe414904978ed0bdae54894dc045"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gdc",
+      "before": "7d36c133d6d05edd27bc54b6571646b4989e5d5b48aa8cb2608edcb9d9eb07df",
+      "sha256": "3ffbbebc8f864a56bcb4f32ce7a90f2364b0f8d4ce704b87fce28461ed7f3e68"
+    },
+    {
+      "path": "paladin_gate/paladin_moves.gdc",
+      "before": "2b887f08c80a3e691d57cd78ff9729be27357eebd85f1d36c14ab0db07563d21",
+      "sha256": "bc387355f36aaa80a0c46ed3cd5537aacc9107a70760e1618868bb3564fce185"
+    },
+    {
+      "path": "rustape_gate/RUSTAPE.glb",
+      "before": null,
+      "sha256": "53aa52c17406eae870c88ef23e8e0d4063bf9d9bbf357bc36e3befc5a2a3b00c"
+    },
+    {
+      "path": "rustape_gate/rustape_actor.gd.remap",
+      "before": null,
+      "sha256": "56967fbe9ec825c3421a6111614bfea74f1dfe9c459a13a0d25e1295f9f840a0"
+    },
+    {
+      "path": "rustape_gate/rustape_actor.gdc",
+      "before": null,
+      "sha256": "79cc62c7f767db085a17a41387d8b6fb3c056f65c08969d50a291a8ac406c425"
+    },
+    {
+      "path": "rustape_gate/rustape_battle.gd.remap",
+      "before": null,
+      "sha256": "9402335b1ddadadbea82ada72caa69b196b99275dea6a0f7441e973235a0aba2"
+    },
+    {
+      "path": "rustape_gate/rustape_battle.gdc",
+      "before": null,
+      "sha256": "12569aded81205ce6a38eb29a2c0794104e7326e587e294192a68666dce09151"
+    },
+    {
+      "path": "rustape_gate/rustape_battle.tscn.remap",
+      "before": null,
+      "sha256": "f16c61bd88668ac761cc07fdc112d8f2cccb3e9627fa33cbe52829dcd5f43ad3"
+    },
+    {
+      "path": "rustape_gate/rustape_body.gd.remap",
+      "before": null,
+      "sha256": "3e7d1da64bbcf5594cecee6603887ac55d0df4d52f2f9440fed05f35409789a2"
+    },
+    {
+      "path": "rustape_gate/rustape_body.gdc",
+      "before": null,
+      "sha256": "d23eabc4cfbb866a04d955db1b88c2838fef899a23dad7eacc63293092ecf5f3"
+    },
+    {
+      "path": "rustape_gate/rustape_moves.gd.remap",
+      "before": null,
+      "sha256": "4cb4c6fd73b99cbc85a956e65e3b9fe38f3e20250f0419b78232bbfcc02d3caa"
+    },
+    {
+      "path": "rustape_gate/rustape_moves.gdc",
+      "before": null,
+      "sha256": "810c0b25427f9f450ef8a98b327a494704d96ea456882749cb6b01278605ebe8"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "afe50e6999555ba2718b05bdff7366c9303795cbd7419575377254b81442f017",
+      "sha256": "a84bb31f369001172920b89cf1e2b8440135e571d6cc2e379ad5549637ab7423"
+    }
+  ],
+  "removed": []
+}
