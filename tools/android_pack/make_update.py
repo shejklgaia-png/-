@@ -45,6 +45,8 @@ def export(godot, ref, work):
 def plain(path, b):
     """縮め方の違いを取り除いた中身。同じ物かどうかを比べる時だけに使う。"""
     if path.endswith(".glb"): return diet.restore(b)
+    # GLBから作られた絵の .import は、番号(uid)が書き出しのたびに変わる
+    if path.endswith(".import") and b"generator_parameters=" in b: return re.sub(rb'(?m)^uid="[^"]*"$', b"", b)
     if b[:4] == b"RSCC": return diet.resource_bytes(b)
     if b[:4] == b"GST2" and struct.unpack_from("<I", b, 36)[0] == 2:
         from PIL import Image
