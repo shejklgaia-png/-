@@ -138,9 +138,9 @@ func carry(rig: Node3D, joints: Dictionary, kind: String, settled: bool, delta: 
     elif float(_mix["hit"]) > 0.0:
         var part := smoothstep(0.0, 1.0, float(_mix["hit"])) * weight
         _turn(joints["Shoulder_R"], Quaternion.IDENTITY, part)
-        _turn(joints["UpperArm_R"], level * Data.CARRY["hit"][0], part)
-        _turn(joints["Forearm_R"], Data.CARRY["hit"][1], part)
-        _turn(joints["Hand_R"], Data.CARRY["hit"][2], part)
+        _turn(joints["UpperArm_R"], level * Data.CARRY["hit_other"][0], part)
+        _turn(joints["Forearm_R"], Data.CARRY["hit_other"][1], part)
+        _turn(joints["Hand_R"], Data.CARRY["hit_other"][2], part)
     # 走る間は盾も左前に構えたままにする。腕を振ると、膝が盾の裏へ入る。
     var share := 0.0
     var hold: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]
