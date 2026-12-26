@@ -23,6 +23,27 @@
 - スクリプトから他のスクリプトを呼ぶ時は、新しい `class_name` ではなく `preload` を使う。
 - 起動画面の「更新を確認」とセーブの引き継ぎの処理（`SeraInAppUpdate` など）は、アプリの中だけにある。`scripts/sera_startup_mode.gd` は、それが有る時だけ使う。
 
+## APK本体を作り直す準備
+
+ふだんは要らない。要るのは、更新が **90MB** に近づいた時と、`project.godot` の設定・Godotの版・「更新を確認」の仕組みを変える時。作り直しと配布は、必ずユーザーに確かめてから行う。
+
+今そろっていない物は2つ。どちらも、**スマホに入っているv587のAPKのファイル**があれば分かる。
+
+- 「更新を確認」とセーブの引き継ぎの元のプログラム（`SeraInAppUpdate`・`sera_update_title.gd`・`sera_save_transfer.gd`）。GitHubのリポジトリにも、公開済みの更新138個の中にも見つからない（2026-12-26 確認）。
+- APKの署名の鍵。更新の署名の鍵（GitHubの秘密の値 `SERA_CONTENT_SIGNING_KEY_585`、公開鍵の指紋 `a9c47d1d…`）と同じなら、今のアプリへ上書きできるAPKを作れる。違えば、元の鍵を探す。`Build SERA Game APK` で作るAPKの鍵は、これとは別の開発用。
+
+APKが手に入ったら：
+
+```
+pip install cryptography
+python3 tools/android_pack/inspect_apk.py アプリ.apk 空のフォルダー
+空のGodotプロジェクトの中で：Godot --headless --script …/tools/android_pack/gdc_to_gd.gd -- 上のフォルダー/assets 戻した先
+```
+
+- `inspect_apk.py`：署名と版を読み、更新の鍵と同じかを出す。`main` に無いファイルと設定を取り出す。
+- `gdc_to_gd.gd`：書き出し済みの `.gdc` を、読める `.gd` に戻す（コメントは戻らない）。v656のAPKの481本で、戻してからもう一度書き出すと、全部が元と1バイトも違わなかった。
+- APKのファイルは公開リポジトリに置かない。
+
 ## 残り物を探す（`leftovers.py`）
 
 ```
