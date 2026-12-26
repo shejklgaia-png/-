@@ -1446,6 +1446,61 @@
       "runtime_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
       "authored_glb_sha256": "165550560fc810910f81a39a7702e818bbd8abcace918703a51bee90eb2626f9",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H22": {
+      "blueprint": "H22",
+      "slot": "head",
+      "rig_set": "SUI",
+      "source": "models/modular/sui_r01.glb",
+      "runtime": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "runtime_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "authored_glb_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T20": {
+      "blueprint": "T20",
+      "slot": "torso",
+      "rig_set": "SUI",
+      "source": "models/modular/sui_r01.glb",
+      "runtime": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "runtime_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "authored_glb_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A20": {
+      "blueprint": "A20",
+      "slot": "arms",
+      "rig_set": "SUI",
+      "source": "models/modular/sui_r01.glb",
+      "runtime": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "runtime_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "authored_glb_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L21": {
+      "blueprint": "L21",
+      "slot": "legs",
+      "rig_set": "SUI",
+      "source": "models/modular/sui_r01.glb",
+      "runtime": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "runtime_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "authored_glb_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B16": {
+      "blueprint": "B16",
+      "slot": "booster",
+      "rig_set": "SUI",
+      "source": "models/modular/sui_r01.glb",
+      "runtime": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "runtime_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "authored_glb_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

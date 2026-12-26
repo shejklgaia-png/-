@@ -22,9 +22,11 @@ const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, 
 const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1, "KRG": 1, "AST": 1, "IVR": 1, "R07": 1}
+const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1, "KRG": 1, "AST": 1, "IVR": 1, "SUI": 1, "R07": 1}
 static var data := PackedByteArray()
 const HEAVY_SINK := 0.03
+# 腰を自分の脚の高さに保って走る機体と、走る時の沈み込み（負は持ち上げ）。足先の道筋は標準の脚から取る（SeraRig._heavy_stride_goal）。
+const OWN_HEIGHT := {"R07": HEAVY_SINK, "SUI": -0.03}
 var active := false
 var leg_offset := -1
 var active_leg_set := ""
@@ -155,8 +157,8 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
             rot = (yaw * rot).normalized()
             offset = yaw * offset
         offset.y += floor_bias
-        if active_leg_set == "R07":
-            offset.y -= HEAVY_SINK
+        if OWN_HEIGHT.has(active_leg_set):
+            offset.y -= float(OWN_HEIGHT[active_leg_set])
         if active_leg_set == "NEON" or active_leg_set == "S04":
             # Use the authored forward/rear transition, not a new gait.
             # The two bind lengths need different pelvis heights. Keeping the

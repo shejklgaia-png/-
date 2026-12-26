@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 13
+const VERSION := 14
 const ENTRIES := [
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
@@ -18,6 +18,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "GSA", "torso": "*", "v": {"blade_pitch": 8}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "R07", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
@@ -33,6 +34,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "GSB", "torso": "*", "v": {"blade_pitch": 8}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "R07", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
@@ -48,10 +50,14 @@ const ENTRIES := [
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "GSC", "torso": "*", "v": {"blade_pitch": 8}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "legs", "part": "S13", "motion": "run", "weapon": "*", "torso": "*", "v": {"waist_z": 150, "width": -45, "waist": 400, "back": 30, "front": 20, "bob": 5, "lift": -80}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "IVR", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
+    {"slot": "arms", "part": "SUI", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 24}},

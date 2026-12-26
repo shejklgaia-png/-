@@ -137,6 +137,10 @@ const LEGS := {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "SUI": {
+        "stand_offset_y": 0.0935, # measured NEXUS sole at display scale 1.35
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "IVR": {
         "stand_offset_y": 0.0935, # measured NEXUS sole at display scale 1.35
         "rotations": WHT_R07_LEG_ROTATIONS,

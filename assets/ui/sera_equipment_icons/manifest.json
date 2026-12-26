@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 135,
+  "count": 140,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -3270,6 +3270,111 @@
         }
       },
       "png_sha256": "ae6feae729a38fa394152a0f745fa0327db9da8258976a5ed15a2d4f80edcc78"
+    },
+    "H22": {
+      "name": "翠嵐機 頭部",
+      "slot": "head",
+      "rig_set": "SUI",
+      "source_model": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "capture": "SUI R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H22.png",
+          "size": 82,
+          "png_sha256": "659c3817b13ffc4a5716235cb903c98123ad1c86091b2d016a3fe1aef1ad0b8e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H22.png",
+          "size": 96,
+          "png_sha256": "e0593aee9870c283d9f356b7f65de1353223b758994ccdff790053b94f4af9b9"
+        }
+      },
+      "png_sha256": "52f484229228d6664b03dcecf724c4c07494adf542fb91886046c6e4254a2509"
+    },
+    "T20": {
+      "name": "翠嵐機 胴部",
+      "slot": "torso",
+      "rig_set": "SUI",
+      "source_model": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "capture": "SUI R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T20.png",
+          "size": 82,
+          "png_sha256": "9ad536c80fbae26fb0823e1760672b1cd4e19b10ee2ade717b93f91fb20048bf"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T20.png",
+          "size": 96,
+          "png_sha256": "71477aff9645818ceaf4771f97744b20af7bf44c242a12c9732d1558fc8e5be5"
+        }
+      },
+      "png_sha256": "327bdaa94f188fc7b0e98336b1277a7024c582b232c41d93b69a5f0e17054708"
+    },
+    "A20": {
+      "name": "翠嵐機 腕部",
+      "slot": "arms",
+      "rig_set": "SUI",
+      "source_model": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "capture": "SUI R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A20.png",
+          "size": 82,
+          "png_sha256": "c2f63c2b57b5d974d8f2b893c860dccab348b493a712dc44c1f25b4b1589672b"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A20.png",
+          "size": 96,
+          "png_sha256": "16dffd439da79ff1082d0cfa46a5ee3f105144a5e98745485b45da4d90847158"
+        }
+      },
+      "png_sha256": "d349ed5a4513ba0d2a4cd16b034d7ed5e22a5b9efb74ea45d375de10f3443ab0"
+    },
+    "L21": {
+      "name": "翠嵐機 脚部",
+      "slot": "legs",
+      "rig_set": "SUI",
+      "source_model": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "capture": "SUI R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L21.png",
+          "size": 82,
+          "png_sha256": "2f7f0d99fe70764b6e90f14d52663ca56b2d0ef2695e0668ce0f2881ad1743d2"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L21.png",
+          "size": 96,
+          "png_sha256": "9f40af22b98f796c46dab8e7031fac31ebfce839a1703b9dcaf12b3a7f23240e"
+        }
+      },
+      "png_sha256": "0922f554f22d4268b756e149e4afcba195cd8fc95f59db02e34aa987594f19e8"
+    },
+    "B16": {
+      "name": "翠嵐機 ブースター",
+      "slot": "booster",
+      "rig_set": "SUI",
+      "source_model": "models/modular/sui_r01.glb",
+      "source_sha256": "c409f4effe049f3e21dd49f39e7643006dd4bca53a18958439fcff895d2f266c",
+      "capture": "SUI R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B16.png",
+          "size": 82,
+          "png_sha256": "9cf3b66f49ab49047848cc5d94c8d23a26105682ead3e13687088c684b8c1521"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B16.png",
+          "size": 96,
+          "png_sha256": "374edef7b49b73902b293895f008094bf847a43f1607b2364bc21be65549e097"
+        }
+      },
+      "png_sha256": "63749cf2f8dc6825968cdd34f4d32c5ae79320765aebf4f491c32e0820bc866b"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

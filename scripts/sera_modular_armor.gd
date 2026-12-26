@@ -76,6 +76,35 @@ const IVR_SHOULDER_BIND := {
     "UpperArm_L": Vector3(0.0, 0.0, 0.0),
     "UpperArm_R": Vector3(0.0, 0.0, 0.0),
 }
+const SUI := "SUI"
+# 翠嵐機。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
+const SUI_GRIP := Vector3(0.098, -0.037, 0.0)
+const SUI_TORSO_BIND := {
+    "Torso": Vector3(0.0, 0.1472, -0.019),
+    "Chest": Vector3(0.0, 0.133, 0.0063),
+    "Neck": Vector3(0.0, 0.2206, 0.0317),
+}
+const SUI_ARM_BIND := {
+    "Forearm_L": Vector3(-0.245, 0.0, 0.0),
+    "Forearm_R": Vector3(0.245, 0.0, 0.0),
+    "Hand_L": Vector3(-0.34, 0.0, 0.0),
+    "Hand_R": Vector3(0.34, 0.0, 0.0),
+}
+const SUI_LEG_BIND := {
+    "Waist": Vector3(0.0, 1.285, 0.0),
+    "Thigh_L": Vector3(-0.125, 0.05, -0.02),
+    "Thigh_R": Vector3(0.125, 0.05, -0.02),
+    "LowerLeg_L": Vector3(0.0, -0.535, 0.0),
+    "LowerLeg_R": Vector3(0.0, -0.535, 0.0),
+    "Foot_L": Vector3(0.0, -0.5, 0.0),
+    "Foot_R": Vector3(0.0, -0.5, 0.0),
+}
+const SUI_SHOULDER_BIND := {
+    "Shoulder_L": Vector3(-0.285, 0.1345, 0.045),
+    "Shoulder_R": Vector3(0.285, 0.1345, 0.045),
+    "UpperArm_L": Vector3(0.0, 0.0, 0.0),
+    "UpperArm_R": Vector3(0.0, 0.0, 0.0),
+}
 const AST := "AST"
 # 黒鋼機 R02。首・肩・腕・脚は専用バインド。Torso・Chest は共通位置のまま。
 # 手のひらと指の付け根に、柄ごとの太さで接する位置。AMB は WR04 と同じ柄の武器で共通。
@@ -237,6 +266,7 @@ const SOURCES := {
     TIN: "res://models/modular/tin_r01.glb",
     KRG: "res://models/modular/krg_r03.glb",
     IVR: "res://models/modular/ivr_r01.glb",
+    SUI: "res://models/modular/sui_r01.glb",
     AST: "res://models/modular/ast_r01.glb",
 }
 const REQUIRED := {
@@ -250,6 +280,7 @@ const REQUIRED := {
     TIN: ["head", "torso", "arms", "legs"],
     KRG: ["head", "torso", "arms", "legs", "booster"],
     IVR: ["head", "torso", "arms", "legs"],
+    SUI: ["head", "torso", "arms", "legs", "booster"],
     AST: ["head", "torso", "arms", "legs", "booster"],
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
@@ -335,7 +366,7 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, S13, R07]:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, S13, R07]:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -396,7 +427,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and material.emission_enabled and (
+        if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, R07] and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -434,7 +465,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
-        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and bool(rig.get_meta("sera_screening_only", false)):
+        if set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, R07] and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -476,7 +507,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, R07] and (part["material"] as StandardMaterial3D).emission_enabled:
+            if set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, R07] and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -618,15 +649,16 @@ const SHIELD_MOUNTS := {
     "D02": Vector2(13.6, 0.212),
     "ARIA": Vector2(2.9, 0.184),
     IVR: Vector2(0.0, 0.196),
+    SUI: Vector2(0.0, 0.196),
 }
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
 const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
-    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010}
+    PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
-const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT}
+const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
 const AMBER_SHIELD_ON_NEON := -0.086
 const CORE_SHIELDS := ["AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"]

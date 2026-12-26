@@ -138,6 +138,14 @@ const PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0027), Vector3(0.0, 0.215, -0.0027), Vector3(0.0, 0.28, -0.0127)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    "SUI": {
+        "elbow": {"near": Vector3(0.024, 0.0, 0.0), "far": Vector3(-0.024, 0.0, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "knee": {"near": Vector3(0.0, 0.028, 0.0), "far": Vector3(0.0, -0.028, 0.0), "share": HALF},
+        "hip_armor": {"near": Vector3(-0.125, 0.05, -0.02), "share": [0.5]},
+        "abdomen": {"pivots": [Vector3(0.0, 0.1472, -0.019), Vector3(0.0, 0.2137, -0.016), Vector3(0.0, 0.2802, -0.0127)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},

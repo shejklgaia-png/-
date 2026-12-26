@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "S13": -0.065,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "SUI": -0.07, "S13": -0.065,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -503,6 +503,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_ast(torso, arms)
     if ModularArmor.R07 in [torso, arms, current_for("legs"), current_for("head"), current_for("booster")]:
         _fit_r07(torso, arms)
+    if ModularArmor.SUI in [torso, arms, current_for("booster")]:
+        _fit_sui(torso, arms)
     if ModularArmor.IVR in [torso, arms]:
         _fit_ivr(torso, arms)
     if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
@@ -571,6 +573,10 @@ func _base_neck_seat_y(head_set: String, torso_set: String) -> float:
         return AST_HEAD_ON[torso_set]
     if torso_set == ModularArmor.AST and HEAD_ON_AST.has(head_set):
         return HEAD_ON_AST[head_set]
+    if head_set == ModularArmor.SUI and SUI_HEAD_ON.has(torso_set):
+        return SUI_HEAD_ON[torso_set]
+    if torso_set == ModularArmor.SUI and HEAD_ON_SUI.has(head_set):
+        return HEAD_ON_SUI[head_set]
     if head_set == ModularArmor.IVR and IVR_HEAD_ON.has(torso_set):
         return IVR_HEAD_ON[torso_set]
     if torso_set == ModularArmor.IVR and HEAD_ON_IVR.has(head_set):
@@ -786,6 +792,32 @@ func _fit_ast(torso: String, arms: String) -> void:
     attachment_runtime.translate_local(rear, AST_PACK_ON.get(torso, Vector3.ZERO) if pack == ModularArmor.AST else PACK_ON_AST.get(pack, Vector3.ZERO))
 
 
+# 翠嵐機の肩軸は共通位置より外・下・前。混成では肩ごと動かし、腕の長さは変えない。
+const SUI_SEAT := Vector3(0.02066, -0.01587, -0.03098)
+const SUI_ARMS_ON := {"NEON": Vector3(-0.11, 0.0, -0.03), "S13": Vector3(-0.041, 0.0, 0.0), "AST": Vector3(-0.046, 0.0, 0.0), "WHT": Vector3(-0.007, 0.0, 0.0), "D02": Vector3(-0.007, 0.0, 0.0)}
+const ARMS_ON_SUI := {"NEON": Vector3(-0.024, 0.0, 0.0), "S04": Vector3(-0.019, 0.0, 0.0)}
+const SUI_PACK_ON := {"R07": Vector3(0.0, 0.0, -0.022), "IVR": Vector3(0.0, 0.0, -0.016)}
+const PACK_ON_SUI := {"WHT": Vector3(0.0, 0.0, -0.049), "D02": Vector3(0.0, 0.0, -0.049), "VSP": Vector3(0.0, 0.0, -0.047), "ARIA": Vector3(0.0, 0.0, -0.011), "PAK": Vector3(0.0, 0.0, -0.013)}
+const SUI_HEAD_ON := {}
+const HEAD_ON_SUI := {"NEON": -0.057, "TIN": -0.007, "PAK": -0.006}
+
+func _fit_sui(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    if arms == ModularArmor.SUI and torso != ModularArmor.SUI:
+        var on: Vector3 = -SUI_SEAT + SUI_ARMS_ON.get(torso, Vector3.ZERO)
+        _s04_shoulder_shift(chest, on.x, on.y, on.z)
+    if torso == ModularArmor.SUI and arms != ModularArmor.SUI:
+        var on: Vector3 = SUI_SEAT + ARMS_ON_SUI.get(arms, Vector3.ZERO)
+        _s04_shoulder_shift(chest, on.x, on.y, on.z)
+    var pack := current_for("booster")
+    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    if rear == null or (pack == ModularArmor.SUI) == (torso == ModularArmor.SUI):
+        return
+    attachment_runtime.translate_local(rear, SUI_PACK_ON.get(torso, Vector3.ZERO) if pack == ModularArmor.SUI else PACK_ON_SUI.get(pack, Vector3.ZERO))
+
+
 # 白刃機の肩軸は共通位置より内側・上・後ろ。混成では肩ごと動かし、腕の長さは変えない。
 const IVR_SEAT := Vector3(-0.009340, 0.049630, -0.035978)
 const IVR_ARMS_ON := {"NEON": Vector3(-0.022, 0, 0)}
@@ -864,6 +896,7 @@ const S13_LID_ON := {
     "C": Vector3(0, -0.065, 0.037),
     "KRG": Vector3(0, -0.127, 0),
     "IVR": Vector3(0, -0.127, 0),
+    "SUI": Vector3(0.0, -0.18, 0.03),
     "AST": Vector3(0, -0.198, -0.003),
     "R07": Vector3(0, 0.01, 0),
 }
@@ -1108,6 +1141,8 @@ func _fit_modular_weapons() -> void:
             grip_target = ModularArmor.AST_GRIP
         if arms == ModularArmor.S13:
             grip_target = ModularArmor.S13_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
+        if arms == ModularArmor.SUI:
+            grip_target = ModularArmor.SUI_GRIP
         if arms == ModularArmor.IVR:
             grip_target = ModularArmor.IVR_GRIP
         if arms == ModularArmor.KRG:
@@ -1245,15 +1280,15 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     var change_arm_fit := slot == "arms" and current_for(slot) != set_id and (
         set_id == HandRules.VESPA_ARMS or HandRules.is_weapon_arm(selected) or
         ModularArmor.S04 in [set_id, current_for("arms")] or ModularArmor.TIN in [set_id, current_for("arms")] or
-        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.IVR in [set_id, current_for("arms")] or ModularArmor.AST in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
+        ModularArmor.KRG in [set_id, current_for("arms")] or ModularArmor.IVR in [set_id, current_for("arms")] or ModularArmor.SUI in [set_id, current_for("arms")] or ModularArmor.AST in [set_id, current_for("arms")] or ModularArmor.S13 in [set_id, current_for("arms")] or
         ModularArmor.R07 in [set_id, current_for("arms")])
     var change_leg_fit := slot == "legs" and current_for(slot) != set_id and (
         ModularArmor.S04 in [set_id, current_for(slot)] or ModularArmor.TIN in [set_id, current_for(slot)] or
-        ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
+        ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.S13 in [set_id, current_for(slot)])
     # R07 Fitは、頭と胴にも専用の骨の位置がある。
     var heavy_change := current_for(slot) != set_id and ModularArmor.R07 in [current_for(slot), set_id]
     var tin_torso := slot == "torso" and current_for(slot) != set_id and (
-        ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or
+        ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.SUI in [set_id, current_for(slot)] or
         ModularArmor.S13 in [set_id, current_for(slot)])
     var neon_change := current_for(slot) != set_id and NeonArmor.SET in [current_for(slot), set_id]
     var neon_mount_change := neon_change and (slot == "arms" or (
@@ -1294,7 +1329,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.S13, ModularArmor.R07] or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.S13, ModularArmor.R07] or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -1457,6 +1492,7 @@ func _cache_bind_foot_geometry() -> void:
     var previous_tin := false
     var previous_krg := false
     var previous_ivr := false
+    var previous_sui := false
     var previous_ast := false
     var previous_s13 := false
     var previous_heavy := false
@@ -1468,16 +1504,18 @@ func _cache_bind_foot_geometry() -> void:
         var tin := set_id == ModularArmor.TIN
         var krg := set_id == ModularArmor.KRG
         var ivr := set_id == ModularArmor.IVR
+        var sui := set_id == ModularArmor.SUI
         var ast := set_id == ModularArmor.AST
         var s13 := set_id == ModularArmor.S13
         var heavy := set_id == ModularArmor.R07
-        if previous_heavy != heavy or previous_s13 != s13 or previous_ivr != ivr or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
+        if previous_heavy != heavy or previous_s13 != s13 or previous_ivr != ivr or previous_sui != sui or previous_krg != krg or previous_ast != ast or previous_tin != tin or fitted != using_modular_legs or previous_s04 != s04 or previous_neon != neon:
             rig.call("apply_armor_bind", "legs", fitted, set_id)
             previous_s04 = s04
             previous_neon = neon
             previous_tin = tin
             previous_krg = krg
             previous_ivr = ivr
+            previous_sui = sui
             previous_ast = ast
             previous_s13 = s13
             previous_heavy = heavy
@@ -2316,6 +2354,8 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
         ModularArmor.ORG:
             _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
+        ModularArmor.SUI:
+            _install_modular_exhaust(ModularArmor.SUI, Vector3(0.135, -0.086, 0.06))
         ModularArmor.PAK:
             _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
         ModularArmor.KRG:
@@ -2383,6 +2423,7 @@ func _install_modular_armor() -> void:
     _finish_modular_family(ModularArmor.FIN)
     _finish_modular_family(ModularArmor.ORG)
     _finish_modular_family(ModularArmor.PAK)
+    _finish_modular_family(ModularArmor.SUI)
     _finish_modular_family(ModularArmor.KRG)
     _finish_modular_family(ModularArmor.AST)
     _finish_modular_family(ModularArmor.S13)
