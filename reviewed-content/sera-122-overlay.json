@@ -1,0 +1,84 @@
+{
+  "base_pck_sha256": "78f42aa143efd35df4bc2444960463db1a5dfa4fea36dcf358dc02aa5654b57b",
+  "base_entries": 827,
+  "merged_entries": 837,
+  "changed": [
+    {
+      "path": "assets/nexus/r7/interior.scn",
+      "before": null,
+      "sha256": "cee6c66159ef1863ec04af04b7d72112fb147176169c66e672dace563431ba10"
+    },
+    {
+      "path": "scrap_yard/world/scrap_environment.gd",
+      "before": "d320a942c18677527415b5cae204f950ab00b5757b970dbf5a8946c6d3a92e49",
+      "sha256": "16b76b3f95b1289803b3231eea739d4d55c211f1b7944e4b54a93a47e1902907"
+    },
+    {
+      "path": "scrap_yard/world/scrap_facility_id.gdshader",
+      "before": "cf36a754326e03846b823bad39fa422bb51adca1df74c7e4236c1368745d6345",
+      "sha256": "a9a845ef68d6a9953f1ab5fb76d389835828aa34f01aa9ae8ef76ff448847daf"
+    },
+    {
+      "path": "scrap_yard/world/scrap_facility_outline.gd",
+      "before": "18e59f42eb286f073de4d258e80643adad7140e71430e356038f438592a778ff",
+      "sha256": "f2beca9394585b20d06c0c6f4585c3f641f9b486ca1f42dcc114f97c55a410e4"
+    },
+    {
+      "path": "scrap_yard/world/scrapyard_placement.gd",
+      "before": "db0ca681458287e5060b57ebd6de46a26c4da305b5770cd435cf17ed11fa5a36",
+      "sha256": "5cb3c441c0238a023b426dca1bac47211f1b559208cf770df95b1968fa0fa0c1"
+    },
+    {
+      "path": "scrap_yard/world/scrapyard_placement.tscn",
+      "before": "33b0fbefe96d642adbb177310f6543309036dd46dff49a1e8a9e9a21ed721cb6",
+      "sha256": "aa930f269113e701557da2410b19def71e85c08c8dc5be9a75d749fe333e2b0d"
+    },
+    {
+      "path": "scrap_yard/world/starter_facilities.scn",
+      "before": null,
+      "sha256": "17503f249972bac86f33aea1e8e8fcee1bdee9b2f7e018d89f1639732c892935"
+    },
+    {
+      "path": "scrap_yard/world/starter_field.scn",
+      "before": null,
+      "sha256": "1214614086f2c34610d989b07b8924b51bbd366a43bd799bf9059c8efb012401"
+    },
+    {
+      "path": "scrap_yard/world/yard_ground.gdshader",
+      "before": null,
+      "sha256": "b697e1f9d436ef9587407f24dc928424b55137039f2768bf8b6d0f4f2c8e957e"
+    },
+    {
+      "path": "scrap_yard/world/yard_kit.gd",
+      "before": null,
+      "sha256": "0be7aa4cdc29359d36b2e89c184a86fcb9305cb06a12a1d8086b533352b29862"
+    },
+    {
+      "path": "scrap_yard/world/yard_paint.gdshader",
+      "before": null,
+      "sha256": "640ac1802c5419f855fc5908aa9a0259159ca392f5dc11b69b2e4064ce57d32b"
+    },
+    {
+      "path": "scrap_yard/world/yard_paints.res",
+      "before": null,
+      "sha256": "9ff3beb790cba2d7df836041638080d0f398bde40e69f7623d210133c62edb92"
+    },
+    {
+      "path": "scripts/nexus_r6_interior.gd",
+      "before": null,
+      "sha256": "45fbb2ad834d996d882ff0922b60eda267c6e2e14528d371ca0fd4a67a4647f1"
+    },
+    {
+      "path": "scripts/nexus_r6_interior.gd.remap",
+      "before": null,
+      "sha256": "6b6240e51a92e62ee724dacf827238f4fa09822d74af8836c09290a42a4c16fa"
+    },
+    {
+      "path": "shaders/sera_bittaran_visible_mesh_id_ink.gdshader",
+      "before": null,
+      "sha256": "e7ff2cce31a89c955acc27fc61c4eecf057fe98d1d3378fd9cc15858889c9628"
+    }
+  ],
+  "removed": [],
+  "version": 122
+}
