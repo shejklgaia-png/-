@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## パラディンの出撃先。床から少し浮いて滑り、斬る時だけ床を踏む、翼を持つ2.6mの騎士。
+## パラディンの出撃先。歩いて間合いを詰め、斬る時は腰から全身で踏み込む、翼を持つ2.6mの騎士。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://paladin_gate/paladin_actor.gd")
 const Body = preload("res://paladin_gate/paladin_body.gd")
@@ -279,7 +279,7 @@ func _enforce_screen_edge(bearing: float, delta: float) -> void:
         super._enforce_screen_edge(bearing, delta)
 
 
-## 頭頂2.6m、浮いて2.85m。頭から足まで画面に入る所までカメラを引く。
+## 頭頂2.6m、伸び上がって2.9m。頭から足まで画面に入る所までカメラを引く。
 func _minimum_boost_camera_radius() -> float:
     var safe := super._minimum_boost_camera_radius()
     var area := get_viewport().get_visible_rect().size
