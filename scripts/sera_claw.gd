@@ -169,9 +169,10 @@ func install_clips(clips: Dictionary) -> void:
         clips[BACKS[i]] = {"length": seconds, "last_key_time": seconds, "looped": false, "tracks": {}, "heavy_return": i}
 
 func _seek(row: float) -> void:
-    row = clampf(row, 0.0, float(Poses.COUNT - 1))
+    var last := bank.size() / Poses.STRIDE - 1
+    row = clampf(row, 0.0, float(last))
     a = floori(row) * Poses.STRIDE
-    b = mini(ceili(row), Poses.COUNT - 1) * Poses.STRIDE
+    b = mini(ceili(row), last) * Poses.STRIDE
     weight = row - floorf(row)
     landing_mix = -1.0
     return_progress = -1.0
@@ -192,6 +193,13 @@ func sample_still(label: String) -> void:
     rest = 0.0
     guard = 1.0 if label == "run" else 0.0
     _seek(float(Poses.STILLS[label]))
+
+# 体当たり。格闘腕だけが専用の行を持つ。太い前腕が腿と頭に入らないように、腰から上と脚を合わせてある
+func sample_bash(seconds: float) -> void:
+    frame = 0.0
+    rest = 0.0
+    guard = 0.0
+    _seek(float(FistPoses.BASH) + clampf(seconds * FPS, 0.0, float(FistPoses.COUNT - 1 - FistPoses.BASH)))
 
 func sample_stage(stage: int, seconds: float) -> void:
     rest = 0.0

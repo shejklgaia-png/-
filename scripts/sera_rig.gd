@@ -80,6 +80,8 @@ func _sample_claw_arms(delta: float) -> void:
     if current_clip == WAIT_CLIP:
         claw_arms.rest += delta
         claw_arms.sample_idle()
+    elif current_clip == BASH_CLIP and claw_arms.is_fist():
+        claw_arms.sample_bash(clip_time)
     elif pose.is_empty():
         claw_arms.sample(0.0)
     else:
@@ -6625,11 +6627,13 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
     var heavy := _heavy_equipped()
     var heavy_all := heavy and (clip.has("heavy_stage") or clip.has("heavy_return") or current_clip == WAIT_CLIP)
     var claw := heavy and _claw_equipped()
-    var heavy_upper := heavy and (running_pose or current_clip in BOOST_CLIPS
+    # 格闘腕の突進と体当たりは、体ごと専用の姿勢。進みと高さは共通の動きのまま
+    var fist_body := claw and current_clip in [MELEE_APPROACH_CLIP, BASH_CLIP] and claw_arms.is_fist()
+    var heavy_upper := heavy and (running_pose or fist_body or current_clip in BOOST_CLIPS
         or current_clip in ["NEXUS_pose", "NEXUSpose"]
         or (claw and current_clip in [MELEE_APPROACH_CLIP, GUARD_CLIP, GUARD_REACTION_CLIP])
         or (heavy_sword == hammer and (current_clip == MELEE_APPROACH_CLIP or current_clip in Hammer.HELD)))
-    var heavy_columns := heavy_sword.columns if heavy_all else heavy_sword.arm_columns
+    var heavy_columns := heavy_sword.columns if heavy_all or fist_body else heavy_sword.arm_columns
     if heavy:
         var stage := int(clip.get("heavy_stage", -1))
         if clip.has("heavy_return"):
@@ -6729,7 +6733,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
                     q = q.slerp(rotation_values[0]["quaternion"], loop_alpha).normalized()
         if (heavy_all or heavy_upper) and heavy_columns.has(uid):
             q = heavy_sword.rotation(heavy_columns[uid])
-            translation = heavy_sword.waist() if uid == RUN_ROOT_BONE_UUID else heavy_sword.shoulder_offset(bone)
+            if uid != RUN_ROOT_BONE_UUID:
+                translation = heavy_sword.shoulder_offset(bone)
+            elif not fist_body:
+                translation = heavy_sword.waist()
             scale_value = Vector3.ONE
         elif vespa_idle and _vespa_upper.has(uid):
             q = _vespa_upper[uid]
