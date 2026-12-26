@@ -50,6 +50,8 @@ const MOVES := {
 }
 ## 突進は1周で5.2m。手足の着く順を崩さないよう、必ず1周の切れ目で止まりに移る
 const LAPS_MAX := 5
+## 突進の後、手足を床に食い込ませて滑る間
+const BRAKE := 0.92
 ## 突進で相手に重ねる、体の中心からの横の距離
 const LINE := 0.42
 ## 重い所が床を打つ時刻と場所、土ぼこりの強さ、流れる向き(前が正)。強さ1以上は破片も飛ぶ
@@ -162,6 +164,8 @@ func pose() -> void:
             mix.append(["TurnR", fposmod(_gait + 0.5, 1.0) * _actor.clip_length("TurnR"), -_turn])
     else:
         mix.append([clip, clip_time, 1.0])
+    # 突進の制動と、撃破で投げ出される間は、滑らせる
+    _actor.grip = not (clip == "Charge_End" and clip_time < BRAKE or phase == "fall" and _slide > 0.0)
     _actor.apply_pose(mix, link, _elapsed)
     _elapsed = 0.0
 
