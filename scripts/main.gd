@@ -8,6 +8,7 @@ extends Node3D
 const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
 const Edition = preload("res://scripts/sera_edition.gd")
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
+const BattleStage = preload("res://scripts/sera_battle_stage.gd")
 const WorldCelShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const CombatReturnTransition = preload("res://scripts/sera_combat_return_transition.gd")
 const LaboTypography = preload("res://scripts/sera_labo_round_skin.gd")
@@ -619,6 +620,7 @@ var player_screen_side: int = 1  # Last observed side relative to TARGET screen 
 var camera_shoulder_mirror: float = 1.0  # Smooth +1(right) to -1(left).
 var was_running: bool = false
 var floor_stage: Node3D
+var battle_stage: Node3D  # ボス戦の地域の背景。トレーニングでは null
 var blur_last_player_position: Vector3 = Vector3.ZERO
 var blur_velocity: Vector3 = Vector3.ZERO
 var blur_active_this_physics_frame: bool = false
@@ -717,6 +719,8 @@ func _ready() -> void:
     target_move_enabled = bool(training_settings.get("move_enabled", true))
     _build_world()
     _build_character()
+    if battle_stage != null:
+        battle_stage.follow = player
     _update_equipped_collision_height()
     _load_part_stats()
     _build_target()
@@ -1053,6 +1057,12 @@ func _build_world() -> void:
     sun.shadow_enabled = false  # v36: remove real-time cast shadows; use circular ground marks instead
     add_child(sun)
 
+    # ボス戦は、地域の床・遠景・空を使う。トレーニングは前のまま。
+    battle_stage = BattleStage.make(self)
+    if battle_stage != null:
+        battle_stage.tint(env, sun)
+        add_child(battle_stage)
+
     # The ground is a repeating visual tile, not a physical movement boundary.
     # Snap its origin by one grid interval to avoid visible grid drift.
     floor_stage = Node3D.new()
@@ -1070,6 +1080,10 @@ func _build_world() -> void:
     floor_instance.material_override = floor_mat
     floor_instance.position.y = -0.105
     floor_stage.add_child(floor_instance)
+    if battle_stage != null:
+        # 床の高さを調べる処理のために部品は残し、描くのは地域の床だけにする。
+        floor_stage.visible = false
+        return
     # Preserve grid markers and ground shadows; only the physical floor tint.
     WorldCelShading.apply_environment_to_geometry(floor_instance, 0.20)
 

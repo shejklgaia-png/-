@@ -19,6 +19,7 @@ static var _nexus_surface_shaders: Dictionary = {}
 const NexusGeneratedArchitecture = preload("res://scripts/nexus_generated_architecture.gd")
 const NexusComplexMachining = preload("res://scripts/nexus_complex_machining.gd")
 const NexusSculptedFittings = preload("res://scripts/nexus_sculpted_fittings.gd")
+const GateMenu = preload("res://scripts/sera_gate_menu.gd")
 const NexusDeploymentWallDock = preload("res://scripts/nexus_deployment_wall_dock.gd")
 const NexusCanonicalPlacement = preload("res://scripts/nexus_canonical_placement.gd")
 const NexusCameraAnglePlacement = preload("res://scripts/nexus_camera_angle_placement.gd")
@@ -237,8 +238,7 @@ var training_heading: Label
 var training_footer: Label
 var training_option_rows: Array[Dictionary] = []
 var training_settings: Dictionary = {}
-var deployment_heading: Label
-var deployment_rows: Array[Dictionary] = []
+var gate_menu: Control
 var training_start_style: StyleBoxFlat
 var training_start_pulse: float = 0.0
 # SYSTEM edits save files; the DATA ARCHIVE tabs never mutate profiles.
@@ -387,6 +387,7 @@ const BASE_SCENE: String = "res://scenes/base_exploration.tscn"
 const TRAINING_SCENE: String = "res://scenes/main.tscn"
 var _training_launch_queued: bool = false
 const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
+# ボスを足したら、戦う地域を scripts/sera_battle_areas.gd の BOSSES に、絵を assets/ui/bosses/ に足す。
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
@@ -4039,81 +4040,25 @@ func _create_training_controls() -> void:
     focus_panel.add_child(training_footer)
     _refresh_training_controls()
 
-## Touch-only deployment catalog, isolated from TRAINING destination defaults.
+## 出撃ゲートの画面(地域を選ぶ→ボスを選ぶ)。中身は sera_gate_menu.gd。
 func _create_deployment_controls() -> void:
-    deployment_heading = Label.new()
-    deployment_heading.name = "DeploymentSelectBoss"
-    deployment_heading.text = "SELECT BOSS  /  TAP NAME TO SORTIE"
-    deployment_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    deployment_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    deployment_heading.add_theme_font_size_override("font_size", 14)
-    deployment_heading.add_theme_color_override("font_color", Color("#bdeaff"))
-    deployment_heading.visible = false
-    focus_panel.add_child(deployment_heading)
-    for entry in BOSS_ENTRIES:
-        var row := Panel.new()
-        row.name = "BossEntry"
-        row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        row.add_theme_stylebox_override("panel", LaboSkin.card_style("selected"))
-        row.visible = false
-        focus_panel.add_child(row)
-        var name_label := Label.new()
-        name_label.name = "BossName"
-        name_label.text = str(entry["name"])
-        name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        name_label.add_theme_font_size_override("font_size", 21)
-        name_label.add_theme_color_override("font_color", Color("#e4faff"))
-        row.add_child(name_label)
-        deployment_rows.append({"row": row, "label": name_label,
-            "scene": str(entry["scene"])})
+    gate_menu = GateMenu.new()
+    focus_panel.add_child(gate_menu)
+    gate_menu.setup(BOSS_ENTRIES)
+    gate_menu.page_changed.connect(_layout_hud)
 
 func _set_deployment_visible(show: bool) -> void:
-    if deployment_heading != null:
-        deployment_heading.visible = show
-    for entry in deployment_rows:
-        (entry["row"] as Panel).visible = show
-
-func _layout_deployment_controls() -> void:
-    if deployment_heading == null:
+    if gate_menu == null:
         return
-    var width: float = maxf(10.0, focus_panel.size.x - 32.0)
-    deployment_heading.position = Vector2(16.0, focus_header.size.y + 12.0)
-    deployment_heading.size = Vector2(width, 50.0)
-    # 出撃先が多い時は2列に並べ、枠に収まらない分は行の間隔を詰める。すき間も一緒に詰めて、指で押せる高さを残す。
-    var rows_top: float = focus_header.size.y + 72.0
-    var columns: int = _deployment_columns()
-    var lines: int = _deployment_lines()
-    var pitch: float = minf(90.0, (focus_panel.size.y - rows_top) / maxf(1.0, float(lines)))
-    var row_width: float = (width - 12.0 * float(columns - 1)) / float(columns)
-    for i in range(deployment_rows.size()):
-        var row: Panel = deployment_rows[i]["row"]
-        row.position = Vector2(16.0 + float(i / lines) * (row_width + 12.0),
-            rows_top + float(i % lines) * pitch)
-        row.size = Vector2(row_width, pitch - minf(18.0, pitch * 0.18))
-        var label: Label = deployment_rows[i]["label"]
-        var text_size: int = 17 if focus_panel.size.x < 280.0 else 21
-        while text_size > 12 and label.get_theme_font("font").get_string_size(label.text,
-                HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x > row_width - 16.0:
-            text_size -= 1
-        label.add_theme_font_size_override("font_size", text_size)
-        label.position = Vector2.ZERO
-        label.size = row.size
-
-func _deployment_columns() -> int:
-    return 2 if deployment_rows.size() > 12 else 1
-
-func _deployment_lines() -> int:
-    return maxi(1, ceili(float(deployment_rows.size()) / float(_deployment_columns())))
+    if show:
+        gate_menu.open()
+    else:
+        gate_menu.close()
 
 func _tap_deployment_boss(point: Vector2) -> void:
-    var local: Vector2 = point - focus_panel.position
-    for entry in deployment_rows:
-        var row: Panel = entry["row"]
-        if Rect2(row.position, row.size).has_point(local):
-            _start_boss_scene(str(entry["scene"]))
-            return
+    var scene: String = gate_menu.tap(point - focus_panel.position)
+    if not scene.is_empty():
+        _start_boss_scene(scene)
 
 func _start_boss_scene(scene_path: String) -> void:
     if focused_target != "DEPLOYMENT" or in_transition or _mission_departing():
@@ -7060,13 +7005,9 @@ func _apply_labo_typography() -> void:
     _skin_label(action_label, display, 22, Color("#e1f1f2"))
     _skin_label(training_heading, display, 15, secondary)
     _skin_label(training_footer, stats, 13, secondary)
-    _skin_label(deployment_heading, display, 16, secondary)
     for entry in training_option_rows:
         _skin_label(entry["label"] as Label, display, 16, secondary)
         _skin_label(entry["value"] as Label, stats, 20, accent)
-    for entry in deployment_rows:
-        _skin_label(entry["label"] as Label, LaboSkin.title_font(), 21, accent)
-        LaboSkin.attach_name_underline(entry["label"] as Label)
     for slot in CUSTOMIZE_SLOTS:
         var caption: Label = customize_equipment_rows[slot]["caption"]
         _skin_label(caption, equipment, EQUIPMENT_NAME_SIZE, accent)
@@ -7452,11 +7393,10 @@ func _layout_hud() -> void:
                 focus_panel.size.x = view.x - margin * 2.0
                 menu_height = 950.0
         elif focused_target == "DEPLOYMENT":
-            menu_height = menu_header_height + 72.0 + 90.0 * float(_deployment_lines())
-            if _deployment_columns() > 1:
-                focus_panel.position.x = margin
-                focus_panel.size.x = view.x - margin * 2.0
-                menu_height = menu_header_height + 72.0 + 72.0 * float(_deployment_lines())
+            focus_panel.position.x = margin
+            focus_panel.size.x = view.x - margin * 2.0
+            menu_height = gate_menu.wanted_height(menu_header_height,
+                view.y - focus_panel.position.y - margin - 82.0)
         focus_panel.size.y = minf(menu_height,
             view.y - focus_panel.position.y - margin - 82.0)
     _layout_customize_mode_tabs()
@@ -7499,7 +7439,7 @@ func _layout_hud() -> void:
     action_label.position = Vector2.ZERO
     action_label.size = action_panel.size
     _layout_training_controls()
-    _layout_deployment_controls()
+    gate_menu.arrange(focus_header.size.y, focus_panel.size)
     _layout_system_controls()
     _layout_archive_records()
     if customize_part_picker != null:
@@ -8717,6 +8657,8 @@ func _navigate_back() -> void:
         _close_fps_option_controls()
         return
     if in_transition:
+        return
+    if focused_target == "DEPLOYMENT" and gate_menu.step_back():
         return
     if focused_target.is_empty():
         _enter_base()
