@@ -1221,12 +1221,18 @@ func set_equipment_selection(slot: String, set_id: String) -> bool:
     if equipment_handler == null:
         return false
     var prior := get_equipment_selection(slot)
+    var worn := EquipmentPaint.worn_sets(self)
     var changed: bool = bool(equipment_handler.call("select_part", slot, set_id))
     if changed:
         if current_clip in [HeavySword.RETURNS[0], HeavySword.RETURNS[1]] \
                 and prior != get_equipment_selection(slot):
             _switch_clip(WAIT_CLIP,0.07)
         EquipmentPaint.apply_to_rig(self, slot)
+        # 腕や胴を替えると、持てる武器や付くブースターも変わる。
+        var now := EquipmentPaint.worn_sets(self)
+        for other: String in now:
+            if other != slot and now[other] != worn[other]:
+                EquipmentPaint.apply_to_rig(self, other)
     return changed
 
 func set_exhibition_mode(enabled: bool) -> void:

@@ -4,7 +4,8 @@
 作るもの：
 
 - `assets/sera_paint_zone_data.gd`：材質と区分の表、元の色
-- `assets/paint_zones/*.res`：1枚の絵に区分が混ざる機体の「区分図」（1画素ごとに区分番号0〜7）
+- `assets/paint_zones/*.res`：1枚の絵に区分が混ざる機体や武器の「区分図」（1画素ごとに区分番号0〜7）
+- `assets/sera_paint_weapon_data.gd`：武器の材質と区分の表、元の色（下の「武器」）
 
 ## 新しい機体を足した時
 
@@ -30,3 +31,16 @@ godot --headless --path . -s tools/paint_zones/zones.gd -- pack=$W  # 区分図�
 
 Pythonの numpy と Pillow を使う。区分番号の並びは `scripts/sera_paint_zones.gd` の `ZONES` と同じ。
 関節（ひじ・ひざ・首・手首・足首の骨に付いたフレーム）をジョイントにする決まりは、`bake.py` と `sera_paint_zones.gd` の両方にある。変える時は揃える。
+
+## 武器
+
+新しい武器も、何もしなくても塗れる。材質名が `weapons.py` の `COMMON`（`main` `plate` `steel` `gold` `grip` など）にあればその区分、無ければ材質名と元の色から決まる。
+違う区分にしたい時は `SETS` に、1枚の絵に全部の色が入っている時は `MAPS` に足して、作り直す。
+`ready.json` に `weapon_r`・`weapon_l` の区分図がある武器は、その値をそのまま写す。
+
+```sh
+W=$(mktemp -d)
+godot --path . -s tools/paint_zones/zones.gd -- export-weapons=$W   # 画面が要る。無い環境では xvfb-run を付ける
+python3 -B tools/paint_zones/weapons.py $W                          # 表を書き換える（約10秒）。区分の決まりが無い材質があれば止まる
+godot --headless --path . -s tools/paint_zones/zones.gd -- pack=$W   # 区分図を assets/paint_zones/ へ（MAPS を変えた時だけ）
+```

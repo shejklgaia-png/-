@@ -304,16 +304,21 @@ func get_equipment_paint() -> Dictionary:
     return EquipmentPaint.sanitize(unsaved_equipment_paint if active_slot == 0 else active_data.get("equipment_paint", {}))
 
 func set_equipment_paint(key: String, edit: Dictionary) -> bool:
+    return set_equipment_paints({key: edit})
+
+## まとめて変える {キー: 設定}。空の設定は消す。1つでも入れられなければ、何も変えない。
+func set_equipment_paints(edits: Dictionary) -> bool:
     if _manual_save_busy:
         return false
     var current: Dictionary = get_equipment_paint()
-    if edit.is_empty():
-        current.erase(key)
-    else:
-        var clean: Dictionary = EquipmentPaint.sanitize({key: edit})
-        if not clean.has(key) or (not current.has(key) and current.size() >= 4096):
+    var clean: Dictionary = EquipmentPaint.sanitize(edits)
+    for key: String in edits:
+        if edits[key].is_empty():
+            current.erase(key)
+        elif not clean.has(key) or (not current.has(key) and current.size() >= 4096):
             return false
-        current[key] = clean[key]
+        else:
+            current[key] = clean[key]
     if active_slot == 0:
         unsaved_equipment_paint = current
     else:

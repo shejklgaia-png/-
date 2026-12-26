@@ -114,6 +114,28 @@ static func map_texture(name: String) -> Texture2D:
     return texture
 
 
+## 区分図で塗り分ける材質へ、区分ごとの色と質感を渡す。
+static func write_map(shaded: ShaderMaterial, plan: Dictionary, zoned: Dictionary) -> void:
+    var used: bool = not zoned.is_empty() and plan["kind"] == "map"
+    shaded.set_shader_parameter("zone_use_map", used)
+    if not used:
+        return
+    var colors := PackedColorArray()
+    var finishes := PackedVector3Array()
+    for texel_zone in range(8):
+        var edit: Dictionary = zoned.get(plan["zones"][texel_zone], {})
+        var c := str(edit.get("color", ""))
+        var finish := Vector2(float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0)))
+        # 元の色に戻した区分は、以前の塗装が下にあっても出さない。
+        var native := not edit.is_empty() and c.is_empty() and (
+            edit.has("clear") or (finish.x < 0.0 and finish.y < 0.0))
+        colors.append(Color(0, 0, 0, 0) if c.is_empty() else Color.html(c))
+        finishes.append(Vector3(finish.x, finish.y, -1.0 if native else float(plan["bright"][texel_zone])))
+    shaded.set_shader_parameter("zone_map", map_texture(plan["map"]))
+    shaded.set_shader_parameter("zone_color", colors)
+    shaded.set_shader_parameter("zone_finish", finishes)
+
+
 ## その部位にある区分と元の色 {区分番号: 色}。
 static func native_colors(rig: Node3D, slot: String, set_id: String) -> Dictionary:
     var out: Dictionary = {}

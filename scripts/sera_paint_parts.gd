@@ -41,11 +41,15 @@ static func names_by_color() -> Dictionary:
 
 ## 文字だけのボタン。
 class Word extends Tiles.Tile:
+    const PX := 19
     var title := ""
+
+    func natural_width() -> float:
+        return Pen.text_width(LaboSkin.control_font(), title, PX) + 14.0
 
     func _draw() -> void:
         draw_plate()
-        Pen.put(self, LaboSkin.control_font(), title, 19,
+        Pen.put(self, LaboSkin.control_font(), title, PX,
             Color(Tiles.TEXT, Tiles.MUTED_ALPHA) if muted else (Color.WHITE if chosen else Tiles.TEXT),
             Rect2(Vector2.ZERO, size))
 

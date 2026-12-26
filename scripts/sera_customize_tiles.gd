@@ -50,6 +50,13 @@ class Pen:
                 canvas.draw_line(center + Vector2(4.0, 8.5) * unit, center + Vector2(-5.0, 8.5) * unit, tint, pen, true)
                 canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 8.5) * unit,
                     center + Vector2(-4.0, 3.5) * unit, center + Vector2(-4.0, 13.5) * unit]), tint)
+            "default": # すべてを塗る前へ戻す（色見本が全部戻る）
+                for i in range(4):
+                    var corner := Vector2(-3.5 if i % 2 == 0 else 3.5, -10.5 if i < 2 else -3.5) * unit
+                    canvas.draw_rect(Rect2(center + corner, Vector2.ONE * 6.0 * unit), tint, false, pen * 0.8)
+                canvas.draw_line(center + Vector2(9.5, 9.0) * unit, center + Vector2(-5.0, 9.0) * unit, tint, pen, true)
+                canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 9.0) * unit,
+                    center + Vector2(-4.0, 4.0) * unit, center + Vector2(-4.0, 14.0) * unit]), tint)
             "wheel":
                 for i in range(12):
                     canvas.draw_arc(center, 8.0 * unit, TAU * i / 12.0, TAU * (i + 1.15) / 12.0, 4,
@@ -143,6 +150,44 @@ class KindChip extends Tile:
             beside, HORIZONTAL_ALIGNMENT_LEFT)
         Pen.put(self, LaboSkin.control_font(), title, 18, Color.WHITE if chosen else TEXT,
             Rect2(0.0, size.y - 27.0, size.x, 23.0))
+
+
+## 武器のカテゴリを選ぶ大きなボタン。絵・名前・件数。今の武器があるカテゴリには印を付ける。
+class KindCard extends Tile:
+    const HEIGHT := 112.0
+    const ART := 88.0
+    var title := ""
+    var count := 0
+    var icon: Texture2D
+    var two_handed := false
+
+    func _draw() -> void:
+        draw_style_box(LaboSkin.card_style("selected" if chosen else ("disabled" if muted else "normal")),
+            Rect2(Vector2.ZERO, size))
+        var fade := MUTED_ALPHA if muted else 1.0
+        var art := Rect2(8.0, (size.y - ART) * 0.5, ART, ART)
+        if icon != null:
+            draw_texture_rect(icon, art, false, Color(1, 1, 1, fade))
+        else:
+            Pen.glyph(self, "list", art.get_center(), ART * 0.6, Color(ACCENT, fade))
+        var beside := Rect2(art.end.x + 10.0, 0.0, size.x - art.end.x - 16.0, 0.0)
+        Pen.put(self, LaboSkin.control_font(), title, 20, Color(Color.WHITE if chosen else TEXT, fade),
+            Rect2(beside.position.x, 26.0, beside.size.x, 30.0), HORIZONTAL_ALIGNMENT_LEFT)
+        var tally := "%d件" % count
+        Pen.put(self, LaboSkin.stats_font(), tally, 18, Color(ACCENT if chosen else SOFT, fade),
+            Rect2(beside.position.x, 58.0, beside.size.x, 26.0), HORIZONTAL_ALIGNMENT_LEFT)
+        if two_handed:
+            var hand := Rect2(beside.position.x + Pen.text_width(LaboSkin.stats_font(), tally, 18) + 10.0,
+                60.0, 42.0, 22.0)
+            draw_rect(hand, Color("#2a2320"))
+            draw_rect(hand, Color(CAUTION, 0.8), false, 1.0)
+            Pen.put(self, LaboSkin.equipment_font(), "両手", 15, CAUTION, hand)
+        if chosen:
+            var worn := Rect2(6.0, 6.0, 62.0, 24.0)
+            draw_rect(worn, Color("#a4f1ee"))
+            Pen.put(self, LaboSkin.equipment_font(), "装備中", 16, Color("#0d2430"), worn)
+        if held:
+            draw_rect(Rect2(Vector2.ZERO, size).grow(-3.0), Color(0.62, 0.90, 1.0, 0.18))
 
 
 ## 機体名のボタン。件数は小さく添える。

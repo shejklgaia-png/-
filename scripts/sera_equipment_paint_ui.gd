@@ -1,5 +1,6 @@
 extends Panel
 ## 塗装のシート。画面の上で機体を見ながら、下で「部位 → 7つの区分 → 色」の順に選ぶ。
+## 塗装は部位に付くので、パーツや武器を替えても引き継がれる。「デフォルトに戻す」で、選んだ範囲の塗装をすべて消す。
 ##
 ## 色はカラーパレットから選ぶ。細かく作りたい時だけ、カラーサークルを出す（最初は隠れている）。
 ## 開閉・カメラ・操作帯・左利きの並びは、パーツ一覧（sera_customize_sheet.gd）のものを借りる。
@@ -7,13 +8,14 @@ extends Panel
 ## タッチは親が route_input へ渡す（Androidではマウスの代わりをさせていない）。
 const Paint = preload("res://scripts/sera_equipment_paint.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
+const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const Parts = preload("res://scripts/sera_paint_parts.gd")
 
 const SIDE := 14.0
 const GAP := 8.0
 const BAR := 72.0
-const BAR_WIDTHS: Array[float] = [0.0, 112.0, 152.0, 124.0] # 0は残り全部
+const BAR_WIDTHS: Array[float] = [0.0, 96.0, 176.0, 148.0, 104.0] # 0は残り全部
 const HEADER := 58.0
 const SCOPE := 54.0
 const TABS := 96.0
@@ -27,14 +29,15 @@ const FLASH := 0.45 # 区分を選んだ時、その場所を光らせて見せ�
 const MOUSE := -10
 const NO_FINGER := -99
 const SETTINGS := "user://sera_settings.cfg"
-const SLOTS: Array[String] = ["head", "torso", "arms", "legs", "booster"]
-const SCOPES: Array[String] = ["", "head", "torso", "arms", "legs", "booster"]
+const BODY: Array[String] = ["head", "torso", "arms", "legs", "booster"]
+const SLOTS: Array[String] = ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]
+const SCOPES: Array[String] = ["", "head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]
 const SCOPE_LABELS := {"": "全身", "head": "頭部", "torso": "胴部", "arms": "腕部", "legs": "脚部",
-    "booster": "ブースター"}
+    "booster": "ブースター", "weapon_r": "右手武器", "weapon_l": "左手武器"}
 
 var host: Node
 var opened := false
-var scope := "" # 空は全身
+var scope := "" # 空は全身（武器は含めない）
 var zone := 1
 
 var _sheet: Control # カメラと操作帯を貸してくれるパーツ一覧
@@ -66,6 +69,7 @@ var _metal: Parts.Dial
 var _sample: Parts.Sample
 var _undo_button: Tiles.Command
 var _restore_button: Tiles.Command
+var _default_button: Tiles.Command
 var _wheel_button: Tiles.Command
 var _close_button: Tiles.Command
 
@@ -147,6 +151,7 @@ func _build() -> void:
     _metal = _slider("金属感")
     _undo_button = _command("undo", "元に戻す", _undo_last)
     _restore_button = _command("restore", "元の色", _restore)
+    _default_button = _command("default", "デフォルトに戻す", _back_to_default)
     _wheel_button = _command("wheel", "カラーサークル", _toggle_wheel)
     _close_button = _command("close", "閉じる", close)
     _close_button.chosen = true
@@ -207,8 +212,11 @@ func open(nexus: Node) -> void:
     move_to_front()
     set_process(true)
     _read_colors()
+    if _is_bare(scope): # 前に塗っていた武器を、もう持っていない
+        scope = ""
     if not _has_zone(zone):
         zone = _first_zone()
+    _look()
     _layout()
     _refresh()
     _slide_to(size.y, 0.0, 0.18)
@@ -266,10 +274,11 @@ func _layout() -> void:
     _set_offset(_offset)
     var inner := size.x - SIDE * 2.0
     _sheet._fit(_header, Rect2(0.0, 0.0, size.x, HEADER))
-    _row(_scope_tabs, Rect2(SIDE, HEADER + 4.0, inner, SCOPE))
+    _row(_scope_tabs, Rect2(SIDE, HEADER + 4.0, inner, SCOPE), CELL_GAP, _scope_widths(inner))
     var bar_y: float = size.y - _sheet._bar_room()
     var areas: Array[Rect2] = _sheet._spread(BAR_WIDTHS, bar_y)
-    var buttons: Array[Control] = [_undo_button, _restore_button, _wheel_button, _close_button]
+    var buttons: Array[Control] = [
+        _undo_button, _restore_button, _default_button, _wheel_button, _close_button]
     for i in range(buttons.size()):
         _sheet._fit(buttons[i], areas[i])
     var floor_y := bar_y - GAP - TABS
@@ -299,10 +308,25 @@ func _layout() -> void:
     _place_swatches()
 
 
-func _row(tabs: Array, area: Rect2, gap := CELL_GAP) -> void:
-    var width := (area.size.x - gap * (tabs.size() - 1)) / tabs.size()
+## 横1列に並べる。widths が無ければ同じ幅にする。
+func _row(tabs: Array, area: Rect2, gap := CELL_GAP, widths: Array[float] = []) -> void:
+    var x := area.position.x
     for i in range(tabs.size()):
-        _sheet._fit(tabs[i], Rect2(area.position + Vector2(i * (width + gap), 0.0), Vector2(width, area.size.y)))
+        var width := widths[i] if not widths.is_empty() else (area.size.x - gap * (tabs.size() - 1)) / tabs.size()
+        _sheet._fit(tabs[i], Rect2(x, area.position.y, width, area.size.y))
+        x += width + gap
+
+
+## 部位のボタンの幅。文字の長さに合わせ、短い名前も押しやすい幅を保つ。
+func _scope_widths(room: float) -> Array[float]:
+    var widths: Array[float] = []
+    var spare := room - CELL_GAP * (_scope_tabs.size() - 1)
+    for tab in _scope_tabs:
+        widths.append(maxf(tab.natural_width(), 72.0))
+        spare -= widths.back()
+    for i in range(widths.size()):
+        widths[i] += spare / widths.size()
+    return widths
 
 
 ## 枠に入る限り大きく並べる。入り切らない画面では、上下に流して選ぶ。
@@ -344,12 +368,19 @@ func _set_of(slot: String) -> String:
 func _read_colors() -> void:
     var settings: Dictionary = SeraSave.get_equipment_paint()
     for slot in SLOTS:
-        _now[slot] = Paint.zone_colors(host.sera_display_rig, slot, _set_of(slot), settings)
+        # 両手武器を持っている間の左手など、使えない部位は塗る所が無いものとして扱う。
+        _now[slot] = {} if not _sheet.blocked_reason(slot).is_empty() else (
+            Paint.zone_colors(host.sera_display_rig, slot, _set_of(slot), settings))
 
 
 func _slots_in(where: String) -> Array[String]:
     var one: Array[String] = [where]
-    return SLOTS if where.is_empty() else one
+    return BODY if where.is_empty() else one
+
+
+## 塗る所が無い範囲か。武器を持っていない手など。
+func _is_bare(where: String) -> bool:
+    return _slots_in(where).all(func(slot: String) -> bool: return _now[slot].is_empty())
 
 
 ## 選んでいる範囲のうち、その区分がある部位。
@@ -368,8 +399,9 @@ func _first_zone() -> int:
     return 1
 
 
+## 今見えている、選んだ区分の設定。塗っていなければ空。
 func _edit_of(slot: String, settings: Dictionary) -> Dictionary:
-    return settings.get(Paint.zone_key(slot, _set_of(slot), zone), {})
+    return Paint.zone_edits(slot, _set_of(slot), settings).get(zone, {})
 
 
 ## 範囲の全部位で同じ値ならその値、違えば null。
@@ -387,7 +419,10 @@ func _refresh() -> void:
     var settings: Dictionary = SeraSave.get_equipment_paint()
     for i in range(SCOPES.size()):
         _scope_tabs[i].chosen = SCOPES[i] == scope
-        _scope_tabs[i].muted = _slots_in(SCOPES[i]).all(func(slot: String) -> bool: return _now[slot].is_empty())
+        _scope_tabs[i].muted = _is_bare(SCOPES[i])
+    var edits: Dictionary = {}
+    for slot in _slots_in(scope):
+        edits[slot] = Paint.zone_edits(slot, _set_of(slot), settings)
     for i in range(_zone_tabs.size()):
         var tab := _zone_tabs[i]
         var colors: Array[Color] = []
@@ -395,7 +430,7 @@ func _refresh() -> void:
         for slot in _slots_with(i + 1):
             if not colors.has(_now[slot][i + 1]):
                 colors.append(_now[slot][i + 1])
-            var edit: Dictionary = settings.get(Paint.zone_key(slot, _set_of(slot), i + 1), {})
+            var edit: Dictionary = edits[slot].get(i + 1, {})
             painted = painted or not (edit.is_empty() or Paint.is_restored(edit))
         tab.colors = colors
         tab.painted = painted
@@ -419,6 +454,7 @@ func _refresh() -> void:
         var edit := _edit_of(slot, settings)
         return Paint.is_restored(edit) or (edit.is_empty()
             and not Paint.has_former_paint(slot, _set_of(slot), settings)))
+    _default_button.muted = _painted_keys(settings).is_empty()
     _wheel_button.chosen = _wheel_shown
     _wheel_button.queue_redraw()
     if _finger == NO_FINGER or _dial == null:
@@ -482,7 +518,8 @@ func _place_name() -> String:
 
 
 func _sync_header() -> void:
-    _header.detail = "%s：%s" % [_place_name(), Zones.NOTES[zone - 1]]
+    var notes := Weapons.NOTES if Weapons.SLOTS.has(scope) else Zones.NOTES
+    _header.detail = "%s：%s" % [_place_name(), notes[zone - 1]]
     _header.tally = "" if _undo.is_empty() else "SAVEで保存"
     if _message_left <= 0.0:
         _header.message = ""
@@ -499,13 +536,15 @@ func _say(text: String, caution := false) -> void:
 # ---------------------------------------------------------------- 選ぶ
 
 func _pick_scope(id: String) -> void:
-    if _slots_in(id).all(func(slot: String) -> bool: return _now[slot].is_empty()):
-        _say("%sは装備していません" % SCOPE_LABELS[id], true)
+    if _is_bare(id):
+        var reason: String = _sheet.blocked_reason(id)
+        _say("%sは装備していません" % SCOPE_LABELS[id] if reason.is_empty() else reason, true)
         return
     scope = id
     _message_left = 0.0
     if not _has_zone(zone):
         zone = _first_zone()
+    _look()
     _refresh()
     _flash()
 
@@ -554,6 +593,32 @@ func _restore() -> void:
         _say("%sを元の色に戻しました" % _place_name())
 
 
+## 選んだ範囲の塗装をすべて消す。以前の版でパーツごとに塗った分も一緒に消し、1回で元に戻せる。
+func _back_to_default() -> void:
+    var place: String = SCOPE_LABELS[scope]
+    var settings: Dictionary = SeraSave.get_equipment_paint()
+    var before: Dictionary = {}
+    var cleared: Dictionary = {}
+    for key: String in _painted_keys(settings):
+        before[key] = settings[key]
+        cleared[key] = {}
+    if before.is_empty():
+        _say("%sはデフォルトの色です" % place)
+        return
+    if not SeraSave.set_equipment_paints(cleared):
+        _say("今は戻せません。保存が終わってからもう一度", true)
+        return
+    _undo.append({"label": place + "の塗装", "before": before, "scope": scope, "zone": zone})
+    _show_change(_slots_in(scope))
+    _say("%sをデフォルトの色に戻しました" % place)
+
+
+## 選んだ範囲の塗装の保存キー。
+func _painted_keys(settings: Dictionary) -> Array:
+    var slots := _slots_in(scope)
+    return settings.keys().filter(func(key: String) -> bool: return slots.has(key.get_slice("/", 0)))
+
+
 func _toggle_wheel() -> void:
     _wheel_shown = not _wheel_shown
     _scroll = 0.0
@@ -578,24 +643,30 @@ func _change(fields: Dictionary) -> bool:
 func _begin_change() -> void:
     var settings: Dictionary = SeraSave.get_equipment_paint()
     _gesture = {}
-    for slot in _slots_with(zone):
-        _gesture[Paint.zone_key(slot, _set_of(slot), zone)] = _edit_of(slot, settings)
+    for slot in _slots_in(scope):
+        var key := Paint.slot_key(slot, zone)
+        _gesture[key] = settings.get(key, {})
 
 
+## 範囲の全部位へ書く。今のパーツにこの区分が無い部位にも書き、区分のあるパーツへ替えた時に出す。
 func _write(fields: Dictionary) -> bool:
     var settings: Dictionary = SeraSave.get_equipment_paint()
-    for slot in _slots_with(zone):
-        var key := Paint.zone_key(slot, _set_of(slot), zone)
-        var former := Paint.has_former_paint(slot, _set_of(slot), settings)
+    var edits: Dictionary = {}
+    for slot in _slots_in(scope):
+        var shown := _edit_of(slot, settings)
         var edit: Dictionary = {"color": "", "roughness": -1.0, "metallic": -1.0}
-        edit.merge(settings.get(key, {}), true)
-        if former and Paint.is_restored(settings.get(key, {})) and not fields.has("color"):
-            edit["color"] = _now[slot][zone].to_html(false) # 戻した色のまま、質感だけを変える
+        edit.merge(shown, true)
+        edit.erase("carried")
+        if Paint.is_restored(shown):
+            edit["clear"] = true # 戻した色のまま、質感だけを変えられるようにする
         edit.merge(fields, true)
         # 何も選んでいない設定は消す。以前の塗装が下にある時だけ「元に戻した」印として残す。
-        if not SeraSave.set_equipment_paint(key, {} if Paint.is_restored(edit) and not former else edit):
-            _say("今は塗れません。保存が終わってからもう一度", true)
-            return false
+        var bare := Paint.is_restored(edit) and not Paint.has_underlay(slot, zone, settings)
+        edits[Paint.slot_key(slot, zone)] = {} if bare else edit
+    if not SeraSave.set_equipment_paints(edits):
+        _say("今は塗れません。保存が終わってからもう一度", true)
+        return false
+    for slot in _slots_in(scope):
         _dirty[slot] = true
     return true
 
@@ -607,8 +678,13 @@ func _end_change() -> void:
             _undo.append({"label": _place_name(), "before": _gesture, "scope": scope, "zone": zone})
             break
     _gesture = {}
+    _show_change(_dirty.keys())
+
+
+## 変えた塗装を機体と画面の両方に出す。
+func _show_change(slots: Array) -> void:
     _flash_left = 0.0
-    _apply_now(_dirty.keys())
+    _apply_now(slots)
     _read_colors()
     _refresh()
 
@@ -617,18 +693,14 @@ func _undo_last() -> void:
     if _undo.is_empty():
         return
     var last: Dictionary = _undo.back()
-    for key: String in last["before"]:
-        if not SeraSave.set_equipment_paint(key, last["before"][key]):
-            _say("今は戻せません。保存が終わってからもう一度", true)
-            return
-        _dirty[key.get_slice("/", 0)] = true
+    if not SeraSave.set_equipment_paints(last["before"]):
+        _say("今は戻せません。保存が終わってからもう一度", true)
+        return
     _undo.pop_back()
     scope = last["scope"]
     zone = last["zone"]
-    _flash_left = 0.0
-    _apply_now(_dirty.keys())
-    _read_colors()
-    _refresh()
+    _look()
+    _show_change(_slots_in(scope))
     _say("%sを1つ前に戻しました" % last["label"])
 
 
@@ -639,13 +711,18 @@ func _apply_now(slots: Array) -> void:
     _apply_wait = APPLY_EVERY
 
 
+## 武器を塗る時は、武器の棚がシートの上に見えるようにする。
+func _look() -> void:
+    _sheet.look_at_part(scope if Weapons.SLOTS.has(scope) else "torso")
+
+
 ## 選んだ区分がどこかを、機体の上で一度光らせて示す。
 func _flash() -> void:
     var overlay: Dictionary = {}
     for slot in _slots_with(zone):
         var color: Color = _now[slot][zone]
         var near := color.s > 0.35 and absf(color.h - 0.5) < 0.1
-        overlay[Paint.zone_key(slot, _set_of(slot), zone)] = {
+        overlay[Paint.slot_key(slot, zone)] = {
             "color": "ff7a1a" if near else "35e6ff", "roughness": -1.0, "metallic": 0.0}
     for slot in SLOTS:
         Paint.apply_to_rig(host.sera_display_rig, slot, overlay)

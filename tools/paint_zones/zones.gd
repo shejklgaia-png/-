@@ -3,13 +3,15 @@ extends SceneTree
 ##   godot --path . -s tools/paint_zones/zones.gd -- export=/作業フォルダ
 ##   python3 tools/paint_zones/bake.py /作業フォルダ [機体セット...]
 ##   godot --headless --path . -s tools/paint_zones/zones.gd -- pack=/作業フォルダ
+## 武器は export-weapons= で書き出し、weapons.py で表を作る。
 const OUT := "res://assets/paint_zones/"
 
 func _initialize() -> void:
     for a in OS.get_cmdline_user_args():
-        if a.begins_with("export="):
-            _export.call_deferred(a.trim_prefix("export="))
-            return
+        for mode: String in ["export", "export-weapons"]:
+            if a.begins_with(mode + "="):
+                _export.call_deferred(a.trim_prefix(mode + "="), mode == "export-weapons")
+                return
         if a.begins_with("pack="):
             _pack(a.trim_prefix("pack="))
             return
@@ -17,7 +19,7 @@ func _initialize() -> void:
 
 
 ## 選べる全パーツの、塗装の対象になるメッシュを1つにまとめて書き出す。
-func _export(dir: String) -> void:
+func _export(dir: String, weapons: bool) -> void:
     # 実行時に読む。先に読むとオートロードがまだ無く、機体のスクリプトを解析できない。
     var paint: GDScript = load("res://scripts/sera_equipment_paint.gd")
     var catalog: GDScript = load("res://scripts/sera_prototype_catalog.gd")
@@ -34,7 +36,7 @@ func _export(dir: String) -> void:
     for id: String in catalog.ORDER:
         var spec: Dictionary = catalog.PROTOTYPES[id]
         var slot: String = spec["slot"]
-        if catalog.is_retired(id) or slot.begins_with("weapon"):
+        if catalog.is_retired(id) or slot.begins_with("weapon") != weapons:
             continue
         var family: String = spec["rig_set"]
         for mesh: MeshInstance3D in available.get(family, {}).get(slot, []):

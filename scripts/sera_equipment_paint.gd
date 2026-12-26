@@ -1,9 +1,11 @@
 extends RefCounted
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
+const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 ## SERA_PAINT_V1: profile-local paint, never mutate shared source materials.
-## 塗装は7区分（Zones.ZONES）で選ぶ。保存は「部位/セット/@区分」ごとに1件。
-## 以前の「部位/セット/領域/素材」の塗装も下敷きとして残り、区分で選んだ項目だけが上書きされる。
+## 塗装は7区分（Zones.ZONES）で選ぶ。保存は「部位/*/@区分」ごとに1件で、その部位にどのパーツを付けても使う。
+## 以前の「部位/セット/@区分」と「部位/セット/領域/素材」は、そのパーツだけの下敷きとして残る。
+## 設定の clear は「下敷きを出さない」、carried は「替える前のパーツの塗装から自動で写した」の印。
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 const CHANNELS = ["all", "armor", "mechanism", "lens"]
 const BASE_META = "sera_paint_original_material"
@@ -30,6 +32,9 @@ static func sanitize(value: Variant) -> Dictionary:
             continue
         out[key] = {"color": c, "roughness": clampf(float(rough), -1.0, 1.0),
             "metallic": clampf(float(metal), -1.0, 1.0)}
+        for mark in ["clear", "carried"]:
+            if v.get(mark) is bool and v[mark]:
+                out[key][mark] = true
     return out
 
 static func original(mesh: MeshInstance3D) -> Material:
@@ -75,14 +80,71 @@ static func zone_key(slot: String, set_id: String, zone: int) -> String:
     return "%s/%s/@%s" % [slot, set_id, Zones.ZONES[zone - 1]]
 
 
+## 下敷きの古い塗装を出さない設定か。
+static func hides_underlay(edit: Dictionary) -> bool:
+    return edit.has("clear") or is_restored(edit)
+
+
+## 部位の塗装。どのパーツを付けても使う。
+static func slot_key(slot: String, zone: int) -> String:
+    return zone_key(slot, "*", zone)
+
+
 ## 区分ごとの塗装 {区分番号: 設定}。
 static func zone_edits(slot: String, set_id: String, settings: Dictionary) -> Dictionary:
     var out: Dictionary = {}
+    var aged := has_own_paint(slot, set_id, settings)
     for zone in range(1, Zones.ZONES.size() + 1):
         var edit: Dictionary = settings.get(zone_key(slot, set_id, zone), {})
+        var wide: Dictionary = settings.get(slot_key(slot, zone), {})
+        if not wide.is_empty() and not (aged and wide.has("carried")):
+            edit = wide if edit.is_empty() or hides_underlay(wide) else _over(edit, wide)
         if not edit.is_empty():
             out[zone] = edit
     return out
+
+
+## 以前の版で、このパーツだけに塗った色が残っているか。
+static func has_own_paint(slot: String, set_id: String, settings: Dictionary) -> bool:
+    var head := "%s/%s/" % [slot, set_id]
+    return settings.keys().any(func(key: String) -> bool: return key.begins_with(head))
+
+
+## この部位の区分に、部位の塗装の下敷きになる古い塗装があるか。
+static func has_underlay(slot: String, zone: int, settings: Dictionary) -> bool:
+    var tail := "/@" + Zones.ZONES[zone - 1]
+    return settings.keys().any(func(key: String) -> bool:
+        return key.begins_with(slot + "/") and not key.begins_with(slot + "/*/") and (
+            key.ends_with(tail) or not key.contains("/@")))
+
+
+## パーツを替える直前に呼ぶ。以前の版でパーツごとに塗った色を部位の塗装へ写し、次のパーツへ引き継ぐ。
+## 自分の塗装が残っているパーツには、写した色は出さない（zone_edits）。
+static func carry(rig: Node3D, slot: String) -> void:
+    var save: Node = rig.get_node_or_null("/root/SeraSave")
+    if save == null:
+        return
+    var settings: Dictionary = save.call("get_equipment_paint")
+    var set_id := str(rig.get("equipment_handler").call("current_for", slot))
+    if not has_own_paint(slot, set_id, settings):
+        return
+    var former := _former_edits(rig, slot, set_id, settings)
+    for zone in range(1, Zones.ZONES.size() + 1):
+        var key := slot_key(slot, zone)
+        var wide: Dictionary = settings.get(key, {})
+        var edit: Dictionary = settings.get(zone_key(slot, set_id, zone), {})
+        if is_restored(edit):
+            edit = {}
+        else:
+            edit = _over(former.get(zone, {}), edit)
+        if not wide.is_empty() and not wide.has("carried"):
+            if hides_underlay(wide) or not str(wide.get("color", "")).is_empty():
+                continue
+            edit = _over(edit, wide) # 質感だけを選んだ区分。見えている色も一緒に引き継ぐ
+        elif not edit.is_empty():
+            edit["carried"] = true
+        if edit != wide:
+            save.call("set_equipment_paint", key, edit)
 
 
 ## 色も質感も持たない区分の設定は「元の色に戻した」印。以前の塗装が下にあっても出さない。
@@ -98,39 +160,53 @@ static func has_former_paint(slot: String, set_id: String, settings: Dictionary)
         return key.begins_with(head) and not key.begins_with(head + "@"))
 
 
+## 区分に分ける前の塗装を、区分ごとに読み替えたもの {区分番号: 設定}。
+static func _former_edits(rig: Node3D, slot: String, set_id: String, settings: Dictionary) -> Dictionary:
+    var out: Dictionary = {}
+    if not has_former_paint(slot, set_id, settings):
+        return out
+    for mesh: MeshInstance3D in rig.get("equipment_handler").get("available").get(set_id, {}).get(slot, []):
+        if not is_instance_valid(mesh):
+            continue
+        if bool(mesh.get_meta("sera_r24_torso", false)):
+            var labels: Array = mesh.get_meta("sera_r24_material_ids", [])
+            for surface in range(labels.size()):
+                var painted: Dictionary = settings.get(_r24_surface_key(mesh, surface), {})
+                if not str(painted.get("color", "")).is_empty():
+                    out[Zones.surface_zone(set_id, str(labels[surface]), Color.WHITE)] = painted
+            continue
+        for channel in channels(mesh, original(mesh)):
+            var painted: Dictionary = settings.get(key_for(rig, slot, set_id, mesh, int(channel)), {})
+            if str(painted.get("color", "")).is_empty():
+                continue
+            for zone: int in Zones.describe(slot, set_id, mesh, original(mesh))["zones"]:
+                if not out.has(zone):
+                    out[zone] = painted
+    return out
+
+
+## その部位にある区分と元の色 {区分番号: 色}。
+static func native_colors(rig: Node3D, slot: String, set_id: String) -> Dictionary:
+    return Weapons.native_colors(rig, slot, set_id) if Weapons.SLOTS.has(slot) else (
+        Zones.native_colors(rig, slot, set_id))
+
+
 ## 画面の色見本に使う、区分ごとの今の色。その部位に無い区分は入れない。
 static func zone_colors(rig: Node3D, slot: String, set_id: String, settings: Dictionary) -> Dictionary:
-    var out: Dictionary = Zones.native_colors(rig, slot, set_id)
-    if has_former_paint(slot, set_id, settings):
-        var former: Dictionary = {}
-        for mesh: MeshInstance3D in rig.get("equipment_handler").get("available").get(set_id, {}).get(slot, []):
-            if not is_instance_valid(mesh):
-                continue
-            if bool(mesh.get_meta("sera_r24_torso", false)):
-                var labels: Array = mesh.get_meta("sera_r24_material_ids", [])
-                for surface in range(labels.size()):
-                    var painted := str(settings.get(_r24_surface_key(mesh, surface), {}).get("color", ""))
-                    if not painted.is_empty():
-                        former[Zones.surface_zone(set_id, str(labels[surface]), Color.WHITE)] = painted
-                continue
-            for channel in channels(mesh, original(mesh)):
-                var painted := str(settings.get(key_for(rig, slot, set_id, mesh, int(channel)), {}).get("color", ""))
-                if painted.is_empty():
-                    continue
-                for zone: int in Zones.describe(slot, set_id, mesh, original(mesh))["zones"]:
-                    if not former.has(zone):
-                        former[zone] = painted
-        for zone: int in former:
-            if out.has(zone):
-                out[zone] = Color.html(former[zone])
+    var native := native_colors(rig, slot, set_id)
+    var out := native.duplicate()
+    var former := _former_edits(rig, slot, set_id, settings)
+    for zone: int in former:
+        if out.has(zone):
+            out[zone] = Color.html(former[zone]["color"])
     var edits := zone_edits(slot, set_id, settings)
     for zone: int in edits:
         if not out.has(zone):
             continue
-        if is_restored(edits[zone]):
-            out[zone] = Zones.native_colors(rig, slot, set_id)[zone]
-        elif not str(edits[zone].get("color", "")).is_empty():
+        if not str(edits[zone].get("color", "")).is_empty():
             out[zone] = Color.html(edits[zone]["color"])
+        elif hides_underlay(edits[zone]):
+            out[zone] = native[zone]
     return out
 
 
@@ -138,12 +214,20 @@ static func zone_colors(rig: Node3D, slot: String, set_id: String, settings: Dic
 static func _over(under: Dictionary, edit: Dictionary) -> Dictionary:
     if is_restored(edit):
         return {}
-    var out := under.duplicate()
+    var out: Dictionary = {"clear": true} if edit.has("clear") else under.duplicate()
     if not str(edit.get("color", "")).is_empty():
         out["color"] = edit["color"]
     for id in ["roughness", "metallic"]:
         if float(edit.get(id, -1.0)) >= 0.0:
             out[id] = edit[id]
+    return out
+
+
+## 今、部位ごとに実際に付いているセット。
+static func worn_sets(rig: Node3D) -> Dictionary:
+    var out: Dictionary = {}
+    for slot: String in SLOTS:
+        out[slot] = str(rig.get("equipment_handler").call("current_for", slot))
     return out
 
 
@@ -177,6 +261,9 @@ static func apply_to_rig(rig: Node3D, only_slot: String = "", overlay: Dictionar
 
 static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh: MeshInstance3D, settings: Dictionary) -> void:
+    if Weapons.SLOTS.has(slot):
+        Weapons.apply(mesh, slot, set_id, zone_edits(slot, set_id, settings))
+        return
     if bool(mesh.get_meta("sera_r24_torso", false)):
         _apply_r24_surfaces(mesh, settings)
         return
@@ -208,6 +295,8 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
     var whole: Dictionary = {}  # メッシュ全体が1つの区分の時の設定
     if not zoned.is_empty() and plan["kind"] == "single":
         whole = zoned[plan["zones"][0]]
+        if hides_underlay(whole):
+            edits.clear()
     if bool(mesh.get_meta("sera_grave_r13", false)) and local is ShaderMaterial:
         var grave: ShaderMaterial = local as ShaderMaterial
         var edit: Dictionary = _over(edits.get(0, {}), whole)
@@ -231,7 +320,7 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
             shaded.set_shader_parameter("paint_mask", mask)
         shaded.set_shader_parameter("paint_bright",
             0.0 if str(whole.get("color", "")).is_empty() else float(plan["bright"]))
-        _apply_zone_map(shaded, plan, zoned)
+        Zones.write_map(shaded, plan, zoned)
     elif local is StandardMaterial3D and base is StandardMaterial3D:
         var native: StandardMaterial3D = local as StandardMaterial3D
         var source: StandardMaterial3D = base as StandardMaterial3D
@@ -254,24 +343,6 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
             native.emission = source.emission if c.is_empty() else Color.html(c)
 
 
-static func _apply_zone_map(shaded: ShaderMaterial, plan: Dictionary, zoned: Dictionary) -> void:
-    var used: bool = not zoned.is_empty() and plan["kind"] == "map"
-    shaded.set_shader_parameter("zone_use_map", used)
-    if not used:
-        return
-    var colors := PackedColorArray()
-    var finishes := PackedVector3Array()
-    for texel_zone in range(8):
-        var edit: Dictionary = zoned.get(plan["zones"][texel_zone], {})
-        var c: String = str(edit.get("color", ""))
-        colors.append(Color(0, 0, 0, 0) if c.is_empty() else Color.html(c))
-        finishes.append(Vector3(float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0)),
-            -1.0 if is_restored(edit) else float(plan["bright"][texel_zone])))
-    shaded.set_shader_parameter("zone_map", Zones.map_texture(plan["map"]))
-    shaded.set_shader_parameter("zone_color", colors)
-    shaded.set_shader_parameter("zone_finish", finishes)
-
-
 # B09's authored PBR atlas has eight uniform cells (4 x 2). Older saves tint the
 # two enamel cells in row zero; zones repaint whole cells, including the lit ones.
 # Rebuild only the edited profile material (no shared asset mutation).
@@ -282,7 +353,7 @@ static func _apply_enamel_atlas(native: StandardMaterial3D, source: StandardMate
     var finishes: Dictionary = {}
     for i in range(8):
         var own: Dictionary = zoned.get(cells[i], {}) if i < cells.size() else {}
-        var old: Dictionary = edit if i < 2 else {}
+        var old: Dictionary = edit if i < 2 and not hides_underlay(own) else {}
         var c := str(own.get("color", ""))
         if not c.is_empty():
             colors[i] = Color.html(c)

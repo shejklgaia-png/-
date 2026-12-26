@@ -2,7 +2,8 @@ extends Control
 ## カスタマイズ画面で親指が触れる部分。画面の上は機体を見る場所、下は選ぶ場所に分ける。
 ##
 ## 閉じている間は、画面の下端に操作帯（戻る・表示切替・検索・パーツ一覧）だけを置く。
-## 開くと下から1枚の面が出て、部位・武器の種類・検索・一覧がすべて親指の届く所に並ぶ。
+## 開くと下から1枚の面が出て、部位・検索・一覧がすべて親指の届く所に並ぶ。
+## 武器は種類が多いので、先にカテゴリの大きなボタンを並べ、選んだカテゴリだけを一覧にする。
 ## 左利き設定では並びを左右入れ替え、よく押すものを必ず親指側に置く。
 ##
 ## 呼び出すのはcommand_nexus.gd。hostには型を付けない。
@@ -11,6 +12,7 @@ const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const StatRows = preload("res://scripts/sera_nexus_stat_rows.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
+const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
 
 const SIDE := 14.0
 const GAP := 8.0
@@ -41,7 +43,8 @@ var lent := false # 塗装のシートへ、カメラと操作帯を貸してい
 var searching := false
 var slot := "head"
 
-var _kind := ""
+var _kind := "" # 開いている武器のカテゴリ。身体の部位では空
+var _kinds: Array[Dictionary] = [] # 選べるカテゴリ。1つしか無い時は空にし、すぐ一覧を出す
 var _items: Array[Dictionary] = [] # 開いている部位の品目
 var _all: Array[Dictionary] = [] # 検索の対象（全部位）
 var _found: Dictionary = {}
@@ -64,13 +67,13 @@ var _header: Tiles.SheetHeader
 var _grid: Control
 var _canvas: Control
 var _rail: ColorRect
-var _chip_bar: Control
 var _strip: Control
 var _tabs: Dictionary = {}
 var _search_box: Tiles.Tile
 var _field: LineEdit
 var _clear_button: Tiles.Command
 var _undo_button: Tiles.Command
+var _kind_button: Tiles.Command
 var _mode_button: Tiles.Command
 var _close_button: Tiles.Command
 var _changes: Tiles.ChangePanel
@@ -171,7 +174,6 @@ func _build_sheet() -> void:
     _rail.color = Color(Tiles.ACCENT, 0.55)
     _rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _sheet.add_child(_rail)
-    _chip_bar = _plain(_sheet)
     _strip = _plain(_sheet)
     for part in Parts.SLOTS:
         var tab := Tiles.SlotTab.new()
@@ -202,6 +204,7 @@ func _build_sheet() -> void:
     _search_box.add_child(_field)
     _clear_button = _command(_sheet, "close", "消す", _clear_query)
     _undo_button = _command(_sheet, "undo", "元に戻す", _undo_last)
+    _kind_button = _command(_sheet, "list", "カテゴリ", _show_kinds)
     _mode_button = _command(_sheet, "search", "検索", _switch_mode)
     _close_button = _command(_sheet, "close", "閉じる", close)
     _close_button.chosen = true
@@ -249,6 +252,12 @@ func lend_stage() -> bool:
     _aim()
     host._layout_hud()
     return true
+
+
+## 貸している間、見せる所を変える。武器なら棚、それ以外は機体。
+func look_at_part(part: String) -> void:
+    _aim_part = part
+    _aim()
 
 
 func _open_last() -> void:
@@ -328,7 +337,7 @@ func _place_home_controls() -> void:
     host.cam.transform = seen
 
 
-## Androidの戻る操作。文字入力、検索、一覧の順に1段ずつ戻る。
+## Androidの戻る操作。文字入力、検索、武器の一覧、カテゴリの順に1段ずつ戻る。
 func step_back() -> bool:
     if not opened or host.customize_part_preview_fullscreen_active:
         return visible and not opened # 閉じている途中の操作は受け流す
@@ -336,6 +345,8 @@ func step_back() -> bool:
         _stop_typing()
     elif searching and not _direct_search:
         show_slot(slot)
+    elif _can_go_to_kinds():
+        _show_kinds()
     else:
         close()
     return true
@@ -367,6 +378,7 @@ func show_slot(part: String) -> void:
     _baseline = host._current_system_equipment().duplicate()
     _items = Parts.items_for(part, host._current_system_equipment(),
         SeraSave.get_visible_owned_prototypes(part))
+    _kinds = _kinds_in(part)
     _read_worn()
     _gathering = true
     host._inspect_customization_part(part)
@@ -402,10 +414,76 @@ func _switch_mode() -> void:
 func _refresh() -> void:
     _speed = 0.0
     _scroll = 0.0
-    _fill_chips()
     _layout()
     _fill_grid()
     _sync_state()
+
+
+# ---- 武器のカテゴリ
+
+func _kinds_in(part: String) -> Array[Dictionary]:
+    var kinds: Array[Dictionary] = []
+    if not Parts.HAND_LABELS.has(part):
+        return kinds
+    kinds = Parts.kinds_of(_items)
+    var owned := _items.filter(func(item: Dictionary) -> bool: return not item["uid"].is_empty())
+    if not owned.is_empty():
+        kinds.append({"title": "倉庫", "count": owned.size(), "value": OWNED, "id": owned[0]["id"]})
+    if kinds.size() < 2:
+        kinds.clear()
+    return kinds
+
+
+## カテゴリを選ぶ画面を出しているか。
+func _choosing() -> bool:
+    return not searching and _kind.is_empty() and not _kinds.is_empty()
+
+
+func _can_go_to_kinds() -> bool:
+    return not searching and not _kind.is_empty() and _blocker(slot).is_empty()
+
+
+func _show_kinds() -> void:
+    _open_kind("")
+
+
+func _open_kind(value: String) -> void:
+    _kind = value
+    _message_left = 0.0
+    _refresh()
+    _reveal_worn()
+
+
+func _worn_kind() -> String:
+    for item in _items:
+        if _is_worn(item):
+            return item["kind"]
+    return ""
+
+
+func _put_kinds(width: float) -> float:
+    var columns := maxi(3, floori((width + GAP) / 236.0))
+    var cell := Vector2(floorf((width - GAP * (columns - 1)) / columns), Tiles.KindCard.HEIGHT)
+    var worn := _worn_kind()
+    for i in range(_kinds.size()):
+        var kind := _kinds[i]
+        var value: String = kind.get("value", kind["title"])
+        var card := Tiles.KindCard.new()
+        card.title = kind["title"]
+        card.count = kind["count"]
+        card.two_handed = kind.get("two_handed", false)
+        card.icon = IconAtlas.equipment_icon(kind["id"], "craft")
+        card.chosen = value == worn
+        # 今の腕では1つも持てないカテゴリ。中は見られるので、薄くするだけにする。
+        card.muted = value != OWNED and not _items.any(func(item: Dictionary) -> bool:
+            return item["kind"] == value and item["usable"])
+        card.action = _open_kind.bind(value)
+        card.position = Vector2(i % columns, floori(float(i) / columns)) * (cell + Vector2.ONE * GAP)
+        card.position.y += 4.0
+        card.size = cell
+        _canvas.add_child(card)
+        _extras.append(card)
+    return 4.0 + ceilf(float(_kinds.size()) / columns) * (cell.y + GAP)
 
 
 ## 装備が変わった後に、選択中の印・使えない部位・性能差だけを合わせ直す。
@@ -424,6 +502,10 @@ func _sync_state() -> void:
     for card in _cards:
         if card.index >= 0:
             _mark_card(card)
+    if _choosing() and not _notice_shown:
+        var worn := _worn_kind()
+        for i in range(mini(_kinds.size(), _extras.size())):
+            _extras[i].chosen = _kinds[i].get("value", _kinds[i]["title"]) == worn
     _undo_button.muted = _undo.is_empty()
     _undo_button.note = "" if _undo.is_empty() else "%s：%s" % [
         Parts.slot_label(_undo.back()["slot"]), _undo.back()["name"]]
@@ -435,12 +517,13 @@ func _sync_state() -> void:
 
 func _sync_header() -> void:
     _header.title = "パーツ検索" if searching else Parts.slot_label(slot)
-    _header.detail = "" if searching or not _blocker(slot).is_empty() else "装備中：" + _worn_name(slot)
+    if _can_go_to_kinds():
+        _header.title += " ＞ " + ("倉庫" if _kind == OWNED else _kind)
+    _header.detail = "" if searching or not _blocker(slot).is_empty() else (
+        "カテゴリを選んでください" if _choosing() else "装備中：" + _worn_name(slot))
     _header.tally = ""
     if _spots.size() > 0:
-        var whole := _items.size()
-        _header.tally = "%d件" % _spots.size() if searching or whole == _spots.size() else (
-            "%d / %d件" % [_spots.size(), whole])
+        _header.tally = "%d件" % _spots.size()
     if _message_left <= 0.0:
         _header.message = ""
     _header.queue_redraw()
@@ -453,37 +536,7 @@ func _say(text: String, caution := false) -> void:
     _message_left = 3.2
 
 
-# ---- 種類のボタン
-
-func _fill_chips() -> void:
-    _empty(_chip_bar)
-    _chip_bar.size.y = 0.0
-    if searching or not _blocker(slot).is_empty():
-        return
-    var owned := _items.filter(func(item: Dictionary) -> bool: return not item["uid"].is_empty())
-    var kinds := Parts.kinds_of(_items) if Parts.HAND_LABELS.has(slot) else ([] as Array[Dictionary])
-    if kinds.size() < 2 and owned.is_empty():
-        return
-    var kinds_shown: Array[Dictionary] = [{"title": "すべて", "count": _items.size(), "value": ""}]
-    if kinds.size() > 1:
-        kinds_shown.append_array(kinds)
-    if not owned.is_empty():
-        kinds_shown.append({"title": "倉庫", "count": owned.size(), "value": OWNED,
-            "id": owned[0]["id"]})
-    _chip_bar.size.y = _lay_kinds(_chip_bar, kinds_shown, _inner_width(), 0.0, _pick_kind)
-
-
-func _pick_kind(value: String) -> void:
-    _kind = value
-    for chip in _chip_bar.get_children():
-        chip.chosen = chip.get_meta("value") == value
-    _speed = 0.0
-    _scroll = 0.0
-    _fill_grid()
-    _sync_header()
-    if value.is_empty():
-        _reveal_worn()
-
+# ---- 検索の候補のボタン
 
 func _lay_kinds(parent: Control, kinds: Array[Dictionary], width: float, top: float,
         picked: Callable) -> float:
@@ -492,15 +545,11 @@ func _lay_kinds(parent: Control, kinds: Array[Dictionary], width: float, top: fl
         clampf(host.hud.size.y * 0.056, 72.0, 84.0))
     for i in range(kinds.size()):
         var chip := Tiles.KindChip.new()
-        var value: String = kinds[i].get("value", kinds[i]["title"])
         chip.title = kinds[i]["title"]
         chip.count = kinds[i]["count"]
         chip.two_handed = kinds[i].get("two_handed", false)
-        if kinds[i].has("id"):
-            chip.icon = IconAtlas.equipment_icon(kinds[i]["id"], "warehouse")
-        chip.set_meta("value", value)
-        chip.chosen = parent == _chip_bar and value == _kind
-        chip.action = picked.bind(value)
+        chip.icon = IconAtlas.equipment_icon(kinds[i]["id"], "warehouse")
+        chip.action = picked.bind(chip.title)
         chip.position = Vector2(i % columns, floori(float(i) / columns)) * (cell + Vector2.ONE * CHIP_GAP)
         chip.position.y += top
         chip.size = cell
@@ -570,7 +619,7 @@ func _sections() -> Array[Dictionary]:
     for rank in ["favorite", "", "junk"]:
         ranked.append_array(owned.filter(func(item: Dictionary) -> bool:
             return rank == ("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))))
-    sections.append({"title": "片手" if slot == "weapon_r" and _kind.is_empty() else "", "items": one_hand})
+    sections.append({"title": "" if two_hand.is_empty() else "片手", "items": one_hand})
     sections.append({"title": "両手", "note": "左手武器は使えなくなります", "items": two_hand})
     sections.append({"title": "倉庫の装備", "items": ranked})
     sections.append({"title": "装備できない両手武器", "note": "%sでは持てません" % _worn_name("arms"),
@@ -591,6 +640,8 @@ func _fill_grid() -> void:
         y = _put_notice(notice, width)
     elif searching and not asked:
         y = _put_suggestions(width)
+    elif _choosing():
+        y = _put_kinds(width)
     else:
         var columns := maxi(3, floori((width + GAP) / CARD_PITCH))
         var card_width := floorf((width - GAP * (columns - 1)) / columns)
@@ -630,7 +681,7 @@ func _notice(asked: bool) -> Dictionary:
     var blocker := _blocker(slot)
     if blocker.is_empty():
         return {}
-    return {"text": _blocked_reason(slot), "icon": "list",
+    return {"text": blocked_reason(slot), "icon": "list",
         "button": "%sを選び直す" % Parts.slot_label(blocker["owner"]),
         "action": show_slot.bind(blocker["owner"])}
 
@@ -692,13 +743,6 @@ func _clear_grid() -> void:
         card.hide()
 
 
-func _empty(parent: Control) -> void:
-    _forget_press(parent)
-    for child in parent.get_children():
-        parent.remove_child(child)
-        child.queue_free()
-
-
 ## 名前は縮めも省略もせず、枠の幅で折り返す。空白があればそこで切る。
 func _wrap(text: String, width: float) -> PackedStringArray:
     var font: Font = LaboSkin.equipment_font()
@@ -720,7 +764,7 @@ func _wrap(text: String, width: float) -> PackedStringArray:
 
 ## 見えている行のカードだけを使い回す。流している間に作り直しや読み込みをしない。
 func _sync_cards() -> void:
-    # 枠に収まる短い一覧は下へ寄せ、親指と種類のボタンの近くに置く。
+    # 枠に収まる短い一覧は下へ寄せ、親指の近くに置く。
     var spare := maxf(0.0, _grid.size.y - _content) * (0.5 if _notice_shown else 1.0)
     _canvas.position.y = roundf(spare - _scroll)
     var wanted: Dictionary = {}
@@ -820,8 +864,11 @@ func _blocker(part: String) -> Dictionary:
     return host.sera_display_rig.call("get_equipment_two_handed_blocker", part)
 
 
-func _blocked_reason(part: String) -> String:
+## 今の装備のせいで使えない部位なら、その理由。使えるなら空。
+func blocked_reason(part: String) -> String:
     var owner_part := str(_blocker(part).get("owner", ""))
+    if owner_part.is_empty():
+        return ""
     return "%sの「%s」を装備している間は、%sを使えません" % [
         Parts.slot_label(owner_part), _worn_name(owner_part), Parts.slot_label(part)]
 
@@ -829,7 +876,7 @@ func _blocked_reason(part: String) -> String:
 func _pick(item: Dictionary) -> void:
     var part: String = item["slot"]
     if not _blocker(part).is_empty():
-        _say(_blocked_reason(part), true)
+        _say(blocked_reason(part), true)
         return
     if _is_worn(item):
         _say("%sは装備中です" % item["name"])
@@ -858,6 +905,10 @@ func _undo_last() -> void:
     _undo.pop_back()
     if not searching and slot != last["slot"]:
         show_slot(last["slot"])
+    elif not searching and not _kind in ["", OWNED]:
+        _read_worn()
+        if _worn_kind() != _kind: # 別のカテゴリの武器へ戻った
+            _open_kind(_worn_kind())
     _finish_change(last["slot"], "%sに戻しました" % last["name"], closed)
 
 
@@ -865,6 +916,7 @@ func _undo_last() -> void:
 func _wear(part: String, set_id: String, uid: String) -> bool:
     var rig: Node3D = host.sera_display_rig
     var previous: String = rig.call("get_equipment_selection", part)
+    EquipmentPaint.carry(rig, part)
     host._clear_customization_part_glow()
     # 手に付ける計算の前に、棚へ掛けた武器を手の座標へ戻す。
     host._weapon_rack.release()
@@ -1109,8 +1161,6 @@ func after_host_layout() -> void:
     var before := _grid.size
     _layout()
     if _grid.size != before:
-        _fill_chips()
-        _layout()
         _fill_grid()
         _aim()
     _place_changes()
@@ -1125,8 +1175,8 @@ func _layout() -> void:
     var inner := _inner_width()
     for node: Control in [_header, _undo_button, _mode_button, _close_button]:
         node.visible = not tall
+    _kind_button.visible = not tall and _can_go_to_kinds()
     _strip.visible = not searching and not tall
-    _chip_bar.visible = not searching
     _search_box.visible = searching
     _clear_button.visible = searching and not _field.text.is_empty()
     var bar_y := height - _bar_room()
@@ -1141,20 +1191,20 @@ func _layout() -> void:
         _grid.size = Vector2(inner, maxf(120.0, search_y - GAP - 12.0))
         return
     _fit(_header, Rect2(0.0, 0.0, size.x, HEADER))
-    var areas := _spread([0.0, 100.0, 140.0], bar_y)
-    _fit(_undo_button, areas[0])
-    _fit(_mode_button, areas[1])
-    _fit(_close_button, areas[2])
+    var widths: Array[float] = [0.0, 100.0, 140.0]
+    var buttons: Array[Control] = [_undo_button, _mode_button, _close_button]
+    if _kind_button.visible:
+        widths.insert(1, 140.0)
+        buttons.insert(1, _kind_button)
+    var areas := _spread(widths, bar_y)
+    for i in range(buttons.size()):
+        _fit(buttons[i], areas[i])
     _strip.position = Vector2(SIDE, strip_y)
     var tab_width := (inner - 4.0 * (_tabs.size() - 1)) / _tabs.size()
     for i in range(Parts.SLOTS.size()):
         _fit(_tabs[Parts.SLOTS[i]], Rect2(i * (tab_width + 4.0), 0.0, tab_width, STRIP))
-    var floor_y := strip_y - GAP
-    if _chip_bar.size.y > 0.0:
-        _chip_bar.position = Vector2(SIDE, floor_y - _chip_bar.size.y)
-        floor_y = _chip_bar.position.y - GAP
     _grid.position = Vector2(SIDE, HEADER + 4.0)
-    _grid.size = Vector2(inner, maxf(120.0, floor_y - HEADER - 4.0))
+    _grid.size = Vector2(inner, maxf(120.0, strip_y - GAP - HEADER - 4.0))
 
 
 func _place_changes() -> void:
@@ -1424,9 +1474,9 @@ func _notification(what: int) -> void:
 
 
 func _tile_at(point: Vector2) -> Tiles.Tile:
-    var candidates: Array[Node] = [_clear_button, _search_box, _undo_button, _mode_button, _close_button]
+    var candidates: Array[Node] = [
+        _clear_button, _search_box, _undo_button, _kind_button, _mode_button, _close_button]
     candidates.append_array(_strip.get_children())
-    candidates.append_array(_chip_bar.get_children())
     if _grid.get_global_rect().has_point(point):
         candidates.append_array(_canvas.get_children())
     for node in candidates:
