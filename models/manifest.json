@@ -2150,6 +2150,50 @@
       "runtime_sha256": "58e739bb6d5d2ee01d0343b6a7777e0601d1b0fc652c4174eb4d765a3361b719",
       "authored_glb_sha256": "58e739bb6d5d2ee01d0343b6a7777e0601d1b0fc652c4174eb4d765a3361b719",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H35": {
+      "blueprint": "H35",
+      "slot": "head",
+      "rig_set": "HKG",
+      "source": "models/modular/hkg_r01.glb",
+      "runtime": "models/modular/hkg_r01.glb",
+      "source_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "runtime_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "authored_glb_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T33": {
+      "blueprint": "T33",
+      "slot": "torso",
+      "rig_set": "HKG",
+      "source": "models/modular/hkg_r01.glb",
+      "runtime": "models/modular/hkg_r01.glb",
+      "source_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "runtime_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "authored_glb_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A33": {
+      "blueprint": "A33",
+      "slot": "arms",
+      "rig_set": "HKG",
+      "source": "models/modular/hkg_r01.glb",
+      "runtime": "models/modular/hkg_r01.glb",
+      "source_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "runtime_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "authored_glb_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L34": {
+      "blueprint": "L34",
+      "slot": "legs",
+      "rig_set": "HKG",
+      "source": "models/modular/hkg_r01.glb",
+      "runtime": "models/modular/hkg_r01.glb",
+      "source_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "runtime_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "authored_glb_sha256": "897a2cb5fa1e17094d22d86059ab1417783663b66a06b6e31ff34ebeda79f97a",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

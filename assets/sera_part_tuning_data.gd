@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 18
+const VERSION := 20
 const ENTRIES := [
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
@@ -24,6 +24,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "R07", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
@@ -45,6 +46,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "R07", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
@@ -66,6 +68,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "GSC", "torso": "*", "v": {"hold": 100}},
     {"slot": "legs", "part": "S13", "motion": "run", "weapon": "*", "torso": "*", "v": {"waist_z": 150, "width": -45, "waist": 400, "back": 30, "front": 20, "bob": 5, "lift": -80}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "GAI", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
@@ -228,6 +231,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "IVR", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "SUI", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "MAR", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
@@ -235,6 +239,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "IVR", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "SUI", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "MAR", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
@@ -242,6 +247,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "RBG", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "RBH", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
+    {"slot": "arms", "part": "HKG", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 20}},
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "*", "weapon": "AXH", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "AST", "motion": "run", "weapon": "AXH", "torso": "*", "v": {"blade_pitch": 24}},
@@ -313,6 +319,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "RBC", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBG", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "RBH", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
+    {"slot": "arms", "part": "HKG", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "C", "motion": "*", "weapon": "HMA", "torso": "*", "v": {"hold": 100, "grip_x": -5, "grip_y": 115, "grip_z": -160}},
     {"slot": "arms", "part": "C", "motion": "idle", "weapon": "HMA", "torso": "*", "v": {"grip_x": -69, "grip_y": -4, "grip_z": 20}},
     {"slot": "arms", "part": "C", "motion": "run", "weapon": "HMA", "torso": "*", "v": {"grip_x": -30, "grip_y": 12}},

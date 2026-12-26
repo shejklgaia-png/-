@@ -248,6 +248,16 @@ def MAK(m, c, t, e):  # 差し色は胸の縄とフック
     return A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Forearm" in j or "Hand" in j else AS
 
 
+def HKG(m, c, t, e):  # 白牙機。差し色は胸の両脇の柱と腹の金具
+    v = lum(t)
+    j = e["joint"]
+    if m == "hkg_metal":
+        return K if j == "Chest" or "Abdomen" in j else FS
+    if m == "hkg_frame":
+        return K if j == "Chest" and e["x"] > .23 else np.where(v > .3, FS, F)
+    return AS if "Forearm" in j or j == "Waist" or e["area"] < .004 else np.where(v > .55, A, AS)
+
+
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
