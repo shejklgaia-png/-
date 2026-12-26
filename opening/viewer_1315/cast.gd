@@ -419,12 +419,12 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     setup_error = "重機のモデルを準備中"
     salvage = options.get("salvage") as Node3D
     if salvage == null:
-        const SOURCE := "res://assets/opening/reclaimer_r01.bin"
+        const SOURCE := "res://assets/opening/reclaimer_r02.bin"
         if not FileAccess.file_exists(SOURCE):
-            return _setup_failure("重機のデータがありません（reclaimer_r01.bin）")
+            return _setup_failure("重機のデータがありません（reclaimer_r02.bin）")
         salvage = model(SOURCE)
         if salvage == null:
-            return _setup_failure("重機のモデルを読み込めません（reclaimer_r01.bin）")
+            return _setup_failure("重機のモデルを読み込めません（reclaimer_r02.bin）")
         salvage.name = "Reclaimer"
     # Finish the rigid draw buffers before outlines, motion and combat bind.
     const Links = preload("res://scripts/opening/reclaimer_links.gd")
@@ -2660,7 +2660,7 @@ func _departure(t:float,live:bool)->void:
     if not live:
         _machine(S.END)
         set_shutdown(true)
-        prime_departure(salvage.global_transform,B.IDLE)
+        prime_departure(salvage.global_transform.translated(Takes.Down.MARK),Takes.Down.MARK)
     if exit_pose.is_empty():return
     var unload:=S.edge(t,89.672,90.044)
     var turn:=S.stride(t,89.898,90.657,.52)

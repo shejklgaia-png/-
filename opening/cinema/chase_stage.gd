@@ -8,7 +8,6 @@ const Beats=preload("res://opening/cinema/story_beats.gd")
 var pile:Node3D
 var cap:Node3D
 var salvage:Array[Node3D]=[]
-var fasteners:Array[Node3D]=[]
 var splinters:Array[Node3D]=[]
 var chip:Node3D
 var light:OmniLight3D
@@ -22,7 +21,6 @@ var collar_at:=Vector3.ZERO
 func mount(a)->void:
     _spent(a)
     _bank(a)
-    _fragments(a)
     _capture(a)
     for j in 27:
         var n:MeshInstance3D=a._box(a.pieces,Vector3.ZERO,Vector3.ONE,[5,4,5,7,4][j%5])
@@ -136,56 +134,6 @@ func bank(a,t:float)->void:
         flake.rotation=Vector3(phi*(1.-q),2.512*q+phi,3.41*q*(1.-q))
         flake.scale=Vector3(.011+.023*absf(cos(phi)),.008+.008*(i%2),.014+.058*absf(sin(phi*3.)))
 
-func _fragments(a)->void:
-    # Two tiny release fans, followed by rib ends and torn seam strips.
-    # All share the old roof materials, not a particle explosion.
-    for i in 31:
-        var group:Node3D=a._node("R313_CanopyChip_%02d"%i,a.canopy)
-        if i%5==0:
-            a._disc_at(group,Vector3.ZERO,Vector3(.063,.022,.063),10)
-            a._disc_at(group,Vector3(.0,.02,.0),Vector3(.024,.053,.024),8)
-        else:
-            var n:float=[.058,.133,.091,.215,.243,.071,.097,.170][i%8]
-            var w:float=[.068,.093,.049,.052,.105,.037,.055][i%7]
-            a._box(group,Vector3.ZERO,Vector3(n,.014,w),[2,1,14,8,2][i%5])
-            if i%3==1:
-                a._box(group,Vector3(n*.08,.012,w*.39),Vector3(.77*n,.022,.51*w),13 if i%2==0 else 2,Vector3(.592,.07,-.046))
-        a._batch_practicals(group)
-        fasteners.append(group)
-
-func _cast_off(a,t:float)->void:
-    var age:=B.roof_age(t)
-    for i in fasteners.size():
-        var frag:=fasteners[i]
-        var side:=1. if i%2==0 else -1.
-        var high:=i>=8
-        var release:float=(.047 if side>0. else .242)+.012*(i%4)+(.109+.012*(i%7) if high else .007)
-        var sec:float=(age-release)/(B.ROOF_FORCE_SPEED*2.3058)
-        frag.visible=sec>=0. and t<54.
-        if not frag.visible:continue
-        var phi:=i*2.39996
-        var y:=3.242-.117*sin(phi) if high else .163+.066*cos(phi)
-        var z:=-9.337-.223*absf(sin(phi)) if high else -10.008
-        var x:float=-.602+side*(1.072+.658*absf(cos(phi))) if high else -.62+side*1.91
-        var vy:=.48+1.021*sin(phi) if high else .61+.982*absf(sin(phi))
-        var fall:=(vy+sqrt(vy*vy+19.6*(y-S.FLOOR-.035)))/9.8
-        var u:=minf(fall,sec)
-        var slide:=clampf(sec-fall,0.,.16)
-        var k:=u+.61*slide*(1.-.5*slide/.16)
-        var px:=x+side*(.466+.515*cos(phi*.35))*k+side*2.782*S.edge(sec,.298,1.25)
-        var pz:=z+(2.341+.841*absf(cos(phi)))*k
-        # The loose washers clear the casing before settling. Their
-        # angle is bounded by the same ground marker as the two slabs.
-        var push:=minf(sec,1.176)
-        var ease:=clampf(sec-1.176,0.,.196)
-        push+=ease*(1.-.5*ease/.196)
-        var clearance:=B.roof_z(release)+4.328+2.3058*push
-        pz=maxf(pz,clearance)
-        var py:=maxf(S.FLOOR+.035,y+vy*u-4.9*u*u)
-        frag.global_position=Vector3(px,py,pz)
-        var spin:=1.-S.edge(sec,fall-.127,fall+.08)
-        frag.rotation=Vector3((phi+u*(5.32+sin(phi*2.)*2.15))*spin,-phi+u*3.27,(.43*phi-u*6.3)*spin)
-
 # Closed R05 joint frames, in the same metric coordinate system as GRAB.
 # Their inverses keep both liners registered on their scoop even during
 # the later swing. Neither carrier, shoulder nor grip surface is scaled.
@@ -283,6 +231,5 @@ func _arcs(a,t:float,d:float)->void:
         if head.y<S.FLOOR:n.hide()
 
 func sample(a,t:float,d:float)->void:
-    _cast_off(a,t)
     _load(a,d)
     _arcs(a,t,d)

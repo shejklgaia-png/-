@@ -150,7 +150,7 @@ func _look(t: float, film: bool) -> void:
     if _drops.visible:
         _paint.set_shader_parameter("weather_time",clock)
         _paint.set_shader_parameter("rain",rain)
-        _paint.set_shader_parameter("yard_roof",1. if film and set_time>=35. and set_time<57.82 else 0.)
+        _paint.set_shader_parameter("yard_roof",1. if film and set_time>=35. and set_time<51.05 else 0.)
         _paint.set_shader_parameter("refuge",1. if roof else 0.)
         if roof:
             var p := _shelter.global_position

@@ -6566,7 +6566,7 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
 func _archive_view_reclaimer() -> Node3D:
     # The shipped film binary; no new import or dependency on the film
     # scene, timeline, tutorial or combat state.
-    const SOURCE := "res://assets/opening/reclaimer_r01.bin"
+    const SOURCE := "res://assets/opening/reclaimer_r02.bin"
     if not FileAccess.file_exists(SOURCE):
         return null
     var doc := GLTFDocument.new()

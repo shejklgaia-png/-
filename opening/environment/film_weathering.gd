@@ -11,18 +11,8 @@ var _wet: float = -1.
 var _light: float = -1.
 
 func setup(art: Node, stage: Node3D) -> void:
-    var roof := art.get("canopy") as Node3D
-    if is_instance_valid(roof):
-        for root: Node3D in roof.get_children():
-            if root.name.begins_with("Roof_"):
-                var roof_index := str(root.name).trim_prefix("Roof_").to_int()
-                # One metre map per original sheet, not one per torn strip.
-                _coat(root, Surface.ROOF, .94, 1.73+1.37*roof_index)
-            elif root.name.begins_with("Stanchion_") or root.name.begins_with("Gusset_"):
-                var leg := str(root.name).split("_")
-                _coat(root, Surface.POST, 1., 6.43+1.33*int(leg[1]))
-            elif root.name.begins_with("Sheared_"):
-                _coat(root, Surface.ROOF, .9, 4.73+.09*str(root.name).trim_prefix("Sheared_").to_int())
+    # The roof brings its own coat; it only follows the rain and the light here.
+    _material_cache[&"shelter"]=art.shelter.paint
     _coat(art.get("refuge") as Node3D, Surface.POD, 1.1, 2.17)
     var stage_props := art.get("pieces") as Node3D
     if is_instance_valid(stage_props):
@@ -30,8 +20,8 @@ func setup(art: Node, stage: Node3D) -> void:
     for prop in ["verge","slate","wreck","shard","scan_bin","roof_seat","roof_left_stock","roof_right_stock"]:
         _coat(art.get(prop) as Node3D, Surface.SCRAP, .89, 2.41+float(posmod(str(prop).hash(),43))*.071)
     _coat_heap(art.get("waste_bank") as Node3D)
-    var yard := stage.get_node_or_null("Extractors")
-    if is_instance_valid(yard):
+    for yard: Node in [stage.get_node_or_null("Extractors"),stage.get_node_or_null("Heaps")]:
+        if not is_instance_valid(yard):continue
         for piece in yard.get_children():
             if not piece is MeshInstance3D or piece.name==&"Apron":continue
             var mat := piece.material_override as ShaderMaterial

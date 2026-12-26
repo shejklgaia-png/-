@@ -23,17 +23,17 @@ static func add_detail(parent:Node3D,name:String,offset:Vector3=Vector3.ZERO)->v
     batch.set_meta("sera_cinema_rigid_id",true)
     parent.add_child(batch)
 static func dress(art,stage:Node3D)->void:
-    var ext:=stage.get_node_or_null("Extractors")
+    var ext:=stage.get_node_or_null("Heaps")
     if ext:
-        for key in ["North","East","South","West","Skyline","ApronEdge","Apron"]:
+        for key in ["North","East","South","West","Skyline","ApronEdge"]:
             var bank:=ext.get_node_or_null(key) as MeshInstance3D
             if not bank:continue
             add_detail(bank,key)
+    # Hatches and gratings let into the slabs belong to the loading yard only.
+    add_detail(stage.get_node_or_null("Extractors"),"Apron")
     for key in {"spindle":"Bench","bent":"Race","roof_left_stock":"Coil","roof_right_stock":"Switchboard","rail":"RescueBeam","refuge":"Pod"}:
         var part:=art.get(key) as Node3D
         if part:add_detail(part,{"spindle":"Bench","bent":"Race","roof_left_stock":"Coil","roof_right_stock":"Switchboard","rail":"RescueBeam","refuge":"Pod"}[key])
     for key in {"FreightDoorSlide":"Shutter","RigidUpright":"Spine","RigidDeck":"Deck"}:
         var pivot:=art.pieces.find_child(key,true,false) as Node3D
         if pivot:add_detail(pivot,{"FreightDoorSlide":"Shutter","RigidUpright":"Spine","RigidDeck":"Deck"}[key])
-    for foot in art.steel_feet:
-        add_detail(foot,"Footplate",Vector3(0.,.146,0.))

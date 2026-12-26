@@ -250,10 +250,25 @@ func _return_film_body() -> void:
     _film_body_state.clear()
 
 
+func _clear_view() -> void:
+    # The orbit reaches out over the scrap at the rim of the field.
+    var yard: Variant = _options.get("stage")
+    if is_instance_valid(yard) and yard.has_method("open_sight"):
+        yard.call("open_sight", camera.global_position, player.global_position + Vector3.UP * 0.75,
+            target.global_position * Vector3(1, 0, 1) + Vector3.UP * 1.9)
+
+
+func _close_view() -> void:
+    var yard: Variant = _options.get("stage")
+    if is_instance_valid(yard) and yard.has_method("close_sight"):
+        yard.call("close_sight")
+
+
 func _restore_presentation() -> void:
     if _presentation_restored:
         return
     _presentation_restored = true
+    _close_view()
     Engine.max_fps = _previous_fps
     if is_instance_valid(_battle_window):
         _battle_window.content_scale_aspect = _previous_aspect
@@ -688,6 +703,7 @@ func cancel_battle() -> void:
         sword_trail.call("stop_swing")
     _hud.hide()
     hide()
+    _close_view()
     encounter.restore()
     _return_film_body()
     if is_instance_valid(_return_camera):
@@ -938,6 +954,7 @@ func _process(delta: float) -> void:
         camera.global_transform = _entry_camera.interpolate_with(camera.global_transform, weight)
         camera.fov = lerpf(_entry_fov, _combat_fov, weight)
         _update_target_marker_projection()
+    _clear_view()
     _present_scrap_guard(delta)
     _present_guidance()
     if _fade < 1.0:

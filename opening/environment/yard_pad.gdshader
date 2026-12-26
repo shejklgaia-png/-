@@ -5,6 +5,9 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_opaque;
 
 // A single L8 mask of the fixed wrecks only. No silhouettes of actors or moving props.
 uniform sampler2D yard_contact : hint_default_white, filter_linear_mipmap, repeat_disable;
+// 1: the turntable and its rails, with the haul road coming in from -Z.
+// 0: the bare slabs among the heaps.
+uniform float loading_yard = 1.;
 uniform float yard_wetness : hint_range(0.,1.) = 0.;
 
 // All pigment in a single opaque layer. No coplanar decals and no screen reads.
@@ -48,7 +51,9 @@ void fragment() {
     float fine = 1.0-smoothstep(.016,.077,pix);
     float dirt = smoothstep(.50,.85,.6*field+.4*sand + .14*fine*(grit-.5));
     // Rail slabs at different lengths, with a few broad repair patches.
-    vec2 slab = (p+vec2(1.8,.32))/vec2(3.65,5.20);
+    // Among the heaps the slabs lie the other way and are smaller.
+    vec2 lay = loading_yard>.5 ? p : p.yx*vec2(1.31,1.19)+vec2(.74,1.93);
+    vec2 slab = (lay+vec2(1.8,.32))/vec2(3.65,5.20);
     slab.y += floor(slab.x)*.34;
     vec2 gap = abs(fract(slab+.50)-.5)*vec2(3.65,5.20);
     float shade = (.5 - hash21(floor(slab)))*.061;
@@ -57,26 +62,26 @@ void fragment() {
     float bevel = max(stroke(gap.x-.049,.014,px.x),stroke(gap.y-.055,.018,px.y));
     base += (bevel*.045-seam*.106) * (1.0-smoothstep(.07,.4,pix));
     float track = abs(p.x)-3.44;
-    float flanges = stroke(abs(track)-.14,.055,px.x);
-    base = mix(base,vec3(.235,.244,.248),stroke(track,.115,px.x)*.87);
+    float flanges = loading_yard*stroke(abs(track)-.14,.055,px.x);
+    base = mix(base,vec3(.235,.244,.248),loading_yard*stroke(track,.115,px.x)*.87);
     base = mix(base,vec3(.476,.461,.429),flanges);
     float radial = length(p);
     float rail = radial-11.50;
-    float wheel = stroke(rail,.17,pix);
-    float edge = stroke(abs(rail)-.124,.021,pix);
+    float wheel = loading_yard*stroke(rail,.17,pix);
+    float edge = loading_yard*stroke(abs(rail)-.124,.021,pix);
     base = mix(base,vec3(.268,.254,.241),wheel*.80);
     base += edge*.092;
     float remnants = smoothstep(.23,.49,field*.5+sand*.5);
     float check = abs(fract((p.y+3.07)/9.7)-.5);
     float rail_limit = smoothstep(.06,.11,check);
-    float paint = stroke(rail+.30,.066,pix) + rail_limit*stroke(abs(p.x)-3.93,.044,px.x);
+    float paint = loading_yard*(stroke(rail+.30,.066,pix) + rail_limit*stroke(abs(p.x)-3.93,.044,px.x));
     base = mix(base, vec3(.73,.55,.34), min(1.0,paint)*remnants*.7);
     // Interrupted tie strips and pockets cut into the rail bed. Coverage
     // fades in the distance rather than aliasing into parallel black lines.
     float lock = abs(abs(p.x)-3.44);
     float slot = abs(fract((p.y+1.7)*.64)-.50)/.64;
-    float steel = stroke(lock,.315,px.x)*stroke(slot,.089,px.y);
-    float recesses = stroke(lock-.23,.05,px.x)*stroke(slot,.048,px.y);
+    float steel = loading_yard*stroke(lock,.315,px.x)*stroke(slot,.089,px.y);
+    float recesses = loading_yard*stroke(lock-.23,.05,px.x)*stroke(slot,.048,px.y);
     float visible = 1.-smoothstep(.05,.16,pix);
     base *= 1.-visible*(.11*steel+.27*recesses);
     base = mix(base, vec3(.51,.445,.376)*(.85+.35*field),dirt*.70);
@@ -101,18 +106,31 @@ void fragment() {
     // constant-width painted track parallel to the safety marking.
     float bank = dust(p*vec2(3.11,1.26)+vec2(1.37,2.72));
     float pocket = dust(p*vec2(.81,.96)+vec2(3.84,7.61));
-    float curb = stroke(abs(track)-mix(.20,.38,bank),mix(.032,.174,pocket),px.x);
+    float curb = loading_yard*stroke(abs(track)-mix(.20,.38,bank),mix(.032,.174,pocket),px.x);
     float irregular = smoothstep(.23,.79,.54*bank+.46*pocket);
     float fall = smoothstep(.26,.64,.49*sand+.31*field+.20*irregular);
     float soak = clamp(.49*curb*irregular*fall+.20*seam*fall+.76*(1.-contact)*dirt,0.,.55);
     base = mix(base,vec3(.296,.232,.177)*(.85+.24*field),soak);
     // Multiple passes from tracks are along their path, not uniform grit.
-    float scrape = stroke(abs(track)-.33,.019+field*.014,px.x)*visible;
+    float scrape = loading_yard*stroke(abs(track)-.33,.019+field*.014,px.x)*visible;
     float broken_streak = smoothstep(.59,.83,dust(p*vec2(8.5,.72)));
     base += vec3(.080,.068,.055)*scrape*broken_streak;
+    // The way the reclaimer comes in: two beds pressed by its treads, the
+    // print of the shoes in them, mud between. It thins out on the slabs.
+    float road = loading_yard*smoothstep(5.,13.,-p.y+3.*(sand-.5));
+    float wander = .16*(dust(vec2(p.y*.19,7.3))-.5);
+    float bed = abs(abs(p.x+wander)-2.33);
+    float rut = 1.-smoothstep(.44,.62+pix,bed+.16*(sand-.5));
+    float lip = stroke(bed-.68,.07,pix)*(1.-rut);
+    float shoe = stroke((fract(p.y*2.62)-.5)/2.62,.062,px.y)*(1.-smoothstep(.10,.34,pix));
+    float shoulder = 1.-smoothstep(4.6,6.6,abs(p.x)+1.2*(field-.5));
+    base = mix(base,vec3(.262,.226,.194)*(.82+.36*sand),road*shoulder*(.34+.30*field));
+    base = mix(base,vec3(.170,.150,.136)*(.80+.34*grit*fine+.25*field),road*rut*.80);
+    base *= 1.-.30*road*rut*shoe;
+    base += vec3(.070,.060,.050)*road*lip;
     // Uneven wet steel. Reuse the existing fields; preserve seams and
     // boundary paint. No second pass, reflection buffer or texture fetch.
-    float pool = smoothstep(.45,.72,.48*field+.38*sand + .20*soak + .21*(1.-contact));
+    float pool = smoothstep(.45,.72,.48*field+.38*sand + .20*soak + .21*(1.-contact) + .20*road*rut);
     float water = yard_wetness*(.25+.75*pool);
     float grazing = clamp(1.-dot(VIEW,NORMAL),0.,1.);
     base *= mix(vec3(1.),vec3(.52,.64,.75),water);

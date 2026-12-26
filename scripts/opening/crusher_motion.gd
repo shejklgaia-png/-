@@ -20,6 +20,9 @@ var _distance := INF
 var _turn_travel:=0.0
 var _ready := false
 var _crane := false
+# R02 pads share one unrotated mesh; R01 pads carried their rest angle in
+# the vertices. The marker node tells the two exports apart.
+var _plain_pads := false
 const RollingBatches = preload("res://scripts/opening/rolling_batches.gd")
 var _rolling: RefCounted
 
@@ -48,6 +51,7 @@ func bind(actor: Node3D) -> bool:
             if pad == null:
                 return false
             _pads.append(pad)
+    _plain_pads = _nodes.has("ShoeFrames")
     _crane = _nodes.has("CraneBoom")
     if _crane:
         for key in CRANE_NODES:
@@ -102,7 +106,7 @@ func _set_travel(m: float, differential:float=0.) -> void:
         for i in SHOE_COUNT:
             var d:=LENGTH*i/SHOE_COUNT
             var at:=_on_loop(d-track)
-            _pads[side*SHOE_COUNT+i].transform=Transform3D(Basis(Vector3.RIGHT,at.z-_on_loop(d).z),Vector3(0.,at.y,-at.x))
+            _pads[side*SHOE_COUNT+i].transform=Transform3D(Basis(Vector3.RIGHT,at.z-(0. if _plain_pads else _on_loop(d).z)),Vector3(0.,at.y,-at.x))
         var angle:=fposmod(-track/RADIUS,TAU)
         var prefix:="DriveL" if side==0 else "DriveR"
         for n in 2:(_nodes[prefix+str(n)] as Node3D).rotation.x=angle

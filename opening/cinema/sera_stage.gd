@@ -88,16 +88,63 @@ static func boot(rows:Array,s:float)->Transform3D:
     ankle.origin.y+=at.y
     return ankle
 
+## How far the lowest corner of a part is under the ground.
+static func _sunk(cast,part:String)->float:
+    var known:Dictionary=cast.get_meta(&"stage_corners",{})
+    if not known.has(part):
+        known[part]=_corners(cast.rig.find_child(part,true,false) as Node3D)
+        cast.set_meta(&"stage_corners",known)
+    var node:=known[part][0] as Node3D
+    var place:=node.global_transform
+    var low:=INF
+    for p:Vector3 in known[part][1]:low=minf(low,(place*p).y)
+    return S.FLOOR-low
+
+## The corners that can ever be the lowest one, in the part's own frame.
+static func _corners(node:Node3D)->Array:
+    var all:=PackedVector3Array()
+    for mesh:MeshInstance3D in node.find_children("D02_legs__*","MeshInstance3D",true,false):    # what she wears
+        var at:=node.global_transform.affine_inverse()*mesh.global_transform
+        if mesh.mesh:all.append_array(at*mesh.mesh.get_faces())
+    var kept:={}
+    for i in 240:
+        var y:=1.-(i+.5)/120.
+        var way:=Vector3(sqrt(1.-y*y)*cos(i*2.399963),y,sqrt(1.-y*y)*sin(i*2.399963))
+        var far:=Vector3.ZERO
+        var most:=-INF
+        for p in all:
+            if p.dot(way)>most:
+                most=p.dot(way)
+                far=p
+        kept[far]=true
+    return [node,PackedVector3Array(kept.keys())]
+
 ## set_down: "L" or "R", the boot of the leg she kneels on. It stands behind her
 ## on its toe edge, past any pitch a step has, and nothing here corrects it.
-static func legs(cast,left:Transform3D,right:Transform3D,set_down:="")->void:
+static func _stand(cast,left:Transform3D,right:Transform3D,set_down:="")->void:
     var pelvis:=bone(cast,&"Waist").global_basis.orthonormalized()
     for chain:Array in cast.rig.get("_leg_hinge_constraints"):
         if bool(chain[6]):continue
         var side:="R" if (chain[5] as Node3D).name==&"Foot_R" else "L"
         var goal:=right if side=="R" else left
         if side==set_down:Run.fit(cast,chain,goal,true)
-        else:Run.fit(cast,chain,_room(goal,Transform3D(pelvis,(chain[0] as Node3D).global_position)))
+        else:
+            goal=_room(goal,Transform3D(pelvis,(chain[0] as Node3D).global_position))
+            Run.fit(cast,chain,goal)
+            # The rounded nose of the boot reaches lower than its toe edge.
+            var under:=_sunk(cast,"Foot_"+side)-.005
+            if under>0.:Run.fit(cast,chain,Transform3D(goal.basis,goal.origin+Vector3.UP*under))
+
+## The same, and a knee that is set down lies on the ground, not in it: the
+## pelvis comes up by what the kneecap would sink.
+static func legs(cast,left:Transform3D,right:Transform3D,set_down:="")->void:
+    _stand(cast,left,right,set_down)
+    if set_down.is_empty():return
+    for i in 2:
+        var under:=_sunk(cast,"SPLIT_D02_Knee_"+set_down)-.002
+        if under<=0.:return
+        bone(cast,&"Waist").global_position.y+=under
+        _stand(cast,left,right,set_down)
 
 const THIGH:=.24624
 const SHIN:=.56922

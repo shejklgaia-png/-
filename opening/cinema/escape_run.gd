@@ -12,6 +12,7 @@ const TURNED:=112.62         # first left boot down out of the turn
 const SILL:=121.765          # right boot that carries the dive
 const DIVE_CUT:=62.202       # display time of 09C
 const PRESS_SPEED:=2.31      # the collector keeps the pace it had in 07C
+const PRESS_CUT:=58.8358032786885   # 08D
 
 static var _tracks:={}
 
@@ -66,7 +67,7 @@ static func pose(cast,d:float)->void:
 
 ## Ground the collector gains on them while they run side by side.
 static func press(d:float)->float:
-    if d<=Beats.PAIR_FROM or d>=Beats.PAIR_TO:return 0.
+    if d<=Beats.PAIR_FROM or d>=PRESS_CUT:return 0.
     return PRESS_SPEED*(Beats.performance_time(d)-Beats.performance_time(Beats.PAIR_FROM))
 
 ## [display time, right boot, first run]. Every sole that takes her weight.

@@ -27,6 +27,20 @@ static func _variant(source: Shader) -> Shader:
         return vec4(base, 1.0);
     }
     """ + grain)
+    # One even sprinkle of equal spots reads as polka dots on a six metre hull.
+    # Gather the same wear into patches, with most of a plate left clean, and
+    # let the size of each fleck vary. This only ever removes from the bound above.
+    local = local.replace("float rough = 1.0;", """float rough = 1.0;
+    vec2 cell = floor(uv / 91.0 + 0.35 * vec2(sera_wear_hash(vec3(floor(uv.yx / 39.0), seed + 23.0))));
+    float ground = smoothstep(0.52, 0.93, sera_wear_hash(vec3(cell, seed + 17.0)));
+    float share = 0.10 + 1.05 * ground;
+    float swell = mix(0.72, 1.75, sera_wear_hash(vec3(block, seed + 31.0)));""")
+    local = local.replace("step(1.0 - (0.045+0.065*edge_bias) * severity, patch)",
+        "step(1.0 - min(1.0, share + 0.45*edge_bias) * (0.045+0.065*edge_bias) * severity, patch)")
+    local = local.replace("step(1.0 - age*(0.055+0.035*edge_bias+0.025*lower), patch)",
+        "step(1.0 - min(1.0, share + 0.30*edge_bias) * age*(0.055+0.035*edge_bias+0.025*lower), patch)")
+    local = local.replace("float dist = length((f - center) * vec2(1.0, 1.28));",
+        "float dist = length((f - center) * vec2(1.0, 1.28)) * swell;")
     shader.code = source.code.replace(TOKEN, local)
     _variants[source] = shader
     return shader
@@ -94,7 +108,9 @@ static func set_mesh(mesh: MeshInstance3D, damage_stage: int, age_stage: int = -
     var identity := str(mesh.get_meta("sera_wear_id"))
     var seed := float(posmod(identity.hash(), 997)) * 0.137
     var bounds := mesh.mesh.get_aabb()
-    var pixel := clampf(bounds.size.length() / 160.0, 0.0022, 0.025)
+    # A joined hull is six metres long. Cap the grain so that rust stays a
+    # hand-sized fleck in the low film angles instead of a plate-sized blot.
+    var pixel := clampf(bounds.size.length() / 160.0, 0.0022, 0.0115)
     mat.set_shader_parameter("sera_wear_state", Vector4(float(tier), float(age), seed, pixel))
     mat.set_shader_parameter("sera_wear_material", profile)
     mat.set_shader_parameter("sera_wear_min", bounds.position)

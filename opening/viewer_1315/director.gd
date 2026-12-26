@@ -501,6 +501,11 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     var performance:=Journey.actor_time(seconds) if after else seconds
     var state:RefCounted=_reunion if _actual_outro and after and seconds>Journey.GUARD_TRANSFER and seconds<Journey.RUN_CUT else null
     cast.sample(performance,after,_actual_outro,state,seconds)
+    # 07C: they have run out past the lens. It stays on the roof going into the
+    # rolls; the next shot has them where the road has taken them meanwhile.
+    var past:=cut=="07C" and seconds>=B.ROOF_CUT
+    if not after:cast.player.visible=not past
+    if past:cast.partner.visible=false
     camera.global_transform=shot.transform
     camera.fov=shot.fov
     if state==null and not after:
@@ -617,7 +622,7 @@ func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     _reunion.configure()
     # The cut introduces both film marks together. The stopped machine's
     # existing defeated parts/pose still own the departure.
-    cast.prime_departure(_reunion.machine,_reunion.actor.origin)
+    cast.prime_departure(_reunion.machine,Takes.Down.MARK)
     _actual_outro = true
     editing = false
     field_active = false

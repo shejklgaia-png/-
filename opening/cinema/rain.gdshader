@@ -53,7 +53,7 @@ void vertex(){
     float fade = 1.-smoothstep(period*.375,period*.499,d);
     fade *= smoothstep(.66,1.7,-view.z);
     fade *= 1.-refuge*covered(centre,dry_box,roof_y);
-    fade *= 1.-yard_roof*covered(centre, vec4(-3.,-11.92,1.71,-9.37),2.74);
+    fade *= 1.-yard_roof*covered(centre, vec4(-3.95,-13.4,1.8,-9.),3.05);
     // Fade individual drops as the cloud thins, not an all-at-once switch.
     fade *= smoothstep(0.,.17,1.16*rain-r.z);
     float opacity;

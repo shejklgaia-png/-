@@ -567,7 +567,7 @@ func _run_take(t:float,a)->void:
 
 func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
     var sec:=Beats.pace_time(t)-Beats.pace_time(89.)
-    var home:Vector3=a.player.global_position
+    var home:Vector3=Takes.Down.MARK if t<RUN_CUT else a.player.global_position
     # Out of sight first, then out of hearing. The opposite angle at the
     # reunion must not suddenly put the distant machine back in frame.
     a.salvage.visible=t<90.667
@@ -584,10 +584,11 @@ func pose(t:float,a,c:Camera3D,cut:String,victory:RefCounted=null)->void:
         along.y=0.
         if along.length()<.05:along=Vector3.FORWARD
         var side:Vector3=along.cross(Vector3.UP).normalized()
-        # Set the raised blade beside, not across, the visor. Leave room
-        # below it for the release while keeping the same fixed wait mark.
-        var eye:Vector3=home+along.normalized()*4.47+side*2.00+Vector3.UP*1.03
-        frame(c,eye,home+side*.260-along.normalized()*.015+Vector3.UP*1.03,52.)
+        # From in front of her on her left: he lies small and dark behind
+        # her on the other side of the picture, with the whole way between
+        # them in it. She goes off to the left, and comes in from the right.
+        var eye:Vector3=home+along*2.6-side*2.9+Vector3.UP*1.03
+        frame(c,eye,eye+side*.829-along*.559,52.)
     if cut=="13Off" and t<92.17:
         # The shot change is quiet. The first step is OFF camera. Quieter
         # five diminishing rolls stop before the hand lowers.

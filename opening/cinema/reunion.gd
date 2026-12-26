@@ -3,13 +3,14 @@
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const B=preload("res://opening/cinema/blocking.gd")
+const Down=preload("res://opening/cinema/stands_down.gd")
 var actor:=Transform3D.IDENTITY
 var machine:=Transform3D.IDENTITY
 var turn:=0.
 var dropped:=Vector3.ZERO
 func configure()->void:
     actor=Transform3D(Basis(Vector3.UP,B.heading(S.END)),B.player(S.END))
-    machine=Transform3D(Basis(Vector3.UP,PI),B.salvage(S.END))
+    machine=Transform3D(Basis(Vector3.UP,PI),B.salvage(S.END)+Down.MARK)
     var toward:=S.HOME-actor.origin
     toward.y=0.
     if toward.length_squared()>.07:

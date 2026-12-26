@@ -798,23 +798,12 @@ const BUCKLE:Animation=preload("res://opening/cinema/clips/D02_Buckle.tres")
 static func buckle(t:float,id:String="Load")->Vector3:
     return BUCKLE.position_track_interpolate(BUCKLE.find_track(NodePath(id),Animation.TYPE_POSITION_3D),clampf(t-57.2,0.,2.2))
 
-const COLLAPSE:=52.693
-const FOLD:=4.244
-static func buckle_time(t:float)->float:
-    return 57.2+(t-COLLAPSE)*FOLD
 const ROOF_RUN_IN:=50.63
 const ROOF_CUT:=Beats.PAIR_FROM
 const ROOF_RUN_FAR:=-19.
 const ROOF_RUN_NEAR:=-10.1802
-const ROOF_FORCE_Z:=-14.48
-const ROOF_FORCE_SPEED:=1.08
-
-static func roof_age(t:float)->float:
-    if t<52.45:return -7.
-    return (salvage(t).z-ROOF_FORCE_Z)*ROOF_FORCE_SPEED+.055
-
-static func roof_z(age:float)->float:
-    return ROOF_FORCE_Z+(age-.055)/ROOF_FORCE_SPEED
+const PRESS_CUT:=EscapeRun.PRESS_CUT
+const RUN_CUT:=52.6603191948638     # 07D
 
 static func salvage(t: float) -> Vector3:
     if t < 16.5: return Vector3(9.-37.8*S.stride(t,8.12,16.5,.36),0.,-7.)
@@ -826,9 +815,13 @@ static func salvage(t: float) -> Vector3:
         # Measured in projected seconds, not in the compressed key clock.
         # No ease, stop, camera zoom or artificial last-frame lunge.
         return Vector3(0.,0.,lerpf(ROOF_RUN_FAR,ROOF_RUN_NEAR,clampf(inverse_lerp(start,cut,projected),0.,1.)))
-    var front_room:float=S.MACHINE.z-ROOF_RUN_NEAR
-    var reach:float=(ROOF_RUN_NEAR-ROOF_RUN_FAR)/(cut-start)
-    return Vector3(0.,0.,ROOF_RUN_NEAR+front_room*(1.-exp(-(projected-cut)*reach/front_room)))
+    # On at the same pace behind the two (EscapeRun.press adds the road), as
+    # long as the lens is on it. Later shots find it standing on its mark.
+    # On the cut to the run it stands a little back, clear of his treads with
+    # the beam it is pushing.
+    var d:=S.remap(t,true)
+    if d>=PRESS_CUT:return S.MACHINE
+    return Vector3(0.,0.,ROOF_RUN_NEAR-(.45 if d>=RUN_CUT else 0.))
 
 static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Dictionary) -> Dictionary:
     var i := S.shot_index(t,after)
@@ -991,13 +984,13 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
         aim=beside.aim
         fov=beside.fov
     if key[2] == "07C":
-        # Actual frontal camera, fixed until the machine fills the frame.
-        # Both escape lanes pass either side of the optical centre.
-        # Keep the last filling frame on the apron exterior, not through the
-        # near plane into the body. The camera stays fixed; travel is unchanged.
-        eye=Vector3(-.535,.128,-5.83)
-        aim=Vector3(-.275,2.10,-16.83)
-        fov=74.6
+        # Bolted down in the road, far enough out that the whole roof comes
+        # down inside the picture and the front beam lands short of the lens.
+        # She passes on the left of it, he on the right; then only the machine
+        # and the wreck it is swallowing are left.
+        eye=Vector3(-.30,.17,-3.30)
+        aim=Vector3(-.21,2.95,-14.4)
+        fov=67.
     if key[2] in ["07D","08C"]:
         # One dolly from the shielded apron to the first track insert.
         # Both actors retain their full silhouette in portrait; 08C

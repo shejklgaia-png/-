@@ -21,8 +21,7 @@ const CUES := [
     [30.10,"arc",1.01,-16.],
     [42.05,"thud",.59,-5.],
     [43.21,"roll",.64,-6.], [45.22,"roll",.75,-8.],
-    [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [57.492,"roll",.693,-10.], [57.624,"thud",.68,-5.],
-    [57.83,"thud",.906,-8.], [89.907,"roll",.616,-16.],
+    [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [89.907,"roll",.616,-16.],
     [90.30,"roll",.745,-15.], [90.721,"thud",.64,-12.], [90.781,"roll",.79,-12.],
     [91.046,"roll",.8,-15.5], [91.324,"roll",.78,-20.], [91.633,"roll",.76,-26.],
     [91.982,"roll",.711,-32.], ]
@@ -42,8 +41,13 @@ const RESCUE_SCREEN_CUES := [
 # Authored media seconds, not projected playback seconds. No effect is
 # inferred from a cut, and none is added to the held airborne pose.
 const R01_CONTACTS := [
-    [50.933232,"crush",1.,-17.,1], # 07C: contact points measured on the roof rig
-    [51.014311,"plate",1.03,-21.,2], [51.038185,"plate",.97,-23.,3],
+    # 07C: frames of the solved crash (30 a second) put on this clock. Rear post,
+    # sheets, rear beam down, front post, iron in the rolls, front beam on the lens.
+    [50.7455,"stress",1.06,-20.0,1], [50.773,"crush",1.0,-15.0,1], [50.8445,"crush",1.06,-19.0,2],
+    [50.8994,"scatter",0.92,-18.0,1], [50.9159,"thud",0.72,-9.0], [50.9192,"fall",1.0,-14.0,1],
+    [50.9819,"crush",0.84,-18.0,1], [51.0368,"plate",0.97,-21.0,3], [51.0863,"stress",0.9,-17.0,1],
+    [51.1192,"crush",0.78,-14.0,2], [51.1632,"scatter",1.02,-21.0,2], [51.2127,"crush",0.7,-15.0,1],
+    [51.2621,"fall",0.86,-13.0,2],
     [59.90,"snap",1.,-15.,1], # 09A: S.remap(62.56,true), lip catches the right tread
     [71.265,"skid",.92,-19.,2], # 10CG: palm moves the door on its rail, no latch click
     [72.313,"cough",1.,-18.,1], [72.401,"cough",1.,-18.,2],
@@ -208,7 +212,6 @@ func setup(silent: bool=false,side_view:=false) -> void:
     screen_cues.clear()
     for cue in CUES:
         var anchor:float=cue[0]
-        if anchor>=57.20 and anchor<=59.4:anchor=B.COLLAPSE+(anchor-57.2)/B.FOLD
         var screen_time:=S.remap(anchor,true)
         if screen_time < RESCUE_FROM or screen_time >= RESCUE_TO:
             screen_cues.append([screen_time,cue[1],cue[2],cue[3]])

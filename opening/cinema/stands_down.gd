@@ -2,7 +2,9 @@
 ## machine turns away; she comes up out of the crouch and lets the point of the
 ## girder down on the slabs. When the yard is quiet she looks round to the one
 ## behind her, lets go of the iron and is on her way to him. Times are seconds of the film. World coordinates, metres:
-## she stands on the mark, he lies dark behind her on her right.
+## she stands on the mark and he lies dark where he fell, seven metres off behind
+## her right shoulder: the fight has carried her that far down the yard. Her own
+## tables count from the mark; MARK is where it is.
 extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
@@ -14,6 +16,7 @@ const CUT:=S.END              # 13A
 const LAST:=92.55             # 13R: haul_run.gd has her from here
 const LETS_GO:=166.04
 const FALL:=.29              # until the heavy end is on the slabs
+const MARK:=Vector3(-4.9,0.,-.55)
 
 static func owns(t:float)->bool:
     return t>=CUT and t<LAST
@@ -24,8 +27,8 @@ static func clock(t:float)->float:
 # --- where she stands --------------------------------------------------------------
 const HIPS:=[[159.06,Vector3(0.,.730,0.)],[161.70,Vector3(0.,.730,0.)],[162.90,Vector3(.004,.785,.016)],
     [163.35,Vector3(.008,.800,.026)],[164.60,Vector3(.012,.818,.036)],[165.76,Vector3(.012,.816,.036)],[166.10,Vector3(-.006,.814,.050)],[166.42,Vector3(-.006,.820,.115)],
-    [166.72,Vector3(.028,.842,.270)],[167.06,Vector3(.098,.852,.550)],[167.35,Vector3(.270,.850,.815)],[167.60,Vector3(.460,.850,1.060)]]
-const TURN:=[[166.08,0.],[166.36,-32.],[166.69,-90.],[167.04,-132.],[167.30,-139.]]
+    [166.72,Vector3(.030,.842,.290)],[167.06,Vector3(.160,.852,.550)],[167.35,Vector3(.420,.850,.740)],[167.60,Vector3(.700,.850,.870)]]
+const TURN:=[[166.08,0.],[166.36,-28.],[166.69,-80.],[167.04,-112.],[167.30,-116.]]
 const GAIT:=[[166.74,0.],[167.10,.5],[167.40,1.]]
 
 static var _steps:Footwork
@@ -33,9 +36,9 @@ static func steps()->Footwork:
     if _steps==null:
         _steps=Footwork.new(HIPS,TURN,GAIT,[
             ["R",-9.,166.11,{"at":Beside.REAR,"yaw":-23.8,"peel":16.}],["R",166.34,166.72,{"at":Vector3(.170,0.,.460),"yaw":-58.,"strike":0.,"peel":13.,"pivot":-10.,"roll":.20}],
-            ["R",167.04,167.44,{"at":Vector3(.024,0.,.782),"yaw":-130.,"strike":2.}],["R",167.80,199.,{"at":Vector3(1.05,0.,1.62),"yaw":-138.}],
-            ["L",-9.,166.32,{"at":Beside.FRONT,"yaw":-11.2,"peel":26.,"pivot":-14.,"roll":.17}],["L",166.68,167.05,{"at":Vector3(.050,0.,-.060),"yaw":-110.,"strike":2.,"peel":44.,"pivot":-22.,"roll":.26}],
-            ["L",167.42,199.,{"at":Vector3(.642,0.,.992),"yaw":-134.,"strike":8.,"arc":-.05}]],.150)
+            ["R",167.04,167.44,{"at":Vector3(.230,0.,.800),"yaw":-110.,"strike":2.}],["R",167.80,199.,{"at":Vector3(1.450,0.,1.350),"yaw":-115.}],
+            ["L",-9.,166.32,{"at":Beside.FRONT,"yaw":-11.2,"peel":26.,"pivot":-14.,"roll":.17}],["L",166.68,167.05,{"at":Vector3(.130,0.,.030),"yaw":-98.,"strike":2.,"peel":44.,"pivot":-22.,"roll":.26}],
+            ["L",167.42,199.,{"at":Vector3(.835,0.,.766),"yaw":-113.,"strike":8.,"arc":-.05}]],.150)
         _steps.apart=.36
         _steps.bob=.6
         _steps.sway=.6
@@ -46,7 +49,7 @@ const SEAT:=[[159.06,Vector3(2.,-20.,0.)],[161.70,Vector3(2.,-20.,0.)],[163.20,V
 const CHEST:=[[159.06,Vector3(17.,-29.,-3.)],[161.70,Vector3(17.,-29.,-3.)],[162.60,Vector3(11.,-24.,-2.)],[163.30,Vector3(8.,-19.,-1.)],[164.60,Vector3(8.,-13.,1.)],[165.78,Vector3(8.,-13.,1.)],
     [LETS_GO,Vector3(10.,-19.,1.)],[166.24,Vector3(14.,-36.,3.)],[166.45,Vector3(17.,-32.,3.)],[166.70,Vector3(21.,-20.,2.)],[166.95,Vector3(23.,-8.,0.)],[167.20,Vector3(21.,-2.,0.)]]
 const HEAD:=[[159.06,Vector3(-2.,1.,0.)],[161.70,Vector3(-2.,1.,0.)],[163.35,Vector3(-1.,-3.,0.)],[165.76,Vector3(-1.,-4.,0.)]]
-const HIM:=Vector3(1.53,.70,2.02)
+const HIM:=Vector3(6.43,.70,2.57)
 
 static func pose(cast,t:float)->void:
     var s:=clock(t)
@@ -64,7 +67,11 @@ static func pose(cast,t:float)->void:
     if s>=LETS_GO:fist=_falls(s)
     elif s>STANDS-.5:fist=fist.interpolate_with(_held(s),smoothstep(STANDS-.5,STANDS-.05,s))
     cast.tool.global_transform=fist*Transform3D(Basis.IDENTITY,Beside.SEATED)
-    cast.tracked_grip=cast.tool.global_transform*cast.BLADE_GRIP
+    # The whole of it stands on the mark.
+    var iron:Transform3D=cast.tool.global_transform.translated(MARK)
+    cast.player.global_position+=MARK
+    cast.tool.global_transform=iron
+    cast.tracked_grip=iron*cast.BLADE_GRIP
     cast.grip_world=Stage.bone(cast,&"Hand_R").to_global(cast.GRIP)
 
 # --- the girder ---------------------------------------------------------------------

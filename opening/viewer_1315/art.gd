@@ -35,14 +35,8 @@ var mats := []
 var pieces: Node3D
 var slate: Node3D
 var shack: Node3D
+var shelter:=preload("res://opening/cinema/shelter_fall.gd").new()
 var refuge: Node3D
-var posts:Array[Node3D]=[]
-var steel_feet:Array[Node3D]=[]
-var ribs:Array[Node3D]=[]
-var tin:Array[Node3D]=[]
-var adjacent_tin:Array[Node3D]=[]
-var shards:Array[Node3D]=[]
-var canopy: Node3D
 var wreck: Node3D
 var rail: Node3D
 var spool: Node3D
@@ -255,7 +249,6 @@ func _station() -> void:
     # One and the same standing set, including its deformed end pose.
     shack=_node("Shelter")
     shack.position=Vector3(-.62,0,-10.92)
-    _roof()
     # A torn steel cover on three dead drums: a seat her legs can get up from.
     roof_seat=_node("ScrapSeat",shack)
     roof_seat.position=Vector3(-.82,0.,-.077)
@@ -297,6 +290,7 @@ func _station() -> void:
         var bin_ring:=_disc_at(roof_right_stock,Vector3(.30,.23+.16*i,.55),Vector3(.57,.157,.58),i+1)
         bin_ring.rotation.z=.07*i
     for moving in [roof_seat,scan_bin,roof_left_stock,roof_right_stock]:_batch_practicals(moving)
+    shelter.mount(self)
     _salvage_bin()
 
 func _pipe(root:Node3D,p:Vector3,q:Vector3,width:float,tone:int)->void:
@@ -491,12 +485,12 @@ func _setpieces() -> void:
         _box(cluster,Vector3(-.55*side,.23,-.37),Vector3(1.25,.35,1.72),0,Vector3(-.17,.26,.22))
         for i in 5:
             _box(cluster,Vector3(-.76*side,.13+.092*i,.73-i*.44),Vector3(.72,.12,.29),2 if i%2 else 3,Vector3(-.2,.16*i,.26))
-    # One broken line of compressors leads the eye toward the wheel rather
-    # than an empty painted square. Keep the central crossing free of props.
+    # A row of dead compressors either side, short of the strip the reclaimer
+    # crosses on: z -11.7 to -2.3 with its arms out. Nothing stands on that.
     foreground=_node("SalvageBanks",verge)
     for j in 7:
         var side:float=-1. if j%2 else 1.
-        var pos:=Vector3(side*(4.95+.91*sin(j*1.73)),.1,-.92-j*.86)
+        var pos:=Vector3(side*((5.25 if side<0. else 6.95)+1.35*(j/2)),.1,1.32-.34*(j/2)-(.3 if side<0. else 0.))
         var angle:=Vector3(.07*j,.09*j*side,.13*side)
         _box(foreground,pos+Vector3(.25*side,.12,0),Vector3(2.25,.53,2.91),0,angle)
         _box(foreground,pos+Vector3(.19*side,.63,0),Vector3(1.87,.8+.05*j,1.37),1,angle)
@@ -527,20 +521,12 @@ func _setpieces() -> void:
         for i in 4: _box(slate,Vector3(s*1.06,.18+i*.38,.36),Vector3(.14,.14,.04),0)
     for i in 4: _box(slate,Vector3(-.62+i*.4,.75,.26),Vector3(.21,1.34,.18),0)
     _box(slate,Vector3(0,1.55,0),Vector3(2.55,.22,.58),3)
+    # The lane of loose blocks the chase used to run down is gone: the yard has
+    # its own verges, and the collector now comes through here at a run.
     wreck=_node("RescueLane")
     wreck.position=Vector3(0,0,-7.3)
-    for s in [-1.,1.]:
-        for i in 4:
-            var x:float=s*(2.75+i*.31)
-            _box(wreck,Vector3(x,.78+.19*i,i*1.6),Vector3(.47,1.75+.42*i,1.42),1 if i%2==0 else 0,Vector3(.1*i,.28*s,.13*s))
-            _box(wreck,Vector3(x,1.58+.38*i,i*1.61),Vector3(.65,.29,1.42),3,Vector3(.1*i,.28*s,.13*s))
     rail=_node("Breakaway",wreck)
     rail.position=Vector3(-2.6,0,-3.55)
-    _box(rail,Vector3(0,2.59,0),Vector3(.26,5.4,.46),1)
-    for s in [-1.,1.]: _box(rail,Vector3(s*.21,2.59,0),Vector3(.17,5.43,.62),3)
-    _box(rail,Vector3(-.06,3.41,-1.14),Vector3(.44,.38,2.9),2)
-    _box(rail,Vector3(-.06,2.82,-1.13),Vector3(.29,.17,2.91),3,Vector3(.36,0.,.0))
-    for i in 6: _box(rail,Vector3(0,.26+i*.84,.259),Vector3(.42,.095,.09),2)
     # A visibly laminated discarded panel, not either repair plate.
     offcut=_node("Notched_Laminate",bent)
     for ply in 4:
@@ -661,7 +647,6 @@ func _batch_practicals(pivot: Node3D) -> void:
     for piece:MeshInstance3D in source:
         if piece.mesh!=_stamped and piece.mesh!=_rail_stock and piece.mesh!=_sleeve:continue
         if pivot==wreck and rail.is_ancestor_of(piece):continue
-        if pivot==shack and canopy.is_ancestor_of(piece):continue
         var id:=mats.find(piece.material_override)
         if id<0:continue
         var group:=Vector2i(id,0)
@@ -698,7 +683,7 @@ func _fx() -> void:
     tip_contact.visible=false
     for i in MARK_IN.size():
         shadows.append(_mesh(pieces,_disc,Vector3.ZERO,MARK_IN[i],partner_shade if i==1 else contact_shade))
-    work_shade=_mesh(shack,_unit,Vector3(0,S.FLOOR+.009,.31),Vector3(4.67,.008,3.37),dark)
+    work_shade=_mesh(shack,_unit,Vector3(-.46,S.FLOOR+.009,-.28),Vector3(5.7,.008,4.2),dark)
     rig_shade=_mesh(pieces,_unit,Vector3.ZERO,Vector3(6.,.006,6.),dark)
     scanning=_node("Scan")
     var raymat:=_surface(Color(1.,.47,.15,.52),true,true)
@@ -714,13 +699,19 @@ func _fx() -> void:
     # ceramic sleeve and one long contrasting a ceramic nozzle fixed to the same rigid body.
     welder=_node("SalvagedWelder")
     _toolset(welder,5)
-    var whiff:=SphereMesh.new()
-    whiff.radius=.5
-    whiff.height=1.
-    whiff.radial_segments=6
-    whiff.rings=3
-    for j in 8:
-        var puff:=_mesh(pieces,whiff,Vector3.ZERO,Vector3.ONE,_surface(Color(.48,.551,.59,.19),true,true))
+    var smoke_sheet:=QuadMesh.new()
+    smoke_sheet.size=Vector2(2.,2.)
+    for i in 8:
+        var smoke:=ShaderMaterial.new()
+        smoke.shader=shelter.DUST
+        smoke.set_shader_parameter("tint",Color(.57,.631,.653))
+        var puff:=MeshInstance3D.new()
+        puff.name="WeldSmoke%d"%i
+        puff.mesh=smoke_sheet
+        puff.material_override=smoke
+        puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        puff.set_meta("FX_NO_OUTLINE",true)
+        pieces.add_child(puff)
         bad_air.append(puff)
 
     nozzle=_node("CeramicNose",welder)
@@ -739,27 +730,29 @@ func _fx() -> void:
     weld_light.light_color=Color("bbdfff")
     pieces.add_child(weld_light)
     for i in 17: sparks.append(_box(pieces,Vector3.ZERO,Vector3(.018,.065,.019),5 if i%3 else 4))
-    var haze_mat:=_surface(Color(.8,.69,.55,.24),true,true)
-    for i in 13: haze.append(_mesh(pieces,_disc,Vector3.ZERO,Vector3.ONE,haze_mat))
+    var puff:=QuadMesh.new()
+    puff.size=Vector2(2.,2.)
+    for i in 13:
+        var smoke:=ShaderMaterial.new()
+        smoke.shader=shelter.DUST
+        var bit:=MeshInstance3D.new()
+        bit.name="HazeSmoke%d"%i
+        bit.mesh=puff
+        bit.material_override=smoke
+        bit.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        bit.set_meta("FX_NO_OUTLINE",true)
+        pieces.add_child(bit)
+        haze.append(bit)
 
-# The longer run-out places the shelter under the two background-only
-# southern debris banks. Rack those scenery flats behind the freight pod,
-# NOT the playing floor, HUD, actors, collider or the active main stage.
-# Absolute rest frames, including a direct seek and a skip to the battle.
-var _bay_flats:Array[Node3D]=[]
-var _bay_home:Array[Vector3]=[]
-func _stage_bay(active:bool)->void:
-    for i in _bay_flats.size():
-        if is_instance_valid(_bay_flats[i]):
-            _bay_flats[i].position=_bay_home[i]+Vector3(0.,0.,5.31 if active else 0.)
+# Where the shots play. Everything up to the walk away from the bench is among
+# the heaps; the roof and all that follows is in the loading yard.
+const LOADING_YARD_FROM:=35.
+func _place(display:float)->void:
+    var stage:Node3D=get_parent().stage
+    if stage.has_method("set_place"):stage.set_place(&"heaps" if display<LOADING_YARD_FROM else &"loading")
 
 func setup(c,options: Dictionary) -> void:
     var stage:Node3D=get_parent().stage
-    for path in ["Extractors/South","Extractors/ApronEdge"]:
-        var bank:=stage.get_node_or_null(path) as MeshInstance3D
-        if not bank:continue
-        _bay_flats.append(bank)
-        _bay_home.append(bank.position)
     cast=c
     pieces=Node3D.new()
     pieces.name="FilmPracticals"
@@ -797,8 +790,6 @@ func setup(c,options: Dictionary) -> void:
     bench.build(self)
     Mill.dress(self,stage)
     const Buffers=preload("res://opening/cinema/prop_buffers.gd")
-    for link:Node3D in steel_feet+posts+ribs+tin+adjacent_tin+shards:
-        Buffers.pack(self,link)
     for link:Node3D in [scar_shin,supply,case_handles[0],case_handles[1],case_hooks,welder,nozzle,case_a,case_b,patch_amber,raw_slot,tread_clip]:
         Buffers.pack(self,link)
     _splice(35.)
@@ -1238,10 +1229,9 @@ func _work_fx(t:float,shin:Transform3D)->void:
         var u:float=(age-birth)/life
         var r:=.013+.108*u
         puff.global_position=release+Vector3((-.065+.014*sin(7.*u+j))*u,.301*u,(.042+.025*sin(u*3.+1.1+j))*u)
-        puff.scale=Vector3(r,r*1.39,r)
+        puff.scale=Vector3.ONE*r*1.35
         puff.visible=true
-        var mat:=puff.material_override as StandardMaterial3D
-        mat.albedo_color=Color(.57,.631,.653,(1.-u)*.422)
+        (puff.material_override as ShaderMaterial).set_shader_parameter("puff_now",Vector3(u,fposmod(birth*3.7+j*.31,1.),.55*smoothstep(0.,.12,u)))
 
 # The ceramic nose touches first. The released grip rotates around that
 # contact until the barrel and two worn edges are load-bearing. No toss,
@@ -1518,10 +1508,11 @@ func _arc(t: float) -> void:
         hit=weld_point
         time=.044+fposmod(Beats.pace_time(t)*1.32,.141)
         density=.52
-    elif B.roof_age(t)>.278 and B.roof_age(t)<.381:
-        hit=Vector3(-2.656,.193,-10.045)
-        time=(B.roof_age(t)-.278)*1.94
-        density=.21
+    elif not shelter.strike().is_empty():
+        var struck:=shelter.strike()
+        hit=struck[0]
+        time=struck[1]
+        density=.62
     elif t>=S.RESCUE_HIT and t<S.RESCUE_HIT+.39:
         _strike_chips(t-S.RESCUE_HIT)
         return
@@ -1583,10 +1574,9 @@ func _dust(t: float) -> void:
             bit.visible=w>.002
             if not bit.visible:continue
         bit.global_position=loc
-        bit.scale=Vector3(w*1.9,w*.75,w*1.53)*maxf(.02,scale_fx)
-        bit.rotation=Vector3(.13*sin(a),a,.27*cos(a))
+        bit.scale=Vector3.ONE*w*1.15*maxf(.02,scale_fx)
+        (bit.material_override as ShaderMaterial).set_shader_parameter("puff_now",Vector3(age,fposmod(a*.159,1.),.62*sin(PI*age)))
 
-var _roof_rest_applied:=false
 
 func sample(t: float,after: bool) -> void:
     held_girder.present(true)
@@ -1596,27 +1586,19 @@ func sample(t: float,after: bool) -> void:
     set_meta(&"cinema_clock",t)
     pieces.visible=true
     verge.visible=t<25.
-    refuge.visible=display>=61.29 and display<75.
-    # The two background flats must not jump back when the pod leaves
-    # the shot. Restore the yard on the existing cut after the run-out.
-    _stage_bay(refuge.visible or cut=="10D")
+    # One of the containers at the far end of the yard: it is there before
+    # she runs to it and it is still there when the fighting is over.
+    refuge.visible=display>=LOADING_YARD_FROM
+    _place(display)
     # The original steel offcut now belongs to the pile. It is not
     # dropped from an unrelated overhead point in the middle of a cut.
     pursuit_stage.bank(self,t)
     offcut.visible=true
     slate.visible=t<20.85
-    shack.visible=t>=35. and t<65.5
-    if shack.visible:
-        # The sentinel -7 is the identical before-contact roof pose. All
-        # machine-relative terms in that pose are clamped off. Live bending
-        # still samples every frame; rewinding onto rest resamples it once.
-        var roof_age:=B.roof_age(t)
-        var roof_at_rest:=roof_age==-7.
-        if not roof_at_rest or not _roof_rest_applied:
-            _bend_roof(roof_age)
-        _roof_rest_applied=roof_at_rest
-    else:
-        _roof_rest_applied=false
+    shack.visible=t>=35.
+    shelter.sample(display,cast.salvage.global_position.z)
+    work_shade.visible=shelter.standing.visible
+    if work_shade.visible:work_shade.scale=Vector3(5.7,.008,4.2)*(1.-S.edge(shelter.seconds(),.30,1.30))+Vector3(.001,0.,.001)
     # The roadside wreckage is already there when the follow camera cuts
     # in; its old actor-clock gate showed it partway through the same shot.
     wreck.visible=(t>=54. or cut=="07D") and t<62.5
@@ -1700,383 +1682,20 @@ func sample(t: float,after: bool) -> void:
     cast.rescue.sample(display,cast,self)
 
 func release_for_battle() -> void:
-    _roof_rest_applied=false
     # The opening lesson borrows this exact actor and its carried offcut.
     # A distinct combat owner must not inherit the movie-only visual.
     held_girder.present(bool(cast.player.get_meta("opening_combat_owner",false)))
     r2_shell.apply(false)
-    _stage_bay(false)
+    _place(S.END)
     _ignition_at(S.END)
     grade.leave()
     _light(S.END,0.)
     arrival_photo.sample("",key if _owned_key else null,env if _owned_env else null,lamp)
+    # What stands in the yard stays there for the fight: the open container,
+    # its door, and what is left of the roof lying flat behind the machine.
+    for fixture:Node3D in [refuge,cast.rescue.door,shelter.root]:
+        if fixture.get_parent()!=self:fixture.reparent(self)
+    refuge.visible=true
+    cast.rescue.door.visible=true
+    shelter.lie()
     pieces.hide()
-
-# The actors' shelter remains one addressable prop, not a second crash set.
-# Origami bends are driven by measured sections of the same rusty post.
-func _roof()->void:
-    canopy=_node("Canopy",shack)
-    for k in 2:
-        var foot:=_node("Gusset_"+str(k),canopy)
-        steel_feet.append(foot)
-        _box(foot,Vector3.ZERO,Vector3(.452,.295,.47),0)
-        _box(foot,Vector3(0.,-.079,0.),Vector3(.52,.143,.54),12)
-        for i in 2:
-            _disc_at(foot,Vector3(-.183+.363*i,.146,.174),Vector3(.058,.038,.058),10)
-        _batch_practicals(foot)
-        for i in 4:
-            var span:=_node("Stanchion_%s_%d"%[k,i],canopy)
-            posts.append(span)
-            _box(span,Vector3.ZERO,Vector3(.163,.845,.192),1)
-            _box(span,Vector3(.019,.009,.129),Vector3(.249,.83,.073),16 if k==0 else 3)
-            _box(span,Vector3(-.091,.007,-.008),Vector3(.022,.84,.039),12)
-            _box(span,Vector3(.012,.303,.008),Vector3(.223,.116,.283),2)
-            _box(span,Vector3(-.007,.316,.166),Vector3(.278,.058,.042),12)
-            _box(span,Vector3(-.016,.246,.166),Vector3(.238,.026,.011),8)
-            _box(span,Vector3(.066,.152,.172),Vector3(.037,.191+.076*sin(i*7.1),.013),13,Vector3(0.,0.,-.021))
-            if k==0 and i in [0,1,2]:
-                # Original faded safety side, with broken-up paint across
-                # the flange. It follows the bent section, never the camera.
-                _box(span,Vector3(.019,-.188,.169),Vector3(.209,.047,.009),16,Vector3(0.,0.,-.04+.039*i))
-                _box(span,Vector3(-.040,-.128,.167),Vector3(.078,.021,.008),10)
-            if (i+k)%3==0:
-                _box(span,Vector3(-.089,-.179,-.023),Vector3(.036,.252,.217),8,Vector3(.092,0.,0.))
-                _box(span,Vector3(-.108,-.179,-.023),Vector3(.031,.199,.172),14,Vector3(.092,0.,0.))
-            for side:float in [-.095,.095]:
-                var rivet:=_disc_at(span,Vector3(side,.314,.194),Vector3(.045,.03,.045),10)
-                rivet.rotation.x=PI*.5
-            _batch_practicals(span)
-    for i in 5:
-        var rib:=_node("Roof_%d"%i,canopy)
-        ribs.append(rib)
-        if i==2 or i==3:
-            # Divide the two existing stock sheets along their old ribs.
-            # Their dimensions, gray palette and patch do not change.
-            var slices:Array[Node3D]=tin if i==3 else adjacent_tin
-            for j in 8:
-                var riv:=_node("Tear_%02d"%j,rib)
-                slices.append(riv)
-                riv.position.z=-.77+.22*j
-                _roof_slice(riv,i,j)
-                _batch_practicals(riv)
-        else:
-            _roof_slice(rib,i,-1)
-            _batch_practicals(rib)
-    for j in 32:
-        var flake:=_node("Sheared_%02d"%j,canopy)
-        shards.append(flake)
-        _box(flake,Vector3.ZERO,Vector3(.137+.041*cos(j*1.73),.024,.144+.054*sin(j*.62)),[2,1,2,2,10,2][j%6])
-        _box(flake,Vector3(.035,.01,0.),Vector3(.061,.02,.108),3 if j%5==0 else 14,Vector3(.12,.36,.62))
-        _batch_practicals(flake)
-
-func _roof_slice(n:Node3D,i:int,j:int)->void:
-    # Every panel is the same overlapping stock. Cutting it along long
-    # lengths breaks the original ribs, flange, patch and pitting; it does
-    # not introduce clean paint, an outline of special color, or new bolts.
-    var l:=1.760 if j<0 else .220
-    var z:=0. if j<0 else -.77+.22*j
-    _box(n,Vector3.ZERO,Vector3(.969,.043,l),2)
-    for k in 5:
-        var u:float=-.39+.192*k
-        var dent:=.011 if (i==1 and k==2) or (i==4 and k==1) else 0.
-        _box(n,Vector3(u,.038-dent,0.),Vector3(.086,.054,l),2)
-        _box(n,Vector3(u-.05,.026-dent,0.),Vector3(.042,.054,l),2,Vector3(0.,0.,.542))
-        _box(n,Vector3(u,-.026,0.),Vector3(.055,.031,l),1)
-    _box(n,Vector3(.466,.017,.0),Vector3(.043,.057,l),12)
-    for side:float in [-.362,.362]:
-        _box(n,Vector3(side,-.041,0.),Vector3(.056,.055,l),1)
-    var shift:=.169*cos(i*2.81)
-    var lo:=maxf(z-l*.5,-.173)
-    var hi:=minf(z+l*.5,.183)
-    if hi>lo+1.e-5:
-        var mark:=(lo+hi)*.5-z
-        _box(n,Vector3(shift,-.065,mark),Vector3(.357,.029,hi-lo),13,Vector3(0.,.08,0.))
-        _box(n,Vector3(shift,-.083,mark),Vector3(.286,.019,hi-lo),1,Vector3(0.,.064,0.))
-    for mark:float in [-.752,.142,.746]:
-        if absf(mark-z)>l*.5-.011:continue
-        for side:float in [-.365,.359]:
-            _disc_at(n,Vector3(side,.067,mark-z),Vector3(.047,.021,.047),10)
-    # Narrow bottom flange and its underside lap appear on the exposed
-    # ends of both unbroken and divided members.
-    if j<0 or j==0:_box(n,Vector3(0.,-.053,-.854 if j<0 else -.084),Vector3(.979,.152,.134),0)
-
-var _roof_front_launch:Array[Transform3D]=[]
-var _roof_adjacent_launch:Array[Transform3D]=[]
-
-func _prepare_roof_launches()->void:
-    for j in range(3,8):
-        var local_z:float=-.77+.22*j
-        var front:float=1.867+.038*(j-3)
-        _roof_front_launch.append(_loose_roof_pose(front,B.roof_z(front))*Transform3D(Basis.IDENTITY,Vector3(0.,0.,local_z)))
-        var adjacent:float=1.902+.039*(j-3)+SECOND_SHEET_LAG
-        _roof_adjacent_launch.append(_adjacent_pose(adjacent,B.roof_z(adjacent))*Transform3D(Basis.IDENTITY,Vector3(0.,0.,local_z)))
-
-func _bend_roof(age:float)->void:
-    if _roof_front_launch.is_empty():
-        _prepare_roof_launches()
-    var a:=B.buckle(57.2+age)
-    var w:float=a.y
-    var peel:float=a.z
-    var machine_z:float=cast.salvage.global_position.z
-    var apron_z:=machine_z+3.19
-    work_shade.scale=Vector3(4.67-2.483*w,.008,3.37-1.74*peel)
-    work_shade.position.x=.061-.787*w
-    work_shade.position.z=.31+.851*w
-    # The original stool and the dead case are loose scrap, too. They
-    # clear the advancing sill rather than going through its lower lip.
-    var fixture_age:=age+.902
-    var loose:=S.edge(fixture_age,-.229,.232)
-    roof_seat.position=Vector3(-.82,0.,-.077)+Vector3(-2.513,.039,2.11)*loose
-    roof_seat.position.y+=.146*sin(PI*loose)
-    roof_seat.position.z+=.711*S.edge(fixture_age,-.221,-.015)
-    roof_seat.rotation.y=-.62*loose
-    var case_swing:=S.edge(fixture_age,-.262,.061)
-    scan_bin.position=Vector3(3.19,0.,-1.641)+Vector3(1.78,.01,.876)*case_swing
-    # Let the sill first push the loose bin and the adjacent cabinet
-    # parallel to its own motion, before either one spins off the side.
-    scan_bin.position.z+=clampf((age+1.7573)/B.ROOF_FORCE_SPEED,0.,.699)*(1.-case_swing)
-    scan_bin.position.y+=.11*sin(PI*case_swing)
-    scan_bin.rotation.y=-.51*case_swing
-    var hook:=S.edge(fixture_age,-.177,.234)
-    roof_left_stock.position=Vector3(-1.95,0.,-.62)+Vector3(-2.204,.02,1.29)*hook
-    roof_left_stock.position.y+=.116*sin(PI*hook)
-    roof_left_stock.rotation=Vector3(-.009,.48,.19)*hook
-    var slide:=S.edge(fixture_age,-.218,.170)
-    roof_right_stock.position=Vector3(2.484,0.,-.16)+Vector3(2.47,.011,1.584)*slide
-    roof_right_stock.position.z+=clampf((age+1.5778)/B.ROOF_FORCE_SPEED-.30,0.,.328)*(1.-slide)
-    roof_right_stock.position.y+=.05*sin(PI*slide)
-    roof_right_stock.rotation=Vector3(.066,-.54,.214)*slide
-    for k in 2:
-        # One measured contact cue per side. Bent sections keep their own
-        # overlap and remain in the final crushed state after the cut.
-        var contact:=.242 if k==0 else .047
-        var lag:=contact-.153
-        var pressure:=S.edge(age,contact,contact+.451)
-        var side:=(-1. if k==0 else 1.)
-        var leap:=S.edge(age,contact+.038,contact+.474)
-        # This is one damaged leg tearing out of its own pad. Shove the
-        # far leg clear of the passage; don't carry it inside the machine.
-        var lateral:=.96*leap if k==0 else 2.32*leap
-        var sweep:float=(.225 if k==0 else .427)*pressure
-        var remnant:=.81+sweep+(1.30 if k==0 else 1.61)*leap
-        var shove:=maxf(0.,apron_z+.243-(shack.global_position.z+remnant))
-        remnant+=minf(shove,1.8)*S.hold(age,.102+lag,.407+lag,.786+lag,1.176+lag)
-        if k==1:
-            remnant+=clampf((age+.066)/B.ROOF_FORCE_SPEED,0.,.175)*(1.-S.edge(age,.141,.55))
-        var base:=Vector3(side*(1.96+lateral),.124-.013*pressure,remnant)
-        var foot:Node3D=steel_feet[k]
-        foot.position=base+Vector3(0.,.028-.083*pressure,0.)
-        foot.rotation.x=-.217*pressure
-        foot.scale=Vector3(1.+.19*pressure,1.-.709*pressure,1.+.041*pressure)
-        # Asynchronous local crumples, a bent outside flange and a flattened
-        # foot. Keep the shaft as four joined sections through the whole load.
-        var prev:=base
-        for j in 4:
-            var crush:float=S.edge(age,lag+[.174,.212,.407,.489][j],lag+[.731,.844,.941,1.085][j])
-            var lean:float=[-.054,.148,-.118,.219][j]*sin(crush*PI)
-            var enddir:Vector3=[Vector3(.638,.089,.216),Vector3(.049,.123,-.556),Vector3(.587,.061,.473),Vector3(-.442,.179,.182)][j]
-            var phi:float=crush*acos(enddir.normalized().y)
-            var dst:=Vector3(side*enddir.x,0.,enddir.z).normalized()
-            var length:=lerpf(.821,enddir.length(),crush)
-            # The tops lag the foot at contact, then fold away from the moving
-            # casing as the bent lower sections release; not into its cab.
-            var head_fall:=S.hold(age,contact,contact+.217,contact+.568,contact+.947)
-            var tip:=prev+length*(Vector3.UP*cos(phi)+dst*sin(phi))+Vector3(0.,0.,lean)
-            tip+=Vector3(side*(.07+.079*j),.052*float(j),.068+.077*j)*head_fall
-            var axis:Vector3=(tip-prev).normalized()
-            var spin:float=crush*[.51,-.773,.298,-.481][j]
-            var xdir:=Vector3.RIGHT.slide(axis).normalized().rotated(axis,spin)
-            var sec:=Basis(xdir,axis,xdir.cross(axis)).orthonormalized()
-            var flat:=crush*(.22+.109*float(j%2))
-            var shape:=Vector3(1.+flat,prev.distance_to(tip)/.821,1.-flat)
-            posts[k*4+j].transform=Transform3D(sec.scaled_local(shape),(prev+tip)*.5)
-            prev=tip
-    for i in 5:
-        var n:Node3D=ribs[i]
-        # The extreme-left discarded sheet is staggered a little farther
-        # along its old rails; only its rear rim clears the wing's path.
-        var rest:=Vector3(-1.99+i*.96,3.471-i*.04,.706+(.279 if i==0 else 0.))
-        if i==2 or i==3:continue
-        # Once touched, the loose flank sheets get swept outward. The
-        # actual fall waits for the attached column, instead of crossing
-        # the wings or being pulled into the housing.
-        var catch_age:float=.026 if i<2 else (.053 if i==2 else .022)
-        var phase:=S.edge(age,catch_age,.626+.058*i)
-        var settle:=S.edge(age,.147+.036*i,.749+.051*i)
-        var ruin:Vector3=[Vector3(-3.592,.148,.788),Vector3(-4.012,.185,1.483),Vector3(-3.174,.280,2.930),Vector3.ZERO,Vector3(4.404,.341,1.756)][i]
-        n.position=rest.lerp(ruin,phase)
-        var drift:=S.hold(age,catch_age,catch_age+.231,.474,.982)
-        n.position+=Vector3(-.602 if i<3 else .619,.362,1.04)*drift
-        # Run scraps up the apron face and out. This broad deflection is
-        # sideward and the part then stays as the same flattened rib.
-        var rear:=n.position.z+shack.global_position.z-.909
-        n.position.z+=minf(2.4,maxf(0.,apron_z+.099-rear))*S.hold(age,.082,.377,.727,1.067)
-        n.position.y=lerpf(rest.y,ruin.y,settle)
-        n.rotation=Vector3(-.15,0.,-.04).lerp(Vector3(.087-.037*i,.224*sin(i*9.),-.356+.191*i),phase)
-        n.rotation.x-=sin(PI*phase)*.292
-        if i==0:
-            n.rotation.z+=.30*phase
-            n.rotation.x-=.12*phase
-        if i==1:n.rotation.z+=.202*phase
-        n.rotation.z+=sin(PI*phase)*(.357 if i in [1,2] else -.386)
-    # The same solid piece falls from the failed cross-member. Its
-    # low edge meets the receiving apron first, then the broad face rests
-    # on it while the machine continues forward. It never bounces on dirt.
-    var board:Node3D=ribs[3]
-    board.global_transform=_loose_roof_pose(age,machine_z)
-    for j in 8:
-        var piece:Node3D=tin[j]
-        var local_z:float=-.77+.22*j
-        if j>=3:
-            # The rear stock tips to the side when the inward edge is taken.
-            # Nothing replaces it; the original rusty segments stay visible.
-            var shear:float=1.867+.038*(j-3)
-            var u:=clampf(inverse_lerp(shear,shear+.76+.027*(j-3),age),0.,1.)
-            var depart:=S.edge(u,0.,1.)
-            var from:Transform3D=_roof_front_launch[j-3]
-            var rest:=Vector3(3.47+.35*(j-3),S.FLOOR+.117+.013*sin(float(j)),-7.153+.323*(j-3))
-            var tilt:=Basis.from_euler(Vector3(.06*sin(float(j)),.29*j+1.22,.06*cos(float(j))))
-            if age<shear:
-                piece.transform=Transform3D(Basis.IDENTITY,Vector3(0.,0.,local_z))
-            else:
-                var landing:=from.origin.lerp(rest,S.edge(u,.07,.91))
-                # The detached face rides the forward slope and drops
-                # ahead of the moving casing, never sideways through it.
-                var skim:=S.edge(u,0.,.417)
-                var cave:=S.edge(u,.41,.98)
-                var from_z:float=from.origin.z-B.roof_z(shear)
-                var ahead:float=machine_z+lerpf(from_z,4.797,skim)
-                landing.z=lerpf(ahead,rest.z,S.edge(u,.47,.93))
-                landing.y=lerpf(from.origin.y-.167*skim,rest.y,cave)+.089*sin(PI*depart)
-                piece.global_transform=Transform3D(from.basis.orthonormalized().slerp(tilt,depart),landing)
-            # The crumpled tail follows the ridged front edge of the
-            # receiver. The two leading lips and their roller keys stay put.
-            piece.global_position.y+=.097*S.hold(age,1.824,2.025,2.126,2.353)*S.edge(float(j),3.04,6.45)
-            piece.visible=true
-            continue
-        # The inward three slices are physically the leading lip. They stay
-        # joined until they reach the roller, then bend at that leading seam.
-        var snag:=S.edge(age,2.538+.046*j,2.917+.044*j)
-        piece.position=Vector3(-.046*snag,.094*sin(PI*snag)*float(3-j),local_z)
-        piece.rotation=Vector3(-.325*snag,.145*sin(PI*snag),.161*snag)
-        var facing:=piece.global_basis.orthonormalized()
-        var flange_z:=piece.global_position.z+.402*absf(facing.x.z)+.074*absf(facing.y.z)+.114*absf(facing.z.z)
-        piece.visible=(age<2.39 or flange_z>machine_z+1.510+.009*j) and age<3.145
-    _receive_adjacent(age,machine_z)
-    for i in 32:
-        var bit:Node3D=shards[i]
-        # A few torn pieces, not a firework. The first piece cannot
-        # appear until the marked board has met the real roller.
-        var from_left:=i>=13 and i<19
-        if i>=19:from_left=(i%2==1)
-        bit.scale=Vector3(.30+.71*absf(sin(i*5.14)),.34+.72*absf(cos(i*.54)),.42+.55*absf(sin(i*1.04)))
-        var start:float=2.768+.062*(i%8)+.015*sin(float(i))+( .248 if from_left else 0.)
-
-        var sec:=maxf(0.,age-start)*.95
-        bit.visible=sec>0. and sec<1.580
-        if not bit.visible:continue
-        var phi:float=i*2.39998
-        var up:float=.19+.56*sin(phi)
-        var old_z:=B.roof_z(start)
-        var slot_x:float=-.785 if from_left else -.070
-        var now:=Vector3(slot_x+.312*sin(4.3*phi),1.449,old_z+2.15)
-        var thrown:float=(4.092+.483*sin(phi*4.))*sec
-        var tail:=maxf(0.,sec-.315)
-        now+=Vector3(cos(phi)*.626*sec,up*sec-.67*sec*sec-3.97*tail*tail,thrown)
-        var delta:=now.z-machine_z
-        var ramp_floor:=1.07*(1.-S.edge(delta,3.13,4.66))+.207+.049*pow(sin(phi+sec*6.),2.)
-        var free:=S.edge(delta,4.62,5.08)
-        now.y=maxf(lerpf(ramp_floor,S.FLOOR+.09,free),now.y)
-        now.y=minf(now.y,1.745+.154*S.edge(delta,2.65,4.10))
-        var inner:=lerpf(.446,1.341,S.edge(delta,2.86,4.68))
-        now.x=clampf(now.x,-inner-(.615 if from_left else 0.),inner)
-        bit.global_position=now
-        bit.rotation=Vector3(phi+5.241*sec,-phi+6.23*sec,phi*2.761-8.355*sec)
-
-
-func _loose_roof_pose(age:float,machine_z:float)->Transform3D:
-    var fall:=S.edge(age,.218,1.35)
-    var bank:=S.edge(age,.46,1.02)*(1.-S.edge(age,1.125,1.413))
-    var seat:=S.edge(age,1.215,1.449)
-    var drift:=S.edge(age,1.681,2.445)
-    var take:=S.edge(age,2.447,2.928)
-    var roof_mark:=Vector3(.270,3.351,-10.214)
-    var seat_mark:=Vector3(.371,.74766,machine_z+3.626)
-    var approach:=Vector3(.238,1.299,machine_z+2.367)
-    var draw:=Vector3(.171,1.352,machine_z+2.061)
-    var center:=roof_mark.lerp(seat_mark,pow(fall,1.2))
-    center.z+=.386*S.hold(age,.507,.789,.885,1.190)
-    center=center.lerp(approach,drift).lerp(draw,take)
-    center.y+=.046*sin(PI*drift)+.0208*S.hold(age,1.687,1.835,1.912,2.131)+.0085*S.hold(age,1.06,1.198,1.298,1.35)
-    var air:=Vector3(-.15,0.,-.04)
-    var settle:=Vector3(.573,-.135,-.038)
-    var angles:=air.lerp(settle,fall)+Vector3(-.238,.127,-.251)*bank
-    angles=angles.lerp(settle,seat).lerp(Vector3(.257,-.196,.084),drift).lerp(Vector3(.201,-.097,.091),take)
-    angles.x+=.158*sin(PI*drift)
-    return Transform3D(Basis.from_euler(angles),center)
-
-const SECOND_SHEET_LAG:=.342
-
-func _adjacent_pose(age:float,machine_z:float)->Transform3D:
-    var time:=age-SECOND_SHEET_LAG
-    var fall:=S.edge(time,.246,1.392)
-    var bank:=S.edge(time,.488,1.071)*(1.-S.edge(time,1.073,1.461))
-    var settle:=S.edge(time,1.204,1.462)
-    var drift:=S.edge(time,1.655,2.421)
-    var take:=S.edge(time,2.432,2.948)
-    var roof_mark:=Vector3(-.690,3.391,-10.214)
-    var seat_mark:=Vector3(-.806,.72083,machine_z+3.651)
-    var approach:=Vector3(-.729,1.294,machine_z+2.351)
-    var draw:=Vector3(-.661,1.349,machine_z+2.067)
-    var center:=roof_mark.lerp(seat_mark,pow(fall,1.24))
-    center.z+=.353*S.hold(time,.503,.783,.904,1.207)
-    center=center.lerp(approach,drift).lerp(draw,take)
-    center.y+=.053*sin(PI*drift)+.022*S.hold(time,1.656,1.878,1.94,2.128)+.0087*S.hold(time,1.023,1.195,1.312,1.389)
-    var received:=Vector3(.568,.105,.014)
-    var angles:=Vector3(-.15,0.,-.04).lerp(received,fall)+Vector3(-.273,-.156,.238)*bank
-    angles=angles.lerp(received,settle).lerp(Vector3(.242,.172,-.076),drift).lerp(Vector3(.202,.104,-.079),take)
-    angles.x+=.134*sin(PI*drift)
-    return Transform3D(Basis.from_euler(angles),center)
-
-func _receive_adjacent(age:float,machine_z:float)->void:
-    var time:=age-SECOND_SHEET_LAG
-    var board:Node3D=ribs[2]
-    board.global_transform=_adjacent_pose(age,machine_z)
-    for j in 8:
-        var piece:Node3D=adjacent_tin[j]
-        var local_z:float=-.77+.22*j
-        if j>=3:
-            var shear:float=1.902+.039*(j-3)
-            var u:=clampf(inverse_lerp(shear,shear+.728+.03*(j-3),time),0.,1.)
-            var depart:=S.edge(u,0.,1.)
-            var at:=shear+SECOND_SHEET_LAG
-            var from:Transform3D=_roof_adjacent_launch[j-3]
-            var rest:=Vector3(-3.62-.37*(j-3),S.FLOOR+.114+.012*sin(float(j)),-7.31+.35*(j-3))
-            var tilt:=Basis.from_euler(Vector3(-.062*sin(float(j)),-.25*j-1.41,-.081*cos(float(j))))
-            if time<shear:
-                piece.transform=Transform3D(Basis.IDENTITY,Vector3(0.,0.,local_z))
-            else:
-                var landing:=from.origin.lerp(rest,S.edge(u,.069,.891))
-                var skim:=S.edge(u,0.,.413)
-                var cave:=S.edge(u,.409,.983)
-                var from_z:float=from.origin.z-B.roof_z(at)
-                var ahead:float=machine_z+lerpf(from_z,4.793,skim)
-                landing.z=lerpf(ahead,rest.z,S.edge(u,.471,.932))
-                landing.y=lerpf(from.origin.y-.156*skim,rest.y,cave)+.098*sin(PI*depart)
-                piece.global_transform=Transform3D(from.basis.orthonormalized().slerp(tilt,depart),landing)
-            piece.global_position.y+=.081*S.hold(time,1.72,1.968,2.10,2.334)*S.edge(float(j),3.04,6.45)
-            piece.visible=true
-            continue
-        var snag:=S.edge(time,2.550+.046*j,2.944+.046*j)
-        piece.position=Vector3(.061*snag,.088*sin(PI*snag)*float(3-j),local_z)
-        piece.rotation=Vector3(-.279*snag,-.144*sin(PI*snag),-.14*snag)
-        # A tiny side-and-up lift after the caught edge rides the roll.
-        # It doesn't change the support point or make both pieces coincide.
-        var spread:=.032*S.hold(time,2.516,2.594,2.677,2.731)
-        var climb:=.0057*S.edge(time,2.402,2.495)
-        climb+=.0161*S.hold(time,2.59,2.672,2.758,2.862)
-        climb+=.0150*S.hold(time,2.674,2.754,2.761,2.829)
-        piece.global_position+=Vector3(-spread,climb,0.)
-        var facing:=piece.global_basis.orthonormalized()
-        var flange_z:=piece.global_position.z+.402*absf(facing.x.z)+.074*absf(facing.y.z)+.114*absf(facing.z.z)
-        piece.visible=(time<2.391 or flange_z>machine_z+1.516+.008*j) and time<3.172
