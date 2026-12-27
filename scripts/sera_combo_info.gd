@@ -42,7 +42,7 @@ const SETS := {
 const PREVIEW := "res://assets/arms/previews/%s.webp"
 const PREVIEW_FPS := 12.0
 const FRAMES := {
-    "RUSH": [79, 9], "QUICK": [89, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [87, 10], "GHEAVY": [79, 9],
+    "RUSH": [79, 9], "QUICK": [89, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [81, 9], "GHEAVY": [79, 9],
     "IAI": [47, 7], "KHEAVY": [68, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [33, 6], "NORMAL_LONG": [33, 6], "NORMAL_KATANA": [17, 5], "NORMAL_CLAW": [24, 5]}
 
 static func key_of(group: String, chosen: String) -> String:

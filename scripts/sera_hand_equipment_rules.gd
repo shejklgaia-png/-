@@ -36,7 +36,7 @@ const ARMS: Dictionary = {
 const NORMAL: String = "NORMAL"
 const COMBO_SETS: Dictionary = {
     "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"],
-    "LONG": ["ROYAL", NORMAL], "GREAT": [NORMAL, "ROYAL", "GHEAVY"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
+    "LONG": ["ROYAL", NORMAL], "GREAT": [NORMAL, "GHEAVY"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
 # 選んでいるコンボセット（武器種 → セット）。セーブの値を sera_save.gd が入れる。
 static var combo_slots: Dictionary = {}
 
