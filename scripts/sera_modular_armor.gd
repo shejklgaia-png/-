@@ -635,6 +635,46 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
     return result
 
 
+# 頭身合わせ（v714）：頭だけを、あごの高さを動かさずに拡大・縮小して、5・6・7.5・9頭身のどれかに寄せる。
+# 頭身は「頭頂までの高さ ÷ 頭の高さ」。耳・角・アンテナ・髪は数えない。体・首・動きは変えない。
+# 段から約5%以内に入り、どの体や武器と組んでも新しく目立つ食い込みが出にくい所で止めてある。ここに無い頭は、そのままで段に近い。
+# 値は [倍率, 頭の骨から見たあごの高さ(m)]。
+const HEAD_FIT := {
+    # 5頭身
+    "TAR": [0.953, -0.0201], # タルトバニー 4.6 → 4.8頭身
+    "MNO": [0.919, -0.1616], # サイクロプス 4.6 → 4.9頭身
+    "RBD": [0.949, -0.1505], # ボクサーバニー 4.7 → 4.9頭身
+    # 6頭身
+    "MAK": [0.891, -0.1376], # ウインチ 5.5 → 6.0頭身
+    "GAI": [1.042, -0.0950], # ボルト 6.5 → 6.2頭身
+    "PAK": [1.053, 0.0105], # スカベンジャー 6.6 → 6.3頭身
+    # 7.5頭身
+    "DOM": [0.886, 0.0381], # Lゴーレム 6.8 → 7.5頭身
+    "RNG": [0.925, -0.0754], # オービット 7.0 → 7.5頭身
+    "VSP": [0.929, -0.0017], # ベスパ 7.0 → 7.5頭身
+    "RBC": [0.936, -0.0956], # ローラーバニー 7.1 → 7.5頭身
+    "SUI": [0.946, -0.0766], # エメラルド 7.2 → 7.5頭身
+    "RBA": [1.062, -0.0034], # ルナバニー 8.1 → 7.7頭身
+    "LPS": [1.071, -0.0141], # ラピス 8.1 → 7.7頭身
+    "RIN": [1.069, 0.0492], # Lサイクロン 8.2 → 7.7頭身
+    # 9頭身
+    "DME": [0.908, -0.1090], # アポロ 8.3 → 9.0頭身
+    "MAR": [0.947, -0.0360], # タービン 8.6 → 9.0頭身
+    "RBG": [1.046, 0.0021], # シールドバニー 9.6 → 9.2頭身
+    "IVR": [1.079, 0.0099], # アイボリー 9.6 → 9.0頭身
+    "TWN": [1.083, -0.0084], # スラッシャー 9.7 → 9.0頭身
+    "BLD": [1.087, -0.0467], # サーベル 9.7 → 9.0頭身
+    "RBH": [1.087, 0.0120], # ウイングバニー 9.9 → 9.2頭身
+    "VAL": [1.077, 0.0494], # Lバルキリー 10.0 → 9.4頭身
+    "WHL": [1.082, -0.0357], # ホイール 10.1 → 9.4頭身
+    "BAN": [1.073, 0.0035], # スプリング 10.1 → 9.4頭身
+    "SWF": [1.082, 0.0109], # Lフェニックス 10.2 → 9.4頭身
+    "KRG": [1.095, -0.0832], # レイブン 10.2 → 9.4頭身
+    "OBS": [1.101, 0.0393], # Lアメジスト 10.3 → 9.4頭身
+    "SOH": [1.198, -0.0664], # バイソン 11.1 → 9.5頭身
+}
+
+
 static func install(rig: Node3D, register: Callable, only_sets: Variant = null) -> bool:
     var bones: Dictionary = {}
     for candidate in (rig.get("bones") as Dictionary).values():
@@ -683,6 +723,10 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 # Fixed H07 visual rest angle on its own pivot; leave Neck
                 # seating, authored head rotation and targeting untouched.
                 piece.rotation.x = deg_to_rad(ARIA_HEAD_PITCH_DEG)
+            if part["slot"] == "head" and part["joint"] == "Head" and HEAD_FIT.has(set_id):
+                var chin := Vector3(0.0, HEAD_FIT[set_id][1], 0.0)
+                piece.position = chin + (piece.position - chin) * float(HEAD_FIT[set_id][0])
+                piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
