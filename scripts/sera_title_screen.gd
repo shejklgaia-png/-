@@ -90,8 +90,8 @@ func _sheet(tint: Color) -> ColorRect:
 
 
 func _lay() -> void:
-    var tall := minf(size.x * 0.94 * 0.34, size.y * 0.19)     # 機体の頭に重ならない高さまで
-    Parts.Kit.fit(_logo, Rect2(0.0, size.y * 0.04, size.x, tall))
+    var tall := minf(size.x * 0.86 * 0.251, size.y * 0.165)     # 機体の頭に重ならない高さまで
+    Parts.Kit.fit(_logo, Rect2(0.0, size.y * 0.06, size.x, tall))
     Parts.Kit.fit(_prompt, Rect2(0.0, size.y * 0.55 - 40.0, size.x, 80.0))
 
 
