@@ -1,0 +1,86 @@
+{
+  "base": 701,
+  "base_pck_sha256": "f79408b7afddd3c4604355bcce4f6a0a30505620717b44a02c27cc4ff814d529",
+  "base_entries": 1418,
+  "merged_entries": 1420,
+  "version": 222,
+  "game_commit": "2dea614e2dff1b5605df1e313f5716732d60e481",
+  "changed": [
+    {
+      "path": "assets/arms/poses.gdc",
+      "before": "339077540baa29d582574264ec4c8a92b0bfd39814a4ff8a63d6c95f63abc150",
+      "sha256": "c9cdf24ec2093c815b34060a79ec1ebe20925c194425e95d4f96a99056f29a28"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "c3d0623bd6b0bf7add3f83af3b3a0f4a6c5c54340a12e964af863546a3940d80",
+      "sha256": "a169f1527e0f62ab16ed8f63a3b62b287f39fd966d5fae57a3e591720c0e4c76"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "8f241d48a5998c6029e52184e35196cbc101ecd8dae9423807b88ecaabcf7916",
+      "sha256": "c36c9c30938c459aafd4c2fa06c780bdb8177a3df7809922a6a4b7f88df18d0b"
+    },
+    {
+      "path": "scripts/sera_arms.gdc",
+      "before": "d479d2428706262cda387ec02c1f8d61a6deafba562173843bab2439e0266242",
+      "sha256": "cecd7f0ea2a78b5dacb0b8f97991de82c7fcc49d0d084f15b1708e87c6a6ea4b"
+    },
+    {
+      "path": "scripts/sera_arms_arc.gdc",
+      "before": "6d7861f3e93f09bc70087d363a894390b7a6521e37e3c5049f06fd5c214dc0b0",
+      "sha256": "1694112a9dfcc63ea27e9fe4822361879ed00ea92844685802bc4bc216ccfb96"
+    },
+    {
+      "path": "scripts/sera_customize_parts.gdc",
+      "before": "9d4078c4061e47417cd29f97d2a851032419fe8e5230d65f622e4d03a3d1bccc",
+      "sha256": "36f98a8999726a0b7d5f0014f8262f094f771b9cff36c690e5365cf086d72c32"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gdc",
+      "before": "6ece1b046e1dde611ac391182966dda1e427f4a6bd0c5e7e29a127b4dccc4960",
+      "sha256": "e67b876c8345ec0aed3d90ab0d6a6ad12dbe081def4afa3f00780def247f44b0"
+    },
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "f28188e857b218eb005194bb022914bf4778442130c47a77541544b65e94787f",
+      "sha256": "444ca5387bcc8ed1e00d82fe76ee6e24d3f512b8c6a1b0a6861be3c8c0904fef"
+    },
+    {
+      "path": "scripts/sera_hand_equipment_rules.gdc",
+      "before": "ff137d4a4c71c7ac7cc02a87fa69cae73875670da8f5e317b1be228f64335045",
+      "sha256": "b333fbc55e5f608938f4f20ffdd20757583fa2917d0e47d3b07c5139c0a83f39"
+    },
+    {
+      "path": "scripts/sera_hand_thumb_pose.gd.remap",
+      "before": null,
+      "sha256": "9077be723c691dfd223f69482c1af7ae772e8b91df8e172bc7dc69e9da73fbfa"
+    },
+    {
+      "path": "scripts/sera_hand_thumb_pose.gdc",
+      "before": null,
+      "sha256": "f35ba06a838069c16b98f57464804d2292ceebdbf7bc150de63b679aaac37170"
+    },
+    {
+      "path": "scripts/sera_nexus_stat_rows.gdc",
+      "before": "c2bbc680e7967796c9051803e03899de5db86ce57328b07efbb2f55c53ad7f42",
+      "sha256": "2c20c494fc2f71398a2570bfc91dbcdcd6ec21ead00cd1eec9f5c48b6e544936"
+    },
+    {
+      "path": "scripts/sera_part_stats.gdc",
+      "before": "697465753457d7cc12ef375217b18373bfeb40d17ef082cfe46430d10a0afb56",
+      "sha256": "efe17a7871b6de78d1ef32962618bf7f567a34b441df05a1f88cc4807622c66d"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "8709aee1e310b1a148be161f766a2901297ee7695a1ba56c976d6d8d40ff48f6",
+      "sha256": "20a6e1b4205986f327a0ee051a8ae0c75aaf9d0d3d16cbb5013c0861fd833a72"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "9b9d4009b2ec6961d4d2d8e86bfc244d0eb73e94d7ac5c988c3a182c4b3f5042",
+      "sha256": "8690c05d59b07b5b080af6fa4c0b5629ed1f7a5e65de0d531157ff7216088def"
+    }
+  ],
+  "removed": []
+}
