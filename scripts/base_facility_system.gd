@@ -73,7 +73,6 @@ const FACILITY_SPECS = [
 ]
 
 var facility_nodes: Dictionary = {}
-var facility_tags: Dictionary = {}
 var modal: Control
 var modal_panel: PanelContainer
 var terminal_code: Label
@@ -121,7 +120,6 @@ var owned_blueprint: String = ""
 var owned_page: int = 0
 var section_tabs: HBoxContainer
 var active_key: String = ""
-var field_tags_enabled: bool = true
 var selected_prototype: String = ""
 var prototype_notice: String = ""
 var conversion_mode: int = 0
@@ -531,29 +529,6 @@ func _fit_material_titles(grid: VBoxContainer) -> void:
 
 
 func attach_hud(hud: Control) -> void:
-    for spec in FACILITY_SPECS:
-        var tag := Label.new()
-        tag.name = "FieldTag_" + str(spec["id"])
-        tag.text = str(spec["name"])
-        tag.add_theme_font_override("font", LaboSkin.ui_font())
-        tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        tag.add_theme_font_size_override("font_size", 17)
-        tag.add_theme_color_override("font_color", Color("#dce4ea"))
-        # Matte nameplates float ABOVE the equipment instead of drawing
-        # bright text directly across its functional silhouette.
-        var nameplate := StyleBoxFlat.new()
-        nameplate.bg_color = Color(0.045, 0.095, 0.125, 0.93)
-        nameplate.border_color = Color("#55798a")
-        nameplate.border_width_bottom = 1
-        nameplate.set_corner_radius_all(0)
-        nameplate.content_margin_left = 8.0
-        nameplate.content_margin_right = 8.0
-        tag.add_theme_stylebox_override("normal", nameplate)
-        tag.set_meta("FacilityNamePlate", true)
-        LaboSkin.attach_name_underline(tag)
-        tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        hud.add_child(tag)
-        facility_tags[str(spec["id"])] = tag
     modal = Control.new()
     modal.name = "FacilityModal"
     modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1371,41 +1346,6 @@ func _configure_page_scroll(action_height: float = 0.0,
     actions_scroll.custom_minimum_size.y = action_height
     actions_scroll.scroll_vertical = 0
     item_layer.visible = not action_expand
-
-func set_field_tags_visible(enabled: bool) -> void:
-    field_tags_enabled = enabled
-    if not enabled:
-        for value in facility_tags.values():
-            if value is Label:
-                (value as Label).visible = false
-
-func update_tags(camera: Camera3D) -> void:
-    if camera == null or not field_tags_enabled:
-        return
-    for spec in FACILITY_SPECS:
-        var key: String = str(spec["id"])
-        var tag: Label = facility_tags.get(key)
-        if tag == null:
-            continue
-        var vertex: Vector3 = (facility_nodes[key] as Node3D).global_position + Vector3(
-            0, float((spec["size"] as Vector3).y) + 0.65, 0)
-        tag.visible = not camera.is_position_behind(vertex)
-        if tag.visible:
-            var point: Vector2 = camera.unproject_position(vertex)
-            # Outer facilities approach the portrait view edges. Keep labels
-            # readable without moving their physical touch targets inward.
-            var viewport: Vector2 = camera.get_viewport().get_visible_rect().size
-            # Compact plates reflect real text length, leaving more of the
-            # 3D scene visible than the former 190×40 invisible label rect.
-            var label_width: float = clampf(
-                30.0 + float(tag.text.length()) * 18.0, 96.0,
-                minf(172.0, viewport.x - 16.0))
-            tag.size = Vector2(label_width, 28.0)
-            tag.position = Vector2(
-                clampf(point.x - label_width * 0.5, 8.0,
-                    maxf(8.0, viewport.x - label_width - 8.0)),
-                clampf(point.y - 46.0, 104.0,
-                    maxf(104.0, viewport.y - 142.0)))
 
 func is_menu_open() -> bool:
     return modal != null and modal.visible

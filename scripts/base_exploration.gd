@@ -4,7 +4,6 @@ const Modules = preload("res://assets/base_command_modules.gd")
 const WorldMonitors = preload("res://scripts/sera_world_monitor_textures.gd")
 const SERA_RIG_PATH: String = "res://scripts/sera_rig.gd"
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
-const Edition = preload("res://scripts/sera_edition.gd")
 const LoadingConsole = preload("res://scripts/sera_loading_console.gd")
 const StartupBudget = preload("res://scripts/sera_startup_budget.gd")
 const BaseFacilities = preload("res://scripts/base_facility_system.gd")
@@ -62,6 +61,10 @@ const BASE_ORTHO_SIZE: float = 38.0
 const BASE_GRID_TRAVEL_SECONDS: float = 0.48
 const GRID_EDIT_ZOOM_SECONDS: float = 0.46
 const BASE_CAMERA_POSITION: Vector3 = Vector3(21.0, 19.5, 25.0)
+# The orthographic cameras stand this much further back along their own view
+# axis. It never changes the picture; without it the bottom edge of a tall
+# phone screen starts below the deck and shows a bar of bare sky colour.
+const CAMERA_PULLBACK: float = 60.0
 const BASE_CAMERA_TARGET: Vector3 = Vector3(0.0, 2.1, -2.2)
 const NEXUS_BUILDING_ORIGIN: Vector3 = Vector3(-13.44, 0.0, -19.91)
 const CRATE_SPEED: float = 0.95
@@ -85,10 +88,6 @@ var hint: Label
 var stick_outer: Panel
 var stick_knob: Panel
 var nexus_building: Node3D
-var nexus_tag: Label
-var facility_name_button: Button
-var facility_names_enabled: bool = true
-const FACILITY_NAME_CONFIG: String = "user://base_facility_names.cfg"
 var nexus_touch_id: int = -1
 var nexus_touch_start: Vector2 = Vector2.ZERO
 var crate_waypoint: int = 0
@@ -108,25 +107,10 @@ var facility_touch_key: String = ""
 var facility_touch_start: Vector2 = Vector2.ZERO
 var startup_layer: CanvasLayer
 var console_screen: Control
-var layout_tools: VBoxContainer
-var outline_probe_button: Button
-var outline_probe_mode: int = 0
-var nexus_material_probe_button: Button
-var nexus_material_probe_mode: int = 0
-var layout_status: Label
-var facility_placement_active: bool = false
-var facility_placement_dirty: bool = false
-var facility_placement_key: String = ""
-var facility_placement_panel: PanelContainer
-var facility_placement_status: Label
-var facility_placement_actions: Array[Button] = []
 var facility_poses: Dictionary = {}
 var power_zone: Node3D
 var power_distribution: Node3D
 var logistics: Node3D
-var logistics_creation_status: String = "NOT STARTED"
-var logistics_status: Label
-var logistics_diagnostic_elapsed: float = 0.0
 var power_back_button: Button
 var power_view_active: bool = false
 var power_camera_tween: Tween
@@ -243,9 +227,6 @@ func _ready() -> void:
     add_child(id_outline)
     _startup_step("CRATE / SIGNAL CONFIRMED", 92)
     await _startup_budget.checkpoint("outline registration")
-    var name_config := ConfigFile.new()
-    if name_config.load(FACILITY_NAME_CONFIG) == OK:
-        facility_names_enabled = bool(name_config.get_value("base", "names", true))
     _nexus_shutter_clip = NexusEntryTransition.load_shutter_clip()
     await _startup_budget.checkpoint("shutter audio")
     _create_hud()
@@ -521,29 +502,22 @@ func _build_power_distribution_startup() -> void:
 func _build_logistics(cached_script: Variant = null) -> void:
     if is_instance_valid(logistics):
         logistics.free()
-    logistics_creation_status = "SCRIPT LOAD"
     # Optional logistics must not be a compile-time dependency of the BASE.
     # Call Script resource methods on the resource, not on its class symbol.
     var logistics_script: Variant = cached_script
     if logistics_script == null:
         logistics_script = ResourceLoader.load(BASE_LOGISTICS_PATH, "GDScript")
     if not (logistics_script is GDScript):
-        logistics_creation_status = "SCRIPT LOAD FAILED"
         push_error("SERA_BASE_LOGISTICS: script load failed")
         return
-    logistics_creation_status = "SCRIPT CHECK"
     if not logistics_script.can_instantiate():
-        logistics_creation_status = "SCRIPT INVALID"
         push_error("SERA_BASE_LOGISTICS: script cannot instantiate")
         return
-    logistics_creation_status = "NEW"
     var instance: Variant = logistics_script.new()
     logistics = instance as Node3D
     if not is_instance_valid(logistics):
-        logistics_creation_status = "NEW FAILED"
         push_error("SERA_BASE_LOGISTICS: script new returned no node")
         return
-    logistics_creation_status = "NODE CREATED"
     logistics.name = "BaseLogistics"
     logistics.set_meta("sera_outline_role", "clutter")
     add_child(logistics)
@@ -552,12 +526,11 @@ func _build_logistics(cached_script: Variant = null) -> void:
     _startup_step("BASE / LOGISTICS MODELS", 26)
     await _startup_budget.checkpoint("logistics routes")
     # Independent calls keep the carrier rendering available if route or
-    # dock construction aborts. The on-screen report identifies that stage.
+    # dock construction aborts.
     await logistics.call("ensure_parked_fleet", BaseFacilities.FACILITY_SPECS, _startup_budget)
     await logistics.call("build_carriers", _startup_budget)
     await _startup_budget.checkpoint("carriers")
     await logistics.call("build_docks_and_motion", _startup_budget)
-    logistics_creation_status = "NODE ATTACHED"
 
 
 func _create_grid_selection() -> void:
@@ -777,6 +750,7 @@ func _create_camera() -> void:
     cam.position = BASE_CAMERA_POSITION
     add_child(cam)
     cam.look_at(BASE_CAMERA_TARGET, Vector3.UP)
+    cam.position += cam.basis.z * CAMERA_PULLBACK
     cam.current = true
 
 func _label(parent: Node, title: String, size: int) -> Label:
@@ -814,19 +788,14 @@ func _create_hud() -> void:
     hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     # PRESET_FULL_RECT follows viewport size; manual size conflicts with anchors.
     hud_title = _label(hud, "BASE / 拠点", 25)
-    hint = _label(hud, "建物をタップして施設を開く", 19)
-    nexus_tag = _label(hud, "NEXUS", 20)
-    nexus_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    nexus_tag.add_theme_color_override("font_color", Color("#e4ebf0"))
-    LaboSkin.attach_name_underline(nexus_tag)
+    hint = _label(hud, "POWER GRID / 10×10  |  設計プレビュー", 19)
+    hint.visible = false # GRID view only
     stick_outer = _panel(hud, "MoveStickOuter")
     stick_knob = _panel(hud, "MoveStickKnob")
     stick_outer.visible = HUB_SERA_CONTROLS_ENABLED
     stick_knob.visible = HUB_SERA_CONTROLS_ENABLED
     VersionIndicator.attach(hud)
     facility_system.call("attach_hud", hud)
-    _create_layout_tools()
-    _create_facility_placement_panel()
     _create_power_controls()
     hud.resized.connect(_layout_hud)
     _layout_hud()
@@ -840,9 +809,6 @@ func _layout_hud() -> void:
     hint.position = Vector2(18, view.y - 102.0)
     hint.size = Vector2(view.x - 36, 38)
     hint.add_theme_font_size_override("font_size", 16 if view.x < 600.0 else 19)
-    if layout_tools != null:
-        layout_tools.position = Vector2(view.x - 168.0, 14.0)
-        layout_tools.size = Vector2(156.0, 440.0 if Edition.dev() else 44.0)
     if grid_ui != null:
         grid_ui.call("reflow", view)
         _grid_sync_handles()
@@ -854,153 +820,12 @@ func _layout_hud() -> void:
     stick_outer.size = Vector2(164, 164)
     stick_knob.size = Vector2(72, 72)
     _update_stick_visual()
-    _refresh_facility_names()
-
-# Project actual solid model geometry rather than the smaller tap-picking volume.
-# Called only for layout/viewport changes, not every idle BASE frame.
-func _name_project_box(bounds: AABB, pose: Transform3D, points: Array[Vector2]) -> void:
-    for i in range(8):
-        var vertex: Vector3 = pose * bounds.get_endpoint(i)
-        if not cam.is_position_behind(vertex):
-            points.append(cam.unproject_position(vertex))
-
-# Merged castings carry the boxes of their occupied cells.
-func _name_project_mesh(mesh: Mesh, pose: Transform3D, points: Array[Vector2]) -> void:
-    for box in mesh.get_meta("rf_boxes", [mesh.get_aabb()]):
-        _name_project_box(box, pose, points)
-
-func _facility_projected_points(root_node: Node3D, key: String,
-        include_motion_envelope: bool) -> Array[Vector2]:
-    var points: Array[Vector2] = []
-    # The architecture batches contain both structural geometry and peripheral
-    # decorative props; retain the building and its emissive solid details.
-    var architecture: Node = root_node.get_node_or_null(
-        "NexusArchitecture" if key == "NEXUS" else "IndustrialModel")
-    if architecture != null:
-        for child in architecture.get_children():
-            if child is MultiMeshInstance3D:
-                var draw := child as MultiMeshInstance3D
-                var multi: MultiMesh = draw.multimesh
-                if multi == null or multi.mesh == null or not draw.visible:
-                    continue
-                for i in range(multi.instance_count):
-                    if multi.use_custom_data and draw.has_meta("sera_outline_instanced_roles"):
-                        if absf(multi.get_instance_custom_data(i).r - 0.375) < 0.04:
-                            continue
-                    _name_project_mesh(multi.mesh,
-                        draw.global_transform * multi.get_instance_transform(i), points)
-                # LABO's authored culling envelope contains the moving SCARA arm
-                # and transferred payload even at their extreme positions.
-                if include_motion_envelope and key == "LABO" and multi.custom_aabb.size.length_squared() > 0.0:
-                    _name_project_box(multi.custom_aabb, draw.global_transform, points)
-            elif child is MeshInstance3D:
-                var solid := child as MeshInstance3D
-                if solid.visible and solid.mesh != null:
-                    _name_project_mesh(solid.mesh, solid.global_transform, points)
-    var foundation := root_node.get_node_or_null("Foundation") as MeshInstance3D
-    if foundation != null and foundation.mesh != null:
-        _name_project_box(foundation.mesh.get_aabb(), foundation.global_transform, points)
-    return points
-
-func _name_model_bounds(root_node: Node3D, key: String) -> Rect2:
-    var points: Array[Vector2] = _facility_projected_points(root_node, key, true)
-    if points.is_empty():
-        return Rect2()
-    var result := Rect2(points[0], Vector2.ZERO)
-    for point in points:
-        result = result.expand(point)
-    # Leave room for contours and the collector's sweeping articulated crane.
-    return result.grow(28.0 if key == "SCRAP_COLLECTOR" else 8.0)
 
 # The existing GPU visible-ID compositor reads this overview state.
 func is_facility_selection_outline_visible() -> bool:
     return is_instance_valid(hud) and is_instance_valid(facility_system) and (
         not scene_changing and not power_view_active and not power_transition_busy
         and not bool(facility_system.call("is_menu_open")))
-
-func _name_rect_free(candidate: Rect2, safe: Rect2, occupied: Array[Rect2]) -> bool:
-    if not safe.encloses(candidate):
-        return false
-    for blocked in occupied:
-        if candidate.intersects(blocked):
-            return false
-    return true
-
-func _refresh_facility_names() -> void:
-    if cam == null or hud == null or nexus_tag == null or facility_system == null:
-        return
-    var tags: Dictionary = facility_system.get("facility_tags")
-    var nodes: Dictionary = facility_system.get("facility_nodes")
-    var entries: Array[Dictionary] = [{"key": "NEXUS", "tag": nexus_tag,
-        "root": nexus_building}]
-    for spec in BaseFacilities.FACILITY_SPECS:
-        var key: String = str(spec["id"])
-        entries.append({"key": key, "tag": tags.get(key), "root": nodes.get(key)})
-    var show_names: bool = facility_names_enabled and not power_view_active and (
-        not power_transition_busy) and not bool(facility_system.call("is_menu_open"))
-    for entry in entries:
-        var tag: Label = entry["tag"] as Label
-        if tag != null:
-            tag.hide()
-    if not show_names or hud.size.x < 40.0 or hud.size.y < 200.0:
-        return
-    var safe := Rect2(Vector2(8.0, 90.0),
-        Vector2(hud.size.x - 16.0, hud.size.y - 200.0))
-    var occupied: Array[Rect2] = []
-    if layout_tools != null:
-        occupied.append(Rect2(layout_tools.position, layout_tools.size).grow(5.0))
-    var models: Dictionary = {}
-    for entry in entries:
-        var root_node: Node3D = entry["root"] as Node3D
-        if root_node == null:
-            continue
-        var key: String = str(entry["key"])
-        var bounds: Rect2 = _name_model_bounds(root_node, key)
-        if bounds.has_area():
-            models[key] = bounds
-            occupied.append(bounds)
-    for entry in entries:
-        var key: String = str(entry["key"])
-        var tag: Label = entry["tag"] as Label
-        if tag == null or not models.has(key):
-            continue
-        var bounds: Rect2 = models[key]
-        if not bounds.intersects(Rect2(Vector2.ZERO, hud.size)):
-            continue
-        var minimum: Vector2 = tag.get_combined_minimum_size()
-        var extent := Vector2(maxf(minimum.x, clampf(
-            30.0 + float(tag.text.length()) * 18.0, 96.0, 172.0)),
-            maxf(28.0, minimum.y))
-        if extent.x > safe.size.x or extent.y > safe.size.y:
-            continue
-        var center: Vector2 = bounds.get_center()
-        var anchors: Array[Vector2] = [
-            Vector2(center.x - extent.x * 0.5, bounds.position.y - extent.y - 6.0),
-            Vector2(center.x - extent.x * 0.5, bounds.end.y + 6.0),
-            Vector2(bounds.position.x - extent.x - 6.0, center.y - extent.y * 0.5),
-            Vector2(bounds.end.x + 6.0, center.y - extent.y * 0.5)]
-        var chosen := Rect2()
-        # Prefer the space directly above. If blocked, try nearby gaps around
-        # the other sides; never force a label over a neighboring 3D model.
-        for radius in [0.0, 18.0, 36.0, 54.0, 72.0, 96.0, 120.0]:
-            for anchor in anchors:
-                for direction in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT,
-                        Vector2.UP, Vector2.DOWN]:
-                    var pos: Vector2 = anchor + direction * float(radius)
-                    pos = pos.clamp(safe.position, safe.end - extent)
-                    var candidate := Rect2(pos, extent)
-                    if _name_rect_free(candidate, safe, occupied):
-                        chosen = candidate
-                        break
-                if chosen.has_area():
-                    break
-            if chosen.has_area():
-                break
-        if chosen.has_area():
-            tag.position = chosen.position
-            tag.size = chosen.size
-            tag.show()
-            occupied.append(chosen.grow(4.0))
 
 func _stick_center() -> Vector2:
     return stick_outer.position + stick_outer.size * 0.5
@@ -1015,44 +840,6 @@ func _set_stick(pixel: Vector2) -> void:
 
 func _hit(panel: Panel, at: Vector2) -> bool:
     return panel != null and Rect2(panel.position, panel.size).has_point(at)
-
-func _create_layout_tools() -> void:
-    layout_tools = VBoxContainer.new()
-    layout_tools.name = "LayoutTools"
-    layout_tools.mouse_filter = Control.MOUSE_FILTER_PASS
-    layout_tools.add_theme_constant_override("separation", 5)
-    hud.add_child(layout_tools)
-    facility_name_button = _layout_tool_button(
-        "設備名称：ON" if facility_names_enabled else "設備名称：OFF",
-        "FacilityNameToggle", _toggle_facility_names)
-    _layout_tool_button("正規配置", "BaseFacilityPlacement", _open_facility_placement)
-    outline_probe_button = _layout_tool_button(
-        "輪郭ID：状態", "OutlineProbeButton", _cycle_outline_probe)
-    nexus_material_probe_button = _layout_tool_button(
-        "NEXUS材質：通常", "NexusMaterialProbeButton",
-        _cycle_nexus_material_probe)
-    layout_status = Label.new()
-    layout_status.name = "LayoutStatus"
-    layout_status.text = "VISIBLE-ID / ON"
-    layout_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    layout_status.add_theme_font_override("font", LaboSkin.ui_font())
-    layout_status.add_theme_font_size_override("font_size", 11)
-    layout_status.add_theme_color_override("font_color", Color("#a7c4d3"))
-    layout_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    layout_tools.add_child(layout_status)
-    logistics_status = Label.new()
-    logistics_status.name = "LogisticsStatus"
-    logistics_status.text = _base_diagnostic_text()
-    logistics_status.add_theme_font_override("font", LaboSkin.ui_font())
-    logistics_status.add_theme_font_size_override("font_size", 13)
-    logistics_status.add_theme_color_override("font_color", Color("#b9dbe8"))
-    logistics_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    logistics_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    layout_tools.add_child(logistics_status)
-    if not Edition.dev():
-        for tool: Control in layout_tools.get_children():
-            tool.visible = tool == facility_name_button
-
 
 func _facility_placement_id(key: String) -> String:
     return "base/facility/" + key
@@ -1091,321 +878,6 @@ func _restore_facility_poses() -> void:
         var pose: Dictionary = facility_poses[key]
         root_node.position = pose["position"]
         root_node.rotation.y = float(pose["yaw"])
-
-
-func _create_facility_placement_panel() -> void:
-    facility_placement_panel = PanelContainer.new()
-    facility_placement_panel.name = "BaseFacilityPlacementPanel"
-    facility_placement_panel.theme = LaboSkin.common_theme()
-    facility_placement_panel.add_theme_stylebox_override("panel", LaboSkin.panel_style())
-    hud.add_child(facility_placement_panel)
-    facility_placement_panel.anchor_left = 0.025
-    facility_placement_panel.anchor_right = 0.975
-    facility_placement_panel.anchor_top = 1.0
-    facility_placement_panel.anchor_bottom = 1.0
-    facility_placement_panel.offset_top = -245.0
-    facility_placement_panel.offset_bottom = -8.0
-    var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 4)
-    facility_placement_panel.add_child(column)
-    facility_placement_status = Label.new()
-    facility_placement_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    facility_placement_status.add_theme_font_override("font", LaboSkin.ui_font())
-    facility_placement_status.add_theme_font_size_override("font_size", 18)
-    column.add_child(facility_placement_status)
-    for row_data in [
-        ["prev", "前の施設", "next", "次の施設"],
-        ["zminus", "↑ Z−", "zplus", "↓ Z＋", "xminus", "← X−", "xplus", "→ X＋"],
-        ["left", "↶ 回転", "right", "↷ 回転"],
-        ["copy", "配置コピー", "exit", "編集終了"]]:
-        var row := HBoxContainer.new()
-        column.add_child(row)
-        for i in range(0, row_data.size(), 2):
-            var action: String = row_data[i]
-            var button := Button.new()
-            button.text = str(row_data[i + 1])
-            button.focus_mode = Control.FOCUS_NONE
-            button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-            button.custom_minimum_size.y = 44.0
-            button.add_theme_font_override("font", LaboSkin.ui_font())
-            button.add_theme_font_size_override("font_size", 17)
-            row.add_child(button)
-            button.pressed.connect(_facility_placement_action.bind(action))
-            if action in ["zminus", "zplus", "xminus", "xplus", "left", "right"]:
-                facility_placement_actions.append(button)
-    facility_placement_panel.hide()
-
-
-func _open_facility_placement() -> void:
-    if facility_placement_active or scene_changing or power_view_active or power_transition_busy:
-        return
-    if facility_system == null or bool(facility_system.call("is_menu_open")):
-        return
-    facility_placement_active = true
-    facility_placement_dirty = false
-    facility_placement_key = ""
-    nexus_touch_id = -1
-    facility_touch_id = -1
-    facility_touch_key = ""
-    touch_id = -1
-    mouse_steering = false
-    joystick = Vector2.ZERO
-    layout_tools.hide()
-    facility_placement_panel.show()
-    _refresh_facility_placement()
-
-
-func _refresh_facility_placement() -> void:
-    var root_node: Node3D = _facility_placement_root(facility_placement_key)
-    for button in facility_placement_actions:
-        button.disabled = root_node == null
-    if root_node == null:
-        facility_placement_status.text = "施設をタップして選択 / XZ・回転のみ"
-        return
-    var p: Vector3 = root_node.position
-    facility_placement_status.text = "%s  X %.2f / Z %.2f / 回転 %.1f°" % [
-        facility_placement_key, p.x, p.z, root_node.rotation_degrees.y]
-
-
-func _refresh_canonical_floor() -> void:
-    var floor := get_node_or_null("PatchworkSteelFloor") as Node3D
-    if not is_instance_valid(floor):
-        return
-    # No per-frame rebuild and no startup budget dependency at runtime.
-    # Keep the old materials alive until the replacements have acquired
-    # both cached textures. No image decode when a facility is moved.
-    var previous := floor.get_children()
-    for child in previous:
-        floor.remove_child(child)
-    _create_grid_plates(floor)
-    for child in previous:
-        child.free()
-    BaseFloorLighting.add_floor_accents(floor,_infrastructure_nexus_origin(),_infrastructure_facility_specs(),facility_poses)
-    SharedMaterialShading.apply_to_subtree(floor)
-
-func _close_facility_placement() -> void:
-    if not facility_placement_active:
-        return
-    facility_placement_active = false
-    facility_placement_panel.hide()
-    layout_tools.show()
-    PlacementStore.flush()
-    # Rebuild only the floor after an edit, never the approved facility,
-    # props, power infrastructure or bound logistics animation nodes.
-    if facility_placement_dirty:
-        _refresh_canonical_floor()
-    facility_placement_dirty = false
-    facility_placement_key = ""
-    _refresh_facility_names()
-
-
-func _facility_placement_action(action: String) -> void:
-    if not facility_placement_active:
-        return
-    if action == "exit":
-        _close_facility_placement()
-        return
-    if action == "copy":
-        var records: Dictionary = {}
-        for key in facility_poses:
-            records[_facility_placement_id(str(key))] = PlacementStore.read(_facility_placement_id(str(key)))
-        DisplayServer.clipboard_set("BASE_FACILITY_CANONICAL_PLACEMENT\\n" + JSON.stringify(records, "  "))
-        facility_placement_status.text = "配置コピー完了"
-        return
-    if action in ["prev", "next"]:
-        var keys: Array = BaseLayoutPreview.KEYS
-        var index: int = keys.find(facility_placement_key)
-        if index < 0:
-            index = 0 if action == "next" else keys.size() - 1
-        else:
-            index = posmod(index + (1 if action == "next" else -1), keys.size())
-        facility_placement_key = str(keys[index])
-        _refresh_facility_placement()
-        return
-    var root_node: Node3D = _facility_placement_root(facility_placement_key)
-    if root_node == null:
-        return
-    match action:
-        "xminus":
-            root_node.position.x -= 0.25
-        "xplus":
-            root_node.position.x += 0.25
-        "zminus":
-            root_node.position.z -= 0.25
-        "zplus":
-            root_node.position.z += 0.25
-        "left":
-            root_node.rotation.y = wrapf(root_node.rotation.y - deg_to_rad(5.0), -PI, PI)
-        "right":
-            root_node.rotation.y = wrapf(root_node.rotation.y + deg_to_rad(5.0), -PI, PI)
-        _:
-            return
-    facility_poses[facility_placement_key] = {"position": root_node.position, "yaw": root_node.rotation.y}
-    PlacementStore.stage(_facility_placement_id(facility_placement_key), {
-        "space": "base_local", "position": PlacementStore.array3(root_node.position),
-        "yaw_rad": root_node.rotation.y})
-    PlacementStore.flush()
-    facility_placement_dirty = true
-    _refresh_facility_placement()
-    _refresh_facility_names()
-
-
-func _facility_placement_input(event: InputEvent) -> void:
-    if event.is_action_pressed("ui_cancel"):
-        _close_facility_placement()
-        get_viewport().set_input_as_handled()
-        return
-    var point: Vector2
-    if event is InputEventScreenTouch and event.pressed:
-        point = event.position
-    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        point = event.position
-    else:
-        return
-    if facility_placement_panel.get_global_rect().has_point(point):
-        return # Native GUI button input.
-    facility_placement_key = "NEXUS" if _nexus_hit(point) else str(facility_system.call("key_at", cam, point))
-    _refresh_facility_placement()
-    get_viewport().set_input_as_handled()
-
-
-func _base_diagnostic_text() -> String:
-    var report: String = str(logistics.call("diagnostic_text")) if is_instance_valid(logistics) else "物流 " + logistics_creation_status
-    var cable_status: String = str(power_distribution.get_meta("cable_status", "未生成")) if is_instance_valid(power_distribution) else "未生成"
-    return report + "\n配線 " + cable_status
-
-
-func _toggle_facility_names() -> void:
-    facility_names_enabled = not facility_names_enabled
-    facility_name_button.text = "設備名称：ON" if facility_names_enabled else "設備名称：OFF"
-    var config := ConfigFile.new()
-    config.set_value("base", "names", facility_names_enabled)
-    if config.save(FACILITY_NAME_CONFIG) != OK:
-        push_warning("BASE facility name preference could not be saved")
-    _refresh_facility_names()
-
-
-func _cycle_outline_probe() -> void:
-    # The diagnostic uses the production ID compositor only. It MUST NOT
-    # reactivate a different polygon-edge/crease shader.
-    if scene_changing or power_view_active or (
-            facility_system != null and bool(facility_system.call("is_menu_open"))):
-        return
-    outline_probe_mode = (outline_probe_mode + 1) % 3
-    var compositor: Node = get_viewport().get_node_or_null(
-        "SeraIDOutlineLayer/SeraIDOutlineControl")
-    if not is_instance_valid(compositor):
-        layout_status.text = "VISIBLE-ID / OFF"
-        return
-    var info: Dictionary = compositor.call("get_outline_metrics")
-    var dims: Vector2i = info.get("id_target_size", Vector2i.ZERO)
-    match outline_probe_mode:
-        0:
-            outline_probe_button.text = "輪郭ID：状態"
-            layout_status.text = ("ID / ON" if bool(
-                info.get("overlay_visible", false)) else "ID / OFF")
-        1:
-            outline_probe_button.text = "輪郭ID：解像度"
-            layout_status.text = "%d×%d" % [dims.x, dims.y]
-        2:
-            outline_probe_button.text = "輪郭ID：複製"
-            layout_status.text = "ID MESH %d" % int(info.get("id_copies", 0))
-
-
-func _cycle_nexus_material_probe() -> void:
-    # Five *manual* visual views isolate where BASE NEXUS loses contrast.
-    # Only authored NEXUS MultiMesh materials are affected. No GPU image
-    # readback, CI, automated verification or additional render target.
-    if scene_changing or power_view_active or (
-            facility_system != null and bool(facility_system.call("is_menu_open"))):
-        return
-    var nexus_root: Node = (
-        nexus_building.get_node_or_null("NexusArchitecture")
-        if is_instance_valid(nexus_building) else null)
-    if not is_instance_valid(nexus_root):
-        return
-    nexus_material_probe_mode = (nexus_material_probe_mode + 1) % 5
-    var names: Array[String] = [
-        "通常", "色のみ", "テクスチャ", "頂点色", "陰影なし"]
-    var altered: int = 0
-    var skipped_emissive: int = 0
-    for node in nexus_root.get_children():
-        var draw: MultiMeshInstance3D = node as MultiMeshInstance3D
-        if not is_instance_valid(draw):
-            continue
-        var authored: StandardMaterial3D = draw.get_meta(
-            "sera_base_authored_material", null) as StandardMaterial3D
-        if authored == null:
-            continue
-        # Emissive screens/lights stay exactly as authored in every mode.
-        if authored.emission_enabled:
-            skipped_emissive += 1
-            continue
-        if nexus_material_probe_mode == 0:
-            draw.material_override = draw.get_meta("sera_base_cel_material", authored) as Material
-        else:
-            var diagnostic: StandardMaterial3D = (
-                authored.duplicate() as StandardMaterial3D)
-            diagnostic.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-            if nexus_material_probe_mode == 1:
-                # Raw authored material tint; ignore weathered SVG and vertex.
-                diagnostic.albedo_texture = null
-                diagnostic.vertex_color_use_as_albedo = false
-            elif nexus_material_probe_mode == 2:
-                # Raw SVG/UV only, before tint, vertex and scene lighting.
-                diagnostic.albedo_color = Color.WHITE
-                diagnostic.vertex_color_use_as_albedo = false
-            elif nexus_material_probe_mode == 3:
-                # SurfaceTool polygons include vertex colors. BoxMesh and
-                # CylinderMesh do not; forcing the channel on these rendered
-                # most of NEXUS black, misleading the previous diagnosis.
-                # A primitive instead appears neutral white here.
-                diagnostic.albedo_color = Color.WHITE
-                diagnostic.albedo_texture = null
-                diagnostic.vertex_color_use_as_albedo = bool(
-                    draw.get_meta("sera_base_has_vertex_color", false))
-            # Mode 4 uses authored tint + SVG with lighting disabled;
-            # NEXUS no longer multiplies by extra vertex paint.
-            draw.material_override = diagnostic
-        altered += 1
-    nexus_material_probe_button.text = (
-        "NEXUS材質：" + names[nexus_material_probe_mode])
-    layout_status.text = "MAT %d/4 | %d batches" % [
-        nexus_material_probe_mode, altered]
-    print("SERA_NEXUS_MATERIAL_DIAG mode=%d label=%s batches=%d emissive=%d" %
-        [nexus_material_probe_mode, names[nexus_material_probe_mode],
-        altered, skipped_emissive])
-
-
-func _layout_tool_button(caption: String, identifier: String,
-        callback: Callable) -> Button:
-    var button := Button.new()
-    button.name = identifier
-    button.text = caption
-    button.focus_mode = Control.FOCUS_NONE
-    button.mouse_filter = Control.MOUSE_FILTER_STOP
-    button.custom_minimum_size = Vector2(156.0, 44.0)
-    button.add_theme_font_override("font", LaboSkin.ui_font())
-    button.add_theme_font_size_override("font_size", 15)
-    button.add_theme_color_override("font_color", Color("#e2edf2"))
-    var flat := StyleBoxFlat.new()
-    flat.bg_color = Color("#162b39")
-    flat.border_color = Color("#55798a")
-    flat.set_border_width_all(1)
-    flat.set_corner_radius_all(0)
-    button.add_theme_stylebox_override("normal", flat)
-    var highlighted: StyleBoxFlat = flat.duplicate() as StyleBoxFlat
-    highlighted.bg_color = Color("#31566b")
-    button.add_theme_stylebox_override("pressed", highlighted)
-    button.add_theme_stylebox_override("hover", highlighted)
-    button.pressed.connect(callback)
-    layout_tools.add_child(button)
-    return button
-
-
-func _layout_control_hit(at: Vector2) -> bool:
-    return layout_tools != null and layout_tools.is_visible_in_tree() and (
-        Rect2(layout_tools.position, layout_tools.size).has_point(at))
 
 
 func _prepare_menu_snapshot() -> void:
@@ -1550,7 +1022,6 @@ func _sync_base_grid_plate_visibility() -> void:
     if grid_ui == null or facility_system == null:
         return
     grid_ui.visible = not bool(facility_system.call("is_menu_open"))
-    _refresh_facility_names()
 
 
 func _power_back_pressed() -> void:
@@ -1794,8 +1265,9 @@ func _apply_grid_camera_blend(progress: float, start_position: Vector3,
         end_size: float) -> void:
     if cam == null:
         return
-    cam.position = start_position.lerp(end_position, progress)
     cam.quaternion = start_orientation.slerp(end_orientation, progress)
+    cam.position = start_position.lerp(end_position, progress) \
+        + cam.basis.z * CAMERA_PULLBACK
     cam.size = lerpf(start_size, end_size, progress)
 
 
@@ -1804,7 +1276,7 @@ func _travel_grid_camera(to_position: Vector3,
         seconds: float, done: Callable) -> void:
     if power_camera_tween != null and power_camera_tween.is_running():
         power_camera_tween.kill()
-    var from_position: Vector3 = cam.position
+    var from_position: Vector3 = cam.position - cam.basis.z * CAMERA_PULLBACK
     var from_orientation: Quaternion = cam.quaternion
     var from_size: float = cam.size
     power_camera_tween = create_tween()
@@ -1881,12 +1353,10 @@ func _enter_power_board() -> void:
     power_view_active = true
     power_transition_busy = true
     grid_iso_rotation = cam.rotation
-    _refresh_facility_names()
     hud_title.visible = false
     grid_ui.call("set_grid", true, true)
-    layout_tools.visible = false
     power_back_button.visible = true
-    hint.text = "POWER GRID / 10×10  |  設計プレビュー"
+    hint.visible = true
     # BASE -> GRID: one brisk, uninterrupted movement to the cable's end.
     # The winding cable stays visible in the world but is not a camera
     # waypoint; there is no deceleration or second acceleration midway.
@@ -1910,9 +1380,7 @@ func _leave_power_board() -> void:
     grid_ui.call("set_grid", false, true)
     power_back_button.visible = false
     hud_title.visible = false
-    hint.visible = true
-    layout_tools.visible = true
-    hint.text = "建物をタップして施設を開く"
+    hint.visible = false
     # GRID -> BASE uses the same fast direct path, including rotation/zoom.
     _travel_grid_camera(BASE_CAMERA_POSITION,
         Basis.from_euler(grid_iso_rotation).get_rotation_quaternion(),
@@ -1921,15 +1389,10 @@ func _leave_power_board() -> void:
 
 func _power_camera_return_finished() -> void:
     power_transition_busy = false
-    if not power_view_active and is_instance_valid(facility_system):
-        _refresh_facility_names()
 
 
 func _on_android_back() -> void:
     if scene_changing or get_tree().root.get_node_or_null("NexusExitTransition") != null:
-        return
-    if facility_placement_active:
-        _close_facility_placement()
         return
     if power_view_active:
         _power_back_pressed()
@@ -1940,21 +1403,12 @@ func _on_android_back() -> void:
 func _input(event: InputEvent) -> void:
     if not _boot_complete or scene_changing or hud == null or get_tree().root.get_node_or_null("NexusExitTransition") != null:
         return
-    if facility_placement_active:
-        _facility_placement_input(event)
-        return
     if power_view_active:
         _power_input(event)
         return
     # An open field-device panel owns its own GUI input; do not route clicks
     # behind it to NEXUS, other machines, or the dormant joystick.
     if facility_system != null and bool(facility_system.call("is_menu_open")):
-        return
-    if event is InputEventScreenTouch and event.pressed and (
-            _layout_control_hit(event.position)):
-        return
-    if event is InputEventMouseButton and event.pressed and (
-            _layout_control_hit(event.position)):
         return
     if event is InputEventScreenTouch:
         if event.pressed:
@@ -2078,24 +1532,15 @@ func _process(delta: float) -> void:
     if is_instance_valid(logistics) and not power_view_active and not facility_open:
         if world_delta > 0.0:
             logistics.call("advance", world_delta)
-        logistics_diagnostic_elapsed += delta
-        if logistics_diagnostic_elapsed >= 1.0:
-            logistics_diagnostic_elapsed = 0.0
-            if is_instance_valid(logistics_status) and logistics_status.is_visible_in_tree():
-                logistics_status.text = _base_diagnostic_text()
     # The outdoor BASE is a fixed isometric menu while SERA is disabled.
     # Preserve dormant player-follow logic only for a future controls re-enable.
     if cam != null and HUB_SERA_CONTROLS_ENABLED:
         var follow_shift := Vector3(player.position.x * 0.18, 0.0,
             player.position.z * 0.12)
-        cam.position = cam.position.lerp(BASE_CAMERA_POSITION + follow_shift,
-            minf(1.0, delta * 2.5))
+        cam.position = (cam.position - cam.basis.z * CAMERA_PULLBACK).lerp(
+            BASE_CAMERA_POSITION + follow_shift, minf(1.0, delta * 2.5))
         cam.look_at(BASE_CAMERA_TARGET + follow_shift, Vector3.UP)
-    if not power_view_active and HUB_SERA_CONTROLS_ENABLED:
-        _refresh_facility_names()
-    if layout_tools != null:
-        layout_tools.visible = not facility_placement_active and not power_view_active and not bool(
-            facility_system.call("is_menu_open"))
+        cam.position += cam.basis.z * CAMERA_PULLBACK
 
 func _enter_nexus() -> void:
     if get_tree().root.get_node_or_null("NexusExitTransition") != null:
