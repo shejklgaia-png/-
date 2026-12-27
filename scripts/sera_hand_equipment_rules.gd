@@ -13,12 +13,12 @@ const TOOL_ARMS: Dictionary = {"KAM": "KMB", "MAK": "MKB"}
 const LONG_BLADE_ARMS: Dictionary = {"BLD": "BDB"}
 # 腕に作り付けの武器のうち、専用の連撃（assets/arms/poses.gd）を使うもの。コンボスロットでは選ばない
 const ARM_COMBOS: Dictionary = {"KMB": "KILN", "MKB": "WINCH", "BDB": "SCYTHE"}
-const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "轟鋼",
+const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "ジェットハンマー",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
-    "TBA": "直鋼", "TBB": "振鋼", "TBC": "鉈鋼", "TBD": "塹鋼", "TBE": "折鋼",
-    "NKA": "圧鋼", "NKB": "鈑鋼", "NKC": "破鋼", "NKD": "電鋼", "NKE": "枠鋼",
-    "PLA": "衝鋼", "PLB": "薙鋼", "PLC": "杖鋼", "PLD": "突鋼", "PLE": "連鋼"}
+    "TBA": "ストレートブレード", "TBB": "パルスブレード", "TBC": "ツインマチェット", "TBD": "ツインダガー", "TBE": "ジャックナイフ",
+    "NKA": "プレスナックル", "NKB": "アーマーナックル", "NKC": "スパイクナックル", "NKD": "スタンナックル", "NKE": "スケルトンナックル",
+    "PLA": "ジェットスピア", "PLB": "ナギナタ", "PLC": "バトルスタッフ", "PLD": "クラッシュピック", "PLE": "ダブルセイバー"}
 # WR18〜WR27：左右1組のクロー（sera_claw.gd）。手の代わりに付き、盾は持たない。
 const CLAWS: Array[String] = ["CLA", "CLB", "CLC", "CLD", "CLE", "CLF", "CLG", "CLH", "CLI", "CLJ"]
 # WR45〜WR59：両手の武器3種（sera_arms.gd）。値は武器種。

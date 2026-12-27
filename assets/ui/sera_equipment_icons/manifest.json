@@ -3188,7 +3188,7 @@
       "png_sha256": "8a2a637970b18bf5d05fbb70314a524557f433abfe2de2faf5583ec13acf1afc"
     },
     "WR44": {
-      "name": "轟鋼",
+      "name": "ジェットハンマー",
       "slot": "weapon_r",
       "rig_set": "HMA",
       "source_model": "models/modular/HMA_Blade.glb",
@@ -3209,7 +3209,7 @@
       "png_sha256": "7f34697238d25b971d7836dac2f4034ac4ec1244353b9f7c5015850136c89d59"
     },
     "WR45": {
-      "name": "直鋼",
+      "name": "ストレートブレード",
       "slot": "weapon_r",
       "rig_set": "TBA",
       "source_model": "models/modular/TBA_Arms.glb",
@@ -3230,7 +3230,7 @@
       "png_sha256": "572fa255139fa5550474798047a859b2c4a904f2f5ed75e71d7c0aefcd010f63"
     },
     "WR46": {
-      "name": "振鋼",
+      "name": "パルスブレード",
       "slot": "weapon_r",
       "rig_set": "TBB",
       "source_model": "models/modular/TBB_Arms.glb",
@@ -3251,7 +3251,7 @@
       "png_sha256": "54a71856a2d00742cb0202e177c673c120cb052523061f485c38f81cf2058f6e"
     },
     "WR47": {
-      "name": "鉈鋼",
+      "name": "ツインマチェット",
       "slot": "weapon_r",
       "rig_set": "TBC",
       "source_model": "models/modular/TBC_Arms.glb",
@@ -3272,7 +3272,7 @@
       "png_sha256": "47d4851a33f2d0b21257cce1a9855ba5f4bf865b3811c85a4853f0b0f286e44a"
     },
     "WR48": {
-      "name": "塹鋼",
+      "name": "ツインダガー",
       "slot": "weapon_r",
       "rig_set": "TBD",
       "source_model": "models/modular/TBD_Arms.glb",
@@ -3293,7 +3293,7 @@
       "png_sha256": "d757f2e50cd7f3aaa34ab67d41e4b3189cb2951b89df863eb6d0d16d36714288"
     },
     "WR49": {
-      "name": "折鋼",
+      "name": "ジャックナイフ",
       "slot": "weapon_r",
       "rig_set": "TBE",
       "source_model": "models/modular/TBE_Arms.glb",
@@ -3314,7 +3314,7 @@
       "png_sha256": "07bae658de2bc054f5f8cd9658fb3a7c9604afb28672d269f4c9d79f5f690a43"
     },
     "WR50": {
-      "name": "圧鋼",
+      "name": "プレスナックル",
       "slot": "weapon_r",
       "rig_set": "NKA",
       "source_model": "models/modular/NKA_Arms.glb",
@@ -3335,7 +3335,7 @@
       "png_sha256": "1b4cfb42fc74416a31719b387dfad5313115fe507e6562eb392efd496d1d095c"
     },
     "WR51": {
-      "name": "鈑鋼",
+      "name": "アーマーナックル",
       "slot": "weapon_r",
       "rig_set": "NKB",
       "source_model": "models/modular/NKB_Arms.glb",
@@ -3356,7 +3356,7 @@
       "png_sha256": "1a5e2f04bb640d689c07b85725546a20aab84bbf1d64f110ddade7b38beebd6d"
     },
     "WR52": {
-      "name": "破鋼",
+      "name": "スパイクナックル",
       "slot": "weapon_r",
       "rig_set": "NKC",
       "source_model": "models/modular/NKC_Arms.glb",
@@ -3377,7 +3377,7 @@
       "png_sha256": "c4a727995299e69ad701d9c4f3a2657c2c4c0cd02405eb46169b518f367e2e80"
     },
     "WR53": {
-      "name": "電鋼",
+      "name": "スタンナックル",
       "slot": "weapon_r",
       "rig_set": "NKD",
       "source_model": "models/modular/NKD_Arms.glb",
@@ -3398,7 +3398,7 @@
       "png_sha256": "e96b3f24262d2087f0fcd39e3e767b452f2c0d92fe04ddbeb26e84797e1d167f"
     },
     "WR54": {
-      "name": "枠鋼",
+      "name": "スケルトンナックル",
       "slot": "weapon_r",
       "rig_set": "NKE",
       "source_model": "models/modular/NKE_Arms.glb",
@@ -3419,7 +3419,7 @@
       "png_sha256": "ce9d60391db00c6d94a5bf8f6163a08f135477d96b0f753fde55d68aa0412647"
     },
     "WR55": {
-      "name": "衝鋼",
+      "name": "ジェットスピア",
       "slot": "weapon_r",
       "rig_set": "PLA",
       "source_model": "models/modular/PLA_Arms.glb",
@@ -3440,7 +3440,7 @@
       "png_sha256": "00f2efc7f19debf755d693c32b99c50a3f9a4b310297d671d940fde09c7e07fc"
     },
     "WR56": {
-      "name": "薙鋼",
+      "name": "ナギナタ",
       "slot": "weapon_r",
       "rig_set": "PLB",
       "source_model": "models/modular/PLB_Arms.glb",
@@ -3461,7 +3461,7 @@
       "png_sha256": "cfbcb264f985e000fde410d86c184f20817ddd552d9d191e22191635bca45652"
     },
     "WR57": {
-      "name": "杖鋼",
+      "name": "バトルスタッフ",
       "slot": "weapon_r",
       "rig_set": "PLC",
       "source_model": "models/modular/PLC_Arms.glb",
@@ -3482,7 +3482,7 @@
       "png_sha256": "a192078b4f567dbacd118d808f02be3bf2be229afa52d6e0e7e87c4a0c74ab18"
     },
     "WR58": {
-      "name": "突鋼",
+      "name": "クラッシュピック",
       "slot": "weapon_r",
       "rig_set": "PLD",
       "source_model": "models/modular/PLD_Arms.glb",
@@ -3503,7 +3503,7 @@
       "png_sha256": "7794c2e598bcf45d1cb4be8de5f7685a09e39a8b48964f2b50141869a0515692"
     },
     "WR59": {
-      "name": "連鋼",
+      "name": "ダブルセイバー",
       "slot": "weapon_r",
       "rig_set": "PLE",
       "source_model": "models/modular/PLE_Arms.glb",
@@ -6212,7 +6212,7 @@
       "png_sha256": "893c38d896833dbcc3a5509efada341acb63eab119da91013005dee9b3a7343a"
     },
     "WR60": {
-      "name": "蛇鋼",
+      "name": "バジリスクレイピア",
       "slot": "weapon_r",
       "rig_set": "RPC",
       "source_model": "models/modular/RPC_Blade.glb",
@@ -6233,7 +6233,7 @@
       "png_sha256": "302c98a73ff93552de3fd8ab4b31555e8c6b55ba4b6298ad6c8d4460bebd7d35"
     },
     "WL17": {
-      "name": "蛇鋼シールド",
+      "name": "バジリスクシールド",
       "slot": "weapon_l",
       "rig_set": "J11",
       "source_model": "models/modular/J11_Shield.glb",
