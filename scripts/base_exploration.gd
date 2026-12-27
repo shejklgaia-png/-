@@ -736,6 +736,11 @@ func _nexus_screen_rect() -> Rect2:
 func _nexus_hit(point: Vector2) -> bool:
     return _nexus_screen_rect().has_point(point)
 
+# Preserve the 9:16 horizontal footprint and add world above/below.
+func _base_ortho_size() -> float:
+    return BASE_ORTHO_SIZE * DisplayProfile.height_factor(
+        get_viewport().get_visible_rect().size)
+
 func _create_camera() -> void:
     cam = Camera3D.new()
     cam.name = "BaseOverheadCamera"
@@ -743,9 +748,7 @@ func _create_camera() -> void:
     # zero-perspective equivalent is this orthographic oblique overhead view.
     cam.projection = Camera3D.PROJECTION_ORTHOGONAL
     cam.keep_aspect = Camera3D.KEEP_HEIGHT
-    # Preserve the 9:16 horizontal footprint and add world above/below.
-    cam.size = BASE_ORTHO_SIZE * DisplayProfile.height_factor(
-        get_viewport().get_visible_rect().size)
+    cam.size = _base_ortho_size()
     cam.near = 0.1
     cam.position = BASE_CAMERA_POSITION
     add_child(cam)
@@ -1384,7 +1387,7 @@ func _leave_power_board() -> void:
     # GRID -> BASE uses the same fast direct path, including rotation/zoom.
     _travel_grid_camera(BASE_CAMERA_POSITION,
         Basis.from_euler(grid_iso_rotation).get_rotation_quaternion(),
-        BASE_ORTHO_SIZE, BASE_GRID_TRAVEL_SECONDS,
+        _base_ortho_size(), BASE_GRID_TRAVEL_SECONDS,
         Callable(self, "_power_camera_return_finished"))
 
 func _power_camera_return_finished() -> void:
