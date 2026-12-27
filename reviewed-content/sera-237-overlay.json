@@ -1,0 +1,26 @@
+{
+  "base": 701,
+  "base_pck_sha256": "bf13c0f3bc871daa04c7be694980d41f907f2c13e5a48127da65f320b97cbc64",
+  "base_entries": 2562,
+  "merged_entries": 2564,
+  "version": 237,
+  "game_commit": "4a829f6dc878fa347eadbe21d9b25330b33a4889",
+  "changed": [
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "0750f9973aa0af6b261e00a4f99a942f23baaf214b6858c68711913a24feed30",
+      "sha256": "beb0822cf081e11e0d36b5344cc367a51a6a4843298cfc5b5569bb247a8f4b25"
+    },
+    {
+      "path": "scripts/sera_neck_cap.gd.remap",
+      "before": null,
+      "sha256": "8f94237932692f53156f1a15971940f9ac813b68d7dad3c2667b4bb3c18e61fe"
+    },
+    {
+      "path": "scripts/sera_neck_cap.gdc",
+      "before": null,
+      "sha256": "c2c6e095d6c127d273eaf3bc62e4f4482dc4556a6f7314515fa538c164dcb9d3"
+    }
+  ],
+  "removed": []
+}
