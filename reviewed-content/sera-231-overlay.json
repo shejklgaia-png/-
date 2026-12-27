@@ -1,0 +1,21 @@
+{
+  "base": 701,
+  "base_pck_sha256": "41b1ecb0e48ccbe2eaebd36f46f0aba7387bdf6677d06fe3a6a53ab50a6be7c4",
+  "base_entries": 1654,
+  "merged_entries": 1656,
+  "version": 231,
+  "game_commit": "4a265aa8c22d6da03bf522ed8864c16f729b09b7",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-7899a4f89943f06bf5902119a1cbfa09-bittaran_battle.scn",
+      "before": null,
+      "sha256": "829412f1f345c818f1538629468807ee629564d706384f9492e3911c6ea9a7af"
+    },
+    {
+      "path": "scenes/bittaran_battle.tscn.remap",
+      "before": null,
+      "sha256": "d3c919eab75c25572dbd701d8212b9b17813ead215a6e2e7595059491e516a7d"
+    }
+  ],
+  "removed": []
+}
