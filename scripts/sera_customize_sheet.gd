@@ -1,8 +1,9 @@
 extends Control
 ## カスタマイズ画面の枠。下の列の5つのボタンで、機体・武器・自分の機体・塗装・コンボを行き来する。
 ##
-## 各ページは sera_customize_page.gd を土台にした別ファイル。ここは、開閉、下の列、最後の変更の帯、
-## 装着、元に戻す、3Dのカメラ、文字入力、タッチを受け持つ。
+## 各ページは sera_customize_page.gd を土台にした別ファイル。ここは、開閉、下の列、装着、元に戻す、
+## 3Dのカメラ、文字入力、タッチを受け持つ。
+## 「元に戻す」は、何かを替えるまで出さない。替えた時の一言は、しばらくしたら消える。
 ## 自分の機体は、NEXUSに立っている本物の3Dをその場で映す。3Dを見せないページでは3Dを止める。
 ## よく押すものは下に集め、左利き設定では左右を入れ替える。
 ##
@@ -26,6 +27,7 @@ const SIDE := 14.0
 const GAP := 8.0
 const BAR := 92.0 # 下の列の高さ
 const EXIT := 62.0 # 「戻る」の幅
+const BAND := 62.0 # 「元に戻す」の高さ
 const UNDO := 156.0
 const AWAY := 7.4 # カメラから自分の機体までの距離。どのページも同じにし、大きさは画角で合わせる
 const TILT := deg_to_rad(4.0) # 見下ろす角度
@@ -47,6 +49,7 @@ var pages: Dictionary = {}
 
 var _tabs: Dictionary = {}
 var _exit: Tiles.Tab
+var _band: ColorRect
 var _note: Tiles.Note
 var _undo_button: Tiles.Command
 var _find_button: Tiles.Tab
@@ -58,8 +61,7 @@ var _portrait: Portrait
 var _worn: Dictionary = {} # 部位 → 倉庫のUID、または型番
 var _undo: Array[Dictionary] = []
 var _rested_hand := {} # 腕の長刃に替える前に持っていた右手武器
-var _said := "まだ何も替えていません"
-var _said_rows: Array[Dictionary] = []
+var _began: Dictionary = {} # カスタマイズを開いた時の装備。性能の増減を見る基準
 var _message_left := 0.0
 var _guard_until := 0
 
@@ -112,6 +114,10 @@ func _build() -> void:
     _exit.icon = "back"
     _exit.action = host._navigate_back
     add_child(_exit)
+    _band = ColorRect.new()
+    _band.color = Tiles.DESK
+    _band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(_band)
     _note = Tiles.Note.new()
     add_child(_note)
     _undo_button = Tiles.Command.new()
@@ -169,8 +175,7 @@ func open(page := "machines") -> bool:
     here = page
     _guard_until = Time.get_ticks_msec() + GUARD_MSEC
     _undo.clear()
-    _said = "まだ何も替えていません"
-    _said_rows = []
+    _began = gear()
     _message_left = 0.0
     _search_open = false
     _looking = false
@@ -264,7 +269,6 @@ func refresh() -> void:
     _face_front()
     layout()
     pages[here].sync()
-    _sync()
     look()
 
 
@@ -300,16 +304,8 @@ func layout() -> void:
     Page.fit(_exit, areas[0])
     for i in range(TABS.size()):
         Page.fit(_tabs[TABS[i][0]], areas[i + 1])
-    var band := not typing
-    if band:
-        floor_y -= GAP + page.band_height()
-        areas = spread([0.0, UNDO], floor_y, page.band_height())
-        Page.fit(_note, areas[0].grow_individual(-4.0, 0.0, -4.0, 0.0))
-        Page.fit(_undo_button, areas[1])
     if typing:
         floor_y = size.y - _keyboard
-    _note.visible = band
-    _undo_button.visible = band
     _exit.visible = not typing
     for tab: Tiles.Tab in _tabs.values():
         tab.visible = not typing
@@ -322,15 +318,35 @@ func layout() -> void:
         Page.fit(_clear_button, areas[1])
         _field.position = Vector2(64.0, 0.0)
         _field.size = Vector2(areas[0].size.x - 72.0, 74.0)
+    Page.fit(_band, Rect2(0.0, floor_y - GAP * 2.0 - BAND, size.x, BAND + GAP * 2.0))
+    _place_band()
+    if not page.listing():
+        floor_y -= GAP + BAND
     _find_button.visible = page.can_search() and not _searching()
-    Page.fit(_find_button, Rect2(size.x - SIDE - 64.0, 16.0, 64.0, 58.0))
+    Page.fit(_find_button, Rect2(size.x - SIDE - 64.0, 8.0, 64.0, 58.0))
     page.position = Vector2.ZERO
     page.size = Vector2(size.x, floor_y - GAP)
     page.room = Rect2(SIDE, 0.0, size.x - SIDE * 2.0, floor_y - GAP)
     page.lay()
     page.queue_redraw()
     queue_redraw()
-    _show_diag(here == "mine")
+    _show_diag(here == "mine" and page.more)
+
+
+## 一言と「元に戻す」。どちらも要らない時は、帯ごと消す。
+func _place_band() -> void:
+    var saying := _message_left > 0.0
+    var undoing := not _undo.is_empty()
+    _band.visible = (saying or undoing) and _keyboard <= 0.0
+    _note.visible = _band.visible and saying
+    _undo_button.visible = _band.visible and undoing
+    var widths: Array[float] = [0.0]
+    if undoing:
+        widths.append(UNDO)
+    var areas := spread(widths, _band.position.y + GAP, BAND)
+    Page.fit(_note, areas[0].grow_individual(-4.0, 0.0, -4.0, 0.0))
+    if undoing:
+        Page.fit(_undo_button, areas[1])
 
 
 func _draw() -> void:
@@ -372,11 +388,6 @@ func _show_diag(shown: bool) -> void:
 
 # ---------------------------------------------------------------- 今の状態
 
-## 指を置いた所
-func touched() -> Vector2:
-    return _from
-
-
 func gear() -> Dictionary:
     return host._current_system_equipment()
 
@@ -417,58 +428,39 @@ func blocked_reason(part: String) -> String:
         Parts.slot_label(owner_part), worn_name(owner_part), Parts.slot_label(part)]
 
 
-## 性能の差。左手が使えなくなって消えた項目は、変化ではないので出さない。
-func differences(before: Dictionary) -> Array[Dictionary]:
+## カスタマイズを開いた時から変わった性能。名前 → {"up": 増えたか, "tint": 良し悪しの色}
+## 左手が使えなくなって消えた項目は、変化ではないので出さない。
+func changes() -> Dictionary:
     var old: Dictionary = {}
-    for stat in StatRows.amounts(before):
+    for stat in StatRows.amounts(_began):
         old[stat["label"]] = stat["amount"]
-    var rows: Array[Dictionary] = []
+    var found: Dictionary = {}
     for stat in StatRows.amounts(gear()):
         var label: String = stat["label"]
         var change: float = stat["amount"] - old.get(label, stat["amount"])
         if absf(change) < 0.005:
             continue
         var better := (change > 0.0) != LOWER_IS_BETTER.has(label)
-        rows.append({"label": label, "up": change > 0.0,
-            "tint": Tiles.TEXT if label == "重量" else (Tiles.ACCENT if better else Tiles.CAUTION),
-            "change": _figure(absf(change), stat["suffix"])})
-    return rows
+        found[label] = {"up": change > 0.0,
+            "tint": Tiles.TEXT if label == "重量" else (Tiles.ACCENT if better else Tiles.CAUTION)}
+    return found
 
 
-static func _figure(amount: float, suffix: String) -> String:
-    var number := ("%.2f" % amount).trim_suffix("0").trim_suffix("0").trim_suffix(".")
-    return "×" + number if suffix == "×" else number + suffix
-
-
-func _sync() -> void:
-    _undo_button.muted = _undo.is_empty()
-    if _message_left <= 0.0:
-        _note.say(_said, false, _said_rows)
-
-
-## 替えられなかった理由など、しばらくしたら消える一言。
+## しばらくしたら消える一言。
 func say(text: String, caution := false) -> void:
     _message_left = 3.2
-    _note.say(text, caution, [])
+    _note.say(text, caution)
+    _place_band()
 
 
-## 替えた後に呼ぶ。最後の変更として残し、元に戻せるようにする。
-func done(text: String, before: Dictionary, rows: Array[Dictionary] = [], caution := false) -> void:
-    if not before.is_empty():
-        before["said"] = _said
-        before["rows"] = _said_rows
-        _undo.append(before)
-        if _undo.size() > HISTORY:
-            _undo.pop_front()
-    _said = text
-    _said_rows = rows
-    _message_left = 0.0
+## 替えた後に呼ぶ。元に戻せるようにし、替えた事を一言で伝える。
+func done(text: String, before: Dictionary, caution := false) -> void:
+    _undo.append(before)
+    if _undo.size() > HISTORY:
+        _undo.pop_front()
     _read_worn()
     pages[here].sync()
-    _sync()
-    if caution:
-        _note.say(text, true, rows)
-        _message_left = 3.2
+    say(text, caution)
 
 
 # ---------------------------------------------------------------- 装備
@@ -485,7 +477,6 @@ func outfit() -> Dictionary:
 ## 品目をまとめて付ける。1回の「元に戻す」で全部戻る。items は部位→品目。
 func wear(items: Dictionary, text: String) -> bool:
     var before := outfit()
-    var stats := gear()
     var closed := closed_slots()
     var rested := _rested_hand
     var target := before.duplicate()
@@ -522,7 +513,7 @@ func wear(items: Dictionary, text: String) -> bool:
         text += "。%sは使えません" % "と".join(shut)
     if not freed.is_empty():
         text += "。%sは使えます" % "と".join(freed)
-    done(text, {"outfit": before, "rested": rested}, differences(stats), not shut.is_empty())
+    done(text, {"outfit": before, "rested": rested}, not shut.is_empty())
     look()
     return true
 
@@ -607,12 +598,9 @@ func _undo_last() -> void:
         say("今は元に戻せませんでした", true)
         return
     _undo.pop_back()
-    _said = last["said"]
-    _said_rows = last["rows"]
     _read_worn()
     pages[here].undone(last)
     pages[here].sync()
-    _sync()
     say("元に戻しました")
     look()
 
@@ -634,7 +622,7 @@ func _show_world(shown: bool) -> void:
 func look(quick := false) -> void:
     if not opened:
         return
-    var area: Rect2 = pages[here].stage()
+    var area: Rect2 = pages[here].frame()
     _show_world(area.has_area())
     if not area.has_area():
         _looking = false
@@ -879,7 +867,7 @@ func _process(delta: float) -> void:
     if _message_left > 0.0:
         _message_left -= delta
         if _message_left <= 0.0:
-            _sync()
+            _place_band()
     _poll_keyboard(delta)
 
 
@@ -921,7 +909,9 @@ func _press(index: int, point: Vector2) -> bool:
         reel.speed = 0.0
     var zone := "list"
     var tile := Page.pick(get_children(), point)
-    if tile == null and page.grab(point):
+    if tile == null and _band.visible and _band.get_global_rect().has_point(point):
+        zone = "band" # 下に隠れているカードを押させない
+    elif tile == null and page.grab(point):
         zone = "dial"
     elif tile == null:
         tile = null if stopped else page.tile_at(point) # 流れている一覧に触れた時は、止めるだけにする

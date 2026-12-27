@@ -1,15 +1,17 @@
 extends "res://scripts/sera_customize_page.gd"
-## 自分の機体。3Dの今の姿と、8つの枠（7部位とコンボ）。枠を押すと、そこを選ぶ場所へ移る。
-## 「性能」を押すと、今の装備の性能を姿の下に出す。
+## 自分の機体。ふだんは3Dの今の姿だけを大きく映す。部位を押すと、そこを選ぶ場所へ移る。
+## 「くわしく」を押した時だけ、装備の名前と性能を出す。
 const Info = preload("res://scripts/sera_combo_info.gd")
 const StatRows = preload("res://scripts/sera_nexus_stat_rows.gd")
 const ORDER: Array[String] = ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l", "combo"]
 const SLOT_HEIGHT := 126.0
-const SETTINGS := "user://sera_settings.cfg"
+
+var more := false # 名前と性能を出している
 
 var _slots: Array[Tiles.Slot] = []
 var _stats: Tiles.StatTable
 var _button: Tiles.Command
+var _told := false
 
 
 func build() -> void:
@@ -21,9 +23,21 @@ func build() -> void:
         _slots.append(slot)
     _stats = Tiles.StatTable.new()
     add_child(_stats)
-    _button = command("stats", "性能", _toggle)
-    var settings := ConfigFile.new()
-    _stats.visible = settings.load(SETTINGS) == OK and bool(settings.get_value("customize", "stats", false))
+    _button = command("", "くわしく", _toggle)
+
+
+func enter() -> void:
+    if not _told:
+        _told = true
+        sheet.say("変えたい所を押してください")
+
+
+func leave() -> void:
+    more = false
+
+
+func listing() -> bool:
+    return not more
 
 
 func _desk() -> float:
@@ -31,10 +45,13 @@ func _desk() -> float:
 
 
 func stage() -> Rect2:
-    var foot := _desk() - GAP
-    if _stats.visible:
-        foot -= _stats.size.y
-    return Rect2(0.0, 0.0, size.x, foot)
+    return Rect2(0.0, 0.0, size.x, _desk() - GAP - _stats.size.y if more else size.y)
+
+
+## 「元に戻す」が重なっても、足元まで見える所に収める。
+func frame() -> Rect2:
+    var area := stage()
+    return area if more else area.grow_side(SIDE_BOTTOM, -FOOT)
 
 
 func focus() -> String:
@@ -42,23 +59,24 @@ func focus() -> String:
 
 
 func lay() -> void:
+    for slot in _slots:
+        slot.visible = more
+    _stats.visible = more
     tile(_slots, Rect2(room.position.x, _desk(), room.size.x, 0.0), 4, SLOT_HEIGHT)
-    _fit_stats()
-
-
-func _fit_stats() -> void:
     _stats.rows = StatRows.from_selection(sheet.gear())
+    _stats.changes = sheet.changes()
     var high := _stats.natural_height()
     fit(_stats, Rect2(0.0, _desk() - GAP - high, size.x, high))
     _stats.queue_redraw()
     # 親指の届く、姿の下の角に置く。
-    var left: float = SIDE if sheet.host.system_left_handed else size.x - SIDE - 104.0
-    fit(_button, Rect2(left, stage().end.y - 86.0, 104.0, 76.0))
-    queue_redraw()
+    var left: float = SIDE if sheet.host.system_left_handed else size.x - SIDE - 124.0
+    _button.title = "とじる" if more else "くわしく"
+    fit(_button, Rect2(left, frame().end.y - 64.0, 124.0, 56.0))
 
 
 func sync() -> void:
-    for i in range(ORDER.size()):
+    lay()
+    for i in range(ORDER.size() if more else 0):
         var part := ORDER[i]
         var slot := _slots[i]
         if part == "combo":
@@ -73,7 +91,7 @@ func sync() -> void:
             slot.icon = ""
             slot.words = sheet.worn_name(part)
         slot.queue_redraw()
-    _fit_stats()
+    queue_redraw()
 
 
 func combo_name() -> String:
@@ -89,7 +107,7 @@ func _open(part: String) -> void:
     if part == "combo":
         sheet.go("combos")
     elif Parts.HAND_LABELS.has(part):
-        sheet.pages["weapons"].hand = part
+        sheet.pages["weapons"].show_hand(part)
         sheet.go("weapons")
     else:
         sheet.pages["machines"].show_part(part)
@@ -103,16 +121,16 @@ func tap_stage(point: Vector2) -> void:
 
 
 func _toggle() -> void:
-    _stats.visible = not _stats.visible
-    _fit_stats()
-    sheet.look()
-    var settings := ConfigFile.new()
-    settings.load(SETTINGS)
-    settings.set_value("customize", "stats", _stats.visible)
-    if settings.save(SETTINGS) != OK:
-        push_warning("Unable to save the customize stats preference")
+    more = not more
+    sheet.refresh()
+
+
+func step_back() -> bool:
+    if not more:
+        return false
+    _toggle()
+    return true
 
 
 func _draw() -> void:
-    draw_floor(stage().end.y)
-    title("自分の機体", "", "押した部位を選び直せます", true)
+    draw_floor()

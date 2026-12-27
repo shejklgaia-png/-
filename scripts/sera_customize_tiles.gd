@@ -69,47 +69,16 @@ class Pen:
         var fit := minf(area.size.x / room.x, area.size.y / room.y)
         canvas.draw_texture_rect(art, Rect2(area.get_center() - room * fit * 0.5, room * fit), false, tint)
 
-    ## 角の小さな札（装備中・両手・部位名など）。使った幅を返す。
-    static func tag(canvas: CanvasItem, text: String, at: Vector2, face := PICK, tint := DARK, px := 16) -> float:
-        var font: Font = LaboSkin.equipment_font()
-        var area := Rect2(at, Vector2(text_width(font, text, px) + 12.0, px + 9.0))
-        canvas.draw_rect(area, face)
-        put(canvas, font, text, px, tint, area)
-        return area.size.x
-
     static func glyph(canvas: CanvasItem, kind: String, center: Vector2, side: float, tint: Color) -> void:
         var unit := side / 24.0
         var pen := maxf(2.0, 2.6 * unit)
         match kind:
-            "list": # 部位の行にある一覧の印と同じ4枚のタイル
-                for i in range(4):
-                    var corner := Vector2(-10.0 if i % 2 == 0 else 1.5, -10.0 if i < 2 else 1.5) * unit
-                    canvas.draw_rect(Rect2(center + corner, Vector2.ONE * 8.5 * unit),
-                        tint if i == 0 else tint.darkened(0.30))
             "search":
                 canvas.draw_arc(center + Vector2(-2, -2) * unit, 7.0 * unit, 0.0, TAU, 28, tint, pen, true)
                 canvas.draw_line(center + Vector2(3.2, 3.2) * unit, center + Vector2(9.5, 9.5) * unit, tint, pen * 1.25, true)
-            "undo":
-                canvas.draw_arc(center + Vector2(1, 1.5) * unit, 7.0 * unit, -PI * 0.86, PI * 0.72, 24, tint, pen, true)
-                var tip := center + Vector2(-5.3, -1.6) * unit
-                canvas.draw_colored_polygon(PackedVector2Array([
-                    tip + Vector2(-4.6, -5.2) * unit, tip + Vector2(3.6, -3.4) * unit,
-                    tip + Vector2(-2.6, 2.8) * unit]), tint)
             "close":
                 canvas.draw_line(center + Vector2(-7, -7) * unit, center + Vector2(7, 7) * unit, tint, pen, true)
                 canvas.draw_line(center + Vector2(7, -7) * unit, center + Vector2(-7, 7) * unit, tint, pen, true)
-            "restore": # 塗る前へ戻す（色見本に戻る矢印）
-                canvas.draw_rect(Rect2(center + Vector2(-3.5, -9.5) * unit, Vector2(13.0, 13.0) * unit), tint, false, pen)
-                canvas.draw_line(center + Vector2(4.0, 8.5) * unit, center + Vector2(-5.0, 8.5) * unit, tint, pen, true)
-                canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 8.5) * unit,
-                    center + Vector2(-4.0, 3.5) * unit, center + Vector2(-4.0, 13.5) * unit]), tint)
-            "default": # すべてを塗る前へ戻す（色見本が全部戻る）
-                for i in range(4):
-                    var corner := Vector2(-3.5 if i % 2 == 0 else 3.5, -10.5 if i < 2 else -3.5) * unit
-                    canvas.draw_rect(Rect2(center + corner, Vector2.ONE * 6.0 * unit), tint, false, pen * 0.8)
-                canvas.draw_line(center + Vector2(9.5, 9.0) * unit, center + Vector2(-5.0, 9.0) * unit, tint, pen, true)
-                canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-10.5, 9.0) * unit,
-                    center + Vector2(-4.0, 4.0) * unit, center + Vector2(-4.0, 14.0) * unit]), tint)
             "combo": # 続けて振った刃の跡
                 for i in range(3):
                     var reach := (6.0 + i * 1.6) * unit
@@ -119,9 +88,6 @@ class Pen:
             "back":
                 canvas.draw_polyline(PackedVector2Array([center + Vector2(3.5, -8.0) * unit,
                     center + Vector2(-4.5, 0.0) * unit, center + Vector2(3.5, 8.0) * unit]), tint, pen * 1.15, true)
-            "next":
-                canvas.draw_polyline(PackedVector2Array([center + Vector2(-3.5, -8.0) * unit,
-                    center + Vector2(4.5, 0.0) * unit, center + Vector2(-3.5, 8.0) * unit]), tint, pen * 1.15, true)
             "machines": # 縦長のカードが並ぶ
                 for i in range(6):
                     canvas.draw_rect(Rect2(center + Vector2(-10.0 + 7.3 * (i % 3), -10.5 if i < 3 else 1.0) * unit,
@@ -137,14 +103,6 @@ class Pen:
                 canvas.draw_polyline(PackedVector2Array([center + Vector2(6.0, -6.5) * unit, center + Vector2(10.0, -6.5) * unit,
                     center + Vector2(10.0, 0.5) * unit, center + Vector2(-1.0, 0.5) * unit, center + Vector2(-1.0, 4.0) * unit]), tint, pen * 0.85)
                 canvas.draw_rect(Rect2(center + Vector2(-3.0, 4.0) * unit, Vector2(4.0, 7.0) * unit), tint)
-            "stats": # 性能
-                for i in range(3):
-                    canvas.draw_rect(Rect2(center + Vector2(-9.0 + 7.0 * i, [1.0, -8.0, -3.0][i]) * unit,
-                        Vector2(4.5, [8.0, 17.0, 12.0][i]) * unit), tint)
-            "wheel":
-                for i in range(12):
-                    canvas.draw_arc(center, 8.0 * unit, TAU * i / 12.0, TAU * (i + 1.15) / 12.0, 4,
-                        Color(Color.from_hsv(i / 12.0, 0.75, 1.0), tint.a), 5.0 * unit)
             "up", "down": # 書体に▲▼が無い端末でも出るよう、図形で描く
                 var way := -1.0 if kind == "up" else 1.0
                 canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-8.0, -6.5 * way) * unit,
@@ -233,13 +191,17 @@ class Command extends Tile:
 
 
 ## 下の列のボタン（機体・武器・自分の機体・塗装・コンボ）。絵か印の下に名前を置く。
+## 枠は、開いている物にだけ付ける。
 class Tab extends Tile:
     var icon := ""
     var title := ""
     var art: Texture2D
 
     func _draw() -> void:
-        draw_plate()
+        if chosen or title.is_empty():
+            draw_plate()
+        else:
+            draw_held()
         if title.is_empty():
             Pen.glyph(self, icon, size * 0.5, 34.0, ink(ACCENT))
             return
@@ -251,35 +213,11 @@ class Tab extends Tile:
         Pen.put(self, LaboSkin.control_font(), title, 18, ink(), words)
 
 
-## 棚へ飛ぶボタン。絵があれば上に置く。
-class Shelf extends Tile:
-    var title := "":
-        set(value):
-            title = value
-            queue_redraw()
-    var art: Texture2D
-    var worn := false # 今の装備がこの棚にある
-
-    func _draw() -> void:
-        draw_plate()
-        var lines := Pen.fold(LaboSkin.control_font(), title, 18, size.x - 6.0)
-        var words := 20.0 * lines.size()
-        var y := (size.y - words) * 0.5
-        if art != null:
-            y = size.y - words - 5.0
-            Pen.picture(self, art, Rect2(4.0, 3.0, size.x - 8.0, y - 4.0), Color(1, 1, 1, MUTED_ALPHA if muted else 1.0))
-        for i in range(lines.size()):
-            Pen.put(self, LaboSkin.control_font(), lines[i], 18, ink(), Rect2(0.0, y + 20.0 * i, size.x, 20.0))
-        if worn:
-            draw_rect(Rect2(5.0, 5.0, 11.0, 11.0), DARK if chosen else PICK)
-
-
-## 機体1つ。頭から腿までの姿と名前。使っている部位の名前を上に載せる。
+## 機体1つ。頭から腿までの姿と名前。使っている部位があれば枠を付ける。
 class MachineCard extends Tile:
     var item: Dictionary = {}
     var art: Texture2D
     var tint := Color("#b3c6d2")
-    var got: Array[String] = []
     var shot := true # 専用に撮った絵。まだ無い機体は、部位の絵で代える
 
     func _draw() -> void:
@@ -300,20 +238,14 @@ class MachineCard extends Tile:
         draw_rect(Rect2(0.0, top + 4.0, size.x, size.y - top - 4.0), deep)
         for i in range(lines.size()):
             Pen.put(self, LaboSkin.title_font(), lines[i], 21, Color.WHITE, Rect2(0.0, top + 26.0 * i, size.x, 28.0))
-        if not got.is_empty():
-            draw_rect(area.grow(-2.5), PICK, false, 5.0)
-            var at := Vector2(7.0, 7.0)
-            for title in got:
-                var width := Pen.text_width(LaboSkin.equipment_font(), title, 16) + 12.0
-                if at.x + width > size.x - 6.0 and at.x > 7.0:
-                    at = Vector2(7.0, at.y + 28.0)
-                at.x += Pen.tag(self, title, at) + 3.0
+        if chosen:
+            draw_rect(area.grow(-3.0), PICK, false, 6.0)
         draw_held()
 
 
-## 武器・盾・単品・倉庫の装備1つ。絵、名前、種類、UID。
+## 武器・盾・単品・倉庫の装備1つ、または武器の種類1つ。絵と名前。要る時だけ、種類と追加性能を添える。
 class PartCard extends Tile:
-    const NAME_PX := 19
+    const NAME_PX := 20
     const ART_TOP := 10.0
     var item: Dictionary = {}
     var lines := PackedStringArray()
@@ -334,7 +266,7 @@ class PartCard extends Tile:
         _mark.visible = not kind.is_empty()
         if _mark.visible:
             _mark.set("kind", kind)
-            _mark.position = Vector2(size.x - 36.0, 36.0)
+            _mark.position = Vector2(size.x - 38.0, 10.0)
 
     func _draw() -> void:
         var fade := MUTED_ALPHA if muted else 1.0
@@ -348,17 +280,14 @@ class PartCard extends Tile:
             Pen.glyph(self, "sword", room.get_center(), 48.0, Color(DARK, 0.2))
         var y := room.end.y + 1.0
         for i in range(lines.size()):
-            var last := i == lines.size() - 1 and lines.size() > 1
+            var last := i == lines.size() - 1 and lines[i] == str(item.get("kind", ""))
             Pen.put(self, LaboSkin.equipment_font(), lines[i], 16 if last else NAME_PX,
                 Color(DARK, 0.72 if last else 1.0), Rect2(3.0, y, size.x - 6.0, 25.0))
             y += 25.0
-        if not str(item.get("uid", "")).is_empty():
-            Pen.put(self, LaboSkin.tracked_data_font(), item["uid"], 14, Color(DARK, 0.7), Rect2(0.0, y - 2.0, size.x, 18.0))
-        if bool(item.get("two_handed", false)):
-            Pen.tag(self, "両手", Vector2(size.x - 50.0, 6.0), Color("#2a2320"), CAUTION)
+        if not str(item.get("extra", "")).is_empty():
+            Pen.put(self, LaboSkin.equipment_font(), item["extra"], 17, Color(DARK, 0.85), Rect2(0.0, y - 2.0, size.x, 20.0))
         if chosen:
-            draw_rect(area.grow(-2.5), PICK, false, 5.0)
-            Pen.tag(self, "装備中", Vector2(6.0, 6.0))
+            draw_rect(area.grow(-3.0), PICK, false, 6.0)
         draw_held()
 
 
@@ -372,9 +301,7 @@ class Give extends Tile:
         var words := Rect2(0.0, size.y - 36.0, size.x, 30.0)
         if art != null:
             Pen.picture(self, art, Rect2(8.0, 6.0, size.x - 16.0, size.y - 44.0))
-        else:
-            Pen.put(self, LaboSkin.control_font(), "なし", 19, ink(SOFT), Rect2(0.0, 0.0, size.x, size.y - 34.0))
-        Pen.put(self, LaboSkin.control_font(), title, 18, ink(), words)
+        Pen.put(self, LaboSkin.control_font(), title, 20, ink(), words)
 
 
 ## 自分の機体の1か所。絵、部位、今の装備。名前は折り返し、縮めない。
@@ -399,43 +326,33 @@ class Slot extends Tile:
             Pen.put(self, font, lines[i], 18, ink(), Rect2(0.0, y + 22.0 * i, size.x, 22.0))
 
 
-## 最後の変更の文と、性能の差。増減は、色だけでなく形でも示す。
+## しばらく出る一言。文の切れ目で折り返す。
 class Note extends Control:
-    const PX := 19
+    const PX := 20
     var text := ""
     var caution := false
-    var rows: Array[Dictionary] = []
 
     func _init() -> void:
         mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-    func say(words: String, warn: bool, changes: Array[Dictionary]) -> void:
+    func say(words: String, warn := false) -> void:
         text = words
         caution = warn
-        rows = changes
         queue_redraw()
 
     func _draw() -> void:
+        if text.is_empty():
+            return
         var font: Font = LaboSkin.ui_font()
         var lines := _sentences(font)
-        var stats := _flow()
-        while lines.size() + stats.size() > maxi(1, floori(size.y / 24.0)) and stats.size() > 1:
-            stats.pop_back()
-        var step := minf(27.0, size.y / maxf(1.0, lines.size() + stats.size()))
-        var y := (size.y - step * (lines.size() + stats.size())) * 0.5
+        var step := minf(27.0, size.y / lines.size())
+        var y := (size.y - step * lines.size()) * 0.5
         for line in lines:
-            Pen.put(self, font, line, PX, CAUTION if caution else TEXT, Rect2(0.0, y, size.x, step), HORIZONTAL_ALIGNMENT_LEFT)
-            y += step
-        for line: Array in stats:
-            for entry: Array in line: # [行, x, 名前の幅]
-                var row: Dictionary = entry[0]
-                Pen.put(self, LaboSkin.stats_font(), row["label"], 17, SOFT, Rect2(entry[1], y, 200.0, step), HORIZONTAL_ALIGNMENT_LEFT)
-                Pen.glyph(self, "up" if row["up"] else "down", Vector2(entry[1] + entry[2] + 11.0, y + step * 0.5), 13.0, row["tint"])
-                Pen.put(self, LaboSkin.stats_font(), row["change"], 18, row["tint"],
-                    Rect2(entry[1] + entry[2] + 22.0, y, 120.0, step), HORIZONTAL_ALIGNMENT_LEFT)
+            Pen.put(self, font, line, PX if step > 23.0 else 17, CAUTION if caution else TEXT,
+                Rect2(0.0, y, size.x, step), HORIZONTAL_ALIGNMENT_LEFT)
             y += step
 
-    ## 文の切れ目で折り返す。1文が長すぎる時だけ、途中で折り返す。
+    ## 1文が長すぎる時だけ、文の途中で折り返す。
     func _sentences(font: Font) -> PackedStringArray:
         var lines := PackedStringArray()
         var line := ""
@@ -447,26 +364,13 @@ class Note extends Control:
         lines.append_array(Pen.lines_of(font, line, PX, size.x))
         return lines
 
-    ## 入るだけ1行に並べ、残りは次の行へ送る。
-    func _flow() -> Array:
-        var lines: Array = []
-        var x := INF
-        for row in rows:
-            var name_width := Pen.text_width(LaboSkin.stats_font(), row["label"], 17)
-            var need := name_width + 22.0 + Pen.text_width(LaboSkin.stats_font(), row["change"], 18)
-            if x + need > size.x:
-                lines.append([])
-                x = 0.0
-            lines.back().append([row, x, name_width])
-            x += need + 16.0
-        return lines
 
-
-## 性能の表。3列。身体の性能と武器の性能を線で分ける。
+## 性能の表。身体の性能と武器の性能を線で分ける。カスタマイズを開いてから変わった値は、色と▲▼で示す。
 class StatTable extends Control:
     const ROW := 33.0
     const COLUMNS := 3
     var rows: Array[Dictionary] = []
+    var changes: Dictionary = {} # 名前 → 変わり方 {"up", "tint"}
 
     func _init() -> void:
         mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -500,7 +404,11 @@ class StatTable extends Control:
                     var step := ROW / lines.size()
                     Pen.put(self, LaboSkin.stats_font(), lines[j], 17 if lines.size() == 1 else 15, SOFT,
                         Rect2(area.position + Vector2(0.0, step * j), Vector2(room, step)), HORIZONTAL_ALIGNMENT_LEFT)
-                Pen.put(self, LaboSkin.stats_font(), number, 19, TEXT, area, HORIZONTAL_ALIGNMENT_RIGHT)
+                var change: Dictionary = changes.get(label, {})
+                Pen.put(self, LaboSkin.stats_font(), number, 19, change.get("tint", TEXT), area, HORIZONTAL_ALIGNMENT_RIGHT)
+                if not change.is_empty():
+                    Pen.glyph(self, "up" if change["up"] else "down",
+                        Vector2(area.end.x - Pen.text_width(LaboSkin.stats_font(), number, 19) - 11.0, area.get_center().y), 11.0, change["tint"])
             y += ceilf(float(group.size()) / COLUMNS) * ROW + 2.0
 
 
@@ -639,24 +547,6 @@ class Heading extends Control:
         draw_rect(Rect2(0.0, size.y - 3.0, size.x, 1.0), LINE)
 
 
-## コンボセットの画面で、武器種を選ぶボタン。
-class GroupTab extends Tile:
-    var lines: Array = []
-    var art: Texture2D
-    var worn := false # いま装備している武器の種類
-
-    func _draw() -> void:
-        draw_plate()
-        var side := size.y - 46.0
-        if art != null:
-            draw_texture_rect(art, Rect2((size.x - side) * 0.5, 4.0, side, side), false)
-        var top := size.y - 41.0 + (38.0 - 18.0 * lines.size()) * 0.5
-        for i in range(lines.size()):
-            Pen.put(self, LaboSkin.control_font(), lines[i], 17, ink(), Rect2(0.0, top + 18.0 * i, size.x, 18.0))
-        if worn:
-            draw_rect(Rect2(5.0, 5.0, 11.0, 11.0), DARK if chosen else PICK)
-
-
 ## コンボセット1つ。見本の動き、名前、段数、説明、入力ごとの技。
 class ComboCard extends Tile:
     const ART := 180.0
@@ -693,9 +583,7 @@ class ComboCard extends Tile:
         var x := LEFT + Pen.text_width(font, title, 26) + 16.0
         Pen.put(self, LaboSkin.stats_font(), steps, 19, ACCENT, Rect2(x, 14.0, 140.0, 32.0), HORIZONTAL_ALIGNMENT_LEFT)
         if chosen:
-            var mark := Rect2(size.x - 78.0, 14.0, 66.0, 28.0)
-            draw_rect(mark, PICK)
-            Pen.put(self, LaboSkin.equipment_font(), "使用中", 18, DARK, mark)
+            draw_rect(Rect2(Vector2.ZERO, size).grow(-3.0), PICK, false, 6.0)
         var y := 50.0
         for line in note:
             Pen.put(self, LaboSkin.ui_font(), line, NOTE_PX, TEXT, Rect2(LEFT, y, size.x - LEFT, 24.0), HORIZONTAL_ALIGNMENT_LEFT)

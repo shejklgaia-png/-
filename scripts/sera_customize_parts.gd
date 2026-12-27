@@ -3,6 +3,7 @@ extends RefCounted
 ## 機体名と武器の種類はすべてカタログから導く。パーツを足しても、ここは直さなくてよい。
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
+const Affixes = preload("res://scripts/sera_craft_affixes.gd")
 
 const SLOTS: Array[String] = [
     "head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
@@ -126,12 +127,12 @@ static func kin_name(kin: int) -> String:
         "") if kin >= OTHERS else str(PrototypeCatalog.KINDRED[kin]["name"])
 
 
-## 倉庫の装備を、お気に入りを先に、不要品を後にして並べる。同じ印の中では元の並びを保つ。
+## 倉庫の装備を、お気に入りを先に、不要品を後にして並べる。同じ印の中では、追加性能の合計が大きい順。
 static func ranked(owned: Array) -> Array:
-    var sorted: Array = []
-    for rank in ["favorite", "", "junk"]:
-        sorted.append_array(owned.filter(func(item: Dictionary) -> bool:
-            return rank == ("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))))
+    var sorted := owned.duplicate()
+    for i in range(sorted.size()):
+        sorted[i]["place"] = [0 if sorted[i]["favorite"] else (2 if sorted[i]["junk"] else 1), -sorted[i]["bonus"], i]
+    sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["place"] < b["place"])
     return sorted
 
 
@@ -157,6 +158,9 @@ static func items_for(slot: String, selection: Dictionary, owned: Array) -> Arra
             continue
         var item := _item(blueprint, selection)
         item["uid"] = str(entry.get("uid", ""))
+        for effect: Dictionary in Affixes.sanitize(entry.get("affixes", [])):
+            item["bonus"] += int(effect["value"])
+        item["extra"] = "追加性能 +%d%%" % item["bonus"] if item["bonus"] > 0 else ""
         item["favorite"] = bool(entry.get("favorite", false))
         item["junk"] = bool(entry.get("junk", false))
         items.append(item)
@@ -172,7 +176,7 @@ static func arm_blade_item(selection: Dictionary) -> Dictionary:
     return {
         "id": id, "uid": "", "slot": "weapon_r", "set": blades,
         "name": str(HandRules.TWO_HANDED[blades]), "kind": "腕部内蔵",
-        "two_handed": true, "usable": true, "favorite": false, "junk": false,
+        "two_handed": true, "usable": true, "favorite": false, "junk": false, "bonus": 0, "extra": "",
     }
 
 
@@ -197,7 +201,7 @@ static func _item(id: String, selection: Dictionary) -> Dictionary:
         "name": lines[0], "kind": lines[lines.size() - 1] if lines.size() > 1 else "",
         "two_handed": slot == "weapon_r" and HandRules.TWO_HANDED.has(set_id),
         "usable": HandRules.can_equip(selection, slot, set_id),
-        "favorite": false, "junk": false,
+        "favorite": false, "junk": false, "bonus": 0, "extra": "",
     }
 
 

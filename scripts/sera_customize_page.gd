@@ -2,6 +2,9 @@ extends Control
 ## カスタマイズ画面の1ページ。機体・武器・自分の機体・塗装・コンボが、これを土台にする。
 ## 枠（sera_customize_sheet.gd）が、開閉・タッチ・装着・元に戻す・カメラを受け持つ。
 ## 3Dを見せるページは stage() に枠を返す。そこだけ塗らずに、後ろのNEXUSの映像を見せる。
+##
+## 1つの画面には、見る物を1つ、選ぶ物を1つだけ出す（2026-12-27 ユーザー指示「情報が多すぎる」）。
+## 説明の文、印、数字、めったに使わないボタンは、ふだん出さない。
 const Parts = preload("res://scripts/sera_customize_parts.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
@@ -9,18 +12,16 @@ const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const Pen = Tiles.Pen
 const SIDE := 14.0
 const GAP := 8.0
-const HEAD := 92.0 # 見出し2行の高さ
+const HEAD := 74.0 # 見出しの高さ
+const FOOT := 78.0 # 一覧の終わりに空ける所。「元に戻す」が重なっても、最後のカードまで見える
 
 var sheet: Control
 var reel: Tiles.Reel # 上下に流す一覧。無いページでは null
 var search := "" # 検索している語
 var room := Rect2() # ページが使える範囲。帯と下の列より上
-var shelves: Array[Dictionary] = [] # 一覧の棚 {"title", "y", "key"}
-var rail: Array[Tiles.Shelf] = [] # 棚へ飛ぶボタン
 
 var _art: Dictionary = {} # 絵の名前 → 絵。カスタマイズを離れる時に手放す
 var _loading: Dictionary = {}
-var _jumped := -1 # 最後に飛んだ棚
 
 
 func install(owner: Control) -> void:
@@ -38,10 +39,11 @@ func leave() -> void: pass ## 離れた時
 func lay() -> void: pass ## 大きさが決まった時。部品を room の中に置く
 func sync() -> void: pass ## 装備・塗装・コンボが変わった時
 func undone(_last: Dictionary) -> void: pass ## 1手戻した後
-func tick(_delta: float) -> void: spy()
+func tick(_delta: float) -> void: pass
+func listing() -> bool: return false ## 下の列の上まで広げる。「元に戻す」は、必要な時だけ上に重ねる
 func stage() -> Rect2: return Rect2() ## 3Dを見せる枠
+func frame() -> Rect2: return stage() ## そのうち、機体を収める所
 func focus() -> String: return "" ## 3Dで寄る部位。空は全身
-func band_height() -> float: return 62.0 ## 「最後の変更」の帯の高さ
 func can_search() -> bool: return false
 func step_back() -> bool: return false ## 1段戻れたら true
 func tap_stage(_point: Vector2) -> void: pass ## 3Dを軽く押した
@@ -123,54 +125,11 @@ func forget() -> void:
             node.set("art", null)
 
 
-# ---- 棚へ飛ぶボタン
-
-## 今の棚に合わせてボタンを作り直す。
-func fill_rail(entries: Array[Dictionary]) -> void:
-    if entries.map(func(entry: Dictionary) -> String: return entry["title"]) != rail.map(
-            func(tab: Tiles.Shelf) -> String: return tab.title):
-        for tab in rail:
-            remove_child(tab)
-            tab.queue_free()
-        rail.clear()
-        for i in range(entries.size()):
-            var tab := Tiles.Shelf.new()
-            tab.title = entries[i]["title"]
-            tab.action = jump.bind(i)
-            add_child(tab)
-            rail.append(tab)
-    shelves = entries
-    for i in range(rail.size()):
-        if entries[i].has("art"):
-            show_icon(rail[i], entries[i]["art"])
-
-
-func jump(index: int) -> void:
-    reel.speed = 0.0
-    reel.scroll_to(shelves[index]["y"])
-    _jumped = index
-    spy()
-
-
-## 今見えている棚のボタンに印を付ける。
-func spy() -> void:
-    if reel == null or rail.is_empty():
-        return
-    if reel.speed != 0.0:
-        _jumped = -1
-    var at := 0
-    for i in range(shelves.size()):
-        if shelves[i]["y"] <= reel.scroll + 60.0:
-            at = i
-    # 下の端まで流れて止まった時は、飛んだ先の棚を示す。
-    if _jumped >= 0 and _jumped < shelves.size() and reel.scroll >= reel.content - reel.size.y - 2.0:
-        at = maxi(at, _jumped)
-    for i in range(rail.size()):
-        rail[i].chosen = i == at
-
+# ---- 一覧
 
 ## 品目をカードにして並べ、次に置ける高さを返す。同じ行のカードは高さをそろえる。
-func rows_of_parts(items: Array, y: float, columns: int) -> float:
+## 種類は、見出しで分かる時は書かない。
+func rows_of_parts(items: Array, y: float, columns: int, kinds := true) -> float:
     var gap := 8.0
     var width := (room.size.x - gap * (columns - 1)) / columns
     for start in range(0, items.size(), columns):
@@ -178,7 +137,8 @@ func rows_of_parts(items: Array, y: float, columns: int) -> float:
         var tall := 0.0
         for item: Dictionary in row:
             var lines := Pen.fold(LaboSkin.equipment_font(), item["name"], Tiles.PartCard.NAME_PX, width - 8.0)
-            lines.append(item["kind"])
+            if kinds:
+                lines.append(item["kind"])
             item["lines"] = lines
             tall = maxf(tall, Tiles.PartCard.height_for(width, lines.size(), not str(item["uid"]).is_empty()))
         for i in range(row.size()):
@@ -200,7 +160,7 @@ func bind_part(card: Tiles.PartCard, item: Dictionary, tint: Color) -> void:
 ## 何も並べられない時の案内。次に押す所を示す。
 func notice(text: String, button: String, action: Callable) -> void:
     var words := Tiles.Note.new()
-    words.say(text, false, [])
+    words.say(text)
     var width := reel.size.x
     reel.fix(words, Rect2(24.0, reel.size.y * 0.3, width - 48.0, 84.0))
     if not button.is_empty():
@@ -218,21 +178,15 @@ func heading(title: String, y: float) -> float:
     return y + Tiles.Heading.HEIGHT + 6.0
 
 
-## 見出し。3Dの上に重ねる時は、読めるように地を敷く。
-func title(text: String, small := "", note := "", over := false) -> void:
+func title(text: String, small := "", y := 16.0) -> void:
     var font: Font = LaboSkin.title_font()
-    var width := Pen.text_width(font, text, 30)
-    if over:
-        var wide := maxf(width + Pen.text_width(LaboSkin.ui_font(), small, 20) + 12.0,
-            Pen.text_width(LaboSkin.ui_font(), note, 19))
-        draw_rect(Rect2(0.0, 12.0, wide + 34.0, 82.0 if not note.is_empty() else 50.0), Color(Tiles.DESK, 0.82))
-    Pen.put(self, font, text, 30, Tiles.TEXT, Rect2(18.0, 16.0, size.x, 42.0), HORIZONTAL_ALIGNMENT_LEFT)
-    Pen.put(self, LaboSkin.ui_font(), small, 20, Tiles.SOFT, Rect2(30.0 + width, 19.0, size.x, 40.0), HORIZONTAL_ALIGNMENT_LEFT)
-    Pen.put(self, LaboSkin.ui_font(), note, 19, Tiles.SOFT, Rect2(18.0, 58.0, size.x - 32.0, 30.0), HORIZONTAL_ALIGNMENT_LEFT)
+    Pen.put(self, font, text, 28, Tiles.TEXT, Rect2(18.0, y, size.x, 42.0), HORIZONTAL_ALIGNMENT_LEFT)
+    Pen.put(self, LaboSkin.tracked_data_font(), small, 17, Tiles.SOFT,
+        Rect2(30.0 + Pen.text_width(font, text, 28), y + 3.0, size.x, 40.0), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## 3Dを見せる枠だけを残して塗る。
-func draw_floor(desk_top := INF) -> void:
+func draw_floor() -> void:
     var hole := stage()
     var whole := Rect2(Vector2.ZERO, size)
     var pieces: Array[Rect2] = [whole]
@@ -244,9 +198,6 @@ func draw_floor(desk_top := INF) -> void:
     for piece in pieces:
         if piece.has_area():
             draw_rect(piece, Tiles.FLOOR)
-    if desk_top < size.y:
-        draw_rect(Rect2(0.0, desk_top, size.x, size.y - desk_top), Tiles.DESK)
-        draw_rect(Rect2(0.0, desk_top, size.x, 1.0), Color(Tiles.LINE, 0.6))
 
 
 ## 指の下にある部品。一覧の中は、見えている所だけ。

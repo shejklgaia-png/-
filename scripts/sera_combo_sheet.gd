@@ -1,25 +1,21 @@
 extends "res://scripts/sera_customize_page.gd"
-## コンボセットを選ぶページ。下のボタンで武器種を切り替え、選べるコンボセットを動く見本つきで並べる。
+## コンボセットを選ぶページ。装備中の武器で選べるコンボセットだけを、動く見本つきで並べる。
+## 入力ごとの技は、選んでいる物にだけ書く。ほかの種類の武器の分は「ほかの武器」から選ぶ。
 ## 選んだ値は SeraSave に入り、戦闘の動きは sera_arms.gd が切り替える。
 const Info = preload("res://scripts/sera_combo_info.gd")
 const HandRules = Info.HandRules
-const RAIL := 96.0
+const COLUMNS := 3
+const TINT := Color("#b3c6d2")
 
-var group := ""
-var _tabs: Dictionary = {}
+var group := "" # 空なら、武器の種類の一覧
+var _filled := "" # 並べた時の条件
 var _cards: Array[Tiles.ComboCard] = []
 var _films: Dictionary = {} # 読み込み中と読み込み済みの見本
 var _clock := 0.0
 
 
 func build() -> void:
-    reel_on(Callable(), Callable())
-    for id: String in Info.GROUPS:
-        var tab := Tiles.GroupTab.new()
-        tab.lines = Info.GROUPS[id]["tab"]
-        tab.action = _show_group.bind(id)
-        add_child(tab)
-        _tabs[id] = tab
+    reel_on(func(_kind: String) -> Tiles.Tile: return Tiles.PartCard.new(), _bind)
 
 
 ## 装備中の武器の種類。コンボセットを選べない武器なら空。
@@ -27,9 +23,15 @@ func worn_group() -> String:
     return HandRules.weapon_class(str(sheet.gear().get("weapon_r", "")))
 
 
+func listing() -> bool:
+    return true
+
+
 func enter() -> void:
-    var worn := worn_group()
-    group = worn if not worn.is_empty() else (group if Info.GROUPS.has(group) else Info.GROUPS.keys()[0])
+    _filled = ""
+    group = worn_group()
+    if group.is_empty():
+        sheet.say("今の武器は、コンボを選べません")
 
 
 func leave() -> void:
@@ -40,47 +42,69 @@ func leave() -> void:
 
 func _show_group(id: String) -> void:
     group = id
+    reel.scroll_to(0.0)
     sheet.refresh()
 
 
+func step_back() -> bool:
+    var worn := worn_group()
+    if group == worn:
+        return false
+    _show_group(worn if group.is_empty() else "")
+    return true
+
+
 func lay() -> void:
-    tile(_tabs.values(), Rect2(room.position.x, room.end.y - RAIL, room.size.x, 0.0), _tabs.size(), RAIL, 4.0)
-    fit(reel, Rect2(SIDE, HEAD, room.size.x + 9.0, room.end.y - RAIL - GAP - HEAD))
-    _put()
+    fit(reel, Rect2(SIDE, HEAD, room.size.x + 9.0, room.end.y - HEAD))
+    var key := "%s|%s|%s" % [reel.size, group, HandRules.combo_choice(group) if not group.is_empty() else ""]
+    if key != _filled:
+        _filled = key
+        _put()
 
 
 func _put() -> void:
     reel.clear()
     _cards.clear()
-    var y := 4.0
-    for chosen: String in HandRules.COMBO_SETS[group]:
-        var info: Dictionary = Info.SETS[Info.key_of(group, chosen)]
+    if group.is_empty():
+        var tiles: Array = Info.GROUPS.keys().map(func(id: String) -> Dictionary:
+            return {"name": Info.GROUPS[id]["title"], "uid": "", "id": Info.GROUPS[id]["icon"], "group": id})
+        reel.finish(rows_of_parts(tiles, 2.0, COLUMNS, false) + FOOT)
+        return
+    var y := 2.0
+    for choice: String in HandRules.COMBO_SETS[group]:
+        var info: Dictionary = Info.SETS[Info.key_of(group, choice)]
         var card := Tiles.ComboCard.new()
         card.title = info["name"]
         card.steps = info["steps"]
+        card.chosen = choice == HandRules.combo_choice(group)
         var width := room.size.x - Tiles.ComboCard.LEFT - 14.0
         card.note = Pen.lines_of(LaboSkin.ui_font(), info["note"], Tiles.ComboCard.NOTE_PX, width)
-        card.moves = _rows(info["moves"], width)
-        card.action = _choose.bind(chosen)
-        card.set_meta("combo", chosen)
+        card.moves = _rows(info["moves"], width) if card.chosen else []
+        card.action = _choose.bind(choice)
+        card.set_meta("combo", choice)
         var tall := Tiles.ComboCard.height_for(card.note.size(), card.moves.size())
         reel.fix(card, Rect2(0.0, y, room.size.x, tall))
         _cards.append(card)
         y += tall + 10.0
-    reel.finish(y)
+    var others := Tiles.Command.new()
+    others.title = "ほかの武器のコンボ"
+    others.action = _show_group.bind("")
+    reel.fix(others, Rect2(0.0, y + 6.0, room.size.x, 68.0))
+    reel.finish(y + 74.0 + FOOT)
     _ask_films()
 
 
+func _bind(card: Tiles.Tile, item: Dictionary) -> void:
+    card.item = item
+    card.lines = item["lines"]
+    card.tint = TINT
+    card.chosen = item["group"] == worn_group()
+    card.action = _show_group.bind(item["group"])
+    show_icon(card, sheet.blueprint("weapon_r") if card.chosen else item["id"])
+
+
 func sync() -> void:
-    var worn := worn_group()
-    for id: String in _tabs:
-        var tab: Tiles.GroupTab = _tabs[id]
-        show_icon(tab, sheet.blueprint("weapon_r") if id == worn else str(Info.GROUPS[id]["icon"]))
-        tab.worn = id == worn
-        tab.chosen = id == group
-        tab.queue_redraw()
-    for card in _cards:
-        card.chosen = str(card.get_meta("combo")) == HandRules.combo_choice(group)
+    lay()
     queue_redraw()
 
 
@@ -88,9 +112,9 @@ func _choose(chosen: String) -> void:
     var before := HandRules.combo_choice(group)
     var said := "「%s」" % Info.name_of(group, chosen)
     if chosen == before:
-        sheet.say(said + "は使用中です")
+        sheet.say(said + "を使っています")
     elif apply(group, chosen):
-        sheet.done("%sのコンボを%sにしました" % [Info.GROUPS[group]["title"], said], {"group": group, "set": before})
+        sheet.done("%sにしました" % said, {"group": group, "set": before})
     else:
         sheet.say("替えられませんでした。元のままです", true)
 
@@ -105,25 +129,13 @@ func apply(id: String, chosen: String) -> bool:
 
 
 func undone(last: Dictionary) -> void:
-    if last.has("group") and last["group"] != group:
-        _show_group(last["group"])
-
-
-func _note() -> String:
-    var worn := worn_group()
-    var title_now: String = Info.GROUPS[group]["title"]
-    if worn == group:
-        return "装備中の「%s」で使います" % sheet.worn_name("weapon_r")
-    if not worn.is_empty():
-        return "%sを装備した時に使います" % title_now
-    if not HandRules.built_in_weapon(sheet.gear()).is_empty() or HandRules.ARM_COMBOS.has(str(sheet.gear().get("weapon_r", ""))):
-        return "今の腕は専用の連撃で戦います。ほかの武器の分は選べます"
-    return "今の武器はノーマルだけです。ほかの武器の分は選べます"
+    if last.has("group"):
+        group = last["group"]
 
 
 func _draw() -> void:
-    draw_floor(reel.position.y + reel.size.y + 2.0)
-    title("コンボ", Info.GROUPS[group]["title"], _note())
+    draw_floor()
+    title("武器の種類を選ぶ" if group.is_empty() else "%sのコンボ" % Info.GROUPS[group]["title"])
 
 
 # ---- 見本の動き

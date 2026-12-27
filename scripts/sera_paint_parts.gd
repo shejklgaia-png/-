@@ -41,11 +41,8 @@ static func names_by_color() -> Dictionary:
 
 ## 文字だけのボタン。
 class Word extends Tiles.Tile:
-    const PX := 19
+    const PX := 21
     var title := ""
-
-    func natural_width() -> float:
-        return Pen.text_width(LaboSkin.control_font(), title, PX) + 14.0
 
     func _draw() -> void:
         draw_plate()
@@ -53,31 +50,22 @@ class Word extends Tiles.Tile:
             ink(), Rect2(Vector2.ZERO, size))
 
 
-## 区分のボタン。今の色を大きく見せ、部位ごとに色が違えば並べて見せる。塗った区分には印を付ける。
+## 区分のボタン。今の色と名前だけ。部位ごとに色が違えば、色を並べる。
 class ZoneTab extends Tiles.Tile:
     var title := ""
     var colors: Array[Color] = []
-    var painted := false
 
     func _draw() -> void:
-        draw_plate()
-        var plate := Rect2(7.0, 7.0, 46.0, size.y - 14.0)
-        if colors.is_empty():
-            draw_rect(plate, Color(Tiles.LINE, 0.5), false, 1.0)
-            Pen.put(self, LaboSkin.control_font(), "なし", 16, Color(Tiles.SOFT, 0.6), plate)
-        else:
+        if chosen:
+            draw_plate()
+        var plate := Rect2(8.0, 7.0, size.x - 16.0, size.y - 38.0)
+        for i in range(colors.size()):
             var width := plate.size.x / colors.size()
-            for i in range(colors.size()):
-                draw_rect(Rect2(plate.position + Vector2(i * width, 0.0), Vector2(width, plate.size.y)), colors[i])
-            draw_rect(plate, Tiles.DARK if chosen else Tiles.LINE, false, 2.0 if chosen else 1.0)
-        if painted:
-            var corner := plate.position + Vector2(plate.size.x, 0.0)
-            draw_colored_polygon(PackedVector2Array([corner + Vector2(-22.0, 0.0), corner,
-                corner + Vector2(0.0, 22.0)]), Color("#0e1c26"))
-            draw_colored_polygon(PackedVector2Array([corner + Vector2(-17.0, 2.0), corner + Vector2(-2.0, 2.0),
-                corner + Vector2(-2.0, 17.0)]), Tiles.ACCENT)
-        Pen.put(self, LaboSkin.control_font(), title, 18, ink(),
-            Rect2(plate.end.x + 2.0, 0.0, size.x - plate.end.x - 5.0, size.y))
+            draw_rect(Rect2(plate.position + Vector2(i * width, 0.0), Vector2(width, plate.size.y)), colors[i])
+        draw_rect(plate, Color(Tiles.LINE, 0.4 if colors.is_empty() else 0.8), false, 1.0) # 黒い色も背景に溶けない
+        Pen.put(self, LaboSkin.control_font(), title, 17, ink(), Rect2(0.0, size.y - 29.0, size.x, 26.0))
+        if not chosen:
+            draw_held()
 
 
 ## パレットの1色。
