@@ -1,12 +1,13 @@
 extends Node3D
-## Visual-only R5. Attach directly below the +Z battle root, not under the
+## Visual-only model (R6 since v731; the joints, clips and contact points of R5
+## are unchanged, so the script keeps its name). Attach directly below the +Z battle root, not under the
 ## legacy (-Z) rig. The parent owns world scale and heading; the GLB's floor
 ## is Y=0. A different stage level can be set with this node's position.y.
 ## No clock of its own: the presenter supplies elapsed seconds once per frame.
 # Committed native scene generated from the approved GLB. The editor's
 # local import cache is not distributed by GitSync and isn't a runtime prerequisite.
-const SCENE: PackedScene = preload("res://models/bosses/bittaran_r5_runtime.scn")
-const SOURCE_SHA256 := "3a4e293e2b30c5def0750e57456308bd844941126b418ccdc6f7a2a4d5f5f8a7"
+const SCENE: PackedScene = preload("res://models/bosses/bittaran_r6_runtime.scn")
+const SOURCE_SHA256 := "5ad0e68822c9fbf572be180d90ed3d31ee01a3812da8a7060995d25e6ba3f3de"
 # The trial changes the render mesh, not gameplay. Grounding and strike
 # AABBs use the original R5 samples in the same animated joint spaces.
 const STRIKE_REFERENCE := preload("res://models/bosses/bittaran_r5_strike_reference.res")
@@ -161,7 +162,7 @@ func rest_rotation(label: String) -> Quaternion:
     return (_rest[joint] as Transform3D).basis.get_rotation_quaternion() if _rest.has(joint) else Quaternion.IDENTITY
 
 ## 脚の伸縮。すねと足首側の2か所で、受け口から先が入れ子の筒ごと軸に沿って出る。
-const TELESCOPE: PackedScene = preload("res://models/bosses/bittaran_r5_telescope.scn")
+const TELESCOPE: PackedScene = preload("res://models/bosses/bittaran_r6_telescope.scn")
 const SOCKETS := {"shin_": ["Shin", "hock_", "HockSocket"], "hock_": ["Hock", "foot_", "AnkleSocket"]}
 var _telescopes := {}
 

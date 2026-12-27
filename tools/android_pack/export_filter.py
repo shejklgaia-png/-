@@ -13,7 +13,7 @@ WORK = ("tools/", "docs/", "tests/")
 # 制作の原本や旧版。ゲームのコードはどこからも読まない(本編のリポジトリには残す)。
 RETIRED = """
 assets/nexus/r6/atlas.jpg assets/nexus/r6/bulkhead.jpg assets/nexus/r6/interior.scn
-models/bosses/bittaran_r5.glb assets/crate/crate_v17_2* assets/opening/reclaimer_r01.bin
+models/bosses/bittaran_r5.glb models/bosses/bittaran_r5_runtime.scn models/bosses/bittaran_r5_telescope.scn models/bosses/bittaran_r6.glb assets/crate/crate_v17_2* assets/opening/reclaimer_r01.bin
 models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/neon_r15* models/modular/r07_fit.glb models/modular/r07_fit_variants*
 models/modular/s13_heavy_r04* models/modular/s13_r4*
 BGM/Neural?Flow.mp3

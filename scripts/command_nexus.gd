@@ -389,6 +389,9 @@ const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 # ボスを足したら、戦う地域を scripts/sera_battle_areas.gd の BOSSES に、絵を assets/ui/bosses/ に足す。
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
+    {"name": "ビットタラン・アーセナル  /  BITTARAN ARSENAL", "scene": "res://taran_gate/arsenal_battle.tscn"},
+    {"name": "ビットタラン・セルペント  /  BITTARAN SERPENT", "scene": "res://taran_gate/serpent_battle.tscn"},
+    {"name": "ビットタラン・ホバー  /  BITTARAN HOVER", "scene": "res://taran_gate/hover_battle.tscn"},
     {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
     {"name": "クアッド type_2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},

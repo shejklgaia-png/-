@@ -52,6 +52,7 @@ const BOSSES: Dictionary = {
     "res://walker_gate/barrage_battle.tscn": "front",
     "res://walker_gate/rampart_battle.tscn": "front",
     "res://walker_gate/longbow_battle.tscn": "front",
+    "res://taran_gate/arsenal_battle.tscn": "front",
     "res://quartet_gate/boss_h_battle.tscn": "works",
     "res://quartet_gate/boss_b_battle.tscn": "works",
     "res://quartet_gate/boss_g_battle.tscn": "works",
@@ -61,6 +62,7 @@ const BOSSES: Dictionary = {
     "res://walker_gate/gale_battle.tscn": "skyway",
     "res://gheli_gate/gheli_battle.tscn": "skyway",
     "res://bikeman_gate/bikeman_battle.tscn": "skyway",
+    "res://taran_gate/hover_battle.tscn": "skyway",
     "res://paladin_gate/paladin_battle.tscn": "cathedral",
     "res://danseuse_gate/danseuse_battle.tscn": "cathedral",
     "res://marion_gate/marion_battle.tscn": "cathedral",
@@ -69,6 +71,7 @@ const BOSSES: Dictionary = {
     "res://rabbit_gate/blade_rabbit_battle.tscn": "mist",
     "res://walker_gate/nox_battle.tscn": "mist",
     "res://basilisk_gate/basilisk_battle.tscn": "mist",
+    "res://taran_gate/serpent_battle.tscn": "mist",
 }
 
 

@@ -37,7 +37,7 @@ class InactiveTrainingBridge extends Node3D:
 
 
 func _ready() -> void:
-    _spec = Kinds.KINDS.get(kind, {})
+    _spec = _find_spec()
     if _spec.is_empty() or not _actor.load_model(_spec.model, _spec.clips, TARGET_BASE_HEIGHT):
         _actor.free()
         _body.free()
@@ -56,6 +56,11 @@ func _ready() -> void:
     _refresh_caption()
     if get_tree().root.get_node_or_null("NexusMissionTransition") == null:
         begin_mission_battle.call_deferred()
+
+
+## 機体の表。別の表を使う戦闘(taran_gate)が差し替える。
+func _find_spec() -> Dictionary:
+    return Kinds.KINDS.get(kind, {})
 
 
 func _exit_tree() -> void:
@@ -98,9 +103,10 @@ func _build_target() -> void:
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
-    for x in [-FRAME_HALF.x, FRAME_HALF.x]:
-        for z in [-FRAME_HALF.y, FRAME_HALF.y]:
-            for y in [0.0, FRAME_TOP]:
+    var frame: Vector3 = _spec.get("frame", Vector3(FRAME_HALF.x, FRAME_TOP, FRAME_HALF.y))
+    for x in [-frame.x, frame.x]:
+        for z in [-frame.z, frame.z]:
+            for y in [0.0, frame.y]:
                 _corners.append(Vector3(x, y - TARGET_BASE_HEIGHT, z))
     _moves.setup(self, target, _actor, _spec)
     _sample()

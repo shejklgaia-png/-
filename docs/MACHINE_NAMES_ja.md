@@ -70,6 +70,9 @@
 | `BLADERABBIT` | リッパーラビット | 菱刃の兎 |
 | `ARIES` | アリエス | （同じ） |
 | `BITTARAN` | ビットタラン | （同じ） |
+| `BITTARAN_ARSENAL` | ビットタラン・アーセナル | （同じ） |
+| `BITTARAN_SERPENT` | ビットタラン・セルペント | （同じ） |
+| `BITTARAN_HOVER` | ビットタラン・ホバー | （同じ） |
 | `KITE` | カイト | （同じ） |
 | `BIKEMAN` | バイシクルスター | バイクマン |
 | `GHELI` | キラービー | ガトリングヘリ |

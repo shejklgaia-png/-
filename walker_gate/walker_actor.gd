@@ -5,6 +5,8 @@ const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
 const MODEL := "res://walker_gate/%s.glb"
 const BASE_CLIPS := ["Idle", "Walk", "Back", "TurnL", "TurnR", "Hit", "Intro_Boot", "Defeat"]
+## モデルの置き場所。別のフォルダの機体(taran_gate)が差し替える
+var folder := MODEL
 var model: Node3D
 var joints := {}
 var meshes: Array[MeshInstance3D] = []
@@ -22,7 +24,7 @@ var _tints := PackedColorArray()
 
 
 func load_model(file: String, clips: Array, anchor_height: float) -> bool:
-    var path := MODEL % file
+    var path := folder % file
     # PCKの更新ではGLBのまま（縮めてあることもある）届く。
     if not FileAccess.file_exists(path):
         return false

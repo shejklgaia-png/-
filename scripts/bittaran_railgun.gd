@@ -143,18 +143,15 @@ var charge_entry_pose_offset: Quaternion = Quaternion.IDENTITY
 var tracking_anchor_rig_local: Vector3 = Vector3.ZERO
 var visual_r5: Node3D
 var visual_socket: Node3D
-var visual_saddle: Node3D
 var visual_bind: Transform3D
-var saddle_bind: Transform3D
+var gun_mount := GunMount.new()
 var muzzle_local_z: float = MUZZLE_LOCAL_Z
 const R5_MOTOR_LOCAL := Vector3(0.0, 1.0822, 0.0)
 const R5_FACE_LOCAL_Z := 2.2308
-## To fire over its own head the cannon stands up on its saddle first: metres
-## of lift, and the saddle that is drawn out below it (foot and height in its
-## own space).
+## To fire over its own head the cannon stands up first: metres of lift. The
+## turntable and the two telescopic columns beside it follow (GunMount).
 const R5_PRESENTATION_LIFT := 1.5
-const R5_SADDLE_FOOT_Y := -0.10
-const R5_SADDLE_HEIGHT := 0.86
+const GunMount = preload("res://scripts/bittaran_gun_mount.gd")
 
 
 ## 0 = lying in the cradle, 1 = drawn out. Up just before the charge, down once
@@ -191,11 +188,9 @@ func setup(rig: Node3D, model_r5: Node3D = null) -> bool:
         if visual_socket == null:
             return false
         visual_bind = visual_socket.transform
-        visual_saddle = visual_socket.get_node_or_null("Dorsal__R4Saddle") as Node3D
-        if visual_saddle != null:
-            saddle_bind = visual_saddle.transform
-            # It is moved on its own, so its ink has to follow it on its own.
-            visual_saddle.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+        if not gun_mount.setup(body, visual_socket):
+            push_error("Bittaran railgun: the turntable or a column is missing")
+            return false
         muzzle_local_z = -R5_FACE_LOCAL_Z
     # Pivot is the measured neutral center of the two imported long rails.
     # The rig's Body origin is [0.3,3.7,-1.4] in Blockbench coordinates.
@@ -618,18 +613,12 @@ func _update_r5_presentation() -> void:
     # Pointed steeply down, the drawn cover would dip into the hull.
     var steep: float = smoothstep(deg_to_rad(30.0), deg_to_rad(49.0), -elevation.rotation.x)
     visual_r5.call("set_cover_preview", weight * (1.0 - 0.9 * steep))
-    # Move only the barrel around its modelled cradle. The saddle itself
-    # retains its body pose; no second parent yaw is added to the motor.
+    # The motor owns the barrel. The table turns below it and both columns
+    # reach for its trunnions, whatever the hull is doing.
     var forward_basis: Basis = elevation.global_basis * Basis(Vector3.UP, PI)
     visual_socket.global_transform = Transform3D(forward_basis,
         global_position - forward_basis * R5_MOTOR_LOCAL)
-    if visual_saddle != null:
-        # The saddle's foot stays bolted down; the post is drawn out of it.
-        var factor: float = 1.0 + R5_PRESENTATION_LIFT * _carriage_weight() / R5_SADDLE_HEIGHT
-        var telescoped: Transform3D = saddle_bind
-        telescoped.origin -= saddle_bind.basis.y * (R5_SADDLE_FOOT_Y * (factor - 1.0))
-        telescoped.basis.y *= factor
-        visual_saddle.global_transform = mount_body.global_transform * visual_bind * telescoped
+    gun_mount.solve()
     var cover: Node3D = visual_r5.call("marker", "cover")
     var slide: float = cover.position.z if cover != null else 0.0
     var updated_muzzle: float = -R5_FACE_LOCAL_Z - slide
