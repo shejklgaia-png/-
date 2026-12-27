@@ -4854,7 +4854,7 @@ func _heavy_pursuit(delta: float) -> void:
         melee_boost_elapsed += dt
 
 func _katana_equipped() -> bool:
-    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "K" and not _arms_equipped()
+    return rig != null and HandSlots.is_katana(str(rig.call("get_equipment_selection", "weapon_r"))) and not _arms_equipped()
 
 func _lance_equipped() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "LNC"

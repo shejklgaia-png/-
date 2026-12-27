@@ -116,8 +116,8 @@ var scale_percent: float = 1.20
 # half on each game bone, not a negative scale or a second mesh reflection.
 const MOUNT_BASIS = Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
 
-# These weapons carry their own wrist: two-handed swords, the two-handed axe and hammer, the rapiers, the lance and the katana.
-const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "HMA", "RPA", "RPB", "RPC", "LNC", "K"]
+# These weapons carry their own wrist: two-handed swords, long swords, the two-handed axe and hammer, the rapiers, the lance and the katanas.
+const STOCK_WRIST := ["GS", "AXH", "GSA", "GSB", "GSC", "HMA", "RPA", "RPB", "RPC", "LNC"] + HandRules.LONGSWORDS + HandRules.KATANAS
 
 func _source_side(game_side: String) -> String:
     return "L" if game_side == "R" else "R"
@@ -274,7 +274,7 @@ func align_weapon_mounts() -> void:
         var actual_basis: Basis = actual.global_basis.orthonormalized() * _arm_basis(side).inverse()
         weapon_mount_originals[hand] = hand.transform
         hand.global_transform = Transform3D(actual_basis.scaled(hand.global_basis.get_scale()),actual.global_position)
-        if side == "L" and str(equipment.call("current_for","weapon_r")) == "K":
+        if side == "L" and HandRules.is_katana(str(equipment.call("current_for","weapon_r"))):
             var sheath := fore.get_node_or_null("Katana_l") as Node3D
             if is_instance_valid(sheath):
                 var stock_frame := Transform3D(fore.global_basis.orthonormalized(),fore.global_position)
@@ -372,7 +372,7 @@ func set_size(value: float) -> void:
 # weapon-to-palm transform are not rotated by this layer.
 func _ready_weight(weapon: String) -> float:
     var clip := str(rig.get("current_clip"))
-    if weapon == "K" or weapon in STOCK_WRIST or bool(rig.get_meta("sera_screening_only", false)) \
+    if weapon in STOCK_WRIST or bool(rig.get_meta("sera_screening_only", false)) \
             or equipment.get("preview_attachment_owners") is Dictionary:
         ready_goal = -1.0
         return 0.0

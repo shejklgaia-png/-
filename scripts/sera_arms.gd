@@ -1,7 +1,7 @@
 extends "res://scripts/sera_claw.gd"
-## 両手の武器のコンボセット10種（ツインブレード・ナックル・ポール・両手剣・刀）。
+## 両手の武器のコンボセット10種（ツインブレード・ナックル・ポール・両手剣・長剣・刀）。
 ## クローと同じ全身姿勢の経路を使い、動きの表と段のつながりは assets/arms/poses.gd から読む。
-## 両手剣(GS・AXH)・刀(K)・クロー(CLA〜CLJ)は、コンボスロットに入れた時だけここを通る。
+## 両手剣(GS・AXH)・長剣(LSA〜LSH)・刀(K・KTA・KTB)・クロー(CLA〜CLJ)は、コンボスロットに入れた時だけここを通る。
 const Bank = preload("res://assets/arms/poses.gd")
 const ARMS := HandRules.ARMS
 const STRIKE_HEAD := "Claw_0_"
@@ -9,7 +9,8 @@ const RETURN_HEAD := "Claw_Return_"
 const MODEL := "res://models/modular/%s_Arms.glb"
 const Energy = preload("res://scripts/sera_energy_fist.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
-const KATANA_MODEL := "res://models/modular/WR03_K.glb"
+# 刀の型式と、部品の置き場所・塗装の名前。先頭の K が、もとの刀
+const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA": ["res://models/modular/KTA.glb", "KTA."], "KTB": ["res://models/modular/KTB.glb", "KTB."]}
 # 腕ごとの握りの位置(右手から見た位置)。左は左右を返す。WHTとARIAは、柄が曲げた指の内側に当たる所。ほかは大剣と同じ値
 const GRIPS := {
     "WHT": Vector3(0.168, -0.058, 0.0), "ARIA": Vector3(0.170, -0.058, 0.0),
@@ -59,7 +60,9 @@ const EDGE := {
     "TBA": [-0.14, -0.76], "TBB": [-0.14, -0.78], "TBC": [-0.14, -0.75], "TBD": [-0.14, -0.68], "TBE": [-0.10, -0.66],
     "PLA": [-0.80, -1.17, 1.00, 1.12], "PLB": [-0.74, -1.18, 1.00, 1.16], "PLC": [-0.78, -1.08, 0.78, 1.08],
     "PLD": [-0.86, -1.14, 0.94, 1.14], "PLE": [-0.74, -1.12, 0.74, 1.12],
-    "GS": [-0.80, -1.88], "AXH": [-0.90, -1.74], "GSA": [-0.80, -1.86], "GSB": [-0.80, -1.82], "GSC": [-0.80, -1.86], "K": [-0.70, -1.52]}
+    "GS": [-0.80, -1.88], "AXH": [-0.90, -1.74], "GSA": [-0.80, -1.86], "GSB": [-0.80, -1.82], "GSC": [-0.80, -1.86], "K": [-0.70, -1.52], "KTA": [-0.70, -1.52], "KTB": [-0.70, -1.52],
+    "LSA": [-0.80, -1.86], "LSB": [-0.80, -1.86], "LSC": [-0.80, -1.86], "LSD": [-0.80, -1.86],
+    "LSE": [-0.80, -1.86], "LSF": [-0.80, -1.86], "LSG": [-0.80, -1.86], "LSH": [-0.80, -1.86]}
 const HELD := ["POLE", "GREAT", "KATANA"] # 柄を握る武器種
 # 道具と刃の、床に近づく角
 const KMB_LOW := [Vector3(0.716, 0.169, 0.058), Vector3(0.500, -0.191, -0.099), Vector3(0.670, -0.141, 0.155), Vector3(0.505, 0.164, -0.155), Vector3(0.712, -0.110, -0.102), Vector3(0.506, 0.175, 0.143), Vector3(0.501, -0.183, 0.114), Vector3(0.675, 0.205, -0.115)]
@@ -117,7 +120,8 @@ const STANDARD_WAIST := 1.0175 # 標準機の腰の付け根（床から, m）
 var frame_offset := 0.0
 var beyond := 0.0 # 体の上げ下げだけでは届かない、残りの高さ(m)。胸ごと傾けて補う（sera_strike_aim.gd）
 var _lift_tick := -1
-var _katana_drawn: Array[MeshInstance3D] = []
+var _katana_drawn := {} # 刀の型式 → 右手に持つ部品
+var _katana_shown := "K" # いま装備している刀
 var _case: Node3D # もとの刀の鞘の支点
 var _case_rest := Quaternion.IDENTITY
 var _live := {}
@@ -139,6 +143,8 @@ func style() -> String:
     if BUILT.has(worn):
         return "BUILT"
     var group := HandRules.weapon_class(worn)
+    if group == "LONG":
+        return "GREAT" # 長剣の形・握り・動きは両手剣と同じ。選ぶコンボセットだけが別
     return group if not group.is_empty() else "TWIN"
 
 func combo_name() -> String:
@@ -243,7 +249,11 @@ func install(bones: Dictionary, register: Callable) -> void:
             register.call(set_id, "weapon_r", piece)
             _roots[set_id + side] = holder
         source.queue_free()
-    _install_katana()
+    for set_id: String in KATANA_MODELS:
+        _install_katana(set_id)
+    _case = (joints["Forearm_L"] as Node3D).find_child("Katana_l2", true, false) as Node3D
+    if _case != null:
+        _case_rest = _case.quaternion
     if greatsword != null:
         for set_id: String in greatsword.blades:
             _roots[set_id + "R"] = greatsword.blades[set_id]
@@ -273,30 +283,28 @@ func _claim(piece: MeshInstance3D, holder: Node3D) -> void:
     holder.add_child(piece)
 
 # コンボセットを入れた刀の、右手に持つ刀。鞘と納めた刀は、もとの刀の部品（左前腕）をそのまま使う
-func _install_katana() -> void:
-    var source := _scene(KATANA_MODEL)
+func _install_katana(set_id: String) -> void:
+    _katana_drawn[set_id] = []
+    var source := _scene(KATANA_MODELS[set_id][0])
     if source == null:
         return
-    var hand := _holder("K_Hold_R", joints["Hand_R"])
+    var hand := _holder(set_id + "_Hold_R", joints["Hand_R"])
     for part: String in ["Blade", "Hilt"]:
         var found := source.find_child(part, true, false) as MeshInstance3D
         if found == null:
             continue
         var piece := MeshInstance3D.new()
-        piece.name = "K_%s_Hand" % part
+        piece.name = "%s_%s_Hand" % [set_id, part]
         piece.mesh = found.mesh
         _claim(piece, hand)
         piece.transform = KATANA_SEAT
-        piece.set_meta("sera_paint_region_id", "WR03." + part)
-        _katana_drawn.append(piece)
+        piece.set_meta("sera_paint_region_id", str(KATANA_MODELS[set_id][1]) + part)
+        (_katana_drawn[set_id] as Array).append(piece)
     source.queue_free()
-    _roots["KR"] = hand
-    _case = (joints["Forearm_L"] as Node3D).find_child("Katana_l2", true, false) as Node3D
-    if _case != null:
-        _case_rest = _case.quaternion
+    _roots[set_id + "R"] = hand
 
 func _katana_active() -> bool:
-    return worn == "K" and _live.get("K", false)
+    return HandRules.is_katana(worn) and _live.get("K", false)
 
 # 鞘の向き（支点まわり）
 func _case_turn() -> Quaternion:
@@ -309,17 +317,22 @@ func katana_drawn() -> bool:
     return not rows.is_empty() and _scalar(168) > 0.5
 
 ## 刀の表示。もとの刀に塗った色もそろえる
-func show_katana(native: Array = [], held := false) -> void:
+func show_katana(native: Array = [], held := false, set_id := "") -> void:
+    if not set_id.is_empty() and set_id != _katana_shown:
+        for piece: MeshInstance3D in _katana_drawn.get(_katana_shown, []):
+            piece.visible = false
+        _katana_shown = set_id
+    var pieces: Array = _katana_drawn.get(_katana_shown, [])
     if not native.is_empty():
         _live["K"] = held
-        for piece in _katana_drawn:
+        for piece: MeshInstance3D in pieces:
             for raw in native:
                 var first := raw as MeshInstance3D
                 if first != null and first.get_meta("sera_paint_region_id", "") == piece.get_meta("sera_paint_region_id") and first.mesh != null and first.mesh.get_surface_count() == piece.mesh.get_surface_count():
                     for i in piece.mesh.get_surface_count():
                         piece.set_surface_override_material(i, first.get_active_material(i))
                     break
-    for piece in _katana_drawn:
+    for piece: MeshInstance3D in pieces:
         piece.visible = _live.get("K", false) and katana_drawn()
     if is_instance_valid(_case):
         _case.quaternion = _case_turn() if _live.get("K", false) else _case_rest

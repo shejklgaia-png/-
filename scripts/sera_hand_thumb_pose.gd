@@ -58,7 +58,7 @@ func update(rig:Node3D,set_id:String,pieces:Array,weapon_r:String,weapon_l:Strin
         if node.mesh!=select:node.mesh=select
 
 func _role(rig:Node3D,side:String,r:String,l:String,drawn:bool)->Array:
-    if r=="K":
+    if HandRules.is_katana(r):
         if side=="R" and not drawn:
             var clip:=String(rig.get("current_clip"))
             if clip=="Melee_katana":

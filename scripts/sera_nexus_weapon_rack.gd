@@ -132,7 +132,7 @@ func _mount(pieces: Array, model: String, shield: bool, center: float) -> void:
     elif HandRules.swings_greatsword(model):
         frame = first
         axes = Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)
-    elif model == "K":
+    elif HandRules.is_katana(model):
         for part: MeshInstance3D in pieces:
             if part.get_parent().name == &"Katana_l3":
                 frame = part.get_parent_node_3d()
@@ -175,7 +175,7 @@ func _place(item: Dictionary, factor: float) -> void:
         return
     # The katana link hangs below the case. The greatsword's crossguard
     # extends below both the grip and the blade.
-    var katana: bool = item.model == "K"
+    var katana: bool = HandRules.is_katana(item.model)
     var grip := bottom * 0.25 if item.model in ["A", "B"] or HandRules.swings_greatsword(item.model) else bottom
     if katana:
         grip = -3.0

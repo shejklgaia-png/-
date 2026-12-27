@@ -25,6 +25,7 @@ extends RefCounted
 ##   / wrist 手首の曲げ / wrist_side 手首の横 / wrist_twist 手首のひねり / hand_x,y,z 手の位置(外・上・前) / flare ひじの張り出し / amp 振りの大きさ(%)
 ## 両手持ちの大剣と斧とハンマー(weapon "GS"・"AXH"・"HMA" など。値は別々): hold 両手を柄に合わせ直す(0〜100) / grip_x,y,z 握る位置(胸から見て右・上・前) / blade_pitch,yaw,roll 剣先の上げ下げ・水平の向き・刃のひねり
 ##   / L_out,R_out ひじの張り出し。両手は柄から離れない。
+## 長剣(weapon "LONG" は8種とも、"LSA" などはその1種だけ)も、値は大剣と同じ
 ## 両手のクロー(weapon "CLAW" は10種とも、"CLA" などはその1種だけ。part は "*"): claw_up 爪先を上へ / claw_out 爪先を外へ / claw_roll ひねり(左右は L_ / R_)
 ## 格闘腕(weapon "RBF"、part は "RBD"): 値はクローと同じ3つで、拳の向きが変わる
 ##   構えがクロー専用なので、どの腕でも同じ値を使い、剣や盾を持つ腕の値は足さない。爪先は床へ入れない。
@@ -199,7 +200,7 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
             continue
         if lance and entry.get("weapon", "*") == "*":
             continue
-        if entry.get("weapon", "*") not in [shared, held]:
+        if entry.get("weapon", "*") not in [shared, held] and not (entry.get("weapon") == "LONG" and held in HandRules.LONGSWORDS):
             continue
         if entry.get("torso", "*") not in ["*", String(equipment.call("current_for", "torso"))]:
             continue
@@ -1261,7 +1262,7 @@ func _edges() -> Array:
         return _edge
     _edge_key = weapon
     _edge = []
-    var pieces: Array = equipment.get("katana_drawn_meshes") if weapon == "K" else rig.find_children("*", "MeshInstance3D", true, false).filter(
+    var pieces: Array = (equipment.get("katana_drawn_meshes") as Array).filter(func(m: MeshInstance3D) -> bool: return m.get_meta("sera_equipment_set", "") == weapon) if HandRules.is_katana(weapon) else rig.find_children("*", "MeshInstance3D", true, false).filter(
         func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and m.get_meta("sera_equipment_slot", "") == "weapon_r")
     for piece: MeshInstance3D in pieces:
         if piece.mesh != null:

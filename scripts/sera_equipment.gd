@@ -98,7 +98,7 @@ var r24_neck: float = 120.0
 var r24_shoulder_mm := Vector3(100, 0, -44)
 var r24_waist_mm := Vector3(0, 4, 34)
 var r24_attachment_offsets: Dictionary = AttachmentFit.registered_local("torso", "C")
-# Katana is right-weapon set K: sheath left, exposed blade right.
+# Katanas are right-weapon sets K, KTA and KTB: sheath left, exposed blade right.
 var katana_saya_meshes: Array[MeshInstance3D] = []
 # Only the two meshes UNDER Katana_r_saya depict a blade in the sheath.
 # Katana_l/l2/l3 are the persistent physical forearm-mounted scabbard.
@@ -573,7 +573,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         if arms == NeonArmor.SET:
             var right := current_for("weapon_r")
             NeonArmor.pose_hands(rig, not empty_hands and right != HandRules.UNAVAILABLE and (
-                right != "K" or is_katana_drawn()), 1.0 if (HandRules.ARMS.has(right) or not HandRules.combo_for(right).is_empty()) and not empty_hands else 0.0)
+                not HandRules.is_katana(right) or is_katana_drawn()), 1.0 if (HandRules.ARMS.has(right) or not HandRules.combo_for(right).is_empty()) and not empty_hands else 0.0)
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
     if not empty_hands:
@@ -1551,7 +1551,7 @@ func _fit_modular_weapons() -> void:
     var grip := Vector3(0.0, 4.0, 16.0) * MODEL_UNIT
     if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
         grip = ModularArmor.AMBER_GRIP
-    elif current_for("weapon_r") == "K":
+    elif HandRules.is_katana(current_for("weapon_r")):
         held_root = rig.get("katana_drawn_bone") as Node3D
         grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
     if is_instance_valid(held_root):
@@ -1591,11 +1591,11 @@ func _fit_modular_weapons() -> void:
             grip_target = ModularArmor.Scrap.GRIP[arms]
         if arms == ModularArmor.KRG:
             grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
-        if arms == ModularArmor.TIN and current_for("weapon_r") != "K":
+        if arms == ModularArmor.TIN and not HandRules.is_katana(current_for("weapon_r")):
             grip_target = ModularArmor.TIN_GRIP
-        if arms == ModularArmor.S04 and current_for("weapon_r") != "K":
+        if arms == ModularArmor.S04 and not HandRules.is_katana(current_for("weapon_r")):
             grip_target = Vector3(0.139, -0.002, -0.009)
-        if arms == NeonArmor.SET and current_for("weapon_r") != "K":
+        if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
             grip_target = NeonArmor.SWORD_CONTACT
         attachment_runtime.translate_local(held_root, grip_target - grip_before_attachments)
 
@@ -1853,7 +1853,8 @@ func _apply_part_visibility() -> void:
             ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
     _hide_hands_for_claw()
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
-    rig.twin_arms.show_katana(available.get("K", {}).get("weapon_r", []), _katana_by_combo())
+    var katana := current_for("weapon_r") if HandRules.is_katana(current_for("weapon_r")) else "K"
+    rig.twin_arms.show_katana(available.get(katana, {}).get("weapon_r", []), _katana_by_combo(), katana)
 
 
 # v321: keep the THREE physical scabbard meshes visible throughout both
@@ -1872,14 +1873,17 @@ func _set_katana_mesh_display(piece: MeshInstance3D, display: bool) -> bool:
     return changed
 
 
+func _katana_set(piece: MeshInstance3D) -> String:
+    return str(piece.get_meta("sera_equipment_set", "K"))
+
 func _katana_drawn_at(clip_name: String, t: float) -> bool:
-    return current_for("weapon_r") == "K" and (
+    return HandRules.is_katana(current_for("weapon_r")) and (
         clip_name == "Melee_katana2"
         or (clip_name == "Melee_katana" and t >= 3.0 / 24.0 - 0.00001))
 
 # コンボセットを入れた刀。NEXUSと一覧の展示では、いつも鞘に納めた形で見せる
 func _katana_by_combo() -> bool:
-    return current_for("weapon_r") == "K" and not HandRules.combo_for("K").is_empty() and not rig.has_meta("sera_nexus_static_pose_only")
+    return HandRules.is_katana(current_for("weapon_r")) and not HandRules.combo_for("K").is_empty() and not rig.has_meta("sera_nexus_static_pose_only")
 
 func is_katana_drawn() -> bool:
     # Use the same visibility state the animation sampler just applied.
@@ -1892,7 +1896,8 @@ func is_katana_drawn() -> bool:
     return false
 
 func update_katana_visibility(clip_name: String, t: float) -> void:
-    var equipped: bool = current_for("weapon_r") == "K"
+    var worn := current_for("weapon_r") # 同じ支点に3本分の部品がある。装備中の刀だけを見せる
+    var equipped: bool = HandRules.is_katana(worn)
     # コンボセットを入れた刀は、鞘と納めた刀だけをここで見せ、抜いた刀は sera_arms.gd が右手に持たせる
     var by_combo := _katana_by_combo()
     var drawn: bool = rig.twin_arms.katana_drawn() if by_combo else _katana_drawn_at(clip_name,t)
@@ -1900,9 +1905,9 @@ func update_katana_visibility(clip_name: String, t: float) -> void:
     for piece in katana_saya_meshes:
         var is_stowed_blade: bool = katana_sheathed_blade_meshes.has(piece)
         changed = _set_katana_mesh_display(
-            piece, equipped and (not is_stowed_blade or not drawn)) or changed
+            piece, equipped and _katana_set(piece) == worn and (not is_stowed_blade or not drawn)) or changed
     for piece in katana_drawn_meshes:
-        changed = _set_katana_mesh_display(piece, equipped and drawn and not by_combo) or changed
+        changed = _set_katana_mesh_display(piece, equipped and _katana_set(piece) == worn and drawn and not by_combo) or changed
     if changed:
         _sync_afterimage_visibility()
 
@@ -2442,8 +2447,9 @@ func _collect_original_meshes(root: Node) -> void:
             var slot: String = _slot_for_bone(child.get_parent())
             var katana_role: String = _katana_role(child.get_parent())
             if not katana_role.is_empty():
-                child.set_meta("sera_equipment_set", "K")
-                _add_mesh("K", "weapon_r", child)
+                if not child.has_meta("sera_equipment_set"):
+                    child.set_meta("sera_equipment_set", "K")
+                _add_mesh(_katana_set(child), "weapon_r", child)
                 if katana_role == "drawn":
                     katana_drawn_meshes.append(child)
                 else:

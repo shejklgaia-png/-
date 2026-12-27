@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 298,
+  "count": 308,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6231,6 +6231,216 @@
         }
       },
       "png_sha256": "302c98a73ff93552de3fd8ab4b31555e8c6b55ba4b6298ad6c8d4460bebd7d35"
+    },
+    "WR61": {
+      "name": "サファイアソード",
+      "slot": "weapon_r",
+      "rig_set": "LSA",
+      "source_model": "models/modular/LSA_Blade.glb",
+      "source_sha256": "879f1f74840ec8a5f0f2160927cb80929a64c7558b1c4a4d871a007669a2f75c",
+      "capture": "LSA long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR61.png",
+          "size": 82,
+          "png_sha256": "631c27f4a5684ef7f5eda9de59ab7bc33ef7762ff994babed6d7e044fa3f98ac"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR61.png",
+          "size": 96,
+          "png_sha256": "0698d5d22f1ec1a119f69abed763ee577bbbf3a63ce27689940fbc84ae7fe9a2"
+        }
+      },
+      "png_sha256": "233a71279abae579be7b99b0cdc8b5627965c9ec9f3e7b626d31c7c170ce198a"
+    },
+    "WR62": {
+      "name": "クレセントソード",
+      "slot": "weapon_r",
+      "rig_set": "LSB",
+      "source_model": "models/modular/LSB_Blade.glb",
+      "source_sha256": "79f9e2d95895224a864b0e0fc7da1a70f219964f14ede9c18811e84c6dd7568e",
+      "capture": "LSB long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR62.png",
+          "size": 82,
+          "png_sha256": "d71e8acc389de13be90b46f7bdce2c71cdafa067de5db26fa6e2c83ba74a6d48"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR62.png",
+          "size": 96,
+          "png_sha256": "508e5e7031dda4d35a8ebe0269059d06836cb0dc0c248852e395e18985384225"
+        }
+      },
+      "png_sha256": "27c5c92e7e0ebfb162cdf8c32e9cb4b1ce2c956c1597d0c4a2253ddf18fb2658"
+    },
+    "WR63": {
+      "name": "ウイングソード",
+      "slot": "weapon_r",
+      "rig_set": "LSC",
+      "source_model": "models/modular/LSC_Blade.glb",
+      "source_sha256": "a1d3da4d524b06be35e346f837a823f35951f10f3cadb15bd643450d1a13b241",
+      "capture": "LSC long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR63.png",
+          "size": 82,
+          "png_sha256": "c6de82107df8d1c115b77f9cb7ac2c452f8964e244e871bcd71946e97e389700"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR63.png",
+          "size": 96,
+          "png_sha256": "fe2fd1c7c621e66742d8e73f6b1e815abda9af5e833a1ed508f2db4af02abbc8"
+        }
+      },
+      "png_sha256": "3410627fd670fa2e3fdfca6687fdcc8de17c6ac7bec43eca5fbe024e030f8bcd"
+    },
+    "WR64": {
+      "name": "ナイトソード",
+      "slot": "weapon_r",
+      "rig_set": "LSD",
+      "source_model": "models/modular/LSD_Blade.glb",
+      "source_sha256": "02bc752767fdd26e6834e8eb2989760ac3d6708609057108d67fb0f5473ff5a0",
+      "capture": "LSD long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR64.png",
+          "size": 82,
+          "png_sha256": "1b3898e24be7d456169af007b6f97e88c544c7ae73f89f82f0b645c87dd47407"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR64.png",
+          "size": 96,
+          "png_sha256": "e4e820be8424c7f58bdd60da898fc22c86284d04264bd9f5be789063030c73ad"
+        }
+      },
+      "png_sha256": "87c8e8055af3a92a90e51604a97898c6078cc1065040242e92a1e56348f4046e"
+    },
+    "WR65": {
+      "name": "フランベルジュ",
+      "slot": "weapon_r",
+      "rig_set": "LSE",
+      "source_model": "models/modular/LSE_Blade.glb",
+      "source_sha256": "c831c80122f6c09ebcdc16cafa1861f498b4f7eba6b9ca3bdfe216672f7277d5",
+      "capture": "LSE long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR65.png",
+          "size": 82,
+          "png_sha256": "722e55f2a82edee7f6a4e4117922bad1973cec2d34efb34436845e6c0afd7b98"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR65.png",
+          "size": 96,
+          "png_sha256": "5787a01dd84cd04be75f630c8963c1329b481db661a239224abd541863bb593a"
+        }
+      },
+      "png_sha256": "c9b636e62655790ae3f8ed2cd97d8f79e58075abcbe2da1ed166e847df70610d"
+    },
+    "WR66": {
+      "name": "カーブソード",
+      "slot": "weapon_r",
+      "rig_set": "LSF",
+      "source_model": "models/modular/LSF_Blade.glb",
+      "source_sha256": "ec0e2f99c2daadc61a848665af8e131160f00930b856b7dc5c006eb9e72bd8f7",
+      "capture": "LSF long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR66.png",
+          "size": 82,
+          "png_sha256": "5743588c10b3df8b15c657b28b38c0462a26340e665c8e6c6e2efa7d57497893"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR66.png",
+          "size": 96,
+          "png_sha256": "74d6bce1325271f4110e6ea00edc3cca77b07c9ee778d25ce157994a6fa75d1d"
+        }
+      },
+      "png_sha256": "ec2a40c98b861f4455f4a6aeba08331dad2b0f8940ce1126c833f29f98cd3b45"
+    },
+    "WR67": {
+      "name": "ピストンソード",
+      "slot": "weapon_r",
+      "rig_set": "LSG",
+      "source_model": "models/modular/LSG_Blade.glb",
+      "source_sha256": "482d1f616697a6fb9a7a7a7b720c19333a868dc1d24e65487bcc7499eb161790",
+      "capture": "LSG long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR67.png",
+          "size": 82,
+          "png_sha256": "536d9a5ff39a47a20f6e795d24e3e2d17c99ea1165022cb03cbaf9ac5c83716c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR67.png",
+          "size": 96,
+          "png_sha256": "47bb79e4c3f1054b838274be85e17405914b218ec54d452976e89e9f8ccefdcc"
+        }
+      },
+      "png_sha256": "e12695a6149ecca1f5afcb42752cef973dd4b6b9d5435601f90862029738f568"
+    },
+    "WR68": {
+      "name": "リーフソード",
+      "slot": "weapon_r",
+      "rig_set": "LSH",
+      "source_model": "models/modular/LSH_Blade.glb",
+      "source_sha256": "677a5742bb4c6b784358dc4fb619a2fbaa3b80dd2c5c19b1be8b4e188aee6b8f",
+      "capture": "LSH long sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR68.png",
+          "size": 82,
+          "png_sha256": "7ff634ca117526d4ceb27f055ce057e1e711791b194ef8d430f6f17713a8b497"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR68.png",
+          "size": 96,
+          "png_sha256": "4d4034052192ffd0c2382a71802c4b63034a50d4e84722ecba55850779935b1b"
+        }
+      },
+      "png_sha256": "acbced39d94df318b7cd6534e17f03c3518b1fd2ba89d28874e7b67690b07d01"
+    },
+    "WR69": {
+      "name": "チョクトウ",
+      "slot": "weapon_r",
+      "rig_set": "KTA",
+      "source_model": "models/modular/KTA.glb",
+      "source_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
+      "capture": "KTA katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR69.png",
+          "size": 82,
+          "png_sha256": "45e50acfc1268da8eac7cbb43db5aba1d79a392a45c6581d353e436b0cc89259"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR69.png",
+          "size": 96,
+          "png_sha256": "204f691cde96214e89939a29d2f580f3a966c896e60fa15f416408bda4c8e8de"
+        }
+      },
+      "png_sha256": "18ac9a1c0173d15e3d7a6f134fcc50f3fba53cf3d7ad95d3e3e6f6c5c08b7f71"
+    },
+    "WR70": {
+      "name": "タチ",
+      "slot": "weapon_r",
+      "rig_set": "KTB",
+      "source_model": "models/modular/KTB.glb",
+      "source_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
+      "capture": "KTB katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath, roll 45 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR70.png",
+          "size": 82,
+          "png_sha256": "851228125f882bd2c69cda3b5012eddf53a298ec660d6895fb04d7b75d70571e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR70.png",
+          "size": 96,
+          "png_sha256": "e0d9a2712e51be309e083497bc579419ea3bc587bc93bb758da43c96dae52222"
+        }
+      },
+      "png_sha256": "9a569baf05a77ad5c0f89a86af239ff9fdefd3c18693d1574b8c6d0a012a0d7a"
     },
     "WL17": {
       "name": "バジリスクシールド",

@@ -97,6 +97,8 @@ const STANDARD_RECIPE_VARIANTS = {
     "WR50":"WR01", "WR51":"WR01", "WR52":"WR01", "WR53":"WR01", "WR54":"WR01",
     "WR55":"WR01", "WR56":"WR01", "WR57":"WR01", "WR58":"WR01", "WR59":"WR01",
     "WR60":"WR01", # "RPC"
+    "WR61":"WR05", "WR62":"WR05", "WR63":"WR05", "WR64":"WR05", "WR65":"WR05", "WR66":"WR05", "WR67":"WR05", "WR68":"WR05", # 長剣
+    "WR69":"WR03", "WR70":"WR03", # 刀
     "WL15":"WL01", # "AST"
     "WL03":"WL01", "WL04":"WL01",
     "WL05":"WL01", "WL06":"WL01", "WL07":"WL01", "WL08":"WL01", "WL09":"WL01",

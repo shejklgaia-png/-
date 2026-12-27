@@ -28,13 +28,14 @@ COMMON = {
     FS: "edge steel steel2 steeld metal metal_dark rim spine pew pewl pewd alloy",
     K: "gold goldl goldd brass brz brzl brzd cop copd copper bronze cream red redd deep ember",
     X: "glow amber pulse edge_light emission wr03_amber lens sheen pearl cyan grn ora sun eye "
-       "ame amel vio viol emr emrl rub rubl cry cryl sap sapl",
+       "ame amel vio viol cyanl emr emrl rub rubl cry cryl sap sapl",
     J: "grip gripl lea lead leal blk",
 }
 AXE = dict(plate=AS)          # 斧は胴体が装甲、刃の付け根が副装甲
 KNIGHT = dict(steel=A, steeld=A, pew=AS, pewl=AS, pewd=AS)  # 刃の平らな面が装甲、しろめ色の鍔が副装甲
 # 双剣・拳・長柄（WR45〜WR59）。広い面が gun と grey、黒いゴムと滑り止めが握り
 TWIN = dict(gun=A, grey=AS, lgrey=AS, dark=F, black=J, steel=FS, edge=FS, od=K, tan=K, rust=K, mark=K, glow=X)
+LONG = dict(steel=A, steel2=A, steeld=A, gunl=AS, gun=AS, gund=F)  # 長剣。刃の平らな面が装甲、鉄色のつばが副装甲
 # 同じ名前でも役割がちがう武器
 SETS = {
     **{k + c: TWIN for k in ("TB", "NK", "PL") for c in "ABCDE"},
@@ -51,6 +52,11 @@ SETS = {
     "KNE": dict(KNIGHT, gun=J),
     "GSB": dict(dark=A, arm=AS),
     **{"J%02d" % i: dict(gun=FS) for i in range(1, 11)},
+    **{"LS" + c: LONG for c in "ABCDEH"},
+    "LSF": dict(LONG, orad=K),
+    "LSG": dict(navy=A, navyl=A, navyd=A, white=AS, whited=AS, gunl=F, gund=F, lime=K),  # 紺の刃が装甲、白い外装が副装甲
+    "KTA": dict(gunl=A, gun=A, gund=AS),
+    "KTB": dict(white=A, whited=A, navy=AS, navyl=AS, navyd=AS, gunl=F, gund=F),
     "AMB": dict(amber=K),
 }
 

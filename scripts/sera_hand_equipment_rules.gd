@@ -16,6 +16,9 @@ const LONG_BLADE_ARMS: Dictionary = {"BLD": "BDB"}
 # 腕に作り付けの武器のうち、専用の連撃（assets/arms/poses.gd）を使うもの。コンボスロットでは選ばない
 const ARM_COMBOS: Dictionary = {"KMB": "KILN", "MKB": "WINCH", "BDB": "SCYTHE", "RAF": "TSUBOMI", "TAF": "TARU", "FUF": "FUJIMAI"}
 const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "RAF": "つぼみの結晶拳", "TAF": "たるの砲拳", "FUF": "花の籠手", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "ジェットハンマー",
+    "KTA": "チョクトウ", "KTB": "タチ",
+    "LSA": "サファイアソード", "LSB": "クレセントソード", "LSC": "ウイングソード", "LSD": "ナイトソード", "LSE": "フランベルジュ",
+    "LSF": "カーブソード", "LSG": "ピストンソード", "LSH": "リーフソード",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
     "TBA": "ストレートブレード", "TBB": "パルスブレード", "TBC": "ツインマチェット", "TBD": "ツインダガー", "TBE": "ジャックナイフ",
@@ -29,11 +32,11 @@ const ARMS: Dictionary = {
     "NKA": "FIST", "NKB": "FIST", "NKC": "FIST", "NKD": "FIST", "NKE": "FIST",
     "PLA": "POLE", "PLB": "POLE", "PLC": "POLE", "PLD": "POLE", "PLE": "POLE"}
 # 武器種ごとに選べるコンボセット。先頭が、はじめに入っているもの。
-# NORMAL は、その武器のもともとの連撃（両手剣・刀・クローは、選ぶまで今までと同じ動き）。動きは sera_arms.gd、画面は sera_combo_sheet.gd。
+# NORMAL は、その武器のもともとの連撃（両手剣・刀・クローは、選ぶまで今までと同じ動き。長剣は、両手剣の連撃を使う）。動きは sera_arms.gd、画面は sera_combo_sheet.gd。
 const NORMAL: String = "NORMAL"
 const COMBO_SETS: Dictionary = {
     "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"],
-    "GREAT": [NORMAL, "ROYAL", "GHEAVY"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
+    "LONG": ["ROYAL", NORMAL], "GREAT": [NORMAL, "ROYAL", "GHEAVY"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
 # 選んでいるコンボセット（武器種 → セット）。セーブの値を sera_save.gd が入れる。
 static var combo_slots: Dictionary = {}
 
@@ -42,8 +45,10 @@ static func weapon_class(set_id: String) -> String:
         return ARMS[set_id]
     if set_id in CLAWS:
         return "CLAW"
-    if set_id == "K":
+    if is_katana(set_id):
         return "KATANA"
+    if set_id in LONGSWORDS:
+        return "LONG"
     return "GREAT" if swings_greatsword(set_id) and set_id not in HAMMERS else ""
 
 static func combo_choice(group: String) -> String:
@@ -72,6 +77,10 @@ const GREATSWORD: String = "GS"
 const GREATAXE: String = "AXH"
 # WR41-WR43: two-handed swords swung the same way.
 const GREATBLADES: Array[String] = ["GSA", "GSB", "GSC"]
+# WR61〜WR68：長剣。大剣と同じ軸・握りで、両手で振る。武器種とコンボセットは大剣と別に選ぶ
+const LONGSWORDS: Array[String] = ["LSA", "LSB", "LSC", "LSD", "LSE", "LSF", "LSG", "LSH"]
+# 刀。WR03 と、同じ動き・握り・性能の WR69・WR70
+const KATANAS: Array[String] = ["K", "KTA", "KTB"]
 # WR44: two-handed hammer. Same grip and hand rules, its own clips (sera_hammer.gd).
 const HAMMERS: Array[String] = ["HMA"]
 const UNAVAILABLE: String = "NONE"
@@ -79,7 +88,10 @@ const DISABLED_LEFT: String = UNAVAILABLE
 const FALLBACK_RIGHT: String = "AMB"
 
 static func swings_greatsword(set_id: String) -> bool:
-    return set_id == GREATSWORD or set_id == GREATAXE or set_id in GREATBLADES or set_id in HAMMERS
+    return set_id == GREATSWORD or set_id == GREATAXE or set_id in GREATBLADES or set_id in LONGSWORDS or set_id in HAMMERS
+
+static func is_katana(set_id: String) -> bool:
+    return set_id in KATANAS
 
 # 両手で1本の柄を握るもの。ひじの処理で手の位置を動かさない
 static func holds_shaft(set_id: String) -> bool:
@@ -88,7 +100,7 @@ static func holds_shaft(set_id: String) -> bool:
 static func is_claw(set_id: String) -> bool:
     return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or not combo_for(set_id).is_empty()
 
-# 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・道具腕・腕の長刃・双剣・拳・長柄）。大剣と刀は、コンボセットを入れても受けない
+# 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・道具腕・腕の長刃・双剣・拳・長柄）。大剣・長剣・刀は、コンボセットを入れても受けない
 static func guards_with_arms(set_id: String) -> bool:
     return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or ARMS.has(set_id) or ARM_COMBOS.has(set_id)
 

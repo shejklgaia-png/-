@@ -3,6 +3,7 @@ extends RefCounted
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const MechSix = preload("res://scripts/sera_mech_six.gd")
 const Letters = preload("res://scripts/sera_letter_machines.gd")
@@ -873,9 +874,9 @@ const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", 
 static var _hand_meshes: Dictionary = {}
 
 
-# Every weapon on the WR04 socket plays the WR04 clips and uses its grip.
+# Every weapon on the WR04 socket plays the WR04 clips and uses its grip. The katanas share the WR03 ones.
 static func sword_motion_set(set_id: String) -> String:
-    return "AMB" if set_id in AMBER_SOCKET else set_id
+    return "AMB" if set_id in AMBER_SOCKET else "K" if HandRules.is_katana(set_id) else set_id
 
 
 static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable) -> void:

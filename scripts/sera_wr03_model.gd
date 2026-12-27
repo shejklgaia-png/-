@@ -77,6 +77,42 @@ static func install(rig: Node3D) -> bool:
     rig.set_meta("wr03_revision", "WR03-ITO")
     return true
 
+## The other katanas (KTA, KTB) hang on the same five groups, next to the
+## WR03 pieces and with the same poses. Each mesh carries its own set in
+## `sera_equipment_set`; the equipment handler shows one set at a time.
+static func install_others(rig: Node3D, models: Dictionary) -> void:
+    for set_id: String in models:
+        if set_id == "K":
+            continue
+        var path := str(models[set_id][0])
+        var scene := ResourceLoader.load(path, "PackedScene") as PackedScene if ResourceLoader.exists(path, "PackedScene") else null
+        if scene == null:
+            push_warning("Missing katana: " + set_id)
+            continue
+        var source := scene.instantiate()
+        for key: String in BIND:
+            var pivot := rig.find_child(key, true, false) as Node3D
+            var stock: Array = pivot.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.has_meta("wr03_part")) if pivot != null else []
+            for part: String in BIND[key]:
+                var found := source.find_child(part, true, false) as MeshInstance3D
+                var beside: Array = stock.filter(func(n: Node) -> bool: return n.get_meta("wr03_part") == part)
+                if found == null or beside.is_empty():
+                    continue
+                var piece := MeshInstance3D.new()
+                piece.name = "%s_%s_%s" % [set_id, part, key]
+                piece.mesh = found.mesh
+                piece.transform = beside[0].transform
+                piece.visible = false
+                piece.set_meta("sera_equipment_set", set_id)
+                piece.set_meta("sera_preserve_imported_mesh", true)
+                piece.set_meta("sera_graphics_outline_category", "part")
+                piece.set_meta("sera_paint_region_id", str(models[set_id][1]) + part)
+                piece.set_meta("wr03_part", part)
+                piece.set_meta("wr03_mount", key)
+                piece.cast_shadow = beside[0].cast_shadow
+                pivot.add_child(piece)
+        source.free()
+
 ## Optional secondary hinge utility for pose editors. Pass the originally
 ## sampled local transform of Katana_l3 each time. The built-in clips use zero.
 static func secondary_pose(sampled: Transform3D, angle_rad: float) -> Transform3D:

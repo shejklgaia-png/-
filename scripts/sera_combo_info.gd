@@ -9,6 +9,7 @@ const GROUPS := {
     "FIST": {"title": "ナックル", "tab": ["ナックル"], "icon": "WR50"},
     "POLE": {"title": "ポール", "tab": ["ポール"], "icon": "WR55"},
     "GREAT": {"title": "両手剣", "tab": ["両手剣"], "icon": "WR05"},
+    "LONG": {"title": "長剣", "tab": ["長剣"], "icon": "WR61"},
     "KATANA": {"title": "刀", "tab": ["刀"], "icon": "WR03"},
     "CLAW": {"title": "クロー", "tab": ["クロー"], "icon": "WR18"},
 }
@@ -33,6 +34,7 @@ const SETS := {
     "RIPPER": {"name": "リッパー", "steps": "3段", "note": "低く構え、左右の爪で裂く。3段目は両手で叩きつける。",
         "moves": [["前後左右", "斬りながら、向きごとに違う動きで離れる"]]},
     "NORMAL_GREAT": {"name": "ノーマル", "steps": "3段", "note": "もともとの連撃。噴射の勢いで斬る。", "moves": []},
+    "NORMAL_LONG": {"name": "ノーマル", "steps": "3段", "note": "両手剣と同じ連撃。勢いを乗せて斬る。", "moves": []},
     "NORMAL_KATANA": {"name": "ノーマル", "steps": "2段", "note": "もともとの連撃。抜いて斬り、踏み込んで斬り下ろす。", "moves": []},
     "NORMAL_CLAW": {"name": "ノーマル", "steps": "3段", "note": "もともとの連撃。右、左、両手と裂く。", "moves": []},
 }
@@ -41,7 +43,7 @@ const PREVIEW := "res://assets/arms/previews/%s.webp"
 const PREVIEW_FPS := 12.0
 const FRAMES := {
     "RUSH": [79, 9], "QUICK": [89, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [87, 10], "GHEAVY": [79, 9],
-    "IAI": [47, 7], "KHEAVY": [68, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [33, 6], "NORMAL_KATANA": [17, 5], "NORMAL_CLAW": [24, 5]}
+    "IAI": [47, 7], "KHEAVY": [68, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [33, 6], "NORMAL_LONG": [33, 6], "NORMAL_KATANA": [17, 5], "NORMAL_CLAW": [24, 5]}
 
 static func key_of(group: String, chosen: String) -> String:
     return "NORMAL_" + group if chosen == HandRules.NORMAL else chosen

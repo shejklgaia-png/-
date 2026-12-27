@@ -174,7 +174,7 @@ func hold_arms(joints: Dictionary, weapon: String, heading: float, phase: float)
     var weight := smoothstep(0.0, 1.0, running)
     if weight <= 0.0:
         return
-    var poses: Array = HELD["K" if weapon == "K" else "SW"]
+    var poses: Array = HELD["K" if HandRules.is_katana(weapon) else "SW"]
     var turn := fposmod(heading / (PI * 0.5), 4.0)
     var from: Dictionary = poses[floori(turn) % 4]
     var to: Dictionary = poses[(floori(turn) + 1) % 4]

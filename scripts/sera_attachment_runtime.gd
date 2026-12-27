@@ -1,6 +1,7 @@
 extends RefCounted
 ## AP V4 native mount adapter. Never writes animation rotations or save data.
 const Fit = preload("res://scripts/sera_attachment_fit.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const KEYS = ["torso","legs","head","arms_l","arms_r","booster","weapon_l","weapon_r"]
 const PATHS = {
     "torso":"Waist/Torso", "legs":"Waist", "head":"Waist/Torso/Chest/Neck",
@@ -96,7 +97,7 @@ func capture_geometry(rig: Node3D, handler: RefCounted, selection: Dictionary) -
         var anchor := _anchor(rig,handler,key)
         if not is_instance_valid(anchor):
             continue
-        if key == "weapon_r" and str(selection.get(key,"A")) == "K":
+        if key == "weapon_r" and HandRules.is_katana(str(selection.get(key,"A"))):
             var drawn := rig.get("katana_drawn_bone") as Node3D
             var sheath := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L/Katana_l")
             var left_fore := _node(rig,"Waist/Torso/Chest/Shoulder_L/UpperArm_L/Forearm_L")
@@ -231,7 +232,7 @@ func apply(rig: Node3D, handler: RefCounted, owners: Dictionary, report_frames: 
     var measurements: Dictionary = {}
     var r24: bool = bool(handler.get("r24_motion_active"))
     for key in KEYS:
-        if key == "weapon_r" and str(handler.call("current_for",key)) == "K":
+        if key == "weapon_r" and HandRules.is_katana(str(handler.call("current_for",key))):
             _resolve_katana(rig,handler,owners,shifts,desired,measurements,report_frames)
             continue
         var anchor := _anchor(rig,handler,key)

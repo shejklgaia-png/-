@@ -52,7 +52,7 @@ func _heavy_equipped() -> bool:
 # コンボセットの武器を構えている間だけ、肩の位置が決まった後で両手を柄へ合わせ直す
 func settle_arms_grasp() -> void:
     if not _claw_equipped() or claw_arms != twin_arms or not animations.has(current_clip) \
-            or (claw_arms.worn == "K" and has_meta("sera_nexus_static_pose_only")):
+            or (HandRules.is_katana(claw_arms.worn) and has_meta("sera_nexus_static_pose_only")):
         return
     var clip: Dictionary = animations[current_clip]
     if not (clip.has("heavy_stage") or clip.has("heavy_return") or current_clip in RUN_CLIPS or current_clip in BOOST_CLIPS
@@ -63,7 +63,7 @@ func settle_arms_grasp() -> void:
         twin_arms.fit_grasp(mix)
 
 func settle_katana_grasp() -> void:
-    if get_equipment_selection("weapon_r") == "K":
+    if HandRules.is_katana(get_equipment_selection("weapon_r")):
         settle_arms_grasp()
 
 func _claw_equipped() -> bool:
@@ -746,6 +746,8 @@ func _ready() -> void:
     _build_model(data)
     if not preload("res://scripts/sera_wr03_model.gd").install(self):
         push_warning("WR03 native mesh unavailable. Keeping stock meshes.")
+    else:
+        preload("res://scripts/sera_wr03_model.gd").install_others(self, TwinArms.KATANA_MODELS)
     if bool(get_meta("sera_static_equipment_display", false)):
         set_meta("equipment_init_stage", "bird")
         call("_install_bird_model")
@@ -4172,7 +4174,7 @@ func get_blade_world_segment(authored: bool = false) -> PackedVector3Array:
         if authored and combat_playback and _wr05_authored_hit_segment.size() == 2:
             return _wr05_authored_hit_segment
         return heavy_sword.segment()
-    if equipment_handler != null and str(equipment_handler.call("current_for", "weapon_r")) == "K":
+    if equipment_handler != null and HandRules.is_katana(str(equipment_handler.call("current_for", "weapon_r"))):
         if katana_drawn_bone == null:
             return PackedVector3Array()
         # Authored mesh vertices, corrected for the original element origin.

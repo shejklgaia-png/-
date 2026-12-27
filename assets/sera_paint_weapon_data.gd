@@ -3,7 +3,7 @@ extends RefCounted
 ## 区分番号は scripts/sera_paint_zones.gd の ZONES の並び + 1。
 
 ## 材質名（小文字）と区分。どの武器でも共通
-const COMMON := {"main": 1, "plate": 1, "tip": 1, "white": 1, "armor": 1, "arm": 1, "armormain": 1, "face": 1, "shell": 2, "armorsub": 2, "armordark": 2, "armd": 2, "olive2": 2, "navy": 2, "pale": 2, "umber": 2, "taupe": 2, "frame": 3, "black": 3, "dark": 3, "gun": 3, "edge": 4, "steel": 4, "steel2": 4, "steeld": 4, "metal": 4, "metal_dark": 4, "rim": 4, "spine": 4, "pew": 4, "pewl": 4, "pewd": 4, "alloy": 4, "gold": 5, "goldl": 5, "goldd": 5, "brass": 5, "brz": 5, "brzl": 5, "brzd": 5, "cop": 5, "copd": 5, "copper": 5, "bronze": 5, "cream": 5, "red": 5, "redd": 5, "deep": 5, "ember": 5, "glow": 6, "amber": 6, "pulse": 6, "edge_light": 6, "emission": 6, "wr03_amber": 6, "lens": 6, "sheen": 6, "pearl": 6, "cyan": 6, "grn": 6, "ora": 6, "sun": 6, "eye": 6, "ame": 6, "amel": 6, "vio": 6, "viol": 6, "emr": 6, "emrl": 6, "rub": 6, "rubl": 6, "cry": 6, "cryl": 6, "sap": 6, "sapl": 6, "grip": 7, "gripl": 7, "lea": 7, "lead": 7, "leal": 7, "blk": 7}
+const COMMON := {"main": 1, "plate": 1, "tip": 1, "white": 1, "armor": 1, "arm": 1, "armormain": 1, "face": 1, "shell": 2, "armorsub": 2, "armordark": 2, "armd": 2, "olive2": 2, "navy": 2, "pale": 2, "umber": 2, "taupe": 2, "frame": 3, "black": 3, "dark": 3, "gun": 3, "edge": 4, "steel": 4, "steel2": 4, "steeld": 4, "metal": 4, "metal_dark": 4, "rim": 4, "spine": 4, "pew": 4, "pewl": 4, "pewd": 4, "alloy": 4, "gold": 5, "goldl": 5, "goldd": 5, "brass": 5, "brz": 5, "brzl": 5, "brzd": 5, "cop": 5, "copd": 5, "copper": 5, "bronze": 5, "cream": 5, "red": 5, "redd": 5, "deep": 5, "ember": 5, "glow": 6, "amber": 6, "pulse": 6, "edge_light": 6, "emission": 6, "wr03_amber": 6, "lens": 6, "sheen": 6, "pearl": 6, "cyan": 6, "grn": 6, "ora": 6, "sun": 6, "eye": 6, "ame": 6, "amel": 6, "vio": 6, "viol": 6, "cyanl": 6, "emr": 6, "emrl": 6, "rub": 6, "rubl": 6, "cry": 6, "cryl": 6, "sap": 6, "sapl": 6, "grip": 7, "gripl": 7, "lea": 7, "lead": 7, "leal": 7, "blk": 7}
 ## 同じ名前でも役割がちがう武器 {セット: {材質名: 区分}}
 const SETS := {
     "TBA": {"gun": 1, "grey": 2, "lgrey": 2, "dark": 3, "black": 7, "steel": 4, "edge": 4, "od": 5, "tan": 5, "rust": 5, "mark": 5, "glow": 6},
@@ -48,6 +48,16 @@ const SETS := {
     "J08": {"gun": 4},
     "J09": {"gun": 4},
     "J10": {"gun": 4},
+    "LSA": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSB": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSC": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSD": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSE": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSH": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3},
+    "LSF": {"steel": 1, "steel2": 1, "steeld": 1, "gunl": 2, "gun": 2, "gund": 3, "orad": 5},
+    "LSG": {"navy": 1, "navyl": 1, "navyd": 1, "white": 2, "whited": 2, "gunl": 3, "gund": 3, "lime": 5},
+    "KTA": {"gunl": 1, "gun": 1, "gund": 2},
+    "KTB": {"white": 1, "whited": 1, "navy": 2, "navyl": 2, "navyd": 2, "gunl": 3, "gund": 3},
     "AMB": {"amber": 5},
 }
 ## 1枚の絵に区分が混ざる武器 {部位/セット: [assets/paint_zones/の名前, 区分0〜7の明るさの基準]}
@@ -130,6 +140,16 @@ const NATIVE := {
     "weapon_r/PLD": {1: "3d3f45", 3: "242529", 4: "6f737a", 5: "85775f", 7: "18191c"},
     "weapon_r/PLE": {1: "3d3f45", 2: "8d9092", 3: "242529", 4: "6f737a", 6: "9fc3cc", 7: "18191c"},
     "weapon_r/RPC": {1: "b2adb8", 2: "8e399c", 3: "48434e", 4: "928592", 6: "73309e", 7: "2a262f"},
+    "weapon_r/LSA": {1: "b9b7c0", 2: "55545f", 3: "29282f", 4: "f0eff4", 6: "2e6c9f", 7: "2f2e35"},
+    "weapon_r/LSB": {1: "b9b7c0", 2: "55545f", 3: "3b3a44", 4: "c9c5bf", 6: "810b1e", 7: "1c1b20"},
+    "weapon_r/LSC": {1: "8f8d98", 2: "55545f", 3: "29282f", 4: "f0eff4", 6: "b25a07", 7: "2f2e35"},
+    "weapon_r/LSD": {1: "b9b7c0", 3: "29282f", 4: "98948f", 5: "a67c48", 7: "2f2e35"},
+    "weapon_r/LSE": {1: "b9b7c0", 2: "55545f", 3: "3b3a44", 4: "c9c5bf", 6: "68339e", 7: "1c1b20"},
+    "weapon_r/LSF": {1: "b9b7c0", 2: "55545f", 3: "3b3a44", 4: "f0eff4", 5: "b4602a", 7: "2f2e35"},
+    "weapon_r/LSG": {1: "182136", 2: "e9e6e2", 3: "3b3a44", 4: "b9b7c0", 5: "b4c926", 7: "1c1b20"},
+    "weapon_r/LSH": {1: "b9b7c0", 2: "55545f", 3: "29282f", 4: "f0eff4", 6: "b25a07"},
+    "weapon_r/KTA": {1: "8b8994", 2: "3b3a44", 3: "29282f", 4: "c9c5c0", 6: "7537ac"},
+    "weapon_r/KTB": {1: "bcb7b2", 2: "182136", 3: "29282f", 4: "f0eff4", 6: "2985a4", 7: "2f2e35"},
     "weapon_l/AMB": {1: "edf0f4", 2: "b5bac2", 3: "232529", 4: "424448", 5: "ff7806", 6: "ffda59"},
     "weapon_l/KRG": {1: "505361", 2: "424552", 3: "1a1a1c", 5: "524941", 6: "370407"},
     "weapon_l/J01": {1: "e6e2de", 2: "6e655c", 3: "282628", 4: "545252", 5: "a15106", 6: "ff7805"},

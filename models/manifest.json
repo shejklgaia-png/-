@@ -2998,6 +2998,116 @@
       "authored_glb_sha256": "8aa676a3c4f19192fd5cd0c8a686cf532961829f0055c2559e9ab2eddce23e0a",
       "adapter": "scripts/sera_modular_armor.gd"
     },
+    "WR61": {
+      "blueprint": "WR61",
+      "slot": "weapon_r",
+      "rig_set": "LSA",
+      "source": "models/modular/LSA_Blade.glb",
+      "runtime": "models/modular/LSA_Blade.glb",
+      "source_sha256": "879f1f74840ec8a5f0f2160927cb80929a64c7558b1c4a4d871a007669a2f75c",
+      "runtime_sha256": "879f1f74840ec8a5f0f2160927cb80929a64c7558b1c4a4d871a007669a2f75c",
+      "authored_glb_sha256": "879f1f74840ec8a5f0f2160927cb80929a64c7558b1c4a4d871a007669a2f75c",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR62": {
+      "blueprint": "WR62",
+      "slot": "weapon_r",
+      "rig_set": "LSB",
+      "source": "models/modular/LSB_Blade.glb",
+      "runtime": "models/modular/LSB_Blade.glb",
+      "source_sha256": "79f9e2d95895224a864b0e0fc7da1a70f219964f14ede9c18811e84c6dd7568e",
+      "runtime_sha256": "79f9e2d95895224a864b0e0fc7da1a70f219964f14ede9c18811e84c6dd7568e",
+      "authored_glb_sha256": "79f9e2d95895224a864b0e0fc7da1a70f219964f14ede9c18811e84c6dd7568e",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR63": {
+      "blueprint": "WR63",
+      "slot": "weapon_r",
+      "rig_set": "LSC",
+      "source": "models/modular/LSC_Blade.glb",
+      "runtime": "models/modular/LSC_Blade.glb",
+      "source_sha256": "a1d3da4d524b06be35e346f837a823f35951f10f3cadb15bd643450d1a13b241",
+      "runtime_sha256": "a1d3da4d524b06be35e346f837a823f35951f10f3cadb15bd643450d1a13b241",
+      "authored_glb_sha256": "a1d3da4d524b06be35e346f837a823f35951f10f3cadb15bd643450d1a13b241",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR64": {
+      "blueprint": "WR64",
+      "slot": "weapon_r",
+      "rig_set": "LSD",
+      "source": "models/modular/LSD_Blade.glb",
+      "runtime": "models/modular/LSD_Blade.glb",
+      "source_sha256": "02bc752767fdd26e6834e8eb2989760ac3d6708609057108d67fb0f5473ff5a0",
+      "runtime_sha256": "02bc752767fdd26e6834e8eb2989760ac3d6708609057108d67fb0f5473ff5a0",
+      "authored_glb_sha256": "02bc752767fdd26e6834e8eb2989760ac3d6708609057108d67fb0f5473ff5a0",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR65": {
+      "blueprint": "WR65",
+      "slot": "weapon_r",
+      "rig_set": "LSE",
+      "source": "models/modular/LSE_Blade.glb",
+      "runtime": "models/modular/LSE_Blade.glb",
+      "source_sha256": "c831c80122f6c09ebcdc16cafa1861f498b4f7eba6b9ca3bdfe216672f7277d5",
+      "runtime_sha256": "c831c80122f6c09ebcdc16cafa1861f498b4f7eba6b9ca3bdfe216672f7277d5",
+      "authored_glb_sha256": "c831c80122f6c09ebcdc16cafa1861f498b4f7eba6b9ca3bdfe216672f7277d5",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR66": {
+      "blueprint": "WR66",
+      "slot": "weapon_r",
+      "rig_set": "LSF",
+      "source": "models/modular/LSF_Blade.glb",
+      "runtime": "models/modular/LSF_Blade.glb",
+      "source_sha256": "ec0e2f99c2daadc61a848665af8e131160f00930b856b7dc5c006eb9e72bd8f7",
+      "runtime_sha256": "ec0e2f99c2daadc61a848665af8e131160f00930b856b7dc5c006eb9e72bd8f7",
+      "authored_glb_sha256": "ec0e2f99c2daadc61a848665af8e131160f00930b856b7dc5c006eb9e72bd8f7",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR67": {
+      "blueprint": "WR67",
+      "slot": "weapon_r",
+      "rig_set": "LSG",
+      "source": "models/modular/LSG_Blade.glb",
+      "runtime": "models/modular/LSG_Blade.glb",
+      "source_sha256": "482d1f616697a6fb9a7a7a7b720c19333a868dc1d24e65487bcc7499eb161790",
+      "runtime_sha256": "482d1f616697a6fb9a7a7a7b720c19333a868dc1d24e65487bcc7499eb161790",
+      "authored_glb_sha256": "482d1f616697a6fb9a7a7a7b720c19333a868dc1d24e65487bcc7499eb161790",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR68": {
+      "blueprint": "WR68",
+      "slot": "weapon_r",
+      "rig_set": "LSH",
+      "source": "models/modular/LSH_Blade.glb",
+      "runtime": "models/modular/LSH_Blade.glb",
+      "source_sha256": "677a5742bb4c6b784358dc4fb619a2fbaa3b80dd2c5c19b1be8b4e188aee6b8f",
+      "runtime_sha256": "677a5742bb4c6b784358dc4fb619a2fbaa3b80dd2c5c19b1be8b4e188aee6b8f",
+      "authored_glb_sha256": "677a5742bb4c6b784358dc4fb619a2fbaa3b80dd2c5c19b1be8b4e188aee6b8f",
+      "adapter": "scripts/sera_wr05.gd"
+    },
+    "WR69": {
+      "blueprint": "WR69",
+      "slot": "weapon_r",
+      "rig_set": "KTA",
+      "source": "models/modular/KTA.glb",
+      "runtime": "models/modular/KTA.glb",
+      "source_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
+      "runtime_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
+      "authored_glb_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
+      "adapter": "scripts/sera_wr03_model.gd"
+    },
+    "WR70": {
+      "blueprint": "WR70",
+      "slot": "weapon_r",
+      "rig_set": "KTB",
+      "source": "models/modular/KTB.glb",
+      "runtime": "models/modular/KTB.glb",
+      "source_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
+      "runtime_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
+      "authored_glb_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
+      "adapter": "scripts/sera_wr03_model.gd"
+    },
     "WL17": {
       "blueprint": "WL17",
       "slot": "weapon_l",

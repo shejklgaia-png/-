@@ -128,7 +128,7 @@ func install(bones: Dictionary, register: Callable) -> void:
         push_warning("WR15 mesh unavailable")
     else:
         _add_blade(HandRules.GREATAXE, "WR15", asset, register)
-    for id: String in HandRules.GREATBLADES:
+    for id: String in HandRules.GREATBLADES + HandRules.LONGSWORDS:
         asset = load_mesh("res://models/modular/" + id + "_Blade.glb")
         if asset == null:
             push_warning(id + " mesh unavailable")
@@ -164,7 +164,7 @@ func select(set_id: String) -> void:
     next.transform = sword.transform
     sword = next
     var axe := set_id == HandRules.GREATAXE
-    tip = AXE_TIP if axe else (BLADE_TIP if set_id in HandRules.GREATBLADES else TIP)
+    tip = AXE_TIP if axe else (BLADE_TIP if set_id in HandRules.GREATBLADES or set_id in HandRules.LONGSWORDS else TIP)
     base = AXE_BASE if axe else BASE
 
 func install_clips(bank: Dictionary) -> void:

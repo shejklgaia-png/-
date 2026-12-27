@@ -1,6 +1,7 @@
 extends RefCounted
 ## A read-only snapshot of one real equipment blueprint, never equips/saves.
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
+const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SHADERS := [
     "res://shaders/sera_fullbody_material_shading.gdshader",
     "res://shaders/sera_fullbody_material_shading_closed.gdshader",
@@ -59,7 +60,7 @@ static func snapshot(rig: Node3D, blueprint: String) -> Dictionary:
             continue
         # The stowed and drawn katana blades are alternative visual copies.
         # Use the physical scabbard + drawn blade, never both copies.
-        if str(spec.rig_set) == "K" and (handler.get("katana_sheathed_blade_meshes") as Array).has(piece):
+        if HandRules.is_katana(str(spec.rig_set)) and (handler.get("katana_sheathed_blade_meshes") as Array).has(piece):
             continue
         if piece.skin != null:
             return {"error":"スキン付きパーツは未対応です"}
