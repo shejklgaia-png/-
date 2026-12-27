@@ -81,6 +81,8 @@ const GREATBLADES: Array[String] = ["GSA", "GSB", "GSC"]
 const LONGSWORDS: Array[String] = ["LSA", "LSB", "LSC", "LSD", "LSE", "LSF", "LSG", "LSH"]
 # 刀。WR03 と、同じ動き・握り・性能の WR69・WR70
 const KATANAS: Array[String] = ["K", "KTA", "KTB"]
+# 片手槍。WR28 と、同じ動き・握り・性能の WR71〜WR74
+const LANCES: Array[String] = ["LNC", "LNA", "LNB", "LND", "LNE"]
 # WR44: two-handed hammer. Same grip and hand rules, its own clips (sera_hammer.gd).
 const HAMMERS: Array[String] = ["HMA"]
 const UNAVAILABLE: String = "NONE"

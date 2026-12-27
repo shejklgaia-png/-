@@ -1047,7 +1047,7 @@ func _apply_locomotion_head_lock(delta: float) -> void:
 # mechanics are unchanged; use the lock point already supplied to this rig.
 func _apply_normal_sword_gaze(delta: float) -> void:
     var influence: float = SwordGaze.weight(current_clip, clip_time,
-        equipment_handler != null and (get_equipment_selection("weapon_r") == ModularArmor.LNC or _rapier_equipped()))
+        equipment_handler != null and (get_equipment_selection("weapon_r") in ModularArmor.LANCES or _rapier_equipped()))
     if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
             or guard_playback or damage_playback or step_playback or jump_playback:
         _sword_gaze_yaw_ready = false
@@ -2196,7 +2196,7 @@ func _present_strike_aim(delta: float) -> void:
 func _floor_pieces(weapon: String) -> Array:
     if _heavy_equipped():
         return [heavy_sword.sword] if heavy_sword == greatsword and not _claw_equipped() else []
-    if ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon != ModularArmor.LNC and not _rapier_equipped():
+    if ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon not in ModularArmor.LANCES and not _rapier_equipped():
         return equipment_handler.available.get(weapon, {}).get("weapon_r", [])
     return []
 
@@ -4328,7 +4328,7 @@ func get_blade_world_segment(authored: bool = false) -> PackedVector3Array:
         var start: Vector3 = katana_drawn_bone.to_global(Vector3(0.2, 0.2, -3.2) * UNIT)
         var end: Vector3 = katana_drawn_bone.to_global(Vector3(0.2, 0.2, -24.4) * UNIT)
         return PackedVector3Array([start, end])
-    if equipment_handler != null and get_equipment_selection("weapon_r") == ModularArmor.LNC:
+    if equipment_handler != null and get_equipment_selection("weapon_r") in ModularArmor.LANCES:
         return lance_motion.segment(_normal_sword_nodes["Hand_R"])
     if sword_bone == null:
         return PackedVector3Array()
@@ -5342,14 +5342,14 @@ func _process(delta: float) -> void:
         claw_arms.chest_front = float(ModularArmor.CHEST_FRONT.get(get_equipment_selection("torso"), 0.0))
         claw_arms.clear_floor(get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     _clear_long_boots()
-    if get_equipment_selection("weapon_r") == ModularArmor.LNC:
+    if get_equipment_selection("weapon_r") in ModularArmor.LANCES:
         lance_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], get_parent_node_3d().global_position.y)
     elif _rapier_equipped() and not guard_playback:
         rapier_motion.level(_normal_sword_nodes, sword_bone, current_clip, clip_time, get_parent_node_3d().global_position.y, 0.0 if combat_paused else delta)
         rapier_motion.keep_off_floor(_normal_sword_nodes["Hand_R"], sword_bone, get_parent_node_3d().global_position.y)
     equipment_handler.ast_wrist.present(equipment_handler, not combat_playback and not damage_playback
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP],
-        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") != ModularArmor.LNC and not _rapier_equipped(),
+        ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) == "AMB" and get_equipment_selection("weapon_r") not in ModularArmor.LANCES and not _rapier_equipped(),
         get_parent_node_3d().global_position.y, 0.00001 if combat_paused else delta)
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
@@ -6506,7 +6506,7 @@ func _present_lance(delta: float) -> void:
     if equipment_handler == null:
         return
     # アストラ機は膝が前へ高く上がる。ほかの武器でも、盾を持って走る間は盾の腕を構えたままにする。
-    var lance := get_equipment_selection("weapon_r") == ModularArmor.LNC
+    var lance := get_equipment_selection("weapon_r") in ModularArmor.LANCES
     var rapier := _rapier_equipped()
     if not lance and not rapier and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
         return
@@ -6747,7 +6747,7 @@ func _ground_fitted_action() -> void:
     if current_clip == VespaPunch.RUSH or current_clip in VespaPunch.CLIPS:
         planted = _vespa_shift_weight < 0.001
     var landing := 1.0
-    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and (get_equipment_selection("weapon_r") == ModularArmor.LNC or _rapier_equipped()):
+    if gap > 0.0 and current_clip in COMBO_RECOVERY.CLIPS and (get_equipment_selection("weapon_r") in ModularArmor.LANCES or _rapier_equipped()):
         landing = pow(clampf(clip_time / LanceMotion.LANDING, 0.0, 1.0), 2.0)
     if gap < 0.0 and not planted and ModularArmor.Scrap.has(get_equipment_selection("legs")):
         _tuck_scrap_feet(soles)

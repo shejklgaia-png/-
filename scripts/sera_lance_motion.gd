@@ -1,8 +1,8 @@
 extends RefCounted
-## 槍（WR28）の仮の動き。連撃三段と接近・戻りは姿勢だけを差し替え、長さ・当たり・受付の時刻と
+## 槍（WR28・WR71〜WR74）の仮の動き。連撃三段と接近・戻りは姿勢だけを差し替え、長さ・当たり・受付の時刻と
 ## 移動は共通の三段のまま。待機・走行・ブーストでは右腕で槍を脇に抱え、穂先を体の揺れから切り離す。
 const Data = preload("res://assets/sera_lance_keys.gd")
-const SET := "LNC"
+const SETS := preload("res://scripts/sera_hand_equipment_rules.gd").LANCES
 const RETURNS := {"ComboRecovery1": "melee1", "ComboRecovery2": "Melee2", "ComboRecovery3": "Melee3"}
 ## The weapon lags the body and the shield closes first.
 const LAG := {"UpperArm_R": 0.12, "Forearm_R": 0.16, "Hand_R": 0.20, "Shoulder_R": 0.10, "Head": 0.0}
@@ -43,7 +43,7 @@ func install(raw_clips: Dictionary, bones: Dictionary) -> void:
     _uids = uid_for
 
 func owns(clip: String, weapon: String) -> bool:
-    return weapon == SET and _bank.has(clip)
+    return weapon in SETS and _bank.has(clip)
 
 func resolve(clip: String, weapon: String, arms := COMMON_ARMS) -> Dictionary:
     if not owns(clip, weapon):

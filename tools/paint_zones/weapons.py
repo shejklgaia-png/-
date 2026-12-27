@@ -57,6 +57,15 @@ SETS = {
     "LSG": dict(navy=A, navyl=A, navyd=A, white=AS, whited=AS, gunl=F, gund=F, lime=K),  # 紺の刃が装甲、白い外装が副装甲
     "KTA": dict(gunl=A, gun=A, gund=AS),
     "KTB": dict(white=A, whited=A, navy=AS, navyl=AS, navyd=AS, gunl=F, gund=F),
+    # 片手槍と盾の組（WR71〜WR74、WL18〜WL21）
+    "LNA": dict(gun=A, gunl=AS, gund=F, white=AS, whited=AS),
+    "J12": dict(gun=A, gunl=AS, gund=F),
+    "LNB": dict(white=A, whited=AS, gund=F),
+    "J13": dict(white=A, whited=AS, gund=F, navyd=F),
+    "LND": dict(gunl=A, gun=AS, gund=F),
+    "J14": dict(gunl=A, gun=AS, gund=F),
+    "LNE": dict(navy=A, navyl=A, steel=AS, steel2=AS, gunl=F, gund=F, navyd=J),
+    "J15": dict(navy=A, navyl=A, navyd=AS, gund=F),
     "AMB": dict(amber=K),
 }
 

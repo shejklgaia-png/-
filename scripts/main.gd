@@ -4885,7 +4885,7 @@ func _katana_equipped() -> bool:
     return rig != null and HandSlots.is_katana(str(rig.call("get_equipment_selection", "weapon_r"))) and not _arms_equipped()
 
 func _lance_equipped() -> bool:
-    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) == "LNC"
+    return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) in HandSlots.LANCES
 
 func _strike_stage_count() -> int:
     if vespa_chain:

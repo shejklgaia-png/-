@@ -163,7 +163,7 @@ static func key_for(clip: String, weapon: String, arms: String) -> String:
     if HandRules.is_fist(weapon):
         return "FST/" + clip
     var table := "F1/" if arms == "C" else ""
-    if weapon == "LNC":
+    if weapon in HandRules.LANCES:
         return table + "LNC/" + clip
     if weapon in ["RPA", "RPB", "RPC"]:
         return table + "RP/" + clip

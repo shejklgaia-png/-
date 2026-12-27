@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 313,
+  "count": 321,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6442,6 +6442,90 @@
       },
       "png_sha256": "e0eb9e77d89385dd2ea435c3a94df3323785c757c670c05452b83083d2c47253"
     },
+    "WR71": {
+      "name": "ダスクランス",
+      "slot": "weapon_r",
+      "rig_set": "LNA",
+      "source_model": "models/modular/LNA_Lance.glb",
+      "source_sha256": "2662a2a5dff6192528cc603c0ed5f6b492e010be63b92d22cb98c3949708385a",
+      "capture": "LNA lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR71.png",
+          "size": 82,
+          "png_sha256": "7fdc4e1e4a047cfc99cbecab3c062446f8ed27e5aca59e205d15e67efc4a00d0"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR71.png",
+          "size": 96,
+          "png_sha256": "56a7e108358068f6ecf2f33b5f52e1b6b6e0a38bf7de41192a3ddfca941663e6"
+        }
+      },
+      "png_sha256": "e7d1f6a6f80c42ca3a5d8f939ce81429a45ae8e64bf32a47d2595d5c770f894e"
+    },
+    "WR72": {
+      "name": "セラフランス",
+      "slot": "weapon_r",
+      "rig_set": "LNB",
+      "source_model": "models/modular/LNB_Lance.glb",
+      "source_sha256": "be72b1db4b21e64e86acc96712cbfb6796a92682590fb4f1925056bea4068b7b",
+      "capture": "LNB lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR72.png",
+          "size": 82,
+          "png_sha256": "2d863b13152903585ff889d179cd2265c6cbf48d2ed3ca7eec0a2504d2379b08"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR72.png",
+          "size": 96,
+          "png_sha256": "2d7030a769afb5bc9f887c73576048664644dc64cf6f05777b36280a893cbc03"
+        }
+      },
+      "png_sha256": "470763ce3649b65800663f71d10a0db2c07c23cc62b50af1f6607e5367310204"
+    },
+    "WR73": {
+      "name": "バスティオンランス",
+      "slot": "weapon_r",
+      "rig_set": "LND",
+      "source_model": "models/modular/LND_Lance.glb",
+      "source_sha256": "5c9076adc39caa28ef35fe5487a622befb4a44a429b2af3784f8a5b4cf879092",
+      "capture": "LND lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR73.png",
+          "size": 82,
+          "png_sha256": "83b80a853315d5223165829454582b8715860fab18ce9f43168b6210577fe435"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR73.png",
+          "size": 96,
+          "png_sha256": "46d42ffb3191af37be01e7984e2da97920a61f9fd16a5e8e90fd49f9977127e1"
+        }
+      },
+      "png_sha256": "9c559407726b63e3d684425be42e0aa13583db5675b1c28af2d8f16222babb0f"
+    },
+    "WR74": {
+      "name": "ヘリックスランス",
+      "slot": "weapon_r",
+      "rig_set": "LNE",
+      "source_model": "models/modular/LNE_Lance.glb",
+      "source_sha256": "237ad68c676f1c0f4455614097711593992a893339d9c5d189af1dcdc4a001f8",
+      "capture": "LNE lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR74.png",
+          "size": 82,
+          "png_sha256": "c7c4247ae042cc894aca33b6f836c59c8bad4f1fd3a8a0b65997a24cd3335b5a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR74.png",
+          "size": 96,
+          "png_sha256": "6523da29eea2f0d7750a9c7396285a94f64b45892e48d7d678f7ca45466f8ece"
+        }
+      },
+      "png_sha256": "bc9102c32f3b9a191a764006944e8cc9f99af80669e67ce708d36d769669d838"
+    },
     "WL17": {
       "name": "バジリスクシールド",
       "slot": "weapon_l",
@@ -6462,6 +6546,90 @@
         }
       },
       "png_sha256": "5c494133a8bdd6a24c9846db7650fd1377b70c6108e1c5728a14c11b8a5fed07"
+    },
+    "WL18": {
+      "name": "ダスクシールド",
+      "slot": "weapon_l",
+      "rig_set": "J12",
+      "source_model": "models/modular/J12_Shield.glb",
+      "source_sha256": "5c8cfe04587dd29b2d2e8317928d70513ed93e0ceb6277e8c08df4e7fcc8cdcd",
+      "capture": "J12 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL18.png",
+          "size": 82,
+          "png_sha256": "c7afe915af988387858b2b91c207e1e52a060cee0e6a77fadf37e52be79e4713"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL18.png",
+          "size": 96,
+          "png_sha256": "b259aabd49901e48fa137fd271a46cf1662b1d9b9aef2a2001d749dbe8e9adc7"
+        }
+      },
+      "png_sha256": "7147869ceb6e7aa45832d64d5e5e34e52e1305cc6f48f20331b8812c81ba9b43"
+    },
+    "WL19": {
+      "name": "セラフシールド",
+      "slot": "weapon_l",
+      "rig_set": "J13",
+      "source_model": "models/modular/J13_Shield.glb",
+      "source_sha256": "362785304a9f8f561ce01a29ac7ace9a79c1fd2295c9ab097c07e3006696736c",
+      "capture": "J13 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL19.png",
+          "size": 82,
+          "png_sha256": "4b06530dfbe1f98872d3f57d1d90677f6bb75a5f16b1f2ea136fc5b5fc4d0a09"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL19.png",
+          "size": 96,
+          "png_sha256": "aff0e69451fe974ac29bcd2947542f714a0442393dd544e2fff86b6c1b5fa0bb"
+        }
+      },
+      "png_sha256": "34c457333d5b8042f83b2d1b4ddc1ff56f075952df72a19821b4ba7062b16192"
+    },
+    "WL20": {
+      "name": "バスティオンシールド",
+      "slot": "weapon_l",
+      "rig_set": "J14",
+      "source_model": "models/modular/J14_Shield.glb",
+      "source_sha256": "1e0709cd1d72b448988506e7bef786682d065ed9e1744d81d3220990e23d1be5",
+      "capture": "J14 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL20.png",
+          "size": 82,
+          "png_sha256": "922fb983b7cd7003bbed88d85bb96ba8f8f93723e5b37671f9ae0ef013a36b8a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL20.png",
+          "size": 96,
+          "png_sha256": "ae9cac8d381a0cd677a4c04f3811cae0aa32dd7eb0eecc5cb2db7542290a50a8"
+        }
+      },
+      "png_sha256": "5c3f289e008150031ec73c1db48093d355d6d45a08297ba67d4d73ade5c0dd2c"
+    },
+    "WL21": {
+      "name": "ヘリックスシールド",
+      "slot": "weapon_l",
+      "rig_set": "J15",
+      "source_model": "models/modular/J15_Shield.glb",
+      "source_sha256": "7bed9cce7b162a099166964fdd65eea8433a810ec31004885b137140ca611385",
+      "capture": "J15 shield game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article front view: pitch 6 / yaw -14 deg",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WL21.png",
+          "size": 82,
+          "png_sha256": "9150d11bb46a0a8e538697af38f4d57f8ba987a83a74c24c47309c94d1bafb71"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WL21.png",
+          "size": 96,
+          "png_sha256": "e45e0e9714f6a19d7de987cf5e04355c72526e5aeb6ef9d2348d97da18ffc603"
+        }
+      },
+      "png_sha256": "6cffc23ef38cf98c2ff47b88885174b4b4ed4e90771d58b533cc960ba3e45002"
     },
     "H49": {
       "name": "アポロ 頭部",

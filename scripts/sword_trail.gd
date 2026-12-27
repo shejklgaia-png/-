@@ -121,7 +121,7 @@ func attach_to_rig(rig_ref: Node3D) -> void:
     cuts.setup(self, player_node, rig_node)
 
 func _lance_equipped() -> bool:
-    return lance_fx != null and rig_node.call("get_equipment_selection", "weapon_r") == "LNC"
+    return lance_fx != null and str(rig_node.call("get_equipment_selection", "weapon_r")) in preload("res://scripts/sera_hand_equipment_rules.gd").LANCES
 
 ## 刀とレイピアのふつうの連撃。弧の表の名前で返す。片手剣なら空。
 func _cut_key() -> String:

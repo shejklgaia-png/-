@@ -899,8 +899,8 @@ const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
 const CORE_SHIELD_LIFT := {S04: 0.125, NeonArmor.SET: -0.104, S01: -0.056, AST: AST_FOREARM_LIFT, SUI: 0.0, GAI: 0.0, KAM: 0.0, BEN: 0.0, BAN: -0.008, MAK: 0.0, MAR: 0.0, TWN: 0.012, DME: -0.005, SOH: 0.0, "RNG": -0.0455, "MNO": -0.0134, "SPK": -0.0467, "TAL": -0.0355, "BLD": -0.032, "WHL": -0.0537}
 # WL03 on the slim NEON forearm: closes the gap between the hollow rear and the arm.
 const AMBER_SHIELD_ON_NEON := -0.086
-const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11"]
-const MECH_SHIELDS := ["AMB", "KRG", "RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11"]
+const CORE_SHIELDS := ["RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11", "J12", "J13", "J14", "J15"]
+const MECH_SHIELDS := ["AMB", "KRG", "RBG", "AST", "J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10", "J11", "J12", "J13", "J14", "J15"]
 const AMBER_GRIP := Vector3(0.0, 4.0, 14.2181) * 0.065
 # WR06 and WR07 are authored on the WR04 socket: same origin, scale, tip (-Y) and leading edge (+X).
 const DKO := "DKO"
@@ -916,7 +916,9 @@ const RAPIERS := ["RPA", "RPB", "RPC"]
 # WR28: the lance. Same socket and scale; its own strikes (sera_lance_motion.gd).
 const LNC := "LNC"
 const LNC_LABEL := "AST_Lance"
-const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE", "RPA", "RPB", "RPC"]
+# WR71-WR74: the same mount, tip and strikes.
+const LANCES := HandRules.LANCES
+const AMBER_SOCKET := ["AMB", DKO, RKO, LNC, "AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ", "SWA", "SWB", "SWC", "SWD", "SWE", "KNA", "KNB", "KNC", "KND", "KNE", "RPA", "RPB", "RPC", "LNA", "LNB", "LND", "LNE"]
 static var _hand_meshes: Dictionary = {}
 
 
@@ -929,7 +931,8 @@ static func install_hand_parts(sword: Node3D, shield: Node3D, register: Callable
     _install_hand_part(sword, "weapon_r", "SERA_Sword_1000T", register)
     _install_hand_part(sword, "weapon_r", DKO_LABEL, register, DKO)
     _install_hand_part(sword, "weapon_r", RKO_LABEL, register, RKO)
-    _install_hand_part(sword, "weapon_r", LNC_LABEL, register, LNC)
+    for lance: String in LANCES:
+        _install_hand_part(sword, "weapon_r", LNC_LABEL if lance == LNC else lance + "_Lance", register, lance)
     for blade: String in AXES + SWORDS + RAPIERS:
         _install_hand_part(sword, "weapon_r", blade + "_Blade", register, blade)
     _install_hand_part(shield, "weapon_l", "SERA_Shield_1000T", register)

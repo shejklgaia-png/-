@@ -99,7 +99,7 @@ func _needed(side: String, disc: Dictionary) -> float:
             return 0.0
         arm.append(bone.global_position)
     held.clear()
-    if side == "R" and String(equipment.call("current_for", "weapon_r")) == "LNC":
+    if side == "R" and String(equipment.call("current_for", "weapon_r")) in preload("res://scripts/sera_hand_equipment_rules.gd").LANCES:
         for thick: Array in LANCE:
             held.append([(equipment.split_joints._nodes["Hand_R"] as Node3D).to_global(thick[0]), thick[1]])
     var before := _room(side, 0.0, arm, disc)

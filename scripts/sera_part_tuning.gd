@@ -188,7 +188,7 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     var claws := slot == "arms" and bool(equipment.call("claw_equipped"))
     # 槍は槍と盾の両腕を専用の構えと突きで決める。剣を振る腕に付けた値を足すと、両肩が上がる。
     var lance := slot == "arms" and motion not in ["guard", "Bash"] \
-        and String(equipment.call("current_for", "weapon_r")) == ModularArmor.LNC
+        and String(equipment.call("current_for", "weapon_r")) in HandRules.LANCES
     var held := String(equipment.call("current_for", "weapon_r"))
     # 「どのクローでも」は爪10種の値。格闘腕(RBF)とツインブレード腕(TWB)は爪ではないので、自分に付けた値だけを受ける。
     var shared := "" if claws and held not in HandRules.CLAWS else "CLAW" if claws else "*"
@@ -203,7 +203,8 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
             continue
         if lance and entry.get("weapon", "*") == "*":
             continue
-        if entry.get("weapon", "*") not in [shared, held] and not (entry.get("weapon") == "LONG" and held in HandRules.LONGSWORDS):
+        if entry.get("weapon", "*") not in [shared, held] and not (entry.get("weapon") == "LONG" and held in HandRules.LONGSWORDS) \
+                and not (entry.get("weapon") == "LNC" and held in HandRules.LANCES):
             continue
         if entry.get("torso", "*") not in ["*", String(equipment.call("current_for", "torso"))]:
             continue
