@@ -1,0 +1,111 @@
+{
+  "base": 701,
+  "base_pck_sha256": "bd4dc384fdb0c103cce5d0043098385af8dda9242606372b86c82b7d2964831e",
+  "base_entries": 1404,
+  "merged_entries": 1416,
+  "version": 219,
+  "game_commit": "f24389b5d6acb26f171bb417daee5db47c10f086",
+  "changed": [
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "c3dcc20017a79d2d5424de67b060efbdd514c3d4562a4b851643202a0e9119dd",
+      "sha256": "a2b81a6009206435c07410914a0771298d4a792c1fe6970aaa3a354a15425580"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.gd.remap",
+      "before": null,
+      "sha256": "68cee6bc20f6ea49cd6ca74e70fd6196982beb11ff197a9dbc7a217d44483607"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.gdc",
+      "before": null,
+      "sha256": "3225ab136e59f4baec9dfe430aa005a3ff15c5a5eb3f07de597287c8435125a7"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gdc",
+      "before": "628341d1213cf60b4843eaff2ecf55a1dd827e26bf05ec4a652363db9cf10a75",
+      "sha256": "bf34d4aa2eec35ff4cf652a051e5088020d1584228e3e3c3e1257995af13fc12"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gd.remap",
+      "before": null,
+      "sha256": "28f43cd2e94dba01bbee40f4febca471740de2d7ee6d4b0c53609bf0e64da5b9"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gdc",
+      "before": null,
+      "sha256": "f2ea50c765f302fbe1203c5fc722651318bde58d11eff41b51ac6099eddd17c7"
+    },
+    {
+      "path": "quad_gate/quad_contract.gd.remap",
+      "before": null,
+      "sha256": "4553a3c3cabed927149790c323ca8ad06d19be6771728ee2355d498bf48bae91"
+    },
+    {
+      "path": "quad_gate/quad_contract.gdc",
+      "before": null,
+      "sha256": "15f38fe98a4c5ed351910176eb1af209671ffffc56d9a36df4cf023cca241cc9"
+    },
+    {
+      "path": "quartet_gate/quartet_kinds.gd.remap",
+      "before": null,
+      "sha256": "a5747801563ee15fb754ce21b2efc8b118f05826b64ba0f787d4497d9905647b"
+    },
+    {
+      "path": "quartet_gate/quartet_kinds.gdc",
+      "before": null,
+      "sha256": "9df00169f9d4f5c20f2730c5925c4151d3fdb2db5d4d03684c8f6d6bbf3a955a"
+    },
+    {
+      "path": "rabbit_gate/rabbit_kinds.gd.remap",
+      "before": null,
+      "sha256": "4c3f1e160c9658218ccb44c1be88c0cc5d325836bfd7f0dc791fa8e092a7a6f0"
+    },
+    {
+      "path": "rabbit_gate/rabbit_kinds.gdc",
+      "before": null,
+      "sha256": "e7ae8c0b8dcaaa245c0865a8bbeadd25fe6e99982fa3d3745af603559a6ab0e4"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "64b6b920e3d6916af1818caf38d704184cf28a043f89bf2b112584f3b4b26f0b",
+      "sha256": "c3d0623bd6b0bf7add3f83af3b3a0f4a6c5c54340a12e964af863546a3940d80"
+    },
+    {
+      "path": "scripts/sera_customize_parts.gdc",
+      "before": "b7c5d1dfa75163f37ebbb80767caf426ba0baac6250cbe9ba13653931979b1a7",
+      "sha256": "9d4078c4061e47417cd29f97d2a851032419fe8e5230d65f622e4d03a3d1bccc"
+    },
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "2bbbcd26eb013ff59b94b9556a93c21334cdfcbbafd3e843d2213b805964ac81",
+      "sha256": "f28188e857b218eb005194bb022914bf4778442130c47a77541544b65e94787f"
+    },
+    {
+      "path": "scripts/sera_mech_six.gdc",
+      "before": "9e35af059734a97edc2e1209957889b4d13e436358e73f5f6a8e17e044b6ee11",
+      "sha256": "f832b03d1a24ef15d9d9d1053893f25a4e4fd3ba0333a96e4614bf418d483a00"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "c072b527deb94e08f371a44ba03e7e09ed9b3af1bf8a886cbebca971061c59c0",
+      "sha256": "5ab321c1882a013c7dcdcece1db883b251a7988913fbd535141f98bc1f9d312d"
+    },
+    {
+      "path": "tools/equipment_intake/f1_candidate_preview.gdc",
+      "before": "8bf23da5feee0bba877465482af7974e7350ed08ea23bf9bc5a4edd807c554ed",
+      "sha256": "d5127860550289e1bbce80971c2a3c2d70a211de0a249ead17370cc838dda3d4"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.gd.remap",
+      "before": null,
+      "sha256": "4a7cbce60079784163a8b3bdfc37b83e84c02e9467a1ac1ff06955219298f92b"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.gdc",
+      "before": null,
+      "sha256": "b58c6c719c3d1cb542882147d54c0f83b539682a71e511432c6e9af6591c3388"
+    }
+  ],
+  "removed": []
+}
