@@ -1,6 +1,8 @@
 extends RefCounted
 ## ビットタラン戦の数値。戦闘中の「調整」(bittaran_tuning_panel.gd)で変えられる。
 ## on を切ると、この作り直しの前の数値と動きに戻る。ほかのボスには効かない。
+## 初期値は、腕前ごとの勝率と時間の目標（上手い人95%・3分、慣れた人70%・6分、慣れていない人40%・8分）に
+## 合わせてある。1つだけ変えると釣り合いが崩れる。決め方と測った結果は DEVELOPMENT.md の v723。
 const SELF := "res://scripts/bittaran_tuning.gd"
 const SETTINGS := "user://bittaran_tuning.cfg"
 static var on: bool = true
@@ -8,32 +10,32 @@ static var bool_swing_lock: bool = true # 振り抜いている間は回避で�
 static var bool_chain: bool = true      # 脚が壊れるほど続けて打つ
 static var bool_gun_alone: bool = true  # 背の砲を撃つ間は、脚の攻撃を新しく始めない
 # --- 自機
-static var sera_hp: float = 400.0       # 標準機の体力。ほかの機体は比で変わる
-static var step_dist: float = 2.8       # 止まるまでの距離 m
+static var sera_hp: float = 760.0       # 標準機の体力。ほかの機体は比で変わる
+static var step_dist: float = 3.4       # 止まるまでの距離 m
 static var step_speed: float = 18.0     # 踏み出しの速さ m/s
 static var step_en: float = 30.0
 static var en_rate: float = 20.0        # 毎秒の回復
 static var en_pause: float = 0.6        # 使ってから回復が始まるまで
-static var guard_cost: float = 1.0
+static var guard_cost: float = 1.3
 static var guard_rate: float = 10.0
 static var guard_pause: float = 1.0
-static var leg_break: float = 2.6       # 空を切って開いた脚への部位破壊力
-static var leg_damage: float = 2.6      # 空を切って開いた脚への本体ダメージ
+static var leg_break: float = 4.0       # 空を切って開いた脚への部位破壊力
+static var leg_damage: float = 4.0      # 空を切って開いた脚への本体ダメージ
 # --- ビットタラン
-static var boss_hp: float = 2400.0
-static var leg_hp: float = 300.0        # 前脚。後脚はこの0.86倍
-static var broken_rate: float = 0.25    # 壊れた脚を斬った時の本体ダメージ
+static var boss_hp: float = 4600.0
+static var leg_hp: float = 900.0        # 前脚。後脚はこの0.86倍
+static var broken_rate: float = 0.60    # 壊れた脚を斬った時の本体ダメージ
 static var break_burst: float = 150.0   # 脚が折れた時に本体へ入る損傷
 static var open_rate: float = 1.6       # 4本とも壊した後の本体ダメージ
-static var stagger: float = 160.0       # 怯むまでに要る量（3段で44）
+static var stagger: float = 360.0       # 怯むまでに要る量（3段で44）
 static var head_rate: float = 2.5
-static var power: float = 1.0           # 脚の攻撃の威力
-static var beam: float = 0.4            # 背の砲の威力
+static var power: float = 0.7           # 脚の攻撃の威力
+static var beam: float = 0.2            # 背の砲の威力
 static var gun_track: float = 0.45      # 砲が追う速さ（走りに対する割合）
 static var read: float = 1.0            # 踏みつけと突きが走る先を読む強さ
 static var kick_over: float = 2.2       # 弾きが狙いの先まで伸びる距離 m
 static var kick_lunge: float = 1.2      # 弾きで車体が踏み込む距離 m
-static var gap: float = 0.30            # 狙いを固定してから落とすまでに足す間
+static var gap: float = 0.48            # 狙いを固定してから落とすまでに足す間
 static var feint: float = 0.36          # 溜めを伸ばす最大の秒数
 static var turn_loss: float = 0.20      # 脚が1本壊れるごとに、向き直りが鈍る割合
 static var chain: float = 1.0           # 連携の出やすさ
