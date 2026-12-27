@@ -3,7 +3,7 @@ extends RefCounted
 ## The base set owns only rotation lanes. Fitted right-arm overlays are independent.
 const Data = preload("res://assets/sera_normal_n04_keys.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
-const CLIPS := ["melee1", "Melee2", "Melee3", "ComboRecovery3"]
+const CLIPS := ["melee1", "Melee2", "Melee3", "ComboRecovery1", "ComboRecovery3"]
 ## 位置のキーはメートル。リグ側が UNIT を掛けるので、ここで割っておく。
 const UNIT := 0.065
 var _profiles: Dictionary = {}
