@@ -1,0 +1,46 @@
+{
+  "base": 701,
+  "base_pck_sha256": "a540b03b27ab1f158de332eadb653e6c89011433d414c939f3812212872b8502",
+  "base_entries": 2658,
+  "merged_entries": 2664,
+  "version": 248,
+  "game_commit": "92e5c9aaceb3e1583c025f2ae455b977477f3fe8",
+  "changed": [
+    {
+      "path": "scripts/sera_startup_mode.gdc",
+      "before": "a1a3c3654a44ef1db117553589b0a28d66e1d8a85fba289f3f162cebeabf9bc9",
+      "sha256": "b5606289fca7878ac4f1072060c39ff787515f0858859bd48d8d56ef159679a4"
+    },
+    {
+      "path": "scripts/sera_startup_parts.gd.remap",
+      "before": null,
+      "sha256": "20ba1ae3c93e7cfc1d1b20a27c0f950d4314023baef2c32e709ce66e6b938828"
+    },
+    {
+      "path": "scripts/sera_startup_parts.gdc",
+      "before": null,
+      "sha256": "38ee493898a08e341dd831fb3ad5489362c892cf49a7ecd5c09d0a9a6f8fdf41"
+    },
+    {
+      "path": "scripts/sera_startup_version.gd.remap",
+      "before": null,
+      "sha256": "e22b6e4464f710b10ecdf41609a5db64d63fefffa2d59d582ca4a71df47ee2d7"
+    },
+    {
+      "path": "scripts/sera_startup_version.gdc",
+      "before": null,
+      "sha256": "f5952f854a55639dee16b07fa2a2529ff37f9cdc03d6aa59eddcf0e5035fd854"
+    },
+    {
+      "path": "scripts/sera_update_title.gd.remap",
+      "before": null,
+      "sha256": "6d5c51b04255c136410cbf54cab2d5093004e4676f397096c0dc8c8e5d0b890f"
+    },
+    {
+      "path": "scripts/sera_update_title.gdc",
+      "before": null,
+      "sha256": "9ff946ea0a8a24525a39242d57610a48e483cd7c23683309d784b4aaf4143d7d"
+    }
+  ],
+  "removed": []
+}
