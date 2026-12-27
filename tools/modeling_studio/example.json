@@ -1,265 +1,436 @@
 {
   "format": "SERA_MODELING_STUDIO_V1",
-  "review_resolution": 768,
-  "materials": {
-    "shell": {
-      "rgb": [
-        0.32,
-        0.39,
-        0.45
-      ],
-      "metallic": 0.45,
-      "roughness": 0.4
-    },
-    "dark": {
-      "rgb": [
-        0.06,
-        0.08,
-        0.1
+  "name": "KITE | horizontal delta • hinged wing and leg folding • flat armor",
+  "asset_scope": "boss",
+  "kite_authoring": {
+    "source_sha256": "45bac1b3a19e27761d2fff56f0f88209e5f781ec62aeffd7a6d0b930007529dd",
+    "stage": "art"
+  },
+  "quad_authoring": {
+    "format": "SERA_QUAD_AUTHORING_V1",
+    "asset_id": "SERA_BOSS_KITE",
+    "stage": "silhouette",
+    "shape_hierarchy": "SERA_SHAPE_HIERARCHY_V1"
+  },
+  "reference": "Approved shorter-limb reference fd3c41b0 from 2026-12-21. Metres, front -Y, up +Z.",
+  "knowledge_ids": [
+    "2026-12-20-20-modeling",
+    "2026-12-21-11-modeling",
+    "2026-12-21-08-references"
+  ],
+  "review_resolution": 384,
+  "review_cameras": {
+    "front": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
       ]
     },
-    "accent": {
-      "rgb": [
-        0.12,
-        0.55,
-        0.65
+    "back": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "left": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "right": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "top": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "bottom": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "front_3q": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
+      ]
+    },
+    "back_3q": {
+      "ortho_scale": 9.4,
+      "target": [
+        0,
+        0.34,
+        2.16
       ]
     }
   },
   "parts": [
     {
-      "name": "root",
-      "shape": "pivot"
-    },
-    {
-      "name": "housing",
-      "parent": "root",
-      "shape": "loft",
-      "rings": [
-        [
-          [
-            -0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            0.4,
-            -0.25
-          ],
-          [
-            -0.6,
-            0.4,
-            -0.25
-          ]
-        ],
-        [
-          [
-            -0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            0.48,
-            0.12
-          ],
-          [
-            -0.72,
-            0.48,
-            0.12
-          ]
-        ],
-        [
-          [
-            -0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            0.34,
-            0.5
-          ],
-          [
-            -0.48,
-            0.34,
-            0.5
-          ]
-        ]
-      ],
-      "material": "shell",
-      "bevel": 0.035,
-      "cuts": [
-        {
-          "shape": "box",
-          "size": [
-            0.48,
-            0.35,
-            0.22
-          ],
-          "location": [
-            0,
-            -0.42,
-            0.05
-          ]
-        }
-      ]
-    },
-    {
-      "name": "recess",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.43,
-        0.06,
-        0.18
-      ],
-      "location": [
-        0,
-        -0.29,
-        0.05
-      ],
-      "material": "dark",
-      "bevel": 0.01
-    },
-    {
-      "name": "indicator",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.28,
-        0.03,
-        0.04
-      ],
-      "location": [
-        0,
-        -0.331,
-        0.05
-      ],
-      "material": "accent",
-      "bevel": 0.006
-    },
-    {
-      "name": "hinge",
-      "parent": "root",
+      "name": "Apex",
       "shape": "pivot",
-      "location": [
-        0.66,
-        0,
-        -0.12
-      ]
+      "parent": "Keel"
     },
     {
-      "name": "shaft",
-      "parent": "hinge",
-      "shape": "cylinder",
-      "radius": 0.16,
-      "depth": 0.24,
-      "rotation_deg": [
-        0,
-        90,
-        0
-      ],
-      "material": "dark",
-      "bevel": 0.012
+      "name": "Shell_Engine.L",
+      "shape": "mesh",
+      "parent": "Engine.L"
     },
     {
-      "name": "cable",
-      "parent": "root",
-      "shape": "tube",
-      "path": [
-        [
-          -0.35,
-          0.35,
-          0.16
-        ],
-        [
-          -0.35,
-          0.57,
-          0.16
-        ],
-        [
-          -0.27,
-          0.65,
-          0.24
-        ],
-        [
-          0.1,
-          0.65,
-          0.24
-        ],
-        [
-          0.19,
-          0.52,
-          0.16
-        ],
-        [
-          0.19,
-          0.35,
-          0.16
-        ]
-      ],
-      "radius": 0.035,
-      "material": "dark"
+      "name": "Engine.L",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Engine.R",
+      "shape": "mesh",
+      "parent": "Engine.R"
+    },
+    {
+      "name": "Engine.R",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Lens.L",
+      "shape": "mesh",
+      "parent": "Lens.L"
+    },
+    {
+      "name": "Lens.L",
+      "shape": "pivot",
+      "parent": "Optic"
+    },
+    {
+      "name": "Shell_Lens.R",
+      "shape": "mesh",
+      "parent": "Lens.R"
+    },
+    {
+      "name": "Lens.R",
+      "shape": "pivot",
+      "parent": "Optic"
+    },
+    {
+      "name": "Shell_Optic",
+      "shape": "mesh",
+      "parent": "Optic"
+    },
+    {
+      "name": "Optic",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Prow.L",
+      "shape": "mesh",
+      "parent": "Prow.L"
+    },
+    {
+      "name": "Prow.L",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Prow.R",
+      "shape": "mesh",
+      "parent": "Prow.R"
+    },
+    {
+      "name": "Prow.R",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Gauntlet.L",
+      "shape": "mesh",
+      "parent": "Gauntlet.L"
+    },
+    {
+      "name": "Shell_Talon.L",
+      "shape": "mesh",
+      "parent": "Talon.L"
+    },
+    {
+      "name": "Talon.L",
+      "shape": "pivot",
+      "parent": "Gauntlet.L"
+    },
+    {
+      "name": "Gauntlet.L",
+      "shape": "pivot",
+      "parent": "Bicep.L"
+    },
+    {
+      "name": "Shell_Bicep.L",
+      "shape": "mesh",
+      "parent": "Bicep.L"
+    },
+    {
+      "name": "Bicep.L",
+      "shape": "pivot",
+      "parent": "Rail.L"
+    },
+    {
+      "name": "Corner.L",
+      "shape": "pivot",
+      "parent": "Rail.L"
+    },
+    {
+      "name": "Shell_Rail.L",
+      "shape": "mesh",
+      "parent": "Rail.L"
+    },
+    {
+      "name": "Shell_Slide.L",
+      "shape": "mesh",
+      "parent": "Slide.L"
+    },
+    {
+      "name": "Slide.L",
+      "shape": "pivot",
+      "parent": "Rail.L"
+    },
+    {
+      "name": "Shell_Vane.L",
+      "shape": "mesh",
+      "parent": "Vane.L"
+    },
+    {
+      "name": "Vane.L",
+      "shape": "pivot",
+      "parent": "Rail.L"
+    },
+    {
+      "name": "Rail.L",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Gauntlet.R",
+      "shape": "mesh",
+      "parent": "Gauntlet.R"
+    },
+    {
+      "name": "Shell_Talon.R",
+      "shape": "mesh",
+      "parent": "Talon.R"
+    },
+    {
+      "name": "Talon.R",
+      "shape": "pivot",
+      "parent": "Gauntlet.R"
+    },
+    {
+      "name": "Gauntlet.R",
+      "shape": "pivot",
+      "parent": "Bicep.R"
+    },
+    {
+      "name": "Shell_Bicep.R",
+      "shape": "mesh",
+      "parent": "Bicep.R"
+    },
+    {
+      "name": "Bicep.R",
+      "shape": "pivot",
+      "parent": "Rail.R"
+    },
+    {
+      "name": "Corner.R",
+      "shape": "pivot",
+      "parent": "Rail.R"
+    },
+    {
+      "name": "Shell_Rail.R",
+      "shape": "mesh",
+      "parent": "Rail.R"
+    },
+    {
+      "name": "Shell_Slide.R",
+      "shape": "mesh",
+      "parent": "Slide.R"
+    },
+    {
+      "name": "Slide.R",
+      "shape": "pivot",
+      "parent": "Rail.R"
+    },
+    {
+      "name": "Shell_Vane.R",
+      "shape": "mesh",
+      "parent": "Vane.R"
+    },
+    {
+      "name": "Vane.R",
+      "shape": "pivot",
+      "parent": "Rail.R"
+    },
+    {
+      "name": "Rail.R",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Keel",
+      "shape": "mesh",
+      "parent": "Keel"
+    },
+    {
+      "name": "Shell_Greave.L",
+      "shape": "mesh",
+      "parent": "Greave.L"
+    },
+    {
+      "name": "Shell_Shoe.L",
+      "shape": "mesh",
+      "parent": "Shoe.L"
+    },
+    {
+      "name": "Shoe.L",
+      "shape": "pivot",
+      "parent": "Greave.L"
+    },
+    {
+      "name": "Greave.L",
+      "shape": "pivot",
+      "parent": "Femur.L"
+    },
+    {
+      "name": "Shell_Femur.L",
+      "shape": "mesh",
+      "parent": "Femur.L"
+    },
+    {
+      "name": "Femur.L",
+      "shape": "pivot",
+      "parent": "Saddle"
+    },
+    {
+      "name": "Shell_Greave.R",
+      "shape": "mesh",
+      "parent": "Greave.R"
+    },
+    {
+      "name": "Shell_Shoe.R",
+      "shape": "mesh",
+      "parent": "Shoe.R"
+    },
+    {
+      "name": "Shoe.R",
+      "shape": "pivot",
+      "parent": "Greave.R"
+    },
+    {
+      "name": "Greave.R",
+      "shape": "pivot",
+      "parent": "Femur.R"
+    },
+    {
+      "name": "Shell_Femur.R",
+      "shape": "mesh",
+      "parent": "Femur.R"
+    },
+    {
+      "name": "Femur.R",
+      "shape": "pivot",
+      "parent": "Saddle"
+    },
+    {
+      "name": "Shell_HipGuard.L",
+      "shape": "mesh",
+      "parent": "HipGuard.L"
+    },
+    {
+      "name": "HipGuard.L",
+      "shape": "pivot",
+      "parent": "Saddle"
+    },
+    {
+      "name": "Shell_HipGuard.R",
+      "shape": "mesh",
+      "parent": "HipGuard.R"
+    },
+    {
+      "name": "HipGuard.R",
+      "shape": "pivot",
+      "parent": "Saddle"
+    },
+    {
+      "name": "Shell_Saddle",
+      "shape": "mesh",
+      "parent": "Saddle"
+    },
+    {
+      "name": "Saddle",
+      "shape": "pivot",
+      "parent": "Spine"
+    },
+    {
+      "name": "Shell_Spine",
+      "shape": "mesh",
+      "parent": "Spine"
+    },
+    {
+      "name": "Spine",
+      "shape": "pivot",
+      "parent": "Keel"
+    },
+    {
+      "name": "Keel",
+      "shape": "pivot",
+      "parent": "Delta"
+    },
+    {
+      "name": "Delta",
+      "shape": "pivot"
     }
   ],
+  "materials": {},
   "landmarks": {
-    "indicator_center": {
-      "node": "indicator",
-      "local": [
-        0,
-        -0.015,
-        0
-      ]
-    },
-    "shaft_center": {
-      "node": "shaft",
+    "Apex": {
+      "node": "Apex",
       "local": [
         0,
         0,
         0
       ]
-    }
-  },
-  "motion_sweeps": [
-    {
-      "node": "hinge",
-      "axis": [
-        0,
-        0,
-        1
-      ],
-      "degrees": [
-        -45,
-        45
-      ],
-      "samples": 7
-    }
-  ],
-  "lod": {
-    "shaft": {
-      "ratio": 0.6,
-      "max_bounds_error": 0.03
     },
-    "cable": {
-      "ratio": 0.7,
-      "max_bounds_error": 0.03
+    "Corner.L": {
+      "node": "Corner.L",
+      "local": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Corner.R": {
+      "node": "Corner.R",
+      "local": [
+        0,
+        0,
+        0
+      ]
     }
   }
 }
