@@ -1316,7 +1316,7 @@ func _bittaran_stomp_follow_hit(box: AABB) -> void:
     if bittaran_visual_r5 != null:
         # The sole itself, turned as it is seen, against a person 2 m tall.
         if not bool(bittaran_visual_r5.call("touches", stomp_follow_leg.right(2),
-                player.global_position, true)):
+                player.global_position, true, BittaranTuning.on)):
             return
     elif not _bittaran_player_overlap(box):
         return
@@ -1604,7 +1604,7 @@ func _check_bittaran_attack_hit() -> void:
         # Shin, hock and sole as the solid bars they are, not their boxes.
         boxes = []
         struck = bool(bittaran_visual_r5.call("touches", leg_id.right(2),
-            player.global_position))
+            player.global_position, false, BittaranTuning.on))
     for raw in boxes:
         var box: AABB = raw
         if box.has_volume() and _bittaran_player_overlap(box.grow(0.08)):
@@ -2326,6 +2326,9 @@ func _advance_target_motion(delta: float) -> void:
         and not bool(bittaran_attack_frame.get("stance_prepare", false)))
     if bittaran_attacks != null:
         bittaran_attacks.set("broken_legs", int(target_parts.call("broken_leg_count")) if target_parts != null else 0)
+        if bittaran_r5_pose != null:
+            bittaran_attacks.set("player_speed", bittaran_r5_pose.player_speed)
+        bittaran_ai.set("pace", BittaranTuning.stride if BittaranTuning.on else 1.0)
         bittaran_ai.set("turn_scale", maxf(0.3, 1.0 - BittaranTuning.turn_loss * int(bittaran_attacks.get("broken_legs"))) if BittaranTuning.on else 1.0)
     bittaran_attack_frame = (bittaran_attacks.call(
         "advance", delta, player.global_position,

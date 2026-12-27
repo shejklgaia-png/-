@@ -118,6 +118,7 @@ func setup() -> bool:
                     and str(cover.track_get_path(track)).ends_with("/R5_Cover")):
                 _cover_open = cover.position_track_interpolate(track, cover.length * 0.5)
                 break
+    _add_telescopes()
     _ready_for_pose = true
     load_stage = "OK"
     _base_body = _body.transform
@@ -159,21 +160,121 @@ func rest_rotation(label: String) -> Quaternion:
     var joint := marker(label)
     return (_rest[joint] as Transform3D).basis.get_rotation_quaternion() if _rest.has(joint) else Quaternion.IDENTITY
 
+## 脚の伸縮。すねと足首側の2か所で、受け口から先が入れ子の筒ごと軸に沿って出る。
+const TELESCOPE: PackedScene = preload("res://models/bosses/bittaran_r5_telescope.scn")
+const SOCKETS := {"shin_": ["Shin", "hock_", "HockSocket"], "hock_": ["Hock", "foot_", "AnkleSocket"]}
+var _telescopes := {}
+
+
+func _add_telescopes() -> void:
+    var skins := {}
+    for part: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+        for surface in part.mesh.get_surface_count():
+            var skin := part.mesh.surface_get_material(surface)
+            if skin != null:
+                skins[skin.resource_name] = skin
+    var kit := TELESCOPE.instantiate()
+    for part: MeshInstance3D in kit.get_children():
+        var mesh := part.mesh as ArrayMesh
+        for surface in mesh.get_surface_count():
+            mesh.surface_set_material(surface, skins.get(mesh.surface_get_name(surface)))
+    for code in LEG_SUFFIX:
+        _telescopes[code] = []
+        for key in SOCKETS:
+            var joint := marker(str(key) + str(code))
+            var next := marker(str(SOCKETS[key][1]) + str(code))
+            var rest: Vector3 = (_rest[next] as Transform3D).origin
+            var holder := Node3D.new()
+            holder.name = "Telescope"
+            holder.basis = Basis(Quaternion(Vector3.UP, rest.normalized()))
+            holder.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+            holder.visible = false
+            joint.add_child(holder)
+            var link := {"next": next, "rest": rest, "axis": rest.normalized(), "holder": holder, "out": 0.0, "socket": []}
+            for stage in ["Gland", "StageA", "StageB"]:
+                var tube := kit.get_node(str(SOCKETS[key][0]) + "_" + stage).duplicate() as MeshInstance3D
+                tube.name = str(joint.name) + "__Telescope" + stage
+                tube.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+                holder.add_child(tube)
+                link[stage] = tube
+            for child in joint.get_children():
+                if child is MeshInstance3D and str(child.name).contains(str(SOCKETS[key][2])):
+                    child.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+                    link["socket"].append([child, (child as Node3D).position])
+            _telescopes[code].append(link)
+    kit.free()
+
+
+## 伸びていない骨組みへ戻す。筒と受け口の見た目は stretch_leg が動かす。
+func rest_leg(code: String) -> void:
+    for link in _telescopes[code]:
+        (link["next"] as Node3D).position = link["rest"]
+
+
+## 脚1本の伸びの合計（世界のm）。2か所が半分ずつ受け持つ。
+func stretch_leg(code: String, metres: float) -> void:
+    var each: float = maxf(metres, 0.0) * 0.5 / maxf(_body.global_basis.get_scale().y, 0.001)
+    if each < 0.002:
+        each = 0.0
+    for link in _telescopes[code]:
+        var axis: Vector3 = link["axis"]
+        (link["next"] as Node3D).position = (link["rest"] as Vector3) + axis * each
+        if link["out"] == each:
+            continue
+        var appears: bool = link["out"] == 0.0
+        link["out"] = each
+        for socket in link["socket"]:
+            (socket[0] as Node3D).position = (socket[1] as Vector3) + axis * each
+        (link["StageA"] as Node3D).position = Vector3.UP * each * 0.5
+        (link["StageB"] as Node3D).position = Vector3.UP * each
+        var holder: Node3D = link["holder"]
+        holder.visible = each > 0.0
+        if appears:
+            holder.reset_physics_interpolation()
+
+
+## 速い振りが1コマで相手を飛び越えないよう、前のコマの脚の位置を覚えておく。
+var _trail := {}
+func note_leg(code: String) -> void:
+    var now: Array = [marker("shin_" + code).global_position, marker("hock_" + code).global_position,
+        marker("foot_" + code).global_transform]
+    var was: Dictionary = _trail.get(code, {})
+    var frame: int = Engine.get_physics_frames()
+    _trail[code] = {"now": now, "at": frame, "was": was["now"] if not was.is_empty() and int(was["at"]) == frame - 1 else now}
+
+
 ## Does the lower leg of this corner touch a person standing here? Links are
 ## measured as the round bars they are, the sole as its own turned block.
-func touches(code: String, standing: Vector3, sole_only: bool = false) -> bool:
+func touches(code: String, standing: Vector3, sole_only: bool = false, swept: bool = false) -> bool:
     if not _ready_for_pose or not is_inside_tree():
         return false
+    var now: Array = [marker("shin_" + code).global_position, marker("hock_" + code).global_position,
+        marker("foot_" + code).global_transform]
+    var was: Array = now
+    var parts: int = 1
+    if swept and _trail.has(code):
+        was = _trail[code]["was"]
+        var gone: float = maxf((was[1] as Vector3).distance_to(now[1]), (was[2] as Transform3D).origin.distance_to((now[2] as Transform3D).origin))
+        parts = clampi(ceili(gone / 0.3), 1, 24)
+    for i in range(1, parts + 1):
+        var u: float = float(i) / parts
+        if _touches_at((was[0] as Vector3).lerp(now[0], u), (was[1] as Vector3).lerp(now[1], u),
+                (was[2] as Transform3D).interpolate_with(now[2], u) if u < 1.0 else now[2], standing, sole_only):
+            return true
+    return false
+
+
+func _touches_at(knee: Vector3, hock: Vector3, foot: Transform3D, standing: Vector3, sole_only: bool) -> bool:
     var low := standing + Vector3.UP * PLAYER_LOW
     var high := standing + Vector3.UP * PLAYER_HIGH
     var tall: float = _body.global_basis.get_scale().y
     if not sole_only:
-        for link in [["shin_", "hock_"], ["hock_", "foot_"]]:
+        for link in [["shin_", knee, hock], ["hock_", hock, foot.origin]]:
             var near := Geometry3D.get_closest_points_between_segments(
-                marker(link[0] + code).global_position, marker(link[1] + code).global_position, low, high)
+                link[1], link[2], low, high)
             if near[0].distance_to(near[1]) <= PLAYER_RADIUS + float(LINK_RADIUS[link[0]]) * tall:
                 return true
-    var back := marker("foot_" + code).global_transform.affine_inverse()
+    var back := foot.affine_inverse()
     for i in 9:
         var p := back * low.lerp(high, i / 8.0)
         if p.distance_to(p.clamp(SOLE_LOW, SOLE_HIGH)) * tall <= PLAYER_RADIUS:
@@ -313,6 +414,9 @@ func _paint_leg(code: String, skin: Material) -> void:
         for child in marker(key + code).get_children():
             if child is MeshInstance3D:
                 (child as MeshInstance3D).material_overlay = skin
+    for link in _telescopes[code]:
+        for stage in ["Gland", "StageA", "StageB"]:
+            (link[stage] as MeshInstance3D).material_overlay = skin
 
 ## 1 = running, 0 = the eye and every lamp are out. Only the defeat uses it.
 func set_power(power: float) -> void:

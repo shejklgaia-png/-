@@ -36,6 +36,8 @@ var use_r5_motion_pace: bool = false
 var yaw_speed_radians: float = 0.0
 ## 壊れた脚が増えるほど、向き直りが鈍る。
 var turn_scale: float = 1.0
+## 「調整」の歩きと向き直りの速さ。
+var pace: float = 1.0
 var current_speed: float = 0.0
 var in_view: bool = false
 var closing_in: bool = false
@@ -47,18 +49,18 @@ func reset() -> void:
     closing_in = false
 
 func _approach_speed() -> float:
-    return R5_WALK_MPS if use_r5_motion_pace else APPROACH_SPEED_MPS
+    return R5_WALK_MPS * pace if use_r5_motion_pace else APPROACH_SPEED_MPS
 
 
 func _acceleration() -> float:
-    return R5_ACCELERATION_MPS2 if use_r5_motion_pace else ACCELERATION_MPS2
+    return R5_ACCELERATION_MPS2 * pace if use_r5_motion_pace else ACCELERATION_MPS2
 
 
 func _yaw_step(error: float, legacy_rate: float, r5_rate: float, delta: float) -> float:
     if not use_r5_motion_pace:
         var step: float = deg_to_rad(legacy_rate) * delta
         return clampf(error, -step, step)
-    var limit: float = deg_to_rad(r5_rate) * turn_scale
+    var limit: float = deg_to_rad(r5_rate) * turn_scale * pace
     var desired: float = clampf(error * 3.8, -limit, limit)
     yaw_speed_radians = lerpf(yaw_speed_radians, desired,
         1.0 - exp(-7.5 * delta))

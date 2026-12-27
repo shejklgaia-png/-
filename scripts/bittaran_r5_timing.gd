@@ -95,7 +95,7 @@ static func state(c: Dictionary, phase: String, phase_age: float) -> Dictionary:
     return {"clip": str(c["clip"]), "t": t, "kind": kind,
         "track": t < lock, "hit": hit, "sweep_fx": kind == "sweep" and hit,
         "sweep_ground_weight": ground,
-        "contact": float(c["impact"]), "lock": lock, "hit_end": float(c["hit_end"]),
+        "contact": float(c["impact"]), "blow": float(c["hit"]), "lock": lock, "hit_end": float(c["hit_end"]),
         "steps": c.get("steps", []), "lift": float(c["lift"]), "release": float(c["release"]), "home": float(c["home"]),
         "kick_fx": kind == "kick" and t >= (float(c["hit"]) if BittaranTuning.on else lock) and t <= float(c["impact"])}
 

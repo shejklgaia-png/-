@@ -183,6 +183,10 @@ var elapsed: float = 0.0
 var cooldown: float = 0.0 if TIMING_TEST_ENABLED else 1.0
 var next_kind_index: int = 0
 var last_kind: String = ""
+## 自機の床の上の速さ。戦闘側が毎コマ渡す。
+var player_speed := Vector3.ZERO
+## 出した技。後ろほど新しい。無い技は -1 で、いちばん古い扱いになる。
+var used_kinds: Array[String] = []
 var received_hit_count: int = 0
 var guaranteed_stomp_pending: bool = false
 ## Someone who stays under the boss once a stomp is spent gets the thrust of a
@@ -208,6 +212,7 @@ func reset() -> void:
         if TIMING_TEST_ENABLED else 1.0)
     next_kind_index = 0
     last_kind = ""
+    used_kinds.clear()
     received_hit_count = 0
     guaranteed_stomp_pending = false
     next_leg_index = 0
@@ -289,6 +294,8 @@ func _start(id: String, attack_kind: String,
         with_stance_preparation: bool = false) -> void:
     leg_id = id
     kind = attack_kind
+    used_kinds.erase(attack_kind)
+    used_kinds.append(attack_kind)
     elapsed = 0.0
     hit_consumed = false
     stomp_aim_valid = false
@@ -305,18 +312,48 @@ func _start(id: String, attack_kind: String,
         link_wanted = BittaranTuning.bool_chain and link_count < (1 if broken_legs < 3 else 2) and pace_rng.randf() < link
 
 
-## 技の時計の進み方。溜めを伸ばす時は振り上げた形のまま、狙いを固定した後は
-## 一瞬だけ静まってから落とす。
-func _tuned_pace(cue: Dictionary) -> float:
-    if not BittaranTuning.on or cue.is_empty():
-        return 1.0
+## 技の時計が進む速さ。全体の速さに、狙いを固定してから振り終わるまでは「振る瞬間の速さ」も掛ける。
+## 溜めを伸ばす時は振り上げた形のまま、狙いを固定した後は一瞬だけ静まってから落とす。
+## この2つの間は秒で足すので、動きを速くしても縮まない。
+func _rate(cue: Dictionary, t: float) -> float:
     var lock: float = float(cue["lock"])
-    if elapsed >= lock - 0.20 and elapsed < lock - 0.02 and feint_seconds > 0.0:
-        return 0.18 / (0.18 + feint_seconds)
+    var rate: float = BittaranTuning.tempo
+    if t >= lock and t < float(cue["hit_end"]):
+        rate *= BittaranTuning.strike
+    if t >= lock - 0.20 and t < lock - 0.02 and feint_seconds > 0.0:
+        return 0.18 / (0.18 / rate + feint_seconds)
     var still: float = BittaranTuning.gap + (0.08 if kind == "kick" else 0.0)
-    if elapsed >= lock and elapsed < lock + 0.05 and still > 0.0:
-        return 0.05 / (0.05 + still)
-    return 1.0
+    if t >= lock and t < lock + 0.05 and still > 0.0:
+        return 0.05 / (0.05 / rate + still)
+    return rate
+
+
+## 速さの変わり目をまたいでも、間を飛ばさない。
+func _run_clock(cue: Dictionary, t: float, seconds: float) -> float:
+    if not BittaranTuning.on or cue.is_empty():
+        return t + seconds
+    var lock: float = float(cue["lock"])
+    for edge in [lock - 0.20, lock - 0.02, lock, lock + 0.05, float(cue["hit_end"]), INF]:
+        if t >= edge:
+            continue
+        var rate: float = _rate(cue, t)
+        if (edge - t) / rate >= seconds:
+            return t + seconds * rate
+        seconds -= (edge - t) / rate
+        t = edge
+    return t
+
+
+## 技の時刻 t から to までに、実際にかかる秒数。
+func _seconds_until(cue: Dictionary, t: float, to: float) -> float:
+    var spent: float = 0.0
+    var lock: float = float(cue["lock"])
+    for edge in [lock - 0.20, lock - 0.02, lock, lock + 0.05, float(cue["hit_end"]), INF]:
+        if t >= edge or t >= to:
+            continue
+        spent += (minf(edge, to) - t) / _rate(cue, t)
+        t = edge
+    return spent
 
 
 ## 前の技の脚が戻り始めたところで、別の脚が続けて打つ。
@@ -361,6 +398,13 @@ func force_start_with_stance(id: String, attack_kind: String) -> bool:
     _start(id, attack_kind, true)
     return true
 
+## 脚が伸びる分だけ、遠くの相手にも技を出す。踏みつけは走って逃げる分を残す。
+static func _longer(attack_kind: String) -> float:
+    if not BittaranTuning.on:
+        return 0.0
+    return BittaranTuning.stretch * float({"stomp": 0.7, "kick": 0.75}.get(attack_kind, 1.0))
+
+
 ## v460: All ATTACK DISTANCES are measured from each LIVE physical
 ## foot sole to SERA on the XZ plane — never from the torso/root.
 ## The body yaw gives only the heading of authored kick/sweep sectors.
@@ -374,11 +418,11 @@ static func _leg_can_reach(attack_kind: String, id: String,
         player_position.x - foot_position.x,
         player_position.z - foot_position.z)
     var distance: float = to_player.length()
-    if distance > START_RANGE_METERS:
+    if distance > START_RANGE_METERS + (_longer(attack_kind) if r5 else 0.0):
         return false
     if attack_kind == "stomp":
         if r5:
-            return distance <= STOMP_RANGE_METERS
+            return distance <= STOMP_RANGE_METERS + _longer("stomp")
         if id.begins_with("leg_f"):
             return distance <= FRONT_STOMP_RANGE_METERS
         return distance <= STOMP_RANGE_METERS
@@ -424,13 +468,13 @@ static func _r5_from_hull(id: String, player_position: Vector3,
 static func _r5_kick_covers(id: String, player_position: Vector3,
         foot_position: Vector3, boss_yaw: float) -> bool:
     var seen: Vector2 = _r5_from_hull(id, player_position, foot_position, boss_yaw)
-    return seen.y <= R5_KICK_RANGE_METERS and seen.x >= 0.0 and seen.x <= 36.0
+    return seen.y <= R5_KICK_RANGE_METERS + _longer("kick") and seen.x >= 0.0 and seen.x <= 36.0
 
 
 static func _r5_sweep_covers(id: String, player_position: Vector3,
         foot_position: Vector3, boss_yaw: float) -> bool:
     var seen: Vector2 = _r5_from_hull(id, player_position, foot_position, boss_yaw)
-    if seen.y > R5_SWEEP_RANGE_METERS:
+    if seen.y > R5_SWEEP_RANGE_METERS + _longer("sweep"):
         return false
     if id.begins_with("leg_f"):
         return seen.x >= -24.0 and seen.x <= 104.0
@@ -442,6 +486,16 @@ func _choose_leg(player_position: Vector3, feet: Dictionary,
         boss_yaw: float = 0.0) -> String:
     var best: String = ""
     var best_score: float = INF
+    # 離れていく相手には、当たる頃にもまだ届く技だけを出す。
+    var out := Vector3.ZERO
+    var away: float = 0.0
+    var arrival: float = 0.0
+    if use_r5 and _longer(attack_kind) > 0.0 and feet.size() == LEG_IDS.size():
+        for id in feet:
+            out += player_position - (feet[id] as Vector3)
+        out = Vector3(out.x, 0.0, out.z).normalized()
+        away = player_speed.dot(out)
+        arrival = 1.5 / BittaranTuning.tempo + BittaranTuning.gap
     for n in range(LEG_IDS.size()):
         var index: int = (next_leg_index + n) % LEG_IDS.size()
         var id: String = LEG_IDS[index]
@@ -450,6 +504,9 @@ func _choose_leg(player_position: Vector3, feet: Dictionary,
         var foot: Vector3 = feet[id]
         if not _leg_can_reach(attack_kind, id, player_position,
                 foot, boss_yaw, use_r5):
+            continue
+        if away > 0.0 and not _leg_can_reach(attack_kind, id, player_position + out * away * arrival,
+                foot, boss_yaw, true):
             continue
         # Select the real closest legal foot, with only a centimetre-
         # scale tie-break to distribute repeated symmetric actions.
@@ -500,6 +557,14 @@ func _choose_nonrepeating_kind(player_position: Vector3,
         # 踏みつけが届かない所で斬られ続けても、立ち尽くさずに届く技を出す。
         if not BittaranTuning.on:
             return ""
+    if use_r5 and _longer("stomp") > 0.0 and not _near_any_foot(player_position, feet, STOMP_RANGE_METERS):
+        # 脚を伸ばして届く間合いでは、3つの技のうち、しばらく出していない物から選ぶ。
+        var oldest: String = ""
+        for candidate in ATTACK_KINDS:
+            if not _choose_leg(player_position, feet, candidate, Vector3.ZERO, boss_yaw).is_empty() and (
+                    oldest.is_empty() or used_kinds.find(candidate) < used_kinds.find(oldest)):
+                oldest = candidate
+        return oldest
     var fallback: String = ""
     for candidate in ATTACK_KINDS:
         if _choose_leg(player_position, feet, candidate,
@@ -732,7 +797,8 @@ func _advance_original_only(delta: float, player_position: Vector3,
     var play_end: float = entry_end + strike_duration
     var hold_end: float = play_end + hold_duration
     var total: float = hold_end + recovery_duration
-    elapsed = minf(total, elapsed + maxf(delta, 0.0) * _tuned_pace(r5))
+    var before: float = elapsed
+    elapsed = minf(total, _run_clock(r5, elapsed, maxf(delta, 0.0)))
     var phase: String = "entry"
     var clip_time: float = 0.0
     var speed: float = 0.0
@@ -798,6 +864,11 @@ func _advance_original_only(delta: float, player_position: Vector3,
     if use_r5:
         var pose: Dictionary = R5Timing.state(r5, phase, phase_elapsed)
         frame["r5"] = pose
+        if BittaranTuning.on:
+            pose["lead"] = _seconds_until(r5, elapsed, float(pose["contact"]))
+            pose["pace"] = BittaranTuning.tempo
+            # 1コマで当たりの時間帯を通り越しても、その間に通った所で当てる。
+            pose["hit"] = elapsed >= float(r5["hit"]) and before < float(r5["hit_end"])
         frame["windup"] = entry_end
         frame["strike"] = strike_duration
         frame["hold"] = hold_duration
@@ -824,9 +895,9 @@ func _advance_original_only(delta: float, player_position: Vector3,
     return frame
 
 
-func _near_any_foot(player_position: Vector3, feet: Dictionary) -> bool:
+func _near_any_foot(player_position: Vector3, feet: Dictionary, within: float = STOMP_COUNTER_RANGE_METERS) -> bool:
     for id in LEG_IDS:
-        if feet.has(id) and _planar_distance(player_position, feet[id]) <= STOMP_COUNTER_RANGE_METERS:
+        if feet.has(id) and _planar_distance(player_position, feet[id]) <= within:
             return true
     return false
 

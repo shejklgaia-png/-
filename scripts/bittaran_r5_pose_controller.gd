@@ -58,6 +58,14 @@ var strike_reference: Dictionary = {}
 var aim_at := Vector3.ZERO
 ## 自機の床の上の速さ。戦闘側が毎コマ渡す。
 var player_speed := Vector3.ZERO
+## 脚ごとの、今の伸びと、このコマに伸びてよい長さ（世界のm）。
+var stretched: Dictionary = {}
+var allowed: Dictionary = {}
+var striking := ""
+## 打つ脚が伸び始める時の、脚の真っすぐさ。1で伸び切り。
+const STRIKE_BEND := {"stomp": 0.93, "kick": 0.985, "sweep": 0.95}
+var bend := 0.985
+const RETRACT_MPS := 5.0
 
 
 # Wait may be presented before the first AI tick. Store only that root;
@@ -83,6 +91,7 @@ func reset() -> void:
     look_weight = 1.0
     touchdowns.clear()
     strike_reference.clear()
+    stretched.clear()
 
 
 func _forget_plants() -> void:
@@ -245,7 +254,7 @@ func _seat(code: String, from: Transform3D, off: float, wait: float, tall: float
 
 ## Feet the walk left far out are set back one after the other: the stance is
 ## taken before the blow, never slid into.
-func _take_stance(actor: Transform3D, striker: String) -> void:
+func _take_stance(actor: Transform3D, striker: String, pace: float) -> void:
     seat.clear()
     var tall: float = maxf(actor.basis.get_scale().y, 0.001)
     var order: Array = []
@@ -259,7 +268,8 @@ func _take_stance(actor: Transform3D, striker: String) -> void:
             order.append([off.length() / tall, code])
     order.sort_custom(func(a, b): return a[0] > b[0])
     for i in order.size():
-        _seat(order[i][1], displayed[order[i][1]], order[i][0], 0.09 * i, tall)
+        _seat(order[i][1], displayed[order[i][1]], order[i][0], 0.09 * i / pace, tall)
+        seat[order[i][1]]["span"] /= pace
 
 
 # ---------------------------------------------------------------- the striking leg
@@ -309,16 +319,30 @@ func _wanted_spot(player_pos: Vector3, actor: Transform3D, kind: String, pose: D
         return player_pos
     if kind == "stomp":
         # 走り続けるなら、足が落ちる時にいる所を踏む。
-        return player_pos + player_speed * maxf(0.0, float(pose["contact"]) - t + BittaranTuning.gap) * BittaranTuning.read
+        return player_pos + player_speed * maxf(0.0, float(pose.get("lead", float(pose["contact"]) - t + BittaranTuning.gap))) * BittaranTuning.read
     if kind == "kick":
         # 前へ突き抜ける。真後ろへ下がっても逃げ切れない。
+        if BittaranTuning.stretch > 0.0:
+            player_pos += player_speed * float(pose.get("lead", 0.0)) * BittaranTuning.read
         var out: Vector3 = player_pos - actor.origin
         out.y = 0.0
         return player_pos + out.normalized() * BittaranTuning.kick_over
     return player_pos
 
 
-func _solve_strike(actor: Transform3D, kind: String) -> Dictionary:
+## 股から狙いへ引いた線の上で、足が届くいちばん遠い所までのずれ。
+func _toward(hip: Vector3, foot: Vector3, sole: Vector3, shift: Vector3, flat: float) -> Vector3:
+    var ray: Vector3 = _flat(aim_at - hip)
+    var need := Vector3.ZERO
+    for i in 40:
+        need = _flat(hip + ray * (1.0 - 0.025 * i) - sole)
+        if _flat(foot + need - hip - shift).length() <= flat:
+            break
+    return need
+
+
+## long: 脚がさらに伸びてよい長さ。
+func _solve_strike(actor: Transform3D, kind: String, long: float) -> Dictionary:
     var limits: Dictionary = R5Timing.aim(kind)
     var body: Vector3 = actor * (strike_reference["body"] as Vector3)
     var hip: Vector3 = actor * (strike_reference["hip"] as Vector3)
@@ -337,22 +361,36 @@ func _solve_strike(actor: Transform3D, kind: String) -> Dictionary:
     sole = hip + turn * (sole - hip)
     var need: Vector3 = aim_at - sole
     need.y = 0.0
-    need = need.limit_length(float(limits["reach"]))
+    var out: float = 0.0
+    if kind == "sweep":
+        # なぎ払いは向きを変えず、股から外へ伸ばして相手の少し先まで払う。
+        out = clampf(_flat(aim_at - hip).length() + 0.55 - _flat(sole - hip).length(), 0.0, long)
+        long = 0.0
+    need = need.limit_length(float(limits["reach"]) + long)
     var drop: float = foot.y - hip.y
-    var length: float = float(strike_reference["leg"])
+    var length: float = float(strike_reference["leg"]) + long * 0.96
     var flat: float = sqrt(maxf(length * length - drop * drop, 0.01))
     # 弾きだけは、車体ごと踏み込んで突く。
     var lean: float = 0.8 + (BittaranTuning.kick_lunge if BittaranTuning.on and kind == "kick" else 0.0)
     var free: float = _hull_freedom(actor, body, yaw, (need * 0.45).limit_length(lean))
+    if kind == "kick" and long > 0.0:
+        # 伸びる突きは、股から相手へまっすぐ。届き切らない時も、相手の横へは逸れない。
+        var shift: Vector3 = (need * 0.45).limit_length(lean) * free
+        var short: float = float(strike_reference["leg"])
+        return {"yaw": yaw * free, "swing": swing, "shift": shift, "out": 0.0,
+            "need": _toward(hip, foot, sole, shift, flat),
+            "near": _toward(hip, foot, sole, shift, sqrt(maxf(short * short - drop * drop, 0.01)))}
     for i in 24:
         var shift: Vector3 = (need * 0.45).limit_length(lean) * free
-        var out: Vector3 = foot + need - hip - shift
-        out.y = 0.0
-        if out.length() <= flat:
+        if _flat(foot + need - hip - shift).length() <= flat:
             break
         need *= 0.95
-    return {"yaw": yaw * free, "swing": swing, "need": need,
+    return {"yaw": yaw * free, "swing": swing, "need": need, "out": out,
         "shift": (need * 0.45).limit_length(lean) * free}
+
+
+func _flat(v: Vector3) -> Vector3:
+    return Vector3(v.x, 0.0, v.z)
 
 
 func _ease(x: float) -> float:
@@ -370,7 +408,23 @@ func _align(a: Vector3, b: Vector3) -> Quaternion:
     return Quaternion(c.x, c.y, c.z, w).normalized()
 
 
+## この姿勢の脚を、股から足まで length にするのに要る伸び。
+func _stretch_for(driver: Node3D, code: String, l1: float, length: float) -> float:
+    var knee: Vector3 = (driver.call("marker", "shin_" + code) as Node3D).global_position
+    var hock: Vector3 = (driver.call("marker", "hock_" + code) as Node3D).global_position
+    var foot: Vector3 = (driver.call("marker", "foot_" + code) as Node3D).global_position
+    var u: Vector3 = foot - knee
+    var short: float = u.length_squared() - pow(maxf(length - l1, 0.0), 2.0)
+    if short >= 0.0:
+        return 0.0
+    var v: Vector3 = ((hock - knee).normalized() + (foot - hock).normalized()) * 0.5
+    var a: float = v.length_squared()
+    var b: float = u.dot(v)
+    return (sqrt(b * b - a * short) - b) / a
+
+
 func _place_sole(driver: Node3D, code: String, goal: Transform3D) -> void:
+    driver.call("rest_leg", code)
     var hip: Node3D = driver.call("marker", "hip_" + code)
     var knee: Node3D = driver.call("marker", "shin_" + code)
     var foot: Node3D = driver.call("marker", "foot_" + code)
@@ -380,6 +434,13 @@ func _place_sole(driver: Node3D, code: String, goal: Transform3D) -> void:
     var reach := foot.global_position - hip.global_position
     var target := goal.origin - hip.global_position
     var l1 := upper.length()
+    var most: float = float(allowed.get(code, 0.0))
+    var more: float = 0.0
+    if most > 0.0:
+        more = minf(most, _stretch_for(driver, code, l1, target.length() / (bend if code == striking else 0.985)))
+    stretched[code] = more
+    driver.call("stretch_leg", code, more)
+    reach = foot.global_position - hip.global_position
     var l2 := (reach - upper).length()
     var d := clampf(target.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
     var axis := target.normalized()
@@ -478,6 +539,13 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
         clip = str(pose["clip"])
         t = float(pose["t"])
     var grounded := pose.is_empty() and fallen.is_empty()
+    var pace: float = float(pose.get("pace", 1.0))
+    var long: float = BittaranTuning.stretch if BittaranTuning.on else 0.0
+    striking = leg.right(2) if not pose.is_empty() else ""
+    bend = float(STRIKE_BEND.get(kind, 0.985))
+    for code in FOOT_ORDER:
+        # 打つ脚だけが伸びる。ほかの脚は、残っている伸びを縮めるだけ。
+        allowed[code] = long if code == striking else maxf(0.0, float(stretched.get(code, 0.0)) - RETRACT_MPS * pace * step)
     var moving := GAITS.has(clip)
     # A second break moves the clip clock: that is a new motion as well.
     var changed: bool = clip != previous_clip or (phase == "entry" and previous_phase != "entry") or (
@@ -525,7 +593,7 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
             seat.clear()
             if not pose.is_empty():
                 var striker: String = leg.right(2)
-                _take_stance(actor_x, striker)
+                _take_stance(actor_x, striker, pace)
                 strike_from = displayed[striker]
                 _read_strike(driver, actor_x, clip, float(pose["contact"]), striker)
                 aim_at = player_pos
@@ -533,7 +601,7 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
             # The raised leg follows at the pace of a heavy arm, not of a cursor.
             var to: Vector3 = _wanted_spot(player_pos, actor_x, kind, pose, t) - aim_at
             to.y = 0.0
-            aim_at += to.limit_length(minf(to.length() * (1.0 - exp(-11.0 * step)), 7.0 * step))
+            aim_at += to.limit_length(minf(to.length() * (1.0 - exp(-11.0 * pace * step)), 7.0 * pace * step))
     if not changed:
         _note_steps(pose, leg, fallen, previous_time, t)
     plant_origin_known = false
@@ -555,7 +623,9 @@ func update(driver: Node3D, actor: Node3D, frame: Dictionary,
         for code in displayed:
             _place_sole(driver, code, displayed[code])
     else:
-        _present_action(driver, actor_x, pose, kind, leg, t, step)
+        _present_action(driver, actor_x, pose, kind, leg, t, step, long)
+    if not striking.is_empty():
+        driver.call("note_leg", striking)
     if frame.has("r5"):
         frame["presentation_aim_state"] = "tracking" if bool(pose.get("track", false)) else "fixed"
     driver.set("gun_pose", (driver.call("marker", "dorsal") as Node3D).transform)
@@ -583,7 +653,7 @@ func _note_steps(pose: Dictionary, leg: String, fallen: String, before: float, n
 ## A blow, a fall or the end: the clip owns the hull; every sole is then put
 ## where it really stands, and the striking one where it is meant to land.
 func _present_action(driver: Node3D, actor: Transform3D, pose: Dictionary,
-        kind: String, leg: String, t: float, step: float) -> void:
+        kind: String, leg: String, t: float, step: float, long: float) -> void:
     var soles := {}
     for code in FOOT_ORDER:
         soles[code] = (driver.call("marker", "foot_" + code) as Node3D).global_transform
@@ -599,7 +669,13 @@ func _present_action(driver: Node3D, actor: Transform3D, pose: Dictionary,
             1.0 - _ease((t - off) / maxf(back - off, 0.05)))
         var limb: float = _ease((t - lift) / minf(0.62, float(pose["lock"]) - lift - 0.06)) * (
             1.0 - _ease((t - off - 0.15) / maxf(back - off - 0.15, 0.05)))
-        var aim: Dictionary = _solve_strike(actor, kind)
+        var aim: Dictionary = _solve_strike(actor, kind, long)
+        var need: Vector3 = aim["need"]
+        if long > 0.0 and kind == "kick":
+            # 溜めの間は元の長さ。突く瞬間に伸びて飛び出し、戻る時は先に縮む。
+            var shot: float = smoothstep(float(pose["blow"]), float(pose["contact"]), t) * (
+                1.0 - _ease((t - off) / maxf((back - off) * 0.6, 0.05)))
+            need = (aim["near"] as Vector3).lerp(need, shot)
         var shift: Vector3 = aim["shift"]
         # Where the authored sole goes once hull, shoulder and reach are aimed.
         var clip_sole: Transform3D = soles[striker]
@@ -609,7 +685,14 @@ func _present_action(driver: Node3D, actor: Transform3D, pose: Dictionary,
             (driver.call("marker", "hip_" + striker) as Node3D).global_position - pivot)
         var swing := Basis(Vector3.UP, float(aim["swing"]))
         var spot: Vector3 = pivot + shift + turn * (clip_sole.origin - pivot)
-        spot = hip + swing * (spot - hip) + (aim["need"] as Vector3) - shift
+        spot = hip + swing * (spot - hip) + need - shift
+        if long > 0.0 and kind == "kick":
+            # 撃ち出した足は、股から相手へ引いた線の上を走る。横から回り込まない。
+            var ray: Vector3 = _flat(aim_at - hip).normalized()
+            var tip: Vector3 = _flat(spot - hip + swing * turn * actor.basis * (
+                (strike_reference["sole"] as Vector3) - (strike_reference["foot"] as Vector3)))
+            spot -= (tip - ray * tip.dot(ray)) * smoothstep(float(pose["lock"]), float(pose["blow"]) + 0.06, t) * (
+                1.0 - _ease((t - off) / maxf((back - off) * 0.6, 0.05)))
         goal = clip_sole.interpolate_with(Transform3D(swing * turn * clip_sole.basis, spot), limb)
         driver.call("set_aim", leg, float(aim["yaw"]) * hull, 0.0, shift * hull)
         # Before it lifts the sole stands where the walk had left it.
@@ -620,7 +703,11 @@ func _present_action(driver: Node3D, actor: Transform3D, pose: Dictionary,
         goal = strike_from.interpolate_with(level, smoothstep(0.0, 0.14, t)).interpolate_with(goal, free)
         goal.origin.y = height + maxf(0.0, strike_from.origin.y - (
             actor * (home[striker] as Transform3D)).origin.y) * (1.0 - smoothstep(0.0, 0.14, t))
-    _blend_pose(driver, transition_seconds / (R5Timing.ENTER if not pose.is_empty() else 0.14))
+        if float(aim["out"]) > 0.0:
+            var laid: float = smoothstep(float(pose["lock"]) - 0.50, float(pose["lock"]) - 0.04, t) * (
+                1.0 - _ease((t - off) / maxf((back - off) * 0.6, 0.05)))
+            goal.origin += _flat(goal.origin - hip).normalized() * float(aim["out"]) * laid
+    _blend_pose(driver, transition_seconds * float(pose.get("pace", 1.0)) / (R5Timing.ENTER if not pose.is_empty() else 0.14))
     for code in FOOT_ORDER:
         displayed[code] = goal if code == striker else _stand(code, soles[code], actor, step,
             1000.0 if not pose.is_empty() else STRAY_WHILE_DOWN)
