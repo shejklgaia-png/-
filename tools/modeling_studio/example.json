@@ -1,265 +1,593 @@
 {
   "format": "SERA_MODELING_STUDIO_V1",
-  "review_resolution": 768,
-  "materials": {
-    "shell": {
-      "rgb": [
-        0.32,
-        0.39,
-        0.45
-      ],
-      "metallic": 0.45,
-      "roughness": 0.4
-    },
-    "dark": {
-      "rgb": [
-        0.06,
-        0.08,
-        0.1
-      ]
-    },
-    "accent": {
-      "rgb": [
-        0.12,
-        0.55,
-        0.65
-      ]
-    }
+  "name": "Plume | new delta airframe and folding mechanism",
+  "asset_scope": "boss",
+  "review_resolution": 512,
+  "plume_authoring": {
+    "source_sha256": "449632bd44ff40a3ab86ccfdd46bd32417d74b90e261c7c9bdc1ff5ad1fad66c"
+  },
+  "quad_authoring": {
+    "format": "SERA_QUAD_AUTHORING_V1",
+    "asset_id": "SERA_PLUME_MASTER",
+    "stage": "silhouette",
+    "shape_hierarchy": "SERA_SHAPE_HIERARCHY_V1"
   },
   "parts": [
     {
-      "name": "root",
-      "shape": "pivot"
+      "name": "Canard.L_Armor",
+      "shape": "mesh",
+      "parent": "Canard.L"
     },
     {
-      "name": "housing",
-      "parent": "root",
-      "shape": "loft",
-      "rings": [
-        [
-          [
-            -0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            0.4,
-            -0.25
-          ],
-          [
-            -0.6,
-            0.4,
-            -0.25
-          ]
-        ],
-        [
-          [
-            -0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            0.48,
-            0.12
-          ],
-          [
-            -0.72,
-            0.48,
-            0.12
-          ]
-        ],
-        [
-          [
-            -0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            0.34,
-            0.5
-          ],
-          [
-            -0.48,
-            0.34,
-            0.5
-          ]
-        ]
-      ],
-      "material": "shell",
-      "bevel": 0.035,
-      "cuts": [
-        {
-          "shape": "box",
-          "size": [
-            0.48,
-            0.35,
-            0.22
-          ],
-          "location": [
-            0,
-            -0.42,
-            0.05
-          ]
-        }
-      ]
+      "name": "Cap.L_Armor",
+      "shape": "mesh",
+      "parent": "Cap.L"
     },
     {
-      "name": "recess",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.43,
-        0.06,
-        0.18
-      ],
-      "location": [
-        0,
-        -0.29,
-        0.05
-      ],
-      "material": "dark",
-      "bevel": 0.01
+      "name": "Claw.L_Armor",
+      "shape": "mesh",
+      "parent": "Claw.L"
     },
     {
-      "name": "indicator",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.28,
-        0.03,
-        0.04
-      ],
-      "location": [
-        0,
-        -0.331,
-        0.05
-      ],
-      "material": "accent",
-      "bevel": 0.006
+      "name": "Fingers.L_Armor",
+      "shape": "mesh",
+      "parent": "Fingers.L"
     },
     {
-      "name": "hinge",
-      "parent": "root",
+      "name": "Fingers.L",
       "shape": "pivot",
-      "location": [
-        0.66,
-        0,
-        -0.12
-      ]
+      "parent": "Claw.L"
     },
     {
-      "name": "shaft",
-      "parent": "hinge",
-      "shape": "cylinder",
-      "radius": 0.16,
-      "depth": 0.24,
-      "rotation_deg": [
-        0,
-        90,
-        0
-      ],
-      "material": "dark",
-      "bevel": 0.012
+      "name": "Thumb.L_Armor",
+      "shape": "mesh",
+      "parent": "Thumb.L"
     },
     {
-      "name": "cable",
-      "parent": "root",
-      "shape": "tube",
-      "path": [
-        [
-          -0.35,
-          0.35,
-          0.16
-        ],
-        [
-          -0.35,
-          0.57,
-          0.16
-        ],
-        [
-          -0.27,
-          0.65,
-          0.24
-        ],
-        [
-          0.1,
-          0.65,
-          0.24
-        ],
-        [
-          0.19,
-          0.52,
-          0.16
-        ],
-        [
-          0.19,
-          0.35,
-          0.16
-        ]
-      ],
-      "radius": 0.035,
-      "material": "dark"
+      "name": "Thumb.L",
+      "shape": "pivot",
+      "parent": "Claw.L"
+    },
+    {
+      "name": "Claw.L",
+      "shape": "pivot",
+      "parent": "Cuff.L"
+    },
+    {
+      "name": "Cuff.L_Armor",
+      "shape": "mesh",
+      "parent": "Cuff.L"
+    },
+    {
+      "name": "Cuff.L",
+      "shape": "pivot",
+      "parent": "Upper.L"
+    },
+    {
+      "name": "Upper.L_Armor",
+      "shape": "mesh",
+      "parent": "Upper.L"
+    },
+    {
+      "name": "Upper.L",
+      "shape": "pivot",
+      "parent": "Cap.L"
+    },
+    {
+      "name": "Cap.L",
+      "shape": "pivot",
+      "parent": "Canard.L"
+    },
+    {
+      "name": "Foil.L_Armor",
+      "shape": "mesh",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf0.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf0.L"
+    },
+    {
+      "name": "Leaf0.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf1.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf1.L"
+    },
+    {
+      "name": "Leaf1.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf2.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf2.L"
+    },
+    {
+      "name": "Leaf2.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf3.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf3.L"
+    },
+    {
+      "name": "Leaf3.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf4.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf4.L"
+    },
+    {
+      "name": "Leaf4.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Leaf5.L_Armor",
+      "shape": "mesh",
+      "parent": "Leaf5.L"
+    },
+    {
+      "name": "Leaf5.L",
+      "shape": "pivot",
+      "parent": "Foil.L"
+    },
+    {
+      "name": "Foil.L",
+      "shape": "pivot",
+      "parent": "Canard.L"
+    },
+    {
+      "name": "Locus.L",
+      "shape": "pivot",
+      "parent": "Canard.L"
+    },
+    {
+      "name": "Mantle.L_Armor",
+      "shape": "mesh",
+      "parent": "Mantle.L"
+    },
+    {
+      "name": "Tail.L_Armor",
+      "shape": "mesh",
+      "parent": "Tail.L"
+    },
+    {
+      "name": "Tail.L",
+      "shape": "pivot",
+      "parent": "Mantle.L"
+    },
+    {
+      "name": "Mantle.L",
+      "shape": "pivot",
+      "parent": "Canard.L"
+    },
+    {
+      "name": "Canard.L",
+      "shape": "pivot",
+      "parent": "Frame"
+    },
+    {
+      "name": "Canard.R_Armor",
+      "shape": "mesh",
+      "parent": "Canard.R"
+    },
+    {
+      "name": "Cap.R_Armor",
+      "shape": "mesh",
+      "parent": "Cap.R"
+    },
+    {
+      "name": "Claw.R_Armor",
+      "shape": "mesh",
+      "parent": "Claw.R"
+    },
+    {
+      "name": "Fingers.R_Armor",
+      "shape": "mesh",
+      "parent": "Fingers.R"
+    },
+    {
+      "name": "Fingers.R",
+      "shape": "pivot",
+      "parent": "Claw.R"
+    },
+    {
+      "name": "Thumb.R_Armor",
+      "shape": "mesh",
+      "parent": "Thumb.R"
+    },
+    {
+      "name": "Thumb.R",
+      "shape": "pivot",
+      "parent": "Claw.R"
+    },
+    {
+      "name": "Claw.R",
+      "shape": "pivot",
+      "parent": "Cuff.R"
+    },
+    {
+      "name": "Cuff.R_Armor",
+      "shape": "mesh",
+      "parent": "Cuff.R"
+    },
+    {
+      "name": "Cuff.R",
+      "shape": "pivot",
+      "parent": "Upper.R"
+    },
+    {
+      "name": "Upper.R_Armor",
+      "shape": "mesh",
+      "parent": "Upper.R"
+    },
+    {
+      "name": "Upper.R",
+      "shape": "pivot",
+      "parent": "Cap.R"
+    },
+    {
+      "name": "Cap.R",
+      "shape": "pivot",
+      "parent": "Canard.R"
+    },
+    {
+      "name": "Foil.R_Armor",
+      "shape": "mesh",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf0.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf0.R"
+    },
+    {
+      "name": "Leaf0.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf1.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf1.R"
+    },
+    {
+      "name": "Leaf1.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf2.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf2.R"
+    },
+    {
+      "name": "Leaf2.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf3.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf3.R"
+    },
+    {
+      "name": "Leaf3.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf4.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf4.R"
+    },
+    {
+      "name": "Leaf4.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Leaf5.R_Armor",
+      "shape": "mesh",
+      "parent": "Leaf5.R"
+    },
+    {
+      "name": "Leaf5.R",
+      "shape": "pivot",
+      "parent": "Foil.R"
+    },
+    {
+      "name": "Foil.R",
+      "shape": "pivot",
+      "parent": "Canard.R"
+    },
+    {
+      "name": "Locus.R",
+      "shape": "pivot",
+      "parent": "Canard.R"
+    },
+    {
+      "name": "Mantle.R_Armor",
+      "shape": "mesh",
+      "parent": "Mantle.R"
+    },
+    {
+      "name": "Tail.R_Armor",
+      "shape": "mesh",
+      "parent": "Tail.R"
+    },
+    {
+      "name": "Tail.R",
+      "shape": "pivot",
+      "parent": "Mantle.R"
+    },
+    {
+      "name": "Mantle.R",
+      "shape": "pivot",
+      "parent": "Canard.R"
+    },
+    {
+      "name": "Canard.R",
+      "shape": "pivot",
+      "parent": "Frame"
+    },
+    {
+      "name": "Dart_Armor",
+      "shape": "mesh",
+      "parent": "Dart"
+    },
+    {
+      "name": "Spear",
+      "shape": "pivot",
+      "parent": "Dart"
+    },
+    {
+      "name": "Dart",
+      "shape": "pivot",
+      "parent": "Frame"
+    },
+    {
+      "name": "Basin_Armor",
+      "shape": "mesh",
+      "parent": "Basin"
+    },
+    {
+      "name": "Haunch.L_Armor",
+      "shape": "mesh",
+      "parent": "Haunch.L"
+    },
+    {
+      "name": "Hock.L_Armor",
+      "shape": "mesh",
+      "parent": "Hock.L"
+    },
+    {
+      "name": "Jets.L_Armor",
+      "shape": "mesh",
+      "parent": "Jets.L"
+    },
+    {
+      "name": "Jets.L",
+      "shape": "pivot",
+      "parent": "Hock.L"
+    },
+    {
+      "name": "Spur.L_Armor",
+      "shape": "mesh",
+      "parent": "Spur.L"
+    },
+    {
+      "name": "Spur.L",
+      "shape": "pivot",
+      "parent": "Toe.L"
+    },
+    {
+      "name": "Toe.L_Armor",
+      "shape": "mesh",
+      "parent": "Toe.L"
+    },
+    {
+      "name": "Toe.L",
+      "shape": "pivot",
+      "parent": "Hock.L"
+    },
+    {
+      "name": "Hock.L",
+      "shape": "pivot",
+      "parent": "Haunch.L"
+    },
+    {
+      "name": "Haunch.L",
+      "shape": "pivot",
+      "parent": "Basin"
+    },
+    {
+      "name": "Haunch.R_Armor",
+      "shape": "mesh",
+      "parent": "Haunch.R"
+    },
+    {
+      "name": "Hock.R_Armor",
+      "shape": "mesh",
+      "parent": "Hock.R"
+    },
+    {
+      "name": "Jets.R_Armor",
+      "shape": "mesh",
+      "parent": "Jets.R"
+    },
+    {
+      "name": "Jets.R",
+      "shape": "pivot",
+      "parent": "Hock.R"
+    },
+    {
+      "name": "Spur.R_Armor",
+      "shape": "mesh",
+      "parent": "Spur.R"
+    },
+    {
+      "name": "Spur.R",
+      "shape": "pivot",
+      "parent": "Toe.R"
+    },
+    {
+      "name": "Toe.R_Armor",
+      "shape": "mesh",
+      "parent": "Toe.R"
+    },
+    {
+      "name": "Toe.R",
+      "shape": "pivot",
+      "parent": "Hock.R"
+    },
+    {
+      "name": "Hock.R",
+      "shape": "pivot",
+      "parent": "Haunch.R"
+    },
+    {
+      "name": "Haunch.R",
+      "shape": "pivot",
+      "parent": "Basin"
+    },
+    {
+      "name": "Skirt.L_Armor",
+      "shape": "mesh",
+      "parent": "Skirt.L"
+    },
+    {
+      "name": "Skirt.L",
+      "shape": "pivot",
+      "parent": "Basin"
+    },
+    {
+      "name": "Skirt.R_Armor",
+      "shape": "mesh",
+      "parent": "Skirt.R"
+    },
+    {
+      "name": "Skirt.R",
+      "shape": "pivot",
+      "parent": "Basin"
+    },
+    {
+      "name": "Basin",
+      "shape": "pivot",
+      "parent": "Belly"
+    },
+    {
+      "name": "Belly_Armor",
+      "shape": "mesh",
+      "parent": "Belly"
+    },
+    {
+      "name": "Belly",
+      "shape": "pivot",
+      "parent": "Pectoral"
+    },
+    {
+      "name": "Breast.L_Armor",
+      "shape": "mesh",
+      "parent": "Breast.L"
+    },
+    {
+      "name": "Breast.L",
+      "shape": "pivot",
+      "parent": "Pectoral"
+    },
+    {
+      "name": "Breast.R_Armor",
+      "shape": "mesh",
+      "parent": "Breast.R"
+    },
+    {
+      "name": "Breast.R",
+      "shape": "pivot",
+      "parent": "Pectoral"
+    },
+    {
+      "name": "Mask_Armor",
+      "shape": "mesh",
+      "parent": "Mask"
+    },
+    {
+      "name": "Sight.L_Armor",
+      "shape": "mesh",
+      "parent": "Sight.L"
+    },
+    {
+      "name": "Sight.L",
+      "shape": "pivot",
+      "parent": "Mask"
+    },
+    {
+      "name": "Sight.R_Armor",
+      "shape": "mesh",
+      "parent": "Sight.R"
+    },
+    {
+      "name": "Sight.R",
+      "shape": "pivot",
+      "parent": "Mask"
+    },
+    {
+      "name": "Mask",
+      "shape": "pivot",
+      "parent": "Pectoral"
+    },
+    {
+      "name": "Pectoral_Armor",
+      "shape": "mesh",
+      "parent": "Pectoral"
+    },
+    {
+      "name": "Pectoral",
+      "shape": "pivot",
+      "parent": "Frame"
+    },
+    {
+      "name": "Frame",
+      "shape": "pivot"
     }
   ],
+  "materials": {},
   "landmarks": {
-    "indicator_center": {
-      "node": "indicator",
-      "local": [
-        0,
-        -0.015,
-        0
-      ]
-    },
-    "shaft_center": {
-      "node": "shaft",
+    "Spear": {
+      "node": "Spear",
       "local": [
         0,
         0,
         0
       ]
-    }
-  },
-  "motion_sweeps": [
-    {
-      "node": "hinge",
-      "axis": [
-        0,
-        0,
-        1
-      ],
-      "degrees": [
-        -45,
-        45
-      ],
-      "samples": 7
-    }
-  ],
-  "lod": {
-    "shaft": {
-      "ratio": 0.6,
-      "max_bounds_error": 0.03
     },
-    "cable": {
-      "ratio": 0.7,
-      "max_bounds_error": 0.03
+    "Locus.L": {
+      "node": "Locus.L",
+      "local": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Locus.R": {
+      "node": "Locus.R",
+      "local": [
+        0,
+        0,
+        0
+      ]
     }
   }
 }
