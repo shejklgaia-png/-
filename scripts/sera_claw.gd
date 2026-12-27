@@ -145,10 +145,11 @@ func wear(set_id: String) -> void:
     if claw != null:
         sword = claw.find_child("*_Body", false, false) as MeshInstance3D
 
-# 腕に作り付けの剣。形は腕の部品なので付け外しはせず、刃先の位置だけを使う
+# 腕に作り付けの剣。形は前腕の部品なので付け外しはせず、刃先の位置だけを使う。位置は手首から見た値で持つ
 func _wear_arm_blades() -> void:
     for side: String in ["R", "L"]:
-        for raw in (joints["Hand_" + side] as Node3D).find_children("*", "MeshInstance3D", true, false):
+        var hand: Node3D = joints["Hand_" + side]
+        for raw in (joints["Forearm_" + side] as Node3D).find_children("*", "MeshInstance3D", true, false):
             var piece := raw as MeshInstance3D
             if HandRules.BLADE_ARMS.get(String(piece.get_meta("sera_equipment_set", "")), "") != worn or not String(piece.name).ends_with("__Edge"):
                 continue
@@ -157,7 +158,7 @@ func _wear_arm_blades() -> void:
                 for v: Vector3 in piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
                     if absf(v.x) > absf(far.x):
                         far = v
-            _tips[worn + side] = [[piece, far * 0.45, far]]
+            _tips[worn + side] = [[hand, far * 0.62 - hand.position, far - hand.position]]
             if side == "R":
                 sword = piece
 
@@ -372,7 +373,7 @@ func tip_lines(side: String) -> PackedVector3Array:
             points.append((joints["Hand_" + side] as Node3D).to_global(knuckle * way))
         return points
     for tip in _tips.get(worn + side, []):
-        var piece: MeshInstance3D = tip[0]
+        var piece: Node3D = tip[0]
         if piece.visible:
             points.append(piece.to_global(tip[1]))
             points.append(piece.to_global(tip[2]))
@@ -399,8 +400,73 @@ func _low_points(side: String) -> PackedVector3Array:
             _fist_box[i & 1].x, _fist_box[(i >> 1) & 1].y, _fist_box[(i >> 2) & 1].z)))
     return points
 
+# 剣は前腕と一体なので、手首では曲がらない。動きが決めた剣先の位置と刃の向きを、肩とひじで作り直す。
+# 済むと手首がまっすぐになるので、続けて呼んでも姿勢は変わらない。
+func align_blades() -> void:
+    var chest := (joints.Shoulder_R as Node3D).get_parent_node_3d()
+    for side: String in ["R", "L"]:
+        var hand: Node3D = joints["Hand_" + side]
+        if _tips.has(worn + side) and not hand.quaternion.is_equal_approx(Quaternion.IDENTITY):
+            _point_blade(side, chest.to_local(hand.to_global(_tips[worn + side][0][2])))
+
+# 剣先を target(胸から見た位置)へ置く。ひじは今の側に残す。
+const BLADE_TWIST := 0.6 # 刃の向きを変える時に、上腕のひねりへ分ける量(ラジアン)
+const CHEST_PUSH := 0.28 # 胸をよける時に、剣先を外へ逃がす量の上限(m)。交差させた形は残す
+var chest_front := 0.0 # 胸の中央が前へ突き出た体の、よける線の深さ(m)。0ならよけない
+func _point_blade(side: String, target: Vector3) -> void:
+    var shoulder: Node3D = joints["Shoulder_" + side]
+    var upper: Node3D = joints["UpperArm_" + side]
+    var fore: Node3D = joints["Forearm_" + side]
+    var hand: Node3D = joints["Hand_" + side]
+    var tip: Vector3 = hand.position + _tips[worn + side][0][2]
+    var u := shoulder.transform * upper.transform
+    var e := u * fore.transform
+    var held := e.basis * hand.basis
+    var from := e.origin - u.origin
+    var bend := _blade_bend(from, target - u.origin, tip.length())
+    if bend.is_empty():
+        return
+    var way := 1.0 if side == "R" else -1.0
+    var push := 0.0
+    for step in 4 if chest_front > 0.0 else 0:
+        var inside := _chest_overlap(u.origin + bend[0], u.origin + bend[1], way)
+        if inside <= 0.001 or push >= CHEST_PUSH:
+            break
+        push = minf(push + inside, CHEST_PUSH)
+        bend = _blade_bend(from, target + Vector3(way, 0.0, -0.4) * push - u.origin, tip.length())
+    var ub := Basis(Quaternion(from.normalized(), bend[0].normalized())) * u.basis
+    var eb := Basis(Quaternion((held * tip).normalized(), (bend[1] - bend[0]).normalized())) * held
+    var along := bend[0].normalized()
+    var spin := ub.y.slide(along).signed_angle_to(eb.y.slide(along), along)
+    ub = Basis(along, BLADE_TWIST * sin(spin)) * ub
+    upper.quaternion = (shoulder.basis.inverse() * ub).get_rotation_quaternion()
+    fore.quaternion = (ub.inverse() * eb).get_rotation_quaternion()
+    hand.quaternion = Quaternion.IDENTITY
+
+# 肩から見た[ひじ, 剣先]
+func _blade_bend(from: Vector3, axis: Vector3, l2: float) -> PackedVector3Array:
+    var l1 := from.length()
+    var n := axis.normalized()
+    var pole := from.slide(n)
+    if pole.length_squared() < 0.0000001 or n.is_zero_approx():
+        return PackedVector3Array()
+    var d := clampf(axis.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.0002)
+    var x := (d * d + l1 * l1 - l2 * l2) / (2.0 * d)
+    return PackedVector3Array([n * x + pole.normalized() * sqrt(maxf(0.0, l1 * l1 - x * x)), n * d])
+
+# 腕を体の前で交差させた時、前腕が胸の中央の線をどれだけ内側で横切るか(m)
+func _chest_overlap(elbow: Vector3, tip: Vector3, way: float) -> float:
+    var across := -way * tip.x
+    if across <= 0.0 or way * elbow.x <= 0.0:
+        return 0.0
+    var cross := elbow.lerp(tip, elbow.x / (elbow.x - tip.x))
+    return clampf(cross.z + chest_front, 0.0, 0.3) * smoothstep(0.0, 0.2, across) \
+        * smoothstep(-0.25, -0.05, cross.y) * (1.0 - smoothstep(0.36, 0.5, cross.y))
+
 # 脚の低い機体でも爪先を床へ入れない。手首の向きは変えず、ひじを曲げて持ち上げる。
 func clear_floor(floor_y: float) -> void:
+    if HandRules.is_arm_blade(worn):
+        align_blades()
     var chest := (joints.Shoulder_R as Node3D).get_parent_node_3d()
     for side: String in ["R", "L"]:
         var low := INF
@@ -409,4 +475,7 @@ func clear_floor(floor_y: float) -> void:
         var depth := floor_y + 0.04 - low
         if depth > 0.0005 and is_finite(low):
             var hand: Node3D = joints["Hand_" + side]
-            _reach(side, chest.to_local(hand.global_position + Vector3.UP * depth), 1.0)
+            if HandRules.is_arm_blade(worn):
+                _point_blade(side, chest.to_local(hand.to_global(_tips[worn + side][0][2]) + Vector3.UP * depth))
+            else:
+                _reach(side, chest.to_local(hand.global_position + Vector3.UP * depth), 1.0)

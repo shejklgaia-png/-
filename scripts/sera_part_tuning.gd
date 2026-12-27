@@ -603,6 +603,17 @@ func _present_claws(v: Dictionary) -> void:
             else:
                 near = middle
         hand.quaternion = from.slerp(goal, near)
+    _align_arm_blades(claws)
+
+
+## 前腕と一体の剣は手首で曲がらないので、手首に足した分を肩とひじへ移す。
+func _align_arm_blades(claws: RefCounted) -> void:
+    if claws == null or not HandRules.is_arm_blade(String(claws.get("worn"))):
+        return
+    for side: String in ["L", "R"]:
+        for joint in ["UpperArm_", "Forearm_", "Hand_"]:
+            _keep(_joints[joint + side])
+    claws.call("align_blades")
 
 
 func _claw_low(claws: RefCounted, side: String) -> float:
@@ -1353,6 +1364,7 @@ func _clear_arm_blades() -> void:
         var need := _soften(line - low)
         if need > 0.0:
             _raise_hand(side, low + need, _claw_low.bind(claws, side))
+    _align_arm_blades(claws)
 
 
 ## 低い所が target の高さになるまで、手の向きを変えずに手を上げる。

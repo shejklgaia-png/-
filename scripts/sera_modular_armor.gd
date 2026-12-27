@@ -152,6 +152,8 @@ const TWN_TORSO_BIND := {
     "Chest": Vector3(0.0, 0.133, 0.0063),
     "Neck": Vector3(0.0, 0.345, -0.035),
 }
+## 胸の中央が前へ突き出た胴。前腕と一体の剣を胸の前で交差させる時、この深さ(胸の骨から前へm)より前を通す
+const CHEST_FRONT := {TWN: 0.47}
 const TWN_ARM_BIND := {
     "Forearm_L": Vector3(-0.3, 0.0, 0.0),
     "Forearm_R": Vector3(0.3, 0.0, 0.0),

@@ -4347,7 +4347,7 @@
       "slot": "head",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
-      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "source_sha256": "fdee18b9c5a4f28fe11ffb0dd0da5e985d7f7637894e220e450f09339c8cc1f8",
       "capture": "TWN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -4368,49 +4368,49 @@
       "slot": "torso",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
-      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "source_sha256": "fdee18b9c5a4f28fe11ffb0dd0da5e985d7f7637894e220e450f09339c8cc1f8",
       "capture": "TWN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T27.png",
           "size": 82,
-          "png_sha256": "528ca52af557feebcedfe9e4e0afeab23a53bc39f97e07185e3218e9e3d1f8a6"
+          "png_sha256": "663d079d864683c84614e7d6fa2b38264a888bc985ddfe7778d2deb4f4f87184"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T27.png",
           "size": 96,
-          "png_sha256": "74582cb25cd8005c3690507490c7653b2ae00e313ed561e1d9be6d96587004ab"
+          "png_sha256": "b3b28de3e2c002fd21914fd055567524324ed4aeb89e13b6fce425d103ecd9cf"
         }
       },
-      "png_sha256": "be07ee138f7464eac85652099c38706a79c3bf410ac2978af30b3c92be3e79c5"
+      "png_sha256": "1d0dced32eb767deecafd03d4957a3bb8826314f4b875fc0d60585092c1ae717"
     },
     "A27": {
       "name": "スラッシャー 腕部",
       "slot": "arms",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
-      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "source_sha256": "fdee18b9c5a4f28fe11ffb0dd0da5e985d7f7637894e220e450f09339c8cc1f8",
       "capture": "TWN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A27.png",
           "size": 82,
-          "png_sha256": "9299fbe44a269e8ef1de8b60ae8ae87bb0600ef6dc187e6edeb2ab652eef970a"
+          "png_sha256": "6d7367ec11440a0ba820b28be56d9d9b6407bf7b471649b62b9aeb74dbc9f395"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A27.png",
           "size": 96,
-          "png_sha256": "623b8d49fd480158756552a5ef10f65ac0602c8acb3da895d2f9f9f9f82003a5"
+          "png_sha256": "a5bd33cd889714e51239e691e7091b3e7890ae55d4faf209d68bcd03f7420745"
         }
       },
-      "png_sha256": "278bf921df49b16f5238d034b6eb28d8c0059c179f7b9188bbaca8d19ff2b6c8"
+      "png_sha256": "353c1eb7aef1a638047169d76fc033ce096ce81f99115dd5b2a17b796498c977"
     },
     "L28": {
       "name": "スラッシャー 脚部",
       "slot": "legs",
       "rig_set": "TWN",
       "source_model": "models/modular/twn_r01.glb",
-      "source_sha256": "04e878349000eb247ba46a7ac5b8dda0ef6204366f7ad4683fa5f871a5c460fd",
+      "source_sha256": "fdee18b9c5a4f28fe11ffb0dd0da5e985d7f7637894e220e450f09339c8cc1f8",
       "capture": "TWN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {

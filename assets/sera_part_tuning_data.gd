@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 23
+const VERSION := 25
 const ENTRIES := [
     {"slot": "arms", "part": "WHT", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
     {"slot": "arms", "part": "ARIA", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100}},
@@ -459,5 +459,13 @@ const ENTRIES := [
     {"slot": "arms", "part": "R07", "motion": "Hammer_01", "weapon": "HMA", "torso": "R07", "v": {"grip_x": -60, "grip_z": -60, "blade_yaw": -8}},
     {"slot": "arms", "part": "S04", "motion": "Hammer_01", "weapon": "HMA", "torso": "S04", "v": {"grip_x": 60}},
     {"slot": "arms", "part": "*", "motion": "Hammer_02", "weapon": "HMA", "torso": "R07", "v": {"grip_y": -120, "blade_pitch": -16}},
+    {"slot": "arms", "part": "*", "motion": "idle", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "run", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "boost", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "step", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "jump", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "land", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "rush", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
+    {"slot": "arms", "part": "*", "motion": "Damageknock", "weapon": "HMA", "torso": "TWN", "v": {"grip_y": -80, "grip_z": 150}},
     {"slot": "arms", "part": "*", "motion": "Hammer_02", "weapon": "HMA", "torso": "S13", "v": {"blade_pitch": -10}},
 ]
