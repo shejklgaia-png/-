@@ -3,6 +3,7 @@ extends Node3D
 ## 機体を進めるのは戦闘側で、ここは姿勢と、歩きと足踏みの混ぜ合わせ、相手へひねる腰と首、撃破で消える灯を持つ。
 const Travel = preload("res://boss_motion/travel.gd")
 const GlbFile = preload("res://boss_motion/glb_file.gd")
+const Tread = preload("res://aries_gate/aries_tread.gd")
 const MODEL := "res://aries_gate/ARIES.glb"
 const BASE_CLIPS := ["Idle", "Walk", "Back", "TurnL", "TurnR", "Hit", "Intro", "Down"]
 ## 動作の上へ足す向きの分け方 [関節, 腰のひねりの分, 顔の向きの分]
@@ -13,10 +14,14 @@ var meshes: Array[MeshInstance3D] = []
 ## 動作の上へ足す、腰から上のひねり(左回り)と、顔の向き(x 左回り、y 下向き)
 var twist := 0.0
 var look := Vector2.ZERO
+## 着いた蹄を床に留める係と、前に姿勢を反映してから進んだ秒数
+var tread := Tread.new()
+var elapsed := 0.0
 var _names := {}
 var _parts: Array[Node3D] = []
 var _rest: Array[Transform3D] = []
 var _source_pose: Array[Transform3D] = []
+var _source_hoofs: Array[Transform3D] = []
 var _player: AnimationPlayer
 var _blended := 0.0
 var _paths := {}
@@ -74,7 +79,7 @@ func load_model(clips: Array, anchor_height: float) -> bool:
         if not joints.has(row[0]):
             push_error("ARIES: the model lacks the joint " + String(row[0]))
             return false
-    return true
+    return tread.setup(model, joints)
 
 
 func clip_length(clip: String) -> float:
@@ -90,6 +95,7 @@ func travel(clip: String, time: float) -> Vector3:
 func apply_pose(mix: Array, link: float) -> void:
     var total := 0.0
     var blend: Array[Transform3D] = []
+    var hoofs: Array[Transform3D] = []
     for one: Array in mix:
         if one[2] <= 0.0:
             continue
@@ -98,13 +104,17 @@ func apply_pose(mix: Array, link: float) -> void:
         _player.play(_names[one[0]], 0.0)
         _player.seek(clampf(one[1], 0.0, clip_length(one[0]) - 0.0001), true, true)
         total += one[2]
+        var step := tread.hoofs()
         if blend.is_empty():
             blend.resize(_parts.size())
             for i in _parts.size():
                 blend[i] = _parts[i].transform
+            hoofs = step
         else:
             for i in _parts.size():
                 blend[i] = blend[i].interpolate_with(_parts[i].transform, one[2] / total)
+            for i in hoofs.size():
+                hoofs[i] = hoofs[i].interpolate_with(step[i], one[2] / total)
     if link >= 1.0:
         _source_pose.clear()
     elif not _source_pose.is_empty():
@@ -113,8 +123,13 @@ func apply_pose(mix: Array, link: float) -> void:
         for i in _parts.size():
             _source_pose[i] = _source_pose[i].interpolate_with(blend[i], share)
             blend[i] = _source_pose[i]
+        for i in hoofs.size():
+            _source_hoofs[i] = _source_hoofs[i].interpolate_with(hoofs[i], share)
+            hoofs[i] = _source_hoofs[i]
     for i in _parts.size():
         _parts[i].transform = blend[i]
+    tread.settle(hoofs, elapsed)
+    elapsed = 0.0
     _bare.clear()
     for row: Array in BENDS:
         _bare.append(joints[row[0]].basis)
@@ -142,6 +157,8 @@ func capture_link() -> void:
     _source_pose.resize(_parts.size())
     for i in _parts.size():
         _source_pose[i] = _parts[i].transform
+    _source_hoofs = tread.hoofs()
+    tread.relink()
 
 
 func point(joint: String, local: Vector3 = Vector3.ZERO) -> Vector3:

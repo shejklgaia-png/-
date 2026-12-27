@@ -56,6 +56,11 @@ const LOOSE := {
     "Charge": [[0.0, 0.05, "HindHoof_L"], [0.15, 0.20, "HindHoof_R"], [0.21, 0.26, "ForeHoof_L"], [0.36, 0.42, "ForeHoof_R"], [0.43, 9.0, ""]],
     "ChargeEnd": [[0.0, 0.05, "HindHoof_L"], [0.15, 0.18, "HindHoof_R"], [0.21, 0.26, "ForeHoof_L"]],
 }
+## 蹄が床をこすってよい間 [蹄, 始め, 終わり]。前脚で地面をかく構えと、膝をついて崩れる所
+const SCRAPE := {
+    "ChargeReady": [["ForeHoof_R", 0.32, 0.48], ["ForeHoof_R", 0.64, 0.80]],
+    "Down": [["ForeHoof_L", 0.94, 9.0], ["ForeHoof_R", 0.96, 9.0]],
+}
 ## 土ぼこり [時刻, 関節, 強さ(1以上は床が割れて破片が飛ぶ), 流れる向き]。歩きと足踏みは、1周の中の時刻
 const DUST := {
     "Walk": [[0.02, "HindHoof_L", 0.22, -0.2], [0.25, "ForeHoof_L", 0.24, -0.2], [0.50, "HindHoof_R", 0.22, -0.2], [0.75, "ForeHoof_R", 0.24, -0.2]],

@@ -122,6 +122,14 @@ func pose() -> void:
             mix.append([row[0], _gait * _actor.clip_length(row[0]), row[1]])
     else:
         mix.append([clip, clip_time, 1.0])
+    # 歩きと足踏みの間は、足の運びの中でずれが戻る。止まってから残った分だけ踏み直す
+    _actor.tread.still = phase in ["idle", "attack"] and _run == 0.0 and _turn == 0.0
+    _actor.tread.loose.clear()
+    for row: Array in Table.SCRAPE.get(clip, []):
+        if clip_time >= float(row[1]) and clip_time <= float(row[2]):
+            _actor.tread.loose[row[0]] = true
+    # 駆けていた勢いで滑りながら崩れる間は、四本とも留めない
+    _actor.tread.all_loose = phase == "fall" and _slide > 0.0
     _actor.apply_pose(mix, link)
 
 
@@ -496,6 +504,7 @@ func advance(dt: float, player_pos: Vector3, stunned: bool) -> void:
         return
     if link < 1.0:
         link = minf(1.0, link + dt / _link_time)
+    _actor.elapsed += dt
     var from := _beat()
     _step(dt, player_pos, stunned)
     _aim(dt, player_pos)
