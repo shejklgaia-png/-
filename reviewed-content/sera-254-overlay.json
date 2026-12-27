@@ -1,0 +1,108 @@
+{
+  "base": 701,
+  "base_pck_sha256": "9e700b79fd9ab1c09d2a60ade4f16459f60e861851b7e61895f7392b74d99a57",
+  "base_entries": 2721,
+  "merged_entries": 2729,
+  "version": 254,
+  "game_commit": "b3c47918c0371c2a699fdab74ae65f13fb8ea897",
+  "changed": [
+    {
+      "path": ".godot/imported/opening.ogg-5738adb47bb9412683999b0d92597a15.oggvorbisstr",
+      "before": null,
+      "sha256": "c915deb45fac0d0f9a90eea4437231c2b5391af2496544a44267eaba26c0b733"
+    },
+    {
+      "path": ".godot/imported/reunion.ogg-d6ab80980afd6a71ba6b57e94f199560.oggvorbisstr",
+      "before": null,
+      "sha256": "789e7ac8e377d40ba06136308f0551cc57dba6430731003ff32d322e7283b564"
+    },
+    {
+      "path": "opening/audio/phase_lock_r03/phase_music.gdc",
+      "before": "653630eb39c59f5d5be942614de8efce7458b6031787307f9c0a2362bc05ef88",
+      "sha256": "05efbd0466f2ffa05395fd3056f25b74eee97d0879c2020d02b9d96fb8b02eaf"
+    },
+    {
+      "path": "opening/audio/phase_lock_r06/opening.ogg.import",
+      "before": null,
+      "sha256": "08cee0263b1c825c665118c816e9f65b672d61250e24ec29747a7bab05d370df"
+    },
+    {
+      "path": "opening/audio/phase_lock_r06/reunion.ogg.import",
+      "before": null,
+      "sha256": "82f08d677140266adaf2242309232fee29ff29ab76ccc0bb832cee4943a86fb8"
+    },
+    {
+      "path": "opening/cinema/director.gdc",
+      "before": "9e9bccebea83a43dad0700bd41090cdba275d49c3dfa04480f08d5ec825c6d09",
+      "sha256": "dfdc2760575f5d93569d203bf8ee7dddba273bd7302ef43369598a6ea3ba71f8"
+    },
+    {
+      "path": "opening/cinema/screening_release.gdc",
+      "before": "7eb65f9f703bdf701feef3fdebedba46e3ad36a9610e97a91423415be802e052",
+      "sha256": "96defc0c2c10f526409f115339d86143e96149b3caf69d7f94b959f0e9d799cf"
+    },
+    {
+      "path": "scripts/sera_start_blink.gd.remap",
+      "before": null,
+      "sha256": "35e2a77ecf3fadf941fa13d54ab94756204fbfde165089971fb8940e65203065"
+    },
+    {
+      "path": "scripts/sera_start_blink.gdc",
+      "before": null,
+      "sha256": "247cd86e4d97a450e350e5f76120ab730ddc87c34f63c8a5e22452b96fdf7fb9"
+    },
+    {
+      "path": "scripts/sera_startup_mode.gdc",
+      "before": "b5606289fca7878ac4f1072060c39ff787515f0858859bd48d8d56ef159679a4",
+      "sha256": "4cd438f502377ed0e0d192c8e0ceda21a262fb84075d3e8cf13fa41ffe03d577"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gd.remap",
+      "before": null,
+      "sha256": "941dd0d978284fefb55cda28aa31d429bef0a39f2ac13ba4bbccccac523769d9"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gdc",
+      "before": null,
+      "sha256": "041509dcbfa3cb37d7ead7095c7be6f6c6e8332f1f718ae55dbcd9aa9cd1ad5c"
+    },
+    {
+      "path": "scripts/sera_title_nexus.gd.remap",
+      "before": null,
+      "sha256": "13b03b232c5442cf5e9fb30bcaad9cc07d0ebd09b9437122faaf5ab38820ac44"
+    },
+    {
+      "path": "scripts/sera_title_nexus.gdc",
+      "before": null,
+      "sha256": "17014865529ce8b7b6d49949a90f46dcf978311de608a5d12c4c4d25950e82b8"
+    },
+    {
+      "path": "scripts/sera_title_screen.gd.remap",
+      "before": null,
+      "sha256": "10b1b05e8ab122dbc6308f168519ae9d08b0734251a2e4c59d9f8cf7f897cb7d"
+    },
+    {
+      "path": "scripts/sera_title_screen.gdc",
+      "before": null,
+      "sha256": "8b664d09a4d289acc96b1a0a803e0701ca6f9de032c812b92d1eb7dbe1b8b31a"
+    }
+  ],
+  "removed": [
+    {
+      "path": ".godot/imported/opening.ogg-3d3a6217fe46ca9b6433d5628b3252f9.oggvorbisstr",
+      "before": "afa90247818b2f2df3af97b2e7d03f84e137b0e9b0969a084aeb3f3d28ff3550"
+    },
+    {
+      "path": ".godot/imported/reunion.ogg-3ac1128315e6943e3319051dae0d90eb.oggvorbisstr",
+      "before": "97aedcaf16f1f688158836fa25b5f9417e006cfde0e5b43b87133f4c62ac27bf"
+    },
+    {
+      "path": "opening/audio/phase_lock_r05/opening.ogg.import",
+      "before": "24b439a7b07d7982ecc173fa910edb6ade6fe7d3e7bbcb4cd5bf004c13f3fa52"
+    },
+    {
+      "path": "opening/audio/phase_lock_r05/reunion.ogg.import",
+      "before": "cf971177010109ba006672b8c9c85f4ebc834afcb3a1a33edf7b8fadf95a17bf"
+    }
+  ]
+}
