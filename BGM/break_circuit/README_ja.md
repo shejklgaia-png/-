@@ -17,3 +17,4 @@
 
 - 試聴 [SERA BGMライブラリ](https://shejklgaia-png.github.io/Create_Tool/music/)
 - [試聴用MP3・ゲーム用OGGの保管先](https://github.com/shejklgaia-png/bgm/tree/main/break-circuit)
+- **演出用の4レイヤー分離音源（10曲・40本）** [使い方・全音源・同期再生例](stems/README_ja.md)
