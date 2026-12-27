@@ -56,7 +56,7 @@ localhostのブラウザで`http://127.0.0.1:8080/`を開く。スマートフ�
 - 出力互換の`equipment.rig_set`は**選択した対象部位の制作用モデルID**（例：アイリス頭部はD）として保存する。装備セットやセットボーナスを表すものではない。プレビュー用`rig_selection`はスロット別のモデル参照マップにすぎない。
 
 ## 2026-11-21 全身プレビューの立ち姿勢
-- **FULL BODY 3D**は、NEXUSのカスタマイズ画面と同じ`assets/sera_source.json`のユーザー制作アニメーション`NEXUS_pose`（互換名`NEXUSpose`）を0秒でサンプルする。従来の`Wait_motion`（戦闘待機・前屈姿勢）を全身プレビューに使用しない。
+- **FULL BODY 3D**は、NEXUS（拠点の全景）と同じ`assets/sera_source.json`のユーザー制作アニメーション`NEXUS_pose`（互換名`NEXUSpose`）を0秒でサンプルする。従来の`Wait_motion`（戦闘待機・前屈姿勢）を全身プレビューに使用しない。
 - ロード直後と部位換装後は、NEXUS同様`current_clip`、`clip_time`、`blending_for`、`blend_duration`を設定して`SeraRig._apply_animation(0.0)`を呼ぶ。既存の骨格、バード脚の統合トラック、UV、装備モデルはそのまま維持する。
 - **ICON/単体ステータスの撮影**では従来の待機ポーズを保持し、BODY→ICON→BODYを切り替えても互いの姿勢が混ざらない。
 - `NEXUS_pose`が将来原本から消えた場合だけ、NEXUSと同じbind姿勢＋腕角度のフォールバックを使う。ゲーム内NEXUSの脚・腕の接触解消は後述の共有ソルバーへ移行し、現在は**立ちポーズと接触補正の両方が共通**です。オフライン簡易WebGL版はこの原本アニメーションを実行しないため、NEXUS立ちポーズ確認にはGodot Web版を使用する。

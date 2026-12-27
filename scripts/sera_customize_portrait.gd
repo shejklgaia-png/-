@@ -50,17 +50,16 @@ func _shoot() -> void:
     for part in ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]:
         for mesh: MeshInstance3D in rig.call("get_equipment_visible_meshes", part):
             meshes.append(mesh)
-    var box: AABB = sheet.body_box()
-    if meshes.is_empty() or not box.has_surface():
+    var seen: Rect2 = sheet.sight("", rig.rotation.y - sheet._front)
+    if meshes.is_empty() or not seen.has_area():
         return
     if _cam.environment == null: # 部屋の背景と霧は入れない。明るさは部屋に合わせる
         room = sheet.host.find_children("*", "WorldEnvironment", true, false).pop_back()
         _cam.environment = room.environment.duplicate() if room != null else Environment.new()
         _cam.environment.background_mode = Environment.BG_CLEAR_COLOR
         _cam.environment.fog_enabled = false
-    var grown := rig.global_basis.get_scale()
-    var high := maxf(box.size.y * grown.y, box.size.x * grown.x * size.y / size.x) * 1.04
-    var center := rig.global_position + Vector3.UP * box.get_center().y * grown.y
+    var high := maxf(seen.size.y, seen.size.x * size.y / size.x) * 1.04
+    var center := rig.global_position + Vector3(seen.get_center().x, seen.get_center().y, 0.0)
     _cam.look_at_from_position(center + Vector3(0.0, 0.06, 1.0).normalized() * high * 0.5 / tan(deg_to_rad(FOV * 0.5)), center)
     for mesh in meshes:
         mesh.layers |= LAYER
