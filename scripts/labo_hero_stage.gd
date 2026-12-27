@@ -6,6 +6,8 @@ const Atmosphere = preload("res://scripts/sera_worksite_atmosphere.gd")
 const CrateModel = preload("res://scripts/sera_crate_model.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const SeraViewEdges = preload("res://scripts/sera_view_edges.gd")
+const FrameRateSettings = preload("res://scripts/sera_frame_rate_settings.gd")
+const FramePacer = preload("res://scripts/sera_frame_pacer.gd")
 ## Close-up sets are independent life-size outdoor worksites; BASE is iconography.
 ## Keep the existing viewport, model placement and angle editor APIs.
 var crate: Node3D
@@ -35,6 +37,7 @@ var clock: float = 0.0
 var current_section: String = "LABO"
 # BASE warmup constructs geometry without selecting a room or dispatching.
 var prewarm_only: bool = false
+var _motion_pacer: RefCounted = FramePacer.new(FrameRateSettings.get_limit("base_facility"))
 var hero_ink: Node3D
 var rebuilt_scenes: RefCounted
 var atmosphere: RefCounted
@@ -852,7 +855,10 @@ func _crate_idle(delta: float) -> void:
         idle_duration = idle_rng.randf_range(0.8,3.2)
 
 func _process(delta: float) -> void:
-    _update_worksite(delta)
+    var motion_delta: float = _motion_pacer.step(delta)
+    if motion_delta <= 0.0:
+        return
+    _update_worksite(motion_delta)
     CrateModel.apply_work_pose(crate)
 
 

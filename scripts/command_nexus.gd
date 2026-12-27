@@ -5371,6 +5371,7 @@ func _create_fps_option_controls() -> void:
         {"scope": "part_outline", "title": "単体パーツ枠線", "group": 0},
         {"scope": "motion_blur", "title": "モーションブラー", "group": 0},
         {"scope": "base_nexus", "title": "BASE", "group": 1},
+        {"scope": "base_facility", "title": "BASE施設の動き", "group": 1},
         {"scope": "nexus", "title": "NEXUS", "group": 1},
         {"scope": "grid", "title": "GRID 操作", "group": 1},
         {"scope": "combat", "title": "戦闘中", "group": 1},
@@ -5546,7 +5547,7 @@ func _refresh_fps_option_controls() -> void:
     if system_fps_note != null:
         var help: Array[String] = [
             "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
-            "各行をタップしてFPS上限を変更。\n設定はこの端末に保存されます。",
+            "各行をタップしてFPS上限を変更。この端末に保存されます。\nBASEの画面は「BASE」と「施設の動き」の高い方で描画します。",
             "MAX：ゲーム画面の実ピクセル数に合わせます。\n75%・50%・25%はMAX比。UI・タッチ操作は変更しません。",
         ]
         system_fps_note.text = help[system_graphics_tab]

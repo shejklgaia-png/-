@@ -1838,7 +1838,7 @@ func _enter_grid_placement() -> void:
 
 func _grid_camera_arrived() -> void:
     power_transition_busy = false
-    # Keep 60 FPS throughout the zoom-out tween, then return to 30 FPS.
+    # Keep 60 FPS throughout the zoom-out tween, then return to the BASE rate.
     _frame_budget.set_grid_zoomed(grid_placement_active)
     _grid_sync_handles()
 
@@ -2071,10 +2071,13 @@ func _process(delta: float) -> void:
     # Keep game time/GUI alive; no simulation catch-up when the modal closes.
     var facility_open: bool = is_instance_valid(facility_system) and bool(facility_system.call("is_menu_open"))
     _update_menu_snapshot(facility_open and not power_view_active and not power_transition_busy)
+    # CRATE and carriers follow the BASE rate, not the facility motion rate.
+    var world_delta: float = _frame_budget.world_step(delta)
     if not facility_open:
-        _update_crate(delta)
+        _update_crate(world_delta)
     if is_instance_valid(logistics) and not power_view_active and not facility_open:
-        logistics.call("advance", delta)
+        if world_delta > 0.0:
+            logistics.call("advance", world_delta)
         logistics_diagnostic_elapsed += delta
         if logistics_diagnostic_elapsed >= 1.0:
             logistics_diagnostic_elapsed = 0.0

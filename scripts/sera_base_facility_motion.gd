@@ -1,6 +1,8 @@
 extends Node
 const LabPrintArms = preload("res://scripts/sera_base_labo_print_arms.gd")
 const CollectorConveyor = preload("res://scripts/sera_base_collector_conveyor.gd")
+const FrameRateSettings = preload("res://scripts/sera_frame_rate_settings.gd")
+const FramePacer = preload("res://scripts/sera_frame_pacer.gd")
 ## BASE equipment: eight deterministic production-loop motions of actual existing
 ## authored MultiMesh instances. No additional 3D draw nodes, colliders or lights.
 ## Animated positions are in the same local coordinates as the authored model.
@@ -23,12 +25,11 @@ const MOTION_FEATURES: Dictionary = {
     "BUILD_TERMINAL": ["FreshBuildModuleLock", "FreshBuildArmForelink"],
 }
 # Bearing and pinion stay fixed while the machine above the slewing ring
-# rotates together. The existing 30 Hz MultiMesh animation cap is retained.
+# rotates together.
 const CRANE_SLEW_FEATURES = [
     "CollectorCraneTurntableSkirt", "CollectorCranePrimaryCasting",
     "CollectorCraneSecondaryCasting", "FreshCollectorMotorGlow",
 ]
-const TICK_SECONDS: float = 1.0 / 30.0
 
 static func animated_features_for(key: String) -> Array:
     var features: Array = (MOTION_FEATURES.get(key, []) as Array).duplicate()
@@ -44,7 +45,7 @@ var _parts: Dictionary = {}
 var _body_yaw: float = 0.0
 var _model_scale: float = 1.0
 var _clock: float = 0.0
-var _accumulator: float = 0.0
+var _pacer: RefCounted = FramePacer.new(FrameRateSettings.DEFAULTS["base_facility"])
 const MATERIAL_SECONDS = {"LABO":21.2, "SMELTER":7.2, "RECYCLER":6.4, "STORAGE":7.5}
 var _material_running: bool = false
 var _material_has_completed: bool = false
@@ -105,7 +106,7 @@ func begin_material_cycle() -> void:
         _print_variant = _next_print_variant
         _next_print_variant = (_next_print_variant + 1) % PRINT_FEATURES.size()
     _clock = 0.0
-    _accumulator = 0.0
+    _pacer.reset()
     _material_running = true
     sample_at(0.0)
 
@@ -127,6 +128,7 @@ func bind_to(model: Node3D, key: String) -> void:
     _body_yaw = float(model.get_meta("body_yaw", 0.0))
     _model_scale = float(model.get_meta("visual_model_scale", 1.0))
     model.add_child(self)
+    _pacer = FramePacer.new(FrameRateSettings.get_limit("base_facility"))
     # No processing for models without animated instances.
     set_process(not expected.is_empty())
     if not expected.is_empty():
@@ -143,13 +145,9 @@ func _process(delta: float) -> void:
         _material_running = false
         _material_has_completed = true
         return
-    _accumulator += maxf(0.0, delta)
-    # A stable 30Hz animation cap amortizes MultiMesh transform uploads on
-    # Android without storing a new copy of any geometry or spawning timers.
-    if _accumulator < TICK_SECONDS:
-        return
-    _accumulator = fmod(_accumulator, TICK_SECONDS)
-    sample_at(_clock)
+    # The "BASE施設の動き" setting caps MultiMesh transform uploads on Android.
+    if _pacer.step(delta) > 0.0:
+        sample_at(_clock)
 
 func _at(local: Vector3) -> Vector3:
     return Basis(Vector3.UP, _body_yaw) * (local * _model_scale)
@@ -594,7 +592,7 @@ func sample_at(seconds: float) -> void:
                 var crease_mesh: MultiMesh = record["crease_mesh"] as MultiMesh
                 crease_mesh.set_instance_transform(
                     int(record["crease_index"]), pose)
-    # Explicit 30 Hz marker for the shared ID viewport. In-place MultiMesh
+    # Explicit pose marker for the shared ID viewport. In-place MultiMesh
     # updates do not change resource identity or node transforms.
     if is_instance_valid(_model):
         _model.set_meta("sera_outline_pose_stamp",
