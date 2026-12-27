@@ -1,0 +1,60 @@
+{
+  "id": "08_rail_jack",
+  "title": "Rail Jack",
+  "title_ja": "鋼の大脱線",
+  "target": "重装甲の工事列車",
+  "source_master": "SERA_08_Rail_Jack.wav",
+  "source_master_sha256": "92b9025ead888496c6dcb184802e6f088c84fa13d06f128b905d56532c702c2c",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 5366400,
+  "start_sample": 0,
+  "duration_sec": 111.8,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 23.41,
+  "model_residual_dbfs": -34.8,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "e5c79498086c5d5387dfc9772538f07d893aae52e4b0eca809ebf141ea5a33fb",
+      "bytes": 2055053,
+      "rms_dbfs": -27.667,
+      "peak_dbfs": -5.113
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "fbfdb13af9e23e5226d0c1604dbe883d546725d16bed0d4cf5c5b559f4d71558",
+      "bytes": 1632483,
+      "rms_dbfs": -19.831,
+      "peak_dbfs": -8.587
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "9417a2234612c5affc592afbb519721d1e7b41ae8e2dd2cf970c34aad822d300",
+      "bytes": 1695748,
+      "rms_dbfs": -25.566,
+      "peak_dbfs": -5.508
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "ac10c321c862440af0fc8ae38cebe9042c265acc2dc6c523865f5f239efa92ca",
+      "bytes": 1651179,
+      "rms_dbfs": -36.298,
+      "peak_dbfs": -8.643
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "b26bff44abb41af4a63200ae05922527f4576c00ecf5a3e49a6902205540920a",
+      "bytes": 2069791,
+      "rms_dbfs": -25.429,
+      "peak_dbfs": -6.261
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "8ff750480f137f9975ccae7ca822e4e91da0c27374f107d32ddde8019de70fc4",
+      "bytes": 1822850,
+      "rms_dbfs": -42.136,
+      "peak_dbfs": -16.136
+    }
+  ]
+}

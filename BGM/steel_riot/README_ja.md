@@ -18,3 +18,11 @@
 |Still Standing（それでも、立ち上がる）|168|122.859|合体重機|
 
 試聴：[SERA BGMライブラリ](https://shejklgaia-png.github.io/Create_Tool/music/)
+
+## 演出制作向け分離音源
+
+- [演出用ステム音源・使用案内](stems/README_ja.md)（全10曲・6パート、フル尺）
+- [金属打撃・機械音の切り出し候補時刻](stems/metal_fx_cues_ja.md)
+- [同期・音量・ファイル索引](stems/manifest.json)
+
+制作専用素材です。ゲーム用のループ版とは時間位置が異なり、通常のGodotインポート対象外です。

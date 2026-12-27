@@ -1,0 +1,60 @@
+{
+  "id": "07_twin_saws",
+  "title": "Twin Saws",
+  "title_ja": "火花の中へ",
+  "target": "双刃の切断機",
+  "source_master": "SERA_07_Twin_Saws.wav",
+  "source_master_sha256": "1fd0b25769486726e051fc601584b845db2e61184822115b55e30e15abc91abb",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 4608000,
+  "start_sample": 0,
+  "duration_sec": 96.0,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 18.71,
+  "model_residual_dbfs": -36.96,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "f0e474487b8c45d35240256c812c9fe450e6c92f8249ff63aca877ba97a3b8e8",
+      "bytes": 1961299,
+      "rms_dbfs": -23.2,
+      "peak_dbfs": -6.367
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "52b19261f2037e05785e07cf293280033edd9afae3b409c85032c7d7ae3c3220",
+      "bytes": 1469098,
+      "rms_dbfs": -27.0,
+      "peak_dbfs": -12.952
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "7c5bbc7bae4384d372045219b50584a7bdda59aef02059decb9c6024692d3334",
+      "bytes": 1667565,
+      "rms_dbfs": -24.34,
+      "peak_dbfs": -8.333
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "62622e5b29f31af2d1e2231fe28ff679b525c9a783b8bedb19f38b59a0037c10",
+      "bytes": 1573630,
+      "rms_dbfs": -61.719,
+      "peak_dbfs": -26.732
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "81f7bb7ac25ac762d5b727dd2aad66338dd1067e53d8c8706fedc05939321a4e",
+      "bytes": 1993057,
+      "rms_dbfs": -32.488,
+      "peak_dbfs": -8.788
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "c1f5c1776f746b95917c84a783ebc10087ef580ee341652ddd08d0d58f183b6d",
+      "bytes": 1722655,
+      "rms_dbfs": -36.761,
+      "peak_dbfs": -14.543
+    }
+  ]
+}

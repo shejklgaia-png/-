@@ -1,0 +1,60 @@
+{
+  "id": "04_dead_press",
+  "title": "Dead Press",
+  "title_ja": "圧壊寸前",
+  "target": "油圧プレス",
+  "source_master": "SERA_04_Dead_Press.wav",
+  "source_master_sha256": "b532986d5205b2a12f37d712bdb7934c6d1980b78cf11a9939ae1fd7364714fb",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 5376000,
+  "start_sample": 0,
+  "duration_sec": 112.0,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 20.28,
+  "model_residual_dbfs": -38.13,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "a4345d9ffe1b42fb49189355c24d5d6c1610039df344c83ec788deca110dfdc6",
+      "bytes": 1936357,
+      "rms_dbfs": -23.532,
+      "peak_dbfs": -6.871
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "2bf5bc71bd8585dbce1433149dbd119007aa507d6f1bd1b4af0c7401897c7929",
+      "bytes": 1401795,
+      "rms_dbfs": -33.071,
+      "peak_dbfs": -18.823
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "34d9e574756af48594a587c0296686c7614d3015abd01294635c0549b0e487c6",
+      "bytes": 1821983,
+      "rms_dbfs": -20.666,
+      "peak_dbfs": -5.739
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "a026dd3e20a2e40b02570526e0438401309a5a8c199b2420a9384b9add25cca6",
+      "bytes": 1688494,
+      "rms_dbfs": -78.317,
+      "peak_dbfs": -43.792
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "2441303f21a873339036b6a9322a72d9364caac970db7d651845ec94404ef0b4",
+      "bytes": 1977657,
+      "rms_dbfs": -35.67,
+      "peak_dbfs": -10.043
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "a3a601ff427444b6cd53b07623e28f6090894461a278472a470aa0c5aec6a99f",
+      "bytes": 1657560,
+      "rms_dbfs": -42.365,
+      "peak_dbfs": -15.756
+    }
+  ]
+}

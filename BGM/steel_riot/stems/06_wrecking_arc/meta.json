@@ -1,0 +1,60 @@
+{
+  "id": "06_wrecking_arc",
+  "title": "Wrecking Arc",
+  "title_ja": "鉄球の軌道",
+  "target": "解体用鉄球",
+  "source_master": "SERA_06_Wrecking_Arc.wav",
+  "source_master_sha256": "c76108cdaeb6d6ff57fec389a8abda688b524a0a699cdd3fb69d29f051d14618",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 5040000,
+  "start_sample": 0,
+  "duration_sec": 105.0,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 19.42,
+  "model_residual_dbfs": -33.208,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "01dcfb2af1abb3ff0e9aa562b47a295215e58dc9c324ca0b850b548e4c8a3f06",
+      "bytes": 1738624,
+      "rms_dbfs": -23.943,
+      "peak_dbfs": -5.644
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "ba5e478512789afeff482f0a9ea9ae17acee4dcda3482575eec60522865a3b0d",
+      "bytes": 1365684,
+      "rms_dbfs": -33.909,
+      "peak_dbfs": -10.449
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "e8a9f3a352101ff0f3ebb59dcd399752b528d0da6a73f49b1d292dc4672c7bb7",
+      "bytes": 1646251,
+      "rms_dbfs": -21.07,
+      "peak_dbfs": -5.205
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "c5ce0170dbc7a3b3dfc41f8abed722e50d8436df35caae01ae1320b529845ba7",
+      "bytes": 1543282,
+      "rms_dbfs": -46.174,
+      "peak_dbfs": -14.455
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "8b23653c7c6522865f3d0199043b279818e2acf6a63540235f8f82504f88ba47",
+      "bytes": 1805663,
+      "rms_dbfs": -28.938,
+      "peak_dbfs": -8.178
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "fc72e92e4b27c35b5e1349d062136dfe7d592ab913287bd35626f77063e077f4",
+      "bytes": 1521258,
+      "rms_dbfs": -38.343,
+      "peak_dbfs": -11.27
+    }
+  ]
+}

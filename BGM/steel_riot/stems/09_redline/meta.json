@@ -1,0 +1,60 @@
+{
+  "id": "09_redline",
+  "title": "Redline",
+  "title_ja": "炉心臨界",
+  "target": "溶鉱炉の運搬機",
+  "source_master": "SERA_09_Redline.wav",
+  "source_master_sha256": "ee68e25a300d6c0e7847b815ac271e97ec92a93f725157f6232fa1a1cb1ef95b",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 5472000,
+  "start_sample": 0,
+  "duration_sec": 114.0,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 21.78,
+  "model_residual_dbfs": -34.264,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "40aff4ea0fbb769e49e8e0ea8c70a35a73650429bea737677dcffc9a2bb9ff22",
+      "bytes": 2043698,
+      "rms_dbfs": -21.658,
+      "peak_dbfs": -4.842
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "df8586ca1eedd5212ab58df84f437347e0815f947def028f79bade921c8db702",
+      "bytes": 1621675,
+      "rms_dbfs": -19.231,
+      "peak_dbfs": -4.635
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "77bbfbac568f124aa42e878eeab9d5ac1890e79c3dc2f9d28c7a0047f8105a4e",
+      "bytes": 1765109,
+      "rms_dbfs": -36.113,
+      "peak_dbfs": -12.774
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "d317da45e08509dfd88a806f8ba815bbacae59894948bb4e2958e7104fd8cafa",
+      "bytes": 1775632,
+      "rms_dbfs": -75.552,
+      "peak_dbfs": -51.178
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "b47cb143655be846a4389ad628ee50101626922b645e8d99d47b74496c8f8427",
+      "bytes": 2239391,
+      "rms_dbfs": -26.127,
+      "peak_dbfs": -6.365
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "17fe6ae5f7c7ae24e8c014fe6e16795427abec183713e9695065d981cf96aa96",
+      "bytes": 1833114,
+      "rms_dbfs": -37.671,
+      "peak_dbfs": -10.363
+    }
+  ]
+}

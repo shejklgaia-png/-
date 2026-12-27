@@ -1,0 +1,60 @@
+{
+  "id": "10_still_standing",
+  "title": "Still Standing",
+  "title_ja": "それでも、立ち上がる",
+  "target": "合体重機",
+  "source_master": "SERA_10_Still_Standing.wav",
+  "source_master_sha256": "13ff103f965af8d3d98489b9594f394a7cf7fb4f2c82bed835f6b8116de84fe4",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 6580800,
+  "start_sample": 0,
+  "duration_sec": 137.1,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 21.89,
+  "model_residual_dbfs": -36.958,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "7ef853650323d4a56c9b286343be53b7cf00b47da2726186450493098386b7e2",
+      "bytes": 2586626,
+      "rms_dbfs": -22.948,
+      "peak_dbfs": -7.422
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "50c73df414cad596cac78c52260bf5f3fb8bdc8384694eeaca759d117c8af321",
+      "bytes": 1901983,
+      "rms_dbfs": -24.193,
+      "peak_dbfs": -11.833
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "572ffdfbf8c36c90a9c2ebdb6691c1dfc6ace3b10b4e9cfed57d819530c55347",
+      "bytes": 2249078,
+      "rms_dbfs": -29.632,
+      "peak_dbfs": -9.986
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "52954e8d870e5f45946779ee54b8b1e557cd013defc41fb0ef3daf7962ff1416",
+      "bytes": 2154139,
+      "rms_dbfs": -76.293,
+      "peak_dbfs": -24.987
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "5ad9c4cfa229c653af06a135990b3a37ed017d142e71ce739ac1f76385aae654",
+      "bytes": 3030612,
+      "rms_dbfs": -22.993,
+      "peak_dbfs": -6.762
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "48e55606bab221e79193ddcb8da024b817ac6059eadd6ff98f30b27e4c10f9c9",
+      "bytes": 2438242,
+      "rms_dbfs": -40.848,
+      "peak_dbfs": -15.009
+    }
+  ]
+}

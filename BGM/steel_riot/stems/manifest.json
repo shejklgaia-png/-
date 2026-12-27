@@ -1,0 +1,983 @@
+{
+  "collection": "SERA STEEL RIOT",
+  "purpose": "cinematic and adaptive music production archive; not imported by Godot",
+  "codec": "Ogg Vorbis q5",
+  "group": "full-length stems, start sample 0",
+  "separator": "Demucs 4.0.1 / HTDemucs 6-source 5c90dfd2-34c22ccb, local CPU; estimated metal transients; mixture residual added to other",
+  "track_count": 10,
+  "stem_count": 60,
+  "audio_total_bytes": 110004604,
+  "metal_fx_clip_candidates_note": "自動抽出した強めの金属音候補の位置。実際の効果音としての適否・境界は要試聴。",
+  "tracks": [
+    {
+      "id": "01_piledriver",
+      "title": "Piledriver",
+      "title_ja": "杭打ち機の咆哮",
+      "target": "杭打ち機",
+      "source_master": "SERA_01_Piledriver.wav",
+      "source_master_sha256": "2deca966977c8dc85fdf06554efcacb615c10936419a0eaf9656986f0a041e2d",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5040000,
+      "start_sample": 0,
+      "duration_sec": 105.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 19.88,
+      "model_residual_dbfs": -35.68,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "1cf573d08a3bebd0722d6774a3781ce1f895d4c1f12480a57f6b893d2abe350b",
+          "bytes": 2063639,
+          "rms_dbfs": -22.224,
+          "peak_dbfs": -5.68
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "6d4b7cecbf257cec1b5346d48f2614e13d57532d6147215f4f61facf53e204da",
+          "bytes": 1500472,
+          "rms_dbfs": -24.216,
+          "peak_dbfs": -8.46
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "af8ccb95dff1af00ec1127ba7aeb9500aa8bd1eee4a5c4e9d9b01d7e92080fb5",
+          "bytes": 1776814,
+          "rms_dbfs": -24.364,
+          "peak_dbfs": -8.639
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "3a9b003d867bac0e9ffcffbf10ab70e57a88f5c3244455d8f82e3697b8294e5c",
+          "bytes": 1717934,
+          "rms_dbfs": -67.987,
+          "peak_dbfs": -19.272
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "048abace06bb594eac6c65337a9517f0f0b477b567ea1e275cea54cdd7c656b8",
+          "bytes": 2031523,
+          "rms_dbfs": -25.485,
+          "peak_dbfs": -8.04
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "dc27616fee9cfe1820c7de634a870513fcb9ed5fb3219f79464bf28f27f6daef",
+          "bytes": 1709530,
+          "rms_dbfs": -41.47,
+          "peak_dbfs": -14.542
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 54720,
+          "center_sec": 1.14,
+          "rms_dbfs": -28.47
+        },
+        {
+          "center_sample": 936960,
+          "center_sec": 19.52,
+          "rms_dbfs": -32.85
+        },
+        {
+          "center_sample": 2880960,
+          "center_sec": 60.02,
+          "rms_dbfs": -32.86
+        },
+        {
+          "center_sample": 3063360,
+          "center_sec": 63.82,
+          "rms_dbfs": -32.59
+        },
+        {
+          "center_sample": 3279360,
+          "center_sec": 68.32,
+          "rms_dbfs": -33.02
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_01_piledriver.ogg",
+        "frames": 4320251,
+        "source_begin_sample_before_rotation": 136838,
+        "source_end_sample_before_rotation": 4457089,
+        "circular_left_rotation_samples": 6732,
+        "crossfade_samples": 6120,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "02_tread_riot",
+      "title": "Tread Riot",
+      "title_ja": "履帯暴走",
+      "target": "ブルドーザー",
+      "source_master": "SERA_02_Tread_Riot.wav",
+      "source_master_sha256": "fce18847a5d04772b8777cf98dc32d1d63d4854abd86362abee44db4cdaa48c8",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 4800000,
+      "start_sample": 0,
+      "duration_sec": 100.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 21.44,
+      "model_residual_dbfs": -33.679,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "739ab2bd114f6f82775a4fcd664a082262db73ba17b16da2887b7bacb58c2027",
+          "bytes": 1818191,
+          "rms_dbfs": -18.383,
+          "peak_dbfs": -4.482
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "c96bb08102ae05bb6d11376779f7278cfd06bdc8e81d5a6aef3c0f4a1f40d016",
+          "bytes": 1520580,
+          "rms_dbfs": -21.786,
+          "peak_dbfs": -5.566
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "e8a6636754839e3f876eba12579c22e5af8be11810a1feafc4dba047c1f18f1b",
+          "bytes": 1544532,
+          "rms_dbfs": -34.887,
+          "peak_dbfs": -12.086
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "dbfc7375221e60be526f113d04dad179ad2f018c76553a1da38ad2681b8429b5",
+          "bytes": 1567962,
+          "rms_dbfs": -75.113,
+          "peak_dbfs": -51.038
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "202f6445e8a4948d75e993164099df950f65c4e62f3b3837a1162deb88d59fde",
+          "bytes": 1941690,
+          "rms_dbfs": -29.422,
+          "peak_dbfs": -6.862
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "ba9bb2a18531b060f18a30fcbbc99f33cc9fa4625be0507b55201ecc27a9e925",
+          "bytes": 1648829,
+          "rms_dbfs": -35.813,
+          "peak_dbfs": -9.078
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 124800,
+          "center_sec": 2.6,
+          "rms_dbfs": -22.16
+        },
+        {
+          "center_sample": 519360,
+          "center_sec": 10.82,
+          "rms_dbfs": -26.94
+        },
+        {
+          "center_sample": 840000,
+          "center_sec": 17.5,
+          "rms_dbfs": -26.77
+        },
+        {
+          "center_sample": 1005120,
+          "center_sec": 20.94,
+          "rms_dbfs": -26.65
+        },
+        {
+          "center_sample": 1399680,
+          "center_sec": 29.16,
+          "rms_dbfs": -27.07
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_02_tread_riot.ogg",
+        "frames": 4319944,
+        "source_begin_sample_before_rotation": 152010,
+        "source_end_sample_before_rotation": 4471954,
+        "circular_left_rotation_samples": 7224,
+        "crossfade_samples": 6800,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "03_bore_rush",
+      "title": "Bore Rush",
+      "title_ja": "地底突破",
+      "target": "トンネル掘削機",
+      "source_master": "SERA_03_Bore_Rush.wav",
+      "source_master_sha256": "7779d05c430563125f3adf9bd93418033df3345ddd0ccffe31f15582d0ad3f07",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5342400,
+      "start_sample": 0,
+      "duration_sec": 111.3,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 19.36,
+      "model_residual_dbfs": -33.924,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "dc544188579fd9b16dbd8dff85af8f97cf9d34dc75c98927bb7e1c4d2f6cd856",
+          "bytes": 2105050,
+          "rms_dbfs": -21.546,
+          "peak_dbfs": -6.015
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "934a4f9b2d2bbb66a7df8536e2be0079f0fd4b1cc463a2539852fcaa7e504523",
+          "bytes": 1669927,
+          "rms_dbfs": -24.846,
+          "peak_dbfs": -10.996
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "85f6b99d0b73fe503c8e0687ef43e6a3cf10420be5a8468756e5f3bd3ee26355",
+          "bytes": 1746449,
+          "rms_dbfs": -47.382,
+          "peak_dbfs": -17.145
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "31545ec2799dfffc118ac45f089d7fc24b4012cf16aaa5dec3d808bd3b3efd62",
+          "bytes": 1799653,
+          "rms_dbfs": -74.919,
+          "peak_dbfs": -44.105
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "830888873b74b449fa577cb61cf5f3677ed493882c1e8cfaf506a45871d80964",
+          "bytes": 2276462,
+          "rms_dbfs": -24.019,
+          "peak_dbfs": -6.745
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "2113b5e3a9f2b3508677d32027fa31ccfe4282093171d8489b43cf0dd3052b16",
+          "bytes": 1943222,
+          "rms_dbfs": -36.137,
+          "peak_dbfs": -13.473
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 103680,
+          "center_sec": 2.16,
+          "rms_dbfs": -26.72
+        },
+        {
+          "center_sample": 314880,
+          "center_sec": 6.56,
+          "rms_dbfs": -26.2
+        },
+        {
+          "center_sample": 1254720,
+          "center_sec": 26.14,
+          "rms_dbfs": -27.15
+        },
+        {
+          "center_sample": 1668480,
+          "center_sec": 34.76,
+          "rms_dbfs": -27.7
+        },
+        {
+          "center_sample": 3269760,
+          "center_sec": 68.12,
+          "rms_dbfs": -26.73
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_03_bore_rush.ogg",
+        "frames": 4766788,
+        "source_begin_sample_before_rotation": 390436,
+        "source_end_sample_before_rotation": 5157224,
+        "circular_left_rotation_samples": 6223,
+        "crossfade_samples": 5628,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "04_dead_press",
+      "title": "Dead Press",
+      "title_ja": "圧壊寸前",
+      "target": "油圧プレス",
+      "source_master": "SERA_04_Dead_Press.wav",
+      "source_master_sha256": "b532986d5205b2a12f37d712bdb7934c6d1980b78cf11a9939ae1fd7364714fb",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5376000,
+      "start_sample": 0,
+      "duration_sec": 112.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 20.28,
+      "model_residual_dbfs": -38.13,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "a4345d9ffe1b42fb49189355c24d5d6c1610039df344c83ec788deca110dfdc6",
+          "bytes": 1936357,
+          "rms_dbfs": -23.532,
+          "peak_dbfs": -6.871
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "2bf5bc71bd8585dbce1433149dbd119007aa507d6f1bd1b4af0c7401897c7929",
+          "bytes": 1401795,
+          "rms_dbfs": -33.071,
+          "peak_dbfs": -18.823
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "34d9e574756af48594a587c0296686c7614d3015abd01294635c0549b0e487c6",
+          "bytes": 1821983,
+          "rms_dbfs": -20.666,
+          "peak_dbfs": -5.739
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "a026dd3e20a2e40b02570526e0438401309a5a8c199b2420a9384b9add25cca6",
+          "bytes": 1688494,
+          "rms_dbfs": -78.317,
+          "peak_dbfs": -43.792
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "2441303f21a873339036b6a9322a72d9364caac970db7d651845ec94404ef0b4",
+          "bytes": 1977657,
+          "rms_dbfs": -35.67,
+          "peak_dbfs": -10.043
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "a3a601ff427444b6cd53b07623e28f6090894461a278472a470aa0c5aec6a99f",
+          "bytes": 1657560,
+          "rms_dbfs": -42.365,
+          "peak_dbfs": -15.756
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 672960,
+          "center_sec": 14.02,
+          "rms_dbfs": -29.96
+        },
+        {
+          "center_sample": 864960,
+          "center_sec": 18.02,
+          "rms_dbfs": -30.1
+        },
+        {
+          "center_sample": 1056960,
+          "center_sec": 22.02,
+          "rms_dbfs": -30.15
+        },
+        {
+          "center_sample": 2785920,
+          "center_sec": 58.04,
+          "rms_dbfs": -29.82
+        },
+        {
+          "center_sample": 3232320,
+          "center_sec": 67.34,
+          "rms_dbfs": -30.27
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_04_dead_press.ogg",
+        "frames": 4607949,
+        "source_begin_sample_before_rotation": 374358,
+        "source_end_sample_before_rotation": 4982307,
+        "circular_left_rotation_samples": 8409,
+        "crossfade_samples": 8160,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "05_chain_swing",
+      "title": "Chain Swing",
+      "title_ja": "磁力の罠",
+      "target": "マグネットクレーン",
+      "source_master": "SERA_05_Chain_Swing.wav",
+      "source_master_sha256": "289c31ed9036e33957e90ea7b26c12895c7e0e40c652cd9e0963a5cf96eff4b0",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 4915200,
+      "start_sample": 0,
+      "duration_sec": 102.4,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 22.53,
+      "model_residual_dbfs": -37.721,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "285fcb4891111d567d52f4790778fe4784fbbdb1e1e84771d907d90bce50043a",
+          "bytes": 2024346,
+          "rms_dbfs": -19.47,
+          "peak_dbfs": -6.823
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "538740ca9fd1d2807534af7ea363cc3047b747115d5b4f1f94878ff4e046a942",
+          "bytes": 1448908,
+          "rms_dbfs": -20.095,
+          "peak_dbfs": -8.758
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "de451f7f9cd8bfb526d6aa4c6acaddd9db444be35c5dea7dfcf769676104b8c6",
+          "bytes": 1617212,
+          "rms_dbfs": -33.553,
+          "peak_dbfs": -8.732
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "a447f4f3739b1c3a848664fddd11d6dc48c59a02f50f305f68c9473b9ce36dcc",
+          "bytes": 1592523,
+          "rms_dbfs": -77.882,
+          "peak_dbfs": -53.262
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "e23c7af9f09d09786f64791e093ad05a688425412bb79397ba5bcf3d245a84f9",
+          "bytes": 2055954,
+          "rms_dbfs": -29.495,
+          "peak_dbfs": -9.621
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "84930ab1cfe7debce24da9031526592a1db896be49a0adfb38422eb596d817f3",
+          "bytes": 1824887,
+          "rms_dbfs": -38.685,
+          "peak_dbfs": -14.118
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 34560,
+          "center_sec": 0.72,
+          "rms_dbfs": -26.77
+        },
+        {
+          "center_sample": 2492160,
+          "center_sec": 51.92,
+          "rms_dbfs": -27.59
+        },
+        {
+          "center_sample": 2652480,
+          "center_sec": 55.26,
+          "rms_dbfs": -26.95
+        },
+        {
+          "center_sample": 2799360,
+          "center_sec": 58.32,
+          "rms_dbfs": -26.85
+        },
+        {
+          "center_sample": 3106560,
+          "center_sec": 64.72,
+          "rms_dbfs": -26.94
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_05_chain_swing.ogg",
+        "frames": 4300745,
+        "source_begin_sample_before_rotation": 299343,
+        "source_end_sample_before_rotation": 4600088,
+        "circular_left_rotation_samples": 6987,
+        "crossfade_samples": 6528,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "06_wrecking_arc",
+      "title": "Wrecking Arc",
+      "title_ja": "鉄球の軌道",
+      "target": "解体用鉄球",
+      "source_master": "SERA_06_Wrecking_Arc.wav",
+      "source_master_sha256": "c76108cdaeb6d6ff57fec389a8abda688b524a0a699cdd3fb69d29f051d14618",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5040000,
+      "start_sample": 0,
+      "duration_sec": 105.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 19.42,
+      "model_residual_dbfs": -33.208,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "01dcfb2af1abb3ff0e9aa562b47a295215e58dc9c324ca0b850b548e4c8a3f06",
+          "bytes": 1738624,
+          "rms_dbfs": -23.943,
+          "peak_dbfs": -5.644
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "ba5e478512789afeff482f0a9ea9ae17acee4dcda3482575eec60522865a3b0d",
+          "bytes": 1365684,
+          "rms_dbfs": -33.909,
+          "peak_dbfs": -10.449
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "e8a9f3a352101ff0f3ebb59dcd399752b528d0da6a73f49b1d292dc4672c7bb7",
+          "bytes": 1646251,
+          "rms_dbfs": -21.07,
+          "peak_dbfs": -5.205
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "c5ce0170dbc7a3b3dfc41f8abed722e50d8436df35caae01ae1320b529845ba7",
+          "bytes": 1543282,
+          "rms_dbfs": -46.174,
+          "peak_dbfs": -14.455
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "8b23653c7c6522865f3d0199043b279818e2acf6a63540235f8f82504f88ba47",
+          "bytes": 1805663,
+          "rms_dbfs": -28.938,
+          "peak_dbfs": -8.178
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "fc72e92e4b27c35b5e1349d062136dfe7d592ab913287bd35626f77063e077f4",
+          "bytes": 1521258,
+          "rms_dbfs": -38.343,
+          "peak_dbfs": -11.27
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 2802240,
+          "center_sec": 58.38,
+          "rms_dbfs": -26.53
+        },
+        {
+          "center_sample": 3051840,
+          "center_sec": 63.58,
+          "rms_dbfs": -26.11
+        },
+        {
+          "center_sample": 3286080,
+          "center_sec": 68.46,
+          "rms_dbfs": -25.88
+        },
+        {
+          "center_sample": 3407040,
+          "center_sec": 70.98,
+          "rms_dbfs": -25.84
+        },
+        {
+          "center_sample": 4587840,
+          "center_sec": 95.58,
+          "rms_dbfs": -26.67
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_06_wrecking_arc.ogg",
+        "frames": 4095877,
+        "source_begin_sample_before_rotation": 418030,
+        "source_end_sample_before_rotation": 4513907,
+        "circular_left_rotation_samples": 7634,
+        "crossfade_samples": 7253,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "07_twin_saws",
+      "title": "Twin Saws",
+      "title_ja": "火花の中へ",
+      "target": "双刃の切断機",
+      "source_master": "SERA_07_Twin_Saws.wav",
+      "source_master_sha256": "1fd0b25769486726e051fc601584b845db2e61184822115b55e30e15abc91abb",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 4608000,
+      "start_sample": 0,
+      "duration_sec": 96.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 18.71,
+      "model_residual_dbfs": -36.96,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "f0e474487b8c45d35240256c812c9fe450e6c92f8249ff63aca877ba97a3b8e8",
+          "bytes": 1961299,
+          "rms_dbfs": -23.2,
+          "peak_dbfs": -6.367
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "52b19261f2037e05785e07cf293280033edd9afae3b409c85032c7d7ae3c3220",
+          "bytes": 1469098,
+          "rms_dbfs": -27.0,
+          "peak_dbfs": -12.952
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "7c5bbc7bae4384d372045219b50584a7bdda59aef02059decb9c6024692d3334",
+          "bytes": 1667565,
+          "rms_dbfs": -24.34,
+          "peak_dbfs": -8.333
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "62622e5b29f31af2d1e2231fe28ff679b525c9a783b8bedb19f38b59a0037c10",
+          "bytes": 1573630,
+          "rms_dbfs": -61.719,
+          "peak_dbfs": -26.732
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "81f7bb7ac25ac762d5b727dd2aad66338dd1067e53d8c8706fedc05939321a4e",
+          "bytes": 1993057,
+          "rms_dbfs": -32.488,
+          "peak_dbfs": -8.788
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "c1f5c1776f746b95917c84a783ebc10087ef580ee341652ddd08d0d58f183b6d",
+          "bytes": 1722655,
+          "rms_dbfs": -36.761,
+          "peak_dbfs": -14.543
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 204480,
+          "center_sec": 4.26,
+          "rms_dbfs": -26.33
+        },
+        {
+          "center_sample": 2486400,
+          "center_sec": 51.8,
+          "rms_dbfs": -26.8
+        },
+        {
+          "center_sample": 2612160,
+          "center_sec": 54.42,
+          "rms_dbfs": -25.45
+        },
+        {
+          "center_sample": 2749440,
+          "center_sec": 57.28,
+          "rms_dbfs": -24.1
+        },
+        {
+          "center_sample": 3824640,
+          "center_sec": 79.68,
+          "rms_dbfs": -24.51
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_07_twin_saws.ogg",
+        "frames": 4096000,
+        "source_begin_sample_before_rotation": 249386,
+        "source_end_sample_before_rotation": 4345386,
+        "circular_left_rotation_samples": 5778,
+        "crossfade_samples": 5440,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "08_rail_jack",
+      "title": "Rail Jack",
+      "title_ja": "鋼の大脱線",
+      "target": "重装甲の工事列車",
+      "source_master": "SERA_08_Rail_Jack.wav",
+      "source_master_sha256": "92b9025ead888496c6dcb184802e6f088c84fa13d06f128b905d56532c702c2c",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5366400,
+      "start_sample": 0,
+      "duration_sec": 111.8,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 23.41,
+      "model_residual_dbfs": -34.8,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "e5c79498086c5d5387dfc9772538f07d893aae52e4b0eca809ebf141ea5a33fb",
+          "bytes": 2055053,
+          "rms_dbfs": -27.667,
+          "peak_dbfs": -5.113
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "fbfdb13af9e23e5226d0c1604dbe883d546725d16bed0d4cf5c5b559f4d71558",
+          "bytes": 1632483,
+          "rms_dbfs": -19.831,
+          "peak_dbfs": -8.587
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "9417a2234612c5affc592afbb519721d1e7b41ae8e2dd2cf970c34aad822d300",
+          "bytes": 1695748,
+          "rms_dbfs": -25.566,
+          "peak_dbfs": -5.508
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "ac10c321c862440af0fc8ae38cebe9042c265acc2dc6c523865f5f239efa92ca",
+          "bytes": 1651179,
+          "rms_dbfs": -36.298,
+          "peak_dbfs": -8.643
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "b26bff44abb41af4a63200ae05922527f4576c00ecf5a3e49a6902205540920a",
+          "bytes": 2069791,
+          "rms_dbfs": -25.429,
+          "peak_dbfs": -6.261
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "8ff750480f137f9975ccae7ca822e4e91da0c27374f107d32ddde8019de70fc4",
+          "bytes": 1822850,
+          "rms_dbfs": -42.136,
+          "peak_dbfs": -16.136
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 223680,
+          "center_sec": 4.66,
+          "rms_dbfs": -29.45
+        },
+        {
+          "center_sample": 1848000,
+          "center_sec": 38.5,
+          "rms_dbfs": -30.96
+        },
+        {
+          "center_sample": 2808000,
+          "center_sec": 58.5,
+          "rms_dbfs": -30.29
+        },
+        {
+          "center_sample": 3918720,
+          "center_sec": 81.64,
+          "rms_dbfs": -29.78
+        },
+        {
+          "center_sample": 4264320,
+          "center_sec": 88.84,
+          "rms_dbfs": -30.52
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_08_rail_jack.ogg",
+        "frames": 4726025,
+        "source_begin_sample_before_rotation": 288640,
+        "source_end_sample_before_rotation": 5014665,
+        "circular_left_rotation_samples": 6526,
+        "crossfade_samples": 6277,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "09_redline",
+      "title": "Redline",
+      "title_ja": "炉心臨界",
+      "target": "溶鉱炉の運搬機",
+      "source_master": "SERA_09_Redline.wav",
+      "source_master_sha256": "ee68e25a300d6c0e7847b815ac271e97ec92a93f725157f6232fa1a1cb1ef95b",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 5472000,
+      "start_sample": 0,
+      "duration_sec": 114.0,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 21.78,
+      "model_residual_dbfs": -34.264,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "40aff4ea0fbb769e49e8e0ea8c70a35a73650429bea737677dcffc9a2bb9ff22",
+          "bytes": 2043698,
+          "rms_dbfs": -21.658,
+          "peak_dbfs": -4.842
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "df8586ca1eedd5212ab58df84f437347e0815f947def028f79bade921c8db702",
+          "bytes": 1621675,
+          "rms_dbfs": -19.231,
+          "peak_dbfs": -4.635
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "77bbfbac568f124aa42e878eeab9d5ac1890e79c3dc2f9d28c7a0047f8105a4e",
+          "bytes": 1765109,
+          "rms_dbfs": -36.113,
+          "peak_dbfs": -12.774
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "d317da45e08509dfd88a806f8ba815bbacae59894948bb4e2958e7104fd8cafa",
+          "bytes": 1775632,
+          "rms_dbfs": -75.552,
+          "peak_dbfs": -51.178
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "b47cb143655be846a4389ad628ee50101626922b645e8d99d47b74496c8f8427",
+          "bytes": 2239391,
+          "rms_dbfs": -26.127,
+          "peak_dbfs": -6.365
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "17fe6ae5f7c7ae24e8c014fe6e16795427abec183713e9695065d981cf96aa96",
+          "bytes": 1833114,
+          "rms_dbfs": -37.671,
+          "peak_dbfs": -10.363
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 528000,
+          "center_sec": 11.0,
+          "rms_dbfs": -24.72
+        },
+        {
+          "center_sample": 702720,
+          "center_sec": 14.64,
+          "rms_dbfs": -25.82
+        },
+        {
+          "center_sample": 877440,
+          "center_sec": 18.28,
+          "rms_dbfs": -25.07
+        },
+        {
+          "center_sample": 1008000,
+          "center_sec": 21.0,
+          "rms_dbfs": -25.34
+        },
+        {
+          "center_sample": 1226880,
+          "center_sec": 25.56,
+          "rms_dbfs": -26.09
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_09_redline.ogg",
+        "frames": 4887377,
+        "source_begin_sample_before_rotation": 343902,
+        "source_end_sample_before_rotation": 5231279,
+        "circular_left_rotation_samples": 8543,
+        "crossfade_samples": 7418,
+        "common_loop_gain_db": -0.005,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    },
+    {
+      "id": "10_still_standing",
+      "title": "Still Standing",
+      "title_ja": "それでも、立ち上がる",
+      "target": "合体重機",
+      "source_master": "SERA_10_Still_Standing.wav",
+      "source_master_sha256": "13ff103f965af8d3d98489b9594f394a7cf7fb4f2c82bed835f6b8116de84fe4",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 6580800,
+      "start_sample": 0,
+      "duration_sec": 137.1,
+      "common_gain_db": 0.0,
+      "decoded_sum_snr_db": 21.89,
+      "model_residual_dbfs": -36.958,
+      "stems": [
+        {
+          "file": "drums.ogg",
+          "sha256": "7ef853650323d4a56c9b286343be53b7cf00b47da2726186450493098386b7e2",
+          "bytes": 2586626,
+          "rms_dbfs": -22.948,
+          "peak_dbfs": -7.422
+        },
+        {
+          "file": "bass.ogg",
+          "sha256": "50c73df414cad596cac78c52260bf5f3fb8bdc8384694eeaca759d117c8af321",
+          "bytes": 1901983,
+          "rms_dbfs": -24.193,
+          "peak_dbfs": -11.833
+        },
+        {
+          "file": "guitar.ogg",
+          "sha256": "572ffdfbf8c36c90a9c2ebdb6691c1dfc6ace3b10b4e9cfed57d819530c55347",
+          "bytes": 2249078,
+          "rms_dbfs": -29.632,
+          "peak_dbfs": -9.986
+        },
+        {
+          "file": "keys.ogg",
+          "sha256": "52954e8d870e5f45946779ee54b8b1e557cd013defc41fb0ef3daf7962ff1416",
+          "bytes": 2154139,
+          "rms_dbfs": -76.293,
+          "peak_dbfs": -24.987
+        },
+        {
+          "file": "other.ogg",
+          "sha256": "5ad9c4cfa229c653af06a135990b3a37ed017d142e71ce739ac1f76385aae654",
+          "bytes": 3030612,
+          "rms_dbfs": -22.993,
+          "peak_dbfs": -6.762
+        },
+        {
+          "file": "metal_fx_candidate.ogg",
+          "sha256": "48e55606bab221e79193ddcb8da024b817ac6059eadd6ff98f30b27e4c10f9c9",
+          "bytes": 2438242,
+          "rms_dbfs": -40.848,
+          "peak_dbfs": -15.009
+        }
+      ],
+      "metal_fx_clip_candidates": [
+        {
+          "center_sample": 1509120,
+          "center_sec": 31.44,
+          "rms_dbfs": -31.89
+        },
+        {
+          "center_sample": 3875520,
+          "center_sec": 80.74,
+          "rms_dbfs": -28.37
+        },
+        {
+          "center_sample": 4011840,
+          "center_sec": 83.58,
+          "rms_dbfs": -30.85
+        },
+        {
+          "center_sample": 4149120,
+          "center_sec": 86.44,
+          "rms_dbfs": -30.3
+        },
+        {
+          "center_sample": 4286400,
+          "center_sec": 89.3,
+          "rms_dbfs": -30.75
+        }
+      ],
+      "existing_game_loop_reference": {
+        "path": "BGM/steel_riot/steel_riot_10_still_standing.ogg",
+        "frames": 5897234,
+        "source_begin_sample_before_rotation": 130262,
+        "source_end_sample_before_rotation": 6027496,
+        "circular_left_rotation_samples": 6418,
+        "crossfade_samples": 5829,
+        "common_loop_gain_db": 0.0,
+        "note": "既存完成ループの制作時の位置情報。端の重み付きブレンドも元と同じ処理にする必要あり。フル尺ステムをそのまま重ねない。"
+      }
+    }
+  ]
+}

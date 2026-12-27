@@ -1,0 +1,60 @@
+{
+  "id": "02_tread_riot",
+  "title": "Tread Riot",
+  "title_ja": "履帯暴走",
+  "target": "ブルドーザー",
+  "source_master": "SERA_02_Tread_Riot.wav",
+  "source_master_sha256": "fce18847a5d04772b8777cf98dc32d1d63d4854abd86362abee44db4cdaa48c8",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 4800000,
+  "start_sample": 0,
+  "duration_sec": 100.0,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 21.44,
+  "model_residual_dbfs": -33.679,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "739ab2bd114f6f82775a4fcd664a082262db73ba17b16da2887b7bacb58c2027",
+      "bytes": 1818191,
+      "rms_dbfs": -18.383,
+      "peak_dbfs": -4.482
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "c96bb08102ae05bb6d11376779f7278cfd06bdc8e81d5a6aef3c0f4a1f40d016",
+      "bytes": 1520580,
+      "rms_dbfs": -21.786,
+      "peak_dbfs": -5.566
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "e8a6636754839e3f876eba12579c22e5af8be11810a1feafc4dba047c1f18f1b",
+      "bytes": 1544532,
+      "rms_dbfs": -34.887,
+      "peak_dbfs": -12.086
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "dbfc7375221e60be526f113d04dad179ad2f018c76553a1da38ad2681b8429b5",
+      "bytes": 1567962,
+      "rms_dbfs": -75.113,
+      "peak_dbfs": -51.038
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "202f6445e8a4948d75e993164099df950f65c4e62f3b3837a1162deb88d59fde",
+      "bytes": 1941690,
+      "rms_dbfs": -29.422,
+      "peak_dbfs": -6.862
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "ba9bb2a18531b060f18a30fcbbc99f33cc9fa4625be0507b55201ecc27a9e925",
+      "bytes": 1648829,
+      "rms_dbfs": -35.813,
+      "peak_dbfs": -9.078
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "05_chain_swing",
+  "title": "Chain Swing",
+  "title_ja": "磁力の罠",
+  "target": "マグネットクレーン",
+  "source_master": "SERA_05_Chain_Swing.wav",
+  "source_master_sha256": "289c31ed9036e33957e90ea7b26c12895c7e0e40c652cd9e0963a5cf96eff4b0",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 4915200,
+  "start_sample": 0,
+  "duration_sec": 102.4,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 22.53,
+  "model_residual_dbfs": -37.721,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "285fcb4891111d567d52f4790778fe4784fbbdb1e1e84771d907d90bce50043a",
+      "bytes": 2024346,
+      "rms_dbfs": -19.47,
+      "peak_dbfs": -6.823
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "538740ca9fd1d2807534af7ea363cc3047b747115d5b4f1f94878ff4e046a942",
+      "bytes": 1448908,
+      "rms_dbfs": -20.095,
+      "peak_dbfs": -8.758
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "de451f7f9cd8bfb526d6aa4c6acaddd9db444be35c5dea7dfcf769676104b8c6",
+      "bytes": 1617212,
+      "rms_dbfs": -33.553,
+      "peak_dbfs": -8.732
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "a447f4f3739b1c3a848664fddd11d6dc48c59a02f50f305f68c9473b9ce36dcc",
+      "bytes": 1592523,
+      "rms_dbfs": -77.882,
+      "peak_dbfs": -53.262
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "e23c7af9f09d09786f64791e093ad05a688425412bb79397ba5bcf3d245a84f9",
+      "bytes": 2055954,
+      "rms_dbfs": -29.495,
+      "peak_dbfs": -9.621
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "84930ab1cfe7debce24da9031526592a1db896be49a0adfb38422eb596d817f3",
+      "bytes": 1824887,
+      "rms_dbfs": -38.685,
+      "peak_dbfs": -14.118
+    }
+  ]
+}

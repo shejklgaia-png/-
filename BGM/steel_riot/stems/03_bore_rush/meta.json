@@ -1,0 +1,60 @@
+{
+  "id": "03_bore_rush",
+  "title": "Bore Rush",
+  "title_ja": "地底突破",
+  "target": "トンネル掘削機",
+  "source_master": "SERA_03_Bore_Rush.wav",
+  "source_master_sha256": "7779d05c430563125f3adf9bd93418033df3345ddd0ccffe31f15582d0ad3f07",
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 5342400,
+  "start_sample": 0,
+  "duration_sec": 111.3,
+  "common_gain_db": 0.0,
+  "decoded_sum_snr_db": 19.36,
+  "model_residual_dbfs": -33.924,
+  "stems": [
+    {
+      "file": "drums.ogg",
+      "sha256": "dc544188579fd9b16dbd8dff85af8f97cf9d34dc75c98927bb7e1c4d2f6cd856",
+      "bytes": 2105050,
+      "rms_dbfs": -21.546,
+      "peak_dbfs": -6.015
+    },
+    {
+      "file": "bass.ogg",
+      "sha256": "934a4f9b2d2bbb66a7df8536e2be0079f0fd4b1cc463a2539852fcaa7e504523",
+      "bytes": 1669927,
+      "rms_dbfs": -24.846,
+      "peak_dbfs": -10.996
+    },
+    {
+      "file": "guitar.ogg",
+      "sha256": "85f6b99d0b73fe503c8e0687ef43e6a3cf10420be5a8468756e5f3bd3ee26355",
+      "bytes": 1746449,
+      "rms_dbfs": -47.382,
+      "peak_dbfs": -17.145
+    },
+    {
+      "file": "keys.ogg",
+      "sha256": "31545ec2799dfffc118ac45f089d7fc24b4012cf16aaa5dec3d808bd3b3efd62",
+      "bytes": 1799653,
+      "rms_dbfs": -74.919,
+      "peak_dbfs": -44.105
+    },
+    {
+      "file": "other.ogg",
+      "sha256": "830888873b74b449fa577cb61cf5f3677ed493882c1e8cfaf506a45871d80964",
+      "bytes": 2276462,
+      "rms_dbfs": -24.019,
+      "peak_dbfs": -6.745
+    },
+    {
+      "file": "metal_fx_candidate.ogg",
+      "sha256": "2113b5e3a9f2b3508677d32027fa31ccfe4282093171d8489b43cf0dd3052b16",
+      "bytes": 1943222,
+      "rms_dbfs": -36.137,
+      "peak_dbfs": -13.473
+    }
+  ]
+}
