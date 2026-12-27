@@ -1,0 +1,46 @@
+{
+  "base": 701,
+  "base_pck_sha256": "edafddbd0e7d2c4b0e720de4da3bb3f469c2489a62874a991ca0bcd6c3c72237",
+  "base_entries": 2594,
+  "merged_entries": 2594,
+  "version": 244,
+  "game_commit": "c5371360bf9d557c8e3b88a69d270ce9f05ff6f6",
+  "changed": [
+    {
+      "path": ".godot/imported/NORMAL_GREAT.webp-520e44f2fd7024f713181ca8e9ddb76e.ctex",
+      "before": "7120cf228413d675e1e5e8e87a11b31833e5fe248cf814ffc40875230870b9f4",
+      "sha256": "586021a26dbf0888b81c74bc9e2287726ef591fe21a8db9c00126e5cfb795381"
+    },
+    {
+      "path": ".godot/imported/NORMAL_LONG.webp-10f39ecb360af51f2a031514703c1a50.ctex",
+      "before": "e938448569b82a848a92dcfa65a8215cbe4dda0e81907572ab405dde76ec1338",
+      "sha256": "b4eb1b7e1257aa7016773aeecf1b330ba59004291e49b156b183922491319498"
+    },
+    {
+      "path": "assets/sera_normal_n04_keys.gdc",
+      "before": "d597871765f1d0edd3e7f5a5f9af73f0fce70ea1ca70e0714e467f62ec0882a4",
+      "sha256": "55a646f046af29b1ace09c01898ec911e4b66b36b5570fb8b02ed42d32586746"
+    },
+    {
+      "path": "assets/sera_strike_aim_data.gdc",
+      "before": "2adb7c924f94b41ef5f3261fc54a5f8307cfd83b09ecc4fea9662c1fd4025f23",
+      "sha256": "6dbd69d15a79f455d1b05f2e7213783653197f630fe8dfc3ac1951f73aef4c6e"
+    },
+    {
+      "path": "assets/sword_fx/paths.gdc",
+      "before": "f56ef75e2bf858b930193d0908787e69e2168fc9f5d1ec3581f7606f97d6c382",
+      "sha256": "1f8506c60dd6b70d1476b7444aa24b814e940e1986883bd05e4706560eeaf304"
+    },
+    {
+      "path": "assets/wr05/poses.gdc",
+      "before": "8d3556a97849bac2012ad66ce7bb64955a71ea425dc10ea16160d6cdaccc9ddb",
+      "sha256": "a3434f4621a37e01d986207c0803827e764b7d3be83f580037c7109b72f4442e"
+    },
+    {
+      "path": "scripts/sera_normal_sword_n04.gdc",
+      "before": "18d55c1d7c4b88ee012d0b2a7e3f6b5cd7afa8994883365aed4ce60f3004b848",
+      "sha256": "f793965b6e60e402e32853b5b6be7027ba68976e93327e6a0078618d67ddb474"
+    }
+  ],
+  "removed": []
+}
