@@ -3,7 +3,7 @@
   build_app.py --godot Godotの実行ファイル --sdk Android SDK --java JDK --out アプリ.apk [--ref コミット]   署名なしで作る
   build_app.py --plan 空のフォルダー [--ref コミット]   GitHubで作って署名する手順書(sign_app.yml を埋めた物)を作る
   どちらも --public を足すと「配布用」(通常モードだけ、更新なし、通信なし。別のアプリとして入る)になる
-要: Godot 4.7.2 stable と、同じ版の書き出しテンプレート。土台の番号は scripts/sera_update_config.gd。"""
+要: Godot 4.7.2 stable と、同じ版の書き出しテンプレート。pip install zstandard pillow fonttools(slim.py が中身を小さくする)。土台の番号は scripts/sera_update_config.gd。"""
 import argparse, hashlib, os, re, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,11 +66,18 @@ def main():
         (config / "godot/editor_settings-4.7.tres").write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
             f'export/android/android_sdk_path = "{a.sdk.resolve()}"\nexport/android/java_sdk_path = "{a.java.resolve()}"\n', encoding="utf-8")
         env = {**os.environ, "XDG_CONFIG_HOME": str(config)}
+        slim = lambda what: subprocess.run([sys.executable, str(Path(__file__).with_name("slim.py")), what, str(src)], stdin=subprocess.DEVNULL, check=True)
+        slim("fonts")
         for step in (["--import"], ["--export-release", "Android", str(out)]):
+            if step[0] != "--import": slim("assets"); packed = {p.name: p.stat().st_size for p in (src / ".godot/imported").glob("*.ctex")}
             done = subprocess.run([str(godot), "--headless", *step], cwd=src, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             log = done.stdout.decode("utf-8", "replace"); bad = [x for x in log.splitlines() if "SCRIPT ERROR" in x or "Parse Error" in x or "Cannot export" in x]
             if done.returncode or bad: sys.exit("\n".join(bad[:20] or log.splitlines()[-30:]))
     names = zipfile.ZipFile(out).namelist()
+    # Godotが書き出しの時に元の絵から取り込み直していたら、小さくした物が入っていない
+    for item in zipfile.ZipFile(out).infolist():
+        name = item.filename.rsplit("/", 1)[-1]
+        if name in packed: assert item.file_size == packed[name], f"{name} が取り込み直された"
     for need in ("AndroidManifest.xml", "lib/arm64-v8a/libgodot_android.so", "assets/scripts/sera_in_app_update.gdc", "assets/scripts/sera_update_config.gdc"): assert need in names, need
     print(f"{out.name}: {'配布用 v' if a.public else '土台 '}{code}、{out.stat().st_size:,}バイト、{len(names):,}ファイル、署名なし")
 

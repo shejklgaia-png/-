@@ -15,7 +15,7 @@ jobs:
   build:
     if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '@SIGNER@' && github.event.after == github.sha
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
     outputs:
@@ -43,7 +43,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          python3 tools/android_pack/build_app.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --sdk "$ANDROID_HOME" --java "$JAVA_HOME_17_X64" --out out/unsigned.apk@FLAG@
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet --only-binary :all: zstandard==0.26.0 pillow==13.0.0 fonttools==4.69.1
+          "$RUNNER_TEMP/py/bin/python" tools/android_pack/build_app.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --sdk "$ANDROID_HOME" --java "$JAVA_HOME_17_X64" --out out/unsigned.apk@FLAG@
           echo "sha256=$(sha256sum out/unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
