@@ -19,7 +19,10 @@ script = ExtResource("1_presenter")
 
 ; SubViewportContainer forwards touch/mouse/gamepad input to its child
 ; SubViewport, preserving the original SERA gesture and lock-screen handlers.
+; The in-battle tuning panel pauses the tree. A paused container forwards no
+; touch at all, so it always runs; the battle inside it is what pauses.
 [node name="CompletedFrameContainer" type="SubViewportContainer" parent="."]
+process_mode = 3
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,6 +37,7 @@ stretch_shrink = 1
 ; presentation target. ID target renders before the world shader samples it.
 ; Only this completed output texture is shown on the root window.
 [node name="CompletedBattleFrame" type="SubViewport" parent="CompletedFrameContainer"]
+process_mode = 1
 size = Vector2i(720, 1280)
 own_world_3d = true
 transparent_bg = false
