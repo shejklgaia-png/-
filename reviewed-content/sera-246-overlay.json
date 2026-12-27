@@ -1,0 +1,53 @@
+{
+  "base": 701,
+  "base_pck_sha256": "1afd5c926ee023b00cc0aafa985cd92ab9c6c0c8baf6203cf54ce188dec050ad",
+  "base_entries": 2660,
+  "merged_entries": 2658,
+  "version": 246,
+  "game_commit": "8a5449d4aed2d7d3fc87801f2c173988796fac67",
+  "changed": [
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "d716ae2998630f8524a7f7642c172216ec27b1f0cb7fd1d45468acd12372bd2f",
+      "sha256": "0aa1eea9c934bd406bad9c3813bda20c395117a096d800e8b8a7de96e4d4773e"
+    },
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "b894689f34510386d8abb7fb61540a2cf3afbb86c5a8f07f8e732007e42e8c25",
+      "sha256": "7fcc3e24fceac6efee3f02239b3765b40c127b1cb9e5bdbe1f845c736d1d3080"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "37d4211cbb90263e8092cfa3d232db4d888f86b606764f1d67346a27ed4c4e24",
+      "sha256": "dce5603e35893ab9022c0e8d0bbb3aa3ed0a5401989f51da1ac0f038416cabf9"
+    },
+    {
+      "path": "tools/equipment_intake/godot_preview.gd.remap",
+      "before": null,
+      "sha256": "28070bfd93c99dfcd363d6ba865fb63984348f23049bf10af1d802f9ae872b4b"
+    },
+    {
+      "path": "tools/equipment_intake/godot_preview.gdc",
+      "before": null,
+      "sha256": "298ac2b39389cca6e0d2583804d175598701d9594c67499b502dd4b83ec1ca7a"
+    }
+  ],
+  "removed": [
+    {
+      "path": "assets/sera_normal_f1_keys.gd.remap",
+      "before": "5cf806c80f35eb914762afe5f17e981509a7780145254743cfcc7adc59602cbe"
+    },
+    {
+      "path": "assets/sera_normal_f1_keys.gdc",
+      "before": "ecf299c6d95d844cdfaa13feebfa90298b529d2e8c159bc104957d628bbdf5f4"
+    },
+    {
+      "path": "tools/equipment_intake/f1_candidate_preview.gd.remap",
+      "before": "b73567d25506510f335dc232ddd23a9362740b0bee6e549c02fb7cfc8534d538"
+    },
+    {
+      "path": "tools/equipment_intake/f1_candidate_preview.gdc",
+      "before": "01aa98bca54e118a2df00fd55d32c2de48b4f02bfbeabae03152ff46901454f0"
+    }
+  ]
+}
