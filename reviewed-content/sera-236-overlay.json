@@ -1,0 +1,31 @@
+{
+  "base": 701,
+  "base_pck_sha256": "efeaf2577933ace91cd9139893bb23899f7e0d5439dca1f14e8b16a58b36d7d7",
+  "base_entries": 2562,
+  "merged_entries": 2562,
+  "version": 236,
+  "game_commit": "d2489a748ea55c427d90667d98f90347f90bf06a",
+  "changed": [
+    {
+      "path": ".godot/imported/NORMAL_LONG.webp-10f39ecb360af51f2a031514703c1a50.ctex",
+      "before": "fe686994c40bff357fc0f3e33154cefafc4b5edca75b699c7d12dd2e20a55b66",
+      "sha256": "eda2328413a3efd9ce3ee9b5f5972074474a7bfe83ecb923d7f6325e8e8386c8"
+    },
+    {
+      "path": ".godot/imported/ROYAL.webp-a1c59ba139f5561c73b48073b00df1a4.ctex",
+      "before": "e328e754c5f27fce4985aeb747ef624793215facbe2819d4c474c89e65b3d484",
+      "sha256": "a4d7da3f69c5872e02a41dbcc8442bfec7374df117cb8843d100f36bc48fb09b"
+    },
+    {
+      "path": "scripts/sera_combo_info.gdc",
+      "before": "4dc3ceec219c6f3276e034946d8bbd66693be60137678c9af24e781ab69f3b34",
+      "sha256": "dcd5b5ccb1b1191b4e1ed4dec9f24c047b8993999e2c0a2d57c72da40a1fa0b9"
+    },
+    {
+      "path": "scripts/sera_hand_equipment_rules.gdc",
+      "before": "7b91148773146e5e49ae3d6816b8656376780d5938c29093e7031bab1dc900cd",
+      "sha256": "5054ec67ceea564dd1779c4c4131af69edf09d752092f00791ec1f3160289ea2"
+    }
+  ],
+  "removed": []
+}
