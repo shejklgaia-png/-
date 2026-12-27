@@ -1,0 +1,16 @@
+{
+  "base": 701,
+  "base_pck_sha256": "735344bc6ed229db0434f5e62c46df8a9cca8fe470270898ee32d1ce8dc6772d",
+  "base_entries": 1698,
+  "merged_entries": 1698,
+  "version": 234,
+  "game_commit": "6c302ac0a4bfdede3df81b31f6a447947a46edb7",
+  "changed": [
+    {
+      "path": "scripts/sera_arms_arc.gdc",
+      "before": "615b501c7c96ceae012773704a61e9c46f55f28ba1719e4e50e72f6053392b01",
+      "sha256": "1b5a972153ce5209182b4e432f052ff1b326e5ba8e935eb59c0014009031c16d"
+    }
+  ],
+  "removed": []
+}
