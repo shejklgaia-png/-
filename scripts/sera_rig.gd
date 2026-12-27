@@ -4366,7 +4366,9 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
                     # 前の動きからそのままつながる時は短く、別の姿勢から入る時や遅れて入力した時は長くまぜる
                     var late := clip_time - float(twin_arms.clip_info(current_clip).cancel) / TwinArms.FPS
                     var joined: bool = current_clip.trim_prefix(TwinArms.STRIKE_HEAD) in twin_arms.clip_info(clip_name).from
-                    join_time = clampf(late, 0.04, 0.12) if joined else 0.10
+                    # 技の途中から出る派生は、構えが離れているので長くまぜる
+                    var early: bool = late < -0.02 and twin_arms.clip_info(clip_name).has("derive")
+                    join_time = clampf(late, 0.04, 0.12) if joined and not early else 0.10
                 _switch_clip(clip_name, join_time)
             else:
                 var join := current_clip == WAIT_CLIP or current_clip in HeavySword.RETURNS or current_clip in RUN_CLIPS

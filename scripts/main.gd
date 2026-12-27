@@ -298,6 +298,10 @@ const SIDE_KICK_REACH: float = MELEE_SURFACE_REACH
 const BASH_CONTACT_TIME: float = 0.25
 const BASH_TRACK_SECONDS: float = 0.20  # Max time to enter Bash reach before launch.
 const FOLLOWUP_TRACK_SECONDS: float = 0.20  # Melee2/Melee3 pre-strike homing cap.
+const ARMS_CLOSE_FRAMES: float = 12.0 # コンボセット：当たる直前に、もう一度詰め始めるコマ。遅い一撃ほど早くから詰める
+const ARMS_CLOSE_SHARE: float = 0.12
+const ARMS_SLIP_WAIT: float = 8.0 # 回避を兼ねる派生：このコマ以内に当たる一撃だけは、当ててから出す
+const ARMS_KEEP_SPEED: float = 9.0 # 間合いを保つ武器が、近すぎる時に下がる速さ
 # Verified Blockbench key times from assets/sera_source.json (v181 model).
 const BASH_WINDUP_KEY: float = 0.20833
 const FOLLOWUP_WINDUP_KEYS = [0.0, 0.08333, 0.20833]
@@ -4619,7 +4623,7 @@ func _advance_arms_move(delta: float) -> void:
     var before := clampf(melee_boost_elapsed, 0.0, 1.0)
     melee_boost_elapsed = t if t < 1.0 else -1.0
     # 回り込みは、当てるまで間合いを保ってから加速する。離れる動きは出だしを速くする
-    var now := smoothstep(0.0, 1.0, t) if move.has("arc") and not move.has("leave") else 1.0 - pow(1.0 - t, 2.0)
+    var now := smoothstep(0.0, 1.0, t) if move.has("arc") and not move.has("leave") and not move.has("dart") else 1.0 - pow(1.0 - t, 2.0)
     var was := 1.0 - pow(1.0 - before, 2.0)
     var stop := float(_arms().combo().stop)
     if move.has("home"):
@@ -4662,12 +4666,45 @@ func _advance_arms_charge(info: Dictionary) -> bool:
     _launch_arms()
     return true
 
+# 当たる直前に詰め直す。最初の追尾は出だしで終わるので、遅い一撃や連撃の後ろの方は、その間に動いた相手へ届かなくなる
+func _arms_closing() -> bool:
+    var hits: Array = _arms_info().hits
+    if arms_hit >= hits.size() or not _arms().combo().has("close"):
+        return false
+    var left := float(hits[arms_hit]) - _heavy_frame()
+    return left >= 0.0 and left <= ARMS_CLOSE_FRAMES + ARMS_CLOSE_SHARE * float(hits[arms_hit])
+
+# 間合いを保つ武器は、近すぎる時に下がりながら構え、離れた所から突く
+func _keep_arms_distance(delta: float) -> void:
+    var hits: Array = _arms_info().hits
+    if arms_hit >= hits.size() or _heavy_frame() >= float(hits[arms_hit]) - 2.0:
+        return
+    var short := float(_arms().combo().stop) - _distance_to_attack_target_surface(player.position)
+    var away := player.position - target.position
+    away.y = 0.0
+    if short > 0.03 and away.length_squared() > 0.0001:
+        _move_player_swept(away.normalized() * minf(short, ARMS_KEEP_SPEED * delta), true)
+
+# 回避を兼ねる派生は、技の終わりを待たずに出す
+func _arms_slips() -> bool:
+    if arms_way not in ["F", "R", "B", "L"] or not _arms().combo().has("slip") or _arms_info().has("derive"):
+        return false
+    var hits: Array = _arms_info().hits
+    return arms_hit >= hits.size() or float(hits[arms_hit]) - _heavy_frame() > ARMS_SLIP_WAIT
+
 func _advance_arms(delta: float) -> void:
     arms_clock += delta
     var info := _arms_info()
-    if _arms().move_of(arms_clip).is_empty():
+    var move: Dictionary = _arms().move_of(arms_clip)
+    if move.is_empty():
         _heavy_pursuit(delta)
+        if _arms().combo().has("keep"):
+            _keep_arms_distance(delta)
     else:
+        # 斬ってから離れる動きは、斬るまでは詰める
+        if move.has("back") or move.has("leave"):
+            if _arms_closing() and _heavy_frame() <= float(move.get("from", 0)):
+                _advance_homing_toward_target(delta, float(_arms().combo().stop))
         _advance_arms_move(delta)
     if _arms().combo().has("taps"):
         while not arms_taps.is_empty() and arms_taps[0] < arms_clock - ARMS_TAP_WINDOW:
@@ -4682,7 +4719,7 @@ func _advance_arms(delta: float) -> void:
         var ahead := _arms_route("N")
         if not ahead.is_empty() and _arms().clip_info(ahead[0]).get("charge", "") == "windup":
             _request_arms("N")
-    if _heavy_frame() >= float(info.cancel) and not arms_way.is_empty():
+    if not arms_way.is_empty() and (_heavy_frame() >= float(info.cancel) or _arms_slips()):
         _check_arms_contact()
         if hit_stop_remaining > 0.0 or _launch_arms():
             return
@@ -4790,9 +4827,13 @@ func _heavy_pursuit(delta: float) -> void:
         # 溜めの長い動きは、表の track 倍だけ長く追う
         limit *= float(_arms_info().get("track", 1.0))
         var step := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, limit)
-        if step > 0.0 and _distance_to_attack_target_surface(player.position) > near:
+        if _distance_to_attack_target_surface(player.position) <= near:
+            return
+        if step > 0.0:
             _advance_homing_toward_target(step, near)
             melee_boost_elapsed += step
+        elif _arms_closing():
+            _advance_homing_toward_target(delta, near)
         return
     var hammer := _hammer_equipped()
     var begin := 0.0 if claw or hammer else float(HeavySword.BOOST[strike_index])
