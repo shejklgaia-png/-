@@ -1,0 +1,326 @@
+{
+  "base": 701,
+  "base_pck_sha256": "8f2edad0d571bce395c9b1e96f741e6a38d57fb796ba623fa4de0b6a0a359543",
+  "base_entries": 2670,
+  "merged_entries": 2716,
+  "version": 252,
+  "game_commit": "31923e4bf2dada922bb5416dd1cab5b2103d9602",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-0df510b3c7784294cc63672d34d2faf4-serpent_battle.scn",
+      "before": null,
+      "sha256": "76d428eed110661b72cb5ad5ecb3bfe3470903019f981d845be73f18d5281f62"
+    },
+    {
+      "path": ".godot/exported/133200997/export-34e520540dbf39c57cfad49d6fbd7bf1-arsenal_battle.scn",
+      "before": null,
+      "sha256": "279e64ab1a890779a96cc7e53de0057ec85e90558e6713fb515f8611411b3887"
+    },
+    {
+      "path": ".godot/exported/133200997/export-fbbaafe66f3c1eb2e173810d896463ec-hover_battle.scn",
+      "before": null,
+      "sha256": "f18a5eced9df6c7d2a4980bd931f76488bd5aa476e5c6ce4d8ae896ad9835763"
+    },
+    {
+      "path": ".godot/imported/GHEAVY.webp-bf0975c88453b03d1a993eb737076f40.ctex",
+      "before": "ae59044e0019945cca7e97ffe6f5a4aaafdc755b9d5bd625da984b604568ca8d",
+      "sha256": "fa58bd39e6d75ae92a5dafeb02f64df40e0163d24f5458994ae188b3387b8b8a"
+    },
+    {
+      "path": ".godot/imported/IAI.webp-18a3d080573838598a3fc0ccee73ee27.ctex",
+      "before": "416e6c944dea235933480f5464c28c6a5406e89d52150d364f4aa95146961147",
+      "sha256": "92f55ad08a259eba953da08d38718f93d9ff04c7a5167ecb3cb39abf039f1b8e"
+    },
+    {
+      "path": ".godot/imported/KHEAVY.webp-2d3dc9dc9472ef863297268b155bb9eb.ctex",
+      "before": "2eb0ebfde2ca12b4eff497508abb77da8f962d498d29bc7d894480703e179b2e",
+      "sha256": "c6beec6931ac8044a86970a1e94a2c6e5a01b6c6c2a71aeb36a6c0b03502bd6e"
+    },
+    {
+      "path": ".godot/imported/NORMAL_GREAT.webp-520e44f2fd7024f713181ca8e9ddb76e.ctex",
+      "before": "d8f949864d39e0dc3bd95cfc5e73e09eb25f553e242d0f63d0234bc45395a1ac",
+      "sha256": "9032bbdc26438c94133d0e9b0385f4d3c0732ef295f58e5ff366b8b38b984c96"
+    },
+    {
+      "path": ".godot/imported/NORMAL_KATANA.webp-fa601db64e63b0a81c117334b5044f49.ctex",
+      "before": "02fc2b00864c4e629c67cc583511c812bf4d9bb5eaf43e97171d0f6b8f756f34",
+      "sha256": "9595021f61c9dbc4309541eb761e00db3de3ea620464614db0705b43e7bc452d"
+    },
+    {
+      "path": ".godot/imported/NORMAL_LONG.webp-10f39ecb360af51f2a031514703c1a50.ctex",
+      "before": "5e10665e7ab22ff9c59ff20b470dfb24bc6cfab2813a4f1598d51741553ef179",
+      "sha256": "fbb95c682af09b6469feb63d2cf4645599bae09e3503080011ade0717b8fb695"
+    },
+    {
+      "path": ".godot/imported/QUICK.webp-6d1885b079f0a40a51e489ba3ae6366c.ctex",
+      "before": "b0ae86879ee9897e1f28d006922545ac8b0214b915cfec1f692ca570824f4551",
+      "sha256": "c256f823ccb006e180a5efb92270eb04a0684fb327aedadc5289b7f184b30bf0"
+    },
+    {
+      "path": ".godot/imported/ROYAL.webp-a1c59ba139f5561c73b48073b00df1a4.ctex",
+      "before": "4d162cbf54f94659ccc8da957676120f961bb8b3f949450328f64eb90639a4c2",
+      "sha256": "f82bb5513fb409c164e6d65db1cfb2ef78b7839b43c5f5551e56b3e5f8e11ec4"
+    },
+    {
+      "path": ".godot/imported/RUSH.webp-52cc2f4a97d423ea89e36f8503961679.ctex",
+      "before": "934af4e543548fa04b2326ea3a4213ba551fd57bbb4963eb13b2bda6f67062a2",
+      "sha256": "5f2a407f5f8ebb3c11eda14cd4e809eb3e978695502a7872582af0df541c8703"
+    },
+    {
+      "path": ".godot/imported/arsenal.webp-82c4ba82ba5a2df4b46138285a4fb9f7.ctex",
+      "before": null,
+      "sha256": "4c5bd50905f3d096e0a68836ca63103dd8ce457a00a9ac54a97238b6eafca4df"
+    },
+    {
+      "path": ".godot/imported/bittaran.webp-1101a406867f673f2f90f9b3d6777e70.ctex",
+      "before": "2bcd7d28a19c085fb5e0d738c74172eec376ee546d6997e2b93c06100427917e",
+      "sha256": "eae21e76476ed1550526f86fa782bf18412c3a995d1540cb5eded750b3c535b8"
+    },
+    {
+      "path": ".godot/imported/hover.webp-84ed98729d92fab1428261cac2f30545.ctex",
+      "before": null,
+      "sha256": "cf68b0541615f1abb8f469d0aaf887248bf7660e2d4b3fcb8a4361dfd1c8fbeb"
+    },
+    {
+      "path": ".godot/imported/serpent.webp-7fb4d8a511b6bf0c843f43c69bd6fd34.ctex",
+      "before": null,
+      "sha256": "9cf6b7feff717fc04cd536eba385a3c8c5f0f53e512da17e738a2831656e8bbb"
+    },
+    {
+      "path": "assets/ui/bosses/arsenal.webp.import",
+      "before": null,
+      "sha256": "a7892473ba7bf2d112c9c635f9c9ed3d8e92de225f8d68d803f3ccaee16ae5e2"
+    },
+    {
+      "path": "assets/ui/bosses/hover.webp.import",
+      "before": null,
+      "sha256": "5feff826a9a442eb75e24a9c5c5f1a2a06a43295d4006e6114f8619b7656c423"
+    },
+    {
+      "path": "assets/ui/bosses/serpent.webp.import",
+      "before": null,
+      "sha256": "f47df25a2c3862633633719fdc0f8a1417d1b4d704f946dda3f55c75d8d25de5"
+    },
+    {
+      "path": "models/bosses/bittaran_r6_runtime.scn",
+      "before": null,
+      "sha256": "8fd80e12a53f6248f996d9b6891670eb10261cb8b6c03de7d28b073c97f4fc27"
+    },
+    {
+      "path": "models/bosses/bittaran_r6_telescope.scn",
+      "before": null,
+      "sha256": "84179cc66e30ebdb33d690c7888878404d956833f56b67b1b41a18494693e035"
+    },
+    {
+      "path": "scripts/base_exploration.gdc",
+      "before": "58b4799308b9393494f8fe732973784e97bd288130272237ebde208ddb0be988",
+      "sha256": "2ab209e9d1d689de6a197136a848457de9ee8ec03509d0872a48ac2b2f897198"
+    },
+    {
+      "path": "scripts/bittaran_gun_mount.gd.remap",
+      "before": null,
+      "sha256": "7c299eb8e27df30963b53e9e4e0c1836418c35614c2e1bbef6addd996a8b349d"
+    },
+    {
+      "path": "scripts/bittaran_gun_mount.gdc",
+      "before": null,
+      "sha256": "c0ae1d127cc4c34b798eacf394a49b16def01f6b1ff5e92857f4259929a46b78"
+    },
+    {
+      "path": "scripts/bittaran_r5_visual.gdc",
+      "before": "ac579eef2568d5fb5a02a39deb0fc68c1c341cd9ff88a9f4e0db495824b418df",
+      "sha256": "ba1024fac8801301d748559f74a749d3344d734fd7a90c7de90955a48e8da8fc"
+    },
+    {
+      "path": "scripts/bittaran_railgun.gd.remap",
+      "before": null,
+      "sha256": "ac11949000692bdf9e994e470bb1fe268e118d10bcca921f14aed5bdd5f0e5c0"
+    },
+    {
+      "path": "scripts/bittaran_railgun.gdc",
+      "before": null,
+      "sha256": "65f1fb98e83930331bbd6f0993acc03931831494688adc3d57ad622c6531b347"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "0aa1eea9c934bd406bad9c3813bda20c395117a096d800e8b8a7de96e4d4773e",
+      "sha256": "3a32264706ab758e109465d710977e6317fa80afe657ed2448b30e4a2a848966"
+    },
+    {
+      "path": "scripts/labo_hero_stage.gd.remap",
+      "before": null,
+      "sha256": "d1d038ce54b9cf1477434699647417fc2cbb4d6f34d399a92260d03340e94d4c"
+    },
+    {
+      "path": "scripts/labo_hero_stage.gdc",
+      "before": null,
+      "sha256": "75d438536c516c9a404d97ffd5ce0e59eb62636185362e837b3de254e6fc286c"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gd.remap",
+      "before": null,
+      "sha256": "5701392e609674d7af3a2e7986383f7c19ccdf63bcbdd47a2c628d2e5e9007e3"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gdc",
+      "before": null,
+      "sha256": "abccbc9f7da2bc4214588eead345b654d3b03fe1d3624a4e73742c35b378c95e"
+    },
+    {
+      "path": "scripts/sera_base_frame_budget.gd.remap",
+      "before": null,
+      "sha256": "364480dfa504b30bd5865b5c51c8556f87cc4c6309bf9c6d1d6ae892e71f7536"
+    },
+    {
+      "path": "scripts/sera_base_frame_budget.gdc",
+      "before": null,
+      "sha256": "9182dde93e64d4eb8ffbdddf36dc0ed8f8a01f4d771f2598f6315fb95db6ebd2"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gdc",
+      "before": "533738fd04705c0a7ce1825c0d69fb17a8076da2e6ced129189f022145a6a9ca",
+      "sha256": "53007b046e7f7c83598af872240bf3ba80899d683ea5f2512d284bdd3584d9ca"
+    },
+    {
+      "path": "scripts/sera_frame_pacer.gd.remap",
+      "before": null,
+      "sha256": "506dd58bbfe36cc809d3a5a78eea2c1da7f09e45549c744bf62fde2fe3cebabd"
+    },
+    {
+      "path": "scripts/sera_frame_pacer.gdc",
+      "before": null,
+      "sha256": "93fc5ed4e4a6f74220597d373ad8eff885b3c6e044d9f11c2988660cd1435294"
+    },
+    {
+      "path": "scripts/sera_frame_rate_settings.gd.remap",
+      "before": null,
+      "sha256": "7aa71da8d77b09297cdbed91aab42618fc15e3e92a151c121fb6915c9bff9ad8"
+    },
+    {
+      "path": "scripts/sera_frame_rate_settings.gdc",
+      "before": null,
+      "sha256": "e56e321ec697d1d7efab6054507494130cb388f6e8e2386ef0674988ea5c089d"
+    },
+    {
+      "path": "scripts/sera_sword_cuts.gdc",
+      "before": "f9c1bdfc30b8face8475c22ba32b8600ca44b80aa9b9ac5d56d5f3a74e60092f",
+      "sha256": "b6158ff241f36b76160d431ccffecc60992ba149d5eeafb0e93646ac7d453a86"
+    },
+    {
+      "path": "taran_gate/ARSENAL.glb",
+      "before": null,
+      "sha256": "457420ac6feeac302ad42f6a75355f9ae86906931cbba26ed464c3ab955824c4"
+    },
+    {
+      "path": "taran_gate/HOVER.glb",
+      "before": null,
+      "sha256": "06fb30ff72dc78d5694f78f7d1ad5e9bc7dad6e28aa6ac5b29aada4b834458fc"
+    },
+    {
+      "path": "taran_gate/SERPENT.glb",
+      "before": null,
+      "sha256": "5b4af906b6bca3fb9c4d18b2881857db1d70e82d249a02f126d082b713096187"
+    },
+    {
+      "path": "taran_gate/arsenal_battle.tscn.remap",
+      "before": null,
+      "sha256": "1cf189e50cc44aadd1fe3774849af28bfba02bb55c581e61c6266a61d8baf81b"
+    },
+    {
+      "path": "taran_gate/hover_battle.tscn.remap",
+      "before": null,
+      "sha256": "4d0f0cafa7ee383249b9ddfd48c5eafcded7f041b713a2253d852e63e72aac98"
+    },
+    {
+      "path": "taran_gate/serpent_battle.tscn.remap",
+      "before": null,
+      "sha256": "7bcf295bc141fd00f0adbd3dabba32530fffd63f761b881bf9bcf026d1caf1cd"
+    },
+    {
+      "path": "taran_gate/taran_actor.gd.remap",
+      "before": null,
+      "sha256": "9f77bcea1d767cdc5db52ac743c4684415e70cc82bf79852b76055a6148714f6"
+    },
+    {
+      "path": "taran_gate/taran_actor.gdc",
+      "before": null,
+      "sha256": "d2497febe0a233a2eeed3de2f3ae862bee611a791a21a078564e44d6c70cdfe2"
+    },
+    {
+      "path": "taran_gate/taran_battle.gd.remap",
+      "before": null,
+      "sha256": "3c380fea87344105dd3e48baebfac7170511e325baecf2f003f2aadd59bc1b03"
+    },
+    {
+      "path": "taran_gate/taran_battle.gdc",
+      "before": null,
+      "sha256": "0f73eaf35a038086a6c22a82623ce333b28badfcab237be9a62648074dd4ef4c"
+    },
+    {
+      "path": "taran_gate/taran_beam.gd.remap",
+      "before": null,
+      "sha256": "5c7ced9a7f857ab2dd2d2cb70ab660f2e33bb4747e9d65c154034b89c2452b2d"
+    },
+    {
+      "path": "taran_gate/taran_beam.gdc",
+      "before": null,
+      "sha256": "b70cb3eb3a5b610bb6e00882fc5e7a1719be7ecde6206a530f585af154800a3b"
+    },
+    {
+      "path": "taran_gate/taran_jets.gd.remap",
+      "before": null,
+      "sha256": "6a77e7ce150b869e7f24befd47138ce282c1c2a8d1b4aae34a58dce6926195fd"
+    },
+    {
+      "path": "taran_gate/taran_jets.gdc",
+      "before": null,
+      "sha256": "0efcbdf1d17ce8e7474d16973811329d373d63ee41aac60e8ef1a913b45ce302"
+    },
+    {
+      "path": "taran_gate/taran_kinds.gd.remap",
+      "before": null,
+      "sha256": "c606b8c7a41191b46f84fc9383c3aaed2a7d4e242881c394f54990dcd4843e8b"
+    },
+    {
+      "path": "taran_gate/taran_kinds.gdc",
+      "before": null,
+      "sha256": "aa512d4eb6deb842f2b3421d9fa72c70fa1c8ba497fe8ac45cb57b9159b4c4e0"
+    },
+    {
+      "path": "taran_gate/taran_moves.gd.remap",
+      "before": null,
+      "sha256": "5c0518536ffa50a17ad7a1446700bbcd613b337493900a9791d90db0af6351ba"
+    },
+    {
+      "path": "taran_gate/taran_moves.gdc",
+      "before": null,
+      "sha256": "6b838ed8e6fdda8bc64f061b3e4b62b8246e4f0450a16a7a9b4a161032f7dba9"
+    },
+    {
+      "path": "walker_gate/walker_actor.gd.remap",
+      "before": null,
+      "sha256": "ec1d0ea2dbe1011f0919b1b7dd7964df7d0208849d1b5ef1bc02070d5ed31194"
+    },
+    {
+      "path": "walker_gate/walker_actor.gdc",
+      "before": null,
+      "sha256": "5f6a478a56f014ec1763a81e7e055a61ba1cb8a1496495728cedbb609085ba05"
+    },
+    {
+      "path": "walker_gate/walker_battle.gd.remap",
+      "before": null,
+      "sha256": "6ad1584e7c7e9586e87cb6e9d079badf449340a0dc5789b6bda1cb7308883d5a"
+    },
+    {
+      "path": "walker_gate/walker_battle.gdc",
+      "before": null,
+      "sha256": "2ea11d0dea057c35a75022c755e66cb477357953b2bdfc2538a745efc56df4ed"
+    }
+  ],
+  "removed": [
+    {
+      "path": "models/bosses/bittaran_r5_telescope.scn",
+      "before": "fc11c05154adb398b8b02e43509682a356fab8311c48e377fcb469b308287c18"
+    }
+  ]
+}
