@@ -2852,7 +2852,7 @@
       "png_sha256": "ca618b006f73d9f450847ee932684b25de8b4dde5eed63c2b77718af10c7a6a5"
     },
     "WR28": {
-      "name": "星鋼",
+      "name": "アストラランス",
       "slot": "weapon_r",
       "rig_set": "LNC",
       "source_model": "models/modular/AST_Lance.glb",

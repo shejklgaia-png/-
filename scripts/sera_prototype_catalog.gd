@@ -155,7 +155,7 @@ const PROTOTYPES = {
     "WR27": {"name": "鍬鋼", "slot": "weapon_r",
         "rig_set": "CLJ", "source_model": "models/modular/CLJ_Claw.glb",
         "description": "両手装備。角のように曲がる外側の二本と、内側の細い三本を持つクロー。基礎性能は標準型と共通。"},
-    "WR28": {"name": "星鋼", "slot": "weapon_r",
+    "WR28": {"name": "アストラランス", "slot": "weapon_r",
         "rig_set": "LNC", "source_model": "models/modular/AST_Lance.glb",
         "description": "白い羽根を斜めに重ね、金の刃先へ細く絞った片手槍。突きで攻める。基礎性能は標準型と共通。"},
     "WR29": {"name": "流鋼", "slot": "weapon_r",
