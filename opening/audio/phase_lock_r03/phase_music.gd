@@ -1,8 +1,8 @@
 ## PHASE LOCK: one piece from the first frame to the fight, the fight, the reunion.
 ## Owned by the film's director, which outlives the handoff in both directions.
 extends AudioStreamPlayer
-const OP_PATH := "res://opening/audio/phase_lock_r05/opening.ogg"
-const REUNION_PATH := "res://opening/audio/phase_lock_r05/reunion.ogg"
+const OP_PATH := "res://opening/audio/phase_lock_r06/opening.ogg"
+const REUNION_PATH := "res://opening/audio/phase_lock_r06/reunion.ogg"
 const FIGHT_PATH := "res://opening/audio/phase_lock_r03/phase_battle.ogg"
 ## Film seconds where the first bar of PHASE LOCK proper falls, in the container.
 const LOCK := 121.906
