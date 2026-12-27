@@ -1,0 +1,121 @@
+{
+  "base": 701,
+  "base_pck_sha256": "61917857e059655a26dd1a5a1d724fe08572dabb139c6c7102937260b51f57bf",
+  "base_entries": 1656,
+  "merged_entries": 1674,
+  "version": 232,
+  "game_commit": "b4419d545ce7cbaeaffb7f1fcb194a66abe658ae",
+  "changed": [
+    {
+      "path": "assets/claw/blade_idle.gd.remap",
+      "before": null,
+      "sha256": "a9fdf0c5cf4362a59043e2cd4acd003fb39a33eb6b2d90aa7c2a10ea42d9b1c2"
+    },
+    {
+      "path": "assets/claw/blade_idle.gdc",
+      "before": null,
+      "sha256": "5683377a2e9057dc25973d42a4b97c1fa9071c75f6d6b847ade858d4c4a71d40"
+    },
+    {
+      "path": "models/bosses/bittaran_r5_telescope.scn",
+      "before": null,
+      "sha256": "fc11c05154adb398b8b02e43509682a356fab8311c48e377fcb469b308287c18"
+    },
+    {
+      "path": "scripts/bittaran_ai.gd.remap",
+      "before": null,
+      "sha256": "9a125eca77d796656788ce09328356d2333ceb0f1cea46ea04e1fb916be6d8bf"
+    },
+    {
+      "path": "scripts/bittaran_ai.gdc",
+      "before": null,
+      "sha256": "ae84172bead0b8e724c09b11fbc7275acdaaa36b3b3dfa0c7219bbf2239b1b34"
+    },
+    {
+      "path": "scripts/bittaran_attacks.gd.remap",
+      "before": null,
+      "sha256": "6096801652d7d420aa2f4cd5bd0b1edce8cfab1ec0a977ee5053dc00d6a465b7"
+    },
+    {
+      "path": "scripts/bittaran_attacks.gdc",
+      "before": null,
+      "sha256": "2d95d2569922efa5242cf5a6679176ff89e319254327341418cdea4ff83ae823"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "c16ec5f107077d67666ab41323c166d16dd4629a8326fc9276c48af5101bda42",
+      "sha256": "26280fc1dd9b3682757d901f36262e3ca10c6f00270579066226e4e892a17e99"
+    },
+    {
+      "path": "scripts/bittaran_r5_pose_controller.gd.remap",
+      "before": null,
+      "sha256": "08e89ad6754a8853e101d0ded7a310dc196e58586bd4dd762fe657e1a579e0a5"
+    },
+    {
+      "path": "scripts/bittaran_r5_pose_controller.gdc",
+      "before": null,
+      "sha256": "4a1c3eeef466c9c928bf12efa7b9eb0964b7b54d2a6c5408ed880c1af0b221f7"
+    },
+    {
+      "path": "scripts/bittaran_r5_timing.gd.remap",
+      "before": null,
+      "sha256": "466e9d68edd512542dbd6cd2f7aa61ecd78ec5cce9326321ae6917dbc7ae6a8a"
+    },
+    {
+      "path": "scripts/bittaran_r5_timing.gdc",
+      "before": null,
+      "sha256": "15612d4523cec2ea51c1e176efa22c00636fccb49d31c3fe38c400d45d38d8f8"
+    },
+    {
+      "path": "scripts/bittaran_r5_visual.gd.remap",
+      "before": null,
+      "sha256": "dd754a9664f71de4f2acb5d538304be71f6e54e14de0745888b0b66e1bf4ba1d"
+    },
+    {
+      "path": "scripts/bittaran_r5_visual.gdc",
+      "before": null,
+      "sha256": "ac579eef2568d5fb5a02a39deb0fc68c1c341cd9ff88a9f4e0db495824b418df"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gd.remap",
+      "before": null,
+      "sha256": "3e847ed99ca9b23053272319df1cd460845afa3fbbce3b031c13139689b58809"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gdc",
+      "before": null,
+      "sha256": "830bc9fcbf5daef4eb61ef93f259f1b8e3b18a8b36a754922815ab3557dce543"
+    },
+    {
+      "path": "scripts/sera_claw.gdc",
+      "before": "6351d98a8e57d5832f4dde37c8f9451da0f6aa6eba306c00cb00a76d81214fd8",
+      "sha256": "369cc5cbd561078b1e87a9df89d682ca4a6ce6cb2bfac39e2c4c7933909674bc"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "ee7708079d757e40eb6e97c2bbb317625fc1b043f1cbaffafb430d998a21e152",
+      "sha256": "19c89b329663c8995f200f8feb3d8a6e893ddb92c43739b20cafc585758a1d19"
+    },
+    {
+      "path": "scripts/sera_split_joints.gdc",
+      "before": "bc7577fb5e77195e89a294357a61694c7a3d659539c4e55298ff884312cfe18a",
+      "sha256": "42b11b99eb37835bae69142ad38cdbd1216821ee5e366c1903c076f3a7293756"
+    },
+    {
+      "path": "tools/modeling_studio/bittaran_telescope_r01.json",
+      "before": null,
+      "sha256": "12a0208edd68105728ed548de4cd227923efa57f71d6aeb30c1a60cf6ef53d2c"
+    },
+    {
+      "path": "tools/modeling_studio/bittaran_telescope_scene.gd.remap",
+      "before": null,
+      "sha256": "cf0e3502d5cd6403d8a9d21261fcf181ead32c51b66df83f3c280e69094ebc0e"
+    },
+    {
+      "path": "tools/modeling_studio/bittaran_telescope_scene.gdc",
+      "before": null,
+      "sha256": "b1cb130d4a67f4069a66e55695208a3ea5285b93c04cf0416cf397b5610e4948"
+    }
+  ],
+  "removed": []
+}
