@@ -1,0 +1,66 @@
+{
+  "base": 701,
+  "base_pck_sha256": "cd5fff8d8d14b99b93e38804dcdde5fd24742e3a20cf27414f01d4cac036b316",
+  "base_entries": 2658,
+  "merged_entries": 2658,
+  "version": 247,
+  "game_commit": "a4d3d213aeecc86b8612cc389a8bac38e417c48a",
+  "changed": [
+    {
+      "path": ".godot/imported/GHEAVY.webp-bf0975c88453b03d1a993eb737076f40.ctex",
+      "before": "3afae09ee55dcb36b8fb43ae2c595026ec144bd431f6a639d9f1a161c7a9649c",
+      "sha256": "ae59044e0019945cca7e97ffe6f5a4aaafdc755b9d5bd625da984b604568ca8d"
+    },
+    {
+      "path": ".godot/imported/IAI.webp-18a3d080573838598a3fc0ccee73ee27.ctex",
+      "before": "b7bcc329dc600a537252dfd160ee7eb0c188b8335e336dc70e70724ea8e82ce1",
+      "sha256": "416e6c944dea235933480f5464c28c6a5406e89d52150d364f4aa95146961147"
+    },
+    {
+      "path": ".godot/imported/KHEAVY.webp-2d3dc9dc9472ef863297268b155bb9eb.ctex",
+      "before": "d7e1bb078fd863a648ceeeca891cffc490c869799b03471054a7a879c76a70df",
+      "sha256": "2eb0ebfde2ca12b4eff497508abb77da8f962d498d29bc7d894480703e179b2e"
+    },
+    {
+      "path": ".godot/imported/NORMAL_GREAT.webp-520e44f2fd7024f713181ca8e9ddb76e.ctex",
+      "before": "586021a26dbf0888b81c74bc9e2287726ef591fe21a8db9c00126e5cfb795381",
+      "sha256": "d8f949864d39e0dc3bd95cfc5e73e09eb25f553e242d0f63d0234bc45395a1ac"
+    },
+    {
+      "path": ".godot/imported/NORMAL_KATANA.webp-fa601db64e63b0a81c117334b5044f49.ctex",
+      "before": "051c030a8f13266bafb2f2215815df9659fc84b64932f5367ed24648a378161a",
+      "sha256": "02fc2b00864c4e629c67cc583511c812bf4d9bb5eaf43e97171d0f6b8f756f34"
+    },
+    {
+      "path": ".godot/imported/NORMAL_LONG.webp-10f39ecb360af51f2a031514703c1a50.ctex",
+      "before": "b4eb1b7e1257aa7016773aeecf1b330ba59004291e49b156b183922491319498",
+      "sha256": "5e10665e7ab22ff9c59ff20b470dfb24bc6cfab2813a4f1598d51741553ef179"
+    },
+    {
+      "path": ".godot/imported/QUICK.webp-6d1885b079f0a40a51e489ba3ae6366c.ctex",
+      "before": "6232c661cfbb34d2c28f7fea30d45827b5167be5e982c7b348c2c3f3ad0ac4d2",
+      "sha256": "b0ae86879ee9897e1f28d006922545ac8b0214b915cfec1f692ca570824f4551"
+    },
+    {
+      "path": ".godot/imported/ROYAL.webp-a1c59ba139f5561c73b48073b00df1a4.ctex",
+      "before": "90f9e4bead97a4b5a2a0afd9bfc1cc8aeaeadcb805d97d51348387b783a42e36",
+      "sha256": "4d162cbf54f94659ccc8da957676120f961bb8b3f949450328f64eb90639a4c2"
+    },
+    {
+      "path": ".godot/imported/RUSH.webp-52cc2f4a97d423ea89e36f8503961679.ctex",
+      "before": "0e1c0ddad937adb0ab0794c98c38fd32d52111cc6b4f58c982756be3d78e8117",
+      "sha256": "934af4e543548fa04b2326ea3a4213ba551fd57bbb4963eb13b2bda6f67062a2"
+    },
+    {
+      "path": "scripts/sera_combo_info.gdc",
+      "before": "b2494b0a48626a215940b3dfd55311972db4316fed67a3083b81637bc40ad3fb",
+      "sha256": "5abd7a723bec2c591f96a1e84974acc030461cf6f6a7acb1006cec2721ed6915"
+    },
+    {
+      "path": "scripts/sera_sword_cuts.gdc",
+      "before": "d8e1cdbb42df1a334aed706d8b26fc4a4c014c6475c0fcbf12fcc7f1627fd7da",
+      "sha256": "bfe0531a4c1d95c367f118ba8d79f1dafede2b3730f4e23cb26709688c2ad4a6"
+    }
+  ],
+  "removed": []
+}
