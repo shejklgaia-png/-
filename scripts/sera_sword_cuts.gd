@@ -1,6 +1,6 @@
 extends Node3D
 ## 剣の軌跡。片手剣(sword_trail.gd)と同じ三日月の絵・ふくらんだ立体・細かい粒を、同じ順番で出して同じ速さで消す。
-## 武器ごとに変えるのは、形・大きさ・色だけ。形は FORMS、弧の傾きと大きさの元になる刃の道は assets/sword_fx/paths.gd（tools/sword_fx/ で作る）。
+## 武器ごとに変えるのは、形・大きさ・色だけ。形は FORMS、刃が通る道は assets/sword_fx/paths.gd（tools/sword_fx/ で作る）。
 ## 1つの動きに何度も振る武器は、振りごとに1枚の弧を出す。前の弧は、その場で消えていく。
 const Trail = preload("res://scripts/sword_trail.gd")
 const Paths = preload("res://assets/sword_fx/paths.gd")
@@ -27,10 +27,13 @@ const CUT_SHORT := 0.12 # 振りの途中で動きが替わった弧を消す時
 const POINTS := 13
 const SLOTS := 8
 const MAX_SPARKS := 48
-## 振りの弧は、片手剣と同じ「1枚の平らな三日月」。刃が体を半周以上回っても、弧は当たりの前後のこの角度まで。
-## 刃の道にそのまま巻き付けると、真後ろのカメラから輪やS字にねじれて、竜巻のように見える。
-const MAX_SWEEP := deg_to_rad(140.0)
-const MAX_LEAN := deg_to_rad(50.0) # 弧の面とカメラの向きの差の上限。超えた分だけ、面ごと傾ける
+## 弧は、刃が本当に通った道の上に出す。道は動かさず、カメラへも向けない。
+## 体を回り込む長い振りは、正面を通る所を中心に、この角度の分だけを使う。全部出すと、真後ろのカメラから体を囲む輪に見える。
+const MAX_SWEEP := deg_to_rad(150.0)
+const HEAD_AT: Array[float] = [0.02, 0.30, 0.52, 0.78, 0.98] # 1〜5枚目の先が、道のどこまで届くか(make_paths.py の HEAD と同じ)
+## 帯を真横から見ると線になって消えるので、弧の中ほどで、面と視線の角度がこれより小さい時だけ、足りない分を道を軸に傾ける。中心線は動かない。
+const MIN_VIEW := deg_to_rad(26.0)
+static var _worn := {} # 使う分だけに切った弧。動きの名前ごと
 
 var trail: Node3D # 絵・立体・粒の出る所の持ち主
 var actor: Node3D
@@ -159,7 +162,7 @@ func track(key: String, f: float, lines: Dictionary) -> void:
         release()
         _key = key
         _next = 0
-    var cuts: Array = Paths.CUTS.get(key, [])
+    var cuts := _cuts(key)
     while _next < cuts.size() and f >= float(cuts[_next].head[0]):
         if f < float(cuts[_next].head[4]) + 2.0:
             _launch(cuts[_next], lines)
@@ -214,11 +217,8 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
     if points.size() > tip:
         size = clampf(points[tip].distance_to(_chest()) / float(cut.reach), 0.7, 1.6)
     slot.merge({"live": true, "loose": false, "cut": cut, "size": size, "time": HEAD[0], "shown": -1, "rest": 0.0, "fade": 1.0}, true)
-    var path := PackedVector3Array()
-    var edge := PackedVector3Array()
-    for i in POINTS:
-        path.append(Vector3(cut.path[i * 6], cut.path[i * 6 + 1], cut.path[i * 6 + 2]))
-        edge.append(Vector3(cut.path[i * 6 + 3], cut.path[i * 6 + 4], cut.path[i * 6 + 5]))
+    var path: PackedVector3Array = cut.spots
+    var edge: PackedVector3Array = cut.edges
     _place(slot)
     var camera := get_viewport().get_camera_3d()
     var eye := (slot.root as Node3D).to_local(camera.global_position) if camera != null else Vector3(0.0, 1.0, 6.0)
@@ -229,7 +229,7 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
         if normal.dot(eye - path[POINTS / 2]) < 0.0:
             over = -1.0
     else:
-        _flatten(path, edge, eye)
+        edge = _roll(path, edge, eye)
     slot.path = path
     slot.edge = edge
     _lay(slot, eye, over)
@@ -259,53 +259,87 @@ func _lay(slot: Dictionary, eye: Vector3, over: float) -> void:
     slot.merge({"line": line, "out": out, "up": up}, true)
 
 
-func _curve(list: PackedVector3Array, s: float) -> Vector3:
+static func _curve(list: PackedVector3Array, s: float) -> Vector3:
     var x := clampf(s, 0.0, 1.0) * (POINTS - 1)
     var i := mini(int(x), POINTS - 2)
     return list[i].cubic_interpolate(list[i + 1], list[maxi(i - 1, 0)], list[mini(i + 2, POINTS - 1)], x - i)
 
 
-## 刃の道を、同じ平面の上の円弧へ直す。面も帯の向きも1つなので、どこから見てもねじれない。
-func _flatten(path: PackedVector3Array, edge: PackedVector3Array, eye: Vector3) -> void:
+## 真横から見る弧だけ、帯を道のまわりに少し傾ける。角度は弧の中で1つなので、ねじれない。
+func _roll(path: PackedVector3Array, edge: PackedVector3Array, eye: Vector3) -> PackedVector3Array:
+    var mid := POINTS / 2
     var normal := Vector3.ZERO
     for i in range(1, POINTS):
-        normal += (path[i - 1] - path[i]).cross(edge[i])
-    normal = normal.normalized() # この向きのまわりに、刃が左回りに回る
-    var hub := Vector3.ZERO # 胸を通る軸の上で、弧の面の高さ
-    for p in path:
-        hub += normal * p.dot(normal) / POINTS
-    var middle := path[POINTS / 2] - hub
-    var out := (middle - normal * middle.dot(normal)).normalized()
-    var ahead := normal.cross(out)
-    var turns := PackedFloat32Array([0.0]) # 振り始めからの角度
-    var radius := 0.0
+        normal += (path[i] - path[i - 1]).cross(edge[i])
+    normal = normal.normalized()
+    var view := asin(clampf(normal.dot((eye - path[mid]).normalized()), -1.0, 1.0))
+    var side := signf(normal.y) if absf(normal.y) > 0.5 else signf(view) # 横薙ぎは、いつも外側を上げる
+    var lack := MIN_VIEW - view * side
+    if lack <= 0.0:
+        return edge
+    lack = minf(lack, MIN_VIEW) * side
+    var out := PackedVector3Array()
     for i in POINTS:
-        var p := path[i] - hub
-        radius += Vector2(p.dot(out), p.dot(ahead)).length() / POINTS
-        if i > 0:
-            var q := path[i - 1] - hub
-            turns.append(turns[i - 1] + Vector2(q.dot(out), q.dot(ahead)).angle_to(Vector2(p.dot(out), p.dot(ahead))))
-    var sweep := clampf(turns[POINTS - 1], deg_to_rad(60.0), MAX_SWEEP)
-    # 振りの中で、刃が正面(標的の側)を通る所を弧の真ん中にする。縦斬りの弧が、頭の上に残らないように
-    var front := Vector2(-out.z, -ahead.z).angle() if absf(normal.z) < 0.95 else 0.0
-    var half := sweep * 0.5
-    var center := clampf(front, minf(-turns[POINTS / 2] + half, 0.0), maxf(turns[POINTS - 1] - turns[POINTS / 2] - half, 0.0))
-    var from := center - half
-    var heart := out.rotated(normal, center)
-    # 面が真横を向く時は、弧の中ほどを軸に、面ごとカメラへ起こす
-    var pivot := hub + heart * radius * 0.6
-    var sight := (eye - pivot).normalized()
-    var face := normal if normal.dot(sight) >= 0.0 else -normal
-    if absf(normal.y) > 0.5:
-        face = normal * signf(normal.y) # 横薙ぎは、いつも上へ開く。上向きと下向きの弧が続くと、輪に見える
-    var lean := face.angle_to(sight) - MAX_LEAN
-    var tilt := Basis.IDENTITY
-    if lean > 0.0:
-        tilt = Basis(face.cross(sight).normalized(), lean)
+        var along := (path[mini(i + 1, POINTS - 1)] - path[maxi(i - 1, 0)]).normalized()
+        out.append(edge[i].rotated(along, lack))
+    return out
+
+
+## 動き key の弧。道は、使う分だけに切って13点に並べ直し、絵の時刻も、刃がそこを通る時刻に合わせる。
+static func _cuts(key: String) -> Array:
+    if not _worn.has(key):
+        _worn[key] = Paths.CUTS.get(key, []).map(_trim)
+    return _worn[key]
+
+
+static func _trim(cut: Dictionary) -> Dictionary:
+    var path := PackedVector3Array()
+    var edge := PackedVector3Array()
     for i in POINTS:
-        var way := out.rotated(normal, from + sweep * i / (POINTS - 1))
-        path[i] = pivot + tilt * (hub + way * radius - pivot)
-        edge[i] = tilt * way
+        path.append(Vector3(cut.path[i * 6], cut.path[i * 6 + 1], cut.path[i * 6 + 2]))
+        edge.append(Vector3(cut.path[i * 6 + 3], cut.path[i * 6 + 4], cut.path[i * 6 + 5]))
+    var worn := cut.duplicate()
+    worn.merge({"spots": path, "edges": edge}, true)
+    if FORMS[cut.form].has("face"):
+        return worn
+    # 振り始めから、刃の向きが何度回ったか
+    var turns := PackedFloat32Array([0.0])
+    var front := 0
+    for i in range(1, POINTS):
+        turns.append(turns[i - 1] + edge[i - 1].angle_to(edge[i]))
+        if edge[i].z < edge[front].z:
+            front = i
+    var whole := turns[POINTS - 1]
+    if whole <= MAX_SWEEP:
+        return worn
+    var from := clampf(turns[front] - MAX_SWEEP * 0.5, 0.0, whole - MAX_SWEEP)
+    var a := _share(turns, from)
+    var b := _share(turns, from + MAX_SWEEP)
+    var spots := PackedVector3Array()
+    var edges := PackedVector3Array()
+    for i in POINTS:
+        var s := lerpf(a, b, float(i) / (POINTS - 1))
+        spots.append(_curve(path, s))
+        edges.append(_curve(edge, s).normalized())
+    var head: Array = HEAD_AT.map(func(at: float) -> float: return _moment(cut.head, lerpf(a, b, at)))
+    worn.merge({"spots": spots, "edges": edges, "head": head}, true)
+    return worn
+
+
+## 刃が turn だけ回った所が、道の何割の所か。
+static func _share(turns: PackedFloat32Array, turn: float) -> float:
+    for i in range(1, POINTS):
+        if turn <= turns[i]:
+            return (i - 1 + inverse_lerp(turns[i - 1], turns[i], turn)) / (POINTS - 1)
+    return 1.0
+
+
+## 刃が、道の at 割の所を通るコマ。
+static func _moment(head: Array, at: float) -> float:
+    var i := 0
+    while i < 3 and at > HEAD_AT[i + 1]:
+        i += 1
+    return remap(at, HEAD_AT[i], HEAD_AT[i + 1], head[i], head[i + 1])
 
 
 func _chest() -> Vector3:
