@@ -1,13 +1,16 @@
 # SERA オープニング音源
 
-Foley R01 はオープニングの効果音から参照します。PHASE LOCK R03 は収録のみで、再生経路にはつないでいません。
+Foley R01 と PHASE LOCK は、どちらもオープニングで再生します。
 
-## PHASE LOCK R03
+## PHASE LOCK
 
-- [OP](phase_lock_r03/phase_op.ogg) はコンテナ内からの34.067秒。扉を弾く位置は曲内13.70秒、救出の接触は19.533秒です。
+- [OP R04](phase_lock_r04/phase_op.ogg) はコンテナに逃げ込む所（09C）から戦闘開始までの35.400秒。R03を今の映像に合わせて編集した版。扉から出る位置は曲内10.02秒、ブースター点火は14.95秒、救出の接触は19.840秒です。
 - [戦闘](phase_lock_r03/phase_battle.ogg) は160 BPM。導入6秒の後、60秒を繰り返します。
+- [OP R03](phase_lock_r03/phase_op.ogg) は編集前の原曲（34.067秒）。ゲームでは使いません。
 
-シーンをまたいで残る AudioStreamPlayer に [phase_music.gd](phase_lock_r03/phase_music.gd) を設定します。OPで start_opening()、操作可能になった時点で enter_battle()、決着時に end_battle() を呼びます。スキップ時は enter_battle() から開始できます。ループ設定はスクリプトの _ready() で適用します。
+[phase_music.gd](phase_lock_r03/phase_music.gd) を映画の director.gd が1つ持ちます。OPは救出の接触（score.gd の RESCUE_HIT）を基準に映像の時計へ合わせ、0.15秒より大きくずれた時だけ位置を直します。操作可能になった時（スキップも同じ）に戦闘曲へ替わり、敗北・勝利・中断で消え、再挑戦で頭から鳴ります。音量は2曲とも -6 dB です。
+
+09C から戦闘開始までのカットの長さを変えたら、OPも編集し直します。
 
 ## Foley R01
 

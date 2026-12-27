@@ -46,6 +46,7 @@ const Art = preload("res://opening/cinema/art.gd")
 const HeadCues = preload("res://opening/cinema/head_cues.gd")
 const Sound = preload("res://opening/cinema/sound.gd")
 const Weather = preload("res://opening/cinema/weather.gd")
+const PhaseMusic = preload("res://opening/audio/phase_lock_r03/phase_music.gd")
 
 const DURATION := S.END
 const AFTER_DURATION := S.OUT-S.END
@@ -54,6 +55,8 @@ var actors := {}
 var cast := Cast.new()
 var art: Node3D
 var audio: Node
+var music: PhaseMusic
+var _music_from := 0.
 var weather: Weather
 var intake:=preload("res://opening/cinema/intake_ui.gd").new()
 var camera: Camera3D
@@ -335,6 +338,11 @@ func setup(options: Dictionary = {}) -> bool:
     add_child(audio)
     _muted = bool(options.get("muted",false))
     audio.setup(_muted)
+    if not _muted:
+        music = PhaseMusic.new()
+        music.name = "OpeningMusic"
+        add_child(music)
+        _music_from = Beats.screen_time(S.RESCUE_HIT) - PhaseMusic.HIT
     weather = Weather.new()
     weather.name = "OpeningWeather"
     add_child(weather)
@@ -411,6 +419,7 @@ func pause(keep_rain := false) -> void:
     playing = false
     set_process(false)
     if is_instance_valid(audio): audio.stop_all()
+    if is_instance_valid(music): music.halt()
     if not keep_rain and is_instance_valid(weather): weather.silence()
 
 func seek_to(seconds: float) -> void:
@@ -489,6 +498,7 @@ func _process(delta: float) -> void:
     if editing and t > S.END: epilogue = true
     _sample(t,epilogue)
     audio.advance(old,t)
+    if not epilogue and is_instance_valid(music): music.follow(Beats.screen_time(t)-_music_from)
     if t < limit: return
     if editing: pause()
     elif epilogue: _finish_return()
@@ -599,6 +609,7 @@ func release_for_battle() -> void:
     if not configured: return
     pause(true)
     field_active = true
+    if is_instance_valid(music): music.enter_battle()
     intake.visible=false
     # Skip can move an off-camera model between physics ticks. Flush the last
     # sampled transform so the colour and silhouette passes agree immediately.

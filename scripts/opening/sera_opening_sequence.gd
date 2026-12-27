@@ -96,6 +96,7 @@ func _take_battle(frame: Dictionary) -> bool:
 
 func _receive_failure(_marker: Dictionary) -> void:
     if not _closed and not _battle_won:
+        if is_instance_valid(film.music): film.music.end_battle()
         battle_failed.emit()
 
 func retry_battle() -> bool:
@@ -103,6 +104,7 @@ func retry_battle() -> bool:
         return false
     if battle.call("retry_battle") != true:
         return false
+    if is_instance_valid(film.music): film.music.enter_battle()
     battle_started.emit()
     return true
 
