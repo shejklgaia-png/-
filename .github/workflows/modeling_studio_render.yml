@@ -70,7 +70,7 @@ permissions:
   contents: read
 jobs:
   authoring:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (startsWith(github.head_ref, 'feat/modeling-studio-') || startsWith(github.head_ref, 'modeling/')))
+    if: github.head_ref != 'modeling/sfm-open-front-y-20261207' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (startsWith(github.head_ref, 'feat/modeling-studio-') || startsWith(github.head_ref, 'modeling/'))))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ (inputs.iteration_mode == true || startsWith(github.head_ref, 'modeling/crate-blockout-loop-')) && 120 || 25 }}
     env:
@@ -432,3 +432,59 @@ jobs:
           path: ${{ runner.temp }}/sera-model/
           if-no-files-found: ignore
           retention-days: 7
+
+  open_surface_review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'modeling/sfm-open-front-y-20261207'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Solve independent front armor surface
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/sfm-open-venv"
+          py="$RUNNER_TEMP/sfm-open-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check numpy==2.2.6 scipy==1.15.3 shapely==2.1.1 Pillow==11.3.0 opencv-python-headless==4.12.0.88
+          "$py" tools/modeling_studio/semantic_face/open_front_y.py "$RUNNER_TEMP/open-surface"
+      - name: Install Blender 4.5.3 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          archive=blender-4.5.3-linux-x64.tar.xz
+          ok=0
+          for base in https://download.blender.org/release/Blender4.5 https://mirror.blender.org/release/Blender4.5; do
+            rm -f "$archive" checksums.txt selected.sha256
+            if curl --fail --location --retry 2 --connect-timeout 20 --max-time 240 "$base/blender-4.5.3.sha256" -o checksums.txt &&
+               awk -v a="$archive" '$2==a || $2=="*"a {print}' checksums.txt > selected.sha256 &&
+               test "$(wc -l < selected.sha256)" -eq 1 &&
+               curl --fail --location --retry 2 --connect-timeout 20 --max-time 300 "$base/$archive" -o "$archive" &&
+               sha256sum --check selected.sha256; then
+              ok=1
+              break
+            fi
+            echo "::warning::Blender source failed: $base"
+          done
+          test "$ok" -eq 1
+          tar -xf "$archive"
+          echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+      - name: Render actual thickness-zero Blender surface
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/open-surface"
+          blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/modeling_studio/semantic_face/render_open_surface.py -- "$root"
+          "$RUNNER_TEMP/sfm-open-venv/bin/python" tools/modeling_studio/semantic_face/open_front_y.py "$root" --review
+          git rev-parse HEAD > "$root/source_commit.txt"
+      - name: Upload open-surface inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sera-sfm-open-surface
+          path: ${{ runner.temp }}/open-surface/
+          if-no-files-found: ignore
+          retention-days: 14
