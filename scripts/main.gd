@@ -5004,9 +5004,7 @@ func _start_strike(stage: int = 0) -> void:
     # Melee1 keeps the existing normal attack clip after its booster approach.
     combat_state = CombatState.STRIKE
     if sword_trail != null:
-        var katana := _katana_equipped()
-        sword_trail.call("begin_swing", 0.0 if katana else float(STRIKE_TRAIL_OFFSETS[strike_index]),
-            strike_index if katana else -1)
+        sword_trail.call("begin_swing", 0.0 if _katana_equipped() else float(STRIKE_TRAIL_OFFSETS[strike_index]))
     rig.call("start_strike", _active_strike_clip(strike_index))
 
 func _launch_followup_strike() -> void:
@@ -5016,9 +5014,7 @@ func _launch_followup_strike() -> void:
     rig.call("release_attack_windup")
     _clear_strike_tracking()
     if sword_trail != null:
-        var katana := _katana_equipped()
-        sword_trail.call("begin_swing", 0.0 if katana else float(STRIKE_TRAIL_OFFSETS[strike_index]),
-            strike_index if katana else -1)
+        sword_trail.call("begin_swing", 0.0 if _katana_equipped() else float(STRIKE_TRAIL_OFFSETS[strike_index]))
 
 # Exit an authored strike once, then dispatch any queued lateral/back Kick.
 # Called either at Melee3's flick cancel point or at a clip's normal end.
@@ -5710,7 +5706,13 @@ func _process(delta: float) -> void:
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
     var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
     var arms_active := heavy_active and _arms_equipped()
-    if arms_arc != null:
+    # 剣は、片手剣と同じ絵の弧(sera_sword_cuts.gd)。拳・槍・爪・道具は、今までの帯(sera_arms_arc.gd)
+    var cut_key := _active_strike_clip(strike_index).trim_prefix("Claw_0_") if arms_active else ""
+    if arms_active and sword_trail != null and sword_trail.cuts.owns(_arms().style(), cut_key):
+        if not hit_stop_at_frame_start:
+            sword_trail.sample_cuts(cut_key, _heavy_frame(), {
+                "R": rig.call("get_claw_tip_lines", "R"), "L": rig.call("get_claw_tip_lines", "L")})
+    elif arms_arc != null:
         if arms_active:
             if not hit_stop_at_frame_start:
                 arms_arc.draw_edges(_active_strike_clip(strike_index), _arms_info(), _arms().style(), _heavy_frame(), {
@@ -5719,7 +5721,12 @@ func _process(delta: float) -> void:
             arms_arc.clear_arc()
     var claw_active := heavy_active and _claw_equipped() and not arms_active
     var hammer_active := heavy_active and _hammer_equipped()
-    if claw_arc != null:
+    if claw_active and sword_trail != null and HandSlots.BLADE_ARMS.values().has(str(rig.call("get_equipment_selection", "weapon_r"))):
+        # 腕の甲の刃は剣なので、剣の弧で出す
+        if not hit_stop_at_frame_start:
+            sword_trail.sample_cuts("BLADE_%d" % (strike_index + 1), _heavy_frame(), {
+                "R": rig.call("get_claw_tip_lines", "R"), "L": rig.call("get_claw_tip_lines", "L")})
+    elif claw_arc != null:
         if claw_active:
             if not hit_stop_at_frame_start:
                 claw_arc.draw_claws(strike_index, _heavy_frame(), {
@@ -5735,7 +5742,7 @@ func _process(delta: float) -> void:
     if sword_trail != null and heavy_active and not claw_active and not hammer_active and not arms_active and not hit_stop_at_frame_start:
         var great_blade: PackedVector3Array = rig.call("get_blade_world_segment")
         if great_blade.size() == 2:
-            sword_trail.call("sample_great", strike_index, float(rig.call("get_clip_time")) * wr05_fps / 60.0, great_blade[1])
+            sword_trail.sample_cuts(_active_strike_clip(strike_index), float(rig.call("get_clip_time")) * wr05_fps, {"R": great_blade})
     if not heavy_active and not vespa_chain and sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
         var blade_for_trail: PackedVector3Array = rig.call("get_blade_world_segment")
         if blade_for_trail.size() == 2:

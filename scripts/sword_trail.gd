@@ -1,13 +1,13 @@
 extends Node3D
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const LanceFx = preload("res://scripts/sera_lance_fx.gd")
-const RapierFx = preload("res://scripts/sera_rapier_fx.gd")
 ## v85 SERA sword-effect method (3D volume + scatter particles).
 ## Restore proven-in-source v35 cutout/convex shell/particles, applying all 8
 ## frames to each of the three v84 hand-positioned Swordeffect plates.
 ## The 4-vertex Blockbench plate is ONLY an animated spatial reference;
 ## the actual rendered shape is alpha-clipped geometry, not a full rectangle.
 ## No 0.55m forward correction, billboarding, camera or sword tracking.
+## 片手剣の軌跡で、剣のエフェクトの正本。ほかの剣は、同じ絵・立体・粒を武器ごとの形で出す(sera_sword_cuts.gd)。
 const WHITE_FRAMES = [
     preload("res://assets/v35_cutout_frames/white_0.png"),
     preload("res://assets/v35_cutout_frames/white_1.png"),
@@ -32,25 +32,7 @@ const VOLUME_PATH = "res://assets/slash_C_volume_geometry.json"
 const CUTOUT_PATH = "res://assets/v35_cutout_tiles.json"
 const START_TIME: float = 0.075
 const END_TIME: float = 0.485
-# Blockbench frame units. The first arc cannot precede the drawn blade.
-# 1: draw/arm release at 3/24; 2: held wind-up ends at 5/24.
-# Keep the shared atlas and use the blade's two actual sweep windows.
-const KATANA_SWEEP_START := [3.0 / 24.0, 5.0 / 24.0]
-const KATANA_SWEEP_END := [7.0 / 24.0, 8.0 / 24.0]
-const KATANA_TAIL_SECONDS := 3.0 / 24.0
-## 両手剣も片手剣と同じ絵・同じ作り。変えるのは大きさと色だけ。
-## head は刃が弧の絵の1〜5枚目の先を通る時刻(秒)。board は、そのとき刃が通る弧へ絵を重ねる板(機体から見た置き場所)。
-## chest と reach は板を合わせた時の胸の場所と、胸から刃先までの長さ。腕や剣の長さが違う分は、この比で大きさを変える。
-const GREAT := [
-    {"head": [0.278, 0.304, 0.318, 0.340, 0.370], "chest": Vector3(-0.0013, 1.4142, -0.1461), "reach": 2.467, "size": 1.578,
-        "board": Transform3D(Vector3(-4.1214, -3.9479, -0.4964), Vector3(0.6517, -0.7129, 0.2589), Vector3(-1.5239, 0.8235, 6.1031), Vector3(-0.1713, 1.8123, -1.5099))},
-    {"head": [0.476, 0.509, 0.528, 0.553, 0.576], "chest": Vector3(-0.0564, 1.3746, -0.1443), "reach": 2.299, "size": 1.547,
-        "board": Transform3D(Vector3(5.3669, 0.7509, -1.4766), Vector3(-0.1406, 0.9900, -0.0074), Vector3(1.6128, 0.2740, 6.0012), Vector3(-0.3399, 1.5753, -1.1431))},
-    {"head": [0.996, 1.044, 1.063, 1.084, 1.111], "chest": Vector3(-0.0094, 1.8596, -0.0921), "reach": 2.181, "size": 1.641,
-        "board": Transform3D(Vector3(-0.8231, -3.5437, -4.7182), Vector3(0.9498, -0.3061, 0.0642), Vector3(-1.8514, -4.9044, 4.0066), Vector3(0.0660, 2.7648, -1.0064))},
-]
-const GREAT_COLOR := Color(0.70, 0.87, 1.0)
-const GREAT_HEAD := [START_TIME, 0.105, 0.130, 0.165, 0.205] # 片手剣で1〜5枚目へ替わる時刻。5枚目で弧がつながり、この後は片手剣と同じ速さで消える
+const HEAD_TIMES := [START_TIME, 0.105, 0.130, 0.165, 0.205] # 1〜5枚目へ替わる時刻。5枚目で弧がつながり、この後は薄れて消える
 const MAX_PARTICLES: int = 32
 const SIDE_LENGTH: float = 1.04 # Exact authored 16 Blockbench units * 0.065 meters; never autoscale.
 @export_range(0.0, 1.0, 0.05) var flat_layer_opacity: float = 1.0
@@ -64,7 +46,7 @@ var target_node: Node3D
 var player_node: Node3D
 var rig_node: Node3D
 var lance_fx: Node3D
-var rapier_fx: Node3D
+var cuts: Node3D # ほかの剣の弧(sera_sword_cuts.gd)
 var source_plane: MeshInstance3D
 var effect_root: Node3D
 var flat_mesh: MeshInstance3D
@@ -82,11 +64,6 @@ var lens_shapes: Array[Array] = []
 var frame_emitters: Array = []
 var sparks: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
-var katana_stage: int = -1
-var great_stage: int = -1 # 両手剣の段。片手剣・刀は -1
-var great_size: float = 1.0
-var great_armed: bool = false # 次の振りを待っている
-var great_loose: bool = false # 振り終えて、その場で消えていく間
 var swing_running: bool = false
 var last_clip_time: float = 0.0
 var strike_trail_offset: float = 0.0
@@ -138,16 +115,21 @@ func attach_to_rig(rig_ref: Node3D) -> void:
     lance_fx.name = "LanceThrustFX"
     add_child(lance_fx)
     lance_fx.setup(rig_node)
-    rapier_fx = RapierFx.new()
-    rapier_fx.name = "RapierFX"
-    add_child(rapier_fx)
-    rapier_fx.setup(rig_node)
+    cuts = load("res://scripts/sera_sword_cuts.gd").new()
+    cuts.name = "SwordCuts"
+    add_child(cuts)
+    cuts.setup(self, player_node, rig_node)
 
 func _lance_equipped() -> bool:
     return lance_fx != null and rig_node.call("get_equipment_selection", "weapon_r") == "LNC"
 
-func _rapier_equipped() -> bool:
-    return rapier_fx != null and rig_node.call("get_equipment_selection", "weapon_r") in ["RPA", "RPB", "RPC"]
+## 刀とレイピアのふつうの連撃。弧の表の名前で返す。片手剣なら空。
+func _cut_key() -> String:
+    var weapon := str(rig_node.call("get_equipment_selection", "weapon_r"))
+    var clip := str(rig_node.get("current_clip"))
+    if weapon in ["RPA", "RPB", "RPC"]:
+        return "RAPIER_%d" % (["melee1", "Melee2", "Melee3"].find(clip) + 1)
+    return clip if clip.begins_with("Melee_katana") else ""
 
 func _make_material(priority: int, cull: int, opacity: float) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
@@ -191,23 +173,12 @@ func _set_player_foreground(enabled: bool) -> void:
     if rig_node != null and rig_node.has_method("set_slash_player_foreground"):
         rig_node.call("set_slash_player_foreground", enabled)
 
-func begin_swing(clip_offset: float = 0.0, authored_katana_stage: int = -1) -> void:
+func begin_swing(clip_offset: float = 0.0) -> void:
     if _lance_equipped():
         stop_swing()
         lance_fx.begin()
         return
-    if _rapier_equipped():
-        stop_swing()
-        rapier_fx.begin()
-        return
-    katana_stage = authored_katana_stage
-    great_stage = -1
-    great_loose = false
     if effect_root != null:
-        effect_root.top_level = false
-        # Both Katana clips carry their own authored Swordeffect bone pose.
-        # A separate 180-degree correction fought the second clip's 75-degree
-        # authored rotation and turned the arc onto the wrong diagonal.
         effect_root.transform = source_plane.transform
     strike_trail_offset = clip_offset
     swing_running = true
@@ -220,11 +191,8 @@ func begin_swing(clip_offset: float = 0.0, authored_katana_stage: int = -1) -> v
 
 func stop_swing() -> void:
     if lance_fx != null: lance_fx.stop()
-    if rapier_fx != null: rapier_fx.stop()
+    if cuts != null: cuts.clear()
     swing_running = false
-    great_stage = -1
-    great_armed = false
-    great_loose = false
     sparks.clear()
     last_frame = -1
     emitter_remainder = 0.0
@@ -232,43 +200,17 @@ func stop_swing() -> void:
     if effect_root != null: effect_root.visible = false
     if particles_mesh != null: particles_mesh.mesh = null
 
-## 段の終わり。両手剣の弧は、その場に残って片手剣と同じ速さで消える。
+## 段の終わり。片手剣の弧は消し、ほかの剣の弧は、その場で消えていくままにする。
 func finish_swing() -> void:
-    if great_stage >= 0 and swing_running:
-        great_loose = true
+    if cuts != null and cuts.busy():
+        cuts.release()
     else:
         stop_swing()
 
-## 両手剣の振り。seconds は段の中の時刻、tip は今の刃先。
-func sample_great(stage: int, seconds: float, tip: Vector3) -> void:
-    if effect_root == null or stage < 0 or stage >= GREAT.size():
-        return
-    var spec: Dictionary = GREAT[stage]
-    var head: Array = spec["head"]
-    if seconds < head[0]:
-        great_armed = true
-        return
-    var actor := player_node.global_transform.orthonormalized()
-    var chest := actor.affine_inverse() * (rig_node.get_node("Waist/Torso/Chest") as Node3D).global_position
-    if great_armed:
-        stop_swing()
-        great_stage = stage
-        great_size = clampf((actor.affine_inverse() * tip).distance_to(chest) / float(spec["reach"]), 0.7, 1.6)
-        swing_running = true
-        emitter_remainder = 0.0
-        effect_root.top_level = true
-    if great_stage != stage or great_loose:
-        return
-    var step := 0
-    while step < 3 and seconds >= head[step + 1]:
-        step += 1
-    last_clip_time = lerpf(GREAT_HEAD[step], GREAT_HEAD[step + 1], inverse_lerp(head[step], head[step + 1], seconds)) \
-        if seconds < head[4] else GREAT_HEAD[4] + seconds - head[4]
-    var turn: Vector2 = rig_node.equipment_handler.strike_aim.turn
-    var tilt := Basis(Vector3.UP, turn.y) * Basis(Vector3.RIGHT, turn.x)
-    var board: Transform3D = spec["board"]
-    effect_root.global_transform = actor * Transform3D(tilt.scaled(Vector3.ONE * great_size) * board.basis,
-        chest + tilt * (board.origin - (spec["chest"] as Vector3)) * great_size)
+## ほかの剣の弧。key は動きの名前、f はその何コマ目か(60コマ/秒)、lines は刃の[根元, 先端]。
+func sample_cuts(key: String, f: float, lines: Dictionary) -> void:
+    if cuts != null:
+        cuts.track(key, f, lines)
 
 func on_hit(_world_hit: Vector3) -> void:
     pass
@@ -277,23 +219,13 @@ func sample_swing(_base: Vector3, _tip: Vector3, clip_time: float, _delta: float
     if _lance_equipped():
         lance_fx.sample(_base, _tip, _delta)
         return
-    if _rapier_equipped():
-        rapier_fx.sample(_base, _tip, _delta)
+    var key := _cut_key()
+    if not key.is_empty():
+        swing_running = false
+        sample_cuts(key, clip_time * 60.0, {"R": PackedVector3Array([_base, _tip])})
         return
     if swing_running:
         last_clip_time = maxf(0.0, clip_time - strike_trail_offset)
-        if katana_stage in [0, 1]:
-            var start: float = KATANA_SWEEP_START[katana_stage]
-            var end: float = KATANA_SWEEP_END[katana_stage]
-            if clip_time < start:
-                last_clip_time = 0.0
-            elif clip_time < end:
-                # The atlas reaches its last frame as the authored blade
-                # finishes crossing; the final image then fades on its own.
-                last_clip_time = lerpf(START_TIME, 0.375, inverse_lerp(start, end, clip_time))
-            else:
-                last_clip_time = lerpf(0.375, END_TIME,
-                    clampf((clip_time - end) / KATANA_TAIL_SECONDS, 0.0, 1.0))
 
 func _frame_index(t: float) -> int:
     if t >= 0.375: return 7
@@ -310,10 +242,8 @@ func advance(delta: float, paused_for_hit_stop: bool) -> void:
         return
     # This assertion prevents future edits from accidentally restoring the board.
     lance_fx.advance(delta, paused_for_hit_stop)
-    rapier_fx.advance(delta, paused_for_hit_stop)
+    cuts.advance(delta, paused_for_hit_stop)
     source_plane.visible = false
-    if great_loose and not paused_for_hit_stop:
-        last_clip_time += delta
     if not swing_running or last_clip_time < START_TIME or last_clip_time >= END_TIME:
         effect_root.visible = false
         _set_player_foreground(false)
@@ -324,11 +254,8 @@ func advance(delta: float, paused_for_hit_stop: bool) -> void:
     if frame != last_frame:
         _show_frame(frame)
         last_frame = frame
-    var tail := 1.0 - smoothstep(0.375, END_TIME, last_clip_time) if katana_stage in [0, 1] else 1.0
-    var ink := GREAT_COLOR if great_stage >= 0 else Color.WHITE
-    flat_material.albedo_color = Color(ink, flat_layer_opacity * tail)
-    lens_material.albedo_color = Color(ink, volume_opacity * tail)
-    particle_material.albedo_color = ink
+    flat_material.albedo_color = Color(Color.WHITE, flat_layer_opacity)
+    lens_material.albedo_color = Color(Color.WHITE, volume_opacity)
     effect_root.visible = true
     lens_mesh.visible = show_lens
     _set_player_foreground(true)
@@ -475,7 +402,7 @@ func _spawn_particle(frame: int) -> void:
     var velocity := Vector3(rng.randf_range(-1,1),rng.randf_range(-0.5,0.5),rng.randf_range(-1,1)).normalized()
     sparks.append({"pos":p,"vel":velocity * rng.randf_range(0.16,0.60),
         "age":0.0,"life":rng.randf_range(0.17,0.40),
-        "size":rng.randf_range(0.016,0.034) / (great_size * float(GREAT[great_stage]["size"]) if great_stage >= 0 else 1.0)})
+        "size":rng.randf_range(0.016,0.034)})
 
 func _draw_particles() -> void:
     if sparks.is_empty():
