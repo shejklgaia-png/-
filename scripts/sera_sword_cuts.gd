@@ -26,6 +26,8 @@ const FINISH := Trail.END_TIME
 const CUT_SHORT := 0.12 # 振りの途中で動きが替わった弧を消す時間(秒)
 const POINTS := 13
 const SLOTS := 8
+const TERMS := 8 # 弧を表す式の項の数。cut.gdshader と同じ
+const SAMPLES := 25 # 式を合わせる時に、弧から取る点の数
 const MAX_SPARKS := 48
 ## 弧は、刃が本当に通った道の上に出す。道は動かさず、カメラへも向けない。
 ## 体を回り込む長い振りは、正面を通る所を中心に、この角度の分だけを使う。全部出すと、真後ろのカメラから体を囲む輪に見える。
@@ -38,9 +40,10 @@ static var _worn := {} # 使う分だけに切った弧。動きの名前ごと
 var trail: Node3D # 絵・立体・粒の出る所の持ち主
 var actor: Node3D
 var rig: Node3D
-## 絵ごとの頂点。[中心線の何番目の区間か, その中の割合, 中心線からの距離, ふくらみ, 絵の中の場所, 面, 頂点→点]
-var _flat: Array[Array] = []
-var _lens: Array[Array] = []
+## 絵ごとの形。頂点は、弧の上の場所ではなく [中心線に沿った長さ0〜1, 中心線からの距離, ふくらみ]。弧の上へ置くのは cut.gdshader
+var _flat: Array[ArrayMesh] = []
+var _lens: Array[ArrayMesh] = []
+static var _fit: Array[PackedFloat32Array] = [] # 中心線の点から、式の係数を出す表
 var _slots: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
 var _dust := MeshInstance3D.new()
@@ -61,7 +64,6 @@ func setup(owner_trail: Node3D, wearer: Node3D, body: Node3D) -> void:
     for i in Trail.WHITE_FRAMES.size():
         _flat.append(_picture(trail.flat_shapes, i))
         _lens.append(_picture(trail.lens_shapes, i))
-    # 頂点は、片手剣と同じくスクリプトで置く。シェーダーの中で曲げると、スマホのGPUで形が崩れるおそれがある
     var hollow := Shader.new()
     hollow.code = SHADER.code.replace("cull_disabled", "cull_front")
     for i in SLOTS:
@@ -85,68 +87,23 @@ func setup(owner_trail: Node3D, wearer: Node3D, body: Node3D) -> void:
     add_child(_dust)
 
 
-## 絵の頂点を、三日月の中心線に沿った場所と、外向きの距離へ開いておく。読み込みの時に1回だけ。
-func _picture(shapes: Array[Array], frame: int) -> Array:
-    if frame >= shapes.size() or (shapes[frame][2] as PackedInt32Array).is_empty():
-        return []
-    var points: PackedVector3Array = shapes[frame][3]
-    var spans := PackedInt32Array()
-    var shares := PackedFloat32Array()
-    var offs := PackedFloat32Array()
-    var swells := PackedFloat32Array()
-    for p in points:
-        var at := _open(Vector2(p.x, p.z) / Trail.SIDE_LENGTH + Vector2(0.5, 0.5), 1.0)
-        var x := clampf(at.x, 0.0, 1.0) * (Paths.MID.size() - 1)
-        var i := mini(int(x), Paths.MID.size() - 2)
-        spans.append(i)
-        shares.append(x - i)
-        offs.append(at.y)
-        swells.append(p.y)
-    return [spans, shares, offs, swells, shapes[frame][1], shapes[frame][2], shapes[frame][4]]
-
-
-## 開いた絵を、弧の上へ置いた形。絵が替わる時だけ作る。
-func _bend(picture: Array, slot: Dictionary) -> ArrayMesh:
+## 絵を、三日月の中心線に沿った長さと、外向きの距離へ開いた形。読み込みの時に1回だけ作る。
+func _picture(shapes: Array[Array], frame: int) -> ArrayMesh:
     var mesh := ArrayMesh.new()
-    if picture.is_empty():
+    if frame >= shapes.size() or (shapes[frame][2] as PackedInt32Array).is_empty():
         return mesh
-    var line: PackedVector3Array = slot.line
-    var out: PackedVector3Array = slot.out
-    var up: PackedVector3Array = slot.up
-    var spans: PackedInt32Array = picture[0]
-    var shares: PackedFloat32Array = picture[1]
-    var offs: PackedFloat32Array = picture[2]
-    var swells: PackedFloat32Array = picture[3]
     var spots := PackedVector3Array()
-    spots.resize(spans.size())
-    for n in spans.size():
-        var i := spans[n]
-        var k := shares[n]
-        spots[n] = line[i].lerp(line[i + 1], k) + out[i].lerp(out[i + 1], k) * offs[n] + up[i].lerp(up[i + 1], k) * swells[n]
-    # 標的に重なる所を薄くする(片手剣と同じ)
-    var shades := PackedColorArray()
-    shades.resize(spots.size())
-    shades.fill(Color.WHITE)
-    var box: Node3D = trail._fade_box()
-    if box != null:
-        var eye: Vector3 = box.to_local(trail.view_camera.global_position)
-        var ends: PackedVector3Array = (box.global_transform.affine_inverse() * (slot.root as Node3D).global_transform) * spots
-        for n in ends.size():
-            shades[n] = Color(1, 1, 1, trail._ray_visibility(eye, ends[n]))
-    var owner: PackedInt32Array = picture[6]
+    for p: Vector3 in shapes[frame][3]:
+        var at := _open(Vector2(p.x, p.z) / Trail.SIDE_LENGTH + Vector2(0.5, 0.5), 1.0)
+        spots.append(Vector3(clampf(at.x, 0.0, 1.0), at.y, p.y))
     var points := PackedVector3Array()
-    var colors := PackedColorArray()
-    points.resize(owner.size())
-    colors.resize(owner.size())
-    for n in owner.size():
-        points[n] = spots[owner[n]]
-        colors[n] = shades[owner[n]]
+    for n: int in shapes[frame][4]:
+        points.append(spots[n])
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = points
-    arrays[Mesh.ARRAY_COLOR] = colors
-    arrays[Mesh.ARRAY_TEX_UV] = picture[4]
-    arrays[Mesh.ARRAY_INDEX] = picture[5]
+    arrays[Mesh.ARRAY_TEX_UV] = shapes[frame][1]
+    arrays[Mesh.ARRAY_INDEX] = shapes[frame][2]
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
     return mesh
 
@@ -232,31 +189,90 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
         edge = _roll(path, edge, eye)
     slot.path = path
     slot.edge = edge
-    _lay(slot, eye, over)
+    var bend := _lay(slot, eye, over)
+    bend.merge({"tint": form.color, "form": Vector4(form.wide, form.tail, form.tip, form.peak)})
+    _ink(slot, bend)
+
+
+func _ink(slot: Dictionary, values: Dictionary) -> void:
     for piece: MeshInstance3D in [slot.flat, slot.lens]:
-        (piece.material_override as ShaderMaterial).set_shader_parameter("tint", form.color)
+        for key: String in values:
+            (piece.material_override as ShaderMaterial).set_shader_parameter(key, values[key])
 
 
-## 弧の中心線(MID と同じ数の点)と、そこでの外向き・厚みの向き。幅とふくらみも掛けておく。
-func _lay(slot: Dictionary, eye: Vector3, over: float) -> void:
+## 弧の中心線・外向き・厚みの向きを、それぞれ1本の式(8つの係数)にまとめる。シェーダーは、行列のかけ算だけで弧の上へ置ける。
+func _lay(slot: Dictionary, eye: Vector3, over: float) -> Dictionary:
     var form: Dictionary = slot.form
-    var line := PackedVector3Array()
-    var out := PackedVector3Array()
-    var up := PackedVector3Array()
-    var last := Paths.MID.size() - 1
-    for n in last + 1:
-        var s := float(n) / last
+    var table := _table()
+    var lines: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+    for row in lines:
+        row.resize(TERMS)
+    for n in SAMPLES:
+        var s := float(n) / (SAMPLES - 1)
         var at := _curve(slot.path, s)
         var along := (_curve(slot.path, minf(s + 0.02, 1.0)) - _curve(slot.path, maxf(s - 0.02, 0.0))).normalized()
         var across := _curve(slot.edge, s)
         across = (across - along * across.dot(along)).normalized()
         if form.has("face"):
             across = across.lerp((eye - at).cross(along).normalized() * over, form.face).normalized()
-        var wide: float = form.wide * lerpf(form.tail, 1.0, smoothstep(0.0, form.peak, s)) * lerpf(1.0, form.tip, smoothstep(form.peak, 1.0, s))
-        line.append(at)
-        out.append(across * wide)
-        up.append(along.cross(across) * float(form.lens))
-    slot.merge({"line": line, "out": out, "up": up}, true)
+        var up := along.cross(across) * float(form.lens)
+        var row := table[n]
+        for k in TERMS:
+            lines[0][k] += at * row[k]
+            lines[1][k] += across * row[k]
+            lines[2][k] += up * row[k]
+    var out := {}
+    for i in 3:
+        var c := lines[i].duplicate()
+        for half in 2:
+            var h := half * 4
+            out[["line", "side", "rise"][i] + str(half)] = Projection(Vector4(c[h].x, c[h].y, c[h].z, 0.0), Vector4(c[h + 1].x, c[h + 1].y, c[h + 1].z, 0.0),
+                Vector4(c[h + 2].x, c[h + 2].y, c[h + 2].z, 0.0), Vector4(c[h + 3].x, c[h + 3].y, c[h + 3].z, 0.0))
+    return out
+
+
+## 式の8つの項(チェビシェフ多項式)。シェーダーの terms と同じ。
+static func _terms(s: float) -> PackedFloat64Array:
+    var x := s * 2.0 - 1.0
+    var t := PackedFloat64Array([1.0, x])
+    for k in range(2, TERMS):
+        t.append(2.0 * x * t[k - 1] - t[k - 2])
+    return t
+
+
+## 点ごとの、係数への効き方(最小二乗)。最初に1回だけ解く。
+static func _table() -> Array[PackedFloat32Array]:
+    if not _fit.is_empty():
+        return _fit
+    var rows: Array[PackedFloat64Array] = []
+    for n in SAMPLES:
+        rows.append(_terms(float(n) / (SAMPLES - 1)))
+    var grid: Array[PackedFloat64Array] = [] # [項どうしの積 | 点ごとの項]
+    for i in TERMS:
+        var line := PackedFloat64Array()
+        for j in TERMS:
+            var sum := 0.0
+            for row in rows:
+                sum += row[i] * row[j]
+            line.append(sum)
+        for row in rows:
+            line.append(row[i])
+        grid.append(line)
+    for i in TERMS:
+        var lead := grid[i][i]
+        for c in grid[i].size():
+            grid[i][c] /= lead
+        for j in TERMS:
+            if j != i:
+                var share := grid[j][i]
+                for c in grid[j].size():
+                    grid[j][c] -= grid[i][c] * share
+    for n in SAMPLES:
+        var row := PackedFloat32Array()
+        for k in TERMS:
+            row.append(grid[k][TERMS + n])
+        _fit.append(row)
+    return _fit
 
 
 static func _curve(list: PackedVector3Array, s: float) -> Vector3:
@@ -371,10 +387,15 @@ func advance(delta: float, paused: bool) -> void:
         var frame: int = trail._frame_index(slot.time)
         if frame != slot.shown:
             slot.shown = frame
-            slot.flat.mesh = _bend(_flat[frame], slot)
-            slot.lens.mesh = _bend(_lens[frame], slot)
-            for piece: MeshInstance3D in [slot.flat, slot.lens]:
-                (piece.material_override as ShaderMaterial).set_shader_parameter("ink", trail._texture(frame))
+            slot.flat.mesh = _flat[frame]
+            slot.lens.mesh = _lens[frame]
+            var ink := {"ink": trail._texture(frame), "veil": 1.0}
+            # 標的に重なる所を薄くする(片手剣と同じ)
+            var box: Node3D = trail._fade_box()
+            if box != null:
+                ink.merge({"veil": trail.target_overlap_opacity, "eye": box.to_local(trail.view_camera.global_position),
+                    "to_box": Projection(box.global_transform.affine_inverse() * (slot.root as Node3D).global_transform)}, true)
+            _ink(slot, ink)
         for part: Array in [[slot.flat, trail.flat_layer_opacity], [slot.lens, trail.volume_opacity]]:
             var ink := (part[0] as MeshInstance3D).material_override as ShaderMaterial
             ink.set_shader_parameter("opacity", float(part[1]) * float(slot.fade))

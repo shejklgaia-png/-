@@ -6,7 +6,7 @@
 |---|---|
 | 正本（片手剣。絵・ふくらんだ立体・粒・時間） | `scripts/sword_trail.gd` |
 | ほかの剣の弧を出す所、武器ごとの形の表 `FORMS` | `scripts/sera_sword_cuts.gd` |
-| 絵に色を付けて出すシェーダー（形は変えない。曲げるのは `scripts/sera_sword_cuts.gd`） | `assets/sword_fx/cut.gdshader` |
+| 絵を弧の上へ曲げて、色を付けるシェーダー。行列のかけ算だけで書く（理由は `AGENTS.md`） | `assets/sword_fx/cut.gdshader` |
 | 振りごとの、刃が通る道の表（作る物。手で直さない） | `assets/sword_fx/paths.gd` |
 | 道の表を作る道具 | このフォルダの `record.tscn`・`make_paths.py` |
 
