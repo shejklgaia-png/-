@@ -25,7 +25,10 @@ assets/sera_slash_sheet_*.png assets/sword_fx_*.png assets/v30_clean_arc_contact
 assets/base/smelter_flame_flipbook.png
 assets/sera_v107_motion_data.gd assets/sera_v111_motion_data.gd
 assets/sera_melee1_short.wav assets/sera_melee2_long.wav assets/*_source.mp3
+scripts/sera_normal_f1_motion.gd assets/sera_normal_f1_keys.gd
 """.split()
+# ゲームから消した装備(2026-12-27: F1の腕 A03、R24の胴 T03)の原本。装備台帳の行に名前が残るが、どこからも読まない。
+GONE = re.compile(r"tools/(equipment_intake/(f1_|r24_)|modeling_studio/(f1_mechanical_|torso_r24))")
 CODE = (".gd", ".tscn", ".tres", ".godot", ".gdshader", ".gdshaderinc")
 TEXT = CODE + (".json",)
 SKIP = (".import", ".uid", ".md", ".py", ".txt", ".html", ".yml", ".sh", ".java", ".blend", ".bbmodel", ".gradle", ".xml", ".gdignore")  # もともとAPKに入らない
@@ -42,7 +45,7 @@ def code(p):
 
 def needed():
     """ゲーム側が名前を挙げている作業用ファイルと、そこからさらに読まれる物。"""
-    work = {p: p.rsplit("/", 1)[-1] for p in files if p.startswith(WORK) and not p.endswith(SKIP)}
+    work = {p: p.rsplit("/", 1)[-1] for p in files if p.startswith(WORK) and not p.endswith(SKIP) and not GONE.match(p)}
     todo = [p for p in files if p.endswith(CODE) and not p.startswith(WORK)]
     keep = set()
     while todo:
