@@ -545,9 +545,11 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
                 seated_joint.quaternion=HATCH_MARKS.rotation_track_interpolate(mark_index+2,seat_time)
         ChoiceTake.play(cast,seconds)
     if cut=="13Home":
-        # Hold both silhouettes for 2.17 seconds, then increase the
-        # visible field by the same ratio on narrow and wide phones.
-        var pull:=lerpf(1.,1.72,S.edge(seconds,96.47,96.984))
+        # One slow pull over the whole shot, in played seconds: soft at the cut,
+        # then even, still moving when the black closes. The visible field grows
+        # by the same ratio on narrow and wide phones.
+        var since:=Beats.screen_time(seconds)-Beats.screen_time(95.953)
+        var pull:=pow(1.72,_slow_pull(since/(Beats.screen_time(S.OUT)-Beats.screen_time(95.953))))
         camera.fov=rad_to_deg(2.*atan(tan(deg_to_rad(camera.fov)*.5)*pull))
     if state==null:Acting.play(cast,Beats.clip_time(seconds),staged or Takes.has_him(seconds))
     if state==null and not after:EscapeRun.pose(cast,seconds)
@@ -562,6 +564,13 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
         shot_index = shot.shot
         if announce:cut_changed.emit(shot_index,S.SHOTS[shot_index][2])
     if announce:timeline_sampled.emit(playhead)
+
+## 0 to 1 at an even speed, with the first quarter spent getting there.
+static func _slow_pull(u:float)->float:
+    const RAMP:=.25
+    u=clampf(u,0.,1.)
+    var x:=minf(u/RAMP,1.)
+    return (RAMP*(x*x*x-.5*x*x*x*x)+maxf(0.,u-RAMP))/(1.-RAMP*.5)
 
 const HATCH_MARKS:Animation=preload("res://opening/cinema/clips/D02_HatchMarks.res")
 const HATCH_JOINTS:=["Torso","Chest","Neck","Head","Shoulder_L","UpperArm_L","Forearm_L","Hand_L","Shoulder_R","UpperArm_R","Forearm_R","Hand_R","Thigh_L","LowerLeg_L","Foot_L","Thigh_R","LowerLeg_R","Foot_R"]

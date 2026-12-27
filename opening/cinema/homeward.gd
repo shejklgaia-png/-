@@ -778,8 +778,8 @@ func present(t:float,a,art)->void:
         board_grip.sample(Recovery.seconds(t),a.bones.Hand_R as Node3D)
     else:
         board_grip.restore()
-    # Enter the wide on a locked lens. Give the pair a few seconds to
-    # clear the pile before the simultaneous optical pullback and fade.
+    # The lens is already pulling back slowly. Give the pair a few seconds to
+    # clear the pile before the fade.
     black.visible=t>96.47
     black.color=Color(0.,0.,0.,S.edge(t,96.47,96.984))
     # One pair of panels remains on the remote heap even before Sera
