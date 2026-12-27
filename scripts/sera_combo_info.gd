@@ -42,8 +42,8 @@ const SETS := {
 const PREVIEW := "res://assets/arms/previews/%s.webp"
 const PREVIEW_FPS := 12.0
 const FRAMES := {
-    "RUSH": [70, 9], "QUICK": [81, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [79, 9], "GHEAVY": [71, 9],
-    "IAI": [39, 7], "KHEAVY": [59, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [33, 6], "NORMAL_LONG": [33, 6], "NORMAL_KATANA": [17, 5], "NORMAL_CLAW": [24, 5]}
+    "RUSH": [69, 9], "QUICK": [79, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [77, 9], "GHEAVY": [70, 9],
+    "IAI": [37, 7], "KHEAVY": [58, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [30, 6], "NORMAL_LONG": [30, 6], "NORMAL_KATANA": [16, 5], "NORMAL_CLAW": [24, 5]}
 
 static func key_of(group: String, chosen: String) -> String:
     return "NORMAL_" + group if chosen == HandRules.NORMAL else chosen

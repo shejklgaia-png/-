@@ -1,6 +1,6 @@
 extends Node3D
 ## 剣の軌跡。片手剣(sword_trail.gd)と同じ三日月の絵・ふくらんだ立体・細かい粒を、同じ順番で出して同じ速さで消す。
-## 武器ごとに変えるのは、形・大きさ・色だけ。形は FORMS、刃が通る道は assets/sword_fx/paths.gd（tools/sword_fx/ で作る）。
+## 武器ごとに変えるのは、形・大きさ・色だけ。形は FORMS、弧の傾きと大きさの元になる刃の道は assets/sword_fx/paths.gd（tools/sword_fx/ で作る）。
 ## 1つの動きに何度も振る武器は、振りごとに1枚の弧を出す。前の弧は、その場で消えていく。
 const Trail = preload("res://scripts/sword_trail.gd")
 const Paths = preload("res://assets/sword_fx/paths.gd")
@@ -8,17 +8,17 @@ const SHADER = preload("res://assets/sword_fx/cut.gdshader")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 ## 武器ごとの形。wide=帯の幅(絵の1に当たるm。片手剣は約4.0) lens=ふくらみ tail・tip=両端の太さ peak=いちばん太い所(0=振り始め 1=振り終わり)
-## face=帯をカメラへ向ける割合 arch=横薙ぎの中ほどを持ち上げる高さ(m)。低いカメラでも三日月に見える color=縁の色。芯は白
+## color=縁の色。芯は白 face=突きの筋だけ。帯をカメラへ向ける割合
 const FORMS := {
-    "GREAT": {"wide": 8.6, "lens": 2.2, "tail": 0.80, "tip": 1.0, "peak": 0.62, "face": 0.65, "arch": 0.55, "color": Color(0.42, 0.74, 1.0)},
-    "LONG": {"wide": 6.4, "lens": 1.5, "tail": 0.70, "tip": 0.9, "peak": 0.60, "face": 0.65, "arch": 0.50, "color": Color(0.42, 0.74, 1.0)},
-    "KATANA": {"wide": 4.2, "lens": 0.8, "tail": 0.55, "tip": 0.8, "peak": 0.72, "face": 0.65, "arch": 0.40, "color": Color(0.82, 0.80, 1.0)},
-    "SHEATH": {"wide": 2.6, "lens": 0.9, "tail": 0.8, "tip": 1.0, "peak": 0.55, "face": 0.65, "arch": 0.15, "color": Color(0.80, 0.76, 1.0)},
-    "TWIN": {"wide": 4.0, "lens": 1.0, "tail": 0.6, "tip": 0.8, "peak": 0.55, "face": 0.65, "arch": 0.40, "color": Color(0.62, 0.95, 1.0)},
-    "BLADE": {"wide": 4.6, "lens": 1.2, "tail": 0.55, "tip": 0.85, "peak": 0.6, "face": 0.65, "arch": 0.35, "color": Color(0.42, 0.74, 1.0)},
-    "SABRE": {"wide": 7.0, "lens": 1.7, "tail": 0.6, "tip": 0.85, "peak": 0.6, "face": 0.65, "arch": 0.35, "color": Color(0.42, 0.74, 1.0)},
-    "RAPIER": {"wide": 3.4, "lens": 0.7, "tail": 0.45, "tip": 0.7, "peak": 0.7, "face": 0.65, "arch": 0.35, "color": Color(0.66, 0.87, 1.0)},
-    "THRUST": {"wide": 3.0, "lens": 0.9, "tail": 0.45, "tip": 0.8, "peak": 0.7, "face": 0.8, "arch": 0.0, "color": Color(0.66, 0.87, 1.0)}}
+    "GREAT": {"wide": 8.6, "lens": 2.2, "tail": 0.80, "tip": 1.0, "peak": 0.62, "color": Color(0.42, 0.74, 1.0)},
+    "LONG": {"wide": 6.4, "lens": 1.5, "tail": 0.70, "tip": 0.9, "peak": 0.60, "color": Color(0.42, 0.74, 1.0)},
+    "KATANA": {"wide": 4.2, "lens": 0.8, "tail": 0.55, "tip": 0.8, "peak": 0.72, "color": Color(0.82, 0.80, 1.0)},
+    "SHEATH": {"wide": 2.6, "lens": 0.9, "tail": 0.8, "tip": 1.0, "peak": 0.55, "color": Color(0.80, 0.76, 1.0)},
+    "TWIN": {"wide": 4.0, "lens": 1.0, "tail": 0.6, "tip": 0.8, "peak": 0.55, "color": Color(0.62, 0.95, 1.0)},
+    "BLADE": {"wide": 4.6, "lens": 1.2, "tail": 0.55, "tip": 0.85, "peak": 0.6, "color": Color(0.42, 0.74, 1.0)},
+    "SABRE": {"wide": 7.0, "lens": 1.7, "tail": 0.6, "tip": 0.85, "peak": 0.6, "color": Color(0.42, 0.74, 1.0)},
+    "RAPIER": {"wide": 3.4, "lens": 0.7, "tail": 0.45, "tip": 0.7, "peak": 0.7, "color": Color(0.66, 0.87, 1.0)},
+    "THRUST": {"wide": 3.0, "lens": 0.9, "tail": 0.45, "tip": 0.8, "peak": 0.7, "face": 0.8, "color": Color(0.66, 0.87, 1.0)}}
 ## 片手剣で1〜5枚目へ替わる時刻。5枚目で弧がつながり、この後は片手剣と同じ速さで消える。
 const HEAD: Array = Trail.HEAD_TIMES
 const LAST := 0.375 # 最後の絵へ替わる時刻
@@ -27,6 +27,10 @@ const CUT_SHORT := 0.12 # 振りの途中で動きが替わった弧を消す時
 const POINTS := 13
 const SLOTS := 8
 const MAX_SPARKS := 48
+## 振りの弧は、片手剣と同じ「1枚の平らな三日月」。刃が体を半周以上回っても、弧は当たりの前後のこの角度まで。
+## 刃の道にそのまま巻き付けると、真後ろのカメラから輪やS字にねじれて、竜巻のように見える。
+const MAX_SWEEP := deg_to_rad(140.0)
+const MAX_LEAN := deg_to_rad(50.0) # 弧の面とカメラの向きの差の上限。超えた分だけ、面ごと傾ける
 
 var trail: Node3D # 絵・立体・粒の出る所の持ち主
 var actor: Node3D
@@ -163,35 +167,74 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
     slot.merge({"live": true, "loose": false, "cut": cut, "size": size, "time": HEAD[0], "shown": -1, "rest": 0.0, "fade": 1.0}, true)
     var path := PackedVector3Array()
     var edge := PackedVector3Array()
-    var normal := Vector3.ZERO # 弧の面の向き
-    var middle := Vector3.ZERO
     for i in POINTS:
         path.append(Vector3(cut.path[i * 6], cut.path[i * 6 + 1], cut.path[i * 6 + 2]))
         edge.append(Vector3(cut.path[i * 6 + 3], cut.path[i * 6 + 4], cut.path[i * 6 + 5]))
-        middle += path[i] / POINTS
-        if i > 0:
-            normal += (path[i] - path[i - 1]).cross(edge[i])
-    normal = normal.normalized()
-    for i in POINTS:
-        var s := float(i) / (POINTS - 1)
-        path[i] += Vector3.UP * float(form.arch) * absf(normal.y) * 4.0 * s * (1.0 - s)
+    _place(slot)
+    var camera := get_viewport().get_camera_3d()
+    var eye := (slot.root as Node3D).to_local(camera.global_position) if camera != null else Vector3(0.0, 1.0, 6.0)
+    var over := 1.0
+    if form.has("face"):
+        # 突きの筋はまっすぐなので、そのまま置く。カメラが面のどちら側にあるかだけ決める
+        var normal := (path[POINTS - 1] - path[0]).cross(edge[POINTS / 2])
+        if normal.dot(eye - path[POINTS / 2]) < 0.0:
+            over = -1.0
+    else:
+        _flatten(path, edge, eye)
     slot.path = path
     slot.edge = edge
-    _place(slot)
-    # カメラが弧の面のどちら側にあるか。弧ごとに1回だけ決める
-    var camera := get_viewport().get_camera_3d()
-    var over := 1.0
-    if camera != null and normal.dot((slot.root as Node3D).to_local(camera.global_position) - middle) < 0.0:
-        over = -1.0
     for piece: MeshInstance3D in [slot.flat, slot.lens]:
         var ink := piece.material_override as ShaderMaterial
         ink.set_shader_parameter("path", path)
         ink.set_shader_parameter("edge", edge)
         ink.set_shader_parameter("form", Vector4(form.wide, form.lens, form.tail, form.tip))
         ink.set_shader_parameter("peak", form.peak)
-        ink.set_shader_parameter("face", form.face)
+        ink.set_shader_parameter("face", form.get("face", 0.0))
         ink.set_shader_parameter("tint", form.color)
         ink.set_shader_parameter("over", over)
+
+
+## 刃の道を、同じ平面の上の円弧へ直す。面も帯の向きも1つなので、どこから見てもねじれない。
+func _flatten(path: PackedVector3Array, edge: PackedVector3Array, eye: Vector3) -> void:
+    var normal := Vector3.ZERO
+    for i in range(1, POINTS):
+        normal += (path[i - 1] - path[i]).cross(edge[i])
+    normal = normal.normalized() # この向きのまわりに、刃が左回りに回る
+    var hub := Vector3.ZERO # 胸を通る軸の上で、弧の面の高さ
+    for p in path:
+        hub += normal * p.dot(normal) / POINTS
+    var middle := path[POINTS / 2] - hub
+    var out := (middle - normal * middle.dot(normal)).normalized()
+    var ahead := normal.cross(out)
+    var turns := PackedFloat32Array([0.0]) # 振り始めからの角度
+    var radius := 0.0
+    for i in POINTS:
+        var p := path[i] - hub
+        radius += Vector2(p.dot(out), p.dot(ahead)).length() / POINTS
+        if i > 0:
+            var q := path[i - 1] - hub
+            turns.append(turns[i - 1] + Vector2(q.dot(out), q.dot(ahead)).angle_to(Vector2(p.dot(out), p.dot(ahead))))
+    var sweep := clampf(turns[POINTS - 1], deg_to_rad(60.0), MAX_SWEEP)
+    # 振りの中で、刃が正面(標的の側)を通る所を弧の真ん中にする。縦斬りの弧が、頭の上に残らないように
+    var front := Vector2(-out.z, -ahead.z).angle() if absf(normal.z) < 0.95 else 0.0
+    var half := sweep * 0.5
+    var center := clampf(front, minf(-turns[POINTS / 2] + half, 0.0), maxf(turns[POINTS - 1] - turns[POINTS / 2] - half, 0.0))
+    var from := center - half
+    var heart := out.rotated(normal, center)
+    # 面が真横を向く時は、弧の中ほどを軸に、面ごとカメラへ起こす
+    var pivot := hub + heart * radius * 0.6
+    var sight := (eye - pivot).normalized()
+    var face := normal if normal.dot(sight) >= 0.0 else -normal
+    if absf(normal.y) > 0.5:
+        face = normal * signf(normal.y) # 横薙ぎは、いつも上へ開く。上向きと下向きの弧が続くと、輪に見える
+    var lean := face.angle_to(sight) - MAX_LEAN
+    var tilt := Basis.IDENTITY
+    if lean > 0.0:
+        tilt = Basis(face.cross(sight).normalized(), lean)
+    for i in POINTS:
+        var way := out.rotated(normal, from + sweep * i / (POINTS - 1))
+        path[i] = pivot + tilt * (hub + way * radius - pivot)
+        edge[i] = tilt * way
 
 
 func _chest() -> Vector3:
