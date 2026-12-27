@@ -27,6 +27,8 @@ const SETS := {
         "moves": [["左・右", "敵のまわりを回り込みながら、2回斬る"]]},
     "GHEAVY": {"name": "ヘヴィ", "steps": "3段", "note": "全身で振る重い3段。3段目は、押し続けると3段階まで溜まる。",
         "moves": [["左・右", "敵を軸に回り込むステップ"]]},
+    "FLOW": {"name": "フロウ", "steps": "3段", "note": "袈裟斬りから、向きごとの技を自由につなぐ。\nタップだけなら、十字の2連から溜め斬りへ続く。",
+        "moves": [["後", "剣を抱えて、重い袈裟斬り。引いたままにすると2段階まで溜まる"], ["前", "低く長く詰めて、斬り上げる"], ["左・右", "その場で斜めに斬り下ろし、1回転して斬り上げる"]]},
     "IAI": {"name": "イアイ", "steps": "2段", "note": "刀を納めて待つ。居合斬りから、大袈裟斬りへつなぐ。",
         "moves": [["前", "柄で突く"], ["左・右", "構えたまま回避"], ["後", "鞘で打って下がる"]]},
     "KHEAVY": {"name": "ヘビィ", "steps": "3段", "note": "抜いた刀を高く構え、体ごと振り抜く。\n3段目は、跳んで真上から斬る。",
@@ -42,7 +44,7 @@ const SETS := {
 const PREVIEW := "res://assets/arms/previews/%s.webp"
 const PREVIEW_FPS := 12.0
 const FRAMES := {
-    "RUSH": [69, 9], "QUICK": [79, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [77, 9], "GHEAVY": [70, 9],
+    "RUSH": [69, 9], "QUICK": [79, 10], "STRIKE": [70, 9], "SENBU": [89, 10], "THRUST": [74, 9], "ROYAL": [77, 9], "GHEAVY": [70, 9], "FLOW": [63, 9],
     "IAI": [37, 7], "KHEAVY": [58, 9], "RIPPER": [74, 9], "NORMAL_GREAT": [30, 6], "NORMAL_LONG": [30, 6], "NORMAL_KATANA": [16, 5], "NORMAL_CLAW": [24, 5]}
 
 static func key_of(group: String, chosen: String) -> String:

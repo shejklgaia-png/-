@@ -244,6 +244,7 @@ var arms_clip := "" # いま出している動き(クリップ名)
 var arms_last := "" # 終わったばかりの最終段。派生の受付中だけ使う
 var arms_last_stage := 0
 var arms_way := "" # 受け付け済みの入力（N=タップ F・R・B・L=フリック）
+var arms_drag := false # 引いたまま溜めている
 var arms_go := "" # これから始める動き
 var arms_hit := 0 # 次に判定する命中の番号
 var arms_carry := 0.0 # 端数の威力。次の一撃へ足す
@@ -253,6 +254,10 @@ var arms_turn := 0.0 # 目標のまわりを回る角度(ラジアン)
 var arms_clock := 0.0
 var arms_taps: Array[float] = [] # 連打の時刻。旋武の回転の速さを決める
 var arms_level := 0 # 溜めの段
+var charge_view := 0.0 # 溜め斬りの寄り(0=ふだん 1=寄り切り)
+var charge_view_low := 0.0 # 振り下ろしの低さ
+var charge_view_side := 0.0 # 寄る側の肩
+var charge_view_kick := 0.0 # 当たった時の縦揺れ
 var arms_power := 1.0
 var arms_armor := 0.0 # スーパーアーマーが耐えられる残りのダメージ
 const ARMS_TAP_WINDOW := 0.9 # 連打を数える時間の幅(秒)
@@ -2887,6 +2892,7 @@ func _begin_drag(pos: Vector2) -> void:
     if gesture_active:
         return
     gesture_active = true
+    arms_drag = false
     # v337: front = finger-down -> currently LOCKED part on the screen.
     # Freeze this once per gesture; future target/camera movement cannot
     # reclassify a flick or rotate the controller under the player's thumb.
@@ -2964,6 +2970,11 @@ func _change_drag(pos: Vector2) -> void:
     _remember_jump_flick_sample(pos)
     gesture_max_travel = maxf(gesture_max_travel, pos.distance_to(pointer_origin))
     var displacement: Vector2 = pos - pointer_origin
+    if _take_arms_drag(displacement):
+        direction_input = Vector2.ZERO
+        touch_ui.call("set_analog_direction", direction_input)
+        touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
+        return
     if bash_flick_candidate and gesture_max_travel > BASH_FLICK_CANDIDATE_GRACE_PIXELS:
         # Initial finger wobble will not immediately cancel the combo.
         # Candidate and final Bash both use the fixed 90deg screen-UP sector.
@@ -3028,6 +3039,19 @@ func _end_drag(release_pos: Vector2) -> void:
             elif slow_tap and _start_attack():
                 touch_ui.call("acknowledge_combo_tap")
                 touch_ui.call("show_attack_ripple", release_pos)
+        return
+    if arms_drag:
+        # 引いて出した技は、もう受け付けてある。離した時は溜めを止めるだけ
+        arms_drag = false
+        side_kick_flick_candidate = false
+        kick_touch_started_in_window = false
+        gesture_active = false
+        gesture_suppressed_from_damage = false
+        gesture_suppressed_from_landing = false
+        direction_input = Vector2.ZERO
+        jump_flick_samples.clear()
+        touch_ui.call("hide_drag")
+        touch_ui.call("show_flick_wake", pointer_origin, release_pos)
         return
     # Include release coordinates: some devices coalesce the final drag event.
     pointer_location = release_pos
@@ -4693,7 +4717,22 @@ func _advance_arms_move(delta: float) -> void:
 
 # 指を動かさずに押しているか（両手剣の溜め）
 func _arms_pressing() -> bool:
-    return gesture_active and not gesture_suppressed_from_damage and gesture_max_travel <= TAP_MAX_TRAVEL
+    return gesture_active and not gesture_suppressed_from_damage and (arms_drag or gesture_max_travel <= TAP_MAX_TRAVEL)
+
+# 引いたまま溜める技：指が決まった向きへ届いた時に、離すのを待たずに受け付ける。離すまでは溜めの長さだけに使う
+func _take_arms_drag(displacement: Vector2) -> bool:
+    if arms_drag:
+        # 技が終わった後も引いていれば、いつもの移動へ戻す
+        arms_drag = combat_state == CombatState.STRIKE or not arms_way.is_empty()
+        return arms_drag
+    if not side_kick_flick_candidate or not _arms_has_derives() or not _arms().combo().has("drag") \
+            or displacement.length() < BASH_FLICK_MIN_FORWARD_PIXELS:
+        return false
+    var sector: int = FLICK_DIRECTION_POLICY.sector_index(displacement, gesture_screen_forward)
+    if sector < 0 or sector > 3 or ["F", "R", "B", "L"][sector] != str(_arms().combo().drag):
+        return false
+    arms_drag = _request_arms_derive(sector)
+    return arms_drag
 
 # 溜め：押している間だけ続け、離した所の段で振る。最大まで溜めたら自動で振る
 func _advance_arms_charge(info: Dictionary) -> bool:
@@ -4718,7 +4757,7 @@ func _advance_arms_charge(info: Dictionary) -> bool:
 # 当たる直前に詰め直す。最初の追尾は出だしで終わるので、遅い一撃や連撃の後ろの方は、その間に動いた相手へ届かなくなる
 func _arms_closing() -> bool:
     var hits: Array = _arms_info().hits
-    if arms_hit >= hits.size() or not _arms().combo().has("close"):
+    if arms_hit >= hits.size() or not _arms().combo().has("close") or _arms_info().has("still"):
         return false
     var left := float(hits[arms_hit]) - _heavy_frame()
     return left >= 0.0 and left <= ARMS_CLOSE_FRAMES + ARMS_CLOSE_SHARE * float(hits[arms_hit])
@@ -5125,6 +5164,9 @@ func _advance_attack(delta: float) -> void:
                 return
             var maximum_duration: float = maxf(0.01,
                 float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION)))
+            if _arms_equipped():
+                # 1段目を遠くから出せるコンボは、近づく時間が長い
+                maximum_duration *= float(_arms().combo().get("chase", 1.0))
             var boost_dt: float = COMBAT_FLOW.tracking_slice(
                 delta, melee_boost_elapsed, maximum_duration)
             if boost_dt <= 0.0:
@@ -5964,6 +6006,7 @@ func _process(delta: float) -> void:
     _fit_full_frame()
     _relax_camera_fit_radius(delta)
     _place_camera()
+    _apply_charge_view(delta)
 
     # Do NOT override depth testing or render priority for the target.
     # If the player stands between the camera and the cube, it is naturally occluded.
@@ -6464,6 +6507,52 @@ func _relax_camera_fit_radius(delta: float) -> void:
     else:
         camera_radius = previous_radius
         _place_camera()
+
+
+# 溜め斬りの画角: 溜める間は背中の低い所へ寄り、振り下ろしは足もとから見上げる。終わると戻る。
+# ふだんのカメラを置いた後に重ねるだけなので、距離や向きの計算には残らない。
+func _apply_charge_view(delta: float) -> void:
+    var info: Dictionary = _arms_info() if _arms_equipped() and combat_state == CombatState.STRIKE else {}
+    var on: bool = not info.is_empty() and str(_arms().combo().get("view", "")) == "charge"
+    var hold: bool = on and str(info.get("charge", "")) == "hold"
+    var swing: bool = on and arms_level > 0 and str(info.get("charge", "")) in ["release", "max"]
+    var goal := 0.0
+    var rate := 3.0
+    if hold:
+        goal = [0.55, 0.8, 1.0][mini(arms_level, 2)]
+        rate = 5.0
+    elif swing and _heavy_frame() < _arms_last_hit() + 26.0:
+        goal = 0.8 if arms_level == 1 else 1.0
+        rate = 12.0
+    charge_view = lerpf(charge_view, goal, 1.0 - exp(-rate * delta))
+    charge_view_low = lerpf(charge_view_low, 1.0 if swing and goal > 0.0 else 0.0, 1.0 - exp(-(11.0 if swing else 4.0) * delta))
+    if swing and arms_hit > 0 and hit_stop_remaining > 0.0:
+        charge_view_kick = 1.0
+    charge_view_kick = move_toward(charge_view_kick, 0.0, delta * 3.2)
+    if charge_view < 0.002:
+        charge_view = 0.0
+        return
+    var at := camera_player_render_position
+    var ahead := camera_target_render_position - at
+    ahead.y = 0.0
+    if ahead.length_squared() < 0.0025:
+        return
+    ahead = ahead.normalized()
+    var right := ahead.cross(Vector3.UP)
+    var base := camera.global_transform
+    # 今いる側の肩を保ち、寄る時に体を横切らない
+    var side := 1.0 if (base.origin - at).dot(right) >= 0.0 else -1.0
+    if charge_view_side == 0.0 or charge_view < 0.05:
+        charge_view_side = side
+    var low := charge_view_low
+    var eye := at - ahead * lerpf(4.3, 3.5, low) + right * charge_view_side * lerpf(1.3, 1.7, low) + Vector3.UP * lerpf(1.15, 0.42, low)
+    var look := at + ahead * lerpf(0.6, 1.0, low) + Vector3.UP * lerpf(0.75, 0.95, low)
+    var far := base.origin.distance_to(at)
+    var base_look := base.origin - base.basis.z * far
+    var w := charge_view * charge_view * (3.0 - 2.0 * charge_view)
+    var bob := sin(charge_view_kick * 28.0) * charge_view_kick * charge_view_kick * 0.10
+    camera.global_position = base.origin.lerp(eye, w) + Vector3.UP * bob
+    camera.look_at(base_look.lerp(look, w) + Vector3.UP * bob * 0.4, Vector3.UP)
 
 
 func _place_camera() -> void:

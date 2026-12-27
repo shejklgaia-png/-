@@ -4,7 +4,7 @@ extends Node
 ## 出た out/名前.png をwebp(品質80)にして置き、表示されるコマ数を sera_combo_info.gd の FRAMES に合わせる。
 const RUNS := { # 名前: [武器, 種類, 最後の段, 1行のコマ数]
     "NORMAL_GREAT": ["GS", "GREAT", 2, 6], "NORMAL_LONG": ["LSA", "LONG", 2, 6], "NORMAL_KATANA": ["K", "KATANA", 1, 5],
-    "GHEAVY": ["GS", "GREAT", 2, 9], "ROYAL": ["LSA", "LONG", 2, 9], "RUSH": ["TBA", "TWIN", 1, 9], "QUICK": ["TBA", "TWIN", 4, 10],
+    "GHEAVY": ["GS", "GREAT", 2, 9], "FLOW": ["GS", "GREAT", 2, 9], "ROYAL": ["LSA", "LONG", 2, 9], "RUSH": ["TBA", "TWIN", 1, 9], "QUICK": ["TBA", "TWIN", 4, 10],
     "IAI": ["K", "KATANA", 1, 7], "KHEAVY": ["K", "KATANA", 2, 9]}
 const CELL := 160
 const MAX_CELLS := 90

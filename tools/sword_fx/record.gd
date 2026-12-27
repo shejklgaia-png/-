@@ -7,6 +7,7 @@ const RUNS := {
     "GREAT": {"weapon": "GS"}, "KATANA": {"weapon": "K"}, "RAPIER": {"weapon": "RPA"},
     "BLADE": {"head": "TWN", "torso": "TWN", "arms": "TWN", "legs": "TWN"},
     "GHEAVY": {"combo": ["GREAT", "GHEAVY"], "weapon": "GS", "clips": ["GHEAVY_1@0", "GHEAVY_2@1", "GHEAVY_A@2", "GHEAVY_M@2"]},
+    "FLOW": {"combo": ["GREAT", "FLOW"], "weapon": "GS", "clips": ["FLOW_1@0", "FLOW_A@1", "FLOW_M@1", "FLOW_U_K@1", "FLOW_U_V@1", "FLOW_U_U@1", "FLOW_U_SR@1", "FLOW_U_SL@1", "FLOW_SR_K@1", "FLOW_SR_V@1", "FLOW_SR_U@1", "FLOW_SR_SR@1", "FLOW_SR_SL@1", "FLOW_SL_K@1", "FLOW_SL_V@1", "FLOW_SL_U@1", "FLOW_SL_SR@1", "FLOW_SL_SL@1"]},
     "ROYAL": {"combo": ["LONG", "ROYAL"], "weapon": "LSA", "clips": ["ROYAL_1@0", "ROYAL_2@1", "ROYAL_3@2", "ROYAL_L1@0", "ROYAL_R1@0",
         "ROYAL_L2@1", "ROYAL_R2@1", "ROYAL_2L@1", "ROYAL_2R@1", "ROYAL_3L@2", "ROYAL_3R@2"]},
     "RUSH": {"combo": ["TWIN", "RUSH"], "weapon": "TBA", "clips": ["RUSH_1@0", "RUSH_2@1", "RUSH_F@1", "RUSH_R@1", "RUSH_L@1"]},

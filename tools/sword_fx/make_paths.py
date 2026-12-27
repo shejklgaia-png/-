@@ -1,13 +1,14 @@
 """剣の動きの記録(record.gd)から、振りごとに刃が通る道 assets/sword_fx/paths.gd を作る。
 使い方: python3 tools/sword_fx/make_paths.py <記録のフォルダ>        作り直して書き込む
         python3 tools/sword_fx/make_paths.py <記録のフォルダ> show   数値を見るだけ
+        python3 tools/sword_fx/make_paths.py <記録のフォルダ> add    記録した動きだけ入れ替える
 絵(assets/v35_cutout_frames)の中心線 MID も同じ表へ入れる。絵を弧に沿って曲げる sera_sword_cuts.gd が使う。"""
 import glob, json, os, re, sys
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 N = 13; HEAD = [.02, .30, .52, .78, .98]
 # 動きの名前の頭 → (形, 刃の根元から先のどこを芯が通るか, 道の長さの上限m)
-FORM = {'GHEAVY': ('GREAT', .86, 7.5), 'Heavy': ('GREAT', .86, 7.5), 'ROYAL': ('LONG', .86, 6.5), 'IAI': ('KATANA', .88, 6.5), 'KHEAVY': ('KATANA', .88, 6.5), 'Melee': ('KATANA', .86, 6.5),
+FORM = {'GHEAVY': ('GREAT', .86, 7.5), 'FLOW': ('GREAT', .86, 7.5), 'Heavy': ('GREAT', .86, 7.5), 'ROYAL': ('LONG', .86, 6.5), 'IAI': ('KATANA', .88, 6.5), 'KHEAVY': ('KATANA', .88, 6.5), 'Melee': ('KATANA', .86, 6.5),
         'RUSH': ('TWIN', .82, 4.6), 'QUICK': ('TWIN', .82, 4.6), 'SCYTHE': ('SABRE', .80, 6.0), 'RAPIER': ('RAPIER', .9, 5.0)}
 
 
@@ -130,7 +131,7 @@ def moves(rows, clip, I):
     return sorted(cuts, key=lambda c: c['head'][0])
 
 
-def write(out, path):
+def write(out, path, add=False):
     n = lambda v: ('%.3f' % v).rstrip('0').rstrip('.') or '0'
     L = ['extends RefCounted', '## tools/sword_fx/ で作った表。手で直さない。剣の振りごとの、刃が通る道。',
          '## head=刃が絵の1〜5枚目の先を通るコマ(60コマ/秒) side・line=どの刃か reach=作った時の、胸から刃先まで(m) path=胸から見た[場所3, 刃先の向き3]を13点',
@@ -138,10 +139,14 @@ def write(out, path):
     for k in sorted(out):
         L.append('    "%s": [%s],' % (k, ',\n        '.join('{"form": "%s", "side": "%s", "line": %d, "head": [%s], "reach": %.3f, "path": [%s]}' % (
             c['form'], c['side'], c['line'], ', '.join('%.2f' % h for h in c['head']), c['reach'], ', '.join(n(x) for a, b in zip(c['path'], c['edge']) for x in (*a, *b))) for c in out[k])))
+    if add:                                             # 記録した動きだけを入れ替え、ほかの行はそのまま残す
+        keep = open(path).read(); body = re.split(r'\n(?=    ")', keep[keep.index('const CUTS := {'):].rstrip()[:-1].rstrip())
+        body = [b for b in body[1:] if re.match(r'\s*"([^"]+)"', b)[1] not in out] + L[5:]
+        L = [keep[:keep.index('const CUTS := {')].rstrip('\n'), 'const CUTS := {'] + sorted(body, key=lambda b: re.match(r'\s*"([^"]+)"', b)[1])
     open(path, 'w').write('\n'.join(L) + '\n}\n')
     print('動き', len(out), '弧', sum(map(len, out.values())), 'バイト', os.path.getsize(path))
 
 
 if __name__ == '__main__':
     out = main()
-    if 'show' not in sys.argv[2:]: write(out, ROOT + '/assets/sword_fx/paths.gd')
+    if 'show' not in sys.argv[2:]: write(out, ROOT + '/assets/sword_fx/paths.gd', 'add' in sys.argv[2:])
