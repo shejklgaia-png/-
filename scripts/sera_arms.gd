@@ -494,6 +494,7 @@ func mount(arms: String) -> void:
     if worn.is_empty() or style() == "BUILT":
         return
     grip = Scrap.GRIP[arms] if Scrap.has(arms) else GRIPS.get(arms, Rabbit.SETS[arms]["grip"] if Rabbit.SETS.has(arms) else RIGHT)
+    grip *= BodyShape.hand(arms)
     left_grip = Scrap.LEFT_GRIP[arms] if Scrap.has(arms) else Vector3(-grip.x, grip.y, grip.z)
     var kind := style()
     if kind == "CLAW":
@@ -523,7 +524,7 @@ func mount(arms: String) -> void:
             var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
             holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
         else:
-            var seat := float(SEAT.get(arms, SEAT_DEFAULT))
+            var seat := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms)
             if side == "L":
                 seat = float(SEAT_LEFT.get(arms, seat))
             # 前腕の甲へ伏せて載せる。刃先は手の先へ、刃は前腕の +Z を向く

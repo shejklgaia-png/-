@@ -1,6 +1,7 @@
 extends RefCounted
 ## Fit the hand around a known mounted grip, not the other way round.
 ## Wrist/cuff fixed; four articulated digit chains follow their base mounts.
+const BodyShape=preload("res://scripts/sera_body_shape.gd")
 const Profiles=preload("res://scripts/sera_palm_grip_profiles.gd")
 static var _indices:Dictionary={}
 static var _regions:Dictionary={}
@@ -18,12 +19,13 @@ static func prepare(key:String,role:String,base:Mesh)->Dictionary:
     if not _regions.has(id):
         var v:PackedVector3Array=base.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         var expected:Array=data.groups.get(v.size(),[])
+        var units:=20000./BodyShape.mesh_hand(base)
         var bank:Array=[]
         if not expected.is_empty():
             for i in expected.size():bank.append(PackedInt32Array())
             var map:Dictionary=_indices[key]
             for j in v.size():
-                var stamp:=Vector3i((v[j]*20000.).round())
+                var stamp:=Vector3i((v[j]*units).round())
                 var part:int=map.get(stamp,-1)
                 if part<0:
                     bank.clear()

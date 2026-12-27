@@ -87,9 +87,10 @@ static func _identify(key:String,mesh:Mesh,data:Dictionary)->Array:
         _coordinates[key]=path
     var groups:Array=[]
     var coords:Dictionary=_coordinates[key]
+    var units:=20000./ModularArmor.BodyShape.mesh_hand(mesh)
     for i in data.pins.size():groups.append(PackedInt32Array())
     for j in xyz.size():
-        var at:=Vector3i((xyz[j]*20000.).round())
+        var at:=Vector3i((xyz[j]*units).round())
         var k:int=coords.get(at,-1)
         if k>=0:groups[k].append(j)
     var widths:Array=[]
@@ -106,6 +107,10 @@ static func _pose(base:Mesh,parts:Array,pins:Array,angles:Vector4,mirror:float,
     var xyz:PackedVector3Array=dat[Mesh.ARRAY_VERTEX]
     var normals:PackedVector3Array=dat[Mesh.ARRAY_NORMAL]
     var tangents:PackedFloat32Array=dat[Mesh.ARRAY_TANGENT] if dat[Mesh.ARRAY_TANGENT]!=null else PackedFloat32Array()
+    # Pins and palm fits are measured on the original hand size.
+    var size:=ModularArmor.BodyShape.mesh_hand(base)
+    if size!=1.:
+        for j in xyz.size():xyz[j]/=size
     # Set the palm aperture and carry every connected finger base before
     # rotating the thumb on the displaced mechanical hinge.
     var move:=PalmFit.apply(xyz,normals,tangents,fit,pins[0],weight) if not fit.is_empty() else Vector3.ZERO
@@ -121,6 +126,8 @@ static func _pose(base:Mesh,parts:Array,pins:Array,angles:Vector4,mirror:float,
                 tangents[4*j]=v.x
                 tangents[4*j+1]=v.y
                 tangents[4*j+2]=v.z
+    if size!=1.:
+        for j in xyz.size():xyz[j]*=size
     dat[Mesh.ARRAY_VERTEX]=xyz
     if normals.size()==xyz.size():dat[Mesh.ARRAY_NORMAL]=normals
     if tangents.size()==4*xyz.size():dat[Mesh.ARRAY_TANGENT]=tangents

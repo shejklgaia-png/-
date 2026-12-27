@@ -3,6 +3,7 @@ extends RefCounted
 ## segment: palm + 15. Never rebuild vertex arrays during an animation frame.
 ## Native F1 and NEON articulation stays on its own existing joints.
 const Data = preload("res://assets/wr05/hand_profiles.gd")
+const BodyShape = preload("res://scripts/sera_body_shape.gd")
 const DIGITS := ["Index", "Middle", "Ring", "Little", "Thumb"]
 const JOINTS := ["MCP", "PIP", "DIP"]
 var active_set := ""
@@ -65,8 +66,9 @@ func _profile_mesh(base: Mesh, key: String, profile: Dictionary) -> ArrayMesh:
     var ids := PackedInt32Array(); ids.resize(vertices.size())
     var other := PackedInt32Array(); other.resize(vertices.size())
     var weights := PackedFloat32Array(); weights.resize(vertices.size())
+    var units := 20000.0/BodyShape.mesh_hand(base)
     for i in vertices.size():
-        var stamp := Vector3i((vertices[i]*20000.0).round())
+        var stamp := Vector3i((vertices[i]*units).round())
         if not map.has(stamp):
             # Importers may round a quantized vertex by one 0.05 mm unit.
             # Resolve only a nearby recorded vertex; never extrapolate weights.
@@ -154,7 +156,7 @@ func begin(rig: Node3D, set_id: String, pieces: Array, adapter: RefCounted) -> v
             skin.add_bind(i,Transform3D.IDENTITY)
         node.add_child(skeleton)
         entries.append({"node":node,"base":node.mesh,"old_skin":node.skin,"old_path":node.skeleton,
-            "old_aabb":node.custom_aabb,"skeleton":skeleton,"side":side,"profile":profile,"legacy":legacy})
+            "old_aabb":node.custom_aabb,"skeleton":skeleton,"side":side,"scale":BodyShape.mesh_hand(node.mesh),"profile":profile,"legacy":legacy})
         node.mesh=geometry;node.skin=skin;node.skeleton=node.get_path_to(skeleton)
         node.custom_aabb=geometry.get_aabb().grow(.15)
         node.set_meta(&"sera_outline_share_skin",true)
@@ -213,7 +215,7 @@ func present(heavy: RefCounted) -> void:
                 var turn:=Basis(profile.axis,clampf(wrapf(angle-prev_angle,-PI,PI),-.7,.7))
                 pose=parent*Transform3D(turn,hinge-turn*hinge)
                 parent=pose;prev_angle=angle
-            sk.set_bone_pose_position(j+1,pose.origin)
+            sk.set_bone_pose_position(j+1,pose.origin*float(e.scale))
             sk.set_bone_pose_rotation(j+1,pose.basis.get_rotation_quaternion())
         var node: MeshInstance3D=e.node
         node.set_meta(&"sera_outline_skin_pose_stamp",int(node.get_meta(&"sera_outline_skin_pose_stamp",0))+1)

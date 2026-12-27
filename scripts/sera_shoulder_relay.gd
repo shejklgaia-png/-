@@ -5,6 +5,8 @@ extends RefCounted
 const DATA := "res://assets/shoulder_relay/relay.bin"
 const DRAWN := 0.08 # 形を描いた時の、肩を外へ出した長さ(m)
 
+const BodyShape = preload("res://scripts/sera_body_shape.gd") # 体つきを変えた胴では、胴に残る点を胴と一緒に動かす
+
 static var _book: Dictionary = {}
 static var _bytes: PackedByteArray
 static var _start := 0
@@ -105,7 +107,8 @@ static func _shape(torso: String, step: Vector3) -> Array:
             var p: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
             for k in 3:
                 var w := raw.decode_s16(o + 6) / 1000.0
-                p[k] = Vector3(raw.decode_s16(o), raw.decode_s16(o + 2), raw.decode_s16(o + 4)) / 10000.0 + step * w
+                p[k] = Vector3(raw.decode_s16(o), raw.decode_s16(o + 2), raw.decode_s16(o + 4)) / 10000.0
+                p[k] += step * w + BodyShape.on_chest(torso, p[k]) * (1.0 - w)
                 var t := Vector2(raw.decode_u16(o + 8), raw.decode_u16(o + 10)) / 65535.0
                 at[i + 2 - k] = p[k]
                 uv[i + 2 - k] = t

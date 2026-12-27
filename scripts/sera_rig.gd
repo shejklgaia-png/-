@@ -1273,6 +1273,8 @@ func armor_bind_positions(slot: String, set_id: String) -> Dictionary:
             "legs": fitted = ModularArmor.R07_LEG_BIND
     if ModularArmor.MechSix.has(set_id):
         fitted = ModularArmor.MechSix.bind(set_id, slot, fitted)
+    if slot == "head" and ModularArmor.BodyShape.has(set_id): # 首を伸ばした頭
+        fitted = {"Head": ModularArmor.HEAD_BIND["Head"] + Vector3.UP * ModularArmor.BodyShape.neck(set_id)}
     return fitted
 
 

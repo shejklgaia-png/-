@@ -481,6 +481,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
+        _fit_body_back(torso)
     if current_for("booster") == ModularArmor.S01:
         _seat_s01_pack()
     if current_for("booster") == ModularArmor.ORG:
@@ -561,6 +562,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
     var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set)
+    seat += ModularArmor.BodyShape.collar(torso_set)
     if head_set != "ARIA":
         return seat
     # Recess the complete H07 assembly, not the shared Head pivot.
@@ -1498,6 +1500,13 @@ func _seat_org_pack() -> void:
         attachment_runtime.translate_local(rear, Vector3.BACK * (0.15 * sweep))
 
 
+# 体つきを変えた胴は、背中の面が動いた分だけ背部もずらす。
+func _fit_body_back(torso: String) -> void:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + current_for("booster")) as Node3D
+    if rear != null and ModularArmor.BodyShape.has(torso):
+        attachment_runtime.translate_local(rear, ModularArmor.BodyShape.on_chest(torso, ModularArmor.BACK_SOCKET))
+
+
 func _fit_modular_back() -> void:
     var booster := current_for("booster")
     if current_for("torso") == NeonArmor.SET:
@@ -1609,7 +1618,7 @@ func _right_grip(arms: String) -> Vector3:
         grip_target = Vector3(0.139, -0.002, -0.009)
     if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
         grip_target = NeonArmor.SWORD_CONTACT
-    return grip_target
+    return grip_target * ModularArmor.BodyShape.hand(arms)
 
 ## 刀の握りを置く所(納刀の合わせ込みが読む)
 func katana_grip() -> Vector3:
@@ -1776,7 +1785,8 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
     # R07 Fitは、頭と胴にも専用の骨の位置がある。
     var heavy_change := current_for(slot) != set_id and (ModularArmor.R07 in [current_for(slot), set_id]
         or ModularArmor.Scrap.any([current_for(slot), set_id]) or ModularArmor.MechSix.changes(current_for(slot), set_id)
-        or ModularArmor.OWN_BINDS.has(set_id) or ModularArmor.OWN_BINDS.has(current_for(slot)))
+        or ModularArmor.OWN_BINDS.has(set_id) or ModularArmor.OWN_BINDS.has(current_for(slot))
+        or (slot == "head" and (ModularArmor.BodyShape.has(set_id) or ModularArmor.BodyShape.has(current_for(slot)))))
     var tin_torso := slot == "torso" and current_for(slot) != set_id and (
         ModularArmor.Rabbit.SETS.has(set_id) or ModularArmor.Rabbit.SETS.has(current_for(slot)) or
         ModularArmor.TIN in [set_id, current_for(slot)] or ModularArmor.KRG in [set_id, current_for(slot)] or ModularArmor.AST in [set_id, current_for(slot)] or ModularArmor.IVR in [set_id, current_for(slot)] or ModularArmor.Scrap.any([set_id, current_for(slot)]) or ModularArmor.SUI in [set_id, current_for(slot)] or ModularArmor.Letters.any(set_id, current_for(slot)) or ModularArmor.MAR in [set_id, current_for(slot)] or ModularArmor.TWN in [set_id, current_for(slot)] or
@@ -2693,13 +2703,13 @@ func _quad_starting_modular_families() -> Variant:
 func _finish_modular_family(set_id: String) -> void:
     match set_id:
         "ARIA":
-            _install_modular_exhaust("ARIA", Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET)
+            _install_modular_exhaust("ARIA", (Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET) * ModularArmor.BodyShape.pack("ARIA"))
         "VSP":
             _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
         ModularArmor.S01:
             _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
         ModularArmor.FIN:
-            _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
+            _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05) * ModularArmor.BodyShape.pack(ModularArmor.FIN))
         ModularArmor.ORG:
             _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
         "RBA", "RBC", "RBD", "RBG", "RBH", "LPS":

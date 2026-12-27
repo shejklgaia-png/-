@@ -5,6 +5,7 @@ extends RefCounted
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
+const BodyShape = preload("res://scripts/sera_body_shape.gd")
 const MechSix = preload("res://scripts/sera_mech_six.gd")
 const Letters = preload("res://scripts/sera_letter_machines.gd")
 const S04 := "S04"
@@ -630,6 +631,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
         return []
     # The masters' separate elbow/knee links were merged into the next part.
     result = SplitJoints.divide(set_id, result)
+    BodyShape.bend(set_id, result)
     _templates[key_id] = result
     return result
 
@@ -639,6 +641,11 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
 # 段から約5%以内に入り、どの体や武器と組んでも新しく目立つ食い込みが出にくい所で止めてある。ここに無い頭は、そのままで段に近い。
 # 値は [倍率, 頭の骨から見たあごの高さ(m)]。
 const HEAD_FIT := {
+    # 体つきをスカベンジャーへ寄せた機体（2026-12-27 採用）。頭の骨を中心に拡大・縮小し、首を伸ばす（sera_body_shape.gd）。約6頭身
+    "WHT": [0.8177, 0.0], # セラホワイト 5.0 → 6.0頭身
+    "D02": [0.8177, 0.0], # 破損シタホワイト外装 5.0 → 6.0頭身
+    "FIN": [0.8398, 0.0], # ミリタリー 5.2 → 6.1頭身
+    "ARIA": [1.0349, 0.0], # アリア 6.1頭身のまま
     # 5頭身
     "TAR": [0.953, -0.0201], # タルトバニー 4.6 → 4.8頭身
     "MNO": [0.919, -0.1616], # サイクロプス 4.6 → 4.9頭身
@@ -726,6 +733,8 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 var chin := Vector3(0.0, HEAD_FIT[set_id][1], 0.0)
                 piece.position = chin + (piece.position - chin) * float(HEAD_FIT[set_id][0])
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
+            if part["slot"] == "booster" and BodyShape.has(set_id):
+                piece.scale = Vector3.ONE * BodyShape.pack(set_id)
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
@@ -849,6 +858,9 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
     piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     piece.visible = false
     piece.name = "WHT_" + str(piece.name)
+    for part: Node3D in [piece, rear.get_node(WHITE_PORTS[0]), rear.get_node(WHITE_PORTS[1])]:
+        part.position *= BodyShape.pack("WHT")
+    piece.scale *= BodyShape.pack("WHT")
     chest.add_child(rear)
     register.call("WHT", "booster", piece)
     return rear
@@ -861,6 +873,7 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
 # WL03's inner supports sit on the hand and distal forearm, measured
 # from their original meshes at the neutral exhibit wrist angle.
 const SHIELD_CONTACT := 0.262
+const FOREARM_FACE := 0.120 # 盾が載る、前腕の甲のだいたいの高さ(m)
 const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
 const SHIELD_MOUNTS := {
     TIN: Vector2(0.0, 0.167),
@@ -999,6 +1012,8 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += AMBER_SHIELD_ON_NEON
     elif set_id in CORE_SHIELDS:
         depth += float(CORE_SHIELD_LIFT.get(arms, 0.0))
+    if BodyShape.has(arms): # 前腕の厚みが変わった分
+        depth += FOREARM_FACE * (BodyShape.forearm(arms) - 1.0)
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
     if Rabbit.SETS.has(arms):
         part.position.x -= float(Rabbit.SETS[arms].get("shield_out", 0.0))
