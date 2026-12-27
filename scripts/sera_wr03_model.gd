@@ -74,8 +74,30 @@ static func install(rig: Node3D) -> bool:
         instance.set_meta("sera_paint_region_id","WR03." + label)
         instance.set_meta("wr03_part", label)
         instance.set_meta("wr03_mount", row[2])
+    _add_carriage(rig, parts.get("Carriage"))
     rig.set_meta("wr03_revision", "WR03-ITO")
     return true
+
+## 鞘の基部の台車。腕(Katana_l2)の先の玉継手に付き、鞘のレールを走る。
+## 塗装は鞘と同じ部位に入れる。鞘が動いた時は sera_katana_noto.gd が腕の先へ置き直す。
+static func _add_carriage(rig: Node3D, mesh: Mesh, set_id := "K") -> void:
+    var pivot := rig.find_child("Katana_l3", true, false) as Node3D
+    if mesh == null or pivot == null:
+        return
+    for beside in pivot.get_children():
+        if not (beside is MeshInstance3D and beside.get_meta("wr03_part", "") == "Scabbard") \
+                or beside.get_meta("sera_equipment_set", "K") != set_id:
+            continue
+        var piece := MeshInstance3D.new()
+        piece.name = "WR03_Carriage" if set_id == "K" else set_id + "_Carriage"
+        piece.mesh = mesh
+        for key in beside.get_meta_list():
+            piece.set_meta(key, beside.get_meta(key))
+        piece.set_meta("wr03_part", "Carriage")
+        piece.visible = beside.visible
+        piece.cast_shadow = beside.cast_shadow
+        pivot.add_child(piece)
+        return
 
 ## The other katanas (KTA, KTB) hang on the same five groups, next to the
 ## WR03 pieces and with the same poses. Each mesh carries its own set in
@@ -111,6 +133,9 @@ static func install_others(rig: Node3D, models: Dictionary) -> void:
                 piece.set_meta("wr03_mount", key)
                 piece.cast_shadow = beside[0].cast_shadow
                 pivot.add_child(piece)
+        var carriage := source.find_child("Carriage", true, false) as MeshInstance3D
+        if carriage != null:
+            _add_carriage(rig, carriage.mesh, set_id)
         source.free()
 
 ## Optional secondary hinge utility for pose editors. Pass the originally

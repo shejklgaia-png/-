@@ -103,7 +103,8 @@ func _heavy_equipped() -> bool:
     heavy_sword = claw_arms if claw else (hammer if Hammer.is_hammer(weapon) else greatsword)
     if claw:
         claw_arms.wear(weapon)
-    return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword)
+    # 納刀の間は、コンボを入れた刀も普段の刀と同じ部品と骨で動かす
+    return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword) and not katana_noto.leads()
 
 # コンボセットの武器を構えている間だけ、肩の位置が決まった後で両手を柄へ合わせ直す
 func settle_arms_grasp() -> void:
@@ -121,6 +122,7 @@ func settle_arms_grasp() -> void:
 func settle_katana_grasp() -> void:
     if HandRules.is_katana(get_equipment_selection("weapon_r")):
         settle_arms_grasp()
+        katana_noto.settle()
 
 # ツインブレード腕の待機が、足を床に置いたまま脚を解くための寸法。標準の脚の角度から写す脚と鳥脚は、標準の寸法を使う
 func _blade_leg_links() -> Dictionary:
@@ -265,6 +267,8 @@ const RapierMotion = preload("res://scripts/sera_rapier_motion.gd")
 var rapier_motion := RapierMotion.new()
 const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
+const KatanaNoto = preload("res://scripts/sera_katana_noto.gd")
+var katana_noto := KatanaNoto.new()
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
 # Independently versioned 39KB authored kick-only resource. Mandatory for
 # v272: do not rely solely on a potentially stale source/whole-model embed.
@@ -837,6 +841,7 @@ func _ready() -> void:
     _cache_leg_hinge_constraints()
     _build_animations(data)
     COMBO_RECOVERY.install(self)
+    katana_noto.install(self)
     greatsword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
     greatsword.install_clips(animations)
     claws.install_clips(animations)
@@ -2254,6 +2259,12 @@ func set_strike_target(box: AABB, live: bool) -> void:
 func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if wanted == current_clip or not animations.has(wanted):
         return
+    # 納刀の途中で斬る時は、抜いたままの刀で始める
+    katana_noto.held = wanted == KATANA_CLIP and current_clip in KatanaNoto.CLIPS and katana_noto.drawn(clip_time)
+    if current_clip in KatanaNoto.CLIPS:
+        katana_noto.part_ways()
+    elif wanted in HEAVY_CLIPS:
+        twin_arms.stowed = false
     _lift_part_tuning()
     if wanted != JUMP_CLIP:
         wait_to_run_landing_active = false
@@ -2310,7 +2321,11 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
             var shown: float = position.y + (transform.basis * equipment_handler.attachment_runtime.leg_shift).y
             prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (shown - v107_floor_y)
             _heavy_ankle_join = true
-    if v107 != null and wanted not in RUN_CLIPS and wanted != WAIT_CLIP:
+    if current_clip in KatanaNoto.CLIPS and wanted == WAIT_CLIP and _v107_allowed():
+        # 納刀の終わりに向きがまだ遅れていたら、待機の足さばきがそのまま引き継ぐ
+        v107.heading = wrapf(get_parent_node_3d().global_rotation.y + rotation.y, -PI, PI)
+        v107.initialized = true
+    elif v107 != null and (wanted not in RUN_CLIPS and wanted != WAIT_CLIP or current_clip in KatanaNoto.CLIPS):
         # Rebase the outgoing displayed root into the physical actor frame.
         var visual_yaw := Quaternion(Vector3.UP, rotation.y)
         if prior_rotations.has(RUN_ROOT_BONE_UUID):
@@ -3371,7 +3386,7 @@ func set_moving(moving: bool, boosting: bool = false,
         return
     _ensure_bird_r71()
     # A purely visual recovery never locks movement or any other action.
-    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in HEAVY_RETURNS) and not moving:
+    if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in KatanaNoto.CLIPS or current_clip in HEAVY_RETURNS) and not moving:
         locomotion_mode = "idle"
         return
     if _bird_dynamic_allowed() and not boosting:
@@ -4483,7 +4498,7 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
     if not loading_ok or damage_playback or guard_playback:
         return
     if clip_name in HEAVY_CLIPS:
-        if _heavy_equipped():
+        if _heavy_equipped() or katana_noto.leads(): # 納刀の途中からも、次の技をすぐ出せる
             freeze_attack_pose = false
             combat_paused = false
             combat_playback = true
@@ -4679,6 +4694,8 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
     combat_playback = false
     if airborne_fall:
         resume_jump_fall()
+    elif allow_combo_recovery and not resume_moving and not jump_playback and _begin_katana_noto():
+        pass
     elif allow_combo_recovery and not resume_moving and not jump_playback and _heavy_stance():
         var stage := HEAVY_CLIPS.find(current_clip)
         if stage >= 0 and heavy_sword != greatsword:
@@ -4723,6 +4740,21 @@ func finish_attack(resume_moving: bool, airborne_fall: bool = false,
         _switch_clip(WAIT_CLIP, BLEND_SECONDS)
     else:
         _switch_clip(RUN_CLIP if resume_moving else WAIT_CLIP, BLEND_SECONDS)
+
+# 刀の攻撃の後。入力が無ければ納刀を見せる。見た目だけの戻りなので、どの操作でも途中で抜けられる。
+func _begin_katana_noto() -> bool:
+    var stage: int = KatanaNoto.AFTER.get(current_clip, -1)
+    if stage < 0 or equipment_handler == null \
+            or not katana_noto.fits(equipment_handler) \
+            or absf((get_parent() as Node3D).global_position.y) > 0.05:
+        return false
+    var height := position.y
+    katana_noto.take_over(stage)
+    _switch_clip(KatanaNoto.CLIPS[stage], KatanaNoto.FADE if stage < 2 else KatanaNoto.COMBO_FADE)
+    if prior_offsets.has(RUN_ROOT_BONE_UUID):
+        # 納刀の表は待機と同じ床の高さで作ってある。見えていた腰の高さから始める。
+        prior_offsets[RUN_ROOT_BONE_UUID] += Vector3.UP * (height - KatanaNoto.Table.FLOOR_Y)
+    return true
 
 func start_damage() -> void:
     # The short Blockbench damage pose is visual-only. World displacement
@@ -5250,6 +5282,11 @@ func _process(delta: float) -> void:
         _join_hammer_height()
     _claw_last_y = position.y
     _settle_combo_recovery()
+    if current_clip in KatanaNoto.CLIPS:
+        position.y = KatanaNoto.Table.FLOOR_Y
+        rotation.y = katana_noto.turn_lag(0.0 if combat_paused else delta)
+        if katana_noto.landed(clip_time):
+            equipment_handler.call("snap_grounded_sole_to_floor")
     # C-leg's alternate heel touches a few millimetres earlier than the
     # common authored landing. Correct only the visible root if it penetrates.
     if normal_n04_enabled() and current_clip in [STRIKE_3_CLIP, "ComboRecovery3"] \
@@ -5317,6 +5354,7 @@ func _process(delta: float) -> void:
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
     _present_strike_aim(0.0 if combat_paused else delta)
+    katana_noto.conform()
     var aimed_low := _blade_low_point(get_equipment_selection("weapon_r")).y
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
@@ -5330,6 +5368,8 @@ func _process(delta: float) -> void:
         # The final sample already stands in the displayed WAIT stance
         # (_settle_combo_recovery), so WAIT continues without a root or foot jump.
         _switch_clip(WAIT_CLIP, 0.0)
+    elif current_clip in KatanaNoto.CLIPS and (clip_finished(current_clip) or not katana_noto.fits(equipment_handler)):
+        _switch_clip(WAIT_CLIP, KatanaNoto.TO_WAIT)
     elif current_clip in HeavySword.RETURNS and (not _heavy_equipped()
             or clip_finished(current_clip)):
         # WR05's recovery already arrived at the original ready key. Do not
@@ -6932,6 +6972,9 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
             if uid == RUN_ROOT_BONE_UUID:
                 translation = VespaPunch.waist(bytes, first).lerp(
                     VespaPunch.waist(bytes, second), mix_weight) - (bind_positions[uid] as Vector3)
+        elif clip.has("noto") and katana_noto.owns(uid):
+            q = katana_noto.turn(uid, int(clip["noto"]), t)
+            translation = katana_noto.offset(uid, int(clip["noto"]), t)
         else:
             var tracks_for_bone: Dictionary = tracks.get(uid, {})
             var rotation_values: Array = tracks_for_bone.get("rotation", [])

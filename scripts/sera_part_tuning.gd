@@ -164,7 +164,7 @@ func motion_key() -> String:
 
 ## 腕・胴・頭は、発進・停止を歩行、その場の旋回を待機に含める。攻撃の後の戻りは、行き先の待機に合わせる。
 static func arm_motion(key: String) -> String:
-    if key.begins_with("ComboRecovery") or key.begins_with("Heavy_Return") or key.begins_with("Claw_Return") or key.begins_with("Hammer_Return"):
+    if key.begins_with("ComboRecovery") or key.begins_with("Katana_noto") or key.begins_with("Heavy_Return") or key.begins_with("Claw_Return") or key.begins_with("Hammer_Return"):
         return "idle"
     return {"start": "run", "stop": "run", "turn": "idle"}.get(key, key)
 
@@ -181,6 +181,9 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
         return result
     # コンボセットの武器は、専用の姿勢をそのまま使う
     if slot == "arms" and not HandRules.combo_for(String(equipment.call("current_for", "weapon_r"))).is_empty():
+        return result
+    # 納刀は、刀と鞘の位置から両腕を決める。手を放した後は待機の値へ戻す
+    if slot == "arms" and rig.katana_noto.guides_arms():
         return result
     var claws := slot == "arms" and bool(equipment.call("claw_equipped"))
     # 槍は槍と盾の両腕を専用の構えと突きで決める。剣を振る腕に付けた値を足すと、両肩が上がる。
@@ -325,6 +328,11 @@ func restore() -> void:
         if is_instance_valid(bone) and bone.position.distance_squared_to(_moved[bone][1]) < 1e-8:
             bone.position += (_moved[bone][0] as Vector3) - (_moved[bone][1] as Vector3)
     _moved.clear()
+
+
+## 調整で動かす前の、骨の位置
+func untuned_place(bone: Node3D) -> Vector3:
+    return _moved[bone][0] if _moved.has(bone) else bone.position
 
 
 func applied() -> bool:
@@ -1270,7 +1278,7 @@ func _edges() -> Array:
     return _edge
 
 
-func _edge_low() -> Vector3:
+func edge_low() -> Vector3:
     var low := Vector3.UP * INF
     for e: Array in _edges():
         var piece: MeshInstance3D = e[0]
@@ -1286,7 +1294,7 @@ func _edge_low() -> Vector3:
 
 ## 刃のいちばん低い点と手首。二重関節の配分と腰の高さまで済んだ、画面に出る姿勢で測る。
 func _edge_shown() -> Array:
-    return equipment.split_joints.probe(func() -> Array: return [_edge_low(), (_joints["Hand_R"] as Node3D).global_position])
+    return equipment.split_joints.probe(func() -> Array: return [edge_low(), (_joints["Hand_R"] as Node3D).global_position])
 
 
 func _clear_floor() -> void:
@@ -1302,10 +1310,10 @@ func _clear_floor() -> void:
     if both and weapon in HandRules.HAMMERS and arm_motion(motion_key()).begins_with("Hammer_"): # 振る間の槌の頭の高さは _aim_height が決めている。
         return
     var line: float = rig.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y + BLADE_GAP
-    if _edge_low().y > line + BLADE_NEAR:
+    if edge_low().y > line + BLADE_NEAR:
         return
     var seen := _edge_shown()
-    var need := _soften(line - (seen[0] as Vector3).y)
+    var need := soften(line - (seen[0] as Vector3).y)
     if need <= 0.0:
         return
     var target: float = (seen[0] as Vector3).y + need
@@ -1362,7 +1370,7 @@ func _clear_arm_blades() -> void:
         if claws == null or _claw_low(claws, side) > line + BLADE_NEAR:
             continue
         var low: float = equipment.split_joints.probe(_claw_low.bind(claws, side))
-        var need := _soften(line - low)
+        var need := soften(line - low)
         if need > 0.0:
             _raise_hand(side, low + need, _claw_low.bind(claws, side))
     _align_arm_blades(claws)
@@ -1412,7 +1420,7 @@ func _clear_fist() -> void:
     if _fist.is_empty() or _fist_low() > line + BLADE_NEAR:
         return
     var low: float = equipment.split_joints.probe(_fist_low)
-    var need := _soften(line - low)
+    var need := soften(line - low)
     if need <= 0.0:
         return
     var target := low + need
@@ -1442,7 +1450,7 @@ static func _edge_pitch(seen: Array, rest: float) -> float:
 
 
 ## 床へ近づく手前から、なめらかに効かせる。
-static func _soften(need: float) -> float:
+static func soften(need: float) -> float:
     if need >= BLADE_EASE:
         return need
     return pow(maxf(need + BLADE_EASE, 0.0), 2.0) / (4.0 * BLADE_EASE)

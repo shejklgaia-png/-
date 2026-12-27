@@ -748,7 +748,7 @@ func apply() -> void:
         var set_id := String(equipment.call("current_for", limb["slot"]))
         if not PROFILES.has(set_id) or not PROFILES[set_id].has(kind):
             continue
-        var keep_end := kind == "knee" or on_film or HandRules.holds_shaft(String(equipment.call("current_for", "weapon_r")))
+        var keep_end: bool = kind == "knee" or on_film or (HandRules.holds_shaft(String(equipment.call("current_for", "weapon_r"))) and not rig.katana_noto.leads())
         for side in ["L", "R"]:
             var link: Node3D = _links.get(set_id + kind + side)
             if link != null:

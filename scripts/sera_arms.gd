@@ -122,6 +122,8 @@ var beyond := 0.0 # 体の上げ下げだけでは届かない、残りの高さ
 var _lift_tick := -1
 var _katana_drawn := {} # 刀の型式 → 右手に持つ部品
 var _katana_shown := "K" # いま装備している刀
+## 刀を納めた後。抜いて構えるコンボ(ヘビィ)も、次に斬るまでは納めた構えで待つ
+var stowed := false
 var _case: Node3D # もとの刀の鞘の支点
 var _case_rest := Quaternion.IDENTITY
 var _live := {}
@@ -337,10 +339,23 @@ func show_katana(native: Array = [], held := false, set_id := "") -> void:
     if is_instance_valid(_case):
         _case.quaternion = _case_turn() if _live.get("K", false) else _case_rest
 
+## コンボの握りで右手に持っている刀身
+func held_blade() -> MeshInstance3D:
+    for piece: MeshInstance3D in _katana_drawn.get(_katana_shown, []):
+        if String(piece.get_meta("sera_paint_region_id", "")).ends_with("Blade"):
+            return piece
+    return null
+
+## 納刀の間は、普段の刀の部品に見た目を譲る
+func hide_katana() -> void:
+    for piece: MeshInstance3D in _katana_drawn.get(_katana_shown, []):
+        piece.visible = false
+
 func wear(set_id: String) -> void:
     if worn == set_id:
         return
     worn = set_id
+    stowed = false
     rate = 1.0
     frame_offset = 0.0
     sword = null
@@ -376,7 +391,7 @@ func _seek(row: float) -> void:
     return_progress = -1.0
 
 func _stance() -> Dictionary:
-    return Bank.STANCES[combo_name()]
+    return Bank.STANCES["IAI" if stowed and combo_name() == "KHEAVY" else combo_name()]
 
 func sample(f: float) -> void:
     frame = f

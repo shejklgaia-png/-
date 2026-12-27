@@ -3092,9 +3092,9 @@
       "rig_set": "KTA",
       "source": "models/modular/KTA.glb",
       "runtime": "models/modular/KTA.glb",
-      "source_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
-      "runtime_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
-      "authored_glb_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
+      "source_sha256": "7b8b65b2c071b049ae713ef5633bee490dbb131c70967d6e0a3b87ad2542ad13",
+      "runtime_sha256": "7b8b65b2c071b049ae713ef5633bee490dbb131c70967d6e0a3b87ad2542ad13",
+      "authored_glb_sha256": "7b8b65b2c071b049ae713ef5633bee490dbb131c70967d6e0a3b87ad2542ad13",
       "adapter": "scripts/sera_wr03_model.gd"
     },
     "WR70": {
@@ -3103,9 +3103,9 @@
       "rig_set": "KTB",
       "source": "models/modular/KTB.glb",
       "runtime": "models/modular/KTB.glb",
-      "source_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
-      "runtime_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
-      "authored_glb_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
+      "source_sha256": "9d92d65dc52c9615b0eb9e5c332047f12c101c693771f5d7cf79978b7cb7135b",
+      "runtime_sha256": "9d92d65dc52c9615b0eb9e5c332047f12c101c693771f5d7cf79978b7cb7135b",
+      "authored_glb_sha256": "9d92d65dc52c9615b0eb9e5c332047f12c101c693771f5d7cf79978b7cb7135b",
       "adapter": "scripts/sera_wr03_model.gd"
     },
     "WL17": {

@@ -832,14 +832,14 @@
       "slot": "weapon_r",
       "rig_set": "K",
       "source_model": "models/modular/WR03_K.glb",
-      "source_sha256": "ef7bcfcbabd47195d2a97a66567bdc6bc1da1f1102eb15b328a3a7a72f41ea76",
-      "png_sha256": "ad34cdd8e58aafd00f157817f1b852dfffb603824b86796d065b9c12ef6257a9",
-      "capture": "WR03 Ito / blade and articulated sheath / Blender Cycles orthographic",
+      "source_sha256": "59cacfe7294d44ca0ab8334ff96328edecb979566a49ffaa07ca3a58b01e4387",
+      "png_sha256": "b18ce8bb5a7c5dc6386ddadfa6c9fdef18cd0f50443dc374b803b248afb5be62",
+      "capture": "K katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath on its slide rail, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR03.png",
           "size": 82,
-          "png_sha256": "16937ee1d04882c485f9197e5bdbb651605ae8ca14c69876d64e6c0739bc5aa6",
+          "png_sha256": "eb2952ac698fe4991a0e82aabe315cd55ec5240adf064168a69329175cdd0fb6",
           "outline": {
             "outer": 1.0
           }
@@ -847,7 +847,7 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR03.png",
           "size": 96,
-          "png_sha256": "a391bc3ec72f213d39db5e9eaca76ef5e464477a0cdba4fa47786ad8ed701291",
+          "png_sha256": "1234399f511be9d8972782469dcea9e4f042ad8f32fbf475e93525e486019500",
           "outline": {
             "outer": 1.0
           }
@@ -6405,42 +6405,42 @@
       "slot": "weapon_r",
       "rig_set": "KTA",
       "source_model": "models/modular/KTA.glb",
-      "source_sha256": "29b41061d27054462306ec069ec9e6067fae13232da0a434b86e4424570fe72c",
-      "capture": "KTA katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath, roll 45 deg, tip up right",
+      "source_sha256": "7b8b65b2c071b049ae713ef5633bee490dbb131c70967d6e0a3b87ad2542ad13",
+      "capture": "KTA katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath on its slide rail, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR69.png",
           "size": 82,
-          "png_sha256": "45e50acfc1268da8eac7cbb43db5aba1d79a392a45c6581d353e436b0cc89259"
+          "png_sha256": "164130f714ad3c3d068833e9f84dd63a0867bdb53151697993e0ce3105510b78"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR69.png",
           "size": 96,
-          "png_sha256": "204f691cde96214e89939a29d2f580f3a966c896e60fa15f416408bda4c8e8de"
+          "png_sha256": "cd8616ac6188ce1c8528ffd5777fccfd7fc6841363ccb32afa2b2eaa4acf94fc"
         }
       },
-      "png_sha256": "18ac9a1c0173d15e3d7a6f134fcc50f3fba53cf3d7ad95d3e3e6f6c5c08b7f71"
+      "png_sha256": "147dcf0b5b3f4bb140262392fb1930452d34139f2a30a474f7fa83183c92030d"
     },
     "WR70": {
       "name": "タチ",
       "slot": "weapon_r",
       "rig_set": "KTB",
       "source_model": "models/modular/KTB.glb",
-      "source_sha256": "531555e33850a3726011f5a44d3db2377c2b559055bff90c8876b838fbf85424",
-      "capture": "KTB katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath, roll 45 deg, tip up right",
+      "source_sha256": "9d92d65dc52c9615b0eb9e5c332047f12c101c693771f5d7cf79978b7cb7135b",
+      "capture": "KTB katana game meshes, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), drawn blade beside the sheath on its slide rail, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR70.png",
           "size": 82,
-          "png_sha256": "851228125f882bd2c69cda3b5012eddf53a298ec660d6895fb04d7b75d70571e"
+          "png_sha256": "caba6ff52eb5192f034825ebb7696b35024e9e744719ec00114992df3c83fadf"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR70.png",
           "size": 96,
-          "png_sha256": "e0d9a2712e51be309e083497bc579419ea3bc587bc93bb758da43c96dae52222"
+          "png_sha256": "fac8a71c88bf71bd9c96e6292d05e9b42b4009ba6516179b3a5838deb0f501aa"
         }
       },
-      "png_sha256": "9a569baf05a77ad5c0f89a86af239ff9fdefd3c18693d1574b8c6d0a012a0d7a"
+      "png_sha256": "e0eb9e77d89385dd2ea435c3a94df3323785c757c670c05452b83083d2c47253"
     },
     "WL17": {
       "name": "バジリスクシールド",

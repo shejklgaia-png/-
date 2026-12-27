@@ -352,6 +352,35 @@ func get_r24_shoulder_frame(key: String) -> Transform3D:
 func get_r24_shoulder_rotation(key: String) -> Basis:
     return r24_motion.shoulder_rotation(key) if r24_motion_active else Basis.IDENTITY
 
+## F1の胴は、体のひねりにつれて肩の受けが動く。胴と胸の向きを並べて渡すと、肩を上げ下げしていない時の
+## 両肩の部品の位置を、いまの位置からの差で、肩の受けの向きと一緒に返す(胸の座標)。終わったら元の姿勢へ戻す
+func r24_shoulder_sway(poses: Array) -> Array:
+    var seated := _use_r24_f1_mating_faces() or _use_r24_six_arms()
+    var offsets := r24_attachment_offsets.duplicate()
+    if seated:
+        offsets.erase("arms_l")
+        offsets.erase("arms_r")
+    var nodes: Dictionary = r24_motion.nodes
+    var kept := {}
+    for name: String in ["Torso", "Chest", "Neck", "Shoulder_L", "Shoulder_R"]:
+        kept[name] = (nodes[name] as Node3D).transform
+    var origins: Dictionary = r24_motion.original_bone_positions.duplicate()
+    var joints := ["Torso", "Chest", "Shoulder_L", "Shoulder_R"]
+    var now: Array = joints.map(func(name: String) -> Quaternion: return (nodes[name] as Node3D).quaternion)
+    var level := ["Shoulder_L", "Shoulder_R"].map(func(name: String) -> Quaternion: return Basis(r24_motion.rest[name]).get_rotation_quaternion())
+    var out := []
+    for pose: Array in [now] + poses.map(func(turn: Array) -> Array: return turn + level) + [now]:
+        for i in joints.size():
+            (nodes[joints[i]] as Node3D).quaternion = pose[i]
+        r24_motion.apply_fit(r24_size, r24_neck, true, Vector3.ZERO if seated else r24_shoulder_mm, r24_waist_mm, offsets)
+        var chest := (rig.global_basis.inverse() * (nodes["Chest"] as Node3D).global_basis).orthonormalized().inverse()
+        out.append([(nodes["Shoulder_L"] as Node3D).position, (nodes["Shoulder_R"] as Node3D).position,
+            chest * get_r24_shoulder_rotation("arms_l"), chest * get_r24_shoulder_rotation("arms_r")])
+    for name: String in kept:
+        (nodes[name] as Node3D).transform = kept[name]
+    r24_motion.original_bone_positions = origins
+    return out.slice(1, -1).map(func(at: Array) -> Array: return [at[0] - out[0][0], at[1] - out[0][1], at[2], at[3]])
+
 func preview_arm_plug(key: String) -> Node3D:
     if current_for("arms") != "C" or preview_arm_adapter == null:
         return null
@@ -1581,48 +1610,57 @@ func _fit_modular_weapons() -> void:
         grip = Vector3(0.2, 0.2, -0.6) * MODEL_UNIT
     if is_instance_valid(held_root):
         var grip_before_attachments := attachment_runtime.source_position(held_root) + held_root.basis * grip
-        var grip_target := ModularArmor.RIGHT_GRIP
-        if arms == ModularArmor.S01:
-            grip_target = Vector3(0.112, -0.068, 0.0)
-        if arms == ModularArmor.FIN:
-            grip_target = ModularArmor.FIN_GRIP
-        if arms == ModularArmor.R07:
-            grip_target = ModularArmor.R07_GRIP
-        if arms == ModularArmor.ORG:
-            grip_target = ModularArmor.ORG_GRIP
-        if arms == ModularArmor.PAK:
-            grip_target = ModularArmor.PAK_GRIP
-        if arms == ModularArmor.AST:
-            grip_target = ModularArmor.AST_GRIP
-        if arms == ModularArmor.S13:
-            grip_target = ModularArmor.S13_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
-        if arms == ModularArmor.SUI:
-            grip_target = ModularArmor.SUI_GRIP
-        if arms == ModularArmor.IVR:
-            grip_target = ModularArmor.IVR_GRIP
-        if ModularArmor.OWN_GRIPS.has(arms):
-            grip_target = ModularArmor.OWN_GRIPS[arms]
-        if ModularArmor.MechSix.has(arms):
-            grip_target = ModularArmor.MechSix.SETS[arms]["grip"]
-        if arms in ModularArmor.Letters.IDS:
-            grip_target = ModularArmor.Letters.GRIP[arms]
-        if arms == ModularArmor.MAR:
-            grip_target = ModularArmor.MAR_GRIP
-        if arms == ModularArmor.TWN:
-            grip_target = ModularArmor.TWN_GRIP
-        if ModularArmor.Rabbit.SETS.has(arms):
-            grip_target = ModularArmor.Rabbit.SETS[arms]["grip"]
-        if ModularArmor.Scrap.has(arms):
-            grip_target = ModularArmor.Scrap.GRIP[arms]
-        if arms == ModularArmor.KRG:
-            grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
-        if arms == ModularArmor.TIN and not HandRules.is_katana(current_for("weapon_r")):
-            grip_target = ModularArmor.TIN_GRIP
-        if arms == ModularArmor.S04 and not HandRules.is_katana(current_for("weapon_r")):
-            grip_target = Vector3(0.139, -0.002, -0.009)
-        if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
-            grip_target = NeonArmor.SWORD_CONTACT
-        attachment_runtime.translate_local(held_root, grip_target - grip_before_attachments)
+        attachment_runtime.translate_local(held_root, _right_grip(arms) - grip_before_attachments)
+
+
+# 手の中で、右手の武器の握りを置く所
+func _right_grip(arms: String) -> Vector3:
+    var grip_target := ModularArmor.RIGHT_GRIP
+    if arms == ModularArmor.S01:
+        grip_target = Vector3(0.112, -0.068, 0.0)
+    if arms == ModularArmor.FIN:
+        grip_target = ModularArmor.FIN_GRIP
+    if arms == ModularArmor.R07:
+        grip_target = ModularArmor.R07_GRIP
+    if arms == ModularArmor.ORG:
+        grip_target = ModularArmor.ORG_GRIP
+    if arms == ModularArmor.PAK:
+        grip_target = ModularArmor.PAK_GRIP
+    if arms == ModularArmor.AST:
+        grip_target = ModularArmor.AST_GRIP
+    if arms == ModularArmor.S13:
+        grip_target = ModularArmor.S13_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
+    if arms == ModularArmor.SUI:
+        grip_target = ModularArmor.SUI_GRIP
+    if arms == ModularArmor.IVR:
+        grip_target = ModularArmor.IVR_GRIP
+    if ModularArmor.OWN_GRIPS.has(arms):
+        grip_target = ModularArmor.OWN_GRIPS[arms]
+    if ModularArmor.MechSix.has(arms):
+        grip_target = ModularArmor.MechSix.SETS[arms]["grip"]
+    if arms in ModularArmor.Letters.IDS:
+        grip_target = ModularArmor.Letters.GRIP[arms]
+    if arms == ModularArmor.MAR:
+        grip_target = ModularArmor.MAR_GRIP
+    if arms == ModularArmor.TWN:
+        grip_target = ModularArmor.TWN_GRIP
+    if ModularArmor.Rabbit.SETS.has(arms):
+        grip_target = ModularArmor.Rabbit.SETS[arms]["grip"]
+    if ModularArmor.Scrap.has(arms):
+        grip_target = ModularArmor.Scrap.GRIP[arms]
+    if arms == ModularArmor.KRG:
+        grip_target = ModularArmor.KRG_GRIPS.get(ModularArmor.sword_motion_set(current_for("weapon_r")), grip_target)
+    if arms == ModularArmor.TIN and not HandRules.is_katana(current_for("weapon_r")):
+        grip_target = ModularArmor.TIN_GRIP
+    if arms == ModularArmor.S04 and not HandRules.is_katana(current_for("weapon_r")):
+        grip_target = Vector3(0.139, -0.002, -0.009)
+    if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
+        grip_target = NeonArmor.SWORD_CONTACT
+    return grip_target
+
+## 刀の握りを置く所(納刀の合わせ込みが読む)
+func katana_grip() -> Vector3:
+    return _right_grip(current_for("arms")) if ModularArmor.is_modular(current_for("arms")) else ModularArmor.RIGHT_GRIP
 
 
 func options_for(slot: String) -> Array:
@@ -1823,7 +1861,7 @@ func _uses_modular_shoulder_mount() -> bool:
 const ClawArms = preload("res://scripts/sera_claw.gd")
 
 func claw_equipped() -> bool:
-    return ClawArms.is_claw(current_for("weapon_r"))
+    return ClawArms.is_claw(current_for("weapon_r")) and not rig.katana_noto.leads()
 
 # クローは手の代わりに付く。手首から先の形だけを隠す。
 func _hide_hands_for_claw() -> void:
@@ -1904,11 +1942,13 @@ func _katana_set(piece: MeshInstance3D) -> String:
 func _katana_drawn_at(clip_name: String, t: float) -> bool:
     return HandRules.is_katana(current_for("weapon_r")) and (
         clip_name == "Melee_katana2"
+        or (clip_name in rig.KatanaNoto.CLIPS and rig.katana_noto.drawn(t))
+        or (clip_name == "Melee_katana" and rig.katana_noto.held)
         or (clip_name == "Melee_katana" and t >= 3.0 / 24.0 - 0.00001))
 
 # コンボセットを入れた刀。NEXUSと一覧の展示では、いつも鞘に納めた形で見せる
 func _katana_by_combo() -> bool:
-    return HandRules.is_katana(current_for("weapon_r")) and not HandRules.combo_for("K").is_empty() and not rig.has_meta("sera_nexus_static_pose_only")
+    return HandRules.is_katana(current_for("weapon_r")) and not HandRules.combo_for("K").is_empty() and not rig.has_meta("sera_nexus_static_pose_only") and not rig.katana_noto.leads()
 
 func is_katana_drawn() -> bool:
     # Use the same visibility state the animation sampler just applied.

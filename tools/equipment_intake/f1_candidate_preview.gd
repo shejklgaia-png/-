@@ -505,28 +505,7 @@ func sample_pose(active: bool) -> void:
                 twist.basis = rest[prefix+"WristTwist_R"]
                 palm.basis = rest[prefix+"Hand_R"]
                 normal_f1_applied = false
-        var proximal: Node3D = nodes[prefix+"Elbow_central_link_R"]
-        var distal: Node3D = nodes[prefix+"Forearm_R"]
-        var inset := _compact_socket_profile(torso).x
-        var housing_shift := Vector3(sign_x * inset, 0.0, 0.0)
-        shoulder.position = housing_shift
-        # Translate just the proximal frame: compensate in its existing parent
-        # basis so the entire elbow-to-weapon chain retains its pose and grip.
-        var shift_in_elbow_parent := proximal.get_parent_node_3d().global_basis.inverse() \
-            * (root.global_basis * housing_shift)
-        var elbow_rest: Vector3 = native_elbow_rest[side]
-        proximal.position = elbow_rest - shift_in_elbow_parent
-        # Stretch the existing fixed upper-arm casing between its new
-        # shoulder frame and the original elbow socket, to avoid an open
-        # seam at the elbow. Mesh transforms only: no collider or bone scale.
-        var housing := Basis.IDENTITY
-        housing.z -= shift_in_elbow_parent / elbow_rest.z
-        for piece_name in ["Upper_frame_1", "Upper_biceps_armor", "Upper_triceps_armor"]:
-            var piece := nodes[prefix + piece_name] as MeshInstance3D
-            var stock: Basis = rest[prefix + piece_name]
-            piece.basis = housing * stock
-        proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
-        distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
+        _fold_elbow(side, flex, torso)
 
         if side == "R" and sword_wrist > 0.0001:
             _follow_sword_wrist(prefix, sword_wrist)
@@ -544,6 +523,76 @@ func sample_pose(active: bool) -> void:
                 native_twist.basis = (rest[prefix+"WristTwist_R"] as Basis)*Basis(axial.normalized())
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
+
+## 肘を曲げ、肩の箱の寄せと上腕の外装をそれに合わせる
+func _fold_elbow(side: String, flex: float, torso: String) -> void:
+    var prefix: String = _source_side(side) + "__"
+    var root: Node3D = nodes[prefix+"F1_Root"]
+    var shoulder: Node3D = nodes[prefix+"Shoulder_R"]
+    folds[side] = flex
+    var proximal: Node3D = nodes[prefix+"Elbow_central_link_R"]
+    var distal: Node3D = nodes[prefix+"Forearm_R"]
+    var inset := _compact_socket_profile(torso).x
+    var housing_shift := Vector3((1.0 if side == "R" else -1.0) * inset, 0.0, 0.0)
+    shoulder.position = housing_shift
+    # Translate just the proximal frame: compensate in its existing parent
+    # basis so the entire elbow-to-weapon chain retains its pose and grip.
+    var shift_in_elbow_parent := proximal.get_parent_node_3d().global_basis.inverse() \
+        * (root.global_basis * housing_shift)
+    var elbow_rest: Vector3 = native_elbow_rest[side]
+    proximal.position = elbow_rest - shift_in_elbow_parent
+    # Stretch the existing fixed upper-arm casing between its new
+    # shoulder frame and the original elbow socket, to avoid an open
+    # seam at the elbow. Mesh transforms only: no collider or bone scale.
+    var housing := Basis.IDENTITY
+    housing.z -= shift_in_elbow_parent / elbow_rest.z
+    for piece_name in ["Upper_frame_1", "Upper_biceps_armor", "Upper_triceps_armor"]:
+        var piece := nodes[prefix + piece_name] as MeshInstance3D
+        var stock: Basis = rest[prefix + piece_name]
+        piece.basis = housing * stock
+    proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
+    distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
+
+# ---- 刀の納刀(sera_katana_noto.gd)から、腕の形を直接決める ----
+var folds := {"L": 0.0, "R": 0.0} # いまの肘の曲げ(度)
+
+## 肩の軸の中心と、そこに据えた台の向き
+func shoulder_mount(side: String) -> Transform3D:
+    var root: Node3D = nodes[_source_side(side) + "__F1_Root"]
+    return Transform3D(root.global_basis.orthonormalized(), root.global_position)
+
+## 台から見た上腕の向き
+func upper_turn(side: String) -> Basis:
+    var prefix: String = _source_side(side) + "__"
+    return (nodes[prefix+"Shoulder_R"] as Node3D).basis * (nodes[prefix+"ShoulderSwing_R"] as Node3D).basis * (nodes[prefix+"UpperArm_R"] as Node3D).basis
+
+## 肩の中心から見た、前腕の付け根(上腕の座標)
+func elbow_tip(side: String, flex: float) -> Vector3:
+    var links := _arm_links(side)
+    var first := deg_to_rad(flex * F1_ELBOW[0])
+    return Vector3(0, -links.y * sin(first), -links.x - links.y * cos(first))
+
+func steer(side: String, turn: Basis, flex: float) -> void:
+    var prefix: String = _source_side(side) + "__"
+    var angles := turn.orthonormalized().get_euler(EULER_ORDER_XYZ)
+    (nodes[prefix+"Shoulder_R"] as Node3D).basis = Basis(Vector3.RIGHT, angles.x)
+    (nodes[prefix+"ShoulderSwing_R"] as Node3D).basis = Basis(Vector3.UP, angles.y)
+    (nodes[prefix+"UpperArm_R"] as Node3D).basis = Basis(Vector3.BACK, angles.z)
+    _fold_elbow(side, flex, equipment.call("current_for", "torso"))
+
+## 手首のねじりと曲げで、手を決めた向き(標準の手の座標、ワールド)へ向ける
+func steer_hand(side: String, turn: Basis) -> void:
+    var prefix: String = _source_side(side) + "__"
+    var twist: Node3D = nodes[prefix+"WristTwist_R"]
+    var palm: Node3D = nodes[prefix+"Hand_R"]
+    var wanted := turn.orthonormalized() * _arm_basis(side)
+    twist.basis = rest[prefix+"WristTwist_R"]
+    palm.basis = rest[prefix+"Hand_R"]
+    var q := (palm.global_basis.orthonormalized().inverse() * wanted).get_rotation_quaternion()
+    var axial := Quaternion(0, 0, q.z, q.w)
+    if axial.length_squared() > 0.000001:
+        twist.basis = (rest[prefix+"WristTwist_R"] as Basis) * Basis(axial.normalized())
+    palm.basis = palm.get_parent_node_3d().global_basis.orthonormalized().inverse() * wanted
 
 # 片手剣の3段と、その戻り。手首は標準の腕の手の向きに合わせ、刃が同じ道を通るようにする。戻りの間に元の手首へ戻す。
 var _sword_wrist_from := 0.0
