@@ -800,6 +800,12 @@ func _refresh_bittaran_attack_cue() -> void:
 
 var lock_flare_age := 0.0
 
+func _dodge_first() -> bool:
+    var pose: Dictionary = bittaran_attack_frame.get("r5", {})
+    return BittaranTuning.on and BittaranTuning.bool_sure_step and not pose.is_empty() and bittaran_attacks != null \
+        and not bool(bittaran_attacks.get("hit_consumed")) and float(pose["t"]) < float(pose["hit_end"])
+
+
 ## 空を切って、引き戻すまで床に残っている脚。機体か盾で受け止めた時は開かない。
 func open_leg_id() -> String:
     return str(bittaran_attack_frame.get("id", "")) if open_leg_left() > 0.0 else ""

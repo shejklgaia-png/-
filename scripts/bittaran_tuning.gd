@@ -8,6 +8,7 @@ const SETTINGS := "user://bittaran_tuning.cfg"
 static var on: bool = true
 static var bool_swing_lock: bool = true # 振り抜いている間は回避で中断できない
 static var bool_chain: bool = true      # 脚が壊れるほど続けて打つ
+static var bool_sure_step: bool = true  # 攻撃が来ている間の払いは必ず回避になり、走る指で途中で切れない
 static var bool_gun_alone: bool = true  # 背の砲を撃つ間は、脚の攻撃を新しく始めない
 # --- 自機
 static var sera_hp: float = 780.0       # 標準機の体力。ほかの機体は比で変わる

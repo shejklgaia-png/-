@@ -2983,7 +2983,7 @@ func _change_drag(pos: Vector2) -> void:
     if direction_input.length_squared() > 0.000001:
         _cancel_combo_followup_windows_for_movement()
     if gesture_max_travel > TAP_MAX_TRAVEL:
-        if step_active and not jump_active:
+        if step_active and not jump_active and not _step_holds():
             _finish_side_step(true)
         if combat_state != CombatState.IDLE and not _swing_locked() and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
@@ -3036,6 +3036,14 @@ func _end_drag(release_pos: Vector2) -> void:
     var press_duration: float = float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0
     var was_tap: bool = (gesture_max_travel <= TAP_MAX_TRAVEL
         and press_duration <= TAP_MAX_DURATION)
+    var slow_dodge: bool = false
+    if _dodge_first():
+        # 攻撃が来ている間の払いは、横蹴りや派生に取られず、必ず回避になる。
+        # 3段目の後は遅めの払いも受けていたので、その遅さのまま回避にする。
+        slow_dodge = side_kick_flick_candidate
+        bash_flick_candidate = false
+        side_kick_flick_candidate = false
+        kick_touch_started_in_window = false
     var bash_requested: bool = (bash_flick_candidate
         and _is_character_forward_flick(release_pos - pointer_origin, press_duration)
         and gesture_max_travel <= (release_pos - pointer_origin).length() * BASH_FLICK_REVERSAL_RATIO)
@@ -3055,6 +3063,8 @@ func _end_drag(release_pos: Vector2) -> void:
     var suppress_flick: bool = jump_requested
     var flick_direction: Vector2 = Vector2.ZERO if suppress_flick else _classify_step_flick(
         release_pos - pointer_origin, press_duration)
+    if slow_dodge and not suppress_flick and flick_direction.length_squared() < 0.000001:
+        flick_direction = _classify_combo_kick_flick(release_pos - pointer_origin, press_duration)
     # Melee3 reserves a valid flick until 0.1s after the final swing;
     # Kick uses the Bash 0.42s threshold; normal STEP stays at 0.24s.
     var kick_flick_direction: Vector2 = Vector2.ZERO if suppress_flick or not side_kick_requested \
@@ -3855,6 +3865,17 @@ func _start_side_step(side: int) -> bool:
     rig.call("start_side_step", side)
     _refresh_step_status_ui()
     return true
+
+## 攻撃が来ている間は、払いを回避だけに使う。戦闘側が決める。
+func _dodge_first() -> bool:
+    return false
+
+
+## 踏み出している間は、指を置き直して走っても回避を切らない。減速に入ってからは走りへ移れる。
+func _step_holds() -> bool:
+    return _bittaran_tuned() and BittaranTuning.bool_sure_step and not side_kick_active \
+        and step_elapsed < step_duration_current / (1.0 + STEP_BRAKE_TAIL_DURATION_RATIO)
+
 
 func _finish_side_step(resume_moving: bool) -> void:
     if not step_active:
