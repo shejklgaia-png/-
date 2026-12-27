@@ -4403,6 +4403,12 @@ func _launch_bash_after_tracking() -> void:
     rig.call("release_attack_windup")
     bash_prev_time = float(rig.call("get_clip_time"))
 
+## 斬りかかる時に、機体が向かう点。
+func _homing_point() -> Vector3:
+    if _locked_part_hit_volume_available():
+        return target_parts.call("get_part_aim_world", locked_target_part_id)
+    return target.position
+
 func _advance_homing_toward_target(delta: float, reach: float, consume_energy: bool = true) -> bool:
     # Uses live target coordinates on every physics tick. True means homing
     # was allowed (or is already in range), not that an attack connected.
@@ -4412,10 +4418,7 @@ func _advance_homing_toward_target(delta: float, reach: float, consume_energy: b
         return true
     if consume_energy and not _spend_energy(16.0 * delta * float(part_stats.get("energy_cost_mult", 1.0))):
         return false
-    var pursuit_point: Vector3 = target.position
-    if _locked_part_hit_volume_available():
-        pursuit_point = target_parts.call("get_part_aim_world", locked_target_part_id)
-    var destination_delta: Vector3 = pursuit_point - player.position
+    var destination_delta: Vector3 = _homing_point() - player.position
     destination_delta.y = 0.0
     if destination_delta.length_squared() < 0.000001:
         return true

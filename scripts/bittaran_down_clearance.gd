@@ -156,3 +156,58 @@ static func safe_advance(start: Vector3, wanted: Vector3,
     if _first_obstacle(a, candidate, foot_boxes, margin) >= 0:
         return start
     return Vector3(candidate.x, wanted.y, candidate.y)
+
+
+## 倒れた頭へ斬りかかる道順。頭から ring だけ離れた、刃の届く所まで、
+## 脚と車体の角を伝う一番短い道を選び、その最初の曲がり角を返す。
+const APPROACH_SPOTS := 16
+## 頭の後ろ側は車体が邪魔なので、少し遠回りでも前へ出る。
+const BEHIND_COST := 3.0
+
+static func approach_waypoint(player_world: Vector3, head: Vector3, boxes: Array[AABB],
+        actor_radius: float, ring: float, front: Vector3) -> Vector3:
+    var from: Vector2 = _point_xz(player_world)
+    var solid: Array[Rect2] = []
+    var points: Array[Vector2] = [from]
+    for box in boxes:
+        # 今いる所を含む箱は、出ていく途中なので、壁とみなさない。
+        var rect: Rect2 = _box_xz(box, actor_radius)
+        if not rect.has_point(from):
+            solid.append(rect)
+        var around: Rect2 = rect.grow(CLEARANCE)
+        points.append_array([around.position, around.end,
+            Vector2(around.position.x, around.end.y), Vector2(around.end.x, around.position.y)])
+    var first_spot: int = points.size()
+    for i in APPROACH_SPOTS:
+        points.append(_point_xz(head) + Vector2.from_angle(TAU * i / APPROACH_SPOTS) * ring)
+    var cost: Array[float] = []
+    var back: Array[int] = []
+    var open: Array[bool] = []
+    for i in points.size():
+        cost.append(INF)
+        back.append(0)
+        open.append(i == 0 or not solid.any(func(rect: Rect2) -> bool: return rect.has_point(points[i])))
+    cost[0] = 0.0
+    for _step in points.size():
+        var at: int = -1
+        for i in points.size():
+            if open[i] and cost[i] < INF and (at < 0 or cost[i] < cost[at]):
+                at = i
+        if at < 0:
+            break
+        if at >= first_spot:
+            while back[at] != 0:
+                at = back[at]
+            return Vector3(points[at].x, head.y, points[at].y)
+        open[at] = false
+        for i in points.size():
+            if not open[i]:
+                continue
+            var next: float = cost[at] + points[at].distance_to(points[i])
+            if i >= first_spot and (points[i] - _point_xz(head)).dot(_point_xz(front)) < 0.0:
+                next += BEHIND_COST
+            if next < cost[i] and not solid.any(func(rect: Rect2) -> bool:
+                    return _hits_rect(points[at], points[i], rect)):
+                cost[i] = next
+                back[i] = at
+    return head

@@ -2483,6 +2483,57 @@ func _update_bittaran_lock_permissions() -> void:
         auto_lock_initialized = true
         _update_target_marker_projection()
 
+## 倒れて頭が床に着き、自動の狙いを頭へ移してよい時。
+func _head_lies_open() -> bool:
+    if target_hp <= 0 or bittaran_foot_ik == null:
+        return false
+    if BittaranTuning.on and bittaran_visual_r5 != null:
+        return r5_down_clock >= float(BittaranR5Timing.DOWN_IMPACTS[0][0])
+    return bool(bittaran_foot_ik.call("down_pose_active"))
+
+
+## 連打を続けていても、倒れたら、今の連撃が終わった所で狙いを放して頭へ移す。
+func _combo_lock_retention_active() -> bool:
+    if BittaranTuning.on and auto_lock_enabled and combat_state == CombatState.IDLE \
+            and locked_target_part_id != "head" and _head_lies_open():
+        return COMBAT_FLOW.combo_retains_lock(false, side_kick_active, back_somersault_active,
+            landing_active and landing_from_somersault, false)
+    return super._combo_lock_retention_active()
+
+
+## 倒れた頭へ刃が届く、頭の真ん中からの距離。
+## 頭の外枠の箱は首や部品まで含んで広く、箱の端からでは空を切る。
+const FALLEN_HEAD_REACH := 2.4
+
+func _aims_at_fallen_head() -> bool:
+    return BittaranTuning.on and locked_target_part_id == "head" and _head_lies_open()
+
+
+func _fallen_head_gap(pos: Vector3) -> float:
+    var head: Vector3 = target_parts.call("get_part_aim_world", "head")
+    return Vector2(pos.x - head.x, pos.z - head.z).length()
+
+
+func _distance_to_attack_target_surface(pos: Vector3) -> float:
+    var edge: float = super._distance_to_attack_target_surface(pos)
+    if not _aims_at_fallen_head():
+        return edge
+    var gap: float = _fallen_head_gap(pos) - FALLEN_HEAD_REACH
+    return edge if gap <= 0.0 else maxf(edge, gap + MELEE_SURFACE_REACH)
+
+
+## 倒れた頭へ斬りかかる時、間に脚や車体があれば、よけて回り込む。
+func _homing_point() -> Vector3:
+    if not _aims_at_fallen_head() or _fallen_head_gap(player.position) <= FALLEN_HEAD_REACH:
+        return super._homing_point()
+    var solids: Array[AABB] = [target_parts.call("get_body_hit_aabb")]
+    for id in ["leg_fl", "leg_fr", "leg_rl", "leg_rr"]:
+        solids.append(target_parts.call("get_part_aabb", id))
+    return DOWN_CLEARANCE.approach_waypoint(player.global_position,
+        target_parts.call("get_part_aim_world", "head"), solids, PLAYER_COLLISION_RADIUS,
+        FALLEN_HEAD_REACH - 0.2, target.global_basis.z)
+
+
 func _acquire_stable_camera_part(delta: float,
         current_broken: bool) -> void:
     # In the standing boss only, resolve the left/right overlap with a
@@ -2496,10 +2547,9 @@ func _acquire_stable_camera_part(delta: float,
         # the raised HEAD volume, so normal AUTO virtually never reaches
         # HEAD despite it being targetable. During actual knockdown make
         # the exposed head the explicit AUTO weakpoint. The preceding
-        # 0.60s nose-up windup keeps existing selection, and MANUAL can
-        # still select any available head/body/leg part independently.
-        if target_hp > 0 and bittaran_foot_ik != null and bool(
-                bittaran_foot_ik.call("down_pose_active")) and bool(
+        # fall keeps existing selection, and MANUAL can still select any
+        # available head/body/leg part independently.
+        if _head_lies_open() and bool(
                 target_parts.call("can_lock_boss_part", "head")):
             locked_target_part_id = "head"
             auto_lock_initialized = true
@@ -3082,7 +3132,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     if _validation_supports.has("BREAK"):
         raw_break *= 1.0 + ValidationEconomy.SUPPORT_EFFECT["BREAK"]
     var hit_id: String = locked_target_part_id
-    if BittaranTuning.on and hit_id == open_leg_id():
+    if BittaranTuning.on and not hit_id.is_empty() and hit_id == open_leg_id():
         # 打ち終えて床に残っている脚は、装甲の合わせ目が開いている。
         raw_attack = roundi(raw_attack * BittaranTuning.leg_damage)
         raw_break *= BittaranTuning.leg_break
