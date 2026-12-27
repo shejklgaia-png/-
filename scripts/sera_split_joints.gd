@@ -1084,6 +1084,8 @@ func plan_hips(delta: float) -> void:
             goal_low = minf(goal_low, (scaled[0] as Vector3).dot(up) + float(scaled[1]))
             sole_low = minf(sole_low, (thigh.position + (scaled[0] as Vector3)).dot(up) + float(scaled[1]))
     var lift := maxf(own_low - goal_low if fitted else wanted - height, 0.0)
+    if not fitted:
+        lift *= 1.0 - float(rig.call("blade_stance")) # ツインブレード腕の構えは、付けている脚の寸法で解いてある
     if ModularArmor.Rabbit.SETS.has(legs) and (clip == rig.WAIT_CLIP or clip in rig.RUN_CLIPS) and not rig.call("_heavy_stance"):
         var stood: float = rig.call("standard_wait_height") * (own["Waist"] as Vector3).y / (plain["Waist"] as Vector3).y
         lift = maxf(floor_y + stood - waist.global_position.y, 0.0)

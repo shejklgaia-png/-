@@ -4,12 +4,16 @@ extends "res://scripts/sera_wr05.gd"
 const Poses = preload("res://assets/claw/poses.gd")
 # 格闘腕（拳兎機の両腕）。爪は付けず、行の並びが同じ拳の動きの表で、自分の拳を当てる。
 const FistPoses = preload("res://assets/fist/poses.gd")
+# ツインブレード腕（スラッシャー）の待機。両腕の剣を下げて構える。行の並びは Poses と同じで、最初の行が構え
+const BladeIdle = preload("res://assets/claw/blade_idle.gd")
 const Rabbit = preload("res://scripts/sera_rabbit_sets.gd")
 const SETS := HandRules.CLAWS
 const STRIKES := ["Claw_01", "Claw_02", "Claw_03"]
 const BACKS := ["Claw_Return_01", "Claw_Return_02", "Claw_Return_03"]
 const FPS := 60.0
 const SIZE := 0.92
+# ツインブレード腕の攻撃の戻りで、専用の構えへ移る区間(戻りの始めからのコマ)。足が床に着く前に終える
+const BLADE_JOIN := Vector2(0.0, 14.0)
 # 前腕の先端に合わせた大きさと、腕に沿った差し込み(m)
 const FIT := {
     "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
@@ -24,6 +28,14 @@ const PINCH := {"CLB": ["D1", "D2"], "CLJ": ["D1", "D5"]}
 const PINCH_CLOSE := 0.12
 static var banks := {}
 var bank := PackedByteArray()
+static var blade_bank := PackedByteArray()
+var _blade_mix := 0.0 # ツインブレード腕の待機の姿勢になっている割合
+var _blade_a := 0
+var _blade_b := 0
+var _blade_weight := 0.0
+var _blade_size := 1.0
+var _blade_legs := {} # 列 → 解いた角度
+var leg_links: Callable # 付けている脚の、腰から足首までの寸法を返す
 var _knuckles: Array = [] # 拳の前面の3点（左手の座標）。格闘腕の時だけ使う
 var _fist_box: Array = [] # 拳の箱の角2つ（左手の座標）。床との間合いに使う
 var _fist: MeshInstance3D # 拳は腕の部品なので、武器の代わりに形のない印を右手へ置く
@@ -56,6 +68,8 @@ static func load_claw(set_id: String) -> Node3D:
 func install(bones: Dictionary, register: Callable) -> void:
     if banks.is_empty():
         banks = {false: Marshalls.base64_to_raw(Poses.FRAMES), true: Marshalls.base64_to_raw(FistPoses.FRAMES)}
+    if blade_bank.is_empty():
+        blade_bank = Marshalls.base64_to_raw(BladeIdle.FRAMES)
     bank = banks[false]
     for uid in bones:
         var bone: Node3D = bones[uid]
@@ -177,17 +191,74 @@ func _seek(row: float) -> void:
     weight = row - floorf(row)
     landing_mix = -1.0
     return_progress = -1.0
+    _blade_mix = 0.0
+
+# ツインブレード腕だけ、待機と構えを専用の行に替える。_seek の後に呼ぶ
+func _seek_blade_idle(seconds: float, mix: float) -> void:
+    if not HandRules.is_arm_blade(worn):
+        return
+    var row := fposmod(seconds * BladeIdle.FPS, float(BladeIdle.COUNT))
+    var first := mini(floori(row), BladeIdle.COUNT - 1)
+    _blade_a = first * Poses.STRIDE
+    _blade_b = (first + 1) % BladeIdle.COUNT * Poses.STRIDE
+    _blade_weight = row - float(first)
+    _blade_mix = mix
+    if mix > 0.0:
+        _plant_blade_legs()
+
+# 足首は床の決まった所に置いたまま、付けている脚の寸法で、腿・膝・足首の角度を解く。
+# 腿とすねの長さの比は脚ごとに違うので、同じ角度の表では足が滑る。動きの大きさは脚の長さに合わせる
+func _plant_blade_legs() -> void:
+    var links: Dictionary = leg_links.call() if leg_links.is_valid() else {}
+    if links.is_empty():
+        return
+    var size := ((links["LowerLeg_L"] as Vector3).length() + (links["Foot_L"] as Vector3).length()) / BladeIdle.LEG
+    _blade_size = size * float(links.get("travel", 1.0))
+    var at := _blade_delta(_blade_a + 152).lerp(_blade_delta(_blade_b + 152), _blade_weight)
+    var turn := _blade_turn(Poses.JOINTS.find("Waist") * 8)
+    for side: String in ["L", "R"]:
+        var knee: Vector3 = links["LowerLeg_" + side]
+        var ankle: Vector3 = links["Foot_" + side]
+        var goal: Vector3 = turn.inverse() * ((BladeIdle.ANKLES[side] - at) * size) - (links["Thigh_" + side] as Vector3)
+        # 膝は1軸。曲げるほど足首が近づくので、二分して距離を合わせる
+        var near := 0.03
+        var far := 2.2
+        for i in 22:
+            var middle := (near + far) * 0.5
+            if (knee + Quaternion(Vector3.RIGHT, -middle) * ankle).length() > goal.length():
+                near = middle
+            else:
+                far = middle
+        var shin := Quaternion(Vector3.RIGHT, -near)
+        var from := knee + shin * ankle
+        # 腿は前後と左右の振りだけで、足首の向きへ合わせる
+        var to := goal.normalized() * from.length()
+        var reach := Vector2(from.y, from.z).length()
+        var pitch := wrapf(PI - asin(clampf(to.z / reach, -1.0, 1.0)) - atan2(from.z, from.y), -PI, PI)
+        var side_swing := wrapf(atan2(to.y, to.x) - atan2(reach * cos(pitch + atan2(from.z, from.y)), from.x), -PI, PI)
+        var thigh := Quaternion(Vector3.BACK, side_swing) * Quaternion(Vector3.RIGHT, pitch)
+        _blade_legs[Poses.JOINTS.find("Thigh_" + side) * 8] = thigh
+        _blade_legs[Poses.JOINTS.find("LowerLeg_" + side) * 8] = shin
+        _blade_legs[Poses.JOINTS.find("Foot_" + side) * 8] = (turn * thigh * shin).inverse() * (BladeIdle.BOOTS[side] as Quaternion)
+
+func _blade_turn(column: int) -> Quaternion:
+    return _blade_quat(_blade_a + column).slerp(_blade_quat(_blade_b + column), _blade_weight)
+
+func blade_stance() -> float:
+    return _blade_mix if HandRules.is_arm_blade(worn) else 0.0
 
 func sample(f: float) -> void:
     frame = f
     guard = 1.0
     _seek(f)
+    _seek_blade_idle(0.0, 1.0)
 
 # 待機のゆれ。0秒は構えそのものなので、攻撃の戻りとつながる
 func sample_idle() -> void:
     frame = 0.0
     guard = 1.0
     _seek(float(Poses.IDLE) + fposmod(rest * Poses.IDLE_FPS, float(Poses.IDLE_LENGTH)))
+    _seek_blade_idle(rest, 1.0)
 
 func sample_still(label: String) -> void:
     frame = 0.0
@@ -215,10 +286,13 @@ func sample_return(stage: int, seconds: float) -> void:
     var f := clampf(float(Poses.LENGTH[stage]) + seconds * FPS, 0.0, float(Poses.TOTAL[stage]))
     guard = smoothstep(float(Poses.LENGTH[stage]), float(Poses.TOTAL[stage]), f)
     _seek(float(Poses.START[stage]) + f)
+    _seek_blade_idle(0.0, smoothstep(float(Poses.LENGTH[stage]) + BLADE_JOIN.x, float(Poses.LENGTH[stage]) + BLADE_JOIN.y, f))
     frame = 1.0 + f
 
 func rotation(column: int) -> Quaternion:
     var turn := super.rotation(column)
+    if _blade_mix > 0.0:
+        turn = turn.slerp(_blade_legs[column] if _blade_legs.has(column) else _blade_turn(column), _blade_mix)
     if fold * guard > 0.0:
         # ひじは右が+Y、左が-Yまわりに曲がる
         if column == Poses.JOINTS.find("Forearm_R") * 8:
@@ -231,6 +305,13 @@ func _quat(k: int) -> Quaternion:
     return Quaternion(bank.decode_s16(k), bank.decode_s16(k + 2),
         bank.decode_s16(k + 4), bank.decode_s16(k + 6)).normalized()
 
+func _blade_quat(k: int) -> Quaternion:
+    return Quaternion(blade_bank.decode_s16(k), blade_bank.decode_s16(k + 2),
+        blade_bank.decode_s16(k + 4), blade_bank.decode_s16(k + 6)).normalized()
+
+func _blade_delta(k: int) -> Vector3:
+    return Vector3(blade_bank.decode_s16(k), blade_bank.decode_s16(k + 2), blade_bank.decode_s16(k + 4)) / 32767.0
+
 func _delta(k: int) -> Vector3:
     return Vector3(bank.decode_s16(k), bank.decode_s16(k + 2), bank.decode_s16(k + 4)) / 32767.0
 
@@ -238,13 +319,14 @@ func _scalar(offset: int) -> float:
     return lerpf(bank.decode_s16(a + offset), bank.decode_s16(b + offset), weight) * 0.001
 
 func waist() -> Vector3:
-    return _delta(a + 152).lerp(_delta(b + 152), weight)
+    var at := _delta(a + 152).lerp(_delta(b + 152), weight)
+    return at.lerp(_blade_delta(_blade_a + 152).lerp(_blade_delta(_blade_b + 152), _blade_weight) * _blade_size, _blade_mix) if _blade_mix > 0.0 else at
 
 func shoulder_offset(_bone: Node3D) -> Vector3:
     return Vector3.ZERO
 
 func clearance() -> float:
-    return _scalar(158)
+    return _scalar(158) * (1.0 - _blade_mix) # 専用の待機は、いつも足が床に着いている
 
 # 空中では体の高さをゆっくり追わせ、床に近づくほど足の裏へ正確に合わせる。
 # target は足の裏から決めた高さ、ground は靴底が床に触れる高さ

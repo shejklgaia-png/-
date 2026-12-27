@@ -29,6 +29,7 @@ var _wr05_hull_mesh: Mesh
 func install_heavy_sword(register: Callable) -> void:
     greatsword.install(bones, register)
     claws.install(bones, register)
+    claws.leg_links = _blade_leg_links
     twin_arms.greatsword = greatsword
     twin_arms.claws = claws
     twin_arms.install(bones, register)
@@ -65,6 +66,20 @@ func settle_arms_grasp() -> void:
 func settle_katana_grasp() -> void:
     if HandRules.is_katana(get_equipment_selection("weapon_r")):
         settle_arms_grasp()
+
+# ツインブレード腕の待機が、足を床に置いたまま脚を解くための寸法。標準の脚の角度から写す脚と鳥脚は、標準の寸法を使う
+func _blade_leg_links() -> Dictionary:
+    var fitted: Dictionary = LONG_LEGS.get(get_equipment_selection("legs"), {})
+    if not fitted.has("bind"):
+        return ModularArmor.LEG_BIND
+    if not fitted.get("retarget", false):
+        return fitted["bind"]
+    var links := ModularArmor.LEG_BIND.duplicate()
+    links["travel"] = (fitted["bind"]["Waist"] as Vector3).y / (ModularArmor.LEG_BIND["Waist"] as Vector3).y
+    return links
+
+func blade_stance() -> float:
+    return claws.blade_stance() if _claw_equipped() and heavy_sword == claws and (current_clip == WAIT_CLIP or current_clip in HEAVY_RETURNS) else 0.0
 
 func _claw_equipped() -> bool:
     return _heavy_equipped() and heavy_sword == claw_arms
@@ -3358,7 +3373,7 @@ func _cache_heavy_ready() -> void:
     _enforce_leg_hinge_constraints()
     var soles: Dictionary = equipment_handler.call("get_active_foot_heights", true)
     var low := minf(float(soles.get("L", INF)), float(soles.get("R", INF)))
-    var ready := {"legs": legs, "stance": heavy_sword, "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
+    var ready := {"legs": legs, "stance": heavy_sword, "blades": heavy_sword == claws and HandRules.is_arm_blade(claws.worn), "root_y": EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, "pose": {}, "boots": {}}
     for uid in ids:
         var joint: Node3D = ids[uid]
         ready.pose[uid] = {"rotation": joint.quaternion,
@@ -3378,7 +3393,8 @@ func _cache_heavy_ready() -> void:
 
 # The ready legs belong to one leg set and one kind of two-handed weapon.
 func _heavy_ready_fits(legs: String) -> bool:
-    return str(_heavy_ready.get("legs", "")) == legs and _heavy_ready.get("stance") == heavy_sword
+    return str(_heavy_ready.get("legs", "")) == legs and _heavy_ready.get("stance") == heavy_sword \
+        and bool(_heavy_ready.get("blades")) == (heavy_sword == claws and HandRules.is_arm_blade(claws.worn))
 
 func _heavy_ready_known() -> bool:
     return _heavy_equipped() and _v107_allowed() and _heavy_ready_fits(get_equipment_selection("legs"))
