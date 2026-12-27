@@ -41,7 +41,7 @@ func draw_edges(label: String, info: Dictionary, style: String, f: float, lines:
     if f <= last + 0.0001:
         return
     last = f
-    if label.begins_with("SCYTHE"):
+    if label.trim_prefix("Claw_0_").begins_with("SCYTHE"):
         style = "SABRE"
     _tint(PUNCH.get(label.trim_prefix("Claw_0_").get_slice("_", 0), []))
     front = SABRE_FRONT if style == "SABRE" else 0.0
