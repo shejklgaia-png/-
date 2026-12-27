@@ -1,7 +1,7 @@
 """剣の動きの記録(record.gd)から、振りごとに刃が通る道 assets/sword_fx/paths.gd を作る。
 使い方: python3 tools/sword_fx/make_paths.py <記録のフォルダ>        作り直して書き込む
         python3 tools/sword_fx/make_paths.py <記録のフォルダ> show   数値を見るだけ
-絵(assets/v35_cutout_frames)の中心線 MID も同じ表へ入れる。シェーダー cut.gdshader の MID は同じ値を写したもの。"""
+絵(assets/v35_cutout_frames)の中心線 MID も同じ表へ入れる。絵を弧に沿って曲げる sera_sword_cuts.gd が使う。"""
 import glob, json, os, re, sys
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

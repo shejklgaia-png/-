@@ -35,8 +35,9 @@ const MAX_LEAN := deg_to_rad(50.0) # 弧の面とカメラの向きの差の上�
 var trail: Node3D # 絵・立体・粒の出る所の持ち主
 var actor: Node3D
 var rig: Node3D
-var _flat: Array[ArrayMesh] = []
-var _lens: Array[ArrayMesh] = []
+## 絵ごとの頂点。[中心線の何番目の区間か, その中の割合, 中心線からの距離, ふくらみ, 絵の中の場所, 面, 頂点→点]
+var _flat: Array[Array] = []
+var _lens: Array[Array] = []
 var _slots: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
 var _dust := MeshInstance3D.new()
@@ -57,6 +58,7 @@ func setup(owner_trail: Node3D, wearer: Node3D, body: Node3D) -> void:
     for i in Trail.WHITE_FRAMES.size():
         _flat.append(_picture(trail.flat_shapes, i))
         _lens.append(_picture(trail.lens_shapes, i))
+    # 頂点は、片手剣と同じくスクリプトで置く。シェーダーの中で曲げると、スマホのGPUで形が崩れるおそれがある
     var hollow := Shader.new()
     hollow.code = SHADER.code.replace("cull_disabled", "cull_front")
     for i in SLOTS:
@@ -80,21 +82,68 @@ func setup(owner_trail: Node3D, wearer: Node3D, body: Node3D) -> void:
     add_child(_dust)
 
 
-## 頂点は、絵の中の場所と、ふくらみ。道の上へ置くのはシェーダー。
-func _picture(shapes: Array[Array], frame: int) -> ArrayMesh:
-    var mesh := ArrayMesh.new()
+## 絵の頂点を、三日月の中心線に沿った場所と、外向きの距離へ開いておく。読み込みの時に1回だけ。
+func _picture(shapes: Array[Array], frame: int) -> Array:
     if frame >= shapes.size() or (shapes[frame][2] as PackedInt32Array).is_empty():
+        return []
+    var points: PackedVector3Array = shapes[frame][3]
+    var spans := PackedInt32Array()
+    var shares := PackedFloat32Array()
+    var offs := PackedFloat32Array()
+    var swells := PackedFloat32Array()
+    for p in points:
+        var at := _open(Vector2(p.x, p.z) / Trail.SIDE_LENGTH + Vector2(0.5, 0.5), 1.0)
+        var x := clampf(at.x, 0.0, 1.0) * (Paths.MID.size() - 1)
+        var i := mini(int(x), Paths.MID.size() - 2)
+        spans.append(i)
+        shares.append(x - i)
+        offs.append(at.y)
+        swells.append(p.y)
+    return [spans, shares, offs, swells, shapes[frame][1], shapes[frame][2], shapes[frame][4]]
+
+
+## 開いた絵を、弧の上へ置いた形。絵が替わる時だけ作る。
+func _bend(picture: Array, slot: Dictionary) -> ArrayMesh:
+    var mesh := ArrayMesh.new()
+    if picture.is_empty():
         return mesh
-    var uvs: PackedVector2Array = shapes[frame][1]
+    var line: PackedVector3Array = slot.line
+    var out: PackedVector3Array = slot.out
+    var up: PackedVector3Array = slot.up
+    var spans: PackedInt32Array = picture[0]
+    var shares: PackedFloat32Array = picture[1]
+    var offs: PackedFloat32Array = picture[2]
+    var swells: PackedFloat32Array = picture[3]
+    var spots := PackedVector3Array()
+    spots.resize(spans.size())
+    for n in spans.size():
+        var i := spans[n]
+        var k := shares[n]
+        spots[n] = line[i].lerp(line[i + 1], k) + out[i].lerp(out[i + 1], k) * offs[n] + up[i].lerp(up[i + 1], k) * swells[n]
+    # 標的に重なる所を薄くする(片手剣と同じ)
+    var shades := PackedColorArray()
+    shades.resize(spots.size())
+    shades.fill(Color.WHITE)
+    var box: Node3D = trail._fade_box()
+    if box != null:
+        var eye: Vector3 = box.to_local(trail.view_camera.global_position)
+        var ends: PackedVector3Array = (box.global_transform.affine_inverse() * (slot.root as Node3D).global_transform) * spots
+        for n in ends.size():
+            shades[n] = Color(1, 1, 1, trail._ray_visibility(eye, ends[n]))
+    var owner: PackedInt32Array = picture[6]
     var points := PackedVector3Array()
-    points.resize(uvs.size())
-    for i in uvs.size():
-        points[i] = Vector3(uvs[i].x, uvs[i].y, (shapes[frame][0] as PackedVector3Array)[i].y)
+    var colors := PackedColorArray()
+    points.resize(owner.size())
+    colors.resize(owner.size())
+    for n in owner.size():
+        points[n] = spots[owner[n]]
+        colors[n] = shades[owner[n]]
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = points
-    arrays[Mesh.ARRAY_TEX_UV] = uvs
-    arrays[Mesh.ARRAY_INDEX] = shapes[frame][2]
+    arrays[Mesh.ARRAY_COLOR] = colors
+    arrays[Mesh.ARRAY_TEX_UV] = picture[4]
+    arrays[Mesh.ARRAY_INDEX] = picture[5]
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
     return mesh
 
@@ -183,15 +232,37 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
         _flatten(path, edge, eye)
     slot.path = path
     slot.edge = edge
+    _lay(slot, eye, over)
     for piece: MeshInstance3D in [slot.flat, slot.lens]:
-        var ink := piece.material_override as ShaderMaterial
-        ink.set_shader_parameter("path", path)
-        ink.set_shader_parameter("edge", edge)
-        ink.set_shader_parameter("form", Vector4(form.wide, form.lens, form.tail, form.tip))
-        ink.set_shader_parameter("peak", form.peak)
-        ink.set_shader_parameter("face", form.get("face", 0.0))
-        ink.set_shader_parameter("tint", form.color)
-        ink.set_shader_parameter("over", over)
+        (piece.material_override as ShaderMaterial).set_shader_parameter("tint", form.color)
+
+
+## 弧の中心線(MID と同じ数の点)と、そこでの外向き・厚みの向き。幅とふくらみも掛けておく。
+func _lay(slot: Dictionary, eye: Vector3, over: float) -> void:
+    var form: Dictionary = slot.form
+    var line := PackedVector3Array()
+    var out := PackedVector3Array()
+    var up := PackedVector3Array()
+    var last := Paths.MID.size() - 1
+    for n in last + 1:
+        var s := float(n) / last
+        var at := _curve(slot.path, s)
+        var along := (_curve(slot.path, minf(s + 0.02, 1.0)) - _curve(slot.path, maxf(s - 0.02, 0.0))).normalized()
+        var across := _curve(slot.edge, s)
+        across = (across - along * across.dot(along)).normalized()
+        if form.has("face"):
+            across = across.lerp((eye - at).cross(along).normalized() * over, form.face).normalized()
+        var wide: float = form.wide * lerpf(form.tail, 1.0, smoothstep(0.0, form.peak, s)) * lerpf(1.0, form.tip, smoothstep(form.peak, 1.0, s))
+        line.append(at)
+        out.append(across * wide)
+        up.append(along.cross(across) * float(form.lens))
+    slot.merge({"line": line, "out": out, "up": up}, true)
+
+
+func _curve(list: PackedVector3Array, s: float) -> Vector3:
+    var x := clampf(s, 0.0, 1.0) * (POINTS - 1)
+    var i := mini(int(x), POINTS - 2)
+    return list[i].cubic_interpolate(list[i + 1], list[maxi(i - 1, 0)], list[mini(i + 2, POINTS - 1)], x - i)
 
 
 ## 刃の道を、同じ平面の上の円弧へ直す。面も帯の向きも1つなので、どこから見てもねじれない。
@@ -249,7 +320,6 @@ func _place(slot: Dictionary) -> void:
 
 
 func advance(delta: float, paused: bool) -> void:
-    var box: Node3D = trail._fade_box()
     var live := _slots.filter(func(slot: Dictionary) -> bool: return slot.live).size()
     for slot in _slots:
         if not slot.live:
@@ -267,16 +337,13 @@ func advance(delta: float, paused: bool) -> void:
         var frame: int = trail._frame_index(slot.time)
         if frame != slot.shown:
             slot.shown = frame
-            slot.flat.mesh = _flat[frame]
-            slot.lens.mesh = _lens[frame]
+            slot.flat.mesh = _bend(_flat[frame], slot)
+            slot.lens.mesh = _bend(_lens[frame], slot)
             for piece: MeshInstance3D in [slot.flat, slot.lens]:
                 (piece.material_override as ShaderMaterial).set_shader_parameter("ink", trail._texture(frame))
         for part: Array in [[slot.flat, trail.flat_layer_opacity], [slot.lens, trail.volume_opacity]]:
             var ink := (part[0] as MeshInstance3D).material_override as ShaderMaterial
             ink.set_shader_parameter("opacity", float(part[1]) * float(slot.fade))
-            ink.set_shader_parameter("veil", trail.target_overlap_opacity if box != null else 1.0)
-            if box != null:
-                ink.set_shader_parameter("to_box", box.global_transform.affine_inverse())
         if not paused:
             slot.rest += float(trail.particle_rate) * delta / live # 弧が重なっても、粒の量は片手剣と同じ
             while slot.rest >= 1.0:
@@ -307,14 +374,14 @@ func _spark(slot: Dictionary, frame: int) -> void:
         "life": _rng.randf_range(0.17, 0.40), "size": _rng.randf_range(0.058, 0.124) * clampf(float(slot.form.wide) / 6.0, 0.6, 1.2), "color": slot.form.color})
 
 
-## 絵の中の場所を、中心線に沿った長さと、外向きの距離へ開く(シェーダーと同じ)。
-func _open(p: Vector2) -> Vector2:
+## 絵の中の場所を、中心線に沿った長さと、外向きの距離へ開く。beyond は、両端の線を先へ延ばす区間の数。
+func _open(p: Vector2, beyond := 0.0) -> Vector2:
     var best := INF
     var found := Vector2.ZERO
     var last := Paths.MID.size() - 1
     for i in last:
         var ab: Vector2 = Paths.MID[i + 1] - Paths.MID[i]
-        var k := clampf((p - Paths.MID[i]).dot(ab) / ab.length_squared(), 0.0, 1.0)
+        var k := clampf((p - Paths.MID[i]).dot(ab) / ab.length_squared(), -beyond if i == 0 else 0.0, 1.0 + beyond if i == last - 1 else 1.0)
         var off: Vector2 = p - Paths.MID[i] - ab * k
         if off.length_squared() < best:
             best = off.length_squared()
