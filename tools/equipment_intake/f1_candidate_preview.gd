@@ -92,6 +92,15 @@ var grip_amber_pivot_grasp: Dictionary = {}
 var rig: Node3D
 var equipment: RefCounted
 var plugs: Dictionary = {}
+var slide_way := 0.0 # 槌の左手を滑らせている向き(0=滑らせていない)
+var slide_now := 0.0 # 滑らせている量(m)
+var slide_way_next := 0.0
+var slide_next := 0.0
+
+# 前のコマの最後に決まった滑りを引き継ぐ(1コマに何度も合わせ直すので、コマの始めに1回だけ呼ぶ)
+func keep_slide() -> void:
+    slide_way = slide_way_next
+    slide_now = slide_next
 # Reversible weapon-carrier pose; the stock arm remains the motion driver.
 var weapon_mount_originals: Dictionary = {}
 var nodes: Dictionary = {}
@@ -575,6 +584,10 @@ func _arm_links(side: String) -> Vector3:
     return Vector3(absf((native_elbow_rest[side] as Vector3).z), absf((nodes[prefix + "Forearm_R"] as Node3D).position.z),
         absf((nodes[prefix + "WristTwist_R"] as Node3D).position.z)) * scale_percent
 
+func folded_square(side: String) -> float:
+    var reach := _wrist_tip(side, 144.0).length() + 0.002
+    return reach * reach
+
 # ひじの角度から、上腕の座標での手首の位置
 func _wrist_tip(side: String, flex: float) -> Vector3:
     var links := _arm_links(side)
@@ -608,11 +621,17 @@ func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: 
     if loose != Vector3.ZERO:
         span = loose.lerp(span, shared_grip)
     if slide != Vector3.ZERO:
-        # 細い胴では左肩から柄までが近く、ひじを曲げきっても余る。余る分だけ、左手を柄の後ろへ滑らせて握る
-        var folded := _wrist_tip(side, 144.0).length() + 0.002
-        if span.length() < folded:
-            var along := span.dot(slide)
-            span += slide * maxf(-along - sqrt(along * along + folded * folded - span.length_squared()), -0.32)
+        var along := span.dot(slide)
+        var spare := folded_square(side) - span.length_squared()
+        var goal_slide := 0.0
+        slide_way_next = 0.0
+        if spare > 0.0:
+            # 余り始めた時に近かったほうへ滑らせ、余っている間は向きを変えない
+            slide_way_next = slide_way if slide_way != 0.0 else (1.0 if along > 0.06 else -1.0)
+            goal_slide = clampf(slide_way_next * sqrt(along * along + spare) - along, -0.32, 0.32)
+        # 手は柄の上を動く。1回に動く量を抑えて、向きが変わる所や余りが無くなる所で飛ばないようにする
+        slide_next = move_toward(slide_now, goal_slide, 0.045)
+        span += slide * slide_next
     var low := 2.0 # never fully straight: the fold keeps its side
     var high := 144.0
     var tip := Vector3.ZERO
