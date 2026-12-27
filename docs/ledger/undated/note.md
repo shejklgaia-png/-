@@ -1,0 +1,3 @@
+## V5.4.2 非公開候補の単一ZIP搬入
+正式承認経路を変更せず、未承認の固定geometry候補をprivate candidateとして実造形できる専用経路を追加。approval_pending.jsonはpending、編集・追加・外接範囲緩和なし。専用環境変数、候補フラグ、後続stage/最終審査ブロックで正式経路と分離する。SHA256をファイル名とするZIPを非公開SERA_knowledgeのproduction_inputs/candidatesへ追加すると専用制作が起動する構成。手動アップロードは1回、gh不要。自動搬送のChatGPT側制約は残る。実行は未確認。
+

@@ -44,7 +44,7 @@
 - 新しいパーツやモーション：`models/manifest.json`、`docs/MODEL_PART_WORKFLOW_ja.md` と対応骨格の正本を確認してから実装。
 - 新しい回帰テスト：`tools/` に追加し、`tools/sera_ci_manifest.txt` に登録。
 - バージョン更新：新しい `README_vNNN_ja.md` をルートに作成し、旧版ノートはリリース履歴へ移動。現行 `README_ja.md` の案内を更新。
-- 変更履歴：日付付きで `DEVELOPMENT.md` を更新。古い履歴の数値は現行仕様に昇格させない。
+- 変更履歴：`docs/ledger/日付/` に1作業1ファイルで書く（手順は `DEVELOPMENT.md`）。古い履歴の数値は現行仕様に昇格させない。
 
 この規約はファイル名を機械的に統一することより、**実際の読み込み経路と編集原本を保護すること**を優先します。
 
