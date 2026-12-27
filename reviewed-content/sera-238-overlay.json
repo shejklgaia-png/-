@@ -1,0 +1,70 @@
+{
+  "base": 701,
+  "base_pck_sha256": "8a4ab938aca9cb6b86d0518b960b58b22fbeddbbe96e5e7bf2c2835600aabd2c",
+  "base_entries": 2564,
+  "merged_entries": 2562,
+  "version": 238,
+  "game_commit": "f9ee827a88234ec775b0fc9543bd390c575826a8",
+  "changed": [
+    {
+      "path": "scripts/sera_combo_sheet.gdc",
+      "before": "0592a993d3412a5dbbe4a75a327746074c374d57ada6dff5cdb644d7c0713dc6",
+      "sha256": "1db279398cf6b97a90b2bdc3ae2e2d6f7490c5b691fa1e72c419f48e93983947"
+    },
+    {
+      "path": "scripts/sera_customize_machines.gdc",
+      "before": "d040f7d8b7f0e7ed58da7d8732fb5796eb54243781401ec5fd4a4ed62f9cfbbd",
+      "sha256": "875e90c7b1a852e21d2162650abb3d62ed5ba32bca838b07b1e6e28c6773bb7a"
+    },
+    {
+      "path": "scripts/sera_customize_mine.gdc",
+      "before": "18931740ca10cd19927ea14a62a455eb7b523300b68addb37d6c8494a7f83ebc",
+      "sha256": "25114e61b4b12c495e950248a81d87e12a4a8094c312365d205dc5253d1ca083"
+    },
+    {
+      "path": "scripts/sera_customize_page.gdc",
+      "before": "88079377f27cd41721af6a9b23c4b2e279df3ba478cc7157ea0d09c089908f1d",
+      "sha256": "c3e193cc1d7e8d0c8f2f6227094e8ffebc782f1dcc775979c99dc56e0919ca17"
+    },
+    {
+      "path": "scripts/sera_customize_parts.gdc",
+      "before": "0a2f414680b11dc8e2e8bf61e7b738c6bf8861b9041b0cd35f878b0f7b68af6f",
+      "sha256": "947de505b2597bd3df797537f4b49ad7fac5bad74912234af919fdd006005154"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gdc",
+      "before": "09c1be7895e01368f716a26f0b9707cd905b6fb201be1fe91ea95036696cb14d",
+      "sha256": "b3a9f12f30f6435977ee7517d5f4325eac6d3cc3bb945a90828acc0c15ae378f"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gdc",
+      "before": "efb4c825ec917d7f0c90916e92120175745b7f4983e86381d2d368ac8115a554",
+      "sha256": "c035667739e1d0b2104c7be3f4af350ca66537a55aa6929fe8e5959f8a09b1d2"
+    },
+    {
+      "path": "scripts/sera_customize_weapons.gdc",
+      "before": "02a803286f7b6943bbdaaec2d1c2f9458a9cbc5b066005611ae620decad64700",
+      "sha256": "4ae42f85486b28f13ea9ea56c352527e1cb9d7abe3e0aebe63408924f007f1ca"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gdc",
+      "before": "dabc5b44f6761ce4547c8dcef9bac683fad5eb0366175a094360c2d6c5caa82b",
+      "sha256": "c3aa37d2fea62715c518d810c50a068c40204fe979e75018409d75de1f013782"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gdc",
+      "before": "1ee862b05de3336ceaf734372ea8d752e3046e8d368b0409cabc164ca55a1e1e",
+      "sha256": "ea435d54956a1b92a5eeb3d424f3b72110890d14a7d486ad1aeac1a811b2c24a"
+    }
+  ],
+  "removed": [
+    {
+      "path": "scripts/sera_customize_body.gd.remap",
+      "before": "2e41a96ecf7d3256e4c7729c62b5164805de57061154a3ae196ec770847f2c93"
+    },
+    {
+      "path": "scripts/sera_customize_body.gdc",
+      "before": "b4af1528128d622a9d0caa71175bdb60ed47ac71b55c50c5647661a5ad5ed235"
+    }
+  ]
+}
