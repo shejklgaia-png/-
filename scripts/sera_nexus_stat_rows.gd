@@ -81,7 +81,7 @@ static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionar
 
 static func _has_left_weapon(selected: Dictionary) -> bool:
     return HandRules.left_hand_available(selected) and (
-        not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))
+        (HandRules.shield_available(selected) and not HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r")))
         or HandRules.guards_with_arms(HandRules.effective(selected, "weapon_r"))) # 両腕で受ける
 
 

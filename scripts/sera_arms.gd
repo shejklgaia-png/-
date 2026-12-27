@@ -54,6 +54,22 @@ const EDGE := {
     "PLD": [-0.86, -1.14, 0.94, 1.14], "PLE": [-0.74, -1.12, 0.74, 1.12],
     "GS": [-0.80, -1.88], "AXH": [-0.90, -1.74], "GSA": [-0.80, -1.86], "GSB": [-0.80, -1.82], "GSC": [-0.80, -1.86], "K": [-0.70, -1.52]}
 const HELD := ["POLE", "GREAT", "KATANA"] # 柄を握る武器種
+# 道具と刃の、床に近づく角
+const KMB_LOW := [Vector3(0.716, 0.169, 0.058), Vector3(0.500, -0.191, -0.099), Vector3(0.670, -0.141, 0.155), Vector3(0.505, 0.164, -0.155), Vector3(0.712, -0.110, -0.102), Vector3(0.506, 0.175, 0.143), Vector3(0.501, -0.183, 0.114), Vector3(0.675, 0.205, -0.115)]
+const KMB_LOW_L := [Vector3(-0.708, 0.043, -0.018), Vector3(-0.704, -0.016, 0.035), Vector3(-0.609, -0.072, -0.030), Vector3(-0.611, 0.083, 0.010)]
+const MKB_LOW := [Vector3(0.616, 0.009, -0.022), Vector3(0.435, 0.187, 0.011), Vector3(0.560, 0.131, 0.022), Vector3(0.536, -0.084, 0.036), Vector3(0.575, 0.007, 0.054), Vector3(0.399, -0.140, -0.013)]
+const MKB_LOW_L := [Vector3(-0.488, 0.027, 0.001), Vector3(-0.474, -0.079, 0.057), Vector3(-0.480, -0.079, 0.001), Vector3(-0.482, 0.027, 0.058)]
+const BDB_LOW := [Vector3(1.034, -0.086, -0.090), Vector3(0.861, -0.048, -0.111)]
+const BDB_LOW_L := [Vector3(-1.034, -0.086, -0.090), Vector3(-0.861, -0.048, -0.111)]
+# 腕に作り付けの武器（道具腕と長刃腕）。形は腕の部品なので付け外しはせず、軌跡と床よけに使う点だけを持つ。
+# joint=点を測る関節、R・L=[根元, 先端]と、床に近い角。左右とも、その関節から見た位置(m)
+const BUILT := {
+    "KMB": {"joint": "Hand_", "R": [Vector3(0.42, 0.02, 0.0), Vector3(0.58, -0.19, 0.0)], "L": [Vector3(-0.42, 0.0, 0.0), Vector3(-0.70, 0.01, 0.0)],
+        "low_R": KMB_LOW, "low_L": KMB_LOW_L},
+    "MKB": {"joint": "Hand_", "R": [Vector3(0.36, -0.02, 0.0), Vector3(0.54, -0.13, 0.0)], "L": [Vector3(-0.24, 0.0, 0.0), Vector3(-0.47, 0.0, 0.0)],
+        "low_R": MKB_LOW, "low_L": MKB_LOW_L},
+    "BDB": {"joint": "Forearm_", "R": [Vector3(0.62, -0.03, -0.08), Vector3(1.03, -0.09, -0.09)], "L": [Vector3(-0.62, -0.03, -0.08), Vector3(-1.03, -0.09, -0.09)],
+        "low_R": BDB_LOW, "low_L": BDB_LOW_L}}
 # 両手剣と刀の部品の軸を、刃先 -Z・刃 +X・右手の握りが原点の向きへ直す
 const GREAT_SEAT := Transform3D(Basis(Vector3(0, -1, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)), Vector3(0, 0, -0.04))
 const KATANA_SEAT := Transform3D(Basis.IDENTITY, Vector3(-0.117, -0.013, 0.06))
@@ -89,6 +105,7 @@ var _katana_drawn: Array[MeshInstance3D] = []
 var _case: Node3D # もとの刀の鞘の支点
 var _case_rest := Quaternion.IDENTITY
 var _live := {}
+var _mark: MeshInstance3D
 
 static func clip_names() -> Array:
     if names.is_empty():
@@ -102,6 +119,8 @@ static func return_clips() -> Array:
     return clip_names().map(func(n: String) -> String: return RETURN_HEAD + n)
 
 func style() -> String:
+    if BUILT.has(worn):
+        return "BUILT"
     var group := HandRules.weapon_class(worn)
     return group if not group.is_empty() else "TWIN"
 
@@ -181,6 +200,12 @@ func install(bones: Dictionary, register: Callable) -> void:
             arm_columns[uid] = col * 8
     if not joints.has("Hand_R") or not joints.has("Hand_L"):
         return
+    # 腕に作り付けの武器の代わりに置く、形のない印
+    _mark = MeshInstance3D.new()
+    _mark.name = "Built_Mark"
+    _mark.mesh = ArrayMesh.new()
+    _mark.visible = false
+    joints["Hand_R"].add_child(_mark)
     for set_id: String in ARMS:
         var source := _scene(MODEL % set_id)
         if source == null:
@@ -289,6 +314,9 @@ func wear(set_id: String) -> void:
     rate = 1.0
     frame_offset = 0.0
     sword = null
+    if style() == "BUILT":
+        sword = _mark
+        return
     if style() == "CLAW":
         claws.wear("")
         claws.wear(set_id)
@@ -418,7 +446,7 @@ func _scalar(offset: int) -> float:
 
 # 武器を手や前腕へ付ける。柄を握る武器は、握る場所と柄の回りを表から読む
 func mount(arms: String) -> void:
-    if worn.is_empty():
+    if worn.is_empty() or style() == "BUILT":
         return
     grip = Scrap.GRIP[arms] if Scrap.has(arms) else GRIPS.get(arms, Rabbit.SETS[arms]["grip"] if Rabbit.SETS.has(arms) else RIGHT)
     left_grip = Scrap.LEFT_GRIP[arms] if Scrap.has(arms) else Vector3(-grip.x, grip.y, grip.z)
@@ -509,6 +537,10 @@ func tip_lines(side: String) -> PackedVector3Array:
     var kind := style()
     if kind == "CLAW":
         return claws.tip_lines(side)
+    if kind == "BUILT":
+        for at: Vector3 in BUILT[worn][side]:
+            points.append((joints[str(BUILT[worn].joint) + side] as Node3D).to_global(at))
+        return points
     var holder: Node3D = _roots.get(worn + side)
     if holder == null:
         return points
@@ -530,8 +562,16 @@ func tip_lines(side: String) -> PackedVector3Array:
     return points
 
 func clear_floor(floor_y: float) -> void:
-    if style() in ["TWIN", "CLAW"]:
+    if style() in ["TWIN", "CLAW", "BUILT"]:
         super.clear_floor(floor_y)
+
+func _low_points(side: String) -> PackedVector3Array:
+    if style() != "BUILT":
+        return super._low_points(side)
+    var points := PackedVector3Array()
+    for at: Vector3 in BUILT[worn]["low_" + side]:
+        points.append((joints[str(BUILT[worn].joint) + side] as Node3D).to_global(at))
+    return points
 
 func sway(way: Vector3, swing: Vector2) -> void:
     match style():

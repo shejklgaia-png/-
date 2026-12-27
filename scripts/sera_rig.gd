@@ -5163,8 +5163,8 @@ func _process(delta: float) -> void:
         equipment_handler.call("finish_combat_neck_pose")
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
-    # 腕に作り付けの長い剣と拳は、着地や回避でも床へ入らないように、いつも持ち上げる
-    if _claw_equipped() and (_heavy_stance() or claw_arms.is_fist() or HandRules.is_arm_blade(claw_arms.worn)):
+    # 腕に作り付けの長い剣と拳と道具は、着地や回避でも床へ入らないように、いつも持ち上げる
+    if _claw_equipped() and (_heavy_stance() or claw_arms.is_fist() or HandRules.is_arm_blade(claw_arms.worn) or HandRules.ARM_COMBOS.has(claw_arms.worn)):
         claw_arms.chest_front = float(ModularArmor.CHEST_FRONT.get(get_equipment_selection("torso"), 0.0))
         claw_arms.clear_floor(get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     _clear_long_boots()

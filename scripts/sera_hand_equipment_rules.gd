@@ -7,7 +7,13 @@ const VESPA_ARMS: String = "VSP"
 const FIST_ARMS: Dictionary = {"RBD": "RBF"}
 # ツインブレード腕：手首から先が剣の腕。腕の型式 → 内蔵の剣。武器と盾は持てない。動きと当たりは両手クローのもの。
 const BLADE_ARMS: Dictionary = {"TWN": "TWB"}
-const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "轟鋼",
+# 道具腕：手の代わりに道具が付いた腕。腕の型式 → 内蔵の道具（ボイラーの大槌と火ばさみ、ウインチの吊り鉤とつかみ具）。武器と盾は持てない。
+const TOOL_ARMS: Dictionary = {"KAM": "KMB", "MAK": "MKB"}
+# 長刃腕：前腕に長い刃が付いた腕（サーベル）。右手武器で「腕の長刃」を選ぶと、両腕の刃で戦う。ほかの右手・両手の武器も持てるが、盾は持てない。
+const LONG_BLADE_ARMS: Dictionary = {"BLD": "BDB"}
+# 腕に作り付けの武器のうち、専用の連撃（assets/arms/poses.gd）を使うもの。コンボスロットでは選ばない
+const ARM_COMBOS: Dictionary = {"KMB": "KILN", "MKB": "WINCH", "BDB": "SCYTHE"}
+const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "轟鋼",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
     "TBA": "直鋼", "TBB": "振鋼", "TBC": "鉈鋼", "TBD": "塹鋼", "TBE": "折鋼",
@@ -45,6 +51,8 @@ static func combo_choice(group: String) -> String:
 
 # その武器で今使うコンボセット。空なら、もともとの連撃
 static func combo_for(set_id: String) -> String:
+    if ARM_COMBOS.has(set_id):
+        return ARM_COMBOS[set_id]
     var chosen := combo_choice(weapon_class(set_id))
     return "" if chosen == NORMAL else chosen
 
@@ -78,9 +86,9 @@ static func holds_shaft(set_id: String) -> bool:
 static func is_claw(set_id: String) -> bool:
     return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or not combo_for(set_id).is_empty()
 
-# 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・双剣・拳・長柄）。大剣と刀は、コンボセットを入れても受けない
+# 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・道具腕・腕の長刃・双剣・拳・長柄）。大剣と刀は、コンボセットを入れても受けない
 static func guards_with_arms(set_id: String) -> bool:
-    return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or ARMS.has(set_id)
+    return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or ARMS.has(set_id) or ARM_COMBOS.has(set_id)
 
 # 手の形を隠し、武器が手の代わりになるもの
 static func replaces_hands(set_id: String) -> bool:
@@ -95,10 +103,18 @@ static func is_fist_arm(selection: Dictionary) -> bool:
 static func is_arm_blade(set_id: String) -> bool:
     return set_id in BLADE_ARMS.values()
 
-# 腕に作り付けの武器（格闘腕の拳、ツインブレード腕の剣）。なければ空
+# 腕に作り付けで、ほかの武器を持てなくする武器（格闘腕の拳、ツインブレード腕の剣、道具腕の道具）。なければ空
 static func built_in_weapon(selection: Dictionary) -> String:
     var arms := str(selection.get("arms", "A"))
-    return str(FIST_ARMS.get(arms, BLADE_ARMS.get(arms, "")))
+    return str(FIST_ARMS.get(arms, BLADE_ARMS.get(arms, TOOL_ARMS.get(arms, ""))))
+
+# 右手武器として選べる、腕の刃（長刃腕だけ）。なければ空
+static func arm_blade_choice(selection: Dictionary) -> String:
+    return str(LONG_BLADE_ARMS.get(str(selection.get("arms", "A")), ""))
+
+# 盾を持てる腕か
+static func shield_available(selection: Dictionary) -> bool:
+    return left_hand_available(selection) and arm_blade_choice(selection).is_empty()
 
 # 展示で、専用の全身姿勢を使うもの
 static func holds_with_body(set_id: String) -> bool:
@@ -119,6 +135,10 @@ static func can_equip(selection: Dictionary, slot: String, set_id: String) -> bo
     if slot not in ["weapon_l", "weapon_r"]:
         return true
     if not built_in_weapon(selection).is_empty():
+        return false
+    if set_id in LONG_BLADE_ARMS.values() and set_id != arm_blade_choice(selection):
+        return false
+    if slot == "weapon_l" and not shield_available(selection):
         return false
     if left_hand_available(selection):
         return true

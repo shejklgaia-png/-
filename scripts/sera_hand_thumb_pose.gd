@@ -67,6 +67,8 @@ func _role(rig:Node3D,side:String,r:String,l:String,drawn:bool)->Array:
         return ["",0] # Drawn katana / sheath: keep source until grip clearance is established.
     if HandRules.swings_greatsword(r):
         return ["",0] # WR05's authored mount and offhand release stay intact.
+    if HandRules.ARM_COMBOS.has(r):
+        return ["",0] # 腕の武器で戦う時は、手に何も握らない
     if side=="L":return ["shield_amb" if l=="AMB" else "shield",STEPS]
     if r in ModularArmor.AMBER_SOCKET:return ["amber",STEPS]
     if r=="A" or r=="B":return ["ar",STEPS]

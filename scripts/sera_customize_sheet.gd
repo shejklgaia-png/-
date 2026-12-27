@@ -53,6 +53,7 @@ var _found: Dictionary = {}
 var _worn: Dictionary = {}
 var _baseline: Dictionary = {} # 部位（または検索）を開いた時の装備
 var _undo: Array[Dictionary] = []
+var _rested_hand := {} # 腕の長刃に替える前に持っていた右手武器
 var _aim_part := "head"
 var _gathering := false
 var _direct_search := false
@@ -854,7 +855,7 @@ func _bind(card: Tiles.PartCard, index: int) -> void:
     card.size = area.size
     card.action = _pick.bind(item)
     card.held = false
-    # 武器を持てない腕（ベスパの武器腕、格闘腕、ツインブレード腕）の印
+    # 武器を持てない腕（ベスパの武器腕、格闘腕、ツインブレード腕、道具腕）の印
     card.badge = host._load_no_grip_icon() if item["slot"] == "arms" and (
         item["set"] == Parts.HandRules.VESPA_ARMS or not Parts.HandRules.built_in_weapon({"arms": item["set"]}).is_empty()) else null
     card.show_mark("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))
@@ -909,6 +910,10 @@ func _is_worn(item: Dictionary) -> bool:
 
 
 func _worn_name(part: String) -> String:
+    if part == "weapon_r":
+        var held := str(host.sera_display_rig.call("get_equipment_selection", part))
+        if Parts.HandRules.LONG_BLADE_ARMS.values().has(held):
+            return Parts.HandRules.TWO_HANDED[held]
     return Parts.PrototypeCatalog.equipment_lines(_blueprint(part)).get_slice("\n", 0)
 
 
@@ -939,9 +944,28 @@ func _pick(item: Dictionary) -> void:
     var before := {"slot": part, "uid": SeraSave.get_equipped_prototype(part), "name": _worn_name(part),
         "set": host.sera_display_rig.call("get_equipment_selection", part)}
     var closed := _closed_slots()
+    # サーベルの腕を外す時は、腕の長刃に替える前の武器を先に持たせておく
+    var hand := _hand()
+    var leaving: bool = part == "arms" and Parts.HandRules.LONG_BLADE_ARMS.values().has(hand["set"])
+    if leaving:
+        _wear("weapon_r", _rested_hand.get("set", Parts.PrototypeCatalog.default_rig_set("weapon_r")), _rested_hand.get("uid", ""))
     if not _wear(part, item["set"], item["uid"]):
+        if leaving:
+            _wear("weapon_r", hand["set"], hand["uid"])
         _say("装備できませんでした。元の装備のままです", true)
         return
+    if part == "arms":
+        if not leaving:
+            hand = _hand()
+        # サーベルの腕を付けたら、右手武器を「腕の長刃」にする
+        var blades := Parts.HandRules.arm_blade_choice(host._current_system_equipment())
+        if not blades.is_empty() and _wear("weapon_r", blades, ""):
+            if not leaving:
+                _rested_hand = hand
+            leaving = true
+        if leaving:
+            before["hand"] = hand
+        host.customize_part_preview_slot = "arms"
     _undo.append(before)
     _finish_change(part, "%sを装備しました" % item["name"], closed)
 
@@ -961,9 +985,17 @@ func _undo_last() -> void:
         _sync_state()
         return
     var closed := _closed_slots()
+    # 腕の長刃はサーベルの腕にしか付かないので、腕の長刃へ戻す時は腕の後、ほかの武器へ戻す時は腕の前に替える
+    var hand: Dictionary = last.get("hand", {})
+    var to_blades: bool = Parts.HandRules.LONG_BLADE_ARMS.values().has(hand.get("set", ""))
+    if not hand.is_empty() and not to_blades:
+        _wear("weapon_r", hand["set"], hand["uid"])
     if not _wear(last["slot"], last["set"], last["uid"]):
         _say("元に戻せませんでした", true)
         return
+    if to_blades:
+        _wear("weapon_r", hand["set"], hand["uid"])
+        host.customize_part_preview_slot = last["slot"]
     _undo.pop_back()
     if comboing or (not searching and slot != last["slot"]):
         show_slot(last["slot"])
@@ -972,6 +1004,12 @@ func _undo_last() -> void:
         if _worn_kind() != _kind: # 別のカテゴリの武器へ戻った
             _open_kind(_worn_kind())
     _finish_change(last["slot"], "%sに戻しました" % last["name"], closed)
+
+
+## いまの右手武器
+func _hand() -> Dictionary:
+    return {"set": str(host.sera_display_rig.call("get_equipment_selection", "weapon_r")),
+        "uid": SeraSave.get_equipped_prototype("weapon_r")}
 
 
 ## 3D・保存・画面を同じ順で変える。保存できなければ見た目も元へ戻す。
@@ -1008,10 +1046,15 @@ func _finish_change(part: String, message: String, closed: Array[String]) -> voi
     for other in Parts.SLOTS:
         if other != part and _blocker(other).is_empty() == closed.has(other):
             (freed if closed.has(other) else shut).append(Parts.slot_label(other))
+    var blades: bool = part == "arms" and not Parts.HandRules.arm_blade_choice(host._current_system_equipment()).is_empty()
+    if blades:
+        freed.erase(Parts.slot_label("weapon_r"))
     if not shut.is_empty():
         message += "。%sは使えません" % "と".join(shut)
     if not freed.is_empty():
         message += "。%sは使えます" % "と".join(freed)
+    if blades:
+        message += "。右手武器は「%s」です" % _worn_name("weapon_r")
     _say(message, not shut.is_empty())
     if _field.is_editing():
         _stop_typing()

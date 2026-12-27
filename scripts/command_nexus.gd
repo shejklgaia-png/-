@@ -217,6 +217,7 @@ var customize_selection_blink_elapsed: float = 0.0
 var customize_selection_blink_on: bool = true
 # Parts list, search and bottom control bar. See sera_customize_sheet.gd.
 const CustomizeSheet = preload("res://scripts/sera_customize_sheet.gd")
+const CustomizeParts = preload("res://scripts/sera_customize_parts.gd")
 var customize_part_picker: CustomizeSheet
 var customize_part_touch_id: int = -1
 var customize_part_mouse_drag: bool = false
@@ -4784,6 +4785,8 @@ func _sync_customization_row_selection() -> void:
 
 
 func _default_part_name(slot: String, model: String) -> String:
+    if slot == "weapon_r" and HandRules.LONG_BLADE_ARMS.values().has(model):
+        return HandRules.TWO_HANDED[model]
     for id in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(id))
         if str(spec.get("slot", "")) == slot and (
@@ -5103,6 +5106,14 @@ func _refresh_customization_part_stats(slot: String) -> void:
         sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty()
     customize_part_stats_name.text = ("ブースター\n接続不可" if reserved_booster else (
         PrototypeCatalog.equipment_lines(blueprint) if not blueprint.is_empty() else _default_part_name(slot, "A")))
+    if _arm_blades_in(slot):
+        # 腕の長刃の性能は、標準の右手武器と同じ
+        customize_part_stats_name.text = _default_part_name(slot, str(sera_display_rig.call("get_equipment_selection", slot)))
+        for candidate in PrototypeCatalog.selectable_order(false):
+            var spec: Dictionary = PrototypeCatalog.spec(str(candidate))
+            if spec.get("slot", "") == slot and spec.get("rig_set", "") == PrototypeCatalog.default_rig_set(slot):
+                blueprint = str(candidate)
+                break
     LaboSkin.refresh_name_underline(customize_part_stats_name)
     var rows: Array[Dictionary] = []
     if not blueprint.is_empty():
@@ -5149,6 +5160,11 @@ func _refresh_customization_part_stats(slot: String) -> void:
         _layout_hud()
 
 
+## 右手武器に「腕の長刃」を選んでいるか（サーベルの腕）
+func _arm_blades_in(slot: String) -> bool:
+    return slot == "weapon_r" and sera_display_rig != null and HandRules.LONG_BLADE_ARMS.values().has(
+        str(sera_display_rig.call("get_equipment_selection", slot)))
+
 func _equipped_part_blueprint(slot: String) -> String:
     if slot == "booster" and is_instance_valid(sera_display_rig) and not (
             sera_display_rig.call("get_equipment_two_handed_blocker", slot) as Dictionary).is_empty():
@@ -5159,6 +5175,8 @@ func _equipped_part_blueprint(slot: String) -> String:
     var model: String = PrototypeCatalog.default_rig_set(slot)
     if sera_display_rig != null:
         model = str(sera_display_rig.call("get_equipment_selection", slot))
+    if _arm_blades_in(slot):
+        return CustomizeParts.arm_blade_blueprint(model)
     for candidate in PrototypeCatalog.selectable_order(false):
         var spec: Dictionary = PrototypeCatalog.spec(str(candidate))
         if str(spec.get("slot", "")) == slot and (
@@ -5908,9 +5926,9 @@ func _tap_system_control(point: Vector2) -> void:
                 _refresh_system_controls()
                 var snapshot := _current_system_equipment()
                 # NONE is the effective combat mount, never a saved weapon ID.
-                if HandRules.is_weapon_arm(snapshot):
+                if HandRules.is_weapon_arm(snapshot) or not HandRules.arm_blade_choice(snapshot).is_empty():
                     var stored: Dictionary = SeraSave.get_working_equipment()
-                    for hand in ["weapon_l", "weapon_r"]:
+                    for hand in (["weapon_l", "weapon_r"] if HandRules.is_weapon_arm(snapshot) else ["weapon_l"]):
                         snapshot[hand] = stored.get(hand, PrototypeCatalog.default_rig_set(hand))
                 success = await SeraSave.save_data_async(slot, snapshot)
                 system_save_pending = false
@@ -5953,6 +5971,7 @@ func _apply_system_equipment() -> void:
         if not options.has(selected):
             selected = fallback
         if (HandRules.is_weapon_arm(saved) and part in ["weapon_l", "weapon_r"]) or (
+                part == "weapon_l" and not HandRules.arm_blade_choice(saved).is_empty()) or (
                 part == "booster" and HandRules.booster_mount_blocked(saved)):
             # Restore cached blocked gear without treating it as an equip action.
             var handler: RefCounted = sera_display_rig.get("equipment_handler")

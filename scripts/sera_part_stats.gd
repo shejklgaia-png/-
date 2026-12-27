@@ -164,7 +164,7 @@ static func weight_percent_for(selected: Dictionary) -> float:
     for slot in WEIGHT_SHARES:
         # Two-handed gear occupies both hands: the regular left-hand shield is not worn.
         if slot == "weapon_l" and (
-                not HandRules.left_hand_available(selected) or
+                not HandRules.shield_available(selected) or
                 HandRules.TWO_HANDED.has(HandRules.effective(selected, "weapon_r"))):
             continue
         var set_id: String = _model_for_stats(selected, slot)
@@ -187,7 +187,7 @@ static func build(selected: Dictionary) -> Dictionary:
     for slot in PROFILES.keys():
         # 両手のクロー・双剣・拳・長柄は盾を持たない。ガードは標準の盾と同じ値で受ける。
         var claw: bool = slot == "weapon_l" and HandRules.guards_with_arms(HandRules.effective(selected, "weapon_r"))
-        if slot == "weapon_l" and (not HandRules.left_hand_available(selected)
+        if slot == "weapon_l" and not claw and (not HandRules.shield_available(selected)
                 or HandRules.swings_greatsword(HandRules.effective(selected, "weapon_r"))):
             # No shield stats or weapon benefits while the left mount is absent.
             stats["energy_shield"] = false

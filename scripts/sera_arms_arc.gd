@@ -3,9 +3,16 @@ extends "res://scripts/sera_claw_arc.gd"
 ## 1つの動きに何度も命中があるので、命中ごとに新しい帯を始める。
 const LEAD := 4.5
 const TAIL := 6.0
-# 帯の幅(m)：ツインブレード・ナックル・ポール・両手剣・刀・クロー
-const SPAN := {"TWIN": 0.30, "FIST": 0.20, "POLE": 0.26, "GREAT": 0.52, "KATANA": 0.36, "CLAW": 0.12}
+# 腕の長刃は振りが大きいので、弧を長く引く
+const SABRE_LEAD := 7.0
+const SABRE_TAIL := 9.0
+# 刃は標的の中を通る。弧が標的に隠れないように、見た目の位置は変えず、この長さだけカメラへ寄せる
+const SABRE_FRONT := 1.2
+# 帯の幅(m)：ツインブレード・ナックル・ポール・両手剣・刀・クロー・腕に作り付けの武器・腕の長刃
+const SPAN := {"TWIN": 0.30, "FIST": 0.20, "POLE": 0.26, "GREAT": 0.52, "KATANA": 0.36, "CLAW": 0.12, "BUILT": 0.34, "SABRE": 0.80}
 var clip := ""
+var front := 0.0
+var eye := Vector3.ZERO
 
 func clear_arc() -> void:
     super.clear_arc()
@@ -28,13 +35,19 @@ func draw_edges(label: String, info: Dictionary, style: String, f: float, lines:
     if f <= last + 0.0001:
         return
     last = f
+    if label.begins_with("SCYTHE"):
+        style = "SABRE"
+    front = SABRE_FRONT if style == "SABRE" else 0.0
+    var camera := get_viewport().get_camera_3d()
+    if camera != null:
+        eye = camera.global_position
     for i in (info.hits as Array).size():
         var hit := float(info.hits[i])
         var sides := str(info.sides[i])
         # 突きは、伸びる所だけを引く
         # 高速の連打では、同じ手の前後の振りとの真ん中で帯を区切る（振り返しの角を引かない）
-        var lead := 2.0 if sides == "T" else LEAD
-        var tail := 3.0 if sides == "T" else TAIL
+        var lead := 2.0 if sides == "T" else SABRE_LEAD if style == "SABRE" else LEAD
+        var tail := 3.0 if sides == "T" else SABRE_TAIL if style == "SABRE" else TAIL
         for j in (info.hits as Array).size():
             if j != i and (str(info.sides[j]).contains(sides) or sides.contains(str(info.sides[j]))):
                 var gap := float(info.hits[j]) - hit
@@ -74,3 +87,6 @@ func draw_edges(label: String, info: Dictionary, style: String, f: float, lines:
     if drawn:
         geo.surface_end()
     visible = drawn
+
+func _put(p: Vector3, u: float, v: float, power: float) -> void:
+    super._put(p + (eye - p).limit_length(front) if front > 0.0 else p, u, v, power)

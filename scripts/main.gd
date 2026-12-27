@@ -4787,6 +4787,8 @@ func _heavy_pursuit(delta: float) -> void:
         var near := float(_arms().combo().stop)
         var limit := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION)) if strike_index == 0 \
             else FOLLOWUP_TRACK_SECONDS * (1.0 + 0.35 * maxi(0, hits.size() - 1))
+        # 溜めの長い動きは、表の track 倍だけ長く追う
+        limit *= float(_arms_info().get("track", 1.0))
         var step := COMBAT_FLOW.tracking_slice(delta, melee_boost_elapsed, limit)
         if step > 0.0 and _distance_to_attack_target_surface(player.position) > near:
             _advance_homing_toward_target(step, near)

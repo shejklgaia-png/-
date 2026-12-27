@@ -1542,6 +1542,9 @@ func options_for(slot: String) -> Array:
         if (_opening_scrap(slot, str(set_id)) or not PrototypeCatalog.is_retired_set(slot, str(set_id))) and (
                 (available[set_id] as Dictionary).get(slot, []).size() > 0):
             options.append(str(set_id))
+    if slot == "weapon_r":
+        # 腕の長刃。形は腕の部品なので、右手武器としての部品は持たない
+        options.append_array(HandRules.LONG_BLADE_ARMS.values())
     options.sort()
     return options
 
@@ -1570,10 +1573,14 @@ func two_handed_blocker(slot: String) -> Dictionary:
         return {"owner": "arms", "set": current_for("arms"), "name": "格闘腕 / 装備不可"}
     if HandRules.BLADE_ARMS.has(current_for("arms")):
         return {"owner": "arms", "set": current_for("arms"), "name": "ツインブレード腕 / 装備不可"}
+    if HandRules.TOOL_ARMS.has(current_for("arms")):
+        return {"owner": "arms", "set": current_for("arms"), "name": "道具腕 / 装備不可"}
     if HandRules.is_weapon_arm(selected):
         return {"owner": "arms", "set": HandRules.VESPA_ARMS, "name": "武器腕 / 装備・攻撃不可"}
     if slot == "weapon_l" and not HandRules.left_hand_available(selected):
         return {"owner": "arms", "set": HandRules.DAMAGED_ARMS, "name": "左腕欠損 / 使用不可"}
+    if slot == "weapon_l" and not HandRules.shield_available(selected):
+        return {"owner": "arms", "set": current_for("arms"), "name": "長刃腕 / 盾は装備不可"}
     var other_slot: String = "weapon_r" if slot == "weapon_l" else "weapon_l"
     var other_id: String = current_for(other_slot)
     if TWO_HANDED_WEAPON_LABELS.has(other_id):

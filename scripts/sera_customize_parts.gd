@@ -74,6 +74,10 @@ static func slot_label(slot: String) -> String:
 ## その部位に並べる品目。先にいつでも選べるパーツ、続けて倉庫にあるUID付きの装備。
 static func items_for(slot: String, selection: Dictionary, owned: Array) -> Array[Dictionary]:
     var items: Array[Dictionary] = []
+    if slot == "weapon_r":
+        var blades := arm_blade_item(selection)
+        if not blades.is_empty():
+            items.append(blades)
     for id: String in PrototypeCatalog.selectable_order(false):
         if not PrototypeCatalog.FIELD_ISSUE.has(id) and (
                 str(PrototypeCatalog.PROTOTYPES[id]["slot"]) == slot):
@@ -89,6 +93,30 @@ static func items_for(slot: String, selection: Dictionary, owned: Array) -> Arra
         item["junk"] = bool(entry.get("junk", false))
         items.append(item)
     return items
+
+
+## 長刃腕を付けている間だけ、右手武器の先頭に出す「腕の長刃」。絵と型番は腕のものを使う。
+static func arm_blade_item(selection: Dictionary) -> Dictionary:
+    var blades := HandRules.arm_blade_choice(selection)
+    var id := arm_blade_blueprint(blades)
+    if id.is_empty():
+        return {}
+    return {
+        "id": id, "uid": "", "slot": "weapon_r", "set": blades,
+        "name": str(HandRules.TWO_HANDED[blades]), "kind": "腕部内蔵",
+        "two_handed": true, "usable": true, "favorite": false, "junk": false,
+    }
+
+
+## 腕の刃の型式から、その腕の型番。腕の刃でなければ空
+static func arm_blade_blueprint(set_id: String) -> String:
+    var arms: Variant = HandRules.LONG_BLADE_ARMS.find_key(set_id)
+    if arms != null:
+        for id: String in PrototypeCatalog.selectable_order(false):
+            var record: Dictionary = PrototypeCatalog.PROTOTYPES[id]
+            if record["slot"] == "arms" and record["rig_set"] == arms:
+                return id
+    return ""
 
 
 static func _item(id: String, selection: Dictionary) -> Dictionary:
