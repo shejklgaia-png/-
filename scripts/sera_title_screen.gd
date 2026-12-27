@@ -2,7 +2,7 @@ extends Control
 ## タイトル画面。ネクサスに立つ自機を足元から見上げ、タップで起動して灯りが点き、起動画面へ移る。
 ## アプリを起動した時に1回だけ、起動画面の上に重ねる。作れなかった時は、起動画面をそのまま使う。
 const STAGE := "res://scripts/sera_title_nexus.gd"
-const LOGO := "res://opening/cinema/viewer_title/SERA_core_weathered.png"
+const LOGO := "res://assets/title/sera_logo.png"
 const Parts = preload("res://scripts/sera_startup_parts.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const Blink = preload("res://scripts/sera_start_blink.gd")
@@ -90,8 +90,8 @@ func _sheet(tint: Color) -> ColorRect:
 
 
 func _lay() -> void:
-    var wide := minf(size.x * 0.88, 760.0)
-    Parts.Kit.fit(_logo, Rect2((size.x - wide) * 0.5, size.y * 0.055, wide, wide * 0.2475))
+    var tall := minf(size.x * 0.94 * 0.34, size.y * 0.19)     # 機体の頭に重ならない高さまで
+    Parts.Kit.fit(_logo, Rect2(0.0, size.y * 0.04, size.x, tall))
     Parts.Kit.fit(_prompt, Rect2(0.0, size.y * 0.55 - 40.0, size.x, 80.0))
 
 
