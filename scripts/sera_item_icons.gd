@@ -258,6 +258,15 @@ static func equipment_icon(blueprint_id: String,
     _presented_equipment_cache[cache_key] = presented
     return presented
 
+## 背景を敷かない、部品だけの絵の場所。カスタマイズ画面が、止まらずに読むために使う。
+## 普段は192pxの絵（tools/machine_cards/icons.py が作る）、large と、まだ作っていない装備は512pxの原本。
+static func bare_icon_path(blueprint_id: String, large := false) -> String:
+    var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id, blueprint_id))
+    var small := "%s/customize/%s.webp" % [NATIVE_EQUIPMENT_DIRECTORY, source_id]
+    if not large and ResourceLoader.exists(small):
+        return small
+    return "%s/%s.png" % [NATIVE_EQUIPMENT_DIRECTORY, source_id]
+
 static func card_icon_cached(id: String, equipment: bool) -> bool:
     if equipment:
         return _presented_equipment_cache.has(id + ":craft")

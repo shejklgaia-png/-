@@ -19,6 +19,17 @@ const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "A01", "A02",
 # White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
 const WHITE_BODY_SLOTS := ["head", "torso", "arms", "legs"]
 const MAX_SERIAL: int = 2147483646
+## 見た目の仲間。カスタマイズ画面は、この順に棚を分けて機体を並べる。
+## 書いていない機体は「そのほか」の棚へ自動で出る。新しい機体は、似た仲間の sets へ型式を足すだけでよい。
+const KINDRED: Array[Dictionary] = [
+    {"name": "重装", "sets": ["WHT", "R07", "S04", "S13", "FIN", "PAK", "DME", "SOH"]},
+    {"name": "とがり", "sets": ["ARIA", "S01", "ORG", "KRG", "AST", "SUI"]},
+    {"name": "流線", "sets": ["IVR", "NEON", "MAR", "TWN", "HKG", "LPS"]},
+    {"name": "うさぎ", "sets": ["RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ"]},
+    {"name": "さび", "sets": ["TIN", "GAI", "KAM", "BEN", "BAN", "MAK"]},
+    {"name": "L型", "sets": ["HWK", "DOM", "RIN", "VAL", "OBS", "SND", "SWF"]},
+    {"name": "ほね", "sets": ["RNG", "MNO", "SPK", "TAL", "BLD", "WHL"]},
+]
 const PROTOTYPES = {
     "H01": {"name": "標準 頭部", "slot": "head",
         "rig_set": "A", "source_model": "models/core/Standard.bbmodel",
@@ -1090,6 +1101,21 @@ const WEAPON_CLASSES := {
     "WL05": "シールド", "WL06": "シールド", "WL07": "シールド", "WL08": "シールド", "WL09": "シールド",
     "WL10": "シールド", "WL11": "シールド", "WL12": "シールド", "WL13": "シールド", "WL14": "シールド", "WL15": "シールド", "WL16": "シールド", "WL17": "シールド"
 }
+
+## 武器の棚。カスタマイズ画面は、この順に棚を分けて右手の武器を並べる。classes は上の種類の名前。
+## 書いていない種類は、その名前の棚として後ろに自動で出る。
+const RACKS: Array[Dictionary] = [
+    {"name": "ブレード", "classes": ["ブレード", "ソード", "マチェット"]},
+    {"name": "レイピア・ランス", "classes": ["レイピア", "ランス"]},
+    {"name": "刀", "classes": ["刀"]},
+    {"name": "アックス", "classes": ["アックス"]},
+    {"name": "長剣", "classes": ["長剣"]},
+    {"name": "両手武器", "classes": ["両手武器", "大剣"]},
+    {"name": "クロー", "classes": ["クロー"]},
+    {"name": "ツインブレード", "classes": ["ツインブレード"]},
+    {"name": "ナックル", "classes": ["ナックル"]},
+    {"name": "ポール", "classes": ["ポール"]},
+]
 
 static func equipment_lines(id: String) -> String:
     if not PROTOTYPES.has(id):

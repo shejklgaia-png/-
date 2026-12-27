@@ -1,5 +1,5 @@
 extends RefCounted
-## 塗装のシート（sera_equipment_paint_ui.gd）で使う、カラーパレットの色と部品の見た目。
+## 塗装のページ（sera_equipment_paint_ui.gd）で使う、カラーパレットの色と部品の見た目。
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const Pen = Tiles.Pen
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -50,8 +50,7 @@ class Word extends Tiles.Tile:
     func _draw() -> void:
         draw_plate()
         Pen.put(self, LaboSkin.control_font(), title, PX,
-            Color(Tiles.TEXT, Tiles.MUTED_ALPHA) if muted else (Color.WHITE if chosen else Tiles.TEXT),
-            Rect2(Vector2.ZERO, size))
+            ink(), Rect2(Vector2.ZERO, size))
 
 
 ## 区分のボタン。今の色を大きく見せ、部位ごとに色が違えば並べて見せる。塗った区分には印を付ける。
@@ -62,7 +61,7 @@ class ZoneTab extends Tiles.Tile:
 
     func _draw() -> void:
         draw_plate()
-        var plate := Rect2(9.0, 9.0, size.x - 18.0, size.y - 45.0)
+        var plate := Rect2(7.0, 7.0, 46.0, size.y - 14.0)
         if colors.is_empty():
             draw_rect(plate, Color(Tiles.LINE, 0.5), false, 1.0)
             Pen.put(self, LaboSkin.control_font(), "なし", 16, Color(Tiles.SOFT, 0.6), plate)
@@ -70,16 +69,15 @@ class ZoneTab extends Tiles.Tile:
             var width := plate.size.x / colors.size()
             for i in range(colors.size()):
                 draw_rect(Rect2(plate.position + Vector2(i * width, 0.0), Vector2(width, plate.size.y)), colors[i])
-            draw_rect(plate, Color(1, 1, 1, 0.9) if chosen else Tiles.LINE, false, 3.0 if chosen else 1.0)
+            draw_rect(plate, Tiles.DARK if chosen else Tiles.LINE, false, 2.0 if chosen else 1.0)
         if painted:
             var corner := plate.position + Vector2(plate.size.x, 0.0)
             draw_colored_polygon(PackedVector2Array([corner + Vector2(-22.0, 0.0), corner,
                 corner + Vector2(0.0, 22.0)]), Color("#0e1c26"))
             draw_colored_polygon(PackedVector2Array([corner + Vector2(-17.0, 2.0), corner + Vector2(-2.0, 2.0),
                 corner + Vector2(-2.0, 17.0)]), Tiles.ACCENT)
-        Pen.put(self, LaboSkin.control_font(), title, 17,
-            Color.WHITE if chosen else (Color(Tiles.SOFT, 0.6) if muted else Tiles.TEXT),
-            Rect2(0.0, size.y - 31.0, size.x, 26.0))
+        Pen.put(self, LaboSkin.control_font(), title, 18, ink(),
+            Rect2(plate.end.x + 2.0, 0.0, size.x - plate.end.x - 5.0, size.y))
 
 
 ## パレットの1色。

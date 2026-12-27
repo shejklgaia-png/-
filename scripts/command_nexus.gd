@@ -134,9 +134,7 @@ var customize_right_panel: Panel
 # The equipment list is persistent; only the stats and 3D viewer switch.
 # 0 = complete assembly, 1 = selected individual part.
 var customize_display_mode: int = 0
-const EquipmentPaintUI = preload("res://scripts/sera_equipment_paint_ui.gd")
 const EquipmentPaint = preload("res://scripts/sera_equipment_paint.gd")
-var equipment_paint_ui: Panel
 var customize_mode_bar: Panel
 var customize_mode_tabs: Array[Panel] = []
 var customize_mode_labels: Array[Label] = []
@@ -3490,18 +3488,10 @@ func _show_overview_rack() -> void:
 
 
 func _refresh_customization_exhibit() -> void:
-    var full_body := focused_target == "CUSTOMIZE" and customize_display_mode == 0
-    if full_body:
-        # The existing mounted stand already has the correct world pose.
-        # Rebuild only after an actual equipment swap or a single-part view.
-        if not _weapon_rack.visible:
-            _build_floor_rack()
-            # Equip changes rebuild after the picker closes. Reflow only
-            # after the new world geometry is mounted, not on the old bounds.
-            _layout_hud()
-    else:
-        _weapon_rack.release()
-        _apply_baked_nexus_pose(false)
+    # CUSTOMIZE shows SERA holding the weapons. The floor stand comes back
+    # on the way out to the overview.
+    _weapon_rack.release()
+    _apply_baked_nexus_pose(false)
 
 
 func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
@@ -4194,7 +4184,6 @@ func _create_customize_mode_tabs() -> void:
 
 
 func _refresh_customize_mode_tabs() -> void:
-    # The paint tab only opens its sheet; this bar is hidden while it is up.
     for i in range(customize_mode_tabs.size()):
         var selected: bool = i == customize_display_mode
         customize_mode_tabs[i].add_theme_stylebox_override(
@@ -4208,31 +4197,6 @@ func _layout_customize_mode_tabs() -> void:
     if customize_part_picker != null:
         customize_part_picker.layout_dock()
 
-
-func _tap_customize_mode(point: Vector2) -> bool:
-    if focused_target != "CUSTOMIZE" or customize_mode_bar == null or (
-            not customize_mode_bar.visible or
-            not customize_mode_bar.get_global_rect().has_point(point)):
-        return false
-    for i in range(customize_mode_tabs.size()):
-        if customize_mode_tabs[i].get_global_rect().has_point(point):
-            if i == 2:
-                _open_equipment_paint()
-            else:
-                _set_customize_mode(i)
-            break
-    return true
-
-
-func _open_equipment_paint() -> void:
-    if in_transition or not is_instance_valid(sera_display_rig):
-        return
-    _set_customize_mode(0)
-    _clear_customization_part_glow()
-    if not is_instance_valid(equipment_paint_ui):
-        equipment_paint_ui = EquipmentPaintUI.new()
-        hud.add_child(equipment_paint_ui)
-    equipment_paint_ui.call("open", self)
 
 func _set_customize_mode(mode: int) -> void:
     if mode < 0 or mode > 1:
@@ -4499,7 +4463,7 @@ func _create_equipment_controls() -> void:
         expand.text = ""
         expand.focus_mode = Control.FOCUS_NONE
         # NEXUS dispatches raw touch/mouse events; the visual Button must not
-        # consume gestures before _tap_equipment_control receives coordinates.
+        # consume gestures before the manual hit tests receive coordinates.
         expand.mouse_filter = Control.MOUSE_FILTER_IGNORE
         expand.add_theme_stylebox_override(
             "normal", LaboSkin.terminal_segment_style("normal"))
@@ -4807,10 +4771,6 @@ func _equipment_hit(point: Vector2) -> bool:
         if button.visible and button.get_global_rect().has_point(point):
             return true
     return not _weapon_rack.slot_at(point).is_empty()
-
-
-func _tap_equipment_control(point: Vector2) -> void:
-    customize_part_picker.tap_rows(point)
 
 
 func _create_customization_part_picker() -> void:
@@ -7354,8 +7314,6 @@ func _refresh_outline_debug(delta: float) -> void:
 
 func _layout_hud() -> void:
     _layout_nexus_diag()
-    if is_instance_valid(equipment_paint_ui) and focused_target != "CUSTOMIZE":
-        equipment_paint_ui.hide()
     if hud == null:
         return
     _sync_placement_launchers()
@@ -7461,8 +7419,6 @@ func _layout_hud() -> void:
     _layout_archive_records()
     if customize_part_picker != null:
         customize_part_picker.after_host_layout()
-    if is_instance_valid(equipment_paint_ui):
-        equipment_paint_ui.call("after_host_layout")
     _update_projected_silhouettes()
     if customize_preview_active:
         _update_customization_glow()
@@ -8666,8 +8622,6 @@ func _navigate_back() -> void:
     if customize_part_preview_fullscreen_active:
         _set_single_part_preview_fullscreen(false)
         return
-    if is_instance_valid(equipment_paint_ui) and bool(equipment_paint_ui.call("step_back")):
-        return
     if customize_part_picker != null and customize_part_picker.step_back():
         return
     if focused_target == "SYSTEM" and system_fps_options_open:
@@ -8689,12 +8643,6 @@ func _input(event: InputEvent) -> void:
     if _rack_phase != RackPhase.IDLE:
         get_viewport().set_input_as_handled()
         return
-    if is_instance_valid(equipment_paint_ui) and equipment_paint_ui.visible:
-        if focused_target != "CUSTOMIZE":
-            equipment_paint_ui.hide()
-        elif not system_save_pending and not _mission_departing() and bool(equipment_paint_ui.call("route_input", event)):
-            get_viewport().set_input_as_handled()
-            return
     if system_save_pending:
         get_viewport().set_input_as_handled()
         return
@@ -8766,7 +8714,7 @@ func _input(event: InputEvent) -> void:
     if _handle_outline_debug_input(event):
         get_viewport().set_input_as_handled()
         return
-    # The open sheet owns every pointer; closed, only its bottom bar buttons.
+    # The customize screens own every pointer while they are open.
     if customize_part_picker != null and customize_part_picker.route_input(event):
         get_viewport().set_input_as_handled()
         return
@@ -8890,8 +8838,6 @@ func _tap_at(point: Vector2) -> void:
         if back_panel.visible and Rect2(back_panel.position, back_panel.size).has_point(point):
             _navigate_back()
             return
-        if focused_target == "CUSTOMIZE" and _tap_customize_mode(point):
-            return
         var in_focused: bool = focus_panel.visible and Rect2(
             focus_panel.position, focus_panel.size).has_point(point)
         var in_customize: bool = focused_target == "CUSTOMIZE" and _equipment_hit(point)
@@ -8912,8 +8858,6 @@ func _tap_at(point: Vector2) -> void:
             _tap_system_control(point)
         elif focused_target == "DATA ARCHIVE" and focus_panel.visible:
             _tap_archive_record(point)
-        elif in_customize:
-            _tap_equipment_control(point)
         elif focused_target == "DEPLOYMENT" and focus_panel.visible:
             _tap_deployment_boss(point)
         elif focused_target == "TRAINING" and focus_panel.visible:
@@ -9083,10 +9027,8 @@ func _focus_arrived(target_name: String) -> void:
     if target_name != "CUSTOMIZE":
         _hide_outline_debug()
     if target_name == "CUSTOMIZE":
-        _refresh_equipment_controls()
-        _inspect_customization_part(customize_part_preview_slot)
-        _set_customize_mode(customize_display_mode)
-        _layout_single_part_preview()
+        _refresh_customization_exhibit()
+        customize_part_picker.open()
     elif customize_single_part_preview != null:
         customize_single_part_preview.visible = false
         customize_body_rotate_cue.visible = false

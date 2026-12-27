@@ -7,6 +7,12 @@ const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const SLOTS: Array[String] = [
     "head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 const HAND_LABELS := {"weapon_r": "右手武器", "weapon_l": "左手武器"}
+const BODY: Array[String] = ["head", "torso", "arms", "legs", "booster"]
+const WHOLE: Array[String] = ["head", "torso", "arms", "legs"] # これがそろえば1つの機体
+# 棚の番号。仲間（カタログの KINDRED）の後ろに続く。
+const OTHERS := 100
+const LOOSE := 101
+const STORED := 102
 
 # 種類の呼び方の揺れ。表示名はカタログのまま、検索の時だけ言い換えを許す。
 const KIND_WORDS := {
@@ -66,6 +72,67 @@ const SKIPPED := " \n\t　・_/.．,、"
 const DASHES := "ー-‐−ｰ"
 # ァィゥェォッャュョヮ。どれも1つ後ろが普通の大きさの字。
 const SMALL_KANA := "ァィゥェォッャュョヮ"
+
+
+## 機体の並び。全身がそろう機体を仲間の棚ごとに、最後に、そろわない「単品」と倉庫の装備。
+## 1件は {"id", "name", "kin"（棚の番号）, "whole", "sets"（部位→型式）, "items"（部位→品目）}。
+static func machines(selection: Dictionary = {}, owned: Array = []) -> Array[Dictionary]:
+    var found: Dictionary = {} # 型式 → 部位 → 品目
+    for slot in BODY:
+        for item in items_for(slot, selection, []):
+            if not found.has(item["set"]):
+                found[item["set"]] = {}
+            found[item["set"]][slot] = item
+    var order: Array[String] = []
+    for family in PrototypeCatalog.KINDRED:
+        order.append_array(family["sets"].filter(func(id: String) -> bool: return found.has(id)))
+    for id: String in found:
+        if not order.has(id):
+            order.append(id)
+    var list: Array[Dictionary] = []
+    var loose: Array[Dictionary] = []
+    for id in order:
+        var items: Dictionary = found[id]
+        if WHOLE.all(func(slot: String) -> bool: return items.has(slot)):
+            list.append(_machine(id, items["torso"]["name"], kin_of(id), items))
+        else:
+            for slot: String in items:
+                loose.append(_machine(slot + "/" + id, items[slot]["name"], LOOSE, {slot: items[slot]}))
+    list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+        return a["kin"] < b["kin"] or (a["kin"] == b["kin"] and order.find(a["id"]) < order.find(b["id"])))
+    list.append_array(loose)
+    for item: Dictionary in ranked(owned):
+        list.append(_machine(item["uid"], item["name"], STORED, {item["slot"]: item}))
+    return list
+
+
+static func _machine(id: String, title: String, kin: int, items: Dictionary) -> Dictionary:
+    var sets: Dictionary = {}
+    for slot: String in items:
+        sets[slot] = items[slot]["set"]
+    return {"id": id, "name": title, "kin": kin, "whole": kin < LOOSE, "sets": sets, "items": items}
+
+
+## 棚の番号。仲間に書いていない機体は「そのほか」。
+static func kin_of(id: String) -> int:
+    for i in range(PrototypeCatalog.KINDRED.size()):
+        if PrototypeCatalog.KINDRED[i]["sets"].has(id):
+            return i
+    return OTHERS
+
+
+static func kin_name(kin: int) -> String:
+    return {OTHERS: "そのほか", LOOSE: "単品", STORED: "倉庫"}.get(kin,
+        "") if kin >= OTHERS else str(PrototypeCatalog.KINDRED[kin]["name"])
+
+
+## 倉庫の装備を、お気に入りを先に、不要品を後にして並べる。同じ印の中では元の並びを保つ。
+static func ranked(owned: Array) -> Array:
+    var sorted: Array = []
+    for rank in ["favorite", "", "junk"]:
+        sorted.append_array(owned.filter(func(item: Dictionary) -> bool:
+            return rank == ("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))))
+    return sorted
 
 
 static func slot_label(slot: String) -> String:
@@ -132,35 +199,6 @@ static func _item(id: String, selection: Dictionary) -> Dictionary:
         "usable": HandRules.can_equip(selection, slot, set_id),
         "favorite": false, "junk": false,
     }
-
-
-## 種類ごとの件数と、絵に使う最初の品目。片手の種類を先に、両手だけの種類を後にまとめる。
-static func kinds_of(items: Array[Dictionary]) -> Array[Dictionary]:
-    var found: Dictionary = {}
-    for item in items:
-        var kind := str(item["kind"])
-        if not found.has(kind):
-            found[kind] = {"title": kind, "count": 0, "two_handed": true, "id": item["id"]}
-        found[kind]["count"] += 1
-        found[kind]["two_handed"] = found[kind]["two_handed"] and bool(item["two_handed"])
-    var one_handed: Array[Dictionary] = []
-    var two_handed: Array[Dictionary] = []
-    for kind in found:
-        (two_handed if found[kind]["two_handed"] else one_handed).append(found[kind])
-    one_handed.append_array(two_handed)
-    return one_handed
-
-
-## 身体のパーツに付いている機体名と、その名前のパーツの数。
-static func machines_of(items: Array[Dictionary]) -> Array[Dictionary]:
-    var found: Dictionary = {}
-    for item in items:
-        if not HAND_LABELS.has(item["slot"]):
-            found[item["name"]] = int(found.get(item["name"], 0)) + 1
-    var machines: Array[Dictionary] = []
-    for machine: String in found:
-        machines.append({"title": machine, "count": found[machine]})
-    return machines
 
 
 ## 語はすべて満たすものだけを返す。名前・種類で当たったものと、

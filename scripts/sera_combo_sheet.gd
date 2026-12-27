@@ -1,35 +1,30 @@
-extends RefCounted
-## コンボセット選択画面。sera_customize_sheet.gd の一覧の面を借りて、武器種の切替と、選べるコンボセットを並べる。
+extends "res://scripts/sera_customize_page.gd"
+## コンボセットを選ぶページ。下のボタンで武器種を切り替え、選べるコンボセットを動く見本つきで並べる。
 ## 選んだ値は SeraSave に入り、戦闘の動きは sera_arms.gd が切り替える。
 const Info = preload("res://scripts/sera_combo_info.gd")
-const Tiles = preload("res://scripts/sera_customize_tiles.gd")
-const IconAtlas = preload("res://scripts/sera_item_icons.gd")
-const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const HandRules = Info.HandRules
+const RAIL := 96.0
 
-var sheet: Control
 var group := ""
-var strip: Control
 var _tabs: Dictionary = {}
 var _cards: Array[Tiles.ComboCard] = []
 var _films: Dictionary = {} # 読み込み中と読み込み済みの見本
 var _clock := 0.0
 
 
-func install(owner: Control, holder: Control) -> void:
-    sheet = owner
-    strip = holder
+func build() -> void:
+    reel_on(Callable(), Callable())
     for id: String in Info.GROUPS:
         var tab := Tiles.GroupTab.new()
         tab.lines = Info.GROUPS[id]["tab"]
-        tab.action = show_group.bind(id)
-        strip.add_child(tab)
+        tab.action = _show_group.bind(id)
+        add_child(tab)
         _tabs[id] = tab
 
 
 ## 装備中の武器の種類。コンボセットを選べない武器なら空。
 func worn_group() -> String:
-    return HandRules.weapon_class(str(sheet.host._current_system_equipment().get("weapon_r", "")))
+    return HandRules.weapon_class(str(sheet.gear().get("weapon_r", "")))
 
 
 func enter() -> void:
@@ -38,101 +33,97 @@ func enter() -> void:
 
 
 func leave() -> void:
+    reel.clear()
     _cards.clear()
     _films.clear()
 
 
-func show_group(id: String) -> void:
+func _show_group(id: String) -> void:
     group = id
-    sheet._message_left = 0.0
-    sheet._refresh()
+    sheet.refresh()
 
 
-func layout_strip(width: float, height: float) -> void:
-    var gap := 4.0
-    var each := (width - gap * (_tabs.size() - 1)) / _tabs.size()
-    var x := 0.0
-    for id: String in _tabs:
-        sheet._fit(_tabs[id], Rect2(x, 0.0, each, height))
-        x += each + gap
+func lay() -> void:
+    tile(_tabs.values(), Rect2(room.position.x, room.end.y - RAIL, room.size.x, 0.0), _tabs.size(), RAIL, 4.0)
+    fit(reel, Rect2(SIDE, HEAD, room.size.x + 9.0, room.end.y - RAIL - GAP - HEAD))
+    _put()
 
 
-func title() -> String:
-    return "コンボセット ＞ " + str(Info.GROUPS[group]["title"])
-
-
-func detail() -> String:
-    var worn := worn_group()
-    if worn == group:
-        return "装備中：" + str(sheet._worn_name("weapon_r"))
-    if worn.is_empty():
-        return "いまの武器はノーマルだけです"
-    return "この武器種を装備した時に使います"
-
-
-## カードを並べ、使った高さを返す。
-func put(canvas: Control, width: float, extras: Array[Control]) -> float:
+func _put() -> void:
+    reel.clear()
     _cards.clear()
     var y := 4.0
-    var font: Font = LaboSkin.ui_font()
     for chosen: String in HandRules.COMBO_SETS[group]:
         var info: Dictionary = Info.SETS[Info.key_of(group, chosen)]
         var card := Tiles.ComboCard.new()
         card.title = info["name"]
         card.steps = info["steps"]
-        var room := width - Tiles.ComboCard.LEFT - 14.0
-        card.note = _wrap(font, info["note"], Tiles.ComboCard.NOTE_PX, room)
-        card.moves = _rows(info["moves"], room)
+        var width := room.size.x - Tiles.ComboCard.LEFT - 14.0
+        card.note = Pen.lines_of(LaboSkin.ui_font(), info["note"], Tiles.ComboCard.NOTE_PX, width)
+        card.moves = _rows(info["moves"], width)
         card.action = _choose.bind(chosen)
-        card.position = Vector2(0.0, y)
-        card.size = Vector2(width, Tiles.ComboCard.height_for(card.note.size(), card.moves.size()))
         card.set_meta("combo", chosen)
-        canvas.add_child(card)
-        extras.append(card)
+        var tall := Tiles.ComboCard.height_for(card.note.size(), card.moves.size())
+        reel.fix(card, Rect2(0.0, y, room.size.x, tall))
         _cards.append(card)
-        y += card.size.y + 8.0
+        y += tall + 10.0
+    reel.finish(y)
     _ask_films()
-    return y
 
 
 func sync() -> void:
     var worn := worn_group()
     for id: String in _tabs:
         var tab: Tiles.GroupTab = _tabs[id]
-        tab.icon = IconAtlas.equipment_icon(sheet._blueprint("weapon_r") if id == worn else str(Info.GROUPS[id]["icon"]), "warehouse")
+        show_icon(tab, sheet.blueprint("weapon_r") if id == worn else str(Info.GROUPS[id]["icon"]))
         tab.worn = id == worn
         tab.chosen = id == group
         tab.queue_redraw()
     for card in _cards:
         card.chosen = str(card.get_meta("combo")) == HandRules.combo_choice(group)
+    queue_redraw()
 
 
 func _choose(chosen: String) -> void:
     var before := HandRules.combo_choice(group)
     var said := "「%s」" % Info.name_of(group, chosen)
     if chosen == before:
-        sheet._say(said + "は使用中です")
-        return
-    if not apply(group, chosen):
-        sheet._say("替えられませんでした。元のままです", true)
-        return
-    sheet._undo.append({"slot": "weapon_r", "group": group, "set": before,
-        "title": Info.GROUPS[group]["title"], "name": Info.name_of(group, before)})
-    sheet._say("%sを%sにしました" % [Info.GROUPS[group]["title"], said])
-    sheet._sync_state()
+        sheet.say(said + "は使用中です")
+    elif apply(group, chosen):
+        sheet.done("%sのコンボを%sにしました" % [Info.GROUPS[group]["title"], said], {"group": group, "set": before})
+    else:
+        sheet.say("替えられませんでした。元のままです", true)
 
 
-## 値を入れ、飾ってある機体と武器の見え方を合わせる。
+## 値を入れ、立っている機体と武器の見え方を合わせる。
 func apply(id: String, chosen: String) -> bool:
-    var host: Node = sheet.host
     if not SeraSave.set_combo_slot(id, chosen):
         return false
     if id == worn_group():
-        host._weapon_rack.release()
-        host._refresh_customization_exhibit()
-        host._update_projected_silhouettes()
-        host.outline.queue_redraw()
+        sheet.show_exhibit()
     return true
+
+
+func undone(last: Dictionary) -> void:
+    if last.has("group") and last["group"] != group:
+        _show_group(last["group"])
+
+
+func _note() -> String:
+    var worn := worn_group()
+    var title_now: String = Info.GROUPS[group]["title"]
+    if worn == group:
+        return "装備中の「%s」で使います" % sheet.worn_name("weapon_r")
+    if not worn.is_empty():
+        return "%sを装備した時に使います" % title_now
+    if not HandRules.built_in_weapon(sheet.gear()).is_empty() or HandRules.ARM_COMBOS.has(str(sheet.gear().get("weapon_r", ""))):
+        return "今の腕は専用の連撃で戦います。ほかの武器の分は選べます"
+    return "今の武器はノーマルだけです。ほかの武器の分は選べます"
+
+
+func _draw() -> void:
+    draw_floor(reel.position.y + reel.size.y + 2.0)
+    title("コンボ", Info.GROUPS[group]["title"], _note())
 
 
 # ---- 見本の動き
@@ -167,25 +158,6 @@ func tick(delta: float) -> void:
             card.film = _films.get(path)
             card.queue_redraw()
         card.frame = int(_clock * Info.PREVIEW_FPS) % card.grid.x
-
-
-# ---- 文字の折り返し
-
-static func _wrap(font: Font, text: String, px: int, width: float) -> PackedStringArray:
-    var lines := PackedStringArray()
-    var line := ""
-    for letter in text:
-        if letter == "\n":
-            lines.append(line)
-            line = ""
-            continue
-        # 句読点は行の頭に置かない。
-        if Tiles.Pen.text_width(font, line + letter, px) > width and not letter in "、。":
-            lines.append(line)
-            line = ""
-        line += letter
-    lines.append(line)
-    return lines
 
 
 ## 入力と技の組を、入るだけ1行に並べる。
