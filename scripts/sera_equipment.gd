@@ -27,9 +27,6 @@ const EMBEDDED_SOURCE = preload("res://assets/sera_equipment_data.gd")
 const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
-const F1Arms = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
-const F1_SIZE: float = 1.20
-const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
@@ -85,9 +82,9 @@ const B_SET_TINT: Color = Color(1.0, 0.18, 0.18, 1.0)
 var rig: Node3D
 var available: Dictionary = {}  # set letter -> slot -> Array[MeshInstance3D]
 var selected: Dictionary = {}
-# T03 uses the same native controller as Equipment Intake.
-# The saved selection remains the ordinary torso/C key.
-var r24_motion: R24Motion
+# The T03 torso and A03 arms were removed on 2026-12-27 (user request). Nothing sets this
+# (or preview_arm_adapter) any more, so every branch for them below is skipped.
+var r24_motion: RefCounted
 # 二重関節・多段腹部への総角度の配分。
 var split_joints := SplitJoints.new()
 ## パーツごとの動きの調整。split_joints の内側に足すので、外す時は split_joints の後。
@@ -172,8 +169,7 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     var data: Dictionary = _read_model()
     # Dynamic calls isolate optional installer failures from subsequent slots.
     call("_install_alternative_sets", data)
-    for stage in ["_install_camera_eye_head", "_install_grave_head",
-            "_install_r24_torso", "_install_f1_arms"]:
+    for stage in ["_install_camera_eye_head", "_install_grave_head"]:
         if stage == "_install_grave_head" and rig.has_meta("sera_quad_restore_request") and (
                 not request_uses_grave_head(rig.get_meta("sera_quad_restore_request") as Dictionary)):
             continue
@@ -234,54 +230,11 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
         print("SERA equipment ", slot, ": ", options_for(slot))
 
 
-func _install_f1_arms() -> void:
-    var controller := F1Arms.new()
-    controller.scale_percent = F1_SIZE
-    controller.setup(rig, self)
-    if not controller.valid:
-        push_warning("SERA A03: native arm source unavailable")
-
 func get_f1_arm_controller() -> RefCounted:
     return preview_arm_adapter
 
-func get_r24_motion_controller() -> R24Motion:
-    if r24_motion == null:
-        r24_motion = R24Motion.new()
-        if not r24_motion.setup(rig):
-            r24_motion.restore()
-            push_warning("SERA T03: articulation model unavailable")
+func get_r24_motion_controller() -> RefCounted:
     return r24_motion
-
-func _install_r24_torso() -> void:
-    var controller := get_r24_motion_controller()
-    if not controller.valid:
-        return
-    for raw in controller.meshes:
-        var piece := raw as MeshInstance3D
-        if piece == null or piece.mesh == null:
-            continue
-        piece.set_meta("sera_equipment_set", "C")
-        piece.set_meta("sera_paint_region_id", String(controller.model.get_path_to(piece)))
-        piece.set_meta("sera_r24_torso", true)
-        piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        _add_mesh("C", "torso", piece)
-
-# Nonpersistent preview fit override. The real selection is C in both paths.
-func set_r24_motion_candidate(enabled: bool, size_pct: float = 105.0,
-        depth_pct: float = 120.0, shoulder_mm: Vector3 = Vector3(100, 0, -44),
-        waist_mm: Vector3 = Vector3(0, 4, 34), attachment_offsets: Variant = null) -> bool:
-    if enabled and not select_part("torso", "C", false):
-        return false
-    if not enabled:
-        return select_part("torso", PrototypeCatalog.default_rig_set("torso"), false)
-    r24_size = size_pct
-    r24_neck = depth_pct
-    r24_shoulder_mm = shoulder_mm
-    r24_waist_mm = waist_mm
-    if attachment_offsets is Dictionary:
-        r24_attachment_offsets = attachment_offsets.duplicate(true)
-    refresh_r24_motion()
-    return true
 
 func restore_r24_pose_offsets() -> void:
     split_joints.restore()
@@ -712,7 +665,7 @@ func _prepare_combat_neck_seat(head_set: String, torso_set: String) -> void:
         # while Neck/Head change rotation. R24 owns an actual moving collar.
         combat_iris_seat_in_chest = neck.position + IRIS_REFERENCE_FROM_NECK + Vector3.UP * lift
         if r24_motion_active and is_instance_valid(r24_motion.collar):
-            var collar := r24_motion.collar
+            var collar: Node3D = r24_motion.collar
             var rim_world := collar.to_global(Vector3(0.0, r24_motion.rim, 0.0))
             # Match the slight seating overlap of the exhibit (-3mm).
             rim_world -= collar.global_basis.y.normalized() * rig.global_basis.y.length() * 0.003
@@ -724,7 +677,7 @@ func _prepare_combat_neck_seat(head_set: String, torso_set: String) -> void:
     # 78mm depth is along its own moving collar normal, not world Y.
     var delta := Vector3.UP * lift
     if r24_motion_active and is_instance_valid(r24_motion.collar):
-        var axis := r24_motion.collar.global_basis.y.normalized()
+        var axis: Vector3 = r24_motion.collar.global_basis.y.normalized()
         delta = chest.global_basis.inverse() * (axis * rig.global_basis.y.length() * lift)
     attachment_runtime.translate_local(neck, delta)
 

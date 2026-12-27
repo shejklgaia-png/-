@@ -3797,15 +3797,12 @@ func _nexus_diag_report() -> String:
     for path in [
         "scripts/sera_equipment.gd", "scripts/sera_attachment_runtime.gd",
         "scripts/sera_attachment_fit.gd", "scripts/sera_grave_head.gd",
-        "tools/equipment_intake/f1_candidate_preview.gd",
-        "tools/equipment_intake/r24_candidate_preview.gd",
         "scripts/sera_flat_armor_shader.gd",
         "tools/modeling_studio/native_preview/torso_articulation.gd",
         "scripts/back_thruster_fx.gd", "assets/sera_equipment_data.gd",
         "assets/sera_lower_body_d_data.gd", "assets/sera_head_c_data.gd",
         "assets/sera_camera_eye_head_data.gd",
         "tools/equipment_intake/bst_s01_r03.glb",
-        "tools/equipment_intake/r24_model.scn",
         "shaders/sera_grave_r13.gdshader"]:
         var full_path: String = "res://" + path
         var resource: Resource = ResourceLoader.load(full_path)

@@ -3,13 +3,8 @@ extends Node3D
 ## and Godot WebGL2. The same SeraRig, SeraEquipment, materials, ViewEdges and
 ## stage lighting as the game are used: NO Blockbench-to-WebGL reconstruction.
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
-const F1Candidate = preload("res://tools/equipment_intake/f1_candidate_preview.gd")
-var f1: F1Candidate
-var f1_size: float = 1.20
-const R24Candidate = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
 var attachments := AttachmentPreview.new()
-var r24: R24Candidate
 var bst_offset_mm: Vector3 = Vector3(0, 156, 68)
 var bst_size_percent: float = 172.0
 
@@ -146,16 +141,8 @@ func _ready() -> void:
         return
     for slot in SLOT_ORDER:
         selected[slot] = PrototypeCatalog.default_rig_set(slot)
-    f1 = handler.call("get_f1_arm_controller") as F1Candidate
-    if f1 == null or not f1.valid:
-        push_warning("A03 bundled model unavailable; other equipment remains available")
-        # Invalid no-op controller keeps non-A03 preview paths functional.
-        f1 = F1Candidate.new()
     attachments.setup(rig,handler)
     # Defer the motion bank until a motion is requested; startup remains a standing pose.
-    r24 = handler.call("get_r24_motion_controller") as R24Candidate
-    if r24 == null or not r24.valid:
-        push_warning("R24 candidate unavailable; do not advertise it")
     _apply_preview_standing_pose()
     _cache_native_transforms()
     _fit_full_body_clearance()
@@ -477,20 +464,14 @@ func _apply_equipment() -> void:
     attachments.restore()
     handler.call("clear_preview_attachment_geometry")
     handler.call("set_preview_attachment_owners",null)
-    handler.call("set_r24_motion_candidate", false)
+    handler.call("select_part", "torso", PrototypeCatalog.default_rig_set("torso"), false)
     _restore_transforms()
-    if r24 != null:
-        r24.restore()
-    var candidate: bool = str(selected.get("torso")) == "C" and r24 != null and r24.valid
     # One authoritative, non-persistent equip operation per slot. This is
     # the exact game path including Katana two-hand occupancy and leg variants.
     for slot in SLOT_ORDER:
         var fallback: String = PrototypeCatalog.default_rig_set(slot)
         var request: String = PrototypeCatalog.live_rig_set(slot, str(selected.get(slot, fallback)))
         var options: Array = handler.call("options_for",slot)
-        if slot == "torso" and candidate:
-            handler.call("select_part",slot,fallback,false)
-            continue
         if not options.has(request):
             request = fallback
         if not handler.call("select_part",slot,request,false):
@@ -509,16 +490,8 @@ func _apply_equipment() -> void:
     else:
         _apply_preview_standing_pose()
     var motion_sampled: bool = false if t_pose else _sample_r24_motion()
-    f1.set_size(float(_size_state("arms").get("size",f1_size)) if assembly_sizes.has("arms") and str(selected.get("arms")) == "C" else (current_target_scale if editing_slot == "arms" else f1_size))
-    f1.sample_pose(str(selected.get("arms")) == "C")
     if not motion_sampled and not t_pose:
         _fit_full_body_clearance()
-    if candidate and (view_mode == "body" or editing_slot == "torso"):
-        # Actual C selection; authoring fit is local to this nonpersistent rig.
-        handler.call("set_r24_motion_candidate", true, r24_size, r24_neck,
-            r24_shoulder_mm, r24_waist_mm, attachments.owner_offsets.get("torso", {}) if view_mode == "body" and attachments.actual_contract and attachments.confirmed_mode else null)
-        if view_mode == "icon":
-            r24.apply_fit(r24_size,r24_neck,false,r24_shoulder_mm,r24_waist_mm)
     if view_mode=="icon":
         var available: Dictionary = handler.get("available")
         for set_data in available.values():
@@ -528,14 +501,13 @@ func _apply_equipment() -> void:
                         if piece is MeshInstance3D:
                             piece.visible=false
     _apply_bst_candidate()
-    f1.sample_pose(str(selected.get("arms")) == "C")
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # クローは左右1組を、手の甲を手前にして並べる。
     if view_mode == "icon" and editing_slot == "weapon_r" and HandRules.is_claw(str(selected.get("weapon_r"))):
         (rig.get("claw_arms") as RefCounted).call("present_pair", rig.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
     # Keep body framing unchanged when only editing_slot changes. Motion
     # scrubbing does not make the entire character appear to change scale.
-    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm,f1_size]
+    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm]
     if view_mode != "body" or signature != body_frame_signature or assembly_sizes.is_empty():
         motion_frame_valid = false
     body_frame_signature = signature
@@ -585,7 +557,6 @@ func _apply_command(data: Dictionary) -> void:
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
     bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
     bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
-    f1_size = clampf(float(data.get("f1_size",1.20)),0.25,4.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
     move_sweep = bool(data.get("move_sweep",false))

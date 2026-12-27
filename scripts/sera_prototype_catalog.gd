@@ -13,7 +13,7 @@ const FIELD_ISSUE_VESPA := ["H09", "T07", "A07", "L08", "B05"]
 const FIELD_ISSUE := FIELD_ISSUE_D02 + FIELD_ISSUE_VESPA
 const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 # Archived identities must remain valid for existing save data and serials.
-const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "A01", "A02",
+const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "T03", "A01", "A02", "A03",
     "L01", "L02", "L03", "L04", "B01", "B02", "WR01", "WR02", "WL01", "WL02",
     "HBT01", "LBT01", "WRBT01"]
 # White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
@@ -1071,8 +1071,10 @@ static func selectable_order(validation: bool) -> Array:
 
 static func is_retired_set(slot: String, set_id: String) -> bool:
     # A and B are retired in every slot: body, booster, blades and shields.
-    return set_id in ["A", "B"] or (slot == "head" and set_id == "C") or (
-        slot == "legs" and set_id in ["C", "D"])
+    # C was removed from every body slot (torso T03 / arms A03 on 2026-12-27);
+    # only the C booster stays.
+    return set_id in ["A", "B"] or (set_id == "C" and slot in WHITE_BODY_SLOTS) or (
+        slot == "legs" and set_id == "D")
 
 static func default_rig_set(slot: String) -> String:
     if WHITE_BODY_SLOTS.has(slot):
