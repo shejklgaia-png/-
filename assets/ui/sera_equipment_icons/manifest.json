@@ -1928,7 +1928,7 @@
       "png_sha256": "d90d80c018375ac531717cf23e9f469c7940f4d833079708d9a3c1212e467ad7"
     },
     "WL04": {
-      "name": "黒鋼シールド",
+      "name": "レイブンシールド",
       "slot": "weapon_l",
       "rig_set": "KRG",
       "source_model": "models/modular/KRG_Shield.glb",
@@ -2831,7 +2831,7 @@
       "png_sha256": "a91d500966506009880cbd8be600ca784a985f392c58053e6d31827c9b8c5aaa"
     },
     "WL15": {
-      "name": "星鋼シールド",
+      "name": "アストラシールド",
       "slot": "weapon_l",
       "rig_set": "AST",
       "source_model": "models/modular/AST_Shield.glb",
@@ -4238,7 +4238,7 @@
       "png_sha256": "536a2f3475f7f23b835719651e0d8be459f11cfc818739d8748c5bdf4fac1d3a"
     },
     "WL16": {
-      "name": "鱗鋼シールド",
+      "name": "バニーシールド",
       "slot": "weapon_l",
       "rig_set": "RBG",
       "source_model": "models/modular/RBG_Shield.glb",
