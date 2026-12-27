@@ -3349,6 +3349,61 @@
       "runtime_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
       "authored_glb_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H54": {
+      "blueprint": "H54",
+      "slot": "head",
+      "rig_set": "LPS",
+      "source": "models/modular/lps_r01.glb",
+      "runtime": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "runtime_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "authored_glb_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T52": {
+      "blueprint": "T52",
+      "slot": "torso",
+      "rig_set": "LPS",
+      "source": "models/modular/lps_r01.glb",
+      "runtime": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "runtime_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "authored_glb_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A52": {
+      "blueprint": "A52",
+      "slot": "arms",
+      "rig_set": "LPS",
+      "source": "models/modular/lps_r01.glb",
+      "runtime": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "runtime_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "authored_glb_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L53": {
+      "blueprint": "L53",
+      "slot": "legs",
+      "rig_set": "LPS",
+      "source": "models/modular/lps_r01.glb",
+      "runtime": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "runtime_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "authored_glb_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "B32": {
+      "blueprint": "B32",
+      "slot": "booster",
+      "rig_set": "LPS",
+      "source": "models/modular/lps_r01.glb",
+      "runtime": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "runtime_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "authored_glb_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

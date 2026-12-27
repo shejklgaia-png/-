@@ -288,6 +288,7 @@ MATERIALS = {
     "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X),
     "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X),
     "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K),
+    "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_glow=X),
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。

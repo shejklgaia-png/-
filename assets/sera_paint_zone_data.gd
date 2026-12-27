@@ -42,6 +42,7 @@ const MATERIALS := {
     "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
+    "LPS": {"lps_armor": 1, "lps_crystal": 5, "lps_crystaldeep": 5, "lps_crystallight": 5, "lps_dome": 3, "lps_frame": 3, "lps_framesub": 4, "lps_glow": 6, "lps_metal": 7, "lps_void": 3, "lps_window": 2},
     "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
     "DME": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameLink": 7, "FrameSub": 4, "Glow": 6, "KeyColor": 5, "Visor": 6},
@@ -319,6 +320,13 @@ const NATIVE := {
         "head": {1: "f8e8e2", 3: "584941", 4: "4f4a48", 5: "b68d70", 6: "d6b69d", 7: "362f2e"},
         "legs": {1: "e9d6cc", 2: "ddc9b9", 3: "554b44", 4: "655850", 5: "b98b57", 7: "4b413a"},
         "torso": {1: "f4e2d6", 2: "ebdad0", 3: "493f3a", 4: "655952", 5: "876540"},
+    },
+    "LPS": {
+        "arms": {1: "e9e7ee", 2: "232231", 3: "57535f", 4: "3f3c48", 5: "2a50ea", 6: "ffb21e", 7: "8a8696"},
+        "booster": {1: "e9e7ee", 2: "232231", 3: "57535f", 4: "3f3c48", 6: "ffb21e"},
+        "head": {1: "e9e7ee", 3: "17161f", 4: "3f3c48", 6: "ffb21e", 7: "57535f"},
+        "legs": {1: "e9e7ee", 2: "232231", 3: "57535f", 4: "3f3c48", 5: "2a50ea", 6: "ffb21e", 7: "57535f"},
+        "torso": {1: "e9e7ee", 3: "57535f", 4: "3f3c48", 6: "ffb21e", 7: "8a8696"},
     },
     "DME": {
         "arms": {1: "cecdd0", 2: "cecdd0", 3: "4e4e51", 5: "3a4764", 6: "93dcdc", 7: "4e4e51"},

@@ -516,6 +516,7 @@ func mount(arms: String) -> void:
         "RBC": grip = Vector3(0.098, -0.037, 0.0)
         "RBG": grip = Vector3(0.098, -0.037, 0.0)
         "RBH": grip = Vector3(0.098, -0.037, 0.0)
+        "LPS": grip = Vector3(0.128, -0.055, 0.0)
         "RAI": grip = Vector3(0.098, -0.037, 0.0)
         "TAR": grip = Vector3(0.098, -0.037, 0.0)
         "FUJ": grip = Vector3(0.098, -0.037, 0.0)

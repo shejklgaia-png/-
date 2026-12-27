@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 308,
+  "count": 313,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6903,6 +6903,111 @@
         }
       },
       "png_sha256": "f537027a5b6d2b1fbd0c16946325956abba1e34c74af604b36e950685d961c65"
+    },
+    "H54": {
+      "name": "ラピス 頭部",
+      "slot": "head",
+      "rig_set": "LPS",
+      "source_model": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "capture": "LPS R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H54.png",
+          "size": 82,
+          "png_sha256": "c20546449b4fb13d5b6374dcb19646d42e081a2f940ccbabd9456fac54a00e54"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H54.png",
+          "size": 96,
+          "png_sha256": "dc47f4e35eb32fe0871bf5f770de7498432f97c136bd50c6dda4f9f48d644bb5"
+        }
+      },
+      "png_sha256": "9ca14df4fc6ec1267cc192f75c2843b4b00f30e49ecc74748d39005c10e1fee2"
+    },
+    "T52": {
+      "name": "ラピス 胴部",
+      "slot": "torso",
+      "rig_set": "LPS",
+      "source_model": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "capture": "LPS R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T52.png",
+          "size": 82,
+          "png_sha256": "b9091dcdd3bdc35a273dfd0ed71f305767a74fdb844bfbc1c07625e5e135b124"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T52.png",
+          "size": 96,
+          "png_sha256": "dc24c8f50339f894a8c4a20b60974b80e05ec9bef1b59cb812bb4a094f2437f1"
+        }
+      },
+      "png_sha256": "860fb0aaae72dab02c584fab48d7f9340e9871611dffb75d42f259d819a1001c"
+    },
+    "A52": {
+      "name": "ラピス 腕部",
+      "slot": "arms",
+      "rig_set": "LPS",
+      "source_model": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "capture": "LPS R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A52.png",
+          "size": 82,
+          "png_sha256": "fb63505878a5fc4ca35ea6151fc034554ce84d81f9aa3898fbd97359c3b92aac"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A52.png",
+          "size": 96,
+          "png_sha256": "cafc7ad9f154173557a6e7fb31e642360e643f6b963563782202ff1243c901d9"
+        }
+      },
+      "png_sha256": "5f5269d368eb0e8f3509a14a254b86759022ffa346e74fcbea74c6a56d8cd77e"
+    },
+    "L53": {
+      "name": "ラピス 脚部",
+      "slot": "legs",
+      "rig_set": "LPS",
+      "source_model": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "capture": "LPS R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L53.png",
+          "size": 82,
+          "png_sha256": "c0dd3c1276e94996213e218593d0de48a6e6bb560056e5ec96f99551f8fe457c"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L53.png",
+          "size": 96,
+          "png_sha256": "5f6a17c08dd293d956e6f409f8d8ebd177be51acec786d5b6a2f38c65ec15e59"
+        }
+      },
+      "png_sha256": "379c082e1b660178bbc294a497d474e17a8d1653dc27a27307d2037ec7edbfa4"
+    },
+    "B32": {
+      "name": "ラピス ブースター",
+      "slot": "booster",
+      "rig_set": "LPS",
+      "source_model": "models/modular/lps_r01.glb",
+      "source_sha256": "fb913356bdeddf214f688b5f3cab5797d2e506873740d9f38db99d65c1d7651e",
+      "capture": "LPS R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B32.png",
+          "size": 82,
+          "png_sha256": "2830e945ee59afaf6c1c87bdbad457534ad20721ed5fafc60a10f173939414fd"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B32.png",
+          "size": 96,
+          "png_sha256": "6fb2201e7e774f1a00fef842eed83536e90a8679666374cf1449db36f5c73e7f"
+        }
+      },
+      "png_sha256": "b0548ef069636481825bcd7a79efc6503d7a068ffa83ea361eb71f65a8ff3c3d"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

@@ -55,6 +55,7 @@ var _recheck_visibility: bool = true
 var _player_source_keys: Dictionary = {}
 var _seen_meshes: Dictionary = {} # source id -> mesh its ID copy was made from
 var _next_id: int = 1
+var _shared_id: int = 0 # 番号が足りない時に共用する番号
 var _id_allocations: Dictionary = {} # source id -> {first, count}
 var _free_ranges: Array[Dictionary] = []
 var _base_scene: WeakRef
@@ -1467,7 +1468,13 @@ func _rescan() -> bool:
                 allocation_count = 1
                 identification = _allocate_ids(1, actor_priority)
                 if identification < 0:
-                    continue
+                    if not actor_priority:
+                        continue
+                    # NEXUSと装備の画面は、着ていない機体の部品も番号を使うので、機体が増えると足りなくなる。
+                    # 機体の部品は線を消さず、先頭から順に番号を共用する（同じ番号の部品が隣り合った時だけ、継ぎ目の線が出ない）
+                    allocation_count = 0
+                    _shared_id = _shared_id % MAX_IDENTIFIED_MESHES + 1
+                    identification = _shared_id
         elif is_contact:
             identification = _contact_id_for(key)
             if identification <= 0:

@@ -5113,7 +5113,7 @@ func _process(delta: float) -> void:
                     _wr05_keep_recovery_blade_clear()
             if current_clip.begins_with("Claw_") or current_clip.begins_with("Hammer_"):
                 position.y = heavy_sword.ease_height(_claw_last_y, position.y, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y - low, delta)
-    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
+    elif get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS or _mixed_fitted_plant() or (step_playback and _hammer_equipped()):
         _ground_fitted_action()
     if not is_nan(_hammer_from_y) or _hammer_gap > 0.0:
         _join_hammer_height()
@@ -6403,6 +6403,7 @@ const OWN_LEGS := {
     "RBD": {"bind": ModularArmor.Rabbit.SETS["RBD"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBD"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBD"]["tips"]},
     "RBG": {"bind": ModularArmor.Rabbit.SETS["RBG"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBG"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBG"]["tips"]},
     "RBH": {"bind": ModularArmor.Rabbit.SETS["RBH"]["legs"], "boot": ModularArmor.Rabbit.SETS["RBH"]["boot"], "tips": ModularArmor.Rabbit.SETS["RBH"]["tips"]},
+    "LPS": {"bind": ModularArmor.Rabbit.SETS["LPS"]["legs"], "boot": ModularArmor.Rabbit.SETS["LPS"]["boot"], "tips": ModularArmor.Rabbit.SETS["LPS"]["tips"]},
     "RAI": {"bind": ModularArmor.Rabbit.SETS["RAI"]["legs"], "boot": ModularArmor.Rabbit.SETS["RAI"]["boot"], "tips": ModularArmor.Rabbit.SETS["RAI"]["tips"]},
     "TAR": {"bind": ModularArmor.Rabbit.SETS["TAR"]["legs"], "boot": ModularArmor.Rabbit.SETS["TAR"]["boot"], "tips": ModularArmor.Rabbit.SETS["TAR"]["tips"]},
     "FUJ": {"bind": ModularArmor.Rabbit.SETS["FUJ"]["legs"], "boot": ModularArmor.Rabbit.SETS["FUJ"]["boot"], "tips": ModularArmor.Rabbit.SETS["FUJ"]["tips"]},
@@ -6524,8 +6525,8 @@ func _mixed_fitted_plant() -> bool:
                 and ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) in ["A", "AMB"])):
         return false
     return ModularArmor.uses_standard_legs(get_equipment_selection("legs")) and (
-        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"]
-        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"]
+        get_equipment_selection("torso") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"]
+        or get_equipment_selection("arms") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"]
         or ModularArmor.Letters.any(get_equipment_selection("torso"), get_equipment_selection("arms")))
 
 
@@ -6580,7 +6581,7 @@ func _ground_fitted_action() -> void:
         position.y -= gap * landing
     # A mixed standard leg only needs negative sole penetration removed
     # during the approach and third swing. Its authored lift is untouched.
-    elif ((get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS)
+    elif ((get_equipment_selection("legs") in [ModularArmor.S04, NeonProfile.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.AST, ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"] or get_equipment_selection("legs") in ModularArmor.Letters.IDS)
             and not jump_playback and not step_playback and current_clip not in BOOST_CLIPS):
         position.y -= minf(gap, 0.04)
 

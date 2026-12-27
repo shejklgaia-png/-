@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -1124,7 +1124,7 @@ func _settle_slim_f1_grasp() -> void:
     preview_arm_adapter.call("align_weapon_mounts")
 
 # A03の腕(rig_set C)を前からある胴に付けた時に、肩を内へ寄せる量(m)。肩の高さと前後、腕の長さは変えない。
-const F1_INSET := {"RBD": 0.138, "DOM": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
+const F1_INSET := {"LPS": 0.032, "RBD": 0.138, "DOM": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
 # A03の腕は、振ると肩の円盤が弧を描いて動く。肩の小さい胴では攻撃の途中で外れるので、円盤を元の位置へ戻す割合(1で動かない)。
 const F1_HOLD := {"KRG": 1.0, "RBC": 1.0, "SUI": 0.9, "S01": 1.0, "RBH": 0.8, "OBS": 0.7, "AST": 0.6, "NEON": 0.6, "PAK": 0.6, "RBA": 0.5, "BEN": 0.5, "MAK": 0.4, "VSP": 0.4, "IVR": 0.3, "S04": 0.3, "SND": 0.3, "ARIA": 0.3}
 const F1_SWING := 0.092 # 回る中心から円盤までの距離(m)
@@ -1132,7 +1132,7 @@ const F1_SWING := 0.092 # 回る中心から円盤までの距離(m)
 const PAIR_INSET := {"FIN": {"S04": 0.055}, "WHT": {"VSP": 0.024}, "D02": {"VSP": 0.024}, "NEON": {"KRG": 0.028, "ARIA": 0.006},
     "S01": {"S04": 0.026}, "WHL": {"MAR": 0.007}, "SND": {"HKG": 0.007}, "C": {"ARIA": 0.018}}
 # 前からある腕を、T03の胴の肩の輪へ直接合わせる時の、輪の中心から肩軸までの距離(m、右肩。左は鏡。外・上・後ろが正)
-const R24_SEAT := {"RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
+const R24_SEAT := {"LPS": Vector3(0.08, 0.0, 0.0), "RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
 var r24_ring: Dictionary = {}
 var f1_before: Dictionary = {}
 
@@ -1315,6 +1315,7 @@ const S13_LID_ON := {
     "RBD": Vector3(0.0, 0.172406, -0.1132),
     "RBG": Vector3(0.0, -0.130594, 0.02),
     "RBH": Vector3(0.0, -0.203694, 0.0456),
+    "LPS": Vector3(0.0, -0.248, 0.0),
     "RAI": Vector3(0.0, -0.243114, 0.06826),
     "TAR": Vector3(0.0, -0.279094, 0.0632),
     "FUJ": Vector3(0.0, -0.275794, 0.0668),
@@ -1791,7 +1792,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -2852,7 +2853,7 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05))
         ModularArmor.ORG:
             _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
-        "RBA", "RBC", "RBD", "RBG", "RBH":
+        "RBA", "RBC", "RBD", "RBG", "RBH", "LPS":
             _install_rabbit_exhaust(set_id)
         ModularArmor.SUI:
             _install_modular_exhaust(ModularArmor.SUI, Vector3(0.135, -0.086, 0.06))
