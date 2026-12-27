@@ -23,7 +23,6 @@ var lane:=.150
 var bob:=1.
 var sway:=1.
 var apart:=0.                # metres a swinging leg keeps from the one she stands on
-var gentle:=false            # boots set down with care: no part of them starts or stops in one frame
 
 ## plants: [side, down, up, {at: Vector3 mark, yaw, peel, strike, lift, arc,
 ## pivot, roll, slap}]. Without a mark the boot is put where the hip passes over
@@ -124,19 +123,23 @@ func boot(s:float,side:String)->Transform3D:
     var span:float=float(b.down)-float(a.up)
     var k:=clampf((s-float(a.up))/span,0.,1.)
     var jog:float=Keys.at(gait,(float(a.up)+float(b.down))*.5)
-    if gentle:return _careful(a,b,s,k,span,1. if side=="R" else -1.)
     var walked:=_walk(a,b,s,k,span,1. if side=="R" else -1.)
     if jog<=.001:return walked
     var ran:=_jog(a,b,s,k,span,1. if side=="R" else -1.)
     if jog<.999:ran=Transform3D(Basis(walked.basis.get_rotation_quaternion().slerp(ran.basis.get_rotation_quaternion(),jog)),walked.origin.lerp(ran.origin,jog))
     return _clear(ran,smoothstep(0.,.15,k)*(1.-smoothstep(.84,1.,k)))
 
-## Where the other boot stands, or stood last.
+## Where the other boot stands, or, while that one is up as well, how far it has
+## gone from its old mark to the new one.
 func _planted(side:String,s:float)->Vector3:
     var rows:Array=feet[side]
     var n:=0
     while n<rows.size()-1 and s>=float(rows[n+1].down):n+=1
-    return _stand(rows[n],minf(s,float(rows[n].up))).origin
+    var a:Dictionary=rows[n]
+    var here:=_stand(a,minf(s,float(a.up))).origin
+    if s<=float(a.up) or n==rows.size()-1:return here
+    var b:Dictionary=rows[n+1]
+    return here.lerp(_stand(b,b.down).origin,smoothstep(float(a.up),float(b.down),s))
 
 ## A boot in the air keeps its toe, and its heel, off the ground. air: 0..1
 static func _clear(at:Transform3D,air:float)->Transform3D:
@@ -148,17 +151,15 @@ static func _clear(at:Transform3D,air:float)->Transform3D:
 
 func _stand(r:Dictionary,s:float)->Transform3D:
     var u:=clampf(1.-(float(r.up)-s)/float(r.roll),0.,1.)
-    var v:=clampf(1.-(s-float(r.down))/float(r.slap),0.,1.)
+    # It comes down flat as smoothly as it was put there, not in one frame.
+    var v:=clampf(1.-(s-float(r.down))/(float(r.slap)*1.7),0.,1.)
     var mark:Vector3=r.at
     var yaw:float=r.yaw
     if r.pivot!=0. and u>0.:
         var toe:=mark+Stage.facing(yaw)*Vector3(0.,0.,-TOE)
         yaw+=float(r.pivot)*smoothstep(0.,1.,u)
         mark=toe-Stage.facing(yaw)*Vector3(0.,0.,-TOE)
-    if gentle:
-        v=clampf(1.-(s-float(r.down))/(float(r.slap)*1.7),0.,1.)
-        v=sqrt(smoothstep(0.,1.,v))
-    return _tipped(mark,yaw,float(r.strike)*v*v-float(r.peel)*u*u*(1.6-.6*u))
+    return _tipped(mark,yaw,float(r.strike)*smoothstep(0.,1.,v)-float(r.peel)*u*u*(1.6-.6*u))
 
 ## tilt: toe up over the heel edge, or, negative, heel up over the toe edge. A
 ## boot that steps back comes down on its toe and leaves over its heel: both
@@ -170,38 +171,11 @@ static func _tipped(mark:Vector3,yaw:float,tilt:float)->Transform3D:
 func _off(r:Dictionary)->Transform3D:
     return _stand(r,r.up)
 
-## Low swing: toe leaves last, passes close to the ground, heel arrives first.
+## Low swing: toe leaves last, passes close to the ground, heel arrives first. It
+## is led by the edge that left the ground last and, in the end, by the one that
+## comes down first: neither is dragged, and no part of the boot starts or stops
+## in one frame.
 func _walk(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Transform3D:
-    var from:=_off(a)
-    var to:=_tipped(b.at,b.yaw,b.strike)
-    var gone:=(from.origin-_stand(a,float(a.up)-.01).origin)/.01*span
-    var way:=to.origin-from.origin
-    way.y=0.
-    var leave:=way.normalized()*clampf(gone.dot(way.normalized()),0.,way.length()*1.6) if way.length()>.01 else Vector3.ZERO
-    var k2:=k*k
-    var k3:=k2*k
-    var p:=from.origin*(2.*k3-3.*k2+1.)+leave*(k3-2.*k2+k)+to.origin*(3.*k2-2.*k3)+way*.30*(k3-k2)
-    var air:=sin(PI*k)
-    # A folded leg travels under its own hip, whatever the width of the stance.
-    var body:=hips(s)
-    var facing:=Stage.facing(yaw_at(s))
-    var across:float=(facing.inverse()*(p-body)).x
-    p+=facing.x*(lerpf(across,HIP*out,.8*air)-across+float(b.arc)*out*air)
-    if apart>0.:
-        var past:=facing.inverse()*(p-_planted("L" if out>0. else "R",s))
-        var short:=apart*(1.-smoothstep(.18,.55,absf(past.z)))*smoothstep(0.,.14,k)*(1.-smoothstep(.86,1.,k))-past.x*out
-        p+=facing.x*out*(short+sqrt(short*short+.0004))*.5*air
-    var pitch:float=Keys.at([[0.,-float(a.peel)],[.13,-float(a.peel)*1.06],[.46,-7.],[.66,2.],[.88,float(b.strike)],[1.,float(b.strike)]],k)
-    var clear:float=Keys.at([[0.,0.,"go"],[.28,float(b.lift)],[.70,float(b.lift)*.62],[1.,0.,"hit"]],k)
-    var yaw:=lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k))
-    var t:=deg_to_rad(pitch)
-    p.y=S.FLOOR+clear-minf(-SOLE*cos(t)+TOE*sin(t),-SOLE*cos(t)-HEEL*sin(t))
-    return Transform3D(Stage.facing(yaw)*Basis(Vector3.RIGHT,t),p)
-
-## The same swing set down with care. It is led by the edge that left the ground
-## last and, in the end, by the one that comes down first: neither is dragged,
-## and no part of the boot starts or stops in one frame.
-func _careful(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->Transform3D:
     var from:=_off(a)
     var to:=_tipped(b.at,b.yaw,b.strike)
     var last:=Vector3(0.,-SOLE,HEEL if float(a.peel)<0. else -TOE)
@@ -210,7 +184,7 @@ func _careful(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->T
     var go:=lerpf(there,k*k*k*(10.-15.*k+6.*k*k),.8)
     # The heel goes on rising as fast as it left, and the boot comes down level.
     var on:=1.+minf(.30,.15*span*1.4/(1.7*float(a.roll)))
-    var pitch:float=Keys.at([[0.,-float(a.peel),"go"],[.15,-float(a.peel)*on],[.50,-7.*signf(a.peel)],[.72,2.*signf(b.strike)],[.94,float(b.strike)],[1.,float(b.strike)]],k)
+    var pitch:float=Keys.at([[0.,-float(a.peel),"on"],[.15,-float(a.peel)*on],[.50,-7.*signf(a.peel)],[.72,2.*signf(b.strike)],[.94,float(b.strike)],[1.,float(b.strike)]],k)
     var clear:float=Keys.at([[0.,0.],[.30,float(b.lift)],[.64,float(b.lift)*.72],[1.,0.]],k)
     var t:=deg_to_rad(pitch)
     var turned:=Stage.facing(lerpf(float(a.yaw)+float(a.pivot),float(b.yaw),smoothstep(.1,.85,k)))*Basis(Vector3.RIGHT,t)
@@ -220,6 +194,10 @@ func _careful(a:Dictionary,b:Dictionary,s:float,k:float,span:float,out:float)->T
     var facing:=Stage.facing(yaw_at(s))
     var across:float=(facing.inverse()*(p-hips(s))).x
     p+=facing.x*(lerpf(across,HIP*out,.8*air)-across+float(b.arc)*out*air)
+    if apart>0.:
+        var past:=facing.inverse()*(p-_planted("L" if out>0. else "R",s))
+        var short:=apart*(1.-smoothstep(.18,.55,absf(past.z)))-past.x*out
+        p+=facing.x*out*(short+sqrt(short*short+.0004))*.5*air
     # The lowest edge, the toe's or the heel's, changes from the one to the other
     # smoothly while the boot is up.
     var tilt:=(TOE+HEEL)*sin(t)

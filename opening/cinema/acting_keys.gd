@@ -3,11 +3,13 @@
 ## A row is [time, value]. Values are floats or Vector3s. Between rows the curve
 ## is a monotone cubic: it eases into every hold and turning point, runs through
 ## the keys of one continuous move, and never overshoots what was keyed.
-## A third entry names a contact: "hit" arrives at speed and stops dead,
-## "land" arrives at speed and is stopped over the last few frames, "go" leaves
-## at speed. The ends hold.
+## A third entry names a contact: "hit" arrives at speed and stops short, "land"
+## arrives at speed and is stopped over the last few frames, "go" sets off at
+## speed, "on" leaves at the speed it already had. Nothing starts or stops in one
+## frame: at sixty of them a second that reads as a skip. The ends hold.
 extends RefCounted
 const GIVE:=.040             # half of the time a landing takes to stop, seconds
+const JAR:=.020              # the same for a knock or a start
 
 static func at(rows:Array,s:float)->Variant:
     var last:=rows.size()-1
@@ -39,22 +41,28 @@ static func _piece(before:Array,a:Array,b:Array,beyond:Array,s:float,k:int)->flo
     var h:float=b[0]-a[0]
     var pa:=_read(a,k)
     var pb:=_read(b,k)
-    # What lands is there a moment early and has come to rest by its key.
-    var soft:=minf(GIVE,h*.25) if _flag(b)=="land" else 0.
-    h-=soft
+    # What lands is there a moment early and has come to rest by its key; what
+    # sets off is at speed a moment after its own.
+    var stops:=minf(GIVE if _flag(b)=="land" else JAR,h*.25) if _flag(b) in ["hit","land"] else 0.
+    var starts:=minf(JAR,h*.25) if _flag(a)=="go" else 0.
+    h-=stops+starts
+    s-=starts
     var slope:=(pb-pa)/h
     var leave:=0.
     var land:=0.
-    if _flag(a)=="go":leave=slope*1.7
+    if _flag(a) in ["go","on"]:leave=slope*1.7
     elif not _flag(a) in ["hit","land"] and not before.is_empty():leave=_tangent(before,a,b,k)
     if _flag(b) in ["hit","land"]:land=slope*1.9
-    elif _flag(b)!="go" and not beyond.is_empty():land=_tangent(a,b,beyond,k)
-    var u:=minf((s-float(a[0]))/h,1.)
+    elif not _flag(b) in ["go","on"] and not beyond.is_empty():land=_tangent(a,b,beyond,k)
+    var u:=clampf((s-float(a[0]))/h,0.,1.)
     var u2:=u*u
     var u3:=u2*u
     var p:=pa*(2.*u3-3.*u2+1.)+leave*h*(u3-2.*u2+u)+pb*(3.*u2-2.*u3)+land*h*(u3-u2)
-    var near:=soft-absf(s-float(a[0])-h)
-    return p-land*near*near/(4.*soft) if near>0. else p
+    var near:=stops-absf(s-float(a[0])-h)
+    if near>0.:p-=land*near*near/(4.*stops)
+    var off:=starts-absf(s-float(a[0]))
+    if off>0.:p+=leave*off*off/(4.*starts)
+    return p
 
 ## The same curve for orientations: rows of [time, Basis].
 static func turn(rows:Array,s:float)->Basis:

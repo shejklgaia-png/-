@@ -66,7 +66,8 @@ static func _on_lid(s:float)->Transform3D:
     var x:float=Keys.at([[6.55,0.],[7.50,.001],[JOLT,.001,"go"],[8.44,.030],[JOLT2,.032,"go"],[8.70,.060],[JOLT3,.064]],s)
     var z:float=Keys.at([[6.55,0.],[7.50,.006],[JOLT,.006],[8.44,.0],[JOLT3,-.004]],s)
     var yaw:float=Keys.at([[6.55,0.],[7.50,-.010],[JOLT,-.010,"go"],[8.44,.030],[JOLT2,.030,"go"],[8.70,.070],[JOLT3,.080]],s)
-    var rattle:=.030*sin(s*71.)*(_after(s,JOLT)+_after(s,JOLT2))*(1.-smoothstep(JOLT3-.04,JOLT3,s))
+    # Each shake sets in from where the plate lies.
+    var rattle:=.030*(sin((s-JOLT)*71.)*_after(s,JOLT)+sin((s-JOLT2)*71.)*_after(s,JOLT2))*(1.-smoothstep(JOLT3-.04,JOLT3,s))
     var hop:=.010*_hop(s,JOLT,.085)+.008*_hop(s,JOLT2,.075)
     return Transform3D(Basis(Vector3.RIGHT,rattle)*Basis(Vector3.UP,TURNED+yaw),
         Vector3(REST.x+x,LID+.0195+hop+absf(rattle)*.14,REST.z+z))

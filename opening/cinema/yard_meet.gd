@@ -15,7 +15,7 @@ const LAST:=S.BACK_CASE_CUT
 const STEP:=25.98            # her boot
 const FACE:=28.36            # 03B
 const GIVES:=27.62           # the leg
-const LEG:=29.345            # 03C
+const LEG:=19.58             # 03C, on the story clock like the cut itself
 
 static func owns(t:float)->bool:
     return t>=CUT and t<LAST
@@ -93,10 +93,10 @@ const WRIST:=[[25.10,Vector3(-.455,.545,.262)],[25.44,Vector3(-.450,.560,.290)],
     [26.98,Vector3(-.420,.520,.350)],[27.34,Vector3(-.452,.575,.236)],[27.80,Vector3(-.455,.545,.258)]]
 const POINTS:=[[25.10,Vector3(.17,-.08,.98)],[25.44,Vector3(.18,-.16,.97)],[25.74,Vector3(.28,-.50,.82)],[26.02,Vector3(.34,-.74,.60)],[26.07,Vector3(.34,-.74,.60)],[26.14,Vector3(.33,-.66,.68)],[26.62,Vector3(.33,-.68,.66)],
     [26.98,Vector3(.24,-.34,.91)],[27.34,Vector3(.16,.06,.98)],[27.80,Vector3(.17,-.07,.98)]]
-const GAP:=[[25.10,.095],[25.50,.12],[25.90,.205],[26.62,.205],[27.10,.10],[27.5,.080]]
+const GAP:=[[25.10,.095],[25.50,.12],[25.90,.205],[26.62,.205],[27.10,.10],[27.5,.088]]
 
-static func _him(cast,s:float)->void:
-    C.play(cast,{"root":ROOT if s<LEG else ASIDE,"turn":HULL,"look":SEES,"lean":LEAN,"body":BODY,"ears":EARS},s)
+static func _him(cast,t:float,s:float)->void:
+    C.play(cast,{"root":ROOT if t<LEG else ASIDE,"turn":HULL,"look":SEES,"lean":LEAN,"body":BODY,"ears":EARS},s)
     # The other one keeps clear of the tread as the hull dips.
     C.at_rest(cast,s,Keys.at([[25.0,.02],[25.40,.04],[26.02,.115],[26.62,.10],[27.10,.04],[27.40,.05],[28.0,.02],[28.7,.02],[29.0,.05]],s),0.)
     if s<27.80:
@@ -106,5 +106,5 @@ static func _him(cast,s:float)->void:
 
 static func pose(cast,t:float)->void:
     var s:=clock(t)
-    _him(cast,s)
+    _him(cast,t,s)
     _her(cast,s)

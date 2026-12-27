@@ -14,7 +14,7 @@ const LAST:=S.END             # the battle takes her from here
 const LETS_GO:=145.64         # the fist opens
 const GRAB:=149.78            # and closes on it again
 const UP:=149.82              # she starts to rise
-const ALONE:=148.93           # 11B
+const ALONE:=148.9315           # 11B
 const GUARD:=152.88           # the girder is set
 
 static func owns(t:float)->bool:
@@ -108,8 +108,6 @@ static func pose(cast,t:float)->void:
         Stage.legs(cast,on[0],on[1],on[2])
         _arm(cast,s)
         Stage.head(cast,yaw,_look(cast,yaw,s))
-    var moved:Variant=cast.get("lab_crane_delta")
-    if moved!=null:cast.player.global_position.z+=float(moved)
 
 # --- the girder ------------------------------------------------------------------
 const SEATED:=Vector3(.134,-.36925,-1.)  # where the tool sits in her fist
@@ -131,6 +129,7 @@ const LIES_AT:=Vector3(-.1241,.3605,2.9458)     # the wrist that has hold of it 
 const LIES_ALONG:=Vector3(.642788,0.,.766044)   # turned out from her, clear of him
 const DROP:=.16                                 # metres it falls out of the fist
 const FALL:=.18                                 # and the time that takes
+const LET_GO:=Quaternion(0.61456,-0.70781,-0.17376,0.30189)   # how the fist has it then
 const CARRY_AT:=[[GRAB,Vector3(.585,.3605,-.080)],[149.93,Vector3(.575,.435,-.085)],[150.00,Vector3(.580,.535,-.105)],[150.08,Vector3(.575,.640,-.145)],[150.16,Vector3(.565,.750,-.195)],[150.24,Vector3(.555,.860,-.240)],[150.36,Vector3(.540,.995,-.285)],[150.84,Vector3(.530,1.085,-.280)],[151.70,Vector3(.530,1.095,-.250)],[152.0,Vector3(.520,1.080,-.200)]]
 const CARRY_ALONG:=[[GRAB,Vector3(.574,0.,-.819)],[149.93,Vector3(.570,.05,-.820)],[150.00,Vector3(.550,.18,-.820)],[150.08,Vector3(.500,.42,-.800)],[150.16,Vector3(.400,.75,-.700)],[150.24,Vector3(.270,.96,-.500)],[150.36,Vector3(.120,1.,-.260)],[150.84,Vector3(.100,1.,-.160)],[151.70,Vector3(.080,1.,-.220)],[152.0,Vector3(.100,1.,-.400)]]
 const CARRY_DOWN:=[[GRAB,Vector3(0.,-1.,0.)],[150.00,Vector3(0.,-1.,-.25)],[150.08,Vector3(0.,-.85,-.50)],[150.16,Vector3(0.,-.60,-.80)],[150.24,Vector3(0.,-.35,-1.)],[150.36,Vector3(0.,-.1,-1.)],[152.0,Vector3(0.,-.1,-1.)]]
@@ -161,10 +160,11 @@ static func _held(s:float)->Transform3D:
 static func girder(cast,t:float)->Variant:
     var s:=clock(t)
     if s<LETS_GO or s>=GRAB or not owns(t):return null
-    var at:=_lies(s)*Transform3D(Basis.IDENTITY,SEATED)
-    var moved:Variant=cast.get("lab_crane_delta")
-    if moved!=null:at.origin.z+=float(moved)
-    return at
+    var at:=_lies(s)
+    # Her wrist gives out before the girder lies as it will: it falls the last
+    # of the way round.
+    at.basis=Basis(LET_GO.slerp(at.basis.get_rotation_quaternion(),smoothstep(LETS_GO,LETS_GO+FALL,s)))
+    return at*Transform3D(Basis.IDENTITY,SEATED)
 
 # --- the hand she has left --------------------------------------------------------
 # It hangs from the shoulder, empty, until she wants the girder again.

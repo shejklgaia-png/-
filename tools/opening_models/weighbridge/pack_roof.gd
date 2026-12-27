@@ -65,7 +65,9 @@ func _initialize()->void:
         var q0:Vector4=rot[i*n]
         frame.set_bone_pose_rotation(i,Quaternion(q0.x,q0.y,q0.z,q0.w).normalized())
     crash.optimize(.003,.012,2)
-    crash.compress(524288,60)
+    # All of it in one page. Read back across the end of a page, a bone stands still
+    # until the next one begins and is a metre further on in one frame.
+    crash.compress(4194304,60)
     var lib:=AnimationLibrary.new()
     lib.add_animation("crash",crash)
     var player:=AnimationPlayer.new()

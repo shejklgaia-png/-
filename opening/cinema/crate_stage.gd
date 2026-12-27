@@ -100,10 +100,13 @@ static func act(cast,sheet:Dictionary,s:float)->void:
 
 ## One claw from where the wrist is and which way the pads point, right, up and
 ## ahead on the hull, so that it goes where the hull goes.
-static func arm(cast,side:String,wrist_at:Vector3,pads:Vector3,gap:float)->float:
+## under: the pads go down past the plumb line and the back of the claw goes over
+## with them. Held to the sky it would spin half round in a frame there.
+static func arm(cast,side:String,wrist_at:Vector3,pads:Vector3,gap:float,under:=false)->float:
     var out:=1. if side=="L" else -1.
+    var dip:=atan2(-pads.y,pads.z) if under else 0.
     pinch(cast,side,gap)
-    return reach(cast,side,mount(cast.partner)*Transform3D(claw(Vector3(pads.x,pads.y,-pads.z),Vector3(-.14*out,.98,0.)),Vector3(wrist_at.x,wrist_at.y,-wrist_at.z)))
+    return reach(cast,side,mount(cast.partner)*Transform3D(claw(Vector3(pads.x,pads.y,-pads.z),Vector3(-.14*out,.98*cos(dip),-.98*sin(dip))),Vector3(wrist_at.x,wrist_at.y,-wrist_at.z)))
 
 ## Metres run by the tread on his own right alone, where it stands or hangs.
 ## Every other bone stays as it is, the shed links on the ground among them.

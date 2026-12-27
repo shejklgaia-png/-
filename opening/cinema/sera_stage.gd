@@ -164,46 +164,57 @@ static func _over_toe(flat:Basis,pitch:float,toe:Vector3)->Transform3D:
 ## Where the leg has no room for this boot: a standing one turns over its own
 ## toe edge, the heel lower for a folded knee and higher for a long stride. A
 ## free one also passes closer to the ground and later under the hip. Each of
-## these begins from nothing where the one before it is used up, so that no
-## boot is ever in one place now and in another a frame later.
+## these begins from nothing where the one before it is used up, and begins to
+## give before the stop is reached, so that no boot is ever in one place now and
+## in another a frame later.
+const NEAR_FOLD:=9.          # what _tight counts, and metres for a long stride
+const NEAR_END:=.014
 static func _room(goal:Transform3D,hip:Transform3D)->Transform3D:
     var past:=func(t:Transform3D)->float:return t.origin.distance_to(hip.origin)-Run.EXTEND+.004
     var tight:=func(t:Transform3D)->float:return _tight(hip,t.origin)
     var long:float=past.call(goal)
-    if long<=0. and tight.call(goal)<=0.:return goal
+    var fold:float=tight.call(goal)
+    if long<=-NEAR_END and fold<=-NEAR_FOLD:return goal
     var frame:=goal.basis.orthonormalized()
     var a:=asin(clampf(-frame.z.y,-1.,1.))
     var flat:=frame*Basis(Vector3.RIGHT,-a)
     var toe:=goal.origin+frame*Vector3(0.,-SOLE,-TOE)
     var heel:=goal.origin+frame*Vector3(0.,-SOLE,HEEL)
-    if long>0.:
+    if long>-NEAR_END:
         # The higher the toe already is, the less of this is left to do.
         var near:=.95*(1.-smoothstep(S.FLOOR+.010,S.FLOOR+.060,toe.y))
-        return _reach(func(u:float)->Transform3D:return _over_toe(flat,a-near*u,toe),past)
+        return _reach(func(u:float)->Transform3D:return _over_toe(flat,a-near*u,toe),past,_give(long,NEAR_END))
+    var aim:=_give(fold,NEAR_FOLD)
     var clear:=maxf(0.,minf(toe.y,heel.y)-S.FLOOR-.004)
     var result:=goal
-    if a<0.:result=_reach(func(u:float)->Transform3D:return _over_toe(flat,a*(1.-u),toe),tight)
+    if a<0.:result=_reach(func(u:float)->Transform3D:return _over_toe(flat,a*(1.-u),toe),tight,aim)
     var low:=result
-    if tight.call(low)>.01:result=_reach(func(u:float)->Transform3D:return Transform3D(low.basis,low.origin+Vector3.DOWN*clear*u),tight)
+    if tight.call(low)>aim+.01:result=_reach(func(u:float)->Transform3D:return Transform3D(low.basis,low.origin+Vector3.DOWN*clear*u),tight,aim)
     var late:=result
-    if tight.call(late)>.01:result=_reach(func(u:float)->Transform3D:return Transform3D(late.basis,late.origin+flat.z*minf(.30,clear*4.)*u),tight)
+    if tight.call(late)>aim+.01:result=_reach(func(u:float)->Transform3D:return Transform3D(late.basis,late.origin+flat.z*minf(.30,clear*4.)*u),tight,aim)
     return result
 
-## The least change along one correction that satisfies the joint, or as much of
-## it as helps.
-static func _reach(way:Callable,over:Callable)->Transform3D:
+## How near a stop a joint may still be when it would go there, or past it, at
+## x: up to the last stretch as it is, and never beyond.
+static func _give(x:float,stretch:float)->float:
+    if x<=-stretch:return x
+    return 0. if x>=stretch else x-pow(x+stretch,2.)/(4.*stretch)
+
+## The least change along one correction that brings the joint to aim, or as much
+## of it as helps.
+static func _reach(way:Callable,over:Callable,aim:=0.)->Transform3D:
     var near:=0.
     var best:=0.
     var least:float=over.call(way.call(0.))
-    if least<=0.:return way.call(0.)
+    if least<=aim:return way.call(0.)
     for n in range(1,9):
         var u:=n/8.
         var now:float=over.call(way.call(u))
-        if now<=0.:
+        if now<=aim:
             var far:=u
-            for i in 10:
+            for i in 12:
                 var mid:=(near+far)*.5
-                if over.call(way.call(mid))<=0.:far=mid
+                if over.call(way.call(mid))<=aim:far=mid
                 else:near=mid
             return way.call(far)
         if now<least:

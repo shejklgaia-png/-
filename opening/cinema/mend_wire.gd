@@ -32,7 +32,7 @@ const TAKE_UPPER:=.56
 const TAKE_LOWER:=.90
 const MATED:=2.20
 const LET_LOWER:=2.46
-const CLOSE:=2.811
+const CLOSE:=2.8112
 const HOME:=4.16
 const LET_UPPER:=4.36
 

@@ -1,3 +1,3 @@
 extends RefCounted
 ## Bump with each bundled cinematic release; leave the startup entry unchanged.
-const LABEL := "R346"
+const LABEL := "R347"

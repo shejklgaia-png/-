@@ -11,7 +11,7 @@ const RoundTurn=preload("res://opening/cinema/round_turn_leader.gd")
 const OptionalImport=preload("res://opening/cinema/optional_scene_import.gd")
 const FINISHED_LEADER_PATH:="res://opening/cinema/assets/r319_finished_leader.glb"
 # The fitted model has face groups but intentionally no UVs. Use the same
-# physical opaque response as the loose ImmediateMesh, without a UV lookup.
+# physical opaque response as the loose strand, without a UV lookup.
 const WOVEN_PAINT:="""
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
@@ -39,7 +39,7 @@ const CORD:Animation=preload("res://opening/cinema/clips/R2_LashCord.tres")
 
 var root:Node3D
 var strand:MeshInstance3D
-var tubes:=ImmediateMesh.new()
+var tubes:=ArrayMesh.new()
 var paints:Array[ShaderMaterial]=[]
 var centerline:=PackedVector3Array()
 var built_time:=-1.
@@ -193,54 +193,79 @@ func _braid(cord:PackedVector3Array)->void:
     _tube(strands[0],.00115,paints[4])
     _tube(strands[1],.00115,paints[3])
 
-static func _v(m:ImmediateMesh,p:Vector3,n:Vector3)->void:
-    m.surface_set_normal(n)
-    m.surface_add_vertex(p)
-
+## One round of the cable, or a straight piece of it. The loose end is drawn anew
+## for every picture of the take, so it goes in as whole arrays: vertex by vertex
+## it cost three times as much as all the rest of the film's frame.
 func _tube(points:PackedVector3Array,radius:float,material:Material,side:=0.)->Dictionary:
-    var sides:=PackedVector3Array()
-    var normals:=PackedVector3Array()
-    var axes:=PackedVector3Array()
+    var count:=points.size()
+    var ring:=CHORDS*2
+    var at:=PackedVector3Array()
+    var way:=PackedVector3Array()
+    at.resize(count*ring+2*(CHORDS+1))
+    way.resize(at.size())
+    var turns:=PackedVector2Array()
+    var faces:=PackedVector2Array()
+    for k in CHORDS+1:turns.append(Vector2.from_angle(TAU*k/CHORDS))
+    for k in CHORDS:faces.append((turns[k]+turns[k+1]).normalized())
     var spread:=Vector3.ZERO
-    for i in points.size():
-        var axis:Vector3=(points[mini(points.size()-1,i+1)]-points[maxi(0,i-1)]).normalized()
+    var ends:=[]
+    var n:=0
+    for i in count:
+        var axis:Vector3=(points[mini(count-1,i+1)]-points[maxi(0,i-1)]).normalized()
         if axis.is_zero_approx():axis=Vector3.FORWARD
         if i==0:spread=Vector3.UP.slide(axis)
         elif not spread.is_zero_approx():spread=spread.slide(axis)
         if spread.length_squared()<.0001:spread=Vector3.RIGHT.slide(axis)
         spread=spread.normalized()
-        normals.append(spread)
-        sides.append(axis.cross(spread).normalized())
-        axes.append(axis)
-    tubes.surface_begin(Mesh.PRIMITIVE_TRIANGLES,material)
-    for i in range(points.size()-1):
+        var across:=axis.cross(spread).normalized()
+        var middle:=points[i]+spread*side
+        var u:=spread*radius
+        var v:=across*radius
+        var from:=middle+u
         for k in CHORDS:
-            var v0:=TAU*float(k)/CHORDS
-            var v1:=TAU*float(k+1)/CHORDS
-            var a:=normals[i]*cos(v0)+sides[i]*sin(v0)
-            var b:=normals[i]*cos(v1)+sides[i]*sin(v1)
-            var c:=normals[i+1]*cos(v0)+sides[i+1]*sin(v0)
-            var d:=normals[i+1]*cos(v1)+sides[i+1]*sin(v1)
-            var n0:=(a+b).normalized()
-            var n1:=(c+d).normalized()
-            var x:=points[i]+normals[i]*side
-            var y:=points[i+1]+normals[i+1]*side
-            _v(tubes,x+radius*a,n0)
-            _v(tubes,y+radius*c,n1)
-            _v(tubes,x+radius*b,n0)
-            _v(tubes,y+radius*c,n1)
-            _v(tubes,y+radius*d,n1)
-            _v(tubes,x+radius*b,n0)
-    for at:int in [0,points.size()-1]:
-        var sign0:=1. if at==0 else -1.
-        var end:=points[at]+normals[at]*side
+            var next:=turns[k+1]
+            var to:=middle+u*next.x+v*next.y
+            var face:=faces[k]
+            var normal:=spread*face.x+across*face.y
+            at[n]=from
+            at[n+1]=to
+            way[n]=normal
+            way[n+1]=normal
+            n+=2
+            from=to
+        if i==0 or i==count-1:ends.append([middle,-axis if i==0 else axis,spread,across])
+    for end:Array in ends:
+        at[n]=end[0]
+        way[n]=end[1]
+        n+=1
         for k in CHORDS:
-            var v0:=sign0*TAU*float(k)/CHORDS
-            var v1:=sign0*TAU*float(k+1)/CHORDS
-            var n0:=-axes[at]*sign0
-            _v(tubes,end,n0)
-            _v(tubes,end+radius*(normals[at]*cos(v0)+sides[at]*sin(v0)),n0)
-            _v(tubes,end+radius*(normals[at]*cos(v1)+sides[at]*sin(v1)),n0)
-    tubes.surface_end()
-    return {"near":[points[0]+normals[0]*side,-axes[0],normals[0],sides[0]],"far":[points[-1]+normals[-1]*side,axes[-1],normals[-1],sides[-1]]}
+            at[n]=(end[0] as Vector3)+((end[2] as Vector3)*turns[k].x+(end[3] as Vector3)*turns[k].y)*radius
+            way[n]=end[1]
+            n+=1
+    var data:=[]
+    data.resize(Mesh.ARRAY_MAX)
+    data[Mesh.ARRAY_VERTEX]=at
+    data[Mesh.ARRAY_NORMAL]=way
+    data[Mesh.ARRAY_INDEX]=_faces(count)
+    tubes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+    tubes.surface_set_material(tubes.get_surface_count()-1,material)
+    return {"near":ends[0],"far":ends[1]}
 
+var _known_faces:={}
+func _faces(count:int)->PackedInt32Array:
+    if _known_faces.has(count):return _known_faces[count]
+    var ring:=CHORDS*2
+    var f:=PackedInt32Array()
+    for i in count-1:
+        for k in CHORDS:
+            var a:=i*ring+k*2
+            var c:=a+ring
+            f.append_array([a,c,a+1,c,c+1,a+1])
+    for e in 2:
+        var hub:=count*ring+e*(CHORDS+1)
+        for k in CHORDS:
+            var one:=hub+1+k
+            var two:=hub+1+(k+1)%CHORDS
+            f.append_array([hub,one,two] if e==0 else [hub,two,one])
+    _known_faces[count]=f
+    return f

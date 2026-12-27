@@ -833,6 +833,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     var key := S.SHOTS[i] as Array
     var end_t := float(S.SHOTS[i+1][0]) if i+1 < S.SHOTS.size() else S.OUT
     var u := S.edge(t,key[0],end_t)
+    if key[2] == "01A":u=_even(t,key[0],end_t)
     if key[1] == 8: u = (t-float(key[0]))/(end_t-float(key[0]))
     # The small ring is already moving before the mechanical hand retracts.
     if key[2] == "03B":u=S.edge(t,18.84,19.10)    # the lens goes with his glance
@@ -893,7 +894,7 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2] == "01B":
         # Tabletop insert: leave the reaction shot to 01C. Begin low
         # enough to cut below the collar while holding both parts of the reach.
-        var follow:=S.edge(t,6.22,6.69)
+        var follow:=_even(t,6.22,6.69)
         eye=Vector3(1.43,.825,1.64).lerp(Vector3(1.76,.71,1.49),follow)
         aim=Vector3(.45,.325,2.43).lerp(Vector3(1.28,.145,2.20),follow)
         fov=lerpf(42.,52.,follow)

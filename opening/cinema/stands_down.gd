@@ -37,7 +37,7 @@ static func steps()->Footwork:
         _steps=Footwork.new(HIPS,TURN,GAIT,[
             ["R",-9.,166.11,{"at":Beside.REAR,"yaw":-23.8,"peel":16.}],["R",166.34,166.72,{"at":Vector3(.170,0.,.460),"yaw":-58.,"strike":0.,"peel":13.,"pivot":-10.,"roll":.20}],
             ["R",167.04,167.44,{"at":Vector3(.230,0.,.800),"yaw":-110.,"strike":2.}],["R",167.80,199.,{"at":Vector3(1.450,0.,1.350),"yaw":-115.}],
-            ["L",-9.,166.32,{"at":Beside.FRONT,"yaw":-11.2,"peel":26.,"pivot":-14.,"roll":.17}],["L",166.68,167.05,{"at":Vector3(.130,0.,.030),"yaw":-98.,"strike":2.,"peel":44.,"pivot":-22.,"roll":.26}],
+            ["L",-9.,166.32,{"at":Beside.FRONT,"yaw":-11.2,"peel":15.,"pivot":-14.,"roll":.20}],["L",166.68,167.05,{"at":Vector3(.130,0.,.030),"yaw":-98.,"strike":2.,"peel":44.,"pivot":-22.,"roll":.26}],
             ["L",167.42,199.,{"at":Vector3(.835,0.,.766),"yaw":-113.,"strike":8.,"arc":-.05}]],.150)
         _steps.apart=.36
         _steps.bob=.6

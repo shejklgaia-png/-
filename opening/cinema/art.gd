@@ -1647,7 +1647,7 @@ func sample(t: float,after: bool) -> void:
         shadows[i].visible=actor.visible and (i!=1 or film_weight>.001)
         shadows[i].scale=(MARK_OUT[i] as Vector3).lerp(MARK_IN[i],film_weight)
         shadows[i].global_position=Vector3(actor.global_position.x,lerpf(-.026,S.FLOOR+.008,film_weight),actor.global_position.z)
-        if i==0 and cast.on_the_run:
+        if i==0:
             var hips:Vector3=(cast.bones.Waist as Node3D).global_position
             shadows[i].global_position.x=hips.x
             shadows[i].global_position.z=hips.z

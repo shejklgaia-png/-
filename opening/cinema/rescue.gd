@@ -263,8 +263,8 @@ func _sweep_empty_hook(t:float,top:Node3D,block:Node3D)->void:
     # Radius and release energy are not scaled, nor is the rope stretched.
     var offset:=HOOK_LATERAL*(.818*key.y-.575*key.x)+HOOK_AWAY*(.818*key.x+.575*key.y)
     # Wait for the inside edge to clear R2's head before carrying the
-    # free hook across. The original crest and return stay on their keys.
-    offset*=S.edge(t,77.099,77.216)
+    # free hook across, and let it gather way: over a few frames it would jump.
+    offset*=S.edge(t,77.085,77.38)
     var pivot:=top.global_position
     var baseline:=block.global_position-pivot
     var rest:=baseline.length()

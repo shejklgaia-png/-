@@ -88,7 +88,7 @@ static func _run(cast,t:float,s:float)->void:
     var shake:=Vector3(.2*sin(TAU*s*2.6),0.,.3*sin(TAU*s*2.1+.7))*fast
     C.act(cast,{"lean":LEAN.map(func(r:Array)->Array:return [r[0],r[1]+shake]),"body":BODY,"see":SEE,"seek":SEEK,"look":HER,"ears":EARS},s)
     C.arm(cast,"L",Keys.at(RIGHT_AT,s),Keys.at(RIGHT_WAY,s),Keys.at(RIGHT_OPEN,s))
-    C.arm(cast,"R",Keys.at(LEFT_AT,s),Keys.at(LEFT_WAY,s),Keys.at(LEFT_OPEN,s))
+    C.arm(cast,"R",Keys.at(LEFT_AT,s),Keys.at(LEFT_WAY,s),Keys.at(LEFT_OPEN,s),true)
 
 # --- in its hand -------------------------------------------------------------------
 const UP_SEE:=[[126.70,Vector3(7.,-20.,2.)],[126.95,Vector3(6.,-16.,2.)],[127.45,Vector3(0.,4.,0.)],[127.85,Vector3(2.,-14.,0.)]]

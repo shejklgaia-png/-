@@ -1482,6 +1482,13 @@ func _split_face_plate()->void:
 
 # Solve the elbow to the centre of the grip, including the fixed fist offset.
 # Never twist the wrist to compensate for a tool crossing the lens.
+## Reaching past what the arm has: it runs out over the last ARM_END metres. Let
+## go straight there, the elbow would stop dead from one frame to the next.
+const ARM_END:=.024
+static func _near(over:float)->float:
+    if over<=-ARM_END:return over
+    return 0. if over>=ARM_END else over-pow(over+ARM_END,2.)/(4.*ARM_END)
+
 func _wrist(goal:Vector3,attitude:Basis,pole:Vector3,w:float,free:float=0.)->void:
     if w<=0.:return
     var upper:=bones.UpperArm_R as Node3D
@@ -1494,7 +1501,7 @@ func _wrist(goal:Vector3,attitude:Basis,pole:Vector3,w:float,free:float=0.)->voi
     var axis:=v.normalized()
     var l1:=fore.position.length()
     var l2:=hand.position.length()
-    var reach:=clampf(v.length(),absf(l1-l2)+.001,l1+l2-.0008)
+    var reach:=clampf(l1+l2-.0008+_near(v.length()-l1-l2+.0008),absf(l1-l2)+.001,l1+l2-.0008)
     var along:=(l1*l1-l2*l2+reach*reach)/(2.*reach)
     var outward:=pole.slide(axis).normalized()
     var elbow:=axis*along+outward*sqrt(maxf(.00001,l1*l1-along*along))
@@ -2256,7 +2263,7 @@ func _machine(t: float) -> void:
         # the return from -27 to -10 contributes exactly 17 m, never dt.
         var km:=(37.8*S.stride(t,8.12,16.5,.36) if t<16.5 else 20.)+8.*S.stride(t,41.22,52.45,.36)
         if t>=52.45:km+=maxf(0.,B.salvage(t).z+press-B.ROOF_RUN_FAR)
-        collector.sample(minf(t,S.END),km,shut/.73,lift/1.1)
+        collector.sample(_idling(minf(t,S.END)),km,shut/.73,lift/1.1)
         # This beat only: a still pair of rollers until the diagnosis, then
         # an uneven, accelerating intake. Finish at the unmodified travel phase.
         var intake_d:=S.remap(t,true)
@@ -2272,6 +2279,12 @@ func _machine(t: float) -> void:
             # Never enter the grab or advance parts of the later rescue track.
             rescue.hoist(62.66+1.69*S.hold(mark,50.641,51.211,54.33,56.74))
         else:rescue.hoist(mark)
+
+## What the machine turns over by while the two stand off. The picture has its own
+## pace there and leaves out a moment: the rollers must not show either. It runs
+## up to the clock the battle takes on.
+static func _idling(t:float)->float:
+    return t if t<83. else S.END-Beats.screen_time(S.END)+Beats.screen_time(t)
 
 # The end of the real encounter supplies the exact pose and tread phase.
 # Stand down, retract the press, turn on the spot, and leave on an ordinary
@@ -2760,10 +2773,9 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
         _play_keys(WELD_TO_RISE,t-33.639,1.)
     run_camera_delta=0.
     run_yard_delta=0.
-    on_the_run=false
     if route==null and not after:
         _rescue_run(t)
-        if EscapeRun.carry(self,S.remap(t,true)):on_the_run=true
+        EscapeRun.carry(self,S.remap(t,true))
     if route==null:Takes.play(self,shown,after)
     Takes.partner(self,shown)
     grip_world=(bones.Hand_R as Node3D).to_global(GRIP)
@@ -2788,21 +2800,19 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
 # stand that much farther down the yard until the cut into the slow flight.
 var run_camera_delta:=0.
 var run_yard_delta:=0.
-var on_the_run:=false
 
 func _rescue_run(t:float)->void:
     if t<71.374 or t>=S.RESCUE_FLOAT_CUT:return
     var s:=Beats.performance_time(t)
+    if s<RescueRun.ON+.13:RescueRun.Run.settle(self)
     if s<RescueRun.EXIT_END:
         RescueRun.exit(self,s)
-        on_the_run=true
         return
     if t>=72.289:run_yard_delta=RescueRun.offset()
     if RescueRun.running(s):
         # 10CR is a locked frame; the follow begins on the next cut.
         var by:=RescueRun.charge(self,s)
         if t>=72.289:run_camera_delta=by
-        on_the_run=true
     elif s>=RescueRun.JOIN:
         player.global_position.z+=run_yard_delta
         run_camera_delta=run_yard_delta

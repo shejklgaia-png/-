@@ -260,7 +260,7 @@ func _title_camera_and_rain(seconds: float, cut: String, after: bool) -> void:
     var entry:=Beats.ARRIVAL.position_track_interpolate(9,Beats.pace_time(seconds))
     var aspect:=float(battle_camera.get("view_height_factor",1.))
     framed.origin.z-=lerpf(entry.x,entry.y,clampf((aspect-1.)/.3125,0.,1.28))
-    var join := smoothstep(VIEW_TITLE_CAMERA_LOCK_END,VIEW_TITLE_CAMERA_JOIN,seconds)
+    var join := smoothstep(Beats.pace_time(VIEW_TITLE_CAMERA_LOCK_END),Beats.pace_time(VIEW_TITLE_CAMERA_JOIN),Beats.pace_time(seconds))
     if join < 1.:
         camera.global_transform = framed.interpolate_with(camera.global_transform,join) if join > 0. else framed
     if _view_title_waiting or not _view_title_started:return

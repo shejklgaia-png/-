@@ -176,7 +176,6 @@ static func steps()->Footwork:
     if _steps==null:
         _steps=Footwork.new(HIPS,[[0.,HER_YAW]],[[0.,0.]],PLANTS)
         _steps.bob=0.
-        _steps.gentle=true
         _steps.sway=0.
     return _steps
 

@@ -46,24 +46,14 @@ static func leaving()->Run.Track:
         _tracks[&"leaving"]=track
     return _tracks[&"leaving"]
 
-## The same exit seen from the side: the sill step has already been taken.
-static func off_the_sill()->Run.Track:
-    if not _tracks.has(&"sill"):
-        var track:=Run.Track.new([[132.780,3.3,1.35],[132.925,4.3,1.55],[133.10,4.5,0.],[EXIT_END,4.5,0.]],17.831,.790)
-        track.side_keys=[[132.78,.0],[EXIT_END,-.03]]
-        track.prints={1:Vector2(-.205,17.982),2:Vector2(.180,16.925)}
-        track.holds={1:132.868}
-        _tracks[&"sill"]=track
-    return _tracks[&"sill"]
-
 ## Extra run-up needed before the original jump.
 static func offset()->float:
     return armed().at(JOIN).z-JOIN_Z
 
-## [display time, right boot]. side_view: the exit filmed across the yard.
-static func touchdowns(side_view:=false)->Array:
+## [display time, right boot].
+static func touchdowns()->Array:
     var result:=[]
-    _count(result,off_the_sill() if side_view else leaving(),2,EXIT_END)
+    _count(result,leaving(),2,EXIT_END)
     _count(result,armed(),1,PLANT+.05)
     return result
 
@@ -92,25 +82,12 @@ static func exit(cast,s:float)->void:
     Run.arm(cast,track,s,false,S.edge(s,132.70,132.93))
     Run.look(cast,0.,-.10,.85*w)
 
-static func away(cast,s:float)->void:
-    if s<=132.78 or s>=EXIT_END:return
-    var track:=off_the_sill()
-    var w:=S.edge(s,132.78,132.90)
-    _carry(cast,lerpf(cast.bones.Waist.global_position.z,track.at(s).z,w))
-    Run.body(cast,track,s,w)
-    Run.legs(cast,track,s,w)
-    Run.arm(cast,track,s,true,w)
-    Run.arm(cast,track,s,false,w)
-    Run.look(cast,-.02,-.12,w)
-
 static func _carry(cast,z:float)->float:
     var by:float=z-cast.bones.Waist.global_position.z
     cast.player.global_position.z+=by
     return by
 
 # --- the lens beside her ----------------------------------------------------------
-const FOLLOW:=135.129        # 10CX
-const PROFILE:=139.650       # 10D
 ## 10CX: behind her right shoulder and well clear of it, at her own even pace,
 ## with none of the rocking of her steps. All of her is in the picture, the two
 ## jets on her back and the hand they are after. When they catch she draws away.
@@ -119,7 +96,7 @@ const PROFILE:=139.650       # 10D
 static func lens(t:float,mark:=0.)->Dictionary:
     var s:=Beats.performance_time(t)
     var track:=armed()
-    if s<PROFILE:
+    if t<S.BOOST_RUN_CUT:
         var rail:=Vector3(-.12,0.,track.at(s).z+mark)
         var lost:=.95*S.edge(s,137.62,139.30)
         var eye:=rail+Vector3(1.25,1.50,3.60+lost)

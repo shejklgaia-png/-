@@ -170,7 +170,6 @@ static func steps()->Footwork:
             ahead+=.54
             z-=.475
         _steps=Footwork.new(HIPS,FACING,[[0.,0.]],rows,.194)
-        _steps.gentle=true
     return _steps
 
 static func _see(cast,yaw:float,s:float)->Vector3:

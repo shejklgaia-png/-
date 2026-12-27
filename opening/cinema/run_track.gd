@@ -86,7 +86,10 @@ func side(s:float)->float:
     return side_keys.back()[1]
 func yaw(_s:float)->float:return heading
 func turn(s:float)->float:return _read(turns,s)
-func speed(s:float)->float:return speeds[clampi(roundi((s-start)/STEP),0,speeds.size()-1)]
+func speed(s:float)->float:
+    var u:=clampf((s-start)/STEP,0.,speeds.size()-1.)
+    var i:=mini(int(u),speeds.size()-2)
+    return lerpf(speeds[i],speeds[i+1],u-i)
 func style(s:float)->Dictionary:
     var g:=gait(speed(s)).duplicate()
     g.bob*=steady

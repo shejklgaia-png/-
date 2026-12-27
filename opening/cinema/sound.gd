@@ -65,7 +65,7 @@ const S=preload("res://opening/cinema/score.gd")
 var screen_cues:=[]
 var footfalls:=[]
 
-static func step_cues(side_view:=false)->Array:
+static func step_cues()->Array:
     var result:=[]
     for row:Array in B.PATHS:
         if float(row[0])==63.95:continue # replaced by the real entry foot pins
@@ -85,7 +85,7 @@ static func step_cues(side_view:=false)->Array:
             var pitch:=.875 if right else 1.
             if not right and time<29.5:pitch=.79
             result.append([S.remap(time,true),"step",pitch,lerpf(-14.,-9.5,power)])
-    for touch:Array in RescueRun.touchdowns(side_view):
+    for touch:Array in RescueRun.touchdowns():
         result.append([touch[0],"step",.90 if touch[1] else .96,-11.])
     # Fixed cinematic foot placements, shared by editor and after-battle replay.
     for contact:Array in ReunionRun.FOOTFALLS:
@@ -205,10 +205,10 @@ func _voice(id: String, seconds: float) -> AudioStreamWAV:
         clip.loop_end=frames
     return clip
 
-func setup(silent: bool=false,side_view:=false) -> void:
+func setup(silent: bool=false) -> void:
     muted=silent
     if muted: return
-    footfalls=step_cues(side_view)
+    footfalls=step_cues()
     screen_cues.clear()
     for cue in CUES:
         var anchor:float=cue[0]

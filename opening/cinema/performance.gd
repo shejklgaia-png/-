@@ -32,7 +32,7 @@ const SECTIONS:=[
     [2719,2989,[[116,"Chest",0],[201,"UpperArm_R",0],[202,"Hand_R",0]]],
     [2719,3017,[[117,"NeckYaw",3],[118,"NeckPitch",3],[119,"AntennaHingeL",3],[120,"AntennaHingeR",3]]],
     [2719,3087,[[115,"Head",1]]],
-    [3017,3151,[[122,"Optic",4]]],
+    [3017,3150.45,[[122,"Optic",4]]],    # to the cut, 07B: from there the lens looks out of it
     [3362,3476,[[123,"WingL",4],[125,"WingR",4]]],
     [3362,3532,[[127,"Optic",4]]],
     [3362,3553,[[134,"NeckYaw",3],[135,"NeckPitch",3]]],

@@ -20,7 +20,7 @@ const HEAVE:=RISE+.74        # and he comes up
 const CLEAR:=.096            # metres the frame hangs off the ground
 
 static func owns(t:float)->bool:
-    return t>=CUT and t<LAST
+    return t>=CUT and t<=LAST
 
 static func clock(t:float)->float:
     return Yard.clock(t,CUT)

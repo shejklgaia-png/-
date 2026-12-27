@@ -64,7 +64,8 @@ static func arm(bones:Dictionary,allowed_roll:float=WRIST_ROLL)->void:
     var real_roll:=clampf(_angle(roll,Vector3.RIGHT),-roll_limit,roll_limit)
     hand.quaternion=(Quaternion(Vector3.RIGHT,direction)*Quaternion(Vector3.RIGHT,real_roll)).normalized()
 
-static func leg(thigh:Node3D,knee:Node3D)->bool:
+## give: degrees over which a raised thigh comes to its stop.
+static func leg(thigh:Node3D,knee:Node3D,give:=0.)->bool:
     var incoming:=knee.quaternion.normalized()
     var flex:=_angle(_twist(incoming,Vector3.RIGHT),Vector3.RIGHT)
     var limited:=clampf(flex,-deg_to_rad(KNEE_MAX),0.)
@@ -78,6 +79,8 @@ static func leg(thigh:Node3D,knee:Node3D)->bool:
     d=Vector3(sin(s),sagittal.x*cos(s),sagittal.y*cos(s))
     var angle:=LEG_AXIS.angle_to(d)
     var max_swing:=deg_to_rad(HIP_SWING)
+    var soft:=deg_to_rad(give)
+    if give>0. and absf(angle-max_swing)<soft:max_swing=angle-pow(angle-max_swing+soft,2.)/(4.*soft)
     if angle>max_swing:
         var tangent:=d.slide(LEG_AXIS).normalized()
         if tangent.length_squared()<.001:tangent=Vector3.BACK.slide(LEG_AXIS).normalized()

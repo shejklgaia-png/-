@@ -17,7 +17,8 @@ const SEAT:=1.050            # 13Seat
 const TIE:=2.230             # 13Tie
 const BIND:=5.452            # 13Bind
 const TOUCH:=.850            # her hand is on him
-const OVER:=SEAT+.500        # he rocks over the edge
+const OVER:=SEAT+.500        # his middle is on the edge
+const DOWN:=SEAT+.735        # and he has rocked over it, flat
 const HOME:=SEAT+1.000       # his back is against the panel
 
 static func owns(t:float)->bool:
@@ -30,9 +31,12 @@ static func clock(t:float)->float:
 # Metres he has gone back. The first heave falls into the cut.
 const BACK:=[[SEAT,.285],[SEAT+.20,.345],[SEAT+.38,.480],[OVER,.655],[SEAT+.64,.830],[SEAT+.80,.990],[SEAT+.92,1.105],[HOME,1.1685,"hit"]]
 # Degrees his nose hangs, by the metres he has gone: up the edge with the rear
-# wheels, over it with his middle, down flat.
-const NOSE:=[[.0,0.],[.149,8.],[.30,10.5],[.48,12.],[.545,11.5],[.66,-1.8,"hit"],[.76,.5],[.86,0.]]
-const RISE:=[[.0,0.],[.149,.028],[.30,.040],[.48,.052],[.545,.065],[.66,.088,"hit"]]
+# wheels and over it with his middle. From there he tips by his own weight, slowly
+# at first, and comes down flat. It takes him a quarter of a second.
+const NOSE:=[[.0,0.],[.149,8.],[.30,10.5],[.48,12.],[.60,11.6],[.70,10.3],[.80,7.2],[.925,-1.1,"hit"],[.985,.35],[1.05,0.]]
+const RISE:=[[.0,0.],[.149,.028],[.30,.040],[.48,.050]]
+const DECK:=.088             # the tread lies on the edge at this height
+const MIDDLE:=.66            # and at his middle after this many metres
 
 ## [where he stands, metres of tread run]
 static func crate(s:float)->Array:
@@ -40,13 +44,15 @@ static func crate(s:float)->Array:
     var gone:float=Keys.at(BACK,s)
     if s>=HOME:return [give(s)*Yard.parked(),Yard.ONTO.length()]
     var root:=Yard.CRATE+Yard.ONTO.normalized()*gone
-    root.y=Keys.at(RISE,gone)
-    return [Transform3D(Stage.facing(Yard.CRATE_YAW)*Basis(Vector3.RIGHT,-deg_to_rad(Keys.at(NOSE,gone))),root),gone]
+    var hangs:=deg_to_rad(Keys.at(NOSE,gone))
+    var on_edge:=DECK+(gone-MIDDLE)*sin(maxf(0.,hangs))
+    root.y=lerpf(Keys.at(RISE,gone),on_edge,smoothstep(.40,.48,gone))
+    return [Transform3D(Stage.facing(Yard.CRATE_YAW)*Basis(Vector3.RIGHT,-hangs),root),gone]
 
 ## How his head is thrown: down, to his left and to his right.
 static func jolt(s:float)->Vector3:
     var w:=Vector3.ZERO
-    w+=Vector3(-1.4,1.6,2.4)*Keys.settle(s,OVER,1.,.60,.24)
+    w+=Vector3(-1.4,1.6,2.4)*Keys.settle(s,DOWN,1.,.60,.24)
     w+=Vector3(2.,-2.,-3.)*Keys.settle(s,HOME,1.,.60,.26)
     return w
 

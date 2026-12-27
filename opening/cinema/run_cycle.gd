@@ -16,9 +16,14 @@ const SOLE:=.2343            # ankle over the flat sole
 const TOE:=.332              # front edge of the sole, the last contact
 const HEEL_OFF:=.44          # share of the plant after which the heel peels
 const TOE_OFF:=-.52          # boot pitch as the toe leaves
-const FOLD:=.484             # shortest hip-ankle line inside the knee stop
+const FOLD:=.494             # shortest hip-ankle line inside the knee stop
 const EXTEND:=.800           # longest, a hair before the knee locks
 const CLEAR:=.034            # width of the way round the other leg
+# Metres over which the knee comes to either end of its travel. Stopped dead
+# there, a leg swinging at a run jerks twice in every stride.
+const GIVE_FOLD:=.060
+const GIVE_END:=.014
+const GIVE_HIP:=9.           # degrees, the same for the thigh
 
 static func plant(g:Dictionary)->float:
     return float(g.travel)/float(g.stride)
@@ -55,13 +60,18 @@ static func _swing(k:float,off:Vector3,on:Vector3,leave:Vector3,land:Vector3,g:D
     var knee:float=g.knee
     # Fold no tighter than the knee allows while the boot passes the hip.
     var pass_y:=minf(.34,float(g.rest)-.02-FOLD)
+    # It reaches no farther than the body still travels before it comes down, and
+    # a hand's breadth. From farther out it was snatched back over the ground.
+    var ground:=land.x/.85
+    front=minf(front,ground*.22-on.x+.10)
+    var late:=minf(front*.86,ground*.10-on.x+.06)
     return _curve(k,[[0.,off],
         [.16,Vector3(minf(off.x+.10,maxf(off.x,.62)),lerpf(off.y,kick,.58),-1.02)],
         [.31,Vector3(minf(off.x+.04,.46),kick,-1.16)],
         [.49,Vector3(.09,pass_y+.05,-.52)],
         [.64,Vector3(-.60*front,knee*.98,-.10)],
         [.78,Vector3(-front,knee,.20)],
-        [.90,Vector3(-front*.86,lerpf(on.y,knee,.42),.15)],
+        [.90,Vector3(-late,lerpf(on.y,knee,.42),.15)],
         [1.,on]],leave,land)
 
 ## World ankle transform of one boot.
@@ -145,9 +155,28 @@ static func legs(cast,track,s:float,w:float,knee:=0.)->void:
         if w<1.:
             goal.origin=foot.global_position.lerp(goal.origin,w)
             goal.basis=Basis(foot.global_basis.orthonormalized().get_rotation_quaternion().slerp(goal.basis.get_rotation_quaternion(),w))
-        fit(cast,chain,goal)
+        var hip:=(chain[0] as Node3D).global_position
+        goal.origin=hip+(goal.origin-hip).normalized()*_ease_span(goal.origin.distance_to(hip))
+        fit(cast,chain,goal,false,GIVE_HIP)
 
-static func fit(cast,chain:Array,goal:Transform3D,set_down:=false)->void:
+## The legs of a recorded take, led into the run by the same rules: a knee hinge
+## without twist in the thigh, that comes to neither end of its travel at speed.
+static func settle(cast)->void:
+    for chain:Array in cast.rig.get("_leg_hinge_constraints"):
+        if bool(chain[6]):continue
+        var hip:=(chain[0] as Node3D).global_position
+        var goal:Transform3D=(chain[5] as Node3D).global_transform.orthonormalized()
+        goal.origin=hip+(goal.origin-hip).normalized()*_ease_span(goal.origin.distance_to(hip),FOLD+.030,.030)
+        fit(cast,chain,goal,false,GIVE_HIP)
+
+static func _ease_span(span:float,fold:=FOLD,give:=GIVE_FOLD)->float:
+    var low:=span-fold
+    if low<give:return fold if low<=-give else fold+pow(low+give,2.)/(4.*give)
+    var high:=span-EXTEND
+    if high>-GIVE_END:return EXTEND if high>=GIVE_END else span-pow(high+GIVE_END,2.)/(4.*GIVE_END)
+    return span
+
+static func fit(cast,chain:Array,goal:Transform3D,set_down:=false,give:=0.)->void:
     var thigh:Node3D=chain[0]
     var foot:Node3D=chain[5]
     var line:=goal.origin-thigh.global_position
@@ -164,7 +193,7 @@ static func fit(cast,chain:Array,goal:Transform3D,set_down:=false)->void:
     var nose:=asin(clampf(frame.z.y,-1.,1.))
     if nose>maxf(most,0.) and not set_down:goal.basis=frame*Basis(Vector3.RIGHT,nose-maxf(most,0.))
     cast.rig._fit_hinge_ankle_goal(chain,goal,Quaternion.IDENTITY,Quaternion(Vector3.RIGHT,-1.))
-    Stops.leg(thigh,chain[1])
+    Stops.leg(thigh,chain[1],give)
     foot.global_basis=goal.basis
     Stops.euler(foot,Stops.ANKLE_MIN,Stops.ANKLE_MAX)
 

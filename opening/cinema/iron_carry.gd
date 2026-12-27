@@ -7,7 +7,7 @@ extends RefCounted
 const S=preload("res://opening/cinema/score.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
 const Stage=preload("res://opening/cinema/sera_stage.gd")
-const IN:=135.129             # 10CX, in Beats.performance_time
+const IN:=135.131             # the cut to 10CX, in Beats.performance_time
 const SWING:=140.31           # the iron starts forward again
 const OUT:=140.57             # from here the arm is the upswing's own
 const LEVEL:=.872             # a load this heavy only half follows her bob

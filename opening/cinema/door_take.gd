@@ -23,6 +23,7 @@ const TORSO:=[[0.00,Vector3(15.,0.,0.)],[0.50,Vector3(13.,8.,0.)],[1.30,Vector3(
 const CHEST:=[[0.00,Vector3(24.,0.,0.)],[0.50,Vector3(20.,12.,0.)],[1.30,Vector3(17.,21.,0.)],[2.96,Vector3(17.,21.,0.)],[3.34,Vector3(36.,37.,-7.)],[3.44,Vector3(37.,35.,-6.)],[3.58,Vector3(29.,6.,6.)],
     [3.72,Vector3(28.,-13.,10.)]]
 const HEAD:=[[0.00,Vector3(2.,-6.,0.)],[1.30,Vector3(1.,-6.,0.)],[2.96,Vector3(1.,-6.,0.)],[3.36,Vector3(5.,-6.,0.)],[3.72,Vector3(2.,-6.,0.)]]
+const PAD:=Quaternion(-.05329,-.01420,.06004,.99667)
 const PLANTS:=[["R",-9.,.10,{"at":Vector3(.232,0.,19.300),"yaw":-8.,"peel":12.}],
     ["R",.52,9.,{"at":Vector3(.311,0.,18.585),"yaw":-6.,"strike":9.,"lift":.040}],
     ["L",-9.,.62,{"at":Vector3(-.255,0.,19.320),"yaw":0.,"peel":26.}],
@@ -55,6 +56,8 @@ static func pose(cast,t:float)->void:
     var step:=steps()
     Stage.trunk(cast,step.hips(s),0.,Keys.at(WAIST,s),Keys.at(TORSO,s),Keys.at(CHEST,s))
     Stage.head(cast,0.,Keys.at(HEAD,s))
+    # The pad stays on its shoulder: an older take still moves it by itself.
+    Stage.bone(cast,&"Shoulder_R").quaternion=PAD.normalized()
     step.legs(cast,s)
     _arm(cast,t,s)
 
