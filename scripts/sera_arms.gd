@@ -511,6 +511,8 @@ func mount(arms: String) -> void:
         # 武器の原点は柄の中央か右手の握り。右手は、そこから穂先へ測った位置を握る。手首を折りすぎないよう、柄は手の中で少し傾く
         var seat := _seat()
         var held := Transform3D(seat, grip + seat * Vector3(0.0, 0.0, _scalar(160)))
+        if _scalar(172) > 0.0:
+            held = _left_held()
         holder.transform = held * GREAT_SEAT if kind == "GREAT" else held
         if kind == "KATANA":
             show_katana()
@@ -531,6 +533,13 @@ func mount(arms: String) -> void:
             holder.transform = Transform3D(Basis(Vector3(0, 0, -way), Vector3(0, -1, 0), Vector3(-way, 0, 0)),
                 Vector3(way * ALONG, seat + RAIL, 0.0))
 
+# 左手だけで持つ間（表の172が0より大きい）の、右手から見た武器の置き場所。174は柄の上での左手の回り
+func _left_held() -> Transform3D:
+    var r: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+    var l: Transform3D = joints.Shoulder_L.transform * joints.UpperArm_L.transform * joints.Forearm_L.transform * joints.Hand_L.transform
+    var hilt := l.basis * _seat().inverse() * Basis(Vector3.BACK, -_scalar(174))
+    return r.affine_inverse() * Transform3D(hilt, l * left_grip + hilt.z * _scalar(162))
+
 # 右手の中での武器の向き
 func _seat() -> Basis:
     return Basis(_quat(a + 184).slerp(_quat(b + 184), weight))
@@ -547,6 +556,17 @@ func fit_grasp(amount: float) -> void:
             var fore: Transform3D = joints.Shoulder_L.transform * joints.UpperArm_L.transform * joints.Forearm_L.transform
             var right: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
             _reach("R", fore * _case_point(SAYA_GRIP) - right.basis * grip, amount * _scalar(170))
+        return
+    if _scalar(172) > 0.0:
+        # 左へ振り抜いた後は左手が持つ。右手は、握り直す分だけ柄へ寄せ、武器は左手に付け直す
+        var held := _left_held()
+        var hand: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+        var spot := hand * (held.origin - held.basis.z * _scalar(160)) - hand.basis * grip
+        _reach("R", spot, amount * (1.0 - _scalar(172)))
+        var holder: Node3D = _roots.get(worn + "R")
+        if holder != null:
+            held = _left_held()
+            holder.transform = held * GREAT_SEAT if kind == "GREAT" else held
         return
     if hold <= 0.001:
         return
