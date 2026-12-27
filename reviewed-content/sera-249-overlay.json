@@ -1,0 +1,21 @@
+{
+  "base": 701,
+  "base_pck_sha256": "b9436ffa749ae3c8bcfd8f8ff2ddaa713f58b923055dab725072acc661f44385",
+  "base_entries": 2664,
+  "merged_entries": 2664,
+  "version": 249,
+  "game_commit": "d2d209adcb9c01b4725a1672315552e6bd176f40",
+  "changed": [
+    {
+      "path": "assets/sword_fx/cut.gdshader",
+      "before": "fa0395ae7bfc3155d2d31bb2ce5b9bd8bd3c97fc51f6aa9f6b60103692332e40",
+      "sha256": "6adda7aac2942ecfdab59104596ff248506a9c86a56d0eca3dcbb8102facd776"
+    },
+    {
+      "path": "scripts/sera_sword_cuts.gdc",
+      "before": "bfe0531a4c1d95c367f118ba8d79f1dafede2b3730f4e23cb26709688c2ad4a6",
+      "sha256": "f9c1bdfc30b8face8475c22ba32b8600ca44b80aa9b9ac5d56d5f3a74e60092f"
+    }
+  ],
+  "removed": []
+}
