@@ -5,7 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
-const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26", "H27", "H28", "H29", "H30", "H31", "H32", "H33", "H34", "H35", "H36", "H37", "H38", "H39", "H40", "H41", "H42", "H43", "H44", "H45", "H46", "H47", "H48", "H49", "H50", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40", "T41", "T42", "T43", "T44", "T45", "T46", "T47", "T48", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "A28", "A29", "A30", "A31", "A32", "A33", "A34", "A35", "A36", "A37", "A38", "A39", "A40", "A41", "A42", "A43", "A44", "A45", "A46", "A47", "A48", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23", "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WR44", "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59", "WR60", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16", "WL17"]
+const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26", "H27", "H28", "H29", "H30", "H31", "H32", "H33", "H34", "H35", "H36", "H37", "H38", "H39", "H40", "H41", "H42", "H43", "H44", "H45", "H46", "H47", "H48", "H49", "H50", "H51", "H52", "H53", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40", "T41", "T42", "T43", "T44", "T45", "T46", "T47", "T48", "T49", "T50", "T51", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "A28", "A29", "A30", "A31", "A32", "A33", "A34", "A35", "A36", "A37", "A38", "A39", "A40", "A41", "A42", "A43", "A44", "A45", "A46", "A47", "A48", "A49", "A50", "A51", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49", "L50", "L51", "L52", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23", "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WR44", "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59", "WR60", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16", "WL17"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
 const FIELD_ISSUE_D02 := ["H08", "T06", "A06", "L07"]
@@ -701,6 +701,42 @@ const PROTOTYPES = {
     "L27": {"name": "タービン 脚部", "slot": "legs",
         "rig_set": "MAR", "source_model": "models/modular/mar_r01.glb",
         "description": "丸く張った腿とすね、くるぶしの円盤。膝は二重関節。"},
+    "H51": {"name": "サクラバニー 頭部", "slot": "head",
+        "rig_set": "RAI", "source_model": "models/modular/rai_r04.glb",
+        "description": "桃色の輪が光る大きな目と、先の黒い細長い耳。"},
+    "T49": {"name": "サクラバニー 胴部", "slot": "torso",
+        "rig_set": "RAI", "source_model": "models/modular/rai_r04.glb",
+        "description": "桃色の筋が一本通る白い胸と、羽のように開く黒い襟。腹部は二段で曲がる。"},
+    "A49": {"name": "サクラバニー 腕部", "slot": "arms",
+        "rig_set": "RAI", "source_model": "models/modular/rai_r04.glb",
+        "description": "白い花弁が桃色の結晶を包む、つぼみ形の前腕。肘は二重関節。"},
+    "L50": {"name": "サクラバニー 脚部", "slot": "legs",
+        "rig_set": "RAI", "source_model": "models/modular/rai_r04.glb",
+        "description": "花弁が巻きつくすねと、二枚の桃色の羽。膝は二重関節。"},
+    "H52": {"name": "タルトバニー 頭部", "slot": "head",
+        "rig_set": "TAR", "source_model": "models/modular/tar_r04.glb",
+        "description": "青緑に光る丸い目とゴーグル、たるを重ねた機械の耳。"},
+    "T50": {"name": "タルトバニー 胴部", "slot": "torso",
+        "rig_set": "TAR", "source_model": "models/modular/tar_r04.glb",
+        "description": "胸に桃色の線が走る白い胴。腹部は二段で曲がる。"},
+    "A50": {"name": "タルトバニー 腕部", "slot": "arms",
+        "rig_set": "TAR", "source_model": "models/modular/tar_r04.glb",
+        "description": "先に桃色の光をたたえた、大きなたる形の前腕。肘は二重関節。"},
+    "L51": {"name": "タルトバニー 脚部", "slot": "legs",
+        "rig_set": "TAR", "source_model": "models/modular/tar_r04.glb",
+        "description": "金の留め具が付いた、たる形の太いすね。膝は二重関節。"},
+    "H53": {"name": "フジバニー 頭部", "slot": "head",
+        "rig_set": "FUJ", "source_model": "models/modular/fuj_r04.glb",
+        "description": "しずく形の紫の目と、花弁を重ねた丸い頭。幅の広い葉形の耳。"},
+    "T51": {"name": "フジバニー 胴部", "slot": "torso",
+        "rig_set": "FUJ", "source_model": "models/modular/fuj_r04.glb",
+        "description": "黒い襟に桃色の宝石をとめた藤色の胴。腹部は二段で曲がる。"},
+    "A51": {"name": "フジバニー 腕部", "slot": "arms",
+        "rig_set": "FUJ", "source_model": "models/modular/fuj_r04.glb",
+        "description": "重なる花弁の奥が桃色に光る、花の形の籠手。肘は二重関節。"},
+    "L52": {"name": "フジバニー 脚部", "slot": "legs",
+        "rig_set": "FUJ", "source_model": "models/modular/fuj_r04.glb",
+        "description": "しずく形のすねに、桃色の羽が三枚。膝は二重関節。"},
     "H29": {"name": "スラッシャー 頭部", "slot": "head",
         "rig_set": "TWN", "source_model": "models/modular/twn_r01.glb",
         "description": "平たい兜と、細く光る横長の目。"},

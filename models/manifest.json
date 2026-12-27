@@ -3107,6 +3107,138 @@
       "runtime_sha256": "d2500b711cf4502cb9c2fa1b3811471e4213f5907cf22d41f4127b6d61c32ece",
       "authored_glb_sha256": "d2500b711cf4502cb9c2fa1b3811471e4213f5907cf22d41f4127b6d61c32ece",
       "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H51": {
+      "blueprint": "H51",
+      "slot": "head",
+      "rig_set": "RAI",
+      "source": "models/modular/rai_r04.glb",
+      "runtime": "models/modular/rai_r04.glb",
+      "source_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "runtime_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "authored_glb_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T49": {
+      "blueprint": "T49",
+      "slot": "torso",
+      "rig_set": "RAI",
+      "source": "models/modular/rai_r04.glb",
+      "runtime": "models/modular/rai_r04.glb",
+      "source_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "runtime_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "authored_glb_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A49": {
+      "blueprint": "A49",
+      "slot": "arms",
+      "rig_set": "RAI",
+      "source": "models/modular/rai_r04.glb",
+      "runtime": "models/modular/rai_r04.glb",
+      "source_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "runtime_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "authored_glb_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L50": {
+      "blueprint": "L50",
+      "slot": "legs",
+      "rig_set": "RAI",
+      "source": "models/modular/rai_r04.glb",
+      "runtime": "models/modular/rai_r04.glb",
+      "source_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "runtime_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "authored_glb_sha256": "cb12377ad14d027c55c9f48d331e2ebac356cfd007023560a41fd32e73ece1ba",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H52": {
+      "blueprint": "H52",
+      "slot": "head",
+      "rig_set": "TAR",
+      "source": "models/modular/tar_r04.glb",
+      "runtime": "models/modular/tar_r04.glb",
+      "source_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "runtime_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "authored_glb_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T50": {
+      "blueprint": "T50",
+      "slot": "torso",
+      "rig_set": "TAR",
+      "source": "models/modular/tar_r04.glb",
+      "runtime": "models/modular/tar_r04.glb",
+      "source_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "runtime_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "authored_glb_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A50": {
+      "blueprint": "A50",
+      "slot": "arms",
+      "rig_set": "TAR",
+      "source": "models/modular/tar_r04.glb",
+      "runtime": "models/modular/tar_r04.glb",
+      "source_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "runtime_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "authored_glb_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L51": {
+      "blueprint": "L51",
+      "slot": "legs",
+      "rig_set": "TAR",
+      "source": "models/modular/tar_r04.glb",
+      "runtime": "models/modular/tar_r04.glb",
+      "source_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "runtime_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "authored_glb_sha256": "b5eb36929a95864281896f2c8e1fa4bb979beaabb74e1b4eb596558c4c5546ea",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "H53": {
+      "blueprint": "H53",
+      "slot": "head",
+      "rig_set": "FUJ",
+      "source": "models/modular/fuj_r04.glb",
+      "runtime": "models/modular/fuj_r04.glb",
+      "source_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "runtime_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "authored_glb_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T51": {
+      "blueprint": "T51",
+      "slot": "torso",
+      "rig_set": "FUJ",
+      "source": "models/modular/fuj_r04.glb",
+      "runtime": "models/modular/fuj_r04.glb",
+      "source_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "runtime_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "authored_glb_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A51": {
+      "blueprint": "A51",
+      "slot": "arms",
+      "rig_set": "FUJ",
+      "source": "models/modular/fuj_r04.glb",
+      "runtime": "models/modular/fuj_r04.glb",
+      "source_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "runtime_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "authored_glb_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L52": {
+      "blueprint": "L52",
+      "slot": "legs",
+      "rig_set": "FUJ",
+      "source": "models/modular/fuj_r04.glb",
+      "runtime": "models/modular/fuj_r04.glb",
+      "source_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "runtime_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "authored_glb_sha256": "c3dd32034a6d04820664d6c93460b2c9b8d49ce7acf3905c6b859e08b5ce2c2d",
+      "adapter": "scripts/sera_modular_armor.gd"
     }
   },
   "bosses": {

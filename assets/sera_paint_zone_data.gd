@@ -48,13 +48,16 @@ const MATERIALS := {
     "MAR": {"mar_armor": 1, "mar_armorsub": 2, "mar_core": 7, "mar_eye": 6, "mar_frame": 3, "mar_framesub": 4, "mar_glow": 6, "mar_glowdim": 5, "mar_steel": 4, "mar_visor": 3},
     "SOH": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameSub": 4, "Glow": 6, "KeyColor": 5},
     "TWN": {"twn_armor": 1, "twn_armorsub": 2, "twn_blade": 4, "twn_core": 7, "twn_edge": 2, "twn_eye": 6, "twn_frame": 3, "twn_framesub": 4, "twn_glow": 6, "twn_glowdim": 5, "twn_steel": 4, "twn_visor": 3},
+    "RAI": {"rai_armor": 1, "rai_core": 2, "rai_face": 3, "rai_frame": 3, "rai_framesub": 4, "rai_glow": 5, "rai_lens": 6},
+    "TAR": {"tar_accent": 4, "tar_armor": 1, "tar_core": 2, "tar_face": 3, "tar_frame": 3, "tar_framesub": 4, "tar_glow": 5, "tar_lens": 6},
+    "FUJ": {"fuj_accent": 6, "fuj_armor": 1, "fuj_armorsub": 2, "fuj_core": 3, "fuj_face": 3, "fuj_frame": 3, "fuj_framesub": 4, "fuj_lens": 5},
     "SUI": {"sui_bronze": 4, "sui_dark": 3, "sui_eye": 6, "sui_eyehalo": 3, "sui_glass": 3, "sui_glow": 6, "sui_glowdim": 6, "sui_gun": 4, "sui_lens": 6, "sui_navy": 5, "sui_navydark": 3, "sui_navymid": 5, "sui_pearl": 2, "sui_steel": 4, "sui_teal": 1, "sui_tealdeep": 1, "sui_teallight": 1, "sui_tealmid": 1, "sui_void": 3},
     "WHT": {"Amber_Core": 5},
     "MNO": {"GlowLine": 5},
     "SPK": {"GlowLine": 5},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929}
+const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -329,5 +332,23 @@ const NATIVE := {
         "head": {1: "bcbdc2", 3: "4c4b4e", 5: "363e4f", 6: "68ccd6", 7: "4c4b4e"},
         "legs": {1: "bcbdc2", 2: "bcbdc2", 3: "4c4b4e", 4: "73706f", 5: "363e4f", 6: "68ccd6", 7: "4c4b4e"},
         "torso": {1: "bcbdc2", 3: "4c4b4e", 4: "73706f", 5: "363e4f", 6: "68ccd6"},
+    },
+    "RAI": {
+        "arms": {1: "eee9ef", 2: "221e26", 3: "262029", 5: "ff2daa", 6: "ff71c6", 7: "4f4752"},
+        "head": {1: "eee9ef", 2: "231e26", 3: "242028", 5: "ff2daa", 6: "921c61", 7: "36303a"},
+        "legs": {1: "eee9ef", 2: "231e26", 3: "28232c", 5: "ff2daa", 6: "f741b2", 7: "4b424e"},
+        "torso": {1: "eae6ef", 2: "231e26", 3: "332c36", 5: "ff2daa"},
+    },
+    "TAR": {
+        "arms": {1: "ece8ed", 2: "1c1821", 3: "29232e", 4: "5a515c", 6: "b22082"},
+        "head": {1: "ece8ed", 2: "231f28", 3: "20202d", 4: "615866", 5: "ff39b2", 6: "61a2b6", 7: "38323c"},
+        "legs": {1: "ece8ed", 2: "221e27", 3: "2f2934", 4: "5a505a", 7: "bf8e52"},
+        "torso": {1: "e8e0e9", 3: "36303b", 4: "544b5a", 5: "ff39b2"},
+    },
+    "FUJ": {
+        "arms": {1: "d9bfe8", 2: "a690b7", 3: "28222e", 5: "e7289a", 7: "3b3341"},
+        "head": {1: "d9bce4", 2: "b39cc6", 3: "1c1824", 4: "52475b", 5: "f357c6", 6: "b67c50", 7: "3d3644"},
+        "legs": {1: "d9c2e4", 3: "28222e", 5: "f741b2", 7: "28222e"},
+        "torso": {1: "d5bce0", 3: "28222e", 4: "50465b", 5: "ff61c2"},
     },
 }

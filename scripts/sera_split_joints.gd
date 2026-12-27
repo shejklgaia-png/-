@@ -322,6 +322,30 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.0027), Vector3(0.0, 0.215, -0.0027), Vector3(0.0, 0.28, -0.0127)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    # サクラバニー。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "RAI": {
+        "elbow": {"near": Vector3(0.01778, 0.0, 0.0), "far": Vector3(-0.017758, -0.000329, 0.001206), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0254, 0.0), "far": Vector3(0.0, -0.025393, -0.000853), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 63.4, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.04064, -0.0254), Vector3(0.0, 0.11176, -0.04064), Vector3(0.0, 0.18288, -0.05588)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # タルトバニー。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "TAR": {
+        "elbow": {"near": Vector3(0.0162, 0.0, 0.0), "far": Vector3(-0.015648, 0.001992, 0.005611), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0243, 0.0), "far": Vector3(0.0, -0.024291, 0.000913), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 54.6, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0648, -0.0216), Vector3(0.0, 0.135, -0.027), Vector3(0.0, 0.2052, -0.0324)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    # フジバニー。肘と膝は二重関節。腹部は二段（支点3つ）。
+    "FUJ": {
+        "elbow": {"near": Vector3(0.0156, 0.0, 0.0), "far": Vector3(-0.015569, -0.000002, 0.001392), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0234, 0.0), "far": Vector3(0.0, -0.023399, 0.000315), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 59.0, "stray": 0.7},
+        "abdomen": {"pivots": [Vector3(0.0, 0.0572, -0.0104), Vector3(0.0, 0.1248, -0.0078), Vector3(0.0, 0.1924, -0.0052)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},
@@ -1056,7 +1080,7 @@ func plan_hips(delta: float) -> void:
     var keep := HIP_SETTLE
     _hip_share = 1.0 if fitted else 0.0
     # 足が浮いていれば、届かない足を体の下へ寄せてよい。
-    var free := smoothstep(0.01, 0.05, low)
+    var free := smoothstep(0.01, 0.2 if legs in TIPTOE and rig.jump_playback else 0.05, low) # 跳び始めに腰が跳ねないよう、3機はゆるやかに
     var air := false
     if clip in rig.RUN_CLIPS:
         var gait: RefCounted = rig.get("v107")
@@ -1084,6 +1108,14 @@ func plan_hips(delta: float) -> void:
                 lift += maxf(line - (waist.global_position.y - floor_y) - lift, 0.0) * (1.0 - smoothstep(0.7, 1.0, done))
     else:
         _hip_brake = NAN
+        if legs in TIPTOE and not HandRules.ENERGY_ARMS.has(rig.get_equipment_selection("arms")) and (clip in rig.HEAVY_CLIPS or clip in rig.HEAVY_RETURNS):
+            # 大剣・大槌・爪の攻撃。標準の脚は、足を伸ばすと長いつま先の分だけ腰が高く残る。足の短い3機は、その分を腰で足す。
+            lift = maxf(lift, _even_leap(up, (own["Waist"] as Vector3).y))
+            if clip in rig.HEAVY_CLIPS: # 足の高さは後で標準の脚に合わせ直すので、足を体の下へ寄せても浮かない
+                lift += 0.02 * (own["Waist"] as Vector3).y
+                free = 1.0
+            else:
+                free = maxf(free, 0.5)
         if ModularArmor.Scrap.has(legs) and low > 0.06:
             lift = maxf(lift, _even_leap(up, (own["Waist"] as Vector3).y) * smoothstep(0.06, 0.2, low))
         if ModularArmor.Scrap.has(legs) and (clip == "Wait_motion" or clip.begins_with("ComboRecovery")) and is_finite(_hip_rest): # 攻撃などから待機へ戻る途中で、待機より深く沈まない。
@@ -1142,6 +1174,8 @@ func plan_hips(delta: float) -> void:
 ## 腰から低い方の足の先までの長さを、背丈に対する割合で、同じ姿勢の標準の脚に合わせる。
 ## 体の傾きが標準の機体と違う分として2%足す。
 const PLAIN_SOLE: Array[Vector3] = [Vector3(0.0, -0.234, -0.332), Vector3(0.0, -0.211, -0.343), Vector3(0.0, -0.234, 0.123)]
+## 足が短くとがっていて、足を伸ばしても腰から足裏までが伸びない脚
+const TIPTOE := ["RAI", "TAR", "FUJ"]
 func _even_leap(up: Vector3, tall: float) -> float:
     var plain := ModularArmor.LEG_BIND
     var most := 0.0

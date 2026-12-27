@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -542,7 +542,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_twn(torso, arms)
     if ModularArmor.Rabbit.SETS.has(torso) or ModularArmor.Rabbit.SETS.has(arms) or ModularArmor.Rabbit.SETS.has(current_for("booster")):
         _fit_rabbit(torso, arms)
-    if ModularArmor.Scrap.any([torso, arms, current_for("legs"), current_for("booster")]):
+    if ModularArmor.Scrap.any([torso, arms, current_for("legs"), current_for("booster")]) or ModularArmor.Scrap.WAIST_OTHER.has(current_for("legs")):
         _fit_scrap(torso, arms)
     if ModularArmor.S13 in [torso, arms, current_for("head"), current_for("booster")]:
         _fit_s13(torso, arms)
@@ -1315,6 +1315,9 @@ const S13_LID_ON := {
     "RBD": Vector3(0.0, 0.172406, -0.1132),
     "RBG": Vector3(0.0, -0.130594, 0.02),
     "RBH": Vector3(0.0, -0.203694, 0.0456),
+    "RAI": Vector3(0.0, -0.243114, 0.06826),
+    "TAR": Vector3(0.0, -0.279094, 0.0632),
+    "FUJ": Vector3(0.0, -0.275794, 0.0668),
     "HKG": Vector3(0.0, -0.2118, 0.0023),
     "SUI": Vector3(0.0, -0.18, 0.03),
     "GAI": Vector3(0.0, -0.142, 0.0),
@@ -1636,6 +1639,8 @@ func two_handed_blocker(slot: String) -> Dictionary:
         return {"owner": "arms", "set": current_for("arms"), "name": "格闘腕 / 装備不可"}
     if HandRules.BLADE_ARMS.has(current_for("arms")):
         return {"owner": "arms", "set": current_for("arms"), "name": "ツインブレード腕 / 装備不可"}
+    if HandRules.ENERGY_ARMS.has(current_for("arms")):
+        return {"owner": "arms", "set": current_for("arms"), "name": "格闘腕 / 装備不可"}
     if HandRules.TOOL_ARMS.has(current_for("arms")):
         return {"owner": "arms", "set": current_for("arms"), "name": "道具腕 / 装備不可"}
     if HandRules.is_weapon_arm(selected):
@@ -1786,7 +1791,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 

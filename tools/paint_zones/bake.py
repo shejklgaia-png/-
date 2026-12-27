@@ -284,6 +284,10 @@ MATERIALS = {
     "TWN": dict(twn_armor=A, twn_armorsub=AS, twn_blade=FS, twn_core=J, twn_edge=AS, twn_eye=X, twn_frame=F, twn_framesub=FS, twn_glow=X, twn_glowdim=K, twn_steel=FS, twn_visor=F),
     "DME": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, FrameLink=J, KeyColor=K, Glow=X, Visor=X),
     "SOH": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, KeyColor=K, Glow=X),
+    # サクラ・タルト・フジ：黒い装甲（core）は副装甲。桃色の光がキーカラー、目の光がアクセント
+    "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X),
+    "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X),
+    "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K),
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。

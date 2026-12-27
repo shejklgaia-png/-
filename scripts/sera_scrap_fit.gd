@@ -226,6 +226,13 @@ const WAIST_WITH := {
     "MAK": {"VSP": Vector3(0.0, -0.0198, 0.006), "NEON": Vector3(0.0, -0.0725, -0.0217), "ORG": Vector3(0.0, -0.0731, 0.0), "KRG": Vector3(0.0, -0.045, 0.0), "IVR": Vector3(0.0, -0.0162, 0.0), "SUI": Vector3(0.0, -0.0471, 0.0), "MAR": Vector3(0.0, -0.0284, -0.0085), "TWN": Vector3(0.0, -0.0353, -0.0106)},
 }
 
+## 廃材機でない脚へ、他機の胴を載せる時の腰。ここに無い組は動かさない
+const WAIST_OTHER := {
+    "RAI": {"NEON": Vector3(0.0, -0.022, 0.0), "SUI": Vector3(0.0, -0.016, 0.0)},
+    "TAR": {"NEON": Vector3(0.0, -0.077, 0.0), "SUI": Vector3(0.0, -0.01, 0.017)},
+    "FUJ": {"NEON": Vector3(0.0, -0.09, 0.0), "SUI": Vector3(0.0, -0.013, -0.016)},
+}
+
 static func has(set_id: String) -> bool:
     return set_id in SETS
 
@@ -270,6 +277,8 @@ static func neck(head: String, torso: String) -> Variant:
 static func waist(torso: String, legs: String) -> Vector3:
     if torso == legs:
         return Vector3.ZERO
+    if WAIST_OTHER.has(legs) and not has(torso):
+        return pick(WAIST_OTHER, legs, torso)
     if has(torso) and (WAIST_ON[torso] as Dictionary).has(legs):
         return WAIST_ON[torso][legs]
     if has(legs):

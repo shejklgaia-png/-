@@ -7,6 +7,7 @@ const ARMS := HandRules.ARMS
 const STRIKE_HEAD := "Claw_0_"
 const RETURN_HEAD := "Claw_Return_"
 const MODEL := "res://models/modular/%s_Arms.glb"
+const Energy = preload("res://scripts/sera_energy_fist.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
 const KATANA_MODEL := "res://models/modular/WR03_K.glb"
 # 腕ごとの握りの位置(右手から見た位置)。左は左右を返す。WHTとARIAは、柄が曲げた指の内側に当たる所。ほかは大剣と同じ値
@@ -31,6 +32,9 @@ const CUFFS := {
     "RBA": Vector2(0.90, 0.0), "RBC": Vector2(0.90, 0.0), "RBH": Vector2(0.90, 0.0), "RBG": Vector2(1.06, 0.0), "SUI": Vector2(1.06, 0.0),
     "BEN": Vector2(0.92, 0.0), "BAN": Vector2(0.92, 0.0), "MAR": Vector2(0.96, 0.0), "MAK": Vector2(1.06, 0.0), "HKG": Vector2(1.04, 0.0),
     "DME": Vector2(1.0, 0.0), "SOH": Vector2(1.0, 0.0),
+    "RAI": Vector2(1.06, 0.0),
+    "TAR": Vector2(1.06, 0.0),
+    "FUJ": Vector2(1.06, 0.0),
     "HWK": Vector2(0.96, 0.0), "DOM": Vector2(1.04, 0.0), "RIN": Vector2(1.06, 0.0), "VAL": Vector2(0.96, 0.0), "OBS": Vector2(0.96, 0.0), "SND": Vector2(1.02, 0.0), "SWF": Vector2(0.95, 0.0),
     "RNG": Vector2(0.90, 0.0), "MNO": Vector2(0.94, 0.0), "SPK": Vector2(0.90, 0.0), "TAL": Vector2(0.90, 0.0), "BLD": Vector2(0.90, 0.0), "WHL": Vector2(0.90, 0.0)}
 # ツインブレードを載せる、前腕の甲の高さ(m)
@@ -39,6 +43,9 @@ const SEAT := {
     "FIN": 0.139, "ORG": 0.131, "PAK": 0.141, "S01": 0.111, "C": 0.100, "ARIA": 0.115,
     "SUI": 0.206, "IVR": 0.172, "RBA": 0.050, "RBC": 0.095, "RBG": 0.187, "RBH": 0.042, "MAR": 0.125,
     "GAI": 0.142, "KAM": 0.127, "BEN": 0.088, "BAN": 0.066, "MAK": 0.183, "HKG": 0.168, "DME": 0.149, "SOH": 0.159,
+    "RAI": 0.155,
+    "TAR": 0.172,
+    "FUJ": 0.225,
     "HWK": 0.106, "DOM": 0.169, "RIN": 0.163, "VAL": 0.092, "OBS": 0.17, "SND": 0.105, "SWF": 0.086,
     "RNG": 0.089, "MNO": 0.114, "SPK": 0.084, "TAL": 0.097, "BLD": 0.096, "WHL": 0.082}
 const SEAT_LEFT := {"GAI": 0.118, "KAM": 0.117} # 左の前腕だけ形が違う機体
@@ -69,7 +76,16 @@ const BUILT := {
     "MKB": {"joint": "Hand_", "R": [Vector3(0.36, -0.02, 0.0), Vector3(0.54, -0.13, 0.0)], "L": [Vector3(-0.24, 0.0, 0.0), Vector3(-0.47, 0.0, 0.0)],
         "low_R": MKB_LOW, "low_L": MKB_LOW_L},
     "BDB": {"joint": "Forearm_", "R": [Vector3(0.62, -0.03, -0.08), Vector3(1.03, -0.09, -0.09)], "L": [Vector3(-0.62, -0.03, -0.08), Vector3(-1.03, -0.09, -0.09)],
-        "low_R": BDB_LOW, "low_L": BDB_LOW_L}}
+        "low_R": BDB_LOW, "low_L": BDB_LOW_L},
+    "RAF": {"joint": "Hand_", "R": [Vector3(0.060, 0.000, 0.000), Vector3(0.420, 0.000, 0.000)], "L": [Vector3(-0.060, 0.000, 0.000), Vector3(-0.420, 0.000, 0.000)],
+        "low_R": [Vector3(0.262, 0.000, 0.000), Vector3(0.100, 0.075, 0.000), Vector3(0.100, -0.075, 0.000), Vector3(0.100, 0.000, 0.065), Vector3(0.100, 0.000, -0.065), Vector3(-0.060, 0.145, 0.000), Vector3(-0.060, -0.145, 0.000), Vector3(-0.060, 0.000, 0.145), Vector3(-0.060, 0.000, -0.145)],
+        "low_L": [Vector3(-0.262, 0.000, 0.000), Vector3(-0.100, 0.075, 0.000), Vector3(-0.100, -0.075, 0.000), Vector3(-0.100, 0.000, 0.065), Vector3(-0.100, 0.000, -0.065), Vector3(0.060, 0.145, 0.000), Vector3(0.060, -0.145, 0.000), Vector3(0.060, 0.000, 0.145), Vector3(0.060, 0.000, -0.145)]},
+    "TAF": {"joint": "Hand_", "R": [Vector3(-0.100, 0.000, 0.000), Vector3(0.240, 0.000, 0.000)], "L": [Vector3(0.100, 0.000, 0.000), Vector3(-0.240, 0.000, 0.000)],
+        "low_R": [Vector3(0.225, 0.130, 0.000), Vector3(0.225, -0.130, 0.000), Vector3(0.225, 0.000, 0.130), Vector3(0.225, 0.000, -0.130), Vector3(0.020, 0.178, 0.000), Vector3(0.020, -0.180, 0.000), Vector3(0.020, 0.000, 0.195), Vector3(0.020, 0.000, -0.161), Vector3(-0.200, 0.170, 0.000), Vector3(-0.200, -0.170, 0.000)],
+        "low_L": [Vector3(-0.225, 0.130, 0.000), Vector3(-0.225, -0.130, 0.000), Vector3(-0.225, 0.000, 0.130), Vector3(-0.225, 0.000, -0.130), Vector3(-0.020, 0.178, 0.000), Vector3(-0.020, -0.180, 0.000), Vector3(-0.020, 0.000, 0.195), Vector3(-0.020, 0.000, -0.161), Vector3(0.200, 0.170, 0.000), Vector3(0.200, -0.170, 0.000)]},
+    "FUF": {"joint": "Hand_", "R": [Vector3(-0.020, 0.000, 0.000), Vector3(0.300, 0.000, 0.000)], "L": [Vector3(0.020, 0.000, 0.000), Vector3(-0.300, 0.000, 0.000)],
+        "low_R": [Vector3(0.140, 0.112, 0.000), Vector3(0.140, -0.112, 0.000), Vector3(0.140, 0.000, 0.085), Vector3(0.140, 0.000, -0.125), Vector3(0.000, 0.198, 0.000), Vector3(0.000, -0.198, 0.000), Vector3(0.000, 0.000, 0.218), Vector3(0.000, 0.000, -0.184)],
+        "low_L": [Vector3(-0.140, 0.112, 0.000), Vector3(-0.140, -0.112, 0.000), Vector3(-0.140, 0.000, 0.085), Vector3(-0.140, 0.000, -0.125), Vector3(-0.000, 0.198, 0.000), Vector3(-0.000, -0.198, 0.000), Vector3(-0.000, 0.000, 0.218), Vector3(-0.000, 0.000, -0.184)]}}
 # 両手剣と刀の部品の軸を、刃先 -Z・刃 +X・右手の握りが原点の向きへ直す
 const GREAT_SEAT := Transform3D(Basis(Vector3(0, -1, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)), Vector3(0, 0, -0.04))
 const KATANA_SEAT := Transform3D(Basis.IDENTITY, Vector3(-0.117, -0.013, 0.06))
@@ -105,6 +121,7 @@ var _katana_drawn: Array[MeshInstance3D] = []
 var _case: Node3D # もとの刀の鞘の支点
 var _case_rest := Quaternion.IDENTITY
 var _live := {}
+var energy := Energy.new() # 格闘腕の拳をつつむエネルギー
 var _mark: MeshInstance3D
 
 static func clip_names() -> Array:
@@ -601,6 +618,12 @@ func present_jets(stage: int) -> void:
     if info.has("levels"):
         strength = 0.12 + 0.10 * (info.levels as Array).filter(func(x: float) -> bool: return f >= x).size() + 0.03 * sin(f * 1.9)
     greatsword.show_jets(strength, 1.22 if (info.get("hits", []) as Array).size() > 1 else 1.0)
+
+## 格闘腕の拳のエネルギー。攻撃のコマに合わせて、殴る側だけ大きくなる
+func present_energy(arms: String, clip: String, guard: bool, delta: float) -> void:
+    if energy.joints.is_empty():
+        energy.bind(joints)
+    energy.present(arms, guard, clip_info(clip) if clip.begins_with(STRIKE_HEAD) else {}, frame - 1.0, delta)
 
 func stop_jets() -> void:
     if greatsword != null:

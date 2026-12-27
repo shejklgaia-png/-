@@ -9,11 +9,13 @@ const FIST_ARMS: Dictionary = {"RBD": "RBF"}
 const BLADE_ARMS: Dictionary = {"TWN": "TWB"}
 # 道具腕：手の代わりに道具が付いた腕。腕の型式 → 内蔵の道具（ボイラーの大槌と火ばさみ、ウインチの吊り鉤とつかみ具）。武器と盾は持てない。
 const TOOL_ARMS: Dictionary = {"KAM": "KMB", "MAK": "MKB"}
+# エネルギー格闘腕：手の代わりに結晶・砲口・花の芯が付き、エネルギーをまとって殴る腕（サクラバニー・タルトバニー・フジバニー）。武器と盾は持てない。
+const ENERGY_ARMS: Dictionary = {"RAI": "RAF", "TAR": "TAF", "FUJ": "FUF"}
 # 長刃腕：前腕に長い刃が付いた腕（サーベル）。右手武器で「腕の長刃」を選ぶと、両腕の刃で戦う。ほかの右手・両手の武器も持てるが、盾は持てない。
 const LONG_BLADE_ARMS: Dictionary = {"BLD": "BDB"}
 # 腕に作り付けの武器のうち、専用の連撃（assets/arms/poses.gd）を使うもの。コンボスロットでは選ばない
-const ARM_COMBOS: Dictionary = {"KMB": "KILN", "MKB": "WINCH", "BDB": "SCYTHE"}
-const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "ジェットハンマー",
+const ARM_COMBOS: Dictionary = {"KMB": "KILN", "MKB": "WINCH", "BDB": "SCYTHE", "RAF": "TSUBOMI", "TAF": "TARU", "FUF": "FUJIMAI"}
+const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレード腕", "KMB": "大槌と火ばさみ", "MKB": "吊り鉤とつかみ具", "BDB": "腕の長刃", "RAF": "つぼみの結晶拳", "TAF": "たるの砲拳", "FUF": "花の籠手", "K": "KATANA", "GS": "スラスター大剣", "AXH": "双鋼", "GSA": "鵬鋼", "GSB": "炉鋼", "GSC": "曙鋼", "HMA": "ジェットハンマー",
     "CLA": "晶鋼", "CLB": "鴉鋼", "CLC": "瞳鋼", "CLD": "熊鋼", "CLE": "隼鋼",
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
     "TBA": "ストレートブレード", "TBB": "パルスブレード", "TBC": "ツインマチェット", "TBD": "ツインダガー", "TBE": "ジャックナイフ",
@@ -103,10 +105,10 @@ static func is_fist_arm(selection: Dictionary) -> bool:
 static func is_arm_blade(set_id: String) -> bool:
     return set_id in BLADE_ARMS.values()
 
-# 腕に作り付けで、ほかの武器を持てなくする武器（格闘腕の拳、ツインブレード腕の剣、道具腕の道具）。なければ空
+# 腕に作り付けで、ほかの武器を持てなくする武器（格闘腕の拳、ツインブレード腕の剣、道具腕の道具、エネルギー格闘腕の拳）。なければ空
 static func built_in_weapon(selection: Dictionary) -> String:
     var arms := str(selection.get("arms", "A"))
-    return str(FIST_ARMS.get(arms, BLADE_ARMS.get(arms, TOOL_ARMS.get(arms, ""))))
+    return str(FIST_ARMS.get(arms, BLADE_ARMS.get(arms, TOOL_ARMS.get(arms, ENERGY_ARMS.get(arms, "")))))
 
 # 右手武器として選べる、腕の刃（長刃腕だけ）。なければ空
 static func arm_blade_choice(selection: Dictionary) -> String:
