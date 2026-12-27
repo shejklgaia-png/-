@@ -32,6 +32,7 @@ const F1_SIZE: float = 1.20
 const R24Motion = preload("res://tools/equipment_intake/r24_candidate_preview.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
+const NeckCap = preload("res://scripts/sera_neck_cap.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
 const StrikeAim = preload("res://scripts/sera_strike_aim.gd")
@@ -590,7 +591,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
-    var seat := _base_neck_seat_y(head_set, torso_set)
+    var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set)
     if head_set != "ARIA":
         return seat
     # Recess the complete H07 assembly, not the shared Head pivot.
