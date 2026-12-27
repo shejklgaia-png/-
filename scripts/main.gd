@@ -497,6 +497,9 @@ var projectile_hit_overlay: ColorRect
 var projectile_hit_flash_remaining: float = 0.0
 var damage_reaction_active: bool = false
 var guard_active: bool = false
+var guard_still_ms: int = 0             # 指が止まり始めた時刻(ビットタラン戦の試作)
+var guard_still_pos: Vector2 = Vector2.ZERO
+var guard_took_hit: bool = false
 var keyboard_guard_held: bool = false
 var damage_knockback_elapsed: float = 0.0
 var damage_knockback_direction: Vector3 = Vector3.ZERO
@@ -846,7 +849,7 @@ func _tick_resources(delta: float) -> void:
         float(part_stats.get("en_recovery_per_second", 24.0)) * (BittaranTuning.en_rate / 24.0 if _bittaran_tuned() else 1.0))
     shield = RESOURCE_RULES.recovered_shield(
         shield, shield_recovery_pause, guard_break_remaining, down_remaining,
-        delta, TEST_SH_MAX, BittaranTuning.guard_rate if _bittaran_tuned() else 16.0)
+        delta, TEST_SH_MAX, BittaranTuning.guard_rate * (BittaranTuning.guard_regen if guard_active else 1.0) if _bittaran_tuned() else 16.0)
     if RESOURCE_RULES.exhaustion_unlocked(
             energy_exhausted, energy, TEST_EN_MAX, EN_RECOVERY_UNLOCK_RATIO):
         energy_exhausted = false
@@ -1245,6 +1248,7 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         var cost: float = float(ENEMY_ATTACK_SHIELD_COST[attack_index]) * power * (
             float(part_stats.get("guard_cost_mult", 1.0)) * (BittaranTuning.guard_cost if _bittaran_tuned() else 1.0) /
             maxf(0.2, float(part_stats.get("guard_defense_mult", 1.0))))
+        guard_took_hit = true
         shield = maxf(0.0, shield - cost)
         shield_recovery_pause = BittaranTuning.guard_pause if _bittaran_tuned() else 0.45
         _record_sera_save("record_defensive_impact", [true])
@@ -2838,6 +2842,7 @@ func _set_guard(active: bool) -> void:
         if not _guard_can_start():
             return
         guard_active = true
+        guard_took_hit = false
         bash_followup_window_remaining = 0.0
         bash_loop_window_remaining = 0.0
         direction_input = Vector2.ZERO
@@ -2865,8 +2870,18 @@ func _update_guard_hold() -> void:
         and not gesture_suppressed_from_damage and not gesture_suppressed_from_landing
         and gesture_max_travel <= TAP_MAX_TRAVEL
         and float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0 >= GUARD_HOLD_SECONDS)
+    if _bittaran_tuned():
+        touch_held = _guard_finger_still()
     if keyboard_guard_held or touch_held:
         _set_guard(true)
+
+## 指が、置いた所の近くで止まっているか。走っている途中でも、離さずに戻して止めれば構える。
+func _guard_finger_still() -> bool:
+    if not gesture_active or gesture_suppressed_from_damage or gesture_suppressed_from_landing:
+        return false
+    var near: float = TAP_MAX_TRAVEL if gesture_max_travel <= TAP_MAX_TRAVEL else BittaranTuning.guard_return
+    return (pointer_location.distance_to(pointer_origin) <= near
+        and float(Time.get_ticks_msec() - guard_still_ms) / 1000.0 >= BittaranTuning.guard_hold)
 
 func _begin_drag(pos: Vector2) -> void:
     if gesture_active:
@@ -2906,6 +2921,8 @@ func _begin_drag(pos: Vector2) -> void:
     gesture_suppressed_from_damage = damage_reaction_active
     gesture_suppressed_from_landing = landing_active
     gesture_start_ms = Time.get_ticks_msec()
+    guard_still_ms = gesture_start_ms
+    guard_still_pos = pos
     gesture_max_travel = 0.0
     gesture_start_ground_velocity = Vector3(player.velocity.x, 0.0, player.velocity.z)
     jump_flick_samples.clear()
@@ -2940,6 +2957,9 @@ func _change_drag(pos: Vector2) -> void:
         pointer_location = pos
         _remember_jump_flick_sample(pos)
         return
+    if pos.distance_to(guard_still_pos) > TAP_MAX_TRAVEL:
+        guard_still_pos = pos
+        guard_still_ms = Time.get_ticks_msec()
     pointer_location = pos
     _remember_jump_flick_sample(pos)
     gesture_max_travel = maxf(gesture_max_travel, pos.distance_to(pointer_origin))
@@ -2987,6 +3007,10 @@ func _end_drag(release_pos: Vector2) -> void:
         if not jump_flick_samples.is_empty():
             guard_flick_origin = jump_flick_samples[0]["pos"]
         bash_flick_candidate = false
+        # 押すのが少し長いタップは、構えかけても攻撃として出す(前と同じ0.32秒まで)。
+        var slow_tap: bool = (_bittaran_tuned() and not keyboard_guard_held and not guard_took_hit
+            and gesture_max_travel <= TAP_MAX_TRAVEL and release_pos.distance_to(pointer_origin) <= TAP_MAX_TRAVEL
+            and float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0 <= TAP_MAX_DURATION)
         # Consume the whole hold, including any movement made before release.
         # Keyboard G may continue Guard after the finger lifts.
         gesture_active = false
@@ -3001,6 +3025,9 @@ func _end_drag(release_pos: Vector2) -> void:
                 _start_bash()
                 if combat_state == CombatState.BASH_TRACK:
                     touch_ui.call("show_flick_wake", guard_flick_origin, release_pos)
+            elif slow_tap and _start_attack():
+                touch_ui.call("acknowledge_combo_tap")
+                touch_ui.call("show_attack_ripple", release_pos)
         return
     # Include release coordinates: some devices coalesce the final drag event.
     pointer_location = release_pos
