@@ -1,265 +1,336 @@
 {
   "format": "SERA_MODELING_STUDIO_V1",
-  "review_resolution": 768,
-  "materials": {
-    "shell": {
-      "rgb": [
-        0.32,
-        0.39,
-        0.45
-      ],
-      "metallic": 0.45,
-      "roughness": 0.4
-    },
-    "dark": {
-      "rgb": [
-        0.06,
-        0.08,
-        0.1
+  "name": "KITE | horizontal delta • hinged wing and leg folding • flat armor",
+  "asset_scope": "boss",
+  "kite_authoring": {
+    "source_sha256": "9635f46843a93b19defdfb9705bb1aa7694eb803f3f296a9148d995847a6735e",
+    "stage": "final"
+  },
+  "quad_authoring": {
+    "format": "SERA_QUAD_AUTHORING_V1",
+    "asset_id": "SERA_BOSS_KITE",
+    "stage": "silhouette",
+    "shape_hierarchy": "SERA_SHAPE_HIERARCHY_V1"
+  },
+  "reference": "KITE v0.1 textual design. No concept art or image generation. Metres, front -Y, up +Z.",
+  "knowledge_ids": [
+    "2026-12-20-20-modeling",
+    "2026-12-21-11-modeling",
+    "2026-12-21-08-references"
+  ],
+  "review_resolution": 384,
+  "review_cameras": {
+    "front": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
       ]
     },
-    "accent": {
-      "rgb": [
-        0.12,
-        0.55,
-        0.65
+    "back": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "left": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "right": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "top": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "bottom": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "front_3q": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
+      ]
+    },
+    "back_3q": {
+      "ortho_scale": 7.2,
+      "target": [
+        0,
+        0.385,
+        1.85
       ]
     }
   },
   "parts": [
     {
-      "name": "root",
-      "shape": "pivot"
+      "name": "Pelvis_Armor",
+      "shape": "mesh",
+      "parent": "Pelvis"
     },
     {
-      "name": "housing",
-      "parent": "root",
-      "shape": "loft",
-      "rings": [
-        [
-          [
-            -0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            -0.4,
-            -0.25
-          ],
-          [
-            0.6,
-            0.4,
-            -0.25
-          ],
-          [
-            -0.6,
-            0.4,
-            -0.25
-          ]
-        ],
-        [
-          [
-            -0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            -0.48,
-            0.12
-          ],
-          [
-            0.72,
-            0.48,
-            0.12
-          ],
-          [
-            -0.72,
-            0.48,
-            0.12
-          ]
-        ],
-        [
-          [
-            -0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            -0.34,
-            0.5
-          ],
-          [
-            0.48,
-            0.34,
-            0.5
-          ],
-          [
-            -0.48,
-            0.34,
-            0.5
-          ]
-        ]
-      ],
-      "material": "shell",
-      "bevel": 0.035,
-      "cuts": [
-        {
-          "shape": "box",
-          "size": [
-            0.48,
-            0.35,
-            0.22
-          ],
-          "location": [
-            0,
-            -0.42,
-            0.05
-          ]
-        }
-      ]
+      "name": "Foot_L_Armor",
+      "shape": "mesh",
+      "parent": "Foot_L"
     },
     {
-      "name": "recess",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.43,
-        0.06,
-        0.18
-      ],
-      "location": [
-        0,
-        -0.29,
-        0.05
-      ],
-      "material": "dark",
-      "bevel": 0.01
-    },
-    {
-      "name": "indicator",
-      "parent": "root",
-      "shape": "box",
-      "size": [
-        0.28,
-        0.03,
-        0.04
-      ],
-      "location": [
-        0,
-        -0.331,
-        0.05
-      ],
-      "material": "accent",
-      "bevel": 0.006
-    },
-    {
-      "name": "hinge",
-      "parent": "root",
+      "name": "Foot_L",
       "shape": "pivot",
-      "location": [
-        0.66,
-        0,
-        -0.12
-      ]
+      "parent": "Shin_L"
     },
     {
-      "name": "shaft",
-      "parent": "hinge",
-      "shape": "cylinder",
-      "radius": 0.16,
-      "depth": 0.24,
-      "rotation_deg": [
-        0,
-        90,
-        0
-      ],
-      "material": "dark",
-      "bevel": 0.012
+      "name": "Shin_L_Armor",
+      "shape": "mesh",
+      "parent": "Shin_L"
     },
     {
-      "name": "cable",
-      "parent": "root",
-      "shape": "tube",
-      "path": [
-        [
-          -0.35,
-          0.35,
-          0.16
-        ],
-        [
-          -0.35,
-          0.57,
-          0.16
-        ],
-        [
-          -0.27,
-          0.65,
-          0.24
-        ],
-        [
-          0.1,
-          0.65,
-          0.24
-        ],
-        [
-          0.19,
-          0.52,
-          0.16
-        ],
-        [
-          0.19,
-          0.35,
-          0.16
-        ]
-      ],
-      "radius": 0.035,
-      "material": "dark"
+      "name": "Shin_L",
+      "shape": "pivot",
+      "parent": "Thigh_L"
+    },
+    {
+      "name": "Thigh_L_Armor",
+      "shape": "mesh",
+      "parent": "Thigh_L"
+    },
+    {
+      "name": "Thigh_L",
+      "shape": "pivot",
+      "parent": "Pelvis"
+    },
+    {
+      "name": "Foot_R_Armor",
+      "shape": "mesh",
+      "parent": "Foot_R"
+    },
+    {
+      "name": "Foot_R",
+      "shape": "pivot",
+      "parent": "Shin_R"
+    },
+    {
+      "name": "Shin_R_Armor",
+      "shape": "mesh",
+      "parent": "Shin_R"
+    },
+    {
+      "name": "Shin_R",
+      "shape": "pivot",
+      "parent": "Thigh_R"
+    },
+    {
+      "name": "Thigh_R_Armor",
+      "shape": "mesh",
+      "parent": "Thigh_R"
+    },
+    {
+      "name": "Thigh_R",
+      "shape": "pivot",
+      "parent": "Pelvis"
+    },
+    {
+      "name": "Chest_Armor",
+      "shape": "mesh",
+      "parent": "Chest"
+    },
+    {
+      "name": "Head_Armor",
+      "shape": "mesh",
+      "parent": "Head"
+    },
+    {
+      "name": "Head",
+      "shape": "pivot",
+      "parent": "Chest"
+    },
+    {
+      "name": "Mantle_Armor",
+      "shape": "mesh",
+      "parent": "Mantle"
+    },
+    {
+      "name": "Mantle",
+      "shape": "pivot",
+      "parent": "Chest"
+    },
+    {
+      "name": "Nose",
+      "shape": "pivot",
+      "parent": "Chest"
+    },
+    {
+      "name": "Edge_L",
+      "shape": "pivot",
+      "parent": "Shoulder_L"
+    },
+    {
+      "name": "Shoulder_L_Armor",
+      "shape": "mesh",
+      "parent": "Shoulder_L"
+    },
+    {
+      "name": "Forearm_L_Armor",
+      "shape": "mesh",
+      "parent": "Forearm_L"
+    },
+    {
+      "name": "Forearm_L",
+      "shape": "pivot",
+      "parent": "UpperArm_L"
+    },
+    {
+      "name": "UpperArm_L_Armor",
+      "shape": "mesh",
+      "parent": "UpperArm_L"
+    },
+    {
+      "name": "UpperArm_L",
+      "shape": "pivot",
+      "parent": "Shoulder_L"
+    },
+    {
+      "name": "Tip_L",
+      "shape": "pivot",
+      "parent": "Wing_L"
+    },
+    {
+      "name": "Wing_L_Armor",
+      "shape": "mesh",
+      "parent": "Wing_L"
+    },
+    {
+      "name": "Wing_L",
+      "shape": "pivot",
+      "parent": "Shoulder_L"
+    },
+    {
+      "name": "Shoulder_L",
+      "shape": "pivot",
+      "parent": "Chest"
+    },
+    {
+      "name": "Edge_R",
+      "shape": "pivot",
+      "parent": "Shoulder_R"
+    },
+    {
+      "name": "Shoulder_R_Armor",
+      "shape": "mesh",
+      "parent": "Shoulder_R"
+    },
+    {
+      "name": "Forearm_R_Armor",
+      "shape": "mesh",
+      "parent": "Forearm_R"
+    },
+    {
+      "name": "Forearm_R",
+      "shape": "pivot",
+      "parent": "UpperArm_R"
+    },
+    {
+      "name": "UpperArm_R_Armor",
+      "shape": "mesh",
+      "parent": "UpperArm_R"
+    },
+    {
+      "name": "UpperArm_R",
+      "shape": "pivot",
+      "parent": "Shoulder_R"
+    },
+    {
+      "name": "Tip_R",
+      "shape": "pivot",
+      "parent": "Wing_R"
+    },
+    {
+      "name": "Wing_R_Armor",
+      "shape": "mesh",
+      "parent": "Wing_R"
+    },
+    {
+      "name": "Wing_R",
+      "shape": "pivot",
+      "parent": "Shoulder_R"
+    },
+    {
+      "name": "Shoulder_R",
+      "shape": "pivot",
+      "parent": "Chest"
+    },
+    {
+      "name": "Chest",
+      "shape": "pivot",
+      "parent": "Torso"
+    },
+    {
+      "name": "Torso_Armor",
+      "shape": "mesh",
+      "parent": "Torso"
+    },
+    {
+      "name": "Torso",
+      "shape": "pivot",
+      "parent": "Pelvis"
+    },
+    {
+      "name": "Pelvis",
+      "shape": "pivot",
+      "parent": "Rig"
+    },
+    {
+      "name": "Rig",
+      "shape": "pivot"
     }
   ],
+  "materials": {},
   "landmarks": {
-    "indicator_center": {
-      "node": "indicator",
-      "local": [
-        0,
-        -0.015,
-        0
-      ]
-    },
-    "shaft_center": {
-      "node": "shaft",
+    "Nose": {
+      "node": "Nose",
       "local": [
         0,
         0,
         0
       ]
-    }
-  },
-  "motion_sweeps": [
-    {
-      "node": "hinge",
-      "axis": [
-        0,
-        0,
-        1
-      ],
-      "degrees": [
-        -45,
-        45
-      ],
-      "samples": 7
-    }
-  ],
-  "lod": {
-    "shaft": {
-      "ratio": 0.6,
-      "max_bounds_error": 0.03
     },
-    "cable": {
-      "ratio": 0.7,
-      "max_bounds_error": 0.03
+    "Edge_L": {
+      "node": "Edge_L",
+      "local": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Edge_R": {
+      "node": "Edge_R",
+      "local": [
+        0,
+        0,
+        0
+      ]
     }
   }
 }
