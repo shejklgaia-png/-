@@ -1,0 +1,26 @@
+{
+  "base": 701,
+  "base_pck_sha256": "2cf4cc80a4c06c27c691d88c05cf3a17a533752c0c28a9a5f97093ab56c5991d",
+  "base_entries": 1420,
+  "merged_entries": 1420,
+  "version": 225,
+  "game_commit": "41a2ffa85edefa89a7844c906b454a435ff75dcc",
+  "changed": [
+    {
+      "path": "assets/arms/poses.gdc",
+      "before": "c9cdf24ec2093c815b34060a79ec1ebe20925c194425e95d4f96a99056f29a28",
+      "sha256": "c7a278ce1bbde4a48e2a6d89445e8c8218dcc46416d090ed3e2553477a4dd586"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "c36c9c30938c459aafd4c2fa06c780bdb8177a3df7809922a6a4b7f88df18d0b",
+      "sha256": "1a89ce2629c5da60f7400740b9633543c237aea72d3ecc9d8d1496807bd55006"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "8690c05d59b07b5b080af6fa4c0b5629ed1f7a5e65de0d531157ff7216088def",
+      "sha256": "0053b10fe9dc1bb89ceda60ddd0f522fbc730d30e8608af97bfb844118e39a3e"
+    }
+  ],
+  "removed": []
+}
