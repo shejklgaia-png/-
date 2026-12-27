@@ -3805,7 +3805,6 @@ func _nexus_diag_report() -> String:
         "scripts/back_thruster_fx.gd", "assets/sera_equipment_data.gd",
         "assets/sera_lower_body_d_data.gd", "assets/sera_head_c_data.gd",
         "assets/sera_camera_eye_head_data.gd",
-        "tools/equipment_intake/bst_s01_r03.glb",
         "shaders/sera_grave_r13.gdshader"]:
         var full_path: String = "res://" + path
         var resource: Resource = ResourceLoader.load(full_path)
@@ -6667,6 +6666,7 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
                 EquipmentPaint._apply_mesh(rig, slot, key, piece, {})
                 if key == NeonArmor.SET:
                     NeonArmor.refresh_coat(piece)
+    handler.call("sync_shoulder_relay")
     if not single.is_empty():
         for mount: Node3D in handler.get("integrated_thrusters").get("mounts"):
             mount.hide()

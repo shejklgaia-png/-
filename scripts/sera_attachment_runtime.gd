@@ -54,8 +54,6 @@ func _node(rig: Node3D, path: String) -> Node3D:
 func _anchor(rig: Node3D, handler: RefCounted, key: String) -> Node3D:
     if key == "booster":
         var variant: String = str(handler.call("current_for",key))
-        if variant == "C":
-            return handler.get("bst_anchor") as Node3D
         return rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + variant) as Node3D
     return _node(rig,PATHS[key])
 

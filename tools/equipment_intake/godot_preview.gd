@@ -5,13 +5,6 @@ extends Node3D
 const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const AttachmentPreview = preload("res://tools/equipment_intake/attachment_preview.gd")
 var attachments := AttachmentPreview.new()
-var bst_offset_mm: Vector3 = Vector3(0, 156, 68)
-var bst_size_percent: float = 172.0
-
-func _apply_bst_candidate() -> void:
-    if str(selected.get("booster", "A")) == "C":
-        handler.call("set_bst_fit", bst_size_percent, bst_offset_mm)
-
 var r24_size: float = 105.0
 var r24_neck: float = 120.0
 var r24_shoulder_mm: Vector3 = Vector3.ZERO
@@ -500,14 +493,13 @@ func _apply_equipment() -> void:
                     for piece in (set_data as Dictionary)[slot_key]:
                         if piece is MeshInstance3D:
                             piece.visible=false
-    _apply_bst_candidate()
     attachments.capture_frames(editing_slot,edit_fit_transform)
     # クローは左右1組を、手の甲を手前にして並べる。
     if view_mode == "icon" and editing_slot == "weapon_r" and HandRules.is_claw(str(selected.get("weapon_r"))):
         (rig.get("claw_arms") as RefCounted).call("present_pair", rig.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
     # Keep body framing unchanged when only editing_slot changes. Motion
     # scrubbing does not make the entire character appear to change scale.
-    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm,bst_size_percent,bst_offset_mm]
+    var signature: Array = [view_mode,selected.duplicate(),assembly_sizes.duplicate(true),r24_size,r24_neck,r24_shoulder_mm,r24_waist_mm]
     if view_mode != "body" or signature != body_frame_signature or assembly_sizes.is_empty():
         motion_frame_valid = false
     body_frame_signature = signature
@@ -555,8 +547,6 @@ func _apply_command(data: Dictionary) -> void:
     r24_neck = clampf(float(data.get("neck_depth_percent",120.0)),-100.0,300.0)
     r24_shoulder_mm = _fit_offset_mm(data.get("shoulder_offset_mm",{}))
     r24_waist_mm = _fit_offset_mm(data.get("waist_offset_mm",{}))
-    bst_offset_mm = _fit_offset_mm(data.get("booster_offset_mm",{"x":0,"y":156,"z":68}), 500.0)
-    bst_size_percent = clampf(float(data.get("booster_size_percent",172.0)),25.0,400.0)
     r24_motion_clip = str(data.get("r24_motion_clip", ""))
     move_direction_deg = fposmod(float(data.get("move_direction_deg",0.0)),360.0)
     move_sweep = bool(data.get("move_sweep",false))

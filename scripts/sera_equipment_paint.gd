@@ -258,6 +258,7 @@ static func apply_to_rig(rig: Node3D, only_slot: String = "", overlay: Dictionar
                 _apply_mesh(rig, slot, set_id, mesh, settings)
                 if set_id == NeonArmor.SET:
                     NeonArmor.refresh_coat(mesh)
+    equipment.call("sync_shoulder_relay")
 
 static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         mesh: MeshInstance3D, settings: Dictionary) -> void:

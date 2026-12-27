@@ -1755,6 +1755,8 @@ func _refresh_character_overlay() -> void:
         # true per-part base material visible during swings; the sword trail
         # remains a separate FX pass. KO and EN warning overlays retain priority.
         part.material_overlay = overlay
+    if equipment_handler != null:
+        equipment_handler.call("sync_shoulder_relay")
 
 func _build_motion_afterimage_pool() -> void:
     # The afterimage root is a sibling of Player (world anchored), not under

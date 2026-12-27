@@ -30,6 +30,7 @@ const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
+const ShoulderRelay = preload("res://scripts/sera_shoulder_relay.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
 const StrikeAim = preload("res://scripts/sera_strike_aim.gd")
@@ -51,9 +52,6 @@ const CAMERA_EYE_HEAD_EMBEDDED = preload("res://assets/sera_camera_eye_head_data
 const CAMERA_EYE_HEAD_SCALE: float = 0.66
 const CAMERA_EYE_AUTHOR_CENTER: Vector3 = Vector3(0.0, 5.1, 1.0)
 const CAMERA_EYE_TARGET_CENTER: Vector3 = Vector3(0.0, 28.0, 0.0)
-const BST_MODEL_PATH: String = "res://tools/equipment_intake/bst_s01_r03.glb"
-const BST_SIZE_PERCENT: float = 172.0
-const BST_OFFSET_MM := Vector3(0, 156, 68)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
 const INTEGRATED_THRUSTER_FX = preload("res://scripts/sera_integrated_thrusters.gd")
 var integrated_thrusters := INTEGRATED_THRUSTER_FX.new()
@@ -90,6 +88,8 @@ var split_joints := SplitJoints.new()
 ## パーツごとの動きの調整。split_joints の内側に足すので、外す時は split_joints の後。
 var part_tuning := PartTuning.new()
 var strike_aim := StrikeAim.new()
+## 小さな胴と大きな肩の間を埋める部品。
+var shoulder_relay := ShoulderRelay.new()
 var r24_motion_active: bool = false
 var r24_size: float = 105.0
 var r24_neck: float = 120.0
@@ -104,8 +104,6 @@ var katana_sheathed_blade_meshes: Array[MeshInstance3D] = []
 var katana_drawn_meshes: Array[MeshInstance3D] = []
 # Both selectable booster sets have their own two nozzle effects.
 var back_thruster_effects: Dictionary = {}
-var bst_anchor: Node3D
-var bst_mount_position: Vector3 = Vector3.ZERO
 # Per-set bind-pose feet. The base reference is measured once with no motion
 # to avoid raising/lowering the body at each step (which would erase the gait).
 var foot_meshes: Dictionary = {}
@@ -174,7 +172,6 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
                 not request_uses_grave_head(rig.get_meta("sera_quad_restore_request") as Dictionary)):
             continue
         call(stage)
-    call("_install_bst_booster")
     call("_install_standard_lower_body_d")
     call("_install_modular_armor")
     # If an optional GLB is unavailable, prefer another installed real part.
@@ -184,8 +181,6 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     for slot in fallback_slots:
         var choices := options_for(slot)
         if slot == "booster":
-            # C changes STEP speed to 4x. Never substitute it automatically.
-            choices.erase("C")
             choices.erase("D02") # B07 is never an inventory fallback.
         elif not fixed_opening_look and PrototypeCatalog.WHITE_BODY_SLOTS.has(slot):
             # Do not substitute a damaged limb or a weapon arm automatically.
@@ -534,6 +529,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     NeonArmor.fit_seats(rig, attachment_runtime, current_for("head"), torso, arms,
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     _seat_old_shoulders(torso, arms)
+    _fit_shoulder_relay(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
     if preview_arm_adapter != null:
@@ -723,8 +719,6 @@ func _fit_s04(torso: String, arms: String) -> void:
     if torso == ModularArmor.S04:
         var pack := current_for("booster")
         var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
-        if pack == "C":
-            rear = bst_anchor
         if rear != null:
             attachment_runtime.translate_local(rear, Vector3.BACK * (0.180 if pack == "VSP" else 0.200))
 
@@ -742,7 +736,7 @@ const ARMS_ON_TIN := {
 const TIN_BACK_DELTAS := {
     "WHT": Vector3(0, 0, 0.022), "D02": Vector3(0, 0, 0.022), "ARIA": Vector3(0, 0, 0.072),
     "VSP": Vector3(0, 0, 0.046), "R07": Vector3(0, 0, 0.072), "FIN": Vector3(0, 0, 0.079),
-    "S01": Vector3(0, 0, 0.030), "C": Vector3(0, 0, 0.072),
+    "S01": Vector3(0, 0, 0.030),
 }
 
 func _fit_tin(torso: String, arms: String) -> void:
@@ -757,7 +751,7 @@ func _fit_tin(torso: String, arms: String) -> void:
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     if torso == ModularArmor.TIN:
         var pack := current_for("booster")
-        var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+        var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
         if rear != null:
             attachment_runtime.translate_local(rear, TIN_BACK_DELTAS.get(pack, Vector3.ZERO))
 
@@ -806,7 +800,7 @@ func _fit_krg(torso: String, arms: String) -> void:
         var on: Vector3 = KRG_SEAT + ARMS_ON_KRG.get(arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null and pack != ModularArmor.KRG:
         attachment_runtime.translate_local(rear, KRG_BACK_DELTAS.get(pack, Vector3.ZERO))
 
@@ -839,7 +833,7 @@ func _fit_ast(torso: String, arms: String) -> void:
         var on: Vector3 = AST_SEAT + ARMS_ON_AST.get(arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear == null or (pack == ModularArmor.AST) == (torso == ModularArmor.AST):
         return
     attachment_runtime.translate_local(rear, AST_PACK_ON.get(torso, Vector3.ZERO) if pack == ModularArmor.AST else PACK_ON_AST.get(pack, Vector3.ZERO))
@@ -865,7 +859,7 @@ func _fit_sui(torso: String, arms: String) -> void:
         var on: Vector3 = SUI_SEAT + ARMS_ON_SUI.get(arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear == null or (pack == ModularArmor.SUI) == (torso == ModularArmor.SUI):
         return
     attachment_runtime.translate_local(rear, SUI_PACK_ON.get(torso, Vector3.ZERO) if pack == ModularArmor.SUI else PACK_ON_SUI.get(pack, Vector3.ZERO))
@@ -894,7 +888,7 @@ func _fit_ivr(torso: String, arms: String) -> void:
         var on: Vector3 = IVR_SEAT + ARMS_ON_IVR.get(arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, IVR_BACK_DELTAS.get(pack, Vector3.ZERO))
 
@@ -918,7 +912,7 @@ func _fit_rabbit(torso: String, arms: String) -> void:
         if not on.is_zero_approx():
             _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear == null:
         return
     if pack == torso:
@@ -972,7 +966,7 @@ func _fit_mar(torso: String, arms: String) -> void:
     if torso != ModularArmor.MAR:
         return
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, PACK_ON_MAR.get(pack, Vector3.ZERO))
 
@@ -998,7 +992,7 @@ func _fit_twn(torso: String, arms: String) -> void:
     if torso != ModularArmor.TWN:
         return
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, PACK_ON_TWN.get(pack, Vector3.ZERO))
 
@@ -1013,7 +1007,7 @@ func _fit_scrap(torso: String, arms: String) -> void:
         var on: Vector3 = Scrap.shoulder(torso, arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null and Scrap.any([torso, pack]):
         attachment_runtime.translate_local(rear, Scrap.pack(torso, pack))
     var spine := rig.get_node_or_null("Waist/Torso") as Node3D
@@ -1032,7 +1026,7 @@ func _fit_letters(torso: String, arms: String) -> void:
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
     if ModularArmor.Letters.any(torso, pack):
-        var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+        var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
         if rear != null:
             attachment_runtime.translate_local(rear, ModularArmor.Letters.pack_shift(torso, pack))
     var spine := rig.get_node_or_null("Waist/Torso") as Node3D
@@ -1183,6 +1177,27 @@ func _seat_old_shoulders(torso: String, arms: String) -> void:
             attachment_runtime.translate_local(joint, r24_ring[joint] + joint.basis.orthonormalized() * out - joint.position)
 
 
+# 中継ぎ。肩の寄せが全部済んだ後に、要る組だけ肩を外へ(下へ)出し、間の部品を付ける。
+# この後で武器の握りと両手の位置を合わせるので、手は柄から離れない。
+func _fit_shoulder_relay(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null or bool(rig.get_meta("sera_screening_only", false)):
+        return
+    var move := ShoulderRelay.shift(torso, arms)
+    if not move.is_zero_approx():
+        _s04_shoulder_shift(chest, move.x, move.y, move.z)
+    shoulder_relay.fit(chest, torso, arms, available.get(torso, {}).get("torso", []))
+    sync_shoulder_relay()
+
+
+## 胴の色と、胴・腕が見えているかに、中継ぎをそろえる。
+func sync_shoulder_relay() -> void:
+    if shoulder_relay.plates.is_empty():
+        return
+    var armed: Array = available.get(current_for("arms"), {}).get("arms", [])
+    shoulder_relay.sync(armed.any(func(piece: MeshInstance3D) -> bool: return piece.visible))
+
+
 # 三面図から起こした新しい機体。値はすべて sera_mech_six.gd の表にある。
 func _fit_mech_six(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
@@ -1199,7 +1214,7 @@ func _fit_mech_six(torso: String, arms: String) -> void:
         preview_arm_adapter.call("sample_pose", true)
         preview_arm_adapter.call("align_weapon_mounts")
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     var back: Vector3 = ModularArmor.MechSix.pack(torso, pack)
     if rear != null and not back.is_zero_approx():
         attachment_runtime.translate_local(rear, back)
@@ -1240,7 +1255,7 @@ func _fit_own(torso: String, arms: String) -> void:
             on += (OWN_SEATS[torso]["seat"] as Vector3) + (OWN_SEATS[torso]["on_arms"].get(arms, Vector3.ZERO) as Vector3)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear == null or pack == torso:
         return
     var back := Vector3.ZERO
@@ -1361,7 +1376,7 @@ func _fit_s13(torso: String, arms: String) -> void:
         var on: Vector3 = S13_SEAT + ARMS_ON_S13.get(arms, Vector3.ZERO)
         _s04_shoulder_shift(chest, on.x, on.y, on.z)
     var pack := current_for("booster")
-    var rear := bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, S13_BACK)
 
@@ -1382,7 +1397,7 @@ func _fit_r07(torso: String, arms: String) -> void:
         if arms != ModularArmor.S04:
             _s04_shoulder_shift(chest, at.x - own.x, at.y - own.y, at.z - own.z)
     var pack := current_for("booster")
-    var rear := (bst_anchor if pack == "C" else chest.get_node_or_null("BOOSTER_" + pack)) as Node3D
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         if torso == ModularArmor.R07 and pack != ModularArmor.R07:
             attachment_runtime.translate_local(rear, R07_BACK.get(pack, R07_BACK[""]))
@@ -1499,9 +1514,7 @@ func _fit_modular_back() -> void:
     if current_for("torso") == NeonArmor.SET:
         _fit_neon_back(booster)
         return
-    if booster == "C" and is_instance_valid(bst_anchor):
-        attachment_runtime.translate_local(bst_anchor, ModularArmor.BACK_CONTACT - ModularArmor.BST_STANDARD_FACE)
-    elif booster in ["A", "B"]:
+    if booster in ["A", "B"]:
         var anchor := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D
         if anchor != null:
             var origin := attachment_runtime.source_position(anchor)
@@ -1512,7 +1525,6 @@ func _fit_modular_back() -> void:
 # Rear face of the actual T10 rigid spine is 85–106 mm from Chest in
 # the common mating region. The other modular torso uses the 143 mm seat.
 const NEON_BACK_DELTAS := {
-    "C": Vector3(0, -0.048, -0.102),
     "ARIA": Vector3(0, -0.025, -0.075),
     "VSP": Vector3(0, -0.038, -0.081),
     "R07": Vector3(0, -0.030, -0.046),
@@ -1525,8 +1537,7 @@ const NEON_BACK_DELTAS := {
 # R07の胴は背面が標準の座より約13cm後ろ。フィンの噴射パックが埋まらない位置へ下げる。
 
 func _fit_neon_back(booster: String) -> void:
-    var anchor := bst_anchor if booster == "C" else (
-        rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D)
+    var anchor := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + booster) as Node3D
     if anchor == null:
         return
     if NEON_BACK_DELTAS.has(booster):
@@ -2777,73 +2788,6 @@ func _install_back_booster_placeholder(data: Dictionary) -> void:
         _attach_back_booster_group(booster_entry, chest_bone,
             chest_origin, groups, elements, set_id)
 
-# B03 shares the accepted GLB and Chest-local fit with Equipment Intake.
-func _install_bst_booster() -> void:
-    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
-    if chest == null:
-        return
-    var model: Node3D = null
-    if ResourceLoader.exists(BST_MODEL_PATH, "PackedScene"):
-        var packed: PackedScene = ResourceLoader.load(BST_MODEL_PATH, "PackedScene") as PackedScene
-        if packed != null:
-            model = packed.instantiate() as Node3D
-    if model == null and FileAccess.file_exists(BST_MODEL_PATH):
-        var document: GLTFDocument = GLTFDocument.new()
-        var state: GLTFState = GLTFState.new()
-        var result: Error = document.append_from_file(BST_MODEL_PATH, state)
-        if result == OK:
-            model = document.generate_scene(state) as Node3D
-    if model == null:
-        push_warning("SERA BST: optional booster model unavailable; other equipment remains enabled")
-    if model == null:
-        return
-    bst_anchor = Node3D.new()
-    bst_anchor.name = "BST_S01"
-    # Authored chest-local socket: ([0,20,4] - [0,20,0]) * MODEL_UNIT.
-    # It must exist independently of the retired A/B pack meshes.
-    bst_mount_position = Vector3(0.0, 0.0, 4.0 * MODEL_UNIT)
-    chest.add_child(bst_anchor)
-    bst_anchor.add_child(model)
-    # Match the original R03 intake: Blender rear maps to Godot -Z.
-    model.rotation.y = PI
-    model.set_meta("sera_graphics_outline_category", "part")
-    set_bst_fit(BST_SIZE_PERCENT, BST_OFFSET_MM)
-    for raw in model.find_children("*", "MeshInstance3D", true, false):
-        var piece := raw as MeshInstance3D
-        if piece == null or piece.mesh == null:
-            continue
-        piece.set_meta("sera_equipment_slot", "booster")
-        piece.set_meta("sera_equipment_set", "C")
-        piece.set_meta("sera_graphics_outline_category", "part")
-        piece.set_meta("sera_paint_region_id", String(model.get_path_to(piece)))
-        # R03 GLB has one material surface per authored element.
-        if piece.mesh.get_surface_count() == 1:
-            var material := piece.get_active_material(0)
-            if material is StandardMaterial3D:
-                piece.material_override = material
-                piece.set_meta("sera_paint_material_id", "native")
-        piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        piece.visible = false
-        _add_mesh("C", "booster", piece)
-    # The rear openings are not propulsion FX emitters. Reuse the standard
-    # visual exhaust only at the two lower rims. A separate FX hinge avoids
-    # rotating the authored fixed mesh when the standard effect steers.
-    for side in ["L", "R"]:
-        var nozzle := model.find_child("Lower_Thruster_" + side, true, false) as Node3D
-        if nozzle == null:
-            continue
-        var pivot := Node3D.new()
-        pivot.name = "BST_Thruster_" + side + "_FXPivot"
-        bst_anchor.add_child(pivot)
-        # R03 housing extends to local Blender z=-0.051 (glTF y=-0.051).
-        pivot.position = bst_anchor.to_local(nozzle.to_global(Vector3(0, -0.052, 0)))
-        var fx: Node3D = BACK_THRUSTER_FX.new()
-        fx.name = "ExhaustFX"
-        pivot.add_child(fx)
-        if not back_thruster_effects.has("C"):
-            back_thruster_effects["C"] = []
-        (back_thruster_effects["C"] as Array).append(fx)
-
 func _quad_starting_modular_families() -> Variant:
     if not rig.has_meta("sera_quad_restore_request"):
         return null # The standard installer still visits every source.
@@ -3037,13 +2981,6 @@ func _install_modular_exhaust(set_id: String, offset: Vector3) -> void:
         emitters.append(fx)
     back_thruster_effects[set_id] = emitters
 
-
-func set_bst_fit(size_percent: float, offset_mm: Vector3) -> void:
-    if not is_instance_valid(bst_anchor):
-        return
-    # Translation is not multiplied by the part's uniform size.
-    bst_anchor.position = bst_mount_position + Vector3(offset_mm.x, offset_mm.y, -offset_mm.z) / 1000.0
-    bst_anchor.scale = Vector3.ONE * clampf(size_percent, 25.0, 400.0) / 100.0
 
 func _attach_back_booster_group(entry: Dictionary, parent: Node3D, parent_origin: Vector3,
         groups: Dictionary, elements: Dictionary, set_id: String) -> void:

@@ -1335,50 +1335,6 @@
         }
       }
     },
-    "B03": {
-      "name": "BST-S01",
-      "slot": "booster",
-      "rig_set": "C",
-      "source_model": "tools/modeling_studio/type_s_booster_r03.json",
-      "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
-      "png_sha256": "e120f1709344fa69ec841775d3ff2c93ebf1a131848b44375ff36bbd40306839",
-      "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
-      "native_model": "tools/equipment_intake/bst_s01_r03.glb",
-      "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
-      "capture_preset": "assets/ui/sera_icon_presets/B03.json",
-      "capture_preset_sha256": "2cd386ca0dce226aa5c610f1cd8c280e946d9b1c63b3654b054944a515494d88",
-      "preset_frame_fit_factor": 0.833006360404916,
-      "variants": {
-        "warehouse": {
-          "path": "assets/ui/sera_equipment_icons/warehouse/B03.png",
-          "size": 82,
-          "png_sha256": "1f51047673e5704413c5e1c6e1f5013d5bb9f7eddd8943783e0488cc7b36fc78",
-          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
-          "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
-          "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
-          "outline": {
-            "inner": 1.0,
-            "outer": 1.25,
-            "convex": 0.75,
-            "seam": 0.75
-          }
-        },
-        "craft": {
-          "path": "assets/ui/sera_equipment_icons/craft/B03.png",
-          "size": 96,
-          "png_sha256": "043b156d118e3fcea6d304d7e03e2575a6b7db0f55f41fa3800d07cfec6dfa0f",
-          "capture": "SERA Godot GL Compatibility / 4x sampled shading + final-pixel RGB ID and convex reconstruction",
-          "source_sha256": "01bd1963f344481ccb791f162fcd1c93fc16d57e24367ab7b1845cf22c71c373",
-          "native_source_sha256": "e5ea1615354d78192d9ab4f60ddd8d9b6d63ed0c567e1998cff7ffdee60ee955",
-          "outline": {
-            "inner": 1.0,
-            "outer": 1.5,
-            "convex": 1.0,
-            "seam": 1.0
-          }
-        }
-      }
-    },
     "B07": {
       "name": "破損シタホワイト外装 ブースター",
       "slot": "booster",

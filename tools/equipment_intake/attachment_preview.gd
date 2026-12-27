@@ -402,8 +402,6 @@ func restore() -> void:
 func _anchor(key: String) -> Node3D:
     if key == "booster":
         var set_id: String = str(handler.call("current_for","booster"))
-        if set_id == "C":
-            return handler.get("bst_anchor") as Node3D
         return rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + set_id) as Node3D
     var path: String = str(BONE_PATHS.get(key,""))
     if path.is_empty():

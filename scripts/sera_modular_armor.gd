@@ -515,7 +515,6 @@ const LEGACY_SHOULDER_MESH_OFFSET := {
 # original ARIA mount. A/B share the same authored BoosterBody geometry.
 const STOCK_BOOSTER_FIT_SCALE := 0.70
 const STOCK_BOOSTER_FACE := Vector3(0.0, 0.00655, 0.2587)
-const BST_STANDARD_FACE := Vector3(0.0, 0.156, 0.192)
 const BACK_CONTACT := Vector3(0.0, BACK_SOCKET.y, 0.143)
 
 const SLOT_BIND := {"head": HEAD_BIND, "torso": TORSO_BIND, "arms": ARM_BIND, "legs": LEG_BIND}
