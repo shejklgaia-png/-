@@ -19,6 +19,9 @@ var _beam_next := 0.0
 var _beam_hits := 0
 ## 胴の向きを変えずに跳ぶ技(glide)の、進む向き(動作に書かれた向きからのずれ)
 var _slant := 0.0
+## 近い時の動作(clip)へ、遠い時の動作(stretch.clip)を混ぜる割合。爪が相手のいる距離を通る
+var _far := 0.0
+const FAR_RATE := 3.5
 
 
 func setup(world: Node3D, target: Node3D, actor: Actor, kind: Dictionary) -> void:
@@ -48,6 +51,20 @@ func _begin(key: String) -> void:
     super._begin(key)
     _beam_next = 0.0
     _beam_hits = 0
+    _far = 0.0
+    # 爪の筋は細いので、尾や脚の帯より濃く長く残す
+    var claws := _m.has("stretch")
+    _slash.keep = 8 if claws else 4
+    _slash.strong = 0.85 if claws else 0.30
+
+
+## 届く距離の違う2つの動作は、時間割と床に着く足の場所が同じなので、混ぜても足は滑らない。
+func pose() -> void:
+    if phase != "attack" or not _m.has("stretch") or _far <= 0.0:
+        super.pose()
+        return
+    dirty = false
+    _actor.apply_pose([[clip, clip_time, 1.0 - _far], [_m.stretch.clip, clip_time, _far]], link)
 
 
 func interrupt() -> void:
@@ -65,12 +82,24 @@ func fall() -> void:
 func _tracking(t: float) -> bool:
     if _m.has("beam"):
         return t < float(_m.beam.span.y)
+    if _m.has("aims"):
+        return not _window(t).is_empty()
     return super._tracking(t)
 
 
 ## 照射と掃射は、相手の行き先を読まない。
 func _due_at(t: float) -> float:
+    if _m.has("aims"):
+        return float(_window(t).back())
     return t if _m.has("beam") or _m.has("stream") else super._due_at(t)
+
+
+## 続けて打つ技の、今の1打の狙い [読み始め, 読み終わり, 当たる時刻]。打っている間は空
+func _window(t: float) -> Array:
+    for one: Array in _m.aims:
+        if t >= float(one[0]) and t < float(one[1]):
+            return one
+    return []
 
 
 # --- 狙い ----------------------------------------------------------------
@@ -78,6 +107,9 @@ func _due_at(t: float) -> float:
 ## 砲や首を、それぞれの砲口の向きが狙いへ合うように回す。
 func _aim_guns(_dt: float, t: float) -> void:
     _lean(_dt, t)
+    if _m.has("stretch") and _tracking(t):
+        var reach: Vector2 = _m.stretch.reach
+        _far = move_toward(_far, clampf(inverse_lerp(reach.x, reach.y, _range_to(_goal)), 0.0, 1.0), FAR_RATE * _dt)
     var track: Dictionary = _m.get("track", {})
     if track.is_empty() or t < float(track.span.x) or t > float(track.span.y):
         return
@@ -109,10 +141,8 @@ func _aim_guns(_dt: float, t: float) -> void:
 ## 胴の向きを変えずに狙う。尾や首や脚を付け根(joint)から回し、当たる向き(face)を相手へ合わせる。pivot は当たる瞬間の付け根の位置。
 ## 相手を追うのをやめる時刻(aim)を過ぎたら、もう動かさない。
 func _lean(dt: float, t: float) -> void:
-    if t > float(_m.aim) + 0.05:
-        return
     for lean: Dictionary in _m.get("lean", []):
-        if t < float(lean.span.x):
+        if t < float(lean.span.x) or t > float(lean.get("aim", _m.aim)) + 0.05:
             continue
         var pivot: Vector2 = lean.pivot
         var away := _floor(_goal - _root.global_position) - Vector3(pivot.x, 0.0, pivot.y).rotated(Vector3.UP, _root.rotation.y)
@@ -170,7 +200,7 @@ func _relax(dt: float) -> void:
         held = _m.track.joints
     if phase == "attack":
         for lean: Dictionary in _m.get("lean", []):
-            if clip_time <= float(lean.span.y):
+            if clip_time >= float(lean.span.x) and clip_time <= float(lean.span.y):
                 held = held + [lean.joint]
     for joint: String in _actor.turns.keys():
         if joint in held:
