@@ -21,8 +21,10 @@ const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
 const FLOOR_SETTLE_SECONDS := [0.195, 0.255, 0.266]
 # Dedicated neutral recovery; its endpoints are the completed strike and
 # the original ready pose. The following strike's rows are never sampled.
-const RECOVERY_SECONDS := [0.66, 0.54, 0.74]
-const RECOVERY_EASE_IN := [0.045, 0.065, 0.0]
+# 振り抜いた形のまま止める時間。締めだけ長い。この間も体は降りる
+const RECOVERY_HOLD := [0.05, 0.05, 0.17]
+const RECOVERY_SECONDS := [0.71, 0.59, 0.91]
+const RECOVERY_EASE_IN := [0.095, 0.115, 0.17]
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
 const START = Timing.START
@@ -310,12 +312,14 @@ func restore_front_release(world_from_rig: Transform3D) -> void:
 func front_return_pose(world_from_rig: Transform3D, seconds: float) -> void:
     if recovery_stage < 0 or seconds >= RECOVERY_SECONDS[recovery_stage]-0.000001:
         return
+    var held: float = RECOVERY_HOLD[recovery_stage]
+    seconds -= held
     if seconds <= 0.000001:
         restore_front_release(world_from_rig)
         return
     var from := front_fit_source
     var to := neutral_sword
-    var phase := clampf(seconds/RECOVERY_SECONDS[recovery_stage],0.0,1.0)
+    var phase := clampf(seconds/(RECOVERY_SECONDS[recovery_stage]-held),0.0,1.0)
     # Ease briefly at the boundaries; steady speed across the front arc.
     const RAMP := 0.105
     const SPEED := 1.0/(1.0-RAMP)
@@ -384,7 +388,7 @@ func front_return_pose(world_from_rig: Transform3D, seconds: float) -> void:
     # Neutral can intentionally leave an offset in some kits (F1). Arrive
     # at that approved pose without snapping the arm away on the WAIT tick.
     if _front_offhand_idle.size()==4 and (neutral_offset_grip or (recovery_stage==1 and neutral_key.begins_with("C/C/"))):
-        var end: float = RECOVERY_SECONDS[recovery_stage]
+        var end: float = RECOVERY_SECONDS[recovery_stage]-held
         var depart := smoothstep(end-clampf(0.08+0.18*_front_offhand_idle_gap,0.084,0.158),end,seconds)
         if depart > 0.0:
             for i in range(4):

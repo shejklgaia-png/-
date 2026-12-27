@@ -247,6 +247,11 @@ func restore_weapon_mounts() -> void:
             node.transform = weapon_mount_originals[node]
     weapon_mount_originals.clear()
 
+# 今見えている手の姿勢を、これから合わせ直す元にする（後から restore しても、つなぎの途中の手が古い姿勢へ戻らない）
+func adopt_hands() -> void:
+    for side in ["L", "R"]:
+        weapon_mount_originals.erase(bones.get("Hand_" + side))
+
 func source_transform(node: Node3D) -> Transform3D:
     return weapon_mount_originals.get(node,node.transform)
 
@@ -410,6 +415,7 @@ func sample_pose(active: bool) -> void:
     var torso: String = equipment.call("current_for", "torso")
     var tuck := float(NEUTRAL_CLEARANCE_LIMIT_DEG.get(torso, NEUTRAL_ADDUCTION_DEG))
     var adduction := _ready_weight(wr05_weapon) * deg_to_rad(tuck)
+    var sword_wrist := _sword_wrist_weight(wr05_weapon)
     for side in ["R","L"]:
         var prefix: String = _source_side(side) + "__"
         var root: Node3D = nodes[prefix+"F1_Root"]
@@ -448,6 +454,13 @@ func sample_pose(active: bool) -> void:
             # wrist, the left one to the shaft held there. F1 links are longer.
             reach = _reach_shaft(side, root_in_rig.origin, upper_in_rig, mount_basis)
             target = reach.get("basis", target)
+        elif side == "R" and great_grip > 0.0:
+            # 長いF1の腕でも、右手は標準の手の位置へ置く。左手が柄へ届く
+            target = target.orthonormalized()
+            reach = _reach_shaft(side, root_in_rig.origin, upper_in_rig, mount_basis)
+            if not reach.is_empty():
+                grip_mix = great_grip
+                target = target.slerp((reach["basis"] as Basis).orthonormalized(), grip_mix)
         elif side == "L" and shared_grip > 0.0:
             # 角度どうしを混ぜると途中で腕が飛ぶので、手の位置を先に混ぜ、その位置へ届く腕の角度を解く
             target = target.orthonormalized()
@@ -515,6 +528,8 @@ func sample_pose(active: bool) -> void:
         proximal.basis = (rest[prefix+"Elbow_central_link_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[0]))
         distal.basis = (rest[prefix+"Forearm_R"] as Basis) * Basis(Vector3.RIGHT,deg_to_rad(-flex*F1_ELBOW[1]))
 
+        if side == "R" and sword_wrist > 0.0001:
+            _follow_sword_wrist(prefix, sword_wrist)
         if wr05_weapon in STOCK_WRIST or HandRules.ARMS.has(wr05_weapon) or not HandRules.combo_for(wr05_weapon).is_empty():
             # Keep native wrist position, but use the approved wrist's rotation.
             var native_twist: Node3D = nodes[prefix+"WristTwist_R"]
@@ -530,15 +545,55 @@ func sample_pose(active: bool) -> void:
             native_palm.basis = native_palm.get_parent_node_3d().global_basis.orthonormalized().inverse()*wrist_target
             wr05_wrist_active = true
 
+# 片手剣の3段と、その戻り。手首は標準の腕の手の向きに合わせ、刃が同じ道を通るようにする。戻りの間に元の手首へ戻す。
+var _sword_wrist_from := 0.0
+var _sword_wrist_now := 0.0
+var _sword_wrist_clip := ""
+
+func _sword_wrist_weight(weapon: String) -> float:
+    var clip := str(rig.get("current_clip"))
+    var goal := 0.0
+    if weapon not in STOCK_WRIST and ModularArmor.sword_motion_set(weapon) in ["A", "AMB"]:
+        if clip in ["melee1", "Melee2", "Melee3"]:
+            goal = 1.0
+        elif clip.begins_with("ComboRecovery"):
+            goal = 1.0 - smoothstep(0.0, 0.30, float(rig.get("clip_time")))
+    if clip != _sword_wrist_clip:
+        _sword_wrist_from = _sword_wrist_now
+        _sword_wrist_clip = clip
+    var mix := clampf(float(rig.get("blending_for")) / maxf(float(rig.get("blend_duration")), 0.00001), 0.0, 1.0)
+    _sword_wrist_now = lerpf(_sword_wrist_from, goal, mix)
+    return _sword_wrist_now
+
+func _follow_sword_wrist(prefix: String, amount: float) -> void:
+    var twist: Node3D = nodes[prefix + "WristTwist_R"]
+    var palm: Node3D = nodes[prefix + "Hand_R"]
+    var twist_from := twist.quaternion
+    var palm_from := palm.quaternion
+    var wanted: Basis = (bones["Hand_R"] as Node3D).global_basis.orthonormalized() * _arm_basis("R")
+    twist.basis = rest[prefix + "WristTwist_R"]
+    palm.basis = rest[prefix + "Hand_R"]
+    var q := (palm.global_basis.orthonormalized().inverse() * wanted).get_rotation_quaternion()
+    var axial := Quaternion(0, 0, q.z, q.w)
+    if axial.length_squared() > 0.000001:
+        twist.basis = (rest[prefix + "WristTwist_R"] as Basis) * Basis(axial.normalized())
+    palm.basis = palm.get_parent_node_3d().global_basis.orthonormalized().inverse() * wanted
+    if amount < 0.9999:
+        twist.quaternion = twist_from.slerp(twist.quaternion, amount)
+        palm.quaternion = palm_from.slerp(palm.quaternion, amount)
+
 # 6機の細い胴では、肩を内へ寄せた後に、両手の武器を左手で握り直す。標準の左手が柄を握っている度合いを、寄せる前の骨から測る。
 # 片手を離す場面では 0 になり、これまでどおり標準の腕の角度をそのまま写す。
 var slim_torso := false
 var shared_grip := 0.0
+var great_grip := 0.0
 var shared_blade: RefCounted
 
-func note_shared_grip(slim: bool) -> void:
+# share: 0以上なら、握る度合いを測らずにその値を使う(両手剣を振る間)。swing: 右手を標準の手の位置へ置く度合い
+func note_shared_grip(slim: bool, share := -1.0, swing := 0.0) -> void:
     slim_torso = slim and valid
     shared_grip = 0.0
+    great_grip = 0.0
     shared_blade = null
     if not slim_torso:
         return
@@ -556,7 +611,8 @@ func note_shared_grip(slim: bool) -> void:
     var right: Node3D = bones["Hand_R"]
     var left: Node3D = bones["Hand_L"]
     var palm: Vector3 = left.global_position + left.global_basis.orthonormalized() * _shared_palm()
-    shared_grip = 1.0 - smoothstep(0.03, 0.18, (right.global_transform * _shared_point()).distance_to(palm))
+    shared_grip = 1.0 - smoothstep(0.03, 0.18, (right.global_transform * _shared_point()).distance_to(palm)) if share < 0.0 else share
+    great_grip = swing
 
 # 左手が握る場所(右手の座標)と、左の手のひらの位置(左手の座標)
 func _shared_point() -> Vector3:
@@ -603,7 +659,7 @@ func _reach_shaft(side: String, root: Vector3, stock_upper: Transform3D, mount: 
     var goal := wrist.global_position
     var hammering: bool = str(equipment.call("current_for", "weapon_r")) in HandRules.HAMMERS
     var heavy := rig.get("hammer") as RefCounted
-    if side == "R" and heavy != null:
+    if side == "R" and hammering and heavy != null:
         goal += (rig.get_node("Waist/Torso/Chest") as Node3D).global_basis.orthonormalized() * (heavy.get("short_by") as Vector3)
     var slide := Vector3.ZERO
     if side == "L" and (not hammering or (heavy != null and is_instance_valid(heavy.get("sword")))):

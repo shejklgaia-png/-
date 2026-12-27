@@ -25,6 +25,11 @@ const STEP := 3.0
 const IN_TIME := 0.022
 const OUT_TIME := 0.05
 const FLOOR := 0.05
+## 刃が床へ入る時は、床の上へ出るまで、肩・手・刃先の線を保ったまま起こす。床の高さと、空けるすき間(m)、起こす上限(度)、戻す速さ(秒)。
+const GROUND := -0.0335
+const SPARE := 0.04
+const LIFT_MAX := 18.0
+const LIFT_FADE := 0.06
 const CHAIN := ["Chest", "Head", "UpperArm_R", "Forearm_R", "Hand_R", "UpperArm_L", "Forearm_L", "Hand_L"]
 
 var muted := false
@@ -32,6 +37,11 @@ var muted := false
 var raised := Vector3.ZERO
 ## いまの傾き（上へ, 左へ。ラジアン）。
 var turn := Vector2.ZERO
+## 床を避けて起こしている角度（ラジアン）と、その軸。
+var lift := 0.0
+var _lift_axis := Vector3.RIGHT
+## 傾けた後の処理(二重関節の配分など)で、武器の低い点がさらに下がった量(m)。1コマ前の値。
+var sunk := 0.0
 var _lead := Vector2.ZERO
 var _box := AABB()
 var _live := false
@@ -68,7 +78,7 @@ func restore() -> void:
 
 
 ## weapon は右手の武器、arms は腕、side は振っている手。blade は今の刃（手元, 先）、wearer は機体の置き場所。
-func present(clip: String, time: float, striking: bool, weapon: String, arms: String, side: String, blade: PackedVector3Array, wearer: Node3D, delta: float, beyond := 0.0) -> void:
+func present(clip: String, time: float, striking: bool, weapon: String, arms: String, side: String, blade: PackedVector3Array, wearer: Node3D, delta: float, beyond := 0.0, low := Vector3.INF) -> void:
     restore()
     # コンボセットの動きは、体の高さで合わせる（sera_arms.gd）。足りない高さだけ、握りと腕の線を保ったまま胸ごと傾ける
     var combo := not HandRules.combo_for(weapon).is_empty()
@@ -92,25 +102,61 @@ func present(clip: String, time: float, striking: bool, weapon: String, arms: St
     turn = turn.lerp(_lead, ease)
     if turn.length_squared() < 0.0000001:
         turn = Vector2.ZERO
-        return
     var facing := wearer.global_basis.orthonormalized()
     var chest: Node3D = _joints["Chest"]
+    _clear_floor(low, both, side, facing, wearer.global_position.y, delta)
+    if turn == Vector2.ZERO and lift == 0.0:
+        return
     var head: Node3D = _joints["Head"]
     var gaze := head.global_basis
     var share := 1.0 if both else CHEST
     _keep(chest)
     _keep(head)
-    chest.global_basis = _tilt(facing, turn * share) * chest.global_basis
+    chest.global_basis = Basis(_lift_axis, lift * share) * _tilt(facing, turn * share) * chest.global_basis
     if not both:
         for arm: String in (["R", "L"] if HandRules.is_claw(weapon) else [side]):
             var upper: Node3D = _joints["UpperArm_" + arm]
             _keep(upper)
-            upper.global_basis = _tilt(facing, turn * (1.0 - share)) * upper.global_basis
+            upper.global_basis = Basis(_lift_axis, lift * (1.0 - share)) * _tilt(facing, turn * (1.0 - share)) * upper.global_basis
     # 顔は標的を見たまま。
     head.global_basis = gaze
     for bone: Node3D in _saved:
         bone.quaternion = bone.quaternion.normalized()
         _shown[bone] = bone.quaternion
+
+
+## 武器の一番低い点 low が床へ入る分だけ、起こす角度を決める。床から離れたら、なだらかに戻す。
+func _clear_floor(low: Vector3, both: bool, side: String, facing: Basis, stand: float, delta: float) -> void:
+    lift *= exp(-maxf(delta, 0.0) / LIFT_FADE)
+    if lift < 0.0005:
+        lift = 0.0
+    if muted:
+        lift = 0.0
+    if muted or not low.is_finite():
+        return
+    var share := 1.0 if both else CHEST
+    var pivot := (_joints["Chest"] as Node3D).global_position
+    var shoulder := pivot if both else (_joints["UpperArm_" + side] as Node3D).global_position
+    var arm := _tilt(facing, turn) * (low - shoulder)
+    shoulder = _tilt(facing, turn * share) * (shoulder - pivot)
+    var goal := minf(stand, 0.0) + GROUND + SPARE - pivot.y - raised.y + clampf(sunk, 0.0, 0.12)
+    if (shoulder + arm).y >= goal:
+        return
+    var away := (shoulder + arm) * Vector3(1, 0, 1)
+    if away.length_squared() < 0.01:
+        return
+    var axis := away.normalized().cross(Vector3.UP)
+    var least := 0.0
+    var most := deg_to_rad(LIFT_MAX)
+    for _i in 10:
+        var angle := (least + most) * 0.5
+        if (Basis(axis, angle * share) * shoulder + Basis(axis, angle) * arm).y >= goal:
+            most = angle
+        else:
+            least = angle
+    if most > lift:
+        lift = most
+        _lift_axis = axis
 
 
 static func key_for(clip: String, weapon: String, arms: String) -> String:

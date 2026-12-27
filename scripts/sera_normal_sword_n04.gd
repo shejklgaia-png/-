@@ -4,6 +4,8 @@ extends RefCounted
 const Data = preload("res://assets/sera_normal_n04_keys.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 const CLIPS := ["melee1", "Melee2", "Melee3", "ComboRecovery3"]
+## 位置のキーはメートル。リグ側が UNIT を掛けるので、ここで割っておく。
+const UNIT := 0.065
 var _profiles: Dictionary = {}
 
 func install(raw_clips: Dictionary, bones: Dictionary) -> void:
@@ -26,12 +28,22 @@ func install(raw_clips: Dictionary, bones: Dictionary) -> void:
 func _make_clip(clip: Dictionary, overlay: Dictionary, uid_for: Dictionary) -> Dictionary:
     var result := clip.duplicate()
     var tracks: Dictionary = (clip["tracks"] as Dictionary).duplicate()
-    for joint: String in overlay:
+    for lane: String in overlay:
+        var joint := lane.get_slice(":", 0)
         if not uid_for.has(joint):
             continue
         var uid: String = uid_for[joint]
         var channels: Dictionary = (tracks.get(uid, {}) as Dictionary).duplicate()
-        var keys := Marshalls.base64_to_raw(str(overlay[joint])).to_float32_array()
+        var keys := Marshalls.base64_to_raw(str(overlay[lane])).to_float32_array()
+        var kind := lane.get_slice(":", 1) if ":" in lane else ""
+        if not kind.is_empty():
+            var values: Array = []
+            for i in range(0, keys.size(), 4):
+                var value := Vector3(keys[i+1], keys[i+2], keys[i+3])
+                values.append({"time": keys[i], "value": value / UNIT if kind == "position" else value})
+            channels[kind] = values
+            tracks[uid] = channels
+            continue
         var rotation: Array = []
         for i in range(0, keys.size(), 5):
             var q := Quaternion(keys[i+1], keys[i+2], keys[i+3], keys[i+4]).normalized()

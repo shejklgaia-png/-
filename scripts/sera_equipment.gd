@@ -491,7 +491,9 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     # is sampled, and before the shared AP solver measures its mating face.
     if preview_arm_adapter != null and current_for("arms") == "C":
         preview_arm_adapter.call("keep_slide")
-        preview_arm_adapter.call("note_shared_grip", not empty_hands and not preview_attachment_owners is Dictionary and _f1_moved(current_for("torso")))
+        var swing := _great_swing_share()
+        var share := -1.0 if _f1_moved(current_for("torso")) else swing
+        preview_arm_adapter.call("note_shared_grip", not empty_hands and not preview_attachment_owners is Dictionary and share != 0.0, share, swing)
         preview_arm_adapter.call("sample_pose",true)
         preview_arm_adapter.call("align_weapon_mounts")
     var needs_fit: bool = preview_attachment_owners is Dictionary
@@ -1118,7 +1120,7 @@ func _settle_slim_f1_grasp() -> void:
             joint.position = f1_before.get(joint, attachment_runtime.originals.get(joint, joint.position))
     preview_arm_adapter.call("restore_weapon_mounts")
     rig.call("settle_arms_grasp")
-    preview_arm_adapter.call("note_shared_grip", not preview_attachment_owners is Dictionary)
+    preview_arm_adapter.call("note_shared_grip", not preview_attachment_owners is Dictionary, -1.0, _great_swing_share())
     for joint: Node3D in moved:
         joint.position = moved[joint]
     preview_arm_adapter.call("sample_pose", true)
@@ -1136,6 +1138,27 @@ const PAIR_INSET := {"FIN": {"S04": 0.055}, "WHT": {"VSP": 0.024}, "D02": {"VSP"
 const R24_SEAT := {"LPS": Vector3(0.08, 0.0, 0.0), "RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
 var r24_ring: Dictionary = {}
 var f1_before: Dictionary = {}
+
+
+# 寄せない胴にF1の腕を付けた時も、両手剣を振る間は左手で柄を握る。構えへ戻る間に、元の腕の形へ戻す。
+var _great_share := 0.0
+var _great_share_frame := -1
+
+func _great_swing_share() -> float:
+    var now := Engine.get_process_frames()
+    if now == _great_share_frame:
+        return _great_share
+    _great_share_frame = now
+    var goal := 0.0
+    var weapon := current_for("weapon_r")
+    if HandRules.swings_greatsword(weapon) and weapon not in HandRules.HAMMERS:
+        var clip := str(rig.get("current_clip"))
+        if clip in ["Heavy_01", "Heavy_02", "Heavy_03"]:
+            goal = 1.0
+        elif clip.begins_with("Heavy_Return_"):
+            goal = 1.0 - smoothstep(0.30, 0.52, float(rig.get("clip_time")))
+    _great_share = move_toward(_great_share, goal, rig.get_process_delta_time() / 0.12)
+    return _great_share
 
 
 func _f1_moved(torso: String) -> bool:

@@ -229,8 +229,6 @@ const STRIKE_ACTIVE_FROM: float = 0.130
 const STRIKE_ACTIVE_TO: float = 0.345
 const STRIKE_ASSIST_AT: float = 0.170
 const HeavySword = preload("res://scripts/sera_wr05.gd")
-const HeavyArc = preload("res://scripts/sera_wr05_arc.gd")
-var heavy_arc: HeavyArc
 const ClawArms = preload("res://scripts/sera_claw.gd")
 const ClawArc = preload("res://scripts/sera_claw_arc.gd")
 const CLAW_STOP := 1.15 # 剣より短い間合いまで寄る
@@ -317,7 +315,7 @@ const STRIKE_ACTIVE_FROM_TIMES = [0.130, 0.130, 0.290]
 const STRIKE_ACTIVE_TO_TIMES = [0.345, 0.345, 0.625]
 const STRIKE_ASSIST_TIMES = [0.170, 0.170, 0.350]
 # Stage 3 is longer; keep the v82 sword-trail frames in sync with its swing.
-const STRIKE_TRAIL_OFFSETS = [0.0, 0.0, 0.210]
+const STRIKE_TRAIL_OFFSETS = [0.012, 0.012, 0.180]
 const BLADE_THICKNESS: float = 0.14
 const HIT_STOP_SECONDS: float = 0.060
 const HIT_FLASH_SECONDS: float = 0.145
@@ -4940,7 +4938,7 @@ func _start_strike(stage: int = 0) -> void:
     buffered_side_kick_side = 0
     _clear_strike_tracking()
     if sword_trail != null:
-        sword_trail.call("stop_swing")
+        sword_trail.call("finish_swing")
     if _heavy_equipped():
         combat_state = CombatState.STRIKE
         melee_boost_elapsed = 0.0
@@ -4963,10 +4961,6 @@ func _start_strike(stage: int = 0) -> void:
                 add_child(hammer_arc)
             hammer_arc.clear_arc()
             return
-        if heavy_arc == null:
-            heavy_arc = HeavyArc.new()
-            add_child(heavy_arc)
-        heavy_arc.clear_arc()
         return
     if next_stage > 0:
         # Melee2/3 loop their authored backswing while pursuing for up to
@@ -5024,7 +5018,7 @@ func _finish_strike_and_release_queued_kick(natural_end: bool = false) -> void:
     arms_clip = ""
     arms_way = ""
     if sword_trail != null:
-        sword_trail.call("stop_swing")
+        sword_trail.call("finish_swing")
     _clear_strike_tracking()
     if jump_active and not damage_reaction_active:
         _enter_jump_fall()
@@ -5711,12 +5705,10 @@ func _process(delta: float) -> void:
                 hammer_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
         elif hammer_arc.visible:
             hammer_arc.clear_arc()
-    if heavy_arc != null:
-        if heavy_active and not claw_active and not hammer_active and not arms_active:
-            if not hit_stop_at_frame_start:
-                heavy_arc.draw_arc(strike_index, _heavy_frame(), rig.call("get_blade_world_segment"))
-        elif heavy_arc.visible:
-            heavy_arc.clear_arc()
+    if sword_trail != null and heavy_active and not claw_active and not hammer_active and not arms_active and not hit_stop_at_frame_start:
+        var great_blade: PackedVector3Array = rig.call("get_blade_world_segment")
+        if great_blade.size() == 2:
+            sword_trail.call("sample_great", strike_index, float(rig.call("get_clip_time")) * wr05_fps / 60.0, great_blade[1])
     if not heavy_active and not vespa_chain and sword_trail != null and combat_state == CombatState.STRIKE and not hit_stop_at_frame_start:
         var blade_for_trail: PackedVector3Array = rig.call("get_blade_world_segment")
         if blade_for_trail.size() == 2:

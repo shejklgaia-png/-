@@ -1,11 +1,13 @@
 extends RefCounted
 ## Display-only policy, sampled in original 24fps source time.
+## 槍とレイピアの3段目で、顔の向きを動きの原本に任せる時間。
 const SPIN_ENTRY: float = 1.0 / 24.0
 const SPIN_END: float = 11.0 / 24.0
 const SPIN_RECOVERED: float = 13.0 / 24.0
 
-static func weight(clip: String, at: float) -> float:
-    if clip in ["melee1", "Melee2"]:
+## 片手剣は3段とも体ごとは回らないので、顔はずっと標的を見る。poke は槍とレイピア。
+static func weight(clip: String, at: float, poke := false) -> float:
+    if clip in ["melee1", "Melee2"] or (clip == "Melee3" and not poke):
         return 1.0
     if clip != "Melee3":
         return 0.0

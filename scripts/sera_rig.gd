@@ -986,7 +986,8 @@ func _apply_locomotion_head_lock(delta: float) -> void:
 # Only the authored three-hit one-handed chain. All combat and target
 # mechanics are unchanged; use the lock point already supplied to this rig.
 func _apply_normal_sword_gaze(delta: float) -> void:
-    var influence: float = SwordGaze.weight(current_clip, clip_time)
+    var influence: float = SwordGaze.weight(current_clip, clip_time,
+        equipment_handler != null and (get_equipment_selection("weapon_r") == ModularArmor.LNC or _rapier_equipped()))
     if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
             or guard_playback or damage_playback or step_playback or jump_playback:
         _sword_gaze_yaw_ready = false
@@ -2116,10 +2117,13 @@ func _present_strike_aim(delta: float) -> void:
     equipment_handler.strike_aim.raised = Vector3.UP * equipment_handler.split_joints.hip_rise()
     if striking and _claw_equipped() and claw_arms == twin_arms:
         twin_arms.note_shoulder((twin_arms.joints.UpperArm_R as Node3D).global_position.y + equipment_handler.split_joints.hip_rise() - twin_arms.ground, delta)
+    var blade := get_blade_world_segment() if striking else PackedVector3Array()
+    # 床までの高さは、前に足した傾きを外した姿勢で測る
+    equipment_handler.strike_aim.restore()
     equipment_handler.strike_aim.present(current_clip, clip_time, striking, weapon, get_equipment_selection("arms"),
         str(claw_arms.striking) if _claw_equipped() else "R",
-        get_blade_world_segment() if striking else PackedVector3Array(), get_parent_node_3d(), delta,
-        twin_arms.beyond if _claw_equipped() and claw_arms == twin_arms else 0.0)
+        blade, get_parent_node_3d(), delta,
+        twin_arms.beyond if _claw_equipped() and claw_arms == twin_arms else 0.0, _blade_low_point(weapon))
     if equipment_handler.strike_aim.applied() and get_equipment_selection("arms") == "C":
         var adapter: RefCounted = equipment_handler.get("preview_arm_adapter")
         if adapter != null:
@@ -2127,6 +2131,63 @@ func _present_strike_aim(delta: float) -> void:
             adapter.call("sample_pose", true)
             adapter.call("align_weapon_mounts")
 
+
+## 床を避ける剣の形。両手剣は1つ、片手剣は登録された部品。ほかの武器は空。
+func _floor_pieces(weapon: String) -> Array:
+    if _heavy_equipped():
+        return [heavy_sword.sword] if heavy_sword == greatsword and not _claw_equipped() else []
+    if ModularArmor.sword_motion_set(weapon) in ["A", "AMB"] and weapon != ModularArmor.LNC and not _rapier_equipped():
+        return equipment_handler.available.get(weapon, {}).get("weapon_r", [])
+    return []
+
+## 片手剣・両手剣を振って戻るまでの間の、武器の一番低い点。ほかの時は INF。
+var _floor_ready := ""
+func _blade_low_point(weapon: String) -> Vector3:
+    var low := Vector3.INF
+    var pieces: Array = []
+    if current_clip in HeavySword.CLIPS or current_clip in HeavySword.RETURNS or current_clip in FLOOR_CLIPS:
+        pieces = _floor_pieces(weapon)
+    elif weapon != _floor_ready:
+        # 持ち替えた時に外側の点を選んでおき、最初の一振りで待たせない
+        _floor_ready = weapon
+        for piece: MeshInstance3D in _floor_pieces(weapon):
+            if is_instance_valid(piece) and piece.mesh != null:
+                _outermost(piece.mesh)
+    for piece: MeshInstance3D in pieces:
+        if not is_instance_valid(piece) or piece.mesh == null:
+            continue
+        for point: Vector3 in piece.global_transform * _outermost(piece.mesh):
+            if not low.is_finite() or point.y < low.y:
+                low = point
+    return low
+
+## 形の外側の点。26方向それぞれで一番遠い点だけを、形ごとに1度だけ選ぶ。
+var _outer_points: Dictionary = {}
+func _outermost(shape: Mesh) -> PackedVector3Array:
+    var key := shape.get_instance_id()
+    if not _outer_points.has(key):
+        var ways: Array[Vector3] = []
+        for x in [-1, 0, 1]:
+            for y in [-1, 0, 1]:
+                for z in [-1, 0, 1]:
+                    if x != 0 or y != 0 or z != 0:
+                        ways.append(Vector3(x, y, z).normalized())
+        var far := PackedVector3Array()
+        far.resize(ways.size())
+        var reach := PackedFloat32Array()
+        reach.resize(ways.size())
+        reach.fill(-INF)
+        # 外側の点だけに減らしてから選ぶ（凸包はエンジンが作るので軽い）
+        for point: Vector3 in shape.create_convex_shape(true, false).points:
+            for i in ways.size():
+                var out := ways[i].dot(point)
+                if out > reach[i]:
+                    reach[i] = out
+                    far[i] = point
+        _outer_points[key] = far
+    return _outer_points[key]
+
+const FLOOR_CLIPS: Array[String] = ["melee1", "Melee2", "Melee3", "ComboRecovery1", "ComboRecovery2", "ComboRecovery3"]
 
 func set_strike_target(box: AABB, live: bool) -> void:
     if equipment_handler != null:
@@ -4481,9 +4542,20 @@ func _wr05_present_input_bridge(delta: float) -> void:
     position.y += lerpf(_wr05_bridge_source_sole,to_sole,f) - live_sole
     if native_f1_target.is_empty():
         heavy_sword.fit_transition(xf*Transform3D(Basis(wanted_q),wanted_p))
+        if get_equipment_selection("arms") == "C":
+            _refit_f1_hands()
     else:
         heavy_sword.sword.global_basis = xf.basis*Basis(wanted_q)
         _wr05_f1_finalize(_wr05_f1_release_mechanics,native_f1_target,f,delta,false)
+
+# 標準の腕で決めた今の手の姿勢へ、F1の腕を合わせ直す
+func _refit_f1_hands() -> void:
+    var adapter: RefCounted = equipment_handler.get("preview_arm_adapter")
+    if adapter == null:
+        return
+    adapter.call("adopt_hands")
+    adapter.call("sample_pose", true)
+    adapter.call("align_weapon_mounts")
 
 # Blended thighs pick up a little long-axis twist. Standard legs re-solve the
 # same ankles without it; the bird leg keeps its own solver.
@@ -4505,21 +4577,9 @@ func start_bash() -> void:
     combat_playback = true
     _switch_clip(BASH_CLIP, 0.055)
 
-# An authored strike stays authoritative for combat. Only named,
-# measured equipment fits get a small visual angle at the crossing.
-const WR05_FIRST_WEAPON_FIT := {
-    "WHT/WHT/D": Vector2(0.0,7.0),
-    "C/C/C": Vector2(10.0,3.0),
-    "C/C/WHT": Vector2(0.0,10.0),
-    "C/C/D02": Vector2(0.0,10.0),
-    "C/C/S04": Vector2(4.0,20.0),
-    "C/C/VSP": Vector2(7.0,5.0),
-    "C/C/S13": Vector2(0.0,7.0),
-    "C/C/R07": Vector2(21.0,10.0),
-    "C/WHT/C": Vector2(22.0,14.0),
-    "C/C/D": Vector2(22.0,14.0),
-    "C/WHT/D": Vector2(27.0,18.0)
-}
+# 機体ごとに、1段目の振り抜きで刃の角度を少し逃がす表。今の動きは脚の前を通るので空。
+# 値は Vector2(左右の角度, 上下の角度)、キーは「胴/腕/脚」。
+const WR05_FIRST_WEAPON_FIT := {}
 
 func _present_wr05_fitted_blade() -> void:
     var key := _wr05_ready_key()
@@ -5155,6 +5215,8 @@ func _process(delta: float) -> void:
         heavy_sword.front_return_pose(global_transform,clip_time)
         if current_clip == HeavySword.RETURNS[1] and _wr05_ready_key().begins_with("C/C/"):
             equipment_handler.call("finish_wr05_recovery_native_arms",heavy_sword)
+        elif get_equipment_selection("arms") == "C":
+            _refit_f1_hands()
     _wr05_authored_hit_segment.clear()
     if not _wr05_bridge_clip.is_empty() and current_clip == _wr05_bridge_clip and _heavy_equipped() and clip_time < _wr05_bridge_seconds:
         if _wr05_bridge_late_return:
@@ -5200,8 +5262,10 @@ func _process(delta: float) -> void:
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
     _present_strike_aim(0.0 if combat_paused else delta)
+    var aimed_low := _blade_low_point(get_equipment_selection("weapon_r")).y
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
+    equipment_handler.strike_aim.sunk = aimed_low + equipment_handler.strike_aim.raised.y - _blade_low_point(get_equipment_selection("weapon_r")).y if is_finite(aimed_low) else 0.0
     equipment_handler.krg_pack.present()
     equipment_handler.ast_pack.present(0.00001 if combat_paused else delta)
     equipment_handler.present_s13_pack()
