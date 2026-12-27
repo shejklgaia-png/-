@@ -56,7 +56,6 @@ var cast := Cast.new()
 var art: Node3D
 var audio: Node
 var music: PhaseMusic
-var _music_from := 0.
 var weather: Weather
 var intake:=preload("res://opening/cinema/intake_ui.gd").new()
 var camera: Camera3D
@@ -342,7 +341,6 @@ func setup(options: Dictionary = {}) -> bool:
         music = PhaseMusic.new()
         music.name = "OpeningMusic"
         add_child(music)
-        _music_from = Beats.screen_time(S.RESCUE_HIT) - PhaseMusic.HIT
     weather = Weather.new()
     weather.name = "OpeningWeather"
     add_child(weather)
@@ -498,7 +496,7 @@ func _process(delta: float) -> void:
     if editing and t > S.END: epilogue = true
     _sample(t,epilogue)
     audio.advance(old,t)
-    if not epilogue and is_instance_valid(music): music.follow(Beats.screen_time(t)-_music_from)
+    if is_instance_valid(music): music.follow(Beats.screen_time(t)-(Beats.screen_time(S.END) if epilogue else 0.),epilogue)
     if t < limit: return
     if editing: pause()
     elif epilogue: _finish_return()
