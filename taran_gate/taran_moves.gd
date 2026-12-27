@@ -7,16 +7,18 @@ const Jets = preload("res://taran_gate/taran_jets.gd")
 const HOME_RATE := 1.1
 const IDLE_LIFT := 0.5
 ## 照射と掃射で、撃つ何秒前に狙いを止めるか
-const LOCK := 0.28
+const LOCK := 0.45
 const LOCK_STREAM := 0.55
 ## 撃っている間、相手のいる所で筋が動く速さの上限(m/秒)。走る速さより遅い
 const SWEEP := 2.4
 var _beam: Beam
-var _lift: Jets
-var _front: Jets
+## 噴射筒1基ごとの炎。前-X、前+X、後-X、後+X の順
+var _lift: Array[Jets] = []
 var _tail: Jets
 var _beam_next := 0.0
 var _beam_hits := 0
+## 胴の向きを変えずに跳ぶ技(glide)の、進む向き(動作に書かれた向きからのずれ)
+var _slant := 0.0
 
 
 func setup(world: Node3D, target: Node3D, actor: Actor, kind: Dictionary) -> void:
@@ -28,12 +30,11 @@ func setup(world: Node3D, target: Node3D, actor: Actor, kind: Dictionary) -> voi
             Shots.under(_beam, actor.model)
             break
     if kind.has("jets"):
-        # 前の2基だけを強く吹かす技があるので、前と後ろを分ける
-        var lift: Array = kind.jets.lift
-        _front = Jets.new(lift.slice(0, 2))
-        _lift = Jets.new(lift.slice(2))
+        # 技ごとに違う筒を強く吹かすので、1基ずつ分ける
+        for port: Array in kind.jets.lift:
+            _lift.append(Jets.new([port]))
         _tail = Jets.new(kind.jets.tail)
-        for jet: Jets in [_front, _lift, _tail]:
+        for jet: Jets in _lift + [_tail]:
             Shots.under(jet, actor.model)
 
 
@@ -76,6 +77,7 @@ func _due_at(t: float) -> float:
 
 ## 砲や首を、それぞれの砲口の向きが狙いへ合うように回す。
 func _aim_guns(_dt: float, t: float) -> void:
+    _lean(_dt, t)
     var track: Dictionary = _m.get("track", {})
     if track.is_empty() or t < float(track.span.x) or t > float(track.span.y):
         return
@@ -91,6 +93,9 @@ func _aim_guns(_dt: float, t: float) -> void:
         var at := _actor.whole(joint)
         var from := at * (gun[1] as Vector3)
         var way := (at.basis * (gun[2] as Vector3)).normalized()
+        if t < float(track.get("settle", 0.0)):
+            # 砲がまだ撃つ側へ回っている途中。回り終えた時の向きと比べる
+            way = Vector3(0.0, way.y, sqrt(maxf(0.0, 1.0 - way.y * way.y))).rotated(Vector3.UP, _root.rotation.y + float(_m.get("face", 0.0)) + (_actor.turns.get(turn, Vector2.ZERO) as Vector2).x)
         var to := _goal + Vector3.UP * CHEST - from
         # 遠い相手ほど筋の先は速く動く。先の速さにも上限を付け、走れば必ず抜けられるようにする
         var pace := minf(rate, SWEEP / maxf(2.0, _floor(to).length())) if firing else rate
@@ -99,6 +104,55 @@ func _aim_guns(_dt: float, t: float) -> void:
             atan2(-to.y, maxf(2.0, _floor(to).length())) - asin(clampf(-way.y, -1.0, 1.0)))
         want = want.clamp(-(track.most as Vector2), track.most)
         _actor.turns[turn] = Vector2(move_toward(now.x, want.x, pace * _dt), move_toward(now.y, want.y, pace * _dt))
+
+
+## 胴の向きを変えずに狙う。尾や首や脚を付け根(joint)から回し、当たる向き(face)を相手へ合わせる。pivot は当たる瞬間の付け根の位置。
+## 相手を追うのをやめる時刻(aim)を過ぎたら、もう動かさない。
+func _lean(dt: float, t: float) -> void:
+    if t > float(_m.aim) + 0.05:
+        return
+    for lean: Dictionary in _m.get("lean", []):
+        if t < float(lean.span.x):
+            continue
+        var pivot: Vector2 = lean.pivot
+        var away := _floor(_goal - _root.global_position) - Vector3(pivot.x, 0.0, pivot.y).rotated(Vector3.UP, _root.rotation.y)
+        var most := float(lean.most)
+        var want := clampf(angle_difference(_root.rotation.y + float(lean.face), atan2(away.x, away.z)), -most, most)
+        var now: Vector2 = _actor.turns.get(lean.joint, Vector2.ZERO)
+        _actor.turns[lean.joint] = Vector2(move_toward(now.x, want, float(lean.rate) * dt), now.y)
+
+
+## 胴の向きを変えずに跳ぶ。踏み切る瞬間に進む向きと距離を決め、足が床を離れている間だけ道筋を回し、伸び縮みさせる。
+## strike は、跳び終わりに当たる部品の、機体から見た床の位置。free の技は、どの向きへも跳ぶ。
+func _advance_leap(t0: float, t: float) -> void:
+    if not _m.has("glide"):
+        super._advance_leap(t0, t)
+        return
+    var hop: Vector2 = _m.air[0]
+    if _hop < 0 and t >= hop.x:
+        _hop = 0
+        var strike: Vector2 = _m.glide.strike
+        var to := _floor(_goal - _root.global_position).rotated(Vector3.UP, -_root.rotation.y) - Vector3(strike.x, 0.0, strike.y)
+        var path := _path()
+        var bend := float(_m.bend)
+        _slant = clampf(angle_difference(atan2(path.x, path.z), atan2(to.x, to.z)), -bend, bend) if to.length() > 0.3 else 0.0
+        var along := to.dot(_floor(path).normalized().rotated(Vector3.UP, _slant))
+        _extra = clampf(along, _m.glide.reach.x, _m.glide.reach.y) - _floor(path).length()
+    if _hop < 0 or t0 >= hop.y:
+        _follow(t0, t)
+        return
+    var a := _actor.travel(clip, t0)
+    var b := _actor.travel(clip, t)
+    var full := _path().normalized()
+    var step := _floor(b - a) + full * _extra * (smoothstep(hop.x, hop.y, t) - smoothstep(hop.x, hop.y, t0))
+    _move(step.rotated(Vector3.UP, _root.rotation.y - a.y + _slant))
+    _root.rotation.y += b.y - a.y
+
+
+## 動作に書かれた、跳ぶ道筋。その場で跳ぶ動作は前向きとして扱う。
+func _path() -> Vector3:
+    var path := _floor(_actor.travel(clip, 99.0))
+    return path if path.length() > 0.1 else Vector3(0.0, 0.0, 0.01)
 
 
 func _guns() -> Array:
@@ -114,6 +168,10 @@ func _relax(dt: float) -> void:
     var held: Array = []
     if phase == "attack" and _m.has("track") and clip_time <= float(_m.track.span.y):
         held = _m.track.joints
+    if phase == "attack":
+        for lean: Dictionary in _m.get("lean", []):
+            if clip_time <= float(lean.span.y):
+                held = held + [lean.joint]
     for joint: String in _actor.turns.keys():
         if joint in held:
             continue
@@ -132,31 +190,37 @@ func advance(dt: float, player_pos: Vector3, stunned: bool) -> void:
     if phase == "stopped" or dt <= 0.0:
         return
     _relax(dt)
-    if _lift != null:
+    if not _lift.is_empty():
         var power := _jet_power()
-        _front.advance(_actor, power[0], dt)
-        _lift.advance(_actor, power[1], dt)
-        _tail.advance(_actor, power[2], dt)
+        for i in _lift.size():
+            _lift[i].advance(_actor, power[i], dt)
+        _tail.advance(_actor, power.back(), dt)
     if _beam != null and phase != "attack":
         _beam.fade(dt)
 
 
-## [前の2基, 後ろの2基, 尾] の炎の強さ。
+## 筒ごとの炎の強さと、最後に尾の炎の強さ。
 func _jet_power() -> Array[float]:
+    var all := IDLE_LIFT + 0.25 * absf(_run)
+    var tail := 0.55 * maxf(0.0, _run)
+    var strong: Array = []
     match phase:
         "fall":
-            var left := _curve(_kind.fall_jets, clip_time)
-            return [left, left, 0.0]
+            all = _curve(_kind.fall_jets, clip_time)
+            tail = 0.0
         "wake":
-            var up := _curve(_kind.wake_jets, clip_time)
-            return [up, up, 0.0]
+            all = _curve(_kind.wake_jets, clip_time)
+            tail = 0.0
         "attack":
             var rows: Dictionary = _m.get("jets", {})
-            var lift := _curve(rows.lift, clip_time) if rows.has("lift") else IDLE_LIFT
-            return [_curve(rows.front, clip_time) if rows.has("front") else lift, lift,
-                _curve(rows.tail, clip_time) if rows.has("tail") else 0.0]
-    var run := absf(_run)
-    return [IDLE_LIFT + 0.25 * run, IDLE_LIFT + 0.25 * run, 0.55 * maxf(0.0, _run)]
+            all = _curve(rows.lift, clip_time) if rows.has("lift") else IDLE_LIFT
+            tail = _curve(rows.tail, clip_time) if rows.has("tail") else 0.0
+            strong = rows.get("strong", [])
+    var power: Array[float] = []
+    for i in _lift.size():
+        power.append(_curve(_m.jets.blow, clip_time) if i in strong else all)
+    power.append(tail)
+    return power
 
 
 func contact(player_pos: Vector3, dt: float, evading: bool) -> Array[Dictionary]:
