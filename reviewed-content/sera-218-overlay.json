@@ -1,0 +1,386 @@
+{
+  "base": 701,
+  "base_pck_sha256": "c1d74ce325c6cf6a0f138356be6880a75b5d498aca3190a843914f1b56d13aa9",
+  "base_entries": 1331,
+  "merged_entries": 1404,
+  "version": 218,
+  "game_commit": "25f32a036c0184fa3c754d1eba6578688be782cd",
+  "changed": [
+    {
+      "path": ".godot/imported/aries.webp-6cf7be926e6e86dec300b16db6ffdd74.ctex",
+      "before": null,
+      "sha256": "7495db473693b77806aee7a7b9bbe3a6572815167929b82b8776bc2728116a39"
+    },
+    {
+      "path": ".godot/imported/barrage.webp-a8db9ed1241a98796b957185665ebc6a.ctex",
+      "before": null,
+      "sha256": "b027eafd21ecdc760e9b46d350c37ef7dc74fd28e0d00e61fc80b20add72553b"
+    },
+    {
+      "path": ".godot/imported/basilisk.webp-820925f608f7d57d29ce028efdc07261.ctex",
+      "before": null,
+      "sha256": "11b530d166a6facc12b5ac2d36fea8f110731e493074a3d5f09bb458870c495b"
+    },
+    {
+      "path": ".godot/imported/bikeman.webp-e33edd3e288876378a2b2455aeef36bf.ctex",
+      "before": null,
+      "sha256": "80c27ee563ba027233a480c505bb7229dc73fcf4a9931a1b038d7b85f5827a41"
+    },
+    {
+      "path": ".godot/imported/bittaran.webp-1101a406867f673f2f90f9b3d6777e70.ctex",
+      "before": null,
+      "sha256": "2bcd7d28a19c085fb5e0d738c74172eec376ee546d6997e2b93c06100427917e"
+    },
+    {
+      "path": ".godot/imported/blade_rabbit.webp-c490d74d0e35763d430c5ff0df9114b8.ctex",
+      "before": null,
+      "sha256": "4137dc22f6d8f0abd5552605ace004bd7f656a8aeb88aa84d04cb5d071bf4c04"
+    },
+    {
+      "path": ".godot/imported/boss_b.webp-3ce5e953a3c14de791833cd6961c30cf.ctex",
+      "before": null,
+      "sha256": "8f5c7327d53dca44bd37a5a4295faeb018e61b6e056ebe5fb095bb0f77bd0950"
+    },
+    {
+      "path": ".godot/imported/boss_g.webp-0e591c825babeac9da8f1e6b505b5e0e.ctex",
+      "before": null,
+      "sha256": "cde6d096897cd9aad07eff6942212e81194e9e9cf6aea38260d5790f1ec8f9fb"
+    },
+    {
+      "path": ".godot/imported/boss_h.webp-bc63e1263b81cacaaaa2ba34c5f64c04.ctex",
+      "before": null,
+      "sha256": "cf0e6f51de33a82feffe68d96eddf5dd4badcc9f293a5a0efa68462ab8b8c93a"
+    },
+    {
+      "path": ".godot/imported/boss_i.webp-5716ad52a4c0ba434a80e75943d01f63.ctex",
+      "before": null,
+      "sha256": "3e40813a21755c258cc867b68ecbd81f39a1eb784cec2814292efbf2e7b83f6f"
+    },
+    {
+      "path": ".godot/imported/cathedral.webp-d39c02f1ba94befa14aff3912a2535d7.ctex",
+      "before": null,
+      "sha256": "f42457b5a61460ddeecea4de5f87cb713b8e5089df30c99eef5c9a2c9bc6d481"
+    },
+    {
+      "path": ".godot/imported/danseuse.webp-82aeebdbff1545f19fa39a7cccd0cc6b.ctex",
+      "before": null,
+      "sha256": "980ab9118b1e7e38fe59f5dd4d35c6c82e4573d26beacd2cb857e39837836bdb"
+    },
+    {
+      "path": ".godot/imported/front.webp-9ba0c0e9507eed12cdcad7a0c43489b8.ctex",
+      "before": null,
+      "sha256": "8d4c9c07286e4b7564b6986b094b42397621806d6ef186c73f4e6d2f3ed431de"
+    },
+    {
+      "path": ".godot/imported/gale.webp-618ac7e11a5544cf25bbdf7e653cd14c.ctex",
+      "before": null,
+      "sha256": "5918193c9ebb9494b29174969f58a27b1c8fc443ef6605f4a17d3a5b75e0e5b4"
+    },
+    {
+      "path": ".godot/imported/gheli.webp-4e11c094c2ee06a44a52b2327596d948.ctex",
+      "before": null,
+      "sha256": "b3f1c78fba35bdfe70968d4ce57233f4d09d834febf78f4117c79cb1c4f366d7"
+    },
+    {
+      "path": ".godot/imported/grinder.webp-de9d454269e7c108820d6ce0aa3bbfa6.ctex",
+      "before": null,
+      "sha256": "867e8954a9a115cb21e5ecdba43c0aa799f923a79ad84f42d4f9bd93044394e3"
+    },
+    {
+      "path": ".godot/imported/halo_rabbit.webp-785e3827e645aa1be1e1345dcf3916eb.ctex",
+      "before": null,
+      "sha256": "be244b0e4e30caf8b3a2ed226512c47a6b0de75774be055f3b3f98dccc974209"
+    },
+    {
+      "path": ".godot/imported/kite.webp-e206c145451af0912042a52ed47ae836.ctex",
+      "before": null,
+      "sha256": "e567af304e1c9f3c95a35c03c757ca225070c2f23ad93f491d2d9e35ac3d91cb"
+    },
+    {
+      "path": ".godot/imported/longbow.webp-099090e5cc081aee92878686348e5db2.ctex",
+      "before": null,
+      "sha256": "0a4de7ad0abec1a681c91fb67fb5767da35e8d87480ffcd80be002e8bb4e2c71"
+    },
+    {
+      "path": ".godot/imported/marion.webp-331aeed424de6767219d40bfa2783aa8.ctex",
+      "before": null,
+      "sha256": "01b715b9646289c1ccf38b8096574eaac9488cdbd03876e57566aba76cd531ab"
+    },
+    {
+      "path": ".godot/imported/mist.webp-baad47c37f2978f66b9531c761ee5379.ctex",
+      "before": null,
+      "sha256": "0caab6405d4fb41543df6c5e11ff04878d99fc9a6e3eea3534ac35c12e626924"
+    },
+    {
+      "path": ".godot/imported/nox.webp-1d7d9ddcf53f5851557fb42a768ce901.ctex",
+      "before": null,
+      "sha256": "55d3793082b5284f4b9b9aca8c59f627fa4486d56fafbef1970cbf1979552687"
+    },
+    {
+      "path": ".godot/imported/orblance.webp-88ab82c06e01a4a1d4878d626623e26a.ctex",
+      "before": null,
+      "sha256": "ef5b789302ff0bbc3bc0431ec32f4a33ff4d5fe3e592ed18ebbd37e8d5305962"
+    },
+    {
+      "path": ".godot/imported/paladin.webp-caea3a6df9f2b6192fc8e1d7cd6c02d0.ctex",
+      "before": null,
+      "sha256": "e168356ddd800a3948f51e3520a1f801f0d0d4429ffc0c6af48434ca286bd472"
+    },
+    {
+      "path": ".godot/imported/quad.webp-44a2b3e331b44f5ca677a31ca5d0d3c7.ctex",
+      "before": null,
+      "sha256": "e6858d2bdf758f88fac08c57e87f30c2480afccda015b14ce793a1c8b61c1cc7"
+    },
+    {
+      "path": ".godot/imported/quad_type2.webp-344f78a06042c6923ad4d1a174a39964.ctex",
+      "before": null,
+      "sha256": "6969a3d8a7fdc405164fd894ba086b579b4110fa7326cbbd1427feaa40186b64"
+    },
+    {
+      "path": ".godot/imported/rampart.webp-9fe8d437f01a534768c00faf7844eab3.ctex",
+      "before": null,
+      "sha256": "2ff0b705b234f71756ad05301600a745b75f6a62d70152edba2be7b1b508a5ff"
+    },
+    {
+      "path": ".godot/imported/rustape.webp-8c71661adbb0acebb739ebf81eba3b70.ctex",
+      "before": null,
+      "sha256": "3c464d2c32e6246109993cbb747d8faf4afe5388bc6a04a90207635a218c8a65"
+    },
+    {
+      "path": ".godot/imported/scrap.webp-9f2b3fe8cf031be0fc24ca84dd662a48.ctex",
+      "before": null,
+      "sha256": "35cfb2a2bf1a19e499454a81a23a46a9ec2f27d20d940777aecb5cb61edf76c8"
+    },
+    {
+      "path": ".godot/imported/skyway.webp-e15cb1b1994b3aa7f0dcae7c1f200ed7.ctex",
+      "before": null,
+      "sha256": "e268a2534029964510db43c649c4a0922f284df118471d7fefd65afa35ba42f5"
+    },
+    {
+      "path": ".godot/imported/smasher.webp-7b635bd470078a6c182c995d303fea43.ctex",
+      "before": null,
+      "sha256": "5f5ad24e1fd1b75435f79820b2400fa0d82a0f8d701b856a5a0a52cc68d7e930"
+    },
+    {
+      "path": ".godot/imported/tusker.webp-ce18c696cfdd6c2ab759a34670941c32.ctex",
+      "before": null,
+      "sha256": "60fa328f120518400d8d0b42a8e3f0cc6aa3d425b84f7fc70dd098b29627b0d2"
+    },
+    {
+      "path": ".godot/imported/works.webp-cb0381045d73d7731685ed0d79599791.ctex",
+      "before": null,
+      "sha256": "ac3bd91270a814ffcc79c6592e8af04ae4e6e77f788b7ca0cacf7934ed3bc8fa"
+    },
+    {
+      "path": "assets/ui/areas/cathedral.webp.import",
+      "before": null,
+      "sha256": "2db3e5d2fb602fcbb09b41791d8f5999b48196a56e92ee140ed6393528fd5bce"
+    },
+    {
+      "path": "assets/ui/areas/front.webp.import",
+      "before": null,
+      "sha256": "6a40878d9413634e1317f5f671882f09ea3f5d95ea813f2b5e64a7079deb0ed2"
+    },
+    {
+      "path": "assets/ui/areas/mist.webp.import",
+      "before": null,
+      "sha256": "c9b3e87cd1f486198bf2f56c04f70a8abae13cb66d04e9a3c87f276db7f6ffb3"
+    },
+    {
+      "path": "assets/ui/areas/scrap.webp.import",
+      "before": null,
+      "sha256": "cf332f3ac72826e6edbb7bb9489c1ad2ed210830a3761e8fc6a7f93e2d5698fe"
+    },
+    {
+      "path": "assets/ui/areas/skyway.webp.import",
+      "before": null,
+      "sha256": "33dbab1490ed02cc6ce1e616c3ed6a467938b80eb7940c00e5093e45c9be7611"
+    },
+    {
+      "path": "assets/ui/areas/works.webp.import",
+      "before": null,
+      "sha256": "64a3ddc614b4fcf608786231db5048489aa2590c01aa691e7c8c1ec03352f964"
+    },
+    {
+      "path": "assets/ui/bosses/aries.webp.import",
+      "before": null,
+      "sha256": "91408c2bf5907ac17c2b30c2488be127ab39cb71acbde73901c8fe78d48d09ee"
+    },
+    {
+      "path": "assets/ui/bosses/barrage.webp.import",
+      "before": null,
+      "sha256": "3d34fbbcd4901f28cfbe37fca52c7801b9f0fe4156b1ae6cc0563f3a81b486b2"
+    },
+    {
+      "path": "assets/ui/bosses/basilisk.webp.import",
+      "before": null,
+      "sha256": "48273f76fe6a6aa8c80aec746859d434ae88115106ba10b097e93978d76fdc43"
+    },
+    {
+      "path": "assets/ui/bosses/bikeman.webp.import",
+      "before": null,
+      "sha256": "1d50f679ea9240c9c87216c2c930957fd834853acbb8c73830aedb06399747ea"
+    },
+    {
+      "path": "assets/ui/bosses/bittaran.webp.import",
+      "before": null,
+      "sha256": "98dccc72a6f7d4df5c47fe123c15579ab6a33c305da76f5f0ff2c478f13fb472"
+    },
+    {
+      "path": "assets/ui/bosses/blade_rabbit.webp.import",
+      "before": null,
+      "sha256": "0d2341cec4e3e60ddc3acc6eb88a6eac913026b2d7f2e785c53204b33f2f3e95"
+    },
+    {
+      "path": "assets/ui/bosses/boss_b.webp.import",
+      "before": null,
+      "sha256": "6aea400f1238035a025642b88d0ad6ef36418e1b3d612fb4e5197b9f185c0352"
+    },
+    {
+      "path": "assets/ui/bosses/boss_g.webp.import",
+      "before": null,
+      "sha256": "882a06a52f6e46e9435a00144e354fe0c673bd296f1b0d7318c8ce87301c76a9"
+    },
+    {
+      "path": "assets/ui/bosses/boss_h.webp.import",
+      "before": null,
+      "sha256": "eee18f0e7ac4388d098882f29f2caf255e6c5f5faedf0ef4fb99f59acd3e2804"
+    },
+    {
+      "path": "assets/ui/bosses/boss_i.webp.import",
+      "before": null,
+      "sha256": "3a6adbed687b8c1130633fa44df3ed6cd514c05051853e8215e72544f035520e"
+    },
+    {
+      "path": "assets/ui/bosses/danseuse.webp.import",
+      "before": null,
+      "sha256": "f7d051d1632e8d649ad4e3b237677e5217557d8a3ef85478ea10c7e0eac6ca06"
+    },
+    {
+      "path": "assets/ui/bosses/gale.webp.import",
+      "before": null,
+      "sha256": "0206f998c61441f894bd5b62d7cf3d3ca1c3f7c2493c4fe86883342eb73332cc"
+    },
+    {
+      "path": "assets/ui/bosses/gheli.webp.import",
+      "before": null,
+      "sha256": "b3fd481d36d0a25c52da03372c7730910309218af3b4eadf0699917d1d6d1a6f"
+    },
+    {
+      "path": "assets/ui/bosses/grinder.webp.import",
+      "before": null,
+      "sha256": "84ad657032d0e5f7d39caca4d49c14d2790f746f6266cbfea2171cb5389c4199"
+    },
+    {
+      "path": "assets/ui/bosses/halo_rabbit.webp.import",
+      "before": null,
+      "sha256": "6836d8848bea61bb88bd4bf41fb83f380b9a66c2afab6e3841d346eb10a7d8e6"
+    },
+    {
+      "path": "assets/ui/bosses/kite.webp.import",
+      "before": null,
+      "sha256": "008840b767302035bd745d19c87f50c5427558a321c4915813ad9f8b5f98f90b"
+    },
+    {
+      "path": "assets/ui/bosses/longbow.webp.import",
+      "before": null,
+      "sha256": "3ac0fb43bff0170c28841e7079284c96eb749170076ed3e93ed354abfd2235b7"
+    },
+    {
+      "path": "assets/ui/bosses/marion.webp.import",
+      "before": null,
+      "sha256": "58f8fc1d70b8439e135c74ce6d53614254aad1d16bdcc8c6ffe5daaf3e4cf8fa"
+    },
+    {
+      "path": "assets/ui/bosses/nox.webp.import",
+      "before": null,
+      "sha256": "4c2761a04ecd1c36b6785f2bf8fd6b45a9ab1f6bcbd67e9a76673331a535eb97"
+    },
+    {
+      "path": "assets/ui/bosses/orblance.webp.import",
+      "before": null,
+      "sha256": "fe09887a2991b2ced6d2e434e8be6a0381d4207eb791f513a10521b14e0acab7"
+    },
+    {
+      "path": "assets/ui/bosses/paladin.webp.import",
+      "before": null,
+      "sha256": "ceed40e2fd7f048be910bf60832b9cf5ffa273c45b3f370dcd4f888780b2fc5e"
+    },
+    {
+      "path": "assets/ui/bosses/quad.webp.import",
+      "before": null,
+      "sha256": "84bdce34f68a24b8deefab8afa27581bd06db3f2169730e4a1dd45f3777ee25f"
+    },
+    {
+      "path": "assets/ui/bosses/quad_type2.webp.import",
+      "before": null,
+      "sha256": "3e15ba69ace833a0be1a2988aaaf67c69037bddb4862824081bd1939802d773e"
+    },
+    {
+      "path": "assets/ui/bosses/rampart.webp.import",
+      "before": null,
+      "sha256": "2d77f77902c4f1010e300972f73116d66a93cdc9a4b4f0b181cc762d3b7c0f46"
+    },
+    {
+      "path": "assets/ui/bosses/rustape.webp.import",
+      "before": null,
+      "sha256": "3075f5009497680016e21abacec8c6a12bc6cc370856de945e6afea17100e891"
+    },
+    {
+      "path": "assets/ui/bosses/smasher.webp.import",
+      "before": null,
+      "sha256": "f5331555c22b16caf8d81dbe98e43eb22f13e34b993b8ca666bd894b7783c8f8"
+    },
+    {
+      "path": "assets/ui/bosses/tusker.webp.import",
+      "before": null,
+      "sha256": "aec4dfe4bc0ae09490abe63d8b34dbd44e6b0adf62a8d757518b19ca70e03914"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "024bb5e6300c71abb6c77bc0ee043e4c7779686d82e087c15e4778379e0529b1",
+      "sha256": "64b6b920e3d6916af1818caf38d704184cf28a043f89bf2b112584f3b4b26f0b"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "e35a2ca0cad68d3e75cb5d2d7f4d42134f80f07c9e4849fb8e7256cb10ebce96",
+      "sha256": "8f241d48a5998c6029e52184e35196cbc101ecd8dae9423807b88ecaabcf7916"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gd.remap",
+      "before": null,
+      "sha256": "2fa1a73c371ee508af9aab1f9eb3d29ed96be206e7182307997d1ef398b4d71b"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gdc",
+      "before": null,
+      "sha256": "533738fd04705c0a7ce1825c0d69fb17a8076da2e6ced129189f022145a6a9ca"
+    },
+    {
+      "path": "scripts/sera_battle_stage.gd.remap",
+      "before": null,
+      "sha256": "b811939eb737e2e5451981e1602f61088f01e4c00d7335d37baba8722503023e"
+    },
+    {
+      "path": "scripts/sera_battle_stage.gdc",
+      "before": null,
+      "sha256": "ed9d6f0fbac0f5d39959a17352eb0a2a200077c00ff6f9f83a02ea9b10d8d81a"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gd.remap",
+      "before": null,
+      "sha256": "fe4c1e51ed89e1d412a0433b2dd6607e5484a1b19fc97da7562c786b675a5e02"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gdc",
+      "before": null,
+      "sha256": "897cb6eaa4aca7fbea4881fd42a0d73b0dcae22cd7079af468bacff3efe396a7"
+    },
+    {
+      "path": "shaders/sera_battle_stage.gdshader",
+      "before": null,
+      "sha256": "49fcb5a259c38d47262c68a082d4a87401ffd6d394fb2f43fd0532cac926874a"
+    }
+  ],
+  "removed": []
+}
