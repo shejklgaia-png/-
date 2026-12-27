@@ -1,16 +1,16 @@
 extends CanvasLayer
 const LOAD_TIMEOUT_MS: int = 60000
 const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
-## Combat/Training -> NEXUS. Root-owned black cover survives the old
+## Startup menu/Combat/Training -> NEXUS. Root-owned black cover survives the old
 ## CompletedBattleFrame and the new CompletedFrame SubViewport.
 const FADE_OUT_SECONDS: float = 0.55
 const FADE_IN_SECONDS: float = 0.8
 const NEXUS_WORLD_PATH: NodePath = ^"CompletedFrameContainer/CompletedFrame/CommandNexusWorld"
 
 var _cover: ColorRect
-var _source: Node3D
+var _source: Node
 
-func run(source: Node3D, scene_path: String) -> void:
+func run(source: Node, scene_path: String) -> void:
     _source = source
     process_mode = Node.PROCESS_MODE_ALWAYS
     layer = 200

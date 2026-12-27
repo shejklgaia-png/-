@@ -9,6 +9,7 @@ const Move := preload("res://scripts/sera_move.gd")
 const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
 const TitleScreen := preload("res://scripts/sera_title_screen.gd")
+const NexusTransition := preload("res://scripts/sera_combat_return_transition.gd")
 const Edition = preload("res://scripts/sera_edition.gd")
 const Parts = preload("res://scripts/sera_startup_parts.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -104,7 +105,7 @@ func _build_menu() -> void:
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
 
-    _row("main", 148.0, [_tile("通常モード", 42, _choose.bind(false), "拠点から始める", "main")])
+    _row("main", 148.0, [_tile("通常モード", 42, _choose.bind(false), "NEXUSから始める", "main")])
     _row("main", 124.0, [
         _tile("トレーニング", 30, _choose.bind(false, true), "通常セーブの装備で直行"),
         _tile("検証モード", 30, _choose.bind(true), "専用のセーブで始める")])
@@ -384,10 +385,23 @@ func _choose(validation: bool, training_direct: bool = false) -> void:
         say("セーブ領域を開けませんでした")
         busy = false
         return
-    var scene_path: String = "res://scenes/main.tscn" if training_direct else "res://scenes/base_exploration.tscn"
-    var err: Error = get_tree().change_scene_to_file(scene_path)
-    if err != OK:
-        say("トレーニングを開けませんでした" if training_direct else "BASEを開けませんでした")
+    if training_direct:
+        if get_tree().change_scene_to_file("res://scenes/main.tscn") != OK:
+            say("トレーニングを開けませんでした")
+            busy = false
+        return
+    # タイトルで起動した自機が立つNEXUSから始める。組み立てが済むまで、戦闘から戻る時と同じ黒い幕で隠す
+    SeraSave.requested_nexus_target = ""
+    var transition := NexusTransition.new()
+    transition.name = "NexusEntryTransition"
+    transition.tree_exited.connect(_nexus_not_opened)
+    get_tree().root.add_child(transition)
+    transition.run(self, "res://scenes/command_nexus.tscn")
+
+func _nexus_not_opened() -> void:
+    # この画面が残っているのは、NEXUSへ移れなかった時だけ
+    if is_inside_tree():
+        say("NEXUSを開けませんでした")
         busy = false
 
 func _open_scrap_placement() -> void:
