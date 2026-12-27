@@ -8,6 +8,7 @@ const SAVE_TRANSFER := "res://scripts/sera_save_transfer.gd"
 const Move := preload("res://scripts/sera_move.gd")
 const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
+const TitleScreen := preload("res://scripts/sera_title_screen.gd")
 const Edition = preload("res://scripts/sera_edition.gd")
 const Parts = preload("res://scripts/sera_startup_parts.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -49,6 +50,7 @@ func _ready() -> void:
         version_line.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")
     resized.connect(_lay)
     _show_page("main")
+    TitleScreen.open_over(self)
     BootLogo.open_over(self)
 
 func _build_scenery() -> void:

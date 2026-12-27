@@ -103,13 +103,14 @@ var _view_title_taps := 0
 var _view_title_prompt:Label
 const TITLE_REVEAL_SECONDS := 1.6
 const TITLE_PROMPT_DELAY := .50
-const TITLE_PROMPT_FADE := .48
+const StartBlink := preload("res://scripts/sera_start_blink.gd")
 
 func _title_opacity(fade:float)->void:
     var wait:=_view_title_wait_seconds
     var hint:=TITLE_REVEAL_SECONDS+TITLE_PROMPT_DELAY
     _view_title_logo.modulate.a=smoothstep(0.,TITLE_REVEAL_SECONDS,wait)*fade
-    _view_title_prompt.modulate.a=smoothstep(hint,hint+TITLE_PROMPT_FADE,wait)*fade
+    # 出し終わったら、タイトル画面と同じ調子で点滅する
+    _view_title_prompt.modulate.a=StartBlink.alpha(wait-hint)*fade
 
 func _show_view_title() -> void:
     var logo_texture: Texture2D
