@@ -4,19 +4,10 @@ func _ready() -> void:
     get_parent().ready.connect(_on_menu_ready, CONNECT_ONE_SHOT)
 
 func _on_menu_ready() -> void:
-    var menu := get_parent()
-    var ui_version := format_version(_package_version_code(), _mounted_revision())
-    for node in menu.find_children("*", "Label", true, false):
-        var label := node as Label
-        if label.text == "SELECT MODE / 起動モード":
-            label.text += "\n" + ui_version
-            label.name = "SeraStartupVersionSubtitle"
-            break
-    for node in menu.find_children("*", "Button", true, false):
-        var button := node as Button
-        if button.text == "検証モード V8":
-            button.text = "検証モード"
-            break
+    # 配布用は、起動画面が自分でゲームの版を出す
+    var line: Label = get_parent().version_line
+    if line.text.is_empty():
+        line.text = format_version(_package_version_code(), _mounted_revision())
 
 static func format_version(apk_code: int, revision: int) -> String:
     var phrase: String

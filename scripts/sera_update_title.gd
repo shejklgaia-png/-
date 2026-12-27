@@ -1,61 +1,41 @@
-extends HBoxContainer
-## 起動画面の、更新の3つのボタン
+extends Node
+## 起動画面の、更新の操作。ボタンと確認の板は sera_startup_mode.gd が出す。
 
-var label: Label
+var menu: Control
 var controller: Node
 
-func setup(message: Label, manager: Node) -> void:
-    label = message
+func setup(owner_menu: Control, manager: Node) -> void:
+    menu = owner_menu
     controller = manager
-    alignment = BoxContainer.ALIGNMENT_CENTER
-    _button("更新を確認", manager.check)
-    _button("更新ファイルを読込", _choose_manifest)
-    _button("更新データを無効化", _confirm_disable)
-    manager.news.connect(_message)
+    manager.news.connect(_say)
     manager.offered.connect(_confirm_download)
 
-func _button(title: String, callback: Callable) -> void:
-    var button := Button.new()
-    button.text = title
-    button.custom_minimum_size.y = 55
-    button.add_theme_font_size_override("font_size", 18)
-    button.pressed.connect(callback)
-    add_child(button)
+func check() -> void:
+    controller.check()
 
-func _message(value: String) -> void:
-    label.text = value
+func _say(value: String) -> void:
+    menu.say(value)
 
 func _confirm_download(ver: int) -> void:
-    _confirm("更新データ %d を取得しますか？" % ver, controller.download)
+    menu.ask("新しい更新データ %d があります。\nダウンロードしますか？" % ver, "ダウンロード", "あとで", func() -> void: controller.download())
 
-func _confirm_disable() -> void:
-    _confirm("ダウンロードした更新だけを無効にします。セーブは残ります。", func() -> void:
-        label.text = "次回起動から元の版を使います" if controller.disable_pack() else "変更できませんでした"
-    )
+func confirm_disable() -> void:
+    menu.ask("ダウンロードした更新だけを無効にします。\nセーブは残ります。", "無効にする", "やめる", func() -> void:
+        _say("次回起動から元の版を使います" if controller.disable_pack() else "変更できませんでした")
+    , Callable(), true)
 
-func _confirm(title: String, callback: Callable) -> void:
-    var prompt := ConfirmationDialog.new()
-    prompt.dialog_text = title
-    add_child(prompt)
-    prompt.confirmed.connect(func() -> void:
-        callback.call()
-        prompt.queue_free()
-    )
-    prompt.canceled.connect(prompt.queue_free)
-    prompt.popup_centered()
-
-func _choose_manifest() -> void:
+func choose_manifest() -> void:
     _pick("署名情報を選ぶ", "* ; SERA 更新署名", func(path: String) -> void:
         if controller.accept_local_manifest(path):
             call_deferred("_choose_pack")
         else:
-            label.text = "この版向けの有効な新しい署名情報ではありません"
+            _say("この版向けの有効な新しい署名情報ではありません")
     )
 
 func _choose_pack() -> void:
     _pick("署名に対応する更新データを選ぶ", "* ; SERA 更新データ", func(path: String) -> void:
         if not controller.import_local_pack(path):
-            label.text = "一致しない更新データです"
+            _say("一致しない更新データです")
     )
 
 func _pick(title: String, filter: String, callback: Callable) -> void:

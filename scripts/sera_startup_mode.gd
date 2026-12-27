@@ -9,143 +9,213 @@ const Move := preload("res://scripts/sera_move.gd")
 const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
 const Edition = preload("res://scripts/sera_edition.gd")
+const Parts = preload("res://scripts/sera_startup_parts.gd")
+const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
+const HERO := "res://assets/machines/full/WHT.webp"
+const EDGE := 20.0        # 画面の左右の余白
+const FOOT := 36.0        # 画面の下の余白（端末の操作バーの分）
+const GAP := 14.0
+const WIDE := 680.0       # 横に広い画面でも、ボタンはここまで
+const TAP_GUARD_MS := 260 # ページを替えた指で、続けて次のボタンまで押さないための間
 var _save_transfer: Variant
 var busy: bool = false
 var status: Label
 var _previous_mouse_emulation: bool = false
 
+## 起動画面は2ページ。ふだん使う物は最初のページ、めったに使わない物は「セーブ・その他」。
+## どちらも、親指が届く画面の下側へ、下から順に積む。
+var version_line: Label
+var _hero: TextureRect
+var _shade: TextureRect
+var _desk: ColorRect     # ボタンの後ろの地。機体の足を隠す
+var _title: Label
+var _notice: Panel
+var _pages: Dictionary = {"main": [], "more": []}   # 行の並び。{height, nodes, gap}
+var _page := "main"
+var _switched_at := -TAP_GUARD_MS
+
 func _ready() -> void:
     # Only the startup menu needs mouse emulation for Android GUI buttons.
     _previous_mouse_emulation = Input.emulate_mouse_from_touch
     Input.emulate_mouse_from_touch = true
-    var background := ColorRect.new()
-    background.color = Color("#10191f")
-    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(background)
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(center)
-    var box := VBoxContainer.new()
-    box.custom_minimum_size.x = 480
-    box.add_theme_constant_override("separation",20)
-    center.add_child(box)
-    var title := Label.new()
-    title.text = "SERA"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size",56)
-    box.add_child(title)
-    var subtitle := Label.new()
-    subtitle.text = "SELECT MODE / 起動モード"
-    subtitle.visible = Edition.dev()
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size",24)
-    box.add_child(subtitle)
-    if not Edition.dev():
-        _add_public_start(box)
-        BootLogo.open_over(self)
-        return
-    for mode in [false,true]:
-        var button := Button.new()
-        button.text = "検証モード V8" if mode else "通常モード"
-        button.custom_minimum_size.y = 94
-        button.add_theme_font_size_override("font_size",30)
-        button.pressed.connect(_choose.bind(mode))
-        box.add_child(button)
-        var explanation := Label.new()
-        explanation.text = "専用セーブ・素材報酬・製作費を適用\nGRIDは5段階の固定構成による経済検証" if mode else "従来のプレイ・セーブデータを維持"
-        explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        explanation.add_theme_font_size_override("font_size",20)
-        box.add_child(explanation)
-    var screening := Button.new()
-    screening.text = "オープニングテスト"
-    screening.custom_minimum_size.y = 94
-    screening.pressed.connect(_open_screening)
-    var entry_pair := HBoxContainer.new()
-    entry_pair.add_theme_constant_override("separation", 12)
-    box.add_child(entry_pair)
-    screening.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    screening.add_theme_font_size_override("font_size", 24)
-    entry_pair.add_child(screening)
-    var scrap_access := Button.new()
-    scrap_access.name = "ScrapPlacementEntry"
-    scrap_access.text = "スクラップ場・配置"
-    scrap_access.custom_minimum_size.y = 62
-    scrap_access.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    scrap_access.add_theme_font_size_override("font_size", 24)
-    scrap_access.pressed.connect(_open_scrap_placement)
-    entry_pair.add_child(scrap_access)
-    var caption := Label.new()
-    caption.text = "最新版のムービーを試写（セーブ変更なし）"
-    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    caption.add_theme_font_size_override("font_size", 20)
-    box.add_child(caption)
-    var training_button := Button.new()
-    training_button.text = "トレーニング直通"
-    training_button.custom_minimum_size.y = 94
-    training_button.add_theme_font_size_override("font_size",30)
-    training_button.pressed.connect(_choose.bind(false, true))
-    box.add_child(training_button)
-    var training_explanation := Label.new()
-    training_explanation.text = "通常セーブの装備で直接トレーニングへ"
-    training_explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    training_explanation.add_theme_font_size_override("font_size",20)
-    box.add_child(training_explanation)
-    status = Label.new()
+    _build_scenery()
+    if Edition.dev():
+        _build_menu()
+    else:
+        # 配布用は、通常モードを始めるボタンだけ
+        var start := _tile("はじめる", 40, _choose.bind(false), "", "main")
+        start.name = "PublicStart"
+        _row("main", 156.0, [start])
+        version_line.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")
+    resized.connect(_lay)
+    _show_page("main")
+    BootLogo.open_over(self)
+
+func _build_scenery() -> void:
+    add_child(Parts.Backdrop.new())
+    _hero = TextureRect.new()
+    _hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    if ResourceLoader.exists(HERO):
+        _hero.texture = load(HERO) as Texture2D
+    add_child(_hero)
+    var fade := Gradient.new()
+    fade.set_color(0, Color(Parts.FLOOR, 0.0))
+    fade.set_color(1, Parts.FLOOR)
+    var ramp := GradientTexture2D.new()
+    ramp.gradient = fade
+    ramp.fill_to = Vector2(0.0, 1.0)
+    ramp.width = 4
+    ramp.height = 256
+    _shade = TextureRect.new()
+    _shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _shade.texture = ramp
+    add_child(_shade)
+    _desk = ColorRect.new()
+    _desk.color = Parts.FLOOR
+    _desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(_desk)
+    _title = Parts.Kit.words(self, "SERA", LaboSkin.tracked_display_font(), 92, Color("#f2f8fa"))
+    _title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    version_line = Parts.Kit.words(self, "", LaboSkin.tracked_data_font(), 20, Parts.SOFT)
+    version_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _notice = Panel.new()
+    _notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _notice.add_theme_stylebox_override("panel", LaboSkin.panel_style())
+    _notice.hide()
+    add_child(_notice)
+    status = Parts.Kit.words(_notice, "", LaboSkin.ui_font(), 23, Parts.TEXT)
     status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(status)
+    status.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+    status.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+
+func _build_menu() -> void:
     var updater := get_node_or_null("/root/SeraInAppUpdate")
     var in_app := updater != null and not OS.has_feature("editor")
+    var updates: Node = null
     if in_app and ResourceLoader.exists(UPDATE_TITLE):
-        var updates: Node = load(UPDATE_TITLE).new()
-        box.add_child(updates)
-        updates.call("setup", status, updater)
+        updates = load(UPDATE_TITLE).new()
+        add_child(updates)
+        updates.call("setup", self, updater)
         get_tree().create_timer(2.0).timeout.connect(Callable(updater, "mark_title_loaded"))
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
-        _add_backup_buttons(box)
+
+    _row("main", 148.0, [_tile("通常モード", 42, _choose.bind(false), "拠点から始める", "main")])
+    _row("main", 124.0, [
+        _tile("トレーニング", 30, _choose.bind(false, true), "通常セーブの装備で直行"),
+        _tile("検証モード", 30, _choose.bind(true), "専用のセーブで始める")])
+    var more := _tile("セーブ・その他", 26, _show_page.bind("more"))
+    _row("main", 108.0, [_tile("更新を確認", 26, updates.check), more] if updates != null else [more])
+
+    var saves: Array = []
+    if _save_transfer != null:
+        saves.append(_tile("通常セーブを書き出す", 24, _choose_backup.bind(true, false)))
+        saves.append(_tile("検証セーブを書き出す", 24, _choose_backup.bind(true, true)))
+        saves.append(_tile("バックアップを読み込む", 24, _choose_backup.bind(false, false)))
     if in_app:
-        _add_move_button(box, updater)
-    BootLogo.open_over(self)
+        saves.append(_move_tile(updater))
+    _group("セーブ", saves)
+    if updates != null:
+        _group("更新", [_tile("更新ファイルを読み込む", 24, updates.choose_manifest),
+            _tile("更新データを無効化", 24, updates.confirm_disable, "", "danger")])
+    _group("テスト", [_tile("オープニングテスト", 24, _open_screening),
+        _tile("スクラップ場・配置", 24, _open_scrap_placement)])
+    _row("more", 108.0, [_tile("戻る", 28, _show_page.bind("main"))], 28.0)
 
-## 配布用は、通常モードを始めるボタンだけ
-func _add_public_start(box: VBoxContainer) -> void:
-    (box.get_child(0) as Label).add_theme_font_size_override("font_size", 110)
-    box.add_theme_constant_override("separation", 48)
-    var start := Button.new()
-    start.name = "PublicStart"
-    start.text = "はじめる"
-    start.custom_minimum_size.y = 110
-    start.add_theme_font_size_override("font_size", 36)
-    for look: Array in [["normal", "#173442"], ["hover", "#173442"], ["pressed", "#31566b"], ["focus", "#173442"]]:
-        var plate := StyleBoxFlat.new()
-        plate.bg_color = Color(look[1])
-        plate.border_color = Color("#5fc4d4")
-        plate.set_border_width_all(2)
-        plate.set_corner_radius_all(6)
-        start.add_theme_stylebox_override(look[0], plate)
-    start.pressed.connect(_choose.bind(false))
-    box.add_child(start)
-    status = Label.new()
-    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(status)
-    var version := Label.new()
-    version.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")
-    version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    version.modulate.a = 0.5
-    version.add_theme_font_size_override("font_size", 18)
-    box.add_child(version)
+func _tile(caption: String, px: int, action: Callable, small := "", kind := "normal") -> Button:
+    var button := Parts.Tile.new(caption, px, small, kind)
+    button.pressed.connect(func() -> void:
+        if Time.get_ticks_msec() - _switched_at >= TAP_GUARD_MS:
+            action.call()
+    )
+    add_child(button)
+    return button
 
-func _add_backup_buttons(box: VBoxContainer) -> void:
-    var transfer := HBoxContainer.new()
-    transfer.alignment = BoxContainer.ALIGNMENT_CENTER
-    box.add_child(transfer)
-    for option: Array in [["通常セーブを書き出す", true, false], ["検証セーブを書き出す", true, true], ["バックアップを読み込む", false, false]]:
-        var action := Button.new()
-        action.text = option[0]
-        action.custom_minimum_size.y = 58
-        action.add_theme_font_size_override("font_size", 18)
-        action.pressed.connect(_choose_backup.bind(option[1], option[2]))
-        transfer.add_child(action)
+## gap は、上の行との間
+func _row(page: String, height: float, nodes: Array, gap := GAP) -> void:
+    _pages[page].append({"height": height, "nodes": nodes, "gap": gap})
+
+func _group(caption: String, buttons: Array) -> void:
+    if buttons.is_empty():
+        return
+    _row("more", 40.0, [Parts.Kit.words(self, caption, LaboSkin.title_font(), 22, Parts.ACCENT)], 22.0)
+    for i in range(0, buttons.size(), 2):
+        _row("more", 104.0, buttons.slice(i, i + 2), 6.0 if i == 0 else GAP)
+
+func _show_page(page: String) -> void:
+    _page = page
+    _switched_at = Time.get_ticks_msec()
+    for key: String in _pages:
+        for row: Dictionary in _pages[key]:
+            for node: Control in row["nodes"]:
+                node.visible = key == page
+    say("")
+    _lay()
+
+func _lay() -> void:
+    if size.x <= 0.0:
+        return
+    var wide := minf(size.x - EDGE * 2.0, WIDE)
+    var left := (size.x - wide) * 0.5
+    var y := size.y - FOOT
+    var rows: Array = _pages[_page]
+    for i in range(rows.size() - 1, -1, -1):
+        var row: Dictionary = rows[i]
+        var nodes: Array = row["nodes"]
+        y -= row["height"]
+        var each := (wide - GAP * (nodes.size() - 1)) / nodes.size()
+        for n in nodes.size():
+            Parts.Kit.fit(nodes[n], Rect2(left + (each + GAP) * n, y, each, row["height"]))
+        if i > 0:
+            y -= row["gap"]
+    Parts.Kit.fit(_notice, Rect2(left, y - 96.0, wide, 82.0))
+    # 機体は、膝から下がボタンの後ろへ消える大きさ
+    var tall := minf((y - 176.0) / 0.62, size.x / 0.6)
+    var head := y - tall * 0.62
+    var main := _page == "main"
+    if main:
+        Parts.Kit.fit(_hero, Rect2((size.x - tall * 0.6) * 0.5, head, tall * 0.6, tall))
+        Parts.Kit.fit(_shade, Rect2(0.0, y - 210.0, size.x, 210.0))
+        Parts.Kit.fit(_desk, Rect2(0.0, y, size.x, size.y - y))
+    else:
+        Parts.Kit.fit(_shade, Rect2(0.0, 0.0, size.x, size.y))
+    _hero.visible = main
+    _desk.visible = main
+    var top := 40.0 + maxf(0.0, head - 176.0) * 0.45 if main else 40.0
+    Parts.Kit.fit(_title, Rect2(0.0, top, size.x, 104.0))
+    Parts.Kit.fit(version_line, Rect2(0.0, top + 104.0, size.x, 32.0))
+    queue_redraw()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+        _step_back()
+
+## 端末の「戻る」。確認の板、2ページ目の順に、1段ずつ閉じる。
+func _step_back() -> void:
+    for i in range(get_child_count() - 1, -1, -1):
+        var child := get_child(i)
+        if child is Parts.Prompt and not child.is_queued_for_deletion():
+            child.answer(false)
+            return
+    if _page != "main":
+        _show_page("main")
+
+## 知らせ。空なら消す。
+func say(text: String) -> void:
+    status.text = text.replace("。", "。\n").strip_edges()
+    _notice.visible = not text.is_empty()
+
+func ask(message: String, yes: String, no: String, accepted: Callable, refused := Callable(), danger := false) -> void:
+    var prompt := Parts.Prompt.new(message, yes, no, danger)
+    prompt.answered.connect(func(agreed: bool) -> void:
+        if agreed:
+            accepted.call()
+        elif refused.is_valid():
+            refused.call()
+    )
+    add_child(prompt)
 
 func _choose_backup(exporting: bool, validation: bool) -> void:
     if busy:
@@ -153,7 +223,7 @@ func _choose_backup(exporting: bool, validation: bool) -> void:
     var archive: String = SeraSave.VALIDATION_ARCHIVE_DIR if validation else SeraSave.ARCHIVE_DIR
     var payload: String = _save_transfer.make_backup(archive, validation) if exporting else ""
     if exporting and payload.is_empty():
-        status.text = "書き出せるセーブがありません"
+        say("書き出せるセーブがありません")
         return
     busy = true
     var dialog := FileDialog.new()
@@ -182,42 +252,38 @@ func _choose_backup(exporting: bool, validation: bool) -> void:
 func _write_backup(path: String, payload: String) -> void:
     var file := FileAccess.open(path, FileAccess.WRITE)
     if file == null:
-        status.text = "書き出しに失敗しました"
+        say("書き出しに失敗しました")
         return
     file.store_string(payload)
     file.flush()
-    status.text = "セーブをコピーしました" if file.get_error() == OK else "書き出しに失敗しました"
+    say("セーブをコピーしました" if file.get_error() == OK else "書き出しに失敗しました")
     file.close()
 
 func _read_backup(path: String) -> void:
     var file := FileAccess.open(path, FileAccess.READ)
     if file == null or file.get_length() > _save_transfer.MAX_BYTES:
-        status.text = "読み込めないバックアップです"
+        say("読み込めないバックアップです")
         return
     var backup: Dictionary = _save_transfer.decode_backup(file.get_as_text())
     file.close()
     if backup.is_empty():
-        status.text = "SERAのバックアップではありません"
+        say("SERAのバックアップではありません")
         return
     var validation: bool = backup["validation"]
     var archive: String = SeraSave.VALIDATION_ARCHIVE_DIR if validation else SeraSave.ARCHIVE_DIR
     var err: Error = _save_transfer.restore_new(backup, archive)
     if err == ERR_ALREADY_EXISTS:
-        status.text = "既存セーブがあるため上書きしませんでした"
+        say("既存セーブがあるため上書きしませんでした")
     elif err != OK:
-        status.text = "セーブを復元できませんでした"
+        say("セーブを復元できませんでした")
     else:
-        status.text = "検証セーブを復元しました" if validation else "通常セーブを復元しました"
+        say("検証セーブを復元しました" if validation else "通常セーブを復元しました")
 
-func _add_move_button(box: VBoxContainer, updater: Node) -> void:
+func _move_tile(updater: Node) -> Button:
     var base: int = load("res://scripts/sera_update_config.gd").BASE
-    var action := Button.new()
+    var action := _tile("引っ越しファイルを\n書き出す", 24, _export_move.bind(base)) if base == OLD_APP else _tile("引っ越しファイルを\n読み込む", 24, _import_move.bind(updater))
     action.name = "MoveApp"
-    action.text = "新しいアプリへの引っ越しファイルを書き出す" if base == OLD_APP else "前のアプリの引っ越しファイルを読み込む"
-    action.custom_minimum_size.y = 58
-    action.add_theme_font_size_override("font_size", 18)
-    action.pressed.connect(_export_move.bind(base) if base == OLD_APP else _import_move.bind(updater))
-    box.add_child(action)
+    return action
 
 func _move_dialog(title: String, mode: FileDialog.FileMode, picked: Callable) -> void:
     busy = true
@@ -246,16 +312,16 @@ func _export_move(base: int) -> void:
         return
     var bytes: PackedByteArray = Move.pack(str(base))
     if bytes.is_empty():
-        status.text = "書き出せるセーブがありません" if not Move.has_save() else "引っ越しファイルを作れませんでした"
+        say("書き出せるセーブがありません" if not Move.has_save() else "引っ越しファイルを作れませんでした")
         return
     _move_dialog("引っ越しファイルを書き出す", FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
         var file := FileAccess.open(path, FileAccess.WRITE)
         if file == null:
-            status.text = "引っ越しファイルを保存できませんでした"
+            say("引っ越しファイルを保存できませんでした")
             return
         file.store_buffer(bytes)
         file.flush()
-        status.text = "引っ越しファイルを保存しました。新しいアプリで読み込んでください" if file.get_error() == OK else "引っ越しファイルを保存できませんでした"
+        say("引っ越しファイルを保存しました。新しいアプリで読み込んでください" if file.get_error() == OK else "引っ越しファイルを保存できませんでした")
         file.close()
     )
 
@@ -267,7 +333,7 @@ func _import_move(updater: Node) -> void:
         var bytes := file.get_buffer(file.get_length()) if file != null and file.get_length() <= Move.MAX_BYTES else PackedByteArray()
         var files: Dictionary = Move.unpack(bytes)
         if files.is_empty():
-            status.text = "引っ越しファイルとして読み込めませんでした"
+            say("引っ越しファイルとして読み込めませんでした")
         elif Move.has_save():
             _confirm_move(files, updater)
         else:
@@ -276,29 +342,17 @@ func _import_move(updater: Node) -> void:
 
 func _confirm_move(files: Dictionary, updater: Node) -> void:
     busy = true
-    var prompt := ConfirmationDialog.new()
-    prompt.dialog_text = "このアプリには、もうセーブがあります。\n引っ越しファイルの内容に入れ替えますか？"
-    prompt.ok_button_text = "入れ替える"
-    prompt.cancel_button_text = "やめる"
-    add_child(prompt)
-    prompt.confirmed.connect(func() -> void:
-        prompt.queue_free()
-        _apply_move(files, updater)
-    )
-    prompt.canceled.connect(func() -> void:
-        busy = false
-        prompt.queue_free()
-    )
-    prompt.popup_centered()
+    ask("このアプリには、もうセーブがあります。\n引っ越しファイルの内容に入れ替えますか？", "入れ替える", "やめる",
+        _apply_move.bind(files, updater), func() -> void: busy = false, true)
 
 func _apply_move(files: Dictionary, updater: Node) -> void:
     # 終わった後は、読み込み済みの古い設定で上書きしないように、操作を止めたまま開き直す
     busy = true
     if Move.apply(files) != OK:
-        status.text = "引っ越しできませんでした。前のセーブはそのままです"
+        say("引っ越しできませんでした。前のセーブはそのままです")
         busy = false
         return
-    status.text = "引っ越しできました。アプリを開き直してください"
+    say("引っ越しできました。アプリを開き直してください")
     updater.call_deferred("_restart_android")
 
 func _exit_tree() -> void:
@@ -312,12 +366,12 @@ func _open_screening() -> void:
     # not replace the working menu with that otherwise empty scene.
     var host := ResourceLoader.load(OPENING_HOST, "Script") as Script
     if host == null or not host.can_instantiate():
-        status.text = "オープニングテストの画面を読み込めませんでした"
+        say("オープニングテストの画面を読み込めませんでした")
         busy = false
         return
     var screening_scene := ResourceLoader.load(OPENING_SCREENING, "PackedScene") as PackedScene
     if screening_scene == null or get_tree().change_scene_to_packed(screening_scene) != OK:
-        status.text = "オープニングテストを開けませんでした"
+        say("オープニングテストを開けませんでした")
         busy = false
 
 func _choose(validation: bool, training_direct: bool = false) -> void:
@@ -325,13 +379,13 @@ func _choose(validation: bool, training_direct: bool = false) -> void:
         return
     busy = true
     if not SeraSave.select_startup_mode(validation):
-        status.text = "セーブ領域を開けませんでした"
+        say("セーブ領域を開けませんでした")
         busy = false
         return
     var scene_path: String = "res://scenes/main.tscn" if training_direct else "res://scenes/base_exploration.tscn"
     var err: Error = get_tree().change_scene_to_file(scene_path)
     if err != OK:
-        status.text = "トレーニングを開けませんでした" if training_direct else "BASEを開けませんでした"
+        say("トレーニングを開けませんでした" if training_direct else "BASEを開けませんでした")
         busy = false
 
 func _open_scrap_placement() -> void:
@@ -339,5 +393,5 @@ func _open_scrap_placement() -> void:
         return
     busy = true
     if get_tree().change_scene_to_file(SCRAP_PLACEMENT) != OK:
-        status.text = "スクラップ場を開けませんでした"
+        say("スクラップ場を開けませんでした")
         busy = false
