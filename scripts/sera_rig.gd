@@ -41,6 +41,61 @@ func present_heavy_exhibit() -> void:
         if heavy_sword != claw_arms:
             equipment_handler.part_tuning.bake_exhibit()
 
+## 展示の機体に、戦闘と同じ待機を取らせる。毎コマ呼べば、待機の動きが続く。floor_y は、親から見た床の高さ。
+## 展示の機体は、動きに要る準備を省いて作ってある。待機に要る分だけを、初めて構える時に足す。
+var _idle_y := 0.0
+func present_exhibit_idle(delta: float, floor_y: float) -> void:
+    if _normal_sword_nodes.is_empty():
+        for bone: Node3D in bones.values():
+            _normal_sword_nodes[str(bone.name)] = bone
+        _cache_leg_hinge_constraints()
+        _normal_sword_bank = NORMAL_SWORD_POSE.make_tracks(self, false)
+        lance_motion.install(animations, bones)
+        rapier_motion.install(animations, bones)
+        enable_v107_locomotion()
+    if not loading_ok:
+        loading_ok = true
+        remove_meta("sera_nexus_static_pose_only")
+        set_meta("sera_combat_neck_fit", true)
+        equipment_handler.combat_neck_fit_enabled = true
+        equipment_handler.grounding_enabled = true
+        _idle_y = 0.195
+        _switch_clip(WAIT_CLIP, 0.0)
+        blending_for = 1.0
+    # 足と床の計算は、原点に等倍で立つ戦闘の機体のもの。姿勢を決める間だけ、同じ場所に立たせる
+    var stand := get_parent_node_3d()
+    var stood := stand.global_transform
+    var shown := transform
+    stand.global_transform = Transform3D.IDENTITY
+    transform = Transform3D(Basis.IDENTITY, Vector3.UP * _idle_y)
+    equipment_handler.part_tuning.snap = delta <= 0.0 # 替えた直後は、なじませずに決まった姿勢で見せる
+    _process(delta)
+    _idle_y = position.y
+    transform = shown
+    position.y = floor_y + scale.y * (_idle_y - EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
+    stand.global_transform = stood
+
+func exhibit_idles() -> bool:
+    return loading_ok and equipment_display_ready and bool(get_meta("sera_static_equipment_display", false))
+
+## 待機をやめ、展示の姿勢を写せる状態へ戻す。
+func release_exhibit_idle() -> void:
+    _lift_part_tuning()
+    equipment_handler.part_tuning.lifted = false
+    equipment_handler.attachment_runtime.restore()
+    loading_ok = false
+    set_meta("sera_nexus_static_pose_only", true)
+    remove_meta("sera_combat_neck_fit")
+    equipment_handler.combat_neck_fit_enabled = false
+    set_exhibition_mode(true)
+    equipment_handler._apply_part_visibility() # 抜いた刀を、鞘に納めた形へ戻す
+    for uid in bones:
+        (bones[uid] as Node3D).position = bind_positions[uid]
+    if _claw_equipped(): # 待機で開いた指を、棚に掛ける形へ戻す
+        claw_arms.clock = 0.0
+        claw_arms.sample_still("nexus")
+        claw_arms.mount(get_equipment_selection("arms"))
+
 func _heavy_equipped() -> bool:
     var weapon := get_equipment_selection("weapon_r")
     var claw := ClawArms.is_claw(weapon)

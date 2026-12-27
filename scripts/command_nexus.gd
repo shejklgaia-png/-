@@ -3453,7 +3453,7 @@ func _sera_display() -> void:
             if arm_angles.has(bone.name):
                 bone.quaternion = bone.quaternion * Quaternion(
                     Vector3.BACK, deg_to_rad(float(arm_angles[bone.name])))
-    _apply_baked_nexus_pose(true)
+    _apply_baked_nexus_pose()
     _capture_sera_silhouette(rig)
     # No depth-hull, GPU ribbon or stencil comparison meshes are created:
     # they would be a second outline pipeline beside the canonical RGB ID.
@@ -3462,7 +3462,7 @@ func _build_floor_rack() -> void:
     _weapon_rack.release()
     if not is_instance_valid(sera_display_rig) or not bool(sera_display_rig.get("equipment_display_ready")):
         return
-    _apply_baked_nexus_pose(true)
+    _apply_baked_nexus_pose()
     _weapon_rack.display(sera_display_rig)
     # Use one shared floor position, just in front of the display ring.
     # The old z=0 placement was too close to the destination camera.
@@ -3488,16 +3488,29 @@ func _show_overview_rack() -> void:
 
 
 func _refresh_customization_exhibit() -> void:
-    # CUSTOMIZE shows SERA holding the weapons. The floor stand comes back
-    # on the way out to the overview.
+    # CUSTOMIZE shows SERA holding the weapons in the combat idle. The exhibit
+    # pose and the floor stand come back on the way out to the overview.
     _weapon_rack.release()
-    _apply_baked_nexus_pose(false)
+    advance_customization_exhibit(0.0)
 
 
-func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
+## 武器を構えた機体を、台に足を着けたまま動かす。カスタマイズ画面が3Dを見せている間、毎コマ呼ぶ。
+func advance_customization_exhibit(delta: float) -> void:
+    var rig := sera_display_rig
+    if not is_instance_valid(rig) or not bool(rig.get("equipment_display_ready")):
+        return
+    rig.call("present_exhibit_idle", delta, 0.01) # 台の座標は、台の面より10mm低い
+
+
+## 拠点に立つ姿勢。武器は棚に掛けるので、手は空ける。
+func _apply_baked_nexus_pose() -> void:
     var rig := sera_display_rig
     if not is_instance_valid(rig):
         return
+    if rig.call("exhibit_idles"):
+        # 構えて動いた後は、脚や腰の位置も、展示の姿勢の土台から写し直す
+        rig.call("release_exhibit_idle")
+        _apply_nexus_pose(rig)
     var handler: RefCounted = rig.get("equipment_handler")
     var leg_set: String = rig.call("get_equipment_selection", "legs")
     var neon_legs := leg_set == NeonArmor.SET
@@ -3522,11 +3535,9 @@ func _apply_baked_nexus_pose(empty_hands: bool = false) -> void:
             bone.quaternion = VespaPose.EXHIBIT[joint_name]
         elif NexusExhibitPose.UPPER.has(joint_name):
             bone.quaternion = NexusExhibitPose.UPPER[joint_name]
-    if not empty_hands and HandRules.holds_with_body(str(rig.call("get_equipment_selection", "weapon_r"))):
-        rig.call("present_heavy_exhibit")
     rig.position.y = baked["stand_offset_y"]
     sera_original_transform.origin.y = rig.position.y
-    handler.call("refresh_r24_motion", empty_hands)
+    handler.call("refresh_r24_motion", true)
     _seat_nexus_neck(rig, handler)
     if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "MAR", "TWN", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS"] or leg_set in ["HWK", "DOM", "RIN", "VAL", "OBS", "SND", "SWF"]:
         if neon_legs:
@@ -6603,6 +6614,8 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
     var handler: RefCounted = rig.get("equipment_handler")
     if handler == null or not bool(rig.get("equipment_display_ready")):
         return false
+    if rig.call("exhibit_idles"):
+        rig.call("release_exhibit_idle")
     # Do not enter the authoring preview's candidate path: its shoulder/
     # waist defaults replace R24's approved offsets. No persistent equips.
     for slot in CUSTOMIZE_SLOTS:
@@ -6613,6 +6626,10 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
     rig.call("apply_armor_bind", "head", SeraRig.ModularArmor.is_modular(head), head)
     if not _apply_nexus_pose(rig):
         return false
+    if current: # 自分の機体は、カスタマイズ画面と同じ待機で武器を構える
+        rig.call("present_exhibit_idle", 0.0, 0.0)
+        EquipmentPaint.apply_to_rig(rig)
+        return true
     # Same NEXUS display keys as the stand, without assigning the room's
     # display rig or borrowing its transform, equipment or weapon rack.
     var legs := str(handler.call("current_for", "legs"))
@@ -6630,16 +6647,13 @@ func _archive_view_fit_loadout(gear: Dictionary, single: String, current: bool) 
             bone.quaternion = VespaPose.EXHIBIT[key]
         elif NexusExhibitPose.UPPER.has(key):
             bone.quaternion = NexusExhibitPose.UPPER[key]
-    var hands_free := not current and single not in HAND_SLOTS
+    var hands_free := single not in HAND_SLOTS
     if not hands_free and HandRules.holds_with_body(str(handler.call("current_for", "weapon_r"))):
         rig.call("present_heavy_exhibit")
     handler.call("refresh_r24_motion", hands_free)
     _seat_nexus_neck(rig, handler)
     if legs == NeonArmor.SET:
         NeonArmor.level_exhibit_soles(rig)
-    if current:
-        EquipmentPaint.apply_to_rig(rig)
-        return true
     # The catalogue shows the issued pieces only. Do not populate an
     # unregistered slot with a borrowed shield, weapon or booster.
     var available: Dictionary = handler.get("available")

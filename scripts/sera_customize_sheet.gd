@@ -31,6 +31,8 @@ const BAND := 62.0 # 「元に戻す」の高さ
 const UNDO := 156.0
 const AWAY := 7.4 # カメラから自分の機体までの距離。どのページも同じにし、大きさは画角で合わせる
 const TILT := deg_to_rad(4.0) # 見下ろす角度
+const WHOLE_TURN := deg_to_rad(25.0) # 全身を見せる時に、正面から回す上限
+const ROYAL_TURN := deg_to_rad(-20.0) # ロイヤルは剣を顔の高さに構えるので、逆へ回して刃を顔からよける
 const HELD := "held" # 武器と盾も入れた全身
 const SLOP := 16.0 # これ以上動いたら、タップではなく移動とみなす
 const GUARD_MSEC := 280 # 開いた直後の二度押しを無視する時間
@@ -627,19 +629,16 @@ func look(quick := false) -> void:
     if not area.has_area():
         _looking = false
         return
-    var rig: Node3D = host.sera_display_rig
     var part: String = pages[here].focus()
     var whole := not Parts.SLOTS.has(part)
-    var box := body_box(part)
-    if not box.has_surface():
+    var turn := _facing(part)
+    var seen := sight(part, turn)
+    if not seen.has_area():
         return
-    var grown := rig.global_basis.get_scale()
     # 部位へ寄る時も、まわりが少し見えるだけの広さを残す。
-    var high := maxf(box.size.y * grown.y * (1.08 if whole else 1.25), 0.55)
-    var wide := maxf(box.size.x * grown.x * (1.06 if whole else 1.2), 0.55)
-    var center := rig.global_position + Vector3.UP * (box.get_center().y * grown.y)
-    if not whole:
-        center += Basis(Vector3.UP, _front + _facing(part)) * Vector3(box.get_center().x * grown.x, 0.0, 0.0)
+    var high := maxf(seen.size.y * (1.06 if whole else 1.25), 0.55)
+    var wide := maxf(seen.size.x * (1.06 if whole else 1.2), 0.55)
+    var center: Vector3 = host.sera_display_rig.global_position + Vector3(seen.get_center().x, seen.get_center().y, 0.0)
     # カメラは機体の正面、少し上に置いたまま、向きだけを変えて枠の中央に写す。
     var off := area.get_center() - size * 0.5
     var pixels := minf(area.size.y / high, area.size.x / wide) # 1mを何画素に写すか
@@ -651,45 +650,80 @@ func look(quick := false) -> void:
     var yaw := atan2(ray.x, -(Basis(Vector3.RIGHT, pitch) * ray).z)
     var goal := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch),
         center + Vector3(0.0, sin(TILT), cos(TILT)) * AWAY)
-    _face(_facing(part), quick or not _looking)
+    _face(turn, quick or not _looking)
     _move_camera(goal, rad_to_deg(2.0 * atan(size.y * 0.5 / lens)), quick)
 
 
-## 部位の形を、機体から見た座標で囲む箱。部位を書かなければ身体の全部で、左右は中心からそろえる。
-## HELD なら、身体のまわりの、はみ出し過ぎない所まで武器と盾も入れる。
-func body_box(part := "") -> AABB:
+## 部位が画面で占める広さ（m）。機体の足元が原点で、右と上が正。部位を書かなければ身体の全部。
+## HELD なら、身体のまわりの、はみ出し過ぎない所まで武器と盾も入れる。turn は、正面から回した角度。
+func sight(part: String, turn: float) -> Rect2:
     if Parts.SLOTS.has(part):
-        return _box_of([part])
-    var box := _box_of(Parts.BODY)
-    if not box.has_surface():
-        return box
-    var reach := maxf(-box.position.x, box.end.x)
-    var top := box.end.y
-    if part == HELD:
-        var held := _box_of(Parts.HAND_LABELS.keys())
-        if held.has_surface():
-            reach = clampf(maxf(-held.position.x, held.end.x), reach, reach * 1.4)
-            top = clampf(held.end.y, top, top + box.size.y * 0.18)
-    return AABB(Vector3(-reach, box.position.y, box.position.z),
-        Vector3(reach * 2.0, top - box.position.y, box.size.z))
+        return _sight_of([part], turn)
+    var body := _sight_of(Parts.BODY, turn)
+    if part != HELD or not body.has_area():
+        return body
+    var held := _sight_of(Parts.HAND_LABELS.keys(), turn)
+    if not held.has_area():
+        return body
+    var left := maxf(body.position.x - held.position.x, 0.0)
+    var right := maxf(held.end.x - body.end.x, 0.0)
+    var share := minf(1.0, body.size.x * 0.5 / maxf(left + right, 0.001))
+    return body.grow_individual(left * share, clampf(body.position.y - held.position.y, 0.0, body.size.y * 0.06),
+        right * share, clampf(held.end.y - body.end.y, 0.0, body.size.y * 0.18))
 
 
-func _box_of(parts: Array) -> AABB:
+## 前へ踏み出した足ほど大きく低く写るので、カメラからの距離の分を入れて測る。
+func _sight_of(parts: Array, turn: float) -> Rect2:
     var rig: Node3D = host.sera_display_rig
-    var home := rig.global_transform.affine_inverse()
-    var box := AABB()
+    var grown := rig.global_basis.get_scale().x
+    var home := Transform3D(Basis(Vector3.UP, _front + turn).scaled(Vector3.ONE * grown), Vector3.ZERO) * rig.global_transform.affine_inverse()
+    var corners := PackedVector3Array()
     for slot: String in parts:
         for mesh: MeshInstance3D in rig.call("get_equipment_visible_meshes", slot):
-            if mesh.mesh == null or not mesh.is_visible_in_tree():
-                continue
-            var piece := home * mesh.global_transform * mesh.get_aabb()
-            box = piece if not box.has_surface() else box.merge(piece)
-    return box
+            if mesh.mesh != null and mesh.is_visible_in_tree():
+                var piece := home * mesh.global_transform
+                for i in range(8):
+                    corners.append(piece * mesh.get_aabb().get_endpoint(i))
+    if corners.is_empty():
+        return Rect2()
+    var low := INF
+    var top := -INF
+    for corner in corners:
+        low = minf(low, corner.y)
+        top = maxf(top, corner.y)
+    var eye := Vector3(0.0, (low + top) * 0.5 + sin(TILT) * AWAY, cos(TILT) * AWAY)
+    var seen := Rect2()
+    for i in range(corners.size()):
+        var at := eye.lerp(corners[i], eye.z / (eye.z - corners[i].z))
+        seen = Rect2(at.x, at.y, 0.0, 0.0) if i == 0 else seen.expand(Vector2(at.x, at.y))
+    return seen
 
 
-## 背中のブースターを見る時だけ、後ろを向ける。
-static func _facing(part: String) -> float:
-    return deg_to_rad(155.0) if part == "booster" else 0.0
+## 待機は体をひねって構えるので、部位ごとに、その部位が向いている方を正面から見せる。
+## 全身は、顔と胸の間を正面へ向ける。背中のブースターは後ろから見せる。
+func _facing(part: String) -> float:
+    var chest := _heading("Chest")
+    if part == "booster":
+        return chest + deg_to_rad(155.0)
+    if part == "head":
+        return _heading("Head")
+    if part == "legs":
+        return _heading("Waist")
+    if Parts.BODY.has(part):
+        return chest
+    if Parts.HandRules.combo_for(str(host.sera_display_rig.call("get_equipment_selection", "weapon_r"))) == "ROYAL":
+        return ROYAL_TURN
+    return clampf((_heading("Head") + chest) * 0.5, -WHOLE_TURN, WHOLE_TURN)
+
+
+## 骨が、機体の正面からどれだけ横を向いているか。呼吸で動く分は、5度きざみにして除く。
+func _heading(bone: String) -> float:
+    var rig: Node3D = host.sera_display_rig
+    var node := rig.find_child(bone, true, false) as Node3D
+    if node == null:
+        return 0.0
+    var way := rig.global_basis.inverse() * node.global_basis * Vector3.FORWARD
+    return snappedf(atan2(way.x, -way.z), deg_to_rad(5.0))
 
 
 ## 指で回した分を戻す。場面が変わるごとに、正面から見せる。
@@ -864,6 +898,8 @@ func _process(delta: float) -> void:
         page.reel.tick(delta)
     page.tick(delta)
     page.feed()
+    if _looking: # 3Dを見せている間だけ、構えた機体を動かす
+        host.advance_customization_exhibit(delta)
     if _message_left > 0.0:
         _message_left -= delta
         if _message_left <= 0.0:
