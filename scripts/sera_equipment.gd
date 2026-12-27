@@ -26,7 +26,6 @@ const EMBEDDED_SOURCE = preload("res://assets/sera_equipment_data.gd")
 # Author-normalized standard legs use a dedicated source, not the C head's root index.
 const LOWER_BODY_D_SOURCE: String = "res://models/storage/LowerBody_D.bbmodel"
 const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
-const GRAVE_HEAD = preload("res://scripts/sera_grave_head.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
@@ -45,13 +44,8 @@ var preview_arm_adapter: RefCounted = null
 const HEAD_C_SOURCE: String = "res://models/storage/Head_C.bbmodel"
 const HEAD_C_EMBEDDED = preload("res://assets/sera_head_c_data.gd")
 # Authored independent camera-eye head. Exported APKs use its embedded 16px atlas.
-const CAMERA_EYE_HEAD_SOURCE: String = "res://models/storage/カメラアイ頭部.bbmodel"
-const CAMERA_EYE_HEAD_EMBEDDED = preload("res://assets/sera_camera_eye_head_data.gd")
 # Uniform fit of the author's complete shell and lens to the standard head joint.
 # Keep the six mesh shapes and their spatial relationships unchanged.
-const CAMERA_EYE_HEAD_SCALE: float = 0.66
-const CAMERA_EYE_AUTHOR_CENTER: Vector3 = Vector3(0.0, 5.1, 1.0)
-const CAMERA_EYE_TARGET_CENTER: Vector3 = Vector3(0.0, 28.0, 0.0)
 const BACK_THRUSTER_FX = preload("res://scripts/back_thruster_fx.gd")
 const INTEGRATED_THRUSTER_FX = preload("res://scripts/sera_integrated_thrusters.gd")
 var integrated_thrusters := INTEGRATED_THRUSTER_FX.new()
@@ -167,11 +161,6 @@ func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     var data: Dictionary = _read_model()
     # Dynamic calls isolate optional installer failures from subsequent slots.
     call("_install_alternative_sets", data)
-    for stage in ["_install_camera_eye_head", "_install_grave_head"]:
-        if stage == "_install_grave_head" and rig.has_meta("sera_quad_restore_request") and (
-                not request_uses_grave_head(rig.get_meta("sera_quad_restore_request") as Dictionary)):
-            continue
-        call(stage)
     call("_install_standard_lower_body_d")
     call("_install_modular_armor")
     # If an optional GLB is unavailable, prefer another installed real part.
@@ -1635,6 +1624,12 @@ func options_for(slot: String) -> Array:
         if (_opening_scrap(slot, str(set_id)) or not PrototypeCatalog.is_retired_set(slot, str(set_id))) and (
                 (available[set_id] as Dictionary).get(slot, []).size() > 0):
             options.append(str(set_id))
+    if _loads_on_demand():
+        # 展示機は着けている機体だけを組み立てる。まだ読んでいない機体も選べる。
+        for set_id: String in ModularArmor.SOURCES:
+            if slot in ModularArmor.REQUIRED[set_id] and not options.has(set_id) and (
+                    not PrototypeCatalog.is_retired_set(slot, set_id)):
+                options.append(set_id)
     if slot == "weapon_r":
         # 腕の長刃。形は腕の部品なので、右手武器としての部品は持たない
         options.append_array(HandRules.LONG_BLADE_ARMS.values())
@@ -1687,6 +1682,13 @@ func two_handed_blocker(slot: String) -> Dictionary:
     return {}
 
 
+func _loads_on_demand() -> bool:
+    return _quad_equipment_initialized and bool(rig.get_meta("sera_display_on_demand", false))
+
+func _has_part(slot: String, set_id: String) -> bool:
+    return not (available.get(set_id, {}) as Dictionary).get(slot, []).is_empty() or (
+        slot == "weapon_r" and HandRules.LONG_BLADE_ARMS.values().has(set_id))
+
 # Live visible geometry for a single equipped slot. The NEXUS overlay never
 # touches cached or reserved two-handed offhand parts.
 func visible_meshes_for(slot: String) -> Array:
@@ -1726,7 +1728,7 @@ func select_part(slot: String, set_id: String, persist: bool = true) -> bool:
         set_id = PrototypeCatalog.live_rig_set(slot, set_id)
     if _quad_equipment_initialized and SLOTS.has(slot):
         _ensure_quad_requested_part(slot, set_id)
-    if not options_for(slot).has(set_id):
+    if not options_for(slot).has(set_id) or not _has_part(slot, set_id):
         return false
     # A user tap/programmatic equip cannot fill a two-hand occupant's
     # reserved off-hand. Non-persistent restore may recover the offhand
@@ -2087,11 +2089,7 @@ func _capture_quad_neutral_leg_axes() -> void:
 func _quad_neutral_ankle(side: String, set_id: String) -> Variant:
     # Same bind positions as the normal apply_armor_bind("legs") path,
     # but leave the live rig and its currently sampled pose untouched.
-    var fitted: Dictionary = ModularArmor.LEG_BIND
-    if set_id == ModularArmor.S04:
-        fitted = ModularArmor.S04_LEG_BIND
-    elif set_id == NeonArmor.SET:
-        fitted = NeonArmor.Profile.LEGS_BIND
+    var fitted: Dictionary = rig.call("armor_bind_positions", "legs", set_id)
     var to_rig := Transform3D.IDENTITY
     for path: String in QUAD_LEG_AXIS_PATHS[side]:
         if not _quad_neutral_leg_axes.has(path):
@@ -2125,8 +2123,13 @@ func _append_quad_bind_foot_geometry(set_id: String) -> bool:
         for piece: MeshInstance3D in side_meshes[side]:
             # The catalog's rigid feet attach directly to the named ankle.
             # Do not fall back to measuring an unknown live subtree.
+            # つま先の軸だけは足首の直下に付く。まだ装備していない間は、置いた時の位置のままである。
+            var toe := Transform3D.IDENTITY
             if piece.get_parent() != ankle:
-                return false
+                var link := piece.get_parent() as Node3D
+                if link == null or link.get_parent() != ankle or not String(link.name).begins_with("SPLIT_" + set_id):
+                    return false
+                toe = link.transform
             var key := piece.get_instance_id()
             local_contact_positions[key] = piece.position
             if piece.mesh == null:
@@ -2137,7 +2140,7 @@ func _append_quad_bind_foot_geometry(set_id: String) -> bool:
                 if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
                     vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
             local_vertex_cache[key] = vertices
-            var to_rig: Transform3D = ankle_rest * piece.transform
+            var to_rig: Transform3D = ankle_rest * toe * piece.transform
             for vertex: Vector3 in vertices:
                 side_low = minf(side_low, (to_rig * vertex).y)
         if not is_finite(side_low):
@@ -2564,121 +2567,6 @@ func _install_head_c() -> void:
         push_error("SERA Head C: missing imported head meshes (%d/2)" % imported.size())
 
 
-# A standalone Blockbench author source has six root meshes and no
-# skeleton folders. Mount them under A's actual animated Head pivot; this
-# preserves every existing clip, HEAD A/B/C, Neck and afterimage visibility.
-func _read_camera_eye_head() -> Dictionary:
-    if FileAccess.file_exists(CAMERA_EYE_HEAD_SOURCE):
-        var live: Variant = JSON.parse_string(
-            FileAccess.get_file_as_string(CAMERA_EYE_HEAD_SOURCE))
-        if live is Dictionary and not live.get("elements", []).is_empty() \
-                and not live.get("textures", []).is_empty():
-            return live
-    var embedded: Variant = JSON.parse_string(CAMERA_EYE_HEAD_EMBEDDED.get_json())
-    return embedded if embedded is Dictionary else {}
-
-
-func _install_camera_eye_head() -> void:
-    var data: Dictionary = _read_camera_eye_head()
-    var elements: Array = data.get("elements", [])
-    var textures: Array = data.get("textures", [])
-    if elements.is_empty() or textures.is_empty() or not textures[0] is Dictionary:
-        push_warning("SERA Camera Eye: source mesh or texture missing")
-        return
-    var head: Node3D = rig.get_node_or_null("Waist/Torso/Chest/Neck/Head") as Node3D
-    if head == null or not head.has_meta("bb_origin"):
-        push_error("SERA Camera Eye: animated A Head pivot unavailable")
-        return
-    var texture_spec: Dictionary = textures[0]
-    var source: String = str(texture_spec.get("source", ""))
-    if not source.begins_with("data:image/png;base64,"):
-        push_error("SERA Camera Eye: expected embedded PNG texture")
-        return
-    var png: PackedByteArray = Marshalls.base64_to_raw(source.substr(
-        "data:image/png;base64,".length()))
-    var image := Image.new()
-    if image.load_png_from_buffer(png) != OK or image.get_width() <= 0 \
-            or image.get_height() <= 0:
-        push_error("SERA Camera Eye: invalid embedded PNG")
-        return
-    var color_texture: ImageTexture = ImageTexture.create_from_image(image)
-    var uv_x: float = 96.0 / float(image.get_width())
-    var uv_y: float = 32.0 / float(image.get_height())
-
-    var pivot := Node3D.new()
-    pivot.name = "CameraEyeHeadD"
-    var original_head: Vector3 = head.get_meta("bb_origin", Vector3.ZERO)
-    pivot.position = (CAMERA_EYE_TARGET_CENTER -
-        CAMERA_EYE_AUTHOR_CENTER * CAMERA_EYE_HEAD_SCALE - original_head) * MODEL_UNIT
-    pivot.scale = Vector3.ONE * CAMERA_EYE_HEAD_SCALE
-    head.add_child(pivot)
-    var imported: Array[MeshInstance3D] = []
-    for raw_element in elements:
-        if not raw_element is Dictionary:
-            push_error("SERA Camera Eye: non-mesh element")
-            pivot.queue_free()
-            return
-        var element: Dictionary = raw_element.duplicate(true)
-        if not element.has("vertices") or not element.has("faces"):
-            push_error("SERA Camera Eye: malformed authored mesh")
-            pivot.queue_free()
-            return
-        # _make_mesh converts UVs against the standard 96x32 atlas.
-        # Rescale the authored 16x16 UVs without changing their original file.
-        for face_value in (element["faces"] as Dictionary).values():
-            var face: Dictionary = face_value
-            var uv: Dictionary = face.get("uv", {})
-            for vertex_key in uv.keys():
-                var coord: Array = uv[vertex_key]
-                uv[vertex_key] = [float(coord[0]) * uv_x, float(coord[1]) * uv_y]
-        var piece: MeshInstance3D = rig.call("_make_mesh", element)
-        if piece == null:
-            push_error("SERA Camera Eye: mesh triangulation failed")
-            pivot.queue_free()
-            return
-        piece.name = "D_CameraEye_" + str(imported.size()) + "_" + str(
-            raw_element.get("name", "Mesh"))
-        piece.position = _v3(raw_element.get("origin", [0, 0, 0])) * MODEL_UNIT
-        piece.quaternion = rig.call("_blockbench_rotation",
-            _v3(raw_element.get("rotation", [0, 0, 0])))
-        var material: StandardMaterial3D = (
-            piece.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-        material.albedo_color = Color.WHITE
-        material.albedo_texture = color_texture
-        material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-        piece.material_override = material
-        piece.set_meta("sera_equipment_set", "D")
-        pivot.add_child(piece)
-        piece.visible = false
-        imported.append(piece)
-    for piece in imported:
-        _add_mesh("D", "head", piece)
-
-
-func _install_grave_head() -> void:
-    var head: Node3D = rig.get_node_or_null("Waist/Torso/Chest/Neck/Head") as Node3D
-    if head == null:
-        return
-    var grave_parts: Array[MeshInstance3D] = GRAVE_HEAD.instantiate(head)
-    for piece in grave_parts:
-        _add_mesh("E", "head", piece)
-    if grave_parts.is_empty():
-        return
-    var standard_parts: Array = (available.get("A", {}) as Dictionary).get("head", [])
-    var ref_box: AABB = _head_local_bounds(head, standard_parts)
-    var source_box: AABB = _head_local_bounds(head, grave_parts)
-    if ref_box.size.x <= 0.0 or ref_box.size.y <= 0.0 or ref_box.size.z <= 0.0 or (
-            source_box.size.x <= 0.0 or source_box.size.y <= 0.0 or source_box.size.z <= 0.0):
-        push_warning("SERA H05: cannot normalize head bounds")
-        return
-    # H05 intake: uniform A-bounds normalization, then 135% about the shared centre.
-    var ratios: Vector3 = ref_box.size / source_box.size
-    var fit: float = minf(ratios.x, minf(ratios.y, ratios.z)) * 1.35
-    var pivot: Node3D = grave_parts[0].get_parent() as Node3D
-    pivot.scale = Vector3.ONE * fit
-    pivot.position = ref_box.get_center() - source_box.get_center() * fit
-
-
 func _head_local_bounds(head: Node3D, parts: Array) -> AABB:
     var lo := Vector3(INF, INF, INF)
     var hi := Vector3(-INF, -INF, -INF)
@@ -2861,12 +2749,7 @@ func _finish_modular_family(set_id: String) -> void:
 func _ensure_quad_requested_part(slot: String, set_id: String) -> void:
     if PrototypeCatalog.is_retired_set(slot, set_id) or not (available.get(set_id, {}) as Dictionary).get(slot, []).is_empty():
         return
-    if slot == "head" and set_id == "E":
-        var warm_grave := GRAVE_HEAD.begin_combat_detail_load()
-        _install_grave_head()
-        if warm_grave:
-            GRAVE_HEAD.finish_combat_detail_load()
-    elif ModularArmor.is_modular(set_id) and slot in ModularArmor.REQUIRED[set_id]:
+    if ModularArmor.is_modular(set_id) and slot in ModularArmor.REQUIRED[set_id]:
         ModularArmor.install(rig, _add_mesh, [set_id])
         if not available.has(set_id):
             return # An invalid/missing resource is not an equip choice.
@@ -3355,10 +3238,6 @@ func _v3(value: Variant) -> Vector3:
     if value is Array and value.size() >= 3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
-
-static func request_uses_grave_head(request: Dictionary) -> bool:
-    return PrototypeCatalog.live_rig_set("head", str(request.get("head", PrototypeCatalog.default_rig_set("head")))) == "E"
-
 
 static func read_restore_requests(target_rig: Node3D) -> Dictionary:
     var request: Dictionary = {}

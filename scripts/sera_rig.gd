@@ -809,14 +809,15 @@ func _ready() -> void:
     var battle_root: Node = player_parent.get_parent() if player_parent != null else null
     var quad_loadout := battle_root != null and bool(battle_root.get_meta("sera_quad_lazy_loadout", false)) and (
         not bool(get_meta("sera_static_equipment_display", false)) and not bool(get_meta("sera_screening_only", false)))
-    var wants_grave := true
-    if quad_loadout:
+    # タイトル・ネクサス・格納庫の展示機も、着けている装備の分だけを組み立てる。
+    # 着せ替えで選んだ機体は、select_part がその場で足す。
+    # 構えの間は sera_nexus_static_pose_only が外れるので、別の印に控える。
+    var on_demand := not quad_loadout and bool(get_meta("sera_nexus_static_pose_only", false))
+    if on_demand:
+        set_meta("sera_display_on_demand", true)
+    if quad_loadout or on_demand:
         var request: Dictionary = EQUIPMENT_SCRIPT.read_restore_requests(self)
         set_meta("sera_quad_restore_request", request)
-        wants_grave = EQUIPMENT_SCRIPT.request_uses_grave_head(request)
-    var warm_grave := wants_grave and bool(get_meta("sera_combat_neck_fit", false)) and (
-        not bool(get_meta("sera_static_equipment_display", false)) and
-        EQUIPMENT_SCRIPT.GRAVE_HEAD.begin_combat_detail_load())
     _build_model(data)
     if not preload("res://scripts/sera_wr03_model.gd").install(self):
         push_warning("WR03 native mesh unavailable. Keeping stock meshes.")
@@ -860,10 +861,6 @@ func _ready() -> void:
     _restore_embedded_side_kicks()
     _merge_bird_animation_tracks()
     _initialize_equipment_display()
-    if warm_grave:
-        # Normally consumed inside the equipment install. If the rig has a
-        # missing socket/asset, do not retain the loader request on error.
-        EQUIPMENT_SCRIPT.GRAVE_HEAD.finish_combat_detail_load()
     # Use the author's Standard melee1/Melee2/Melee3 chain and pre-experiment recovery
     # from animations; retain overrides only for the approved branch attacks.
     _normal_sword_bank=NORMAL_SWORD_POSE.make_tracks(self, false)
@@ -1207,7 +1204,8 @@ var _vespa_stance: Dictionary = {}
 var _vespa_exhibit: Dictionary = {}
 
 
-func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
+## その機体の、部位ごとの骨の位置。足裏の高さを後から測る時も同じ表を読む。
+func armor_bind_positions(slot: String, set_id: String) -> Dictionary:
     var fitted: Dictionary = ModularArmor.SLOT_BIND.get(slot, {})
     if set_id == NeonProfile.SET:
         match slot:
@@ -1275,6 +1273,11 @@ func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
             "legs": fitted = ModularArmor.R07_LEG_BIND
     if ModularArmor.MechSix.has(set_id):
         fitted = ModularArmor.MechSix.bind(set_id, slot, fitted)
+    return fitted
+
+
+func apply_armor_bind(slot: String, modular: bool, set_id: String = "") -> void:
+    var fitted := armor_bind_positions(slot, set_id)
     if slot == "arms":
         _vespa_run.reset()
         _vespa_upper.clear()

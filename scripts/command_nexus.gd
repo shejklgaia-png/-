@@ -3799,13 +3799,11 @@ func _nexus_diag_report() -> String:
             lines.append(slot + ": " + str(rig.call("get_equipment_options", slot)))
     for path in [
         "scripts/sera_equipment.gd", "scripts/sera_attachment_runtime.gd",
-        "scripts/sera_attachment_fit.gd", "scripts/sera_grave_head.gd",
+        "scripts/sera_attachment_fit.gd",
         "scripts/sera_flat_armor_shader.gd",
         "tools/modeling_studio/native_preview/torso_articulation.gd",
         "scripts/back_thruster_fx.gd", "assets/sera_equipment_data.gd",
-        "assets/sera_lower_body_d_data.gd", "assets/sera_head_c_data.gd",
-        "assets/sera_camera_eye_head_data.gd",
-        "shaders/sera_grave_r13.gdshader"]:
+        "assets/sera_lower_body_d_data.gd", "assets/sera_head_c_data.gd"]:
         var full_path: String = "res://" + path
         var resource: Resource = ResourceLoader.load(full_path)
         var status: String = "MISSING/LOAD FAILED" if resource == null else "OK"
@@ -5951,6 +5949,8 @@ func _apply_system_equipment() -> void:
         else:
             sera_display_rig.call("set_equipment_selection", part, selected)
     EquipmentPaint.apply_to_rig(sera_display_rig)
+    # 今読んだばかりの機体にも、部屋の明かりの当たり方を付ける。
+    _nexus_apply_practical_shading(sera_display_rig, true, true)
     _refresh_equipment_controls()
     _show_overview_rack()
     _update_projected_silhouettes()

@@ -26,8 +26,9 @@ assets/base/smelter_flame_flipbook.png
 assets/sera_v107_motion_data.gd assets/sera_v111_motion_data.gd
 assets/sera_melee1_short.wav assets/sera_melee2_long.wav assets/*_source.mp3
 scripts/sera_normal_f1_motion.gd assets/sera_normal_f1_keys.gd
+assets/grave_h05/*.png assets/grave_h05/mesh.bin scripts/sera_grave_head.gd shaders/sera_grave_r13.gdshader
 """.split()
-# ゲームから消した装備(2026-12-27: F1の腕 A03、R24の胴 T03、BST-S01 のブースター B03)の原本。装備台帳の行に名前が残るが、どこからも読まない。
+# ゲームから消した装備(2026-12-27: F1の腕 A03、R24の胴 T03、BST-S01 のブースター B03。頭の アイリス H02・グレイブ H05 は上の RETIRED)の原本。装備台帳の行に名前が残るが、どこからも読まない。
 GONE = re.compile(r"tools/(equipment_intake/(f1_|r24_|bst_s01_)|modeling_studio/(f1_mechanical_|torso_r24|type_s_booster_))")
 CODE = (".gd", ".tscn", ".tres", ".godot", ".gdshader", ".gdshaderinc")
 TEXT = CODE + (".json",)

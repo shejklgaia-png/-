@@ -15,7 +15,7 @@ const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 # Archived identities must remain valid for existing save data and serials.
 const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "T03", "A01", "A02", "A03",
     "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WL01", "WL02",
-    "HBT01", "LBT01", "WRBT01"]
+    "HBT01", "LBT01", "WRBT01", "H02", "H05"]
 # White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
 const WHITE_BODY_SLOTS := ["head", "torso", "arms", "legs"]
 const MAX_SERIAL: int = 2147483646
@@ -1072,7 +1072,8 @@ static func selectable_order(validation: bool) -> Array:
 static func is_retired_set(slot: String, set_id: String) -> bool:
     # A and B are retired in every slot: body, booster, blades and shields.
     # C was removed from every body slot and the booster (T03 / A03 / B03 on 2026-12-27).
-    return set_id in ["A", "B"] or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
+    # The single heads H02 (D) and H05 (E) were removed on 2026-12-27.
+    return set_id in ["A", "B"] or (slot == "head" and set_id in ["D", "E"]) or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
         slot == "legs" and set_id == "D")
 
 static func default_rig_set(slot: String) -> String:
