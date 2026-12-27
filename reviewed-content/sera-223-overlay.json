@@ -1,0 +1,26 @@
+{
+  "base": 701,
+  "base_pck_sha256": "9298b2e7978ff185f2e4a906707f4dcea69786e20fd136ad7013b26c2a7511d7",
+  "base_entries": 1420,
+  "merged_entries": 1420,
+  "version": 223,
+  "game_commit": "e52223474ef3737572b4952f7e499e9e4c3864e7",
+  "changed": [
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "24116b0349749459afb44aaf56bf81a17746c41bf2ff85ba9e3df494018ba87a",
+      "sha256": "062fd576a0bb650868e86c436689c54d1f0e5bede195bfaf0c2773123146026f"
+    },
+    {
+      "path": "scripts/sera_hand_equipment_rules.gdc",
+      "before": "b333fbc55e5f608938f4f20ffdd20757583fa2917d0e47d3b07c5139c0a83f39",
+      "sha256": "f890af0d549ac78ee66c90aaa47e67d316366e04bef944ac80706a523a3e6358"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "20a6e1b4205986f327a0ee051a8ae0c75aaf9d0d3d16cbb5013c0861fd833a72",
+      "sha256": "ef404d027b4edf07ba953bc0bd386b205574c0f3e6ea3a453d77b936a8f00dbd"
+    }
+  ],
+  "removed": []
+}
