@@ -1,0 +1,66 @@
+{
+  "base": 702,
+  "base_pck_sha256": "51a8d41c21ae350bb7009326dccc7b7027fde23869de640720922e44208d6f6b",
+  "base_entries": 0,
+  "merged_entries": 11,
+  "version": 255,
+  "game_commit": "8e869c428e4ca119fd89e322ab22f33be1d208db",
+  "changed": [
+    {
+      "path": ".godot/imported/sera_logo.png-8e9926ce5bef6842f9539be50b63bfb1.ctex",
+      "before": null,
+      "sha256": "2872688115ca03c3c608d71f42cf8e25332abf5c5f2f2cca6c7159df151176d3"
+    },
+    {
+      "path": ".godot/imported/serpent.webp-7fb4d8a511b6bf0c843f43c69bd6fd34.ctex",
+      "before": null,
+      "sha256": "b1facb6ebd01ba00b77c7158538c4e65e93277994c9e9b2bf7b5773743e8f9e8"
+    },
+    {
+      "path": "assets/title/sera_logo.png.import",
+      "before": null,
+      "sha256": "6526197d1b009f2fb037130eb8c86b7f8e5f80f8b8179acfdfcc604a539564af"
+    },
+    {
+      "path": "assets/ui/bosses/serpent.webp.import",
+      "before": null,
+      "sha256": "f47df25a2c3862633633719fdc0f8a1417d1b4d704f946dda3f55c75d8d25de5"
+    },
+    {
+      "path": "scripts/base_exploration.gd.remap",
+      "before": null,
+      "sha256": "c15431bb4b436e14280055acfccd2642faf3236df90a55181c3731a2c7148905"
+    },
+    {
+      "path": "scripts/base_exploration.gdc",
+      "before": null,
+      "sha256": "3bc83eb835a1fcfb62b3f950c6e20f1be1180048e1bed647247f4c199d762d1a"
+    },
+    {
+      "path": "scripts/sera_title_screen.gd.remap",
+      "before": null,
+      "sha256": "10b1b05e8ab122dbc6308f168519ae9d08b0734251a2e4c59d9f8cf7f897cb7d"
+    },
+    {
+      "path": "scripts/sera_title_screen.gdc",
+      "before": null,
+      "sha256": "2df1a04814d7fc9d217fa3b0c77b4ecb0b30c53c9a45f4d7ed74db665bdac74b"
+    },
+    {
+      "path": "taran_gate/SERPENT.glb",
+      "before": null,
+      "sha256": "09a2e060965deea39318a9167613bb64e000b096e6adcb48949ea85a800f15d8"
+    },
+    {
+      "path": "taran_gate/taran_kinds.gd.remap",
+      "before": null,
+      "sha256": "c606b8c7a41191b46f84fc9383c3aaed2a7d4e242881c394f54990dcd4843e8b"
+    },
+    {
+      "path": "taran_gate/taran_kinds.gdc",
+      "before": null,
+      "sha256": "702fc053f059762629b6ac6b5c4491c8586cd9b1ab25c33ce4cb5155f4f7a525"
+    }
+  ],
+  "removed": []
+}
