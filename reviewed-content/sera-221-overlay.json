@@ -1,0 +1,21 @@
+{
+  "base": 701,
+  "base_pck_sha256": "449e8e0612af014e26fa6e736719e2a82e03532a0f5ed76e5a65c75f878e1df1",
+  "base_entries": 1418,
+  "merged_entries": 1418,
+  "version": 221,
+  "game_commit": "e95f8afba24efce9fb6914505efbdee2a12f8c67",
+  "changed": [
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "33297bae2457b8aa44b83ba2d118f29bc18c9370df68ff45ef6be6249ce0a361",
+      "sha256": "24116b0349749459afb44aaf56bf81a17746c41bf2ff85ba9e3df494018ba87a"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "5ab321c1882a013c7dcdcece1db883b251a7988913fbd535141f98bc1f9d312d",
+      "sha256": "8709aee1e310b1a148be161f766a2901297ee7695a1ba56c976d6d8d40ff48f6"
+    }
+  ],
+  "removed": []
+}
