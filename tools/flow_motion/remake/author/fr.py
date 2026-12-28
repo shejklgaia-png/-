@@ -1,6 +1,6 @@
 """1コマずつの実測: fr.py 名前 技 [始め 終わり 刻み]"""
 import sys,pickle as pk; from gap import *; import flow
-D=pk.load(open(f'../out/{sys.argv[1]}.pkl','rb')); n=sys.argv[2]; r,i,c=D[n][:3]; a,b,s=[int(x) for x in (sys.argv[3:6] or (0,c['cancel']+1,1))]
+D=pk.load(open(f'../out/{sys.argv[1]}.pkl','rb')); n=sys.argv[2]; r,i,c=D[n][:3]; a,b,s=([int(x) for x in sys.argv[3:6]]+[1])[:3] if len(sys.argv)>4 else (0,c['cancel']+1,1)
 def f(t):
     o=palm.rowinfo(r[t]); B_=view.world(np.asarray(r[t],float))[2]; d=-B_.as_matrix()[:,2]; d0=-view.world(np.asarray(r[max(t-1,0)],float))[2].as_matrix()[:,2]; A=lambda a,b:np.degrees(np.arccos(np.clip(a@b,-1,1))); g=gaps(r[t]); L,Rr=o['L'],o['R']
     q=r[max(t-1,0):t+1,:76].reshape(-1,19,4)/32767.; dq=np.degrees(2*np.arccos(np.clip(np.abs((q[-1]*q[0]).sum(-1)),0,1))); j=dq.argmax()
