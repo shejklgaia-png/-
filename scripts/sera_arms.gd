@@ -578,10 +578,30 @@ func fit_grasp(amount: float) -> void:
     var limit: float = (joints.Forearm_L as Node3D).position.length() + (joints.Hand_L as Node3D).position.length() - 0.004
     var short := (at - root).limit_length(limit) - (at - root)
     if short.length_squared() > 0.000001:
-        _reach("R", r.origin + short, amount * hold)
+        var wanted := r.origin + short
+        if kind == "GREAT":
+            wanted = _swing_in(r.origin, r.origin + root - at, limit)
+        _reach("R", wanted, amount * hold)
         var now: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
         at += now.origin - r.origin
     _reach("L", at, amount * hold)
+
+## 大剣は、振りを制御する右腕の伸びを変えない。右肩から手までの長さを保ったまま腕を内へ回し、左手が届く一番近い所へ右手を置く。
+## near は、右手がそこから limit 以内にあれば左手が柄に届く点
+func _swing_in(from: Vector3, near: Vector3, limit: float) -> Vector3:
+    var center: Vector3 = (joints.Shoulder_R.transform * joints.UpperArm_R.transform).origin
+    var arm := from.distance_to(center)
+    var line := near - center
+    var gap := line.length()
+    var way := line / maxf(gap, 0.0001)
+    # 2つの球(右腕の長さ・左手の届く範囲)が交わる円の、今の右手に一番近い点
+    var along := (gap * gap + arm * arm - limit * limit) / maxf(2.0 * gap, 0.0001)
+    if along >= arm: # 腕を回すだけでは届かない。足りない分だけ寄せる
+        return near + (from - near).limit_length(limit)
+    var side := (from - center).slide(way)
+    if along <= -arm or side.length_squared() < 0.000001:
+        return near + (from - near).limit_length(limit)
+    return center + way * along + side.normalized() * sqrt(arm * arm - along * along)
 
 func offhand_grasp_weight() -> float:
     return maxf(0.0, _scalar(166)) if style() in HELD else 0.0
