@@ -115,10 +115,11 @@ static func _on_bar(cast,side:String,s:float,swing:float,back:=0.)->Transform3D:
     var bar:=box(cast,s)*Vector3(BAR.x*out,BAR.y,BAR.z)
     var a:=deg_to_rad(swing)
     var way:=_ground().basis
-    var ahead:=way*Vector3(0.,-sin(a),-cos(a))
+    var ahead:=(way*Vector3(-out*SPLAY,-sin(a),-cos(a))).normalized()
     return Transform3D(C.claw(ahead,way*Vector3(0.,cos(a),-sin(a))),bar-ahead*(C.PADS+back))
 
 const GRIP_WAY:=162.
+const SPLAY:=.36             # the claws take the bars from between them
 static func _arms(cast,s:float)->void:
     var frame:=C.mount(cast.partner)
     var sway:=.006*sin(TAU*s/2.7)
@@ -127,14 +128,15 @@ static func _arms(cast,s:float)->void:
         var out:=1. if side=="L" else -1.
         # Folded in front, down beside the tread, back: and the same way home.
         var lag:=.03 if side=="L" else 0.
-        var rest:=_claw(side,Vector3(.462,.530+sway*out,.268),4.,.16)
+        var rest:=_claw(side,Vector3(.462,.530+sway*out,.158),4.,.16)
         var goal:Transform3D
         if s<SHUT-.10 or s>=LET+.05:
             var g:=s-lag
-            var ready:=_claw(side,Vector3(.639,.426+sin(deg_to_rad(GRIP_WAY))*C.PADS,-.516-cos(deg_to_rad(GRIP_WAY))*C.PADS),GRIP_WAY)
+            var far:=C.PADS/sqrt(1.+SPLAY*SPLAY)
+            var ready:=_claw(side,Vector3(.639-SPLAY*far,.426+sin(deg_to_rad(GRIP_WAY))*far,-.516-cos(deg_to_rad(GRIP_WAY))*far),GRIP_WAY,-SPLAY)
             var at:=HUNG+.25
             if s<HUNG:
-                goal=frame*C.track([[PACK+.08,rest],[PACK+.27,_claw(side,Vector3(.622,.520,.200),30.,-.10)],[PACK+.44,_claw(side,Vector3(.672,.478,.040),88.)],[PACK+.60,_claw(side,Vector3(.668,.505,-.110),132.)],[PACK+.80,ready.translated_local(Vector3(0.,0.,-.040))]],g)
+                goal=frame*C.track([[PACK+.08,rest],[PACK+.27,_claw(side,Vector3(.550,.530,.080),30.,-.10)],[PACK+.44,_claw(side,Vector3(.595,.490,-.010),88.)],[PACK+.60,_claw(side,Vector3(.600,.505,-.110),132.,-.18)],[PACK+.80,ready.translated_local(Vector3(0.,0.,-.040))]],g)
                 # The bar has the last word on where the closing claw is.
                 var w:=smoothstep(PACK+.56,SHUT-.10,s)
                 if w>0.:
@@ -142,7 +144,7 @@ static func _arms(cast,s:float)->void:
                     goal=Transform3D(Basis(goal.basis.get_rotation_quaternion().slerp(held.basis.get_rotation_quaternion(),w)),goal.origin.lerp(held.origin,w))
             else:
                 var hung:=frame.affine_inverse()*_on_bar(cast,side,s,_swing(at))
-                goal=frame*C.track([[LET+.05,hung],[LET+.16,hung.translated_local(Vector3(0.,-.010,-.048))],[LET+.32,_claw(side,Vector3(.690,.560,-.180),150.)],[LET+.46,_claw(side,Vector3(.690,.480,.020),96.)],[LET+.64,_claw(side,Vector3(.640,.505,.190),40.,-.08)],[LET+.92,rest]],g)
+                goal=frame*C.track([[LET+.05,hung],[LET+.16,hung.translated_local(Vector3(0.,-.010,-.048))],[LET+.32,_claw(side,Vector3(.600,.560,-.180),150.,-.18)],[LET+.46,_claw(side,Vector3(.595,.490,-.010),96.)],[LET+.64,_claw(side,Vector3(.545,.510,.085),40.,-.08)],[LET+.92,rest]],g)
         else:goal=_on_bar(cast,side,s,_swing(s))
         C.reach(cast,side,goal)
         C.pinch(cast,side,wide)

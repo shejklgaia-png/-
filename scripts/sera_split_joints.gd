@@ -17,7 +17,7 @@ extends RefCounted
 ##       "aside" は横へ開いた角度、"flare" は前上げに応じて外へ逃がす割合、"front" は中央の前垂れの軸（いずれも任意）
 ##   "shoulder_armor": {"share": [0.5]}  上腕の回転の一定割合だけ回る肩装甲（ShoulderArmor_）
 ##       "hang"（腕を下げた角度）と "stray" があれば、下げた姿勢では半分、そこからの振りは stray の割合だけ追う
-##       "level" があれば上腕には追従せず、肩の骨の傾きをその割合だけ戻す。"clear" は頭を避ける時に倒す角度(度)と外へ逃がす量(m)
+##       "follow" があれば、胸から見た上腕の向きへ、その割合だけ回る。"clear" は頭を避ける時の量: 外へ寄せる幅(m)、上腕に沿ってずらす幅(m)、外へ倒す角度(度)
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
 ##
@@ -40,17 +40,17 @@ const FLOOR_Y := -0.0335
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
 const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
 const OWN_PROFILES := {
-    # セラホワイトと破損外装。肩当ては肩の骨の大きな傾きを6割戻し、頭に近い時だけ上を外へ倒す。腹部は2段、膝当てと腰の横板は追従する。
+    # セラホワイトと破損外装。肩当ては上腕の振りに従い、頭に近い時だけ上を外へ倒す。腹部は2段、膝当てと腰の横板は追従する。
     "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
         "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
         "hip_armor": {"near": Vector3(-0.18697, 0.15639, 0.00634), "share": [0.35], "aside": 0.5, "flare": 0.08},
-        "shoulder_armor": {"share": [0.0], "level": 0.6, "clear": {"roll": 40.0, "out": 0.04}},
+        "shoulder_armor": {"follow": 1.0, "clear": {"out": 0.06, "along": 0.05, "roll": 40.0}},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
         "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
-        "shoulder_armor": {"share": [0.0], "level": 0.6, "clear": {"roll": 40.0, "out": 0.04}},
+        "shoulder_armor": {"follow": 1.0, "clear": {"out": 0.06, "along": 0.05, "roll": 40.0}},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
     # Fin mech R13。膝の2軸は股と足首を結ぶ直線上に88mm間隔。膝当ては上の軸で膝の半分。
@@ -407,15 +407,20 @@ const FOLLOWERS := {
 const HIP_ARMOR_LINK := "HipArmor_"
 const HIP_ARMOR_LIMIT := 1.9
 const SHOULDER_ARMOR_LINK := "ShoulderArmor_"
-## 肩当ての「level」と「clear」の計算に使う値。頭は角を除いた丸い箱として扱う（頭の骨から見た中心と半分の大きさ、m）。
-const LEVEL_FROM := deg_to_rad(10.0)
+## 肩当ての「follow」と「clear」の計算に使う値。頭は角を除いた丸い箱として扱う（頭の骨から見た中心と半分の大きさ、m）。
+const ARM_HANGS := Vector3(0.34, -0.94, 0.0) # 胸から見た、力を抜いて下げた右の上腕の向き
+const ARM_FORWARD := deg_to_rad(45.0) # ここを経由して回す。向きが決まらない点が、腕のほとんど来ない後ろ上になる
+const PAD_TWIST_SHARE := 0.5 # 上腕を軸にした回り。1コマで、上腕が動いた角度のこの割合と、次の速さの分までに抑える
+const PAD_TWIST_SPEED := deg_to_rad(180.0)
+const PAD_CLEAR_IN := 1.8 # 頭をよける寄せ方が増える速さと、戻る速さ（m/秒）。頭が急に向きを変えても、肩当てが1コマで動かない
+const PAD_CLEAR_OUT := 0.6
+const CLEAR_STEPS := 3 # 増やすと頭の横を通る時の逃げが急になる
+const CLEAR_ROLL_PER_M := 300.0 # 寄せる幅が足りない分 1m あたりの倒す角度(度)
 const PAD_HEAD := Vector3(0.0, 0.1561, 0.0043)
 const PAD_HEAD_SIZE := Vector3(0.2046, 0.1387, 0.2081)
 const PAD_POINTS: Array[Vector3] = [ # 右の肩当ての内側と上の縁（肩の軸から見た位置）
     Vector3(-0.092, 0.08, -0.12), Vector3(-0.09, 0.13, -0.12), Vector3(-0.085, 0.02, -0.12), Vector3(-0.078, -0.03, -0.12), Vector3(-0.07, 0.16, -0.12), Vector3(0, 0.172, -0.12), Vector3(0.07, 0.178, -0.12),
-    Vector3(-0.092, 0.08, -0.06), Vector3(-0.09, 0.13, -0.06), Vector3(-0.085, 0.02, -0.06), Vector3(-0.078, -0.03, -0.06), Vector3(-0.07, 0.16, -0.06), Vector3(0, 0.172, -0.06), Vector3(0.07, 0.178, -0.06),
     Vector3(-0.092, 0.08, 0), Vector3(-0.09, 0.13, 0), Vector3(-0.085, 0.02, 0), Vector3(-0.078, -0.03, 0), Vector3(-0.07, 0.16, 0), Vector3(0, 0.172, 0), Vector3(0.07, 0.178, 0),
-    Vector3(-0.092, 0.08, 0.06), Vector3(-0.09, 0.13, 0.06), Vector3(-0.085, 0.02, 0.06), Vector3(-0.078, -0.03, 0.06), Vector3(-0.07, 0.16, 0.06), Vector3(0, 0.172, 0.06), Vector3(0.07, 0.178, 0.06),
     Vector3(-0.092, 0.08, 0.12), Vector3(-0.09, 0.13, 0.12), Vector3(-0.085, 0.02, 0.12), Vector3(-0.078, -0.03, 0.12), Vector3(-0.07, 0.16, 0.12), Vector3(0, 0.172, 0.12), Vector3(0.07, 0.178, 0.12),
 ]
 const REACH_LIMIT := 0.35
@@ -727,9 +732,12 @@ func source(node: Node3D) -> Transform3D:
 var on_film := false
 ## 1で手の位置を保つ。戦闘へ渡る直前だけ0へ下げ、本編のひじの置き方に合わせる。
 var film_reach := 1.0
+## 映像だけの調整。0にした場面では、肩当てが上腕を追わず、肩の骨に付いたままになる。戦闘では使わない。
+var film_shoulder := 1.0
 func present_film() -> void:
     # 上映中は hold のまま。途中で装備側が apply() を呼んでも、計算中の骨を触らせない。
     on_film = true
+    _pad_now.clear()
     hold = false
     apply()
     hold = true
@@ -944,8 +952,10 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
         var upper: Node3D = _nodes["UpperArm_" + side]
         var cover := (_nodes["Shoulder_" + side] as Node3D).get_node_or_null(
             "SPLIT_%s_%s%s" % [set_id, SHOULDER_ARMOR_LINK, side]) as Node3D
-        if cover != null and spec.has("level"):
-            _level_shoulder_armor(set_id, cover, side, spec, upper.position)
+        if cover != null and spec.has("follow"):
+            # 肩の丸い軸の部品は、胴ごとの寄せが済んだ位置にある。肩当ても同じ所を軸に回る。
+            var axle := cover.get_parent().get_node_or_null("%s_arms__Shoulder_%s__Joint" % [set_id, side]) as Node3D
+            cover.transform = _turn_pad_with_arm(cover.get_parent() as Node3D, side, set_id, spec, axle.transform if axle != null else Transform3D(Basis.IDENTITY, upper.position))
         elif cover != null:
             var turn := upper.quaternion if upper.quaternion.w >= 0.0 else -upper.quaternion
             var angle := Quaternion.IDENTITY.slerp(turn, float(spec["share"][0]))
@@ -957,43 +967,77 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
             cover.transform = Transform3D(Basis(angle), upper.position)
 
 
-## 大きな箱型の肩当て。肩の骨が大きく傾いた分は level の割合だけ戻す（10度までは戻さず、立ち姿を変えない）。
-## 頭へ届く姿勢では、頭に当たらなくなるまで上を外へ倒しながら外へ逃がす。
-func _level_shoulder_armor(set_id: String, cover: Node3D, side: String, spec: Dictionary, at: Vector3) -> void:
-    var shoulder := cover.get_parent() as Node3D
-    # 肩の丸い軸の部品は、胴ごとの寄せが済んだ位置にある。肩当ても同じ所から始める。
-    var axle := shoulder.get_node_or_null("%s_arms__Shoulder_%s__Joint" % [set_id, side]) as Node3D
-    var start := axle.transform if axle != null else Transform3D(Basis.IDENTITY, at)
-    var own := (shoulder.basis * start.basis).get_rotation_quaternion()
-    own = own if own.w >= 0.0 else -own
-    var lean := own.get_angle()
-    var kept := 1.0 - float(spec["level"]) * maxf(lean - LEVEL_FROM, 0.0) / maxf(lean, 0.001)
-    var level := shoulder.basis.orthonormalized().inverse() * Basis(Quaternion.IDENTITY.slerp(own, kept))
+## 大きな箱型の肩当て。胸から見て、上腕が下がった向きから振れた分だけ同じ向きへ回る。上腕の長軸ひねりは追わない。
+## 頭へ入る姿勢では、入った深さに応じて 外と上腕の先の方へずらし、足りない分だけ外へ倒す。どれも連続なので跳ねない。
+func _turn_pad_with_arm(shoulder: Node3D, side: String, set_id: String, spec: Dictionary, axle: Transform3D) -> Transform3D:
+    var pivot := axle.origin
+    if on_film and film_shoulder < 0.5:
+        # 肩の骨の傾きは、10度を超えた分を6割戻す（v769 の見え方）。
+        var own := (shoulder.basis * axle.basis).get_rotation_quaternion()
+        own = own if own.w >= 0.0 else -own
+        var lean := own.get_angle()
+        var kept := 1.0 - 0.6 * maxf(lean - deg_to_rad(10.0), 0.0) / maxf(lean, 0.001)
+        return Transform3D(shoulder.basis.orthonormalized().inverse() * Basis(Quaternion.IDENTITY.slerp(own, kept)), pivot)
     var out := -1.0 if side == "L" else 1.0
-    var roll := deg_to_rad(float(spec["clear"]["roll"])) * -out
-    var pose := func(amount: float) -> Transform3D:
-        return Transform3D(level * Basis(Vector3.BACK, roll * amount), start.origin + level * Vector3(out * float(spec["clear"]["out"]) * amount, 0.0, 0.0))
-    var amount := 0.0
+    var to_chest := shoulder.basis.orthonormalized()
+    var arm := (to_chest * ((_nodes["UpperArm_" + side] as Node3D).basis * Vector3(out, 0.0, 0.0))).normalized()
+    var forward := Quaternion(Vector3.RIGHT, ARM_FORWARD)
+    var hangs := Vector3(ARM_HANGS.x * out, ARM_HANGS.y, ARM_HANGS.z).normalized()
+    var facing := Quaternion.IDENTITY.slerp(Quaternion(forward * hangs, arm) * forward, float(spec["follow"]))
+    if not on_film:
+        facing = _hold_pad_twist(set_id + side, arm, facing)
+    var stand := Basis(facing)
     var head := _nodes.get("Head") as Node3D
-    if head != null and shoulder.global_position.distance_to(head.global_position) < 0.75:
-        var to_head := head.global_transform.affine_inverse() * shoulder.global_transform
-        var touches := func(value: float) -> bool:
-            var there: Transform3D = to_head * (pose.call(value) as Transform3D)
-            for corner: Vector3 in PAD_POINTS:
-                var p := ((there * (corner * Vector3(out, 1.0, 1.0)) - PAD_HEAD) / PAD_HEAD_SIZE).abs()
-                if p.x * p.x * p.x + p.y * p.y * p.y + p.z * p.z * p.z < 1.0:
-                    return true
-            return false
-        if touches.call(0.0):
-            var low := 0.0
-            amount = 1.0
-            for i in 7:
-                var half := (low + amount) * 0.5
-                if touches.call(half):
-                    low = half
-                else:
-                    amount = half
-    cover.transform = pose.call(amount)
+    var most: Dictionary = spec["clear"]
+    var from_chest := to_chest.inverse()
+    var pose := func(need: float) -> Transform3D:
+        var part := 1.0 - exp(-need / float(most["out"]))
+        var tilt := float(most["roll"]) * (1.0 - exp((part * float(most["out"]) - need) * CLEAR_ROLL_PER_M / float(most["roll"])))
+        var aside := Vector3(out * float(most["out"]), 0.0, 0.0) + arm * float(most["along"])
+        return Transform3D(from_chest * Basis(Vector3.BACK, -out * deg_to_rad(tilt)) * stand, pivot + from_chest * aside * part)
+    var need := 0.0
+    var placed: Transform3D = pose.call(0.0)
+    if head == null:
+        return placed
+    var to_head := head.global_transform.affine_inverse() * shoulder.global_transform
+    for i in CLEAR_STEPS:
+        var there := to_head * placed
+        var deep := 0.0
+        for corner: Vector3 in PAD_POINTS:
+            var p := ((there * (corner * Vector3(out, 1.0, 1.0)) - PAD_HEAD) / PAD_HEAD_SIZE).abs()
+            deep = maxf(deep, 1.02 - pow(p.x * p.x * p.x + p.y * p.y * p.y + p.z * p.z * p.z, 1.0 / 3.0))
+        if deep <= 0.0:
+            break
+        need += deep * 0.16
+        placed = pose.call(need)
+    if on_film or not _pad_now.has(set_id + side):
+        return placed
+    if _pad_was.has(set_id + side) and Engine.get_process_frames() - _pad_frame <= 2:
+        var last := float(_pad_was[set_id + side][2])
+        need = clampf(need, last - PAD_CLEAR_OUT * _pad_delta, last + PAD_CLEAR_IN * _pad_delta)
+    _pad_now[set_id + side][2] = need
+    return pose.call(need)
+
+
+## 腕が後ろ上を通ると、向きが決まらない点のそばで、肩当てだけが上腕を軸に一気に回る（大剣の3段目の戻り）。
+## 前のコマの肩当てを上腕と一緒に動かした向きから始め、軸まわりの回りだけを抑える。上腕に従う向きは変わらない。
+## 映像は秒を指定して作るので使わない。同じコマで何度呼んでも、同じ答えになる。
+var _pad_was: Dictionary = {}
+var _pad_now: Dictionary = {}
+var _pad_delta := 0.0
+var _pad_frame := -9
+func _hold_pad_twist(key: String, arm: Vector3, facing: Quaternion) -> Quaternion:
+    var was: Array = _pad_was.get(key, [])
+    if was.size() == 3 and Engine.get_process_frames() - _pad_frame <= 2:
+        var moved: float = (was[0] as Vector3).angle_to(arm)
+        if moved < PI * 0.9:
+            var carried := (Quaternion(was[0] as Vector3, arm) * (was[1] as Quaternion)).normalized()
+            var left := carried.angle_to(facing)
+            var most := moved * PAD_TWIST_SHARE + PAD_TWIST_SPEED * _pad_delta
+            if left > most:
+                facing = carried.slerp(facing, most / left)
+    _pad_now[key] = [arm, facing, 0.0]
+    return facing
 
 
 ## 前の腰板は、より前へ上げた腿に追従する。後ろの腰板は左右それぞれの腿に、後ろへは等しく、前へは半分だけ。
@@ -1116,6 +1160,9 @@ const HIP_CALM := 0.2
 ## 上げる量を決める。部位の調整(sera_part_tuning.gd)を足す前の姿勢から決めるので、調整はそのまま上に足される。
 ## 走行中の腰の高さは走行の計算と調整が持つので上げない。発進と停止で、待機の高さと受け渡す。
 func plan_hips(delta: float) -> void:
+    _pad_was = _pad_now.duplicate()
+    _pad_delta = delta
+    _pad_frame = Engine.get_process_frames()
     _hip_ready = false
     var legs := String(equipment.call("current_for", "legs"))
     var clip := String(rig.get("current_clip"))

@@ -21,6 +21,7 @@ const CRATE_SEEN := 69.22
 const CRATE_SEEN_CLOSE := 69.79
 const RESCUE_DECIDE := 70.74
 const RESCUE_DOOR_INSERT := 71.105
+const RESCUE_DOOR_END := 72.087
 # One low locked view: the eyes and the right fingers share the door edge.
 const RESCUE_DOOR_EYE := Vector3(.255,.65,16.93)
 const RESCUE_DOOR_AIM := Vector3(.236,1.055,18.550)
@@ -123,7 +124,7 @@ const SHOTS := [
     [RESCUE_DECIDE,10,"10Choice","固定。引戸へ腕を伸ばすセラを手のひらまで見せる",RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_FOV],
     [RESCUE_DOOR_INSERT,10,"10CG","開いた右手を添え、俯いて一拍。目線を戻し、戸を押す",RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_EYE,RESCUE_DOOR_AIM,RESCUE_DOOR_FOV],
     [71.374,10,"10C","一歩目の勢いで引戸を押し開き、そのまま外へ",Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),Vector3(-.026,1.077,8.457),Vector3(.268,.932,4.80),55.0],
-    [72.087,10,"10CR","足元の鉄塊を見せ、右手で持ち上げ切るまで定点",Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),55.],
+    [RESCUE_DOOR_END,10,"10CR","足元の鉄塊を見せ、右手で持ち上げ切るまで定点",Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),Vector3(1.588,.136,16.887),Vector3(.39,.359,15.07),55.],
     [72.289,10,"10CX","背面の斜め横、四度の不発と再点火",Vector3(.16,1.56,10.8),Vector3(.01,1.15,7.3),Vector3(.25,2.12,7.3),Vector3(.01,1.24,6.43),49.0],
     [BOOST_RUN_CUT,10,"10D","一直線に加速、回り込むレールから踏切まで",Vector3(1.99,.62,2.60),Vector3(.14,.37,3.74),Vector3(1.55,.59,2.69),Vector3(.31,.785,2.79),58.0],
     [RESCUE_FLOAT_CUT,11,"11AJ","宙に浮く全身、0.6%の速度で1.05秒",

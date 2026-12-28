@@ -53,7 +53,7 @@ static func _arrive(cast,s:float)->void:
 
 # --- 13Look ------------------------------------------------------------------
 const FACE:=Vector3(1.560,.790,2.350)
-const BROW:=Vector3(1.427,.980,2.184)      # where the palm lies on him
+const BROW:=Vector3(1.440,.952,2.164)      # where the palm lies on him
 const BROW_UP:=Vector3(.100,.780,.620)
 
 ## off: metres still between the palm and his brow.

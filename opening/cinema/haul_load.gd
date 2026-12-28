@@ -70,7 +70,7 @@ static func over_there()->Footwork:
     return _go
 
 # On his right shoulder: right, up, ahead in his own frame.
-const PAD:=Vector3(.462,.708,-.080)
+const PAD:=Vector3(.420,.668,-.075)
 const PAD_UP:=Vector3(.05,.97,.22)
 const PAD_WAY:=Vector3(-.95,0.,-.30)       # how her fingers lie across it
 
@@ -105,7 +105,7 @@ static func shove()->Footwork:
         _drive.bob=.3
     return _drive
 
-const PUSH:=Vector3(.448,.694,-.030)
+const PUSH:=Vector3(.412,.670,-.040)
 const PUSH_WAY:=Vector3(-.30,0.,-.95)
 static func _shove(cast,s:float)->void:
     var step:=shove()

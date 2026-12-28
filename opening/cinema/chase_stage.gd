@@ -157,7 +157,7 @@ func _capture(a)->void:
     # One broad wear pad at the driven shoulder and a thinner nesting
     # shoe that reaches across the opposite shoulder to the neck recess.
     _pad(a,right_seat,Vector3(.594,.533,-.132),Vector3(.685,.647,.063),8)
-    _pad(a,right_seat,Vector3(.574755,.552,-.095),Vector3(.606,.622,.032),0)
+    _pad(a,right_seat,Vector3(.546,.552,-.095),Vector3(.606,.622,.032),0)
     _pad(a,right_seat,Vector3(.599,.542,.062),Vector3(.667,.617,.076),3)
     _pad(a,left_seat,Vector3(-.684,.694,-.235),Vector3(-.486,.765,-.141),8)
     _pad(a,left_seat,Vector3(-.671,.718,-.149),Vector3(-.501,.763,-.122),3)
@@ -184,7 +184,7 @@ func _load(a,d:float)->void:
     var clear:=1.-S.hold(Rescue.impact_clock(d),68.763,68.861,76.607,76.718)
     slider.position=Vector3(-.211,.0,-.006)*clear
     tongue.position=Vector3(-.404,.0,-.014)*clear+Vector3(.0,.006,-.044)*S.edge(clear,.005,.217)
-    shoulder_at=right_seat.global_transform*Vector3(.574755,.569,-.006)
+    shoulder_at=right_seat.global_transform*Vector3(.546,.569,-.006)
     collar_at=tongue.global_transform*Vector3(-.1111,.700,-.096)
 
 func _arcs(a,t:float,d:float)->void:

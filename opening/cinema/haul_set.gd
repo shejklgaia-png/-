@@ -40,7 +40,7 @@ static func asleep(cast,jolt:=Vector3.ZERO,ears:=0.)->void:
     C._bend(rig,"NeckPitch",Basis(Vector3.RIGHT,deg_to_rad(minf(34.+jolt.x,37.))))
     C.ears(cast,14.+ears,16.+ears)
     var own:Transform3D=cast.partner.global_transform.orthonormalized()
-    for row:Array in [["L",Vector3(.452,.460,.248),Vector3(-.03,-.40,.92),Vector3(.12,.90,.43)],["R",Vector3(-.455,.456,.250),Vector3(.05,-.40,.92),Vector3(-.24,.90,.36)]]:
+    for row:Array in [["L",Vector3(.452,.460,.138),Vector3(-.03,-.40,.92),Vector3(.12,.90,.43)],["R",Vector3(-.455,.456,.140),Vector3(.05,-.40,.92),Vector3(-.24,.90,.36)]]:
         var way:=func(v:Vector3)->Vector3:return own.basis*Vector3(v.x,v.y,-v.z)
         var spot:Vector3=row[1]
         C.reach(cast,row[0],Transform3D(C.claw(way.call(row[2]),way.call(row[3])),own*Vector3(spot.x,spot.y,-spot.z)))

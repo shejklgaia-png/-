@@ -38,12 +38,12 @@ static func clock(t:float)->float:
 
 # --- him ---------------------------------------------------------------------
 const HERE:=Vector3(-.345,0.,-10.760)
-const OFFER:=Vector3(-.215,0.,-10.735)
-const OFFER_YAW:=-2.
+const OFFER:=Vector3(-.248,0.,-10.735)
+const OFFER_YAW:=-16.
 const OFFERED:=7.44          # the tread has stopped beside her
-const PIN:=Vector3(-.78995,.40523,-10.41343)
-const ROOT:=[[0.,HERE],[5.98,HERE],[6.50,Vector3(-.262,0.,-10.812)],[7.02,Vector3(-.222,0.,-10.832)],[7.40,OFFER,-1.],[11.22,OFFER],[11.86,Vector3(-.212,0.,-10.862)],[12.80,Vector3(-.222,0.,-10.900)]]
-const TURN:=[[0.,-40.],[.12,-43.],[.92,-68.6],[1.12,-67.],[5.98,-67.],[6.14,-63.],[6.92,-10.],[7.24,-.4],[7.44,OFFER_YAW],[11.70,OFFER_YAW],[12.74,14.]]
+const PIN:=Vector3(-.79696,.36168,-10.57089)
+const ROOT:=[[0.,HERE],[5.98,HERE],[6.50,Vector3(-.262,0.,-10.812)],[7.02,Vector3(-.250,0.,-10.828)],[7.40,OFFER,-1.],[11.22,OFFER],[11.86,Vector3(-.236,0.,-10.862)],[12.80,Vector3(-.222,0.,-10.900)]]
+const TURN:=[[0.,-40.],[.12,-43.],[.92,-68.6],[1.12,-67.],[5.98,-67.],[6.14,-63.],[6.92,-24.],[7.24,-14.4],[7.44,OFFER_YAW],[11.70,OFFER_YAW],[12.74,14.]]
 # Where the eye is turned: degrees to his left of straight ahead, and a height.
 const SEES:=[[0.00,58.],[0.50,57.],[1.16,4.],[5.50,2.],[5.94,58.],[6.20,61.],[10.94,60.],[11.50,2.],[12.10,4.],[12.74,58.]]
 const EYE:=[[0.00,1.16],[0.50,1.14],[1.16,0.82],[5.50,0.8],[5.94,1.12],[7.04,1.08],[7.60,0.99],[10.94,0.97],[11.50,0.72],[12.10,0.74],[12.74,1.18]]
@@ -75,7 +75,7 @@ static func _crate(cast,s:float)->void:
     var brace:float=Keys.at([[2.10,0.],[2.40,.7],[5.50,.7],[6.10,0.]],s)
     for side in ["L","R"]:
         var out:=1. if side=="L" else -1.
-        C.reach(cast,side,frame*_own(Vector3((.462-.03*brace)*out,.520-.035*brace+sway*out,.268+.02*brace),Vector3(-.18*out,-.08-.20*brace,.98),Vector3(-.15*out,.98,0.)))
+        C.reach(cast,side,frame*_own(Vector3((.462-.03*brace)*out,.520-.035*brace+sway*out,.158+.02*brace),Vector3(-.18*out,-.08-.20*brace,.98),Vector3(-.15*out,.98,0.)))
         C.pinch(cast,side,.085-.03*brace)
 
 # --- the plate and the tool --------------------------------------------------
@@ -126,7 +126,7 @@ static func _tip(cast,t:float,s:float)->Vector3:
         # Until the tread has come round she aims for where it is going to stop.
         var pin:=(Tread.handle_point(Tread.GRASP,him) if s>=OFFERED else PIN)-axis*Tread.KNUCKLE_CLEAR
         return Keys.at([[BEAD_END,off],[BEAD_END+.03,off-axis*.001],[5.80,off-axis*.034+up*.008],[5.94,off-axis*.044+up*.018],[6.36,Vector3(-.800,.965,-10.350)],[6.80,Vector3(-.815,.925,-10.335)],
-            [7.10,Vector3(-.860,.700,-10.325)],[7.30,pin-axis*.090+up*.054+Vector3(0.,0.,.022)],[7.50,pin-axis*.036+up*.012],[7.64,pin-axis*.012+up*.002],[NOSE,pin]],s)
+            [7.10,Vector3(-.860,.690,-10.415)],[7.30,pin-axis*.090+up*.054+Vector3(0.,0.,.022)],[7.50,pin-axis*.036+up*.012],[7.64,pin-axis*.012+up*.002],[NOSE,pin]],s)
     if s<TACK:
         var in_at:=Tread.handle_point(Tread.RELEASE,him)-axis*Tread.KNUCKLE_CLEAR
         var seam:=Tread.tack_point(Beats.B_WELD,him)-axis*Tread.NOSE_CLEAR
@@ -162,8 +162,8 @@ static func _grip(cast,t:float,s:float)->Transform3D:
 const HIPS:=[[0.,Vector3(-1.430,.782,-10.722)],[.44,Vector3(-1.404,.776,-10.730)],[GRAB,Vector3(-1.396,.776,-10.734)],[1.00,Vector3(-1.368,.780,-10.732)],[1.60,Vector3(-1.342,.764,-10.742)],
     [2.06,Vector3(-1.334,.758,-10.750)],[SEATED,Vector3(-1.322,.750,-10.752)],[2.42,Vector3(-1.292,.740,-10.754)],[2.64,Vector3(-1.324,.758,-10.742)],[TOOL,Vector3(-1.338,.782,-10.668)],[3.46,Vector3(-1.342,.791,-10.672)],
     [BEAD,Vector3(-1.312,.764,-10.704)],[5.0,Vector3(-1.310,.762,-10.706)],[BEAD_END,Vector3(-1.308,.763,-10.708)],[5.98,Vector3(-1.324,.776,-10.700)],[6.44,Vector3(-1.426,.852,-10.712)],[6.86,Vector3(-1.440,.840,-10.716)],
-    [7.04,Vector3(-1.438,.820,-10.714)],[7.46,Vector3(-1.424,.778,-10.700)],[NOSE,Vector3(-1.420,.773,-10.700)],[PUSH,Vector3(-1.430,.775,-10.700)],[HOME,Vector3(-1.400,.774,-10.700)],[8.66,Vector3(-1.404,.775,-10.700)],[8.90,Vector3(-1.418,.776,-10.700)],
-    [TACK,Vector3(-1.408,.772,-10.703)],[10.1,Vector3(-1.405,.770,-10.704)],[TACK_END,Vector3(-1.406,.772,-10.704)],[11.20,Vector3(-1.402,.780,-10.700)],[11.72,Vector3(-1.362,.780,-10.676)],[DOWN,Vector3(-1.332,.764,-10.654)],[12.80,Vector3(-1.348,.790,-10.668)]]
+    [7.04,Vector3(-1.438,.820,-10.714)],[7.46,Vector3(-1.402,.773,-10.700)],[NOSE,Vector3(-1.386,.765,-10.700)],[PUSH,Vector3(-1.393,.766,-10.700)],[HOME,Vector3(-1.368,.766,-10.700)],[8.66,Vector3(-1.372,.767,-10.700)],[8.90,Vector3(-1.384,.768,-10.700)],
+    [TACK,Vector3(-1.376,.764,-10.703)],[10.1,Vector3(-1.375,.763,-10.704)],[TACK_END,Vector3(-1.372,.764,-10.704)],[11.20,Vector3(-1.388,.777,-10.700)],[11.72,Vector3(-1.362,.780,-10.676)],[DOWN,Vector3(-1.332,.764,-10.654)],[12.80,Vector3(-1.348,.790,-10.668)]]
 const LEAN:=[[0.00,Vector3(19.,-6.,4.)],[0.44,Vector3(27.,-9.,5.)],[GRAB,Vector3(29.5,-10.,5.)],[1.00,Vector3(23.,-3.,3.)],[1.60,Vector3(29.,6.,2.)],[2.06,Vector3(33.,9.,2.)],
     [SEATED,Vector3(34.5,10.5,2.)],[2.52,Vector3(35.,11.,2.)],[TOOL,Vector3(26.,-12.,7.)],[3.46,Vector3(25.,-9.,5.)],[BEAD,Vector3(36.,8.,4.)],[BEAD_END,Vector3(37.,9.,3.)],
     [5.98,Vector3(35.,8.,3.)],[6.44,Vector3(18.,1.,1.)],[6.86,Vector3(24.,-2.,1.)],[7.40,Vector3(48.,-2.,3.)],[NOSE,Vector3(50.,-2.,3.)],[PUSH,Vector3(50.,-2.,3.)],[HOME,Vector3(52.,2.6,3.)],

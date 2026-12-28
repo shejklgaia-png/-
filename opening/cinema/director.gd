@@ -525,7 +525,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     _title_camera_and_rain(seconds,cut,after)
     if cut=="01C":
         var center:Vector3=Takes.Find.lens(Beats.pace_time(seconds))
-        camera.global_position=center+Vector3(1.14,.13,-1.63)
+        camera.global_position=center+Vector3(1.21,.138,-1.73)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
     var staged:=Takes.owns(seconds,after)
@@ -556,6 +556,9 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     # Every pose above is a total joint angle. Fold it over the same two knee
     # and elbow axes as the playable Sera, once, with nothing writing after it.
     cast.split_joints().film_reach=1. if after else 1.-S.edge(seconds,S.END-.9,S.END)
+    # The door: her shoulder stays square to the chest while the arm pushes past it
+    # (asked for). It begins and ends on cuts.
+    cast.split_joints().film_shoulder=0. if seconds>=S.RESCUE_DECIDE and seconds<S.RESCUE_DOOR_END else 1.
     cast.split_joints().present_film()
     art.reseat_shin(seconds)
     _screening_ellipsis(seconds)

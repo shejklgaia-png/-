@@ -968,6 +968,9 @@ static func camera(t: float, after: bool, combat_camera: Dictionary, offsets: Di
     if key[2]=="09D":
         # Side-on, from inside the aperture. Keep the actual door edge as
         # a foreground cue. The feet never cross the sill before 10C.
+        # A little round to her front, so the pad on her shoulder stays off her chin.
+        eye+=Vector3(-.02,.13,-.13)
+        aim+=Vector3(0.,.01,-.05)
         eye.z+=LANE
         aim.z+=LANE
     if key[2] in ["10A","10B"]:

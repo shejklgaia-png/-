@@ -1,0 +1,14 @@
+# 肩が上腕に従っているかを測る道具
+
+決まりは `docs/agent/RULES_MOTION_ja.md` の「肩は上腕に従って回す」。動きや映像を見せる前に、これで測り、止め絵と動画でも見る。制作用の測定で、CIや既存テストではない。Godot 4.7.2 と Python 3（numpy）が要る。
+
+```bash
+godot --headless --path . -s res://tools/shoulder_follow/battle.gd -- /tmp/b.json WHT/WHT/WHT/WHT/ARIA/AMB/AMB WHT/WHT/WHT/WHT/ARIA/K/AMB WHT/WHT/WHT/WHT/ARIA/GS/AMB
+godot --headless --path . -s res://tools/shoulder_follow/film.gd -- /tmp/f.json        # 秒を2つ足すと、その間だけ
+python3 tools/shoulder_follow/check.py /tmp/b.json [前の版の記録.json]
+```
+
+- 組は 頭/胴/腕/脚/背中/右手/左手。形の違う頭と胴（ARIA、S13、VSP、NEON）に、直した腕だけを付けた組も流す。
+- **見る所**：ずれの大きい順だけでなく、跳ねと逃げの大きい順でも必ず見る。ずれは、頭をよける時を除いて0度に近い。跳ねと逃げは、腕そのものの動きより大きくない。大きい所は、その前後8コマを撮って見る。
+- セラホワイトの今の値（2026-12-28）：戦闘はずれの中央0度、頭をよける時の最大27度。オープニングは中央0度、最大20度。前の版（v769）は中央38度、最大178度。
+- `film.gd` は肩のほかに、手、足、頭、鉄骨の1コマの跳ねも並べる。

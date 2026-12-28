@@ -17,8 +17,8 @@ const TOUCH:=2.019           # Beats.A_WELD
 const DONE:=3.039            # Beats.A_END
 const HOME:=4.16
 const LET_GO:=4.36
-const BY_BOX:=Vector3(-.10,0.,-12.10)
-const BY_SHIN:=Vector3(-.15,0.,-11.75)
+const BY_BOX:=Vector3(-.256,0.,-12.080)
+const BY_SHIN:=Vector3(-.282,0.,-11.735)
 const YAW:=170.
 
 static func owns(t:float)->bool:
@@ -95,6 +95,5 @@ static func pose(cast,t:float)->void:
     C.reach(cast,"L",_claw(cast,t))
     C.pinch(cast,"L",Keys.at([[0.,.140],[.34,.126],[TAKE,Box.HOLD_GAP,"land"],[LET_GO,Box.HOLD_GAP],[LET_GO+.14,.150]],s))
     var sway:=.006*sin(TAU*s/2.4)
-    C.reach(cast,"R",Transform3D(C.claw(C.way(cast,Vector3(.16,-.10,.98)),C.way(cast,Vector3(-.15,.98,0.))),C.spot(cast,Vector3(-.455,.510+sway,.270))))
-    C.pinch(cast,"R",.085)
+    C.arm(cast,"R",Vector3(-.455,.510+sway,.160),Vector3(.16,-.10,.98),.085)
     Patient.patient(cast,8.)

@@ -290,7 +290,7 @@ static func behind(point:Vector3,frame:Basis,deep:=PADS)->Transform3D:
 
 ## He leans in, over treads that stay where they are, when a claw has further to
 ## go than the arm is long. goals: [side, wrist]. most: metres.
-static func lean_in(cast,goals:Array,most:=.045)->void:
+static func lean_in(cast,goals:Array,most:=.085)->void:
     var rig:=skeleton(cast)
     var ahead:=way(cast,Vector3(0.,0.,1.))
     var need:=0.

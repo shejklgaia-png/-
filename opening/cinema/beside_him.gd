@@ -129,6 +129,7 @@ const LIES_AT:=Vector3(-.1241,.3605,2.9458)     # the wrist that has hold of it 
 const LIES_ALONG:=Vector3(.642788,0.,.766044)   # turned out from her, clear of him
 const DROP:=.16                                 # metres it falls out of the fist
 const FALL:=.18                                 # and the time that takes
+const TAKES:=.12                                # from the closed fist to her full weight on it
 const LET_GO:=Quaternion(0.61456,-0.70781,-0.17376,0.30189)   # how the fist has it then
 const CARRY_AT:=[[GRAB,Vector3(.585,.3605,-.080)],[149.93,Vector3(.575,.435,-.085)],[150.00,Vector3(.580,.535,-.105)],[150.08,Vector3(.575,.640,-.145)],[150.16,Vector3(.565,.750,-.195)],[150.24,Vector3(.555,.860,-.240)],[150.36,Vector3(.540,.995,-.285)],[150.84,Vector3(.530,1.085,-.280)],[151.70,Vector3(.530,1.095,-.250)],[152.0,Vector3(.520,1.080,-.200)]]
 const CARRY_ALONG:=[[GRAB,Vector3(.574,0.,-.819)],[149.93,Vector3(.570,.05,-.820)],[150.00,Vector3(.550,.18,-.820)],[150.08,Vector3(.500,.42,-.800)],[150.16,Vector3(.400,.75,-.700)],[150.24,Vector3(.270,.96,-.500)],[150.36,Vector3(.120,1.,-.260)],[150.84,Vector3(.100,1.,-.160)],[151.70,Vector3(.080,1.,-.220)],[152.0,Vector3(.100,1.,-.400)]]
@@ -159,7 +160,12 @@ static func _held(s:float)->Transform3D:
 ## While it is out of her hand: where it is, or null.
 static func girder(cast,t:float)->Variant:
     var s:=clock(t)
-    if s<LETS_GO or s>=GRAB or not owns(t):return null
+    if s<LETS_GO or s>=GRAB+TAKES or not owns(t):return null
+    if s>=GRAB:
+        # Her wrist does not turn all the way to it: it settles into the fist as it
+        # comes off the ground, not in the frame in which the fingers close.
+        var fist:=Stage.bone(cast,&"Hand_R").global_transform.orthonormalized()
+        return (_lies(s)*Transform3D(Basis.IDENTITY,SEATED)).interpolate_with(fist*Transform3D(Basis.IDENTITY,SEATED),smoothstep(GRAB,GRAB+TAKES,s))
     var at:=_lies(s)
     # Her wrist gives out before the girder lies as it will: it falls the last
     # of the way round.

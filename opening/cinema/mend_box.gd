@@ -7,7 +7,7 @@ const S=preload("res://opening/cinema/score.gd")
 const Beats=preload("res://opening/cinema/story_beats.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
 const C=preload("res://opening/cinema/crate_stage.gd")
-const ROOT:=Vector3(-.2855,0.,-12.3737)
+const ROOT:=Vector3(-.3097,0.,-12.3134)
 const YAW:=158.147
 const GRIP:=Beats.BOX_GRIP
 const CLOSE_VIEW:=3.52
@@ -16,11 +16,11 @@ const TURNED:=5.40
 const DOCKED:=6.96
 const RELEASE:=Beats.BOX_RELEASE
 # The claw on the ribbed grip: one digit on the rail, the pair underneath.
-const HOLD:=Transform3D(Basis(Vector3.RIGHT,Vector3.DOWN,Vector3.FORWARD),Vector3(-.056,.0110,.285))
+const HOLD:=Transform3D(Basis(Vector3.RIGHT,Vector3.DOWN,Vector3.FORWARD),Vector3(-.056,.0110,.235))
 const HOLD_GAP:=.104
 # The other claw behind the plug, in line with it.
 const TAIL:=Vector3(-.18,0.,0.)
-const PLUG_DEEP:=-.366
+const PLUG_DEEP:=-.316
 const PLUG_GAP:=.043
 # His claw starts the bayonet turn from here and ends it at TWIST.
 const OPEN:=72.
@@ -70,14 +70,14 @@ static func iron(s:float)->Transform3D:
         var x:=hull_way(Vector3(.84,0.,.54)).normalized()
         var y:=hull_way(Vector3.UP)
         var held:=Basis(x,y,x.cross(y))
-        var station:=hull(Vector3(.182,.612,.536))
+        var station:=hull(Vector3(.182,.612,.450))
         _iron=[
             [0.,home],[2.44,home],
             [2.62,Transform3D(home.basis,home.origin+pull*.012)],
             [2.74,Transform3D(home.basis,home.origin+pull*.009)],
-            [3.02,Transform3D(along(Vector3(.50,-.84,.20),Vector3(.80,.50,-.20)),at(Vector3(.690,.715,.470)))],
-            [3.46,Transform3D(along(Vector3(.80,-.42,.44),Vector3(.45,.88,-.05)),at(Vector3(.560,.680,.545)))],
-            [3.82,Transform3D(along(Vector3(.83,-.18,.52),Vector3(.10,.98,-.02)),at(Vector3(.330,.640,.560)))],
+            [3.02,Transform3D(along(Vector3(.50,-.84,.20),Vector3(.80,.50,-.20)),at(Vector3(.690,.715,.375)))],
+            [3.46,Transform3D(along(Vector3(.80,-.42,.44),Vector3(.45,.88,-.05)),at(Vector3(.560,.680,.450)))],
+            [3.82,Transform3D(along(Vector3(.83,-.18,.52),Vector3(.10,.98,-.02)),at(Vector3(.330,.640,.465)))],
             [4.12,Transform3D(held,station)],
             [4.92,Transform3D(held,station)],
             [PLUGGED,Transform3D(held,station+x*.007),"land"],
@@ -106,10 +106,10 @@ static func plug(s:float)->Transform3D:
         var home:=seat(PLUGGED)
         var back:=-home.basis.x
         _plug=[
-            [0.,_lead(Vector3(.34,.10,.93),Vector3(-.300,.575,.630))],
-            [1.30,_lead(Vector3(.30,.04,.95),Vector3(-.312,.565,.622))],
-            [2.90,_lead(Vector3(.34,.06,.93),Vector3(-.300,.575,.628))],
-            [3.70,_lead(Vector3(.56,.02,.83),Vector3(-.200,.590,.600))],
+            [0.,_lead(Vector3(.34,.10,.93),Vector3(-.300,.575,.570))],
+            [1.30,_lead(Vector3(.30,.04,.95),Vector3(-.312,.565,.590))],
+            [2.90,_lead(Vector3(.34,.06,.93),Vector3(-.300,.575,.590))],
+            [3.70,_lead(Vector3(.56,.02,.83),Vector3(-.200,.590,.510))],
             [4.44,Transform3D(home.basis,home.origin+back*.078+Vector3(0.,.010,0.))],
             [4.66,Transform3D(home.basis,home.origin+back*.066)],
             [4.80,Transform3D(home.basis,home.origin+back*.052)],
@@ -135,9 +135,9 @@ static func right(s:float)->Transform3D:
         var take:=grasp(GRIP)
         var leave:=grasp(RELEASE)
         _right=[
-            [0.,bare(Vector3(.630,.690,.355),Vector3(.16,-.26,.95),Vector3(-.93,-.25,.12))],
-            [.42,bare(Vector3(.650,.700,.362),Vector3(.18,-.28,.94),Vector3(-.92,-.28,.12))],
-            [.98,bare(Vector3(.672,.668,.355),Vector3(.22,-.06,.97),Vector3(-.90,-.34,.20))],
+            [0.,bare(Vector3(.630,.690,.255),Vector3(.16,-.26,.95),Vector3(-.93,-.25,.12))],
+            [.42,bare(Vector3(.650,.700,.262),Vector3(.18,-.28,.94),Vector3(-.92,-.28,.12))],
+            [.98,bare(Vector3(.672,.668,.255),Vector3(.22,-.06,.97),Vector3(-.90,-.34,.20))],
             [1.52,Transform3D(take.basis,take.origin-take.basis.z*.105)],
             [1.66,Transform3D(take.basis,take.origin-take.basis.z*.100)],
             [2.04,take],
@@ -145,7 +145,7 @@ static func right(s:float)->Transform3D:
             [RELEASE,leave],
             [RELEASE+.20,leave],
             [RELEASE+.62,Transform3D(leave.basis,leave.origin-leave.basis.z*.112+Vector3(0.,.012,0.))],
-            [8.31,bare(Vector3(.450,.690,.400),Vector3(-.10,-.16,.98),Vector3(-.40,-.90,-.10))],
+            [8.31,bare(Vector3(.450,.690,.300),Vector3(-.10,-.16,.98),Vector3(-.40,-.90,-.10))],
         ]
     return C.track(_right,s)
 
@@ -158,8 +158,8 @@ static func left(s:float)->Transform3D:
             [TURNED+.14,leave],
             [TURNED+.30,leave],
             [TURNED+.62,Transform3D(leave.basis,leave.origin-leave.basis.z*.105)],
-            [6.70,bare(Vector3(-.400,.610,.560),Vector3(.12,-.06,.99),Vector3(.10,-1.,.0))],
-            [8.31,bare(Vector3(-.420,.590,.550),Vector3(.10,-.10,.99),Vector3(.10,-1.,.0))],
+            [6.70,bare(Vector3(-.400,.610,.460),Vector3(.12,-.06,.99),Vector3(.10,-1.,.0))],
+            [8.31,bare(Vector3(-.420,.590,.450),Vector3(.10,-.10,.99),Vector3(.10,-1.,.0))],
         ]
     return C.track(_left,s)
 
@@ -170,8 +170,8 @@ static func sheet()->Dictionary:
     return {
         "root":[[0.,ROOT]],
         "turn":[[0.,YAW]],
-        "lean":[[0.,Vector3(5.5,-2.,.4)],[.60,Vector3(6.,-4.,.6)],[1.52,Vector3(5.,-7.,.9)],[2.04,Vector3(7.,-8.,1.1)],[2.44,Vector3(7.,-8.,1.1)],
-            [2.62,Vector3(4.5,-7.,.6)],[2.76,Vector3(5.2,-7.,.8)],[3.10,Vector3(1.5,-5.,.6)],[3.60,Vector3(3.,-2.,0.)],[4.16,BENT],
+        "lean":[[0.,Vector3(5.5,-2.,.4)],[.60,Vector3(6.,-2.,.6)],[1.52,Vector3(6.,1.,.9)],[2.04,Vector3(8.4,3.,1.4)],[2.44,Vector3(8.4,3.,1.4)],
+            [2.62,Vector3(6.,3.,.8)],[2.76,Vector3(6.6,3.,1.)],[3.10,Vector3(3.6,3.,.6)],[3.60,Vector3(4.,2.,0.)],[4.16,BENT],
             [4.90,BENT],[PLUGGED,BENT+Vector3(.5,.5,.2),"land"],[TURNED,BENT+Vector3(0.,-.3,-.3)],[5.88,BENT],[6.18,Vector3(3.6,-2.,.4)],[6.50,Vector3(5.2,-4.,1.)],
             [DOCKED,Vector3(6.6,-4.5,1.3)],[7.50,Vector3(5.8,-3.5,1.)],[8.31,Vector3(3.5,2.,0.)]],
         "body":[[0.,Vector3(.004,.010,0.)],[2.04,Vector3(.010,.024,0.)],[2.44,Vector3(.012,.024,0.)],[2.70,Vector3(.004,.010,0.)],[3.30,Vector3(.0,.006,0.)],

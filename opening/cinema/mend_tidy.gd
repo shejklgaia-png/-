@@ -15,7 +15,7 @@ const GRAB:=1.26
 const DROP:=2.465
 const TAP_A:=NUDGE+.72
 const TAP_B:=NUDGE+1.12
-const ROOT:=Vector3(-.472,0.,-11.12)
+const ROOT:=Vector3(-.515,0.,-11.12)
 const YAW:=90.
 
 static func owns(t:float)->bool:
@@ -55,8 +55,8 @@ static func right(s:float)->Transform3D:
             [4.44,_on(Vector3(-.975,.530,-11.775),80.,-40.)],[4.84,_on(Vector3(-.925,.600,-11.740),80.,-32.)],
             [5.30,_on(Vector3(-.930,.560,-11.740),80.,-36.)],[5.62,_on(Vector3(-.950,.530,-11.750),80.,-39.)],[TAP_A+.02,_on(Vector3(-.952,.522,-11.750),80.,-40.)],[TAP_A+.14,_on(Vector3(-.946,.540,-11.746),80.,-38.)],
             [TAP_B+.12,_on(Vector3(-.944,.544,-11.744),80.,-38.)],
-            [6.86,_own(Vector3(.470,.625,.250),Vector3(-.10,-.16,.98),Vector3(-.10,1.,0.))],[7.50,_own(Vector3(.470,.580,.250),Vector3(-.16,-.06,.98),Vector3(-.12,1.,0.))],
-            [8.20,_own(Vector3(.462,.565,.262),Vector3(-.22,.02,.97),Vector3(-.12,1.,0.))],[8.87,_own(Vector3(.460,.570,.264),Vector3(-.22,.04,.97),Vector3(-.12,1.,0.))]]
+            [6.86,_own(Vector3(.470,.625,.140),Vector3(-.10,-.16,.98),Vector3(-.10,1.,0.))],[7.50,_own(Vector3(.470,.580,.140),Vector3(-.16,-.06,.98),Vector3(-.12,1.,0.))],
+            [8.20,_own(Vector3(.462,.565,.152),Vector3(-.22,.02,.97),Vector3(-.12,1.,0.))],[8.87,_own(Vector3(.460,.570,.154),Vector3(-.22,.04,.97),Vector3(-.12,1.,0.))]]
     return C.track(_right,s)
 
 const GAP:=[[0.,.104],[.90,.092],[GRAB,.066],[GRAB+.09,.046,"land"],[DROP,.046],[DROP+.09,.122],[3.10,.110],[3.70,.050],[TAP_B+.2,.046],[7.10,.082],[8.87,.074]]
@@ -118,10 +118,11 @@ static func _crate(cast,s:float)->void:
     var plan:=sheet(s)
     C.play(cast,plan,s)
     var frame:Transform3D=cast.partner.global_transform.orthonormalized()
+    C.lean_in(cast,[["L",frame*right(s)]])
     C.reach(cast,"L",frame*right(s),Vector3(1.8,-.7,0.)*(1.-S.edge(s,6.60,7.20)))
     C.pinch(cast,"L",Keys.at(GAP,s))
     var sway:=.006*sin(TAU*s/2.5)
-    C.reach(cast,"R",frame*_own(Vector3(-.462,.520+sway,.268),Vector3(.18,-.08,.98),Vector3(.15,.98,0.)))
+    C.reach(cast,"R",frame*_own(Vector3(-.462,.520+sway,.158),Vector3(.18,-.08,.98),Vector3(.15,.98,0.)))
     C.pinch(cast,"R",.085)
 
 # --- her ---------------------------------------------------------------------
@@ -144,7 +145,7 @@ const TIP:=Vector3(.284,-.034,-.050)
 # lift off and come down, the wrist stays where it is.
 const DOWN:=-9.
 const WRIST:=[[NUDGE+.30,-4.],[NUDGE+.60,3.],[TAP_A,DOWN,"land"],[TAP_A+.05,DOWN],[TAP_A+.23,2.],[TAP_B,DOWN,"land"],[TAP_B+.05,DOWN],[TAP_B+.24,1.],[TAP_B+.74,-10.]]
-const EAR:=Vector3(-.285,1.330,-11.265)
+const EAR:=Vector3(-.328,1.330,-11.265)
 
 static func _ear(cast)->Vector3:
     var rig:=C.skeleton(cast)

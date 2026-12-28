@@ -14,7 +14,7 @@ const LAST:=24.9
 const YAW:=112.
 const ROOT:=Vector3(-.597,0.,-11.698)
 const YAW_IN:=124.
-const ROOT_IN:=Vector3(-.644,0.,-12.077)
+const ROOT_IN:=Vector3(-.669,0.,-12.060)
 const ROLL_IN:=.14
 # He looks over his own claws; the chin has to stay off them.
 const OVER:=Vector3(0.,.17,0.)
@@ -99,7 +99,7 @@ static func mated(s:float)->float:
 static func wrist(cast,s:float,upper:bool)->Transform3D:
     if not upper and s>=CLOSE:
         # By the closer cut the lower claw has gone back to his side.
-        return Transform3D(C.claw(C.way(cast,Vector3(.10,.22,.97)),C.way(cast,Vector3.UP)),C.spot(cast,Vector3(.47,.52,.34)))
+        return Transform3D(C.claw(C.way(cast,Vector3(.10,.22,.97)),C.way(cast,Vector3.UP)),C.spot(cast,Vector3(.47,.52,.20)))
     var at:=wound(cast)
     var turn:Vector3=Keys.at((TURN_IN if s>=CLOSE else TURN_UPPER) if upper else TURN_LOWER,s)
     var way:=at.basis.orthonormalized()*Basis(Vector3.UP,deg_to_rad(turn.y))*Basis(Vector3.RIGHT,deg_to_rad(turn.x))
@@ -117,7 +117,7 @@ static func sheet(cast,s:float)->Dictionary:
         return {
             "root":[[2.96,ROOT_IN],[3.52,ROOT_IN+ahead*.55],[3.84,ROOT_IN+ahead*.68],[HOME+.04,ROOT_IN+ahead],[4.62,ROOT_IN+ahead],[5.04,ROOT_IN+ahead*.60,-1.]],
             "turn":[[0.,YAW_IN]],
-            "lean":[[CLOSE,Vector3(6.,1.,0.)],[3.20,Vector3(6.4,2.,-.4)],[3.70,Vector3(8.,3.,-1.)],[3.84,Vector3(7.6,3.,-1.)],[HOME,Vector3(9.6,4.,-1.4),"land"],[4.60,Vector3(8.4,3.,-1.)],[5.04,Vector3(4.,2.,0.)]],
+            "lean":[[CLOSE,Vector3(7.,-2.,0.)],[3.20,Vector3(7.2,-1.6,-.4)],[3.70,Vector3(8.4,-1.,-1.)],[3.84,Vector3(8.,-1.,-1.)],[HOME,Vector3(9.8,0.,-1.4),"land"],[4.60,Vector3(8.6,0.,-1.)],[5.04,Vector3(4.,1.,0.)]],
             "body":[[CLOSE,Vector3(.004,.026,0.)],[HOME,Vector3(.012,.040,0.)],[5.04,Vector3(.002,.012,0.)]],
             "look":[[CLOSE,at*JOINT+OVER],[HOME,at*SEATED+OVER]],
             "face":[[CLOSE,Vector3(0.,0.,2.)],[3.40,Vector3(0.,0.,-4.)],[HOME,Vector3(1.,0.,-5.)],[5.04,Vector3(-2.,0.,0.)]],
