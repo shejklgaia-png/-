@@ -1,0 +1,21 @@
+{
+  "base": 705,
+  "base_pck_sha256": "3f6d2b497cc551e498ab6b5861d61ec498a09dacb73302069ac5c3858d0c5dd4",
+  "base_entries": 79,
+  "merged_entries": 81,
+  "version": 257,
+  "game_commit": "c5619290821b5ab347461faffd06c1e3047a8ba5",
+  "changed": [
+    {
+      "path": "scripts/bittaran_tuning.gd.remap",
+      "before": null,
+      "sha256": "3e847ed99ca9b23053272319df1cd460845afa3fbbce3b031c13139689b58809"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gdc",
+      "before": null,
+      "sha256": "b00a36e2aad04fe0fc67357a1e364706af233d54386170f48c21fa935243695d"
+    }
+  ],
+  "removed": []
+}
