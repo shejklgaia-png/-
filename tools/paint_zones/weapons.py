@@ -4,7 +4,7 @@
   python3 tools/paint_zones/weapons.py 作業フォルダ
 
 武器は材質が細かく分かれているので、材質名と区分の表が中心。
-1枚の絵に全部の色が入る武器（カタナ、メカニカルソード・シールド、スラスター大剣、クロー）だけ、
+1枚の絵に全部の色が入る武器（カタナ、メカニカルソード、スラスター大剣、クロー）だけ、
 bake.py と同じ「区分図」を作る。結果は assets/sera_paint_weapon_data.gd と、作業フォルダの maps/*.png。
 """
 import collections
@@ -66,7 +66,7 @@ SETS = {
     "J14": dict(gunl=A, gun=AS, gund=F),
     "LNE": dict(navy=A, navyl=A, steel=AS, steel2=AS, gunl=F, gund=F, navyd=J),
     "J15": dict(navy=A, navyl=A, navyd=AS, gund=F),
-    "AMB": dict(amber=K),
+    "AMB": dict(amber=K, framesub=FS, core=F),  # 剣は下の区分図、盾は材質名で分ける
 }
 
 # ---------------------------------------------------------------- 1枚の絵の武器
@@ -104,7 +104,7 @@ def claw(family):
     return lambda c: near(c, [(rgb(k), z) for k, z in {**STEEL, **CLAWS[family]}.items()])
 
 
-def hull(second, third):  # メカニカルソード・シールド
+def hull(second, third):  # メカニカルソード
     def rule(c):
         z = near(c, [(rgb(k), v) for k, v in {"edf0f4": A, "b5bac2": second, "232529": F, "101116": F,
                                               "424448": third, "686b71": FS}.items()])
@@ -126,7 +126,6 @@ def katana(c):  # 決まった色の升目と、握りの編み目の絵が1枚�
 
 # (セット, 部位): (塗り分ける材質, 区分図の名前, 決まり)
 MAPS = {("AMB", "weapon_r"): ("SERA_Sword_1000T_Hull", "w_amb_sword", hull(A, AS)),
-        ("AMB", "weapon_l"): ("SERA_Shield_1000T_Hull", "w_amb_shield", hull(AS, FS)),
         ("GS", "weapon_r"): ("Ceramic", "w_gs", slab),
         ("K", "weapon_r"): ("WR03_Palette", "w_k", katana),
         **{(f, "weapon_r"): ("paint", "w_" + f.lower(), claw(f)) for f in CLAWS}}

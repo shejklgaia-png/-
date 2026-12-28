@@ -519,10 +519,10 @@
       "blueprint": "WL03",
       "slot": "weapon_l",
       "rig_set": "AMB",
-      "source": "models/modular/WL03.bbmodel",
+      "source": "models/modular/SERA_Shield_1000T.glb",
       "runtime": "models/modular/SERA_Shield_1000T.glb",
-      "source_sha256": "c12490dc04244386d523fd9d609ba2d20e47c2ad791b782f61f187cf46f8bf84",
-      "runtime_sha256": "815c4bfc1131a33dec894ed67044ceddc8607e0f5531e95140c94bc2d5701fda",
+      "source_sha256": "03b670c958e81ad5f4b08bb09e8d2e376fac360d709329d675b0c5e5a96fb301",
+      "runtime_sha256": "03b670c958e81ad5f4b08bb09e8d2e376fac360d709329d675b0c5e5a96fb301",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "H16": {

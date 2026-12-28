@@ -318,7 +318,7 @@ const PROTOTYPES = {
         "rig_set": "B", "source_model": "models/core/Equipment.bbmodel",
         "description": "実装済み左手武器モデル"},
     "WL03": {"name": "メカニカルシールド", "slot": "weapon_l",
-        "rig_set": "AMB", "source_model": "models/modular/WL03.bbmodel",
+        "rig_set": "AMB", "source_model": "models/modular/SERA_Shield_1000T.glb",
         "description": "白い外装と琥珀色の発光部を持つシールド。基礎性能は標準型と共通。"},
     "WL04": {"name": "レイブンシールド", "slot": "weapon_l",
         "rig_set": "KRG", "source_model": "models/modular/KRG_Shield.glb",

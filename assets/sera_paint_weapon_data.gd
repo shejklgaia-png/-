@@ -66,7 +66,7 @@ const SETS := {
     "J14": {"gunl": 1, "gun": 2, "gund": 3},
     "LNE": {"navy": 1, "navyl": 1, "steel": 2, "steel2": 2, "gunl": 3, "gund": 3, "navyd": 7},
     "J15": {"navy": 1, "navyl": 1, "navyd": 2, "gund": 3},
-    "AMB": {"amber": 5},
+    "AMB": {"amber": 5, "framesub": 4, "core": 3},
 }
 ## 1枚の絵に区分が混ざる武器 {部位/セット: [assets/paint_zones/の名前, 区分0〜7の明るさの基準]}
 const MAPS := {
@@ -83,11 +83,10 @@ const MAPS := {
     "weapon_r/CLH": ["w_clh", 1.0, 0.478, 0.663, 0.239, 1.0, 0.635, 1.0, 0.498],
     "weapon_r/CLI": ["w_cli", 1.0, 0.878, 0.455, 0.239, 1.0, 0.89, 1.0, 0.498],
     "weapon_r/CLJ": ["w_clj", 1.0, 0.902, 0.486, 0.239, 0.373, 0.89, 1.0, 1.0],
-    "weapon_l/AMB": ["w_amb_shield", 1.0, 0.957, 0.761, 0.161, 0.282, 1.0, 1.0, 1.0],
     "weapon_l/RBG": ["rbg_shield", 1.0, 0.941, 0.863, 0.831, 0.945, 0.961, 1.0, 1.0],
 }
 ## 絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"GS/Alloy": 0.863, "LNC/Armor": 0.937, "LNC/ArmorSub": 0.827, "LNC/Frame": 0.38, "LNC/Gold": 0.847, "LNC/Grip": 0.361, "HMA/armor": 0.925, "HMA/navy": 0.867, "HMA/metal": 0.857, "HMA/face": 0.7, "HMA/metal_dark": 0.925, "HMA/grip": 0.914, "KRG/armorDark": 0.749, "KRG/armorMain": 0.706, "KRG/bronze": 0.58, "KRG/frame": 0.537, "AST/Armor": 0.945, "AST/ArmorSub": 0.741, "AST/Frame": 0.486, "AST/Gold": 0.843}
+const BRIGHT := {"GS/Alloy": 0.863, "LNC/Armor": 0.937, "LNC/ArmorSub": 0.827, "LNC/Frame": 0.38, "LNC/Gold": 0.847, "LNC/Grip": 0.361, "HMA/armor": 0.925, "HMA/navy": 0.867, "HMA/metal": 0.857, "HMA/face": 0.7, "HMA/metal_dark": 0.925, "HMA/grip": 0.914, "AMB/armor": 0.976, "AMB/armorsub": 0.918, "AMB/frame": 0.69, "AMB/framesub": 0.69, "AMB/core": 0.686, "KRG/armorDark": 0.749, "KRG/armorMain": 0.706, "KRG/bronze": 0.58, "KRG/frame": 0.537, "AST/Armor": 0.945, "AST/ArmorSub": 0.741, "AST/Frame": 0.486, "AST/Gold": 0.843}
 ## 元の色 {部位/セット: {区分: 色}}。無い区分は、その武器に塗る所が無い。
 const NATIVE := {
     "weapon_r/K": {1: "e6e1db", 2: "333840", 3: "171920", 4: "8e8c8e", 5: "bf7325", 6: "ff8b0a", 7: "24282b"},
@@ -162,7 +161,7 @@ const NATIVE := {
     "weapon_r/LNB": {1: "e9e6e2", 2: "bcb7b2", 3: "34343a", 4: "989498", 5: "a68c64", 6: "195ab8", 7: "2f2e35"},
     "weapon_r/LND": {1: "737379", 2: "4b4b51", 3: "34343a", 4: "8f8d98", 5: "a68c64", 6: "195ab8", 7: "2f2e35"},
     "weapon_r/LNE": {1: "49547d", 2: "b9b7c0", 3: "34343a", 5: "d3be98", 6: "195ab8", 7: "232a45"},
-    "weapon_l/AMB": {1: "edf0f4", 2: "b5bac2", 3: "232529", 4: "424448", 5: "ff7806", 6: "ffda59"},
+    "weapon_l/AMB": {1: "dedfe4", 2: "babcc2", 3: "44464e", 4: "606269", 5: "ff7806", 6: "ffda59"},
     "weapon_l/KRG": {1: "505361", 2: "424552", 3: "1a1a1c", 5: "524941", 6: "370407"},
     "weapon_l/J01": {1: "e6e2de", 2: "6e655c", 3: "282628", 4: "545252", 5: "a15106", 6: "ff7805"},
     "weapon_l/J02": {1: "e6e2de", 2: "998e81", 3: "282628", 4: "545252", 5: "8f6333", 6: "ff7805"},
