@@ -19,3 +19,4 @@
 - 見た資料：`RULES_MOTION_ja.md`、`MOTION_FIX_LOG_ja.md`、v766・v772・v774・v780・v782 の台帳。SERA_knowledge `2026-12-27-14-motion-manual`、`2026-12-28-04-motion-manual-great-sword-flow`。
 - 直す前の本編コミットは 825ee9ee（v782 の後）。
 - **未登録**：ポータル、モーションスタジオ。アプリは、吹っ飛ぶ方向の直しと合わせた1回の更新で配信する（了承あり）。
+- 配信の結果：アプリの更新270で配信した（2026-12-29 00:35。v780〜v784 をまとめた1回の更新。くわしくは `v783-knockback-direction.md`）。Android実機は未確認。

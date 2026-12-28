@@ -16,3 +16,4 @@
 - 見た資料：`RULES_MOTION_ja.md`、`MOTION_FIX_LOG_ja.md`、v685 と v766 の台帳。SERA_knowledge `2026-12-27-14-motion-manual`（武器の側の肩は、引いた所から前へ深く落ちる。左から右の横なぎは右肩を後ろへ開く）、`2026-12-27-18-motion-manual-mh-hunters`、`2026-12-28-04-motion-manual-great-sword-flow`。手本は、了承済みの `FLOW_1` と `FLOW_A` の戻り。
 - 直す前の本編コミットは 70ea8148（v781）。
 - **未登録**：ポータル、モーションスタジオ、アプリ。配信の了承はまだない（本編に入れる了承だけ）。
+- 配信の結果：アプリの更新270で配信した（2026-12-29 00:35。v780〜v784 をまとめた1回の更新。くわしくは `v783-knockback-direction.md`）。Android実機は未確認。
