@@ -1,0 +1,421 @@
+{
+  "base": 705,
+  "base_pck_sha256": "07ad7deac10b09a5f143867b6149291ba8f9cea2ec259ed42392df8df42af209",
+  "base_entries": 110,
+  "merged_entries": 180,
+  "version": 263,
+  "game_commit": "8c4adc7090c5c0518039970ea900748b0a071b8e",
+  "changed": [
+    {
+      "path": ".godot/imported/FLOW.webp-b152bd631bbe5bcc84d345ba4d354066.ctex",
+      "before": null,
+      "sha256": "81e4f5a2ad5bebfad6d1764311fb4ef863b47e8acd335b5e8e06b7111c37f5b8"
+    },
+    {
+      "path": ".godot/imported/GHEAVY.webp-bf0975c88453b03d1a993eb737076f40.ctex",
+      "before": null,
+      "sha256": "4e668c2ba36445ba155ad2113fac1bcd2b652c6795bafc07b3f4b32abd9e4ef2"
+    },
+    {
+      "path": ".godot/imported/NORMAL_GREAT.webp-520e44f2fd7024f713181ca8e9ddb76e.ctex",
+      "before": null,
+      "sha256": "d5494e07cfff212574cf8060ecf656ae22abd1979f21da54a3f27540e33b9694"
+    },
+    {
+      "path": ".godot/imported/NORMAL_LONG.webp-10f39ecb360af51f2a031514703c1a50.ctex",
+      "before": null,
+      "sha256": "61c7856cc715a47a84a5479bdc409f1a47b786f37c365ca632e5ed5cc730553c"
+    },
+    {
+      "path": ".godot/imported/cracks.png-53fa5b8c0de4b5bc27a8a5ebc3da0b1d.ctex",
+      "before": null,
+      "sha256": "d9cc6e5ca16870ad431fb3412f282762542e2be3f723f6d7620bc9841c2af3e1"
+    },
+    {
+      "path": ".godot/imported/crate_r3_dirt_mask.png-df937fc45b361ee6a8b88b944a39041c.ctex",
+      "before": null,
+      "sha256": "ee09fb94851c8a8fbc802f29b1c9b3fdf11d28ffeb0f48ee028497a5ff8dc948"
+    },
+    {
+      "path": ".godot/imported/crate_r3_service_body.glb-a6ec16427bc1bf1b90fccb6e872ce05d.scn",
+      "before": null,
+      "sha256": "b1bfa4e159e66c7b1da37b7883018b5b53c21920b6d8f48e799fbefbb23b1145"
+    },
+    {
+      "path": ".godot/imported/dust.png-7d18ab4f8c2d809a66f819ba5a2cc659.ctex",
+      "before": null,
+      "sha256": "14f6b8d8996671a6dd091cc4e4a8144e2a4619dde2c98c74152b61be084c55ff"
+    },
+    {
+      "path": "assets/arms/poses.gd.remap",
+      "before": null,
+      "sha256": "8935781ef6474e9149725ee9cc375427d10062ac9d693ad601f0015f7be6828f"
+    },
+    {
+      "path": "assets/arms/poses.gdc",
+      "before": null,
+      "sha256": "953bce328c0375e63b419e50854cc6a5d4b44a71005078e44b5c2cda5f2be90f"
+    },
+    {
+      "path": "assets/arms/previews/FLOW.webp.import",
+      "before": null,
+      "sha256": "9f2308195a89e9c33d81b8b697c6d7587325814f08afa8b5adb1d007cf48a067"
+    },
+    {
+      "path": "assets/arms/previews/GHEAVY.webp.import",
+      "before": null,
+      "sha256": "49643b53159d150c5a72c197b086e310f5bd256c5f903df8ba65bfedc6e5cd37"
+    },
+    {
+      "path": "assets/arms/previews/NORMAL_GREAT.webp.import",
+      "before": null,
+      "sha256": "e204e06ad8ba2ef22d35996bf24f70d810c1183d3692e6ea2734bc246e3d32a6"
+    },
+    {
+      "path": "assets/arms/previews/NORMAL_LONG.webp.import",
+      "before": null,
+      "sha256": "9de3732f45cc7158ae085ecbc7de64d6b82e2a609aa00b737e485f7630ac23d8"
+    },
+    {
+      "path": "assets/bittaran_fx/cracks.png.import",
+      "before": null,
+      "sha256": "4e85b6b183b0a59e3494e3942394b007b936a477d03c521484362a619e56440e"
+    },
+    {
+      "path": "assets/bittaran_fx/dust.png.import",
+      "before": null,
+      "sha256": "9b5ede228ba0028654c9b485b97547653ceaaf2a38a35163dbb39a7e8317092f"
+    },
+    {
+      "path": "assets/crate/crate_r3.bin",
+      "before": null,
+      "sha256": "5ad4812246dadfe337c119d71bec7ca23c79e74bfb2a1d815f172f9421fd7767"
+    },
+    {
+      "path": "assets/crate/yard_shell_r3.res",
+      "before": null,
+      "sha256": "89217d1fe8fd16e57beae73bd3c1bbed040aa0248c1449df8d5f34803e89a2f6"
+    },
+    {
+      "path": "assets/machines/parts.gdc",
+      "before": "c07ca52812146168b3bb21e5f959958176cd4c235030635cdca7815d74b4abe5",
+      "sha256": "bc9e18ca45c1f566bcf19d4add964f64e52d9fbd809490321ae56d346a6c5a31"
+    },
+    {
+      "path": "assets/opening/crate_r3_dirt_mask.bin",
+      "before": null,
+      "sha256": "cf1fa3f921ee944341ac3449f8cf127dc3302a77f0162824d27ea31d146bf002"
+    },
+    {
+      "path": "assets/opening/crate_r3_service_body.bin",
+      "before": null,
+      "sha256": "e8e70385e69992d8e46ab423974c48491a9e3612a566a335815ad08fea6ba7c6"
+    },
+    {
+      "path": "assets/sera_strike_aim_data.gd.remap",
+      "before": null,
+      "sha256": "44b1083f945bc299a0fa30cb6c953d4865612cc6003111af813e5078c3e60948"
+    },
+    {
+      "path": "assets/sera_strike_aim_data.gdc",
+      "before": null,
+      "sha256": "49390af108d3e9daf4edb7d1f59fd41f30a0d792880ec3f0d729c00fd6c512c6"
+    },
+    {
+      "path": "assets/sword_fx/paths.gd.remap",
+      "before": null,
+      "sha256": "fbe39692be006993956b67bb652214f46efc0b8092ba9de4a753f00adaba71b2"
+    },
+    {
+      "path": "assets/sword_fx/paths.gdc",
+      "before": null,
+      "sha256": "16329656c10f476087ac027c0a98494f06494c9d415568dab575476ec23d08dc"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "fce39eb28dff6425fb6d33e371f3be37f7150490997056a8413c869715959a34",
+      "sha256": "627297bbaa5f8cea1ffb3237a82ab96a4a3920dd1856042d4df921f15a4c6717"
+    },
+    {
+      "path": "assets/wr05/fingers.gd.remap",
+      "before": null,
+      "sha256": "821e9e5ad22645aae2c21c097589364e006041b16d70483da1b767a56c244602"
+    },
+    {
+      "path": "assets/wr05/fingers.gdc",
+      "before": null,
+      "sha256": "e92ea3dfb458e4d4dff2d98b683273af42790ffdd776e72ed55a02d58a2f0885"
+    },
+    {
+      "path": "assets/wr05/poses.gd.remap",
+      "before": null,
+      "sha256": "e9f92970edad30073f4d79727b67845ab7c91aaeab8d20ce818bad999ed549bc"
+    },
+    {
+      "path": "assets/wr05/poses.gdc",
+      "before": null,
+      "sha256": "ab7ed87be32ecd055d3070c8c4342feadba67baf77318783dce2e36419835512"
+    },
+    {
+      "path": "models/manifest.json",
+      "before": "040b4d686e7786f0446d0c824971169541ef971c86667ccfcb1640a18763d7d4",
+      "sha256": "96201e33ca2ab3f46cbc46d87b6a03c81067c2d1d593b2b5c3692e6f9c58e0a6"
+    },
+    {
+      "path": "opening/cinema/art.gd.remap",
+      "before": null,
+      "sha256": "e86f2869b2de3c197f0d9a5ff6b6453bb8941f4ab26c9e80381003cea986695c"
+    },
+    {
+      "path": "opening/cinema/art.gdc",
+      "before": null,
+      "sha256": "76588f243ef006a6cdfd640e8057485edff200dea74816c8e21631364157ff28"
+    },
+    {
+      "path": "opening/cinema/assets/crate_r3_dirt_mask.png.import",
+      "before": null,
+      "sha256": "819556e09ae3b7afad4d7b95d7b495058751cca0c6bb851edeb87606ce7961bb"
+    },
+    {
+      "path": "opening/cinema/assets/crate_r3_service_body.glb.import",
+      "before": null,
+      "sha256": "ecfe6001a417a7d130b92de8ac53c2d5540fd174701f8478b7e884d2ae506199"
+    },
+    {
+      "path": "opening/cinema/cast.gd.remap",
+      "before": null,
+      "sha256": "e3b500d58a478acd5df6b52401ba7957cf345393732f211d7ea3713112f036cb"
+    },
+    {
+      "path": "opening/cinema/cast.gdc",
+      "before": null,
+      "sha256": "c20db692394eb79a0aef5078690093d864356c9fafd42ed7a4a31081322c30f5"
+    },
+    {
+      "path": "opening/cinema/chase_drive.gd.remap",
+      "before": null,
+      "sha256": "0cdbef12056536b27746f38411b36eb51469f50b0e086ffa431a355dc9cd1f3b"
+    },
+    {
+      "path": "opening/cinema/chase_drive.gdc",
+      "before": null,
+      "sha256": "5653791cf060d9601fae94d8feee42daed9d13f1979ad8519f98cea290b61132"
+    },
+    {
+      "path": "opening/cinema/chase_motion.gd.remap",
+      "before": null,
+      "sha256": "752e43f1cfac0cfebd135b0380c78bc5b257f8d7f58f6f4db81aa4794b96d116"
+    },
+    {
+      "path": "opening/cinema/chase_motion.gdc",
+      "before": null,
+      "sha256": "69491d7ca574ea144e807814873a5f2efaa16d83a40c49a7bb7d30a3c0699346"
+    },
+    {
+      "path": "opening/cinema/crate_stage.gd.remap",
+      "before": null,
+      "sha256": "7f6a2f9538dcefb9b52a807e738cfc1e08ad3bcd59dc12e57b8dd953ed92d1b7"
+    },
+    {
+      "path": "opening/cinema/crate_stage.gdc",
+      "before": null,
+      "sha256": "2f1ed9d15bbe1954776c2cfcc59b007e1d1c1909eb9e635e2494d906356afb3d"
+    },
+    {
+      "path": "opening/cinema/field_repair.gd.remap",
+      "before": null,
+      "sha256": "d96959dd4144c43ff3536726aaa6543c9981689ea76ac6b4d33d56a87f447e32"
+    },
+    {
+      "path": "opening/cinema/field_repair.gdc",
+      "before": null,
+      "sha256": "02d4a38cfb3ad8832b8ec0fe03f0ea81afe6af0933fa1bf611a76da05e45f900"
+    },
+    {
+      "path": "opening/cinema/light_pass.gd.remap",
+      "before": null,
+      "sha256": "17d09490ccce4de5012927f0bd403dac5e36a0486209376af17b98995aaef8a4"
+    },
+    {
+      "path": "opening/cinema/light_pass.gdc",
+      "before": null,
+      "sha256": "686c7c973198f86f7a80388e641f1c3ac685856580e94b6ad8ea1873bec125fb"
+    },
+    {
+      "path": "opening/cinema/r2_service_shell.gd.remap",
+      "before": null,
+      "sha256": "20bdc85e379755d2bbd2445dec7ca1165d4f2694fe8de8b8cb853d51783e1eac"
+    },
+    {
+      "path": "opening/cinema/r2_service_shell.gdc",
+      "before": null,
+      "sha256": "b84d88ad045e698c3f4b3ca6a29f28cd900f1bb4812485fac8a8aab26b8407c8"
+    },
+    {
+      "path": "opening/cinema/story_beats.gd.remap",
+      "before": null,
+      "sha256": "c50e8f44f162d618c9009680e3df4f2c86b59f464d11f1abb19f5fefe973650f"
+    },
+    {
+      "path": "opening/cinema/story_beats.gdc",
+      "before": null,
+      "sha256": "f3c3a3e77eb3305f29630711a9c58b103a60924490d50e959872016f5f98363b"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "75a4b7edf7fd50326a15fd0ceab04fc4f880123d85734b760ff17f4919a86685",
+      "sha256": "7d6056c5468c28d7ab025a165985740ff6e4aa73ba8faea61031b722c22d6279"
+    },
+    {
+      "path": "scripts/bittaran_down_clearance.gd.remap",
+      "before": null,
+      "sha256": "b0f9a97f552093d49baeced5fb656c894cb77a3fc06f00b32a2db7c9b54fcc8f"
+    },
+    {
+      "path": "scripts/bittaran_down_clearance.gdc",
+      "before": null,
+      "sha256": "a54db8a07ffbafe1eaedb006a7ce320c36442e6245a6d01213025f5d8efe68d6"
+    },
+    {
+      "path": "scripts/bittaran_ground_fx.gd.remap",
+      "before": null,
+      "sha256": "7d00d30ad013546aca94631d09c4afd159a5a07cbd620a5b7a4ba48795d1544d"
+    },
+    {
+      "path": "scripts/bittaran_ground_fx.gdc",
+      "before": null,
+      "sha256": "670c8af833b741b378f3e3fefd8e99a03fac1c05aa163611b623cde812624525"
+    },
+    {
+      "path": "scripts/bittaran_skin.gdc",
+      "before": "d9ca458bdc61eaa9fcec882356493f7e9b3f945b76241b566279f1d7129c4d43",
+      "sha256": "5a3f1532af441d79ba844298a7c47390014a23932bc796a6f5bf498555970cb1"
+    },
+    {
+      "path": "scripts/labo_hero_stage.gd.remap",
+      "before": null,
+      "sha256": "d1d038ce54b9cf1477434699647417fc2cbb4d6f34d399a92260d03340e94d4c"
+    },
+    {
+      "path": "scripts/labo_hero_stage.gdc",
+      "before": null,
+      "sha256": "7c7d018211c39adeac469eb220021268d630673dfc2775ab47e1d367e24fe656"
+    },
+    {
+      "path": "scripts/sera_arms.gdc",
+      "before": "23b2d7f63aba10bdf019bf484549fd785b53041d5779b5025ba17407ceb3244b",
+      "sha256": "76675192de98cd2aa4fc948f0d4ac5a90852729a18f416b08e11c3ab208c22e6"
+    },
+    {
+      "path": "scripts/sera_combo_info.gd.remap",
+      "before": null,
+      "sha256": "eea52e200fa1c87461f34f820587da32cdc0a450f16361a8de25b42caefb41b9"
+    },
+    {
+      "path": "scripts/sera_combo_info.gdc",
+      "before": null,
+      "sha256": "8d7ce0bfa1e77e33c82ff37c0d3f8c3250e928ed8e95f94d716064bdd3277f00"
+    },
+    {
+      "path": "scripts/sera_crate_model.gd.remap",
+      "before": null,
+      "sha256": "c3e33c743367922e8c9deafce776239f308ae71d8388c8dec264eabb4593d5c3"
+    },
+    {
+      "path": "scripts/sera_crate_model.gdc",
+      "before": null,
+      "sha256": "fdc14a62e35c64602724cae15a87f905559f582d59cedae11cd3215f38b39e05"
+    },
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "302f9d495ce9866a06fcaef70d792426fa966b9287497d9813e012cbdb09f9ab",
+      "sha256": "049663038683fcb081f70dfc5469b7ed28ae22c89f7403e6baad5f77c14ab731"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gd.remap",
+      "before": null,
+      "sha256": "0921dcf3f11b6f131c2ca833dcac7df23103816ae3c63df1ee9b9c23f8b6c943"
+    },
+    {
+      "path": "scripts/sera_equipment_paint.gdc",
+      "before": null,
+      "sha256": "a67647aea4d895baef56e000a68c1b1915462af5f120782be51822ebf23710a7"
+    },
+    {
+      "path": "scripts/sera_hammer.gd.remap",
+      "before": null,
+      "sha256": "e66c3bdc74832c24e3dc4678afd1a91de76a7e437f596537fd1c5ed58adfb217"
+    },
+    {
+      "path": "scripts/sera_hammer.gdc",
+      "before": null,
+      "sha256": "4dfaf1aa5c0ec89cf8cdd96b8b8afbe3ffaa45c80f376224fec16f47499d95d0"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gdc",
+      "before": "0b60ef4257f0bd59dba592467da8719bfbd1dff1230dd1d90b08c075bba0c593",
+      "sha256": "da5cecc641b293be340c2dd59fed03fbac967463e81df969c74d27ca38afbefb"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "c322ec09ef0abfda3a126f87ff73da6acee212b535986fd7fd4562b60e22cc38",
+      "sha256": "3d45816c11cac366325b9f800f8e8b8a29450b6ca9cd4482522fcb2e5b1a387f"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "8e4a7ec62b24c445b9ee6b0821388e288e17e6a67741db3d58a860e390755369",
+      "sha256": "4c1e6d18aaf1515c87834db9189e5c3546041dc2c46e62b1212abb29c144d94b"
+    },
+    {
+      "path": "scripts/sera_save.gd.remap",
+      "before": null,
+      "sha256": "cc02827ec3fc38012b2a63479d8ccae774935965e112e8c91c148e8356e26abf"
+    },
+    {
+      "path": "scripts/sera_save.gdc",
+      "before": null,
+      "sha256": "a9bb17731aed4d3a14989a6f3d9f39e2fe85913c7168ba1bc638a359d1a1179c"
+    },
+    {
+      "path": "scripts/sera_wr05.gdc",
+      "before": "5f4c1cc11af09f1d441f7402cd6f32a6c5efa68ead9ca5d7790f86aa48841853",
+      "sha256": "4fe1fc27e59bce5c177f6af2555a98c09ea6d9103ed2538aa914dff6f92c5f4e"
+    },
+    {
+      "path": "scripts/sera_wr05_timing.gd.remap",
+      "before": null,
+      "sha256": "6e4da474594e387959593f639b548ab2ecf535cdaa4625b04d577b9dbf0587d1"
+    },
+    {
+      "path": "scripts/sera_wr05_timing.gdc",
+      "before": null,
+      "sha256": "1cd13366652ec710798f2811c996ad2a02f1911c78eae069432736e4d001f54d"
+    },
+    {
+      "path": "shaders/bittaran_dust.gdshader",
+      "before": null,
+      "sha256": "a142ab9485504f202ee910450c93a940ada01ac8fc42ec15d0340df66701ff0d"
+    },
+    {
+      "path": "shaders/bittaran_floor_crack.gdshader",
+      "before": null,
+      "sha256": "06f948f5e7e63634ace09d49ec7c9d1067725eb2bce659fb77ad1a230e4cee6e"
+    },
+    {
+      "path": "shaders/bittaran_lit_wear.gdshader",
+      "before": "354a8e8ccb0070fd1ba35ff1d35bfacd463e5bfc314151daaba5dc2066134eee",
+      "sha256": "e544da1284684a359983f3ecaf33cd1c7b00bb3bce882a2a87e939d1cb68a1c2"
+    },
+    {
+      "path": "shaders/bittaran_shockwave.gdshader",
+      "before": null,
+      "sha256": "7c71a337c0210d4c240b67086f049616a9aa4ca2a5cca13200f03ded04a99935"
+    },
+    {
+      "path": "shaders/bittaran_wreck_smoke.gdshader",
+      "before": null,
+      "sha256": "967a8618f807c428b2fa92df63dcc128be7cd8e9959c34a48ce1bc4ac40b67c2"
+    }
+  ],
+  "removed": []
+}
