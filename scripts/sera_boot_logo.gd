@@ -2,9 +2,9 @@ extends ColorRect
 ## 起動ロゴ。アプリを起動した時に1回だけ、起動画面の上に約3.5秒重ねる。
 ## 画面のどこかをタップするか、キーを押すと飛ばせる。飛ばすタップは、下のボタンへ届かない。
 const LOGO := "res://assets/boot/uchida_logo.png"
-const VOICE := "res://assets/boot/uchidaya_m2_deep_c.ogg"
+const VOICE := "res://assets/boot/uchidaya_female_a_slow2.ogg"
 const FADE_IN := 0.3
-const VOICE_AT := 0.55
+const VOICE_AT := 0.557
 const AFTER_VOICE := 0.8
 const DISPLAY_TIME := 3.5
 const VOICE_TIMEOUT := 5.0  # 音声の出力が止まっても起動画面を塞ぎ続けない
@@ -38,7 +38,7 @@ static func open_over(menu: Control) -> void:
     menu.add_child(cover)
 
 func _build(picture: Texture2D) -> void:
-    color = Color("#131313")
+    color = Color("#fcf8f1")
     z_index = 100
     mouse_filter = Control.MOUSE_FILTER_STOP
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
