@@ -32,27 +32,10 @@ static func open_over(menu: Control) -> void:
     menu.add_child(cover)
 
 func _build(picture: Texture2D) -> void:
-    color = Color("#101923")
+    color = Color.BLACK
     z_index = 100
     mouse_filter = Control.MOUSE_FILTER_STOP
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var glow := Gradient.new()
-    glow.set_color(0, Color("#34434f"))
-    glow.set_color(1, Color("#101923"))
-    var light := GradientTexture2D.new()
-    light.gradient = glow
-    light.fill = GradientTexture2D.FILL_RADIAL
-    light.fill_from = Vector2(0.5, 0.5)
-    light.fill_to = Vector2(1.0, 0.5)
-    light.width = 512
-    light.height = 512
-    var back := TextureRect.new()
-    back.texture = light
-    back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-    back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(back)
     _logo = TextureRect.new()
     _logo.texture = picture
     _logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -61,7 +44,8 @@ func _build(picture: Texture2D) -> void:
     _logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _logo.anchor_left = (1.0 - WIDTH) * 0.5
     _logo.anchor_right = (1.0 + WIDTH) * 0.5
-    _logo.anchor_bottom = 1.0
+    _logo.anchor_top = (1.0 - WIDTH) * 0.5
+    _logo.anchor_bottom = (1.0 + WIDTH) * 0.5
     _logo.modulate.a = 0.0
     add_child(_logo)
 
