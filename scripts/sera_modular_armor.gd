@@ -391,7 +391,7 @@ const SOURCES := {
     "RBG": "res://models/modular/rbg_r01.glb",
     "RBH": "res://models/modular/rbh_r01.glb",
     "LPS": "res://models/modular/lps_r01.glb",
-    "SHR": "res://models/modular/shr_r03.glb",
+    "SHR": "res://models/modular/shr_r04.glb",
     "RAI": "res://models/modular/rai_r04.glb",
     "TAR": "res://models/modular/tar_r04.glb",
     "FUJ": "res://models/modular/fuj_r04.glb",

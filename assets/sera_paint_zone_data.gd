@@ -42,7 +42,7 @@ const MATERIALS := {
     "D02": {"whd_accent": 5, "whd_armor": 1, "whd_armorsub": 2, "whd_burnt": 2, "whd_burnt_light": 2, "whd_cable_grey": 7, "whd_cable_red": 5, "whd_core": 7, "whd_coreslot": 3, "whd_frame": 3, "whd_framesub": 4, "whd_visor": 6, "whd_wire": 7},
     "FIN": {"fin_glow_yellow": 5},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
-    "SHR": {"shr_accent": 5, "shr_accentsub": 6, "shr_armor": 1, "shr_armorsub": 2, "shr_core": 7, "shr_frame": 3, "shr_framesub": 4, "shr_glow": 6, "shr_metal": 4},
+    "SHR": {"shr_accent": 5, "shr_accentsub": 6, "shr_armor": 1, "shr_armorsub": 2, "shr_core": 7, "shr_frame": 3, "shr_framesub": 4, "shr_glow": 6, "shr_glowsub": 6, "shr_metal": 4},
     "LPS": {"lps_armor": 1, "lps_crystal": 5, "lps_crystaldeep": 5, "lps_crystallight": 5, "lps_dome": 3, "lps_frame": 3, "lps_framesub": 4, "lps_glow": 6, "lps_metal": 7, "lps_void": 3, "lps_window": 2},
     "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
@@ -331,7 +331,7 @@ const NATIVE := {
     },
     "SHR": {
         "arms": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "3e4044", 5: "54565a", 7: "3e4044"},
-        "head": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "4e5053", 6: "ffc434", 7: "3e4044"},
+        "head": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "3e4044", 6: "f4b842", 7: "3e4044"},
         "legs": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "4e5053", 5: "54565a", 6: "4c351f", 7: "3e4044"},
         "torso": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "3e4044", 5: "54565a", 7: "3e4044"},
     },
