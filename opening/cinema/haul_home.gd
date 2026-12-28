@@ -17,7 +17,7 @@ const HOME:=4.1865           # 13Home
 const HOOKED:=1.060          # the sockets have her
 const TRY:=RISE+.20          # she leans into it
 const HEAVE:=RISE+.74        # and he comes up
-const CLEAR:=.096            # metres the frame hangs off the ground
+const CLEAR:=.164            # metres the frame hangs off the ground
 
 static func owns(t:float)->bool:
     return t>=CUT and t<=LAST
@@ -28,7 +28,7 @@ static func clock(t:float)->float:
 # --- the frame -------------------------------------------------------------------
 # Degrees it leans after her, about its near edge while that is on the ground.
 const TILT:=[[TRY,0.],[HEAVE,.9],[HEAVE+.30,3.0],[HEAVE+.74,4.6],[HOME,4.6]]
-const LIFT:=[[HEAVE+.14,0.],[HEAVE+.36,.024],[HEAVE+.66,.080],[HEAVE+.94,CLEAR],[HOME,CLEAR]]
+const LIFT:=[[HEAVE+.14,0.],[HEAVE+.36,.041],[HEAVE+.66,.137],[HEAVE+.94,CLEAR],[HOME,CLEAR]]
 const NEAR_EDGE:=Vector3(0.,.028,-.16)
 
 # Where her hips go over the ground, and how she is turned.

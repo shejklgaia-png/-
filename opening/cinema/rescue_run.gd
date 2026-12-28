@@ -40,6 +40,7 @@ static func armed()->Run.Track:
 static func leaving()->Run.Track:
     if not _tracks.has(&"leaving"):
         var track:=Run.Track.new([[EXIT_IN,1.1,1.0],[132.86,2.2,1.02],[133.10,3.4,1.42],[133.27,3.6,0.],[EXIT_END,3.6,0.]],18.232,.52)
+        track.rise=.030      # she comes out standing, not crouched
         track.side_keys=[[EXIT_IN,.028],[132.95,.02],[EXIT_END,.05]]
         track.prints={0:Vector2(.311,18.578),1:Vector2(-.204,17.983)}
         track.holds={1:133.005}

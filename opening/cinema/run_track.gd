@@ -40,6 +40,7 @@ var heading:=0.
 var prints:Dictionary={}     # half-turn index -> Vector2(x,ankle z) already on the ground
 var holds:Dictionary={}      # half-turn index -> time its toe lets go, when not the gait's own
 var lanes:=Vector2(-.165,.165)
+var rise:=0.                 # metres the pelvis rides above the gait's own height
 var steady:=1.               # share of the gait's own rise and twist she lets through
 
 ## keys: [time, m/s, strides per second or 0 for the gait's own].
@@ -92,6 +93,7 @@ func speed(s:float)->float:
     return lerpf(speeds[i],speeds[i+1],u-i)
 func style(s:float)->Dictionary:
     var g:=gait(speed(s)).duplicate()
+    g.rest+=rise
     g.bob*=steady
     g.twist*=steady
     # The stride really covered at this moment, also while accelerating.
