@@ -10,11 +10,12 @@ const CORNERS := [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
 const STEEL_SHEET := "res://assets/base/deck_steel.res"
 const PAD_SHEET := "res://assets/base/deck_pads.res"
 const STEEL_METERS := 81.0
+const STEEL_GAIN := 2.4  ## 床を枠線の黒から離し、施設が床へ沈まないようにする
 const SITE_ORDER := ["NEXUS", "LABO", "SCRAP_COLLECTOR", "SMELTER",
     "RECYCLER", "GENERATOR", "STORAGE", "BUILD_TERMINAL"]
 
 static func _draw_sheet(parent: Node3D, label: String, path: String,
-        vertices: PackedVector3Array, uv: PackedVector2Array) -> void:
+        vertices: PackedVector3Array, uv: PackedVector2Array, gain := 1.0) -> void:
     if vertices.is_empty():
         return
     var normals := PackedVector3Array()
@@ -38,6 +39,7 @@ static func _draw_sheet(parent: Node3D, label: String, path: String,
     surface.shader = preload("res://shaders/sera_base_deck_lighting.gdshader")
     surface.set_shader_parameter("baked_sheet", load(path))
     surface.set_shader_parameter("use_baked_sheet", true)
+    surface.set_shader_parameter("deck_gain", gain)
     draw.material_override = surface
     draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(draw)
@@ -50,7 +52,7 @@ static func draw_floor(parent: Node3D, sites: Array[Dictionary],
         var point := (corner - Vector2.ONE * 0.5) * 256.0
         vertices.append(Vector3(point.x, -0.04, point.y))
         uv.append(point / STEEL_METERS + Vector2.ONE * 0.5)
-    _draw_sheet(parent, "GridPlateBatch_Ground", STEEL_SHEET, vertices, uv)
+    _draw_sheet(parent, "GridPlateBatch_Ground", STEEL_SHEET, vertices, uv, STEEL_GAIN)
 
     # Reserve the exact same footprint as the placement editor. Clipped
     # pieces retain the UVs of the entire pad, without duplicating drains.

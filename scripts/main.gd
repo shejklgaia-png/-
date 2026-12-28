@@ -1095,7 +1095,7 @@ func _build_world() -> void:
     var floor_mesh := BoxMesh.new()
     floor_mesh.size = Vector3(160.0, 0.12, 160.0)
     var floor_mat := StandardMaterial3D.new()
-    floor_mat.albedo_color = Color("252f3b")
+    floor_mat.albedo_color = Color("303233")
     floor_mat.roughness = 1.0
     var floor_instance := MeshInstance3D.new()
     floor_instance.name = "Floor"
@@ -1111,7 +1111,7 @@ func _build_world() -> void:
     WorldCelShading.apply_environment_to_geometry(floor_instance, 0.20)
 
     var grid_mat := StandardMaterial3D.new()
-    grid_mat.albedo_color = Color("111821")  # v37: higher-contrast dark grid
+    grid_mat.albedo_color = Color("1f2021")  # v37: higher-contrast dark grid
     grid_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     # 82本の線を1つの形にまとめ、1回で描く。
     var lines := SurfaceTool.new()

@@ -9,36 +9,41 @@ extends RefCounted
 ##  sky 地平の色 / top 真上の色 / cloud 雲 / ground 床 / line 床の線 / mark 床の模様
 ##  tones 遠景の材料の色(明・中・暗・差し色) / glow 灯りの色 / sun, ambient 機体に当たる光の色
 ##  haze 床が地平の色へ溶け始める距離と、溶けきる距離(m)
+##
+## 色の決まり(実測と由来は docs/ledger の「color-balance」):
+##  床の明るさは L* 28〜34。これより暗いと機体の暗い関節と銃が沈み、明るいと白い装甲が映えない。
+##  床の色味は地域ごとに変え、鮮やかさ C* は8まで。どの地域も茶色へ寄せない。隣り合う地域とは色差5以上離す。
+##  空の C* は14まで。上へ行くほど暗くし、体力などの白い文字を読めるようにする。sun, ambient, glow は機体と灯りの色なので触らない。
 const AREAS: Array[Dictionary] = [
     {"id": "scrap", "name": "廃材平原", "code": "SCRAP PLAIN",
-        "sky": Color("#a68c78"), "top": Color("#5f5e68"), "cloud": Color("#8b7a72"),
-        "ground": Color("#3d3431"), "line": Color("#231c1a"), "mark": Color("#4a3e38"),
-        "tones": [Color("#9b6746"), Color("#74503e"), Color("#4f3d38"), Color("#7d8184")], "glow": Color("#e8c49a"),
+        "sky": Color("#a48e7d"), "top": Color("#54545b"), "cloud": Color("#8a7c74"),
+        "ground": Color("#4e403c"), "line": Color("#312825"), "mark": Color("#5e4e46"),
+        "tones": [Color("#906d57"), Color("#6f574a"), Color("#50433f"), Color("#7e8285")], "glow": Color("#e8c49a"),
         "sun": Color("#fbe9d6"), "ambient": Color("#c6c0c6"), "haze": Vector2(16.0, 120.0)},
     {"id": "front", "name": "旧防衛線", "code": "OLD FRONT",
-        "sky": Color("#aea68c"), "top": Color("#5d6563"), "cloud": Color("#98937f"),
-        "ground": Color("#403f36"), "line": Color("#26261f"), "mark": Color("#4d4b3e"),
-        "tones": [Color("#8d886f"), Color("#6b6a59"), Color("#4b4d45"), Color("#a2643c")], "glow": Color("#e3d49a"),
+        "sky": Color("#aea894"), "top": Color("#4d5455"), "cloud": Color("#9a9686"),
+        "ground": Color("#434339"), "line": Color("#292923"), "mark": Color("#504f43"),
+        "tones": [Color("#8d8977"), Color("#6e6c5f"), Color("#4f4f47"), Color("#986a4e")], "glow": Color("#e3d49a"),
         "sun": Color("#f6eeda"), "ambient": Color("#c1c4c4"), "haze": Vector2(16.0, 125.0)},
     {"id": "works", "name": "白色工廠", "code": "WHITE WORKS",
-        "sky": Color("#6d828d"), "top": Color("#36464f"), "cloud": Color("#5a6e79"),
-        "ground": Color("#343e47"), "line": Color("#1d252c"), "mark": Color("#46525b"),
-        "tones": [Color("#7b8d97"), Color("#566872"), Color("#3a4a54"), Color("#b08d43")], "glow": Color("#d8e6c8"),
+        "sky": Color("#6a7c85"), "top": Color("#37444b"), "cloud": Color("#596b73"),
+        "ground": Color("#4a5052"), "line": Color("#2c3134"), "mark": Color("#5d6366"),
+        "tones": [Color("#7d8b93"), Color("#596870"), Color("#3f4c54"), Color("#a98e5d")], "glow": Color("#d8e6c8"),
         "sun": Color("#e3ecff"), "ambient": Color("#b6c6dc"), "haze": Vector2(18.0, 125.0)},
     {"id": "skyway", "name": "高架空路", "code": "SKYWAY",
-        "sky": Color("#83a3b7"), "top": Color("#41698c"), "cloud": Color("#a9c0cc"),
-        "ground": Color("#39424c"), "line": Color("#212830"), "mark": Color("#8b979d"),
-        "tones": [Color("#8496a2"), Color("#5f7484"), Color("#435766"), Color("#b5763f")], "glow": Color("#e6eef0"),
+        "sky": Color("#84a2b5"), "top": Color("#3a5d78"), "cloud": Color("#acc0ca"),
+        "ground": Color("#404952"), "line": Color("#272e34"), "mark": Color("#8e969c"),
+        "tones": [Color("#8596a1"), Color("#637683"), Color("#475865"), Color("#aa7b57")], "glow": Color("#e6eef0"),
         "sun": Color("#eef2ff"), "ambient": Color("#bccbe2"), "haze": Vector2(20.0, 130.0)},
     {"id": "cathedral", "name": "大聖堂跡", "code": "CATHEDRAL",
-        "sky": Color("#94767f"), "top": Color("#40364d"), "cloud": Color("#7a6170"),
-        "ground": Color("#3a333c"), "line": Color("#211c24"), "mark": Color("#4a4049"),
-        "tones": [Color("#7f6b75"), Color("#5e4f5d"), Color("#423848"), Color("#a5824e")], "glow": Color("#efc48e"),
+        "sky": Color("#8c717a"), "top": Color("#3f374a"), "cloud": Color("#76616e"),
+        "ground": Color("#4b404a"), "line": Color("#2d262d"), "mark": Color("#5a4e57"),
+        "tones": [Color("#7a6a74"), Color("#5c505c"), Color("#433a48"), Color("#9f845e")], "glow": Color("#efc48e"),
         "sun": Color("#f6e4e2"), "ambient": Color("#c0bdd0"), "haze": Vector2(16.0, 120.0)},
     {"id": "mist", "name": "霧の森", "code": "MIST WOODS",
-        "sky": Color("#a4b7af"), "top": Color("#58706a"), "cloud": Color("#b4c4bc"),
-        "ground": Color("#3b4743"), "line": Color("#232c29"), "mark": Color("#4a5954"),
-        "tones": [Color("#6e827a"), Color("#50635c"), Color("#394a45"), Color("#8a6f4a")], "glow": Color("#e2ece2"),
+        "sky": Color("#9eb1a9"), "top": Color("#465854"), "cloud": Color("#b4c3bc"),
+        "ground": Color("#3d4945"), "line": Color("#252e2b"), "mark": Color("#4d5c55"),
+        "tones": [Color("#70817a"), Color("#53635d"), Color("#3e4c47"), Color("#867055")], "glow": Color("#e2ece2"),
         "sun": Color("#e8f2ea"), "ambient": Color("#bccbcb"), "haze": Vector2(12.0, 92.0)},
 ]
 const BOSSES: Dictionary = {
