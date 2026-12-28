@@ -1,0 +1,108 @@
+{
+  "base": 705,
+  "base_pck_sha256": "a4c68d0ada0ce56f7c8fe7b82c1442a1e4db380445dc4c2cb2fe37edda0426b9",
+  "base_entries": 372,
+  "merged_entries": 372,
+  "version": 266,
+  "game_commit": "4e6af4169de347c279e0efd58dd679c24e585a62",
+  "changed": [
+    {
+      "path": ".godot/imported/H55.png-0895097b471f0e14ec6807f8c69fe935.ctex",
+      "before": "b1b537bcd4262a543ae65a964b878917db559183bd1a3e2a9fd9a8b1715028aa",
+      "sha256": "b18680e2a87f52c9a7fd25a3d85834e162c51074cf64e90a4417daf0ba5cdaff"
+    },
+    {
+      "path": ".godot/imported/H55.png-4e2c41504194a0b6c72e124be094ac0c.ctex",
+      "before": "86bbfefaf5c6019c2347fc735aaa5e16dcd1e3d9e8b07d358a05e22e32f43413",
+      "sha256": "8f9f31a6eedcf7ab02a55d1d11eec6000e34aaa285508362d5c7bdf1362ae8b4"
+    },
+    {
+      "path": ".godot/imported/H55.png-690385105041165483e1e6690b1193fe.ctex",
+      "before": "7e524326bd98549d39ba15e6d8662f570ea9b8547170f7100cbcac80aa9e89af",
+      "sha256": "cc57f45c52a0dfdb726345d0ccce4af5130d5d83cbc610f22490f00013f7b4ad"
+    },
+    {
+      "path": ".godot/imported/H55.webp-1ffca5a124ee52d9a761b37999243518.ctex",
+      "before": "53d79f0eadd261d469700d9a1ca11f4d10f147f10c49cc0cc83aa9dcb9f639fe",
+      "sha256": "2c6beab252ab9b99247e3881286a08336675568b8f3967b1d0dabe8a21c4eaa6"
+    },
+    {
+      "path": ".godot/imported/SHR.webp-65f1ab8af02a2007123d7520f4c36e70.ctex",
+      "before": "ed58614e2800a0edc12a22303d1de4fd3c4b7caf1289064822505976a6361789",
+      "sha256": "8633864c93acc56f9dd95c32bdd35075c273276fad93299eb026d8a0356b56ce"
+    },
+    {
+      "path": ".godot/imported/SHR.webp-e35af0277f2b33e0370ea9fe2b364d0e.ctex",
+      "before": "0762246236fce952fde4248867b9f744ed391d0e42261ca078f83662cec1478e",
+      "sha256": "bf7f9c8f7c2883bc62750b9a4ea26cba175e071bc02dc41b566fe52320dc287b"
+    },
+    {
+      "path": ".godot/imported/shr_r04.glb-b7b877299480421def5e5b1beca3a645.scn",
+      "before": null,
+      "sha256": "20f853f5076be759e07d5dc70761e6d8892203a760e1d22065c2aead6340b69a"
+    },
+    {
+      "path": ".godot/imported/shr_r04_shr_detail.png-d62ddefe8ea6af6b1da13c56b9f5adbe.ctex",
+      "before": null,
+      "sha256": "0869d55a7ec55f1833dfa9760c0640aab5347776917df06c571977f33d62a4dc"
+    },
+    {
+      "path": "assets/machines/parts.gdc",
+      "before": "2e045aa642320599d78e58662c7b61ae0cc0d9d1ede97230be1fb1d2bb1b579a",
+      "sha256": "e86289f3cce799e269163f3ac4e9f2aa2f2c9f363c0905749255a1d9a27b0d9a"
+    },
+    {
+      "path": "assets/sera_paint_zone_data.gdc",
+      "before": "13a6f0d435b72c47f35342e0263a6f9e0489d97840da359b0149ccd0ad02471e",
+      "sha256": "aa3999815c9357a15bfedaa57f89dd395d9d1d129974e61d4c248a901e3d3247"
+    },
+    {
+      "path": "assets/ui/sera_equipment_icons/manifest.json",
+      "before": "1acc3911b18c873f1c38a828eddbdb405a254b04eef933f8698cd66f686ee8ee",
+      "sha256": "88bc863803af3a27102eef5217000af748a73ff5668470c7aac56c0242fd9f49"
+    },
+    {
+      "path": "models/manifest.json",
+      "before": "b1b7c4d0b2acad939af7a697b9c3188e30550cee23c9969d64737dcd949d1439",
+      "sha256": "d4d2070916234eed0040be017aa2431039fd0a8df2f306b1b6f448d82bf0ed3b"
+    },
+    {
+      "path": "models/modular/shr_r04.glb.import",
+      "before": null,
+      "sha256": "e3202b9e4be584fb6c8bfafb66ded0b02cbdb451975ffb540399d065a96799e6"
+    },
+    {
+      "path": "models/modular/shr_r04_shr_detail.png.import",
+      "before": null,
+      "sha256": "3f97961dfe8cc196e9c815d2510c20e4877bb6feef0c6dced2da045b98942ed5"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gdc",
+      "before": "df229970f15790e219516367db3907e6959436208d27c8cbc58c4ad8e6043869",
+      "sha256": "af63ddfa5078ca9a11b2662968b7dbed7cf7eec9881b34ad6b7f0ec7cdc586e4"
+    },
+    {
+      "path": "scripts/sera_prototype_catalog.gdc",
+      "before": "f9a79a5df5b235176f54cc11879ec566119cf41fed99792da8cd4c2cf5ad558f",
+      "sha256": "73fb5976eaa825851f8c4db0336c90e36ec4b34edc187b38a62054cf77f77fa9"
+    }
+  ],
+  "removed": [
+    {
+      "path": ".godot/imported/shr_r03.glb-2e8917165e18e7aec96cb635538f19dc.scn",
+      "before": "9d2fa8fb94a2e9aa0f13ff0d5435c55d58e945863e6ff4480a4230aead46cade"
+    },
+    {
+      "path": ".godot/imported/shr_r03_shr_detail.png-d002f11d3796c09a18a65afc40cca5ce.ctex",
+      "before": "73504ff78fed241c048bbbbaab35a17966dd193b029a007649db5e4beacfffc8"
+    },
+    {
+      "path": "models/modular/shr_r03.glb.import",
+      "before": "d989b39806bdbea8fc101fbb87003ad05f6f52b87feddf47adbd48898ab2cf72"
+    },
+    {
+      "path": "models/modular/shr_r03_shr_detail.png.import",
+      "before": "bee9e1a15f8676138da8fefe612f139d508ee8be38d83ebc6c7fb37c5301045c"
+    }
+  ]
+}
