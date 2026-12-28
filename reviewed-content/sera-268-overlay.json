@@ -1,0 +1,31 @@
+{
+  "base": 705,
+  "base_pck_sha256": "ddcc7a7287d08fc69ee168c4f24ff75521e4fc7c2c387659f0ce91d74f6c7292",
+  "base_entries": 372,
+  "merged_entries": 374,
+  "version": 268,
+  "game_commit": "02917b622182577e2ef019250a205440ab15ba9b",
+  "changed": [
+    {
+      "path": ".godot/imported/ROYAL.webp-a1c59ba139f5561c73b48073b00df1a4.ctex",
+      "before": null,
+      "sha256": "cfb6b68e6ce237683ce8872003238fb221bcba350c3a54fb200f7d2e7fa13862"
+    },
+    {
+      "path": "assets/arms/poses.gdc",
+      "before": "737bfee1f04a2083a0120d0b8eb32bad1404a2a18a623f31283792b54e23ba5d",
+      "sha256": "b47a8b348c94f343f882ebfa816b63385af21dce3f144920d13673eac1ada02a"
+    },
+    {
+      "path": "assets/arms/previews/ROYAL.webp.import",
+      "before": null,
+      "sha256": "3a2547c4786265a5c95e328ee4906688e1e78e06f1204a2136df0f10a742d840"
+    },
+    {
+      "path": "scripts/sera_arms.gdc",
+      "before": "ee5f690796452e9f35119d3b10b021cb521534e250cd79002daaf25517f93447",
+      "sha256": "ac3a8cfbb27432199b7f99d85197720edd3b153daa21ba5b194a02e8f0fc8edf"
+    }
+  ],
+  "removed": []
+}
