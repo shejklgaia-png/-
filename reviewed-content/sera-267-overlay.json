@@ -1,0 +1,16 @@
+{
+  "base": 705,
+  "base_pck_sha256": "7a4513688ffa1b42341c6bd0a669f7fc5cc02281134730a04d4631db80997293",
+  "base_entries": 372,
+  "merged_entries": 372,
+  "version": 267,
+  "game_commit": "5419273f094dbeca49546410cfc3980de60bfcaa",
+  "changed": [
+    {
+      "path": "scripts/sera_blowback.gdc",
+      "before": "a0693805656145415133e5a56fbd7b499bdac3e90b8c17c664d5b0863e2e92a5",
+      "sha256": "aef38f83e6bd28f60d7986964d287541c747ae342e23055a3b55167955609ccc"
+    }
+  ],
+  "removed": []
+}
