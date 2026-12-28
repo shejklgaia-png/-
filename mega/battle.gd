@@ -118,6 +118,8 @@ func _advance_jump(delta: float) -> void:
     if climb.leap.is_empty(): super._advance_jump(delta)
     else: player.velocity = Vector3.ZERO; rig.call("set_jump_progress", climb.leap_f())
 func _enter_jump_fall() -> void: if climb.leap.is_empty(): super._enter_jump_fall()
+func leap_show() -> void:      # 演出で跳ぶ時
+    jump_active = true; jump_elapsed = 0.0; jump_fall_after_action = false; jump_horizontal_velocity = Vector3.ZERO; player.velocity = Vector3.ZERO; rig.call("start_jump"); rig.call("set_jump_progress", 0.0)
 func leap_done() -> void: jump_active = false; jump_elapsed = 0.0; player.velocity = Vector3.ZERO; landing_from_somersault = false; landing_active = true; landing_elapsed = 0.0; rig.call("start_landing", false)
 func _advance_landing(delta: float) -> void:
     if climb.land_t < 0.0: super._advance_landing(delta); return

@@ -1,7 +1,7 @@
 extends "res://scripts/target_parts.gd"
 ## 重機の、ロックできる所(小砲台・中砲台・食い込んだ頭)。場所と耐久は battle_climb.gd が持つ。
 ## face と raw は、食い込んだ顎の先と横へ立てば、どこからでも届く大きさ
-const SIZE := {"sg9": Vector3(0.85, 1.5, 0.85), "gun": Vector3(0.75, 1.5, 0.75), "head": Vector3(1.5, 1.6, 1.5), "sg1": Vector3(0.9, 1.5, 0.9), "strut": Vector3(0.8, 1.5, 0.8), "brake": Vector3(0.45, 1.5, 0.45), "sg2": Vector3(1.2, 1.5, 1.2), "horn": Vector3(1.6, 1.6, 1.6), "face": Vector3(2.0, 1.6, 2.7), "raw": Vector3(2.6, 1.6, 3.9), "warden": Vector3(1.0, 1.6, 1.0), "core": Vector3(1.9, 1.9, 1.9)}
+const SIZE := {"track": Vector3(3.6, 1.5, 1.5), "sg9": Vector3(0.85, 1.5, 0.85), "gun": Vector3(0.75, 1.5, 0.75), "head": Vector3(1.5, 1.6, 1.5), "sg1": Vector3(0.9, 1.5, 0.9), "strut": Vector3(0.8, 1.5, 0.8), "brake": Vector3(0.45, 1.5, 0.45), "sg2": Vector3(1.2, 1.5, 1.2), "horn": Vector3(1.6, 1.6, 1.6), "face": Vector3(2.0, 1.6, 2.7), "raw": Vector3(2.6, 1.6, 3.9), "warden": Vector3(1.0, 1.6, 1.0), "core": Vector3(1.9, 1.9, 1.9)}
 const DEFENSE := 0.15
 var d: Node
 func _ready() -> void: pass      # 訓練用の的の部品は作らない

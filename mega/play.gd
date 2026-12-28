@@ -11,6 +11,7 @@ var at := 0.0; var D := {}; var safe := 0.0; var push := Vector3.ZERO
 var foes := {}; var foe := ""; var gun_t := 1.2; var sg_t := 1.0; var hook := 0; var hook_t := 0.0; var gun_hold := false; var wide := 0.0
 var sting := 0.0; var jumps := 0; var hurts := 0; var t_start := 0.0; var over := false; var near := {}; var ready_ := {}; var told := 0
 var show: Node; var bot: Node = null; var sound: Node = null; var log_ev: Array = []
+const TRACK := Vector3(18.4, 1.9, 40.4)      # 履帯の正面。ここを斬って壊す
 var gen := 0; var hd := ""; var hd_c := Vector3.ZERO; var hd_u := Vector3.ZERO; var still_sec := 0.0; var seen := {}; var peek := ""      # 首の場面: ""まだ rise hover bite stuck back done
 const CAMS := {"head": {"r": 9.2, "h": 3.2, "x": -0.4, "w": 0.46, "yaw": 0.0, "up": 2.0, "ahead": 5.0},
     "ground": {"r": 8.4, "h": 3.7, "x": 0.3, "w": 0.20, "yaw": 0.0, "up": 2.2, "ahead": 5.0}, "E": {"r": 7.8, "h": 3.9, "x": 0.2, "w": 0.24, "yaw": 0.0, "up": 1.9, "ahead": 5.0},
@@ -40,12 +41,11 @@ func begin() -> void:
 
 func reset() -> void:
     gen += 1; big = ""; hd = ""; still_sec = 0.0; boss.gaze = null; boss.heat("eye", 0.0); boss.s.merge({"neck": boss.DOCK, "t0yaw": 60.0, "sway": 1.0, "watch": 1.0, "free": 0.0, "cowl": 0.0, "jaw": 8.0, "pitch": 0.0, "nyaw": 0.0}, true)
-    boss.tweens.clear(); boss.dead.clear(); boss.burning.clear(); boss.s.merge({"tilt": 1.0, "snap": 1.0, "shake": 0.0, "brk": 0.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "tipw": 0.0, "t1roll": 0.0, "roll": 0.0}, true); boss.hand.clear(); boss.arms.st.mt_L1.on = true; boss.arms.set_now("mt_L1", 20.0, -6.0); boss.arms.set_now("mt_L0", 50.0, -4.0); gun_hold = false
+    boss.tweens.clear(); boss.dead.clear(); boss.burning.clear(); boss.s.merge({"tilt": 0.0, "snap": 0.0, "shake": 0.0, "brk": 0.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "tipw": 0.0, "t1roll": 0.0, "roll": 0.0}, true); boss.hand.clear(); boss.arms.st.mt_L1.on = true; boss.arms.set_now("mt_L1", 20.0, -6.0); boss.arms.set_now("mt_L0", 50.0, -4.0); gun_hold = false
     for i in boss.small_live.size(): boss.small_live[i] = true; boss.burn("sg_%d" % i, 0.0); boss.arms.st["sg_%d" % i].rate = 190.0
-    boss.burn("track_L0", 0.8); boss.burn("mt_L1", 0.0); boss.burn("mt_L1_b", 0.0); boss.advance_z = 0.0; boss.drive = 0.0; boss.zone({"R": false}); boss.apply(0.0)
-    map.build(); surf = "ground"; P = Vector3(24.5, 0, 63.5); on = false; carrier = ""; show_ui = true; cut = true; over = false; face = Vector3.ZERO
-    boss.burning.append(["track_L0", 0.0, Vector3(1.5, 5.5, 4), 0.9])
-    foes = {"sg9": {"name": "小砲台", "hp": 1.0, "surf": "deck1_f", "aim": func(): return boss.wat("sg_9", Vector3(0, 1.1, 0)), "stand": func(): return Map.xz(map.rest * Vector3(18.7, 9.5, 36.3)), "dmg": [0.5, 0.5, 0.5]},
+    boss.burn("track_L0", 0.0); boss.heat("track_L0", 0.0); boss.snap_was = 0.0; boss.belt_was = INF; boss.burn("mt_L1", 0.0); boss.burn("mt_L1_b", 0.0); boss.advance_z = 0.0; boss.drive = 0.0; boss.zone({"R": false}); boss.apply(0.0)
+    map.build(); map.whole(true); surf = "ground"; P = Vector3(24.5, 0, 63.5); on = false; carrier = ""; show_ui = true; cut = true; over = false; face = Vector3.ZERO
+    foes = {"track": {"name": "履帯", "hp": 1.0, "surf": "ground", "aim": func(): return boss.W(TRACK), "stand": func(): return Map.xz(boss.W(TRACK)) + Vector2(0, 3.0), "dmg": [0.13, 0.13, 0.26]}, "sg9": {"name": "小砲台", "hp": 1.0, "surf": "deck1_f", "aim": func(): return boss.wat("sg_9", Vector3(0, 1.1, 0)), "stand": func(): return Map.xz(map.rest * Vector3(18.7, 9.5, 36.3)), "dmg": [0.5, 0.5, 0.5]},
         "gun": {"name": "中砲台", "hp": 1.0, "surf": "deck1_m", "aim": func(): return boss.wat("mt_L1_b", Vector3(0, 0, 11.8)), "stand": gun_stand, "dmg": [0.18, 0.18, 0.30]},
         "head": {"name": "頭部", "hp": 0.0, "surf": "deck1_m", "aim": func(): return boss.wat("head", Vector3(0, 0.3, 8.0)), "stand": func(): return Map.xz(hd_c) - Map.xz(hd_u).normalized() * 2.7, "dmg": [0.27, 0.27, 0.46]}}
     foe = "sg9"; hook = 0; gun_t = 1.4; sg_t = 1.6; jumps = 0; hurts = 0; safe = 0.0; near = {}; ready_ = {}
@@ -55,6 +55,7 @@ func reset() -> void:
     t_start = T; say(); camset(0.01); opening()
 func say() -> void:
     match surf:
+        "ground" when foes.track.hp > 0.0: scene("", "履帯を壊す", "履帯の正面まで走り、タップで斬る")
         "ground", "E", "C", "A": scene("", "崩れた履帯を登る", "段の前ではじくと、跳び移る")
         "deck1_f": scene("", "割れた床を越える", "溝の前ではじくと、跳び越える")
         "deck1_m" when hd in ["rise", "hover", "bite", "stuck"]: scene("", "首が襲ってくる", "庇の下へはじけば、頭は届かない\n顔が床に食い込んだら斬る")
@@ -71,6 +72,7 @@ func W() -> Vector3:
     return P
 func goal() -> Vector3:           # カメラが向く先
     match surf:
+        "ground" when foes.track.hp > 0.0: return Vector3(18.4, 4.2, 38.0)
         "ground": return Vector3(18.0, 5.0, 44.0) if P.z < 58.5 else Vector3(19.5, 4.0, 48.0)
         "E": return Vector3(15.8, 4.5, 44.5)
         "C": return Vector3(18.6, 6.5, 40.5)
@@ -312,8 +314,8 @@ func up_shot(back := 7.4) -> Callable:
         return [me - d * (back - minf(t, 3.0) * 0.25) + Vector3.UP * 1.15 + r * 0.9, (me + d * 4.0 + Vector3.UP * 1.6).lerp(f, 0.31), 64.0]
 func opening() -> void:
     if opt.get("intro", "1") == "0" or seen.has("open"): game_cam(99.0); peek = ""; return
-    var g := gen; seen["open"] = true; peek = "open"; boss.s.snap = 0.0; boss.snap_was = 0.0; boss.s.tilt = 0.0; boss.tw("snap", 1.0, 3.6, "lin"); boss.tw("tilt", 1.0, 1.0, "bounce", 0.45); show.boom(boss.W(Vector3(21.5, 3.0, 36.5)), 1.9, 0.9)      # 目の前で履帯が切れて崩れる。触ればすぐ動ける
-    film(func(t): return [Vector3(30.2 - 0.5 * t, 2.7 + 0.35 * t, 62.5 + 0.4 * t), Vector3(18.4, 4.2 - 0.25 * t, 44.0 + 0.6 * t), 60.0], 99.0); await wait(2.9); if g != gen: return
+    var g := gen; seen["open"] = true; peek = "open"; snd("engine", 0.7)      # 無傷の履帯を見せてから、顔。触ればすぐ動ける
+    film(func(t): return [Vector3(30.2 - 0.5 * t, 2.7 + 0.35 * t, 62.5 + 0.4 * t), Vector3(18.4, 4.2 - 0.25 * t, 44.0 + 0.6 * t), 60.0], 99.0); await wait(1.8); if g != gen: return
     if peek == "open": film(up_shot(), 2.2)
     await wait(0.5); if g != gen: return
     eyes(1.0, 0.25); roar(32.0, 0.35); await wait(1.0); if g != gen: return

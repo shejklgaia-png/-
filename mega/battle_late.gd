@@ -41,6 +41,7 @@ func stand(k: String, v: Vector3) -> void: surf = k; P = map.rest * v; P.y = map
 func jump(k: String) -> void:
     show.prep({"S4": 2, "S5": 3, "S6": 4, "S7": 5, "S9": 7, "S10": 8, "S13": 8}.get(k, 2)); on = false; show_ui = false; boss.advance_z = 0.0; boss.drive = 0.0; hd = "done"; hook = 2; peek = ""; boss.apply(0.0); map.spot("床の溝").on = true; map.gun_down(boss)
     for q in {"S4": ["sg9", "gun"], "S5": ["sg9", "gun", "sg1", "strut", "brake"], "S6": ["sg9", "gun", "sg1", "strut", "brake", "sg2"]}.get(k, ["sg9", "gun", "sg1", "strut", "brake", "sg2", "horn", "face"]): foes[q].hp = 0.0
+    foes.track.hp = 0.0; map.whole(false)
     if k in ["S9", "S10", "S13"]: foes.raw.hp = 0.0
     mobs.clear(); game_cam(99.0)
     match k:
@@ -153,7 +154,9 @@ func hit(id: String, raw: float) -> bool:
         if id == "warden": show.g.kick(Vector3(150 if hole == "back" else -120, 40 * (1 - 2 * (hits_n % 2)), 0)); hits_n += 1
         if foes[id].hp > lo + 0.001: return false
         foes[id].hp = lo; later.append(broke_part.bind(id)); return lo <= 0.0
-    return super.hit(id, raw)
+    var gone := super.hit(id, raw)
+    if id == "track": boss.heat("track_L0", 0.55 * (1.0 - float(foes.track.hp))); snd("clank", 0.8); fx.spark(boss.W(TRACK), Vector3(0, 0.8, 0.8), 14, 9.0)
+    return gone
 var hits_n := 0
 func flash(id: String) -> void:
     if id != "warden": super.flash(id); return
@@ -171,6 +174,7 @@ func broke_part(id: String) -> void:
 
 func die(k: String) -> void:
     match k:
+        "track": note("die", k); snap_track()
         "sg1", "sg2": note("die", k); var i := int(k.right(1)); show.kill_small(i); show.boom(boss.wat("sg_%d" % i), 1.1, 0.35); if i == 2: camset(1.0); say(); door()
         "strut": note("die", k); drop()
         "brake": note("die", k); ride()
@@ -255,6 +259,9 @@ func landed() -> void:
 
 # ---- 敵
 func enemies(dt: float) -> void:
+    if surf == "ground" and foes.track.hp > 0.0 and peek != "open" and not busy and not over:      # 近づくまでは、上の砲台が足元を狙う
+        gun_t -= dt
+        if gun_t <= 0.0: gun_t = 3.6; if flat(W(), boss.W(TRACK)) > 7.0: var at_ := spot_at(Vector2.ZERO); show.shell("mt_L0", func(): return at_, 1.5, 2.4)
     if not surf in LATE: super.enemies(dt); return
     if over or busy: return
     match surf:
@@ -267,6 +274,22 @@ func barrage(k: String, offs: Array, sec: float, r: float) -> void:
     var g := gen
     for i in offs.size(): show.later(0.22 * i, func(): if alive(g) and not busy: show.missile(k, spot_at(offs[i]), sec, r))
 func shots(id: String, i: int, n: int) -> void: show.spray(i, n, 0.14, Vector3.ZERO, func(w: Vector3): if foes[id].hp > 0.0: blow(w, 0.45))
+## 斬った所から履帯が切れる。セラは2回飛び退き、その目の前へ、上から崩れて折り重なる
+func back_off(to: Vector3, sec: float, h: float) -> void:
+    var g := gen; leap = {"a": P, "b": to, "k": {"sec": sec, "h": h}, "t": 0.0}; land_t = -1.0; face = ((P - to) * Vector3(1, 0, 1)).normalized(); snd("boost", 0.7); m.leap_show()
+    await until(func(): return leap.is_empty(), sec + 0.6); if not alive(g): return
+    face = Vector3.ZERO
+func snap_track() -> void:
+    var g := gen; freeze(); boss.heat("track_L0", 0.0); boss.burn("track_L0", 0.8); show.boom(boss.W(Vector3(20.5, 3.0, 38.5)), 1.9, 0.9); snd("break", 1.0)
+    boss.tw("snap", 1.0, 3.6, "lin"); boss.tw("tilt", 1.0, 1.0, "bounce", 0.45); boss.burning.append(["track_L0", 0.0, Vector3(1.5, 5.5, 4), 0.9])
+    film(func(t): return [Vector3(28.6 - 0.3 * t, 4.0 + 0.3 * t, 69.0 + 0.3 * t), Vector3(20.8, 3.4, 48.0), 62.0], 3.0)
+    await back_off(Vector3(23.6, 0, 52.0), 0.62, 1.5); if not alive(g): return
+    await wait(0.18); if not alive(g): return
+    await back_off(Vector3(24.4, 0, 61.0), 0.62, 1.3); if not alive(g): return
+    map.whole(false); await until(func(): return boss.s.snap >= 0.86, 4.0); if not alive(g): return
+    film(up_shot(), 2.2); await wait(0.4); if not alive(g): return
+    eyes(1.0, 0.25); roar(32.0, 0.35); await wait(0.9); if not alive(g): return
+    boss.tw("jaw", 8.0, 0.5); eyes(0.0); gun_t = 1.4; game_cam(1.8); release(); mobs.set_stage("ground"); say()
 ## 首が外から見下ろす。触ればすぐ戻る
 func glance() -> void:
     var g := gen; peek = "end"; neck_up(35.0, 2.2); boss.tw("neck", boss.polar(Vector3(26.6, 26.2, 4.0)), 0.9, "out", 2.5); await wait(0.5); if not alive(g): return

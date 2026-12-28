@@ -64,6 +64,11 @@ func spot(n: String) -> Dictionary:
     for q in spots: if q.name == n: return q
     return {}
 
+## 履帯が無傷の間は、地面に崩れた束が無く、履帯の正面まで近づける
+var pile_ground := {}
+func whole(on_: bool) -> void:
+    if on_: pile_ground = S.ground; _surface("ground", [Vector3(12, 0, 42.7), Vector3(33, 0, 42.7), Vector3(33, 0, 67), Vector3(12, 0, 67)], Vector3.UP, Vector3.ZERO, false)
+    else: S.ground = pile_ground
 ## 砲が項垂れた後: 砲身・砲塔の屋根が歩ける面になる
 func gun_down(b: Node3D) -> void:
     var g := func(p: Vector3) -> Vector3: return rest * b.at("mt_L1_b", p)

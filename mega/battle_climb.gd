@@ -2,7 +2,7 @@ extends "res://mega/play.gd"
 ## 登り道の進行。指・画面・体力・EN・盾・武器・攻撃は、本編の戦闘(battle.gd → scripts/main.gd)がそのまま受け持つ。
 ## ここが持つのは、面の高さ、規定の場所での跳び移り、重機と小型機の動き、カメラの構図だけ。
 const Profile = preload("res://scripts/sera_display_profile.gd")
-const HP := {"sg9": 24.0, "gun": 90.0, "head": 50.0, "sg1": 24.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 225.0, "core": 100.0}      # 標準の剣は1連撃で50
+const HP := {"track": 70.0, "sg9": 24.0, "gun": 90.0, "head": 50.0, "sg1": 24.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 225.0, "core": 100.0}      # 標準の剣は1連撃で50
 const HURT := {"mob": 8.0, "sg9": 14.0, "gun": 44.0, "head": 48.0}
 var m: Node3D; var live := false; var placed := Vector3.ZERO; var leap := {}; var land_t := -1.0; var later: Array = []; var view := Transform3D(); var swept := -1; var hint_t := 0.0; var by := "sg9"; var slow := 0.0
 
@@ -90,7 +90,7 @@ func keep() -> void:
 ## 狙う所と、カメラが向く所
 func aims() -> void:
     foe = ""
-    for k in foes: if foes[k].hp > 0.0 and not (k == "gun" and foes.head.hp > 0.0) and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
+    for k in foes: if foes[k].hp > 0.0 and not (k == "gun" and foes.head.hp > 0.0) and not (k == "sg9" and foes.track.hp > 0.0) and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
     if foe != "" and (foes[foe].aim.call() - W()).dot(Vector3(sin(cyaw), 0, cos(cyaw))) < -1.5: foe = ""
     lock_on = foe != ""; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
 func can_hit(id: String) -> bool: return can_reach() or (id != "" and foes.has(id) and foes[id].surf == surf and (id != "head" or hd == "stuck"))
@@ -133,7 +133,7 @@ func hit(id: String, raw: float) -> bool:
     var p: Vector3 = foes[id].aim.call(); fx.shards(p, 4, 0.16, 6.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); var was: float = foes[id].hp; foes[id].hp = maxf(0.0, was - raw / HP[id]); note("hit", [id, snappedf(foes[id].hp, 0.01)])
     if was > 0.0 and foes[id].hp < 0.01: foes[id].hp = 0.0; later.append(die.bind(id)); return true
     return false
-func flash(id: String) -> void: for q in {"sg9": ["sg_9"], "gun": ["mt_L1_b", "mt_L1"], "head": ["head", "jaw"], "sg1": ["sg_1"], "sg2": ["sg_2"], "strut": ["strut"], "brake": ["crane_hook"], "horn": ["horn", "head"], "face": ["head", "jaw"], "raw": ["head", "jaw"], "core": ["kcore"]}.get(id, []): boss.flash(q)
+func flash(id: String) -> void: for q in {"track": ["track_L0"], "sg9": ["sg_9"], "gun": ["mt_L1_b", "mt_L1"], "head": ["head", "jaw"], "sg1": ["sg_1"], "sg2": ["sg_2"], "strut": ["strut"], "brake": ["crane_hook"], "horn": ["horn", "head"], "face": ["head", "jaw"], "raw": ["head", "jaw"], "core": ["kcore"]}.get(id, []): boss.flash(q)
 func volley() -> void: show.spray(9, 5, 0.15, Vector3.ZERO, func(w: Vector3): if foes.sg9.hp > 0.0: by = "sg9"; blow(w, 0.45))
 func blow(p: Vector3, r: float) -> void:
     if r > 1.0: mobs.sweep(p, r)
