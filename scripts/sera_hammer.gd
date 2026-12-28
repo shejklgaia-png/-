@@ -261,6 +261,10 @@ func fit_grasp(amount: float) -> void:
 func offhand_grasp_weight() -> float:
     return 1.0
 
+# 右手は柄から離さない
+func right_released() -> float:
+    return 0.0
+
 func _swing_from_shoulder() -> bool:
     return false
 

@@ -18,6 +18,9 @@ const DEFAULT_FPS := 60.0
 var playback_fps := DEFAULT_FPS
 const FOLLOW = Timing.END
 const RETURNS := ["Heavy_Return_01", "Heavy_Return_02", "Heavy_Return_03"]
+const RELEASED := Vector2(0.15,0.8) # 表で、剣が右手からこれだけ離れていれば(m)、右手は柄を離している
+const RETURN_SETTLE := 0.25
+const RETURN_IDLE := 0.55 # 戻りのこの割合から、両腕を待機の形へ寄せる
 const FLOOR_SETTLE_SECONDS := [0.195, 0.255, 0.266]
 # Dedicated neutral recovery; its endpoints are the completed strike and
 # the original ready pose. The following strike's rows are never sampled.
@@ -27,6 +30,10 @@ const RECOVERY_SECONDS := [0.71, 0.59, 0.91]
 # 締めは、操作を受け付ける時刻を変えずに大きく振り抜く。残りの振り抜き(この行数)を、戻りの止めの間に見せる
 const FOLLOW_ROWS := [0, 0, 10]
 const RECOVERY_EASE_IN := [0.095, 0.115, 0.17]
+# 振り抜きの止めの後、腹から上と剣の動きを表から読む段。値は表の中の始まりの行(振り終わりと同じ姿勢)と、そこから進む行の数。終わりの行は構え(行0)と同じ姿勢。0の段は今までどおり計算で戻す。
+# 左へ振り抜いた後は左手だけで剣を持っているので、右手から計算すると、剣が体の前を横へ回り、腕が跳ねる
+const RETURN_ROW = Data.RETURN_ROW
+const RETURN_ROWS = Data.RETURN_ROWS
 const LEG_JOINTS := ["Waist", "Thigh_L", "LowerLeg_L", "Foot_L",
     "Thigh_R", "LowerLeg_R", "Foot_R"]
 const START = Timing.START
@@ -56,6 +63,8 @@ var a := 0
 var b := 0
 var weight := 0.0
 var frame := 0.0
+## 戻りの表を読む間の行(-1は使わない)。腰と脚と指は a・b・weight のまま
+var _upper := -1.0
 var landing_mix := -1.0
 var return_progress := -1.0
 var neutral_key := ""
@@ -65,6 +74,8 @@ var recovery_stage := -1
 var front_fit_source := Transform3D.IDENTITY
 var _front_release_arms: Array[Transform3D] = []
 var _follow_shift: Array[Quaternion] = []
+var _idle_right: Array[Quaternion] = [] # 待機の右腕4つと、右手から見た剣の向き
+var _return_shift: Array[Quaternion] = [] # 表で作った戻りの間に消していくずれ
 var _idle_arms: Array[Transform3D] = []
 var _front_offhand_out: Array[Quaternion] = []
 var _front_offhand_idle: Array[Quaternion] = []
@@ -193,17 +204,22 @@ func sample_return(stage: int, seconds: float) -> void:
     weight = smoothstep(RECOVERY_EASE_IN[stage], RECOVERY_SECONDS[stage], seconds)
     if weight > 0.0:
         b = 0
+    if RETURN_ROW[stage] > 0 and seconds > RECOVERY_HOLD[stage] and seconds < RECOVERY_SECONDS[stage]-0.000001:
+        _upper = lerpf(float(RETURN_ROW[stage]),float(RETURN_ROW[stage]+RETURN_ROWS[stage]),clampf(inverse_lerp(RECOVERY_HOLD[stage],RECOVERY_SECONDS[stage],seconds),0.0,1.0))
     return_progress = clampf(seconds / FLOOR_SETTLE_SECONDS[stage],0.0,1.0)
 
 
 ## 戻りに入った時の腕と剣が、表の姿勢からどれだけずれているか(狙いの補正や、機体ごとの合わせの分)
 func _measure_follow() -> void:
     _follow_shift.clear()
-    if recovery_stage < 0 or FOLLOW_ROWS[recovery_stage] <= 0:
+    _return_shift.clear()
+    if recovery_stage < 0:
         return
     var row: int = END[recovery_stage]*Data.STRIDE
     for label in ARM_NAMES:
-        _follow_shift.append(_quat(row+Data.JOINTS.find(label)*8).inverse()*(joints[label] as Node3D).quaternion)
+        _return_shift.append(_quat(row+Data.JOINTS.find(label)*8).inverse()*(joints[label] as Node3D).quaternion)
+    if FOLLOW_ROWS[recovery_stage] > 0:
+        _follow_shift = _return_shift.duplicate()
 
 
 ## 振り抜きの続き。ずれを保ったまま表を進め、進んだ所を戻りの始まりとして覚え直す
@@ -221,6 +237,28 @@ func _present_follow(world_from_rig: Transform3D, amount: float) -> void:
     recovery_sword = front_fit_source
 
 
+## 表で作った戻り。振り終わりにあったずれ(狙いの補正や、機体ごとの合わせの分)を消しながら表を追い、左手を剣へ付け直す
+func _present_return(seconds: float) -> void:
+    var left := 1.0-smoothstep(0.0,RETURN_SETTLE,seconds)
+    for i in ARM_NAMES.size():
+        var joint: Node3D = joints[ARM_NAMES[i]]
+        joint.quaternion = rotation(Data.JOINTS.find(ARM_NAMES[i])*8)*Quaternion.IDENTITY.slerp(_return_shift[i],left)
+    sword.quaternion = rotation(Data.JOINTS.find("Sword")*8)
+    sword.position = _grasp_sample(0) + (grip - RIGHT)
+    fit_grasp(1.0-left)
+    # 構えの腕は、機体ごとの合わせで表と違うことがある。終わりに向けて、待機で見えている腕と剣へ寄せる
+    var settle := smoothstep(RETURN_IDLE,1.0,inverse_lerp(RECOVERY_HOLD[recovery_stage],RECOVERY_SECONDS[recovery_stage],seconds+RECOVERY_HOLD[recovery_stage]))
+    if settle > 0.0 and _idle_arms.size() == 4 and _idle_right.size() == 5:
+        for i in range(4,8):
+            var arm: Node3D = joints[ARM_NAMES[i]]
+            arm.quaternion = arm.quaternion.slerp(_idle_right[i-4],settle)
+        sword.quaternion = sword.quaternion.slerp(_idle_right[4],settle)
+        for i in range(4):
+            var arm: Node3D = joints[ARM_NAMES[i]]
+            arm.quaternion = arm.quaternion.slerp(_idle_arms[i].basis.get_rotation_quaternion(),settle)
+        fit_grasp(1.0-settle if neutral_offset_grip else 1.0)
+
+
 # The weapon leads this non-combat return. Independent elbow interpolation
 # can cross the grip's inverse-kinematic branch and flip the blade over the head.
 func grasp_gap() -> float:
@@ -236,6 +274,10 @@ func remember_neutral(world_from_rig: Transform3D, key: String) -> void:
         _idle_arms.clear()
         for i in range(4):
             _idle_arms.append((joints[ARM_NAMES[i]] as Node3D).transform)
+        _idle_right.clear()
+        for i in range(4,8):
+            _idle_right.append((joints[ARM_NAMES[i]] as Node3D).quaternion)
+        _idle_right.append(sword.quaternion)
         neutral_offset_grip = _front_offhand_idle_gap > 0.025
         _front_offhand_idle.clear()
         if neutral_offset_grip or key.begins_with("C/C/"):
@@ -266,7 +308,7 @@ func _roll_about_blade(pose: Basis) -> float:
 
 
 func carry_neutral(world_from_rig: Transform3D) -> void:
-    if recovery_stage < 0 or weight <= 0.00001 or weight >= 0.99999:
+    if recovery_stage < 0 or _upper >= 0.0 or weight <= 0.00001 or weight >= 0.99999:
         return
     var start := recovery_sword
     var finish := neutral_sword
@@ -346,6 +388,9 @@ func front_return_pose(world_from_rig: Transform3D, seconds: float) -> void:
     if recovery_stage < 0 or seconds >= RECOVERY_SECONDS[recovery_stage]-0.000001:
         return
     var held: float = RECOVERY_HOLD[recovery_stage]
+    if _upper >= 0.0:
+        _present_return(seconds-held)
+        return
     if not _follow_shift.is_empty():
         _present_follow(world_from_rig,minf(seconds/held,1.0))
         if seconds >= held:
@@ -507,6 +552,7 @@ func fit_transition(goal: Transform3D) -> void:
 func sample(f: float) -> void:
     return_progress = -1.0
     landing_mix = -1.0
+    _upper = -1.0
     frame = clampf(f, 0.0, float(Data.END[2]))
     a = floori(frame) * Data.STRIDE
     b = mini(a + Data.STRIDE, keys.size() - Data.STRIDE)
@@ -520,7 +566,14 @@ func _quat(k: int) -> Quaternion:
     return Quaternion(keys.decode_s16(k), keys.decode_s16(k+2),
         keys.decode_s16(k+4), keys.decode_s16(k+6)).normalized()
 
+func _next_row(row: int) -> int:
+    return mini(row+1,Data.OFFHAND.size()-1)
+
+
 func rotation(col: int) -> Quaternion:
+    if _upper >= 0.0 and not _legs.has(col):
+        var row := floori(_upper)
+        return _quat(row*Data.STRIDE+col).slerp(_quat(_next_row(row)*Data.STRIDE+col),_upper-float(row))
     var mix := landing_mix if landing_mix >= 0.0 and _legs.has(col) else weight
     return _quat(a+col).slerp(_quat(b+col),mix)
 
@@ -531,11 +584,18 @@ func _delta(k: int) -> Vector3:
 # The actual hand-local sword translation and both grasp points are baked,
 # rather than reconstructing the old fixed grip for every pose.
 func _grasp_sample(offset: int) -> Vector3:
-    var ga := floori(float(a) / Data.STRIDE) * Data.GRASP_STRIDE + offset
-    var gb := floori(float(b) / Data.STRIDE) * Data.GRASP_STRIDE + offset
+    var first_row := floori(float(a) / Data.STRIDE)
+    var second_row := floori(float(b) / Data.STRIDE)
+    var mix := weight
+    if _upper >= 0.0:
+        first_row = floori(_upper)
+        second_row = _next_row(first_row)
+        mix = _upper-float(first_row)
+    var ga := first_row * Data.GRASP_STRIDE + offset
+    var gb := second_row * Data.GRASP_STRIDE + offset
     var first := Vector3(grasp_keys.decode_s16(ga), grasp_keys.decode_s16(ga+2), grasp_keys.decode_s16(ga+4)) / Data.GRASP_ONE
     var second := Vector3(grasp_keys.decode_s16(gb), grasp_keys.decode_s16(gb+2), grasp_keys.decode_s16(gb+4)) / Data.GRASP_ONE
-    return first.lerp(second, weight)
+    return first.lerp(second, mix)
 
 # Exact authored hand-local transforms. One interpolation clock with wrist,
 # sword, hit and both real grasp sockets; ready uses the original hand.
@@ -577,6 +637,9 @@ func shoulder_offset(bone: Node3D) -> Vector3:
         offset += 6
     elif bone != joints.get("Shoulder_L"):
         return Vector3.ZERO
+    if _upper >= 0.0:
+        var row := floori(_upper)
+        return _delta(row*Data.STRIDE + offset).lerp(_delta(_next_row(row)*Data.STRIDE + offset), _upper-float(row))
     return _delta(a + offset).lerp(_delta(b + offset), weight)
 
 const ScrapFit = preload("res://scripts/sera_scrap_fit.gd")
@@ -704,6 +767,8 @@ func _swing_from_shoulder() -> bool:
 
 # 横なぎは右手で流すので、当たりの後は左手を剣へ寄せない。戻りでは表の先頭(構え)へ向けて握り直す
 func offhand_grasp_weight() -> float:
+    if _upper >= 0.0:
+        return Data.OFFHAND[floori(_upper)]
     return lerpf(Data.OFFHAND[floori(float(a)/Data.STRIDE)],Data.OFFHAND[floori(float(b)/Data.STRIDE)],weight)
 
 func offhand_grasp_weight_for_clip(clip_name: String) -> float:
@@ -728,6 +793,10 @@ func _swing_in(from: Vector3, near: Vector3, limit: float) -> Vector3:
         return near + (from - near).limit_length(limit)
     return center + way * along + side.normalized() * sqrt(arm * arm - along * along)
 
+## 右手が柄を離している強さ(0は握っている、1は左手だけで持っている)
+func right_released() -> float:
+    return smoothstep(RELEASED.x,RELEASED.y,_grasp_sample(0).distance_to(RIGHT))
+
 func fit_grasp(amount: float) -> void:
     if amount <= 0.0:
         return
@@ -738,6 +807,13 @@ func fit_grasp(amount: float) -> void:
     var l: Transform3D = joints.Shoulder_L.transform*joints.UpperArm_L.transform*joints.Forearm_L.transform*joints.Hand_L.transform
     var fitted_left_grasp := _grasp_sample(6) + (left_grip - LEFT)
     var target := (r*sword.transform)*_grasp_sample(12) - l.basis*fitted_left_grasp
+    # 右手が柄を離している間は、左手が剣を支えている。腕の長さが違う機体でも左腕は表の形のままにして、剣のほうを左手へ合わせる
+    # (右手から測った場所へ左手を寄せると、ひじが裏返る)
+    var free := right_released()*amount*release
+    if free > 0.0:
+        var shift := (l.origin-target)*free
+        sword.position += r.basis.orthonormalized().inverse()*shift
+        target += shift
     # Different shoulder widths may require sharing the adjustment.
     var lu: Transform3D = joints.Shoulder_L.transform*joints.UpperArm_L.transform
     var limit: float = joints.Forearm_L.position.length()+joints.Hand_L.position.length()
