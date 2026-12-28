@@ -2,6 +2,7 @@
 ## same world-space rain batch watches the outcome; it never steers the fight.
 extends Node
 
+const Beats = preload("res://opening/cinema/story_beats.gd")
 const Score = preload("res://opening/cinema/score.gd")
 const Order = preload("res://scripts/render_order_policy.gd")
 const Rain = preload("res://opening/cinema/rain.gdshader")
@@ -163,6 +164,13 @@ func _look(t: float, film: bool) -> void:
     var hush := Score.hold(set_time,63.1,63.65,66.42,67.21) if film else 0.
     var inside := Score.hold(set_time,65.,65.55,70.7,71.1) if roof else 0.
     _level = -23. - 3.*intimacy - 11.*hush - 5.*inside
+    if film and t < Score.END:
+        # Only the rain recording moves back. Droplets and combat weather keep their timing.
+        var shown := Beats.screen_time(t)
+        _level -= 1.5 * Score.hold(shown, 29.5, 32.0, 52.0, 56.0)
+        _level -= 3.8 * Score.hold(shown, 62.0, 64.4, 65.6, 67.7)
+        _level -= 2.1 * Score.hold(shown, 133.6, 134.5, 136.65, 137.35)
+        _level -= 4.2 * Score.hold(shown, 144.35, 145.03, 147.1, 148.2)
     _mix_audio()
     var grade := float(_art.grade._mix) if film else 0.
     # One orthogonal shadow map only on the film side of the cut. No

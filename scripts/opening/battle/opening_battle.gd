@@ -8,6 +8,7 @@ signal battle_failed(data: Dictionary)
 signal battle_won(data: Dictionary)
 signal battle_cancelled()
 signal machine_cue(name: String, at: Vector3)
+signal girder_struck(stage_index: int)
 
 const LocalSurface = preload("res://scripts/opening/reclaimer_surface.gd")
 const Profile = preload("res://scripts/opening/battle/opening_profile.gd")
@@ -31,6 +32,7 @@ var reclaimer: Node3D
 var load_error := ""
 var encounter := Motion.new()
 var _collector_sound := CollectorSound.new()
+var _impact_db := 0.0
 var _start := Transform3D.IDENTITY
 var _boss := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -10))
 var _crate := Transform3D(Basis.IDENTITY, Vector3(1.5, 0, 1.65))
@@ -102,6 +104,8 @@ func _ready() -> void:
         _collector_sound.setup(player_hit_audio.bus if is_instance_valid(player_hit_audio) else &"Master")
     # Only these encounter-owned players are trimmed, never the shared WAV
     # or other modes. Limit the regular and finishing hits to one voice each.
+    if is_instance_valid(player_hit_audio):
+        _impact_db = player_hit_audio.volume_db
     if is_instance_valid(hit_audio):
         hit_audio.volume_db = -10.0
         hit_audio.max_polyphony = 1
@@ -754,7 +758,8 @@ func _begin_training_ko() -> void:
         return
     super._begin_training_ko()
     life = Life.DEFEAT
-    _collector_sound.silence()
+    # The press emits its impact and resolves damage on this same frame.
+    _collector_sound.silence(true)
     _release_controls()
     _coast_to_rest(1.0)
     _guide.hide()
@@ -848,6 +853,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         # Only a confirmed hit on the collector, before the victory handoff.
         if life == Life.LIVE:
             _collector_sound.strike(strike_index, target_hp <= 0)
+            if target_hp > 0:
+                girder_struck.emit(strike_index)
         if lesson == "strike":
             _credit("strike")
         elif lesson == "combo" and strike_index >= 1:
@@ -887,6 +894,10 @@ func _resolve_stroke(at: Vector3, axis: Vector3, width: float, reach: float, cyc
         _flick_started = false
         return
     var defended := guard_active
+    if is_instance_valid(player_hit_audio):
+        # This encounter has one press at a time. Restore the unguarded
+        # level on the next unblocked hit, without editing the shared bank.
+        player_hit_audio.volume_db = _impact_db - (2.5 if defended else 0.0)
     var before := shield
     var strength := 1.35 if lesson in ["lock", "protect"] else 0.85
     _on_enemy_projectile_hit(player.global_position, axis, false, 2 if cycle != 2 else 3,

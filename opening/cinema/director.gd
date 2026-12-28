@@ -639,6 +639,9 @@ func bind_opening_weather(encounter: Node) -> void:
         if is_instance_valid(music) and is_instance_valid(encounter) and encounter.has_signal(&"machine_cue"):
             if not encounter.is_connected(&"machine_cue", music.machine_accent):
                 encounter.connect(&"machine_cue", music.machine_accent)
+        if is_instance_valid(music) and is_instance_valid(encounter) and encounter.has_signal(&"girder_struck"):
+            if not encounter.is_connected(&"girder_struck", music.strike_accent):
+                encounter.connect(&"girder_struck", music.strike_accent)
 
 func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     if not configured or _return_sent: return
@@ -671,6 +674,7 @@ func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     cast.remember_reunion_feet()
     if autoplay:
         audio.resume_at(S.END)
+        if is_instance_valid(music): music.follow(0.0, true)
         playing = true
         set_process(true)
 

@@ -14,10 +14,11 @@ const CURVE := [
     Vector2(0.0, 0.8), Vector2(25.0, 0.8), Vector2(40.0, 0.4),
     Vector2(60.0, 0.4), Vector2(64.0, 0.0), Vector2(70.0, 0.5),
     Vector2(108.0, 0.4), Vector2(115.0, -0.8), Vector2(121.9, -0.5),
-    Vector2(129.0, -0.3), Vector2(134.0, -0.6), Vector2(136.75, -2.0),
+    Vector2(129.0, -0.3), Vector2(133.85, -0.6), Vector2(134.57, -2.2),
+    Vector2(136.6, -3.2), Vector2(136.91, -1.9),
     Vector2(139.93, -1.0), Vector2(141.1, -1.4), Vector2(141.67, -5.4),
     Vector2(141.92, -5.0), Vector2(142.55, -0.9), Vector2(144.65, -2.2),
-    Vector2(145.2, -3.4), Vector2(147.5, -3.0), Vector2(149.6, 0.0),
+    Vector2(145.2, -4.0), Vector2(147.5, -3.5), Vector2(149.6, 0.0),
     Vector2(157.302, -0.3)
 ]
 ## A stalled frame holds the film back but not the music. Closer than this is
@@ -30,6 +31,7 @@ var op: AudioStreamOggVorbis
 var fight: AudioStreamOggVorbis
 var reunion: AudioStreamOggVorbis
 var fighting := false
+var _shutting_down := false
 var _fade: Tween
 var _settle := 0
 
@@ -103,32 +105,50 @@ func enter_battle() -> void:
         return
     _cancel_fade()
     fighting = true
-    volume_db = LEVEL_DB
+    _shutting_down = false
+    volume_db = LEVEL_DB - 2.8
     stream = fight
     play()
+    _fade = create_tween()
+    _fade.tween_property(self, "volume_db", LEVEL_DB, 0.82)
+
+func _duck(depth: float, hold: float, release_time: float) -> void:
+    _cancel_fade()
+    _fade = create_tween()
+    _fade.tween_property(self, "volume_db", minf(volume_db, LEVEL_DB - depth), 0.025)
+    _fade.tween_interval(hold)
+    _fade.tween_property(self, "volume_db", LEVEL_DB, release_time)
+
+func strike_accent(stage_index: int) -> void:
+    if fighting and playing and not _shutting_down:
+        _duck(1.1 if stage_index == 2 else 1.85, 0.09, 0.18)
 
 # The encounter signals the actual closing stroke and motor shutdown.
 # Player time is unbounded. Never schedule these from a recorded playthrough.
 func machine_accent(id: String, _point: Vector3) -> void:
-    if not fighting or not playing:
+    if not fighting or not playing or _shutting_down:
         return
-    if id not in ["close", "impact", "jam", "shutdown"]:
-        return
-    _cancel_fade()
-    _fade = create_tween()
     if id == "shutdown":
+        # The machine settles for 0.82 s before the film takes over. Let
+        # the tail expire inside that motion so the reunion starts at zero.
+        _shutting_down = true
+        _cancel_fade()
+        _fade = create_tween()
         _fade.tween_property(self, "volume_db", -12.0, 0.075)
-        _fade.tween_property(self, "volume_db", -15.7, 0.72)
-    else:
-        _fade.tween_property(self, "volume_db", LEVEL_DB - 1.9, 0.035)
-        _fade.tween_interval(0.11)
-        _fade.tween_property(self, "volume_db", LEVEL_DB, 0.22)
+        _fade.tween_property(self, "volume_db", -15.7, 0.31)
+        _fade.tween_property(self, "volume_db", -60.0, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+    elif id in ["close", "impact", "jam"]:
+        _duck(1.9, 0.11, 0.22)
 
 func end_battle(seconds := .42) -> void:
     if not fighting:
         return
     fighting = false
     _cancel_fade()
+    if _shutting_down:
+        _shutting_down = false
+        stop()
+        return
     if not playing:
         return
     _fade = create_tween()

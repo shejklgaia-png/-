@@ -169,13 +169,13 @@ static func footfalls()->Array:
     rows.append_array(Beside.dash().sounds(0.,-14.,-13.,"run"))
     rows.append_array(Beside.walk().sounds(0.,-15.,-15.).filter(func(cue:Array)->bool:return cue[0]>=Beats.pace_source(Beside.UP)))
     rows.append_array(Down.steps().sounds(0.,-17.,-14.).filter(func(cue:Array)->bool:return cue[0]<Down.LAST))
-    rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
-    rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
+    rows.append_array(Return.steps().sounds(_zero(Return.CUT),-13.5,-16.5,"run"))
+    rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-16.5,-18.5,"run"))
     # The cut from tug to walk carries the same right foot into the new take.
     rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.).filter(func(cue:Array)->bool:
         return Deck.clock(cue[0])<Deck.CARRY))
     rows.append_array(Deck.walk().sounds(_zero(Deck.CUT),-19.,-20.))
-    rows.append_array(Tall.run().sounds(_zero(Tall.CUT),-15.,-17.))
+    rows.append_array(Tall.run().sounds(_zero(Tall.CUT),-16.5,-18.5,"run"))
     rows.append_array(Tall.tug().sounds(_zero(Tall.CUT),-19.,-19.))
     rows.append_array(Tall.walk().sounds(_zero(Tall.CUT),-19.,-20.))
     rows.append_array(Load.over_there().sounds(_zero(Load.CUT),-17.,-18.))

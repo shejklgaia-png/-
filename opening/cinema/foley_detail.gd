@@ -1,4 +1,4 @@
-## R353 Foley for the R352 picture edit. One-shots join the existing pool on the story clock.
+## R354 Foley for the R352 picture edit. One-shots join the existing pool on the story clock.
 ## Intervals follow the final screen clock and never borrow a one-shot voice.
 extends RefCounted
 
@@ -80,8 +80,8 @@ const CONTACTS := [
     [141.842, "release", 0.87, -13.0, 1], # 爪が開き荷が離れる
     [142.570, "brace", 0.85, -18.0, 1], # クレートの二度目の接地
     [144.620, "knee", 0.95, -19.0, 1], # 鉄骨着地直前の片膝
-    [145.140, "weld", 1.81, -20.5, 2], # 短絡の火花
-    [145.416, "weld", 1.97, -24.0, 4], # 弱まる火花
+    [145.140, "weld", 1.81, -17.5, 2], # 短絡の火花
+    [145.416, "weld", 1.97, -22.0, 4], # 弱まる火花
     [146.885, "servo", 0.79, -26.5, 2], # 最後に腕が下がる
     [148.620, "pick", 0.70, -14.5, 1], # 鉄骨を握り直す
     # 13. The silent machine is rolled onto the deck by hand.

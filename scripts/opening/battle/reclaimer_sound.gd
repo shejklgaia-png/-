@@ -111,23 +111,28 @@ func accent(id: String) -> void:
         voice.play()
 
 
-func silence() -> void:
-    _stop_machine()
+func silence(keep_impact := false) -> void:
+    _stop_machine(keep_impact)
     for hit: AudioStreamPlayer in _hits:
         if is_instance_valid(hit):
             hit.stop()
 
 
-func _stop_machine() -> void:
+func _stop_machine(keep_impact := false) -> void:
     if is_instance_valid(_stop_hit):
         _stop_hit.stop()
     if _fall != null and _fall.is_valid():
         _fall.kill()
-    for tail: Tween in _tails.values():
-        if tail.is_valid():
+    # A KO may keep only the bounded 0.54 s contact, including its fade.
+    # Keep its handle so an immediate cancel or retry still stops it.
+    for id: String in _metal:
+        if keep_impact and id == "impact":
+            continue
+        var tail := _tails.get(id) as Tween
+        if tail != null and tail.is_valid():
             tail.kill()
-    _tails.clear()
-    for contact: AudioStreamPlayer in _metal.values():
+        _tails.erase(id)
+        var contact := _metal[id] as AudioStreamPlayer
         contact.stop()
     for voice: AudioStreamPlayer in _voices.values():
         voice.stop()

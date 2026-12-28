@@ -25,7 +25,7 @@ const CUES := [
     [43.21,"roll",.64,-6.], [45.22,"roll",.75,-8.],
     [53.46,"thud",.61,-4.], [54.25,"roll",1.,-6.], [56.25,"roll",.95,-6.], [89.907,"roll",.616,-16.],
     [90.30,"roll",.745,-15.], [90.721,"thud",.64,-12.], [90.781,"roll",.79,-12.],
-    [91.046,"roll",.8,-15.5], [91.324,"roll",.78,-20.], [91.633,"roll",.76,-26.],
+    [91.046,"roll",.8,-15.5], [91.324,"roll",.78,-20.],
     [91.982,"roll",.711,-32.], ]
 
 # Rescue positions are SCREEN seconds. Effects that do not correspond to
@@ -209,7 +209,29 @@ func _voice(id: String, seconds: float) -> AudioStreamWAV:
 func setup(silent: bool=false) -> void:
     muted=silent
     if muted: return
-    footfalls=step_cues()
+    # Pick each boot recording once, in picture order. Compressed shots can
+    # put a whole run in a few milliseconds of source time. A seek must still
+    # give the same feet and avoid repeating a sample on successive steps.
+    footfalls.clear()
+    var last_take := {}
+    for cue: Array in step_cues():
+        var t := float(cue[0])
+        if Beats.trimmed(t):
+            continue
+        var take := _r01_take(cue)
+        var family := str(take[0])
+        var count := 5 if family == "run" else (3 if family == "toe" else 4)
+        if last_take.get(family, 0) == take[1]:
+            take[1] = 1 + int(take[1]) % count
+        last_take[family] = take[1]
+        var gain := float(cue[3])
+        if t >= S.END:
+            gain -= 1.0 if family == "carry" else 1.4
+            if absf(Beats.screen_time(t) - 163.34) < 0.04:
+                gain -= 5.0 # the girder touches down as the right foot pivots
+        elif t >= 72.29 and t < S.BOOST_LIGHT:
+            gain -= 2.6
+        footfalls.append([t, "step", cue[2], gain, take])
     screen_cues.clear()
     for cue in CUES:
         var anchor:float=cue[0]
@@ -221,7 +243,7 @@ func setup(silent: bool=false) -> void:
     screen_cues.append_array(Takes.contacts())
     _detail.setup(self, screen_cues)
     _weld_pass_cues(Beats.PANEL_WELD,Beats.PANEL_END,[2,3,1,3,2],-17.)
-    _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-14.)
+    _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-16.8)
     screen_cues.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
     # Fixed input score. Reuse the native baked PCM bank across battle and
     # repeated editorial previews instead of synthesising it on the phone.
@@ -245,6 +267,7 @@ func _r01_take(cue: Array) -> Array:
     if cue.size()>4:
         if id=="weld-pass": return ["weld",int(cue[4])]
         if id!="step": return [id,int(cue[4])]
+        if cue[4] is Array: return cue[4]
         # Spread timed gait takes even on a constant, divisible cadence.
         var gait_key:=key+floori(float(key)/13.)
         match str(cue[4]):
@@ -320,7 +343,7 @@ func _one_shot(cue: Array, at := 0.) -> void:
     match str(cue[1]):
         "roll", "thud": trim = -4.6 if float(cue[3]) > -14.0 else -2.0
         "arc", "weld-pass": trim = -3.5
-        "cough": trim = 2.5
+        "cough": trim = 4.3 + 0.3 * (int(cue[4]) - 1)
         "weld": trim = -2.0
         "plate", "taps", "fit", "tool", "box", "plug", "snip", "latch", "release", "clamp", "pick": trim = -1.7
         "spin", "skid", "servo", "wire", "scrap": trim = -2.6
@@ -338,18 +361,22 @@ func resume_at(t: float) -> void:
     _resume_point=t
     # A paused seek cannot retroactively trigger a contact. Rehydrate only
     # an existing continuous roll, using its actual projected age.
-    var now:=Beats.pace_time(t)
+    var now:=Beats.screen_time(t)
     for cue in screen_cues:
         if cue[1]!="roll" or float(cue[0])>=t:continue
-        if t>=89. and cue[0]<89.:continue
-        var age:=now-Beats.pace_time(float(cue[0]))
-        if age>4.:continue
+        if t>=S.END and cue[0]<S.END:continue
+        if Beats.trimmed(float(cue[0])):continue
+        var age:=now-Beats.screen_time(float(cue[0]))
+        if age<0. or age>4.:continue
         _one_shot(cue,age)
 
 func advance(old: float,t: float) -> void:
     if muted: return
     _approach_bed(t)
-    _detail.follow(t)
+    # The outgoing shot shares its last timestamp with the reunion. The
+    # return stem starts in resume_at(S.END), after the handoff.
+    if not (old < S.END and t == S.END):
+        _detail.follow(t)
     for p in _arc_stops.keys():
         if t>=float(_arc_stops[p]):
             p.stop()
@@ -359,7 +386,7 @@ func advance(old: float,t: float) -> void:
             if cue[1] in ["arc","weld-pass"] and t>=_weld_gate(float(cue[0])):continue
             _one_shot(cue)
     for cue in footfalls:
-        if old < cue[0] and cue[0] <= t and not Beats.trimmed(cue[0]): _one_shot(cue)
+        if old < cue[0] and cue[0] <= t: _one_shot(cue)
 
 func stop_all() -> void:
     _resume_point=-1.
