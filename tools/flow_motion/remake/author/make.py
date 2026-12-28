@@ -99,6 +99,8 @@ def channel(keys,name,f,lag):
 import os
 TWK=1.; RATE=.55
 HOLDPHI=None; RETPHI=None; LEFTP=None   # LEFTP=(左手だけで持つ重み, 左手の握りの向き, 左手の間隔): 左手だけで持つ間は、左手首が楽な向きに刃を決める
+LPOM=0.; FOREL=None   # FOREL: 前の計算で分かった左の前腕の向き
+POMR=None   # 右手だけで持つ重み(コマごと): 柄の端が右の前腕に重ならない向きに刃を決める
 PHIFIX=[]   # PHIFIX=[(始め,終わり,コマ,刃の向き)]: その間は、指定したコマの刃の向きを軌道に沿って運ぶだけにする
 LOCK=None   # [(始め,終わり),..]: 左手の中で柄を回さない区間
 def build(keys,n,edge0=None,edge1=None,cuts=(),fore=None,tail=None):
@@ -153,9 +155,20 @@ def build(keys,n,edge0=None,edge1=None,cuts=(),fore=None,tail=None):
         hy=np.cross(-d[i],ed[i]); hz=-d[i]*cs+ed[i]*sn       # 手の Y と Z
         tr=hx[i]@h[i]+hy@y+hz@z; tw=np.degrees(2*np.arctan2(hy@z-hz@y,1+tr)); tw=(tw-MID['R']+180)%360-180
         pen[i]+=TWK*(np.maximum(0,np.abs(tw)-75)/22)**2
+    if POMR is not None and len(POMR)==n+1 and POMR.max()>0:
+        q0=SEAT.inv().apply(GR); by=np.cross(-d[:,None],ed); wr=-(ed*q0[0]+by*q0[1]-d[:,None]*q0[2]); best=np.full(pen.shape,9.)
+        for u in np.linspace(.04,.24,6):
+            for s_ in np.linspace(.12,.50,9): best=np.minimum(best,np.linalg.norm(wr-h[:,None]*u+d[:,None]*s_,axis=2))
+        pen=pen+4*POMR[:,None]*(np.maximum(0,.125-best)/.02)**2
     if LEFTP is not None and len(LEFTP[0])==n+1:
         lw,la,lg=LEFTP; sL=np.array(POS['Shoulder_L']); hl=Cq.apply(c['g'])-d*(np.asarray(lg)[:,None])-Cq.apply(np.tile(sL,(n+1,1))); hl/=np.linalg.norm(hl,axis=1)[:,None]
+        if FOREL is not None and len(FOREL)==n+1: hl=FOREL
         by=np.cross(-d[:,None],ed); xl=-(ed*np.cos(la)[:,None,None]+by*np.sin(la)[:,None,None])*cs+d[:,None]*sn; wl_=np.degrees(np.arccos(np.clip((xl*hl[:,None]).sum(-1),-1,1))); pl=(np.maximum(0,wl_-40)/18.)**2
+        if LPOM:   # 左手だけで持つ間も、柄の端が左の前腕に重ならない向きにする
+            q1=SEAT.apply(GL); ca,sa=np.cos(la)[:,None,None],np.sin(la)[:,None,None]; hxx,hyy=ed*ca+by*sa,-ed*sa+by*ca; wl0=-d[:,None]*(np.asarray(lg)[:,None,None])-(hxx*q1[0]+hyy*q1[1]-d[:,None]*q1[2]); bs=np.full(pen.shape,9.)
+            for u in np.linspace(.04,.24,6):
+                for s_ in np.linspace(.12,.50,9): bs=np.minimum(bs,np.linalg.norm(wl0-hl[:,None]*u+d[:,None]*s_,axis=2))
+            pl=pl+LPOM*(np.maximum(0,.125-bs)/.02)**2
         pen=pen*(1-lw)[:,None]+pl*lw[:,None]
     for i in np.where(~np.isnan(phi))[0]:
         q=np.abs((an-phi[i]+np.pi)%(2*np.pi)-np.pi); pen[i]=np.where(q<=q.min()+1e-9,0,1e6)
@@ -271,7 +284,7 @@ def solve(c,line=None,PIN=(),light=False):
             if np.abs(dx).max()<6e-4: break
         smo=float(c.get('SMOV',SMO)); OM[0]=easepin(om,smo,PINA); G=easepin(G,smo,PINA)
         return G
-    PINA=sorted({k for k in list(PIN)+list(np.where(line>.98)[0]) if 0<=k<n}); OM=[np.zeros((n,3))]; one=np.ones(n); HO=np.asarray(c['H'],float) if 'H' in c else one; HRW=np.asarray(c['HR'],float) if 'HR' in c else one; HOg,HRg=[(lambda u:u*u*(3-2*u))(np.clip((w-.45)/.55,0,1)) for w in (HO,HRW)]   # 左手・右手の握り具合(1=握る 0=離す)。離れ始めた手は、剣の動きを引き止めない
+    PINA=sorted({k for k in list(PIN)+list(np.where(line>.98)[0]) if 0<=k<n}); OM=[np.zeros((n,3))]; one=np.ones(n); HO=np.asarray(c['H'],float) if 'H' in c else one; HRW=np.asarray(c['HR'],float) if 'HR' in c else one; HOg,HRg=[(lambda u:u*u*(3-2*u))(np.clip((np.asarray(c.get(k_,w),float)-.45)/.55,0,1)) for k_,w in (('HG',HO),('HRG',HRW))]   # 左手・右手の握り具合(1=握る 0=離す)。離れ始めた手は、剣の動きを引き止めない
     def QR_SW(Rq): return np.array([(q*SEAT.inv()).as_matrix() for q in Rq])
     def put(G):
         for i,q in enumerate(st):
@@ -347,7 +360,10 @@ def solve(c,line=None,PIN=(),light=False):
         F=[];Y=[]
         for i,q in enumerate(st):
             el=arm(q['sR'],q['hR'],*ELR,pick['R'][i:i+1],natural(q['Q']['Chest'],q['hR']-q['sR'],1))[0]; u_=unit(el-q['sR']); f_=unit(q['hR']-el); F.append(f_); Y.append(unit(np.cross(u_,f_)))
-        return np.array(F),np.array(Y),cR
+        global FL_OUT; FL_OUT=[]
+        for i,q in enumerate(st):
+            hL_=q['g']-q['d']*LG[i]-(q['B']*R.from_euler('z',az[i])*SEAT).apply(GL); el=arm(q['sL'],hL_,*ELL,np.zeros(1),natural(q['Q']['Chest'],hL_-q['sL'],-1))[0]; FL_OUT.append(unit(hL_-el))
+        FL_OUT=np.array(FL_OUT); return np.array(F),np.array(Y),cR
     HH,EE={},{}
     FP=np.asarray(c.get('FP',np.zeros(n)),float)   # 離した手が、振りの勢いで伸びている具合
     # 手とひじの通り道を先に全部決める(胸から見た位置)。離した手と、ひじの張り出す向きは、時間方向にならす
