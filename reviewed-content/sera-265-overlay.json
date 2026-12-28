@@ -1,0 +1,66 @@
+{
+  "base": 705,
+  "base_pck_sha256": "a74a424daeb393bae1407d67f8d3ace993dca90bba6993ea52dd112818ac9d98",
+  "base_entries": 366,
+  "merged_entries": 372,
+  "version": 265,
+  "game_commit": "55bc4ba1a72effc7dd2273e23db757024049ab73",
+  "changed": [
+    {
+      "path": "assets/sera_blowback_data.gd.remap",
+      "before": null,
+      "sha256": "318702cd711af85dcd38c7f7b36a794520d084a1dbe39e54915cc8dfda3a52c2"
+    },
+    {
+      "path": "assets/sera_blowback_data.gdc",
+      "before": null,
+      "sha256": "ee456e5e739a8a0ac0bd320245ce47c4fa80ba7598691bbcc16ea2d5ce00df19"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "7d6056c5468c28d7ab025a165985740ff6e4aa73ba8faea61031b722c22d6279",
+      "sha256": "7f4e33ee61269464bc495eb159fcb5ff53e07b179c3b1784971c82116369d82b"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "dcdca088498cc6e6d9238ee8e8eafd1ac3e85789ab7cb153057e7564be6e2516",
+      "sha256": "cfccf82226eaa9a80681b6a391d9e9f32625b7d94bcc97aaf7f90da56e8ef4fe"
+    },
+    {
+      "path": "scripts/sera_blowback.gd.remap",
+      "before": null,
+      "sha256": "c047a41a980ff7133a30fb638418d8b24463de3bc54e02e2b0f13d51707b79c2"
+    },
+    {
+      "path": "scripts/sera_blowback.gdc",
+      "before": null,
+      "sha256": "a0693805656145415133e5a56fbd7b499bdac3e90b8c17c664d5b0863e2e92a5"
+    },
+    {
+      "path": "scripts/sera_hammer.gdc",
+      "before": "4dfaf1aa5c0ec89cf8cdd96b8b8afbe3ffaa45c80f376224fec16f47499d95d0",
+      "sha256": "dc1627d44907e5ccc77b5579fcdc6e54a68b3c613b9d052878eb03c6e6352634"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gd.remap",
+      "before": null,
+      "sha256": "d11c45959ca5fb068e379885ec2700dffb1ec85b5f3388f8656b3bc50f288276"
+    },
+    {
+      "path": "scripts/sera_part_tuning.gdc",
+      "before": null,
+      "sha256": "8539e4871fd1c7bfec74b752794f7e06ce925e01d3f056b003fe8d9516f3da6b"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "98e707a97403e0355700c4e08247f61c77c0ff1f6cc137afa5f792a68dd3ba46",
+      "sha256": "dbf8004f42f4cd38533f86889241dd4e3f1c5f8eb61bab495aeb8720d4665359"
+    },
+    {
+      "path": "scripts/sera_split_joints.gdc",
+      "before": "15916604e139e937c700d06d52dd7651f7f5d35ee5b6aff9c9e69c016a8652e6",
+      "sha256": "92410302e439c6fd33377fc1d81d67cd2e49efa8d74eb49dce82b041ecba07fe"
+    }
+  ],
+  "removed": []
+}
