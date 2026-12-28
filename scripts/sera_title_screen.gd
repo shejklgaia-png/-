@@ -1,52 +1,48 @@
 extends Control
-## タイトル画面。ネクサスに立つ自機を足元から見上げ、タップで起動して灯りが点き、起動画面へ移る。
-## アプリを起動した時に1回だけ、起動画面の上に重ねる。作れなかった時は、起動画面をそのまま使う。
-const STAGE := "res://scripts/sera_title_nexus.gd"
+## 機体の全身図の画面。モードを選んだ後、組み上がったNEXUSの上に重ねる。
+## 選んだセーブの自機を足元から見上げ、タップで灯りが点き、そのままカメラがNEXUSのいつもの位置へ動く。
+## 呼び出しは sera_combat_return_transition.gd（起動画面からNEXUSへ入る時だけ）。
+signal finished
+const Stage = preload("res://scripts/sera_title_nexus.gd")
 const LOGO := "res://assets/title/sera_logo.png"
 const Parts = preload("res://scripts/sera_startup_parts.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const Blink = preload("res://scripts/sera_start_blink.gd")
 const BACK := Color("#070d13")
-const LOGO_WAIT := 0.4      # 起動ロゴが出てから、重い組み立てを始めるまで
 const REVEAL := 0.9
 const WAKE := 2.3           # じんわり点くまで
-const HOLD := 0.8           # 点いた姿を見せる間
-const LEAVE := 0.45
+const HOLD := 0.5           # 点いた姿を見せる間
+const TRAVEL := 2.0         # NEXUSのカメラの位置へ動く
+const ARRIVE := 0.35        # NEXUSの操作の表示が現れる
 const MAX_FRAME := 0.05
-const GIVE_UP := 8.0        # 組み立てが終わらない時に、起動画面へ進むまで
 
-enum { BUILDING, WAITING, WAKING, LEAVING }
-static var _shown := false
+enum { WAITING, WAKING, TRAVELLING, ARRIVING }
 
-var _menu: Control
-var _state := BUILDING
+var _state := WAITING
 var _time := 0.0
-var _stage: Node3D
-var _curtain: ColorRect
+var _world: Node3D
+var _stage: Node
 var _shade: TextureRect
 var _logo: TextureRect
 var _prompt: Label
 var _held: Dictionary = {}
-var _was_validation := false
 
 
-static func open_over(menu: Control) -> void:
-    if _shown or DisplayServer.get_name() == "headless":
-        return
-    _shown = true
-    var title := new()
-    title.name = "SeraTitleScreen"
-    title._menu = menu
-    title.z_index = 90      # 起動ロゴ（100）の下、起動画面の確認の板（50）の上
-    title.mouse_filter = Control.MOUSE_FILTER_STOP
-    title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    menu.add_child(title)
+## 重ねられない時（機体が組み上がらなかった時など）は false。NEXUSはふだんの姿のまま残る。
+func open(world: Node3D) -> bool:
+    _stage = Stage.new()
+    _stage.name = "TitleStage"
+    add_child(_stage)
+    if not _stage.bind(world):
+        push_warning("SERA title: NEXUS exhibit unavailable")
+        return false
+    _world = world
+    return true
 
 
 func _ready() -> void:
-    var back := _sheet(BACK)
-    back.name = "Back"
-    _curtain = _sheet(BACK)
+    mouse_filter = Control.MOUSE_FILTER_STOP
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var fade := Gradient.new()
     fade.offsets = PackedFloat32Array([0.0, 0.30, 0.72, 1.0])
     fade.colors = PackedColorArray([Color(BACK, 0.80), Color(BACK, 0.0), Color(BACK, 0.0), Color(BACK, 0.55)])
@@ -77,16 +73,6 @@ func _ready() -> void:
     _prompt.modulate.a = 0.0
     resized.connect(_lay)
     _lay()
-    _build()
-
-
-func _sheet(tint: Color) -> ColorRect:
-    var sheet := ColorRect.new()
-    sheet.color = tint
-    sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(sheet)
-    return sheet
 
 
 func _lay() -> void:
@@ -95,105 +81,56 @@ func _lay() -> void:
     Parts.Kit.fit(_prompt, Rect2(0.0, size.y * 0.55 - 40.0, size.x, 80.0))
 
 
-func _build() -> void:
-    await get_tree().create_timer(LOGO_WAIT).timeout
-    if _state != BUILDING:
+func _process(delta: float) -> void:
+    if _world == null:
         return
-    var script := load(STAGE) as Script if ResourceLoader.exists(STAGE) else null
-    if script == null or not script.can_instantiate():
-        push_warning("SERA title: stage unavailable")
-        _leave()
-        return
-    _was_validation = SeraSave.validation_mode
-    _choose_archive()
-    var holder := SubViewportContainer.new()
-    holder.name = "Stage"
-    holder.stretch = true
-    holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var frame := SubViewport.new()
-    frame.own_world_3d = true
-    frame.handle_input_locally = false
-    frame.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-    holder.add_child(frame)
-    add_child(holder)
-    move_child(holder, 1)
-    await get_tree().process_frame
-    _stage = Node3D.new()
-    _stage.name = "TitleNexus"
-    _stage.set_script(script)
-    _stage.built.connect(_on_built, CONNECT_ONE_SHOT)
-    frame.add_child(_stage)
+    _time += minf(delta, MAX_FRAME)
+    match _state:
+        WAITING:
+            _prompt.modulate.a = Blink.alpha(_time - REVEAL)
+        WAKING:
+            _prompt.modulate.a = maxf(0.0, _prompt.modulate.a - delta * 4.0)
+            _stage.set_power(clampf(_time / WAKE, 0.0, 1.0))
+            if _time >= WAKE + HOLD:
+                _travel()
+        TRAVELLING:
+            _prompt.modulate.a = maxf(0.0, _prompt.modulate.a - delta * 4.0)
+            var gone := smoothstep(0.0, 0.30, _time / TRAVEL)
+            _logo.modulate.a = 1.0 - gone
+            _shade.modulate.a = 1.0 - gone
+            _stage.travel(minf(1.0, _time / TRAVEL))
+            if _time >= TRAVEL:
+                _stage.finish()
+                _hud().modulate.a = 0.0
+                _next(ARRIVING)
+        ARRIVING:
+            _hud().modulate.a = smoothstep(0.0, ARRIVE, _time)
+            # 指が離れるまで残し、離した瞬間にNEXUSの操作が反応しないようにする
+            if _time >= ARRIVE and _held.is_empty():
+                _world = null
+                finished.emit()
 
 
-## 最後にセーブした方（通常・検証）の自機を出す。どちらも読むだけ。
-func _choose_archive() -> void:
-    var normal := _saved_at(SeraSave.ARCHIVE_DIR)
-    var validation := _saved_at(SeraSave.VALIDATION_ARCHIVE_DIR)
-    if validation > normal:
-        SeraSave.select_startup_mode(true)
+func _hud() -> Control:
+    return _world.get("hud") as Control
 
 
-static func _saved_at(folder: String) -> int:
-    var index: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/index.json")) if (
-        FileAccess.file_exists(folder + "/index.json")) else null
-    if not index is Dictionary:
-        return 0
-    var path := "%s/slot_%02d.json" % [folder, int(index.get("active_slot", 0))]
-    return FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
-
-
-func _on_built(ok: bool) -> void:
-    # 自機は組み上がったので、セーブの選択を元へ戻す。起動画面のボタンは、押した時に選び直す
-    if SeraSave.validation_mode != _was_validation:
-        SeraSave.select_startup_mode(_was_validation)
-    if not ok:
-        push_warning("SERA title: NEXUS could not be built")
-        _leave()
-        return
-    _state = WAITING
+func _next(state: int) -> void:
+    _state = state
     _time = 0.0
 
 
-func _process(delta: float) -> void:
-    var step := minf(delta, MAX_FRAME)
-    # 起動ロゴが出ている間は、時計を進めない
-    if _state == WAITING and _menu.has_node("SeraBootLogo"):
-        return
-    _time += step
-    match _state:
-        BUILDING:
-            if _time >= GIVE_UP:
-                push_warning("SERA title: NEXUS did not finish")
-                _leave()
-        WAITING:
-            _curtain.modulate.a = 1.0 - smoothstep(0.0, REVEAL, _time)
-            _prompt.modulate.a = Blink.alpha(_time - REVEAL)
-        WAKING:
-            _curtain.modulate.a = maxf(0.0, _curtain.modulate.a - step * 3.0)
-            _prompt.modulate.a = maxf(0.0, _prompt.modulate.a - step * 4.0)
-            _stage.set_power(clampf(_time / WAKE, 0.0, 1.0))
-            if _time >= WAKE + HOLD:
-                _leave()
-        LEAVING:
-            modulate.a = maxf(0.0, 1.0 - _time / LEAVE)
-            # 指が離れるまで残し、離した瞬間に下のボタンが反応しないようにする
-            if modulate.a <= 0.0 and _held.is_empty():
-                queue_free()
-
-
-func _leave() -> void:
-    if _state != LEAVING:
-        _state = LEAVING
-        _time = 0.0
+func _travel() -> void:
+    _stage.start_travel()
+    _next(TRAVELLING)
 
 
 func _tap() -> void:
-    if _state == WAITING and _time > 0.0:
-        _state = WAKING
-        _time = 0.0
+    if _state == WAITING and _time > 0.35:
+        _next(WAKING)
+        _world.call("start_entry_bgm")
     elif _state == WAKING and _time > 0.35:
-        _leave()    # もう一度押すと、待たずに進む
+        _travel()    # もう一度押すと、点き終わるのを待たずに進む
 
 
 func _input(event: InputEvent) -> void:

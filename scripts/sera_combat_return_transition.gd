@@ -5,10 +5,15 @@ const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
 ## CompletedBattleFrame and the new CompletedFrame SubViewport.
 const FADE_OUT_SECONDS: float = 0.55
 const FADE_IN_SECONDS: float = 0.8
+const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
+## 機体の全身図の画面。起動画面から入る時だけ使うので、その時に読む。
+const TITLE_SCREEN := "res://scripts/sera_title_screen.gd"
 const NEXUS_WORLD_PATH: NodePath = ^"CompletedFrameContainer/CompletedFrame/CommandNexusWorld"
 
 var _cover: ColorRect
 var _source: Node
+## 起動画面から入る時は true。暗い幕が開くと機体の全身図で、タップするとNEXUSのカメラへ動く。
+var opening := false
 
 func run(source: Node, scene_path: String) -> void:
     _source = source
@@ -41,6 +46,8 @@ func run(source: Node, scene_path: String) -> void:
         await _recover("Combat return load request failed: %d" % request)
         return
     var deadline_ms := Time.get_ticks_msec() + LOAD_TIMEOUT_MS
+    if opening and NexusR6Interior.begin_prefetch():
+        await NexusR6Interior.finish_prefetch(tree, deadline_ms)
     var status := ResourceLoader.load_threaded_get_status(scene_path)
     while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
         if Time.get_ticks_msec() >= deadline_ms:
@@ -74,10 +81,31 @@ func run(source: Node, scene_path: String) -> void:
     await tree.process_frame
     if RenderingServer.render_loop_enabled:
         await RenderingServer.frame_post_draw
-    if is_instance_valid(world) and world.has_method("start_entry_bgm"):
-        world.call("start_entry_bgm")
-    await _reveal()
+    var title := _open_title(world) if opening and is_instance_valid(world) else null
+    if title != null:
+        # 低いカメラと消灯の絵ができてから、幕を開ける
+        await tree.process_frame
+        await tree.process_frame
+        _reveal()
+        await title.finished
+    else:
+        if is_instance_valid(world) and world.has_method("start_entry_bgm"):
+            world.call("start_entry_bgm")
+        await _reveal()
     queue_free()
+
+func _open_title(world: Node3D) -> Control:
+    var script := load(TITLE_SCREEN) as Script if ResourceLoader.exists(TITLE_SCREEN) else null
+    if script == null or not script.can_instantiate():
+        return null
+    var title := script.new() as Control
+    title.name = "SeraTitleScreen"
+    add_child(title)
+    move_child(title, 0)     # 黒い幕の下
+    if title.open(world):
+        return title
+    title.queue_free()
+    return null
 
 func _input(_event: InputEvent) -> void:
     get_viewport().set_input_as_handled()

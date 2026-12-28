@@ -8,8 +8,10 @@ const SAVE_TRANSFER := "res://scripts/sera_save_transfer.gd"
 const Move := preload("res://scripts/sera_move.gd")
 const OLD_APP := 587   # 引っ越し元のアプリの土台。これだけが書き出し、ほかは読み込む
 const BootLogo := preload("res://scripts/sera_boot_logo.gd")
-const TitleScreen := preload("res://scripts/sera_title_screen.gd")
 const NexusTransition := preload("res://scripts/sera_combat_return_transition.gd")
+const NexusR6Interior := preload("res://scripts/nexus_r6_interior.gd")
+const NEXUS_SCENE := "res://scenes/command_nexus.tscn"
+const PREFETCH_WAIT := 0.4  # 起動ロゴが出てから、NEXUSを裏で読み始めるまで
 const Edition = preload("res://scripts/sera_edition.gd")
 const Parts = preload("res://scripts/sera_startup_parts.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
@@ -51,8 +53,20 @@ func _ready() -> void:
         version_line.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")
     resized.connect(_lay)
     _show_page("main")
-    TitleScreen.open_over(self)
     BootLogo.open_over(self)
+    _prefetch_nexus()
+
+## ロゴとモード選択を見せている間に、NEXUSを裏で読んでおく。選んだ後の待ちを短くする。
+func _prefetch_nexus() -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    await get_tree().create_timer(PREFETCH_WAIT).timeout
+    if not is_inside_tree() or busy:
+        return
+    NexusR6Interior.begin_prefetch()
+    if ResourceLoader.load_threaded_get_status(NEXUS_SCENE) not in [
+            ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        ResourceLoader.load_threaded_request(NEXUS_SCENE, "PackedScene")
 
 func _build_scenery() -> void:
     add_child(Parts.Backdrop.new())
@@ -390,13 +404,14 @@ func _choose(validation: bool, training_direct: bool = false) -> void:
             say("トレーニングを開けませんでした")
             busy = false
         return
-    # タイトルで起動した自機が立つNEXUSから始める。組み立てが済むまで、戦闘から戻る時と同じ黒い幕で隠す
+    # 選んだセーブの自機の全身図 → タップで起動 → カメラがNEXUSへ動く。組み立てが済むまでは黒い幕で隠す
     SeraSave.requested_nexus_target = ""
     var transition := NexusTransition.new()
     transition.name = "NexusEntryTransition"
+    transition.opening = true
     transition.tree_exited.connect(_nexus_not_opened)
     get_tree().root.add_child(transition)
-    transition.run(self, "res://scenes/command_nexus.tscn")
+    transition.run(self, NEXUS_SCENE)
 
 func _nexus_not_opened() -> void:
     # この画面が残っているのは、NEXUSへ移れなかった時だけ

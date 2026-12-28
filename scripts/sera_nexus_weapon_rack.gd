@@ -286,3 +286,14 @@ func slide_horizontal(fraction: float) -> void:
     global_transform = pose
     for item in _mounts:
         _place(item, _display_factor)
+
+
+## 床の下へ沈める。0で、床に立ついつもの位置。
+func sink(depth: float) -> void:
+    if not visible or _mounts.is_empty():
+        return
+    var pose := _rest_pose
+    pose.origin.y -= depth
+    global_transform = pose
+    for item in _mounts:
+        _place(item, _display_factor)

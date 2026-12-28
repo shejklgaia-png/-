@@ -8,6 +8,7 @@ const SLOTS := ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_
 const OFF := 0.13        # 消えている時に残る、灯りの面の明るさ
 const HALO_MAX := 26     # にじみの数の上限
 const MERGE := 0.24      # この近さの灯りは、1つのにじみにまとめる（m）
+const CLEAR := 0.03      # にじみを、面のいちばん手前からさらに離す（m）
 const TAIL := """
     float title_lamp = title_whole;
     if (title_use_map && title_whole < 0.5) {
@@ -21,7 +22,7 @@ const TAIL := """
     float title_rest = mix(TITLE_OFF, 0.60, title_dark);
     float title_gain = mix(title_body, mix(title_rest, 1.0, title_level), title_lamp);
     ALBEDO = title_color * title_gain;
-    EMISSION = EMISSION * title_gain + title_color * title_lamp * title_level * 0.45;
+    EMISSION = EMISSION * title_gain + title_color * title_lamp * title_level * title_glow;
 }
 """
 
@@ -29,15 +30,17 @@ static var _shaders: Dictionary = {}
 
 var _shader_mats: Array = []   # [材質, 高さ]
 var _native_mats: Array = []   # [材質, 高さ, 元の色, 元の光の強さ, 灯りか]
-var _halos: Array = []         # [にじみ, 高さ, 色, 強さ]
+var _halos: Array = []         # [にじみ, 高さ, 色, 場所, まとめた灯りの面]
+var _swaps: Array = []         # [部品, 面（-1は全体）, 元の材質]
 var _name_rule := RegEx.create_from_string(LAMP_NAME)
-var _spots: Array = []         # [場所, 面積, 色]
+var _spots: Array = []         # [場所, 面積, 色, 部品, 角3つ, 面の向き]
 var _eye_y := 0.0
 var _foot_y := 0.0
 var lamp_count := 0
 
 
-func bind(rig: Node3D, host: Node3D) -> void:
+## skip は、手から外して台に掛けた武器。機体の灯りとして数えない。
+func bind(rig: Node3D, host: Node3D, skip: Array[MeshInstance3D] = []) -> void:
     var handler: Object = rig.get("equipment_handler")
     if handler == null:
         return
@@ -52,7 +55,7 @@ func bind(rig: Node3D, host: Node3D) -> void:
     _eye_y = head.global_position.y if head != null else rig.global_position.y + 2.0
     _foot_y = rig.global_position.y
     for mesh: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-        if mesh.mesh == null or not mesh.is_visible_in_tree() or bool(mesh.get_meta("sera_generated_live_edge", false)):
+        if mesh in skip or mesh.mesh == null or not mesh.is_visible_in_tree() or bool(mesh.get_meta("sera_generated_live_edge", false)):
             continue
         _bind_mesh(mesh, owners.get(mesh, ["", ""]))
     _make_halos(host)
@@ -64,6 +67,7 @@ func _bind_mesh(mesh: MeshInstance3D, owner: Array) -> void:
     if mesh.material_override != null:
         var copy := _lamp_copy(mesh, mesh.material_override, owner, tall, -1)
         if copy != null:
+            _swaps.append([mesh, -1, mesh.material_override])
             mesh.material_override = copy
         return
     for i in mesh.mesh.get_surface_count():
@@ -72,6 +76,7 @@ func _bind_mesh(mesh: MeshInstance3D, owner: Array) -> void:
             continue
         var copy := _lamp_copy(mesh, source, owner, tall, i)
         if copy != null:
+            _swaps.append([mesh, i, mesh.get_surface_override_material(i)])
             mesh.set_surface_override_material(i, copy)
 
 
@@ -140,6 +145,7 @@ static func _variant(source: Shader) -> Shader:
 uniform float title_whole = 0.0;
 uniform float title_level = 1.0;
 uniform float title_body = 1.0;
+uniform float title_glow = 0.45;
 uniform bool title_use_map = false;
 uniform sampler2D title_map : hint_default_black, filter_nearest, repeat_disable;
 
@@ -156,6 +162,7 @@ func _collect(mesh: MeshInstance3D, surface: int, tint: Color, paint: Texture2D,
     var map_image := _readable(map)
     var glow_image := _readable(glow)
     var pose := mesh.global_transform
+    var turn := -1.0 if pose.basis.determinant() > 0.0 else 1.0     # Godotの面は、時計回りが表
     for s in ([surface] if surface >= 0 else range(mesh.mesh.get_surface_count())):
         var arrays := mesh.mesh.surface_get_arrays(s)
         var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -186,9 +193,10 @@ func _collect(mesh: MeshInstance3D, surface: int, tint: Color, paint: Texture2D,
             var pa := pose * points[a]
             var pb := pose * points[b]
             var pc := pose * points[c]
-            var area := (pb - pa).cross(pc - pa).length() * 0.5
+            var normal := (pb - pa).cross(pc - pa) * turn
+            var area := normal.length() * 0.5
             if area > 0.0:
-                _spots.append([(pa + pb + pc) / 3.0, area, color])
+                _spots.append([(pa + pb + pc) / 3.0, area, color, mesh, [pa, pb, pc], normal.normalized()])
 
 
 static func _readable(texture: Texture2D) -> Image:
@@ -208,7 +216,7 @@ static func _pick(image: Image, uv: Vector2) -> Color:
 
 
 func _make_halos(host: Node3D) -> void:
-    var groups: Array = []     # [場所の和, 面積, 色の和]
+    var groups: Array = []     # [場所の和, 面積, 色の和, 面]
     for spot: Array in _spots:
         var joined := false
         for group: Array in groups:
@@ -216,10 +224,11 @@ func _make_halos(host: Node3D) -> void:
                 group[0] += spot[0] * spot[1]
                 group[1] += spot[1]
                 group[2] += spot[2] * spot[1]
+                group[3].append(spot)
                 joined = true
                 break
         if not joined:
-            groups.append([spot[0] * spot[1], spot[1], spot[2] * spot[1]])
+            groups.append([spot[0] * spot[1], spot[1], spot[2] * spot[1], [spot]])
     lamp_count = groups.size()
     groups.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
     var fade := Gradient.new()
@@ -255,22 +264,40 @@ func _make_halos(host: Node3D) -> void:
         var at: Vector3 = group[0] / group[1]
         halo.global_position = at
         halo.scale = Vector3.ONE * clampf(sqrt(group[1]) * 4.0, 0.16, 0.95)
-        _halos.append([halo, at.y, color, at])
+        _halos.append([halo, at.y, color, at, group[3]])
 
 
-## にじみを、機体の表面からカメラの側へ少し浮かせる。体の裏の灯りは、体に隠れたまま。
-func face(eye: Vector3) -> void:
+## にじみを、灯りの面のいちばん手前より、さらにカメラの側へ浮かせる。体の裏の灯りは、体に隠れたまま。
+## にじみは平らな板なので、丸いバイザーの途中に置くと、突き抜けた所だけ光らず、黒い欠けに見える。
+func face(camera: Camera3D) -> void:
+    var eye := camera.global_position
+    var back := camera.global_basis.z.normalized()
     for row: Array in _halos:
         var at: Vector3 = row[3]
-        row[0].global_position = at + (eye - at).normalized() * 0.07
+        var way := (eye - at).normalized()
+        var reach: float = row[0].scale.x * 0.5
+        var parts := {}
+        for spot: Array in row[4]:
+            if (spot[5] as Vector3).dot(way) > 0.0:
+                parts[spot[3]] = true
+        # 同じ部品の、カメラを向いた灯りの面だけを見る。背中の灯りを、前へ出してしまわない
+        var front := 0.0
+        for spot: Array in _spots:
+            if not parts.has(spot[3]) or (spot[5] as Vector3).dot(way) <= 0.0 or (spot[0] as Vector3).distance_to(at) > reach:
+                continue
+            for corner: Vector3 in spot[4]:
+                front = maxf(front, (corner - at).dot(back))
+        row[0].global_position = at + way * maxf(0.07, (front + CLEAR) / maxf(0.5, way.dot(back)))
 
 
 ## power 0＝全部消灯、1＝全部点灯。目が先に点き、頭から足へ順に広がる。
-func set_power(power: float) -> void:
-    var body := lerpf(0.50, 0.86, smoothstep(0.15, 1.0, power))
+## plain は、点いた後にNEXUSのふだんの見え方へ戻す割合。1で、元の材質と同じ絵になる。
+func set_power(power: float, plain := 0.0) -> void:
+    var body := lerpf(lerpf(0.50, 0.86, smoothstep(0.15, 1.0, power)), 1.0, plain)
     for row: Array in _shader_mats:
         row[0].set_shader_parameter("title_level", _level(power, row[1]))
         row[0].set_shader_parameter("title_body", body)
+        row[0].set_shader_parameter("title_glow", 0.45 * (1.0 - plain))
     for row: Array in _native_mats:
         var level := _level(power, row[1])
         var native: StandardMaterial3D = row[0]
@@ -280,9 +307,29 @@ func set_power(power: float) -> void:
         native.albedo_color = Color(row[2].r * gain, row[2].g * gain, row[2].b * gain, row[2].a)
         native.emission_energy_multiplier = row[3] * level
     for row: Array in _halos:
-        var level := _level(power, row[1])
+        var level := _level(power, row[1]) * (1.0 - plain)
         row[0].visible = level > 0.01
         row[0].material_override.albedo_color = Color(row[2], level * 0.55)
+
+
+## 元の材質へ戻して、にじみを片づける。この後の着せ替えや塗装は、ふだんどおりに動く。
+func release() -> void:
+    for swap: Array in _swaps:
+        if not is_instance_valid(swap[0]):
+            continue
+        var mesh: MeshInstance3D = swap[0]
+        if swap[1] < 0:
+            mesh.material_override = swap[2]
+        else:
+            mesh.set_surface_override_material(swap[1], swap[2])
+    for row: Array in _halos:
+        if is_instance_valid(row[0]):
+            row[0].queue_free()
+    _swaps.clear()
+    _shader_mats.clear()
+    _native_mats.clear()
+    _halos.clear()
+    _spots.clear()
 
 
 func _level(power: float, tall: float) -> float:
