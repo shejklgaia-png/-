@@ -16,7 +16,7 @@ const BittaranFootIK = preload("res://scripts/bittaran_foot_ik.gd")
 const BittaranParts = preload("res://scripts/bittaran_parts.gd")
 const BALANCE = preload("res://scripts/bittaran_balance.gd")
 const BittaranAttacks = preload("res://scripts/bittaran_attacks.gd")
-const BittaranDirtFX = preload("res://scripts/bittaran_dirt_fx.gd")
+const BittaranDirtFX = preload("res://scripts/bittaran_ground_fx.gd")
 const BittaranSoundData = preload("res://assets/bittaran_sfx_data.gd")
 const BittaranSweepLoopData = preload("res://assets/bittaran_sweep_loop_data.gd")
 const BittaranRailgun = preload("res://scripts/bittaran_railgun.gd")
@@ -41,6 +41,7 @@ const BOSS_START_DISTANCE_METERS: float = 12.0
 # Only for the fallback rig. The R5 sole hurts exactly where its steel is.
 const STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.50
 const FRONT_STOMP_FOLLOW_WIDTH_MULTIPLIER: float = 1.80
+const STOMP_REACH_HEIGHT_METERS: float = 2.0   # 立っている人の頭の高さ。足の裏がここまで下りると当たる
 const STOMP_FOLLOW_MIN_HEIGHT_METERS: float = 0.18
 # A step taken on the floor right at one of the boss' feet is a break-away: a
 # little shorter than the ordinary one and far quicker off the mark.
@@ -217,6 +218,8 @@ var stomp_follow_previous_valid: bool = false
 var stomp_follow_leg: String = ""
 var stomp_follow_time: float = -1.0
 var stomp_follow_landed: bool = false
+# 下りてくる足が、立っている人に届く高さへ入った時の、足の中心。衝撃波を当たる範囲に合わせるのに使う。
+var stomp_reach_from: Vector3 = Vector3.INF
 var bittaran_dirt_fx: Node3D
 var bittaran_leg_wreck: Node3D
 var bittaran_sweep_fx_baked: bool = false
@@ -234,6 +237,9 @@ var bittaran_sweep_loop_audio: AudioStreamPlayer
 var bittaran_sweep_loop_fade_remaining: float = 0.0
 var bittaran_sweep_loop_was_hit_active: bool = false
 var fall_vertical_shake_strength: float = 0.0
+# 踏みつけの縦揺れ。強さは画面の高さに対する割合で持つ。
+var stomp_jolt_strength: float = 0.0
+var stomp_jolt_time: float = 0.0
 # v454: gapless 174-BPM audio provided by the creator. The Ogg source
 # must be included at this resource path for Android export; a user://
 # fallback permits listening without rebuilding during development.
@@ -975,9 +981,7 @@ func _build_target() -> void:
     _build_boss_death_particles()
 
 func _build_bittaran_shockwave() -> void:
-    # The square volume and square ground rim are intentionally REMOVED.
-    # Keep the real toe-follow hitbox invisible; touchdown still creates
-    # natural particles, a thud, and camera feedback.
+    # 衝撃波、土煙、破片、ひびは、まとめて bittaran_ground_fx.gd が描く。
     bittaran_shockwave = null
     bittaran_dirt_fx = BittaranDirtFX.new()
     bittaran_dirt_fx.name = "BittaranDirtFX"
@@ -1145,6 +1149,12 @@ const BITTARAN_SHAKE_VERTICAL_WEIGHT: float = 1.55
 const BITTARAN_SHAKE_HORIZONTAL_WEIGHT: float = 0.60
 const BITTARAN_FOOTFALL_SHAKE_RADIUS_METERS: float = 10.0
 const BITTARAN_SWEEP_SHAKE_INTERVAL_SECONDS: float = 0.14
+## 踏みつけの縦揺れ。画面が一度大きく沈み、上下に弾んで約0.4秒で止まる。
+## 割合で持つので、カメラが遠くても近くても、画面の上では同じ大きさに見える。
+const STOMP_JOLT_SCREEN: float = 0.036      # 足元で受けた時の、最初の沈み(画面の高さの割合)
+const STOMP_JOLT_FAR: float = 0.5           # 12m以上離れた時は、この倍率まで弱める
+const STOMP_JOLT_BOUNCES: float = 7.5       # 1秒に上下する回数
+const STOMP_JOLT_DECAY: float = 9.0
 
 func _add_impact_shake(strength: float,
         decay_rate: float = 11.0) -> void:
@@ -1152,6 +1162,14 @@ func _add_impact_shake(strength: float,
     if amplitude > impact_shake_strength:
         impact_shake_strength = amplitude
         impact_shake_decay_rate = maxf(decay_rate, 0.1)
+
+
+func _start_stomp_jolt(point: Vector3) -> void:
+    if player == null:
+        return
+    var away := Vector2(player.global_position.x - point.x, player.global_position.z - point.z).length()
+    stomp_jolt_strength = STOMP_JOLT_SCREEN * lerpf(1.0, STOMP_JOLT_FAR, smoothstep(2.0, 12.0, away))
+    stomp_jolt_time = 0.0
 
 
 func _add_bittaran_attack_shake(kind: String, point: Vector3) -> void:
@@ -1219,9 +1237,11 @@ func _tick_impact_shake(delta: float) -> void:
         sweep_shake_strength = 0.0
     if (impact_shake_strength <= 0.0004 and
             sweep_shake_strength <= 0.0004 and
+            stomp_jolt_strength <= 0.0004 and
             fall_vertical_shake_strength <= 0.0004):
         impact_shake_strength = 0.0
         sweep_shake_strength = 0.0
+        stomp_jolt_strength = 0.0
         fall_vertical_shake_strength = 0.0
         if camera.h_offset != 0.0 or camera.v_offset != 0.0:
             camera.h_offset = 0.0
@@ -1236,9 +1256,20 @@ func _tick_impact_shake(delta: float) -> void:
     var nx: float = sin(t * 43.7) * 0.62 + sin(t * 29.3 + 1.7) * 0.38
     var ny: float = sin(t * 37.9 + 0.6) * 0.62 + sin(t * 24.1 + 2.9) * 0.38
     camera.h_offset = nx * amplitude * BITTARAN_SHAKE_HORIZONTAL_WEIGHT
-    camera.v_offset = ny * maxf(
+    var lift: float = ny * maxf(
         amplitude * BITTARAN_SHAKE_VERTICAL_WEIGHT,
         fall_vertical_shake_strength)
+    if stomp_jolt_strength > 0.0004:
+        # 踏みつけの間は、細かい縦揺れを引っ込めて、はっきりした上下だけにする。
+        var depth: float = camera.global_position.distance_to(camera_player_render_position)
+        var screen: float = 2.0 * depth * tan(deg_to_rad(camera.fov) * 0.5)
+        var fading: float = stomp_jolt_strength * exp(-STOMP_JOLT_DECAY * stomp_jolt_time)
+        lift *= 1.0 - clampf(fading / 0.012, 0.0, 1.0)
+        lift += screen * fading * cos(TAU * STOMP_JOLT_BOUNCES * stomp_jolt_time)
+        stomp_jolt_time += dt
+        if fading <= 0.0004:
+            stomp_jolt_strength = 0.0
+    camera.v_offset = lift
 
 
 func _play_bittaran_thud(point: Vector3, pitch: float,
@@ -1264,9 +1295,7 @@ func _land_bittaran_foot(leg_id: String, weight: float) -> void:
         _add_impact_shake(0.20 * near * weight, 10.5)
     var bounds: AABB = _bittaran_attack_foot_bounds(leg_id)
     if bittaran_dirt_fx != null and bounds.has_volume():
-        var wide := Vector2(clampf(bounds.size.x * 0.30, 0.10, 0.27),
-            clampf(bounds.size.z * 0.30, 0.10, 0.27)) * lerpf(0.7, 1.0, weight)
-        bittaran_dirt_fx.call("emit_footstep", contact, wide)
+        bittaran_dirt_fx.call("emit_footstep", bounds.get_center(), Vector2(bounds.size.x, bounds.size.z) * 0.48, lerpf(0.75, 1.0, weight))
 
 
 func _tick_bittaran_footfalls() -> void:
@@ -1370,6 +1399,7 @@ func _reset_bittaran_stomp_follow() -> void:
     stomp_follow_leg = ""
     stomp_follow_time = -1.0
     stomp_follow_landed = false
+    stomp_reach_from = Vector3.INF
     stomp_follow_initial_y = -INF
     stomp_follow_apex_y = -INF
     stomp_follow_apex_passed = false
@@ -1443,6 +1473,11 @@ func _update_bittaran_stomp_follow() -> void:
         if stomp_follow_previous_valid:
             collision_box = collision_box.merge(stomp_follow_previous_box)
         _bittaran_stomp_follow_hit(collision_box)
+        if not stomp_reach_from.is_finite() and foot_box.position.y <= STOMP_REACH_HEIGHT_METERS:
+            stomp_reach_from = foot_box.get_center()
+            if stomp_follow_previous_valid and stomp_follow_previous_box.position.y > STOMP_REACH_HEIGHT_METERS:
+                stomp_reach_from = stomp_follow_previous_box.get_center().lerp(stomp_reach_from, inverse_lerp(
+                    stomp_follow_previous_box.position.y, foot_box.position.y, STOMP_REACH_HEIGHT_METERS))
         stomp_follow_previous_box = foot_box
         stomp_follow_previous_valid = true
     elif not r5.is_empty() and moving and not stomp_follow_landed and (
@@ -1480,17 +1515,21 @@ func _emit_bittaran_shockwave(point: Vector3, half_size: Vector2,
         surface_fx_point: Vector3 = Vector3.INF) -> void:
     if half_size.x <= 0.0 or half_size.y <= 0.0:
         return
-    # The following volume stays invisible; the square ground rim is
-    # removed as well. Only the natural ground-contact dust remains.
-    # Damage is owned by the airborne/descending collision above.
+    # 衝撃波は見た目だけ。当たるのは、上の下りてくる足。大きさは、その足が当たる範囲に合わせる。
     if bittaran_dirt_fx != null:
-        var fx_origin: Vector3 = (
-            surface_fx_point if surface_fx_point != Vector3.INF
-            else point)
-        bittaran_dirt_fx.call("emit_stomp", fx_origin, half_size)
+        var sole := Transform3D(target.global_basis.orthonormalized(),
+            surface_fx_point if surface_fx_point != Vector3.INF else point)
+        if bittaran_visual_r5 != null:
+            sole = (bittaran_visual_r5.call("marker", "foot_" + stomp_follow_leg.right(2)) as Node3D).global_transform
+        var drift := Vector3.ZERO
+        if stomp_reach_from.is_finite():
+            drift = stomp_reach_from - _bittaran_attack_foot_bounds(stomp_follow_leg).get_center()
+            drift.y = 0.0
+        bittaran_dirt_fx.call("emit_stomp", sole, drift.limit_length(0.4))
     # The actual foot contacting ground causes one large, quickly
     # converging shake whether or not SERA was hit.
     _add_bittaran_attack_shake("stomp", point)
+    _start_stomp_jolt(point)
     _play_bittaran_thud(point, 1.0, -3.0)
 
 
@@ -1526,7 +1565,7 @@ func _land_bittaran_hull(weight: float) -> void:
     var half_extents := Vector2(
         maxf(body.size.x * 0.70, 0.80),
         maxf(body.size.z * 0.70, 0.80))
-    bittaran_dirt_fx.call("emit_body_fall", contact, half_extents * lerpf(0.55, 1.0, weight))
+    bittaran_dirt_fx.call("emit_body_fall", contact, half_extents * lerpf(0.55, 1.0, weight), weight)
     # One physical event owns dust, vertical-only camera impulse and SE.
     # The fall impulse is ~2x the previous collapse's vertical amplitude;
     # it decays smoothly and has no added lateral camera movement.
@@ -3319,6 +3358,7 @@ func _reset_target_after_respawn() -> void:
     fall_vertical_shake_strength = 0.0
     impact_shake_strength = 0.0
     sweep_shake_strength = 0.0
+    stomp_jolt_strength = 0.0
     impact_shake_time = 0.0
     footfall_prev_stepping = [false, false, false, false]
     for cue in bittaran_sfx_players:
