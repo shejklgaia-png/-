@@ -1,0 +1,16 @@
+{
+  "base": 705,
+  "base_pck_sha256": "fafb9de16b235d267b9d9688f6809a13faddaa965abe5453b1b83d1684554f85",
+  "base_entries": 419,
+  "merged_entries": 419,
+  "version": 277,
+  "game_commit": "19a2dfbed2d212aeb82ee20da9fa43fc0878b7dd",
+  "changed": [
+    {
+      "path": ".godot/imported/uchida_logo.png-c312862032cdbfc07487d9200c1e550a.ctex",
+      "before": "a6eb4bf6ac7b43a6eb8bb542eb1baa63cee63a3026260dd17ffe130aab3bd74f",
+      "sha256": "87bd4c4844377451790e76c0e29ee660192ce28d0f61672a8c16d5c6635a9d78"
+    }
+  ],
+  "removed": []
+}
