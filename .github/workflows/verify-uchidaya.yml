@@ -1,0 +1,21 @@
+name: Verify UCHIDAYA live downloads
+on:
+  push:
+    branches: [build/uchidaya-verify-273]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - run: |
+          set -eu
+          fetch() {
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/shejklgaia-png/$1" -o output
+            echo "$2  output" | sha256sum -c -
+          }
+          fetch -/sera-android-updates/base-705/sera-273.pck 59430ff676336718cde756e2733ad42836954a96815d977727c0901d244524c0
+          fetch -/sera-android-updates/base-705/latest.manifest e06b0e6e8fb24027e79bd24493afd1f89eb936236b8b160d10d82e3efbaf8e78
+          fetch Farm/pocket-rally-world-next-v3/world3-manifest.txt 50937897373ccda1b03b112ee54339593be544ab55c64312a28bd81b1c4ec993
+          fetch Farm/pocket-rally-world-next-v3/objects/843646646b4448c6a7dba91765c96813ea7dc5cf1d163e4722661f54af065e05 843646646b4448c6a7dba91765c96813ea7dc5cf1d163e4722661f54af065e05
+          fetch Farm/pocket-rally-world-next-v3/objects/856324f65cf4754dbac6c04c8081425b50f02c01eec897f4fedb5649383d629b 856324f65cf4754dbac6c04c8081425b50f02c01eec897f4fedb5649383d629b
