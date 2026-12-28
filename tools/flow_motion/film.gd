@@ -72,14 +72,19 @@ func film(text: String) -> void:
         if tick > 10 and game.combat_state == game.CombatState.IDLE:
             rest_ += 1
             if rest_ > int(opt.get("after", "0")): break
-        var clip: String = game.arms_clip.trim_prefix("Claw_0_")
+        var normal: bool = opt.combo == "NORMAL" # ノーマル3段は別の仕組み(sera_wr05.gd)で動く
+        var clip: String = str(game.rig.current_clip) if normal else game.arms_clip.trim_prefix("Claw_0_")
+        var source: RefCounted = game.rig.heavy_sword if normal else game.rig.twin_arms
+        if normal and not seq.is_empty() and clip.begins_with("Heavy_0") and clip != last:
+            seq.pop_front()
+            game._start_attack()
         if game.combat_state == game.CombatState.STRIKE and clip != last:
             log.append("%s@%d" % [clip, tick])
             last = clip
-        if game.combat_state == game.CombatState.STRIKE and not seq.is_empty() and game.arms_way.is_empty() and str(game._arms_info().get("charge", "")) not in ["windup", "hold"]:
+        if not normal and game.combat_state == game.CombatState.STRIKE and not seq.is_empty() and game.arms_way.is_empty() and str(game._arms_info().get("charge", "")) not in ["windup", "hold"]:
             var want: String = seq.pop_front()
-            var way: String = {"V": "B", "U": "F", "SR": "R", "SL": "L", "N": "N"}[want.rstrip("12")]
-            held = 0 if not want.ends_with("1") and not want.ends_with("2") else int(want.right(1))
+            var way: String = {"V": "B", "U": "F", "SR": "R", "SL": "L", "N": "N", "R": "R", "L": "L"}[want.rstrip("123")]
+            held = int(want.right(1)) if want.right(1) in ["1", "2", "3"] else 0
             var ok: bool = game._request_arms(way)
             if held > 0:
                 game.gesture_active = true
@@ -90,12 +95,12 @@ func film(text: String) -> void:
             game.gesture_active = false
             held = 0
         if opt.has("log"): # 関節の実際の位置を1コマずつ残す
-            var row_ := {"tick": tick, "clip": clip, "lift": game.rig.twin_arms.lift, "ground": game.rig.twin_arms.ground, "off": game.rig.twin_arms.frame_offset, "mid": game.rig.twin_arms.goal.get_center().y, "size": game.rig.twin_arms.goal.size.y, "beyond": game.rig.twin_arms.beyond}
-            for b_: String in game.rig.twin_arms.joints:
-                var n_: Node3D = game.rig.twin_arms.joints[b_]
+            var row_ := {"tick": tick, "clip": clip, "lift": 0.0 if normal else game.rig.twin_arms.lift, "ground": game.rig.twin_arms.ground, "off": game.rig.twin_arms.frame_offset, "mid": game.rig.twin_arms.goal.get_center().y, "size": game.rig.twin_arms.goal.size.y, "beyond": game.rig.twin_arms.beyond}
+            for b_: String in source.joints:
+                var n_: Node3D = source.joints[b_]
                 var q_ := n_.global_basis.get_rotation_quaternion()
                 row_[b_] = [n_.global_position.x, n_.global_position.y, n_.global_position.z, q_.x, q_.y, q_.z, q_.w]
-            var sg_: PackedVector3Array = game.rig.twin_arms.segment()
+            var sg_: PackedVector3Array = source.segment()
             if sg_.size() == 2: row_["seg"] = [sg_[0].x, sg_[0].y, sg_[0].z, sg_[1].x, sg_[1].y, sg_[1].z]
             poses_.append(row_)
         if tick % int(opt.step) == 0 and tick >= int(opt.from):

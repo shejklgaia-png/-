@@ -68,7 +68,7 @@ def retime(v,pts):
     """解いた動きの時間だけを変える。pts=[(新しいコマ, 元のコマ)…]"""
     from scipy.spatial.transform import Slerp
     r,i,c=v; r=np.asarray(r,float); n=pts[-1][0]; s=np.interp(np.arange(n+1),[p[0] for p in pts],[p[1] for p in pts]); s=np.array([x if abs(x-round(x))>1e-6 else round(x) for x in s])
-    w=np.clip(GF(s,1.2,mode='nearest'),0,len(r)-1)   # 速さの継ぎ目をなめらかに
+    e_=np.r_[2*s[0]-s[8:0:-1],s,2*s[-1]-s[-2:-10:-1]]; w=np.clip(GF(e_,1.2)[8:-8],0,len(r)-1)   # 速さの継ぎ目をなめらかに
     for a,b in pts:
         if a in HK_: k=np.arange(n+1)-a; w=np.where(np.abs(k)<=9,b+k,w)   # 当たりの前後は元のまま
     w=np.maximum.accumulate(w); w[0]=0; w[-1]=len(r)-1; o=np.zeros((n+1,96)); t=np.arange(len(r)); z=np.unwrap(r[:,87]/1000.)*1000
