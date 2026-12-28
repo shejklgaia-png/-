@@ -14,7 +14,7 @@
 | 剣の弧の道 | 袈裟斬りの分を作り直した（`assets/sword_fx/paths.gd`） |
 | 肩幅の広い腕の合わせ方 | `scripts/sera_arms.gd` の `_swing_in`。大剣・長剣のコンボセットの全部の技に効く |
 | フロウの残りの決めポーズ | **了承済み**（本人「よいです」）。鍵は `data/kf/ktab.pkl`（元は `data/kf/keys.pkl`）。変える時は絵を見せて聞く |
-| フロウの間の動き（前の技が袈裟斬り） | 切り上げ `FLOW_U_K`・右2連 `FLOW_SR_K`・左2連 `FLOW_SL_K`・溜め `FLOW_V_K`・`FLOW_H`・溜め斬り `FLOW_A`・`FLOW_M` を `author/nf.py` で作った。**動きの了承待ち**。結果は `data/w_*.pkl.xz` |
+| フロウの間の動き（前の技が袈裟斬り） | 切り上げ `FLOW_U_K`・右2連 `FLOW_SR_K`・左2連 `FLOW_SL_K`・溜め `FLOW_V_K`・`FLOW_H`・溜め斬り `FLOW_A`・`FLOW_M` を `author/nf.py` で作った。**動きも了承済み**（本人「はいOKです進めて」）。結果は `data/w_*.pkl.xz` |
 | フロウの間の動き（ほかの前の技） | これから。`nf.py` の各関数は、いま前の技が袈裟斬りの時だけに対応 |
 | ヘヴィ | これから。`author/heavy.py` は前の試作 |
 | ノーマル3段 | これから。`author/normal.py`・`put5.py` と `normal3/normal3.patch`（`sera_rig.gd`・`sera_wr05.gd`・`sera_wr05_timing.gd`）は前の試作で、まだ当てていない |
