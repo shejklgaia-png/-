@@ -760,7 +760,7 @@ func fit_grasp(amount: float) -> void:
     var short := (at - root).limit_length(limit) - (at - root)
     if short.length_squared() > 0.000001:
         var wanted := r.origin + short
-        if kind == "GREAT":
+        if kind == "GREAT" and combo_name() != "ROYAL": # ロイヤルは作り直していないので、右手の寄せ方も前のまま
             wanted = _swing_in(r.origin, r.origin + root - at, limit)
         _reach("R", wanted, amount * hold)
         var now: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
