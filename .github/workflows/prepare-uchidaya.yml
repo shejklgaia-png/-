@@ -1,0 +1,44 @@
+name: Package SERA 705 UCHIDAYA update 282
+on:
+  push:
+    branches: [build/uchidaya-705-282]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 18560938e1d2847bf500914d5e968f21f7002b8a
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin b1e707e353fb1c8fad8afcba08a0d4f444b11d3f 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 3247ed6b594c12892043b261f6ffb43ca80ae314
+          test "$(git rev-parse origin/sera-android-signer)" = 13b057caa25ae8cf5381443e91d833be65770e21
+          test "$(git rev-parse HEAD)" = 18560938e1d2847bf500914d5e968f21f7002b8a
+          test "$(git hash-object assets/boot/uchida_logo.png)" = 8012956af481e6245776569ea07acd77576c58ab
+          test "$(git hash-object assets/boot/uchidaya_female_a_slow2.ogg)" = a0e9591defd3ab006e04e22869279933e64f447c
+          test "$(git hash-object scripts/sera_boot_logo.gd)" = da3a43e7d6a346eda4848fcdca5faf7b7914c017
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v790 UCHIDAYA U female A slow2 startup voice and 3.5 second logo'
+          git show origin/sera-android-updates:base-705/sera-281.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u282 /tmp/ready/signer/reviewed-content/sera-282-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-282-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-282.pck
+          cd /tmp/ready
+          sha256sum sera-282.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-282-uchidaya-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
