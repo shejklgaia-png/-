@@ -2,7 +2,10 @@
 ## Interpolate UV and normals on each retained face. Never modify the source
 ## Mesh resource, the equipment deck, or the rig used by the game.
 extends RefCounted
-const WOUND:=Vector3(.008,-.319,-.1586)
+# 新しい破損外装のすねは、傷の所が前の形より約24mm前にある。傷、配線、当て板が一緒に前へ動く。
+const WOUND:=Vector3(.008,-.319,-.1826)
+# すねを巻く帯。前は傷と一緒に前へ、後ろはふくらはぎのすぐ外に残す。
+const STRAPS:=Transform3D(Vector3(1.02,0.,0.),Vector3(0.,1.,0.),Vector3(0.,0.,1.045),Vector3(0.,0.,-.0155))
 # Convex wound coordinates in millimetres, CCW viewed from +z.
 const EDGE:=[[-60,-46],[-44,-67],[19,-69],[48,-58],[58,-41],[56,29],[36,67],[-24,71],[-54,51],[-60,23]]
 const DEPTH:=.078

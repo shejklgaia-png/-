@@ -64,12 +64,9 @@ def near(c, table):
 # (材質名, 画素の色 n×3, 部品の代表色 n×3, 部品の情報 e) -> 区分。
 # 部品 = つながった面。e: area 面積, x 中心の左右（絶対値）, y 高さ, z 前後（前がマイナス）, joint 骨, tri 三角形の代表色
 
-def WHT(m, c, t, e):
-    if "Visor" in m:
-        return X
-    return near(c, [((238, 241, 246), A), ((205, 211, 220), AS), ((162, 170, 181), AS), ((118, 127, 139), FS),
-                    ((86, 92, 103), FS), ((67, 70, 78), F), ((39, 41, 51), F), ((16, 20, 28), F),
-                    ((239, 155, 40), K), ((255, 237, 160), K)])
+def WHT(m, c, t, e):  # 絵で塗り分けるのは手だけ。ほかは MATERIALS の表
+    v = lum(e["tri"])
+    return np.where(v > .6, A, np.where(v > .235, F, J))
 
 
 def ARIA(m, c, t, e):
@@ -79,15 +76,9 @@ def ARIA(m, c, t, e):
 
 
 def D02(m, c, t, e):
-    if "Visor" in m:
-        return X
-    if m == "FracturedMount":  # 失った左腕の付け根。赤い線だけを差し色にする
-        return np.where(red(t, .42, .3), K, J)
-    v = lum(e["tri"])
-    if m == "D02 Worn":
-        return np.where(v > .33, A, F)
-    z = np.where(v > .6, np.where((lum(t) > .6) & (lum(t) < .765), AS, A), np.where(v > .335, FS, F))
-    return np.where(warm(t, .4, .6), K, z)
+    if m == "D02 Worn":  # 背部
+        return np.where(lum(e["tri"]) > .33, A, F)
+    return WHT(m, c, t, e)
 
 
 def VSP(m, c, t, e):
@@ -299,8 +290,10 @@ MATERIALS = {
               R02_steel=FS, oblique_trim=K, emitter=X, joint=J, R02_frame=J),
     "MNO": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
-    "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
-    "D02": {"D02 exposed fracture layers": AS, "Amber_Core": K},
+    # セラホワイトと破損外装。胸の橙の灯りが差し色。破損外装は、割れた断面が副装甲、肩の赤い配線が差し色
+    "WHT": dict(wht_armor=A, wht_armorsub=AS, wht_frame=F, wht_framesub=FS, wht_core=J, wht_coreslot=F, wht_visor=X, wht_accent=K),
+    "D02": dict(whd_armor=A, whd_armorsub=AS, whd_frame=F, whd_framesub=FS, whd_core=J, whd_coreslot=F, whd_visor=X, whd_accent=K,
+                whd_burnt=AS, whd_burnt_light=AS, whd_cable_red=K, whd_cable_grey=J, whd_wire=J),
     "FIN": {"fin_glow_yellow": K},
 }
 # H05は材質名を持たず、部位の名前だけがある。先に当たった行を使う。

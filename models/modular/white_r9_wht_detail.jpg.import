@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oem0btdonyla"
-path="res://.godot/imported/white_r9_white_r9_albedo.png-a840d06d90e81bf75afdfa7472692f2f.ctex"
+uid="uid://dm5q3adhdphje"
+path="res://.godot/imported/white_r9_wht_detail.jpg-5274bc0f8b75d235e08738c5b9a8de3b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bed47b2dd710b9a34e37460d4dac9983"
+"md5": "b8176be6c55bcdabbe7eeedf2ed1646b"
 }
 
 [deps]
 
-source_file="res://models/modular/white_r9_white_r9_albedo.png"
-dest_files=["res://.godot/imported/white_r9_white_r9_albedo.png-a840d06d90e81bf75afdfa7472692f2f.ctex"]
+source_file="res://models/modular/white_r9_wht_detail.jpg"
+dest_files=["res://.godot/imported/white_r9_wht_detail.jpg-5274bc0f8b75d235e08738c5b9a8de3b.ctex"]
 
 [params]
 

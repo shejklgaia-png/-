@@ -606,7 +606,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and material.emission_enabled and (
+        if (set_id in ["WHT", "D02", "VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -631,7 +631,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
         return []
     # The masters' separate elbow/knee links were merged into the next part.
     result = SplitJoints.divide(set_id, result)
-    BodyShape.bend(set_id, result)
+    BodyShape.bend(set_id, result, not source_override.is_empty())
     _templates[key_id] = result
     return result
 
@@ -642,8 +642,8 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
 # 値は [倍率, 頭の骨から見たあごの高さ(m)]。
 const HEAD_FIT := {
     # 体つきをスカベンジャーへ寄せた機体（2026-12-27 採用）。頭の骨を中心に拡大・縮小し、首を伸ばす（sera_body_shape.gd）。約6頭身
-    "WHT": [0.8177, 0.0], # セラホワイト 5.0 → 6.0頭身
-    "D02": [0.8177, 0.0], # 破損シタホワイト外装 5.0 → 6.0頭身
+    "WHT": [0.867, 0.0], # セラホワイト 5.7頭身（2026-12-28 本人の指示で頭を大きく）
+    "D02": [0.867, 0.0], # 破損シタホワイト外装 5.7頭身
     "FIN": [0.8398, 0.0], # ミリタリー 5.2 → 6.1頭身
     "ARIA": [1.0349, 0.0], # アリア 6.1頭身のまま
     # 5頭身
@@ -738,7 +738,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.material_override = part["material"]
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
+            if (set_id in ["WHT", "D02", "VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
@@ -874,6 +874,7 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
 # from their original meshes at the neutral exhibit wrist angle.
 const SHIELD_CONTACT := 0.262
 const FOREARM_FACE := 0.120 # 盾が載る、前腕の甲のだいたいの高さ(m)
+const SHIELD_DROP := {"WHT": -0.0100, "D02": -0.0100} # 前腕の甲が、手首へ向けて低くなっている分(m)
 const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
 const SHIELD_MOUNTS := {
     TIN: Vector2(0.0, 0.167),
@@ -904,7 +905,7 @@ const SHIELD_MOUNTS := {
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
-const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
+const KRG_SHIELD_LIFT := {"WHT": -0.012, "D02": -0.012, S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023, DME: -0.008, SOH: 0.0, "RNG": -0.0277, "MNO": -0.0133, "SPK": -0.0463, "TAL": -0.0157, "BLD": -0.0526, "WHL": -0.0425}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
@@ -1014,6 +1015,7 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += float(CORE_SHIELD_LIFT.get(arms, 0.0))
     if BodyShape.has(arms): # 前腕の厚みが変わった分
         depth += FOREARM_FACE * (BodyShape.forearm(arms) - 1.0)
+    depth += float(SHIELD_DROP.get(arms, 0.0))
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
     if Rabbit.SETS.has(arms):
         part.position.x -= float(Rabbit.SETS[arms].get("shield_out", 0.0))

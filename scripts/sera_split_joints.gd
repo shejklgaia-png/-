@@ -17,6 +17,7 @@ extends RefCounted
 ##       "aside" は横へ開いた角度、"flare" は前上げに応じて外へ逃がす割合、"front" は中央の前垂れの軸（いずれも任意）
 ##   "shoulder_armor": {"share": [0.5]}  上腕の回転の一定割合だけ回る肩装甲（ShoulderArmor_）
 ##       "hang"（腕を下げた角度）と "stray" があれば、下げた姿勢では半分、そこからの振りは stray の割合だけ追う
+##       "level" があれば上腕には追従せず、肩の骨の傾きをその割合だけ戻す。"clear" は頭を避ける時に倒す角度(度)と外へ逃がす量(m)
 ##   "abdomen": {"pivots": [Waist座標の軸, …], "stages": ABDOMEN_SINGLE など}
 ## 腹部は最後の段が胸そのもの。それより下の段を Abdomen_1 から順に置く。
 ##
@@ -39,9 +40,19 @@ const FLOOR_Y := -0.0335
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
 const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
 const OWN_PROFILES := {
-    "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+    # セラホワイトと破損外装。肩当ては肩の骨の大きな傾きを6割戻し、頭に近い時だけ上を外へ倒す。腹部は2段、膝当てと腰の横板は追従する。
+    "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
+        "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
+        "hip_armor": {"near": Vector3(-0.18697, 0.15639, 0.00634), "share": [0.35], "aside": 0.5, "flare": 0.08},
+        "shoulder_armor": {"share": [0.0], "level": 0.6, "clear": {"roll": 40.0, "out": 0.04}},
+        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
+            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
-    "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
+    "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
+        "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
+        "shoulder_armor": {"share": [0.0], "level": 0.6, "clear": {"roll": 40.0, "out": 0.04}},
+        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
+            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
     # Fin mech R13。膝の2軸は股と足首を結ぶ直線上に88mm間隔。膝当ては上の軸で膝の半分。
     "FIN": {
         "elbow": WHITE_ELBOW,
@@ -396,6 +407,17 @@ const FOLLOWERS := {
 const HIP_ARMOR_LINK := "HipArmor_"
 const HIP_ARMOR_LIMIT := 1.9
 const SHOULDER_ARMOR_LINK := "ShoulderArmor_"
+## 肩当ての「level」と「clear」の計算に使う値。頭は角を除いた丸い箱として扱う（頭の骨から見た中心と半分の大きさ、m）。
+const LEVEL_FROM := deg_to_rad(10.0)
+const PAD_HEAD := Vector3(0.0, 0.1561, 0.0043)
+const PAD_HEAD_SIZE := Vector3(0.2046, 0.1387, 0.2081)
+const PAD_POINTS: Array[Vector3] = [ # 右の肩当ての内側と上の縁（肩の軸から見た位置）
+    Vector3(-0.092, 0.08, -0.12), Vector3(-0.09, 0.13, -0.12), Vector3(-0.085, 0.02, -0.12), Vector3(-0.078, -0.03, -0.12), Vector3(-0.07, 0.16, -0.12), Vector3(0, 0.172, -0.12), Vector3(0.07, 0.178, -0.12),
+    Vector3(-0.092, 0.08, -0.06), Vector3(-0.09, 0.13, -0.06), Vector3(-0.085, 0.02, -0.06), Vector3(-0.078, -0.03, -0.06), Vector3(-0.07, 0.16, -0.06), Vector3(0, 0.172, -0.06), Vector3(0.07, 0.178, -0.06),
+    Vector3(-0.092, 0.08, 0), Vector3(-0.09, 0.13, 0), Vector3(-0.085, 0.02, 0), Vector3(-0.078, -0.03, 0), Vector3(-0.07, 0.16, 0), Vector3(0, 0.172, 0), Vector3(0.07, 0.178, 0),
+    Vector3(-0.092, 0.08, 0.06), Vector3(-0.09, 0.13, 0.06), Vector3(-0.085, 0.02, 0.06), Vector3(-0.078, -0.03, 0.06), Vector3(-0.07, 0.16, 0.06), Vector3(0, 0.172, 0.06), Vector3(0.07, 0.178, 0.06),
+    Vector3(-0.092, 0.08, 0.12), Vector3(-0.09, 0.13, 0.12), Vector3(-0.085, 0.02, 0.12), Vector3(-0.078, -0.03, 0.12), Vector3(-0.07, 0.16, 0.12), Vector3(0, 0.172, 0.12), Vector3(0.07, 0.178, 0.12),
+]
 const REACH_LIMIT := 0.35
 const SWING_DAMPING := 0.03
 const SWING_ROOM := 1.5
@@ -922,7 +944,9 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
         var upper: Node3D = _nodes["UpperArm_" + side]
         var cover := (_nodes["Shoulder_" + side] as Node3D).get_node_or_null(
             "SPLIT_%s_%s%s" % [set_id, SHOULDER_ARMOR_LINK, side]) as Node3D
-        if cover != null:
+        if cover != null and spec.has("level"):
+            _level_shoulder_armor(set_id, cover, side, spec, upper.position)
+        elif cover != null:
             var turn := upper.quaternion if upper.quaternion.w >= 0.0 else -upper.quaternion
             var angle := Quaternion.IDENTITY.slerp(turn, float(spec["share"][0]))
             if spec.has("hang"):
@@ -931,6 +955,45 @@ func _turn_shoulder_armor(set_id: String, spec: Dictionary) -> void:
                 var away := (turn * (half * half).inverse()).normalized()
                 angle = Quaternion.IDENTITY.slerp(away if away.w >= 0.0 else -away, float(spec["stray"])) * half
             cover.transform = Transform3D(Basis(angle), upper.position)
+
+
+## 大きな箱型の肩当て。肩の骨が大きく傾いた分は level の割合だけ戻す（10度までは戻さず、立ち姿を変えない）。
+## 頭へ届く姿勢では、頭に当たらなくなるまで上を外へ倒しながら外へ逃がす。
+func _level_shoulder_armor(set_id: String, cover: Node3D, side: String, spec: Dictionary, at: Vector3) -> void:
+    var shoulder := cover.get_parent() as Node3D
+    # 肩の丸い軸の部品は、胴ごとの寄せが済んだ位置にある。肩当ても同じ所から始める。
+    var axle := shoulder.get_node_or_null("%s_arms__Shoulder_%s__Joint" % [set_id, side]) as Node3D
+    var start := axle.transform if axle != null else Transform3D(Basis.IDENTITY, at)
+    var own := (shoulder.basis * start.basis).get_rotation_quaternion()
+    own = own if own.w >= 0.0 else -own
+    var lean := own.get_angle()
+    var kept := 1.0 - float(spec["level"]) * maxf(lean - LEVEL_FROM, 0.0) / maxf(lean, 0.001)
+    var level := shoulder.basis.orthonormalized().inverse() * Basis(Quaternion.IDENTITY.slerp(own, kept))
+    var out := -1.0 if side == "L" else 1.0
+    var roll := deg_to_rad(float(spec["clear"]["roll"])) * -out
+    var pose := func(amount: float) -> Transform3D:
+        return Transform3D(level * Basis(Vector3.BACK, roll * amount), start.origin + level * Vector3(out * float(spec["clear"]["out"]) * amount, 0.0, 0.0))
+    var amount := 0.0
+    var head := _nodes.get("Head") as Node3D
+    if head != null and shoulder.global_position.distance_to(head.global_position) < 0.75:
+        var to_head := head.global_transform.affine_inverse() * shoulder.global_transform
+        var touches := func(value: float) -> bool:
+            var there: Transform3D = to_head * (pose.call(value) as Transform3D)
+            for corner: Vector3 in PAD_POINTS:
+                var p := ((there * (corner * Vector3(out, 1.0, 1.0)) - PAD_HEAD) / PAD_HEAD_SIZE).abs()
+                if p.x * p.x * p.x + p.y * p.y * p.y + p.z * p.z * p.z < 1.0:
+                    return true
+            return false
+        if touches.call(0.0):
+            var low := 0.0
+            amount = 1.0
+            for i in 7:
+                var half := (low + amount) * 0.5
+                if touches.call(half):
+                    low = half
+                else:
+                    amount = half
+    cover.transform = pose.call(amount)
 
 
 ## 前の腰板は、より前へ上げた腿に追従する。後ろの腰板は左右それぞれの腿に、後ろへは等しく、前へは半分だけ。

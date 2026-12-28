@@ -4,6 +4,7 @@ extends RefCounted
 const Pursuit=preload("res://opening/cinema/chase_motion.gd")
 const Middle=preload("res://opening/cinema/middle_performance.gd")
 const TrackWork=preload("res://opening/cinema/field_repair.gd")
+const Aperture=preload("res://opening/cinema/d02_aperture.gd")
 const Stops = preload("res://opening/cinema/joint_limits.gd")
 const Beats = preload("res://opening/cinema/story_beats.gd")
 const S = preload("res://opening/cinema/score.gd")
@@ -2572,7 +2573,7 @@ func _service_performance(t:float)->void:
     _blade(t,null)
     if is_instance_valid(repair):
         repair.visible=true
-        repair.transform=Transform3D.IDENTITY
+        repair.transform=Aperture.STRAPS
         if plate:
             plate.visible=false
             for band in straps:band.visible=t>=31.55
@@ -2794,7 +2795,7 @@ func sample(t: float, after: bool, keep_defeated: bool = false, route:RefCounted
     if is_instance_valid(repair):
         repair.visible=t>=Beats.SHIN_LOCK
         var shin:=bones.LowerLeg_L as Node3D
-        repair.transform=Transform3D.IDENTITY
+        repair.transform=Aperture.STRAPS
         if plate:
             # The original facing is replaced by the one physical carried plate.
             plate.visible=false

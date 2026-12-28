@@ -207,7 +207,7 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false,practical:bool=
     if not is_instance_valid(root):return
     for p:GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
         if not (p is MeshInstance3D or p is MultiMeshInstance3D):continue
-        if _opaque_fx.has(p.get_instance_id()) or p.name.begins_with("R313_Spark_") or p.name==&"LightBar" or str(p.name).ends_with("_Amber_Core"):continue
+        if _opaque_fx.has(p.get_instance_id()) or p.name.begins_with("R313_Spark_") or p.name==&"LightBar" or str(p.name).ends_with("_Amber_Core") or str(p.name).ends_with("__Accent"):continue
         if p is MeshInstance3D and (not p.mesh or p.mesh is QuadMesh or p.mesh is ImmediateMesh):continue
         var overridden:bool=p.material_override!=null or p is MultiMeshInstance3D
         for i:int in (1 if overridden else p.mesh.get_surface_count()):
