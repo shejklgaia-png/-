@@ -1,8 +1,9 @@
 extends RefCounted
-## ビットタランの装甲の塗り。斬られた部位を一瞬光らせ、体力が減った部位に傷を増やし、倒れたら暗く冷ます。
+## ビットタランの装甲の塗り。斬られた部位を一瞬光らせ、体力が減った部位に傷を増やし、倒れたら少し暗く冷ます。
 ## 今のモデルは面ごとに材質を持つので、部位ごとに自分の写しを持たせて塗り替える。
 ## 灯（光る材質）には触らない。目の合図と、空を切った脚の橙の灯りは、別の所が受け持つ。
 const SHADER := preload("res://shaders/bittaran_lit_wear.gdshader")
+const COLD_DEPTH := 0.22    # 冷めきった時に、鋼の色へ寄せる割合。多少暗い程度（2026-12-28 ユーザー指示。前は0.88）
 const CODES := {"leg_fl": "fl", "leg_fr": "fr", "leg_rl": "rl", "leg_rr": "rr"}
 
 var _skins := {}    # 部位 -> [ShaderMaterial]
@@ -85,18 +86,24 @@ func set_hit(id: String, power: float) -> void:
         own.set_shader_parameter("hit", power)
 
 
-## 倒れた後、装甲が暗く冷めていく。0 = 動いている時の色、1 = 冷めきった色。
+## 倒れた後、装甲が少し暗く冷めていく。0 = 動いている時の色、1 = 冷めきった色。
 func set_cold(power: float) -> void:
     if is_equal_approx(_cold, power):
         return
     _cold = power
     for id in _skins:
         for own: ShaderMaterial in _skins[id]:
-            own.set_shader_parameter("cold", power)
+            _chill(own)
     for held in _loose:
         var own := held.get_ref() as ShaderMaterial
         if own != null:
-            own.set_shader_parameter("cold", power)
+            _chill(own)
+
+
+## もう焦げている所は、その分を引く。壊れた脚は、倒れた後もそれ以上は暗くならない。
+func _chill(own: ShaderMaterial) -> void:
+    var soot: float = own.get_meta(&"soot", 0.0)
+    own.set_shader_parameter("cold", _cold * maxf(COLD_DEPTH - soot, 0.0) / (1.0 - soot))
 
 
 ## 壊れた脚の骨組みを焦げた色にする。傷は重ねない（焦げた姿をそのまま見せる）。depth 0 で元へ戻す。
@@ -108,6 +115,8 @@ func set_burnt(id: String, frame: Array, soot: Color, depth: float) -> void:
                 continue
             var paint: Color = own.get_meta(&"paint")
             own.set_shader_parameter("albedo", paint.lerp(soot, depth))
+            own.set_meta(&"soot", depth)
+            _chill(own)
             _scar(own, int(_stage[id]) if depth <= 0.0 else 1)
 
 
@@ -117,6 +126,7 @@ func singed_copy(source: Material, soot: Color, depth: float) -> Material:
     if own is ShaderMaterial:
         (own as ShaderMaterial).set_shader_parameter("albedo", (source.get_meta(&"paint") as Color).lerp(soot, depth))
         (own as ShaderMaterial).set_shader_parameter("hit", 0.0)
+        own.set_meta(&"soot", depth)
         _loose = _loose.filter(func(held: WeakRef) -> bool: return held.get_ref() != null)
         _loose.append(weakref(own))
     elif own is StandardMaterial3D:

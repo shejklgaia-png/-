@@ -2554,17 +2554,31 @@ func _update_bittaran_lock_permissions() -> void:
 func _head_lies_open() -> bool:
     if target_hp <= 0 or bittaran_foot_ik == null:
         return false
-    if BittaranTuning.on and bittaran_visual_r5 != null:
+    if bittaran_visual_r5 != null:
         return r5_down_clock >= float(BittaranR5Timing.DOWN_IMPACTS[0][0])
     return bool(bittaran_foot_ik.call("down_pose_active"))
 
 
-## 連打を続けていても、倒れたら、今の連撃が終わった所で狙いを放して頭へ移す。
+## 倒れている間の自動の狙い。頭より前にいれば頭、横か後ろにいれば、すぐ斬れる胴体（2026-12-28 ユーザー指示。
+## 前は、どこにいても頭だった）。前にいても、頭が床に着くまでは胴体。
+const DOWN_SIDE_HOLD := 0.4   # 境目で行き来しないように、今の狙いを続ける幅(m)
+
+func _down_auto_part() -> String:
+    if not _head_lies_open():
+        return "body"
+    var head: Vector3 = target_parts.call("get_part_aim_world", "head")
+    var ahead: float = (player.global_position - head).dot(target.global_basis.z.normalized())
+    return "head" if ahead >= (-DOWN_SIDE_HOLD if locked_target_part_id == "head" else DOWN_SIDE_HOLD) else "body"
+
+
+## 連打を続けていても、倒れたら、今の連撃が終わった所で狙いを放して、頭か胴体へ移す。
 func _combo_lock_retention_active() -> bool:
     if BittaranTuning.on and auto_lock_enabled and combat_state == CombatState.IDLE \
-            and locked_target_part_id != "head" and _head_lies_open():
-        return COMBAT_FLOW.combo_retains_lock(false, side_kick_active, back_somersault_active,
-            landing_active and landing_from_somersault, false)
+            and target_hp > 0 and target_parts != null and player != null and target != null \
+            and bool(target_parts.get("down_lock_enabled")):
+        if _down_auto_part() != locked_target_part_id:
+            return COMBAT_FLOW.combo_retains_lock(false, side_kick_active, back_somersault_active,
+                landing_active and landing_from_somersault, false)
     return super._combo_lock_retention_active()
 
 
@@ -2589,13 +2603,28 @@ func _distance_to_attack_target_surface(pos: Vector3) -> float:
     return edge if gap <= 0.0 else maxf(edge, gap + MELEE_SURFACE_REACH)
 
 
-## 倒れた頭へ斬りかかる時、間に脚や車体があれば、よけて回り込む。
+func _aims_at_fallen_hull() -> bool:
+    return BittaranTuning.on and locked_target_part_id == "body" and target_hp > 0 \
+        and bool(target_parts.get("down_lock_enabled"))
+
+
+## 倒れた頭や胴体へ斬りかかる時、間に脚や車体があれば、よけて回り込む。
 func _homing_point() -> Vector3:
-    if not _aims_at_fallen_head() or _fallen_head_gap(player.position) <= FALLEN_HEAD_REACH:
+    var to_hull: bool = _aims_at_fallen_hull()
+    if to_hull:
+        if _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
+            return super._homing_point()
+    elif not _aims_at_fallen_head() or _fallen_head_gap(player.position) <= FALLEN_HEAD_REACH:
         return super._homing_point()
-    var solids: Array[AABB] = [target_parts.call("get_body_hit_aabb")]
+    var hull: AABB = target_parts.call("get_body_hit_aabb")
+    var solids: Array[AABB] = []
+    if not to_hull:
+        solids.append(hull)
     for id in ["leg_fl", "leg_fr", "leg_rl", "leg_rr"]:
         solids.append(target_parts.call("get_part_aabb", id))
+    if to_hull:
+        return DOWN_CLEARANCE.hull_waypoint(player.global_position, hull, solids,
+            PLAYER_COLLISION_RADIUS, MELEE_SURFACE_REACH - 0.2)
     return DOWN_CLEARANCE.approach_waypoint(player.global_position,
         target_parts.call("get_part_aim_world", "head"), solids, PLAYER_COLLISION_RADIUS,
         FALLEN_HEAD_REACH - 0.2, target.global_basis.z)
@@ -2610,20 +2639,13 @@ func _acquire_stable_camera_part(delta: float,
         super._acquire_stable_camera_part(delta, current_broken)
         return
     if bool(target_parts.get("down_lock_enabled")):
-        # v359: paired HORIZONTAL body rays strike low BODY/limbs before
-        # the raised HEAD volume, so normal AUTO virtually never reaches
-        # HEAD despite it being targetable. During actual knockdown make
-        # the exposed head the explicit AUTO weakpoint. The preceding
-        # fall keeps existing selection, and MANUAL can still select any
-        # available head/body/leg part independently.
-        if _head_lies_open() and bool(
-                target_parts.call("can_lock_boss_part", "head")):
-            locked_target_part_id = "head"
-            auto_lock_initialized = true
-            auto_lock_pending_part = ""
-            auto_lock_pending_elapsed = 0.0
-        else:
-            super._acquire_stable_camera_part(delta, current_broken)
+        # Paired body rays strike low BODY/limbs before HEAD, so AUTO would
+        # almost never reach HEAD. The side SERA stands on decides instead.
+        # MANUAL picks any head/body/leg part independently.
+        locked_target_part_id = _down_auto_part()
+        auto_lock_initialized = true
+        auto_lock_pending_part = ""
+        auto_lock_pending_elapsed = 0.0
         return
     locked_target_part_id = str(target_parts.call(
         "select_stable_actor_parallel_lines_part",

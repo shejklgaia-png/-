@@ -8,7 +8,7 @@ uniform vec4 hit_tint : source_color = vec4(1.0, 0.34, 0.45, 1.0);
 uniform vec3 hit_glow : source_color = vec3(0.77, 0.18, 0.26);
 uniform float hit = 0.0;
 uniform float wear = 0.0;           // 0 = 無傷、4 = 残り2割以下
-uniform float cold = 0.0;           // 倒れた後、0から1へ冷めていく
+uniform float cold = 0.0;           // 倒れた後、冷めた鋼の色へ寄せる割合
 uniform vec3 steel = vec3(0.063, 0.078, 0.102);   // 冷めきった鋼の色(sRGBのまま)
 uniform float seed = 0.0;           // 部品ごとに傷の場所を変える
 uniform float metres = 1.0;         // 部品の座標から、場面のmへ
@@ -87,7 +87,7 @@ void fragment() {
     }
     if (cold > 0.0) {
         // 色の混ぜ方は、ほかの所の Color.lerp に合わせる(sRGBのまま混ぜる)。
-        paint = pow(mix(pow(paint, vec3(1.0 / 2.2)), steel, cold * 0.88), vec3(2.2));
+        paint = pow(mix(pow(paint, vec3(1.0 / 2.2)), steel, cold), vec3(2.2));
     }
     ALBEDO = mix(paint, hit_tint.rgb, hit * 0.8);
     ROUGHNESS = roughness;

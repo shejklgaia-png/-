@@ -166,6 +166,36 @@ const BEHIND_COST := 3.0
 
 static func approach_waypoint(player_world: Vector3, head: Vector3, boxes: Array[AABB],
         actor_radius: float, ring: float, front: Vector3) -> Vector3:
+    var spots: Array[Vector2] = []
+    var extra: Array[float] = []
+    for i in APPROACH_SPOTS:
+        var spot: Vector2 = _point_xz(head) + Vector2.from_angle(TAU * i / APPROACH_SPOTS) * ring
+        spots.append(spot)
+        extra.append(BEHIND_COST if (spot - _point_xz(head)).dot(_point_xz(front)) < 0.0 else 0.0)
+    return _first_corner(player_world, head, boxes, actor_radius, spots, extra)
+
+
+## 倒れた胴体へ斬りかかる道順。胴体の箱から ring だけ離れた所のうち、脚をよけて一番早く着く所へ向かう。
+static func hull_waypoint(player_world: Vector3, hull: AABB, boxes: Array[AABB],
+        actor_radius: float, ring: float) -> Vector3:
+    var from: Vector2 = _point_xz(player_world)
+    var rect := Rect2(hull.position.x, hull.position.z, hull.size.x, hull.size.z)
+    var near: Vector2 = from.clamp(rect.position, rect.end)
+    var spots: Array[Vector2] = [near + (from - near).limit_length(ring)]
+    for i in APPROACH_SPOTS:
+        var way := Vector2.from_angle(TAU * i / APPROACH_SPOTS)
+        # 箱のふちを1周する。角も、辺の途中も、箱からの距離は ring。
+        var edge: Vector2 = (rect.get_center() + way * rect.size.length()).clamp(rect.position, rect.end)
+        spots.append(edge + way * ring)
+    var extra: Array[float] = []
+    extra.resize(spots.size())
+    extra.fill(0.0)
+    return _first_corner(player_world, hull.get_center(), boxes, actor_radius, spots, extra)
+
+
+## 箱の角を伝って spots のどれかへ着く一番短い道の、最初の曲がり角。道がなければ goal。
+static func _first_corner(player_world: Vector3, goal: Vector3, boxes: Array[AABB],
+        actor_radius: float, spots: Array[Vector2], extra: Array[float]) -> Vector3:
     var from: Vector2 = _point_xz(player_world)
     var solid: Array[Rect2] = []
     var points: Array[Vector2] = [from]
@@ -178,8 +208,7 @@ static func approach_waypoint(player_world: Vector3, head: Vector3, boxes: Array
         points.append_array([around.position, around.end,
             Vector2(around.position.x, around.end.y), Vector2(around.end.x, around.position.y)])
     var first_spot: int = points.size()
-    for i in APPROACH_SPOTS:
-        points.append(_point_xz(head) + Vector2.from_angle(TAU * i / APPROACH_SPOTS) * ring)
+    points.append_array(spots)
     var cost: Array[float] = []
     var back: Array[int] = []
     var open: Array[bool] = []
@@ -198,16 +227,16 @@ static func approach_waypoint(player_world: Vector3, head: Vector3, boxes: Array
         if at >= first_spot:
             while back[at] != 0:
                 at = back[at]
-            return Vector3(points[at].x, head.y, points[at].y)
+            return Vector3(points[at].x, goal.y, points[at].y)
         open[at] = false
         for i in points.size():
             if not open[i]:
                 continue
             var next: float = cost[at] + points[at].distance_to(points[i])
-            if i >= first_spot and (points[i] - _point_xz(head)).dot(_point_xz(front)) < 0.0:
-                next += BEHIND_COST
+            if i >= first_spot:
+                next += extra[i - first_spot]
             if next < cost[i] and not solid.any(func(rect: Rect2) -> bool:
                     return _hits_rect(points[at], points[i], rect)):
                 cost[i] = next
                 back[i] = at
-    return head
+    return goal
