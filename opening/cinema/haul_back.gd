@@ -33,8 +33,8 @@ static func clock(t:float)->float:
     return Yard.clock(t,CUT)
 
 # --- the panel -----------------------------------------------------------------
-const LOW:=20.               # degrees it slopes while it is dragged
-const UP:=[[RISE,LOW],[JOIN+.40,29.],[JOIN+.70,42.],[JOIN+1.00,62.],[JOIN+1.25,78.],[JOIN+1.42,87.],[JOIN+1.50,90.]]
+const LOW:=25.               # degrees it slopes while it is dragged
+const UP:=[[RISE,LOW],[JOIN+.40,33.],[JOIN+.70,45.],[JOIN+1.00,62.],[JOIN+1.25,78.],[JOIN+1.42,87.],[JOIN+1.50,90.]]
 const LIFT:=[[JOIN+1.12,0.],[JOIN+1.34,.050],[JOIN+1.50,.104],[JOIN+1.56,.104],[DROP,Yard.HOOKED,"hit"]]
 const YAW:=[[HEAVE,34.1],[HEAVE+.55,31.],[DRAG,27.]]
 const YAW_ON:=[[DRAG,22.],[DRAG+.8,17.],[DRAG+1.5,12.612]]
@@ -47,10 +47,10 @@ static func rail(s:float)->Vector3:
         var here:Vector3=Yard.back_in_heap()*Board.BACK_RAIL
         var there:Vector3=Yard.raised(LOW)*Board.BACK_RAIL
         _out=[[TUG,here],[HEAVE,here+Vector3(-.002,.008,.016)],[HEAVE+.12,here+Vector3(-.006,.016,.075)],
-            [HEAVE+.30,here+Vector3(-.012,.026,.235)],[HEAVE+.55,here+Vector3(-.018,.034,.400)],[HEAVE+.80,here+Vector3(-.026,.040,.500)],
-            [HEAVE+1.08,here+Vector3(-.036,.044,.580)],[DRAG,here+Vector3(-.050,.046,.640)]]
-        _on=[[DRAG-.30,Vector3(.470,.706,-1.075)],[DRAG,Vector3(.455,.706,-.950)],[DRAG+.45,Vector3(.428,.706,-.760)],[DRAG+.80,Vector3(.406,.704,-.580)],
-            [DRAG+1.15,Vector3(.378,.702,-.395)],[DRAG+1.36,there.lerp(Vector3(.378,.702,-.395),.18)],[DRAG+1.50,there],[JOIN,there]]
+            [HEAVE+.30,here+Vector3(-.012,.026,.235)],[HEAVE+.55,here+Vector3(-.018,.034,.400)],[HEAVE+.80,here+Vector3(-.026,.060,.500)],
+            [HEAVE+1.08,here+Vector3(-.036,.088,.580)],[DRAG,here+Vector3(-.050,.104,.640)]]
+        _on=[[DRAG-.30,Vector3(.470,.766,-1.075)],[DRAG,Vector3(.455,.766,-.950)],[DRAG+.45,Vector3(.428,.766,-.760)],[DRAG+.80,Vector3(.406,.766,-.580)],
+            [DRAG+1.15,Vector3(.378,.766,-.395)],[DRAG+1.36,there.lerp(Vector3(.378,.766,-.395),.18)],[DRAG+1.50,there],[JOIN,there]]
     return Keys.at(_on if s>=DRAG else _out,s)
 
 static func panel(s:float)->Transform3D:
@@ -112,10 +112,10 @@ const SEAT_ON:=[[DRAG,Vector3(-9.,0.,0.)],[DRAG+1.30,Vector3(-9.,0.,0.)],[JOIN+.
 const LEAN_ON:=[[DRAG,Vector3(11.,6.,0.)],[DRAG+1.30,Vector3(12.,7.,0.)],[JOIN+.10,Vector3(11.,7.,0.)],[JOIN+.44,Vector3(-3.,3.,-1.)],[JOIN+.80,Vector3(-9.,0.,0.)],[JOIN+1.20,Vector3(-3.,2.,0.)],
     [JOIN+1.50,Vector3(1.,4.,-1.)],[DROP,Vector3(9.,8.,1.)],[LET+.06,Vector3(8.,7.,1.)],[LAST_S,Vector3(4.,-10.,0.)]]
 const PATH:=[[HEAP,Vector3(0.355,0.79,-1.028)],[HEAP+.20,Vector3(0.361,0.784,-1.078)],[TAKE,Vector3(0.363,0.778,-1.092)],[HEAP+.56,Vector3(0.362,0.774,-1.09)],[TUG,Vector3(0.35,0.738,-1.082)],
-    [HEAVE-.04,Vector3(0.336,0.708,-1.072)],[HEAVE+.14,Vector3(0.316,0.706,-1.03)],[HEAVE+.34,Vector3(0.28,0.716,-0.93)],[HEAVE+.60,Vector3(0.236,0.732,-0.806)],
-    [HEAVE+.88,Vector3(0.196,0.744,-0.7)],[HEAVE+1.12,Vector3(0.17,0.75,-0.62)],[DRAG,Vector3(0.15,0.752,-0.556)]]
-const PATH_ON:=[[DRAG-.30,Vector3(.064,.756,-.765)],[DRAG,Vector3(.056,.756,-.645)],[DRAG+.45,Vector3(.036,.756,-.462)],[DRAG+.80,Vector3(.010,.756,-.316)],[DRAG+1.15,Vector3(-.026,.756,-.172)],[DRAG+1.40,Vector3(-.058,.758,-.080)],[JOIN,Vector3(-.070,.760,-.044)],
-    [JOIN+.12,Vector3(-.068,.758,-.036)],[JOIN+.40,Vector3(-.036,.750,.080)],[JOIN+.70,Vector3(.030,.760,.400)],[JOIN+1.00,Vector3(.098,.774,.710)],[JOIN+1.25,Vector3(.146,.788,.920)],[JOIN+1.50,Vector3(.172,.802,1.030)],[DROP,Vector3(.180,.790,1.042)],[LET+.06,Vector3(.184,.796,1.046)],[LAST_S,Vector3(.202,.824,1.110)]]
+    [HEAVE-.04,Vector3(0.336,0.728,-1.072)],[HEAVE+.14,Vector3(0.316,0.734,-1.03)],[HEAVE+.34,Vector3(0.28,0.752,-0.93)],[HEAVE+.60,Vector3(0.236,0.778,-0.806)],
+    [HEAVE+.88,Vector3(0.196,0.800,-0.7)],[HEAVE+1.12,Vector3(0.17,0.816,-0.62)],[DRAG,Vector3(0.15,0.822,-0.556)]]
+const PATH_ON:=[[DRAG-.30,Vector3(.064,.826,-.765)],[DRAG,Vector3(.056,.826,-.645)],[DRAG+.45,Vector3(.036,.826,-.462)],[DRAG+.80,Vector3(.010,.826,-.316)],[DRAG+1.15,Vector3(-.026,.826,-.172)],[DRAG+1.40,Vector3(-.058,.826,-.080)],[JOIN,Vector3(-.070,.826,-.044)],
+    [JOIN+.12,Vector3(-.068,.824,-.036)],[JOIN+.40,Vector3(-.036,.812,.080)],[JOIN+.70,Vector3(.030,.818,.400)],[JOIN+1.00,Vector3(.098,.826,.710)],[JOIN+1.25,Vector3(.146,.822,.920)],[JOIN+1.50,Vector3(.172,.818,1.030)],[DROP,Vector3(.180,.800,1.042)],[LET+.06,Vector3(.184,.806,1.046)],[LAST_S,Vector3(.202,.842,1.110)]]
 const BACK:={"peel":-8.,"strike":-10.,"lift":.040}
 static var _tug
 static var _walk

@@ -9,7 +9,9 @@ const ScreeningArmor := preload("res://scripts/sera_modular_armor.gd")
 const OPENING_LOOK := {"head":"D02","torso":"D02","arms":"D02","legs":"D02","booster":OPENING_BOOSTER,"weapon_r":"A"}
 # D02 original full GLB, bind_translation and local X swing under Chest.
 const D02_CHEST_TO_NECK := Vector3(0.0,0.2405970097,0.0316574983)
-const D02_NECK_TO_HEAD := Vector3(0.0,0.0364061296+0.0371,0.0) # 首を伸ばした長さ（sera_body_shape.gd）
+# The game's taller neck (sera_body_shape.gd) is not added here: the film holds her
+# more upright and looks down more, and the bare neck read as far too long.
+const D02_NECK_TO_HEAD := Vector3(0.0,0.0364061296,0.0)
 const D02_NECK_ANGLE := -0.4537856055
 
 static func seat_d02_head(body:Node3D) -> void:
@@ -18,7 +20,7 @@ static func seat_d02_head(body:Node3D) -> void:
     var head:=neck.get_node_or_null("Head") as Node3D
     if head==null:return
     # Native 130 mm motion-bank socket offsets do not fit the original D02.
-    # Reseat at the 36.4 mm authoring offset plus the taller neck, without replacing the neckline
+    # Reseat at the 36.4 mm authoring offset, without replacing the neckline
     # mesh, and keep this frame's lens direction (including shoulder checks).
     var gaze:=head.global_basis
     neck.position=D02_CHEST_TO_NECK
