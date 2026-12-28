@@ -1,0 +1,174 @@
+extends "res://scripts/main.gd"
+## 超巨大重機の出撃先。操作、画面、武器、盾、EN、体力、結果は共通の戦闘がそのまま受け持つ。
+## 足元の高さは battle_climb.gd が持つ。セラは常に高さ0に立ち、重機と背景の側を下げる(脚の処理と床の決まりを変えないため)。
+const Climb = preload("res://mega/battle_late.gd")
+const Parts = preload("res://mega/battle_parts.gd")
+const Stage = preload("res://scripts/sera_battle_stage.gd")
+const Area = preload("res://scripts/sera_battle_areas.gd")
+const MUSIC := "res://mega/bgm.mp3"
+const NAME := "超巨大重機"
+const BATTLE_HP := 1200
+const LAND_SEC := 0.14
+const FLICK_KEEP := 0.30
+var climb: Node = null; var air: Environment; var _live := false; var _finished := false; var _caption: Label; var _hint: Label
+var _kept := Vector2.ZERO; var _kept_t := 0.0; var _raw := false
+
+class NoShooter extends Node3D:
+    var can_fire := false
+    func set_attack_type(_k: int) -> void: pass
+    func trigger_attack() -> void: pass
+    func set_auto_fire(_on: bool) -> void: pass
+    func set_head_destroyed(_g: bool) -> void: pass
+    func clear_live_attacks() -> void: pass
+## 描く直前だけ絵を坂に沿わせ、次のコマの頭で戻す
+class Lean extends Node:
+    var climb: Node; var late := false
+    func _process(_d: float) -> void:
+        if late: climb.shear()
+        else: climb.lean.transform = Transform3D.IDENTITY
+
+func _ready() -> void:
+    climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
+    super._ready()
+    get_tree().physics_interpolation = false      # 足場・機体・カメラを同じ刻みで動かす
+    if angle_debug_button != null: angle_debug_button.hide()
+    if player_floor_mark != null: player_floor_mark.hide()
+    var args := {}
+    for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1)
+    if not args.has("start") and Engine.has_meta(climb.SAVE): args["start"] = Engine.get_meta(climb.SAVE)
+    climb.setup(self, args); target_parts.d = climb
+    for late in [false, true]: var n := Lean.new(); n.climb = climb; n.late = late; n.process_priority = 4096 if late else -4096; add_child(n)
+    _make_caption(); _put_target(); _place_camera(); _refresh_caption()
+    if get_tree().root.get_node_or_null("NexusMissionTransition") == null: begin_mission_battle.call_deferred()
+func _record_sera_save(method: String, arguments: Array = []) -> void:
+    if method == "record_game_time": super._record_sera_save(method, arguments)
+func _target_health_cap() -> int: return BATTLE_HP
+func _build_world() -> void:
+    super._build_world(); air = (get_node("WorldEnvironment") as WorldEnvironment).environment
+    if battle_stage != null: battle_stage.free()
+    battle_stage = Stage.new(); battle_stage.build(load("res://mega/mega_kit.gd").area(), 3); battle_stage.tint(air, get_node("KeyLight")); climb.world.add_child(battle_stage); floor_stage.visible = false
+func _build_character() -> void:
+    super._build_character(); player.reparent(climb.lean, false)
+func _build_target() -> void:
+    target_hp = _target_health_cap(); var s := TARGET_SCAFFOLD.create_anchor(self, Vector3(18, TARGET_BASE_HEIGHT, 44), Vector3.ONE, 0)
+    target = s.target; target_mesh = s.marker; target_mesh.hide(); target_material = target_mesh.material_override as StandardMaterial3D; target_collider = s.collider
+    target_parts = Parts.new(); target_parts.name = "MegaParts"; target.add_child(target_parts)
+    var ink := OUTLINE_SCRIPT.new(); ink.name = "ViewEdges"; target_mesh.add_child(ink)
+func _build_enemy_shooter() -> void:
+    enemy_shooter = NoShooter.new(); enemy_shooter.name = "NoShooter"; enemy_shooter.process_mode = Node.PROCESS_MODE_DISABLED; add_child(enemy_shooter)
+func begin_mission_battle() -> void:
+    if _live or _finished or _returning_to_nexus: return
+    _live = true; climb.live = true
+    var track := load(MUSIC) as AudioStream if ResourceLoader.exists(MUSIC) else null
+    if track == null: return
+    var music := AudioStreamPlayer.new(); music.name = "MegaMusic"; music.stream = track; music.volume_db = -8.0; music.finished.connect(music.play.bind(0.0)); add_child(music); music.play()
+
+# ---- 画面(ほかのボスと同じ場所・同じ書体の1行)
+func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
+    var l := Label.new(); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    l.add_theme_font_override("font", LaboTypography.equipment_font()); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", Color("#f0f8ff")); l.add_theme_color_override("font_outline_color", Color("#17252f")); l.add_theme_constant_override("outline_size", 4)
+    layer.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); l.offset_top = top; l.offset_bottom = bottom; return l
+func _make_caption() -> void:
+    var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer)
+func _refresh_caption() -> void:
+    if _caption == null or _finished: return
+    _caption.text = NAME + "   /   " + climb.title; _hint.text = climb.hint; _hint.modulate.a = clampf(climb.hint_t * 2.0, 0.0, 1.0)
+func _update_target_marker_projection() -> void:
+    if climb != null and climb.running and climb.foe != "" and climb.shot_w < 0.5: super._update_target_marker_projection()
+    elif touch_ui != null: touch_ui.call("set_target_marker_projection", Vector2.ZERO, false)
+
+# ---- 1コマ
+func _physics_process(delta: float) -> void:
+    if not _finished:
+        climb.before(delta); super._physics_process(delta)
+        if _kept_t > 0.0:
+            _kept_t -= delta
+            if climb.leap.is_empty() and not damage_reaction_active: var f := _kept; _kept_t = 0.0; _start_omni_step(f)
+    else: climb.before(delta)
+    climb.after(delta); _put_target(); _refresh_caption()
+func _put_target() -> void:
+    var p: Vector3 = climb.lock.call() + Vector3.UP * climb.world.position.y; target.position = p; camera_target_render_position = p
+func _advance_target_motion(_delta: float) -> void: pass
+func _finalize_target_pose(_delta: float) -> void: target_collider.position.y = 0.0; _put_target()
+func _update_enemy_fire_eligibility() -> void: pass
+func _screen_drag_to_ground(drag: Vector2) -> Vector3: return climb.to_world(drag) if climb.shot_w > 0.5 else super._screen_drag_to_ground(drag)
+func _begin_drag(pos: Vector2) -> void:
+    if climb.peek != "" and not climb.over: climb.peek = ""; climb.game_cam(5.0)
+    super._begin_drag(pos)
+
+# ---- はじく: 規定の場所なら跳び移る。違えば普通のステップ
+func _start_omni_step(flick: Vector2) -> bool:
+    if _raw or climb == null or not _live: return super._start_omni_step(flick)
+    if not climb.leap.is_empty(): _kept = flick; _kept_t = FLICK_KEEP + 0.6; return true
+    if damage_reaction_active or guard_active or back_somersault_active or rig == null or flick.length_squared() < 0.000001: return super._start_omni_step(flick)
+    if _swing_locked(): queued_step_flick = flick; return false
+    var f: Dictionary = climb.leap_for(flick, _screen_drag_to_ground(flick.normalized()).normalized())
+    if f.is_empty(): return super._start_omni_step(flick)
+    if not _spend_energy(_step_energy_cost()): _warn_flick_out_of_energy(); return false
+    if landing_active: landing_active = false; landing_from_somersault = false; landing_elapsed = 0.0; gesture_suppressed_from_landing = false; rig.call("finish_jump", false, false)
+    _cancel_combo_followup_windows_for_movement(); if combat_state != CombatState.IDLE: _cancel_attack()
+    if step_active: _finish_side_step(false)
+    climb.leap_begin(f); jump_active = true; jump_elapsed = 0.0; jump_fall_after_action = false; jump_horizontal_velocity = Vector3.ZERO; player.velocity = Vector3.ZERO
+    rig.call("start_jump"); rig.call("set_jump_progress", 0.0)
+    if _motion_blur_option_enabled: rig.call("capture_step_launch_afterimage", STEP_LAUNCH_FX_SECONDS)
+    rig.call("spawn_step_launch_flare", climb.face, STEP_LAUNCH_FX_SECONDS); return true
+func plain_step(flick: Vector2) -> void: _raw = true; _start_omni_step(flick); _raw = false
+func stop_attack() -> void: if combat_state != CombatState.IDLE: _cancel_attack()
+func _advance_jump(delta: float) -> void:
+    if climb.leap.is_empty(): super._advance_jump(delta)
+    else: player.velocity = Vector3.ZERO; rig.call("set_jump_progress", climb.leap_f())
+func _enter_jump_fall() -> void: if climb.leap.is_empty(): super._enter_jump_fall()
+func leap_done() -> void: jump_active = false; jump_elapsed = 0.0; player.velocity = Vector3.ZERO; landing_from_somersault = false; landing_active = true; landing_elapsed = 0.0; rig.call("start_landing", false)
+func _advance_landing(delta: float) -> void:
+    if climb.land_t < 0.0: super._advance_landing(delta); return
+    if not landing_active: climb.land_t = -1.0; return
+    landing_elapsed += delta; rig.call("set_landing_progress", clampf(landing_elapsed / LAND_SEC, 0.0, 1.0)); var go: bool = gesture_active and direction_input.length_squared() > 0.000001
+    if landing_elapsed >= LAND_SEC or (landing_elapsed > 0.05 and go): landing_active = false; landing_elapsed = 0.0; climb.land_t = -1.0; gesture_suppressed_from_landing = false; rig.call("finish_jump", go, false)
+func _start_attack() -> bool: return false if not climb.leap.is_empty() else super._start_attack()
+func _start_bash() -> void: if climb.leap.is_empty(): super._start_bash()
+
+# ---- 届く所にいない時は、その場で振る(追いかけない・当たらない)
+func _distance_to_cube_surface(_pos: Vector3) -> float: return 24.0
+func _distance_to_attack_target_surface(pos: Vector3) -> float: return super._distance_to_attack_target_surface(pos) if climb.can_reach() or (_combo_lock_retention_active() and not locked_target_part_id.is_empty()) else MELEE_SURFACE_REACH - 0.01
+func _target_hit_aabb() -> AABB: return AABB(target.global_position + Vector3.UP * 60.0, Vector3.ONE * 0.1)
+func _homing_point() -> Vector3: return super._homing_point() if climb.can_reach() else player.position
+func _can_hit() -> bool: return climb.can_hit(locked_target_part_id)
+func _register_strike_hit(p: Vector3) -> void: if _can_hit(): super._register_strike_hit(p)
+func _register_side_kick_hit() -> void: if _can_hit(): super._register_side_kick_hit()
+func _register_bash_hit() -> void: if _can_hit(): super._register_bash_hit()
+func _register_arms_hit(info: Dictionary, index: int) -> void: if _can_hit(): super._register_arms_hit(info, index)
+func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, weak: float, ext: float) -> Dictionary:
+    var r := super._apply_target_part_damage(kind, raw_attack, raw_break, weak, ext); target_hp = clampi(roundi(BATTLE_HP * climb.left()), 1, BATTLE_HP); return r
+func _tick_target_respawn(_delta: float) -> void: pass
+## 受けた力。守り・盾・EN・よろけは共通の処理のまま
+func take(damage: float, dir: Vector3, bullet: bool, light: bool) -> void:
+    if _live and not _finished and player_hp > 0.0 and climb.safe <= 0.0: _on_enemy_projectile_hit(player.global_position, dir, bullet, 2, light, damage / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+
+# ---- 終わり方
+func hands_off() -> void:
+    set_process_input(false); set_process_unhandled_key_input(false); direction_input = Vector2.ZERO; gesture_active = false; keyboard_guard_held = false; current_touch = -1; touch_ui.call("hide_drag")
+func hands_on() -> void:
+    if not _finished: set_process_input(true); set_process_unhandled_key_input(true)
+func goal_reached() -> void:
+    if Engine.has_meta(climb.SAVE): Engine.remove_meta(climb.SAVE)
+    target_hp = 0; _finish(NAME + "   /   撃破", 2.6)
+## 倒された時は、次の出撃をその場面の頭から始める。自分で帰った時は、最初から
+func _request_return_to_nexus() -> void:
+    if not _finished and climb != null and Engine.has_meta(climb.SAVE): Engine.remove_meta(climb.SAVE)
+    super._request_return_to_nexus()
+func _begin_training_ko() -> void:
+    if not _finished: super._begin_training_ko(); climb.keep_point(); _finish("作戦終了", 2.0)
+func _finish(text: String, sec: float) -> void:
+    if _finished: return
+    _finished = true; climb.over = true; climb.gen += 1; _caption.text = text; _hint.text = ""; hands_off(); await get_tree().create_timer(sec, false).timeout
+    if is_inside_tree() and not _returning_to_nexus: _request_return_to_nexus()
+
+# ---- カメラは登り道の構図。寄り・溜めの演出は共通のまま
+func _place_camera() -> void:
+    if climb != null and climb.running: camera.global_transform = climb.view; camera.v_offset = climb.cam.v_offset; camera_yaw = climb.cyaw + PI
+    else: super._place_camera()
+func _adaptive_camera_yaw(_b: float, _d: float) -> float: return climb.cyaw + PI
+func _stable_shoulder_camera_yaw(_b: float, _d: float) -> float: return climb.cyaw + PI
+func _enforce_screen_edge(_b: float, _d: float) -> void: pass
+func _fit_full_frame() -> void: pass
+func _relax_camera_fit_radius(_d: float) -> void: pass

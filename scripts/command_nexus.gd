@@ -418,6 +418,7 @@ const BOSS_ENTRIES = [
     {"name": "バジリスク  /  BASILISK", "scene": "res://basilisk_gate/basilisk_battle.tscn"},
     {"name": "アリエス  /  ARIES", "scene": "res://aries_gate/aries_battle.tscn"},
     {"name": "スマッシャーV  /  SMASHER V", "scene": "res://smasher_gate/smasher_battle.tscn"},
+    {"name": "超巨大重機  /  MEGA MACHINE", "scene": "res://mega/mega_battle.tscn"},
 ]
 
 # Project the same Blockbench cuboids/SERA display geometry already present in the

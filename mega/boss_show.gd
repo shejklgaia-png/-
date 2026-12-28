@@ -1,0 +1,502 @@
+extends Node3D
+## 超巨大重機の可動。状態は s に置き、tw() で時間変化させ、apply() で部品へ写す。
+const Kit = preload("res://mega/mega_kit.gd")
+const Pile = preload("res://mega/pile.gd")
+const Arms = preload("res://mega/arms.gd")
+var arms: RefCounted
+var sup := {}; var belt_was := INF; var pile_was := []; var pile: RefCounted; var extra: MultiMesh
+var parts := {}; var rest := {}; var shared: ShaderMaterial; var model: Node3D; var fx: Node3D; var snd: Callable
+const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前への距離, 高さ)
+var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
+var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
+var drive := 0.0; var advance_z := 0.0
+var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "bed": 0.0, "press": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
+    "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0}
+var tweens: Array = []
+const INNER := ["in_shaft", "in_keel", "in_core", "kcore", "kshell"]; const LIT := ["in_cap", "in_shaft", "in_keel", "in_gear", "in_core", "kshell", "in_lung", "in_rods", "in_rotor"]; var gears: Array = []; var organs := {}; var mill_a := 0.0; var mill_t := 0.0
+var belts := {}; var mats := {}; var links: Array = []; var cleats: MultiMesh; var conv := {}
+var aim_at := Vector3.ZERO; var small_live := []; var hand := {}      # hand: いま撃つために狙いを決めている砲
+var dead := {}; var burning: Array = []; var flashes := {}
+var hidden_side := false
+var shown := []; var fall := {}; var within := false      # 倒れていく物 / 機体の内部にいる
+## 叩き壊された物を、根元を軸に倒す。off を入れると、外れて落ちていく
+## 跳ね飛ばされた物。重心を中心に回りながら、機体の外へ落ちていく
+var flung := {}
+func fling(k: String, v: Vector3, w: Vector3, char_ := 0.7) -> void:
+    var box: AABB = parts[k].mesh.get_aabb(); var z := box.size; var ax := Vector3.RIGHT if z.x >= z.y and z.x >= z.z else (Vector3.UP if z.y >= z.z else Vector3.BACK); var r: float = 0.5 * (z.x + z.y + z.z - z.dot(ax) - maxf(z.x, maxf(z.y, z.z)) * 0.0) * 0.42; parts[k].top_level = false; if parts[k].get_parent() != model: parts[k].reparent(model)
+    flung[k] = {"ax": ax * maxf(0.1, z.dot(ax) * 0.5 - r), "r": r, "v": v, "w": w, "c": box.get_center(), "p": parts[k].transform * box.get_center(), "b": parts[k].transform.basis, "t": 0.0}; burn(k, char_)
+## 背の高い物は、押された側の根元の縁を軸に倒れ、何かに当たるか倒れきった所で砕ける
+var toppled := {}
+func topple(k: String, v: Vector3, w: float) -> void:
+    var box: AABB = parts[k].mesh.get_aabb(); var o: Vector3 = rest[k].origin; var d := Vector3(v.x, 0, v.z).normalized(); var c := o + box.get_center(); var ext := absf(d.x) * box.size.x * 0.5 + absf(d.z) * box.size.z * 0.5
+    toppled[k] = {"ax": Vector3.UP.cross(d).normalized(), "piv": Vector3(c.x, 27.25, c.z) + d * ext * 0.92, "a": 0.0, "w": w, "t": 0.0, "c": box.get_center() - Vector3(0, box.size.y * 0.25, 0), "e": box.get_center() + Vector3(0, box.size.y * 0.42, 0), "r": minf(box.size.x, box.size.z) * 0.36}; burn(k, 0.7)
+func smash(k: String, rot: Vector3, sec := 0.7, off := Vector3.ZERO, char_ := 0.7) -> void:
+    fall[k] = {"t": 0.0, "d": sec, "rot": rot, "off": off}; burn(k, char_)
+## 頭が大きく損壊した形へ差し替える
+var hq_now := Quaternion.IDENTITY; var hq_was := Quaternion.IDENTITY; var hq_lim := INF; var hq_on := false
+var wrecked := false; var sup_x := {}
+## 右の油圧は頭の側の受けがもげて、あごからぶら下がる
+func dangle() -> Vector3: return at("jaw", Vector3(-3.62, -0.62, 3.85)) + Vector3(-0.35 + 0.10 * sin(mill_a * 0.9), -1.95, 0.25 * sin(mill_a * 0.6))
+func wreck_head() -> void:
+    wrecked = true; sup.merge(sup_x, true)
+    for q in [["head", "head_x"], ["eye", "eye_x"], ["horn", "horn_x"]]: parts[q[0]].mesh = parts[q[1]].mesh
+    for i in [2, 3]: lamp_n[i].visible = false      # 右目はもげた。残る左目は割れて、ちらつく
+    lamp_m[0].set_shader_parameter("crack", 1.0); parts.crown.visible = false; parts.horn.visible = true; burn("head", 0.22); burn("jaw", 0.35); burn("horn", 0.5); s.jawroll = 16.0; s.jawdrop = 0.5
+    burning.append(["head", 0.0, Vector3(-1.9, 1.8, 2.0), 0.42])
+## 背中の床が突き破られて、内部への道が開く。割れて沈む床・ちぎれて垂れる板・下へ落ちる板が、少しずつずれて動く
+var torn := []; var torn_t := 0.0
+func open_hole(done := false) -> void:
+    if not torn.is_empty(): return
+    mats["hole"] = Kit.material(); burn("hole", 0.16); parts.in_shaft.visible = true; parts.hole_rim.visible = done; torn_t = 0.0; var i := 0
+    for h in conv.hole:
+        var n: Node3D = parts[h.k]; i += 1
+        if h.kind == "gone": n.visible = false; continue
+        n.material_override = mats.hole; var q := {"n": n, "k": h.kind, "r": rest[h.k], "t": 9.0 if done else 0.0}
+        if h.kind == "drop": q["p"] = Vector3(h.p[0], h.p[1], h.p[2]); q["b"] = Quaternion(h.q[0], h.q[1], h.q[2], h.q[3]).normalized(); q["wait"] = [0.0, 0.05, 0.03, 0.09][i % 4]; q["d"] = sqrt(2.0 * (q.r.origin.y - q.p.y) / 24.0)
+        else: q["ax"] = Vector3(h.ax[0], h.ax[1], h.ax[2]); q["a"] = deg_to_rad(h.deg); q["w"] = 0.0; q["wait"] = 0.02 * (i % 3) if h.kind == "slab" else [0.16, 0.42, 0.22, 0.60, 0.30, 0.24][i % 6]
+        torn.append(q)
+func _torn(dt: float) -> void:
+    if not torn.is_empty(): torn_t += dt; parts.hole_rim.visible = parts.hole_rim.visible or torn_t > 0.12      # 散ったかけらは、土ぼこりの中で出す
+    for q in torn:
+        if q.t > 4.0 and q.has("end"): continue
+        q.t += dt; var t: float = maxf(0.0, q.t - q.wait); var r: Transform3D = q.r; var n: Node3D = q.n
+        if q.k == "drop":
+            var f: float = minf(t / q.d, 1.0); var u := smoothstep(0.42, 1.0, f); n.transform = Transform3D(Basis(r.basis.get_rotation_quaternion().slerp(q.b, u)), Vector3(lerpf(r.origin.x, q.p.x, u), maxf(q.p.y, r.origin.y - 12.0 * t * t) if f < 1.0 else q.p.y, lerpf(r.origin.z, q.p.z, u)))
+            if f >= 1.0 and not q.has("end"):
+                q["end"] = true
+                if q.t < 4.0: fx.dust(to_global(parts.bed.transform * q.p), 1.6, 6); s.shake = maxf(s.shake, 0.35)
+        else:      # ぶら下がる板は、行き過ぎずに2度ほど揺れ戻って落ち着く。床はがくんと沈む
+            var f := 1.0 - exp(-t * (3.2 if q.k == "flap" else 6.0)) * absf(cos(t * (4.4 if q.k == "flap" else 13.0))) if t > 0.0 else 0.0; n.transform = Transform3D(Basis(q.ax, q.a * f) * r.basis, r.origin)
+            if q.t > 4.0: q["end"] = true
+## 内部にいる間は、外側をまるごと描かない
+func inside(v: bool) -> void:
+    if v == within: return
+    within = v
+    if v:
+        shown = []
+        for k in parts:      # 荷台の床は、縦穴にいる間だけ残す(見上げると、破れた穴から空が見える)
+            if k.begins_with("bw_") and parts[k].visible: shown.append(parts[k]); parts[k].visible = false
+        shown.append(parts.bed)
+        for n in model.get_children() + parts.in_core.get_parent().get_children():
+            if n != parts.bed and n is Node3D and n.visible and n != parts.in_core.get_parent(): shown.append(n); n.visible = false
+    else:
+        for n in shown: n.visible = true
+        for i in 3: apply(0.0)      # 中にいる間は解いていなかった首と頭を、映る前に合わせておく
+    for k in INNER: parts[k].visible = v
+    parts.in_cap.visible = false
+    for g in gears: g.visible = v
+    for k in organs: for g in organs[k]: g.visible = v
+
+## 見えない部屋は描かない。核の部屋からは縦穴と歯車、縦穴の上からは核の部屋と通路。カメラが切り替わった最初の1コマから効くよう、描く直前に決める
+func rooms() -> void:
+    var cam := get_viewport().get_camera_3d() if within and is_inside_tree() else null
+    if cam == null: return
+    var v := to_local(cam.global_position); var deep := v.z > -12.0; var high := v.z < -29.0 and v.y > 13.5
+    parts.in_shaft.visible = not deep; parts.in_cap.visible = deep
+    for q in gears: q.visible = not deep and not high
+    for k in ["in_core", "in_keel", "kcore", "kshell"]: parts[k].visible = not high
+    for k in organs: for q in organs[k]: q.visible = not high
+func _exit_tree() -> void: if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
+func setup() -> void:
+    if not RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.connect(rooms)
+    if not Engine.has_meta("mega_me"): Engine.set_meta("mega_me", true); RenderingServer.global_shader_parameter_add("mega_room", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection()); RenderingServer.global_shader_parameter_add("mega_me", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); RenderingServer.global_shader_parameter_add("mega_face", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+    var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model)
+    conv = JSON.parse_string(FileAccess.get_file_as_string("res://mega/conv.json"))
+    for k in INNER + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= {"kshell": 460.0, "in_gear": 490.0, "in_lung": 490.0, "in_rods": 490.0, "in_rotor": 490.0}.get(k, 400.0); parts[k].visible = false
+    for k in parts: rest[k] = parts[k].transform
+    var shoe: MeshInstance3D = parts.shoe
+    for sd in ["L", "R"]:
+        for i in 3:
+            var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; 
+            if sd == "L" and i == 0: mm.use_colors = true; mm.mesh = parts.shoe_d.mesh
+            else: mm.mesh = shoe.mesh
+            mm.instance_count = 46
+            if mm.use_colors:
+                for q in 46: mm.set_instance_color(q, Color(1, 1, 1, 1))
+            var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            var k := "%s%d" % [sd, i]
+            if k == "L0": mi.custom_aabb = AABB(Vector3(-10, -4, -20), Vector3(20, 30, 80))
+            parts["track_" + k].add_child(mi); belts[k] = mm; parts["belt_" + k] = mi
+    pile = Pile.new(); extra = MultiMesh.new(); extra.transform_format = MultiMesh.TRANSFORM_3D; extra.use_colors = true; extra.mesh = parts.shoe_d.mesh; extra.instance_count = pile.loose.size()
+    for i in pile.loose.size(): extra.set_instance_color(i, pile.loose_tone[i])
+    var xi := MultiMeshInstance3D.new(); xi.multimesh = extra; xi.material_override = shared; xi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; xi.custom_aabb = AABB(Vector3(-60, -6, -60), Vector3(120, 60, 140)); add_child(xi); parts["loose"] = xi; rest["loose"] = Transform3D.IDENTITY; xi.visible = false
+    bent = MultiMesh.new(); bent.transform_format = MultiMesh.TRANSFORM_3D; bent.use_colors = true; bent.mesh = parts.shoe_e.mesh; bent.instance_count = Pile.BENT.size(); var bi := MultiMeshInstance3D.new(); bi.multimesh = bent; bi.material_override = shared; bi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bi.custom_aabb = AABB(Vector3(-10, -4, -20), Vector3(20, 30, 80)); parts.track_L0.add_child(bi); parts["bent"] = bi; bi.visible = false
+    for k in ["wheel_x", "beam_x", "shoe_h", "dirt_x"]:
+        var mine: Array = Pile.LEFT.filter(func(q): return q[0] == k); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = parts[k].mesh; mm.instance_count = mine.size()
+        var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = xi.custom_aabb; add_child(mi); parts["left_" + k] = mi; rest["left_" + k] = Transform3D.IDENTITY; litter[k] = [mm, mine]; mi.visible = k == "wheel_x"
+    for k in ["wheel_x", "beam_x", "shoe_h", "dirt_x", "shoe_e"]: parts[k].visible = false
+    _litter(0.0)
+    cleats = MultiMesh.new(); cleats.transform_format = MultiMesh.TRANSFORM_3D; cleats.mesh = parts.cleat.mesh; cleats.instance_count = 16
+    var ci := MultiMeshInstance3D.new(); ci.multimesh = cleats; ci.material_override = shared; model.add_child(ci)
+    for i in 15: small_live.append(true)
+    parts.shoe_d.visible = false; parts.hole_rim.visible = false; parts.deck1_torn.visible = false
+    for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "kshell", "in_lung", "in_rods", "in_rotor"]: own(k)
+    for i in 15: own("sg_%d" % i)
+    for k in ["head", "jaw", "horn", "crown", "mill"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
+    for k in parts: if k.begins_with("bw_"): own(k)
+    # 履帯を回す大歯車。隣どうしがかみ合う
+    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; parts.in_gear.get_parent().add_child(g); gears.append(g)
+    # 核の部屋で動く臓器: 息をする肺、脈打つ筋肉、回る羽根
+    for k in conv.organ:
+        organs[k] = []
+        for p in conv.organ[k]:
+            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
+    for k in ["in_shaft", "in_keel", "in_core", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
+    for k in LIT:
+        for q in [["haze_color", Color("#171e23")], ["haze_range", Vector2(9, 46)], ["haze_max", 0.55], ["dim", 0.66]]: mats[k].set_shader_parameter(q[0], q[1])
+    for k in ["head", "jaw", "eye", "horn", "crown", "mill", "arm", "boom"]: mats[k].set_shader_parameter("solid", 1.0)
+    lamps()
+    mats.kcore.set_shader_parameter("core", 1.0); for k in ["kcore", "kshell"]: parts[k].set_meta("sera_outline_occluder_only", true)
+    for k in mats: if not k in LIT: mats[k].set_shader_parameter("dust", 1.0)
+    shared.set_shader_parameter("dust", 1.0)
+    # 油圧とつり綱
+    for x in [-2.0, 2.0]:
+        link("u_sleeve", func(): return at("slew", Vector3(x, 2.0, 3.6)), func(): return at("boom", Vector3(x * 0.95, -1.2, 9.0)), 0.55, 0.62)
+        link("u_rod", func(): return at("slew", Vector3(x, 2.0, 3.6)), func(): return at("boom", Vector3(x * 0.95, -1.2, 9.0)), 0.34, 1.0)
+        link("u_sleeve", func(): return at("boom", Vector3(x * 0.6, 2.2, 9.5)), func(): return at("arm", Vector3(x * 0.6, 1.9, 3.4)), 0.42, 0.6)
+        link("u_rod", func(): return at("boom", Vector3(x * 0.6, 2.2, 9.5)), func(): return at("arm", Vector3(x * 0.6, 1.9, 3.4)), 0.26, 1.0)
+        link("u_sleeve", func(): return Vector3(x * 2.6, 24.5, -14.0), func(): return at("bed", Vector3(x * 2.6, 0.2, 21.0)), 0.6, 0.7)
+        link("u_rod", func(): return Vector3(x * 2.6, 24.5, -14.0), func(): return at("bed", Vector3(x * 2.6, 0.2, 21.0)), 0.38, 1.0)
+    for x in [-3.52, 3.52]:      # あごを動かす油圧。頬とあごの横をつなぎ、開け閉めに合わせて伸び縮みする
+        link("u_sleeve", func(): return at("head", Vector3(x, 0.62, 5.45)) if x > 0.0 or not wrecked else dangle(), func(): return at("jaw", Vector3(x, -0.62, 3.85)), 0.33, 0.62)
+        link("u_rod", func(): return at("head", Vector3(x, 0.62, 5.45)) if x > 0.0 or not wrecked else dangle(), func(): return at("jaw", Vector3(x, -0.62, 3.85)), 0.20, 1.0)
+    link("u_cable", func(): return at("crane_jib", Vector3(0, -0.5, -9.0)), func(): return at("crane_hook", Vector3(0, 5.0, 0)), 0.09, 1.0)
+    link("u_cable", func(): return at("crane_jib", Vector3(0, -0.5, 9.0)), func(): return at("crane_tray", Vector3(0, 5.55, 0)), 0.09, 1.0)
+    link("u_cable", func(): return at("hc_in", Vector3(0, -0.8, 0.5)), func(): return at("hc_hook", Vector3(-0.6, 1.6, 0)), 0.13, 1.0)
+    for k in ["shelf", "crane_tray"]: pass
+    for q in [["head", 40], ["jaw", 72], ["horn", 8], ["arm", 20]]: sup[q[0]] = _support(parts[q[0]].mesh, q[1])
+    for k in ["head", "horn"]: sup_x[k] = _support(parts[k + "_x"].mesh, 24)
+    arms = Arms.new(); arms.setup(self); apply(0.0)
+
+func own(k: String) -> void:
+    if mats.has(k): return
+    var m := Kit.material(); mats[k] = m
+    parts[k].material_override = m
+    for c in parts[k].get_children(): if c.has_meta("cell"): c.material_override = m
+
+func link(tpl: String, a: Callable, b: Callable, r: float, frac: float) -> void:
+    var mi := MeshInstance3D.new(); mi.mesh = parts[tpl].mesh; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    model.add_child(mi); links.append([mi, a, b, r, frac])
+
+## 部品の中の点を、機体の座標で返す
+func at(k: String, p := Vector3.ZERO) -> Vector3:
+    var n: Node3D = parts[k]; var x := Transform3D.IDENTITY
+    while n != null and n != model:
+        x = n.transform * x; n = n.get_parent() as Node3D
+    return x * p
+func xf(k: String) -> Transform3D:
+    var n: Node3D = parts[k]; var x := Transform3D.IDENTITY
+    while n != null and n != model: x = n.transform * x; n = n.get_parent() as Node3D
+    return x
+## 機体の座標を、場面の座標へ
+func W(p: Vector3) -> Vector3: return transform * p
+func wat(k: String, p := Vector3.ZERO) -> Vector3: return transform * at(k, p)
+
+func tw(key: String, to, sec: float, ease_ := "io", delay := 0.0) -> void:
+    tweens = tweens.filter(func(q): return q.k != key or delay > 0.0)
+    tweens.append({"k": key, "a": null, "b": to, "t": -delay, "d": maxf(sec, 0.001), "e": ease_})
+
+func flash(k: String) -> void: flashes[k] = 0.09
+## 倒れた頭。目はつきっぱなしで、切れかけの油圧が不規則に引きつける。x=引きつけの強さ(0〜1), y=震えの向き。周期をそろえず、短い発作と、間の空く静けさを混ぜる
+func spasm() -> Vector2:
+    var a := 0.0; var t := T * 1.0
+    for q in [[1.73, 0.0, 0.16], [2.61, 0.9, 0.10], [1.09, 0.4, 0.30]]:
+        var u: float = fmod(t + q[1], q[0]); var n: float = fmod(sin(floor((t + q[1]) / q[0]) * 12.9898) * 43758.5, 1.0); a = maxf(a, exp(-u / q[2]) * smoothstep(0.0, 0.035, u) * (0.45 + 0.55 * absf(n)))
+    return Vector2(a, sin(T * 61.0) * 0.6 + sin(T * 37.0 + 1.3) * 0.4) * s.agony
+var lost := 0.0      # 目の明かりが消えた割合
+func _dying() -> void:
+    if s.agony <= 0.0 and lost <= 0.0: return
+    var q := spasm(); var dim_ := 1.0 - 0.55 * smoothstep(0.35, 0.9, q.x) * (0.5 + 0.5 * sin(T * 83.0)); _lamp("power", dim_ * (1.0 - lost)); _lamp("heat", 0.25 * q.x * (1.0 - lost))
+## 目のライト。ガーディアンの胸と同じ作りで、ガラスの奥を視線に合わせて計算する(eye.gdshader)。形は model/face.py の eyes() と同じ寸法
+var lamp_m: Array = []; var lamp_n: Array = []; var lamp_dead := false
+func lamps() -> void:
+    var o := Vector3(0.74, 0.38, 8.10); var e := Vector3(3.22, 1.20, 6.16); var u := (e - o).normalized(); var n := u.cross(Vector3.UP).normalized(); if n.z < 0.0: n = -n
+    n = (n + Vector3(0, -0.10, 0)).normalized(); u = (u - n * n.dot(u)).normalized(); var v := n.cross(u); var l := (e - o).length(); var ed := PackedVector3Array()
+    var P := [Vector2(-0.05, 0.0), Vector2(l * 0.97, -0.06), Vector2(l * 1.03, 0.40), Vector2(l * 0.93, 0.80), Vector2(0.05, 0.56)]
+    for i in 5: var a: Vector2 = P[i]; var d: Vector2 = P[(i + 1) % 5] - a; var m := Vector2(d.y, -d.x).normalized(); m *= signf(m.dot(a - Vector2(1.6, 0.35))); ed.append(Vector3(m.x, m.y, m.dot(a)))
+    for sx in [1.0, -1.0]:
+        var f := Vector3(sx, 1, 1); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var h := SurfaceTool.new(); h.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for i in range(1, 4):
+            for j in [0, i, i + 1]: st.set_normal(n * f); st.set_tangent(Plane(u * f, sx)); st.set_uv(P[j]); st.add_vertex((o + u * P[j].x + v * P[j].y + n * 0.05) * f)
+        for q in [Vector2(1.08, 0.25), Vector2(2.24, 0.27)]:
+            for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: h.set_normal(n * f); h.set_uv(c); h.add_vertex((o + u * q.x + v * q.y) * f)
+        for q in [[st, "res://mega/eye.gdshader"], [h, "res://mega/halo.gdshader"]]:
+            var mi := MeshInstance3D.new(); mi.mesh = (q[0] as SurfaceTool).commit(); var mt := ShaderMaterial.new(); mt.shader = load(q[1]); mi.material_override = mt; parts.eye.add_child(mi); mi.set_meta("sera_no_view_edges", true); lamp_m.append(mt); lamp_n.append(mi)
+            if q[0] == st: mt.set_shader_parameter("edge", ed)
+            else: mt.set_shader_parameter("size", 1.15); mt.set_shader_parameter("lift", 1.1); mt.render_priority = 5; mi.custom_aabb = AABB(Vector3(-5, -2, 4), Vector3(10, 5, 8))
+func _lamp(q: String, v: float) -> void: for m in lamp_m: m.set_shader_parameter(q, v)
+func burn(k: String, v := 1.0) -> void:
+    if k == "eye": _lamp("burn", v)
+    if mats.has(k): mats[k].set_shader_parameter("burn", v)
+func heat(k: String, v: float) -> void:
+    if k == "eye": _lamp("heat", v)
+    if mats.has(k): mats[k].set_shader_parameter("heat", v)
+
+func look_yaw_pitch(k: String, to: Vector3, up_off: float) -> Vector2:
+    var o: Vector3 = rest[k].origin + Vector3.UP * up_off
+    var d := to - o
+    return Vector2(rad_to_deg(atan2(d.x, d.z)), -rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())))
+
+func advance(dt: float) -> void:
+    T += dt
+    if wrecked: var z := 1.0 if sin(T * 2.3) + sin(T * 5.9) + sin(T * 0.7) < 1.9 else (0.25 if fmod(T, 0.11) < 0.06 else 0.9); _lamp("power", z)
+    advance_z += drive * dt
+    for q in tweens:
+        q.t += dt
+        if q.t < 0.0: continue
+        if q.a == null: q.a = s[q.k]
+        var f := clampf(q.t / q.d, 0.0, 1.0)
+        match q.e:
+            "io": f = smoothstep(0.0, 1.0, f)
+            "in": f = f * f
+            "in3": f = f * f * f
+            "out": f = 1.0 - (1.0 - f) * (1.0 - f)
+            "bounce": f = 1.0 - absf(cos(f * PI * 1.5)) * (1.0 - f) if f > 0.33 else (f / 0.33) * (f / 0.33)
+        s[q.k] = lerp(q.a, q.b, f)
+    tweens = tweens.filter(func(q): return q.t < q.d)
+    for k in flashes.keys():
+        flashes[k] -= dt
+        mats[k].set_shader_parameter("flash", (0.14 if k == "head" else 0.38) if flashes[k] > 0.0 else 0.0)
+        if flashes[k] <= 0.0: flashes.erase(k)
+    s.shake = maxf(0.0, s.shake - dt * 1.7)
+    _torn(dt)
+    for k in fall:
+        var q: Dictionary = fall[k]; q.t += dt; var f := clampf(q.t / q.d, 0.0, 1.0); f = f * f * f if q.get("hard", false) else (1.0 - absf(cos(f * PI * 1.5)) * (1.0 - f) if f > 0.33 else (f / 0.33) * (f / 0.33))
+        parts[k].transform = Transform3D(Basis.from_euler(q.rot * f) * rest[k].basis, rest[k].origin + q.off * minf(q.t / q.d, 3.0) * minf(q.t / q.d, 3.0))
+        if q.off != Vector3.ZERO and q.t > q.d * 3.0: parts[k].visible = false
+    for k in toppled.keys():
+        var q: Dictionary = toppled[k]; q.t += dt; q.w += 3.4 * sin(q.a + 0.12) * dt; q.a += q.w * dt; var r := Basis(q.ax, q.a); parts[k].transform = Transform3D(r * rest[k].basis, q.piv + r * (rest[k].origin - q.piv))
+        var foot: Vector3 = parts[k].transform * q.c; var tip: Vector3 = parts[k].transform * q.e
+        if q.a > 1.30 or q.t > 0.12 and not arms.touch(foot, tip, q.r, [k, "deck_top", "hull_up", "slew", "boom", "arm", "head", "jaw", "eye", "horn", "radar"] + flung.keys()).is_empty():
+            parts[k].visible = false; toppled.erase(k)
+            for f in [0.15, 0.5, 0.85]: fx.explode(W(foot.lerp(tip, f)), 1.5); fx.shards(W(foot.lerp(tip, f)), 16, 0.9, 9.0)
+            fx.dust(W(foot.lerp(tip, 0.6)), 3.4, 14); if snd.is_valid(): snd.call("slam", 0.8)
+    for k in flung.keys():
+        var q: Dictionary = flung[k]; q.t += dt; q.v.y -= 17.0 * dt; q.p += q.v * dt; q.b = Basis((q.w as Vector3).normalized(), q.w.length() * dt) * q.b; parts[k].transform = Transform3D(q.b, q.p - q.b * q.c)
+        if q.t > 0.14 and parts[k].visible:      # 機体のどこかに落ちたら、そこで砕ける
+            var e: Vector3 = q.b * q.ax; var on_: Array = arms.touch(q.p - e, q.p + e, q.r, [k, "slew", "boom", "arm"] + flung.keys()); var by: bool = on_.has("jaw") or on_.has("head")      # 頭に押し潰されたら、すぐ砕ける
+            if q.get("push", 0.0) > 0.30 or by or q.t > 0.35 and not on_.is_empty(): parts[k].visible = false; fx.explode(W(q.p), 1.6); fx.dust(W(q.p), 2.6, 14); fx.shards(W(q.p), 30, 0.8, 9.0); if snd.is_valid(): snd.call("slam", 0.6)
+        if xf(k).origin.y < -6.0 or q.t > 4.0: parts[k].visible = false; flung.erase(k)
+    RenderingServer.global_shader_parameter_set("mega_room", Projection(global_transform.affine_inverse()))      # 画面の座標 → 重機の座標
+    if within:
+        var l: Vector3 = to_global(rest.kcore.origin + Vector3(0, s.sink, 0)); for k in LIT: mats[k].set_shader_parameter("lamp", Vector4(l.x, l.y, l.z, s.lamp))
+        parts.kcore.transform = rest.kcore * Transform3D(Basis(Vector3.UP, T * 0.5).scaled(Vector3.ONE * (1.0 + 0.03 * sin(T * 3.0))), Vector3(0, s.sink + 0.12 * sin(T * 1.3), 0)); parts.kshell.transform = rest.kshell * Transform3D(Basis(Vector3.UP, -T * 0.22), Vector3(0, s.sink, 0))
+        var bt := fmod(T, 1.6); var beat := maxf(exp(-bt * 5.0), 0.7 * exp(-absf(bt - 0.34) * 7.0)) * clampf(s.lamp / 40.0, 0.0, 1.0); mats.in_core.set_shader_parameter("beat", beat)      # 鼓動は、どくん、どくんと2つ打ち
+        for i in organs.in_lung.size(): var g: Node3D = organs.in_lung[i]; g.scale.y = 1.0 + 0.055 * sin(T * 1.15 + 0.5 * (i / 2)); g.position.y = conv.organ.in_lung[i][1]
+        for i in organs.in_rods.size(): organs.in_rods[i].position.y = conv.organ.in_rods[i][1] - 0.42 + 0.42 * sin(T * 1.96 + PI * i)
+        for i in organs.in_rotor.size(): organs.in_rotor[i].rotation.x = T * (2.2 if i % 2 == 0 else -2.2)
+        for i in 6: var o := i % 3; gears[i].transform = Transform3D(Basis(Vector3.RIGHT, (T * 0.9 if o % 2 == 0 else -T * 0.9 + PI / 16.0)), Vector3(-4.75 if i < 3 else 4.75, 7.1, -27.68 + 5.78 * o)).scaled_local(Vector3.ONE * 0.89)
+    for b in burning:
+        if fmod(T + b[1], 0.16) < dt: fx.smoke(wat(b[0], b[2]), b[3])
+    # 生きている小砲台は、向ける範囲でセラを追う(撃つ時は arms の側で狙いを決める)
+    var me: Vector3 = transform.affine_inverse() * aim_at
+    for i in 15:
+        var k := "sg_%d" % i
+        if i == 10 and parts.crane_tray.position.y < 17.0 and dead.has("pod_L0"): arms.aim(k, Vector2(80, 6)); continue      # 皿が下りてくる所を空ける
+        var far: float = rest[k].origin.distance_to(me)      # 懐へ入られたら、もう追えない
+        if small_live[i] and not hand.has(k) and far < 34.0 and far > 4.6: arms.aim(k, arms.direct(k, me))
+    arms.advance(dt)
+    apply(dt); arms.sync()
+
+func apply(_dt: float) -> void:
+    var t: float = s.tilt
+    var j: float = s.shake * 0.25
+    var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
+    transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t), 0, deg_to_rad(-1.35 * t))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
+    var step := Kit.belt_length() / 46.0
+    if belt_was != advance_z:                 # 止まっている間は履帯を計算し直さない
+        belt_was = advance_z
+        for k in belts:
+            if k == "L0" and s.snap > 0.0: continue
+            for i in 46: belts[k].set_instance_transform(i, Kit.belt_at(step * i - advance_z))
+    if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]: pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
+    # 首: 旋回・距離・高さから2本の腕の角度を解く
+    var nk: Vector3 = s.neck
+    if s.sway > 0.0:                      # 収まっている間は、首の分だけ左右と上下に動いて目標を追う
+        nk.x += s.sway * (clampf(rad_to_deg(hy) * 0.05, -2.9, 2.9) + 0.35 * sin(T * 0.7)); nk.z += s.sway * (clampf(-rad_to_deg(hp) * 0.035, -1.5, 0.6) + 0.18 * sin(T * 1.3))
+        nk.y = minf(nk.y, sqrt(maxf(36.86 * 36.86 - nk.z * nk.z, 1.0)))
+    _neck(nk, _dt); if s.cowl > 0.5 and not within: _fit(nk)
+    for sd in [["cowl_L", -1.0], ["cowl_R", 1.0]]: if not flung.has(sd[0]): parts[sd[0]].transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(42.0) * s.cowl * sd[1]), rest[sd[0]].origin)
+    _turret("gun", s.gunyaw, s.gunpitch, 0.0); _turret("mt_L1", s.t1yaw, s.t1pitch, s.t1roll); _turret("mt_L0", s.t0yaw, s.t0pitch, 0.0)
+    if arms != null:
+        for k in ["mt_L2", "mt_R0", "mt_R1", "mt_R2"]: _turret(k, arms.st[k].y, arms.st[k].p, 0.0)
+        for i in 15: var k := "sg_%d" % i; var q: Dictionary = arms.st[k]; parts[k].transform.basis = Basis(Vector3.UP, deg_to_rad(q.y)) * Basis(Vector3.RIGHT, deg_to_rad(q.p))
+    parts.radar.rotation.y = T * 1.1
+    # てんびんクレーン
+    var a := deg_to_rad(s.jib)
+    parts.crane_jib.transform = Transform3D(Basis(Vector3.RIGHT, a), rest.crane_jib.origin)
+    var o: Vector3 = rest.crane_jib.origin
+    parts.crane_hook.position = Vector3(o.x, o.y + 9.0 * sin(a) - 8.7, o.z - 9.0 * cos(a))
+    parts.crane_tray.position = Vector3(o.x, o.y - 9.0 * sin(a) - 10.5, o.z + 9.0 * cos(a))
+    if dead.has("pod_L0") and dead.pod_L0 is float: dead.pod_L0 = minf(float(dead.pod_L0) + _dt, 9.0); _pod_slide(dead.pod_L0)
+    _hook(_dt)
+    # 荷台・床板・押しつぶし機・コンベア
+    var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.RIGHT, deg_to_rad(-s.bed)); parts.bed.transform = Transform3D(br, pv + br * (rest.bed.origin - pv))
+    var ba: float = -0.62 * s.brk; var bp := Vector3(14.2, 9.0, 19.4); parts.deck1_break.transform = Transform3D(Basis(Vector3.BACK, ba), bp + Vector3(1.4 * s.brk, -4.0 * s.brk * s.brk, 0) + Basis(Vector3.BACK, ba) * (rest.deck1_break.origin - bp))      # 外側から折れて落ち、履帯に当たって砕ける
+    parts.deck1_break.visible = s.brk < 0.30; parts.deck1_torn.visible = s.brk >= 0.30
+    parts.press.position = rest.press.origin + Vector3.UP * lerpf(0.4, -2.35, s.press)
+    var S := Vector3(conv.S[0], conv.S[1], conv.S[2]); var E := Vector3(conv.E[0], conv.E[1], conv.E[2])
+    var cd := (E - S).normalized(); var cx := Vector3.UP.cross(cd).normalized(); var cb := Basis(cx, cd.cross(cx), cd)
+    var cl := S.distance_to(E)
+    for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * 1.5, cl)))
+    for q in links:
+        var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4]); z = z.normalized()
+        var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
+        q[0].transform = Transform3D(Basis(x * q[3], z.cross(x) * q[3], z * l), pa)
+
+## 首の頭とあごが、荷台の床・壁を突き抜けないように、当たる分だけ首の値を直す。s.bite は、わざと食い込ませてよい深さ
+func _support(m: Mesh, n: int) -> PackedVector3Array:
+    var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()
+    for i in n:
+        var y := 1.0 - 2.0 * (i + 0.5) / n; var r := sqrt(1.0 - y * y); var d := Vector3(r * cos(i * 2.39996), y, r * sin(i * 2.39996)); var best := -INF; var p := Vector3.ZERO
+        for q in v: var e := q.dot(d); if e > best: best = e; p = q
+        if not p in o: o.append(p)
+    return o
+func _fit(nk: Vector3) -> void:
+    var bi: Transform3D = parts.bed.transform.affine_inverse()
+    for it in 4:
+        var lift := 0.0; var side := 0.0; var back := 0.0; var ra := maxf(nk.y + 7.0, 9.0)
+        for k in sup:
+            if not parts[k].visible: continue
+            var x: Transform3D = bi * xf(k)
+            for v in sup[k]:
+                var p: Vector3 = x * v
+                if p.z < -1.2 or p.z > 29.2 or absf(p.x) > 17.0 or p.y > 7.4: continue
+                var wall := 12.35 + clampf((p.y - 1.6) / 4.6, 0.0, 1.0) * 1.7      # 壁は上ほど外へ開いている
+                if s.wild < 0.5 and absf(p.x) > wall and absf(p.x) - wall < 3.2: var w := "bw_%s%d" % ["L" if p.x > 0.0 else "R", clampi(int((p.z + 1.8) / 10.6), 0, 2)]; if parts[w].visible and not flung.has(w) and not fall.has(w): side = maxf(side, absf(p.x) - wall) if p.x > 0.0 else minf(side, wall - absf(p.x))
+                if absf(p.x) < 13.4: lift = maxf(lift, 1.6 - s.bite - p.y)
+                if p.z > 28.8 and p.x < 8.2 and p.y < 5.6 and k != "arm": back = maxf(back, p.z - 28.8)
+        if lift < 0.01 and absf(side) < 0.01 and back < 0.01: return
+        nk.z += lift * 1.02; nk.x += rad_to_deg(side / ra); nk.y += back; _neck(nk, 0.0, true)
+
+## 首: 旋回・距離・高さから、2本の腕と頭とあごの向きを解く
+func _neck(nk: Vector3, _dt: float, fix := false) -> void:
+    var d := clampf(Vector2(nk.y, nk.z).length(), 6.0, 36.9)
+    var phi := atan2(nk.z, nk.y)
+    var al := acos(clampf((400.0 + d * d - 289.0) / (40.0 * d), -1, 1))
+    var be := acos(clampf((289.0 + d * d - 400.0) / (34.0 * d), -1, 1))
+    parts.slew.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(nk.x)), rest.slew.origin)
+    parts.boom.transform = Transform3D(Basis(Vector3.RIGHT, -(phi + al)), rest.boom.origin)
+    parts.arm.transform = Transform3D(Basis(Vector3.RIGHT, al + be), rest.arm.origin)
+    # 顔: 首の向きから、曲げられる範囲で目標を見る
+    var yaw := deg_to_rad(s.nyaw); var pit := deg_to_rad(s.pitch) + (phi - be)
+    if s.watch > 0.0:
+        var g: Transform3D = parts.slew.transform * parts.boom.transform * parts.arm.transform; var v: Vector3 = g.basis.inverse() * (transform.affine_inverse() * aim_at - g * rest.head.origin); var w := Vector2(v.x, v.z).length()
+        var ty := clampf(atan2(v.x, v.z), -1.15, 1.15); var tp := clampf(-atan2(v.y, w), -0.45, 1.05)
+        if fix: pass
+        elif _dt > 0.0: hy = lerpf(hy, ty, 1.0 - exp(-3.6 * _dt)); hp = lerpf(hp, tp, 1.0 - exp(-3.6 * _dt))
+        else: hy = ty; hp = tp
+        yaw = lerpf(yaw, hy + deg_to_rad(s.nyaw), s.watch); pit = lerpf(pit, hp + deg_to_rad(s.pitch), s.watch)
+    parts.head.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit), rest.head.origin)
+    if s.free > 0.0:                      # 首を伸ばしている間は、手首で大きく曲げて目標へ顔を向ける
+        var g: Transform3D = parts.slew.transform * parts.boom.transform * parts.arm.transform; var z: Vector3 = (transform.affine_inverse() * (aim_at if gaze == null else gaze) - g * rest.head.origin).normalized(); var x := Vector3.UP.cross(z).normalized()
+        var to := Quaternion((g.basis.inverse() * Basis(x, z.cross(x), z) * Basis(Vector3.BACK, deg_to_rad(s.roll)) * Basis(Vector3.RIGHT, deg_to_rad(s.pitch))).orthonormalized())
+        if not fix: fq = fq.slerp(to, 1.0 - exp(-9.0 * _dt)) if _dt > 0.0 else to
+        parts.head.transform.basis = Basis(Quaternion(parts.head.transform.basis.orthonormalized()).slerp(fq, clampf(s.free, 0, 1)))
+    var bend: float = parts.head.transform.basis.z.angle_to(Vector3.BACK)      # 手首の曲がる限り
+    if bend > 1.33: parts.head.transform.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(parts.head.transform.basis.orthonormalized()), 1.33 / bend))
+    # 目標が首の後ろへ回った時に、顔が1コマで反対側へ跳ばないよう、手首の回る速さに限りを付ける
+    var hq := Quaternion(parts.head.transform.basis.orthonormalized())
+    if not fix: hq_was = hq_now; hq_lim = 5.6 * _dt if _dt > 0.0 and hq_on else INF
+    var turn := hq_was.angle_to(hq)
+    if turn > hq_lim:
+        var via := hq.slerp(Quaternion.IDENTITY, 0.6 * smoothstep(0.6, 1.3, turn))      # 大きく回る時は、首の正面の側を通って、腕に当たらずに反対側へ抜ける
+        hq = hq_was.slerp(via, minf(1.0, hq_lim / maxf(hq_was.angle_to(via), 0.001))); parts.head.transform.basis = Basis(hq)
+    hq_now = hq; hq_on = true
+    mill_t += _dt; mill_a = fmod(mill_a + _dt * (1.2 + 0.16 * maxf(0.0, s.jaw - 8.0)) * ((0.15 if fmod(mill_t, 1.7) < 0.5 else 1.5) if wrecked else 1.0) * (1.0 - s.slump), TAU * 60.0); parts.mill.transform = Transform3D(Basis(Vector3.BACK, 0.09 if wrecked else 0.0) * Basis(Vector3.RIGHT, mill_a), rest.mill.origin)      # 口の奥の破砕ローラー。口を開くほど速い
+    var tc := spasm() if s.agony > 0.0 else Vector2.ZERO      # 頭は首を引きつける向き、あごは閉じる向きへ跳ねる。荷台へは押し込まない
+    if s.agony > 0.0: parts.head.transform.basis = parts.head.transform.basis * Basis.from_euler(Vector3(deg_to_rad(-1.9 * tc.x + 0.22 * tc.y * tc.x), deg_to_rad(0.8 * tc.y * tc.x), deg_to_rad(1.1 * tc.y * tc.x)))
+    parts.jaw.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(s.jawroll + 1.2 * tc.y * tc.x + 5.0 * s.slump)) * Basis(Vector3.RIGHT, deg_to_rad(s.jaw - 8.0 * tc.x + 1.4 * tc.y * tc.x)), rest.jaw.origin + Vector3(-0.3, -1.0, 0) * s.jawdrop + Vector3(0, -0.22, 0) * s.slump)
+    parts.horn.transform = Transform3D(rest.horn.basis * Basis.from_euler(Vector3(deg_to_rad(-7.0 * s.slump), 0, deg_to_rad(4.0 * s.slump + 1.6 * tc.y * tc.x))), rest.horn.origin + Vector3(0, -0.16 * s.slump, 0))      # 裂けた装甲も、支えを失ってずり落ちる
+    _dying()
+
+## 手首(頭の付け根)を機体の座標 w へ置く首の値
+static func polar(w: Vector3) -> Vector3: return Vector3(rad_to_deg(atan2(w.x, w.z - 1.5)), Vector2(w.x, w.z - 1.5).length(), w.y - 30.3)
+func _turret(k: String, yaw: float, pitch: float, roll: float) -> void:
+    parts[k].transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(roll * 0.5), deg_to_rad(yaw), deg_to_rad(roll))), rest[k].origin)
+    parts[k + "_b"].transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pitch)), rest[k + "_b"].origin)
+
+## 支柱を失った棚が傾き、箱が滑って、開いた側から皿へ入る。箱の下の面は、棚の先と皿の底に必ず触れている
+func _pod_slide(t: float) -> void:
+    var hinge: Vector3 = rest.shelf.origin; var a := deg_to_rad(24.0) * smoothstep(0.0, 0.26, t) if t < 0.26 else deg_to_rad(24.0); parts.shelf.transform = Transform3D(Basis(Vector3.BACK, -a), hinge)
+    var r := Basis(Vector3.BACK, -a); var floor_y: float = parts.crane_tray.position.y + 0.03; var tip: Vector3 = hinge + r * Vector3(2.76, 0.02, 0); var ang := a; var low: Vector3      # low = 箱の下の面の、外側の縁
+    var s0 := 1.85 + 1.92; var hit := (hinge.y - floor_y) / sin(deg_to_rad(24.0)); var run: float = s0 + 9.5 * maxf(0.0, t - 0.14) * maxf(0.0, t - 0.14)
+    if t < 0.26 or run < hit: low = hinge + r * Vector3(minf(run, hit), 0.05, 0)
+    else:
+        var x0: float = hinge.x + hit * cos(deg_to_rad(24.0)); var x1: float = parts.crane_tray.position.x + 2.12; var t1 := 0.14 + sqrt(maxf(0.0, (hit - s0) / 9.5)); var f := clampf((t - t1) / 0.40, 0.0, 1.0)
+        low = Vector3(lerpf(x0, x1, f), floor_y, lerpf(hinge.z, parts.crane_tray.position.z, f)); ang = atan2(tip.y - low.y, maxf(low.x - tip.x, 0.01)) if low.x - 4.12 * cos(a) < tip.x else 0.0
+        var free_ := low.x - 4.12 * cos(ang) - tip.x      # 後ろの縁が棚から外れたら、落ちて平らになる
+        if free_ > -0.05 or f >= 1.0: ang = maxf(0.0, asin(clampf((tip.y - floor_y) / 4.12, 0.0, 1.0)) * (1.0 - smoothstep(0.0, 0.5, free_ + 0.05)))
+    var q := Basis(Vector3.BACK, -ang); parts.pod_L0.transform = Transform3D(q * Basis(Vector3.UP, PI * 0.5), low + q * Vector3(-1.92, 1.33, 0))
+
+## 大鉤。綱の先の動き(s.hook)から、綱の傾きと、腕の向き・角度・長さを逆に求める。綱はいつも張っていて、腕の先は必ず鉤の真上寄りに来る
+var hk_p := Vector3.INF; var hk_v := Vector3.ZERO; var hk_a := Vector3.ZERO
+const HC := Vector3(13.6, 23.2, 22.0)
+func _hook(dt: float) -> void:
+    var e: Vector3 = s.hook
+    if dt > 0.0 and hk_p != Vector3.INF:
+        var v := (e - hk_p) / dt; hk_a = hk_a.lerp(((v - hk_v) / dt).limit_length(16.0), 1.0 - exp(-5.0 * dt)); hk_v = v
+    hk_p = e; var n := (hk_a * Vector3(0.8, 0.3, 0.8) + Vector3.UP * 20.0).normalized()
+    var sway := Vector3(sin(T * 1.7) * 0.035, 0, sin(T * 1.3) * 0.045); n = (n + sway).normalized()
+    var bs := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, deg_to_rad(s.hookyaw)) * Basis(Vector3.BACK, s.hookspin); parts.hc_hook.transform = Transform3D(bs, e)
+    var end := e + bs * Vector3(-0.6, 1.6, 0); var top: float = maxf(s.hooktop, end.y + 3.0); var tip := end
+    if s.tipw > 0.0:      # 腕の先を決まった所に止めて振る(振り子)
+        n = n.lerp((s.hooktip - end).normalized(), s.tipw).normalized(); bs = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, deg_to_rad(s.hookyaw)) * Basis(Vector3.BACK, s.hookspin); parts.hc_hook.transform = Transform3D(bs, e); end = e + bs * Vector3(-0.6, 1.6, 0); top = lerpf(top, s.hooktip.y, s.tipw)
+    for i in 3:
+        tip = end + n * ((top - end.y) / n.y); var d := Vector2(tip.x - HC.x, tip.z - HC.z).length()
+        top = clampf(top, HC.y + (sqrt(maxf(0.0, 13.2 * 13.2 - d * d)) if d < 13.2 else -4.0), HC.y + sqrt(maxf(0.0, 22.0 * 22.0 - d * d)))
+    var w := tip - HC; var dist := Vector2(w.x, w.z).length(); var l := clampf(w.length(), 13.1, 22.0)
+    parts.hc.transform = Transform3D(Basis(Vector3.UP, atan2(w.x, w.z)), rest.hc.origin)
+    parts.hc_jib.transform = Transform3D(Basis(Vector3.RIGHT, -atan2(w.y, dist)), rest.hc_jib.origin)
+    parts.hc_in.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, l - 0.5))
+
+## 切れた履帯。前の下で切れ、回り続ける車輪に送り出された分が、折れて、たるんで、下から順に積み重なる(動きは pile.gd の計算結果)
+var bent: MultiMesh; var litter := {}; var snap_was := 0.0
+func _fallen_belt() -> void:
+    var inv := transform.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, 0, advance_z)); var to_track: Transform3D = rest.track_L0.affine_inverse(); var t: float = s.snap * Pile.SEC; var fin := smoothstep(Pile.SEC - 0.7, Pile.SEC, t); var bk := 0
+    for i in pile.shoes.size():
+        var x: Transform3D = pile.pose(i, t) if fin < 1.0 else pile.shoes[i]; var r: float = pile.rel[i]
+        if fin > 0.0 and fin < 1.0 and not pile.limp[i]: x = x.interpolate_with(pile.shoes[i], fin)
+        var free_ := fin if r < 0.0 else smoothstep(r, r + 0.35, t)      # 車輪に載っている間は機体と一緒に傾き、離れたら地面の側に付く
+        var m := to_track * x if free_ <= 0.0 else to_track * (inv * x) if free_ >= 1.0 else (to_track * x).interpolate_with(to_track * (inv * x), free_)
+        var c: Color = Color(1, 1, 1, 1).lerp(pile.tone[i], smoothstep(0.2, 1.4, t - maxf(r, 0.0)))
+        if i in Pile.BENT:
+            var on_ := r >= 0.0 and t > r + 0.12; bent.set_instance_transform(bk, m if on_ else m.scaled_local(Vector3.ZERO)); bent.set_instance_color(bk, c); bk += 1
+            if on_: m = m.scaled_local(Vector3.ZERO)
+        belts.L0.set_instance_transform(i, m); belts.L0.set_instance_color(i, c)
+    parts.bent.visible = true; _litter(t)
+    if t > snap_was and t - snap_was < 0.3 and fx != null:      # ぶつかる音と土けむり、火花、揺れ
+        for q in Pile.HITS:
+            if q[0] > snap_was and q[0] <= t:
+                var p: Vector3 = q[1] + Vector3(0, 0, advance_z); var k: float = q[2]; s.shake = maxf(s.shake, 0.75 * k); fx.shards(p + Vector3.UP * 0.4, int(4 + 7 * k), 0.24, 7.0 + 3.0 * k)
+                if p.y < 3.0: fx.dust(p * Vector3(1, 0, 1) + Vector3.UP * 0.1, 1.6 + 2.2 * k, int(8 + 8 * k))
+                for e in 3: fx.spark(p + Vector3(randf_range(-3.6, 3.6), 0.3, randf_range(-0.6, 0.6)), Vector3(randf_range(-0.6, 0.6), 0.8, 0.5), int(4 + 6 * k), 8.0 + 5.0 * k)
+                if snd.is_valid(): snd.call("slam" if q[0] > 0.3 else "break", 0.35 + 0.6 * k)
+    snap_was = t
+func _toss(t: float, a: Vector3, b: Transform3D, t0: float, sec: float) -> Transform3D:      # 放物線で飛び、一度はねて止まる
+    var u := (t - t0) / sec; var m := b
+    if u >= 1.0:
+        var h := clampf((t - t0 - sec) / (sec * 0.36), 0.0, 1.0); m.origin.y += 0.55 * sec * 4.0 * h * (1.0 - h) * 0.5; m.basis = Basis(Vector3(0.4, 0.2, 1).normalized(), 0.28 * sin(PI * h) * (1.0 - h)) * m.basis; return m
+    u = clampf(u, 0.0, 1.0); m.origin = a.lerp(b.origin, u); m.origin.y += 4.9 * sec * sec * 1.15 * u * (1.0 - u); m.basis = Basis(Vector3(1, 0.4, 0.25).normalized(), -6.5 * sec * (1.0 - u)) * m.basis; return m
+func _litter(t: float) -> void:
+    var go := Transform3D(Basis.IDENTITY, Vector3(0, 0, advance_z)); parts.loose.visible = t > 0.02
+    for i in pile.loose.size(): extra.set_instance_transform(i, go * _toss(t, Vector3(15.0 + 1.0 * (i % 6), 1.0 + 0.7 * (i % 4), 39.5 + 0.6 * (i % 3)), pile.loose[i], 0.04 + 0.22 * (i % 5), 0.75 + 0.09 * (i % 4)))
+    for k in litter:
+        parts["left_" + k].visible = t > 0.02 or k == "wheel_x"
+        for i in litter[k][1].size():
+            var q: Array = litter[k][1][i]; var e := Transform3D(Basis.from_euler(q[2] * PI / 180.0).scaled_local(Vector3.ONE * float(q[3])), q[1])
+            if k == "dirt_x": var g := smoothstep(q[5], q[5] + q[6], t); e = e.scaled_local(Vector3(0.7 + 0.3 * g, maxf(0.001, g), 0.7 + 0.3 * g))
+            elif t < q[5]: e = Transform3D(Basis.IDENTITY, q[4]) if k == "wheel_x" else e.scaled_local(Vector3.ZERO)
+            else: e = _toss(t, q[4], e, q[5], q[6])
+            litter[k][0].set_instance_transform(i, (transform * Transform3D(e.basis, e.origin) if k == "wheel_x" and t < q[5] else go * e))
+
+## 反対側と、もう通り過ぎた区画を描かない
+func zone(show: Dictionary) -> void:
+    hidden_side = not show.get("R", true)
+    for k in parts:
+        var n: Node3D = parts[k]
+        var side := ""
+        if k.contains("__R") or k.begins_with("track_R") or k.begins_with("mt_R") or k.begins_with("pod_R") or k.begins_with("bw_R") or k == "deck1_break_R" or k == "cowl_R_": side = "R"
+        elif k.begins_with("sg_") and rest[k].origin.x < -9.0: side = "R"
+        elif k.contains("__L") or k.begins_with("track_L"): side = "L"
+        if side == "R": n.visible = show.get("R", true)
