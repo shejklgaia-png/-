@@ -10,13 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CFG = ROOT / "export_presets.cfg"
 WORK = ("tools/", "docs/", "tests/")
-# 制作の原本や旧版。ゲームのコードはどこからも読まない(本編のリポジトリには残す)。
+# 制作の原本や旧版と、まだ使っていない候補の曲。ゲームのコードはどこからも読まない(本編のリポジトリには残す)。曲を使う時は、ここから外す。
 RETIRED = """
 assets/nexus/r6/atlas.jpg assets/nexus/r6/bulkhead.jpg assets/nexus/r6/interior.scn
 models/bosses/bittaran_r5.glb models/bosses/bittaran_r5_runtime.scn models/bosses/bittaran_r5_telescope.scn models/bosses/bittaran_r6.glb assets/crate/crate_v17_2* assets/opening/reclaimer_r01.bin
 models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/neon_r15* models/modular/r07_fit.glb models/modular/r07_fit_variants*
 models/modular/s13_heavy_r04* models/modular/s13_r4*
-BGM/Neural?Flow.mp3
+BGM/Neural?Flow.mp3 BGM/steel_riot/* BGM/break_circuit/* BGM/sera_twin_lights_loop.ogg
 assets/fonts/NotoSansJP-VF.woff2 assets/fonts/MPLUS2-VF.woff2 assets/fonts/MPLUS1Code-VF.woff2
 assets/fonts/IBMPlexSansJP-Medium.woff2 assets/fonts/IBMPlexSansJP-Bold.woff2
 assets/fonts/IBMPlexMono-Medium.woff2 assets/fonts/Rajdhani-Bold.woff2
