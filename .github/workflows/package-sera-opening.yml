@@ -1,0 +1,38 @@
+name: Package SERA 705 opening R355 update 278
+on:
+  push:
+    branches: [build/sera-opening-705-278]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a908e489587d0b9683533b14759bba2b559d5cea
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin 19a2dfbed2d212aeb82ee20da9fa43fc0878b7dd 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 7002acdf8368187d2932c81e41752ac6f400167c
+          test "$(git rev-parse origin/sera-android-signer)" = 61079e40828fce8c95fc7a15d0d616e2a725d474
+          test "$(git rev-parse HEAD)" = a908e489587d0b9683533b14759bba2b559d5cea
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v789 opening R354 sound and R355 posture'
+          cd /tmp/ready
+          sha256sum sera-278.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-278-opening-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
