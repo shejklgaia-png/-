@@ -6,4 +6,6 @@
 - 保存　設定の確定直前に実効武器種と候補を照合。装備の取り消しやタブを開き直す際に選択を更新。非表示の武器種の保存値、戦闘、技データは変更なし。
 - 参照　[SERA_knowledge の戦闘とコンボ](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/game_settings/combat.md) にある武器種ごとの保存と腕専用技の区別を採用。表示用に別の対応表は持たない。
 - 確認　コードと差分で実効武装、検索、見本、確定、1手戻すの経路を確認。Godotでの実行とAndroid実機の表示・操作は未確認。
-- まとめ配信待ち：APK｜装備中の武器で選べるコンボだけを表示
+- 配信済み　2026-12-29、ユーザーの「配信して」の指示により v795（main 060f2eb3f8d17f94a67459a68ef714192d18e5ed）をAPKのアプリ内更新287（土台705）として単独配信。
+- [書き出し](https://github.com/shejklgaia-png/-/actions/runs/52403713859)　Godot 4.7.2。更新286からの変更はコンボの表示と検索、試着時の表示に関わる3本。前版から再構成したファイルと出力が一致。
+- [署名・公開](https://github.com/shejklgaia-png/-/actions/runs/52404205465)　公開コミット 74b3363919c5454d24575b3f88f6e7b03632730e。アプリの受信先から再取得し、[署名・サイズ・SHA-256の一致を確認](https://github.com/shejklgaia-png/-/actions/runs/52404330379)。sera-287.pck、45,847,384 バイト、SHA-256 `154a456cee94016f25dd75b07cf794378c00eeb1e245b60afc785e3496eef289`。
