@@ -1,0 +1,24 @@
+name: Verify published UCHIDAYA downloads for 705-277 and 2.14.6
+on:
+  push:
+    branches: [build/uchidaya-verify-277]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Compare published files from both app feeds to the signed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_download() {
+            echo "$1"
+            curl -fsSL --retry 3 --max-time 75 "https://raw.githubusercontent.com/shejklgaia-png/$1" -o output
+            echo "$2  output" | sha256sum -c --strict -
+          }
+          verify_download -/refs/heads/sera-android-updates/base-705/latest.manifest 46a337febd153bcfa2fedec74680ea6516cbcfeacb0d4b0f2e715eecb5e80b9e
+          verify_download -/refs/heads/sera-android-updates/base-705/sera-277.pck 944b4aba67ed93986034a97735951723338e2d6fb729b34597ef18054083626d
+          verify_download Farm/pocket-rally-world-next-v3/world3-manifest.txt ba851ba7d9bfd03ff72976023bc5230d1ec31696136db69159d3dec962c73224
+          verify_download Farm/pocket-rally-world-next-v3/objects/73de2cccc09fc08aae2bf0318c7ad44919817827ef07a37c19cbef7969f30e5f 73de2cccc09fc08aae2bf0318c7ad44919817827ef07a37c19cbef7969f30e5f
+          verify_download Farm/pocket-rally-world-next-v3/objects/856324f65cf4754dbac6c04c8081425b50f02c01eec897f4fedb5649383d629b 856324f65cf4754dbac6c04c8081425b50f02c01eec897f4fedb5649383d629b
