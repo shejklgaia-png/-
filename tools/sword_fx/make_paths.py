@@ -55,7 +55,7 @@ def cut(rows, side, line, hit, lo, hi, core, most, still=.20):
 
 
 # 表(poses.gd)に命中コマの無い、ふつうの連撃。名前 → (記録の動きの名前, 形, 振りの真ん中のコマ)。突きは、伸び始めと伸び切りのコマ、長さ、剣先より前へ抜ける長さ、手元側の開き
-NORMAL = {'Heavy_01': ('Heavy_01', 'GREAT', 19), 'Heavy_02': ('Heavy_02', 'GREAT', 32), 'Heavy_03': ('Heavy_03', 'GREAT', 63),
+NORMAL = {'Heavy_01': ('Heavy_01', 'GREAT', 19), 'Heavy_02': ('Heavy_02', 'GREAT', 33), 'Heavy_03': ('Heavy_03', 'GREAT', 67),
           'Melee_katana': ('Melee_katana', 'KATANA', 9), 'Melee_katana2': ('Melee_katana2', 'KATANA', 16), 'RAPIER_2': ('Melee2', 'RAPIER', 10)}
 # 腕の甲の刃(ツインブレード腕)。爪と同じ動きを使うので、名前を分ける。名前 → (記録の動きの名前, 命中コマ, 左右)
 BLADE = {'BLADE_1': ('Claw_01', 10, 'R'), 'BLADE_2': ('Claw_02', 10, 'L'), 'BLADE_3': ('Claw_03', 21, 'RL')}

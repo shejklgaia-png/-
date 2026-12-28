@@ -118,6 +118,7 @@ func settle_arms_grasp() -> void:
     var mix := 1.0 if blend_duration <= 0.000001 else clampf(blending_for / blend_duration, 0.0, 1.0)
     for _i in 2:
         twin_arms.fit_grasp(mix)
+    twin_arms.hand_over(current_clip, mix)
 
 func settle_katana_grasp() -> void:
     if HandRules.is_katana(get_equipment_selection("weapon_r")):
@@ -4699,11 +4700,11 @@ func _present_wr05_fitted_blade() -> void:
     var fit: Vector2 = WR05_FIRST_WEAPON_FIT.get(key,Vector2.ZERO)
     var amount := 0.0
     if current_clip == HeavySword.CLIPS[0]:
-        amount = smoothstep(9.2,12.2,heavy_sword.frame)
+        amount = smoothstep(19.3,22.0,heavy_sword.frame)
         if key in ["C/C/D","C/WHT/D"]:
             # Only as the tip clears the larger thigh armor. Fade this
             # temporary variation out before the existing finish pose.
-            fit.y += 4.0*(1.0-smoothstep(14.0,18.5,heavy_sword.frame))
+            fit.y += 4.0*(1.0-smoothstep(23.6,27.6,heavy_sword.frame))
     elif current_clip == HeavySword.CLIPS[1] and _wr05_first_direct_link:
         amount = 1.0-smoothstep(0.026,0.131,clip_time)
     if amount <= 0.00001:

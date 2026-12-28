@@ -7,7 +7,7 @@
 
 | 作業 | 読むファイル | 入っている決まり |
 |---|---|---|
-| モーション（歩行・攻撃・ボスの動き）、武器の振り、剣のエフェクト、モーションの確認ビュー | [`docs/agent/RULES_MOTION_ja.md`](docs/agent/RULES_MOTION_ja.md) と、必ず一緒に [`docs/agent/MOTION_FIX_LOG_ja.md`](docs/agent/MOTION_FIX_LOG_ja.md)（直しの意図・内容・理由） | 最新モーションとリターゲティングの必須ゲート、攻撃モーション作成ルール、決めポーズを先に決める、攻撃中の左手と、両手剣の持ち替えの決まり、ひじ・振りの大きさ・当たる瞬間の線の決まり、大きい剣の振り方の決まり、モーション資料を見る義務、剣のエフェクトの決まり、モーション制作専用の許可、Motion Lab 共通ビューワー標準、全モーション共通・下肢関節絶対制約 |
+| モーション（歩行・攻撃・ボスの動き）、武器の振り、剣のエフェクト、モーションの確認ビュー | [`docs/agent/RULES_MOTION_ja.md`](docs/agent/RULES_MOTION_ja.md) と、必ず一緒に [`docs/agent/MOTION_FIX_LOG_ja.md`](docs/agent/MOTION_FIX_LOG_ja.md)（直しの意図・内容・理由）。武器の攻撃は [`docs/agent/MOTION_REUSE_GUIDE_ja.md`](docs/agent/MOTION_REUSE_GUIDE_ja.md)（作り方の手引き・手本データ・判定の道具）も | 最新モーションとリターゲティングの必須ゲート、攻撃モーション作成ルール、決めポーズを先に決める、攻撃中の左手と、両手剣の持ち替えの決まり、ひじ・振りの大きさ・当たる瞬間の線の決まり、大きい剣の振り方の決まり、モーション資料を見る義務、剣のエフェクトの決まり、モーション制作専用の許可、Motion Lab 共通ビューワー標準、全モーション共通・下肢関節絶対制約 |
 | 機体・ボス・武装・パーツの追加や登録、名前の表示、ポータルとビューワーの公開、送られた調整の反映、**APKへの配信** | [`docs/agent/RULES_REGISTRATION_ja.md`](docs/agent/RULES_REGISTRATION_ja.md) | まとめ配信の決まり、UIの名称表示、最新版公開ゲート、ビューワー提供先の限定、新規パーツ登録時の固有UI独立規約、新規パーツのNEXUS自動登録、機体の3か所登録の義務、送られた調整を機体一覧の動きへ反映する義務、武装の登録と配信の義務 |
 | パーファク（`tools/parts_factory/`）を使う制作 | [`docs/agent/RULES_PARTS_FACTORY_ja.md`](docs/agent/RULES_PARTS_FACTORY_ja.md) | パーファクV6.2補足、パーファクV6.3補足、パーファクV6.4補足、パーファクV6.5補足、パーファクV6.6継続処理、パーファクV6.7実制作連携、パーファクV6.8作図 |
 | SERA_knowledge の道具（検索・記録・比較・審査）を使う時 | [`docs/agent/RULES_KNOWLEDGE_ja.md`](docs/agent/RULES_KNOWLEDGE_ja.md) | ナレッジ活用基盤 v2、ナレッジ活用基盤 V3、ナレッジ活用基盤 V4、ナレッジ活用基盤 V5、ナレッジ活用基盤 V6 |

@@ -1,5 +1,7 @@
 # コンボセット「フロウ」の動きを作る道具
 
+**今ゲームに入っている大剣の動きは、ここの後に [`remake/`](remake/README_ja.md) で作り直した物（2026-12-28）。** ほかの武器へ使う時は `docs/agent/MOTION_REUSE_GUIDE_ja.md`、記録の判定は `swing.py`、撮影と記録は `film.tscn`。下は、最初の版（v754・v756）を作った時の手順。
+
 `assets/arms/poses.gd` の `FLOW_*`（v754、v756で作り直し）を作った計算。表を手で直さず、ここの鍵（腰・胸・握り・刃先の向き）を直して作り直す。守る決まりは `docs/agent/RULES_MOTION_ja.md` の「大きい剣の振り方の決まり」。
 
 ## 置き方

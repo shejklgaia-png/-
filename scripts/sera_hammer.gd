@@ -257,6 +257,13 @@ func fit_grasp(amount: float) -> void:
     if not _long_arms:
         super(amount)
 
+# 左手は柄から離さない(大剣の左手の強さの表は、ハンマーの行では読まない)
+func offhand_grasp_weight() -> float:
+    return 1.0
+
+func _swing_from_shoulder() -> bool:
+    return false
+
 # 握る場所は動かない。0はハンマーの原点を右手のどこに置くか、6は左手のひら、12は左手が握る場所
 func _grasp_sample(offset: int) -> Vector3:
     match offset:

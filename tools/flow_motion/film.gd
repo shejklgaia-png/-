@@ -38,7 +38,7 @@ func _ready() -> void:
     var rules: GDScript = load("res://scripts/sera_hand_equipment_rules.gd")
     rules.combo_slots[opt.group] = opt.combo
     var gear: RefCounted = game.rig.equipment_handler
-    for slot in ["head", "torso", "arms", "legs"]: gear.call("select_part", slot, opt.arms if slot == "arms" else "WHT", false)
+    for slot in ["head", "torso", "arms", "legs"]: gear.call("select_part", slot, opt.arms if slot == "arms" else opt.get(slot, "WHT"), false)
     gear.call("select_part", "weapon_l", "AMB", false)
     gear.call("select_part", "weapon_r", opt.weapon, false)
     game._load_part_stats()
@@ -60,6 +60,7 @@ func film(text: String) -> void:
     var held := 0
     var rest_ := 0
     var log := []
+    var poses_ := []
     while tick < 700:
         await late
         game.energy = 99999.0
@@ -71,14 +72,21 @@ func film(text: String) -> void:
         if tick > 10 and game.combat_state == game.CombatState.IDLE:
             rest_ += 1
             if rest_ > int(opt.get("after", "0")): break
-        var clip: String = game.arms_clip.trim_prefix("Claw_0_")
+        var normal: bool = opt.combo == "NORMAL" # ノーマル3段は別の仕組み(sera_wr05.gd)で動く
+        var clip: String = str(game.rig.current_clip) if normal else game.arms_clip.trim_prefix("Claw_0_")
+        var source: RefCounted = game.rig.heavy_sword if normal else game.rig.twin_arms
+        if normal and not seq.is_empty() and (clip.begins_with("Heavy_0") or clip.begins_with("Hammer_0")) and clip != last:
+            seq.pop_front()
+            game._start_attack()
+        if opt.has("dodge") and tick == int(opt.dodge): # この時に横ステップで抜ける
+            log.append("回避:%s" % str(game._start_side_step(int(opt.get("side", "1")))))
         if game.combat_state == game.CombatState.STRIKE and clip != last:
             log.append("%s@%d" % [clip, tick])
             last = clip
-        if game.combat_state == game.CombatState.STRIKE and not seq.is_empty() and game.arms_way.is_empty() and str(game._arms_info().get("charge", "")) not in ["windup", "hold"]:
+        if not normal and game.combat_state == game.CombatState.STRIKE and not seq.is_empty() and game.arms_way.is_empty() and str(game._arms_info().get("charge", "")) not in ["windup", "hold"]:
             var want: String = seq.pop_front()
-            var way: String = {"V": "B", "U": "F", "SR": "R", "SL": "L", "N": "N"}[want.rstrip("12")]
-            held = 0 if not want.ends_with("1") and not want.ends_with("2") else int(want.right(1))
+            var way: String = {"V": "B", "U": "F", "SR": "R", "SL": "L", "N": "N", "R": "R", "L": "L"}[want.rstrip("123")]
+            held = int(want.right(1)) if want.right(1) in ["1", "2", "3"] else 0
             var ok: bool = game._request_arms(way)
             if held > 0:
                 game.gesture_active = true
@@ -88,6 +96,15 @@ func film(text: String) -> void:
             game.arms_drag = false
             game.gesture_active = false
             held = 0
+        if opt.has("log"): # 関節の実際の位置を1コマずつ残す
+            var row_ := {"tick": tick, "clip": str(game.rig.current_clip) if opt.has("dodge") else clip, "aim": [game.target.position.x - game.player.position.x, game.target.position.z - game.player.position.z], "lift": 0.0 if normal else game.rig.twin_arms.lift, "ground": game.rig.twin_arms.ground, "off": game.rig.twin_arms.frame_offset, "mid": game.rig.twin_arms.goal.get_center().y, "size": game.rig.twin_arms.goal.size.y, "beyond": game.rig.twin_arms.beyond}
+            for b_: String in source.joints:
+                var n_: Node3D = source.joints[b_]
+                var q_ := n_.global_basis.get_rotation_quaternion()
+                row_[b_] = [n_.global_position.x, n_.global_position.y, n_.global_position.z, q_.x, q_.y, q_.z, q_.w]
+            var sg_: PackedVector3Array = source.segment()
+            if sg_.size() == 2: row_["seg"] = [sg_[0].x, sg_[0].y, sg_[0].z, sg_[1].x, sg_[1].y, sg_[1].z]
+            poses_.append(row_)
         if tick % int(opt.step) == 0 and tick >= int(opt.from):
             # 使う1コマだけ描く(固定コマ数で動かすこと)
             RenderingServer.render_loop_enabled = true
@@ -102,6 +119,7 @@ func film(text: String) -> void:
             cells.append(shot)
             RenderingServer.render_loop_enabled = false
         tick += 1
+    if opt.has("log"): FileAccess.open(opt.log, FileAccess.WRITE).store_string(JSON.stringify(poses_))
     var wide := int(opt.wide)
     var sheet := Image.create(CELL * wide, CELL * ceili(float(cells.size()) / wide), false, Image.FORMAT_RGB8)
     for i in cells.size(): sheet.blit_rect(cells[i], Rect2i(0, 0, CELL, CELL), Vector2i(i % wide, i / wide) * CELL)

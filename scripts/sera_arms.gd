@@ -578,10 +578,43 @@ func fit_grasp(amount: float) -> void:
     var limit: float = (joints.Forearm_L as Node3D).position.length() + (joints.Hand_L as Node3D).position.length() - 0.004
     var short := (at - root).limit_length(limit) - (at - root)
     if short.length_squared() > 0.000001:
-        _reach("R", r.origin + short, amount * hold)
+        var wanted := r.origin + short
+        if kind == "GREAT":
+            wanted = _swing_in(r.origin, r.origin + root - at, limit)
+        _reach("R", wanted, amount * hold)
         var now: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
         at += now.origin - r.origin
     _reach("L", at, amount * hold)
+
+## 大剣を左手だけで持って終わった技から、右手で持つ動きへ移る間、剣を左手から右手へ渡す。
+## 切り替わりのコマで持つ手を替えると、離れた右手まで剣が1コマで跳ぶ
+var _in_left := Transform3D.IDENTITY
+var _left_only := false
+var _last_clip := ""
+var _handing := false
+func hand_over(clip_name: String, mix: float) -> void:
+    var holder: Node3D = _roots.get(worn + "R")
+    if style() != "GREAT" or holder == null:
+        _left_only = false
+        _handing = false
+        return
+    var r: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
+    var l: Transform3D = joints.Shoulder_L.transform * joints.UpperArm_L.transform * joints.Forearm_L.transform * joints.Hand_L.transform
+    var left_now := _scalar(172) > 0.0
+    if clip_name != _last_clip:
+        _handing = _left_only and not left_now
+        _last_clip = clip_name
+    if left_now or mix >= 1.0:
+        _handing = false
+    if not _handing:
+        _left_only = left_now
+        _in_left = (l.affine_inverse() * r * holder.transform).orthonormalized()
+        return
+    var seat := _seat()
+    var next := r * Transform3D(seat, grip + seat * Vector3(0.0, 0.0, _scalar(160))) * GREAT_SEAT
+    var from := l * _in_left
+    var share := smoothstep(0.0, 1.0, mix)
+    holder.transform = r.affine_inverse() * Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(next.basis.get_rotation_quaternion(), share)), from.origin.lerp(next.origin, share) + Vector3.UP * 0.24 * sin(PI * share)) # 渡す途中で剣先が床へ入らない高さ
 
 func offhand_grasp_weight() -> float:
     return maxf(0.0, _scalar(166)) if style() in HELD else 0.0

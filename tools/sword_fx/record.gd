@@ -40,6 +40,8 @@ func _ready() -> void:
     for name in String(opt["only"]).split(","):
         var found := {}
         for clip: String in RUNS[name].get("clips", ["NORMAL"]):
+            if opt.has("clips") and not clip.get_slice("@", 0) in String(opt["clips"]).split(","):
+                continue
             found[clip.get_slice("@", 0)] = await _play(RUNS[name], clip)
         var file := FileAccess.open("%s/%s.json" % [opt["out"], name], FileAccess.WRITE)
         file.store_string(JSON.stringify(found))
