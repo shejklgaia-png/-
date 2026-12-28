@@ -1,0 +1,146 @@
+{
+  "base": 705,
+  "base_pck_sha256": "944b4aba67ed93986034a97735951723338e2d6fb729b34597ef18054083626d",
+  "base_entries": 419,
+  "merged_entries": 437,
+  "version": 278,
+  "game_commit": "a908e489587d0b9683533b14759bba2b559d5cea",
+  "changed": [
+    {
+      "path": "opening/audio/phase_lock_r03/phase_music.gdc",
+      "before": "3c28606fcd2194ec11c87dba257fa3124671c56f3e90829d4d8fcd534d99e2b8",
+      "sha256": "6efb02e77060b80cd7b673e3137001f78ad29d8c48b15cd41b4b908460b101d6"
+    },
+    {
+      "path": "opening/cinema/director.gdc",
+      "before": "9fecd724450566d2c22ed1bcfc2d400f7d9c251aa979164325a631bdf00cf510",
+      "sha256": "a3b02f6ecf3b1d405c27f538943b29429f4d0923e9258aef6fdf3ed7bc113e15"
+    },
+    {
+      "path": "opening/cinema/door_take.gd.remap",
+      "before": null,
+      "sha256": "90007b947d891438209aabcd867c762c972324b4464af2cf9d66c819aca1b939"
+    },
+    {
+      "path": "opening/cinema/door_take.gdc",
+      "before": null,
+      "sha256": "5744866d8f7b067bc66dc170638e74d1382b29005377fbae820cee65a37488dd"
+    },
+    {
+      "path": "opening/cinema/foley_detail.gdc",
+      "before": "9e27cf44a667d88643ebb8fafe8efe79393456f1d54e56d0a1b91409aeef70b8",
+      "sha256": "2aece17de1f127bc1b386c5247a9b7ee8edd6d4a524f6ccf77045cb16a9b7bd7"
+    },
+    {
+      "path": "opening/cinema/haul_back.gd.remap",
+      "before": null,
+      "sha256": "2936918d146a774313fba6487ab3259e8a3f40d599e40442c9df8920bcd85848"
+    },
+    {
+      "path": "opening/cinema/haul_back.gdc",
+      "before": null,
+      "sha256": "dd49267bb44193030bbfafde31a50117011f393d9d83cfd33977c00cf02e2966"
+    },
+    {
+      "path": "opening/cinema/haul_deck.gd.remap",
+      "before": null,
+      "sha256": "a0bcab86d95ee092d970db5f276b6ace42c5ecc48fcc2d6f4d1c0c029b8b067f"
+    },
+    {
+      "path": "opening/cinema/haul_deck.gdc",
+      "before": null,
+      "sha256": "25d0d20be8b47683ba410568b6531ebbc6624969ee10c3ce79e191a725581497"
+    },
+    {
+      "path": "opening/cinema/haul_home.gd.remap",
+      "before": null,
+      "sha256": "36f72617e930bec4f9a3fb5cd2f97d91b58896d88c1445c5c3befcae47a34d36"
+    },
+    {
+      "path": "opening/cinema/haul_home.gdc",
+      "before": null,
+      "sha256": "7ed37886dfde066907561e834d37d461a4d61f86ae964d06bae114e5cbbe8593"
+    },
+    {
+      "path": "opening/cinema/opening_rig.gdc",
+      "before": "67c0639df558ba54d6aab8043c72137e68fa2d52a02e0c819c2302925ea0ccbe",
+      "sha256": "b63a515b250330d3cb5f5c1772d4a78f494caf83e54b5429dd8337fb3fb6cb97"
+    },
+    {
+      "path": "opening/cinema/refuge_take.gd.remap",
+      "before": null,
+      "sha256": "97ecd72329c1f7882dbf603781068d38ff1e4ac3032e4c1752d5afb3bc74517c"
+    },
+    {
+      "path": "opening/cinema/refuge_take.gdc",
+      "before": null,
+      "sha256": "ba5e4fc5f010977281b0cf917935719b507d5ee604e6f7f0adaa83b32475e379"
+    },
+    {
+      "path": "opening/cinema/rescue_run.gd.remap",
+      "before": null,
+      "sha256": "c3dbf9b6ad30beb93b07bd0e5a562ea2154b78fbc5bd3f23701102c0cab7724f"
+    },
+    {
+      "path": "opening/cinema/rescue_run.gdc",
+      "before": null,
+      "sha256": "54126da87b17396d7898a2d232851b5babb442b7c9117c775c6415c18376d232"
+    },
+    {
+      "path": "opening/cinema/run_track.gd.remap",
+      "before": null,
+      "sha256": "a4617f5a759241ac4554382012badf8a722148fafadbb0a2a51354649bc50bdd"
+    },
+    {
+      "path": "opening/cinema/run_track.gdc",
+      "before": null,
+      "sha256": "0372c8363e03016ec6faa595f38da9be26d2417ba95b066dab0307af1e0d2a36"
+    },
+    {
+      "path": "opening/cinema/screening_release.gdc",
+      "before": "54ae821809bb4235e00e211d0bcfae6c732c22c3c2d1bd58cba8a697e5bee529",
+      "sha256": "2b18be0686897860b6a59a6ee16725c3ffd74d6a11d0a41e096cf9548d5f8e72"
+    },
+    {
+      "path": "opening/cinema/sound.gdc",
+      "before": "363832e204151854c558c2371608f64eacb98efea5a026e62e205d41d0361b98",
+      "sha256": "1a345d3d23598019202b1827f571051d65b1e1f23aa58f2a81760f1fa54e0ae6"
+    },
+    {
+      "path": "opening/cinema/staged_takes.gdc",
+      "before": "2bd3723a9c55ad56c7fa58b8d4a2a5f55337467ca0460916c23cca266bacccf9",
+      "sha256": "7b1aff12d62b7502bf89653ec09b1c2847f14f851ad19a591a1af686e98cc2cb"
+    },
+    {
+      "path": "opening/cinema/weather.gd.remap",
+      "before": null,
+      "sha256": "033b305ff307f6269d0c886d20525fdf6fac6f6a884ffffe33d30fa3aef752b2"
+    },
+    {
+      "path": "opening/cinema/weather.gdc",
+      "before": null,
+      "sha256": "0758f1ce056d9e4233d155d389b4fa8d657ce82d627e7c8872b0ca7ca65e406a"
+    },
+    {
+      "path": "opening/cinema/yard_hide.gd.remap",
+      "before": null,
+      "sha256": "5eab13054e0af9e27b956b811b7114e9d6c36cb38fe3641d8811f312d4f1e7a6"
+    },
+    {
+      "path": "opening/cinema/yard_hide.gdc",
+      "before": null,
+      "sha256": "3900ba51782b43d32d0e24cc3a9969634ecc2c8769289acf3e1ec30dbe0d74dd"
+    },
+    {
+      "path": "scripts/opening/battle/opening_battle.gdc",
+      "before": "0822945de4df445e2f8ff71d2aec99d6e6f25760d064e4ad47f58f599fe3ffdb",
+      "sha256": "083b3e828fa9efa5ac66adeb83b523aa5ad46e26ea25f9173cd6b5e8fa338fb7"
+    },
+    {
+      "path": "scripts/opening/battle/reclaimer_sound.gdc",
+      "before": "4075e465de61c86332b2e05637604b2b52a17d0d4501027b58ad2f33186497b2",
+      "sha256": "87d7401f15b19f02b6c28b6dc1d0cd56d51895e445b6d7ccdcd8a892231d2daf"
+    }
+  ],
+  "removed": []
+}
