@@ -1,0 +1,54 @@
+name: Package SERA 705 customization spacing update 286
+on:
+  push:
+    branches: [build/sera-customize-space-705-286]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 012ce332069a41289a0ad16037fb3e80299af3f4
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin fc2c047cf963228e6be578fc5bf3c3296c1938bc 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 127a3eb9f27f6236fc7c02a21628b9d0ea524f14
+          test "$(git rev-parse origin/sera-android-signer)" = b7a81379bd20e75c179d33d82bcb07c1d3149462
+          test "$(git rev-parse HEAD)" = 012ce332069a41289a0ad16037fb3e80299af3f4
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v794 fix visible full-width space markers in customization'
+          git show origin/sera-android-updates:base-705/sera-285.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u286 /tmp/ready/signer/reviewed-content/sera-286-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-286-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-286.pck
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('/tmp/ready/signer/reviewed-content')
+          plan=json.loads((p/'sera-286-overlay.json').read_text())
+          allow=json.loads((p/'sera-286-allowlist.json').read_text())
+          assert plan['game_commit']=='012ce332069a41289a0ad16037fb3e80299af3f4'
+          sources=["scripts/sera_customize_tiles.gd","scripts/sera_customize_sheet.gd"]
+          changed={c['path'] for c in plan['changed']}
+          for src in sources:
+              assert src+'c' in changed and src+'.remap' in allow['paths'], src
+          print('Changed entries:',sorted(changed))
+          print('Removed entries:',plan['removed'])
+          PY
+          cd /tmp/ready
+          sha256sum sera-286.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-286-sera-customize-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
