@@ -100,6 +100,14 @@ func _ready() -> void:
     add_child(_collector_sound)
     if not bool(_options.get("muted", false)):
         _collector_sound.setup(player_hit_audio.bus if is_instance_valid(player_hit_audio) else &"Master")
+    # Only these encounter-owned players are trimmed, never the shared WAV
+    # or other modes. Limit the regular and finishing hits to one voice each.
+    if is_instance_valid(hit_audio):
+        hit_audio.volume_db = -10.0
+        hit_audio.max_polyphony = 1
+    if is_instance_valid(melee_finisher_audio):
+        melee_finisher_audio.volume_db = -8.5
+        melee_finisher_audio.max_polyphony = 1
     if is_instance_valid(_return_camera):
         _return_camera.make_current()
     _hud.hide()
@@ -746,6 +754,7 @@ func _begin_training_ko() -> void:
         return
     super._begin_training_ko()
     life = Life.DEFEAT
+    _collector_sound.silence()
     _release_controls()
     _coast_to_rest(1.0)
     _guide.hide()
@@ -836,6 +845,9 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     if int(result.get("applied_damage", 0)) <= 0:
         return result
     if kind == "melee" and combat_state == CombatState.STRIKE:
+        # Only a confirmed hit on the collector, before the victory handoff.
+        if life == Life.LIVE:
+            _collector_sound.strike(strike_index, target_hp <= 0)
         if lesson == "strike":
             _credit("strike")
         elif lesson == "combo" and strike_index >= 1:

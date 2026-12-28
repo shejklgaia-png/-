@@ -634,7 +634,11 @@ func release_for_battle() -> void:
     weather.sample(S.END,false)
 
 func bind_opening_weather(encounter: Node) -> void:
-    if configured and field_active: weather.bind_battle(encounter)
+    if configured and field_active:
+        weather.bind_battle(encounter)
+        if is_instance_valid(music) and is_instance_valid(encounter) and encounter.has_signal(&"machine_cue"):
+            if not encounter.is_connected(&"machine_cue", music.machine_accent):
+                encounter.connect(&"machine_cue", music.machine_accent)
 
 func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     if not configured or _return_sent: return

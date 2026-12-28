@@ -5,6 +5,8 @@ const Beats = preload("res://opening/cinema/story_beats.gd")
 const Foley = preload("res://opening/audio/foley.gd")
 const ReunionRun = preload("res://opening/cinema/reunion_run.gd")
 const Takes = preload("res://opening/cinema/staged_takes.gd")
+const Detail = preload("res://opening/cinema/foley_detail.gd")
+var _detail := Detail.new()
 const RATE := 16000
 const SOUNDS := {"bell":2.9,"bow":3.81,"arc":.72,"scan":.73,"roll":2.31,"thud":1.05,"chip":.36,"step":.4,"wind":3.0,"vent":.552}
 const STREAM_ROOT := "res://opening/cinema/audio/"
@@ -16,7 +18,7 @@ const CUES := [
     [5.18,"thud",.99,-22.], [5.39,"thud",1.03,-18.], [5.59,"thud",1.10,-14.],
     [5.87,"thud",1.14,-11.], [6.07,"thud",1.18,-8.], [6.23,"thud",1.23,-14.],
     [7.74,"roll",.71,-8.], [8.24,"thud",.7,-4.], [10.23,"roll",.79,-6.],
-    [11.84,"thud",.69,-8.], [13.12,"roll",.74,-10.], [17.166,"step",.97,-13.],
+    [11.84,"thud",.69,-8.], [13.12,"roll",.74,-10.],
     [29.77,"arc",1.1,-15.], [29.94,"arc",1.2,-14.],
     [30.10,"arc",1.01,-16.],
     [42.05,"thud",.59,-5.],
@@ -55,7 +57,6 @@ const R01_CONTACTS := [
     [S.BOOST_LIGHT,"light",1.,-15.,1], # ignition, not a sustained motor bed
     [S.RESCUE_HIT,"impact",1.,-12.,2],
     [S.CRATE_LAND,"land",1.,-15.,1],
-    [95.174,"latch",1.,-19.,1], # Homeward.DOCK_AT, not the start of the dock shot
 ]
 const BeatTime=preload("res://opening/cinema/story_beats.gd")
 const B=preload("res://opening/cinema/blocking.gd")
@@ -218,6 +219,7 @@ func setup(silent: bool=false) -> void:
     screen_cues.append_array(RESCUE_SCREEN_CUES.filter(func(cue:Array)->bool:return cue[1]!="step" or not Takes.owns(float(cue[0]),float(cue[0])>=S.END)))
     screen_cues.append_array(R01_CONTACTS)
     screen_cues.append_array(Takes.contacts())
+    _detail.setup(self, screen_cues)
     _weld_pass_cues(Beats.PANEL_WELD,Beats.PANEL_END,[2,3,1,3,2],-17.)
     _weld_pass_cues(Beats.B_WELD,Beats.B_END,[4,5,6,4,6,5,4,6],-14.)
     screen_cues.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
@@ -227,8 +229,8 @@ func setup(silent: bool=false) -> void:
         var path:=STREAM_ROOT+str(id)+".res"
         var clip:=load(path) as AudioStreamWAV if ResourceLoader.exists(path) else null
         samples[id]=clip if clip else _voice(id,SOUNDS[id])
-    # The collapse can overlap ten short tails at 1×; leave one spare voice.
-    for i in 11:
+    # Allow the added Foley to overlap the ten short collapse tails.
+    for i in 14:
         var player:=AudioStreamPlayer.new()
         add_child(player)
         pool.append(player)
@@ -248,7 +250,12 @@ func _r01_take(cue: Array) -> Array:
         match str(cue[4]):
             "run": return ["run",1+posmod(gait_key,5)]
             "toe": return ["toe",1+posmod(gait_key,3)]
-            "walk": return ["walk",1+posmod(gait_key,4)]
+            "walk":
+                # Footwork.sounds gives left steps a pitch below one. Only the
+                # left boot drags in the approach, before Crate mends the leg.
+                var hurt := t < S.BACK_CASE_CUT and float(cue[2]) < 1.
+                return ["limp" if hurt else "walk",1+posmod(gait_key,4)]
+            "carry": return ["carry",1+posmod(key,4)]
     match id:
         "arc":
             if t>=Beats.PANEL_WELD and t<Beats.PANEL_END:return ["weld",2]
@@ -309,12 +316,24 @@ func _one_shot(cue: Array, at := 0.) -> void:
     if cue[1] in ["arc","weld-pass"]: _arc_stops[p]=_weld_gate(float(cue[0]))
     p.stream=clip
     p.pitch_scale=rate
-    p.volume_db=float(cue[3])
+    var trim := 0.0
+    match str(cue[1]):
+        "roll", "thud": trim = -4.6 if float(cue[3]) > -14.0 else -2.0
+        "arc", "weld-pass": trim = -3.5
+        "cough": trim = 2.5
+        "weld": trim = -2.0
+        "plate", "taps", "fit", "tool", "box", "plug", "snip", "latch", "release", "clamp", "pick": trim = -1.7
+        "spin", "skid", "servo", "wire", "scrap": trim = -2.6
+        "jet", "light": trim = -1.2
+        "impact": trim = 2.0
+        "step": trim = -1.0
+    p.volume_db=float(cue[3]) + trim
     p.play(at*rate)
 
 func resume_at(t: float) -> void:
     if muted: return
     _approach_bed(t)
+    _detail.follow(t)
     if is_equal_approx(t,_resume_point): return
     _resume_point=t
     # A paused seek cannot retroactively trigger a contact. Rehydrate only
@@ -330,6 +349,7 @@ func resume_at(t: float) -> void:
 func advance(old: float,t: float) -> void:
     if muted: return
     _approach_bed(t)
+    _detail.follow(t)
     for p in _arc_stops.keys():
         if t>=float(_arc_stops[p]):
             p.stop()
@@ -344,5 +364,6 @@ func advance(old: float,t: float) -> void:
 func stop_all() -> void:
     _resume_point=-1.
     _arc_stops.clear()
+    _detail.stop_all()
     if is_instance_valid(tremor_bed):tremor_bed.stop()
     for p in pool:p.stop()

@@ -1,8 +1,22 @@
 extends Node
-## Only the collector. The film still owns the rain bed during combat and
-## resumes full playback after victory. The common player's footsteps, guard
-## and contact sounds have a separate owner; a miss plays no player hit here.
+## The collector and its contact with the girder. Weather owns the rain.
+## The common player still owns footsteps, guard and the basic strike sound.
 
+const Foley = preload("res://opening/audio/foley.gd")
+# Preserve the deep drive on a separate channel. These are physical
+# contacts from the same bank as the film, with bounded tails.
+const METAL := {
+    "mark": ["jaw", 1.12, -21.0, 0.95],
+    "close": ["clamp", 0.83, -15.0, 0.29],
+    "impact": ["land", 0.88, -15.5, 0.54],
+    "jam": ["snap", 0.80, -14.5, 0.40],
+    "shutdown": ["spin", 0.93, -16.5, 0.72],
+}
+const HIT_DB := [-16.0, -16.0, -11.0]
+var _hits: Array[AudioStreamPlayer] = []
+var _stop_hit: AudioStreamPlayer
+var _metal: Dictionary = {}
+var _tails: Dictionary = {}
 const CUES := {
     "mark": ["roll", 0.93, -20.0],
     "close": ["thud", 0.72, -16.0],
@@ -15,7 +29,28 @@ var _voices: Dictionary = {}
 var _fall: Tween
 
 
+func _clip_player(clip: AudioStreamWAV, sound_bus: StringName, label: String) -> AudioStreamPlayer:
+    if clip == null:
+        return null
+    var player := AudioStreamPlayer.new()
+    player.name = label
+    player.stream = clip
+    player.bus = sound_bus
+    add_child(player)
+    return player
+
+
 func setup(sound_bus: StringName) -> void:
+    for take in range(1, 4):
+        _hits.append(_clip_player(Foley.clip("op_strike", take), sound_bus, "GirderHit" + str(take)))
+    _stop_hit = _clip_player(Foley.clip("op_stop"), sound_bus, "CollectorStop")
+    for id: String in METAL:
+        var layer: Array = METAL[id]
+        var accent_player := _clip_player(Foley.clip(str(layer[0])), sound_bus, "CollectorMetal_" + id)
+        if accent_player == null:
+            continue
+        accent_player.pitch_scale = float(layer[1])
+        _metal[id] = accent_player
     for id: String in CUES:
         var data: Array = CUES[id]
         var path := BANK + str(data[0]) + ".res"
@@ -32,12 +67,38 @@ func setup(sound_bus: StringName) -> void:
         _voices[id] = player
 
 
+func strike(stage: int, final_hit: bool) -> void:
+    if stage < 0 or stage >= _hits.size():
+        return
+    var hit := _hits[stage]
+    if is_instance_valid(hit):
+        hit.volume_db = float(HIT_DB[stage]) - (3.0 if final_hit else 0.0)
+        hit.play()
+
+
 func accent(id: String) -> void:
+    if id == "shutdown" or id == "jam":
+        # Keep the actual hit that stopped the drive.
+        _stop_machine()
+    if id == "shutdown" and is_instance_valid(_stop_hit):
+        _stop_hit.volume_db = -9.5
+        _stop_hit.play()
+    var contact := _metal.get(id) as AudioStreamPlayer
+    if is_instance_valid(contact):
+        var old := _tails.get(id) as Tween
+        if old != null and old.is_valid():
+            old.kill()
+        var row: Array = METAL[id]
+        contact.volume_db = float(row[2])
+        contact.play()
+        var tail := create_tween()
+        _tails[id] = tail
+        tail.tween_interval(float(row[3]) - 0.1)
+        tail.tween_property(contact, "volume_db", -65.0, 0.1)
+        tail.tween_callback(contact.stop)
     var voice := _voices.get(id) as AudioStreamPlayer
     if not is_instance_valid(voice):
         return
-    if id == "shutdown" or id == "jam":
-        silence()
     if id == "shutdown":
         # An already turning drive loses power; expire before the 0.82 s cut.
         voice.pitch_scale = float(CUES.shutdown[1])
@@ -51,7 +112,22 @@ func accent(id: String) -> void:
 
 
 func silence() -> void:
+    _stop_machine()
+    for hit: AudioStreamPlayer in _hits:
+        if is_instance_valid(hit):
+            hit.stop()
+
+
+func _stop_machine() -> void:
+    if is_instance_valid(_stop_hit):
+        _stop_hit.stop()
     if _fall != null and _fall.is_valid():
         _fall.kill()
+    for tail: Tween in _tails.values():
+        if tail.is_valid():
+            tail.kill()
+    _tails.clear()
+    for contact: AudioStreamPlayer in _metal.values():
+        contact.stop()
     for voice: AudioStreamPlayer in _voices.values():
         voice.stop()

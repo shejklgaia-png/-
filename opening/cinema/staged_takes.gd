@@ -148,13 +148,17 @@ static func lids(t:float)->Dictionary:
 ## Boots on the ground in these takes, for the sound script.
 static func footfalls()->Array:
     var rows:=Find.steps().sounds(0.,-24.,-17.)
-    rows.append_array(Hide.dash().sounds(0.,-14.,-13.))
-    rows.append_array(Hide.walk().sounds(0.,-17.,-15.))
-    rows.append_array(Meet.steps().sounds(0.,-15.,-15.))
+    # Some clips start with the last planted pose of their neighbour. The
+    # right boot at 11.8 is a real touchdown authored in Find's manual kneel.
+    rows.append_array(Hide.dash().sounds(0.,-14.,-13.).filter(func(cue:Array)->bool:
+        return Hide.owns(cue[0]) or is_equal_approx(Beats.pace_time(cue[0]),11.8)))
+    rows.append_array(Hide.walk().sounds(0.,-17.,-15.).filter(func(cue:Array)->bool:
+        return Hide.owns(cue[0]) and Beats.pace_time(cue[0])>=Hide.UP))
+    rows.append_array(Meet.steps().sounds(0.,-15.,-15.).filter(func(cue:Array)->bool:return Meet.owns(cue[0])))
     rows.append_array(Door.steps().sounds(_zero(Door.IN),-15.,-13.))
     rows.append_array(Mend.steps().sounds(_zero(Mend.CUT),-20.,-19.))
-    rows.append_array(Pack.steps().sounds(_zero(Pack.CUT),-16.,-21.))
-    rows.append_array(Rest.steps().sounds(0.,-19.,-19.))
+    rows.append_array(Pack.steps().sounds(_zero(Pack.CUT),-16.,-21.).filter(func(cue:Array)->bool:return Pack.owns(cue[0])))
+    rows.append_array(Rest.steps().sounds(0.,-19.,-19.).filter(func(cue:Array)->bool:return Rest.owns(cue[0])))
     var bolt:=Beats.pace_source(Scan.RUN)
     rows.append_array(Scan.steps().sounds(0.,-18.,-15.).filter(func(cue:Array)->bool:return cue[0]>=Scan.CUT and cue[0]<bolt-.002))
     for touch:Array in Scan.EscapeRun.touchdowns():
@@ -167,7 +171,9 @@ static func footfalls()->Array:
     rows.append_array(Down.steps().sounds(0.,-17.,-14.).filter(func(cue:Array)->bool:return cue[0]<Down.LAST))
     rows.append_array(Return.steps().sounds(_zero(Return.CUT),-12.,-15.))
     rows.append_array(Return.departure().sounds(_zero(Return.CUT)+Return.PILE,-15.,-17.))
-    rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.))
+    # The cut from tug to walk carries the same right foot into the new take.
+    rows.append_array(Deck.tug().sounds(_zero(Deck.CUT),-19.,-19.).filter(func(cue:Array)->bool:
+        return Deck.clock(cue[0])<Deck.CARRY))
     rows.append_array(Deck.walk().sounds(_zero(Deck.CUT),-19.,-20.))
     rows.append_array(Tall.run().sounds(_zero(Tall.CUT),-15.,-17.))
     rows.append_array(Tall.tug().sounds(_zero(Tall.CUT),-19.,-19.))

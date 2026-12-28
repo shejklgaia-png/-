@@ -3,6 +3,10 @@ extends RefCounted
 
 const ROOT := "res://opening/audio/foley_r01/"
 const TAKES := {
+    "op_strike_01": "op_strike_01.wav", # 鉄骨 初撃
+    "op_strike_02": "op_strike_02.wav", # 鉄骨 返し
+    "op_strike_03": "op_strike_03.wav", # 鉄骨 三段目
+    "op_stop_01": "op_stop_01.wav", # 回収機の停止と爪の解放
     "street_01": "01_street_01.wav", # 雨の降る路面
     "canopy_01": "01_canopy_01.wav", # 薄板の屋根を打つ雨
     "crawler_01": "02_crawler_01.wav", # 大型履帯の地響き
