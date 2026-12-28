@@ -115,7 +115,13 @@ func _build_menu() -> void:
         updates = load(UPDATE_TITLE).new()
         add_child(updates)
         updates.call("setup", self, updater)
-        get_tree().create_timer(2.0).timeout.connect(Callable(updater, "mark_title_loaded"))
+        var settled := get_tree().create_timer(2.0).timeout
+        settled.connect(Callable(updater, "mark_title_loaded"))
+        # 更新した直後だけは、今の版が確定してから見に行く
+        if updater.pending_version == 0:
+            updates.call_deferred("check_on_launch")
+        else:
+            settled.connect(Callable(updates, "check_on_launch"))
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
 
