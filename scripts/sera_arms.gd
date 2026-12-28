@@ -63,6 +63,51 @@ const EDGE := {
     "GS": [-0.80, -1.88], "AXH": [-0.90, -1.74], "GSA": [-0.80, -1.86], "GSB": [-0.80, -1.82], "GSC": [-0.80, -1.86], "K": [-0.70, -1.52], "KTA": [-0.70, -1.52], "KTB": [-0.70, -1.52],
     "LSA": [-0.80, -1.86], "LSB": [-0.80, -1.86], "LSC": [-0.80, -1.86], "LSD": [-0.80, -1.86],
     "LSE": [-0.80, -1.86], "LSF": [-0.80, -1.86], "LSG": [-0.80, -1.86], "LSH": [-0.80, -1.86]}
+const FLOAT_HEIGHT := 0.22 # 溜めの間に浮く高さ(m)
+const FLOAT_BOB := 0.03 # その間の上下の幅(m)
+const FLOAT_NEAR := Vector2(3.0, 5.5) # 斬る高さまで上がっておく相手との距離(m)。遠いほど低く飛ぶ
+const FLOAT_SECONDS := 1.3 # 上下1回の時間(秒)
+# 溜めながら飛ぶ時は、腰が先に進み、上半身と脚が少し遅れてついてくる。胸から上と剣は、溜めの構えのまま動かさない
+const FLOAT_COLUMNS := [0, 8, 16, 32, 72, 128] # 腰、腹、胸、頭、左右のももの列
+const FLOAT_HIP := 0.20 # 腰が飛ぶ向きへ先に出る長さ(m)
+const FLOAT_LEGS := 0.20 # 脚が後ろへなびく傾き(ラジアン)
+const FLOAT_STILL := 0.48 # 腰の小さな揺れを、足先へ伝えないために脚を戻す傾き(ラジアン)
+const FLOAT_BACK := 0.42 # 腰から胸までが後ろへ残る傾き(ラジアン)
+const FLOAT_PELVIS := 0.3 # そのうち、腰そのものが傾く割合。残りは腹で反る
+const FLOAT_BEND := 0.24 # 溜めの間、胸の正面へ曲げた後の胸の傾き(ラジアン)。腹と胸で半分ずつ曲げる
+const FLOAT_BEND_MAX := 0.50 # そのために足してよい曲げの上限
+const FLOAT_BEND_BACK := 0.06 # 曲げた分だけ腰を後ろへ引き、剣の位置を保つ(m)
+const FLOAT_CHEST := 0.09 # 胸が遅れて残る傾き(ラジアン)。肩、腕、剣も一緒に揺れる
+const FLOAT_HEAD := 0.07 # 頭が遅れて残る傾き(ラジアン)
+const FLOAT_WAVE := 0.035 # 腹から頭へ順に伝わる小さな揺れ(ラジアン)。止まっている時は半分
+const FLOAT_WAVE_LATE := 0.7 # 1つ上の部位へ伝わるまでの遅れ(揺れの角度)
+# 首が見える作りの頭と胴だけ、頭が胸と逆を向く構えや、頭を残して振る間に、首を胸へ沈める。首の前側が普段の立ち姿より長く見えないように
+const NECK_SETS := ["WHT", "D02"]
+# 技 → [コマ, 沈める長さ(m)]。tools/heavy_meas で、首の見える長さを普段の33〜53mmと比べて決めた
+const NECK_SINK := {
+    "GHEAVY_1": [[2, 0.0], [12, 0.035], [26, 0.045]], "GHEAVY_A1": [[2, 0.045], [9, 0.034], [22, 0.0]],
+    "GHEAVY_2": [[4, 0.0], [26, 0.040]], "GHEAVY_A2": [[8, 0.045], [13, 0.048], [17, 0.030], [25, 0.0]],
+    "GHEAVY_3": [[2, 0.0], [16, 0.025], [40, 0.050]], "GHEAVY_A3": [[4, 0.050], [14, 0.036], [23, 0.020], [28, 0.0]]}
+const FLOAT_SPRING := 7.5 # 遅れてついてくる揺れの速さ(ラジアン/秒)
+const FLOAT_DAMP := 0.5 # その揺れの収まり方(1で揺り戻しなし)
+const FLOAT_SWAY := Vector2(0.16, 0.10) # 飛んでいる間の小さな揺らぎ(横、前後)。最高速のなびき方を1とした割合
+var drift := Vector2.ZERO # 溜めながら飛んでいる向き。腰はこれに付く
+var trail := Vector2.ZERO # 遅れてついてくる、腹の向き
+var legs := Vector2.ZERO # 脚の向き。揺り戻しも小さな揺れも付けず、静かについていく
+var _legs_lead := Vector2.ZERO
+var _hip_sway := Vector2.ZERO # drift のうち、小さな揺れの分
+var crest := Vector2.ZERO # さらに遅れてついてくる、胸の向き
+var nod := Vector2.ZERO # いちばん遅れる、頭の向き
+var bend := 0.0 # 胸の正面へ曲げている割合
+var _bend_lead := 0.0
+var _trail_speed := Vector2.ZERO
+var _crest_speed := Vector2.ZERO
+var neck_shown := false # 首が見える作りの頭と胴を着けているか
+var _neck_keys: Array = []
+var _neck_frame := 0.0
+var _wave := 0.0 # 小さな揺れの強さ
+var _sway_clock := 0.0
+var charge_level := 0 # タップで溜める技の、今の段
 const HELD := ["POLE", "GREAT", "KATANA"] # 柄を握る武器種
 # 道具と刃の、床に近づく角
 const KMB_LOW := [Vector3(0.716, 0.169, 0.058), Vector3(0.500, -0.191, -0.099), Vector3(0.670, -0.141, 0.155), Vector3(0.505, 0.164, -0.155), Vector3(0.712, -0.110, -0.102), Vector3(0.506, 0.175, 0.143), Vector3(0.501, -0.183, 0.114), Vector3(0.675, 0.205, -0.115)]
@@ -394,11 +439,13 @@ func _stance() -> Dictionary:
     return Bank.STANCES["IAI" if stowed and combo_name() == "KHEAVY" else combo_name()]
 
 func sample(f: float) -> void:
+    _neck_keys = []
     frame = f
     lift = 0.0
     _seek(float(_stance().idle))
 
 func sample_idle() -> void:
+    _neck_keys = []
     lift = 0.0
     frame = 0.0
     var at := fposmod(rest * Bank.IDLE_FPS, float(Bank.IDLE_LENGTH))
@@ -408,6 +455,7 @@ func sample_idle() -> void:
         b = first * Bank.STRIDE
 
 func sample_still(label: String) -> void:
+    _neck_keys = []
     lift = 0.0
     frame = 0.0
     rest = 0.0
@@ -419,6 +467,18 @@ func sample_stage(stage: int, seconds: float) -> void:
     var f := clampf(seconds * FPS, 0.0, float(info.length))
     _seek(float(info.start) + f)
     frame = 1.0 + f
+    _neck_keys = NECK_SINK.get(clip_names()[stage], [])
+    _neck_frame = seconds * FPS
+    if str(info.get("charge", "")) == "tap":
+        # 溜めの間は、少し浮いて、ゆっくり上下しながら待つ。表の終わりの姿勢で止まる
+        beyond = 0.0
+        var rise := smoothstep(4.0, 26.0, seconds * FPS)
+        var tick := Engine.get_process_frames()
+        if tick != _lift_tick:
+            _lift_tick = tick
+            var bob := FLOAT_BOB * sin(maxf(0.0, seconds - 26.0 / FPS) * TAU / FLOAT_SECONDS)
+            lift = move_toward(lift, rise * (maxf(FLOAT_HEIGHT, _next_height(info)) + bob), 0.02)
+        return
     # 接近から入る動きは浮き上がりながら始め、つながる動きは高さを保つ。次へつながない時は、戻りの前に下りる
     var up := 1.0 if not (info.from as Array).is_empty() else smoothstep(2.0, 16.0, f)
     var share := up * (1.0 - smoothstep(float(info.cancel) + 1.0, float(info.length) - 1.0, f))
@@ -433,6 +493,16 @@ func sample_stage(stage: int, seconds: float) -> void:
         _rise(share, height, STRIKE_LIFT_MAX, STRIKE_LIFT_STEP, sink)
     else:
         _rise(share)
+
+## 溜めの次に斬る高さまで、近い相手へは溜めながら上がっておく。高い所を続けて斬る時に、溜めのたびに下りない
+func _next_height(info: Dictionary) -> float:
+    if goal.size.y <= 0.0:
+        return 0.0
+    var slash: Dictionary = Bank.CLIPS[str(((info.next as Dictionary).N as Array)[0])]
+    var at := (joints["Chest"] as Node3D).global_position
+    var side := Vector2(maxf(0.0, absf(at.x - goal.get_center().x) - goal.size.x * 0.5), maxf(0.0, absf(at.z - goal.get_center().z) - goal.size.z * 0.5))
+    var near := 1.0 - smoothstep(FLOAT_NEAR.x, FLOAT_NEAR.y, side.length())
+    return clampf(goal.get_center().y - ground - float((slash.strike as Array)[0]) - frame_offset, 0.0, STRIKE_LIFT_MAX) * near
 
 func _rise(share: float, height := REACH_HEIGHT, most := LIFT_MAX, step := LIFT_STEP, sink := 0.0) -> void:
     var want := 0.0
@@ -449,7 +519,87 @@ func _rise(share: float, height := REACH_HEIGHT, most := LIFT_MAX, step := LIFT_
         lift = maxf(move_toward(lift, want, step), -maxf(0.0, super.clearance() - 0.05))
 
 func waist() -> Vector3:
-    return super.waist() + Vector3.UP * lift
+    var back := Vector3.ZERO
+    if bend > 0.0:
+        back = _chest_side(_turn(0) * _turn(8) * _turn(16)).cross(Vector3.UP) * _flex_angle() / FLOAT_BEND * FLOAT_BEND_BACK
+    return super.waist() + Vector3(drift.x * FLOAT_HIP, lift, -drift.y * FLOAT_HIP) + back
+
+## 溜めながら飛んでいる向き(機体から見て x=右 y=前、1で最高速)。腰をその向きへ先に出し、脚、腹、胸、頭の順に遅らせる。holding は溜めの間か
+func fly(way: Vector2, delta: float, holding := false) -> void:
+    if not holding and bend == 0.0 and _wave == 0.0 and drift == Vector2.ZERO and trail == Vector2.ZERO and crest == Vector2.ZERO:
+        return
+    var moving := minf(1.0, way.length())
+    var pace := 1.0 - exp(-(7.0 if holding else 16.0) * delta) # 斬り始めたら、当たりまでに元へ戻す
+    _bend_lead = lerpf(_bend_lead, 1.0 if holding else 0.0, pace)
+    bend = lerpf(bend, _bend_lead, 1.0 - exp(-(9.0 if holding else 30.0) * delta))
+    _wave = lerpf(_wave, lerpf(0.5, 1.0, moving) if holding else 0.0, pace)
+    _sway_clock += delta
+    var beat := _sway_clock * TAU / FLOAT_SECONDS
+    var along := way.normalized()
+    var sway_now := (along.orthogonal() * FLOAT_SWAY.x * sin(beat) + along * FLOAT_SWAY.y * sin(beat * 2.0 + 0.7)) * moving
+    drift = drift.lerp(way + sway_now, 1.0 - exp(-7.0 * delta))
+    _trail_speed += ((way - sway_now - trail) * FLOAT_SPRING * FLOAT_SPRING - _trail_speed * 2.0 * FLOAT_DAMP * FLOAT_SPRING) * delta
+    trail += _trail_speed * delta
+    _hip_sway = _hip_sway.lerp(sway_now, 1.0 - exp(-7.0 * delta))
+    _legs_lead = _legs_lead.lerp(way, 1.0 - exp(-7.0 * delta))
+    legs = legs.lerp(_legs_lead, 1.0 - exp(-7.0 * delta))
+    if not holding: # 斬る時は、胸と剣の揺れだけ先に収める
+        crest = crest.lerp(Vector2.ZERO, pace)
+        _crest_speed = _crest_speed.lerp(Vector2.ZERO, pace)
+    _crest_speed += ((trail - crest) * FLOAT_SPRING * FLOAT_SPRING - _crest_speed * 2.0 * FLOAT_DAMP * FLOAT_SPRING) * delta
+    crest += _crest_speed * delta
+    nod = nod.lerp(crest, 1.0 - exp(-8.0 * delta))
+    if not holding and bend < 0.002 and _wave < 0.01 and drift.length_squared() < 0.0001 and trail.length_squared() < 0.0001 and legs.length_squared() < 0.0001 and crest.length_squared() < 0.0001 and _trail_speed.length_squared() < 0.01:
+        drift = Vector2.ZERO
+        trail = Vector2.ZERO
+        legs = Vector2.ZERO
+        _legs_lead = Vector2.ZERO
+        _hip_sway = Vector2.ZERO
+        crest = Vector2.ZERO
+        nod = Vector2.ZERO
+        bend = 0.0
+        _bend_lead = 0.0
+        _wave = 0.0
+        _trail_speed = Vector2.ZERO
+        _crest_speed = Vector2.ZERO
+        _sway_clock = 0.0
+
+func _swaying() -> bool:
+    return bend > 0.0 or trail != Vector2.ZERO
+
+## 下から step 番目の部位へ遅れて届く、小さな揺れ
+func _ripple(step: int) -> Quaternion:
+    var beat := _sway_clock * TAU / FLOAT_SECONDS - step * FLOAT_WAVE_LATE
+    return _tilt(Vector2(sin(beat), 0.6 * sin(beat * 0.5 + 0.9)), FLOAT_WAVE * _wave)
+
+## 胸の右向き(水平)。胸の正面へ曲げる時の軸
+func _chest_side(chest: Quaternion) -> Vector3:
+    var side := chest * Vector3.RIGHT
+    side.y = 0.0
+    return side.normalized()
+
+## 胸の正面へ足す曲げ。もとの胸の反りを見て、曲げた後の傾きをそろえる
+func _flex_angle() -> float:
+    var front := _turn(0) * _turn(8) * _turn(16) * Vector3.FORWARD
+    return clampf(FLOAT_BEND + asin(clampf(front.y, -1.0, 1.0)), 0.0, FLOAT_BEND_MAX) * bend
+
+func shoulder_offset(bone: Node3D) -> Vector3:
+    if bone.name == &"Neck" and neck_shown and not _neck_keys.is_empty():
+        return Vector3.DOWN * _neck_sink()
+    return super.shoulder_offset(bone)
+
+func _neck_sink() -> float:
+    var last: Array = _neck_keys[0]
+    for key: Array in _neck_keys:
+        if _neck_frame < float(key[0]):
+            return lerpf(float(last[1]), float(key[1]), smoothstep(float(last[0]), float(key[0]), _neck_frame))
+        last = key
+    return float(last[1])
+
+## 体の上側を、機体から見た向き way へ倒す回転
+func _tilt(way: Vector2, amount: float) -> Quaternion:
+    var much := way.length()
+    return Quaternion.IDENTITY if much < 0.0001 else Quaternion(Vector3(-way.y, 0.0, -way.x) / much, amount * much)
 
 ## 今のコマで、標準機なら右肩がある高さ（床から）
 func _standard_shoulder() -> float:
@@ -470,6 +620,7 @@ func clearance() -> float:
     return super.clearance() + lift
 
 func sample_return(stage: int, seconds: float) -> void:
+    _neck_keys = []
     rest = 0.0
     var info: Dictionary = Bank.CLIPS[clip_names()[stage]]
     var f := clampf(float(info.length) + seconds * FPS, 0.0, float(info.total))
@@ -478,6 +629,36 @@ func sample_return(stage: int, seconds: float) -> void:
     _rise(0.0)
 
 func rotation(column: int) -> Quaternion:
+    if not _swaying() or not column in FLOAT_COLUMNS:
+        return _turn(column)
+    var hips := _turn(0)
+    var hips_now := _tilt(trail, -FLOAT_BACK * FLOAT_PELVIS) * hips
+    if column == 0:
+        return hips_now.normalized()
+    if column in [72, 128]:
+        return (leg_trail() * _turn(column)).normalized()
+    # 腹は大きく後ろへ残し、胸で構えの向きへ戻す。胸の正面への曲げは、腹と胸で半分ずつ
+    var belly := hips * _turn(8)
+    var chest := belly * _turn(16)
+    var side := _chest_side(chest)
+    var flex := _flex_angle()
+    var belly_now := _ripple(1) * _tilt(trail, -FLOAT_BACK) * Quaternion(side, -flex * 0.5) * belly
+    if column == 8:
+        return (hips_now.inverse() * belly_now).normalized()
+    var chest_now := _ripple(2) * _tilt(crest, -FLOAT_CHEST) * Quaternion(side, -flex) * chest
+    if column == 16:
+        return (belly_now.inverse() * chest_now).normalized()
+    var neck := _turn(24)
+    return ((chest_now * neck).inverse() * _ripple(3) * _tilt(nod, -FLOAT_HEAD) * chest * neck * _turn(32)).normalized()
+
+## 溜めながら飛ぶ間に、ももへ足す回転（腰から見た向き）
+func leg_trail() -> Quaternion:
+    if trail == Vector2.ZERO:
+        return Quaternion.IDENTITY
+    var hips := _turn(0) # 腰の傾きを打ち消してから、脚の傾きだけを付ける
+    return (hips.inverse() * _tilt(trail, -FLOAT_BACK * FLOAT_PELVIS).inverse() * _tilt(legs * FLOAT_LEGS + _hip_sway * FLOAT_STILL, 1.0) * hips).normalized()
+
+func _turn(column: int) -> Quaternion:
     return _quat(a + column).slerp(_quat(b + column), weight)
 
 func _quat(k: int) -> Quaternion:
@@ -697,7 +878,9 @@ func present_jets(stage: int) -> void:
         strength = maxf(strength, smoothstep(-8.0, -3.0, offset) * (1.0 - smoothstep(-1.0, 5.0, offset)))
     if (info.get("hits", []) as Array).size() > 1:
         strength = maxf(strength, smoothstep(float(info.hits[0]) - 8.0, float(info.hits[0]) - 3.0, f) * (1.0 - smoothstep(float(info.hits[-1]) + 4.0, float(info.hits[-1]) + 14.0, f)))
-    if info.has("levels"):
+    if str(info.get("charge", "")) == "tap":
+        strength = 0.12 + 0.12 * charge_level + 0.03 * sin(Time.get_ticks_msec() * 0.03)
+    elif info.has("levels"):
         strength = 0.12 + 0.10 * (info.levels as Array).filter(func(x: float) -> bool: return f >= x).size() + 0.03 * sin(f * 1.9)
     greatsword.show_jets(strength, 1.22 if (info.get("hits", []) as Array).size() > 1 else 1.0)
 

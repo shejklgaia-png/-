@@ -8,6 +8,7 @@ const RUNS := { # 名前: [武器, 種類, 最後の段, 1行のコマ数]
     "IAI": ["K", "KATANA", 1, 7], "KHEAVY": ["K", "KATANA", 2, 9]}
 const CELL := 160
 const MAX_CELLS := 90
+const CHARGE_TICKS := 50
 var game: Node
 var side := Camera3D.new()
 signal late
@@ -58,6 +59,7 @@ func _ready() -> void:
         game.energy = 99999.0
         game._start_attack()
         var tick := 0
+        var charged := 0
         while cells.size() < MAX_CELLS:
             await late
             side.make_current()
@@ -68,7 +70,13 @@ func _ready() -> void:
                 ui.visible = false
             if tick > 10 and game.combat_state == game.CombatState.IDLE:
                 break
-            if game.combat_state == game.CombatState.STRIKE and game.strike_index < run[2] and not game.combo_queued:
+            if game.combat_state == game.CombatState.STRIKE and game._arms_floating():
+                # タップで溜める技は、少し溜まった所で斬る
+                charged += 1
+                if charged == CHARGE_TICKS:
+                    game._start_attack()
+            elif game.combat_state == game.CombatState.STRIKE and game.strike_index < run[2] and not game.combo_queued:
+                charged = 0
                 game._start_attack()
             if tick % 5 == 0:
                 await RenderingServer.frame_post_draw

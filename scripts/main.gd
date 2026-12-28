@@ -254,6 +254,9 @@ var arms_turn := 0.0 # 目標のまわりを回る角度(ラジアン)
 var arms_clock := 0.0
 var arms_taps: Array[float] = [] # 連打の時刻。旋武の回転の速さを決める
 var arms_level := 0 # 溜めの段
+var arms_float_time := 0.0 # タップで溜める技: 溜め始めてからの秒数
+var arms_float_velocity := Vector3.ZERO # 溜めながら飛ぶ速さ
+var arms_rush := 0.0 # タップで放してから、標的へ詰めている秒数
 var charge_view := 0.0 # 溜め斬りの寄り(0=ふだん 1=寄り切り)
 var charge_view_low := 0.0 # 振り下ろしの低さ
 var charge_view_side := 0.0 # 寄る側の肩
@@ -261,6 +264,8 @@ var charge_view_kick := 0.0 # 当たった時の縦揺れ
 var arms_power := 1.0
 var arms_armor := 0.0 # スーパーアーマーが耐えられる残りのダメージ
 const ARMS_TAP_WINDOW := 0.9 # 連打を数える時間の幅(秒)
+const ARMS_FLOAT_SPEED := 2.4 # 溜めながら飛ぶ速さ(m/秒)。走りの約6割
+const ARMS_FLOAT_EASE := 6.0 # 飛び始めと止まり方のなめらかさ
 const ARMS_ARMOR := 40.0 # 仮の値：1回の攻撃で耐えられる合計ダメージ
 const Hammer = preload("res://scripts/sera_hammer.gd")
 const HammerArc = preload("res://scripts/sera_hammer_arc.gd")
@@ -2920,6 +2925,10 @@ func _begin_drag(pos: Vector2) -> void:
         # 派生のあるコンボは、前後左右の短いフリックを派生に使う
         bash_flick_candidate = false
         side_kick_flick_candidate = true
+    if _arms_floating():
+        # 溜めている間は、なぞると飛んで動き、はじくと回避、タップで斬る
+        bash_flick_candidate = false
+        side_kick_flick_candidate = false
     kick_touch_started_in_window = side_kick_flick_candidate
     # New drag/tap takes over immediately: never retain close-step recovery
     # camera mode during a new move, boost, or attack.
@@ -2996,7 +3005,7 @@ func _change_drag(pos: Vector2) -> void:
     if gesture_max_travel > TAP_MAX_TRAVEL:
         if step_active and not jump_active and not _step_holds():
             _finish_side_step(true)
-        if combat_state != CombatState.IDLE and not _swing_locked() and not (bash_flick_candidate or side_kick_flick_candidate):
+        if combat_state != CombatState.IDLE and not _swing_locked() and not _arms_keeps_drag() and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
     # The compact RUN ring rotates its indicator without moving its anchor.
     touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
@@ -4322,7 +4331,7 @@ func _start_attack() -> bool:
         jump_horizontal_velocity = Vector3.ZERO
     if _vespa_equipped():
         return _begin_vespa()
-    if _heavy_equipped() and not _claw_equipped() and not _hammer_equipped():
+    if (_heavy_equipped() and not _claw_equipped() and not _hammer_equipped()) or (_arms_equipped() and _arms().combo().has("tap")):
         _start_strike(0)
         return combat_state == CombatState.STRIKE
     if energy_exhausted and _distance_to_attack_target_surface(player.position) > MELEE_SURFACE_REACH:
@@ -4567,6 +4576,14 @@ func _arms_info() -> Dictionary:
 func _arms_live() -> bool:
     return combat_state == CombatState.STRIKE and not arms_clip.is_empty()
 
+# タップで溜め始め、次のタップまで溜め続ける技の、溜めの間か
+func _arms_floating() -> bool:
+    return combat_state == CombatState.STRIKE and _arms_equipped() and not arms_clip.is_empty() and str(_arms_info().get("charge", "")) == "tap"
+
+# なぞっても技をやめない間。溜めの間と、次の溜めを受け付けた後（そのまま指をなぞり続けて、溜めながら飛べる）
+func _arms_keeps_drag() -> bool:
+    return _arms_floating() or (_arms_live() and arms_way == "N" and _arms().combo().has("tap"))
+
 # 攻撃の中で、武器が届く最後のコマ。攻撃のない動きは、移動の終わり
 func _arms_last_hit() -> float:
     var info := _arms_info()
@@ -4638,7 +4655,12 @@ func _begin_arms() -> void:
         _arms().rate = _arms().tap_rate(0.0)
         arms_level = 0
     var info := _arms_info()
-    arms_power = float(info.power[mini(arms_level, 2)]) if info.has("power") else 1.0
+    if str(info.get("charge", "")) == "tap":
+        arms_level = 0
+        arms_float_time = 0.0
+        arms_float_velocity = Vector3.ZERO
+        arms_rush = 0.0
+    arms_power = float(info.power[mini(arms_level, (info.power as Array).size() - 1)]) if info.has("power") else 1.0
     if strike_index == _strike_stage_count() - 1:
         arms_power *= float(_arms().combo().get("last", 1.0))
     arms_armor = ARMS_ARMOR if info.has("armor") else 0.0
@@ -4754,6 +4776,34 @@ func _advance_arms_charge(info: Dictionary) -> bool:
     _launch_arms()
     return true
 
+# タップで溜める技: 溜めている間は、敵を向いたまま、なぞった向きへゆっくり飛ぶ。指を離しても溜めは続く。
+# もう一度のタップで、遠ければ標的へ詰めてから、溜めた段で斬る
+func _advance_arms_float(info: Dictionary, delta: float) -> void:
+    arms_float_time += delta
+    var f := arms_float_time * 60.0
+    var rushing := arms_way == "N" and f >= float(info.ready)
+    if not rushing:
+        var level := (info.levels as Array).filter(func(x: float) -> bool: return f >= x).size()
+        if level > arms_level:
+            arms_level = level
+            if is_instance_valid(hit_audio) and hit_audio.stream != null:
+                hit_audio.play()
+            _spawn_sparks((rig.call("get_blade_world_segment") as PackedVector3Array)[1])
+        _arms().charge_level = arms_level
+    var wanted := _screen_drag_to_ground(direction_input) * ARMS_FLOAT_SPEED if gesture_active and gesture_max_travel > TAP_MAX_TRAVEL and arms_way.is_empty() else Vector3.ZERO
+    arms_float_velocity = arms_float_velocity.lerp(wanted, 1.0 - exp(-ARMS_FLOAT_EASE * delta))
+    if arms_float_velocity.length_squared() > 0.0004:
+        _move_player_swept(arms_float_velocity * delta, true)
+    if not rushing:
+        return
+    var near := float(_arms().combo().stop)
+    var cap := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION)) * float(_arms().combo().get("chase", 1.0))
+    if arms_rush < cap and _distance_to_attack_target_surface(player.position) > near + 0.02:
+        arms_rush += delta
+        _advance_homing_toward_target(delta, near)
+        return
+    _launch_arms()
+
 # 当たる直前に詰め直す。最初の追尾は出だしで終わるので、遅い一撃や連撃の後ろの方は、その間に動いた相手へ届かなくなる
 func _arms_closing() -> bool:
     var hits: Array = _arms_info().hits
@@ -4783,6 +4833,9 @@ func _arms_slips() -> bool:
 func _advance_arms(delta: float) -> void:
     arms_clock += delta
     var info := _arms_info()
+    if str(info.get("charge", "")) == "tap":
+        _advance_arms_float(info, delta)
+        return
     var move: Dictionary = _arms().move_of(arms_clip)
     if move.is_empty():
         _heavy_pursuit(delta)
@@ -4854,7 +4907,8 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
         portion * (float(breaks[0]) + float(breaks[1]) + float(breaks[2])),
         portion * (float(staggers[0]) + float(staggers[1]) + float(staggers[2])),
         float(part_stats.get("stagger_extend", 0.18)))
-    var heavy: bool = float(index) in (info.heavy as Array) or index in (info.heavy as Array)
+    var heavy: bool = float(index) in (info.heavy as Array) or index in (info.heavy as Array) \
+        or (str(info.get("charge", "")) == "release" and arms_level >= 2) # 2段階以上まで溜めた一撃は、長く止める
     hit_stop_remaining = ARMS_HEAVY_STOP if heavy else (ARMS_RAPID_STOP if index < int(info.get("rapid", 0)) and index >= int(info.get("rapid_from", 0)) else ARMS_MID_STOP if (info.hits as Array).size() == 1 and _arms().style() != "FIST" else ARMS_LIGHT_STOP)
     var box := AABB(target.global_position, Vector3.ZERO)
     if _locked_part_hit_volume_available():
@@ -5014,7 +5068,9 @@ func _start_strike(stage: int = 0) -> void:
         return
     var next_stage: int = clampi(stage, 0, _strike_stage_count() - 1)
     var costs: Array = part_stats.get("attack_energy", [0.0, 0.0, 0.0])
-    if not (not arms_go.is_empty() and _arms().clip_info(arms_go).has("derive")) and not _spend_energy(float(costs[mini(next_stage, costs.size() - 1)])):
+    var goes := str((_arms().combo().stages as Array)[0]) if arms_go.is_empty() and _arms_equipped() else arms_go
+    var free_start: bool = not goes.is_empty() and (_arms().clip_info(goes).has("derive") or str(_arms().clip_info(goes).get("charge", "")) == "tap") # 溜め始めはENを使わない。斬る時に使う
+    if not free_start and not _spend_energy(float(costs[mini(next_stage, costs.size() - 1)])):
         _cancel_attack()
         return
     if next_stage == 1 and _katana_equipped():
@@ -5439,7 +5495,7 @@ func _physics_process(delta: float) -> void:
         _advance_landing(delta)
     vespa_sliding = false
     if combat_state != CombatState.IDLE:
-        if running and gesture_max_travel > TAP_MAX_TRAVEL and not _swing_locked() \
+        if running and gesture_max_travel > TAP_MAX_TRAVEL and not _swing_locked() and not _arms_keeps_drag() \
                 and not (bash_flick_candidate or side_kick_flick_candidate):
             _cancel_attack()
         elif hit_stop_remaining <= 0.0:
@@ -5554,6 +5610,9 @@ func _physics_process(delta: float) -> void:
                 head_aim = target_parts.call("get_part_aim_world", locked_target_part_id)
         rig.call("set_locomotion_head_target", head_aim, is_instance_valid(target))
         rig.call("set_strike_target", _strike_target_box() if is_instance_valid(target) else AABB(), is_instance_valid(target))
+        if _arms_equipped():
+            var drift := player.global_basis.inverse() * (arms_float_velocity / ARMS_FLOAT_SPEED) if _arms_floating() else Vector3.ZERO
+            _arms().fly(Vector2(drift.x, -drift.z), delta, _arms_floating())
     # v311: physical travel is the committed screen vector, while the pose
     # continuously follows current locked-target forward. A target switch
     # can smoothly rebase the animation without changing displacement.
@@ -5600,7 +5659,7 @@ func _physics_process(delta: float) -> void:
     if combat_state == CombatState.STRIKE and _heavy_equipped():
         var f := _heavy_frame()
         if _arms_equipped():
-            normal_attack_exhaust = f < _arms_last_hit() + 4.0
+            normal_attack_exhaust = f < _arms_last_hit() + 4.0 or _arms_floating()
         elif _claw_equipped():
             normal_attack_exhaust = f < ClawArms.Poses.HIT[strike_index] + 4.0
         elif _hammer_equipped():

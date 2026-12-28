@@ -103,6 +103,8 @@ func _heavy_equipped() -> bool:
     heavy_sword = claw_arms if claw else (hammer if Hammer.is_hammer(weapon) else greatsword)
     if claw:
         claw_arms.wear(weapon)
+        if claw_arms == twin_arms:
+            twin_arms.neck_shown = get_equipment_selection("head") in TwinArms.NECK_SETS and get_equipment_selection("torso") in TwinArms.NECK_SETS
     # 納刀の間は、コンボを入れた刀も普段の刀と同じ部品と骨で動かす
     return (claw or HandRules.swings_greatsword(weapon)) and is_instance_valid(heavy_sword.sword) and not katana_noto.leads()
 
@@ -6190,6 +6192,10 @@ func _enforce_leg_hinge_constraints() -> void:
             var mark := "L" if foot.name == &"Foot_L" else "R"
             knee.position = ModularArmor.LEG_BIND["LowerLeg_" + mark]
             foot.position = ModularArmor.LEG_BIND["Foot_" + mark]
+        # 溜めながら飛んで脚がなびく間は、なびく前の脚で角度を決めてから、その分をまとめて足す。なびいた後で決めると、解が切り替わる所で脚が跳ねる
+        var trailing: Quaternion = twin_arms.leg_trail() if heavy_stance and heavy_sword == twin_arms else Quaternion.IDENTITY
+        if trailing != Quaternion.IDENTITY:
+            thigh.quaternion = (trailing.inverse() * thigh.quaternion).normalized()
         var preserve_goal: bool = (locomotion or heavy_stance) and bool(chain[6]) == bird_active and is_instance_valid(foot)
         var goal: Transform3D = Transform3D.IDENTITY
         if preserve_goal:
@@ -6219,6 +6225,8 @@ func _enforce_leg_hinge_constraints() -> void:
             else:
                 # Preserve authored toe angle or the slide solver's leveled outsole.
                 foot.global_basis = goal.basis
+        if trailing != Quaternion.IDENTITY:
+            thigh.quaternion = (trailing * thigh.quaternion).normalized()
         if stand_in:
             knee.position = own_links[0]
             foot.position = own_links[1]

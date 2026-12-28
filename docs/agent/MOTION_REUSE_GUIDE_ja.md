@@ -70,7 +70,7 @@ xvfb-run -a Godot --path . --audio-driver Dummy --rendering-driver opengl3 --res
 
 | 武器 | combo / group / weapon | seq の例 |
 |---|---|---|
-| 大剣 | `FLOW`・`GHEAVY`・`NORMAL` / `GREAT` / `GS` | フロウ `K,U,V`・`K,SR,SL`、ほかは `1,N,N`（`N3` は最大溜め） |
+| 大剣 | `FLOW`・`GHEAVY`・`NORMAL` / `GREAT` / `GS` | フロウ `K,U,V`・`K,SR,SL`、ノーマルは `1,N,N`。ヘヴィはタップで溜めるので、`tools/flow_motion/play.tscn` に `seq=0:tap;30:tap…` を渡す |
 | 長剣 | `ROYAL`・`FLOW` / `LONG` / `LSA` | `1,N,N` |
 | 刀 | `IAI`・`KHEAVY` / `KATANA` / `K` | `1,N,N` |
 | ポール | `SENBU`・`THRUST` / `POLE` / `PLB`・`PLA` | `1,N,N` |
