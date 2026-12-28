@@ -1,0 +1,608 @@
+{
+  "schema": "sera_bgm_stems_v1",
+  "album": "BREAK CIRCUIT",
+  "source": "Existing stereo OGG full mixes; approximate separated layers, not original multitrack stems",
+  "sample_rate": 48000,
+  "channels": 2,
+  "format": "Ogg Vorbis",
+  "loop": true,
+  "loop_offset": 0,
+  "role_order": [
+    "drums",
+    "bass",
+    "synth",
+    "ambience"
+  ],
+  "tracks": [
+    {
+      "id": 1,
+      "title": "Glassline",
+      "scene_ja": "雨の高架街・初戦",
+      "bpm": 172,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_01_glassline.ogg",
+      "source_git_blob_sha": "86298c763ba221afca84a66fa62004833c43a11f",
+      "loop_samples": 4286490,
+      "loop_seconds": 89.301875,
+      "decoded_sum_relative_rms_error": 0.043905436992645264,
+      "decoded_sum_correlation": 0.9990277845124536,
+      "decoded_sum_peak_db": -7.03,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 4286490,
+          "bytes": 1845256,
+          "sha256": "2beb65b7711f2d1a260cdce12780f8ab9ba3f2a8dce98d80472df26180a28ec9",
+          "git_blob_sha": "1bf9b401fb6eaa07d2cba353b1202baf86e3b7a2",
+          "rms_db": -29.2,
+          "peak_db": -10,
+          "seam_jump": 0.002092,
+          "resource_path": "res://BGM/break_circuit/stems/01_glassline/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 4286490,
+          "bytes": 337658,
+          "sha256": "e5086b1457063dbb9e7e56452b78cc217d92dfcea83b14cf1525588a96b4c953",
+          "git_blob_sha": "5fc14d89817076c9f6224d94ed0c7a660f266eb1",
+          "rms_db": -21.3,
+          "peak_db": -11.16,
+          "seam_jump": 0.000351,
+          "resource_path": "res://BGM/break_circuit/stems/01_glassline/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 4286490,
+          "bytes": 1894946,
+          "sha256": "10cca5b2f49fe934caba20a61195b8c38f6d0175f0feff1490d01d30f80e17f0",
+          "git_blob_sha": "814b46607c2011d866623bcc84147f798c28de23",
+          "rms_db": -30.45,
+          "peak_db": -13.4,
+          "seam_jump": 0.002706,
+          "resource_path": "res://BGM/break_circuit/stems/01_glassline/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 4286490,
+          "bytes": 1797932,
+          "sha256": "fbcf7eee1b9105f0d0e4870d6d7a6ea8c714c294f3494a523087d7902ca7717e",
+          "git_blob_sha": "55163c3c524c65eb11e2fb806217b77447650e52",
+          "rms_db": -37.1,
+          "peak_db": -21.35,
+          "seam_jump": 0.001043,
+          "resource_path": "res://BGM/break_circuit/stems/01_glassline/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Hex Maw",
+      "scene_ja": "重装機との接近戦",
+      "bpm": 176,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_02_hex_maw.ogg",
+      "source_git_blob_sha": "10c713336f6f8402d980c3540e903fccfbc2fdb7",
+      "loop_samples": 4712238,
+      "loop_seconds": 98.171625,
+      "decoded_sum_relative_rms_error": 0.04941048100590706,
+      "decoded_sum_correlation": 0.9987746842159071,
+      "decoded_sum_peak_db": -6.84,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 4712238,
+          "bytes": 2119834,
+          "sha256": "4f9e4edf43c91fe9711749cc20ab695b3575ead88201cd7d23524e7f700e0aa9",
+          "git_blob_sha": "b12f8c6ea25ff8100c667d8206a07d1764d0f5b0",
+          "rms_db": -27.3,
+          "peak_db": -8.65,
+          "seam_jump": 0.002458,
+          "resource_path": "res://BGM/break_circuit/stems/02_hex_maw/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 4712238,
+          "bytes": 363171,
+          "sha256": "737747955545258ef4cb8d6ad88738bd2bb8e58873fcf244df6a8bb15b3d9156",
+          "git_blob_sha": "fcefadb36f24172071d9741c5d103974dad5ab7f",
+          "rms_db": -22.31,
+          "peak_db": -12.11,
+          "seam_jump": 0.003547,
+          "resource_path": "res://BGM/break_circuit/stems/02_hex_maw/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 4712238,
+          "bytes": 2110346,
+          "sha256": "466646ac2f981495e4b21ea1c30f618606a4d3646d8d4988172ab7cb0dc918d0",
+          "git_blob_sha": "59b5deeed9e9d1a2a9ee429c615cae045f3cc82e",
+          "rms_db": -33.09,
+          "peak_db": -15.26,
+          "seam_jump": 0.001737,
+          "resource_path": "res://BGM/break_circuit/stems/02_hex_maw/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 4712238,
+          "bytes": 2027947,
+          "sha256": "c201166f223035535a4691327cb1a96f4a6b7eb6316600e5eb4c130786ec0a23",
+          "git_blob_sha": "294d068d8c90d4b15fdd8c16dac8c12b7e10e29a",
+          "rms_db": -42.37,
+          "peak_db": -24.58,
+          "seam_jump": 0.001181,
+          "resource_path": "res://BGM/break_circuit/stems/02_hex_maw/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Tidal Memory",
+      "scene_ja": "水没都市・防衛戦",
+      "bpm": 164,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_03_tidal_memory.ogg",
+      "source_git_blob_sha": "66e6830e70a38b57b288fb15ebb0096043df9f81",
+      "loop_samples": 4214245,
+      "loop_seconds": 87.79677083333333,
+      "decoded_sum_relative_rms_error": 0.034110795706510544,
+      "decoded_sum_correlation": 0.999423247139395,
+      "decoded_sum_peak_db": -7.66,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 4214245,
+          "bytes": 1799384,
+          "sha256": "f3b123a3b681b5b4908c8a4543851b87e60a0f08061d120dc911a06a9ed3dc06",
+          "git_blob_sha": "0c97cbd9f2cd70c800d0ac39ee5c35ab246c2c1c",
+          "rms_db": -29.61,
+          "peak_db": -9.95,
+          "seam_jump": 0.000598,
+          "resource_path": "res://BGM/break_circuit/stems/03_tidal_memory/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 4214245,
+          "bytes": 330085,
+          "sha256": "3b1d4ba3bba95d84956dd8aebba6324cc75800ac90324f0c53d57c22c8944066",
+          "git_blob_sha": "6e62c5953c13977edcc0735afaa7754fc3380f7f",
+          "rms_db": -20.6,
+          "peak_db": -12.69,
+          "seam_jump": 0.005746,
+          "resource_path": "res://BGM/break_circuit/stems/03_tidal_memory/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 4214245,
+          "bytes": 1839451,
+          "sha256": "a529660b1a5aeaa4a843d371a81cb4eb6dc39c3aba50e185c1223bcae7c84506",
+          "git_blob_sha": "7ca4b19e1ae9eb0f1fc1ce5ae8ded485b2333ced",
+          "rms_db": -30.13,
+          "peak_db": -13.06,
+          "seam_jump": 0.004097,
+          "resource_path": "res://BGM/break_circuit/stems/03_tidal_memory/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 4214245,
+          "bytes": 1699899,
+          "sha256": "0281e77b1a42dd9c9d98f4c8a91206637ffe2536117464d1e7412efbb97a3cf4",
+          "git_blob_sha": "5d557d940a64fce07b4766057a3459ebf9a6d90c",
+          "rms_db": -36.95,
+          "peak_db": -21.81,
+          "seam_jump": 0.000753,
+          "resource_path": "res://BGM/break_circuit/stems/03_tidal_memory/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Phase Thief",
+      "scene_ja": "高速機との一騎打ち",
+      "bpm": 180,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_04_phase_thief.ogg",
+      "source_git_blob_sha": "9981142eb158d40cc6e6f8ecd90a322c27e79d5c",
+      "loop_samples": 5120108,
+      "loop_seconds": 106.66891666666666,
+      "decoded_sum_relative_rms_error": 0.04678177833557129,
+      "decoded_sum_correlation": 0.9989172933834862,
+      "decoded_sum_peak_db": -4.22,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 5120108,
+          "bytes": 2053896,
+          "sha256": "b09e797be265201234a029244e5df298c4bf94237f2e92f20e2520a5d2707c4e",
+          "git_blob_sha": "afa6d1dd9b9d73a87520829c8b3365675257f8fa",
+          "rms_db": -31.13,
+          "peak_db": -6.71,
+          "seam_jump": 0.001535,
+          "resource_path": "res://BGM/break_circuit/stems/04_phase_thief/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 5120108,
+          "bytes": 407197,
+          "sha256": "a7bd0a83f12a24dd3c813edb489b4777d18658cc992a85dfb2db6a84d4e2b5dd",
+          "git_blob_sha": "860690aac055b3afcb130d2050c701062bceab54",
+          "rms_db": -24.6,
+          "peak_db": -9.17,
+          "seam_jump": 0.0011,
+          "resource_path": "res://BGM/break_circuit/stems/04_phase_thief/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 5120108,
+          "bytes": 1992904,
+          "sha256": "94da6e56b45ec3b2170edc2be6e85df7259465fd2d51bdc26a5f8011a430d5f6",
+          "git_blob_sha": "ddf0065c38266c9aa20557703a839548fd275027",
+          "rms_db": -24.96,
+          "peak_db": -7.87,
+          "seam_jump": 0.001313,
+          "resource_path": "res://BGM/break_circuit/stems/04_phase_thief/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 5120108,
+          "bytes": 1815754,
+          "sha256": "62debbe49c8e0dd3836c294cf057b4a4caf609754c1c941f547f2014ddf094ea",
+          "git_blob_sha": "03b7e708b98e9544fdf7d09805c7c858d853c077",
+          "rms_db": -37.92,
+          "peak_db": -21.05,
+          "seam_jump": 0.00147,
+          "resource_path": "res://BGM/break_circuit/stems/04_phase_thief/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Amber Guard",
+      "scene_ja": "相棒を守る戦い",
+      "bpm": 170,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_05_amber_guard.ogg",
+      "source_git_blob_sha": "6d830b6d845733d77c5166a7f31ada86ea855b0c",
+      "loop_samples": 5963294,
+      "loop_seconds": 124.23529166666667,
+      "decoded_sum_relative_rms_error": 0.05216711387038231,
+      "decoded_sum_correlation": 0.9986435489793449,
+      "decoded_sum_peak_db": -7.6,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 5963294,
+          "bytes": 2581765,
+          "sha256": "72109caf8020b50b2b109972dc87ef989aa0c18d4e985878d1b56ed87f098d6e",
+          "git_blob_sha": "d59e991b9be0c93e902b57d048613a16b79a65ed",
+          "rms_db": -31.25,
+          "peak_db": -12.56,
+          "seam_jump": 0.001592,
+          "resource_path": "res://BGM/break_circuit/stems/05_amber_guard/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 5963294,
+          "bytes": 460022,
+          "sha256": "14b58c7093ef1c4a9d6a2db3ed9bb2667518bbc072302ab6f62e9a910186287c",
+          "git_blob_sha": "5bf6ea9349a8c48264841d1be9a9ab17d16cc286",
+          "rms_db": -22.44,
+          "peak_db": -12.16,
+          "seam_jump": 0.000503,
+          "resource_path": "res://BGM/break_circuit/stems/05_amber_guard/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 5963294,
+          "bytes": 2600908,
+          "sha256": "19e702392d1b61a260257f723f94eb3bb4fa8b2015d00e41cef311602cbc2be4",
+          "git_blob_sha": "25d67c550a21d05a04d495f0456268950a84a2e7",
+          "rms_db": -29.36,
+          "peak_db": -13.23,
+          "seam_jump": 0.000291,
+          "resource_path": "res://BGM/break_circuit/stems/05_amber_guard/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 5963294,
+          "bytes": 2395274,
+          "sha256": "7435fb07df950ee3c70505c81171bf8d24b7251bc18538b4339edbfed2fb9c4f",
+          "git_blob_sha": "9b3c3b1292f1c654ada3241d61a285edb164bdc6",
+          "rms_db": -39.22,
+          "peak_db": -22.53,
+          "seam_jump": 0.000945,
+          "resource_path": "res://BGM/break_circuit/stems/05_amber_guard/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Null Sanctum",
+      "scene_ja": "機械聖堂・守護者戦",
+      "bpm": 160,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_06_null_sanctum.ogg",
+      "source_git_blob_sha": "787577a0ca524a043578184a09d8a7304bb50832",
+      "loop_samples": 4320000,
+      "loop_seconds": 90,
+      "decoded_sum_relative_rms_error": 0.021826772019267082,
+      "decoded_sum_correlation": 0.9997740104941958,
+      "decoded_sum_peak_db": -5.6,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 4320000,
+          "bytes": 1732575,
+          "sha256": "23d832eb248910561ce32234bb3978671d938b6d81b3fc779d7b9644b4f81a7f",
+          "git_blob_sha": "5dc57d480b7ef735aefd470c8d7513386fdaa7b7",
+          "rms_db": -36.35,
+          "peak_db": -8.84,
+          "seam_jump": 0.000408,
+          "resource_path": "res://BGM/break_circuit/stems/06_null_sanctum/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 4320000,
+          "bytes": 317350,
+          "sha256": "11140c95090409e974c3900daa7379d3bb5828197ddd124e11622066773e3d83",
+          "git_blob_sha": "e4e6946879c60bee600ca90020d95356ca570622",
+          "rms_db": -17.19,
+          "peak_db": -7.99,
+          "seam_jump": 0.000365,
+          "resource_path": "res://BGM/break_circuit/stems/06_null_sanctum/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 4320000,
+          "bytes": 1669003,
+          "sha256": "b6d1eee51fced53e000104a4d1aaba5bd89c2423cc3f5d933a54280292b162ed",
+          "git_blob_sha": "7caf2b52d97cfa6999631132fe11de978bb87091",
+          "rms_db": -38.73,
+          "peak_db": -16.75,
+          "seam_jump": 0.000538,
+          "resource_path": "res://BGM/break_circuit/stems/06_null_sanctum/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 4320000,
+          "bytes": 1619676,
+          "sha256": "d101b7eca549873252ac1e07d8ef13e0c357762c9aba5ab7bbc60d136cc8ba1c",
+          "git_blob_sha": "15705946f5ef46c64a716db8d2104c1a149d44dc",
+          "rms_db": -43.61,
+          "peak_db": -22.29,
+          "seam_jump": 0.00018,
+          "resource_path": "res://BGM/break_circuit/stems/06_null_sanctum/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Skyhook",
+      "scene_ja": "空中追撃戦",
+      "bpm": 178,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_07_skyhook.ogg",
+      "source_git_blob_sha": "caaf666a9d8518435deadd1808bc515d109e1bc9",
+      "loop_samples": 5177550,
+      "loop_seconds": 107.865625,
+      "decoded_sum_relative_rms_error": 0.02756059728562832,
+      "decoded_sum_correlation": 0.9996209279659624,
+      "decoded_sum_peak_db": -7.43,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 5177550,
+          "bytes": 2336693,
+          "sha256": "e1a472cf72852dd433972d4df4fac0309dd2ebab50d9cd355baaa1fef22b5d2f",
+          "git_blob_sha": "533c73eccdedce9c76b49d4001c9d5ee8aaaf814",
+          "rms_db": -32.18,
+          "peak_db": -14.07,
+          "seam_jump": 0.001304,
+          "resource_path": "res://BGM/break_circuit/stems/07_skyhook/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 5177550,
+          "bytes": 399591,
+          "sha256": "6ee40c210e99cf7efbf42154a0745aaf80ec331aa7c4534330da80f427216a74",
+          "git_blob_sha": "751928e362bfc191c2cbbb8f01fdeee74a135b39",
+          "rms_db": -20.03,
+          "peak_db": -8.54,
+          "seam_jump": 0.004823,
+          "resource_path": "res://BGM/break_circuit/stems/07_skyhook/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 5177550,
+          "bytes": 2371361,
+          "sha256": "20509a789395e450c95a9287c3fb7a5cf7d4af02f834559fcf624f3cc1a09c2d",
+          "git_blob_sha": "a5f43c203ed0959a60d6160a137590879e89658b",
+          "rms_db": -32.95,
+          "peak_db": -15.28,
+          "seam_jump": 0.00078,
+          "resource_path": "res://BGM/break_circuit/stems/07_skyhook/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 5177550,
+          "bytes": 2264528,
+          "sha256": "2d69f7bacfff58970b12543df8c334cf7ec11de359206b2e0489ebd61e257a54",
+          "git_blob_sha": "615956249000cfd9137e4418d2941672e2975850",
+          "rms_db": -40.7,
+          "peak_db": -20.96,
+          "seam_jump": 0.000912,
+          "resource_path": "res://BGM/break_circuit/stems/07_skyhook/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Iron Swarm",
+      "scene_ja": "無人機の群れとの乱戦",
+      "bpm": 182,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_08_iron_swarm.ogg",
+      "source_git_blob_sha": "4def6503c89c8cf8d66ac4986158905a6ee15d67",
+      "loop_samples": 5316914,
+      "loop_seconds": 110.76904166666667,
+      "decoded_sum_relative_rms_error": 0.039754245430231094,
+      "decoded_sum_correlation": 0.999216190630762,
+      "decoded_sum_peak_db": -5.06,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 5316914,
+          "bytes": 2169545,
+          "sha256": "fe3abbf6ab14b418593950bb74d507275455a49a1e54ff75e2fdfd0b4ff7fc86",
+          "git_blob_sha": "c4f5d8c4c6302e2b8d8273185ff7577e36ef2879",
+          "rms_db": -27.62,
+          "peak_db": -8.91,
+          "seam_jump": 0.003605,
+          "resource_path": "res://BGM/break_circuit/stems/08_iron_swarm/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 5316914,
+          "bytes": 395346,
+          "sha256": "0147810adddda354aceda683b7e5a2825865f1fbc344de5617d1c6efeb053295",
+          "git_blob_sha": "b591077c20b7a5cb02b95f1f74c7a9e6cfa4cb6d",
+          "rms_db": -20.52,
+          "peak_db": -9.29,
+          "seam_jump": 0.001203,
+          "resource_path": "res://BGM/break_circuit/stems/08_iron_swarm/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 5316914,
+          "bytes": 2152931,
+          "sha256": "a3b80e74529ca8c04d831787d6187db49836556f49722360e2d109c39af34481",
+          "git_blob_sha": "bd3d6e0081ded53171345d46b79f9057767d8ee0",
+          "rms_db": -32.98,
+          "peak_db": -13.57,
+          "seam_jump": 0.001898,
+          "resource_path": "res://BGM/break_circuit/stems/08_iron_swarm/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 5316914,
+          "bytes": 1982117,
+          "sha256": "7accff6280041551f07e81bdc63d2df2f0da01149e07305fca564371e744c100",
+          "git_blob_sha": "39fc3426cd8bb04f5b5b07dbfb98bc610ae032e2",
+          "rms_db": -42.92,
+          "peak_db": -22.96,
+          "seam_jump": 0.000261,
+          "resource_path": "res://BGM/break_circuit/stems/08_iron_swarm/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Whiteout",
+      "scene_ja": "雪原の決闘",
+      "bpm": 168,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_09_whiteout.ogg",
+      "source_git_blob_sha": "66ccd70c5ea7e39d3cbb63eae78bd9cd07ffd3ac",
+      "loop_samples": 4389116,
+      "loop_seconds": 91.43991666666666,
+      "decoded_sum_relative_rms_error": 0.0515524297952652,
+      "decoded_sum_correlation": 0.998672328593403,
+      "decoded_sum_peak_db": -8.12,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 4389116,
+          "bytes": 1831423,
+          "sha256": "92a9eeb68e92faa89c45dc0012d37bda69673c421dac386c5a3551709c969818",
+          "git_blob_sha": "e5d0cd24a73bb14523e0cb79c49f62408ced3a0e",
+          "rms_db": -33.12,
+          "peak_db": -11.54,
+          "seam_jump": 0.004779,
+          "resource_path": "res://BGM/break_circuit/stems/09_whiteout/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 4389116,
+          "bytes": 361663,
+          "sha256": "0006856d9800f2b3b0514d31999ac87df2346474e87a91f54a8a55c15e02216c",
+          "git_blob_sha": "9e2185a297e167dba272c3c1f2f5c0a09db18d1c",
+          "rms_db": -21.87,
+          "peak_db": -11.16,
+          "seam_jump": 0.002549,
+          "resource_path": "res://BGM/break_circuit/stems/09_whiteout/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 4389116,
+          "bytes": 1855927,
+          "sha256": "34322be5a9691b622127ebbbb0e0e6bf4d93d50a71b8a8e2190d4dffec34274f",
+          "git_blob_sha": "76e6f57f5083f261ded8440f6c10638812098e6f",
+          "rms_db": -29.57,
+          "peak_db": -14.15,
+          "seam_jump": 0.001126,
+          "resource_path": "res://BGM/break_circuit/stems/09_whiteout/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 4389116,
+          "bytes": 1747817,
+          "sha256": "59b44068a2b0dbdc5ec9209a3fafe43c17c3dcbd6990d09154da7c9bd39c86f1",
+          "git_blob_sha": "bd717be8524b6c7a44ae6c7316bd9ca9e87219c9",
+          "rms_db": -33.58,
+          "peak_db": -18.68,
+          "seam_jump": 0.003376,
+          "resource_path": "res://BGM/break_circuit/stems/09_whiteout/ambience.ogg"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Last Relay",
+      "scene_ja": "セラとクレートの最終決戦",
+      "bpm": 174,
+      "source_resource_path": "res://BGM/break_circuit/break_circuit_10_last_relay.ogg",
+      "source_git_blob_sha": "e7761a2963e189ca2bb2d6bf1bccb85e69940f2a",
+      "loop_samples": 6621029,
+      "loop_seconds": 137.93810416666668,
+      "decoded_sum_relative_rms_error": 0.055253639817237854,
+      "decoded_sum_correlation": 0.9984825016714074,
+      "decoded_sum_peak_db": -7.76,
+      "stems": [
+        {
+          "role": "drums",
+          "frames": 6621029,
+          "bytes": 2674267,
+          "sha256": "5ffd4e192fb49d76160348fea745dc092063872e24c43a03e8f38f8545c8d023",
+          "git_blob_sha": "6b657095bfa7bae2d5d7867e8c1635cc2f0e1bcf",
+          "rms_db": -32.02,
+          "peak_db": -11.72,
+          "seam_jump": 0.00346,
+          "resource_path": "res://BGM/break_circuit/stems/10_last_relay/drums.ogg"
+        },
+        {
+          "role": "bass",
+          "frames": 6621029,
+          "bytes": 518995,
+          "sha256": "bc8b4bb367a7d3cfebd38f3536728172c8a0c3dd4db20739e6bcef6e9fdf3b2c",
+          "git_blob_sha": "55eb4ec78139df07bafffade1dd6ff2ab2f9f746",
+          "rms_db": -23.84,
+          "peak_db": -12.05,
+          "seam_jump": 0.001921,
+          "resource_path": "res://BGM/break_circuit/stems/10_last_relay/bass.ogg"
+        },
+        {
+          "role": "synth",
+          "frames": 6621029,
+          "bytes": 2776277,
+          "sha256": "f912e9d8e90d92f6b1cba5cc6d0abc81cdae50c49de854dd4dbe44f1e393c70b",
+          "git_blob_sha": "c19e7d1c6baf8d8073ef154da395b2500b4b56b2",
+          "rms_db": -29.09,
+          "peak_db": -12.96,
+          "seam_jump": 0.003171,
+          "resource_path": "res://BGM/break_circuit/stems/10_last_relay/synth.ogg"
+        },
+        {
+          "role": "ambience",
+          "frames": 6621029,
+          "bytes": 2589636,
+          "sha256": "6dbeb80beb14c6a96353c22698f1ad86d39f0d13ba89d89edefe0e827b110b43",
+          "git_blob_sha": "99c5af1de2be7cddafcb332c1d33d8e3f5b3e485",
+          "rms_db": -36.85,
+          "peak_db": -19.88,
+          "seam_jump": 0.003744,
+          "resource_path": "res://BGM/break_circuit/stems/10_last_relay/ambience.ogg"
+        }
+      ]
+    }
+  ]
+}
