@@ -1,0 +1,41 @@
+{
+  "base": 705,
+  "base_pck_sha256": "4cf61882329fac11ad2a55ac747edc5f8da3a3dffe6a29207724eda76c249b82",
+  "base_entries": 532,
+  "merged_entries": 532,
+  "version": 284,
+  "game_commit": "e687c4a09df850283fed3c40c1816d3f436f8766",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "a1371f4870c46f50915ee7cbefcec6d865cfb10c7e90b8af00351f96d0aac999",
+      "sha256": "038c26482f2f4ea2674c5b32c39fcff857d568c4b059b0e4215101234e6fb1ce"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "13ccd879aaf525127c664c0e63d4adcf312c106f2a6b5501b366e260bcea595f",
+      "sha256": "ef85ca4872c1b843f622d66f31583337a427a0e796bb53184a5b170cd4c354c2"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "26c1fe5313aebcd4ed6da014fa7c302f56d24f8593f800c1728ed5c35ee17d78",
+      "sha256": "829fea5295186bc694f6859907262a3494093c5c63aa9aa323913b1289e70a03"
+    },
+    {
+      "path": "mega/battle_parts.gdc",
+      "before": "5a4cccda6ef4293f15224a647ef9030af914c39c9de4042259686a966cd1151d",
+      "sha256": "80c30001015f9ab9c4714558a9a5f0460da3b5751b40fa0bf5af16922b4ec6b2"
+    },
+    {
+      "path": "mega/climb_map.gdc",
+      "before": "2e121556b44bc99eb86366c7fd4fbd4ee2f2a4b947c3109900b3fd5c6d59ad4d",
+      "sha256": "f40e953c86ce75ea27ccf8b5ac5da0a9046429f064124931ee035561c3b738a2"
+    },
+    {
+      "path": "mega/play.gdc",
+      "before": "c5d01e5e3443496a2376699591ca7722edf723826faa968c5fd54ca96796a001",
+      "sha256": "16ea5fa0d465d46aae32be7a1504994e50597dd9024d1d098ed5060f1cf88348"
+    }
+  ],
+  "removed": []
+}
