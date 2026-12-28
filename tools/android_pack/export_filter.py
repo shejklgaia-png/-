@@ -15,7 +15,7 @@ RETIRED = """
 assets/nexus/r6/atlas.jpg assets/nexus/r6/bulkhead.jpg assets/nexus/r6/interior.scn
 models/bosses/bittaran_r5.glb models/bosses/bittaran_r5_runtime.scn models/bosses/bittaran_r5_telescope.scn models/bosses/bittaran_r6.glb assets/crate/crate_v17_2* assets/crate/yard_shell.res opening/cinema/assets/crate_r2_* assets/opening/reclaimer_r01.bin
 models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/neon_r15* models/modular/r07_fit.glb models/modular/r07_fit_variants*
-models/modular/s13_heavy_r04* models/modular/s13_r4*
+models/modular/s01_fit26.glb models/modular/s13_heavy_r04* models/modular/s13_r4*
 BGM/Neural?Flow.mp3 BGM/steel_riot/*.ogg BGM/break_circuit/*.ogg BGM/sera_twin_lights_loop.ogg
 assets/fonts/NotoSansJP-VF.woff2 assets/fonts/MPLUS2-VF.woff2 assets/fonts/MPLUS1Code-VF.woff2
 assets/fonts/IBMPlexSansJP-Medium.woff2 assets/fonts/IBMPlexSansJP-Bold.woff2
@@ -30,6 +30,8 @@ assets/grave_h05/*.png assets/grave_h05/mesh.bin scripts/sera_grave_head.gd shad
 """.split()
 # ゲームから消した装備(2026-12-27: F1の腕 A03、R24の胴 T03、BST-S01 のブースター B03。頭の アイリス H02・グレイブ H05 は上の RETIRED)の原本。装備台帳の行に名前が残るが、どこからも読まない。
 GONE = re.compile(r"tools/(equipment_intake/(f1_|r24_|bst_s01_)|modeling_studio/(f1_mechanical_|torso_r24|type_s_booster_))")
+# 別の機体に役目を譲って消した機体(2026-12-28: セラワン S01 → ラピス)。モデルの名前は、前のセーブを読むための装備台帳の行にだけ残る。
+LEDGER_ONLY = {"models/modular/s01_fit26.glb"}
 CODE = (".gd", ".tscn", ".tres", ".godot", ".gdshader", ".gdshaderinc")
 TEXT = CODE + (".json",)
 SKIP = (".import", ".uid", ".md", ".py", ".txt", ".html", ".yml", ".sh", ".java", ".blend", ".bbmodel", ".gradle", ".xml", ".gdignore")  # もともとAPKに入らない
@@ -86,7 +88,7 @@ def main():
     old = {p: n for p in out for n in [p.rsplit("/", 1)[-1]] if not p.startswith(WORK) and not p.endswith(SKIP)}
     for q in files:   # 旧版のつもりで外した物を、コードが読み始めていないか
         if q.endswith(CODE) and not q.startswith(WORK) and q not in old:
-            t = code(q); bad += [f"{p} ← {q}" for p, n in old.items() if p in t or count[n] == 1 and n in t]
+            t = code(q); bad += [f"{p} ← {q}" for p, n in old.items() if (p in t or count[n] == 1 and n in t) and not (p in LEDGER_ONLY and q == "scripts/sera_prototype_catalog.gd")]
     print(f"外す規則 {len(rules)}、外れるファイル {len(out)}、残す作業用ファイル {len(keep)}")
     for p in sorted(keep): print("  残す", p)
     if bad: sys.exit("ゲームに要るファイルが外れています: " + ", ".join(bad))

@@ -2,6 +2,7 @@ extends RefCounted
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Weapons = preload("res://scripts/sera_paint_weapons.gd")
+const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
 ## SERA_PAINT_V1: profile-local paint, never mutate shared source materials.
 ## 塗装は7区分（Zones.ZONES）で選ぶ。保存は「部位/*/@区分」ごとに1件で、その部位にどのパーツを付けても使う。
 ## 以前の「部位/セット/@区分」と「部位/セット/領域/素材」は、そのパーツだけの下敷きとして残る。
@@ -12,6 +13,7 @@ const BASE_META = "sera_paint_original_material"
 
 static func sanitize(value: Variant) -> Dictionary:
     var out: Dictionary = {}
+    var inherited := false
     if not value is Dictionary:
         return out
     for raw in value:
@@ -35,7 +37,29 @@ static func sanitize(value: Variant) -> Dictionary:
         for mark in ["clear", "carried"]:
             if v.get(mark) is bool and v[mark]:
                 out[key][mark] = true
+        inherited = inherited or Catalog.SUCCESSOR_SETS.has(key.get_slice("/", 1))
+    if inherited:
+        _hand_over(out)
     return out
+
+
+## 消した機体のパーツに塗った色を、役目を継いだ機体の同じ部位・同じ区分へ移す。継いだ先に自分の塗装があれば、そちらを残す。
+static func _hand_over(settings: Dictionary) -> void:
+    for former: String in Catalog.SUCCESSOR_SETS:
+        var heir: String = Catalog.SUCCESSOR_SETS[former]
+        for slot: String in SLOTS:
+            var head := "%s/%s/" % [slot, former]
+            var keys := settings.keys().filter(func(key: String) -> bool: return key.begins_with(head))
+            var keep := has_own_paint(slot, heir, settings)
+            keys.sort_custom(func(a: String, b: String) -> bool: return a.contains("/@") and not b.contains("/@")) # 区分ごとの塗装を先に
+            for key: String in keys:
+                var edit: Dictionary = settings[key]
+                settings.erase(key)
+                var zone := Zones.index_of(key.get_slice("/@", 1)) if key.contains("/@") else (
+                    Zones.zone_of(former, key.get_slice("/", 2).get_slice("__", 2), "", false, Color.WHITE))
+                var next := zone_key(slot, heir, zone) if zone != Zones.NONE else ""
+                if not keep and not next.is_empty() and not settings.has(next):
+                    settings[next] = edit
 
 static func original(mesh: MeshInstance3D) -> Material:
     if mesh.has_meta(BASE_META):

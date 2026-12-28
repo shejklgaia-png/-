@@ -15,7 +15,11 @@ const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 # Archived identities must remain valid for existing save data and serials.
 const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "T03", "A01", "A02", "A03",
     "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WL01", "WL02",
-    "HBT01", "LBT01", "WRBT01", "H02", "H05"]
+    "HBT01", "LBT01", "WRBT01", "H02", "H05",
+    "H14", "T12", "A12", "L13", "B10"] # セラワン（S01）。2026-12-28 にラピスへ置き換えた
+# 消した機体のうち、別の機体が役目を継いだもの。セーブに残った型式とセットは、部位ごとにこちらへ読み替える。
+const SUCCESSORS := {"H14": "H54", "T12": "T52", "A12": "A52", "L13": "L53", "B10": "B32"}
+const SUCCESSOR_SETS := {"S01": "LPS"}
 # White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
 const WHITE_BODY_SLOTS := ["head", "torso", "arms", "legs"]
 const MAX_SERIAL: int = 2147483646
@@ -23,7 +27,7 @@ const MAX_SERIAL: int = 2147483646
 ## 書いていない機体は「そのほか」の棚へ自動で出る。新しい機体は、似た仲間の sets へ型式を足すだけでよい。
 const KINDRED: Array[Dictionary] = [
     {"name": "重装", "sets": ["WHT", "R07", "S04", "S13", "FIN", "PAK", "DME", "SOH"]},
-    {"name": "とがり", "sets": ["ARIA", "S01", "ORG", "KRG", "AST", "SUI"]},
+    {"name": "とがり", "sets": ["ARIA", "ORG", "KRG", "AST", "SUI"]},
     {"name": "流線", "sets": ["IVR", "NEON", "MAR", "TWN", "HKG", "LPS", "SHR"]},
     {"name": "うさぎ", "sets": ["RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ"]},
     {"name": "さび", "sets": ["TIN", "GAI", "KAM", "BEN", "BAN", "MAK"]},
@@ -1085,7 +1089,8 @@ static func is_retired_set(slot: String, set_id: String) -> bool:
     # A and B are retired in every slot: body, booster, blades and shields.
     # C was removed from every body slot and the booster (T03 / A03 / B03 on 2026-12-27).
     # The single heads H02 (D) and H05 (E) were removed on 2026-12-27.
-    return set_id in ["A", "B"] or (slot == "head" and set_id in ["D", "E"]) or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
+    # セラワン (S01) was replaced by ラピス (LPS) in every slot on 2026-12-28.
+    return set_id in ["A", "B"] or SUCCESSOR_SETS.has(set_id) or (slot == "head" and set_id in ["D", "E"]) or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
         slot == "legs" and set_id == "D")
 
 static func default_rig_set(slot: String) -> String:
@@ -1094,6 +1099,7 @@ static func default_rig_set(slot: String) -> String:
     return "ARIA" if slot == "booster" else "AMB"
 
 static func live_rig_set(slot: String, set_id: String) -> String:
+    set_id = SUCCESSOR_SETS.get(set_id, set_id)
     if is_retired_set(slot, set_id) or set_id.is_empty() or (
             WHITE_BODY_SLOTS.has(slot) and set_id == "NONE"):
         return default_rig_set(slot)

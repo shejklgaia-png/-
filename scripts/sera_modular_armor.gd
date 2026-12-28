@@ -373,7 +373,6 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
-    S01: "res://models/modular/s01_fit26.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r13.glb",
     R07: "res://models/modular/heavy_white_r23.glb",
@@ -419,7 +418,6 @@ const SOURCES := {
     "SWF": "res://models/modular/swf_r01.glb",
 }
 const REQUIRED := {
-    S01: ["head", "torso", "arms", "legs", "booster"],
     S13: ["head", "torso", "arms", "legs", "booster"],
     FIN: ["head", "torso", "arms", "legs", "booster"],
     R07: ["head", "torso", "arms", "legs", "booster"],

@@ -482,8 +482,6 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
             ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
         _fit_modular_back()
         _fit_body_back(torso)
-    if current_for("booster") == ModularArmor.S01:
-        _seat_s01_pack()
     if current_for("booster") == ModularArmor.ORG:
         _seat_org_pack()
     if arms == ModularArmor.S04 or torso == ModularArmor.S04:
@@ -1451,33 +1449,8 @@ func _sync_s04_link() -> void:
         _s04_link.visible = needed
 
 
-# Use one shared slide for both tanks. Work in Chest coordinates after
-# attachment_runtime.restore(), never integrate last frame's correction.
-func _seat_s01_pack() -> void:
-    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
-    if chest == null:
-        return
-    var rear := chest.get_node_or_null("BOOSTER_S01") as Node3D
-    if rear == null:
-        return
-    var sweep := 0.0
-    for side in ["L", "R"]:
-        var shoulder := chest.get_node_or_null("Shoulder_" + side) as Node3D
-        if shoulder == null:
-            continue
-        var upper := shoulder.get_node_or_null("UpperArm_" + side) as Node3D
-        if upper == null:
-            continue
-        var elbow := upper.get_node_or_null("Forearm_" + side) as Node3D
-        if elbow != null:
-            var point := shoulder.transform * (upper.transform * elbow.position)
-            sweep = maxf(sweep, smoothstep(0.105, 0.275, point.z - ModularArmor.Scrap.pack(current_for("torso"), "S01").z))
-    if sweep > 0.0:
-        attachment_runtime.translate_local(rear, Vector3.BACK * (0.132 * sweep))
-
-
 # The long rear binders of ORG sit where the elbows swing. Slide the whole back
-# straight rearward with the elbow sweep, in Chest coordinates like the S01 pack.
+# straight rearward with the elbow sweep, in Chest coordinates.
 func _seat_org_pack() -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
@@ -1579,8 +1552,6 @@ func _fit_modular_weapons() -> void:
 # 手の中で、右手の武器の握りを置く所
 func _right_grip(arms: String) -> Vector3:
     var grip_target := ModularArmor.RIGHT_GRIP
-    if arms == ModularArmor.S01:
-        grip_target = Vector3(0.112, -0.068, 0.0)
     if arms == ModularArmor.FIN:
         grip_target = ModularArmor.FIN_GRIP
     if arms == ModularArmor.R07:
@@ -2707,8 +2678,6 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust("ARIA", (Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET) * ModularArmor.BodyShape.pack("ARIA"))
         "VSP":
             _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
-        ModularArmor.S01:
-            _install_modular_exhaust(ModularArmor.S01, Vector3(0.46, 0.064, 0.252))
         ModularArmor.FIN:
             _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05) * ModularArmor.BodyShape.pack(ModularArmor.FIN))
         ModularArmor.ORG:
@@ -2789,7 +2758,6 @@ func _install_modular_armor() -> void:
     if aria_installed:
         _finish_modular_family("ARIA")
     _finish_modular_family("VSP")
-    _finish_modular_family(ModularArmor.S01)
     _finish_modular_family(ModularArmor.FIN)
     _finish_modular_family(ModularArmor.ORG)
     _finish_modular_family(ModularArmor.PAK)

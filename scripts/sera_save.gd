@@ -119,10 +119,29 @@ func _read_slot(slot: int) -> Dictionary:
         data.get("crafted_items", []))
     data["craft_serials"] = _sanitize_craft_serials(
         data.get("craft_serials", {}), data["crafted_items"])
+    _hand_over_crafted(data)
     _issue_field_inventory(data)
     data["equipped_crafted"] = _sanitize_crafted_selection(
         data.get("equipped_crafted", {}), data["crafted_items"])
     return data
+
+# 消した機体の製作済みの個体を、役目を継いだ機体の同じ部位の個体にする。追加性能、お気に入り、装備中の印はそのまま。
+# 番号は継いだ先の続きを使う。元の型式の番号は craft_serials に残り、二度と使わない。
+func _hand_over_crafted(data: Dictionary) -> void:
+    var renamed: Dictionary = {}
+    for item: Dictionary in data["crafted_items"]:
+        var heir := str(PrototypeCatalog.SUCCESSORS.get(item["blueprint"], ""))
+        if heir.is_empty():
+            continue
+        data["craft_serials"][heir] = int(data["craft_serials"].get(heir, 0)) + 1
+        var uid := PrototypeCatalog.uid_for(heir, data["craft_serials"][heir])
+        renamed[item["uid"]] = uid
+        item["uid"] = uid
+        item["blueprint"] = heir
+    if not renamed.is_empty() and data.get("equipped_crafted") is Dictionary:
+        for slot in data["equipped_crafted"]:
+            var worn := str(data["equipped_crafted"][slot])
+            data["equipped_crafted"][slot] = renamed.get(worn, worn)
 
 func _sanitize_equipment(candidate: Variant, legacy: bool = false) -> Dictionary:
     var clean: Dictionary = {}
