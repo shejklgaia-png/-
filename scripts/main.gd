@@ -424,16 +424,14 @@ const FALL_DISTANCE: float = 1.9  # 規定回数まで受けて、うつ伏せ�
 # v177: trial A medium/B heavy equipment performance.
 const TEST_EN_MAX: float = 100.0
 const EN_RECOVERY_UNLOCK_RATIO: float = 0.60
-const EN_EMPTY_FLASH_SECONDS: float = 0.60
-const EN_EMPTY_FLASH_HZ: float = 7.0
 const TEST_SH_MAX: float = 100.0
 var part_stats: Dictionary = {}
 var player_hp: float = 800.0
 var energy: float = TEST_EN_MAX
 var shield: float = TEST_SH_MAX
 var energy_exhausted: bool = false
+var energy_out: bool = false  # 回避1回分のENが無い間
 var energy_recovery_pause: float = 0.0
-var en_empty_flash_remaining: float = 0.0
 var shield_recovery_pause: float = 0.0
 var guard_break_remaining: float = 0.0
 var guard_break_hits: int = 0
@@ -823,19 +821,27 @@ func _enter_energy_exhaustion() -> void:
     if energy_exhausted:
         return
     energy_exhausted = true
-    en_empty_flash_remaining = EN_EMPTY_FLASH_SECONDS
-    if rig != null:
-        rig.call("set_energy_flash_active", true)
 
-func _tick_energy_empty_flash(delta: float) -> void:
-    if en_empty_flash_remaining <= 0.0:
-        return
-    en_empty_flash_remaining = maxf(0.0, en_empty_flash_remaining - maxf(delta, 0.0))
-    var elapsed: float = EN_EMPTY_FLASH_SECONDS - en_empty_flash_remaining
-    var red_phase: bool = (en_empty_flash_remaining > 0.0
-        and int(floor(elapsed * EN_EMPTY_FLASH_HZ * 2.0)) % 2 == 0)
+## フリックの回避1回に使うEN。
+func _step_energy_cost() -> float:
+    return (BittaranTuning.step_en if _bittaran_tuned() else 15.0) * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))
+
+## 回避1回分のENを割った瞬間を「EN切れ」として、機体に波を1回通す。また回避できるまで戻ったら、次に備える。
+## (BOOSTを廃止してからは、ENがちょうど0になることは、ほとんど無い)
+func _watch_energy_out() -> void:
+    var out: bool = energy_exhausted or energy + 0.0001 < _step_energy_cost()
+    if out and not energy_out and rig != null:
+        rig.call("start_energy_out_wave")
+    energy_out = out
+
+## ENが足りず、フリックの動き(回避、横蹴り、後ろ蹴り、派生)が出なかった時の合図。
+func _warn_flick_out_of_energy() -> void:
+    if clean_training_hud != null:
+        clean_training_hud.call("flash_en_denied")
+
+func _tick_energy_out_wave(delta: float) -> void:
     if rig != null:
-        rig.call("set_energy_flash_active", red_phase)
+        rig.call("advance_energy_out_wave", delta)
 
 func _spend_energy(amount: float) -> bool:
     # Preserve free actions and the global positive-cost EN lock.
@@ -869,6 +875,7 @@ func _tick_resources(delta: float) -> void:
     if RESOURCE_RULES.exhaustion_unlocked(
             energy_exhausted, energy, TEST_EN_MAX, EN_RECOVERY_UNLOCK_RATIO):
         energy_exhausted = false
+    _watch_energy_out()
     _refresh_player_hp_bar()
     _refresh_numeric_status_hud()
 
@@ -936,8 +943,7 @@ func _begin_training_ko() -> void:
         rig.call("set_training_ko", true)
     direction_input = Vector2.ZERO
     gesture_active = false
-    en_empty_flash_remaining = 0.0
-    rig.call("set_energy_flash_active", false)
+    rig.call("stop_energy_out_wave")
     player.velocity = Vector3.ZERO
     if touch_ui != null:
         touch_ui.call("hide_drag")
@@ -3492,6 +3498,7 @@ func _start_back_kick_track() -> bool:
             or not bool(rig.get("loading_ok"))):
         return false
     if energy_exhausted or energy < 15.0 * float(part_stats.get("energy_cost_mult", 1.0)):
+        _warn_flick_out_of_energy()
         return false
     combat_state = CombatState.BACK_KICK_TRACK
     back_kick_track_elapsed = 0.0
@@ -3522,6 +3529,7 @@ func _start_back_somersault() -> bool:
             or not bool(rig.get("loading_ok"))):
         return false
     if not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0))):
+        _warn_flick_out_of_energy()
         return false
     if not bool(rig.call("start_back_somersault")):
         return false
@@ -3682,7 +3690,8 @@ func _start_omni_step(flick: Vector2) -> bool:
     if _swing_locked():
         queued_step_flick = flick
         return false
-    if not _spend_energy((BittaranTuning.step_en if _bittaran_tuned() else 15.0) * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
+    if not _spend_energy(_step_energy_cost()):
+        _warn_flick_out_of_energy()
         return false
     # Only a committed STEP may terminate a landing. Preserve its existing
     # complete-pose crossfade for every other action/input.
@@ -4665,6 +4674,7 @@ func _launch_arms() -> bool:
         return true
     # 派生は STEP と同じ EN を使う。足りなければ出さない
     if _arms().clip_info(found[0]).has("derive") and not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
+        _warn_flick_out_of_energy()
         return false
     arms_go = found[0]
     _start_strike(int(found[1]))
@@ -5455,7 +5465,7 @@ func _physics_process(delta: float) -> void:
         if state_label != null:
             state_label.text = "SERA KO / RESTART %.1fs" % training_ko_remaining
         _tick_resources(delta)
-        _tick_energy_empty_flash(delta)
+        _tick_energy_out_wave(delta)
         return
     _advance_target_motion(delta)
     # An interpolated target must not update its bob inside _process().
@@ -5474,7 +5484,7 @@ func _physics_process(delta: float) -> void:
             # Energy-backed guards must not become free while EN is locked.
             _set_guard(false)
     _tick_resources(delta)
-    _tick_energy_empty_flash(delta)
+    _tick_energy_out_wave(delta)
     _tick_target_recovery_timers(delta)
     # When the training cube is at zero HP, suspend its firing cycle.
     _update_enemy_fire_eligibility()

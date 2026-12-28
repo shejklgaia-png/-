@@ -231,7 +231,7 @@ func _return_film_body() -> void:
         rig.set_physics_process(_film_body_state.rig_physics)
         rig.physics_interpolation_mode = _film_body_state.rig_interpolation
         rig.call("set_combat_paused", false)
-        rig.call("set_energy_flash_active", false)
+        rig.call("stop_energy_out_wave")
     if is_instance_valid(player_collision_shape):
         player_collision_shape.queue_free()
         player_collision_shape = null

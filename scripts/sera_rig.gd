@@ -533,9 +533,8 @@ var training_ko_active: bool = false
 var _ko_material: ShaderMaterial
 var _ko_material_b: ShaderMaterial
 const KO_DARK_SHADER = preload("res://shaders/sera_ko_dark.gdshader")
-const ENERGY_FLASH_SHADER = preload("res://shaders/sera_energy_flash.gdshader")
-var energy_flash_active: bool = false
-var _energy_flash_material: ShaderMaterial
+const EnergyOutWave = preload("res://scripts/sera_energy_out_wave.gd")
+var _energy_out_wave := EnergyOutWave.new()
 # v182: ping-pong only the AUTHORED early windup keyframes while chasing.
 # Release jumps to the actual windup endpoint with a 0.025s pose blend.
 var attack_windup_active: bool = false
@@ -1766,15 +1765,24 @@ func set_training_ko(active: bool) -> void:
                 _switch_clip(WAIT_CLIP, 0.10)
     _refresh_character_overlay()
 
-func set_energy_flash_active(active: bool) -> void:
-    if energy_flash_active == active:
-        return
-    energy_flash_active = active
-    if active and _energy_flash_material == null:
-        _energy_flash_material = ShaderMaterial.new()
-        _energy_flash_material.shader = ENERGY_FLASH_SHADER
-    # Preserve authored materials and existing slash/KO overlays.
-    _refresh_character_overlay()
+## ENが切れた時の波。体に沿って1回だけ、上から下へ通る。
+func start_energy_out_wave() -> void:
+    if not training_ko_active:
+        _energy_out_wave.start(self)
+
+
+func advance_energy_out_wave(delta: float) -> void:
+    _energy_out_wave.advance(self, delta)
+
+
+func stop_energy_out_wave() -> void:
+    _energy_out_wave.stop(self)
+
+
+func sync_shoulder_relay_overlay() -> void:
+    if equipment_handler != null:
+        equipment_handler.call("sync_shoulder_relay")
+
 
 func set_slash_player_foreground(enabled: bool) -> void:
     if enabled == _foreground_enabled:
@@ -1796,17 +1804,16 @@ func _refresh_character_overlay() -> void:
         var overlay: Material = null
         if training_ko_active:
             overlay = _ko_material_b if str(part.get_meta("sera_equipment_set", "A")) == "B" else _ko_material
-        elif energy_flash_active:
-            overlay = _energy_flash_material
+        elif _energy_out_wave.active():
+            continue # EN切れの波が通っている間は、振り始めと終わりで波を消さない
         # A separate depth-test-disabled transparent slash overlay obscured
         # the original opaque UV/material pass on Android. Its palette also
         # replaced the authored solid-color C/D/booster materials, making
         # body textures appear/disappear when the swing finished. Keep the
         # true per-part base material visible during swings; the sword trail
-        # remains a separate FX pass. KO and EN warning overlays retain priority.
+        # remains a separate FX pass. KO overlay retains priority.
         part.material_overlay = overlay
-    if equipment_handler != null:
-        equipment_handler.call("sync_shoulder_relay")
+    sync_shoulder_relay_overlay()
 
 func _build_motion_afterimage_pool() -> void:
     # The afterimage root is a sibling of Player (world anchored), not under

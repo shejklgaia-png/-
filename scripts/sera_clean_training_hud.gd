@@ -19,6 +19,11 @@ const PART_ROW_TOP: float = 151.0
 const HP_TINT: Color = Color("#42feff")
 const EN_TINT: Color = Color("#ffba1b")
 const EMPTY_TINT: Color = Color("#ef615b")
+## ENが足りずにフリックが通らなかった時の、ENゲージの赤い点滅。
+const DENIED_TINT: Color = Color("#ff2a24")
+const DENIED_PERIOD: float = 0.16   # 1回の点滅(秒)
+const DENIED_LIT: float = 0.10      # そのうち赤く光る長さ(秒)
+const DENIED_BLINKS: int = 3
 const TEXT_TINT: Color = Color("#e2e8ef")
 const RULE_TINT: Color = Color(0.74, 0.80, 0.83, 0.67)
 const TRACK_TINT: Color = Color(0.22, 0.25, 0.28, 0.88)
@@ -42,6 +47,8 @@ var shown_en: float = 1.0
 var shown_boss: float = 1.0
 var shown_part: float = 1.0
 var tick: float = 0.0
+var denied_clock: float = -1.0  # 0以上の間だけ点滅中
+var denied_until: float = 0.0
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -56,6 +63,14 @@ func set_vitals(value_hp: float, maximum_hp: float, value_en: float,
     hp = clampf(value_hp, 0.0, hp_max)
     en = clampf(value_en, 0.0, en_max)
     en_locked = locked
+    queue_redraw()
+
+
+## 点滅中にもう一度呼ばれたら、今の点滅の調子のまま、そこから3回分に延ばす。
+func flash_en_denied() -> void:
+    if denied_clock < 0.0:
+        denied_clock = 0.0
+    denied_until = (floorf(denied_clock / DENIED_PERIOD) + DENIED_BLINKS) * DENIED_PERIOD
     queue_redraw()
 
 
@@ -74,6 +89,10 @@ func set_locked_part(label: String, value: float, maximum: float) -> void:
 
 func _process(delta: float) -> void:
     tick += maxf(0.0, delta)
+    if denied_clock >= 0.0:
+        denied_clock += maxf(0.0, delta)
+        if denied_clock >= denied_until:
+            denied_clock = -1.0
     # Exponential easing preserves approximately identical visual timing
     # at 30/60/120 fps and does not affect the underlying resource numbers.
     var alpha: float = 1.0 - exp(-13.0 * maxf(0.0, delta))
@@ -124,6 +143,8 @@ func _draw_instrument_row(kind: String, baseline: float,
         actual: float, maximum: float, displayed_ratio: float,
         is_exhausted: bool) -> void:
     var ratio: float = clampf(actual / maxf(1.0, maximum), 0.0, 1.0)
+    var denied: bool = kind == "EN" and denied_clock >= 0.0
+    var denied_lit: bool = denied and fmod(denied_clock, DENIED_PERIOD) < DENIED_LIT
     # Screenshot: open angled notch at left, fine rule beneath the meter,
     # diagonally terminated strip and numeric readout on the far right.
     var rule: PackedVector2Array = PackedVector2Array([
@@ -141,6 +162,15 @@ func _draw_instrument_row(kind: String, baseline: float,
     var bar_right: float = PLAYER_BAR_RIGHT
     var bar_y: float = baseline - 2.0
     var bar_height: float = 7.0
+    if denied_lit:
+        # 残量に関わらず、ゲージの端から端までを赤くする。残りが0に近くても見えるように。
+        draw_colored_polygon(_slanted_quad(bar_x - 4.0, bar_y - 4.0,
+            bar_right + 4.0, bar_height + 8.0), Color(DENIED_TINT, 0.35))
+        draw_colored_polygon(_slanted_quad(bar_x, bar_y, bar_right,
+            bar_height), DENIED_TINT)
+        _draw_text("%d / %d" % [ceili(actual), roundi(maximum)],
+            Vector2(PLAYER_VALUE_RIGHT, baseline), 15, TEXT_TINT, true)
+        return
     draw_colored_polygon(_slanted_quad(bar_x, bar_y, bar_right,
         bar_height), TRACK_TINT)
 
@@ -149,7 +179,8 @@ func _draw_instrument_row(kind: String, baseline: float,
     if kind == "EN":
         if ratio <= 0.0:
             color = EMPTY_TINT
-            opacity = 0.20 + 0.80 * (
+            # 赤い点滅の合間は暗いままにし、2つの点滅を混ぜない。
+            opacity = 0.0 if denied else 0.20 + 0.80 * (
                 0.5 + 0.5 * sin(TAU * 7.0 * tick))
         elif is_exhausted:
             # Exhaustion remains active until the existing 60% unlock.
@@ -173,7 +204,7 @@ func _draw_instrument_row(kind: String, baseline: float,
 
     var amount_text: String = "%d / %d" % [ceili(actual), roundi(maximum)]
     var digits_color: Color = TEXT_TINT
-    if kind == "EN" and ratio <= 0.0:
+    if kind == "EN" and ratio <= 0.0 and not denied:
         digits_color = EMPTY_TINT
         digits_color.a = opacity
         # Empty bars have no fill to flash: retain a small flashing edge.

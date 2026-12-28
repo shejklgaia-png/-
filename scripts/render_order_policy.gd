@@ -10,6 +10,7 @@ const NEXUS_CUSTOMIZE_BACKDROP: int = -40 # Opaque-alpha portrait matte must ren
 const AFTERIMAGE: int = -20             # Low-priority temporal ghosts.
 const NEXUS_SURFACE_EDGES: int = -10      # Depth-tested gray geometry edges, below NEXUS selection glows.
 const PHYSICAL_TINTED_ARMOR: int = 0 # Closed shell color; the opaque witness is visible-ID only.
+const ENERGY_OUT_WAVE: int = 10 # EN-empty wave on the machine's own surface; above translucent armor (0), below slashes.
 const FACILITY_VFX_FOREGROUND: int = 20  # Smoke/light shafts over shared -30 and crease -29 ink.
 const SLASH_VOLUME: int = 100            # Cutout slash volume/lens.
 const SLASH_SURFACE: int = 105           # Sword's visible cutting arc.
