@@ -2,7 +2,8 @@ extends RefCounted
 ## ビットタラン戦の数値。戦闘中の「調整」(bittaran_tuning_panel.gd)で変えられる。
 ## on を切ると、この作り直しの前の数値と動きに戻る。ほかのボスには効かない。
 ## 初期値は、腕前ごとの勝率と時間の目標（上手い人95%・3分、慣れた人70%・6分、慣れていない人40%・8分）に
-## 合わせてある。1つだけ変えると釣り合いが崩れる。決め方と測った結果は DEVELOPMENT.md の v723。
+## 合わせてある。連打だけでは勝てない事も確かめてある。1つだけ変えると釣り合いが崩れる。
+## 決め方と測った結果は、python3 tools/ledger.py search ビットタラン 初期値 で探せる。
 const SELF := "res://scripts/bittaran_tuning.gd"
 const SETTINGS := "user://bittaran_tuning.cfg"
 static var on: bool = true
@@ -11,32 +12,32 @@ static var bool_chain: bool = true      # 脚が壊れるほど続けて打つ
 static var bool_sure_step: bool = true  # 攻撃が来ている間の払いは必ず回避になり、走る指で途中で切れない
 static var bool_gun_alone: bool = true  # 背の砲を撃つ間は、脚の攻撃を新しく始めない
 # --- 自機
-static var sera_hp: float = 780.0       # 標準機の体力。ほかの機体は比で変わる
+static var sera_hp: float = 800.0       # 標準機の体力。ほかの機体は比で変わる
 static var step_dist: float = 3.4       # 止まるまでの距離 m
 static var step_speed: float = 18.0     # 踏み出しの速さ m/s
 static var step_en: float = 30.0
 static var en_rate: float = 20.0        # 毎秒の回復
 static var en_pause: float = 0.6        # 使ってから回復が始まるまで
-static var guard_cost: float = 1.5
+static var guard_cost: float = 0.9
 static var guard_rate: float = 10.0
 static var guard_pause: float = 1.0
 static var leg_break: float = 4.0       # 空を切って開いた脚への部位破壊力
-static var leg_damage: float = 4.0      # 空を切って開いた脚への本体ダメージ
+static var leg_damage: float = 2.0      # 空を切って開いた脚への本体ダメージ
 # --- ビットタラン
-static var boss_hp: float = 4800.0
-static var leg_hp: float = 900.0        # 前脚。後脚はこの0.86倍
+static var boss_hp: float = 3800.0
+static var leg_hp: float = 700.0        # 前脚。後脚はこの0.86倍
 static var broken_rate: float = 0.60    # 壊れた脚を斬った時の本体ダメージ
-static var break_burst: float = 150.0   # 脚が折れた時に本体へ入る損傷
+static var break_burst: float = 200.0   # 脚が折れた時に本体へ入る損傷
 static var open_rate: float = 1.6       # 4本とも壊した後の本体ダメージ
 static var stagger: float = 360.0       # 怯むまでに要る量（3段で44）
 static var head_rate: float = 2.5
-static var power: float = 0.7           # 脚の攻撃の威力
-static var beam: float = 0.2            # 背の砲の威力
-static var gun_track: float = 0.45      # 砲が追う速さ（走りに対する割合）
+static var power: float = 1.0           # 脚の攻撃の威力
+static var beam: float = 0.3            # 背の砲の威力
+static var gun_track: float = 0.30      # 砲が追う速さ（走りに対する割合）
 static var read: float = 1.0            # 踏みつけと突きが走る先を読む強さ
-static var kick_over: float = 2.2       # 弾きが狙いの先まで伸びる距離 m
+static var kick_over: float = 4.0       # 弾きが狙いの先まで伸びる距離 m
 static var kick_lunge: float = 1.2      # 弾きで車体が踏み込む距離 m
-static var gap: float = 0.50            # 狙いを固定してから落とすまでに足す間
+static var gap: float = 0.40            # 狙いを固定してから落とすまでに足す間
 static var feint: float = 0.36          # 溜めを伸ばす最大の秒数
 static var turn_loss: float = 0.20      # 脚が1本壊れるごとに、向き直りが鈍る割合
 static var chain: float = 1.0           # 連携の出やすさ
@@ -46,8 +47,8 @@ static var stride: float = 1.3         # 歩きと向き直りの速さ
 static var stretch: float = 2.4         # 脚が伸びる長さ m。すねと足首側の2か所を合わせた値
 
 # --- ガード(試作)。どの瞬間に構えても効果は同じ。タイミングへの見返りは作らない
-static var guard_hold: float = 0.32     # 指を止めてから構えるまで
-static var guard_return: float = 0.0    # 走る指を、置いた所からこの距離まで戻して止めると構える。0で無し
+static var guard_hold: float = 0.16     # 指を止めてから構えるまで
+static var guard_return: float = 34.0   # 走る指を、置いた所からこの距離まで戻して止めると構える。0で無し
 static var guard_regen: float = 1.0     # 構えている間の盾の回復
 
 ## 調整の画面に出す順。[鍵, 名前, 最小, 最大, 刻み, 単位, 説明]
@@ -84,8 +85,8 @@ const ITEMS := [
         ["break_burst", "脚が折れた時の損傷", 0.0, 400.0, 10.0, "", "1本壊すたびに、ボスの体力が減る量"],
         ["stagger", "怯むまでの量", 50.0, 400.0, 10.0, "", "3段斬りで44たまる。元は50"]]],
     ["ガード（試作）", [
-        ["guard_hold", "構えるまでの時間", 0.08, 0.32, 0.02, " 秒", "指を止めてから。試作の目安は0.16"],
-        ["guard_return", "走りから構える戻し幅", 0.0, 60.0, 2.0, "", "走る指を、置いた所の近くへ戻して止める。0で無し、試作の目安は34"],
+        ["guard_hold", "構えるまでの時間", 0.08, 0.32, 0.02, " 秒", "指を止めてから。元は0.32"],
+        ["guard_return", "走りから構える戻し幅", 0.0, 60.0, 2.0, "", "走る指を、置いた所の近くへ戻して止める。0で無し。元は0"],
         ["guard_regen", "構え中の盾の回復", 0.0, 1.0, 0.1, " 倍", "0で回復しない。試作の目安は0"]]],
 ]
 static var _defaults: Dictionary = {}
