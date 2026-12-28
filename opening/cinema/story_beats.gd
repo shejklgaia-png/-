@@ -146,10 +146,12 @@ const IRON_GRASP:=Transform3D(Basis(Vector3(0.2419219,0,-0.97029573),Vector3(-0.
 const PEN_IN_PALM:=Vector3(.77,.07,-.638)
 const LOCK_PALM:=Basis(Vector3(.8253785,-.53102005,.19174992),Vector3(.32149325,.72125408,.61354270),Vector3(-.46410389,-.44475865,.76602697))
 const A_PRESS:=Vector3(-1.302,.4472,-11.3261)
-# Closed vent on the starboard rear quarter of the R2 body. Coordinates
-# are in the scaled R2 model space, including the correction at its base.
-const BACK_CENTRE:=Vector3(.171,.562,.426)
+# Torn corner of the pack on the starboard rear quarter. Coordinates are in
+# the scaled model space, including the correction at its base.
+const BACK_CENTRE:=Vector3(.135,.590,.500)
 const BACK_RIM:=.54
+# The switchgear behind the tear looks straight out of the pack.
+const BACK_INNER:=Vector3(.150,.590,.500)
 const BACK_AIM:=-.534
 const BACK_ROT:=BACK_AIM-BACK_RIM
 const CRATE_SEAT:=Vector3(-.659,.562,-10.400)

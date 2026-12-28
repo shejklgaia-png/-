@@ -10,10 +10,10 @@ const TUG_START := 68.815
 const TUG: Animation = preload("res://opening/cinema/clips/R2_HoistArms.tres")
 const LOOP:=Crate.R2_TREAD_LOOP_METERS*Crate.R2_SCALE*.69
 const END_CENTRE:=Vector3(2.352,-.006,.388)
-# The last three R2 bind shoes are already angled into the back
+# The last three bind shoes are already angled into the back
 # curve. Remove that bind angle only from the contact frame, then put
 # it back on the skin so their undersides land flat, not edge-down.
-const REST_CANT:=[80.935,48.561,16.187,0.,0.,0.,0.]
+const REST_CANT:=[89.963,54.874,19.786,0.,0.,0.,0.]
 var panel:MeshInstance3D
 var intact:Mesh
 var notched:Mesh
@@ -179,7 +179,7 @@ func shed(skel:Skeleton3D,t:float,detached_only:bool=false)->void:
             pivots[k]=pivots[j]+seam*chord*step
     for k in 7:
         var arm:=pivots[k]
-        var support:=.02684*absf(poses[k].y.y)+.04119*absf(poses[k].z.y)
+        var support:=.0217*absf(poses[k].y.y)+.0377*absf(poses[k].z.y)
         height=maxf(height,S.FLOOR+support-c.y-arm.y)
     for k in 7:
         var pose:=Transform3D(poses[k],c+pivots[k]+Vector3.UP*height)

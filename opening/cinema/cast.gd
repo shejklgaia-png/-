@@ -376,9 +376,9 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         partner.name = "Crate"
     if partner.get_parent() == null: scene.add_child(partner)
     if not partner.has_meta("sera_crate_rig"):
-        if not FileAccess.file_exists("res://assets/crate/crate_r2.bin"):
-            return _setup_failure("クレートのデータがありません（crate_r2.bin）")
-        return _setup_failure("クレートのモデルを読み込めません（crate_r2.bin）")
+        if not FileAccess.file_exists(Crate.R2_RAW_PATH):
+            return _setup_failure("クレートのデータがありません（%s）" % Crate.R2_RAW_PATH.get_file())
+        return _setup_failure("クレートのモデルを読み込めません（%s）" % Crate.R2_RAW_PATH.get_file())
     # Opening only. Keep the standard BASE/LABO model, root transform and
     # rig untouched. Set an absolute value so retries cannot compound scale.
     var authored := partner.get_node_or_null("AuthoredVisual") as Node3D
@@ -386,6 +386,17 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         return _setup_failure("クレートの外装を読み込めません")
     authored.scale=Vector3.ONE*Crate.R2_SCALE*CRATE_SCALE
     authored.position.y=S.FLOOR
+    # The film lights and soils the plain enamel itself (light_pass.gd): take
+    # the game's own cel coat off this private body.
+    var enamel:=partner.find_child("CRATE_Shell",true,false) as MeshInstance3D
+    if enamel:
+        for face in enamel.mesh.get_surface_count():
+            var plain:=enamel.mesh.surface_get_material(face).duplicate() as StandardMaterial3D
+            # Bare worn plate under the yard lights, as the film was graded for.
+            if not plain.emission_enabled:
+                plain.metallic=1.
+                plain.roughness=1.
+            enamel.set_surface_override_material(face,plain)
     brow = partner.get_node("HeadPivot") as Node3D
     port = partner.get_node("LeftArmPivot") as Node3D
     starboard = partner.get_node("RightArmPivot") as Node3D

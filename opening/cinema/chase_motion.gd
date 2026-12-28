@@ -33,7 +33,7 @@ const WAIT_HEADING := PI-.074
 const PROFILE_HEADING := 1.684
 const THREAT_HEADING := .028
 const CRATE_RESULT_END := 3.150
-const TRACK_ARM := .388979
+const TRACK_ARM := .3179
 
 static func scan_clock(d:float)->float:
     return Beats.pace_time(d)-Beats.pace_time(47.58)

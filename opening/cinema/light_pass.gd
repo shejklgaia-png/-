@@ -8,9 +8,10 @@ const Rescue = preload("res://opening/cinema/rescue.gd")
 const Patina=preload("res://opening/cinema/yard_skin.gd")
 const Mill=preload("res://opening/cinema/foundry/foundry.gd")
 const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
-const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r2_dirt_mask.png"
-const CRATE_DIRT_RAW:="res://assets/opening/crate_r320_dirt_mask.bin"
-const CRATE_PAINT_NODES:=[&"CRATE_Shell",&"FilmBodyRootTorn",&"FilmShoeR00Torn"]
+const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r3_dirt_mask.png"
+const CRATE_DIRT_RAW:="res://assets/opening/crate_r3_dirt_mask.bin"
+const CRATE_PAINT_NODES:=[&"CRATE_Shell",&"FilmBodyRootTorn",&"FilmBodyLampsTorn",&"FilmShoeR00Torn"]
+const CRATE_PAINTS:=["CRATE_Enamel","CRATE_Lamp"]
 # Modular D02 armor is encoded as role-6 equipment in the shared ID pass.
 # Match it to the film's outer character stroke, preserving all inner seams.
 const INK := {"actor_outside_override_px":1.75, "crate_outside_px":1.75, "part_outside_px":1.75}
@@ -213,7 +214,7 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false,practical:bool=
             var material:Material=p.material_override if overridden else p.get_active_material(i)
             var replacement:ShaderMaterial
             if material is StandardMaterial3D:
-                var crate_dirt:bool=flat_faces and p.name in CRATE_PAINT_NODES and material.resource_name=="CRATE_Enamel"
+                var crate_dirt:bool=flat_faces and p.name in CRATE_PAINT_NODES and material.resource_name in CRATE_PAINTS
                 var worn:=practical or p.name.begins_with("Fabrication_") or p.get_parent().name==&"FilmSalvagedGirder"
                 replacement=_native(material,flat_faces,machine,crate_dirt,worn and not material.emission_enabled)
             if not replacement:continue
@@ -223,7 +224,7 @@ func _cover(root:Node3D,flat_faces:bool=false,machine:bool=false,practical:bool=
             _slots.append([p,-1 if overridden else i,prior,replacement])
             if flat_faces:
                 _flat_slots+=1
-                if material is StandardMaterial3D and p.name=="CRATE_Shell" and replacement not in _crate_enamel:
+                if material is StandardMaterial3D and p.name in CRATE_PAINT_NODES and replacement not in _crate_enamel:
                     _crate_enamel.append(replacement)
             else:_world_slots+=1
 

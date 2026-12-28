@@ -703,10 +703,12 @@ static func _create_legacy_model() -> Node3D:
 
 # The runtime GLB ships as raw data on all platforms. This keeps Android's
 # GitSync setup independent of desktop import caches and uses one payload.
-const R2_RAW_PATH := "res://assets/crate/crate_r2.bin"
+# The body is R3 (2026-12-28, from the approved three-view). The R2_ names stay:
+# the film and the bases read them. Bones, Drive and LightBar are as in R2.
+const R2_RAW_PATH := "res://assets/crate/crate_r3.bin"
 const R2_SCALE := 2.25
-# R2 tread pitch-line loop (661.09 design units at 0.89852548 m / 416).
-const R2_TREAD_LOOP_METERS := 1.42789653
+# Length of the tread pitch line, measured on the Drive track.
+const R2_TREAD_LOOP_METERS := 1.30893
 const R2_JOINTS := [
     "NeckYaw", "NeckPitch", "ShoulderJointL", "ShoulderJointR",
     "ElbowJointL", "ElbowJointR", "WristJointL", "WristJointR",
@@ -739,7 +741,7 @@ static func _instantiate_r2() -> Node3D:
     var state := GLTFState.new()
     var err := document.append_from_buffer(data, "res://assets/crate/", state)
     if err != OK:
-        push_error("CRATE R2 raw GLB decode: " + error_string(err))
+        push_error("CRATE raw GLB decode: " + error_string(err))
         return null
     var model := document.generate_scene(state) as Node3D
     if model == null:
@@ -752,7 +754,7 @@ static func _instantiate_r2() -> Node3D:
         return null
     for label: String in R2_JOINTS:
         if rig.find_bone(label) < 0:
-            push_error("CRATE R2 missing joint: " + label)
+            push_error("CRATE missing joint: " + label)
             model.free()
             return null
     _own_descendants(model, model)
@@ -776,20 +778,19 @@ static func _style_front_sensor(model: Node3D) -> void:
     sensor.set_meta("sera_outline_emissive_protect", true)
 
 
-# BASE only. The 83 weighted parts were simplified separately in bind
-# space. Keep the original 86-bone skin, Drive tracks, sensor and textures.
+# BASE only. The rigid parts were simplified separately in bind space.
+# Keep the original 86-bone skin, Drive tracks, sensor and textures.
 static func _yard_shell(model: Node3D) -> void:
     var shell := model.find_child("CRATE_Shell", true, false) as MeshInstance3D
     if shell == null or shell.skin == null or shell.skin.get_bind_count() != 86:
         return
     var source := shell.mesh as ArrayMesh
-    if source == null or source.get_surface_count() != 1 or source.surface_get_array_len(0) != 10828:
-        return
-    var outdoor := load("res://assets/crate/yard_shell.res") as ArrayMesh
-    if outdoor == null:
+    var outdoor := load("res://assets/crate/yard_shell_r3.res") as ArrayMesh
+    if source == null or outdoor == null or source.get_surface_count() != outdoor.get_surface_count():
         return
     var local_mesh := outdoor.duplicate() as ArrayMesh
-    local_mesh.surface_set_material(0, source.surface_get_material(0))
+    for i in range(local_mesh.get_surface_count()):
+        local_mesh.surface_set_material(i, source.surface_get_material(i))
     local_mesh.custom_aabb = source.get_aabb()
     shell.mesh = local_mesh
 
@@ -798,7 +799,7 @@ static func create_model(outdoor: bool = false) -> Node3D:
     robot.name = "CRATE"
     robot.set_meta("sera_outline_role", "crate")
     robot.set_meta("sera_graphics_outline_category", "character")
-    robot.set_meta("sera_crate_model_version", "R2")
+    robot.set_meta("sera_crate_model_version", "R3")
     # These controls are consumed by the existing facility gestures.
     _control(robot, "HeadPivot")
     var left := _control(robot, "LeftArmPivot")
@@ -813,7 +814,7 @@ static func create_model(outdoor: bool = false) -> Node3D:
     robot.add_child(visual)
     var model := _instantiate_r2()
     if model == null:
-        push_error("CRATE R2 original asset unavailable")
+        push_error("CRATE original asset unavailable")
         var notice := Label3D.new()
         notice.text = "CRATE / MODEL LOAD ERROR"
         notice.position.y = 0.5
@@ -842,10 +843,6 @@ static func create_model(outdoor: bool = false) -> Node3D:
     robot.set_meta("sera_crate_tread_player", player)
     robot.set_meta("sera_crate_tread_phase", 0.0)
     apply_work_pose(robot)
-    for side in ["L", "R"]:
-        _drive_joint(rig, joints, "ClawUpperA" + side, Vector3.RIGHT, 3.0)
-        _drive_joint(rig, joints, "ClawUpperB" + side, Vector3.RIGHT, 3.0)
-        _drive_joint(rig, joints, "ClawLower" + side, Vector3.RIGHT, -3.48)
     return robot
 
 
@@ -875,8 +872,10 @@ static func apply_work_pose(robot: Node3D) -> void:
 
 static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
         side: String, rest_wrist: float) -> void:
-    var shoulder := clampf(2.0 - rad_to_deg(control.rotation.x), -12.0, 10.0)
-    var elbow := maxf(-9.0, -22.0 - shoulder)
+    # The rest pose is the drawing. The forearm stays level while the shoulder
+    # works, and the lower claw never reaches the tread.
+    var shoulder := clampf(-rad_to_deg(control.rotation.x), -14.0, 8.0)
+    var elbow := minf(15.0, -shoulder)
     var wrist := control.get_node("WristPivot") as Node3D
     _drive_joint(rig, joints, "ShoulderJoint" + side, Vector3.RIGHT, shoulder)
     _drive_joint(rig, joints, "ElbowJoint" + side, Vector3.RIGHT, elbow)

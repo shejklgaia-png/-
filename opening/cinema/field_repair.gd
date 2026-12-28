@@ -30,9 +30,12 @@ const NOSE_CLEAR:=.024
 const TACK_AXIS:=Vector3(-.38,.72,.58)
 const TACK_ROLL:=2.5307274154
 const REAR_PHASE:=.276
-const FACE:=Vector3(-.503,.144223,.37892)
-const LUG:=Vector3(-.541,.214,.424)
-const END:=Vector3(-.575,.145,.480)
+## From the axle of the old body to that of the new one, cap to cap.
+const HUB_SHIFT:=Vector3(.0809,-.0272,-.0293)
+const CAP_OUT:=.1042
+const FACE:=Vector3(-.503,.144223,.37892)+HUB_SHIFT
+const LUG:=Vector3(-.541,.214,.424)+HUB_SHIFT
+const END:=Vector3(-.575,.145,.480)+HUB_SHIFT
 var anchor_position:=Vector3.ZERO
 var cable_tip_position:=Vector3.ZERO
 var shoe_position:=Vector3.ZERO
@@ -55,7 +58,7 @@ static func separation(t:float)->float:
 static func shoe_frame(actor:Node3D)->Transform3D:
     var rig:Skeleton3D=actor.get_meta("sera_crate_rig")
     var shoe:Transform3D=(rig.global_transform*rig.get_bone_global_pose(rig.find_bone(SHOE))).orthonormalized()
-    return shoe.translated_local(Vector3(.1107,0.,0.))
+    return shoe.translated_local(Vector3(.1009,0.,0.))
 
 static func keeper_local(t:float)->Transform3D:
     # Captive in the two guide ears, it can only slide along the axle.
@@ -156,7 +159,7 @@ func sample(t:float,a)->void:
     var rig:Skeleton3D=actor.get_meta("sera_crate_rig")
     var carrier:Transform3D=actor.global_transform.orthonormalized()
     var hub:Vector3=rig.global_transform*rig.get_bone_global_pose(id_hub).origin
-    guard.global_transform=Transform3D(carrier.basis,hub+carrier.basis*Vector3(-.114,0.,0.))
+    guard.global_transform=Transform3D(carrier.basis,hub+carrier.basis*Vector3(-CAP_OUT,0.,0.))
     anchor_position=guard.to_global(LUG-FACE)
     lock_pin.global_transform=shoe_frame(actor)
     shoe_position=lock_pin.global_position
@@ -184,8 +187,8 @@ func sample(t:float,a)->void:
     # are shaken out past the bearing lip; they were not welded together.
     for j in 2:
         var side:float=-1. if j==0 else 1.
-        var start:=Vector3(-.538,.195,-.105+FACE.z)+Vector3(.0,.0,.009*side)
-        var free:=Vector3(-.561,.183,.451).lerp(END,open)+Vector3(-.004,.011,.009)*side
+        var start:=Vector3(-.538,.195,-.105+.37892)+HUB_SHIFT+Vector3(.0,.0,.009*side)
+        var free:=(Vector3(-.561,.183,.451)+HUB_SHIFT).lerp(END,open)+Vector3(-.004,.011,.009)*side
         var u:=maxf(.0,t-BREAK_AT)
         free+=open*Vector3(-.021*sin(17.*u),.022*sin(20.*u),.036*sin(14.*u))*exp(-2.5*u)
         var end:=free

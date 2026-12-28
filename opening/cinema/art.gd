@@ -1621,7 +1621,7 @@ func sample(t: float,after: bool) -> void:
     if raw_slot.visible:
         var r2:Node3D=cast.partner
         var mount:Transform3D=CrateStage.mount(r2)*Transform3D(Basis(Vector3.UP,Beats.BACK_RIM),Beats.BACK_CENTRE)
-        raw_slot.global_transform=mount
+        raw_slot.global_transform=CrateStage.mount(r2).translated_local(Beats.BACK_INNER)
         if t<Beats.GET_PLATE_B:
             mount=Beats.PANEL_STAND
         elif t<Beats.LOCK_B:

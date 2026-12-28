@@ -3,8 +3,8 @@
 extends RefCounted
 
 const OptionalImport=preload("res://opening/cinema/optional_scene_import.gd")
-const SOURCE:="res://opening/cinema/assets/crate_r2_service_body.glb"
-const RAW_SOURCE:="res://assets/opening/crate_r320_service_body.bin"
+const SOURCE:="res://opening/cinema/assets/crate_r3_service_body.glb"
+const RAW_SOURCE:="res://assets/opening/crate_r3_service_body.bin"
 const ISLANDS:={ &"BodyRoot": &"FilmBodyRootTorn", &"ShoeR00": &"FilmShoeR00Torn" }
 var donor_shell:MeshInstance3D
 var liner:BoneAttachment3D
@@ -63,6 +63,9 @@ func mount(crate:Node3D,drive_owner,legacy_cap:Node3D)->bool:
         visual.material_override=donor_shell.get_active_material(0)
         visual.set_meta("opening_crate_oxide",true)
         if key==&"BodyRoot":
+            # The lamps on the hull go out with the rest of it.
+            var lamps:=bit.find_child("FilmBodyLampsTorn",true,false) as MeshInstance3D
+            if lamps and donor_shell.mesh.get_surface_count()>1:lamps.material_override=donor_shell.get_active_material(1)
             joint.add_child(bit)
             bit.transform=rig.get_bone_global_rest(id).affine_inverse()
             liner=joint

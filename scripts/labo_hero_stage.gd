@@ -70,7 +70,8 @@ var dock_stand := Vector2.ZERO
 var dock_grid := Vector2i(99999,99999)
 var terminal_fallback := false
 const DOCK_HAND_OFFSET := 0.55
-const DOCK_STAND_DISTANCE := 1.36
+# Where his claws come to the keys: the R3 arm is 0.3 m shorter than R2's.
+const DOCK_STAND_DISTANCE := 1.16
 
 func _build_crate() -> void:
     # Exact same factory and mesh as the roaming robot in the base.

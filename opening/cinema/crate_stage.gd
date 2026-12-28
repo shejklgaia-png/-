@@ -10,14 +10,19 @@ const Rescue=preload("res://opening/cinema/rescue.gd")
 const Keys=preload("res://opening/cinema/acting_keys.gd")
 const SIZE:=Model.R2_SCALE*Rescue.CRATE_OPENING_SCALE
 const LOOP:=Model.R2_TREAD_LOOP_METERS*SIZE
-const UPPER:=Vector3(0.,-.060359,.160957)
-const UPPER_LEN:=.171903
-const FORE_LEN:=.19449
-const REACH:=.3640
+## The arm as it hangs in the drawing, in metres of the film: shoulder to elbow
+## and elbow to wrist in the plane of the hinge, and how far the wrist stands
+## outside the shoulder along that hinge.
+const UPPER:=Vector3(0.,-.067424,.056588)
+const UPPER_LEN:=.088024
+const FORE:=Vector3(0.,-.038529,.244417)
+const FORE_LEN:=.247435
+const SIDE_STEP:=.105957
+const REACH:=.3493
 const EASE:=.012
-const STRETCH:=.358          # what he reaches for without locking the elbow
-const PADS:=.296             # wrist to the middle of the closed pads
-const GAUGE:=.362            # centre line to the middle of either tread
+const STRETCH:=.3435         # what he reaches for without locking the elbow
+const PADS:=.2456            # wrist to the middle of the closed pads
+const GAUGE:=.318            # centre line to the middle of either tread
 const NECK_YAW:=62.
 const NECK_DOWN:=11.
 const NECK_UP:=-14.
@@ -45,7 +50,7 @@ class Stand:
     func set_down(point:Vector3,axis:Vector3,up:Vector3)->Transform3D:
         return Transform3D(along(axis,up),at(point))
     ## The wrist behind pads that meet at a point.
-    func claw(point:Vector3,ahead:Vector3,over:Vector3,deep:=.296)->Transform3D:
+    func claw(point:Vector3,ahead:Vector3,over:Vector3,deep:=PADS)->Transform3D:
         var z:=way(ahead).normalized()
         var y:=way(over).slide(z).normalized()
         return Transform3D(Basis(y.cross(z),y,z),at(point)-z*deep)
@@ -313,24 +318,33 @@ static func reach(cast,side:String,goal:Transform3D,bias:=Vector3.ZERO,w:=1.)->f
     var span:=clampf(ray.length(),.05,REACH)
     var near:=EASE-absf(ray.length()-REACH)
     if near>0.:span=minf(span,(REACH if ray.length()>REACH else ray.length())-near*near/(4.*EASE))
-    var axis:=ray.normalized()
+    var toward_goal:=ray.normalized()
+    var bent:=pole.slide(toward_goal).normalized()
+    # Both links move in one plane, and the wrist stands to the side of the
+    # shoulder along the hinge that is square to it. Turn that plane until the
+    # step and what is left of the way end at the goal.
+    var step:=SIDE_STEP*(-1. if side=="L" else 1.)
+    var tilt:=asin(clampf(step/span,-.95,.95))
+    var square:=toward_goal.cross(bent).normalized()
+    var hinge:=square*cos(tilt)+toward_goal*sin(tilt)
+    var axis:=toward_goal*cos(tilt)-square*sin(tilt)
+    span=clampf(span*cos(tilt),FORE_LEN-UPPER_LEN+.004,FORE_LEN+UPPER_LEN)
     var along:=(UPPER_LEN*UPPER_LEN-FORE_LEN*FORE_LEN+span*span)/(2.*span)
     var off:=sqrt(maxf(0.,UPPER_LEN*UPPER_LEN-along*along))
-    var bent:=pole.slide(axis).normalized()
     var elbow:=axis*along+bent*off
     var fore:=(axis*span-elbow).normalized()
-    # Both links lie in one plane; the hinge between them is square to it.
-    var hinge:=axis.cross(bent).normalized()
-    var rest_up:=Vector3.RIGHT.cross(UPPER.normalized())
-    var up:=hinge.cross(elbow.normalized())
-    var first:=Basis(hinge,up,elbow.normalized())*Basis(Vector3.RIGHT,rest_up,UPPER.normalized()).inverse()
-    var second:=Basis(hinge,fore.cross(hinge),fore)
+    var first:=_link(hinge,elbow.normalized())*_link(Vector3.RIGHT,UPPER.normalized()).inverse()
+    var second:=_link(hinge,fore)*_link(Vector3.RIGHT,FORE.normalized()).inverse()
     _world(rig,ids[0],first)
     _world(rig,ids[1],second)
     _world(rig,ids[2],goal.basis)
     for i in kept.size():
         rig.set_bone_pose_rotation(ids[i],(kept[i] as Quaternion).slerp(rig.get_bone_pose_rotation(ids[i]),w))
     return miss
+
+## A link lying along a direction, square to its hinge.
+static func _link(hinge:Vector3,lies:Vector3)->Basis:
+    return Basis(hinge,lies.cross(hinge),lies)
 
 static func _world(rig:Skeleton3D,id:int,basis:Basis)->void:
     var parent:=(rig.global_basis*rig.get_bone_global_pose(rig.get_bone_parent(id)).basis).orthonormalized()
@@ -344,14 +358,20 @@ static func at_rest(cast,s:float,lift:=0.,ready:=0.)->void:
     for side in ["L","R"]:
         var out:=1. if side=="L" else -1.
         var ahead:=Vector3(-.17*out,-.07+lift*2.2,-.98)
-        reach(cast,side,hung*Transform3D(claw(ahead,Vector3(-.14*out,.98,0.)),Vector3(.462*out,.525+lift+sway*out,-.268)))
+        reach(cast,side,hung*Transform3D(claw(ahead,Vector3(-.14*out,.98,0.)),Vector3(.459*out,.509+lift+sway*out,-.132)))
         pinch(cast,side,.088+.07*ready)
+
+## Degrees a digit turns to bring its hooked tip this far from the middle of the
+## claw: first the inner corner of the tip leads, then the outer one.
+static func _shut(off:float)->float:
+    var way_in:=.0578-off
+    return minf(rad_to_deg(asin(clampf(way_in/.1574,-.5,.45)))-6.15,rad_to_deg(asin(clampf(way_in/.20955,-.5,.45)))-1.31)
 
 ## Pads this far apart, half on either side of the middle of the claw.
 ## slip: moves the closing line towards the upper pair.
 static func pinch(cast,side:String,gap:float,slip:=0.)->void:
     var rig:=skeleton(cast)
-    var up:=rad_to_deg(asin(clampf((.0537-.0134-gap*.5-slip)/.235,-.5,.45)))
-    var low:=rad_to_deg(asin(clampf((.0537-gap*.5+slip)/.2146,-.5,.45)))
+    var up:=_shut(gap*.5+slip)
+    var low:=_shut(gap*.5-slip)
     for digit in ["ClawUpperA","ClawUpperB"]:_bend(rig,digit+side,Basis(Vector3.RIGHT,deg_to_rad(up)))
     _bend(rig,"ClawLower"+side,Basis(Vector3.RIGHT,-deg_to_rad(low)))
