@@ -1,0 +1,71 @@
+{
+  "base": 705,
+  "base_pck_sha256": "01607ec986835bcc3640729dae86431abe620be71394ab30f8ca27959ed1969e",
+  "base_entries": 89,
+  "merged_entries": 101,
+  "version": 260,
+  "game_commit": "eede383cdf725c30ef871dc530c54f76baadd5a6",
+  "changed": [
+    {
+      "path": "scripts/sera_combat_return_transition.gd.remap",
+      "before": null,
+      "sha256": "39e30702c6441e2dceeae7669bb461113b65f2e7961f577b96302bd26afefe18"
+    },
+    {
+      "path": "scripts/sera_combat_return_transition.gdc",
+      "before": null,
+      "sha256": "20e9ffca97f90e4ccbc6a12694595b6ed0f422dfab46e277bd33e789f02d13b9"
+    },
+    {
+      "path": "scripts/sera_nexus_weapon_rack.gd.remap",
+      "before": null,
+      "sha256": "72ebb41d358d8b0d62f6a60f72e0b611f387b708528eb481e492194be4372d44"
+    },
+    {
+      "path": "scripts/sera_nexus_weapon_rack.gdc",
+      "before": null,
+      "sha256": "f34c0ea5dcbae8191baf07a30b6b4d933988120eb9c82176add5faa615ddd5ed"
+    },
+    {
+      "path": "scripts/sera_startup_mode.gd.remap",
+      "before": null,
+      "sha256": "d035d740e5a390c23f51b00dd8800612f4446a51b4fab07f2a38d6fba7d5133e"
+    },
+    {
+      "path": "scripts/sera_startup_mode.gdc",
+      "before": null,
+      "sha256": "f96f0cd95490c1760330f469cbdc77ecddb703d0f4805b3298fdddcb773a62a7"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gd.remap",
+      "before": null,
+      "sha256": "941dd0d978284fefb55cda28aa31d429bef0a39f2ac13ba4bbccccac523769d9"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gdc",
+      "before": null,
+      "sha256": "701f29183e00ab659acfa6b63d4f0bb45b2a07d5ae0709c9908413250bd2a39e"
+    },
+    {
+      "path": "scripts/sera_title_nexus.gd.remap",
+      "before": null,
+      "sha256": "13b03b232c5442cf5e9fb30bcaad9cc07d0ebd09b9437122faaf5ab38820ac44"
+    },
+    {
+      "path": "scripts/sera_title_nexus.gdc",
+      "before": null,
+      "sha256": "966638332d4be8668db76fc136b197ef7425c926809b3d58ce26d3ac8c97c43c"
+    },
+    {
+      "path": "scripts/sera_title_screen.gd.remap",
+      "before": null,
+      "sha256": "10b1b05e8ab122dbc6308f168519ae9d08b0734251a2e4c59d9f8cf7f897cb7d"
+    },
+    {
+      "path": "scripts/sera_title_screen.gdc",
+      "before": null,
+      "sha256": "f73c7fa1536a7e5c3266178635a71d215ca21db8b1d9c330c5c99db23e82214b"
+    }
+  ],
+  "removed": []
+}
