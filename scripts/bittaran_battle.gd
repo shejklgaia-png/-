@@ -7,6 +7,7 @@ const BittaranScaffold = preload("res://scripts/sera_target_scaffold.gd")
 const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
+const BittaranLegWreck = preload("res://scripts/bittaran_leg_wreck.gd")
 const BittaranR5Pose = preload("res://scripts/bittaran_r5_pose_controller.gd")
 const BittaranR5Timing = preload("res://scripts/bittaran_r5_timing.gd")
 const BittaranAI = preload("res://scripts/bittaran_ai.gd")
@@ -214,6 +215,7 @@ var stomp_follow_leg: String = ""
 var stomp_follow_time: float = -1.0
 var stomp_follow_landed: bool = false
 var bittaran_dirt_fx: Node3D
+var bittaran_leg_wreck: Node3D
 var bittaran_sweep_fx_baked: bool = false
 var bittaran_thud_audio: AudioStreamPlayer
 # Four independent, creator-provided cues. Embedded Ogg data is available
@@ -975,6 +977,11 @@ func _build_bittaran_shockwave() -> void:
     bittaran_dirt_fx = BittaranDirtFX.new()
     bittaran_dirt_fx.name = "BittaranDirtFX"
     add_child(bittaran_dirt_fx)
+    if bittaran_visual_r5 != null:
+        bittaran_leg_wreck = BittaranLegWreck.new()
+        bittaran_leg_wreck.name = "BittaranLegWreck"
+        add_child(bittaran_leg_wreck)
+        bittaran_leg_wreck.call("setup", bittaran_visual_r5, bittaran_dirt_fx.get("dust_sprite_mesh"))
     bittaran_thud_audio = AudioStreamPlayer.new()
     bittaran_thud_audio.name = "BittaranThud"
     bittaran_thud_audio.stream = _make_bittaran_thud()
@@ -3347,6 +3354,8 @@ func _process(delta: float) -> void:
         var open_leg: String = open_leg_id()
         # 閉じぎわだけ、すっと消える。
         bittaran_visual_r5.call("set_open_leg", open_leg.right(2) if open_leg != "" else "", minf(1.0, open_leg_left() * 5.0))
+        if bittaran_leg_wreck != null and target_parts != null:
+            bittaran_leg_wreck.call("sync", target_parts.get("parts"), target_hp > 0)
         bittaran_visual_r5.call("set_power", flare if r5_defeat_clock < 0.0 else BittaranR5Timing.lamp(r5_defeat_clock))
     if boss_name_label != null:
         boss_name_label.visible = target_hp > 0

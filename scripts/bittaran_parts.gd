@@ -47,7 +47,12 @@ const MIN_BODY_BOX: Vector3 = Vector3(0.65, 0.55, 0.65)
 # "body" is an explicit MANUAL selection. The legacy "" ID remains the
 # AUTO/core fallback, so old SERA damage, saves and HUD still work.
 const BODY_MANUAL_LOCK_ID: String = "body"
-const BODY_MAX_HP: float = 2550.0
+## 車体を上から見た四角（模型の座標、m）。z は前が正で、頭の中ほどまで。
+const HULL_HALF: Vector2 = Vector2(0.95, 1.40)
+const HULL_REAR: float = -1.28
+const HULL_REACH: float = 2.0    # 車体の縁からこの距離までが、胴体を狙う間合い
+const HULL_HOLD: float = 0.4     # 胴体を狙っている間だけ足す幅。境目で行き来しない
+const SHIN_GIRTH: float = 1.0    # すねの太さの目安
 
 var boss_model: Node3D
 var collision_body: AnimatableBody3D
@@ -468,8 +473,10 @@ func _parallel_lock_part_distance(segments: PackedVector3Array,
     return distance
 
 
-## Once all four unique leg gauges are broken, permanently expose BODY.
-## HEAD remains selectable only during the physical knockdown.
+## BODY and all four shins, broken or not, can be locked at any time
+## (user request, 2026-12-28). HEAD only during the physical knockdown.
+## _body_exposed is about the legacy "" fallback and the knockdown rays, not
+## about whether the player may choose BODY.
 func _body_exposed() -> bool:
     return down_lock_enabled or broken_leg_count() >= 4
 
@@ -477,31 +484,28 @@ func _body_exposed() -> bool:
 func can_lock_boss_part(id: String) -> bool:
     if id == "head":
         return down_lock_enabled
-    if id.is_empty() or id == BODY_MANUAL_LOCK_ID:
+    if id.is_empty():
         return _body_exposed()
-    return id in LEG_IDS
+    return id == BODY_MANUAL_LOCK_ID or id in LEG_IDS
 
 
 func is_targetable(id: String) -> bool:
     if id == "head":
         return down_lock_enabled
     if id == BODY_MANUAL_LOCK_ID:
-        return _body_exposed()
+        return true
     if id.is_empty():
         return false # The legacy BODY has no ordinary part gauge.
     return super.is_targetable(id)
 
 
 func has_part(id: String) -> bool:
-    if id == BODY_MANUAL_LOCK_ID:
-        return _body_exposed()
-    return super.has_part(id)
+    return id == BODY_MANUAL_LOCK_ID or super.has_part(id)
 
 
 func get_visible_part_ids(origin: Vector3, core_box: AABB) -> Array[String]:
     var ids: Array[String] = super.get_visible_part_ids(origin, core_box)
-    if _body_exposed():
-        ids.append(BODY_MANUAL_LOCK_ID)
+    ids.append(BODY_MANUAL_LOCK_ID)
     return ids
 
 
@@ -611,12 +615,31 @@ func get_actor_parallel_lock_segments(actor_origin: Vector3,
         actor_origin, horizontal_target)
 
 
+## 自動の狙いは立つ場所で決まる。脚の間へ踏み込み、どの脚より車体が近ければ胴体。
+## それ以外は近い方の脚で、壊れていても選ぶ。holding は、今すでに胴体を狙っているか。
+func _hull_is_nearest(origin: Vector3, holding: bool) -> bool:
+    if boss_model == null or not installed:
+        return false
+    var hull: Vector3 = boss_model.to_local(origin)
+    var wide: float = maxf(absf(boss_model.global_basis.get_scale().x), 0.001)
+    var near := Vector2(clampf(hull.x, -HULL_HALF.x, HULL_HALF.x), clampf(hull.z, HULL_REAR, HULL_HALF.y))
+    var gap: float = Vector2(hull.x, hull.z).distance_to(near) * wide
+    if gap > (HULL_REACH + HULL_HOLD if holding else HULL_REACH):
+        return false
+    for id in LEG_IDS:
+        var shin: Vector3 = get_shin_selection_box(id).get_center()
+        var away: float = Vector2(shin.x - origin.x, shin.z - origin.z).length() - SHIN_GIRTH
+        if away < gap - (HULL_HOLD if holding else 0.0):
+            return false
+    return true
+
+
 func select_actor_parallel_lines_part(origin: Vector3,
         body_center: Vector3) -> String:
-    if _body_exposed() and not down_lock_enabled:
-        return BODY_MANUAL_LOCK_ID
     if down_lock_enabled:
         return super.select_actor_parallel_lines_part(origin, body_center)
+    if _hull_is_nearest(origin, false):
+        return BODY_MANUAL_LOCK_ID
     var segments: PackedVector3Array = get_actor_parallel_lock_segments(
         origin, body_center)
     var best_score: float = INF
@@ -634,8 +657,6 @@ func select_actor_parallel_lines_part(origin: Vector3,
 
 func select_stable_actor_parallel_lines_part(origin: Vector3,
         body_center: Vector3, previous_id: String) -> String:
-    if _body_exposed() and not down_lock_enabled:
-        return BODY_MANUAL_LOCK_ID
     # AUTO-only left/right ownership. Preserve the exact midpoint rule for
     # front/rear switching; this policy operates ONLY inside that pair.
     # Both enlarged shin boxes can pass both rays directly in front of the
@@ -643,12 +664,11 @@ func select_stable_actor_parallel_lines_part(origin: Vector3,
     # whenever either grounded shin moves a few centimetres.
     if down_lock_enabled:
         return select_actor_parallel_lines_part(origin, body_center)
+    if _hull_is_nearest(origin, previous_id == BODY_MANUAL_LOCK_ID):
+        return BODY_MANUAL_LOCK_ID
     var pair: Array[String] = _lockable_shin_pair(origin)
     var first: String = pair[0]
     var second: String = pair[1]
-    if BittaranTuning.on and bool(parts[first]["broken"]) != bool(parts[second]["broken"]):
-        # 前か後ろの2本のうち、片方だけ壊れているなら、残っている方を狙う。
-        return second if bool(parts[first]["broken"]) else first
     var first_center: Vector3 = get_shin_selection_box(first).get_center()
     var second_center: Vector3 = get_shin_selection_box(second).get_center()
     var lateral_axis := Vector2(
@@ -682,16 +702,12 @@ func select_stable_actor_parallel_lines_part(origin: Vector3,
 
 func select_actor_center_line_part(origin: Vector3,
         body_center: Vector3) -> String:
-    if _body_exposed() and not down_lock_enabled:
-        return BODY_MANUAL_LOCK_ID
     if down_lock_enabled:
         return super.select_actor_center_line_part(origin, body_center)
     return _nearest_lockable_shin(origin, body_center)
 
 func select_camera_front_part(view_camera: Camera3D,
         current: String) -> String:
-    if _body_exposed() and not down_lock_enabled:
-        return BODY_MANUAL_LOCK_ID
     var result: String = super.select_camera_front_part(view_camera, current)
     if not down_lock_enabled and (result.is_empty() or result == "head"
             or result == BODY_MANUAL_LOCK_ID):
@@ -966,7 +982,7 @@ func get_part_integrity(id: String) -> float:
     return super.get_part_integrity(id)
 
 func get_part_max_integrity(id: String) -> float:
-    return BODY_MAX_HP if id == BODY_MANUAL_LOCK_ID else super.get_part_max_integrity(id)
+    return float(BALANCE.max_hp()) if id == BODY_MANUAL_LOCK_ID else super.get_part_max_integrity(id)
 
 func get_part_defense(id: String) -> float:
     return super.get_part_defense("") if id == BODY_MANUAL_LOCK_ID else super.get_part_defense(id)

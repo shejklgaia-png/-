@@ -419,16 +419,20 @@ func _paint_leg(code: String, skin: Material) -> void:
         for stage in ["Gland", "StageA", "StageB"]:
             (link[stage] as MeshInstance3D).material_overlay = skin
 
+## 灯の消えた脚（"fl" など）。壊れた見た目(bittaran_leg_wreck.gd)が受け持つ間、下は触らない。
+var dark_legs := {}
+
 ## 1 = running, 0 = the eye and every lamp are out. Only the defeat uses it.
 func set_power(power: float) -> void:
     power = clampf(power, 0.0, 6.0)
     if is_equal_approx(power, _power):
         return
     _power = power
-    if _lamps.is_empty():
-        _find_lamps(_model)
+    gather_lamps()
     for lamp in _lamps:
         var part := lamp[0] as MeshInstance3D
+        if dark_legs.has(lamp[4]):
+            continue
         var lit := lamp[2] as StandardMaterial3D
         if is_equal_approx(power, 1.0):
             part.set_surface_override_material(lamp[1], null)
@@ -439,15 +443,27 @@ func set_power(power: float) -> void:
         part.set_surface_override_material(lamp[1], own)
 
 
+func gather_lamps() -> void:
+    if _lamps.is_empty():
+        _find_lamps(_model)
+
+
 func _find_lamps(node: Node) -> void:
     var part := node as MeshInstance3D
     if part != null and part.mesh != null:
         for surface in range(part.mesh.get_surface_count()):
             var lit := part.get_active_material(surface) as StandardMaterial3D
             if lit != null and lit.emission_enabled:
-                _lamps.append([part, surface, lit, lit.duplicate()])
+                _lamps.append([part, surface, lit, lit.duplicate(), _leg_of(part)])
     for child in node.get_children():
         _find_lamps(child)
+
+
+func _leg_of(part: Node) -> String:
+    for code in LEG_SUFFIX:
+        if marker("hip_" + code).is_ancestor_of(part):
+            return code
+    return ""
 
 
 func import_summary() -> Dictionary:
