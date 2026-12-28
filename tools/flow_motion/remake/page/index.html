@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>大剣の動きの見直し</title>
+<meta name="claude:search" content="両手剣のノーマル3段、ヘヴィ、最大溜め、一歩、フロウの続き技を、今のゲームの動きと新しい動きで上下に並べて見比べるページ。技の切り替え、再生、スロー、コマ送り、場面への移動、横からとゲーム画面の切り替えができ、当たる瞬間の右ひじと剣の速さを棒で比べる。濃い灰青の地に赤の差し色。モーション比較、ビフォーアフター動画。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#252d3a;--panel:#323c4d;--ink:#fff;--sub:#c3ccd8;--hot:#ff5c57;--old:#8f9bae}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:22px 16px 56px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.1;margin:0 0 8px;font-weight:900}
+h2{font-size:24px;line-height:1.25;margin:44px 0 14px;font-weight:900}
+p{margin:0 0 12px;max-width:44em}
+.view{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);margin:16px -16px 0}
+figure{margin:0;position:relative;background:#1b212b}
+canvas{display:block;width:min(100%,33svh*1.161);margin:auto;aspect-ratio:720/620}
+figcaption{position:absolute;left:10px;top:10px;padding:2px 12px;font-weight:700;background:#1b212b;color:#fff}
+figure+figure figcaption{background:var(--hot);color:#1b0605}
+video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+.bar{padding:10px 0 0;display:grid;gap:8px}
+.row{display:flex;gap:6px}
+button{flex:1 1 auto;min-height:46px;padding:0 6px;border:0;border-radius:6px;background:var(--panel);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:#fff;color:#1b212b}
+#play{background:var(--hot);color:#1b0605;flex:2 1 110px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{width:100%;height:30px;accent-color:var(--hot);margin:0}
+.nums{display:grid;gap:22px 40px}
+.n b{display:block;font-size:17px;margin-bottom:6px}
+.n small{font-size:14px;color:var(--sub);font-weight:400;margin-left:8px}
+.b{display:grid;grid-template-columns:5em minmax(0,1fr) 5.4em;gap:10px;align-items:center;font-size:15px}
+.b i{display:block;height:14px;background:var(--old)}
+.b.new{font-weight:700}.b.new i{background:var(--hot)}
+.b span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ul{margin:0;padding-left:1.3em;max-width:40em}li{margin:0 0 8px}
+.tabs{flex-wrap:wrap;margin:14px 0 0}.tabs button{flex:1 1 30%}
+@media(max-width:679px){main{padding-top:12px}h1{font-size:28px;margin-bottom:4px}.view{margin-top:8px}.view+.bar button{font-size:14px;padding:0 3px}}
+@media(min-width:680px){canvas{width:100%}.view{grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:0}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<h1>大剣の動きの見直し</h1>
+<p>残りの大剣の技です。決まった4つの技と同じ作りで広げました。当たるタイミングとダメージは変えていません。</p>
+<div class="row tabs" id="tabs"></div>
+<div class="view"><figure><canvas id="c0" width="720" height="620"></canvas><figcaption>今のゲーム</figcaption></figure><figure><canvas id="c1" width="720" height="620"></canvas><figcaption>新しい動き</figcaption></figure></div>
+<div class="bar">
+<input id="seek" type="range" min="0" max="208" value="8" aria-label="場面">
+<div class="row"><button id="back" aria-label="1コマ戻す">−1コマ</button><button id="play">再生</button><button id="next" aria-label="1コマ進める">＋1コマ</button></div>
+<div class="row" id="jump"></div>
+<div class="row"><button data-r="1">等速</button><button data-r=".5">1/2</button><button data-r=".25">1/4</button><button data-v="game">ゲーム</button><button data-v="left">横</button></div>
+</div>
+<h2>当たる瞬間の右腕はまっすぐ</h2>
+<div class="nums" id="a"></div>
+<h2>止めてから、一気に振る</h2>
+<div class="nums" id="t"></div>
+<h2>作り方</h2>
+<ul><li>ノーマル3段は、袈裟斬り、横なぎ、溜め斬りの順です。</li>
+<li>ヘヴィも同じ3つを使い、最大まで溜めると、1回転して2撃目が入ります。</li>
+<li>フロウは、どの技から続けても同じ決めポーズへ入ります。16通りを全部作りました。</li></ul>
+<h2>決定済みの技にも入れた直し</h2>
+<ul><li>空いている手の前腕が、握り直す時に1コマで大きくはねていました。手が柄の近くに来てから握るように直しました。袈裟斬りと4つの技にも入っています。剣の動きと決めポーズは同じです。</li></ul>
+<h2>残っている所</h2>
+<ul><li>ヘヴィ2段目の途中へ一歩で割り込むと、剣は1コマで最大46度動きます。今のゲームは36度です。</li>
+<li>切り上げの当たりの直前は、右の前腕が1コマで約110度ねじれます。目安は60度です。剣の道は乱れません。</li>
+<li>切り上げと、左2連の2撃目は、当たる前後の3コマだけ柄の端が胸に最大8cm重なります。</li>
+<li>ノーマル1段目の振り終わりに回避で抜けると、剣が1コマで93度動きます。今のゲームは68度です。</li>
+<li>腕の短いヘヴィの機体では、袈裟斬りの剣先が床から4cm、左2連は2cmまで下がります。</li>
+<li>体つきを変えた機体、斧、実機ではまだ見ていません。</li></ul>
+</main>
+<video id="v" muted playsinline preload="auto" src="n-game.mp4"></video>
+<script>{
+const $=i=>document.getElementById(i),v=$('v'),C=[$('c0'),$('c1')].map(c=>c.getContext('2d')),F=60;M={n:['ノーマル3段',[['始め',8],['1段目',19],['2段目',63],['3段目',138],['戻り',166]]],h:['ヘヴィ3段',[['1段目',58],['2段目',147],['溜め',215],['溜め斬り',250],['振り抜き',257]]],m:['最大溜め',[['溜め',300],['1撃目',346],['回転',385],['2撃目',411],['戻り',490]]],hr:['ヘヴィ一歩 右',[['踏み出し',20],['止め',58],['担ぐ',80],['構え',105]]],hl:['ヘヴィ一歩 左',[['踏み出し',106],['止め',147],['担ぐ',165],['構え',192]]],f1:['切り上げ→右2連',[['切り上げ',134],['止め',160],['1撃目',200],['2撃目',230]]],f2:['右2連→左2連',[['右1',120],['右2',150],['左1',199],['左2',227]]],f3:['左2連→溜め斬り',[['左1',131],['左2',161],['溜め',215],['溜め斬り',246]]]};let rate=.5,view='game',mv='n',on=false,want=8,N=209;
+const row=(q,u,m,v,s='')=>`<div class="n"><b>${q}<small>${s}</small></b>${['今','新しい'].map((k,i)=>`<div class="b${i?' new':''}"><span>${k}</span><i style="width:${v[i]/m*100}%"></i><span>${v[i]}${u}</span></div>`).join('')}</div>`;
+$('a').innerHTML=row('ノーマル 3段とも','度',25,[23,5],'決まりは5度まで')+row('ヘヴィ1段目','度',25,[15.1,4.5])+row('ヘヴィ2段目','度',25,[11.8,4.5])+row('ヘヴィ溜め斬り','度',25,[16,4.5]);
+$('t').innerHTML=row('ノーマル2段目','度',60,[35,48],'一番速い1コマで動く角度')+row('ヘヴィ1段目','度',60,[43,53])+row('ヘヴィ2段目','度',60,[31,49])+row('フロウ右2連','度',60,[24,49]);
+$('tabs').innerHTML=Object.keys(M).map(k=>`<button data-m="${k}">${M[k][0]}</button>`).join('');
+const jump=()=>{$('jump').innerHTML=M[mv][1].map(j=>`<button data-f="${j[1]}">${j[0]}</button>`).join('')};jump();
+const now=()=>Math.min(N-1,Math.floor(v.currentTime*F+.01));
+const draw=()=>{if(v.readyState>1){C.forEach((c,i)=>c.drawImage(v,i*720,0,720,620,0,0,720,620))}};
+const ui=()=>{$('play').textContent=on?'止める':'再生';document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===rate));document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mv))};
+const go=f=>{want=Math.max(0,Math.min(N-1,f));v.currentTime=(want+.5)/F;$('seek').value=want};
+const stop=()=>{on=false;v.pause();ui()};
+const start=()=>{on=true;v.playbackRate=rate;const p=v.play();p&&p.catch(()=>{on=false;ui()});ui()};
+const tick=()=>{if(on){draw();$('seek').value=now()}requestAnimationFrame(tick)};
+v.addEventListener('seeked',draw);v.addEventListener('ended',()=>{if(on){v.currentTime=0;start()}});
+v.addEventListener('loadedmetadata',()=>{N=Math.round(v.duration*F);$('seek').max=N-1;v.playbackRate=rate;go(want);if(on)start()});
+$('play').onclick=()=>{if(on){stop();want=now()}else start()};
+$('back').onclick=()=>{const f=on?now():want;stop();go(f-1)};$('next').onclick=()=>{const f=on?now():want;stop();go(f+1)};
+$('seek').oninput=e=>{stop();go(+e.target.value)};
+$('jump').onclick=e=>{const b=e.target.closest('button');if(b){stop();go(+b.dataset.f)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-r],[data-v],[data-m]');if(!b)return;if(b.dataset.r){rate=+b.dataset.r;v.playbackRate=rate}else{const a=mv+view;if(b.dataset.v)view=b.dataset.v;else mv=b.dataset.m;if(a!==mv+view){if(b.dataset.m){want=M[mv][1][0][1];jump()}else want=on?now():want;v.src=mv+'-'+view+'.mp4';v.load()}}ui()});
+ui();if(v.readyState>0)go(want);tick();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)start();
+}</script></body></html>
