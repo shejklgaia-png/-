@@ -1,0 +1,26 @@
+{
+  "base": 705,
+  "base_pck_sha256": "f1cf71d5fce3427eb1f2356714dbbff8b46f1ba4e7b1a572d6a8435616b8ba5c",
+  "base_entries": 437,
+  "merged_entries": 439,
+  "version": 279,
+  "game_commit": "ab78ad02e31eec6fcd5ac9cf5107726ef58154ef",
+  "changed": [
+    {
+      "path": ".godot/imported/uchidaya_m2_deep_c.ogg-011ea3bd6d5da97d5bffaa8fc651d53d.oggvorbisstr",
+      "before": null,
+      "sha256": "9d23b2c20f9be575bfbf7fbf88b37d3409775181842216a121dc2db3d8154741"
+    },
+    {
+      "path": "assets/boot/uchidaya_m2_deep_c.ogg.import",
+      "before": null,
+      "sha256": "16d7da38ade2d6b6763d221890b4b96eb03f88769a9ef066120827c6e9280e6a"
+    },
+    {
+      "path": "scripts/sera_boot_logo.gdc",
+      "before": "5d6151073256369fe03a7bc0c7cec7de32feaa4a0d7905bd44b5d008cd099a87",
+      "sha256": "3b866074633154673940c05576e97bbcdb751f85eb2a54b1997424cc9eced76d"
+    }
+  ],
+  "removed": []
+}
