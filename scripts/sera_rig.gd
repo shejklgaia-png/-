@@ -1119,7 +1119,7 @@ func _apply_one_hand_gaze(delta: float) -> bool:
         ray = front
     # 戻りの終わりは、待機の首と頭へ渡す。
     var left := float(animations[current_clip]["length"]) - clip_time if recovering else INF
-    _one_hand_gaze.present(neck, head, ray, 0.0 if combat_paused else delta, smoothstep(0.0, SwordGaze.HAND_OVER, left))
+    _one_hand_gaze.present(neck, head, ray, 0.0 if combat_paused else delta, smoothstep(0.0, SwordGaze.HAND_OVER, left), current_clip == STRIKE_3_CLIP)
     if is_instance_valid(head_c_proxy):
         var proxy_parent: Node3D = head_c_proxy.get_parent_node_3d()
         if is_instance_valid(proxy_parent):
