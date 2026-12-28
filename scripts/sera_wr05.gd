@@ -46,6 +46,8 @@ const BASE := Vector3(0.003, -0.12, 0.40)
 const RIGHT := Vector3(0.110, -0.061, 0.0)
 const SLOT := Vector3(0, 0, -0.077051765)
 const LEFT := Vector3(-0.110, -0.061, 0)
+## 右肩の付け根を前へ出した量の、この割合だけ上へも持ち上げる。左は振りかぶりで前へ出ていて当たりで急に引くので、上げると左腕が跳ねる
+const SHOULDER_RISE := 0.7
 const ARM_NAMES := ["Shoulder_L","UpperArm_L","Forearm_L","Hand_L",
     "Shoulder_R","UpperArm_R","Forearm_R","Hand_R"]
 static var keys := PackedByteArray()
@@ -637,10 +639,13 @@ func shoulder_offset(bone: Node3D) -> Vector3:
         offset += 6
     elif bone != joints.get("Shoulder_L"):
         return Vector3.ZERO
+    var at: Vector3
     if _upper >= 0.0:
         var row := floori(_upper)
-        return _delta(row*Data.STRIDE + offset).lerp(_delta(_next_row(row)*Data.STRIDE + offset), _upper-float(row))
-    return _delta(a + offset).lerp(_delta(b + offset), weight)
+        at = _delta(row*Data.STRIDE + offset).lerp(_delta(_next_row(row)*Data.STRIDE + offset), _upper-float(row))
+    else:
+        at = _delta(a + offset).lerp(_delta(b + offset), weight)
+    return at + Vector3.UP * maxf(0.0, -at.z) * SHOULDER_RISE if bone == joints.get("Shoulder_R") else at
 
 const ScrapFit = preload("res://scripts/sera_scrap_fit.gd")
 const BodyShape = preload("res://scripts/sera_body_shape.gd")

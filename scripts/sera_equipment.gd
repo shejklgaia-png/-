@@ -479,7 +479,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _prepare_combat_neck_seat(current_for("head"), torso)
     if ModularArmor.is_modular(torso):
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
-            ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso)
+            ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso, _cover_was, _cover_share_now())
         _fit_modular_back()
         _fit_body_back(torso)
     if current_for("booster") == ModularArmor.ORG:
@@ -1108,6 +1108,31 @@ var f1_before: Dictionary = {}
 # 寄せない胴にF1の腕を付けた時も、両手剣を振る間は左手で柄を握る。構えへ戻る間に、元の腕の形へ戻す。
 var _great_share := 0.0
 var _great_share_frame := -1
+
+## 大剣で斬る間だけ、肩当てを上腕に付いて回す（1で全部）。構え、歩き、ほかの武器は元の決まりのまま。
+var _cover_was: Dictionary = {}
+var _cover_share := 0.0
+var _cover_share_frame := -1
+func _cover_share_now() -> float:
+    var now := Engine.get_process_frames()
+    if now == _cover_share_frame:
+        return _cover_share
+    _cover_share_frame = now
+    var goal := 0.0
+    var weapon := current_for("weapon_r")
+    if HandRules.swings_greatsword(weapon) and weapon not in HandRules.HAMMERS:
+        var clip := str(rig.get("current_clip"))
+        var time := float(rig.get("clip_time"))
+        if clip in ["Heavy_01", "Heavy_02", "Heavy_03"]:
+            goal = 1.0
+        elif clip.begins_with("Heavy_Return_"):
+            goal = 1.0 - smoothstep(0.05, 0.45, time)
+        elif clip.begins_with("Claw_0_FLOW") or clip.begins_with("Claw_0_GHEAVY"):
+            goal = 1.0
+        elif clip.begins_with("Claw_Return_FLOW") or clip.begins_with("Claw_Return_GHEAVY"):
+            goal = 1.0 - smoothstep(0.05, 0.45, time)
+    _cover_share = move_toward(_cover_share, goal, rig.get_process_delta_time() / 0.12)
+    return _cover_share
 
 func _great_swing_share() -> float:
     var now := Engine.get_process_frames()

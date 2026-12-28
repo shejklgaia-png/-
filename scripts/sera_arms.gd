@@ -586,7 +586,17 @@ func _flex_angle() -> float:
 func shoulder_offset(bone: Node3D) -> Vector3:
     if bone.name == &"Neck" and neck_shown and not _neck_keys.is_empty():
         return Vector3.DOWN * _neck_sink()
+    # 大剣の表の164(右)・176(左)は、斬る時に肩の付け根を前へ出す量。ほかの武器の表では、176は鞘の向き
+    if style() == "GREAT":
+        if bone == joints.get("Shoulder_R"):
+            return _lean(_scalar(164))
+        if bone == joints.get("Shoulder_L"):
+            return Vector3.ZERO if _left_still else Vector3.FORWARD * _scalar(176)
     return super.shoulder_offset(bone)
+
+## 右肩の付け根を前へ出す時は、上へも持ち上げる。前へ出しただけの下がった肩は、入って見えない
+func _lean(ahead: float) -> Vector3:
+    return Vector3(0.0, maxf(0.0, ahead) * SHOULDER_RISE, -ahead)
 
 func _neck_sink() -> float:
     var last: Array = _neck_keys[0]
@@ -608,6 +618,8 @@ func _standard_shoulder() -> float:
     for i in SPINE.size():
         turn = turn * rotation(Bank.JOINTS.find(SPINE[i]) * 8)
         at += turn * (STANDARD[i] as Vector3)
+    if style() == "GREAT":
+        at += turn * _lean(_scalar(164))
     return STANDARD_WAIST + at.y + waist().y
 
 ## 姿勢が決まった後に、攻撃の間だけ呼ぶ。shoulder は実際の右肩の高さ（床から）。前の動きとまざる出だしは見ない
@@ -671,7 +683,10 @@ func _scalar(offset: int) -> float:
     return lerpf(rows.decode_s16(a + offset), rows.decode_s16(b + offset), weight) * 0.001
 
 # 武器を手や前腕へ付ける。柄を握る武器は、握る場所と柄の回りを表から読む
+## 左肩を前へ出すと、左手が肩の近くを通る時にひじが裏返る腕（出さなくても柄に届く）
+var _left_still := false
 func mount(arms: String) -> void:
+    _left_still = arms == "AST"
     if worn.is_empty() or style() == "BUILT":
         return
     grip = Scrap.GRIP[arms] if Scrap.has(arms) else GRIPS.get(arms, Rabbit.SETS[arms]["grip"] if Rabbit.SETS.has(arms) else RIGHT)

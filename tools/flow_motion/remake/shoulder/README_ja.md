@@ -12,3 +12,13 @@
 | `jumps.py` | ゲームの記録から、1コマの跳ねを見る |
 
 表を変えたら、狙いの補正（`tools/strike_aim/bake.gd` の大剣3行）、剣の弧（`tools/sword_fx/`、胸から見た道なので胸の回りを変えると必ずずれる）、コンボ画面の見本（`NORMAL_GREAT`・`NORMAL_LONG`）も作り直す。
+
+## 大きい斬り（フロウ・ヘヴィ）
+`bash tools/flow_motion/remake/shoulder/make_flow.sh 出力.gd` で、本編と同じ `assets/arms/poses.gd` ができる（元は v782 の表。2026-12-29 に確かめた）。
+
+| 道具 | すること |
+|---|---|
+| `lean_flow.py`・`KF.json` | 技を8つの型（右上からの袈裟、左からの斬り、真下、切り上げなど）に分け、当たりの前後の胸の回りと、肩の付け根の前後を足す。肩の量は、大剣の行で空いていた列82（右）と列88（左）に mm で入れる |
+| `opt_flow.py 元の表.gd 型…` | 鍵を探して `KF.json` に書く |
+
+右肩を前へ出した分の7割は、ゲームの側（`sera_wr05.gd` の `SHOULDER_RISE`）で上へも持ち上げる。表の値は前後だけ。直した後に作り直す物はノーマルと同じ（弧は `only=FLOW` と `GHEAVY`、見本は `FLOW` と `GHEAVY`）。
