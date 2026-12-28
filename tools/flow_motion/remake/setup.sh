@@ -9,6 +9,7 @@ mkdir -p $W/{game,gbase,out/pg,out/kf,author/cache}
 git -C "$REPO" archive HEAD | tar -x -C $W/game; git -C "$REPO" archive origin/main | tar -x -C $W/gbase
 cp -r "$HERE"/author/. $W/author/; cp -r "$HERE"/view $W/view
 for x in "$HERE"/data/*.xz; do xz -dc "$x" > $W/out/$(basename "$x" .xz); done
+cp "$HERE"/data/kf/*.pkl $W/out/kf/
 sed -i "s#/home/user/tools_dl/godot/Godot_v4.7.2-stable_linux.x86_64#$G#" $W/author/*.sh
 for d in game gbase; do (cd $W/$d && timeout 1500 "$G" --headless --import > $W/out/import_$d.log 2>&1) & done; wait
 echo "できた: $W。確かめ方: cd $W/author && bash b1.sh t1 && python3 same.py t1 r2"
