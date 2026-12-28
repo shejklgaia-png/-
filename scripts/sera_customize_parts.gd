@@ -30,13 +30,14 @@ const KIND_WORDS := {
     "ツインブレード": "双剣 ソウケン 剣 ケン 刃 ヤイバ twin blade",
     "ナックル": "拳 コブシ 籠手 コテ 格闘 knuckle fist",
     "ポール": "棒 ボウ 杖 ツエ 長柄 ナガエ 槍 ヤリ 薙刀 ナギナタ pole staff",
+    "ハンマー": "槌 大槌 ハンマ hammer",
     "シールド": "盾 タテ shield",
     "頭部": "頭 アタマ トウブ ヘッド head",
     "胴部": "胴 ドウブ 胴体 体 カラダ ボディ torso body",
     "胴体部": "胴部 ドウブ ドウタイブ 体 カラダ ボディ torso body",
     "脚部": "脚 足 アシ キャクブ レッグ leg",
     "腕部": "腕 ウデ ワンブ アーム arm",
-    "ブースター": "背中 セナカ 推進 booster",
+    "ブースター": "背部 背中 セナカ 推進 バックパック booster",
 }
 const SLOT_WORDS := {
     "weapon_r": "右手 ミギテ 武器 ブキ weapon", "weapon_l": "左手 ヒダリテ 武器 ブキ weapon"}
@@ -68,9 +69,12 @@ const READINGS := {
     "長": "チョウ ナガ", "車": "シャ クルマ", "外": "ガイ ソト", "L": "エル",
 }
 # 照合では読み飛ばす字：空白、改行、中黒など。
-const SKIPPED := " \n\t　・_/.．,、"
+const SKIPPED := "･＿／ \n\t　・_/.．,、"
 # かなの後ろなら長音（クロ-＝クロー）、それ以外なら型番の区切りとして読み飛ばす。
-const DASHES := "ー-‐−ｰ"
+const DASHES := "ー-‐−ｰ－‑"
+const KANA := "ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン"
+const CLEAR_KANA := "ウカキクケコサシスセソタチツテトハヒフヘホ"
+const VOICED_KANA := "ヴガギグゲゴザジズゼゾダヂヅデドバビブベボ"
 # ァィゥェォッャュョヮ。どれも1つ後ろが普通の大きさの字。
 const SMALL_KANA := "ァィゥェォッャュョヮ"
 
@@ -158,7 +162,8 @@ static func items_for(slot: String, selection: Dictionary, owned: Array) -> Arra
             continue
         var item := _item(blueprint, selection)
         item["uid"] = str(entry.get("uid", ""))
-        for effect: Dictionary in Affixes.sanitize(entry.get("affixes", [])):
+        item["effects"] = Affixes.sanitize(entry.get("affixes", []))
+        for effect: Dictionary in item["effects"]:
             item["bonus"] += int(effect["value"])
         item["extra"] = "追加性能 +%d%%" % item["bonus"] if item["bonus"] > 0 else ""
         item["favorite"] = bool(entry.get("favorite", false))
@@ -196,9 +201,18 @@ static func _item(id: String, selection: Dictionary) -> Dictionary:
     var slot := str(record["slot"])
     var set_id := str(record["rig_set"])
     var lines := PrototypeCatalog.equipment_lines(id).split("\n")
+    var kind := lines[lines.size() - 1] if lines.size() > 1 else ""
+    if kind == "両手武器":
+        if set_id in HandRules.HAMMERS:
+            kind = "ハンマー"
+        elif set_id == HandRules.GREATAXE:
+            kind = "アックス"
+        elif HandRules.swings_greatsword(set_id):
+            kind = "大剣"
+    var label := str(record["name"]) if HAND_LABELS.has(slot) else lines[0]
     return {
         "id": id, "uid": "", "slot": slot, "set": set_id,
-        "name": lines[0], "kind": lines[lines.size() - 1] if lines.size() > 1 else "",
+        "name": label if not label.is_empty() else kind, "kind": kind,
         "two_handed": slot == "weapon_r" and HandRules.TWO_HANDED.has(set_id),
         "usable": HandRules.can_equip(selection, slot, set_id),
         "favorite": false, "junk": false, "bonus": 0, "extra": "",
@@ -223,7 +237,7 @@ static func find(items: Array[Dictionary], query: String) -> Dictionary:
         if tokens.all(func(token: String) -> bool: return _hits(key, token, kinds.has(token))):
             named.append(item)
         elif tokens.all(func(token: String) -> bool:
-                return _hits(key, token, kinds.has(token)) or str(key["note"]).contains(token)):
+                return _hits(key, token, kinds.has(token)) or (not kinds.has(token) and str(key["note"]).contains(token))):
             described.append(item)
     return {"named": named, "described": described}
 
@@ -259,7 +273,16 @@ static func normalize(raw: String) -> String:
         if SKIPPED.contains(letter):
             continue
         var code := letter.unicode_at(0)
-        if code >= 0xFF01 and code <= 0xFF5E:
+        if code == 0xFF9E or code == 0xFF9F:
+            var plain_set := CLEAR_KANA if code == 0xFF9E else "ハヒフヘホ"
+            var voiced := VOICED_KANA if code == 0xFF9E else "パピプペポ"
+            var at := plain_set.find(plain.right(1)) if not plain.is_empty() else -1
+            if at >= 0:
+                plain = plain.left(-1) + voiced[at]
+            continue
+        if code >= 0xFF66 and code <= 0xFF9D:
+            code = KANA.unicode_at(code - 0xFF66)
+        elif code >= 0xFF01 and code <= 0xFF5E:
             code -= 0xFEE0
         elif code >= 0x3041 and code <= 0x3096:
             code += 0x60
@@ -272,6 +295,17 @@ static func normalize(raw: String) -> String:
 
 static func _search_key(item: Dictionary) -> Dictionary:
     var words := PackedStringArray([str(item["name"]), str(item["kind"])])
+    if BODY.has(item["slot"]):
+        words.append(kin_name(kin_of(item["set"])))
+    words.append(str(item["set"]))
+    if item["slot"] == "weapon_r":
+        words.append("武装")
+        if item["two_handed"]:
+            words.append("両手武器")
+    elif item["slot"] == "weapon_l":
+        words.append("武装")
+    for effect: Dictionary in item.get("effects", []):
+        words.append(Affixes.EFFECT_NAMES[effect["id"]])
     words.append_array(str(KIND_WORDS.get(item["kind"], "")).split(" ", false))
     words.append_array(str(SLOT_WORDS.get(item["slot"], "")).split(" ", false))
     if item["slot"] == "weapon_r":

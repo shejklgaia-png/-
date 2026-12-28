@@ -1,13 +1,6 @@
 extends Control
-## カスタマイズ画面の枠。下の列の5つのボタンで、機体・武器・自分の機体・塗装・コンボを行き来する。
-##
-## 各ページは sera_customize_page.gd を土台にした別ファイル。ここは、開閉、下の列、装着、元に戻す、
-## 3Dのカメラ、文字入力、タッチを受け持つ。
-## 「元に戻す」は、何かを替えるまで出さない。替えた時の一言は、しばらくしたら消える。
-## 自分の機体は、NEXUSに立っている本物の3Dをその場で映す。3Dを見せないページでは3Dを止める。
-## よく押すものは下に集め、左利き設定では左右を入れ替える。
-##
-## 呼び出すのはcommand_nexus.gd。hostには型を付けない。
+## 上に戻る・検索・取り消し、下に5つのタブ。確定前の候補は展示リグだけに反映。
+const Fitting = preload("res://scripts/sera_customize_fitting.gd")
 const Parts = preload("res://scripts/sera_customize_parts.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const Page = preload("res://scripts/sera_customize_page.gd")
@@ -25,10 +18,10 @@ const Edition = preload("res://scripts/sera_edition.gd")
 
 const SIDE := 14.0
 const GAP := 8.0
-const BAR := 92.0 # 下の列の高さ
-const EXIT := 62.0 # 「戻る」の幅
-const BAND := 62.0 # 「元に戻す」の高さ
-const UNDO := 156.0
+const BAR := 96.0
+const HEADER := 96.0
+const BAND := 60.0
+const UNDO := 120.0
 const AWAY := 7.4 # カメラから自分の機体までの距離。どのページも同じにし、大きさは画角で合わせる
 const TILT := deg_to_rad(4.0) # 見下ろす角度
 const WHOLE_TURN := deg_to_rad(25.0) # 全身を見せる時に、正面から回す上限
@@ -41,12 +34,22 @@ const MOUSE := -10
 const NO_FINGER := -99
 # 小さいほど有利な性能。重さだけは良し悪しを決めず、増減だけを示す。
 const LOWER_IS_BETTER: Array[String] = ["攻撃EN消費", "ガードEN消費", "ガード移行"]
-const TABS: Array[Array] = [["machines", "machines", "機体"], ["weapons", "sword", "武器"],
-    ["mine", "machines", "自分の機体"], ["paint", "roller", "塗装"], ["combos", "combo", "コンボ"]]
+const TABS: Array[Array] = [["mine", "rig", "機体"], ["machines", "machines", "パーツ"],
+    ["weapons", "sword", "武装"], ["combos", "combo", "コンボ"], ["paint", "roller", "塗装"]]
+const HELP := {
+    "mine": "機体か装備欄をタップして変更　・　ドラッグで回転",
+    "machines": "候補をタップして試着　・　一式からも部位を選べます",
+    "weapons": "武装をタップして試着　・　装備前に性能を比較できます",
+    "combos": "武器種ごとにコンボを設定　・　技名や入力でも検索できます",
+    "paint": "機体をタップして部位を選択　・　色と質感を調整できます",
+}
+const PLACEHOLDER := {"machines": "パーツ名・部位・型番で検索",
+    "weapons": "武装名・種類・型番で検索", "combos": "武器種・技・入力で検索"}
 
+var fitting := Fitting.new()
 var host: Node
 var opened := false
-var here := "machines" # 開いているページ
+var here := "mine" # 開いているページ
 var pages: Dictionary = {}
 
 var _tabs: Dictionary = {}
@@ -54,7 +57,7 @@ var _exit: Tiles.Tab
 var _band: ColorRect
 var _note: Tiles.Note
 var _undo_button: Tiles.Command
-var _find_button: Tiles.Tab
+var _caption: Tiles.Note
 var _search_box: Tiles.Tile
 var _field: LineEdit
 var _clear_button: Tiles.Command
@@ -82,7 +85,6 @@ var _turn: Tween
 var _front := 0.0 # 正面を向いている時の向き
 var _turned := 0.0 # 正面から向け直した分
 var _looking := false # 3Dを見せているページにいる
-var _search_open := false
 var _keyboard := 0.0 # キーボードが隠している高さ
 var _keyboard_wait := 0.0
 var _window_height := 0
@@ -123,13 +125,12 @@ func _build() -> void:
     _note = Tiles.Note.new()
     add_child(_note)
     _undo_button = Tiles.Command.new()
-    _undo_button.title = "元に戻す"
+    _undo_button.title = "1手戻す"
     _undo_button.action = _undo_last
     add_child(_undo_button)
-    _find_button = Tiles.Tab.new()
-    _find_button.icon = "search"
-    _find_button.action = _toggle_search
-    add_child(_find_button)
+    _caption = Tiles.Note.new()
+    _caption.header = true
+    add_child(_caption)
     _build_search()
     _portrait = Portrait.new()
     add_child(_portrait)
@@ -147,7 +148,7 @@ func _build_search() -> void:
     add_child(_search_box)
     _field = LineEdit.new()
     _field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _field.max_length = 24
+    _field.max_length = 40
     _field.context_menu_enabled = false
     _field.add_theme_font_override("font", LaboSkin.ui_font())
     _field.add_theme_font_size_override("font_size", 24)
@@ -160,14 +161,14 @@ func _build_search() -> void:
     _field.text_submitted.connect(func(_text: String) -> void: _stop_typing())
     _search_box.add_child(_field)
     _clear_button = Tiles.Command.new()
-    _clear_button.title = "やめる"
-    _clear_button.action = _toggle_search
+    _clear_button.icon = "close"
+    _clear_button.action = clear_search
     add_child(_clear_button)
 
 
 # ---------------------------------------------------------------- 開閉
 
-func open(page := "machines") -> bool:
+func open(page := "mine") -> bool:
     if opened or host.focused_target != "CUSTOMIZE" or host.in_transition or (
             not is_instance_valid(host.sera_display_rig)):
         return false
@@ -179,7 +180,8 @@ func open(page := "machines") -> bool:
     _undo.clear()
     _began = gear()
     _message_left = 0.0
-    _search_open = false
+    for id in ["machines", "weapons"]:
+        pages[id].reset_browser()
     _looking = false
     _turned = 0.0
     _front = host.sera_display_rig.rotation.y
@@ -206,6 +208,9 @@ func close() -> void:
         return
     _stop_typing()
     _drop_touch()
+    if not restore_preview():
+        host._apply_system_equipment()
+        fitting = Fitting.new()
     for tween: Tween in [_slide, _camera, _turn]:
         if tween != null and tween.is_valid():
             tween.kill()
@@ -225,6 +230,8 @@ func close() -> void:
 
 func _exit_tree() -> void:
     if opened:
+        if fitting.active and is_instance_valid(host) and is_instance_valid(host.sera_display_rig):
+            fitting.restore(self)
         _show_world(true)
 
 
@@ -235,12 +242,15 @@ func step_back() -> bool:
     if _field.is_editing():
         _stop_typing()
         return true
-    if _searching():
-        _toggle_search()
-        return true
     if pages[here].step_back():
         return true
+    if not pages[here].search.is_empty():
+        clear_search()
+        return true
     if Time.get_ticks_msec() < _guard_until:
+        return true
+    if here != "mine":
+        go("mine")
         return true
     return false # hostがNEXUSの部屋へ戻す
 
@@ -248,6 +258,8 @@ func step_back() -> bool:
 func go(id: String) -> void:
     if id == here:
         pages[here].step_back()
+        return
+    if not restore_preview():
         return
     _stop_typing()
     pages[here].leave()
@@ -262,6 +274,7 @@ func _enter() -> void:
         _tabs[id].chosen = id == here
     _read_worn()
     _field.text = pages[here].search
+    _field.placeholder_text = PLACEHOLDER.get(here, "")
     pages[here].enter()
     refresh()
 
@@ -298,64 +311,62 @@ func spread(widths: Array[float], y: float, height: float) -> Array[Rect2]:
 
 
 func layout() -> void:
-    size = host.hud.size
+    if size != host.hud.size:
+        size = host.hud.size
     var page: Page = pages[here]
     var typing := _keyboard > 0.0
     var floor_y := _bottom() - BAR
-    var areas := spread([EXIT, 0.0, 0.0, 0.0, 0.0, 0.0], floor_y, BAR)
-    Page.fit(_exit, areas[0])
+    var areas := spread([0.0, 0.0, 0.0, 0.0, 0.0], floor_y, BAR)
     for i in range(TABS.size()):
-        Page.fit(_tabs[TABS[i][0]], areas[i + 1])
+        var tab: Tiles.Tab = _tabs[TABS[i][0]]
+        Page.fit(tab, areas[i])
+        tab.visible = not typing
     if typing:
         floor_y = size.y - _keyboard
-    _exit.visible = not typing
-    for tab: Tiles.Tab in _tabs.values():
-        tab.visible = not typing
-    _search_box.visible = _searching()
-    _clear_button.visible = _searching()
-    if _searching():
-        floor_y -= GAP + 74.0
-        areas = spread([0.0, 120.0], floor_y, 74.0)
-        Page.fit(_search_box, areas[0])
-        Page.fit(_clear_button, areas[1])
-        _field.position = Vector2(64.0, 0.0)
-        _field.size = Vector2(areas[0].size.x - 72.0, 74.0)
-    Page.fit(_band, Rect2(0.0, floor_y - GAP * 2.0 - BAND, size.x, BAND + GAP * 2.0))
-    _place_band()
-    if not page.listing():
-        floor_y -= GAP + BAND
-    _find_button.visible = page.can_search() and not _searching()
-    Page.fit(_find_button, Rect2(size.x - SIDE - 64.0, 8.0, 64.0, 58.0))
-    page.position = Vector2.ZERO
-    page.size = Vector2(size.x, floor_y - GAP)
-    page.room = Rect2(SIDE, 0.0, size.x - SIDE * 2.0, floor_y - GAP)
+    var top := spread([76.0, 0.0, UNDO], 10.0, HEADER - 20.0)
+    Page.fit(_exit, top[0])
+    Page.fit(_undo_button, top[2])
+    var finding := page.can_search()
+    _search_box.visible = finding
+    _clear_button.visible = finding and not _field.text.is_empty()
+    _caption.visible = not finding
+    Page.fit(_caption, top[1].grow_individual(-14, 0, 0, 0))
+    _caption.say(page.caption())
+    if finding:
+        Page.fit(_search_box, top[1])
+        Page.fit(_clear_button, Rect2(top[1].end.x - 70.0, top[1].position.y, 70.0, top[1].size.y))
+        _field.position = Vector2(61.0, 0.0)
+        _field.size = Vector2(top[1].size.x - (136.0 if _clear_button.visible else 72.0), top[1].size.y)
+    Page.fit(_band, Rect2(0.0, floor_y - BAND, size.x, BAND))
+    Page.fit(_note, Rect2(SIDE + 8.0, floor_y - BAND, size.x - 2.0 * SIDE - 16.0, BAND))
+    page.position = Vector2(0.0, HEADER)
+    page.size = Vector2(size.x, maxf(100.0, floor_y - HEADER - (0.0 if typing else BAND)))
+    page.room = Rect2(SIDE, 0.0, size.x - SIDE * 2.0, page.size.y)
     page.lay()
     page.queue_redraw()
+    _place_band()
     queue_redraw()
     _show_diag(here == "mine" and page.more)
 
 
-## 一言と「元に戻す」。どちらも要らない時は、帯ごと消す。
 func _place_band() -> void:
-    var saying := _message_left > 0.0
-    var undoing := not _undo.is_empty()
-    _band.visible = (saying or undoing) and _keyboard <= 0.0
-    _note.visible = _band.visible and saying
-    _undo_button.visible = _band.visible and undoing
-    var widths: Array[float] = [0.0]
-    if undoing:
-        widths.append(UNDO)
-    var areas := spread(widths, _band.position.y + GAP, BAND)
-    Page.fit(_note, areas[0].grow_individual(-4.0, 0.0, -4.0, 0.0))
-    if undoing:
-        Page.fit(_undo_button, areas[1])
+    _band.visible = _keyboard <= 0.0
+    _note.visible = _band.visible
+    _undo_button.muted = _undo.is_empty() or fitting.active
+    if _message_left <= 0.0:
+        var hint: String = pages[here].hint()
+        _note.say(HELP[here] if hint.is_empty() else hint)
+    _note.subtle = _message_left <= 0.0
+    _note.queue_redraw()
 
 
 func _draw() -> void:
     if pages.is_empty():
         return
-    var top: float = pages[here].size.y
-    draw_rect(Rect2(0.0, top, size.x, size.y * 2.0), Tiles.DESK)
+    draw_rect(Rect2(0.0, 0.0, size.x, HEADER), Tiles.DESK)
+    draw_rect(Rect2(0.0, HEADER - 2.0, size.x, 2.0), Tiles.LINE)
+    var bottom: float = pages[here].size.y + HEADER
+    draw_rect(Rect2(0.0, bottom, size.x, size.y), Tiles.DESK)
 
 
 ## hostが画面を並べ直した後に呼ばれる。
@@ -381,11 +392,11 @@ func _show_diag(shown: bool) -> void:
     if is_instance_valid(diag):
         diag.visible = shown and Edition.dev()
         if opened:
-            diag.position = Vector2(size.x - SIDE - diag.size.x, 18.0)
+            diag.position = Vector2(size.x - SIDE - diag.size.x, HEADER + 12.0)
     if is_instance_valid(probe):
         probe.visible = shown and opened and Edition.dev()
         if opened and is_instance_valid(diag):
-            probe.position = Vector2(size.x - SIDE - probe.size.x, 24.0 + diag.size.y)
+            probe.position = Vector2(size.x - SIDE - probe.size.x, HEADER + 18.0 + diag.size.y)
 
 
 # ---------------------------------------------------------------- 今の状態
@@ -414,7 +425,10 @@ func worn_name(part: String) -> String:
         var held := str(host.sera_display_rig.call("get_equipment_selection", part))
         if Parts.HandRules.LONG_BLADE_ARMS.values().has(held):
             return Parts.HandRules.TWO_HANDED[held]
-    return Parts.PrototypeCatalog.equipment_lines(blueprint(part)).get_slice("\n", 0)
+    var id := blueprint(part)
+    if Parts.HAND_LABELS.has(part):
+        return str(Parts.PrototypeCatalog.spec(id).get("name", id))
+    return Parts.PrototypeCatalog.equipment_lines(id).get_slice("\n", 0)
 
 
 func blocker(part: String) -> Dictionary:
@@ -476,26 +490,23 @@ func outfit() -> Dictionary:
     return all
 
 
+func restore_preview() -> bool:
+    if not fitting.active or fitting.restore(self):
+        return true
+    say("試着を解除できませんでした。装備の変更を中止しました", true)
+    return false
+
+
 ## 品目をまとめて付ける。1回の「元に戻す」で全部戻る。items は部位→品目。
 func wear(items: Dictionary, text: String) -> bool:
+    if not restore_preview():
+        return false
     var before := outfit()
     var closed := closed_slots()
     var rested := _rested_hand
-    var target := before.duplicate()
-    for part: String in items:
-        target[part] = {"set": items[part]["set"], "uid": items[part]["uid"]}
-    # サーベルの腕を外す時は、腕の長刃に替える前の武器を持たせる。付けた時は、右手武器を「腕の長刃」にする。
-    if items.has("arms") and not items.has("weapon_r"):
-        var blades: Array = Parts.HandRules.LONG_BLADE_ARMS.values()
-        var was: bool = blades.has(before["weapon_r"]["set"])
-        var now: String = Parts.HandRules.arm_blade_choice({"arms": items["arms"]["set"]})
-        if not now.is_empty():
-            if not was:
-                _rested_hand = before["weapon_r"]
-            target["weapon_r"] = {"set": now, "uid": ""}
-        elif was:
-            target["weapon_r"] = _rested_hand if not _rested_hand.is_empty() else {
-                "set": Parts.PrototypeCatalog.default_rig_set("weapon_r"), "uid": ""}
+    var plan := Fitting.target_for(before, items, rested)
+    var target: Dictionary = plan["target"]
+    _rested_hand = plan["rested"]
     if not dress(target):
         _rested_hand = rested
         say("装備できませんでした。元の装備のままです", true)
@@ -550,12 +561,7 @@ func show_exhibit() -> void:
 
 
 func _dress(rig: Node3D, target: Dictionary) -> bool:
-    var blades: Array = Parts.HandRules.LONG_BLADE_ARMS.values()
-    # 使えるかどうかを決める部位を先に付ける（頭・胴 → ブースター、腕 → 右手 → 左手）。
-    var order: Array[String] = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
-    # 腕の長刃はその腕にしか付かない。外す時は、腕より前に右手を替える。
-    if blades.has(str(rig.call("get_equipment_saved_selection", "weapon_r"))) and not blades.has(target["weapon_r"]["set"]):
-        order.push_front("weapon_r")
+    var order := Fitting.slot_order(str(rig.call("get_equipment_saved_selection", "weapon_r")), target)
     for part in order:
         var wanted: Dictionary = target[part]
         if _now(rig, part) == wanted:
@@ -584,7 +590,11 @@ func closed_slots() -> Array[String]:
 
 ## 装備・塗装・コンボを、1手ずつ戻す。
 func _undo_last() -> void:
+    if fitting.active:
+        say("試着を終了すると、前の変更を取り消せます")
+        return
     if _undo.is_empty():
+        say("取り消せる変更はありません")
         return
     var last: Dictionary = _undo.back()
     var ok := false
@@ -625,6 +635,7 @@ func look(quick := false) -> void:
     if not opened:
         return
     var area: Rect2 = pages[here].frame()
+    area.position += pages[here].position
     _show_world(area.has_area())
     if not area.has_area():
         _looking = false
@@ -633,6 +644,11 @@ func look(quick := false) -> void:
     var whole := not Parts.SLOTS.has(part)
     var turn := _facing(part)
     var seen := sight(part, turn)
+    if not seen.has_area() and not whole:
+        # 腕内蔵武装のように単独メッシュを持たない場合も、前の拡大位置に取り残さない。
+        whole = true
+        turn = _facing(HELD)
+        seen = sight(HELD, turn)
     if not seen.has_area():
         return
     # 部位へ寄る時も、まわりが少し見えるだけの広さを残す。
@@ -657,6 +673,8 @@ func look(quick := false) -> void:
 ## 部位が画面で占める広さ（m）。機体の足元が原点で、右と上が正。部位を書かなければ身体の全部。
 ## HELD なら、身体のまわりの、はみ出し過ぎない所まで武器と盾も入れる。turn は、正面から回した角度。
 func sight(part: String, turn: float) -> Rect2:
+    if part == "full":
+        return _sight_of(Parts.SLOTS, turn)
     if Parts.SLOTS.has(part):
         return _sight_of([part], turn)
     var body := _sight_of(Parts.BODY, turn)
@@ -807,21 +825,10 @@ func part_at(point: Vector2) -> String:
 
 # ---------------------------------------------------------------- 検索
 
-func _searching() -> bool:
-    return _search_open and pages[here].can_search()
-
-
-func _toggle_search() -> void:
-    _search_open = not _search_open
-    _field.placeholder_text = "名前・種類で探す（例：%s）" % ("斧" if here == "weapons" else "うさぎ")
-    if _search_open:
-        refresh()
-        _start_typing()
-        return
+func clear_search() -> void:
     _stop_typing()
-    _field.clear()
+    _field.text = ""
     _on_query_changed("")
-    refresh()
 
 
 func _start_typing() -> void:
@@ -849,19 +856,11 @@ func _stop_typing() -> void:
 
 func _on_query_changed(text: String) -> void:
     pages[here].search = text
-    pages[here].lay()
-    pages[here].sync()
+    _message_left = 0.0
+    layout()
 
 
-## 検索語を持ったまま、もう一方の一覧へ移る。
-func search_in(id: String) -> void:
-    var text := _field.text
-    go(id)
-    _field.text = text
-    _on_query_changed(text)
-
-
-## 入力中はキーボードが下半分を隠すので、検索欄をそのすぐ上へ移す。
+## 端末でキーボードが占める高さを除き、候補を表示する。
 func _poll_keyboard(delta: float) -> void:
     if not OS.has_feature("mobile") or not _field.is_editing():
         return
@@ -886,18 +885,18 @@ func _set_keyboard(height: float) -> void:
     _keyboard = height
     if opened:
         layout()
+        look(true)
 
 
 # ---------------------------------------------------------------- 毎フレーム
 
 func _process(delta: float) -> void:
-    if _held != null and not _held.held and Time.get_ticks_msec() - _held_at > 50:
+    if is_instance_valid(_held) and not _held.held and Time.get_ticks_msec() - _held_at > 50:
         _held.held = true
     var page: Page = pages[here]
     if _finger == NO_FINGER and page.reel != null:
         page.reel.tick(delta)
     page.tick(delta)
-    page.feed()
     if _looking: # 3Dを見せている間だけ、構えた機体を動かす
         host.advance_customization_exhibit(delta)
     if _message_left > 0.0:
@@ -951,7 +950,7 @@ func _press(index: int, point: Vector2) -> bool:
         zone = "dial"
     elif tile == null:
         tile = null if stopped else page.tile_at(point) # 流れている一覧に触れた時は、止めるだけにする
-        if tile == null and page.stage().has_point(point):
+        if tile == null and page.stage().has_point(point - page.position):
             zone = "stage"
     _finger = index
     _zone = zone
@@ -992,7 +991,7 @@ func _release(index: int, point: Vector2, canceled: bool) -> bool:
         return true
     var zone := _zone
     var moved := _moved
-    var tile := _held
+    var tile: Tiles.Tile = _held if is_instance_valid(_held) else null
     _drop_touch()
     if canceled or zone == "dial":
         return true
@@ -1001,11 +1000,11 @@ func _release(index: int, point: Vector2, canceled: bool) -> bool:
         if zone == "list" and reel != null and reel.get_global_rect().has_point(_from):
             reel.speed = _release_speed()
         return true
-    if _field.is_editing() and tile != _search_box and tile != _clear_button and tile == null:
+    if _field.is_editing() and tile == null:
         _stop_typing()
     if zone == "stage":
         pages[here].tap_stage(point)
-    elif tile != null and tile.is_visible_in_tree() and tile.get_global_rect().has_point(point) and tile.action.is_valid():
+    elif is_instance_valid(tile) and tile.is_visible_in_tree() and tile.get_global_rect().has_point(point) and tile.action.is_valid():
         tile.action.call()
     return true
 
@@ -1021,9 +1020,9 @@ func _release_speed() -> float:
 
 
 func _let_go() -> void:
-    if _held != null:
+    if is_instance_valid(_held):
         _held.held = false
-        _held = null
+    _held = null
 
 
 func _drop_touch() -> void:

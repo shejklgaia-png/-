@@ -1,16 +1,12 @@
 extends "res://scripts/sera_customize_page.gd"
-## 塗装のページ。上で自分の機体の3Dを見ながら、下で7つの区分と色だけを選ぶ。
-## 塗る範囲は、3Dの部位を押すか、3Dの隅のボタンで選ぶ。
-## 質感、カラーサークル、元の色へ戻す操作は、ふだん出さずに「そのほか」へまとめる。
-## 塗装は部位に付くので、パーツや武器を替えても引き継がれる。「デフォルトに戻す」で、選んだ範囲の塗装をすべて消す。
-##
+## 全身と7部位はいつでも選べる。区分・色・質感の変更は従来の部位別塗装データに記録する。
 ## 塗った結果はその場で機体に出て、NEXUSのSAVEで保存される。
 const Paint = preload("res://scripts/sera_equipment_paint.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 const Bits = preload("res://scripts/sera_paint_parts.gd")
 
-const CORNER := 56.0 # 3Dの隅のボタンの高さ
+const CORNER := 74.0 # 3Dの隅のボタンの高さ
 const ZONE := 78.0
 const PALETTE := 312.0 # 色を並べる所の高さ
 const CELL_GAP := 6.0
@@ -26,7 +22,7 @@ const SCOPE_LABELS := {"": "全身", "head": "頭部", "torso": "胴部", "arms"
 
 var scope := "" # 空は全身（武器は含めない）
 var zone := 1
-var pane := "" # 色の代わりに出している物。scope は範囲、more は「そのほか」
+var pane := "" # more は質感・復元
 
 var _now: Dictionary = {} # 部位 -> {区分: 今の色}
 var _gesture: Dictionary = {} # なぞり始める前の設定
@@ -49,7 +45,6 @@ var _sample: Bits.Sample
 var _restore_button: Tiles.Command
 var _default_button: Tiles.Command
 var _wheel_button: Bits.Word
-var _scope_button: Tiles.Command
 var _more_button: Tiles.Command
 var _dial: Control
 
@@ -69,8 +64,7 @@ func build() -> void:
     for i in range(Bits.FINISHES.size()):
         _finish_tabs.append(_word(Bits.FINISHES[i]["name"], _pick_finish.bind(i)))
     _wheel_button = _word("カラーサークル", _toggle_wheel)
-    _scope_button = command("", "", _show_pane.bind("scope"))
-    _more_button = command("", "そのほか", _show_pane.bind("more"))
+    _more_button = command("", "質感・復元", _show_pane.bind("more"))
     _default_button = command("", "", _back_to_default)
     reel_on(Callable(), Callable())
     _wheel = Bits.Wheel.new()
@@ -119,7 +113,11 @@ func leave() -> void:
 
 
 func stage() -> Rect2:
-    return Rect2(0.0, 0.0, size.x, _zone_tabs[0].position.y - GAP)
+    return Rect2(0.0, 0.0, size.x, _scope_tabs[0].position.y - GAP)
+
+
+func caption() -> String:
+    return "塗装　／　" + ("全身（武装を除く）" if scope.is_empty() else SCOPE_LABELS[scope])
 
 
 func focus() -> String:
@@ -134,7 +132,7 @@ func tap_stage(point: Vector2) -> void:
         _pick_scope("")
 
 
-## 範囲か「そのほか」を、色の場所に出す。もう一度押すと色へ戻る。
+## 質感と復元の操作を開く。もう一度押すと色へ戻る。
 func _show_pane(id: String) -> void:
     pane = "" if pane == id else id
     lay()
@@ -159,9 +157,7 @@ func lay() -> void:
     reel.visible = pane.is_empty() and not _wheel_shown
     for node: Control in [_wheel, _sample, _bright, _gloss, _metal]:
         node.visible = pane.is_empty() and _wheel_shown
-    for node: Control in _scope_tabs:
-        node.visible = pane == "scope"
-    for node: Control in _finish_tabs + [_wheel_button, _restore_button]:
+    for node: Control in _finish_tabs + [_restore_button, _default_button]:
         node.visible = pane == "more"
     if _wheel_shown:
         var side := minf(tall, 330.0)
@@ -175,14 +171,16 @@ func lay() -> void:
         for i in range(sliders.size()):
             fit(sliders[i], Rect2(x, y + step * (i + 1), beside, step))
     var step_y := minf(96.0, (tall - CELL_GAP * 2.0) / 3.0)
-    tile(_scope_tabs, area, 4, step_y)
     tile(_finish_tabs, area, 4, step_y)
-    tile([_restore_button, _wheel_button], Rect2(area.position + Vector2(0.0, step_y + CELL_GAP), area.size), 2, step_y)
+    fit(_restore_button, Rect2(area.position + Vector2(0.0, step_y + CELL_GAP), Vector2(area.size.x, step_y)))
     fit(_default_button, Rect2(area.position + Vector2(0.0, (step_y + CELL_GAP) * 2.0), Vector2(area.size.x, step_y)))
     y -= GAP + ZONE
     tile(_zone_tabs, Rect2(room.position.x, y, room.size.x, 0.0), _zone_tabs.size(), ZONE, 4.0)
-    var corners: Array[Rect2] = sheet.spread([140.0, 0.0, 140.0] as Array[float], y - GAP * 2.0 - CORNER, CORNER)
-    fit(_scope_button, corners[0])
+    var h := clampf(room.size.y * 0.07, 70, 86)
+    y -= 2.0 * h + CELL_GAP + GAP
+    tile(_scope_tabs, Rect2(SIDE, y, room.size.x, 0), 4, h, CELL_GAP)
+    var corners: Array[Rect2] = sheet.spread([168.0, 0.0, 168.0] as Array[float], y - GAP * 2.0 - CORNER, CORNER)
+    fit(_wheel_button, corners[0])
     fit(_more_button, corners[2])
     _place_swatches()
 
@@ -301,6 +299,7 @@ func sync() -> void:
         return Vector2(edit.get("roughness", -1.0), edit.get("metallic", -1.0)))
     for i in range(_finish_tabs.size()):
         _finish_tabs[i].chosen = finish != null and (finish as Vector2).is_equal_approx(Bits.FINISHES[i]["value"])
+    _restore_button.title = "%sを元の色に戻す" % _place_name()
     _restore_button.muted = _slots_with(zone).all(func(slot: String) -> bool:
         var edit := _edit_of(slot, settings)
         return Paint.is_restored(edit) or (edit.is_empty()
@@ -308,10 +307,9 @@ func sync() -> void:
     _default_button.visible = pane == "more"
     _default_button.muted = _painted_keys(settings).is_empty()
     _default_button.title = "%sをデフォルトに戻す" % SCOPE_LABELS[scope]
-    _wheel_button.title = "色見本から選ぶ" if _wheel_shown else "カラーサークル"
+    _wheel_button.title = "色見本" if _wheel_shown else "色を作る"
     _wheel_button.queue_redraw()
-    _scope_button.title = SCOPE_LABELS[scope]
-    _scope_button.chosen = pane == "scope"
+    _more_button.title = "色に戻る" if pane == "more" else "質感・復元"
     _more_button.chosen = pane == "more"
     if _dial == null:
         _read_dials(finish)
@@ -378,7 +376,7 @@ func _pick_scope(id: String) -> void:
     pane = ""
     if not _has_zone(zone):
         zone = _first_zone()
-    lay()
+    sheet.layout()
     sheet.look()
     sync()
     _flash()
@@ -534,6 +532,9 @@ func undone(last: Dictionary) -> void:
         if not _is_bare(last["scope"]):
             scope = last["scope"]
             zone = last["zone"]
+    elif last.has("outfit"):
+        enter()
+    sheet.layout()
 
 
 func _apply_now(slots: Array) -> void:

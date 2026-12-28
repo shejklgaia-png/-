@@ -1,10 +1,8 @@
 extends Control
-## カスタマイズ画面の1ページ。機体・武器・自分の機体・塗装・コンボが、これを土台にする。
+## カスタマイズ画面の1ページ。機体・パーツ・武装・コンボ・塗装が、これを土台にする。
 ## 枠（sera_customize_sheet.gd）が、開閉・タッチ・装着・元に戻す・カメラを受け持つ。
 ## 3Dを見せるページは stage() に枠を返す。そこだけ塗らずに、後ろのNEXUSの映像を見せる。
 ##
-## 1つの画面には、見る物を1つ、選ぶ物を1つだけ出す（2026-12-27 ユーザー指示「情報が多すぎる」）。
-## 説明の文、印、数字、めったに使わないボタンは、ふだん出さない。
 const Parts = preload("res://scripts/sera_customize_parts.gd")
 const Tiles = preload("res://scripts/sera_customize_tiles.gd")
 const IconAtlas = preload("res://scripts/sera_item_icons.gd")
@@ -12,9 +10,6 @@ const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const Pen = Tiles.Pen
 const SIDE := 14.0
 const GAP := 8.0
-const HEAD := 74.0 # 見出しの高さ
-const FOOT := 78.0 # 一覧の終わりに空ける所。「元に戻す」が重なっても、最後のカードまで見える
-
 var sheet: Control
 var reel: Tiles.Reel # 上下に流す一覧。無いページでは null
 var search := "" # 検索している語
@@ -25,6 +20,7 @@ var _loading: Dictionary = {}
 
 
 func install(owner: Control) -> void:
+    set_process(false)
     sheet = owner
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     hide()
@@ -40,10 +36,11 @@ func lay() -> void: pass ## 大きさが決まった時。部品を room の中�
 func sync() -> void: pass ## 装備・塗装・コンボが変わった時
 func undone(_last: Dictionary) -> void: pass ## 1手戻した後
 func tick(_delta: float) -> void: pass
-func listing() -> bool: return false ## 下の列の上まで広げる。「元に戻す」は、必要な時だけ上に重ねる
 func stage() -> Rect2: return Rect2() ## 3Dを見せる枠
 func frame() -> Rect2: return stage() ## そのうち、機体を収める所
 func focus() -> String: return "" ## 3Dで寄る部位。空は全身
+func caption() -> String: return "カスタマイズ"
+func hint() -> String: return ""
 func can_search() -> bool: return false
 func step_back() -> bool: return false ## 1段戻れたら true
 func tap_stage(_point: Vector2) -> void: pass ## 3Dを軽く押した
@@ -88,20 +85,22 @@ static func tile(nodes: Array, area: Rect2, columns: int, height: float, gap := 
 
 # ---- 絵。見えている分だけを、画面を止めずに読む
 
-## まだ読めていなければ絵の無いまま描き、読めたら feed() が配る。
+## まだ読めていなければ絵の無いまま描き、読めたら各タイルへ配る。
 func show_art(node: Control, path: String) -> void:
     node.set_meta("art", path)
     node.set("art", _art.get(path))
     if not path.is_empty() and not _art.has(path) and not _loading.has(path) and (
             ResourceLoader.exists(path)) and ResourceLoader.load_threaded_request(path) == OK:
         _loading[path] = true
+        set_process(true)
 
 
 func show_icon(node: Control, id: String, large := false) -> void:
     show_art(node, IconAtlas.bare_icon_path(id, large))
 
 
-func feed() -> void:
+## タブを離れた後も開始済みの要求は回収し、未表示の画像を保持しない。
+func _process(_delta: float) -> void:
     var came := false
     for path: String in _loading.keys():
         var state := ResourceLoader.load_threaded_get_status(path)
@@ -109,8 +108,12 @@ func feed() -> void:
             continue
         _loading.erase(path)
         if state == ResourceLoader.THREAD_LOAD_LOADED:
-            _art[path] = ResourceLoader.load_threaded_get(path)
-            came = true
+            var texture := ResourceLoader.load_threaded_get(path)
+            if is_visible_in_tree():
+                _art[path] = texture
+                came = true
+    if _loading.is_empty():
+        set_process(false)
     if came:
         for node: Control in get_children() + (reel.canvas.get_children() if reel != null else []):
             if node.has_meta("art") and node.get("art") == null and _art.has(node.get_meta("art")):
@@ -127,36 +130,6 @@ func forget() -> void:
 
 # ---- 一覧
 
-## 品目をカードにして並べ、次に置ける高さを返す。同じ行のカードは高さをそろえる。
-## 種類は、見出しで分かる時は書かない。
-func rows_of_parts(items: Array, y: float, columns: int, kinds := true) -> float:
-    var gap := 8.0
-    var width := (room.size.x - gap * (columns - 1)) / columns
-    for start in range(0, items.size(), columns):
-        var row := items.slice(start, start + columns)
-        var tall := 0.0
-        for item: Dictionary in row:
-            var lines := Pen.fold(LaboSkin.equipment_font(), item["name"], Tiles.PartCard.NAME_PX, width - 8.0)
-            if kinds:
-                lines.append(item["kind"])
-            item["lines"] = lines
-            tall = maxf(tall, Tiles.PartCard.height_for(width, lines.size(), not str(item["uid"]).is_empty()))
-        for i in range(row.size()):
-            reel.add("part", row[i], Rect2(i * (width + gap), y, width, tall))
-        y += tall + gap
-    return y
-
-
-func bind_part(card: Tiles.PartCard, item: Dictionary, tint: Color) -> void:
-    card.item = item
-    card.lines = item["lines"]
-    card.tint = tint
-    card.chosen = sheet.is_worn(item)
-    card.muted = not card.chosen and not bool(item.get("usable", true))
-    card.show_mark("favorite" if item["favorite"] else ("junk" if item["junk"] else ""))
-    show_icon(card, item["id"])
-
-
 ## 何も並べられない時の案内。次に押す所を示す。
 func notice(text: String, button: String, action: Callable) -> void:
     var words := Tiles.Note.new()
@@ -168,7 +141,7 @@ func notice(text: String, button: String, action: Callable) -> void:
         go.title = button
         go.action = action
         reel.fix(go, Rect2((width - 400.0) * 0.5, reel.size.y * 0.3 + 100.0, 400.0, 76.0))
-    reel.finish(reel.size.y)
+    reel.finish(maxf(reel.size.y, reel.size.y * 0.3 + 180.0))
 
 
 func heading(title: String, y: float) -> float:
@@ -176,13 +149,6 @@ func heading(title: String, y: float) -> float:
     line.title = title
     reel.fix(line, Rect2(0.0, y, reel.size.x, Tiles.Heading.HEIGHT))
     return y + Tiles.Heading.HEIGHT + 6.0
-
-
-func title(text: String, small := "", y := 16.0) -> void:
-    var font: Font = LaboSkin.title_font()
-    Pen.put(self, font, text, 28, Tiles.TEXT, Rect2(18.0, y, size.x, 42.0), HORIZONTAL_ALIGNMENT_LEFT)
-    Pen.put(self, LaboSkin.tracked_data_font(), small, 17, Tiles.SOFT,
-        Rect2(30.0 + Pen.text_width(font, text, 28), y + 3.0, size.x, 40.0), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## 3Dを見せる枠だけを残して塗る。
