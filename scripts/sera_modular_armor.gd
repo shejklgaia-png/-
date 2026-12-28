@@ -543,25 +543,28 @@ static func set_shoulder_mesh_centers(available: Dictionary, fitted: bool) -> vo
 
 
 ## 上腕に付いて回す肩当て。元の決まりでは、腕を前後に振っても肩当ては横を向いたままなので、腕が肩当ての口から外れて見える。
-## 部品は「腕を真横へ出した形」で作ってあり、口は +X を向く。口を上腕の横の向きへ合わせ、上へ COVER_RAISE だけ傾けて、肩が入って見えるようにする。
-const COVER_FOLLOWS := ["WHT"] # 破損外装(D02)の腕は左腕がなく、大剣を持てない
-const COVER_RAISE := deg_to_rad(36.0) # 腕が水平の時の、口の上向きの角度
+## 部品は「腕を真横へ出した形」で作ってあり、口は +X を向く。口を上腕の横の向きへ合わせ、上へ少し傾ける（構えなどは COVER_REST、大剣で斬る間は肩が入って見えるように COVER_RAISE）。
+## strike は大剣で斬っている割合。-1 なら従わせない（オープニングの映像）。
+const COVER_FOLLOWS := ["WHT", "D02"]
+const COVER_REST := deg_to_rad(12.0) # 腕が水平の時の、口の上向きの角度。構え、歩き、ほかの武器
+const COVER_RAISE := deg_to_rad(36.0) # 同じ角度。大剣で斬る間は、肩が入って見えるように高く上げる
 const COVER_YAW := 0.85 # 横の向きを追う割合。全部追うと、後ろから見て胸との間が開く
 const COVER_LIFT := 0.45 # 上腕の上げ下げを追う割合。残りは口の中で腕が動く
 const COVER_SIDE := 0.30 # 腕が下がり切った所や体の内側で、口を外へ向けておく強さ
 const COVER_TURN := 0.7 # 1コマに回ってよい量。上腕が動いた角度のこの割合と、次の角度の分まで
 const COVER_TURN_LEAST := deg_to_rad(7.0)
+const COVER_TURN_MOST := deg_to_rad(24.0) # 腕が1コマで大きく跳ぶ所（槍の左手の持ち直しなど）でも、肩当ては数コマかけて回す
 const COVER_OUT := Vector2(0.004, 0.018) # 口の先へ、体の外へずらす幅
 const COVER_OUT_AT := deg_to_rad(50.0)
-static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dictionary, own: Quaternion, share: float) -> Quaternion:
+static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dictionary, own: Quaternion, strike: float) -> Quaternion:
     var upper := shoulder.get_node_or_null("UpperArm_" + joint.right(1)) as Node3D
-    if upper == null or share <= 0.0:
+    if upper == null or strike < 0.0:
         was.erase(joint)
         return own
     var arm := (shoulder.basis.orthonormalized() * (upper.basis * Vector3(side, 0.0, 0.0))).normalized()
     var yaw := COVER_YAW * atan2(-arm.z, maxf(arm.x * side, 0.0) + COVER_SIDE)
-    var lift := COVER_RAISE + COVER_LIFT * asin(clampf(arm.y, -1.0, 1.0))
-    var want := own.slerp(Quaternion(Vector3.UP, side * yaw) * Quaternion(Vector3.BACK, side * lift), share)
+    var lift := lerpf(COVER_REST, COVER_RAISE, strike) + COVER_LIFT * asin(clampf(arm.y, -1.0, 1.0))
+    var want := Quaternion(Vector3.UP, side * yaw) * Quaternion(Vector3.BACK, side * lift)
     var tick := Engine.get_process_frames()
     var last: Array = was.get(joint, [])
     if last.size() == 4 and tick - int(last[0]) <= 2:
@@ -573,7 +576,7 @@ static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dic
         else:
             arm_from = was.get(joint + "_arm", arm_from)
         var left := from.angle_to(want)
-        var most := COVER_TURN * arm_from.angle_to(arm) + COVER_TURN_LEAST
+        var most := minf(COVER_TURN * arm_from.angle_to(arm), COVER_TURN_MOST) + COVER_TURN_LEAST
         if left > most:
             want = from.slerp(want, most / left)
         was[joint] = [tick, want, arm, from]
@@ -582,7 +585,7 @@ static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dic
     return want
 
 
-static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: Dictionary = {}, share: float = 0.0) -> void:
+static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: Dictionary = {}, strike: float = -1.0) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
     if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or arms in Letters.IDS:
@@ -607,7 +610,7 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: 
         piece.position = from_chest * Vector3(side * clearance, 0.0, depth)
         var turn := Quaternion.from_euler(angles)
         if arms in COVER_FOLLOWS:
-            turn = _cover_on_arm(shoulder, joint, side, was, turn, share)
+            turn = _cover_on_arm(shoulder, joint, side, was, turn, strike)
             # 回した分だけ、口の先の方と外へずらす。元の位置で回すと、内側の角が胸と頭へ入る
             var moved := minf(1.0, turn.angle_to(Quaternion.from_euler(angles)) / COVER_OUT_AT)
             piece.position += from_chest * (turn * Vector3(side * COVER_OUT.x, 0.0, 0.0) + Vector3(side * COVER_OUT.y, 0.0, 0.0)) * moved

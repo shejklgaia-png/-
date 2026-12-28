@@ -74,7 +74,8 @@ func film(text: String) -> void:
     var seq := Array(text.split(","))
     var cells: Array[Image] = []
     seq.pop_front()
-    game._start_attack()
+    var lead := int(opt.get("lead", "0")) # 斬る前に、構えをこのコマ数だけ写す
+    if lead == 0: game._start_attack()
     var tick := 0
     var last := ""
     var held := 0
@@ -85,11 +86,12 @@ func film(text: String) -> void:
         await late
         game.energy = 99999.0
         game.target_hp = maxf(game.target_hp, 9000.0) if "target_hp" in game else 0
+        if lead > 0 and tick == lead: game._start_attack()
         if opt.cam != "game": side.make_current()
         for layer in game.find_children("*", "CanvasLayer", true, false): layer.visible = false
         if opt.cam == "front": hide_meshes(game.target)
         for ui in game.find_children("*", "Control", false, false): ui.visible = false
-        if tick > 10 and game.combat_state == game.CombatState.IDLE:
+        if tick > lead + 10 and game.combat_state == game.CombatState.IDLE:
             rest_ += 1
             if rest_ > int(opt.get("after", "0")): break
         var normal: bool = opt.combo == "NORMAL" # ノーマル3段は別の仕組み(sera_wr05.gd)で動く

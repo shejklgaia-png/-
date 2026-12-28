@@ -35,6 +35,7 @@ func _initialize_equipment_display() -> void:
     set_meta("equipment_init_stage","fixed opening look")
     equipment_handler = EQUIPMENT_SCRIPT.new()
     if equipment_handler == null:return
+    equipment_handler.set("cover_follow",false) # 映像の肩は、見て決めた形のまま
     equipment_handler.call("setup",self,true)
     if bool(get_meta("sera_screening_only", false)) and not equipment_handler.options_for("booster").has(OPENING_BOOSTER):
         _install_screening_booster()

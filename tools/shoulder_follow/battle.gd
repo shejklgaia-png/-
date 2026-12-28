@@ -18,7 +18,7 @@ func _initialize() -> void:
     for i in range(1, args.size()):
         log = {}
         await _wear(args[i].split("/"))
-        _play_all()
+        await _play_all()
         out[args[i]] = log
     var f := FileAccess.open(args[0], FileAccess.WRITE)
     f.store_string(JSON.stringify(out))
@@ -43,12 +43,16 @@ func _wear(ids: PackedStringArray) -> void:
         gear.select_part(SLOTS[k], ids[k], false)
         if gear.current_for(SLOTS[k]) != ids[k]:
             print("装備できない: ", SLOTS[k], " ", ids[k], " → ", gear.current_for(SLOTS[k]))
-    _idle(30)
+    await _idle(30)
+
+func _step() -> void:
+    await process_frame # 肩当ては「前のコマから回った量」を見るので、本当に1コマ進める
+    rig._process(DT)
 
 func _idle(count: int) -> void:
     for i in count:
         rig.set_moving(false, false, Vector2(0, 1), false)
-        rig._process(DT)
+        await _step()
 
 func _note() -> void:
     var chest: Node3D = rig.get_node("Waist/Torso/Chest")
@@ -57,6 +61,9 @@ func _note() -> void:
     for s in ["L", "R"]:
         var arm: Node3D = chest.get_node("Shoulder_%s/UpperArm_%s" % [s, s])
         var pad := chest.find_child("SPLIT_%s_ShoulderArmor_%s" % [gear.current_for("arms"), s], true, false) as Node3D
+        if pad == null: # 肩の骨に付く肩当て（元の形のセラホワイト）
+            var found := chest.get_node("Shoulder_" + s).find_children("%s_arms__Shoulder_%s__*" % [gear.current_for("arms"), s], "MeshInstance3D", false, false)
+            pad = found[0] if not found.is_empty() else null
         row.append_array(_flat(inv * (pad if pad != null else arm).global_transform))
         row.append_array(_flat(inv * arm.global_transform))
     if not log.has(clip):
@@ -69,13 +76,13 @@ func _flat(t: Transform3D) -> Array:
 
 func _play(count: int) -> void:
     for i in count:
-        rig._process(DT)
+        await _step()
         _note()
 
 func _until_done(limit := 240) -> void:
     var last: String = rig.current_clip
     for i in limit:
-        rig._process(DT)
+        await _step()
         _note()
         if rig.current_clip != last or rig.clip_finished(last):
             return
@@ -87,33 +94,33 @@ func _go(degrees: float, count: int, boost: bool) -> void:
         rig.set_moving(true, boost, Vector2(sin(a), cos(a)), false)
         rig.set_run_gait_speed(v.length())
         player.position += v * DT
-        rig._process(DT)
+        await _step()
         _note()
 
 func _play_all() -> void:
-    clip = "待機"; _play(60)
+    clip = "待機"; await _play(60)
     for d in [0, 45, 90, 135, 180, -135, -90, -45]:
-        clip = "走行%d" % d; _go(d, 100, false); _idle(40)
+        clip = "走行%d" % d; await _go(d, 100, false); await _idle(40)
     for d in [0, 90, 180, -90]:
-        clip = "ブースト%d" % d; _go(d, 50, true); _idle(40)
+        clip = "ブースト%d" % d; await _go(d, 50, true); await _idle(40)
     var held: String = gear.current_for("weapon_r")
     if held != "NONE":
         for c: String in (["Melee_katana", "Melee_katana2"] if held == "K" else rig.HeavySword.CLIPS if held == "GS" else ["melee1", "Melee2", "Melee3"]):
-            clip = "攻撃 " + c; rig.start_strike(c); _until_done()
-            clip = "戻り " + c; rig.finish_attack(false, false, true); _play(50)
-        _idle(40)
-        clip = "突進"; rig.start_melee_approach(held == "K"); _play(25); rig.finish_attack(false); _idle(40)
-    clip = "盾打ち"; rig.start_bash(); _until_done(); rig.finish_attack(false); _idle(40)
-    clip = "ガード"; rig.start_guard(); _play(40)
-    clip = "ガード反応"; rig.trigger_guard_reaction(); _play(30); rig.finish_guard(); _idle(40)
+            clip = "攻撃 " + c; rig.start_strike(c); await _until_done()
+            clip = "戻り " + c; rig.finish_attack(false, false, true); await _play(50)
+        await _idle(40)
+        clip = "突進"; rig.start_melee_approach(held == "K"); await _play(25); rig.finish_attack(false); await _idle(40)
+    clip = "盾打ち"; rig.start_bash(); await _until_done(); rig.finish_attack(false); await _idle(40)
+    clip = "ガード"; rig.start_guard(); await _play(40)
+    clip = "ガード反応"; rig.trigger_guard_reaction(); await _play(30); rig.finish_guard(); await _idle(40)
     for side in [1, -1]:
-        clip = "回避右" if side == 1 else "回避左"; rig.start_side_step(side); _play(25); rig.finish_side_step(false); _idle(30)
-    clip = "回避後"; rig.start_back_step(); _play(25); rig.finish_side_step(false); _idle(30)
+        clip = "回避右" if side == 1 else "回避左"; rig.start_side_step(side); await _play(25); rig.finish_side_step(false); await _idle(30)
+    clip = "回避後"; rig.start_back_step(); await _play(25); rig.finish_side_step(false); await _idle(30)
     clip = "ジャンプ"; rig.start_jump()
     for i in 40:
-        rig.set_jump_progress(i / 40.0); _play(1)
+        rig.set_jump_progress(i / 40.0); await _play(1)
     clip = "着地"; rig.start_landing()
     for i in 13:
-        rig.set_landing_progress(i / 12.0); _play(1)
-    rig.finish_jump(false); _idle(40)
-    clip = "被弾"; rig.start_damage(); _until_done(60); rig.finish_damage(false); _idle(30)
+        rig.set_landing_progress(i / 12.0); await _play(1)
+    rig.finish_jump(false); await _idle(40)
+    clip = "被弾"; rig.start_damage(); await _until_done(60); rig.finish_damage(false); await _idle(30)

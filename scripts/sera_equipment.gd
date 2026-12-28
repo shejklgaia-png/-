@@ -479,7 +479,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _prepare_combat_neck_seat(current_for("head"), torso)
     if ModularArmor.is_modular(torso):
         if ModularArmor.is_modular(arms) and arms != HandRules.VESPA_ARMS:
-            ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso, _cover_was, _cover_share_now())
+            ModularArmor.fit_shoulder_covers(available[arms]["arms"], arms, torso, _cover_was, _cover_share_now() if cover_follow else -1.0)
         _fit_modular_back()
         _fit_body_back(torso)
     if current_for("booster") == ModularArmor.ORG:
@@ -1109,8 +1109,9 @@ var f1_before: Dictionary = {}
 var _great_share := 0.0
 var _great_share_frame := -1
 
-## 大剣で斬る間だけ、肩当てを上腕に付いて回す（1で全部）。構え、歩き、ほかの武器は元の決まりのまま。
+## 大剣で斬っている割合（1で全部）。元の形のセラホワイトの肩当ては、いつも上腕に付いて回り、この割合だけ余分に上へ傾く。
 var _cover_was: Dictionary = {}
+var cover_follow := true # オープニングの映像では切る（opening_rig.gd）
 var _cover_share := 0.0
 var _cover_share_frame := -1
 func _cover_share_now() -> float:
