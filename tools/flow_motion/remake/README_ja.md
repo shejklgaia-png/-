@@ -15,11 +15,12 @@
 | 肩幅の広い腕の合わせ方 | `scripts/sera_arms.gd` の `_swing_in`。大剣・長剣のコンボセットの全部の技に効く |
 | フロウの残りの決めポーズ | **了承済み**（本人「よいです」）。鍵は `data/kf/ktab.pkl`（元は `data/kf/keys.pkl`）。変える時は絵を見せて聞く |
 | フロウの間の動き（前の技が袈裟斬り） | 切り上げ `FLOW_U_K`・右2連 `FLOW_SR_K`・左2連 `FLOW_SL_K`・溜め `FLOW_V_K`・`FLOW_H`・溜め斬り `FLOW_A`・`FLOW_M` を `author/nf.py` で作った。**動きも了承済み**（本人「はいOKです進めて」）。結果は `data/w_*.pkl.xz` |
-| フロウの間の動き（ほかの前の技） | これから。`nf.py` の各関数は、いま前の技が袈裟斬りの時だけに対応 |
-| ヘヴィ | これから。`author/heavy.py` は前の試作 |
-| ノーマル3段 | これから。`author/normal.py`・`put5.py` と `normal3/normal3.patch`（`sera_rig.gd`・`sera_wr05.gd`・`sera_wr05_timing.gd`）は前の試作で、まだ当てていない |
+| フロウの間の動き（ほかの前の技） | できた。了承待ち。`author/nf.py` の `derive`・`der.sh` |
+| ヘヴィ | できた。了承待ち。`author/nh.py`（`author/heavy.py` は前の試作） |
+| ノーマル3段 | できた。了承待ち。`author/normal2.py`（`author/normal.py`・`put5.py`・`normal3/` は前の試作） |
+| ゲームへ入れる物 | `trial/`（スクリプトは `.gd.txt`、表は `trial/data/*.xz`）。`assets/arms/poses.gd`・`assets/wr05/poses.gd`・`fingers.gd`・`assets/sword_fx/paths.gd`・`scripts/sera_{arms,wr05,wr05_timing,rig,hammer}.gd` に当たる |
 
-袈裟斬りの止めの形が変わったので、フロウの次の技は、出だしが合っていない。この枝のまま配らない。
+`trial/` はその時の `main` から作った写し。入れる時は、最新の `main` との差だけを当てる。
 
 ## 始め方
 1. `bash tools/flow_motion/remake/setup.sh Godot4.7.2の実行ファイル`（Pythonは numpy・scipy・numba・Pillow が要る。画面を撮るには xvfb と ffmpeg）
