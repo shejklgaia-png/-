@@ -284,9 +284,7 @@ func _ready() -> void:
     boss_name_label = _make_boss_label(layer, NAME_TEXT, 186.0, 20)
     # Device-side witness: labels the ACTUALLY attached renderer, not just
     # the repository version. Absence means the pre-R5 scene is still open.
-    if Edition.dev():
-        boss_name_label.text = NAME_TEXT + ("  [R5]" if bittaran_visual_r5 != null
-            else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]")
+    _show_boss_name()
     print("SERA_BITTARAN_RENDERER: ", "R5" if bittaran_visual_r5 != null else "fallback")
     victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
     victory_label.visible = false
@@ -303,6 +301,13 @@ func _ready() -> void:
         _build_tuning(layer)
     _update_bittaran_lock_permissions()
 
+
+
+func _show_boss_name() -> void:
+    boss_name_label.text = NAME_TEXT + ("  HARD" if BittaranTuning.on and BittaranTuning.level == "hard" else "")
+    if Edition.dev():
+        boss_name_label.text += "  [R5]" if bittaran_visual_r5 != null \
+            else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]"
 
 
 func _build_tuning(layer: CanvasLayer) -> void:
@@ -368,6 +373,7 @@ func _restart_fight() -> void:
     _set_guard(false)
     queued_step_flick = Vector2.ZERO
     queued_tap = false
+    _show_boss_name()
     _load_part_stats()
     player_hp = float(part_stats.get("max_hp", 800.0))
     energy = TEST_EN_MAX

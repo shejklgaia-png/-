@@ -1,5 +1,6 @@
 extends Control
 ## 出撃ゲートの選択画面。まず地域を選び、次にその地域のボスを選ぶ。
+## 下の LEVELS にあるボスだけは、続けてノーマルかハードを選ぶ。
 ## どの地域のどのボスも、最初から選べる(進み具合で隠したり閉じたりしない)。
 ## 地域の分け方は sera_battle_areas.gd、ボスの一覧は command_nexus.gd の BOSS_ENTRIES が決める。
 ## 絵は assets/ui/areas/地域.webp と assets/ui/bosses/場面名.webp。無い物は、絵を出さずに名前だけ出す。
@@ -8,6 +9,9 @@ signal page_changed
 
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
+## 難しさを選べるボス。場面と、選んだ難しさを覚えて戦闘に渡す台本(picked と pick を持つ)
+const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd")}
+const LEVEL_CARDS := [["normal", "ノーマル", "NORMAL", "標準の強さ"], ["hard", "ハード", "HARD", "一撃が重い。体力も少ない"]]
 const EDGE := 16.0         ## 枠の左右の余白
 const GAP := 10.0          ## カードの間
 const HEAD := 46.0         ## 「エリア選択」の行
@@ -22,6 +26,8 @@ const INK := Color("#0b1722")
 
 var chosen := ""           ## 開いている地域。空なら地域の一覧
 var _bosses := false       ## ボスの一覧を出しているか
+var _group: Dictionary = {}   ## 開いている地域の中身
+var _boss: Dictionary = {}    ## 難しさを選んでいるボス。空なら、地域かボスの一覧
 var _groups: Array[Dictionary] = []
 var _cards: Array[Dictionary] = []
 var _pictures: Dictionary = {}
@@ -102,17 +108,26 @@ func tap(local: Vector2) -> String:
     for card in _cards:
         var panel: Panel = card["panel"]
         if Rect2(panel.position, panel.size).has_point(local):
-            if _bosses:
+            if card.has("level"):
+                LEVELS[card["scene"]].pick(card["level"])
                 return str(card["scene"])
+            if _bosses:
+                if not LEVELS.has(card["scene"]):
+                    return str(card["scene"])
+                _show_levels(card["boss"])
+                return ""
             _show_bosses(card["group"])
             return ""
     return ""
 
 
-## ボスの一覧から地域の一覧へ戻る。戻る先が無ければ false。
+## 難しさからボスの一覧へ、ボスの一覧から地域の一覧へ戻る。戻る先が無ければ false。
 func step_back() -> bool:
     if not visible or not _bosses:
         return false
+    if not _boss.is_empty():
+        _show_bosses(_group)
+        return true
     _show_areas()
     return true
 
@@ -134,33 +149,65 @@ func _show_areas() -> void:
 func _show_bosses(group: Dictionary) -> void:
     _clear()
     _bosses = true
+    _group = group
     chosen = str(group["id"])
     var view := _picture(_area_path(chosen))
-    _banner = _card(view, str(group["name"]), str(group["code"]), "")
-    _back = Panel.new()
-    _back.mouse_filter = MOUSE_FILTER_IGNORE
-    _back.add_theme_stylebox_override("panel", LaboSkin.style("normal"))
-    (_banner["panel"] as Panel).add_child(_back)
-    var words := _text(_back, "<  エリア選択", LaboSkin.title_font(), NOTE_SIZE, Color("#d7e6ed"))
-    words.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-    words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    _head(view, str(group["name"]), str(group["code"]), "<  エリア選択")
     var index := 0
     for boss in group["bosses"]:
-        var backing: Texture2D = null
-        if view != null:
-            # 同じ景色でも、見える所をずらす
-            var part := AtlasTexture.new()
-            part.atlas = view
-            var cut := Vector2(view.get_width() * 0.72, view.get_height() * 0.72)
-            part.region = Rect2(Vector2((view.get_width() - cut.x) * fmod(0.62 * float(index), 1.0), view.get_height() - cut.y), cut)
-            backing = part
-        var card := _card(backing, str(boss["name"]), str(boss["code"]), "出撃  >")
+        var card := _card(_backing(view, index), str(boss["name"]), str(boss["code"]), "出撃  >")
         card["scene"] = boss["scene"]
+        card["boss"] = boss
         _stand(card, str(boss["scene"]))
         _cards.append(card)
         index += 1
     _turned()
+
+
+func _show_levels(boss: Dictionary) -> void:
+    var group := _group
+    _clear()
+    _bosses = true
+    _group = group
+    _boss = boss
+    chosen = str(group["id"])
+    var view := _picture(_area_path(chosen))
+    _head(view, str(boss["name"]), str(boss["code"]), "<  ボス選択")
+    var last: String = LEVELS[boss["scene"]].picked()
+    var index := 0
+    for level in LEVEL_CARDS:
+        var card := _card(_backing(view, index), level[1], level[2],
+            "出撃  >" + ("      前回の選択" if level[0] == last else ""), level[3])
+        card["scene"] = boss["scene"]
+        card["level"] = level[0]
+        _stand(card, str(boss["scene"]))
+        _cards.append(card)
+        index += 1
+    _turned()
+
+
+## 一覧の上の見出しと、その右の「戻る」
+func _head(view: Texture2D, title: String, code: String, back: String) -> void:
+    _banner = _card(view, title, code, "")
+    _back = Panel.new()
+    _back.mouse_filter = MOUSE_FILTER_IGNORE
+    _back.add_theme_stylebox_override("panel", LaboSkin.style("normal"))
+    (_banner["panel"] as Panel).add_child(_back)
+    var words := _text(_back, back, LaboSkin.title_font(), NOTE_SIZE, Color("#d7e6ed"))
+    words.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+    words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## 同じ景色でも、カードごとに見える所をずらす
+func _backing(view: Texture2D, index: int) -> Texture2D:
+    if view == null:
+        return null
+    var part := AtlasTexture.new()
+    part.atlas = view
+    var cut := Vector2(view.get_width() * 0.72, view.get_height() * 0.72)
+    part.region = Rect2(Vector2((view.get_width() - cut.x) * fmod(0.62 * float(index), 1.0), view.get_height() - cut.y), cut)
+    return part
 
 
 func _clear() -> void:
@@ -172,6 +219,8 @@ func _clear() -> void:
     _heading = null
     _back = null
     _bosses = false
+    _group = {}
+    _boss = {}
     chosen = ""
 
 
@@ -187,7 +236,7 @@ func _turned() -> void:
 
 # ---- 部品 ----
 
-func _card(view: Texture2D, title: String, code: String, note: String) -> Dictionary:
+func _card(view: Texture2D, title: String, code: String, note: String, about: String = "") -> Dictionary:
     var panel := Panel.new()
     panel.mouse_filter = MOUSE_FILTER_IGNORE
     panel.clip_contents = true
@@ -202,7 +251,9 @@ func _card(view: Texture2D, title: String, code: String, note: String) -> Dictio
     panel.add_child(line)
     var card := {"panel": panel, "scenery": scenery, "shade": shade, "stands": [],
         "title": _text(panel, title, LaboSkin.title_font(), NAME_SIZE, Color("#f2f8fa")),
-        "code": _text(panel, code, LaboSkin.tracked_display_font(), CODE_SIZE, Color("#b9d0da")), "note": null}
+        "code": _text(panel, code, LaboSkin.tracked_display_font(), CODE_SIZE, Color("#b9d0da")), "about": null, "note": null}
+    if not about.is_empty():
+        card["about"] = _text(panel, about, LaboSkin.title_font(), NOTE_SIZE, Color("#d7e6ed"))
     if not note.is_empty():
         card["note"] = _text(panel, note, LaboSkin.title_font(), NOTE_SIZE, Color("#8fe3e6"))
     return card
@@ -216,8 +267,8 @@ func _place(card: Dictionary, at: Rect2) -> void:
         var image: TextureRect = card[key]
         image.position = Vector2(3.0, 3.0)
         image.size = at.size - Vector2(6.0, 6.0)
-    # 左に名前、右に機体。名前の3行は、カードの高さの中央にそろえる
-    var rows := [[card["title"], 38.0], [card["code"], 26.0], [card["note"], 30.0]]
+    # 左に名前、右に機体。名前の行は、カードの高さの中央にそろえる
+    var rows := [[card["title"], 38.0], [card["code"], 26.0], [card["about"], 28.0], [card["note"], 30.0]]
     var total := 0.0
     for row in rows:
         total += row[1] if row[0] != null else 0.0

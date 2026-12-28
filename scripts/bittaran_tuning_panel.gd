@@ -259,7 +259,7 @@ func _draw() -> void:
     # 上の帯は、一覧の上に重ねて描く
     draw_rect(Rect2(0.0, 0.0, size.x, HEAD), Color(BACK, 1.0))
     draw_rect(Rect2(0.0, HEAD - 1.0, size.x, 1.0), Color("#3a6272"))
-    _text(font, Vector2(EDGE, 48.0), "ビットタラン戦の調整", 30, INK)
+    _text(font, Vector2(EDGE, 48.0), "ビットタラン戦の調整（%s）" % Tuning.level_name(), 30, INK)
     _text(small, Vector2(EDGE, 78.0), last_fight if last_fight != "" else "変えた値は、次の戦いから全部そろって効きます。", 20, SUB, wide)
     _button(buttons["on"], "調整した値", Tuning.on)
     _button(buttons["off"], "元の値", not Tuning.on)

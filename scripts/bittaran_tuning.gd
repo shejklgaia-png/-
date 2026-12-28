@@ -7,6 +7,9 @@ extends RefCounted
 const SELF := "res://scripts/bittaran_tuning.gd"
 const SETTINGS := "user://bittaran_tuning.cfg"
 static var on: bool = true
+static var level: String = "normal"    # 今の戦いの難しさ。"normal" か "hard"
+## 上から下までの数値はノーマルの初期値。ハードは、ここに書いた数値だけが違う。
+const HARD := {"power": 2.0, "sera_hp": 600.0, "guard_cost": 0.5}
 static var bool_swing_lock: bool = true # 振り抜いている間は回避で中断できない
 static var bool_chain: bool = true      # 脚が壊れるほど続けて打つ
 static var bool_sure_step: bool = true  # 攻撃が来ている間の払いは必ず回避になり、走る指で途中で切れない
@@ -18,20 +21,20 @@ static var step_speed: float = 18.0     # 踏み出しの速さ m/s
 static var step_en: float = 30.0
 static var en_rate: float = 20.0        # 毎秒の回復
 static var en_pause: float = 0.6        # 使ってから回復が始まるまで
-static var guard_cost: float = 0.9
+static var guard_cost: float = 0.6
 static var guard_rate: float = 10.0
 static var guard_pause: float = 1.0
 static var leg_break: float = 4.0       # 空を切って開いた脚への部位破壊力
 static var leg_damage: float = 2.0      # 空を切って開いた脚への本体ダメージ
 # --- ビットタラン
-static var boss_hp: float = 3800.0
+static var boss_hp: float = 2800.0
 static var leg_hp: float = 700.0        # 前脚。後脚はこの0.86倍
 static var broken_rate: float = 0.60    # 壊れた脚を斬った時の本体ダメージ
 static var break_burst: float = 200.0   # 脚が折れた時に本体へ入る損傷
 static var open_rate: float = 1.6       # 4本とも壊した後の本体ダメージ
 static var stagger: float = 360.0       # 怯むまでに要る量（3段で44）
 static var head_rate: float = 2.5
-static var power: float = 1.0           # 脚の攻撃の威力
+static var power: float = 1.5           # 脚の攻撃の威力
 static var beam: float = 0.3            # 背の砲の威力
 static var gun_track: float = 0.30      # 砲が追う速さ（走りに対する割合）
 static var read: float = 1.0            # 踏みつけと突きが走る先を読む強さ
@@ -89,7 +92,9 @@ const ITEMS := [
         ["guard_return", "走りから構える戻し幅", 0.0, 60.0, 2.0, "", "走る指を、置いた所の近くへ戻して止める。0で無し。元は0"],
         ["guard_regen", "構え中の盾の回復", 0.0, 1.0, 0.1, " 倍", "0で回復しない。試作の目安は0"]]],
 ]
-static var _defaults: Dictionary = {}
+static var _normal: Dictionary = {}   # ノーマルの初期値
+static var _defaults: Dictionary = {} # 今の難しさの初期値
+static var _picked: String = "?"      # 出撃ゲートで選んだ難しさ。"?" はまだ読んでいない
 
 
 static func value(key: String) -> float:
@@ -104,22 +109,52 @@ static func default_of(key: String) -> float:
     return float(_defaults.get(key, value(key)))
 
 
-## 戦闘の始めに一度呼ぶ。custom が false なら、保存した調整を使わない。
+## 前に選んだ難しさ。まだ選んでいなければ空。
+static func picked() -> String:
+    if _picked == "?":
+        var file := ConfigFile.new()
+        _picked = str(file.get_value("battle", "level", "")) if file.load(SETTINGS) == OK else ""
+    return _picked
+
+
+## 出撃ゲートで難しさを選んだ時に呼ぶ。次の戦いの始めに効き、次に遊ぶ時まで覚えておく。
+static func pick(to: String) -> void:
+    _picked = to
+    var file := ConfigFile.new()
+    file.load(SETTINGS)
+    file.set_value("battle", "level", to)
+    file.save(SETTINGS)
+
+
+## 戦闘の始めに一度呼ぶ。custom が false なら、選んだ難しさと保存した調整を使わず、ノーマルの初期値で戦う。
 static func begin(custom: bool) -> void:
-    if _defaults.is_empty():
+    if _normal.is_empty():
         for group in ITEMS:
             for item in group[1]:
-                _defaults[item[0]] = value(item[0])
+                _normal[item[0]] = value(item[0])
+    level = "hard" if custom and picked() == "hard" else "normal"
+    _defaults = _normal.duplicate()
+    if level == "hard":
+        _defaults.merge(HARD, true)
     reset()
     on = true
     var file := ConfigFile.new()
     if not custom or file.load(SETTINGS) != OK:
         return
-    on = bool(file.get_value("battle", "on", true))
+    on = bool(file.get_value("battle", _own("on"), true))
     for group in ITEMS:
         for item in group[1]:
-            if file.has_section_key("values", item[0]):
-                put(item[0], clampf(float(file.get_value("values", item[0])), item[2], item[3]))
+            if file.has_section_key(_own("values"), item[0]):
+                put(item[0], clampf(float(file.get_value(_own("values"), item[0])), item[2], item[3]))
+
+
+## 保存する時の名前。ハードは別の名前で残すので、ノーマルの調整と混ざらない。
+static func _own(key: String) -> String:
+    return key + "_hard" if level == "hard" else key
+
+
+static func level_name() -> String:
+    return "ハード" if level == "hard" else "ノーマル"
 
 
 static func reset() -> void:
@@ -130,10 +165,13 @@ static func reset() -> void:
 ## 初期値から変えた物だけを残す。初期値を直した時に、触っていない数値へ新しい値が届く。
 static func save() -> bool:
     var file := ConfigFile.new()
-    file.set_value("battle", "on", on)
+    file.load(SETTINGS) # 選んだ難しさと、もう片方の難しさの値を残す
+    file.set_value("battle", _own("on"), on)
+    if file.has_section(_own("values")):
+        file.erase_section(_own("values"))
     for key in _defaults:
         if not is_equal_approx(value(key), _defaults[key]):
-            file.set_value("values", key, value(key))
+            file.set_value(_own("values"), key, value(key))
     return file.save(SETTINGS) == OK
 
 
@@ -143,7 +181,7 @@ static func shown(item: Array) -> String:
 
 
 static func as_text() -> String:
-    var lines: Array[String] = ["ビットタラン戦 " + ("調整した値" if on else "元の値")]
+    var lines: Array[String] = ["ビットタラン戦 " + (level_name() + " 調整した値" if on else "元の値")]
     for group in ITEMS:
         for item in group[1]:
             lines.append("%s %s%s" % [item[1], shown(item), "" if is_equal_approx(value(item[0]), default_of(item[0])) else "（変更）"])
