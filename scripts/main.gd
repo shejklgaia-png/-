@@ -415,6 +415,7 @@ const PROJECTILE_HIT_FLASH_SECONDS: float = 0.22
 const DAMAGE_KNOCKBACK_DISTANCE: float = 1.20  # meters
 const DAMAGE_KNOCKBACK_DURATION: float = 0.24  # seconds
 const Blowback = preload("res://scripts/sera_blowback.gd")
+const BLOW_TURN_SPEED := deg_to_rad(600.0)  # 吹っ飛びとノックダウンの間に、向き直る速さの上限
 const BLOWBACK_DISTANCE: float = 3.4  # 吹っ飛ぶ距離 m。機体の重さで変わる割合は、短いのけぞりと同じ
 const FALL_DISTANCE: float = 1.9  # 規定回数まで受けて、うつ伏せに倒れる時の距離 m
 # v77: temporal afterimages are world-space pose snapshots, not offset
@@ -5481,6 +5482,8 @@ func _physics_process(delta: float) -> void:
     # control when BOTH the animation and short physical knockback are done.
     if guard_break_remaining > 0.0:
         guard_break_remaining = COMBAT_TIMERS.remaining_after_delta(guard_break_remaining, delta)
+    # 飛ばされて倒れている間は、敵の脚に追い付かれても横へ押し出されず、攻撃の方向へ飛び切る
+    player.collision_mask = 0 if damage_reaction_active and damage_blow in [Blowback.BLOW, Blowback.FALL] else TARGET_COLLISION_LAYER
     if damage_reaction_active:
         _advance_damage_knockback(delta)
         if guard_break_remaining <= 0.0 and down_remaining <= 0.0 and damage_knockback_elapsed >= _damage_knockback_seconds() and rig != null and bool(rig.call("damage_finished")):
@@ -5620,7 +5623,13 @@ func _physics_process(delta: float) -> void:
     if aim.length_squared() > 0.000001:
         # look_at() は直前の拡大率を掛け直すので、毎コマ呼ぶと丸め誤差が積もり、
         # 足の補間が「正規化されていない」と失敗する。向きだけを新しく作る。
-        player.global_basis = Basis.looking_at(aim, Vector3.UP)
+        var facing := Basis.looking_at(aim, Vector3.UP)
+        if damage_reaction_active and not damage_blow.is_empty():
+            # 受けた瞬間に狙う部位が替わっても、倒れる途中の体を1コマで振り向かせない
+            var left: float = wrapf(facing.get_euler().y - player.global_basis.get_euler().y, -PI, PI)
+            var most: float = BLOW_TURN_SPEED * delta
+            facing = Basis(Vector3.UP, player.global_basis.get_euler().y + clampf(left, -most, most))
+        player.global_basis = facing
     # Supply the actual lock point, not the body yaw. The head may be offset
     # from the collision root, especially when strafing near a selected leg.
     if rig != null:

@@ -12,7 +12,7 @@ const FPS := 60.0
 const STRIDE := 158
 ## 横から受けた時に、体を攻撃の来た方へ向ける角度の上限と、敵の方へ戻し終えるコマ
 const TURN_MOST := [PI, 1.3, PI]
-const TURN_DONE := [26.0, 9.0, 24.0]
+const TURN_DONE := 9.0 # ノックダウンだけ
 const KNEE_LEFT := 0.5
 const SINK_MOST := 0.3
 const SINK_SPEED := 1.8 # m/s
@@ -34,7 +34,10 @@ var turn := 0.0
 ## 倒れ込みは、頭がゲームの画面の左を向くように、カメラの向きに合わせて倒れる(世界の角度)。起き上がる間に敵の方へ向き直るコマが FACE
 var view := 0.0
 const FACE := [46.0, 74.0]
+const BLOW_FACE := [38.0, 62.0] # 吹っ飛びで、飛ばされた向きから、元の体の向きへ戻る間
 var _way := Vector3.BACK # 飛ばされる向きと距離(世界)
+var _from_yaw := 0.0 # 受けた時の機体の向き(世界)
+var _off := 0.0 # 吹っ飛びの間、機体の向きから見た、見えている体の向き
 var _stance := {} # 待機で立っている足の位置(機体から見て)
 var _sink := 0.0
 var _lock := {} # 着いている足 -> 床の上の位置
@@ -90,6 +93,9 @@ static func travelled(clip: String, share: float) -> float:
 func begin(clip: String, from_side: float, distance: float) -> void:
     _way = (rig.get_parent() as Node3D).global_basis * Vector3(sin(from_side), 0.0, cos(from_side)) * distance
     turn = clampf(from_side, -TURN_MOST[CLIPS.find(clip)], TURN_MOST[CLIPS.find(clip)])
+    var body := (rig.get_parent() as Node3D).global_basis.z
+    _from_yaw = atan2(body.x, body.z)
+    _off = 0.0
     _from_y = rig.position.y
     _blend = 0.0
     _lock.clear()
@@ -118,11 +124,16 @@ func _offset(clip: int, frame: float) -> Array:
         base += int(Table.COUNTS[i])
     return [(base + first) * STRIDE, (base + mini(first + 1, last)) * STRIDE, at - first]
 
+## 見えている体の向き。機体は狙っている部位を向くので、飛ぶ向きとは最大で60度ほど違う。
+## 吹っ飛びは飛ばされる向きに、倒れ込みは画面の左にそろえる。途中で機体の向きが変わっても、見えている体は回さない
 func _yaw(clip: int, t: float) -> Quaternion:
-    if clip == 2:
-        var body := (rig.get_parent() as Node3D).global_basis.z
-        return Quaternion(Vector3.UP, wrapf(view - atan2(body.x, body.z), -PI, PI) * smoothstep(0.0, 9.0, t * FPS) * (1.0 - smoothstep(FACE[0], FACE[1], t * FPS)))
-    return Quaternion(Vector3.UP, turn * (1.0 - smoothstep(0.0, float(TURN_DONE[clip]), t * FPS)))
+    if clip == 1:
+        return Quaternion(Vector3.UP, turn * (1.0 - smoothstep(0.0, TURN_DONE, t * FPS)))
+    var to := turn if clip == 0 else wrapf(view - _from_yaw, -PI, PI)
+    var back: Array = BLOW_FACE if clip == 0 else FACE
+    var body := (rig.get_parent() as Node3D).global_basis.z
+    _off += wrapf(_from_yaw + to * smoothstep(0.0, 7.0 if clip == 0 else 9.0, t * FPS) - atan2(body.x, body.z) - _off, -PI, PI)
+    return Quaternion(Vector3.UP, _off * (1.0 - smoothstep(back[0], back[1], t * FPS)))
 
 func rotation(uid: String, clip: int, t: float) -> Quaternion:
     var at := _offset(clip, t * FPS)

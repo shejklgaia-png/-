@@ -1372,6 +1372,17 @@ func _bittaran_stomp_ground_half_extents(leg_id: String) -> Vector2:
     return Vector2(box.size.x, box.size.z) * 0.5
 
 
+## 足の攻撃で飛ばす向き。ビットタランの体の中心から見て外側(2026-12-28 本人の指示:
+## 「ビットタランの攻撃方向（ビットタランから見て外側）に合わせて。以後、攻撃の方向へ吹き飛ばされるようにして。ノックバックもおなじ」)。
+## 足先から見た向きにすると、足が通り過ぎた後に当たった時、敵の方へ飛んでしまう。体の真下では、当てた足のある側へ飛ばす
+func _bittaran_push_way(contact: Vector3) -> Vector3:
+    for from_to: Vector3 in [player.global_position - target.global_position, contact - target.global_position]:
+        var way := Vector3(from_to.x, 0.0, from_to.z)
+        if way.length() > 0.6:
+            return way.normalized()
+    return Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
+
+
 func _bittaran_stomp_follow_hit(box: AABB) -> void:
     if not box.has_volume() or player == null or (
             bittaran_attacks == null or target_hp <= 0.0
@@ -1389,15 +1400,8 @@ func _bittaran_stomp_follow_hit(box: AABB) -> void:
     # The preceding frame is merged with this one to avoid tunneling
     # on a fast downward swing. Damage never depends on an FX emitter.
     bittaran_attacks.set("hit_consumed", true)
-    var direction: Vector3 = player.global_position - box.get_center()
-    direction.y = 0.0
-    if direction.length_squared() < 0.0001:
-        direction = player.global_position - target.global_position
-        direction.y = 0.0
-    if direction.length_squared() < 0.0001:
-        direction = Vector3.FORWARD
     _on_enemy_projectile_hit(
-        player.global_position, direction.normalized(), false, 2, false,
+        player.global_position, _bittaran_push_way(box.get_center()), false, 2, false,
         BALANCE.incoming_damage_multiplier("stomp"))
 
 
@@ -1688,12 +1692,6 @@ func _check_bittaran_attack_hit() -> void:
     if not struck:
         return
     bittaran_attacks.set("hit_consumed", true)
-    var direction: Vector3 = player.global_position - contact
-    direction.y = 0.0
-    if direction.length_squared() < 0.0001:
-        direction = player.global_position - target.global_position
-    if direction.length_squared() < 0.0001:
-        direction = Vector3.FORWARD
     if kind == "kick":
         _add_bittaran_attack_shake("kick", contact)
         _play_bittaran_thud(player.global_position, 1.5, -4.0)
@@ -1704,7 +1702,7 @@ func _check_bittaran_attack_hit() -> void:
     var damage_index: int = 1 if kind == "kick" else 3
     incoming_blow = true  # 弾きとなぎ払いは、受けると吹っ飛ぶ
     _on_enemy_projectile_hit(
-        player.global_position, direction.normalized(), false,
+        player.global_position, _bittaran_push_way(contact), false,
         damage_index, false, BALANCE.incoming_damage_multiplier(kind))
     incoming_blow = false
 

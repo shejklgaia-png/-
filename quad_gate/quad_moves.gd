@@ -557,9 +557,9 @@ func contact(player_pos: Vector3, dt: float) -> Array[Dictionary]:
             var way := _swept(player_pos, dt)
             if way != Vector3.ZERO and _touched[part] == 0:
                 _touched[part] = 1
-                # 脚の動いた向きへ、外側に飛ばす
+                # 機体から離れる向きに、脚の動いた向きを足した方へ飛ばす。敵の側へは飛ばさない
                 var out := _floor(player_pos - _root.global_position).normalized()
-                var push := _floor(way) + out * 0.7
+                var push := _floor(way).normalized() + out
                 hits.append({"damage": _m.damage, "direction": push.normalized() if push.length() > 0.1 else out})
     return hits
 
