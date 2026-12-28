@@ -32,7 +32,7 @@ static func open_over(menu: Control) -> void:
     menu.add_child(cover)
 
 func _build(picture: Texture2D) -> void:
-    color = Color.BLACK
+    color = Color("#fcf8f1")
     z_index = 100
     mouse_filter = Control.MOUSE_FILTER_STOP
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
