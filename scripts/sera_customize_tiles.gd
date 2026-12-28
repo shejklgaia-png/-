@@ -21,14 +21,18 @@ const MUTED_ALPHA := 0.62
 
 ## 文字と印の描き方。下の部品がすべて使う。
 class Pen:
+    ## UDEV Gothic は全角空白に点線の枠を描く。描画と幅の計測で同じ空白を使う。
+    static func _display_text(text: String) -> String:
+        return text.replace("\u3000", "  ")
+
     ## 1行を枠の上下中央に置く。
     static func put(canvas: CanvasItem, font: Font, text: String, px: int, tint: Color,
             area: Rect2, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
         var baseline := area.position.y + (area.size.y - font.get_height(px)) * 0.5 + font.get_ascent(px)
-        canvas.draw_string(font, Vector2(area.position.x, baseline), text, align, area.size.x, px, tint)
+        canvas.draw_string(font, Vector2(area.position.x, baseline), _display_text(text), align, area.size.x, px, tint)
 
     static func text_width(font: Font, text: String, px: int) -> float:
-        return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+        return font.get_string_size(_display_text(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 
     ## 名前は縮めも省略もせず、幅で折り返す。空白や、決めた語の前があればそこで切る。
     static func fold(font: Font, text: String, px: int, width: float) -> PackedStringArray:

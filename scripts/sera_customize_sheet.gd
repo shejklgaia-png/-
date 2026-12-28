@@ -855,6 +855,12 @@ func _stop_typing() -> void:
 
 
 func _on_query_changed(text: String) -> void:
+    # 検索欄では全角空白も1文字のまま扱い、入力途中のカーソル位置を保つ。
+    if text.contains("\u3000"):
+        var caret := _field.caret_column
+        text = text.replace("\u3000", " ")
+        _field.text = text
+        _field.caret_column = caret
     pages[here].search = text
     _message_left = 0.0
     layout()
