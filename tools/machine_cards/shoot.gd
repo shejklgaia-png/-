@@ -93,7 +93,7 @@ func _shoot(rig: Node3D, cam: Camera3D, machine: Dictionary, out: String) -> voi
     if boosted:
         rig.call("set_equipment_selection", "booster", id)
     rig.call("set_equipment_selection", "weapon_r", "AMB")
-    nexus._apply_baked_nexus_pose(true)
+    nexus._apply_baked_nexus_pose()
     await _frames(3)
     var hidden: Array[MeshInstance3D] = []
     var hands: Array[String] = ["weapon_l"]

@@ -307,7 +307,7 @@ MATERIALS = {
 PARTS = {"E": [("AuxLightFrame|OpticBezel", K), ("MonoLens|AuxLight", X), ("Neck|Bearing|Axle", J),
                ("ArmorMount|Cooling", FS), ("ArmorChin|CheekBridge|TempleInfill", AS), ("Armor", A), ("", F)]}
 # 8色の升目だけの絵。ゲーム側が升目ごとに塗る（左上から右へ、2段）。
-CELLS = {("WHT", "booster"): [A, AS, F, FS, AS, F, K, K]}
+CELLS = {}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
 SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
 

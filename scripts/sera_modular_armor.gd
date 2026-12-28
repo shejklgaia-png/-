@@ -863,8 +863,9 @@ static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
 # actual marker bases; do not replace the damaged story asset.
 const WHITE_BOOSTER_PATH := "res://models/modular/b09_white.glb"
 const WHITE_PORTS := ["WHT_Nozzle_L", "WHT_Nozzle_R"]
-# Only the two white enamel atlas cells are paintable, not the optics,
-# metalwork, connector or exhaust throats.
+const WHITE_PIECES := ["booster__Chest__WHT_Standard", "booster__Chest__Amber_Core"]
+# Older saves tint only the two white enamel atlas cells, not the metalwork
+# or exhaust throats. Zone paint uses assets/paint_zones like the body.
 static var _white_enamel_mask: ImageTexture
 
 static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
@@ -874,18 +875,19 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
     var rear := _load_scene(WHITE_BOOSTER_PATH)
     if rear == null:
         return null
-    var piece := rear.get_node_or_null("booster__Chest__WHT_Standard") as MeshInstance3D
-    if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1:
-        rear.free()
-        return null
+    # 外装は本体と同じ描き方、灯りだけが光る。
+    var pieces: Array[MeshInstance3D] = []
+    for path in WHITE_PIECES:
+        var piece := rear.get_node_or_null(path) as MeshInstance3D
+        if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1 \
+                or not piece.get_active_material(0) is StandardMaterial3D:
+            rear.free()
+            return null
+        pieces.append(piece)
     for path in WHITE_PORTS:
         if not rear.get_node_or_null(path) is Node3D:
             rear.free()
             return null
-    var solid := piece.get_active_material(0) as StandardMaterial3D
-    if solid == null:
-        rear.free()
-        return null
     rear.name = "BOOSTER_WHT"
     rear.position = BACK_SOCKET
     if _white_enamel_mask == null:
@@ -893,25 +895,26 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
         mask.fill(Color.BLACK)
         mask.fill_rect(Rect2i(0, 0, 2, 1), Color.WHITE)
         _white_enamel_mask = ImageTexture.create_from_image(mask)
-    piece.set_meta("sera_paint_mask", _white_enamel_mask)
-    piece.set_meta("sera_textured_emission_housing", true)
-    piece.set_meta("sera_wear_id", "B09.WHT.housing")
-    piece.set_meta("sera_wear_material", 0)
-    piece.set_meta("sera_wear_age", 1)
-    piece.set_meta("sera_paint_region_id", str(piece.name))
-    piece.set_meta("sera_paint_material_id", "native")
-    piece.set_meta("sera_equipment_slot", "booster")
-    piece.set_meta("sera_equipment_set", "WHT")
-    piece.set_meta("sera_graphics_outline_category", "part")
-    piece.material_override = solid
-    piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    piece.visible = false
-    piece.name = "WHT_" + str(piece.name)
-    for part: Node3D in [piece, rear.get_node(WHITE_PORTS[0]), rear.get_node(WHITE_PORTS[1])]:
-        part.position *= BodyShape.pack("WHT")
-    piece.scale *= BodyShape.pack("WHT")
+    pieces[0].set_meta("sera_paint_mask", _white_enamel_mask)
+    pieces[0].set_meta("sera_wear_id", "B09.WHT.housing")
+    pieces[0].set_meta("sera_wear_material", 0)
+    pieces[0].set_meta("sera_wear_age", 1)
+    for port in WHITE_PORTS:
+        (rear.get_node(port) as Node3D).position *= BodyShape.pack("WHT")
     chest.add_child(rear)
-    register.call("WHT", "booster", piece)
+    for piece in pieces:
+        piece.set_meta("sera_paint_region_id", str(piece.name))
+        piece.set_meta("sera_paint_material_id", "native")
+        piece.set_meta("sera_equipment_slot", "booster")
+        piece.set_meta("sera_equipment_set", "WHT")
+        piece.set_meta("sera_graphics_outline_category", "part")
+        piece.material_override = piece.get_active_material(0)
+        piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        piece.visible = false
+        piece.name = "WHT_" + str(piece.name)
+        piece.position *= BodyShape.pack("WHT")
+        piece.scale *= BodyShape.pack("WHT")
+        register.call("WHT", "booster", piece)
     return rear
 
 
@@ -923,6 +926,7 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
 # from their original meshes at the neutral exhibit wrist angle.
 const SHIELD_CONTACT := 0.262
 const FOREARM_FACE := 0.120 # 盾が載る、前腕の甲のだいたいの高さ(m)
+const WHITE_SHIELD_SEAT := -0.0045 # セラホワイトの前腕の甲は、元の形より低い
 const SHIELD_BASIS := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
 const SHIELD_MOUNTS := {
     TIN: Vector2(0.0, 0.167),
@@ -953,7 +957,7 @@ const SHIELD_MOUNTS := {
 # Extra lift for WL04 on bulky forearms (its rear face is flat, WL03 is hollow).
 # Negative values close the gap on slim forearms.
 const AST_FOREARM_LIFT := -0.0825
-const KRG_SHIELD_LIFT := {S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
+const KRG_SHIELD_LIFT := {"WHT": -0.0085, S04: 0.12, FIN: -0.050, S13: -0.021, S01: -0.056,
     PAK: -0.016, ORG: -0.033, NeonArmor.SET: -0.099, KRG: -0.082, AST: AST_FOREARM_LIFT, IVR: 0.010, SUI: 0.0, GAI: -0.008, KAM: 0.0, BEN: 0.01, BAN: 0.0, MAK: 0.0, MAR: 0.0, TWN: 0.023, DME: -0.008, SOH: 0.0, "RNG": -0.0277, "MNO": -0.0133, "SPK": -0.0463, "TAL": -0.0157, "BLD": -0.0526, "WHL": -0.0425}
 # WL05-WL14 are authored on the WL03 seat: same axes, rear bars at z = -0.064 m.
 # The lift clears the S-04 forearm and closes the gap on the two slim forearms.
@@ -1061,6 +1065,8 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += AMBER_SHIELD_ON_NEON
     elif set_id in CORE_SHIELDS:
         depth += float(CORE_SHIELD_LIFT.get(arms, 0.0))
+    if arms == "WHT":
+        depth += WHITE_SHIELD_SEAT
     if BodyShape.has(arms): # 前腕の厚みが変わった分
         depth += FOREARM_FACE * (BodyShape.forearm(arms) - 1.0)
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
