@@ -610,7 +610,7 @@ func _comparison(item: Dictionary) -> void:
             y = _note_at("%s　→　%s" % [label, item["name"]], y)
         if _piece == "weapon_r":
             var group := Parts.HandRules.weapon_class(item["set"])
-            if not group.is_empty():
+            if not group.is_empty() and group == Parts.HandRules.weapon_class(str(_prior.get("weapon_r", ""))):
                 y = _note_at("コンボ　%s" % Info.name_of(group, Parts.HandRules.combo_choice(group)), y)
         var values := Values.new()
         values.rows = _rows()

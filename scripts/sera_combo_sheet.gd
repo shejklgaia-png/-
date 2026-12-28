@@ -1,16 +1,14 @@
 extends "res://scripts/sera_customize_page.gd"
 ## 武器種ごとのコンボスロット。見ている候補と、実戦で使うセットは別に持つ。
-## 装備していない武器種も先に設定できる。武器そのものは持ち替えない。
+## 現在の武器で使えるセットだけを表示する。ほかの武器種の設定は保持する。
 const Info = preload("res://scripts/sera_combo_info.gd")
 const HandRules = Info.HandRules
 const CTA := 82.0
 
-var group := "" # 空なら全武器の一覧
+var group := "" # 空なら切替不可
 var _candidate := ""
 var _query := ""
-var _return_scroll := 0.0
 var _filled: Array = []
-var _weapon_names: Dictionary = {}
 var _apply_button: Tiles.Command
 var _movie: Clip
 var _path := ""
@@ -18,7 +16,7 @@ var _clock := 0.0
 var _paused := false
 
 
-## 武器種とセット。選択色は閲覧中、2行目の表示は設定済みの値。
+## 選択色は見本を表示中のセット。使用中のセットは2行目に示す。
 class Option extends Tiles.Tile:
     var label := ""
     var caption := ""
@@ -87,44 +85,48 @@ class Instructions extends Control:
 
 
 func build() -> void:
-    reel_on(Callable(), Callable()) # すべて少数の固定行
+    reel_on(Callable(), Callable())
     _apply_button = command("", "", _confirm)
-    for id: String in Parts.PrototypeCatalog.selectable_order(false):
-        var data: Dictionary = Parts.PrototypeCatalog.PROTOTYPES[id]
-        if data["slot"] != "weapon_r":
-            continue
-        var kind := HandRules.weapon_class(data["rig_set"])
-        if not kind.is_empty():
-            _weapon_names[kind] = str(_weapon_names.get(kind, "")) + "|" + id + "|" + str(data["name"])
-
-
-func can_search() -> bool:
-    return true
+    _apply_button.primary = true
 
 
 func worn_group() -> String:
+    # 装備できず控えに回った武器ではなく、戦闘に使う実効値を参照する。
     return HandRules.weapon_class(str(sheet.gear().get("weapon_r", "")))
 
 
+func can_search() -> bool:
+    return HandRules.COMBO_SETS.get(group, []).size() > 1
+
+
+func caption() -> String:
+    return "コンボ"
+
+
+func hint() -> String:
+    if group.is_empty():
+        return "コンボは装備によって決まります"
+    if not can_search():
+        return "コンボは1種類です。見本をタップして再生・一時停止"
+    return ""
+
+
 func enter() -> void:
-    _filled.clear()
+    group = worn_group()
     _query = search
-    _return_scroll = 0.0
-    _select(worn_group() if search.is_empty() else "")
+    _select(HandRules.combo_choice(group))
 
 
 func leave() -> void:
+    search = ""
     reel.clear()
     _movie = null
     _path = ""
     _art.clear()
 
 
-func _select(id: String, choice := "") -> void:
-    if group.is_empty() and not id.is_empty():
-        _return_scroll = reel.scroll
-    group = id
-    _candidate = HandRules.combo_choice(id) if choice.is_empty() else choice
+func _select(choice: String) -> void:
+    _candidate = choice
     _filled.clear()
     reel.speed = 0.0
     reel.scroll_to(0.0)
@@ -132,25 +134,22 @@ func _select(id: String, choice := "") -> void:
     _paused = false
 
 
-func _open(id: String, choice := "") -> void:
+func _open(choice: String) -> void:
+    if group != worn_group() or choice not in HandRules.COMBO_SETS.get(group, []):
+        return
     sheet._stop_typing()
-    _select(id, choice)
+    _select(choice)
     lay()
-    if group.is_empty():
-        reel.scroll_to(_return_scroll)
 
 
 func step_back() -> bool:
-    if not group.is_empty() and not search.is_empty():
-        _open("")
-    elif not search.is_empty():
+    if not search.is_empty():
+        sheet.clear_search()
+        return true
+    var saved := HandRules.combo_choice(group)
+    if _candidate == saved:
         return false
-    elif _candidate != HandRules.combo_choice(group):
-        _open(group)
-    elif group != worn_group():
-        _open(worn_group())
-    else:
-        return false
+    _open(saved)
     return true
 
 
@@ -159,17 +158,41 @@ func sync() -> void:
     queue_redraw()
 
 
+## 検索対象も現在の武器のセットだけ。見本と設定ボタンは絞り込んだ結果に合わせる。
+func _choices() -> Array:
+    var available: Array = HandRules.COMBO_SETS.get(group, [])
+    var tokens := Parts.tokens_of(search)
+    if available.is_empty() or tokens.is_empty():
+        return available
+    var label: String = Info.GROUPS[group]["title"]
+    var kind := "大剣" if group == "GREAT" else label
+    var matches: Array[String] = []
+    for choice: String in available:
+        var info: Dictionary = Info.SETS[Info.key_of(group, choice)]
+        var fields := [label + str(info["name"]), kind, Parts.KIND_WORDS.get(kind, ""),
+            sheet.worn_name("weapon_r"), sheet.blueprint("weapon_r"), info["steps"], info["note"]]
+        if choice in ["GHEAVY", "KHEAVY"]:
+            fields.append("ヘビー|ヘヴィ|ヘビィ")
+        for move: Array in info["moves"]:
+            fields.append("%s %s" % move)
+        var words := Parts.normalize("|".join(fields))
+        if tokens.all(func(word: String) -> bool: return words.contains(word)):
+            matches.append(choice)
+    return matches
+
+
 func lay() -> void:
-    if search != _query:
+    var saved := HandRules.combo_choice(group)
+    if _query != search:
         _query = search
-        _select(worn_group() if search.is_empty() else "")
-        _return_scroll = 0.0
-    var equipped := worn_group()
-    var key := [room, group, _candidate, search, equipped, sheet.worn_name("weapon_r"), HandRules.combo_slots.duplicate()]
-    if key == _filled:
+        _select(saved)
+    if _filled == [room, group, _candidate, search, saved]:
         return
-    _filled = key
-    _apply_button.visible = not group.is_empty()
+    var choices := _choices()
+    if _candidate not in choices:
+        _select("" if choices.is_empty() else str(choices[0]))
+    _filled = [room, group, _candidate, search, saved]
+    _apply_button.visible = not _candidate.is_empty() and _candidate != saved
     var height := room.size.y
     if _apply_button.visible:
         height -= CTA + GAP
@@ -178,109 +201,50 @@ func lay() -> void:
     reel.clear()
     _movie = null
     _path = ""
-    var y := 4.0
-    if search.is_empty():
-        y = _group_buttons(y, equipped)
-    elif not group.is_empty():
-        var back := Tiles.Command.new()
-        back.icon = "back"
-        back.title = "検索結果に戻る"
-        back.action = _open.bind("")
-        reel.fix(back, Rect2(0, y, room.size.x, 76))
-        y += 86.0
     if group.is_empty():
-        _list(y, equipped)
+        var locked: bool = not sheet.blocker("weapon_r").is_empty()
+        var part := "arms" if locked else "weapon_r"
+        var name_now: String = sheet.worn_name(part)
+        if not name_now.is_empty():
+            heading("装備中  " + name_now, 4.0)
+        notice("この腕部ではコンボを変更できません" if locked else "この武装のコンボは固定です",
+            "腕部を選ぶ" if locked else "武装を選ぶ", _change_gear.bind(part))
+    elif choices.is_empty():
+        notice("今の武器で検索条件に合うコンボはありません", "検索をクリア", sheet.clear_search)
     else:
-        _details(y, equipped)
+        _details(choices, saved)
 
 
-func _group_buttons(y: float, equipped: String) -> float:
+func _change_gear(part: String) -> void:
+    var page := "machines" if part == "arms" else "weapons"
+    sheet.pages[page].reset_browser(part)
+    sheet.go(page)
+
+
+func _details(choices: Array, saved: String) -> void:
+    var label: String = Info.GROUPS[group]["title"]
     var current := Tiles.Command.new()
     current.icon = "sword"
-    if equipped.is_empty():
-        current.title = "今の武器はコンボ固定です"
-        current.note = "ほかの武器種を設定できます　／　武装を選ぶ"
-        current.action = sheet.go.bind("weapons")
-    else:
-        current.title = "装備中　%s" % sheet.worn_name("weapon_r")
-        current.note = "%s　／　%s" % [Info.GROUPS[equipped]["title"], Info.name_of(equipped, HandRules.combo_choice(equipped))]
-        current.action = _open.bind(equipped)
-    reel.fix(current, Rect2(0, y, room.size.x, 78))
-    y += 90.0
-    var ids := [""] + Info.GROUPS.keys()
-    var width := (room.size.x - GAP * 3) / 4.0
-    for i in range(ids.size()):
-        var id: String = ids[i]
-        var button := Option.new()
-        button.label = "すべて" if id.is_empty() else str(Info.GROUPS[id]["title"])
-        button.caption = "全武器種" if id.is_empty() else Info.name_of(id, HandRules.combo_choice(id))
-        button.chosen = group == id
-        button.action = _open.bind(id)
-        reel.fix(button, Rect2((width + GAP) * (i % 4), y + 82 * floori(i / 4.0), width, 74))
-    return y + 82.0 * ceilf(ids.size() / 4.0) + 12.0
-
-
-## 同じフロウでも長剣と両手剣の設定先が違う。武器種とセットを組にして検索する。
-func _list(y: float, equipped: String) -> void:
-    var tokens := Parts.tokens_of(search)
-    var groups := Info.GROUPS.keys()
-    if not equipped.is_empty():
-        groups.erase(equipped)
-        groups.push_front(equipped)
-    var results: Array[Tiles.Command] = []
-    for id: String in groups:
-        var label: String = Info.GROUPS[id]["title"]
-        var kind := "大剣" if id == "GREAT" else label
-        for choice: String in HandRules.COMBO_SETS[id]:
-            var info: Dictionary = Info.SETS[Info.key_of(id, choice)]
-            var fields := [label + str(info["name"]), kind, Parts.KIND_WORDS.get(kind, ""),
-                _weapon_names.get(id, ""), info["steps"], info["note"]]
-            if choice in ["GHEAVY", "KHEAVY"]:
-                fields.append("ヘビー|ヘヴィ|ヘビィ")
-            var sample := str(info["note"]).get_slice("。", 0).get_slice("\n", 0)
-            for move: Array in info["moves"]:
-                var action_text := "%s　%s" % move
-                var normalized := Parts.normalize(action_text)
-                if tokens.any(func(word: String) -> bool: return normalized.contains(word)):
-                    sample = action_text
-                fields.append(action_text)
-            var words := Parts.normalize("|".join(fields))
-            if not tokens.all(func(word: String) -> bool: return words.contains(word)):
-                continue
-            var result := Tiles.Command.new()
-            result.icon = "combo"
-            result.title = "%s　／　%s　%s" % [label, info["name"], info["steps"]]
-            if choice == HandRules.combo_choice(id):
-                result.title += "　使用中" if id == equipped else "　設定済"
-            result.note = sample if sample.length() <= 30 else sample.left(29) + "…"
-            result.action = _open.bind(id, choice)
-            results.append(result)
-    if results.is_empty():
-        notice("一致するコンボがありません", "検索をクリア", sheet.clear_search)
-        return
-    y = heading("%s　%d件" % ["コンボ一覧" if search.is_empty() else "検索結果", results.size()], y)
-    for result in results:
-        reel.fix(result, Rect2(0, y, room.size.x, 84))
+    current.title = "装備中  %s" % sheet.worn_name("weapon_r")
+    current.note = "使用中  %s  ／  武装を変更" % Info.name_of(group, saved)
+    current.action = _change_gear.bind("weapon_r")
+    reel.fix(current, Rect2(0, 4, room.size.x, 78))
+    var y := 94.0
+    if can_search():
+        y = heading("%sのコンボ  %d件" % [label, choices.size()], y)
+        var width := (room.size.x + GAP) / choices.size() - GAP
+        for i in range(choices.size()):
+            var choice: String = choices[i]
+            var data: Dictionary = Info.SETS[Info.key_of(group, choice)]
+            var button := Option.new()
+            button.label = data["name"]
+            button.caption = str(data["steps"]) + ("  使用中" if choice == saved else "")
+            button.chosen = _candidate == choice
+            button.action = _open.bind(choice)
+            reel.fix(button, Rect2((width + GAP) * i, y, width, 78))
         y += 92.0
-    reel.finish(y)
-
-
-func _details(y: float, equipped: String) -> void:
-    var label: String = Info.GROUPS[group]["title"]
-    var saved := HandRules.combo_choice(group)
-    var choices: Array = HandRules.COMBO_SETS[group]
-    var width := (room.size.x + GAP) / choices.size() - GAP
-    y = heading("%sのコンボ　%s" % [label, "装備中" if group == equipped else "この武器種を装備すると有効"], y)
-    for i in range(choices.size()):
-        var choice: String = choices[i]
-        var data: Dictionary = Info.SETS[Info.key_of(group, choice)]
-        var button := Option.new()
-        button.label = data["name"]
-        button.caption = str(data["steps"]) + ("　設定済" if choice == saved else "")
-        button.chosen = _candidate == choice
-        button.action = _open.bind(group, choice)
-        reel.fix(button, Rect2((width + GAP) * i, y, width, 78))
-    y += 92.0
+    else:
+        y = heading("%s  ／  %s" % [label, Info.name_of(group, saved)], y)
 
     var key := Info.key_of(group, _candidate)
     var info: Dictionary = Info.SETS[key]
@@ -308,9 +272,7 @@ func _details(y: float, equipped: String) -> void:
         y += move_height
     reel.finish(y + GAP)
 
-    _apply_button.primary = saved != _candidate
-    _apply_button.title = "%sに「%s」を設定" % [label, info["name"]] if saved != _candidate else (
-        "%s　／　%s　設定済み" % [label, info["name"]])
+    _apply_button.title = "%sに「%s」を設定" % [label, info["name"]]
 
 
 func _toggle_play() -> void:
@@ -343,10 +305,13 @@ func tick(delta: float) -> void:
 
 
 func _confirm() -> void:
+    if group != worn_group() or _candidate not in _choices():
+        return
+    sheet._stop_typing()
     var before := HandRules.combo_choice(group)
     if _candidate == before:
-        sheet.say("このコンボを設定しています")
-    elif apply(group, _candidate):
+        return
+    if apply(group, _candidate):
         sheet.done("%sに「%s」を設定しました" % [Info.GROUPS[group]["title"], Info.name_of(group, _candidate)],
             {"group": group, "set": before})
     else:
@@ -362,10 +327,10 @@ func apply(id: String, chosen: String) -> bool:
 
 
 func undone(last: Dictionary) -> void:
-    if last.has("group"):
-        _select(last["group"], last["set"])
-    elif last.has("outfit") and search.is_empty():
-        _select(worn_group())
+    if last.has("group") or last.has("outfit"):
+        # 武器の変更を戻すと検索欄の有無も変わる。画面上部を含めて更新する。
+        enter()
+        sheet.clear_search()
 
 
 func _draw() -> void:
