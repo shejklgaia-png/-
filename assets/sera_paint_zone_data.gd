@@ -5,9 +5,9 @@ extends RefCounted
 ## 1枚の絵に区分が混ざる機体の区分図 {セット: {部位(空は共通): [assets/paint_zones/の名前, 区分0〜7の明るさの基準]}}
 const MAPS := {
     "D": {"": ["d", 1.0, 0.769, 1.0, 0.216, 0.376, 1.0, 0.678, 1.0]},
-    "WHT": {"": ["wht", 1.0, 0.902, 1.0, 0.322, 1.0, 1.0, 1.0, 0.247]},
+    "WHT": {"": ["wht", 1.0, 0.965, 0.863, 0.306, 0.404, 0.937, 0.122, 1.0]},
     "ARIA": {"": ["aria", 1.0, 0.933, 0.808, 0.286, 0.337, 0.855, 1.0, 1.0]},
-    "D02": {"arms": ["d02", 1.0, 0.839, 1.0, 0.31, 1.0, 1.0, 1.0, 0.231], "booster": ["d02_booster", 1.0, 0.576, 1.0, 0.165, 1.0, 1.0, 1.0, 1.0]},
+    "D02": {"": ["d02", 1.0, 0.847, 0.741, 0.294, 0.424, 0.471, 0.118, 0.337], "booster": ["d02_booster", 1.0, 0.576, 1.0, 0.165, 1.0, 1.0, 1.0, 1.0]},
     "VSP": {"": ["vsp", 1.0, 0.996, 0.839, 0.173, 0.357, 1.0, 1.0, 1.0]},
     "R07": {"": ["r07", 1.0, 0.914, 0.808, 0.251, 0.522, 0.988, 1.0, 1.0], "booster": ["r07_booster", 1.0, 0.898, 0.808, 0.188, 0.494, 0.678, 1.0, 1.0]},
     "S04": {"": ["s04", 1.0, 0.894, 0.78, 0.294, 0.392, 0.918, 0.765, 1.0]},
@@ -39,7 +39,7 @@ const MAPS := {
 ## 1つの材質が1つの区分になるもの {セット: {材質名: 区分}}
 const MATERIALS := {
     "C": {"R02_frame": 7, "R02_steel": 4, "core": 3, "emitter": 6, "inner_shingle": 2, "joint": 7, "oblique_dark": 3, "oblique_trim": 5, "plate": 1, "rear_lap": 2, "secondary": 2, "steel": 4, "underlap": 4},
-    "D02": {"whd_accent": 5, "whd_armor": 1, "whd_armorsub": 2, "whd_burnt": 2, "whd_burnt_light": 2, "whd_cable_grey": 7, "whd_cable_red": 5, "whd_core": 7, "whd_coreslot": 3, "whd_frame": 3, "whd_framesub": 4, "whd_visor": 6, "whd_wire": 7},
+    "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
     "SHR": {"shr_accent": 5, "shr_accentsub": 6, "shr_armor": 1, "shr_armorsub": 2, "shr_core": 7, "shr_frame": 3, "shr_framesub": 4, "shr_glow": 6, "shr_glowsub": 6, "shr_metal": 4},
@@ -54,12 +54,12 @@ const MATERIALS := {
     "TAR": {"tar_accent": 4, "tar_armor": 1, "tar_core": 2, "tar_face": 3, "tar_frame": 3, "tar_framesub": 4, "tar_glow": 5, "tar_lens": 6},
     "FUJ": {"fuj_accent": 6, "fuj_armor": 1, "fuj_armorsub": 2, "fuj_core": 3, "fuj_face": 3, "fuj_frame": 3, "fuj_framesub": 4, "fuj_lens": 5},
     "SUI": {"sui_bronze": 4, "sui_dark": 3, "sui_eye": 6, "sui_eyehalo": 3, "sui_glass": 3, "sui_glow": 6, "sui_glowdim": 6, "sui_gun": 4, "sui_lens": 6, "sui_navy": 5, "sui_navydark": 3, "sui_navymid": 5, "sui_pearl": 2, "sui_steel": 4, "sui_teal": 1, "sui_tealdeep": 1, "sui_teallight": 1, "sui_tealmid": 1, "sui_void": 3},
-    "WHT": {"wht_accent": 5, "wht_armor": 1, "wht_armorsub": 2, "wht_core": 7, "wht_coreslot": 3, "wht_frame": 3, "wht_framesub": 4, "wht_visor": 6},
+    "WHT": {"Amber_Core": 5},
     "MNO": {"GlowLine": 5},
     "SPK": {"GlowLine": 5},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"WHT/wht_armor": 0.976, "WHT/wht_armorsub": 0.69, "WHT/wht_frame": 0.69, "WHT/wht_framesub": 0.69, "WHT/wht_visor": 0.122, "WHT/wht_core": 0.69, "WHT/wht_coreslot": 0.647, "D02/whd_armor": 0.89, "D02/whd_armorsub": 0.522, "D02/whd_burnt": 0.647, "D02/whd_frame": 0.424, "D02/whd_framesub": 0.639, "D02/whd_visor": 0.122, "D02/whd_core": 0.325, "D02/whd_coreslot": 0.176, "D02/whd_burnt_light": 0.796, "D02/whd_cable_grey": 0.51, "D02/whd_cable_red": 0.749, "D02/whd_wire": 0.91, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776, "SHR/shr_armor": 0.412, "SHR/shr_armorsub": 0.647, "SHR/shr_core": 0.22, "SHR/shr_frame": 0.451, "SHR/shr_metal": 0.631, "SHR/shr_framesub": 0.49, "SHR/shr_accent": 0.522, "SHR/shr_accentsub": 0.584}
+const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776, "SHR/shr_armor": 0.412, "SHR/shr_armorsub": 0.647, "SHR/shr_core": 0.22, "SHR/shr_frame": 0.451, "SHR/shr_metal": 0.631, "SHR/shr_framesub": 0.49, "SHR/shr_accent": 0.522, "SHR/shr_accentsub": 0.584}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -77,11 +77,11 @@ const NATIVE := {
         "head": {1: "d6dde2", 2: "76818b", 3: "616a73", 4: "525b63", 5: "505d6a", 6: "21c0f0", 7: "525b63"},
     },
     "WHT": {
-        "arms": {1: "dfdfe4", 2: "5e6068", 3: "43454d", 4: "747780", 5: "ffd25a", 7: "34363d"},
+        "arms": {1: "eef1f6", 3: "43464e", 4: "565c67", 5: "ffce61", 7: "565c67"},
         "booster": {1: "e5e9f0", 2: "949da7", 3: "242932", 4: "545d67", 5: "94641e"},
-        "head": {1: "dedfe4", 2: "5c5e66", 3: "41434b", 4: "797c86", 6: "16171a", 7: "34363d"},
-        "legs": {1: "dedfe4", 2: "5c5e66", 3: "43454d", 4: "71747d", 7: "34363d"},
-        "torso": {1: "dddee3", 2: "5d5f67", 3: "43454d", 4: "797c86", 5: "ffd25a", 7: "33353c"},
+        "head": {1: "eef1f6", 2: "cdd3dc", 3: "43464e", 6: "11161f", 7: "272933"},
+        "legs": {1: "eef1f6", 2: "cdd3dc", 3: "43464e", 4: "565c67", 7: "43464e"},
+        "torso": {1: "eef1f6", 2: "cdd3dc", 3: "272933", 4: "565c67", 5: "ffce61"},
     },
     "ARIA": {
         "arms": {1: "dee0e8", 2: "afb3bb", 3: "2b2f38", 4: "43464e", 5: "d33a30", 7: "272933"},
@@ -91,11 +91,11 @@ const NATIVE := {
         "torso": {1: "c4c6ce", 2: "a7aab1", 3: "272b33", 4: "454a53", 5: "db5543", 6: "16deff"},
     },
     "D02": {
-        "arms": {1: "c4bdb3", 2: "685454", 3: "464142", 4: "656163", 5: "7e3627", 7: "353134"},
+        "arms": {1: "d3c9c2", 2: "655248", 3: "474544", 4: "5e5d5d", 5: "753b31", 7: "4a423c"},
         "booster": {1: "7c7365", 3: "262428"},
-        "head": {1: "bfb8ae", 2: "5a5254", 3: "444142", 4: "686466", 6: "16171a", 7: "343236"},
-        "legs": {1: "bfb8ae", 2: "565455", 3: "454244", 4: "666567", 7: "333134"},
-        "torso": {1: "bbb4aa", 2: "565456", 3: "444244", 4: "6a615f", 5: "ffd25a", 7: "323033"},
+        "head": {1: "d1c6bf", 2: "655248", 3: "454443", 4: "7a6c5f", 6: "12151c", 7: "2e2d31"},
+        "legs": {1: "d1c6bf", 2: "b5aca5", 3: "454342", 4: "5f5e5e", 7: "4c4a48"},
+        "torso": {1: "d0c5be", 2: "655248", 3: "42403f", 4: "615f5d", 5: "ffce61"},
     },
     "VSP": {
         "arms": {1: "f8f9fe", 2: "cacdd6", 3: "24242c", 4: "51515b", 5: "ffb124"},

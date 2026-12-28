@@ -40,19 +40,9 @@ const FLOOR_Y := -0.0335
 const WHITE_ELBOW := {"near": Vector3(0.04842891, 0.0, 0.0), "far": Vector3.ZERO, "share": HALF}
 const WHITE_KNEE := {"near": Vector3.ZERO, "far": Vector3(0.0, -0.12818041, 0.0), "share": HALF}
 const OWN_PROFILES := {
-    # セラホワイトと破損外装。肩当ては上腕の振りに従い、頭に近い時だけ上を外へ倒す。腹部は2段、膝当てと腰の横板は追従する。
-    "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
-        "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
-        "hip_armor": {"near": Vector3(-0.18697, 0.15639, 0.00634), "share": [0.35], "aside": 0.5, "flare": 0.08},
-        "shoulder_armor": {"follow": 1.0, "clear": {"out": 0.06, "along": 0.05, "roll": 40.0}},
-        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
-            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
+    "WHT": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     "ARIA": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
-    "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE,
-        "knee_armor": {"near": Vector3.ZERO, "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.035)},
-        "shoulder_armor": {"follow": 1.0, "clear": {"out": 0.06, "along": 0.05, "roll": 40.0}},
-        "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945), Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
-            "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]}},
+    "D02": {"elbow": WHITE_ELBOW, "knee": WHITE_KNEE},
     # Fin mech R13。膝の2軸は股と足首を結ぶ直線上に88mm間隔。膝当ては上の軸で膝の半分。
     "FIN": {
         "elbow": WHITE_ELBOW,

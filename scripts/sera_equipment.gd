@@ -1098,7 +1098,7 @@ const F1_HOLD := {"KRG": 1.0, "RBC": 1.0, "SUI": 0.9, "S01": 1.0, "RBH": 0.8, "O
 const F1_SWING := 0.092 # 回る中心から円盤までの距離(m)
 # 前からある機体どうしで、まだ肩が離れていた組み合わせの寄せ(m、内へ)。[胴][腕]
 const PAIR_INSET := {"FIN": {"S04": 0.055}, "WHT": {"VSP": 0.024}, "D02": {"VSP": 0.024}, "NEON": {"KRG": 0.028, "ARIA": 0.006},
-    "S01": {"S04": 0.026}, "SHR": {"WHT": 0.043, "D02": 0.043}, "S13": {"WHT": 0.013, "D02": 0.013}, "WHL": {"MAR": 0.007}, "SND": {"HKG": 0.007}, "C": {"ARIA": 0.018}}
+    "S01": {"S04": 0.026}, "WHL": {"MAR": 0.007}, "SND": {"HKG": 0.007}, "C": {"ARIA": 0.018}}
 # 前からある腕を、T03の胴の肩の輪へ直接合わせる時の、輪の中心から肩軸までの距離(m、右肩。左は鏡。外・上・後ろが正)
 const R24_SEAT := {"LPS": Vector3(0.08, 0.0, 0.0), "RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
 var r24_ring: Dictionary = {}
@@ -1590,7 +1590,7 @@ func _right_grip(arms: String) -> Vector3:
         grip_target = Vector3(0.139, -0.002, -0.009)
     if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
         grip_target = NeonArmor.SWORD_CONTACT
-    return grip_target * ModularArmor.BodyShape.hand(arms, bool(rig.get_meta("sera_screening_only", false)))
+    return grip_target * ModularArmor.BodyShape.hand(arms)
 
 ## 刀の握りを置く所(納刀の合わせ込みが読む)
 func katana_grip() -> Vector3:

@@ -17,6 +17,8 @@ func _initialize() -> void:
     var score: GDScript = load("res://opening/cinema/score.gd")
     var bones: Dictionary = film.cast.bones
     var pad := (bones.Shoulder_R as Node3D).find_child("SPLIT_D02_ShoulderArmor_R", true, false) as Node3D
+    if pad == null: # 2026-12-28 に戻した元の形には、別に動く肩当てがない
+        pad = bones.UpperArm_R
     var watched := {"肩当て": pad}
     for joint in ["Head", "Hand_R", "Forearm_R", "Foot_L", "Foot_R", "LowerLeg_L", "LowerLeg_R", "Waist"]:
         watched[joint] = bones[joint]

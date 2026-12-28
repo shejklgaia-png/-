@@ -525,7 +525,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     _title_camera_and_rain(seconds,cut,after)
     if cut=="01C":
         var center:Vector3=Takes.Find.lens(Beats.pace_time(seconds))
-        camera.global_position=center+Vector3(1.21,.138,-1.73)
+        camera.global_position=center+Vector3(1.14,.13,-1.63)
         # Keep the returning right elbow and the eyes together in portrait.
         camera.look_at(center+Vector3(.118,-.136,.084),Vector3.UP)
     var staged:=Takes.owns(seconds,after)
