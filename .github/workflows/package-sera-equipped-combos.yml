@@ -1,0 +1,54 @@
+name: Package SERA 705 equipped combos update 287
+on:
+  push:
+    branches: [build/sera-equipped-combos-705-287]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 060f2eb3f8d17f94a67459a68ef714192d18e5ed
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin 012ce332069a41289a0ad16037fb3e80299af3f4 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 36e8fa7711aafbd5be7a3cdceb38cc5557254d1a
+          test "$(git rev-parse origin/sera-android-signer)" = 3ef91ba88a6846419d30d66e5238551ce9f0ca78
+          test "$(git rev-parse HEAD)" = 060f2eb3f8d17f94a67459a68ef714192d18e5ed
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v795 show only combos available with the equipped weapon'
+          git show origin/sera-android-updates:base-705/sera-286.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u287 /tmp/ready/signer/reviewed-content/sera-287-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-287-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-287.pck
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('/tmp/ready/signer/reviewed-content')
+          plan=json.loads((p/'sera-287-overlay.json').read_text())
+          allow=json.loads((p/'sera-287-allowlist.json').read_text())
+          assert plan['game_commit']=='060f2eb3f8d17f94a67459a68ef714192d18e5ed'
+          sources=["scripts/sera_combo_sheet.gd","scripts/sera_customize_browser.gd","scripts/sera_customize_sheet.gd"]
+          changed={c['path'] for c in plan['changed']}
+          for src in sources:
+              assert src+'c' in changed and src+'.remap' in allow['paths'], src
+          print('Changed entries:',sorted(changed))
+          print('Removed entries:',plan['removed'])
+          PY
+          cd /tmp/ready
+          sha256sum sera-287.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-287-equipped-combos-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
