@@ -1,0 +1,40 @@
+{
+  "base": 705,
+  "base_pck_sha256": "f915919eadfe4efd1b9b0f5f05a650653222c0ed7dadfead9848a156afdcc6b6",
+  "base_entries": 441,
+  "merged_entries": 441,
+  "version": 282,
+  "game_commit": "18560938e1d2847bf500914d5e968f21f7002b8a",
+  "changed": [
+    {
+      "path": ".godot/imported/uchida_logo.png-c312862032cdbfc07487d9200c1e550a.ctex",
+      "before": "87bd4c4844377451790e76c0e29ee660192ce28d0f61672a8c16d5c6635a9d78",
+      "sha256": "3319b06f8cb3d1a90b102cbd8744276a2c6d6f60d2127ddaa21aed478dc5d7ea"
+    },
+    {
+      "path": ".godot/imported/uchidaya_female_a_slow2.ogg-d32f59be9bdfb4235878ff06e0cdcdbf.oggvorbisstr",
+      "before": null,
+      "sha256": "5d874a2fe9c2ab378a8732e10577d0d158d5e5503f9986a285bed5f484f5b2c8"
+    },
+    {
+      "path": "assets/boot/uchidaya_female_a_slow2.ogg.import",
+      "before": null,
+      "sha256": "e6f10aaca96f3fe3d5237bbe1ee115d1bace591a9d8e2536b8664c81455ed211"
+    },
+    {
+      "path": "scripts/sera_boot_logo.gdc",
+      "before": "3b866074633154673940c05576e97bbcdb751f85eb2a54b1997424cc9eced76d",
+      "sha256": "4bd805eb1fc8d5954acfaccaff60391a1f322d1917d6e45d0f98cb7b288e27f3"
+    }
+  ],
+  "removed": [
+    {
+      "path": ".godot/imported/uchidaya_m2_deep_c.ogg-011ea3bd6d5da97d5bffaa8fc651d53d.oggvorbisstr",
+      "before": "9d23b2c20f9be575bfbf7fbf88b37d3409775181842216a121dc2db3d8154741"
+    },
+    {
+      "path": "assets/boot/uchidaya_m2_deep_c.ogg.import",
+      "before": "16d7da38ade2d6b6763d221890b4b96eb03f88769a9ef066120827c6e9280e6a"
+    }
+  ]
+}
