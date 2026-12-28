@@ -118,6 +118,7 @@ func settle_arms_grasp() -> void:
     var mix := 1.0 if blend_duration <= 0.000001 else clampf(blending_for / blend_duration, 0.0, 1.0)
     for _i in 2:
         twin_arms.fit_grasp(mix)
+    twin_arms.hand_over(current_clip, mix)
 
 func settle_katana_grasp() -> void:
     if HandRules.is_katana(get_equipment_selection("weapon_r")):

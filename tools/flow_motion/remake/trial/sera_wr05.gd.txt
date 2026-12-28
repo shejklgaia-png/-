@@ -699,6 +699,9 @@ func _reach(side: String, target: Vector3, amount: float) -> void:
     fore.quaternion = fore.quaternion.slerp((ub.inverse()*eb).get_rotation_quaternion(),amount)
     hand.quaternion = hand.quaternion.slerp((eb.inverse()*h.basis).get_rotation_quaternion(),amount)
 
+func _swing_from_shoulder() -> bool:
+    return frame > 0.0 and return_progress < 0.0
+
 # 横なぎは右手で流すので、当たりの後は左手を剣へ寄せない。戻りでは表の先頭(構え)へ向けて握り直す
 func offhand_grasp_weight() -> float:
     return lerpf(Data.OFFHAND[floori(float(a)/Data.STRIDE)],Data.OFFHAND[floori(float(b)/Data.STRIDE)],weight)
@@ -741,7 +744,7 @@ func fit_grasp(amount: float) -> void:
     var correction := (target-lu.origin).limit_length(limit)- (target-lu.origin)
     if correction.length_squared() > 0.000001:
         var wanted := r.origin+correction
-        if frame > 0.0 and return_progress < 0.0: # 振る間は、右ひじを曲げずに腕ごと内へ回す
+        if _swing_from_shoulder(): # 振る間は、右ひじを曲げずに腕ごと内へ回す
             wanted = _swing_in(r.origin,r.origin+lu.origin-target,limit)
         _reach("R",wanted,amount*release)
         var now: Transform3D = joints.Shoulder_R.transform*joints.UpperArm_R.transform*joints.Forearm_R.transform*joints.Hand_R.transform

@@ -75,9 +75,11 @@ func film(text: String) -> void:
         var normal: bool = opt.combo == "NORMAL" # ノーマル3段は別の仕組み(sera_wr05.gd)で動く
         var clip: String = str(game.rig.current_clip) if normal else game.arms_clip.trim_prefix("Claw_0_")
         var source: RefCounted = game.rig.heavy_sword if normal else game.rig.twin_arms
-        if normal and not seq.is_empty() and clip.begins_with("Heavy_0") and clip != last:
+        if normal and not seq.is_empty() and (clip.begins_with("Heavy_0") or clip.begins_with("Hammer_0")) and clip != last:
             seq.pop_front()
             game._start_attack()
+        if opt.has("dodge") and tick == int(opt.dodge): # この時に横ステップで抜ける
+            log.append("回避:%s" % str(game._start_side_step(int(opt.get("side", "1")))))
         if game.combat_state == game.CombatState.STRIKE and clip != last:
             log.append("%s@%d" % [clip, tick])
             last = clip
@@ -95,7 +97,7 @@ func film(text: String) -> void:
             game.gesture_active = false
             held = 0
         if opt.has("log"): # 関節の実際の位置を1コマずつ残す
-            var row_ := {"tick": tick, "clip": clip, "lift": 0.0 if normal else game.rig.twin_arms.lift, "ground": game.rig.twin_arms.ground, "off": game.rig.twin_arms.frame_offset, "mid": game.rig.twin_arms.goal.get_center().y, "size": game.rig.twin_arms.goal.size.y, "beyond": game.rig.twin_arms.beyond}
+            var row_ := {"tick": tick, "clip": str(game.rig.current_clip) if opt.has("dodge") else clip, "lift": 0.0 if normal else game.rig.twin_arms.lift, "ground": game.rig.twin_arms.ground, "off": game.rig.twin_arms.frame_offset, "mid": game.rig.twin_arms.goal.get_center().y, "size": game.rig.twin_arms.goal.size.y, "beyond": game.rig.twin_arms.beyond}
             for b_: String in source.joints:
                 var n_: Node3D = source.joints[b_]
                 var q_ := n_.global_basis.get_rotation_quaternion()
