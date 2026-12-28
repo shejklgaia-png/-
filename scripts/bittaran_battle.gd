@@ -1152,6 +1152,7 @@ const BITTARAN_SWEEP_SHAKE_INTERVAL_SECONDS: float = 0.14
 ## 踏みつけの縦揺れ。画面が一度大きく沈み、上下に弾んで約0.4秒で止まる。
 ## 割合で持つので、カメラが遠くても近くても、画面の上では同じ大きさに見える。
 const STOMP_JOLT_SCREEN: float = 0.036      # 足元で受けた時の、最初の沈み(画面の高さの割合)
+const PLAYER_SLAM_JOLT: float = 0.55         # 自機が叩きつけられた時の縦揺れ。踏みつけに対する割合
 const STOMP_JOLT_FAR: float = 0.5           # 12m以上離れた時は、この倍率まで弱める
 const STOMP_JOLT_BOUNCES: float = 7.5       # 1秒に上下する回数
 const STOMP_JOLT_DECAY: float = 9.0
@@ -1163,6 +1164,13 @@ func _add_impact_shake(strength: float,
         impact_shake_strength = amplitude
         impact_shake_decay_rate = maxf(decay_rate, 0.1)
 
+
+## 自機が床に叩きつけられた時の土煙と破片と縦揺れ。当たりのない物なので、白い縁は出さない(RULES_EFFECTS)
+func _player_slammed() -> void:
+    if bittaran_dirt_fx != null:
+        bittaran_dirt_fx.call("emit_footstep", player.global_position, Vector2(0.72, 0.95), 0.95)
+    stomp_jolt_strength = STOMP_JOLT_SCREEN * PLAYER_SLAM_JOLT
+    stomp_jolt_time = 0.0
 
 func _start_stomp_jolt(point: Vector3) -> void:
     if player == null:
@@ -1694,9 +1702,11 @@ func _check_bittaran_attack_hit() -> void:
         _play_bittaran_thud(player.global_position, 1.25, -4.0)
     # SERA's existing guard/HP/knockback and KO logic remains authoritative.
     var damage_index: int = 1 if kind == "kick" else 3
+    incoming_blow = true  # 弾きとなぎ払いは、受けると吹っ飛ぶ
     _on_enemy_projectile_hit(
         player.global_position, direction.normalized(), false,
         damage_index, false, BALANCE.incoming_damage_multiplier(kind))
+    incoming_blow = false
 
 func _at_bittaran_foot_for_ground_step() -> bool:
     if player == null or jump_active or player.global_position.y > BOSS_FOOT_STEP_MAX_HEIGHT_METERS:

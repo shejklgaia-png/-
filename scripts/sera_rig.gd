@@ -272,6 +272,8 @@ const NORMAL_SWORD_POSE = preload("res://scripts/sera_normal_sword_motion.gd")
 const COMBO_RECOVERY = preload("res://assets/sera_combo_recovery_v01.gd")
 const KatanaNoto = preload("res://scripts/sera_katana_noto.gd")
 var katana_noto := KatanaNoto.new()
+const Blowback = preload("res://scripts/sera_blowback.gd")
+var blowback := Blowback.new()
 const KATANA_EMBEDDED = preload("res://assets/sera_katana_data.gd")
 # Independently versioned 39KB authored kick-only resource. Mandatory for
 # v272: do not rely solely on a potentially stale source/whole-model embed.
@@ -847,6 +849,7 @@ func _ready() -> void:
     _build_animations(data)
     COMBO_RECOVERY.install(self)
     katana_noto.install(self)
+    blowback.install(self)
     greatsword.playback_fps = float(get_meta("wr05_fps", HeavySword.DEFAULT_FPS))
     greatsword.install_clips(animations)
     claws.install_clips(animations)
@@ -1733,6 +1736,7 @@ func set_training_ko(active: bool) -> void:
         damage_playback = true
         combat_paused = false
         freeze_attack_pose = true
+        var thrown := Blowback.playing(current_clip)
         if loading_ok and animations.has(DAMAGE_CLIP):
             current_clip = DAMAGE_CLIP
             clip_time = float(animations[DAMAGE_CLIP]["last_key_time"])
@@ -1743,6 +1747,8 @@ func set_training_ko(active: bool) -> void:
             blend_duration = BLEND_SECONDS
             boost_to_run_crossfade = false
             _apply_animation(0.0)
+            if thrown:
+                blowback.stand(EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     else:
         # Restore the normal wait pose and animation state from any KO.
         freeze_attack_pose = false
@@ -4815,14 +4821,36 @@ func start_damage() -> void:
     damage_playback = true
     _switch_clip(DAMAGE_CLIP, 0.025)
 
+## 吹っ飛びとノックダウン。from_side は、攻撃の来た方が正面からどれだけずれているか(ラジアン、左が正)。
+## もう吹っ飛びかノックダウンの途中なら、今の姿勢から最初へ戻してやり直す。
+func start_blowback(clip: String, from_side: float, distance: float) -> void:
+    var again := damage_playback and Blowback.playing(current_clip)
+    if not loading_ok or guard_playback or not animations.has(clip) or (damage_playback and not again):
+        return
+    combat_playback = false
+    step_playback = false
+    jump_playback = false
+    combat_paused = false
+    freeze_attack_pose = false
+    damage_playback = true
+    blowback.begin(clip, from_side, distance)
+    if again:
+        _capture_locomotion_pose()
+        blending_for = 0.0
+        blend_duration = 0.05
+        clip_time = 0.0
+        current_clip = clip
+    else:
+        _switch_clip(clip, 0.035)
+
 func damage_finished() -> bool:
-    return damage_playback and clip_finished(DAMAGE_CLIP)
+    return damage_playback and (clip_finished(DAMAGE_CLIP) or (Blowback.playing(current_clip) and clip_finished(current_clip)))
 
 func finish_damage(resume_moving: bool) -> void:
     if not damage_playback:
         return
     damage_playback = false
-    _switch_clip(RUN_CLIP if resume_moving else WAIT_CLIP, 0.085)
+    _switch_clip(RUN_CLIP if resume_moving else WAIT_CLIP, Blowback.TO_WAIT if Blowback.playing(current_clip) else 0.085)
 
 func clip_finished(name: String) -> bool:
     if not loading_ok or current_clip != name or not animations.has(name):
@@ -4983,7 +5011,7 @@ func _process(delta: float) -> void:
     elif not freeze_attack_pose and not combat_paused and not (jump_playback
             and current_clip in [JUMP_CLIP, BACK_SOMERSAULT_CLIP]):
         var playback_rate: float = RUN_ANIMATION_SPEED if current_clip in RUN_CLIPS else (
-            1.0 / equipment_damage_scale if current_clip == DAMAGE_CLIP else (
+            1.0 / equipment_damage_scale if current_clip in [DAMAGE_CLIP, Blowback.BLOW] else (
                 equipment_reaction_speed if current_clip == GUARD_REACTION_CLIP else 1.0))
         if _adaptive_run_active():
             run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.10))
@@ -5384,7 +5412,7 @@ func _process(delta: float) -> void:
     if equipment_handler != null:
         equipment_handler.call("update_neon_hair_clearance", delta)
     # 腕に作り付けの長い剣と拳と道具は、着地や回避でも床へ入らないように、いつも持ち上げる
-    if _claw_equipped() and (_heavy_stance() or claw_arms.is_fist() or HandRules.is_arm_blade(claw_arms.worn) or HandRules.ARM_COMBOS.has(claw_arms.worn)):
+    if not Blowback.playing(current_clip) and _claw_equipped() and (_heavy_stance() or claw_arms.is_fist() or HandRules.is_arm_blade(claw_arms.worn) or HandRules.ARM_COMBOS.has(claw_arms.worn)):
         claw_arms.chest_front = float(ModularArmor.CHEST_FRONT.get(get_equipment_selection("torso"), 0.0))
         claw_arms.clear_floor(get_parent_node_3d().global_position.y + EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y)
     _clear_long_boots()
@@ -5401,10 +5429,16 @@ func _process(delta: float) -> void:
     equipment_handler.part_tuning.apply(delta)
     _present_strike_aim(0.0 if combat_paused else delta)
     katana_noto.conform()
+    if Blowback.playing(current_clip):
+        blowback.conform(current_clip, clip_time, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y, delta)
     var aimed_low := _blade_low_point(get_equipment_selection("weapon_r")).y
     equipment_handler.split_joints.hold = false
     equipment_handler.split_joints.apply()
     equipment_handler.strike_aim.sunk = aimed_low + equipment_handler.strike_aim.raised.y - _blade_low_point(get_equipment_selection("weapon_r")).y if is_finite(aimed_low) else 0.0
+    if Blowback.playing(current_clip):
+        blowback.ground(current_clip, clip_time, EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y, delta)
+    else:
+        blowback.prepare(equipment_handler)
     equipment_handler.krg_pack.present()
     equipment_handler.ast_pack.present(0.00001 if combat_paused else delta)
     equipment_handler.present_s13_pack()
@@ -6560,7 +6594,7 @@ func _present_lance(delta: float) -> void:
     # アストラ機は膝が前へ高く上がる。ほかの武器でも、盾を持って走る間は盾の腕を構えたままにする。
     var lance := get_equipment_selection("weapon_r") in ModularArmor.LANCES
     var rapier := _rapier_equipped()
-    if not lance and not rapier and (get_equipment_selection("legs") != ModularArmor.AST or equipment_handler.split_joints.shield_disc().is_empty()):
+    if not lance and not rapier and (get_equipment_selection("legs") != ModularArmor.AST or Blowback.playing(current_clip) or equipment_handler.split_joints.shield_disc().is_empty()):
         return
     var free := not combat_playback and not step_playback and not damage_playback and not jump_playback \
         and not guard_playback and current_clip not in [GUARD_CLIP, GUARD_REACTION_CLIP]
@@ -7028,6 +7062,9 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         elif clip.has("noto") and katana_noto.owns(uid):
             q = katana_noto.turn(uid, int(clip["noto"]), t)
             translation = katana_noto.offset(uid, int(clip["noto"]), t)
+        elif clip.has("blow") and blowback.owns(uid):
+            q = blowback.rotation(uid, int(clip["blow"]), t)
+            translation = blowback.offset(uid, int(clip["blow"]), t)
         else:
             var tracks_for_bone: Dictionary = tracks.get(uid, {})
             var rotation_values: Array = tracks_for_bone.get("rotation", [])

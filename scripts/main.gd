@@ -414,6 +414,9 @@ const PROJECTILE_HIT_FLASH_SECONDS: float = 0.22
 # A brief ease-out moves up to 1.2 m without passing through the target cube.
 const DAMAGE_KNOCKBACK_DISTANCE: float = 1.20  # meters
 const DAMAGE_KNOCKBACK_DURATION: float = 0.24  # seconds
+const Blowback = preload("res://scripts/sera_blowback.gd")
+const BLOWBACK_DISTANCE: float = 3.4  # 吹っ飛ぶ距離 m。機体の重さで変わる割合は、短いのけぞりと同じ
+const FALL_DISTANCE: float = 1.9  # 規定回数まで受けて、うつ伏せに倒れる時の距離 m
 # v77: temporal afterimages are world-space pose snapshots, not offset
 # overlays of the current rig pose. No background blur or post-process.
 
@@ -512,6 +515,8 @@ var guard_still_pos: Vector2 = Vector2.ZERO
 var guard_took_hit: bool = false
 var keyboard_guard_held: bool = false
 var damage_knockback_elapsed: float = 0.0
+var damage_blow: String = ""  # 今受けている動き。空なら短いのけぞり
+var incoming_blow: bool = false  # 次に受ける攻撃は吹っ飛ぶ
 var damage_knockback_direction: Vector3 = Vector3.ZERO
 var touch_ui: Control
 var state_label: Label
@@ -1009,18 +1014,13 @@ func _advance_target_motion(delta: float) -> void:
         target_floor_mark.position = Vector3(
             target.position.x, -0.026, target.position.z)
 
-func _begin_test_down() -> void:
-    if down_remaining > 0.0:
-        return
-    guard_break_remaining = 0.0
-    down_remaining = 1.45
-    var away: Vector3 = player.global_position - target.global_position
-    away.y = 0.0
-    if away.length_squared() < 0.000001:
-        away = player.global_transform.basis.z
-    _move_player_swept(away.normalized() * 4.0, true)
-    if rig != null:
-        rig.call("set_combat_paused", false)
+## シールドが切れた時のノックダウンで、もう攻撃を受けない間か。
+## 2026-12-28 本人の指示: 「シールド切れて膝をつくまでの間にダメージを受けたら再度モーション再生し、
+## 規定回数になるか膝をつくところまでモーションが再生されたら無敵状態になるようにして」
+## 「無敵なし」の決まりの例外は、ここだけ。操作が戻った時に終わる。
+func _knockdown_safe() -> bool:
+    return damage_reaction_active and (damage_blow == Blowback.FALL or damage_blow == Blowback.KNOCK
+        and damage_knockback_elapsed >= Blowback.knee(Blowback.KNOCK))
 
 var stagger_rest_until := 0.0
 
@@ -1234,7 +1234,7 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         is_bullet: bool, attack_type: int,
         non_staggering: bool = false,
         damage_multiplier: float = 1.0) -> void:
-    if down_remaining > 0.0 or training_ko_remaining > 0.0:
+    if training_ko_remaining > 0.0 or _knockdown_safe():
         return
     # The attack subtype is captured when the projectile or area is created.
     # Changing the debug selection cannot change damage on an attack in flight.
@@ -1251,8 +1251,10 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
             # other enemy projectiles still use the ordinary hit reaction.
             return
         guard_break_hits += 1
-        if guard_break_hits >= int(part_stats.get("down_hits", 3)):
-            _begin_test_down()
+        # 規定回数に届いたら、軽く飛ばされてうつ伏せに倒れる。まだなら、ノックダウンを最初からやり直す
+        var blow: String = Blowback.FALL if guard_break_hits >= int(part_stats.get("down_hits", 3)) else Blowback.KNOCK
+        _begin_damage_reaction(incoming_direction, blow, true)
+        guard_break_remaining = Blowback.seconds(blow)
         return
     if guard_active:
         var cost: float = float(ENEMY_ATTACK_SHIELD_COST[attack_index]) * power * (
@@ -1265,8 +1267,8 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         if shield <= 0.0:
             _set_guard(false)
             if not non_staggering:
-                _begin_damage_reaction(incoming_direction)
-            guard_break_remaining = 2.25
+                _begin_damage_reaction(incoming_direction, Blowback.KNOCK)
+            guard_break_remaining = Blowback.seconds(Blowback.KNOCK)
             guard_break_hits = 0
             return
         var guard_sound: AudioStreamPlayer = guard_bullet_hit_audio if is_bullet else player_hit_audio
@@ -1285,12 +1287,12 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
     if is_instance_valid(damage_sound) and damage_sound.stream != null:
         damage_sound.play()
     if training_ko_remaining <= 0.0 and not non_staggering and not _arms_armor_holds(incoming_damage):
-        _begin_damage_reaction(incoming_direction)
+        _begin_damage_reaction(incoming_direction, Blowback.BLOW if incoming_blow else "")
 
-func _begin_damage_reaction(incoming_direction: Vector3) -> void:
+func _begin_damage_reaction(incoming_direction: Vector3, blow: String = "", again: bool = false) -> void:
     # A second projectile can flash the screen but cannot restart an in-progress
     # animation or overwrite its knockback vector (avoids permanent stun).
-    if guard_active or damage_reaction_active or rig == null or not bool(rig.get("loading_ok")):
+    if guard_active or (damage_reaction_active and not again) or rig == null or not bool(rig.get("loading_ok")):
         return
     if step_active:
         _finish_side_step(false)
@@ -1323,24 +1325,47 @@ func _begin_damage_reaction(incoming_direction: Vector3) -> void:
             landing_from_somersault = false
             back_somersault_landing_slide_previous = 0.0
             rig.call("finish_jump", false, false)
-    rig.call("start_damage")
+    damage_blow = blow
+    if blow.is_empty():
+        rig.call("start_damage")
+    else:
+        var source: Vector3 = player.global_basis.inverse() * -damage_knockback_direction
+        rig.get("blowback").set("view", atan2(camera.global_basis.z.x, camera.global_basis.z.z))
+        rig.call("start_blowback", blow, atan2(-source.x, -source.z), _damage_knockback_distance())
     damage_reaction_active = true
     if gesture_active:
         gesture_suppressed_from_damage = true
 
+## 自機が床に叩きつけられた時。土煙と画面の揺れは、出せる戦場が足す
+func _player_slammed() -> void:
+    pass
+
+func _damage_knockback_seconds() -> float:
+    if damage_blow in [Blowback.KNOCK, Blowback.FALL]:
+        return Blowback.seconds(damage_blow)
+    return (DAMAGE_KNOCKBACK_DURATION if damage_blow.is_empty() else Blowback.seconds(damage_blow)) * float(part_stats.get("damage_time_mult", 1.0))
+
+func _damage_knockback_distance() -> float:
+    return (BLOWBACK_DISTANCE if damage_blow == Blowback.BLOW else FALL_DISTANCE if damage_blow == Blowback.FALL else DAMAGE_KNOCKBACK_DISTANCE) * float(part_stats.get("damage_push_mult", 1.0))
+
 func _advance_damage_knockback(delta: float) -> void:
-    if not damage_reaction_active or damage_knockback_elapsed >= DAMAGE_KNOCKBACK_DURATION * float(part_stats.get("damage_time_mult", 1.0)):
+    if not damage_reaction_active or damage_knockback_elapsed >= _damage_knockback_seconds():
         return
     # Quadratic ease-out: maximum displacement on impact, smoothly settles.
     # Step by the difference of cumulative progress so travel is FPS-independent.
-    var duration: float = DAMAGE_KNOCKBACK_DURATION * float(part_stats.get("damage_time_mult", 1.0))
+    var duration: float = _damage_knockback_seconds()
     var old_progress: float = clampf(damage_knockback_elapsed / duration, 0.0, 1.0)
     damage_knockback_elapsed = minf(duration, damage_knockback_elapsed + delta)
     var new_progress: float = damage_knockback_elapsed / duration
     var old_eased: float = 1.0 - pow(1.0 - old_progress, 2.0)
     var new_eased: float = 1.0 - pow(1.0 - new_progress, 2.0)
+    if damage_blow == Blowback.FALL and old_progress * duration < Blowback.slam() and damage_knockback_elapsed >= Blowback.slam():
+        _player_slammed()
+    if not damage_blow.is_empty():
+        old_eased = Blowback.travelled(damage_blow, old_progress)
+        new_eased = Blowback.travelled(damage_blow, new_progress)
     # The same swept collision routine used by steps slides along the cube.
-    _move_player_swept(damage_knockback_direction * (DAMAGE_KNOCKBACK_DISTANCE * float(part_stats.get("damage_push_mult", 1.0)) * (new_eased - old_eased)), true)
+    _move_player_swept(damage_knockback_direction * (_damage_knockback_distance() * (new_eased - old_eased)), true)
 
 func _advance_projectile_hit_overlay(delta: float) -> void:
     if projectile_hit_overlay == null:
@@ -5452,23 +5477,18 @@ func _physics_process(delta: float) -> void:
     _update_enemy_fire_eligibility()
     # The authored 0.16667s reaction runs while the body moves. Only regain
     # control when BOTH the animation and short physical knockback are done.
-    if down_remaining > 0.0:
-        down_remaining = COMBAT_TIMERS.remaining_after_delta(down_remaining, delta)
-        if down_remaining <= 0.0:
-            energy = TEST_EN_MAX
-            shield = TEST_SH_MAX
-            energy_exhausted = false
-            energy_recovery_pause = 0.0
-            shield_recovery_pause = 0.0
-            damage_reaction_active = false
-            damage_knockback_direction = Vector3.ZERO
-            if rig != null:
-                rig.call("finish_damage", false)
     if guard_break_remaining > 0.0:
         guard_break_remaining = COMBAT_TIMERS.remaining_after_delta(guard_break_remaining, delta)
     if damage_reaction_active:
         _advance_damage_knockback(delta)
-        if guard_break_remaining <= 0.0 and down_remaining <= 0.0 and damage_knockback_elapsed >= DAMAGE_KNOCKBACK_DURATION * float(part_stats.get("damage_time_mult", 1.0)) and rig != null and bool(rig.call("damage_finished")):
+        if guard_break_remaining <= 0.0 and down_remaining <= 0.0 and damage_knockback_elapsed >= _damage_knockback_seconds() and rig != null and bool(rig.call("damage_finished")):
+            if damage_blow == Blowback.FALL:
+                # 規定回数まで受けた時は、前からの決まりどおり、立ち直る時にENとシールドが満タンに戻る
+                energy = TEST_EN_MAX
+                shield = TEST_SH_MAX
+                energy_exhausted = false
+                energy_recovery_pause = 0.0
+                shield_recovery_pause = 0.0
             damage_reaction_active = false
             damage_knockback_direction = Vector3.ZERO
             rig.call("finish_damage", gesture_active and direction_input.length_squared() > 0.000001)
@@ -5756,7 +5776,7 @@ func _refresh_combat_state_hud(running: bool, stepping_this_frame: bool,
     # Keep original exclusive priority: invulnerability -> guard break ->
     # damage/guard -> dedicated kicks -> jump/step -> normal combat/locomotion.
     # Reading the rig's clip names remains lazy (only the selected status).
-    if down_remaining > 0.0:
+    if _knockdown_safe():
         state_label.text = "DOWN / INVULNERABLE"
     elif guard_break_remaining > 0.0:
         state_label.text = "GUARD BREAK  %d/%d" % [

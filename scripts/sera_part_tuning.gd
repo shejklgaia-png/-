@@ -234,7 +234,7 @@ func _both_hands(motion: String) -> bool:
     if not HandRules.swings_greatsword(weapon):
         return true
     return motion in CARRY or motion.begins_with("Heavy_") or motion.begins_with("Hammer_") \
-        or (weapon in HandRules.HAMMERS and motion in ["rush", "step", "jump", "land", "Kick_b", "Damageknock"])
+        or (weapon in HandRules.HAMMERS and motion in ["rush", "step", "jump", "land", "Kick_b", "Damageknock", "Blowback", "Knockdown", "Falldown"])
 
 
 ## 両手持ちではひじは柄から決まる。片手用と両手用の値を混ぜない。

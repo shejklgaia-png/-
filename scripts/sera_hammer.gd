@@ -5,7 +5,7 @@ const Poses = preload("res://assets/hammer/poses.gd")
 const SETS := HandRules.HAMMERS
 const STRIKES := ["Hammer_01", "Hammer_02", "Hammer_03"]
 # 大きな頭が足や床に当たらないよう、この動きの間も両手の構えのまま持つ
-const HELD := ["Step_R", "Step_L", "Backstep", "Frontstep", "Jump", "Kick_b", "Damageknock"]
+const HELD := ["Step_R", "Step_L", "Backstep", "Frontstep", "Jump", "Kick_b", "Damageknock", "Blowback", "Knockdown", "Falldown"]
 const BACKS := ["Hammer_Return_01", "Hammer_Return_02", "Hammer_Return_03"]
 const FPS := 60.0
 # 打撃面の、先の縁と手元の縁(ハンマーの座標)。当たり判定と軌跡に使う

@@ -1271,6 +1271,8 @@ func plan_hips(delta: float) -> void:
             air = true
             if bool(rig.get("step_playback")) or clip in rig.BOOST_CLIPS:
                 free = 1.0
+    if rig.Blowback.playing(clip): # 体が横や逆さを向いている間は、腰を真上へ上げても脚は伸びない
+        lift *= smoothstep(0.3, 0.8, up.y)
     _hip_goal = lift
     var fresh := _hip_set != legs
     _hip_airy = lerpf(_hip_airy, smoothstep(0.05, 0.25, low), 1.0 if fresh or landing else 1.0 - pow(HIP_SETTLE, maxf(delta, 0.0) * 60.0))
