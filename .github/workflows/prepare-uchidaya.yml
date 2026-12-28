@@ -1,0 +1,32 @@
+name: Prepare UCHIDAYA for installed SERA 705
+on:
+  push:
+    branches: [build/uchidaya-705-275]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0d20608347f41958c7836f53269b6a8c2bc5e985
+      - run: |
+          set -eu
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin 1235b7b283a3aa0d402a2dde975e3dfc15521239 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 486fea36ba974b924cc173d3e269c0c291e4901c
+          test "$(git rev-parse origin/sera-android-signer)" = b4e3857ab61dd58667f151e2fe20f98e4939c854
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 2 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'Transparent UCHIDAYA brush logo on charcoal'
+          cd /tmp/ready
+          sha256sum sera-275.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-275-plan
+          path: /tmp/plan.zip
+          retention-days: 1
