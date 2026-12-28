@@ -1,0 +1,26 @@
+{
+  "base": 705,
+  "base_pck_sha256": "1ecdac70cb0efe8151ee650d361e6e83cc7ab701a027a32058cb511f1a19ba78",
+  "base_entries": 81,
+  "merged_entries": 83,
+  "version": 258,
+  "game_commit": "2aa8174d6460b4332ac514101b198776b9ce24cb",
+  "changed": [
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "cd56d5ccdda9724be4bf95e1cbffd3224cfd63c2852057c0bd5d742fb34d30e8",
+      "sha256": "8e4a7ec62b24c445b9ee6b0821388e288e17e6a67741db3d58a860e390755369"
+    },
+    {
+      "path": "scripts/sera_sword_gaze.gd.remap",
+      "before": null,
+      "sha256": "8a7c883397eb215d60a29caa358c8a450274a9eadaacc21dd4018d77ab206eaf"
+    },
+    {
+      "path": "scripts/sera_sword_gaze.gdc",
+      "before": null,
+      "sha256": "c802f6d21ea1abbb826e3e5aeb4ebb86114f763d06d545923ab5c06c300b1afa"
+    }
+  ],
+  "removed": []
+}
