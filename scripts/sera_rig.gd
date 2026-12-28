@@ -404,6 +404,7 @@ var lock_head_yaw_ready: bool = false
 const SwordGaze = preload("res://scripts/sera_sword_gaze.gd")
 var _sword_gaze_yaw_ready := false
 var _sword_gaze_yaw := 0.0
+var _one_hand_gaze := SwordGaze.new()
 const RUN_HEAD_REFERENCE_PHASES = [0.0, 0.25, 0.5, 0.75]
 const RUN_HEAD_PARENT_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID]
 const RUN_HEAD_UPPER_BONES = [RUN_TORSO_BONE_UUID, RUN_CHEST_BONE_UUID, RUN_NECK_BONE_UUID, RUN_HEAD_BONE_UUID]
@@ -1043,6 +1044,9 @@ func _apply_locomotion_head_lock(delta: float) -> void:
 # Only the authored three-hit one-handed chain. All combat and target
 # mechanics are unchanged; use the lock point already supplied to this rig.
 func _apply_normal_sword_gaze(delta: float) -> void:
+    if _apply_one_hand_gaze(delta):
+        _sword_gaze_yaw_ready = false
+        return
     var influence: float = SwordGaze.weight(current_clip, clip_time,
         equipment_handler != null and (get_equipment_selection("weapon_r") in ModularArmor.LANCES or _rapier_equipped()))
     if influence <= 0.00001 or not combat_playback or not lock_head_target_valid \
@@ -1083,6 +1087,38 @@ func _apply_normal_sword_gaze(delta: float) -> void:
         if is_instance_valid(proxy_parent):
             head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse() * joint_world * limited).get_rotation_quaternion()
 
+
+
+## 片手剣の3段と、その後の戻り。顔は、動きの表の首と頭ではなく、いつも敵(いなければ正面)から決める。
+## 表の頭は、段の終わりから戻りにかけて、胸が横を向いたまま待機の首の角度へ戻るので、顔まで横を向いてしまう。
+## 扱った時は true。槍とレイピアは、これまでどおり上の計算を使う。
+func _apply_one_hand_gaze(delta: float) -> bool:
+    var recovering := current_clip in COMBO_RECOVERY.CLIPS
+    if not (recovering or combat_playback and current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP]) \
+            or guard_playback or damage_playback or step_playback or jump_playback \
+            or equipment_handler == null \
+            or ModularArmor.sword_motion_set(get_equipment_selection("weapon_r")) not in ["A", "AMB"] \
+            or get_equipment_selection("weapon_r") in ModularArmor.LANCES or _rapier_equipped():
+        _one_hand_gaze.stop()
+        return false
+    var head: Node3D = bones.get(RUN_HEAD_BONE_UUID) as Node3D
+    var neck: Node3D = bones.get(RUN_NECK_BONE_UUID) as Node3D
+    if not is_instance_valid(head) or not is_instance_valid(neck):
+        _one_hand_gaze.stop()
+        return false
+    var front: Vector3 = -get_parent_node_3d().global_basis.z
+    var proxy: bool = is_instance_valid(head_c_proxy) and get_equipment_selection("head") == "C"
+    var ray := lock_head_target_world - (head_c_proxy if proxy else head).global_position
+    if not lock_head_target_valid or Vector2(ray.x, ray.z).length_squared() <= 0.0001:
+        ray = front
+    # 戻りの終わりは、待機の首と頭へ渡す。
+    var left := float(animations[current_clip]["length"]) - clip_time if recovering else INF
+    _one_hand_gaze.present(neck, head, ray, 0.0 if combat_paused else delta, smoothstep(0.0, SwordGaze.HAND_OVER, left))
+    if is_instance_valid(head_c_proxy):
+        var proxy_parent: Node3D = head_c_proxy.get_parent_node_3d()
+        if is_instance_valid(proxy_parent):
+            head_c_proxy.quaternion = (proxy_parent.global_basis.orthonormalized().inverse() * head.global_basis.orthonormalized()).get_rotation_quaternion()
+    return true
 
 
 func get_visible_facing_pivot() -> Node3D:
