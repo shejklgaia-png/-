@@ -1,0 +1,46 @@
+{
+  "base": 705,
+  "base_pck_sha256": "922f308b598f7e8f1e041b12481bd46c0bff14ffab9d9a381031d892b1bede95",
+  "base_entries": 101,
+  "merged_entries": 107,
+  "version": 261,
+  "game_commit": "38bda42ff3d6ca1753e060c9f967f500e8c9d863",
+  "changed": [
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "d9606475230d81ab54627d504f74a99589883943ad2cd8dddcfef06bbe455e18",
+      "sha256": "92ce5602db694240dfbd9f3b4426d453bcf361f6e242b1a03aa42d93839f705b"
+    },
+    {
+      "path": "scripts/bittaran_leg_wreck.gd.remap",
+      "before": null,
+      "sha256": "d210eabe6d85d98cb4034e25e840c1d8c1b89ff4cb30b5f144717bc796d186ff"
+    },
+    {
+      "path": "scripts/bittaran_leg_wreck.gdc",
+      "before": null,
+      "sha256": "b8d110282f5d065103ed9b6011e0de7f8e938c60fe551d7b4f688b20b49c7abc"
+    },
+    {
+      "path": "scripts/bittaran_parts.gd.remap",
+      "before": null,
+      "sha256": "b082a0f71c8fe2d50f5c8b1e576af44240073e414666a2d2d2f3dd1d7ade7bb0"
+    },
+    {
+      "path": "scripts/bittaran_parts.gdc",
+      "before": null,
+      "sha256": "6ca4f5055bc92049c914150ec918bc04c3eca848c6f20961b33580dc944d84b4"
+    },
+    {
+      "path": "scripts/bittaran_r5_visual.gd.remap",
+      "before": null,
+      "sha256": "dd754a9664f71de4f2acb5d538304be71f6e54e14de0745888b0b66e1bf4ba1d"
+    },
+    {
+      "path": "scripts/bittaran_r5_visual.gdc",
+      "before": null,
+      "sha256": "04923358ef4f02ac87d0a46027c6bfa0dae9e25b0702ec265532631bdc727854"
+    }
+  ],
+  "removed": []
+}
