@@ -83,7 +83,7 @@ def S_whirl(a,b,g):
     """a〜b コマの間に、体ごと1回転(g=1 左回り, -1 右回り)。胸の速さを前後とつなぐ"""
     def f(c):
         C=np.degrees(np.unwrap(np.radians(c['C'][:,0]))); D=C[b]+360*g-C[a]; T=b-a; va=(C[a+1]-C[a-1])/2*T; vb=(C[b+1]-C[b-1])/2*T; x=np.arange(len(C),dtype=float); u=np.clip((x-a)/T,0,1)
-        N=C[a]+va*(u**3-2*u*u+u)+D*(3*u*u-2*u**3)+vb*(u**3-u*u); S=np.where(x<=a,0,np.where(x>=b,360.*g,N-C)); S=GF(S,1.5,mode='nearest'); S[:a-5]=0; S[b+6:]=360.*g; return S
+        N=C[a]+va*(u**3-2*u*u+u)+D*(3*u*u-2*u**3)+vb*(u**3-u*u); S=np.where(x<=a,0,np.where(x>=b,360.*g,N-C)); S=GF(S,1.5,mode='nearest'); S[:max(0,a-5)]=0; S[0]=0; S[b+6:]=360.*g; return S
     return f
 def world_d(ks,n,S,marks):
     """回転の間の刃先: 地面から見た向き(時刻,方位,仰角)で書いて、回転の分を引いた鍵に直す。回っている間も剣が止まらない"""
@@ -165,6 +165,43 @@ def A_(big):
       ch=dict(H=[(0,1)],HR=[(0,1),(h+1,1),(h+3.4,0),(c+18,0),(c+25,1)],LG=[(0,.37),(h-7.6,.33),(h-.5,.40),(h+1.1,.40),(h+5.7,0),(c+4,0),(c+14,.25)],SL=[(0,TS),(c+20,TS),(c+60,0)],LL=[(h+3,0),(h+6,1),(c+5,1),(c+14,0)],L=[(h-4,0),(h-1,1),(h+1,1),(h+2,0)],PWM=[(0,1),(h-7,1),(h-4,9),(c,9),(c+6,1)],SGM=[(0,1),(h-7,1),(h-4,5),(c,5),(c+6,1)],WL=[(c+1,1),(c+3,.08)],
         KEEP=[(0,2.5),(h-8,2.5),(h-6,0),(h-3,0),(h-1,2.5),(h+4,2.5),(h+8,0)],AZV=[(0,205),(c+40,205),(c+76,217)],OA=[(0,KT['c2']['oa'])],OD=[(0,KT['c2']['od'])],FP=[(h-1,0),(h,1),(h+11,1),(h+29,0)]))
 U('K'); SR('K'); SL('K'); V_('K'); H_(); A_(0); A_(1)
+# ── 前の技ちがい: 了承済みの K の版をそのまま使い、つなぎ(構えに入るまで)だけを差し替える ──
+def _end(f,n):
+    c=pk.load(open(f'../out/ok/{f}.pkl','rb'))[n][2]; return c['e'][c['cancel']]
+START={'V':(KP_('c3'),('w_a','FLOW_A'),'low'),'U':(KP_('u2'),('w_uk','FLOW_U_K'),'left'),'SL':(KP_('u2'),('w_uk','FLOW_U_K'),'left'),'SR':(KP_('r5'),('w_srk','FLOW_SR_K'),'right')}
+TIM={'U':(41,22,{'V':(0,22),'U':(12,34),'SR':(-6,17),'SL':(0,22)}),'SR':(26,12,{'V':(1,13),'U':(3,15),'SR':(12,24),'SL':(-3,10)}),
+     'SL':(38,20,{'V':(0,20),'U':(10,30),'SR':(-15,10),'SL':(0,20)}),'V':(40,27,{'V':(0,27),'U':(2,30),'SR':(-14,15),'SL':(0,27)})}   # 技:(元の当たり, 元の構えのコマ, {前の技:(ずらすコマ, 構えのコマ)})
+def link(kind,to,x,a,n,turn):
+    F_=lambda u:md(x,a,u)[5]; m=-1 if kind=='right' else 1; mir=lambda W,w,C,g,d,u:((m*W[0],W[1],m*W[2]),w,(m*C[0],C[1],m*C[2]),(m*g[0],g[1],g[2]),(m*d[0],d[1]),F_(u))
+    if turn:   # 左へ回りながら: 剣は後ろの高い所に残し、体が先に回る
+        return [P(n*u,(tuple(mx(x[0],a[0],u)),(.22-.10*u,.04),tuple(mx(x[2],a[2],u)),g,(-138,30),F_(u))) for u,g in ((.2,(-.60,.24,-.40)),(.4,(-.28,.32,-.52)),(.6,(.02,.32,-.54)),(.8,(.18,.24,-.44)))]
+    if (kind=='left')==(to!='SR'):   # 反対側の構えへ: 柄を頭の上へ通して、背中側へ下ろす
+        return [P(n*.2,mir((40,-8,0),(.24,.03),(50,2,-6),(-.62,.36,-.40),(-140,46),.2)),P(n*.45,mir((-4,-12,0),(.18,.02),(-10,-3,-2),(-.02,.52,-.33),(-150,60),.5)),P(n*.7,mir((-52,-16,2),(.12,.03),(-82,-5,2),(.21,.42,-.33),(-138,36),.78)),P(n*.88,(tuple(mx((m*-52,-16,2),a[0],.75)),(.09,.05),tuple(mx((m*-82,-5,2),a[2],.75)),(m*.20,.28,-.36),(m*-112,8),F_(.94)))]
+    return [P(n*.45,(tuple(mx(x[0],a[0],.45)),(.24,.05),tuple(mx(x[2],a[2],.5)),tuple(np.array(mx(x[3],a[3],.5))+(0,.10,-.06)),(m*-178,30),F_(.45)))]   # 同じ側の構えへ: 高い所を後ろへ回す
+def derive(t,p):
+    h0,n0,T=TIM[t]; dh,n=T[p]; x,ef,kind=START[p]; k=CL2[f'FLOW_{t}_K']; s=dict(k); z=lambda q:q*n/n0 if q<=n0 else max(n+(q-n0)*.2,q+dh); turn=p=='U' and t!='SR'
+    tail=[dict(q,t=z(q['t'])) for q in k['keys'] if q['t']>=n0-.01]; a=tail[0]; pa=tuple(a[y] for y in ('W','w','C','g','d'))+((a['L'],a['R']),)
+    s['keys']=[P(0,x)]+(link(kind,t,x,pa,n,turn) if kind!='low' else [dict(q,t=z(q['t'])) for q in k['keys'] if 0<q['t']<n0-.01])+tail
+    for y in ('total','length','cancel'): s[y]=k[y]+dh
+    s['hits']=[q+dh for q in k['hits']]; s['pins']=[q+dh for q in k['pins']]; s['low']={q+dh:v for q,v in k.get('low',{}).items()}; s["e0"]=_end(*ef) if ef else KT["h2"]["e"]; s['fix']=[(int(round(z(a_))),b+dh,r+dh,e) for a_,b,r,e in k['fix']]
+    ch={y:[(z(q[0]),)+tuple(q[1:]) for q in v] for y,v in k['ch'].items()}
+    if kind=='right':   # 右手だけで持って始まる: 左手が後から柄を握る
+        cut=lambda y,head,at=None: ch.__setitem__(y,head+[q for q in ch.get(y,[(0,head[-1][1])]) if q[0]>(n if at is None else at)])
+        v=lambda y,d=0.: float(np.interp(n,[q[0] for q in ch[y]],[q[1] for q in ch[y]])) if y in ch else d
+        hd=[(0,0),(n*.4,0),(n*.92,1)]; cut('H',hd); cut('HR',[(0,1),(n,1)]); 
+        if 'HG' in ch: cut('HG',hd)
+        if 'HRG' in ch: cut('HRG',[(0,1),(n,1)])
+        lg=v('LG'); cut('LG',[(0,.36),(n*.35,.36),(n*.85,lg)]); az=v('AZV'); cut('AZV',[(0,105),(n*.35,105),(n*.9,az)]); cut('LL',[(0,0),(n,0)])
+        if 'L' in ch: cut('L',[(0,1),(n*.4,0)])
+        oa,od=v('OA'),v('OD'); cut('OA',[(0,20),(n*.3,20),(n*.9,oa)]); cut('OD',[(0,10),(n*.3,10),(n*.9,od)])
+    s['ch']=ch; m0=k.get('S'); W0=(26,52) if t=='SR' else (38,64); S0=S_whirl(W0[0]+dh+4,W0[1]+dh-5,-1 if t=='SR' else 1) if m0 is not None else None
+    if turn:
+        S1=S_whirl(1,n-1,1); s['S']=(lambda c:S1(c)+S0(c)) if S0 else S1
+        s['keys']=world_d(s['keys'],s['total'],s['S'],[(n*u,az,el) for u,az,el in ((.12,-138,38),(.28,-134,38),(.45,-127,33),(.62,-118,23),(.8,-107,10),(.92,-101,1))])
+    elif S0: s['S']=S0
+    CL2[f'FLOW_{t}_{p}']=s
+for t_ in ('U','SR','SL','V'):
+    for p_ in ('V','U','SR','SL'): derive(t_,p_)
 def rep(n,r,i,c):
     import resid
     FL.CL.setdefault(n,(0,dict(length=c['cancel']+36))); s=CL2[n]
