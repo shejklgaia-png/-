@@ -98,7 +98,8 @@ def channel(keys,name,f,lag):
     y=PC(s,np.array([k[name] for k in keys],float))(np.clip(f,s[0],s[-1])); return easepin(y,SMB,HITS) if len(f)>12 and np.allclose(np.diff(f),1) else y
 import os
 TWK=1.; RATE=.55
-HOLDPHI=None; RETPHI=None
+HOLDPHI=None; RETPHI=None; LEFTP=None   # LEFTP=(左手だけで持つ重み, 左手の握りの向き, 左手の間隔): 左手だけで持つ間は、左手首が楽な向きに刃を決める
+PHIFIX=[]   # PHIFIX=[(始め,終わり,コマ,刃の向き)]: その間は、指定したコマの刃の向きを軌道に沿って運ぶだけにする
 LOCK=None   # [(始め,終わり),..]: 左手の中で柄を回さない区間
 def build(keys,n,edge0=None,edge1=None,cuts=(),fore=None,tail=None):
     """n+1 コマ。cuts=[(始め,終わり)] は刃を進む向きへ向ける区間"""
@@ -131,6 +132,8 @@ def build(keys,n,edge0=None,edge1=None,cuts=(),fore=None,tail=None):
     for a,b in cuts:
         for i in range(a,b+1): phi[i]=ang(i,v[i])
         q=np.unwrap(phi[a:b+1]); phi[a:b+1]=GF(q,1.2,mode='nearest')
+    for a_,b_,k_,e_ in PHIFIX:
+        if b_<=n: phi[a_:b_+1]=ang(k_,e_)
     if HOLDPHI is not None and HOLDPHI[1]<=n: phi[HOLDPHI[0]:HOLDPHI[1]+1]=phi[HOLDPHI[0]]   # 振り抜き: 刃の面を軌道に沿って運ぶだけにして、剣を軸のまわりに回さない
     if RETPHI is not None and RETPHI[1]<=n:   # 構えへの戻り: 終わりの刃の面から構えの面まで、近い方へ少しずつだけ変える
         a_,b_,x_=RETPHI; u=np.arange(b_-a_+1)/(b_-a_); q=(ang(b_,x_)-phi[a_]+np.pi)%(2*np.pi)-np.pi; phi[a_:b_+1]=phi[a_]+q*u*u*(3-2*u)
@@ -150,6 +153,10 @@ def build(keys,n,edge0=None,edge1=None,cuts=(),fore=None,tail=None):
         hy=np.cross(-d[i],ed[i]); hz=-d[i]*cs+ed[i]*sn       # 手の Y と Z
         tr=hx[i]@h[i]+hy@y+hz@z; tw=np.degrees(2*np.arctan2(hy@z-hz@y,1+tr)); tw=(tw-MID['R']+180)%360-180
         pen[i]+=TWK*(np.maximum(0,np.abs(tw)-75)/22)**2
+    if LEFTP is not None and len(LEFTP[0])==n+1:
+        lw,la,lg=LEFTP; sL=np.array(POS['Shoulder_L']); hl=Cq.apply(c['g'])-d*(np.asarray(lg)[:,None])-Cq.apply(np.tile(sL,(n+1,1))); hl/=np.linalg.norm(hl,axis=1)[:,None]
+        by=np.cross(-d[:,None],ed); xl=-(ed*np.cos(la)[:,None,None]+by*np.sin(la)[:,None,None])*cs+d[:,None]*sn; wl_=np.degrees(np.arccos(np.clip((xl*hl[:,None]).sum(-1),-1,1))); pl=(np.maximum(0,wl_-40)/18.)**2
+        pen=pen*(1-lw)[:,None]+pl*lw[:,None]
     for i in np.where(~np.isnan(phi))[0]:
         q=np.abs((an-phi[i]+np.pi)%(2*np.pi)-np.pi); pen[i]=np.where(q<=q.min()+1e-9,0,1e6)
     dl=(an[:,None]-an[None]+np.pi)%(2*np.pi)-np.pi; acc=pen[0].copy(); back=[]
@@ -178,7 +185,7 @@ def solve(c,line=None,PIN=(),light=False):
     n=len(c['W']); out=np.zeros((n,96),'<i2'); info=[]
     Wq=E3(*c['W'].T) if False else R.from_euler('YXZ',c['W'],degrees=True); Cq=R.from_euler('YXZ',c['C'],degrees=True)
     OFFV=np.repeat(OFF[None],n,0)   # 右腕の向きを刃からずらす量。c['OFA']=(刃の面の中の向き, 度) なら、刃に付けて全部のコマで同じだけずらす
-    if 'OFA' in c: a_,b_=np.radians(c['OFA']); OFFV=(c['e']*np.cos(a_)+np.cross(-c['d'],c['e'])*np.sin(a_))*1.88*np.tan(b_)
+    if 'OFA' in c: a_,b_=[np.broadcast_to(x_,(n,))[:,None] for x_ in np.radians(np.asarray(c['OFA'],float))]; OFFV=(c['e']*np.cos(a_)+np.cross(-c['d'],c['e'])*np.sin(a_))*1.88*np.tan(b_)
     sw=np.radians(np.arange(-75,76,7.5)); line=np.zeros(n) if line is None else line; SL=np.asarray(c.get('SL',np.zeros(n)),float); LG=np.asarray(c['LG'],float) if 'LG' in c else .25-.07*SL/.20; down0=np.array([0,-1.,0]); st=[]
     for i in range(n):
         rel=Wq[i].inv()*Cq[i]; half=R.from_rotvec(rel.as_rotvec()*.5); P={}; Q={}
