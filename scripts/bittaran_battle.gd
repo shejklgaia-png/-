@@ -8,6 +8,7 @@ const BittaranRig = preload("res://scripts/bittaran_rig.gd")
 const SharedMaterialShading = preload("res://scripts/sera_fullbody_material_preview.gd")
 const BittaranR5Visual = preload("res://scripts/bittaran_r5_visual.gd")
 const BittaranLegWreck = preload("res://scripts/bittaran_leg_wreck.gd")
+const BittaranSkin = preload("res://scripts/bittaran_skin.gd")
 const BittaranR5Pose = preload("res://scripts/bittaran_r5_pose_controller.gd")
 const BittaranR5Timing = preload("res://scripts/bittaran_r5_timing.gd")
 const BittaranAI = preload("res://scripts/bittaran_ai.gd")
@@ -59,6 +60,8 @@ const BLOCKBENCH_GAIT_SUPPORT_IK: bool = true
 # The machine is given the time to go down: 5.4 s of collapse, then a pause.
 const BOSS_DEATH_RESPAWN_SECONDS: float = 6.8
 const BOSS_DEATH_SHOWN_SECONDS: float = 5.0
+const ZOOM_SERA_MARGIN_X: float = 0.15   # 「調整」で寄せた時、セラを画面の左右の端からこの割合だけ離す
+const ZOOM_ROOM_SPEED: float = 10.0      # そのために引く速さ m/s。一気に引くと画面が飛ぶ
 # During attacks only the articulated chest can follow the player.
 # The boss root, gait and planted support-foot positions stay fixed.
 const ATTACK_CHEST_TURN_DEGREES_PER_SECOND: float = 100.0
@@ -257,6 +260,8 @@ var r5_down_clock: float = -1.0
 # Another leg was broken while the hull was already down.
 var r5_leg_gave_way: bool = false
 var r5_defeat_clock: float = -1.0
+var zoom_room: float = 0.0
+var zoom_room_goal: float = 0.0
 
 func _ready() -> void:
     # 検証モードは報酬が付くので、端末に保存した調整は使わず、初期値で戦う。
@@ -978,10 +983,14 @@ func _build_bittaran_shockwave() -> void:
     bittaran_dirt_fx.name = "BittaranDirtFX"
     add_child(bittaran_dirt_fx)
     if bittaran_visual_r5 != null:
+        # 斬られた瞬間の光と、体力で増える傷。いつ何段目かは bittaran_parts が知らせる。
+        var skin := BittaranSkin.new()
+        skin.setup(bittaran_visual_r5)
+        target_parts.set("skin", skin)
         bittaran_leg_wreck = BittaranLegWreck.new()
         bittaran_leg_wreck.name = "BittaranLegWreck"
         add_child(bittaran_leg_wreck)
-        bittaran_leg_wreck.call("setup", bittaran_visual_r5, bittaran_dirt_fx.get("dust_sprite_mesh"))
+        bittaran_leg_wreck.call("setup", bittaran_visual_r5, bittaran_dirt_fx.get("dust_sprite_mesh"), skin)
     bittaran_thud_audio = AudioStreamPlayer.new()
     bittaran_thud_audio.name = "BittaranThud"
     bittaran_thud_audio.stream = _make_bittaran_thud()
@@ -2686,7 +2695,27 @@ func _minimum_boost_camera_radius() -> float:
             point, focus, right, up, outward, radial_scale, tan_h, tan_v,
             TARGET_FRAME_MARGIN_X, TARGET_FRAME_MARGIN_Y,
             TARGET_FRAME_BOTTOM))
-    return safe_radius
+    if not BittaranTuning.on or is_equal_approx(BittaranTuning.zoom, 1.0):
+        return safe_radius
+    # 「調整」のズーム。引く時は全体を遠ざける。寄る時は、ボスを収める決まりだけをゆるめ、セラは画面に残す。
+    if BittaranTuning.zoom < 1.0:
+        return maxf(safe_radius, camera_follow_radius) / BittaranTuning.zoom
+    var near: float = safe_radius / BittaranTuning.zoom
+    var core: Vector3 = camera_player_render_position + Vector3(0.0, 1.05, 0.0)
+    zoom_room_goal = 0.0
+    for lateral in [-CAMERA_SAFE_CORE_HALF_WIDTH, CAMERA_SAFE_CORE_HALF_WIDTH]:
+        near = maxf(near, _camera_radius_for_safe_point(
+            core + right * lateral, focus, right, up, outward, radial_scale, tan_h, tan_v,
+            SCREEN_MARGIN_X, 0.0, 1.0))
+        zoom_room_goal = maxf(zoom_room_goal, _camera_radius_for_safe_point(
+            core + right * lateral, focus, right, up, outward, radial_scale, tan_h, tan_v,
+            ZOOM_SERA_MARGIN_X, 0.0, 1.0))
+    for height in [CAMERA_HEAD_HEIGHT, 0.08]:
+        near = maxf(near, _camera_radius_for_safe_point(
+            camera_player_render_position + Vector3(0.0, height, 0.0), focus,
+            right, up, outward, radial_scale, tan_h, tan_v,
+            0.0, SCREEN_MARGIN_TOP, SCREEN_MARGIN_BOTTOM))
+    return maxf(near, zoom_room)
 
 
 func _target_fully_in_frame() -> bool:
@@ -2694,6 +2723,8 @@ func _target_fully_in_frame() -> bool:
     # substitute the training cube's smaller static ±2.35m corner set.
     if camera == null:
         return true
+    if BittaranTuning.on and BittaranTuning.zoom > 1.0:
+        return true   # 寄せた時は、ボスがはみ出してよい
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
         return true
@@ -3321,6 +3352,7 @@ func _reset_target_after_respawn() -> void:
 func _process(delta: float) -> void:
     if _mission_entry_pending or _validation_result != null:
         return
+    zoom_room = move_toward(zoom_room, zoom_room_goal, ZOOM_ROOM_SPEED * delta)
     super._process(delta)
     # Engine FPS is the rendered frame rate, not the physics tick rate.
     # Update four times per second to avoid per-frame text layout work.

@@ -17,7 +17,7 @@ const FALL := 15.0
 var _visual: Node3D
 var _legs := {}             # 符号 -> {"plates": [], "frame": []}
 var _broken := {}
-var _burnt := {}            # 元の材質 -> 焦げた写し
+var _skin: RefCounted       # 装甲の塗り(bittaran_skin.gd)
 var _dead_lamp: StandardMaterial3D
 var _sparks := {}
 var _smoke := {}
@@ -30,8 +30,9 @@ var _plate_root: Node3D
 var _dice := RandomNumberGenerator.new()
 
 
-func setup(visual: Node3D, smoke_sprite: Mesh) -> void:
+func setup(visual: Node3D, smoke_sprite: Mesh, skin: RefCounted) -> void:
     _visual = visual
+    _skin = skin
     visual.call("gather_lamps")   # 灯を消す前の、点いている姿を覚えさせる
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     _plate_root = Node3D.new()
@@ -156,11 +157,14 @@ func _break(code: String) -> void:
         else:
             _throw(plate, knee)
         plate.visible = false
+    _skin.call("set_burnt", "leg_" + code, leg["frame"], SOOT, SOOT_DEPTH)
+    # 灯は消えた色にする。橙に光らせない。橙に灯った脚は「空を切って開いた脚」の印なので、混ざらないようにする。
     var was: Array = []
     for part: MeshInstance3D in leg["frame"]:
         for surface in part.mesh.get_surface_count():
-            was.append([part, surface, part.get_surface_override_material(surface)])
-            part.set_surface_override_material(surface, _burn(part.get_active_material(surface)))
+            if not part.get_active_material(surface) is ShaderMaterial:
+                was.append([part, surface, part.get_surface_override_material(surface)])
+                part.set_surface_override_material(surface, _dead_lamp)
     leg["was"] = was
     _visual.get("dark_legs")[code] = true
     _burst.global_position = knee
@@ -175,6 +179,7 @@ func _mend(code: String) -> void:
     for entry in leg["was"]:
         (entry[0] as MeshInstance3D).set_surface_override_material(entry[1], entry[2])
     leg["was"] = []
+    _skin.call("set_burnt", "leg_" + code, leg["frame"], SOOT, 0.0)
     _visual.get("dark_legs").erase(code)
     if _hanging.has(code):
         (_hanging[code]["node"] as Node3D).queue_free()
@@ -184,28 +189,13 @@ func _mend(code: String) -> void:
     _flying.clear()
 
 
-## 焦げた写し。同じ材質は脚どうしで使い回す。灯は消えた色にする。
-## 橙に光らせない。橙に灯った脚は「空を切って開いた脚」の印なので、混ざらないようにする。
-func _burn(source: Material) -> Material:
-    var plain := source as StandardMaterial3D
-    if plain == null or plain.emission_enabled:
-        return _dead_lamp
-    if not _burnt.has(source):
-        var own := plain.duplicate() as StandardMaterial3D
-        own.albedo_color = plain.albedo_color.lerp(SOOT, SOOT_DEPTH)
-        _burnt[source] = own
-    return _burnt[source]
-
-
 ## 板の写し。元の板は当たりの箱に数えられているので、動かさず隠す。
 func _copy_plate(plate: MeshInstance3D, singed: float) -> Node3D:
     var pivot := Node3D.new()
     var piece := MeshInstance3D.new()
     piece.mesh = plate.mesh
     for surface in plate.mesh.get_surface_count():
-        var own := (plate.get_active_material(surface) as StandardMaterial3D).duplicate() as StandardMaterial3D
-        own.albedo_color = own.albedo_color.lerp(SOOT, singed)
-        piece.set_surface_override_material(surface, own)
+        piece.set_surface_override_material(surface, _skin.call("singed_copy", plate.get_active_material(surface), SOOT, singed))
     pivot.add_child(piece)
     _plate_root.add_child(pivot)
     return pivot

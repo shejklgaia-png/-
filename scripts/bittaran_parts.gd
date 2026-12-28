@@ -76,6 +76,8 @@ var passing_leg: String = ""
 var head_mesh_solids: Array[Dictionary] = []
 var leg_depth_meshes: Dictionary = {}
 var fx_meshes: Dictionary = {}
+## 今のモデルの塗り(bittaran_skin.gd)。光と傷はここへ渡す。fx_meshes は、部品ごとに1つの材質だった前のモデル用。
+var skin: RefCounted
 const OPEN_LEG_GLOW: Color = Color("#ffae3b")
 var open_leg_id: String = ""
 var open_leg_power: float = 0.0
@@ -1010,6 +1012,8 @@ func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictiona
     return result
 
 func _set_wear_stage(id: String, stage: int) -> void:
+    if skin != null:
+        skin.call("set_wear", id, stage)
     for record in fx_meshes.get(id, []):
         BOSS_SURFACE_WEAR.set_mesh(record.get("mesh") as MeshInstance3D, stage)
 
@@ -1047,6 +1051,8 @@ func advance_part_hit_fx(delta: float) -> void:
         var remaining: float = maxf(0.0, float(fx_timers[id]) - maxf(0.0, delta))
         fx_timers[id] = remaining
         var power: float = remaining / maxf(float(fx_durations[id]), 0.001)
+        if skin != null:
+            skin.call("set_hit", id, power)
         var destroyed: bool = (not id.is_empty() and parts.has(id)
             and bool(parts[id]["broken"]))
         for record in fx_meshes[id]:
@@ -1072,6 +1078,8 @@ func advance_part_hit_fx(delta: float) -> void:
 func set_death_visual(power: float) -> void:
     # Preserve authored armor and shadows while switching to death tones.
     death_visual_power = clampf(power, 0.0, 1.0)
+    if skin != null:
+        skin.call("set_cold", death_visual_power)
     for id in fx_meshes:
         for record in fx_meshes[id]:
             var material: Material = record["material"] as Material
@@ -1101,6 +1109,8 @@ func reset_parts() -> void:
     down_lock_enabled = false
     head_support_leg_id = ""
     death_visual_power = 0.0
+    if skin != null:
+        skin.call("set_cold", 0.0)
     super.reset_parts()
     for id in fx_timers:
         fx_timers[id] = 0.0
