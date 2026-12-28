@@ -8,7 +8,8 @@ def cell(a):
         for y,c in ((0,'game'),(1,'left')):
             q=f'{PG}{m}_{c}/{t:04d}.jpg'
             if not os.path.exists(q): q=PG+f'{m}_{c}/'+sorted(os.listdir(PG+f'{m}_{c}'))[-1]
-            im.paste(Image.open(q).convert('RGB').resize((S,S),Image.LANCZOS),(x*S,HB+y*S))
+            p_=Image.open(q).convert('RGB'); p_=p_.crop((270,150,890,770)) if c=='game' and lab!='溜め斬り' else p_   # 後ろからは機体を大きく
+            im.paste(p_.resize((S,S),Image.LANCZOS),(x*S,HB+y*S))
         d.rectangle((x*S+8,HB+8,x*S+(170 if x==0 else 128),HB+46),fill=(24,26,30)); d.text((x*S+16,HB+13),('今のゲーム','新しい')[x],font=F(27),fill=(235,235,235) if x==0 else (120,220,255))
     d.text((16,14),lab,font=F(34),fill='white'); d.text((S*2-250,18),'ゆっくり 1/4' if slow else 'ふつうの速さ',font=F(28),fill=(255,210,90) if slow else (190,190,190))
     d.line((S,HB,S,HB+S*2),fill=(24,26,30),width=4); d.line((0,HB+S,S*2,HB+S),fill=(24,26,30),width=4); im.save(p,quality=93)
