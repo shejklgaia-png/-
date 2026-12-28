@@ -5,5 +5,6 @@
 - PHASE LOCK R06 の前半と再会の静けさ、121.906秒からの展開、戦闘曲の160 BPMを維持。救出の衝突と短絡で曲を絞る。戦闘では機械の動きに応じて曲を下げ、与ダメージ確定時だけ各段の音を重ねる。戦闘長は自由。通常打と最終打の共通音はオープニングの各プレーヤー1音までとし、ほかのモード・操作・判定・セーブに変更はない。
 - 参照した [SERA_knowledge のオープニング設定](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/game_settings/opening.md)、同 world.md、2026-12-16-08-references-manual（I-01/02/04/08/09/11）、2026-12-16-opening-action-edit-timing-manual に沿い、台詞を足さず、接近、4回の不発と点火、救出、停止から後退を音で区別。爆発や相棒の再起動を示す音、新しい旋律は場面の意図と合わず見送った。再編集時は上映秒と台本の秒を分け、動画の勝利時刻をゲームの曲に固定しない。
 - 動画は戦闘を含む約3分43秒と、戦闘を省いた約3分21秒。前後のつながりと音声を確認した。本体はソースと差分で上映時計、戦闘開始、命中判定、停止、敗北・再挑戦、再会への遷移を確認。ゲームのCI・テストは実行していない。端末上の同期と音量は未確認。
-- 関連PRなし。mainへ直接反映する。APKの更新番号と配信結果はまとめ配信の際に追記する。
-- まとめ配信待ち：APK｜オープニング R353｜opening/audio/foley_r01 の追加6音源と、戦闘に連動する PHASE LOCK の音量調整を含む。
+- 関連PRなし。[v787の実装](https://github.com/shejklgaia-png/-/commit/d895f0c4c9c7cca26e1b1f51573583684381542b)をmainへ直接反映。後続の指示「配信」により、まとめ配信待ちから単独配信に変更した。
+- 単独配信済み：APK｜土台705 更新276｜2026-12-29 02:18 JST。対象は[main 3238bb0e](https://github.com/shejklgaia-png/-/commit/3238bb0e50b0c6d69d9afcc461d179f51ea6c572)、SERA v787・オープニング R353。[作成記録](https://github.com/shejklgaia-png/-/actions/runs/52345193552)、[署名・公開記録](https://github.com/shejklgaia-png/-/actions/runs/52345934890)、[公開コミット](https://github.com/shejklgaia-png/-/commit/ddf4f3c973ea0bc760caff1ddce220ddf9d0c78b)。
+- 更新275の白い筆文字ロゴを維持。音源6本、スクリプト9本と参照情報の計28ファイルを追加・変更し、削除なし。配信先 `sera-android-updates/base-705/` から `latest.manifest` と `sera-276.pck` を再取得し、アプリの公開鍵で署名を検証。公開前のデータと全バイト一致。28,115,460バイト、SHA-256 `fafb9de16b235d267b9d9688f6809a13faddaa965abe5453b1b83d1684554f85`。Android実機での受信、音量、同期は未確認。
