@@ -1,0 +1,46 @@
+{
+  "base": 705,
+  "base_pck_sha256": "cfe6e85ed9246c8da3ea608ab75073fa292c321633bd4115ec23217ecfe19986",
+  "base_entries": 83,
+  "merged_entries": 89,
+  "version": 259,
+  "game_commit": "170b1a94fe85398b21f1bb1126c9fb3cea0fed51",
+  "changed": [
+    {
+      "path": "scripts/bittaran_battle.gd.remap",
+      "before": null,
+      "sha256": "20d94079c2c0a9953aa4996d1910de24abef7477731d726d45611dd61c81f794"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": null,
+      "sha256": "d9606475230d81ab54627d504f74a99589883943ad2cd8dddcfef06bbe455e18"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gdc",
+      "before": "b00a36e2aad04fe0fc67357a1e364706af233d54386170f48c21fa935243695d",
+      "sha256": "c1ac9bd66fe18d7efa67cf7143cd26db7514f6da0c86ac826562e398f09c408c"
+    },
+    {
+      "path": "scripts/bittaran_tuning_panel.gd.remap",
+      "before": null,
+      "sha256": "1319113326b730dc657db6eaf1b1d2799297ca31b36187141ee78660f2950458"
+    },
+    {
+      "path": "scripts/bittaran_tuning_panel.gdc",
+      "before": null,
+      "sha256": "8fc46b8f2c7bb93759e46fc75a2db6906a69d6198e6c55789c50e9623939d9ce"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gd.remap",
+      "before": null,
+      "sha256": "fe4c1e51ed89e1d412a0433b2dd6607e5484a1b19fc97da7562c786b675a5e02"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gdc",
+      "before": null,
+      "sha256": "b63aa30afac6278f8961e4caab6c9501ddc5e3aedd992d18df196e4aa8ba509f"
+    }
+  ],
+  "removed": []
+}
