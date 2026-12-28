@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 321,
+  "count": 325,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -7132,6 +7132,90 @@
         }
       },
       "png_sha256": "b0548ef069636481825bcd7a79efc6503d7a068ffa83ea361eb71f65a8ff3c3d"
+    },
+    "H55": {
+      "name": "百舌機 頭部",
+      "slot": "head",
+      "rig_set": "SHR",
+      "source_model": "models/modular/shr_r03.glb",
+      "source_sha256": "e6954ddcff313d3be062fee416cce5f44f6e3f4c9149e5367b66ae5dae778849",
+      "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H55.png",
+          "size": 82,
+          "png_sha256": "7970bd0f184031ff0659b6f38cb70661b04f6364436f895b638297db255d3261"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H55.png",
+          "size": 96,
+          "png_sha256": "24af2a1f112d6a6b766db1592d675dea9e4636201e4e50b2e8500616fb7c8c12"
+        }
+      },
+      "png_sha256": "3f02ea43ac8e544b74bf053876ba6494d7511044269e72f2461ee51af6b4e3c9"
+    },
+    "T53": {
+      "name": "百舌機 胴部",
+      "slot": "torso",
+      "rig_set": "SHR",
+      "source_model": "models/modular/shr_r03.glb",
+      "source_sha256": "e6954ddcff313d3be062fee416cce5f44f6e3f4c9149e5367b66ae5dae778849",
+      "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T53.png",
+          "size": 82,
+          "png_sha256": "834587031bd408f62d1b7f1b7b17284452904f0599eabb2e3011daf8f7dbe5fc"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T53.png",
+          "size": 96,
+          "png_sha256": "c45e2bd621caedc5ec4f185f8c7ca167f8671c66eebce9ea83adef0cf99bbf23"
+        }
+      },
+      "png_sha256": "a836a90d8c4b03a63145a19bf2b474b1ab73455502702fe67d09d5a866e023e9"
+    },
+    "A53": {
+      "name": "百舌機 腕部",
+      "slot": "arms",
+      "rig_set": "SHR",
+      "source_model": "models/modular/shr_r03.glb",
+      "source_sha256": "e6954ddcff313d3be062fee416cce5f44f6e3f4c9149e5367b66ae5dae778849",
+      "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A53.png",
+          "size": 82,
+          "png_sha256": "3e6257bb7f375a4f9de957a6ac918a662db46f21ffda8d9234cf3a91c6c9ea7e"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A53.png",
+          "size": 96,
+          "png_sha256": "ffc0e21c0d5f6e2c80bc59f258c28f82d5a92986c62f54802fdaa20d80e6aca0"
+        }
+      },
+      "png_sha256": "c2001f48f97ef775569bdb59e05500d228c121c9fadedae71ab915705e56170e"
+    },
+    "L54": {
+      "name": "百舌機 脚部",
+      "slot": "legs",
+      "rig_set": "SHR",
+      "source_model": "models/modular/shr_r03.glb",
+      "source_sha256": "e6954ddcff313d3be062fee416cce5f44f6e3f4c9149e5367b66ae5dae778849",
+      "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L54.png",
+          "size": 82,
+          "png_sha256": "99d022916e0a464f500aadbe6a10c4577a6dd4c81b7ba58758c9ea9cbfe47f81"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L54.png",
+          "size": 96,
+          "png_sha256": "776ac9f3d19a4846a5084489e69de3e462744e07f0b5b0396e3ca3d51138952b"
+        }
+      },
+      "png_sha256": "1b98b6c43a5b71da3df8d39238e70b3b697af10bd8fc3539a96abc815792c3e5"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

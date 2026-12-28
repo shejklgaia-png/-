@@ -42,6 +42,7 @@ const MATERIALS := {
     "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
+    "SHR": {"shr_accent": 5, "shr_accentsub": 6, "shr_armor": 1, "shr_armorsub": 2, "shr_core": 7, "shr_frame": 3, "shr_framesub": 4, "shr_glow": 6, "shr_metal": 4},
     "LPS": {"lps_armor": 1, "lps_crystal": 5, "lps_crystaldeep": 5, "lps_crystallight": 5, "lps_dome": 3, "lps_frame": 3, "lps_framesub": 4, "lps_glow": 6, "lps_metal": 7, "lps_void": 3, "lps_window": 2},
     "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
@@ -58,7 +59,7 @@ const MATERIALS := {
     "SPK": {"GlowLine": 5},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776}
+const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776, "SHR/shr_armor": 0.412, "SHR/shr_armorsub": 0.647, "SHR/shr_core": 0.22, "SHR/shr_frame": 0.451, "SHR/shr_metal": 0.631, "SHR/shr_framesub": 0.49, "SHR/shr_accent": 0.522, "SHR/shr_accentsub": 0.584}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -327,6 +328,12 @@ const NATIVE := {
         "head": {1: "e9e7ee", 3: "17161f", 4: "3f3c48", 6: "ffb21e", 7: "57535f"},
         "legs": {1: "e9e7ee", 2: "232231", 3: "57535f", 4: "3f3c48", 5: "2a50ea", 6: "ffb21e", 7: "57535f"},
         "torso": {1: "e9e7ee", 3: "57535f", 4: "3f3c48", 6: "ffb21e", 7: "8a8696"},
+    },
+    "SHR": {
+        "arms": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "3e4044", 5: "54565a", 7: "3e4044"},
+        "head": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "4e5053", 6: "ffc434", 7: "3e4044"},
+        "legs": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "4e5053", 5: "54565a", 6: "4c351f", 7: "3e4044"},
+        "torso": {1: "333841", 2: "464b56", 3: "2d2f32", 4: "3e4044", 5: "54565a", 7: "3e4044"},
     },
     "DME": {
         "arms": {1: "cecdd0", 2: "cecdd0", 3: "4e4e51", 5: "3a4764", 6: "93dcdc", 7: "4e4e51"},
