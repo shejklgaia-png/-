@@ -157,7 +157,7 @@ func one(set_: String, w: String, from: String, clip: String, gear: RefCounted, 
         for k in kit:
             var y := (low(kit[k]) - floor_y) * 100.0
             if y < worst[k][0]: worst[k] = [y, t]
-        if (clip == "Blowback" and t in [30, 37, 50]) or (clip == "Knockdown" and t in [42, 78, 126]) or (clip == "Falldown" and t in [75, 105]):
+        if (clip == "Blowback" and t in [74, 90]) or (clip == "Knockdown" and t in [42, 78, 126]) or (clip == "Falldown" and t in [75, 105]):
             kneel[t] = " ".join(foot.keys().map(func(f): return "%s%.0f" % [f.replace("LowerLeg_", "s").replace("Foot_", "f"), (low(foot[f]) - floor_y) * 100.0]))
     print("G ", set_, " ", w, " ", from, " ", clip, "" if got.count(false) == 0 else " 装備不可%s" % [got], " 終%d" % ended, " | ", " ".join(worst.keys().map(func(k): return "%s%.0f@%d" % [k, worst[k][0], worst[k][1]])), " | 滑L%.1fR%.1fcm 手首%.0f@%d | 跳%.0f@%d%s 上下%.0fcm@%d | " % [slid.L * 100.0, slid.R * 100.0, wrist[0], wrist[1], jump[0], jump[1], jump[2], rise[0] * 100.0, rise[1]], kneel)
 const CLIPS := ["Blowback", "Knockdown"]

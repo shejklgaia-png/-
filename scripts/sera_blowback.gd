@@ -1,6 +1,6 @@
 extends RefCounted
 ## 強い攻撃を受けた時の「吹っ飛び」、シールドが切れた時の「ノックダウン」、規定回数まで受けた時の「倒れ込み」。
-## 吹っ飛び: 後ろへ縦に1回転して片ひざで着く。ノックダウン: 仰け反って後ろへよろけ、片ひざをつき、少し止まってから立つ。
+## 吹っ飛び: 後ろへ縦に3/4回転して、頭を敵の側にうつ伏せで叩きつけられてから立つ。ノックダウン: 仰け反って後ろへよろけ、片ひざをつき、少し止まってから立つ。
 ## 倒れ込み: 頭をゲームの画面の左へ向けて、体の縦の軸で約0.9回転し、うつ伏せに叩きつけられてから立つ。
 ## 表は標準機の姿勢。体つきの違う機体は、体のいちばん低い所の高さを表に合わせて床に着ける。
 const Table := preload("res://assets/sera_blowback_data.gd")
@@ -105,9 +105,9 @@ func begin(clip: String, from_side: float, distance: float) -> void:
 static func knee(clip: String) -> float:
     return int(Table.KNEE[CLIPS.find(clip)]) / FPS
 
-## 倒れ込みで、床に叩きつけられる時刻(秒)
-static func slam() -> float:
-    return int(Table.AIR[CLIPS.find(FALL)]) / FPS
+## 床に叩きつけられる時刻(秒)。叩きつけられない動きは INF
+static func slam(clip: String) -> float:
+    return int(Table.AIR[CLIPS.find(clip)]) / FPS if clip in [BLOW, FALL] else INF
 
 func _offset(clip: int, frame: float) -> Array:
     var last := int(Table.COUNTS[clip]) - 1
@@ -314,11 +314,11 @@ func conform(clip: String, clip_time: float, floor_y: float, delta: float) -> vo
             _tuck(side, line, reach, smoothstep(land - 10.0, land - 5.0, clip_time * FPS))
         _raise_arm(side, _arms[side], line - room)
         if _is_long(side):
-            _lift(side, line + 0.01 - (late if clip == FALL else 2.0 * loose))
+            _lift(side, line + 0.01 - room)
         else:
             _raise_arm(side, _held[side], line + 0.01 - room)
     # 床をよける向きが入れかわる時に、腕を跳ねさせない
-    if clip == FALL:
+    if land > 0.0:
         _slow(["UpperArm_R", "Forearm_R", "Hand_R", "UpperArm_L", "Forearm_L", "Hand_L"], ARM_MOST, delta)
 
 ## 深くたたんだ脚は、足が腰の近くを通る時に腿の向きが急に入れかわる。1コマに回る角度に上限をつける
@@ -566,4 +566,4 @@ func _height(clip: int, frame: float, low: float, floor_y: float) -> float:
         return on_floor
     var tall := (offset(root, clip, frame / FPS).y + WAIST_ZERO) * _stand_waist / 0.9204
     var flown := floor_y + tall - _joint("Waist").global_position.y + rig.global_position.y
-    return maxf(on_floor, lerpf(flown, on_floor, smoothstep(land - (9.0 if clip == 0 else 4.0), land, frame)))
+    return maxf(on_floor, lerpf(flown, on_floor, smoothstep(land - 4.0, land, frame)))

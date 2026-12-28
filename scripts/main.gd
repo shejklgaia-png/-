@@ -1014,12 +1014,13 @@ func _advance_target_motion(delta: float) -> void:
         target_floor_mark.position = Vector3(
             target.position.x, -0.026, target.position.z)
 
-## シールドが切れた時のノックダウンで、もう攻撃を受けない間か。
+## 吹っ飛びと、シールドが切れた時のノックダウンで、もう攻撃を受けない間か。
 ## 2026-12-28 本人の指示: 「シールド切れて膝をつくまでの間にダメージを受けたら再度モーション再生し、
 ## 規定回数になるか膝をつくところまでモーションが再生されたら無敵状態になるようにして」
+## 「吹っ飛びはうつ伏せに倒れる動きにして。連続ヒットにならないように」
 ## 「無敵なし」の決まりの例外は、ここだけ。操作が戻った時に終わる。
 func _knockdown_safe() -> bool:
-    return damage_reaction_active and (damage_blow == Blowback.FALL or damage_blow == Blowback.KNOCK
+    return damage_reaction_active and (damage_blow in [Blowback.BLOW, Blowback.FALL] or damage_blow == Blowback.KNOCK
         and damage_knockback_elapsed >= Blowback.knee(Blowback.KNOCK))
 
 var stagger_rest_until := 0.0
@@ -1359,7 +1360,8 @@ func _advance_damage_knockback(delta: float) -> void:
     var new_progress: float = damage_knockback_elapsed / duration
     var old_eased: float = 1.0 - pow(1.0 - old_progress, 2.0)
     var new_eased: float = 1.0 - pow(1.0 - new_progress, 2.0)
-    if damage_blow == Blowback.FALL and old_progress * duration < Blowback.slam() and damage_knockback_elapsed >= Blowback.slam():
+    var slam: float = Blowback.slam(damage_blow) * duration / Blowback.seconds(damage_blow) if not damage_blow.is_empty() else INF
+    if old_progress * duration < slam and damage_knockback_elapsed >= slam:
         _player_slammed()
     if not damage_blow.is_empty():
         old_eased = Blowback.travelled(damage_blow, old_progress)
