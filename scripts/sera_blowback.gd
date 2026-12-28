@@ -148,6 +148,8 @@ func offset(uid: String, clip: int, t: float) -> Vector3:
 
 ## 装備が変わったら、部品の外側の点を少しずつ拾っておく。当たった瞬間に重くしない。
 func prepare(equipment: RefCounted) -> void:
+    if rig == null: # NEXUSに飾る機体は install() されず、吹っ飛びも出ない
+        return
     var worn := ""
     for slot: String in SLOTS:
         worn += String(equipment.call("current_for", slot)) + "/"
