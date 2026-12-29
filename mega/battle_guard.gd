@@ -189,6 +189,10 @@ func vent() -> void:
     var g := gen; var h := hole; if not show.g.front_on: show.g.tw("gap", 0.46, 0.35)
     while alive(g) and hole == h and hole != "":
         var z: Vector3 = show.g.transform.basis.z; var p: Vector3 = into(show.g.hub_at()) if h == "back" else into(show.g.chest_at()); fx.steam(boss.W(p - z * 0.3), boss.transform.basis * (-z * 1.6 + Vector3(randf_range(-1.6, 1.6), 1.8, 0)), 0.34); await wait(0.16)
+## 隙。空く側は、その時に相手がいる側
+func open_at(a: float) -> void:
+    var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
+    if alive(g) and jb == show.job: expose(0.0, "back" if back_ else "front")
 func shut() -> void: hole = ""; gcut = []; show.g.tw("gap", 0.22, 0.3)
 ## 隙の終わり: 十分に斬られたか、時間が来たら
 func spent(c0: Array, most: float) -> Callable:
@@ -209,7 +213,7 @@ func combo() -> void:
     if turned[1]: note("move", "reap"); await reap()
 ## 背後への薙ぎ払い。盾が通った向きにいて、届く長さの中なら当たる。飛ばす向きは、外側と、盾の進む向きを合わせた向き
 func reap() -> void:
-    var g := gen; var c0 := [false]; gcut = c0; tip("run"); reap_hit(); expose(1.76, "front"); await show.reap(spent(c0, 1.5)); if not alive(g) or foes.warden.hp <= 0.0: return
+    var g := gen; var c0 := [false]; gcut = c0; tip("run"); reap_hit(); open_at(1.76); await show.reap(spent(c0, 1.5)); if not alive(g) or foes.warden.hp <= 0.0: return
     shut(); await leave()
 func reap_hit() -> void:
     var g := gen; var jb: int = show.job; await ticked
@@ -224,7 +228,7 @@ func reap_hit() -> void:
         if p * turn_ >= 0.0 and absf(p) <= absf(turn_) + 0.05 and Vector2(u.x, u.z).length() < z.y + 0.30: var o := (u * Vector3(1, 0, 1)).normalized(); note("reap", [snappedf(show.clk[0], 0.01), snappedf(Vector2(u.x, u.z).length(), 0.1), snappedf(z.y, 0.1)]); hurt_by(boss.transform.basis * (o * 0.6 + Vector3.UP.cross(o) * signf(turn_)), 50.0, true); return
 ## 背後の相手を、振り返らずに踏みつける。床の白い衝撃の中にいると当たる。踏んだ後は、しばらく立てない
 func stamp() -> void:
-    var g := gen; var c0 := [false]; gcut = c0; tip("run"); stamp_hit(); await show.stamp(spent(c0, 1.7)); if not alive(g) or foes.warden.hp <= 0.0: return
+    var g := gen; var c0 := [false]; gcut = c0; tip("run"); stamp_hit(); open_at(1.70); await show.stamp(spent(c0, 1.7)); if not alive(g) or foes.warden.hp <= 0.0: return
     shut(); await leave()
 func stamp_hit() -> void:
     var g := gen; var jb: int = show.job; await ticked
@@ -233,8 +237,6 @@ func stamp_hit() -> void:
         await ticked
     if not alive(g) or jb != show.job: return
     var p := gl(show.g.parts["footR" if show.side > 0.0 else "footL"]); var d := flat(me(), p); note("stamp", [snappedf(d, 0.01)]); if d < show.STAMP_R + 0.30: hurt_by(boss.transform.basis * (me() - p), 48.0, true)
-    while alive(g) and jb == show.job and show.clk[0] < 1.70: await ticked
-    if alive(g) and jb == show.job: expose(0.0, "back" if back_ else "front")
 ## 突進の後は、約半分の確率で、腕で払いながら飛び退る
 func leave() -> void:
     var g := gen; var sw := randf() < 0.5 and hip().z < 9.9; if opt.has("sweep"): sw = opt.sweep == "1"      # 奥で払うと、盾が壁に入る
