@@ -36,7 +36,7 @@ func setup(visual: Node3D) -> void:
         _paint(id)
     _paint("head/eye").set_shader_parameter("optic", 1.0)      # 前玉の奥。絞りは works_optics.gd が動かす
     _paint("gun/barrel").set_shader_parameter("optic", 2.0)    # 砲口の奥
-    var book: Resource = load(BOOK)
+    var book: Resource = load(_book())
     var parts := {}
     for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
         if not str(part.name).contains("__"):      # 砲が後から足した充電の灯りと光線。元のまま描く
@@ -72,6 +72,11 @@ func setup(visual: Node3D) -> void:
         paints.append(_paint("" if book.group_names[g] == "body" else str(book.group_names[g])))
         triangles += book.groups[g].surface_get_array_index_len(0) / 3
     Ink.join(visual, book, all, paints)      # 胴の下には置かない。当たりの箱を測る処理(bittaran_parts.gd)が、胴の形として数えてしまう
+
+
+## 形の読み先。面数の違う版(works_million_*.gd)は、ここだけを替える
+func _book() -> String:
+    return BOOK
 
 
 func _paint(key: String) -> ShaderMaterial:

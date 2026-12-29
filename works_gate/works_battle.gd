@@ -76,9 +76,9 @@ func _add_round_ground_shadow(node_name: String, holder: Node3D, local_position:
 func _ready() -> void:
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     super._ready()
-    _shadow = preload("res://works_gate/works_shadow.gd").new()
+    _shadow = _new_shadow()
     add_child(_shadow)
-    preload("res://works_gate/works_railgun_look.gd").dress(bittaran_railgun)
+    _dress_railgun()
     _shadow.add_caster(rig)
     _shadow.add_caster(bittaran_visual_r5)
     preload("res://works_gate/works_optics.gd").run(self, _skin)
@@ -86,19 +86,18 @@ func _ready() -> void:
     preload("res://works_gate/works_warmup.gd").run(camera, [hit_burst, bittaran_dirt_fx, bittaran_railgun, boss_death_particles, rig.find_child("WHT_Nozzle_L", true, false)])
 
 
+func _new_shadow() -> MultiMeshInstance3D:
+    return preload("res://works_gate/works_shadow.gd").new()
+
+
+func _dress_railgun() -> void:
+    preload("res://works_gate/works_railgun_look.gd").dress(bittaran_railgun)
+
+
 ## 撃破で飛び散る破片。数、速さ、続く長さは元のまま。橙の四角を、塗装と鋼の割れた板に替える。
 func _build_boss_death_particles() -> void:
     super._build_boss_death_particles()
-    var kit := SurfaceTool.new()
-    kit.begin(Mesh.PRIMITIVE_TRIANGLES)
-    kit.set_smooth_group(-1)
-    var rim := [Vector3(-0.95, 0.0, -0.30), Vector3(-0.20, 0.10, -0.62), Vector3(0.80, 0.0, -0.42), Vector3(1.0, -0.08, 0.20), Vector3(0.15, 0.06, 0.58), Vector3(-0.70, -0.04, 0.36)]
-    for side: float in [1.0, -1.0]:
-        var tip := Vector3(0.05, 0.22 * side, -0.02)
-        for i in 6:
-            var pair := [rim[i], rim[(i + 1) % 6]] if side < 0.0 else [rim[(i + 1) % 6], rim[i]]
-            for p: Vector3 in [tip, pair[0], pair[1]]:
-                kit.add_vertex(p)
+    var kit := _wreck_shard()
     kit.generate_normals()
     var paint := ShaderMaterial.new()
     paint.shader = preload("res://works_gate/works_shard.gdshader")
@@ -113,3 +112,18 @@ func _build_boss_death_particles() -> void:
     tones.offsets = PackedFloat32Array([0.0, 0.42, 0.66, 0.90])
     tones.colors = PackedColorArray([Color("#dfe2e6"), Color("#8d959d"), Color("#3a424c"), Color("#fff6dc")])
     boss_death_particles.color_initial_ramp = tones
+
+
+## 割れた板1枚。両面の6角
+func _wreck_shard() -> SurfaceTool:
+    var kit := SurfaceTool.new()
+    kit.begin(Mesh.PRIMITIVE_TRIANGLES)
+    kit.set_smooth_group(-1)
+    var rim := [Vector3(-0.95, 0.0, -0.30), Vector3(-0.20, 0.10, -0.62), Vector3(0.80, 0.0, -0.42), Vector3(1.0, -0.08, 0.20), Vector3(0.15, 0.06, 0.58), Vector3(-0.70, -0.04, 0.36)]
+    for side: float in [1.0, -1.0]:
+        var tip := Vector3(0.05, 0.22 * side, -0.02)
+        for i in 6:
+            var pair := [rim[i], rim[(i + 1) % 6]] if side < 0.0 else [rim[(i + 1) % 6], rim[i]]
+            for p: Vector3 in [tip, pair[0], pair[1]]:
+                kit.add_vertex(p)
+    return kit

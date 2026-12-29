@@ -40,11 +40,15 @@ func add_caster(root: Node3D) -> void:
         _boxes.append(Transform3D(Basis.from_scale(box.size * 0.5), box.get_center()))
     var many := MultiMesh.new()
     many.transform_format = MultiMesh.TRANSFORM_3D
-    many.mesh = _block()
+    many.mesh = _solid()
     many.instance_count = _parts.size()
     multimesh = many
     _line.resize(_parts.size() * 12)
     custom_aabb = AABB(Vector3(-200, -1, -200), Vector3(400, 3, 400))
+
+
+func _solid() -> ArrayMesh:
+    return _block()
 
 
 ## 縦横高さが -1〜1 の、角を落とした塊(44三角形)

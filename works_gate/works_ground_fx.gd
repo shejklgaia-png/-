@@ -120,10 +120,25 @@ func _face(kit: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, broken: float) 
 
 
 func _build_wave() -> void:
-    const TEETH := 34
-    const CURVE: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.56, 0.10), Vector2(0.27, 0.34), Vector2(0.11, 0.66), Vector2(0.0, 1.0)]
     var span := maxf(reach.x, reach.y) * 1.5
     var room := AABB(Vector3(-span, -1.0, -span), Vector3(span * 2.0, 3.0, span * 2.0))
+    var band := _wave_band()
+    _wave_paint = _paint(SHOCK_PAINT, RENDER_ORDER.DEPTH_TESTED_EMISSIVE, {"lit": LIT, "mid": DUST_TONES.mid})
+    band.surface_set_material(0, _wave_paint)
+    _wave = MeshInstance3D.new()
+    _wave.mesh = band
+    _show_node(_wave, "StompShockwave", room)
+    _crack_paint = _paint(FISSURE_PAINT, RENDER_ORDER.PHYSICAL_TINTED_ARMOR, {"gap": Color("#14181c"), "lip": Color("#8a9397")})
+    _crack = MeshInstance3D.new()
+    _crack.mesh = _fissures()
+    _crack.material_override = _crack_paint
+    _show_node(_crack, "StompCracks", room)
+
+
+## 衝撃波の形。裾の帯と、しぶきの歯
+func _wave_band() -> ArrayMesh:
+    const TEETH := 34
+    const CURVE: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.56, 0.10), Vector2(0.27, 0.34), Vector2(0.11, 0.66), Vector2(0.0, 1.0)]
     var dice := RandomNumberGenerator.new()
     dice.seed = 5
     var kit := SurfaceTool.new()
@@ -151,17 +166,7 @@ func _build_wave() -> void:
                 var quad: Array = [Vector2(ua, a.y), Vector2(core_a, a.y), Vector2(core_b, b.y), Vector2(ua, a.y), Vector2(core_b, b.y), Vector2(ub, b.y)]
                 for p: Vector2 in quad.slice(0, 6 if k < 3 else 3):
                     _wave_point(kit, p.x, p.y * tall, 0.10 * (1.0 - p.y), shade, last)
-    var band := kit.commit()
-    _wave_paint = _paint(SHOCK_PAINT, RENDER_ORDER.DEPTH_TESTED_EMISSIVE, {"lit": LIT, "mid": DUST_TONES.mid})
-    band.surface_set_material(0, _wave_paint)
-    _wave = MeshInstance3D.new()
-    _wave.mesh = band
-    _show_node(_wave, "StompShockwave", room)
-    _crack_paint = _paint(FISSURE_PAINT, RENDER_ORDER.PHYSICAL_TINTED_ARMOR, {"gap": Color("#14181c"), "lip": Color("#8a9397")})
-    _crack = MeshInstance3D.new()
-    _crack.mesh = _fissures()
-    _crack.material_override = _crack_paint
-    _show_node(_crack, "StompCracks", room)
+    return kit.commit()
 
 
 ## 歯は当たる所の縁より外へ出ない(内側へだけ寄せる)

@@ -31,7 +31,10 @@ var _ko := false
 
 
 static func dress(for_rig: Node3D, for_battle: Node) -> Node:
-    var look: Node = load("res://works_gate/works_player_look.gd").new()
+    return _wear_new(load("res://works_gate/works_player_look.gd").new(), for_rig, for_battle)
+
+
+static func _wear_new(look: Node, for_rig: Node3D, for_battle: Node) -> Node:
     look.name = "WorksLook"
     look.rig = for_rig
     look.battle = for_battle
@@ -40,12 +43,17 @@ static func dress(for_rig: Node3D, for_battle: Node) -> Node:
     return look
 
 
+## 形の読み先。面数の違う版(works_million_*.gd)は、ここだけを替える
+func _book() -> String:
+    return BOOK
+
+
 func _ready() -> void:
     process_priority = 101      # 関節の姿勢と、奥の手足の濃さ(100)が決まった後
 
 
 func _put_on() -> void:
-    var book: Resource = load(BOOK)
+    var book: Resource = load(_book())
     var skin := ShaderMaterial.new()
     skin.shader = SHADER
     skin.set_shader_parameter("world_key", 0.0)

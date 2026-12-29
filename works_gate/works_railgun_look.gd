@@ -13,7 +13,10 @@ var _splash: MeshInstance3D
 static func dress(gun: Node3D) -> void:
     if gun == null:
         return
-    var look: Node3D = load("res://works_gate/works_railgun_look.gd").new()
+    _fit(load("res://works_gate/works_railgun_look.gd").new(), gun)
+
+
+static func _fit(look: Node3D, gun: Node3D) -> void:
     look.name = "WorksRailgunLook"
     look.set("_gun", gun)
     look.process_priority = 60
@@ -27,17 +30,21 @@ func _ready() -> void:
     _swap(_gun.get("inner_beam"), _rod(0.20, 12, 40), 0, length)
     _swap(_gun.get("outer_beam"), _rod(0.35, 16, 1), 1, length)
     _swap(fx.get("beam_flow"), _bands(3, 90), 2, length)
-    var ball := SphereMesh.new()
-    ball.radius = 0.58
-    ball.height = 1.16
-    ball.radial_segments = 20
-    ball.rings = 10
-    _swap(_gun.get("muzzle_flash"), ball, 3, 1.0)
+    _swap(_gun.get("muzzle_flash"), _ball(20, 10), 3, 1.0)
     _pull = _bits(0, 34)
     (fx as Node3D).add_child(_pull)
     _splash = _bits(1, 48)
     _splash.top_level = true
     add_child(_splash)
+
+
+func _ball(sides: int, rings: int) -> Mesh:
+    var ball := SphereMesh.new()
+    ball.radius = 0.58
+    ball.height = 1.16
+    ball.radial_segments = sides
+    ball.rings = rings
+    return ball
 
 
 func _swap(part: MeshInstance3D, shape: Mesh, kind: int, length: float) -> void:

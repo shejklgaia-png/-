@@ -72,6 +72,8 @@
 | `BLADERABBIT` | リッパーラビット | 菱刃の兎 |
 | `ARIES` | アリエス | （同じ） |
 | `BITTARAN` | ビットタラン | （同じ） |
+| `BITTARAN_WORKS` | ビットタラン 白色工廠 | （同じ。1場面20万三角形の試し） |
+| `BITTARAN_MILLION` | ビットタラン 100万版 | （同じ。1場面100万三角形の試し） |
 | `BITTARAN_ARSENAL` | ビットタラン・アーセナル | （同じ） |
 | `BITTARAN_SERPENT` | ビットタラン・セルペント | （同じ） |
 | `BITTARAN_HOVER` | ビットタラン・ホバー | （同じ） |

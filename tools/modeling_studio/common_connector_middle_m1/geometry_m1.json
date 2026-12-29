@@ -150,6 +150,16 @@
    "rod": 60,
    "width": 178,
    "tris": 440
+  },
+  "KNEE_LOWER": {
+   "drum": 116,
+   "cradle": 124.4,
+   "drumWidth": 91,
+   "cradleWidth": 96,
+   "below_knee": 127.6,
+   "owner_drum": "Knee_L/R",
+   "owner_cradle": "LowerLeg_L/R",
+   "since": "v820"
   }
  },
  "total_tris": 4264
