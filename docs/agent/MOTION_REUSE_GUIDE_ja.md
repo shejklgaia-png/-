@@ -76,7 +76,7 @@ xvfb-run -a Godot --path . --audio-driver Dummy --rendering-driver opengl3 --res
 | 刀 | `IAI`・`KHEAVY` / `KATANA` / `K` | `1,N,N` |
 | ポール | `SENBU`・`THRUST` / `POLE` / `PLB`・`PLA` | `1,N,N` |
 | 双剣 | `QUICK`・`RUSH` / `TWIN` / `TBA` | `1,N,N` |
-| パイルバンカー | `BREACH` / `PILE` / `PBA` | `1`（1段だけ） |
+| パイルバンカー | `BREACH` / `PILE` / `PBA`・`PBB`〜`PBF`（白い5種。体の行は `SPIKE_1`、3連発の `PBE` は `TRIPLE_1`） | `1`（1段だけ） |
 
 ノーマルの3段で動くのは大剣とハンマー。片手剣・刀のノーマル・クローは、この道具では記録できない。
 

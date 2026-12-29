@@ -24,15 +24,16 @@ const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレー�
     "TBA": "ストレートブレード", "TBB": "パルスブレード", "TBC": "ツインマチェット", "TBD": "ツインダガー", "TBE": "ジャックナイフ",
     "NKA": "プレスナックル", "NKB": "アーマーナックル", "NKC": "スパイクナックル", "NKD": "スタンナックル", "NKE": "スケルトンナックル",
     "PLA": "ジェットスピア", "PLB": "ナギナタ", "PLC": "バトルスタッフ", "PLD": "クラッシュピック", "PLE": "ダブルセイバー",
-    "PBA": "ブリーチパイルバンカー"}
+    "PBA": "ブリーチパイルバンカー",
+    "PBB": "スライドバンカー", "PBC": "ゲートバンカー", "PBD": "シールドバンカー", "PBE": "トリプルバンカー", "PBF": "レールバンカー"}
 # WR18〜WR27：左右1組のクロー（sera_claw.gd）。手の代わりに付き、盾は持たない。
 const CLAWS: Array[String] = ["CLA", "CLB", "CLC", "CLD", "CLE", "CLF", "CLG", "CLH", "CLI", "CLJ"]
-# WR45〜WR59：両手の武器3種、WR75：パイルバンカー（sera_arms.gd）。値は武器種。
+# WR45〜WR59：両手の武器3種、WR75〜WR80：パイルバンカー（sera_arms.gd）。値は武器種。
 const ARMS: Dictionary = {
     "TBA": "TWIN", "TBB": "TWIN", "TBC": "TWIN", "TBD": "TWIN", "TBE": "TWIN",
     "NKA": "FIST", "NKB": "FIST", "NKC": "FIST", "NKD": "FIST", "NKE": "FIST",
     "PLA": "POLE", "PLB": "POLE", "PLC": "POLE", "PLD": "POLE", "PLE": "POLE",
-    "PBA": "PILE"}
+    "PBA": "PILE", "PBB": "PILE", "PBC": "PILE", "PBD": "PILE", "PBE": "PILE", "PBF": "PILE"}
 # 武器種ごとに選べるコンボセット。先頭が、はじめに入っているもの。
 # NORMAL は、その武器のもともとの連撃（両手剣・刀・クローは、選ぶまで今までと同じ動き。長剣は、両手剣の連撃を使う）。動きは sera_arms.gd、画面は sera_combo_sheet.gd。
 const NORMAL: String = "NORMAL"

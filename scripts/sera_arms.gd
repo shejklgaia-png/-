@@ -9,6 +9,7 @@ const RETURN_HEAD := "Claw_Return_"
 const MODEL := "res://models/modular/%s_Arms.glb"
 const Energy = preload("res://scripts/sera_energy_fist.gd")
 const Pile = preload("res://scripts/sera_pile.gd")
+const PileSet = preload("res://scripts/sera_pile_set.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
 # 刀の型式と、部品の置き場所・塗装の名前。先頭の K が、もとの刀
 const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA": ["res://models/modular/KTA.glb", "KTA."], "KTB": ["res://models/modular/KTB.glb", "KTB."]}
@@ -145,7 +146,9 @@ const SAYA_TAIL := Vector3(0.76, 0.0, 0.43)
 const SAYA_PIVOT := Vector3(-0.1755, 0.0, 0.299) # 前腕へ付く支点。鞘はここで向きを変える
 static var rows := PackedByteArray()
 static var names: Array = []
-var pile := Pile.new() # パイルバンカーの仕掛け
+var piles := {} # パイルバンカーの仕掛け（型式 → 仕掛け）
+var pile: RefCounted: # いま持っているパイルバンカーの仕掛け
+    get: return piles.get(worn)
 var _playing := {} # いま再生している技の表。技の外では空
 var greatsword: RefCounted
 var claws: RefCounted # 既存のクロー。形・大きさ・爪の開閉は、そちらの決まりをそのまま使う
@@ -202,7 +205,18 @@ func combo_name() -> String:
     return chosen if not chosen.is_empty() else "RUSH"
 
 func combo() -> Dictionary:
-    return Bank.COMBOS[combo_name()]
+    return _nearer() if PileSet.NEAR.has(worn) else Bank.COMBOS[combo_name()]
+
+## 白いパイルバンカー: 技は「ブリーチ」のまま、武器ごとの動きの行を使う。杭の届く長さが短い分だけ、近くまで寄って打つ
+var _near := {}
+func _nearer() -> Dictionary:
+    if not _near.has(worn):
+        var row: Dictionary = (Bank.COMBOS[combo_name()] as Dictionary).duplicate()
+        row.stages = [PileSet.CLIP[worn]]
+        for label in ["reach", "stop"]:
+            row[label] = float(row[label]) - float(PileSet.NEAR[worn])
+        _near[worn] = row
+    return _near[worn]
 
 func clip_info(label: String) -> Dictionary:
     return Bank.CLIPS.get(label.trim_prefix(STRIKE_HEAD), {})
@@ -302,7 +316,8 @@ func install(bones: Dictionary, register: Callable) -> void:
             register.call(set_id, "weapon_r", piece)
             _roots[set_id + side] = holder
         if bunker:
-            pile.bind(_roots[set_id + "R"])
+            piles[set_id] = PileSet.new(set_id) if PileSet.KIT.has(set_id) else Pile.new()
+            piles[set_id].bind(_roots[set_id + "R"])
         source.queue_free()
     for set_id: String in KATANA_MODELS:
         _install_katana(set_id)
@@ -732,6 +747,8 @@ func mount(arms: String) -> void:
         if kind == "FIST":
             var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
             holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
+        elif kind == "PILE" and PileSet.KIT.has(worn):
+            holder.transform = Transform3D(Basis.IDENTITY, PileSet.rest_at(float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + PileSet.lift(worn, arms)))
         elif kind == "PILE":
             # 前腕の甲へ当て板を載せ、握り棒は右手の指の中へ合わせる
             var hand: Vector3 = (joints["Hand_R"] as Node3D).position
@@ -953,7 +970,7 @@ static func arrange(pieces: Array, set_id: String, rack := false) -> Dictionary:
         if kind == "PILE":
             # 杭を右上（棚では右）へ向け、装甲の側面を手前にする
             var show := Basis(Vector3.BACK, 0.0 if rack else deg_to_rad(28.0)) * Basis(Vector3.RIGHT, PI * 0.5)
-            result[piece] = Transform3D(show, show * Vector3(-0.17, 0.0, 0.03)) * piece.transform
+            result[piece] = Transform3D(show, show * (PileSet.MIDDLE if PileSet.KIT.has(set_id) else Vector3(-0.17, 0.0, 0.03))) * piece.transform
             continue
         # 刃先は -Z、刃は +X、面は +Y を向いている
         var turn := Basis(Vector3.RIGHT, PI * 0.5)

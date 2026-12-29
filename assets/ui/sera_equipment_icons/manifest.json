@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 320,
+  "count": 325,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6397,6 +6397,111 @@
         }
       },
       "png_sha256": "ea433e4cfabdfec3056a166a808446ec7505fd8de9f53c5c1a5a24a814946d50"
+    },
+    "WR76": {
+      "name": "スライドバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBB",
+      "source_model": "models/modular/PBB_Arms.glb",
+      "source_sha256": "36bb06e37640a2bef9deaa0bf1f517bb6e45aa7ec157395cfc6596c7e8bdd9c2",
+      "capture": "PBB two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange(), turned -22 deg about the pile axis",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR76.png",
+          "size": 82,
+          "png_sha256": "d0601078a7bbba15a4ade73246bd4d9e1619831d17afc8a9b63a00371fe1e079"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR76.png",
+          "size": 96,
+          "png_sha256": "da210cf0b11367c1db554350a0a47cb727b0d0dc2dbda05fa8cb0af4dd603303"
+        }
+      },
+      "png_sha256": "be1876d2390a7e09b9f8209e248ca6ee54070b0c9ba20f65545f1d6d604cb553"
+    },
+    "WR77": {
+      "name": "ゲートバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBC",
+      "source_model": "models/modular/PBC_Arms.glb",
+      "source_sha256": "0379e68fc1119377e1568cd48e62ae6cac71dfa269f7d0d5b7d928d8d91854c9",
+      "capture": "PBC two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange(), turned -22 deg about the pile axis",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR77.png",
+          "size": 82,
+          "png_sha256": "f44921b970e704361e90e92c85133dbd6576f58c5af630f6acd382251a8f172d"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR77.png",
+          "size": 96,
+          "png_sha256": "cb20610f024c73294726937a7a40bdb8660b8d789e11644cdb095c612e026588"
+        }
+      },
+      "png_sha256": "422c457a60fc615e4e9901f0a3afbcda9142bb3c2d8c91a892bc9cfcc3866539"
+    },
+    "WR78": {
+      "name": "シールドバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBD",
+      "source_model": "models/modular/PBD_Arms.glb",
+      "source_sha256": "10432ef652421f7fd5278de0c6b2a419c1e3101d4215b6c1cb8ce623627479b1",
+      "capture": "PBD two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange(), turned -22 deg about the pile axis",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR78.png",
+          "size": 82,
+          "png_sha256": "3eb8b6f6f215bb95ac095b1e3e579a74c9e29b9dadf5a4305a891f15f6e6026f"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR78.png",
+          "size": 96,
+          "png_sha256": "6e4dfc8e5f3a82e841dfad5f5e8c307e38cc4ecf746a6e89963e00ed6ffc49a2"
+        }
+      },
+      "png_sha256": "d13d31455761b593400c347b1e7fb8508d27caa9966d0a776e4e99b368286896"
+    },
+    "WR79": {
+      "name": "トリプルバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBE",
+      "source_model": "models/modular/PBE_Arms.glb",
+      "source_sha256": "dda478aedec070641624c63fc5f638a151b5108ca77bd02bff83e43cf3973577",
+      "capture": "PBE two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange(), turned -22 deg about the pile axis",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR79.png",
+          "size": 82,
+          "png_sha256": "12d0d03b4614c8619e8a7e04613537e8f8791f83f5890db0893fd4d1db94da69"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR79.png",
+          "size": 96,
+          "png_sha256": "0dc9269ae98b425ff9542985b59f7f3a585c7ea8766d95bf28d974abad7b51a9"
+        }
+      },
+      "png_sha256": "4e2fbb98d31edd34919e9ed7ac94b8a629adb2e25dd39fdfbf7a038af49b3706"
+    },
+    "WR80": {
+      "name": "レールバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBF",
+      "source_model": "models/modular/PBF_Arms.glb",
+      "source_sha256": "a3620b4c7a0a594688e91ea58fb329b74d39304c922d9d1345113310e6c4fea8",
+      "capture": "PBF two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange(), turned -22 deg about the pile axis",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR80.png",
+          "size": 82,
+          "png_sha256": "ff43d0235b77cc896ec7ef56cf77651e29cb17576ac2cd5a41b04186bde705a5"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR80.png",
+          "size": 96,
+          "png_sha256": "96647e0a62c38aa8734c51398df141823347b7d024659fca4b41dd0fd83e2d7a"
+        }
+      },
+      "png_sha256": "54bb0b4c9a23c84448cf094c81bd59705eb42b97626bcdba508d4d1bc4464fb0"
     },
     "WL17": {
       "name": "バジリスクシールド",
