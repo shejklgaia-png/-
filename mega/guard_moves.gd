@@ -412,7 +412,8 @@ const SPOTS := [Vector2(5.9, -4.4), Vector2(-5.9, -4.2), Vector2(6.3, -0.6), Vec
 var dimmed := false
 func last_stand() -> void:
     job += 1; await c.ticked; var S: Vector3 = hipw(); if sweep != null: sweep.clear()
-    var E := Vector3(clampf(S.x, -5.0, 5.0), 0, clampf(S.z, -4.8, 5.0)); var F := Vector3(sin(g.yaw), 0, cos(g.yaw)); var R := Vector3(F.z, 0, -F.x)
+    var F := Vector3(sin(g.yaw), 0, cos(g.yaw)); var E := S + F * 1.05; E = Vector3(clampf(E.x, -5.0, 5.0), 0, clampf(E.z, -4.8, 5.0));      # 背中の爆発で、前へ1mほど突き飛ばされた先
+    var R := Vector3(F.z, 0, -F.x)
     var spot := func(d: Vector3, r: float) -> bool: var p := E + d * r; return absf(p.x) < 7.0 and p.z > -8.4 and p.z < 11.0
     var D := F; for a in [38.0, -38.0, 62.0, -62.0, 90.0, -90.0, 125.0, -125.0, 180.0]: var q := F.rotated(Vector3.UP, deg_to_rad(a)); if spot.call(q, 6.4): D = q; break
     var D2 := F; for a in [14.0, -14.0, 32.0, -32.0, 55.0, -55.0, 80.0, -80.0]: var q := F.rotated(Vector3.UP, deg_to_rad(a)); if spot.call(q, 4.6): D2 = q; break
@@ -427,73 +428,93 @@ func last_stand() -> void:
     # 背骨がはね飛び、体がのけぞる
     c.film(func(t): var q := D.rotated(Vector3.UP, 0.10 * t); return [b.W(E + q * (6.6 - 0.25 * t) + Vector3(0, 7.2, 0)), b.W(E + Vector3(0, 8.7 - 0.5 * smoothstep(1.0, 1.6, t), 0)), 62.0], 99.0)
     g.cut_spine(Vector3(1.6, 7.0, 13.0)); boom(g.hub_at(), 1.35, 1.1); fx.shards(g.hub_at(), 26, 0.4, 10.0); fx.spark(g.hub_at(), Vector3(0, 3, 0), 60, 13.0); fx.leak(func(): return g.hub_at(), func(): return Vector3(0.3, 0.6, 1.0), 2.6, 0.8); g.s.taut = 0.0; g.tw("hub", 0.0, 0.2); g.tw("burn", 0.22, 0.5); g.tw("power", 0.35, 0.9); c.snd("break", 1.0)
-    var g0 := 1.0 if S.y < 8.4 else 0.0; var build := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": g0, "a": S}, {"t": 0.24, "H": S.lerp(E + Vector3(0, 7.4, 0), 0.35) + Vector3(0, -0.35, 0), "q": "s2", "gr": g0, "a": S, "p": 14.0}, {"t": 0.62, "H": E + Vector3(0, 8.02, 0) - F * 0.15, "q": "ro", "gr": 1.0, "p": -12.0}, {"t": 1.12, "H": E + Vector3(0, 8.06, 0) - F * 0.2, "q": "ro", "gr": 1.0, "p": -15.0, "stop": true}, {"t": 1.50, "H": E + Vector3(0, 7.10, 0) + F * 0.25, "q": "b3", "gr": 1.0, "p": 17.0}, {"t": 1.58, "H": E + Vector3(0, 7.06, 0) + F * 0.25, "q": "b3", "gr": 1.0, "p": 17.0}]
-    tempo = 1.0; await fly(build, 0.0, [[0.60, func(): c.snd("creak", 1.0)], [1.02, func(): fx.spark(g.chest_at(), Vector3(0, 1, 0) - F * 2.0, 20, 6.0); c.snd("pop", 1.0)]], [], true)
-    # 右ひざが抜けて、腰が落ちる。左足を踏み出して支え、胸、頭の順に遅れて折れる。左腕が、立てたひざに落ちて止まる
-    g.s.life = 0.0; g.tw("rig", 0.0, 0.2); dimmed = true; bow_at = Transform3D(Basis(Vector3.UP, g.yaw), Vector3(E.x, 5.0, E.z)); g.tw("burn", 0.22, 0.5); g.tw("power", 0.35, 0.9)
+    # 爆風は背中から。胸が前へ押し出され、頭と両腕がその場に残る → 左足を踏み出し、その膝に左手をついてこらえる → 右ひざが抜けて落ちる
+    g.s.life = 0.0; g.tw("rig", 0.0, 0.2); bow_at = Transform3D(Basis(Vector3.UP, g.yaw), Vector3(E.x, 5.0, E.z))
     var knee_hit := func(k: float) -> void: stomp(k); c.snd("slam", k); c.snd("clank", 0.8); fx.dust(b.W(bow_at * Vector3(-0.8, 0, 0.7)), 1.2 + k, 12)
-    bow([[0.34, func(): knee_hit.call(1.0); fx.dust(b.W(bow_at * Vector3(0.9, 0, 1.9)), 1.2, 6)], [0.52, func(): c.snd("clank", 0.6)], [1.30, func(): c.snd("creak", 1.0); c.snd("winch", 0.5)], [2.11, func(): knee_hit.call(0.9); g.kick(Vector3(50, 0, 0))], [2.90, func(): c.snd("creak", 0.9)], [4.30, func(): c.snd("steam", 0.9)]], 0)
-    await c.wait(1.12)
+    var dr := clampf((S.y - 8.3) * 0.11, 0.0, 0.32) + clampf((Vector2(S.x - E.x, S.z - E.z).length() - 1.2) * 0.07, 0.0, 0.25)      # 宙や部屋の端にいた時は、落ちて届く分だけ遅らせる
+    bow([[0.56, func(): stomp(0.6); c.snd("slam", 0.7); fx.dust(b.W(bow_at * Vector3(0.86, 0, 2.2)), 1.4, 9)], [0.80, func(): c.snd("clank", 0.7); c.snd("creak", 0.9)], [1.20, func(): fx.spark(g.chest_at(), Vector3(0, 1, 0) + F * 2.0, 20, 6.0); c.snd("pop", 1.0)], [1.54, func(): dimmed = true; knee_hit.call(1.0)], [2.50, func(): c.snd("creak", 1.0); c.snd("winch", 0.5)], [3.31, func(): knee_hit.call(0.9); g.kick(Vector3(50, 0, 0))], [4.10, func(): c.snd("creak", 0.9)], [5.50, func(): c.snd("steam", 0.9)]], 0, dr)
+    await c.wait(2.32 + dr)
     # 立てたひざを押して起き上がろうとする。腰が浮きかけて、また落ちる
     c.film(func(t): return [b.W(E + D2.rotated(Vector3.UP, 0.55) * (5.3 - 0.12 * t) + Vector3(0, 6.3, 0)), b.W(E + F * 0.9 + Vector3(0, 6.75, 0)), 58.0], 99.0); await c.wait(1.56)
     # 顔だけが、ゆっくり上がる。目が合った所で力が尽きて、また垂れる
     c.film(func(t): return [b.W(E + D2 * (5.3 - 0.20 * t) + Vector3(0, 5.75 + 0.05 * t, 0)), b.W(E + F * 1.0 + Vector3(0, 7.35 - 0.25 * smoothstep(1.6, 2.4, t), 0)), 46.0], 99.0); await c.wait(2.75)
 
 # ---- 片ひざ立ち。右ひざとつま先が床に着き、左の手のひらを立てたひざに置く
-## 鍵 = [秒, 腰(機体の前後と高さ), 腰の前傾, 胸, 頭, 左手(ひざから), 右手(腰の真下の床から), 左足[前後, 高さ, かかと], 右足[前後, 高さ, かかと], そこで止まるか]。場所は、崩れた床の点(bow_at)から
-const KNEE_L := Vector3(0.09, 0.42, 0.33)      # 立てたひざから、手を置いた時の手首まで(おおよそ)
-## ひざに置いた左手。すねの部品から見た、手首の場所と手の向き。手のひらがひざ頭にかぶさり、指が前へ垂れる。形どうしを当てて求めた
-const PALM := Transform3D(Basis(Vector3(-0.2353, 0.2230, 0.9460), Vector3(0.1424, 0.9707, -0.1934), Vector3(-0.9614, 0.0892, -0.2601)), Vector3(0.144, 0.353, 0.390))
+## 鍵 = [秒, 腰(機体の前後と高さ), 腰の前傾, 胸, 頭, 左手, 右手(どちらも腰の真下の床から), 左足[前後, 高さ, かかと], 右足[前後, 高さ, かかと], そこで止まるか]。場所は、崩れた床の点(bow_at)から
+const KNEE_L := Vector3(0.76, 2.57, 0.78)      # ひざに手を置いている印。手首のおおよその場所(正確な場所は PALM)
+## ひざに置いた左手。すねの部品から見た、手首の場所と手の向き。手のひらをひざ頭の一番高い面へ、体の側から載せる。形どうしを当てて求めた
+const PALM := Transform3D(Basis(Vector3(0.1177, 0.7148, 0.6893), Vector3(0.1241, 0.6781, -0.7244), Vector3(-0.9853, 0.1708, -0.0089)), Vector3(0.235, 0.423, 0.205))
 const BOW := [
-    [0.12, 0.34, 7.02, 14.0, Vector3(20, 2, 3), Vector3(6, -2, 2), Vector3(0.50, 0.66, 0.50), Vector3(-1.45, 1.70, 0.55), [1.05, 0.30, 18.0], [-0.72, 0.0, 34.0], false],
-    [0.34, 0.86, 6.39, 4.0, Vector3(14.0, -2, 3), Vector3(6.0, 0, 2), Vector3(0.24, 0.72, 0.42), Vector3(-1.42, 1.55, 0.80), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [0.52, 0.93, 6.53, 15.0, Vector3(32.0, -9, 6), Vector3(18.0, 2, 3), KNEE_L, Vector3(-0.96, 0.79, 1.22), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [0.74, 0.90, 6.45, 7.0, Vector3(17.0, -7, 5), Vector3(60.0, 5, 5), KNEE_L, Vector3(-0.98, 0.87, 0.96), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [1.08, 0.90, 6.47, 5.0, Vector3(6.0, -6, 5), Vector3(51.0, 6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [1.24, 0.90, 6.47, 5.0, Vector3(6.0, -6, 5), Vector3(51.0, 6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [1.60, 1.04, 6.70, 13.0, Vector3(13.0, -3, 1), Vector3(16.0, 2, 1), KNEE_L, Vector3(-1.12, 1.22, 0.62), [1.85, 0.0, 0.0], [-1.45, 0.0, 60.0], false],
-    [1.86, 1.08, 6.86, 11.0, Vector3(0.0, -2, 0), Vector3(0.0, 0, 0), KNEE_L, Vector3(-1.16, 1.29, 0.52), [1.85, 0.0, 0.0], [-1.45, 0.0, 56.0], false],
-    [1.98, 1.08, 6.87, 11.0, Vector3(-1.0, -2, 0), Vector3(-1.0, 0, 0), KNEE_L, Vector3(-1.16, 1.29, 0.52), [1.85, 0.0, 0.0], [-1.45, 0.0, 56.0], true],
-    [2.13, 0.92, 6.39, 1.0, Vector3(6.0, -4, 2), Vector3(8.0, 2, 1), KNEE_L, Vector3(-1.20, 1.27, 0.66), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [2.34, 0.90, 6.51, 8.0, Vector3(21.0, -8, 6), Vector3(40.0, 3, 3), KNEE_L, Vector3(-0.98, 0.83, 1.02), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [2.66, 0.90, 6.46, 5.0, Vector3(8.0, -6, 5), Vector3(54.0, 5, 4), KNEE_L, Vector3(-1.07, 1.11, 0.70), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [2.92, 0.90, 6.47, 5.0, Vector3(7.0, -6, 5), Vector3(52.0, 6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [3.86, 0.92, 6.50, 3.0, Vector3(-1.0, -4, 3), Vector3(-18.0, 4, 2), KNEE_L, Vector3(-1.10, 1.19, 0.60), [1.85, 0.0, 0.0], [-1.45, 0.0, 65.0], false],
-    [4.24, 0.92, 6.50, 3.0, Vector3(-1.0, -4, 3), Vector3(-20.0, 4, 2), KNEE_L, Vector3(-1.10, 1.20, 0.60), [1.85, 0.0, 0.0], [-1.45, 0.0, 65.0], true],
-    [4.86, 0.90, 6.44, 5.0, Vector3(4.0, -7, 6), Vector3(53.0, 7, 5), KNEE_L, Vector3(-1.09, 1.14, 0.65), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [5.30, 0.90, 6.47, 4.0, Vector3(2.0, -6, 5), Vector3(48.0, 6, 4), KNEE_L, Vector3(-1.10, 1.17, 0.62), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [5.32, 0.90, 6.47, 4.0, Vector3(2.0, -6, 5), Vector3(48.0, 6, 4), KNEE_L, Vector3(-1.10, 1.17, 0.62), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true]]
+    [0.07, -0.80, 7.90, -3.0, Vector3(-13, -6, 3), Vector3(-15, 3, -3), Vector3(1.02, 2.80, -0.25), Vector3(-1.05, 2.75, -0.35), [-0.62, 0.02, 8.0], [-1.40, 0.0, 8.0], false],
+    [0.18, -0.42, 7.92, 3.0, Vector3(-16, -8, 4), Vector3(-24, 4, -4), Vector3(1.05, 2.80, -0.62), Vector3(-1.06, 2.70, -0.70), [0.05, 0.26, 20.0], [-1.45, 0.0, 18.0], false],
+    [0.38, 0.16, 7.70, 14, Vector3(3, -3, 2), Vector3(-12, 2, -2), Vector3(1.04, 2.62, -0.20), Vector3(-1.02, 2.45, -0.50), [1.42, 0.24, -8.0], [-1.45, 0.0, 36.0], false],
+    [0.56, 0.58, 7.32, 21, Vector3(18, 3, -2), Vector3(4, -2, 2), Vector3(0.90, 2.86, 0.52), Vector3(-0.98, 2.02, 0.20), [2.15, 0.0, 0.0], [-1.45, 0.0, 46.0], false],
+    [0.80, 0.76, 7.10, 17, Vector3(17, 5, 1), Vector3(27, -4, 2), KNEE_L, Vector3(-0.95, 1.72, 0.92), [2.15, 0.0, 0.0], [-1.45, 0.0, 52.0], false],
+    [1.12, 0.66, 7.42, 12, Vector3(6, 3, 1), Vector3(12, -2, 2), KNEE_L, Vector3(-1.02, 2.05, 0.30), [2.15, 0.0, 0.0], [-1.45, 0.0, 46.0], false],
+    [1.24, 0.69, 7.38, 11, Vector3(5, 3, 2), Vector3(5, -2, 2), KNEE_L, Vector3(-1.03, 2.04, 0.28), [2.15, 0.0, 0.0], [-1.45, 0.0, 47.0], false],
+    [1.54, 0.83, 6.39, 4.5, Vector3(5.7, 4.5, 4), Vector3(-2, -2, 2), KNEE_L, Vector3(-1.12, 1.28, 0.50), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [1.72, 0.87, 6.53, 8, Vector3(16.1, 7.2, 6), Vector3(22.4, -2, 3), KNEE_L, Vector3(-0.98, 0.95, 1.05), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [1.94, 0.85, 6.45, 5.5, Vector3(10.8, 6.3, 5), Vector3(64.8, -5, 5), KNEE_L, Vector3(-0.98, 0.87, 0.96), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [2.28, 0.85, 6.47, 4.5, Vector3(3, 5.4, 5), Vector3(54, -6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [2.44, 0.85, 6.47, 4.5, Vector3(3, 5.4, 5), Vector3(54, -6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [2.80, 0.99, 6.70, 13, Vector3(8.2, 2.7, 1), Vector3(20, -2, 1), KNEE_L, Vector3(-1.12, 1.22, 0.62), [2.15, 0.0, 0.0], [-1.45, 0.0, 60.0], false],
+    [3.06, 1.03, 6.86, 11, Vector3(-3, 1.8, 0), Vector3(0, 0, 0), KNEE_L, Vector3(-1.16, 1.29, 0.52), [2.15, 0.0, 0.0], [-1.45, 0.0, 56.0], false],
+    [3.18, 1.03, 6.87, 11, Vector3(-4, 1.8, 0), Vector3(-1, 0, 0), KNEE_L, Vector3(-1.16, 1.29, 0.52), [2.15, 0.0, 0.0], [-1.45, 0.0, 56.0], true],
+    [3.33, 0.87, 6.39, 1, Vector3(3, 3.6, 2), Vector3(11, -2, 1), KNEE_L, Vector3(-1.20, 1.27, 0.66), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [3.54, 0.85, 6.51, 6, Vector3(13.4, 7.2, 6), Vector3(45.6, -3, 3), KNEE_L, Vector3(-0.98, 0.83, 1.02), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [3.86, 0.85, 6.46, 4.5, Vector3(5, 5.4, 5), Vector3(57, -5, 4), KNEE_L, Vector3(-1.07, 1.11, 0.70), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [4.12, 0.85, 6.47, 4.5, Vector3(4, 5.4, 5), Vector3(55, -6, 4), KNEE_L, Vector3(-1.08, 1.13, 0.66), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [5.06, 0.87, 6.50, 3, Vector3(-4, 3.6, 3), Vector3(-18, -4, 2), KNEE_L, Vector3(-1.10, 1.19, 0.60), [2.15, 0.0, 0.0], [-1.45, 0.0, 65.0], false],
+    [5.44, 0.87, 6.50, 3, Vector3(-4, 3.6, 3), Vector3(-20, -4, 2), KNEE_L, Vector3(-1.10, 1.20, 0.60), [2.15, 0.0, 0.0], [-1.45, 0.0, 65.0], true],
+    [6.06, 0.85, 6.44, 4.5, Vector3(1, 6.3, 6), Vector3(56, -7, 5), KNEE_L, Vector3(-1.09, 1.14, 0.65), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [6.50, 0.85, 6.47, 4, Vector3(-1, 5.4, 5), Vector3(51, -6, 4), KNEE_L, Vector3(-1.10, 1.17, 0.62), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [6.52, 0.85, 6.47, 4, Vector3(-1, 5.4, 5), Vector3(51, -6, 4), KNEE_L, Vector3(-1.10, 1.17, 0.62), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true]]
 ## 光が落ちた後: 左腕がひざから滑り落ち、胸がひざへもたれて止まる
 const BOW_OFF := [
-    [0.50, 0.90, 6.45, 5.0, Vector3(6.0, -7, 6), Vector3(53.0, 7, 6), KNEE_L, Vector3(-1.08, 1.09, 0.70), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [0.66, 0.91, 6.41, 8.0, Vector3(10.0, -8, 7), Vector3(53.0, 7, 8), Vector3(0.50, 0.24, 0.42), Vector3(-1.05, 0.98, 0.78), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [0.86, 0.93, 6.36, 10.0, Vector3(17.0, -9, 9), Vector3(58.0, 8, 10), Vector3(0.56, -1.20, 0.52), Vector3(-1.02, 0.83, 0.92), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [1.16, 0.93, 6.40, 9.0, Vector3(15.0, -9, 9), Vector3(55.0, 8, 9), Vector3(0.60, -1.22, 0.24), Vector3(-1.04, 0.87, 0.76), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
-    [1.60, 0.93, 6.38, 9.5, Vector3(16.0, -9, 9), Vector3(56.0, 8, 9), Vector3(0.58, -1.21, 0.34), Vector3(-1.03, 0.86, 0.82), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
-    [1.62, 0.93, 6.38, 9.5, Vector3(16.0, -9, 9), Vector3(56.0, 8, 9), Vector3(0.58, -1.21, 0.34), Vector3(-1.03, 0.86, 0.82), [1.85, 0.0, 0.0], [-1.45, 0.0, 66.0], true]]
-var bow_at := Transform3D(); var bow_v: Array = []; var bow_n := 0      # bow_v: いまの値。次に動き出す時は、ここから始める
+    [0.50, 0.85, 6.45, 4.5, Vector3(3, 6.3, 6), Vector3(56, -7, 6), KNEE_L, Vector3(-1.08, 1.09, 0.70), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [0.66, 0.86, 6.41, 6, Vector3(6.3, 7.2, 7), Vector3(56.4, -7, 8), Vector3(1.02, 2.30, 1.02), Vector3(-1.05, 0.98, 0.78), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [0.86, 0.88, 6.36, 7, Vector3(10.8, 8.1, 9), Vector3(62.8, -8, 10), Vector3(1.01, 0.92, 1.28), Vector3(-1.02, 0.83, 0.92), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [1.16, 0.88, 6.40, 6.5, Vector3(9.6, 8.1, 9), Vector3(59.4, -8, 9), Vector3(1.05, 0.90, 1.00), Vector3(-1.04, 0.87, 0.76), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], false],
+    [1.60, 0.88, 6.38, 6.8, Vector3(10.2, 8.1, 9), Vector3(60.6, -8, 9), Vector3(1.03, 0.91, 1.10), Vector3(-1.03, 0.86, 0.82), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true],
+    [1.62, 0.88, 6.38, 6.8, Vector3(10.2, 8.1, 9), Vector3(60.6, -8, 9), Vector3(1.03, 0.91, 1.10), Vector3(-1.03, 0.86, 0.82), [2.15, 0.0, 0.0], [-1.45, 0.0, 66.0], true]]
+var bow_at := Transform3D(); var bow_v: Array = []; var bow_n := 0; var bow_r := [0.0, 0.0]      # bow_r: 技の途中だった時の、腰のひねりと体の傾き。0.25秒で消す / bow_v: いまの値。次に動き出す時は、ここから始める
 ## 腰 → 胸 → 手 → 頭 の順に遅れて動く。終わった後も、形はそのまま残る
-func bow(ev: Array, part: int) -> void:
-    bow_n += 1; var n := bow_n; var K := [{"t": 0.0}]; var iv := bow_at.affine_inverse()
+func bow(ev: Array, part: int, dr := 0.0) -> void:
+    bow_n += 1; var n := bow_n; var K := [{"t": 0.0}]; var iv := bow_at.affine_inverse(); var a0: Dictionary = g.ang.duplicate() if part == 0 else {}; bow_r = [g.s.turn, g.rotation.z] if part == 0 else [0.0, 0.0]
     if bow_v.is_empty():      # 立っている形から始める
-        g.bend(); var h := iv * hipw(); var g_: Transform3D = Transform3D(Basis(Vector3.UP, g.yaw), Vector3(hipw().x, 5.0, hipw().z)); var o := [h.z, h.y + 5.0, rad_to_deg((g.parts.hip.transform.basis as Basis).get_euler().x), h.x]; var tr: Vector3 = g.ang.torso; var hd: Vector3 = g.ang.head; var kn: Vector3 = g_.affine_inverse() * c.gl(g.parts.shinL); var hl: Vector3 = g_.affine_inverse() * c.gl(g.parts.handL) - kn; var hr: Vector3 = g_.affine_inverse() * c.gl(g.parts.handR)
+        g.bend(); var h := iv * hipw(); var g_: Transform3D = Transform3D(Basis(Vector3.UP, g.yaw), Vector3(hipw().x, 5.0, hipw().z)); var o := [h.z, h.y + 5.0, rad_to_deg((Basis(Vector3.UP, g.yaw).inverse() * g.transform.basis * (g.parts.hip.transform.basis as Basis)).get_euler().x), h.x]; var tr: Vector3 = g.ang.torso; var hd: Vector3 = g.ang.head; var hl: Vector3 = g_.affine_inverse() * c.gl(g.parts.handL); var hr: Vector3 = g_.affine_inverse() * c.gl(g.parts.handR)
         for i in 2: var f: Vector3 = iv * (g.feet[i].p as Vector3); o.append_array([f.z, f.y - 0.42, g.heel[i], f.x, rad_to_deg(angle_difference(g.yaw, g.feet[i].yaw))])
         bow_v = [o, [tr.x, tr.y, tr.z], [hl.x, hl.y, hl.z, hr.x, hr.y, hr.z, 0.0], [hd.x, hd.y, hd.z]]
     var V := [bow_v]
-    for k in (BOW if part == 0 else BOW_OFF): K.append({"t": k[0], "stop": k[10]}); V.append([[k[1], k[2], k[3], 0.0, k[8][0], k[8][1], k[8][2], 0.86, 16.0, k[9][0], k[9][1], k[9][2], -0.55, -4.0], [k[4].x, k[4].y, k[4].z], [k[6].x, k[6].y, k[6].z, k[7].x, k[7].y, k[7].z, 1.0 if k[6] == KNEE_L else 0.0], [k[5].x, k[5].y, k[5].z]])
+    # 宙や部屋の端、技の途中で倒された時は、ふつうに立っていた時との差(gap_)を、左足が着く T までに消す。高さは落ちる速さで減らす
+    var T_ := 0.56 + dr; var gap_ := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    if part == 0:
+        var o: Array = bow_v[0]; var up: float = o[1] - 7.90; gap_ = [o[3], up, o[0] + 1.05, o[7] - 0.74, o[5], o[4] + 0.80, o[12] + 0.74, o[10], o[9] + 1.38]
+        o[3] = 0.0; o[1] -= up; o[0] = -1.05; o[7] = 0.74; o[5] = 0.0; o[4] = -0.80; o[12] = -0.74; o[10] = 0.0; o[9] = -1.38; bow_v[2][1] -= up; bow_v[2][4] -= up
+    for k in (BOW if part == 0 else BOW_OFF):
+        K.append({"t": k[0] + (dr if k[0] > 0.2 else 0.0), "stop": k[10]}); V.append([[k[1], k[2], k[3], 0.0, k[8][0], k[8][1], k[8][2], 0.86, 16.0, k[9][0], k[9][1], k[9][2], -0.55, -4.0], [k[4].x, k[4].y, k[4].z], [k[6].x, k[6].y, k[6].z, k[7].x, k[7].y, k[7].z, 1.0 if k[6] == KNEE_L else 0.0], [k[5].x, k[5].y, k[5].z]])
     var t := 0.0
     while n == bow_n and t < K[-1].t + 0.2 and is_instance_valid(g):
-        t += c.DT; bow_v = [ride(K, V, 0, t), ride(K, V, 1, t - 0.02), ride(K, V, 2, t - 0.03), ride(K, V, 3, t - 0.05)]; bow_put(t)
-        for e in ev: if t >= e[0] and t - c.DT < e[0]: e[1].call()
+        t += c.DT; bow_v = [ride(K, V, 0, t), ride(K, V, 1, t - 0.02), ride(K, V, 2, t - 0.03), ride(K, V, 3, t - 0.05)]
+        if part == 0 and t < T_:
+            var u := t / T_; var f := 1.0 - smoothstep(0.0, 1.0, u); var fy := 1.0 - u * u if gap_[1] > 0.0 else f; var o: Array = bow_v[0]; o[3] += gap_[0] * f; o[1] += gap_[1] * fy; o[0] += gap_[2] * f; bow_v[2][1] += gap_[1] * fy; bow_v[2][4] += gap_[1] * fy
+            for i in 2: var g_: float = Vector2(gap_[3 + 3 * i], gap_[5 + 3 * i]).length(); o[7 + 5 * i] += gap_[3 + 3 * i] * f; o[4 + 5 * i] += gap_[5 + 3 * i] * f; o[5 + 5 * i] = maxf(0.0, o[5 + 5 * i] + gap_[4 + 3 * i] * (1.0 - u * u) + (0.22 * sin(PI * u) * smoothstep(0.35, 0.9, g_)))
+        bow_put(t)
+        if part == 0: ease_in(a0, t)
+        for e in ev: if t >= e[0] + dr and t - c.DT < e[0] + dr: e[1].call()
         await c.ticked
 func bow_put(t: float) -> void:
     var a: Array = bow_v[0]; var ch := Vector3(bow_v[1][0], bow_v[1][1], bow_v[1][2]); var m: Array = bow_v[2]; var hd := Vector3(bow_v[3][0], bow_v[3][1], bow_v[3][2]); var up := smoothstep(6.58, 6.84, a[1]); ch.x += 0.7 * up * sin(t * 52.0); hd.x -= 0.9 * up * sin(t * 47.0)      # 踏ん張っている間だけ、こきざみに震える
-    var cr: float = clampf((8.12 - a[1]) / 0.62, 0.0, 3.0); g.manual = true; g.rate = 1000.0; g.limp = [Vector3.ZERO, Vector3.ZERO]; g.s.crouch = cr; g.s.lean = a[2] - 10.0 * cr; g.s.kneel = 0.0; g.knee = 0.35; for k in ["turn", "push", "tilt", "tuck", "glide"]: g.s[k] = 0.0
-    var H := bow_at * Vector3(a[3], 0, a[0]); g.yaw = bow_at.basis.get_euler().y; g.rotation = Vector3(0, g.yaw, 0); g.position = Vector3(H.x, 5.0, H.z); g.heel = [a[6], a[11]]
+    var cr: float = clampf((8.12 - a[1]) / 0.62, 0.0, 3.0); g.manual = true; g.rate = 1000.0; g.limp = [Vector3.ZERO, Vector3.ZERO]; g.s.crouch = cr; g.s.lean = a[2] - 10.0 * cr; g.s.kneel = 0.0; g.knee = 0.35; for k in ["push", "tilt", "tuck", "glide"]: g.s[k] = 0.0
+    var rs := 1.0 - smoothstep(0.0, 0.25, t) if t < 0.25 else 0.0; g.s.turn = bow_r[0] * rs
+    var H := bow_at * Vector3(a[3], 0, a[0]); g.yaw = bow_at.basis.get_euler().y; g.rotation = Vector3(0, g.yaw, bow_r[1] * rs); var lift := maxf(0.0, a[1] - 8.12); g.position = Vector3(H.x, 5.0 + lift, H.z); g.heel = [a[6], a[11]]
+    if rs > 0.0: var hy := Vector3(0, g.hip_y(), 0); g.position -= g.transform.basis * hy - hy      # 傾きは腰を軸に戻す
     for i in 2: var o := 4 + 5 * i; var p := bow_at * Vector3(a[o + 3], 0.42 + a[o + 1], a[o]); p.y += g.floor_y.call(p) - 5.0; g.feet[i].p = p; g.feet[i].t = 1.0; g.feet[i].yaw = g.yaw + deg_to_rad(a[o + 4])
-    g.goal.torso = ch; g.ang.torso = ch; g.goal.head = hd; g.ang.head = hd; g.bend(); var iv: Transform3D = g.global_transform.affine_inverse(); var kn: Vector3 = iv * g.parts.shinL.global_position
+    g.goal.torso = ch; g.ang.torso = ch; g.goal.head = hd; g.ang.head = hd; g.bend(); var iv: Transform3D = g.global_transform.affine_inverse()
     var on: Transform3D = (g.parts.shinL.global_transform as Transform3D).orthonormalized() * PALM; var w := clampf(m[6], 0.0, 1.0)      # ひざが動いても、置いた手はひざに付いていく
-    for q in [["L", (kn + Vector3(m[0], m[1], m[2])).lerp(iv * on.origin, w), Vector3(0.9, -0.45, -0.3)], ["R", Vector3(m[3], m[4], m[5]), Vector3(-0.8, 0.1, -0.5)]]:
+    for q in [["L", Vector3(m[0], m[1] - lift, m[2]).lerp(iv * on.origin, w), Vector3(0.55, 0.1, -0.85).lerp(Vector3(0.9, lerpf(-0.45, -1.1, smoothstep(6.7, 7.2, a[1])), -0.3), w)], ["R", Vector3(m[3], m[4] - lift, m[5]), Vector3(-0.8, 0.1, -0.5)]]:
+        var o_: Vector3 = iv * ((g.parts.torso.global_transform as Transform3D) * (g.rest["arm" + q[0]] as Transform3D).origin); var l_: float = (g.rest["fore" + q[0]] as Transform3D).origin.length() + (g.rest["hand" + q[0]] as Transform3D).origin.length(); var d_: Vector3 = q[1] - o_; var x_ := d_.length() / l_      # 伸び切る手前で、やわらかく止める(ひじが急に伸びて跳ねない)
+        if x_ > 0.88: q[1] = o_ + d_.normalized() * l_ * (0.88 + 0.10 * tanh((x_ - 0.88) / 0.10))
         var r: Dictionary = g.reach(q[0], q[1], q[2])
         for k in r: if g.ang.has(k): g.ang[k] = r[k]; g.goal[k] = r[k]
     g.bend(); if w <= 0.0: return
