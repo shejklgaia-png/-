@@ -4401,7 +4401,8 @@ func _refresh_customization_stats() -> void:
     if customize_stats_grid == null:
         return
     var selected: Dictionary = _current_system_equipment()
-    var entries: Array[Dictionary] = EquipmentStatRows.from_selection(selected)
+    var entries: Array[Dictionary] = EquipmentStatRows.from_selection(
+        selected, SeraSave.equipped_affixes(selected))
     customize_weapon_first_index = -1
     for row_index in range(entries.size()):
         if str(entries[row_index].get("group", "")) == "weapon":
@@ -5100,7 +5101,7 @@ func _refresh_customization_part_stats(slot: String) -> void:
         var uid: String = SeraSave.get_equipped_prototype(slot)
         if not uid.is_empty():
             # Individually crafted affixes belong only to their UID, not to
-            # other items sharing a model; display is not combat integration.
+            # other items sharing a model.
             for item in SeraSave.get_visible_owned_prototypes(slot):
                 if str(item.get("uid", "")) != uid:
                     continue

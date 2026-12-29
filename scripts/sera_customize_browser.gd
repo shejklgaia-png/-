@@ -26,6 +26,7 @@ var _zoom := false
 var _stage := Rect2()
 var _prior: Dictionary = {}
 var _after: Dictionary = {}
+var _after_worn: Dictionary = {} # 替えた後の、部位 → UID
 var _reason := ""
 var _redirect := ""
 var _warning := ""
@@ -401,6 +402,7 @@ func _try_piece(part: String) -> void:
     _warning = ""
     _prior = sheet.gear()
     _after = _prior
+    _after_worn = {}
     var wanted := _wanted()
     var blocked: Array[String] = sheet.closed_slots()
     _same = wanted.values().all(sheet.is_worn)
@@ -415,8 +417,11 @@ func _try_piece(part: String) -> void:
         _reason = "現在の腕ではこの武装を使えません。腕部を変更してください。"
         _redirect = "arms"
     elif not _same:
+        var target: Dictionary = sheet.Fitting.target_for(sheet.outfit(), wanted, sheet._rested_hand)["target"]
         if sheet.fitting.preview(sheet, wanted):
             _after = sheet.gear()
+            for slot: String in target:
+                _after_worn[slot] = target[slot]["uid"]
             var changes: Array[String] = []
             for slot: String in sheet.closed_slots():
                 if not blocked.has(slot):
@@ -626,7 +631,7 @@ func _comparison(item: Dictionary) -> void:
         for effect: Dictionary in item.get("effects", []):
             effects.append("%s +%d%%" % [Parts.Affixes.EFFECT_NAMES[effect["id"]], effect["value"]])
         if not effects.is_empty():
-            y = heading("倉庫の追加性能　／　戦闘値には未反映", y + GAP)
+            y = heading("追加性能　／　装備すると戦闘に効く", y + GAP)
             y = _note_at("　".join(effects), y)
     if _piece != "set":
         var spec: Dictionary = Parts.PrototypeCatalog.spec(_wanted()[_piece]["id"])
@@ -637,9 +642,10 @@ func _comparison(item: Dictionary) -> void:
 func _rows() -> Array:
     var prior: Dictionary = {}
     var rows: Array = []
-    for stat in StatRows.amounts(_prior):
+    var worn: Dictionary = SeraSave.equipped_affixes(_prior)
+    for stat in StatRows.amounts(_prior, worn):
         prior[stat["label"]] = stat
-    for stat in StatRows.amounts(_after):
+    for stat in StatRows.amounts(_after, worn if _after_worn.is_empty() else SeraSave.equipped_affixes(_after, _after_worn)):
         var label: String = stat["label"]
         var before: Dictionary = prior.get(label, {})
         prior.erase(label)

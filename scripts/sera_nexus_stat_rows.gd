@@ -1,9 +1,10 @@
 extends RefCounted
 ## Read-only NEXUS total status. Body and equipped weapons share the
 ## same underlying combat profile, but have separate visual sections.
-## Crafted affixes are not combat-effective yet and are not added here.
+## totals は、製作装備の追加性能の合計（SeraSave.equipped_affixes）。戦闘と同じ sera_craft_affixes.gd の apply で足す。
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const PartStats = preload("res://scripts/sera_part_stats.gd")
+const Affixes = preload("res://scripts/sera_craft_affixes.gd")
 
 static func _average(raw: Variant) -> float:
     if not (raw is Array) or (raw as Array).is_empty():
@@ -22,13 +23,18 @@ static func _add(candidates: Array[Dictionary], group: String,
     })
 
 
-static func from_selection(selected: Dictionary) -> Array[Dictionary]:
-    return from_stats(PartStats.build(selected), selected)
+static func from_selection(selected: Dictionary, totals: Dictionary = {}) -> Array[Dictionary]:
+    var stats := PartStats.build(selected)
+    if not totals.is_empty():
+        Affixes.apply(stats, totals)
+    return from_stats(stats, selected)
 
 
 ## Raw amounts behind the rows, zeros included, for before/after comparison.
-static func amounts(selected: Dictionary) -> Array[Dictionary]:
-    return _measure(PartStats.build(selected), selected)
+static func amounts(selected: Dictionary, totals: Dictionary = {}) -> Array[Dictionary]:
+    var stats := PartStats.build(selected)
+    Affixes.apply(stats, totals)
+    return _measure(stats, selected)
 
 
 static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionary]:
@@ -47,13 +53,17 @@ static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionar
         _add(candidates, "body", "攻撃速度",
             float(stats.get("attack_motion_speed_mult", 0.0)), "×")
         _add(candidates, "body", "近接攻撃",
-            float(stats.get("attack_mult", 0.0)), "×")
+            float(stats.get("attack_mult", 0.0)) * (1.0 + float(stats.get("attack_bonus", 0.0))), "×")
     _add(candidates, "body", "EN回復",
         float(stats.get("en_recovery_per_second", 0.0)), "EN/s")
     _add(candidates, "body", "追尾",
         float(stats.get("tracking_speed_mult", 0.0)), "×")
     _add(candidates, "body", "ガード防御",
         float(stats.get("guard_defense_mult", 0.0)), "×")
+    if stats.has("max_energy"): # 追加性能で変わる残りの3つ。製作装備を着けていない時の一覧には出さない
+        _add(candidates, "body", "最大EN", float(stats["max_energy"]), "EN")
+        _add(candidates, "body", "突進速度", float(stats["melee_boost_speed"]), "m/s")
+        _add(candidates, "body", "のけぞり", float(stats["damage_time_mult"]), "×")
 
     # WEAPON ATTACK: three actual combo strikes, equally averaged.
     # The authored combat values are untouched.
@@ -96,6 +106,8 @@ static func from_stats(stats: Dictionary,
         # Unit prefixes for multipliers are written as ×1.0, not 1.0×.
         var number: String = "%.1f" % amount
         if suffix == "×":
+            if stats.has("max_energy"): # 追加性能の1〜5%の差が、丸めで見えなくならないように
+                number = "%.2f" % amount
             number = "×" + number
         else:
             number += suffix

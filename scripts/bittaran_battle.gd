@@ -389,7 +389,7 @@ func _restart_fight() -> void:
     _show_boss_name()
     _load_part_stats()
     player_hp = float(part_stats.get("max_hp", 800.0))
-    energy = TEST_EN_MAX
+    energy = _energy_max()
     shield = TEST_SH_MAX
     energy_exhausted = false
     guard_break_remaining = 0.0

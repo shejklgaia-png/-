@@ -1,5 +1,5 @@
 extends RefCounted
-## Lightweight per-instance crafting modifiers.  Five distinct rolled effects
+## Lightweight per-instance crafting modifiers, effective in combat.  Five distinct rolled effects
 ## are stored under each crafted UID.  Researchable module slots are separate.
 const ROLL_COUNT: int = 5
 const EFFECT_IDS: Array[String] = [
@@ -11,10 +11,10 @@ const EFFECT_NAMES: Dictionary = {
     "defense": "防御", "energy_recovery": "EN回復",
     "guard": "ガード", "boost": "ブースト", "stagger": "怯み耐性"
 }
-# Provisional small-value rolls. No combat stat mapping is implied until that
-# separate integration has been checked against actual SERA balance contracts.
+# 1〜5%を、表示の数字のまま戦闘に効かせる（ユーザーが選んだ案B）。効き方は apply() だけに書く。
 const MIN_PERCENT: int = 1
 const MAX_PERCENT: int = 5
+const BASE_ENERGY: float = 100.0 # 追加性能が付いていない時の最大EN
 
 static func roll_five() -> Array:
     var choices: Array = EFFECT_IDS.duplicate()
@@ -58,6 +58,29 @@ static func sanitize(raw: Variant) -> Array:
     for effect in raw:
         clean.append({"id": str(effect["id"]), "value": int(effect["value"])})
     return clean
+
+## 装備ごとの追加性能を、効果ごとに足す。効果 → %
+static func total(lists: Array) -> Dictionary:
+    var sums: Dictionary = {}
+    for raw in lists:
+        for effect: Dictionary in sanitize(raw):
+            sums[effect["id"]] = int(sums.get(effect["id"], 0)) + int(effect["value"])
+    return sums
+
+## 合計を、全身の戦闘の数値（sera_part_stats.gd の build）へ1回だけ掛ける。
+## 受ける側（防御・ガード・怯み耐性）は割り算なので、いくら重ねても0にはならない。部位を壊す力と敵の強さは変えない。
+static func apply(stats: Dictionary, totals: Dictionary) -> void:
+    var gain := func(id: String) -> float: return 1.0 + float(totals.get(id, 0)) / 100.0
+    stats["max_hp"] = roundf(float(stats["max_hp"]) * gain.call("hp"))
+    stats["max_energy"] = BASE_ENERGY * gain.call("energy")
+    stats["attack_bonus"] = gain.call("attack") - 1.0
+    stats["defense"] = 1.0 - (1.0 - float(stats["defense"])) / gain.call("defense")
+    stats["en_recovery_per_second"] = float(stats["en_recovery_per_second"]) * gain.call("energy_recovery")
+    stats["guard_defense_mult"] = float(stats["guard_defense_mult"]) * gain.call("guard")
+    # 自由に飛ぶブーストは廃止済み。斬りかかる時の突進に効かせる。
+    stats["melee_boost_speed"] = float(stats["melee_boost_speed"]) * gain.call("boost")
+    for key in ["damage_time_mult", "damage_push_mult"]: # のけぞる時間と、下がる距離
+        stats[key] = float(stats.get(key, 1.0)) / gain.call("stagger")
 
 static func label(effect: Dictionary) -> String:
     var id: String = str(effect.get("id", ""))

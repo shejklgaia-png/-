@@ -89,7 +89,8 @@ func lay() -> void:
     for slot in _slots:
         slot.visible = not _large and not more
     _stats.visible = more and not _large
-    _stats.rows = StatRows.from_selection(sheet.gear())
+    var gear: Dictionary = sheet.gear()
+    _stats.rows = StatRows.from_selection(gear, SeraSave.equipped_affixes(gear))
     _stats.changes = sheet.changes()
     _summary = _stats.rows.filter(func(row: Dictionary) -> bool:
         return row["label"] in ["耐久力", "防御", "ダメージ"])

@@ -33,7 +33,7 @@ const HISTORY := 50
 const MOUSE := -10
 const NO_FINGER := -99
 # 小さいほど有利な性能。重さだけは良し悪しを決めず、増減だけを示す。
-const LOWER_IS_BETTER: Array[String] = ["攻撃EN消費", "ガードEN消費", "ガード移行"]
+const LOWER_IS_BETTER: Array[String] = ["攻撃EN消費", "ガードEN消費", "ガード移行", "のけぞり"]
 const TABS: Array[Array] = [["mine", "rig", "機体"], ["machines", "machines", "パーツ"],
     ["weapons", "sword", "武装"], ["combos", "combo", "コンボ"], ["paint", "roller", "塗装"]]
 const HELP := {
@@ -67,6 +67,7 @@ var _worn: Dictionary = {} # 部位 → 倉庫のUID、または型番
 var _undo: Array[Dictionary] = []
 var _rested_hand := {} # 腕の長刃に替える前に持っていた右手武器
 var _began: Dictionary = {} # カスタマイズを開いた時の装備。性能の増減を見る基準
+var _began_bonus: Dictionary = {} # その時の、追加性能の合計
 var _message_left := 0.0
 var _guard_until := 0
 
@@ -179,6 +180,7 @@ func open(page := "mine") -> bool:
     _guard_until = Time.get_ticks_msec() + GUARD_MSEC
     _undo.clear()
     _began = gear()
+    _began_bonus = SeraSave.equipped_affixes(_began)
     _message_left = 0.0
     for id in ["machines", "weapons"]:
         pages[id].reset_browser()
@@ -448,10 +450,11 @@ func blocked_reason(part: String) -> String:
 ## 左手が使えなくなって消えた項目は、変化ではないので出さない。
 func changes() -> Dictionary:
     var old: Dictionary = {}
-    for stat in StatRows.amounts(_began):
+    for stat in StatRows.amounts(_began, _began_bonus):
         old[stat["label"]] = stat["amount"]
     var found: Dictionary = {}
-    for stat in StatRows.amounts(gear()):
+    var now := gear()
+    for stat in StatRows.amounts(now, SeraSave.equipped_affixes(now)):
         var label: String = stat["label"]
         var change: float = stat["amount"] - old.get(label, stat["amount"])
         if absf(change) < 0.005:

@@ -603,6 +603,22 @@ func get_equipped_prototype(slot: String) -> String:
     var set_id: String = str(PrototypeCatalog.spec(uid.get_slice("-", 0)).get("rig_set", ""))
     return uid if HandRules.can_equip(working_equipment, slot, set_id) else ""
 
+## 身に着けている製作装備の追加性能の合計。効果 → %。
+## selection は部位 → 今の型式、worn は部位 → UID。試着の時は、替えた後の両方を渡す。
+## 使えない部位（両手武器の時の左手など）と、型式の違うUIDは数えない。
+func equipped_affixes(selection: Dictionary, worn: Dictionary = active_data.get("equipped_crafted", {})) -> Dictionary:
+    var lists: Array = []
+    for item: Dictionary in active_data.get("crafted_items", []):
+        var slot := str(item["slot"])
+        var blueprint := str(item["blueprint"])
+        if str(worn.get(slot, "")) != str(item["uid"]) or PrototypeCatalog.is_retired(blueprint) or (
+                str(PrototypeCatalog.spec(blueprint).get("rig_set", "")) != HandRules.effective(selection, slot)):
+            continue
+        if slot == "weapon_l" and HandRules.TWO_HANDED.has(HandRules.effective(selection, "weapon_r")):
+            continue
+        lists.append(item.get("affixes", []))
+    return Affixes.total(lists)
+
 func craft_prototype(blueprint: String) -> String:
     if _manual_save_busy:
         return ""

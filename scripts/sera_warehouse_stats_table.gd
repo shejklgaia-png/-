@@ -23,7 +23,7 @@ static func build(blueprint: String, effects: Variant, viewport_width: float) ->
     ]
     widths[2] = available - widths[0] - widths[1]
     var compact: bool = viewport_width < 520.0
-    var headings: Array[String] = ["項目", "計算式", "合計"]
+    var headings: Array[String] = ["項目", "この部位の基礎値", "追加性能"]
     for col in range(3):
         _add_cell(table, "Header_" + ["Name", "Formula", "Total"][col],
             headings[col], col, 0, widths, compact)

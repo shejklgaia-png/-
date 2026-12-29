@@ -392,6 +392,7 @@ const TARGET_FRAME_BOTTOM: float = 0.75  # v52: reserve the same lower control a
 const FAR_SIDE_SCRIPT = preload("res://scripts/sera_far_side.gd")
 const SERA_SCRIPT = preload("res://scripts/sera_rig.gd")
 const PART_STATS = preload("res://scripts/sera_part_stats.gd")
+const CraftAffixes = preload("res://scripts/sera_craft_affixes.gd")
 const TARGET_SCAFFOLD = preload("res://scripts/sera_target_scaffold.gd")
 const TARGET_MOTION_SCRIPT = preload("res://scripts/training_target_motion.gd")
 const TARGET_PARTS_SCRIPT = preload("res://scripts/target_parts.gd")
@@ -428,6 +429,7 @@ const TEST_SH_MAX: float = 100.0
 var part_stats: Dictionary = {}
 var player_hp: float = 800.0
 var energy: float = TEST_EN_MAX
+var attack_carry: float = 0.0 # 追加性能の「攻撃」で出た、1に満たないダメージの繰り越し
 var shield: float = TEST_SH_MAX
 var energy_exhausted: bool = false
 var energy_out: bool = false  # 回避1回分のENが無い間
@@ -808,14 +810,30 @@ func _load_part_stats() -> void:
     for slot in ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]:
         chosen[slot] = str(rig.call("get_equipment_selection", slot))
     part_stats = PART_STATS.build(chosen)
+    CraftAffixes.apply(part_stats, _equipped_affixes(chosen))
     rig.call("set_heavy_slide_run_enabled", str(part_stats.get("run_motion", "run")) == "slide")
     rig.call("set_melee_attack_speed_scale", float(part_stats.get("attack_motion_speed_mult", 1.0)))
     player_hp = float(part_stats.get("max_hp", 800.0))
+    energy = _energy_max()
     SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
     rig.call("set_equipment_motion_scales", float(part_stats.get("damage_time_mult", 1.0)),
         float(part_stats.get("guard_speed_mult", 1.0)),
         float(part_stats.get("guard_transition", 0.095)),
         str(part_stats.get("guard_reaction", "medium")))
+
+## 製作装備の追加性能の合計。効果 → %
+func _equipped_affixes(chosen: Dictionary) -> Dictionary:
+    return _sera_save_service.call("equipped_affixes", chosen) if _sera_save_service != null else {}
+
+func _energy_max() -> float:
+    return float(part_stats.get("max_energy", TEST_EN_MAX))
+
+## 追加性能の「攻撃」を足した、1発のダメージ。1に満たない端数は次の一撃へ繰り越し、合計を表示の%に合わせる。
+func _with_attack_bonus(damage: int) -> int:
+    var wanted: float = float(damage) * (1.0 + float(part_stats.get("attack_bonus", 0.0))) + attack_carry
+    var dealt: int = roundi(wanted)
+    attack_carry = wanted - float(dealt)
+    return dealt
 
 func _enter_energy_exhaustion() -> void:
     if energy_exhausted:
@@ -867,7 +885,7 @@ func _tick_resources(delta: float) -> void:
     shield_recovery_pause = RESOURCE_RULES.next_recovery_pause(
         shield_recovery_pause, delta)
     energy = RESOURCE_RULES.recovered_energy(
-        energy, energy_recovery_pause, delta, TEST_EN_MAX,
+        energy, energy_recovery_pause, delta, _energy_max(),
         float(part_stats.get("en_recovery_per_second", 24.0)) * (BittaranTuning.en_rate / 24.0 if _bittaran_tuned() else 1.0))
     shield = RESOURCE_RULES.recovered_shield(
         shield, shield_recovery_pause, guard_break_remaining, down_remaining,
@@ -963,7 +981,7 @@ func _tick_training_ko(delta: float) -> void:
         return
     player_hp = float(part_stats.get("max_hp", 800.0))
     SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
-    energy = TEST_EN_MAX
+    energy = _energy_max()
     shield = TEST_SH_MAX
     energy_exhausted = false
     energy_recovery_pause = 0.0
@@ -2300,11 +2318,11 @@ func _build_hit_effects() -> void:
 
 func _refresh_player_hp_bar() -> void:
     NUMERIC_HUD.present_player_vitals(vitals_hud, player_hp,
-        float(part_stats.get("max_hp", 800.0)), energy, TEST_EN_MAX,
+        float(part_stats.get("max_hp", 800.0)), energy, _energy_max(),
         energy_exhausted)
     if clean_training_hud != null:
         clean_training_hud.call("set_vitals", player_hp,
-            float(part_stats.get("max_hp", 800.0)), energy, TEST_EN_MAX,
+            float(part_stats.get("max_hp", 800.0)), energy, _energy_max(),
             energy_exhausted)
 
 
@@ -2505,7 +2523,7 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     var strike_damage: int = roundi(float(damages[strike_index]) * float(part_stats.get("attack_mult", 1.0)))
     var breaks: Array = VespaPunch.BREAK_POWER if vespa_chain else part_stats.get("break_damage", [14, 14, 32])
     var staggers: Array = VespaPunch.STAGGER if vespa_chain else part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
-    var result: Dictionary = _apply_target_part_damage("melee", strike_damage,
+    var result: Dictionary = _apply_target_part_damage("melee", _with_attack_bonus(strike_damage),
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
     hit_stop_remaining = HIT_STOP_SECONDS
@@ -2533,7 +2551,7 @@ func _register_side_kick_hit() -> void:
     var staggers: Array = part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
     var damage: int = roundi(float(damages[0]) *
         float(part_stats.get("attack_mult", 1.0)))
-    var result: Dictionary = _apply_target_part_damage("melee", damage,
+    var result: Dictionary = _apply_target_part_damage("melee", _with_attack_bonus(damage),
         float(breaks[0]), float(staggers[0]),
         float(part_stats.get("stagger_extend", 0.18)))
     var closest: Vector3 = Vector3(
@@ -4551,7 +4569,7 @@ func _register_bash_hit() -> void:
     var hit_part: String = locked_target_part_id
     var bash_damage: int = roundi(float(part_stats.get("bash_damage", BASH_DAMAGE)) *
         float(part_stats.get("attack_mult", 1.0)))
-    var result: Dictionary = _apply_target_part_damage("bash", bash_damage,
+    var result: Dictionary = _apply_target_part_damage("bash", _with_attack_bonus(bash_damage),
         float(part_stats.get("bash_break", 12)), 12.0, 0.08)
     hit_stop_remaining = HIT_STOP_SECONDS
     var closest: Vector3 = Vector3(
@@ -4941,7 +4959,7 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
     arms_carry = wanted - float(damage)
     var breaks: Array = part_stats.get("break_damage", [14, 14, 32])
     var staggers: Array = part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
-    var result: Dictionary = _apply_target_part_damage("melee", damage,
+    var result: Dictionary = _apply_target_part_damage("melee", _with_attack_bonus(damage),
         portion * (float(breaks[0]) + float(breaks[1]) + float(breaks[2])),
         portion * (float(staggers[0]) + float(staggers[1]) + float(staggers[2])),
         float(part_stats.get("stagger_extend", 0.18)))
@@ -5499,7 +5517,7 @@ func _physics_process(delta: float) -> void:
         if guard_break_remaining <= 0.0 and down_remaining <= 0.0 and damage_knockback_elapsed >= _damage_knockback_seconds() and rig != null and bool(rig.call("damage_finished")):
             if damage_blow == Blowback.FALL:
                 # 規定回数まで受けた時は、前からの決まりどおり、立ち直る時にENとシールドが満タンに戻る
-                energy = TEST_EN_MAX
+                energy = _energy_max()
                 shield = TEST_SH_MAX
                 energy_exhausted = false
                 energy_recovery_pause = 0.0
