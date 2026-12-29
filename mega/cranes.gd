@@ -2,7 +2,7 @@ extends Node3D
 ## 重機の外に付いている大クレーンと大鉤が、核の部屋の壁を破って、外から襲ってくる。ガーディアンの体力が4割を切ってから。
 ## 床に輪は描かない。先に警報が鳴り、壁の向こうから2度ぶつかる音がして、鉄板が内側へ膨らみ、裂け目から外の光が漏れる。その光の筋が、狙われた床を照らす。
 ## 腕は、壁の穴を軸に、重さで動く。破って入る→頭の上で止まり、重みで沈んで揺れる→わずかに持ち上がる(ここで狙いが止まる)→落ちる→跳ねて止まる→ゆっくり起きて、外へ引かれる。
-## 鉤は、綱につながった重りとして計算する。放り込まれて落ち、前へ倒れ、綱が張り、引きずられ、壁ぎわで浮いて揺れながら巻き上がる。破れた穴と外の光は、そのまま残る。
+## 鉤は、綱につながった重りとして計算する。放り込まれて爪が刺さり、滑車が倒れ、綱が張り、爪で床を削りながら引かれ、壁ぎわで浮いて揺れながら巻き上がる。破れた穴と外の光は、そのまま残る。
 const FLOOR := 5.0; const TELL := 1.25; 
 ## 穴の場所 [中心, 部屋の内側を向く向き, 腕の大きさ]。奥の左右、横のあばら骨の間、手前の左右。画面に入っている所を先に使う
 const SPOT := [[Vector3(6.1, 13.1, 13.0), Vector3(-0.50, -0.10, -0.87), 1.72], [Vector3(9.05, 10.8, -0.45), Vector3(-1, 0, 0), 1.0], [Vector3(9.05, 10.0, 4.45), Vector3(-1, 0, 0), 1.0], [Vector3(5.4, 13.0, -9.5), Vector3(-0.2, -0.05, 1), 1.6]]
@@ -181,6 +181,9 @@ func room(h: Dictionary, p: Vector3, s: float, w: float) -> float:
 ## 鉤は、上の滑車(a)と下の爪(b)の2つの重りを棒でつないだ物。a が綱で穴とつながる
 const HG := 30.0; const ROD := 4.9; const SUB := 4
 var H := {}
+## 床からの高さの下限。立つと曲がりの底、寝ると爪の先と滑車の角で支える
+func low_(k: String) -> float: var e: float = smoothstep(0.35, 0.95, 1.0 - absf((H.a - H.b).normalized().y)); return lerpf(0.80, 1.30, e) if k == "a" else lerpf(H.low, 1.28, e)
+func claw() -> Vector3: var p: Vector3 = hook_.n.transform * Vector3(-1.70, -2.2, 0); return Vector3(p.x, FLOOR, p.z)      # 爪の先が床を削る所
 func anchor(h: Dictionary) -> Vector3: return h.o - h.bs.z * 1.2 + Vector3(0, -0.6, 0)
 func swing(h: Dictionary) -> void:
     var dt: float = c.DT / SUB; var an := anchor(h); var wall: Vector3 = (h.bs.z * Vector3(1, 0, 1)).normalized(); H.knock = 0.0; H.bang = 0.0; H.taut = false
@@ -188,7 +191,7 @@ func swing(h: Dictionary) -> void:
         for k in ["a", "b"]:
             var p: Vector3 = H[k]; var v: Vector3 = H["v" + k]; v.y -= HG * dt; v *= 1.0 - 0.10 * dt; H["o" + k] = p; H["v" + k] = v; H[k] = p + v * dt
         var most := maxf(maxf(H.va.length(), H.vb.length()), H.reel * 1.15) + 0.4      # 留め直しで、勢いが勝手に増えないようにする
-        if H.pin > 0.0: H.pin -= dt; H.b = H.spike
+        if H.pin > 0.0: H.pin -= dt; H.b = H.spike + Vector3.UP * maxf(0.0, FLOOR + low_("b") - 0.12 - H.spike.y)      # 倒れるにつれ、曲がりの上を転がって持ち上がる
         else: H.low = move_toward(H.low, 0.42, 0.5 * dt)
         for i in 6:
             var d: Vector3 = H.b - H.a; var e := d * (0.5 - 0.5 * ROD / maxf(d.length(), 0.01))
@@ -196,27 +199,27 @@ func swing(h: Dictionary) -> void:
             else: H.a += e; H.b -= e
             var l: Vector3 = H.a - an; if l.length() > H.len: H.a = an + l.normalized() * float(H.len); H.taut = true
             for k in ["a", "b"]:
-                var p: Vector3 = H[k]; var low: float = FLOOR + (0.80 if k == "a" else H.low); if p.y < low and not (k == "b" and H.pin > 0.0): p.y = low
+                var p: Vector3 = H[k]; var low: float = FLOOR + low_(k); if p.y < low and not (k == "b" and H.pin > 0.0): p.y = low
                 var w: float = (p - (h.o as Vector3)).dot(wall); if w < 1.0 and p.y < h.o.y - 2.6: p += wall * (1.0 - w); H.bang = maxf(H.bang, -(H["v" + k] as Vector3).dot(wall))
                 H[k] = p
         for k in ["a", "b"]:
-            var v0: Vector3 = H["v" + k]; var v: Vector3 = (H[k] - H["o" + k]) / dt; var low: float = FLOOR + (0.80 if k == "a" else H.low)
+            var v0: Vector3 = H["v" + k]; var v: Vector3 = (H[k] - H["o" + k]) / dt; var low: float = FLOOR + low_(k)
             if H[k].y <= low + 0.005:
-                v.y = minf(v.y, 1.2); if v0.y < -3.0: H.knock = maxf(H.knock, -v0.y); v.y = -v0.y * 0.16
-                var f := Vector3(v.x, 0, v.z); var s := f.length(); f = f * maxf(0.0, 1.0 - (HG * 0.45 * dt + maxf(-v0.y - 3.0, 0.0) * 0.25) / maxf(s, 0.001)); v = Vector3(f.x, v.y, f.z)      # 床とのこすれ
+                v.y = minf(v.y, 1.2); if v0.y < -3.0 and not (k == "b" and H.pin > 0.0): H.knock = maxf(H.knock, -v0.y); v.y = -v0.y * 0.16
+                var f := Vector3(v.x, 0, v.z); var s := f.length(); f = f * maxf(0.0, 1.0 - (HG * (0.45 if k == "a" else 0.80) * dt + maxf(-v0.y - 3.0, 0.0) * 0.25) / maxf(s, 0.001)); v = Vector3(f.x, v.y, f.z)      # 床とのこすれ
             H["v" + k] = v.limit_length(most)
-    # 倒れると、平らな側へ転がる。吊られている間は、綱のねじれでゆっくり回る
-    var up: Vector3 = (H.a - H.b).normalized(); var lay := 1.0 - smoothstep(0.25, 0.75, absf(up.y)); H.vr += (30.0 * lay * (PI * 0.5 - H.roll) - (5.0 if lay > 0.1 else 0.8) * H.vr) * c.DT; H.roll += H.vr * c.DT; draw_(h)
+    # 爪の先は、いつも穴の側を向く。引かれるほど食い込む。左右へは、わずかに揺れるだけ
+    H.vr += (-60.0 * H.roll - 3.0 * H.vr) * c.DT; H.roll += H.vr * c.DT; draw_(h)
 ## 形を置く: 鉤と、たわんだ2本の綱
 func draw_(h: Dictionary) -> void:
-    var up: Vector3 = (H.a - H.b).normalized(); var x: Vector3 = H.side.cross(up); x = (x if x.length() > 0.05 else H.side.cross(Vector3.UP)).normalized(); x = x.rotated(up, H.roll); var bs := Basis(x, up, x.cross(up)); hook_.n.transform = Transform3D(bs * 0.86, H.a - up * 1.38); hook_.n.visible = true; hook_.rope.visible = true
+    var up: Vector3 = (H.a - H.b).normalized(); var x: Vector3 = up.cross(H.side); x = (x if x.length() > 0.05 else Vector3.UP.cross(H.side)).normalized(); x = x.rotated(up, H.roll); var bs := Basis(x, up, x.cross(up)); hook_.n.transform = Transform3D(bs * 0.86, H.a - up * 1.38); hook_.n.visible = true; hook_.rope.visible = true
     var an := anchor(h); var L: float = (H.a - an).length(); var sag := minf(sqrt(maxf(0.0, H.len - L) * maxf(L, 0.1) * 0.375), 5.0); var mm: MultiMesh = hook_.rope.multimesh; var sd: Vector3 = h.bs.x
     for i in 2:
         var a: Vector3 = H.a + bs.z * (0.30 - 0.60 * i); var z: Vector3 = an + sd * (0.30 - 0.60 * i) * (signf(sd.dot(bs.z)) if absf(sd.dot(bs.z)) > 0.01 else 1.0); var p := a
         for k in SEG:
             var f := float(k + 1) / SEG; var q := a.lerp(z, f) + Vector3.DOWN * 4.0 * sag * f * (1.0 - f) * (0.92 + 0.16 * i) + Vector3.UP * sin(PI * f * 2.0) * float(H.hum) * sin(c.T * 60.0 + i); q.y = maxf(q.y, FLOOR + 0.12); var d := q - p; if d.length() < 0.02: d = Vector3.UP * 0.02
             var u := d.normalized(); var e := u.cross(Vector3.UP if absf(u.y) < 0.95 else Vector3.RIGHT).normalized(); mm.set_instance_transform(i * SEG + k, Transform3D(Basis(e * 0.12, u.cross(e) * 0.12, d * 1.02), p)); p = q
-## 大鉤: 壁を破って放り込まれ、落ちて前へ倒れる。綱が張り、穴へ向かって床を引きずられ、壁ぎわで浮いて巻き上がる
+## 大鉤: 壁を破って放り込まれ、落ちて爪が刺さり、滑車が穴の側へ倒れる。綱が張ると、滑車から先に引かれ、爪が床を削ってついてくる、壁ぎわで浮いて巻き上がる
 func hook(h: Dictionary, tell := TELL) -> void:
     hook_.busy = true; h.busy = true; var j := job; var g: int = c.gen; var P := await herald(h, tell, Vector3(5.2, 0, 6.2)); if P == Vector3.INF: hook_.busy = false; h.busy = false; return
     burst(h); c.snd("swing", 1.0); c.snd("chain", 1.0); var back: Vector3 = ((h.o - P) * Vector3(1, 0, 1)).normalized(); var T_ := 0.62; var B0: Vector3 = h.o + h.bs.z * 0.6; var A0: Vector3 = B0 - h.bs.z * ROD; var B1 := P + Vector3(0, 0.30, 0); var A1 := B1 + (back * 0.75 + Vector3.UP).normalized() * ROD; var gv := Vector3(0, HG, 0) * T_ * 0.5
@@ -227,20 +230,23 @@ func hook(h: Dictionary, tell := TELL) -> void:
         H.len = (H.a - anchor(h)).length() + 0.5 + 0.8 * t; draw_(h); shine(h, h.o, P, 1.4, 1.6); await c.ticked
     fx.slam(b.W(P), 1.8); fx.shards(b.W(P + Vector3(0, 0.3, 0)), 12, 0.32, 9.0); c.snd("slam", 1.0); c.snd("clank", 1.0); b.s.shake = maxf(b.s.shake, 0.85); var hit := false
     if alive(j, g) and c.flat(c.me(), P) < 1.8 + 0.35: hit = true; c.struck_by(push(h, P), 30.0)
-    H.va = -back * 15.5; H.vb = Vector3.ZERO; H.pin = 0.42; H.len = (H.a - anchor(h)).length() + 9.0; t = 0.0
-    while t < 0.95:      # 爪が刺さったまま、勢いで前へ倒れる
+    H.va = -back * 5.0; H.vb = Vector3.ZERO; H.pin = 0.88; H.vr = 1.2 * (1.0 if n_ % 2 == 0 else -1.0); H.len = (H.a - anchor(h)).length() + 5.0; t = 0.0
+    while t < 0.88:      # 爪が刺さったまま、勢いで一度起き上がり、重い滑車が穴の側へ倒れ込む
         t += c.DT; swing(h); hits_(1.0)
-        if H.knock > 6.0 and not hit and alive(j, g) and c.flat(c.me(), H.a) < 1.0 + 0.35: hit = true; c.struck_by(-back, 24.0)
+        if H.knock > 6.0 and not hit and alive(j, g) and c.flat(c.me(), H.a) < 1.0 + 0.35: hit = true; c.struck_by(push(h, H.a), 24.0)
         await c.ticked
-    c.snd("winch", 0.9); var reel := 0.0; t = 0.0; H.len = minf(H.len, (H.a - anchor(h)).length() + 3.0)
-    while t < 1.2: t += c.DT; reel = minf(reel + 22.0 * c.DT, 9.0); H.reel = reel; H.len -= reel * c.DT; swing(h); await c.ticked; if H.taut: break      # たるみを巻き取る
+    c.snd("winch", 0.9); var reel := 0.0; t = 0.0
+    while t < 1.6: t += c.DT; reel = minf(reel + 26.0 * c.DT, minf(12.0, 0.7 + 5.0 * maxf(0.0, H.len - (H.a - anchor(h)).length()))); H.reel = reel; H.len -= reel * c.DT; swing(h); await c.ticked; if H.taut: break      # たるみを巻き取る
     c.snd("chain", 1.0); c.snd("clank", 0.9); b.s.shake = maxf(b.s.shake, 0.4); H.hum = 0.16; t = 0.0
-    while t < 0.34: t += c.DT; H.hum *= exp(-5.0 * c.DT); H.reel = 0.5; H.len -= 0.5 * c.DT; swing(h); await c.ticked      # 綱が張って唸り、鉤がきしむ
-    reel = 0.0; t = 0.0; c.snd("drag", 1.0); var air := false; var inward: Vector3 = h.bs.z
+    while t < 0.42: t += c.DT; H.hum *= exp(-5.0 * c.DT); H.reel = 0.5; H.len -= 0.5 * c.DT; swing(h); await c.ticked      # 綱が張って唸り、鉤がきしむ
+    fx.shards(b.W(claw()), 8, 0.26, 6.0); c.snd("break", 0.5); b.s.shake = maxf(b.s.shake, 0.45)      # 食い込んだ爪が、床を割って外れる
+    reel = 1.5; t = 0.0; c.snd("drag", 1.0); var caught := 0.55; var air := false; var inward: Vector3 = h.bs.z
     while t < 5.0:
-        t += c.DT; var low: bool = minf(H.a.y - 0.80, H.b.y - 0.42) < FLOOR + 0.25; var v: Vector3 = (H.va + H.vb) * 0.5; reel = move_toward(reel, 13.0 if low and not air else 7.5, (15.0 if low else 12.0) * c.DT); H.reel = reel; H.len = maxf(H.len - reel * c.DT, 0.4); H.hum = 0.02; swing(h); hits_(0.7)
+        t += c.DT; var low: bool = minf(H.a.y - low_("a"), H.b.y - low_("b")) < FLOOR + 0.25; var v: Vector3 = (H.va + H.vb) * 0.5; reel = move_toward(reel, 10.0 if low and not air else 7.5, (13.0 if low else 12.0) * c.DT)
+        if low and not air and t > caught: caught = t + 0.60; reel *= 0.40; H.vr += 1.6 * (1.0 if randf() < 0.5 else -1.0); fx.shards(b.W(claw()), 6, 0.24, 6.0); c.snd("clank", 0.7); b.s.shake = maxf(b.s.shake, 0.35); H.hum = 0.10      # 爪が床の継ぎ目に引っ掛かっては、外れる
+        H.reel = reel; H.len = maxf(H.len - reel * c.DT, 0.4); H.hum = maxf(0.02, H.hum * exp(-6.0 * c.DT)); swing(h); hits_(0.7)
         if low and v.length() > 2.0:
-            var p: Vector3 = H.b if H.b.y - 0.42 < H.a.y - 0.80 else H.a; p.y = FLOOR
+            var p := claw()
             if c.tick_n % 2 == 0: fx.spark(b.W(p + Vector3(0, 0.2, 0)), b.transform.basis * (back * 7.0 + Vector3.UP * 1.6), 6, 8.0); fx.dust(b.W(p), 0.8, 2)
             if not hit and alive(j, g) and v.length() > 3.0 and near_(1.15): hit = true; c.struck_by(back * 0.4 + push(h, P), 28.0)
         if not low and not air: air = true; c.snd("winch", 0.8); c.snd("creak", 0.6)
