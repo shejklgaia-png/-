@@ -61,6 +61,7 @@ func _ready() -> void:
     preload("res://works_gate/works_railgun_look.gd").dress(bittaran_railgun)
     _shadow.add_caster(rig)
     _shadow.add_caster(bittaran_visual_r5)
+    preload("res://works_gate/works_optics.gd").run(self, _skin)
     preload("res://works_gate/works_floor_glow.gd").run(self, _works.get("_floor_look"), _skin)
     preload("res://works_gate/works_warmup.gd").run(camera, [hit_burst, bittaran_dirt_fx, bittaran_railgun, boss_death_particles, rig.find_child("WHT_Nozzle_L", true, false)])
 

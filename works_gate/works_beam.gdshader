@@ -1,8 +1,9 @@
 shader_type spatial;
 // RENDER_POLICY: DEPTH_TESTED_EMISSIVE; depth_test=on
-// レールガンの光線と、溜めの球。太さは元のまま(当たる太さと同じ)。流れる筋を、平らな段の色で塗り分ける。
+// レールガンの光線と、溜めの球。太さは元のまま(当たる太さと同じ)。芯は白く、縁へ向かって青へ沈み、明るい節が前へ走る。
+// 出力は、足す光(ALBEDO)と隠す濃さ(ALPHA)を分けて書く。
 // part 0=白い芯 1=外側の炎 2=巻き付く帯 3=溜めの球
-render_mode unshaded, cull_back, blend_mix, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_back, blend_premul_alpha, depth_draw_never, shadows_disabled;
 uniform int part = 0;
 uniform float span = 22.0;       // 光線の長さ(元の座標)
 varying float along;
@@ -47,26 +48,49 @@ void vertex() {
 void fragment() {
     float t = mod(TIME, 64.0);
     float middle = abs(normalize(face).z);
-    vec3 white = vec3(0.96, 0.99, 1.0);
-    vec3 pale = vec3(0.58, 0.90, 1.0);
-    vec3 blue = vec3(0.13, 0.55, 1.0);
+    const vec3 WHITE = vec3(0.97, 0.995, 1.0);
+    const vec3 PALE = vec3(0.420, 0.840, 1.000);
+    const vec3 BLUE = vec3(0.060, 0.380, 1.000);
+    const vec3 DEEP = vec3(0.010, 0.110, 0.560);
+    vec3 light;
+    float cover;
     if (part == 0) {
-        float lick = flow(vec2(UV.x * 8.0, along * 1.1 - t * 34.0), 8.0);
-        float heat = middle + lick * 0.35;
-        ALBEDO = heat > 0.62 ? white : pale;
-        ALPHA = 0.96;
+        // 芯。真ん中は白、縁は水色。明るい節が砲口から前へ走る
+        float lick = flow(vec2(UV.x * 8.0, along * 0.9 - t * 34.0), 8.0) * 0.6 + flow(vec2(UV.x * 16.0, along * 2.6 - t * 58.0), 16.0) * 0.4;
+        float node = pow(0.5 + 0.5 * sin(along * 1.15 - t * 30.0), 6.0);
+        float heat = smoothstep(0.10, 0.80, middle + (lick - 0.5) * 0.55 + node * 0.30);
+        light = mix(PALE, WHITE, heat) * (0.62 + 0.42 * heat);
+        cover = 0.55 + 0.40 * heat;
+        float veil = smoothstep(0.02, 0.35, middle + node * 0.2);
+        light *= veil;
+        cover *= veil;
     } else if (part == 1) {
-        float lick = flow(vec2(UV.x * 7.0, along * 0.75 - t * 26.0), 7.0) * 0.6 + flow(vec2(UV.x * 15.0, along * 1.9 - t * 41.0), 15.0) * 0.4;
-        if (lick + middle * 0.18 < 0.40) discard;
-        ALBEDO = lick > 0.62 ? pale : blue;
-        ALPHA = lick > 0.62 ? 0.50 : 0.34;
+        // まわりの炎。縁へ向かって消え、流れる筋だけが残る
+        float lick = flow(vec2(UV.x * 7.0 + t * 1.0, along * 0.70 - t * 26.0), 7.0) * 0.6 + flow(vec2(UV.x * 15.0 - t * 2.0, along * 1.9 - t * 41.0), 15.0) * 0.4;
+        float body = smoothstep(0.02, 0.85, middle);
+        float thread = smoothstep(0.52, 0.72, lick);
+        light = mix(DEEP, BLUE, body) * body * (0.40 + 0.40 * lick) + mix(BLUE, PALE, thread) * thread * (0.30 + 0.55 * body);
+        cover = body * 0.16 + thread * 0.16;
+        light *= smoothstep(0.0, 0.10, middle);
     } else if (part == 2) {
-        ALBEDO = abs(edge) < 0.35 ? white : pale;
-        ALPHA = 0.85;
+        float hot = 1.0 - abs(edge);
+        float spark = 0.65 + 0.35 * sin(along * 6.0 - t * 60.0);
+        light = mix(BLUE, WHITE, smoothstep(0.15, 0.75, hot)) * smoothstep(0.0, 0.45, hot) * spark * 1.1;
+        cover = smoothstep(0.2, 0.8, hot) * 0.45;
     } else {
-        float lick = flow(vec2(UV.x * 10.0 + sin(UV.y * 9.0 + t * 3.0), UV.y * 6.0 - t * 5.0), 10.0) * 0.6 + flow(vec2(UV.x * 20.0, UV.y * 13.0 + t * 8.0), 20.0) * 0.4;
-        float heat = middle * 0.95 + (lick - 0.5) * 0.75;
-        ALBEDO = heat > 0.80 ? white : (heat > 0.45 ? pale : blue);
-        ALPHA = heat > 0.45 ? 0.95 : 0.80;
+        // 溜めの球。中心の白い玉、渦を巻く細い筋、縁の光る膜
+        vec2 q = vec2(UV.x * 10.0 + sin(UV.y * 9.0 + t * 3.0) + t * 2.0, UV.y * 6.0 - t * 5.0);
+        float lick = flow(q, 10.0) * 0.6 + flow(vec2(UV.x * 20.0 - t * 4.0, UV.y * 13.0 + t * 8.0), 20.0) * 0.4;
+        float ridge = 1.0 - smoothstep(0.0, 0.11, abs(lick - 0.5));            // 細い筋
+        float rim = pow(1.0 - middle, 3.0);
+        float beat = 0.92 + 0.08 * sin(t * 47.0);
+        float seed = smoothstep(0.80, 0.985, middle * beat + (lick - 0.5) * 0.10);
+        float halo = pow(middle, 5.0);
+        light = DEEP * 0.45 + BLUE * (halo * 0.75 + rim * 0.55) + PALE * (ridge * (0.25 + 0.65 * middle) + rim * 0.45);
+        light = mix(light, WHITE * 1.05, seed);
+        light *= smoothstep(0.0, 0.12, middle);
+        cover = clamp(0.30 + 0.45 * halo + 0.20 * ridge, 0.0, 0.95) * smoothstep(0.0, 0.12, middle);
     }
+    ALBEDO = light;
+    ALPHA = clamp(cover, 0.0, 0.96);
 }

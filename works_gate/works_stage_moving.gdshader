@@ -1,6 +1,6 @@
 shader_type spatial;
 // 白色工廠の動く設備。1枚の形の中の部品を、頂点の計算だけで動かす。8秒で1工程(台車が15度進み、止まり、腕が下りて溶接する)。
-// CUSTOM0 = 位置か向き, 種類(1腕 2換気扇 3クレーン 4火花 5台車 6溶接の光 7つり下げ線の部品) / CUSTOM1 = 段や速さ
+// CUSTOM0 = 位置か向き, 種類(1腕 2換気扇 3クレーン 4火花 5台車 6溶接の光 7つり下げ線の部品 8縁石の流れる灯り) / CUSTOM1 = 段や速さ
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform vec3 horizon = vec3(0.36, 0.42, 0.45);
 uniform vec3 top = vec3(0.215, 0.267, 0.294);
@@ -17,6 +17,7 @@ void vertex() {
     // 溶接しながら、当てる所が横へ少しずつ動く
     float sweep = (turn - 0.71) * 0.32 * arc;
     float glow = 0.0;
+    float lit = 1.0;
     if (kind < 1.5) {
         float level = CUSTOM1.x;
         float idle = sin(TIME * 0.9 + MODEL_MATRIX[0].x * 5.0) * 0.02;
@@ -71,6 +72,11 @@ void vertex() {
         float c = cos(a);
         float s = sin(a);
         p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
+    } else if (kind > 7.5) {
+        // 縁石の灯り。明るい所が輪に沿って走る。ふだんは暗い
+        float run = fract(CUSTOM1.x - TIME * 0.22);
+        lit = 0.10 + 0.90 * smoothstep(0.72, 0.98, run);
+        glow = 0.6 * lit;
     } else if (kind > 6.5) {
         // つり下げ線。3種類で15度の並びなので、15度進むごとに元へ戻っても見分けがつかない
         float a = -fract(TIME / 12.0) * 0.2617994;
@@ -90,7 +96,7 @@ void vertex() {
     if (COLOR.a < 0.25) {
         haze *= 0.55;
     }
-    tone = mix(COLOR.rgb, air, haze);
+    tone = mix(COLOR.rgb * lit, air, haze);
 }
 
 void fragment() {

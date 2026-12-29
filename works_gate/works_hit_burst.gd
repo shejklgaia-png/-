@@ -47,6 +47,14 @@ func _make(seed_value: int) -> ArrayMesh:
     kit.begin(Mesh.PRIMITIVE_TRIANGLES)
     kit.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
     kit.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+    # にじむ光と、広がる輪(1枚の四角。中の形は陰影の側で描く)
+    for glow: Array in [[0.80, 0.16, 4.0, Color("#ffe9b8")], [0.62, 0.24, 5.0, Color("#fff6dc")]]:
+        kit.set_custom(0, Color(1.0, 0.0, 0.0, glow[1]))
+        kit.set_custom(1, Color(glow[0], 0.0, 0.0, glow[2]))
+        for p: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+            kit.set_uv(p * 0.5 + Vector2(0.5, 0.5))
+            _point(kit, Vector3(p.x, p.y, 0.0), glow[3], 0.0)
+    kit.set_uv(Vector2(0.5, 0.5))
     # 斬れ目: 刃の向きに長い1本と、そこから分かれる短い3本
     for i in 4:
         var way := Vector2.RIGHT.rotated(0.0 if i == 0 else dice.randf_range(-0.55, 0.55) + (PI if i == 2 else 0.0))

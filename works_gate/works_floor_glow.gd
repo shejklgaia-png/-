@@ -55,19 +55,27 @@ func _process(_delta: float) -> void:
         var push := clampf(float(_jet.get("current_strength")), 0.0, 1.5)
         var spot := (_jet.get_parent() as Node3D).get_global_transform_interpolated().origin
         _put(at, tone, 1, Vector2(spot.x, spot.z), Vector2.RIGHT, 2.3, 2.3, JET * push * 0.40 * clampf(1.4 - spot.y * 0.25, 0.0, 1.0))
+    var near_at := Vector3.ZERO
+    var near := Vector3.ZERO
     var burst: Node3D = _battle.get("hit_burst")
     if burst != null:
         var age: float = burst.get("elapsed")
         if age < 0.12:
             var spot: Vector3 = burst.get("origin")
             _put(at, tone, 2, Vector2(spot.x, spot.z), Vector2.RIGHT, 3.2, 3.2, CUT * (1.0 - age / 0.12) * 0.40)
+            near_at = spot + (from - spot).normalized() * 0.35
+            near = Vector3(0.95, 0.90, 0.78) * (1.0 - age / 0.12)
     if _gun != null:
         var ball: MeshInstance3D = _gun.get("muzzle_flash")
         if ball.visible:
             var spot := ball.global_position
             _put(at, tone, 2, Vector2(spot.x, spot.z), Vector2.RIGHT, 5.5, 5.5, SHOT * clampf(ball.scale.x, 0.0, 1.2) * 0.34)
+            near_at = spot
+            near = Vector3(0.30, 0.62, 0.95) * clampf(ball.scale.x, 0.0, 1.2)
         if _splash != null and _splash.visible:
             _put(at, tone, 2, Vector2(_splash.global_position.x, _splash.global_position.z), Vector2.RIGHT, 8.0, 8.0, SHOT * 0.60)
+    if _look != null:
+        _look.call("set_near", near_at, near)
     _floor.set_shader_parameter("pool_at", at)
     _floor.set_shader_parameter("pool_tone", tone)
 

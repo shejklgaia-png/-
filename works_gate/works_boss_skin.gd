@@ -12,6 +12,7 @@ const BOOK := "res://works_gate/models/bittaran.res"
 var _paints := {}      # 部位、または 部位/plate -> ShaderMaterial
 var _stage := {}
 var _hit := {}
+var _near := Vector3.ZERO
 var _cold := 0.0
 var _power := 1.0
 var _open := ""
@@ -31,6 +32,8 @@ func setup(visual: Node3D) -> void:
         _stage[id] = 1
         _hit[id] = 0.0
         _paint(id)
+    _paint("head/eye").set_shader_parameter("optic", 1.0)      # 前玉の奥。絞りは works_optics.gd が動かす
+    _paint("gun").set_shader_parameter("optic", 2.0)           # 砲口の奥
     var book: Resource = load(BOOK)
     var parts := {}
     for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -53,7 +56,7 @@ func setup(visual: Node3D) -> void:
         drawn.name = NAME
         drawn.mesh = book.meshes[i]
         drawn.transform = host.transform.affine_inverse()      # 形は関節の座標で作ってある
-        drawn.material_override = _paint(id + "/plate" if plate else id)
+        drawn.material_override = _paint("head/eye" if book.joints[i] == "EyePivot__Eye" else (id + "/plate" if plate else id))
         drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         drawn.set_meta(&"sera_id_parts", book.parts[i])
         host.add_child(drawn)
@@ -66,9 +69,21 @@ func _paint(key: String) -> ShaderMaterial:
         own.shader = SHADER
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
+        own.set_shader_parameter("led_gap", 0.030)
+        own.set_shader_parameter("near_reach", 1.9)
         own.set_meta(&"soot", 0.0)
         _paints[key] = own
     return _paints[key]
+
+
+## 斬撃や砲の光が、近くの装甲を照らす。tone が 0 の間は書かない
+func set_near(spot: Vector3, tone: Vector3) -> void:
+    if tone == Vector3.ZERO and _near == Vector3.ZERO:
+        return
+    _near = tone
+    for own: ShaderMaterial in _paints.values():
+        own.set_shader_parameter("near_at", spot)
+        own.set_shader_parameter("near_tone", tone)
 
 
 func _of(id: String) -> Array:
