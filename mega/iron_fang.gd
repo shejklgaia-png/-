@@ -9,7 +9,10 @@ const LOOP := {
 }
 const JOIN := {"m7": 0.72, "h8": 0.33, "m9": 0.46, "m10": 0.43,
     "m14": 0.366, "m15": 0.046, "h14": 0.205, "h16": 0.112}
-const GAIN := 0.398107
+const Mix = preload("res://scripts/sera_audio_mix.gd")
+const LEVEL_DB := -1.0
+# 崩落から内部へ入る間だけ少し補う。着地と最後の余韻には触れない。
+const INNER := ["m7", "h8", "m9", "h9"]
 const LAND := 21.63
 var c: Node
 var bank := {}
@@ -20,23 +23,34 @@ var phase := -1
 var span := 0.0
 var elapsed := 0.0
 var exit_gain := 0.0
+var level := 1.0
 var active := false
+var cue_seconds := 0.0
 
 func prepare(climb: Node) -> void:
     c = climb
-    c.phase.connect(_phase)
-    c.show.guard_landed.connect(landed)
     front = AudioStreamPlayer.new()
     back = AudioStreamPlayer.new()
+    front.name = "IronFangAMusic"
+    back.name = "IronFangBMusic"
+    front.bus = Mix.MUSIC
+    back.bus = Mix.MUSIC
     add_child(front)
     add_child(back)
     for k in LOOP:
         _read(k, LOOP[k])
     for i in [0, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 16]:
         _read("h%d" % i, 0.0)
+    c.connect(&"phase", _phase)
+    # show は Node3D のメソッド名でもあるので台本ノードをプロパティから明示的に取る。
+    var director := c.get("show") as Node
+    if director != null and director.has_signal(&"guard_landed"):
+        director.connect(&"guard_landed", landed)
 
 func _read(k: String, offset: float) -> void:
-    var stream := AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes("res://mega/snd/iron_%s.snd" % k))
+    var path := "res://mega/snd/iron_%s.snd" % k
+    var stream := AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes(path))
+    if stream == null: stream = AudioStreamOggVorbis.load_from_file(path)
     if stream == null:
         push_warning("Iron Fang: " + k)
         return
@@ -64,10 +78,18 @@ func _physics_process(dt: float) -> void:
     if elapsed < span:
         elapsed = minf(elapsed + dt, span)
         var angle := PI * 0.5 * elapsed / span
-        front.volume_linear = GAIN * pow(sin(angle), 1.24)
-        back.volume_linear = exit_gain * pow(maxf(0.0, cos(angle)), 1.24)
+        front.volume_linear = level * pow(sin(angle), 1.24)
+        back.volume_linear = maxf(0.00001, exit_gain * pow(maxf(0.0, cos(angle)), 1.24))
         if elapsed >= span: back.stop()
-    if cue != "m15": _choose()
+    cue_seconds += dt
+    if cue == "m15": return
+    # 復帰時に再生だけが止まった場合。着地・崩落の一発目や核破壊の余韻は繰り返さない。
+    if not front.playing and not front.stream_paused and front.stream != null:
+        var restart := 0.0
+        if cue == "m7": restart = minf(10.77, cue_seconds)
+        if cue == "m10": restart = minf(27.75, cue_seconds)
+        front.play(restart)
+    _choose()
 
 func _period(k: String) -> float:
     # 覚醒の終端からは160 BPM。撃破で144へ戻す時にも拍内の位置を引き継ぐ。
@@ -90,9 +112,11 @@ func _play(k: String) -> void:
     exit_gain = back.volume_linear
     span = JOIN.get(k, 0.121 if k.begins_with("h") else 0.154) if back.playing else 0.0
     elapsed = 0.0
-    front.volume_linear = GAIN if span == 0.0 else 0.0
+    level = db_to_linear(LEVEL_DB + (2.0 if k in INNER else 0.0))
+    front.volume_linear = level if span == 0.0 else 0.00001
     front.play(pos)
     cue = k
+    cue_seconds = pos
 
 func landed() -> void:
     # 通常は再生を継続。長い描画停止で画と音がずれた場合だけ、着地の頭に戻す。

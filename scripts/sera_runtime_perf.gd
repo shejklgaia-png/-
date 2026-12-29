@@ -28,6 +28,7 @@ const UI_JOBS_PER_FRAME: int = 3
 var ui_jobs: Array[Dictionary] = []
 
 func _ready() -> void:
+    add_child(preload("res://scripts/sera_audio_mix.gd").new())
     samples.resize(SAMPLE_COUNT)
     resolution_percent = Settings.get_resolution_percent()
     _apply_resolution()

@@ -49,6 +49,9 @@ const RotateMark = preload("res://scripts/sera_rotatable_mark.gd")
 ## Archive UI is native to NEXUS; model resources load only on selection.
 const CONTROL_SETTINGS_FILE: String = "user://sera_settings.cfg"
 const FrameRateSettings = preload("res://scripts/sera_frame_rate_settings.gd")
+const AudioMix = preload("res://scripts/sera_audio_mix.gd")
+const SoundPreview = preload("res://scripts/sera_sound_preview.gd")
+const SOUND_TAB := 3
 const GraphicsSettings = preload("res://scripts/sera_graphics_settings.gd")
 const DisplayProfile = preload("res://scripts/sera_display_profile.gd")
 const NexusSelectionOutline = preload("res://scripts/nexus_selection_outline.gd")
@@ -303,6 +306,8 @@ var system_graphics_tab: int = 0
 var system_graphics_tabs: Array[Dictionary] = []
 var system_cel_buttons: Array[Dictionary] = []
 var system_resolution_buttons: Array[Dictionary] = []
+var _sound_controls := {"bgm": [], "se": [], "audition": []}
+var _sound_preview: SoundPreview
 var system_fps_back_button: Panel
 var system_fps_back_label: Label
 var system_fps_note: Label
@@ -5343,12 +5348,12 @@ func _create_fps_option_controls() -> void:
     focus_panel.add_child(system_fps_button)
     system_fps_button_label = Label.new()
     system_fps_button_label.name = "SystemFPSSettingsLabel"
-    system_fps_button_label.text = "GRAPHICS SETTINGS   >"
+    system_fps_button_label.text = "OPTIONS   /   画質・音量   >"
     system_fps_button_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     system_fps_button_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     system_fps_button.add_child(system_fps_button_label)
 
-    for title in ["画質・表示", "FPS", "軽量化"]:
+    for title in ["画質・表示", "FPS", "軽量化", "サウンド"]:
         var tab := Panel.new()
         tab.name = "GraphicsTab%d" % system_graphics_tabs.size()
         tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5378,6 +5383,9 @@ func _create_fps_option_controls() -> void:
         {"scope": "adaptive_3d_resolution", "title": "動的3D解像度", "group": 2},
         {"scope": "freeze_base_background", "title": "BASE背景静止", "group": 2},
         {"scope": "compact_ui_atlas", "title": "装備アイコン統合", "group": 2},
+        {"scope": "bgm", "title": "BGM 音量", "group": SOUND_TAB},
+        {"scope": "se", "title": "効果音（SE）", "group": SOUND_TAB},
+        {"scope": "audition", "title": "重機戦の試聴", "group": SOUND_TAB},
     ]:
         var panel := Panel.new()
         panel.name = "FPSRow_" + str(spec["scope"])
@@ -5411,6 +5419,8 @@ func _create_fps_option_controls() -> void:
         elif scope == "resolution_percent":
             _create_graphics_percentage_buttons(panel, "Resolution",
                 GraphicsSettings.RESOLUTION_LEVELS, system_resolution_buttons)
+        elif _sound_controls.has(scope):
+            _make_sound_controls(panel, scope)
     system_fps_back_button = Panel.new()
     system_fps_back_button.name = "FPSOptionsBack"
     system_fps_back_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5451,6 +5461,46 @@ func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
         buttons.append({"panel": segment, "label": caption, "percent": percent})
 
 
+func _make_sound_controls(panel: Panel, scope: String) -> void:
+    var choices := ["0%", "-10", "100%", "+10", "200%"]
+    if scope == "audition": choices = ["着地〜開戦", "効果音のみ", "停止"]
+    for caption in choices:
+        var button := Panel.new()
+        button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        button.add_theme_stylebox_override("panel", LaboSkin.card_style("normal"))
+        panel.add_child(button)
+        var text := Label.new()
+        text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        text.text = caption
+        text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        button.add_child(text)
+        _sound_controls[scope].append({"panel": button, "label": text})
+
+
+func _tap_sound_control(scope: String, point: Vector2) -> void:
+    var choices: Array = _sound_controls[scope]
+    for i in range(choices.size()):
+        var button: Panel = choices[i]["panel"]
+        if not Rect2(button.position, button.size).has_point(point): continue
+        if scope == "audition":
+            if _sound_preview == null:
+                _sound_preview = SoundPreview.new()
+                add_child(_sound_preview)
+            if i == 2:
+                _sound_preview.stop()
+            elif not _sound_preview.listen(_nexus_bgm_player, i == 0):
+                system_fps_note.text = "試聴音源を読み込めませんでした。"
+            return
+        var now := AudioMix.percent(scope)
+        var selected: int = [0, now - 10, 100, now + 10, AudioMix.MAX_PERCENT][i]
+        if AudioMix.set_percent(scope, selected):
+            _refresh_fps_option_controls()
+        else:
+            system_fps_note.text = "音量を保存できませんでした。"
+        return
+
+
 func _layout_fps_option_controls() -> void:
     if system_fps_button == null or not system_fps_options_open:
         return
@@ -5459,7 +5509,8 @@ func _layout_fps_option_controls() -> void:
     var top: float = focus_header.size.y + 12.0
     var gap: float = 8.0
     var tab_height: float = clampf(focus_panel.size.y * 0.075, 44.0, 68.0)
-    var tab_width: float = (width - gap * 2.0) / 3.0
+    var tabs := system_graphics_tabs.size()
+    var tab_width: float = (width - gap * (tabs - 1)) / tabs
     for i in range(system_graphics_tabs.size()):
         var tab: Panel = system_graphics_tabs[i]["panel"]
         tab.position = Vector2(margin + i * (tab_width + gap), top)
@@ -5481,8 +5532,10 @@ func _layout_fps_option_controls() -> void:
         var label: Label = entry["label"]
         var value: Label = entry["value"]
         var scope := str(entry["scope"])
-        var buttons: Array[Dictionary] = []
-        if scope == "cel_strength":
+        var buttons: Array = []
+        if _sound_controls.has(scope):
+            buttons = _sound_controls[scope]
+        elif scope == "cel_strength":
             buttons = system_cel_buttons
         elif scope == "resolution_percent":
             buttons = system_resolution_buttons
@@ -5532,7 +5585,17 @@ func _refresh_fps_option_controls() -> void:
         var label: Label = entry["label"]
         label.text = str(entry["title"])
         var value: Label = entry["value"]
-        if scope == "cel_strength":
+        if AudioMix.BUSES.has(scope):
+            var percent := AudioMix.percent(scope)
+            value.text = "%d%%" % percent
+            for choice in _sound_controls[scope]:
+                var segment: Panel = choice["panel"]
+                var caption: Label = choice["label"]
+                segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
+                    "selected" if caption.text == value.text else "normal"))
+        elif scope == "audition":
+            value.text = ""
+        elif scope == "cel_strength":
             value.text = "%d%%" % cel_percent
         elif scope == "resolution_percent":
             value.text = "MAX" if resolution_percent == 100 else "%d%%" % resolution_percent
@@ -5548,6 +5611,7 @@ func _refresh_fps_option_controls() -> void:
             "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
             "各行をタップしてFPS上限を変更。この端末に保存されます。\nBASEの画面は「BASE」と「施設の動き」の高い方で描画します。",
             "MAX：ゲーム画面の実ピクセル数に合わせます。\n75%・50%・25%はMAX比。UI・タッチ操作は変更しません。",
+            "標準は100%。−10 / +10 で音量を微調整できます。\n試聴中も調整でき、変更は端末に保存されます。",
         ]
         system_fps_note.text = help[system_graphics_tab]
 
@@ -5557,7 +5621,7 @@ func _open_fps_option_controls() -> void:
         return
     system_fps_options_open = true
     system_graphics_tab = 0
-    focus_title.text = "GRAPHICS"
+    focus_title.text = "OPTIONS"
     LaboSkin.refresh_name_underline(focus_title)
     _refresh_fps_option_controls()
     _set_system_visible(true)
@@ -5594,6 +5658,9 @@ func _tap_fps_option_control(point: Vector2) -> void:
         if not panel.visible or not Rect2(panel.position, panel.size).has_point(local):
             continue
         var scope: String = str(entry["scope"])
+        if _sound_controls.has(scope):
+            _tap_sound_control(scope, local - panel.position)
+            return
         if scope == "cel_strength":
             var row_local: Vector2 = local - panel.position
             for choice in system_cel_buttons:
@@ -5667,6 +5734,8 @@ func _set_system_visible(show: bool) -> void:
     system_handedness_row.visible = regular
     system_fps_button.visible = regular
     var graphics_open: bool = show and system_fps_options_open
+    if _sound_preview != null and (not graphics_open or system_graphics_tab != SOUND_TAB):
+        _sound_preview.stop()
     for entry in system_graphics_tabs:
         (entry["panel"] as Panel).visible = graphics_open
     for entry in system_fps_rows:
@@ -7016,13 +7085,16 @@ func _apply_labo_typography() -> void:
     _skin_label(system_lock_mode_label, stats, 17, accent)
     _skin_label(system_handedness_label, stats, 17, accent)
     _skin_label(system_status, ui, 15, secondary)
-    _skin_label(system_fps_button_label, stats, 17, accent)
+    _skin_label(system_fps_button_label, ui, 20, accent)
+    for scope in _sound_controls:
+        for choice in _sound_controls[scope]:
+            _skin_label(choice["label"] as Label, ui, 22, accent)
     for entry in system_graphics_tabs:
         _skin_label(entry["label"] as Label, ui, 23, accent)
     for entry in system_cel_buttons + system_resolution_buttons:
         _skin_label(entry["label"] as Label, stats, 23, accent)
     for entry in system_fps_rows:
-        _skin_label(entry["label"] as Label, stats, 23, accent)
+        _skin_label(entry["label"] as Label, ui if int(entry["group"]) == SOUND_TAB else stats, 23, accent)
         _skin_label(entry["value"] as Label, stats, 24, accent)
     _skin_label(system_fps_back_label, display, 23, accent)
     _skin_label(system_fps_note, ui, 17, secondary)
