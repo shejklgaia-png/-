@@ -94,6 +94,11 @@ const B := {
     "o0": {"turn": 24, "ch": Vector3(26, 30, 5), "cr": 0.0, "tk": 0.1, "R": [22, -34, 0.66, 0, 0], "L": [58, -48, 0.66, 0, 0]},
     "o1": {"turn": -14, "ch": Vector3(6, -24, -4), "cr": 0.0, "tk": 0.1, "R": [-92, -16, 0.97, 0, 0], "L": [70, -12, 0.95, 0, 0]},
     "o2": {"turn": -20, "ch": Vector3(-15, -30, -3), "cr": 0.0, "tk": 0.1, "R": [-116, -4, 0.99, 0, 0], "L": [92, 4, 0.98, 0, 0]},
+    # 踏みつけ(右足で): 背を向けたまま沈む → 片ひざを胸まで上げて浮く → 踏み抜く → 反対のひざが床に落ちて、つんのめる
+    "t0": {"turn": -10, "ch": Vector3(26, -22, 3), "cr": 1.2, "tk": 0.5, "R": [-128, -28, 0.90, 0, 0], "L": [96, -40, 0.90, 0, 0]},
+    "t1": {"turn": 14, "ch": Vector3(-12, 12, 6), "cr": 0.0, "tk": 0.5, "R": [-120, -6, 0.94, 0, 0], "L": [62, -30, 0.80, 0, 0]},
+    "t2": {"turn": 18, "ch": Vector3(26, 10, 4), "cr": 1.25, "tk": 0.5, "R": [-110, 34, 0.94, 0, 0], "L": [86, 6, 0.92, 0, 0]},
+    "t3": {"turn": 10, "ch": Vector3(46, 8, 8), "cr": 2.60, "tk": 0.2, "R": [-22, -40, 0.80, 0, 0], "L": [58, -64, 0.96, 0, 0]},
     "x4": {"turn": 6, "ch": Vector3(14, -5, 3), "cr": 1.2, "tk": 0.6, "R": [-60, -14, 0.84, 0, 0], "L": [66, -4, 0.88, 0, 0]}}
 static func flip(q: Dictionary) -> Dictionary:
     var m := func(a: Array) -> Array: return [-a[0], a[1], a[2], -a[3], a[4]]
@@ -240,7 +245,7 @@ static func swing(K: Array, t: float) -> Dictionary:
     return q
 static func foot_u(h: Array, t: float) -> float: return h[2] if h[1][7] == "io" else clampf((t + 0.05 - h[0][0]) / (h[1][0] - h[0][0]) * 1.15, 0.0, 1.0)
 static func put_swing(g: Node3D, q: Dictionary) -> String:
-    g.manual = true; g.rate = 1000.0; g.tws.clear(); g.s.crouch = q.cr; g.s.turn = q.turn; g.s.lean = 0.0; g.s.push = q.hip; g.s.tilt = 0.0; g.s.rig = q.get("rig", 1.0); g.s.tuck = q.tk; g.heel = [q.kl, q.kr]; g.knee = KNEE
+    g.manual = true; g.rate = 1000.0; g.tws.clear(); g.s.crouch = q.cr; g.s.turn = q.turn; g.s.lean = q.get("lean", 0.0); g.s.push = q.hip; g.s.tilt = 0.0; g.s.rig = q.get("rig", 1.0); g.s.tuck = q.tk; g.heel = [q.kl, q.kr]; g.knee = q.get("knee", KNEE)
     var conv: Basis = q.get("conv", Basis.IDENTITY)
     for i in 2: g.feet[i].p = q.feet[i].p + Vector3(0, [q.ul, q.ur][i], 0); g.feet[i].p.y += 0.0 if q.has("conv") else g.floor_y.call(g.feet[i].p) - 5.0; g.feet[i].yaw = q.feet[i].yaw; g.feet[i].t = 1.0
     for k in g.BONES: g.goal[k] = Vector3.ZERO; g.ang[k] = Vector3.ZERO
