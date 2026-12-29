@@ -2,7 +2,7 @@ extends Node3D
 ## 顔が食らいついて引きずった跡。歯の数だけ溝が走り、両縁の鋼板がめくれ、溝の底が赤く焼けて冷めていく。跡はそのまま甲板に残る
 ## 自分の -z が引きずる向き、原点が食らいついた所
 const Kit = preload("res://mega/mega_kit.gd")
-var mat: ShaderMaterial; var t := 0.0; var pull := 0.28; var cool := 3.2; var tips := []; var fx: Node3D; var said := 0
+var mat: ShaderMaterial; var t := 0.0; var pull := 0.28; var cool := 1.9; var tips := []; var fx: Node3D; var said := 0
 var _v := PackedVector3Array(); var _n := PackedVector3Array(); var _c := PackedColorArray(); var _u := PackedVector2Array(); var _e := PackedVector2Array(); var _z := PackedFloat32Array()
 const STEEL := Color(0.72, 0.71, 0.72); const DECK := Color(0.50, 0.485, 0.47); const RAW := Color(0.95, 0.95, 0.97); const HOT := Color(1.0, 0.42, 0.08); const PIT := Color(0.10, 0.09, 0.10)
 func tri(a: Vector3, b: Vector3, c: Vector3, col: Color, emit := 0.0, layer := 6.0) -> void:
@@ -28,7 +28,10 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
                 else: R_.append(row)
         for i in n:
             var a: Array = L[i]; var b: Array = L[i + 1]; var c: Array = R_[i]; var d: Array = R_[i + 1]; var ht := 1.0
-            face_up(a[0], c[0], d[0], HOT, ht, 5.0); face_up(a[0], d[0], b[0], HOT, ht, 5.0)                                             # 溝の底
+            var f0 := float(i) / n; var lo := smoothstep(0.10, 0.85, f0)      # 溝の底。焼けて黒ずみ、熱はいちばん深い筋にだけ残って、食い込んだ側から先に冷える
+            var ac: Vector3 = a[0].lerp(c[0], r.randf_range(0.36, 0.44)); var ca: Vector3 = a[0].lerp(c[0], r.randf_range(0.54, 0.64)); var bd: Vector3 = b[0].lerp(d[0], r.randf_range(0.36, 0.44)); var db_: Vector3 = b[0].lerp(d[0], r.randf_range(0.54, 0.64)); var soot := PIT.lerp(Color(0.24, 0.17, 0.14), 0.3 + 0.5 * lo)
+            face_up(a[0], ac, bd, soot, 0.0, 5.0); face_up(a[0], bd, b[0], soot, 0.0, 5.0); face_up(ca, c[0], d[0], soot, 0.0, 5.0); face_up(ca, d[0], db_, soot, 0.0, 5.0)
+            var hc := Color(0.40, 0.09, 0.03).lerp(Color(0.98, 0.40, 0.10), lo * lo) if i % 4 != 1 or lo > 0.7 else soot; var hh := ht if hc != soot else 0.0; face_up(ac, ca, db_, hc, hh, 5.0); face_up(ac, db_, bd, hc, hh, 5.0)
             for e in [[a, b, 1.0], [c, d, -1.0]]:
                 var p: Array = e[0]; var q: Array = e[1]
                 for m in [[0, 1, PIT.lerp(STEEL, 0.35)], [1, 2, RAW], [2, 3, DECK if i % 3 else STEEL]]:

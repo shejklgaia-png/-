@@ -79,7 +79,7 @@ void fragment() {
         float z = floor(clamp((mega_sun * vec4(wp, 1.0)).z, 0.0, 1.0) * 32767.0); float a = floor(z / 1024.0); z -= a * 1024.0; float b = floor(z / 32.0);
         ALBEDO = (vec3(a, b, z - b * 32.0) * 5.0 + 89.0) / 255.0;
     } else {
-    if (mega_me.w > 0.5 && floor_y > 0.3) {
+    if (mega_me.w > 0.5 && floor_y > 0.3 && solid < 1.5) {      // solid=2: 自機の前でも抜かない(作業ロボ)
         float t = clamp(dot(VERTEX, mega_me.xyz) / dot(mega_me.xyz, mega_me.xyz), 0.0, 1.0);
         float r = mix(1.0, 1.75, t);
         float a = t < 0.88 ? smoothstep(r, r * 1.5, length(VERTEX - mega_me.xyz * t)) : 1.0;

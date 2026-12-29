@@ -2,7 +2,7 @@ extends Node3D
 ## 効果はまとめ描き: 煙と炎の玉・破片・弾を、それぞれ1回の描画命令で出す。透明は使わず、縮んで消える。
 var rng := RandomNumberGenerator.new()
 var scraps: Array = []; var streak: MultiMesh; var sparks: Array = []; var leaks: Array = []; var ground := Callable()      # ground: その点の真下の床の高さ
-var puff: MultiMesh; var shot: MultiMesh
+var puff: MultiMesh; var shot: MultiMesh; var rocket: MultiMesh; const Trace := preload("res://mega/trace.gd"); var trace: Node3D
 var eye := Vector3.ZERO
 var block := Callable()      # (前の位置, 今の位置, 除く部品) → 機体に当たった点。無ければ null
 var puffs: Array = []; var chips: Array = []; var shots: Array = []
@@ -49,8 +49,7 @@ func _ready() -> void:
     var pm := SphereMesh.new(); pm.radius = 1.0; pm.height = 2.0; pm.radial_segments = 14; pm.rings = 8; puff = _mm(pm, CAP, PUFF, true)
     for i in 3: scraps.append(_mm([_scrap(0), _scrap(1), _girder()][i], CAP)); (get_child(get_child_count() - 1) as MultiMeshInstance3D).material_override.set_shader_parameter("rim", 1.0)
     streak = _mm(_needle(), 160)
-    var c := SphereMesh.new(); c.radius = 1.0; c.height = 2.0; c.radial_segments = 6; c.rings = 2
-    shot = _mm(c, 90)
+    shot = _mm(Trace.body(0), 90); rocket = _mm(Trace.body(1, 8), 40); trace = Trace.new(); add_child(trace)
     for i in 3: var q: Node3D = load("res://mega/slam.gd").new(); add_child(q); slams.append(q)
 
 ## 丸い玉(80面)。面ごとの角張りが出ないよう、法線はなめらかにする
@@ -68,6 +67,7 @@ func _flat(_m: Mesh) -> ArrayMesh:
 func r3(a: float) -> Vector3: return Vector3(soft.randf_range(-a, a), soft.randf_range(-a, a), soft.randf_range(-a, a))
 
 func add_puff(p: Vector3, v: Vector3, r: float, life: float, col: Color, hot := false, grow := 1.8) -> void:
+    if not hot: var c := col.srgb_to_linear(); trace.smoke(p, v, r * 0.75, r * maxf(grow, 1.4) * 1.35, life * 1.15, 0.58, Color(c.r * tint.r, c.g * tint.g, c.b * tint.b)); return      # 炎でない物は、やわらかい煙で描く
     if puffs.size() >= CAP: puffs.pop_front()
     puffs.append({"p": p, "v": v, "r": r, "t": 0.0, "life": life, "c": col, "hot": hot, "g": grow, "b": Basis.from_euler(r3(3.0))})
 
@@ -79,8 +79,8 @@ func explode(p: Vector3, s := 1.0) -> void:
     var q := minf(s, 3.0); add_puff(p, Vector3.ZERO, s * 0.75, 0.07, Color.WHITE, true, 1.2)
     for i in int(6 + 4 * q):
         var d := r3(1.0).normalized(); add_puff(p + d * s * 0.25, d * s * soft.randf_range(3.0, 8.0), s * soft.randf_range(0.18, 0.42), soft.randf_range(0.14, 0.38), Color("ffd257"), true, 1.5)
-    for i in int(6 + 4 * q):
-        var d := r3(1.0).normalized(); d.y = absf(d.y) * 0.6; add_puff(p + d * s * 0.5, d * s * 1.5 + Vector3.UP * s * soft.randf_range(1.2, 2.8), s * soft.randf_range(0.16, 0.40), soft.randf_range(0.9, 1.9), smoke_col.darkened(soft.randf_range(0.15, 0.5)), false, 2.3)
+    for i in int(4 + 3 * q):      # 残る煙。やわらかく、ちぎれながら昇る
+        var d := r3(1.0).normalized(); d.y = absf(d.y) * 0.6; var g := soft.randf_range(0.11, 0.22); trace.smoke(p + d * s * 0.4, d * s * 2.2 + Vector3.UP * s * soft.randf_range(1.0, 2.4), s * soft.randf_range(0.30, 0.50), s * soft.randf_range(1.1, 1.9), soft.randf_range(1.0, 1.9), 0.62, Color(g * tint.r, g * 0.94 * tint.g, g * 0.88 * tint.b), 0.03 * i)
     spark(p, Vector3.UP * 3.0, int(12 + 10 * q), 9.0 + 3.0 * s); shards(p, int(5 + 5 * q), 0.26 * sqrt(s), 6.5 + 2.2 * s)
 ## 火花: 速い筋。落ちながら赤く冷め、床で跳ねる
 func spark(p: Vector3, dir: Vector3, n: int, sp := 9.0) -> void:
@@ -146,7 +146,8 @@ func dust(p: Vector3, r: float, n := 12) -> void:      # 低く、外へ流す�
     for i in n:
         var a := TAU * i / n + soft.randf() * 0.4
         var d := Vector3(cos(a), 0, sin(a))
-        add_puff(p + d * r * 0.6 + Vector3.UP * 0.15, d * r * soft.randf_range(1.6, 3.2) + Vector3.UP * soft.randf_range(0.05, 0.30), r * soft.randf_range(0.10, 0.19), soft.randf_range(0.5, 1.0), dust_col.darkened(soft.randf_range(0.0, 0.18)), false, 2.0)
+        if i % 3 == 2: continue
+        var c := dust_col.srgb_to_linear().darkened(soft.randf_range(0.0, 0.25)); trace.smoke(p + d * r * 0.6 + Vector3.UP * r * 0.10, d * r * soft.randf_range(1.8, 3.6) + Vector3.UP * soft.randf_range(0.05, 0.30), r * soft.randf_range(0.16, 0.28), r * soft.randf_range(0.45, 0.80), soft.randf_range(0.6, 1.2), 0.50, Color(c.r * tint.r, c.g * tint.g, c.b * tint.b))
 
 func steam(p: Vector3, v: Vector3, r := 0.35) -> void:
     add_puff(p, v + r3(0.6), r * 0.62, 0.42, Color("a8a39d"), false, 2.5)
@@ -260,7 +261,7 @@ func advance(dt: float) -> void:
         var p: Vector3 = d.at.call(); var v: Vector3 = (d.dir.call() as Vector3).normalized(); var pw: float = (1.0 - f * f) * (0.8 + 0.2 * sin(d.t * 31.0))
         if soft.randf() < dt * 42.0: add_puff(p + v * 0.1, v * 10.0 * pw * d.r + soft3(0.7), 0.13 * d.r, 0.30 + 0.16 * pw, Color("8d8478") if d.t < 0.42 else Color.WHITE, d.t >= 0.42, 3.2)
         if d.t >= 0.42 and soft.randf() < dt * 14.0: add_puff(p + v * 2.4 * pw * d.r, v * 2.0 + Vector3.UP * 2.4, 0.26 * d.r, 1.1, Color("2f2a2a"), false, 2.4)
-    k = 0; keep = []
+    k = 0; keep = []; var rk := 0
     var ended: Array = []
     for d in shots:
         d.t += dt
@@ -276,20 +277,36 @@ func advance(dt: float) -> void:
             if h != null:
                 if h.distance_to(d.b) < 0.9: ended.append(d.done)
                 elif d.r > 0.2: explode(h, d.r * 2.6)
-                else: add_puff(h, Vector3.UP, 0.28, 0.25, Color("ffd68a"), true)
+                else: strike(h, -dir)
                 continue
         d.last = p; d.n += 1
         if (d.arc > 0.5 or d.has("path")) and Vector2(p.x - d.b.x, p.z - d.b.z).length() < 9.0 and p.y > d.b.y: nd = _shade(nd, p, d.b.y - (0.0 if d.arc > 0.5 else 0.35), d.r * 2.6)
         dir = dir.normalized()
         var x := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized()
-        shot.set_instance_transform(k, Transform3D(Basis(x * d.r, x.cross(dir) * -d.r, dir * d.r * 2.4), p))
-        var c: Color = d.c; c.a = 0.0
-        shot.set_instance_color(k, c); k += 1
-        if d.trail and d.n % 2 == 0: add_puff(p - dir * d.r * 2.0, r3(0.3), d.r * 1.1, 0.6, Color("cfc4b8"), false, 1.6)
+        var v_: float = (p - (d.get("was", p) as Vector3)).length(); d["was"] = p      # 1コマに進んだ長さ
+        if d.has("path"):      # ミサイル: 羽根つきの胴。尾の炎と、つながった煙
+            var s: float = d.r * 0.78; if rk < 40: rocket.set_instance_transform(rk, Transform3D(Basis(x * s, x.cross(dir) * -s, dir * s * 3.4), p)); rocket.set_instance_color(rk, Color(tint.r, tint.g, tint.b, 1.0)); rk += 1
+            var e := p - dir * s * 3.3; trace.line(e - dir * s * soft.randf_range(3.6, 5.6), e + dir * s * 0.6, s * 0.85, 1.0, Trace.AMBER); trace.glow(e, s * 2.8, 0.8, Trace.AMBER)
+            if d.n % 2 == 0: for i in clampi(int(v_ / 0.45), 1, 2): trace.smoke(e - dir * (s * 3.0 + v_ * i), dir * 1.2 + r3(0.30), s * 0.9, s * 4.2, soft.randf_range(0.75, 1.15), 0.60)
+        elif d.trail:      # 砲弾: 黒い鋼の弾体。焼けた底が光り、薄い煙を引く
+            var s: float = d.r * 0.62; shot.set_instance_transform(k, Transform3D(Basis(x * s, x.cross(dir) * -s, dir * s * 2.5), p)); shot.set_instance_color(k, Color(tint.r, tint.g, tint.b, 1.0)); k += 1
+            var e := p - dir * s * 2.5; trace.line(e - dir * s * 9.0, e + dir * s * 0.8, s * 0.95, 0.95); trace.glow(e, s * 2.6, 0.9)
+            if d.n % 2 == 0: trace.smoke(e, r3(0.25), s * 0.9, s * 3.2, 0.8, 0.42, Color(0.22, 0.21, 0.20))
+        else: trace.line(p - dir * minf(1.9, d.sp * 0.055) * minf(1.0, 0.3 + d.t * 9.0), p + dir * 0.12, d.r * 0.62)      # 機関砲の曳光弾
         keep.append(d)
-    shots = keep; shot.visible_instance_count = k
+    shots = keep; shot.visible_instance_count = k; rocket.visible_instance_count = rk
     dark.visible_instance_count = nd
     for c in ended: c.call()
+    trace.flush(dt)
+## 砲口。炎が一瞬、煙は前と左右へ吹き、すぐ薄れる。d=砲身の向き, r=弾の太さ
+func muzzle(p: Vector3, d: Vector3, r: float) -> void:
+    trace.flash(p + d * r * 1.6, r * (5.5 if r > 0.2 else 4.2)); var x := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized()
+    if r <= 0.2: trace.smoke(p + d * 0.2, d * 2.0 + Vector3.UP * 0.4, 0.09, 0.45, 0.6, 0.42); return
+    for sx in [1.0, -1.0]: trace.flash(p + x * sx * r * 2.6 + d * r * 0.6, r * 3.0); for i in 3: trace.smoke(p + x * sx * r * 1.5, x * sx * (5.0 + 4.0 * i) + d * 2.0 + r3(0.7), r * 0.9, r * 4.6, 1.0 + 0.2 * i, 0.5, Color(0.25, 0.235, 0.215))
+    for i in 5: trace.smoke(p + d * r * 1.5, d * (4.0 + 5.0 * i) + r3(0.9), r * 1.0, r * 5.5, 1.1 + 0.16 * i, 0.55, Color(0.25, 0.235, 0.215))
+    spark(p, d * 9.0, 8, 6.0)
+## 小さい弾が物に当たった所。白い火花と、削れた粉。n=当たった面からはね返る向き
+func strike(p: Vector3, n: Vector3) -> void: trace.flash(p + n * 0.1, 0.34); spark(p, n * 3.5 + Vector3.UP * 1.2, 3, 5.0); trace.smoke(p + n * 0.1, n * 1.6 + Vector3.UP * 0.5, 0.10, 0.42, 0.45, 0.5, Color(0.25, 0.235, 0.215))
 
 func _shade(n: int, p: Vector3, y: float, r: float) -> int:
     if n >= 40: return n

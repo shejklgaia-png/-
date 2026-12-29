@@ -76,7 +76,7 @@ func after(dt: float) -> void:
         if act in ["hurt", "strike", "dash"] or over or quiet(): ready_ = {}
         if not near.is_empty(): marks3.ta = map.skin(surf); marks3.tb = map.skin(near.spot.to)
         marks3.advance(dt, near, ready_, P, map, surf)
-        enemies(dt); mobs.hold = over or quiet() or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); tin.advance(dt); cut_mobs(); fx.advance(dt)
+        enemies(dt); mobs.hold = over or quiet() or peek == "end" or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); tin.advance(dt); cut_mobs(); fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
     wear_view()
@@ -150,8 +150,9 @@ func graze(p: Vector3) -> bool:
     if over or not live: return false
     m.take(HURT.mob, (W() + Vector3.UP - p) * Vector3(1, 0, 1), true, true); burst.call("start_burst", p + Vector3.UP * world.position.y, Vector3.UP); snd("sting", 0.7); note("sting", surf); return true
 func ending() -> void:
-    var g := gen; peek = "end"; m.hands_off(); loom(Vector3(26.6, 26.2, 4.0), 158.0, 24.0); await wait(0.5); if g != gen: return
-    film(func(t): return [boss.W(Vector3(11.75, 17.4, -11.0 + minf(t, 4.0) * 0.2)), boss.W(Vector3(16.3, 18.3 + 2.0 * (1.0 - smoothstep(1.2, 2.6, t)), -2.4)), 64.0], 1.3); await wait(2.75); if g != gen: return
-    eyes(1.0, 0.2); roar(38.0, 0.5); note("end face"); await wait(1.0); if g != gen: return
+    var g := gen; peek = "end"; m.hands_off(); loom(Vector3(29.0, 26.4, 4.0), 212.0, 23.0); await wait(0.5); if g != gen: return
+    await wait(1.9); if g != gen: return
+    film(func(t): return [boss.W(Vector3(11.75, 17.4, -11.0 + minf(t, 4.0) * 0.2)), boss.W(Vector3(16.3, 18.3 + 3.0 * (1.0 - smoothstep(1.2, 2.8, t)), -2.4)), 64.0], 1.3); await wait(3.0); if g != gen: return
+    note("end face"); await loom_roar(0.8); if g != gen: return
     boss.tw("jaw", 14.0, 0.6); await wait(0.6); if g != gen: return
     m.goal_reached()

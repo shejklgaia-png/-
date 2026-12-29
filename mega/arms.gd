@@ -130,10 +130,10 @@ func clear(a: Vector3, z: Vector3, k: String) -> bool:      # a から z まで�
 func fire(k: String, speed: float, r: float, col: Color, done: Callable, i := 0, trail := false, far := 70.0) -> Vector3:
     var q := now(k, i); var m: Vector3 = q[0]; var e: Vector3 = m + q[1] * far; var h := ray(m, e, parts_of(k)); if not h.is_empty(): e = h.p
     elif e.y < 0.0 and m.y > 0.0: e = m.lerp(e, m.y / (m.y - e.y))
-    var w: Vector3 = b.W(e); fx.bullet(b.W(m), w, speed, r, col, done.bind(w), trail, 0.0, parts_of(k)); fx.add_puff(b.W(m), Vector3.ZERO, r * 2.2, 0.1, Color.WHITE, true); st[k].hold = 3; return w
+    var w: Vector3 = b.W(e); fx.bullet(b.W(m), w, speed, r, col, done.bind(w), trail, 0.0, parts_of(k)); fx.muzzle(b.W(m), (w - b.W(m)).normalized(), r * 1.0); st[k].hold = 3; return w
 ## 山なりに撃つ。lob() で向き終わっていること
 func fire_lob(k: String, to_w: Vector3, sec: float, arc: float, r: float, col: Color, done: Callable) -> void:
-    st[k].hold = 8; var m: Vector3 = b.W(now(k)[0]); fx.bullet(m, to_w, m.distance_to(to_w) / sec, r, col, done, true, arc, parts_of(k)); fx.add_puff(m, Vector3.ZERO, r * 3.0, 0.16, Color.WHITE, true)
+    st[k].hold = 8; var m: Vector3 = b.W(now(k)[0]); fx.bullet(m, to_w, m.distance_to(to_w) / sec, r, col, done, true, arc, parts_of(k)); fx.muzzle(m, (b.transform.basis * (now(k)[1] as Vector3)).normalized(), r)
 ## ミサイル: 筒から軸のとおりに出て、上へ回り、真上から落ちる。通れる道を探して返す(機体の座標。無ければ空)
 func plan(k: String, tube: int, to: Vector3) -> PackedVector3Array:
     var t: Transform3D = b.xf(k); var m: Vector3 = t * Vector3(-1.45 + 0.58 * (tube % 6), -0.4 + 0.8 * (int(tube / 6.0) % 2), 1.92); var z: Vector3 = t.basis.z.normalized(); var side := Vector3.UP.cross(z).normalized()

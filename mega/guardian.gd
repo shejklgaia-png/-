@@ -52,7 +52,7 @@ func lights() -> void:
 const LIFT := 6.0; const SOCKET := Vector3(0, 9.07 + LIFT, 17.6); const DOCK := Vector3(0, 5.0 + LIFT, 13.9); const RING_Y := 8.37 + LIFT; const GAP := 0.80
 const VN := 38      # 背骨の節の数
 const CAB := [[Vector3(0.50, 1.02, -0.42), 3.0], [Vector3(-0.50, 1.02, -0.42), 3.4], [Vector3(0.40, 0.45, -0.30), 2.4], [Vector3(-0.40, 0.45, -0.30), 2.0], [Vector3(0.22, 0.10, -0.26), 3.8], [Vector3(-0.22, 0.10, -0.26), 4.3]]      # 背中の付け根, 背骨の何m先へ
-var vt: MultiMesh; var cb: MultiMesh; var clamps: Array = []; var links: Array = []; var lag := Vector3.ZERO; var tail := Vector3.ZERO; var tail_v := Vector3.ZERO
+var vt: MultiMesh; var cb: MultiMesh; var clamps: Array = []; var links: Array = []; var arcs: Array = []; var lag := Vector3.ZERO; var tail := Vector3.ZERO; var tail_v := Vector3.ZERO
 func wire() -> void:
     var hold: Node3D = get_parent()
     for q in [["vert", VN], ["cable", 48]]:
@@ -76,20 +76,22 @@ func _spine(dt: float) -> void:
     if s.cut > 0.5: p1.y = maxf(p1.y, 5.62); p2.y = SOCKET.y - 3.2
     p1.y += s.rear; p2.y -= s.rear * 0.55 + minf(s.rear, 1.0) * 2.6 * dn      # rear: 壁から低く出て立ち上がり、体の後ろで折れる(鎌首)
     p1.y = clampf(p1.y, 5.6, maxf(10.7, a.y + 1.4) + s.arch + s.rear * 2.2); p2.y = clampf(p2.y, 5.6, SOCKET.y + 1.0); if s.taut > 0.0: var j: Vector3 = Vector3(0.05 * sin(T * 71.0), 0.06 * sin(T * 83.0), 0) * s.taut; p1 += j; p2 -= j
-    links.clear(); var last_ := a; var acc := 0.0; var want := 0.42; var n := 0
+    links.clear(); arcs.clear(); var out_ := -1.0; var last_ := a; var acc := 0.0; var want := 0.42; var n := 0
     for i in 91:
         var t := minf((i + 1) / 90.0, 1.0); var u := 1.0 - t; var p := a * u * u * u + p1 * 3.0 * u * u * t + p2 * 3.0 * u * t * t + end_ * t * t * t if i < 90 else SOCKET; if s.snake > 0.0 and i < 90: p.x += s.snake * sin(t * TAU * 1.15 - T * 3.4) * sin(PI * t); p.y = maxf(p.y, 5.6)
         if p.z < 15.9: p.y = maxf(p.y, lerpf(5.6, lerpf(minf(a.y - 0.1, 11.62), 11.62, smoothstep(0.0, 0.35, t)), smoothstep(10.8, 12.5, p.z)))      # 壁の張り出しの上に乗って垂れる
         var l := last_.distance_to(p); var z := (p - last_) / maxf(l, 1e-5)
         while acc + l >= want and n < VN:
-            var c := last_ + z * (want - acc); var sc := lerpf(0.62, 1.0, clampf(want / 5.0, 0.0, 1.0)); var x := Vector3.UP.cross(z).normalized(); links.append(Transform3D(Basis(x * sc, z.cross(x) * sc, z * lerpf(0.80, 1.0, clampf(want / 3.0, 0.0, 1.0))), c)); n += 1; want += GAP * lerpf(0.80, 1.0, clampf(want / 3.0, 0.0, 1.0))
+            var c := last_ + z * (want - acc); var sc := lerpf(0.62, 1.0, clampf(want / 5.0, 0.0, 1.0)); var x := Vector3.UP.cross(z).normalized(); arcs.append(want); links.append(Transform3D(Basis(x * sc, z.cross(x) * sc, z * lerpf(0.80, 1.0, clampf(want / 3.0, 0.0, 1.0))), c)); n += 1; want += GAP * lerpf(0.80, 1.0, clampf(want / 3.0, 0.0, 1.0))
+        if out_ < 0.0 and p.z > 15.6: out_ = acc + l * clampf((15.6 - last_.z) / maxf(p.z - last_.z, 1e-4), 0.0, 1.0)      # 背骨が壁の穴へ入る所までの長さ
         acc += l; last_ = p
+    if out_ < 0.0: out_ = acc
+    for i in links.size(): links[i] = (links[i] as Transform3D) * Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.001, smoothstep(0.0, 0.7, acc - arcs[i]))), Vector3.ZERO)      # 穴の奥で、じわりと現れる
     for i in VN: vt.set_instance_transform(i, links[i] if i < links.size() else Transform3D(Basis.from_scale(Vector3.ZERO), SOCKET))
     # 背中から背骨へ渡る太い線。長さは変わらないので、近いほど大きく垂れる
     var tb: Transform3D = inv * parts.torso.global_transform; var m := 0
     for q in CAB:
-        var e0: Vector3 = tb * (q[0] as Vector3); var w := 0; while w < links.size() - 1 and 0.42 + GAP * w < q[1] and links[w].origin.z < 15.6: w += 1
-        var e1: Vector3 = links[w] * Vector3(signf(q[0].x) * 0.40, -0.12, 0)
+        var e0: Vector3 = tb * (q[0] as Vector3); var e1 := on_spine(softmin(q[1], out_, 0.5), signf(q[0].x))      # 付け根は、節から節へ跳ばず、背骨の上をなめらかに滑る
         if s.cut > 0.5: e1 = e0 + Vector3(signf(q[0].x) * 0.35, -1.9, 0.5); e1.y = maxf(e1.y, 5.1)
         var ch := e0.distance_to(e1); var len_: float = q[1] + 0.35; var sag := sqrt(maxf(0.0, 0.375 * ch * (len_ - ch))) if s.cut < 0.5 else 0.15; var pr := e0
         for i in 8:
@@ -97,6 +99,11 @@ func _spine(dt: float) -> void:
     for i in 6:      # 壁の留め具
         var an := deg_to_rad(ANG[i]); var up := Vector3(sin(an), -cos(an), 0); var z := Vector3(0, 0, -1); var o := Vector3(-sin(an) * 4.25, RING_Y + cos(an) * 4.25, 14.6)
         clamps[i].transform = Transform3D(Basis(up.cross(z), up, z) * Basis(Vector3.RIGHT, deg_to_rad(82.0) * (1.0 - clampf(s.clamp * 1.6 - i * 0.1, 0.0, 1.0))), o)
+static func softmin(a: float, b: float, k: float) -> float: var h := clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return lerpf(b, a, h) - k * h * (1.0 - h)
+func on_spine(at: float, x: float) -> Vector3:
+    var o := Vector3(x * 0.40, -0.12, 0); if links.is_empty(): return SOCKET + o
+    var i := 0; while i < links.size() - 2 and arcs[i + 1] < at: i += 1
+    var j := mini(i + 1, links.size() - 1); var u := clampf((at - arcs[i]) / maxf(arcs[j] - arcs[i], 1e-3), 0.0, 1.0); return ((links[i] as Transform3D) * o).lerp((links[j] as Transform3D) * o, u)
 func plant() -> void:
     for i in 2: feet[i].p = ideal(i); feet[i].t = 1.0; feet[i].yaw = rotation.y
 # life: 生きている感じの強さ: 呼吸, 体重の移し替え, 腕の揺れ

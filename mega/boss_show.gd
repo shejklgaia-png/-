@@ -12,7 +12,7 @@ const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前へ�
 var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
 var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
 var drive := 0.0; var advance_z := 0.0
-var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "bed": 0.0, "press": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
+var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "press": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
     "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0}
 var tweens: Array = []
 const INNER := ["in_shaft", "in_keel", "in_core", "kcore", "kshell"]; const LIT := ["in_cap", "in_shaft", "in_keel", "in_gear", "in_core", "kshell", "in_lung", "in_rods", "in_rotor"]; var gears: Array = []; var organs := {}; var mill_a := 0.0; var mill_t := 0.0
@@ -291,7 +291,7 @@ func look_yaw_pitch(k: String, to: Vector3, up_off: float) -> Vector2:
     return Vector2(rad_to_deg(atan2(d.x, d.z)), -rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())))
 
 func advance(dt: float) -> void:
-    T += dt; rig.step(dt)
+    T += dt; rig.step(dt); _heel(dt)
     if rig.on: s.neck = polar(rig.p); if s.neck.x < -90.0: s.neck.x += 360.0
     if wrecked: var z := 1.0 if sin(T * 2.3) + sin(T * 5.9) + sin(T * 0.7) < 1.9 else (0.25 if fmod(T, 0.11) < 0.06 else 0.9); _lamp("power", z)
     advance_z += drive * dt
@@ -352,11 +352,18 @@ func advance(dt: float) -> void:
     arms.advance(dt)
     apply(dt); arms.sync()
 
+## 首の重さで、巨体がわずかに傾く。大きく動いて止まると、サスペンションで揺り返す
+var heel := Vector2.ZERO; var heel_v := Vector2.ZERO
+func _heel(dt: float) -> void:
+    if within: heel = Vector2.ZERO; heel_v = Vector2.ZERO; return
+    var p := at("head"); var to := Vector2(clampf(p.x / 27.0, -1.0, 1.0) * 0.55, clampf((p.z - 37.0) / 60.0, -1.0, 0.2) * 0.26); var w := TAU * 0.52
+    if rig.on: to += Vector2(clampf(rig.acc.x * -0.0035, -0.25, 0.25), clampf(rig.acc.z * -0.002, -0.14, 0.14))
+    heel_v = (heel_v + (to - heel) * w * w * dt) / (1.0 + 2.0 * 0.30 * w * dt + w * w * dt * dt); heel += heel_v * dt
 func apply(_dt: float) -> void:
     var t: float = s.tilt
     var j: float = s.shake * 0.25
     var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
-    transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t), 0, deg_to_rad(-1.35 * t))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
+    transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
     var step := Kit.belt_length() / 46.0
     if belt_was != advance_z:                 # 止まっている間は履帯を計算し直さない
         belt_was = advance_z
@@ -380,11 +387,12 @@ func apply(_dt: float) -> void:
     var a := deg_to_rad(s.jib)
     parts.crane_jib.transform = Transform3D(Basis(Vector3.RIGHT, a), rest.crane_jib.origin)
     var o: Vector3 = rest.crane_jib.origin
-    parts.crane_hook.position = Vector3(o.x, o.y + 9.0 * sin(a) - 8.7, o.z - 9.0 * cos(a))
-    parts.crane_tray.position = Vector3(o.x, o.y - 9.0 * sin(a) - 10.5, o.z + 9.0 * cos(a))
+    var sw: float = s.swing * sin(T * 1.75); parts.crane_hook.position = Vector3(o.x, o.y + 9.0 * sin(a) - 8.7, o.z - 9.0 * cos(a) - sw * 1.3); parts.crane_hook.rotation.x = -sw * 0.10
+    parts.crane_tray.position = Vector3(o.x, o.y - 9.0 * sin(a) - 10.5, o.z + 9.0 * cos(a) + sw)
     if dead.has("pod_L0") and dead.pod_L0 is float: dead.pod_L0 = minf(float(dead.pod_L0) + _dt, 9.0); _pod_slide(dead.pod_L0)
     _hook(_dt)
     # 荷台・床板・押しつぶし機・コンベア
+    _press_bed(_dt)
     var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.RIGHT, deg_to_rad(-s.bed)); parts.bed.transform = Transform3D(br, pv + br * (rest.bed.origin - pv))
     var ba: float = -0.62 * s.brk; var bp := Vector3(14.2, 9.0, 19.4); parts.deck1_break.transform = Transform3D(Basis(Vector3.BACK, ba), bp + Vector3(1.4 * s.brk, -4.0 * s.brk * s.brk, 0) + Basis(Vector3.BACK, ba) * (rest.deck1_break.origin - bp))      # 外側から折れて落ち、履帯に当たって砕ける
     parts.deck1_break.visible = s.brk < 0.30; parts.deck1_torn.visible = s.brk >= 0.30
@@ -397,6 +405,17 @@ func apply(_dt: float) -> void:
         var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4]); z = z.normalized()
         var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
         q[0].transform = Transform3D(Basis(x * q[3], z.cross(x) * q[3], z * l), pa)
+
+## 伸ばした首の腕は、荷台の前の壁より低くなる。傾いて上がってきた荷台は、腕に押さえつけられて、そこまで下がる(2026-12-29 に腕の仰角ごとに実際の形で測った、当たらない傾きの上限)
+var bed_was := 0.0; var bed_said := 0.0
+func _press_bed(dt: float) -> void:
+    var z: Vector3 = (at("boom", Vector3.BACK) - at("boom")).normalized(); var cap := 99.0; bed_said = maxf(0.0, bed_said - dt)
+    if z.z < -0.3 and s.free > 0.5: var d := rad_to_deg(asin(clampf(absf(z.y), 0.0, 1.0))) - 30.0; cap = maxf(0.0, 0.2 + 0.35 * d + 0.026 * d * d) if d > 0.0 else 0.0
+    var v: float = s.bed if s.bed <= 0.0 else minf(minf(s.bed, cap), maxf(bed_was, 0.0) + 12.0 * dt)
+    if cap < s.bed and bed_was - v > 0.10 and bed_said <= 0.0 and v > 0.0:
+        bed_said = 1.2; s.shake = maxf(s.shake, 0.30); var q := at("boom", Vector3(0, -1.5, 14.0)); if snd.is_valid(): snd.call("slam", 0.6); snd.call("creak", 0.8)
+        fx.spark(W(q), transform.basis * Vector3(0, 2.0, -3.0), 16, 9.0); fx.dust(W(q), 1.2, 5)
+    s.bed = v; bed_was = v
 
 ## 首の頭とあごが、荷台の床・壁を突き抜けないように、当たる分だけ首の値を直す。s.bite は、わざと食い込ませてよい深さ
 func _support(m: Mesh, n: int) -> PackedVector3Array:

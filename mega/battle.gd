@@ -27,7 +27,14 @@ class Lean extends Node:
         if late: climb.shear()
         else: climb.lean.transform = Transform3D.IDENTITY
 
+## 回避・EN・盾は、ビットタラン戦で合わせた数値(scripts/bittaran_tuning.gd)と同じ物を使う。あちらの「調整」で変えた値も効く
+func _bittaran_tuned() -> bool: return BittaranTuning.on
+## 目の前の攻撃が来ている間の払いは、横蹴りや派生に取られず、必ず回避になる
+func _dodge_first() -> bool: return BittaranTuning.on and BittaranTuning.bool_sure_step and climb != null and climb.threatened()
+## 規定の場所へ跳ぶ時のENは、回避と違い、前の軽さのまま。続けて跳ぶ道で、息切れさせない
+func _leap_cost() -> float: return _step_energy_cost() * (15.0 / maxf(15.0, BittaranTuning.step_en) if _bittaran_tuned() else 1.0)
 func _ready() -> void:
+    BittaranTuning.begin(not SeraSave.validation_mode)
     climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
     super._ready()
     get_tree().physics_interpolation = false      # 足場・機体・カメラを同じ刻みで動かす
@@ -104,7 +111,7 @@ func _start_omni_step(flick: Vector2) -> bool:
     if _swing_locked(): queued_step_flick = flick; return false
     var f: Dictionary = climb.leap_for(flick, _screen_drag_to_ground(flick.normalized()).normalized())
     if f.is_empty(): return super._start_omni_step(flick)
-    if not _spend_energy(_step_energy_cost()): _warn_flick_out_of_energy(); return false
+    if not _spend_energy(_leap_cost()): _warn_flick_out_of_energy(); return false
     if landing_active: landing_active = false; landing_from_somersault = false; landing_elapsed = 0.0; gesture_suppressed_from_landing = false; rig.call("finish_jump", false, false)
     _cancel_combo_followup_windows_for_movement(); if combat_state != CombatState.IDLE: _cancel_attack()
     if step_active: _finish_side_step(false)

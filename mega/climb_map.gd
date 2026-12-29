@@ -49,7 +49,7 @@ func build() -> void:
     _deck("deck1_f", 9.5, 13.9, 21.05, 22.15, 38.75); _deck("deck1_m", 9.5, 13.9, 21.05, -11.0, 16.65); _deck("deck2", 15.0, 11.5, 17.1, -9.2, -2.6)
     for q in [["deck1_f", 14.4, 34.5, 0.9, 1.3], ["deck1_f", 14.3, 31.6, 0.75, 0.75], ["deck1_f", 20.3, 33.5, 0.85, 0.95],  ["deck1_m", 14.2, 8.0, 0.8, 1.7], ["deck1_m", 14.2, 3.5, 0.75, 1.0], ["deck1_m", 20.3, -8.6, 0.9, 0.9], ["deck2", 16.4, -6.6, 0.9, 0.9]]:
         _block(q[0], xz(rest * Vector3(q[1], 9.5, q[2])), Vector2(1, 0), Vector2(q[3], q[4]))
-    _block("deck1_f", xz(rest * Vector3(20.55, 9.5, 27.75)), Vector2(1, 1), Vector2(2.15, 1.2))      # 作業ロボの物陰。正面から走り込んでも止まらず、内側へ流れるように斜めに置く
+    _block("deck1_f", xz(rest * Vector3(20.55, 9.5, 27.75)), Vector2(1, 1), Vector2(2.35, 1.35))      # 作業ロボの物陰。正面から走り込んでも止まらず、内側へ流れるように斜めに置く
     # 規定の跳び場所
     var E: Dictionary = L.E; var C: Dictionary = L.C; var A: Dictionary = L.A
     _spot("束1", "ground", "E", E.b + E.u * 1.25 - E.x * 3.5, E.b + E.u * 1.25 + E.x * 3.5, E.b - E.u * 0.9 - E.x * 2.9, E.b - E.u * 0.9 + E.x * 2.9)

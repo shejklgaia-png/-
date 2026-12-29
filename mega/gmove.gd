@@ -232,7 +232,7 @@ static func put_swing(g: Node3D, q: Dictionary) -> String:
         r[s] = g.reach(s, o + ax * a[2] * L_, tg * (-1.0 if s == "R" else 1.0) * (1.0 - 2.0 * bl) + conv * Vector3(0, 0.25 - 0.45 * bl + 2.4 * bl * (1.0 - bl), 0), d, e)      # ひじは振りの後ろ側へ。振りかぶりでは先に出て、手と盾が後から付いてくる
         for k in r[s]: if g.goal.has(k): g.goal[k] = r[s][k]; g.ang[k] = r[s][k]
     g.advance(0.0); return "ひじ R%.0f L%.0f 手首 R%.0f L%.0f 足 L%.2f R%.2f 胸%.0f 掌 R%.1f L%.1f" % [r.R.bend, r.L.bend, r.R.wrist, r.L.wrist, g.miss[0], g.miss[1], tot, g.parts.handR.global_transform.basis.x.normalized().y, -g.parts.handL.global_transform.basis.x.normalized().y]
-const LOCK := 0.12
+const LOCK := 0.07
 ## 宙に浮いた体。H=腰の場所。腰を軸に、向き・前傾・横傾きを付ける。腕の向きは床から見た水平のまま
 static func put_air(g: Node3D, p: Dictionary, H: Vector3, yaw: float, pitch: float, roll: float, legs: Array, toe: float) -> String:
     var R := Basis.from_euler(Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll))); g.yaw = yaw; g.rotation = Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll)); g.position = H - R * Vector3(0, 3.12 - 0.62 * p.cr, 0)
@@ -259,12 +259,12 @@ static func hip_at(K: Array, t: float) -> float: var h := seg(K, t + 0.05); retu
 static func chase(D: Dictionary, t: float, dt: float, g: Node3D, me: Vector3, st: Dictionary) -> Dictionary:
     var K: Array = D.K; var HITS: Array = D.hits; var FROM: Array = D["from"]; var q := swing(K, t)
     if st.is_empty(): st.merge({"H": Vector3(g.position), "yaw": g.rotation.y, "v": 0.0, "gain": 1.0, "hip": q.hip, "key": -1.0, "feet": [{"p": Vector3(g.feet[0].p), "yaw": g.rotation.y}, {"p": Vector3(g.feet[1].p), "yaw": g.rotation.y}]}); st.H += Vector3(sin(st.yaw), 0, cos(st.yaw)) * q.hip
-    var to: Vector3 = me - st.H; var off := angle_difference(st.yaw, PI + clampf(angle_difference(PI, atan2(to.x, to.z)), -1.0, 1.0)); var goal := 0.0; var n := 0
+    var to: Vector3 = me - st.H; var off := angle_difference(st.yaw, PI + clampf(angle_difference(PI, atan2(to.x, to.z)), -1.45, 1.45)); var goal := 0.0; var n := 0
     while n < HITS.size() - 1 and t >= HITS[n]: n += 1
     if t >= FROM[n] and t < HITS[n] - LOCK:
-        goal = clampf(off * 9.0, -3.3, 3.3); var rest_ := hip_at(K, HITS[n]) - hip_at(K, t); st.gain = lerpf(st.gain, clampf((Vector2(to.x, to.z).length() - D.reach[n]) / maxf(rest_, 0.2), 0.45, 1.55), 1.0 - exp(-14.0 * dt))
+        goal = clampf(off * 11.0, -4.2, 4.2); var rest_ := hip_at(K, HITS[n]) - hip_at(K, t); st.gain = lerpf(st.gain, clampf((Vector2(to.x, to.z).length() - D.reach[n]) / maxf(rest_, 0.2), 0.40, D.get("far", 2.1)), 1.0 - exp(-14.0 * dt))
     elif t > HITS[n] or n > 0 and t < FROM[n]: st.gain = move_toward(st.gain, 1.0, dt * 4.0)
-    st.v = move_toward(st.v, goal, dt * (26.0 if goal != 0.0 else 44.0)); st.yaw += st.v * dt; var F := Vector3(sin(st.yaw), 0, cos(st.yaw)); var X := Vector3(F.z, 0, -F.x)
+    st.v = move_toward(st.v, goal, dt * (34.0 if goal != 0.0 else 44.0)); st.yaw += st.v * dt; var F := Vector3(sin(st.yaw), 0, cos(st.yaw)); var X := Vector3(F.z, 0, -F.x)
     var dz: float = q.hip - st.hip; st.hip = q.hip; st.H += F * dz * (st.gain if dz > 0.0 else 1.0); st.H.x = clampf(st.H.x, -4.6, 4.6); st.H.z = clampf(st.H.z, -5.0, 10.0)      # 壁へは寄らない
     var h := seg(K, t + 0.05)
     for i in 2:

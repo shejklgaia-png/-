@@ -3,15 +3,15 @@ extends Node3D
 ## おろおろ → プレイヤーに気づく → 跳び上がって驚く → かげへ逃げ込み、頭を抱えて屈み、震える。
 ## 驚きは頭 → 肩 → ひじ → 胴 → 膝の順に遅れて伝わる。遅れは、部位ごとに固さの違うばねで出す
 const AT := Vector3(19.75, 9.5, 28.6)      # 排気口の原点(機体座標)。ロボの座標もここが原点。+x=甲板の外側、-x=プレイヤーが通る側、+z=プレイヤーが来る側
-const STAND := Vector3(-0.42, 0, -0.98); const HIDE := Vector3(-1.02, 0, -1.22)
-const BIG := 1.12; const SEE := 10.6; const L1 := 0.25; const L2 := 0.35; const G1 := 0.31; const G2 := 0.31
+const STAND := Vector3(-0.50, 0, -0.86); const HIDE := Vector3(-0.58, 0, -1.02)
+const BIG := 1.62; const DUCT := 1.12 / BIG; const SEE := 7.6; const L1 := 0.25; const L2 := 0.35; const G1 := 0.31; const G2 := 0.31
 ## [固さ(回/秒), 減衰]。頭が先、胴が後
 const F := {"pos": [2.0, 0.95], "yaw": [2.6, 0.85], "hip": [3.4, 0.52], "lean": [2.5, 0.55], "side": [2.2, 0.5], "tw": [2.8, 0.6], "hp": [5.0, 0.5], "hy": [4.6, 0.6], "hr": [4.0, 0.45], "sh": [5.5, 0.6], "L": [3.8, 0.55], "R": [3.5, 0.5], "hold": [4.0, 0.75], "lid": [9.0, 0.9], "px": [8.0, 1.0], "py": [8.0, 1.0], "ps": [9.0, 0.7], "toe": [4.0, 0.8], "in": [4.0, 0.8]}
 const IDLE := {"pos": STAND, "yaw": 0.1, "hip": 0.655, "lean": 9.0, "side": 0.0, "tw": 0.0, "hp": 6.0, "hy": 0.0, "hr": 0.0, "sh": 0.03, "L": Vector3(0.10, 0.36, 0.25), "R": Vector3(-0.07, 0.20, 0.25), "hold": 0.0, "lid": -30.0, "px": 0.0, "py": 0.0, "ps": 1.0, "toe": 0.0, "in": 0.0}
 ## おろおろ。[始まる秒, 変える所]。物かげから覗く → 逆を見る → 重機を見上げる → 右往左往 → 後ろを気にする → 肩を落とす
 const FRET := [[0.0, {"yaw": -0.25, "hy": 40.0, "hp": 4.0, "lean": 17.0, "side": 5.0, "px": 0.022, "hip": 0.64}], [0.85, {"yaw": 0.05, "hy": -44.0, "hp": 2.0, "lean": 12.0, "side": -5.0, "px": -0.022}],
-    [1.6, {"hy": -18.0, "hp": -26.0, "lean": 0.0, "side": 0.0, "py": 0.018, "px": 0.0, "sh": 0.06, "lid": -40.0}], [2.35, {"pos": Vector3(-0.72, 0, -1.02), "yaw": -0.9, "hy": -20.0, "hp": 8.0, "lean": 14.0, "py": 0.0, "lid": -30.0, "sh": 0.03}],
-    [3.05, {"pos": Vector3(-0.18, 0, -1.05), "yaw": 0.9, "hy": 24.0}], [3.75, {"pos": Vector3(-0.60, 0, -1.0), "yaw": -0.7, "hy": -30.0}], [4.45, {"pos": STAND, "yaw": -2.5, "hy": -26.0, "hp": 0.0, "lean": 10.0, "px": -0.02}],
+    [1.6, {"hy": -18.0, "hp": -26.0, "lean": 0.0, "side": 0.0, "py": 0.018, "px": 0.0, "sh": 0.06, "lid": -40.0}], [2.35, {"pos": Vector3(-0.80, 0, -0.90), "yaw": -0.9, "hy": -20.0, "hp": 8.0, "lean": 14.0, "py": 0.0, "lid": -30.0, "sh": 0.03}],
+    [3.05, {"pos": Vector3(-0.30, 0, -0.92), "yaw": 0.9, "hy": 24.0}], [3.75, {"pos": Vector3(-0.68, 0, -0.88), "yaw": -0.7, "hy": -30.0}], [4.45, {"pos": STAND, "yaw": -2.5, "hy": -26.0, "hp": 0.0, "lean": 10.0, "px": -0.02}],
     [5.3, {"yaw": 0.0, "hy": 10.0, "hp": 10.0, "px": 0.0, "R": Vector3(-0.16, 0.76, 0.22)}], [6.1, {"hy": -12.0, "hr": -8.0, "side": -4.0}], [6.7, {"R": Vector3(-0.07, 0.20, 0.25), "hr": 0.0, "side": 0.0, "hp": 22.0, "lean": 21.0, "sh": -0.03, "hip": 0.60, "lid": 18.0, "py": -0.012}], [7.7, {}]]
 const LOOP := 7.9
 var c: Node; var b: Node3D; var p := {}; var s := {}; var v := {}; var g := {}; var foot := []; var st := "fret"; var t := 0.0; var T := 0.0; var k := -1; var air := 0.0; var airv := 0.0; var fly := false
@@ -19,9 +19,10 @@ var cy := 0.0; var cv := 0.0; var ck := 0.0; var wind := 0.0; var wr := Transfor
 
 func setup(parts: Dictionary, mat: Material) -> void:
     position = AT; scale = Vector3.ONE * BIG; set_meta("sera_no_view_edges", true)
+    var own: ShaderMaterial = mat.duplicate(); own.set_shader_parameter("solid", 2.0); own.set_shader_parameter("flash", 0.09)      # 自機のまわりを透かす処理から外し、日かげでも沈まないよう少し明るくする
     for q in [["body", 1], ["head", 1], ["lid", 1], ["pupil", 2], ["cap", 1], ["key", 1], ["arm", 2], ["fore", 2], ["thigh", 2], ["shin", 2], ["foot", 2], ["wrench", 1], ["duct", 1], ["kit", 1]]:
-        for i in q[1]: var mi := MeshInstance3D.new(); mi.mesh = parts["mob_tin_" + q[0]]; mi.material_override = mat; mi.name = "%s%d" % [q[0], i]; add_child(mi); p[q[0] + (str(i) if q[1] > 1 else "")] = mi
-    p.kit.transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(-0.10, 0, -2.0)); reset()
+        for i in q[1]: var mi := MeshInstance3D.new(); mi.mesh = parts["mob_tin_" + q[0]]; mi.material_override = own; mi.name = "%s%d" % [q[0], i]; add_child(mi); p[q[0] + (str(i) if q[1] > 1 else "")] = mi
+    p.kit.transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(-0.10, 0, -1.62)); p.duct.scale = Vector3.ONE * DUCT; reset()
 func reset() -> void:
     s = IDLE.duplicate(true); g = IDLE.duplicate(true); v.clear(); st = "fret"; t = 0.0; k = -1; air = 0.0; airv = 0.0; fly = false; cy = 0.0; cv = 0.0; ck = 0.0; held = 1.0; loose = false; gone = 0.0; flin = 0.0; beat = 0; look = 0.0; rate = 0.17; up_ = 0.07; foot = []
     for q in s: v[q] = s[q] * 0.0
@@ -131,6 +132,7 @@ func pose() -> void:
     var blink := 1.0 if (st == "fret" and fmod(T, 2.7) < 0.10) or flin > 0.0 else 0.0
     p.lid.transform = H * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(lerpf(clampf(s.lid, -50.0, 88.0), 84.0, blink))), Vector3(0, 0.248, 0.172))
     for i in 2: p["pupil%d" % i].transform = H * Transform3D(Basis.from_scale(Vector3(s.ps, s.ps, 1.0)), Vector3(side(i) * 0.092 + s.px, 0.248 + s.py, 0.234 - (s.px * s.px + s.py * s.py) * 9.0))
+    if c.fx.get("trace") != null and visible: var q: Vector3 = to_global(H * Vector3(0, 0.44 + cy, 0.20)); c.fx.trace.glow(c.fx.to_local(q), 0.20 + 0.02 * sin(T * 9.0), 0.75, Color(1.0, 0.74, 0.36))      # 帽子の小さな灯り。目につく印
     p.cap.transform = H * Transform3D(Basis.from_euler(Vector3(-ck * 0.35 * minf(1.0, cy * 8.0) + 0.05, 0.0, ck * 0.30 * minf(1.0, cy * 8.0) + a * j * 0.02)), Vector3(0, 0.405 + cy + a * absf(j) * 0.003, 0.0))
     var W := Transform3D(Basis(Vector3.BACK, -0.62) * Basis(Vector3.UP, 0.0), Vector3(0.015, 0.29, 0.235))      # 胸に抱えたスパナ
     if loose: p.wrench.transform = wr
