@@ -1,0 +1,105 @@
+name: Package SERA 705 Iron Fang update 294
+on:
+  push:
+    branches: ['build/sera-iron-fang-build-705-294']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '1d76f602cee01b12d5ce1661989416cf8e00dca1'
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin 95e8d5eb06f15fff1c10bbef334c8fcbad6dc41f 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = c344ace199e5bbd0cf2024c5050a08b8beb9fc40
+          test "$(git rev-parse origin/sera-android-signer)" = 173928720578cbe7ca6eaaec9f312d0c1e238167
+          test "$(git rev-parse HEAD)" = 1d76f602cee01b12d5ce1661989416cf8e00dca1
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --app 705 --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v806 Iron Fang adaptive score and heavy machinery battle sound effects'
+          test "$(git rev-parse origin/sera-android-updates)" = c344ace199e5bbd0cf2024c5050a08b8beb9fc40
+          test "$(git rev-parse origin/sera-android-signer)" = 173928720578cbe7ca6eaaec9f312d0c1e238167
+          git show origin/sera-android-updates:base-705/sera-293.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u294 /tmp/ready/signer/reviewed-content/sera-294-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-294-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-294.pck
+          python3 - <<'PY'
+          import hashlib, json, subprocess, zipfile
+          from pathlib import Path
+
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+
+          root = Path('/tmp/ready')
+          signer = root / 'signer'
+          content = signer / 'reviewed-content'
+          plan = json.loads((content / 'sera-294-overlay.json').read_text())
+          allow = json.loads((content / 'sera-294-allowlist.json').read_text())
+          previous = json.loads(git('show', '173928720578cbe7ca6eaaec9f312d0c1e238167:reviewed-content/sera-293-overlay.json'))
+          assert previous['game_commit'] == '95e8d5eb06f15fff1c10bbef334c8fcbad6dc41f' and plan['game_commit'] == '1d76f602cee01b12d5ce1661989416cf8e00dca1'
+          assert plan['version'] == allow['version'] == 294 == 293 + 1
+          assert plan['base'] == allow['base'] == 705
+          assert 'config/name="SERA v806"' in Path('project.godot').read_text().splitlines()
+          pack = root / 'sera-294.pck'
+          assert pack.stat().st_size == allow['bytes']
+          assert hashlib.sha256(pack.read_bytes()).hexdigest() == allow['sha256']
+
+          changed = {c['path'] for c in plan['changed']}
+          for name in ['battle', 'iron_fang', 'battle_guard', 'cranes', 'script_climb', 'play_sound']:
+              src = 'mega/' + name + '.gd'
+              assert src + 'c' in changed and src + '.remap' in allow['paths'], src
+
+          tree = {}
+          for record in git('ls-tree', '-r', '-z', 'HEAD').split(b'\0'):
+              if record:
+                  metadata, path = record.split(b'\t', 1)
+                  _, kind, oid = metadata.split()
+                  if kind == b'blob':
+                      tree[path.decode()] = oid.decode()
+          audio = {p for p in tree if p.startswith('mega/snd/') and p.endswith('.snd')}
+          music = {f'mega/snd/iron_m{i}.snd' for i in range(16) if i != 8}
+          music.update(f'mega/snd/iron_h{i}.snd' for i in [0,1,2,3,4,5,6,8,9,11,12,13,14,16])
+          assert music <= audio, sorted(music - audio)
+          edits = git('diff', '--name-only', '--no-renames', '-z', '--diff-filter=AM', '95e8d5eb06f15fff1c10bbef334c8fcbad6dc41f', 'HEAD', '--', 'mega/snd/').decode().split('\0')
+          new_audio = audio.intersection(edits)
+          assert music <= new_audio and new_audio - music, sorted(new_audio)
+          assert new_audio <= changed, sorted(new_audio - changed)
+          for path in sorted(new_audio):
+              data = git('cat-file', 'blob', tree[path])
+              assert allow['paths'].get(path) == hashlib.sha256(data).hexdigest(), path
+
+          # Reuse only byte-identical objects already available in the pinned main tree.
+          objects = set(tree.values())
+          blobs = {}
+          with zipfile.ZipFile('/tmp/plan.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
+              for path in sorted(signer.rglob('*')):
+                  if not path.is_file():
+                      continue
+                  name = path.relative_to(signer).as_posix()
+                  oid = git('hash-object', '--no-filters', str(path)).decode().strip()
+                  if oid in objects and git('cat-file', 'blob', oid) == path.read_bytes():
+                      blobs[name] = oid
+                  else:
+                      bundle.write(path, 'signer/' + name)
+              bundle.writestr('blobs.json', json.dumps(blobs, sort_keys=True, separators=(',', ':')))
+          print('Changed entries:', sorted(changed))
+          print('Removed entries:', plan['removed'])
+          print('Music and effects:', len(music), len(new_audio - music))
+          print('Reused blobs:', len(blobs), 'archive bytes:', Path('/tmp/plan.zip').stat().st_size)
+          print('PCK bytes:', allow['bytes'], 'SHA-256:', allow['sha256'])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-294-iron-fang-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
