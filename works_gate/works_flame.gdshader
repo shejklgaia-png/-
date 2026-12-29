@@ -36,10 +36,10 @@ void vertex() {
     } else if (UV2.x < 1.5) {
         VERTEX = (MODELVIEW_MATRIX * vec4(p.xy * (0.060 + 0.012 * strength), 0.006, 1.0)).xyz;
     } else if (UV2.x < 2.5) {
-        // 点火の輪。3つが順に広がって後ろへ流れる
+        // 点火の輪。2つが順に広がって後ろへ流れる
         float t = clamp((since - UV2.y * 0.10) / 0.30, 0.0, 1.0);
         along = t;
-        float wide = (0.05 + (0.46 - 0.14 * UV2.y) * (1.0 - (1.0 - t) * (1.0 - t))) * step(0.0001, t) * step(t, 0.9999);
+        float wide = (0.05 + (0.31 - 0.09 * UV2.y) * (1.0 - (1.0 - t) * (1.0 - t))) * step(0.0001, t) * step(t, 0.9999);
         VERTEX = (MODELVIEW_MATRIX * vec4(p.xy * wide, 0.05 + (0.30 + 0.50 * UV2.y) * t, 1.0)).xyz;
     } else {
         // 火の筋。根元で生まれ、後ろへ流れて消える。幅はカメラの方を向く
@@ -86,7 +86,7 @@ void fragment() {
     } else if (kind.x > 1.5) {
         float r = length(q);
         float band = smoothstep(0.84, 0.955, r) * (1.0 - smoothstep(0.965, 1.0, r));
-        float left = (1.0 - along) * (1.0 - along);
+        float left = (1.0 - along) * (1.0 - along) * (1.0 - along);
         light = mix(flame_tint.rgb, ICE, band) * band * 0.70 * left;
         cover = band * left * 0.20;
     } else if (kind.x > 0.5) {

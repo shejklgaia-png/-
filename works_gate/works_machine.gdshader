@@ -175,9 +175,9 @@ void fragment() {
     }
     if (optic > 1.5 && optic < 2.5 && charge > 0.01 && kind.y < 0.5) {
         // 溜めている間、砲の溝とすき間から漏れる光。後ろから砲口へ流れる
-        float gapish = clamp((1.0 - open_sky) * 2.2, 0.0, 1.0);
+        float gapish = smoothstep(0.16, 0.50, 1.0 - open_sky) * (1.0 - smoothstep(1.58, 1.70, at.z)) * step(0.21, max(abs(at.x), abs(at.z)));      // 砲口の前の面(z 1.72 から先)と、支柱(中心から 0.2m 以内)は光らせない
         float run = 0.55 + 0.45 * sin(at.z * 9.0 - TIME * 26.0);
-        col += vec3(0.10, 0.52, 0.95) * gapish * charge * run + vec3(0.05, 0.22, 0.40) * charge * run * smoothstep(1.3, 2.1, at.z) * 0.5;
+        col += vec3(0.06, 0.34, 0.74) * gapish * charge * run;
     }
     if (led_gap > 0.0 && kind.y > 0.5 && optic_free) {
         // 灯りの中。発光素子が並び、明るい波が流れる
