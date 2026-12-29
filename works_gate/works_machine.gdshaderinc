@@ -1,4 +1,7 @@
-// works_machine.gdshader(ふつうの部品)と works_machine_optic.gdshader(目・砲口・バイザー)の中身。
+// 機体の塗りの中身。使う所は3つ。
+//   works_machine_join.gdshader : 同じ塗りの部品をまとめて1枚で描く(JOINED)。戦闘の大半
+//   works_machine_optic.gdshader : 目・砲口・バイザー。硝子の奥まで描く(OPTIC)
+//   works_machine.gdshader : 部品1つを1枚で描く。戦闘の外で形を見る道具用
 // 白色工廠の機体の塗り。1枚にまとめた形(works_mesh_book.gd)用。
 // 平らな面の光は、画素ではなく、面の最後の頂点で1回だけ計算する。画素では、出た色に陰と傷を掛けるだけ。
 // 丸い部品(CUSTOM0 に 1024)だけは、なめらかな向きから画素で計算する。段の境目が曲面に沿って流れる。
@@ -9,6 +12,10 @@ render_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled, fog_disabl
 #include "res://works_gate/works_coat.gdshaderinc"
 #ifdef OPTIC
 #include "res://works_gate/works_optic.gdshaderinc"
+#endif
+#ifdef JOINED
+uniform vec4 joint_rows[51];             // 部品17個ぶんの置き場所。1つにつき3行(works_ink.gd)
+uniform float charge = 0.0;              // 砲の溜め 0〜1
 #endif
 global uniform float sera_cel_strength;
 uniform mediump float world_key = 0.0;           // 1 = 光を場面に固定する(ボス)。0 = 画面に固定する(自機)
@@ -53,12 +60,27 @@ void vertex() {
         NORMAL.xy = spin * NORMAL.xy;
     }
 #endif
+    vec3 facing = abs(NORMAL);
+    float packed_kind = floor(CUSTOM0.x);
+    float gloss = CUSTOM0.x - packed_kind;
+#ifdef JOINED
+    // 部品の番号を外し、その部品の置き場所へ動かす。向きは余因子の行列で回す(縦横の倍率が違う伸び縮みの筒でも正しい)
+    int slot = int(packed_kind / 2048.0 + 0.0001);
+    packed_kind -= float(slot) * 2048.0;
+    vec4 row_x = joint_rows[slot * 3];
+    vec4 row_y = joint_rows[slot * 3 + 1];
+    vec4 row_z = joint_rows[slot * 3 + 2];
+    vec4 spot = vec4(VERTEX, 1.0);
+    VERTEX = vec3(dot(row_x, spot), dot(row_y, spot), dot(row_z, spot));
+    vec3 turned = vec3(dot(cross(row_y.xyz, row_z.xyz), NORMAL), dot(cross(row_z.xyz, row_x.xyz), NORMAL), dot(cross(row_x.xyz, row_y.xyz), NORMAL));
+    vec3 n = normalize(mat3(MODELVIEW_MATRIX) * turned);
+    vec3 w = normalize(mat3(MODEL_MATRIX) * turned);
+#else
     vec3 n = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
     vec3 w = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+#endif
     mediump vec3 pigment = COLOR.rgb;
-    float packed_kind = floor(CUSTOM0.x);
     float packed_all = packed_kind;
-    float gloss = CUSTOM0.x - packed_kind;
     packed_kind -= 1024.0 * step(1023.5, packed_kind);
     float rim = step(511.5, packed_kind);
     packed_kind -= 512.0 * rim;
@@ -74,7 +96,6 @@ void vertex() {
         tone = mix(paint, hit_tint.rgb, hit_tint.a * (1.0 - lit));      // 灯りは染めない(目の合図を残す)
     }
     bend = n;
-    vec3 facing = abs(NORMAL);
     float axis = facing.x >= facing.y && facing.x >= facing.z ? 0.0 : (facing.y >= facing.z ? 4.0 : 8.0);
     kind = vec4(shade, lit, packed_kind, rim + 2.0 * bent + axis);
     open_sky = mix(1.0, COLOR.a, shade_depth * (1.0 - lit));
@@ -196,8 +217,12 @@ void fragment() {
             col = mix(col, vec3(0.72, 0.74, 0.77) * (0.42 + shade_rim.x * 0.60), cut * step(abs(slope + 1.6), 0.55) * 0.55);
         }
     }
+#if defined(OPTIC) || defined(JOINED)
 #ifdef OPTIC
     if (optic > 1.5 && optic < 2.5 && charge > 0.01 && kind.y < 0.5) {
+#else
+    if (charge > 0.01 && kind.y < 0.5) {
+#endif
         // 溜めている間、砲の溝とすき間から漏れる光。後ろから砲口へ流れる
         float gapish = smoothstep(0.16, 0.50, 1.0 - open_sky) * (1.0 - smoothstep(1.58, 1.70, at.z)) * step(0.21, max(abs(at.x), abs(at.z)));      // 砲口の前の面(z 1.72 から先)と、支柱(中心から 0.2m 以内)は光らせない
         float run = 0.55 + 0.45 * sin(at.z * 9.0 - TIME * 26.0);

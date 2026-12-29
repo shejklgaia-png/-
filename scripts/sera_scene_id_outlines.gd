@@ -111,6 +111,8 @@ var _screen_quad: MeshInstance3D
 var _screen_material: ShaderMaterial
 var _screen_camera: Camera3D
 var _only_actors: bool = false # 線を引く相手が機体(役1と6)だけ。軽い塗り(CombatInk)を使ってよい
+var _tiled_ink: bool = false # 戦闘の根元に印(sera_tiled_ink)がある時だけ、軽い塗りを升目の板で塗る
+var _tiled_for := Vector2i.ZERO # 今の板が覆っている番号の絵の大きさ。0 = 1枚の板
 var _convex_ink: Node
 var _styled_sources: Dictionary = {} # Visible IDs, excludes background depth masks.
 var _pose_stamps: Dictionary = {}
@@ -152,10 +154,10 @@ func _graphics_outline_allowed(part: Node3D) -> bool:
 # The combat flag lives on main.gd and is inherited by actor descendants.
 # Checking live roots also prevents a window-owned compositor from leaking
 # combat's continuous update mode into the next scene.
-static func _is_combat_descendant(node: Node) -> bool:
+static func _is_combat_descendant(node: Node, mark: StringName = &"sera_combat_convex_ink") -> bool:
     var current: Node = node
     while current != null:
-        if bool(current.get_meta("sera_combat_convex_ink", false)):
+        if bool(current.get_meta(mark, false)):
             return true
         current = current.get_parent()
     return false
@@ -203,6 +205,7 @@ func _refresh_part_preview_canvas_mode() -> void:
 
 func _refresh_combat_viewport_mode() -> void:
     var combat: bool = false
+    _tiled_ink = false
     for entry in _root_refs.values():
         var ref: WeakRef = entry as WeakRef
         if ref == null:
@@ -210,6 +213,7 @@ func _refresh_combat_viewport_mode() -> void:
         var root: Node3D = ref.get_ref() as Node3D
         if is_instance_valid(root) and _is_combat_descendant(root):
             combat = true
+            _tiled_ink = _is_combat_descendant(root, &"sera_tiled_ink")
             break
     _combat_scene_mode = combat
     _recheck_visibility = true
@@ -508,6 +512,7 @@ func _sync_screen_quad(camera: Camera3D) -> void:
         _screen_quad = MeshInstance3D.new()
         _screen_quad.name = "SeraVisibleInkBeforeVFX"
         _screen_quad.mesh = QuadMesh.new()
+        _tiled_for = Vector2i.ZERO
         _screen_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         _screen_quad.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
         _screen_quad.extra_cull_margin = 100.0
@@ -537,9 +542,14 @@ func _choose_ink() -> void:
             plain = plain and _screen_material.get_shader_parameter("actor_%s_override_px" % width[0]) == width[1]
     plain = plain and CombatInk.fits(_output_px_per_id_pixel, _effective_actor_inside_px(),
         _effective_actor_outside_px(), _effective_actor_seam_px())
-    var wanted: Shader = CombatInk.shader(_output_px_per_id_pixel, _effective_actor_outside_px()) if plain else SHARED_INK
+    var tiled: bool = plain and _tiled_ink
+    var wanted: Shader = CombatInk.shader(_output_px_per_id_pixel, _effective_actor_outside_px(), tiled) if plain else SHARED_INK
     if _screen_material.shader != wanted:
         _screen_material.shader = wanted
+    var cover: Vector2i = id_viewport.size if tiled else Vector2i.ZERO
+    if _tiled_for != cover and is_instance_valid(_screen_quad):
+        _tiled_for = cover
+        _screen_quad.mesh = CombatInk.tiles(cover) if tiled else QuadMesh.new()
 
 
 func _refresh_shared_ink_color() -> void:

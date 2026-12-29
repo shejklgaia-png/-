@@ -1,17 +1,17 @@
 extends RefCounted
-## 白色工廠のビットタランの見た目。元の部品は描かずに残し、同じ関節に、作り直した形を1枚ずつ置く。
+## 白色工廠のビットタランの見た目。元の部品は描かずに残し、同じ関節に置き場所の印を付け、作り直した形を部位ごとに1枚で描く(works_ink.gd)。
 ## 呼ばれ方は scripts/bittaran_skin.gd と同じ(傷、斬られた光、焦げ、冷め)。灯りと橙の脚は works_boss_visual.gd から届く。
-const SHADER := preload("res://works_gate/works_machine.gdshader")
-const OPTIC := preload("res://works_gate/works_machine_optic.gdshader")      ## 硝子の奥まで描く版。目と砲だけ
+const SHADER := preload("res://works_gate/works_machine_join.gdshader")
+const OPTIC := preload("res://works_gate/works_machine_optic.gdshader")      ## 硝子の奥まで描く版。目と砲身だけ
 const Ink := preload("res://works_gate/works_ink.gd")
-const PLATES := preload("res://scripts/bittaran_leg_wreck.gd").PLATES
 const COLD_DEPTH := preload("res://scripts/bittaran_skin.gd").COLD_DEPTH
 const CODES := {"leg_fl": "fl", "leg_fr": "fr", "leg_rl": "rl", "leg_rr": "rr"}
 const STEEL := Color(0.063, 0.078, 0.102)
-const NAME := "ViewWorks"      # View で始まる名前は、カメラの枠を測る時に数えない
+const NAME := Ink.NAME
+const STILL := [Vector4(1, 0, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 0, 1, 0)]      # 部品1つだけの表。外れた板用
 const BOOK := "res://works_gate/models/bittaran.res"
 
-var _paints := {}      # 部位、または 部位/plate -> ShaderMaterial
+var _paints := {}      # 部位 -> ShaderMaterial。硝子の奥まで描く部品は 部位/eye と 部位/barrel
 var _stage := {}
 var _hit := {}
 var _near := Vector3.ZERO
@@ -35,7 +35,7 @@ func setup(visual: Node3D) -> void:
         _hit[id] = 0.0
         _paint(id)
     _paint("head/eye").set_shader_parameter("optic", 1.0)      # 前玉の奥。絞りは works_optics.gd が動かす
-    _paint("gun").set_shader_parameter("optic", 2.0)           # 砲口の奥
+    _paint("gun/barrel").set_shader_parameter("optic", 2.0)    # 砲口の奥
     var book: Resource = load(BOOK)
     var parts := {}
     for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -55,24 +55,29 @@ func setup(visual: Node3D) -> void:
         for limb in limbs:
             if (limbs[limb] as Node3D).is_ancestor_of(host):
                 id = limb
-        var plate: bool = str(host.name).get_slice("__", 1) in PLATES
-        var drawn := MeshInstance3D.new()
-        drawn.name = NAME
-        drawn.mesh = book.meshes[i]
-        drawn.transform = host.transform.affine_inverse()      # 形は関節の座標で作ってある
-        drawn.material_override = _paint("head/eye" if book.joints[i] == "EyePivot__Eye" else (id + "/plate" if plate else id))
-        drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        drawn.set_meta(&"sera_id_parts", book.parts[i])
-        host.add_child(drawn)
-        all[i] = drawn
-        triangles += drawn.mesh.surface_get_array_index_len(0) / 3
-    Ink.join(visual, book, all)      # 胴の下には置かない。当たりの箱を測る処理(bittaran_parts.gd)が、胴の形として数えてしまう
+        var mark := Ink.mark(book, i)
+        mark.transform = host.transform.affine_inverse()      # 形は関節の座標で作ってある
+        var group := Ink.group_of(book, i)
+        if group == "":
+            mark.material_override = _paint("head/eye" if id == "head" else "gun/barrel")
+            triangles += mark.mesh.surface_get_array_index_len(0) / 3
+        elif (id if id != "" else "body") != group:
+            push_error("works: %s is part of %s, not %s" % [book.joints[i], id, group])
+        elif book.meshes[i] != null:      # 脚が壊れると外れて飛ぶ板
+            mark.set_meta(&"works_plate", {"mesh": book.meshes[i], "paint": _paint(id), "parts": book.parts[i]})
+        host.add_child(mark)
+        all[i] = mark
+    var paints := []
+    for g in book.groups.size():
+        paints.append(_paint("" if book.group_names[g] == "body" else str(book.group_names[g])))
+        triangles += book.groups[g].surface_get_array_index_len(0) / 3
+    Ink.join(visual, book, all, paints)      # 胴の下には置かない。当たりの箱を測る処理(bittaran_parts.gd)が、胴の形として数えてしまう
 
 
 func _paint(key: String) -> ShaderMaterial:
     if not _paints.has(key):
         var own := ShaderMaterial.new()
-        own.shader = OPTIC if key in ["head/eye", "gun"] else SHADER
+        own.shader = OPTIC if key.contains("/") else SHADER
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
         own.set_shader_parameter("led_gap", 0.030)
@@ -139,7 +144,7 @@ func _soot(own: ShaderMaterial) -> void:
     own.set_shader_parameter("burnt", Color(tone, 1.0 - (1.0 - depth) * (1.0 - cold)))
 
 
-## 壊れた脚の骨組み。外れて飛ぶ装甲(/plate)は、焦がさない。
+## 壊れた脚の骨組みを焦がす。装甲の板はこの時もう隠れていて、外れて飛ぶ写し(loose_copy)は焦がさない。
 func set_burnt(id: String, _frame: Array, soot: Color, depth: float) -> void:
     var own := _paint(id)
     own.set_meta(&"soot", depth)
@@ -153,6 +158,7 @@ func set_burnt(id: String, _frame: Array, soot: Color, depth: float) -> void:
 ## 外れた板に着せる写し。
 func loose_copy(source: ShaderMaterial, soot: Color, depth: float) -> ShaderMaterial:
     var own := source.duplicate() as ShaderMaterial
+    own.set_shader_parameter("joint_rows", PackedVector4Array(STILL))
     own.set_shader_parameter("hit_tint", Color(1.0, 0.34, 0.45, 0.0))
     own.set_shader_parameter("lamp_power", 0.0)
     own.set_shader_parameter("glow_over", Color(0, 0, 0, 0))

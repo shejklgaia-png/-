@@ -3,6 +3,9 @@ extends RefCounted
 ## 元の塗りは拠点・NEXUS・戦闘の全部の決まりを持ち、周りの点を1つずつ調べる。戦闘にあるのは機体(役1と、一部の装備の役6)と、番号の無い背景だけなので、
 ## 要る判定だけにして、調べる場所を表示の倍率から先に決めておく。使えるのは、内側の線が0、部品の境目が1以下、倍率が0.5以上の時だけ。
 const SEAM_LIMIT := 1.001
+## 升目(tiled)の1辺。番号の絵の点で数える。線を探す四角の6割ほどは、機体から離れた背景で、線が出ない。
+## 四角を1枚の板で塗る代わりに升目の板へ分け、機体が近くに無い升目は、頂点の段階で消す。引く線は同じ。
+const TILE := 32
 
 static var _made := {}    # 倍率と太さ -> Shader。戦闘のたびに組み立て直さない
 
@@ -11,13 +14,35 @@ static func fits(scale: Vector2, inside: float, outside: float, seam: float) -> 
     return inside < 0.001 and seam > 0.001 and seam <= SEAM_LIMIT and outside >= seam and minf(scale.x, scale.y) >= 0.5
 
 
-static func shader(scale: Vector2, outside: float) -> Shader:
-    var key := "%.6f/%.6f/%.4f" % [scale.x, scale.y, outside]
+static func shader(scale: Vector2, outside: float, tiled := false) -> Shader:
+    var key := "%.6f/%.6f/%.4f/%s" % [scale.x, scale.y, outside, tiled]
     if not _made.has(key):
         var made := Shader.new()
-        made.code = code(scale, outside)
+        made.code = code(scale, outside, tiled)
         _made[key] = made
     return _made[key]
+
+
+## 番号の絵を覆う升目の板。頂点 = 升目の中の角、UV = 何番目の升目か
+static func tiles(size: Vector2i) -> ArrayMesh:
+    var corners := PackedVector3Array()
+    var spots := PackedVector2Array()
+    var order := PackedInt32Array()
+    for y in ceili(float(size.y) / TILE):
+        for x in ceili(float(size.x) / TILE):
+            var from := corners.size()
+            corners.append_array([Vector3(-0.5, -0.5, 0.0), Vector3(0.5, -0.5, 0.0), Vector3(0.5, 0.5, 0.0), Vector3(-0.5, 0.5, 0.0)])
+            for k in 4:
+                spots.append(Vector2(x, y))
+            order.append_array([from, from + 1, from + 2, from, from + 2, from + 3])
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = corners
+    arrays[Mesh.ARRAY_TEX_UV] = spots
+    arrays[Mesh.ARRAY_INDEX] = order
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
 
 
 ## 太さ outside の円に入る点。元の塗りの sera_in_disk と同じ式。
@@ -61,8 +86,11 @@ static func cover(spots: Array[Vector2i]) -> Array[Rect2i]:
     return reads
 
 
-static func code(scale: Vector2, outside: float) -> String:
+static func code(scale: Vector2, outside: float, tiled := false) -> String:
     var spots := disk(scale, outside)
+    var reach := 1      # 端数の丸めの分
+    for p in spots:
+        reach = maxi(reach, maxi(absi(p.x), absi(p.y)) + 1)
     var far := ""
     var close := ""
     for read in cover(spots):
@@ -77,8 +105,39 @@ static func code(scale: Vector2, outside: float) -> String:
         var x: String = {-1: "less.x", 0: "spot.x", 1: "more.x"}[p.x]
         var y: String = {-1: "less.y", 0: "spot.y", 1: "more.y"}[p.y]
         seam += "        low = min(low, rank(ivec2(%s, %s), here.g, %s));\n" % [x, y, p.x == 0 or p.y == 0]
-    return CODE.replace("//FAR", far).replace("//CLOSE", close).replace("//EACH", each).replace("//SEAM", seam)
+    var place := (TILE_VERTEX if tiled else WHOLE_VERTEX).replace("TILE", str(TILE)).replace("REACH", str(reach)).replace("READS", str(TILE / 2 + reach))
+    return CODE.replace("//VERTEX", place).replace("//NEAR", "near_player > 0.5 && " if tiled else "").replace("//FAR", far).replace("//CLOSE", close).replace("//EACH", each).replace("//SEAM", seam)
 
+
+const WHOLE_VERTEX := """void vertex() {
+    // 機体が映る四角の中だけを塗る。外には線が無い。
+    vec2 uv = mix(ink_screen_bounds.xy, ink_screen_bounds.zw, VERTEX.xy + 0.5);
+    POSITION = vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+}"""
+
+const TILE_VERTEX := """varying flat float near_player;
+
+void vertex() {
+    // 機体が映る四角の中の、線が届く範囲に機体がある升目だけを塗る。点のつなぎ目を1つおきに読むと、4点ずつ、もれなく調べられる。
+    vec2 size = vec2(textureSize(mesh_id_texture, 0));
+    vec2 low = max(UV * TILE.0 / size, ink_screen_bounds.xy);
+    vec2 high = min((UV + 1.0) * TILE.0 / size, ink_screen_bounds.zw);
+    bool found = false;
+    bool own = false;      // 自機があるかもしれない。どの平均も相手の値(0.1255)か0なら、無いと言い切れる(相手の縁は背景が混じるので、ある側に入れる)
+    if (low.x < high.x && low.y < high.y) {
+        vec2 first = UV * TILE.0 - REACH.0 + 1.0;
+        for (int y = 0; y < READS && !own; y++) {
+            for (int x = 0; x < READS && !own; x++) {
+                float one = green((first + vec2(float(x), float(y)) * 2.0) / size);
+                found = found || one > 0.01;
+                own = own || (one > 0.01 && (one < 0.1235 || one > 0.1275));
+            }
+        }
+    }
+    near_player = own ? 1.0 : 0.0;
+    vec2 uv = clamp((UV + VERTEX.xy + 0.5) * TILE.0 / size, ink_screen_bounds.xy, ink_screen_bounds.zw);
+    POSITION = found ? vec4(uv * 2.0 - 1.0, 1.0, 1.0) : vec4(-2.0, -2.0, 1.0, 1.0);
+}"""
 
 const CODE := """shader_type spatial;
 // 番号の絵: 赤と青=部品の番号、緑=0 背景 / 0.125 相手 / 0.156 自機 / 0.75 役6の装備
@@ -88,15 +147,11 @@ uniform vec4 ink_color : source_color = vec4(0.090196, 0.129412, 0.184314, 1.0);
 uniform vec4 ink_screen_bounds = vec4(0.0);
 uniform vec4 player_contact_bounds = vec4(0.0);
 
-void vertex() {
-    // 機体が映る四角の中だけを塗る。外には線が無い。
-    vec2 uv = mix(ink_screen_bounds.xy, ink_screen_bounds.zw, VERTEX.xy + 0.5);
-    POSITION = vec4(uv * 2.0 - 1.0, 1.0, 1.0);
-}
-
 float green(vec2 uv) {
     return textureLod(mesh_id_texture, uv, 0.0).g;
 }
+
+//VERTEX
 
 // 同じ区分の部品なら番号、違えば大きな数。番号の大きい側だけに、境目の線を1点引く。
 // 役6の装備は、上下左右で役1に接する所にも引く。
@@ -129,7 +184,7 @@ void fragment() {
 //SEAM
         ink = low < here.r + here.b * 256.0 - 0.002;
         // 相手の体の上に、自機の外側の線を引く。
-        if (!ink && here.g < 0.14 && SCREEN_UV.x >= player_contact_bounds.x && SCREEN_UV.x <= player_contact_bounds.z &&
+        if (//NEAR!ink && here.g < 0.14 && SCREEN_UV.x >= player_contact_bounds.x && SCREEN_UV.x <= player_contact_bounds.z &&
                 SCREEN_UV.y >= player_contact_bounds.y && SCREEN_UV.y <= player_contact_bounds.w) {
             float one;
             bool unsure = false;

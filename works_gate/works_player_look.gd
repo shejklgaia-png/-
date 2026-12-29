@@ -1,14 +1,15 @@
 extends Node
-## 白色工廠のセラホワイトの見た目。元の部品は描かずに残し(動き、残像、武器の判定の計算はそちら)、同じ関節に作り直した形を1枚ずつ置く。
+## 白色工廠のセラホワイトの見た目。元の部品は描かずに残し(動き、残像、武器の判定の計算はそちら)、同じ関節に置き場所の印を付け、作り直した形を頭・胴・左・右の4枚で描く(works_ink.gd)。
 ## 保存した装備や、ほかの場面のセラには触れない。
 const BOOK := "res://works_gate/models/sera_white.res"
-const SHADER := preload("res://works_gate/works_machine.gdshader")
+const SHADER := preload("res://works_gate/works_machine_join.gdshader")
 const OPTIC := preload("res://works_gate/works_machine_optic.gdshader")      # 硝子の奥まで描く版。頭だけ
 const Ink := preload("res://works_gate/works_ink.gd")
 const SurfaceWear := preload("res://scripts/sera_surface_wear.gd")
 const FLAME := preload("res://works_gate/works_flame.gdshader")
 const SPARKS := 26             # 火の筋の数(片側)
-const NAME := "ViewWorks"      # View で始まる名前は、カメラの枠を測る時に数えない
+const FarSide := preload("res://scripts/sera_far_side.gd")
+const SIDES := {"left": ["Shoulder_L", "Thigh_L"], "right": ["Shoulder_R", "Thigh_R"]}      # まとまりと、その根元の関節
 const NOZZLES := {"WHT_Nozzle_L": Vector3(-0.095091, 0.01633, 0.293169), "WHT_Nozzle_R": Vector3(0.095091, 0.01633, 0.293169)}   # 胸の座標。新しい噴射口の縁。元の位置と同じ
 const SKIRT_FROM := deg_to_rad(16.0)      # 腿がここまで上がったら、腰板が付いて動く
 const SKIRT_SHARE := 0.80
@@ -18,7 +19,9 @@ const KO_TINT := Color(0.085, 0.090, 0.108, 0.80)
 var rig: Node3D
 var battle: Node
 var triangles := 0
-var _drawn: Array[MeshInstance3D] = []
+var _paints := {}      # まとまりの名前 -> ShaderMaterial。1枚ずつ描く頭は "head"
+var _far: Node         # 奥の手足を暗くする処理(sera_far_side.gd)
+var _shaded := {"left": 0.0, "right": 0.0}
 var _skirts: Array[Dictionary] = []
 var _jets: Array[Dictionary] = []
 var _outer := {}
@@ -38,7 +41,7 @@ static func dress(for_rig: Node3D, for_battle: Node) -> Node:
 
 
 func _ready() -> void:
-    process_priority = 90      # 関節の姿勢が決まった後、奥の手足の色付け(100)の前
+    process_priority = 101      # 関節の姿勢と、奥の手足の濃さ(100)が決まった後
 
 
 func _put_on() -> void:
@@ -71,24 +74,29 @@ func _put_on() -> void:
         if host == null:
             push_error("works: no part on " + book.joints[i])
             continue
-        var drawn := MeshInstance3D.new()
-        drawn.name = NAME
-        drawn.mesh = book.meshes[i]
+        var mark := Ink.mark(book, i)
         var held: bool = book.joints[i] in ["Sword", "Shield"]
-        drawn.transform = Transform3D.IDENTITY if held else host.transform.affine_inverse()      # 形は関節の座標で作ってある
-        drawn.material_override = visor if book.joints[i] == "Head" else skin
-        drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        drawn.set_meta(&"sera_id_parts", book.parts[i])
-        host.add_child(drawn)
-        _drawn.append(drawn)
-        all[i] = drawn
-        triangles += drawn.mesh.surface_get_array_index_len(0) / 3
+        mark.transform = Transform3D.IDENTITY if held else host.transform.affine_inverse()      # 形は関節の座標で作ってある
+        var group := Ink.group_of(book, i)
+        if group == "":
+            mark.material_override = visor
+            triangles += mark.mesh.surface_get_array_index_len(0) / 3
+        elif group != _side_of(host):
+            push_error("works: %s is not on the %s side" % [book.joints[i], group])
+        host.add_child(mark)
+        all[i] = mark
         var info: Dictionary = book.infos[i]
         if info.has("hinge"):
             var at: Array = info.hinge
-            _skirts.append({"mesh": drawn, "rest": drawn.transform, "pivot": Vector3(at[0], at[1], at[2]), "way": float(info.way),
+            _skirts.append({"mark": mark, "rest": mark.transform, "pivot": Vector3(at[0], at[1], at[2]), "way": float(info.way),
                 "thigh": rig.find_child("Thigh_" + str(info.side), true, false), "waist": host.get_parent(), "angle": 0.0})
-    Ink.join(rig, book, all)
+    _paints["head"] = visor
+    var paints := []
+    for g in book.groups.size():
+        paints.append(skin if g == 0 else skin.duplicate())
+        _paints[book.group_names[g]] = paints[g]
+        triangles += book.groups[g].surface_get_array_index_len(0) / 3
+    Ink.join(rig, book, all, paints)
     var chest := rig.find_child("Chest", true, false) as Node3D
     var fires := []
     for title in NOZZLES:
@@ -101,6 +109,30 @@ func _put_on() -> void:
             _jets.append({"since": 9.0, "fx": _fire(nozzle), "nozzle": nozzle, "pivot": nozzle.get_node("FXPivot"), "shift": holder.transform.affine_inverse() * (NOZZLES[title] as Vector3) - nozzle.position})
     if not fires.is_empty():
         preload("res://works_gate/works_wake.gd").run(fires)
+
+
+func _side_of(host: Node) -> String:
+    for side: String in SIDES:
+        for root: String in SIDES[side]:
+            if (rig.find_child(root, true, false) as Node).is_ancestor_of(host):
+                return side
+    return "trunk"
+
+
+## 奥になった腕と脚(持っている武器も)を暗くする。濃さは sera_far_side.gd が決めた物をそのまま使う
+func _shade_far_side() -> void:
+    if _far == null:
+        for node in rig.get_children():
+            if node.get_script() == FarSide:
+                _far = node
+        if _far == null:
+            return
+    for side: String in SIDES:
+        var amount: float = _far.get("_applied").get(SIDES[side][0], 0.0)
+        if amount != _shaded[side]:
+            _shaded[side] = amount
+            _paints[side].set_shader_parameter("far_amount", amount * FarSide.DARK)
+            _paints[side].set_shader_parameter("far_haze", amount * FarSide.HAZE)
 
 
 ## 噴射の光で、背中と脚を照らす。消えている間は何も書かない
@@ -192,6 +224,7 @@ func _tube(wide: float, length: float, sides: int, rings: int, extras: bool) -> 
 
 func _process(delta: float) -> void:
     _swing_skirts()
+    _shade_far_side()
     _light_up()
     for jet in _jets:
         # 点火の輪の時計。元の処理が広がる時計を0へ戻した時に始める
@@ -213,14 +246,9 @@ func _process(delta: float) -> void:
         _write("lamp_power", 0.12 if _ko else 1.0)
 
 
-## 奥の手足は sera_far_side.gd が材質を写して暗くするので、いま着ている物へ書く。
 func _write(key: String, value: Variant) -> void:
-    var done := {}
-    for drawn in _drawn:
-        var own := drawn.material_override as ShaderMaterial
-        if not done.has(own):
-            done[own] = true
-            own.set_shader_parameter(key, value)
+    for own: ShaderMaterial in _paints.values():
+        own.set_shader_parameter(key, value)
 
 
 ## 腿が上がった分だけ、腰板を上端の軸で跳ねる。見た目だけ。
@@ -236,4 +264,4 @@ func _swing_skirts() -> void:
         skirt.angle = angle
         var turn := Basis(Vector3.RIGHT, -angle)
         var pivot: Vector3 = skirt.pivot
-        (skirt.mesh as MeshInstance3D).transform = (skirt.rest as Transform3D) * Transform3D(turn, pivot - turn * pivot)
+        (skirt.mark as Node3D).transform = (skirt.rest as Transform3D) * Transform3D(turn, pivot - turn * pivot)

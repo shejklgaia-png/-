@@ -5,7 +5,7 @@ const PAINT := preload("res://works_gate/works_shadow.gdshader")
 const NAME := "ViewWorks"
 const SMALL := 0.16            ## これより小さい部品は影に数えない(持ち主の一番長い辺に対する割合)
 
-var _parts: Array[MeshInstance3D] = []
+var _parts: Array[Node3D] = []
 var _boxes: Array[Transform3D] = []
 var _line := PackedFloat32Array()
 var _groups: Array[Node3D] = []
@@ -28,14 +28,12 @@ func add_caster(root: Node3D) -> void:
     if root == null or _groups.has(root):
         return
     _groups.append(root)
-    var found: Array[MeshInstance3D] = []
+    var found := root.find_children(NAME + "*", "Node3D", true, false)
     var longest := 0.0
-    for part: MeshInstance3D in root.find_children(NAME + "*", "MeshInstance3D", true, false):
-        if part.mesh != null:
-            found.append(part)
-            longest = maxf(longest, part.mesh.get_aabb().get_longest_axis_size())
     for part in found:
-        var box := part.mesh.get_aabb()
+        longest = maxf(longest, (part.get_meta(&"works_box") as AABB).get_longest_axis_size())
+    for part in found:
+        var box: AABB = part.get_meta(&"works_box")
         if box.get_longest_axis_size() < longest * SMALL:
             continue
         _parts.append(part)

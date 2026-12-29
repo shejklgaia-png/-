@@ -15,6 +15,25 @@ func _begin_tuning() -> void:
     BittaranTuning.begin(not SeraSave.validation_mode, "works", START_ZOOM)
 
 
+## 画面の表示。見た目は同じまま、描く回数の少ない版へ替える
+func _build_overlay() -> void:
+    super._build_overlay()
+    _change_script(touch_ui, preload("res://works_gate/works_touch_overlay.gd"))
+    _change_script(clean_training_hud, preload("res://works_gate/works_vitals_hud.gd"))
+
+
+## 元を継いだ版へ替える。もう入っている値は、そのまま引き継ぐ
+func _change_script(node: Control, version: GDScript) -> void:
+    var kept := {}
+    for property: Dictionary in (node.get_script() as GDScript).get_script_property_list():
+        if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+            kept[property.name] = node.get(property.name)
+    node.set_script(version)
+    for key: String in kept:
+        node.set(key, kept[key])
+    node.queue_redraw()
+
+
 func _dress_player_rig() -> void:
     rig.set_meta("sera_fixed_loadout", LOADOUT)
     rig.ready.connect(func() -> void: preload("res://works_gate/works_player_look.gd").dress(rig, self), CONNECT_ONE_SHOT)
@@ -55,6 +74,7 @@ func _add_round_ground_shadow(node_name: String, holder: Node3D, local_position:
 
 
 func _ready() -> void:
+    set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     super._ready()
     _shadow = preload("res://works_gate/works_shadow.gd").new()
     add_child(_shadow)

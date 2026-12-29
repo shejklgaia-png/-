@@ -10,7 +10,7 @@ const SPEED := 13.0      # 1秒に近づく割合
 var _battle: Node3D
 var _skin: RefCounted
 var _eye: ShaderMaterial
-var _gun: ShaderMaterial
+var _gun: Array[ShaderMaterial] = []      # 砲の架台と、砲身
 var _iris := OPEN
 var _focus := 0.0
 var _charge := 0.0
@@ -23,7 +23,7 @@ static func run(battle: Node3D, skin: RefCounted) -> void:
     own._battle = battle
     own._skin = skin
     own._eye = skin.call("_paint", "head/eye")
-    own._gun = skin.call("_paint", "gun")
+    own._gun.assign([skin.call("_paint", "gun"), skin.call("_paint", "gun/barrel")])
     own.process_priority = 95
     battle.add_child(own)
 
@@ -61,4 +61,5 @@ func _process(delta: float) -> void:
     var charge := lerpf(_charge, loading, near)
     if absf(charge - _charge) > 0.002:
         _charge = charge
-        _gun.set_shader_parameter("charge", _charge)
+        for paint in _gun:
+            paint.set_shader_parameter("charge", _charge)
