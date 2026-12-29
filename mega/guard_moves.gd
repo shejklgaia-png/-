@@ -427,7 +427,7 @@ func last_stand() -> void:
     c.stand("core", me_); scatter(E, me_); g.s.merge({"wall": 0.0, "bloom": 0.0, "spin": 0.0, "lean": 0.0, "glide": 0.0, "rear": 0.0, "gap": 0.22, "one": 0.0}, true); g.front_on = false
     # 背骨がはね飛び、体がのけぞる
     c.film(func(t): var q := D.rotated(Vector3.UP, 0.10 * t); return [b.W(E + q * (6.6 - 0.25 * t) + Vector3(0, 7.2, 0)), b.W(E + Vector3(0, 8.7 - 0.5 * smoothstep(1.0, 1.6, t), 0)), 62.0], 99.0)
-    g.cut_spine(Vector3(1.6, 7.0, 13.0)); boom(g.hub_at(), 1.35, 1.1); fx.shards(g.hub_at(), 26, 0.4, 10.0); fx.spark(g.hub_at(), Vector3(0, 3, 0), 60, 13.0); fx.leak(func(): return g.hub_at(), func(): return Vector3(0.3, 0.6, 1.0), 2.6, 0.8); g.s.taut = 0.0; g.tw("hub", 0.0, 0.2); g.tw("burn", 0.22, 0.5); g.tw("power", 0.35, 0.9); c.snd("break", 1.0)
+    g.cut_spine(Vector3(1.6, 7.0, 13.0)); boom(g.hub_at(), 1.35, 1.1, "wreck"); fx.shards(g.hub_at(), 26, 0.4, 10.0); fx.spark(g.hub_at(), Vector3(0, 3, 0), 60, 13.0); fx.leak(func(): return g.hub_at(), func(): return Vector3(0.3, 0.6, 1.0), 2.6, 0.8); g.s.taut = 0.0; g.tw("hub", 0.0, 0.2); g.tw("burn", 0.22, 0.5); g.tw("power", 0.35, 0.9); c.snd("break", 1.0)
     # 爆風は背中から。胸が前へ押し出され、頭と両腕がその場に残る → 左足を踏み出し、その膝に左手をついてこらえる → 右ひざが抜けて落ちる
     g.s.life = 0.0; g.tw("rig", 0.0, 0.2); bow_at = Transform3D(Basis(Vector3.UP, g.yaw), Vector3(E.x, 5.0, E.z))
     var knee_hit := func(k: float) -> void: stomp(k); c.snd("slam", k); c.snd("clank", 0.8); fx.dust(b.W(bow_at * Vector3(-0.8, 0, 0.7)), 1.2 + k, 12)
@@ -555,12 +555,12 @@ func collapse() -> void:
     var pts := [Vector3(0, 30, -26), Vector3(12, 17, 14), Vector3(-10, 14, 24), Vector3(4, 29, 24), Vector3(10, 24, -6), Vector3(-8, 24, -18), Vector3(16, 13, -24), Vector3(0, 28, 6), Vector3(0, 14, 40)]
     b.tw("sway", 0.0, 0.3); b.tw("watch", 0.0, 0.3); smoulder([Vector3(0, 31, -26), Vector3(15, 24, 2), Vector3(-6, 30, 18), Vector3(13, 24, 20), Vector3(19, 17, -16), Vector3(20, 12, 30), Vector3(5, 31, 30)])
     for i in pts.size():      # 小さな火が走り、だんだん大きくなって、最後に機体が折れて沈む
-        var s := 4.5 + 0.75 * i; boom(b.W(pts[i]), s, 0.6 + 0.06 * i); fx.steam(b.W(pts[i]), Vector3(0, 9, 0), 2.6); if i % 2 == 0: boom(b.W(pts[(i + 4) % pts.size()] + Vector3(3, 1, -3)), s * 0.55, 0.4)
+        var s := 4.5 + 0.75 * i; boom(b.W(pts[i]), s, 0.6 + 0.06 * i, "wreck", 0.56 + 0.04 * i); fx.steam(b.W(pts[i]), Vector3(0, 9, 0), 2.6); if i % 2 == 0: boom(b.W(pts[(i + 4) % pts.size()] + Vector3(3, 1, -3)), s * 0.55, 0.4, "", 0.0)
         if i == 2: b.tw("gunpitch", 16.0, 1.1, "bounce"); c.snd("creak", 1.0)
         if i == 4: b.tw("t1pitch", 14.0, 1.0, "bounce"); b.tw("t0pitch", 13.0, 1.2, "bounce")
         if i == 5: b.tw("tilt", 1.4, 0.9, "in"); c.snd("creak", 1.0)
         await c.wait(0.36 - 0.02 * i)
-    b.shared.set_shader_parameter("burn", 0.28); b.tw("tilt", 6.0, 0.95, "bounce"); await c.wait(0.42); b.s.shake = 1.5; c.snd("slam", 1.0); c.snd("boom", 1.0); for q in [Vector3(26, 0, -30), Vector3(26, 0, 0), Vector3(26, 0, 30), Vector3(10, 0, 46)]: fx.dust(b.W(q), 7.0, 16)
+    b.shared.set_shader_parameter("burn", 0.28); b.tw("tilt", 6.0, 0.95, "bounce"); await c.wait(0.42); b.s.shake = 1.5; c.snd("slam", 1.0); c.snd("wreck", 1.0); for q in [Vector3(26, 0, -30), Vector3(26, 0, 0), Vector3(26, 0, 30), Vector3(10, 0, 46)]: fx.dust(b.W(q), 7.0, 16)
     c.big = ""; await c.wait(2.4)
     for i in 40: c.fade = (i + 1) / 40.0; await c.ticked
 ## 崩れた機体から、煙が立ちのぼり続ける

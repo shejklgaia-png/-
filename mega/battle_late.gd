@@ -184,21 +184,21 @@ func hit(id: String, raw: float) -> bool:
 ## 区切りまで削った
 func broke_part(id: String) -> void:
     if id == "raw":
-        show.stuck = false; show.boom(foes.raw.aim.call(), 1.4, 0.6); boss.break_jaw(4 if foes.raw.hp <= 0.0 else 3, false, js); fx.shards(foes.raw.aim.call(), 16, 0.4, 9.0)
-        if foes.raw.hp <= 0.0: note("die", "raw"); quit_act(); show.mad = false; carrier = ""; show.boom(boss.wat("head", Vector3(js, 0.4, 3.6)), 2.4, 1.0); snd("break", 1.0); boss.tw("bed", 0.0, 0.6, "in")
+        show.stuck = false; show.boom(foes.raw.aim.call(), 1.4, 0.6, "", 0.0 if foes.raw.hp <= 0.0 else 1.0); boss.break_jaw(4 if foes.raw.hp <= 0.0 else 3, false, js); fx.shards(foes.raw.aim.call(), 16, 0.4, 9.0)
+        if foes.raw.hp <= 0.0: note("die", "raw"); quit_act(); show.mad = false; carrier = ""; show.boom(boss.wat("head", Vector3(js, 0.4, 3.6)), 2.4, 1.0, "wreck"); snd("break", 1.0); boss.tw("bed", 0.0, 0.6, "in")
         else: show.hurt_head(Vector3(-0.8 * boss.jx, 0.5, 0.35), 1.1)
         return
 
 func die(k: String) -> void:
     match k:
         "track": note("die", k); snap_track()
-        "sg2": note("die", k); show.boom(boss.wat("sg_2"), 1.5, 0.5); show.kill_small(2); boss.fling("sg_2", Vector3(8.0, 6.5, 7.0), Vector3(3.0, 1.0, -4.0)); door()
+        "sg2": note("die", k); show.boom(boss.wat("sg_2"), 1.5, 0.5, "wreck"); show.kill_small(2); boss.fling("sg_2", Vector3(8.0, 6.5, 7.0), Vector3(3.0, 1.0, -4.0)); door()
         "strut": note("die", k); drop()
         "brake": note("die", k); ride()
         "horn":
-            note("die", k); show.stuck = false; var q := joint_at(js); var out: Vector3 = boss.parts.head.global_basis.x.normalized() * js; show.boom(q, 1.8, 0.8); boss.break_jaw(1, false, js); fx.shards(q, 20, 0.45, 9.0); fx.spark(q, out * 5.0 + Vector3.UP * 2.0, 40, 12.0)
+            note("die", k); show.stuck = false; var q := joint_at(js); var out: Vector3 = boss.parts.head.global_basis.x.normalized() * js; show.boom(q, 1.8, 0.8, "wreck"); boss.break_jaw(1, false, js); fx.shards(q, 20, 0.45, 9.0); fx.spark(q, out * 5.0 + Vector3.UP * 2.0, 40, 12.0)
             show.burst_pipe("head", Vector3(3.7 * js, -1.9, 2.8), Vector3(js, -0.5, 0.3), 2.6, 0.8); snd("break", 1.0); show.hurt_head((boss.transform.basis.inverse() * -out) * 0.9 + Vector3(0, 0.5, 0.3), 1.0); tip("side,slash")
-        "face": note("die", k); show.stuck = false; quit_act(); boss.rig.take(); show.boom(joint_at(js), 1.8, 0.9); fx.shards(joint_at(js), 20, 0.45, 9.0); snd("break", 1.0)
+        "face": note("die", k); show.stuck = false; quit_act(); boss.rig.take(); show.boom(joint_at(js), 1.8, 0.9, "wreck"); fx.shards(joint_at(js), 20, 0.45, 9.0); snd("break", 1.0)
         "core": note("die", k); finale()
         _: super.die(k)
 
@@ -314,7 +314,7 @@ func back_off(to: Vector3, sec: float, h: float) -> void:
     await until(func(): return leap.is_empty(), sec + 0.6); if not alive(g): return
     face = Vector3.ZERO
 func snap_track() -> void:
-    var g := gen; freeze(); boss.heat("track_L0", 0.0); boss.burn("track_L0", 0.8); show.boom(boss.W(Vector3(20.5, 3.0, 38.5)), 1.9, 0.9); snd("break", 1.0)
+    var g := gen; freeze(); boss.heat("track_L0", 0.0); boss.burn("track_L0", 0.8); show.boom(boss.W(Vector3(20.5, 3.0, 38.5)), 1.9, 0.9, "wreck"); snd("break", 1.0)
     boss.tw("snap", 1.0, 3.6, "lin"); boss.tw("tilt", 1.0, 1.0, "bounce", 0.45); boss.burning.append(["track_L0", 0.0, Vector3(1.5, 5.5, 4), 0.9])
     film(func(t): return [Vector3(28.6 - 0.3 * t, 4.0 + 0.3 * t, 69.0 + 0.3 * t), Vector3(20.8, 3.4, 48.0), 62.0], 3.4)
     await back_off(Vector3(26.4, 0, 50.0), 0.62, 1.5); if not alive(g): return
@@ -353,7 +353,7 @@ func blink(k: String, on_: Callable) -> void:
 ## 操作は取り上げない。カメラの向き(deck2_goal)だけが、箱 → 奥の台 → 通路の奥、の順に追う
 func drop() -> void:
     if peek in ["over", "roar"]: peek = ""; game_cam(2.6)
-    var g := gen; fell_t = 0.0; show.boom(boss.wat("strut", Vector3(0, 1.6, 0)), 1.3, 0.5); boss.smash("strut", Vector3(0.10, 0, -1.25), 0.62, Vector3(1.8, -0.6, 0.4), 0.6); fx.shards(boss.wat("strut", Vector3(0, 1.4, 0)), 8, 0.24, 6.0); snd("break", 0.8); boss.heat("gate", 0.0)
+    var g := gen; fell_t = 0.0; show.boom(boss.wat("strut", Vector3(0, 1.6, 0)), 1.3, 0.5, "wreck"); boss.smash("strut", Vector3(0.10, 0, -1.25), 0.62, Vector3(1.8, -0.6, 0.4), 0.6); fx.shards(boss.wat("strut", Vector3(0, 1.4, 0)), 8, 0.24, 6.0); snd("break", 0.8); boss.heat("gate", 0.0)
     fx.spark(boss.wat("gate", Vector3(5.0, 1.55, 0)), boss.transform.basis * Vector3(-2.0, 2.0, 3.0), 20, 9.0); snd("clank", 1.0); boss.tw("bar", 1.0, 0.85, "bounce", 0.06); map.unblock("deck2", "strut"); (func(): while alive(g) and fell_t < 9.0: fell_t += DT; await ticked).call(); lead_on(g)
     await wait(0.16); if not alive(g): return
     boss.dead["pod_L0"] = 0.0; snd("creak", 1.0); await wait(0.72); if not alive(g): return
@@ -408,7 +408,7 @@ func door() -> void:
         w -= 9.8 * 3.2 / 9.1 * sin(q) * DT + 0.9 * DT; q += w * DT; b.s.hook = sw.call(q); b.s.shake = maxf(b.s.shake, 0.12 * (1.0 - clampf(q, 0.0, 1.0)))
         if not fled and b.s.hook.x - me().x < 4.6: fled = true; dodge_hook(); film(func(u): return [b.W(Vector3(14.7 - 0.2 * u, 24.7, 17.6 + 0.3 * u)), b.W(Vector3(11.9, 24.3, 9.0)), 66.0], 99.0)      # 動きの頭で切り替え、鉤と扉とセラを1枚に入れる
         await ticked; if not alive(g): return
-    b.parts.shutter.visible = false; show.boom(b.W(Vector3(10.6, 24.4, 7.6)), 2.4, 1.0); fx.shards(b.W(Vector3(10.6, 24.4, 7.6)), 26, 0.5, 10.0); fx.dust(b.W(Vector3(10.8, 22.6, 8.4)), 2.4, 14); snd("break", 1.0); snd("slam", 1.0); w = 1.1
+    b.parts.shutter.visible = false; show.boom(b.W(Vector3(10.6, 24.4, 7.6)), 2.4, 1.0, "wreck"); fx.shards(b.W(Vector3(10.6, 24.4, 7.6)), 26, 0.5, 10.0); fx.dust(b.W(Vector3(10.8, 22.6, 8.4)), 2.4, 14); snd("break", 1.0); snd("slam", 1.0); w = 1.1
     b.tw("hookyaw", -22.0, 0.7, "out"); b.tw("hookyaw", 14.0, 1.3, "io", 0.7); b.tw("hookyaw", 0.0, 1.2, "io", 2.0); after_door(q, w, sw); await wait(0.45); if not alive(g): return
     map.spot("コンベアへ").on = true; face = Vector3.ZERO; camset(0.01); game_cam(2.6); release(); say(); go_at = b.W(Vector3(10.7, 22.5, 8.8)); await until(func(): return surf != "deck3", 9999.0); if alive(g): go_at = Vector3.INF
 ## 間一髪の跳びのき。映像の中だけの動きで、操作している間の回避には何も足さない

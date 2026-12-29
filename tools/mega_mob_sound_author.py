@@ -146,11 +146,7 @@ def projectiles():
               L("crack", 264, .9, .79, at=9, tail=.76),
               L("shatter", 446, 1.21, .75, cut=147, at=22, hz=(150, 5900), tail=.92),
               L("boom", 378, 1.56, .68, at=6, hz=(82, 490), tail=.86), room=.13)
-    print_mix("wreck",
-              L("break", 490, 1.22, 1), L("hit3", 305, 1.17, .99, at=13, hz=(80, 1100)),
-              L("pop", 345, .89, .71, at=30),
-              L("shatter", 552, 1.76, .69, at=76, cut=125, hz=(340, 9600), pan=-.17, tail=.81),
-              L("chain", 330, 1.48, .37, at=135, cut=212, pan=.19, tail=.92), room=.18)
+    # 撃破音3種は独立した音源。旧版の合成音で上書きしない。
 
 
 def beam_and_machines():

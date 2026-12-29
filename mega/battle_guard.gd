@@ -119,7 +119,7 @@ func flash(id: String) -> void:
 ## 区切りまで削った
 func broke_part(id: String) -> void:
     if id != "warden": super.broke_part(id); return
-    show.boom(foes.warden.aim.call(), 1.0, 0.5); if not gcut.is_empty(): gcut[-1] = true
+    show.boom(foes.warden.aim.call(), 1.0, 0.5, "", 0.0 if foes.warden.hp <= 0.0 else 1.0); if not gcut.is_empty(): gcut[-1] = true
     if foes.warden.hp <= 0.0: note("die", "warden"); quit_act(); hole = ""; enter_end(); return
     gstage = mini(gstage + 1, 2)
 ## 盾に弾かれた
@@ -411,7 +411,7 @@ func finale() -> void:
     var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); heart.put("shy", (K.affine_inverse() * boss.W(Vector3(p.x, 7.0, p.z) - u * 2.3)).normalized())
     # 砕ける。時間そのものを遅くして、かけらが飛び散る間を見せる
     for n in beams: n.visible = false
-    snd("boom", 0.68); snd("shatter", 1.0); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
+    snd("wreck_core", 0.97); snd("shatter", 0.76); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
     boss.tw("lamp", 6.0, 0.5, "out"); var f := 0.0
     while f < 1.9 and alive(g):
         f += DT; heart.put("fly", f); heart.put("flash", 1.0 - smoothstep(0.0, 0.05, f)); heart.put("live", 1.0)

@@ -231,7 +231,7 @@ func on_strike(_dt: float) -> void:
 func die(k: String) -> void:
     note("die", k)
     if k == "head": quit_act(); return
-    if k == "sg9": show.kill_small(9); boss.arms.st.sg_9.wy += 34.0; show.boom(boss.wat("sg_9", Vector3(0, 1, 0)), 1.2, 0.4)
+    if k == "sg9": show.kill_small(9); boss.arms.st.sg_9.wy += 34.0; show.boom(boss.wat("sg_9", Vector3(0, 1, 0)), 1.2, 0.4, "wreck")
 
 # ---- 長押し: 防ぐ
 func on_guard(_dt: float) -> void:
@@ -270,7 +270,7 @@ func enemies(dt: float) -> void:
 func volley() -> void: show.spray(9, 5, 0.15, Vector3.ZERO, func(w: Vector3): if foes.sg9.hp > 0.0: blow(w, 0.45))
 func crack() -> void:
     var g := gen; var n0: int = show.slams; show.hook_slam(Vector3(20.2, 9.5, 19.4), 2.0, 2.9); await until(func(): return show.slams > n0, 4.0); if g != gen: return
-    boss.tw("brk", 1.0, 1.1, "in"); snd("break", 0.9); show.boom(boss.W(Vector3(20, 9, 19.4)), 1.5, 0.9); await until(func(): return boss.s.brk > 0.30, 2.0); if g != gen: return
+    boss.tw("brk", 1.0, 1.1, "in"); snd("break", 0.9); show.boom(boss.W(Vector3(20, 9, 19.4)), 1.5, 0.9, "wreck"); await until(func(): return boss.s.brk > 0.30, 2.0); if g != gen: return
     for q in [15.0, 17.6, 20.4]: fx.shards(boss.W(Vector3(q, 8.4, 19.4)), 12, 0.6, 7.0); fx.dust(boss.W(Vector3(q, 8.6, 19.4)), 1.8, 6)
     snd("slam", 0.8)
     show.hook_back(1.8, Vector3(23, 24, 27)); map.spot("床の溝").on = true; note("floor open")
@@ -403,7 +403,7 @@ func beast() -> void:
 ## あごの関節を壊された頭が、痛みで跳ね上がり、振り回した鼻先が、こちらを狙いに回ってきた中砲台の砲身へ激突する。砲塔ごと前へ倒れ、砲身が床へ落ちて、第2甲板への橋になる。操作はずっと手元のまま
 const FELL := 14.0      # 倒れた砲身の向き
 func topple() -> void:
-    var g := gen; var rig: RefCounted = boss.rig; hd = "back"; eyes(0.0); rig.take(); var j: int = rig.job; rig.free_(); var q0 := joint_at(-1.0); show.boom(q0, 1.5, 0.8); boss.burning.append(["head", 0.0, Vector3(-3.6, -1.6, 2.6), 0.5]); note("head back"); say(); camset(0.7)
+    var g := gen; var rig: RefCounted = boss.rig; hd = "back"; eyes(0.0); rig.take(); var j: int = rig.job; rig.free_(); var q0 := joint_at(-1.0); show.boom(q0, 1.5, 0.8, "wreck"); boss.burning.append(["head", 0.0, Vector3(-3.6, -1.6, 2.6), 0.5]); note("head back"); say(); camset(0.7)
     var bad := func() -> bool: return g != gen or j != rig.job
     # 1. のけぞって吠える。その間に、砲塔がセラへ向き直る
     boss.arms.st.mt_L1.rate = 165.0; boss.arms.aim("mt_L1", Vector2(FELL, -12.0)); snd("winch", 0.8); snd("roar", 1.0); snd("clank", 0.8); boss.s.shake = maxf(boss.s.shake, 0.6)
@@ -423,7 +423,7 @@ func topple() -> void:
         t += DT; var u := pow(clampf(t / 0.30, 0.0, 1.0), 2.0); boss.s.jaw = lerpf(j1, 9.0, u); rig.put(a.lerp(Rig.wrist(aim_.call(0.4), e1, 9.0), u) + Vector3(1.2, 1.6, 0) * sin(PI * u) * (1.0 - u), DT); rig.e = e0.lerp(e1, minf(1.0, u * 1.15))
         await ticked; if bad.call(): return
     # 4. 激突。砲身は鼻先に押されたまま落ち、砲口が床へ食い込んで跳ねる
-    var hit_: Vector3 = boss.wat("mt_L1_b", Vector3(0, 1.0, 6.0)); boss.s.shake = 1.0; snd("slam", 1.0); snd("break", 1.0); fx.shards(hit_, 24, 0.42, 11.0); fx.spark(hit_, Vector3(3.0, 5.0, 2.0), 40, 13.0); show.boom(boss.wat("mt_L1", Vector3(0, 2, 0)), 2.4, 1.0); boss.burn("mt_L1", 0.55); boss.burn("mt_L1_b", 0.25); note("topple"); t = 0.0
+    var hit_: Vector3 = boss.wat("mt_L1_b", Vector3(0, 1.0, 6.0)); boss.s.shake = 1.0; snd("slam", 1.0); snd("break", 1.0); fx.shards(hit_, 24, 0.42, 11.0); fx.spark(hit_, Vector3(3.0, 5.0, 2.0), 40, 13.0); show.boom(boss.wat("mt_L1", Vector3(0, 2, 0)), 2.4, 1.0, "wreck"); boss.burn("mt_L1", 0.55); boss.burn("mt_L1_b", 0.25); note("topple"); t = 0.0
     while t < 0.17:
         t += DT; var u := pow(clampf(t / 0.17, 0.0, 1.0), 1.5); boss.s.t1pitch = lerpf(-12.0, show.GUN_DOWN.x + 1.6, u); boss.s.t1roll = lerpf(0.0, show.GUN_DOWN.y + 1.6, u); boss.apply(0.0); if u < 0.75: rig.put(Rig.wrist(aim_.call(0.4), e1, 9.0), DT)
         elif rig.rail: bounce_off(rig)

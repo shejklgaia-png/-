@@ -13,6 +13,11 @@ const ACTIONS := {
     "mob_scan": 3, "mob_lock": 3, "mob_beam": 3, "mob_turret": 2,
     "mob_hoist": 1, "mob_brake": 1, "mob_shield": 2, "mob_vent": 1,
 }
+# 小型機と大型部位は別々に、実際に鳴る時だけ次の録音へ進める。
+const SMALL_WRECK := ["mob_wreck", "mob_wreck_b", "mob_wreck_c"]
+const LARGE_WRECK := ["wreck", "wreck_b", "wreck_c"]
+var small_index := 0
+var large_index := 0
 const ACTION_VOICES := 10
 var action_pool: Array[AudioStreamPlayer] = []
 var action_pitch: Array[float] = []
@@ -39,7 +44,7 @@ func _ready() -> void:
         action_order.append(0)
     for k in ["alarm", "siren", "boom", "boost", "break", "cannon", "chain", "charge", "clank", "creak", "drag", "engine", "foot", "guard", "hit1", "hit2", "hit3", "lock", "missile", "pop", "roar", "shot", "slam", "steam", "step", "sting", "swing", "winch",
             "sole", "jet", "exhaust", "armor", "ricochet", "shield",
-            "wall", "land", "coil", "crack", "shatter"] + ACTIONS.keys():
+            "wall", "land", "coil", "crack", "shatter", "wreck_core"] + ACTIONS.keys() + SMALL_WRECK.slice(1) + LARGE_WRECK:
         var b := FileAccess.get_file_as_bytes("res://mega/snd/%s.snd" % k)
         if b.size() > 0: bank[k] = AudioStreamOggVorbis.load_from_buffer(b)
 
@@ -106,6 +111,16 @@ func _action_voice(rank: int) -> int:
             best = i
     return best
 
+func _clip(k: String) -> AudioStream:
+    var name_: String = k
+    if k == "mob_wreck":
+        name_ = SMALL_WRECK[small_index]
+        small_index = (small_index + 1) % SMALL_WRECK.size()
+    elif k == "wreck":
+        name_ = LARGE_WRECK[large_index]
+        large_index = (large_index + 1) % LARGE_WRECK.size()
+    return bank.get(name_, bank[k])
+
 func _flush_actions() -> void:
     for k in pending_actions:
         var rank: int = ACTIONS[k]
@@ -118,7 +133,7 @@ func _flush_actions() -> void:
         var turn: int = turns.get(k, 0)
         action_pitch[i] = 1.0 if rank == 3 else PITCH[turn]
         turns[k] = (turn + 1) % PITCH.size()
-        p.stream = bank[k]
+        p.stream = _clip(k)
         p.pitch_scale = action_pitch[i] * lerpf(0.42, 1.0, slow)
         p.volume_db = linear_to_db(0.62 * sqrt(pending_actions[k]))
         p.play()
@@ -147,7 +162,7 @@ func _physics_process(_d: float) -> void:
             var turn: int = turns.get(k, 0)
             pitches[slot] = PITCH[turn]
             turns[k] = (turn + 1) % PITCH.size()
-        p.stream = bank[k]
+        p.stream = _clip(k)
         p.pitch_scale = pitches[slot] * lerpf(0.42, 1.0, slow)
         p.volume_db = linear_to_db(clampf(q[2] * 0.62 * LOUD.get(k, 1.0), 0.02, 1.2))
         p.play()

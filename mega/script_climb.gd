@@ -35,8 +35,13 @@ func kill_small(i: int) -> void:
 ## 操作版では、当たった場所と強さを battle_late.gd へ渡す(台本だけの時は何もしない)
 func demo() -> bool: return not c.has_method("struck")
 func struck(p: Vector3, r: float, dmg: float, heavy := false) -> void: if not demo(): c.struck(p, r, dmg, heavy)
-func boom(p: Vector3, s := 1.5, shake := 0.6) -> void:
-    fx.explode(p, s); b.s.shake = maxf(b.s.shake, shake); c.snd("boom" if s >= 1.4 else "pop", clampf(0.5 + s * 0.2, 0, 1))
+# 通常の衝突は従来通り。撃破は専用音、同時に出る二つ目の火球は映像だけにする。
+func boom(p: Vector3, s := 1.5, shake := 0.6, cue := "", gain := 1.0) -> void:
+    fx.explode(p, s)
+    b.s.shake = maxf(b.s.shake, shake)
+    if gain <= 0.0: return
+    if cue.is_empty(): cue = "boom" if s >= 1.4 else "pop"
+    c.snd(cue, gain * clampf(0.5 + s * 0.2, 0, 1))
     if s >= 1.3: _after(p, s)
 ## 大きい部材は1回で終わらない。荷重が残りへ移り、少し遅れてきしみ、もう一度裂ける
 func _after(p: Vector3, s: float) -> void:
@@ -149,12 +154,12 @@ func S1() -> void:
     c.snd("steam", 0.7); await c.step(Vector3(27.6, 0, 38.6)); c.P.y = 0.0; await c.wait(0.35)
     await c.attack(side, [0, 1, 2], h, 0.0)
     c.lock_hp = 0.0; c.lock_on = false; b.heat("track_L0", 0.0)
-    c.mobs.set_stage(""); boom(hub(), 2.4, 1.0); burst_pipe("track_L0", Vector3(2.5, 4.6, 2.0), Vector3(1.0, 0.5, 0.3), 3.4, 1.5); c.snd("break", 1.0); b.drive = 0.0; b.burn("track_L0", 0.75)
+    c.mobs.set_stage(""); boom(hub(), 2.4, 1.0, "wreck"); burst_pipe("track_L0", Vector3(2.5, 4.6, 2.0), Vector3(1.0, 0.5, 0.3), 3.4, 1.5); c.snd("break", 1.0); b.drive = 0.0; b.burn("track_L0", 0.75)
     c.film(func(t): return [Vector3(40.0 - t * 0.6, 6.0 + t * 0.5, 66.0) + Vector3(0, 0, b.advance_z), Vector3(17, 5.0, 42) + Vector3(0, 0, b.advance_z), 61.0], 2.6)
     b.tw("snap", 1.0, 3.6, "lin"); b.tw("tilt", 1.0, 1.0, "bounce", 0.55)
     c.board("ground"); c.P.y = 0.0
     c.step(c.W() + Vector3(4.0, 0, 3.0)); await c.wait(0.7)
-    boom(b.W(Vector3(19, 6, 30)), 1.8, 0.9); await c.wait(1.6)
+    boom(b.W(Vector3(19, 6, 30)), 1.8, 0.9, "wreck"); await c.wait(1.6)
     b.burning.append(["track_L0", 0.0, Vector3(1.5, 5.5, 4), 0.9]); b.burning.append(["track_L0", 0.07, Vector3(2.5, 4, -6), 0.7])
     await c.wait(1.3)
 
@@ -169,7 +174,7 @@ func S4() -> void:
     await c.run([Vector3(13.5, 15, -6.4)], false)
     await c.wait(0.3); await c.step(Vector3(13.2, 15, -9.9)); await c.wait(0.25)
     await c.attack(Vector3(15.1, 15, -9.9), [0, 1, 2], func(_i, k): b.flash("strut"); c.lock_hp = maxf(0, c.lock_hp - [0.25, 0.25, 0.5][k]), 0.05)
-    c.lock_on = false; boom(b.wat("strut", Vector3(0, 1.6, 0)), 1.4, 0.6); b.parts.strut.visible = false; b.tw("bar", 1.0, 0.85, "bounce"); fx.shards(b.wat("strut", Vector3(0, 4, 0)), 16, 0.4, 6.0)
+    c.lock_on = false; boom(b.wat("strut", Vector3(0, 1.6, 0)), 1.4, 0.6, "wreck"); b.parts.strut.visible = false; b.tw("bar", 1.0, 0.85, "bounce"); fx.shards(b.wat("strut", Vector3(0, 4, 0)), 16, 0.4, 6.0)
     c.film(func(_t): return [b.W(Vector3(33, 19.4, 3.5)), b.W(Vector3(19.4, 21.4, -11.5)), 58.0], 2.6)
     await c.wait(0.12); b.dead["pod_L0"] = 0.0; c.snd("creak", 0.7); await c.wait(0.72)
     b.s.shake = 0.7; c.snd("slam", 0.9); fx.dust(b.wat("crane_tray"), 1.8, 10); b.tw("jib", -21.6, 0.25, "out"); b.tw("jib", -23.0, 0.4, "io", 0.25); await c.wait(0.95)
@@ -207,7 +212,7 @@ func S5() -> void:
     c.aim_lock(func(): return b.wat("sg_2"), "小砲台", 1.0, true, ahead); c.camto({"x": -0.5, "yaw": -34.0, "r": 7.0, "h": 2.7}, 1.0)
     await c.run([Vector3(14.5, 22.5, 8.6)], false); c.mobs.set_stage("")
     await c.attack(Vector3(12.7, 22.5, 11.7), [0, 1], func(_i, _k): b.flash("sg_2"); c.lock_hp = maxf(0, c.lock_hp - 0.5), 0.0)
-    kill_small(2); boom(b.wat("sg_2"), 1.1, 0.35)
+    kill_small(2); boom(b.wat("sg_2"), 1.1, 0.35, "wreck")
     c.aim_lock(func(): return b.wat("hc_hook", Vector3(0, -2, 0)), "大鉤", -1.0, false, func(): return b.W(Vector3(10.0, 25.5, 30.0))); c.camto({"yaw": -30.0, "x": -0.4, "r": 7.0, "h": 2.8, "w": 0.24}, 0.6)
     # 振り子: 外へ大きく引いて、扉の前のセラへ振り込む。腕の先は扉の手前の真上で止まる
     # 腕の先(hooktip)を扉の外の真上に止め、綱の長さ9.1mの円を描いて、横から振り込む
@@ -219,7 +224,7 @@ func S5() -> void:
     later(0.12, func(): await c.step(Vector3(12.9, 22.5, 14.2)))
     c.snd("swing", 1.0); var q := 0.80; var w := 0.0      # 振り子の式のまま落とす
     while q > -0.31: w -= 9.8 * 3.2 / 9.1 * sin(q) * c.DT + 0.9 * c.DT; q += w * c.DT; b.s.hook = sw.call(q); await c.ticked
-    b.parts.shutter.visible = false; boom(b.W(Vector3(10.6, 24.4, 7.6)), 2.4, 1.0); fx.shards(b.W(Vector3(10.6, 24.4, 7.6)), 26, 0.5, 10.0); c.snd("break", 1.0); c.snd("slam", 1.0)
+    b.parts.shutter.visible = false; boom(b.W(Vector3(10.6, 24.4, 7.6)), 2.4, 1.0, "wreck"); fx.shards(b.W(Vector3(10.6, 24.4, 7.6)), 26, 0.5, 10.0); c.snd("break", 1.0); c.snd("slam", 1.0)
     # 跳ね返って、外へ戻る
     later(0.0, func():
         w = 1.1
@@ -439,7 +444,7 @@ func S6() -> void:
     b.tw("jaw", 12.0, 0.3)
     lunge(0.8, true, 0.65); await c.wait(1.30); await c.step(Vector3(1.8, 30, -30.2)); await c.until(func(): return stuck, 3.0); await c.wait(0.15); c.hint = "食い込んで抜けない間が、攻める時"
     await punish("角", func(): return b.wat("horn", Vector3(0, 0, 3.0)), 1.0, 0.45, ["horn", "head"], 1)
-    boom(b.wat("horn", Vector3(0, 0, 4)), 1.8, 0.8); fx.shards(b.wat("horn", Vector3(0, 0, 3)), 22, 0.6, 9.0); b.parts.horn.visible = false; fx.spark(b.wat("horn", Vector3(0, 0, 1)), Vector3.UP * 4.0, 40, 12.0); burst_pipe("head", Vector3(-1.2, 3.4, 5.6), Vector3(-0.4, 1.0, 0.4), 2.2, 0.8); c.snd("break", 1.0); stuck = false
+    boom(b.wat("horn", Vector3(0, 0, 4)), 1.8, 0.8, "wreck"); fx.shards(b.wat("horn", Vector3(0, 0, 3)), 22, 0.6, 9.0); b.parts.horn.visible = false; fx.spark(b.wat("horn", Vector3(0, 0, 1)), Vector3.UP * 4.0, 40, 12.0); burst_pipe("head", Vector3(-1.2, 3.4, 5.6), Vector3(-0.4, 1.0, 0.4), 2.2, 0.8); c.snd("break", 1.0); stuck = false
     c.aim_lock(face, "頭部", 0.45, true, rear); roar(44.0, 0.9); await c.wait(0.35)
     # なぎ払い → 後ろへはじく
     c.hint = "なぎ払いは後ろへはじく"; b.tw("free", 0.25, 0.4); b.s.pitch = 0.0; b.tw("neck", Vector3(150, 23.0, 5.6), 0.7); b.tw("pitch", 14.0, 0.6); b.tw("jaw", 26.0, 0.5)
@@ -469,17 +474,17 @@ func S7() -> void:
         await lunge(0.65, true, 0.3)
     again.call(); await c.step(c.P + Vector3(3.2 if c.P.x < 0.0 else -3.2, 0, -1.0)); await survive(func(): return stuck)
     await punish("むき出しの芯", func(): return b.wat("head", Vector3(-1.5, 0.5, 3.9)), 0.5, 0.0, ["head", "jaw"], 2)
-    mad = false; stuck = false; c.lock_on = false; boom(b.wat("head", Vector3(-1, 0.4, 3.6)), 2.4, 1.0); c.snd("break", 1.0); b.tw("bed", 0.0, 0.6, "in"); await c.wait(0.1)
+    mad = false; stuck = false; c.lock_on = false; boom(b.wat("head", Vector3(-1, 0.4, 3.6)), 2.4, 1.0, "wreck"); c.snd("break", 1.0); b.tw("bed", 0.0, 0.6, "in"); await c.wait(0.1)
 func crack_head() -> void:      # 頭の半分が砕ける。いま斬っていた側(mx の反対)が欠けるので、場面もカメラも左右を合わせる
     var mx: float = -b.face
     if demo(): c.board("")
     var h := func(p: Vector3) -> Vector3: return b.wat("head", p)
     var rig: RefCounted = b.rig; rig.take(); rig.begin(); b.s.free = 1.0; b.s.bite = 0.0; stuck = false; b.gaze = null; rig.free_(); rig.idle = 0.4; rig.f = 1.2; rig.z = 0.55; rig.to = unpol(Vector3(180.0 + 3.0 * mx, 20.0, 9.5)); rig.turn(180.0 + 3.0 * mx, 6.0); rig.kick(Vector3(0, 13, 5), Vector3(40 * mx, -150, 0)); b.tw("jaw", 30.0, 0.25)
     c.film(func(t): var f: Vector3 = h.call(Vector3(-0.6 * mx, -1.7, 4.6)); return [b.W(Vector3((6.0 - t * 0.24) * mx, 31.2, -34.6)), f, 58.0], 6.0); await c.wait(0.12)
-    boom(h.call(Vector3(-1.5 * mx, 1.0, 5.0)), 2.6, 1.0); c.snd("break", 1.0); b.break_jaw(2, false, b.face); burst_pipe("head", Vector3(-3.3 * mx, -0.9, 4.6), Vector3(-0.7 * mx, -0.5, 0.8), 4.2, 1.5); later(0.7, func(): burst_pipe("head", Vector3(-2.1 * mx, 1.7, 5.1), Vector3(-0.6 * mx, 1.0, 0.2), 3.0, 1.0)); fx.shards(h.call(Vector3(-1.6 * mx, 0.8, 5)), 30, 0.7, 10.0); fx.shards(h.call(Vector3(0, 2.6, 4)), 18, 0.5, 9.0)
+    boom(h.call(Vector3(-1.5 * mx, 1.0, 5.0)), 2.6, 1.0, "wreck"); c.snd("break", 1.0); b.break_jaw(2, false, b.face); burst_pipe("head", Vector3(-3.3 * mx, -0.9, 4.6), Vector3(-0.7 * mx, -0.5, 0.8), 4.2, 1.5); later(0.7, func(): burst_pipe("head", Vector3(-2.1 * mx, 1.7, 5.1), Vector3(-0.6 * mx, 1.0, 0.2), 3.0, 1.0)); fx.shards(h.call(Vector3(-1.6 * mx, 0.8, 5)), 30, 0.7, 10.0); fx.shards(h.call(Vector3(0, 2.6, 4)), 18, 0.5, 9.0)
     # 痛みで跳ね上がって頭を振り、力が抜けて一度うなだれる
     var at_ := func() -> Vector3: return unpol(Vector3(180.0 + 3.0 * mx, 20.0, 9.5))
-    later(0.55, func(): boom(h.call(Vector3(-2.2 * mx, 0.2, 3.4)), 1.4, 0.5)); await Bellow.agony(c, b, fx, {"at": at_, "yaw": func(): return 180.0 + 2.0 * mx, "away": Vector3(0.7 * mx, 0.4, 0.4), "k": 1.15, "sec": 1.0, "ok": func(): return true})
+    later(0.55, func(): boom(h.call(Vector3(-2.2 * mx, 0.2, 3.4)), 1.4, 0.5, "wreck")); await Bellow.agony(c, b, fx, {"at": at_, "yaw": func(): return 180.0 + 2.0 * mx, "away": Vector3(0.7 * mx, 0.4, 0.4), "k": 1.15, "sec": 1.0, "ok": func(): return true})
     c.scene("9", "壊れた頭が怒り狂う", "床の傾き・廃品・砲撃・ミサイルと同時に来る")
     # 顔を上げ、残った口を裂けるほど開けて怒る。壊れた所から蒸気が噴き続ける
     mad = true; var n := [0]
@@ -865,13 +870,13 @@ func fell() -> void:
     g.cut_spine(Vector3(1.6, 7.0, 13.0)); fx.spark(g.hub_at(), Vector3(0, 3, 0), 60, 13.0); fx.leak(func(): return g.hub_at(), func(): return Vector3(0.3, 0.6, 1.0), 1.8, 0.8); g.s.taut = 0.0; g.tw("power", 0.0, 1.6)
     var kp := Vector3(0, 5, -0.2)
     c.film(func(t): return [b.W(Vector3(5.6 - t * 0.5, 7.0 + t * 0.3, 6.6)), b.W(Vector3(0.0, 8.2, 0.4)), 68.0], 99.0); if demo(): c.step(Vector3(2.4, 5.0, 6.0))
-    boom(g.hub_at(), 1.35, 1.1); fx.shards(g.hub_at(), 26, 0.4, 10.0); g.tw("burn", 0.22, 0.5); g.pose("dead", 4.2); g.tw("kneel", 0.22, 0.30, "out"); later(0.42, func(): g.tw("kneel", 1.0, 0.48, "in"); g.tw("crouch", 0.0, 0.48)); g.tw("hub", 0.0, 0.2)
+    boom(g.hub_at(), 1.35, 1.1, "wreck"); fx.shards(g.hub_at(), 26, 0.4, 10.0); g.tw("burn", 0.22, 0.5); g.pose("dead", 4.2); g.tw("kneel", 0.22, 0.30, "out"); later(0.42, func(): g.tw("kneel", 1.0, 0.48, "in"); g.tw("crouch", 0.0, 0.48)); g.tw("hub", 0.0, 0.2)
     for i in 6: fall(i, [0.10, 0.42, 0.0, 0.26, 0.05, 0.32][i])
     await c.wait(0.9); stomp(0.9); fx.dust(b.W(kp), 3.0, 18); await c.wait(0.55)
 func shell_off() -> void: pass
 ## 核が砕け、機体が内側から崩れる
 func collapse() -> void:
-    c.lock_hp = 0.0; c.lock_on = false; c.snd("break", 1.0); boom(b.wat("kcore"), 3.0, 1.4); b.tw("lamp", 90.0, 0.3, "out"); await c.wait(0.16); b.parts.kcore.visible = false; fx.shards(b.wat("kcore"), 40, 0.6, 12.0); b.tw("lamp", 0.01, 0.7, "out")
+    c.lock_hp = 0.0; c.lock_on = false; c.snd("break", 1.0); boom(b.wat("kcore"), 3.0, 1.4, "wreck_core"); b.tw("lamp", 90.0, 0.3, "out"); await c.wait(0.16); b.parts.kcore.visible = false; fx.shards(b.wat("kcore"), 40, 0.6, 12.0); b.tw("lamp", 0.01, 0.7, "out")
     for i in 4: boom(b.W(Vector3([6, -7, 3, -2][i], 9.0 + i, [8, 4, 12, -4][i])), 2.0, 0.8); await c.wait(0.14)
     await c.wait(0.2); c.warden = null; g.get_parent().queue_free(); c.room = AABB()
     # 外から: 連鎖して崩れる
@@ -879,7 +884,7 @@ func collapse() -> void:
     c.film(func(t): var q: float = smoothstep(0.2, 4.4, t); var a: float = lerpf(1.2, 0.52, q); var r: float = lerpf(58.0, 97.0, q); return [b.W(Vector3(sin(a) * r + 4.0, lerpf(52.0, 88.0, q), cos(a) * r - 10.0 * (1.0 - q))), b.W(Vector3(lerpf(1.0, 4.0, q), lerpf(24.0, 10.0, q), lerpf(-8.0, 8.0, q))), 60.0], 99.0)
     var pts := [Vector3(0, 30, -26), Vector3(12, 17, 14), Vector3(-10, 14, 24), Vector3(4, 29, 24), Vector3(10, 24, -6), Vector3(-8, 24, -18), Vector3(16, 13, -24), Vector3(0, 28, 6), Vector3(0, 14, 40)]
     for i in pts.size():
-        boom(b.W(pts[i]), 4.0 + (i % 3) * 0.8, 0.7); await c.wait(0.33)
+        boom(b.W(pts[i]), 4.0 + (i % 3) * 0.8, 0.7, "wreck", 0.66); await c.wait(0.33)
     b.shared.set_shader_parameter("burn", 0.28); b.tw("tilt", 1.7, 1.2, "bounce")
     if demo(): route()
     c.big = ""; await c.wait(3.6)
