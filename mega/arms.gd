@@ -133,9 +133,16 @@ func clear(a: Vector3, z: Vector3, k: String) -> bool:      # a から z まで�
     var h := ray(a, z, parts_of(k)); return h.is_empty() or h.p.distance_to(z) < 0.6
 ## まっすぐ撃つ。戻り値は着弾点(場面の座標)
 func fire(k: String, speed: float, r: float, col: Color, done: Callable, i := 0, trail := false, far := 70.0) -> Vector3:
-    var q := now(k, i); var m: Vector3 = q[0]; var e: Vector3 = m + q[1] * far; var h := ray(m, e, parts_of(k)); if not h.is_empty(): e = h.p
+    var q := now(k, i); var m: Vector3 = q[0]; var e: Vector3 = m + q[1] * far; var h := ray(m, e, parts_of(k))
+    var solid_end := not h.is_empty() or (e.y < 0.0 and m.y > 0.0)
+    if not h.is_empty(): e = h.p
     elif e.y < 0.0 and m.y > 0.0: e = m.lerp(e, m.y / (m.y - e.y))
-    var w: Vector3 = b.W(e); fx.bullet(b.W(m), w, speed, r, col, done.bind(w), trail, 0.0, parts_of(k)); fx.muzzle(b.W(m), (w - b.W(m)).normalized(), r * 1.0); st[k].hold = 3; return w
+    var w: Vector3 = b.W(e)
+    var impact := Callable()
+    if k.begins_with("sg_") and b.snd.is_valid(): impact = b.snd.bind("mob_ricochet", 0.32)
+    var fired: bool = fx.bullet(b.W(m), w, speed, r, col, done.bind(w), trail, 0.0, parts_of(k), impact, solid_end)
+    if fired and impact.is_valid(): b.snd.call("mob_turret", 0.48)
+    fx.muzzle(b.W(m), (w - b.W(m)).normalized(), r * 1.0); st[k].hold = 3; return w
 ## 山なりに撃つ。lob() で向き終わっていること
 func fire_lob(k: String, to_w: Vector3, sec: float, arc: float, r: float, col: Color, done: Callable) -> void:
     st[k].hold = 8; var m: Vector3 = b.W(now(k)[0]); fx.bullet(m, to_w, m.distance_to(to_w) / sec, r, col, done, true, arc, parts_of(k)); fx.muzzle(m, (b.transform.basis * (now(k)[1] as Vector3)).normalized(), r)

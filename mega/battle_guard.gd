@@ -187,9 +187,13 @@ func expose(a: float, k: String) -> void:
 ## 隙の間は、背中の輪が開いて、背骨の継ぎ目から熱い蒸気を吐く。斬れる所が、見て分かる
 func vent() -> void:
     var g := gen; var h := hole; if not show.g.front_on: show.g.tw("gap", 0.46, 0.35)
+    # 開き始めだけ鳴らし、蒸気の描画周期で鳴り直さない。
+    if alive(g) and h != "": snd("mob_vent", 0.76)
     while alive(g) and hole == h and hole != "":
         var z: Vector3 = show.g.transform.basis.z; var p: Vector3 = into(show.g.hub_at()) if h == "back" else into(show.g.chest_at()); fx.steam(boss.W(p - z * 0.3), boss.transform.basis * (-z * 1.6 + Vector3(randf_range(-1.6, 1.6), 1.8, 0)), 0.34); await wait(0.16)
-func shut() -> void: hole = ""; gcut = []; show.g.tw("gap", 0.22, 0.3)
+func shut() -> void:
+    if hole != "": snd("mob_shield", 0.54)
+    hole = ""; gcut = []; show.g.tw("gap", 0.22, 0.3)
 ## 隙の終わり: 十分に斬られたか、時間が来たら
 func spent(c0: Array, most: float) -> Callable:
     var g := gen; var t0 := [-1.0]; return func() -> bool:
@@ -263,7 +267,7 @@ func hoop_hit() -> void:
     while alive(g) and jb == show.job and show.clk[0] < show.HOOP_UP: await ticked
     if alive(g) and jb == show.job: tip("run")
     while alive(g) and jb == show.job and show.clk[0] < show.HOOP_END + 0.10:
-        if deep >= FULL and hole != "": hole = ""; show.g.tw("gap", 0.22, 0.3)      # 輪の中に入られ続けても、削られるのはここまで
+        if deep >= FULL and hole != "": snd("mob_shield", 0.54); hole = ""; show.g.tw("gap", 0.22, 0.3)      # 輪の中に入られ続けても、削られるのはここまで
         var r := flat(me(), hip()); if show.clk[0] < show.HOOP_GO and r < 3.4 or show.hooping and r < show.HOOP_R1 + 1.0 and r > show.hoop_r(show.clk[0]) - 0.6: alarm = Vector2(T, T + 0.15)
         if show.hooping:
             for i in 6:

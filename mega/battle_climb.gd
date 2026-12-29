@@ -28,7 +28,14 @@ func setup(main: Node3D, args: Dictionary) -> void:
     var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
 func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop()
 func say() -> void: super.say(); hint_t = 7.0
+func reset() -> void:
+    if sound != null: sound.reset_actions()
+    super.reset()
+
 func snd(n: String, v := 1.0, delay := 0.0) -> void:
+    if n.begins_with("mob_") and delay <= 0.0 and sound != null:
+        sound.queue_action(n, v)
+        return
     if log_snd.size() < 60: super.snd(n, v, delay)
 
 # ---- 本編の状態を、台本や敵が見る言葉へ写す

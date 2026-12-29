@@ -4,6 +4,22 @@ const LOUD := {"foot": 0.5, "shot": 0.7, "roar": 1.25, "slam": 1.1}
 # 機構の反復にわずかな個体差を付ける。予告音、着地、核破壊のタイミングは固定。
 const TEXTURE := ["foot", "shot", "clank", "break", "boom", "drag", "creak", "steam", "swing", "chain"]
 const PITCH := [1.0, 0.958, 1.018, 0.982, 0.942, 1.01, 0.977]
+# 弾幕と補助機構は、警報・足音・ボスの打撃に使う18声を奪わない。
+# 満杯の時は、同じか低い優先度の音のうち、優先度が最も低く古いものを譲る。
+const ACTIONS := {
+    "mob_rotor": 0, "mob_jump": 0, "mob_land": 1, "mob_depart": 0, "mob_attach": 1,
+    "mob_fly_shot": 2, "mob_run_shot": 2, "mob_ricochet": 0, "mob_wreck": 1,
+    "mob_flyby": 1, "mob_release": 2, "mob_bomb": 1, "mob_rocket": 2, "mob_burst": 1,
+    "mob_scan": 3, "mob_lock": 3, "mob_beam": 3, "mob_turret": 2,
+    "mob_hoist": 1, "mob_brake": 1, "mob_shield": 2, "mob_vent": 1,
+}
+const ACTION_VOICES := 10
+var action_pool: Array[AudioStreamPlayer] = []
+var action_pitch: Array[float] = []
+var action_rank: Array[int] = []
+var action_order: Array[int] = []
+var pending_actions := {}
+var action_serial := 0
 var turns := {}
 var pitches: Array[float] = []
 var c: Node; var bank := {}; var pool: Array = []; var last := {}; var next := 0; var slow := 1.0
@@ -14,9 +30,16 @@ func _ready() -> void:
         add_child(p)
         pool.append(p)
         pitches.append(1.0)
+    for i in ACTION_VOICES:
+        var p := AudioStreamPlayer.new()
+        add_child(p)
+        action_pool.append(p)
+        action_pitch.append(1.0)
+        action_rank.append(0)
+        action_order.append(0)
     for k in ["alarm", "siren", "boom", "boost", "break", "cannon", "chain", "charge", "clank", "creak", "drag", "engine", "foot", "guard", "hit1", "hit2", "hit3", "lock", "missile", "pop", "roar", "shot", "slam", "steam", "step", "sting", "swing", "winch",
             "sole", "jet", "exhaust", "armor", "ricochet", "shield",
-            "wall", "land", "coil", "crack", "shatter"]:
+            "wall", "land", "coil", "crack", "shatter"] + ACTIONS.keys():
         var b := FileAccess.get_file_as_bytes("res://mega/snd/%s.snd" % k)
         if b.size() > 0: bank[k] = AudioStreamOggVorbis.load_from_buffer(b)
 
@@ -61,15 +84,60 @@ func _voice() -> int:
     next = (next + 1) % pool.size()
     return oldest
 
+func reset_actions() -> void:
+    pending_actions.clear()
+    for p in action_pool: p.stop()
+    action_serial = 0
+
+func queue_action(k: String, gain: float) -> void:
+    if not ACTIONS.has(k) or not bank.has(k): return
+    # 同一コマの同種の発音だけを合算。別のコマの連射は間引かない。
+    var power: float = pending_actions.get(k, 0.0)
+    pending_actions[k] = minf(1.0, power + gain * gain)
+
+func _action_voice(rank: int) -> int:
+    var best := -1
+    for i in ACTION_VOICES:
+        if not action_pool[i].playing: return i
+        if action_rank[i] > rank: continue
+        if best < 0 or action_rank[i] < action_rank[best]:
+            best = i
+        elif action_rank[i] == action_rank[best] and action_order[i] < action_order[best]:
+            best = i
+    return best
+
+func _flush_actions() -> void:
+    for k in pending_actions:
+        var rank: int = ACTIONS[k]
+        var i := _action_voice(rank)
+        if i < 0: continue
+        action_serial += 1
+        action_order[i] = action_serial
+        action_rank[i] = rank
+        var p := action_pool[i]
+        var turn: int = turns.get(k, 0)
+        action_pitch[i] = 1.0 if rank == 3 else PITCH[turn]
+        turns[k] = (turn + 1) % PITCH.size()
+        p.stream = bank[k]
+        p.pitch_scale = action_pitch[i] * lerpf(0.42, 1.0, slow)
+        p.volume_db = linear_to_db(0.62 * sqrt(pending_actions[k]))
+        p.play()
+    pending_actions.clear()
+
 func _physics_process(_d: float) -> void:
     if slow != c.pace:
         slow = c.pace
         for i in pool.size():
             pool[i].pitch_scale = pitches[i] * lerpf(0.42, 1.0, slow)
+        for i in action_pool.size():
+            action_pool[i].pitch_scale = action_pitch[i] * lerpf(0.42, 1.0, slow)
     var keep: Array = []
     for q in c.log_snd:
         if q[0] > c.T: keep.append(q); continue
         var k: String = q[1]
+        if ACTIONS.has(k):
+            if c.T - q[0] <= 0.3: queue_action(k, q[2])
+            continue
         if not bank.has(k) or c.T - last.get(k, -9.0) < 0.06 or c.T - q[0] > 0.3: continue
         last[k] = c.T
         var slot := _voice()
@@ -84,3 +152,4 @@ func _physics_process(_d: float) -> void:
         p.volume_db = linear_to_db(clampf(q[2] * 0.62 * LOUD.get(k, 1.0), 0.02, 1.2))
         p.play()
     c.log_snd = keep
+    if not pending_actions.is_empty(): _flush_actions()

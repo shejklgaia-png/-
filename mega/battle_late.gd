@@ -360,7 +360,7 @@ func drop() -> void:
     boss.s.shake = 0.7; snd("slam", 1.0); fx.dust(boss.wat("crane_tray"), 2.0, 12); fx.spark(boss.wat("crane_tray"), Vector3.UP * 3.0, 20, 8.0); boss.tw("jib", -15.0, 0.62, "io", 0.10); await wait(0.42); if not alive(g): return
     snd("winch", 0.9); snd("creak", 0.8); await wait(0.30); if not alive(g): return
     # つり台のブレーキが噛んで、浮きかけた台が止まり、押し戻される
-    snd("clank", 1.0); boss.s.shake = maxf(boss.s.shake, 0.4); boss.heat("crane_hook", 0.45); boss.tw("jib", -17.6, 0.10, "out"); boss.tw("jib", -23.0, 0.85, "io", 0.12)
+    snd("mob_brake", 0.94); boss.s.shake = maxf(boss.s.shake, 0.4); boss.heat("crane_hook", 0.45); boss.tw("jib", -17.6, 0.10, "out"); boss.tw("jib", -23.0, 0.85, "io", 0.12)
     for i in 9: fx.spark(boss.wat("crane_hook", Vector3(0, 1.75, -1.2)), Vector3(1.5 * (1 - 2 * (i % 2)), 2.0, -0.8), 12, 9.0); boss.heat("crane_hook", 0.40 - 0.28 * (i % 2)); await wait(0.10); if not alive(g): return
     snd("clank", 0.8); boss.tw("swing", 0.12, 0.3); boss.tw("swing", 0.0, 2.6, "io", 0.3); map.spot("台へ").on = true; blink("crane_hook", func(): return not lifted)
 ## 折れた瞬間から、奥の台までの道しるべを出す
@@ -378,7 +378,7 @@ func ride() -> void:
 func rise_dust() -> void:
     var g := gen; var pv := func() -> Vector3: return boss.wat("crane_jib")
     fx.spark(pv.call(), Vector3.DOWN * 2.0, 16, 8.0); boss.s.shake = maxf(boss.s.shake, 0.32); fx.dust(boss.wat("crane_tray"), 1.4, 6)
-    await wait(0.42); if alive(g): snd("creak", 0.8)
+    await wait(0.42); if alive(g): snd("mob_hoist", 0.86)
     for i in 8: fx.dust(pv.call() + Vector3(randf_range(-0.6, 0.6), -0.5, 0), 0.5, 1); await wait(0.36); if not alive(g): return
 func puffs(on_: bool, f: float, dt: float, _z: float, from: Vector3, v: Vector3, size: float) -> void:
     if on_ and tick_n % 3 == 0: fx.steam(boss.W(from), v, size)
@@ -392,7 +392,7 @@ func e_deck3(dt: float) -> void:
 ## 大鉤が扉を破る。操作のない映像。小砲台が落ちると、外で大鉤が持ち上がり、扉の前のセラへ振り込んでくる。セラは寸前で跳びのき、鉤はそのまま扉を破る
 func door() -> void:
     var g := gen; var b := boss; mobs.flee(); mobs.set_stage(""); camset(0.7); scene("", "", ""); var pin := Vector3(14.5, 38.35, 9.6); var sw := func(q: float) -> Vector3: return pin + Vector3(9.1 * sin(q), -9.1 * cos(q) - 1.6, 1.8 * sin(q))
-    snd("winch", 0.7); b.tw("tipw", 1.0, 0.5); b.tw("hookyaw", 0.0, 0.6); b.s.hooktip = pin; b.tw("hook", sw.call(0.72), 0.95)
+    snd("mob_hoist", 0.68); b.tw("tipw", 1.0, 0.5); b.tw("hookyaw", 0.0, 0.6); b.s.hooktip = pin; b.tw("hook", sw.call(0.72), 0.95)
     # 1. 大鉤が、扉へ向けて持ち上がる。ここまでは動ける。カメラは扉の方を向く
     var t := 0.0; b.gaze = null
     while t < 1.55:

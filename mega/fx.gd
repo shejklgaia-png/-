@@ -173,9 +173,13 @@ func shards(p: Vector3, n: int, size := 0.25, sp := 8.0) -> void:
         k = minf(k, lerpf(9.0, 0.55, near_)); chips.append({"p": p + r3(0.4), "v": v, "w": r3(5.0 if big else 9.0), "t": 0.0, "life": soft.randf_range(1.3, 2.6) + (0.8 if big else 0.0),
             "s": Vector3.ONE * k, "c": cs[soft.randi() % 4], "y": y, "k": [0, 1, 0, 2, 1][soft.randi() % 5], "smoke": big and size > 0.2})
 
-func bullet(a: Vector3, b: Vector3, sp: float, r: float, col: Color, done := Callable(), trail := false, arc := 0.0, own := []) -> void:
-    if shots.size() >= 90: return
+func bullet(a: Vector3, b: Vector3, sp: float, r: float, col: Color, done := Callable(), trail := false, arc := 0.0, own := [], impact_sound := Callable(), solid_end := false) -> bool:
+    if shots.size() >= 90: return false
     shots.append({"a": a, "b": b, "t": 0.0, "len": maxf(a.distance_to(b), 0.1), "sp": sp, "r": r, "c": col, "done": done, "trail": trail, "arc": arc, "n": 0, "last": a, "own": own})
+    if impact_sound.is_valid():
+        shots[-1]["impact_sound"] = impact_sound
+        shots[-1]["solid_end"] = solid_end
+    return true
 
 ## 曲がった道を飛ぶ弾(ミサイル)。向きは必ず道の向き。出だしはゆっくり、だんだん速く
 func fly_path(pts: PackedVector3Array, sec: float, r: float, col: Color, done: Callable, own := []) -> void:
@@ -278,6 +282,8 @@ func advance(dt: float) -> void:
         d.t += dt
         var f: float = d.t * d.sp / d.len
         if f >= 1.0:
+            # 射程の端まで飛んで消えただけの弾には着弾音を付けない。
+            if d.get("solid_end", false) and d.impact_sound.is_valid(): ended.append(d.impact_sound)
             if d.done.is_valid(): ended.append(d.done)
             continue
         var p: Vector3 = d.a.lerp(d.b, f) + Vector3.UP * d.arc * 4.0 * f * (1.0 - f) if not d.has("path") else _along(d, f)
@@ -286,6 +292,7 @@ func advance(dt: float) -> void:
         if block.is_valid() and not d.own.is_empty():      # 飛んでいる間に動いてきた物に当たれば、そこで爆ぜる
             var h = block.call(d.last, p, d.own)
             if h != null:
+                if d.has("impact_sound") and d.impact_sound.is_valid(): ended.append(d.impact_sound)
                 if h.distance_to(d.b) < 0.9: ended.append(d.done)
                 elif d.r > 0.2: explode(h, d.r * 2.6)
                 else: strike(h, -dir)

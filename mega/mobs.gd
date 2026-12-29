@@ -57,21 +57,23 @@ func set_stage(k: String) -> void:
     for i in AIRS: air[i].again = 3.2 + 0.45 * i if i < ST[k].get("air", 0) else 0.0
     for i in CLINGS: cling[i].again = 1.4 + 0.9 * i if i < ST[k].get("cling", []).size() else 0.0
     for i in EYES: eye[i].again = 2.0 + 1.6 * i if i < ST[k].get("eye", []).size() else 0.0
-func _leave(u: Dictionary) -> void: u.st = "out"; u.t = 0.0; u.a = u.p
+func _leave(u: Dictionary) -> void:
+    c.snd("mob_depart", 0.24)
+    u.st = "out"; u.t = 0.0; u.a = u.p
 func _count() -> Array: return [{0: 0, 1: 1, 2: SQUADS}[level], {0: 0, 1: 1, 2: RUNNERS}[level]]
 
 func advance(dt: float) -> void:
     var me: Vector3 = b.transform.affine_inverse() * c.W(); var live := level > 0 and not hold; var n: Array = _count()
     if ST.has(stage) and live:
-        for u in fly: if not u.on and u.again > 0.0 and u.i < n[0]: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].fly[u.i][u.k], Vector3(0, 0, -1) if ST[stage].fly[u.i][u.k].z < -48.0 else Vector3(1.0 if ST[stage].fly[u.i][u.k].x > 11.0 else -1.0 if ST[stage].fly[u.i][u.k].x < 0.0 else 0.0, 0, 0.55).normalized())
-        for u in run: if not u.on and u.again > 0.0 and u.i < n[1]: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].run[u.i], Vector3(1, 0, 0))
+        for u in fly: if not u.on and u.again > 0.0 and u.i < n[0]: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].fly[u.i][u.k], Vector3(0, 0, -1) if ST[stage].fly[u.i][u.k].z < -48.0 else Vector3(1.0 if ST[stage].fly[u.i][u.k].x > 11.0 else -1.0 if ST[stage].fly[u.i][u.k].x < 0.0 else 0.0, 0, 0.55).normalized(), "mob_rotor")
+        for u in run: if not u.on and u.again > 0.0 and u.i < n[1]: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].run[u.i], Vector3(1, 0, 0), "mob_jump")
     for u in fly: if u.on: _fly(u, dt, me, live)
     for u in run: if u.on: _run(u, dt, me, live)
     if ST.has(stage) and live:
         var few := 2 if level > 1 else 1
         for u in air: if not u.on and u.again > 0.0 and u.i < few: u.again -= dt; if u.again <= 0.0: _call(u, me)
-        for u in cling: if not u.on and u.again > 0.0 and u.i < few: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].cling[u.i][0], Vector3(1, -0.30, 0)); _face(u, me)
-        for u in eye: if not u.on and u.again > 0.0 and u.i < few: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].eye[u.i], Vector3(1.0 if ST[stage].eye[u.i].x > 0.0 else -1.0, 0.3, 0.4).normalized())
+        for u in cling: if not u.on and u.again > 0.0 and u.i < few: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].cling[u.i][0], Vector3(1, -0.30, 0), "mob_jump"); _face(u, me)
+        for u in eye: if not u.on and u.again > 0.0 and u.i < few: u.again -= dt; if u.again <= 0.0: _come(u, ST[stage].eye[u.i], Vector3(1.0 if ST[stage].eye[u.i].x > 0.0 else -1.0, 0.3, 0.4).normalized(), "mob_rotor")
     for u in air: if u.on: _air(u, dt, live)
     for u in cling: if u.on: _cling(u, dt, me, live)
     beams.clear()
@@ -84,13 +86,17 @@ func advance(dt: float) -> void:
         if q[5] % 3 == 0 and q[2] < q[3]:      # 動いてきた物に当たるなら、そこで止める
             var iv: Transform3D = b.transform.affine_inverse(); var p0: Vector3 = iv * q[0]; var h: Dictionary = b.arms.ray(p0, iv * (q[0] + q[1] * dt * 5.0)); if not h.is_empty(): q[3] = minf(q[3], q[2] + p0.distance_to(h.p) / q[1].length()); q[4] = true
         if q[2] > q[3]:
-            if q[4]: fx.strike(q[0], -(q[1] as Vector3).normalized())
+            if q[4]:
+                fx.strike(q[0], -(q[1] as Vector3).normalized())
+                c.snd("mob_ricochet", 0.24 if (q[1] as Vector3).length_squared() > 225.0 else 0.34)
             continue
         if live and q[0].distance_squared_to(chest) < 0.42 and c.has_method("graze") and c.graze(q[0]): fx.strike(q[0], -(q[1] as Vector3).normalized()); continue
         keep.append(q)
     bul = keep
     draw_all()
-func _come(u: Dictionary, h: Vector3, out_: Vector3) -> void: u.on = true; u.st = "in"; u.t = 0.0; u.h = h; u.out = out_; u.cd = 0.9 + 0.55 * u.k + 0.35 * u.i; u.n = 0; u.air = 1.0
+func _come(u: Dictionary, h: Vector3, out_: Vector3, arrival: String) -> void:
+    c.snd(arrival, 0.28)
+    u.on = true; u.st = "in"; u.t = 0.0; u.h = h; u.out = out_; u.cd = 0.9 + 0.55 * u.k + 0.35 * u.i; u.n = 0; u.air = 1.0
 ## 飛ぶ組: 外の空から持ち場へ来て、その場でわずかに揺れながら撃つ
 func _fly(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
     u.t += dt; var far: Vector3 = u.h + u.out * 34.0 + Vector3.UP * 13.0; var was: Vector3 = u.p
@@ -106,7 +112,7 @@ func _run(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
     match u.st:
         "in": var f := clampf(u.t / 0.85, 0.0, 1.0); u.air = 1.0 - f; u.p = (u.h + u.out * 13.0 - Vector3.UP * 2.0).lerp(u.h, f) + Vector3.UP * ST.get(stage, {}).get("hop", 5.6) * 4.0 * f * (1.0 - f)
         "out": var f := clampf(u.t / 1.0, 0.0, 1.0); u.air = maxf(f, 0.01); u.p = u.a + u.out * 16.0 * f + Vector3.UP * (11.0 * f - 12.0 * f * f); if f >= 1.0: u.on = false; return
-    if u.st == "in" and u.t >= 0.85: u.st = "stay"; u.t = 0.0; u.air = 0.0; u.p = u.h; fx.dust(b.W(u.p), 0.7, 5)
+    if u.st == "in" and u.t >= 0.85: u.st = "stay"; u.t = 0.0; u.air = 0.0; u.p = u.h; fx.dust(b.W(u.p), 0.7, 5); c.snd("mob_land", 0.48)
     _shoot(u, dt, me, live, Vector3(0.58, 0.44, 1.05), 1.02, 3, 2.9)
 ## 撃つ前に狙う帯を決めて(セラが今いる所を中心に、道に沿って左右へ)、向き切ってから、帯の端から端へ掃く
 func _shoot(u: Dictionary, dt: float, me: Vector3, live: bool, gun: Vector3, hip: float, shots: int, rest: float) -> void:
@@ -120,13 +126,15 @@ func _shoot(u: Dictionary, dt: float, me: Vector3, live: bool, gun: Vector3, hip
     if u.cd <= 0.0:
         if not on: u.cd = 0.8; u.n = 0; return
         w = Basis(Vector3.UP, u.yaw) * Basis(Vector3.RIGHT, u.pit); fire(o + w * (gun * Vector3(side, 1, 1)), w.z * (23.0 if hip == 0.0 else 9.0), ("f%d" % (u.i * PER + u.k)) if hip == 0.0 else "r%d" % u.i)
-        if u.n % 2 == 0: c.snd("shot", 0.2)
         u.n += 1; u.cd = 0.09 if hip == 0.0 else 0.20
         if u.n >= shots: u.n = 0; u.cd = rest + rng.randf_range(0.0, 0.5); u.z = Vector3.ZERO
 func fire(p: Vector3, v: Vector3, id := "") -> void:      # 機体の座標で渡す
     if bul.size() >= BUL: return
     var h: Dictionary = b.arms.ray(p, p + v * 3.6); var life: float = 3.6 if h.is_empty() else p.distance_to(h.p) / v.length()
-    bul.append([b.W(p), b.transform.basis * v, 0.0, life, not h.is_empty(), bul.size()]); fired.append([id, p, v]); var w: Vector3 = b.W(p); var d: Vector3 = b.transform.basis * v.normalized(); fx.trace.flash(w + d * 0.18, 0.42 if v.length_squared() > 225.0 else 0.34); if bul.size() % 2 == 0: fx.trace.smoke(w + d * 0.2, d * 1.6 + Vector3.UP * 0.4, 0.08, 0.40, 0.55, 0.45)
+    # 上限で弾が出なかった時は鳴らさない。描画と同じ速度の境目で弾種を選ぶ。
+    var fast := v.length_squared() > 225.0
+    c.snd("mob_fly_shot" if fast else "mob_run_shot", 0.38 if fast else 0.49)
+    bul.append([b.W(p), b.transform.basis * v, 0.0, life, not h.is_empty(), bul.size()]); fired.append([id, p, v]); var w: Vector3 = b.W(p); var d: Vector3 = b.transform.basis * v.normalized(); fx.trace.flash(w + d * 0.18, 0.42 if fast else 0.34); if bul.size() % 2 == 0: fx.trace.smoke(w + d * 0.2, d * 1.6 + Vector3.UP * 0.4, 0.08, 0.40, 0.55, 0.45)
 ## 首が来る時などに、いったん全部引き上げる
 func flee(_to := Vector3.ZERO) -> void:
     for u in fly + run + air + cling + eye: if u.on and u.st != "out": _leave(u); u.again = 0.0
@@ -138,7 +146,7 @@ func sweep(p: Vector3, r: float) -> int:
     for u in run: if u.on and u.air <= 0.0 and (b.W(u.p) + Vector3.UP * 0.9).distance_to(p) < r + 0.5: u.on = false; _pop(b.W(u.p) + Vector3.UP * 0.9); n += 1
     for u in cling + eye + air: if u.on and b.W(u.p + (u.w.y * 0.5 if u in cling else Vector3.ZERO)).distance_to(p) < r + 0.8: u.on = false; _pop(b.W(u.p)); n += 1
     kills += n; return n
-func _pop(p: Vector3) -> void: fx.explode(p, 0.75); c.snd("pop", 0.7)
+func _pop(p: Vector3) -> void: fx.explode(p, 0.75); c.snd("mob_wreck", 0.67)
 
 # ---- 爆撃: 飛ぶ線を、来る前に決める(その時セラがいる所を通る)。機体の部品にぶつからない高さと向きを選び、無ければ来ない
 func _call(u: Dictionary, me: Vector3) -> void:
@@ -152,7 +160,7 @@ func _call(u: Dictionary, me: Vector3) -> void:
                     if not b.arms.ray(a0, a1).is_empty() or not b.arms.ray(a1, a0).is_empty(): free = false; break
                 if not free: break
             if not free: continue
-            u.on = true; u.st = "pass"; u.t = 0.0; u.n = 0; u.a = o; u.out = d; u.z = me; u.p = o - d * 58.0; u["h1"] = h; c.snd("winch", 0.35); return
+            u.on = true; u.st = "pass"; u.t = 0.0; u.n = 0; u.a = o; u.out = d; u.z = me; u.p = o - d * 58.0; u["h1"] = h; c.snd("mob_rotor", 0.23); return
 const AIRV := 17.0; const FALL := 15.0
 func _air(u: Dictionary, dt: float, live: bool) -> void:
     u.t += dt; var s: float = -58.0 + AIRV * u.t; var d: Vector3 = u.out; var t := Vector3(d.z, 0, -d.x)
@@ -161,9 +169,12 @@ func _air(u: Dictionary, dt: float, live: bool) -> void:
         if u.t > 2.2: u.on = false
     else:
         u.p = u.a + d * s + Vector3.UP * (7.0 * smoothstep(-20.0, -58.0, s) + 9.0 * smoothstep(16.0, 58.0, s)); u.w = Basis(t, Vector3.UP, d) * Basis(Vector3.RIGHT, 0.22 * smoothstep(-50.0, -34.0, s) * (1.0 - smoothstep(-24.0, -12.0, s)) - 0.30 * smoothstep(14.0, 30.0, s)) * Basis(Vector3.BACK, 0.05 * sin(u.t * 3.0 + u.i))
+        # 進入から約3.4秒で上空を通過。飛行音が最も大きくなる約0.7秒前に鳴らす。
+        if s >= -12.0 and s - AIRV * dt < -12.0: c.snd("mob_flyby", 0.40)
+        if s >= 17.0 and s - AIRV * dt < 17.0: c.snd("mob_depart", 0.32)
         # 落ちるまでの時間を引いて放す。落ちる所は、決めた線の上に 2.5m おき
         var tf := sqrt(2.0 * float(u.h1) / FALL); var hit: float = s + AIRV * 0.55 * tf; var k := int(floorf((hit + 7.5) / 2.5))
-        if live and k >= u.n and k < 7 and hit > -7.6: u.n = k + 1; drop.append({"p": u.p - Vector3.UP * 0.4, "v": d * AIRV * 0.55, "g": FALL, "t": 0.0, "x": u.w, "path": [], "id": rng.randi()}); c.snd("pop", 0.12)
+        if live and k >= u.n and k < 7 and hit > -7.6: u.n = k + 1; drop.append({"p": u.p - Vector3.UP * 0.4, "v": d * AIRV * 0.55, "g": FALL, "t": 0.0, "x": u.w, "path": [], "id": rng.randi()}); c.snd("mob_release", 0.34)
         if s > 58.0: u.on = false; u.again = rng.randf_range(5.5, 7.5) if ST.has(stage) and u.i < ST[stage].get("air", 0) else 0.0
 # ---- 張り付き: 外から跳んで来て、体をひねって足から付く。頭はセラの来る方へ向ける
 func _face(u: Dictionary, me: Vector3) -> void:
@@ -173,7 +184,7 @@ func _cling(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
     match u.st:
         "in":
             var f := clampf(u.t / 1.15, 0.0, 1.0); var a: Vector3 = u.h + u.out * 24.0; var m: Vector3 = u.h + n * 3.2 + Vector3(5.0, 0, 0); u.p = a.lerp(m, f).lerp(m.lerp(u.h, f), f); u.w = Basis(Quaternion(fl).slerp(Quaternion(u.b), smoothstep(0.45, 0.95, f)))
-            if f >= 1.0: u.st = "stay"; u.t = 0.0; u.p = u.h; u.w = u.b; fx.dust(b.W(u.p), 0.6, 4); fx.spark(b.W(u.p), b.transform.basis * n, 5, 5.0); c.snd("sting", 0.3)
+            if f >= 1.0: u.st = "stay"; u.t = 0.0; u.p = u.h; u.w = u.b; fx.dust(b.W(u.p), 0.6, 4); fx.spark(b.W(u.p), b.transform.basis * n, 5, 5.0); c.snd("mob_attach", 0.48)
         "out": var f := clampf(u.t / 1.1, 0.0, 1.0); u.p = u.a + n * 6.0 * f * (1.0 - f) + u.out * 26.0 * f * f; u.w = Basis(Quaternion(u.b).slerp(Quaternion(fl.rotated(Vector3.UP, PI)), smoothstep(0.0, 0.5, f))); if f >= 1.0: u.on = false
         "stay":
             u.ch = maxf(0.0, u.ch - dt * 3.2); var sq := 1.0 - 0.10 * smoothstep(0.0, 0.25, u.t) * (1.0 - smoothstep(0.25, 0.6, u.t)); u.p = u.h; u.w = u.b * Basis(Vector3.UP, 0.05 * sin(u.t * 0.8 + u.i)) * Basis(Vector3.RIGHT, -0.07 * u.ch); u.w.y *= sq
@@ -185,7 +196,7 @@ func _cling(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
             for i in range(1, 15): var f := i / 14.0; path.append(o.lerp(m, f).lerp(m.lerp(to, f), f))
             for i in range(1, 13): if not b.arms.ray(path[i], path[i + 1] + (Vector3.UP * 0.35 if i > 10 else Vector3.ZERO)).is_empty(): ok = false; break
             if not ok or drop.size() >= DROPS: u.cd = 0.7; u.n = 0; return      # 通れる道が無い時は撃たない
-            var sec := clampf(o.distance_to(to) / 9.0, 0.95, 1.9); drop.append({"p": o, "v": dir * 6.0, "g": 0.0, "t": 0.0, "x": Basis.IDENTITY, "path": path, "sec": sec, "id": rng.randi()}); u.ch = 1.0; c.snd("shot", 0.45); fx.trace.flash(b.W(o), 0.5); for i in 3: fx.trace.smoke(b.W(o), b.transform.basis * dir * -2.2 + fx.r3(0.5), 0.16, 0.62, 0.7, 0.55)
+            var sec := clampf(o.distance_to(to) / 9.0, 0.95, 1.9); drop.append({"p": o, "v": dir * 6.0, "g": 0.0, "t": 0.0, "x": Basis.IDENTITY, "path": path, "sec": sec, "id": rng.randi()}); u.ch = 1.0; c.snd("mob_rocket", 0.58); fx.trace.flash(b.W(o), 0.5); for i in 3: fx.trace.smoke(b.W(o), b.transform.basis * dir * -2.2 + fx.r3(0.5), 0.16, 0.62, 0.7, 0.55)
             u.n += 1; u.cd = 0.22 if u.n < 2 else rng.randf_range(3.4, 4.4); if u.n >= 2: u.n = 0
 # ---- 照射: 細い線でセラを追い(0.55秒)、そこで止めて(0.6秒)、止めた所へ太い光線。止まった後に線から離れれば当たらない
 func _eye(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
@@ -202,9 +213,9 @@ func _eye(u: Dictionary, dt: float, me: Vector3, live: bool) -> void:
         0:
             u.ch = lerpf(u.ch, 0.0, 1.0 - exp(-5.0 * dt)); if u.cd > 0.0: return
             var r: Dictionary = b.arms.ray(g, chest); if g.distance_to(chest) > 44.0 or (not r.is_empty() and (r.p as Vector3).distance_to(chest) > 1.0): u.cd = 0.7; return      # 見通せない時は狙わない
-            u.n = 1; u.cd = 0.55
-        1: beams.append([g, _end(g, u.w.z), 0.022]); u.ch = lerpf(u.ch, 0.5, 1.0 - exp(-6.0 * dt)); if u.cd <= 0.0: u.n = 2; u.cd = 0.6; u.e = g + u.w.z * 60.0; c.snd("lock", 0.3)
-        2: u.ch = lerpf(u.ch, 1.0, 1.0 - exp(-8.0 * dt)); if fmod(u.cd, 0.12) < 0.08: beams.append([g, _end(g, u.w.z), 0.03 + 0.03 * u.ch]); if u.cd <= 0.0: u.n = 3; u.cd = 0.42; u["hit"] = false; c.snd("cannon", 0.25)
+            u.n = 1; u.cd = 0.55; c.snd("mob_scan", 0.45)
+        1: beams.append([g, _end(g, u.w.z), 0.022]); u.ch = lerpf(u.ch, 0.5, 1.0 - exp(-6.0 * dt)); if u.cd <= 0.0: u.n = 2; u.cd = 0.6; u.e = g + u.w.z * 60.0; c.snd("mob_lock", 0.62)
+        2: u.ch = lerpf(u.ch, 1.0, 1.0 - exp(-8.0 * dt)); if fmod(u.cd, 0.12) < 0.08: beams.append([g, _end(g, u.w.z), 0.03 + 0.03 * u.ch]); if u.cd <= 0.0: u.n = 3; u.cd = 0.42; u["hit"] = false; c.snd("mob_beam", 0.66)
         3:
             var e := _end(g, u.w.z); var k: float = smoothstep(0.0, 0.05, 0.42 - u.cd) * smoothstep(0.0, 0.16, u.cd); beams.append([g, e, 0.02 + 0.19 * k]); if int(u.t * 60.0) % 3 == 0: fx.spark(b.W(e), b.transform.basis * (Vector3.UP - u.w.z * 0.5), 3, 6.0); fx.trace.flash(b.W(e), 0.55); fx.trace.smoke(b.W(e), Vector3.UP * 1.0, 0.16, 0.7, 0.7, 0.5, Color(0.20, 0.19, 0.18))
             if not u.hit and k > 0.5 and Geometry3D.get_closest_point_to_segment(chest, g, e).distance_to(chest) < 0.62 and c.has_method("graze"): u.hit = true; c.graze(b.W(Geometry3D.get_closest_point_to_segment(chest, g, e)))
@@ -222,7 +233,7 @@ func _drops(dt: float, live: bool) -> void:
         if q.p.y <= 0.05: q.p.y = 0.05; end = true
         if not q.path.is_empty(): var e: Vector3 = b.W(q.p - d * 0.42); var d1: Vector3 = b.transform.basis * d; fx.trace.line(e - d1 * rng.randf_range(0.42, 0.70), e + d1 * 0.08, 0.11, 1.0, fx.Trace.AMBER); fx.trace.glow(e, 0.34, 0.8, fx.Trace.AMBER); if int(q.t * 60.0) % 2 == 0: fx.trace.smoke(e - d1 * 0.5, d1 * 0.8 + fx.r3(0.2), 0.09, 0.46, 0.85, 0.55)
         if end or q.t > 6.0:
-            var at: Vector3 = b.W(q.p); fx.explode(at + Vector3.UP * 0.25, 0.5); fx.dust(at, 0.75, 5); c.snd("pop", 0.35)
+            var at: Vector3 = b.W(q.p); fx.explode(at + Vector3.UP * 0.25, 0.5); fx.dust(at, 0.75, 5); c.snd("mob_bomb" if q.path.is_empty() else "mob_burst", 0.47 if q.path.is_empty() else 0.59)
             if live and Vector2(at.x - w.x, at.z - w.z).length() < 1.25 and absf(at.y - w.y) < 2.2 and c.has_method("graze"): c.graze(at + Vector3.UP * 0.5)
             continue
         keep.append(q)

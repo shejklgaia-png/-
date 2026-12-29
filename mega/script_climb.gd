@@ -43,7 +43,9 @@ func _after(p: Vector3, s: float) -> void:
     await c.wait(0.34); fx.spark(p + fx.soft3(s * 0.4), Vector3.UP * 2.0, 10, 6.0); c.snd("creak", 0.6)
     await c.wait(0.30); fx.spark(p + fx.soft3(s * 0.5), Vector3.DOWN, 14, 5.0); fx.add_puff(p, Vector3.UP * 2.0, s * 0.22, 0.3, Color.WHITE, true, 1.4); fx.shards(p, 3, 0.18 * sqrt(s), 3.5); b.s.shake = maxf(b.s.shake, 0.22)
 ## 部品 k の中の点 a から d の向きへ、油圧の管が裂けて噴く
-func burst_pipe(k: String, a: Vector3, d: Vector3, sec := 2.6, r := 1.0) -> void: fx.leak(func(): return b.wat(k, a), func(): return b.wat(k, a + d) - b.wat(k, a), sec, r)
+func burst_pipe(k: String, a: Vector3, d: Vector3, sec := 2.6, r := 1.0) -> void:
+    c.snd("steam", 0.46)
+    fx.leak(func(): return b.wat(k, a), func(): return b.wat(k, a + d) - b.wat(k, a), sec, r)
 ## 小砲台の連射。向き切ってから、砲身の向きへまっすぐ。左右の砲身から交互に出る。射線がふさがっていれば撃たない
 func spray(i: int, n: int, gap := 0.12, off := Vector3.ZERO, hit := Callable()) -> void:
     var k := "sg_%d" % i; b.hand[k] = true; var t := 0.0; var to := func(e: float) -> Vector3: return me() + b.transform.basis.inverse() * (off + Vector3(fx.rng.randf_range(-e, e), 0.25, fx.rng.randf_range(-e, e)))
@@ -55,7 +57,9 @@ func spray(i: int, n: int, gap := 0.12, off := Vector3.ZERO, hit := Callable()) 
         var q: Vector3 = to.call(1.2); var fit: bool = b.arms.aim(k, b.arms.direct(k, q))
         for w in int(gap / c.DT): await c.ticked
         if not b.small_live[i]: return
-        if fit and b.arms.ready(k, 1.2) and b.arms.clear(b.arms.now(k, j)[0], q, k): b.arms.fire(k, 26.0, 0.16, GOLD, func(w: Vector3): fx.strike(w, Vector3.UP); if hit.is_valid(): hit.call(w), j); c.snd("shot", 0.35)
+        if fit and b.arms.ready(k, 1.2) and b.arms.clear(b.arms.now(k, j)[0], q, k):
+            # 小砲台の音は arms.fire が弾を登録できた時と、弾が実際にぶつかった時に鳴らす。
+            b.arms.fire(k, 26.0, 0.16, GOLD, func(w: Vector3): fx.strike(w, Vector3.UP); if hit.is_valid(): hit.call(w), j)
     b.hand.erase(k)
 ## 砲弾: 砲口が焼ける間に砲塔を回し、向き切ってから、山なりに撃つ。at は場面の座標を返す
 func shell(k: String, at: Callable, sec: float, r := 2.4, size := 0.34, arcs := [3.0, 5.0, 8.0, 12.0], ring := Callable()) -> void:
@@ -98,6 +102,7 @@ func hook_slam(at_local: Vector3, sec: float, r := 2.8) -> void:
     b.tw("hook", at_local + Vector3(0, 4.55, 0), sec * 0.22, "in3"); await c.wait(sec * 0.22); slams += 1
     b.s.shake = maxf(b.s.shake, 0.3); fx.slam(b.W(at_local), r, false); fx.shards(b.W(at_local), 6, 0.3, 9.0); c.snd("slam", 1.0)
 func hook_back(sec := 1.6, to := Vector3(23, 21, 28)) -> void:
+    c.snd("mob_hoist", 0.72)
     b.tw("hook", Vector3(b.s.hook.x, maxf(b.s.hook.y, to.y), b.s.hook.z).lerp(to, 0.15), sec * 0.45, "in"); b.tw("hook", to, sec * 0.55, "out", sec * 0.45)
 
 # ------------------------------------------------------------ 全景
@@ -706,11 +711,12 @@ func hurl(i: int, at: Vector3, tell := 0.62) -> void:
     while t < 0.3 and g.loose.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
 ## 呼び戻す
 func recall(i: int, sec: float) -> void:
+    c.snd("swing", 0.45)
     var a: Transform3D = g.loose[i]; var n := int(sec / c.DT); fx.shards(b.W(a.origin - Vector3(0, 0.5, 0)), 6, 0.24, 6.0)
     for k in n:
         var f := smoothstep(0.0, 1.0, float(k + 1) / n); var z: Transform3D = g.grip(i); var q := a.interpolate_with(z, f); var v: Vector3 = z.origin + (z.origin - g.transform * Vector3(0, 4.0, -1.1)).normalized() * 2.2; q.origin = a.origin.lerp(v, smoothstep(0.0, 0.72, f)).lerp(z.origin, smoothstep(0.62, 1.0, f));      # 体の外側を回って戻る
         q.basis = Basis(a.basis.get_rotation_quaternion().slerp(z.basis.get_rotation_quaternion(), smoothstep(0.0, 0.50, f))) * Basis(Vector3.BACK, TAU * (1.0 - smoothstep(0.0, 0.48, f))); g.loose[i] = q; await c.ticked
-    g.loose.erase(i); g.flash("sh%d" % i, 1.0); c.snd("clank", 0.6)
+    g.loose.erase(i); g.flash("sh%d" % i, 1.0); c.snd("mob_shield", 0.64)
 ## 背中の輪と背骨の継ぎ目を斬る。背骨の真下を避けて、横から入る(sd=-1で左、1で右)
 func back_hit(hp0: float, hp1: float, seq: Array, sd := 1.0) -> void:
     c.aim_lock(g.hub_at, "背骨の継ぎ目", hp0, true); var n := seq.size(); var h := func(i, _k): c.lock_hp = lerpf(hp0, hp1, float(i + 1) / n); g.flash("hub", 1.0); g.flash("vert", 0.8); g.flash("body", 0.5); fx.add_puff(g.hub_at(), Vector3.UP, 0.5, 0.16, Color("fff0b8"), true); g.kick(Vector3(150, 40 * (1 - 2 * (i % 2)), 0))
