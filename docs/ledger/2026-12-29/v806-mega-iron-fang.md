@@ -8,7 +8,9 @@
 - 参照　[SERA_knowledge の戦闘とコンボ](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/game_settings/combat.md) に沿い、既存の命中と最終段判定を使用。重機固有の接続ルールは関連ナレッジに該当例が見つからず、現行の戦闘コードと採用音源を優先。打撃の2段目は再生先を分けて初段の余韻を保った。
 - 音作り　[BOOM Library の破片収録例](https://www.boomlibrary.com/sound-effects/debris/) から壁の変形音と小片の時間差、[Half-Life: Alyx の音響制作記事](https://www.asoundeffect.com/half-life-alyx-vr-sound/) から打点、胴鳴り、低域、余韻を分ける考え方を採用。外部の音声は組み込んでいない。
 - 確認　各素材の試聴および進行経路と実装差分の手読み。Godotでのプレイ、Android実機での同時再生と負荷は未確認。
-- まとめ配信待ち：APK｜超巨大重機の音楽・効果音
+- 配信済み　2026-12-29、ユーザーの配信指示により v806（main 1d76f602cee01b12d5ce1661989416cf8e00dca1）を Android アプリ内更新294（土台705）として配信。
+- [書き出し](https://github.com/shejklgaia-png/-/actions/runs/52481857537)　Godot 4.7.2。BGM29点、効果音39点、スクリプト6本と新規の参照先を収録。変更・追加75、削除0。更新293から再構成した配布物は出力とバイト単位で一致。
+- [署名・公開](https://github.com/shejklgaia-png/-/actions/runs/52482434277)　公開コミット 7334c471d62e25d699a5c655d3760c93df53754f。[アプリと同じ公開URLから再取得](https://github.com/shejklgaia-png/-/actions/runs/52482557915) し、署名、サイズ、SHA-256の一致を確認。sera-294.pck、58,350,156バイト、SHA-256 `0d6c4f66948eb744a011063db6bfa82300663b7379ef38836d1802e9105bd58c`。
 
 ### 重機戦の効果音 28種
 
