@@ -9,20 +9,19 @@ const LIFETIME := 0.12
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 # Only the part that strikes leaves a line, and only while it is at speed.
 const BINDS := {
- 1:[["ToeC_R",.10,1.5]],
- 2:[["ToeC_L",.12,2.0]],
- 3:[["ToeC_L",.10,1.6],["ToeC_R",.10,1.5]],
- 4:[["ToeC_L",.10,1.6]],
- 5:[["Wing_L",.11,2.2]],
- 6:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
- 7:[["Wing_L",.11,2.2],["Wing_R",.11,2.2]],
- 8:[["Wing_L",.14,2.4]],
- 9:[["ToeC_L",.08,1.2]],
- 10:[["Hand_L",.09,1.8]],
- 11:[["Hand_R",.10,1.8]],
- 12:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
- 13:[["ToeC_R",.11,1.8]],
- 14:[["Hand_R",.09,1.6]],
+ 1:[["Wing_L",.16,2.8]],
+ 2:[["Wing_R",.16,2.8]],
+ 3:[["ToeC_R",.10,1.8]],
+ 4:[["ToeC_L",.10,1.4],["ToeC_R",.12,2.0]],
+ 5:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
+ 6:[["Wing_R",.14,2.6]],
+ 7:[["Wing_L",.14,2.6]],
+ 8:[["Wing_L",.12,2.4],["Wing_R",.12,2.4]],
+ 9:[["Hand_L",.12,1.8],["Hand_R",.12,1.8]],
+ 10:[["Hand_R",.09,1.6]],
+ 11:[["ToeC_R",.11,1.6]],
+ 12:[["Hand_L",.10,1.6],["Hand_R",.10,1.6]],
+ 13:[["Hand_L",.09,1.8]],
 }
 class Lane:
     var part:Node3D

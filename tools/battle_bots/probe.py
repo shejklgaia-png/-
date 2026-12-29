@@ -1,0 +1,14 @@
+"""python3 probe.py [level] [番号,番号] : 技×距離×動き の当たり表。. は当たらない、数字は当たった回数"""
+import json, os, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+GODOT = os.environ.get('GODOT', '/home/claude/tools/godot/Godot_v4.7.2-stable_linux.x86_64'); GAME = os.environ.get('SERA_GAME', '/home/claude/g')
+D = {1: [1.6, 3, 4.6], 2: [1.6, 3, 4.6], 3: [2, 5, 8.5], 4: [1.6, 2.6, 3.6], 5: [6, 10, 16], 6: [5, 8, 12], 7: [5, 8, 12], 8: [6, 10, 15], 9: [2, 6, 12], 10: [1.6, 3, 4.6], 11: [1.6, 2.4, 3.2], 12: [1.6, 2.8, 4.2], 13: [3.5, 7, 12]}
+L = [.06, .12, .18, .24, .30, .38]
+A = [['立', 'stand', 'x'], ['走左', 'run', 'left'], ['走右', 'run', 'right'], ['走外', 'run', 'out'], ['走内', 'run', 'in'], ['歩左', 'step', 'left', *L], ['歩右', 'step', 'right', *L], ['歩外', 'step', 'out', *L], ['歩内', 'step', 'in', *L], ['盾', 'guard', 'x', .3]]
+def one(ms, lost, level):
+    d = tempfile.mkdtemp(prefix='probe'); json.dump(dict(scene='res://kite_gate/kite_battle.tscn', tuning='res://kite_gate/kite_tuning.gd', view='res://tools/battle_bots/kite_view.gd', level=level, moves=ms, dists={str(m): D[m] for m in ms}, acts=A, lost=lost), open(d+'/j.json', 'w')); env = dict(os.environ, HOME=d, XDG_DATA_HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d)
+    s = subprocess.run([GODOT, '--headless', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--path', GAME, '-s', 'res://tools/battle_bots/probe.gd', '--', d+'/j.json'], capture_output=True, text=True, env=env).stdout; return [l[2:] for l in s.splitlines() if l.startswith('P ') or 'SCRIPT ERROR' in l]
+if __name__ == '__main__':
+    level = sys.argv[1] if len(sys.argv) > 1 else 'normal'; ms = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else sorted(D)
+    J = [([m], 'lr' if m in (12, 13) else '', level) for m in ms]; print('向きは、ボスから見た左右と、ボスから離れる外・近づく内。歩=ステップ(当たる何秒前か ', L, ')')
+    with ThreadPoolExecutor(4) as e: [print('\n'.join(r)) for r in e.map(lambda j: one(*j), J)]

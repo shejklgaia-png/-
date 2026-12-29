@@ -15,7 +15,6 @@ const DUST_LIT := Color("#d9c5ad")
 const MID := Color("#b7a18b")
 const DARK := Color("#8b7665")
 const STONES := [Color("#5a4a43"), Color("#6d5a50"), Color("#4d3f3a")]
-const CORNER := 0.29         # 衝撃波の角の丸み。自機の体の半径と同じ
 const PUFFS := 128
 const CHIPS := 80
 const CLOCK_SPAN := 16.0     # シェーダーの時計はこの秒数で回る。長く戦っても細かさが落ちない
@@ -27,6 +26,7 @@ const CHIP_FALL := 19.0
 var sole := Vector2(1.02, 1.04)
 ## 実際に当たる所の半分(m)。足の裏に、自機の体の半径0.29を足した大きさ。衝撃波はここで止まる。
 var reach := Vector2(1.31, 1.33)
+var corner := 0.29           # 衝撃波の角の丸み。初めの値は自機の体の半径と同じ。上の2つと同じく、add_child の前に入れ直せる
 var dust_sprite_mesh: QuadMesh          # 壊れた脚の煙(bittaran_leg_wreck.gd)が使う絵
 var kicked_this_attack := false
 var sweep_active := false
@@ -132,8 +132,8 @@ func _build_wave() -> void:
     var order := PackedInt32Array()
     for i in PARTS + 1:
         var u := float(i) / PARTS
-        var edge := _rim(reach, CORNER, u)
-        var start := _rim(sole, CORNER, u) * 0.96
+        var edge := _rim(reach, corner, u)
+        var start := _rim(sole, corner, u) * 0.96
         for high in 2:
             spots.append(Vector3(edge.x, 0.0, edge.y))
             around.append(Vector2(u, high))
@@ -165,6 +165,7 @@ func _build_wave() -> void:
 
 ## 角の丸い四角の縁を、中心から見た向き u(0〜1)で取る。
 static func _rim(half: Vector2, corner: float, u: float) -> Vector2:
+    corner = minf(corner, minf(half.x, half.y))
     var way := Vector2.from_angle(u * TAU)
     var near := 0.0
     var far := half.length()
@@ -211,19 +212,19 @@ func emit_stomp(foot: Transform3D, drift: Vector3 = Vector3.ZERO) -> void:
     _wave.visible = true
     _crack.visible = true
     for i in 20:
-        var edge := _rim(sole, CORNER, (i + _dice.randf() * 0.7) / 20.0)
+        var edge := _rim(sole, corner, (i + _dice.randf() * 0.7) / 20.0)
         var way: Vector3 = turn * Vector3(edge.x, 0.0, edge.y)
         _puff(middle + way + Vector3.UP * 0.12, way.normalized() * _dice.randf_range(1.4, 3.8), 0.2,
             _dice.randf_range(0.26, 0.52), _dice.randf_range(0.40, 0.85), _dice.randf_range(0.0, 0.04))
     for i in 26:
-        var edge := _rim(sole, CORNER, _dice.randf())
+        var edge := _rim(sole, corner, _dice.randf())
         var way: Vector3 = turn * Vector3(edge.x, 0.0, edge.y)
         _chip(middle + way + Vector3.UP * 0.08, way.normalized() * _dice.randf_range(0.8, 3.4)
             + Vector3.UP * _dice.randf_range(2.4, 6.0), _dice.randf_range(0.09, 0.24))
     for i in 13:
         if _bits.size() + _slabs.size() >= CHIPS:
             break
-        var edge := _rim(reach * 0.93, CORNER, (i + _dice.randf() * 0.5) / 13.0)
+        var edge := _rim(reach * 0.93, corner, (i + _dice.randf() * 0.5) / 13.0)
         var way: Vector3 = turn * Vector3(edge.x, 0.0, edge.y)
         _slabs.append({"at": middle + way, "out": way.normalized(), "size": _dice.randf_range(0.30, 0.50),
             "lift": _dice.randf_range(0.45, 0.85), "age": 0.0, "tone": STONES[_dice.randi() % 3]})

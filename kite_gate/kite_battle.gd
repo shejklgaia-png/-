@@ -7,7 +7,13 @@ const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const SOLID_HALF := 0.67
-const BATTLE_HP := 900
+const Tuning = preload("res://kite_gate/kite_tuning.gd")
+## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)
+const JOLT_SCREEN := 0.036
+const JOLT_BOUNCES := 7.5
+const JOLT_DECAY := 9.0
+var _jolt := 0.0
+var _jolt_t := 0.0
 const ENTRY_Z := -9.0
 var _actor := KiteActor.new()
 var _moves := KiteMoves.new()
@@ -71,6 +77,9 @@ func _ready() -> void:
         _request_return_to_nexus.call_deferred()
         return
     _shared_ready = true
+    BittaranTuning.begin(false)
+    Tuning.begin()
+    BittaranTuning.guard_cost = Tuning.guard_cost
     super._ready()
     get_tree().process_frame.connect(_stand_rig)
     if angle_debug_button != null:
@@ -94,7 +103,23 @@ func _record_sera_save(method: String, arguments: Array = []) -> void:
         super._record_sera_save(method, arguments)
 
 func _target_health_cap() -> int:
-    return BATTLE_HP
+    return roundi(Tuning.boss_hp)
+
+## 回避、EN、盾、怯みの手触りは、作り直したビットタラン戦と同じ
+func _bittaran_tuned() -> bool:
+    return true
+
+func _load_part_stats() -> void:
+    super._load_part_stats()
+    part_stats["max_hp"] = roundf(float(part_stats.get("max_hp", 320.0)) * Tuning.sera_hp / 320.0)
+    player_hp = float(part_stats["max_hp"])
+
+func _dodge_first() -> bool:
+    return _live and _moves.menacing()
+
+func _start_attack() -> bool:
+    # 登場の間は、まだ斬る相手が降りて来ていない
+    return false if _moves.arriving() else super._start_attack()
 
 func _build_target() -> void:
     target_hp = _target_health_cap()
@@ -126,6 +151,9 @@ func _build_target() -> void:
     _trails.name = "KiteMotionTrails"
     add_child(_trails)
     _trails.bind_parts(_actor.joints, _actor.tips)
+    _sample_kite()
+    # 画面の収まりは立ち姿で決め、機体は空の上で待たせる
+    _moves.lie_in_wait()
     _sample_kite()
 
 # Compatibility sink for the inherited, hidden training HUD signals. No
@@ -195,7 +223,7 @@ func _refresh_labels() -> void:
         action = "よろけ"
     if action != _last_action or _caption.text.is_empty():
         _last_action = action
-        _caption.text = "KITE   /   " + (action if not action.is_empty() else "カイト")
+        _caption.text = "カイト" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if Edition.dev() and not action.is_empty() else "")
 
 func _refresh_integrity() -> void:
     if _integrity == null:
@@ -210,6 +238,7 @@ func _sample_kite() -> void:
         return
     _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link)
     _actor.apply_lift(_moves.lift)
+    _actor.apply_shift(_moves.shift)
     _actor.lean(_moves.sway())
     _actor.lamp(_moves.lamp)
     _sockets.sync_volumes()
@@ -221,6 +250,7 @@ func _advance_target_motion(delta: float) -> void:
     _visual_dt = 0.0
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
+    _moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
     var stunned := stagger_remaining > 0.0 or part_break_remaining > 0.0
     if not stunned:
         _visual_dt = delta
@@ -293,7 +323,9 @@ func _update_enemy_fire_eligibility() -> void:
     if not _live or _returning_to_nexus or target_hp <= 0 or player_hp <= 0.0:
         return
     var power := float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2])
+    incoming_blow = hit.get("blow", false)
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
+    incoming_blow = false
 
 # --- 天鉤・反転落とし ----------------------------------------------------
 
@@ -346,7 +378,7 @@ func _advance_damage_knockback(delta: float) -> void:
         _roll = 0.0
         player.global_position.y = 0.0
         _on_enemy_projectile_hit(player.global_position, push, false, 2, false,
-            float(_moves.throw_damage()) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+            float(_moves.throw_damage()) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
     if _pinned and _held and (_moves.clip_time >= RELEASE_AT or down_remaining > 0.0):
         _release_grab()
         if down_remaining <= 0.0:
@@ -509,13 +541,16 @@ func _pointer_on_step_hud(pos: Vector2) -> bool:
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
-    var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
+    var rate := _moves.open_rate(player.global_position)
+    var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
     _refresh_integrity()
     if bool(result.get("broken",false)):
+        target_hp = maxi(0, target_hp - roundi(Tuning.wing_burst))
+        _refresh_hp_bar()
         _actor.set_broken_wings(not _sockets.is_intact(KiteParts.LEFT),not _sockets.is_intact(KiteParts.RIGHT))
         _moves.dirty = true
     if target_hp <= 0:
-        _finish_sortie("KITE   /   撃破", true)
+        _finish_sortie("カイト   /   撃破", true)
     elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
         _pending_contact = {}
         _end_move_fx()
@@ -526,7 +561,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 func _tick_target_respawn(_delta: float) -> void:
     # A sortie has one boss life. The next deployment instantiates a new rig.
     if target_hp <= 0:
-        _finish_sortie("KITE   /   撃破", true)
+        _finish_sortie("カイト   /   撃破", true)
 
 func _begin_training_ko() -> void:
     if not _finished:
@@ -565,6 +600,30 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 func _process(delta: float) -> void:
     super._process(delta)
     _lean_rig()
+    _shake(delta)
+
+## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
+func _shake(delta: float) -> void:
+    for j: Array in _moves.jolts:
+        var away := Vector2(player.global_position.x - j[0].x, player.global_position.z - j[0].z).length()
+        var depth := JOLT_SCREEN * float(j[1]) * lerpf(1.0, 0.5, smoothstep(2.0, 12.0, away))
+        if depth > _jolt * exp(-JOLT_DECAY * _jolt_t):
+            _jolt = depth
+            _jolt_t = 0.0
+    _moves.jolts.clear()
+    if _jolt <= 0.0 or camera == null:
+        return
+    var fading := _jolt * exp(-JOLT_DECAY * _jolt_t)
+    var tall := 2.0 * camera.global_position.distance_to(player.global_position) * tan(deg_to_rad(camera.fov) * 0.5)
+    camera.v_offset = tall * fading * cos(TAU * JOLT_BOUNCES * _jolt_t)
+    _jolt_t += delta
+    if fading <= 0.0004:
+        _jolt = 0.0
+        camera.v_offset = 0.0
+
+## 自機が床に叩きつけられた時の土煙と縦揺れ
+func _player_slammed() -> void:
+    _moves.slam(player.global_position)
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
     # main.gd calls this only after the last buffered hit/link window.
@@ -634,6 +693,8 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
 func _measure_kite() -> void:
     # Store offsets once per physics sample. A missing tip cannot enlarge the
     # camera envelope after that wing is lost. Add a little armor clearance.
+    if _moves.arriving() and not _corners.is_empty():
+        return
     _corners.clear()
     for point in _actor.markers:
         if point.is_visible_in_tree():

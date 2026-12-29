@@ -1,22 +1,21 @@
 extends SceneTree
 ## KITE の動作を kite_motion_bank.res へ書き出す(制作専用)。モデルか動作を作り直したら実行する。
-## 動作の元は docs/modeling_reviews/kite_v2/KITE_motions.glb(モーションスタジオに登録したものと同じ動作)。
+## 動作の元は docs/modeling_reviews/kite_v3/KITE_motions.glb(台本は sera-motion の tools/boss_kit/kite2_clips.py)。
 ## godot --headless --path <プロジェクト> -s tools/kite/build_motion_bank.gd [-- 別の動作GLB]
 ## 既定のインポートは変化しないトラックを捨て、動作を切り替えると前の姿勢が残るため、全トラックを保存する。
 const MODEL := "res://kite_gate/KITE.glb"
-const SOURCE := "res://docs/modeling_reviews/kite_v2/KITE_motions.glb"
+const SOURCE := "res://docs/modeling_reviews/kite_v3/KITE_motions.glb"
 const BANK := "res://kite_gate/kite_motion_bank.res"
 const Moves := preload("res://kite_gate/kite_moves.gd")
 const HZ := 60.0
-# ゲームで使わない動作(モーションスタジオには残る)。「浮遊待機」はスタジオで注文された元の動作で、本編は v2 を使う
-const SKIP := ["Claw", "Flight_Idle", "Flight_Bank", "Flight_Charge", "Transform"]
-const RENAME := {"浮遊待機_v2": "浮遊待機"}
+# ゲームで使わない動作(折り畳んだ姿の目印を測るためだけに読む)
+const SKIP := ["Transform"]
 # 技の当たりを測る点: 節と、その節の中の位置(メッシュの先端を測った値)。技の表が使う点だけを書き出す
 const POINTS := {"body": ["Shell", Vector3.ZERO], "nose": ["Nose", Vector3(0, -0.262063, 1.152235)], "hood": ["Hood", Vector3(0, -0.12, 0.60)],
 	"wing_l": ["Wing_L", Vector3(1.446549, 0.136438, -1.305969)], "wing_r": ["Wing_R", Vector3(-1.446549, 0.136438, -1.305969)],
 	"root_l": ["Wing_L", Vector3.ZERO], "root_r": ["Wing_R", Vector3.ZERO], "hip": ["Pelvis", Vector3.ZERO],
 	"foot_l": ["ToeC_L", Vector3(0.094808, -0.193719, 0.516384)], "foot_r": ["ToeC_R", Vector3(-0.094808, -0.193719, 0.516384)],
-	"knee_l": ["Shin_L", Vector3.ZERO], "knee_r": ["Shin_R", Vector3.ZERO], "elbow_l": ["Forearm_L", Vector3.ZERO],
+	"knee_l": ["Shin_L", Vector3.ZERO], "knee_r": ["Shin_R", Vector3.ZERO], "elbow_l": ["Forearm_L", Vector3.ZERO], "elbow_r": ["Forearm_R", Vector3.ZERO],
 	"hand_l": ["Finger2B_L", Vector3.ZERO], "hand_r": ["Finger2B_R", Vector3.ZERO], "palm_r": ["Hand_R", Vector3.ZERO]}
 # 飛行姿勢で外側に来る頂点。カメラの収まりと軌跡の目印にする
 const TIPS := {"Nose": Vector3(0, 0, 1), "Wing_L": Vector3(1, 0, 0), "Wing_R": Vector3(-1, 0, 0), "Hand_L": Vector3(0, -1, 0), "Hand_R": Vector3(0, -1, 0),
@@ -58,9 +57,6 @@ func _run() -> void:
 	root.add_child(model)
 	await process_frame
 	var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	# 一つの動作だけが持つ位置のトラックがあると、それを持たない動作で部品が原点へ寄る。注文された元の「浮遊待機」は先に外す
-	if player.has_animation(&"浮遊待機-loop"):
-		player.get_animation_library(&"").remove_animation(&"浮遊待機-loop")
 	# 変形で部品を拡縮しない決まり。倍率のトラックが一つでもあれば止める
 	for source in player.get_animation_list():
 		var anim := player.get_animation(source)
@@ -95,19 +91,22 @@ func _run() -> void:
 	var used := {}
 	for move: Dictionary in Moves.MOVES.values():
 		used[move.clip] = ["palm_r", "hand_r"] if move.has("grab") else []
+		for key: String in [move.get("shock", ["", ""])[1], move.get("sweep", [0, 0, ""])[2]]:
+			if key != "" and not used[move.clip].has(key):
+				used[move.clip].append(key)
 		for h: Array in move.hit:
 			for edge: Array in h[2]:
 				for key: String in edge:
 					if not used[move.clip].has(key):
 						used[move.clip].append(key)
 	used[Moves.WHIFF] = ["palm_r"]
+	used[Moves.ENTRY] = []
 	var bank := AnimationLibrary.new()
 	var clips := {}
 	for source in player.get_animation_list():
 		var name := String(source).trim_suffix("-loop")
 		if SKIP.has(name):
 			continue
-		name = RENAME.get(name, name)
 		var anim := player.get_animation(source).duplicate(true) as Animation
 		anim.loop_mode = Animation.LOOP_LINEAR if String(source).ends_with("-loop") else Animation.LOOP_NONE
 		# 1mm・0.06度より小さい違いのコマを省いて軽くする

@@ -1,0 +1,46 @@
+extends RefCounted
+## カイト戦の数値。出撃ゲートでノーマルかハードを選ぶ(sera_gate_menu.gd の LEVELS)。
+## 値は、腕前を固定した仮想プレイヤー(tools/battle_bots)の勝率と時間の目標に合わせて決めた。1つだけ変えると釣り合いが崩れる。
+## 自機の回避・EN・盾の手触りは、本人が良いと言ったビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
+const SETTINGS := "user://kite_tuning.cfg"
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "boss_hp": 1800.0, "power": 1.3, "rest": 1.0, "feint": 0.14, "tempo": 1.0, "chain": 0.35}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "power": 1.9, "rest": 0.75, "feint": 0.26, "tempo": 1.06, "chain": 0.6}
+static var level := "normal"
+static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
+static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
+static var guard_cost := 0.6
+static var boss_hp := 1800.0
+static var wing_hp := 260.0        # 翼1枚の耐久
+static var wing_burst := 160.0     # 翼が折れた時に本体へ入る損傷
+static var power := 1.3            # 攻撃の威力
+static var rest := 1.0             # 技と技の間の長さ
+static var feint := 0.14           # 溜めを伸ばす最大の秒数
+static var tempo := 1.0            # 技の速さ
+static var fury := 0.5             # 点火する体力の割合
+static var fury_tempo := 1.10      # 点火した後に掛かる速さ
+static var fury_rest := 0.75       # 点火した後に掛かる間
+static var chain := 0.35           # 点火した後、続けて出す割合
+static var _picked := "?"
+
+static func picked() -> String:
+    if _picked == "?":
+        var file := ConfigFile.new()
+        _picked = str(file.get_value("battle", "level", "")) if file.load(SETTINGS) == OK else ""
+    return _picked
+
+static func pick(to: String) -> void:
+    _picked = to
+    var file := ConfigFile.new()
+    file.load(SETTINGS)
+    file.set_value("battle", "level", to)
+    file.save(SETTINGS)
+
+## 戦闘の始めに一度呼ぶ
+static func begin() -> void:
+    level = force if force != "" else ("hard" if picked() == "hard" else "normal")
+    var values := NORMAL.duplicate()
+    if level == "hard":
+        values.merge(HARD, true)
+    var me: Object = load("res://kite_gate/kite_tuning.gd")
+    for key: String in values:
+        me.set(key, values[key])

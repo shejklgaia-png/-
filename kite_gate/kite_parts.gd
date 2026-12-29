@@ -5,7 +5,7 @@ const RenderOrder = preload("res://scripts/render_order_policy.gd")
 const LEFT := "wing_l"
 const RIGHT := "wing_r"
 const WINGS := [LEFT, RIGHT]
-const WING_INTEGRITY := 120.0
+const Tuning = preload("res://kite_gate/kite_tuning.gd")
 
 var _chest: Node3D
 var _pelvis: Node3D
@@ -33,7 +33,7 @@ func bind(chest: Node3D, pelvis: Node3D, left: Node3D, right: Node3D,
     for id in WINGS:
         var wing := left if id == LEFT else right
         parts[id] = {"node": wing, "display": "WING L" if id == LEFT else "WING R",
-            "integrity": WING_INTEGRITY, "max_integrity": WING_INTEGRITY, "broken": false}
+            "integrity": Tuning.wing_hp, "max_integrity": Tuning.wing_hp, "broken": false}
     # A brief hit tint is confined to the struck module. Shared imported
     # materials and the opaque pass used for visible-ID outlines stay intact.
     _impact_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -183,6 +183,6 @@ func advance_part_hit_fx(delta: float) -> void:
 func reset_parts() -> void:
     _clear_flash()
     for id in WINGS:
-        parts[id].integrity = WING_INTEGRITY
+        parts[id].integrity = Tuning.wing_hp
         parts[id].broken = false
         (parts[id].node as Node3D).show()
