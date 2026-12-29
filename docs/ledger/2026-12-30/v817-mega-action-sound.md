@@ -18,5 +18,11 @@
 - 再生　既存の18声と待ち行列から独立した10声を使う。同じ物理フレームの同音は強さを合算して上限を設定し、混雑時は照射の予告・発射を優先する。SEの音量設定とスロー演出に追従する。既存39音、BGMとその進行制御、音量設定は変更なし。
 - 音源　tools/mega_mob_sound_author.py で鋼板、排気、油圧、破砕などの素材から打点、胴鳴り、短い反射を合成。22点合計266,955バイト、48 kHz、ステレオVorbis。出力は既存の mega/snd/*.snd に含まれる。
 - 参考　[SERA_knowledge 2026-12-16-08-references-manual](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/knowledge/references/2026/12/2026-12-16-08-references-manual.md) I-02・I-09・I-11の重要度、短い残響、合図と背景のバランスを採用。[戦闘とコンボ](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/game_settings/combat.md)と現行コードの攻撃時刻を優先し、音に合わせて発射間隔や回避条件を変えていない。資料から端末での聞こえ方は判断しない。
-- 確認　追加音の連続試聴、圧縮形式、発音箇所と音量経路の差分を確認。Godotでの動作とAndroid実機での音量・同時発音は未確認。配信時は追加22点、変更したスクリプトの書き出し、公開目録と配信物を照合する。
-- まとめ配信待ち：APK｜超巨大重機戦の追加効果音22種と発音処理｜既存39音を維持。小型機5種・小砲台・クレーン・ガーディアンを含む。土台705。
+- 確認　追加音の連続試聴、圧縮形式、発音箇所と音量経路の差分を確認。Godotでの動作とAndroid実機での音量・同時発音は未確認。配信物の照合結果は以下のとおり。
+- 配信済み：APK 更新300（2026-12-30 05:55 日本時間）｜「追加22音も含めて今すぐ配信して」の指示で個別配信。土台705、[v817 0983b107](https://github.com/shejklgaia-png/-/commit/0983b107fb07346b4b7c9cf696c6fa55ffe4264d)。
+
+### 更新300の配信結果
+
+- [書き出し](https://github.com/shejklgaia-png/-/actions/runs/52611029078)　Godot 4.7.2。更新299から追加22音、変更8スクリプト、削除なし、全839ファイル。重機戦の効果音61点とBGM29点がmainの元ファイルと一致。追加音はすべて新規。変更した8本のコンパイル済みスクリプトと対応する参照先を確認。更新299と差分から再構成した結果は書き出したファイルと全バイト一致。
+- [署名・公開](https://github.com/shejklgaia-png/-/actions/runs/52611772643)　署名用コミット [0c6798b5](https://github.com/shejklgaia-png/-/commit/0c6798b5137862ae5e112b684b4457a10b5f4063)、公開コミット [63c7a97b](https://github.com/shejklgaia-png/-/commit/63c7a97b5949ac1afb9c3792f6b2ea5274bcfe27)。署名と公開の両方が完了。
+- [アプリの受信先で再取得](https://github.com/shejklgaia-png/-/actions/runs/52611908647)　sera-android-updates の base-705/latest.manifest と sera-300.pck をアプリと同じ公開URLから取得。アプリの公開鍵による署名、更新番号300、64,033,304バイト、SHA-256 `e180b0cf2c2466a1c38fd73c01d72a3eadb4b08ac995ecce7b951a726bea9280` の一致を確認。端末への適用と実機での再生は未確認。
