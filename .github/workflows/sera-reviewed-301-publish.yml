@@ -1,0 +1,102 @@
+name: Publish SERA app 705 update 301
+on:
+  push:
+    branches: [sera-android-signer]
+    paths: [reviewed-content/dispatch-v705-301-reviewed.txt]
+permissions: {}
+concurrency:
+  group: publish-sera-android-v705-301
+  cancel-in-progress: false
+env:
+  GAME_SHA: 61babdb60e639177ed9c098c24bd319884117bbfcc61c13496834a04d0773b3d
+  PREV_GAME_SHA: e180b0cf2c2466a1c38fd73c01d72a3eadb4b08ac995ecce7b951a726bea9280
+  GAME_BYTES: '64056216'
+  PUB_SHA: a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753
+jobs:
+  sign:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '0c6798b5137862ae5e112b684b4457a10b5f4063' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sera-android-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/sera_rebuild_pack.py
+            reviewed-content/u301/*
+            reviewed-content/sera-301-overlay.json
+            reviewed-content/sera-301-allowlist.json
+            reviewed-content/dispatch-v705-301-reviewed.txt
+          sparse-checkout-cone-mode: false
+      - name: Rebuild and verify the reviewed content
+        run: |
+          set -euo pipefail
+          test "$(cat reviewed-content/dispatch-v705-301-reviewed.txt)" = "v705 update=301 sha256=$GAME_SHA"
+          printf '%s  %s\n' 'b3996b26d31a522a6b33199a5aed28cd2aeaf4afe06dc4b5288bd8e949321f5e' tools/sera_rebuild_pack.py 'd7f1af2cf9110b54d15d9094613dcc87769cbbe04f91bcc7e5f078bcd5dca25a' reviewed-content/sera-301-allowlist.json | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 120 'https://raw.githubusercontent.com/shejklgaia-png/-/63c7a97b5949ac1afb9c3792f6b2ea5274bcfe27/base-705/sera-300.pck' -o "$RUNNER_TEMP/sera-300.pck"
+          mkdir -p reviewed-content/u301
+          python3 tools/sera_rebuild_pack.py "$RUNNER_TEMP/sera-300.pck" reviewed-content/u301 reviewed-content/sera-301-overlay.json sera-301.pck reviewed-content/sera-301-allowlist.json
+      - name: Sign the manifest
+        env:
+          SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SERA_RELEASE_KEY"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
+          unset SERA_RELEASE_KEY
+          mkdir -m 700 signed-output
+          openssl pkey -in "$tmp/private.pem" -pubout -out signed-output/verification-public.pem </dev/null
+          test "$(openssl pkey -pubin -in signed-output/verification-public.pem -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf 'SERA-PCK-1\nbase=705\nversion=301\nbytes=%s\nsha256=%s\npack=sera-301.pck\n' "$GAME_BYTES" "$GAME_SHA" > "$tmp/body"
+          openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig" "$tmp/body"
+          openssl dgst -sha256 -verify signed-output/verification-public.pem -signature "$tmp/sig" "$tmp/body"
+          cp "$tmp/body" signed-output/latest.manifest
+          printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig")" >> signed-output/latest.manifest
+          cp sera-301.pck signed-output/sera-301.pck
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-content-301-signed
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: sign
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '0c6798b5137862ae5e112b684b4457a10b5f4063' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: sera-android-updates
+          sparse-checkout: base-705/latest.manifest
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-705-content-301-signed
+          path: ${{ runner.temp }}/verified
+      - name: Publish exactly the signed files
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/verified"
+          test "$(git rev-parse HEAD)" = "63c7a97b5949ac1afb9c3792f6b2ea5274bcfe27"
+          grep -Fx 'version=300' base-705/latest.manifest
+          grep -Fx "sha256=$PREV_GAME_SHA" base-705/latest.manifest
+          test "$(openssl pkey -pubin -in "$out/verification-public.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf '%s  %s\n' "$GAME_SHA" "$out/sera-301.pck" | sha256sum --check --strict
+          printf 'SERA-PCK-1\nbase=705\nversion=301\nbytes=%s\nsha256=%s\npack=sera-301.pck\n' "$GAME_BYTES" "$GAME_SHA" | cmp - <(sed '$d' "$out/latest.manifest")
+          sed -n 's/^signature=//p' "$out/latest.manifest" | base64 --decode > "$RUNNER_TEMP/sig"
+          openssl dgst -sha256 -verify "$out/verification-public.pem" -signature "$RUNNER_TEMP/sig" <(sed '$d' "$out/latest.manifest")
+          install -m 644 "$out/sera-301.pck" base-705/sera-301.pck
+          install -m 644 "$out/latest.manifest" base-705/latest.manifest
+          git add --sparse -- base-705/sera-301.pck base-705/latest.manifest
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed SERA app 705 update 301: Mega machine: head thrash finish, guardian back sweep and stomp, calmer kneel'
+          git push origin HEAD:refs/heads/sera-android-updates
