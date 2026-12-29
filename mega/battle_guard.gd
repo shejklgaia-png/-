@@ -210,9 +210,9 @@ func combo() -> void:
         for h in M.COMBO_.hits: if t > h - 0.30 and t < h + 0.12: return false
         turned[1] = true; return true
     await show.technique(D, {}, k); if not alive(g) or foes.warden.hp <= 0.0: return
-    if turned[1]: note("move", "reap"); await reap()
+    if turned[1]: note("move", "reap"); await reap_back()
 ## 背後への薙ぎ払い。盾が通った向きにいて、届く長さの中なら当たる。飛ばす向きは、外側と、盾の進む向きを合わせた向き
-func reap() -> void:
+func reap_back() -> void:
     var g := gen; var c0 := [false]; gcut = c0; tip("run"); reap_hit(); open_at(1.76); await show.reap(spent(c0, 1.5)); if not alive(g) or foes.warden.hp <= 0.0: return
     shut(); await leave()
 func reap_hit() -> void:
