@@ -11,6 +11,7 @@ const MAX_CELLS := 90
 const CHARGE_TICKS := 50
 var game: Node
 var side := Camera3D.new()
+var clock: RefCounted = preload("res://tools/capture_common/shot_clock.gd").new()
 signal late
 
 func _process(_delta: float) -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
     side.fov = 33.0
     add_child(side)
     side.make_current()
+    clock.pause() # 保存するコマだけ描く
     for i in 20:
         await get_tree().physics_frame
     if game.enemy_shooter != null:
@@ -79,8 +81,10 @@ func _ready() -> void:
                 charged = 0
                 game._start_attack()
             if tick % 5 == 0:
+                clock.draw()
                 await RenderingServer.frame_post_draw
                 var shot := get_viewport().get_texture().get_image()
+                clock.rest()
                 var edge := mini(shot.get_width(), shot.get_height())
                 shot = shot.get_region(Rect2i((shot.get_width() - edge) / 2, (shot.get_height() - edge) / 2, edge, edge))
                 shot.resize(CELL, CELL, Image.INTERPOLATE_LANCZOS)

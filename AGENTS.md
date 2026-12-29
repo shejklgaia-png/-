@@ -50,6 +50,11 @@
 - 機能別の仕様書と実装は調査の入口から直接参照する。 When models or animations change, also read `docs/MODEL_PART_WORKFLOW_ja.md` (**SERA_MODEL_PARTS_V1**), `docs/SERA_ANIMATION_RUNTIME_POLICY_ja.md`, and `models/manifest.json`. When rendering changes, read `docs/RENDER_PIPELINE_POLICY_ja.md`.
 - Old, superseded policies are retained at `docs/history/AGENTS_THROUGH_V316.md`, not treated as current.
 
+## 撮影・測定の道具は、保存するコマだけ描く（2026-12-29 ユーザー指示）
+- Godotの画面を撮る道具を新しく作る時、作り直す時は、[`tools/capture_common`](tools/capture_common/README_ja.md) の `shot_clock.gd` を使い、保存しないコマの描画を止める。画像を残さない測定は `--headless` で動かす。全コマを保存する動画は対象外。
+- 作業フォルダだけで使う一時的な道具も同じ。`--fixed-fps` を必ず付ける。
+- 検査（`*_self_check.py`、`*_runtime_check.gd`、CIから呼ばれる道具）には入れない。CI/テスト禁止は変えていない。
+
 ## テスト運用の優先順位
 - `docs/agent/CI_WORKFLOW.md` と `docs/SERA_MANUAL_TEST_WORKFLOW_ja.md` は、上記禁止ルールを正本とする。
 - 旧文書に残るテスト実施・CI項目先行更新・CI修正・テスト必須の文言は、2026-11-22のユーザー指示によって無効化する。
