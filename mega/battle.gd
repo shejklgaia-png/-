@@ -5,7 +5,8 @@ const Climb = preload("res://mega/battle_guard.gd")
 const Parts = preload("res://mega/battle_parts.gd")
 const Stage = preload("res://scripts/sera_battle_stage.gd")
 const Area = preload("res://scripts/sera_battle_areas.gd")
-const MUSIC := "res://mega/bgm.mp3"
+const Score = preload("res://mega/iron_fang.gd")
+var iron_fang := Score.new()
 const NAME := "超巨大重機"
 const BATTLE_HP := 1200
 const LAND_SEC := 0.14
@@ -44,6 +45,10 @@ func _ready() -> void:
     for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1)
     if not args.has("start") and Engine.has_meta(climb.SAVE): args["start"] = Engine.get_meta(climb.SAVE)
     climb.setup(self, args); target_parts.d = climb
+    iron_fang.name = "MegaMusic"
+    add_child(iron_fang)
+    iron_fang.prepare(climb)
+    climb.sound.bind_combat(self)
     for late in [false, true]: var n := Lean.new(); n.climb = climb; n.late = late; n.process_priority = 4096 if late else -4096; add_child(n)
     _make_caption(); _put_target(); _place_camera(); _refresh_caption()
     if get_tree().root.get_node_or_null("NexusMissionTransition") == null: begin_mission_battle.call_deferred()
@@ -66,9 +71,7 @@ func _build_enemy_shooter() -> void:
 func begin_mission_battle() -> void:
     if _live or _finished or _returning_to_nexus: return
     _live = true; climb.live = true
-    var track := load(MUSIC) as AudioStream if ResourceLoader.exists(MUSIC) else null
-    if track == null: return
-    var music := AudioStreamPlayer.new(); music.name = "MegaMusic"; music.stream = track; music.volume_db = -8.0; music.finished.connect(music.play.bind(0.0)); add_child(music); music.play()
+    iron_fang.start()
 
 # ---- 画面(ほかのボスと同じ場所・同じ書体の1行)
 func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
@@ -143,7 +146,12 @@ func _distance_to_attack_target_surface(pos: Vector3) -> float: return super._di
 func _target_hit_aabb() -> AABB: return AABB(target.global_position + Vector3.UP * 60.0, Vector3.ONE * 0.1)
 func _homing_point() -> Vector3: return super._homing_point() if climb.can_reach() else player.position
 func _can_hit() -> bool: return climb.can_hit(locked_target_part_id)
-func _register_strike_hit(p: Vector3) -> void: if _can_hit(): super._register_strike_hit(p)
+func _register_strike_hit(p: Vector3) -> void:
+    if _can_hit():
+        var normal := hit_audio
+        if strike_index == 1 and climb.sound.second_hit != null: hit_audio = climb.sound.second_hit
+        super._register_strike_hit(p)
+        hit_audio = normal
 func _register_side_kick_hit() -> void: if _can_hit(): super._register_side_kick_hit()
 func _register_bash_hit() -> void: if _can_hit(): super._register_bash_hit()
 func _register_arms_hit(info: Dictionary, index: int) -> void: if _can_hit(): super._register_arms_hit(info, index)

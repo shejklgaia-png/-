@@ -58,9 +58,9 @@ func thud(h: Dictionary, k: float) -> void:
     c.snd("slam", 0.55 + 0.35 * k); c.snd("creak", 0.7 * k); b.s.shake = maxf(b.s.shake, 0.22 + 0.25 * k); var o: Vector3 = h.o + h.bs.z * 0.3
     fx.spark(b.W(o), b.transform.basis * (h.bs.z * 5.0), int(10 + 14 * k), 7.0); fx.shards(b.W(o), int(2 + 4 * k), 0.16, 4.0); for i in 2: fx.steam(b.W(o + Vector3(0, 1.2 - 2.4 * i, 0)), b.transform.basis * (h.bs.z * 2.4), 0.34)
 func burst(h: Dictionary) -> void:
-    var o: Vector3 = h.o + h.bs.z * 0.5; var first: bool = not h.open; h.open = true; h.m.set_shader_parameter("open", 1.0); c.snd("break", 1.0 if first else 0.5); c.snd("slam", 1.0); b.s.shake = maxf(b.s.shake, 1.0 if first else 0.55)
+    var o: Vector3 = h.o + h.bs.z * 0.5; var first: bool = not h.open; h.open = true; h.m.set_shader_parameter("open", 1.0); c.snd("break", 0.5); c.snd("slam", 0.67 if first else 1.0); b.s.shake = maxf(b.s.shake, 1.0 if first else 0.55)
     if not first: fx.spark(b.W(o), b.transform.basis * (h.bs.z * 7.0), 18, 8.0); return
-    c.snd("boom", 0.8); fx.shards(b.W(o), 16, 0.42, 10.0); fx.spark(b.W(o), b.transform.basis * (h.bs.z * 9.0), 40, 12.0); for i in 5: var a := TAU * i / 5.0; fx.add_puff(b.W(o + h.bs * Vector3(cos(a), sin(a), 0) * 1.7), b.transform.basis * (h.bs.z * 5.5 + h.bs * Vector3(cos(a), sin(a), 0) * 2.0), 0.55, 0.8, fx.dust_col, false, 2.2)
+    c.snd("wall", 0.95); fx.shards(b.W(o), 16, 0.42, 10.0); fx.spark(b.W(o), b.transform.basis * (h.bs.z * 9.0), 40, 12.0); for i in 5: var a := TAU * i / 5.0; fx.add_puff(b.W(o + h.bs * Vector3(cos(a), sin(a), 0) * 1.7), b.transform.basis * (h.bs.z * 5.5 + h.bs * Vector3(cos(a), sin(a), 0) * 2.0), 0.55, 0.8, fx.dust_col, false, 2.2)
     var j := job; var t := 0.0; while t < 0.55 and is_inside_tree(): t += c.DT; petals(h, lerpf(0.16, 1.0, 1.0 - exp(-t * 11.0) * cos(t * 26.0)), 0.05 * exp(-t * 6.0)); await c.ticked
     if j == job or h.open: petals(h, 1.0)
 ## 前ぶれ。狙いを追いながら、壁が膨らむ。戻り値は狙った床の点。途中で止められたら INF

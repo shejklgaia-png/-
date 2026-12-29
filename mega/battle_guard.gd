@@ -338,19 +338,19 @@ func hit_core() -> void:
     if hurt_k < 0.02: wound = iv * (W() + Vector3.UP * 1.9); wound = wound.normalized() * 1.5; heart.put("hit", wound)
     var p: Vector3 = K * (wound.normalized() * 1.5); fx.shards(p, 6, 0.16, 7.0); fx.spark(p, (W() - p).normalized() * 3.0 + Vector3.UP * 2.0, 14, 7.0); boss.s.shake = maxf(boss.s.shake, 0.35); if foes.core.hp < 0.95: redden(1.0)
     if boss.s.gem_spin > 0.9: boss.tw("gem_spin", 0.0, 0.35, "out")
-    snd("creak", 0.5)
+    snd("crack", 0.77 if foes.core.hp > 0.5 else 0.96)
     heart.put("flash", 0.5); show.later(0.07, func(): if heart != null: heart.put("flash", 0.0))
 func finale() -> void:
     gen += 1; var g := gen; freeze(); go_at = Vector3.INF; if heart != null and not heart.ready: heart.build(false)
     var C: Vector3 = boss.rest.kcore.origin; var p := me(); var u := ((C - p) * Vector3(1, 0, 1)).normalized(); var r := Vector3(-u.z, 0, u.x); boss.s.gem = 2.0
     # セラの背中ごしに、限界を超えた核が白く膨らむ
     film(func(t): return [boss.W(Vector3(p.x, 5, p.z) - u * (2.3 - 0.10 * t) + r * 0.95 + Vector3(0, 1.75, 0)), boss.W(C + Vector3(0, -0.45, 0)), 66.0], 99.0)
-    heart.put("crack", 1.0); snd("charge", 1.0); var t := 0.0
+    heart.put("crack", 1.0); snd("coil", 1.0); var t := 0.0
     while t < 0.55 and alive(g): t += DT; heart.put("live", 1.0 + 1.2 * t); heart.put("flash", smoothstep(0.38, 0.55, t)); boss.s.lamp = 40.0 * (1.0 + 0.5 * t); boss.s.shake = maxf(boss.s.shake, 0.2 + t); await ticked
     var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); heart.put("shy", (K.affine_inverse() * boss.W(Vector3(p.x, 7.0, p.z) - u * 2.3)).normalized())
     # 砕ける。時間そのものを遅くして、かけらが飛び散る間を見せる
     for n in beams: n.visible = false
-    snd("boom", 1.0); snd("break", 1.0); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
+    snd("boom", 0.68); snd("shatter", 1.0); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
     boss.tw("lamp", 6.0, 0.5, "out"); var f := 0.0
     while f < 1.9 and alive(g):
         f += DT; heart.put("fly", f); heart.put("flash", 1.0 - smoothstep(0.0, 0.05, f)); heart.put("live", 1.0)

@@ -1,5 +1,6 @@
 extends Node
 ## 登りの台本。座標は機体の座標(前=+z, 左舷=+x)。
+signal guard_landed
 var c: Node; var b: Node3D; var fx: Node3D
 var slams := 0
 var order := ["S0", "S1", "S4", "S5", "S6", "S7", "S8", "S9", "S10"]      # 履帯の束〜砲身は、操作版をそのまま撮る
@@ -759,7 +760,8 @@ func descend(to: Vector3) -> void:
         if i == int(n * 0.775): c.snd("creak", 0.7); c.film(func(t): return [b.W(Vector3(-2.5 + 0.05 * t, 5.50, 5.5)), b.W(Vector3(0.0, 5.95 - 0.14 * smoothstep(0.4, 2.0, t), 8.5)), 46.0], 99.0)      # 足元: つま先から降りてくる
     g.trail = [Vector3.ZERO, Vector3.ZERO]; g.trail_v = [Vector3.ZERO, Vector3.ZERO]
     g.vel = Vector3.ZERO; g.position = to; g.tilt_body(0.0); g.rotation.z = 0.0; g.limp = [Vector3.ZERO, Vector3.ZERO]; for k in G0: g.goal[k] = G0[k]
-    g.plant(); g.tw("crouch", 0.18, 0.05, "out"); stomp(0.42); c.snd("slam", 1.0); c.snd("clank", 0.9); for i in 2: fx.dust(b.W(g.feet[i].p - Vector3(0, 0.42, 0)), 0.8, 5)
+    guard_landed.emit()
+    g.plant(); g.tw("crouch", 0.18, 0.05, "out"); stomp(0.42); c.snd("land", 0.97); c.snd("clank", 0.48); for i in 2: fx.dust(b.W(g.feet[i].p - Vector3(0, 0.42, 0)), 0.8, 5)
     fx.shards(b.W(to), 10, 0.14, 5.0); g.tw("arch", 0.0, 1.4, "io"); g.tw("taut", 0.0, 0.5); g.tw("slack", 0.5, 0.9)
     await c.wait(0.12); g.tw("crouch", 0.0, 0.7); await c.wait(1.0); g.tw("slack", 0.3, 0.8)
     # 全身の煽り: 足元の高さから見上げたまま、ゆっくり引く
