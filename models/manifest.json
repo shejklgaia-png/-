@@ -348,10 +348,10 @@
       "rig_set": "D02",
       "source": "models/modular/white_d02.glb",
       "runtime": "models/modular/white_d02.glb",
-      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
-      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "source_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
+      "runtime_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+      "authored_glb_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77"
     },
     "T06": {
       "blueprint": "T06",
@@ -359,10 +359,10 @@
       "rig_set": "D02",
       "source": "models/modular/white_d02.glb",
       "runtime": "models/modular/white_d02.glb",
-      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
-      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "source_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
+      "runtime_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+      "authored_glb_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77"
     },
     "A06": {
       "blueprint": "A06",
@@ -370,10 +370,10 @@
       "rig_set": "D02",
       "source": "models/modular/white_d02.glb",
       "runtime": "models/modular/white_d02.glb",
-      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
-      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "source_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
+      "runtime_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+      "authored_glb_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77"
     },
     "L07": {
       "blueprint": "L07",
@@ -381,10 +381,10 @@
       "rig_set": "D02",
       "source": "models/modular/white_d02.glb",
       "runtime": "models/modular/white_d02.glb",
-      "source_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
-      "runtime_sha256": "bc13c3737005a83f8c399d5bccc16ecfc0cabb9c03be5caf4818cdf00a68869c",
+      "source_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
+      "runtime_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "897d6e6851492a5d938e9282cfaf56dd1deec8b6b44152f5594b11a223133f51"
+      "authored_glb_sha256": "ed21332ec5af6a389deb194d763297eaba6b07d19fe2e1b415a9051920ad9c77"
     },
     "torso_R24_M2": {
       "blueprint": "T03",

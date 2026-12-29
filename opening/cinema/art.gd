@@ -7,6 +7,15 @@ const Beats = preload("res://opening/cinema/story_beats.gd")
 const Box=preload("res://opening/cinema/mend_box.gd")
 const Wire=preload("res://opening/cinema/mend_wire.gd")
 const Plate=preload("res://opening/cinema/mend_plate.gd")
+const Sheet=preload("res://opening/cinema/patch_plate.gd")
+const Forge=preload("res://opening/cinema/prop_forge.gd")
+## While set, bars, rounds and sheets are built as solid worn pieces.
+var forging:=false
+var forge_skin:StandardMaterial3D
+## Solids already cut, by recipe; the shipped file spares the phone the work.
+const FORGED:="res://opening/cinema/clips/ForgedSolids.res"
+var forged:Dictionary={}
+var forge_new:=0
 const Weld=preload("res://opening/cinema/mend_weld.gd")
 const Tidy=preload("res://opening/cinema/mend_tidy.gd")
 const CrateStage=preload("res://opening/cinema/crate_stage.gd")
@@ -161,7 +170,37 @@ func _mesh(node: Node3D,shape: Mesh,p: Vector3,size: Vector3,material: Material)
     mesh.scale = size
     return mesh
 
+func _forge_paint()->StandardMaterial3D:
+    if forge_skin==null:
+        forge_skin=_surface(Color.WHITE)
+        forge_skin.vertex_color_use_as_albedo=true
+        forge_skin.vertex_color_is_srgb=true
+        if ResourceLoader.exists(FORGED):
+            var shelf:=load(FORGED) as MeshLibrary
+            if shelf!=null:
+                for id in shelf.get_item_list():forged[shelf.get_item_name(id)]=shelf.get_item_mesh(id)
+    return forge_skin
+
+func _solid(node:Node3D,recipe:Array,at:=Vector3.ZERO)->MeshInstance3D:
+    var skin:=_forge_paint()
+    var key:=str(recipe).md5_text()
+    if not forged.has(key):
+        forged[key]=Forge.new().callv(recipe[0],recipe.slice(1))
+        forge_new+=1
+    return _mesh(node,forged[key],at,Vector3.ONE,skin)
+
+## The brick paint was mixed for flat, unlit sheets: under the sun it needs less.
+func _forge_tone(color:int)->Color:
+    var c:Color=mats[color].albedo_color
+    if color==13:return c.darkened(.20)
+    # The deepest steel was unlit in the wound; lit, it would fall to black.
+    return c.lightened(.22) if color==0 else c
+
 func _box(node: Node3D,p: Vector3,size: Vector3,color: int,angle: Vector3=Vector3.ZERO) -> MeshInstance3D:
+    if forging and size!=Vector3.ONE:
+        var solid:=_solid(node,["bar",size,_forge_tone(color)],p)
+        solid.rotation=angle
+        return solid
     var dim:=size.abs()
     var shape:=_stamped if dim[dim.max_axis_index()]<dim[dim.min_axis_index()]*5.5 else _rail_stock
     var m := _mesh(node,shape,p,size,mats[color])
@@ -169,6 +208,8 @@ func _box(node: Node3D,p: Vector3,size: Vector3,color: int,angle: Vector3=Vector
     return m
 
 func _disc_at(node: Node3D,p: Vector3,size: Vector3,color: int) -> MeshInstance3D:
+    if forging and size!=Vector3.ONE:
+        return _solid(node,["drum",size,_forge_tone(color)],p)
     return _mesh(node,_sleeve,p,size,mats[color])
 
 func _bar(mesh: MeshInstance3D,a: Vector3,b: Vector3,r: float) -> void:
@@ -252,6 +293,7 @@ func _station() -> void:
     # A torn steel cover on three dead drums: a seat her legs can get up from.
     roof_seat=_node("ScrapSeat",shack)
     roof_seat.position=Vector3(-.82,0.,-.077)
+    forging=true
     for i in 3:
         _disc_at(roof_seat,Vector3(.012*float(i%2),.032+i*.140,-.014*float(i-1)),Vector3(.47,.130,.47),(i+1)%3)
     _box(roof_seat,Vector3(0.,.414,0.),Vector3(.669,.074,.514),3,Vector3(0.,.069,0.))
@@ -275,6 +317,7 @@ func _station() -> void:
         _pipe(scan_bin,snap,snap+Vector3(.036,-.038,-.013),.027,2)
     _box(scan_bin,Vector3(-.274,.128,-.163),Vector3(.351,.053,.35),3,Vector3(.637,.164,.024))
     _box(scan_bin,Vector3(.319,.037,-.242),Vector3(.271,.042,.155),2,Vector3(.077,-.305,-.046))
+    forging=false
     roof_left_stock=_node("LeftStock",shack)
     roof_left_stock.position=Vector3(-1.95,0.,-.62)
     for i in 5:
@@ -410,6 +453,9 @@ func _refuge() -> void:
 
 # Outline is editable in portrait-local millimetres, +Z outside the skin.
 func _sheet(root:Node3D,outline:Array,rear:float,face:float,tone:int)->void:
+    if forging:
+        _solid(root,["plate",outline,rear,face,_forge_tone(tone),outline.size()*7+tone])
+        return
     var line:=PackedVector2Array()
     for xy in outline:line.append(Vector2(xy[0],xy[1])*.001)
     var indices:=Geometry2D.triangulate_polygon(line)
@@ -566,6 +612,7 @@ func _setpieces() -> void:
     _torn_back()
     scar_shin=_node("Torn_D02")
     shin_edit.open_on(cast.bones.LowerLeg_L)
+    forging=true
     # Real cut edges, irregular bare layers and depth below the porcelain.
     _sheet(scar_shin,Aperture.EDGE,.0682,.0754,0)
     for i in Aperture.EDGE.size():
@@ -598,6 +645,7 @@ func _setpieces() -> void:
         _box(pad,Vector3(-.0045*side,.0,.078),Vector3(.002,.010,.012),1)
         pad_tips.append(pad)
         _batch_practicals(pad)
+    forging=false
     open_leads=_node("LooseLeads",scar_shin)
     closed_leads=_node("SealedLeads",scar_shin)
     for j in 8:
@@ -607,14 +655,15 @@ func _setpieces() -> void:
         harness.append(_disc_at(open_leads,Vector3.ZERO,Vector3.ONE,band))
     for j in 5:
         sleeve_parts.append(_disc_at(open_leads,Vector3.ZERO,Vector3.ONE,10 if j==0 else (9 if j<3 else 14)))
+    forging=true
     _box(scar_shin,Vector3(.059,.059,.011),Vector3(.005,.031,.006),3,Vector3(0,0,-.28))
+    forging=false
+    _batch_forged(scar_shin,false)
+    _batch_forged(fine_mount,false)
     patch_amber=_node("BrassStrip_Shin")
     # No scored outline before contact: from the first pickup to the
     # first nip the blank has one skin, one continuous top, one silhouette.
-    _sheet(patch_amber,[[-66,-52],[-45,-89],[42,-89],[78,-75],[78,68],[54,97],[-38,97],[-60,68],[-66,36]],-.006,.00816,4)
-    _box(patch_amber,Vector3(.051,-.006,-.007),Vector3(.021,.118,.002),10)
-    for j in 4:
-        _box(patch_amber,Vector3(-.043+.019*j,-.050+.007*(j%2),-.006),Vector3(.021,.007,.003),12,Vector3(0,0,.217))
+    Sheet.ochre(self,patch_amber,[[-66,-52],[-45,-89],[42,-89],[78,-75],[78,68],[54,97],[-38,97],[-60,68],[-66,36]])
     tread_clip=_node("R2_NotchedBlueBackplate")
     back_plate_bead=_node("R2_BackPanel_WeldBead",tread_clip)
     for j in 5:
@@ -622,19 +671,7 @@ func _setpieces() -> void:
         var chip:=_box(back_plate_bead,center,Vector3(.0038,.007,.0049),12)
         chip.rotation.z=.19*sin(1.4*j)
     back_plate_bead.visible=false
-    _sheet(tread_clip,[[-86,-54],[-72,-70],[36,-70],[36,-54],[80,-54],[80,24],[56,24],[56,56],[18,71.6],[-86,71.6]],0.,.010,0)
-    _sheet(tread_clip,[[-83,-53],[-69,-66],[32,-66],[32,-50],[76,-50],[76,20],[51,20],[51,50],[16,65],[-83,65]],.010,.016,11)
-    _sheet(tread_clip,[[-75,-29],[-60,-42],[35,-42],[35,44],[6,55],[-75,55]],.016,.019,6)
-    _box(tread_clip,Vector3(-.08,.002,.016),Vector3(.011,.118,.005),10)
-    _box(tread_clip,Vector3(-.008,-.047,.018),Vector3(.087,.010,.006),2)
-    _box(tread_clip,Vector3(.058,-.023,.018),Vector3(.029,.015,.005),8)
-    for j in 3:
-        _box(tread_clip,Vector3(-.047+.027*j,.01,.021),Vector3(.013,.054,.004),0,Vector3(0.,0.,-.24))
-        _box(tread_clip,Vector3(-.042+.03*j,-.031,.021),Vector3(.018,.006,.004),8,Vector3(0,0,-.24))
-    for signum:float in [-1.,1.]:
-        for edge:float in [-1.,1.]:
-            _disc_at(patch_amber,Vector3(.044*signum,.076*edge,-.011),Vector3(.015,.004,.015),2).rotation.x=PI*.5
-            _disc_at(tread_clip,Vector3(-.012+.050*signum,.042*edge,.022),Vector3(.013,.005,.013),10).rotation.x=PI*.5
+    Sheet.teal(self,tread_clip)
     dropped=_node("TreadShoe")
     _box(dropped,Vector3.ZERO,Vector3(.36,.107,.27),0)
     for a in [-.12,.12]: _box(dropped,Vector3(a,.02,0),Vector3(.096,.12,.28),3)
@@ -642,6 +679,7 @@ func _setpieces() -> void:
 func _batch_practicals(pivot: Node3D) -> void:
     # Keep rail and shelter shadows independent. Box/cylinder meshes differ
     # in vertex layout, so preserve their native format under a single pivot.
+    _batch_forged(pivot,true)
     var by_material: Dictionary={}
     var source:=pivot.find_children("*","MeshInstance3D",true,false)
     for piece:MeshInstance3D in source:
@@ -660,6 +698,27 @@ func _batch_practicals(pivot: Node3D) -> void:
     for id:Vector2i in by_material:
         var combined:Mesh=by_material[id].commit()
         _mesh(pivot,combined,Vector3.ZERO,Vector3.ONE,mats[id.x])
+
+## One buffer for the forged pieces of a pivot.
+func _batch_forged(pivot:Node3D,deep:bool)->void:
+    if forge_skin==null:return
+    var parts:Array[MeshInstance3D]=[]
+    for piece:MeshInstance3D in pivot.find_children("*","MeshInstance3D",true,false):
+        if piece.material_override!=forge_skin or piece.has_meta(&"forged_whole") or (not deep and piece.get_parent()!=pivot):continue
+        if pivot==wreck and rail.is_ancestor_of(piece):continue
+        parts.append(piece)
+    if parts.is_empty():return
+    # What is joined once keeps its own pivot: the seat and the bin are thrown
+    # about with the falling roof after the shelter itself has been batched.
+    if parts.size()==1 and parts[0].get_parent()==pivot:
+        parts[0].set_meta(&"forged_whole",true)
+        return
+    var surface:=SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for piece in parts:
+        surface.append_from(piece.mesh,0,pivot.global_transform.affine_inverse()*piece.global_transform)
+        piece.free()
+    _mesh(pivot,surface.commit(),Vector3.ZERO,Vector3.ONE,forge_skin).set_meta(&"forged_whole",true)
 
 func _ferrule(node:Node3D,x0:float,x1:float,dia:float,color:int)->void:
     var rim:=_disc_at(node,Vector3((x0+x1)*.5,0.,0.),Vector3(dia,x1-x0,dia),color)
@@ -951,20 +1010,17 @@ var stock_tabs:Array[Vector3]=[Vector3(-.092,.014,0.),Vector3(.005,-.121,0.)]
 func _stock()->void:
     loose_stock=_node("UncutLaminate")
     first_trim=_node("OneEdgeSheared")
-    _sheet(loose_stock,[[-119,-133],[78,-133],[78,68],[54,97],[-119,97]],-.006,.00816,4)
-    _sheet(first_trim,[[-66,-52],[-45,-89],[-45,-133],[78,-133],[78,68],[54,97],[-38,97],[-60,68],[-66,36]],-.006,.00816,4)
+    Sheet.ochre(self,loose_stock,Sheet.BLANK)
+    Sheet.ochre(self,first_trim,[[-66,-52],[-45,-89],[-45,-133],[78,-133],[78,68],[54,97],[-38,97],[-60,68],[-66,36]])
     var shear_a:=_node("Trimming_long")
     var shear_b:=_node("Trimming_short")
     # Coordinates overlap only along the cut, in integer millimetres.
-    _sheet(shear_a,[[-27,-147],[47,-147],[47,-103],[26,-66],[26,22],[32,54],[54,83],[-27,83]],-.006,.00816,4)
-    _sheet(shear_b,[[-50,-12],[73,-12],[73,46],[37,32],[-50,32]],-.006,.00816,4)
-    for sheet in [loose_stock,first_trim]:
-        for j in 4:
-            _box(sheet,Vector3(-.043+.019*j,-.050+.007*(j%2),-.006),Vector3(.021,.007,.003),12,Vector3(0,0,.217))
-        _box(sheet,Vector3(.051,-.006,-.007),Vector3(.021,.118,.002),10)
+    Sheet.ochre(self,shear_a,[[-27,-147],[47,-147],[47,-103],[26,-66],[26,22],[32,54],[54,83],[-27,83]],stock_tabs[0])
+    Sheet.ochre(self,shear_b,[[-50,-12],[73,-12],[73,46],[37,32],[-50,32]],stock_tabs[1])
     slivers=[shear_a,shear_b]
     # A yellow locator stone and overhung worn lead-in are attached to
     # the outside of the original toolbox, not directly to the patch.
+    forging=true
     press_mount=_node("Fold_guide",supply)
     press_mount.position=Vector3(.14,.353,-.254)
     _box(press_mount,Vector3(.032,-.064,.063),Vector3(.123,.091,.095),2)
@@ -997,7 +1053,10 @@ func _stock()->void:
         _box(crimp,Vector3(.0,0.,0.),Vector3(.038,.058,.034),1)
         _box(crimp,Vector3(.008,.012,0.),Vector3(.048,.032,.024),10)
         _box(crimp,Vector3(-.018,-.014,0.),Vector3(.024,.038,.037),13)
+        _batch_forged(crimp,false)
         crimps.append(crimp)
+    _batch_forged(press_mount,false)
+    forging=false
     for n in [shear_a,shear_b,fold_tray]:_batch_practicals(n)
 
 func _trim_state(t:float)->void:

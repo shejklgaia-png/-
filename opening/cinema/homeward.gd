@@ -77,6 +77,7 @@ static func actor_time(t:float)->float:
     return lerpf(93.50,94.15,clampf((t-93.92)/.343,0.,1.))
 
 func set_up(a)->void:
+    a.forging=true
     carrier=a._node("ScrapRigidLBoard")
     carrier.visible=false
     upright_frame=a._node("RigidUpright",carrier)
@@ -86,6 +87,14 @@ func set_up(a)->void:
     deck.rotation.x=-PI*.5
     a._sheet(deck,[[-584,38],[557,31],[574,-70],[565,-1091],[512,-1161],[-517,-1161],[-577,-1108]],-.004,.037,2)
     a._sheet(upright_frame,[[-542,31],[542,28],[555,848],[489,949],[381,952],[-408,981],[-528,920]],-.110,-.044,13)
+    # Pressed fields between the runners and between the posts, and bolts.
+    var tin:Color=a._forge_tone(2)
+    var red:Color=a._forge_tone(13)
+    for y:float in [-1070.,-760.,-450.]:
+        a._solid(deck,["field",[[-196,y],[196,y],[212,y+16],[212,y+236],[196,y+252],[-196,y+252],[-212,y+236],[-212,y+16]],.037,.0022,tin])
+    for row:Array in [[-370,70,60,470],[-370,520,40,860]]:
+        a._solid(upright_frame,["field",[[row[0],row[1]],[row[2]-18,row[1]],[row[2],row[1]+18],[row[2],row[3]-18],[row[2]-18,row[3]],[row[0],row[3]],[row[0]-18,row[3]-18],[row[0]-18,row[1]+18]],-.044,.0014,red])
+    a._solid(upright_frame,["bolts",[[-440,905],[-150,935],[120,930],[400,905],[-150,50],[150,50]],13.,-.044])
     a._sheet(deck,[[-536,-133],[-490,-146],[-287,-107],[-198,-302],[-358,-343],[-469,-281]],.0371,.038,3)
     a._sheet(deck,[[146,-682],[218,-669],[284,-709],[431,-698],[476,-764],[373,-818],[171,-797]],.0371,.038,3)
     a._sheet(deck,[[-472,-873],[-296,-893],[-246,-912],[-318,-946],[-455,-959]],.0371,.038,1)
@@ -177,9 +186,12 @@ func _build_load_yoke(a)->void:
         cap.rotation.z=PI*.5
         var bush:MeshInstance3D=a._disc_at(bed,Vector3(sign_x*.248,.900,-.194),Vector3(.086,.010,.086),0)
         bush.rotation.z=PI*.5
+        # The keepers are moved and scaled by the docking take.
+        a.forging=false
         var keeper:MeshInstance3D=a._disc_at(receiver,Vector3(sign_x*.259,.900,-.194),Vector3(.061,.015,.061),9)
         keeper.rotation.z=PI*.5
         lock_ticks.append(keeper)
+        a.forging=true
         # Twin, rectangular guides. A backed box sleeve hides the initial
         # overlap of the sliding stock, never the open end of the socket.
         a._box(spreader,Vector3(x,.900,-.109),Vector3(.121,.149,.070),1)

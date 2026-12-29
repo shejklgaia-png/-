@@ -86,8 +86,10 @@ def D02(m, c, t, e):
     v = lum(e["tri"])
     if m == "D02 Worn":
         return np.where(v > .33, A, F)
-    z = np.where(v > .6, np.where((lum(t) > .6) & (lum(t) < .765), AS, A), np.where(v > .335, FS, F))
-    return np.where(warm(t, .4, .6), K, z)
+    if e["joint"] == "Waist" and e["x"] < .03:  # 腰の中央の垂れ。WHT と同じく副装甲
+        return np.where(v > .6, AS, np.where(v > .335, FS, F))
+    z = np.where(v > .6, A, np.where(v > .335, FS, F))
+    return np.where(warm(e["tri"], .5, .6), K, z)
 
 
 def VSP(m, c, t, e):
@@ -308,6 +310,8 @@ PARTS = {"E": [("AuxLightFrame|OpticBezel", K), ("MonoLens|AuxLight", X), ("Neck
                ("ArmorMount|Cooling", FS), ("ArmorChin|CheekBridge|TempleInfill", AS), ("Armor", A), ("", F)]}
 # 8色の升目だけの絵。ゲーム側が升目ごとに塗る（左上から右へ、2段）。
 CELLS = {}
+# さびや塗装のはがれが面をおおう材質。白い地が少しでも残る三角形は、代表色をその白にする。
+WORN = {("D02", "Ceramic_and_Frame")}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
 SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
 
@@ -382,6 +386,9 @@ def split_parts(m, image):
     h, w = image.shape[:2]
     for t, y, x in raster(m["U"], w, h, 0):
         tone[t] = np.median(image[y, x], 0)
+        if (m["set"], m["mat"]) in WORN:
+            clean = np.percentile(image[y, x], 95, axis=0)
+            tone[t] = clean if clean.max() > .6 else tone[t]
     parts = []
     for k in range(owner.max() + 1):
         i = owner == k

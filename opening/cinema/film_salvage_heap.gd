@@ -39,6 +39,7 @@ const CHIPS := [
 
 func prepare(a,mark:Vector3)->Node3D:
     root=a._node("ScreeningSalvageMound")
+    a.forging=true
     root.position=mark
     root.hide()
     # A backed retaining ridge, not cover sunk through a prop. The two stock
@@ -107,6 +108,7 @@ func prepare(a,mark:Vector3)->Node3D:
             a._box(object,Vector3(dim.x*.32,dim.y*.22,0.),Vector3(dim.x*.38,dim.y*.37,dim.z*.72),8,Vector3(0.,.14,-.17))
         a._batch_practicals(object)
         loose.append(object)
+    a.forging=false
     sample(0.)
     return root
 
