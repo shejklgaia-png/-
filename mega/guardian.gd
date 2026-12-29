@@ -264,6 +264,7 @@ func advance(dt: float) -> void:
 var told := {}; var LAMPS_ := {"clamp": func(): return 1.0, "lens": func(): return s.chest, "halo": func(): return s.chest, "face": func(): return s.visor}
 ## 骨と足だけを、今の角度に合わせる。技の途中で何度も形を確かめる時はこれを使う(背骨・盾・線・色まで毎回やり直すと、1コマの計算が何倍にもなる)
 func hip_y() -> float: return 3.12 - 0.62 * s.crouch - 1.02 * s.kneel + 0.02 * sin(T * 1.7) * (1.0 - s.kneel) + 0.22 * s.glide
+var nod_out := Vector3.ZERO      # 首のせり出し(胸から見て)。片膝立ちだけで使う
 func bend(dt := 0.0) -> void:
     rotation.y = yaw
     var br := sin(T * 1.7); var dead: float = s.kneel
@@ -280,7 +281,7 @@ func bend(dt := 0.0) -> void:
         elif k == "head": e += (jolt - whip) * -1.5 - jolt * 0.35 + (neck_ - wince) * Vector3(1.5, 1.2, 1.3)
         elif k.begins_with("arm") and manual and wince != Vector3.ZERO: e += Vector3(neck_.x * 0.5, 0, neck_.x * (0.4 if k == "armL" else -0.4)) * (1.0 - s.kneel)
         elif k.begins_with("arm"): e += Vector3(whip.x * 1.1, 0, whip.x * (0.5 if k == "armL" else -0.5))
-        parts[k].transform = rest[k] * Transform3D(Basis.from_euler(e * PI / 180.0), Vector3.ZERO)
+        parts[k].transform = rest[k] * Transform3D(Basis.from_euler(e * PI / 180.0), nod_out if k == "head" else Vector3.ZERO)
     legs(dt)
 func rod(a: Vector3, e: Vector3, w: float) -> Transform3D: var d := e - a; var l := maxf(d.length(), 0.01); var z := d / l; var x := Vector3.UP.cross(z).normalized() if absf(z.y) < 0.95 else Vector3.RIGHT; return Transform3D(Basis(x * w, z.cross(x) * w, z * l), a)
 ## 盾1枚だけを、体の横を回して前へかざす
