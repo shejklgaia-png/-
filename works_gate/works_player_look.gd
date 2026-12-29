@@ -3,6 +3,8 @@ extends Node
 ## 保存した装備や、ほかの場面のセラには触れない。
 const BOOK := "res://works_gate/models/sera_white.res"
 const SHADER := preload("res://works_gate/works_machine.gdshader")
+const OPTIC := preload("res://works_gate/works_machine_optic.gdshader")      # 硝子の奥まで描く版。頭だけ
+const Ink := preload("res://works_gate/works_ink.gd")
 const SurfaceWear := preload("res://scripts/sera_surface_wear.gd")
 const FLAME := preload("res://works_gate/works_flame.gdshader")
 const SPARKS := 26             # 火の筋の数(片側)
@@ -44,11 +46,13 @@ func _put_on() -> void:
     var skin := ShaderMaterial.new()
     skin.shader = SHADER
     skin.set_shader_parameter("world_key", 0.0)
-    skin.set_shader_parameter("optic", 3.0)      # バイザーの奥の受像器
     skin.set_shader_parameter("led_gap", 0.0125)
     skin.set_shader_parameter("near_reach", 0.80)
     skin.set_shader_parameter("grain", 0.0042)
     skin.set_shader_parameter("shade_depth", 0.50)      # 白を濁らせない
+    var visor := skin.duplicate() as ShaderMaterial
+    visor.shader = OPTIC
+    visor.set_shader_parameter("optic", 3.0)      # バイザーの奥の受像器
     var hosts := {}
     for part: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
         var title := str(part.name)
@@ -60,6 +64,8 @@ func _put_on() -> void:
         var joint := str(part.get_parent().name).trim_prefix("SPLIT_WHT_")
         if not hosts.has(joint) and not booster and not part.has_meta("sera_no_view_edges"):      # 灯りの部品に付けると、輪郭線の番号が付かない
             hosts[joint] = part
+    var all := []
+    all.resize(book.meshes.size())
     for i in book.meshes.size():
         var host := hosts.get(book.joints[i]) as MeshInstance3D
         if host == null:
@@ -70,17 +76,19 @@ func _put_on() -> void:
         drawn.mesh = book.meshes[i]
         var held: bool = book.joints[i] in ["Sword", "Shield"]
         drawn.transform = Transform3D.IDENTITY if held else host.transform.affine_inverse()      # 形は関節の座標で作ってある
-        drawn.material_override = skin
+        drawn.material_override = visor if book.joints[i] == "Head" else skin
         drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         drawn.set_meta(&"sera_id_parts", book.parts[i])
         host.add_child(drawn)
         _drawn.append(drawn)
+        all[i] = drawn
         triangles += drawn.mesh.surface_get_array_index_len(0) / 3
         var info: Dictionary = book.infos[i]
         if info.has("hinge"):
             var at: Array = info.hinge
             _skirts.append({"mesh": drawn, "rest": drawn.transform, "pivot": Vector3(at[0], at[1], at[2]), "way": float(info.way),
                 "thigh": rig.find_child("Thigh_" + str(info.side), true, false), "waist": host.get_parent(), "angle": 0.0})
+    Ink.join(rig, book, all)
     var chest := rig.find_child("Chest", true, false) as Node3D
     var fires := []
     for title in NOZZLES:
