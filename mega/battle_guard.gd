@@ -10,7 +10,7 @@ const BARE := 0.55            # 隙でない時に斬った時の入り方
 const FULL := 62.0            # 1回の隙で、これだけ斬られたら身を起こす
 const KIT := [["slap", "toss", "bloom", "snake"], ["slap", "combo", "toss", "dive", "snake", "bloom"], ["combo", "dive", "toss", "snake", "bloom"]]
 const FIRST := ["bloom", "snake", "combo"]      # 段階の初めの見せ技
-const BLIND := ["cage", "shove"]      # 足元と背後に居座る相手へ
+const BLIND := ["cage", "shove", "stamp"]      # 足元と背後に居座る相手へ
 const CLOSE := ["slap", "combo"]; const FAR := ["toss", "dive"]; const RUSH := ["bloom", "snake"]
 const NEAR := 4.4
 const DOOR := Vector3(0.8, 5.0, -33.6)      # 船底の通路の入口。ここから再開する
@@ -67,7 +67,7 @@ func fight_guard() -> void:
 func pick() -> String:
     var l: Array = KIT[gstage].filter(func(k): return k != last); var near_ := flat(me(), hip()) < NEAR; var by_ := func(s: Array) -> Array: return l.filter(func(k): return k in s)
     if blind():      # 足元か背後: 遠くへ向ける技は出さない
-        l = BLIND.filter(func(k): return k != last and (k != "shove" or back_ and hip().z < 6.4)); if not back_ or last == "cage": l += KIT[gstage].filter(func(k): return k in CLOSE and k != last)      # 檻ばかり続けず、振り向きざまの払いと連撃を混ぜる
+        l = BLIND.filter(func(k): return k != last and (k != "shove" or back_ and hip().z < 6.4) and (k != "stamp" or back_)); if not back_ or last == "cage": l += KIT[gstage].filter(func(k): return k in CLOSE and k != last)      # 檻ばかり続けず、振り向きざまの払いと連撃を混ぜる
         if l.is_empty(): l = ["cage"]
         return l[randi() % l.size()]
     if near_ and randf() < 0.7 and not by_.call(CLOSE).is_empty(): l = by_.call(CLOSE)
@@ -148,7 +148,7 @@ func arms_now() -> Array:
     for k in ["handL", "handR"]: o.append([gl(show.g.parts[k]), 1.05])
     return o
 ## 今の動きから読んだ、sec 秒後にいる所。読むのは走りだけ。払い(回避)の間は、いまいる所しか狙えない
-func ahead(sec: float) -> Vector3: var q := me() + (mv.limit_length(4.4) if act == "run" else Vector3.ZERO) * clampf(sec, 0.0, 0.6) * 0.92; return Vector3(clampf(q.x, -5.9, 5.9), q.y, clampf(q.z, -6.2, 5.8))
+func ahead(sec: float, deep_ := 5.8) -> Vector3: var q := me() + (mv.limit_length(4.4) if act == "run" else Vector3.ZERO) * clampf(sec, 0.0, 0.6) * 0.92; return Vector3(clampf(q.x, -5.9, 5.9), q.y, clampf(q.z, -6.2, deep_))      # deep_: 部屋の奥(背骨の根元の側)へ、どこまで狙うか
 func brush(extra := 0.0) -> bool:
     for q in arms_now(): if q[0].y < 9.6 and flat(me(), q[0]) < q[1] + 0.35 + extra: return true
     return false
@@ -191,6 +191,10 @@ func vent() -> void:
     if alive(g) and h != "": snd("mob_vent", 0.76)
     while alive(g) and hole == h and hole != "":
         var z: Vector3 = show.g.transform.basis.z; var p: Vector3 = into(show.g.hub_at()) if h == "back" else into(show.g.chest_at()); fx.steam(boss.W(p - z * 0.3), boss.transform.basis * (-z * 1.6 + Vector3(randf_range(-1.6, 1.6), 1.8, 0)), 0.34); await wait(0.16)
+## 隙。空く側は、その時に相手がいる側
+func open_at(a: float) -> void:
+    var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
+    if alive(g) and jb == show.job: expose(0.0, "back" if back_ else "front")
 func shut() -> void:
     if hole != "": snd("mob_shield", 0.54)
     hole = ""; gcut = []; show.g.tw("gap", 0.22, 0.3)
@@ -202,10 +206,44 @@ func spent(c0: Array, most: float) -> Callable:
 
 # ---- 技
 func slap() -> void: var k := [0.0]; watch(M.SLAP_, show.clk, [[28.0, false], [50.0, true]]); await show.technique(M.SLAP_, {}, k)
-func combo() -> void: var k := [0.0]; tip("around"); watch(M.COMBO_, show.clk, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]]); await show.technique(M.COMBO_, {}, k)
+## 連撃。途中で背後へ回られたら、振りと振りの間で止まり、背後を薙ぎ払う
+func combo() -> void:
+    var g := gen; var k := [0.0]; var D: Dictionary = M.COMBO_.duplicate(); var turned := [0.0, false]; tip("around"); watch(M.COMBO_, k, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]])
+    D["raw"] = true; D["quit"] = func(t: float) -> bool:
+        turned[0] = turned[0] + DT if back_ and act != "hurt" else 0.0; if turned[0] < 0.14 or t < 0.70 or t > M.COMBO_.hits[-1] - 0.30: return false      # 最後の一撃まで進んだら、そのまま振り切る
+        for h in M.COMBO_.hits: if t > h - 0.30 and t < h + 0.12: return false
+        turned[1] = true; return true
+    await show.technique(D, {}, k); if not alive(g) or foes.warden.hp <= 0.0: return
+    if turned[1]: note("move", "reap"); await reap_back()
+## 背後への薙ぎ払い。盾が通った向きにいて、届く長さの中なら当たる。飛ばす向きは、外側と、盾の進む向きを合わせた向き
+func reap_back() -> void:
+    var g := gen; var c0 := [false]; gcut = c0; tip("run"); reap_hit(); open_at(1.76); await show.reap(spent(c0, 1.5)); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); await leave()
+func reap_hit() -> void:
+    var g := gen; var jb: int = show.job; await ticked
+    while alive(g) and jb == show.job and show.clk[0] < show.REAP_GO:
+        if show.clk[0] > show.REAP_GO - 0.45: alarm = Vector2(T, T + 0.2)
+        await ticked
+    if not alive(g) or jb != show.job: return
+    var was: float = show.reap_blade().x
+    while alive(g) and jb == show.job and show.clk[0] < 1.80:
+        alarm = Vector2(T, T + 0.1); await ticked; if not alive(g) or jb != show.job or show.reap_arm == "": return
+        var z: Vector2 = show.reap_blade(); var u := me() - hip(); var turn_ := angle_difference(was, z.x); var p := angle_difference(was, atan2(u.x, u.z)); was = z.x
+        if p * turn_ >= 0.0 and absf(p) <= absf(turn_) + 0.05 and Vector2(u.x, u.z).length() < z.y + 0.30: var o := (u * Vector3(1, 0, 1)).normalized(); note("reap", [snappedf(show.clk[0], 0.01), snappedf(Vector2(u.x, u.z).length(), 0.1), snappedf(z.y, 0.1)]); hurt_by(boss.transform.basis * (o * 0.6 + Vector3.UP.cross(o) * signf(turn_)), 50.0, true); return
+## 背後の相手を、振り返らずに踏みつける。床の白い衝撃の中にいると当たる。踏んだ後は、しばらく立てない
+func stamp() -> void:
+    var g := gen; var c0 := [false]; gcut = c0; tip("run"); stamp_hit(); open_at(1.70); await show.stamp(spent(c0, 1.7)); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); await leave()
+func stamp_hit() -> void:
+    var g := gen; var jb: int = show.job; await ticked
+    while alive(g) and jb == show.job and show.clk[0] < show.STAMP_HIT:
+        if show.clk[0] > show.STAMP_HIT - 0.65: alarm = Vector2(T, T + 0.2)
+        await ticked
+    if not alive(g) or jb != show.job: return
+    var p := gl(show.g.parts["footR" if show.side > 0.0 else "footL"]); var d := flat(me(), p); note("stamp", [snappedf(d, 0.01)]); if d < show.STAMP_R + 0.30: hurt_by(boss.transform.basis * (me() - p), 48.0, true)
 ## 突進の後は、約半分の確率で、腕で払いながら飛び退る
 func leave() -> void:
-    var g := gen; var sw := randf() < 0.5; if opt.has("sweep"): sw = opt.sweep == "1"
+    var g := gen; var sw := randf() < 0.5 and hip().z < 9.9; if opt.has("sweep"): sw = opt.sweep == "1"      # 奥で払うと、盾が壁に入る
     if sw: note("move", "sweep"); swat()
     await show.leave(sw); if alive(g): shut()
 func swat() -> void:
