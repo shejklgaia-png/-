@@ -1,0 +1,71 @@
+{
+  "base": 705,
+  "base_pck_sha256": "0a8bdcc6b03f0555d9a43ecb159b19cf547762ed1556f1dbb4835a9b7a78e9f0",
+  "base_entries": 644,
+  "merged_entries": 649,
+  "version": 292,
+  "game_commit": "1c062fd6c346c60676d346f9690b4ebb47ba8194",
+  "changed": [
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "4c99e074ee5cf1abec2cf96bd5704f4da33afa594d3c26efa9017abbcb999c7d",
+      "sha256": "de0cae9466e0cbb320956181b66a8a9589254fa215955311ce8baa5a8f03d392"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "63b58275a83f24449be55f611400196c5818f30786c5bbd2e0e56fe4e1c140ad",
+      "sha256": "2eb945eea90d5fd502b245622d88483cf98617fbf5f590648321c497a9fa72fc"
+    },
+    {
+      "path": "mega/breach.gdshader",
+      "before": null,
+      "sha256": "9194e198074364d53aaa990c66412a4a6dfb2c6235eb03e12d3d1a313dfcd65c"
+    },
+    {
+      "path": "mega/cranes.gdc",
+      "before": "c13e99aa4de002db0a35aa0c6832319a4decbd08bf7111d6a0f100d589a4a15d",
+      "sha256": "8fd7a150d3b71170dab97003460b31b1377a97971f317851ebf7f554c2bec7b5"
+    },
+    {
+      "path": "mega/guard_moves.gdc",
+      "before": "e00fe5519a8cb8fb296a916a511272f91b82233230fba812d269a91c5df9d801",
+      "sha256": "2a00a7bfbe3f0e3c96813599c87625604febac7490942c674098288f2a5a837f"
+    },
+    {
+      "path": "mega/guide.gdc",
+      "before": "0797f5b0f7bf7b3269d94a2e5b64ba1e3881fca51ece6917932dbc63d011aef5",
+      "sha256": "846332bda2eac5bb85e1813ad1dc0c8549ab768e1d3c4a8d32e251b2076fde34"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "ffe6a9d69ef16bbc8c967ccc14d6b3aa6345a25db0ff1d43d03b0de118b70052",
+      "sha256": "525592209f555c76273fe61c17700f38fd7669503456f3b336a04b18d8f5569b"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "567389594d746b1575ab61501ff9a79d9523e7d6a028db6f0765e6792f9da0a6",
+      "sha256": "b64d43e7836cde195516ef78446f7faaa81cd45de6b6a1501d3b36182729a8ed"
+    },
+    {
+      "path": "scripts/opening/sera_opening_screening.gd.remap",
+      "before": null,
+      "sha256": "b27a748d977585e48029498db706fcbee44e807cd942a9c8a6c875a3acccb900"
+    },
+    {
+      "path": "scripts/opening/sera_opening_screening.gdc",
+      "before": null,
+      "sha256": "6b0322fe8cae9001657ebd9bba134249e1f44a9c29f7af05f113a291d77c145d"
+    },
+    {
+      "path": "scripts/sera_android_back_guard.gd.remap",
+      "before": null,
+      "sha256": "d86f207e38752bae851c1b37279c6aa5d2cdaa545c6c81e326d36ca924434651"
+    },
+    {
+      "path": "scripts/sera_android_back_guard.gdc",
+      "before": null,
+      "sha256": "0376db7f0ef52b202cff967be8a9ac40765101a08335224beae7a0229adbfcb5"
+    }
+  ],
+  "removed": []
+}
