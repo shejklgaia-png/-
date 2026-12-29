@@ -1,0 +1,166 @@
+{
+  "base": 705,
+  "base_pck_sha256": "241cbadc876a195ebe7c91d7570e9ec4203df998395ce9354b4568dd8988f053",
+  "base_entries": 632,
+  "merged_entries": 644,
+  "version": 291,
+  "game_commit": "1b813659bd236531bcf4b7487b3bb3f775e28dd7",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "2c4556f0af4f7fa01057ac8b15f3c63b1d46713371b85616babbe1bdfc20de0f",
+      "sha256": "917a55d11c0612438b0b6fa163cb55b9e73239fdc75c8396fc8125896d18d81a"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "22bb7682c755cef15e9e7f145910ee82fa7391bea399dd22ddb02592d90fc19b",
+      "sha256": "95e13b7ec7348b20e886387453ccef77d21987a90e7d444addd06c9acf92b5ce"
+    },
+    {
+      "path": "mega/battle_guard.gd.remap",
+      "before": null,
+      "sha256": "10b502580813b935653b3e51b1c3d5065dc14d09f30cacd6876da2ced8819c59"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": null,
+      "sha256": "4c99e074ee5cf1abec2cf96bd5704f4da33afa594d3c26efa9017abbcb999c7d"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "f0c8140f13196a29230c5df0b92562015e16eeb3072856806ebc265e5a228892",
+      "sha256": "63b58275a83f24449be55f611400196c5818f30786c5bbd2e0e56fe4e1c140ad"
+    },
+    {
+      "path": "mega/beam.gdshader",
+      "before": null,
+      "sha256": "049720ce512e426175d65170f0ff320f7d1f1f3f30b48d87c0fc24fc3e3c6659"
+    },
+    {
+      "path": "mega/bellow.gdc",
+      "before": "74c856869cf387ccd9e6089c01d6a701c8d39c9091479f9a023289dd29492677",
+      "sha256": "b7bce7530836cf5657ee47fede192682fac374521f6636247caaefdf3f19f04d"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": "9a12067820f2e501e72268b7c716db60e37048a35c6b87ad3a9807d443e83920",
+      "sha256": "82334ace6b596fc07656ff74b359d9e7d82eeeecd9aa4f1f34a12f88b49b736f"
+    },
+    {
+      "path": "mega/climb.gdc",
+      "before": "8349eedef9df2d46289c8768e7988ec64614fbf6a800043ddd9099e6e3269bc4",
+      "sha256": "1af0005403e86ccddf40618542f32eae08e0dab565d93137d0eee9a211f9e69c"
+    },
+    {
+      "path": "mega/climb_map.gdc",
+      "before": "c89c3cd188585f50a54bb2d085a71ab34d8240f9c669aee991e78f2c1aa955c9",
+      "sha256": "8fc33eb553fed9c19ceedf0c40e5b90b8c6d2515d3920ec5b69144095fbdfccf"
+    },
+    {
+      "path": "mega/cranes.gd.remap",
+      "before": null,
+      "sha256": "a2082bc92476f5b649ff51e81cb75236ee27c83a5eae16d9c81e2ec1b199e5e0"
+    },
+    {
+      "path": "mega/cranes.gdc",
+      "before": null,
+      "sha256": "c13e99aa4de002db0a35aa0c6832319a4decbd08bf7111d6a0f100d589a4a15d"
+    },
+    {
+      "path": "mega/fx.gdc",
+      "before": "456218ca3ec4ad7c9fcbc5c7b5cd56b8cac2e9c14148066446995cb9775a7c09",
+      "sha256": "5df819ad7bb77dbcea460145efa71cdbd7d82ffd33abfa449f9d445bbc8e177f"
+    },
+    {
+      "path": "mega/gmove.gdc",
+      "before": "f4bbc19be06afa2ce43a8eaeedbae6f30d00feb6ad5300891ec6d06d8b5fdac6",
+      "sha256": "300c46d364bb3f8beeeb9fbff4d0ab2172b54a13e24a3488b4aa2a632e395548"
+    },
+    {
+      "path": "mega/guard_moves.gd.remap",
+      "before": null,
+      "sha256": "bded5fa2312fd9caa0c676cd2b5b8df4a79b00ec67689123fd4f354d3dba784d"
+    },
+    {
+      "path": "mega/guard_moves.gdc",
+      "before": null,
+      "sha256": "e00fe5519a8cb8fb296a916a511272f91b82233230fba812d269a91c5df9d801"
+    },
+    {
+      "path": "mega/guardian.bin",
+      "before": "6057ddc761ae52ef6f3e638832972c800ca593565c8fa92d9f569a2f883fa7a9",
+      "sha256": "04ab4f66d9f6bf45d415a794e0c846b07bb4854cc588e30eb5cf583696a77e45"
+    },
+    {
+      "path": "mega/guardian.gdc",
+      "before": "1efc12888946b6a945150045c438d187362bdddd768a677c9e3bf07226ad5505",
+      "sha256": "f61d80f8a2daf1a89539729af6ffd997f454a7cd0c289a1ee70e9cad7e13f374"
+    },
+    {
+      "path": "mega/heart.gdshader",
+      "before": null,
+      "sha256": "8a884b8ae16af56dcfd08efcd05c3995bce736358a1c3d34e27e2c39f72f4536"
+    },
+    {
+      "path": "mega/heartstone.gd.remap",
+      "before": null,
+      "sha256": "602890d77cbe5bed272645ffb41e9e4c2c7621882cdbeb3e14f8bcc0b6f64669"
+    },
+    {
+      "path": "mega/heartstone.gdc",
+      "before": null,
+      "sha256": "4f5b8223027ff4dade4903b4ab3419649fbbd3e35e7c2f430f962d1ccde495a6"
+    },
+    {
+      "path": "mega/mega.gdshader",
+      "before": "54557f056b761dd8353bf462cf8d098ff34322757a27251a727cbbc95ac8fad4",
+      "sha256": "ec830b52a43745ba4f097a21c61af4391a3d11d7ee7a106368b5faa8a14316cc"
+    },
+    {
+      "path": "mega/mega_in.bin",
+      "before": "6c008f3e3a410bfbf787406dea08c5f189c65031349421efb5441d2e93b9a627",
+      "sha256": "6674b2d90c5b1096d6a6d296388b4c670d24a3f96ea486c2ffc4075da7a992df"
+    },
+    {
+      "path": "mega/mobs.gdc",
+      "before": "0a9118d5b7a81aae58931014660dbc2d34d434c31756afec230b0a5aae884d95",
+      "sha256": "e34346fe63338d1ca068f5aabdfc73d126977e85bb6d364d2f25298b4f9105f3"
+    },
+    {
+      "path": "mega/play.gdc",
+      "before": "1ea0f1d440914401bd7ce137c4e69c2e62159e788ec67d10ae48fae3f7ced862",
+      "sha256": "62cca6ddc7f6aa4b3cfa8de328bbfc0df3890e4d6c6946b015f88df6eb166f02"
+    },
+    {
+      "path": "mega/play_sound.gdc",
+      "before": "18589c8bf08655c110b817c36518bc3e9862af351c0e1a9dcd77bf2cc9a1d693",
+      "sha256": "2b6234fb4f900ea533c63267e2d0d646124790954bbd46f1f5ecb544e0b8089c"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": "0c6dd040c6be8609f991754828f38246a1c535ab46b18c6aa6cc3433c397ee69",
+      "sha256": "7b8dd0f63d40e8a63a0fb2d8ca7101b42d656b3ccb326c3a34a42727f9ab082c"
+    },
+    {
+      "path": "mega/slam.gdc",
+      "before": "8409db81689a48f60ad221e5dc80cc7593f04a395521c582c0821cda3622c837",
+      "sha256": "c04decba81ee37cd9dd1f3144bb1f28ddc6939c4bb438ed751c9f906e89fef86"
+    },
+    {
+      "path": "mega/snd/alarm.snd",
+      "before": null,
+      "sha256": "ab8ed7031fac6ab15936f0706b8dd1dbfb502b8990115aeb67ee9ef49bf693bb"
+    },
+    {
+      "path": "mega/snd/siren.snd",
+      "before": null,
+      "sha256": "90a558dbf15e05a24081cabfce1e6188175d22fa5b684124c0de2f94f2b5fb75"
+    },
+    {
+      "path": "mega/sun.gdc",
+      "before": "2833cec34338a05306cfd62c828d95826100b028ddacb7afb8aead9e51215030",
+      "sha256": "c9b4e8764955e382dfd119925594a0bfe6b9199174e3b58a9e69bfac7ef38591"
+    }
+  ],
+  "removed": []
+}
