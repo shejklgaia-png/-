@@ -497,7 +497,7 @@ func _reap() -> void:
 ## 頭の半分が砕けて、怒り狂う
 func enter_mad() -> void:
     var g := gen; freeze(); save("S7"); show.stuck = false; key = Vector3(-0.66, 0.62, -0.43); stand.call_deferred("bed", Vector3(-2.4 * boss.face, 30, -33.0)); await show.crack_head(); if not alive(g): return
-    carrier = "bed"; show.quake(); show.slides(); show.cannon(); show.missiles(); camset(0.3); game_cam(2.4); release(); say(); mobs.set_stage("bed"); show.stuck_sec = 3.6; var n := 0
+    carrier = "bed"; show.quake(); show.cannon(); show.missiles(); camset(0.3); game_cam(2.4); release(); say(); mobs.set_stage("bed"); show.stuck_sec = 3.6; var n := 0
     while alive(g) and foes.raw.hp > 0.0:
         for q in ([[0.60, 0.40], [0.60, 0.30], [0.65, 0.35]] if n == 0 else [[0.55, 0.45], [0.55, 0.30]]): await show.lunge(q[0], false, q[1]); if not alive(g): return
         await show.lunge(0.72, true, 0.35); if not alive(g) or foes.raw.hp <= 0.0: break

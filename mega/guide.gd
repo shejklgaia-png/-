@@ -19,8 +19,10 @@ func _process(dt: float) -> void:
 static func flicks() -> int: return int(Engine.get_meta(LEARNED, 0))
 static func flicked() -> void: Engine.set_meta(LEARNED, flicks() + 1)
 
+## ガーディアンと戦っている間は、絵も印も出さない。技は、体の動き、光、音だけで読む
+func duel() -> bool: return d.surf == "core" and d.foes.has("warden") and d.foes.warden.hp > 0.0
 func _draw() -> void:
-    if d == null or not d.live or d.over: return
+    if d == null or not d.live or d.over or duel(): return
     var vs := get_viewport_rect().size; var w := vs.x; var h := vs.y
     # 次にすること
     var a := clampf(d.hint_t * 2.0, 0.0, 1.0); var q: PackedStringArray = String(d.hint).split(",", false)
