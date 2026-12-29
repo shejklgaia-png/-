@@ -1,0 +1,43 @@
+name: Verify public SERA update 300
+on:
+  push:
+    branches: ['build/sera-mega-se-receipt-705-300']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    name: SERA 705 delivery 300
+    timeout-minutes: 12
+    steps:
+      - name: Read the same two public URLs as SERA and verify their content
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          feed='https://raw.githubusercontent.com/shejklgaia-png/-/refs/heads/sera-android-updates/base-705/'
+          cat >pub.pem <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAldtOY/WAzDFpyGsCPrr6
+          Mv02INvsnscaQecl101pMmoyc51v0n8T83+/NiPpAy//QhpADpGf2MITm1QCPndH
+          QzWrPklG5zJPyeLhDxVYNKEG4+r8AH/EafSEfYQJcrabehgfQYM7RytxkZYQj63Y
+          zofq6JELUkuNqwfVmmINRqF+5VFtz1DtND8VcEg1oAzC+UW45l1NyhnouZqlfvYb
+          il5wwuvi+uJvYWcyuZ3lq0Rkg6WG8J+maJzwIGKtn3R92+OOjGQ3nAcMOzsBHvyC
+          C/7bJHzpNBFEbDjnEDtQzmg2HvkeqXl3q7ipxH8Raag3kI2zkF+taxr410d6LAVX
+          eFF/lVjXamf88hrxHab87KJa3AZDggRveyzbtTMCHnQgQWZOZv1b34aMSIjs++Ba
+          Ya1mUh0w6gxAj6DROUeeBZzVzjDlL4DYReuj26R+eWlJv0MbT51FQqcgdOGQgeoo
+          Fk6b/GT4P8UZTl+lOKxqoR6plzegoAlwNKOodkUOQaTLAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          printf 'SERA-PCK-1\nbase=705\nversion=300\nbytes=64033304\nsha256=e180b0cf2c2466a1c38fd73c01d72a3eadb4b08ac995ecce7b951a726bea9280\npack=sera-300.pck\n' >expected
+          for attempt in {1..26}; do
+            if curl -fsS --max-time 15 "${feed}latest.manifest" -o manifest && sed '$d' manifest | cmp -s expected -; then break; fi
+            sleep 12
+          done
+          sed '$d' manifest | cmp - expected
+          sed -n 's/^signature=//p' manifest | base64 -d >sig
+          openssl dgst -sha256 -verify pub.pem -signature sig expected
+          curl -fsS --retry 3 --max-time 120 "${feed}sera-300.pck" -o update.pck
+          test "$(wc -c <update.pck)" -eq 64033304
+          echo 'e180b0cf2c2466a1c38fd73c01d72a3eadb4b08ac995ecce7b951a726bea9280  update.pck' | sha256sum --check --strict
+          cat expected
+          echo SERA_705_UPDATE_300_PUBLIC_OK
