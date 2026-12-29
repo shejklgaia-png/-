@@ -204,9 +204,9 @@ func _camera(dt: float) -> void:
     if shot_w > 0.0 and not shot.is_empty():
         var q := smoothstep(0.0, 1.0, shot_w); var e: Array = shot.call.call(T - float(shot.t))
         pos = pos.lerp(e[0], q); aim = aim.lerp(e[1], q); fov = lerpf(fov, e[2], q)
-    var k := 1.0 if cut or shot_w > 0.98 else 1.0 - exp(-float(cs.k) * 1.6 * dt)
-    cpos = cpos.lerp(pos, k); caim = caim.lerp(aim, 1.0 if cut or shot_w > 0.98 else 1.0 - exp(-7.0 * dt)); cut = false
-    var sk: float = boss.s.shake * 0.35; var j := Vector3(sin(T * 61.0), sin(T * 53.0 + 1.0), 0) * sk
+    # 演出の画へ移る間は、追いかける遅れを少しずつ0へ減らす。終わりぎわに一度で0にすると、残りの距離を1コマで跳んで、カクッと見える
+    cpos = cpos.lerp(pos, 1.0 if cut else lerpf(1.0 - exp(-float(cs.k) * 1.6 * dt), 1.0, shot_w)); caim = caim.lerp(aim, 1.0 if cut else lerpf(1.0 - exp(-7.0 * dt), 1.0, shot_w)); cut = false
+    var sk: float = boss.jar * 0.35; var j := Vector3(sin(T * 61.0), sin(T * 53.0 + 1.0), 0) * sk
     cam.fov = fov
     cam.look_at_from_position(cpos + j + Vector3.UP * world.position.y, caim + j * 0.6 + Vector3.UP * world.position.y)
     cam.v_offset = 2.0 * cpos.distance_to(me) * tan(deg_to_rad(fov) * 0.5) * fx.jolting(dt)

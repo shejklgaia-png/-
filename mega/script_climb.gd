@@ -641,7 +641,7 @@ func go_limp() -> void:
         b.s.pitch = lerpf(q.x, 24.0, smoothstep(0.0, 0.30, u)) - 30.0 * smoothstep(0.22, 0.62, u) + 34.0 * smoothstep(0.62, 1.0, u); b.s.nyaw = lerpf(q.y, -16.0, smoothstep(0.0, 0.7, u)); b.s.nroll = lerpf(q.z, 12.0, smoothstep(0.0, 0.8, u)); b.s.jaw = lerpf(j0, 30.0, smoothstep(0.0, 0.4, u)) + 10.0 * sin(u * 9.0) * u; await c.ticked
     # 床に触れる。頭の重さで床がたわむ間だけ沈み、押し返される時に床が抜ける
     c.snd("slam", 1.0); b.s.shake = 1.3; fx.dust(b.W(Vector3(0, 30, -26.5)), 4.0, 12); var n: Vector3 = b.s.neck; q = Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); t = 0.0; const PUSH := 0.09
-    while t < PUSH: t += c.DT; var u := minf(t / PUSH, 1.0); b.s.neck = n + Vector3(1.6, 0.4, -1.0 * sin(u * PI * 0.5)); b.s.jaw = lerpf(b.s.jaw, 6.0, 0.4); b.s.pitch = q.x + 5.0 * u; await c.ticked
+    while t < PUSH: t += c.DT; var u := minf(t / PUSH, 1.0); b.s.neck = n + Vector3(1.6 * u, 0.4 * u, -1.0 * sin(u * PI * 0.5)); b.s.jaw = lerpf(b.s.jaw, 6.0, 0.4); b.s.pitch = q.x + 5.0 * u; await c.ticked
     b.open_hole(); hitp(Vector3(0, 30.5, -26.5), 3.0); fx.dust(b.W(Vector3(0, 30, -26.5)), 5.0, 22); fx.shards(b.W(Vector3(0, 30, -26)), 30, 0.8, 9.0); c.snd("break", 1.0); c.snd("boom", 0.9); b.s.shake = 1.8
     # 弾む。1回目は高く、2回目は低く。横の勢いは残ったまま
     await hop_(13.0, 194.4, 30.4, 9.95, Vector3(18.0, 9.0, -13.0), Vector3(-14.0, 0, 0), 5.0)
@@ -752,7 +752,7 @@ func hurl(i: int, at: Vector3, tell := 0.62) -> void:
     while t < 0.22: t += c.DT; var f := clampf(t / 0.22, 0.0, 1.0); g.loose[i] = Transform3D(up * Basis(Vector3.BACK, -PI * 3.0 - TAU * f + 0.42 * f), s0.lerp(e, f)); await c.ticked
     b.s.shake = maxf(b.s.shake, 0.6); c.snd("slam", 0.9); c.snd("clank", 0.8); fx.dust(b.W(at), 1.6, 9); fx.shards(b.W(at) + Vector3.UP * 0.3, 9, 0.28, 8.0); stuck_at[i] = g.loose[i]
     t = 0.0
-    while t < 0.3 and g.loose.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
+    while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
 ## 呼び戻す
 func recall(i: int, sec: float) -> void:
     c.snd("swing", 0.45)
@@ -1021,7 +1021,7 @@ func fling(i: int, at: Vector3) -> void:
     while t < 0.30:
         t += c.DT; var f := clampf(t / 0.30, 0.0, 1.0); var o := a.origin.lerp(e, f) + Vector3(0, 0.7 * sin(PI * f), 0); g.loose[i] = Transform3D((Basis(q0.slerp((up * Basis(Vector3.BACK, 0.42)).get_rotation_quaternion(), smoothstep(0.0, 0.75, f))) * Basis(Vector3.BACK, TAU * (1.0 - f) * smoothstep(0.0, 0.3, f))), o); await c.ticked
     b.s.shake = maxf(b.s.shake, 0.15); c.snd("slam", 0.8); c.snd("clank", 0.8); fx.slam(b.W(Vector3(at.x, 5.0, at.z)), 1.45); fx.shards(b.W(at) + Vector3.UP * 0.3, 4, 0.26, 8.0); stuck_at[i] = g.loose[i]; t = 0.0
-    while t < 0.3 and g.loose.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
+    while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
 func hipw() -> Vector3: g.bend(); return (g.get_parent() as Node3D).global_transform.affine_inverse() * (g.parts.hip as Node3D).global_position
 ## 鍵をつないだ動きを再生する。build(P)=鍵の列。lock 秒までは、相手の場所に合わせて鍵を作り直す。ev=[[秒, すること]…]、gate=[[秒, 待つ条件]…]
 ## hit: 当たる時刻。固定した後も、そこまでは相手を追って狙いを寄せる。走る向きを変えても付いてくるが、払いの速さには付いてこない

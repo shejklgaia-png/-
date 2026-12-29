@@ -36,6 +36,8 @@ func enter_core() -> void:
     if Engine.has_meta("mega_wake"): quick_wake()
     else:
         show.later(1.0, func(): if alive(g): stand("core", Vector3(-0.2, 5, -2.4)))
+        if cranes == null: cranes = Cranes.new(); cranes.setup(self)
+        for i in 9: show.later(1.5 + 0.1 * i, func(): if cranes.made == i: cranes.step())
         await show.wake(); if not alive(g): return
     Engine.set_meta("mega_wake", true); start_duel()
 ## 2回目からは、降り立った所から始める
@@ -49,7 +51,7 @@ func at_corridor() -> void:
 func start_duel() -> void:
     stone(); hole = ""; clean = false
     if cranes == null: cranes = Cranes.new(); cranes.setup(self)
-    else: cranes.mend()
+    cranes.ready_(); cranes.mend()
     camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
 
 # ---- 段階と、技の選び方

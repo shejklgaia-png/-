@@ -9,15 +9,22 @@ const SPOT := [[Vector3(6.1, 13.1, 13.0), Vector3(-0.50, -0.10, -0.87), 1.72], [
 const JIB := 12.0; const LATTICE := 9.5      # 部品の原点から先端まで
 var c: Node; var b: Node3D; var fx: Node3D; var show: Node; var job := 0; var holes: Array = []; var rams: Array = []; var hook_ := {}; var was := ""; var spot := -1; var n_ := 0
 
+## まとめて作ると1コマが長く止まる。入場の映像の間に、1コマに1つずつ作っておく(battle_guard.gd の enter_core)。間に合わなかった分は ready_ が作る
+var made := 0
 func setup(c_: Node) -> void:
     c = c_; b = c.boss; fx = c.fx; show = c.show; (b.parts.in_core.get_parent() as Node3D).add_child(self)
-    for i in 8: holes.append(hole(1.0 if i % 2 == 0 else -1.0, SPOT[i / 2], i))
+func ready_() -> void: while made < 9: step()
+func step() -> void:
+    made += 1; var n0 := get_child_count()
+    if made <= 8: var i := made - 1; var h := hole(1.0 if i % 2 == 0 else -1.0, SPOT[i / 2], i); holes.append(h); h["all"] = still(h)
+    elif made == 9: arms_()
+    for i in range(n0, get_child_count()): c.sun_map.cast(get_child(i))
+func arms_() -> void:
     for q in [["hc_jib", JIB], ["crane_jib", LATTICE]]: rams.append({"n": mk(q[0]), "l": q[1], "busy": false, "x": Vector3.ZERO, "v": Vector3.ZERO})
     hook_ = {"n": mk("hc_hook"), "busy": false, "rope": ropes()}
     var core := mk("hc_in"); core.reparent(rams[0].n, false); var bx: AABB = core.mesh.get_aabb(); core.position.z = JIB + 0.55 - bx.end.z      # 中の腕が少し突き出て、先端をふさぐ
     for q in rams: q.n.visible = false
-    for h in holes: h["all"] = still(h)
-    rig(false); c.sun_map.cast(self)
+    rig(false)
 ## 外の部品を、部屋の中の明かりで見える材質で持つ
 func mk(k: String) -> MeshInstance3D:
     var n := MeshInstance3D.new(); n.mesh = b.parts[k].mesh; n.material_override = b.mats.in_arm0.duplicate(); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n

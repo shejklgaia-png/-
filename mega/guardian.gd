@@ -28,7 +28,7 @@ func setup() -> void:
     pose("stand", 100.0)
     parts.vert.visible = false; parts.cable.visible = false; parts.clamp.visible = false; lights()
     for i in 2: feet.append({"p": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "t": 1.0, "yaw": 0.0, "loc": Vector3.ZERO})
-    plant(); advance(0.0); for i in 6: rim(i)      # 縁の点は、作る時に調べておく。技の始まりにまとめて調べると、その1コマが重い
+    plant(); advance(0.0); for i in 6: rim(i)      # 縁の点は、読み込み中に調べてある。技の始まりにまとめて調べると、その1コマが重い
 ## 胸のライト。左右2枚を1つの形にまとめる。描き方は headlight.gdshader
 const LP := [Vector2(53.8, 266.0), Vector2(38.4, 271.2), Vector2(36.0, 273.2), Vector2(34.9, 276.0), Vector2(35.2, 278.8), Vector2(39.7, 288.6), Vector2(42.0, 289.8), Vector2(55.8, 281.8), Vector2(56.8, 278.4)]      # 中心からの横, 高さ(原画の画素)
 func lights() -> void:
@@ -89,7 +89,8 @@ func _spine(dt: float) -> void:
         acc += l; last_ = p
     if out_ < 0.0: out_ = acc
     for i in links.size(): links[i] = (links[i] as Transform3D) * Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.001, smoothstep(0.0, 0.7, acc - arcs[i]))), Vector3.ZERO)      # 穴の奥で、じわりと現れる
-    for i in VN: vt.set_instance_transform(i, links[i] if i < links.size() else Transform3D(Basis.from_scale(Vector3.ZERO), SOCKET))
+    for i in links.size(): vt.set_instance_transform(i, links[i])
+    if vt.visible_instance_count != links.size(): vt.visible_instance_count = links.size()      # 余った節は、大きさ0で置かず、描かない(影の写しも同じ並びを見ている)
     # 背中から背骨へ渡る太い線。長さは変わらないので、近いほど大きく垂れる
     var tb: Transform3D = inv * parts.torso.global_transform; var m := 0
     for q in CAB:
@@ -173,10 +174,12 @@ func eye_at() -> Vector3: return out(parts.head.global_transform * Vector3(0, 0.
 ## 盾を手放す。姿勢は機体の座標で持ち、中心を盾の真ん中に置く
 const MID := Vector3(0, 2.6, 0)
 func grip(i: int) -> Transform3D: var t := transform * ring_at(i); return Transform3D(t.basis.orthonormalized(), t * MID)
-var rims := {}; var ring_up := 0.0; var need_ := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-func rim(i: int) -> Array:      # 盾の一番外側の点だけを抜き出す
+static var rims := {}; var ring_up := 0.0; var need_ := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+func rim(i: int) -> Array: return study(i, shields[i].mesh)      # 盾の一番外側の点だけを抜き出す
+## 戦いの読み込み中に、6枚とも調べておく(battle_climb.gd)。廊下へ降りた瞬間に調べると、その1コマが倍の長さになる
+static func study(i: int, mesh: Mesh) -> Array:
     if not rims.has(i):
-        var a: PackedVector3Array = (shields[i].mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
+        var a: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
         for k in 26:
             var d := Vector3(sin(TAU * (k % 13) / 13.0), cos(TAU * (k % 13) / 13.0), 0.5 if k < 13 else -0.5); var b := -INF; var bv := Vector3.ZERO
             for v in a: if v.dot(d) > b: b = v.dot(d); bv = v

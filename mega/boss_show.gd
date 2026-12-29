@@ -13,6 +13,7 @@ const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前へ�
 var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
 var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
 var drive := 0.0; var advance_z := 0.0
+var jar := 0.0      # いまの揺れの大きさ。s.shake を3コマほどで追いかけ、最初の1コマで画面と機体が跳ばないようにする
 var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "bar": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
     "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
 var tweens: Array = []
@@ -155,14 +156,23 @@ func inside(v: bool) -> void:
         shown.append(parts.bed)
         for n in model.get_children() + parts.in_core.get_parent().get_children():
             if n != parts.bed and n is Node3D and n.visible and n != parts.in_core.get_parent(): shown.append(n); n.visible = false
+        _tidy()
     else:
         for n in shown: n.visible = true
         for i in 3: apply(0.0)      # 中にいる間は解いていなかった首と頭を、映る前に合わせておく
+        _smoulder()
     for k in INNER: parts[k].visible = v
     parts.in_cap.visible = false
     for g in gears: g.visible = v
     for k in organs: for g in organs[k]: g.visible = v
 
+## 外の地面に散った履帯の残骸も、中にいる間は描かない(置き方が決まり直すと見える印が付くので、そのたびに隠す)
+func _tidy() -> void: for k in ["loose", "left_wheel_x", "left_beam_x", "left_shoe_h", "left_dirt_x"]: if parts[k].visible: shown.append(parts[k]); parts[k].visible = false
+## 核の部屋にいる間は、外で燃えている所の煙を出さない。外へ戻った時に、出し続けていたのと同じ量と高さの煙を置いておく
+var dry := false
+func _smoulder() -> void:
+    for b in burning if dry else []:
+        for i in 11: fx.smoke(wat(b[0], b[2]), b[3]); var q: Array = fx.trace.wisps[-1]; var t := 0.16 * i + fmod(T + b[1], 0.16); q[7] = t; q[0] += q[1] * (1.0 - exp(-2.4 * t)) / 2.4; q[1] *= exp(-2.4 * t)
 ## 見えない部屋は描かない。核の部屋からは縦穴と歯車、縦穴の上からは核の部屋と通路。カメラが切り替わった最初の1コマから効くよう、描く直前に決める
 func rooms() -> void:
     var cam := get_viewport().get_camera_3d() if within and is_inside_tree() else null
@@ -221,6 +231,7 @@ func setup() -> void:
         for p in conv.organ[k]:
             var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
+    for k in ["in_shaft", "in_keel", "in_core", "in_heart"]: mats[k].render_priority = 1      # 壁と床は画面いっぱいで塗りも重い。必ずいちばん後に描いて、手前の相手とセラに隠れる所を塗らずに済ませる
     for k in LIT + CRANE:
         for q in [["haze_color", Color("#171e23")], ["haze_range", Vector2(9, 46)], ["haze_max", 0.55], ["dim", 0.66]]: mats[k].set_shader_parameter(q[0], q[1])
     for k in ["head", "jaw", "eye", "horn", "crown", "mill", "arm", "boom", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("solid", 1.0)
@@ -291,7 +302,7 @@ func _seize(t: float) -> void:
 func spasm(late := 0.0) -> Vector2:
     if s.agony <= 0.0: return Vector2.ZERO
     _seize(T - fit_t); var t: float = T - fit_t - late - fit.a; var a := 0.0; var hold := smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.36, 0.46, t))
-    for e in fit.ev: var u: float = t - e[0]; if u > 0.0 and u < 0.6: a += e[1] * (smoothstep(0.0, 0.035, u) * exp(-u / 0.075) * 1.5 - 0.16 * smoothstep(0.08, 0.16, u) * exp(-(u - 0.08) / 0.09))
+    for e in fit.ev: var u: float = t - e[0]; if u > 0.0 and u < 0.6: a += e[1] * (smoothstep(0.0, 0.065, u) * exp(-u / 0.075) * 1.5 - 0.16 * smoothstep(0.08, 0.16, u) * exp(-(u - 0.08) / 0.09))
     return Vector2(clampf(a + 0.42 * hold, -0.2, 1.1), hold * (sin(t * 74.0) * 0.6 + sin(t * 47.0 + 1.3) * 0.4)) * s.agony * float(fit.k)
 var lost := 0.0      # 目の明かりが消えた割合
 func _dying() -> void:
@@ -349,7 +360,7 @@ func advance(dt: float) -> void:
         flashes[k] -= dt
         mats[k].set_shader_parameter("flash", (0.14 if k == "head" else 0.38) if flashes[k] > 0.0 else 0.0)
         if flashes[k] <= 0.0: flashes.erase(k)
-    s.shake = maxf(0.0, s.shake - dt * 1.7)
+    s.shake = maxf(0.0, s.shake - dt * 1.7); jar = minf(s.shake, jar + dt * 18.0)
     _torn(dt)
     for k in fall:
         var q: Dictionary = fall[k]; q.t += dt; var f := clampf(q.t / q.d, 0.0, 1.0); f = f * f * f if q.get("hard", false) else (1.0 - absf(cos(f * PI * 1.5)) * (1.0 - f) if f > 0.33 else (f / 0.33) * (f / 0.33))
@@ -368,9 +379,9 @@ func advance(dt: float) -> void:
             var e: Vector3 = q.b * q.ax; var on_: Array = arms.touch(q.p - e, q.p + e, q.r, [k, "slew", "boom", "arm"] + flung.keys()); var by: bool = on_.has("jaw") or on_.has("head")      # 頭に押し潰されたら、すぐ砕ける
             if q.get("push", 0.0) > 0.30 or by or q.t > 0.35 and not on_.is_empty(): parts[k].visible = false; fx.explode(W(q.p), 1.6); fx.dust(W(q.p), 2.6, 14); fx.shards(W(q.p), 30, 0.8, 9.0); if snd.is_valid(): snd.call("slam", 0.6)
         if xf(k).origin.y < -6.0 or q.t > 4.0: parts[k].visible = false; flung.erase(k)
-    RenderingServer.global_shader_parameter_set("mega_room", Projection(global_transform.affine_inverse()))      # 画面の座標 → 重機の座標
+    if room_was != global_transform: room_was = global_transform; RenderingServer.global_shader_parameter_set("mega_room", Projection(room_was.affine_inverse()))      # 画面の座標 → 重機の座標
     if within:
-        var l: Vector3 = to_global(VALVE); var h: Vector3 = to_global(rest.kcore.origin); for k in LIT + CRANE: var o: Vector3 = h if k == "in_heart" else l; mats[k].set_shader_parameter("lamp", Vector4(o.x, o.y, o.z, s.lamp))
+        var l: Vector3 = to_global(VALVE); var h: Vector3 = to_global(rest.kcore.origin); if lamp_was != [l, h, s.lamp]: lamp_was = [l, h, s.lamp]; _core_light(l, h)      # 同じ値でも入れ直すと、18の材質が毎コマ画像側へ送り直しになる
         gem_yaw += maxf(0.0, T - gem_t) * 0.5 * s.gem_spin; gem_t = T
         if s.gem < 1.5: parts.kcore.transform = rest.kcore * Transform3D(Basis(Vector3.UP, gem_yaw).scaled(Vector3.ONE * (1.0 + 0.03 * sin(T * 3.0))), Vector3(0, 0.10 * sin(T * 1.3), 0))
         for sd in [["in_gateL", 1.0], ["in_gateR", -1.0]]: parts[sd[0]].transform = rest[sd[0]] * Transform3D(Basis.IDENTITY, Vector3(sd[1] * 2.05 * s.gate, 0, 0))
@@ -379,11 +390,12 @@ func advance(dt: float) -> void:
         for i in organs.in_rods.size(): organs.in_rods[i].position.y = conv.organ.in_rods[i][1] - 0.42 + 0.42 * sin(T * 1.96 + PI * i)
         for i in organs.in_rotor.size(): organs.in_rotor[i].rotation.x = T * (2.2 if i % 2 == 0 else -2.2)
         for i in 6: var o := i % 3; gears[i].transform = Transform3D(Basis(Vector3.RIGHT, (T * 0.9 if o % 2 == 0 else -T * 0.9 + PI / 16.0)), Vector3(-4.75 if i < 3 else 4.75, 7.1, -27.68 + 5.78 * o)).scaled_local(Vector3.ONE * 0.89)
-    for b in burning:
+    dry = within and not parts.bed.visible      # 縦穴を抜けて荷台が隠れたら、外の煙はもう見えない
+    for b in burning if not dry else []:
         if fmod(T + b[1], 0.16) < dt: fx.smoke(wat(b[0], b[2]), b[3])
     # 生きている小砲台は、向ける範囲でセラを追う(撃つ時は arms の側で狙いを決める)
-    var me: Vector3 = transform.affine_inverse() * aim_at
-    for i in 15:
+    var me: Vector3 = transform.affine_inverse() * aim_at; rest_n = rest_n + 1 if within else 0
+    for i in 15 if rest_n % 12 == 0 else 0:      # 中からは見えないので、狙いだけを時々直す
         if i == 1: continue
         var k := "sg_%d" % i
         if i == 10 and parts.crane_tray.position.y < 17.0 and dead.has("pod_L0"): arms.aim(k, Vector2(80, 6)); continue      # 皿が下りてくる所を空ける
@@ -401,7 +413,7 @@ func _heel(dt: float) -> void:
     heel_v = (heel_v + (to - heel) * w * w * dt) / (1.0 + 2.0 * 0.30 * w * dt + w * w * dt * dt); heel += heel_v * dt
 func apply(_dt: float) -> void:
     var t: float = s.tilt
-    var j: float = s.shake * 0.25
+    var j: float = jar * 0.25
     var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
     var here := Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
     if transform != here: transform = here      # 同じ値でも入れ直すと、数百の部品の置き方が全部計算し直しになる
@@ -411,13 +423,18 @@ func apply(_dt: float) -> void:
         for k in belts:
             if k == "L0" and s.snap > 0.0: continue
             for i in 46: belts[k].set_instance_transform(i, Kit.belt_at(step * i - advance_z))
-    if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]: pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
+    if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]:
+        pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
+        if within: _tidy()
     # 首: 旋回・距離・高さから2本の腕の角度を解く
     var nk: Vector3 = s.neck
-    if s.sway > 0.0:                      # 収まっている間は、首の分だけ左右と上下に動いて目標を追う
+    if s.sway > 0.0 and not rig.on:       # 収まっている間は、首の分だけ左右と上下に動いて目標を追う。首が自分で動く間は、受け取った時の場所にもう入っているので足さない
         nk.x += s.sway * (clampf(rad_to_deg(hy) * 0.05, -2.9, 2.9) + 0.35 * sin(T * 0.7)); nk.z += s.sway * (clampf(-rad_to_deg(hp) * 0.035, -1.5, 0.6) + 0.18 * sin(T * 1.3))
         nk.y = minf(nk.y, sqrt(maxf(36.86 * 36.86 - nk.z * nk.z, 1.0)))
     _neck(nk, _dt); if s.cowl > 0.5 and not within: _fit(nk)
+    if within and _dt > 0.0:      # 内部にいる間は、覚えておく物(首・荷台・つり金具)だけを進める。砲塔・クレーン・油圧の置き方は、外へ戻る時に今の値から決まる
+        if dead.has("pod_L0") and dead.pod_L0 is float: dead.pod_L0 = minf(float(dead.pod_L0) + _dt, 9.0); _pod_slide(dead.pod_L0)
+        _hook(_dt); _press_bed(_dt); _bed(); return
     for sd in [["cowl_L", -1.0], ["cowl_R", 1.0]]: if not flung.has(sd[0]): parts[sd[0]].transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(42.0) * s.cowl * sd[1]), rest[sd[0]].origin)
     _turret("gun", s.gunyaw, s.gunpitch, 0.0); _turret("mt_L1", s.t1yaw, s.t1pitch, s.t1roll); _turret("mt_L0", s.t0yaw, s.t0pitch, 0.0)
     if arms != null:
@@ -433,8 +450,7 @@ func apply(_dt: float) -> void:
     if dead.has("pod_L0") and dead.pod_L0 is float: dead.pod_L0 = minf(float(dead.pod_L0) + _dt, 9.0); _pod_slide(dead.pod_L0)
     _hook(_dt)
     # 荷台・床板・コンベア・第2甲板の門
-    _press_bed(_dt)
-    var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.RIGHT, deg_to_rad(-s.bed)); parts.bed.transform = Transform3D(br, pv + br * (rest.bed.origin - pv))
+    _press_bed(_dt); _bed()
     var ba: float = -0.62 * s.brk; var bp := Vector3(14.2, 9.0, 19.4); parts.deck1_break.transform = Transform3D(Basis(Vector3.BACK, ba), bp + Vector3(1.4 * s.brk, -4.0 * s.brk * s.brk, 0) + Basis(Vector3.BACK, ba) * (rest.deck1_break.origin - bp))      # 外側から折れて落ち、履帯に当たって砕ける
     parts.deck1_break.visible = s.brk < 0.30; parts.deck1_torn.visible = s.brk >= 0.30
     parts.gate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(94.0) * s.bar), rest.gate.origin)      # 支柱の錠が外れると、奥へ開いて船体に寄る
@@ -447,6 +463,10 @@ func apply(_dt: float) -> void:
         var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
         q[0].transform = Transform3D(Basis(x * q[3], z.cross(x) * q[3], z * l), pa)
 
+var room_was := Transform3D(Basis(), Vector3.INF); var lamp_was := []
+func _core_light(l: Vector3, h: Vector3) -> void: for k in LIT + CRANE: var o: Vector3 = h if k == "in_heart" else l; mats[k].set_shader_parameter("lamp", Vector4(o.x, o.y, o.z, s.lamp))
+func _bed() -> void: var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.RIGHT, deg_to_rad(-s.bed)); parts.bed.transform = Transform3D(br, pv + br * (rest.bed.origin - pv))
+var rest_n := 0      # 内部にいるコマの数
 ## コンベアの桟が流れる速さと向き(機体の座標)。上に乗ったセラも、同じ速さで荷台の方へ運ばれる
 const CONV_V := 3.0
 func conv_dir() -> Vector3: return Vector3(conv.E[0] - conv.S[0], conv.E[1] - conv.S[1], conv.E[2] - conv.S[2]).normalized()
@@ -469,14 +489,16 @@ func _support(m: Mesh, n: int) -> PackedVector3Array:
         for q in v: var e := q.dot(d); if e > best: best = e; p = q
         if not p in o: o.append(p)
     return o
-## soft の間は、壁が飛んで支えが急に無くなっても、押し戻していた分を少しずつ抜く(頭が1コマで跳ばない)
+## soft の間は、床や壁に当たった時は3コマほどで受け止め、壁が飛んで支えが急に無くなった時は、押し戻していた分を少しずつ抜く(頭が1コマで止まったり跳んだりしない)
 var bump := []      # soft の間に頭が当たった壁と、その場所
 var soft := false; var fit_was := Vector3.ZERO; var fit_at := 0.0
 func _fit(nk: Vector3) -> void:
     var n0 := nk; nk = _hold(nk)
     if not soft: return
     var d := nk - n0; var w := fit_was * exp(-(T - fit_at) * 6.0); fit_at = T; var more := false
-    for i in 3: if absf(w[i]) > absf(d[i]) + 0.001 and d[i] * w[i] >= 0.0: d[i] = w[i]; more = true
+    for i in 3:
+        if absf(w[i]) > absf(d[i]) + 0.001 and d[i] * w[i] >= 0.0: d[i] = w[i]; more = true
+        elif absf(d[i]) > absf(fit_was[i]) + 0.05: d[i] = lerpf(fit_was[i], d[i], 0.45); more = true
     if more: _neck(n0 + d, 0.0, true)
     fit_was = d
 func _hold(nk: Vector3) -> Vector3:

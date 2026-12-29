@@ -36,7 +36,16 @@ func _step_fixed_distance_for_direction(d: Vector2) -> float: return super._step
 func _dodge_first() -> bool: return BittaranTuning.on and BittaranTuning.bool_sure_step and climb != null and climb.threatened()
 ## 規定の場所へ跳ぶ時のENは、回避と違い、前の軽さのまま。続けて跳ぶ道で、息切れさせない
 func _leap_cost() -> float: return _step_energy_cost() * (15.0 / maxf(15.0, BittaranTuning.step_en) if _bittaran_tuned() else 1.0)
+## 画面の表示。見た目は同じまま、描く回数の少ない版(works_gate で作り、同じ絵と確かめた物)へ替える。もう入っている値は引き継ぐ
+func _build_overlay() -> void:
+    super._build_overlay()
+    for q in [[touch_ui, "res://works_gate/works_touch_overlay.gd"], [clean_training_hud, "res://works_gate/works_vitals_hud.gd"]]:
+        var n: Control = q[0]; var kept := {}
+        for p: Dictionary in (n.get_script() as GDScript).get_script_property_list(): if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: kept[p.name] = n.get(p.name)
+        n.set_script(load(q[1])); for k: String in kept: n.set(k, kept[k])
+        n.queue_redraw()
 func _ready() -> void:
+    set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     BittaranTuning.begin(not SeraSave.validation_mode)
     climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
     super._ready()
