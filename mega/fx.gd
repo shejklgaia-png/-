@@ -127,6 +127,9 @@ func _needle() -> ArrayMesh:
         for v in [a, b, Vector3(0, 0, 1), b, a, Vector3(0, 0, -1)]: st.set_normal(a + b); st.add_vertex(v); 
     return st.commit()
 
+## 床を打つ技の材質。戦いの読み込み中に、一度描いておくための物 [材質, まとめ描きか]
+func floor_paints() -> Array:
+    var q: Node3D = slams[0]; return [[q._dust_paint, true], [q._chips.multimesh.mesh.material, true], [q._wave_paint, false], [q._crack_paint, false]]
 ## 床を打つ技: 白い衝撃と割れる床(ビットタラン戦と同じ見た目)。at は床の上の点、または傾いた床の向きごと
 var slams: Array = []; var jolt := 0.0; var jolt_t := 0.0; var me := Callable()
 func slam(at: Variant, r: float, edge := true) -> void:

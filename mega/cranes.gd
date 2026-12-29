@@ -16,6 +16,7 @@ func setup(c_: Node) -> void:
     hook_ = {"n": mk("hc_hook"), "busy": false, "rope": ropes()}
     var core := mk("hc_in"); core.reparent(rams[0].n, false); var bx: AABB = core.mesh.get_aabb(); core.position.z = JIB + 0.55 - bx.end.z      # 中の腕が少し突き出て、先端をふさぐ
     for q in rams: q.n.visible = false
+    for h in holes: h["all"] = still(h)
     rig(false); c.sun_map.cast(self)
 ## 外の部品を、部屋の中の明かりで見える材質で持つ
 func mk(k: String) -> MeshInstance3D:
@@ -47,9 +48,27 @@ func shine(q: Dictionary, from: Vector3, at: Vector3, r: float, k: float) -> voi
     if k <= 0.01: return
     var y: float = FLOOR + (0.13 if Vector2(at.x, at.z - 2.0).length() < 4.35 else 0.03); var d := at - from; var u := Vector2(d.x, d.z); var sl := clampf(u.length() / maxf(absf(d.y), 0.5), 0.0, 1.4); q.pool.transform = Transform3D(Basis(Vector3.UP, atan2(u.x, u.y)).scaled_local(Vector3(r, 1, r * (1.0 + 0.45 * sl))), Vector3(at.x, y, at.z))
     var z := d.normalized(); var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized(); q.ray.transform = Transform3D(Basis(x * r, -d, x.cross(-z).normalized() * r), from + d * 0.5)
+## 開き切って止まった6枚を、1つの形にまとめておく。穴は開いたまま残るので、別々に描くと、穴が増えるほど描画命令(影も含めて1つの穴で12)が積み重なる
+func still(h: Dictionary) -> MeshInstance3D:
+    petals(h, 1.0); var o := []; o.resize(Mesh.ARRAY_MAX); var n0 := 0; var src := h.pet[0].mesh as ArrayMesh; var keep: int = src.surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+    for n in h.pet:
+        var a: Array = n.mesh.surface_get_arrays(0); var t: Transform3D = n.transform; var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array); var m: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+        for i in m.size(): m[i] = (t.basis * m[i]).normalized()
+        var ix := PackedInt32Array(); for i in a[Mesh.ARRAY_INDEX]: ix.append(i + n0)
+        n0 += v.size(); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = m; a[Mesh.ARRAY_INDEX] = ix; a[Mesh.ARRAY_TANGENT] = null
+        for k in Mesh.ARRAY_MAX:
+            if a[k] == null: continue
+            if o[k] == null: o[k] = a[k]
+            else: o[k].append_array(a[k])
+    var w := ArrayMesh.new(); w.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, keep); var q := MeshInstance3D.new(); q.mesh = w; q.material_override = h.pet[0].material_override; q.visible = false; add_child(q); petals(h, 0.0); return q
 ## 破れた鉄板。v: 0=壁の面に閉じている 〜 1=内側へめくれ返った
 func petals(h: Dictionary, v: float, jit := 0.0) -> void:
     h.bend = v
+    if h.has("all"):
+        h.all.visible = v == 1.0 and jit == 0.0
+        if h.all.visible:
+            for n in h.pet: n.visible = false
+            return
     for k in 6:
         var n: MeshInstance3D = h.pet[k]; var a := TAU * (k + 0.5) / 6.0 + 0.2 * sin(k * 5.1 + h.o.z); var s: float = [0.92, 1.05, 0.84, 1.0, 0.88, 0.96][k]; var rad: Vector3 = h.bs * Vector3(cos(a), sin(a), 0); var inn: Vector3 = h.bs.z; var th := lerpf(0.0, 1.62 + 0.30 * sin(k * 2.7), v) + jit * sin(k * 9.0 + c.T * 80.0)
         var z := (-rad * cos(th) + inn * sin(th)).normalized(); var y := (inn * cos(th) + rad * sin(th)).normalized(); var bx: AABB = n.mesh.get_aabb(); var sc := s * 2.7 / bx.size.z; var B_ := Basis(y.cross(z), y, z)

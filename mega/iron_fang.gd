@@ -1,5 +1,5 @@
 extends Node
-## Iron Fang 改訂B。操作区間の長さは戦闘側が決める。m は本編、h は出口直前の短い反復。
+## Iron Fang 改訂B。操作区間の長さは戦闘側が決める。m は本編、h は出口直前の短い反復(ガーディアン戦では使わない)。
 ## m7 は首の崩落→穴の前、m10 は覚醒→降着→第1段階をそれぞれ一続きで収録。
 const LOOP := {
     "m0": 2.5, "m1": 2.5, "m2": 10.0 / 3.0, "m3": 5.0 / 3.0,
@@ -39,7 +39,7 @@ func prepare(climb: Node) -> void:
     add_child(back)
     for k in LOOP:
         _read(k, LOOP[k])
-    for i in [0, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 16]:
+    for i in [0, 1, 2, 3, 4, 5, 6, 8, 9, 14, 16]:
         _read("h%d" % i, 0.0)
     c.connect(&"phase", _phase)
     # show は Node3D のメソッド名でもあるので台本ノードをプロパティから明示的に取る。
@@ -93,7 +93,7 @@ func _physics_process(dt: float) -> void:
 
 func _period(k: String) -> float:
     # 覚醒の終端からは160 BPM。撃破で144へ戻す時にも拍内の位置を引き継ぐ。
-    return 0.75 if k in ["m10", "m11", "m12", "m13", "h11", "h12", "h13"] else 5.0 / 6.0
+    return 0.75 if k in ["m10", "m11", "m12", "m13"] else 5.0 / 6.0
 
 func _play(k: String) -> void:
     if k == cue or not bank.has(k): return
@@ -136,9 +136,8 @@ func _choose() -> void:
             else: _play("m14")
         elif phase < 0:
             _play("m10")
-        elif phase < c.gstage or f.warden.hp <= float(c.FLOORS[phase]) + 0.06:
-            _play("h%d" % (11 + phase))
         elif phase != 0 or cue != "m10":
+            # 段階の曲は、次の構えに入る合図(phase)まで続ける。体力だけを見て2拍の待機へ移すと、削り切るまで同じ所が鳴り続ける
             # 再戦は直接 m11。初回は同じストリームが27.75秒で戦闘へ入る。
             _play("m%d" % (11 + phase))
         return
