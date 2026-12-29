@@ -1,0 +1,161 @@
+{
+  "base": 705,
+  "base_pck_sha256": "00ebf2e4b7baff738979e7c4d86216230eb7018779d3e37dab40e2c973d708df",
+  "base_entries": 817,
+  "merged_entries": 839,
+  "version": 300,
+  "game_commit": "0983b107fb07346b4b7c9cf696c6fa55ffe4264d",
+  "changed": [
+    {
+      "path": "mega/arms.gdc",
+      "before": "7927597e7311297dfb45fb408089c1e19ec1a6f6befb12fda30e7e9347f20021",
+      "sha256": "0ad3fbf28adac96c93fa150e6127e830d5690ed3925f007340fea49e62450b1b"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "134d3c915e024b595342d5b391765b3de69ec329d2e7179da6a14e99ce44a73c",
+      "sha256": "439e41266e4e506752318ba868a4e2c41ffa6b12f42b3f567b58cd46a693900a"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "5f94614083d04872d30cccc6133d3c3e82f85d461e32633c441fc2893660c711",
+      "sha256": "3c36e0d0d2ae6193b815df3809f7276b8519c44de8938b2f6e70d3571edca33c"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "02dc186a577758036eb0695b715f73c2d91e0a630ad516c7c2da6ed63cc048b7",
+      "sha256": "799986dfc0977e4b3d5300f6d9a0bca1af0b2288ae9df6babfbf2f203b4c46a2"
+    },
+    {
+      "path": "mega/fx.gdc",
+      "before": "268c7cab91702dd652146cc6676ab73b771fa52b03faec31867929aab1e82935",
+      "sha256": "582162ba6ec772094c3d32db3f81579196c506744494eb0de6e44ac3e51e228a"
+    },
+    {
+      "path": "mega/mobs.gdc",
+      "before": "024ac0f71b2d62ad7c03552129ef98394da43d2b85b9fca467f4c541d21383a1",
+      "sha256": "fa69d765e2c6a1732aaf7d4b0802dede2bd6488bc5bbf37f5b7f5b3b427be70b"
+    },
+    {
+      "path": "mega/play_sound.gdc",
+      "before": "4482d4d66794a9fb41b2693da0b144289cb1429227022e7cd7ea216287bc0971",
+      "sha256": "8f77ec857dfd8b1f946fb597d66806cb72942487cb06d694b9f48cb8a3c0ccaa"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": "53b9aced8d2b145a40a4f885ece28dee7132d9e1b76140f73b0386efbc47884d",
+      "sha256": "f47ee11d892a85884db388384073859145f3e5083963d58ed3140c558a4f85d7"
+    },
+    {
+      "path": "mega/snd/mob_attach.snd",
+      "before": null,
+      "sha256": "3b41e6c56468a410a65735635c397fcdb1493b6511c52e33d6e288d60ea65a48"
+    },
+    {
+      "path": "mega/snd/mob_beam.snd",
+      "before": null,
+      "sha256": "b0059dbe01f6b2240dcd6315f01d099e3e260dd9159cac80f493328f2e73bf10"
+    },
+    {
+      "path": "mega/snd/mob_bomb.snd",
+      "before": null,
+      "sha256": "1abf5fa2e6433ff2779e8d7d8ce597a329a7a5f67eda8986da4cc313bd22e127"
+    },
+    {
+      "path": "mega/snd/mob_brake.snd",
+      "before": null,
+      "sha256": "dc34c0962e56bda3c2e1e7e2a7397f9bf1d58e9c4cf72671566ef0c5207bba9c"
+    },
+    {
+      "path": "mega/snd/mob_burst.snd",
+      "before": null,
+      "sha256": "8ded011fccb3c8861ad2c352f134f787c135c946887533ddd7aa7a75a8478100"
+    },
+    {
+      "path": "mega/snd/mob_depart.snd",
+      "before": null,
+      "sha256": "7699824fcda3f78a152d3776853b16f31f3e63171d840a0a61062c0282c460e9"
+    },
+    {
+      "path": "mega/snd/mob_fly_shot.snd",
+      "before": null,
+      "sha256": "7a9dd6dc8ad248de6560ad708a6fea81f222db47c86b915069c500544d9ae798"
+    },
+    {
+      "path": "mega/snd/mob_flyby.snd",
+      "before": null,
+      "sha256": "65bb95d71bffe1fa3329018ccd7d49f3875ae7b9c4067ec0e3f8d5a58ffe3cd0"
+    },
+    {
+      "path": "mega/snd/mob_hoist.snd",
+      "before": null,
+      "sha256": "f777e6091b0ba3b4ddc54f557b412a16136efd43d903d74b2788948d8a9ba600"
+    },
+    {
+      "path": "mega/snd/mob_jump.snd",
+      "before": null,
+      "sha256": "332a90db9c7b22e587864e92009a31261195a37565041c133503c95a443abaf7"
+    },
+    {
+      "path": "mega/snd/mob_land.snd",
+      "before": null,
+      "sha256": "f9f2796657708f5dd6c0e08719b1a11abbcea42b3b0a3580f316451952ef0161"
+    },
+    {
+      "path": "mega/snd/mob_lock.snd",
+      "before": null,
+      "sha256": "247a227c531eb720eab3b256a68151833346d41f5d2981df2b2d2fe81c454a52"
+    },
+    {
+      "path": "mega/snd/mob_release.snd",
+      "before": null,
+      "sha256": "bccee0c460ea5225cdf265fccf104e203e7b20c09375f53ef49ad4e728844de1"
+    },
+    {
+      "path": "mega/snd/mob_ricochet.snd",
+      "before": null,
+      "sha256": "7ae539c3a0277485f74612a7ac7fc495ce4f7218b6fb2b61a8b7d54e4cae32ea"
+    },
+    {
+      "path": "mega/snd/mob_rocket.snd",
+      "before": null,
+      "sha256": "d0071e8fc999e9576e60251f9447c2f3be8bf597455bff5960566f1226db6740"
+    },
+    {
+      "path": "mega/snd/mob_rotor.snd",
+      "before": null,
+      "sha256": "0ad5dac11bbb674959234edc0e3f8d4ef55dc6535c4f19a3f3a03b40cdfae2c9"
+    },
+    {
+      "path": "mega/snd/mob_run_shot.snd",
+      "before": null,
+      "sha256": "aaddb6ff03d4442cb606405cef1713d96431864aa70d73227659d3d019c85af3"
+    },
+    {
+      "path": "mega/snd/mob_scan.snd",
+      "before": null,
+      "sha256": "11b71927e129f45b180f4f82fbd39b5200e3d01b8100829a0cfc9107b31ebfcd"
+    },
+    {
+      "path": "mega/snd/mob_shield.snd",
+      "before": null,
+      "sha256": "3dd5c073950c7f5c2a46237668fb3daeb73a2ffe8ceeba3abbc27ca9517f1cd9"
+    },
+    {
+      "path": "mega/snd/mob_turret.snd",
+      "before": null,
+      "sha256": "3ace3abc8f3b249ad6c916b8813b8b2e23df070033ba89827892e8aa382fe77f"
+    },
+    {
+      "path": "mega/snd/mob_vent.snd",
+      "before": null,
+      "sha256": "2793d75002e0664583e3b6356d5018a04abaa4b941a33f6ae9ddb95708190842"
+    },
+    {
+      "path": "mega/snd/mob_wreck.snd",
+      "before": null,
+      "sha256": "cee493d765482e80e817f2f93944f5d68c300af532f7441755cee384e2bbe2ee"
+    }
+  ],
+  "removed": []
+}
