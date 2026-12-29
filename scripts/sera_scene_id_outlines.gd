@@ -17,10 +17,12 @@ const NEXUS_CONTACT_OPEN = preload("res://shaders/sera_nexus_mesh_contact_open.g
 const SHARED_INK = preload("res://shaders/sera_bittaran_visible_mesh_id_ink.gdshader")
 const ConvexInk = preload("res://scripts/sera_scene_convex_ink.gd")
 const OutlineStandard = preload("res://scripts/sera_outline_standard.gd")
+const CombatInk = preload("res://scripts/sera_combat_ink.gd")
 # Same Shader resource, not a visually similar replacement.
 const BITTARAN_ID_INK = SHARED_INK
 const SHARED_CANVAS_INK = preload("res://shaders/sera_scene_visible_ink_canvas.gdshader")
 const SHARED_ID_CLOSED = preload("res://shaders/sera_scene_visible_id_closed.gdshader")
+const SHARED_ID_PARTS := preload("res://shaders/sera_scene_visible_id_parts.gdshader")
 const SHARED_ID_OPEN = preload("res://shaders/sera_scene_visible_id_open.gdshader")
 const SHARED_MULTI_CLOSED = preload("res://shaders/sera_scene_visible_id_multi_closed.gdshader")
 const SHARED_MULTI_OPEN = preload("res://shaders/sera_scene_visible_id_multi_open.gdshader")
@@ -108,6 +110,7 @@ var _combat_scene_mode: bool = false
 var _screen_quad: MeshInstance3D
 var _screen_material: ShaderMaterial
 var _screen_camera: Camera3D
+var _only_actors: bool = false # 線を引く相手が機体(役1と6)だけ。軽い塗り(CombatInk)を使ってよい
 var _convex_ink: Node
 var _styled_sources: Dictionary = {} # Visible IDs, excludes background depth masks.
 var _pose_stamps: Dictionary = {}
@@ -115,6 +118,8 @@ var _pose_stamps: Dictionary = {}
 # during one frame. No joint can see a different interpolation sample.
 var _combat_anchor_pose_frame: int = -1
 var _combat_anchor_pose_cache: Dictionary = {}
+var _combat_anchor_of: Dictionary = {}      # 親の番号 -> その親をたどって着く、補間の基準 [基準の姿勢, 基準の逆行列]。1コマの間だけ使う
+var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか]
 var _base_outline_enabled: bool = true
 var _character_outline_enabled: bool = true
 var _part_outline_enabled: bool = true
@@ -240,8 +245,7 @@ func get_outline_metrics() -> Dictionary:
         "ink_rect_size": ink.size if is_instance_valid(ink) else Vector2.ZERO,
         "ink_shader_bound": (is_instance_valid(_screen_quad) and
             _screen_material != null and
-            _screen_material.shader == (
-                BITTARAN_ID_INK if _bittaran_id_mode else SHARED_INK)) if (
+            _screen_material.shader != null) if (
             _shared_scene_mode and not _part_preview_canvas_mode) else (
             is_instance_valid(ink) and ink.material is ShaderMaterial and
             (ink.material as ShaderMaterial).shader == (
@@ -521,6 +525,21 @@ func _sync_screen_quad(camera: Camera3D) -> void:
         _screen_quad.position = quad_position
     if not _screen_quad.visible:
         _screen_quad.visible = true
+
+
+## 戦闘では、同じ線を引く軽い塗りに替える。拠点、NEXUS、線の太さを変えている間(オープニング)は元の塗りのまま。
+func _choose_ink() -> void:
+    if _screen_material == null:
+        return
+    var plain: bool = _combat_scene_mode and _only_actors and not _nexus_room_budget and _base_scene == null
+    if plain:
+        for width in [["inside", _actor_inside_override_px], ["outside", _actor_outside_override_px], ["seam", _actor_seam_override_px]]:
+            plain = plain and _screen_material.get_shader_parameter("actor_%s_override_px" % width[0]) == width[1]
+    plain = plain and CombatInk.fits(_output_px_per_id_pixel, _effective_actor_inside_px(),
+        _effective_actor_outside_px(), _effective_actor_seam_px())
+    var wanted: Shader = CombatInk.shader(_output_px_per_id_pixel, _effective_actor_outside_px()) if plain else SHARED_INK
+    if _screen_material.shader != wanted:
+        _screen_material.shader = wanted
 
 
 func _refresh_shared_ink_color() -> void:
@@ -841,6 +860,8 @@ func _process(delta: float) -> void:
     if _scan_dirty:
         _scan_dirty = false
         dirty = _rescan()
+    if spatial_mode:
+        _choose_ink()
     if _shared_scene_mode:
         _commit_visible_render_pose(source_camera, dirty)
         if is_instance_valid(_convex_ink):
@@ -939,11 +960,73 @@ func _set_player_contact_bounds(bounds: Vector4) -> void:
             "player_contact_bounds", bounds)
 
 
+func _is_player_source(key: int, source: Node) -> bool:
+    if not _player_source_keys.has(key):
+        var ancestor: Node = source
+        while ancestor != null and not ancestor.has_meta("sera_player_outline"):
+            ancestor = ancestor.get_parent()
+        _player_source_keys[key] = ancestor != null
+    return _player_source_keys[key]
+
+
+## 戦闘の間の、線を探す範囲。部品の箱をカメラから見た箱に直し、その端を画面へ写す。角を1つずつ写すより少し大きめに出るだけで、
+## 範囲は線が出うる所を囲む目安なので、絵は変わらない。
+func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
+    var eye: Transform3D = camera.get_camera_transform().affine_inverse()
+    var lens: Projection = camera.get_camera_projection()
+    var near: float = camera.near
+    var low := Vector2(INF, INF)
+    var high := Vector2(-INF, -INF)
+    var own_low := Vector2(INF, INF)
+    var own_high := Vector2(-INF, -INF)
+    var near_plane: bool = false
+    var own_near_plane: bool = false
+    for key in _drawn_keys:
+        var known: Variant = _combat_records.get(key)
+        if known == null or not known[6]:
+            continue
+        var record: Array = known
+        var box: AABB = (eye * (record[2] as Transform3D)) * (record[3] as AABB)
+        var from: Vector3 = box.position
+        var to: Vector3 = box.end
+        var player_source: bool = record[5]
+        if -to.z < near:       # カメラの前の面にかかる
+            near_plane = true
+            own_near_plane = own_near_plane or player_source
+            continue
+        # 左端は、負なら一番近い面で、正なら一番遠い面で、最も外になる。右端、上下も同じ。
+        var a := Vector2(from.x / (-to.z if from.x < 0.0 else -from.z), from.y / (-to.z if from.y < 0.0 else -from.z))
+        var b := Vector2(to.x / (-to.z if to.x > 0.0 else -from.z), to.y / (-to.z if to.y > 0.0 else -from.z))
+        low = low.min(a)
+        high = high.max(b)
+        if player_source:
+            own_low = own_low.min(a)
+            own_high = own_high.max(b)
+    # カメラの軸からの傾き -> 画面の割合。上下は逆になる。
+    var zoom := Vector2(lens.x.x, lens.y.y) * 0.5
+    var shift := Vector2(0.5 - lens.z.x * 0.5, 0.5 + lens.z.y * 0.5)
+    var smallest: float = maxf(0.125, minf(_output_px_per_id_pixel.x, _output_px_per_id_pixel.y))
+    var reach: float = _effective_actor_outside_px() / smallest
+    var whole := Vector4(0.0, 0.0, 1.0, 1.0)
+    _set_shared_screen_bounds(whole if near_plane else _screen_share(low, high, zoom, shift, maxf(6.0, reach + 1.0) / screen.x, maxf(6.0, reach + 1.0) / screen.y))
+    _set_player_contact_bounds(whole if own_near_plane else _screen_share(own_low, own_high, zoom, shift, maxf(6.0, reach + 2.0) / screen.x, maxf(6.0, reach + 2.0) / screen.y))
+
+
+static func _screen_share(low: Vector2, high: Vector2, zoom: Vector2, shift: Vector2, wide: float, tall: float) -> Vector4:
+    if low.x > high.x:
+        return Vector4.ZERO
+    return Vector4(clampf(low.x * zoom.x + shift.x - wide, 0.0, 1.0), clampf(shift.y - high.y * zoom.y - tall, 0.0, 1.0),
+        clampf(high.x * zoom.x + shift.x + wide, 0.0, 1.0), clampf(shift.y - low.y * zoom.y + tall, 0.0, 1.0))
+
+
 func _update_shared_screen_bounds(camera: Camera3D) -> void:
     if _screen_material == null:
         return
     var screen_size: Vector2 = source_viewport.get_visible_rect().size
     if screen_size.x < 1.0 or screen_size.y < 1.0:
+        return
+    if _combat_scene_mode and camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+        _update_combat_bounds(camera, screen_size)
         return
     var low := Vector2(1000000.0, 1000000.0)
     var high := Vector2(-1000000.0, -1000000.0)
@@ -1367,7 +1450,7 @@ func _rescan() -> bool:
             if _nexus_room_budget and bool(node.get_meta("sera_generated_live_edge", false)) and (
                     bool(node.get_meta("sera_skip_common_id_outline", false))):
                 continue
-            if node is Node3D:
+            if node is Node3D and not node.has_meta(&"sera_welded"):   # まとめて描く部品は、まとめた1枚の方を数える
                 var part: Node3D = node as Node3D
                 var skip_ink: bool = bool(
                     part.get_meta("sera_outline_occluder_only", false))
@@ -1437,6 +1520,11 @@ func _rescan() -> bool:
             actor_keys.append(candidate_key)
         else:
             other_keys.append(candidate_key)
+    _only_actors = true
+    for key in desired:
+        if _only_actors and (bool(desired[key]["protected_emission"]) or not bool(desired[key]["occluder"]) and (
+                not _outline_role(desired[key]["node"]) in [1, 6] or bool((desired[key]["node"] as Node).get_meta("sera_outline_instanced_roles", false)))):
+            _only_actors = false
     for key in actor_keys + other_keys:
         if _copies.has(key):
             continue
@@ -1450,6 +1538,8 @@ func _rescan() -> bool:
         if source is MultiMeshInstance3D:
             var mesh_batch: MultiMesh = (source as MultiMeshInstance3D).multimesh
             instance_count = mesh_batch.instance_count if mesh_batch != null else 1
+        elif source.has_meta(&"sera_id_parts"):
+            instance_count = int(source.get_meta(&"sera_id_parts"))    # 1枚にまとめた部品は、部品の数だけ番号を取る
         # Preserve one ID draw call per MultiMesh with per-instance red
         # palette indices where possible. Seven repeating IRIS IDs do NOT
         # guarantee contact seams between every neighboring instance.
@@ -1555,6 +1645,12 @@ func _rescan() -> bool:
                 mat.set_shader_parameter("player_tag", player_tag)
                 mat.set_shader_parameter("use_instance_roles", bool(
                     source.get_meta("sera_outline_instanced_roles", false)))
+            elif source.has_meta(&"sera_id_parts"):
+                mat.shader = SHARED_ID_PARTS
+                mat.set_shader_parameter("mesh_id_base", identification)
+                mat.set_shader_parameter("use_part_ids", per_instance_id or instance_count == 1)
+                mat.set_shader_parameter("role_code", role)
+                mat.set_shader_parameter("player_tag", player_tag)
             else:
                 mat.shader = SHARED_ID_CLOSED if closed else SHARED_ID_OPEN
                 # An odd stride permutes all 4096 IDs and separates adjacent codes.
@@ -1632,11 +1728,11 @@ func _rebuild_sync_groups() -> void:
 # NEXUS keep their own meshes. Skinned and morphing meshes also do.
 func _id_mesh(source: Mesh) -> Mesh:
     var parts := source as ArrayMesh
+    if parts != null and parts.has_meta(&"sera_id_mesh"):
+        return parts.get_meta(&"sera_id_mesh")
     if not _combat_scene_mode or parts == null or parts.get_surface_count() < 2 \
             or parts.get_blend_shape_count() > 0:
         return source
-    if parts.has_meta(&"sera_id_mesh"):
-        return parts.get_meta(&"sera_id_mesh")
     var points := PackedVector3Array()
     var order := PackedInt32Array()
     for surface in parts.get_surface_count():
@@ -1670,6 +1766,7 @@ func _note_visibility_change(key: int) -> void:
 func _stop_watching(key: int) -> void:
     _drawn_keys.erase(key)
     _visibility_changed_keys.erase(key)
+    _combat_records.erase(key)
     _seen_meshes.erase(key)
     var ref: WeakRef = _source_refs.get(key) as WeakRef
     var source: Node3D = ref.get_ref() as Node3D if ref != null else null
@@ -1682,6 +1779,7 @@ func _stop_watching(key: int) -> void:
 func _combat_keys_to_sync() -> Array:
     if _recheck_visibility:
         _recheck_visibility = false
+        _combat_records.clear()
         _drawn_keys.clear()
         _visibility_changed_keys.clear()
         return _copies.keys()
@@ -1729,6 +1827,7 @@ func _visible_combat_pose(source: Node3D) -> Transform3D:
     if _combat_anchor_pose_frame != frame:
         _combat_anchor_pose_frame = frame
         _combat_anchor_pose_cache.clear()
+        _combat_anchor_of.clear()
     var anchor: Node3D = source
     while is_instance_valid(anchor):
         if anchor.physics_interpolation_mode == (
@@ -1749,7 +1848,150 @@ func _visible_combat_pose(source: Node3D) -> Transform3D:
     return source.global_transform
 
 
+## 親から上をたどって見つかる、補間の基準。同じ関節に付いた部品は答えが同じなので、1コマに1回だけたどる。
+func _combat_anchor(parent: Node) -> Array:
+    var key: int = parent.get_instance_id()
+    var known: Variant = _combat_anchor_of.get(key)
+    if known != null:
+        return known
+    var found: Array = []
+    var anchor := parent as Node3D
+    if is_instance_valid(anchor):
+        if anchor.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
+            found = [anchor.get_global_transform_interpolated(), anchor.global_transform.affine_inverse()]
+        elif anchor.get_parent() != null:
+            found = _combat_anchor(anchor.get_parent())
+    _combat_anchor_of[key] = found
+    return found
+
+
+## 戦闘の間の _sync_copies。することは同じで、部品ごとに毎コマ調べ直していた物を控えておく。
+func _sync_combat_copies() -> bool:
+    var dirty: bool = false
+    var frame: int = Engine.get_process_frames()
+    if _combat_anchor_pose_frame != frame:
+        _combat_anchor_pose_frame = frame
+        _combat_anchor_pose_cache.clear()
+        _combat_anchor_of.clear()
+    for key in _combat_keys_to_sync():
+        var record: Array = _combat_records.get(key, [])
+        if record.is_empty():
+            var ref: WeakRef = _source_refs.get(key) as WeakRef
+            var from := ref.get_ref() as Node3D if ref != null else null
+            var to := _copies[key] as Node3D
+            if not is_instance_valid(from):
+                if is_instance_valid(to):
+                    to.visible = false
+                _scan_dirty = true
+                continue
+            if not is_instance_valid(to):
+                continue
+            record = [from, to, to.global_transform, (from as GeometryInstance3D).get_aabb(), from is MeshInstance3D and to is MeshInstance3D, _is_player_source(key, from), _styled_sources.has(key)]
+            _combat_records[key] = record
+        if not is_instance_valid(record[0]):
+            _combat_records.erase(key)
+            if is_instance_valid(record[1]):
+                (record[1] as Node3D).visible = false
+            _scan_dirty = true
+            continue
+        if not is_instance_valid(record[1]):
+            _combat_records.erase(key)
+            continue
+        var source: Node3D = record[0]
+        var clone: Node3D = record[1]
+        var show_id: bool = source.is_visible_in_tree()
+        var visibility_changed: bool = clone.visible != show_id
+        if visibility_changed:
+            clone.visible = show_id
+            dirty = true
+        if not show_id:
+            _drawn_keys.erase(key)
+            continue
+        _drawn_keys[key] = true
+        var pose: Transform3D
+        if source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
+            pose = source.get_global_transform_interpolated() * (source.global_transform.affine_inverse() * source.global_transform)
+        else:
+            var parent: Node = source.get_parent()
+            var known: Variant = _combat_anchor_of.get(parent.get_instance_id())
+            var anchor: Array = _combat_anchor(parent) if known == null else known
+            pose = source.global_transform if anchor.is_empty() else (anchor[0] as Transform3D) * ((anchor[1] as Transform3D) * source.global_transform)
+        var transform_changed: bool = record[2] != pose
+        if transform_changed:
+            record[2] = pose
+            clone.global_transform = pose
+            dirty = true
+        if (visibility_changed or transform_changed) and source.has_meta(&"sera_cinema_rigid_id") \
+                and source.get_meta(&"sera_cinema_rigid_id") and clone is MeshInstance3D:
+            clone.force_update_transform()
+            RenderingServer.instance_set_transform((clone as MeshInstance3D).get_instance(), pose)
+        if record[4]:
+            var original: MeshInstance3D = record[0]
+            if _seen_meshes.get(key) != original.mesh:
+                _seen_meshes[key] = original.mesh
+                (clone as MeshInstance3D).mesh = _id_mesh(original.mesh)
+                record[3] = original.get_aabb()
+                dirty = true
+            if original.has_meta(&"sera_outline_skin_pose_stamp") or original.has_meta(&"sera_outline_sync_morph") or clone.has_meta(&"sera_wr05_skin_proxy"):
+                dirty = _sync_soft_copy(original, clone as MeshInstance3D) or dirty
+        else:
+            record[3] = (source as GeometryInstance3D).get_aabb()
+            dirty = _sync_batch_copy(key, source, clone) or dirty
+    return dirty
+
+
+func _sync_batch_copy(key: int, source: Node3D, clone: Node3D) -> bool:
+    var dirty: bool = false
+    if _shared_scene_mode and source is MultiMeshInstance3D:
+        # MultiMesh is shared with the opaque source; in-place animated
+        # instance transforms do not change the resource identity.
+        var parent_node: Node = source.get_parent()
+        var stamp: int = int(parent_node.get_meta(
+            "sera_outline_pose_stamp", 0)) if parent_node != null else 0
+        if stamp != int(_pose_stamps.get(key, -1)):
+            _pose_stamps[key] = stamp
+            dirty = true
+    if source is MultiMeshInstance3D and clone is MultiMeshInstance3D and (clone as MultiMeshInstance3D).multimesh != (
+            source as MultiMeshInstance3D).multimesh:
+        (clone as MultiMeshInstance3D).multimesh = (source as MultiMeshInstance3D).multimesh
+        dirty = true
+    return dirty
+
+
+# WR05 binds its hand skeleton lazily when the weapon is equipped, and the
+# opening hand changes its silhouette via blend shapes.
+func _sync_soft_copy(original: MeshInstance3D, proxy: MeshInstance3D) -> bool:
+    var dirty: bool = false
+    if original.has_meta(&"sera_outline_skin_pose_stamp"):
+        var hand_skeleton := original.get_node_or_null(original.skeleton) as Skeleton3D
+        if hand_skeleton != null and original.skin != null:
+            var hand_path := hand_skeleton.get_path()
+            if proxy.skin != original.skin or proxy.skeleton != hand_path:
+                proxy.skin = original.skin
+                proxy.skeleton = hand_path
+                dirty = true
+            var hand_stamp: int = int(original.get_meta(&"sera_outline_skin_pose_stamp"))
+            if hand_stamp != int(proxy.get_meta(&"sera_wr05_skin_proxy",-1)):
+                proxy.set_meta(&"sera_wr05_skin_proxy",hand_stamp)
+                dirty = true
+    elif proxy.has_meta(&"sera_wr05_skin_proxy"):
+        proxy.skin = null
+        proxy.skeleton = NodePath("")
+        proxy.remove_meta(&"sera_wr05_skin_proxy")
+        dirty = true
+    # Its ID mesh must match the actual pose, not the closed rest mesh.
+    if original.get_meta(&"sera_outline_sync_morph", false):
+        for morph in mini(original.get_blend_shape_count(), proxy.get_blend_shape_count()):
+            var weight := original.get_blend_shape_value(morph)
+            if proxy.get_blend_shape_value(morph) != weight:
+                proxy.set_blend_shape_value(morph, weight)
+                dirty = true
+    return dirty
+
+
 func _sync_copies() -> bool:
+    if _combat_scene_mode:
+        return _sync_combat_copies()
     var dirty: bool = false
     for key in _keys_to_sync():
         var ref: WeakRef = _source_refs.get(key) as WeakRef
@@ -1870,6 +2112,7 @@ func _clear_copies() -> void:
     _styled_sources.clear()
     _drawn_keys.clear()
     _visibility_changed_keys.clear()
+    _combat_records.clear()
     _player_source_keys.clear()
     _seen_meshes.clear()
     _recheck_visibility = true

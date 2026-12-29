@@ -2684,6 +2684,32 @@ func _bittaran_model_world_bounds() -> AABB:
 func _measure_model_world_bounds() -> AABB:
     if bittaran_rig == null:
         return AABB()
+    # 数える部品は、組み立てが終わった後は変わらない。毎コマさがさず、見つけた物を控える。
+    var meshes: Array = _framed_meshes
+    if meshes.is_empty():
+        meshes = _find_framed_meshes()
+        if bittaran_leg_wreck != null and is_node_ready():
+            _framed_meshes = meshes
+    var found: bool = false
+    var result := AABB()
+    # These are all 18 imported source meshes, including the mobile
+    # head, four real articulated legs/feet and the two dorsal rails.
+    for raw in meshes:
+        if not is_instance_valid(raw):
+            continue
+        var part: MeshInstance3D = raw as MeshInstance3D
+        if part == null or part.mesh == null:
+            continue
+        # The box around the eight turned corners, in one engine call.
+        var box: AABB = part.global_transform * part.get_aabb()
+        result = result.merge(box) if found else box
+        found = true
+    return result.grow(BITTARAN_FRAME_WORLD_PADDING) if found else AABB()
+
+
+var _framed_meshes: Array = []
+
+func _find_framed_meshes() -> Array:
     var meshes: Array = (bittaran_rig.get("mesh_nodes_by_uuid") as Dictionary).values()
     if bittaran_visual_r5 != null:
         meshes = []
@@ -2698,19 +2724,7 @@ func _measure_model_world_bounds() -> AABB:
         for side in ["L", "R"]:
             meshes.append(bittaran_railgun.find_child(
                 "RailgunSideBox_" + side, true, false))
-    var found: bool = false
-    var result := AABB()
-    # These are all 18 imported source meshes, including the mobile
-    # head, four real articulated legs/feet and the two dorsal rails.
-    for raw in meshes:
-        var part: MeshInstance3D = raw as MeshInstance3D
-        if part == null or not is_instance_valid(part) or part.mesh == null:
-            continue
-        # The box around the eight turned corners, in one engine call.
-        var box: AABB = part.global_transform * part.get_aabb()
-        result = result.merge(box) if found else box
-        found = true
-    return result.grow(BITTARAN_FRAME_WORLD_PADDING) if found else AABB()
+    return meshes
 
 
 func _bittaran_camera_bounds_corners() -> Array[Vector3]:

@@ -7,6 +7,7 @@ extends Node3D
 # Committed native scene generated from the approved GLB. The editor's
 # local import cache is not distributed by GitSync and isn't a runtime prerequisite.
 const SCENE: PackedScene = preload("res://models/bosses/bittaran_r6_runtime.scn")
+const Weld := preload("res://scripts/sera_part_weld.gd")
 const SOURCE_SHA256 := "5ad0e68822c9fbf572be180d90ed3d31ee01a3812da8a7060995d25e6ba3f3de"
 # The trial changes the render mesh, not gameplay. Grounding and strike
 # AABBs use the original R5 samples in the same animated joint spaces.
@@ -414,7 +415,8 @@ func _paint_leg(code: String, skin: Material) -> void:
     for key in ["shin_", "hock_", "foot_"]:
         for child in marker(key + code).get_children():
             if child is MeshInstance3D:
-                (child as MeshInstance3D).material_overlay = skin
+                var whole := Weld.drawn_for(child)
+                (whole if whole != null else child as MeshInstance3D).material_overlay = skin
     for link in _telescopes[code]:
         for stage in ["Gland", "StageA", "StageB"]:
             (link[stage] as MeshInstance3D).material_overlay = skin

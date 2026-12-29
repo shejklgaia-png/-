@@ -161,6 +161,8 @@ func _break(code: String) -> void:
     # 灯は消えた色にする。橙に光らせない。橙に灯った脚は「空を切って開いた脚」の印なので、混ざらないようにする。
     var was: Array = []
     for part: MeshInstance3D in leg["frame"]:
+        if part.has_meta(&"sera_welded"):    # 灯の無い部品
+            continue
         for surface in part.mesh.get_surface_count():
             if not part.get_active_material(surface) is ShaderMaterial:
                 was.append([part, surface, part.get_surface_override_material(surface)])

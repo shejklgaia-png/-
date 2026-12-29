@@ -438,6 +438,41 @@ func _material_records(root: Node3D, descend: bool) -> Array[Dictionary]:
             records.append_array(_material_records(child, true))
     return records
 
+const NO_BOX := AABB(Vector3(INF, INF, INF), Vector3.ZERO)
+var _box_meshes: Dictionary = {}     # 関節 -> その下の部品。関節に物が増えるか減るまで使い回す
+
+## 部品の箱を世界の向きで全部囲む箱。角を1つずつ集めるのと同じ答えで、1部品を1回の計算で済ませる。
+func _grown_box(node: Node3D, descend: bool) -> AABB:
+    var key: int = node.get_instance_id() * 2 + int(descend)
+    var meshes: Variant = _box_meshes.get(key)
+    if meshes == null:
+        meshes = [] as Array[MeshInstance3D]
+        _gather_box_meshes(node, descend, meshes)
+        _box_meshes[key] = meshes
+    var box := NO_BOX
+    var first: bool = true
+    for piece: MeshInstance3D in meshes:
+        var mesh: Mesh = piece.mesh
+        if mesh == null:
+            continue
+        var own: AABB = piece.global_transform * mesh.get_aabb()
+        box = own if first else box.merge(own)
+        first = false
+    return box
+
+func _gather_box_meshes(node: Node3D, descend: bool, meshes: Array[MeshInstance3D]) -> void:
+    if not node.child_entered_tree.is_connected(_forget_box_meshes):
+        node.child_entered_tree.connect(_forget_box_meshes)
+        node.child_exiting_tree.connect(_forget_box_meshes)
+    for child in node.get_children():
+        if child is MeshInstance3D:
+            meshes.append(child)
+        elif descend and child is Node3D and not child is Area3D:
+            _gather_box_meshes(child, true, meshes)
+
+func _forget_box_meshes(_child: Node) -> void:
+    _box_meshes.clear()
+
 func _append_mesh_bounds(node: Node3D, bounds: Array[Vector3],
         descend: bool) -> void:
     for child in node.get_children():
@@ -722,17 +757,13 @@ func _bounds(id: String) -> AABB:
     id = _normalize_boss_part(id)
     if not installed or not bone_nodes.has(id):
         return AABB(Vector3(-0.4, 0.0, -0.4), Vector3(0.8, 0.8, 0.8))
-    var points: Array[Vector3] = []
     # A shin lock follows the lower bone and its foot, not the whole leg.
-    _append_mesh_bounds(bone_nodes[id], points, id.begins_with("leg_"))
-    if points.is_empty():
+    var box: AABB = _grown_box(bone_nodes[id], id.begins_with("leg_"))
+    if box == NO_BOX:
         return AABB(bone_nodes[id].global_position - Vector3.ONE * 0.4,
             Vector3.ONE * 0.8)
-    var minimum: Vector3 = points[0]
-    var maximum: Vector3 = points[0]
-    for point in points:
-        minimum = minimum.min(point)
-        maximum = maximum.max(point)
+    var minimum: Vector3 = box.position
+    var maximum: Vector3 = box.end
     var size: Vector3 = maximum - minimum
     var minimum_size: Vector3 = MIN_BODY_BOX if id.is_empty() or id == "head" else MIN_SHIN_BOX
     size = size.max(minimum_size)
@@ -744,16 +775,8 @@ func _bounds(id: String) -> AABB:
 func _shin_mesh_bounds(id: String) -> AABB:
     if not SHIN_BONES.has(id) or not bone_nodes.has(id):
         return AABB()
-    var vertices: Array[Vector3] = []
-    _append_mesh_bounds(bone_nodes[id], vertices, false)
-    if vertices.is_empty():
-        return _bounds(id)
-    var low: Vector3 = vertices[0]
-    var high: Vector3 = vertices[0]
-    for vertex in vertices:
-        low = low.min(vertex)
-        high = high.max(vertex)
-    return AABB(low, high - low)
+    var box: AABB = _grown_box(bone_nodes[id], false)
+    return _bounds(id) if box == NO_BOX else box
 
 func get_shin_selection_box(id: String) -> AABB:
     ## Read-only world-space volume for lock diagnostics and tests. This

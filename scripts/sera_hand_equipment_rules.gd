@@ -40,9 +40,25 @@ const COMBO_SETS: Dictionary = {
     "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"], "PILE": ["BREACH"],
     "LONG": ["ROYAL", NORMAL, "FLOW"], "GREAT": [NORMAL, "GHEAVY", "FLOW"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
 # 選んでいるコンボセット（武器種 → セット）。セーブの値を sera_save.gd が入れる。
-static var combo_slots: Dictionary = {}
+static var combo_slots: Dictionary = {}:       # 選び直す時は、中を書き換えず丸ごと入れ替える
+    set(slots):
+        combo_slots = slots
+        _combo_known.clear()
+        _claw_known.clear()
+
+# 答えは武器の名前とコンボの選び方だけで決まり、戦闘では1コマに何十回も聞かれるので、控えておく
+static var _class_known: Dictionary = {}
+static var _combo_known: Dictionary = {}
+static var _claw_known: Dictionary = {}
 
 static func weapon_class(set_id: String) -> String:
+    var known: Variant = _class_known.get(set_id)
+    if known == null:
+        known = _weapon_class(set_id)
+        _class_known[set_id] = known
+    return known
+
+static func _weapon_class(set_id: String) -> String:
     if ARMS.has(set_id):
         return ARMS[set_id]
     if set_id in CLAWS:
@@ -60,6 +76,13 @@ static func combo_choice(group: String) -> String:
 
 # その武器で今使うコンボセット。空なら、もともとの連撃
 static func combo_for(set_id: String) -> String:
+    var known: Variant = _combo_known.get(set_id)
+    if known == null:
+        known = _combo_for(set_id)
+        _combo_known[set_id] = known
+    return known
+
+static func _combo_for(set_id: String) -> String:
     if ARM_COMBOS.has(set_id):
         return ARM_COMBOS[set_id]
     var chosen := combo_choice(weapon_class(set_id))
@@ -102,6 +125,13 @@ static func holds_shaft(set_id: String) -> bool:
     return swings_greatsword(set_id) or (not combo_for(set_id).is_empty() and weapon_class(set_id) in ["POLE", "KATANA"])
 
 static func is_claw(set_id: String) -> bool:
+    var known: Variant = _claw_known.get(set_id)
+    if known == null:
+        known = _is_claw(set_id)
+        _claw_known[set_id] = known
+    return known
+
+static func _is_claw(set_id: String) -> bool:
     return set_id in CLAWS or is_fist(set_id) or is_arm_blade(set_id) or not combo_for(set_id).is_empty()
 
 # 盾を持たず、両腕で受けるもの（クロー・格闘腕・ツインブレード腕・道具腕・腕の長刃・双剣・拳・長柄）。大剣・長剣・刀は、コンボセットを入れても受けない
