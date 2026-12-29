@@ -170,9 +170,13 @@ func build_late(boss: Node3D) -> void:
     _hop("棚1", "sh0", "sh1", 22.4, Vector2(-3.4, -31.0), Vector2(1.5, -31.0), 18.2, Vector2(-3.8, -35.6), Vector2(-3.0, -36.4), 0.9, 0.72, true); _hop("棚2", "sh1", "sh2", 18.2, Vector2(-2.65, -38.4), Vector2(-2.65, -34.5), 14.0, Vector2(3.3, -37.4), Vector2(3.3, -35.8), 0.9, 0.72, true)
     _hop("棚3", "sh2", "sh3", 14.0, Vector2(2.65, -38.4), Vector2(2.65, -34.7), 9.6, Vector2(-3.3, -37.4), Vector2(-3.3, -35.8), 0.9, 0.72, true); _hop("底へ", "sh3", "keel", 9.6, Vector2(-2.65, -38.4), Vector2(-2.65, -34.7), 5.0, Vector2(0.7, -36.0), Vector2(0.7, -34.6), 0.9, 0.70, true)
     # 崩れ落ちた本体。背中と肩に載った盾2枚が、核への足場になる
-    _surface("pl0", [rest * Vector3(-0.85, 5.75, 1.75), rest * Vector3(0.60, 5.75, 1.75), rest * Vector3(0.60, 7.25, 0.25), rest * Vector3(-0.85, 7.25, 0.25)], rest.basis * Vector3(0, 1, 1).normalized(), rest * Vector3(0, 5.75, 1.75))
-    _flat("pl1", 8.84, [Vector2(-0.75, -1.35), Vector2(0.75, -1.35), Vector2(0.75, -0.25), Vector2(-0.75, -0.25)])
-    _hop("盾へ", "core", "pl0", 5.0, Vector2(-2.0, 3.6), Vector2(2.0, 3.6), 6.0, Vector2(-0.5, 1.45), Vector2(0.3, 1.45), 0.8); _hop("肩へ", "pl0", "pl1", 7.25, Vector2(-0.85, 0.25), Vector2(0.6, 0.25), 8.84, Vector2(-0.3, -0.8), Vector2(0.3, -0.8), 0.7, 0.42)
 ## 荷台で歩ける範囲。場面で変わる
+## ガーディアンを倒した後: 奥の門が開き、短い通路の先の、核の部屋まで1枚の床になる
+const HEART := Vector2(0, 27.0)
+func open_heart() -> void:
+    var q: Array = [Vector2(-4.0, -7.2), Vector2(4.0, -7.2), Vector2(6.1, -5.2), Vector2(6.1, 8.8), Vector2(4.2, 11.0), Vector2(1.5, 11.0), Vector2(1.5, 21.6)]
+    for i in 13: var a := PI - 0.34 - (TAU - 0.68) * i / 12.0; q.append(HEART + Vector2(sin(a), cos(a)) * 5.2)
+    q += [Vector2(-1.5, 21.6), Vector2(-1.5, 11.0), Vector2(-4.2, 11.0), Vector2(-6.1, 8.8), Vector2(-6.1, -5.2)]
+    _flat("core", 5.0, q); _box("core", 5.0, 0.0, 27.0, 1.75, 1.75, "core")
 func bed_poly(z0: float, z1: float, x0: float, x1: float) -> void:
     var old: Array = S.bed.obst if S.has("bed") else []; _deck("bed", 30.0, x0, x1, z0, z1); S.bed["part"] = "bed"; S.bed["base"] = b.rest["bed"].origin; S.bed.obst = old

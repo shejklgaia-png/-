@@ -21,6 +21,7 @@ global uniform mat4 mega_room;      // 画面の座標 → 重機の座標。床
 uniform float baked = 0.0;      // 中の部品だけ: 光る所からの照り返しが頂点に焼いてある
 uniform float beat = 0.0;       // 核の鼓動(0..1)。光の管と照り返しが、核から外へ脈打つ
 uniform float power = 1.0;      // 光る所の点灯。0=眠っている
+uniform vec2 alert = vec2(0.0);  // 核の部屋の警報。x: 赤さ(1を超えた分は、灯りの落ちた暗さ) y: 回る灯りの向き
 uniform float core = 0.0;       // 核。正面ほど白く、縁ほど深い青に、面ごとに段をつける
 uniform float dust = 0.0;       // 足元の土ぼこり。外の重機だけ
 uniform float neutral = 0.0;    // 1=灰色の塗装。影を赤茶に寄せず、灰色のまま落とす
@@ -41,16 +42,16 @@ float seen_by_sun(vec3 p) {      // 1=日なた 0=影。4点をなめらかに�
     return smoothstep(0.25, 0.75, mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y));
 }
 // 室内の床の明かり。核の真下の光る円と、床を走る光の線。いちばん近い光る所からの、向きと距離で照らす
-const vec3 PIT = vec3(0.0, 2.0, 2.45); const float ROOM_Z = -12.6; const float KEEL_Z = -30.6;
+const vec3 PIT = vec3(0.0, 2.0, 2.45); const float ROOM_Z = -12.6; const float KEEL_Z = -30.6; const vec3 HEART = vec3(0.0, 27.0, 2.55);
 float seg(vec2 p, vec2 a, vec2 b, inout vec2 near, float best) { vec2 e = b - a; vec2 q = a + e * clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0); float d = distance(p, q); if (d < best) { near = q; return d; } return best; }
 vec2 floor_light(vec3 w, vec3 n) {      // x: 円の光 y: 線の光
     vec3 p = (mega_room * vec4(w, 1.0)).xyz; vec3 m = mat3(mega_room) * n; vec2 out_ = vec2(0.0);
-    vec2 g = p.xz - PIT.xy; float gl = length(g); vec2 q = PIT.xy + g * min(1.0, PIT.z * 0.8 / max(gl, 0.01)); vec3 l = vec3(q.x, 5.0, q.y) - p; float d = length(l); float nd = dot(m, l / max(d, 0.01));
+    vec3 pit = p.z > 13.4 ? HEART : PIT; vec2 g = p.xz - pit.xy; float gl = length(g); vec2 q = pit.xy + g * min(1.0, pit.z * 0.8 / max(gl, 0.01)); vec3 l = vec3(q.x, 5.0, q.y) - p; float d = length(l); float nd = dot(m, l / max(d, 0.01));
     float flat_ = smoothstep(0.85, 0.95, m.y) * smoothstep(5.6, 5.3, p.y);      // 床そのもの: 光る所のまわりが、段をつけて明るむ
-    float fa = 1.0 / (1.0 + d * d / mix(22.0, 62.0, step(5.6, p.y) * baked)); float cel = 0.30 * smoothstep(-0.30, -0.22, nd) + 0.42 * smoothstep(0.10, 0.18, nd) + 0.40 * smoothstep(0.52, 0.60, nd); float e = max(0.0, gl - PIT.z);
+    float fa = 1.0 / (1.0 + d * d / mix(22.0, 62.0, step(5.6, p.y) * baked)); float cel = 0.30 * smoothstep(-0.30, -0.22, nd) + 0.42 * smoothstep(0.10, 0.18, nd) + 0.40 * smoothstep(0.52, 0.60, nd); float e = max(0.0, gl - pit.z);
     out_.x = mix(fa * cel, 0.62 * exp(-e / 1.6) + 0.10 * exp(-e / 6.0), flat_);
     vec2 a = vec2(abs(p.x), p.z); vec2 s = a; float b = 99.0;
-    if (p.z > ROOM_Z - 1.0) { b = seg(a, vec2(2.05, ROOM_Z), vec2(6.4, -2.2), s, b); b = seg(a, vec2(6.4, -2.2), vec2(6.4, 6.2), s, b); b = seg(a, vec2(6.4, 6.2), vec2(2.3, 10.4), s, b); } else b = seg(a, vec2(2.05, KEEL_Z), vec2(2.05, ROOM_Z), s, b);
+    if (p.z > 13.4) b = seg(a, vec2(2.03, 14.7), vec2(2.03, 21.5), s, b); else if (p.z > ROOM_Z - 1.0) { b = seg(a, vec2(2.05, ROOM_Z), vec2(6.4, -2.2), s, b); b = seg(a, vec2(6.4, -2.2), vec2(6.4, 6.2), s, b); b = seg(a, vec2(6.4, 6.2), vec2(2.3, 10.4), s, b); } else b = seg(a, vec2(2.05, KEEL_Z), vec2(2.05, ROOM_Z), s, b);
     l = vec3(s.x, 5.0, s.y) - vec3(a.x, p.y, a.y); d = length(l); nd = dot(vec3(m.x * (p.x < 0.0 ? -1.0 : 1.0), m.yz), l / max(d, 0.01)); fa = 1.0 / (1.0 + d * d / mix(3.2, 6.5, baked));
     out_.y = mix(fa * (0.22 * smoothstep(-0.30, -0.22, nd) + 0.40 * smoothstep(0.10, 0.18, nd) + 0.38 * smoothstep(0.55, 0.62, nd)), 0.46 * exp(-b / 0.55) + 0.10 * exp(-b / 2.2), flat_);
     if (p.z < -29.0 && p.y > 5.6) {      // 縦穴: 壁を下へ走る光の管が、足場の縁を照らす
@@ -91,6 +92,10 @@ void fragment() {
         int qx = int(FRAGCOORD.x) % 4; int qy = int(FRAGCOORD.y) % 4; int qz = qx ^ qy;
         int b = ((qz & 1) << 3) | ((qy & 1) << 2) | (qz & 2) | ((qy & 2) >> 1);
         if (a < (float(b) + 0.5) / 16.0) discard;
+    }
+    if (solid > 1.5) {      // 作業ロボは、カメラのすぐ前に来た時だけ網目で透ける
+        int qx = int(FRAGCOORD.x) % 4; int qy = int(FRAGCOORD.y) % 4; int qz = qx ^ qy; int b = ((qz & 1) << 3) | ((qy & 1) << 2) | (qz & 2) | ((qy & 2) >> 1);
+        if (smoothstep(2.4, 5.0, length(VERTEX)) < (float(b) + 0.5) / 16.0) discard;
     }
     vec3 tint = COLOR.rgb;   // 読み込みの時に線形へ直っている
     vec3 raw = texture(plates, vec3(UV, layer)).rgb; float grain = lin(raw.r); vec3 plate = vec3(grain); int lay = int(layer + 0.5);
@@ -181,6 +186,13 @@ void fragment() {
         if (baked > 0.5) c += paint * mix(vec3(1.0), tint * 1.6, 0.35) * live * (glow_v.x * vec3(3.10, 1.20, 0.28) + glow_v.y * vec3(0.34, 1.20, 1.45)) * (0.82 + 0.30 * beat);
         float rim = smoothstep(0.60, 0.72, 1.0 - abs(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), normalize(-VERTEX)))); c += neutral * rim * mix(vec3(0.36, 0.17, 0.05), vec3(0.15, 0.27, 0.31), smoothstep(-0.15, 0.45, n.y)) * mix(0.4, 1.0, occ);      // 動く相手の縁だけは、必ず拾う
     }
+    float red_ = 0.0;
+    float al = min(alert.x, 1.0);
+    if (al > 0.0 && lamp.w > 0.0) {      // 警報: 明るさは残して色だけを赤へ寄せ、回る灯りが壁をなめていく
+        vec3 rp = (mega_room * vec4(wp, 1.0)).xyz; vec3 rn = mat3(mega_room) * n; vec2 o = vec2(0.0, rp.z > 14.6 ? 27.0 : 2.0); vec2 rd = rp.xz - o; float rl = max(length(rd), 0.3);
+        float ray = pow(max(0.0, dot(rd / rl, vec2(cos(alert.y), sin(alert.y)))), 10.0) * smoothstep(-0.35, 0.35, -dot(normalize(vec3(rd.x, rn.y * 2.0, rd.y)), rn) + 0.25) * clamp(1.3 - rl / 16.0, 0.0, 1.0);
+        float y = dot(c, vec3(0.30, 0.56, 0.14)); float dk = mix(0.60, 1.0, smoothstep(0.10, 0.55, y)); c = mix(c, y * dk * vec3(1.22, 0.74, 0.70) + vec3(0.010, 0.0, 0.0), al * mix(0.85, 0.40, neutral)); c += (tint * plate * 0.55 + 0.09) * vec3(1.45, 0.17, 0.10) * ray * al * (2.0 - max(alert.x, 1.0)) * occ * 1.5; red_ = al; spend = max(spend, 0.8);
+    }
     if (lamp.w <= 0.0 && neutral < 0.5) spend = mix(1.0, mix(0.54, 0.94, mi), chroma) * mix(1.0, 0.80, smoothstep(30.0, 90.0, length(VERTEX)));      // 外の塗装: 日陰では色が抜け、日なたの面だけ黄色が立つ
     c = mix(vec3(dot(c, vec3(0.30, 0.56, 0.14))), c, spend);
     if (dust > 0.0) {                 // 低い所ほど、上を向いた面ほど、土がのる。段をつけて塗り分ける
@@ -194,6 +206,8 @@ void fragment() {
     float glow = emit * (1.0 - burn) * power;
     vec3 hot = tint * 1.25 + vec3(0.10, 0.05, 0.0); if (ed.w > 0.0) hot = mix(tint * (tint.b > tint.r ? vec3(0.20, 0.34, 0.48) : vec3(0.62, 0.50, 0.45)), mix(hot, vec3(1.0, 0.93, 0.74), 0.55 * smoothstep(0.55, 0.95, lamp_)), smoothstep(0.0, 0.6, lamp_));      // 灯りは、枠・硝子・芯の順に明るい
     if (core > 0.0) { float f = dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), normalize(-VERTEX)) + 0.10 * n.y; hot = mix(vec3(0.02, 0.30, 0.50), vec3(0.05, 0.62, 0.85), smoothstep(0.30, 0.34, f)); hot = mix(hot, vec3(0.22, 0.92, 1.0), smoothstep(0.62, 0.66, f)); hot = mix(hot, vec3(0.80, 1.0, 1.0), smoothstep(0.90, 0.93, f)); }
+    if (red_ > 0.0 && core <= 0.0) hot = mix(hot, dot(hot, vec3(0.30, 0.56, 0.14)) * vec3(1.55, 0.30, 0.20), red_ * 0.85);
+    if (alert.x > 1.0) { c *= mix(1.0, 0.17, alert.x - 1.0); hot *= mix(1.0, 0.03, alert.x - 1.0); }      // 灯りが落ちた部屋
     c = mix(c, hot, glow);
     float away = length(VERTEX);
     float hz = clamp((away - haze_range.x) / (haze_range.y - haze_range.x), 0.0, 1.0);

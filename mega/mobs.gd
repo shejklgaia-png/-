@@ -18,11 +18,11 @@ var mm := {}; var kills := 0; var hold := false; var fired: Array = []
 const ST := {
     "ground": {"fly": [[Vector3(27, 8.0, 37), Vector3(30, 9.2, 39.5), Vector3(33, 8.2, 42)]], "run": [Vector3(30.8, 0, 41.5), Vector3(27.4, 0, 37.5)], "air": 2},
     "C": {"fly": [[Vector3(26, 13, 31), Vector3(29, 14.2, 33.5), Vector3(32, 13.2, 36)]], "run": [Vector3(30.8, 0, 41.5), Vector3(27.4, 0, 37.5)], "cling": [[Vector3(11.6, 9.6, 48.4), Vector3(1, 0, 0)]], "eye": [Vector3(25.0, 13.0, 55.0)]},
-    "deck1_f": {"fly": [[Vector3(26.5, 13.4, 12), Vector3(29, 14.6, 14.5), Vector3(31.5, 13.6, 17)]], "run": [Vector3(20.6, 9.5, 5.4), Vector3(15.7, 9.5, 11.8)], "cling": [[Vector3(15.7, 14.3, 22.9), Vector3(0, -1, 0)], [Vector3(14.3, 13.0, 3.3), Vector3(0, -0.68, 0.73)]], "air": 1},
-    "deck1_m": {"fly": [[Vector3(27, 14.2, -9), Vector3(29.6, 15.4, -6.5), Vector3(32, 14.4, -4)]], "run": [Vector3(15.6, 9.5, -12.6)], "cling": [[Vector3(15.9, 14.3, -12.8), Vector3(0, -1, 0)], [Vector3(12.2, 12.0, -12.4), Vector3(1, 0, 0)]]},
-    "deck2": {"fly": [[Vector3(28.4, 19.2, -5), Vector3(30.6, 20.4, -8), Vector3(32.8, 19.4, -11)]], "run": [Vector3(13.0, 15, -28.9)], "cling": [[Vector3(13.0, 21.8, -14.3), Vector3(0, -1, 0)], [Vector3(13.6, 21.8, -22.0), Vector3(0, -1, 0)]], "eye": [Vector3(25.5, 19.6, -25.0)]},
+    "deck1_f": {"fly": [[Vector3(26.5, 13.4, 12), Vector3(29, 14.6, 14.5), Vector3(31.5, 13.6, 17)]], "run": [Vector3(20.6, 9.5, 5.4), Vector3(15.7, 9.5, 11.8)], "cling": [[Vector3(16.4, 13.78, 22.55), Vector3(0, -1, 0)], [Vector3(15.35, 13.54, 3.75), Vector3(0, -0.68, 0.73)]], "air": 1},
+    "deck1_m": {"fly": [[Vector3(27, 14.2, -9), Vector3(29.6, 15.4, -6.5), Vector3(32, 14.4, -4)]], "run": [Vector3(15.6, 9.5, -12.6)], "cling": [[Vector3(15.9, 14.3, -12.8), Vector3(0, -1, 0)], [Vector3(12.39, 10.95, -13.45), Vector3(1, 0, 0)]]},
+    "deck2": {"fly": [[Vector3(28.4, 19.2, -5), Vector3(30.6, 20.4, -8), Vector3(32.8, 19.4, -11)]], "run": [Vector3(13.0, 15, -28.9)], "cling": [[Vector3(13.0, 21.8, -15.9), Vector3(0, -1, 0)], [Vector3(13.6, 21.8, -22.0), Vector3(0, -1, 0)]], "eye": [Vector3(25.5, 19.6, -25.0)]},
     "hoist": {"fly": [[Vector3(32, 21.0, -21), Vector3(34.5, 22.2, -24), Vector3(33, 24.4, -28)]], "run": [], "eye": [Vector3(30.5, 28.0, -7.0), Vector3(35.0, 25.0, -13.0)]},
-    "deck3": {"fly": [[Vector3(24.5, 26.4, -5), Vector3(27, 27.6, -2.5), Vector3(29.5, 26.6, 0)]], "run": [Vector3(9.7, 22.5, -12.4)], "hop": 3.0, "cling": [[Vector3(10.3, 28.8, -19.0), Vector3(0, -1, 0)]]},
+    "deck3": {"fly": [[Vector3(24.5, 26.4, -5), Vector3(27, 27.6, -2.5), Vector3(29.5, 26.6, 0)]], "run": [Vector3(9.7, 22.5, -12.4)], "hop": 3.0, "cling": [[Vector3(10.7, 28.8, -19.8), Vector3(0, -1, 0)]]},
     "bed": {"fly": [[Vector3(-7, 38.6, -51.5), Vector3(0, 40.0, -52.5), Vector3(7, 38.6, -51.5)]], "run": [], "air": 2, "eye": [Vector3(25.0, 43.5, -30.0), Vector3(-25.0, 43.5, -27.0)]}}
 
 func _mk(k: String, mesh: Mesh, n: int, mat: Material) -> void:

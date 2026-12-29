@@ -47,7 +47,7 @@ static func smoke(c: Node, b: Node3D, fx: Node3D, sec: float) -> void:
         t += c.DT; n += 1
         if n % 4 == 0:
             for q in [Vector3(2.08, 4.2, 1.9), Vector3(2.85, 4.4, 2.6)]:
-                for sx in ([1.0] if b.wrecked else [1.0, -1.0]): fx.add_puff(b.wat("head", Vector3(q.x * sx, q.y, q.z)), Vector3(0, 7.0, 0), lerpf(0.22, 0.48, t / sec), 0.55, Color("35302f"), false, 2.4)
+                for sx in ([-b.face] if b.wrecked else [1.0, -1.0]): fx.add_puff(b.wat("head", Vector3(q.x * sx, q.y, q.z)), Vector3(0, 7.0, 0), lerpf(0.22, 0.48, t / sec), 0.55, Color("35302f"), false, 2.4)
         if n % 8 == 0: for sx in [1.0, -1.0]: fx.steam(b.wat("head", Vector3(3.7 * sx, -1.6, 2.6)), Vector3(3.0 * sx, 1.0, 0), 0.26)
         await c.ticked
 ## 吠える息。口から前へ熱い息が流れ、床のほこりが低く外へ押し流される。機体の板や継ぎ目からも、ほこりが落ちる

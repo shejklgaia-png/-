@@ -1,0 +1,326 @@
+extends "res://mega/battle_late.gd"
+## ガーディアン戦と、奥の核。
+## 体力 100〜60 / 60〜30 / 30〜0 の3段階で、立ち方・速さ・技の組み合わせが変わる(曲の構成が変わる所に合わせてある。切り替わりは phase で知らせる)。
+## 40%を切ると、壁と天井のクレーンが割り込む。
+## いつでも斬れる。前へ出した盾が、刃の道を実際にふさいでいる時だけ弾かれる。技の後の隙は、深く入る。
+signal phase(n: int)
+const M := preload("res://mega/gmove.gd")
+const FLOORS := [0.60, 0.30, 0.0]; const TEMPO := [1.0, 1.07, 1.14]; const WILD := 0.40
+const BARE := 0.55            # 隙でない時に斬った時の入り方
+const FULL := 62.0            # 1回の隙で、これだけ斬られたら身を起こす
+const KIT := [["slap", "toss", "bloom", "snake"], ["slap", "combo", "toss", "dive", "snake", "bloom"], ["combo", "dive", "toss", "snake", "bloom"]]
+const FIRST := ["bloom", "snake", "combo"]      # 段階の初めの見せ技
+const CLOSE := ["slap", "combo"]; const FAR := ["toss", "dive"]; const RUSH := ["bloom", "snake"]
+const NEAR := 4.4
+const DOOR := Vector3(0.8, 5.0, -33.6)      # 船底の通路の入口。ここから再開する
+const HALL := AABB(Vector3(-7.9, 5.3, -9.2), Vector3(15.8, 13.0, 22.4)); const DEEP := AABB(Vector3(-7.45, 5.3, -9.2), Vector3(14.9, 13.0, 41.0))
+var gcut: Array = []; var clang_k := -1; var last := ""; var fars := 0; var back_ := false; var deep := 0.0; var cuts := 0; var cranes: Node3D = null; var wild := false; var crane_t := 0.0; var log_t: Array = []
+
+func reset() -> void:
+    super.reset(); foes.warden.aim = func(): return show.g.hub_at() if back_ else show.g.chest_at()
+    last = ""; fars = 0; wild = false; back_ = false; M.stance = 0; show.tempo = 1.0; show.pinned = cornered; corner_ = false
+func hip() -> Vector3: return gl(show.g.parts.hip)
+func gl(n: Node3D) -> Vector3: return (show.g.get_parent() as Node3D).global_transform.affine_inverse() * n.global_position
+## 狭い奥の通路と核の部屋では、カメラもその形の中に収める
+func cam_keep(p: Vector3) -> Vector3:
+    if surf != "core" or foes.warden.hp > 0.0 or room.size == Vector3.ZERO: return super.cam_keep(p)
+    var q: Vector3 = into(p); var o := me(); q = q.clamp(room.position, room.end); var k := smoothstep(11.0, 13.8, q.z); q.x = clampf(q.x, -lerpf(7.4, 1.30, k), lerpf(7.4, 1.30, k)); var d := Vector2(q.x - o.x, q.z - o.z).length(); var top := lerpf(18.0, 8.6, k)
+    if q.z > 21.4: var v := Vector2(q.x, q.z - 27.0); var m_ := maxf(4.4, 1.30 if q.z < 22.2 else 0.0); if v.length() > m_ and q.z > 22.2: v = v.limit_length(m_); q.x = v.x; q.z = v.y + 27.0; top = 10.8
+    q.y = minf(o.y + lerpf(3.1, float(cs.h), smoothstep(2.0, 6.0, d)), top); return boss.transform * q
+func into(w: Vector3) -> Vector3: return boss.transform.affine_inverse() * w      # 場面の座標 → 機体の座標
+
+# ---- 入る・再開する
+func enter_core() -> void:
+    var g := gen; save("S10"); freeze(); stand("core", Vector3(-0.2, 5, -5.6)); boss.parts.bed.visible = false
+    if Engine.has_meta("mega_wake"): quick_wake()
+    else:
+        show.later(1.0, func(): if alive(g): stand("core", Vector3(-0.2, 5, -2.4)))
+        await show.wake(); if not alive(g): return
+    Engine.set_meta("mega_wake", true); start_duel()
+## 2回目からは、降り立った所から始める
+func quick_wake() -> void:
+    if show.sky.a > 1.5: show.sky = air.background_color
+    air.background_color = Color("081218"); boss.parts.bed.visible = false; show.indoors(true); room = HALL; show.seat_guard(true)
+    boss.lost = 1.0; boss.s.merge({"agony": 0.0, "neck": show.REST_NECK, "pitch": show.REST_PITCH, "jaw": 11.0, "bite": 0.68, "slump": 1.0}, true)
+## 負けた後の再開: 船底の通路へ入る瞬間。奥に、降り立ったガーディアンが見えている
+func at_corridor() -> void:
+    Engine.set_meta("mega_wake", true); quick_wake(); room = AABB(); stand("keel", DOOR); pt = "S10"; bottom()
+func start_duel() -> void:
+    stone(); hole = ""; clean = false; if cranes == null: cranes = load("res://mega/cranes.gd").new(); cranes.setup(self)
+    camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
+
+# ---- 段階と、技の選び方
+func fight_guard() -> void:
+    var g := gen; var n := 0; var st := 0; show.fight_on(); phase.emit(0); await show.stride(Vector3(0, 5, 6.8), 1.0)
+    while alive(g) and foes.warden.hp > 0.0:
+        await show.settle(); if not alive(g): return
+        if st != gstage: st = gstage; n = 0; phase.emit(st); show.tempo = TEMPO[st]; await show.rally(st); if not alive(g): return
+        var k: String = FIRST[st] if n == 0 else pick()
+        if not wild and foes.warden.hp <= WILD: wild = true; k = "storm"
+        note("move", k); log_t.append(k); fars = fars + 1 if k in FAR else 0; last = k if k != "storm" else "dive"
+        await call(k); n += 1; if not alive(g): return
+        if foes.warden.hp > 0.0: await wait(0.22 / TEMPO[st])
+## 直前と同じ技は出さない。遠い技が2回続いて、まだ離れていれば、必ず突進
+func pick() -> String:
+    var l: Array = KIT[gstage].filter(func(k): return k != last); var near_ := flat(me(), hip()) < NEAR; var by_ := func(s: Array) -> Array: return l.filter(func(k): return k in s)
+    if near_ and randf() < 0.7 and not by_.call(CLOSE).is_empty(): l = by_.call(CLOSE)
+    elif fars >= 2 and not near_: l = by_.call(RUSH)
+    elif not near_: l = by_.call(FAR + RUSH)
+    return l[randi() % l.size()]
+## 相手を壁ぎわへ追い詰めていて、もう前へ出る必要が無い
+var corner_ := false
+func cornered() -> bool:
+    var p := me(); var w := maxf(absf(p.x) - 4.4, -4.9 - p.z); corner_ = flat(p, hip()) < (4.9 if corner_ else 3.8) and w > (-0.8 if corner_ else 0.0); return corner_
+
+# ---- 斬れるか
+## セラの刃から急所までの道を、いま前へ出している盾がふさいでいるか
+var scr_n := -1; var scr := -1; var half := Vector2.ZERO
+func screened() -> int:
+    if scr_n == tick_n: return scr
+    scr_n = tick_n; scr = -1; var g: Node3D = show.g; var a := me() + Vector3.UP * 1.3; var z: Vector3 = into(foes.warden.aim.call())
+    if half == Vector2.ZERO: var bx: AABB = g.shields[0].mesh.get_aabb(); half = Vector2(bx.size.x, bx.size.y) * 0.47
+    for i in 6:
+        var t: Transform3D
+        if g.loose.has(i):
+            if show.stuck_at.has(i): continue
+            t = g.loose[i]
+        elif (g.front_on and g.s.wall > 0.55) or (i == g.one_i and g.s.one > 0.6): t = g.slot(i)
+        else: continue
+        var iv := t.affine_inverse(); var p := iv * a; var q := iv * z; if p.z * q.z > 0.0: continue
+        var h := p.lerp(q, p.z / (p.z - q.z)); if absf(h.x) < half.x and absf(h.y) < half.y: scr = i; return scr
+    return scr
+func up_high() -> bool: return hip().y > 9.3
+func is_open(id: String) -> bool:
+    if id != "warden": return super.is_open(id)
+    return is_instance_valid(show.g) and not up_high() and screened() < 0
+func hit(id: String, raw: float) -> bool:
+    if id == "core": var gone := super.hit(id, raw); hit_core(); return gone
+    if id != "warden": return super.hit(id, raw)
+    var was: float = foes.warden.hp; var lo: float = FLOORS[gstage]; if was <= 0.0 or not is_open(id): return false
+    if hole == "": raw *= BARE
+    var p: Vector3 = foes.warden.aim.call(); fx.shards(p, 5, 0.18, 7.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); foes.warden.hp = maxf(lo, was - raw / HP[id]); note("hit", [id, snappedf(foes.warden.hp, 0.01)]); cuts += 1; deep += raw
+    var u: Vector3 = (show.g.transform.basis.inverse() * ((hip() - me()) * Vector3(1, 0, 1))).normalized(); var k := 1.0 if hole != "" else 0.72; show.g.flinch(Vector3(150 if back_ else -135, 150 * (1 - 2 * (cuts % 2)), 95 * (1 - 2 * (cuts % 2))) * k, u * 3.4 * k)      # 斬られた側へ肩が流れ、頭が遅れて振れる
+    if deep >= FULL and not gcut.is_empty(): gcut[-1] = true
+    if foes.warden.hp > lo + 0.001: return false
+    foes.warden.hp = lo; later.append(broke_part.bind(id)); return lo <= 0.0
+func flash(id: String) -> void:
+    if id != "warden": super.flash(id); return
+    for q in (["hub", "vert"] if back_ else ["body"]): show.g.flash(q, 0.55 if hole != "" else 0.40)
+## 区切りまで削った
+func broke_part(id: String) -> void:
+    if id != "warden": super.broke_part(id); return
+    show.boom(foes.warden.aim.call(), 1.0, 0.5); if not gcut.is_empty(): gcut[-1] = true
+    if foes.warden.hp <= 0.0: note("die", "warden"); quit_act(); hole = ""; enter_end(); return
+    gstage = mini(gstage + 1, 2)
+## 盾に弾かれた
+func clang() -> void:
+    var k := int(m.combat_state) * 10 + int(m.strike_index); if k == clang_k or float(rig.call("get_clip_time")) < 0.14: return
+    clang_k = k; var i := screened(); if i < 0 or flat(me(), hip()) > 4.4: return
+    var g: Node3D = show.g; var t: Transform3D = g.loose[i] if g.loose.has(i) else g.slot(i); var p: Vector3 = boss.W(t.origin).lerp(W() + Vector3.UP * 1.3, 0.35); snd("guard", 0.9); g.flash("sh%d" % i, 0.9); fx.shards(p, 9, 0.12, 8.0); tip("noslash,around")
+
+# ---- 1コマ
+func before(dt: float) -> void:
+    super.before(dt)
+    if surf == "core" and warden != null and foes.warden.hp > 0.0 and is_instance_valid(show.g):
+        var z := Vector3(sin(show.g.rotation.y), 0, cos(show.g.rotation.y)); var d := (me() - hip()).dot(z); back_ = d < (0.35 if back_ else -0.35)      # 後ろへ回ったら、狙いは背骨の継ぎ目へ
+        if wild and not busy and cranes != null: butt_in(dt)
+func after(dt: float) -> void:
+    super.after(dt)
+    if surf == "core" and act == "strike" and warden != null and foes.warden.hp > 0.0: clang()
+    if surf == "core" and foes.warden.hp <= 0.0 and live:
+        if show.dimmed: show.ember()
+        deep_dt(dt); bleed(dt)
+
+# ---- 当たる。盾・拳・体が、実際に触れた時だけ
+func arms_now() -> Array:
+    var o := [[hip(), 1.15]]; for i in show.g.loose: if not show.stuck_at.has(i): o.append([(show.g.loose[i] as Transform3D).origin, 1.55])
+    for k in ["handL", "handR"]: o.append([gl(show.g.parts[k]), 1.05])
+    return o
+## 今の動きから読んだ、sec 秒後にいる所。読むのは走る速さまで。払い(回避)の伸びは読まないので、引きつけて払えば外れる
+func ahead(sec: float) -> Vector3: var q := me() + mv.limit_length(4.4) * clampf(sec, 0.0, 0.6) * 0.92; return Vector3(clampf(q.x, -5.9, 5.9), q.y, clampf(q.z, -6.2, 5.8))
+func brush(extra := 0.0) -> bool:
+    for q in arms_now(): if q[0].y < 9.6 and flat(me(), q[0]) < q[1] + 0.35 + extra: return true
+    return false
+func from_hip() -> Vector3: return boss.transform.basis * (me() - hip())
+func watch(D: Dictionary, clk: Array, dmg: Array) -> void:
+    var g := gen
+    for i in D.hits.size():
+        while alive(g) and clk[0] < D.hits[i] - 0.10:
+            if clk[0] > D.hits[i] - 0.55: alarm = Vector2(T, T + 0.68)
+            await ticked
+        while alive(g) and clk[0] < D.hits[i] + 0.12:
+            if brush(): hurt_by(from_hip(), dmg[i][0], dmg[i][1]); break
+            await ticked
+## 突進の当たり。技の時計で a から b まで、触れたら1回だけ。体の通る線から見て、セラのいる側(左右の近い方)へ弾き出す。壁が近ければ反対側へ
+func rush(a: float, b: float, dmg: float, extra := 0.0) -> void:
+    var g := gen; var jb: int = show.job; var k: Array = show.clk; var was := hip(); var go := Vector3.ZERO; await ticked
+    while alive(g) and jb == show.job and k[0] < a:
+        if k[0] > a - 0.6: alarm = Vector2(T, T + 0.2)
+        await ticked
+    was = hip()
+    while alive(g) and jb == show.job and k[0] < b:
+        alarm = Vector2(T, T + 0.1); var h := hip(); go = go.lerp((h - was) * Vector3(1, 0, 1), 0.5); was = h
+        if brush(extra): hurt_by(boss.transform.basis * aside(h, go), dmg, true); return
+        await ticked
+func aside(h: Vector3, go: Vector3) -> Vector3:
+    var p := me(); if go.length() < 0.001: go = p - h
+    go.y = 0.0; go = go.normalized(); var r := Vector3(-go.z, 0, go.x); var d := (p - h).dot(r); var s := signf(d) if absf(d) > 0.05 else (1.0 if (-p).dot(r) > 0.0 else -1.0)
+    var gap := func(k: float) -> float: var u: Vector3 = r * k; var x: float = (6.4 - p.x * signf(u.x)) / maxf(absf(u.x), 0.01); var z: float = ((6.0 - p.z) if u.z > 0.0 else (p.z + 6.4)) / maxf(absf(u.z), 0.01); return minf(x, z)
+    if gap.call(s) < 2.2 and gap.call(-s) > gap.call(s): s = -s
+    return r * s + go * 0.25
+func struck_by(u: Vector3, dmg: float) -> void: hurt_by(boss.transform.basis * u, dmg, true)      # クレーンが、動いている向きへ弾く
+## 隙。時計が a を過ぎたら、深く斬れる
+func expose(a: float, k: String) -> void:
+    var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
+    if alive(g) and jb == show.job and foes.warden.hp > 0.0: hole = k; deep = 0.0; tip("around,slash" if k == "back" else "slash"); vent()
+## 隙の間は、背中の輪が開いて、背骨の継ぎ目から熱い蒸気を吐く。斬れる所が、見て分かる
+func vent() -> void:
+    var g := gen; var h := hole; if not show.g.front_on: show.g.tw("gap", 0.46, 0.35)
+    while alive(g) and hole == h and hole != "":
+        var z: Vector3 = show.g.transform.basis.z; var p: Vector3 = into(show.g.hub_at()) if h == "back" else into(show.g.chest_at()); fx.steam(boss.W(p - z * 0.3), boss.transform.basis * (-z * 1.6 + Vector3(randf_range(-1.6, 1.6), 1.8, 0)), 0.34); await wait(0.16)
+func shut() -> void: hole = ""; gcut = []; show.g.tw("gap", 0.22, 0.3)
+## 隙の終わり: 十分に斬られたか、時間が来たら
+func spent(c0: Array, most: float) -> Callable:
+    var g := gen; var t0 := [-1.0]; return func() -> bool:
+        if t0[0] < 0.0: t0[0] = T
+        return c0[0] or T - t0[0] > most or not alive(g)
+
+# ---- 技
+func slap() -> void: var k := [0.0]; watch(M.SLAP_, show.clk, [[28.0, false], [50.0, true]]); await show.technique(M.SLAP_, {}, k)
+func combo() -> void: var k := [0.0]; tip("around"); watch(M.COMBO_, show.clk, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]]); await show.technique(M.COMBO_, {}, k)
+## 突進の後は、約半分の確率で、腕で払いながら飛び退る
+func leave() -> void:
+    var g := gen; var sw := randf() < 0.5; if opt.has("sweep"): sw = opt.sweep == "1"
+    if sw: note("move", "sweep"); swat()
+    await show.leave(sw); if alive(g): shut()
+func swat() -> void:
+    var g := gen; var jb: int = show.job; await ticked
+    while alive(g) and jb == show.job and show.clk[0] < 0.42:
+        if show.clk[0] > 0.05: alarm = Vector2(T, T + 0.2)
+        await ticked
+    while alive(g) and jb == show.job and show.clk[0] < 0.72:
+        var h := gl(show.g.parts["handR" if show.side > 0.0 else "handL"]); var u := from_hip().normalized()
+        if flat(me(), h) < 1.75 or flat(me(), hip()) < 1.7: hurt_by(u + boss.transform.basis * ((h - hip()) * Vector3(1, 0, 1)).normalized() * 0.8, 32.0, true); return
+        await ticked
+## 盾の花の突進。寄ってくる側の反対へ抜ける。背骨が伸び切ると、背中が空く
+func bloom() -> void:
+    var g := gen; var c0 := [false]; gcut = c0; tip("wait,side"); rush(1.36, 2.02, 52.0, 0.25); expose(2.15, "back")
+    await show.bloom(spent(c0, 2.6)); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); await leave()
+## 鎌首をもたげて、滑り込みながら薙ぐ。横の壁ぎわにいる相手には、盾の面を壁へ叩きつける
+func snake() -> void:
+    var g := gen; var c0 := [false]; gcut = c0; var p := me(); var w := signf(p.x) if absf(p.x) > 4.3 and p.z > -5.4 else 0.0; if opt.has("wall_"): w = float(opt.wall_)
+    if w != 0.0: note("move", "crush")
+    tip("wait,side"); if w == 0.0: rush(2.62, 3.05, 48.0, -0.55)
+    else: rush(2.70, 3.10, 54.0, 0.10)
+    expose(3.45, "back"); await show.snake_(spent(c0, 2.4), w); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); await leave()
+## 盾を4枚続けて投げ、殴り込む。投げた間は、胸が空く
+func toss() -> void:
+    var g := gen; var k := [0.0]; var D: Dictionary = M.THROW_.duplicate(); var to: Array = []; for i in 4: to.append(Vector3(0, 5, 0))
+    D["at"] = to; tip("run"); aim_shields(D, show.clk, to); await show.technique(D, {}, k); if not alive(g) or foes.warden.hp <= 0.0: return
+    var c1 := [0.0, false]; gcut = c1; watch(M.PUNCH_, show.clk, [[44.0, true]]); expose(1.15, "front"); var jb: int = show.job; var t0 := T; show.later(4.2, func(): if jb == show.job and gcut == c1: c1[1] = true)
+    await show.technique(M.PUNCH_, {}, c1); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); await home_()
+func aim_shields(D: Dictionary, clk: Array, to: Array) -> void:
+    var g := gen; var jb: int = show.job; await ticked
+    for i in 4:
+        while alive(g) and jb == show.job and clk[0] < D.throw[i][4] - 0.08:
+            var q := ahead(0.44); q = Vector3(clampf(q.x, -5.6, 5.6), 5.0, clampf(q.z, -5.8, 5.4)); for j in i: if flat(q, to[j]) < 1.7: q += (q - (to[j] as Vector3) + Vector3(0.1, 0, 0.1)).normalized() * 1.7
+            to[i] = q; await ticked
+        if not alive(g) or jb != show.job: return
+        show.later(0.38, func(): if alive(g): struck(boss.W(to[i]), 1.45, 26.0))
+## 壁際へ戻りながら、投げた盾を呼び戻す
+func home_() -> void:
+    var g := gen; var back := [false]; (func(): await show.pull_back(); back[0] = true).call(); var k := 0
+    for i in [1, 5, 0, 2]: if show.stuck_at.has(i) and show.g.loose.has(i): show.later(1.10 + 0.09 * k, func(): if alive(g) and foes.warden.hp > 0.0: show.recall(i, 0.50)); k += 1
+    await until(func(): return back[0] or not alive(g), 5.0); await until(func(): return show.g.loose.is_empty() or not alive(g), 2.0); show.stuck_at.clear()
+## 上からの花。食い込むと、背中が空く
+func dive(up_ := Callable()) -> void:
+    var g := gen; var S := hip(); var ex := clampf((Vector2(S.x, S.z - 9.4).length() - 2.5) * 0.07, 0.0, 0.7); var c0 := [false]; gcut = c0; tip("wait,side"); rush(2.56 + ex, 2.90 + ex, 56.0, 0.1); expose(3.05 + ex, "back"); shadow(2.0 + ex)
+    await show.dive_(spent(c0, 2.8), up_); if not alive(g) or foes.warden.hp <= 0.0: return
+    shut(); show.g.tw("crouch", 0.75, 0.3); await show.settle(); if alive(g): await home_()
+func shadow(a: float) -> void:
+    var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
+    if alive(g) and jb == show.job: fx.warn(boss.W(Vector3(clampf(me().x, -4.2, 4.2), 5, me().z)), 2.4, 0.66, true)
+## 40%を切った瞬間: 吊り上がったガーディアンが見下ろす下で、クレーンが続けて襲い、最後に本体が落ちてくる
+func storm() -> void:
+    var g := gen; var go := [false]; crane_t = 99.0; tip("run")
+    (func():
+        await wait(0.9); if not alive(g): return
+        snd("roar", 1.0); snd("alarm", 1.0); await wait(0.5)
+        for i in 5:
+            if not alive(g) or foes.warden.hp <= 0.0: return
+            cranes.strike(1.25 if i < 2 else 1.05); await wait(1.15 if i < 2 else 0.95)
+        await until(func(): return cranes.busy() < 2 or not alive(g), 2.0); go[0] = true).call()
+    await dive(func(): return go[0]); crane_t = 2.0
+## 割り込み: ガーディアンが離れている間だけ。隙や、殴り合いの最中には出さない
+func butt_in(dt: float) -> void:
+    crane_t -= dt; if crane_t > 0.0 or hole != "" or last in CLOSE or flat(me(), hip()) < 5.0: return
+    crane_t = [4.2, 4.2, 3.1][gstage] + randf() * 1.2; cranes.strike(1.25)
+    if gstage == 2: show.later(0.55, func(): if not busy and foes.warden.hp > 0.0 and hole == "": cranes.strike(1.25))
+
+# ---- 最期と、奥の核
+var heart: RefCounted = null; var red := 0.0; var red_to := 0.0; var siren_t := 0.0; var beams: Array = []; var gate_open := false
+func enter_end() -> void:
+    gen += 1; var g := gen; freeze(); hole = ""; gcut = []; wild = false; back_ = false; if cranes != null: cranes.stop()
+    stone(); await show.last_stand(); if not alive(g): return
+    # 奥の門が開き、核の光が通路へ漏れる
+    var z0 := clampf(hip().z + 2.4, 4.6, 8.2); film(func(t): return [boss.W(Vector3(1.3 - 0.15 * t, 7.0 + 0.1 * t, z0 + 0.5 * t)), boss.W(Vector3(0.0, 8.3, 15.6)), 60.0], 99.0)
+    await wait(0.35); snd("winch", 1.0); snd("steam", 1.0); boss.s.shake = maxf(boss.s.shake, 0.5); boss.tw("gate", 1.0, 1.5, "io"); map.open_heart(); gate_open = true; for i in 4: fx.steam(boss.W(Vector3([1.9, -1.9][i % 2], 6.0 + 2.2 * (i / 2), 14.2)), boss.transform.basis * Vector3([-1.6, 1.6][i % 2], 0.4, -1.6), 0.5)
+    await wait(1.55); snd("slam", 0.9); boss.s.shake = maxf(boss.s.shake, 0.35); await wait(0.55); if not alive(g): return
+    room = DEEP; go_at = boss.W(Vector3(0, 5, 21.0)); camset(0.01); cut = true; game_cam(99.0); release(); say()
+## 核の結晶を、かけらに分けておく
+func stone() -> void:
+    if heart != null: return
+    heart = load("res://mega/heartstone.gd").new(self); heart.build()
+## 部屋の色を赤へ。壁の灯りが回る
+func redden(k: float) -> void: red_to = k
+func deep_dt(dt: float) -> void:
+    if red == 0.0 and red_to == 0.0: return
+    red = move_toward(red, red_to, dt / 0.8); var a := Vector2(red, fmod(T * 3.9, TAU)); for k in boss.LIT + boss.CRANE: boss.mats[k].set_shader_parameter("alert", a)
+    if is_instance_valid(show.g) and warden != null: for k in show.g.mats: (show.g.mats[k] as ShaderMaterial).set_shader_parameter("alert", a)
+    if heart != null: heart.put("alert", red)
+    siren_t -= dt
+    if red_to > 0.3 and siren_t <= 0.0 and pace > 0.9: siren_t = TAU / 3.9; snd("siren", 0.55 + 0.35 * red)
+## 斬るたびに、ひびが広がる。明滅が荒くなり、漏れる光が伸び、部屋の明かりも揺れる
+var hurt_k := 0.0; var blink_ := 1.0; var wound := Vector3(0, 0, -1.5)
+func bleed(dt: float) -> void:
+    if heart == null or not heart.ready or foes.core.hp >= 1.0 or over: return
+    var k: float = 1.0 - foes.core.hp; hurt_k = lerpf(hurt_k, k, 1.0 - exp(-9.0 * dt)); var q := sin(T * 7.0) + 0.7 * sin(T * 17.3 + 1.0) + 0.5 * sin(T * 31.0); var dip := smoothstep(1.1 - 0.9 * k, 1.6 - 0.6 * k, q)
+    blink_ = lerpf(blink_, 1.0 - (0.35 + 0.35 * k) * dip + 0.18 * k, 1.0 - exp(-26.0 * dt)); heart.put("live", clampf(blink_, 0.0, 1.3)); heart.put("crack", 0.10 + 0.90 * hurt_k); boss.s.lamp = 40.0 * lerpf(1.0, clampf(blink_, 0.3, 1.25), 0.65); rays()
+func rays() -> void:      # ひびから漏れる光の筋
+    if beams.is_empty():
+        for i in 7:
+            var n := MeshInstance3D.new(); var q := CylinderMesh.new(); q.top_radius = 0.05; q.bottom_radius = 0.55; q.height = 1.0; q.cap_top = false; q.cap_bottom = false; q.radial_segments = 14; q.rings = 0; n.mesh = q
+            var mt := ShaderMaterial.new(); mt.shader = load("res://mega/beam.gdshader"); mt.set_shader_parameter("cone", 1.0); mt.render_priority = 4; n.material_override = mt; n.set_meta("sera_no_view_edges", true); boss.parts.kcore.get_parent().add_child(n); beams.append(n)
+    var o: Vector3 = boss.parts.kcore.position; var bs: Basis = boss.parts.kcore.transform.basis
+    for i in 7:
+        var on := smoothstep(0.10 + 0.11 * i, 0.24 + 0.11 * i, hurt_k); var n: MeshInstance3D = beams[i]; n.visible = on > 0.01 and heart.mat.get_shader_parameter("fly") == null or on > 0.01 and float(heart.mat.get_shader_parameter("fly")) < 0.0; if not n.visible: continue
+        var l: Vector3 = (wound.normalized() + Vector3(sin(i * 2.4) * 0.9, cos(i * 1.7) * 0.7, sin(i * 4.1) * 0.6)).normalized(); var d := (bs * l).normalized(); var len := (2.2 + 2.6 * hurt_k) * (0.8 + 0.2 * sin(T * 3.0 + i)); var x := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized(); var w := 0.7 + 0.5 * hurt_k
+        n.transform = Transform3D(Basis(x * w, -d * len, x.cross(-d).normalized() * w), o + d * (1.1 + len * 0.5)); (n.material_override as ShaderMaterial).set_shader_parameter("power", on * blink_ * (2.6 + 2.0 * hurt_k)); (n.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.55, 0.95, 1.0).lerp(Color(1.0, 0.86, 0.78), red))
+func hit_core() -> void:
+    if heart == null or not heart.ready: return
+    var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); var iv := K.affine_inverse()      # 場面の座標で見た核
+    if hurt_k < 0.02: wound = iv * (W() + Vector3.UP * 1.9); wound = wound.normalized() * 1.5; heart.put("hit", wound)
+    var p: Vector3 = K * (wound.normalized() * 1.5); fx.shards(p, 6, 0.16, 7.0); fx.spark(p, (W() - p).normalized() * 3.0 + Vector3.UP * 2.0, 14, 7.0); boss.s.shake = maxf(boss.s.shake, 0.35); if foes.core.hp < 0.95: redden(1.0)
+    if boss.s.gem_spin > 0.9: boss.tw("gem_spin", 0.0, 0.35, "out")
+    snd("creak", 0.5)
+    heart.put("flash", 0.5); show.later(0.07, func(): if heart != null: heart.put("flash", 0.0))
+func finale() -> void:
+    gen += 1; var g := gen; freeze(); go_at = Vector3.INF; if heart != null and not heart.ready: heart.build(false)
+    var C: Vector3 = boss.rest.kcore.origin; var p := me(); var u := ((C - p) * Vector3(1, 0, 1)).normalized(); var r := Vector3(-u.z, 0, u.x); boss.s.gem = 2.0
+    # セラの背中ごしに、限界を超えた核が白く膨らむ
+    film(func(t): return [boss.W(Vector3(p.x, 5, p.z) - u * (2.3 - 0.10 * t) + r * 0.95 + Vector3(0, 1.75, 0)), boss.W(C + Vector3(0, -0.45, 0)), 66.0], 99.0)
+    heart.put("crack", 1.0); snd("charge", 1.0); var t := 0.0
+    while t < 0.55 and alive(g): t += DT; heart.put("live", 1.0 + 1.2 * t); heart.put("flash", smoothstep(0.38, 0.55, t)); boss.s.lamp = 40.0 * (1.0 + 0.5 * t); boss.s.shake = maxf(boss.s.shake, 0.2 + t); await ticked
+    var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); heart.put("shy", (K.affine_inverse() * boss.W(Vector3(p.x, 7.0, p.z) - u * 2.3)).normalized())
+    # 砕ける。時間そのものを遅くして、かけらが飛び散る間を見せる
+    for n in beams: n.visible = false
+    snd("boom", 1.0); snd("break", 1.0); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
+    boss.tw("lamp", 6.0, 0.5, "out"); var f := 0.0
+    while f < 1.9 and alive(g):
+        f += DT; heart.put("fly", f); heart.put("flash", 1.0 - smoothstep(0.0, 0.05, f)); heart.put("live", 1.0)
+        pace = 1.0 if f < 0.05 else lerpf(0.09, 1.0, smoothstep(0.34, 0.75, f)); await ticked
+    pace = 1.0; boss.s.gem = 0.0; if not alive(g): pace = 1.0; return
+    await show.lights_out(); show.collapse(); await wait(6.0); if not over: m.goal_reached()

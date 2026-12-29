@@ -68,12 +68,14 @@ func _spine(dt: float) -> void:
     if vt == null: return
     var inv: Transform3D = (get_parent() as Node3D).global_transform.affine_inverse(); var hb: Transform3D = inv * parts.hub.global_transform; var a: Vector3 = hb * Vector3(0, 0, -0.14); var d := -hb.basis.z.normalized()
     if s.cut > 0.5:      # 切れた背骨は、はねてから床へ落ちる
-        tail_v.y -= 20.0 * dt; tail += tail_v * dt; tail_v *= exp(-1.4 * dt)
-        if tail.y < 5.62: tail.y = 5.62; tail_v = Vector3(tail_v.x * 0.80, -tail_v.y * 0.30 if tail_v.y < -1.5 else 0.0, tail_v.z * 0.80)
-        a = tail; d = Vector3(clampf(-tail.x * 0.2, -0.5, 0.5), 0.10, 1).normalized()
+        # 張っていた分だけ壁へ跳ね戻り、門の上の棚の片側へ垂れて止まる(奥への道をふさがない)
+        var rest_ := Vector3(3.3, 12.2, 12.6); tail_v += (rest_ - tail) * 26.0 * dt; tail_v.y -= 9.0 * dt; tail_v *= exp(-3.0 * dt); tail += tail_v * dt
+        if tail.z > 11.6 and tail.y < 12.0: tail.y = 12.0; tail_v = Vector3(tail_v.x * 0.85, -tail_v.y * 0.25 if tail_v.y < -1.5 else 0.0, tail_v.z * 0.85)
+        if tail.y < 5.62: tail.y = 5.62; tail_v.y = absf(tail_v.y) * 0.3
+        a = tail; d = Vector3(clampf(-tail.x * 0.2, -0.5, 0.5), 0.10 + 0.25 * smoothstep(10.0, 12.6, tail.z), 1).normalized()
     lag = lag.lerp(-vel * 0.05, 1.0 - exp(-7.0 * dt)); var L := a.distance_to(SOCKET); var k := L * 0.38
     var dn := clampf((SOCKET.y - a.y) / LIFT, 0.0, 1.0); var p1 := a + d * k; var p2 := Vector3(0, SOCKET.y, 16.1) + Vector3(0, -0.62 * dn, -1).normalized() * k; var end_ := Vector3(0, SOCKET.y, 16.1); var sw := Vector3(lag.x * 1.6 + 0.10 * sin(T * 1.3) * (1.0 - s.taut), lag.y - s.slack, 0.0); p1 += sw; p2 += sw * 0.3; p1.y += s.arch; p2.y += s.arch * 0.75      # arch: 体を吊る時、背骨が上へ弓なりに張る
-    if s.cut > 0.5: p1.y = maxf(p1.y, 5.62); p2.y = SOCKET.y - 3.2
+    if s.cut > 0.5: p1.y = maxf(p1.y, 5.62); p2.y = SOCKET.y - lerpf(3.2, 0.9, smoothstep(9.0, 12.6, tail.z))
     p1.y += s.rear; p2.y -= s.rear * 0.55 + minf(s.rear, 1.0) * 2.6 * dn      # rear: 壁から低く出て立ち上がり、体の後ろで折れる(鎌首)
     p1.y = clampf(p1.y, 5.6, maxf(10.7, a.y + 1.4) + s.arch + s.rear * 2.2); p2.y = clampf(p2.y, 5.6, SOCKET.y + 1.0); if s.taut > 0.0: var j: Vector3 = Vector3(0.05 * sin(T * 71.0), 0.06 * sin(T * 83.0), 0) * s.taut; p1 += j; p2 -= j
     links.clear(); arcs.clear(); var out_ := -1.0; var last_ := a; var acc := 0.0; var want := 0.42; var n := 0
@@ -92,7 +94,7 @@ func _spine(dt: float) -> void:
     var tb: Transform3D = inv * parts.torso.global_transform; var m := 0
     for q in CAB:
         var e0: Vector3 = tb * (q[0] as Vector3); var e1 := on_spine(softmin(q[1], out_, 0.5), signf(q[0].x))      # 付け根は、節から節へ跳ばず、背骨の上をなめらかに滑る
-        if s.cut > 0.5: e1 = e0 + Vector3(signf(q[0].x) * 0.35, -1.9, 0.5); e1.y = maxf(e1.y, 5.1)
+        if s.cut > 0.5: e1 = e0 + tb.basis.orthonormalized() * Vector3(signf(q[0].x) * 0.30, -1.25, -0.62) + Vector3(0, -0.45, 0); e1.y = maxf(e1.y, 5.1)      # 切れた線は、背中に沿って垂れる
         var ch := e0.distance_to(e1); var len_: float = q[1] + 0.35; var sag := sqrt(maxf(0.0, 0.375 * ch * (len_ - ch))) if s.cut < 0.5 else 0.15; var pr := e0
         for i in 8:
             var t := (i + 1) / 8.0; var p := e0.lerp(e1, t) - Vector3(0, sag * (1.0 - 0.85 * clampf(s.arch, 0.0, 1.0)) * 4.0 * t * (1.0 - t), 0) + lag * 0.5 * sin(t * PI); p.y = maxf(p.y, 5.08); var z := p - pr; var l := maxf(z.length(), 0.001); z /= l; var x := z.cross(Vector3.UP if absf(z.y) < 0.97 else Vector3.RIGHT).normalized(); cb.set_instance_transform(m, Transform3D(Basis(x, z.cross(x), z * (l + 0.03)), pr)); pr = p; m += 1
@@ -127,6 +129,11 @@ const POSES := {
     "wind": {"torso": Vector3(-12, 38, 0), "head": Vector3(4, -34, 0), "armL": Vector3(-20, 0, 20), "armR": Vector3(66, 0, -34), "foreL": Vector3(-70, 0, -14), "foreR": Vector3(-96, 0, 0)},
     "punch": {"torso": Vector3(30, -40, 0), "head": Vector3(-18, 34, 0), "armL": Vector3(46, 0, 26), "armR": Vector3(-78, 0, 12), "foreL": Vector3(-80, 0, 0), "foreR": Vector3(-6, 0, 0), "handR": Vector3(-30, 0, 0)},
     "stagger": {"torso": Vector3(24, 14, 6), "head": Vector3(26, 6, 0), "armL": Vector3(-14, 0, 34), "armR": Vector3(-24, 0, -30), "foreL": Vector3(-40, 0, 0), "foreR": Vector3(-46, 0, 0)},
+    "knelt": {"torso": Vector3(24, 6, 4), "head": Vector3(30, -4, 4), "armL": Vector3(-6, 0, 16), "armR": Vector3(-26, 0, -12), "foreL": Vector3(-22, 0, 0), "foreR": Vector3(-34, 0, 0)},
+    "hands": {"torso": Vector3(50, 0, 2), "head": Vector3(26, 0, 0)},
+    "look": {"torso": Vector3(40, 0, 0), "head": Vector3(-44, 0, 0)},
+    "slump": {"torso": Vector3(50, 0, 4), "head": Vector3(-34, 0, 9)},
+    "off": {"torso": Vector3(54, 0, 5), "head": Vector3(30, 0, 16)},
     "dead": {"torso": Vector3(40, 8, 5), "head": Vector3(38, 0, 6), "armL": Vector3(-34, 0, 10), "armR": Vector3(-30, 0, -8), "foreL": Vector3(-10, 0, 0), "foreR": Vector3(-14, 0, 0)}}
 func pose(n: String, r := 9.0) -> void:
     rate = r; var q: Dictionary = POSES[n]
@@ -179,7 +186,10 @@ func rim(i: int) -> Array:      # 盾の一番外側の点だけを抜き出す
 const TUCK := [24.0, 46.0]
 var front_b := Basis.IDENTITY; var front_d := 2.55; var front_on := false      # 盾の花: 体の傾きとは別に、花の面を狙う向きへ向ける
 var jolt := Vector3.ZERO; var jolt_v := Vector3.ZERO; var springy := false; var ang_v := {}
-func kick(v: Vector3) -> void: jolt_v += v      # 斬られた時の、上体のはね
+var wince := Vector3.ZERO; var wince_v := Vector3.ZERO; var neck_ := Vector3.ZERO; var neck_v := Vector3.ZERO      # 斬られた時のひるみ。上体が流れ、頭が遅れて振れ、ゆっくり戻る
+func flinch(v: Vector3, push: Vector3) -> void: wince_v = wince_v * 0.4 + v; shove_v += push
+var whip := Vector3.ZERO; var whip_v := Vector3.ZERO; var shove := Vector3.ZERO; var shove_v := Vector3.ZERO      # whip: 遅れて付いてくる頭と腕 / shove: 腰の押し戻し(本体の座標, m)
+func kick(v: Vector3, push := Vector3.ZERO) -> void: jolt_v += v; shove_v += push      # 斬られた時の、上体のはね
 var homes := {}; var wide := [0.0, 0.0]      # wide: 隣の盾(2, 5)を手に取った分だけ、下の盾が空いた側へ寄る
 func slot(i: int) -> Transform3D: var t: Transform3D = transform * (homes[i] as Transform3D); return Transform3D(t.basis.orthonormalized(), t * MID)      # 今の輪の中の置き場所
 func let_go(i: int, t: Transform3D) -> void: loose[i] = t
@@ -200,7 +210,9 @@ func advance(dt: float) -> void:
         var q: Dictionary = tws[k]; q.t += dt; var f := clampf(q.t / q.d, 0.0, 1.0); f = {"io": f * f * (3.0 - 2.0 * f), "out": 1.0 - pow(1.0 - f, 3.0), "in": f * f * f, "back": 1.0 + 2.7 * pow(f - 1.0, 3.0) + 1.7 * pow(f - 1.0, 2.0)}[q.e]
         s[k] = lerpf(q.a, q.b, f)
         if q.t >= q.d: tws.erase(k)
-    if dt > 0.0: jolt_v += (-jolt * 210.0 - jolt_v * 13.0) * dt; jolt += jolt_v * dt
+    if dt > 0.0:
+        wince_v += (-wince * 80.0 - wince_v * 7.6) * dt; wince += wince_v * dt; neck_v += ((wince - neck_) * 110.0 - neck_v * 7.0) * dt; neck_ += neck_v * dt
+        jolt_v += (-jolt * 210.0 - jolt_v * 13.0) * dt; jolt += jolt_v * dt; whip_v += ((jolt - whip) * 150.0 - whip_v * 9.0) * dt; whip += whip_v * dt; shove_v += (-shove * 120.0 - shove_v * 17.0) * dt; shove += shove_v * dt
     if springy and not manual:      # 重さのある動き: 胴が先に動き、頭と腕の先は遅れて付いてきて、少し行き過ぎてから収まる
         for k in BONES:
             if dt <= 0.0: break
@@ -208,19 +220,8 @@ func advance(dt: float) -> void:
     else:
         ang_v.clear()
         for k in BONES: ang[k] = (ang[k] as Vector3).lerp(goal[k], 1.0 - exp(-rate * dt))
-    rotation.y = yaw
-    var br := sin(T * 1.7); var dead: float = s.kneel
-    # 腰: 沈み込みと、滑る時の浮き
-    var hy: float = 3.12 - 0.62 * s.crouch - 1.02 * s.kneel + 0.02 * br * (1.0 - dead) + 0.22 * s.glide
-    var hipb := Basis(Vector3.UP, deg_to_rad(s.turn + s.life * 1.6 * sin(T * 0.9 - 0.5))) * Basis.from_euler(Vector3(deg_to_rad(10.0 * s.crouch + s.lean + 8.0 * s.kneel), 0, 0));      # turn: 腰から回す
-    parts.hip.transform = Transform3D(hipb, Vector3(0, hy - 0.025 * s.life * absf(sin(T * 0.9)), s.push))      # push: 腰を前へ送る(体重を前足へ乗せる)
-    for k in BONES:
-        var e: Vector3 = ang[k]; if k == "torso": e += Vector3(1.4 * br, s.life * (1.9 * sin(T * 0.83) + 0.9 * sin(T * 1.37 + 1.0)), s.life * (1.3 * sin(T * 0.9 + 0.6))) * (1.0 - dead)
-        if k == "head" and s.life > 0.0: e -= Vector3(0.8 * br, s.life * (1.9 * sin(T * 0.83) + 0.9 * sin(T * 1.37 + 1.0)), s.life * (1.3 * sin(T * 0.9 + 0.6))) * (1.0 - dead)      # 目線は残る
-        if k == "armL" or k == "armR": e.x += 1.5 * sin(T * 1.7 + 0.8) + s.life * 2.2 * sin(T * (1.13 if k == "armL" else 0.97) + (0.0 if k == "armL" else 1.9))
-        if s.life > 0.0 and not manual and (k == "foreL" or k == "foreR"): e.x += 2.0 * sin(T * (1.13 if k == "foreL" else 0.97) - (0.7 if k == "foreL" else -1.2))
-        parts[k].transform = rest[k] * Transform3D(Basis.from_euler(e * PI / 180.0), Vector3.ZERO)
-    legs(dt); _spine(dt)
+    bend(dt); _spine(dt)
+    var hy := hip_y()
     ring_up = lerpf(ring_up, need_.max(), 1.0 - exp(-22.0 * dt)); need_ = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     for i in 6:
         var n: MeshInstance3D = shields[i]; var home := ring_at(i); if i == one_i and s.one > 0.0: home = _front(i, home)
@@ -235,7 +236,10 @@ func advance(dt: float) -> void:
                 var fo: Vector3 = tb * Vector3(0, 0.45, 0) + front_b * Vector3(0, 0, front_d); home = home.interpolate_with(Transform3D(front_b, fo) * Transform3D(Basis.IDENTITY, -Vector3(0, 2.55, 2.42)) * ring_at(i) * pet, smoothstep(0.25, 0.95, w) * s.rig)
         if s.rig > 0.0 or front_on or s.life > 0.0:      # 床に当たる分だけ持ち上げる。背中の輪は、1つのまとまりとして一緒に上げる
             var low_ := 9.0
-            for v in rim(i): var w3: Vector3 = transform * (home * (v as Vector3)); low_ = minf(low_, w3.y - floor_y.call(w3))
+            var wh := transform * home
+            for v in rim(i):
+                var w3: Vector3 = wh * (v as Vector3); var hi_ := w3.y - 5.0      # 床の高さは5.0〜5.11。遠い点は、床の形を調べるまでもない
+                if hi_ < low_ + 0.11: low_ = minf(low_, w3.y - floor_y.call(w3) if hi_ < 0.5 else hi_)
             var need := maxf(0.0, 0.05 - low_) if not loose.has(i) else 0.0; need_[i] = need; var up := need
             if not front_on: up = maxf(need, ring_up)
             if up > 0.0: home.origin += transform.basis.inverse() * Vector3(0, up, 0)
@@ -254,20 +258,45 @@ func advance(dt: float) -> void:
     for k in mats:
         var f: float = mats[k].get_meta("fl", 0.0)
         if f > 0.0: f = maxf(0.0, f - dt * 8.0); mats[k].set_meta("fl", f); mats[k].set_shader_parameter("flash", f * 0.8)
-        mats[k].set_shader_parameter("burn", s.burn); mats[k].set_shader_parameter("neutral", 1.0); mats[k].set_shader_parameter("power", {"clamp": 1.0, "lens": s.chest, "halo": s.chest, "face": s.visor}.get(k, s.power))
-    mats.hub.set_shader_parameter("heat", s.hub * (0.55 + 0.45 * sin(T * 14.0)))
+        var pw: float = LAMPS_[k].call() if LAMPS_.has(k) else s.power; var now := Vector2(s.burn, pw)
+        if told.get(k) != now: told[k] = now; mats[k].set_shader_parameter("burn", s.burn); mats[k].set_shader_parameter("neutral", 1.0); mats[k].set_shader_parameter("power", pw)      # 変わった時だけ伝える
+    var hh: float = s.hub * (0.55 + 0.45 * sin(T * 14.0)); if told.get("heat") != hh: told["heat"] = hh; mats.hub.set_shader_parameter("heat", hh)
+var told := {}; var LAMPS_ := {"clamp": func(): return 1.0, "lens": func(): return s.chest, "halo": func(): return s.chest, "face": func(): return s.visor}
+## 骨と足だけを、今の角度に合わせる。技の途中で何度も形を確かめる時はこれを使う(背骨・盾・線・色まで毎回やり直すと、1コマの計算が何倍にもなる)
+func hip_y() -> float: return 3.12 - 0.62 * s.crouch - 1.02 * s.kneel + 0.02 * sin(T * 1.7) * (1.0 - s.kneel) + 0.22 * s.glide
+func bend(dt := 0.0) -> void:
+    rotation.y = yaw
+    var br := sin(T * 1.7); var dead: float = s.kneel
+    # 腰: 沈み込みと、滑る時の浮き
+    var hy := hip_y()
+    var hipb := Basis(Vector3.UP, deg_to_rad(s.turn + s.life * 1.6 * sin(T * 0.9 - 0.5))) * Basis.from_euler(Vector3(deg_to_rad(10.0 * s.crouch + s.lean + 8.0 * s.kneel), 0, 0));      # turn: 腰から回す
+    parts.hip.transform = Transform3D(hipb, Vector3(0, hy - 0.025 * s.life * absf(sin(T * 0.9)), s.push) + shove)      # push: 腰を前へ送る(体重を前足へ乗せる)
+    for k in BONES:
+        var e: Vector3 = ang[k]; if k == "torso": e += Vector3(1.4 * br, s.life * (1.9 * sin(T * 0.83) + 0.9 * sin(T * 1.37 + 1.0)), s.life * (1.3 * sin(T * 0.9 + 0.6))) * (1.0 - dead)
+        if k == "head" and s.life > 0.0: e -= Vector3(0.8 * br, s.life * (1.9 * sin(T * 0.83) + 0.9 * sin(T * 1.37 + 1.0)), s.life * (1.3 * sin(T * 0.9 + 0.6))) * (1.0 - dead)      # 目線は残る
+        if k == "armL" or k == "armR": e.x += 1.5 * sin(T * 1.7 + 0.8) + s.life * 2.2 * sin(T * (1.13 if k == "armL" else 0.97) + (0.0 if k == "armL" else 1.9))
+        if s.life > 0.0 and not manual and (k == "foreL" or k == "foreR"): e.x += 2.0 * sin(T * (1.13 if k == "foreL" else 0.97) - (0.7 if k == "foreL" else -1.2))
+        if k == "torso": e += jolt + wince
+        elif k == "head": e += (jolt - whip) * -1.5 - jolt * 0.35 + (neck_ - wince) * Vector3(1.5, 1.2, 1.3)
+        elif k.begins_with("arm") and manual and wince != Vector3.ZERO: e += Vector3(neck_.x * 0.5, 0, neck_.x * (0.4 if k == "armL" else -0.4)) * (1.0 - s.kneel)
+        elif k.begins_with("arm"): e += Vector3(whip.x * 1.1, 0, whip.x * (0.5 if k == "armL" else -0.5))
+        parts[k].transform = rest[k] * Transform3D(Basis.from_euler(e * PI / 180.0), Vector3.ZERO)
+    legs(dt)
 func rod(a: Vector3, e: Vector3, w: float) -> Transform3D: var d := e - a; var l := maxf(d.length(), 0.01); var z := d / l; var x := Vector3.UP.cross(z).normalized() if absf(z.y) < 0.95 else Vector3.RIGHT; return Transform3D(Basis(x * w, z.cross(x) * w, z * l), a)
 ## 盾1枚だけを、体の横を回して前へかざす
 func _front(i: int, _home: Transform3D) -> Transform3D: return _path(i, s.one, 0.0, signf(ANG[i]) * 62.0, Vector3(0, 0.62, 2.05), 0.0, 0.62, 1.95)
 ## かかとを上げた時の足首のずれ。つま先の一番低い所が、床の同じ場所に残るように
 var soles := {}
 func toe(side: String, deg: float) -> Vector3:
-    if not soles.has(side): soles[side] = (parts["foot" + side].mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-    var bb := Basis(Vector3.RIGHT, deg_to_rad(deg)); var y := 9.0; var y0 := 9.0; var tip := Vector3(0, 0, -9)
-    for v in soles[side]:
-        y = minf(y, (bb * v).y); y0 = minf(y0, v.y)
-        if v.z > tip.z and v.y < -0.2: tip = v
-    return Vector3(0, y0 - y, tip.z - (bb * tip).z)
+    if not soles.has(side):      # 前後と高さだけで決まるので、横から見た輪郭の点とつま先の点だけを残す(全部の点を毎回調べた時と、答えは同じ)
+        var pts := PackedVector2Array(); var tp := Vector3(0, 0, -9); var y0 := 9.0
+        for v in (parts["foot" + side].mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+            pts.append(Vector2(v.z, v.y)); y0 = minf(y0, v.y)
+            if v.z > tp.z and v.y < -0.2: tp = v
+        soles[side] = [Geometry2D.convex_hull(pts), tp, y0]
+    var a := deg_to_rad(deg); var ca := cos(a); var sa := sin(a); var y := 9.0; var q: Array = soles[side]; var tip: Vector3 = q[1]
+    for v in (q[0] as PackedVector2Array): y = minf(y, v.y * ca - v.x * sa)
+    return Vector3(0, float(q[2]) - y, tip.z - (tip.y * sa + tip.z * ca))
 func legs(dt: float) -> void:
     for i in 2:
         var f: Dictionary = feet[i]; var side := "L" if i == 0 else "R"; var want := ideal(i)

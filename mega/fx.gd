@@ -142,12 +142,18 @@ func jolting(dt: float) -> float:
     var f := jolt * exp(-9.0 * jolt_t); jolt_t += dt
     if f < 0.0004: jolt = 0.0
     return f * cos(TAU * 7.5 * jolt_t)
+## p が、カメラから見てセラの手前(画面でセラに重なる所)にどれだけ入っているか(0〜1)
+func veil(p: Vector3) -> float:
+    if not me.is_valid(): return 0.0
+    var w: Vector3 = me.call() + Vector3.UP * 1.0; var d := w - eye; var l := d.length()
+    if l < 0.5 or l > 22.0: return 0.0
+    var t := clampf((p - eye).dot(d) / (l * l), 0.0, 1.0); return (1.0 - smoothstep(0.8, 2.2, p.distance_to(eye + d * t))) * (1.0 - smoothstep(0.92, 1.0, t))
 func dust(p: Vector3, r: float, n := 12) -> void:      # 低く、外へ流す。上へは昇らせない
     for i in n:
         var a := TAU * i / n + soft.randf() * 0.4
         var d := Vector3(cos(a), 0, sin(a))
         if i % 3 == 2: continue
-        var c := dust_col.srgb_to_linear().darkened(soft.randf_range(0.0, 0.25)); trace.smoke(p + d * r * 0.6 + Vector3.UP * r * 0.10, d * r * soft.randf_range(1.8, 3.6) + Vector3.UP * soft.randf_range(0.05, 0.30), r * soft.randf_range(0.16, 0.28), r * soft.randf_range(0.45, 0.80), soft.randf_range(0.6, 1.2), 0.50, Color(c.r * tint.r, c.g * tint.g, c.b * tint.b))
+        var c := dust_col.srgb_to_linear().darkened(soft.randf_range(0.0, 0.25)); var q := veil(p + d * r * 1.3 + Vector3.UP * 0.3); trace.smoke(p + d * r * 0.6 + Vector3.UP * r * 0.10 * (1.0 - q), d * r * soft.randf_range(1.8, 3.6) + Vector3.UP * soft.randf_range(0.05, 0.30) * (1.0 - q), r * soft.randf_range(0.16, 0.28) * (1.0 - 0.4 * q), r * soft.randf_range(0.45, 0.80) * (1.0 - 0.55 * q), soft.randf_range(0.6, 1.2) * (1.0 - 0.35 * q), 0.50 * (1.0 - 0.65 * q), Color(c.r * tint.r, c.g * tint.g, c.b * tint.b))
 
 func steam(p: Vector3, v: Vector3, r := 0.35) -> void:
     add_puff(p, v + r3(0.6), r * 0.62, 0.42, Color("a8a39d"), false, 2.5)
@@ -159,8 +165,10 @@ func shards(p: Vector3, n: int, size := 0.25, sp := 8.0) -> void:
     var cs := chip_cs; var y := _floor(p)
     for i in n:
         if chips.size() >= CAP: chips.pop_front()
-        var big := i % 6 == 0; var k := size * soft.randf_range(0.7, 1.5) * (2.3 if big else 1.25)
-        chips.append({"p": p + r3(0.4), "v": r3(1.0).normalized() * sp * soft.randf_range(0.4, 1.0) * (0.72 if big else 1.0) + Vector3.UP * sp * 0.6, "w": r3(5.0 if big else 9.0), "t": 0.0, "life": soft.randf_range(1.3, 2.6) + (0.8 if big else 0.0),
+        var big := i % 6 == 0; var k := size * soft.randf_range(0.7, 1.5) * (2.3 if big else 1.25); var v := r3(1.0).normalized() * sp * soft.randf_range(0.4, 1.0) * (0.72 if big else 1.0) + Vector3.UP * sp * 0.6
+        var to := eye - p; var near_ := 1.0 - smoothstep(9.0, 18.0, to.length()); var u := to.normalized(); var out_ := v.dot(u)      # 画面をふさがないよう、カメラの方へは飛ばさず、近い時は小さく割る
+        if near_ > 0.0 and out_ > 0.0: v -= u * out_ * 1.5 * near_
+        k = minf(k, lerpf(9.0, 0.55, near_)); chips.append({"p": p + r3(0.4), "v": v, "w": r3(5.0 if big else 9.0), "t": 0.0, "life": soft.randf_range(1.3, 2.6) + (0.8 if big else 0.0),
             "s": Vector3.ONE * k, "c": cs[soft.randi() % 4], "y": y, "k": [0, 1, 0, 2, 1][soft.randi() % 5], "smoke": big and size > 0.2})
 
 func bullet(a: Vector3, b: Vector3, sp: float, r: float, col: Color, done := Callable(), trail := false, arc := 0.0, own := []) -> void:
@@ -244,7 +252,7 @@ func advance(dt: float) -> void:
             if d.get("smoke", false) and d.t < 0.9 and soft.randf() < dt * 26.0: add_puff(d.p, Vector3.UP * 0.4, d.s.x * 0.30, 0.7, smoke_col.darkened(0.4), false, 2.2)
         var e: float = d.t / d.life; var i: int = d.get("k", 0); var c: Color = d.c * tint; c.a = 1.0
         d.th = d.get("th", Vector3.ZERO) + (d.w * dt if not rest_ else Vector3.ZERO)
-        scraps[i].set_instance_transform(num[i], Transform3D(Basis.from_euler(d.th).scaled(d.s * (1.0 - smoothstep(0.88, 1.0, e))), d.p)); scraps[i].set_instance_color(num[i], c); num[i] += 1; keep.append(d)
+        scraps[i].set_instance_transform(num[i], Transform3D(Basis.from_euler(d.th).scaled(d.s * (1.0 - smoothstep(0.88, 1.0, e)) * smoothstep(1.4, 3.6, (d.p as Vector3).distance_to(eye))), d.p)); scraps[i].set_instance_color(num[i], c); num[i] += 1; keep.append(d)
     chips = keep; for i in 3: scraps[i].visible_instance_count = num[i]
     k = 0; keep = []
     for d in sparks:

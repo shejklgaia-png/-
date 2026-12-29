@@ -18,7 +18,7 @@ func _init(res := 1536) -> void:
     var c := TextureRect.new(); c.texture = vp.get_texture(); c.size = Vector2(res, res); c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; out_.add_child(c)
 func _ready() -> void: cam.make_current()
 ## n の下の物を、影を落とす物・影を受ける物にする。skip の名前は落とさない(受けるだけ)
-func cast(n: Node, skip := ["kcore", "kshell", "halo", "in_core", "in_keel", "in_shaft", "in_gear", "in_cap", "in_lung", "in_rods", "in_rotor"]) -> void:
+func cast(n: Node, skip := ["kcore", "in_heart", "in_gateL", "in_gateR", "halo", "in_core", "in_keel", "in_shaft", "in_gear", "in_cap", "in_lung", "in_rods", "in_rotor"]) -> void:
     for q in ([n] + n.find_children("*", "GeometryInstance3D", true, false)):
         if not q is GeometryInstance3D: continue
         var m = q.material_override

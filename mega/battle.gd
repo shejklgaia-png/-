@@ -1,7 +1,7 @@
 extends "res://scripts/main.gd"
 ## 超巨大重機の出撃先。操作、画面、武器、盾、EN、体力、結果は共通の戦闘がそのまま受け持つ。
 ## 足元の高さは battle_climb.gd が持つ。セラは常に高さ0に立ち、重機と背景の側を下げる(脚の処理と床の決まりを変えないため)。
-const Climb = preload("res://mega/battle_late.gd")
+const Climb = preload("res://mega/battle_guard.gd")
 const Parts = preload("res://mega/battle_parts.gd")
 const Stage = preload("res://scripts/sera_battle_stage.gd")
 const Area = preload("res://scripts/sera_battle_areas.gd")
@@ -85,7 +85,8 @@ func _update_target_marker_projection() -> void:
     elif touch_ui != null: touch_ui.call("set_target_marker_projection", Vector2.ZERO, false)
 
 # ---- 1コマ
-func _physics_process(delta: float) -> void:
+func _physics_process(real: float) -> void:
+    var delta: float = real * climb.pace if climb != null else real
     if not _finished:
         climb.before(delta); super._physics_process(delta)
         if _kept_t > 0.0:
@@ -151,7 +152,13 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 func _tick_target_respawn(_delta: float) -> void: pass
 ## 受けた力。守り・盾・EN・よろけは共通の処理のまま
 func take(damage: float, dir: Vector3, bullet: bool, light: bool) -> void:
-    if _live and not _finished and player_hp > 0.0 and climb.safe <= 0.0: _on_enemy_projectile_hit(player.global_position, dir, bullet, 2, light, damage / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+    if _live and not _finished and player_hp > 0.0 and climb.safe <= 0.0: red_ = maxf(red_ * projectile_hit_flash_remaining / PROJECTILE_HIT_FLASH_SECONDS, clampf(damage / 26.0, 0.16, 1.0)); _on_enemy_projectile_hit(player.global_position, dir, bullet, 2, light, damage / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+
+## 画面の赤みは、傷の大きさに合わせる。小さな弾では、うっすらと
+var red_ := 1.0
+func _advance_projectile_hit_overlay(delta: float) -> void:
+    super(delta)
+    if projectile_hit_overlay != null: projectile_hit_overlay.color.a *= red_
 
 # ---- 終わり方
 func hands_off() -> void:

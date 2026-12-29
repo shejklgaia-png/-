@@ -3,7 +3,7 @@ extends "res://mega/play.gd"
 ## ここが持つのは、面の高さ、規定の場所での跳び移り、重機と小型機の動き、カメラの構図だけ。
 const Guide = preload("res://mega/guide.gd")
 const Profile = preload("res://scripts/sera_display_profile.gd")
-const HP := {"track": 70.0, "sg9": 24.0, "gun": 90.0, "head": 50.0, "sg1": 24.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 225.0, "core": 100.0}      # 標準の剣は1連撃で50
+const HP := {"track": 70.0, "sg9": 24.0, "gun": 90.0, "head": 50.0, "sg1": 24.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 520.0, "core": 200.0}      # 標準の剣は1連撃で50
 const HURT := {"mob": 8.0, "sg9": 14.0, "gun": 44.0, "head": 48.0}
 var m: Node3D; var live := false; var placed := Vector3.ZERO; var leap := {}; var land_t := -1.0; var later: Array = []; var view := Transform3D(); var swept := -1; var hint_t := 0.0; var by := "sg9"; var slow := 0.0
 
@@ -18,7 +18,7 @@ func setup(main: Node3D, args: Dictionary) -> void:
     fx.ground = func(p: Vector3) -> float: var iv: Transform3D = boss.transform.affine_inverse(); var a: Vector3 = iv * p; var h: Dictionary = boss.arms.ray(a, a + Vector3.DOWN * 34.0, ["head", "jaw", "horn", "eye", "arm", "boom"]); return boss.W(h.p).y if not h.is_empty() else maxf(p.y - 34.0, 0.0)
     mark = MeshInstance3D.new(); var mp := PlaneMesh.new(); mp.size = Vector2(2.4, 2.4); mark.mesh = mp; var mm := ShaderMaterial.new(); mm.shader = load("res://mega/ground_shade.gdshader")
     mm.set_shader_parameter("half_size", Vector2(6.2, 6.2)); mm.set_shader_parameter("pad", Vector2(0.4, 0.4)); mm.set_shader_parameter("strength", 0.5); mark.material_override = mm; mark.set_meta("sera_no_view_edges", true); lean.add_child(mark)
-    show = load("res://mega/script_climb.gd").new(); show.c = self; show.b = boss; show.fx = fx; add_child(show); boss.snd = snd
+    show = load("res://mega/guard_moves.gd").new(); show.c = self; show.b = boss; show.fx = fx; add_child(show); boss.snd = snd
     fx.me = W
     marks3 = load("res://mega/marks.gd").new(); world.add_child(marks3)
     mobs = load("res://mega/mobs.gd").new(); mobs.c = self; mobs.b = boss; mobs.fx = fx; world.add_child(mobs); mobs.setup(); tin = load("res://mega/tin.gd").new(); tin.c = self; tin.b = boss; boss.add_child(tin); tin.setup(mobs.tin, boss.shared); sun_map.cast(tin); mobs.level = int(opt.mobs)

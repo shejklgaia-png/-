@@ -289,27 +289,54 @@ func gun_set() -> bool:
         if a.ready("mt_L1"): q.on = false; boss.tw("t1yaw", 14.0, 0.4); boss.tw("t1pitch", 29.0, 0.5)
         return false
     return not gun_hold and absf(boss.s.t1pitch - 29.0) < 0.2 and absf(boss.s.t1yaw - 14.0) < 0.2
-## 砲身を振り子のように振る打撃。外へ振り上げてから、甲板の上を低く通って、振り戻る。輪の外か、砲身の届かない手前へ離れれば当たらない
+## 砲身を床へ叩きつける打撃。高く持ち上げて、いちばん上で震えながら止まり、一瞬で落ちて、床に食い込んだまま止まる。1回目は長くためて、2回目は間を詰める。
+## 上で止まる間の終わりに向きが決まるので、そこで横へ離れれば当たらない。食い込んでいる間は、砲口を斬れる
 func batter() -> void:
-    var g := gen; gun_hold = true; note("swing"); snd("creak", 0.8); snd("winch", 0.7); boss.tw("t1yaw", 66.0, 0.95, "io"); boss.tw("t1pitch", 2.0, 0.95, "io")
-    for i in 12: fx.steam(boss.wat("mt_L1", Vector3(0, 2.4, 1.0)), Vector3(randf_range(-2, 2), 2.0, 1.0), 0.3); await wait(0.1); if g != gen or foes.gun.hp <= 0.0: return
-    var t := 0.0; var done := -1; var swept_ := -1
-    while t < 1.7:
-        t += DT; var y := 40.0 + 26.0 * cos(PI * t / 0.85); var u := clampf((y - 22.0) / 44.0, 0.0, 1.0); var l = boss.arms.lim("mt_L1", y); var top: float = (l[1] if l != null else 20.0) - 0.4; boss.s.t1yaw = y; boss.s.t1pitch = minf(lerpf(2.0, 31.0, 1.0 - u * u), top); var k := int(t / 0.85)
-        if k != swept_ and u < 0.75: swept_ = k; snd("swing", 1.0); boss.s.shake = maxf(boss.s.shake, 0.2)
-        var a: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 3)); var e: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 12.6)); var w := W(); var c2 := Geometry2D.get_closest_point_to_segment(Map.xz(w), Map.xz(a), Map.xz(e)); var f := Map.xz(a).distance_to(c2) / maxf(Map.xz(a).distance_to(Map.xz(e)), 0.1)
-        if done != k and c2.distance_to(Map.xz(w)) < 1.7 and lerpf(a.y, e.y, f) < w.y + 3.0: done = k; club(boss.transform.basis * (Vector3(-1, 0, 0.5) if k == 0 else Vector3(1, 0, 0.2)))
-        if fmod(t, 0.1) < DT and e.y < w.y + 3.0: fx.dust(Vector3(e.x, w.y + 0.1, e.z), 0.8, 2)
-        await ticked; if g != gen or foes.gun.hp <= 0.0: return
-    boss.tw("t1yaw", 14.0, 0.5, "io"); boss.tw("t1pitch", 29.0, 0.6, "io"); await wait(0.65); if g == gen: gun_hold = false
+    var g := gen; var bad := func() -> bool: return g != gen or foes.gun.hp <= 0.0
+    gun_hold = true; note("swing"); var n := 0
+    for q in [[0.62, 0.62, 0.62], [0.34, 0.30, 0.95]]:      # [持ち上げる, 止まる, 食い込んでいる]
+        var y0: float = boss.s.t1yaw; var p0: float = boss.s.t1pitch; var y1 := slam_yaw(); var up := -32.0; var t := 0.0; snd("creak", 0.9); snd("winch", 0.8)
+        while t < q[0]:      # 腰を沈めるように一度重く、それから一気に上がる
+            t += DT; var u := t / float(q[0]); var v := u * u * (3.0 - 2.0 * u); y1 = lerpf(y1, slam_yaw(), 0.2); boss.s.t1yaw = lerpf(y0, y1, v); boss.s.t1pitch = legal(lerpf(p0, up, v) + 2.0 * sin(PI * minf(1.0, u * 3.0)) * (1.0 - u)); boss.s.t1roll = -1.4 * v
+            if fmod(t, 0.1) < DT: fx.steam(boss.wat("mt_L1", Vector3(0, 2.4, 1.0)), Vector3(randf_range(-2, 2), 2.0, 1.0), 0.3)
+            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
+        snd("clank", 0.9); fx.steam(boss.wat("mt_L1", Vector3(0, 2.4, 1.0)), Vector3(3, 3.0, 1.0), 0.6); t = 0.0; var top: float = boss.s.t1pitch; y0 = boss.s.t1yaw
+        while t < q[1]:      # 上で止まる。力がたまるほど細かく震える。向きは終わりの0.2秒で決まる
+            t += DT; var u := t / float(q[1]); if t < q[1] - 0.20: y0 = move_toward(y0, slam_yaw(), 46.0 * DT)
+            boss.s.t1yaw = y0 + 0.35 * u * sin(t * 71.0); boss.s.t1pitch = legal(top - 1.6 * u + 0.30 * u * sin(t * 83.0)); if t < 0.10: boss.s.t1pitch = legal(top - 2.4 * sin(PI * t / 0.10))
+            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
+        boss.s.t1yaw = y0; top = boss.s.t1pitch; var low := SLAM_LOW; t = 0.0; snd("swing", 1.0)
+        while t < 0.13: t += DT; boss.s.t1pitch = lerpf(top, low, pow(minf(1.0, t / 0.13), 2.4)); boss.s.t1roll = lerpf(-1.4, 1.6, t / 0.13); await ticked; if bad.call(): boss.s.t1roll = 0.0; return
+        var e: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 11.9)); var a: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 6.0)); var w := W(); var hit_: Vector3 = boss.transform.affine_inverse() * e; hit_.y = 9.5; hit_ = boss.W(hit_)
+        snd("slam", 1.0); snd("boom", 0.6); boss.s.shake = maxf(boss.s.shake, 0.75); fx.slam(hit_, SLAM_R); fx.dust(hit_, 2.8, 14); fx.shards(hit_ + Vector3.UP * 0.2, 22, 0.42, 10.0); fx.spark(hit_ + Vector3.UP * 0.3, Vector3.UP * 3.0, 34, 13.0)
+        for k in 5: fx.dust(a.lerp(e, k / 4.0) * Vector3(1, 0, 1) + Vector3(0, hit_.y, 0), 0.9, 4)
+        var c2 := Geometry2D.get_closest_point_to_segment(Map.xz(w), Map.xz(a), Map.xz(e)); var f := Map.xz(a).distance_to(c2) / maxf(Map.xz(a).distance_to(Map.xz(e)), 0.1)
+        if Map.xz(w).distance_to(Map.xz(hit_)) < SLAM_R or (c2.distance_to(Map.xz(w)) < 1.7 and lerpf(a.y, e.y, f) < w.y + 3.0): club((w - hit_) * Vector3(1, 0, 1) if Map.xz(w).distance_to(Map.xz(hit_)) > 0.3 else -boss.transform.basis.z)
+        t = 0.0; boss.s.t1roll = 1.6
+        while t < q[2]:      # 食い込んで止まる。重さで一度だけ浮いて、また落ちる
+            t += DT; var h := maxf(0.0, sin(PI * clampf((t - 0.03) / 0.20, 0.0, 1.0))); boss.s.t1pitch = legal(low - 2.6 * h); boss.s.t1roll = 1.6 * exp(-7.0 * t) * cos(t * 26.0); if t - DT < 0.23 and t >= 0.23: snd("clank", 0.9); boss.s.shake = maxf(boss.s.shake, 0.22); fx.dust(hit_, 1.4, 6)
+            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
+        n += 1
+    boss.s.t1roll = 0.0; snd("drag", 0.7); boss.tw("t1yaw", 14.0, 0.6, "io"); boss.tw("t1pitch", 29.0, 0.6, "io"); await wait(0.65); if g == gen: gun_hold = false
+## 砲身をセラの方へ向ける角度と、いまの向きで許される上下
+func slam_yaw() -> float:
+    var o: Vector3 = boss.at("mt_L1"); var m: Vector3 = boss.transform.affine_inverse() * W() + arm_way * 0.12; return clampf(rad_to_deg(atan2(m.x - o.x, m.z - o.z)), 10.0, 20.5)      # この幅なら、張り出した庇にも手すりにも当たらずに、床まで振り下ろせる(t_arc.gd で確かめた)
+const SLAM_R := 3.1; const SLAM_LOW := 34.6      # 砲口が床板に食い込む角度
+func legal(p: float) -> float: return clampf(p, -34.0, SLAM_LOW)
 func club(_d: Vector3) -> void: pass
-## 砲弾は砲身の軸が床に当たる所へ落ちる。撃つ前に砲口が焼けて煙が漏れる。砲口の裏へ回れば当たらない
+## 至近の爆発。範囲の中にいれば吹き飛ばす
+func blast(p: Vector3, r: float) -> void: blow(p, r)
+## 床へ向けた至近の砲撃。撃った瞬間に着弾するので、弾は飛ばさず、砲口の火と床の爆発が同時に起きる。撃つ前に砲口が焼けて煙が漏れる。輪の外へ離れれば当たらない
+const BLAST := 2.9
 func cannon() -> void:
     var g := gen; var q: Array = boss.arms.now("mt_L1"); var h: Dictionary = boss.arms.ray(q[0], q[0] + q[1] * 40.0, ["mt_L1", "mt_L1_b"]); if h.is_empty(): return
-    gun_hold = true; fx.warn(boss.W(h.p), 2.3, 1.05); fx.glow(func(): return boss.W(boss.arms.now("mt_L1")[0]), 0.92, 0.42); snd("lock", 0.4); await wait(0.92); gun_hold = false
-    if g != gen or foes.gun.hp <= 0.0: return
-    boss.arms.fire("mt_L1", (h.p as Vector3).distance_to(q[0]) / 0.10, 0.34, Color("ff6a3c"), func(w: Vector3): fx.explode(w + Vector3.UP * 0.4, 1.15); fx.dust(w, 1.6, 9); boss.s.shake = maxf(boss.s.shake, 0.4); snd("pop", 0.8); blow(w, 2.3), 0, true)
-    snd("cannon", 0.8); fx.add_puff(boss.W(q[0]), Vector3.ZERO, 1.0, 0.14, Color.WHITE, true); boss.tw("t1pitch", 26.0, 0.07, "out"); boss.tw("t1pitch", 29.0, 0.5, "io", 0.08)      # 反動
+    gun_hold = true; fx.warn(boss.W(h.p), BLAST, 1.05); fx.glow(func(): return boss.W(boss.arms.now("mt_L1")[0]), 0.92, 0.52); snd("lock", 0.4); snd("charge", 0.6); var t := 0.0; var p0: float = boss.s.t1pitch
+    while t < 0.92: t += DT; boss.s.t1pitch = legal(p0 - 1.6 * smoothstep(0.0, 0.7, t) + 0.22 * smoothstep(0.3, 0.9, t) * sin(t * 77.0)); await ticked; if g != gen or foes.gun.hp <= 0.0: gun_hold = false; return
+    var m: Vector3 = boss.W(q[0]); var w: Vector3 = boss.W(h.p); var u := (w - m).normalized()
+    snd("cannon", 1.0); snd("boom", 0.7); fx.add_puff(m, Vector3.ZERO, 1.3, 0.10, Color.WHITE, true); fx.muzzle(m, u, 0.6)
+    for i in 7: fx.add_puff(m.lerp(w, (i + 0.5) / 7.0), u * 9.0, 0.55, 0.13, Color("ffd257"), true, 1.6)      # 砲口から床まで、火がひと続きに走る
+    fx.explode(w + Vector3.UP * 0.5, 2.2); fx.slam(w, BLAST); fx.dust(w, BLAST, 16); fx.shards(w + Vector3.UP * 0.3, 24, 0.40, 11.0); boss.s.shake = maxf(boss.s.shake, 0.7); blast(w, BLAST - 0.2)
+    boss.tw("t1pitch", 21.0, 0.07, "out"); boss.tw("t1pitch", 29.0, 0.6, "io", 0.10); boss.s.t1roll = -1.8; boss.tw("t1roll", 0.0, 0.5, "io"); await wait(0.2); if g == gen: gun_hold = false      # 反動
 func crack() -> void:
     var g := gen; var n0: int = show.slams; show.hook_slam(Vector3(20.2, 9.5, 19.4), 2.0, 2.9); await until(func(): return show.slams > n0, 4.0); if g != gen: return
     boss.tw("brk", 1.0, 1.1, "in"); snd("break", 0.9); show.boom(boss.W(Vector3(20, 9, 19.4)), 1.5, 0.9); await until(func(): return boss.s.brk > 0.30, 2.0); if g != gen: return
@@ -422,6 +449,7 @@ func beast() -> void:
     # セラの前へ降りてくる。最後はゆっくり、行き過ぎて、戻って止まる
     hd = "hover"; rig.f = 0.85; rig.z = 0.58; rig.idle = 0.6; boss.tw("jaw", 11.0, 0.6); t = 0.0
     while t < 0.95: t += DT; hover(16.0); rig.to.y += 1.3 * smoothstep(0.0, 0.3, t); _goal(0.12); await ticked; if g != gen: return
+    if peek == "rise": film(face_cam(), 99.0)      # 吠える間は、頭のアップ
     note("head face"); if not await Bellow.bellow(self, boss, fx, {"at": func(): return Rig.wrist(hover_tip() + Vector3(0, 1.5, 0), Vector3(-26.0, 14.0, 0), 11.0), "yaw": func(): return lerpf(-26.0, gaze_yaw(), 0.7), "pitch": 14.0, "ok": func(): return g == gen, "k": 1.0, "hold": 1.5, "each": func(): _goal(0.1)}): return
     if peek == "rise": peek = ""; game_cam(1.7); call("release"); say()
     rig.f = 1.05; rig.z = 0.66; rig.idle = 1.0; t = 0.0
@@ -435,6 +463,12 @@ func beast() -> void:
     boss.tw("jaw", 8.0, 0.8); gun_t = 3.0; neck_home(); await wait(1.5); if g != gen: return      # 頭が高く上がって砲塔の上が空いたら、先へ進めるようにする
     boss.arms.aim("mt_L1", Vector2(15.0, 27.0)); hd = "done"; say(); await wait(3.4); if g != gen: return
     snd("drag", 0.5); boss.arms.aim("gun", Vector2(0.0, -8.0))
+## 吠える頭のアップ。通路の低い所から見上げ、カメラはほぼ動かさず、頭の動きの大きさを画面いっぱいに見せる
+func face_cam() -> Callable:
+    var iv: Transform3D = boss.transform.affine_inverse(); var h0: Vector3 = iv * boss.wat("head", Vector3(0, -0.6, 3.6)); var st := [h0]
+    return func(t: float):
+        var h: Vector3 = boss.transform.affine_inverse() * boss.wat("head", Vector3(0, -0.6, 3.6)); st[0] = (st[0] as Vector3).lerp(h, 0.12); var u := smoothstep(0.0, 3.2, t)
+        return [boss.W(Vector3(lerpf(20.4, 20.0, u), 11.3, h0.z + lerpf(17.6, 15.6, u))), boss.W((st[0] as Vector3) + Vector3(-0.4, -0.9, 0)), 52.0]
 func rise_cam(t: float) -> Array:
     var w := W(); var u := smoothstep(2.9, 4.9, t); var h: Vector3 = boss.wat("head", Vector3(0, 0, 3)); return [boss.W(Vector3(46.0 - t, 23, 58.0 - t)).lerp(w + boss.transform.basis * Vector3(9.5, 5.5, 17.0), u), h.lerp(boss.W(Vector3(5, 30, 20)), 0.26).lerp(w.lerp(h, 0.56), u), lerpf(60.0, 66.0, u)]
 ## あごの関節の、いまの場所。s=-1 は頭の右、1 は左

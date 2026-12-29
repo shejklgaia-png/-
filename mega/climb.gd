@@ -8,7 +8,9 @@ const Areas = preload("res://scripts/sera_battle_areas.gd")
 const Boss = preload("res://mega/boss_show.gd")
 const Fx = preload("res://mega/fx.gd")
 const RUN := 4.0625
-const DT := 1.0 / 60.0
+const STEP := 1.0 / 60.0
+var DT := STEP; var pace := 1.0:      # pace: 時間の流れる速さ。1コマで進む時間そのものを縮めるので、動き・破片・煙・カメラが同じ割合でゆっくりになる
+    set(v): pace = v; DT = STEP * v
 var opt := {"out": "", "from": "0", "to": "999", "step": "2", "start": "S0", "until": ""}
 var world := Node3D.new(); var lean := Node3D.new(); var player: CharacterBody3D; var rig: Node3D
 const Kit_ := preload("res://mega/mega_kit.gd")
@@ -178,19 +180,24 @@ func shear() -> void:
     mark.position = Vector3(at.x, 0.03, at.z)
 
 # ---- カメラ: 目標を上、セラを下に収める
+var crowd := 0.0      # 大きな相手がすぐ前まで来ている度合い(0〜1)。画面が相手の面で埋まらないよう、ゆっくり引く
+func crowd_goal() -> float: return 0.0
 func _camera(dt: float) -> void:
     fx.eye = cpos; var me := W(); var tg: Vector3 = cam_at.call() if cam_at.is_valid() else lock.call(); var d := tg - me; d.y = 0
     if d.length() > 0.6:
         var want := atan2(d.x, d.z) + deg_to_rad(cs.yaw)
         cyaw = want if cut else lerp_angle(cyaw, want, 1.0 - exp(-3.2 * dt))
     var f := Vector3(sin(cyaw), 0, cos(cyaw)); var r := f.cross(Vector3.UP)
-    var pos: Vector3 = me - f * float(cs.r) + Vector3.UP * float(cs.h) + r * float(cs.x)
+    crowd = crowd_goal() if cut else lerpf(crowd, crowd_goal(), 1.0 - exp(-2.6 * dt))
+    var pos: Vector3 = me - f * (float(cs.r) + 3.4 * crowd) + Vector3.UP * (float(cs.h) + 1.3 * crowd) + r * float(cs.x)
     pos = cam_keep(pos)
     if room.size != Vector3.ZERO:
         var q: Vector3 = boss.transform.affine_inverse() * pos; q = q.clamp(room.position, room.end)
         if room.size.x > 15.0: var over := maxf(-6.6 - q.z, q.z - 10.4); var lim := 8.0 - maxf(over, 0.0) * 0.806; q.x = clampf(q.x, -lim, lim)      # 核の部屋の四隅。立っている臓器の中へ入らない
         pos = boss.transform * q
+    else: pos = arm_fit(pos, me, dt)
     var aim: Vector3 = (me + f * float(cs.ahead) + Vector3.UP * float(cs.up)).lerp(tg, cs.w)
+    if room.size == Vector3.ZERO: aim = aim.lerp(me + Vector3.UP * 1.3, clampf((0.92 - arm.x) * 1.5, 0.0, 0.75))      # 腕が縮んだ時は、セラを画面の中に残す
     aim = cam_aim(pos, me, aim)
     var fov: float = cs.fov
     shot_w = move_toward(shot_w, shot_goal, dt * shot_rate)
@@ -199,7 +206,6 @@ func _camera(dt: float) -> void:
         pos = pos.lerp(e[0], q); aim = aim.lerp(e[1], q); fov = lerpf(fov, e[2], q)
     var k := 1.0 if cut or shot_w > 0.98 else 1.0 - exp(-float(cs.k) * 1.6 * dt)
     cpos = cpos.lerp(pos, k); caim = caim.lerp(aim, 1.0 if cut or shot_w > 0.98 else 1.0 - exp(-7.0 * dt)); cut = false
-    if shot_w < 0.5 and room.size == Vector3.ZERO: var iv: Transform3D = boss.transform.affine_inverse(); var h: Vector3 = iv * cpos; var o: Vector3 = boss.arms.outside(h, iv * (me + Vector3.UP * 1.5)); if o != h: cpos = boss.transform * o
     var sk: float = boss.s.shake * 0.35; var j := Vector3(sin(T * 61.0), sin(T * 53.0 + 1.0), 0) * sk
     cam.fov = fov
     cam.look_at_from_position(cpos + j + Vector3.UP * world.position.y, caim + j * 0.6 + Vector3.UP * world.position.y)
@@ -210,6 +216,27 @@ func _camera(dt: float) -> void:
     var see := cam.global_transform.affine_inverse() * (player.position + Vector3.UP * 1.15)
     RenderingServer.global_shader_parameter_set("mega_me", Vector4(see.x, see.y, see.z, 1.0 if shot_w < 0.5 else 0.0))
     var fp := show_face(); see = cam.global_transform.affine_inverse() * (fp + Vector3.UP * world.position.y); RenderingServer.global_shader_parameter_set("mega_face", Vector4(see.x, see.y, see.z, 1.0 if fp != Vector3.ZERO and shot_w < 0.5 else 0.0))
+## 壁の中へ入らないカメラ(恒久の決まり: カメラの場所を、壁に当たったコマだけ直接書き換えない。1コマおきに出たり入ったりして画面が震える)。
+## セラからカメラまでを1本の腕と見て、少し先に行く所まで先に調べ、上へ逃げる分と縮める分を決める。どちらも、ばねで滑らかに追う
+var arm := Vector2(1.0, 0.0); var arm_v := Vector2.ZERO; var arm_to := Vector2(1.0, 0.0); var arm_t := 0.0; var arm_way := Vector3.ZERO; var arm_was := Vector3.ZERO      # arm_way=セラの動く速さ(機体の座標)
+const RISES := [0.0, 0.9, 1.8, 2.8]
+func arm_free(h: Vector3, to: Vector3, up: float) -> float:
+    var a := h + Vector3.UP * up; var o: Vector3 = boss.arms.outside(a, to); return 1.0 if o == a else clampf(o.distance_to(to) / maxf(a.distance_to(to), 0.1), 0.0, 1.0)
+func arm_fit(pos: Vector3, me: Vector3, dt: float) -> Vector3:
+    var iv: Transform3D = boss.transform.affine_inverse(); var to: Vector3 = iv * (me + Vector3.UP * 1.5); var h: Vector3 = iv * pos; arm_way = arm_way.lerp((iv.basis * (me - arm_was) / maxf(dt, 0.001)).limit_length(6.0) if not cut else Vector3.ZERO, 1.0 - exp(-10.0 * dt)); arm_was = me; var r := (iv.basis * Vector3(cos(cyaw), 0, -sin(cyaw))) * 0.5; var best := Vector2(0.0, 0.0)
+    for u in RISES:
+        var f := 1.0
+        for q in [Vector3.ZERO, arm_way * 0.22, arm_way * 0.45, r, -r]: f = minf(f, arm_free(h + q, to + (q if q != r and q != -r else Vector3.ZERO), u)); if f <= best.x + 0.04: break
+        if f > best.x + 0.04: best = Vector2(f, u)
+        if best.x > 0.97: break
+    if best.x > 0.97: best.x = 1.0
+    if cut: arm = best; arm_to = best; arm_v = Vector2.ZERO; arm_t = 0.0
+    if best.x < arm_to.x - 0.01 or best.y > arm_to.y + 0.01: arm_to = Vector2(minf(best.x, arm_to.x) if best.y <= arm_to.y else best.x, best.y); arm_t = 0.45      # 狭くなる時はすぐ。広くなる時は、少し待ってからゆっくり
+    elif arm_t > 0.0: arm_t -= dt
+    else: arm_to = best
+    var w := Vector2(9.0 if arm_to.x < arm.x else 3.2, 7.0 if arm_to.y > arm.y else 2.6)
+    for i in 2: arm_v[i] += ((arm_to[i] - arm[i]) * w[i] * w[i] - 2.0 * w[i] * arm_v[i]) * dt; arm[i] += arm_v[i] * dt
+    return boss.transform * (to + (h + Vector3.UP * arm.y - to) * arm.x)
 func cam_keep(p: Vector3) -> Vector3: return p      # 壁の中へ入れない(操作版で使う)
 func cam_aim(_p: Vector3, _me: Vector3, a: Vector3) -> Vector3: return a
 func show_face() -> Vector3: return Vector3.ZERO
@@ -228,8 +255,8 @@ func press(kind: String, dir := Vector2.ZERO) -> void: finger = kind; finger_dir
 
 # ---- 動き(台本から呼ぶ)
 func wait(sec: float) -> void:
-    var n := int(round(sec / DT))
-    for i in n: await ticked
+    var t := 0.0
+    while t < sec - DT * 0.5: await ticked; t += DT
 func until(f: Callable, limit := 20.0) -> void:
     var t := 0.0
     while not f.call() and t < limit: await ticked; t += DT

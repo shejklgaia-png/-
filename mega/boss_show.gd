@@ -8,14 +8,16 @@ var rig := Rig.new(self)      # 首と頭の重さ
 var arms: RefCounted
 var sup := {}; var belt_was := INF; var pile_was := []; var pile: RefCounted; var extra: MultiMesh
 var parts := {}; var rest := {}; var shared: ShaderMaterial; var model: Node3D; var fx: Node3D; var snd: Callable
+const VALVE := Vector3(0, 14.6, 2.0)      # 大部屋の天井から下がる動脈の弁。大部屋の明かりの元
 const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前への距離, 高さ)
 var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
 var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
 var drive := 0.0; var advance_z := 0.0
 var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "press": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
-    "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0}
+    "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
 var tweens: Array = []
-const INNER := ["in_shaft", "in_keel", "in_core", "kcore", "kshell"]; const LIT := ["in_cap", "in_shaft", "in_keel", "in_gear", "in_core", "kshell", "in_lung", "in_rods", "in_rotor"]; var gears: Array = []; var organs := {}; var mill_a := 0.0; var mill_t := 0.0
+var gem_yaw := 0.0; var gem_t := 0.0      # 核の回り。斬られると止まる
+const INNER := ["in_shaft", "in_keel", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR"]; const CRANE := ["in_arm0", "in_arm1", "in_claw", "in_talon", "in_hook", "in_link", "in_perch"]; const LIT := ["in_cap", "in_shaft", "in_keel", "in_gear", "in_core", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor"]; var gears: Array = []; var organs := {}; var mill_a := 0.0; var mill_t := 0.0
 var belts := {}; var mats := {}; var links: Array = []; var cleats: MultiMesh; var conv := {}
 var aim_at := Vector3.ZERO; var small_live := []; var hand := {}      # hand: いま撃つために狙いを決めている砲
 var dead := {}; var burning: Array = []; var flashes := {}
@@ -37,14 +39,32 @@ func smash(k: String, rot: Vector3, sec := 0.7, off := Vector3.ZERO, char_ := 0.
 ## 頭が大きく損壊した形へ差し替える
 var hq_now := Quaternion.IDENTITY; var hq_was := Quaternion.IDENTITY; var hq_lim := INF; var hq_on := false
 var wrecked := false; var sup_x := {}
+## 先に壊した関節の側が欠ける(face)。あごは、いちばん新しく支えを失った側へ垂れる(droop=あごの傾きの符号。-x側へ垂れるなら+)。もとの形は -x 側が欠けた形で、+x の時は左右を返して使う
+var face := -1.0; var droop := 1.0
+static func mirror(m: Mesh) -> ArrayMesh:
+    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+    for i in v.size(): v[i].x = -v[i].x; n[i].x = -n[i].x
+    a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n
+    if a[Mesh.ARRAY_TANGENT] != null: var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]; for i in range(0, t.size(), 4): t[i] = -t[i]; t[i + 3] = -t[i + 3]
+    var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+    for i in range(0, ix.size(), 3): var k := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k
+    a[Mesh.ARRAY_INDEX] = ix; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)); return o
+func turn_face(side: float) -> void:
+    if side == face: return
+    face = side
+    for k in ["head_x", "eye_x", "horn_x", "jaw_x"]: parts[k].mesh = mirror(parts[k].mesh)
+    for k in sup_x.keys():
+        var q := PackedVector3Array()
+        for e in sup_x[k]: q.append(Vector3(-e.x, e.y, e.z))
+        sup_x[k] = q
 ## 右の油圧は頭の側の受けがもげて、あごからぶら下がる
 func dangle(sx := -1.0) -> Vector3: return at("jaw", Vector3(3.62 * sx, -0.62, 3.85)) + Vector3(0.35 * sx + 0.10 * sin(mill_a * 0.9), -1.95, 0.25 * sin(mill_a * 0.6))
 func wreck_head() -> void:
     wrecked = true; sup.merge(sup_x, true)
     for q in [["head", "head_x"], ["eye", "eye_x"], ["horn", "horn_x"]]: parts[q[0]].mesh = parts[q[1]].mesh
-    for i in [2, 3]: lamp_n[i].visible = false      # 右目はもげた。残る左目は割れて、ちらつく
-    lamp_m[0].set_shader_parameter("crack", 1.0); parts.crown.visible = false; parts.horn.visible = true; burn("head", 0.22); burn("jaw", 0.35); burn("horn", 0.5); s.jawroll = 16.0; s.jawdrop = 0.5
-    burning.append(["head", 0.0, Vector3(-1.9, 1.8, 2.0), 0.42])
+    for i in ([2, 3] if face < 0.0 else [0, 1]): lamp_n[i].visible = false      # 欠けた側の目はもげた。残る目は割れて、ちらつく
+    lamp_m[0 if face < 0.0 else 2].set_shader_parameter("crack", 1.0); parts.crown.visible = false; parts.horn.visible = true; burn("head", 0.22); burn("jaw", 0.35); burn("horn", 0.5); s.jawroll = 16.0 * droop; s.jawdrop = 0.5
+    burning.append(["head", 0.0, Vector3(1.9 * face, 1.8, 2.0), 0.42])
 ## あごの関節と骨格。関節のふたは頭の形から切り分けて持ち、壊れたら飛ばして、下の折れた軸を見せる。
 ## 両方の関節が壊れると、あごの外板が裂けて骨格(bone.bin)が出る。形は model2/face.py の bone・bone_side・sock
 var jaw_n := 0; var jb := {-1.0: false, 1.0: false}; var jx := 1.0      # 何段階まで壊れたか、壊れた関節、残っている骨格の梁
@@ -83,18 +103,19 @@ func break_jaw(n: int, now := false, side := 0.0) -> void:
     for i in range(jaw_n + 1, n + 1):
         jaw_n = i
         if i < 3:
-            var sx := side if i == 1 and side != 0.0 else (1.0 if jb[-1.0] else -1.0); var sd := "L" if sx > 0.0 else "R"; jb[sx] = true; parts["jsock_" + sd].visible = true
+            var sx: float = (side if side != 0.0 else Engine.get_meta("mega_side", -1.0)) if i == 1 else (1.0 if jb[-1.0] else -1.0); var sd := "L" if sx > 0.0 else "R"; jb[sx] = true; parts["jsock_" + sd].visible = true
             if now: parts["jcap_" + sd].visible = false
             else: fling("jcap_" + sd, parts.head.global_basis.x.normalized() * sx * 11.0 + Vector3(0, 9, 0), Vector3(3, 6 * sx, 2), 0.35)
-            tw("jawroll", -6.0 * sx, 0.25, "out"); burning.append(["head", 0.0, Vector3(3.6 * sx, -1.6, 2.6), 0.40])
+            if i == 1: turn_face(sx); droop = -sx; Engine.set_meta("mega_side", sx)
+            tw("jawroll", (6.0 if i == 1 else 11.0) * droop, 0.25, "out"); burning.append(["head", 0.0, Vector3(3.6 * sx, -1.6, 2.6), 0.40])
         if i == 2:
-            wreck_head(); parts.jaw.mesh = parts.jaw_x.mesh; parts.jaw_xl.visible = true; parts.jaw_xr.visible = true; burn("jaw", 0.12); burn("jaw_xl", 0.12); burn("jaw_xr", 0.12); s.jawroll = 9.0; s.jawdrop = 0.35
-        if i == 3: jx = -side if side != 0.0 else -1.0; var k := "jaw_xl" if jx < 0.0 else "jaw_xr"; burn(k, 0.8); mats[k].set_shader_parameter("power", 0.05); tw("jawroll", 14.0, 0.3, "bounce")
+            wreck_head(); parts.jaw.mesh = parts.jaw_x.mesh; parts.jaw_xl.visible = true; parts.jaw_xr.visible = true; burn("jaw", 0.12); burn("jaw_xl", 0.12); burn("jaw_xr", 0.12); s.jawroll = 9.0 * droop; s.jawdrop = 0.35
+        if i == 3: jx = -side if side != 0.0 else Engine.get_meta("mega_beam", -1.0); Engine.set_meta("mega_beam", jx); droop = jx; var k := "jaw_xl" if jx < 0.0 else "jaw_xr"; burn(k, 0.8); mats[k].set_shader_parameter("power", 0.05); tw("jawroll", 14.0 * droop, 0.3, "bounce")
         if i == 4:
             var k := "jaw_xr" if jx < 0.0 else "jaw_xl"
             if now: parts[k].visible = false
             else: fling(k, parts.head.global_basis.x.normalized() * 6.0 * jx + Vector3(0, 5, 0), Vector3(2, 3, 4), 0.7)
-            mats.jaw.set_shader_parameter("power", 0.12); burn("jaw", 0.5); tw("jawroll", 24.0, 0.5, "bounce"); tw("jawdrop", 0.9, 0.5, "bounce")
+            mats.jaw.set_shader_parameter("power", 0.12); burn("jaw", 0.5); tw("jawroll", 24.0 * droop, 0.5, "bounce"); tw("jawdrop", 0.9, 0.5, "bounce")
 ## 背中の床が突き破られて、内部への道が開く。割れて沈む床・ちぎれて垂れる板・下へ落ちる板が、少しずつずれて動く
 var torn := []; var torn_t := 0.0
 func open_hole(done := false) -> void:
@@ -147,15 +168,17 @@ func rooms() -> void:
     var v := to_local(cam.global_position); var deep := v.z > -12.0; var high := v.z < -29.0 and v.y > 13.5
     parts.in_shaft.visible = not deep; parts.in_cap.visible = deep
     for q in gears: q.visible = not deep and not high
-    for k in ["in_core", "in_keel", "kcore", "kshell"]: parts[k].visible = not high
-    for k in organs: for q in organs[k]: q.visible = not high
+    var in_ := v.z > 13.4      # 奥の部屋へ入ったら、手前の大部屋は消す
+    parts.in_core.visible = not high and v.z < 20.0; parts.in_keel.visible = not high and v.z < 4.0; var heart_: bool = not high and (in_ or s.gate > 0.004); parts.in_heart.visible = heart_; parts.kcore.visible = heart_ and s.gem > 0.0
+    for k in ["in_gateL", "in_gateR"]: parts[k].visible = not high
+    for k in organs: for q in organs[k]: q.visible = not high and not in_
 func _exit_tree() -> void: if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
 func setup() -> void:
     if not RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.connect(rooms)
     if not Engine.has_meta("mega_me"): Engine.set_meta("mega_me", true); RenderingServer.global_shader_parameter_add("mega_room", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection()); RenderingServer.global_shader_parameter_add("mega_me", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); RenderingServer.global_shader_parameter_add("mega_face", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
     var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model); _bones(); _trim()
     conv = JSON.parse_string(FileAccess.get_file_as_string("res://mega/conv.json"))
-    for k in INNER + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= {"kshell": 460.0, "in_gear": 490.0, "in_lung": 490.0, "in_rods": 490.0, "in_rotor": 490.0}.get(k, 400.0); parts[k].visible = false
+    for k in INNER + CRANE + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= 490.0 if k in CRANE or k in ["in_gear", "in_lung", "in_rods", "in_rotor"] else 400.0; parts[k].visible = false
     for k in parts: rest[k] = parts[k].transform
     var shoe: MeshInstance3D = parts.shoe
     for sd in ["L", "R"]:
@@ -183,7 +206,8 @@ func setup() -> void:
     var ci := MultiMeshInstance3D.new(); ci.multimesh = cleats; ci.material_override = shared; model.add_child(ci)
     for i in 15: small_live.append(true)
     parts.shoe_d.visible = false; parts.hole_rim.visible = false; parts.deck1_torn.visible = false
-    for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "kshell", "in_lung", "in_rods", "in_rotor", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: own(k)
+    for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "crane_tray", "crane_jib", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: own(k)
+    for k in CRANE: own(k)
     for i in 15: own("sg_%d" % i)
     for k in ["head", "jaw", "horn", "crown", "mill", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
     for k in parts: if k.begins_with("bw_"): own(k)
@@ -194,13 +218,13 @@ func setup() -> void:
         organs[k] = []
         for p in conv.organ[k]:
             var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
-    for k in ["in_shaft", "in_keel", "in_core", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
-    for k in LIT:
+    for k in ["in_shaft", "in_keel", "in_core", "in_heart", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
+    for k in LIT + CRANE:
         for q in [["haze_color", Color("#171e23")], ["haze_range", Vector2(9, 46)], ["haze_max", 0.55], ["dim", 0.66]]: mats[k].set_shader_parameter(q[0], q[1])
     for k in ["head", "jaw", "eye", "horn", "crown", "mill", "arm", "boom", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("solid", 1.0)
     lamps()
-    mats.kcore.set_shader_parameter("core", 1.0); for k in ["kcore", "kshell"]: parts[k].set_meta("sera_outline_occluder_only", true)
-    for k in mats: if not k in LIT: mats[k].set_shader_parameter("dust", 1.0)
+    mats.kcore.set_shader_parameter("core", 1.0); parts.kcore.set_meta("sera_outline_occluder_only", true)
+    for k in mats: if not k in LIT + CRANE: mats[k].set_shader_parameter("dust", 1.0)
     shared.set_shader_parameter("dust", 1.0)
     # 油圧とつり綱
     for x in [-2.0, 2.0]:
@@ -333,9 +357,11 @@ func advance(dt: float) -> void:
         if xf(k).origin.y < -6.0 or q.t > 4.0: parts[k].visible = false; flung.erase(k)
     RenderingServer.global_shader_parameter_set("mega_room", Projection(global_transform.affine_inverse()))      # 画面の座標 → 重機の座標
     if within:
-        var l: Vector3 = to_global(rest.kcore.origin + Vector3(0, s.sink, 0)); for k in LIT: mats[k].set_shader_parameter("lamp", Vector4(l.x, l.y, l.z, s.lamp))
-        parts.kcore.transform = rest.kcore * Transform3D(Basis(Vector3.UP, T * 0.5).scaled(Vector3.ONE * (1.0 + 0.03 * sin(T * 3.0))), Vector3(0, s.sink + 0.12 * sin(T * 1.3), 0)); parts.kshell.transform = rest.kshell * Transform3D(Basis(Vector3.UP, -T * 0.22), Vector3(0, s.sink, 0))
-        var bt := fmod(T, 1.6); var beat := maxf(exp(-bt * 5.0), 0.7 * exp(-absf(bt - 0.34) * 7.0)) * clampf(s.lamp / 40.0, 0.0, 1.0); mats.in_core.set_shader_parameter("beat", beat)      # 鼓動は、どくん、どくんと2つ打ち
+        var l: Vector3 = to_global(VALVE); var h: Vector3 = to_global(rest.kcore.origin); for k in LIT + CRANE: var o: Vector3 = h if k == "in_heart" else l; mats[k].set_shader_parameter("lamp", Vector4(o.x, o.y, o.z, s.lamp))
+        gem_yaw += maxf(0.0, T - gem_t) * 0.5 * s.gem_spin; gem_t = T
+        if s.gem < 1.5: parts.kcore.transform = rest.kcore * Transform3D(Basis(Vector3.UP, gem_yaw).scaled(Vector3.ONE * (1.0 + 0.03 * sin(T * 3.0))), Vector3(0, 0.10 * sin(T * 1.3), 0))
+        for sd in [["in_gateL", 1.0], ["in_gateR", -1.0]]: parts[sd[0]].transform = rest[sd[0]] * Transform3D(Basis.IDENTITY, Vector3(sd[1] * 2.05 * s.gate, 0, 0))
+        var bt := fmod(T, 1.6); var beat := maxf(exp(-bt * 5.0), 0.7 * exp(-absf(bt - 0.34) * 7.0)) * clampf(s.lamp / 40.0, 0.0, 1.0); for k in ["in_core", "in_heart"]: mats[k].set_shader_parameter("beat", beat)      # 鼓動は、どくん、どくんと2つ打ち
         for i in organs.in_lung.size(): var g: Node3D = organs.in_lung[i]; g.scale.y = 1.0 + 0.055 * sin(T * 1.15 + 0.5 * (i / 2)); g.position.y = conv.organ.in_lung[i][1]
         for i in organs.in_rods.size(): organs.in_rods[i].position.y = conv.organ.in_rods[i][1] - 0.42 + 0.42 * sin(T * 1.96 + PI * i)
         for i in organs.in_rotor.size(): organs.in_rotor[i].rotation.x = T * (2.2 if i % 2 == 0 else -2.2)
@@ -461,7 +487,7 @@ func _neck(nk: Vector3, _dt: float, fix := false) -> void:
         elif _dt > 0.0: hy = lerpf(hy, ty, 1.0 - exp(-3.6 * _dt)); hp = lerpf(hp, tp, 1.0 - exp(-3.6 * _dt))
         else: hy = ty; hp = tp
         yaw = lerpf(yaw, hy + deg_to_rad(s.nyaw), s.watch); pit = lerpf(pit, hp + deg_to_rad(s.pitch), s.watch)
-    parts.head.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit), rest.head.origin)
+    parts.head.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit) * Basis(Vector3.BACK, deg_to_rad(s.nroll)), rest.head.origin)
     if rig.on:      # 顔の向きは、首の通り道と関係なく、左右・上下の角度で決める
         var g: Transform3D = parts.slew.transform * parts.boom.transform * parts.arm.transform; parts.head.transform.basis = Basis(Quaternion(parts.head.transform.basis.orthonormalized()).slerp(Quaternion((g.basis.inverse() * Rig.face(rig.e + Vector3(0, 1.5 * rig.ring(4.4, 5.0, 0.05), 0.5 * rig.ring(3.4, 5.0, 0.05)))).orthonormalized()), clampf(s.free, 0, 1)))
     elif s.free > 0.0:                      # 首を伸ばしている間は、手首で大きく曲げて目標へ顔を向ける
@@ -479,11 +505,11 @@ func _neck(nk: Vector3, _dt: float, fix := false) -> void:
         var via := hq.slerp(Quaternion.IDENTITY, 0.6 * smoothstep(0.6, 1.3, turn))      # 大きく回る時は、首の正面の側を通って、腕に当たらずに反対側へ抜ける
         hq = hq_was.slerp(via, minf(1.0, hq_lim / maxf(hq_was.angle_to(via), 0.001))); parts.head.transform.basis = Basis(hq)
     hq_now = hq; hq_on = true
-    mill_t += _dt; mill_a = fmod(mill_a + _dt * (1.2 + 0.16 * maxf(0.0, s.jaw - 8.0)) * ((0.15 if fmod(mill_t, 1.7) < 0.5 else 1.5) if wrecked else 1.0) * (1.0 - s.slump), TAU * 60.0); parts.mill.transform = Transform3D(Basis(Vector3.BACK, 0.09 if wrecked else 0.0) * Basis(Vector3.RIGHT, mill_a), rest.mill.origin)      # 口の奥の破砕ローラー。口を開くほど速い
+    mill_t += _dt; mill_a = fmod(mill_a + _dt * (1.2 + 0.16 * maxf(0.0, s.jaw - 8.0)) * ((0.15 if fmod(mill_t, 1.7) < 0.5 else 1.5) if wrecked else 1.0) * (1.0 - s.slump), TAU * 60.0); parts.mill.transform = Transform3D(Basis(Vector3.BACK, -0.09 * face if wrecked else 0.0) * Basis(Vector3.RIGHT, mill_a), rest.mill.origin)      # 口の奥の破砕ローラー。口を開くほど速い
     var tc := spasm() if s.agony > 0.0 else Vector2.ZERO      # 頭は首を引きつける向き、あごは閉じる向きへ跳ねる。荷台へは押し込まない
     if s.agony > 0.0: parts.head.transform.basis = parts.head.transform.basis * Basis.from_euler(Vector3(deg_to_rad(-1.9 * tc.x + 0.22 * tc.y * tc.x), deg_to_rad(0.8 * tc.y * tc.x), deg_to_rad(1.1 * tc.y * tc.x)))
-    parts.jaw.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(s.jawroll + 1.2 * tc.y * tc.x + 5.0 * s.slump)) * Basis(Vector3.RIGHT, deg_to_rad(s.jaw - 8.0 * tc.x + 1.4 * tc.y * tc.x + 4.5 * rig.ring(5.1, 5.5, 0.10))), rest.jaw.origin + Vector3(-0.3, -1.0, 0) * s.jawdrop + Vector3(0, -0.22, 0) * s.slump)
-    parts.horn.transform = Transform3D(rest.horn.basis * Basis.from_euler(Vector3(deg_to_rad(-7.0 * s.slump), 0, deg_to_rad(4.0 * s.slump + 1.6 * tc.y * tc.x + 1.3 * rig.ring(7.3, 6.0, 0.08)))), rest.horn.origin + Vector3(0, -0.16 * s.slump, 0))      # 裂けた装甲も、支えを失ってずり落ちる
+    parts.jaw.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(s.jawroll + 1.2 * tc.y * tc.x + 5.0 * s.slump * droop)) * Basis(Vector3.RIGHT, deg_to_rad(s.jaw - 8.0 * tc.x + 1.4 * tc.y * tc.x + 4.5 * rig.ring(5.1, 5.5, 0.10))), rest.jaw.origin + Vector3(-0.3 * droop, -1.0, 0) * s.jawdrop + Vector3(0, -0.22, 0) * s.slump)
+    parts.horn.transform = Transform3D(rest.horn.basis * Basis.from_euler(Vector3(deg_to_rad(-7.0 * s.slump), 0, deg_to_rad(-4.0 * face * s.slump + 1.6 * tc.y * tc.x + 1.3 * rig.ring(7.3, 6.0, 0.08)))), rest.horn.origin + Vector3(0, -0.16 * s.slump, 0))      # 裂けた装甲も、支えを失ってずり落ちる
     _dying()
 
 ## 手首(頭の付け根)を機体の座標 w へ置く首の値
