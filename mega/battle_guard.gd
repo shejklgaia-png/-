@@ -1,7 +1,7 @@
 extends "res://mega/battle_late.gd"
 ## ガーディアン戦と、奥の核。
 ## 体力 100〜60 / 60〜30 / 30〜0 の3段階で、立ち方・速さ・技の組み合わせが変わる(曲の構成が変わる所に合わせてある。切り替わりは phase で知らせる)。
-## 40%を切ると、壁と天井のクレーンが割り込む。
+## 40%を切ると、外の大クレーンと大鉤が、壁を破って割り込む。
 ## いつでも斬れる。前へ出した盾が、刃の道を実際にふさいでいる時だけ弾かれる。技の後の隙は、深く入る。
 signal phase(n: int)
 const M := preload("res://mega/gmove.gd")
@@ -10,6 +10,7 @@ const BARE := 0.55            # 隙でない時に斬った時の入り方
 const FULL := 62.0            # 1回の隙で、これだけ斬られたら身を起こす
 const KIT := [["slap", "toss", "bloom", "snake"], ["slap", "combo", "toss", "dive", "snake", "bloom"], ["combo", "dive", "toss", "snake", "bloom"]]
 const FIRST := ["bloom", "snake", "combo"]      # 段階の初めの見せ技
+const BLIND := ["cage", "shove"]      # 足元と背後に居座る相手へ
 const CLOSE := ["slap", "combo"]; const FAR := ["toss", "dive"]; const RUSH := ["bloom", "snake"]
 const NEAR := 4.4
 const DOOR := Vector3(0.8, 5.0, -33.6)      # 船底の通路の入口。ここから再開する
@@ -18,7 +19,7 @@ var gcut: Array = []; var clang_k := -1; var last := ""; var fars := 0; var back
 
 func reset() -> void:
     super.reset(); foes.warden.aim = func(): return show.g.hub_at() if back_ else show.g.chest_at()
-    last = ""; fars = 0; wild = false; back_ = false; M.stance = 0; show.tempo = 1.0; show.pinned = cornered; corner_ = false
+    last = ""; fars = 0; linger = 0.0; show.caged = false; wild = false; back_ = false; M.stance = 0; show.tempo = 1.0; show.pinned = cornered; corner_ = false
 func hip() -> Vector3: return gl(show.g.parts.hip)
 func gl(n: Node3D) -> Vector3: return (show.g.get_parent() as Node3D).global_transform.affine_inverse() * n.global_position
 ## 狭い奥の通路と核の部屋では、カメラもその形の中に収める
@@ -46,7 +47,9 @@ func quick_wake() -> void:
 func at_corridor() -> void:
     Engine.set_meta("mega_wake", true); quick_wake(); room = AABB(); stand("keel", DOOR); pt = "S10"; bottom()
 func start_duel() -> void:
-    stone(); hole = ""; clean = false; if cranes == null: cranes = load("res://mega/cranes.gd").new(); cranes.setup(self)
+    stone(); hole = ""; clean = false
+    if cranes == null: cranes = load("res://mega/cranes.gd").new(); cranes.setup(self)
+    else: cranes.mend()
     camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
 
 # ---- 段階と、技の選び方
@@ -63,10 +66,17 @@ func fight_guard() -> void:
 ## 直前と同じ技は出さない。遠い技が2回続いて、まだ離れていれば、必ず突進
 func pick() -> String:
     var l: Array = KIT[gstage].filter(func(k): return k != last); var near_ := flat(me(), hip()) < NEAR; var by_ := func(s: Array) -> Array: return l.filter(func(k): return k in s)
+    if blind():      # 足元か背後: 遠くへ向ける技は出さない
+        l = BLIND.filter(func(k): return k != last and (k != "shove" or back_ and hip().z < 6.4)); if not back_ or last == "cage": l += KIT[gstage].filter(func(k): return k in CLOSE and k != last)      # 檻ばかり続けず、振り向きざまの払いと連撃を混ぜる
+        if l.is_empty(): l = ["cage"]
+        return l[randi() % l.size()]
     if near_ and randf() < 0.7 and not by_.call(CLOSE).is_empty(): l = by_.call(CLOSE)
     elif fars >= 2 and not near_: l = by_.call(RUSH)
     elif not near_: l = by_.call(FAR + RUSH)
     return l[randi() % l.size()]
+## 足元(体の真下)か、背後にいる
+func blind() -> bool: return back_ and flat(me(), hip()) < 6.0 or flat(me(), hip()) < 2.5
+var linger := 0.0      # 死角に居続けている秒数
 ## 相手を壁ぎわへ追い詰めていて、もう前へ出る必要が無い
 var corner_ := false
 func cornered() -> bool:
@@ -123,6 +133,7 @@ func before(dt: float) -> void:
     super.before(dt)
     if surf == "core" and warden != null and foes.warden.hp > 0.0 and is_instance_valid(show.g):
         var z := Vector3(sin(show.g.rotation.y), 0, cos(show.g.rotation.y)); var d := (me() - hip()).dot(z); back_ = d < (0.35 if back_ else -0.35)      # 後ろへ回ったら、狙いは背骨の継ぎ目へ
+        linger = linger + dt if blind() and act != "hurt" else maxf(0.0, linger - dt * 2.0)
         if wild and not busy and cranes != null: butt_in(dt)
 func after(dt: float) -> void:
     super.after(dt)
@@ -136,8 +147,8 @@ func arms_now() -> Array:
     var o := [[hip(), 1.15]]; for i in show.g.loose: if not show.stuck_at.has(i): o.append([(show.g.loose[i] as Transform3D).origin, 1.55])
     for k in ["handL", "handR"]: o.append([gl(show.g.parts[k]), 1.05])
     return o
-## 今の動きから読んだ、sec 秒後にいる所。読むのは走る速さまで。払い(回避)の伸びは読まないので、引きつけて払えば外れる
-func ahead(sec: float) -> Vector3: var q := me() + mv.limit_length(4.4) * clampf(sec, 0.0, 0.6) * 0.92; return Vector3(clampf(q.x, -5.9, 5.9), q.y, clampf(q.z, -6.2, 5.8))
+## 今の動きから読んだ、sec 秒後にいる所。読むのは走りだけ。払い(回避)の間は、いまいる所しか狙えない
+func ahead(sec: float) -> Vector3: var q := me() + (mv.limit_length(4.4) if act == "run" else Vector3.ZERO) * clampf(sec, 0.0, 0.6) * 0.92; return Vector3(clampf(q.x, -5.9, 5.9), q.y, clampf(q.z, -6.2, 5.8))
 func brush(extra := 0.0) -> bool:
     for q in arms_now(): if q[0].y < 9.6 and flat(me(), q[0]) < q[1] + 0.35 + extra: return true
     return false
@@ -195,10 +206,10 @@ func leave() -> void:
     await show.leave(sw); if alive(g): shut()
 func swat() -> void:
     var g := gen; var jb: int = show.job; await ticked
-    while alive(g) and jb == show.job and show.clk[0] < 0.42:
+    while alive(g) and jb == show.job and show.clk[0] < 0.62:
         if show.clk[0] > 0.05: alarm = Vector2(T, T + 0.2)
         await ticked
-    while alive(g) and jb == show.job and show.clk[0] < 0.72:
+    while alive(g) and jb == show.job and show.clk[0] < 0.92:
         var h := gl(show.g.parts["handR" if show.side > 0.0 else "handL"]); var u := from_hip().normalized()
         if flat(me(), h) < 1.75 or flat(me(), hip()) < 1.7: hurt_by(u + boss.transform.basis * ((h - hip()) * Vector3(1, 0, 1)).normalized() * 0.8, 32.0, true); return
         await ticked
@@ -218,18 +229,40 @@ func snake() -> void:
 ## 盾を4枚続けて投げ、殴り込む。投げた間は、胸が空く
 func toss() -> void:
     var g := gen; var k := [0.0]; var D: Dictionary = M.THROW_.duplicate(); var to: Array = []; for i in 4: to.append(Vector3(0, 5, 0))
+    var cut_ := [false]; var early := func(t: float) -> bool: cut_[0] = linger > 0.7 and (t > 0.80 and t < 0.84 or t > 1.24 and t < 1.40 or t > 1.82 and t < 1.98 or t > 2.42); return cut_[0]      # 投げと投げの間で切り上げる
+    D["quit"] = early
     D["at"] = to; tip("run"); aim_shields(D, show.clk, to); await show.technique(D, {}, k); if not alive(g) or foes.warden.hp <= 0.0: return
+    if cut_[0]: note("move", "cage"); last = "cage"; await cage(); return
     var c1 := [0.0, false]; gcut = c1; watch(M.PUNCH_, show.clk, [[44.0, true]]); expose(1.15, "front"); var jb: int = show.job; var t0 := T; show.later(4.2, func(): if jb == show.job and gcut == c1: c1[1] = true)
     await show.technique(M.PUNCH_, {}, c1); if not alive(g) or foes.warden.hp <= 0.0: return
     shut(); await home_()
 func aim_shields(D: Dictionary, clk: Array, to: Array) -> void:
     var g := gen; var jb: int = show.job; await ticked
+    var n0 := hurts; var sore := -9.0
     for i in 4:
-        while alive(g) and jb == show.job and clk[0] < D.throw[i][4] - 0.08:
-            var q := ahead(0.44); q = Vector3(clampf(q.x, -5.6, 5.6), 5.0, clampf(q.z, -5.8, 5.4)); for j in i: if flat(q, to[j]) < 1.7: q += (q - (to[j] as Vector3) + Vector3(0.1, 0, 0.1)).normalized() * 1.7
+        var lead: bool = i == 2; var fix := 0.26 if lead else 0.08
+        while alive(g) and jb == show.job and clk[0] < D.throw[i][4] - fix:
+            if hurts != n0: n0 = hurts; sore = T
+            var q := ahead(0.60) if lead else me()      # いまいる所へ投げる。走り続ければ外れる。3枚目だけは走る先へ来るが、早めに狙いが止まるので、向きを変えるか払えば外れる
+            if T - sore < 0.9: var u := (me() - hip()) * Vector3(1, 0, 1); q = me() + Vector3(-u.z, 0, u.x).normalized() * 1.7 * (1.0 if me().x < 0.0 else -1.0) * signf(-u.z if absf(u.z) > 0.01 else 1.0)      # 当たった直後は、脇へ外す。続けて当て続けない
+            q = Vector3(clampf(q.x, -5.9, 5.9), 5.0, clampf(q.z, -6.2, 10.5)); for j in i: if flat(q, to[j]) < 1.0: q += (q - (to[j] as Vector3) + Vector3(0.1, 0, 0.1)).normalized() * 0.8
             to[i] = q; await ticked
+        if lead: show.g.flash("sh0", 1.0); snd("lock", 0.7)
+        while alive(g) and jb == show.job and clk[0] < D.throw[i][4] - 0.08: await ticked
         if not alive(g) or jb != show.job: return
-        show.later(0.38, func(): if alive(g): struck(boss.W(to[i]), 1.45, 26.0))
+        show.later(0.38, func(): if alive(g): struck(boss.W(to[i]), show.THROW_R, 26.0))
+## 盾の檻: 自分のまわりの床を、6枚の盾で一度に突く。終わりは盾が全部床にあるので、胸も背中も空く
+func cage() -> void:
+    var g := gen; gcut = [false]; expose(show.CAGE_HIT + 0.24, "back" if back_ else "front"); var o := hip()
+    await show.cage(func(): alarm = Vector2(T, T + 0.75), func():
+        if alive(g) and flat(me(), o) < show.CAGE_R + show.CAGE_REACH + 0.35: hurt_by(boss.transform.basis * (me() - o), 34.0, true))
+    if alive(g): shut(); await until(func(): return show.g.loose.is_empty() or not alive(g), 1.0)
+## 背後の相手ごと、背骨に引かれて壁ぎわまで飛び退る
+func shove() -> void: var g := gen; swat(); rush(0.64, 1.45, 30.0); await show.leave(true); if alive(g): shut()
+## 檻の盾は、柵にしない。中に残された時も、そのまま歩いて出られる
+func blocks() -> Array:
+    if surf != "core" or not show.caged: return super.blocks()
+    var s: Dictionary = show.stuck_at; show.stuck_at = {}; var o: Array = super.blocks(); show.stuck_at = s; return o
 ## 壁際へ戻りながら、投げた盾を呼び戻す
 func home_() -> void:
     var g := gen; var back := [false]; (func(): await show.pull_back(); back[0] = true).call(); var k := 0

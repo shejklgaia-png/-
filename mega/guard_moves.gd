@@ -5,12 +5,18 @@ extends "res://mega/script_climb.gd"
 var clk := [0.0]; var tempo := 1.0; var job := 0; var side := 1.0; var told := false      # job: 増やすと、いまの技がその場で止まる / told: 左右が決まって、体に出た
 var pinned := Callable()      # 相手を壁ぎわへ追い詰めているか
 const LANE := 1.45            # 花の突進が、相手の場所から左右へずれる幅
+const DRIFT := 0.9            # 左右が見えてから当たるまでに、狙いを寄せる速さ(m/秒)。払ったら、もう寄せない
 const SHELF := 9.26           # 横の壁(あばら骨)の内側の面
 
 func call_guard() -> void:
     super.call_guard(); var l: Vector3 = b.to_global(b.VALVE)
     for k in g.mats: g.mats[k].set_shader_parameter("lamp", Vector4(l.x, l.y, l.z, 40.0))
 func ahead_in(t: float) -> Vector3: return ahead(t / tempo)
+## 左右が見えた後の狙い。走りにはわずかに寄るが、一度払われたら、その場所を通り過ぎる
+var slipped := false
+func trail_to(mark: Vector3, t: float) -> Vector3:
+    if c.get("act") == "step": slipped = true
+    return mark if slipped else mark.move_toward(ahead_in(t), DRIFT * c.DT)
 ## 左右の決め方。壁に近くて、よける側が無い時だけは、よけられる側を空ける
 func pick_side(x: float, most: float) -> float: return signf(x) if absf(x) > most else (1.0 if randf() < 0.5 else -1.0)
 func sym(n: String) -> Dictionary: return M.mixq(M.B[n], M.flip(M.B[n]), 0.5)
@@ -18,8 +24,9 @@ func sided(n: String, sg: float) -> String: return n if sg > 0.0 else "-" + n
 
 # ---- 土台
 ## 連撃・殴り・盾投げ
+## D.quit: 真を返したら、そこで切り上げて次へ移る(相手が死角に居座っている時)
 func technique(D: Dictionary, st: Dictionary, own_: Array) -> void:
-    var j := job; clk[0] = 0.0; var dt: float = c.DT * tempo; var a0: Dictionary = g.ang.duplicate(); var cr0: float = g.s.crouch; var tu0: float = g.s.turn; D = D.duplicate()
+    var j := job; clk[0] = 0.0; var hz_ := INF; var dt: float = c.DT * tempo; var a0: Dictionary = g.ang.duplicate(); var cr0: float = g.s.crouch; var tu0: float = g.s.turn; D = D.duplicate()
     var K: Array = D.K; var T_: float = K[-1][0]; var t := 0.0; var hi := 0; var nh := 0; blade(false, []); sweep.clear(); sweep.loc.clear(); g.grips.clear(); g.wide = [0.0, 0.0]
     while t < T_:
         dt = c.DT * tempo; clk[0] = t; own_[0] = t; while nh < D.hits.size() - 1 and t >= D.hits[nh]: nh += 1
@@ -40,17 +47,18 @@ func technique(D: Dictionary, st: Dictionary, own_: Array) -> void:
         if not (D.has("hold") and t >= D.hold and own_.size() > 1 and not own_[1]): t += dt      # 隙: 斬られるまで、この形のまま息をつく
         await c.ticked
         if j != job: return
-    sweep.clear(); M.done(g, K[-1][2]); for v in D.grab: g.loose.erase(v[0])
+        if D.has("quit") and t < T_ and D.quit.call(t): hz_ = q.hip; break
+    sweep.clear(); M.done(g, K[-1][2] if hz_ == INF else hz_); for v in D.grab: g.loose.erase(v[0])
     g.plant()
 ## 宙と床をまたぐ動き。gate の間は時計が止まる。hang: 止まっている間の、吊られた体の揺れ
 func fly(build: Callable, lock_: float, ev: Array, gate: Array, keep := false, hit := 0.0) -> void:
-    var j := job; clk[0] = 0.0; var mark := ahead(0.4); var K: Array = build.call(mark); var t := 0.0; var yaw := g.rotation.y; var was: Vector3 = K[0].H; var a0: Dictionary = g.ang.duplicate(); var gi := 0; g.trail = [Vector3.ZERO, Vector3.ZERO]; g.trail_v = [Vector3.ZERO, Vector3.ZERO]; g.grips.clear(); var o := {}
+    var j := job; clk[0] = 0.0; slipped = false; var mark := ahead(0.4); var K: Array = build.call(mark); var t := 0.0; var yaw := g.rotation.y; var was: Vector3 = K[0].H; var a0: Dictionary = g.ang.duplicate(); var gi := 0; g.trail = [Vector3.ZERO, Vector3.ZERO]; g.trail_v = [Vector3.ZERO, Vector3.ZERO]; g.grips.clear(); var o := {}
     while t < K[-1].t:
         var dt: float = c.DT * tempo; clk[0] = t
-        if t < lock_: mark = mark.lerp(ahead_in(hit - t), 1.0 - exp(-12.0 * c.DT)); K = build.call(mark)
-        elif t < hit - 0.06: mark = mark.move_toward(ahead_in(hit - t), HOME * c.DT); K = steer(K, build.call(mark), t)
+        if t < lock_: mark = trail_to(mark, hit - t) if told else mark.lerp(ahead_in(hit - t), 1.0 - exp(-12.0 * c.DT)); K = build.call(mark)      # 左右が見えたら、狙いはほぼ動かない。早く払っても、遅く払っても外れる
+        elif t < hit - 0.06: mark = trail_to(mark, hit - t); K = steer(K, build.call(mark), t)
         var hold: bool = gi < gate.size() and t >= gate[gi][0] and not gate[gi][1].call(); if gi < gate.size() and t >= gate[gi][0] and not hold: gi += 1
-        var to := me(); var H_: Vector3 = o.get("H", was); if t < lock_: yaw = lerp_angle(yaw, PI + clampf(angle_difference(PI, atan2(to.x - H_.x, to.z - H_.z)), -0.7, 0.7), 1.0 - exp(-6.0 * c.DT))
+        var to := mark if told and hit > 0.0 else me(); var H_: Vector3 = o.get("H", was); if t < lock_: yaw = lerp_angle(yaw, PI + clampf(angle_difference(PI, atan2(to.x - H_.x, to.z - H_.z)), -0.7, 0.7), 1.0 - exp(-6.0 * c.DT))
         elif t > K[-1].t - 0.9 and not keep: yaw = lerp_angle(yaw, PI, 1.0 - exp(-7.0 * c.DT))
         for k in K: if k.get("gr", 0.0) >= 0.99 and k.t <= t and not k.has("ay"): k["ay"] = yaw      # 着いた足は、その向きのまま
         o = M.fly_put(g, K, t, yaw); ease_in(a0, t); g.sway((o.H - was) / maxf(c.DT, 0.001), c.DT, 0.06 * (1.0 - clampf(o.gr, 0, 1)), 0.35); was = o.H
@@ -90,7 +98,7 @@ func bloom(done_: Callable) -> void:
 ## 背骨で鎌首をもたげ、両手の盾を左右対称に構えて狙う。引く瞬間に、どちらの脇を抜けるかが体に出る。抜けた後は床をつかんで止まり、背中が空く
 const RISE := 1.15; const AIM := 0.80; const PULL := 0.42; const PASS := 0.52; const OVER := 0.60; const T1 := RISE + AIM; const T0 := T1 + PULL
 func snake_(done_: Callable, wall_ := 0.0) -> void:      # wall_ != 0: その側の壁へ、盾の面を叩きつける
-    var j := job; clk[0] = 0.0; told = false; side = 0.0; var H0: Vector3 = hipw(); var yaw := g.rotation.y; var S0 := H0; var A := H0; var E := H0; var C := H0; var t := 0.0; var pyaw := yaw; var said := 0; var H := H0; var aim := {}; var was := H0; var a0: Dictionary = g.ang.duplicate(); var mark := me(); g.trail = [Vector3.ZERO, Vector3.ZERO]; g.trail_v = [Vector3.ZERO, Vector3.ZERO]
+    var j := job; clk[0] = 0.0; slipped = false; told = false; side = 0.0; var H0: Vector3 = hipw(); var yaw := g.rotation.y; var S0 := H0; var A := H0; var E := H0; var C := H0; var t := 0.0; var pyaw := yaw; var said := 0; var H := H0; var aim := {}; var was := H0; var a0: Dictionary = g.ang.duplicate(); var mark := me(); g.trail = [Vector3.ZERO, Vector3.ZERO]; g.trail_v = [Vector3.ZERO, Vector3.ZERO]
     aim["rear"] = [2.6, 1.2]; c.snd("winch", 1.0); var ng := M.B.ns as Dictionary; var n0 := sym("n0"); var feet := []; var fy := 0.0; var end_ := T0 + PASS + OVER + 0.35; var met := false; var shy := 0.0
     var hn := "R"; var hi := 5; var rest_ := 0.0
     while t < end_ or not done_.call():
@@ -98,16 +106,17 @@ func snake_(done_: Callable, wall_ := 0.0) -> void:      # wall_ != 0: その側
         if t < T0:      # もたげる → 盾を構えて狙う → 引いて溜める
             var r := smoothstep(0.10, 1.0, t / RISE); var lo := smoothstep(RISE * 0.45, RISE, t); var back := smoothstep(T1, T0 - 0.06, t)
             H = H0.lerp(Vector3(0, 11.5, 9.2), r) + Vector3(side * 0.9 * back, 0.45 * back, 1.1 * back); pitch = lerpf(0.0, -9.0, sin(PI * clampf(t / RISE, 0, 1))) + 22.0 * lo - 12.0 * back; roll = side * 17.0 * back
+            if told: mark = trail_to(mark, T0 + PASS - t); P = mark
             var pw := PI + clampf(angle_difference(PI, atan2(P.x - H.x, P.z - H.z)), -1.1, 1.1); yaw = lerp_angle(yaw, pw, 1.0 - exp(-8.0 * c.DT))
             q = M.mixq(n0, ng, smoothstep(0.35, RISE + 0.05, t)) if t < T1 else M.mixq(ng, M.kb(sided("c0" if wall_ != 0.0 else "n1", sg)), back); legs = [Vector3(0.52, 0.55, -0.15 - 0.2 * lo), Vector3(-0.50, 0.74, -0.50 - 0.2 * lo)]; toe = 34.0 * smoothstep(0.1, 0.5, t)
             S0 = H; pyaw = yaw
             if t > RISE + 0.1 and said == 0: said = 1; g.flash("body", 0.5); c.snd("lock", 0.8)
             if t > T1 and said == 1:      # ここで左右が決まる。+1 = 右手の盾で薙ぎ、体は相手の -x 側を抜ける
-                said = 2; side = pick_side(P.x, 3.2) if wall_ == 0.0 else -wall_; told = true; hn = "R" if side > 0.0 else "L"; hi = 5 if side > 0.0 else 2; c.snd("creak", 0.9); c.snd("steam", 0.7); aim["rear"] = [0.0, 0.55]; aim["taut"] = [0.8, 0.2]
+                said = 2; side = pick_side(P.x, 3.2) if wall_ == 0.0 else -wall_; told = true; mark = ahead_in(T0 + PASS - t); hn = "R" if side > 0.0 else "L"; hi = 5 if side > 0.0 else 2; c.snd("creak", 0.9); c.snd("steam", 0.7); aim["rear"] = [0.0, 0.55]; aim["taut"] = [0.8, 0.2]
             if said == 2 and t < T1 + 0.3 and fmod(t, 0.09) < dt: g.flash("sh%d" % hi, 1.0); thrust(side, 2)
         elif t < T0 + PASS + OVER:
             if u < 0.86:
-                var P2 := ahead_in((1.0 - u) * PASS); mark = P2 if u < 0.10 else mark.move_toward(P2, HOME * c.DT)
+                mark = trail_to(mark, (1.0 - u) * PASS)
                 if wall_ == 0.0: A = Vector3(clampf(mark.x - sg * 2.2, -5.0, 5.0), 6.75, maxf(mark.z, -4.6)); var dr := Vector3(A.x - S0.x, 0, A.z - S0.z).normalized(); E = A + dr * 3.4 + Vector3(0, 0.55, 0); E.z = maxf(E.z, -5.6); E.x = clampf(E.x, -4.8, 4.8)
                 else: A = Vector3(wall_ * 6.95, 6.95, clampf(mark.z + 0.35, -5.2, 6.4)); E = A + Vector3(0, 0.25, 0)
                 C = Vector3(lerpf(S0.x, A.x, 0.40), 6.9, lerpf(S0.z, A.z, 0.42))      # ここまでは追う。以後は曲がらない
@@ -173,8 +182,50 @@ func leave(sweep_: bool) -> void:
     if not sweep_:
         var build := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.26, "H": S + Vector3(0, -0.40, -0.10) - F * 0.8 * off, "q": "b3", "gr": 1.0, "a": S, "p": 8.0}, {"t": 0.62 + far * 0.6, "H": Vector3(S.x * 0.45, 8.75, lerpf(S.z, 8.6, 0.6)), "q": "u1", "l": "fwd", "p": 14.0, "toe": 8.0}, {"t": 0.95 + far, "H": Vector3(0, 7.55, 8.6), "q": "b3", "gr": 1.0, "p": 6.0}, {"t": 1.40 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}, {"t": 1.55 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}]
         await fly(build, 0.0, [[0.02, func(): c.snd("winch", 1.0); g.tw("taut", 0.9, 0.2)], [0.90 + far, func(): stomp(0.5); g.tw("taut", 0.0, 0.3); c.snd("slam", 0.6); fx.dust(b.W(Vector3(0, 5, 8.6)), 1.4, 7)]], []); return
-    var k0 := sided("k0", side); var k1 := sided("k1", side); var build2 := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.40, "H": S + Vector3(0, -0.62, 0) + F * lerpf(0.25, -1.15, off), "q": k0, "gr": 1.0, "a": S, "p": 13.0, "r": -side * 6.0, "stop": true}, {"t": 0.62, "H": S + Vector3(0, 0.25, 0) - F * lerpf(0.7, 2.2, off), "q": k1, "gr": 0.0, "l": "fwd", "p": -4.0, "r": side * 7.0, "toe": 14.0, "fast": true}, {"t": 0.98 + far * 0.6, "H": Vector3(S.x * 0.45, 9.0, lerpf(S.z, 8.6, 0.62)), "q": k1, "l": "fwd", "p": 9.0, "toe": 10.0}, {"t": 1.32 + far, "H": Vector3(0, 7.45, 8.6), "q": "b3", "gr": 1.0, "p": 9.0}, {"t": 1.80 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}, {"t": 1.95 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}]
-    await fly(build2, 0.0, [[0.02, func(): c.snd("creak", 0.9); told = true], [0.30, func(): g.flash("body", 0.6); c.snd("lock", 0.6)], [0.34, arm_arc], [0.42, func(): c.snd("swing", 1.0); c.snd("winch", 1.0); g.tw("taut", 0.9, 0.12); floor_hit(S, 1.6, 0.3)], [1.27 + far, func(): stomp(0.6); g.tw("taut", 0.0, 0.3); c.snd("slam", 0.7); fx.dust(b.W(Vector3(0, 5, 8.6)), 1.6, 8)]], [])
+    var k0 := sided("k0", side); var k1 := sided("k1", side); var build2 := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.40, "H": S + Vector3(0, -0.58, 0) + F * lerpf(0.20, -1.10, off), "q": k0, "gr": 1.0, "a": S, "p": 12.0, "r": -side * 5.0}, {"t": 0.60, "H": S + Vector3(0, -0.66, 0) + F * lerpf(0.25, -1.15, off), "q": k0, "gr": 1.0, "a": S, "p": 14.0, "r": -side * 7.0, "stop": true}, {"t": 0.82, "H": S + Vector3(0, 0.25, 0) - F * lerpf(0.7, 2.2, off), "q": k1, "gr": 0.0, "l": "fwd", "p": -4.0, "r": side * 7.0, "toe": 14.0, "fast": true}, {"t": 1.18 + far * 0.6, "H": Vector3(S.x * 0.45, 9.0, lerpf(S.z, 8.6, 0.62)), "q": k1, "l": "fwd", "p": 9.0, "toe": 10.0}, {"t": 1.52 + far, "H": Vector3(0, 7.45, 8.6), "q": "b3", "gr": 1.0, "p": 9.0}, {"t": 2.00 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}, {"t": 2.15 + far, "H": Vector3(0, 7.655, 8.6), "q": "idle", "gr": 1.0}]
+    await fly(build2, 0.0, [[0.02, func(): c.snd("creak", 0.9); told = true], [0.26, func(): g.flash("body", 0.8); c.snd("lock", 0.8)], [0.54, arm_arc], [0.62, func(): c.snd("swing", 1.0); c.snd("winch", 1.0); g.tw("taut", 0.9, 0.12); floor_hit(S, 1.6, 0.3)], [1.47 + far, func(): stomp(0.6); g.tw("taut", 0.0, 0.3); c.snd("slam", 0.7); fx.dust(b.W(Vector3(0, 5, 8.6)), 1.6, 8)]], [])
+
+# ---- 投げた盾
+const THROW_R := 0.85         # 床に刺さった盾が、弾き飛ばす広さ
+func fling(i: int, at: Vector3) -> void:
+    var a: Transform3D = g.loose[i]; g.flash("sh%d" % i, 0.8); c.snd("swing", 1.0); var u := at - a.origin; u.y = 0.0; u = u.normalized(); var up := Basis(u, Vector3.UP, u.cross(Vector3.UP)); var e := Vector3(at.x, 5.62, at.z); var q0 := a.basis.get_rotation_quaternion(); var t := 0.0
+    while t < 0.30:
+        t += c.DT; var f := clampf(t / 0.30, 0.0, 1.0); var o := a.origin.lerp(e, f) + Vector3(0, 0.7 * sin(PI * f), 0); g.loose[i] = Transform3D((Basis(q0.slerp((up * Basis(Vector3.BACK, 0.42)).get_rotation_quaternion(), smoothstep(0.0, 0.75, f))) * Basis(Vector3.BACK, TAU * (1.0 - f) * smoothstep(0.0, 0.3, f))), o); await c.ticked
+    b.s.shake = maxf(b.s.shake, 0.15); c.snd("slam", 0.8); c.snd("clank", 0.8); fx.slam(b.W(Vector3(at.x, 5.0, at.z)), THROW_R); fx.shards(b.W(at) + Vector3.UP * 0.3, 4, 0.26, 7.0); stick(i)
+func stick(i: int) -> void:      # 刺さって、びりびり震える
+    stuck_at[i] = g.loose[i]; var z: Transform3D = stuck_at[i]; var t := 0.0
+    while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D(z.basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), z.origin); await c.ticked
+
+# ---- 盾の檻
+## 背中の輪がほどけて、6枚の盾が頭の上で円になり、自分のまわりの床へ一斉に突き立つ。足元にも背後にも居られない。外へ1回払えば届かない
+const CAGE_R := 2.15; const CAGE_UP := 0.46; const CAGE_HIT := 1.24; const CAGE_END := 2.75
+var caged := false
+func cage(up_: Callable, down_: Callable) -> void:      # up_: 盾が上がり切った時, down_: 突き立った時
+    told = false; side = 1.0; var j := job; var S: Vector3 = hipw(); var o := Vector3(S.x, 0, S.z); var a0 := g.rotation.y; caged = true; ring_out(o, a0, j)
+    var build := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.34, "H": Vector3(S.x, 7.20, S.z), "q": "s2", "gr": 1.0, "a": S, "p": 9.0}, {"t": 0.72, "H": Vector3(S.x, 7.66, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -7.0}, {"t": 1.06, "H": Vector3(S.x, 7.70, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -10.0, "stop": true}, {"t": CAGE_HIT, "H": Vector3(S.x, 7.12, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 15.0, "fast": true}, {"t": 1.50, "H": Vector3(S.x, 7.02, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 13.0}, {"t": 2.10, "H": Vector3(S.x, 7.30, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 9.0}, {"t": CAGE_END, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}, {"t": CAGE_END + 0.1, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}]
+    var ev := [[0.02, func(): c.snd("charge", 0.9); g.tw("slack", 0.8, 0.3)], [CAGE_UP, func(): told = true; c.snd("lock", 0.9); up_.call()], [0.72, func(): c.snd("roar", 0.7)], [1.05, func(): c.snd("boost", 0.9); g.tw("slack", 0.0, 0.2)], [CAGE_HIT, func(): stomp(1.0); c.snd("slam", 1.0); c.snd("clank", 1.0); down_.call()]]
+    await fly(build, 0.0, ev, []); if j == job: caged = false
+## 6枚の盾の道: 輪から離れて上へ、円になって切っ先を下へ、落ちて刺さり、最後に輪へ戻る
+func ring_out(o: Vector3, a0: float, j: int) -> void:
+    var from := {}; var q0 := {}
+    for i in 6: g.let_go(i, g.loose[i] if g.loose.has(i) else g.grip(i)); from[i] = g.loose[i].origin; q0[i] = (g.loose[i] as Transform3D).basis.get_rotation_quaternion(); stuck_at.erase(i)
+    var hit_ := false; await c.ticked
+    while j == job and clk[0] < 2.0 and is_instance_valid(g):
+        var t: float = clk[0]; var up := smoothstep(0.0, 0.62, t); var dn := pow(clampf((t - 1.08) / (CAGE_HIT - 1.08), 0.0, 1.0), 1.6)
+        if not hit_:
+            for i in 6:
+                var ang: float = a0 + TAU * (i + 0.5) / 6.0 + lerpf(-1.5, 0.0, smoothstep(0.1, 1.0, t)); var n := Vector3(sin(ang), 0, cos(ang)); var y := lerpf(11.0 + 0.5 * smoothstep(0.7, 1.08, t), 5.62, dn); var p := o + n * CAGE_R + Vector3(0, y, 0); var f: Vector3 = from[i]
+                var way := f.lerp(p, up); way += (way - o - Vector3(0, way.y, 0)).normalized() * 0.9 * sin(PI * up)      # 体の外側を回って上がる
+                var bs := Basis(Vector3.UP.cross(n), Vector3.UP, n) * Basis(Vector3.BACK, PI * smoothstep(0.15, 0.85, t)); g.loose[i] = Transform3D(Basis((q0[i] as Quaternion).slerp(bs.get_rotation_quaternion(), smoothstep(0.05, 0.55, t))), way)
+            if t > CAGE_UP and t < 1.05 and fmod(t, 0.20) < c.DT * tempo: for i in 6: g.flash("sh%d" % i, 0.6)
+            if t >= CAGE_HIT:
+                hit_ = true
+                for i in 6: var p: Vector3 = g.loose[i].origin; fx.slam(b.W(Vector3(p.x, 5, p.z)), CAGE_REACH, i % 2 == 0); fx.shards(b.W(Vector3(p.x, 5.3, p.z)), 3, 0.24, 6.0); stick(i)
+        await c.ticked
+    if j != job or not is_instance_valid(g): return
+    for i in 6: recall(i, 0.50)
+    stuck_at.clear()
+const CAGE_REACH := 1.30      # 1枚が弾き飛ばす広さ。6枚で、腰から3.45mまで隙間なく埋まる
 
 ## 腕の振りの動線。速く振っている間だけ、手先の通った道が光る
 func arm_arc() -> void:
@@ -203,7 +254,7 @@ func dive_(done_: Callable, up_ := Callable()) -> void:
         var E := Vector3(clampf(P_.x, -4.2, 4.2), 7.55, clampf(P_.z + 2.2, -3.6, 5.0)); var U := Vector3(0.10 * sin(c.T * 1.6), 11.2 + 0.10 * sin(c.T * 2.3), 9.4)
         return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.32, "H": S + Vector3(0, -0.45, 0.10), "q": "b3", "gr": 1.0, "a": S, "p": 8.0}, {"t": 0.72 + ex, "H": Vector3(lerpf(S.x, U.x, 0.7), 9.0, lerpf(S.z, U.z, 0.72)), "q": "u1", "l": "fwd", "p": 9.0, "toe": 10.0, "wall": 0.0}, {"t": 1.25 + ex, "H": U, "q": "u0", "l": "hang", "p": -8.0, "toe": 32.0, "wall": 0.35, "bloom": 10.0, "spin": 0.0, "fa": 0.0}, {"t": 1.75 + ex, "H": U + Vector3(0, 0.15, 0.15), "q": "bs", "l": "hang", "p": 8.0, "toe": 34.0, "wall": 1.0, "bloom": 6.0, "spin": 60.0, "fa": 22.0}, {"t": 2.25 + ex, "H": U + Vector3(0, 0.45, 0.75), "q": "bs", "l": "hang", "p": 2.0, "toe": 34.0, "wall": 1.0, "bloom": -14.0, "spin": 300.0, "fa": 28.0, "stop": true},
             {"t": 2.50 + ex, "H": U.lerp(E, 0.42) + Vector3(0, 0.55, 0), "q": "b1", "l": "trail", "toe": 36.0, "p": 34.0, "wall": 1.0, "bloom": 8.0, "spin": 560.0, "fa": 34.0}, {"t": 2.68 + ex, "H": E, "q": "b1", "l": "trail", "toe": 34.0, "p": 34.0, "wall": 1.0, "bloom": 20.0, "spin": 716.0, "fa": 30.0}, {"t": 2.78 + ex, "H": E + Vector3(0, -0.10, -0.35), "q": "b2", "l": "hang", "toe": 24.0, "p": 26.0, "wall": 1.0, "bloom": 2.0, "spin": 720.0, "fa": 20.0, "fast": true}, {"t": 3.00 + ex, "H": E + Vector3(0, 0.25, 0.05), "q": "b2", "l": "fwd", "p": -2.0, "gr": 0.3, "wall": 1.0, "bloom": -10.0, "spin": 720.0, "fa": 6.0}, {"t": 3.28 + ex, "H": E + Vector3(0, -0.40, 0), "q": "b3", "gr": 1.0, "p": 12.0, "wall": 1.0, "bloom": 10.0, "spin": 720.0}, {"t": 3.60 + ex, "H": E + Vector3(0, -0.12, 0), "q": "b3", "gr": 1.0, "p": 9.2, "wall": 1.0, "bloom": 4.0, "spin": 720.0}, {"t": 3.75 + ex, "H": E + Vector3(0, -0.14, 0), "q": "b3", "gr": 1.0, "p": 9.2, "wall": 1.0, "bloom": 4.0, "spin": 720.0}]
-    var ev := [[0.02, func(): g.tw("slack", -0.6, 0.5); c.snd("winch", 1.0)], [0.36, func(): c.snd("boost", 0.8); fx.dust(b.W(Vector3(S.x, 5, S.z)), 1.4, 7)], [1.20 + ex, func(): c.snd("roar", 0.8)], [1.70 + ex, func(): c.snd("charge", 1.0)], [2.18 + ex, func(): c.snd("lock", 0.8); for i in 6: g.flash("sh%d" % i, 0.7)], [2.30 + ex, func(): g.tw("slack", 0.0, 0.3); c.snd("boost", 1.0)],
+    var ev := [[0.02, func(): g.tw("slack", -0.6, 0.5); c.snd("winch", 1.0)], [0.36, func(): c.snd("boost", 0.8); fx.dust(b.W(Vector3(S.x, 5, S.z)), 1.4, 7)], [1.20 + ex, func(): c.snd("roar", 0.8)], [1.70 + ex, func(): c.snd("charge", 1.0)], [2.12 + ex, func(): told = true; c.snd("lock", 0.8); for i in 6: g.flash("sh%d" % i, 0.7)], [2.30 + ex, func(): g.tw("slack", 0.0, 0.3); c.snd("boost", 1.0)],
         [2.68 + ex, func(): var h := hipw(); g.s.taut = 1.0; g.tw("taut", 0.0, 1.2, "out"); stomp(1.0); c.snd("slam", 1.0); c.snd("break", 0.6); fx.slam(b.W(Vector3(h.x, 5, h.z - 2.4)), 2.4, false); fx.shards(b.W(Vector3(h.x, 5.4, h.z - 2.6)), 9, 0.36, 10.0)], [3.22 + ex, func(): stomp(0.4); fx.dust(b.W(Vector3(hipw().x, 5, hipw().z)), 1.0, 5); g.tw("hub", 1.0, 0.2)]]
     var gates := [[3.66 + ex, done_]]; if up_.is_valid(): gates.push_front([1.28 + ex, up_])
     await fly(build, 2.25 + ex, ev, gates, true, 2.68 + ex)
