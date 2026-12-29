@@ -1089,7 +1089,7 @@ func _build_world() -> void:
     add_child(sun)
 
     # ボス戦は、地域の床・遠景・空を使う。トレーニングは前のまま。
-    battle_stage = BattleStage.make(self)
+    battle_stage = _make_battle_stage()
     if battle_stage != null:
         battle_stage.tint(env, sun)
         add_child(battle_stage)
@@ -1189,6 +1189,7 @@ func _build_character() -> void:
     # Only parent world motion is interpolated; joints/IK run per render.
     rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     rig.position.y = 0.195  # Compensates for -3 BB units in Wait_motion root track
+    _dress_player_rig()
     player.add_child(rig)
     vespa_skid.position.y = SERA_SCRIPT.EQUIPMENT_SCRIPT.TRAINING_VISIBLE_FLOOR_Y
     player.add_child(vespa_skid)
@@ -1202,6 +1203,16 @@ func _build_character() -> void:
     player_floor_mark = get_node_or_null("PlayerFloorMark") as Node3D
     if player_floor_mark != null:
         player_floor_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+
+## 機体を場面に入れる直前に呼ぶ。装備を決め打ちにする戦い(works_gate)が中身を足す。
+func _dress_player_rig() -> void:
+    pass
+
+
+## 戦う地域の背景。自分の背景を持つ戦い(works_gate)が差し替える。
+func _make_battle_stage() -> Node3D:
+    return BattleStage.make(self)
+
 
 func _build_target() -> void:
     var core_size := Vector3(
@@ -2291,7 +2302,7 @@ func _build_hit_effects() -> void:
 
     # No Sprite3D/black-alpha impact tiles: sparks are depth-tested triangles.
     # The separate sword crescent uses an alpha-masked additive mesh shader.
-    hit_burst = HIT_BURST_SCRIPT.new()
+    hit_burst = _new_hit_burst()
     hit_burst.name = "LargeVisibleHitBurst"
     add_child(hit_burst)
     hit_burst.set("view_camera", camera)
@@ -2305,6 +2316,11 @@ func _build_hit_effects() -> void:
     sword_trail.set("player_node", player)
     sword_trail.set("rig_node", rig)
     sword_trail.call("attach_to_rig", rig)
+
+## 剣の当たりの火花。場面ごとの見た目に替える時だけ、子の場面で上書きする。
+func _new_hit_burst() -> Node3D:
+    return HIT_BURST_SCRIPT.new()
+
 
 func _refresh_player_hp_bar() -> void:
     NUMERIC_HUD.present_player_vitals(vitals_hud, player_hp,

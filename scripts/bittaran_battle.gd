@@ -269,9 +269,30 @@ var r5_defeat_clock: float = -1.0
 var zoom_room: float = 0.0
 var zoom_room_goal: float = 0.0
 
+func _begin_tuning() -> void:
+    BittaranTuning.begin(not SeraSave.validation_mode)
+
+
+## 見た目だけを替える戦い(works_gate)が、ここで部品を差し替える。数値と動きはこの台本のまま。
+func _new_boss_visual() -> Node3D:
+    return BittaranR5Visual.new()
+
+
+func _new_ground_fx() -> Node3D:
+    return BittaranDirtFX.new()
+
+
+func _new_boss_skin() -> RefCounted:
+    return BittaranSkin.new()
+
+
+func _new_leg_wreck() -> Node3D:
+    return BittaranLegWreck.new()
+
+
 func _ready() -> void:
     # 検証モードは報酬が付くので、端末に保存した調整は使わず、初期値で戦う。
-    BittaranTuning.begin(not SeraSave.validation_mode)
+    _begin_tuning()
     # Set before main._ready constructs player, boss and turret ViewEdges.
     # Only this battle opts into depth-resolved per-mesh visible-ID contacts;
     # no topological convex/hard-angle ribbons are drawn here.
@@ -884,7 +905,7 @@ func _build_target() -> void:
         0.0 if BLOCKBENCH_SOURCE_REPLAY_ONLY or (
             BLOCKBENCH_GAIT_SUPPORT_IK) else -1.12)
     target.add_child(bittaran_rig)
-    bittaran_visual_r5 = BittaranR5Visual.new()
+    bittaran_visual_r5 = _new_boss_visual()
     bittaran_visual_r5.name = "BittaranVisualR5"
     target.add_child(bittaran_visual_r5)
     if bool(bittaran_visual_r5.call("setup")):
@@ -983,15 +1004,15 @@ func _build_target() -> void:
 func _build_bittaran_shockwave() -> void:
     # 衝撃波、土煙、破片、ひびは、まとめて bittaran_ground_fx.gd が描く。
     bittaran_shockwave = null
-    bittaran_dirt_fx = BittaranDirtFX.new()
+    bittaran_dirt_fx = _new_ground_fx()
     bittaran_dirt_fx.name = "BittaranDirtFX"
     add_child(bittaran_dirt_fx)
     if bittaran_visual_r5 != null:
         # 斬られた瞬間の光と、体力で増える傷。いつ何段目かは bittaran_parts が知らせる。
-        var skin := BittaranSkin.new()
-        skin.setup(bittaran_visual_r5)
+        var skin := _new_boss_skin()
+        skin.call("setup", bittaran_visual_r5)
         target_parts.set("skin", skin)
-        bittaran_leg_wreck = BittaranLegWreck.new()
+        bittaran_leg_wreck = _new_leg_wreck()
         bittaran_leg_wreck.name = "BittaranLegWreck"
         add_child(bittaran_leg_wreck)
         bittaran_leg_wreck.call("setup", bittaran_visual_r5, bittaran_dirt_fx.get("dust_sprite_mesh"), skin)

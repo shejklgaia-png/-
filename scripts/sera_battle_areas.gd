@@ -65,6 +65,7 @@ const BOSSES: Dictionary = {
     "res://quartet_gate/boss_g_battle.tscn": "works",
     "res://quartet_gate/boss_i_battle.tscn": "works",
     "res://orblance_gate/orblance_battle.tscn": "works",
+    "res://works_gate/works_bittaran_battle.tscn": "works",
     "res://kite_gate/kite_battle.tscn": "skyway",
     "res://walker_gate/gale_battle.tscn": "skyway",
     "res://gheli_gate/gheli_battle.tscn": "skyway",
