@@ -4,7 +4,7 @@ extends "res://mega/battle_late.gd"
 ## 40%を切ると、外の大クレーンと大鉤が、壁を破って割り込む。
 ## いつでも斬れる。前へ出した盾が、刃の道を実際にふさいでいる時だけ弾かれる。技の後の隙は、深く入る。
 signal phase(n: int)
-const M := preload("res://mega/gmove.gd")
+const M := preload("res://mega/gmove.gd"); const Cranes := preload("res://mega/cranes.gd"); const Heart := preload("res://mega/heartstone.gd")      # 戦いの途中で初めて読むと、その1コマが止まる
 const FLOORS := [0.60, 0.30, 0.0]; const TEMPO := [1.0, 1.07, 1.14]; const WILD := 0.40
 const BARE := 0.55            # 隙でない時に斬った時の入り方
 const FULL := 62.0            # 1回の隙で、これだけ斬られたら身を起こす
@@ -48,7 +48,7 @@ func at_corridor() -> void:
     Engine.set_meta("mega_wake", true); quick_wake(); room = AABB(); stand("keel", DOOR); pt = "S10"; bottom()
 func start_duel() -> void:
     stone(); hole = ""; clean = false
-    if cranes == null: cranes = load("res://mega/cranes.gd").new(); cranes.setup(self)
+    if cranes == null: cranes = Cranes.new(); cranes.setup(self)
     else: cranes.mend()
     camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
 
@@ -306,7 +306,7 @@ func enter_end() -> void:
 ## 核の結晶を、かけらに分けておく
 func stone() -> void:
     if heart != null: return
-    heart = load("res://mega/heartstone.gd").new(self); heart.build()
+    heart = Heart.new(self); heart.build()
 ## 部屋の色を赤へ。壁の灯りが回る
 func redden(k: float) -> void: red_to = k
 func deep_dt(dt: float) -> void:

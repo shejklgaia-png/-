@@ -63,7 +63,7 @@ func set_vitals(value_hp: float, maximum_hp: float, value_en: float,
     hp = clampf(value_hp, 0.0, hp_max)
     en = clampf(value_en, 0.0, en_max)
     en_locked = locked
-    queue_redraw()
+    _refresh()
 
 
 ## 点滅中にもう一度呼ばれたら、今の点滅の調子のまま、そこから3回分に延ばす。
@@ -71,20 +71,20 @@ func flash_en_denied() -> void:
     if denied_clock < 0.0:
         denied_clock = 0.0
     denied_until = (floorf(denied_clock / DENIED_PERIOD) + DENIED_BLINKS) * DENIED_PERIOD
-    queue_redraw()
+    _refresh()
 
 
 func set_boss_health(value: float, maximum: float) -> void:
     boss_max = maxf(1.0, maximum)
     boss_hp = clampf(value, 0.0, boss_max)
-    queue_redraw()
+    _refresh()
 
 
 func set_locked_part(label: String, value: float, maximum: float) -> void:
     part_name = label
     part_max = maxf(1.0, maximum)
     part_hp = clampf(value, 0.0, part_max)
-    queue_redraw()
+    _refresh()
 
 
 func _process(delta: float) -> void:
@@ -100,7 +100,24 @@ func _process(delta: float) -> void:
     shown_en = lerpf(shown_en, en / en_max, alpha)
     shown_boss = lerpf(shown_boss, boss_hp / boss_max, alpha)
     shown_part = lerpf(shown_part, part_hp / part_max, alpha)
-    queue_redraw()
+    _refresh()
+
+
+## 1コマに何度も値を渡されるので、絵を決める値が前に描いた時と同じなら描き直さない
+var _drawn: Array = []
+
+func _refresh() -> void:
+    # 残りが少ない時の明滅だけは、時計(tick)で毎コマ絵が変わる
+    var blinks: bool = hp > 0.0 and hp / hp_max <= 0.25 \
+        or en / en_max <= 0.25 and (en <= 0.0 or not en_locked)
+    var face: Array = [ceili(hp), hp > 0.0, hp_max, ceili(en), en > 0.0, en_max, en_locked,
+        ceili(boss_hp), boss_max, ceili(part_hp), part_max, part_name,
+        snappedf(shown_hp, 0.00002), snappedf(shown_en, 0.00002),
+        snappedf(shown_boss, 0.00002), snappedf(shown_part, 0.00002),
+        en / en_max <= 0.25, denied_clock, tick if blinks else 0.0]
+    if face != _drawn:
+        _drawn = face
+        queue_redraw()
 
 
 func _slanted_quad(left: float, top: float, right: float,

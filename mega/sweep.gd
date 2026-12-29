@@ -2,15 +2,15 @@ extends MeshInstance3D
 ## 盾の振りの動線。盾の外の縁が通った道だけを、細い光の筋と薄い帯で残す。速く振っている間だけ出る
 const LIFE := 0.30; const SUB := 5
 var S: Array = []; var T := 0.0; var loc := {}; var im := ImmediateMesh.new()
-func _ready() -> void:
-    mesh = im; var s := Shader.new(); s.code = """shader_type spatial;
+const SH := """shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 void fragment() {
     float v = UV.y; float a = COLOR.a;      // v: 0=内側 1=盾の外の縁
     float rim = smoothstep(0.80, 0.92, v) * (1.0 - smoothstep(0.985, 1.0, v)); float veil = pow(v, 2.2) * 0.55; float line = smoothstep(0.60, 0.64, v) * (1.0 - smoothstep(0.66, 0.70, v)) * 0.34;
     ALBEDO = (vec3(1.0, 0.62, 0.22) * (veil + line) + vec3(1.0, 0.86, 0.58) * rim * 1.7) * a;
 }"""
-    var m := ShaderMaterial.new(); m.shader = s; m.render_priority = 6; material_override = m; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-40, -40, -40), Vector3(80, 80, 80))
+func _ready() -> void:
+    mesh = im; var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(SH); m.render_priority = 6; material_override = m; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-40, -40, -40), Vector3(80, 80, 80))
 func clear() -> void: S.clear(); im.clear_surfaces()
 ## key: 盾の部品, from: 握った手, x: 盾の今の置き方。盾の一番外の点を、一度だけ形から拾う
 func feed(key: String, part: MeshInstance3D, x: Transform3D, hand: Vector3, shoulder: Vector3) -> void:

@@ -115,7 +115,24 @@ func _capture_action(rig: Node3D, chain: Array[Node3D]) -> void:
 
 # Local rigid-chain FK, using the same UUIDs, bind positions and sampled
 # rotations as the renderer. No mutation of the live rig during phase choice.
+# 走り出しの1コマは、同じ向きと同じ位相を3つの関数が続けて聞く。そのコマの間だけ答えを控える
+var _foot_known: Dictionary = {}
+var _foot_tick: int = -1
+
 func _foot_local(rig: Node3D, side: int, angle: float, phase: float, idle: bool) -> Transform3D:
+    if idle:
+        return _foot_solved(rig, side, angle, phase, true)
+    if _foot_tick != Engine.get_physics_frames():
+        _foot_tick = Engine.get_physics_frames()
+        _foot_known.clear()
+    var key := [side, angle, phase, run176.active, run176.leg_offset, run176.floor_bias]
+    var known: Variant = _foot_known.get(key)
+    if known == null:
+        known = _foot_solved(rig, side, angle, phase, false)
+        _foot_known[key] = known
+    return known
+
+func _foot_solved(rig: Node3D, side: int, angle: float, phase: float, idle: bool) -> Transform3D:
     var bind: Dictionary = rig.get("bind_positions")
     var f := Transform3D.IDENTITY
     var hip := Vector3.ZERO

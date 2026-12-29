@@ -145,6 +145,7 @@ func _torn(dt: float) -> void:
 ## 内部にいる間は、外側をまるごと描かない
 func inside(v: bool) -> void:
     if v == within: return
+    unseen("")
     within = v
     if v:
         shown = []
@@ -247,7 +248,7 @@ func setup() -> void:
 
 func own(k: String) -> void:
     if mats.has(k): return
-    var m := Kit.material(); mats[k] = m
+    var m := Kit.material("CORE" if k == "kcore" else ("ROOM" if k in LIT + CRANE else "OUT")); mats[k] = m
     parts[k].material_override = m
     for c in parts[k].get_children(): if c.has_meta("cell"): c.material_override = m
 
@@ -389,7 +390,8 @@ func apply(_dt: float) -> void:
     var t: float = s.tilt
     var j: float = s.shake * 0.25
     var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
-    transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
+    var here := Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
+    if transform != here: transform = here      # 同じ値でも入れ直すと、数百の部品の置き方が全部計算し直しになる
     var step := Kit.belt_length() / 46.0
     if belt_was != advance_z:                 # 止まっている間は履帯を計算し直さない
         belt_was = advance_z
@@ -597,8 +599,29 @@ func _litter(t: float) -> void:
 const OFF := ["belt_", "track_", "mt_", "hull_", "deck1_f", "deck1_m", "deck1_r__L", "deck1_break", "deck1_torn", "deck2__", "deck3__", "deck_top", "sg_", "sgb__", "pod_", "bent", "shelf", "strut", "scrap", "dock", "hc", "crane_", "slew", "loose", "left_", "gun", "u_sleeve", "u_rod", "u_cable"]
 const WIDE := ["hull_low__L0", "hull_up__L1", "hull_up__R2", "loose", "gun", "sgb__L0", "sgb__R0", "mt_L0", "mt_L2_b", "mt_R0_b", "belt_L2", "crane_", "deck_top", "deck3__", "slew", "hc", "pod_L0", "pod_R1", "pod_arms", "sg_7", "sg_8", "left_wheel_x", "left_beam_x"]
 var near_v := 0; var veil := []
+## その面に立っている間、どこに立っても画面に1点も映らない部品(甲板の裏や、腹の下の物)。視点は決まっているので、面ごとに数百か所から撮って確かめた一覧。
+## 動く部品、壊れて場所が変わる物は入れない。本画面で描かないだけで、影は落とす。形や面の場所を変えたら調べ直す
+const NEVER := "cleat drop_0 drop_1 drop_2 drop_3 drop_4 drop_5 drop_6 drop_7 flap_0 flap_1 flap_2 flap_3 flap_4 flap_5 scrap0 scrap1 scrap2 shoe slab_0 slab_1 slab_6 slab_7 slab_8 stack "
+const UNSEEN := {
+    "ground": NEVER + "hull_up__C1 hull_up__C2 slab_2 slab_3 slab_4 slab_5",
+    "deck1_f": NEVER + "bridge hull_low__C0 hull_low__C1 hull_up__C0 hull_up__C2 slab_2 slab_3 slab_4 slab_5 track_L0/1",
+    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms press slab_2 slab_3 slab_4 slab_5 track_L0/0 track_L0/1 track_L2",
+    "deck2": NEVER + "bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms press slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
+    "deck3": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L2 mt_L2 mt_L2_b pod_arms track_L2 track_L2/0"}
+var gone := []; var gone_at := ""
+func unseen(at_: String) -> void:      # at_ は立っている面。映像の間や跳んでいる間は "" を渡して、全部描く
+    if at_ == gone_at: return
+    gone_at = at_
+    for q in gone: if is_instance_valid(q[0]): q[0].layers = q[1]
+    gone.clear()
+    if not UNSEEN.has(at_) or near_v > 0 or within: return
+    for w in (UNSEEN[at_] as String).split(" ", false):
+        var n: Node = parts.get(w.get_slice("/", 0))
+        if n != null and w.contains("/"): var l := n.get_children().filter(func(e): return e is MultiMeshInstance3D and not String(e.name).begins_with("sd_")); n = l[int(w.get_slice("/", 1))] if l.size() > int(w.get_slice("/", 1)) else null
+        if n is VisualInstance3D and n.layers != 0: gone.append([n, n.layers]); n.layers = 0
 func near(v: int) -> void:
     if v == near_v: return
+    unseen("")
     near_v = v
     for n in trim: n.visible = v > 0; n.material_override = n.get_parent().material_override      # 焼けや傾きの見え方は、付いている部品と同じにする
     for q in veil: if is_instance_valid(q[0]): q[0].layers = q[1]
@@ -607,7 +630,8 @@ func near(v: int) -> void:
     for k in parts:
         if k == "gun_b" or not OFF.any(func(p): return k.begins_with(p)) or v == 2 and WIDE.any(func(p): return k.begins_with(p)): continue
         for n in [parts[k]] + parts[k].get_children():      # 子は、同じ部品に付いた小物だけ。別の部品は自分の名前で決まる
-            if n is VisualInstance3D and (n == parts[k] or not n in parts.values()): veil.append([n, n.layers]); n.layers = 0
+            if n is VisualInstance3D and (n == parts[k] or not n in parts.values()): 
+                for e in [n] + n.get_children().filter(func(e): return String(e.name).begins_with("sd_")): veil.append([e, e.layers]); e.layers = 0      # sd_ は影の写し
 ## 反対側と、もう通り過ぎた区画を描かない
 func zone(show: Dictionary) -> void:
     hidden_side = not show.get("R", true)

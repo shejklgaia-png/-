@@ -75,6 +75,8 @@ func inside_(p: Vector3) -> bool: return Vector2(p.x, p.z).dot(Vector2(ex.x, ex.
 func rad(a: float) -> float: var x := fposmod(a / TAU, 1.0) * 32.0; return lerpf(rim[int(x) % 32], rim[(int(x) + 1) % 32], x - floorf(x))
 func at_(a: float, k := 1.0, y := 0.0) -> Vector3: var r := rad(a) * k; return Vector3(c0.x + cos(a) * r, y, c0.y + sin(a) * r)
 ## edge: 甲板の縁までの距離(機体の x の、sx の向き)。縁の外には何も置かない
+## 作るのに時間がかかる(スマホで0.1秒ほど)ので、狙いが決まった時から見えない所で少しずつ作る。slow の間は step が来るたびに1区切り進み、
+## 間に合わなければ slow を下ろして step を出せば、その場で最後まで作る
 func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 1.0, sx := 1.0, bed := false) -> void:
     pull = 0.0
     if bed: skin = Color(0.46, 0.45, 0.465); skin_l = 4.0
@@ -82,14 +84,18 @@ func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 
     for i in 32:      # 横に長い、角のそろわない穴
         var a := TAU * i / 32.0; var hx := 3.95 * wide; var hz := 2.75 if sin(a) > 0.0 else 2.9; var q := 1.0 / pow(pow(absf(cos(a)) / hx, 3.2) + pow(absf(sin(a)) / hz, 3.2), 1.0 / 3.2); rim.append(q * (rg.randf_range(0.97, 1.09) if i % 2 == 0 else rg.randf_range(0.80, 0.93)))
     # 穴の中: 切れた床板の厚み、折れた梁、暗い底
-    clear_(); var n := 32; var W1 := Color(0.62, 0.61, 0.63); var W2 := Color(0.21, 0.20, 0.23); var W3 := Color(0.12, 0.11, 0.13); var mid := Vector3(c0.x, -1.4, c0.y)
+    clear_(); if slow: await step
+    var n := 32; var W1 := Color(0.62, 0.61, 0.63); var W2 := Color(0.21, 0.20, 0.23); var W3 := Color(0.12, 0.11, 0.13); var mid := Vector3(c0.x, -1.4, c0.y)
     for i in n:
         var a := TAU * i / n; var b := TAU * (i + 1) / n
         for q in [[1.0, 0.0, 1.0, -0.20, W1], [1.06, -0.20, 1.0, -1.1, W2], [1.0, -1.1, 0.92, -2.9, W3]]: var s0 := at_(a, q[0], q[1]); var s1 := at_(b, q[0], q[1]); var s2 := at_(b, q[2], q[3]); var s3 := at_(a, q[2], q[3]); var m := mid + Vector3(0, 0, 0); away([s0, s1, s2, s3], ((s0 + s1 + s2 + s3) * 0.25) * 2.0 - m, q[4])
         tri(at_(a, 0.92, -2.9), at_(b, 0.92, -2.9), Vector3(c0.x, -2.9, c0.y), Color(0.09, 0.08, 0.10)); tri(at_(b, 0.92, -2.9), at_(a, 0.92, -2.9), Vector3(c0.x, -2.9, c0.y), Color(0.09, 0.08, 0.10))
+    if slow: await step
     for q in [[-2.7, 0.10, 0.80], [-1.75, 0.05, 0.62], [-0.8, 0.30, 1.0], [0.15, 0.0, 0.30], [1.1, 0.12, 0.70], [2.05, 0.3, 1.0], [2.95, 0.2, 0.9]]:      # 前後に通る根太。等間隔。真ん中で折れて垂れる
         for h in [[q[1] - 0.5, 1.0, -1.0], [q[2], -0.9, 1.0]]:
+            if slow and h[2] < 0.0: await step
             var z0 := c0.y - 2.6 if h[2] < 0.0 else c0.y + 2.4; var z1: float = lerpf(z0, c0.y, 0.55 + 0.3 * absf(q[1])); beam_(Vector3(q[0] * wide, -0.55, z0), Vector3(q[0] * wide + rg.randf_range(-0.25, 0.25), -0.55 - rg.randf_range(0.5, 1.2), z1))
+    if slow: await step
     lit = true
     for q in [[-1.25, -0.62, 0.10, Color(0.62, 0.38, 0.24)], [-0.95, -0.66, 0.07, Color(0.62, 0.38, 0.24)], [0.55, -0.60, 0.12, Color(0.42, 0.42, 0.46)]]:      # 根太を横切る管。裂け目で切れて、垂れている
         for h in [-1.0, 1.0]: var e_: float = rg.randf_range(0.5, 1.5); tube(Vector3(3.9 * h * wide, q[1], c0.y + q[0]), Vector3((e_ + 0.7) * h * wide, q[1] - 0.04, c0.y + q[0]), Vector3(e_ * h * wide, q[1] - rg.randf_range(0.25, 0.7), c0.y + q[0] + rg.randf_range(-0.2, 0.2)), q[2], q[3])
@@ -98,11 +104,14 @@ func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 
     for q in [[-1.7, 0.10], [0.2, -0.16]]: beam_(Vector3(-3.7 * wide, -0.95, c0.y + q[0]), Vector3(3.7 * wide, -0.95 + q[1], c0.y + q[0] + 0.2))
     lit = true      # 穴の中へ折れ落ちた床板
     for i in 13:
+        if slow and i % 2 == 0: await step
         var a := TAU * (i + rg.randf_range(-0.22, 0.22)) / 13.0; var o := at_(a, 1.05, 0.01); var out := Vector3(cos(a), 0, sin(a)); var fr := sin(a)
         if absf(fr) < 0.45: continue
         var lo := rg.randf_range(14, 30); bent(o, (-out + Vector3(rg.randf_range(-0.25, 0.25), 0, 0)).normalized(), rg.randf_range(1.5, 2.1), rg.randf_range(0.5, 1.2), rg.randf_range(1.2, 1.9) if fr > 0.0 else rg.randf_range(1.0, 1.6), -lo, -lo - rg.randf_range(14, 40), 0.17, Color(0.52, 0.50, 0.50), false)
     lit = false
-    var sh := Shader.new(); sh.code = PITSH; pm = ShaderMaterial.new(); pm.shader = sh; pm.set_shader_parameter("r", PackedFloat32Array(rim)); pm.set_shader_parameter("c", c0); pm.set_shader_parameter("edge", ex); var pit := bake_(pm); pit.set_meta("sera_no_view_edges", true); pit.extra_cull_margin = 4.0; add_child(pit)
+    if slow: await step
+    pm = ShaderMaterial.new(); pm.shader = Kit.paint(PITSH); pm.set_shader_parameter("r", PackedFloat32Array(rim)); pm.set_shader_parameter("c", c0); pm.set_shader_parameter("edge", ex); var pit := bake_(pm); pit.set_meta("sera_no_view_edges", true); pit.extra_cull_margin = 4.0; add_child(pit)
+    if slow: await step
     # 縁に残った、裂けた鋼。穴の形がはっきり見えるように、明るい切り口をぐるりと残す
     for i in n:
         var a := TAU * i / n; var b := TAU * (i + 1) / n; var p0 := at_(a, 0.99, 0.02); var p1 := at_(b, 0.99, 0.02); var h := rg.randf_range(0.05, 0.13) if sin(a) > 0.3 else rg.randf_range(0.10, 0.30)
@@ -110,21 +119,23 @@ func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 
         var o0 := at_(a, 1.05, 0.02); var o1 := at_(b, 1.05, 0.02); var m := (p0 + p1) * 0.5 * rg.randf_range(0.97, 1.0) + Vector3.UP * h; var c := Vector3(c0.x, 0.0, c0.y)
         away([p0, p1, m], p0 * 2.0 - c, RAW); away([o0, o1, m], c, STEEL)
     for i in 7:      # 外へ散った床板のかけら
+        if slow and i % 3 == 0: await step
         var a := TAU * (i + rg.randf_range(-0.35, 0.35)) / 7.0; var o := at_(a, rg.randf_range(1.22, 1.55), 0.10); if not inside_(o * 1.12): continue
         var w := rg.randf_range(0.35, 0.8); bent(o, Vector3(sin(a * 3.7), 0, cos(a * 3.7)), w, w * 0.7, w * 1.1, rg.randf_range(-4, 4), rg.randf_range(4, 26), 0.12, skin, false)
     for i in 11:      # 周りへ走るひびと、浮いた継ぎ目
         var a := TAU * (i + rg.randf_range(-0.3, 0.3)) / 11.0; var o := at_(a, 1.0, 0.018); var d := Vector3(cos(a), 0, sin(a)); var s := Vector3(-d.z, 0, d.x); var ln := rg.randf_range(1.2, 2.8); var m := o + d * ln * 0.5 + s * rg.randf_range(-0.3, 0.3); var w2 := rg.randf_range(0.09, 0.17)
         if not inside_(o + d * ln): continue
         face_up(o + s * w2, o - s * w2, m, PIT, 0.0, 5.0); face_up(m + s * w2 * 0.6, m - s * w2 * 0.6, o + d * ln + s * rg.randf_range(-0.2, 0.2), PIT, 0.0, 5.0)
-    add_child(bake_(mat))
+    add_child(bake_(mat)); if slow: await step
     for q in [[0.16, 2.5, 44, 1.5], [-0.30, 2.2, 62, 1.3], [PI - 0.20, 2.5, 48, 1.5], [PI + 0.28, 2.2, 60, 1.3], [PI * 0.5 + 0.62, 1.7, 26, 1.0], [PI * 0.5 - 0.66, 1.7, 30, 1.0]]:      # 横と角: 外へめくれ上がった大きな板。引かれるたびにあおられる
         var a: float = q[0]; var o := at_(a, 1.0, 0.03); var out := Vector3(cos(a), 0, sin(a) * 0.55).normalized(); if not inside_(o + out * 1.3): continue
-        bent(Vector3.ZERO, Vector3(0, 0, -1), q[1], q[1] * rg.randf_range(0.4, 0.7), q[3] * rg.randf_range(0.85, 1.15), 0.0, rg.randf_range(14, 30), 0.17); var mi := bake_(mat); mi.position = o + out * 0.15; add_child(mi); flaps.append({"n": mi, "a": float(q[2]) + rg.randf_range(-5, 5), "r": rg.randf_range(-6, 6), "yaw": atan2(-out.x, -out.z), "v": 0.0, "x": 0.0})
+        bent(Vector3.ZERO, Vector3(0, 0, -1), q[1], q[1] * rg.randf_range(0.4, 0.7), q[3] * rg.randf_range(0.85, 1.15), 0.0, rg.randf_range(14, 30), 0.17); var mi := bake_(mat); mi.position = o + out * 0.15; add_child(mi); if slow: await step
+        flaps.append({"n": mi, "a": float(q[2]) + rg.randf_range(-5, 5), "r": rg.randf_range(-6, 6), "yaw": atan2(-out.x, -out.z), "v": 0.0, "x": 0.0})
     for i in 9:      # くわえ込まれていた床板。抜ける時に落ちて、穴をふさぐ
         var q := Vector3(rg.randf_range(-2.7, 2.7) * wide, 0, c0.y + rg.randf_range(-1.9, 1.7)); if not inside_(q + Vector3(0.8, 0, 0)): continue
-        bent(Vector3(0, 0, -0.85), Vector3(0, 0, 1), rg.randf_range(1.2, 1.9), rg.randf_range(0.9, 1.6), rg.randf_range(1.5, 2.3), 0.0, rg.randf_range(-6, 12), 0.15, skin if i % 3 else PRIME, i % 3 == 0); var mi := bake_(mat); mi.visible = false; add_child(mi)
+        bent(Vector3(0, 0, -0.85), Vector3(0, 0, 1), rg.randf_range(1.2, 1.9), rg.randf_range(0.9, 1.6), rg.randf_range(1.5, 2.3), 0.0, rg.randf_range(-6, 12), 0.15, skin if i % 3 else PRIME, i % 3 == 0); var mi := bake_(mat); mi.visible = false; add_child(mi); if slow and i % 2 == 0: await step
         slabs.append({"n": mi, "p": q + Vector3(0, 0.10 + 0.035 * i, 0), "b": Basis.from_euler(Vector3(rg.randf_range(-0.09, 0.09), rg.randf_range(-3, 3), rg.randf_range(-0.09, 0.09))), "h": rg.randf_range(1.2, 3.2), "w": rg.randf_range(0.0, 0.16), "s": rg.randf_range(-2.4, 2.4)})
-    pose_()
+    pose_(); done = true
 func beam_(a: Vector3, b: Vector3) -> void:
     var u := (b - a).normalized(); var x := u.cross(Vector3.UP).normalized(); var y := x.cross(u); var m := (a + b) * 0.5
     for q in [[0.20, 0.05, 0.16], [0.05, 0.16, 0.0], [0.20, 0.05, -0.16]]:

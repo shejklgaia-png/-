@@ -37,7 +37,7 @@ void fragment() {
 func _init() -> void:
     rng.seed = 13; mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 2); mm.mesh = q; mm.instance_count = CAP; mm.visible_instance_count = 0
     node = MultiMeshInstance3D.new(); node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 200, 400)); node.set_meta("sera_no_view_edges", true)
-    var s := Shader.new(); s.code = SH; var m := ShaderMaterial.new(); m.shader = s; m.render_priority = 1; node.material_override = m; add_child(node); set_meta("sera_no_view_edges", true)
+    var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(SH); m.render_priority = 1; node.material_override = m; add_child(node); set_meta("sera_no_view_edges", true)
 func _put(x: Transform3D, w: float, kind: float, sd: float, c: Color, k: float) -> void:
     if n >= CAP: return
     mm.set_instance_transform(n, x); mm.set_instance_custom_data(n, Color(w, kind, 0.0, sd)); mm.set_instance_color(n, Color(c.r, c.g, c.b, clampf(k, 0.0, 1.0))); n += 1

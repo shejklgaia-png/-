@@ -363,8 +363,16 @@ func _shade_shape(shapes: Array[Array], frame: int) -> ArrayMesh:
         var ends: PackedVector3Array = (box.global_transform.affine_inverse() * effect_root.global_transform) * (shape[3] as PackedVector3Array)
         var shades := PackedColorArray()
         shades.resize(ends.size())
+        # _ray_visibility と同じ判定。数百点を1コマで見るので、呼び出しを挟まずにここで調べる
+        var wide := AABB(Vector3.ONE * -1.06, Vector3.ONE * 2.12)
+        var narrow := AABB(Vector3.ONE * -0.94, Vector3.ONE * 1.88)
+        var clear := Color(1, 1, 1, 1)
+        var over := Color(1, 1, 1, target_overlap_opacity)
+        var rim := Color(1, 1, 1, lerpf(target_overlap_opacity, 1.0, 0.65))
         for i in ends.size():
-            shades[i] = Color(1, 1, 1, _ray_visibility(eye, ends[i]))
+            var d := ends[i] - eye
+            if d.length_squared() < 0.0000001 or wide.intersects_ray(eye, d) == null: shades[i] = clear
+            else: shades[i] = over if narrow.intersects_ray(eye, d) != null else rim
         var owner: PackedInt32Array = shape[4]
         for i in owner.size():
             colors[i] = shades[owner[i]]

@@ -134,6 +134,23 @@ func setup(owner_rig: Node3D, handler: RefCounted) -> void:
 func set_entries(list: Array) -> void:
     restore()
     entries = list
+    _picked.clear()
+
+
+## 部位と型式の合う件だけを、並びのまま控える。1コマに何度も聞かれるので、毎回全部の件を読み直さない
+var _picked: Dictionary = {}
+var _picked_of: Array = []
+
+func _picks(slot: String, part: String) -> Array:
+    if not is_same(_picked_of, entries):
+        _picked_of = entries
+        _picked.clear()
+    var key := slot + "/" + part
+    var known: Variant = _picked.get(key)
+    if known == null:
+        known = entries.filter(func(entry: Dictionary) -> bool: return entry.get("slot") == slot and entry.get("part") in ["*", part])
+        _picked[key] = known
+    return known
 
 
 # ---- どの調整が効くか ---------------------------------------------------
@@ -193,9 +210,7 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
     # 「どのクローでも」は爪10種の値。格闘腕(RBF)とツインブレード腕(TWB)は爪ではないので、自分に付けた値だけを受ける。
     var shared := "" if claws and held not in HandRules.CLAWS else "CLAW" if claws else "*"
     var part := String(equipment.call("current_for", slot))
-    for entry: Dictionary in entries:
-        if entry.get("slot") != slot or entry.get("part") not in ["*", part]:
-            continue
+    for entry: Dictionary in _picks(slot, part):
         var scope := String(entry.get("motion", "*"))
         if scope != motion and (own or not (scope == "*" or scope == "carry" and motion in CARRY or scope == "strike" and is_strike(motion))):
             continue

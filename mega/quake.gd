@@ -52,7 +52,7 @@ func _ready() -> void:
     var bx := BoxMesh.new(); bx.size = Vector3.ONE; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = bx; mm.instance_count = _p.size(); mm.visible_instance_count = 0
     for i in _p.size(): mm.set_instance_color(i, [Color(0.41, 0.39, 0.38), Color(0.34, 0.33, 0.33), Color(0.46, 0.43, 0.40), Color(0.30, 0.27, 0.26)][i % 4])
     _pl = MultiMeshInstance3D.new(); _pl.multimesh = mm; _pl.material_override = _paint(fx.SH); _pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _pl.custom_aabb = AABB(Vector3(-9, -2, -9), Vector3(18, 6, 18)); _pl.set_meta("sera_no_view_edges", true); add_child(_pl); clear()
-func _paint(code: String) -> ShaderMaterial: var s := Shader.new(); s.code = code; var m := ShaderMaterial.new(); m.shader = s; return m
+func _paint(code: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(code); return m
 func _node(mesh: Mesh, m: ShaderMaterial) -> MeshInstance3D:
     var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-10, -1, -10), Vector3(20, 3, 38)); n.set_meta("sera_no_view_edges", true); m.set_shader_parameter("room", ROOM); add_child(n); return n
 func clear() -> void: running = false; _t = 9.0; _sh.visible = false; _cr.visible = false; _pl.visible = false

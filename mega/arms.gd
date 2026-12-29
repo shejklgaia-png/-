@@ -26,14 +26,18 @@ func solids() -> void:          # 機体の形。1度だけ作る
         var r := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(r, PhysicsServer3D.BODY_MODE_KINEMATIC); PhysicsServer3D.body_add_shape(r, sh.get_rid()); PhysicsServer3D.body_set_state(r, PhysicsServer3D.BODY_STATE_TRANSFORM, b.xf(k)); PhysicsServer3D.body_set_space(r, sp)
         body[k] = r; who[r] = k; at_[k] = b.xf(k); live[k] = true
     ds = PhysicsServer3D.space_get_direct_state(sp)
+## 毎コマ全部品を見るので、節と前の置き方を並びで控えておき、名前で引き直さない
+var roll := []      # [節, 当たり, 名前, 前の置き方, 前に見えていたか, 右側の部品か]
 func sync() -> void:            # 動いた部品だけ合わせる
     if not sp.is_valid(): return
-    for k in body:
-        var n: Node3D = b.parts[k]; var on: bool = n.visible or (b.hidden_side and not b.within and k.contains("__R"))
-        if on != live[k]: live[k] = on; PhysicsServer3D.body_set_collision_layer(body[k], 1 if on else 0)
+    if roll.is_empty(): for k in body: roll.append([b.parts[k], body[k], k, at_[k], live[k], String(k).contains("__R")])
+    var side: bool = b.hidden_side and not b.within; var top: Node = b.model
+    for q in roll:
+        var n: Node3D = q[0]; var on: bool = n.visible or (side and q[5])
+        if on != q[4]: q[4] = on; PhysicsServer3D.body_set_collision_layer(q[1], 1 if on else 0)
         if not on: continue
-        var t: Transform3D = b.xf(k)
-        if t != at_[k]: at_[k] = t; PhysicsServer3D.body_set_state(body[k], PhysicsServer3D.BODY_STATE_TRANSFORM, t)
+        var t: Transform3D = n.transform if n.get_parent() == top else b.xf(q[2])
+        if t != q[3]: q[3] = t; PhysicsServer3D.body_set_state(q[1], PhysicsServer3D.BODY_STATE_TRANSFORM, t)
 ## 点 p が部品の中にあれば、to の側の外へ出した点を返す(カメラ用)
 func outside(p: Vector3, to: Vector3) -> Vector3:
     solids(); var u := (to - p).normalized()
@@ -135,19 +139,21 @@ func fire(k: String, speed: float, r: float, col: Color, done: Callable, i := 0,
 func fire_lob(k: String, to_w: Vector3, sec: float, arc: float, r: float, col: Color, done: Callable) -> void:
     st[k].hold = 8; var m: Vector3 = b.W(now(k)[0]); fx.bullet(m, to_w, m.distance_to(to_w) / sec, r, col, done, true, arc, parts_of(k)); fx.muzzle(m, (b.transform.basis * (now(k)[1] as Vector3)).normalized(), r)
 ## ミサイル: 筒から軸のとおりに出て、上へ回り、真上から落ちる。通れる道を探して返す(機体の座標。無ければ空)
+var hitch := {}      # [砲, 案] -> 前にぶつかった所。次もまずそこを見ると、通れない案をすぐ捨てられる(選ばれる道は同じ)
 func plan(k: String, tube: int, to: Vector3) -> PackedVector3Array:
+    var no := -1
     var t: Transform3D = b.xf(k); var m: Vector3 = t * Vector3(-1.45 + 0.58 * (tube % 6), -0.4 + 0.8 * (int(tube / 6.0) % 2), 1.92); var z: Vector3 = t.basis.z.normalized(); var side := Vector3.UP.cross(z).normalized()
     # [筒の向きへ伸ばす長さ, 落ちてくる高さ, 横, 外側へのずらし]。上に張り出しがある所へは、外側から斜めに入る
     for q in [[13.0, 17.0, 0.0, 3.7], [10.0, 20.0, 0.0, 4.4], [16.0, 24.0, 0.0, 5.0], [13.0, 20.0, 7.0, 4.4], [13.0, 20.0, -7.0, 4.4], [18.0, 28.0, 0.0, 2.0], [20.0, 32.0, 0.0, 0.0], [12.0, 10.0, 0.0, 15.0], [14.0, 8.0, 0.0, 19.0], [16.0, 6.0, 0.0, 22.0], [14.0, 8.0, 6.0, 19.0], [14.0, 8.0, -6.0, 19.0], [18.0, 12.0, 0.0, 24.0]]:
         var p1: Vector3 = m + z * q[0]; var out_: Vector3 = z * q[3]; var p2: Vector3 = to + Vector3.UP * q[1] + side * q[2] + out_; var o := PackedVector3Array(); var bad := false
         for i in 33:
             o.append(m.bezier_interpolate(p1, p2, to, pow(i / 32.0, 1.35)))
+        no += 1; var key := "%s%d" % [k, no]; var off := [Vector3.ZERO, side * 0.7, side * -0.7, Vector3.UP * -0.6]
+        if hitch.has(key): var w: Vector2i = hitch[key]; if not ray(o[w.x - 1] + off[w.y], o[w.x] + off[w.y], [k]).is_empty(): continue
         for i in range(1, 32):
             var a := o[i - 1]; var e := o[i]
-            for d in [Vector3.ZERO, side * 0.7, side * -0.7, Vector3.UP * -0.6]:
-                if i > 27 and d != Vector3.ZERO: continue
-                if i < 4 and d != Vector3.ZERO: continue
-                var h := ray(a + d, e + d, [k]); if not h.is_empty(): bad = true; break
+            for j in (4 if i > 3 and i < 28 else 1):
+                var d: Vector3 = off[j]; var h := ray(a + d, e + d, [k]); if not h.is_empty(): bad = true; hitch[key] = Vector2i(i, j); break
             if bad: break
         if not bad: return o
     return PackedVector3Array()

@@ -14,7 +14,7 @@ var yaw := 0.0; var feet: Array = []; var loose := {}          # loose: 盾番�
 var vel := Vector3.ZERO; var last := Vector3.ZERO; var hit := 0.0
 
 func setup() -> void:
-    var m := Kit.load_model("res://mega/guardian.glb"); add_child(m.root); parts = m.parts; body = m.shared; mats["body"] = body
+    var m := Kit.load_model("res://mega/guardian.glb"); add_child(m.root); parts = m.parts; body = m.shared; body.shader = Kit.shade("GUARD"); mats["body"] = body
     for k in parts: rest[k] = parts[k].transform
     mats["hub"] = body.duplicate(); parts.hub.material_override = mats.hub
     mats["face"] = body.duplicate(); parts.head.material_override = mats.face      # 目だけを、後から点ける
@@ -28,7 +28,7 @@ func setup() -> void:
     pose("stand", 100.0)
     parts.vert.visible = false; parts.cable.visible = false; parts.clamp.visible = false; lights()
     for i in 2: feet.append({"p": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "t": 1.0, "yaw": 0.0, "loc": Vector3.ZERO})
-    plant(); advance(0.0)
+    plant(); advance(0.0); for i in 6: rim(i)      # 縁の点は、作る時に調べておく。技の始まりにまとめて調べると、その1コマが重い
 ## 胸のライト。左右2枚を1つの形にまとめる。描き方は headlight.gdshader
 const LP := [Vector2(53.8, 266.0), Vector2(38.4, 271.2), Vector2(36.0, 273.2), Vector2(34.9, 276.0), Vector2(35.2, 278.8), Vector2(39.7, 288.6), Vector2(42.0, 289.8), Vector2(55.8, 281.8), Vector2(56.8, 278.4)]      # 中心からの横, 高さ(原画の画素)
 func lights() -> void:

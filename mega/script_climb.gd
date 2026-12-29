@@ -3,6 +3,7 @@ extends Node
 var c: Node; var b: Node3D; var fx: Node3D
 var slams := 0
 var order := ["S0", "S1", "S4", "S5", "S6", "S7", "S8", "S9", "S10"]      # 履帯の束〜砲身は、操作版をそのまま撮る
+const Guardian := preload("res://mega/guardian.gd")
 const GOLD := Color("ffb347"); const HOT := Color("ff6a3c"); const ICE := Color("9fe8ff")
 
 func play(opt: Dictionary) -> void:
@@ -299,6 +300,7 @@ func lunge(tell := 0.9, deep := false, lead := 0.9) -> void:
     while t < lead: t += c.DT; hover(); await c.ticked; if not go.call(): return
     # 1. 狙いを決めて首を縮める。口は後半でじわじわ開く
     var m := me(); hit_c = Vector3(clampf(m.x, -7.0, 7.0), m.y, m.z); var yaw := to_face(hit_c, 15.0); hit_u = -Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw))); bite_p = loc(hit_c); var on_bed_: bool = c.carrier == "bed"
+    if not demo(): c.soon(deep, b.parts.bed, yaw, 11.9 - absf(hit_c.x) if deep else 0.0, signf(hit_c.x) if deep and hit_c.x != 0.0 else 1.0)
     if on_bed_: warn_bed(bite_p, 4.0, tell + 0.14, true)
     else: fx.warn(b.W(hit_c), 4.0, tell + 0.14, true)
     rev(tell); c.snd("lock", 0.7); b.heat("eye", 1.0); b.tw("jaw", 20.0, tell * 0.45, "io"); b.tw("jaw", 40.0, tell * 0.40, "out", tell * 0.45); t = 0.0; rig.f = 1.35; rig.z = 0.7
@@ -372,6 +374,7 @@ func hammer(air := 1.35, hold := 1.6, lead := 0.4) -> void:
         if k < lock_t: p = p.lerp(spot.call(), 1.0 - exp(-6.5 * c.DT)); yaw = 180.0 + clampf(rad_to_deg(atan2(p.x * 0.35, 28.0)), -10.0, 10.0)      # 影はセラを少し遅れて追う
         elif not warned:      # 止まった。ここへ落ちる。床が鳴り始める
             warned = true; c.snd("lock", 0.8); bite_p = loc(p)
+            var x_: float = p.x + sin(deg_to_rad(yaw)) * 3.2; c.soon(true, bed, yaw, 11.9 - absf(x_), signf(x_) if x_ != 0.0 else 1.0)
             if on_bed_: warn_bed(bite_p, 4.0, air - lock_t + fall, true)
             else: fx.warn(b.W(p), 4.0, air - lock_t + fall, true)
         if k > 0.0: wave.put(c.boss_at_inv("bed", b.at("bed", bite_p) if warned and on_bed_ else p), deg_to_rad(yaw + 180.0)); wave.shade(0.86 * clampf(k / air, 0.0, 1.0))
@@ -687,7 +690,7 @@ func seat_guard(again: bool) -> void:
     else: g.position = g.DOCK; g.pose("dock", 100.0); g.s.merge({"clamp": 1.0, "power": 0.0, "chest": 0.0, "visor": 0.0, "slack": 0.3}, true)
     g.yaw = PI; g.rotation.y = PI; g.plant()
 func call_guard() -> void:
-    var hold := Node3D.new(); hold.name = "GuardianHold"; c.world.add_child(hold); hold.transform = b.transform; g = load("res://mega/guardian.gd").new(); hold.add_child(g); g.setup(); g.wire(); c.warden = g; c.sun_map.cast(hold)
+    var hold := Node3D.new(); hold.name = "GuardianHold"; c.world.add_child(hold); hold.transform = b.transform; g = Guardian.new(); hold.add_child(g); g.setup(); g.wire(); c.warden = g; c.sun_map.cast(hold)
     if c.opt.get("seen", "0") == "1": load("res://mega/mega_kit.gd").only_seen(g.parts, "res://mega/guardian_seen.glb")
     for k in g.mats: for q in [["haze_color", Color("#171e23")], ["haze_range", Vector2(14, 60)], ["haze_max", 0.16], ["dim", 0.60], ["lamp", Vector4(b.wat("kcore").x, b.wat("kcore").y, b.wat("kcore").z, 40.0)]]: g.mats[k].set_shader_parameter(q[0], q[1])
 func gface(p: Vector3, sec := 0.4) -> void:      # 体を p へ向ける

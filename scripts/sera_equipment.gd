@@ -1646,8 +1646,19 @@ func options_for(slot: String) -> Array:
 func _opening_scrap(slot: String, set_id: String) -> bool:
     return opening_scrap_hands and slot in ["weapon_r", "weapon_l"] and set_id == "A"
 
+## 1コマに何百回も聞かれるので、選んでいる物が変わるまでは前の答えを返す
+var _effective: Dictionary = {}
+var _effective_of: Dictionary = {}
+
 func current_for(slot: String) -> String:
-    return HandRules.effective(selected, slot)
+    if _effective_of != selected:
+        _effective_of = selected.duplicate()
+        _effective.clear()
+    var known: Variant = _effective.get(slot)
+    if known == null:
+        known = HandRules.effective(selected, slot)
+        _effective[slot] = known
+    return known
 
 func saved_for(slot: String) -> String:
     return str(selected.get(slot, PrototypeCatalog.default_rig_set(slot)))

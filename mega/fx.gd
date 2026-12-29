@@ -2,7 +2,7 @@ extends Node3D
 ## 効果はまとめ描き: 煙と炎の玉・破片・弾を、それぞれ1回の描画命令で出す。透明は使わず、縮んで消える。
 var rng := RandomNumberGenerator.new()
 var scraps: Array = []; var streak: MultiMesh; var sparks: Array = []; var leaks: Array = []; var ground := Callable()      # ground: その点の真下の床の高さ
-var puff: MultiMesh; var shot: MultiMesh; var rocket: MultiMesh; const Trace := preload("res://mega/trace.gd"); var trace: Node3D
+var puff: MultiMesh; var shot: MultiMesh; var rocket: MultiMesh; const Trace := preload("res://mega/trace.gd"); const Kit := preload("res://mega/mega_kit.gd"); var trace: Node3D
 var eye := Vector3.ZERO
 var block := Callable()      # (前の位置, 今の位置, 除く部品) → 機体に当たった点。無ければ null
 var puffs: Array = []; var chips: Array = []; var shots: Array = []
@@ -34,8 +34,7 @@ func _mm(mesh: Mesh, n: int, code := SH, own := false) -> MultiMesh:
     var m := MultiMesh.new()
     m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = own; m.mesh = mesh; m.instance_count = n; m.visible_instance_count = 0
     var i := MultiMeshInstance3D.new(); i.multimesh = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var s := Shader.new(); s.code = code
-    var mat := ShaderMaterial.new(); mat.shader = s; i.material_override = mat
+    var mat := ShaderMaterial.new(); mat.shader = Kit.paint(code); i.material_override = mat
     i.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 200, 400))
     i.set_meta("sera_no_view_edges", true)
     i.set_meta("sera_outline_occluder_only", true)      # 煙の裏の物は、輪郭線も隠れる
@@ -197,9 +196,10 @@ func glow(at: Callable, sec: float, r := 0.34) -> void: glows.append({"at": at, 
 ## 真上から落ちてくる物の、床に映る影。近いほど濃く小さい
 var falls: Array = []; var dark: MultiMesh
 func falling(at: Callable, floor_y: float, r: float, sec: float) -> void: falls.append({"at": at, "y": floor_y, "r": r, "t": 0.0, "sec": sec})
+const DARK := "shader_type spatial;\nrender_mode unshaded, depth_draw_never;\nvoid fragment(){ ALBEDO = vec3(0.03,0.025,0.03); ALPHA = COLOR.a * 0.62; }"
 func _dark() -> void:
     var c := CylinderMesh.new(); c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 0.01; c.radial_segments = 14; c.rings = 0; dark = _mm(c, 40)
-    var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never;\nvoid fragment(){ ALBEDO = vec3(0.03,0.025,0.03); ALPHA = COLOR.a * 0.62; }"; var m := ShaderMaterial.new(); m.shader = s; m.render_priority = -1; (get_child(get_child_count() - 1) as GeometryInstance3D).material_override = m; get_child(get_child_count() - 1).remove_meta("sera_outline_occluder_only")
+    var m := ShaderMaterial.new(); m.shader = Kit.paint(DARK); m.render_priority = -1; (get_child(get_child_count() - 1) as GeometryInstance3D).material_override = m; get_child(get_child_count() - 1).remove_meta("sera_outline_occluder_only")
 
 func advance(dt: float) -> void:
     if dark == null: _dark()

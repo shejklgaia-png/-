@@ -32,7 +32,7 @@ var tin := {}
 func setup() -> void:
     rng.seed = 5; set_meta("sera_no_view_edges", true)
     for k in ["mob_fly", "mob_rotor", "mob_run", "mob_leg"]: if b.parts.has(k): b.parts[k].visible = false      # 前の簡素な形は使わない
-    var sh := Shader.new(); sh.code = fx.SH; var m := ShaderMaterial.new(); m.shader = sh; _mk("bul", fx.Trace.body(0, 7), BUL, m)      # 遅い弾は、二本脚が撃つ擲弾。速い弾と光線は、光の筋(trace.gd)で描く
+    var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(fx.SH); _mk("bul", fx.Trace.body(0, 7), BUL, m)      # 遅い弾は、二本脚が撃つ擲弾。速い弾と光線は、光の筋(trace.gd)で描く
     var M: Dictionary = preload("res://mega/mega_kit.gd").load_model("res://mega/mob.glb")
     for q in [["mob_fly", SQUADS * PER], ["mob_rotor", SQUADS * PER * 2], ["mob_run", RUNNERS], ["mob_leg", RUNNERS * 2], ["mob_air", AIRS], ["mob_cling", CLINGS], ["mob_eye", EYES], ["mob_ring", EYES], ["mob_rkt", DROPS]]: _mk(q[0], M.parts[q[0]].mesh, q[1], b.shared)
     for k in M.parts: if String(k).begins_with("mob_tin_"): tin[k] = M.parts[k].mesh      # ブリキの作業ロボ(tin.gd)の部品も同じファイルに入っている

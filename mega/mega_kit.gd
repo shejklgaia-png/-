@@ -2,7 +2,30 @@ extends RefCounted
 ## 機体の読み込み。GLB の部品名をそのまま節の名前に使う。
 const GlbFile = preload("res://boss_motion/glb_file.gd")
 static var plates: Texture2DArray
-static var shader: Shader = load("res://mega/mega.gdshader")
+## 塗りの版。同じ mega.gdshader から、使う場所で要らない計算を外した物を作る(OUT=外 / ROOM=内部 / GUARD=ガーディアン)。画面の1点ごとの計算が減り、スマホで軽い
+static var shaders := {}
+static func shade(kind := "OUT") -> Shader:
+    if not shaders.has(kind): var s := Shader.new(); s.code = "#define %s\n" % kind + (load("res://mega/mega.gdshader") as Shader).code; shaders[kind] = s
+    return shaders[kind]
+## 文字で書いた塗り。同じ中身なら1つを使い回す。毎回作ると、初めて画面に出た時に組み立て直しで引っかかる
+static var codes := {}
+static func paint(code: String) -> Shader:
+    if not codes.has(code): var s := Shader.new(); s.code = code; codes[code] = s
+    return codes[code]
+## 使う物が画面から全部消えると、組み立てた塗りも捨てられるので、ファイルの塗りもここで持ち続ける
+static var held := []
+## 塗りは初めて描く時に組み立てられ、スマホではその間1コマ止まる。読み込みの間に、見えないほど小さい三角を全部の塗りで描いて済ませておく
+static func warm(cam: Camera3D, more: Array) -> void:
+    for k in ["OUT", "ROOM", "CORE", "GUARD"]: shade(k)
+    for c in more: paint(c)
+    var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0, 1e-5, 0), Vector3(1e-5, 0, 0)]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+    if held.is_empty(): held = ["beam", "heart", "headlight", "halo", "eye", "breach"].map(func(k): return load("res://mega/%s.gdshader" % k))
+    var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -3.0)
+    for s in shaders.values() + codes.values() + held:
+        var q := ShaderMaterial.new(); q.shader = s; var n := MeshInstance3D.new(); n.mesh = m; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
+    for i in 4: await RenderingServer.frame_post_draw
+    if is_instance_valid(hold): hold.queue_free()
+static func mine(m: Variant) -> bool: return m is ShaderMaterial and m.shader in shaders.values()
 static var haze := Color("#a89b90")
 ## 巨大重機の舞台の色。形は廃材平原のまま、地平は暖かい砂色、空の上は青灰色にして、黄色い機体と色を分ける
 static func area() -> Dictionary:
@@ -26,14 +49,24 @@ static func tex() -> Texture2DArray:
         plates.create_from_images(list)
     return plates
 
-static func material() -> ShaderMaterial:
+static func material(kind := "OUT") -> ShaderMaterial:
     var m := ShaderMaterial.new()
-    m.shader = shader
+    m.shader = shade(kind)
     m.set_shader_parameter("plates", tex())
     m.set_shader_parameter("haze_color", haze)
     return m
 
+## 途中から出る機体の形を、戦いの読み込み中に開いておく。出る瞬間に開くと、その1コマが長く止まる。使わずに終わったら drop で捨てる
+static var early := {}
+static func fetch(path: String) -> void:
+    if early.has(path): return
+    var m := load_model(path); early[path] = m
+    if m.has("parts"): for n in m.parts.values(): if n is MeshInstance3D: preload("res://mega/sun.gd").thin(n.mesh)
+static func drop() -> void:
+    for m in early.values(): if m.has("root") and is_instance_valid(m.root): m.root.free()
+    early.clear()
 static func load_model(path := "res://mega/mega.glb") -> Dictionary:
+    if early.has(path): var got: Dictionary = early[path]; early.erase(path); return got
     var doc := GLTFDocument.new()
     var st := GLTFState.new()
     var err := doc.append_from_buffer(raw(path), "", st)

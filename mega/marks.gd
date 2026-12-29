@@ -3,7 +3,7 @@ extends Node3D
 const FLAT := "shader_type spatial;\nrender_mode unshaded, cull_disabled, depth_draw_never;\nuniform vec4 tint : source_color = vec4(0.45,0.92,1.0,1.0);\nvoid fragment(){ ALBEDO = tint.rgb; ALPHA = tint.a * COLOR.a; }"
 const RING := "shader_type spatial;\nrender_mode unshaded, cull_disabled, depth_draw_never;\nuniform float a = 1.0;\nuniform float k = 0.0;\nvoid fragment(){ float r = length(UV-0.5)*2.0; float e = step(0.80,r)*step(r,0.98); float c = step(abs(r-k*0.8),0.05); float s = step(r,0.98); ALBEDO = vec3(0.45,0.92,1.0); ALPHA = max(max(e, c*0.8), s*0.16)*a; }"
 var line := MeshInstance3D.new(); var ring := MeshInstance3D.new(); var dots: MultiMesh; var show_a := 0.0; var ta := Transform3D.IDENTITY; var tb := Transform3D.IDENTITY; var line_a := 0.0; var t := 0.0
-func _mat(code: String) -> ShaderMaterial: var s := Shader.new(); s.code = code; var m := ShaderMaterial.new(); m.shader = s; return m
+func _mat(code: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(code); return m
 func _ready() -> void:
     set_meta("sera_no_view_edges", true)
     var b := BoxMesh.new(); b.size = Vector3(1, 0.07, 0.10); line.mesh = b; line.material_override = _mat(FLAT); add_child(line)

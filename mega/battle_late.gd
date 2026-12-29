@@ -510,7 +510,7 @@ func e_rocks() -> void:
 ## もがく首が、背中を壊して道を開ける
 func enter_thrash() -> void:
     var g := gen; freeze(); show.mad = false; carrier = ""; mobs.set_stage(""); map.bed_poly(-38.8, -31.2, -4.2, 10.6); for q in gouges + pits: q.queue_free()
-    gouges.clear(); pits.clear(); stand("bed", Vector3(8.6, 30, -37.4)); boss.near(2); await show.S8(); if not alive(g): return
+    gouges.clear(); pits.clear(); brew_off(); stand("bed", Vector3(8.6, 30, -37.4)); boss.near(2); await show.S8(); if not alive(g): return
     save("S9"); stand("bed", Vector3(3.2, 30, -36.0)); open_way(); release(); say()
 func open_way() -> void: map.spot("穴へ").on = true; boss.near(1); camset(0.01); cut = true; game_cam(99.0)
 

@@ -13,9 +13,12 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, emit := 0.
 func face_up(a: Vector3, b: Vector3, c: Vector3, col: Color, emit := 0.0, layer := 6.0) -> void:
     if (c - a).cross(b - a).y >= 0.0: tri(a, b, c, col, emit, layer)
     else: tri(a, c, b, col, emit, layer)
+signal step
+var slow := false; var done := false      # slow: 狙いが決まった時から、step が来るたびに少しずつ作る
 func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
     var r := RandomNumberGenerator.new(); r.seed = seed_ * 7919 + 13; var big := 1.0 if deep else 0.82
     for g in [[-1.45, 2.6, 0.24], [-0.70, 3.4, 0.34], [0.05, 3.0, 0.30], [0.70, 2.2, 0.22]]:
+        if slow: await step
         var x0: float = g[0] + r.randf_range(-0.10, 0.10); var l: float = g[1] * big * r.randf_range(0.88, 1.1); var w: float = g[2] * (1.18 if deep else 1.0); var n := 11; var z0 := r.randf_range(0.15, 0.55); var bend := r.randf_range(-0.16, 0.16)
         var L := []; var R_ := []
         for i in n + 1:
@@ -27,6 +30,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
                 if s < 0.0: L.append(row)
                 else: R_.append(row)
         for i in n:
+            if slow and i % 6 == 5: await step
             var a: Array = L[i]; var b: Array = L[i + 1]; var c: Array = R_[i]; var d: Array = R_[i + 1]; var ht := 1.0
             var f0 := float(i) / n; var lo := smoothstep(0.10, 0.85, f0)      # 溝の底。焼けて黒ずみ、熱はいちばん深い筋にだけ残って、食い込んだ側から先に冷える
             var ac: Vector3 = a[0].lerp(c[0], r.randf_range(0.36, 0.44)); var ca: Vector3 = a[0].lerp(c[0], r.randf_range(0.54, 0.64)); var bd: Vector3 = b[0].lerp(d[0], r.randf_range(0.36, 0.44)); var db_: Vector3 = b[0].lerp(d[0], r.randf_range(0.54, 0.64)); var soot := PIT.lerp(Color(0.24, 0.17, 0.14), 0.3 + 0.5 * lo)
@@ -40,6 +44,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
                 if m_back(p, q): quad(p[2], p[1], q[1], q[2], PIT.lerp(STEEL, 0.5)) if e[2] > 0.0 else quad(p[2], q[2], q[1], p[1], PIT.lerp(STEEL, 0.5))
         tips.append(Vector3(x0 + bend, lift, z0 - l))
     # 食らいついた所: 割れて浮き上がった鋼板と、放射状のひび
+    if slow: await step
     var k_ := 9; var st := r.randf() * TAU
     for i in k_:
         var a := st + TAU * i / k_ + r.randf_range(-0.2, 0.2); var d := Vector3(cos(a), 0, sin(a)); var s := Vector3(-d.z, 0, d.x); var o := Vector3(-0.35, lift + 0.006, 0.35); var ln := r.randf_range(0.9, 1.7) * big; var w2 := r.randf_range(0.05, 0.10)
@@ -51,7 +56,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
             quad(A + T, D + T, C + T, B + T, DECK, 0.0, 2.0); quad(A, A + T, B + T, B, RAW); quad(A, D, D + T, A + T, STEEL); quad(B, B + T, C + T, C, STEEL); quad(A, B, C, D, PIT)
     var am := ArrayMesh.new(); var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _v; arr[Mesh.ARRAY_NORMAL] = _n; arr[Mesh.ARRAY_COLOR] = _c; arr[Mesh.ARRAY_TEX_UV] = _u; arr[Mesh.ARRAY_TEX_UV2] = _e; arr[Mesh.ARRAY_CUSTOM0] = _z
     am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-    var mi := MeshInstance3D.new(); mi.mesh = am; mat = shared.duplicate(); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); scale = Vector3(1, 1, 0.12)
+    var mi := MeshInstance3D.new(); mi.mesh = am; mat = shared.duplicate(); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); scale = Vector3(1, 1, 0.12); done = true
 func m_back(p: Array, q: Array) -> bool: return p[2].y > 0.22 or q[2].y > 0.22      # 大きくめくれた所だけ裏も張る
 func advance(dt: float) -> void:
     var was := t; t += dt; var f := clampf(t / pull, 0.0, 1.0); scale.z = lerpf(0.12, 1.0, 1.0 - (1.0 - f) * (1.0 - f)); var k := clampf(1.0 - (t - 0.15) / cool, 0.0, 1.0); mat.set_shader_parameter("power", k * k * (0.92 + 0.08 * sin(t * 31.0)))

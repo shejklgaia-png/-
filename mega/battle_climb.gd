@@ -25,6 +25,8 @@ func setup(main: Node3D, args: Dictionary) -> void:
     sound = load("res://mega/play_sound.gd").new(); add_child(sound)
     lock = func(): return Vector3(18, 5, 44)
     reset(); running = true; boss.advance(DT); place(); aims(); _camera(DT); view = cam.global_transform; wear_view()
+    var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK])
+func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop()
 func say() -> void: super.say(); hint_t = 7.0
 func snd(n: String, v := 1.0, delay := 0.0) -> void:
     if log_snd.size() < 60: super.snd(n, v, delay)
@@ -79,6 +81,7 @@ func after(dt: float) -> void:
         enemies(dt); mobs.hold = over or quiet() or peek == "end" or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); tin.advance(dt); cut_mobs(); fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
+    boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 else "")
     wear_view()
 func quiet() -> bool: return false      # 演出の間。敵も目印も止める
 func wear_view() -> void: cam.fov = Profile.vertical_fov(shot_fov(), cam.get_viewport().get_visible_rect().size)
