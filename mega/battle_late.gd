@@ -4,7 +4,7 @@ extends "res://mega/battle_climb.gd"
 const SAVE := "mega_point"      # 倒された時に、次の出撃を始める場面
 const LATE := ["deck2", "hoist", "deck3", "conv", "bed", "sh0", "sh1", "sh2", "sh3", "keel", "core", "pl0", "pl1"]
 const LCAM := {"deck2": {"r": 7.8, "h": 3.4, "x": 0.0, "w": 0.10, "yaw": 0.0, "up": 2.4, "ahead": 5.0}, "hoist": {"r": 7.4, "h": 3.4, "x": 0.0, "w": 0.10, "yaw": 0.0, "up": 2.2, "ahead": 5.0},
-    "deck3": {"r": 7.8, "h": 3.2, "x": 0.4, "w": 0.06, "yaw": 0.0, "up": 2.2, "ahead": 5.0}, "door": {"r": 7.4, "h": 3.3, "x": 0.0, "w": 0.24, "yaw": 0.0, "up": 2.4, "ahead": 5.0}, "conv": {"r": 7.4, "h": 3.4, "x": 0.0, "w": 0.06, "yaw": 0.0, "up": 3.4, "ahead": 5.0},
+    "deck3": {"r": 7.8, "h": 3.2, "x": 0.4, "w": 0.06, "yaw": 0.0, "up": 2.2, "ahead": 5.0}, "door": {"r": 17.0, "h": 6.8, "x": 0.0, "w": 0.0, "yaw": 0.0, "up": 3.6, "ahead": 4.0, "fov": 72.0, "k": 1.4}, "door2": {"r": 7.4, "h": 3.3, "x": 0.0, "w": 0.24, "yaw": 0.0, "up": 2.4, "ahead": 5.0}, "conv": {"r": 7.4, "h": 3.4, "x": 0.0, "w": 0.06, "yaw": 0.0, "up": 3.4, "ahead": 5.0},
     "bed": {"r": 8.6, "h": 3.2, "x": 0.0, "w": 0.18, "yaw": 0.0, "up": 2.8, "ahead": 5.0}, "mad": {"r": 9.4, "h": 4.2, "x": 0.0, "w": 0.16, "yaw": 0.0, "up": 2.6, "ahead": 5.0}, "raw": {"r": 10.4, "h": 3.0, "x": 0.0, "w": 0.16, "yaw": 0.0, "up": 4.6, "ahead": 5.0}, "hole": {"r": 8.0, "h": 4.0, "x": 0.0, "w": 0.20, "yaw": 0.0, "up": 0.6, "ahead": 4.0},
     "shaft": {"r": 5.6, "h": 3.4, "x": 0.0, "w": 0.30, "yaw": 0.0, "up": 0.4, "ahead": 4.0}, "keel": {"r": 5.8, "h": 2.7, "x": 0.0, "w": 0.35, "yaw": 0.0, "up": 1.0, "ahead": 5.0}, "core": {"r": 8.6, "h": 3.5, "x": 0.0, "w": 0.34, "yaw": 0.0, "up": 1.9, "ahead": 4.0, "fov": 66.0},
     "rise": {"r": 7.0, "h": 3.4, "x": 0.0, "w": 0.30, "yaw": 0.0, "up": 2.4, "ahead": 4.0, "fov": 66.0}}
@@ -17,12 +17,13 @@ func setup(main: Node3D, args: Dictionary) -> void:
     super.setup(main, args)
     if k != "": jump(k); m.target_hp = roundi(m.BATTLE_HP * left()); m._refresh_hp_bar(); boss.advance(DT); place(); aims(); cut = true; _camera(DT); view = cam.global_transform; wear_view()
 func reset() -> void:
-    super.reset(); map.build_late(boss); busy = false; pt = ""; hole = ""; gstage = 0; lifted = false; dropped = false; knocked = false; carrier = ""; show.mad = false; show.stuck = false
+    boss.near(0); super.reset(); map.build_late(boss); go_at = Vector3.INF; hv_t = 3.0; busy = false; pt = ""; hole = ""; gstage = 0; lifted = false; dropped = false; knocked = false; carrier = ""; show.mad = false; show.stuck = false; show.up_ = false; hint_ham = false
+    if show.wave != null: show.wave.clear()
     var add := func(id: String, n: String, s: String, aim: Callable, when := Callable()) -> void: foes[id] = {"name": n, "hp": 1.0, "surf": s, "aim": aim, "when": when}
     add.call("sg1", "小砲台", "deck2", func(): return boss.wat("sg_1")); add.call("strut", "支柱の錠", "deck2", func(): return boss.wat("strut", Vector3(0, 1.55, 0)))
     add.call("brake", "ブレーキ", "hoist", func(): return boss.wat("crane_hook", Vector3(0, 1.75, -1.2)), func(): return dropped and not lifted)
     add.call("sg2", "小砲台", "deck3", func(): return boss.wat("sg_2"))
-    add.call("horn", "角", "bed", func(): return boss.wat("horn", Vector3(0, 0, 3.0))); add.call("face", "頭部", "bed", show.face, func(): return foes.horn.hp <= 0.0); add.call("raw", "むき出しの芯", "bed", func(): return boss.wat("head", Vector3(-1.5, 0.5, 3.9)), func(): return foes.face.hp <= 0.0)
+    add.call("horn", "顎の関節", "bed", mouth); add.call("face", "顎の関節", "bed", mouth, func(): return foes.horn.hp <= 0.0); add.call("raw", "顎の骨格", "bed", mouth, func(): return foes.face.hp <= 0.0)      # 名前は前の版の区切りのまま: horn=1つ目の関節 face=2つ目 raw=骨格
     add.call("warden", "ガーディアン", "core", func(): return show.g.hub_at() if hole == "back" else show.g.chest_at(), func(): return warden != null)
     add.call("core", "核", "pl1", func(): return boss.wat("kcore"), func(): return foes.warden.hp <= 0.0); foes.core["see"] = ["core", "pl0"]
 ## 残りの体力。全部の急所の合計
@@ -48,7 +49,7 @@ func jump(k: String) -> void:
         "S4": stand("deck2", Vector3(13.4, 15, -4.6)); landed.call_deferred()
         "S5": lifted = true; dropped = true; stand("deck3", Vector3(13.6, 22.5, -26.5)); landed.call_deferred()
         "S6": stand("bed", Vector3(2.4, 30, -29.0)); landed.call_deferred()
-        "S7": boss.zone({"R": true}); map.bed_poly(-38.8, -23.0, -10.8, 10.8); stand("bed", Vector3(2.4, 30, -32.0)); pt = "S6"; enter_mad.call_deferred()
+        "S7": boss.zone({"R": true}); boss.near(1); map.bed_poly(-38.8, -23.0, -10.8, 10.8); stand("bed", Vector3(2.4, 30, -32.0)); pt = "S6"; enter_mad.call_deferred()
         "S9": boss.zone({"R": true}); map.bed_poly(-38.8, -31.2, -4.2, 10.6); pt = "S9"; stand("bed", Vector3(3.2, 30, -36.0)); open_way()
         "S10", "S13": stand("core", Vector3(-0.2, 5, -5.6)); quick_wake(); pt = "S10"; stand("core", Vector3(-0.2, 5, -5.6)); (start_duel if k == "S10" else skip_duel).call_deferred()
     camset(0.01); say()
@@ -68,7 +69,7 @@ func _to_p(w: Vector3) -> Vector3: return map.skin(surf).affine_inverse() * w if
 func me() -> Vector3: return boss.transform.affine_inverse() * W()
 func camkey() -> String:
     match surf:
-        "deck3": return "door" if foes.sg2.hp <= 0.0 else "deck3"
+        "deck3": return ("door" if boss.parts.shutter.visible else "door2") if foes.sg2.hp <= 0.0 else "deck3"
         "bed": return "raw" if show.stuck and show.mad else {"S7": "mad", "S9": "hole"}.get(pt, "bed")
         "sh0", "sh1", "sh2", "sh3": return "shaft"
         "pl0", "pl1": return "rise"
@@ -82,6 +83,7 @@ func goal() -> Vector3:
     match surf:
         "deck2": return boss.W(Vector3(q.x + 1.5 + (9.0 * smoothstep(-19.0, -26.0, q.z) if dropped else 0.0), 18.0, -36.0))
         "hoist": return boss.W(Vector3(12.4, 26.0, 40.0)) if lifted else boss.W(Vector3(20.6, 18.0, -52.0))
+        "deck3" when foes.sg2.hp <= 0.0 and boss.parts.shutter.visible: return boss.W(Vector3(q.x - 18.0, 25.0, q.z - 8.6))      # 大鉤と扉とセラが、1枚に入る向き
         "deck3": return boss.W(Vector3(10.6, 25.0, -4.0)) if foes.sg2.hp <= 0.0 else boss.W(Vector3(q.x - 0.6, 26.0, 40.0))
         "conv": return boss.W(Vector3(q.x, 32.0, -40.0))
         "bed": return boss.W(Vector3(0, 24, -10)) if pt == "S9" else show.rear()
@@ -94,20 +96,20 @@ func tip(t: String) -> void: if hint != t: hint = t; hint_t = 5.0
 func say() -> void:
     if not surf in LATE: super.say(); return
     match surf:
-        "deck2" when dropped: scene("", "てんびんに乗る", "つり台の前ではじくと、跳び乗る")
-        "deck2": scene("", "重りを作る", "支柱の錠を斬って、ミサイル箱を皿へ落とす")
-        "hoist": scene("", "第3甲板へ" if lifted else "ブレーキを外す", "甲板へ向けてはじく" if lifted else "台の柱を斬ると、重りで引き上がる")
-        "deck3" when foes.sg2.hp > 0.0: scene("", "第3甲板を進む", "噴き出す蒸気は、止んだ間に抜ける")
-        "deck3" when boss.parts.shutter.visible: scene("", "大鉤に扉を破らせる", "閉じた扉の前へ誘い、当たる直前にかわす")
-        "deck3": scene("", "廃品コンベアへ", "破れた扉の前ではじくと、跳び乗る")
-        "conv": scene("", "廃品コンベアを駆け上がる", "押しつぶし機は、上がった瞬間にはじいて抜ける")
-        "bed" when pt == "S9": scene("", "開いた穴から、中心部へ", "穴の縁ではじくと、中へ降りる")
-        "bed" when pt == "S7": scene("", "壊れた頭が怒り狂う", "食い込んだら、むき出しの芯を斬る")
-        "bed": scene("", "荷台で頭と戦う", "首を引いて口を開けたら、はじく\n食い込んで抜けない間が、攻める時")
-        "sh0", "sh1", "sh2", "sh3": scene("", "船底まで降りる", "縁ではじくと、下の棚へ降りる")
-        "keel": scene("", "機体の真ん中へ", "蒸気は、止んだ間に抜ける")
-        "core" when foes.warden.hp > 0.0: scene("", "ガーディアン", "前の盾は斬れない\n背骨が伸び切るまで引きつける")
-        "core": scene("", "核を壊す", "倒れた本体の盾へ、はじいて登る")
+        "deck2" when dropped: scene("", "てんびんに乗る", "flick")
+        "deck2": scene("", "重りを作る", "slash")
+        "hoist": scene("", "第3甲板へ" if lifted else "ブレーキを外す", "flick" if lifted else "slash")
+        "deck3" when foes.sg2.hp > 0.0: scene("", "第3甲板を進む", "wait,run")
+        "deck3" when boss.parts.shutter.visible: scene("", "大鉤に扉を破らせる", "run,wait,side")
+        "deck3": scene("", "廃品コンベアへ", "flick")
+        "conv": scene("", "廃品コンベアを駆け上がる", "wait,flick")
+        "bed" when pt == "S9": scene("", "開いた穴から、中心部へ", "flick")
+        "bed" when pt == "S7": scene("", "壊れた頭が怒り狂う", "side,slash")
+        "bed": scene("", "荷台で頭と戦う", "side,slash")
+        "sh0", "sh1", "sh2", "sh3": scene("", "船底まで降りる", "flick")
+        "keel": scene("", "機体の真ん中へ", "wait,run")
+        "core" when foes.warden.hp > 0.0: scene("", "ガーディアン", "side,around,slash")
+        "core": scene("", "核を壊す", "flick")
         _: scene("", "核を壊す", "")
     hint_t = 8.0
 
@@ -134,7 +136,7 @@ func aims() -> void:
             if q.hp <= 0.0 or not (q.surf == surf or surf in q.get("see", [])) or (q.has("when") and q.when.is_valid() and not q.when.call()): continue
             var d: Vector3 = (q.aim.call() - W()) * Vector3(1, 0, 1); if d.dot(f) < -1.5 and k != "warden": continue
             var l := d.length() - (1.5 if k == was else 0.0); if l < best: best = l; foe = k
-    lock_on = foe != ""; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
+    lock_on = foe != "" and not show.up_; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
 func can_reach() -> bool:
     if not surf in LATE: return super.can_reach()
     return not busy and foe != "" and foes[foe].surf == surf and is_open(foe)
@@ -142,11 +144,23 @@ func can_hit(id: String) -> bool:
     if not surf in LATE: return super.can_hit(id)
     return can_reach() or (not busy and foes.has(id) and foes[id].surf == surf and foes[id].hp > 0.0 and is_open(id))
 func is_open(id: String) -> bool:
-    if id in ["horn", "face", "raw"]: return show.stuck
+    if id in HEADS: return show.stuck or jaw_tip().y < W().y + 3.4      # 顎が手の届く高さにある間は、いつでも斬れる
     if id != "warden": return true
     if hole == "" or not is_instance_valid(show.g): return false
     var d: Vector3 = (W() - show.g.hub_at()) * Vector3(1, 0, 1); var z: Vector3 = Vector3(sin(show.g.rotation.y), 0, cos(show.g.rotation.y)); return d.dot(z) < 0.6 if hole == "back" else d.dot(z) > 0.0
+const HEADS := ["horn", "face", "raw"]
+func jaw_tip() -> Vector3: return boss.wat("jaw", Vector3(0, -1.4, 7.0))
+## 荷台の頭を斬る所は、あごの関節。1つ目は近い側、2つ目は残った側。骨格が出たら、光る動力の筒
+var js := 1.0
+func mouth() -> Vector3:
+    var bone: bool = boss.jaw_n >= 2; var d: float = (W() - boss.wat("head")).dot(boss.parts.head.global_basis.x)
+    if boss.jaw_n == 1: js = 1.0 if boss.jb[-1.0] else -1.0
+    elif boss.jaw_n >= 3: js = boss.jx
+    elif absf(d) > 1.0 or not show.stuck: js = 1.0 if d > 0.0 else -1.0      # 正面では、印を左右に行き来させない
+    return hinge(js, bone)
+func club(d: Vector3) -> void: hurt_by(d, 40.0, true)
 func hit(id: String, raw: float) -> bool:
+    if id in HEADS and not show.stuck: raw *= 0.5      # 食い込んでいない間は浅い
     if id == "warden" or id == "raw":
         var lo: float = FLOORS[gstage] if id == "warden" else (0.5 if foes.raw.hp > 0.5 else 0.0); var was: float = foes[id].hp; var p: Vector3 = foes[id].aim.call()
         if was <= 0.0 or not is_open(id): return false
@@ -164,7 +178,7 @@ func flash(id: String) -> void:
 ## 区切りまで削った
 func broke_part(id: String) -> void:
     if id == "raw":
-        show.stuck = false; show.boom(foes.raw.aim.call(), 1.4, 0.6)
+        show.stuck = false; show.boom(foes.raw.aim.call(), 1.4, 0.6); boss.break_jaw(4 if foes.raw.hp <= 0.0 else 3, false, js); fx.shards(foes.raw.aim.call(), 16, 0.4, 9.0)
         if foes.raw.hp <= 0.0: note("die", "raw"); quit_act(); show.mad = false; carrier = ""; show.boom(boss.wat("head", Vector3(-1, 0.4, 3.6)), 2.4, 1.0); snd("break", 1.0); boss.tw("bed", 0.0, 0.6, "in")
         else: show.roar(46.0, 1.0)
         return
@@ -179,10 +193,9 @@ func die(k: String) -> void:
         "strut": note("die", k); drop()
         "brake": note("die", k); ride()
         "horn":
-            note("die", k); show.stuck = false; var h := func(z: float) -> Vector3: return boss.wat("horn", Vector3(0, 0, z))
-            show.boom(h.call(4.0), 1.8, 0.8); fx.shards(h.call(3.0), 22, 0.6, 9.0); boss.parts.horn.visible = false; fx.spark(h.call(1.0), Vector3.UP * 4.0, 40, 12.0)
-            show.burst_pipe("head", Vector3(-1.2, 3.4, 5.6), Vector3(-0.4, 1.0, 0.4), 2.2, 0.8); snd("break", 1.0); show.roar(44.0, 0.9); tip("なぎ払いは、後ろへはじく")
-        "face": note("die", k); show.stuck = false; quit_act()
+            note("die", k); show.stuck = false; var q := joint_at(js); var out: Vector3 = boss.parts.head.global_basis.x.normalized() * js; show.boom(q, 1.8, 0.8); boss.break_jaw(1, false, js); fx.shards(q, 20, 0.45, 9.0); fx.spark(q, out * 5.0 + Vector3.UP * 2.0, 40, 12.0)
+            show.burst_pipe("head", Vector3(3.7 * js, -1.9, 2.8), Vector3(js, -0.5, 0.3), 2.6, 0.8); snd("break", 1.0); boss.rig.kick(Vector3(0, 6, 0) - out * 8.0, Vector3(-70.0 * js, -120, 0)); show.roar(40.0, 0.9); tip("around,slash")
+        "face": note("die", k); show.stuck = false; quit_act(); boss.rig.take(); show.boom(joint_at(js), 1.8, 0.9); fx.shards(joint_at(js), 20, 0.45, 9.0); snd("break", 1.0)
         "core": note("die", k); finale()
         _: super.die(k)
 
@@ -223,7 +236,7 @@ func blocks() -> Array:
     var o := []; var at := func(v: Vector3) -> Vector2: return Map.xz(map.rest * v)
     match surf:
         "bed":
-            if show.stuck: var u := Map.xz(show.hit_u).normalized(); o.append({"c": at.call(show.hit_c) + u * 4.2, "u": u, "h": Vector2(5.4, 2.7)})
+            if show.stuck: var u := Map.xz(show.hit_u).normalized(); o.append({"c": at.call(show.hit_c) + u * 4.0, "u": u, "h": Vector2(5.6, 3.7)})
         "conv": if boss.s.press > 0.3: o.append({"c": at.call(Vector3(10.6, 28.5, -2.25)), "u": Vector2(1, 0), "h": Vector2(2.4, 1.3)})
         "core":
             if warden != null and is_instance_valid(show.g):
@@ -255,13 +268,13 @@ func landed() -> void:
         "sh0": fx.dust(W(), 1.6, 9); boss.s.shake = 0.3; after_fall()
         "sh1", "sh2", "sh3": fx.dust(W(), 1.0, 6); boss.s.shake = maxf(boss.s.shake, 0.22)
         "keel": fx.dust(W(), 1.0, 6); boss.s.shake = 0.25; bottom()
-        "pl1": tip("核を斬る")
+        "pl1": tip("slash")
 
 # ---- 敵
 func enemies(dt: float) -> void:
     if surf == "ground" and foes.track.hp > 0.0 and peek != "open" and not busy and not over:      # 近づくまでは、上の砲台が足元を狙う
-        gun_t -= dt
-        if gun_t <= 0.0: gun_t = 3.6; if flat(W(), boss.W(TRACK)) > 7.0: var at_ := spot_at(Vector2.ZERO); show.shell("mt_L0", func(): return at_, 1.5, 2.4)
+        if flat(W(), boss.W(TRACK)) > 7.0: heavy(dt)
+    elif not busy and not over and hd in ["", "done"]: heavy(dt)
     if not surf in LATE: super.enemies(dt); return
     if over or busy: return
     match surf:
@@ -269,6 +282,21 @@ func enemies(dt: float) -> void:
         "deck3": e_deck3(dt)
         "bed": if show.mad: e_rocks()
         "keel": e_keel(dt)
+## 重い砲撃。主砲、中砲台、ミサイルが順番に、セラの今いる所を狙う。射線の通らない物は飛ばす
+const HEAVY := {"ground": ["mt_L0", "gun", "pod_L0"], "E": ["gun", "mt_L0", "pod_L0"], "C": ["pod_L0", "gun", "mt_L0"], "A": ["gun", "pod_L0", "mt_L0"], "deck1_f": ["pod_L0", "gun"], "deck2": ["gun"], "deck3": ["gun"]}
+var hv_t := 3.0; var hv_n := 0
+func heavy(dt: float) -> void:
+    if not HEAVY.has(surf) or not leap.is_empty() or (surf == "deck3" and foes.sg2.hp <= 0.0): return
+    hv_t -= dt; if hv_t > 0.0: return
+    hv_t = 4.2; var l: Array = HEAVY[surf]; var at_ := spot_at(Vector2.ZERO); var to: Vector3 = boss.transform.affine_inverse() * at_
+    for i in l.size():
+        var k: String = l[(hv_n + i) % l.size()]
+        if k.begins_with("pod"):
+            if show.missile(k, at_, 1.7, 2.0): barrage(k, [Vector2(-2.0, -1.6), Vector2(1.8, 2.2)], 1.8, 2.0); hv_n += i + 1; note("heavy", k); return
+        elif [3.0, 5.0, 8.0, 12.0, 16.0].any(func(a): return boss.arms.arc_ok(k, to, a)):
+            if k == "gun": show.shell(k, func(): return at_, 2.3, 3.2, 0.62, [3.0, 5.0, 8.0, 12.0, 16.0])
+            else: show.shell(k, func(): return at_, 1.6, 2.4, 0.40, [3.0, 5.0, 8.0, 12.0, 16.0])
+            hv_n += i + 1; note("heavy", k); return
 func spot_at(off: Vector2) -> Vector3: var q: Vector2 = map.fit(surf, Map.xz(P) + off); return map.skin(surf) * Vector3(q.x, map.height(surf, q), q.y)
 func barrage(k: String, offs: Array, sec: float, r: float) -> void:
     var g := gen
@@ -283,7 +311,7 @@ func snap_track() -> void:
     var g := gen; freeze(); boss.heat("track_L0", 0.0); boss.burn("track_L0", 0.8); show.boom(boss.W(Vector3(20.5, 3.0, 38.5)), 1.9, 0.9); snd("break", 1.0)
     boss.tw("snap", 1.0, 3.6, "lin"); boss.tw("tilt", 1.0, 1.0, "bounce", 0.45); boss.burning.append(["track_L0", 0.0, Vector3(1.5, 5.5, 4), 0.9])
     film(func(t): return [Vector3(28.6 - 0.3 * t, 4.0 + 0.3 * t, 69.0 + 0.3 * t), Vector3(20.8, 3.4, 48.0), 62.0], 3.0)
-    await back_off(Vector3(23.6, 0, 52.0), 0.62, 1.5); if not alive(g): return
+    await back_off(Vector3(26.4, 0, 50.0), 0.62, 1.5); if not alive(g): return
     await wait(0.18); if not alive(g): return
     await back_off(Vector3(24.4, 0, 61.0), 0.62, 1.3); if not alive(g): return
     map.whole(false); await until(func(): return boss.s.snap >= 0.86, 4.0); if not alive(g): return
@@ -292,7 +320,7 @@ func snap_track() -> void:
     boss.tw("jaw", 8.0, 0.5); eyes(0.0); gun_t = 1.4; game_cam(1.8); release(); mobs.set_stage("ground"); say()
 ## 首が外から見下ろす。触ればすぐ戻る
 func glance() -> void:
-    var g := gen; peek = "end"; neck_up(35.0, 2.2); boss.tw("neck", boss.polar(Vector3(26.6, 26.2, 4.0)), 0.9, "out", 2.5); await wait(0.5); if not alive(g): return
+    var g := gen; peek = "end"; loom(Vector3(26.6, 26.2, 4.0), 158.0, 24.0); await wait(0.5); if not alive(g): return
     if peek == "end": film(func(t): return [boss.W(Vector3(11.75, 17.4, -11.0 + minf(t, 4.0) * 0.2)), boss.W(Vector3(16.3, 18.3 + 2.0 * (1.0 - smoothstep(1.2, 2.6, t)), -2.4)), 64.0], 1.3)
     await wait(2.75); if not alive(g): return
     eyes(1.0, 0.2); roar(38.0, 0.5); await wait(1.4); if not alive(g): return
@@ -332,12 +360,14 @@ func e_deck3(dt: float) -> void:
 ## 大鉤の振り子。扉の前にいるセラへ振り込み、扉を破る
 func door() -> void:
     var g := gen; var b := boss; mobs.set_stage(""); var pin := Vector3(14.5, 38.35, 9.6); var sw := func(q: float) -> Vector3: return pin + Vector3(9.1 * sin(q), -9.1 * cos(q) - 1.6, 1.8 * sin(q))
-    b.s.hooktip = pin; b.tw("tipw", 1.0, 0.9); b.tw("hookyaw", 0.0, 0.8); b.tw("hook", sw.call(0.80), 1.05); snd("chain", 0.8); await wait(1.3); if not alive(g): return
+    b.s.hooktip = pin; b.tw("tipw", 1.0, 0.9); b.tw("hookyaw", 0.0, 0.8); b.tw("hook", sw.call(0.80), 1.05); snd("chain", 0.8); freeze()
+    film(func(t): return [b.W(Vector3(37.0 - t * 0.5, 33.0, 29.0 - t * 0.4)), b.W(Vector3(15.0, 28.0, 9.0)), 74.0], 1.6); await wait(2.6); if not alive(g): return      # 外から来る大鉤と、閉じた扉を引いた絵で見せる
+    camset(0.01); game_cam(1.4); release(); say(); go_at = b.W(Vector3(12.0, 22.5, 10.2))
     var t := 0.0
     while alive(g):      # 扉の前へ来るまで、外で揺れて待つ
         var q0 := me(); t += DT; b.s.hook = sw.call(0.80 + 0.05 * sin(t * 1.6)); if t > 0.4 and q0.x < 13.6 and q0.z > 8.0 and q0.z < 12.4 and leap.is_empty(): break
         await ticked
-    if not alive(g): return
+    go_at = Vector3.INF; if not alive(g): return
     fx.warn(b.W(Vector3(11.0, 22.5, 10.2)), 2.4, 1.2, true); snd("lock", 0.7); b.tw("hook", sw.call(0.88), 0.6); await wait(0.62); if not alive(g): return
     snd("swing", 1.0); var q := 0.88; var w := 0.0; var done := false
     while q > -0.31:
@@ -345,7 +375,7 @@ func door() -> void:
         if not done and (me() + Vector3.UP * 1.2).distance_to(b.s.hook - Vector3(0, 3.0, 0)) < 2.1: done = true; hurt_by(Vector3(-1, 0, -0.2), 46.0, true)
         await ticked; if not alive(g): return
     b.parts.shutter.visible = false; show.boom(b.W(Vector3(10.6, 24.4, 7.6)), 2.4, 1.0); fx.shards(b.W(Vector3(10.6, 24.4, 7.6)), 26, 0.5, 10.0); snd("break", 1.0); snd("slam", 1.0); if not done: struck(b.W(Vector3(10.8, 22.5, 9.2)), 1.9, 46.0, true)
-    map.spot("コンベアへ").on = true; say(); presses(); w = 1.1
+    map.spot("コンベアへ").on = true; say(); presses(); later.append(func(): camset(0.9)); w = 1.1
     for i in 66: w -= 9.8 * 3.2 / 9.1 * sin(q) * DT; q += w * DT; b.s.hook = sw.call(q); await ticked
     b.tw("tipw", 0.0, 1.0); b.tw("hook", Vector3(23, 27, 20), 1.0, "io"); b.tw("hook", Vector3(23, 24, 27), 1.2, "io", 1.0)
 func presses() -> void:
@@ -354,56 +384,69 @@ func presses() -> void:
         boss.tw("press", 1.0, 0.2, "in3"); await wait(0.2); if not alive(g): return
         if surf == "conv": snd("slam", 0.55); boss.s.shake = maxf(boss.s.shake, 0.22)
         if surf == "conv": fx.slam(boss.W(Vector3(10.6, 28.55, -2.25)), 1.5)
-        struck(boss.W(Vector3(10.6, 28.55, -2.25)), 1.5, 42.0, true); await wait(0.45); boss.tw("press", 0.0, 0.5); await wait(1.3)
+        struck(boss.W(Vector3(10.6, 28.55, -2.25)), 1.5, 42.0, true); await wait(0.45); boss.tw("press", 0.0, 0.5); await wait(1.75)      # 上がり切ってから走っても、くぐり抜けられる長さ
 
 # ---- 荷台の頭
 func enter_bed() -> void:
     var g := gen; var b := boss; save("S6"); freeze(); mobs.set_stage(""); b.zone({"R": true}); b.parts.shutter.visible = false; key = Vector3(-0.66, 0.62, -0.43); map.bed_poly(-38.8, -23.0, -10.8, 10.8); stand("bed", Vector3(2.4, 30, -29.0))
-    film(func(t): var f: Vector3 = show.face(); return [b.W(Vector3(-4.5 + t * 0.5, 32.4, -41.0)), b.W(Vector3(3.0, 33.5, -14.0)).lerp(f, 0.42), 70.0], 99.0)
-    b.arms.aim("gun", Vector2(120.0, -10.0)); snd("winch", 1.0); b.tw("cowl", 1.0, 0.45, "out"); b.tw("sway", 0.0, 0.4); b.tw("neck", Vector3(4, 27.0, 23.0), 0.75, "io", 0.38); b.tw("neck", Vector3(146, 21.0, 15.0), 2.0, "io", 1.13); b.tw("free", 1.0, 1.2, "io", 1.0); b.s.shake = 0.5
-    await wait(3.25); if not alive(g): return
-    b.tweens = b.tweens.filter(func(q): return q.k != "neck")
-    for i in 48: b.s.neck = b.s.neck.lerp(show.pol(show.hover()), 1.0 - exp(-4.5 * DT)); await ticked
-    if not alive(g): return
-    b.s.watch = 0.0; b.heat("eye", 1.0); show.roar(42.0); await wait(0.95); if not alive(g): return
-    camset(0.01); game_cam(1.8); release(); say(); fight_head()
+    film(func(t): var f: Vector3 = show.face(); return [b.W(Vector3(-4.5 + t * 0.5, 32.4, -41.0)), b.W(Vector3(3.0, 33.5, -14.0)).lerp(f, 0.42), 70.0], 99.0); b.near(2)
+    b.arms.aim("gun", Vector2(120.0, -10.0)); snd("winch", 1.0); b.tw("cowl", 1.0, 0.45, "out"); b.tw("sway", 0.0, 0.4); b.s.shake = 0.5; var rig: RefCounted = b.rig; rig.take(); var t := 0.0
+    await wait(0.38); if not alive(g): return
+    rig.begin(); rig.idle = 0.25; rig.f = 1.5; rig.z = 0.8; b.tw("free", 1.0, 0.6, "io"); b.s.watch = 0.0; var a := [b.polar(rig.p), Vector3(4, 27.0, 23.0), Vector3(75, 24.0, 21.0), Vector3(146, 21.0, 16.0), Vector3(178, 22.0, 9.0)]
+    while t < 2.9: t += DT; var u := t / 2.9; u = lerpf(u, smoothstep(0.0, 1.0, u), 0.8); var q := path(a, u); rig.to = show.unpol(q); rig.turn(q.x, lerpf(4.0, 20.0, smoothstep(0.3, 0.9, u))); await ticked; if not alive(g): return
+    rig.f = 0.85; rig.z = 0.62; rig.idle = 0.6; t = 0.0
+    while t < 0.85: t += DT; show.hover(20.0); await ticked; if not alive(g): return      # 目の前へ下りて、行き過ぎて、止まる
+    b.heat("eye", 1.0); rig.kick(Vector3(0, 2.0, 7.0), Vector3(0, -95.0, 0)); show.roar(44.0); t = 0.0
+    while t < 0.95: t += DT; show.hover(6.0 + 2.0 * sin(t * 38.0) * (1.0 - t)); await ticked; if not alive(g): return
+    b.near(1); camset(0.01); game_cam(1.8); release(); say(); fight_head()
 func fight_head() -> void:
-    var g := gen; var n := 0; show.stuck_sec = 3.4
+    var g := gen; var n := 0; show.stuck_sec = 4.2
     while alive(g) and foes.horn.hp > 0.0:
-        await show.lunge(0.85, false, 0.75 if n == 0 else 0.4); if not alive(g): return
+        if n % 2 == 1: await hammer(1.45, 1.8)      # 食らいつきを2回見せた後に、振り下ろしを混ぜる
+        else: await show.lunge(0.85, false, 0.75 if n == 0 else 0.4)
+        if not alive(g): return
         boss.tw("jaw", 12.0, 0.3); await show.lunge(0.85, true, 0.6); n += 1
     while alive(g) and foes.face.hp > 0.0:
         await wait(0.35); await reap(); if not alive(g): return
-        await show.lunge(0.8, true, 0.7); if alive(g) and foes.face.hp > 0.0: await show.lunge(0.75, false, 0.5)
+        await show.lunge(0.8, true, 0.7); if alive(g) and foes.face.hp > 0.0: await hammer(1.35, 1.6)
     if alive(g): enter_mad()
-## 首を伸ばして、床の前半分をなぎ払う
+func hammer(air: float, hold: float) -> void:
+    if not hint_ham: hint_ham = true; tip("away")
+    await show.hammer(air, hold)
+var hint_ham := false
+## あごを床すれすれへ下ろし、床の前半分をなぎ払う。鼻先は遅れて付いてきて、止まる時に振り抜ける
 func reap() -> void:
-    var g := gen; var b := boss; b.tw("free", 0.25, 0.4); b.s.pitch = 0.0; b.tw("neck", Vector3(150, 23.0, 5.6), 0.7); b.tw("pitch", 14.0, 0.6); b.tw("jaw", 26.0, 0.5); b.heat("eye", 1.0)
+    var g := gen; var b := boss; var rig: RefCounted = b.rig; rig.take(); rig.free_(); rig.idle = 0.3; rig.f = 1.2; rig.z = 0.75; b.tw("jaw", 26.0, 0.5); b.heat("eye", 1.0); var sd := 1.0 if me().x < 0.0 else -1.0; var t := 0.0
     for i in 3: fx.warn(b.W(Vector3(-6.4 + i * 6.0, 30, -26.0)), 3.4, 1.2, true)
-    show.rev(1.1); snd("lock", 0.7); await wait(1.2); if not alive(g): return
-    b.tw("neck", Vector3(208, 23.4, 5.4), 0.55, "io"); snd("swing", 1.0); snd("drag", 1.0); var done := false
-    for i in 35:
-        var a := Map.xz(b.at("head", Vector3(0, 0, 0.5))); var e := Map.xz(b.at("jaw", Vector3(0, -1.4, 7.0))); var q := Map.xz(me())
+    show.rev(1.1); snd("lock", 0.7); var at_ := func(x: float, y: float, yaw: float) -> Vector3: return show.within(Rig.wrist(Vector3(x, 30.0 + y, -29.0), Vector3(yaw, 10, 0), 26.0))
+    while t < 1.2: t += DT; var u := smoothstep(0.0, 0.8, t); var w := smoothstep(0.85, 1.2, t); rig.to = at_.call((7.4 + 1.0 * w) * sd, lerpf(3.0, 0.5, u) + 0.8 * w, 180.0 + 10.0 * sd); rig.turn(180.0 + (10.0 + 8.0 * w) * sd, 10.0); await ticked; if not alive(g): return      # ためて、少し引く
+    snd("swing", 1.0); snd("drag", 1.0); var done := false; var a: Vector3 = rig.p; var e0: Vector3 = rig.e; b.s.bite = 0.5; t = 0.0; var i := 0
+    while t < 0.58:
+        t += DT; i += 1; var u := smoothstep(0.0, 1.0, clampf(t / 0.58, 0, 1)); var yaw := 180.0 - 9.0 * sd * smoothstep(0.75, 1.0, t / 0.58) + 17.0 * sd * sin(PI * minf(u, 0.96)); rig.put(a.lerp(at_.call(-7.6 * sd, 0.15, yaw), u) + Vector3(0, -0.4 * sin(PI * u), 0), DT); rig.e = Vector3(lerpf(e0.x, e0.x + wrapf(yaw - e0.x, -180, 180), minf(1.0, t / 0.12)), 10.0, 3.0 * sd * sin(PI * u))
+        var h := Map.xz(b.at("head", Vector3(0, 0, 0.5))); var e := Map.xz(b.at("jaw", Vector3(0, -1.4, 7.0))); var q := Map.xz(me())
         if i % 4 == 0: fx.dust(b.wat("jaw", Vector3(0, -1.4, 7)), 1.6, 5)
-        if not done and Geometry2D.get_closest_point_to_segment(q, a, e).distance_to(q) < 2.3: done = true; hurt_by(b.transform.basis * Vector3(-0.8, 0, -0.6), 44.0, true)
+        if not done and Geometry2D.get_closest_point_to_segment(q, h, e).distance_to(q) < 2.3: done = true; hurt_by(b.transform.basis * Vector3(-0.8 * sd, 0, -0.6), 44.0, true)
         await ticked; if not alive(g): return
-    b.tw("free", 1.0, 0.4); b.tw("pitch", 0.0, 0.4); b.heat("eye", 0.0); await wait(0.35)
+    rig.free_(); rig.f = 1.1; rig.z = 0.5; rig.clank(0.8); b.tw("bite", 0.0, 0.3); b.heat("eye", 0.0); t = 0.0
+    while t < 0.4: t += DT; rig.to = at_.call(-6.6 * sd, 1.2, 180.0) ; rig.turn(180.0 - 6.0 * sd, 12.0); await ticked; if not alive(g): return
 ## 頭の半分が砕けて、怒り狂う
 func enter_mad() -> void:
     var g := gen; freeze(); save("S7"); show.stuck = false; key = Vector3(-0.66, 0.62, -0.43); stand.call_deferred("bed", Vector3(2.4, 30, -33.0)); await show.crack_head(); if not alive(g): return
     carrier = "bed"; show.quake(); show.slides(); show.cannon(); show.missiles(); camset(0.3); game_cam(2.4); release(); say(); mobs.set_stage("bed"); show.stuck_sec = 3.6; var n := 0
     while alive(g) and foes.raw.hp > 0.0:
         for q in ([[0.60, 0.40], [0.60, 0.30], [0.65, 0.35]] if n == 0 else [[0.55, 0.45], [0.55, 0.30]]): await show.lunge(q[0], false, q[1]); if not alive(g): return
-        await show.lunge(0.72, true, 0.35); n += 1
+        await show.lunge(0.72, true, 0.35); if not alive(g) or foes.raw.hp <= 0.0: break
+        await hammer(1.15, 1.3); n += 1
     if alive(g): enter_thrash()
 func e_rocks() -> void:
     var q: Vector3 = show.loc(me())
     for n in show.rocks: if scald <= 0.0 and is_instance_valid(n) and leap.is_empty() and Vector2(n.position.x - q.x, n.position.z - q.z).length() < 1.35: scald = 0.9; hurt_by(Vector3(0, 0, -1), 14.0, false, true)
 ## もがく首が、背中を壊して道を開ける
 func enter_thrash() -> void:
-    var g := gen; freeze(); show.mad = false; carrier = ""; mobs.set_stage(""); map.bed_poly(-38.8, -31.2, -4.2, 10.6); stand("bed", Vector3(8.6, 30, -37.4)); await show.S8(); if not alive(g): return
+    var g := gen; freeze(); show.mad = false; carrier = ""; mobs.set_stage(""); map.bed_poly(-38.8, -31.2, -4.2, 10.6); for q in gouges + pits: q.queue_free()
+    gouges.clear(); pits.clear(); stand("bed", Vector3(8.6, 30, -37.4)); boss.near(2); await show.S8(); if not alive(g): return
     save("S9"); stand("bed", Vector3(3.2, 30, -36.0)); open_way(); release(); say()
-func open_way() -> void: map.spot("穴へ").on = true; camset(0.01); cut = true; game_cam(99.0)
+func open_way() -> void: map.spot("穴へ").on = true; boss.near(1); camset(0.01); cut = true; game_cam(99.0)
 
 # ---- 内部
 func go_in() -> void: show.indoors(true); if show.sky.a > 1.5: show.sky = air.background_color
@@ -481,7 +524,7 @@ func watch(D: Dictionary, clk: Array, dmg: Array) -> void:
             if brush(): hurt_by(boss.transform.basis * (me() - hip()), dmg[i][0], dmg[i][1]); break
             await ticked
 func slap() -> void: var clk := [0.0]; watch(M.SLAP_, clk, [[28.0, false], [50.0, true]]); await show.technique(M.SLAP_, {}, clk)
-func combo() -> void: var clk := [0.0]; tip("連撃は、振り抜いた側へ回り込む"); watch(M.COMBO_, clk, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]]); await show.technique(M.COMBO_, {}, clk)
+func combo() -> void: var clk := [0.0]; tip("around"); watch(M.COMBO_, clk, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]]); await show.technique(M.COMBO_, {}, clk)
 ## 時刻 a から b まで、触れたら1回だけ当てる
 func rush(t0: float, a: float, b: float, dmg: float, extra := 0.0) -> void:
     var g := gen; while alive(g) and T - t0 < a: await ticked
@@ -496,11 +539,11 @@ func bloom() -> void:
     var g := gen; var t0 := T; var c0 := [false]; gcut = c0; rush(t0, 1.14, 1.80, 52.0, 0.5); expose(t0, 1.95, "back", "背骨が伸び切った。背中の継ぎ目を斬る")
     await show.bloom(func(): return c0[0] or T - t0 > 5.8 or not alive(g)); hole = ""; gcut = []
 ## 鎌首をもたげて、滑り込みながら薙ぐ
-func snake() -> void: tip("滑り込みは、狙いが決まってから横へ"); rush(T, 2.62, 3.05, 48.0); await show.snake()
+func snake() -> void: tip("wait,side"); rush(T, 2.62, 3.05, 48.0); await show.snake()
 ## 盾を4枚続けて投げ、殴り込む。投げた間は、胸が空く
 func toss() -> void:
     var g := gen; var clk := [0.0]; var D: Dictionary = M.THROW_.duplicate(); var to: Array = []; for i in 4: to.append(Vector3(0, 5, 0))
-    D["at"] = to; tip("盾を投げた後は、正面ががら空き"); aim_shields(D, clk, to); await show.technique(D, {}, clk); if not alive(g): return
+    D["at"] = to; tip("slash"); aim_shields(D, clk, to); await show.technique(D, {}, clk); if not alive(g): return
     var c1 := [0.0, false]; var t0 := T; gcut = c1; watch(M.PUNCH_, c1, [[44.0, true]]); expose(t0, 1.15, "front", "がら空きの胸を斬る"); show.later(4.9, func(): if gcut == c1: c1[1] = true; hole = "")
     await show.technique(M.PUNCH_, {}, c1); hole = ""; gcut = []; if alive(g): await home_()
 func aim_shields(D: Dictionary, clk: Array, to: Array) -> void:
@@ -518,7 +561,7 @@ func home_() -> void:
     await until(func(): return back[0] or not alive(g), 5.0); await until(func(): return show.g.loose.is_empty() or not alive(g), 2.0); show.stuck_at.clear()
 ## 上からの花。食い込むと、背中が空く
 func dive() -> void:
-    var g := gen; var S := hip(); var ex := clampf((Vector2(S.x, S.z - 9.4).length() - 2.5) * 0.07, 0.0, 0.7); var t0 := T; var c0 := [false]; gcut = c0; tip("回る盾は、床へ食い込むまで引きつける")
+    var g := gen; var S := hip(); var ex := clampf((Vector2(S.x, S.z - 9.4).length() - 2.5) * 0.07, 0.0, 0.7); var t0 := T; var c0 := [false]; gcut = c0; tip("wait,side")
     rush(t0, 2.56 + ex, 2.90 + ex, 56.0, 1.1); expose(t0, 3.05 + ex, "back", "盾が食い込んだ。背中の継ぎ目を斬る"); show.later(2.0 + ex, func(): if alive(g): fx.warn(boss.W(Vector3(clampf(me().x, -4.2, 4.2), 5, me().z)), 2.4, 0.66, true))
     await show.dive(func(): return c0[0] or T - t0 > 6.8 + ex or not alive(g), true); hole = ""; gcut = []
     if alive(g) and foes.warden.hp > 0.0: show.g.tw("crouch", 0.75, 0.3); await show.settle(); if alive(g): await home_()
@@ -526,7 +569,7 @@ func dive() -> void:
 func clang() -> void:
     var k := int(m.combat_state) * 10 + int(m.strike_index); if k == clang_k or float(rig.call("get_clip_time")) < 0.14: return
     clang_k = k; if flat(me(), hip()) > 3.9: return
-    snd("guard", 0.9); show.g.flash("sh1", 0.9); var p := W().lerp(show.g.hub_at(), 0.45); p.y = W().y + 1.4; fx.shards(p, 9, 0.12, 8.0); tip("前の盾は斬れない")
+    snd("guard", 0.9); show.g.flash("sh1", 0.9); var p := W().lerp(show.g.hub_at(), 0.45); p.y = W().y + 1.4; fx.shards(p, 9, 0.12, 8.0); tip("noslash,around")
 ## 継ぎ目を断たれて、本体が崩れ落ちる。核の殻が開く
 func enter_end() -> void:
     var g := gen; freeze(); hole = ""; var q: Node3D = show.g; stand("core", Vector3(2.8, 5, 6.4)); if show.sweep != null: show.sweep.clear()

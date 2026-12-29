@@ -1,6 +1,7 @@
 extends "res://mega/play.gd"
 ## 登り道の進行。指・画面・体力・EN・盾・武器・攻撃は、本編の戦闘(battle.gd → scripts/main.gd)がそのまま受け持つ。
 ## ここが持つのは、面の高さ、規定の場所での跳び移り、重機と小型機の動き、カメラの構図だけ。
+const Guide = preload("res://mega/guide.gd")
 const Profile = preload("res://scripts/sera_display_profile.gd")
 const HP := {"track": 70.0, "sg9": 24.0, "gun": 90.0, "head": 50.0, "sg1": 24.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 225.0, "core": 100.0}      # 標準の剣は1連撃で50
 const HURT := {"mob": 8.0, "sg9": 14.0, "gun": 44.0, "head": 48.0}
@@ -20,7 +21,7 @@ func setup(main: Node3D, args: Dictionary) -> void:
     show = load("res://mega/script_climb.gd").new(); show.c = self; show.b = boss; show.fx = fx; add_child(show); boss.snd = snd
     fx.me = W
     marks3 = load("res://mega/marks.gd").new(); world.add_child(marks3)
-    mobs = load("res://mega/mobs.gd").new(); mobs.c = self; mobs.b = boss; mobs.fx = fx; world.add_child(mobs); mobs.setup(); mobs.level = int(opt.mobs)
+    mobs = load("res://mega/mobs.gd").new(); mobs.c = self; mobs.b = boss; mobs.fx = fx; world.add_child(mobs); mobs.setup(); tin = load("res://mega/tin.gd").new(); tin.c = self; tin.b = boss; boss.add_child(tin); tin.setup(mobs.tin, boss.shared); sun_map.cast(tin); mobs.level = int(opt.mobs)
     sound = load("res://mega/play_sound.gd").new(); add_child(sound)
     lock = func(): return Vector3(18, 5, 44)
     reset(); running = true; boss.advance(DT); place(); aims(); _camera(DT); view = cam.global_transform; wear_view()
@@ -75,7 +76,7 @@ func after(dt: float) -> void:
         if act in ["hurt", "strike", "dash"] or over or quiet(): ready_ = {}
         if not near.is_empty(): marks3.ta = map.skin(surf); marks3.tb = map.skin(near.spot.to)
         marks3.advance(dt, near, ready_, P, map, surf)
-        enemies(dt); mobs.hold = over or quiet() or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); cut_mobs(); fx.advance(dt)
+        enemies(dt); mobs.hold = over or quiet() or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); tin.advance(dt); cut_mobs(); fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
     wear_view()
@@ -93,8 +94,9 @@ func aims() -> void:
     for k in foes: if foes[k].hp > 0.0 and not (k == "gun" and foes.head.hp > 0.0) and not (k == "sg9" and foes.track.hp > 0.0) and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
     if foe != "" and (foes[foe].aim.call() - W()).dot(Vector3(sin(cyaw), 0, cos(cyaw))) < -1.5: foe = ""
     lock_on = foe != ""; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
-func can_hit(id: String) -> bool: return can_reach() or (id != "" and foes.has(id) and foes[id].surf == surf and (id != "head" or hd == "stuck"))
-func can_reach() -> bool: return foe != "" and foes[foe].surf == surf and (foe != "head" or hd == "stuck")
+func can_hit(id: String) -> bool: return can_reach() or (id != "" and foes.has(id) and foes[id].surf == surf and (id != "gun" or gun_in()) and (id != "head" or hd == "stuck"))
+func gun_in() -> bool: return absf(boss.s.t1yaw - 14.0) < 9.0      # 振り上げて甲板の外にある間は、斬りに行かない
+func can_reach() -> bool: return foe != "" and (foe != "gun" or gun_in()) and foes[foe].surf == surf and (foe != "head" or hd == "stuck")
 func frame_head(dt: float) -> void:
     if hd in ["hover", "bite", "stuck"]: var k := smoothstep(17.4, 15.2, (boss.transform.affine_inverse() * W()).x); wide = lerpf(wide, k, 1.0 - exp(-3.0 * dt)); cs.r = lerpf(9.2, 13.4, wide); cs.h = lerpf(3.2, 3.6, wide); cs.fov = lerpf(61.0, 66.0, wide)
     elif wide > 0.0: wide = maxf(0.0, wide - dt * 1.5); cs.fov = lerpf(61.0, 66.0, wide)
@@ -115,7 +117,7 @@ func leap_for(s: Vector2, u: Vector3) -> Dictionary:
             if rad_to_deg(absf(s.angle_to(b - a))) <= 40.0: f = g
     return f
 func leap_begin(f: Dictionary) -> void:
-    face = ((f.land - P) * Vector3(1, 0, 1)).normalized(); jumps += 1; note("leap", f.spot.name); snd("step", 0.9)
+    face = ((f.land - P) * Vector3(1, 0, 1)).normalized(); jumps += 1; Guide.flicked(); note("leap", f.spot.name); snd("step", 0.9)
     var w := W(); surf = f.spot.to; P = _to_p(w); leap = {"a": P, "b": f.land, "k": Map.arc(P, f.land, f.spot.h), "t": 0.0}; land_t = -1.0; if f.spot.sec > 0.0: leap.k.sec = f.spot.sec; leap.k.h = f.spot.h
 func leap_on(dt: float) -> void:
     leap.t += dt; var f := clampf(leap.t / leap.k.sec, 0, 1); slope = map.slope(surf) * smoothstep(0.7, 1.0, f); P = Map.on_arc(leap.a, leap.b, leap.k.h, f)
@@ -148,7 +150,7 @@ func graze(p: Vector3) -> bool:
     if over or not live: return false
     m.take(HURT.mob, (W() + Vector3.UP - p) * Vector3(1, 0, 1), true, true); burst.call("start_burst", p + Vector3.UP * world.position.y, Vector3.UP); snd("sting", 0.7); note("sting", surf); return true
 func ending() -> void:
-    var g := gen; peek = "end"; m.hands_off(); neck_up(35.0, 2.2); boss.tw("neck", boss.polar(Vector3(26.6, 26.2, 4.0)), 0.9, "out", 2.5); await wait(0.5); if g != gen: return
+    var g := gen; peek = "end"; m.hands_off(); loom(Vector3(26.6, 26.2, 4.0), 158.0, 24.0); await wait(0.5); if g != gen: return
     film(func(t): return [boss.W(Vector3(11.75, 17.4, -11.0 + minf(t, 4.0) * 0.2)), boss.W(Vector3(16.3, 18.3 + 2.0 * (1.0 - smoothstep(1.2, 2.6, t)), -2.4)), 64.0], 1.3); await wait(2.75); if g != gen: return
     eyes(1.0, 0.2); roar(38.0, 0.5); note("end face"); await wait(1.0); if g != gen: return
     boss.tw("jaw", 14.0, 0.6); await wait(0.6); if g != gen: return

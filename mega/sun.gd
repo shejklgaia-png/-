@@ -24,7 +24,7 @@ func cast(n: Node, skip := ["kcore", "kshell", "halo", "in_core", "in_keel", "in
         var m = q.material_override
         if not (m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("mega.gdshader")): continue
         m.set_shader_parameter("mega_sun_tex", out_.get_texture())
-        if not String(q.name) in skip: q.layers |= BIT
+        if not String(q.name) in skip and not String(q.name).begins_with("xf_"): q.layers |= BIT      # 床に貼り付く細部(xf_)は、影を落とす意味が無い
 ## 見ている点 at のまわり w m四方を写す。d は光の来る向き
 func look(at: Vector3, w: float, d := KEY, k := 1.0, deep := 160.0) -> void:
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and k > 0.0 else SubViewport.UPDATE_DISABLED; out_.render_target_update_mode = vp.render_target_update_mode

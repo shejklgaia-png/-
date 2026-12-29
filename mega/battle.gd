@@ -10,7 +10,7 @@ const NAME := "超巨大重機"
 const BATTLE_HP := 1200
 const LAND_SEC := 0.14
 const FLICK_KEEP := 0.30
-var climb: Node = null; var air: Environment; var _live := false; var _finished := false; var _caption: Label; var _hint: Label
+var climb: Node = null; var air: Environment; var _live := false; var _finished := false; var _caption: Label; var _hint: Label; var _guide: Control
 var _kept := Vector2.ZERO; var _kept_t := 0.0; var _raw := false
 
 class NoShooter extends Node3D:
@@ -69,12 +69,12 @@ func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
     l.add_theme_font_override("font", LaboTypography.equipment_font()); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", Color("#f0f8ff")); l.add_theme_color_override("font_outline_color", Color("#17252f")); l.add_theme_constant_override("outline_size", 4)
     layer.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); l.offset_top = top; l.offset_bottom = bottom; return l
 func _make_caption() -> void:
-    var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer)
+    var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer); _guide = climb.Guide.new(); _guide.d = climb; layer.add_child(_guide)
 func _refresh_caption() -> void:
     if _caption == null or _finished: return
-    _caption.text = NAME + "   /   " + climb.title; _hint.text = climb.hint; _hint.modulate.a = clampf(climb.hint_t * 2.0, 0.0, 1.0)
+    _caption.text = NAME
 func _update_target_marker_projection() -> void:
-    if climb != null and climb.running and climb.foe != "" and climb.shot_w < 0.5: super._update_target_marker_projection()
+    if climb != null and climb.running and climb.foe != "" and climb.lock_on and climb.shot_w < 0.5: super._update_target_marker_projection()
     elif touch_ui != null: touch_ui.call("set_target_marker_projection", Vector2.ZERO, false)
 
 # ---- 1コマ
