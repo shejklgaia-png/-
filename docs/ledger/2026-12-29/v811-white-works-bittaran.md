@@ -47,6 +47,6 @@
 
 ### ポータルとモーションスタジオ
 - ポータル：登録済み（`Create_Tool` `d94bc20`、`BITTARAN_WORKS`）。骨組みと動き21種はビットタランのまま、形と材質（目の絞り、動く映り込み）は本編の物。公開ページで開いて再生し、公開されたパックが手元の物と同じことを確かめた。作り方は `Create_Tool` の `tools/machine_registry/README_ja.md`。
-- まとめ配信待ち：モーションスタジオ｜ビットタラン 白色工廠（`bittaran-works`）｜この作業が続けて行う。`sera-motion` の枝 `claude/bittaran-works-studio` に用意済み。1日1回の全組の検査（43組）を実行中で、合格したら `main` に入れる。スタジオの材質は決まった式なので、目の絞りと映り込みは出ず、塗りの色だけが移る。
+- モーションスタジオ：ビットタラン 白色工廠（`bittaran-works`）を、2026-12-29 に `main` へ入れた（`sera-motion` `5584c7c`、本人の「両方OK」）。全43組の検査に合格した物そのまま。同じ検査で見つけた、セラホワイトの武器ボタンの並び（被弾が途中に入っていた）も直した。スタジオの材質は決まった式なので、目の絞りと映り込みは出ず、塗りの色だけが移る。
 - セラホワイトの新しい形、剣と盾は、この戦いだけの物。装備のカタログに入れていないので、2か所への登録はしていない。
 - ナレッジ：`2026-12-29-21-references-manual-middle-poly-battle`、`modeling_reference/09` の末尾、`tools/part_compat/middle`、編集原本 `production_designs/works_white_bittaran_20261229`（`SERA_knowledge` `a935102`）。
