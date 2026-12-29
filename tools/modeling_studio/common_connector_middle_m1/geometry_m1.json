@@ -1,0 +1,156 @@
+{
+ "format": "SERA_COMMON_CONNECTOR_MIDDLE",
+ "revision": "M1",
+ "status": "candidate",
+ "base": {
+  "file": "tools/modeling_studio/common_connector_v1/standard_pilot_r02_geometry.json",
+  "revision": "R02",
+  "sha256": "4becd3146ee08d4888561c9365e5502a3ca9f638d99c955bf2aa5face3b3ffb7"
+ },
+ "unit": "mm (origin は m、T姿勢の機体座標)",
+ "mating_plane": "z=0、+Z は穴から棒へ",
+ "sides": 10,
+ "radial_clearance": 3,
+ "plug_sockets": {
+  "NECK": {
+   "outer": 120,
+   "bore": 80,
+   "plug": 74,
+   "socketDepth": 24,
+   "baseThickness": 3,
+   "flange": 112,
+   "flangeDepth": 15,
+   "insertion": 18,
+   "origin": [
+    0,
+    1.5665,
+    0.014
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "socketOwner": "Chest",
+   "plugOwner": "Neck",
+   "tris": 464,
+   "standard": true
+  },
+  "SHOULDER": {
+   "outer": 180,
+   "bore": 118,
+   "plug": 112,
+   "socketDepth": 30,
+   "baseThickness": 3,
+   "flange": 164,
+   "flangeDepth": 18,
+   "insertion": 23,
+   "origin": [
+    0.2055,
+    1.481571,
+    0.063315
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "mirror": true,
+   "socketOwner": "Chest",
+   "plugOwner": "Shoulder_L/R",
+   "tris": 784,
+   "standard": true
+  },
+  "WAIST": {
+   "outer": 180,
+   "bore": 120,
+   "plug": 114,
+   "socketDepth": 28,
+   "baseThickness": 3,
+   "flange": 170,
+   "flangeDepth": 18,
+   "insertion": 22,
+   "origin": [
+    0,
+    1.213,
+    -0.019
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "socketOwner": "Waist",
+   "plugOwner": "Torso",
+   "tris": 392,
+   "standard": true
+  },
+  "BACK": {
+   "outer": 70,
+   "bore": 42,
+   "plug": 36,
+   "socketDepth": 18,
+   "baseThickness": 3,
+   "flange": 64,
+   "flangeDepth": 12,
+   "insertion": 12,
+   "origin": [
+    0,
+    1.405,
+    0.192
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "socketOwner": "Chest",
+   "plugOwner": "Chest(booster)",
+   "tris": 344,
+   "standard": "BACK_DRAFT"
+  },
+  "WRIST": {
+   "outer": 112,
+   "bore": 72,
+   "plug": 66,
+   "socketDepth": 16,
+   "baseThickness": 3,
+   "flange": 100,
+   "flangeDepth": 10,
+   "insertion": 11,
+   "tris": 544,
+   "standard": false
+  }
+ },
+ "hinges": {
+  "HIP": {
+   "outer": 200,
+   "bore": 96,
+   "rod": 90,
+   "width": 168,
+   "tris": 384
+  },
+  "KNEE": {
+   "outer": 116,
+   "bore": 66,
+   "rod": 60,
+   "width": 164,
+   "tris": 440
+  },
+  "ELBOW": {
+   "outer": 98,
+   "bore": 56,
+   "rod": 50,
+   "width": 126,
+   "tris": 472
+  },
+  "ANKLE": {
+   "outer": 112,
+   "bore": 66,
+   "rod": 60,
+   "width": 178,
+   "tris": 440
+  }
+ },
+ "total_tris": 4264
+}
