@@ -8,6 +8,7 @@ const STRIKE_HEAD := "Claw_0_"
 const RETURN_HEAD := "Claw_Return_"
 const MODEL := "res://models/modular/%s_Arms.glb"
 const Energy = preload("res://scripts/sera_energy_fist.gd")
+const Pile = preload("res://scripts/sera_pile.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
 # 刀の型式と、部品の置き場所・塗装の名前。先頭の K が、もとの刀
 const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA": ["res://models/modular/KTA.glb", "KTA."], "KTB": ["res://models/modular/KTB.glb", "KTB."]}
@@ -144,6 +145,8 @@ const SAYA_TAIL := Vector3(0.76, 0.0, 0.43)
 const SAYA_PIVOT := Vector3(-0.1755, 0.0, 0.299) # 前腕へ付く支点。鞘はここで向きを変える
 static var rows := PackedByteArray()
 static var names: Array = []
+var pile := Pile.new() # パイルバンカーの仕掛け
+var _playing := {} # いま再生している技の表。技の外では空
 var greatsword: RefCounted
 var claws: RefCounted # 既存のクロー。形・大きさ・爪の開閉は、そちらの決まりをそのまま使う
 ## 連打の速さで変わる再生速度（旋武だけ）
@@ -281,13 +284,16 @@ func install(bones: Dictionary, register: Callable) -> void:
         if source == null:
             push_warning("Missing arms: " + set_id)
             continue
-        var fore: bool = ARMS[set_id] == "TWIN" # 前腕から刃が伸びる
+        var bunker: bool = ARMS[set_id] == "PILE" # 右の前腕の甲へ載せる
+        var fore: bool = ARMS[set_id] == "TWIN" or bunker # 前腕から刃が伸びる
         for raw in source.find_children("*", "MeshInstance3D", true, false):
             var piece := raw as MeshInstance3D
             var side := "L" if String(piece.name).ends_with("_L") else "R"
-            if fore:
+            if fore and not bunker:
                 side = "R" if side == "L" else "L" # 甲へ伏せて載せるので、左右の部品が入れ替わる
-            var holder := _holder("%s_Hold_%s" % [set_id, side], joints[("Forearm_" if fore else "Hand_") + side])
+            var holder: Node3D = _roots.get(set_id + side) if bunker else null # 動く部品が多いので、受けは1つにまとめる
+            if holder == null:
+                holder = _holder("%s_Hold_%s" % [set_id, side], joints[("Forearm_" if fore else "Hand_") + side])
             _claim(piece, holder)
             piece.transform = Transform3D.IDENTITY
             piece.set_meta("sera_equipment_set", set_id)
@@ -295,6 +301,8 @@ func install(bones: Dictionary, register: Callable) -> void:
             piece.set_meta("sera_paint_region_id", String(piece.name))
             register.call(set_id, "weapon_r", piece)
             _roots[set_id + side] = holder
+        if bunker:
+            pile.bind(_roots[set_id + "R"])
         source.queue_free()
     for set_id: String in KATANA_MODELS:
         _install_katana(set_id)
@@ -439,6 +447,7 @@ func _stance() -> Dictionary:
     return Bank.STANCES["IAI" if stowed and combo_name() == "KHEAVY" else combo_name()]
 
 func sample(f: float) -> void:
+    _playing = {}
     _neck_keys = []
     frame = f
     lift = 0.0
@@ -464,6 +473,7 @@ func sample_still(label: String) -> void:
 func sample_stage(stage: int, seconds: float) -> void:
     rest = 0.0
     var info: Dictionary = Bank.CLIPS[clip_names()[stage]]
+    _playing = info
     var f := clampf(seconds * FPS, 0.0, float(info.length))
     _seek(float(info.start) + f)
     frame = 1.0 + f
@@ -635,6 +645,7 @@ func sample_return(stage: int, seconds: float) -> void:
     _neck_keys = []
     rest = 0.0
     var info: Dictionary = Bank.CLIPS[clip_names()[stage]]
+    _playing = info
     var f := clampf(float(info.length) + seconds * FPS, 0.0, float(info.total))
     _seek(float(info.start) + f)
     frame = 1.0 + f
@@ -721,6 +732,12 @@ func mount(arms: String) -> void:
         if kind == "FIST":
             var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
             holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
+        elif kind == "PILE":
+            # 前腕の甲へ当て板を載せ、握り棒は右手の指の中へ合わせる
+            var hand: Vector3 = (joints["Hand_R"] as Node3D).position
+            var rest_at := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + Pile.RAIL + float(Pile.LIFT.get(arms, 0.0))
+            holder.transform = Transform3D(Basis.IDENTITY, Vector3(hand.x - Pile.WRIST, rest_at, 0.0))
+            pile.fit(hand + grip - holder.position)
         else:
             var seat := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms)
             if side == "L":
@@ -844,6 +861,10 @@ func tip_lines(side: String) -> PackedVector3Array:
         points.append(holder.to_global(Vector3(way * 0.02, 0.0, 0.0)))
         points.append(holder.to_global(Vector3(way * 0.15, 0.0, 0.0)))
         return points
+    if kind == "PILE":
+        for at in pile.line():
+            points.append(holder.to_global(at))
+        return points
     var frame_now := holder.global_transform
     if kind == "GREAT":
         frame_now = frame_now * GREAT_SEAT.affine_inverse()
@@ -857,7 +878,7 @@ func tip_lines(side: String) -> PackedVector3Array:
     return points
 
 func clear_floor(floor_y: float) -> void:
-    if style() in ["TWIN", "CLAW", "BUILT"]:
+    if style() in ["TWIN", "CLAW", "BUILT", "PILE"]:
         super.clear_floor(floor_y)
 
 func _low_points(side: String) -> PackedVector3Array:
@@ -872,6 +893,8 @@ func sway(way: Vector3, swing: Vector2) -> void:
     match style():
         "GREAT", "KATANA":
             pass # 柄や鞘を持ったまま走る
+        "PILE":
+            pass # 重い杭打ち機を抱えたまま走る
         "POLE":
             # 右手の1本持ちで走る。穂先が暴れないよう、右の振れを小さくする
             super.sway(way, Vector2(swing.x, swing.y * 0.35))
@@ -883,6 +906,9 @@ func curl(_side: String, _amount: float) -> void:
 
 # 大剣の噴射。重い一撃の前後だけ出し、溜めの間は弱く灯す
 func present_jets(stage: int) -> void:
+    if style() == "PILE":
+        pile.present(frame - 1.0, _playing.get("hits", []))
+        return
     if greatsword == null or worn != HandRules.GREATSWORD:
         return
     var info: Dictionary = Bank.CLIPS[clip_names()[stage]] if stage >= 0 else {}
@@ -923,6 +949,11 @@ static func arrange(pieces: Array, set_id: String, rack := false) -> Dictionary:
             var box := Transform3D(turn, Vector3.ZERO) * piece.get_aabb()
             var shift := PAIR_GAP * 0.5 - box.position.x if way > 0.0 else -PAIR_GAP * 0.5 - box.end.x
             result[piece] = Transform3D(turn, Vector3(shift, -box.get_center().y, 0.0))
+            continue
+        if kind == "PILE":
+            # 杭を右上（棚では右）へ向け、装甲の側面を手前にする
+            var show := Basis(Vector3.BACK, 0.0 if rack else deg_to_rad(28.0)) * Basis(Vector3.RIGHT, PI * 0.5)
+            result[piece] = Transform3D(show, show * Vector3(-0.17, 0.0, 0.03)) * piece.transform
             continue
         # 刃先は -Z、刃は +X、面は +Y を向いている
         var turn := Basis(Vector3.RIGHT, PI * 0.5)

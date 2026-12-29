@@ -23,19 +23,21 @@ const TWO_HANDED: Dictionary = {"RBF": "格闘腕", "TWB": "ツインブレー�
     "CLF": "骸鋼", "CLG": "鉤鋼", "CLH": "繰鋼", "CLI": "氷鋼", "CLJ": "鍬鋼",
     "TBA": "ストレートブレード", "TBB": "パルスブレード", "TBC": "ツインマチェット", "TBD": "ツインダガー", "TBE": "ジャックナイフ",
     "NKA": "プレスナックル", "NKB": "アーマーナックル", "NKC": "スパイクナックル", "NKD": "スタンナックル", "NKE": "スケルトンナックル",
-    "PLA": "ジェットスピア", "PLB": "ナギナタ", "PLC": "バトルスタッフ", "PLD": "クラッシュピック", "PLE": "ダブルセイバー"}
+    "PLA": "ジェットスピア", "PLB": "ナギナタ", "PLC": "バトルスタッフ", "PLD": "クラッシュピック", "PLE": "ダブルセイバー",
+    "PBA": "ブリーチパイルバンカー"}
 # WR18〜WR27：左右1組のクロー（sera_claw.gd）。手の代わりに付き、盾は持たない。
 const CLAWS: Array[String] = ["CLA", "CLB", "CLC", "CLD", "CLE", "CLF", "CLG", "CLH", "CLI", "CLJ"]
-# WR45〜WR59：両手の武器3種（sera_arms.gd）。値は武器種。
+# WR45〜WR59：両手の武器3種、WR75：パイルバンカー（sera_arms.gd）。値は武器種。
 const ARMS: Dictionary = {
     "TBA": "TWIN", "TBB": "TWIN", "TBC": "TWIN", "TBD": "TWIN", "TBE": "TWIN",
     "NKA": "FIST", "NKB": "FIST", "NKC": "FIST", "NKD": "FIST", "NKE": "FIST",
-    "PLA": "POLE", "PLB": "POLE", "PLC": "POLE", "PLD": "POLE", "PLE": "POLE"}
+    "PLA": "POLE", "PLB": "POLE", "PLC": "POLE", "PLD": "POLE", "PLE": "POLE",
+    "PBA": "PILE"}
 # 武器種ごとに選べるコンボセット。先頭が、はじめに入っているもの。
 # NORMAL は、その武器のもともとの連撃（両手剣・刀・クローは、選ぶまで今までと同じ動き。長剣は、両手剣の連撃を使う）。動きは sera_arms.gd、画面は sera_combo_sheet.gd。
 const NORMAL: String = "NORMAL"
 const COMBO_SETS: Dictionary = {
-    "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"],
+    "TWIN": ["RUSH", "QUICK"], "FIST": ["STRIKE"], "POLE": ["SENBU", "THRUST"], "PILE": ["BREACH"],
     "LONG": ["ROYAL", NORMAL, "FLOW"], "GREAT": [NORMAL, "GHEAVY", "FLOW"], "KATANA": [NORMAL, "IAI", "KHEAVY"], "CLAW": [NORMAL, "RIPPER"]}
 # 選んでいるコンボセット（武器種 → セット）。セーブの値を sera_save.gd が入れる。
 static var combo_slots: Dictionary = {}

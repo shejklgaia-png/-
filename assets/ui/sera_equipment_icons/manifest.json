@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 319,
+  "count": 320,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -6376,6 +6376,27 @@
         }
       },
       "png_sha256": "bc9102c32f3b9a191a764006944e8cc9f99af80669e67ce708d36d769669d838"
+    },
+    "WR75": {
+      "name": "ブリーチパイルバンカー",
+      "slot": "weapon_r",
+      "rig_set": "PBA",
+      "source_model": "models/modular/PBA_Arms.glb",
+      "source_sha256": "c01af7424f0d90b999bd161c61db78dac1c611dcddbd7d5a94287c7c8897329f",
+      "capture": "PBA two-handed game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: scripts/sera_arms.gd arrange()",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/WR75.png",
+          "size": 82,
+          "png_sha256": "f1a466b6d63e7d8f792568660a3015ec877e32d1d1b52b06ebf02c2227aec587"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/WR75.png",
+          "size": 96,
+          "png_sha256": "2a29ff8d0ffdbb0dc5db64876f20d055ba3e93570656566615f83ed7ea5fea38"
+        }
+      },
+      "png_sha256": "ea433e4cfabdfec3056a166a808446ec7505fd8de9f53c5c1a5a24a814946d50"
     },
     "WL17": {
       "name": "バジリスクシールド",

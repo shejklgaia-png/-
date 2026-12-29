@@ -4955,7 +4955,7 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
         float(part_stats.get("stagger_extend", 0.18)))
     var heavy: bool = float(index) in (info.heavy as Array) or index in (info.heavy as Array) \
         or (str(info.get("charge", "")) == "release" and arms_level >= 2) # 2段階以上まで溜めた一撃は、長く止める
-    hit_stop_remaining = ARMS_HEAVY_STOP if heavy else (ARMS_RAPID_STOP if index < int(info.get("rapid", 0)) and index >= int(info.get("rapid_from", 0)) else ARMS_MID_STOP if (info.hits as Array).size() == 1 and _arms().style() != "FIST" else ARMS_LIGHT_STOP)
+    hit_stop_remaining = float(info.get("halt", ARMS_HEAVY_STOP)) if heavy else (ARMS_RAPID_STOP if index < int(info.get("rapid", 0)) and index >= int(info.get("rapid_from", 0)) else ARMS_MID_STOP if (info.hits as Array).size() == 1 and _arms().style() != "FIST" else ARMS_LIGHT_STOP)
     var box := AABB(target.global_position, Vector3.ZERO)
     if _locked_part_hit_volume_available():
         box = target_parts.call("get_part_aabb", locked_target_part_id)
@@ -5729,8 +5729,8 @@ func _physics_process(delta: float) -> void:
     # Repeated strike/bash homing phases can restart a new flare when the
     # tracking state changes. Do not retrigger every physics frame.
     var tracking_accel_state: int = combat_state if tracking_exhaust else -1
-    if combat_state == CombatState.STRIKE and strike_index > 0 and _arms_equipped() and not _arms_info().has("derive"):
-        tracking_accel_state = -1  # 段の間の小さな詰めでは、加速の光を出し直さない
+    if combat_state == CombatState.STRIKE and _arms_equipped() and (_arms().combo().has("calm") or (strike_index > 0 and not _arms_info().has("derive"))):
+        tracking_accel_state = -1  # 段の間の小さな詰めでは、加速の光を出し直さない。calm の武器は、1段目の振りの間も出さない
     # Launch backflip with the existing one-shot acceleration flare.
     var new_somersault_burst: bool = (somersault_this_frame
         and back_somersault_launched and not thruster_accel_previous_somersault)

@@ -38,7 +38,7 @@ class Pen:
     static func fold(font: Font, text: String, px: int, width: float) -> PackedStringArray:
         if text_width(font, text, px) <= width:
             return PackedStringArray([text])
-        for word in ["ブレード", "・", "ナックル", "ソード"]:
+        for word in ["ブレード", "・", "ナックル", "ソード", "パイルバンカー"]:
             var at := text.rfind(word)
             if at > 0:
                 at += 1 if word == "・" else 0
