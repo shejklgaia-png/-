@@ -306,7 +306,9 @@ func _input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
-        _go_back.call_deferred()
+        # 戦闘中は、端のフリックで意図せず入る。やめる時は、画面の「戻る」
+        if _state != State.BATTLE:
+            _go_back.call_deferred()
     elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
         _held.clear()
 

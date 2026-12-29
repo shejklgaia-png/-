@@ -730,9 +730,13 @@ func _ready() -> void:
     _previous_physics_interpolation = get_tree().physics_interpolation
     get_tree().physics_interpolation = true
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-    # Android Back should return to the base here instead of closing the app.
+    # Android Back must not close the app here.
     _previous_quit_on_go_back = get_tree().quit_on_go_back
     get_tree().quit_on_go_back = false
+    # 画面の端から始めたフリックも、端末の「戻る」ではなく、戦闘の操作にする。
+    var back_guard := get_node_or_null("/root/SeraAndroidBackGuard")
+    if back_guard != null:
+        back_guard.call("hold_edges", self)
     _load_handedness_preference()
     training_settings = TrainingDefaults.load_defaults()
     target_move_enabled = bool(training_settings.get("move_enabled", true))
@@ -758,7 +762,11 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-        _request_return_to_nexus()
+        _on_system_back()
+
+## 端末の「戻る」。端のフリックで意図せず入るので、戦闘中は帰らない。帰るのは画面の「< NEXUS」。
+func _on_system_back() -> void:
+    pass
 
 func _request_return_to_nexus() -> void:
     if _returning_to_nexus:

@@ -3541,8 +3541,12 @@ func _on_validation_result_action() -> void:
         _validation_result.call("present",_validation_receipt,_validation_victory_awarded)
     _validation_result_busy = false
 
+## 端末の「戻る」は、調整の画面が開いていれば、それを閉じるだけ。
+func _on_system_back() -> void:
+    if tuning_panel != null and tuning_panel.visible:
+        tuning_panel.call("close")
+
 func _request_return_to_nexus() -> void:
-    # 端末の「戻る」は、調整の画面が開いていれば、それを閉じるだけにする。
     if tuning_panel != null and tuning_panel.visible:
         tuning_panel.call("close")
         return
