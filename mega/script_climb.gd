@@ -535,8 +535,8 @@ func missiles() -> void:
 
 # ------------------------------------------------------------ 10 もがく首が、背中を叩き抜く
 ## 首の片側の油圧が吹き飛び、伸びきった腕が、おもりのように振り回される。狙って打つ動きは無い。
-## 首は「重い振り子」として大きくゆっくり振れ、当たる前がいちばん速い。通り道にあった物へ触れた時だけ、その時の速さと向きで物が飛び、首も跳ね返る。
-var nv := Vector3.ZERO; var chew := 0.0; var broke := {}
+## 首は「ばね・重さ・噴き出しの反動」で動き、通り道にあった物へ触れた時だけ、その時の速さと向きで物が飛び、首も跳ね返る。
+var nv := Vector3.ZERO; var roll_ := Vector2.ZERO; var chew := 0.0; var ph := 0.0; var broke := {}
 const NECK := ["slew", "boom", "arm", "head", "jaw", "eye", "horn", "crown", "mill", "cowl_L", "cowl_R"]
 const LOOSE := ["stack", "bridge", "radar", "bw_R2", "bw_R1", "bw_R0", "bw_L2", "bw_L1", "bw_L0", "cowl_L", "cowl_R"]
 ## 首が触れた物を払いのける。was は1コマ前の骨の場所。触れて首が跳ね返った分は、nv の変化として残る
@@ -556,25 +556,23 @@ func sweep_by(was: Array) -> Array:
         if not broke.has(k) and v.length() > 5.0: knock(k, b.bump[1], v)
         b.bump = []
     return rod
-## 首の通り道。鍵は [秒, 手首(向き, 伸び, 高さ), 通り抜ける速さ]。速さを省くと前後の鍵からなめらかに決まり、ZERO ならそこで止まる。
-## 頭とあごは首の加速だけで振られる: 切り返しで顔が遅れて残り、行き過ぎて戻る。軸まわりの傾きは振りの速さに引かれ、あごは跳ね上がりで開き、落ちる時に閉じる。
-## strain: 油圧がきしんで、止まりぎわに首が震える強さ
-var off_ := Vector3.ZERO; var offv := Vector3.ZERO; var swayv := Vector3.ZERO; var acc_ := Vector3.ZERO
-func flail(K: Array, strain := Callable()) -> void:
-    K = [[0.0, b.s.neck, nv]] + K; var V := []; var t := 0.0; var i := 0; var was := []; off_ = Vector3.ZERO; offv = Vector3.ZERO
-    for k in K.size(): V.append(K[k][2] if K[k].size() > 2 else ((K[k + 1][1] - K[k - 1][1]) / (K[k + 1][0] - K[k - 1][0]) if k + 1 < K.size() else Vector3.ZERO))
-    while t < K[-1][0]:
-        t = minf(t + c.DT, K[-1][0]); while i < K.size() - 2 and t > K[i + 1][0]: i += 1
-        var h: float = K[i + 1][0] - K[i][0]; var u := (t - float(K[i][0])) / h; var q: Vector3 = (K[i][1] as Vector3) * (2.0 * u * u * u - 3.0 * u * u + 1.0) + V[i] * h * (u * u * u - 2.0 * u * u + u) + (K[i + 1][1] as Vector3) * (3.0 * u * u - 2.0 * u * u * u) + V[i + 1] * h * (u * u * u - u * u)
-        offv += (-off_ * 74.0 - offv * 6.4) * c.DT; off_ += offv * c.DT; var z: float = strain.call(t) if strain.is_valid() else 0.0
-        q += off_ + Vector3(0.55 * sin(c.T * 41.0), 0.10 * sin(c.T * 47.0 + 1.0), 0.16 * sin(c.T * 53.0)) * z; q.y = clampf(q.y, 8.0, 36.4); q.x = minf(q.x, 327.0); head_lag(q); b.s.neck = q; var v0 := nv; was = sweep_by(was); offv += (nv - v0) * 0.5; nv = v0
-        await c.ticked
-## 頭・あごの遅れ。q は次の手首の場所
-func head_lag(q: Vector3) -> void:
-    var v: Vector3 = (q - b.s.neck) / c.DT; acc_ = acc_.lerp((v - nv) / c.DT, 0.30); nv = v; var s: Dictionary = b.s; var r := clampf(q.y / 24.0, 0.5, 1.4)
-    swayv += (Vector3(clampf(-acc_.z * 0.50 - v.z * 0.9 + 8.0, -34.0, 34.0), clampf(-acc_.x * 0.085 - v.x * 0.10, -46.0, 46.0) * r, clampf(-v.x * 0.20 - acc_.x * 0.03, -34.0, 34.0)) * 62.0 - Vector3(s.pitch, s.nyaw, s.nroll) * 62.0 - swayv * 7.6) * c.DT
-    s.pitch = clampf(s.pitch + swayv.x * c.DT, -42.0, 42.0); s.nyaw = clampf(s.nyaw + swayv.y * c.DT, -50.0, 50.0); s.nroll = clampf(s.nroll + swayv.z * c.DT, -42.0, 42.0)
-    chew += ((21.0 + clampf(acc_.z * 0.16, -16.0, 24.0) - s.jaw) * 150.0 - chew * 9.0) * c.DT; s.jaw = clampf(s.jaw + chew * c.DT, 5.0, 50.0); s.jawroll = lerpf(s.jawroll, 16.0 * b.droop - swayv.z * 0.05, 0.14)
+## 振り乱す首。ばね(k)と重さ(d)で goal を追い、そこへ速さの変わる2つの波(wr)を重ねる
+func thrash(sec: float, goal: Callable, k := Vector3(7.0, 9.0, 10.0), d := Vector3(1.1, 2.6, 2.4), wr := 1.0) -> void:
+    var t := 0.0; var was := []; var lag: float = b.s.nyaw; var lv := 0.0
+    while t < sec:
+        t += c.DT; var g: Vector3 = goal.call(t); var n: Vector3 = b.s.neck; var old := nv.x
+        # 振り乱す力。速さの変わる2つの波を重ね、上下を大きく、左右を少し遅らせて打つ。同じ形は2度来ない
+        ph += c.DT * (6.6 + 2.0 * sin(c.T * 1.9)); var up_ := sin(ph) + 0.55 * sin(ph * 1.71 + 1.1); var oz := nv.z
+        nv += (k * (g - n) - d * nv + wr * Vector3(230.0 * sin(ph * 0.83 + 0.6), 0, 135.0 * up_)) * c.DT; if absf(n.y * sin(deg_to_rad(n.x))) < 20.0 and n.z < 5.5: nv.z += ((5.5 - n.z) * 150.0 - nv.z * 7.0) * c.DT      # 荷台の上では、床へ深く沈まない
+        n += nv * c.DT; n.y = clampf(n.y, 8.0, 36.4)
+        if n.x > 327.0: n.x = 327.0; nv.x = -0.2 * absf(nv.x)      # 旋回の止め
+        b.s.neck = n
+        # 頭とあごは、首の加速に遅れてついてくる
+        lv += (-(nv.x - old) / c.DT * 0.030 - lag * 46.0 / 9.0 - lv * 2.2) * c.DT * 9.0; lag = clampf(lag + lv * c.DT, -52.0, 52.0); b.s.nyaw = lag; b.s.pitch = lerpf(b.s.pitch, clampf(-nv.z * 2.2 - 6.0, -40.0, 38.0), 0.12)
+        # 首が左右へ切り返すたびに、重い頭が軸まわりに振れ残り、ばねで行き過ぎて戻る。あごは、頭が跳ね上がる時に取り残されて開き、落ちる時に閉じる
+        roll_.y += (clampf(-(nv.x - old) / c.DT * 1.7, -2200.0, 2200.0) + wr * 900.0 * sin(ph * 0.5 + 2.0) - roll_.x * 58.0 - signf(roll_.x) * maxf(absf(roll_.x) - 34.0, 0.0) * 190.0 - roll_.y * 3.6) * c.DT; roll_.x = clampf(roll_.x + roll_.y * c.DT, -56.0, 56.0); b.s.nroll = roll_.x
+        chew += ((20.0 + absf(nv.x) * 0.07 - b.s.jaw) * 95.0 + clampf((nv.z - oz) / c.DT, -260.0, 260.0) * 9.0 - chew * 5.5) * c.DT; b.s.jaw = clampf(b.s.jaw + chew * c.DT, 5.0, 50.0); b.s.jawroll = lerpf(b.s.jawroll, (16.0 * b.droop) + lv * 0.08 - roll_.y * 0.05, 0.14)
+        was = sweep_by(was); await c.ticked
 ## 当たった物が、当たった速さと向きで飛ぶ
 func knock(q: String, at_: Vector3, v: Vector3) -> void:
     broke[q] = true; var u := v.limit_length(26.0); print("KNOCK ", snappedf(c.T, 0.01), " ", q, " ", u.snapped(Vector3.ONE * 0.1))
@@ -591,54 +589,64 @@ func snap_pipe(k: String, a: Vector3, d: Vector3) -> void: boom(b.wat(k, a), 1.3
 func S8() -> void:
     c.scene("10", "もがく首が、背中を壊していく", "振り回される首から離れる。床が抜けて、道が開く")
     if demo(): c.board(""); c.P.y = 30.0
-    c.mobs.set_stage(""); c.aim_lock(func(): return b.W(Vector3(0, 32, -14)), "", -1.0, false, rear); broke.clear(); nv = Vector3.ZERO; chew = 0.0; b.hand.clear()
+    c.mobs.set_stage(""); c.aim_lock(func(): return b.W(Vector3(0, 32, -14)), "", -1.0, false, rear); broke.clear(); nv = Vector3.ZERO; roll_ = Vector2.ZERO; chew = 0.0; ph = 0.0; b.hand.clear()
     b.rig.take(); b.rig.end(); b.s.bite = 0.0; b.tw("free", 0.0, 0.25); b.s.watch = 0.0; roar(50.0, 1.0); Bellow.breath(c, b, fx, 1.2, 1.5, func(): return true); b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "jaw", "pitch"])
     var eye_ := [b.at("head", Vector3(0, 0, 3)), 0.0]; c.film(func(t):      # 暴れる顔を近くから見せ、首が伸びて壁へ向かう所で、全体の見える高さへ引く。首が機体の外まで回ったら、そちらへ寄って追う
         var u := smoothstep(2.1, 3.3, t); var h: Vector3 = b.at("head"); eye_[1] = lerpf(eye_[1], smoothstep(12.0, 26.0, absf(h.x)), 0.05); eye_[0] = (eye_[0] as Vector3).lerp(Vector3(-1.0, 35.0, -4.0).lerp(h, lerpf(lerpf(0.80, 0.46, u), 0.80, eye_[1])), lerpf(0.10, 0.045 + 0.03 * eye_[1], u)); return [b.W(Vector3(8.5 * -b.face, 37.5, -50.0).lerp(Vector3(13.0, 60.0, -56.0), u)), b.W(eye_[0]), lerpf(lerpf(64.0, 72.0, u), 47.0, eye_[1])], 3.0 if demo() else 99.0)
     if demo(): later(0.2, func(): await c.step(Vector3(3.8, 30, -35.4)); await c.run([Vector3(9.4, 30, -38.0)], true))
-    # 痛みで跳ね上がり、のび上がった所で震えて、一度止まる
-    b.soft = true; b.bump = []; b.fit_was = Vector3.ZERO; swayv = Vector3.ZERO; acc_ = Vector3.ZERO; nv = Vector3.ZERO; var bite_ := func(k: String): c.snd(k, 0.8); fx.steam(b.wat("head", Vector3(1.6 * b.face, 0.5, 3.5)), Vector3(3.0, 4, 0), 0.5)
-    await flail([[0.42, Vector3(177, 18.5, 18.0)], [0.80, Vector3(173, 17.5, 19.0), Vector3(6, 1, -3)]], func(t): return smoothstep(0.3, 0.5, t))
-    # 頭の重さで大きく振り下ろし、片側の壁へぶつかって跳ね返り、上を越えて反対の壁へ。振りの始めは重く、当たる前がいちばん速い
-    later(0.05, func(): bite_.call("creak")); later(1.05, func(): bite_.call("winch"))
-    await flail([[0.42, Vector3(188, 19.5, 15.8)], [0.80, Vector3(213, 22.5, 9.2), Vector3(52, 5, -9)], [1.12, Vector3(210, 21.5, 11.2), Vector3(-22, -2, 7)], [1.62, Vector3(180, 18.8, 16.2)], [2.05, Vector3(146, 22.0, 9.4), Vector3(-66, 6, -11)], [2.36, Vector3(148, 22.6, 10.6), Vector3(16, 3, 2)]])
+    b.soft = true; b.bump = []; b.fit_was = Vector3.ZERO
+    # 痛みで跳ね上がる
+    nv = Vector3(-10, -16, 30); await thrash(0.45, func(_t): return Vector3(172, 17, 19))
+    # 首を暴れさせる。左右へ打ち返しながら、上下にも大きく波打ち、顔は遅れて軸まわりに振れる
+    var wn := [0.0, 0.0]; await thrash(2.0, func(t):
+        var e := smoothstep(0.0, 0.25, t) * (1.0 - 0.35 * smoothstep(1.4, 2.0, t)); var side_ := sin(t * 8.4 + 0.35 * sin(t * 5.1)); if t - wn[0] > 0.36: wn[0] = t; c.snd("creak" if fmod(t, 0.8) < 0.4 else "clank", 0.7); fx.steam(b.wat("head", Vector3(1.6 * b.face, 0.5, 3.5)), Vector3(4.0 * signf(side_), 4, 0), 0.5)
+        return Vector3(180.0 + 21.0 * e * side_, 17.0 + 2.5 * sin(t * 6.1 + 1.0), 13.0 + e * (6.5 * sin(t * 11.3 + 0.8) * (0.65 + 0.35 * sin(t * 3.7)) + 2.5 * sin(t * 5.3))), Vector3(62, 20, 105), Vector3(4.2, 4.0, 5.0), 0.35)
     # 支えていた油圧が抜けて、首が重さで伸びて垂れる
-    snap_pipe("boom", Vector3(-1.9, -1.2, 9.0), Vector3(-1, 0.4, 0)); c.snd("creak", 0.9)
-    await flail([[0.45, Vector3(160, 28.8, 8.6)], [0.75, Vector3(168, 31.2, 7.6), Vector3(18, 3, 0)]])
-    # 反対側の噴き出しに押されて、伸びきったまま、だんだん速く回っていく。旋回の止めで、がくんと止まる
-    snap_pipe("arm", Vector3(1.4, 0.0, 7.0), Vector3(1, 0.3, 0)); snap_pipe("boom", Vector3(1.9, -1.2, 9.0), Vector3(1, 0.3, 0)); b.s.wild = 1.0
-    await flail([[0.55, Vector3(188, 32.6, 9.0)], [1.05, Vector3(226, 33.0, 9.0)], [1.50, Vector3(272, 32.8, 5.6)], [1.82, Vector3(303, 32.4, 1.6), Vector3(58, -1, -8)], [2.08, Vector3(300, 32.0, 2.4), Vector3(-26, -1, 3)]])
-    # 残った油圧に引き戻され、行き過ぎて、反対の壁を壊す
-    c.snd("creak", 0.9); c.snd("winch", 0.8)
-    await flail([[0.50, Vector3(282, 31.0, 6.0)], [1.00, Vector3(232, 28.8, 12.5)], [1.45, Vector3(176, 26.4, 13.0)], [1.75, Vector3(143, 25.6, 9.6), Vector3(-88, 0, -10)], [2.05, Vector3(141, 24.8, 11.0), Vector3(10, -2, 6)]])
-    # 残った力をぜんぶ集めて、高く反り返る。上で一瞬止まる
-    c.film(func(t): var u := smoothstep(1.05, 1.60, t); var k := smoothstep(2.7, 3.7, t); return [b.W(Vector3(17.6 - t * 0.35, 38.8 + 2.2 * k, -52.0)), b.W(Vector3(lerpf(1.2, b.at("head").x * 0.7, 1.0 - smoothstep(0.1, 1.0, t)), lerpf(43.5, 33.6, u), -21.5).lerp(b.at("head", Vector3(0, -2.0, 1.5)), 0.85 * k)), lerpf(74.0, 62.0, k)], 5.0); c.snd("winch", 1.0); c.snd("creak", 1.0); b.s.wild = 0.0
-    await flail([[0.85, Vector3(178, 21.8, 21.6), Vector3(4, -1, 5)], [1.25, Vector3(181, 21.0, 22.4), Vector3.ZERO]], func(t): return 1.5 * smoothstep(0.5, 0.95, t))
-    await plunge(); b.soft = false
-    b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "pitch", "jaw"]); b.gaze = null; b.heat("eye", 0.0); b.burning.append(["arm", 0.05, Vector3(0, 1.4, 5), 0.7])
+    snap_pipe("boom", Vector3(-1.9, -1.2, 9.0), Vector3(-1, 0.4, 0)); c.snd("creak", 0.9); nv = Vector3(nv.x * 0.3, nv.y * 0.5 + 26.0, clampf(nv.z, -6.0, 8.0) - 12.0); await thrash(0.55, func(_t): return Vector3(174, 31.5, 9.0), Vector3(3, 10, 9), Vector3(2, 4.0, 3.0))
+    # 反対側の噴き出しに押されて、伸びきったまま右へ流れる
+    snap_pipe("arm", Vector3(1.4, 0.0, 7.0), Vector3(1, 0.3, 0)); snap_pipe("boom", Vector3(1.9, -1.2, 9.0), Vector3(1, 0.3, 0)); nv.x += 62.0; b.s.wild = 1.0
+    await thrash(2.0, func(t): return Vector3(326, 32.8, 9.0 if b.s.neck.x < 234.0 else 0.6), Vector3(0.75, 9, 8), Vector3(0.12, 3.0, 3.0))
+    # 引っかかって止まり、残った油圧に引き戻されて、反対へ行き過ぎる
+    c.snd("creak", 0.9); await thrash(1.9, func(_t): return Vector3(172, 28.0, 11.0), Vector3(3.4, 5.0, 5.0), Vector3(1.1, 2.6, 2.6))
+    # 引き戻された勢いのまま、画面の左上へ振り上がる。カメラは少し引いて、落ちて転がり終わるまでを1つの画に収める
+    var look_ := [Vector3(6.0, 43.0, -21.0)]; c.film(func(_t):
+        var h: Vector3 = b.at("head", Vector3(0, -1.0, 2.5)); look_[0] = (look_[0] as Vector3).lerp(Vector3(h.x * (0.72 if h.x > 0.0 else 0.62), lerpf(33.5, h.y, 0.52), -23.0), 0.085); return [b.W(Vector3(3.2, 43.5, -59.0)), b.W(look_[0]), 68.0], 6.0)
+    c.snd("winch", 0.8); await thrash(0.80, func(_t): return Vector3(146, 26.0, 23.0), Vector3(16, 9, 14), Vector3(4.2, 4.0, 4.2), 0.45)
+    await go_limp(); b.soft = false
+    b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "pitch", "jaw", "nyaw", "nroll"]); b.gaze = null; b.heat("eye", 0.0); b.burning.append(["arm", 0.05, Vector3(0, 1.4, 5), 0.7])
     # 倒れた後は、少しの間まったく動かない。それから引きつけが始まる
-    await c.wait(0.55); down_cam(-6.5 * b.face, 15.5, 0.0); await c.wait(0.35); b.fit_t = b.T; b.tw("agony", 1.0, 0.05); await c.wait(1.9)      # 動けなくなっても、目はついたまま、体だけが引きつける
-## 反り返った首が、根元から折れるように倒れ込み、頭ごと床を打ち抜く。落ちるほど速く、当たった瞬間がいちばん速い
-func plunge() -> void:
-    snap_pipe("boom", Vector3(1.9, -1.2, 9.0), Vector3(1, 0.3, 0)); c.snd("creak", 1.0); later(0.30, func(): c.snd("swing", 1.0)); var a: Vector3 = b.s.neck; var p0: Vector3 = Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); var t := 0.0; const SEC := 0.56; b.s.bite = 5.0      # 深さは、ここから先は首の高さで決める
-    while t < SEC:
-        t += c.DT; var u := minf(t / SEC, 1.0); var f := pow(u, 2.5); b.s.neck = Vector3(lerpf(a.x, 180.0, smoothstep(0.0, 0.8, u)), lerpf(a.y, 24.4, u * u) + 2.2 * sin(PI * u) * u, lerpf(a.z, 10.4, f)); var lead := smoothstep(0.55, 1.0, u)      # 鼻先は初め遅れて上を向き、最後に追い越して突き立つ
-        b.s.pitch = lerpf(lerpf(p0.x, -24.0, smoothstep(0.0, 0.45, u)), 40.0, lead); b.s.nyaw = lerpf(p0.y, 0.0, u); b.s.nroll = lerpf(p0.z, 0.0, u); b.s.jaw = lerpf(lerpf(b.s.jaw, 44.0, 0.12), 12.0, smoothstep(0.80, 1.0, u)); await c.ticked
+    await c.wait(0.45); down_cam(-6.5 * b.face, 15.5, 0.0); await c.wait(0.35); b.fit_t = b.T; b.tw("agony", 1.0, 0.05); await c.wait(1.9)      # 動けなくなっても、目はついたまま、体だけが引きつける
+## 左上で力が抜け、首ごと落ちてくる。床で弾み、その拍子に床が抜ける。落ちてきた勢いのまま横へ流れ、穴の横で二度目に小さく弾み、少し滑って止まる
+## 高さは重さだけで決まる(G)。横と前後の速さは、床に触れるたびに減る。頭は首に遅れて振られ、床に触れた所で向きが返る
+const G := 27.0; const HIT_AT := Vector3(178.5, 24.6, 10.3)      # 床に触れる時の手首
+func go_limp() -> void:
+    snap_pipe("boom", Vector3(1.9, -1.2, 9.0), Vector3(1, 0.3, 0)); c.snd("creak", 1.0); c.snd("steam", 0.9); b.s.wild = 0.0; b.s.bite = 5.0      # 深さは、ここから先は首の高さで決める
+    var p: Vector3 = b.s.neck; var v := Vector3(clampf(nv.x, -30.0, 30.0), clampf(nv.y, -8.0, 8.0), clampf(nv.z, -3.0, 5.0)); var q := Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); var j0: float = b.s.jaw; var t := 0.0
+    var fall: float = (v.z + sqrt(v.z * v.z + 2.0 * G * maxf(p.z - HIT_AT.z, 0.5))) / G; var ve := Vector2(31.0, 6.0); later(fall * 0.45, func(): c.snd("swing", 0.9))
+    b.tw("jawroll", 16.0 * b.droop, 0.6)
+    while t < fall:
+        t += c.DT; var u := minf(t / fall, 1.0); var h := Vector4(2.0 * u * u * u - 3.0 * u * u + 1.0, (u * u * u - 2.0 * u * u + u) * fall, 3.0 * u * u - 2.0 * u * u * u, (u * u * u - u * u) * fall); var s: float = minf(t, fall)
+        b.s.neck = Vector3(p.x * h.x + v.x * h.y + HIT_AT.x * h.z + ve.x * h.w, p.y * h.x + v.y * h.y + HIT_AT.y * h.z + ve.y * h.w, p.z + v.z * s - 0.5 * G * s * s)
+        # 力の抜けた頭は、まずうなだれ、首が落ち始めると置いていかれて鼻先が上がり、最後に重い鼻先から落ちる
+        b.s.pitch = lerpf(q.x, 24.0, smoothstep(0.0, 0.30, u)) - 30.0 * smoothstep(0.22, 0.62, u) + 34.0 * smoothstep(0.62, 1.0, u); b.s.nyaw = lerpf(q.y, -16.0, smoothstep(0.0, 0.7, u)); b.s.nroll = lerpf(q.z, 12.0, smoothstep(0.0, 0.8, u)); b.s.jaw = lerpf(j0, 30.0, smoothstep(0.0, 0.4, u)) + 10.0 * sin(u * 9.0) * u; await c.ticked
+    # 床に触れる。頭の重さで床がたわむ間だけ沈み、押し返される時に床が抜ける
+    c.snd("slam", 1.0); b.s.shake = 1.3; fx.dust(b.W(Vector3(0, 30, -26.5)), 4.0, 12); var n: Vector3 = b.s.neck; q = Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); t = 0.0; const PUSH := 0.09
+    while t < PUSH: t += c.DT; var u := minf(t / PUSH, 1.0); b.s.neck = n + Vector3(1.6, 0.4, -1.0 * sin(u * PI * 0.5)); b.s.jaw = lerpf(b.s.jaw, 6.0, 0.4); b.s.pitch = q.x + 5.0 * u; await c.ticked
     b.open_hole(); hitp(Vector3(0, 30.5, -26.5), 3.0); fx.dust(b.W(Vector3(0, 30, -26.5)), 5.0, 22); fx.shards(b.W(Vector3(0, 30, -26)), 30, 0.8, 9.0); c.snd("break", 1.0); c.snd("boom", 0.9); b.s.shake = 1.8
-    for i in 3: await c.ticked      # 当たった瞬間の、ごく短い食い止まり
-    # 床を割って沈み、割れた板に押し返されて止まる。首の根元だけが遅れて前へつんのめる
-    t = 0.0; while t < 0.55: t += c.DT; b.s.neck = Vector3(180.0 + 0.6 * sin(t * 30.0) * exp(-t * 7.0), 24.4 + 1.5 * exp(-t * 5.0) * sin(t * 13.0), 8.5 + 1.9 * exp(-t * 15.0) + 0.6 * exp(-t * 6.0) * sin(t * 17.0)); b.s.pitch = 38.0 + 4.0 * exp(-t * 6.0) * sin(t * 19.0); b.s.jaw = 12.0 + 5.0 * exp(-t * 7.0) * absf(sin(t * 16.0)); await c.ticked
-    # 抜こうとして二度つかえ、三度目に抜けて持ち上がる
-    c.snd("creak", 1.0); nv = Vector3.ZERO; swayv = Vector3.ZERO; acc_ = Vector3.ZERO; later(0.30, func(): c.snd("clank", 0.7)); later(0.52, func(): c.snd("steam", 0.8); fx.dust(b.wat("head", Vector3(0, -2, 5)), 2.4, 9); fx.shards(b.wat("head", Vector3(0, -2, 5)), 8, 0.4, 6.0))
-    await flail([[0.16, Vector3(180.5, 24.3, 9.2)], [0.30, Vector3(180, 24.4, 8.7)], [0.50, Vector3(181, 24.2, 9.9), Vector3(4, 0, 12)], [0.98, Vector3(187, 24.6, 14.6), Vector3(5, 2, 2)], [1.12, Vector3(188.4, 25.2, 14.5), Vector3(12, 6, -5)]], func(t): return 1.2 * (1.0 - smoothstep(0.4, 0.55, t)) + 0.9 * smoothstep(0.75, 0.95, t))
-    # 最後の油圧が切れ、横倒しに落ちる。床で一度だけ小さく跳ねて止まる
-    var n0: Vector3 = b.s.neck; var q0 := Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); t = 0.0; var j0: float = b.s.jaw; b.tw("jawroll", 16.0 * b.droop, 0.5); b.s.bite = 0.50; const FALL := 0.46; var down := false
-    while t < 0.95:
-        t += c.DT; var u := minf(t / FALL, 1.0); var f := u * u; var o := t - FALL; var hop: float = 0.42 * maxf(0.0, sin(PI * o / 0.26)) if o > 0.0 and o < 0.26 else 0.0
-        b.s.neck = Vector3(lerpf(n0.x, HELD_NECK.x, 1.0 - pow(1.0 - u, 1.6)), lerpf(n0.y, HELD_NECK.y, u) + (0.5 * exp(-o * 8.0) * sin(o * 20.0) if o > 0.0 else 0.0), lerpf(n0.z, 10.0, f) + hop); b.s.pitch = lerpf(q0.x, HELD_PITCH, f) + (3.0 * exp(-o * 7.0) * sin(o * 24.0) if o > 0.0 else 0.0); b.s.nyaw = lerpf(q0.y, 0.0, u); b.s.nroll = lerpf(q0.z, 0.0, u) + (2.2 * exp(-o * 6.0) * sin(o * 21.0) if o > 0.0 else 0.0); b.s.jaw = lerpf(j0, 24.0, u) + (9.0 * exp(-o * 8.0) * sin(o * 22.0) if o > 0.0 else 0.0)
-        if u >= 1.0 and not down: down = true; b.s.shake = 1.0; c.snd("slam", 1.0); fx.dust(b.wat("head", Vector3(0, -2, 5)), 3.6, 14); later(0.26, func(): c.snd("clank", 0.7); b.s.shake = maxf(b.s.shake, 0.35))
-        await c.ticked
-    b.s.neck = HELD_NECK      # 床に載った形は同じ。ここからは床が支える
+    # 弾む。1回目は高く、2回目は低く。横の勢いは残ったまま
+    await hop_(13.0, 194.4, 30.4, 9.95, Vector3(18.0, 9.0, -13.0), Vector3(-14.0, 0, 0), 5.0)
+    c.snd("slam", 0.95); b.s.shake = 1.0; fx.dust(b.wat("head", Vector3(0, -2, 5)), 3.6, 14); fx.shards(b.wat("head", Vector3(0, -2, 5)), 8, 0.4, 6.0)
+    await hop_(5.2, 197.3, 31.3, 10.0, Vector3(HELD_PITCH + 2.0, -3.0, 4.0), Vector3(-5.0, 0, 0), 0.50)
+    c.snd("clank", 0.9); c.snd("creak", 0.5); b.s.shake = maxf(b.s.shake, 0.45); fx.dust(b.wat("head", Vector3(0, -2, 4)), 2.4, 8); n = b.s.neck; q = Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); t = 0.0; j0 = b.s.jaw
+    # 床をこすって止まる。頭が最後に1度だけ、ゆっくり傾き直す
+    while t < 0.55: t += c.DT; var e := 1.0 - exp(-t * 8.0); var r := exp(-t * 7.0) * sin(t * 21.0); b.s.neck = Vector3(lerpf(n.x, HELD_NECK.x, e), lerpf(n.y, HELD_NECK.y, e), 10.0); b.s.pitch = lerpf(q.x, HELD_PITCH, e) + 1.6 * r; b.s.nyaw = lerpf(q.y, 0.0, e); b.s.nroll = lerpf(q.z, 0.0, e) + 2.0 * r; b.s.jaw = lerpf(j0, 24.0, e) + 5.0 * r; await c.ticked
+    b.s.neck = HELD_NECK; b.s.pitch = HELD_PITCH; b.s.nyaw = 0.0; b.s.nroll = 0.0; b.s.jaw = 24.0      # 床に載った形は同じ。ここからは床が支える
+## 床から1回弾む。up=弾む速さ, yaw/out/z=次に床へ触れる時の手首, att=その時の頭の向き(前傾, 左右, 傾き), top=いちばん高い所での向きの足し分, bite=床の支え(大きいほど効かない)
+func hop_(up: float, yaw: float, out: float, z: float, att: Vector3, top: Vector3, bite: float) -> void:
+    var a: Vector3 = b.s.neck; var q := Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); var j0: float = b.s.jaw; var t := 0.0; var sec: float = (up + sqrt(maxf(up * up + 2.0 * G * (a.z - z), 0.0))) / G; b.s.bite = bite
+    while t < sec:
+        t += c.DT; var s := minf(t, sec); var u := s / sec; var w := u * (1.14 - 0.14 * u); b.s.neck = Vector3(lerpf(a.x, yaw, w), lerpf(a.y, out, w), a.z + up * s - 0.5 * G * s * s); var k := smoothstep(0.0, 1.0, u)
+        b.s.pitch = lerpf(q.x, att.x, k) + top.x * sin(PI * pow(u, 0.8)); b.s.nyaw = lerpf(q.y, att.y, k); b.s.nroll = lerpf(q.z, att.z, k); b.s.jaw = lerpf(j0, 12.0, k) + 26.0 * sin(PI * pow(u, 0.7)) * minf(up / 8.0, 1.0); await c.ticked
 const REST_NECK := Vector3(198, 31.5, 3.4); const REST_PITCH := 22.0; const HELD_NECK := Vector3(198, 31.5, 4.1); const HELD_PITCH := 17.0      # HELD=残った油圧で、少しだけ持ち上がっている
 func hitp(p: Vector3, s := 2.2) -> void: boom(b.W(p), s, 1.1); fx.shards(b.W(p), 20, 0.6, 11.0); c.snd("slam", 1.0); c.snd("clank", 0.8)
 func ruins() -> void:
