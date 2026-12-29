@@ -119,7 +119,7 @@ var _pose_stamps: Dictionary = {}
 var _combat_anchor_pose_frame: int = -1
 var _combat_anchor_pose_cache: Dictionary = {}
 var _combat_anchor_of: Dictionary = {}      # 親の番号 -> その親をたどって着く、補間の基準 [基準の姿勢, 基準の逆行列]。1コマの間だけ使う
-var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか]
+var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか, 箱が毎コマ変わるか]
 var _base_outline_enabled: bool = true
 var _character_outline_enabled: bool = true
 var _part_outline_enabled: bool = true
@@ -1646,7 +1646,9 @@ func _rescan() -> bool:
                 mat.set_shader_parameter("use_instance_roles", bool(
                     source.get_meta("sera_outline_instanced_roles", false)))
             elif source.has_meta(&"sera_id_parts"):
-                mat.shader = SHARED_ID_PARTS
+                mat = source.get_meta(&"sera_id_paint", mat)    # 機体1体を1枚で描く形は、関節の表を書く材質を自分で持つ
+                if mat.shader == null:
+                    mat.shader = SHARED_ID_PARTS
                 mat.set_shader_parameter("mesh_id_base", identification)
                 mat.set_shader_parameter("use_part_ids", per_instance_id or instance_count == 1)
                 mat.set_shader_parameter("role_code", role)
@@ -1886,7 +1888,7 @@ func _sync_combat_copies() -> bool:
                 continue
             if not is_instance_valid(to):
                 continue
-            record = [from, to, to.global_transform, (from as GeometryInstance3D).get_aabb(), from is MeshInstance3D and to is MeshInstance3D, _is_player_source(key, from), _styled_sources.has(key)]
+            record = [from, to, to.global_transform, (from as GeometryInstance3D).get_aabb(), from is MeshInstance3D and to is MeshInstance3D, _is_player_source(key, from), _styled_sources.has(key), from.has_meta(&"sera_id_live_box")]
             _combat_records[key] = record
         if not is_instance_valid(record[0]):
             _combat_records.erase(key)
@@ -1931,6 +1933,10 @@ func _sync_combat_copies() -> bool:
                 _seen_meshes[key] = original.mesh
                 (clone as MeshInstance3D).mesh = _id_mesh(original.mesh)
                 record[3] = original.get_aabb()
+                dirty = true
+            if record[7]:
+                record[3] = original.custom_aabb
+                (clone as MeshInstance3D).custom_aabb = original.custom_aabb
                 dirty = true
             if original.has_meta(&"sera_outline_skin_pose_stamp") or original.has_meta(&"sera_outline_sync_morph") or clone.has_meta(&"sera_wr05_skin_proxy"):
                 dirty = _sync_soft_copy(original, clone as MeshInstance3D) or dirty

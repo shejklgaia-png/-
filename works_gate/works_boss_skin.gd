@@ -2,6 +2,8 @@ extends RefCounted
 ## 白色工廠のビットタランの見た目。元の部品は描かずに残し、同じ関節に、作り直した形を1枚ずつ置く。
 ## 呼ばれ方は scripts/bittaran_skin.gd と同じ(傷、斬られた光、焦げ、冷め)。灯りと橙の脚は works_boss_visual.gd から届く。
 const SHADER := preload("res://works_gate/works_machine.gdshader")
+const OPTIC := preload("res://works_gate/works_machine_optic.gdshader")      ## 硝子の奥まで描く版。目と砲だけ
+const Ink := preload("res://works_gate/works_ink.gd")
 const PLATES := preload("res://scripts/bittaran_leg_wreck.gd").PLATES
 const COLD_DEPTH := preload("res://scripts/bittaran_skin.gd").COLD_DEPTH
 const CODES := {"leg_fl": "fl", "leg_fr": "fr", "leg_rl": "rl", "leg_rr": "rr"}
@@ -42,6 +44,8 @@ func setup(visual: Node3D) -> void:
         parts[str(part.name)] = part
         part.layers = 0
         part.set_meta(&"sera_welded", true)
+    var all := []
+    all.resize(book.meshes.size())
     for i in book.meshes.size():
         var host := parts.get(book.joints[i]) as MeshInstance3D
         if host == null:
@@ -60,13 +64,15 @@ func setup(visual: Node3D) -> void:
         drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         drawn.set_meta(&"sera_id_parts", book.parts[i])
         host.add_child(drawn)
+        all[i] = drawn
         triangles += drawn.mesh.surface_get_array_index_len(0) / 3
+    Ink.join(visual, book, all)      # 胴の下には置かない。当たりの箱を測る処理(bittaran_parts.gd)が、胴の形として数えてしまう
 
 
 func _paint(key: String) -> ShaderMaterial:
     if not _paints.has(key):
         var own := ShaderMaterial.new()
-        own.shader = SHADER
+        own.shader = OPTIC if key in ["head/eye", "gun"] else SHADER
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
         own.set_shader_parameter("led_gap", 0.030)

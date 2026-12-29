@@ -15,7 +15,8 @@ static func paint(code: String) -> Shader:
 ## 使う物が画面から全部消えると、組み立てた塗りも捨てられるので、ファイルの塗りもここで持ち続ける
 static var held := []
 ## 塗りは初めて描く時に組み立てられ、スマホではその間1コマ止まる。読み込みの間に、見えないほど小さい三角を全部の塗りで描いて済ませておく
-static func warm(cam: Camera3D, more: Array) -> void:
+## 同じ塗りでも、まとめ描き(MultiMesh)は別に組み立てられるので、両方を描く。real=床の一撃など、使う材質そのもの [材質, まとめ描きか]。頂点の作りや色の有無が違うまとめ描きは、[材質, true, その形] で実物の形を渡す。dark=影の絵のカメラ
+static func warm(cam: Camera3D, more: Array, real := [], dark: Camera3D = null) -> void:
     for k in ["OUT", "ROOM", "CORE", "GUARD"]: shade(k)
     for c in more: paint(c)
     var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0, 1e-5, 0), Vector3(1e-5, 0, 0)]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
@@ -23,8 +24,19 @@ static func warm(cam: Camera3D, more: Array) -> void:
     var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -3.0)
     for s in shaders.values() + codes.values() + held:
         var q := ShaderMaterial.new(); q.shader = s; var n := MeshInstance3D.new(); n.mesh = m; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
+    var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D.IDENTITY)
+    for s in shaders.values() + codes.values(): var q := ShaderMaterial.new(); q.shader = s; real.append([q, true])
+    for r in real:
+        var n: GeometryInstance3D
+        if r.size() > 2: var own := MultiMesh.new(); own.transform_format = MultiMesh.TRANSFORM_3D; own.mesh = r[2]; own.instance_count = 1; own.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 1e-5), Vector3.ZERO)); n = MultiMeshInstance3D.new(); n.multimesh = own
+        elif r[1]: n = MultiMeshInstance3D.new(); n.multimesh = mm
+        else: n = MeshInstance3D.new(); n.mesh = m
+        n.material_override = r[0]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
+    var low: MultiMeshInstance3D = null
+    if dark != null: low = MultiMeshInstance3D.new(); low.multimesh = mm; low.material_override = dark.get_parent().get_parent().ink; low.layers = dark.cull_mask; low.position = Vector3(0, 0, -3.0); low.set_meta("sera_no_view_edges", true); dark.add_child(low)
     for i in 4: await RenderingServer.frame_post_draw
     if is_instance_valid(hold): hold.queue_free()
+    if is_instance_valid(low): low.queue_free()
 static func mine(m: Variant) -> bool: return m is ShaderMaterial and m.shader in shaders.values()
 static var haze := Color("#a89b90")
 ## 巨大重機の舞台の色。形は廃材平原のまま、地平は暖かい砂色、空の上は青灰色にして、黄色い機体と色を分ける

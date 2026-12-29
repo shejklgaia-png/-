@@ -6,7 +6,7 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform vec3 horizon = vec3(0.36, 0.42, 0.45);
 uniform vec3 top = vec3(0.215, 0.267, 0.294);
 uniform vec3 plate = vec3(0.274, 0.290, 0.298);
-varying vec3 tone;
+varying mediump vec3 tone;
 #ifdef FLOOR
 varying vec3 spot;            // 床の上の位置(x,z)と、天窓の光を受ける強さ
 // 床へ映る光。works_floor_glow.gd が毎回書く(0=ボスの目 1=セラの噴射 2=砲の充電・光線・斬撃)
@@ -75,7 +75,7 @@ void vertex() {
 
 #ifdef FLOOR
 // 床に塗った線。gap=線の中心からの遠さ half_wide=幅の半分 px=1画素の広さ
-float stripe(float gap, float half_wide, float px) {
+mediump float stripe(float gap, float half_wide, float px) {
     return clamp((half_wide - abs(gap)) / px + 0.5, 0.0, 1.0) * min(1.0, half_wide * 2.0 / px);
 }
 #endif
@@ -88,30 +88,37 @@ void fragment() {
     float px = max(length(grain), 0.0005);
     vec2 pane = abs(fract(at * vec2(0.27, 0.105)) - 0.5);
     vec2 soft = vec2(0.010, 0.004) + px * vec2(0.27, 0.105);
-    vec2 inside = smoothstep(vec2(0.455, 0.478) + soft, vec2(0.455, 0.478) - soft, pane);
-    float bay = smoothstep(0.02, 0.10, sin(at.x * 0.2121 + 0.9) * 0.55 + sin(at.y * 0.165 + 2.1) * 0.45 - 0.25);
-    vec3 col = tone * (1.0 + spot.z * 0.24 * (inside.x * inside.y * bay - 0.35));
+    mediump vec2 inside = smoothstep(vec2(0.455, 0.478) + soft, vec2(0.455, 0.478) - soft, pane);
+    mediump float bay = smoothstep(0.02, 0.10, sin(at.x * 0.2121 + 0.9) * 0.55 + sin(at.y * 0.165 + 2.1) * 0.45 - 0.25);
+    mediump vec3 col = tone * (1.0 + spot.z * 0.24 * (inside.x * inside.y * bay - 0.35));
     // 工場の白線。48m ごとの丸い作業場と通路、24m ごとの置き場の角。すり減らしてある
     vec2 yard = abs(mod(spot.xy + 24.0, 48.0) - 24.0);
     float far_out = length(yard);
-    float lines = stripe(far_out - 11.0, 0.10, px) + stripe(far_out - 11.55, 0.035, px);
+    mediump float lines = stripe(far_out - 11.0, 0.10, px) + stripe(far_out - 11.55, 0.035, px);
     lines += (stripe(yard.x - 2.6, 0.05, px) + stripe(yard.y - 2.6, 0.05, px)) * step(11.6, far_out);
     vec2 berth = abs(mod(spot.xy, 24.0) - 12.0);
     lines += stripe(max(berth.x, berth.y) - 3.4, 0.05, px) * step(2.3, min(berth.x, berth.y));
-    float worn = 0.72 + 0.28 * sin(spot.x * 3.1 + sin(spot.y * 1.7) * 2.0) * sin(spot.y * 2.7 + spot.x * 0.9);
-    col = mix(col, col * 0.45 + vec3(0.300, 0.315, 0.318), min(lines, 1.0) * worn * 0.62 * step(0.01, spot.z) * smoothstep(0.17, 0.24, tone.g));
+    if (lines > 0.0) {      // すり減りの模様は、線の上だけで計算する
+        float worn = 0.72 + 0.28 * sin(spot.x * 3.1 + sin(spot.y * 1.7) * 2.0) * sin(spot.y * 2.7 + spot.x * 0.9);
+        col = mix(col, col * 0.45 + vec3(0.300, 0.315, 0.318), min(lines, 1.0) * worn * 0.62 * step(0.01, spot.z) * smoothstep(0.17, 0.24, tone.g));
+    }
     // 磨かれた床へ映る光
     for (int i = 0; i < 3; i++) {
         vec2 off = spot.xy - pool_at[i].xy;
         vec2 way = pool_at[i].zw;
         float along = dot(off, way);
-        float across = (off.x * way.y - off.y * way.x) * inversesqrt(max(dot(way, way), 0.00001)) * pool_tone[i].w;
-        float near = max(0.0, 1.0 - along * along - across * across);
-        col += pool_tone[i].rgb * near * near * (0.25 + tone.g * 2.4);
+        if (along * along < 1.0 && pool_tone[i].b > 0.0) {      // 光の届く帯の外と、消えている光は計算しない
+            float across = (off.x * way.y - off.y * way.x) * inversesqrt(max(dot(way, way), 0.00001)) * pool_tone[i].w;
+            float near = max(0.0, 1.0 - along * along - across * across);
+            col += pool_tone[i].rgb * near * near * (0.25 + tone.g * 2.4);
+        }
     }
     ALBEDO = col;
 #else
-    float lit = abs(fract(shine.x) - 0.5);
-    ALBEDO = tone + vec3(0.80, 0.93, 1.0) * shine.y * (smoothstep(0.20, 0.17, lit) + 0.5 * smoothstep(0.03, 0.01, abs(lit - 0.27)));
+    ALBEDO = tone;
+    if (shine.y > 0.0) {      // 硝子だけ
+        float lit = abs(fract(shine.x) - 0.5);
+        ALBEDO += vec3(0.80, 0.93, 1.0) * shine.y * (smoothstep(0.20, 0.17, lit) + 0.5 * smoothstep(0.03, 0.01, abs(lit - 0.27)));
+    }
 #endif
 }

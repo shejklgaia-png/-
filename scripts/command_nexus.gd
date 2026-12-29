@@ -422,6 +422,7 @@ const BOSS_ENTRIES = [
     {"name": "ノクス  /  NOX", "scene": "res://walker_gate/nox_battle.tscn"},
     {"name": "ロングボウ  /  LONGBOW", "scene": "res://walker_gate/longbow_battle.tscn"},
     {"name": "ブルワーク  /  BULWARK", "scene": "res://bulwark_gate/bulwark_battle.tscn"},
+    {"name": "スティングレイ  /  STINGRAY", "scene": "res://stingray_gate/stingray_battle.tscn"},
     {"name": "マリオン  /  MARION", "scene": "res://marion_gate/marion_battle.tscn"},
     {"name": "バジリスク  /  BASILISK", "scene": "res://basilisk_gate/basilisk_battle.tscn"},
     {"name": "アリエス  /  ARIES", "scene": "res://aries_gate/aries_battle.tscn"},
