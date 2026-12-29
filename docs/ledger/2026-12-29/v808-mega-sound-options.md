@@ -8,4 +8,5 @@
 - 効果音　超巨大重機戦の39音を48 kHzステレオVorbisで再制作。製鋼・鋼材切断、油圧・ディーゼル、タービン、落下、警笛、破砕などの新規自作素材を編集。低音と併せて端末で聞きやすい150～600 Hzの響きを重視。接地時の鋼材と圧抜き、三段目の重い破断、クレーンの壁破壊とコア飛散を分離。機構の反復には小幅の音程差、警報や決められた演出には固定音程を使う。再生中の余韻より先に空きチャンネルを選ぶ。
 - 参照　[SERA_knowledge の戦闘とコンボ](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/game_settings/combat.md) の攻撃間隔と予備動作を踏まえ、音の厚みは足しつつ、被弾・警告や命中の時刻は既存の判定を維持。オプション音量の直接の知見は検索結果なし。現行のNEXUSの操作・端末設定保存の形を採用。[前回の音響資料](v806-mega-iron-fang.md) の重機、鋼材、破片の設計を継続。[Godot AudioServer](https://docs.godotengine.org/en/stable/classes/class_audioserver.html) と [HardLimiter](https://docs.godotengine.org/en/stable/classes/class_audioeffecthardlimiter.html) の経路と音量制御を参照。
 - 確認　コード・差分の手読み、圧縮後の効果音と噴射ループ、着地から開戦までの標準音量ミックス、効果音のみの抜粋を試聴。Godotの実行、Android実機の音量・画面操作は未確認。
-- まとめ配信待ち：APK｜超巨大重機戦のBGM音量・サウンド設定と効果音39種
+- 配信済み：APK（更新295）｜超巨大重機戦のBGM音量・サウンド設定と効果音39種
+- アプリへの配信：更新295で公開済み（2026-12-29、v809と一緒に配信。公開された実物の照合は v809 の記録）。Android実機は未確認。
