@@ -366,7 +366,7 @@ func lights_out() -> void:
     await c.wait(0.75); g.tw("chest", 0.0, 0.6, "out"); await c.wait(0.35); g.tw("visor", 0.10, 0.07); await c.wait(0.10); g.tw("visor", 0.70, 0.05); await c.wait(0.16); g.tw("visor", 0.0, 0.7, "out"); g.tw("power", 0.0, 0.7, "out"); b.tw("lamp", 0.01, 0.8, "out"); c.redden(2.0); c.snd("steam", 0.6); g.pose("off", 2.6); g.tw("lean", 25.0, 0.8, "in"); later(0.55, func(): c.snd("clank", 0.9)); await c.wait(1.45)
 ## 外から: 内側からの爆発が連なって、機体が崩れる
 func collapse() -> void:
-    c.warden = null; g.get_parent().queue_free(); c.room = AABB(); indoors(false); b.near(0); c.show_ui = false; c.title = ""; c.title_no = ""; c.hint = ""
+    c.siren_off(); c.warden = null; g.get_parent().queue_free(); c.room = AABB(); indoors(false); b.near(0); c.show_ui = false; c.title = ""; c.title_no = ""; c.hint = ""
     var M: Transform3D = b.transform      # カメラは地面に置く。機体の傾きがそのまま見える
     c.film(func(t): var q: float = smoothstep(0.2, 4.4, t); var a: float = lerpf(1.2, 0.62, q); var r: float = lerpf(58.0, 92.0, q); return [M * Vector3(sin(a) * r + 4.0, lerpf(48.0, 62.0, q), cos(a) * r - 10.0 * (1.0 - q)), M * Vector3(lerpf(1.0, 4.0, q), lerpf(24.0, 12.0, q), lerpf(-8.0, 6.0, q)), 60.0], 99.0)
     var pts := [Vector3(0, 30, -26), Vector3(12, 17, 14), Vector3(-10, 14, 24), Vector3(4, 29, 24), Vector3(10, 24, -6), Vector3(-8, 24, -18), Vector3(16, 13, -24), Vector3(0, 28, 6), Vector3(0, 14, 40)]

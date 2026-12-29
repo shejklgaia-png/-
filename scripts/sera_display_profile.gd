@@ -55,6 +55,45 @@ static func vertical_fov(reference_vertical_fov: float,
     return _fov_for_factor(reference_vertical_fov, height_factor(view_size))
 
 
+## 戦闘の視野角。720x1280の画面での縦の角度で持ち、端末に保存する。
+## 61°が標準で、その時の見え方は設定が無かった頃と同じ。機種による縦の伸びは、これまでどおり後から掛かる。
+const BATTLE_FOV_DEFAULT: int = int(COMBAT_REFERENCE_VERTICAL_FOV)
+const BATTLE_FOV_MIN: int = 51
+const BATTLE_FOV_MAX: int = 79
+const BATTLE_FOV_STEP: int = 2
+static var _battle_fov: int = 0      # 0はまだ読んでいない印
+
+
+static func get_battle_fov() -> int:
+    if _battle_fov == 0:
+        var settings := ConfigFile.new()
+        var value: Variant = settings.get_value("display", "battle_fov",
+            BATTLE_FOV_DEFAULT) if settings.load(SETTINGS_PATH) == OK else BATTLE_FOV_DEFAULT
+        _battle_fov = clampi(value, BATTLE_FOV_MIN, BATTLE_FOV_MAX) if value is int else BATTLE_FOV_DEFAULT
+    return _battle_fov
+
+
+static func set_battle_fov(degrees: int) -> bool:
+    var settings := ConfigFile.new()
+    var result: Error = settings.load(SETTINGS_PATH)
+    if result != OK and result != ERR_FILE_NOT_FOUND:
+        return false
+    degrees = clampi(degrees, BATTLE_FOV_MIN, BATTLE_FOV_MAX)
+    settings.set_value("display", "battle_fov", degrees)
+    if settings.save(SETTINGS_PATH) != OK:
+        return false
+    _battle_fov = degrees
+    return true
+
+
+## 場面ごとに決めた角度へ、選ばれた視野角を同じ割合で効かせる。標準なら元の値のまま返す。
+static func battle_fov_for(reference_vertical_fov: float) -> float:
+    if get_battle_fov() == BATTLE_FOV_DEFAULT:
+        return reference_vertical_fov
+    return _fov_for_factor(reference_vertical_fov,
+        tan(deg_to_rad(get_battle_fov()) * 0.5) / tan(deg_to_rad(BATTLE_FOV_DEFAULT) * 0.5))
+
+
 static func reframe_vertical_fov(current_vertical_fov: float,
         previous_factor: float, next_factor: float) -> float:
     return _fov_for_factor(current_vertical_fov,

@@ -98,7 +98,7 @@ func _trim() -> void:
         if not k.begins_with("x_") or not parts.has(k.substr(2)): continue
         var mi := MeshInstance3D.new(); mi.name = ("xw_" if k.begins_with("x_bw_") else "xf_") + k.substr(5 if k.begins_with("x_bw_") else 2); mi.mesh = m.parts[k].mesh; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; mi.material_override = shared; parts[k.substr(2)].add_child(mi); trim.append(mi)
     m.root.free()
-## side=壊す側(-1 か 1)。n=1: 片方の関節が壊れる。2: もう片方も壊れ、頭とあごが裂けて骨格が出る。3: 骨格の片側の梁が焼き切れる。4: 残った梁が折れて落ち、あごが垂れる
+## side=壊す側(-1 か 1)。n=1: 片方の関節が壊れる。2: もう片方も壊れ、side の側の頭とあごが裂けて骨格が出る。3: 骨格の片側の梁が焼き切れる。4: 残った梁が折れて落ち、あごが垂れる
 func break_jaw(n: int, now := false, side := 0.0) -> void:
     for i in range(jaw_n + 1, n + 1):
         jaw_n = i
@@ -106,7 +106,8 @@ func break_jaw(n: int, now := false, side := 0.0) -> void:
             var sx: float = (side if side != 0.0 else Engine.get_meta("mega_side", -1.0)) if i == 1 else (1.0 if jb[-1.0] else -1.0); var sd := "L" if sx > 0.0 else "R"; jb[sx] = true; parts["jsock_" + sd].visible = true
             if now: parts["jcap_" + sd].visible = false
             else: fling("jcap_" + sd, parts.head.global_basis.x.normalized() * sx * 11.0 + Vector3(0, 9, 0), Vector3(3, 6 * sx, 2), 0.35)
-            if i == 1: turn_face(sx); droop = -sx; Engine.set_meta("mega_side", sx)
+            if i == 1: droop = -sx; Engine.set_meta("mega_side", sx)
+            else: var f: float = side if side != 0.0 else Engine.get_meta("mega_half", sx); Engine.set_meta("mega_half", f); turn_face(f); droop = -f      # 頭の半分が砕けるのは、壊した時に斬っていた側
             tw("jawroll", (6.0 if i == 1 else 11.0) * droop, 0.25, "out"); burning.append(["head", 0.0, Vector3(3.6 * sx, -1.6, 2.6), 0.40])
         if i == 2:
             wreck_head(); parts.jaw.mesh = parts.jaw_x.mesh; parts.jaw_xl.visible = true; parts.jaw_xr.visible = true; burn("jaw", 0.12); burn("jaw_xl", 0.12); burn("jaw_xr", 0.12); s.jawroll = 9.0 * droop; s.jawdrop = 0.35
@@ -429,7 +430,7 @@ func apply(_dt: float) -> void:
     var S := Vector3(conv.S[0], conv.S[1], conv.S[2]); var E := Vector3(conv.E[0], conv.E[1], conv.E[2])
     var cd := (E - S).normalized(); var cx := Vector3.UP.cross(cd).normalized(); var cb := Basis(cx, cd.cross(cx), cd)
     var cl := S.distance_to(E)
-    for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * 1.5, cl)))
+    for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * CONV_V, cl)))
     for q in links:
         var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4]); z = z.normalized()
         var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
@@ -446,6 +447,9 @@ func _press_bed(dt: float) -> void:
         fx.spark(W(q), transform.basis * Vector3(0, 2.0, -3.0), 16, 9.0); fx.dust(W(q), 1.2, 5)
     s.bed = v; bed_was = v
 
+## コンベアの桟が流れる速さと向き(機体の座標)。上に乗ったセラも、同じ速さで荷台の方へ運ばれる
+const CONV_V := 3.0
+func conv_dir() -> Vector3: return Vector3(conv.E[0] - conv.S[0], conv.E[1] - conv.S[1], conv.E[2] - conv.S[2]).normalized()
 ## 首の頭とあごが、荷台の床・壁を突き抜けないように、当たる分だけ首の値を直す。s.bite は、わざと食い込ませてよい深さ
 func _support(m: Mesh, n: int) -> PackedVector3Array:
     var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()

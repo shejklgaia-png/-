@@ -52,6 +52,7 @@ const FrameRateSettings = preload("res://scripts/sera_frame_rate_settings.gd")
 const AudioMix = preload("res://scripts/sera_audio_mix.gd")
 const SoundPreview = preload("res://scripts/sera_sound_preview.gd")
 const SOUND_TAB := 3
+const VIEW_TAB := 4
 const GraphicsSettings = preload("res://scripts/sera_graphics_settings.gd")
 const DisplayProfile = preload("res://scripts/sera_display_profile.gd")
 const NexusSelectionOutline = preload("res://scripts/nexus_selection_outline.gd")
@@ -306,7 +307,7 @@ var system_graphics_tab: int = 0
 var system_graphics_tabs: Array[Dictionary] = []
 var system_cel_buttons: Array[Dictionary] = []
 var system_resolution_buttons: Array[Dictionary] = []
-var _sound_controls := {"bgm": [], "se": [], "audition": []}
+var _sound_controls := {"bgm": [], "se": [], "audition": [], "battle_fov": []}
 var _sound_preview: SoundPreview
 var system_fps_back_button: Panel
 var system_fps_back_label: Label
@@ -5349,12 +5350,12 @@ func _create_fps_option_controls() -> void:
     focus_panel.add_child(system_fps_button)
     system_fps_button_label = Label.new()
     system_fps_button_label.name = "SystemFPSSettingsLabel"
-    system_fps_button_label.text = "OPTIONS   /   画質・音量   >"
+    system_fps_button_label.text = "OPTIONS   /   画質・音量・視野角   >"
     system_fps_button_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     system_fps_button_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     system_fps_button.add_child(system_fps_button_label)
 
-    for title in ["画質・表示", "FPS", "軽量化", "サウンド"]:
+    for title in ["画質・表示", "FPS", "軽量化", "サウンド", "視野角"]:
         var tab := Panel.new()
         tab.name = "GraphicsTab%d" % system_graphics_tabs.size()
         tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5375,6 +5376,7 @@ func _create_fps_option_controls() -> void:
         {"scope": "character_outline", "title": "全身キャラ枠線", "group": 0},
         {"scope": "part_outline", "title": "単体パーツ枠線", "group": 0},
         {"scope": "motion_blur", "title": "モーションブラー", "group": 0},
+        {"scope": "battle_fov", "title": "戦闘の視野角", "group": VIEW_TAB},
         {"scope": "base_nexus", "title": "BASE", "group": 1},
         {"scope": "base_facility", "title": "BASE施設の動き", "group": 1},
         {"scope": "nexus", "title": "NEXUS", "group": 1},
@@ -5465,6 +5467,7 @@ func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
 func _make_sound_controls(panel: Panel, scope: String) -> void:
     var choices := ["0%", "-10", "100%", "+10", "200%"]
     if scope == "audition": choices = ["着地〜開戦", "効果音のみ", "停止"]
+    elif scope == "battle_fov": choices = ["狭い", "-2", "標準", "+2", "広い"]
     for caption in choices:
         var button := Panel.new()
         button.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5492,6 +5495,14 @@ func _tap_sound_control(scope: String, point: Vector2) -> void:
                 _sound_preview.stop()
             elif not _sound_preview.listen(_nexus_bgm_player, i == 0):
                 system_fps_note.text = "試聴音源を読み込めませんでした。"
+            return
+        if scope == "battle_fov":
+            var fov := DisplayProfile.get_battle_fov()
+            if DisplayProfile.set_battle_fov([DisplayProfile.BATTLE_FOV_MIN, fov - DisplayProfile.BATTLE_FOV_STEP,
+                    DisplayProfile.BATTLE_FOV_DEFAULT, fov + DisplayProfile.BATTLE_FOV_STEP, DisplayProfile.BATTLE_FOV_MAX][i]):
+                _refresh_fps_option_controls()
+            else:
+                system_fps_note.text = "視野角を保存できませんでした。"
             return
         var now := AudioMix.percent(scope)
         var selected: int = [0, now - 10, 100, now + 10, AudioMix.MAX_PERCENT][i]
@@ -5596,6 +5607,13 @@ func _refresh_fps_option_controls() -> void:
                     "selected" if caption.text == value.text else "normal"))
         elif scope == "audition":
             value.text = ""
+        elif scope == "battle_fov":
+            var fov := DisplayProfile.get_battle_fov()
+            value.text = "%d°" % fov
+            for i in range(_sound_controls[scope].size()):
+                (_sound_controls[scope][i]["panel"] as Panel).add_theme_stylebox_override("panel", LaboSkin.card_style(
+                    "selected" if {0: DisplayProfile.BATTLE_FOV_MIN, 2: DisplayProfile.BATTLE_FOV_DEFAULT,
+                    4: DisplayProfile.BATTLE_FOV_MAX}.get(i, 0) == fov else "normal"))
         elif scope == "cel_strength":
             value.text = "%d%%" % cel_percent
         elif scope == "resolution_percent":
@@ -5613,6 +5631,7 @@ func _refresh_fps_option_controls() -> void:
             "各行をタップしてFPS上限を変更。この端末に保存されます。\nBASEの画面は「BASE」と「施設の動き」の高い方で描画します。",
             "MAX：ゲーム画面の実ピクセル数に合わせます。\n75%・50%・25%はMAX比。UI・タッチ操作は変更しません。",
             "標準は100%。−10 / +10 で音量を微調整できます。\n試聴中も調整でき、変更は端末に保存されます。",
+            "全ての戦闘に効きます。標準は61°。広いほど周りが見え、\nセラと敵は小さく映ります。重機戦では戦闘中も変えられます。",
         ]
         system_fps_note.text = help[system_graphics_tab]
 
@@ -7095,7 +7114,7 @@ func _apply_labo_typography() -> void:
     for entry in system_cel_buttons + system_resolution_buttons:
         _skin_label(entry["label"] as Label, stats, 23, accent)
     for entry in system_fps_rows:
-        _skin_label(entry["label"] as Label, ui if int(entry["group"]) == SOUND_TAB else stats, 23, accent)
+        _skin_label(entry["label"] as Label, ui if int(entry["group"]) in [SOUND_TAB, VIEW_TAB] else stats, 23, accent)
         _skin_label(entry["value"] as Label, stats, 24, accent)
     _skin_label(system_fps_back_label, display, 23, accent)
     _skin_label(system_fps_note, ui, 17, secondary)

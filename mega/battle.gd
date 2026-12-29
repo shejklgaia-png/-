@@ -30,6 +30,8 @@ class Lean extends Node:
 
 ## 回避・EN・盾は、ビットタラン戦で合わせた数値(scripts/bittaran_tuning.gd)と同じ物を使う。あちらの「調整」で変えた値も効く
 func _bittaran_tuned() -> bool: return BittaranTuning.on
+## ただしステップの長さだけは、ガーディアンの部屋に入るまで、本編の元の長さ(止まるまで約5.4m)を使う。頭の噛みつきは半径3.75mに届くので、3.4mでは真下から出られない
+func _step_fixed_distance_for_direction(d: Vector2) -> float: return super._step_fixed_distance_for_direction(d) if climb == null or climb.surf == "core" else STEP_SIDE_DISTANCE * float(part_stats.get("step_distance_mult", 1.0))
 ## 目の前の攻撃が来ている間の払いは、横蹴りや派生に取られず、必ず回避になる
 func _dodge_first() -> bool: return BittaranTuning.on and BittaranTuning.bool_sure_step and climb != null and climb.threatened()
 ## 規定の場所へ跳ぶ時のENは、回避と違い、前の軽さのまま。続けて跳ぶ道で、息切れさせない
@@ -80,6 +82,35 @@ func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
     layer.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); l.offset_top = top; l.offset_bottom = bottom; return l
 func _make_caption() -> void:
     var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer); _guide = climb.Guide.new(); _guide.d = climb; layer.add_child(_guide)
+    for i in 4: _view.append(_view_button(["", "＋", "－", "標準"][i], 276.0 + 68.0 * i, layer))
+    _view_text()
+
+# ---- 視野角。左上の「視野」を押すと、その下に ＋・－・標準 が出る。戦いは止めず、その場で変わる。値は設定の「視野角」と同じ物
+var _view: Array[Button] = []; var _view_left := 0.0; var _view_finger := -2
+func _view_button(text: String, top: float, layer: CanvasLayer) -> Button:
+    var b := Button.new(); b.text = text; b.theme = LaboTypography.common_theme(); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_override("font", LaboTypography.control_font()); b.add_theme_font_size_override("font_size", 22)
+    b.add_theme_stylebox_override("normal", LaboTypography.terminal_segment_style("normal")); layer.add_child(b); b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT); b.offset_left = 14.0; b.offset_right = 124.0; b.offset_top = top; b.offset_bottom = top + 60.0; return b
+func _view_text() -> void: _view[0].text = "視野 %d°" % DisplayProfile.get_battle_fov()
+func _view_tick(dt: float) -> void:
+    _view_left = maxf(0.0, _view_left - dt); var on: bool = _live and not _finished and climb.shot_w < 0.5
+    for i in 4: _view[i].visible = on and (i == 0 or _view_left > 0.0)
+func _view_press(at: Vector2) -> bool:
+    for i in _view.size():
+        if not _view[i].is_visible_in_tree() or not _view[i].get_global_rect().has_point(at): continue
+        if i == 0: _view_left = 0.0 if _view_left > 0.0 else 6.0
+        else: _view_left = 6.0; DisplayProfile.set_battle_fov(DisplayProfile.BATTLE_FOV_DEFAULT if i == 3 else DisplayProfile.get_battle_fov() + DisplayProfile.BATTLE_FOV_STEP * (1 if i == 1 else -1)); _view_text()
+        return true
+    return false
+func _input(e: InputEvent) -> void:
+    var finger := -2
+    if e is InputEventScreenTouch or e is InputEventScreenDrag: finger = e.index
+    elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not OS.has_feature("mobile"): finger = -1
+    if finger > -2:
+        if not e is InputEventScreenDrag and e.pressed and _view_press(e.position): _view_finger = finger; get_viewport().set_input_as_handled(); return
+        if finger == _view_finger:      # ボタンを押した指は、離すまで操作に使わない
+            if not e is InputEventScreenDrag and not e.pressed: _view_finger = -2
+            get_viewport().set_input_as_handled(); return
+    super._input(e)
 func _refresh_caption() -> void:
     if _caption == null or _finished: return
     _caption.text = NAME
@@ -96,7 +127,7 @@ func _physics_process(real: float) -> void:
             _kept_t -= delta
             if climb.leap.is_empty() and not damage_reaction_active: var f := _kept; _kept_t = 0.0; _start_omni_step(f)
     else: climb.before(delta)
-    climb.after(delta); _put_target(); _refresh_caption()
+    climb.after(delta); _put_target(); _refresh_caption(); _view_tick(real)
 func _put_target() -> void:
     var p: Vector3 = climb.lock.call() + Vector3.UP * climb.world.position.y; target.position = p; camera_target_render_position = p
 func _advance_target_motion(_delta: float) -> void: pass
@@ -104,7 +135,7 @@ func _finalize_target_pose(_delta: float) -> void: target_collider.position.y = 
 func _update_enemy_fire_eligibility() -> void: pass
 func _screen_drag_to_ground(drag: Vector2) -> Vector3: return climb.to_world(drag) if climb.shot_w > 0.5 else super._screen_drag_to_ground(drag)
 func _begin_drag(pos: Vector2) -> void:
-    if climb.peek != "" and not climb.over: climb.peek = ""; climb.game_cam(5.0)
+    if not climb.peek in ["", "rise", "over"] and not climb.over: climb.peek = ""; climb.game_cam(5.0)      # 頭が襲ってくる絵と覗き込む絵だけは、触っても切れない。操作はその間も効く
     super._begin_drag(pos)
 
 # ---- はじく: 規定の場所なら跳び移る。違えば普通のステップ
@@ -116,13 +147,16 @@ func _start_omni_step(flick: Vector2) -> bool:
     var f: Dictionary = climb.leap_for(flick, _screen_drag_to_ground(flick.normalized()).normalized())
     if f.is_empty(): return super._start_omni_step(flick)
     if not _spend_energy(_leap_cost()): _warn_flick_out_of_energy(); return false
+    hop(f); return true
+## 規定の場所へ跳ぶ。払った時と、ベルトの端で自動で飛び込む時に使う
+func hop(f: Dictionary) -> void:
     if landing_active: landing_active = false; landing_from_somersault = false; landing_elapsed = 0.0; gesture_suppressed_from_landing = false; rig.call("finish_jump", false, false)
     _cancel_combo_followup_windows_for_movement(); if combat_state != CombatState.IDLE: _cancel_attack()
     if step_active: _finish_side_step(false)
     climb.leap_begin(f); jump_active = true; jump_elapsed = 0.0; jump_fall_after_action = false; jump_horizontal_velocity = Vector3.ZERO; player.velocity = Vector3.ZERO
     rig.call("start_jump"); rig.call("set_jump_progress", 0.0)
     if _motion_blur_option_enabled: rig.call("capture_step_launch_afterimage", STEP_LAUNCH_FX_SECONDS)
-    rig.call("spawn_step_launch_flare", climb.face, STEP_LAUNCH_FX_SECONDS); return true
+    rig.call("spawn_step_launch_flare", climb.face, STEP_LAUNCH_FX_SECONDS)
 func plain_step(flick: Vector2) -> void: _raw = true; _start_omni_step(flick); _raw = false
 func stop_attack() -> void: if combat_state != CombatState.IDLE: _cancel_attack()
 func _advance_jump(delta: float) -> void:

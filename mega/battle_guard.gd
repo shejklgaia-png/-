@@ -311,7 +311,7 @@ func butt_in(dt: float) -> void:
 # ---- 最期と、奥の核
 var heart: RefCounted = null; var red := 0.0; var red_to := 0.0; var siren_t := 0.0; var beams: Array = []; var gate_open := false
 func enter_end() -> void:
-    gen += 1; var g := gen; freeze(); hole = ""; gcut = []; wild = false; back_ = false; if cranes != null: cranes.stop()
+    gen += 1; var g := gen; freeze(); siren_t = 0.0; hole = ""; gcut = []; wild = false; back_ = false; if cranes != null: cranes.stop()
     stone(); await show.last_stand(); if not alive(g): return
     # 奥の門が開き、核の光が通路へ漏れる
     var z0 := clampf(hip().z + 2.4, 4.6, 8.2); film(func(t): return [boss.W(Vector3(1.3 - 0.15 * t, 7.0 + 0.1 * t, z0 + 0.5 * t)), boss.W(Vector3(0.0, 8.3, 15.6)), 60.0], 99.0)
@@ -322,6 +322,10 @@ func enter_end() -> void:
 func stone() -> void:
     if heart != null: return
     heart = Heart.new(self); heart.build()
+## 外からの引きの画になったら、警報を止める。鳴りかけの音も、すっと消す
+func siren_off() -> void:
+    siren_t = INF
+    if sound != null: sound.hush("siren", 0.25)
 ## 部屋の色を赤へ。壁の灯りが回る
 func redden(k: float) -> void: red_to = k
 func deep_dt(dt: float) -> void:

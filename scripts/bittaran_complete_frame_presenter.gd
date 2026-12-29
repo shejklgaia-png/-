@@ -33,6 +33,6 @@ func _sync_battle_fov() -> void:
     if source_size.x <= 1.0 or source_size.y <= 1.0:
         return
     var desired_fov: float = DisplayProfile.vertical_fov(
-        61.0, source_size)
+        DisplayProfile.battle_fov_for(61.0), source_size)
     if not is_equal_approx(battle_camera.fov, desired_fov):
         battle_camera.fov = desired_fov

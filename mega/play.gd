@@ -288,7 +288,7 @@ func roar(jaw := 36.0, shake := 0.6) -> void: boss.tw("jaw", jaw, 0.22, "out"); 
 func look_at_film(k: String, f: Callable, rate := 1.6) -> void:
     if touch or not act in ["", "land"]: return
     peek = k; film(f, rate)
-func unlook() -> void: if peek in ["rise", "open", "deck", "bed"] and (touch or not act in ["", "land", "hurt"]): peek = ""; game_cam(3.2)
+func unlook() -> void: if peek in ["roar", "open", "deck", "bed"] and (touch or not act in ["", "land", "hurt"]) or peek == "rise" and surf != "deck1_m": peek = ""; game_cam(3.2)
 ## 見上げる絵。セラの後ろの低い所から、こちらを見る顔を上に入れる
 func up_shot(back := 7.4) -> Callable:
     return func(t: float):
@@ -382,16 +382,18 @@ func gouge_at(to: Node3D, z: Vector3, yaw: float, deep: bool) -> void:
 func beast() -> void:
     var g := gen; var rig: RefCounted = boss.rig; hd = "rise"; foes.head.hp = 1.0; head_goal = map.rest * Vector3(21, 16, 3); note("head rise"); say(); camset(0.9); boss.arms.st.mt_L1.on = true; boss.arms.aim("mt_L1", Vector2(150.0, -4.0)); mobs.flee()
     rig.take(); neck_up(); safe = maxf(safe, 1.2); var first := not seen.has("rise"); var t := 0.0
-    if first: seen["rise"] = true; look_at_film("rise", rise_cam, 1.6)      # 引いた絵で、頭が持ち上がって降りてくるまでを見せる。操作は取り上げず、触るか動けば、すぐ普段の画面へ戻る。その間は攻撃しない
+    if first: seen["rise"] = true; peek = "rise"; film(rise_cam, 1.6)      # 引いた絵で、頭が持ち上がって降りてくるまでを必ず見せる。跳んで着いた時は、たいてい指が触れたままなので、触っていても切らない。操作は取り上げず、その間は攻撃しない
     await wait(0.40); if g != gen: return
     # 一度沈んでから、真上へ鎌首をもたげ、機体を越えて外側から下りてくる。顔は最後にこちらを向く
     if not await climb_neck(RISE, func(): return g == gen, func(): _goal(0.12)): return
     # セラの前へ降りてくる。最後はゆっくり、行き過ぎて、戻って止まる
     hd = "hover"; rig.f = 0.85; rig.z = 0.58; rig.idle = 0.6; boss.tw("jaw", 11.0, 0.6); t = 0.0
     while t < 0.95: t += DT; hover(16.0); rig.to.y += 1.3 * smoothstep(0.0, 0.3, t); _goal(0.12); await ticked; if g != gen: return
-    if peek == "rise": film(face_cam(), 99.0)      # 吠える間は、頭のアップ
+    if peek == "rise":      # 吠える間は、頭のアップ。動いている人には、普段の画面で見せる
+        if surf != "deck1_m" or touch or not act in ["", "land"]: peek = ""; game_cam(1.7)
+        else: peek = "roar"; film(face_cam(), 99.0)
     note("head face"); if not await Bellow.bellow(self, boss, fx, {"at": func(): return Rig.wrist(hover_tip() + Vector3(0, 1.5, 0), Vector3(-26.0, 14.0, 0), 11.0), "yaw": func(): return lerpf(-26.0, gaze_yaw(), 0.7), "pitch": 14.0, "ok": func(): return g == gen, "k": 1.0, "hold": 1.5, "each": func(): _goal(0.1)}): return
-    if peek == "rise": peek = ""; game_cam(1.7)
+    if peek == "roar": peek = ""; game_cam(1.7)
     rig.f = 1.05; rig.z = 0.66; rig.idle = 1.0; t = 0.0
     while t < 0.7: t += DT; hover(); _goal(0.1); await ticked; if g != gen: return
     var n := 0

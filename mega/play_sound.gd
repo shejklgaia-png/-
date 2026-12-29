@@ -45,6 +45,11 @@ func bind_combat(battle: Node) -> void:
         engine.acceleration.stream = bank.jet
         engine.sound_ready = true
 
+## 鳴っている音を、sec 秒で消す。まだ鳴っていない予約も取り消す
+func hush(k: String, sec: float) -> void:
+    c.log_snd = c.log_snd.filter(func(q): return q[1] != k)
+    for p in pool: if p.playing and p.stream == bank.get(k): var w := create_tween(); w.tween_property(p, "volume_db", -50.0, sec); w.tween_callback(p.stop)
+
 func _voice() -> int:
     # 残響を切らないように、空きがあれば順番を飛ばす。
     for offset in pool.size():

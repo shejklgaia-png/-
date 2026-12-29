@@ -88,6 +88,7 @@ func goal() -> Vector3:
         "hoist": return boss.W(Vector3(12.4, 26.0, 40.0)) if lifted else boss.W(Vector3(20.6, 18.0, -52.0))
         "deck3": return boss.W(Vector3(10.6, 25.0, -4.0)) if foes.sg2.hp <= 0.0 else boss.W(Vector3(q.x - 0.6, 26.0, 40.0))
         "conv": return boss.W(Vector3(q.x, 32.0, -40.0))
+        "bed" when not leap.is_empty(): return boss.W(Vector3(q.x, 32.0, -70.0))      # ベルトから飛び込む間は、向きを変えない。変えると、セラが画面の外へ出る
         "bed": return boss.W(Vector3(0, 24, -10)) if pt == "S9" else show.rear() + boss.transform.basis * Vector3(lean_x, 0, 0)
         "sh0" when not leap.is_empty(): return boss.W(Vector3(0, 24, -10))
         "sh0", "sh1", "sh2", "sh3": return boss.W(Vector3(0, 12.0, -60.0))
@@ -110,7 +111,7 @@ func say() -> void:
         "hoist": scene("", "第3甲板へ" if lifted else "ブレーキを外す", "flick" if lifted else "slash")
         "deck3" when foes.sg2.hp > 0.0: scene("", "第3甲板を進む", "run")
         "deck3": scene("", "廃品コンベアへ", "flick")
-        "conv": scene("", "廃品コンベアを駆け上がる", "run,flick")
+        "conv": scene("", "廃品コンベアを駆け上がる", "run")
         "bed" when pt == "S9": scene("", "開いた穴から、中心部へ", "flick")
         "bed" when pt == "S7": scene("", "壊れた頭が怒り狂う", "side,slash")
         "bed": scene("", "荷台で頭と戦う", "side,slash")
@@ -162,12 +163,11 @@ func crowd_goal() -> float:
     if surf != "bed" or pt == "S9" or quiet(): return 0.0
     var a: Vector3 = boss.wat("head", Vector3(0, -0.5, 1.0)); var z: Vector3 = boss.wat("jaw", Vector3(0, -1.0, 6.6)); var p := W() + Vector3.UP; return 1.0 - smoothstep(4.0, 8.0, Geometry3D.get_closest_point_to_segment(p, a, z).distance_to(p))
 func jaw_tip() -> Vector3: return boss.wat("jaw", Vector3(0, -1.4, 7.0))
-## 荷台の頭を斬る所は、あごの関節。1つ目は近い側、2つ目は残った側。骨格が出たら、光る動力の筒
+## 荷台の頭を斬る所は、あごの関節。いつもセラのいる側で、壊れるのもその側。骨格が出たら、光る動力の筒(最後の1本は、残った側)
 var js := 1.0
 func mouth() -> Vector3:
     var bone: bool = boss.jaw_n >= 2; var d: float = (W() - boss.wat("head")).dot(boss.parts.head.global_basis.x)
-    if boss.jaw_n == 1: js = 1.0 if boss.jb[-1.0] else -1.0
-    elif boss.jaw_n >= 3: js = boss.jx
+    if boss.jaw_n >= 3: js = boss.jx
     elif absf(d) > 1.0 or not show.stuck: js = 1.0 if d > 0.0 else -1.0      # 正面では、印を左右に行き来させない
     return hinge(js, bone)
 func hit(id: String, raw: float) -> bool:
@@ -185,7 +185,7 @@ func hit(id: String, raw: float) -> bool:
 func broke_part(id: String) -> void:
     if id == "raw":
         show.stuck = false; show.boom(foes.raw.aim.call(), 1.4, 0.6); boss.break_jaw(4 if foes.raw.hp <= 0.0 else 3, false, js); fx.shards(foes.raw.aim.call(), 16, 0.4, 9.0)
-        if foes.raw.hp <= 0.0: note("die", "raw"); quit_act(); show.mad = false; carrier = ""; show.boom(boss.wat("head", Vector3(boss.face, 0.4, 3.6)), 2.4, 1.0); snd("break", 1.0); boss.tw("bed", 0.0, 0.6, "in")
+        if foes.raw.hp <= 0.0: note("die", "raw"); quit_act(); show.mad = false; carrier = ""; show.boom(boss.wat("head", Vector3(js, 0.4, 3.6)), 2.4, 1.0); snd("break", 1.0); boss.tw("bed", 0.0, 0.6, "in")
         else: show.hurt_head(Vector3(-0.8 * boss.jx, 0.5, 0.35), 1.1)
         return
 
@@ -197,7 +197,7 @@ func die(k: String) -> void:
         "brake": note("die", k); ride()
         "horn":
             note("die", k); show.stuck = false; var q := joint_at(js); var out: Vector3 = boss.parts.head.global_basis.x.normalized() * js; show.boom(q, 1.8, 0.8); boss.break_jaw(1, false, js); fx.shards(q, 20, 0.45, 9.0); fx.spark(q, out * 5.0 + Vector3.UP * 2.0, 40, 12.0)
-            show.burst_pipe("head", Vector3(3.7 * js, -1.9, 2.8), Vector3(js, -0.5, 0.3), 2.6, 0.8); snd("break", 1.0); show.hurt_head((boss.transform.basis.inverse() * -out) * 0.9 + Vector3(0, 0.5, 0.3), 1.0); tip("around,slash")
+            show.burst_pipe("head", Vector3(3.7 * js, -1.9, 2.8), Vector3(js, -0.5, 0.3), 2.6, 0.8); snd("break", 1.0); show.hurt_head((boss.transform.basis.inverse() * -out) * 0.9 + Vector3(0, 0.5, 0.3), 1.0); tip("side,slash")
         "face": note("die", k); show.stuck = false; quit_act(); boss.rig.take(); show.boom(joint_at(js), 1.8, 0.9); fx.shards(joint_at(js), 20, 0.45, 9.0); snd("break", 1.0)
         "core": note("die", k); finale()
         _: super.die(k)
@@ -223,8 +223,13 @@ func before(dt: float) -> void:
         if leap.is_empty() and not busy: drift(dt)
         place(); var w := W(); mv = mv.lerp((w - was_w) / maxf(dt, 0.001) * Vector3(1, 0, 1), 0.15); was_w = w
 ## 流れる床、傾く床
+## ベルトの上縁に近づいたら、払わなくても荷台へ飛び込む
+const LIP := 1.6
+func dive_in() -> void:
+    if not live or over or not leap.is_empty() or act == "hurt": return
+    var f: Dictionary = map.find("conv", Map.xz(P), Vector2.ZERO, LIP); if not f.is_empty(): m.hop(f)
 func drift(dt: float) -> void:
-    if surf == "conv": P.z += 1.05 * dt; keep()
+    if surf == "conv": var v: Vector3 = map.rest.basis * boss.conv_dir() * boss.CONV_V; P += Vector3(v.x, 0, v.z) * dt; keep(); dive_in()      # ベルトの桟と同じ向き、同じ速さで、荷台の方へ運ばれる
     elif surf == "bed" and absf(boss.s.bed) > 1.0 and act in ["", "run", "guard"]: P.z -= sin(deg_to_rad(boss.s.bed)) * 4.5 * dt; keep()
 var bit := false; var reaping := false; var lean_x := 0.0      # なぎ払いの溜めの間だけ、少し引いて、頭の回り込んだ方へ画面を寄せる。操作はそのまま
 func after(dt: float) -> void:
@@ -324,12 +329,19 @@ func snap_track() -> void:
 ## 崩れた履帯の、最初に跳び乗る所を指し続ける
 func show_way() -> void:
     var g := gen; go_at = Vector3(21.0, 0.0, 57.2); await until(func(): return surf != "ground", 9999.0); if alive(g): go_at = Vector3.INF
-## 首が外から回り込んで見下ろし、吠える。画面は奪わない。初めての人が最初に見るべきなのは、門の錠なので
+## 首が外から回り込み、門の前にいるセラを、肩越しに覗き込んで吠える。覗き込んで口を開くまでは必ず見せ、その後は、触るか動けば普段の画面へ戻る。操作は取り上げず、その間は撃たれない
 func glance() -> void:
-    var g := gen; loom(Vector3(29.0, 26.4, 4.0), 212.0, 23.0); await wait(5.3); if not alive(g): return
+    var g := gen; pod_t = 7.0; loom(Vector3(29.0, 26.4, 4.0), 212.0, 23.0); await wait(3.65); if not alive(g): return
+    if surf == "deck2" and foes.strut.hp > 0.0:
+        var st := [me()]; peek = "over"
+        film(func(t): st[0] = (st[0] as Vector3).lerp(me(), 0.06); var q: Vector3 = st[0]; var z := maxf(-9.7, q.z - 5.6); return [boss.W(Vector3(maxf(12.0, q.x - 2.6 - 0.36 * (z - q.z + 5.6)), 17.7, z + minf(t, 4.0) * 0.12)), at_face(q), 62.0], 1.7)
+    await wait(1.65); if not alive(g): return
     if surf != "deck2": neck_home(); return
+    show.later(1.2, func(): if alive(g) and peek == "over": peek = "roar")
     await loom_roar(0.8, 1.0); if not alive(g): return
+    if peek in ["over", "roar"]: peek = ""; game_cam(1.6)
     boss.tw("jaw", 8.0, 0.6); eyes(0.0); neck_home(); await wait(5.0); if alive(g): boss.arms.aim("gun", Vector2(0.0, -8.0))
+func at_face(from: Vector3) -> Vector3: return boss.W(from + Vector3.UP * 2.2).lerp(boss.wat("head", Vector3(0, -0.6, 3.0)), 0.80)
 func e_deck2(dt: float) -> void:
     if foes.strut.hp > 0.0:
         pod_t -= dt; if pod_t <= 0.0: pod_t = 3.8; barrage("pod_L0", [Vector2.ZERO, Vector2(-1.6, -2.6), Vector2(1.2, -4.8)], 1.6, 1.9)
@@ -340,6 +352,7 @@ func blink(k: String, on_: Callable) -> void:
 ## 錠が壊れると、門が奥へ開き、支えを失った上のミサイル箱が皿へ滑り落ち、その重みで腕が傾いて、奥のつり台が浮きかける。ブレーキが火花を出して止める。
 ## 操作は取り上げない。カメラの向き(deck2_goal)だけが、箱 → 奥の台 → 通路の奥、の順に追う
 func drop() -> void:
+    if peek in ["over", "roar"]: peek = ""; game_cam(2.6)
     var g := gen; fell_t = 0.0; show.boom(boss.wat("strut", Vector3(0, 1.6, 0)), 1.3, 0.5); boss.smash("strut", Vector3(0.10, 0, -1.25), 0.62, Vector3(1.8, -0.6, 0.4), 0.6); fx.shards(boss.wat("strut", Vector3(0, 1.4, 0)), 8, 0.24, 6.0); snd("break", 0.8); boss.heat("gate", 0.0)
     fx.spark(boss.wat("gate", Vector3(5.0, 1.55, 0)), boss.transform.basis * Vector3(-2.0, 2.0, 3.0), 20, 9.0); snd("clank", 1.0); boss.tw("bar", 1.0, 0.85, "bounce", 0.06); map.unblock("deck2", "strut"); (func(): while alive(g) and fell_t < 9.0: fell_t += DT; await ticked).call(); lead_on(g)
     await wait(0.16); if not alive(g): return
@@ -474,7 +487,7 @@ func _reap() -> void:
     while t < 0.4: t += DT; rig.to = at_.call(-6.0 * sd, 1.5, 180.0); rig.turn(180.0 - 4.0 * sd, 12.0); await ticked; if not alive(g): return
 ## 頭の半分が砕けて、怒り狂う
 func enter_mad() -> void:
-    var g := gen; freeze(); save("S7"); show.stuck = false; key = Vector3(-0.66, 0.62, -0.43); stand.call_deferred("bed", Vector3(-2.4 * boss.face, 30, -33.0)); await show.crack_head(); if not alive(g): return
+    var g := gen; freeze(); save("S7"); boss.turn_face(js); show.stuck = false; key = Vector3(-0.66, 0.62, -0.43); stand.call_deferred("bed", Vector3(-2.4 * boss.face, 30, -33.0)); await show.crack_head(); if not alive(g): return
     carrier = "bed"; show.quake(); show.cannon(); show.missiles(); camset(0.3); game_cam(2.4); release(); say(); mobs.set_stage("bed"); show.stuck_sec = 3.6; var n := 0
     while alive(g) and foes.raw.hp > 0.0:
         for q in ([[0.60, 0.40], [0.60, 0.30], [0.65, 0.35]] if n == 0 else [[0.55, 0.45], [0.55, 0.30]]): await show.lunge(q[0], false, q[1]); if not alive(g): return

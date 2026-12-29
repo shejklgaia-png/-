@@ -465,13 +465,13 @@ func S7() -> void:
     again.call(); await c.step(c.P + Vector3(3.2 if c.P.x < 0.0 else -3.2, 0, -1.0)); await survive(func(): return stuck)
     await punish("むき出しの芯", func(): return b.wat("head", Vector3(-1.5, 0.5, 3.9)), 0.5, 0.0, ["head", "jaw"], 2)
     mad = false; stuck = false; c.lock_on = false; boom(b.wat("head", Vector3(-1, 0.4, 3.6)), 2.4, 1.0); c.snd("break", 1.0); b.tw("bed", 0.0, 0.6, "in"); await c.wait(0.1)
-func crack_head() -> void:      # 頭の半分が砕ける。先に壊した側(mx の反対)が欠けるので、場面もカメラも左右を合わせる
+func crack_head() -> void:      # 頭の半分が砕ける。いま斬っていた側(mx の反対)が欠けるので、場面もカメラも左右を合わせる
     var mx: float = -b.face
     if demo(): c.board("")
     var h := func(p: Vector3) -> Vector3: return b.wat("head", p)
     var rig: RefCounted = b.rig; rig.take(); rig.begin(); b.s.free = 1.0; b.s.bite = 0.0; stuck = false; b.gaze = null; rig.free_(); rig.idle = 0.4; rig.f = 1.2; rig.z = 0.55; rig.to = unpol(Vector3(180.0 + 3.0 * mx, 20.0, 9.5)); rig.turn(180.0 + 3.0 * mx, 6.0); rig.kick(Vector3(0, 13, 5), Vector3(40 * mx, -150, 0)); b.tw("jaw", 30.0, 0.25)
     c.film(func(t): var f: Vector3 = h.call(Vector3(-0.6 * mx, -1.7, 4.6)); return [b.W(Vector3((6.0 - t * 0.24) * mx, 31.2, -34.6)), f, 58.0], 6.0); await c.wait(0.12)
-    boom(h.call(Vector3(-1.5 * mx, 1.0, 5.0)), 2.6, 1.0); c.snd("break", 1.0); b.break_jaw(2); burst_pipe("head", Vector3(-3.3 * mx, -0.9, 4.6), Vector3(-0.7 * mx, -0.5, 0.8), 4.2, 1.5); later(0.7, func(): burst_pipe("head", Vector3(-2.1 * mx, 1.7, 5.1), Vector3(-0.6 * mx, 1.0, 0.2), 3.0, 1.0)); fx.shards(h.call(Vector3(-1.6 * mx, 0.8, 5)), 30, 0.7, 10.0); fx.shards(h.call(Vector3(0, 2.6, 4)), 18, 0.5, 9.0)
+    boom(h.call(Vector3(-1.5 * mx, 1.0, 5.0)), 2.6, 1.0); c.snd("break", 1.0); b.break_jaw(2, false, b.face); burst_pipe("head", Vector3(-3.3 * mx, -0.9, 4.6), Vector3(-0.7 * mx, -0.5, 0.8), 4.2, 1.5); later(0.7, func(): burst_pipe("head", Vector3(-2.1 * mx, 1.7, 5.1), Vector3(-0.6 * mx, 1.0, 0.2), 3.0, 1.0)); fx.shards(h.call(Vector3(-1.6 * mx, 0.8, 5)), 30, 0.7, 10.0); fx.shards(h.call(Vector3(0, 2.6, 4)), 18, 0.5, 9.0)
     # 痛みで跳ね上がって頭を振り、力が抜けて一度うなだれる
     var at_ := func() -> Vector3: return unpol(Vector3(180.0 + 3.0 * mx, 20.0, 9.5))
     later(0.55, func(): boom(h.call(Vector3(-2.2 * mx, 0.2, 3.4)), 1.4, 0.5)); await Bellow.agony(c, b, fx, {"at": at_, "yaw": func(): return 180.0 + 2.0 * mx, "away": Vector3(0.7 * mx, 0.4, 0.4), "k": 1.15, "sec": 1.0, "ok": func(): return true})

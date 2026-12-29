@@ -1435,7 +1435,7 @@ func _build_camera() -> void:
     camera_focus_follow_xz = _desired_camera_follow_focus_xz()
     camera.keep_aspect = Camera3D.KEEP_HEIGHT
     camera.fov = DisplayProfile.vertical_fov(
-        DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV,
+        DisplayProfile.battle_fov_for(DisplayProfile.COMBAT_REFERENCE_VERTICAL_FOV),
         get_viewport().get_visible_rect().size)  # Original horizontal framing
     camera.near = 0.08
     camera.far = 200.0

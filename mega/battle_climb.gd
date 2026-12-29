@@ -74,18 +74,18 @@ func after(dt: float) -> void:
         for f in later: f.call()
         later.clear(); hint_t = maxf(0.0, hint_t - dt); title_t += dt
         look_back(dt); frame_head(dt); near = map.find(surf, Map.xz(P), Vector2.ZERO, 9.0) if leap.is_empty() else {}; ready_ = near if not near.is_empty() and near.dist <= Map.DEPTH else {}
-        if quiet(): near = {}
+        if quiet() or surf == "conv": near = {}      # ベルトの上縁は、近づけば自動で飛び込む
         if act in ["hurt", "strike", "dash"] or over or quiet(): ready_ = {}
         if not near.is_empty(): marks3.ta = map.skin(surf); marks3.tb = map.skin(near.spot.to)
         marks3.advance(dt, near, ready_, P, map, surf)
-        enemies(dt); mobs.hold = over or quiet() or peek == "end" or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); cut_mobs(); fx.advance(dt)
+        enemies(dt); mobs.hold = over or quiet() or peek in ["end", "over"] or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); cut_mobs(); fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
-    boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 else "")
+    boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 and Profile.get_battle_fov() <= Profile.BATTLE_FOV_DEFAULT else "")      # 映らない部品の一覧は標準の視野角で調べた物。広げている時は全部描く
     wear_view()
 func quiet() -> bool: return false      # 演出の間。敵も目印も止める
 func wear_view() -> void: cam.fov = Profile.vertical_fov(shot_fov(), cam.get_viewport().get_visible_rect().size)
-func shot_fov() -> float: var e: float = cs.fov; return lerpf(e, shot.call.call(T - float(shot.t))[2], smoothstep(0.0, 1.0, shot_w)) if shot_w > 0.0 and not shot.is_empty() else e
+func shot_fov() -> float: var e: float = Profile.battle_fov_for(cs.fov); return lerpf(e, shot.call.call(T - float(shot.t))[2], smoothstep(0.0, 1.0, shot_w)) if shot_w > 0.0 and not shot.is_empty() else e
 ## 面から出さない。置いてある物と縁は硬く止め、動く物(砲身・頭)に押された時だけ滑らせて出す
 func keep() -> void:
     var a := Map.xz(P); var q: Vector2 = map.fit(surf, a); var e: Vector2 = map.fit(surf, q, blocks()); var d := e - q
