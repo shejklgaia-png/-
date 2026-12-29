@@ -40,7 +40,7 @@ func comma(n: int) -> String:
     while t.length() > 3: o = "," + t.right(3) + o; t = t.left(-3)
     return t + o
 var warden: Node3D = null; var room := AABB()      # 最後の番人 / カメラが出ない部屋の範囲
-var mobs: Node3D = null; var tin: Node3D = null; var lines: Node = null
+var mobs: Node3D = null; var lines: Node = null
 ## 小型の敵の弾が体に触れた。台本では、防いでいれば弾き、そうでなければ弾を消すだけ
 func graze(p: Vector3) -> bool:
     if act == "jump": return false

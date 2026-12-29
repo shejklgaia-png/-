@@ -9,11 +9,11 @@ var map := Map.new(); var surf := "ground"; var marks3: Node3D
 var touch := false; var org := Vector2.ZERO; var loc := Vector2.ZERO; var t0 := 0.0; var travel := 0.0; var still_pos := Vector2.ZERO; var still_t := 0.0; var wake := {}
 var want_flick := Vector2.ZERO; var flick_t := 0.0; var tap_t := 0.0
 var at := 0.0; var D := {}; var safe := 0.0; var push := Vector3.ZERO
-var foes := {}; var foe := ""; var gun_t := 1.2; var sg_t := 1.0; var hook := 0; var hook_t := 0.0; var gun_hold := false; var wide := 0.0
+var foes := {}; var foe := ""; var sg_t := 1.0; var hook := 0; var hook_t := 0.0; var wide := 0.0
 var sting := 0.0; var jumps := 0; var hurts := 0; var t_start := 0.0; var over := false; var near := {}; var ready_ := {}; var told := 0
 var show: Node; var bot: Node = null; var sound: Node = null; var log_ev: Array = []
 const TRACK := Vector3(22.2, 2.5, 36.7)      # 履帯の側面の車輪。ここを斬って壊す
-var go_at := Vector3.INF; var swings := 0      # 行く場所の印
+var go_at := Vector3.INF      # 行く場所の印
 var gen := 0; var hd := ""; var hd_c := Vector3.ZERO; var hd_u := Vector3.ZERO; var still_sec := 0.0; var seen := {}; var peek := ""      # 首の場面: ""まだ rise hover bite stuck back done
 const CAMS := {"head": {"r": 9.2, "h": 3.2, "x": -0.4, "w": 0.46, "yaw": 0.0, "up": 2.0, "ahead": 5.0},
     "ground": {"r": 8.4, "h": 3.7, "x": 0.3, "w": 0.20, "yaw": 0.0, "up": 2.2, "ahead": 5.0}, "E": {"r": 7.8, "h": 3.9, "x": 0.2, "w": 0.24, "yaw": 0.0, "up": 1.9, "ahead": 5.0},
@@ -29,7 +29,7 @@ func begin() -> void:
     show = load("res://mega/script_climb.gd").new(); show.c = self; show.b = boss; show.fx = fx; add_child(show); boss.snd = snd
     fx.me = W
     marks3 = load("res://mega/marks.gd").new(); world.add_child(marks3)
-    mobs = load("res://mega/mobs.gd").new(); mobs.c = self; mobs.b = boss; mobs.fx = fx; world.add_child(mobs); mobs.setup(); tin = load("res://mega/tin.gd").new(); tin.c = self; tin.b = boss; boss.add_child(tin); tin.setup(mobs.tin, boss.shared); sun_map.cast(tin); mobs.level = int(opt.get("mobs", "2"))
+    mobs = load("res://mega/mobs.gd").new(); mobs.c = self; mobs.b = boss; mobs.fx = fx; world.add_child(mobs); mobs.setup(); mobs.level = int(opt.get("mobs", "2"))
     hud.set_script(load("res://mega/play_hud.gd")); hud.font = load("res://scripts/sera_labo_round_skin.gd").equipment_font(); hud.c = self
     if ResourceLoader.exists("res://mega/play_sound.gd") and opt.out == "": sound = load("res://mega/play_sound.gd").new(); add_child(sound)
     reset()
@@ -43,19 +43,18 @@ func begin() -> void:
 
 func reset() -> void:
     gen += 1; big = ""; hd = ""; boss.rig.on = false; boss.rig.rings.clear(); still_sec = 0.0; boss.gaze = null; boss.heat("eye", 0.0); boss.s.merge({"neck": boss.DOCK, "t0yaw": 60.0, "sway": 1.0, "watch": 1.0, "free": 0.0, "cowl": 0.0, "jaw": 8.0, "pitch": 0.0, "nyaw": 0.0}, true)
-    boss.tweens.clear(); boss.dead.clear(); boss.burning.clear(); boss.s.merge({"tilt": 0.0, "snap": 0.0, "shake": 0.0, "brk": 0.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "tipw": 0.0, "swing": 0.0, "t1roll": 0.0, "roll": 0.0}, true); boss.hand.clear(); boss.arms.st.mt_L1.on = true; boss.arms.set_now("mt_L1", 20.0, -6.0); boss.arms.set_now("mt_L0", 50.0, -4.0); gun_hold = false
-    for i in boss.small_live.size(): boss.small_live[i] = true; boss.burn("sg_%d" % i, 0.0); boss.arms.st["sg_%d" % i].rate = 190.0
+    boss.tweens.clear(); boss.dead.clear(); boss.burning.clear(); boss.s.merge({"tilt": 0.0, "snap": 0.0, "shake": 0.0, "brk": 0.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "tipw": 0.0, "swing": 0.0, "t1roll": 0.0, "roll": 0.0, "bar": 0.0}, true); boss.hand.clear(); boss.arms.st.mt_L1.on = true; boss.arms.set_now("mt_L1", 20.0, -6.0); boss.arms.set_now("mt_L0", 50.0, -4.0); boss.arms.st.mt_L1.rate = 80.0
+    for i in boss.small_live.size(): if i != 1: boss.small_live[i] = true; boss.burn("sg_%d" % i, 0.0); boss.arms.st["sg_%d" % i].rate = 190.0
     boss.burn("track_L0", 0.0); boss.heat("track_L0", 0.0); boss.snap_was = 0.0; boss.belt_was = INF; boss.burn("mt_L1", 0.0); boss.burn("mt_L1_b", 0.0); boss.advance_z = 0.0; boss.drive = 0.0; boss.zone({"R": false}); boss.apply(0.0)
     map.build(); map.whole(true); surf = "ground"; P = Vector3(24.5, 0, 63.5); on = false; carrier = ""; show_ui = true; cut = true; over = false; face = Vector3.ZERO
     foes = {"track": {"name": "履帯", "hp": 1.0, "surf": "ground", "aim": func(): return boss.W(TRACK), "stand": func(): return Map.xz(boss.W(TRACK)) + Vector2(3.0, 0), "dmg": [0.13, 0.13, 0.26]}, "sg9": {"name": "小砲台", "hp": 1.0, "surf": "deck1_f", "aim": func(): return boss.wat("sg_9", Vector3(0, 1.1, 0)), "stand": func(): return Map.xz(map.rest * Vector3(18.7, 9.5, 36.3)), "dmg": [0.5, 0.5, 0.5]},
-        "gun": {"name": "中砲台", "hp": 1.0, "surf": "deck1_m", "aim": func(): return boss.wat("mt_L1_b", Vector3(0, 0, 11.8)), "stand": gun_stand, "dmg": [0.18, 0.18, 0.30]},
         "head": {"name": "顎の関節", "hp": 0.0, "surf": "deck1_m", "aim": func(): return hinge(-1.0), "stand": func(): return Map.xz(hinge(-1.0)) - Map.xz(boss.parts.head.global_basis.x).normalized() * 1.6, "dmg": [0.27, 0.27, 0.46]}}
-    foe = "sg9"; hook = 0; gun_t = 1.4; sg_t = 1.6; jumps = 0; hurts = 0; safe = 0.0; near = {}; ready_ = {}
+    foe = "sg9"; hook = 0; sg_t = 1.6; jumps = 0; hurts = 0; safe = 0.0; near = {}; ready_ = {}
     if act != "": quit_act()
     brew_off()
     for q in gouges + pits + held: q.queue_free()
     pits.clear(); held.clear()
-    gouges.clear(); mobs.clear(); mobs.set_stage(surf); tin.reset()
+    gouges.clear(); mobs.clear(); mobs.set_stage(surf)
     t_start = T; say(); camset(0.01); opening()
 func say() -> void:
     match surf:
@@ -63,14 +62,11 @@ func say() -> void:
         "ground", "E", "C", "A": scene("", "崩れた履帯を登る", "flick")
         "deck1_f": scene("", "割れた床を越える", "flick")
         "deck1_m" when hd in ["rise", "hover", "bite", "stuck"]: scene("", "首が襲ってくる", "side,slash")
-        "deck1_m": scene("", "砲を壊して足場にする" if foes.gun.hp > 0 else "倒れた砲身へ", "side,slash" if foes.gun.hp > 0 else "flick")
+        "deck1_m" when hd == "done": scene("", "倒れた砲身へ", "flick")
+        "deck1_m": scene("", "", "")
         "barrel", "roof": scene("", "砲身を駆け上がる", "")
         "deck2": scene("", "第2甲板", "")
-func camset(sec := 0.8) -> void: camto(CAMS["head" if hd in ["rise", "hover", "bite", "stuck"] else surf], sec)
-func gun_stand() -> Vector2:
-    var m: Vector3 = map.rest * boss.at("mt_L1_b", Vector3(0, 0, 12.5)); var k: Vector3 = map.rest * boss.at("mt_L1_b", Vector3(0, 0, 6)); var u := Map.xz(m - k).normalized(); return Map.xz(m) + u * 1.15 + Vector2(-0.3, 0)
-
-# 機体に乗っている間は、揺れに合わせて動く
+func camset(sec := 0.8) -> void: camto(CAMS["head" if hd in ["rise", "hover", "bite", "stuck", "back"] else surf], sec)
 func W() -> Vector3:
     if map.S.has(surf) and map.S[surf].boss: return boss.transform * (map.rest.affine_inverse() * P)
     return P
@@ -82,7 +78,8 @@ func goal() -> Vector3:           # カメラが向く先
         "C": return Vector3(18.6, 6.5, 40.5)
         "A": return Vector3(18.2, 9.5, 31.0)
         "deck1_f": return map.rest * Vector3(18.0, 11.5, 8.0)
-        "deck1_m" when hd in ["rise", "hover", "bite", "stuck"]: return head_goal
+        "deck1_m" when hd == "back": return map.rest * Vector3(20.6, 17.0, 1.0)      # 倒れてくる中砲台と、ぶつかってくる頭
+        "deck1_m" when hd in ["", "rise", "hover", "bite", "stuck"]: return head_goal if hd != "" else map.rest * Vector3(20.0, 14.0, 2.0)
         "deck1_m": var m: Vector3 = map.rest * boss.at("mt_L1_b", Vector3(0, 0, 7)); return m if P.z > m.z + 3.5 else map.rest * Vector3(17.2, 15.0, -1.0)
         "barrel": return map.rest * boss.at("mt_L1", Vector3(-0.6, 4.0, -3.0))
         "roof": return map.rest * Vector3(11.6, 15.5, -5.6)
@@ -121,7 +118,7 @@ func control(dt: float) -> void:
     if wake.has("t"): wake.t += dt; if wake.t > 0.35: wake = {}
     foe = ""
     look_back(dt)
-    for k in foes: if foes[k].hp > 0.0 and not (k == "gun" and foes.head.hp > 0.0) and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
+    for k in foes: if foes[k].hp > 0.0 and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
     if foe != "" and (foes[foe].aim.call() - W()).dot(Vector3(sin(cyaw), 0, cos(cyaw))) < -1.5: foe = ""      # 後ろへ過ぎた砲台は狙い続けない
     lock_on = foe != ""; lock_name = foes[foe].name if foe != "" else ""; lock_hp = foes[foe].hp if foe != "" else -1.0
     lock = foes[foe].aim if foe != "" else goal; cam_at = goal
@@ -223,7 +220,7 @@ func on_strike(_dt: float) -> void:
         D.done = true; mobs.sweep(W() + Vector3(sin(bodyyaw), 0.9, cos(bodyyaw)) * Vector3(1.1, 1, 1.1), 2.2)
         if D.ok and foe != "":
             var p: Vector3 = lock.call(); burst.call("start_burst", p, Vector3.RIGHT); fx.shards(p, 4, 0.16, 6.0); snd("hit%d" % (k + 1), 1.0); boss.s.shake = maxf(boss.s.shake, 0.18 if k < 2 else 0.38)
-            for q in {"sg9": ["sg_9"], "gun": ["mt_L1_b", "mt_L1"], "head": ["head", "jaw"]}[foe]: boss.flash(q)
+            for q in {"sg9": ["sg_9"], "head": ["head", "jaw"]}[foe]: boss.flash(q)
             foes[foe].hp = maxf(0.0, foes[foe].hp - foes[foe].dmg[k]); note("hit", [foe, snappedf(foes[foe].hp, 0.01)])
             if foes[foe].hp < 0.01: foes[foe].hp = 0.0; die(foe); return
     if D.done and flick_t > 0.0 and act == "strike": quit_act(); flick(); return
@@ -234,14 +231,7 @@ func on_strike(_dt: float) -> void:
 func die(k: String) -> void:
     note("die", k)
     if k == "head": quit_act(); return
-    if k == "sg9": show.kill_small(9); boss.arms.st.sg_9.wy += 34.0; show.boom(boss.wat("sg_9", Vector3(0, 1, 0)), 1.2, 0.4); return
-    boss.burn("mt_L1", 0.55); boss.burn("mt_L1_b", 0.25); show.boom(boss.wat("mt_L1", Vector3(0, 2, 0)), 2.4, 1.0); snd("break", 1.0); boss.arms.st.mt_L1.on = false; boss.tw("t1pitch", 21.0, 0.25, "out"); boss.tw("t1yaw", 14.0, 0.3); boss.tw("t1roll", show.GUN_DOWN.y, 0.8)
-    quit_act(); var u := gun_stand() - Map.xz(map.rest * boss.at("mt_L1_b", Vector3(0, 0, 6))); step_go(Vector3(u.x * 0.6 - 1.0, 0, u.y).normalized()); fall()
-func fall() -> void:
-    var g := gen; await wait(0.5); if g != gen: return
-    show.boom(boss.wat("mt_L1_b", Vector3(0, 0, 1)), 1.3, 0.6); boss.tw("t1pitch", show.GUN_DOWN.x, 0.55, "bounce"); await wait(0.5); if g != gen: return
-    fx.dust(boss.wat("mt_L1_b", Vector3(0, -0.8, 12)), 1.8, 10); snd("slam", 0.9); boss.s.shake = 0.8; boss.burning.append(["mt_L1", 0.0, Vector3(-1.4, 3.2, -1.8), 0.4]); await wait(0.25); if g != gen: return
-    if foes.gun.hp <= 0.0 and not map.S.has("barrel"): boss.s.t1pitch = show.GUN_DOWN.x; boss.s.t1roll = show.GUN_DOWN.y; boss.s.t1yaw = 14.0; boss.apply(0.0); map.gun_down(boss); say()
+    if k == "sg9": show.kill_small(9); boss.arms.st.sg_9.wy += 34.0; show.boom(boss.wat("sg_9", Vector3(0, 1, 0)), 1.2, 0.4)
 
 # ---- 長押し: 防ぐ
 func on_guard(_dt: float) -> void:
@@ -273,71 +263,11 @@ func enemies(dt: float) -> void:
         if sg_t <= 0.0:                    # 懐に入られると、砲身が長くて狙えない
             if (lock.call() - W()).length() < 5.5 and foe == "sg9": sg_t = 0.6
             else: sg_t = 2.8; volley()
-    if surf == "deck1_m" and foes.gun.hp > 0.0 and hd == "done":
-        gun_t -= dt
-        if gun_set() and gun_t <= 0.0: gun_t = 2.4; swings += 1; if swings % 2 == 0: batter()
-        else: cannon()
     if hook == 1:
         hook_t += dt
         if hook_t > 0.2: hook = 2; crack()
 ## 連射: 砲身が向き切ってから、砲身の向きへまっすぐ出る(向き・射線の決まりは spray と同じ)
 func volley() -> void: show.spray(9, 5, 0.15, Vector3.ZERO, func(w: Vector3): if foes.sg9.hp > 0.0: blow(w, 0.45))
-## 中砲台を、甲板の先を狙う構えへ下ろす。第2甲板の縁をよけて、外側から下ろす
-func gun_set() -> bool:
-    var a = boss.arms; var q: Dictionary = a.st.mt_L1
-    if q.on:
-        a.aim("mt_L1", Vector2(15.0, 27.0))
-        if a.ready("mt_L1"): q.on = false; boss.tw("t1yaw", 14.0, 0.4); boss.tw("t1pitch", 29.0, 0.5)
-        return false
-    return not gun_hold and absf(boss.s.t1pitch - 29.0) < 0.2 and absf(boss.s.t1yaw - 14.0) < 0.2
-## 砲身を床へ叩きつける打撃。高く持ち上げて、いちばん上で震えながら止まり、一瞬で落ちて、床に食い込んだまま止まる。1回目は長くためて、2回目は間を詰める。
-## 上で止まる間の終わりに向きが決まるので、そこで横へ離れれば当たらない。食い込んでいる間は、砲口を斬れる
-func batter() -> void:
-    var g := gen; var bad := func() -> bool: return g != gen or foes.gun.hp <= 0.0
-    gun_hold = true; note("swing"); var n := 0
-    for q in [[0.62, 0.62, 0.62], [0.34, 0.30, 0.95]]:      # [持ち上げる, 止まる, 食い込んでいる]
-        var y0: float = boss.s.t1yaw; var p0: float = boss.s.t1pitch; var y1 := slam_yaw(); var up := -32.0; var t := 0.0; snd("creak", 0.9); snd("winch", 0.8)
-        while t < q[0]:      # 腰を沈めるように一度重く、それから一気に上がる
-            t += DT; var u := t / float(q[0]); var v := u * u * (3.0 - 2.0 * u); y1 = lerpf(y1, slam_yaw(), 0.2); boss.s.t1yaw = lerpf(y0, y1, v); boss.s.t1pitch = legal(lerpf(p0, up, v) + 2.0 * sin(PI * minf(1.0, u * 3.0)) * (1.0 - u)); boss.s.t1roll = -1.4 * v
-            if fmod(t, 0.1) < DT: fx.steam(boss.wat("mt_L1", Vector3(0, 2.4, 1.0)), Vector3(randf_range(-2, 2), 2.0, 1.0), 0.3)
-            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
-        snd("clank", 0.9); fx.steam(boss.wat("mt_L1", Vector3(0, 2.4, 1.0)), Vector3(3, 3.0, 1.0), 0.6); t = 0.0; var top: float = boss.s.t1pitch; y0 = boss.s.t1yaw
-        while t < q[1]:      # 上で止まる。力がたまるほど細かく震える。向きは終わりの0.2秒で決まる
-            t += DT; var u := t / float(q[1]); if t < q[1] - 0.20: y0 = move_toward(y0, slam_yaw(), 46.0 * DT)
-            boss.s.t1yaw = y0 + 0.35 * u * sin(t * 71.0); boss.s.t1pitch = legal(top - 1.6 * u + 0.30 * u * sin(t * 83.0)); if t < 0.10: boss.s.t1pitch = legal(top - 2.4 * sin(PI * t / 0.10))
-            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
-        boss.s.t1yaw = y0; top = boss.s.t1pitch; var low := SLAM_LOW; t = 0.0; snd("swing", 1.0)
-        while t < 0.13: t += DT; boss.s.t1pitch = lerpf(top, low, pow(minf(1.0, t / 0.13), 2.4)); boss.s.t1roll = lerpf(-1.4, 1.6, t / 0.13); await ticked; if bad.call(): boss.s.t1roll = 0.0; return
-        var e: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 11.9)); var a: Vector3 = boss.wat("mt_L1_b", Vector3(0, 0, 6.0)); var w := W(); var hit_: Vector3 = boss.transform.affine_inverse() * e; hit_.y = 9.5; hit_ = boss.W(hit_)
-        snd("slam", 1.0); snd("boom", 0.6); boss.s.shake = maxf(boss.s.shake, 0.75); fx.slam(hit_, SLAM_R); fx.dust(hit_, 2.8, 14); fx.shards(hit_ + Vector3.UP * 0.2, 22, 0.42, 10.0); fx.spark(hit_ + Vector3.UP * 0.3, Vector3.UP * 3.0, 34, 13.0)
-        for k in 5: fx.dust(a.lerp(e, k / 4.0) * Vector3(1, 0, 1) + Vector3(0, hit_.y, 0), 0.9, 4)
-        var c2 := Geometry2D.get_closest_point_to_segment(Map.xz(w), Map.xz(a), Map.xz(e)); var f := Map.xz(a).distance_to(c2) / maxf(Map.xz(a).distance_to(Map.xz(e)), 0.1)
-        if Map.xz(w).distance_to(Map.xz(hit_)) < SLAM_R or (c2.distance_to(Map.xz(w)) < 1.7 and lerpf(a.y, e.y, f) < w.y + 3.0): club((w - hit_) * Vector3(1, 0, 1) if Map.xz(w).distance_to(Map.xz(hit_)) > 0.3 else -boss.transform.basis.z)
-        t = 0.0; boss.s.t1roll = 1.6
-        while t < q[2]:      # 食い込んで止まる。重さで一度だけ浮いて、また落ちる
-            t += DT; var h := maxf(0.0, sin(PI * clampf((t - 0.03) / 0.20, 0.0, 1.0))); boss.s.t1pitch = legal(low - 2.6 * h); boss.s.t1roll = 1.6 * exp(-7.0 * t) * cos(t * 26.0); if t - DT < 0.23 and t >= 0.23: snd("clank", 0.9); boss.s.shake = maxf(boss.s.shake, 0.22); fx.dust(hit_, 1.4, 6)
-            await ticked; if bad.call(): boss.s.t1roll = 0.0; return
-        n += 1
-    boss.s.t1roll = 0.0; snd("drag", 0.7); boss.tw("t1yaw", 14.0, 0.6, "io"); boss.tw("t1pitch", 29.0, 0.6, "io"); await wait(0.65); if g == gen: gun_hold = false
-## 砲身をセラの方へ向ける角度と、いまの向きで許される上下
-func slam_yaw() -> float:
-    var o: Vector3 = boss.at("mt_L1"); var m: Vector3 = boss.transform.affine_inverse() * W() + arm_way * 0.12; return clampf(rad_to_deg(atan2(m.x - o.x, m.z - o.z)), 10.0, 20.5)      # この幅なら、張り出した庇にも手すりにも当たらずに、床まで振り下ろせる(t_arc.gd で確かめた)
-const SLAM_R := 3.1; const SLAM_LOW := 34.6      # 砲口が床板に食い込む角度
-func legal(p: float) -> float: return clampf(p, -34.0, SLAM_LOW)
-func club(_d: Vector3) -> void: pass
-## 至近の爆発。範囲の中にいれば吹き飛ばす
-func blast(p: Vector3, r: float) -> void: blow(p, r)
-## 床へ向けた至近の砲撃。撃った瞬間に着弾するので、弾は飛ばさず、砲口の火と床の爆発が同時に起きる。撃つ前に砲口が焼けて煙が漏れる。輪の外へ離れれば当たらない
-const BLAST := 2.9
-func cannon() -> void:
-    var g := gen; var q: Array = boss.arms.now("mt_L1"); var h: Dictionary = boss.arms.ray(q[0], q[0] + q[1] * 40.0, ["mt_L1", "mt_L1_b"]); if h.is_empty(): return
-    gun_hold = true; fx.warn(boss.W(h.p), BLAST, 1.05); fx.glow(func(): return boss.W(boss.arms.now("mt_L1")[0]), 0.92, 0.52); snd("lock", 0.4); snd("charge", 0.6); var t := 0.0; var p0: float = boss.s.t1pitch
-    while t < 0.92: t += DT; boss.s.t1pitch = legal(p0 - 1.6 * smoothstep(0.0, 0.7, t) + 0.22 * smoothstep(0.3, 0.9, t) * sin(t * 77.0)); await ticked; if g != gen or foes.gun.hp <= 0.0: gun_hold = false; return
-    var m: Vector3 = boss.W(q[0]); var w: Vector3 = boss.W(h.p); var u := (w - m).normalized()
-    snd("cannon", 1.0); snd("boom", 0.7); fx.add_puff(m, Vector3.ZERO, 1.3, 0.10, Color.WHITE, true); fx.muzzle(m, u, 0.6)
-    for i in 7: fx.add_puff(m.lerp(w, (i + 0.5) / 7.0), u * 9.0, 0.55, 0.13, Color("ffd257"), true, 1.6)      # 砲口から床まで、火がひと続きに走る
-    fx.explode(w + Vector3.UP * 0.5, 2.2); fx.slam(w, BLAST); fx.dust(w, BLAST, 16); fx.shards(w + Vector3.UP * 0.3, 24, 0.40, 11.0); boss.s.shake = maxf(boss.s.shake, 0.7); blast(w, BLAST - 0.2)
-    boss.tw("t1pitch", 21.0, 0.07, "out"); boss.tw("t1pitch", 29.0, 0.6, "io", 0.10); boss.s.t1roll = -1.8; boss.tw("t1roll", 0.0, 0.5, "io"); await wait(0.2); if g == gen: gun_hold = false      # 反動
 func crack() -> void:
     var g := gen; var n0: int = show.slams; show.hook_slam(Vector3(20.2, 9.5, 19.4), 2.0, 2.9); await until(func(): return show.slams > n0, 4.0); if g != gen: return
     boss.tw("brk", 1.0, 1.1, "in"); snd("break", 0.9); show.boom(boss.W(Vector3(20, 9, 19.4)), 1.5, 0.9); await until(func(): return boss.s.brk > 0.30, 2.0); if g != gen: return
@@ -354,6 +284,11 @@ func eyes(on_: float, sec := 0.0) -> void:
     var g := gen; var n := int(sec / DT); for i in n: if g != gen: return
     else: boss.heat("eye", on_ * (i + 1.0) / n); await ticked
 func roar(jaw := 36.0, shake := 0.6) -> void: boss.tw("jaw", jaw, 0.22, "out"); boss.s.shake = maxf(boss.s.shake, shake); snd("roar", 1.0)
+## 見せるだけの映像。操作は取り上げない。もう動いている時は始めず、指が触れるか動き出せば、すぐ普段の画面へ戻る(battle.gd の _begin_drag と、下の unlook)
+func look_at_film(k: String, f: Callable, rate := 1.6) -> void:
+    if touch or not act in ["", "land"]: return
+    peek = k; film(f, rate)
+func unlook() -> void: if peek in ["rise", "open", "deck", "bed"] and (touch or not act in ["", "land", "hurt"]): peek = ""; game_cam(3.2)
 ## 見上げる絵。セラの後ろの低い所から、こちらを見る顔を上に入れる
 func up_shot(back := 7.4) -> Callable:
     return func(t: float):
@@ -371,6 +306,7 @@ func opening() -> void:
     if peek == "open": peek = ""; game_cam(1.5)
 ## 手を離して立ち止まり、弾も来ていない時だけ、顔を見上げる。触ればすぐ戻る
 func look_back(dt: float) -> void:
+    unlook()
     for q in gouges + pits: q.advance(dt)
     if not brew.is_empty() and is_instance_valid(brew.n) and not brew.n.done: brew.n.step.emit()
     _held(dt)
@@ -446,7 +382,7 @@ func gouge_at(to: Node3D, z: Vector3, yaw: float, deep: bool) -> void:
 func beast() -> void:
     var g := gen; var rig: RefCounted = boss.rig; hd = "rise"; foes.head.hp = 1.0; head_goal = map.rest * Vector3(21, 16, 3); note("head rise"); say(); camset(0.9); boss.arms.st.mt_L1.on = true; boss.arms.aim("mt_L1", Vector2(150.0, -4.0)); mobs.flee()
     rig.take(); neck_up(); safe = maxf(safe, 1.2); var first := not seen.has("rise"); var t := 0.0
-    if first: seen["rise"] = true; call("freeze"); peek = "rise"; film(rise_cam, 1.6)      # 引いた絵で、頭が持ち上がって降りてくるまでを見せる。その間は攻撃しない
+    if first: seen["rise"] = true; look_at_film("rise", rise_cam, 1.6)      # 引いた絵で、頭が持ち上がって降りてくるまでを見せる。操作は取り上げず、触るか動けば、すぐ普段の画面へ戻る。その間は攻撃しない
     await wait(0.40); if g != gen: return
     # 一度沈んでから、真上へ鎌首をもたげ、機体を越えて外側から下りてくる。顔は最後にこちらを向く
     if not await climb_neck(RISE, func(): return g == gen, func(): _goal(0.12)): return
@@ -455,18 +391,60 @@ func beast() -> void:
     while t < 0.95: t += DT; hover(16.0); rig.to.y += 1.3 * smoothstep(0.0, 0.3, t); _goal(0.12); await ticked; if g != gen: return
     if peek == "rise": film(face_cam(), 99.0)      # 吠える間は、頭のアップ
     note("head face"); if not await Bellow.bellow(self, boss, fx, {"at": func(): return Rig.wrist(hover_tip() + Vector3(0, 1.5, 0), Vector3(-26.0, 14.0, 0), 11.0), "yaw": func(): return lerpf(-26.0, gaze_yaw(), 0.7), "pitch": 14.0, "ok": func(): return g == gen, "k": 1.0, "hold": 1.5, "each": func(): _goal(0.1)}): return
-    if peek == "rise": peek = ""; game_cam(1.7); call("release"); say()
+    if peek == "rise": peek = ""; game_cam(1.7)
     rig.f = 1.05; rig.z = 0.66; rig.idle = 1.0; t = 0.0
     while t < 0.7: t += DT; hover(); _goal(0.1); await ticked; if g != gen: return
     var n := 0
     while foes.head.hp > 0.0:
         n += 1; await bite(n % 2 == 0 or n > 4, 0.95 if n < 3 else 0.85); if g != gen: return
-    # 追い返す。痛みで跳ね上がり、首を振って、来た道を戻って収まる
-    hd = "back"; eyes(0.0); rig.take(); rig.free_(); var q0 := joint_at(-1.0); show.boom(q0, 1.5, 0.8); boss.burning.append(["head", 0.0, Vector3(-3.6, -1.6, 2.6), 0.5]); note("head back"); say(); camset(1.0)
-    if not await Bellow.agony(self, boss, fx, {"at": func(): return Vector3(26.6, 21.5, 3.0), "yaw": func(): return -20.0, "away": Vector3(0.75, 0.2, 0.1), "ok": func(): return g == gen, "sec": 1.05}): return
-    boss.tw("jaw", 8.0, 0.8); gun_t = 3.0; neck_home(); await wait(1.5); if g != gen: return      # 頭が高く上がって砲塔の上が空いたら、先へ進めるようにする
-    boss.arms.aim("mt_L1", Vector2(15.0, 27.0)); hd = "done"; say(); await wait(3.4); if g != gen: return
+    await topple()
+## あごの関節を壊された頭が、痛みで跳ね上がり、振り回した鼻先が、こちらを狙いに回ってきた中砲台の砲身へ激突する。砲塔ごと前へ倒れ、砲身が床へ落ちて、第2甲板への橋になる。操作はずっと手元のまま
+const FELL := 14.0      # 倒れた砲身の向き
+func topple() -> void:
+    var g := gen; var rig: RefCounted = boss.rig; hd = "back"; eyes(0.0); rig.take(); var j: int = rig.job; rig.free_(); var q0 := joint_at(-1.0); show.boom(q0, 1.5, 0.8); boss.burning.append(["head", 0.0, Vector3(-3.6, -1.6, 2.6), 0.5]); note("head back"); say(); camset(0.7)
+    var bad := func() -> bool: return g != gen or j != rig.job
+    # 1. のけぞって吠える。その間に、砲塔がセラへ向き直る
+    boss.arms.st.mt_L1.rate = 165.0; boss.arms.aim("mt_L1", Vector2(FELL, -12.0)); snd("winch", 0.8); snd("roar", 1.0); snd("clank", 0.8); boss.s.shake = maxf(boss.s.shake, 0.6)
+    boss.tweens = boss.tweens.filter(func(q): return q.k != "jaw"); rig.f = 1.45; rig.z = 0.5; rig.idle = 0.2; rig.kick(Vector3(11.0, 13.0, 1.5), Vector3(60.0, -170.0, 0)); var t := 0.0; var j0: float = boss.s.jaw
+    while t < 0.72:
+        t += DT; var x := t / 0.72; var w := sin(TAU * 1.5 * x) * (1.0 - 0.6 * x); rig.to = Vector3(30.1, 25.4 + 2.6 * x, 3.0) + Vector3(0.4, 0, 1.4) * w; rig.turn(-14.0 + 20.0 * w, lerpf(-22.0, -4.0, x), 4.0 * w); boss.s.jaw = lerpf(j0, 44.0, minf(1.0, t / 0.14)) + 2.6 * sin(t * 47.0) * (1.0 - x)
+        await ticked; if bad.call(): return
+    # 2. 支えを失った首が、行き過ぎて止まり、内側へ倒れ込み始める
+    t = 0.0; snd("creak", 1.0); boss.arms.st.mt_L1.on = false; var y0: float = boss.s.t1yaw; var p0: float = boss.s.t1pitch
+    while t < 0.42:
+        t += DT; var x := smoothstep(0.0, 0.42, t); rig.to = Vector3(28.6, 28.6, 3.6); rig.turn(lerpf(-14.0, 22.0, x), lerpf(-4.0, -14.0, x), 4.0 * x); boss.s.t1yaw = lerp_angle(deg_to_rad(y0), deg_to_rad(FELL), x) * 180.0 / PI; boss.s.t1pitch = lerpf(p0, -12.0, x)
+        await ticked; if bad.call(): return
+    # 3. 頭の重さごと、鼻先を砲身の上へ叩きつける
+    var aim_ := func(over: float) -> Vector3: return boss.at("mt_L1_b", Vector3(0.0, 1.05, 6.4)) + Vector3(0.3, over, 0.0)
+    var e1 := Vector3(-66.0, 34.0, -4.0); var a: Vector3 = rig.p; var e0: Vector3 = rig.e; var j1: float = boss.s.jaw; snd("swing", 1.0); t = 0.0; clear_bore()
+    while t < 0.30:
+        t += DT; var u := pow(clampf(t / 0.30, 0.0, 1.0), 2.0); boss.s.jaw = lerpf(j1, 9.0, u); rig.put(a.lerp(Rig.wrist(aim_.call(0.4), e1, 9.0), u) + Vector3(1.2, 1.6, 0) * sin(PI * u) * (1.0 - u), DT); rig.e = e0.lerp(e1, minf(1.0, u * 1.15))
+        await ticked; if bad.call(): return
+    # 4. 激突。砲身は鼻先に押されたまま落ち、砲口が床へ食い込んで跳ねる
+    var hit_: Vector3 = boss.wat("mt_L1_b", Vector3(0, 1.0, 6.0)); boss.s.shake = 1.0; snd("slam", 1.0); snd("break", 1.0); fx.shards(hit_, 24, 0.42, 11.0); fx.spark(hit_, Vector3(3.0, 5.0, 2.0), 40, 13.0); show.boom(boss.wat("mt_L1", Vector3(0, 2, 0)), 2.4, 1.0); boss.burn("mt_L1", 0.55); boss.burn("mt_L1_b", 0.25); note("topple"); t = 0.0
+    while t < 0.17:
+        t += DT; var u := pow(clampf(t / 0.17, 0.0, 1.0), 1.5); boss.s.t1pitch = lerpf(-12.0, show.GUN_DOWN.x + 1.6, u); boss.s.t1roll = lerpf(0.0, show.GUN_DOWN.y + 1.6, u); boss.apply(0.0); if u < 0.75: rig.put(Rig.wrist(aim_.call(0.4), e1, 9.0), DT)
+        elif rig.rail: bounce_off(rig)
+        await ticked; if bad.call(): return
+    if rig.rail: bounce_off(rig)
+    var end_: Vector3 = boss.wat("mt_L1_b", Vector3(0, -0.8, 12.0)); fx.dust(end_, 2.6, 16); fx.shards(end_ + Vector3.UP * 0.4, 16, 0.36, 9.0); fx.spark(end_, Vector3.UP * 3.0, 26, 11.0); snd("slam", 1.0); snd("boom", 0.6); boss.s.shake = 0.95; boss.burning.append(["mt_L1", 0.0, Vector3(-1.4, 3.2, -1.8), 0.4]); t = 0.0
+    while t < 0.62:      # 砲身が跳ね、砲塔の台座が遅れてきしむ
+        t += DT; var h := maxf(0.0, sin(PI * clampf(t / 0.26, 0.0, 1.0))); var h2 := maxf(0.0, sin(PI * clampf((t - 0.26) / 0.16, 0.0, 1.0))); boss.s.t1pitch = show.GUN_DOWN.x - 3.4 * h - 0.9 * h2; boss.s.t1roll = show.GUN_DOWN.y + 2.0 * exp(-7.0 * t) * cos(t * 24.0)
+        if t - DT < 0.26 and t >= 0.26: snd("clank", 0.9); boss.s.shake = maxf(boss.s.shake, 0.35); fx.dust(end_, 1.4, 6)
+        await ticked; if g != gen: return
+    # 5. 橋が落ち着いた。砲口へ案内し、頭は来た道を戻って収まる
+    boss.s.t1pitch = show.GUN_DOWN.x; boss.s.t1roll = show.GUN_DOWN.y; boss.s.t1yaw = FELL; boss.apply(0.0); map.gun_down(boss); hd = "done"; camset(1.1); say(); go_at = boss.wat("mt_L1_b", Vector3(0, 0, 13.2)); go_at.y = W().y; way_out()
+    if j == rig.job: boss.tw("jaw", 8.0, 0.8); neck_home(); await wait(3.4); if g != gen: return
     snd("drag", 0.5); boss.arms.aim("gun", Vector2(0.0, -8.0))
+func bounce_off(rig: RefCounted) -> void: rig.free_(); rig.f = 0.95; rig.z = 0.5; rig.idle = 0.3; rig.to = Vector3(29.0, 25.5, 4.6); rig.kick(Vector3(9.0, 9.0, 1.0), Vector3(40.0, -90.0, 30.0)); rig.turn(-34.0, 16.0); rig.clank(1.0)
+func way_out() -> void: var g := gen; await until(func(): return surf != "deck1_m", 9999.0); if g == gen: go_at = Vector3.INF
+## 砲身の落ちる所にいる時だけ、寸前に横へ跳びのく。ダメージは無い
+func clear_bore() -> void:
+    var o: Vector3 = boss.at("mt_L1_b"); var f := Basis(Vector3.UP, deg_to_rad(FELL)) * Basis(Vector3.RIGHT, deg_to_rad(show.GUN_DOWN.x)) * Vector3.BACK; var a := Map.xz(boss.W(o + f * 6.4)); var e := Map.xz(boss.W(o + f * 13.4)); var p := Map.xz(W()); var c := Geometry2D.get_closest_point_to_segment(p, a, e)
+    if surf != "deck1_m" or p.distance_to(c) > 2.1: return
+    var x := (e - a).normalized().orthogonal(); var s := signf((p - c).dot(x)); if s == 0.0: s = 1.0
+    if not map.inside("deck1_m", c + x * s * 2.3): s = -s
+    quit_act(); step_go(Vector3(x.x, 0, x.y) * s)
 ## 吠える頭のアップ。通路の低い所から見上げ、カメラはほぼ動かさず、頭の動きの大きさを画面いっぱいに見せる
 func face_cam() -> Callable:
     var iv: Transform3D = boss.transform.affine_inverse(); var h0: Vector3 = iv * boss.wat("head", Vector3(0, -0.6, 3.6)); var st := [h0]
@@ -560,10 +538,13 @@ func _held(dt: float) -> void:
     held = held.filter(func(q): return not q.is_queued_for_deletion())
 func _goal(k: float) -> void: head_goal = head_goal.lerp(boss.wat("head", Vector3(0, 0, 4.0)), k)
 func cam_keep(p: Vector3) -> Vector3:
-    if surf != "deck1_m" or not hd in ["rise", "hover", "bite", "stuck"]: return p
+    if surf != "deck1_m" or not hd in ["rise", "hover", "bite", "stuck", "back"]: return p
     var q: Vector3 = boss.transform.affine_inverse() * p; q.x = maxf(q.x, lerpf(17.3, 18.6, wide)); q.z = lerpf(q.z, (boss.transform.affine_inverse() * W()).z + 13.0, wide); return boss.transform * q
 ## 首の場面: セラの足元を画面の下端近くに必ず残し、余った分を顔へ振る
 func cam_aim(p: Vector3, me: Vector3, a: Vector3) -> Vector3:
+    if surf == "deck1_m" and hd == "back":      # セラを画面の下に残したまま見上げて、砲塔が倒れてくるまでを入れる
+        var u := me - p; var w: Vector3 = goal() - p; var yb := atan2(u.x, u.z); yb += clampf(wrapf(atan2(w.x, w.z) - yb, -PI, PI) * 0.8, -0.27, 0.27); var pb := atan2(u.y, Vector2(u.x, u.z).length()) + deg_to_rad(25.0)
+        return p + Vector3(sin(yb) * cos(pb), sin(pb), cos(yb) * cos(pb)) * 12.0
     if surf != "deck1_m" or not hd in ["rise", "hover", "bite", "stuck"]: return a
     var d := me - p; var h := head_goal - p; var y0 := atan2(d.x, d.z); var off := clampf(wrapf(atan2(h.x, h.z) - y0, -PI, PI) * lerpf(0.5, 0.40, wide), -0.19 - 0.12 * wide, 0.19 + 0.12 * wide); var y := y0 + off; var pit := atan2(d.y, Vector2(d.x, d.z).length()) + deg_to_rad(23.5 + 4.5 * wide)
     return p + Vector3(sin(y) * cos(pit), sin(pit), cos(y) * cos(pit)) * 12.0

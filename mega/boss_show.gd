@@ -13,7 +13,7 @@ const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前へ�
 var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
 var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
 var drive := 0.0; var advance_z := 0.0
-var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "press": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
+var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "bar": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
     "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
 var tweens: Array = []
 var gem_yaw := 0.0; var gem_t := 0.0      # 核の回り。斬られると止まる
@@ -205,11 +205,11 @@ func setup() -> void:
     _litter(0.0)
     cleats = MultiMesh.new(); cleats.transform_format = MultiMesh.TRANSFORM_3D; cleats.mesh = parts.cleat.mesh; cleats.instance_count = 16
     var ci := MultiMeshInstance3D.new(); ci.multimesh = cleats; ci.material_override = shared; model.add_child(ci)
-    for i in 15: small_live.append(true)
+    for i in 15: small_live.append(i != 1)      # 1番(第2甲板)は無い
     parts.shoe_d.visible = false; parts.hole_rim.visible = false; parts.deck1_torn.visible = false
-    for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "crane_tray", "crane_jib", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: own(k)
+    for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "gate", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "crane_tray", "crane_jib", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: own(k)
     for k in CRANE: own(k)
-    for i in 15: own("sg_%d" % i)
+    for i in 15: if i != 1: own("sg_%d" % i)
     for k in ["head", "jaw", "horn", "crown", "mill", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
     for k in parts: if k.begins_with("bw_"): own(k)
     # 履帯を回す大歯車。隣どうしがかみ合う
@@ -372,6 +372,7 @@ func advance(dt: float) -> void:
     # 生きている小砲台は、向ける範囲でセラを追う(撃つ時は arms の側で狙いを決める)
     var me: Vector3 = transform.affine_inverse() * aim_at
     for i in 15:
+        if i == 1: continue
         var k := "sg_%d" % i
         if i == 10 and parts.crane_tray.position.y < 17.0 and dead.has("pod_L0"): arms.aim(k, Vector2(80, 6)); continue      # 皿が下りてくる所を空ける
         var far: float = rest[k].origin.distance_to(me)      # 懐へ入られたら、もう追えない
@@ -409,7 +410,7 @@ func apply(_dt: float) -> void:
     _turret("gun", s.gunyaw, s.gunpitch, 0.0); _turret("mt_L1", s.t1yaw, s.t1pitch, s.t1roll); _turret("mt_L0", s.t0yaw, s.t0pitch, 0.0)
     if arms != null:
         for k in ["mt_L2", "mt_R0", "mt_R1", "mt_R2"]: _turret(k, arms.st[k].y, arms.st[k].p, 0.0)
-        for i in 15: var k := "sg_%d" % i; var q: Dictionary = arms.st[k]; parts[k].transform.basis = Basis(Vector3.UP, deg_to_rad(q.y)) * Basis(Vector3.RIGHT, deg_to_rad(q.p))
+        for i in 15: if i != 1: var k := "sg_%d" % i; var q: Dictionary = arms.st[k]; parts[k].transform.basis = Basis(Vector3.UP, deg_to_rad(q.y)) * Basis(Vector3.RIGHT, deg_to_rad(q.p))
     parts.radar.rotation.y = T * 1.1
     # てんびんクレーン
     var a := deg_to_rad(s.jib)
@@ -419,12 +420,12 @@ func apply(_dt: float) -> void:
     parts.crane_tray.position = Vector3(o.x, o.y - 9.0 * sin(a) - 10.5, o.z + 9.0 * cos(a) + sw)
     if dead.has("pod_L0") and dead.pod_L0 is float: dead.pod_L0 = minf(float(dead.pod_L0) + _dt, 9.0); _pod_slide(dead.pod_L0)
     _hook(_dt)
-    # 荷台・床板・押しつぶし機・コンベア
+    # 荷台・床板・コンベア・第2甲板の門
     _press_bed(_dt)
     var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.RIGHT, deg_to_rad(-s.bed)); parts.bed.transform = Transform3D(br, pv + br * (rest.bed.origin - pv))
     var ba: float = -0.62 * s.brk; var bp := Vector3(14.2, 9.0, 19.4); parts.deck1_break.transform = Transform3D(Basis(Vector3.BACK, ba), bp + Vector3(1.4 * s.brk, -4.0 * s.brk * s.brk, 0) + Basis(Vector3.BACK, ba) * (rest.deck1_break.origin - bp))      # 外側から折れて落ち、履帯に当たって砕ける
     parts.deck1_break.visible = s.brk < 0.30; parts.deck1_torn.visible = s.brk >= 0.30
-    parts.press.position = rest.press.origin + Vector3.UP * lerpf(0.4, -2.35, s.press)
+    parts.gate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(94.0) * s.bar), rest.gate.origin)      # 支柱の錠が外れると、奥へ開いて船体に寄る
     var S := Vector3(conv.S[0], conv.S[1], conv.S[2]); var E := Vector3(conv.E[0], conv.E[1], conv.E[2])
     var cd := (E - S).normalized(); var cx := Vector3.UP.cross(cd).normalized(); var cb := Basis(cx, cd.cross(cx), cd)
     var cl := S.distance_to(E)
@@ -596,7 +597,7 @@ func _litter(t: float) -> void:
 
 ## 荷台に上がってからは、カメラに映らない部品を描かない(実際に映る部品を数えて決めた)。1=荷台の上の構図 / 2=引きの絵。小さく映る物は残す / 0=全部描く。
 ## 当たりや首の動きの計算が見ている visible には触れず、描く層だけを外す
-const OFF := ["belt_", "track_", "mt_", "hull_", "deck1_f", "deck1_m", "deck1_r__L", "deck1_break", "deck1_torn", "deck2__", "deck3__", "deck_top", "sg_", "sgb__", "pod_", "bent", "shelf", "strut", "scrap", "dock", "hc", "crane_", "slew", "loose", "left_", "gun", "u_sleeve", "u_rod", "u_cable"]
+const OFF := ["belt_", "track_", "mt_", "hull_", "deck1_f", "deck1_m", "deck1_r__L", "deck1_break", "deck1_torn", "deck2__", "deck3__", "deck_top", "sg_", "sgb__", "pod_", "bent", "shelf", "strut", "gate", "scrap", "dock", "hc", "crane_", "slew", "loose", "left_", "gun", "u_sleeve", "u_rod", "u_cable"]
 const WIDE := ["hull_low__L0", "hull_up__L1", "hull_up__R2", "loose", "gun", "sgb__L0", "sgb__R0", "mt_L0", "mt_L2_b", "mt_R0_b", "belt_L2", "crane_", "deck_top", "deck3__", "slew", "hc", "pod_L0", "pod_R1", "pod_arms", "sg_7", "sg_8", "left_wheel_x", "left_beam_x"]
 var near_v := 0; var veil := []
 ## その面に立っている間、どこに立っても画面に1点も映らない部品(甲板の裏や、腹の下の物)。視点は決まっているので、面ごとに数百か所から撮って確かめた一覧。
@@ -605,8 +606,8 @@ const NEVER := "cleat drop_0 drop_1 drop_2 drop_3 drop_4 drop_5 drop_6 drop_7 fl
 const UNSEEN := {
     "ground": NEVER + "hull_up__C1 hull_up__C2 slab_2 slab_3 slab_4 slab_5",
     "deck1_f": NEVER + "bridge hull_low__C0 hull_low__C1 hull_up__C0 hull_up__C2 slab_2 slab_3 slab_4 slab_5 track_L0/1",
-    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms press slab_2 slab_3 slab_4 slab_5 track_L0/0 track_L0/1 track_L2",
-    "deck2": NEVER + "bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms press slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
+    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0/0 track_L0/1 track_L2",
+    "deck2": NEVER + "bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
     "deck3": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L2 mt_L2 mt_L2_b pod_arms track_L2 track_L2/0"}
 var gone := []; var gone_at := ""
 func unseen(at_: String) -> void:      # at_ は立っている面。映像の間や跳んでいる間は "" を渡して、全部描く

@@ -15,6 +15,7 @@ func setup(boss: Node3D) -> void:
     var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://mega/arcs.json"))
     for k in raw: arcs[k] = raw[k]
     for k in raw:
+        if not b.rest.has(k): continue      # 外した砲(第2甲板の1番)
         var e: Vector3 = b.rest[k].basis.get_euler(); st[k] = {"y": rad_to_deg(e.y), "p": -4.0, "wy": rad_to_deg(e.y), "wp": -4.0, "dir": 0.0, "on": true, "hold": 0, "rate": RATE.gun if k == "gun" else RATE.mt if k.begins_with("mt") else RATE.sg}
         if VARS.has(k): st[k].y = b.s[VARS[k][0]]; st[k].p = b.s[VARS[k][1]]; st[k].wy = st[k].y; st[k].wp = st[k].p
 func solids() -> void:          # 機体の形。1度だけ作る

@@ -28,14 +28,12 @@ const ST := {
 func _mk(k: String, mesh: Mesh, n: int, mat: Material) -> void:
     var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = n; m.visible_instance_count = 0; mm[k] = m
     var i := MultiMeshInstance3D.new(); i.multimesh = m; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-200, -40, -200), Vector3(400, 160, 400)); i.set_meta("sera_no_view_edges", true); add_child(i)
-var tin := {}
 func setup() -> void:
     rng.seed = 5; set_meta("sera_no_view_edges", true)
     for k in ["mob_fly", "mob_rotor", "mob_run", "mob_leg"]: if b.parts.has(k): b.parts[k].visible = false      # 前の簡素な形は使わない
     var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(fx.SH); _mk("bul", fx.Trace.body(0, 7), BUL, m)      # 遅い弾は、二本脚が撃つ擲弾。速い弾と光線は、光の筋(trace.gd)で描く
     var M: Dictionary = preload("res://mega/mega_kit.gd").load_model("res://mega/mob.glb")
     for q in [["mob_fly", SQUADS * PER], ["mob_rotor", SQUADS * PER * 2], ["mob_run", RUNNERS], ["mob_leg", RUNNERS * 2], ["mob_air", AIRS], ["mob_cling", CLINGS], ["mob_eye", EYES], ["mob_ring", EYES], ["mob_rkt", DROPS]]: _mk(q[0], M.parts[q[0]].mesh, q[1], b.shared)
-    for k in M.parts: if String(k).begins_with("mob_tin_"): tin[k] = M.parts[k].mesh      # ブリキの作業ロボ(tin.gd)の部品も同じファイルに入っている
     M.root.free()
     clear()
 func _unit(i: int, k: int) -> Dictionary: return {"on": false, "st": "", "p": Vector3.ZERO, "h": Vector3.ZERO, "out": Vector3.RIGHT, "t": 0.0, "wait": 0.0, "yaw": 0.0, "pit": 0.0, "roll": 0.0, "i": i, "k": k, "cd": 0.0, "n": 0, "a": Vector3.ZERO, "z": Vector3.ZERO, "air": 0.0, "again": 0.0}

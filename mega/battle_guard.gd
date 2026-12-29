@@ -92,7 +92,7 @@ func screened() -> int:
     for i in 6:
         var t: Transform3D
         if g.loose.has(i):
-            if show.stuck_at.has(i): continue
+            if show.stuck_at.has(i) or show.hooping: continue      # 回る輪の盾は、斬る道をふさがない
             t = g.loose[i]
         elif (g.front_on and g.s.wall > 0.55) or (i == g.one_i and g.s.one > 0.6): t = g.slot(i)
         else: continue
@@ -251,12 +251,27 @@ func aim_shields(D: Dictionary, clk: Array, to: Array) -> void:
         while alive(g) and jb == show.job and clk[0] < D.throw[i][4] - 0.08: await ticked
         if not alive(g) or jb != show.job: return
         show.later(0.38, func(): if alive(g): struck(boss.W(to[i]), show.THROW_R, 26.0))
-## 盾の檻: 自分のまわりの床を、6枚の盾で一度に突く。終わりは盾が全部床にあるので、胸も背中も空く
+## 盾の檻: 自分のまわりの床を、6枚の盾で一度に突く。続けて、その盾を輪にして回し、広げていく。盾が全部手元に無いので、終わりまで胸も背中も空く
 func cage() -> void:
-    var g := gen; gcut = [false]; expose(show.CAGE_HIT + 0.24, "back" if back_ else "front"); var o := hip()
+    var g := gen; gcut = [false]; expose(show.CAGE_HIT + 0.24, "back" if back_ else "front"); var o := hip(); hoop_hit()
     await show.cage(func(): alarm = Vector2(T, T + 0.75), func():
         if alive(g) and flat(me(), o) < show.CAGE_R + show.CAGE_REACH + 0.35: hurt_by(boss.transform.basis * (me() - o), 34.0, true))
     if alive(g): shut(); await until(func(): return show.g.loose.is_empty() or not alive(g), 1.0)
+## 回る盾の輪。盾の板に実際に触れた時だけ、1回だけ当たる。輪の外と、開いた間から入った内側は当たらない。飛ばす向きは、外側と、盾の回る向きを合わせた向き
+func hoop_hit() -> void:
+    var g := gen; var jb: int = show.job; await ticked
+    while alive(g) and jb == show.job and show.clk[0] < show.HOOP_UP: await ticked
+    if alive(g) and jb == show.job: tip("run")
+    while alive(g) and jb == show.job and show.clk[0] < show.HOOP_END + 0.10:
+        if deep >= FULL and hole != "": hole = ""; show.g.tw("gap", 0.22, 0.3)      # 輪の中に入られ続けても、削られるのはここまで
+        var r := flat(me(), hip()); if show.clk[0] < show.HOOP_GO and r < 3.4 or show.hooping and r < show.HOOP_R1 + 1.0 and r > show.hoop_r(show.clk[0]) - 0.6: alarm = Vector2(T, T + 0.15)
+        if show.hooping:
+            for i in 6:
+                if not show.g.loose.has(i): continue
+                var z: Transform3D = show.g.loose[i]; var d := me() - z.origin; var x := Vector3(z.basis.x.x, 0, z.basis.x.z).normalized(); var u := absf(d.dot(x)); var v := absf(d.dot(x.cross(Vector3.UP)))
+                if Vector2(maxf(0.0, u - 1.28), maxf(0.0, v - 0.18)).length() < 0.40:
+                    var out := ((me() - hip()) * Vector3(1, 0, 1)).normalized(); hurt_by(boss.transform.basis * (out + Vector3.UP.cross(out) * show.side), 30.0, true); note("hoop", [snappedf(show.clk[0], 0.01), snappedf(r, 0.1)]); return
+        await ticked
 ## 背後の相手ごと、背骨に引かれて壁ぎわまで飛び退る
 func shove() -> void: var g := gen; swat(); rush(0.64, 1.45, 30.0); await show.leave(true); if alive(g): shut()
 ## 檻の盾は、柵にしない。中に残された時も、そのまま歩いて出られる

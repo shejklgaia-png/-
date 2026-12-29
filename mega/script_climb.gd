@@ -21,7 +21,7 @@ func prep(i: int) -> void:
     b.advance_z = 0.0
     if i >= 1: c.P = Vector3(29, 0, 62); b.advance_z = -20.0; b.drive = 0.9; c.show_ui = true; b.zone({"R": false})
     if i >= 2: b.drive = 0.0; b.advance_z = 0.0; b.s.snap = 1.0; b.s.tilt = 1.0; b.burn("track_L0", 0.8); c.on = true; kill_small(9); b.s.brk = 1.0; b.s.hook = Vector3(23, 24, 27); c.P = Vector3(13.4, 15, -4.2); b.arms.st.mt_L1.on = false; b.s.t1pitch = GUN_DOWN.x; b.s.t1roll = GUN_DOWN.y; b.burn("mt_L1", 0.55); b.burn("mt_L1_b", 0.25); b.dead["t1"] = true
-    if i >= 3: c.P = Vector3(14.4, 22.5, -26.5); b.s.jib = 23.6; b.dead["pod_L0"] = 8.0; b.parts.strut.visible = false; kill_small(1); b.parts.sg_1.visible = false
+    if i >= 3: c.P = Vector3(14.4, 22.5, -26.5); b.s.jib = 23.6; b.dead["pod_L0"] = 8.0; b.parts.strut.visible = false; b.s.bar = 1.0
     if i >= 4: c.P = Vector3(8.5, 30, -15.5); b.parts.shutter.visible = false; kill_small(2); b.parts.sg_2.visible = false
     if i >= 5: b.zone({"R": true}); c.P = Vector3(1.5, 30, -31.0); b.s.merge({"cowl": 1.0, "sway": 0.0, "free": 1.0, "watch": 0.0, "neck": Vector3(180, 19, 10)}, true); b.break_jaw(2, true); b.arms.set_now("gun", 160.0, -18.0)
     if i >= 6: b.break_jaw(4, true); b.s.neck = Vector3(181, 20, 8); b.burn("gun", 0.0)
@@ -158,18 +158,13 @@ func S4() -> void:
     c.scene("5", "重りを作って、てんびんで上がる", "支柱を斬ってミサイル箱を皿へ落とす")
     var fwd := func(): return b.W(Vector3(c.P.x + 1.5, 18.0, -34.0))
     c.aim_lock(func(): return b.wat("strut", Vector3(0, 1.55, 0)), "支柱の錠", 1.0, true, fwd); c.camto({"r": 7.8, "h": 3.4, "x": 0.0, "w": 0.10, "yaw": 0.0, "up": 2.6}, 0.8); c.mobs.set_stage("deck2")
-    spray(1, 6, 0.14, Vector3(1, 0, 0))
     missile("pod_L0", b.W(Vector3(14.4, 15, -5.0)), 1.6); later(0.22, func(): missile("pod_L0", b.W(Vector3(12.6, 15, -7.6)), 1.6)); later(0.44, func(): missile("pod_L0", b.W(Vector3(14.6, 15, -9.0)), 1.6))
     await c.wait(0.95); await c.step(Vector3(12.6, 15, -0.9)); await c.wait(0.75)
-    c.aim_lock(func(): return b.wat("sg_1"), "小砲台", 1.0, true, fwd)
-    await c.attack(Vector3(14.5, 15, -5.7), [0, 1], func(_i, _k): b.flash("sg_1"); c.lock_hp = maxf(0, c.lock_hp - 0.5), 0.0)
-    kill_small(1); boom(b.wat("sg_1"), 1.1, 0.35)
-    c.aim_lock(func(): return b.wat("strut", Vector3(0, 1.55, 0)), "支柱の錠", 1.0, true, fwd)
     await c.wait(0.2); missile("pod_L0", b.W(Vector3(13.6, 15, -6.8)), 1.4)
     await c.run([Vector3(13.5, 15, -6.4)], false)
     await c.wait(0.3); await c.step(Vector3(13.2, 15, -9.9)); await c.wait(0.25)
     await c.attack(Vector3(15.1, 15, -9.9), [0, 1, 2], func(_i, k): b.flash("strut"); c.lock_hp = maxf(0, c.lock_hp - [0.25, 0.25, 0.5][k]), 0.05)
-    c.lock_on = false; boom(b.wat("strut", Vector3(0, 1.6, 0)), 1.4, 0.6); b.parts.strut.visible = false; fx.shards(b.wat("strut", Vector3(0, 4, 0)), 16, 0.4, 6.0)
+    c.lock_on = false; boom(b.wat("strut", Vector3(0, 1.6, 0)), 1.4, 0.6); b.parts.strut.visible = false; b.tw("bar", 1.0, 0.85, "bounce"); fx.shards(b.wat("strut", Vector3(0, 4, 0)), 16, 0.4, 6.0)
     c.film(func(_t): return [b.W(Vector3(33, 19.4, 3.5)), b.W(Vector3(19.4, 21.4, -11.5)), 58.0], 2.6)
     await c.wait(0.12); b.dead["pod_L0"] = 0.0; c.snd("creak", 0.7); await c.wait(0.72)
     b.s.shake = 0.7; c.snd("slam", 0.9); fx.dust(b.wat("crane_tray"), 1.8, 10); b.tw("jib", -21.6, 0.25, "out"); b.tw("jib", -23.0, 0.4, "io", 0.25); await c.wait(0.95)
@@ -227,24 +222,15 @@ func S5() -> void:
         b.tw("tipw", 0.0, 1.0); b.tw("hook", Vector3(23, 27, 20), 1.0, "io"); b.tw("hook", Vector3(23, 24, 27), 1.2, "io", 1.0))
     await c.wait(1.15)
     # コンベア
-    c.scene("7", "廃品コンベアを駆け上がる", "押しつぶし機は、上がった瞬間にはじいて抜ける")
-    c.aim_lock(func(): return b.wat("press"), "", -1.0, true, func(): return b.W(Vector3(c.P.x, 32, -40))); c.camto({"yaw": 0.0, "x": 0.0, "r": 7.4, "h": 3.4, "w": 0.06, "up": 3.4}, 0.7); c.game_cam(1.4); presses()
+    c.scene("7", "廃品コンベアを駆け上がる", "")
+    c.aim_lock(func(): return b.W(Vector3(6, 32, -40)), "", -1.0, true, func(): return b.W(Vector3(c.P.x, 32, -40))); c.camto({"yaw": 0.0, "x": 0.0, "r": 7.4, "h": 3.4, "w": 0.06, "up": 3.4}, 0.7); c.game_cam(1.4)
     await c.run([Vector3(11.7, 22.5, 11.0), Vector3(10.6, 22.6, 8.6)], false)
     var S := Vector3(b.conv.S[0], b.conv.S[1], b.conv.S[2]); var E := Vector3(b.conv.E[0], b.conv.E[1], b.conv.E[2])
     var k := func(f: float): return S.lerp(E, f) + Vector3(0, 0.25, 0)
     await c.run([k.call(0.02), k.call(0.34)], true)
-    # 動く床の上で待つ(流される分だけ歩いて戻す)
-    var t := 0.0
-    while not (b.s.press > 0.9): await c.ticked
-    while not (b.s.press < 0.35): await c.ticked
-    await c.step(k.call(0.66)); c.slope = Vector2(0, -0.62)
     c.aim_lock(func(): return b.W(Vector3(6, 32, -40)), "", -1.0, false)
     await c.run([k.call(0.95)], false)
     await c.hop(Vector3(9.0, 30.0, -15.2), 1.3, 0.76)
-func presses() -> void:
-    while c.P.z > -8.0 and not c.ended:
-        b.tw("press", 1.0, 0.2, "in3"); await c.wait(0.2); c.snd("slam", 0.55); b.s.shake = maxf(b.s.shake, 0.22); fx.dust(b.wat("press", Vector3(0, 0, 0)), 0.9, 6)
-        await c.wait(0.45); b.tw("press", 0.0, 0.5); await c.wait(1.15)
 func vents() -> void:
     for r in 5:
         for i in 34:

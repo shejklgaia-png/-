@@ -196,21 +196,26 @@ func stick(i: int) -> void:      # 刺さって、びりびり震える
     stuck_at[i] = g.loose[i]; var z: Transform3D = stuck_at[i]; var t := 0.0
     while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D(z.basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), z.origin); await c.ticked
 
-# ---- 盾の檻
-## 背中の輪がほどけて、6枚の盾が頭の上で円になり、自分のまわりの床へ一斉に突き立つ。足元にも背後にも居られない。外へ1回払えば届かない
-const CAGE_R := 2.15; const CAGE_UP := 0.46; const CAGE_HIT := 1.24; const CAGE_END := 2.75
-var caged := false
+# ---- 盾の檻 → 盾の輪
+## 背中の輪がほどけて、6枚の盾が頭の上で円になり、自分のまわりの床へ一斉に突き立つ。足元にも背後にも居られない。外へ1回払えば届かない。
+## 突き立てた盾は床から抜けて腰のまわりへ縮み、弾けるように回り始めて、輪のまま少しずつ広がっていく。広がるほど回りは遅くなり、盾と盾の間が開く。輪の届く先まで離れるか、開いた間から中へ入れば当たらない
+const CAGE_R := 2.15; const CAGE_UP := 0.46; const CAGE_HIT := 1.24
+const HOOP_UP := 1.66; const HOOP_GO := 2.34; const HOOP_END := 4.34; const HOOP_BACK := 4.50; const CAGE_END := 5.20      # 抜ける / 回り始める / 広がり切る / 輪へ戻し始める / 終わり
+const HOOP_R0 := 1.72; const HOOP_R1 := 5.40      # 縮み切った半径と、広がり切った半径
+var caged := false; var hooping := false; var hoop_n := 0
 func cage(up_: Callable, down_: Callable) -> void:      # up_: 盾が上がり切った時, down_: 突き立った時
-    told = false; side = 1.0; var j := job; var S: Vector3 = hipw(); var o := Vector3(S.x, 0, S.z); var a0 := g.rotation.y; caged = true; ring_out(o, a0, j)
-    var build := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.34, "H": Vector3(S.x, 7.20, S.z), "q": "s2", "gr": 1.0, "a": S, "p": 9.0}, {"t": 0.72, "H": Vector3(S.x, 7.66, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -7.0}, {"t": 1.06, "H": Vector3(S.x, 7.70, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -10.0, "stop": true}, {"t": CAGE_HIT, "H": Vector3(S.x, 7.12, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 15.0, "fast": true}, {"t": 1.50, "H": Vector3(S.x, 7.02, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 13.0}, {"t": 2.10, "H": Vector3(S.x, 7.30, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 9.0}, {"t": CAGE_END, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}, {"t": CAGE_END + 0.1, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}]
-    var ev := [[0.02, func(): c.snd("charge", 0.9); g.tw("slack", 0.8, 0.3)], [CAGE_UP, func(): told = true; c.snd("lock", 0.9); up_.call()], [0.72, func(): c.snd("roar", 0.7)], [1.05, func(): c.snd("boost", 0.9); g.tw("slack", 0.0, 0.2)], [CAGE_HIT, func(): stomp(1.0); c.snd("slam", 1.0); c.snd("clank", 1.0); down_.call()]]
-    await fly(build, 0.0, ev, []); if j == job: caged = false
-## 6枚の盾の道: 輪から離れて上へ、円になって切っ先を下へ、落ちて刺さり、最後に輪へ戻る
+    told = false; hoop_n += 1; side = 1.0 if hoop_n % 2 == 1 else -1.0; var j := job; var S: Vector3 = hipw(); var o := Vector3(S.x, 0, S.z); var a0 := g.rotation.y; caged = true; ring_out(o, a0, j); var o0 := sided("o0", side); var o1 := sided("o1", side); var o2 := sided("o2", side)
+    var build := func(_P: Vector3) -> Array: return [{"t": 0.0, "H": S, "q": "idle", "gr": 1.0, "a": S}, {"t": 0.34, "H": Vector3(S.x, 7.20, S.z), "q": "s2", "gr": 1.0, "a": S, "p": 9.0}, {"t": 0.72, "H": Vector3(S.x, 7.66, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -7.0}, {"t": 1.06, "H": Vector3(S.x, 7.70, S.z), "q": "ro", "gr": 1.0, "a": S, "p": -10.0, "stop": true}, {"t": CAGE_HIT, "H": Vector3(S.x, 7.12, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 15.0, "fast": true}, {"t": 1.50, "H": Vector3(S.x, 7.02, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 13.0},
+        {"t": HOOP_UP, "H": Vector3(S.x, 7.06, S.z), "q": "b3", "gr": 1.0, "a": S, "p": 12.0}, {"t": 2.04, "H": Vector3(S.x, 6.98, S.z), "q": o0, "gr": 1.0, "a": S, "p": 9.0, "r": -side * 4.0}, {"t": HOOP_GO - 0.04, "H": Vector3(S.x, 6.92, S.z), "q": o0, "gr": 1.0, "a": S, "p": 10.0, "r": -side * 5.0, "stop": true}, {"t": HOOP_GO + 0.16, "H": Vector3(S.x, 7.46, S.z), "q": o1, "gr": 1.0, "a": S, "p": -3.0, "r": side * 2.0, "fast": true}, {"t": HOOP_END - 0.25, "H": Vector3(S.x, 7.60, S.z), "q": o2, "gr": 1.0, "a": S, "p": -8.0, "r": side * 2.0}, {"t": HOOP_BACK, "H": Vector3(S.x, 7.56, S.z), "q": o2, "gr": 1.0, "a": S, "p": -7.0}, {"t": CAGE_END, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}, {"t": CAGE_END + 0.1, "H": Vector3(S.x, 7.60, S.z), "q": "idle", "gr": 1.0, "a": S}]
+    var ev := [[0.02, func(): c.snd("charge", 0.9); g.tw("slack", 0.8, 0.3)], [CAGE_UP, func(): told = true; c.snd("lock", 0.9); up_.call()], [0.72, func(): c.snd("roar", 0.7)], [1.05, func(): c.snd("boost", 0.9); g.tw("slack", 0.0, 0.2)], [CAGE_HIT, func(): stomp(1.0); c.snd("slam", 1.0); c.snd("clank", 1.0); down_.call()],
+        [HOOP_UP, func(): c.snd("winch", 1.0); c.snd("creak", 0.8); g.tw("slack", 0.7, 0.3)], [2.02, func(): c.snd("lock", 1.0); c.snd("charge", 0.7); for i in 6: g.flash("sh%d" % i, 1.0)], [HOOP_GO - 0.02, func(): c.snd("boost", 1.0); c.snd("swing", 1.0); g.tw("slack", 0.0, 0.15); g.tw("arch", 0.5, 0.3); stomp(0.6)], [HOOP_END, func(): g.tw("arch", 0.0, 0.5); c.snd("creak", 0.5)]]
+    await fly(build, 0.0, ev, []); if j == job: caged = false; hooping = false
+## 6枚の盾の道: 輪から離れて上へ、円になって切っ先を下へ、落ちて刺さり、床から抜けて回り、最後に背中の輪へ戻る
 func ring_out(o: Vector3, a0: float, j: int) -> void:
     var from := {}; var q0 := {}
     for i in 6: g.let_go(i, g.loose[i] if g.loose.has(i) else g.grip(i)); from[i] = g.loose[i].origin; q0[i] = (g.loose[i] as Transform3D).basis.get_rotation_quaternion(); stuck_at.erase(i)
-    var hit_ := false; await c.ticked
-    while j == job and clk[0] < 2.0 and is_instance_valid(g):
+    var hit_ := false; hooping = false; await c.ticked
+    while j == job and clk[0] < HOOP_UP and is_instance_valid(g):
         var t: float = clk[0]; var up := smoothstep(0.0, 0.62, t); var dn := pow(clampf((t - 1.08) / (CAGE_HIT - 1.08), 0.0, 1.0), 1.6)
         if not hit_:
             for i in 6:
@@ -223,9 +228,36 @@ func ring_out(o: Vector3, a0: float, j: int) -> void:
                 for i in 6: var p: Vector3 = g.loose[i].origin; fx.slam(b.W(Vector3(p.x, 5, p.z)), CAGE_REACH, i % 2 == 0); fx.shards(b.W(Vector3(p.x, 5.3, p.z)), 3, 0.24, 6.0); stick(i)
         await c.ticked
     if j != job or not is_instance_valid(g): return
+    await hoop(o, a0, j); if j != job or not is_instance_valid(g): return
     for i in 6: recall(i, 0.50)
-    stuck_at.clear()
 const CAGE_REACH := 1.30      # 1枚が弾き飛ばす広さ。6枚で、腰から3.45mまで隙間なく埋まる
+## 回る盾の輪の、いまの半径
+static func hoop_r(t: float) -> float: var u := clampf((t - HOOP_GO) / (HOOP_END - HOOP_GO), 0.0, 1.0); return lerpf(HOOP_R0, HOOP_R1, lerpf(u, smoothstep(0.0, 1.0, u), 0.5))
+## 抜けて縮む → 止まる → 弾けて回る → 広がる。輪の中心は、広がるにつれて壁から離れる。盾は互いに重ならない角度に傾け、羽根車のように並べる
+func hoop(o: Vector3, a0: float, j: int) -> void:
+    var from := {}; for i in 6: from[i] = g.loose[i]; fx.shards(b.W(Vector3(g.loose[i].origin.x, 5.2, g.loose[i].origin.z)), 4, 0.22, 6.0)
+    stuck_at.clear(); var a := 0.0; var w := 0.0; var gone := 0.0; var beat := 0.0; var far := Vector3(clampf(o.x, -2.7, 2.7), 0, clampf(o.z, -3.2, 7.2)); blade(false, []); sweep.clear(); sweep.loc.clear(); sweep.sub = 1; sweep.fast = Vector2(3.0, 15.0); c.snd("clank", 0.8); fx.dust(b.W(Vector3(o.x, 5, o.z)), 1.6, 8)
+    while j == job and clk[0] < HOOP_BACK and is_instance_valid(g):
+        var t: float = clk[0]; var dt: float = c.DT * tempo; var up := smoothstep(HOOP_UP, HOOP_UP + 0.36, t); var go := smoothstep(HOOP_GO - 0.03, HOOP_GO + 0.13, t); var r := hoop_r(t) if t > HOOP_GO else lerpf(CAGE_R, HOOP_R0, up); var u := clampf((t - HOOP_GO) / (HOOP_END - HOOP_GO), 0.0, 1.0); hooping = t > HOOP_GO - 0.02 and t < HOOP_END + 0.06
+        w = -0.75 * sin(PI * clampf((t - HOOP_UP) / (HOOP_GO - HOOP_UP), 0.0, 1.0)) if t < HOOP_GO - 0.03 else lerpf(16.0, 9.0, u) / maxf(r, 2.1) * go * (1.0 - 0.75 * smoothstep(HOOP_END, HOOP_BACK, t)); a += w * side * dt; var m := o.lerp(far, smoothstep(0.0, 1.0, u)); var pitch := deg_to_rad(lerpf(26.0, 7.0, smoothstep(HOOP_R0, 3.2, r))) * up      # 前になる縁が、外へ出る
+        var lean := deg_to_rad(3.6) * go * exp(-1.1 * maxf(0.0, t - HOOP_GO)); var tip_ := Vector3(sin(t * 5.2 + a0), 0, cos(t * 5.2 + a0))      # 放った直後は、輪ごとゆらぐ
+        for i in 6:
+            var ang: float = a0 + TAU * (i + 0.5) / 6.0 + a; var n := Vector3(sin(ang), 0, cos(ang)); var y := 6.02 + 0.16 * up + (0.05 + n.dot(tip_) * sin(lean)) * r * go * 0.5
+            var bs := Basis(Vector3.UP.cross(n), Vector3.UP, n) * Basis(Vector3.UP, -side * pitch) * Basis(Vector3.RIGHT, deg_to_rad(7.0) * go) * Basis(Vector3.BACK, PI); var z: Transform3D = from[i]; var p := (m + n * r) + Vector3(0, y, 0); if up < 1.0: p = z.origin.lerp(p, up); p.y += 0.22 * sin(PI * up)
+            g.loose[i] = Transform3D(Basis(z.basis.get_rotation_quaternion().slerp(bs.get_rotation_quaternion(), up)) if up < 1.0 else bs, p)
+        if go > 0.0:
+            var iv: Transform3D = sweep.global_transform.affine_inverse() * g.get_parent().global_transform
+            for i in 6: var q: Transform3D = g.loose[i]; var s_: MeshInstance3D = g.shields[i]; sweep.feed("sh%d" % i, s_, iv * q * Transform3D(Basis.IDENTITY, -g.MID), iv * (q * Vector3(0, -0.4, 0)), iv * (q * Vector3(-side * 2.0, 3.0, 0)))
+            gone += absf(w) * r * dt
+            if gone > 0.62 and t < HOOP_END:      # 盾の下の縁が床をこする。通った所の埃だけを、低く外へ流す
+                gone = 0.0; for i in 6: if (i + int(t * 60.0)) % 2 == 0: var q: Vector3 = g.loose[i].origin; var n := ((q - m) * Vector3(1, 0, 1)).normalized(); fx.add_puff(b.W(Vector3(q.x, 5.12, q.z)), b.transform.basis * (n * 2.4 + n.cross(Vector3.UP) * -side * 1.2 + Vector3(0, 0.35, 0)), 0.26, 0.42, fx.dust_col, false, 1.6)
+            beat -= dt * absf(w); if beat <= 0.0 and t < HOOP_END: beat = 1.35; c.snd("swing", lerpf(0.95, 0.5, u)); b.s.shake = maxf(b.s.shake, lerpf(0.28, 0.10, u))
+        sweep.step(c.DT); await c.ticked
+    hooping = false; trail_off()
+func trail_off() -> void:      # 残った光の筋を消し切ってから、ふだんの設定へ戻す
+    var j := job; for k in 20: if j == job and is_instance_valid(g): sweep.step(c.DT); await c.ticked
+    if j == job: sweep.clear(); sweep.loc.clear()
+    sweep.sub = 5; sweep.fast = Vector2(11.0, 24.0)
 
 ## 腕の振りの動線。速く振っている間だけ、手先の通った道が光る
 func arm_arc() -> void:

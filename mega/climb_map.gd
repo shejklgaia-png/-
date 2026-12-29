@@ -47,9 +47,8 @@ func build() -> void:
         if q[0].y < 1.0 and q[0].z > 45.0: _block("ground", xz(q[0]), Vector2(cos(deg_to_rad(q[1].y)), -sin(deg_to_rad(q[1].y))), Vector2(3.9, 0.45))
     # 甲板
     _deck("deck1_f", 9.5, 13.9, 21.05, 22.15, 38.75); _deck("deck1_m", 9.5, 13.9, 21.05, -11.0, 16.65); _deck("deck2", 15.0, 11.5, 17.1, -9.2, -2.6)
-    for q in [["deck1_f", 14.4, 34.5, 0.9, 1.3], ["deck1_f", 14.3, 31.6, 0.75, 0.75], ["deck1_f", 20.3, 33.5, 0.85, 0.95],  ["deck1_m", 14.2, 8.0, 0.8, 1.7], ["deck1_m", 14.2, 3.5, 0.75, 1.0], ["deck1_m", 20.3, -8.6, 0.9, 0.9], ["deck2", 16.4, -6.6, 0.9, 0.9]]:
+    for q in [["deck1_f", 14.4, 34.5, 0.9, 1.3], ["deck1_f", 14.3, 31.6, 0.75, 0.75], ["deck1_f", 20.3, 33.5, 0.85, 0.95],  ["deck1_m", 14.2, 8.0, 0.8, 1.7], ["deck1_m", 14.2, 3.5, 0.75, 1.0], ["deck1_m", 20.3, -8.6, 0.9, 0.9]]:
         _block(q[0], xz(rest * Vector3(q[1], 9.5, q[2])), Vector2(1, 0), Vector2(q[3], q[4]))
-    _block("deck1_f", xz(rest * Vector3(20.55, 9.5, 27.75)), Vector2(1, 1), Vector2(2.35, 1.35))      # 作業ロボの物陰。正面から走り込んでも止まらず、内側へ流れるように斜めに置く
     # 規定の跳び場所
     var E: Dictionary = L.E; var C: Dictionary = L.C; var A: Dictionary = L.A
     _spot("束1", "ground", "E", E.b + E.u * 1.25 - E.x * 3.5, E.b + E.u * 1.25 + E.x * 3.5, E.b - E.u * 0.9 - E.x * 2.9, E.b - E.u * 0.9 + E.x * 2.9)
@@ -150,7 +149,8 @@ func _hop(name_: String, from: String, to: String, y0: float, a: Vector2, b_: Ve
 func belt(f: float) -> Vector3: return Vector3(b.conv.S[0], b.conv.S[1] + 0.25, b.conv.S[2]).lerp(Vector3(b.conv.E[0], b.conv.E[1] + 0.25, b.conv.E[2]), f)
 func build_late(boss: Node3D) -> void:
     b = boss
-    _deck("deck2", 15.0, 11.85, 17.25, -29.9, -2.6); _box("deck2", 15.0, 16.4, -6.6, 0.9, 0.9); _box("deck2", 15.0, 17.2, -10.75, 0.85, 0.95, "strut"); _box("deck2", 15.0, 17.0, -19.0, 1.0, 1.25)
+    _deck("deck2", 15.0, 11.85, 17.25, -29.9, -2.6); _box("deck2", 15.0, 17.2, -10.75, 0.85, 0.95, "strut"); _box("deck2", 15.0, 14.55, -16.35, 12.0, 6.0, "strut");      # 支柱の錠に掛かった門が、通路の幅いっぱいをふさぐ。錠を壊すまで奥へは行けない。払いは、止められている間の分もまとめて進むので、手前の面だけが効くよう、奥へ厚く取る
+    _box("deck2", 15.0, 17.0, -19.0, 1.0, 1.25)
     var o := []; for i in 10: o.append(Vector2(HOIST.x, HOIST.z) + Vector2.UP.rotated(TAU * i / 10.0) * 1.55)
     _flat("hoist", HOIST.y + 0.02, o); S.hoist["part"] = "crane_hook"; S.hoist["base"] = HOIST; _box("hoist", HOIST.y, HOIST.x, HOIST.z - 1.35, 0.35, 0.1)
     _deck("deck3", 22.5, 9.2, 15.0, -30.4, 15.0); for q in [[10.7, 4.2, 2.3, 2.7], [10.3, 13.9, 1.35, 1.9], [14.7, -15.5, 0.45, 0.4], [14.7, -29.0, 0.45, 0.4], [12.9, 7.5, 0.25, 0.4]]: _box("deck3", 22.5, q[0], q[1], q[2], q[3])
