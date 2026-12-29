@@ -99,6 +99,7 @@ const ITEMS := [
 static var _normal: Dictionary = {}   # ノーマルの初期値
 static var _defaults: Dictionary = {} # 今の難しさの初期値
 static var _picked: String = "?"      # 出撃ゲートで選んだ難しさ。"?" はまだ読んでいない
+static var _zoom_key: String = "zoom" # ズームを保存する時の名前。場所ごとに初めの寄り方が違うので分ける
 
 
 static func value(key: String) -> float:
@@ -131,7 +132,8 @@ static func pick(to: String) -> void:
 
 
 ## 戦闘の始めに一度呼ぶ。custom が false なら、選んだ難しさと保存した調整を使わず、ノーマルの初期値で戦う。
-static func begin(custom: bool) -> void:
+## place と place_zoom は、初めから寄って戦う場所(works_gate)用。ズームの保存も、その場所だけの名前になる。
+static func begin(custom: bool, place: String = "", place_zoom: float = 1.0) -> void:
     if _normal.is_empty():
         for group in ITEMS:
             for item in group[1]:
@@ -140,6 +142,9 @@ static func begin(custom: bool) -> void:
     _defaults = _normal.duplicate()
     if level == "hard":
         _defaults.merge(HARD, true)
+    _zoom_key = "zoom" + ("_" + place if place != "" else "")
+    if place != "":
+        _defaults["zoom"] = place_zoom
     reset()
     on = true
     var file := ConfigFile.new()
@@ -148,13 +153,17 @@ static func begin(custom: bool) -> void:
     on = bool(file.get_value("battle", _own("on"), true))
     for group in ITEMS:
         for item in group[1]:
-            if file.has_section_key(_own("values"), item[0]):
-                put(item[0], clampf(float(file.get_value(_own("values"), item[0])), item[2], item[3]))
+            if file.has_section_key(_own("values"), _saved_as(item[0])):
+                put(item[0], clampf(float(file.get_value(_own("values"), _saved_as(item[0]))), item[2], item[3]))
 
 
 ## 保存する時の名前。ハードは別の名前で残すので、ノーマルの調整と混ざらない。
 static func _own(key: String) -> String:
     return key + "_hard" if level == "hard" else key
+
+
+static func _saved_as(key: String) -> String:
+    return _zoom_key if key == "zoom" else key
 
 
 static func level_name() -> String:
@@ -171,11 +180,17 @@ static func save() -> bool:
     var file := ConfigFile.new()
     file.load(SETTINGS) # 選んだ難しさと、もう片方の難しさの値を残す
     file.set_value("battle", _own("on"), on)
+    var zooms := {}                    # ほかの場所で決めたズームは消さない
     if file.has_section(_own("values")):
+        for key in file.get_section_keys(_own("values")):
+            if key.begins_with("zoom") and key != _zoom_key:
+                zooms[key] = file.get_value(_own("values"), key)
         file.erase_section(_own("values"))
+    for key in zooms:
+        file.set_value(_own("values"), key, zooms[key])
     for key in _defaults:
         if not is_equal_approx(value(key), _defaults[key]):
-            file.set_value(_own("values"), key, value(key))
+            file.set_value(_own("values"), _saved_as(key), value(key))
     return file.save(SETTINGS) == OK
 
 

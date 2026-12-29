@@ -821,7 +821,8 @@ func _ready() -> void:
     if on_demand:
         set_meta("sera_display_on_demand", true)
     if quad_loadout or on_demand:
-        var request: Dictionary = EQUIPMENT_SCRIPT.read_restore_requests(self)
+        # 装備を決め打ちにする戦い(works_gate)は、保存した装備を読まずにこちらを着せる。
+        var request: Dictionary = get_meta("sera_fixed_loadout") if has_meta("sera_fixed_loadout") else EQUIPMENT_SCRIPT.read_restore_requests(self)
         set_meta("sera_quad_restore_request", request)
     _build_model(data)
     if not preload("res://scripts/sera_wr03_model.gd").install(self):
